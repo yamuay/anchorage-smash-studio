@@ -1,0 +1,459 @@
+-- P1-SMASH-002: たたかい（サーバー権威）。ヒット判定・ゲージ（ふっとび n%）・ふっとび・リングアウト・ストック。
+-- クライアントは「どの技か」（CombatAttack）を送るだけ。当たったか・ゲージ・ふっとびの強さ・リングアウトはここが決める。
+-- 凍結値: Vault 47 / SPEC §8-SMASH（ジャブ +6% KB8・フロントキック +10% KB14・スマッシュキック +18% KB28・KB×(1+ゲージ/100)・ストック 3）。
+-- 当たる条件: 攻撃した人も当たった人も FightReady（モンコン ON）。OFF は被弾・攻撃なし（FR-2C.1）。
+-- 試合の開始・180 秒・観戦席・結果は P1-SMASH-003/004。ストックが 0 になったら今は「はじめから」に戻す（003 が観戦席へ置き換える）。
+-- 血・体力・KO 演出は出さない。ゲージは「どれだけ遠くへ飛ぶか」で、体力ではない。効果音は使わない。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
+
+local FightReadyService = require(script.Parent.FightReadyService)
+local PlayerState = require(script.Parent.PlayerState)
+local BodyMotion = require(script.Parent.BodyMotion)
+
+local C = Config.SMASH.COMBAT
+local T = Config.SMASH.TEXT
+
+local SmashCombatService = {}
+
+local stats = {} -- [player] = { gauge, stocks, bumps, ringouts }  ※003 が結果集計に使う
+local lastAttack = {} -- [player] = os.clock()
+local immuneUntil = {} -- [player] = os.clock()
+local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
+local onMat = {} -- [player] = true（FightReady のままマットの上に乗った）
+local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古いものに邪魔されないように）
+local matPart = nil
+local matSearchedAt = -math.huge -- 見つからなかったとき、次に探すまでの待ち
+local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコン OFF での連打に案内を返しすぎない）
+
+local ANIMATION = { jab = "jab", frontKick = "kick", smashKick = "kick" }
+
+-- 本物の Player 以外（テスト用の代役）には通信しない
+local function isRealPlayer(player)
+	return typeof(player) == "Instance"
+end
+
+local function fireEvent(player, event, data)
+	if isRealPlayer(player) then
+		Remotes.CombatEvent:FireClient(player, event, data)
+	end
+end
+
+local function notice(player, text)
+	if isRealPlayer(player) then
+		Remotes.Ui:FireClient(player, "notice", text)
+	end
+end
+
+-- 攻撃の連打に案内を返しすぎない（1 秒に 1 回）
+local function noticeLimited(player, text)
+	local now = os.clock()
+	if lastNotice[player] and now - lastNotice[player] < 1 then
+		return
+	end
+	lastNotice[player] = now
+	notice(player, text)
+end
+
+local function statsOf(player)
+	local s = stats[player]
+	if not s then
+		s = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0 }
+		stats[player] = s
+	end
+	return s
+end
+
+local function sendStats(player)
+	local s = statsOf(player)
+	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = C.STOCKS })
+	if isRealPlayer(player) then
+		player:SetAttribute("SmashGauge", s.gauge) -- 確認用に読める（見た目だけ。保存しない）
+		player:SetAttribute("SmashStocks", s.stocks)
+	end
+end
+
+-- 使い捨ての代役（コーチ）を覚えておく辞書から消す。本物の Player は PlayerRemoving で消える
+function SmashCombatService.forget(fighter)
+	stats[fighter], lastAttack[fighter], immuneUntil[fighter] = nil, nil, nil
+	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
+	for victim, hit in pairs(lastHitBy) do
+		if hit.attacker == fighter then
+			lastHitBy[victim] = nil -- 古いコーチを手柄にしない
+		end
+	end
+end
+
+function SmashCombatService.stats(player)
+	return statsOf(player)
+end
+
+local function rootOf(player)
+	local char = player.Character
+	return char and char:FindFirstChild("HumanoidRootPart"), char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- 対戦床（リングのマット）。GymArena が FightFloor 属性を付けている
+local function findMat()
+	if matPart and matPart.Parent then
+		return matPart
+	end
+	local now = os.clock()
+	if now - matSearchedAt < 3 then
+		return nil -- 見つからなかったばかり。毎回、全体を探さない
+	end
+	matSearchedAt = now
+	local world = Workspace:FindFirstChild("SmashWorld")
+	if not world then
+		return nil
+	end
+	for _, d in ipairs(world:GetDescendants()) do
+		if d:IsA("BasePart") and d:GetAttribute("FightFloor") == true then
+			matPart = d
+			return d
+		end
+	end
+	return nil
+end
+
+-- マットの上かどうか。margin が正なら、ふちの外側にその分広げる。戻り値: 水平に範囲内か, マットの上面の高さ
+local function matBounds(pos, margin)
+	local mat = findMat()
+	if not mat then
+		return nil
+	end
+	local lp = mat.CFrame:PointToObjectSpace(pos)
+	local top = mat.Position.Y + mat.Size.Y / 2
+	local inside = math.abs(lp.X) <= mat.Size.X / 2 + margin and math.abs(lp.Z) <= mat.Size.Z / 2 + margin
+	return inside, top
+end
+
+-- ふっとばす。サーバーが一時的に動きを持つ（本人の操作は KB_STUN 秒のあいだ効かない）
+local function launch(victim, velocity)
+	local hrp, humanoid = rootOf(victim)
+	if not hrp or not humanoid then
+		return
+	end
+	knockToken[victim] = (knockToken[victim] or 0) + 1
+	local token = knockToken[victim]
+	if isRealPlayer(victim) then
+		pcall(function()
+			hrp:SetNetworkOwner(nil)
+		end)
+	end
+	humanoid.PlatformStand = true
+	hrp.AssemblyLinearVelocity = velocity
+	task.delay(C.KB_STUN, function()
+		if knockToken[victim] ~= token then
+			return -- あとの攻撃で上書きされた。そちらが戻す
+		end
+		if humanoid.Parent then
+			humanoid.PlatformStand = false
+		end
+		if isRealPlayer(victim) and hrp.Parent and victim.Parent then
+			pcall(function()
+				hrp:SetNetworkOwner(victim)
+			end)
+		end
+	end)
+end
+
+-- 当たったときの小さなきらきら（見た目だけ・テクスチャは Roblox 標準）
+local function burst(position)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.Position = position
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Rate = 0
+	emitter.Lifetime = NumberRange.new(0.3, 0.5)
+	emitter.Speed = NumberRange.new(10, 18)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0) })
+	emitter.Color = ColorSequence.new(Color3.fromRGB(255, 235, 120), Color3.fromRGB(255, 150, 70))
+	emitter.LightEmission = 0.8
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Parent = part
+	part.Parent = Workspace
+	emitter:Emit(12)
+	task.delay(0.8, function()
+		part:Destroy()
+	end)
+end
+
+local function applyHit(attacker, victim, technique, attackerPos, victimPos)
+	local now = os.clock()
+	local s = statsOf(victim)
+	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
+	s.bumps += 1
+
+	local dir = flat(victimPos - attackerPos)
+	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
+	-- 凍結: KB * (1 + gauge/100)。ゲージは今回のダメージを足したあとの値（凍結仕様はヒット前後を書いていない。人間が決めたらここだけ直す）
+	local power = C.KB[technique] * C.KB_SCALE * (1 + s.gauge / 100)
+	launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
+
+	lastHitBy[victim] = { attacker = attacker, t = now }
+	immuneUntil[victim] = now + C.HIT_IMMUNE
+	burst(victimPos + Vector3.new(0, 1, 0))
+	sendStats(victim)
+	fireEvent(attacker, "hit", { technique = technique })
+end
+
+local function ready(player)
+	return FightReadyService.isReady(player)
+end
+
+-- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
+local function resolveHit(attacker, technique)
+	if not ready(attacker) or PlayerState.get(attacker) ~= "lobby" then
+		return -- 動きの間にバッグ・シャドー・入場へ移っていたら当てない
+	end
+	if not onMat[attacker] then
+		return -- マットの外（リングの脇）からは当てられない。リングアウトのない安全地帯にしない
+	end
+	local hrp = rootOf(attacker)
+	if not hrp then
+		return
+	end
+	local look = flat(hrp.CFrame.LookVector)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+	local now = os.clock()
+	for _, victim in ipairs(FightReadyService.readyPlayers()) do
+		if victim ~= attacker and onMat[victim] and PlayerState.get(victim) == "lobby" and (immuneUntil[victim] or 0) <= now then
+			local vhrp = rootOf(victim)
+			if vhrp then
+				local d = vhrp.Position - hrp.Position
+				local dist = flat(d).Magnitude
+				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL then
+					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
+						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- いちばん近い相手がすぐそばにいるなら、そちらを向く（スマホでも当てやすいように）
+local function aimAssist(attacker, technique)
+	local hrp = rootOf(attacker)
+	if not hrp then
+		return
+	end
+	local best, bestDist = nil, C.REACH[technique] * C.AIM_ASSIST
+	for _, other in ipairs(FightReadyService.readyPlayers()) do
+		if other ~= attacker then
+			local ohrp = rootOf(other)
+			if ohrp then
+				local dist = flat(ohrp.Position - hrp.Position).Magnitude
+				if dist < bestDist then
+					best, bestDist = ohrp, dist
+				end
+			end
+		end
+	end
+	if best and attacker.Character then
+		BodyMotion.faceToward(attacker.Character, best.Position)
+	end
+end
+
+-- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。戻り値: 受け付けたか
+function SmashCombatService.attack(attacker, technique)
+	if C.DAMAGE[technique] == nil then
+		return false
+	end
+	if not ready(attacker) then
+		return false
+	end
+	local hrp, humanoid = rootOf(attacker)
+	if not hrp or not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	local now = os.clock()
+	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] then
+		return false
+	end
+	lastAttack[attacker] = now
+	aimAssist(attacker, technique)
+	if attacker.Character then
+		BodyMotion.play(attacker.Character, ANIMATION[technique])
+	end
+	task.delay(C.WINDUP[technique], function()
+		if attacker.Parent or not isRealPlayer(attacker) then
+			resolveHit(attacker, technique)
+		end
+	end)
+	return true
+end
+
+-- 試合（SmashMatchService）との接続口。試合が無いとき（nil）は、これまでどおり単独で動く
+local hooks = {} -- onEliminated(victim): ストック 0 の人。観戦席の位置（Vector3）を返す。返す人はストックを 0 のまま保つ
+
+function SmashCombatService.setHooks(h)
+	hooks = h or {}
+end
+
+-- 試合の始まり・参加（ゲージ・ストック・成績を はじめから）
+function SmashCombatService.resetFighter(player)
+	stats[player] = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0 }
+	lastHitBy[player], onMat[player] = nil, nil
+	sendStats(player)
+end
+
+-- S3（凍結）: リスポーンは中央付近・ゲージ 0・2 秒無敵・モンコン OFF。マットが無ければ出現場所の東寄り
+local function respawnPosition()
+	local mat = findMat()
+	if mat then
+		local top = mat.Position.Y + mat.Size.Y / 2
+		return Vector3.new(mat.Position.X + math.random(-20, 20) / 10, top + 3, mat.Position.Z + math.random(-20, 20) / 10)
+	end
+	local sp = Arena.spawnPosition() or Arena.ringCenter()
+	return sp + Vector3.new(math.random(0, C.RESPAWN_OFFSET_X), 4, math.random(-1, 2))
+end
+
+local function ringOut(victim)
+	local s = statsOf(victim)
+	s.stocks -= 1
+	s.gauge = 0
+	local credit = lastHitBy[victim]
+	lastHitBy[victim] = nil
+	onMat[victim] = nil
+	if credit and (not isRealPlayer(credit.attacker) or credit.attacker.Parent ~= nil) then
+		local a = statsOf(credit.attacker)
+		a.ringouts += 1
+		notice(credit.attacker, T.notice_ringout_credit)
+		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts })
+	end
+	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
+	local hrp, humanoid = rootOf(victim)
+	if hrp and humanoid then
+		knockToken[victim] = (knockToken[victim] or 0) + 1
+		humanoid.PlatformStand = false
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		if isRealPlayer(victim) then
+			pcall(function()
+				hrp:SetNetworkOwner(victim)
+			end)
+		end
+		immuneUntil[victim] = os.clock() + C.RESPAWN_INVULN -- S3: 2 秒は当たらない
+		local p = respawnPosition()
+		if s.stocks <= 0 and hooks.onEliminated then
+			p = hooks.onEliminated(victim) or p -- 観戦席へ（試合中）。操作はできない（モンコン OFF）・当たらない
+		end
+		victim.Character:PivotTo(CFrame.lookAt(p, p + Vector3.new(0, 0, -1))) -- 北（リングの方）を向く
+	end
+	if s.stocks <= 0 then
+		if not hooks.onEliminated then
+			s.stocks = C.STOCKS -- 試合が無いとき（単独）は、はじめから
+		end
+		notice(victim, hooks.onEliminated and T.eliminated_wait or T.notice_eliminated) -- 試合中は、終わるまで観戦席で待つ
+	else
+		notice(victim, T.notice_ringout)
+		fireEvent(victim, "ringout", { stocks = s.stocks })
+	end
+	sendStats(victim)
+end
+
+-- FightReady の人がマットから出たかを見張る
+local function checkRingOut()
+	local now = os.clock()
+	for _, player in ipairs(FightReadyService.readyPlayers()) do
+		local hrp = rootOf(player)
+		if PlayerState.get(player) ~= "lobby" then
+			onMat[player], lastHitBy[player] = nil, nil -- シャドー・バッグ・入場へ移った（テレポート）。リングアウトにしない
+		elseif hrp then
+			local inside, top = matBounds(hrp.Position, 0)
+			if inside ~= nil then
+				if inside and hrp.Position.Y >= top then
+					onMat[player] = true -- マットの上に立った
+				elseif onMat[player] then
+					local outside = matBounds(hrp.Position, C.OUT_MARGIN)
+					if not outside or hrp.Position.Y < top - 2 then
+						local hit = lastHitBy[player]
+						if hit and now - hit.t <= C.CREDIT_WINDOW then
+							ringOut(player)
+						else
+							onMat[player] = nil -- 自分でおりただけ（ふっとばされていない）。ストックは減らさない
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function watchPlayer(player)
+	-- モンコンを着けたらゲージは 0 から（S3）。外したら乗っていた印を消す
+	player:GetAttributeChangedSignal("FightReady"):Connect(function()
+		if player:GetAttribute("FightReady") == true then
+			statsOf(player).gauge = 0
+			onMat[player] = nil
+			lastHitBy[player] = nil
+			sendStats(player)
+		else
+			onMat[player] = nil
+		end
+	end)
+	sendStats(player)
+end
+
+function SmashCombatService.init()
+	if not Arena.planPrimary() and not Config.WORLD_CLUSTER.ENABLED then
+		return -- 遊ぶ場所のジムが無い（旧実装そのまま）
+	end
+
+	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId)
+		if typeof(technique) ~= "string" or C.DAMAGE[technique] == nil or not CombatMotionConfig.isGesture(gestureId) then
+			return -- 許可リスト以外は捨てる
+		end
+		if PlayerState.get(player) ~= "lobby" then
+			return
+		end
+		if not ready(player) then
+			noticeLimited(player, T.notice_need_ready)
+			return
+		end
+		SmashCombatService.attack(player, technique)
+	end)
+
+	local accumulator = 0
+	RunService.Heartbeat:Connect(function(dt)
+		accumulator += dt
+		if accumulator >= C.CHECK_INTERVAL then
+			accumulator = 0
+			checkRingOut()
+		end
+	end)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		watchPlayer(player)
+	end
+	Players.PlayerAdded:Connect(watchPlayer)
+	Players.PlayerRemoving:Connect(function(player)
+		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
+		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
+	end)
+end
+
+-- 確認用（Studio の確認・テスト）。サーバーの外からは呼べない
+SmashCombatService._resolveHit = resolveHit
+SmashCombatService._checkRingOut = checkRingOut
+
+return SmashCombatService

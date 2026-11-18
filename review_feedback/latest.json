@@ -1,14 +1,88 @@
 {
-  "reviewed_at": null,
-  "feature_id": null,
-  "git_ref": null,
-  "overall": null,
+  "reviewed_at": "2026-11-18T21:15:00+09:00",
+  "feature_id": "P1-SMASH-001",
+  "git_ref": "workspace-uncommitted",
+  "overall": "conditional",
   "charter_check": {
-    "chat_policy": null,
-    "monetization": null,
-    "violence_ng": null,
-    "retention_ethics": null
+    "chat_policy": "pass",
+    "monetization": "pass",
+    "violence_ng": "pass",
+    "retention_ethics": "pass"
   },
-  "findings": [],
-  "handoff_to_claude": null
+  "code_review": {
+    "server_authority": "pass",
+    "http_secrets": "pass",
+    "ui_hiragana": "pass",
+    "session_length": "pass",
+    "feature_id_match": "fail",
+    "rojo_build": "pass"
+  },
+  "asset_checks": [
+    { "id": "A1", "name": "写経寸法", "result": "n/a", "evidence": "本 id はロジックのみ" },
+    { "id": "A2", "name": "商標ロゴなし", "result": "n/a", "evidence": "—" },
+    { "id": "A3", "name": "manifest出典", "result": "n/a", "evidence": "—" },
+    { "id": "A4", "name": "モバイル性能", "result": "pass", "evidence": "Highlight 1/人。HUD 左中央" },
+    { "id": "A5", "name": "Toolbox混入なし", "result": "n/a", "evidence": "—" },
+    { "id": "A6", "name": "当たり分離", "result": "pass", "evidence": "既存 StageColliderBuilder 維持" },
+    { "id": "A7", "name": "SMASH依存", "result": "pass", "evidence": "GymLobby 前提・ENABLED=true で検証" }
+  ],
+  "findings": [
+    {
+      "severity": "resolved",
+      "file": "src/shared/Config.luau",
+      "line": 167,
+      "message": "人間決定 2026-11-18 夜: ジム主（SPAWN_IN_CLUSTER）＋ LEGACY_LOBBY=true で旧ロビー含む。HANDOFF 更新済。SPEC 追随は Cursor 残タスク。",
+      "suggested_owner": "cursor"
+    },
+    {
+      "severity": "major",
+      "file": "feature_list.json",
+      "line": null,
+      "message": "P1-MOTION-001（Vault 51・CombatMotion）未実装。ShadowStep/BagHit は従来の technique 文字列のみ。シャドー／バッグは LEGACY_LOBBY=true 時のみ動くが UI ボタン入力のまま。",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "resolved",
+      "file": "src/shared/Config.luau",
+      "line": 195,
+      "message": "FightReadyMark: 人間決定で残す（SHOW_READY_HIGHLIGHT=true）。",
+      "suggested_owner": "human"
+    },
+    {
+      "severity": "major",
+      "file": "src/shared/Config.luau",
+      "line": 194,
+      "message": "モンコン文言「ようい かんりょう／ようい やめる」は 48 の「ようび完了」解釈の仮。凍結文言と不一致の可能性。",
+      "suggested_owner": "human"
+    },
+    {
+      "severity": "minor",
+      "file": "docs/DESIGN.md",
+      "line": null,
+      "message": "ToggleFightReady・SmashState・FightReadyService・SmashHud が表に未追記（progress 提案通り）。",
+      "suggested_owner": "cursor"
+    },
+    {
+      "severity": "minor",
+      "file": "progress.md",
+      "line": 31,
+      "message": "P1-SMASH-001 節ヘッダが「ENABLED 既定 false」のまま。本文と矛盾。",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "minor",
+      "file": "src/server/FightReadyService.luau",
+      "line": null,
+      "message": "リングから離れても FightReady 維持。離れたら OFF にするか未定（progress 記載）。",
+      "suggested_owner": "human"
+    },
+    {
+      "severity": "nit",
+      "file": "progress.md",
+      "line": 20,
+      "message": "保護者看板と HUD が重なる・スポーンカメラがガラス外。Play で Config 調整可。",
+      "suggested_owner": "claude"
+    }
+  ],
+  "handoff_to_claude": "下記 PROMPT_CL_P1_SMASH_BRUSHUP.md を 1 セッションで実行。blocker 解消は Config 既定の人間決定後。passes:true は書かない。"
 }

@@ -1,4 +1,4 @@
--- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・ベスト点・入場を見たかだけ。
+-- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・入場を見たかだけ。バッグの点は保存しない（設計 B-5）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
@@ -32,8 +32,7 @@ local function defaults()
 	return {
 		version = 1,
 		loadout = LoadoutTypes.default(),
-		clears = 0,
-		bestScore = 0,
+		clears = 0, -- シャドーの完了・バッグのクリアの回数（装備の解禁に使う）
 		introSeen = false,
 	}
 end
@@ -42,16 +41,38 @@ local function keyOf(player)
 	return "u_" .. player.UserId
 end
 
+-- 待っても直らない失敗（Studio の API Services が OFF・未公開の Place など）。リトライしない
+local unavailable = (store == nil)
+local warnedUnavailable = false
+local function isPermanentFailure(err)
+	local text = string.lower(tostring(err))
+	return string.find(text, "studio access", 1, true) ~= nil
+		or string.find(text, "studioaccesstoapis", 1, true) ~= nil
+		or string.find(text, "publish", 1, true) ~= nil
+		or string.find(text, "403", 1, true) ~= nil
+end
+
 local function load(player)
 	local ok, data
-	for _ = 1, 3 do
-		ok, data = pcall(function()
-			return store:GetAsync(keyOf(player))
-		end)
-		if ok then
-			break
+	if unavailable then
+		-- DataStore が使えないとわかっているときは、待たずにすぐ遊べる（保存はしない）
+		ok, data = false, "DataStore が使えません"
+	else
+		for attempt = 1, 3 do
+			ok, data = pcall(function()
+				return store:GetAsync(keyOf(player))
+			end)
+			if ok then
+				break
+			end
+			if isPermanentFailure(data) then
+				unavailable = true
+				break
+			end
+			if attempt < 3 then
+				task.wait(1)
+			end
 		end
-		task.wait(1.5)
 	end
 
 	local profile = defaults()
@@ -59,9 +80,6 @@ local function load(player)
 		if type(data) == "table" then
 			if type(data.clears) == "number" then
 				profile.clears = math.max(0, math.floor(data.clears))
-			end
-			if type(data.bestScore) == "number" then
-				profile.bestScore = math.max(0, math.floor(data.bestScore))
 			end
 			if type(data.introSeen) == "boolean" then
 				profile.introSeen = data.introSeen
@@ -71,11 +89,14 @@ local function load(player)
 		canSave[player] = true
 	else
 		canSave[player] = false
-		warn(
-			"[PlayerData] 読み込みに失敗（Studio なら Game Settings の Security で"
-				.. " Enable Studio Access to API Services を確認）。この回は保存しません: "
-				.. tostring(data)
-		)
+		if not warnedUnavailable then
+			warnedUnavailable = true -- 警告は 1 回だけ
+			warn(
+				"[PlayerData] 保存データを読めません。この回は保存しません（Studio なら Game Settings の Security で"
+					.. " Enable Studio Access to API Services を確認）: "
+					.. tostring(data)
+			)
+		end
 	end
 	return profile
 end
@@ -92,7 +113,6 @@ function PlayerData.snapshot(player)
 	return {
 		loadout = p.loadout,
 		clears = p.clears,
-		bestScore = p.bestScore,
 		introSeen = p.introSeen,
 	}
 end

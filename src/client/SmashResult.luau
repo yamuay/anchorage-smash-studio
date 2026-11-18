@@ -1,0 +1,99 @@
+-- P1-SMASH-004: 試合が終わったときの称賛の画面（SPEC・Vault 47「結果 UI」）。全員「ナイスファイト！」基調・順位は小さく・
+-- 「もういちど」「モンコンを はずして さんぽ」の 1 タップ。表示と入力だけ（順位はサーバーが決めて matchEnd で教える）。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local UI = require(script.Parent.UI)
+
+local player = Players.LocalPlayer
+local S = Config.SMASH
+local T = S.TEXT
+
+local SmashResult = {}
+
+local panel, rankLabel, ringoutLabel, scale
+local state = nil
+local showToken = 0
+local pressedAgain = false -- 「もういちど」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
+
+local function isReady()
+	return state ~= nil and typeof(state.ready) == "table" and state.ready[tostring(player.UserId)] == true
+end
+
+local function hide()
+	showToken += 1
+	pressedAgain = false
+	if panel then
+		panel.Visible = false
+	end
+end
+
+local function show(data)
+	showToken += 1
+	local token = showToken
+	local total = typeof(data.total) == "number" and data.total or 1
+	local rank = typeof(data.rank) == "number" and data.rank or 1
+	rankLabel.Text = total > 1 and string.format(T.result_rank, total, rank) or ""
+	ringoutLabel.Text = string.format(T.result_ringouts, typeof(data.ringouts) == "number" and data.ringouts or 0)
+	panel.Visible = true
+	scale.Scale = 0.6
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(S.MATCH.RESULT_SECONDS + 10, function()
+		if token == showToken then
+			hide() -- ほうっておいても消える
+		end
+	end)
+end
+
+function SmashResult.init()
+	-- 画面の中央。小さな画面でも収まる大きさ（上限つき）
+	panel = UI.frame(UI.gui, UDim2.new(0.5, 0, 0.62, 0), UDim2.new(0.5, 0, 0.5, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 22, transparency = 0.02 })
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(420, 280)
+	limit.MinSize = Vector2.new(240, 190) -- 幅の半分まで。右の「あそびかた」「とうほう」にかぶらない
+	limit.Parent = panel
+	scale = Instance.new("UIScale")
+	scale.Parent = panel
+	UI.stroke(panel, UI.colors.gold, 4)
+	panel.Visible = false
+	panel.Name = "SmashResult"
+
+	UI.label(panel, T.result_title, UDim2.new(1, -24, 0.26, 0), UDim2.new(0, 12, 0.04, 0), { color = UI.colors.red, maxSize = 44 })
+	rankLabel = UI.label(panel, "", UDim2.new(1, -24, 0.12, 0), UDim2.new(0, 12, 0.31, 0), { color = UI.colors.blue, maxSize = 22 })
+	ringoutLabel = UI.label(panel, "", UDim2.new(1, -24, 0.12, 0), UDim2.new(0, 12, 0.44, 0), { color = UI.colors.ink, maxSize = 22 })
+	UI.button(panel, T.result_again, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.58, 0), UI.colors.green, function()
+		if isReady() then
+			hide()
+		else
+			pressedAgain = true
+			Remotes.ToggleFightReady:FireServer("toggle") -- もういちど: モンコンを着ける（2 人そろえば、すぐ次の試合）。着いたら閉じる
+		end
+	end, { maxSize = 26 })
+	UI.button(panel, T.result_walk, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.79, 0), UI.colors.blue, function()
+		if isReady() then
+			Remotes.ToggleFightReady:FireServer("toggle")
+		end
+		hide()
+	end, { maxSize = 24 })
+
+	Remotes.SmashState.OnClientEvent:Connect(function(newState)
+		if typeof(newState) == "table" then
+			state = newState
+			if newState.phase == "running" or (pressedAgain and isReady()) then
+				hide() -- つぎの試合が始まった・モンコンが着いたら閉じる
+			end
+		end
+	end)
+	Remotes.CombatEvent.OnClientEvent:Connect(function(event, data)
+		if event == "matchEnd" and typeof(data) == "table" then
+			show(data)
+		end
+	end)
+end
+
+return SmashResult

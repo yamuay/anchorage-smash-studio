@@ -1,13 +1,20 @@
 # HARNESS_CLAUDE — Claude Code 用（実装）
 
-正本: Obsidian `要件_設計/40_Roblox_Cursor-Claudeハーネス体制.md`・`37_ClaudeでRoblox実装ワークフロー`。プロンプトは `41_Roblox_ハーネスプロンプト集` の CL-1 / CL-2。
+正本: Obsidian `40_Roblox_Cursor-Claudeハーネス体制`・`49_素材起点_アンカレ・スマブラ実装設計`（アンカレ・スマブラ）。プロンプト: `PROMPT_CL_ASSET_ST_A.md`（AST-*）→ `41` CL-1（P1-SMASH-*）/ CL-2。
+
+## 設計も担当する（2026-11-18 夜〜・人間の決定）
+
+- 設計の正本は Vault `アンカレ・スマブラ/要件_設計/` の 52・53（設計図面起点のジムと、ジム版スマブラ・ハーネス体制）。**設計の変更はノートのリビジョンを上げて `progress.md` に残す**。凍結値（G1/G1b）を変えるときだけ人間の承認を取る。
+- Vault は `アンカレ・スマブラ/要件_設計/` の追記・改訂を Claude が行ってよい。**他のワールドのノート（アンカレ・ザ・ワールド等）は改変しない**。
+- 実装後は **独立レビュー**（文脈を渡さないサブエージェントにコードと設計ノートだけを読ませ、`review_feedback/latest.json` に書かせる）を必ず通す。観点は七観点＋素材 A1〜A7＋ジム B1〜B6（Vault 52）。
+- 図面の個人情報（設計者・店舗の住所・電話・メール・捺印）は転記しない。店のロゴ・商標のテクスチャは使わない。
 
 ## 始める前に
 
 1. `HANDOFF.md` を読み、`phase` が実装できる状態か確かめる。**`requirements_frozen: true`（G1）でなければ `src/` を書かない。**
 2. `progress.md`・`feature_list.json`・`docs/SPEC.md`・`docs/DESIGN.md`・`review_feedback/latest.json`（前回の差戻し）を読む。
 3. **今回の feature id を 1 つ宣言する。1 セッション = 1 id。** 他の id に手を伸ばさない。
-4. 編集範囲をチャットで宣言し直す: `src/**` と `default.project.json` だけ。
+4. 編集範囲をチャットで宣言し直す: `src/**`・`assets/**`・`default.project.json`（素材 id のとき）。
 5. `rojo serve` が動いていて、人間が Studio を Connect していること。Studio MCP を使うなら `list_roblox_studios` で `studio_id` を固定する。
 
 ## 編集してよいもの

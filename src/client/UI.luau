@@ -51,6 +51,7 @@ function UI.frame(parent, size, pos, color, opts)
 	f.AnchorPoint = opts.anchor or Vector2.new(0, 0)
 	f.BorderSizePixel = 0
 	if color then
+		f.Active = true -- 色のついたパネルの空白のクリックは、下の世界（打撃のクリック）へ通さない
 		f.BackgroundColor3 = color
 		f.BackgroundTransparency = opts.transparency or 0
 	else

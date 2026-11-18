@@ -10,7 +10,8 @@ local PlayerData = require(script.Parent.PlayerData)
 local GearService = {}
 
 local FOLDER_NAME = "SmashGear"
-local fullMode = {} -- [player] = true なら入場装備も表示
+local fullMode = {} -- [player] = true なら入場装備も表示（ロッカー・入場シーンの間）
+local keepEntrance = {} -- [player] = true なら入場のあとも入場装備のまま（FR-5.10。見た目のみ）
 
 local function findPart(char, names)
 	for _, name in ipairs(names) do
@@ -150,7 +151,7 @@ function GearService.apply(player, full)
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
-		if cat.group == "fight" or fullMode[player] then
+		if cat.group == "fight" or fullMode[player] or keepEntrance[player] then
 			local build = builders[cat.id]
 			if build then
 				build(char, folder, categoryColor(data.loadout, cat.id))
@@ -158,6 +159,24 @@ function GearService.apply(player, full)
 		end
 	end
 	folder.Parent = char
+end
+
+-- 入場のあとの選択（FR-5.10）。true なら入場ガウン・マスクのまま、false なら戦闘装備だけ（既定）
+function GearService.setKeepEntrance(player, keep)
+	local value = keep and true or nil
+	if keepEntrance[player] == value then
+		return
+	end
+	keepEntrance[player] = value
+	GearService.apply(player)
+end
+
+-- すでに同じ表示なら何もしない（部品を作り直さない）
+function GearService.setFull(player, full)
+	if (fullMode[player] or false) == full then
+		return
+	end
+	GearService.apply(player, full)
 end
 
 local function onCharacterAdded(player, char)
@@ -187,6 +206,7 @@ function GearService.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		fullMode[player] = nil
+		keepEntrance[player] = nil
 	end)
 end
 

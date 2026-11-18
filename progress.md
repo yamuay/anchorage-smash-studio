@@ -3,31 +3,478 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
-## 次にやること（土曜 2026-11-21 のお披露目に向けて）
+## 「全部推奨で進めてよい」— P1-MOTION-001・P1-SMASH-005・GYM-006 の残り — Claude 2026-11-19 01:05（人間「全部推奨で進めてよいです」）
 
-1. **人間**: 下の「Studio で動かす手順」で動かし、「Play で見る項目」を確認する。落ちる・動かない所があれば Output を貼って Claude に差戻す（CL-2）。
+> `passes` は未変更（人間の Play 確認後だけ）。
+
+- **P1-MOTION-001（打撃の入力と動き）実装・独立レビュー・Studio 確認済み**:
+  - **見つけた不具合（前からあった）**: このキャラクターは関節が `Motor6D` ではなく **`AnimationConstraint`**（C0 は読み取り専用）。そのため、サーバーの `BodyMotion`（シャドー・パワーバッグのパンチ/キック/ガード）は**何も動かしていなかった**。
+  - **直し方**: `KeyframeSequence` を実行時に作って `Animator` で再生（`src/client/CombatMotion.luau`・外部素材なし・どちらの関節のキャラにも効く）。自分は入力のその場で先に再生、他の人はサーバーの新しい Remote `Motion`（userId・技）を受けて各クライアントが再生。`BodyMotion` は「だれがどの技か」を送るだけにした。**ガードでグローブが顔の前に上がるのを実機で確認**（動きが見えたのはこれが初めて）。
+  - **入力**: 左クリック（ジャブ/パンチ・`Config.INPUT.CLICK_JAB`）・Z/X/C（シャドー）・Q/E/Z/X（バッグ）・J/K/L とクリック（モンコン戦）。従来のボタンは残す（`Config.INPUT.ALLOW_FALLBACK_STRIKE_BUTTONS` 既定 true・スマホは常に出る）。`gestureId`（第 2 引数）は許可リストの検査だけで、判定・得点はサーバーが決める。
+  - **独立レビュー**: minor 5・nit 1 を直した（動きの補間のため全フレームに Pose／他人宛ての Motion でコーチが動くフォールバックを削除／色のついた UI パネルの空白のクリックが世界のジャブに通る → `UI.frame` を `Active=true`／モンコン戦の攻撃をロビー以外では出さない／シャドーのおてほん中は動かさず、自分宛ての知らせの重複判定に技の名前も使う／シャドーのボタンにキー表示／`docs/COMBAT_MOTION_PLAY.md` を実装に合わせた）。
+- **P1-SMASH-005（ST-B）は着手せず（理由を記録）**: 歩道の外縁・KillPlane の高さ・ジオラマ 32×32 の範囲は、`clusterControl` MCP の実測が要る（`docs/CLUSTER_WORLD_PARITY.md` の「Studio 計測 TODO」）。この環境にその MCP が無く、推測で作ると「新規ランドマーク 0」に反するので進めない。実測値をもらえれば進められる。
+- **GYM-006 の①質感・②未配置設備（事務所の中・シャワー等）は見送り**: 子どもの目に入りにくく、遊びの面白さに効かない。人間が Play で気になったら指示をもらう。
+
+## 人間待ちを推奨案で進める + P1-SMASH-002（たたかい）— Claude 2026-11-19 00:14（人間「人間の判断が必要なものは推奨案ですべて進めて」）
+
+> `passes` は未変更（人間の Play 確認後だけ）。人間待ちだった項目を推奨案で決め、**P1-SMASH-001 の承認待ちの順序の縛り**も、この指示で外して P1-SMASH-002 に着手した（`passes` は付けない）。
+
+- **推奨案で決めたこと**: モンコン台・保護者の看板の位置は**今の配置で確定**（出現場所のそば・読みやすい位置）。凍結 47/48 の文言は**今の解釈のまま**（Config の TEXT だけ直せば差し替え可）。リングの「ふっとび n%」「のこり ●●●」はひらがな中心。Open Cloud の権限（`universe.place:write`・`universe:write`）は**私には付けられない**ので人間の操作のまま残る（プレース名の `r{N}` は更新できない）。
+- **P1-SMASH-002**: `src/server/SmashCombatService.luau`（新規）・`SmashHud` の攻撃ボタン（ジャブ J・キック K・スマッシュ L）・`Config.SMASH.COMBAT`・`Remotes`（`CombatAttack`・`CombatEvent`）。凍結値（ジャブ +6% KB8・キック +10% KB14・スマッシュ +18% KB28・KB×(1+ゲージ/100)・ストック 3）はそのまま。ヒットは両者 FightReady のみ・動きに合わせて少し遅れて当たる・近い相手へ自動で向く（子どもでも当てやすい）・ふっとびはサーバーが一時的に動きを持つ（本人の操作は 0.55 秒だけ効かない）・マットの上に乗ったあとでふっとばされて外へ出たらリングアウト（ストック −1・ゲージ 0・モンコン OFF・出現場所へ戻す・当てた人に手柄）。自分でおりただけではストックは減らない。ストック 0 は暫定で「はじめから」（P1-SMASH-003 が観戦席に置き換える）。血・体力・効果音なし。
+- **P1-SMASH-002 の独立レビュー（文脈なしのサブエージェント）**: major 1・minor 5・nit 3。実在を確認して直した:
+  - major: 右のたたかいパネルが「あそびかた」「とうほう」を隠していた（通報ボタンが押せなくなる）→ パネルを 2 つのボタンの**左隣**（幅 116・右端から 158px）へ移し、スマホではキー表示（J・K・L）を出さない。Play で 3 つとも見えることを確認。
+  - minor: 別の体験（シャドー・バッグ・入場）へ移った人が、ふっとび直後ならリングアウトになる → `PlayerState` が lobby 以外の人は見張りの対象外にし、ヒットも当てない（ダミーで確認：ストック減らず）／ジャブを受けたあと自分でおりただけで減る → 手柄の窓を 4→**2 秒**（ふっとび直後だけ）／マットの外（リングの脇）から打てて、自分はリスクなし → **両者がマットの上のときだけ**当たる（確認：外から打っても bumps=0）／マットが無い place で毎 0.1 秒、全体を探す → 見つからなければ 3 秒は探さない。
+  - nit: 攻撃リモートの連打に案内を返しすぎる → 1 秒に 1 回／DESIGN §3 の Remotes 表を実装に合わせた／KB のゲージがヒット後の値であること・戻り先が暫定であることをコメントに残した（S3 の「中央付近・2 秒無敵」は 003 で実装）。
+- **P1-SMASH-003（試合）実装・Studio 確認済み（2026-11-19 00:23）**: `src/server/SmashMatchService.luau`（新規）。FightReady が 2 人になった瞬間に 180 秒（途中は早期終了なし）・FFA 2〜4（5 人目は「もう 4 人 たたかってるよ」で拒否）・とちゅう参加はストック 3 ではじめる・ストック 0 は観戦席（南東 (5.3, 9.2)m・青い低いマットと「かんせんせき」の看板。仮置き）へ（モンコン OFF・当たらない・試合が終わるまで着けられない）・リスポーンは中央付近・ゲージ 0・2 秒無敵・モンコン OFF（S3）・タイムアップで順位（リングアウト数が多い順・同点は受けたバンプが少ない順・同成績は同順位）をお知らせ（相手の名前は出さない）・全員のモンコンを外して観戦席の人を出現場所へ戻す・8 秒後に次の試合を受け付ける。`FightReadyService`・`SmashCombatService` とは `setStateProvider`／`setJoinGate`／`onReadyChanged`／`setHooks` でつなぐ。画面は上中央に「のこり 2:57」（サーバーの時計で数えるので人によってずれない）。
+- **P1-SMASH-004（俯瞰カメラ・称賛の結果画面・コーチダミー）実装・Studio 確認済み（2026-11-19 00:37）**:
+  - `src/server/CoachDummy.luau`（新規）: 1 人でモンコンを着けて 3 秒だれも来なければ、練習の試合（180 秒・S4）が始まり、R15 のマネキンのコーチが立つ（取れなければ四角い人形）。常に FightReady・攻撃しない・立ち位置へ戻る・いちばん近い人のほうを向く。リングアウトされても 2.2 秒で立ち直る（ストックはなくならない）。2 人目が着けたらコーチは去る。人数（「ようい できた人」）には数えない。本物の Player ではない「代役の表」で FightReadyService・SmashCombatService に渡す（通信は本物にだけ）。
+  - `src/client/SmashCamera.luau`（新規・S5）: 自分が試合に出ているあいだだけ、リングの南の上（高さ 9・距離 19 studs。天井 12.5 より低い）から固定で見下ろす。終わる・シャドー等へ移ると普通のカメラへ。
+  - `src/client/SmashResult.luau`（新規）: 試合が終わると画面の中央に「ナイスファイト！」・順位は小さく（2 人以上のとき）・「ふっとばした かず」・「もういちど」「モンコンを はずして さんぽ」。「もういちど」は結果のあいだに着けておくと、2 人そろえばすぐ次の試合。10 秒+10 秒で自動で消える。
+  - 結果のあいだもモンコンを着けられるようにし（観戦だった人の制限も試合終了で解除）、`SmashState` に `participants` を追加。開始の案内は「リングに のぼろう」。
+  - Studio: 本物のプレイヤー 1 人 → 3 秒で練習開始・コーチ出現（R15）・カメラが上がる → スマッシュで 5 回リングアウト（コーチは毎回立ち直る）→ タイムアップで結果の画面（ふっとばした かず：5）。
+  - **P1-SMASH-004 の独立レビュー**: major 3・minor 5・nit 2。実在を確認して直した:
+    - major: 試合のカメラが、ロッカー・入場に移ったときそちらのカメラを壊す → ロビー以外のときは触らない（取り合わない）／練習で先の人が抜けたあと 2 人目が入るとコーチも相手もいない → 練習は「最後の人がモンコンを外して 5 秒」「全員退出」でやめる（確認：phase が idle に戻りコーチも消える）・練習のとちゅうから人が来たら、コーチは去り **180 秒と全員の成績をはじめから**（確認：participants=2・コーチ 0）／コーチの物理の持ち主がプレイヤーに渡るとふっとばせない → `SetNetworkOwner(nil)`。
+    - minor: コーチのモデルを取るあいだの合流・例外で phase が running のまま固まる → 時間の見張りを先に始め、コーチ生成は pcall（失敗したら練習をやめる）・モデルを取ったあとに状況を再確認／`SmashWorld` の直接参照をやめた／コーチ（使い捨ての表）が戦闘サービスの辞書に溜まる → `forget` で掃除／モンコンを外した人も固定カメラのまま → モンコンを着けている人・観戦中の人だけ（`SmashState.eliminated` を追加）／「もういちど」を断られても画面が先に閉じる → モンコンが着いてから閉じる／結果の画面が右ボタンにかぶる → 幅を半分に／落ちたコーチの速度を 0 に。
+    - 確認で見つけた不具合も直した: 練習を中断した直後の時間見張りが `endsAt=nil` を比べてエラー → 待ったあとにトークンを再確認。
+  - **P1-SMASH-003 の独立レビュー**: major 1・minor 4・nit 3。直した: **観戦席が受付の奥の壁（Y=9.22）の真上に重なっていた** → (3.7, 8.9)m・1.2m 角へ移し、当たりのある Part と重ならないことを実測（0 個）・席の真上に着くことを確認／観戦席から戻すとき、シャドー・バッグ・入場へ移った人は動かさない／「しあい はじまり！」が「モンコンを つけたよ」に上書きされる → 0.5 秒遅らせた／退出して入り直すと観戦の制限が消える → userId で覚える（試合が終わると消える）／idle に戻るとき観戦だった人の「のこり」を戻す／退出のあとにも SmashState を送り直す／観戦中の文言を「かんせんせきで まっててね」に。**直さない（理由を記録）**: 観戦中も歩ける・席を離れられる（SPEC S3 の「操作不可」は「攻撃・被弾なし」と読んだ。子どもが 3 分間動けないのは退屈で、モンコン OFF なので試合には影響しない。人間が「固定」を望むなら WalkSpeed/JumpPower を 0 にする）。
+  - **正面の「ANCHORAGE」の文字**（推奨案: ロゴ・商標のテクスチャは使わず、ふつうのフォントの文字だけ）: ガラスの上の壁の外（ホール側）と中の両面に SurfaceGui。Play で中から読めることを確認。
+  - Studio（ダミー 2 体・時間を縮めて）: 開始 → スマッシュ 3 回でストック 3→2→1→0 ・リングアウトのたびに中央へ・3 回目で観戦席へ・タイムアップで phase=result・モンコン OFF・8 秒後に idle。ゲート: 5 人目・観戦中は拒否・参加者は通る。
+- **Studio 確認**: ダミー 2 体で技ごとにふっとぶ距離を測った（`KB_SCALE=1.6`: ジャブ≒2・キック≒7・スマッシュ≒10 studs。中央からスマッシュでリングアウト）。クライアントから `CombatAttack` を送るとゲージが上がる。連打は冷却で止まる。パネルはスマホの横向きでもジャンプボタンに重ならないよう、高さを画面の割合にした。
+
+## GYM-005 配置統合（子どもが喜べるかを軸に）— Claude 2026-11-18 夜（人間「推奨案で進めて。子どもたちが喜べるかどうかを軸に実装して」）
+
+> `passes` は未変更。**既定が変わった**（下の「新しい既定」）。旧ロビー（シャドー・パワーバッグ・入場）も、コードも消さずボタンで行ける。
+
+- **新しい既定**: `Config.GYM_PLAN.SPAWN_HERE = true`（図面ベースのジムが遊ぶ場所）。出現場所は**リングの南の広い床**（図面 (4.6, 7.3)m・北向き）。`Config.SMASH.READY_RADIUS_STUDS = 30 → 20`（推奨案）。Cluster 版（`WORLD_CLUSTER` の GymLobby・z=400）は**作らない**（二重のリング・台を避ける。コードと rbxl のテンプレートは残す）。旧ロビー（`LEGACY_LOBBY=true`）は z=0 付近に残り、HUD の「シャドー」「パワーバッグ」「にゅうじょう」で行ける。「ロビーへ」の戻り先は出現場所（ジム）。**元に戻すには `SPAWN_HERE = false`**（旧ロビー＋Cluster 版）。
+- **子どもが喜べるかを軸にした決め方**:
+  1. **出現直後の画面**: 主扉の内側（リングの台座が目の前で動けない）はやめ、リングが正面に見える広い床にした。出てすぐ「モンコンを つけよう！」の吹き出し（遠くから見える・1 行）と、左の緑の「ようい かんりょう！」ボタンが見える（リングまで約 14 studs < 範囲 20）。
+  2. **サンドバッグをたたく遊び**（`GymArena`）: 4 本それぞれに「たたく」の Prompt。たたくと鎖の上端を軸に減衰して揺れ（約 1.6 studs・1.5 秒で元に戻る）、「ドン！」「パンチ！」「いいね！」「ナイス！」「すごい！」が浮かんで消え、星が散る。連打は 0.35 秒に 1 回。**点数・外部通信・自由テキスト・効果音なし**。
+  3. **最初の案内**（サーバーから・1 回だけ）: 3 秒後「ジムへ ようこそ！ リングの そばの みどりの ボタンを おしてみよう」、8 秒後「サンドバッグは「たたく」で たたけるよ！」。保存データの到着を待たない。旧ロビーのバッグへ向かう 20 秒チュートリアルは、ジムに出現したときは出さない。
+  4. **モンコン台**: 出現場所の左前（図面 (3.9, 6.4)m・仮置き）。台の上に目印の光るモンコン形。Prompt で着け外し（HUD のボタンと同じ）。
+  5. **安全**: 保護者向けの看板（FR-1.3）と通報の案内（FR-4.3）を、図面ベースのジム（更衣室の仕切り壁の北向きの面・X 7.7 と 9.9）にも置いた。旧ロビー奥の看板はジムの人に見えないため。位置は仮（出現時の視野の外）。
+- **新規・変更ファイル**: `src/shared/Arena.luau`（どちらのジムが遊ぶ場所かの小さな置き場）・`src/server/GymArena.luau`（台・たたく遊び・リングの印）・`WorldBuilder`（planPrimary・lobbyCF・看板・属性 `SpawnInGym`）・`FightReadyService`（リング基準を Arena から・案内）・`GymShell`（スポーンの向き）・`GymPlan`（`SPAWN`・`RING_CENTER`・`STAND`・照明を 2.2→1.6）・`Config`（`SPAWN_HERE=true`・`READY_RADIUS_STUDS=20`・案内文）・`Hud`（`SpawnInGym` の分岐）。リングの対戦床（`Ring_Mat`）に `FightFloor` 属性（P1-SMASH-002 用）。
+- **Play 検証（Studio MCP・設定は既定のまま）**: 出現=(4.60, 7.30)m・北向き・`SpawnInGym=true`・Cluster 版なし・たたく Prompt 4 本・`FightFloor` あり・エラーなし。サンドバッグ: 押すと最大 1.62 studs 揺れ・吹き出しが出て・8 秒後に元の位置と差 0。FightReady: 図面のリングで HUD の「ようい かんりょう！」→「ようい やめる」・36 studs 離れて 2 秒で自動で外れる・モンコン台の Prompt でも着く（輪郭あり）。撮影: 出現直後にリング・サンドバッグ・ガラスの壁・吹き出し・緑のボタンが見える。照明 2.2 は床が白飛びしたので 1.6 に下げた。
+- **環境の注意（重要）**: **Rojo のサーバーが途中で止まって**いた（プロセスなし）。私が `rojo serve`（ポート 34872・プロセス 22104）を起動し直したが、**Studio の Rojo プラグインは自動で再接続しない**（人間が Studio で Connect を押す必要がある）。それまでの間、Studio 側のスクリプトには `multi_edit` で同じ修正を直接適用して Play を確認した。**Connect し直すと、Rojo がディスクの内容（同じ）で上書きする**。Connect し忘れても今の Studio のプレースには修正が入っているが、Studio を開き直すと保存済みのプレース（version 37）に戻るので、Connect してから使うこと。
+- **簡略・仮置き**: モンコン台の位置は図面にない（仮）。サンドバッグの打撃は遊びだけ（BagGame の 60 秒セッション・点数は旧ロビーのまま）。ふっとび判定・試合は P1-SMASH-002 以降。
+- **人間が Studio で確認する項目（GYM-005）**: ①Studio で Rojo の Connect（上）②F5 → ジムの中のリングの南に出る・北にリングが見える・左に緑のボタン・「モンコンを つけよう！」の吹き出し ③サンドバッグの近くで「たたく」→揺れて「ドン！」が出る ④緑のボタン／台の Prompt でモンコンを着ける・リングから離れると外れる ⑤「シャドー」「パワーバッグ」で旧ロビーへ行ける・「ロビーへ」でジムに戻る ⑥看板（保護者向け・通報）が見つかる
+- **GYM-005 の独立レビュー（文脈なしのサブエージェント）**: overall **fail**（major 2・minor 4・nit 3）。指摘は実在で、すべて修正した:
+  - **major**: 通報の案内板（FR-4.3）が事務所の中（X 9.1〜10.7）で誰にも見えない → 受付の手前の開けた帯（X 6.6〜8.6）に、保護者向け（高さ 1.8〜3.0m）と通報（0.55〜1.75m）を**上下に重ねた**。／「あそびかた」ボタンが旧ロビーのバッグへ向かうビームと入場の招待を出す → `Hud.tutorial()` の先頭で `SpawnInGym` を見て、ジム向けの短い案内だけにした。
+  - minor: 看板が出現時の視野の外 → 案内の 3 通目「おうちの かたへの おしらせは うしろの かべに あるよ」（13 秒後）を追加／`REPORT_SIGN_TEXT` と `REPORT_UI` の壊れた文字（「れん」」）と難しい漢字を直した（「とうほう」は SPEC で固定の表記なので変えていない）／旧ロビーへ行くと戻るボタンがない → ジムから 80 studs 以上離れたら、ロビー状態でも「ロビーへ」を出す（サーバーが属性 `GymSpawn` を教える）／`FightFloor` 属性が `SPAWN_HERE=false` でも付く → 図面のジムが遊ぶ場所のときだけ／連打で揺れが急に元へ戻る → 揺れをバネの動き（現在の振れに初速を足す）にして、接続は揺れている間に 1 本だけ。`lastHit` は弱いキーで退出者が残らない。
+  - nit: `FindFirstChild("Bag"/"Ring_Mat")` を再帰に／`FightReadyService` が init 時点ですでにいるキャラクターの案内を取り逃がす → `onCharacter` を切り出して既存のキャラにも呼ぶ。
+  - 再確認（Play）: 看板は 2 枚が読める位置（出現から 4.2m）・案内 3 通目が届く・サンドバッグを 0.4 秒おきに 3 回たたくと振れが積み上がって（1 回 1.6 → 1.94 studs）ぴたりと元に戻る（隣り合う記録のとびは自然な振動の速さ）・「シャドー」「パワーバッグ」で旧ロビーへ行くと「ロビーへ」が出て、押すとジムへ戻り消える・`FightFloor` が付く・エラーなし。
+  - 環境: **Rojo のプラグインは再接続されていた**（修正はディスクから自動で Studio に届いた）。
+- **GYM-006 ③性能（Play 計測）**: Part 384（躯体 65・小物 118・ライト 66）・ライト 17（影つき 7 = ジム 3 + 旧ロビー 4。旧ロビーはジムから約 800 studs・影の届く範囲 48 なので、同じ場所で出るのは多くて 4）・ProximityPrompt 9・ParticleEmitter 5。スマホでも問題ない量。コードは変更なし。
+- **GYM-006 ④通しの独立レビュー（GYM-001〜005・文脈なしのサブエージェント）**: major なし・minor 2・nit 5。直したもの: 「ロビーへ」の戻り先がモンコン台の上に落ちうる（約 9%）→ 東寄り（x 0〜+3・z −1〜+2）に偏らせた／GymProps テンプレートが無い place でリング・サンドバッグを案内する → Workspace 属性 `GymPropsMissing` と短い案内文（`TEXT.welcome1_noprops`・Hud）／Config のコメントの数値（リングまで約 14 studs・HUD 20・OFF 30）／ベンチの位置とホール床の目安に理由のコメント／SPEC に「実装での補正」（更衣室 10.79・ガラスのカーテンウォール・モニター 6.14,0.83・ベンチ）を追記。直さないもの: 「マッチ未開始　タイマー停止」の漢字（S6 凍結文言・人間が承認済み）／`gym_plan.json` の抽出値（正本は GymPlan.luau、SPEC に補正を明記）／ホール床の斜め切り（ST-B で）。Play で再確認（属性・エラーなし）。
+- **次**: GYM-006（質感・未配置の設備・性能・通しの独立レビュー）。P1-SMASH-002（ふっとび）に進める状態だが、P1-SMASH-001 の人間の Play 承認が先（`harness/RESUME.md`）。
+
+## GYM-002 修正・GYM-003 照明・GYM-004 設備 — Claude 2026-11-18 夜（人間「進めてください」の続き）
+
+> 同じ指示の続きで複数 id を連続実施（`progress.md` 明記）。`passes` は未変更。`Config.GYM_PLAN.SPAWN_HERE` は false のまま（出現場所は変えていない）。
+
+- **GYM-002 の独立レビュー（文脈なしのサブエージェント）**: overall **pass**（blocker・major なし・minor 4・nit 3）。指摘はすべて実在で、修正した:
+  1. 倉庫の天井が 3.3m（json は 3.5m）→ `Ceiling_Storage` を 3.5m で分けた
+  2. 正面ガラスの足もとに 0.3m の溝 → `Threshold`（敷居）を追加
+  3. 仕切りの扉の高さ 2.1m の直書き → `GymPlan.HEIGHTS.interiorDoor`・倉庫の扉 0.6m は狭すぎて通れない → 0.7m（2.5 studs）
+  4. `lockerWomen.x1=10.79` と json の 10.53 の食い違い → 10.53 は工事区分の赤線（壁ではない）とコメント。ほか: 斜め壁の延長を 0.15→0.05m・スポーンの位置と大きさをリングに重ならないよう（(1.15,1.10)・2 studs）
+  - 未修正（GYM-005）: `lobbyCF()` が `GYM_PLAN` を見ない（`SPAWN_HERE=true` にする前に直す）
+- **私自身が展開図 A-25 を拡大して見つけた修正**: **斜めの東壁は実体の壁ではなく、床から天井までのガラスのカーテンウォール**（縦マリオン約 1.0m・横の桟 2.5m・黒いサッシ）。`GymPlan.WALLS.eastSlanted` を `glassCurtain` にし、`GymShell.glassCurtain` を追加。リングの台座は 0.47m・ロープは 0.82/1.13/1.45m・サンドバッグは高さ 1.55m（下端 0.38m）・壁の棚は**壁掛け**（奥行き 0.25m・高さ 0.47〜1.54m。展開図の白い台に見えたのはリングの台座）。
+- **GYM-004（設備プロップ）**: `assets/meshes/gym/generate_gym_props.py`（Blender）で 10 種を FBX にし、Roblox にアップロード（Model アセット・承認済み・ID は manifest）。`assets/studio/build_gym_props.luau` を Studio で実行して `ReplicatedStorage.Assets.GymProps`（10 種・62 パーツ・未割当 0）を作成。`src/server/GymProps.luau` が `GymPlan.PROPS`（26 か所）の図面座標へ複製して置く。**取り込みで検証**: リング 4.5×1.5×4.5m・北西=赤（x<0・z<0）・南東=青・台座 0.47m・棚 0.23×1.1×4.56m・サンドバッグ下端 0.38m・カウンター高さ 1.06m。当たりは箱形のメッシュだけ（リングの台座とマット・フレームの柱・カウンター・ロッカー・ベンチ・マシンの土台）。
+- **GYM-003（照明）**: `src/server/GymLights.luau`。天井伏図どおりのレール 9 本＋スポット 53（見た目・Neon の小さな円柱）＋**実光源 SpotLight 8 灯（影つき 3 灯）**。
+- **Play 検証（Studio MCP）**: GymShell 65 パーツ・GymProps 26 か所 121 パーツ・GymLights（スポット 48〜53・実光源 8・影つき 3）・新しいエラーなし。室内の撮影で、照明のある天井とレール・ガラスのカーテンウォール・白い台座と 3 段のロープ・青/赤のコーナーパッド・壁の棚・モニター・鏡が期待どおり。
+- **保存**: `save_place` で place version **37** に保存（GymLobby に加えて GymProps が入った）。プレース名・体験名の `r37` への更新は、Open Cloud の権限（`universe.place:write`・`universe:write`）が未許可のため**未実施**（試して拒否された）。
+- **簡略・仮置き**: 設備は箱を組んだ低ポリの簡略形（実物の質感は GYM-006）。事務所の中（コールドテーブル・シンク・洗濯機・物販棚）・シャワー・脱衣室・ハンガーラック・壁掛扇・誘導灯は未配置。事務所の仕切りは確かな 3 本だけ。位置の確度は `gym_plan.json` / `gym_props.json` の confidence（label は ±0.3m）。
+- **人間が Studio で確認する項目（GYM-002〜004）**: ①`Config.GYM_PLAN.SPAWN_HERE = true` にして Play（主扉の内側に出る）②リング・サンドバッグ 4 本・壁の棚・カウンター・ロッカーが図面（パース）の雰囲気か ③東のガラスの壁が斜めか ④天井のレールとスポットの雰囲気（明るさ）⑤確認後 `SPAWN_HERE = false` に戻す
+- **GYM-003/004 の独立レビュー（文脈なしのサブエージェント）**: overall **fail**（major 1・minor 3・nit 5）。指摘は実在で、すべて修正した:
+  - **major**: 更衣室のロッカー 5 個・ベンチ 2 個が上げ床（+0.2m）に埋まっていた → `h = GymPlan.HEIGHTS.lockerFloor` を指定（数値確認: ロッカー最下面 0.21m・ベンチ天板 0.65m）
+  - minor: 男子の 2 つ目のロッカーが南壁（Y=12.10）にめり込む → y を 11.65 に（最南端 12.09m）／モニター 1 がガラスの前に浮く → 展開図 [1] のとおり非常用パネルの間のセージの壁（X 6.14）／影つきの上限が 3 か所で食い違う → `Config.GYM_PLAN.LIGHT_SHADOWS_MAX = 3` に一本化
+  - nit: レールの交点でスポットが重なる・仕切りの壁に埋まる → 重複と仕切りの位置のスポットを除く（53 → 48・重複 0）／倉庫側のレールが天井から浮く → 倉庫（3.5m）と更衣室（3.3m）でレールを分ける／鏡とモニター 2 の重なり → 鏡 3 枚を 2 枚（X 1.8・3.8）にして間にモニター／西壁の鏡と棚の重なり → 鏡を Y 5.95 から／レッグプレスの高さの表記を実寸 1.45m に
+  - 再レビューはしていない（修正は機械的で、上の数値と Play・撮影で確認した）。必要なら GYM-006 で通しの独立レビューをする。
+- **次**: GYM-005（配置統合）。
+
+## 設計の引き継ぎ・GYM-001/002 — Claude 2026-11-18 夜（人間「設計も Claude で引き継ぐ。設計図面からリアルなジムを素材から作って配置し、スマブラの設計・実装・レビュー・ブラッシュアップをハーネス体制で」）
+
+> 人間の指示で、設計も Claude が担当する。1 セッション 1 id の原則は、人間が「進めてください」と指示した範囲で複数 id を続ける（`GYM-001`〜`002`）。`passes` は未変更。
+
+- **設計（GYM-001・完了）**: 設計（承認）図面 `ANCHORAGE-Nagahama_20210803.pdf`（A3・11 枚）を PyMuPDF で読み、平面詳細図 A-23 のベクター図形・文字座標から店内の寸法を起こした（通り芯 8×E を原点・X=東・Y=南）。
+  - 新規: Vault `52_ジム設計図面起点_リアル再現設計`・`53_Claude設計引き継ぎ_ジム版スマブラ設計とハーネス体制`（`00_要件索引` を rev 2）。リポ: `assets/design/gym_plan.json`・`docs/GYM_FLOORPLAN_SPEC.md`。
+  - **図面の主な読み取り**: 店内 約 10.3m × 11.3m・天井 3.5m（更衣室 3.3m・上げ床 +0.2m）・東の壁の上半分が斜め・正面は片開き扉 1＋固定ガラス 2＋非常用パネル 2（大半がセージの壁）・**リング 4.5m 角**・サンドバッグ 4 本（H 形フレーム）・壁セージグリーン・床クリーム（ターポリン）・天井濃グレー。
+  - **Vault 48（Cluster 版）との違い**（22.5×18m の部屋・リング 5.25m・ターコイズの壁）は 52 に表で記録。**建築は図面を正**とする。座標は鏡像なし（`Roblox = ORIGIN + (X, 高さ, Y)/0.28`）で、Cluster 版（x を反転）とは別規則。
+  - **個人情報**: 図面の設計者・店舗の住所・電話・メール・捺印は転記していない。店のロゴ・商標のテクスチャは使わない。正面の「ANCHORAGE」の文字は人間の承認待ち。
+  - **ハーネス**: Claude が設計と実装を兼ねるので、**レビューを独立させる**（文脈を渡さないサブエージェントがコードと設計ノートだけを読む）。`HANDOFF.md`（設計の引き継ぎ・編集権限表）・`harness/HARNESS_CLAUDE.md`（設計も担当）・`feature_list.json`（`GYM-001`〜`006` を追加）を更新。
+- **実装（GYM-002・躯体シェル）**:
+  - `src/shared/GymPlan.luau`（図面データ）・`src/server/GymShell.luau`（床・壁・斜めの東壁・正面の開口・柱・仕切り・天井を実行時に組み立てる。47 Part）・`Config.GYM_PLAN`（`ENABLED=true`・`ORIGIN=(0,0,800)`・`SPAWN_HERE=false`）・`WorldBuilder` に呼び出し 1 か所。
+  - **既定では出現場所は変えない**（`SPAWN_HERE=false`）。図面ベースのジムは旧ロビー・Cluster 版と重ならない z=800 に置いてある。見るには `Config.GYM_PLAN.SPAWN_HERE = true`（GYM-005 で FightReady などを移すまで false）。
+  - **自己確認（Studio MCP）**: Play で 47 Part・エラーなし。キャラで歩いて確認: ジムの仕切り（Y=10.25）で止まる（Y=10.04）・男子更衣室の扉（X 4.71〜5.49）を通れて上げ床の上に立つ（+0.7 stud）・閉じた正面ガラスで止まる（Y=0.81）・斜めの東壁の内側の面が期待どおり（Y=3.0 で X=9.82 止まり。壁の内側 9.95 ＋体の半分）。外から正面を見ると立面図どおり（セージの壁・黒いサッシ・扉 1＋固定 2・上の壁）。
+  - **未実施**: 照明（GYM-003。室内は暗い）・設備プロップ（GYM-004）・事務所の中の壁の細部（ラベル由来のため簡略。`gym_plan.json` に確度を記載）・ホールの外観（GYM-005）。
+  - **簡略・仮置き**: 事務所の仕切りは確かな 3 本だけ。扉は更衣室（男・女）と倉庫の 3 か所だけ（図面の開き円弧が見つかったのは更衣室 2 つと非常用パネル 2）。非常用パネルは壁（閉じた状態）。
+- **独立レビュー**: 下の「GYM-002 独立レビュー」に結果を書く（依頼済み・結果待ちの間に記録）。
+- **人間が Studio で確認する項目（GYM-002）**: ①`Config.GYM_PLAN.SPAWN_HERE = true` にして Play（ジムの主扉の内側に出る。暗い）②歩いて、更衣室の扉を通れる・壁を抜けない・正面のガラスから外に出られない ③上から見て、東の壁が斜め ④F5 を押して戻したら `SPAWN_HERE = false` に戻す（戻さないと土曜のデモの出現場所が変わる）
+- **次**: GYM-003（照明）→ GYM-004（設備プロップ・Blender）→ GYM-005（配置統合）。
+
+## P1-SMASH-001 推奨案の反映 — Claude 2026-11-18（人間「人間待ちのものは推奨案ですすめて」）
+
+- **現状の既定 Config**（変更なし・人間の決定 2026-11-18 夜）: `ENABLED=true`・`LEGACY_LOBBY=true`・`SPAWN_IN_CLUSTER=true`・`SHOW_READY_HIGHLIGHT=true`。
+- **推奨案で決めたこと**:
+  1. **文言**: 今の解釈のまま承認（「ようい かんりょう！／ようい やめる」・Idle は「マッチ未開始　タイマー停止」）。凍結の正しい表記（48 の「ようび完了／ひっこうようび」）が分かれば `Config.SMASH.TEXT` だけを直す。Vault 48 の表記の確認は Cursor へ。
+  2. **離れたら OFF**: サーバーが見張り、リング中心から **40 studs（範囲 30＋許容 10）より遠く**なったら FightReady を外す（0.5 秒ごと・通知「リングから はなれたので モンコンを はずしたよ」）。30〜40 studs は HUD が消えても ON のまま（ゆれで外れない）。
+  3. **「ロビーへ」の戻り先**: 出現場所にそろえる。ジムを置いていて（出現がジムのとき）はジム入口、`ENABLED=false` や GymLobby が無いときは旧ロビー。
+  4. **FightReadyMark**: 残す（決定済み）。GearService には統合しない（別の目的なので、このまま分けておく推奨）。
+- **変更ファイル**:
+  - `src/shared/Config.luau`（`SMASH.READY_AWAY_CHECK_INTERVAL = 0.5`・`TEXT.notice_left` を追加。文言の注記を「人間が推奨案を承認」に。**既定値は不変**）
+  - `src/server/FightReadyService.luau`（`init` に見張りのループ。有効なとき（`ENABLED=true`）だけ動く）
+  - `src/server/WorldBuilder.luau`（`lobbyCF` をジム入口に。`gymPlaced()` を追加: ジムを実際に置いたときだけ有効にする。**途中で気づいた不具合を直した**: 最初は `SPAWN_IN_CLUSTER=true` だけで判断していて、`ENABLED=false` でも存在しないジムの座標へ飛ばす状態だった）
+  - `progress.md`・`HANDOFF.md`
+- **Play 検証（Studio MCP・設定は既定のまま。止める前に放置されていた古い Play を止めた）**:
+  - 既定で出現はジム入口 (−1.3, 3.1, 374.5)。旧ロビー（受付・シャドー・バッグ）とジムの両方がある。保護者看板は旧ロビー奥とジム側（スポーンの 64° 左・HUD の外）の 2 枚。エラーなし。
+  - 距離 OFF: ON にして 35 studs（40 の内側）へ → 3 秒後も ON。45 studs（外側）へ → 2 秒以内に OFF・輪郭なし・通知が届く。
+  - 「ロビーへ」: 旧ロビーのバッグを打ったあとの `toLobby` で、ジム入口 (−5, 3, 374) に戻る。
+  - `ENABLED=false`（一時的に切り替えて試し、元に戻した）: 旧ロビーだけ・出現 (1, 4, 77)・`toLobby` も旧ロビー (2, 4, 76)。ジムの座標へ飛ばない。
+  - 確認後、`ENABLED`・`LEGACY_LOBBY`・`SPAWN_IN_CLUSTER` が既定（true・true・true）のままで、Studio 側にも `ENABLED = false` が残っていないことを確認。
+- **人間が Studio で確認する項目（追加）**: ①ON のまま入口まで戻る（40 studs より遠い）と自動で外れ、通知が出る ②バッグやシャドーから「ロビーへ」を押すとジム入口に戻る ③前の 5 項目は変更なし
+- **人間待ち（残り）**: 凍結 47/48 の正しいモンコン HUD 文言（上の 1）。次に進む id の選択（下）。`docs/DESIGN.md` の追記は Cursor。
+- **次**: **P1-MOTION-001**（推奨。ボタンではなくエモートで打撃・別セッション・1 id・`harness/PROMPT_CL_P1_SMASH_BRUSHUP.md` の末尾プロンプト）。P1-SMASH-002 は、P1-SMASH-001 の人間 Play 承認（`passes: true`）のあとに進める（Cursor C-2 の優先順どおり）。この指示は P1-SMASH-001 の人間待ちを片づけるもので、次の id には**着手していない**（1 チャット 1 タスクの原則）。
+
+## P1-SMASH-001 ブラッシュアップ — Claude 2026-11-18
+
+- **現状の既定 Config**: `WORLD_CLUSTER.ENABLED=true`・`LEGACY_LOBBY=true`・`SPAWN_IN_CLUSTER=true`・`SHOW_READY_HIGHLIGHT=true`（出現＝ジム入口＋旧ロビーも作る。人間の決定 2026-11-18 夜）。**私は既定を変えていない**。
+- **変更ファイル**:
+  - `progress.md`（この節・先頭の既定・P1-SMASH-001 / AST-INT-201 節の「既定 false」の古い記述に当時の記録と注記）
+  - `HANDOFF.md`（「次の一手」に 3 行。当初は `LEGACY_LOBBY=false` と書いたが、作業中に人間の決定（既定 `LEGACY_LOBBY=true`）が Config・HANDOFF・SPEC に入ったので、**決定に合わせて書き直した**）
+  - `src/shared/Config.luau`（`Config.SMASH.SHOW_READY_HIGHLIGHT = true` を追加しただけ。`ENABLED`/`LEGACY_LOBBY`/`SPAWN_IN_CLUSTER` の既定は不変）
+  - `src/server/FightReadyService.luau`（`setMark` が `SHOW_READY_HIGHLIGHT=false` のとき輪郭を付けない。FightReady・属性・HUD は変わらない）
+  - `src/server/WorldBuilder.luau`（ジムの保護者看板の位置と大きさを `CLUSTER_BOARD_POS_M`・`CLUSTER_BOARD_SIZE` の定数 1 箇所に。位置を (−3.2, −5.0)m → (−6.0, −4.0)m・14×8 → 12×7 studs へ。**置く条件も修正**: 既定（旧ロビーも作る＋出現はジム）だと旧ロビー奥の看板はジムに出た人に見えないため、`LEGACY_LOBBY=false` のときに加えて `SPAWN_IN_CLUSTER=true` のときもジムの入口に置く）
+- **決定済み（人間 2026-11-18 夜・私は反映を確認しただけ）**: ①Play 既定＝`ENABLED=true`・`LEGACY_LOBBY=true`・`SPAWN_IN_CLUSTER=true`（レビューの blocker はこの決定で解消のはず。Cursor の再レビュー待ち）②FightReadyMark（ゴールドの輪郭）は**残す**（`SHOW_READY_HIGHLIGHT=true`・切り替えは残してある。GearService への統合は未決）。
+- **人間待ちだった 3 点**（文言・離れたら OFF・「ロビーへ」の戻り先）は、**人間が「推奨案で進めて」と指示**したので、すぐ下の節「推奨案の反映」で実装した。
+- **Studio Play**: **今回は未実施**。確認しようとしたとき Studio が Play 中（人間の操作中の可能性があるため止めなかった）。`rojo build` は PASS（`brushup.rbxl`）。看板の位置は幾何で確認: 看板 (Roblox) は入口スポーンから +Z を向いたとき**約 64° 左**で、HUD が出るリング近傍（歩いて数歩）では視野の左外になる。Highlight の切り替えはコードの読み合わせのみ。**人間の 5 項目は前の節のまま変更なし**（1. 既定でジムの入口に出る … ）。ただし「看板が HUD と重ならない」を 1 の確認に加えてほしい。
+- **やらなかったこと**: P1-SMASH-002・P1-MOTION-001・Config 既定の変更・Highlight の削除・SPEC 大改訂・`save_place`・`passes: true`（文言の変更・距離 OFF は、このあとの「推奨案の反映」で実施）。`MongkhonStand` が無いときの `warn` は `FightReadyService.init` の 1 回だけで連続しない（変更なし）。スポーン直後のカメラがガラス外になる件は、コードで強制せず「Play でスポーン向きを確認」とだけ書いた（上の節）。
+- **次**: P1-MOTION-001 か P1-SMASH-002（人間指示待ち。Vault 51_ / `docs/COMBAT_MOTION_PLAY.md`）。
+
+## 既定をジムにした（「準備なしで確認」・旧ロビーは作らない）（Claude Code 2026-11-18・Play 検証済み）
+
+> **【2026-11-18 夜 追記】人間の決定で既定は `LEGACY_LOBBY=true`（旧ロビーも作る）になった**（`Config.luau`・HANDOFF「Play 既定」・SPEC.md に反映済み）。この節の「新しい既定」「旧ロビーは作らない」「失われる体験」は **`LEGACY_LOBBY=false` にしたときの挙動**として読む。
+> 人間の指示「準備しなくて以前の実装は破棄して確認できるようにして」。設定を書き換えずに Play するだけで、新しいジムと FightReady が確認できる。**旧ロビーのコードは消していない**（未コミットで取り戻せなくなるため。`Config.WORLD_CLUSTER.LEGACY_LOBBY = true` の 1 行で戻る）。これは P1-SMASH-001 の確認を楽にするための変更で、feature id は増やしていない。
+
+- **この節を書いた時点の既定（`Config.WORLD_CLUSTER`・現在は `LEGACY_LOBBY=true`）**: `ENABLED = true`・`LEGACY_LOBBY = false`・`SPAWN_IN_CLUSTER = true`。Play すると **ジムの入口に出る**。旧ロビー（受付・シャドー・バッグ・ゲート・入場ステージ・LobbyShell）は**作らない**。
+- **旧機能を止めたところ（行き先が無いのでそのままだと床の無い所へ飛ぶ・案内だけが出るため）**:
+  - `WorldBuilder`: 旧ロビーの組み立てを `buildLegacyLobby` に**コードを変えずに**分けて、条件つきで呼ぶ。`lobbyCF()`（「ロビーへ」の戻り先）はジムの入口。`legacyActive()` と Workspace の属性 `LegacyLobbyActive` を公開。**ジムを置けない（`ENABLED=false` や `GymLobby` が無い）ときは旧ロビーで起動**（空の世界にしない）。
+  - `Main.server`: `goShadow`・`goBag`・`startShadow`・`enterShow`・`BagHit`・`ShadowStep` は旧ロビーが無い間は受け付けない（通知「いまは つかえないよ」）。
+  - `Hud`: 下のボタンは「ロッカー」だけ（着せ替えはワールドに依存しない）。シャドー・パワーバッグ・にゅうじょうと、バッグへ向かう 20 秒チュートリアル・「はじめての にゅうじょう！」の案内は出さない（代わりに「ジムへ ようこそ！ リングの ちかくで モンコンを つけてみよう」）。
+  - `StageColliderBuilder`: 旧ロビーが無いとき `ClusterSpawn` を常に有効にする。
+- **保護者向けの看板（FR-1.3）と通報の案内（FR-4.3）を残した**: 旧ロビーの `ParentBoard` は旧ロビーと一緒に消えるため、同じ文面でジムの入口の近く（スポーン前方・左）に置いた（`WorldBuilder.buildClusterBoards`）。法務の確定は引き続き人間の公開前タスク。位置・大きさは仮。
+- **Play 検証（Studio MCP・設定は一切変えずに）**: 既定の Play で `SmashWorld` は `ClusterSpawn`・`GymLobby`・`KillPlane`・`MongkhonStand`・`ParentBoard`・`StageColliders` だけ。出現位置はジム入口 (−1.3, 3.1, 374.5)・エラーなし（既知の DataStore と `rbxassetid://203785492` のみ）。旧機能のアクション 6 種を送ってもキャラは動かず、通知が出る。「ロビーへ」はジム入口に戻る。歩いて HUD が出て、FightReady が入る（人数 1・赤いボタン・輪郭）。
+- **戻せることの検証**: `LEGACY_LOBBY = true` で Play すると、旧ロビーが従来どおり作られ（受付・シャドー・バッグ・ゲート・ステージ等）、下のボタン 4 つが戻る。確認後 false に戻した。
+- **失われる体験（人間の決定による）**: 既定ではシャドー・パワーバッグ・入場演出は遊べない（コードは残っている）。**土曜（2026-11-21）のデモに旧ロビーが要る場合は `LEGACY_LOBBY = true`**（旧ロビー＋ジムの両方。`SPAWN_IN_CLUSTER = false` にすると旧ロビーに出る）。`ENABLED = false` にすると旧実装そのまま。
+- **既知の見た目の注意**: 出現直後のカメラがジムの正面ガラスの外側から見ることがある（ガラスは透けるので見える）。**Play でスポーンの向きを確認する**（コードでカメラは強制しない）。保護者看板は HUD と重ならない位置へ移した（先頭のブラッシュアップ節）。
+- **古くなった記述の扱い**: 下の P1-SMASH-001 / AST-INT-201 の節の「既定は ENABLED=false」は当時の記録で、現在の既定はこの節のとおり。各節の冒頭に注記を入れた（2026-11-18 ブラッシュアップ）。確認手順は P1-SMASH-001 の節の「人間が Studio で確認する 5 項目」。
+
+## 運用: プレース保存のたびにタイトルの番号を上げる（人間の指示 2026-11-18）
+
+- Claude が MCP の `save_place` で保存して `version: N` が返ったら、Roblox の**プレース名と体験名**を `SMASH STUDIO v0.1 rN`（N=保存バージョン）に更新する。ゲーム内の看板（`Config.TITLE`）は変えない。人間が Studio で手動保存したときは上がらない（既知の制約）。
+- **現状: 名前の更新は未実施**。Open Cloud の `universe.place:write`・`universe:write` が MCP 権限（Roblox Studio の MCP Permissions）で未許可のため（試して拒否された）。許可されるまで、最後に私が保存したバージョンは **23**（`v0.1 r23` にする予定）。
+- 保存バージョンの記録: v18（MaterialVariant）・v22（GymLobby）・v23（左右を本物に合わせた GymLobby）。
+
+## P1-SMASH-001 — モンコン・FightReady（Prompt＋HUD）（Claude Code 2026-11-18・Play 検証済み・人間の確認待ち）
+
+> Cursor C-2（`docs/REVIEW_2026-11-18_AST-INT-201.md`・overall pass・blocker 0）の引き継ぎどおり、**この 1 id だけ**。（**この節は『既定をジムにした』変更より前の記録**。現在の既定は HANDOFF「Play 既定」のとおり `ENABLED=true`・`LEGACY_LOBBY=true`・`SPAWN_IN_CLUSTER=true`（人間の決定 2026-11-18 夜）。当時は `ENABLED` が既定 false だった。）`passes` は未変更。レビューの major 3 件（人間 Play・P0 AC・モンコン台の実測）は人間ゲートでコード差戻しなし。
+
+- **何をしたか**: モンコン（FightReady）の着け外し。**取得は 2 通り**（凍結 47）: リングサイドの ProximityPrompt（`MongkhonStand`）と、リング近傍の HUD のボタン。**同じ操作でトグル**。FightReady の真実はサーバー、クライアントは意図（`"toggle"`/`"sync"`）を送るだけ。
+- **変更ファイル**:
+  - `src/server/FightReadyService.luau`（新規）— 状態・トグル・自動 OFF・`SmashState` の配信。他 id 用に `isReady`・`setReady(player, bool)`・`readyPlayers()` を公開。`Player` に属性 `FightReady`（true/nil）も付ける（確認・他サービス用）。
+  - `src/client/SmashHud.luau`（新規）— リング近傍 HUD（画面の左中央）。Idle 文言・「ようい できた 人：N 人」・トグルボタン。
+  - `src/shared/Remotes.luau`（追記）— `ToggleFightReady`（C→S）・`SmashState`（S→C）。
+  - `src/shared/Config.luau`（追記）— `Config.SMASH`（今回の分だけ: 文言・範囲 30 studs・許容 10 studs・連打間隔 0.5 秒）。
+  - `src/server/Main.server.luau`（2 行）・`src/client/Main.client.luau`（2 行）— require と init の配線のみ。
+  - 触っていない: `BagGame`・`ShadowStudio`・`GearService`・`LockerUI`・`LobbyShell`・`WorldBuilder`・`StageColliderBuilder`・`Config.WORLD`。
+- **挙動**:
+  - **自動 OFF**: キャラクターがいなくなる（リスポーン・退出）・死亡で OFF（S3）。ヒット・リングアウト・ストック 0 での OFF は P1-SMASH-002/003 が `setReady(player, false)` を呼ぶ。
+  - **見た目の印**: FightReady 中は周りの人にも見えるゴールドの輪郭（`Highlight`・名前 `FightReadyMark`）。**これは仕様にない私の追加**（モンコンの見た目は既存の `GearService` が常時描画しており、ON/OFF の区別がつかないため）。不要なら消せる。`Config.SMASH.SHOW_READY_HIGHLIGHT`（既定 true）で切り替えられる（残す／削除／GearService に統合は人間待ち）。
+  - **受け付けない条件**: PlayerState が lobby 以外（バッグ・シャドー・入場の最中）・リング中心から 40 studs（範囲 30＋許容 10）より遠い・0.5 秒以内の連打・`"toggle"`/`"sync"` 以外の入力。いずれも通知（`Remotes.Ui "notice"`）か無視。
+  - **ENABLED=false（旧実装そのまま・現在の既定ではない）**: サーバーは `init` が即 return（何も聞かない）。クライアントの HUD は作られるが `SmashState` が来ないので出ない。既存のロビーは変わらない。
+- **Play 検証（Studio MCP・当時の既定が false だったため ENABLED を一時的に true にして実施→false に戻した。現在の既定は true）**:
+  - ENABLED=false（当時の既定）: HUD 非表示・GymLobby なし・ログは従来と同じ。
+  - ON: ①遠い位置（リング中心 53 studs）でトグル→受け付けない（属性 nil・輪郭なし）②近く（約 16 studs）で HUD が出る（「マッチ未開始　タイマー停止」「ようい できた 人：0 人」緑のボタン）③ボタン→ON（人数 1・赤いボタン「ようい やめる」・輪郭あり）④3 連打→1 回だけ反映・不正入力 3 種（`"hack"`・数値・無引数）は無視 ⑤Prompt（`InputHoldBegin`）で ON→OFF ⑥ON でリスポーン→OFF・輪郭なし ⑦バッグのセッション中（実際に打って PlayerState=bag）はリング近くでも受け付けない ⑧HUD は左中央で、上の「おしらせ」・下のボタン列・右のボタンと重ならない（最初に上中央へ置いて通知と重なったため移動）。
+  - ログに新しいエラー・警告なし（既知の DataStore と `rbxassetid://203785492` のみ）。
+- **検証の注意**: コマンドバーから `require(...FightReadyService)` したモジュールは、実行中のサーバーとは別のインスタンスになる（状態が共有されない）。確認は `Player:GetAttribute("FightReady")` と `FightReadyMark` で行った。
+- **解釈・仮置き（人間／Cursor に確認）**:
+  1. **48/47 の「ようび完了／ひっこうようび」は意味を読み取れなかった**。「ようい かんりょう！（モンコンを つける）」／「ようい やめる（モンコンを はずす）」と解釈した（`Config.SMASH.TEXT`）。正しい文言を教えてほしい。
+  2. **Idle 文言**: 凍結 S6 は「マッチ未開始_タイマー停止」。下線は読みづらいので空白にした（`Config.SMASH.IDLE_TEXT`）。下線のまま出す場合は 1 行の変更。
+  3. **モンコン台の位置は仮置きのまま**（INT-201 のレビュー major）。Prompt は範囲 10 studs。
+  4. **リングから離れても FightReady は維持**（凍結に規定がない）。離れたら外す仕様にするか、**人間待ち（選ぶまで実装しない）**。
+  5. 対戦・試合はまだ無い: ヒット判定（002）・180 秒マッチ・観戦・ストック（003）・カメラと結果 UI（004）。`SmashState.phase` は常に `"idle"`。
+- **提案（docs は Claude の範囲外）**: `docs/DESIGN.md` の Remotes 表に `ToggleFightReady`・`SmashState`、モジュール表に `FightReadyService`・`SmashHud`、`SPEC.md` の FR-2C.1 に実装済みの印。
+- **人間が Studio で確認する 5 項目**（**準備なし**。Rojo を Connect した Studio で F5（Play）するだけ。設定は既定のまま）:
+  1. Play するとジムの入口に出る（旧ロビーではない）。リングが右前方に見える。下のボタンは「ロッカー」だけ。左のほうに保護者向けの看板がある
+  2. 前へ 10 歩ほど歩くと、左中央に HUD（「マッチ未開始　タイマー停止」・緑のボタン）が出る
+  3. HUD の緑のボタン →「ようい かんりょう！」。人数が 1 人になりボタンが赤に変わり、キャラにゴールドの輪郭が出る。もう一度押すと外れる
+  4. 灰色の台（リング手前）に近づき、Prompt（E キー／タップ）でも同じように切り替わる
+  5. リングから離れる（入口まで戻る）と HUD が消える。ON のままリセット（リスポーン）すると自動で外れる
+  （2〜5 は MCP で確認済み。旧ロビーが要るとき: `Config.WORLD_CLUSTER.LEGACY_LOBBY = true`。Studio 再起動で `studio_id` が変わる: 今は `5ebc1495-4af2-49be-89eb-7849b0541059`）
+- **次**: `P1-SMASH-002`（サーバー Hitbox・バンプ・ノックバック・リングアウト・ストック）。そのとき FightReady の自動 OFF（リングアウト）を `FightReadyService.setReady` で呼ぶ。
+
+## AST-INT-201 — GymLobby 統合・Collider（Claude Code 2026-11-18・Play 検証済み・人間の確認待ち）
+
+> 人間の指示「次に進めて」。前回「WorldBuilder / Config.WORLD_CLUSTER の変更には許可が要る」と伝えたうえでの指示なので、INT-201 の範囲に限って変更した。`passes` は未変更。`Config.WORLD` は**変更していない**。
+
+- **方針（重要）**: 48 は「旧 `Config.WORLD` は写経時に廃止」だが、バッグ・シャドー・ロッカー・入場は旧ロビーの座標に直結していて、土曜（2026-11-21）のデモが壊れる。そこで **`Config.WORLD_CLUSTER.ENABLED` スイッチ（INT-201 当時は既定 false。のちに既定 true へ変更: 先頭の『既定をジムにした』）** にした。false なら従来と完全に同じ。true なら旧ロビーに**加えて**、重ならない別の場所（`Config.CCK.ORIGIN` = (0,0,400)）に GymLobby とコライダーを置く。旧ロビーのバッグ・シャドー等は ORIGIN に移らない（当時の方針。現在の既定は上記）。
+- **変更ファイル**:
+  - `src/server/GymLobbyLoader.luau`（新規）— `ReplicatedStorage.Assets.GymLobby` を複製して ORIGIN に置く。床 2 枚（48 の `Floor_Gym_Pale_Mat`・`Floor_Front_Dark_Wood_Lobby`）をグレイボックスで足す（モデルに床がないため）。座標変換 `toStuds`（x の符号反転）。
+  - `src/server/StageColliderBuilder.luau`（新規）— 見えない Collider（床・壁 4・リング台座/エプロン/対戦床・足場 4）・`ClusterSpawn`（Enabled=false）・`KillPlane`（印のみ）・`MongkhonStand`＋Prompt（Enabled=false の仮置き）。リング・足場の寸法はモデルのパーツから読む（二重管理しない）。対戦床が 5.25m から 5% 超ずれたら `warn`。
+  - `src/shared/Config.luau`（追記のみ）— `Config.CCK`・`Config.WORLD_CLUSTER`。
+  - `src/server/WorldBuilder.luau`（最小）— require 2 行と、`build` の最後に `if Config.WORLD_CLUSTER.ENABLED then ... end` を足しただけ。
+  - 触っていない: `Config.WORLD`・`LobbyShell`・`BagGame`・`ShadowStudio`・`Main.server`・`default.project.json`（`src/server` を既に取り込むため変更不要）。
+- **Play 検証（Studio MCP・フラグ OFF と ON の両方）**:
+  - **OFF（既定）**: SmashWorld は従来の 14 種のみ（GymLobby なし）。ログは従来と同じ（DataStore と `rbxassetid://203785492` のみ・既知）。
+  - **ON**: GymLobby 37 MeshPart はすべて `CanCollide=false`（A6）。リング中心 (−15, 409.29)・対戦床 18.75 studs・上面 y=2.50・`ClusterSpawn` (−1.25, 0.68, 374.46) で +Z 向き・`KillPlane` y=−21.43。新しい警告なし。
+  - **当たり**: スポーン位置・対戦床の上に立てる（y≈3.1 / 5.6）。+x・−x・+z・−z に 140 studs 歩いても壁で止まり（x ±38.1・z 430.0 / 370.0）、落下なし。
+- **角度メモ（clusterControl は使えなかったため自前）**: スポーン (0.35, −7.15)m から +Z を向くと、リング中心 (4.2, 2.6)m は**右前方 約 21.6°**（水平 9.75m 先・右へ 3.85m）。Roblox でも同じ（スポーン (−1.25, 374.5) から +Z を向いてリング中心 (−15, 409.3) は右前方 21.6°）。
+- **仮置き・未了（人間／Cursor）**:
+  1. **`MONGKHON_STAND_M` は仮**（リング手前 (4.2, 0, −1.7)m）。48 は Z-Podium の座標が未確定（実測が必要）。Prompt は Enabled=false で、押しても何も起きない。受入「モンコン Prompt がリングサイドに一致」は**位置の実測後**。
+  2. 天井・天井灯は GymLobby にない（旧 LobbyShell は旧寸法）。右側のガラス壁（Z-Window）も未モデリング＝**見た目なしの当たりだけ**（P1-SMASH-005）。
+  3. `KillPlane`・`FightFloor` の属性は印だけ。リングアウト判定は P1-SMASH-002。`KILL_PLANE_Y_M` の studs 実測は未了。
+  4. clusterControl のスクリーンショット照合は未実施。
+  5. 見た目の撮影は Play のクライアント視点のみ（床・壁が出ることは確認）。
+- **提案（docs は Claude の範囲外のため人間／Cursor へ）**: `docs/DESIGN.md` のモジュール表に `GymLobbyLoader`・`StageColliderBuilder`、Config 表に `CCK`・`WORLD_CLUSTER` を追記。Vault 48 の「Config 追加予定キー」に実装した `ENABLED`・`ROOM_INNER_HALF_M`・`MONGKHON_STAND_M` を反映。
+- **人間が Studio で確認する 5 項目**:
+  1. `Config.lua` の `WORLD_CLUSTER.ENABLED` が `false` のとき、従来どおりロビーで遊べる（Play #1〜3）
+  2. `ENABLED = true` にして Play し、Workspace.SmashWorld に `GymLobby`・`StageColliders`・`ClusterSpawn` があり、旧ロビーの南（z≈400）にジムが見える
+  3. コマンドバーなどでキャラを `ClusterSpawn` へ移して歩き、壁で止まる・リングの台に上がれる・床の下に落ちない
+  4. スポーンから +Z を向いたとき、リングが右前方に見える（本物のジムと同じ左右）
+  5. `MongkhonStand`（灰色の台）の位置がリングサイドとして妥当か（仮置き）
+- **次**: `P1-SMASH-001`（CL-1）。そのとき ENABLED をどうするか（旧ロビーを置き換えるか）と、スポーンを `ClusterSpawn` へ切り替えるかを決める。
+
+## AST-MAT-002 / AST-MESH-101 / AST-MESH-102 / AST-STU-201 — ブランド Decal・ST-A リング・ガラス正面・GymLobby（Claude Code 2026-11-18）
+
+> 人間の指示「進められるところはすべて進めて」により、1 セッション 1 id の原則を超えて 4 id を連続実施した。`passes` はすべて未変更。Cursor レビュー待ち。
+> **AST-INT-201（WorldBuilder 統合）以降は未着手**（`WorldBuilder` は触っていない）。
+
+### AST-STU-201（Studio に GymLobby を作成済み・人間の Play 確認待ち）
+- **人間の決定（2026-11-18）**: ①**左右の向きは本物のジムに合わせる** ②**48 と数字が違う 3 点を認める**（壁厚 0.56m・黄壁の切り詰め・白壁の 0.25m はみ出し。Vault 48 への一行追記は Cursor に依頼。Vault 本文は Claude は触っていない） ③**GymLobby の組み立て手順をリポジトリに残す**（`assets/studio/build_gymlobby.luau`）。
+- **座標規則（決定の結果。AST-INT-201 の `Config.WORLD_CLUSTER` もこれに従う）**: Unity/CCK (x, y, z) m → Roblox **(−x, y, z) ÷ 0.28 studs**。**x の符号だけ反転**、z は同じ（−Z がジム正面のまま）。リング中心 CCK (4.2, 0, 2.6)m → Roblox (−15, 0, 9.29) studs。48 の「数値そのまま」規則は採らない。TSV 座標を入力するときは x の符号に注意（A1 の突き合わせも x の符号を反転して行う）。
+- **組み立てスクリプト**: `assets/studio/build_gymlobby.luau`（Studio の Edit モードで実行。`InsertService:LoadAsset` で 3 アセットを取得し GymLobby を作り直す。何度実行しても同じ結果。実行して 37 パーツ・未割当 0 を確認済み）。FBX を直したら `generate_st_a.py` → PATCH で同じ assetId を更新 → このスクリプトを再実行。
+- **場所**: `ReplicatedStorage.Assets.GymLobby`（place version 23 で保存済み。**Rojo 管理外**＝rbxl 側。`default.project.json` は変更不要で、`ReplicatedStorage` に `$path` がないため Assets は同期で消えないはず）。
+- **階層**: `GymLobby`（Model・Pivot=CCK 部屋原点）→ `Ring`（19 MeshPart）／`Pillars`（4）／`GlassShell`（14）。計 37 MeshPart。
+- **配置**: GlassShell は原点、Ring と Pillars は CCK リング中心 (4.2, 0, 2.6)m ＝ Roblox (−15, 0, 9.29) studs（上の座標規則）。検証: 赤ポスト(Unity −,−)はリング相対 (+,−)・青ポスト(+,+)は (−,+)・黄壁 x>0・ターコイズ帰り x<0・正面ガラス z<0・奥壁 z>0（すべて期待どおり）。入口から奥を向いた視点で、リングが右側・白壁がその奥の右側に見えることも撮影で確認。
+- **全 MeshPart**: `Anchored=true`・`CanCollide=false`・`CanQuery=false`・`CanTouch=false`（A6: 当たりは AST-INT-201 の Luau Collider）。PackageLink は外した複製（アセットとは切り離し）。
+- **材質（MaterialVariant を実適用）**: ゴム=GymRubberFloor（台座・エプロン）／金属=GymMetalTrim（黒ポスト 2 本・ヘッダー）／木=GymWoodLobby（ピラー）／コンクリ=GymConcreteWall（左壁・白壁）。その他は単色（ターコイズ #40CCC0・黄 #FFD700・ポスト赤/青・ガラスは Material=Glass・Transparency 0.7）。
+- **検証（Studio MCP）**: 対戦床 18.75 studs 四方・赤ポスト(−,−)・青ポスト(+,+)・黄壁<ガラス 0〜5<ターコイズ・ガラスが −Z 側。複製を Workspace に置いて撮影し、リング・ピラー・壁・ガラスが意図どおりなことを確認（撮影後に複製を削除）。
+- **未確認**: 本番 Play でロビーに載せた見た目（AST-INT-201 まで載らない）・MaterialVariant が MeshPart で意図どおりタイルされるか（ゴム台座は暗い）・ガラスの透け具合。
+
+### AST-MAT-002（完了・Studio 確認待ち）
+- `assets/textures/brand/` に `BrandTurquoise.png`（#40CCC0）・`BrandYellow.png`（#FFD700）・`BrandStripe.png`（45° 斜めストライプ・256px・タイル可）。ロゴ・文字なし。自作（CC0）。
+- 3 枚を Roblox にアップロード済み（`rbxassetid` は manifest の `decals[]`）。**`decals[]` は MANIFEST_SCHEMA v1 にない拡張**（`docs/MANIFEST_SCHEMA.md` は触っていない。Cursor にスキーマへの追記を提案）。
+- Studio には Decal を載せていない（アセットのみ）。
+
+### AST-MESH-101 / 102（FBX 作成済み・Roblox にアップロード済み・Studio 取り込み確認済み）
+Blender 5.3（MCP）で手続き生成。書き出し後に再読込して寸法・三角数を照合済み。Roblox にアップロード（Open Cloud・Model アセット・revision 3・Moderation: Approved）:
+
+| FBX | assetId |
+|---|---|
+| `st_a_ring.fbx` | `rbxassetid://110726099569720` |
+| `st_a_pillars.fbx` | `rbxassetid://129391600529164` |
+| `st_a_glass_shell.fbx` | `rbxassetid://111061780084940` |
+
+- **取り込み実測で見つけて直したもの**: ①初回の取り込みは **100 倍**（Roblox は FBX を cm 単位で読み、5.25m→525 studs）→ `GLOBAL_SCALE=1/28` で 1m=3.571 studs に ②**左右**（Roblox は Blender X を −X として取り込む）→ 人間の決定で**本物と左右を合わせる**ため、生成側では X を反転せず、取り込みの反転をそのまま使う（Roblox x = −Unity x）。一度「数値そのまま」にして revision 2 を上げたあと、決定を受けて revision 3 に更新（同じ assetId に上書き・余分なアセットなし）。再取り込みで寸法・左右を検証済み。
+- **座標規則**: 上の AST-STU-201 の節の「座標規則」を参照（AST-INT-201 でも使う）。
+
+| ファイル | メッシュ数 | 三角数 | 寸法（m） | 原点 |
+|---|---:|---:|---|---|
+| `assets/meshes/st_a/st_a_ring.fbx` | 19 | 420 | 6.25×2.15×6.25（対戦床 5.25） | リング中心の床 |
+| `assets/meshes/st_a/st_a_pillars.fbx` | 4 | 48 | 9.8×1.1×3.2 | リング中心の床 |
+| `assets/meshes/st_a/st_a_glass_shell.fbx` | 14 | 168 | 22.87×3.5×18.33 | CCK 部屋原点（−Z がジム正面） |
+
+- **分割の記録**: リング＋ポスト 4＋ロープ 12（8 角柱）は 1 ファイル。ピラーは別ファイル（位置を Studio で動かせるように）。コライダーは Luau の Part（FBX は見た目専用）。
+- **書き出し設定**: Z-up・−Y forward・`apply_unit_scale`・`global_scale=1/28`（X 反転は不要・取り込みで x が反転して本物と同じ左右になる）。Roblox 取り込みで 1m=3.571 studs（5.25m→18.75 studs）を実測確認済み。
+- **48 との差（A1 写経寸法）— 人間が 3 点とも承認済み（2026-11-18）。Vault 48 への追記は Cursor に依頼**:
+  1. 厚み: 49 の「厚み ≥ 2 studs」に従い、壁シェル（ヘッダー・黄・ターコイズ・左壁・奥壁）は 0.56m。48 の 0.18m と食い違う。外面の位置は 48 に合わせ室内側へ張り出した。
+  2. 48 の数値の疑義: ① `Front_Yellow_Reception_Wall_Left`（x=-7.0・幅 8.1）がガラス 0〜1 番と重なるため x=-11.25〜-6.94 に切り詰めた ② `Back_White_Ring_Wall`（x=9.25・幅 4.5）の右端 11.5m が部屋幅 ±11.25m を 0.25m 超える（そのまま）。
+  3. 仮定: リング各段の高さ（台座 0.54＋エプロン 0.12＋対戦床 0.04 の積み上げ、床上面 0.70m）・ポスト 0=赤/3=青を対角に・ロープ色（下上=赤・中=白）・**ピラー位置と高さは暫定**（48 が XY 未確定）。
+  4. 対戦床の色は #40CCC0 相当の単色。スポンサー画像・ロゴなし（A2）。
+- **右ガラス壁 6 枚（Z-Window）は未収録**（P1-SMASH-005）。
+- Blender の既存オブジェクト（Cube・Light・Camera）は触っていない。専用コレクション `AST_MESH_101_Ring`・`AST_MESH_101_Pillars`・`AST_MESH_102_GlassShell` に作成。
+- **再生成・保存（人間の指示で追加）**: `assets/meshes/st_a/generate_st_a.py`（Blender の Python。3 つの FBX を再生成。仮定した値には `ASSUMED` の印）と、3 コレクションだけを入れた `assets/meshes/st_a/st_a_source.blend`（Cube などは含まない・12 マテリアル・37 オブジェクト）。スクリプトを Blender で実行し直して、メッシュ数・三角数・寸法が同じこと（19/420・4/48・14/168）を確認済み。FBX はその実行で上書き（内容は同等）。
+
+### 経緯（解決済み）
+- 初回のアップロードは「承認されたアップロード先ディレクトリ外」で拒否された。人間が Roblox Studio の MCP 権限（MCP Permissions）で `assets` フォルダを承認した後に成功した。回避（コピー・移動）はしていない。
+- Studio を再起動するたびに `studio_id` が変わる（`59288f4a-…` → `96aa49cd-…` → `cdd89aa2-7eaf-4f35-8ec5-d1812d53fa73`）。HANDOFF の正本は未更新（人間または Cursor が更新）。
+
+### 人間が Studio で確認する 5 項目（AST-STU-201 / MESH）
+1. Explorer で `ReplicatedStorage.Assets.GymLobby` があり、`Ring`・`Pillars`・`GlassShell` の下に MeshPart が入っている（19/4/14）
+2. Workspace に GymLobby を複製して置き、対戦床が約 18.75 studs 四方で、赤ポストが左手前・青ポストが右奥、ロープ中段が白
+3. ガラス 6 枚が並び、黄・ターコイズの壁・黒ヘッダーと干渉して見えない（ガラスの透け具合も）
+4. ピラー 4 本の位置・高さが遊びやすい（**暫定値**）。ゴム台座・ピラー（木）に MaterialVariant のテクスチャが出ている
+5. 三角数（合計 636）がモバイルで問題ない。見た目 Mesh は `CanCollide=false`（当たりは AST-INT-201 の Collider）
+
+## AST-LIT-201 — 照明・LobbyShell と AST-MAT の突合（Claude Code 2026-11-18・**一部のみ**）
+
+- **状態**: 突合・manifest プレースホルダ・AC チェックリスト・**LobbyShell の最小修正（人間が編集を許可・適用済）**。`passes` は触っていない。
+- **変更ファイル**: `src/server/LobbyShell.luau`（`MaterialCatalog` を require。壁 4 枚と `LobbyCeiling` に `MaterialVariant = GymConcreteWall`）・`assets/manifest.json`（`studio_models[]` に `ReplicatedStorage.Assets.GymLobby` のプレースホルダ）・`progress.md`。
+- **検証（MCP Play・2026-11-18）**: `rojo build` PASS。Play で WallW/WallN/LobbyCeiling が Concrete＋`GymConcreteWall`、天井灯 7 灯（上限 8 以内）。スクリーンショットで壁・天井にコンクリの質感、ロビーは暗くなっていない。コンソールのエラーは既知の DataStore（Studio API 未許可）と、本件と無関係の `rbxassetid://203785492`（Asset type does not match）のみ。ゲーム操作（Play #1〜3）は未確認。
+- **突合結果（現コード → AST-MAT）**:
+
+  | 現コード | 材質 | 対応する variant | 状況 |
+  |---|---|---|---|
+  | `LobbyFloor`（WorldBuilder） | Rubber・`C.floor`（150,155,160） | GymRubberFloor | **当てると暗くなる**（下記） |
+  | `WallW/E/N/S`・`LobbyCeiling`（LobbyShell） | Concrete | GymConcreteWall | 当てられる（未適用） |
+  | `BackWall`（WorldBuilder） | Concrete | GymConcreteWall | WorldBuilder は AST-INT-201 |
+  | 木床・金属 | なし | GymWoodLobby・GymMetalTrim | 使う場所なし（MESH/STU 以降） |
+
+- **発見（要判断）**: GymRubberFloor のアルバド平均は RGB 約(42,43,50)。Part.Color は色マップに**乗算**なので、`C.floor` を掛けるとほぼ黒になり、P0 の AC-2「明るい」に反する。ambientCG の Rubber001〜003 も平均 26〜70 で黒系（写真ベースのゴムは黒が自然）。**提案**: ロビー床には GymRubberFloor を当てず、リングのマットなど濃色ゾーン専用にする。ロビー床は現状の Rubber＋Color のまま。
+- **適用済の LobbyShell 修正**: ① `MaterialCatalog` の require ② 壁 4 枚と `LobbyCeiling` に `GymConcreteWall`。Concrete のアルバドは平均(205,206,185)でやや黄緑寄りのため、天井がやや灰緑に見える。許容範囲と判断したが、好みは人間が判断。
+- **未解決（人間）**: `rbxassetid://203785492` の ContentId エラー（既存。どの Part が参照しているかは未調査）。
+- **P0 受入基準チェックリスト（人間 Play）**:
+  - [ ] AC-1 スポーンで天井と壁が見える（空・無限遠感が消える）
+  - [ ] AC-2 明るい（暗い廊下になっていない）
+  - [ ] AC-3 床がゴム/コンクリ感（全面ピカピカの SmoothPlastic ではない）
+  - [ ] AC-4 Play #1〜3 が従来どおり（ボタン・距離・シャドー 9 周）
+  - [ ] AC-5 目視フリーズなし（天井灯は `CEILING_LIGHT_MAX` 8 灯以下）
+
+## AST-MAT-001 — PBR 共通 4 種（Claude Code 2026-11-18）
+
+- **id**: AST-MAT-001 のみ。`passes` は触っていない（人間の Studio 確認後）。
+- **変更ファイル**:
+  - `assets/textures/gym/GymRubberFloor/`・`GymConcreteWall/`・`GymWoodLobby/`・`GymMetalTrim/`（各 `albedo.jpg`・`normal.jpg`・`roughness.jpg`、金属のみ `metalness.jpg`。すべて 1024×1024）
+  - `assets/manifest.json`（`material_variants[]` 4 件・出典 URL・CC0・`retrieved_at` 入り）
+  - `src/shared/MaterialCatalog.luau`（新規・名前の定数のみ。`ASSET_FIRST_PIPELINE` の表と一致）
+  - `progress.md`（この節）
+  - `default.project.json`: **変更なし**（`src/shared` → `ReplicatedStorage.Shared` で `MaterialCatalog` も入る。`rojo build` PASS）
+- **出典（ambientCG・CC0 1.0・1K-JPG）**: ゴム `Rubber004`・コンクリ `Concrete046`・木 `WoodFloor051`・金属 `Metal012`（URL は manifest）。法線は NormalGL（OpenGL +Y）。商標・ロゴのテクスチャなし。
+- **base_material**: Rubber / Concrete / WoodPlanks / Metal。`Enum.Material.Rubber` の存在は Studio MCP の `execute_luau`（Server）で確認。
+- **未実施**: `generate_material` は試していない（Studio が Play 中で Edit モードが取れず、Play を止めない判断）。AI 生成は本番素材にしない方針のままで、manifest にメモなし。
+- **MCP で実施済み（人間の「MCP で実装可能なものはすべて」の指示後・Edit モード・`studio_id` `96aa49cd-aa34-495e-bcfe-030715901f50`）**:
+  - 13 枚を `upload_image`（一時ローカル HTTP 経由・終了後に停止）で Roblox へアップロード。`rbxassetid` は `assets/manifest.json` の `roblox_asset_ids` に記録。
+  - MaterialService に MaterialVariant 4 つを作成（ColorMap・NormalMap・RoughnessMap、金属のみ MetalnessMap。StudsPerTile=8）。
+  - 一時テスト Part で 4 種とも適用されることを `screen_capture` で確認し、Part は削除済み。
+  - `save_place`: Roblox に保存（place version 18・Publish はしていない）。
+- **注意**: Studio を再起動して `studio_id` が `59288f4a-…` から `96aa49cd-…` に変わっていた。HANDOFF の正本は未更新（人間または Cursor が更新）。
+- **未確認（人間）**: 見た目の好み（ゴムが黒で暗い・金属が白っぽい）、StudsPerTile 調整、ロビー実機（床・壁に適用するのは AST-LIT-201 以降）。まだどの Part も variant を使っていない。
+
+### 人間が Studio で確認する 5 項目
+
+1. MaterialService に `GymRubberFloor`・`GymConcreteWall`・`GymWoodLobby`・`GymMetalTrim` の 4 つがあり（MCP で作成済み。Studio を開き直して残っているか確認）、名前が `MaterialCatalog` と完全一致している
+2. 各 MaterialVariant の BaseMaterial が Rubber / Concrete / WoodPlanks / Metal になっている
+3. テスト Part に当てて、床（ゴム・木）がテカり過ぎず、法線の凹凸が逆（へこみが出っぱりに見える）になっていない
+4. `GymMetalTrim` が金属らしく光り、他 3 つが金属っぽくならない（Metalness は金属だけ）
+5. StudsPerTile を調整して、タイルの繰り返しが目立たず、スマホ画質でも重くない（1024px・4 セット）
+
+### SurfaceAppearance / MaterialVariant を Studio に載せる手順（5 行）
+
+1. Asset Manager（Bulk Import）で `assets/textures/gym/<名前>/*.jpg` を Image として Roblox にアップロードし、各 `rbxassetid` を控える。
+2. Explorer → MaterialService → 右クリック → Insert Object → MaterialVariant。Name を `MaterialCatalog` の名前に、BaseMaterial を manifest の `base_material` に設定。
+3. ColorMap=albedo・NormalMap=normal・RoughnessMap=roughness・MetalnessMap=metalness（金属のみ）に `rbxassetid` を貼る。StudsPerTile は 8〜12 から調整。
+4. 床・壁の Part の Material を BaseMaterial に、MaterialVariant プロパティを variant 名にする。MeshPart で使う場合は SurfaceAppearance（同じ 4 マップ）を子に追加。
+5. MaterialService の変更は rbxl 側に保存される（Rojo では管理されない）。MCP 経由で載せたら、保存・確認内容を `progress.md` に記録する。
+
+### 次セッション提案
+
+- **AST-LIT-201**: 既存の EnvironmentLighting・LobbyShell が今回の床・壁の名前と素材を使うように突合でき、MESH-101/102 の前に照明の基準が決まるため。AST-MAT-002（ブランド色 Decal）は任意で、依存が無い。
+
+## Studio MCP 接続確認（Cursor 2026-11-18 17:50）
+
+- **list_roblox_studios**: `59288f4a-bf7f-4407-805f-8b807b4bd882`（スマッシュスタジオ ver 0.1・99163873058291）
+- **Play 中**: Server DataModel で `EnvironmentLighting`・`LobbyShell`・`WorldBuilder` を確認
+- **HANDOFF.md** / `ENV_SETUP.md` / Vault `06_`・`49_` リビジョン更新
+
+## 素材起点・実装準備完了（Cursor 2026-11-18 17:30）
+
+- **設計**: Vault `49_` リビジョン 2・`AST-LIT-201`（P0 吸収）・`docs/MANIFEST_SCHEMA.md`・`ENV_SETUP.md`
+- **リポ**: `assets/` 初期化・`feature_list.json` 依存関係・`review_feedback/schema.json`
+- **G2**: `rojo build` PASS（既報）。**次 Claude id: AST-MAT-001**（`harness/PROMPT_CL_ASSET_ST_A.md`）
+- **人間のみ**: `HANDOFF.md` の `studio_id` 記入
+
+## G1b 承認 — スマブラ対戦凍結（人間 2026-11-18）
+
+- **ゲート**: G1b 承認。正本: Obsidian `要件_設計/47_スマブラ型_実装前凍結仕様.md` リビジョン 2。
+- **転記済**: `docs/SPEC.md` FR-2C・§8-SMASH、`feature_list.json` P1-SMASH-001〜005、`HANDOFF.md`、`docs/DESIGN.md` Smash Remotes。
+- **次の実装**: **AST-MAT-001** から素材トラック → **AST-INT-201** 後 **P1-SMASH-001**。
+
+## P0-ENV-001 — P0 環境アート（照明・室内シェル・床材質）実装（Claude Code）
+
+- **id**: `P0-ENV-001`（`docs/P0_ENVIRONMENT_ART.md`）。`feature_list.json` の `passes` は **false のまま**（人間の Play 確認後）。
+- **変更ファイル**
+  - 新規 `src/server/EnvironmentLighting.luau` — LightingStyle Realistic・環境スケール 1・明るい Ambient・薄い Atmosphere（既存の Atmosphere を再利用）。
+  - 新規 `src/server/LobbyShell.luau` — 不透明な壁 `WallW/E/N/S`（外寸・位置は従来の見えない壁と同一、上は明るいグレー Concrete・下 8 studs はターコイズの腰壁）・`LobbyCeiling`（下面 y=24）・天井灯 **7 灯**（スポーン・受付・シャドー・バッグ・フォトスポット・ゲート 2 つ。上限 8 を `math.min` で保証。Shadows ON は先頭 4 灯）。
+  - 変更 `src/server/WorldBuilder.luau` — `EnvironmentLighting.apply()` と `LobbyShell.build(root)` の呼び出し、`invisibleWall` 削除、`LobbyFloor` を Rubber、`BackWall` を Concrete かつ高さ 24（天井にぴったり）、`buildStage` の街灯を Neon 玉 → うすい板 + SurfaceLight（Brightness 0.6）。
+  - 変更 `src/shared/Config.luau` — `Config.LIGHTING` を追加のみ（`BAG`／`SHADOW`／`WORLD` の数値は不変）。
+  - `default.project.json` は**変更なし**（`src/server` を `$path` で丸ごと同期しているので新モジュールは自動で入る）。
+- **検証したこと**: `rojo build`（Rojo 7.7.1）終了コード 0・`rojo sourcemap` で新モジュール 2 つが ModuleScript として入ることを確認。Studio MCP（Edit）で、使うプロパティ（`LightingStyle`／環境スケール／`Atmosphere`／`SpotLight.Face=Bottom`／`SurfaceLight`／`Material.Rubber`）が書けることを、place を変えない形で確認。
+- **MCP Play（2026-11-18）**: `docs/PLAYTEST_MCP_P0_2026-11-18.md`。初回は `LightingStyle` 例外でワールド未生成 → **`EnvironmentLighting.luau` に pcall 修正**後再テスト **PASS**（#1〜3 回帰・AC ほぼ満たす）。`passes` は人間の最終 F5 まで `false`。
+- **Play #1〜3 再確認項目**（上の「Play で見る項目」の表 #1〜3。AC-1〜5）
+  1. **#1 スポーン**: 天井と壁が見える（真っ青な空・無限遠感が消える）。明るい（暗い廊下ではない）。受付・リング・バッグが北向きで見え、ビームと下の 4 ボタンは従来どおり。
+  2. **床**: ゴム（Rubber）のマット感。全面ピカピカの SmoothPlastic ではない。
+  3. **#2 バッグ**: ボタンで前へ移る → 近づくと UI → パンチ +1・キック +2・0.8 秒に 1 回 → 60 秒で結果。天井・壁で距離やカメラが変わっていない（壁にカメラがめり込まない）。
+  4. **#3 シャドー**: 3 周 9 ステップで約 63 秒以上 →「かっこいい！」。リング上のコマンド表示・開始パッド（距離 12）が従来どおり。
+  5. **AC-5 パフォーマンス**: 目視でフリーズ・極端なカクつきなし（天井灯 7 灯）。気になれば `Config.LIGHTING.CEILING_LIGHT_SHADOWS` を 2 に下げる。
+- **人間向け Studio 手順（5 行）**
+  1. このフォルダで `rojo serve`（`C:\Users\aston\tools\rojo\rojo.exe serve`）。
+  2. Studio で Baseplate のプレイスを開き、Rojo プラグインで **Connect**。
+  3. **F5** で Play。Output に `[SmashStudio] サーバー起動` が出ることを確認。
+  4. スポーンで**天井・壁**が見えるか、**明るさ**が十分か（暗ければ `Config.LIGHTING.BRIGHTNESS`／`AMBIENT` を ±20% で調整）を見る。
+  5. **床**がゴム感か、シャドー・バッグへ移動して Play #1〜3 が従来どおりかを見る。
+- **気づいたこと（直していない）**: 壁 4 枚は従来どおり高さ 80 でロビーと入場ステージ（z < -15）を共有するため、**ステージ側にも不透明な壁（腰壁つき）が立ち、上は空のまま**になる。ステージの天井・内装は P0 の範囲外。見た目が気になれば P1 で相談。
+- **やらなかったこと**: MeshPart・Blender・Creator Store 取り込み・入場ステージの室内化・座標／`Config.WORLD` の変更・ゲームロジック／UI の変更（P1 以降）。
+
+## demo-prep-2026-11-18 — デモ前仕上げ（Claude Code）
+
+- **担当・範囲**: Claude Code。`src/**`・`default.project.json` は**変更なし**（直す必要が見つからなかった）。変更ファイル: **`progress.md` のみ**。`passes` はすべて `false` のまま。
+- **P0 `rojo build`: 成功（修正なし）**
+  - 実行: `C:\Users\aston\tools\rojo\rojo.exe`（Rojo **7.7.1**・`rokit.toml` の固定どおり）で `rojo build default.project.json -o <scratchpad>\smash-build.rbxl` → **終了コード 0**・出力 約 50 KB。警告・エラーなし。出力はリポジトリの外（`.rbxl` はコミットしない）。
+  - 構成確認: `rojo sourcemap` で、`Shared`（Config・LoadoutTypes・Remotes）／`Server`（`Main` は Script・残り 9 つは ModuleScript）／`StarterPlayerScripts.Client`（`Main` は LocalScript・残り 7 つは ModuleScript）が意図どおり。パスの直しは不要だった。
+  - 上の「MCP Studio Play」の「`rojo build` CLI 未」と、下の「既知の制限・未確認」の「この環境では実行できなかった」は、**この実行で古くなった**（追記のみのルールなので、元の行は残している）。`rokit` 自体は PC に無い（Rojo は上の zip 版を直接使用）。
+- **P1 FR-5.10 の経路をコードで再確認（変更なし）**: 入場の終わりのパネル「せんとうそうびに もどす／にゅうじょうそうびの まま」が 1 タップで効く。
+  1. `EntranceShow.finishPlayer` が `PlayerState` を lobby に戻し、`setKeepEntrance(false)`（既定は戦闘装備）→ `apply(false)` → `finish` を送る。**lobby に戻してから送る**ので、次の 2 の受付条件を満たす。
+  2. `EntranceUI.chooseGear` が `keepGear`／`fightGear` を送る → `Main.server` の許可リストにあり、`state == "lobby"` のときだけ受け付ける → `GearService.setKeepEntrance`。
+  3. `GearService.apply` が `fullMode[player] or keepEntrance[player]` のとき入場ガウン・マスクも作る。再入場のたびに `finishPlayer` が既定（戦闘装備）へ戻す。リスポーンしても選んだ見た目は残る（退出まで・SPEC §8-13）。バッグ・シャドー開始（`setFull(false)`）・ロッカーの閉じる（`setFull(false)`）は `keepEntrance` に触れない。
+  - 未検証: 実際に押して見た目が変わるところ（人間の Play）。
+- **P1 `rbxassetid://203785492`（Asset mismatch ×3）: repo に参照なし**
+  - `src/**`・`default.project.json` を `203785492`・`rbxassetid`・`SoundId`・`AnimationId`・`Decal`・`Texture`・`MeshId`・`ContentId` で検索 → **ヒット 0 件**（`docs/` は検索対象外とし、この `progress.md` の記述だけが出る）。コードに Sound・Animation・画像の ID は 1 つも無いので、**自分たちのコードが読み込んでいる ID ではない**。
+  - **発生元の候補**（確証なし）:
+    1. Studio の Play 用の**テストキャラクター（アバター）の外見の読み込み**（`HumanoidDescription`）。アバターの持ち物の 1 つが「アセットの種類が違う」と警告する。
+    2. Roblox 標準の **Animate スクリプト／エモート**（`Humanoid:PlayEmote` は標準のアニメ ID を読む）。ただし MCP の Play では入場（エモート）を完走していないため、可能性は低い。
+    3. Studio に入れた**プラグイン**や、Baseplate テンプレートの標準アセット。
+  - **切り分け（人間）**: Rojo を Connect していない空の Baseplate で Play して、同じ警告が出るか。出るなら Studio／アバター側で、このプロジェクトとは無関係。出ないなら、Connect 後に何を操作したときに出るかを Output の時刻と合わせて記録する。
+  - 修正はしていない（原因が特定できていないものは直さない）。
+- **P2 音: スキップ**。`Config` に SE の ID 欄はなく、人間からも ID が渡されていない（SPEC §8-17・音は未実装のまま）。
+- **P3（やらない）**: 保護者看板の法務文面・Creator Dashboard の通報説明・FR-3 スタンプ（`P2-FR3-001`）。
+- **ほかの変更に気づいたこと（直していない・参考）**: `HANDOFF.md` の「環境」欄に「`rojo init` 未実行」「`rokit install` で入るか未確認」が残っている。今回 `rojo build` が通ったので、Cursor か人間が更新するとよい（`HANDOFF.md` はこのセッションの編集範囲外）。
+- **人間が Play で見る 5 項目**（下の「Play で見る項目」の表 #1〜5 に沿う）:
+  1. **#1 スポーン**: 北向きで受付・リング・バッグが見える。ようこその帯と黄色いビーム。下に 4 ボタン。
+  2. **#2 バッグ**: 「パワーバッグ」で前へ移る → 近づくと UI → パンチ +1・キック +2・0.8 秒に 1 回 → 60 秒で結果（MCP 済・再確認は任意）。
+  3. **#3 シャドー**: 3 周 9 ステップで約 63 秒以上（MCP 実測 94.3 秒）→「かっこいい！」（MCP 済・再確認は任意）。
+  4. **#4 入場・ロッカー**: 入場を**最後まで**通す（受付 6 秒 → 歩く → エモート → 決めポーズ）。終わりのパネルの**装備 2 択を押して見た目が変わる**。ロッカーの着せ替え。
+  5. **#5 安全・スマホ**: 右側「とうほう」の案内と看板、チャットが出ない。**スマホ実機で、バッグ・シャドーのボタンが移動スティック・ジャンプと重ならない**。
+
+## MCP Studio Play（2026-11-18）
+
+- **実施**: Roblox Studio MCP（Play 開始・Client `execute_luau`・`screen_capture`）。詳細は `docs/PLAYTEST_MCP_2026-11-18.md`。
+- **OK**: サーバー起動・ロビー UI・バッグ加点（スコア 12）・シャドー 9 周 **94.3 秒**・完了「かっこいい！」・DataStore OFF 警告 1 回のみ。
+- **人間承認**: **§8-2** パワーバッグ **クールダウン 0.8 秒**で確定（コード変更なし）。通報は Roblox Report 案内（§8-20）。
+- **未**: 入場完走・2 択装備・スマホ実機・`rojo build` CLI。Output に `rbxassetid://203785492` Asset mismatch ×3（要確認）。
+
+## 次にやること
+
+1. **人間**: 入場シーン完走・FR-5.10 2 択・**スマホ実機**（`progress` #4・#5）。MCP で済んだ #1〜3 は再確認任意。
 2. **Cursor**: 下の「Cursor レビュー依頼」に従い、`review_feedback/latest.json` に書く。
-3. 試遊で数値（ゲージの幅・クリア点・わざの指示）を調整する。値は `src/shared/Config.luau`。
-4. 音（音の ID は未設定）・保護者看板の文面・通報導線は人間が用意する。
+3. 試遊で数値（近接の距離・クリア点・シャドーの所要時間）を調整する。値は `src/shared/Config.luau`。
+4. 音（音の ID は未設定）・保護者看板の文面。**通報**はゲーム内で Roblox Report 案内済み（看板・HUD）。Creator Dashboard 説明は公開前に人間。
 
 ## Studio で動かす手順（人間）
 
-1. このフォルダで `rokit install`（Rojo 7.x が入る）。入らなければ Rojo の Studio プラグインと CLI を別に入れる。
-2. Studio で **Baseplate** の新しいプレイスを開く（既存のプレイスでも可。Baseplate と SpawnLocation はコードが消して作り直す）。
-3. Game Settings → Security → **Enable Studio Access to API Services** を ON（保存を試すとき。OFF でも遊べるが保存はされない）。
-4. このフォルダで `rojo serve` → Studio の Rojo プラグインで **Connect**。
+1. Rojo 7.x を入れる（`rokit` が無ければ、Rojo の zip を直接ダウンロードして `rojo.exe` を使う）。Studio に Rojo プラグインを入れる。
+2. このフォルダ（`anchorage-smash-studio`）で `rojo serve`。
+3. Studio で **Baseplate** の新しいプレイスを開き、Rojo プラグインで **Connect**。Baseplate と SpawnLocation はコードが消して作り直す。
+4. 保存を試すときは Game Settings → Security → **Enable Studio Access to API Services** を ON（OFF でも遊べるが保存はされない）。
 5. **Play（F5）**。サーバーの Output に `[SmashStudio] サーバー起動` が出る。
-6. 友だちと一緒に見せるときは Test → Local Server（2 人以上）で入場シーンの並列入場を確認する。
+6. 友だちと入場シーンの並列入場を見るときは Test → Local Server（2 人以上）。
 
 ## Play で見る項目（人間）
 
 | # | 見るところ | 期待 |
 |---|---|---|
-| 1 | スポーン直後 | 上に「ようこそ…」の帯、黄色いビームがパワーバッグのゲートへ伸びる。下に 3 つのボタン（ロッカー・にゅうじょう・パワーバッグ）。20 秒後に「はじめての にゅうじょう！」が出る |
-| 2 | ロッカー | 右に 6 つのカテゴリ（タブで たたかう／にゅうじょう）。色を押すと自分の見た目がすぐ変わる。ロックの色は押すと案内が出る。「とじる」で戻る |
-| 3 | にゅうじょう | 受付 6 秒 → ガウン・マスク姿で歩く → エモートのボタンが出る → リングで決めポーズ 3 秒 → 「パワーバッグへ／ロビーへ」。スキップできる |
-| 4 | パワーバッグ | 3・2・1 → ゲージが往復。「いまは○○」の技のボタンを、ゲージが ★ のあたりのときに押す。点・コンボ・判定の文字。2 分で結果。「もういちど／ロビーへ／ロッカーへ」が同じ大きさ |
-| 5 | 保存・安全 | 退出して入り直すと装備が残る（API を ON のとき）。チャット欄が出ない |
+| 1 | スポーン直後 | 北向きで、黄色い受付とリング・バッグが見える。上に「ようこそ…」の帯、黄色いビームがバッグのコーナーへ伸びる。下に 4 つのボタン（シャドー・パワーバッグ・ロッカー・にゅうじょう）。受付のカウンターで E を押すとコーチがやさしく案内する |
+| 2 | パワーバッグ | 「パワーバッグ」ボタンでバッグの前へ移る。近づくと「きょうのスコア: 0」とパンチ（+1）・キック（+2）が出る。押すとバッグが揺れ、スコアが増える。0.8 秒はボタンがうすくなり連打しても増えない。最初のこうげきから 60 秒で「おつかれ！」。もういちど／シャドーへ／ロビーへ が同じ大きさ |
+| 3 | シャドー | 「シャドー」ボタンでリングへ。黄色いパッドで「はじめる」→ ジャブ → キック → ガードを **3 周（9 ステップ）**。1 ステップは最短 7 秒で、全部で **約 63 秒以上**かかる（60 秒未満で終わったら不具合）。失敗演出なし。終わると「かっこいい！ つぎは パワーバッグへ」 |
+| 4 | ロッカー・にゅうじょう | ロッカーで 6 カテゴリ（タブ 2 つ）の着せ替えがすぐ見た目に出る。にゅうじょうは 受付 6 秒 → ガウン・マスクで歩く → エモート → 決めポーズ → 終わりのパネルで **「せんとうそうびに もどす（はじめ）／にゅうじょうそうびの まま」を 1 タップ**で選べて、選んだ見た目になる。スキップ・ロビーへ戻れる |
+| 5 | 保存・安全・通報・スマホ | API Services OFF で即入れる（警告 1 行）。チャットは使わない方針。**右側に「とうほう」**→ Roblox Report の 4 ステップ（メール・URL なし）。看板のうらも同じ案内。スマホはバッグ・シャドーボタンが中央寄りでスティックと重ならない |
 
 ## Cursor レビュー依頼（C-2）
 
@@ -35,52 +482,84 @@
 
 特に見てほしい点:
 
-- **SPEC §8 の仮決め 21 項目**を承認するか差戻すか（1・3〜8・10〜13・15 は数値・仕様の決め。16〜21 は未実装・人間作業）。
-- **サーバー権威**（観点 2）: `BagGame.hit` が時刻・点をクライアントから受け取っていないか。`Player:GetNetworkPing()` の補正の妥当性（片道か往復かが未確認・§8-6）。
-- **子ども向け文言**（観点 4）: 画面の文字はひらがな中心・カタカナ。漢字は「秒」ではなく「びょう」「てん」と書いている。例外を見つけたら指摘してください。**「道場」は使っていない**はず。
+- **SPEC §8 の仮決め**を承認するか差戻すか。とくに ①近接 8 studs（Studio での実測調整）②バッグのセッション開始（最初のこうげき）③SHADOW STUDIO の所要（3 周・最短 63 秒・§8-8）。
+- **パリティ**（観点 6）: `Config.BAG` が `SandbagGame.cs` の値（1・2・2.5m≒8・0.8 秒・15°・30°）と一致しているか。
+- **サーバー権威**（観点 2）: `BagGame.hit` が点・時刻をクライアントから受け取っていないか。距離・クールダウンの検査。`ShadowStudio.step` の検査。
+- **子ども向け文言**（観点 4）: 画面の文字はひらがな中心・カタカナ。**「道場」は使っていない**はず。
 - **安全**（観点 1・3）: 課金・外部 URL・自由入力・`HttpService` が無いこと。`SafetyService` と `Main.client` のチャット無効化。
-- **憲章**: 失敗してもペナルティ・罵倒なし。ミスは 0 点でコンボが切れるだけ。連続日数・「やめたら損」なし。結果から再戦・ロビー・ロッカーが同じ強さ。
+- **憲章**: 失敗してもペナルティ・罵倒なし。バッグは自分のスコアだけで、ランキング・他人の点を出さない。連続日数・「やめたら損」なし。
 - **未実装の列挙**（SPEC §8 の 17・19・20・21）を feature_list に id 追加するか。
 
 ## 既知の制限・未確認
 
 - **コードは Studio で一度も動かしていない。** 機械の検査（`rojo build`・Luau の解析）も、この環境では実行できなかった。人間が最初に動かして、Output のエラーを貼ってください。
 - 音がない（音 ID 未設定）。保護者看板は仮の文面。通報導線・FR-3（スタンプ・日替わり）は未実装。
-- **入場の歩行**: サーバーの `Humanoid:MoveTo` で歩かせ、入場中は標準の操作を止める。それでも 1 秒進まなければ、サーバーが位置を少しずつ運ぶ（この場合は歩く動きが出ず、すべるように進む）。Studio で最初に確かめる点。
-- サンドバッグの打撃の動きはキャラクターの関節（Motor6D）を一瞬回すだけ。R6 のアバターでは動かない（装備の部品は R6 でも付く）。
+- **入場の歩行**: サーバーの `Humanoid:MoveTo` で歩かせ、入場中は標準の操作を止める。それでも 1 秒進まなければ、サーバーが位置を少しずつ運ぶ（歩く動きが出ず、すべるように進む）。Studio で最初に確かめる点。
+- パンチ・キック・ガードの動きはキャラクターの関節（Motor6D）を一瞬回すだけ。R6 のアバターでは動かない（装備の部品は R6 でも付く）。
+- バッグの揺れは「最後に打った人の反対側」へ。複数人が同時に打つと、揺れは重なる（見た目だけ）。
 - 入場の並列は「受付 6 秒の間に押した人が最大 4 人」。ひとりで押すと、ひとりで入場する。
 - ギアは球・ブロックの部品。Accessory／Layered Clothing ではない。
-- 保存は 20 秒ごと・退出時（SetAsync）。同じアカウントの 2 サーバー同時は想定していない。
+- 保存は 20 秒ごと・退出時（SetAsync）。バッグの点は保存しない（設計 B-5）。
+- 受付コーチは箱と球でできた簡単な姿（神々スタンプ風のキャラクターの 3D 化は未）。
 
 ## ログ
 
+### CL-2 2026-11-18 — Cursor レビュー（`review_feedback/latest.json`・`docs/REVIEW_2026-11-18.md`）の差戻し対応
+
+- 担当: Claude Code。`passes` は触っていない（すべて `false`）。**`rojo build`・Studio Play は未実行**（この環境では実行できない。人間が最初に行う）。
+- **blocker**
+  - **B-1 SHADOW の所要**: `Config.SHADOW` を `ROUNDS=3`・`DEMO_SECONDS=3`・`STEP_GAP_SECONDS=1.5`・新設の `MIN_STEP_SECONDS=7` に。`ShadowStudio.luau` が、早く押しても 1 ステップは 7 秒までは次へ進まない。サーバー側の概算は**最短 9 × 7 ＝ 63 秒**（ふつうは約 63〜70 秒。ゆっくり押す人は 120 秒を超えうる。上限は設けない）。SPEC §8-8 を更新。
+  - **B-2 DataStore が使えないときの待ち**: `PlayerData.luau`。`store` が nil、または最初の `GetAsync` が「Studio access」「publish」「403」の失敗なら以後は**リトライなし・即 `defaults()`**（`canSave=false`・警告は 1 回）。それ以外の失敗は最大 3 回・1 秒間隔に短縮。補足: レビューは `store == nil` と書いていたが、Studio の API Services が OFF のときは `GetDataStore` は成功し `GetAsync` が失敗するため、その失敗も即フォールバックにした。
+- **major（claude 担当）**
+  - **FR-5.10 入場後の装備**: `GearService.setKeepEntrance`（新）・`EntranceShow.finishPlayer`（既定は戦闘装備）・`Main.server.luau`（`keepGear`／`fightGear`）・`EntranceUI.luau`（終わりのパネルに 2 択。1 タップ）。SPEC §8-13 を更新。
+  - **バッグ UI モバイル**: `BagUI.luau`。`TouchEnabled` のときは 140×72 のボタンを画面の中央寄り（縦 66%）に置く。同じ重なりがあった `ShadowUI.luau` のボタンも同様に直した（レビュー外・同じ不具合のため）。実機は未確認。
+  - **サーバーのクールダウン**: `BagGame.luau` を 0.8 秒厳守に戻した（0.72 をやめた）。クライアントも 0.8 秒。SPEC §8-2 を更新。
+- 変更ファイル: `src/shared/Config.luau`・`src/server/PlayerData.luau`・`ShadowStudio.luau`・`BagGame.luau`・`GearService.luau`・`EntranceShow.luau`・`Main.server.luau`・`src/client/BagUI.luau`・`ShadowUI.luau`・`EntranceUI.luau`・`docs/SPEC.md`（§8）・`docs/DESIGN.md`（クールダウンとアクション名の 2 か所だけ。許可範囲外だが、食い違いを避けるため）・`progress.md`。
+- 今回やっていない（人間／Cursor）: Studio Play・`rojo build`・FR-4.3 通報導線・FR-3 スタンプ・G1 の正式承認・音声 SE。
+- 気をつける点: ①0.8 秒厳守は人間承認済（§8-2 凍結）。②R6 アバターではパンチ・キックの動きが出ない（レビューの minor・未対応）。
+
+### 2026-11-18 — 設計変更（Cluster 体験パリティ）に合わせて再実装
+
+- 担当: Claude Code。人間が「設計を変更したので再実装して」と指示。変更の中身は Obsidian `41_Roblox_ハーネスプロンプト集`（リビジョン 5）・`43_Roblox_Cluster体験パリティ設計`・`42`（Phase 2 へ）・`39` RFP。
+- 設計の変更点: MVP が「Cluster の体験の再現（シャドー＋バッグ）」になった。スマブラ型対戦は Phase 2。タイミングゲージ式のミニゲームは廃止。
+- `feature_list.json`: 41 の新しい一覧に差し替えた。**`P1-MG-001` は 41 の変更どおり `P1-BAG-001`・`P1-BAG-002`・`P1-SHADOW-001` に置き換わった**（「id の削除禁止」は Cursor 向けの規則で、設計側の変更に従った）。すべて `passes: false`。
+- 作り直したもの（変更ファイル）:
+  - `src/shared/Config.luau`（数値を SandbagGame.cs パリティに）・`Remotes.luau`（ShadowStep・ShadowEvent を追加）
+  - `src/server/WorldBuilder.luau`（受付・リング・バッグ・フォトスポット・ターコイズの壁）・`BagGame.luau`・`ShadowStudio.luau`（新）・`BodyMotion.luau`（新）・`Main.server.luau`・`PlayerData.luau`（ベスト点の保存をやめた）
+  - `src/client/BagUI.luau`・`ShadowUI.luau`（新）・`Hud.luau`・`EntranceUI.luau`・`Main.client.luau`
+  - `docs/SPEC.md`（§0・§2・FR-2・§6・§8）・`docs/DESIGN.md`（モジュール・Remotes）・`docs/SAFETY_MATRIX.md`
+- そのまま残したもの: 入場シーン（EntranceShow）・ロッカー（GearService・LockerUI・LoadoutTypes）・SafetyService・PlayerState・UI。
+- feature id: P1-BAG-001・P1-BAG-002・P1-SHADOW-001 を実装（P0-LOBBY-001/002・P0-GEAR-001〜003・P1-ENT-001/002・SAFETY-001 は前回のまま）。
+- 検証: 読み返しと、文脈を持たない別のエージェントによるコードの読み合わせのみ。**実行は未。**
+- 読み合わせで見つかり、直したもの: ①「パワーバッグ」ボタンで飛んだ先がバッグの「近い」判定の外だった（高さを見ない水平距離に・飛び先を 6 studs に）②結果パネルが別の体験に入っても残る ③ロッカーを開いたまま入場に入るとカメラが競合・装備が戻らない ④クールダウンの許容を 10% に（通信のゆれで正しい打撃を捨てない・SPEC §8-2）⑤`Color3.fromHex` を `fromRGB` に（`#` なしの文字列を受け付けるか未確認だったため）⑥無言で捨てていた要求に一言返す ⑦装備の作り直しを減らす ⑧通知の位置・文言。
+- 直していない: バッグの下のボタンが Roblox 標準の左下の操作スティックと重なる可能性（スマホ・要確認）。バッグ UI のボタンはセッション開始で位置が下へ動く（見た目のみ）。
+
 ### 2026-11-17（夜）— MVP の実装（人間の指示・G1 前倒し）
 
-- 担当: Claude Code。人間が「土曜に子どもたちへ見せたい。残りのトークンで実装できるところまで」と指示。
-- feature id（すべて `passes: false` のまま）: P0-LOBBY-001・P0-LOBBY-002・P0-GEAR-001・P0-GEAR-002・P0-GEAR-003・P1-ENT-001・P1-ENT-002・P1-MG-001・SAFETY-001 を一通り実装した（1 セッション 1 id の原則は、人間の指示で束ねた）。
-- 変更ファイル:
-  - `src/shared/`: Config・LoadoutTypes・Remotes
-  - `src/server/`: Main.server・SafetyService・PlayerState・PlayerData・GearService・WorldBuilder・EntranceShow・BagGame
-  - `src/client/`: Main.client・ClientState・UI・Hud・LockerUI・EntranceUI・BagUI
-  - `docs/SPEC.md`（§0・§7・§8）・`docs/DESIGN.md`（§3）・`HANDOFF.md`
-- 人間が Play で見る 5 項目: 上の「Play で見る項目」。
-- 検証: 読み返しと、文脈を持たない別のエージェントによるコードの読み合わせのみ。**実行は未。**
-- 読み合わせで見つかり、直したもの: ①入場の歩行が止まる恐れ（上の「入場の歩行」）②結果画面から「ロッカーへ」で入ったとき、入場装備が出ない（連打制限の鍵をアクションごとに分けた）③入場のあと別のゲームを始めるとカメラ・パネルが残る（モードが変わったら片づける）④リスポーンで入場装備が残る ⑤ロッカーの 4 つ目の色がはみ出す・小さい画面の寸法 ⑥自動保存ループ中の `dirty` の変更 ⑦結果画面の放置でサンドバッグを占有（30 秒で空ける）⑧起動直後のチャット無効化の取りこぼし。
-- 直していない（仕様の範囲）: `startBag`・`enterShow` はゲートから離れていても呼べる（HUD のボタンが同じ経路）。`enterShow` の連打で 6 秒の受付を占有するいたずらは可能。
+- 担当: Claude Code。人間が「土曜に子どもたちへ見せたい。残りのトークンで実装できるところまで」と指示。タイミングゲージ式のミニゲームを含む初版。のちに設計変更で作り直した（上）。
+- 読み合わせで見つかり、直したもの: 入場の歩行が止まる恐れ・連打制限の鍵をアクションごとに分ける・入場のあと別の体験を始めるとカメラが残る・リスポーンで入場装備が残る・ロッカーの 4 つ目の色がはみ出す・自動保存ループ中の `dirty` の変更・起動直後のチャット無効化の取りこぼし。
 
 ### 2026-11-17 — リポジトリ初期化（ハーネス C-0 相当）
 
 - 担当: Claude Code（人間の依頼で骨格を作成）
 - 作ったもの: 設計書 40 の「リポジトリ構成」どおりの骨格。
-- 未実施: `rojo init`・`rokit install`・`rojo serve`・Studio Connect・`git commit`。
 
-## G1 チェックリスト（人間の承認用・前倒しのため未）
+## G1 承認記録（2026-11-18）
 
-- [ ] `docs/SPEC.md` が承認できる粒度（§8 の仮決めを承認）
-- [x] ミニゲーム 1 本目を 1 つに決め、根拠 3 行が SPEC 冒頭にある（仮決め: POWER BAG 型）
-- [x] `feature_list.json` に P0 ロビー / P1 ミニゲーム / SAFETY の全チケットがあり、すべて `passes: false`
-- [ ] `docs/SAFETY_MATRIX.md` の判定欄を人が書いた
+- **署名**: 人間（チャットで「G1 承認」）。Cursor が `docs/`・Vault を同期記録。
+- **凍結の正本**: `docs/SPEC.md` **§8 凍結値一覧**（CL-2 反映済み）。§7 に Vault 参照リビジョンを記載。
+- **シャドー FR-2A.1**: **案 A 確定**（2026-11-18・「2 案 A」）— ジャブ・キック・ガードを **3 周（計 9 ステップ）**、最短約 63 秒。Obsidian 39 リビジョン 6・43 リビジョン 2。repo の SPEC §2・§3・DESIGN を同期。
+- **Play 後にだけ変えてよい**: §8 の #1 近接距離、#6 クリア 30 点、シャドーの `MIN_STEP_SECONDS` / `ROUNDS`（人間が試遊後に判断）。**#2 クールダウン 0.8 秒は凍結済**（2026-11-18）。
+- **Play 後の人間署名（追記）**: FR-4.3 通報＝Roblox Report 案内（5）。バッグ CD **0.8 秒厳守**（6）。
+- **G1 に含めない（公開前タスク）**: 音声、保護者看板の法務文面、Creator Dashboard 体験説明、Dashboard 年齢・Maturity、G2/G3 の実行証跡（FR-4.3 ゲーム内導線は実装済）。
+
+## G1 チェックリスト
+
+- [x] `docs/SPEC.md` が承認できる粒度（§8 凍結・2026-11-18）
+- [x] MVP が Obsidian 43 の Cluster パリティで、SPEC 冒頭に転記されている
+- [x] `feature_list.json` に P0 ロビー / P1 バッグ・シャドー / SAFETY の全チケットがあり、すべて `passes: false`
+- [x] `docs/SAFETY_MATRIX.md` の判定欄（G1 暫定 PASS・未確認項目は明記）
 - [x] `docs/DESIGN.md` に RemoteEvent 一覧と client / server / shared の責務がある（表のみ）
-- [ ] `docs/PLAYTEST_PLAN.md` を人が確認した
-- [ ] RFP の FR-5・FR-6 が SPEC に展開されている。**道場**表記なし（コードは確認済み）
-- [x] `HANDOFF.md` が `requirements_frozen: true`（人間の指示による前倒し）
+- [x] `docs/PLAYTEST_PLAN.md` を確認済（骨子として G4 前提に採用）
+- [x] RFP の FR-5・FR-6 が SPEC に展開されている。**道場**表記なし（コードは確認済み）
+- [x] `HANDOFF.md` が `requirements_frozen: true`

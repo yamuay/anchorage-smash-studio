@@ -1,6 +1,6 @@
 # DESIGN — 技術設計（表のみ・コードは書かない）
 
-> 状態: **雛形（G1 未達）。** Remotes は C-1 で埋める。疑似コードは書かない。
+> 状態: **素材起点追記（2026-11-18）。** L1〜L3 アセット層と SMASH モジュール分離。Vault `49_`・`docs/ASSET_FIRST_PIPELINE.md`。
 > Luau の正本は Rojo + Git。ゲームロジックの真実は **server**。
 
 ## 1. Rojo のマッピング
@@ -22,7 +22,17 @@
 | server | LobbyService | スポーン・チュートリアルの進行・ミニゲーム入口 | P0-LOBBY-001/002 |
 | server | LoadoutService | Loadout の検証・DataStore 保存・アバターへの反映 | P0-GEAR-001〜003 |
 | server | EntranceShowService | 入場シーンの進行・並列入場の位置同期 | P1-ENT-001/002 |
-| server | MiniGameService | ラウンド進行・スコア確定・結果 | P1-MG-001 |
+| server | BagGame | POWER BAG: 近接・クールダウン・得点・60 秒セッション・結果（点は保存しない） | P1-BAG-001/002 |
+| server | ShadowStudio | SHADOW STUDIO: 3 周 9 ステップの進行・完了フラグ（§8-8） | P1-SHADOW-001 |
+| server | EnvironmentLighting | Realistic・Atmosphere（**AST-LIT-201**。既存） | AST-LIT-201 |
+| server | LobbyShell | ロビー不透明壁・天井灯（**AST-LIT-201**。既存） | AST-LIT-201 |
+| server | GymLobbyLoader | `ReplicatedStorage.Assets.GymLobby` を clone・PivotTo | AST-STU-201 |
+| server | StageColliderBuilder | リング床・KillPlane・観戦席・モンコン Prompt 用 **透明当たりのみ** | AST-INT-201・P1-SMASH-001〜003 |
+| server | FukuokaDioramaLoader | `Assets.FukuokaDiorama` clone・ST-B 写経 | AST-STU-301・AST-INT-301 |
+| server | FightReadyService | FightReady トグル・ProximityPrompt 連動 | P1-SMASH-001 |
+| server | SmashMatchService | 180 秒タイマー・ストック・結果集計（002 と分割可） | P1-SMASH-003 |
+| server | SmashCombatService | Hitbox・バンプ・KB・リングアウト（サーバー権威） | P1-SMASH-002 |
+| server | BodyMotion | パンチ・キック・ガードの見た目の動き（得点に関係しない） | P1-BAG-001・P1-SHADOW-001 |
 | server | SafetyService | TextChat 設定の確認・定型文のみの強制 | SAFETY-001 |
 | client | LobbyUI / LockerUI / EntranceUI / MiniGameUI | 表示と入力だけ | 各 id |
 
@@ -34,14 +44,20 @@
 
 | 名前 | 方向 | 引数 | サーバーの検証 | 関連 id |
 |---|---|---|---|---|
-| RequestAction | C→S | action（文字列） | 許可リスト（sync・enterShow・startBag・retryBag・toLobby・goLobby・lockerOpen・lockerClose）以外は捨てる。0.3 秒に 1 回まで。状態（lobby／show／bag）を確認 | P0-LOBBY-002・P1-ENT-001・P1-MG-001 |
+| RequestAction | C→S | action（文字列） | 許可リスト（sync・enterShow・startShadow・goShadow・goBag・toLobby・lockerOpen・lockerClose・coach・keepGear・fightGear）以外は捨てる。アクションごとに 0.3 秒に 1 回まで。状態（lobby／show／bag／shadow）を確認 | P0-LOBBY-002・P1-ENT-001・P1-SHADOW-001 |
 | SetLoadout | C→S | categoryId・colorId（文字列） | `LoadoutTypes` の許可リストにあり、解禁済みの色だけ。0.15 秒に 1 回まで。拒否したら保存データを送り直す | P0-GEAR-001〜003 |
 | SkipShow | C→S | なし | 入場中の本人だけ。0.3 秒に 1 回まで | P1-ENT-001 |
-| BagHit | C→S | technique（"punch"／"kick"） | 文字列の検査・ラウンド中のみ・0.22 秒以内の連続は無視・指示された技のみ得点。**時刻・点は受け取らない**（サーバー時刻と ping 補正で判定） | P1-MG-001 |
+| BagHit | C→S | technique（"punch"／"kick"） | 文字列の検査・バッグから水平に 12 studs 以内（近接 8＋余裕 4）・クールダウン 0.8 秒（厳守）・セッション中のみ。**時刻・点は受け取らない** | P1-BAG-001 |
+| ShadowStep | C→S | technique（"jab"／"kick"／"guard"） | 文字列の検査・おてほんの間は無視・今のステップと違えば「こっちだよ」を返すだけ | P1-SHADOW-001 |
 | ProfileSync | S→C | snapshot（loadout・clears・bestScore・introSeen） | — | P0-GEAR-002 |
 | ShowEvent | S→C | event・data（joined／walk／emote／spot／hero／finish／skipped） | — | P1-ENT-001〜002 |
-| BagEvent | S→C | event・data（ready／result／wrong／end／closed） | — | P1-MG-001 |
+| BagEvent | S→C | event・data（session／hit／end／closed） | — | P1-BAG-001/002 |
+| ShadowEvent | S→C | event・data（start／step／hint／stepDone／complete／closed） | — | P1-SHADOW-001 |
 | Ui | S→C | event・data（notice／openLocker） | — | P0-LOBBY-002 |
+| ToggleFightReady | C→S | intent（"toggle"／"sync"） | リング近傍のみ（READY_RADIUS＋許容）・0.5 秒に 1 回（Config.SMASH.READY_TOGGLE_INTERVAL）・サーバーが FightReady 確定 | P1-SMASH-001 |
+| SmashState | S→C | snapshot（phase・idleText・ready・readyCount・ringCenter・radius。003 以降に timeLeft・参加者の stocks を足す） | — | P1-SMASH-001〜004 |
+| CombatEvent | S→C | event・data（stats＝gauge・stocks／hit／ringoutCredit／ringout／eliminated。003 以降に respawn・matchEnd） | — | P1-SMASH-002〜003 |
+| CombatAttack | C→S | technique（"jab"／"frontKick"／"smashKick"） | 許可リスト・PlayerState が lobby・FightReady 必須・冷却（Config.SMASH.COMBAT.COOLDOWN）。当たりはサーバーが決める（両者マットの上・REACH・前方） | P1-SMASH-002 |
 
 ## 4. Gear Loadout のデータ形
 

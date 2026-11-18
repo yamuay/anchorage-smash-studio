@@ -1,0 +1,412 @@
+-- P1-SMASH-003: 試合（サーバー権威）。FightReady が 2 人以上になった瞬間に 180 秒。早期終了なし。FFA 2〜4。
+-- ストック 0 の人は観戦席へ（操作できない・当たらない・モンコン OFF）。タイムアップで順位（リングアウト数が多い順・同点は受けたバンプが少ない順）。
+-- 凍結: SPEC §8-SMASH S1〜S4・Vault 47。P1-SMASH-004: 1 人でモンコンを着けたら、少し待ってコーチダミーと練習（180 秒・S4）。結果は matchEnd（クライアントが称賛の画面）。
+-- 観戦中の人は「攻撃・被弾なし」（モンコン OFF）で、歩く・席から離れることは止めない（子どもが 3 分間動けないのは退屈なため。SPEC S3 の「操作不可」は攻撃できないこと、と読んだ）。
+-- 相手の名前は出さない（子ども向け）。FightReadyService・SmashCombatService とは、setStateProvider／setJoinGate／setHooks でつなぐ。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+
+local FightReadyService = require(script.Parent.FightReadyService)
+local PlayerState = require(script.Parent.PlayerState)
+local SmashCombatService = require(script.Parent.SmashCombatService)
+local CoachDummy = require(script.Parent.CoachDummy)
+
+local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
+
+local SmashMatchService = {}
+
+local phase = "idle" -- "idle" | "running" | "result"
+local endsAt = nil -- Workspace:GetServerTimeNow() の時刻（クライアントも同じ時計で残りを出せる）
+local participants = {} -- [player] = true（この試合に出ている人）
+local eliminated = {} -- [userId] = true（ストック 0・観戦中。退出して入り直しても、試合が終わるまで再参加できない）
+local runToken = 0
+local practiceToken = 0 -- 「1 人で待つ」あいだの取り消し用
+local coach, coachRoot = nil, nil -- コーチダミー（練習のあいだだけ）
+local practiceMode = false -- 今の試合が、コーチとの練習か
+
+local function count(set)
+	local n = 0
+	for _ in pairs(set) do
+		n += 1
+	end
+	return n
+end
+
+local function notice(player, text)
+	if typeof(player) == "Instance" then
+		Remotes.Ui:FireClient(player, "notice", text)
+	end
+end
+
+local function fire(player, event, data)
+	if typeof(player) == "Instance" then
+		Remotes.CombatEvent:FireClient(player, event, data)
+	end
+end
+
+function SmashMatchService.phase()
+	return phase
+end
+
+function SmashMatchService.participants()
+	return participants
+end
+
+-- SmashState に足す項目
+local function provide()
+	return {
+		phase = phase,
+		endsAt = endsAt,
+		duration = M.DURATION,
+		fighters = count(participants),
+		participants = (function()
+			local map = {}
+			for player in pairs(participants) do
+				map[tostring(player.UserId)] = true -- 俯瞰カメラ・結果の画面は、この試合に出ている人だけ
+			end
+			return map
+		end)(),
+		eliminated = (function()
+			local map = {}
+			for userId in pairs(eliminated) do
+				map[tostring(userId)] = true -- 観戦席にいる人（俯瞰カメラのまま見ていられる）
+			end
+			return map
+		end)(),
+	}
+end
+
+-- 順位。リングアウト数が多い順・同点は受けたバンプの合計が少ない順（凍結）。同じ成績は同じ順位
+local function ranking()
+	local list = {}
+	for player in pairs(participants) do
+		local s = SmashCombatService.stats(player)
+		table.insert(list, { player = player, ringouts = s.ringouts, bumps = s.bumps })
+	end
+	table.sort(list, function(a, b)
+		if a.ringouts ~= b.ringouts then
+			return a.ringouts > b.ringouts
+		end
+		return a.bumps < b.bumps
+	end)
+	local prev
+	for i, entry in ipairs(list) do
+		if prev and prev.ringouts == entry.ringouts and prev.bumps == entry.bumps then
+			entry.rank = prev.rank
+		else
+			entry.rank = i
+		end
+		prev = entry
+	end
+	return list
+end
+
+-- ここにいる人（コーチダミーを除く）でモンコンを着けている人
+local function humansReady()
+	local list = {}
+	for _, player in ipairs(FightReadyService.readyPlayers()) do
+		if not CoachDummy.isCoach(player) then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
+-- コーチダミー（練習のあいだだけ）。常に FightReady・攻撃しない。立ち位置はマットの中心の少し東
+local function coachSpot()
+	local mat
+	local world = Workspace:FindFirstChild("SmashWorld")
+	for _, d in ipairs(world and world:GetDescendants() or {}) do
+		if d:IsA("BasePart") and d:GetAttribute("FightFloor") == true then
+			mat = d
+			break
+		end
+	end
+	if mat then
+		return Vector3.new(mat.Position.X + M.COACH_SPOT_OFFSET, mat.Position.Y + mat.Size.Y / 2 + 3.2, mat.Position.Z)
+	end
+	return Arena.ringCenter() + Vector3.new(M.COACH_SPOT_OFFSET, 4, 0)
+end
+
+local function removeCoach()
+	if coach then
+		FightReadyService.setReady(coach, false)
+		if coach.Character then
+			coach.Character:Destroy()
+		end
+		SmashCombatService.forget(coach) -- 使い捨ての代役が辞書に溜まらないように
+		coach, coachRoot = nil, nil
+	end
+end
+
+local function spawnCoach(token)
+	removeCoach()
+	local spot = coachSpot()
+	local fighter, _, root = CoachDummy.create(spot, Workspace) -- モデルを取るあいだ待つことがある
+	if token ~= runToken or phase ~= "running" or not practiceMode or #humansReady() == 0 then
+		fighter.Character:Destroy() -- そのあいだに状況が変わった（2 人目が来た・練習が終わった）。出さない
+		return
+	end
+	coach, coachRoot = fighter, root
+	SmashCombatService.resetFighter(coach)
+	FightReadyService.setReady(coach, true) -- 常時 FightReady（S4）
+	-- 立ち位置へ戻る・いちばん近い人のほうを向く（動かすのはふっとんでいないときだけ）
+	local myCoach = coach
+	task.spawn(function()
+		while coach == myCoach and phase == "running" do
+			task.wait(M.COACH_CHECK_INTERVAL)
+			local humanoid = myCoach.Character and myCoach.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid and root.Parent and not humanoid.PlatformStand then
+				if (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude > 2.5 then
+					humanoid:MoveTo(spot)
+				end
+				local nearest, best = nil, math.huge
+				for _, p in ipairs(humansReady()) do
+					local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local d = (hrp.Position - root.Position).Magnitude
+						if d < best then
+							nearest, best = hrp, d
+						end
+					end
+				end
+				if nearest then
+					local p = root.Position
+					root.CFrame = CFrame.lookAt(p, Vector3.new(nearest.Position.X, p.Y, nearest.Position.Z))
+				end
+			end
+			if root.Parent and root.Position.Y < spot.Y - 25 then
+				root.CFrame = CFrame.new(spot) -- 落ちたら戻す（速度も止める）
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+	end)
+end
+
+local function finish(token)
+	if token ~= runToken or phase ~= "running" then
+		return
+	end
+	phase = "result"
+	practiceMode = false
+	removeCoach()
+	local list = ranking()
+	local total = #list
+	for _, entry in ipairs(list) do
+		local player = entry.player
+		fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps })
+		notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
+		FightReadyService.setReady(player, false) -- 試合が終わったらモンコンを外す
+		-- 観戦席から出現場所へ戻す。ただし、観戦のあいだにシャドー・バッグ・入場へ移った人は、その体験に任せる（位置がずれないように）
+		if eliminated[player.UserId] and player.Character and PlayerState.get(player) == "lobby" then
+			local sp = Arena.spawnPosition()
+			if sp then
+				player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))
+			end
+		end
+	end
+	eliminated = {} -- 試合が終わったので、観戦だった人も「もういちど」を押せる
+	FightReadyService.refresh()
+	task.delay(M.RESULT_SECONDS, function()
+		if token ~= runToken then
+			return
+		end
+		phase = "idle"
+		endsAt = nil
+		for player in pairs(participants) do
+			SmashCombatService.resetFighter(player) -- 観戦だった人の「のこり ○○○」を戻す
+		end
+		participants = {}
+		FightReadyService.refresh()
+		-- 結果のあいだに「もういちど」を押した人たちで、すぐ次の試合へ
+		local ready = humansReady()
+		if #ready >= M.MIN_READY then
+			SmashMatchService._start(false)
+		elseif #ready == 1 then
+			SmashMatchService._waitPractice()
+		end
+	end)
+end
+
+function SmashMatchService._start(practice)
+	runToken += 1
+	practiceToken += 1
+	local token = runToken
+	phase = "running"
+	practiceMode = practice == true
+	endsAt = Workspace:GetServerTimeNow() + M.DURATION
+	removeCoach() -- 練習から 2 人の試合へ切り替わるとき、コーチは去る（180 秒も全員の成績も、はじめから）
+	participants, eliminated = {}, {}
+	for _, player in ipairs(humansReady()) do
+		participants[player] = true
+		SmashCombatService.resetFighter(player)
+		-- 少し遅らせる（直後に FightReadyService が「モンコンを つけたよ」を出すので、上書きされないように）
+		task.delay(0.5, notice, player, practice and T.practice_start or T.match_start)
+	end
+	FightReadyService.refresh()
+	-- 時間の見張りを先に始める（コーチの用意で待っても、例外が出ても、試合は必ず終わる）
+	task.spawn(function()
+		while token == runToken and phase == "running" do
+			task.wait(M.TICK)
+			if token ~= runToken or phase ~= "running" or endsAt == nil then
+				return -- 待っているあいだに練習がやめられた・次の試合が始まった
+			end
+			if Workspace:GetServerTimeNow() >= endsAt then
+				finish(token)
+				return
+			end
+		end
+	end)
+	if practice then
+		task.spawn(function()
+			local ok, err = pcall(spawnCoach, token)
+			if not ok then
+				warn("[SmashMatchService] コーチを出せない。練習をやめる: " .. tostring(err))
+				SmashMatchService._cancelPractice(token)
+			end
+		end)
+	end
+end
+
+-- 練習を静かにやめる（結果の画面なし）。最後の人がモンコンを外した・出ていった・コーチを出せなかったとき
+function SmashMatchService._cancelPractice(token)
+	if token ~= runToken or phase ~= "running" or not practiceMode then
+		return
+	end
+	runToken += 1 -- 時間の見張りを止める
+	removeCoach()
+	for player in pairs(participants) do
+		SmashCombatService.resetFighter(player)
+	end
+	participants, eliminated = {}, {}
+	practiceMode = false
+	phase = "idle"
+	endsAt = nil
+	FightReadyService.refresh()
+end
+
+-- 練習のあいだ、人間のだれもモンコンを着けていなければ、少し待って（付け直す人のため）やめる
+local function checkPracticeAbandoned()
+	if phase ~= "running" or not practiceMode then
+		return
+	end
+	local token = runToken
+	task.delay(5, function()
+		if token == runToken and phase == "running" and practiceMode and #humansReady() == 0 then
+			SmashMatchService._cancelPractice(token)
+		end
+	end)
+end
+
+-- 1 人でモンコンを着けている。PRACTICE_DELAY 秒のあいだだれも来なければ、コーチと練習（S4）
+function SmashMatchService._waitPractice()
+	practiceToken += 1
+	local token = practiceToken
+	task.delay(M.PRACTICE_DELAY, function()
+		if token ~= practiceToken or phase ~= "idle" then
+			return
+		end
+		local ready = humansReady()
+		if #ready >= M.MIN_READY then
+			SmashMatchService._start(false)
+		elseif #ready == 1 then
+			SmashMatchService._start(true)
+		end
+	end)
+end
+
+-- モンコンを「着ける」前の確認（FightReadyService が呼ぶ）
+local function joinGate(player)
+	if eliminated[player.UserId] then
+		return false, T.eliminated_wait
+	end
+	if phase == "running" then
+		if not participants[player] and count(participants) >= M.MAX_PLAYERS then
+			return false, T.match_full
+		end
+	elseif #humansReady() >= M.MAX_PLAYERS then
+		return false, T.match_full
+	end
+	return true -- 結果の画面のあいだも着けられる（「もういちど」）
+end
+
+local function onReadyChanged(player, isOn)
+	if CoachDummy.isCoach(player) then
+		-- コーチはリングアウトで外れる。常に FightReady なので、すぐ立ち直らせる
+		if not isOn and coach == player and phase == "running" then
+			task.delay(Config.SMASH.COMBAT.RESPAWN_INVULN + 0.2, function()
+				if coach == player and phase == "running" then
+					SmashCombatService.resetFighter(player)
+					FightReadyService.setReady(player, true)
+				end
+			end)
+		end
+		return
+	end
+	if not isOn then
+		checkPracticeAbandoned()
+		return
+	end
+	if phase == "idle" then
+		local n = #humansReady()
+		if n >= M.MIN_READY then
+			SmashMatchService._start(false) -- 2 人になった瞬間に始まる（S1）
+		elseif n == 1 then
+			SmashMatchService._waitPractice()
+		end
+	elseif phase == "running" and not participants[player] then
+		if practiceMode then
+			-- 練習のとちゅうから人が来た。コーチは去り、全員で 180 秒をはじめから（2 人以上なら対戦、1 人ならその人の練習）
+			SmashMatchService._start(#humansReady() == 1) -- 1 人なら練習・2 人以上なら対戦
+		else
+			participants[player] = true -- とちゅうから参加（ストック 3 ではじめる）
+			SmashCombatService.resetFighter(player)
+			task.delay(0.5, notice, player, T.match_start)
+			FightReadyService.refresh()
+		end
+	end
+end
+
+function SmashMatchService.init()
+	if not Arena.planPrimary() and not Config.WORLD_CLUSTER.ENABLED then
+		return
+	end
+	FightReadyService.setStateProvider(provide)
+	FightReadyService.setJoinGate(joinGate)
+	FightReadyService.onReadyChanged(onReadyChanged)
+	SmashCombatService.setHooks({
+		-- ストック 0: 観戦席へ（試合のあいだ。終わったら出現場所へ戻す）
+		onEliminated = function(victim)
+			if phase ~= "running" or CoachDummy.isCoach(victim) then
+				if CoachDummy.isCoach(victim) then
+					SmashCombatService.resetFighter(victim) -- コーチは何度でも立ち直る（ストックはなくならない）
+				end
+				return nil
+			end
+			eliminated[victim.UserId] = true -- お知らせ（ぜんぶ ふっとんだ・かんせんせきで みていてね）は SmashCombatService が出す
+			local seat = Arena.spectatorPosition()
+			if seat then
+				return seat + Vector3.new(0, 4, 0)
+			end
+			return nil
+		end,
+	})
+	Players.PlayerRemoving:Connect(function(player)
+		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
+		task.defer(FightReadyService.refresh)
+		task.defer(checkPracticeAbandoned)
+	end)
+end
+
+-- 確認用（Studio の確認・テスト）
+SmashMatchService._joinGate = joinGate
+SmashMatchService._eliminated = function() return eliminated end
+
+return SmashMatchService

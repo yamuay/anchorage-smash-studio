@@ -1,4 +1,4 @@
--- プレイヤーが今なにをしているか（"lobby" | "show" | "bag"）。同時に 2 つの体験へ入らせない。
+-- プレイヤーが今なにをしているか（"lobby" | "show" | "bag" | "shadow"）。同時に 2 つの体験へ入らせない。
 local PlayerState = {}
 
 local states = {}

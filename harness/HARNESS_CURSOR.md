@@ -32,7 +32,21 @@
 6. feature id と実装の対応
 7. Rojo ビルド・型エラーなし
 
-severity は `blocker` / `major` / `minor` / `nit`。スキーマは `review_feedback/latest.json` の形。
+severity は `blocker` / `major` / `minor` / `nit`。
+
+## 素材トラック（AST-* / P1-SMASH）
+
+`review_feedback/schema.json` をコピーし、`asset_checks` A1〜A7 をすべて `pass`/`fail` + 証拠パスで埋める。
+
+| id | 内容 |
+|----|------|
+| A1 | 写経寸法（48_・TSV） |
+| A2 | 商標・ロゴなし |
+| A3 | `assets/manifest.json` 出典 |
+| A4 | tri・ライト数 |
+| A5 | Toolbox スクリプトなし |
+| A6 | 見た目と当たり分離 |
+| A7 | SMASH G3 時 AST-STU-201 記載 |
 
 ## 禁止
 

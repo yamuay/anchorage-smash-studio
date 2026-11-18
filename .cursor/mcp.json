@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "Roblox_Studio": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "C:\\Users\\aston\\AppData\\Local\\Roblox\\mcp.bat"
+      ]
+    },
+    "blender": {
+      "command": "C:\\Users\\aston\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\mcp-for-blender.exe",
+      "args": []
+    },
+    "clusterControl": {
+      "command": "node",
+      "args": [
+        "C:/Users/aston/cursor/anchorage-the-world-cluster/scripts/mcp/cluster-control/server.mjs"
+      ]
+    }
+  }
+}

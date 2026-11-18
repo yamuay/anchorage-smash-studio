@@ -16,7 +16,7 @@ local player = Players.LocalPlayer
 
 local EntranceUI = {}
 
-local root, bars, titleLabel, subLabel, skipButton, emoteRow, finishPanel
+local root, bars, titleLabel, subLabel, skipButton, emoteRow, finishPanel, gearChoices
 local camMode = nil -- "intro" | "chase" | "hero"
 local camConnection
 local bloom
@@ -80,28 +80,73 @@ local function build()
 
 	finishPanel = UI.frame(
 		root,
-		UDim2.fromOffset(500, 230),
+		UDim2.fromOffset(540, 320),
 		UDim2.fromScale(0.5, 0.5),
 		UI.colors.panel,
 		{ anchor = Vector2.new(0.5, 0.5), radius = 16 }
 	)
 	UI.stroke(finishPanel, UI.colors.gold, 5)
 	finishPanel.Visible = false
-	UI.label(finishPanel, "かっこよかった！", UDim2.new(1, -20, 0, 56), UDim2.fromOffset(10, 12), { maxSize = 40 })
-	UI.label(
+	UI.label(finishPanel, "かっこよかった！", UDim2.new(1, -20, 0, 56), UDim2.fromOffset(10, 10), { maxSize = 40 })
+
+	-- FR-5.10: 入場のあとの そうび を 1 タップで えらぶ（見た目だけ。はじめは せんとうそうび）
+	UI.label(finishPanel, "このあとの そうび", UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 70), { maxSize = 22 })
+	gearChoices = {}
+	local function chooseGear(keep)
+		for key, button in pairs(gearChoices) do
+			local selected = (key == "keep") == keep
+			local stroke = button:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Thickness = selected and 8 or 2
+				stroke.Color = selected and UI.colors.gold or UI.colors.white
+			end
+		end
+		Remotes.RequestAction:FireServer(keep and "keepGear" or "fightGear")
+	end
+	gearChoices.fight = UI.button(
 		finishPanel,
-		"つぎは どうする？",
-		UDim2.new(1, -20, 0, 34),
-		UDim2.fromOffset(10, 70),
-		{ maxSize = 26 }
+		"せんとうそうびに もどす",
+		UDim2.fromOffset(250, 60),
+		UDim2.fromOffset(14, 104),
+		Color3.fromRGB(90, 95, 120),
+		function()
+			chooseGear(false)
+		end,
+		{ maxSize = 24 }
 	)
-	UI.button(finishPanel, "パワーバッグへ", UDim2.fromOffset(220, 70), UDim2.new(0, 20, 1, -90), UI.colors.red, function()
+	gearChoices.keep = UI.button(
+		finishPanel,
+		"にゅうじょうそうびの まま",
+		UDim2.fromOffset(250, 60),
+		UDim2.new(1, -264, 0, 104),
+		Color3.fromRGB(150, 70, 110),
+		function()
+			chooseGear(true)
+		end,
+		{ maxSize = 24 }
+	)
+	EntranceUI.resetGearChoice = function()
+		for key, button in pairs(gearChoices) do
+			local stroke = button:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Thickness = (key == "fight") and 8 or 2
+				stroke.Color = (key == "fight") and UI.colors.gold or UI.colors.white
+			end
+		end
+	end
+	EntranceUI.resetGearChoice()
+	UI.label(finishPanel, "つぎは どうする？", UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 176), { maxSize = 22 })
+	UI.button(finishPanel, "シャドーへ", UDim2.fromOffset(160, 70), UDim2.new(0, 16, 1, -90), UI.colors.green, function()
 		EntranceUI.restoreCamera()
-		Remotes.RequestAction:FireServer("startBag")
+		Remotes.RequestAction:FireServer("goShadow")
 	end, { maxSize = 28 })
-	UI.button(finishPanel, "ロビーへ", UDim2.fromOffset(220, 70), UDim2.new(1, -240, 1, -90), UI.colors.blue, function()
+	UI.button(finishPanel, "パワーバッグへ", UDim2.fromOffset(160, 70), UDim2.new(0.5, -80, 1, -90), UI.colors.red, function()
 		EntranceUI.restoreCamera()
-		Remotes.RequestAction:FireServer("goLobby")
+		Remotes.RequestAction:FireServer("goBag")
+	end, { maxSize = 26 })
+	UI.button(finishPanel, "ロビーへ", UDim2.fromOffset(160, 70), UDim2.new(1, -176, 1, -90), UI.colors.blue, function()
+		EntranceUI.restoreCamera()
+		Remotes.RequestAction:FireServer("toLobby")
 	end, { maxSize = 28 })
 end
 
@@ -257,6 +302,7 @@ function handlers.finish()
 	camMode = "hero"
 	titleLabel.Text = ""
 	subLabel.Text = ""
+	EntranceUI.resetGearChoice() -- サーバーも終わりに戦闘装備へ戻している（既定）
 	finishPanel.Visible = true
 end
 

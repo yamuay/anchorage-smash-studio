@@ -1,60 +1,283 @@
 {
   "project": "anchorage-smash-studio",
   "phase": "mvp",
+  "priority_note": "2026-11-19: 人間の指示で P1-SMASH-002〜004 と P1-MOTION-001 を実装（独立レビュー・Studio 確認済み・passes は人間の Play 確認後）。2026-11-18 以降の設計正本は Vault 52（設計図面）・53（ジム版スマブラ・ハーネス Claude 単独）。GYM-001→006 を進める。P1-SMASH-002 は P1-SMASH-001 の人間承認後に GYM と並行して進めてよい（リングの大きさは Config のパラメータ）。003・004 の見た目の確認は GYM-005 の後。素材起点（Vault 49_）: AST-MAT-001 → AST-LIT-201 → MESH → STU → INT-201 → P1-SMASH M1 → ST-B AST → P1-SMASH-005。G1b 不変。",
   "items": [
+    {
+      "id": "AST-MAT-001",
+      "title": "PBR共通4種_manifestとtextures",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset"
+    },
+    {
+      "id": "AST-MAT-002",
+      "title": "ブランド色Decal_Neon補助_ロゴなし",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset"
+    },
+    {
+      "id": "AST-MESH-101",
+      "title": "ST-A_リング_ピラー_ロープFBX",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-MAT-001"]
+    },
+    {
+      "id": "AST-MESH-102",
+      "title": "ST-A_ガラス正面_壁シェル",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-MAT-001"]
+    },
+    {
+      "id": "AST-MESH-103",
+      "title": "ST-A_受付_鏡_サンドバッグ見た目",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "deferred": "M2-visual"
+    },
+    {
+      "id": "AST-LIT-201",
+      "title": "Realistic照明_LobbyShell_PBR床_P0吸収",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-MAT-001"],
+      "notes": "既存 EnvironmentLighting・LobbyShell を AST-MAT と manifest で突合"
+    },
+    {
+      "id": "AST-STU-201",
+      "title": "GymLobby_Model_ReplicatedStorage",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-LIT-201", "AST-MESH-101", "AST-MESH-102"]
+    },
+    {
+      "id": "AST-INT-201",
+      "title": "WorldBuilder_GymLobby統合_Collider写経",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-STU-201"]
+    },
+    {
+      "id": "AST-MESH-301",
+      "title": "ST-B_ヒーロー5棟_箱LOD",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-MAT-001"]
+    },
+    {
+      "id": "AST-STU-301",
+      "title": "FukuokaDiorama_Model_32x32",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-MESH-301"]
+    },
+    {
+      "id": "AST-INT-301",
+      "title": "ST-B_敷居_歩道_KillPlane写経",
+      "passes": false,
+      "owner": "claude",
+      "track": "asset",
+      "depends_on": ["AST-STU-301"]
+    },
+    {
+      "id": "P1-SMASH-001",
+      "title": "ST-A_モンコン_FightReady_PromptとHUD",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["AST-INT-201"]
+    },
+    {
+      "id": "P1-SMASH-002",
+      "title": "サーバーHitbox_バンプ_ノックバック_リングアウト_ストック",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["AST-INT-201"]
+    },
+    {
+      "id": "P1-SMASH-003",
+      "title": "2人Readyで180秒_FFA_観戦席_リスポーンでモンコンOFF",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["AST-INT-201"]
+    },
+    {
+      "id": "P1-SMASH-004",
+      "title": "俯瞰Scriptableカメラ_称賛結果UI_1人コーチダミー",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["AST-INT-201"]
+    },
+    {
+      "id": "P1-SMASH-005",
+      "title": "ST-B_Clusterジオラマ写経_M2",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["AST-INT-301"]
+    },
     {
       "id": "P0-LOBBY-001",
       "title": "スポーンと20秒チュートリアル",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
     },
     {
       "id": "P0-LOBBY-002",
       "title": "ミニゲーム入口UI",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
+    },
+    {
+      "id": "P0-ENV-001",
+      "title": "P0環境アート_照明・室内シェル_床材質",
+      "passes": false,
+      "owner": "claude",
+      "superseded_by": "AST-LIT-201",
+      "notes": "SMASH経路は AST-LIT-201。コードは実装済み・manifest突合で完了扱い"
     },
     {
       "id": "P0-GEAR-001",
       "title": "ロッカールーム_UIと4カテゴリLoadout",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
     },
     {
       "id": "P0-GEAR-002",
       "title": "DataStore保存と装備の再入室反映",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
     },
     {
       "id": "P0-GEAR-003",
       "title": "入場ガウン・入場マスクカテゴリ",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
     },
     {
       "id": "P1-ENT-001",
       "title": "入場シーン演出_EntranceShowコアループ",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
     },
     {
       "id": "P1-ENT-002",
       "title": "入場シーン_並列入場とエモート",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
     },
     {
-      "id": "P1-MG-001",
-      "title": "MVPミニゲーム1本_コアループ",
+      "id": "P1-MOTION-001",
+      "title": "CombatMotion_入力先行エモート_ShadowBag",
       "passes": false,
-      "owner": "claude"
+      "owner": "claude",
+      "depends_on": [],
+      "note": "Vault 51_. 打撃UIボタン廃止・gestureId・CombatMotion"
+    },
+    {
+      "id": "P1-BAG-001",
+      "title": "POWER_BAG_SandbagGameパリティ_コアループ",
+      "passes": false,
+      "owner": "claude",
+      "deferred": "post-SMASH-M1",
+      "depends_on": ["P1-MOTION-001"]
+    },
+    {
+      "id": "P1-BAG-002",
+      "title": "POWER_BAG_60秒セッションと結果UI",
+      "passes": false,
+      "owner": "claude",
+      "deferred": "post-SMASH-M1"
+    },
+    {
+      "id": "P1-SHADOW-001",
+      "title": "SHADOW_STUDIO_3周9ステップ誘導",
+      "passes": false,
+      "owner": "claude",
+      "deferred": "post-SMASH-M1",
+      "depends_on": ["P1-MOTION-001"]
     },
     {
       "id": "SAFETY-001",
       "title": "TextChat無効または定型文のみ",
       "passes": false,
       "owner": "claude"
+    },
+    {
+      "id": "P0-SAFETY-002",
+      "title": "FR-4.3_通報問い合わせ導線",
+      "passes": false,
+      "owner": "human"
+    },
+    {
+      "id": "P2-FR3-001",
+      "title": "FR-3_スタンプ日替わり",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "GYM-001",
+      "title": "設計図面の読み取りと設計データ化_gym_plan",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "notes": "Vault 52/53・assets/design/gym_plan.json・docs/GYM_FLOORPLAN_SPEC.md。個人情報は転記しない"
+    },
+    {
+      "id": "GYM-002",
+      "title": "躯体シェル_GymPlan_床壁斜め東壁正面開口柱天井仕切り_当たり",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-001"]
+    },
+    {
+      "id": "GYM-003",
+      "title": "照明_レールスポット見た目_実光源8灯以下",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-002"]
+    },
+    {
+      "id": "GYM-004",
+      "title": "設備プロップ_Blender_リング_サンドバッグ_マシン_棚_ロッカー等",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-002"]
+    },
+    {
+      "id": "GYM-005",
+      "title": "配置統合_Config_GYM_PLAN_スポーン_ホール_Cluster版置換",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-002", "GYM-003", "GYM-004"]
+    },
+    {
+      "id": "GYM-006",
+      "title": "品質_モバイル性能_独立レビュー_ブラッシュアップ",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-005"]
     }
   ]
 }

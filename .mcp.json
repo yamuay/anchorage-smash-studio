@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "Roblox_Studio": {
+      "type": "stdio",
+      "command": "cmd.exe",
+      "args": ["/c", "C:\\Users\\aston\\AppData\\Local\\Roblox\\mcp.bat"],
+      "env": {}
+    },
+    "blender": {
+      "type": "stdio",
+      "command": "C:\\Users\\aston\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\mcp-for-blender.exe",
+      "args": [],
+      "env": {}
+    }
+  }
+}

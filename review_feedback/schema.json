@@ -1,0 +1,32 @@
+{
+  "$comment": "Cursor C-2 出力テンプレ。overall=pass は blocker 0 のときのみ。",
+  "reviewed_at": "2026-11-18T17:30:00+09:00",
+  "feature_id": "AST-MAT-001",
+  "git_ref": "HEAD",
+  "overall": "pending",
+  "charter_check": {
+    "chat_policy": "pending",
+    "monetization": "pending",
+    "violence_ng": "pending",
+    "retention_ethics": "pending"
+  },
+  "code_review": {
+    "server_authority": "pending",
+    "http_secrets": "pending",
+    "ui_hiragana": "pending",
+    "session_length": "pending",
+    "feature_id_match": "pending",
+    "rojo_build": "pending"
+  },
+  "asset_checks": [
+    { "id": "A1", "name": "写経寸法", "result": "pending", "evidence": "" },
+    { "id": "A2", "name": "商標ロゴなし", "result": "pending", "evidence": "" },
+    { "id": "A3", "name": "manifest出典", "result": "pending", "evidence": "" },
+    { "id": "A4", "name": "モバイル性能", "result": "pending", "evidence": "" },
+    { "id": "A5", "name": "Toolbox混入なし", "result": "pending", "evidence": "" },
+    { "id": "A6", "name": "当たり分離", "result": "pending", "evidence": "" },
+    { "id": "A7", "name": "SMASH依存", "result": "pending", "evidence": "" }
+  ],
+  "findings": [],
+  "handoff_to_claude": ""
+}

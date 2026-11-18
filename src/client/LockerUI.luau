@@ -73,7 +73,7 @@ local function refresh()
 				if selected then
 					label = "✓ " .. label
 				elseif not unlocked then
-					label = "ロック\nクリアで\nかいほう"
+					label = "ロック\nあそぶと\nかいほう"
 				end
 				local swatch = UI.button(
 					swatches,
@@ -85,7 +85,7 @@ local function refresh()
 						if unlocked then
 							Remotes.SetLoadout:FireServer(cat.id, entry.id)
 						else
-							notifyFn("ミニゲームを クリアすると つかえるよ")
+							notifyFn("シャドーを クリアするか、バッグで がんばると つかえるよ")
 						end
 					end,
 					{ color = unlocked and textColorFor(entry.color) or UI.colors.white, maxSize = 22, radius = 10 }
@@ -171,16 +171,20 @@ local function cleanup()
 		modeConnection:Disconnect()
 		modeConnection = nil
 	end
-	local camera = Workspace.CurrentCamera
-	camera.CameraType = Enum.CameraType.Custom
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		camera.CameraSubject = hum
+	-- 入場シーンが始まったときは、入場のカメラを壊さないようカメラに触れない
+	if ClientState.mode ~= "show" then
+		local camera = Workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Custom
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			camera.CameraSubject = hum
+		end
 	end
 	if panel then
 		panel.Visible = false
 	end
+	Remotes.RequestAction:FireServer("lockerClose") -- どう抜けても、入場装備の表示を戻す
 end
 
 function LockerUI.open()
@@ -217,8 +221,7 @@ function LockerUI.close()
 	if ClientState.mode ~= "locker" then
 		return
 	end
-	ClientState.setMode("lobby") -- cleanup は ModeChanged から呼ばれる
-	Remotes.RequestAction:FireServer("lockerClose")
+	ClientState.setMode("lobby") -- cleanup（lockerClose の送信を含む）は ModeChanged から呼ばれる
 end
 
 return LockerUI

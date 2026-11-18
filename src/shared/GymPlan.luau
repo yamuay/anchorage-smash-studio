@@ -1,0 +1,185 @@
+-- 設計図面（ANCHORAGE 長浜・A-23 平面詳細／A-24 天井伏／03 正面立面／A-25 展開／A-10 仕上表）から起こしたジムの寸法。データだけ（ロジックなし）。
+-- 正本: assets/design/gym_plan.json・Vault アンカレ・スマブラ/要件_設計/52。単位はメートル。
+-- 図面座標: 原点 = 通り芯 8×E・X = 東・Y = 南。Roblox の位置 = ORIGIN + (X, 高さ, Y) / 0.28（GymShell が変換する・鏡像なし）。
+-- 確度: 壁・開口・リングはベクター値（±0.02m）。設備・事務所の中はラベル由来（±0.3m）で、GYM-004 で補う。
+local GymPlan = {}
+
+GymPlan.METERS_PER_STUD = 0.28
+
+GymPlan.HEIGHTS = {
+	gym = 3.5, -- ジム全体（コーナー含む）。天井伏図・展開図
+	locker = 3.3, -- 更衣室（展開図）
+	lockerFloor = 0.2, -- 更衣室の床は FL+200
+	slab = 0.15, -- 天井スラブの見かけの厚み
+	baseboard = 0.1, -- 巾木（仕上表）
+	opening = 2.7, -- 扉・ガラスの高さ（正面立面図）
+	interiorDoor = 2.1, -- 仕切りの扉の高さ（図面に記載なし＝仮定。展開図の扉の見かけから）
+}
+
+GymPlan.THICKNESS = {
+	facade = 0.30, -- 正面の壁 Y 0.50〜0.80
+	outer = 0.20, -- 外周の壁（内側の面から外へ）
+	partition = 0.12, -- 仕切り（図面の 115mm）
+}
+
+-- 色（図面のパース・仕上表）。RGB 0-255
+GymPlan.COLORS = {
+	wall = { 124, 150, 122 }, -- セージグリーン（不燃ビニルクロス）
+	panel = { 136, 160, 134 }, -- 非常用進入口・脱着式パネル（壁より少し明るい）
+	ceiling = { 74, 76, 80 }, -- 濃いグレー
+	gymFloor = { 222, 210, 178 }, -- ターポリン（明るいクリーム）
+	vinylFloor = { 190, 192, 190 }, -- 塩化ビニル繊維シート
+	concrete = { 170, 170, 166 }, -- 倉庫の RC・柱・ホールの床
+	frame = { 28, 28, 32 }, -- ガラスのサッシ（黒）
+	baseboard = { 190, 160, 120 }, -- 木質系の巾木
+}
+
+-- 店内の内側の多角形（北=正面の壁の内側の面 Y=0.80）
+GymPlan.INTERIOR = { { 0.50, 0.80 }, { 9.55, 0.80 }, { 10.79, 7.60 }, { 10.79, 12.10 }, { 0.50, 12.10 } }
+
+-- 床・天井の分割（多角形 = 長方形 + 直角三角形）。tri は直角の頂点 P と 2 辺（単位ベクトルと長さ）
+GymPlan.SLAB = {
+	rects = {
+		{ x0 = 0.50, x1 = 9.55, y0 = 0.80, y1 = 12.10 },
+		{ x0 = 9.55, x1 = 10.79, y0 = 7.60, y1 = 12.10 },
+	},
+	tri = { p = { 9.55, 7.60 }, a = { 0, -1 }, aLen = 6.80, b = { 1, 0 }, bLen = 1.24 },
+}
+
+-- 外周の壁。from/to は内側の面（図面座標）。outward は外向き（-X など）。slanted は斜めの壁
+GymPlan.WALLS = {
+	{ id = "west", kind = "box", x = { 0.30, 0.50 }, y = { 0.50, 12.30 } },
+	{ id = "south", kind = "box", x = { 0.30, 10.99 }, y = { 12.10, 12.30 } },
+	{ id = "eastLower", kind = "box", x = { 10.79, 10.99 }, y = { 7.60, 12.30 } },
+	-- 斜めの東壁は実体の壁ではなく、床から天井までのガラスのカーテンウォール（展開図 [2]・パース）。縦のマリオン約 1.0m ピッチ・横の桟は 2.5m
+	{ id = "eastSlanted", kind = "glassCurtain", from = { 9.55, 0.80 }, to = { 10.79, 7.60 }, thickness = 0.10, mullionSpacing = 1.0, transom = 2.5 },
+}
+
+-- 正面の壁（Y 0.50〜0.80）。X 区間と種類
+GymPlan.FACADE = {
+	y0 = 0.50,
+	y1 = 0.80,
+	xMin = 0.30,
+	xMax = 9.75,
+	walls = { { 0.30, 0.67 }, { 4.97, 7.31 }, { 8.30, 9.75 } }, -- セージの壁（全高）
+	panels = { { 4.00, 4.97 }, { 7.31, 8.30 } }, -- 非常用進入口（脱着式パネル・全高）
+	glass = { { 0.67, 1.64 }, { 1.67, 2.82 }, { 2.82, 3.97 } }, -- 扉 1 ＋ 固定ガラス 2（高さ 2.7）
+	frames = { 0.67, 1.64, 1.67, 2.82, 3.97 }, -- 黒いサッシの縦材の X
+	lintel = { 0.67, 3.97 }, -- ガラスの上の壁（2.7〜3.5m。看板の面）
+}
+
+-- 仕切り。axis = "x" のとき X=at の壁（Y が from〜to）、"y" のとき Y=at の壁（X が from〜to）。doors は開口 {a, b}
+GymPlan.PARTITIONS = {
+	{ id = "lockerNorth", axis = "y", at = 10.25, from = 0.50, to = 10.79, doors = { { 0.55, 1.25 }, { 4.71, 5.49 }, { 5.71, 6.49 } }, height = "gym" }, -- 倉庫の扉は 0.7m（2.5 studs。0.6m だと胴体幅 2 studs でほぼ通れない）
+	{ id = "storageMen", axis = "x", at = 1.31, from = 10.25, to = 12.10, doors = {}, height = "locker" },
+	{ id = "menWomen", axis = "x", at = 5.60, from = 10.25, to = 12.10, doors = {}, height = "locker" },
+	{ id = "officeEast", axis = "x", at = 8.72, from = 8.39, to = 10.25, doors = {}, height = "gym" },
+	{ id = "officeNorth", axis = "y", at = 7.72, from = 9.38, to = 10.79, doors = {}, height = "gym" },
+	{ id = "receptionBack", axis = "y", at = 9.22, from = 4.56, to = 6.54, doors = {}, height = "gym" },
+}
+
+-- 部屋（床の仕上げ・天井高）
+GymPlan.ROOMS = {
+	lockerMen = { x0 = 1.31, x1 = 5.60, y0 = 10.25, y1 = 12.10, floor = "vinylFloor", raise = true },
+	-- x1: 実際の壁の内側（10.79）。gym_plan.json の 10.53 は工事区分の赤線（テナント境界）で、壁ではない
+	lockerWomen = { x0 = 5.60, x1 = 10.79, y0 = 10.25, y1 = 12.10, floor = "vinylFloor", raise = true },
+	storage = { x0 = 0.50, x1 = 1.31, y0 = 10.25, y1 = 12.10, floor = "concrete", raise = false },
+	office = { x0 = 6.54, x1 = 10.79, y0 = 7.72, y1 = 10.13, floor = "vinylFloor", raise = false },
+}
+
+-- 店内の柱（0.6m 角）。通り芯 9×D（受付のそば）
+GymPlan.COLUMNS = { { 9.0, 7.5 } }
+
+-- 設備の配置（GYM-004）。prop = ReplicatedStorage.Assets.GymProps の名前（assets/studio/build_gym_props.luau）。
+-- x, y = 図面座標（m）。h = 取り付け高さ（m・既定 0）。yaw = 度。上から見て、プロップの東向きの軸が南へ回る向きを正とする。
+-- solid = true のとき当たりあり（箱形のメッシュ。見た目と同じ形）。confidence: vector（図面）／elevation（展開図）／label（ラベル由来 ±0.3m）
+GymPlan.PROPS = {
+	{ prop = "ring", x = 3.06, y = 3.65, confidence = "vector" },
+	-- サンドバッグ: 図面の円 4 つ。2 本ずつが 1 つの H 形フレーム（向きはバッグ同士を結ぶ線＝東から南へ約 20°）
+	{ prop = "sandbag_frame", x = 7.62, y = 3.28, yaw = 20.3, confidence = "label" },
+	{ prop = "sandbag_frame", x = 7.975, y = 5.145, yaw = 20.3, confidence = "label" },
+	{ prop = "sandbag", x = 6.73, y = 2.95, confidence = "label" },
+	{ prop = "sandbag", x = 8.51, y = 3.61, confidence = "label" },
+	{ prop = "sandbag", x = 7.11, y = 4.83, confidence = "label" },
+	{ prop = "sandbag", x = 8.84, y = 5.46, confidence = "label" },
+	-- 西壁の鉄の棚（リングの真後ろ・壁に接する）
+	{ prop = "wall_rack", x = 0.625, y = 3.65, confidence = "elevation" },
+	-- 鏡: 西壁（Y 5.7〜9.75）と、ストレッチの南の仕切り（Y=10.19 の面）
+	{ prop = "mirror_panel", x = 0.52, y = 6.45, confidence = "elevation" },
+	{ prop = "mirror_panel", x = 0.52, y = 7.45, confidence = "elevation" },
+	{ prop = "mirror_panel", x = 0.52, y = 8.45, confidence = "elevation" },
+	{ prop = "mirror_panel", x = 0.52, y = 9.45, confidence = "elevation" },
+	{ prop = "mirror_panel", x = 1.8, y = 10.17, yaw = 90, confidence = "label" },
+	{ prop = "mirror_panel", x = 3.8, y = 10.17, yaw = 90, confidence = "label" },
+	-- モニター（正面の壁の内側＝画面は南向き yaw 0・ストレッチの仕切りの北向きの面＝画面は北向き yaw 180）
+	{ prop = "monitor", x = 6.14, y = 0.83, h = 2.1, confidence = "elevation" }, -- 展開図 [1]: 非常用パネル 2 枚（4.0〜4.97 と 7.31〜8.30）の間のセージの壁
+	{ prop = "monitor", x = 2.80, y = 10.14, h = 2.0, yaw = 180, confidence = "label" }, -- 鏡 2 枚の間（画面は北向き＝部屋の中）
+	-- マシン（レッグプレス）: 図面の外形 X 1.15〜2.85・Y 6.68〜7.53 に合わせ、長辺を東西に
+	{ prop = "leg_press", x = 2.0, y = 7.105, yaw = 90, solid = true, confidence = "vector" },
+	-- 受付カウンター（長辺を東西に）
+	{ prop = "reception_counter", x = 7.41, y = 7.34, solid = true, confidence = "label" },
+	-- ロッカー: 男子（倉庫との仕切り X=1.31 の東側）・女子（北の仕切り Y=10.25 の南側）
+	{ prop = "locker_block", x = 1.60, y = 10.75, h = GymPlan.HEIGHTS.lockerFloor, solid = true, confidence = "label" },
+	{ prop = "locker_block", x = 1.60, y = 11.65, h = GymPlan.HEIGHTS.lockerFloor, solid = true, confidence = "label" }, -- 奥行き 0.9m。南の壁（Y=12.10）の内側に収める
+	{ prop = "locker_block", x = 6.95, y = 10.55, h = GymPlan.HEIGHTS.lockerFloor, yaw = 90, solid = true, confidence = "label" },
+	{ prop = "locker_block", x = 7.85, y = 10.55, h = GymPlan.HEIGHTS.lockerFloor, yaw = 90, solid = true, confidence = "label" },
+	{ prop = "locker_block", x = 8.75, y = 10.55, h = GymPlan.HEIGHTS.lockerFloor, yaw = 90, solid = true, confidence = "label" },
+	-- ベンチ
+	{ prop = "bench", x = 3.20, y = 10.80, h = GymPlan.HEIGHTS.lockerFloor, yaw = 90, solid = true, confidence = "label" }, -- 図面の位置 (2.95,10.52) から 0.3m ほど壁寄せ（ロッカー列の通路をふさがないため）
+	{ prop = "bench", x = 8.20, y = 11.90, h = GymPlan.HEIGHTS.lockerFloor, yaw = 90, solid = true, confidence = "label" },
+}
+
+-- 照明（GYM-003・天井伏図 A-24）。レールは図面どおりの格子（ジム本体 縦 5 本・横 2 本・ストレッチの上・更衣室の上）。
+-- 実物のスポットは約 40 個（このデータでは約 50 の見た目）だが、Roblox では見た目（発光する小さな円柱）にして、実光源は 8 灯だけ（影つきは 3 灯まで）。モバイル配慮
+GymPlan.LIGHTING = {
+	color = { 255, 244, 226 },
+	railColor = { 52, 54, 58 },
+	railDrop = 0.04, -- 天井から下がる（レールの中心の高さ = 天井 - drop）
+	spotSpacing = 1.2,
+	-- レール: 始点・終点（図面座標 m）と天井高の種類（"gym" / "locker"）
+	rails = {
+		{ x0 = 1.83, y0 = 1.50, x1 = 1.83, y1 = 6.91, ceiling = "gym" },
+		{ x0 = 3.56, y0 = 1.50, x1 = 3.56, y1 = 6.91, ceiling = "gym" },
+		{ x0 = 5.38, y0 = 1.50, x1 = 5.38, y1 = 6.91, ceiling = "gym" },
+		{ x0 = 7.24, y0 = 1.50, x1 = 7.24, y1 = 6.91, ceiling = "gym" },
+		{ x0 = 9.02, y0 = 1.50, x1 = 9.02, y1 = 6.91, ceiling = "gym" },
+		{ x0 = 1.83, y0 = 1.50, x1 = 9.02, y1 = 1.50, ceiling = "gym" },
+		{ x0 = 1.83, y0 = 6.91, x1 = 9.02, y1 = 6.91, ceiling = "gym" },
+		{ x0 = 0.71, y0 = 8.69, x1 = 10.00, y1 = 8.69, ceiling = "gym" },
+		{ x0 = 0.80, y0 = 11.63, x1 = 1.31, y1 = 11.63, ceiling = "gym" }, -- 倉庫（天井 3.5m）
+		{ x0 = 1.31, y0 = 11.63, x1 = 9.90, y1 = 11.63, ceiling = "locker" }, -- 更衣室（天井 3.3m）
+	},
+	-- 実光源（SpotLight・真下向き）。shadows は影つき（3 灯まで）
+	lights = {
+		{ x = 3.06, y = 3.65, ceiling = "gym", shadows = true }, -- リング
+		{ x = 7.20, y = 3.20, ceiling = "gym", shadows = true }, -- サンドバッグ
+		{ x = 7.60, y = 5.20, ceiling = "gym" },
+		{ x = 2.90, y = 7.30, ceiling = "gym", shadows = true }, -- マシン
+		{ x = 2.90, y = 9.20, ceiling = "gym" }, -- ストレッチ・シャドー
+		{ x = 7.40, y = 8.40, ceiling = "gym" }, -- 受付・事務所
+		{ x = 3.40, y = 11.20, ceiling = "locker" }, -- 更衣室（男）
+		{ x = 8.20, y = 11.20, ceiling = "locker" }, -- 更衣室（女）
+	},
+	range = 28, -- studs
+	angle = 120,
+	brightness = 1.6, -- 2.2 だと床が白飛びして目が痛い（GYM-005 の Play で確認）。子どもが見やすい明るさに下げた
+}
+
+-- 当たりありにするパーツ名（solid = true のプロップの中の箱形のメッシュ）。ほかは見た目だけ
+GymPlan.SOLID_PARTS = { "^Locker_", "^Bench_Top$", "^Counter_Body$", "^Base$", "^Seat$", "^Back$" }
+-- 当たりありにするパーツ名（プロップに関わらず）: リングの台座とマット・フレームの柱
+GymPlan.ALWAYS_SOLID_PARTS = { "^Ring_Platform$", "^Ring_Mat$", "^Frame_Post_" }
+
+-- ホール側（正面の外）の床の目安（モールの共用部）。ST-B（M2）の背景
+GymPlan.HALL_STRIP = { x0 = -1.73, x1 = 9.40, y0 = -3.00, y1 = 0.50 } -- 長方形の目安。図面のホールの東端は斜め（y=-3.0 で x≈5.6）なので東側は斜めのガラス壁の外にはみ出す。外からは届かない。ST-B で斜めに切る
+
+-- GYM-005（子どもが楽しいことを軸に決めた）: 出現場所はリングの南の広い床。出てすぐ正面（北）にリングが見え、
+-- 近くにモンコン台がある。主扉の内側（北の壁とリングの間 0.6m）に出すと、目の前がリングの台座で動けないので使わない
+GymPlan.SPAWN = { 4.6, 7.3 } -- 向きは北（-Y）＝リングの方。SpawnLocation の既定の向き（-Z）のまま
+GymPlan.SPAWN_SIZE_M = 1.1 -- スポーンの板（一辺）
+GymPlan.RING_CENTER = { 3.06, 3.65 } -- リング中心（FightReady の範囲・ふっとび判定の基準）
+GymPlan.STAND = { 3.9, 6.4 } -- モンコン台（リングの南の角・出現場所の左前）。仮置き（図面にない）
+-- 観戦席（P1-SMASH-003）。リングが見える南東の空き床（ロッカー・事務所・出現場所・モンコン台と重ならない）。仮置き（図面にない）
+GymPlan.SPECTATOR = { 3.7, 8.9 } -- 受付の奥の壁（Y=9.22・X 4.56〜6.54）の西側。壁・ロッカー列（Y 10.25）・出現場所（4.6,7.3）・モンコン台（3.9,6.4）と重ならない
+
+return GymPlan

@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "id": "anchorage-nagahama-gym-props",
+  "title": "設備プロップの寸法（展開図 A-25 とパースから）。GYM-004（Blender）の入力",
+  "source": "ANCHORAGE-Nagahama_20210803.pdf の A-25 展開図（ジム [1]〜[4]・更衣室・事務所）とパース。設計者・店舗の個人情報は転記しない",
+  "coordinate": "gym_plan.json と同じ（X=東・Y=南・メートル・原点=通り芯 8×E）。高さは床（FL）から",
+  "confidence_note": "elevation = 展開図の寸法線・目盛りから（±0.05m）／label = 平面図の文字位置（±0.3m）／perspective = パースの見た目だけ",
+  "important_correction": "斜めの東壁（Y 0.8〜7.6）は実体の壁ではなく、床から天井までのガラスのカーテンウォール（縦のマリオン約 1.0m ピッチ・横の桟 約 2.5m・黒いサッシ）。下半分（Y 7.6〜）は事務所のセージの壁（扉つき）。GymPlan の eastSlanted を実体壁からガラスへ直す（GYM-002 の修正）",
+  "props": {
+    "ring": {
+      "confidence": "plan=vector・高さは elevation",
+      "footprint_m": {
+        "x": [
+          0.81,
+          5.31
+        ],
+        "y": [
+          1.4,
+          5.9
+        ]
+      },
+      "platform_height_m": 0.47,
+      "platform_color": "white",
+      "ropes_height_m": [
+        0.82,
+        1.13,
+        1.45
+      ],
+      "rope_color": "white",
+      "posts": "四隅・高さ約 1.5m（白）。コーナーパッドは赤と青（パース）",
+      "note": "対戦床 4.5m 角。Cluster 版（Vault 48）の台座 6.25m・対戦床 5.25m は使わない"
+    },
+    "sandbag": {
+      "confidence": "elevation（高さ）・plan（位置は label）",
+      "count": 4,
+      "centers_m": [
+        [
+          6.73,
+          2.95
+        ],
+        [
+          8.51,
+          3.61
+        ],
+        [
+          7.11,
+          4.83
+        ],
+        [
+          8.84,
+          5.46
+        ]
+      ],
+      "bag": {
+        "diameter_m": 0.38,
+        "height_m": 1.55,
+        "bottom_height_m": 0.38,
+        "color": "black"
+      },
+      "frame": "H 形の鉄骨フレーム（白に近いグレー）。柱は約 0.15m 角・天井近くの梁。斜めの東壁に合わせて角度付き（平面図の斜線）",
+      "note": "2 本ずつが 1 つのフレームで、フレームは東の斜めの壁と平行に近い向き"
+    },
+    "wall_rack_west": {
+      "confidence": "elevation",
+      "where": "西壁に掛けた鉄の棚。リング（Y 1.4〜5.9）の真後ろ・Y 1.4〜6.0（長さ約 4.6m）",
+      "mounted": {
+        "bottom_height_m": 0.47,
+        "top_height_m": 1.54,
+        "depth_m": 0.25
+      },
+      "rack": {
+        "levels": 3,
+        "columns": 6,
+        "cell_m": [
+          0.77,
+          0.37
+        ],
+        "material": "steel frame (grey) + wood boards"
+      },
+      "note": "展開図 [4] の白い台に見えるのはリングの台座（高さ 0.47m）。リングと西壁の間は 0.31m なので、棚は壁掛け・奥行き 0.25m。パースの茶色の棚はこの木の棚板（Z-Pillar の候補）"
+    },
+    "mirrors_west": {
+      "confidence": "elevation",
+      "where": "西壁・Y 5.95〜9.95（4 枚。棚の南端 5.93 の南から）",
+      "panels": 4,
+      "panel_width_m": 1.0,
+      "height_m": 2.5,
+      "color": "very light green (mirror)"
+    },
+    "mirrors_south": {
+      "confidence": "label+elevation",
+      "where": "ストレッチの南の仕切り（北向きの面 Y 10.19）・X 1.3〜2.3 と 3.3〜4.3 の 2 枚（間にモニター）",
+      "panels": 2,
+      "height_m": 2.5
+    },
+    "machine": {
+      "confidence": "plan=vector",
+      "footprint_m": {
+        "x": [
+          1.15,
+          2.85
+        ],
+        "y": [
+          6.68,
+          7.53
+        ]
+      },
+      "kind": "レッグプレス系（展開図 [3][4] の斜めのシート＋プレート）。黒いプレートを積む",
+      "height_m": 1.45
+    },
+    "monitors": [
+      {
+        "where": "正面の壁（内側）・非常用パネル 2 枚の間のセージの壁（展開図 [1]）。平面図のラベル (3.04, 1.06) はガラスの前になるため展開図を優先",
+        "center_m": [
+          6.14,
+          0.83
+        ],
+        "size_m": [
+          1.0,
+          0.6
+        ],
+        "center_height_m": 2.4,
+        "confidence": "elevation"
+      },
+      {
+        "where": "ストレッチの仕切り（北向きの面）・鏡 2 枚（X 1.8 と 3.8）の間",
+        "label_m": [
+          2.8,
+          10.14
+        ],
+        "size_m": [
+          1.0,
+          0.6
+        ],
+        "center_height_m": 2.3
+      }
+    ],
+    "reception_counter": {
+      "confidence": "elevation（高さ）・label（位置）",
+      "label_m": [
+        7.41,
+        7.34
+      ],
+      "counter_height_m": 1.06,
+      "soffit": "天井から下がり壁（0.5m と 0.9m の帯）",
+      "top_color": "white",
+      "note": "事務所の扉（木色）が隣"
+    },
+    "office": {
+      "confidence": "label",
+      "items": [
+        "コールドテーブル冷凍冷蔵庫 1.8×0.6×0.8（7.71, 8.11）",
+        "二槽シンク",
+        "洗濯機（9.71, 8.04）",
+        "物販エリアの棚（7.99, 10.44）",
+        "ハンガーラック（9.11, 10.48）",
+        "水素水サーバー・手洗"
+      ],
+      "door": "木色の扉（展開図 [3]）"
+    },
+    "lockers": {
+      "confidence": "perspective+elevation",
+      "kind": "青い貴重品ロッカー（2 段×複数列）。男子更衣室 (1.52,10.65)・女子更衣室 (6.85,10.56) の壁沿い",
+      "height_m": 1.8,
+      "color": "blue (60,100,190)",
+      "raised_floor_note": "更衣室の床は +0.2m。ロッカー・ベンチは h=0.2 に載せる（GymPlan.PROPS）"
+    },
+    "benches": [
+      {
+        "where": "男子更衣室 (2.95, 10.52)",
+        "height_m": 0.45
+      },
+      {
+        "where": "女子更衣室 (8.20, 11.90)",
+        "height_m": 0.45
+      }
+    ],
+    "showers": [
+      {
+        "where": "男子 (5.05, 11.71)",
+        "stall": "脱衣室＋シャワー"
+      },
+      {
+        "where": "女子 (10.09, 10.66)・(10.04, 11.58)",
+        "stall": "脱衣室＋シャワー"
+      }
+    ],
+    "hall_side": {
+      "ev": "(-1.34, -4.64) 付近",
+      "note": "正面の外のホール。ST-B（M2）の背景"
+    }
+  },
+  "ceiling_soffit": {
+    "band_m": 0.6,
+    "note": "展開図の壁上部 0.6m は天井の下がり（空調配管のための下がり天井）。壁の見かけの高さ 2.7〜2.9m"
+  }
+}

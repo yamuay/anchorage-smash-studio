@@ -13,6 +13,11 @@ local Hud = require(Client.Hud)
 local LockerUI = require(Client.LockerUI)
 local EntranceUI = require(Client.EntranceUI)
 local BagUI = require(Client.BagUI)
+local ShadowUI = require(Client.ShadowUI)
+local SmashHud = require(Client.SmashHud)
+local SmashCamera = require(Client.SmashCamera)
+local SmashResult = require(Client.SmashResult)
+local CombatMotion = require(Client.CombatMotion)
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -44,9 +49,11 @@ end)
 Hud.init()
 EntranceUI.init()
 BagUI.init()
-BagUI.onOpenLocker = function()
-	LockerUI.open()
-end
+ShadowUI.init()
+SmashHud.init() -- P1-SMASH-001。サーバーが SmashState を送らない間（既定）は何も出ない
+SmashCamera.init() -- P1-SMASH-004。試合中だけ俯瞰カメラ
+SmashResult.init() -- P1-SMASH-004。試合が終わったときの称賛の画面
+CombatMotion.init() -- P1-MOTION-001。入力のその場で自分のキャラを先に動かす
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

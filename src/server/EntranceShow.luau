@@ -125,7 +125,9 @@ local function finishPlayer(player, completed)
 	if hum then
 		hum.WalkSpeed = Config.NORMAL_WALK_SPEED
 	end
-	GearService.apply(player, false) -- 終わったら戦闘装備へ戻す
+	-- 終わったら戦闘装備へ戻す（既定）。入場装備のままにしたい人は、終わりのパネルで 1 タップ選ぶ（FR-5.10）
+	GearService.setKeepEntrance(player, false)
+	GearService.apply(player, false)
 	if completed then
 		local data = PlayerData.get(player)
 		if data and not data.introSeen then
@@ -196,6 +198,7 @@ end
 
 function EntranceShow.request(player)
 	if PlayerState.get(player) ~= "lobby" then
+		notice(player, "いまは できないよ。おわってから ためしてね")
 		return
 	end
 	if not PlayerData.get(player) then

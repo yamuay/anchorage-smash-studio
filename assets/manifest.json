@@ -1,0 +1,599 @@
+{
+  "schema_version": 1,
+  "project": "anchorage-smash-studio",
+  "updated_at": "2026-11-18T23:50:00+09:00",
+  "material_variants": [
+    {
+      "id": "AST-MAT-001-rubber-floor",
+      "feature_id": "AST-MAT-001",
+      "roblox_name": "GymRubberFloor",
+      "base_material": "Rubber",
+      "texture_paths": {
+        "albedo": "textures/gym/GymRubberFloor/albedo.jpg",
+        "normal": "textures/gym/GymRubberFloor/normal.jpg",
+        "roughness": "textures/gym/GymRubberFloor/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Rubber004",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "provider": "ambientCG",
+        "asset_id": "Rubber004",
+        "resolution": "1K-JPG"
+      },
+      "notes": "ジムマット。黒ゴム（ambientCG タグ: gym/floor/rubber）。base は Enum.Material.Rubber（Studio MCP execute_luau で存在確認 2026-11-18）。非金属のため metalness マップなし。法線は NormalGL（OpenGL +Y）。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://135175500740126",
+        "normal": "rbxassetid://99120608618949",
+        "roughness": "rbxassetid://135520048723805",
+        "metalness": null
+      },
+      "studs_per_tile": 8,
+      "studio_applied": "2026-11-18 MaterialService（MCP・Edit）。generate_material は未使用"
+    },
+    {
+      "id": "AST-MAT-001-concrete-wall",
+      "feature_id": "AST-MAT-001",
+      "roblox_name": "GymConcreteWall",
+      "base_material": "Concrete",
+      "texture_paths": {
+        "albedo": "textures/gym/GymConcreteWall/albedo.jpg",
+        "normal": "textures/gym/GymConcreteWall/normal.jpg",
+        "roughness": "textures/gym/GymConcreteWall/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Concrete046",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "provider": "ambientCG",
+        "asset_id": "Concrete046",
+        "resolution": "1K-JPG"
+      },
+      "notes": "腰壁・柱。無地で滑らかな明るい灰色コンクリ（タグ: plain/smooth/wall）。非金属のため metalness マップなし。法線は NormalGL。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://140735903920640",
+        "normal": "rbxassetid://108171951233720",
+        "roughness": "rbxassetid://120102585309039",
+        "metalness": null
+      },
+      "studs_per_tile": 8,
+      "studio_applied": "2026-11-18 MaterialService（MCP・Edit）。generate_material は未使用"
+    },
+    {
+      "id": "AST-MAT-001-wood-lobby",
+      "feature_id": "AST-MAT-001",
+      "roblox_name": "GymWoodLobby",
+      "base_material": "WoodPlanks",
+      "texture_paths": {
+        "albedo": "textures/gym/GymWoodLobby/albedo.jpg",
+        "normal": "textures/gym/GymWoodLobby/normal.jpg",
+        "roughness": "textures/gym/GymWoodLobby/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/WoodFloor051",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "provider": "ambientCG",
+        "asset_id": "WoodFloor051",
+        "resolution": "1K-JPG"
+      },
+      "notes": "ロビー木床。明るい磨きパーケット（タグ: polished/modern/parquet）。非金属のため metalness マップなし。AO マップは Roblox MaterialVariant に枠が無いため取り込まない。法線は NormalGL。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://118251878100536",
+        "normal": "rbxassetid://129897047669388",
+        "roughness": "rbxassetid://106574575078864",
+        "metalness": null
+      },
+      "studs_per_tile": 8,
+      "studio_applied": "2026-11-18 MaterialService（MCP・Edit）。generate_material は未使用"
+    },
+    {
+      "id": "AST-MAT-001-metal-trim",
+      "feature_id": "AST-MAT-001",
+      "roblox_name": "GymMetalTrim",
+      "base_material": "Metal",
+      "texture_paths": {
+        "albedo": "textures/gym/GymMetalTrim/albedo.jpg",
+        "normal": "textures/gym/GymMetalTrim/normal.jpg",
+        "roughness": "textures/gym/GymMetalTrim/roughness.jpg",
+        "metalness": "textures/gym/GymMetalTrim/metalness.jpg"
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Metal012",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "provider": "ambientCG",
+        "asset_id": "Metal012",
+        "resolution": "1K-JPG"
+      },
+      "notes": "リング金具・トリム。ブラッシュドスチール。Metalness ワークフロー（metalness マップ同梱）。法線は NormalGL。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://99508936988292",
+        "normal": "rbxassetid://73643611282977",
+        "roughness": "rbxassetid://133640336247336",
+        "metalness": "rbxassetid://137473637244440"
+      },
+      "studs_per_tile": 8,
+      "studio_applied": "2026-11-18 MaterialService（MCP・Edit）。generate_material は未使用"
+    }
+  ],
+  "meshes": [
+    {
+      "id": "AST-MESH-101-st-a-ring",
+      "feature_id": "AST-MESH-101",
+      "path": "meshes/st_a/st_a_ring.fbx",
+      "cluster_ref": "Z-Ring 5.25m（Ring_Top_Real_Sponsor_Mat_Texture 5.25×0.04×5.25・台座 6.25×0.54×6.25・エプロン 5.6×0.12×5.6）",
+      "size_m": {
+        "x": 6.25,
+        "y": 2.15,
+        "z": 6.25
+      },
+      "size_studs": {
+        "x": 22.32,
+        "y": 7.68,
+        "z": 22.32
+      },
+      "tri_count": 420,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/st_a/generate_st_a.py",
+        "blend": "meshes/st_a/st_a_source.blend"
+      },
+      "collision": "separate",
+      "origin": "原点=リング中心の床（y=0）。Config.WORLD_CLUSTER のリング位置へ PivotTo する想定（CCK リング中心 (4.2,0,2.6)m）。",
+      "parts": [
+        "Ring_Raised_Black_Platform",
+        "Ring_Dark_Apron",
+        "Ring_Top_Real_Sponsor_Mat_Texture",
+        "Ring_Post_0..3",
+        "Ring_{Front,Back,Left,Right}_Rope_0..2"
+      ],
+      "notes": "19 メッシュ。ロープ円柱（12・8 角柱）とポスト 4 を含む。対戦床の高さ 0.70m は 48 に高さ指定がないための積み上げ仮定（台座 0.54＋エプロン 0.12＋マット 0.04）。ポスト 0=赤・3=青（対角）は配置の仮定。ロープは下・上=赤、中=白。対戦床の色は #40CCC0 相当の単色でスポンサー画像なし（A2）。コライダー真実は Luau の Part（5.25m 床）。 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28・generate_st_a.py 参照（x は取り込みで反転し本物と同じ左右になる））。Roblox 取り込みで実測済み: 1m=3.571 studs（対戦床 5.25m=18.75 studs）・Roblox 位置 = (−Unity x, Unity y, Unity z)/0.28（人間の決定 2026-11-18・本物と左右を合わせる）。見た目専用（CanCollide=false で使う）。",
+      "roblox_asset_id": "rbxassetid://110726099569720",
+      "roblox_asset_type": "Model",
+      "roblox_asset_revision": 3
+    },
+    {
+      "id": "AST-MESH-101-st-a-pillars",
+      "feature_id": "AST-MESH-101",
+      "path": "meshes/st_a/st_a_pillars.fbx",
+      "cluster_ref": "Z-Pillar 茶色足場（48: Builder 未定義・リング左右 3〜4 本で可）",
+      "size_m": {
+        "x": 9.8,
+        "y": 1.1,
+        "z": 3.2
+      },
+      "size_studs": {
+        "x": 35.0,
+        "y": 3.93,
+        "z": 11.43
+      },
+      "tri_count": 48,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/st_a/generate_st_a.py",
+        "blend": "meshes/st_a/st_a_source.blend"
+      },
+      "collision": "separate",
+      "origin": "原点=リング中心の床。ピラー位置は **暫定**（リング中心から x=±4.6m）。",
+      "parts": [
+        "Z_Pillar_0..3"
+      ],
+      "notes": "4 本・0.6×0.6m・高さ 0.45/0.90/0.70/1.10m。Vault 48 は XY 未確定（「MCP 再計測で rev2 に追記」）のため、位置・高さは人間／Cursor の確認待ち。リングとは別ファイルに分割（配置を Studio で動かせるように）。 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28・generate_st_a.py 参照（x は取り込みで反転し本物と同じ左右になる））。Roblox 取り込みで実測済み: 1m=3.571 studs（対戦床 5.25m=18.75 studs）・Roblox 位置 = (−Unity x, Unity y, Unity z)/0.28（人間の決定 2026-11-18・本物と左右を合わせる）。見た目専用（CanCollide=false で使う）。",
+      "roblox_asset_id": "rbxassetid://129391600529164",
+      "roblox_asset_type": "Model",
+      "roblox_asset_revision": 3
+    },
+    {
+      "id": "AST-MESH-102-st-a-glass-shell",
+      "feature_id": "AST-MESH-102",
+      "path": "meshes/st_a/st_a_glass_shell.fbx",
+      "cluster_ref": "正面ガラス 6 枚（Front_Glass_Panel_0〜5）・ヘッダー・ダブルドア・壁シェル",
+      "size_m": {
+        "x": 22.87,
+        "y": 3.5,
+        "z": 18.33
+      },
+      "size_studs": {
+        "x": 81.68,
+        "y": 12.5,
+        "z": 65.46
+      },
+      "tri_count": 168,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/st_a/generate_st_a.py",
+        "blend": "meshes/st_a/st_a_source.blend"
+      },
+      "collision": "separate",
+      "origin": "原点=CCK 部屋原点（床 y=0）。pivot_cluster_origin=true。−Z がジム正面。",
+      "parts": [
+        "Front_Glass_Panel_0..5",
+        "Front_Glass_Header",
+        "Front_Right_Turquoise_Return",
+        "Front_Yellow_Reception_Wall_Left",
+        "Glass_Double_Door_Left/Right",
+        "Left_Matte_Wall",
+        "Back_Turquoise_Neon_Wall",
+        "Back_White_Ring_Wall"
+      ],
+      "notes": "14 メッシュ。**厚み**: 49 の「厚み ≥ 2 studs」に従い壁シェル（ヘッダー・黄・ターコイズ・左壁・奥壁）は 0.56m（=2 studs）。48 の 0.18m と食い違うため要レビュー（外面の位置は 48 に合わせ、室内側へ張り出し）。ガラス 6 枚・扉は 48 の 0.05/0.06m のまま。**48 の数値の疑義**: ①Front_Yellow_Reception_Wall_Left（x=-7.0・幅 8.1）がガラス 0〜1 番と重なるため、x=-11.25〜-6.94 に切り詰めた ②Back_White_Ring_Wall（x=9.25・幅 4.5）は右端 11.5m で部屋幅 ±11.25m を 0.25m 超える（そのまま）。右ガラス壁 6 枚（Z-Window）は P1-SMASH-005 のため未収録。ガラスは Studio 側で Transparency/Material=Glass を設定。 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28・generate_st_a.py 参照（x は取り込みで反転し本物と同じ左右になる））。Roblox 取り込みで実測済み: 1m=3.571 studs（対戦床 5.25m=18.75 studs）・Roblox 位置 = (−Unity x, Unity y, Unity z)/0.28（人間の決定 2026-11-18・本物と左右を合わせる）。見た目専用（CanCollide=false で使う）。 【人間承認 2026-11-18】壁厚 0.56m・黄壁の切り詰め・白壁の 0.25m はみ出しの 3 点を認める（Vault 48 への追記は Cursor に依頼）。",
+      "roblox_asset_id": "rbxassetid://111061780084940",
+      "roblox_asset_type": "Model",
+      "roblox_asset_revision": 3
+    },
+    {
+      "id": "AST-GYM-004-ring",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/ring.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 4.5,
+        "y": 1.5,
+        "z": 4.5
+      },
+      "size_studs": {
+        "x": 16.07,
+        "y": 5.36,
+        "z": 16.07
+      },
+      "tri_count": 432,
+      "mesh_count": 20,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://115520004604370",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "リング（白い台座 0.47m・ロープ 3 段 0.82/1.13/1.45m・ポスト 1.5m・コーナーパッド 北西=赤/南東=青）。展開図 A-25 とベクター寸法 4.5m 角 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-sandbag",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/sandbag.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 0.38,
+        "y": 2.17,
+        "z": 0.38
+      },
+      "size_studs": {
+        "x": 1.36,
+        "y": 7.75,
+        "z": 1.36
+      },
+      "tri_count": 72,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://129772481330280",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "サンドバッグ（直径 0.38m・高さ 1.55m・下端 0.38m）＋鎖。原点=床 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-sandbag_frame",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/sandbag_frame.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 2.95,
+        "y": 2.7,
+        "z": 0.45
+      },
+      "size_studs": {
+        "x": 10.54,
+        "y": 9.64,
+        "z": 1.61
+      },
+      "tri_count": 60,
+      "mesh_count": 5,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://138456521644235",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "H 形の鉄骨フレーム（柱の間 2.5m・高さ 2.7m）。1 つに 2 本のバッグ（間隔約 1.9m）を吊る Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-wall_rack",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/wall_rack.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 0.23,
+        "y": 1.1,
+        "z": 4.56
+      },
+      "size_studs": {
+        "x": 0.82,
+        "y": 3.93,
+        "z": 16.29
+      },
+      "tri_count": 132,
+      "mesh_count": 11,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://100182578764792",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "西壁の壁掛けの鉄の棚（高さ 0.47〜1.54m・奥行き 0.25m・長さ 4.6m・木の棚板）。リングの台座の真上 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-mirror_panel",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/mirror_panel.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 0.03,
+        "y": 2.54,
+        "z": 1.0
+      },
+      "size_studs": {
+        "x": 0.11,
+        "y": 9.07,
+        "z": 3.57
+      },
+      "tri_count": 36,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://115134447071957",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "鏡 1 枚（幅 1.0m・高さ 2.5m）。西壁に 4 枚・ストレッチの仕切りに 3 枚 Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-leg_press",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/leg_press.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 0.85,
+        "y": 1.45,
+        "z": 1.7
+      },
+      "size_studs": {
+        "x": 3.04,
+        "y": 5.18,
+        "z": 6.07
+      },
+      "tri_count": 252,
+      "mesh_count": 9,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://115575152815706",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "レッグプレス系マシンの簡略形（図面の外形 1.7×0.85m） Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-monitor",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/monitor.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 1.0,
+        "y": 0.6,
+        "z": 0.06
+      },
+      "size_studs": {
+        "x": 3.57,
+        "y": 2.14,
+        "z": 0.21
+      },
+      "tri_count": 24,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://101077762794451",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "壁掛けモニター 1.0×0.6m（画面は +Y 側） Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-reception_counter",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/reception_counter.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 2.08,
+        "y": 1.06,
+        "z": 0.68
+      },
+      "size_studs": {
+        "x": 7.43,
+        "y": 3.79,
+        "z": 2.43
+      },
+      "tri_count": 24,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://120838297416982",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "受付カウンター（高さ 1.06m は展開図の寸法線） Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-locker_block",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/locker_block.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 0.45,
+        "y": 1.79,
+        "z": 0.89
+      },
+      "size_studs": {
+        "x": 1.61,
+        "y": 6.39,
+        "z": 3.18
+      },
+      "tri_count": 72,
+      "mesh_count": 6,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://76452462616932",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "青い貴重品ロッカー（3 列×2 段） Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-004-bench",
+      "feature_id": "GYM-004",
+      "path": "meshes/gym/bench.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・A-25 展開図（assets/design/gym_props.json）",
+      "size_m": {
+        "x": 0.35,
+        "y": 0.45,
+        "z": 1.2
+      },
+      "size_studs": {
+        "x": 1.25,
+        "y": 1.61,
+        "z": 4.29
+      },
+      "tri_count": 36,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手続き生成。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "meshes/gym/generate_gym_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://72124612150918",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "ベンチ（高さ 0.45m・長さ 1.2m） Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    }
+  ],
+  "studio_models": [
+    {
+      "id": "AST-STU-201-gymlobby",
+      "feature_id": "AST-STU-201",
+      "replicated_path": "ReplicatedStorage.Assets.GymLobby",
+      "manifest_mesh_ids": [
+        "AST-MESH-101-st-a-ring",
+        "AST-MESH-101-st-a-pillars",
+        "AST-MESH-102-st-a-glass-shell"
+      ],
+      "pivot_cluster_origin": true,
+      "children": {
+        "Ring": 19,
+        "Pillars": 4,
+        "GlassShell": 14
+      },
+      "notes": "GymLobby の Pivot=CCK 部屋原点(0,0,0)。Ring/Pillars は CCK リング中心 (4.2,0,2.6)m=Roblox (−15,0,9.29)studs に配置（x の符号反転）、GlassShell は原点。全 37 MeshPart: Anchored=true・CanCollide/CanQuery/CanTouch=false。色・材質は Studio 側で割当（FBX は色を持ち込まない）: ゴム=GymRubberFloor（台座・エプロン）・金属=GymMetalTrim（黒ポスト・ヘッダー）・木=GymWoodLobby（ピラー）・コンクリ=GymConcreteWall（左壁・白壁）、他は SmoothPlastic/Glass の単色（ターコイズ #40CCC0・黄 #FFD700・ポスト赤/青）。Rojo 管理外（rbxl に保存。place version 23）。 組み立て手順は build_script（Studio の Edit モードで実行・再実行可）。",
+      "build_script": "studio/build_gymlobby.luau"
+    },
+    {
+      "id": "GYM-004-gymprops",
+      "feature_id": "GYM-004",
+      "replicated_path": "ReplicatedStorage.Assets.GymProps",
+      "manifest_mesh_ids": [
+        "AST-GYM-004-ring",
+        "AST-GYM-004-sandbag",
+        "AST-GYM-004-sandbag_frame",
+        "AST-GYM-004-wall_rack",
+        "AST-GYM-004-mirror_panel",
+        "AST-GYM-004-leg_press",
+        "AST-GYM-004-monitor",
+        "AST-GYM-004-reception_counter",
+        "AST-GYM-004-locker_block",
+        "AST-GYM-004-bench"
+      ],
+      "pivot_cluster_origin": false,
+      "build_script": "studio/build_gym_props.luau",
+      "notes": "GymProps の 10 種（62 パーツ）。FBX は色・材質を持ち込まないので build_gym_props.luau が部品名で材質・色・MaterialVariant を割り当てる。Rojo 管理外（rbxl に保存）。実行時に GymProps.luau が GymPlan.PROPS の座標へ複製して置く"
+    }
+  ],
+  "decals": [
+    {
+      "id": "AST-MAT-002-brand-turquoise",
+      "feature_id": "AST-MAT-002",
+      "roblox_name": "BrandTurquoise",
+      "color_hex": "#40CCC0",
+      "texture_path": "textures/brand/BrandTurquoise.png",
+      "roblox_asset_id": "rbxassetid://135830351379906",
+      "source": {
+        "url": null,
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "author": "anchorage-smash-studio（Claude Code が生成・単色／幾何ストライプ。ロゴ・文字・第三者素材なし）"
+      },
+      "notes": "単色 64x64。Decal / SurfaceAppearance の色味固定用。Config.COLORS.turquoise と同値。"
+    },
+    {
+      "id": "AST-MAT-002-brand-yellow",
+      "feature_id": "AST-MAT-002",
+      "roblox_name": "BrandYellow",
+      "color_hex": "#FFD700",
+      "texture_path": "textures/brand/BrandYellow.png",
+      "roblox_asset_id": "rbxassetid://87594742813431",
+      "source": {
+        "url": null,
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "author": "anchorage-smash-studio（Claude Code が生成・単色／幾何ストライプ。ロゴ・文字・第三者素材なし）"
+      },
+      "notes": "単色 64x64。Config.COLORS.yellow と同値。"
+    },
+    {
+      "id": "AST-MAT-002-brand-stripe",
+      "feature_id": "AST-MAT-002",
+      "roblox_name": "BrandStripe",
+      "color_hex": "#40CCC0/#FFFFFF/#FFD700",
+      "texture_path": "textures/brand/BrandStripe.png",
+      "roblox_asset_id": "rbxassetid://88327398772886",
+      "source": {
+        "url": null,
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-18",
+        "author": "anchorage-smash-studio（Claude Code が生成・単色／幾何ストライプ。ロゴ・文字・第三者素材なし）"
+      },
+      "notes": "45° ストライプ（ターコイズ・白・黄・白）256x256・タイル可能。ライン・巾木・ポスト帯用。ロゴなし。"
+    }
+  ]
+}

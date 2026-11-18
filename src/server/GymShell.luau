@@ -1,0 +1,302 @@
+-- GYM-002: 設計図面（GymPlan）から、ジムの躯体シェル（床・壁・斜めの東壁・正面の開口・柱・仕切り・天井）を実行時に組み立てる。
+-- 見た目と当たりを兼ねる単純な Part だけ（設備のプロップは GYM-004）。座標は図面座標をそのまま変換する（鏡像なし）:
+--   Roblox 位置 = Config.GYM_PLAN.ORIGIN + (X, 高さ, Y) / 0.28 studs（X=東・Y=南。正面が -Z）。
+-- Config.GYM_PLAN.ENABLED が true のときだけ WorldBuilder から呼ばれる。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local GymPlan = require(Shared.GymPlan)
+
+local MPS = GymPlan.METERS_PER_STUD
+local H = GymPlan.HEIGHTS
+local T = GymPlan.THICKNESS
+local COLORS = GymPlan.COLORS
+
+local GymShell = {}
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function folder(parent, name)
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent
+	return f
+end
+
+local function finish(part, parent, color, material, collide)
+	part.Anchored = true
+	part.CanCollide = collide
+	part.CanTouch = false
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+-- 図面座標（メートル）の範囲 → 軸に平行な箱。x は東・h は高さ・y は南。Roblox では z = y
+local function box(ctx, parent, name, x0, x1, h0, h1, y0, y1, color, material, collide)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = Vector3.new(x1 - x0, h1 - h0, y1 - y0) / MPS
+	part.CFrame = CFrame.new(ctx.origin + Vector3.new((x0 + x1) / 2, (h0 + h1) / 2, (y0 + y1) / 2) / MPS)
+	return finish(part, parent, color, material, collide)
+end
+
+-- 直角三角形の板（WedgePart）。tri.p が直角の頂点・a/b が 2 辺の単位ベクトル（図面の X, Y）と長さ。高さは h0〜h1
+-- WedgePart は Y=高さ・Z=奥行きの直角三角形を X 方向に押し出した形（垂直な面が +Z 側）。それを横に寝かせる
+local function triSlab(ctx, parent, name, tri, h0, h1, color, material, collide)
+	local u1 = Vector3.new(tri.a[1], 0, tri.a[2])
+	local u2 = Vector3.new(tri.b[1], 0, tri.b[2])
+	local p = Vector3.new(tri.p[1], 0, tri.p[2])
+	local center = p + u1 * (tri.aLen / 2) + u2 * (tri.bLen / 2)
+	local pos = ctx.origin + Vector3.new(center.X, (h0 + h1) / 2, center.Z) / MPS
+	local yVec, zVec = u1, -u2
+	local xVec = yVec:Cross(zVec) -- 右手系。鉛直（上か下）。厚みは中心から両側に等しいので向きは問わない
+	local part = Instance.new("WedgePart")
+	part.Name = name
+	part.Size = Vector3.new(h1 - h0, tri.aLen, tri.bLen) / MPS
+	part.CFrame = CFrame.fromMatrix(pos, xVec, yVec, zVec)
+	return finish(part, parent, color, material, collide)
+end
+
+-- 斜めの壁（内側の面が from→to）。外向きへ厚みをつける。両端を少し延ばして隣の壁と重ねる
+local function slantedWall(ctx, parent, name, from, to, thickness, h0, h1, color, material)
+	local dx, dy = to[1] - from[1], to[2] - from[2]
+	local len = math.sqrt(dx * dx + dy * dy)
+	local d = Vector3.new(dx, 0, dy) / len
+	local n = Vector3.new(dy, 0, -dx) / len -- 東向き（外）
+	local mid = Vector3.new((from[1] + to[1]) / 2, 0, (from[2] + to[2]) / 2) + n * (thickness / 2)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = Vector3.new(len + 0.1, h1 - h0, thickness) / MPS -- 両端を 0.05m ずつだけ延ばして隣の壁と重ねる
+	part.CFrame = CFrame.fromMatrix(ctx.origin + Vector3.new(mid.X, (h0 + h1) / 2, mid.Z) / MPS, d, Vector3.yAxis)
+	return finish(part, parent, color, material, true)
+end
+
+-- 斜めのガラスのカーテンウォール（内側の面が from→to）。縦のマリオンと横の桟は黒いサッシ。ガラスは当たりあり（閉じた壁）
+local function glassCurtain(ctx, parent, w, h0, h1)
+	local dx, dy = w.to[1] - w.from[1], w.to[2] - w.from[2]
+	local len = math.sqrt(dx * dx + dy * dy)
+	local d = Vector3.new(dx, 0, dy) / len
+	local n = Vector3.new(dy, 0, -dx) / len -- 外向き（東）
+	local from = Vector3.new(w.from[1], 0, w.from[2])
+	local off = w.thickness / 2
+	local frame = rgb(COLORS.frame)
+	local count = math.max(1, math.floor(len / w.mullionSpacing + 0.5))
+	local step = len / count
+	-- 壁の線上の s（m）から s1 まで・高さ hh0〜hh1 の細長い箱
+	local function bar(name, s0, s1, hh0, hh1, thick, color, material, collide)
+		local mid = from + d * ((s0 + s1) / 2) + n * off
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = Vector3.new(s1 - s0, hh1 - hh0, thick) / MPS
+		part.CFrame = CFrame.fromMatrix(ctx.origin + Vector3.new(mid.X, (hh0 + hh1) / 2, mid.Z) / MPS, d, Vector3.yAxis)
+		return finish(part, parent, color, material, collide)
+	end
+	for i = 0, count - 1 do
+		local pane = bar(("GlassCurtain_%d"):format(i + 1), i * step, (i + 1) * step, h0, h1, 0.03, Color3.fromRGB(150, 215, 230), Enum.Material.Glass, true)
+		pane.Transparency = 0.6
+		pane.Reflectance = 0.05
+	end
+	for i = 0, count do
+		bar(("Mullion_%d"):format(i), math.max(0, i * step - 0.03), math.min(len, i * step + 0.03), h0, h1, w.thickness, frame, Enum.Material.SmoothPlastic, true)
+	end
+	bar("Transom", 0, len, w.transom - 0.03, w.transom + 0.03, w.thickness, frame, Enum.Material.SmoothPlastic, false)
+	bar("CurtainTop", 0, len, h1, h1 + H.slab, w.thickness, frame, Enum.Material.SmoothPlastic, false) -- 天井スラブの小口を隠す
+end
+
+local function buildFloors(ctx, root)
+	local f = folder(root, "Floors")
+	local c = rgb(COLORS.gymFloor)
+	for i, r in ipairs(GymPlan.SLAB.rects) do
+		box(ctx, f, "GymFloor_" .. i, r.x0, r.x1, -0.2, 0, r.y0, r.y1, c, Enum.Material.SmoothPlastic, true)
+	end
+	triSlab(ctx, f, "GymFloor_Tri", GymPlan.SLAB.tri, -0.2, 0, c, Enum.Material.SmoothPlastic, true)
+	-- 部屋ごとの仕上げ（更衣室は FL+200 の上げ床・事務所と倉庫は仕上げの色だけ）
+	for name, room in pairs(GymPlan.ROOMS) do
+		local color = rgb(COLORS[room.floor])
+		if room.raise then
+			box(ctx, f, "RaisedFloor_" .. name, room.x0, room.x1, 0, H.lockerFloor, room.y0, room.y1, color, Enum.Material.SmoothPlastic, true)
+		else
+			box(ctx, f, "FloorFinish_" .. name, room.x0, room.x1, 0, 0.01, room.y0, room.y1, color, Enum.Material.SmoothPlastic, false)
+		end
+	end
+	-- 正面の外のホールの床（モールの共用部）。ST-B の背景（GYM-005 で作り込む）
+	local hs = GymPlan.HALL_STRIP
+	box(ctx, f, "HallFloor", hs.x0, hs.x1, -0.2, 0, hs.y0, hs.y1, rgb(COLORS.concrete), Enum.Material.Concrete, true)
+end
+
+local function buildCeilings(ctx, root)
+	local f = folder(root, "Ceilings")
+	local c = rgb(COLORS.ceiling)
+	local top = H.gym
+	local s = H.slab
+	-- ジム本体（北 Y<10.25）は 3.5m。更衣室の帯（Y>=10.25）は 3.3m
+	box(ctx, f, "Ceiling_1", 0.50, 9.55, top, top + s, 0.80, 10.25, c, Enum.Material.SmoothPlastic, false)
+	box(ctx, f, "Ceiling_2", 9.55, 10.79, top, top + s, 7.60, 10.25, c, Enum.Material.SmoothPlastic, false)
+	triSlab(ctx, f, "Ceiling_Tri", GymPlan.SLAB.tri, top, top + s, c, Enum.Material.SmoothPlastic, false)
+	-- 更衣室（男女・X 1.31〜）は 3.3m。倉庫（X 0.50〜1.31）は 3.5m（gym_plan.json の採用値）
+	box(ctx, f, "Ceiling_Locker", 1.31, 10.79, H.locker, H.locker + s, 10.25, 12.10, c, Enum.Material.SmoothPlastic, false)
+	box(ctx, f, "Ceiling_Storage", 0.50, 1.31, top, top + s, 10.25, 12.10, c, Enum.Material.SmoothPlastic, false)
+end
+
+local function buildOuterWalls(ctx, root)
+	local f = folder(root, "Walls")
+	local wallColor = rgb(COLORS.wall)
+	local top = H.gym + H.slab
+	for _, w in ipairs(GymPlan.WALLS) do
+		if w.kind == "box" then
+			box(ctx, f, "Wall_" .. w.id, w.x[1], w.x[2], -0.2, top, w.y[1], w.y[2], wallColor, Enum.Material.Plaster, true)
+		elseif w.kind == "glassCurtain" then
+			glassCurtain(ctx, f, w, 0, H.gym)
+		else
+			slantedWall(ctx, f, "Wall_" .. w.id, w.from, w.to, w.thickness, -0.2, top, wallColor, Enum.Material.Plaster)
+		end
+	end
+	-- 巾木（ジム側の壁の足もと・高さ 0.1m・木色）。見た目だけ
+	local bb = rgb(COLORS.baseboard)
+	box(ctx, f, "Baseboard_west", 0.50, 0.52, 0, H.baseboard, 0.82, 10.25, bb, Enum.Material.Wood, false)
+	box(ctx, f, "Baseboard_eastLower", 10.77, 10.79, 0, H.baseboard, 7.60, 10.25, bb, Enum.Material.Wood, false)
+	-- 柱（0.6m 角）
+	for i, col in ipairs(GymPlan.COLUMNS) do
+		box(ctx, f, "Column_" .. i, col[1] - 0.3, col[1] + 0.3, 0, H.gym, col[2] - 0.3, col[2] + 0.3, rgb(COLORS.concrete), Enum.Material.Concrete, true)
+	end
+end
+
+local function buildFacade(ctx, root)
+	local f = folder(root, "Facade")
+	local F = GymPlan.FACADE
+	local wallColor = rgb(COLORS.wall)
+	local top = H.gym + H.slab
+	for i, seg in ipairs(F.walls) do
+		box(ctx, f, "FacadeWall_" .. i, seg[1], seg[2], -0.2, top, F.y0, F.y1, wallColor, Enum.Material.Plaster, true)
+	end
+	for i, seg in ipairs(F.panels) do
+		box(ctx, f, "EmergencyPanel_" .. i, seg[1], seg[2], -0.2, top, F.y0, F.y1, rgb(COLORS.panel), Enum.Material.Plaster, true)
+	end
+	-- ガラス・扉の足もとの敷居（正面の壁の厚み Y 0.50〜0.80 の下。ホールの床とジムの床の隙間を埋める。扉を開けたとき虚空の溝にならない）
+	box(ctx, f, "Threshold", F.lintel[1], F.lintel[2], -0.2, 0, F.y0, F.y1, rgb(COLORS.concrete), Enum.Material.Concrete, true)
+	-- ガラスの上の壁（看板の面）。人間が推奨案で進める指示（2026-11-19）: ロゴ・商標のテクスチャは使わず、ふつうのフォントの文字だけ。
+	-- 外（ホール側・Front）と中（Back）の両面。中は出現場所から見上げる位置
+	local lintel = box(ctx, f, "FacadeLintel", F.lintel[1], F.lintel[2], H.opening, top, F.y0, F.y1, wallColor, Enum.Material.Plaster, true)
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "FacadeSign_" .. face.Name
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 50
+		gui.LightInfluence = 0
+		gui.Parent = lintel
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = "ANCHORAGE"
+		label.TextColor3 = Color3.fromRGB(250, 246, 235)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.Parent = gui
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0.18, 0), UDim.new(0.18, 0)
+		pad.Parent = label
+	end
+	-- ガラス（扉 1 ＋ 固定 2）。閉じた状態（GYM-005 で扉を開けられるようにする）
+	local yMid = (F.y0 + F.y1) / 2
+	for i, seg in ipairs(F.glass) do
+		local pane = box(ctx, f, (i == 1 and "GlassDoor" or ("GlassFixed_" .. (i - 1))), seg[1], seg[2], 0, H.opening, yMid - 0.015, yMid + 0.015, Color3.fromRGB(150, 215, 230), Enum.Material.Glass, true)
+		pane.Transparency = 0.6
+		pane.Reflectance = 0.05
+	end
+	local frameColor = rgb(COLORS.frame)
+	for i, x in ipairs(F.frames) do
+		box(ctx, f, "FrameV_" .. i, x - 0.03, x + 0.03, 0, H.opening, yMid - 0.05, yMid + 0.05, frameColor, Enum.Material.SmoothPlastic, false)
+	end
+	box(ctx, f, "FrameTop", F.lintel[1], F.lintel[2], H.opening - 0.04, H.opening + 0.02, yMid - 0.05, yMid + 0.05, frameColor, Enum.Material.SmoothPlastic, false)
+	box(ctx, f, "FrameBottom", F.lintel[1], F.lintel[2], 0, 0.04, yMid - 0.05, yMid + 0.05, frameColor, Enum.Material.SmoothPlastic, false)
+end
+
+local function buildPartitions(ctx, root)
+	local f = folder(root, "Partitions")
+	local wallColor = rgb(COLORS.wall)
+	local doorTop = H.interiorDoor
+	local t = T.partition / 2
+	for _, p in ipairs(GymPlan.PARTITIONS) do
+		local top = H[p.height]
+		local function seg(a, b, h0, h1, label)
+			if b - a < 0.001 then
+				return
+			end
+			if p.axis == "y" then
+				box(ctx, f, p.id .. label, a, b, h0, h1, p.at - t, p.at + t, wallColor, Enum.Material.Plaster, true)
+			else
+				box(ctx, f, p.id .. label, p.at - t, p.at + t, h0, h1, a, b, wallColor, Enum.Material.Plaster, true)
+			end
+		end
+		local doors = table.clone(p.doors)
+		table.sort(doors, function(l, r)
+			return l[1] < r[1]
+		end)
+		local cursor = p.from
+		for i, d in ipairs(doors) do
+			seg(cursor, d[1], 0, top, "_" .. i)
+			seg(d[1], d[2], doorTop, top, "_lintel" .. i) -- 扉の上
+			cursor = d[2]
+		end
+		seg(cursor, p.to, 0, top, "_end")
+	end
+end
+
+local function buildSpawn(ctx, root)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "GymSpawn"
+	spawn.Anchored = true
+	spawn.CanCollide = false
+	spawn.Transparency = 1
+	spawn.Size = Vector3.new(GymPlan.SPAWN_SIZE_M / MPS, 1, GymPlan.SPAWN_SIZE_M / MPS)
+	spawn.Neutral = true
+	spawn.Duration = 0
+	local pos = ctx.origin + Vector3.new(GymPlan.SPAWN[1], 0, GymPlan.SPAWN[2]) / MPS
+	-- SpawnLocation の前は -Z（北）。出現場所はリングの南なので、そのままで目の前（北）にリングが見える（GymPlan.SPAWN）
+	spawn.CFrame = CFrame.new(pos.X, pos.Y + 0.5, pos.Z)
+	local here = Config.GYM_PLAN.SPAWN_HERE == true
+	spawn.Enabled = here
+	spawn.Parent = root
+	if here then
+		-- ほかのスポーン（旧ロビー・Cluster 版）を止めて、ここに出す
+		local scope = root.Parent or root
+		for _, d in ipairs(scope:GetDescendants()) do
+			if d:IsA("SpawnLocation") and d ~= spawn then
+				d.Enabled = false
+			end
+		end
+	end
+	return spawn
+end
+
+-- parent: SmashWorld。戻り値: GymShell の Model
+function GymShell.build(parent)
+	local ctx = { origin = Config.GYM_PLAN.ORIGIN }
+	local model = Instance.new("Model")
+	model.Name = "GymShell"
+	buildFloors(ctx, model)
+	buildOuterWalls(ctx, model)
+	buildFacade(ctx, model)
+	buildPartitions(ctx, model)
+	buildCeilings(ctx, model)
+	model.Parent = parent
+	buildSpawn(ctx, parent)
+	local n = 0
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	model:SetAttribute("PartCount", n)
+	return model
+end
+
+return GymShell
