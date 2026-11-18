@@ -1,0 +1,32 @@
+---
+description: ANCHORAGE SMASH STUDIO Roblox — Cursor要件/レビュー・Claude実装の分業
+globs: **/*
+alwaysApply: false
+---
+
+# ANCHORAGE SMASH STUDIO — Roblox 開発ルール
+
+## 役割（必読: harness/HARNESS_*.md）
+- **要件定義まで**: Cursor（Obsidian + docs/*.md + feature_list 構造）
+- **実装**: Claude Code（src/** のみ、1セッション1 feature id）
+- **レビュー**: Cursor（review_feedback/、src の大規模修正禁止）
+
+## 技術
+- Luau + Rojo 7.x。ゲームロジックの正本は server
+- MVP で HttpService 禁止。TextChat は SPEC 準拠
+- 児童向け UI: ひらがな中心・小5漢字
+
+## feature_list.json
+- **Claude のみ** `passes` を true にできる（人間 Play 確認後）
+- id の削除禁止。Cursor は id 追加のみ可
+
+## 禁止
+- G1 前の src 実装
+- .env / API キー / Webhook を Luau に書く
+- 子ども画面から外部 URL・課金 UI
+- git push / Publish / Audience 変更（人間のみ）
+
+## 毎セッション（実装＝Claude）
+1. HANDOFF.md + progress.md + review_feedback/latest.json
+2. 今回の feature id を 1 つ宣言
+3. rojo serve が動いていること（人間が Studio Connect）

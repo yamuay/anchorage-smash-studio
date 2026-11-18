@@ -1,0 +1,14 @@
+{
+  "reviewed_at": null,
+  "feature_id": null,
+  "git_ref": null,
+  "overall": null,
+  "charter_check": {
+    "chat_policy": null,
+    "monetization": null,
+    "violence_ng": null,
+    "retention_ethics": null
+  },
+  "findings": [],
+  "handoff_to_claude": null
+}

@@ -1,0 +1,60 @@
+{
+  "project": "anchorage-smash-studio",
+  "phase": "mvp",
+  "items": [
+    {
+      "id": "P0-LOBBY-001",
+      "title": "スポーンと20秒チュートリアル",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P0-LOBBY-002",
+      "title": "ミニゲーム入口UI",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P0-GEAR-001",
+      "title": "ロッカールーム_UIと4カテゴリLoadout",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P0-GEAR-002",
+      "title": "DataStore保存と装備の再入室反映",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P0-GEAR-003",
+      "title": "入場ガウン・入場マスクカテゴリ",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P1-ENT-001",
+      "title": "入場シーン演出_EntranceShowコアループ",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P1-ENT-002",
+      "title": "入場シーン_並列入場とエモート",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "P1-MG-001",
+      "title": "MVPミニゲーム1本_コアループ",
+      "passes": false,
+      "owner": "claude"
+    },
+    {
+      "id": "SAFETY-001",
+      "title": "TextChat無効または定型文のみ",
+      "passes": false,
+      "owner": "claude"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# ツールのバージョン固定（`rokit install` で入る）
+# Rojo 7.x を使う。最新を確認して更新するときは HANDOFF.md の「環境」欄も直す。
+[tools]
+rojo = "rojo-rbx/rojo@7.7.1"

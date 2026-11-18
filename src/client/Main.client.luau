@@ -1,0 +1,59 @@
+-- クライアントの起動。画面の配線だけをする。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared.Remotes)
+
+local Client = script.Parent
+local ClientState = require(Client.ClientState)
+local Hud = require(Client.Hud)
+local LockerUI = require(Client.LockerUI)
+local EntranceUI = require(Client.EntranceUI)
+local BagUI = require(Client.BagUI)
+
+-- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
+task.spawn(function()
+	-- 起動直後は失敗することがあるので、成功するまで数回やり直す
+	for _ = 1, 10 do
+		if pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+		end) then
+			return
+		end
+		task.wait(0.5)
+	end
+end)
+for _, className in ipairs({ "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" }) do
+	pcall(function()
+		local config = TextChatService:FindFirstChildOfClass(className)
+		if config then
+			config.Enabled = false
+		end
+	end)
+end
+
+Remotes.ProfileSync.OnClientEvent:Connect(function(snapshot)
+	if typeof(snapshot) == "table" then
+		ClientState.setProfile(snapshot)
+	end
+end)
+
+Hud.init()
+EntranceUI.init()
+BagUI.init()
+BagUI.onOpenLocker = function()
+	LockerUI.open()
+end
+
+-- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
+task.spawn(function()
+	local tries = 0
+	while not ClientState.profile and tries < 20 and Players.LocalPlayer.Parent do
+		Remotes.RequestAction:FireServer("sync")
+		tries += 1
+		task.wait(1.5)
+	end
+end)

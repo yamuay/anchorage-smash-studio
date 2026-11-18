@@ -1,0 +1,111 @@
+-- 画面部品の道具。ボタンは大きく（スマホで押しやすく）、文字はひらがな中心。
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+
+local UI = {}
+
+UI.colors = {
+	ink = Color3.fromRGB(30, 40, 70),
+	white = Color3.new(1, 1, 1),
+	panel = Color3.fromRGB(255, 250, 240),
+	orange = Color3.fromRGB(255, 140, 40),
+	blue = Color3.fromRGB(60, 130, 230),
+	red = Color3.fromRGB(230, 70, 70),
+	green = Color3.fromRGB(70, 190, 100),
+	gold = Color3.fromRGB(250, 200, 40),
+	dim = Color3.fromRGB(20, 25, 45),
+}
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SmashGui"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 10
+gui.Parent = player:WaitForChild("PlayerGui")
+UI.gui = gui
+
+function UI.round(inst, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 12)
+	c.Parent = inst
+	return c
+end
+
+function UI.stroke(inst, color, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color or UI.colors.white
+	s.Thickness = thickness or 3
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+
+-- color が nil なら透明
+function UI.frame(parent, size, pos, color, opts)
+	opts = opts or {}
+	local f = Instance.new("Frame")
+	f.Size = size
+	f.Position = pos or UDim2.new()
+	f.AnchorPoint = opts.anchor or Vector2.new(0, 0)
+	f.BorderSizePixel = 0
+	if color then
+		f.BackgroundColor3 = color
+		f.BackgroundTransparency = opts.transparency or 0
+	else
+		f.BackgroundTransparency = 1
+	end
+	if opts.radius then
+		UI.round(f, opts.radius)
+	end
+	f.Parent = parent
+	return f
+end
+
+local function styleText(inst, opts)
+	inst.TextColor3 = opts.color or UI.colors.ink
+	inst.Font = Enum.Font.SourceSansBold
+	inst.TextScaled = true
+	inst.TextWrapped = true
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = opts.maxSize or 36
+	c.MinTextSize = 8
+	c.Parent = inst
+end
+
+function UI.label(parent, text, size, pos, opts)
+	opts = opts or {}
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = size
+	l.Position = pos or UDim2.new()
+	l.AnchorPoint = opts.anchor or Vector2.new(0, 0)
+	l.Text = text
+	styleText(l, opts)
+	l.Parent = parent
+	return l
+end
+
+function UI.button(parent, text, size, pos, color, onClick, opts)
+	opts = opts or {}
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos or UDim2.new()
+	b.AnchorPoint = opts.anchor or Vector2.new(0, 0)
+	b.BackgroundColor3 = color
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = true
+	b.Text = text
+	opts.color = opts.color or UI.colors.white
+	styleText(b, opts)
+	UI.round(b, opts.radius or 14)
+	UI.stroke(b, UI.colors.white, 3)
+	b.Parent = parent
+	if onClick then
+		b.Activated:Connect(onClick)
+	end
+	return b
+end
+
+return UI

@@ -1,0 +1,21 @@
+# Rojo / Luau Language Server が作る
+sourcemap.json
+
+# rojo build の出力・Studio のロックファイル
+/build/
+*.rbxl.lock
+*.rbxlx.lock
+
+# 秘密情報（Luau に書かない。置く場所もここではない）
+.env
+.env.*
+
+# 依存（Wally を使うことになったら）
+/Packages/
+/ServerPackages/
+
+# OS / エディタ
+.DS_Store
+Thumbs.db
+*.swp
+*~
