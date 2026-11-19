@@ -67,7 +67,7 @@ function SmashCamera.init()
 			return
 		end
 		if ClientState.mode ~= "lobby" then
-			-- シャドー・バッグ・入場・ロッカーのときは、それぞれの画面がカメラを持つ。ここは触らない（取り合わない）
+			-- ロッカーのときは、ロッカーの画面がカメラを持つ。ここは触らない（取り合わない）
 			active = false
 		elseif shouldUse() then
 			local target = targetCFrame()

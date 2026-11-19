@@ -5,7 +5,7 @@ local function c(id, name, r, g, b, unlockClears)
 	return { id = id, name = name, color = Color3.fromRGB(r, g, b), unlockClears = unlockClears or 0 }
 end
 
--- 先頭の色が初期装備。unlockClears が 1 以上の色は、ミニゲームのクリアで無料解禁（FR-5.8）
+-- 先頭の色が初期装備。unlockClears が 1 以上の色は、試合（コーチとの練習も）を 1 回終えると無料解禁（FR-5.8）。回数は PlayerData.addClear が数える
 LoadoutTypes.CATEGORIES = {
 	{
 		id = "gloves",
@@ -47,26 +47,6 @@ LoadoutTypes.CATEGORIES = {
 			c("mint", "ミント", 120, 230, 200),
 			c("pink", "ピンク", 255, 150, 200),
 			c("sky", "そらいろ", 80, 170, 255, 1),
-		},
-	},
-	{
-		id = "entranceRobe",
-		label = "にゅうじょうガウン",
-		group = "entrance",
-		colors = {
-			c("crimson", "くれない", 220, 50, 70),
-			c("royal", "ロイヤルブルー", 50, 90, 220),
-			c("violet", "すみれ", 150, 60, 220, 1),
-		},
-	},
-	{
-		id = "entranceMask",
-		label = "にゅうじょうマスク",
-		group = "entrance",
-		colors = {
-			c("star", "スターイエロー", 255, 220, 60),
-			c("snow", "ゆきしろ", 245, 245, 250),
-			c("flame", "ほのお", 255, 110, 60, 1),
 		},
 	},
 }
@@ -117,7 +97,7 @@ function LoadoutTypes.sanitize(loadout, clears)
 	return result
 end
 
--- ちょうどその回数のクリアで解禁される色の名前（「グローブ ピンク」の形）
+-- ちょうどその回数で解禁される色の名前（「グローブ ピンク」の形）
 function LoadoutTypes.newlyUnlocked(clears)
 	local names = {}
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do

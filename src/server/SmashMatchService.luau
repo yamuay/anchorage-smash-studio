@@ -15,6 +15,8 @@ local Arena = require(Shared.Arena)
 local FightReadyService = require(script.Parent.FightReadyService)
 local PlayerState = require(script.Parent.PlayerState)
 local SmashCombatService = require(script.Parent.SmashCombatService)
+local PlayerData = require(script.Parent.PlayerData)
+local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
 
 local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
@@ -203,8 +205,18 @@ local function finish(token)
 		local player = entry.player
 		fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps })
 		notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
+		-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
+		if typeof(player) == "Instance" then
+			local clears = PlayerData.addClear(player)
+			if clears then
+				local names = LoadoutTypes.newlyUnlocked(clears)
+				if #names > 0 then
+					task.delay(2.5, notice, player, T.unlocked .. table.concat(names, "・"))
+				end
+			end
+		end
 		FightReadyService.setReady(player, false) -- 試合が終わったらモンコンを外す
-		-- 観戦席から出現場所へ戻す。ただし、観戦のあいだにシャドー・バッグ・入場へ移った人は、その体験に任せる（位置がずれないように）
+		-- 観戦席から出現場所へ戻す。ただし、lobby 以外の状態の人は動かさない（今は無い）
 		if eliminated[player.UserId] and player.Character and PlayerState.get(player) == "lobby" then
 			local sp = Arena.spawnPosition()
 			if sp then

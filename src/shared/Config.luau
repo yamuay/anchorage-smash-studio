@@ -1,9 +1,6 @@
 -- 数値と座標の置き場（両側が読む）。ロジックの真実はここに置かない。
--- 設計の正本: Obsidian 43_Roblox_Cluster体験パリティ設計（MVP は Cluster の「シャドー → バッグ」の再現）。
+-- 設計の正本: Vault 52（ジム設計図面起点）・53（ジム版スマブラ設計）。旧ロビー・シャドー・パワーバッグ・入場は 2026-11-19 に撤去した。
 local Config = {}
-
-Config.TITLE = "SMASH STUDIO"
-Config.NORMAL_WALK_SPEED = 16
 
 -- 色（Cluster / ZEPETO 設計のカラーを踏襲）
 Config.COLORS = {
@@ -13,7 +10,7 @@ Config.COLORS = {
 	floor = Color3.fromRGB(150, 155, 160), -- グレーマット（暗くしない）
 }
 
--- 環境アート P0（P0-ENV-001・docs/P0_ENVIRONMENT_ART.md）。見た目だけ。座標は Config.WORLD のまま -----------
+-- 環境アート P0（P0-ENV-001・docs/P0_ENVIRONMENT_ART.md）。見た目だけ -----------
 -- 数値は Play で ±20% 調整してよい。明るい室内ジム（地下・洞窟・ホラー調にしない）。
 Config.LIGHTING = {
 	STYLE = "Realistic", -- Enum.LightingStyle.Realistic
@@ -23,109 +20,14 @@ Config.LIGHTING = {
 	OUTDOOR_AMBIENT = Color3.fromRGB(160, 165, 175),
 	ENV_DIFFUSE_SCALE = 1,
 	ENV_SPECULAR_SCALE = 1,
-	-- 室内シェル（ロビー）。外寸は従来の見えない壁と同じ（衝突境界は変えない）
-	CEILING_Y = 24, -- 天井の下面の高さ（studs）。いちばん高い看板（約 16）より上
-	CEILING_THICKNESS = 1.5,
-	WAINSCOT_HEIGHT = 8, -- 壁の下側のターコイズ帯（腰壁）
-	WALL_COLOR = Color3.fromRGB(222, 228, 232), -- 壁の上側（明るいグレー）
-	CEILING_COLOR = Color3.fromRGB(236, 239, 242),
 	-- Atmosphere（薄い・明るい）
 	ATMOSPHERE_DENSITY = 0.25,
 	ATMOSPHERE_COLOR = Color3.fromRGB(199, 210, 220),
 	ATMOSPHERE_DECAY = Color3.fromRGB(120, 130, 145),
 	ATMOSPHERE_GLARE = 0,
 	ATMOSPHERE_HAZE = 0.5,
-	-- 天井灯（SpotLight）。モバイル配慮で上限 8。先頭から SHADOW_LIGHTS 灯だけ Shadows ON
-	CEILING_LIGHT_MAX = 8,
-	CEILING_LIGHT_SHADOWS = 4,
-	CEILING_LIGHT_RANGE = 48,
-	CEILING_LIGHT_ANGLE = 110,
-	CEILING_LIGHT_BRIGHTNESS = 1.2,
-	CEILING_LIGHT_COLOR = Color3.fromRGB(255, 248, 235),
-	-- 入場ステージの街灯（Neon をやめて弱い SurfaceLight に）
-	STAGE_LAMP_BRIGHTNESS = 0.6,
-	STAGE_LAMP_RANGE = 40,
 }
 
--- POWER BAG（SandbagGame.cs パリティ）-----------------------------------------
-Config.BAG = {
-	PUNCH_POINTS = 1, -- punchPoints
-	KICK_POINTS = 2, -- kickPoints
-	PROXIMITY_STUDS = 8, -- interactionDistance 2.5m ≒ 8 studs（水平距離。Studio で実測調整）
-	SERVER_TOLERANCE_STUDS = 4, -- サーバーは通信の遅れを見込んで、この分だけ遠くても受け付ける
-	COOLDOWN_SEC = 0.8, -- actionCooldown（サーバー・クライアントとも 0.8 秒。サーバーは厳守する）
-	PUNCH_SWING_DEG = 15, -- punchSwingAngle（見た目だけ）
-	KICK_SWING_DEG = 30, -- kickSwingAngle
-	SESSION_SECONDS = 60, -- FR-2B.3: 30〜90 秒（推奨 60 秒）
-	CLEAR_SCORE = 30, -- この点以上で「クリア」（装備の解禁を 1 つ進める）
-}
-
--- SHADOW STUDIO（シャドーボクシング）--------------------------------------------
-Config.SHADOW = {
-	STEPS = { "jab", "kick", "guard" }, -- FR-2A.1: ジャブ・キック・ガード
-	ROUNDS = 3, -- 3 周 ＝ 9 ステップ。FR-2A.1 の 60〜120 秒に合わせる（SPEC §8-8）
-	DEMO_SECONDS = 3, -- おてほんを見せてから押せるようになるまで
-	STEP_GAP_SECONDS = 1.5, -- 押してから次のステップまでの間（最低）
-	MIN_STEP_SECONDS = 7, -- 1 ステップの最短の長さ。早く押しても、この秒数までは次へ進まない
-	START_RANGE_STUDS = 12, -- 開始パッドに近づくと「はじめる」が出る距離
-}
-
--- 入場シーン（Roblox 追加・FR-6）------------------------------------------------
-Config.SHOW = {
-	MAX_PLAYERS = 4, -- FR-6.4
-	JOIN_SECONDS = 6, -- 最初の人が押してから、友だちが合流できる秒数
-	WALK_SPEED = 7,
-	EMOTE_SECONDS = 8,
-	HERO_SECONDS = 3, -- FR-6.5: 決めポーズ 3 秒
-	LANE_SPACING = 5,
-}
-
--- 定型エモート（Humanoid:PlayEmote の標準名）。自由チャットは使わない
-Config.EMOTES = {
-	{ id = "cheer", label = "バンザイ" },
-	{ id = "wave", label = "てをふる" },
-	{ id = "dance2", label = "ノリノリ" },
-}
-
--- 受付コーチ（神々スタンプ風の案内役）のことば。短く、やさしく、行動を 1 つに絞る
-Config.COACH_LINES = {
-	"まずは リングを みてみよう！",
-	"リングで シャドーボクシング。うごきを まねしてね",
-	"サンドバッグで パワーバッグ！ 60びょうで なんてん とれるかな？",
-	"ロッカーで そうびを かえられるよ",
-}
-
--- ワールド（studs）。Cluster の実寸ではなく、Roblox のキャラ 1 人が回れる広さに正規化している -----------
-Config.WORLD = {
-	LOBBY = Vector3.new(0, 0, 78), -- スポーン（北向き。受付とリングが見える）
-	WALL_Z = -14, -- ロビーの奥のかべ（ターコイズ）
-	RECEPTION = Vector3.new(0, 0, 44),
-	SHADOW_RING = Vector3.new(-42, 0, 8), -- ShadowZone の中心
-	SHADOW_SIZE = 30, -- リングの一辺
-	BAG_POS = Vector3.new(42, 6, 8), -- BagAnchor（バッグの中心）
-	BAG_PIVOT_Y = 10, -- バッグをつるす高さ
-	BAG_LENGTH = 8,
-	PHOTO_SPOT = Vector3.new(0, 0, 14),
-	GATES = {
-		show = Vector3.new(-52, 0, 62),
-		locker = Vector3.new(52, 0, 62),
-	},
-	-- テレポート先（HUD の「シャドー」「パワーバッグ」ボタン）
-	GO_SHADOW = Vector3.new(-42, 3.5, 12),
-	GO_BAG = Vector3.new(36, 3.5, 8), -- バッグから水平に 6 studs（近接 8 の内側）
-	-- 入場ステージ（スタジオの奥）
-	RING = Vector3.new(0, 0.5, -118),
-	RING_SIZE = 50,
-}
-
--- 入場の道すじ（y は地面）。最後の SHOW_SPOT はリングの上
-Config.SHOW_WAYPOINTS = {
-	Vector3.new(-50, 0, -30),
-	Vector3.new(-50, 0, -72),
-	Vector3.new(0, 0, -88), -- ここでエモートを選ぶ
-}
-Config.SHOW_SPOT = Vector3.new(0, 1, -118)
-Config.HERO_CAM = { pos = Vector3.new(0, 5.5, -92), look = Vector3.new(0, 3.5, -118) }
 
 -- 子ども向けの文面（FR-1.3 の保護者向け看板。公開前に法務・店舗の確認が要る）
 Config.PARENT_SIGN_TEXT =
@@ -134,6 +36,19 @@ Config.PARENT_SIGN_TEXT =
 -- FR-4.3: Roblox 公式の通報（Report）の案内。メール・URL・外部リンクは出さない
 Config.REPORT_SIGN_TEXT =
 	"【こまったとき】へんな ことばや こわい あそびを みたら、Roblox の「Report（とうほう）」を つかってね。がめんの ひだりうえの メニューの ボタン → プレイヤーを えらぶ → Report。このスタジオから メールや リンクは だしません。"
+
+-- 「あそびかた」の画面（ひらがな中心・短く）。閉じるボタンつき
+Config.HELP_UI = {
+	title = "あそびかた",
+	lines = {
+		"1. リングの そばの みどりの ボタンで モンコンを つける",
+		"2. リングに のぼって、ジャブ・キック・スマッシュで たたかう",
+		"3. ふっとばして リングの そとへ！ ストックは 3 つ",
+		"4. ひとりなら コーチと れんしゅう。ふたり いじょうで 3 ぷんの しあい",
+		"5. しあいが おわると あたらしい そうびが もらえるよ",
+	},
+	note = "サンドバッグは「たたく」で たたけるよ！",
+}
 
 Config.REPORT_UI = {
 	title = "Roblox で とうほう",
@@ -152,22 +67,14 @@ Config.REPORT_UI = {
 --   Unity/CCK (x, y, z) m -> Roblox ORIGIN + (-x, y, z) / METERS_PER_STUD studs。x の符号だけ反転・z は同じ（-Z がジム正面）。
 Config.CCK = {
 	METERS_PER_STUD = 0.28, -- 1m ≒ 3.571 studs（48）
-	-- GymLobby を置く Roblox 側の原点。旧ロビー（Config.WORLD・x ±131・z -157〜97）と重ならない場所（旧ロビーを作る LEGACY_LOBBY=true のため）
+	-- GymLobby を置く Roblox 側の原点（図面ベースのジム ORIGIN z=800 と重ならない場所）。SPAWN_HERE=false のときだけ使う
 	ORIGIN = Vector3.new(0, 0, 400),
 }
 
 Config.WORLD_CLUSTER = {
 	-- true（既定・人間の決定 2026-11-18「以前の実装は破棄」）: Cluster のジム（GymLobby）とコライダーを置く。
-	-- false: ジムを置かず、従来の旧ロビーだけで起動する（ENABLED=false は旧実装そのまま）。
-	-- GymLobby が ReplicatedStorage.Assets に無いときは、ジムを置けないので旧ロビーで起動する（WorldBuilder が warn する）
+	-- false: Cluster 版のジムを置かない。GymLobby が ReplicatedStorage.Assets に無いときも置けない（WorldBuilder が warn する）
 	ENABLED = true,
-	-- 旧ロビー（P0〜P1: 受付・シャドー・バッグ・ゲート・入場ステージ）を作るか。
-	-- 人間の決定 2026-11-18 夜: **true（既定）**＝ジムを主（出現は下の SPAWN_IN_CLUSTER）にしつつ **旧ロビーも同ワールドに含める**。
-	-- false にするとジムだけ（シャドー・バッグ・入場の行き先・HUD ボタンは無効のまま）。
-	LEGACY_LOBBY = true,
-	-- 旧ロビーとジムを両方作るとき（LEGACY_LOBBY=true）だけ効く。true: 出現場所をジムの入口（ClusterSpawn）にして旧ロビーのスポーンを止める。
-	-- LEGACY_LOBBY=false のときは常にジムの入口に出る
-	SPAWN_IN_CLUSTER = true,
 	SPAWN_M = Vector3.new(0.35, 0.05, -7.15), -- 48: Yaw 0°（+Z 向き）
 	RING_CENTER_M = Vector3.new(4.2, 0, 2.6),
 	RING_FIGHT_SIZE_M = 5.25, -- コライダー真実（Ring_Top_Real_Sponsor_Mat_Texture）
@@ -184,21 +91,18 @@ Config.WORLD_CLUSTER = {
 -- 設計図面から起こしたジム（GYM-002〜・Vault 52/53）。座標: Roblox = ORIGIN + (X, 高さ, Y) / 0.28（X=東・Y=南・鏡像なし。正面が -Z）。
 -- Config.WORLD_CLUSTER（Cluster 版・x を反転）とは別の規則。置き換えは GYM-005。
 Config.GYM_PLAN = {
-	-- true（既定）: 図面ベースのジム躯体（GymShell）を ORIGIN に置く。旧ロビー（z -157〜97）・Cluster 版（ORIGIN z=400）と重ならない場所
+	-- true（既定）: 図面ベースのジム躯体（GymShell）を ORIGIN に置く。Cluster 版（ORIGIN z=400）と重ならない場所
 	ENABLED = true,
 	ORIGIN = Vector3.new(0, 0, 800),
 	-- true（既定・GYM-005・人間が推奨案で進める指示 2026-11-18）: 図面ベースのジムを遊ぶ場所の中心にする。出現場所がジム（リングの南の床）になり、
 	-- FightReady・モンコン台・ふっとび判定の基準がこのジムのリングになる。Cluster 版（WORLD_CLUSTER の ORIGIN z=400）は作らない（コードは残す）。
-	-- 旧ロビー（LEGACY_LOBBY=true）は別の場所に残し、シャドー・パワーバッグ・入場のボタンで行ける。false にすると従来どおり（旧ロビー＋Cluster 版）
+	-- false にすると Cluster 版のジムが遊ぶ場所になる（旧ロビーは 2026-11-19 に撤去した）
 	SPAWN_HERE = true,
-	LIGHT_SHADOWS_MAX = 3, -- ジムの影つき SpotLight の上限（モバイル配慮。旧ロビーの Config.LIGHTING とは別）
+	LIGHT_SHADOWS_MAX = 3, -- ジムの影つき SpotLight の上限（モバイル配慮）
 }
 
--- P1-MOTION-001: 打撃の入力（docs/COMBAT_MOTION_PLAY.md）。人間が「推奨案ですべて進めて」と指示（2026-11-19）
+-- P1-MOTION-001: 打撃の入力（docs/COMBAT_MOTION_PLAY.md）。スマホは画面のボタン、パソコンはキー（J・K・L／Z・X・C）と左クリック
 Config.INPUT = {
-	-- true（既定）: 従来の打撃ボタン（シャドー・パワーバッグ）をパソコンでも出す。スマホは画面のボタンがストライクパッドの代わりなので常に出る。
-	-- false: パソコンではキー（Z・X・C）と左クリックだけにする
-	ALLOW_FALLBACK_STRIKE_BUTTONS = true,
 	CLICK_JAB = true, -- 左クリックでジャブ／パンチ（画面のボタンの上でないとき）
 }
 
@@ -266,7 +170,7 @@ Config.SMASH = {
 		welcome2 = "サンドバッグは「たたく」で たたけるよ！",
 		welcome3 = "おうちの かたへの おしらせは うしろの かべに あるよ",
 		notice_left = "リングから はなれたので モンコンを はずしたよ",
-		notice_busy = "ロビーで おしてね",
+		notice_busy = "いまは つかえないよ",
 		-- P1-SMASH-002（ひらがな・カタカナ中心。相手の名前は出さない）
 		gauge = "ふっとび %d%%",
 		stocks = "のこり",
@@ -279,6 +183,7 @@ Config.SMASH = {
 		notice_need_ready = "モンコンを つけると たたかえるよ",
 		-- P1-SMASH-003
 		timer = "のこり %d:%02d",
+		unlocked = "あたらしい そうび： ", -- 試合を終えて解禁された色（ロッカーで えらべる）
 		match_start = "しあい はじまり！ リングに のぼろう",
 		practice_start = "コーチと れんしゅう！ リングに のぼろう",
 		result_title = "ナイスファイト！",

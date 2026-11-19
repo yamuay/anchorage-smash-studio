@@ -164,7 +164,7 @@ local function toggle(player)
 	lastToggle[player] = now
 
 	if PlayerState.get(player) ~= "lobby" then
-		notice(player, S.TEXT.notice_busy) -- バッグ・シャドー・入場の最中は切り替えない
+		notice(player, S.TEXT.notice_busy) -- lobby 以外の状態（今は無い）のときは切り替えない
 		return
 	end
 	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then

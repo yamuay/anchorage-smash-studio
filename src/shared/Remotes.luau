@@ -7,9 +7,6 @@ local NAMES = {
 	-- クライアント → サーバー
 	"RequestAction", -- (action: string)
 	"SetLoadout", -- (categoryId: string, colorId: string)
-	"SkipShow", -- ()
-	"BagHit", -- (technique: "punch" | "kick", gestureId?: string)
-	"ShadowStep", -- (technique: "jab" | "kick" | "guard", gestureId?: string)
 	"ToggleFightReady", -- (intent: "toggle" | "sync")  P1-SMASH-001
 	"CombatAttack", -- (technique: "jab" | "frontKick" | "smashKick", gestureId?: string)  P1-SMASH-002
 	-- サーバー → クライアント
@@ -17,9 +14,6 @@ local NAMES = {
 	"Motion", -- (userId: number, technique: string) 打撃の動き。見た目だけ。P1-MOTION-001
 	"SmashState", -- (state: table) phase・ready・ringCenter など。P1-SMASH-001
 	"ProfileSync", -- (snapshot: table)
-	"ShowEvent", -- (event: string, data: table)
-	"BagEvent", -- (event: string, data: table)
-	"ShadowEvent", -- (event: string, data: table)
 	"Ui", -- (event: string, data: any)
 }
 

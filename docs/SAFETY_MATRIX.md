@@ -51,3 +51,7 @@
 ## 4. BLOCK の例（見つけたら差戻し）
 
 流血・KO 演出・武器・暗い監禁・罵倒・課金で有利・ガチャ・自由テキスト・外部購入導線・本名や学校の入力・損失連鎖で引き留める文言・他社ロゴ・未許諾 BGM。
+
+## 撤去の記録（2026-11-19・人間の指示）
+
+初期実装の **旧ロビー・入場（EntranceShow/UI）・シャドー（ShadowStudio/UI）・パワーバッグ（BagGame/UI）は撤去した**。この文書の FR-1（ロビー）・FR-2A/2B（バッグ・シャドー）・FR-6（入場）・§2 画面遷移・RequestAction の goShadow/goBag/enterShow/toLobby/startShadow/coach/keepGear/fightGear・Remote の SkipShow/BagHit/ShadowStep/ShowEvent/BagEvent/ShadowEvent・`Config.WORLD_CLUSTER` の LEGACY_LOBBY/SPAWN_IN_CLUSTER の記述は、**撤去済みの履歴**として読む。今の遊びは、図面ベースのジム（Vault 52/53）の「たたかい・試合・コーチ」だけ。ロッカー（着せ替え）は残した（装備は戦闘の 4 種。入場ガウン・マスクは外した）。装備の解禁は「試合（コーチとの練習も）を 1 回終える」で（`PlayerData.addClear`）。

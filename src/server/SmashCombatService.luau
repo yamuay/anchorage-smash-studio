@@ -223,7 +223,7 @@ end
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
 local function resolveHit(attacker, technique)
 	if not ready(attacker) or PlayerState.get(attacker) ~= "lobby" then
-		return -- 動きの間にバッグ・シャドー・入場へ移っていたら当てない
+		return -- 動きの間に lobby 以外の状態になっていたら当てない（今は PlayerState は常に lobby）
 	end
 	if not onMat[attacker] then
 		return -- マットの外（リングの脇）からは当てられない。リングアウトのない安全地帯にしない
@@ -377,7 +377,7 @@ local function checkRingOut()
 	for _, player in ipairs(FightReadyService.readyPlayers()) do
 		local hrp = rootOf(player)
 		if PlayerState.get(player) ~= "lobby" then
-			onMat[player], lastHitBy[player] = nil, nil -- シャドー・バッグ・入場へ移った（テレポート）。リングアウトにしない
+			onMat[player], lastHitBy[player] = nil, nil -- lobby 以外の状態になった（今は無い）。リングアウトにしない
 		elseif hrp then
 			local inside, top = matBounds(hrp.Position, 0)
 			if inside ~= nil then

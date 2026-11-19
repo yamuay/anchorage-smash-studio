@@ -114,6 +114,9 @@ local KEYS = {
 	[Enum.KeyCode.J] = "jab",
 	[Enum.KeyCode.K] = "frontKick",
 	[Enum.KeyCode.L] = "smashKick",
+	[Enum.KeyCode.Z] = "jab", -- Z・X・C も同じ（docs/COMBAT_MOTION_PLAY.md の入力表）
+	[Enum.KeyCode.X] = "frontKick",
+	[Enum.KeyCode.C] = "smashKick",
 }
 
 local function buildTimerPill()

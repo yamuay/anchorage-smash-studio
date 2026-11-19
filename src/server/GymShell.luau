@@ -266,7 +266,7 @@ local function buildSpawn(ctx, root)
 	spawn.Enabled = here
 	spawn.Parent = root
 	if here then
-		-- ほかのスポーン（旧ロビー・Cluster 版）を止めて、ここに出す
+		-- ほかのスポーン（Cluster 版）を止めて、ここに出す
 		local scope = root.Parent or root
 		for _, d in ipairs(scope:GetDescendants()) do
 			if d:IsA("SpawnLocation") and d ~= spawn then

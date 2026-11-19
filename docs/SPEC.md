@@ -263,3 +263,7 @@ feature id は `feature_list.json` を正とする。
 | 19 | FR-3（スタンプ・日替わり） | **未実装**（MVP 後） | `feature_list` **P2-FR3-001** |
 | 20 | FR-4.3 通報・問い合わせ | **ロビー実装済**: 看板（`REPORT_SIGN_TEXT`）・HUD「とうほう」パネル（`REPORT_UI`）。**Roblox の Report のみ案内**。**Creator Dashboard** の体験説明は公開前に人間 | P0-SAFETY-002 |
 | 21 | FR-1.3 以外の「おうちの人向け」導線 | 看板のみ。QR・LP は未 | |
+
+## 撤去の記録（2026-11-19・人間の指示）
+
+初期実装の **旧ロビー・入場（EntranceShow/UI）・シャドー（ShadowStudio/UI）・パワーバッグ（BagGame/UI）は撤去した**。この文書の FR-1（ロビー）・FR-2A/2B（バッグ・シャドー）・FR-6（入場）・§2 画面遷移・RequestAction の goShadow/goBag/enterShow/toLobby/startShadow/coach/keepGear/fightGear・Remote の SkipShow/BagHit/ShadowStep/ShowEvent/BagEvent/ShadowEvent・`Config.WORLD_CLUSTER` の LEGACY_LOBBY/SPAWN_IN_CLUSTER の記述は、**撤去済みの履歴**として読む。今の遊びは、図面ベースのジム（Vault 52/53）の「たたかい・試合・コーチ」だけ。ロッカー（着せ替え）は残した（装備は戦闘の 4 種。入場ガウン・マスクは外した）。装備の解禁は「試合（コーチとの練習も）を 1 回終える」で（`PlayerData.addClear`）。

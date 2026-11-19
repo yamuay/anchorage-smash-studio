@@ -18,7 +18,6 @@ local LockerUI = {}
 
 local TABS = {
 	{ group = "fight", label = "たたかうそうび" },
-	{ group = "entrance", label = "にゅうじょうそうび" },
 }
 
 local panel, list, tabButtons
@@ -73,7 +72,7 @@ local function refresh()
 				if selected then
 					label = "✓ " .. label
 				elseif not unlocked then
-					label = "ロック\nあそぶと\nかいほう"
+					label = "ロック\nしあいで\nかいほう"
 				end
 				local swatch = UI.button(
 					swatches,
@@ -85,7 +84,7 @@ local function refresh()
 						if unlocked then
 							Remotes.SetLoadout:FireServer(cat.id, entry.id)
 						else
-							notifyFn("シャドーを クリアするか、バッグで がんばると つかえるよ")
+							notifyFn("しあいを おえると つかえるよ")
 						end
 					end,
 					{ color = unlocked and textColorFor(entry.color) or UI.colors.white, maxSize = 22, radius = 10 }
@@ -121,8 +120,8 @@ local function build()
 		tabButtons[tab.group] = UI.button(
 			panel,
 			tab.label,
-			UDim2.new(0.5, -14, 0, 46),
-			UDim2.new((i - 1) * 0.5, (i == 1) and 10 or 4, 0, 46),
+			UDim2.new(1 / #TABS, -14, 0, 46),
+			UDim2.new((i - 1) / #TABS, (i == 1) and 10 or 4, 0, 46),
 			UI.colors.orange,
 			function()
 				currentGroup = tab.group
@@ -171,8 +170,7 @@ local function cleanup()
 		modeConnection:Disconnect()
 		modeConnection = nil
 	end
-	-- 入場シーンが始まったときは、入場のカメラを壊さないようカメラに触れない
-	if ClientState.mode ~= "show" then
+	do
 		local camera = Workspace.CurrentCamera
 		camera.CameraType = Enum.CameraType.Custom
 		local char = player.Character
@@ -184,11 +182,14 @@ local function cleanup()
 	if panel then
 		panel.Visible = false
 	end
-	Remotes.RequestAction:FireServer("lockerClose") -- どう抜けても、入場装備の表示を戻す
 end
 
 function LockerUI.open()
 	if ClientState.mode ~= "lobby" then
+		return
+	end
+	if player:GetAttribute("FightReady") == true then
+		notifyFn("モンコンを はずしてから ロッカーを つかおう") -- しあいの とちゅうで きせかえて うたれないように
 		return
 	end
 	if not panel then
@@ -198,7 +199,6 @@ function LockerUI.open()
 	currentGroup = "fight"
 	panel.Visible = true
 	refresh()
-	Remotes.RequestAction:FireServer("lockerOpen")
 
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -221,7 +221,7 @@ function LockerUI.close()
 	if ClientState.mode ~= "locker" then
 		return
 	end
-	ClientState.setMode("lobby") -- cleanup（lockerClose の送信を含む）は ModeChanged から呼ばれる
+	ClientState.setMode("lobby") -- cleanup は ModeChanged から呼ばれる
 end
 
 return LockerUI

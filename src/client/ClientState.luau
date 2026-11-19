@@ -1,4 +1,4 @@
--- クライアントの今の状態（"lobby" | "locker" | "show" | "bag" | "shadow"）と、サーバーから届いた保存データの写し。
+-- クライアントの今の状態（"lobby" | "locker"）と、サーバーから届いた保存データの写し。
 local ClientState = {}
 
 ClientState.mode = "lobby"

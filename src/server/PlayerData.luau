@@ -32,7 +32,7 @@ local function defaults()
 	return {
 		version = 1,
 		loadout = LoadoutTypes.default(),
-		clears = 0, -- シャドーの完了・バッグのクリアの回数（装備の解禁に使う）
+		clears = 0, -- 試合（コーチとの練習も）を終えた回数（装備の解禁に使う）
 		introSeen = false,
 	}
 end
@@ -126,6 +126,18 @@ end
 
 function PlayerData.markDirty(player)
 	dirty[player] = true
+end
+
+-- 試合を 1 回終えた。装備の解禁に使う回数を 1 増やして保存・同期する。戻り値: 新しい回数（保存データが無い人は nil）
+function PlayerData.addClear(player)
+	local p = profiles[player]
+	if not p then
+		return nil
+	end
+	p.clears += 1
+	dirty[player] = true
+	PlayerData.sync(player)
+	return p.clears
 end
 
 -- 色の選択。許可リストにある解禁済みの色だけ受け付ける（クライアントを信じない）

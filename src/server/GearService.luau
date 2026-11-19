@@ -10,8 +10,6 @@ local PlayerData = require(script.Parent.PlayerData)
 local GearService = {}
 
 local FOLDER_NAME = "SmashGear"
-local fullMode = {} -- [player] = true なら入場装備も表示（ロッカー・入場シーンの間）
-local keepEntrance = {} -- [player] = true なら入場のあとも入場装備のまま（FR-5.10。見た目のみ）
 
 local function findPart(char, names)
 	for _, name in ipairs(names) do
@@ -105,40 +103,13 @@ function builders.mouthguard(char, folder, color)
 	end
 end
 
-function builders.entranceRobe(char, folder, color)
-	local torso = findPart(char, { "UpperTorso", "Torso" })
-	if not torso then
-		return
-	end
-	local cape = newPart("RobeCape", Vector3.new(torso.Size.X * 1.1, 3.1, 0.16), color)
-	attach(folder, torso, cape, CFrame.new(0, torso.Size.Y / 2 - 1.5, torso.Size.Z / 2 + 0.12))
-	local trim = newPart("RobeTrim", Vector3.new(torso.Size.X * 1.1, 0.2, 0.2), Color3.fromRGB(240, 190, 60))
-	attach(folder, torso, trim, CFrame.new(0, torso.Size.Y / 2 - 3.0, torso.Size.Z / 2 + 0.12))
-	for _, side in ipairs({ -1, 1 }) do
-		local s = newPart("RobeShoulder", Vector3.new(0.95, 0.3, torso.Size.Z + 0.35), color)
-		attach(folder, torso, s, CFrame.new(side * (torso.Size.X / 2 + 0.05), torso.Size.Y / 2, 0))
-	end
-end
-
-function builders.entranceMask(char, folder, color)
-	local head = findPart(char, { "Head" })
-	if head then
-		local band = newPart("MaskBand", Vector3.new(1.3, 0.4, 0.14), color)
-		band.Transparency = 0.15
-		attach(folder, head, band, faceOffset(head, 0.12) * CFrame.new(0, 0, -0.03))
-	end
-end
-
 local function categoryColor(loadout, categoryId)
 	local entry = LoadoutTypes.getColor(categoryId, loadout[categoryId])
 	return entry and entry.color or Color3.new(1, 1, 1)
 end
 
--- full = true で入場ガウン・入場マスクも出す（入場シーン・ロッカールームの確認）
-function GearService.apply(player, full)
-	if full ~= nil then
-		fullMode[player] = full
-	end
+-- 戦闘装備（グローブ・キックパンツ・アンクル・モンコン）を体に付け直す。見た目だけ
+function GearService.apply(player)
 	local char = player.Character
 	local data = PlayerData.get(player)
 	if not char or not data then
@@ -151,32 +122,12 @@ function GearService.apply(player, full)
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
-		if cat.group == "fight" or fullMode[player] or keepEntrance[player] then
-			local build = builders[cat.id]
-			if build then
-				build(char, folder, categoryColor(data.loadout, cat.id))
-			end
+		local build = builders[cat.id]
+		if build then
+			build(char, folder, categoryColor(data.loadout, cat.id))
 		end
 	end
 	folder.Parent = char
-end
-
--- 入場のあとの選択（FR-5.10）。true なら入場ガウン・マスクのまま、false なら戦闘装備だけ（既定）
-function GearService.setKeepEntrance(player, keep)
-	local value = keep and true or nil
-	if keepEntrance[player] == value then
-		return
-	end
-	keepEntrance[player] = value
-	GearService.apply(player)
-end
-
--- すでに同じ表示なら何もしない（部品を作り直さない）
-function GearService.setFull(player, full)
-	if (fullMode[player] or false) == full then
-		return
-	end
-	GearService.apply(player, full)
 end
 
 local function onCharacterAdded(player, char)
@@ -184,7 +135,7 @@ local function onCharacterAdded(player, char)
 	char:WaitForChild("Head", 10)
 	task.wait(0.4)
 	if player.Character == char then
-		GearService.apply(player, false) -- リスポーン後は戦闘装備だけ（ロッカーを開いたまま死んでも残さない）
+		GearService.apply(player)
 	end
 end
 
@@ -203,10 +154,6 @@ function GearService.init()
 	end
 	PlayerData.Loaded:Connect(function(player)
 		GearService.apply(player)
-	end)
-	Players.PlayerRemoving:Connect(function(player)
-		fullMode[player] = nil
-		keepEntrance[player] = nil
 	end)
 end
 

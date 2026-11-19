@@ -119,3 +119,7 @@ openclaw（隣のリポジトリ `../openclaw/`）側の制約: `docs/game/小5�
 6. **Play 既定**（上の表）: Play すると**図面ベースのジムのリングの南**に出る（`GYM_PLAN.SPAWN_HERE=true`）。同じワールドに旧ロビー（シャドー・バッグ・入場）もあり、ボタンで行ける。`WORLD_CLUSTER` の `ENABLED`・`SPAWN_IN_CLUSTER` は `SPAWN_HERE=false` のときだけ効く。
 7. **土曜（2026-11-21）**: 旧体験を見せる＝既定のまま（`LEGACY_LOBBY=true`）。旧ロビーだけにしたいとき `ENABLED=false`、ジムだけにしたいとき `LEGACY_LOBBY=false`。
 8. **P1-SMASH-001 の人間待ちは推奨案で反映済み**（文言は現状維持・リング 40 studs 超で FightReady OFF・「ロビーへ」は出現場所に合わせる）。残りは凍結 47/48 の正しいモンコン文言の確認と、次 id（P1-MOTION-001 推奨）の選択。詳細は `progress.md` 先頭。
+
+## 撤去（2026-11-19）
+
+- 人間の指示で、旧ロビー・入場・シャドー・パワーバッグを撤去した（`progress.md` 参照）。遊びは図面ベースのジムの「たたかい・試合・コーチ」のみ。ロッカーは残し、入場ガウン・マスクは外した。解禁は試合を 1 回終えると。Cluster 版（`SPAWN_HERE=false` の代替）は残してある。

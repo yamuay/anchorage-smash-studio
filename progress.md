@@ -3,6 +3,44 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## 年齢アンケートの回答後 — Claude 2026-11-19 09:42
+
+- 人間が年齢レーティングのアンケートに回答。API で読むと `ageRating` が `AGE_RATING_13_PLUS` → **`AGE_RATING_UNSPECIFIED`**（Roblox の判定待ち）。説明文は体験にも反映された。公開範囲は `PRIVATE` のまま。
+- 次: レーティングの確定を読み直す → 9+ 以下ならスマホで確認・看板の法務確認 → 人間が「公開してよい」と言ったら `PUBLIC` に切り替える。
+
+## Open Cloud の権限が付いた — 体験の設定を更新 — Claude 2026-11-19 09:38（人間「権限変更したので確認して」）
+
+- **更新できた（読み直して確認）**: ボイスチャット **OFF**（`voiceChatEnabled=false`）／VR **OFF**（`vrEnabled=false`）／体験名・プレース名 **`SMASH STUDIO v0.1 r60`**（保存バージョン 60）／説明文（**プレース側** `places/99163873058291` の `description` に設定した。体験側の `description` は API では空のまま返るが、説明は入り口のプレースのもの）。
+- **まだ**: **年齢レーティングは `AGE_RATING_13_PLUS` のまま**（API では変えられない。人間が Creator Hub「公開設定 → コンテンツのレーティング」のアンケートをやり直す）／**公開範囲は `PRIVATE`**（レーティングが 9+ 以下になり、スマホで確認し、保護者向け看板の文面の法務確認が済んでから PUBLIC にする。権限はあるので、人間が OK と言えば私が切り替えられる）。
+- 保存のたびの `r{N}` 更新（`place-title-revision-bump`）は、今後できる。
+
+## 「APIサービスを有効化しました」の確認 — Claude 2026-11-19 09:28
+
+- **Studio の Play で、保存データ（DataStore）が使えるようになったことを確認**: 起動時の「保存データを読めません」の警告が消えた。サーバー内で `GetAsync` が成功・ゲーム内の保存データが読み込まれた（`clears=0`・グローブ `red`＝初期値）。使い捨てのキー（`u_probe_roundtrip_delete_me`）で書き込み → 読み込み → 削除もすべて成功（本物の保存データには触れていない）。これで Studio でも解禁（`clears`）・ロッカーの選択が保存・復元される。
+- **注意**: この設定は Studio からも**本番と同じ DataStore**（`SmashStudioProfile_v1`）に読み書きする。作成者のアカウントで Studio や実機を遊ぶと、そのアカウントの保存データ（試合を終えた回数・選んだ色）が本番に残る。公開前に「はじめて遊ぶ子」の状態を見たいときは、別のテスト用アカウントを使うか、最初の状態に戻したいときは私に言ってほしい（そのアカウントのキー `u_<UserId>` を消せる）。
+
+## 子どもたちに公開できるようにする — Claude 2026-11-19 08:47（人間「子どもたちに公開できるように修正して」）
+
+- **place の設定を直して保存（保存バージョン 60）**: 自由チャットを place の保存設定でも無効に（ChatWindow・InputBar・BubbleChat を Enabled=false・`CreateDefaultTextChannels=false`・`CreateDefaultCommands=false`。以前は保存された設定が Enabled=true で、実行時のスクリプトだけが止めていた）。Play で TextChannel が 0・試合が従来どおり動くことを確認。
+- **コードの安全点検**: HttpService・MarketplaceService・TeleportService・外部 URL・課金・効果音は無い（grep で確認）。
+- **私にはできない（権限・人間の操作）**: ボイスチャットを OFF にする（`universe:write` が未許可・API は拒否された）／説明文を書く（同上）／**年齢レーティングを 13+ からやり直す**（Creator Hub のアンケート・API では変えられない）／公開範囲を PUBLIC にする（外に出る変更なので人間が決める）／プレース名 `r60`（`universe.place:write` が未許可）。
+- **`docs/PUBLISH_CHECKLIST.md`** を作成: 済んだこと・Creator Hub での操作（年齢レーティング・ボイス OFF・公開範囲・説明文・端末・サムネイル）・MCP Permissions・説明文の案・アンケートの答えの目安・公開直前の最終確認。
+
+## 本番配置（Roblox へ保存）— Claude 2026-11-19 08:32（人間「オッケーです。本番配置してスマホから遊べるようにして」）
+
+- **保存**: 保存前の点検（一時スクリプトの取り残しなし・凍結値 180 秒/ストック 3/FFA 2〜4・GymProps テンプレートあり・Edit 側が最新）→ `save_place` で **Saved（保存バージョン 59）**。プレース名の `r59` への更新は Open Cloud の `universe.place:write` が未許可で**できなかった**（名前は `SMASH STUDIO v0.1` のまま）。
+- **体験の設定（Open Cloud で読んだ）**: `visibility: PRIVATE`（非公開）・`ageRating: AGE_RATING_13_PLUS`・`voiceChatEnabled: true`・`mobileEnabled/tabletEnabled/desktopEnabled: true`・`consoleEnabled: false`・`vrEnabled: true`・`description` が空。
+- **スマホで遊べるか**: 体験の作成者のアカウントなら、**非公開のままでもスマホの Roblox アプリで遊べる**（ホーム → 自分の体験）。公開はまだ。操作はスマホの画面ボタン（ジャブ・キック・スマッシュ）で成立する設計（Studio のエミュレータでの実機相当の確認は未）。
+- **公開（人間の判断・操作が要る）**: ①公開範囲を PUBLIC にする（`universe:write` が未許可・Creator Hub で可）②**年齢レーティングが 13+ のまま**（対象は小学 4〜6 年生。13 歳未満は 13+ の体験を遊べない。Creator Hub のアンケートをやり直す必要があり、API では変えられない）③**ボイスチャットが ON**（「チャット・課金・広告なし」の約束・SAFETY-001 と食い違う。OFF 推奨）④説明文が空⑤法務の確認（保護者向け看板の文面・Config.PARENT_SIGN_TEXT。人間の公開前タスク）。
+
+## 旧ロビー・入場・シャドー・パワーバッグの撤去 — Claude 2026-11-19 08:10（人間「初期実装のロビー、入場、シャドウ、パワーバッグは外してしまってよいです。ハーネス体制で実装＆レビューして」）
+
+> `passes` は未変更。実装 → 独立レビュー → 修正 → Play 確認まで済み。
+
+- **撤去**: `ShadowStudio`・`EntranceShow`・`BagGame`・`LobbyShell`（サーバー）／`EntranceUI`・`BagUI`・`ShadowUI`（クライアント）／`WorldBuilder` の旧ロビー本体／Remote 6 つ（SkipShow・BagHit・ShadowStep・ShowEvent・BagEvent・ShadowEvent）／`Config` の WORLD・SHOW・BAG・SHADOW・COACH_LINES・EMOTES・ロビー用照明・LEGACY_LOBBY・SPAWN_IN_CLUSTER／`Hud` の 20 秒チュートリアル・ビーム・入場の招待・「ロビーへ」。残した: 図面ベースのジム・ロッカー・たたかい/試合/コーチ/モンコン・俯瞰カメラ・結果画面・打撃の動き。Cluster 版は `SPAWN_HERE=false` の代替として残した（ご指示は「初期実装」の分だったため）。
+- **独立レビュー**: major 1・minor 5・nit 5。直した: **major: 解禁が進まない**（`clears` を増やすのが BagGame/ShadowStudio だけだった → 新しい子が色を一生解禁できない）→ 推奨案で **試合（コーチとの練習も）を 1 回終えると解禁**（`PlayerData.addClear`・「あたらしい そうび： …」のお知らせ・ロックの文言を「しあいで かいほう」）。確認: 試合後 clears 0→1・ピンクのグローブが選べる／入場ガウン・マスクを外した（`LoadoutTypes`・`GearService`・ロッカーのタブ。`lockerOpen/Close` の送信と GearService の fullMode も不要になり削除）／ロッカーを試合中（モンコン ON）には開けない／ジムが置けない設定のとき簡易の床と出現場所を置く／「あそびかた」を閉じるボタンつきの画面（`Config.HELP_UI`・5 行・画面の割合）に／死んだ分岐・未使用の Config（ALLOW_FALLBACK_STRIKE_BUTTONS・CombatMotionConfig.KEYS・TITLE・NORMAL_WALK_SPEED）・未使用の local・古いコメントを整理／SPEC・DESIGN・SAFETY_MATRIX・HANDOFF に撤去の記録。残した（理由）: `PlayerState`（今は常に lobby。判定は将来の状態のために残した）・保存データの `introSeen`。
+- **Studio 確認**: 世界はジムだけ・出現場所 1 つ・下のボタンは「ロッカー」のみ・ロッカーが開く・練習（コーチ）の試合が始まる・試合後に解禁・「あそびかた」の画面が読める・新しいエラーなし。最初の Play は Rojo の同期が反映される前で古い構成が見えたが、Edit 側が更新済みなのを確認してやり直した。
+
 ## 「全部推奨で進めてよい」— P1-MOTION-001・P1-SMASH-005・GYM-006 の残り — Claude 2026-11-19 01:05（人間「全部推奨で進めてよいです」）
 
 > `passes` は未変更（人間の Play 確認後だけ）。

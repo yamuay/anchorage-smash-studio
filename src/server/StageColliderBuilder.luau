@@ -3,7 +3,6 @@
 -- ゲームロジック（ヒット判定・リングアウト・Ready）は P1-SMASH-* の担当で、ここには書かない。
 -- Config.WORLD_CLUSTER.ENABLED が true のときだけ WorldBuilder から呼ばれる。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -101,17 +100,7 @@ local function buildSpawn(root)
 	spawn.Size = Vector3.new(6, 1, 6)
 	spawn.Neutral = true
 	spawn.Duration = 0
-	-- 旧ロビーを作らないとき（WorldBuilder が Workspace の属性 LegacyLobbyActive=false にする）は、常にジムの入口に出る。
-	-- 旧ロビーも作るとき（LEGACY_LOBBY=true）は SPAWN_IN_CLUSTER=true のときだけジムの入口に出て、旧ロビーのスポーン（LobbySpawn）を止める
-	local legacyActive = Workspace:GetAttribute("LegacyLobbyActive") ~= false
-	local here = (not legacyActive) or K.SPAWN_IN_CLUSTER == true
-	spawn.Enabled = here
-	if here then
-		local oldSpawn = root:FindFirstChild("LobbySpawn")
-		if oldSpawn and oldSpawn:IsA("SpawnLocation") then
-			oldSpawn.Enabled = false
-		end
-	end
+	spawn.Enabled = true -- 旧ロビー（LobbySpawn）は撤去済み。ジムの入口に出る
 	local pos = toStuds(K.SPAWN_M)
 	-- Unity の Yaw 0° は +Z を向く。Roblox の SpawnLocation は -Z が前なので 180° 回す
 	spawn.CFrame = CFrame.new(pos.X, pos.Y + 0.5, pos.Z) * CFrame.Angles(0, math.pi, 0)
