@@ -3,6 +3,23 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## META-2026-11-19-DOC — ドキュメント同期・独立レビュー更新 — Claude 2026-11-19 17:40（Cursor レビュー反映）
+
+> `passes` は未変更（feature_list の `META-2026-11-19-DOC` も false）。凍結値（180 秒・ストック 3・ジャブ 6/8 ほか）・`KB_SCALE`・`REACH` は変えていない。PUBLIC・`save_place` はしていない。
+
+- **ドキュメント同期**: `HANDOFF.md`（Play 既定表を現状に・`LEGACY_LOBBY`/`SPAWN_IN_CLUSTER` は撤去と明記・次の一手を更新）／`docs/SPEC.md`（MVP を「ジム単体スマブラ」に読み替え・シャドー/バッグ/入場/旧ロビーは撤去・deferred・画面遷移を現状に・§8 の旧値は履歴・§8-SMASH は維持）／`docs/DESIGN.md`（モジュール表と Remotes 表を `src/`・`Main.server` と一致: Remote 9 本・`RequestAction` は `sync` だけ・`Ui` は `notice` だけ）。`feature_list.json`: `META-2026-11-19-DOC` を追加し、撤去済みの P1-BAG-001/002・P1-SHADOW-001・P1-ENT-001/002・P0-GEAR-003・P0-LOBBY-001/002 に `notes`（id は残した）。
+- **独立レビュー**（文脈なしのサブエージェント）: overall **conditional**。major 1・minor 8・nit 4。結果は `review_feedback/latest.json` と `docs/REVIEW_2026-11-19_P1-SMASH-002-004.md`。七観点・B1〜B6 は pass。
+- **直した major（コードで実在を確認）**: ふっとんでいる最中にモンコンを外すとリングアウト（ストック減り・手柄）をよけられた → ふっとばされた直後 2 秒は外した人も見張る（`SmashCombatService.pendingOut`）。ソロ Play（コーチのスマッシュ直後に外す）でストック 3→2 を確認。**直していない**: 退出→再入室でストックが戻る件・minor 8 件（`finish()` の例外安全・ふっとびの上限など。レビュー md に一覧）。
+- **整理**: `PlayerState` を削除（実使用は常に true のガード 8 箇所だけ・挙動は変えない）。SPEC の「8 秒後」を実装の 10 秒に。
+- **検証**: `rojo build` PASS。Studio MCP ソロ Play: ジム出現・モンコン台・Remote 9 本・サーバー起動・エラーなし（`ContentId rbxassetid://203785492` の警告はリポ外の ID）。**2 人の試合は Studio MCP では未確認（人間が必須）**。
+- **変更ファイル**: HANDOFF.md・docs/SPEC.md・docs/DESIGN.md・feature_list.json・review_feedback/latest.json・docs/REVIEW_2026-11-19_P1-SMASH-002-004.md・progress.md・src/server/SmashCombatService.luau・FightReadyService.luau・SmashMatchService.luau・Main.server.luau・（削除）PlayerState.luau。
+- **人間が Play で見る 5 項目**:
+  1. **Local Server 2 人以上の試合（必須）**: 2 人ともモンコンを着けると 180 秒が始まり、ジャブ/キック/スマッシュでふっとばし合える・リングアウトでストックが減る・ストック 0 は観戦席で待つ・タイムアップで結果の画面（順位・もういちど）が出る。**ふっとんでいる最中にモンコンを外してもストックが減る**ことも試す（今回の修正）。
+  2. **KB の感触**: ジャブ/キック/スマッシュのふっとび距離が小さいジムで気持ちよいか（4 人だと窮屈か）。メモを貼れば BRUSHUP で `KB_SCALE`/`REACH`/`COOLDOWN` だけ調整する。
+  3. **UI の重なり**: 右のたたかいパネルとお知らせ・結果画面・「あそびかた」「とうほう」ボタン（狭い画面・スマホ横向き）。
+  4. **1 人でコーチ練習**: モンコンを着けて 3 秒でコーチが出る・結果で「ナイスファイト！」・試合を 1 回終えると「あたらしい そうび」が解禁される（ロッカー）。
+  5. **観戦と退出**: ストック 0 の人が観戦席で歩けて攻撃・被弾なしか（固定にするかは人間判断）・試合中に退出→再入室したときの様子。
+
 ## 年齢アンケートの回答後 — Claude 2026-11-19 09:42
 
 - 人間が年齢レーティングのアンケートに回答。API で読むと `ageRating` が `AGE_RATING_13_PLUS` → **`AGE_RATING_UNSPECIFIED`**（Roblox の判定待ち）。説明文は体験にも反映された。公開範囲は `PRIVATE` のまま。

@@ -13,7 +13,6 @@ local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 
 local FightReadyService = require(script.Parent.FightReadyService)
-local PlayerState = require(script.Parent.PlayerState)
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local LoadoutTypes = require(Shared.LoadoutTypes)
@@ -216,8 +215,8 @@ local function finish(token)
 			end
 		end
 		FightReadyService.setReady(player, false) -- 試合が終わったらモンコンを外す
-		-- 観戦席から出現場所へ戻す。ただし、lobby 以外の状態の人は動かさない（今は無い）
-		if eliminated[player.UserId] and player.Character and PlayerState.get(player) == "lobby" then
+		-- 観戦席から出現場所へ戻す
+		if eliminated[player.UserId] and player.Character then
 			local sp = Arena.spawnPosition()
 			if sp then
 				player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))

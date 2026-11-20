@@ -7,21 +7,23 @@
 ```yaml
 phase: implementation        # requirements → requirements_frozen → implementation → review → playtest
 requirements_frozen: true    # G1 2026-11-18 + G1b SMASH 凍結（Obsidian 47 → SPEC FR-2C・§8-SMASH）
-last_updated: 2026-11-18T23:10
+last_updated: 2026-11-19T17:00
 implementation_track: asset-first
 ```
 
-### Play 既定（人間の決定 2026-11-18 夜）
+### Play 既定（人間の決定。2026-11-19 の撤去後の現状・コードの真実は `Config.luau` と `Main.server.luau`）
 
 | 項目 | 値 | 意味 |
 |------|-----|------|
-| `WORLD_CLUSTER.ENABLED` | **true** | Cluster ジム（GymLobby・コライダー・FightReady） |
-| `WORLD_CLUSTER.LEGACY_LOBBY` | **true** | **旧ロビーも作る**（シャドー・パワーバッグ・入場・従来 HUD ボタン） |
-| `WORLD_CLUSTER.SPAWN_IN_CLUSTER` | **true** | **出現はジム入口**（旧ロビー床に出ない） |
-| `SMASH.SHOW_READY_HIGHLIGHT` | **true** | FightReady 時の **ゴールド輪郭を残す** |
-| `GYM_PLAN.SPAWN_HERE` | **true**（GYM-005・人間が推奨案で進める指示 2026-11-18） | **図面ベースのジムが遊ぶ場所**。出現はリングの南の床・FightReady/モンコン台はそのリング・Cluster 版（z=400）は作らない。旧ロビーは残り、HUD のボタンで行ける。`false` で従来（旧ロビー＋Cluster 版） |
+| `GYM_PLAN.ENABLED` | **true** | 図面ベースのジム（GymShell・GymProps・GymLights・GymArena）を ORIGIN z=800 に置く |
+| `GYM_PLAN.SPAWN_HERE` | **true** | **図面ベースのジムが遊ぶ場所**。出現はリングの南の床・FightReady／モンコン台／ふっとび判定の基準はそのリング。`false` にすると Cluster 版（`WORLD_CLUSTER`・z=400）が遊ぶ場所になる（代替として残してある） |
+| `WORLD_CLUSTER.ENABLED` | true（`SPAWN_HERE=true` のときは Cluster 版を**作らない**） | `SPAWN_HERE=false` のときだけ効く代替。ジム設計の台帳（Vault 48）として座標を残している |
+| `SMASH.SHOW_READY_HIGHLIGHT` | **true** | FightReady 時のゴールド輪郭を残す（人間の決定） |
+| `LEGACY_LOBBY`・`SPAWN_IN_CLUSTER` | **撤去 2026-11-19**（Config から削除済み） | 旧ロビー（シャドー・パワーバッグ・入場・従来 HUD ボタン）ごと撤去。**戻さない**（人間の決定） |
+| `SMASH.COMBAT.KB_SCALE` | 1.6 | 遊び心地の調整用（凍結外）。**人間の Play 結果が出るまで数値を変えない**。REACH も同様 |
+| 公開 | **PRIVATE** | 年齢レーティング・PUBLIC は Creator Hub／人間（Claude は PUBLIC にしない） |
 
-土曜で「旧ロビーだけ」にしたいとき: `ENABLED=false`（従来どおり）または `SPAWN_IN_CLUSTER=false` で旧スポーン。
+現在の遊び: Play → 図面ジムのリングの南に出る → リング脇の緑ボタンでモンコン（FightReady）→ 2 人以上で 180 秒の試合（FFA 2〜4・ストック 3）／1 人なら 3 秒でコーチと練習 → 結果の画面 → 装備の解禁（試合を 1 回終えると）。下のボタンは「ロッカー」「あそびかた」「とうほう」。観戦席（ストック 0 の人）は歩けて、攻撃・被弾はなし。
 
 | ゲート | 状態 | 署名 |
 |---|---|---|
@@ -29,7 +31,7 @@ implementation_track: asset-first
 | G1 REQUIREMENTS_FROZEN | **承認済**（2026-11-18。`progress.md`「G1 承認記録」・Vault 39 リビジョン 6） | 人間 |
 | G1b SMASH 凍結 | **承認済**（2026-11-18。Vault `47_スマブラ型_実装前凍結仕様` リビジョン 2） | 人間 |
 | G2 IMPLEMENTATION_READY | **達成**（`ENV_SETUP`・`assets/`・`rojo build`・**Studio MCP 接続**・`studio_id` 記入済） | 人間+Cursor 2026-11-18 |
-| G3 REVIEW_PASS | Cursor CL-2 PASS。**MCP Play**で #1〜3・DataStore OFF OK（`docs/PLAYTEST_MCP_2026-11-18.md`）。入場・実機は人間 | Cursor 2026-11-18 |
+| G3 REVIEW_PASS | 2026-11-18 の MCP Play は旧ロビー時点（`docs/PLAYTEST_MCP_2026-11-18.md`・歴史）。**2026-11-19 の現状**は独立レビュー（`docs/REVIEW_2026-11-19_P1-SMASH-002-004.md`）＋ Studio MCP ソロ Play。**2 人以上の Local Server 試合・スマホ実機は人間** | Claude 2026-11-19 |
 | G4 PLAYTEST_OK | 未達 | 人間 |
 
 ### G1 前倒しの記録
@@ -39,14 +41,14 @@ implementation_track: asset-first
 - 2026-11-18: **G1 正式承認**（人間指示・チャット）。SPEC §8 を MVP 凍結値とする。Vault 39 FR-2A.1 を 9 ステップ定義に追随（リビジョン 6）。
 - **G1 の外に残すもの**: Studio Play・rojo build（G2/G3）、保護者看板の法務確定、音声 ID、Creator Dashboard 通報説明、Creator の年齢設定。§8 **#2 CD 0.8 秒は人間凍結済**（2026-11-18）。#1 近接・#6 クリア点・シャドー体感は Play で微調整可（Config のみ）。
 - `feature_list.json` の `passes` はすべて `false` のまま。Studio での Play 確認は人間が行う。
-- 2026-11-18: 設計が変わった（Obsidian 43「Cluster 体験パリティ設計」）。MVP は SHADOW STUDIO と POWER BAG（SandbagGame.cs パリティ）。SMASH 対戦は Phase 2。`feature_list.json` は 41 の新しい一覧（P1-BAG-001/002・P1-SHADOW-001）に差し替え、実装をやり直した。
-- **2026-11-18 G1b**: スマブラ対戦を最優先。凍結正本 `obsidian/…/47_スマブラ型_実装前凍結仕様.md`。Claude は **P1-SMASH-001 から 1 id ずつ**。M1 ではバッグ・シャドー・ロッカーに触れない。受入は **2 Body Play / MCP**。
+- 2026-11-18（歴史・**2026-11-19 に撤去**）: Obsidian 43 の MVP は SHADOW STUDIO と POWER BAG だったが、G1b でスマブラ対戦が最優先になり、2026-11-19 に旧ロビーごと撤去した。今の MVP は**ジム単体のスマブラ**（`docs/SPEC.md` 冒頭）。
+- **2026-11-18 G1b**: スマブラ対戦を最優先。凍結正本 `obsidian/…/47_スマブラ型_実装前凍結仕様.md`。Claude は **P1-SMASH-001 から 1 id ずつ**。受入は **2 Body Play / MCP**（2 人 Local Server）。
 
 ### 設計の引き継ぎ（人間の決定 2026-11-18 夜）
 
 - **設計も Claude が担当する**。設計図面 `ANCHORAGE-Nagahama_20210803.pdf` を正本に、リアルなジムを素材から作って配置し、そこで遊ぶスマブラの設計・実装・レビュー・ブラッシュアップを進める。
 - 設計正本: Vault `アンカレ・スマブラ/要件_設計/` の **52（ジム設計図面起点）・53（引き継ぎ・ジム版スマブラ・ハーネス）**。リポ: `assets/design/gym_plan.json`・`docs/GYM_FLOORPLAN_SPEC.md`。**建築の寸法は図面が正**（Vault 48 の Cluster 版は対戦ルール・UI・ST-B の台帳として有効）。
-- バックログ: `GYM-001`（設計データ化）・`GYM-002`（躯体・独立レビュー pass）は完了、`GYM-003`（照明）・`GYM-004`（設備プロップ）は完了（独立レビュー fail→修正済み）、`GYM-005`（配置統合・子どもが喜べる遊び）は実装済みで独立レビュー待ち → `GYM-006` 品質。`P1-SMASH-002`（たたかい）・`003`（試合）・`004`（俯瞰カメラ・結果画面・コーチダミー）は 2026-11-19 の人間の指示で実装済み（独立レビュー・Studio 確認済み・`passes` は人間の Play 確認後）。図面ベースのジムは `Config.GYM_PLAN`（ORIGIN z=800・`SPAWN_HERE` 既定 **true**）。**Rojo のプラグインは Studio で Connect し直す必要がある**（サーバーが一度止まり、私が起動し直したため。`progress.md` GYM-005 参照）。
+- バックログ: `GYM-001`〜`GYM-005`（設計データ・躯体・照明・設備プロップ・配置統合）は実装済み（`passes` は人間の Play 後）。`GYM-006`（質感・未配置設備）は見送り（遊びの面白さに効かないため・人間が気になったら指示）。`P1-SMASH-002`（たたかい）・`003`（試合）・`004`（俯瞰カメラ・結果画面・コーチダミー）・`P1-MOTION-001`（打撃の動き）は 2026-11-19 の人間の指示で実装済み（独立レビュー・Studio 確認済み・`passes` は人間の Play 確認後）。図面ベースのジムは `Config.GYM_PLAN`（ORIGIN z=800・`SPAWN_HERE` 既定 **true**）。Rojo のプラグインは、Rojo サーバーが止まったときは Studio で Connect し直す（`progress.md` GYM-005 参照）。
 - **レビューは独立させる**（同じモデルが設計と実装を兼ねるため）: 文脈を渡さない別エージェントがコードと設計ノートだけを読み、`review_feedback/latest.json` に書く。`passes: true` は人間の Play 確認後のみ（変わらず）。
 
 ## 編集権限表
@@ -106,20 +108,16 @@ openclaw（隣のリポジトリ `../openclaw/`）側の制約: `docs/game/小5�
 - 実装の真実: このリポジトリ（Git）。
 - Obsidian と `docs/SPEC.md` の二重正本を曖昧にしない。食い違ったら人間に確認する。
 
-## 次の一手（2026-11-18 素材起点）
+## 次の一手（2026-11-19 更新・撤去後）
 
-正本: Obsidian `アンカレ・スマブラ/要件_設計/49_素材起点_アンカレ・スマブラ実装設計.md`  
-リポ短縮: `docs/ASSET_FIRST_PIPELINE.md`
+正本: Vault `アンカレ・スマブラ/要件_設計/` の 53（rev 4）・54。リポ: `docs/REVIEW_2026-11-19_Cursor_実装状況.md`・`docs/REVIEW_2026-11-19_P1-SMASH-002-004.md`・`progress.md` 先頭。
 
-1. **Claude**: **AST-MAT-001** → **AST-LIT-201** → MESH-101/102 → **AST-STU-201** → **AST-INT-201**
-2. プロンプト: `harness/PROMPT_CL_ASSET_ST_A.md`
-3. **Claude**: `41` **CL-1** → **P1-SMASH-001**〜004（AST-INT-201 後。G1b 不変）
-4. **Cursor**: 各 AST / SMASH 後に **C-2**（七観点 + 49_ 素材観点 A1〜A7）
-5. **人間**: Studio Play・G3 承認（SMASH M1 完了には **AST-STU-201** 必須）
-6. **Play 既定**（上の表）: Play すると**図面ベースのジムのリングの南**に出る（`GYM_PLAN.SPAWN_HERE=true`）。同じワールドに旧ロビー（シャドー・バッグ・入場）もあり、ボタンで行ける。`WORLD_CLUSTER` の `ENABLED`・`SPAWN_IN_CLUSTER` は `SPAWN_HERE=false` のときだけ効く。
-7. **土曜（2026-11-21）**: 旧体験を見せる＝既定のまま（`LEGACY_LOBBY=true`）。旧ロビーだけにしたいとき `ENABLED=false`、ジムだけにしたいとき `LEGACY_LOBBY=false`。
-8. **P1-SMASH-001 の人間待ちは推奨案で反映済み**（文言は現状維持・リング 40 studs 超で FightReady OFF・「ロビーへ」は出現場所に合わせる）。残りは凍結 47/48 の正しいモンコン文言の確認と、次 id（P1-MOTION-001 推奨）の選択。詳細は `progress.md` 先頭。
+1. **人間**: **Local Server 2 人以上で試合を Play**（KB の感触・UI の重なり・観戦席・4 人の窮屈さ）。メモをチャットに貼る → 別セッション `BRUSHUP-2026-11-19`（`harness/PROMPT_CL_2026-11-19_DOC_SYNC.md` 末尾。`KB_SCALE`／`REACH`／`COOLDOWN` と 2 人目参加時の案内 1 文だけ）。
+2. **人間（公開前）**: 年齢レーティング（Creator Hub アンケート）・スマホ実機 UI・保護者看板の法務確認。Claude は PUBLIC にしない（`docs/PUBLISH_CHECKLIST.md`）。
+3. **人間**: 観戦席の歩行を「このまま歩ける」か「固定」にするか（現状は歩ける・攻撃被弾なし）。
+4. **Claude（指示があれば）**: `P1-SMASH-005`（ST-B ジオラマ。Studio 計測の実測値が要る）・`GYM-006`（質感）。**勝手には進めない**。
+5. `passes: true` は人間が Play 確認したあとだけ（変わらず）。
 
 ## 撤去（2026-11-19）
 
-- 人間の指示で、旧ロビー・入場・シャドー・パワーバッグを撤去した（`progress.md` 参照）。遊びは図面ベースのジムの「たたかい・試合・コーチ」のみ。ロッカーは残し、入場ガウン・マスクは外した。解禁は試合を 1 回終えると。Cluster 版（`SPAWN_HERE=false` の代替）は残してある。
+- 人間の指示（「初期実装のロビー、入場、シャドウ、パワーバッグは外してしまってよいです」）で、旧ロビー・入場・シャドー・パワーバッグを撤去した（`progress.md` 参照）。遊びは図面ベースのジムの「たたかい・試合・コーチ」のみ。ロッカーは残し、入場ガウン・マスクは外した。解禁は試合を 1 回終えると。Cluster 版（`SPAWN_HERE=false` の代替）は残してある。

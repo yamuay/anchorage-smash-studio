@@ -16,7 +16,6 @@ local Arena = require(Shared.Arena)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local FightReadyService = require(script.Parent.FightReadyService)
-local PlayerState = require(script.Parent.PlayerState)
 local BodyMotion = require(script.Parent.BodyMotion)
 
 local C = Config.SMASH.COMBAT
@@ -29,6 +28,7 @@ local lastAttack = {} -- [player] = os.clock()
 local immuneUntil = {} -- [player] = os.clock()
 local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
 local onMat = {} -- [player] = true（FightReady のままマットの上に乗った）
+local pendingOut = {} -- [player] = true（ふっとばされた直後にモンコンを外した人。CREDIT_WINDOW のあいだだけリングアウトを見張る）
 local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古いものに邪魔されないように）
 local matPart = nil
 local matSearchedAt = -math.huge -- 見つからなかったとき、次に探すまでの待ち
@@ -222,8 +222,8 @@ end
 
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
 local function resolveHit(attacker, technique)
-	if not ready(attacker) or PlayerState.get(attacker) ~= "lobby" then
-		return -- 動きの間に lobby 以外の状態になっていたら当てない（今は PlayerState は常に lobby）
+	if not ready(attacker) then
+		return -- 動きの間にモンコンを外していたら当てない
 	end
 	if not onMat[attacker] then
 		return -- マットの外（リングの脇）からは当てられない。リングアウトのない安全地帯にしない
@@ -236,7 +236,7 @@ local function resolveHit(attacker, technique)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
 	local now = os.clock()
 	for _, victim in ipairs(FightReadyService.readyPlayers()) do
-		if victim ~= attacker and onMat[victim] and PlayerState.get(victim) == "lobby" and (immuneUntil[victim] or 0) <= now then
+		if victim ~= attacker and onMat[victim] and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
@@ -371,14 +371,24 @@ local function ringOut(victim)
 	sendStats(victim)
 end
 
--- FightReady の人がマットから出たかを見張る
+-- FightReady の人（と、ふっとばされた直後にモンコンを外した人）がマットから出たかを見張る
 local function checkRingOut()
 	local now = os.clock()
-	for _, player in ipairs(FightReadyService.readyPlayers()) do
+	local watched = FightReadyService.readyPlayers()
+	for player in pairs(pendingOut) do
+		local hit = lastHitBy[player]
+		if (isRealPlayer(player) and player.Parent == nil) or not hit or now - hit.t > C.CREDIT_WINDOW then
+			pendingOut[player] = nil -- 見張る時間が過ぎた（逃げられなかった）。印を消す
+			if player:GetAttribute("FightReady") ~= true then
+				onMat[player], lastHitBy[player] = nil, nil
+			end
+		elseif not table.find(watched, player) then
+			table.insert(watched, player) -- ふっとんでいる最中にモンコンを外した人も、窓のあいだは見張る（外してリングアウトをよける対策）
+		end
+	end
+	for _, player in ipairs(watched) do
 		local hrp = rootOf(player)
-		if PlayerState.get(player) ~= "lobby" then
-			onMat[player], lastHitBy[player] = nil, nil -- lobby 以外の状態になった（今は無い）。リングアウトにしない
-		elseif hrp then
+		if hrp then
 			local inside, top = matBounds(hrp.Position, 0)
 			if inside ~= nil then
 				if inside and hrp.Position.Y >= top then
@@ -402,7 +412,12 @@ end
 local function watchPlayer(player)
 	-- モンコンを着けたらゲージは 0 から（S3）。外したら乗っていた印を消す
 	player:GetAttributeChangedSignal("FightReady"):Connect(function()
-		if player:GetAttribute("FightReady") == true then
+		local hit = lastHitBy[player]
+		local flying = onMat[player] and hit ~= nil and os.clock() - hit.t <= C.CREDIT_WINDOW -- ふっとばされた直後（窓のあいだ）
+		if flying then
+			pendingOut[player] = true -- モンコンの付け外しでリングアウト・ゲージをよけられないようにする（ゲージ・印はそのまま）
+			sendStats(player)
+		elseif player:GetAttribute("FightReady") == true then
 			statsOf(player).gauge = 0
 			onMat[player] = nil
 			lastHitBy[player] = nil
@@ -422,9 +437,6 @@ function SmashCombatService.init()
 	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId)
 		if typeof(technique) ~= "string" or C.DAMAGE[technique] == nil or not CombatMotionConfig.isGesture(gestureId) then
 			return -- 許可リスト以外は捨てる
-		end
-		if PlayerState.get(player) ~= "lobby" then
-			return
 		end
 		if not ready(player) then
 			noticeLimited(player, T.notice_need_ready)
@@ -449,6 +461,7 @@ function SmashCombatService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
+		pendingOut[player] = nil
 	end)
 end
 

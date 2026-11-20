@@ -8,7 +8,6 @@ local Remotes = require(Shared.Remotes)
 
 local Server = script.Parent
 local SafetyService = require(Server.SafetyService)
-local PlayerState = require(Server.PlayerState)
 local PlayerData = require(Server.PlayerData)
 local GearService = require(Server.GearService)
 local WorldBuilder = require(Server.WorldBuilder)
@@ -78,7 +77,6 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	lastCall[player] = nil
-	PlayerState.clear(player)
 end)
 
 print("[SmashStudio] サーバー起動")

@@ -130,14 +130,16 @@
       "title": "スポーンと20秒チュートリアル",
       "passes": false,
       "owner": "claude",
-      "deferred": "post-SMASH-M1"
+      "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（旧ロビー・20 秒チュートリアルごと撤去。出現場所はジム）"
     },
     {
       "id": "P0-LOBBY-002",
       "title": "ミニゲーム入口UI",
       "passes": false,
       "owner": "claude",
-      "deferred": "post-SMASH-M1"
+      "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（旧ロビー・ミニゲーム入口 UI を撤去）"
     },
     {
       "id": "P0-ENV-001",
@@ -166,21 +168,24 @@
       "title": "入場ガウン・入場マスクカテゴリ",
       "passes": false,
       "owner": "claude",
-      "deferred": "post-SMASH-M1"
+      "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（入場ガウン・入場マスクを外した。戦闘 4 カテゴリのみ）"
     },
     {
       "id": "P1-ENT-001",
       "title": "入場シーン演出_EntranceShowコアループ",
       "passes": false,
       "owner": "claude",
-      "deferred": "post-SMASH-M1"
+      "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（EntranceShow・EntranceUI 削除。人間の指示）。deferred のまま"
     },
     {
       "id": "P1-ENT-002",
       "title": "入場シーン_並列入場とエモート",
       "passes": false,
       "owner": "claude",
-      "deferred": "post-SMASH-M1"
+      "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（EntranceShow・EntranceUI 削除。人間の指示）。deferred のまま"
     },
     {
       "id": "P1-MOTION-001",
@@ -196,6 +201,7 @@
       "passes": false,
       "owner": "claude",
       "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（BagGame・BagUI 削除。人間の指示）。deferred のまま",
       "depends_on": ["P1-MOTION-001"]
     },
     {
@@ -203,7 +209,8 @@
       "title": "POWER_BAG_60秒セッションと結果UI",
       "passes": false,
       "owner": "claude",
-      "deferred": "post-SMASH-M1"
+      "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（BagGame・BagUI 削除。人間の指示）。deferred のまま"
     },
     {
       "id": "P1-SHADOW-001",
@@ -211,6 +218,7 @@
       "passes": false,
       "owner": "claude",
       "deferred": "post-SMASH-M1",
+      "notes": "撤去 2026-11-19（ShadowStudio・ShadowUI 削除。人間の指示）。deferred のまま",
       "depends_on": ["P1-MOTION-001"]
     },
     {
@@ -230,6 +238,14 @@
       "title": "FR-3_スタンプ日替わり",
       "passes": false,
       "owner": "claude"
+    },
+    {
+      "id": "META-2026-11-19-DOC",
+      "title": "ドキュメント同期_HANDOFF_SPEC_DESIGN_独立レビュー更新_撤去後の現状",
+      "passes": false,
+      "owner": "claude",
+      "track": "meta",
+      "notes": "Cursor レビュー（docs/REVIEW_2026-11-19_Cursor_実装状況.md）反映。コードの挙動は変えない。passes は人間の確認後"
     },
     {
       "id": "GYM-001",

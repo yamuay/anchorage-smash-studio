@@ -11,7 +11,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
-local PlayerState = require(script.Parent.PlayerState)
 
 local K, S = Config.WORLD_CLUSTER, Config.SMASH
 
@@ -163,10 +162,6 @@ local function toggle(player)
 	end
 	lastToggle[player] = now
 
-	if PlayerState.get(player) ~= "lobby" then
-		notice(player, S.TEXT.notice_busy) -- lobby 以外の状態（今は無い）のときは切り替えない
-		return
-	end
 	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
 		notice(player, S.TEXT.notice_far)
 		return
