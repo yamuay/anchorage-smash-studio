@@ -13,6 +13,8 @@
 - **P2 起動スクリプト**: `-OutDir` を変えると同じ試行番号を再予約できた → 予約の台帳を `%LOCALAPPDATA%\anchorage-smash-studio\codex-reservations\` に固定。
 - **PASS**: `test_guard.py` ALL PASS（333 ケース・今回 10 件追加）、起動スクリプトの構文チェック 0 エラー、TOML の読み方の自己テスト 9 件。
 - **NOT RUN**: 起動スクリプトの実際の実行、GitHub 側 Codex の再レビュー（push 後に `@codex review`）。
+- **再レビュー（1b3880a）**: CI PASS（42 秒）。GitHub 側 Codex の新しい指摘 1 件 [P1]: `"mcp_servers" = { extra = {...} }`（引用符付きのルートキーとインラインテーブル）を起動スクリプトが見落とす。もう 1 件（guard.py:247）は 15eb215 の古い指摘が新しいコミットに表示されているだけで、1b3880a では解消済み（exit 2 を確認）。
+- **対応**: 起動スクリプトの TOML の読み方を、行ごとの正規表現から本物の TOML パーサー（新規 `scripts/list-codex-mcp-servers.py`・Python tomllib）に変更。読めない・形が違う・Python がない・変わった名前のときは停止。9 通りの書き方（引用符付きルートキー・行末コメント・サブテーブルだけ・引用符付きの表名・dotted key・ルートのインライン表・壊れた TOML・形の違い・MCP なし）で確認し、実際のユーザー設定も node_repl・playwright と正しく読めた。PowerShell 5.1 で JSON の配列が 1 つにまとまる癖も直した。
 
 ## OPS-002 追補 — CI（GitHub Actions）— Claude 2026-11-22
 

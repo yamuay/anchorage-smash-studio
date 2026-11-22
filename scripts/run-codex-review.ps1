@@ -51,35 +51,29 @@ $codex = Get-ChildItem -Path (Join-Path $env:USERPROFILE '.cursor\extensions') -
   Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $codex) { throw 'codex.exe not found under ~/.cursor/extensions/openai.chatgpt-*/bin/windows-x86_64/' }
 
-# switch off user-level MCP servers; fail closed on definitions this parser does not understand (A4 #5)
+# switch off user-level MCP servers. The config is read with a real TOML parser
+# (scripts/list-codex-mcp-servers.py, Python tomllib), so every valid TOML form is seen (quoted root
+# keys, inline tables, sub-tables only, trailing comments - PR #3 review). Any parse problem, a
+# missing Python, or an unusual server name stops the launch (fail closed).
 $projectServers = @('Roblox_Studio', 'blender', 'clusterControl')
 $userConfig = Join-Path $env:USERPROFILE '.codex\config.toml'
 $disable = @()
 if (Test-Path -LiteralPath $userConfig) {
-  $names = @()
-  $nameRx = '(?:"([^"]*)"|''([^'']*)''|([A-Za-z0-9_-]+))'
-  foreach ($line in Get-Content -LiteralPath $userConfig -Encoding UTF8) {
-    # drop a trailing comment on a table header: `[mcp_servers.extra] # local server` (PR #3 review)
-    $t = ($line -replace '^(\s*\[[^\]#]*\]\]?)\s*#.*$', '$1').Trim()
-    if ($t -notmatch 'mcp_servers') { continue }
-    if ($t -match ('^\[\s*mcp_servers\s*\.\s*' + $nameRx + '\s*\]$')) {
-      $n = @($Matches[1], $Matches[2], $Matches[3]) | Where-Object { $_ } | Select-Object -First 1
-      if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
-      $names += $n
-    } elseif ($t -match ('^\[\s*mcp_servers\s*\.\s*' + $nameRx + '\s*\.\s*[A-Za-z0-9_."''-]+\s*\]$')) {
-      # a sub-table such as [mcp_servers.x.tools.y] / [mcp_servers.x.env]; in TOML it also defines
-      # server x even without a [mcp_servers.x] header, so x is disabled too
-      $n = @($Matches[1], $Matches[2], $Matches[3]) | Where-Object { $_ } | Select-Object -First 1
-      if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
-      $names += $n
-    } elseif ($t -match '^\s*#') {
-      continue  # a comment line that mentions mcp_servers
-    } elseif ($t -match '^\[' -or $t -match '^mcp_servers\s*[.=]') {
-      # [mcp_servers], [[mcp_servers...]], dotted root keys, odd spacing: not understood -> stop
-      throw "Unsupported MCP definition form in ${userConfig}: '$t'. Stopping (fail closed)."
-    }
+  $lister = Join-Path $PSScriptRoot 'list-codex-mcp-servers.py'
+  $py = Get-Command py -ErrorAction SilentlyContinue
+  if ($py) { $pyArgs = @('-3', '-I', $lister, $userConfig) }
+  else {
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    $pyArgs = @('-I', $lister, $userConfig)
   }
-  foreach ($n in ($names | Sort-Object -Unique)) {
+  if (-not $py) { throw "Python is needed to read $userConfig safely. Stopping (fail closed)." }
+  $json = & $py.Source @pyArgs
+  if ($LASTEXITCODE -ne 0 -or -not $json) { throw "Could not read MCP servers from $userConfig (exit $LASTEXITCODE). Stopping (fail closed)." }
+  # PowerShell 5.1 returns a JSON array as one pipeline object; unroll it explicitly
+  $parsed = ConvertFrom-Json -InputObject ($json -join "`n")
+  $names = @($parsed | ForEach-Object { $_ })
+  foreach ($n in $names) {
+    if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
     if ($projectServers -notcontains $n) { $disable += @('-c', "mcp_servers.$n.enabled=false") }
   }
 }
