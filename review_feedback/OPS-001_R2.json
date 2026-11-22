@@ -1,0 +1,66 @@
+{
+  "reviewed_at": "2026-11-22 05:25:28 UTC",
+  "feature_id": "OPS-001",
+  "review_round": 2,
+  "git_ref": "0e6db4807bcf53a94b20c59dfa716ca0adce6b4f",
+  "base_ref": "0b23c398635d40a7343ea90fba2bfeb85cc2af54",
+  "reviewer": "Codex; independent for Claude-authored fixes; excludes prior Codex implementation from approval",
+  "overall": "fail",
+  "overall_note": "R2: major 1 / minor 1 remain. Prior save-target ordering and partial passes edits resolved. See docs/REVIEW_2026-11-22_OPS-001_R2.md.",
+  "previous_findings": [
+    {
+      "id": 1,
+      "status": "resolved",
+      "evidence": "All Play operations are behind the save-target gate in recorder, command and checklist."
+    },
+    {
+      "id": 2,
+      "status": "resolved",
+      "evidence": "Candidate JSON validation; 66 regression tests and previous 6 reproductions PASS."
+    },
+    {
+      "id": 3,
+      "status": "partial",
+      "evidence": "Simple implicit POST blocked; quoted headers bypass explicit and implicit POST checks."
+    },
+    {
+      "id": 4,
+      "status": "partial",
+      "evidence": "Precheck reads all diffs; pr-draft still reads only tracked-file stats."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "priority": "P1",
+      "id": "R2-1",
+      "file": ".claude/hooks/guard.py",
+      "line": 267,
+      "message": "normalize removes quoted header values with whitespace; check_gh_api then skips -f/-X as the -H value and permits POST. Both implicit and explicit POST cases return exit 0.",
+      "suggested_fix": "Preserve argument boundaries and quoted values for API parsing; fail closed on ambiguous syntax. Add quoted headers, option-order and GET control tests.",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "minor",
+      "priority": "P2",
+      "id": "R2-2",
+      "file": ".claude/commands/pr-draft.md",
+      "line": 8,
+      "message": "Facts enumerates only --stat for committed/unstaged/staged tracked changes. Actual code is read only for untracked files, leaving PR behavior descriptions unsupported.",
+      "suggested_fix": "Explicitly read all three diff bodies and relevant surrounding code, alongside existing stats and untracked reads.",
+      "suggested_owner": "claude"
+    }
+  ],
+  "tests": {
+    "guard_regression": "PASS: 66/66",
+    "previous_reproductions": "PASS: 6/6",
+    "quoted_header_reproductions": "FAIL: 2/6; review_feedback/OPS-001_rereview_repro.py",
+    "diff_whitespace": "PASS",
+    "claude_client_integration": "NOT RUN",
+    "rojo_build": "NOT RUN",
+    "studio_mcp": "NOT RUN",
+    "local_server": "NOT RUN",
+    "physical_phone": "NOT RUN"
+  },
+  "handoff_to_claude": "Fix R2-1 argument token preservation and R2-2 diff-body reading. Rerun test_guard.py plus both OPS-001 reproduction scripts and request review at the new SHA. Original reports retained. No implementation edits, Git writes, API requests or Studio operations performed by Codex."
+}
