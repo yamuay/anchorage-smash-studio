@@ -13,6 +13,7 @@
 - **PASS**: `rojo build`。Studio MCP ソロ Play: 各パーツに variant が当たっていることを確認。試合カメラとリングの近くから画面キャプチャ（キャンバスの織り目・サンドバッグの革・塗り壁のむら）。
 - **NOT RUN**: スマホ実機の FPS と見え方（人間）。
 - **未コミットのまま残る Studio 側の変更**: なし（MaterialService は place に保存済み）。
+- **実現性確認 A1 への対応（`docs/REVIEW_2026-11-23_STAGE_A1.md`）**: 素材が place に無いときは色を寄せない・床とプロップのすべり・はね方は元の材質のまま（摩擦 0.20 を Studio で確認）。P1-MOTION-002 の blocker（公開環境で `RegisterKeyframeSequence` が使えない）はアニメーションのアップロードが要るのでオーナーの確認待ち。
 
 ## GYM-102（3a）— アップロードなしの質感と照明 — Claude 2026-11-23
 

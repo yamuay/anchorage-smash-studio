@@ -3,6 +3,7 @@
 --   Roblox 位置 = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(X, 高さ, Y)（X=東・Y=南。正面が -Z）。
 --   GYM-101: 水平は GymPlan.PLAN_SCALE（√2）倍。壁の厚み・扉の幅も水平なので同じ倍率で広がる（高さは等倍）。
 -- Config.GYM_PLAN.ENABLED が true のときだけ WorldBuilder から呼ばれる。
+local MaterialService = game:GetService("MaterialService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -125,6 +126,12 @@ local function buildFloors(ctx, root)
 		box(ctx, f, "GymFloor_" .. i, r.x0, r.x1, -0.2, 0, r.y0, r.y1, c, M.floor, true)
 	end
 	triSlab(ctx, f, "GymFloor_Tri", GymPlan.SLAB.tri, -0.2, 0, c, M.floor, true)
+	-- 材質を変えても、すべり・はね方は今まで（SmoothPlastic）のまま（ふっとびの距離を変えない・Codex GYM-101 A1）
+	for _, part in ipairs(f:GetChildren()) do
+		if part:IsA("BasePart") then
+			part.CustomPhysicalProperties = PhysicalProperties.new(Enum.Material.SmoothPlastic)
+		end
+	end
 	-- 部屋ごとの仕上げ（更衣室は FL+200 の上げ床・事務所と倉庫は仕上げの色だけ）
 	for name, room in pairs(GymPlan.ROOMS) do
 		local color = rgb(COLORS[room.floor])
@@ -293,8 +300,12 @@ local function applyVariants(model)
 			for _, rule in ipairs(GymPlan.SHELL_VARIANTS) do
 				if (rule.pattern and string.find(d.Name, rule.pattern)) or (rule.material and d.Material == rule.material) then
 					d.MaterialVariant = rule.variant
-					local k, c = GymPlan.VARIANT_TINT_LIFT, d.Color
-					d.Color = Color3.new(1 - (1 - c.R) * (1 - k), 1 - (1 - c.G) * (1 - k), 1 - (1 - c.B) * (1 - k))
+					-- 色を白へ寄せるのは、その variant が place にあって、材質が合うときだけ（無いと素の材質に戻るので、寄せると白っぽくなる・Codex GYM-101 A1）
+					local v = MaterialService:FindFirstChild(rule.variant)
+					if v and v:IsA("MaterialVariant") and v.BaseMaterial == d.Material then
+						local k, c = GymPlan.VARIANT_TINT_LIFT, d.Color
+						d.Color = Color3.new(1 - (1 - c.R) * (1 - k), 1 - (1 - c.G) * (1 - k), 1 - (1 - c.B) * (1 - k))
+					end
 					break
 				end
 			end

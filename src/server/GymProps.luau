@@ -41,8 +41,11 @@ end
 local function applyMaterial(part)
 	for _, rule in ipairs(GymPlan.PROP_MATERIALS) do
 		if string.find(part.Name, rule.pattern) then
+			-- 見た目だけ変える。すべり・はね方はテンプレートのまま（リングのマットの上のふっとびを変えない・Codex GYM-101 A1）
+			local physics = part.CustomPhysicalProperties or PhysicalProperties.new(part.Material)
 			part.Material = rule.material
 			part.MaterialVariant = rule.variant or ""
+			part.CustomPhysicalProperties = physics
 			return
 		end
 	end
