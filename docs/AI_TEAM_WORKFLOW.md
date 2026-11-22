@@ -1,5 +1,7 @@
 # AI team workflow — subscription-conscious edition (2026-11-22)
 
+**End-to-end owner and stage-gate reference:** `docs/END_TO_END_GAME_LIFECYCLE.md`. Use `docs/templates/IMPROVEMENT_PROPOSAL.md` to log hypotheses, evidence, review results, release decisions and measured outcomes. Stage gates D0–D7 apply from initial concept to recurring post-release PDCA.
+
 ## Operating model
 Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/month, Grok Lite $10/month (**$130/month total**, before tax, exchange-rate effects or separate usage fees). Subscription allowances, automatic GitHub review entitlements and API billing are separate concerns. **Do not turn on paid API/autonomous loops without approval.**
 
