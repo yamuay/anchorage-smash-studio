@@ -36,7 +36,7 @@ No more than **two AI agents concurrently**; prefer sequential Claude → Codex 
 ## Continuous workflow — explicit handoffs
 1. Claude drafts a *proposal* issue for human submission from `docs/templates/IMPROVEMENT_PROPOSAL.md`, links public competitor references, actual test results, and one KPI bottleneck. For routine defects, use a smaller issue with error evidence.
 2. Claude produces ranked S/M/L options. Grok critique is optional on major changes; strip secrets, private repo code and any child data. Codex performs independent feasibility / event-contract checks.
-3. Owner accepts one scope. Claude maps it to an existing or new feature ID without changing G1/G1b frozen values, prepares the change; the human creates/selects the topic branch and performs commit/push/PR publication under `HANDOFF.md` table D.
+3. Owner accepts one scope. Claude maps it to an existing or new feature ID without changing G1/G1b frozen values. The human creates/selects the topic branch; Claude edits approved files on that branch; the human performs commit/push/PR publication under `HANDOFF.md` table D.
 4. Claude runs actual available build / Studio MCP tests, recording exact commands/actions, images/logs and limitations. Codex reviews the **diff** independently, citing specific lines/risks.
 5. Claude fixes blockers; human performs 2–4-player Local Server and smartphone usability checks as applicable. Human signs G4.
 6. Merge is a separate human act. PUBLIC is a separate later human act after `docs/PUBLISH_CHECKLIST.md` and age-rating compliance. Record version/release date, baseline snapshot and rollback reference.
