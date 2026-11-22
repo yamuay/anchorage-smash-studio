@@ -21,6 +21,15 @@
 - **NOT RUN**: リングアウト・ふっとびの距離の実測（コーチは立ち位置へ戻るため測れない）、2 人／4 人の Local Server（人間・「180 秒に何回飛んだか」「空振りに見えたか」「4 人で窮屈か」を見てほしい）、スマホ実機。試合の終わりまでは Play していない（保存が走らないように 1 分ほどで止めた）。
 - **気づき（未対応）**: モンコン台の吹き出し「モンコンを つけよう！」が試合中もリングの手前に重なる（既存の動き）。
 
+## Codex レビューの推論の強さを medium に — Claude 2026-11-23
+
+> オーナーの選択（コーディネーター経由）「推論の強さを medium に下げる（モデルは gpt-6.2-sol のまま）」。ブランチ `chore/codex-effort-medium`（main から）。
+
+- **理由**: これまでのレビューは、モデルは gpt-6.2-sol だったが、PC 全体の設定（`~/.codex/config.toml` の `model_reasoning_effort = "high"`）を引き継いで推論の強さが high で動いていた（1 回あたり約 10〜12 万トークン）。sol の軽量版（mini/lite）は存在しない（`~/.codex/models_cache.json` で確認）ので、モデルは変えずに推論の強さだけ下げる。
+- **変更**: `scripts/launcher-common.ps1` にモデル `gpt-6.2-sol` と推論の強さ `medium` を固定の定数としてまとめ、`Get-CodexExecArgs` で `codex exec` の引数（`-m gpt-6.2-sol -c model_reasoning_effort=medium -s read-only --ephemeral …`）を作る。ほかのモデル・強さを渡すと止まる。`scripts/run-codex-review.ps1` の `-Model` 引数は削除。`~/.codex/config.toml` は変えていない。`/team-cycle` の指示文に「差分と、そこで変わったファイルだけを見る」を追加。team-cycle・README・AI_TEAM_WORKFLOW・CLAUDE.md・AGENTS.md に推論の強さを追記。
+- **PASS**: `scripts/test-launchers.ps1` ALL PASS（36 件・今回 16 件追加: 引数に medium が 1 つだけ入る・モデルは gpt-6.2-sol・ほかのモデル/強さ/大文字違いは拒否・起動スクリプトに -Model 引数がない）、`test_guard.py` ALL PASS、`check-mcp-sync.py` ALL PASS、スクリプト 3 本の構文チェック 0 エラー。
+- **NOT RUN**: 起動スクリプトでの実際の Codex 実行（トークン数の変化は次のレビューで確認）。GitHub 側の `@codex review` のモデル・強さはクラウド側の設定で、リポジトリからは変えられない。
+
 ## OPS-002 — PR #3 の Codex レビュー（ca89986）の P1 2 件 — Claude 2026-11-23
 
 > オーナー指示「現状を確認してネクストアクションを実施してください」（コーディネーター経由）。PR #3（draft・CI PASS・MERGEABLE）。`@codex review` は付けない（Codex の消費を抑える）。

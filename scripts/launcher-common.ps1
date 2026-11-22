@@ -81,3 +81,20 @@ function Get-CodexMcpDisableArgs([string[]]$names, [string[]]$projectServers) {
   }
   return , $out
 }
+
+# Codex review run: model and reasoning effort are FIXED here and cannot be passed on the command
+# line. Owner decisions: model "sol" (2026-11-22) -> gpt-6.2-sol; reasoning effort lowered from the
+# user-level default (high) to medium for reviews only (2026-11-23). The user-level
+# ~/.codex/config.toml is not changed; the effort is set per run with `-c`.
+$CodexReviewModel = 'gpt-6.2-sol'
+$CodexReviewEffort = 'medium'
+
+# Arguments for the Codex `exec` run. Throws if a model/effort other than the approved values is
+# used, so a stray change is caught by scripts/test-launchers.ps1 and CI.
+function Get-CodexExecArgs([string[]]$disableArgs, [string]$repoPath, [string]$resultPath,
+                           [string]$model = $CodexReviewModel, [string]$effort = $CodexReviewEffort) {
+  if ($model -cne 'gpt-6.2-sol') { throw "Codex review model is pinned to gpt-6.2-sol (got '$model')." }
+  if ($effort -cne 'medium') { throw "Codex review reasoning effort is pinned to medium (got '$effort')." }
+  return , (@('exec', '-m', $model, '-c', "model_reasoning_effort=$effort", '-s', 'read-only', '--ephemeral') +
+    @($disableArgs) + @('-C', "`"$repoPath`"", '-o', "`"$resultPath`"", '-'))
+}
