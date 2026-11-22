@@ -18,6 +18,9 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 
 **Agent concurrency:** at most two active at once, never editing the same file or working the same feature ID simultaneously. Easiest implementation is sequential: Claude finishes → Codex reviews → Claude fixes. Grok is not on the default critical path.
 
+## Research before creative ideation
+For large features and quarterly planning, complete `docs/MARKET_RESEARCH_PLAYBOOK.md` before ideation. Claude researches and summarizes public evidence; Grok is an optional independent hypothesis generator; Codex challenges feasibility and experiment validity. All external sources need dates, citations and sampling limitations. The owner signs off on proposed tests. **Do not automatically scrape Roblox or launch marketing campaigns**.
+
 ## Game concept brush-up process (planning and post-playtest)
 **When to run:** new games, major gameplay changes, a retention problem, or an observed child playtest issue. Skip the full process for routine bug fixes.
 
@@ -70,6 +73,7 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 Results must remain NOT RUN until actually tested. MCP capabilities vary by installation; inspect available tools before designing input automation. Existing `HANDOFF.md` gives G4 to humans.
 
 ## PR template
+- **Dated market research and user evidence:**
 - **Approved concept brief / experiment:**
 - **Feature ID & purpose:**
 - **Frozen spec checked:**
