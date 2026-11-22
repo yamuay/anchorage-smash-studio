@@ -1,6 +1,6 @@
 # Repository AI-agent rules
 
-Applicable to all AI coding agents in this repository. Follow `HANDOFF.md`, frozen `docs/SPEC.md`, and `docs/AI_TEAM_WORKFLOW.md`; more restrictive existing owner controls take precedence.
+Applicable to all AI coding agents in this repository. Follow `HANDOFF.md`, frozen `docs/SPEC.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`, and `docs/AI_TEAM_WORKFLOW.md`; more restrictive existing owner controls take precedence.
 
 ## Separation of duties
 - Claude implements changes on a feature branch.
