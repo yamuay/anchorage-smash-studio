@@ -9,6 +9,9 @@ Applicable to all AI coding agents in this repository. Follow `HANDOFF.md`, froz
 - Grok is **optional**, for game concept, novelty and fun/UX critique during planning or after playtests; it is not a per-commit requirement.
 - Human owner decides acceptance, merges into main, rating/publication and any specification changes.
 
+## Evidence-first market gate
+Read `docs/MARKET_RESEARCH_PLAYBOOK.md` for new features and major design changes. Market research must use dated sources, comparable gameplay, explicit uncertainty, and actual human observation; do not fabricate conversion, popularity or user feedback. Separate global awareness from Fukuoka parent-led trials and enrollment. Never add child tracking or Roblox-to-external marketing without compliance review.
+
 ## Creative iteration gate
 Before implementing a major feature, Claude documents a small/medium/ambitious design comparison, 9–12-year-old player journey, replay motivation, testable fun hypothesis, and effect on the existing game. Grok may critique a sanitized brief if the owner chooses; Codex evaluates technical feasibility. The owner approves the proposal and any necessary frozen-spec revision. AI opinion alone is not evidence of children's enjoyment; use actual player observation with appropriate guardian consent.
 
