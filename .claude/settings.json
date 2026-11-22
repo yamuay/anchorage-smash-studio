@@ -47,9 +47,7 @@
       "mcp__blender__get_scene_info",
       "mcp__blender__look",
       "mcp__clusterControl__cluster_status",
-      "mcp__clusterControl__cluster_screenshot"
-    ],
-    "ask": [
+      "mcp__clusterControl__cluster_screenshot",
       "mcp__Roblox_Studio__open_cloud_invoke",
       "mcp__Roblox_Studio__execute_luau",
       "mcp__Roblox_Studio__multi_edit",
