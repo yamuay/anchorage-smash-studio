@@ -1,6 +1,6 @@
 # 役割分担の改訂提案 — 企画・設計は Codex と Grok、実装は Claude（2026-11-22）
 
-> **状態: APPROVED（2026-11-22 オーナー Ryota「すべておすすめで Claude に任せます」）・ブランチ `chore/team-cycle-ops-002` で反映済み（未コミット）。** 決定: ① Grok には伏せた要約だけ ② まずレビューの段階だけ自動化（`/team-cycle`）③ 新しいブランチ ④ 文書の反映は Claude。凍結仕様（G1/G1b）・HANDOFF 表 D は変えていない。Codex と Grok はまだ一度も実行していない。
+> **状態: APPROVED・反映済み（2026-11-22 オーナー Ryota「すべておすすめで Claude に任せます」）。** コミット `6f36a0d`・`3df7290`（ブランチ `chore/team-cycle-ops-002`）と、その後の未コミットの修正（Grok R1 の指摘への対応）。決定: ① Grok には伏せた要約だけ（オーナーの許可があっても範囲は広げない）② まずレビューの段階だけ自動化（`/team-cycle`）③ 新しいブランチ ④ 文書の反映は Claude。凍結仕様（G1/G1b）・HANDOFF 表 D は変えていない。Codex の起動は `codex exec -m gpt-6.2-sol -s read-only --ephemeral -o <file> -`（指示文は標準入力）。Codex の正式なレビューはまだ最後まで完了していない。
 >
 > **反映時の修正:** `codex exec review` 自体には `--sandbox` が無く、読み取り専用は親の `codex exec -s read-only review ...` で指定する（`--help` で構文の受理だけ確認。実際の効き目は NOT RUN）。
 >
@@ -9,7 +9,7 @@
 - **日付 / 起案:** 2026-11-22 / Claude（オーナー Ryota の依頼「企画設計＆レビューを Codex＆Grok、実装を Claude の体制で自動化できますか？」を受けて）
 - **Lifecycle gate:** 運用変更（D0〜D5 の担当の入れ替え）。ゲーム機能の変更ではない
 - **Feature ID / ブランチ:** 仮の作業 ID `OPS-002`（`feature_list.json` には追加しない）/ 起案は `chore/claude-ops-setup-20261122`、反映は `chore/team-cycle-ops-002`（Git 操作は人間）
-- **Status:** APPROVED（反映済み・未コミット）
+- **Status:** APPROVED（反映済み。6f36a0d・3df7290 ＋ 未コミットの修正）
 
 ## 1. 背景と課題
 
@@ -129,7 +129,7 @@ after:
 | 3 | Claude | 1 と 2 を統合して S/M/L の 3 案にする | 3 案（面白さの仮説・範囲・危険・KPI・子どもでの確かめ方） | — |
 | ⏸ A | **人間** | 案を選ぶ（凍結仕様の改訂が要るなら正式な手続き） | 選んだ案 | 返事があるまで進まない |
 | 4 | Claude | 実装・`rojo build`・`test_guard.py`・対応する Studio MCP の確認 | 差分・ビルドの結果・PASS/FAIL/NOT RUN | ビルド FAIL → 直すまで次へ進まない |
-| 5 | Claude → Codex | `codex exec review --sandbox read-only`（新しいセッション。設計の下書きと Claude の説明は渡さない）→ 結果を原文のまま `review_feedback/` に保存 → Claude が直す → もう一度レビュー | レビューの記録・修正の差分 | **最大 3 回**。3 回目でも重大な指摘が残る → 止めてオーナーに報告 |
+| 5 | Claude → Codex | `codex exec -m gpt-6.2-sol -s read-only --ephemeral -o <file> -`（指示文は標準入力。`review` サブコマンドは `--commit` と指示文を併用できないので使わない。新しいセッション。設計の下書きと Claude の説明は渡さない）→ 結果を原文のまま `review_feedback/` に保存 → Claude が直す → もう一度レビュー | レビューの記録・修正の差分 | **最大 3 回**。3 回目でも重大な指摘が残る → 止めてオーナーに報告 |
 | ⏸ B | **人間** | commit・push・PR・Local Server 2〜4 人・スマホ実機・G4・マージ | — | 人間の作業 |
 
 `passes:true`・自動マージ・PUBLIC・課金や広告の有効化は、どの段階でも行わない。
@@ -161,7 +161,10 @@ after:
 
 試す範囲: 小さな承認済みの ID 1〜2 件。期間は 2 週間ほど。
 
-## 8. NOT RUN（実施していないこと）
+## 8. 実施状況（2026-11-22 16:20 JST 時点で更新）
+
+- 済み: 役割の文書への反映（6f36a0d）、`/team-cycle`（レビュー段階のみ）、guard の codex/grok ルールとテスト（6f36a0d・3df7290 と未コミットの修正）、Codex R1 の起動（1 回目は引数エラー、2 回目は使用量上限で途中終了・`review_feedback/OPS-002_R1_codex_raw.log`）、Grok による代替の批評（`review_feedback/OPS-002_R1_grok.md`・Codex のレビューではない）と、その指摘 1〜15 の修正。
+- 以下は当初の NOT RUN 一覧（起案時点）。上の「済み」に入ったもの以外は今も NOT RUN。
 
 - `codex exec` / `codex exec review` の実行（一度も動かしていない。動き・品質・使用量は不明）
 - `grok -p` の実行（同上）

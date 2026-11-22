@@ -13,7 +13,12 @@
 - **Codex レビュー R1（2026-11-22 15:26–15:29 JST・オーナー許可の 2 回目）**: `codex exec -s read-only --ephemeral -o review_feedback/OPS-002_R1_codex.md -`（指示文は標準入力）。起動表示は `sandbox: read-only` / `approval: never`。途中で ChatGPT/Codex の使用量上限に達して終了コード 1、最終判定なし（93,723 トークン）。結果ファイルは空だったので消し、生ログを `review_feedback/OPS-002_R1_codex_raw.log` に保存。前後で HEAD・`git status`・差分・未追跡ファイルのハッシュは同一（Codex は書き込みを試みていないので、書き込みが止められることの証拠ではない）。ログ中で Codex が guard を実際に試し、すり抜けを見つけた（major）。Claude が同じコマンドで再現を確認。
 - **R1 の指摘の修正（オーナー承認「1〜3 を直してテストまで行う」）**: `guard.py` — 空白を含む引用文字列を 1 つの置き換えトークンにして値の位置を保つ（OPS-001 R2 の `-H "Accept: …" -f` も解消）、`& ( ) { }`・バッククォート・リダイレクト（`<`・`>`・`2>&1`）を区切りとして扱う、引用符付きの `bash.exe` パスや 1 行に複数あるラッパーも中を調べる、Codex/Grok は禁止の確認をヘルプ判定より先に行い、ヘルプは `--` より前だけ数える、くっついた短いオプション（`-rX`・`-wX`・`-cX`・`-aX`）も見る、Codex の設定の重ね掛け（`-c`/`--config`・`-p`/`--profile`・`--enable`/`--disable`・`--ignore-rules`・`--ignore-user-config`・`-a`/`--ask-for-approval`・`--remote`）はすべて拒否。git/gh の既存ルールにも同じ区切りの扱いが効く（`echo ok & git commit`・`(git push)` を拒否）。
 - **PASS**: `py -3 .claude/hooks/test_guard.py` ALL PASS（151 ケース。R1 の 48 ケースを追加）。`review_feedback/OPS-001_guard_repro.py` 6/6 PASS、`review_feedback/OPS-001_rereview_repro.py` 6/6 PASS（修正前は 2 件 FAIL）。正しい使い方（`git status/diff/log`・`2>&1`・`gh api` の GET・`codex exec -s read-only --ephemeral … - < file`・`grok -p "…" --output-format json`）が通ることもテストで確認。
+- **Codex のモデル指定（オーナー 2026-11-22 15:59「次回から実行モデルを sol に」）**: `/team-cycle` の起動に `-m gpt-6.2-sol` を追加（`~/.codex/models_cache.json` の sol 系で最新・priority 1。「sol」そのものという ID は無く、候補は gpt-6.2-sol / gpt-6.1-sol / gpt-6-sol / gpt-5.6-sol）。ユーザー設定 `~/.codex/config.toml`（既定 gpt-6-astra）は変えていない。`-m` は guard で許可済み、テスト 2 件追加。
 - **閉じていない抜け道**（テキスト検査の限界・README に記載）: `iex`/`Invoke-Expression`、`Start-Process git -ArgumentList …`、インタープリタ経由（`py -c "os.system('git push')"`）、git のエイリアス、変数に入れたコマンド名、スクリプトファイル。
+- **Grok R1（Codex の代わり・オーナー指示 15:44「CodexリセットまでGrokで代替して」）**: 15:45–16:03 JST、`grok --prompt-file … --cwd <空のフォルダ> --max-turns 3`、終了コード 0、判定 FAIL（blocker 4・major 9・minor 2）。**Codex のレビューではない。** 送ったのは guard.py 全文と OPS-002 の差分（個人のパス・名前は伏せた）。Grok はツールを使っていない。原文 `review_feedback/OPS-002_R1_grok_raw.json`、要約と再現表 `review_feedback/OPS-002_R1_grok.md`。guard のすり抜け 26 件はすべて Claude が本物の guard で再現。実行中に別の作業で `.grok/config.toml` と `docs/ENV_SETUP.md` の Grok 行が追加された（Claude の Grok ではない・触っていない）。
+- **Grok R1 の指摘 1〜6 の修正（オーナー承認 16:07「1〜6を直してテストまで」）**: guard — gh の `-R/--repo/--hostname`、`env/command/time/sudo/start/Start-Process` のオプション、`^`・`$'…'`・バッククォートのエスケープ、`\`/バッククォートの行継続、`-EncodedCommand` 拒否、ラッパーのオプション（`cmd /s /c`・`bash --login -c`・`-ExecutionPolicy Bypass -Command`）、`iex`、`git -c alias.*`・`git config alias.*`・`gh alias`・ref を書く git コマンド、`.cmd/.exe` の名前。Codex は `codex exec -s read-only` だけ（`review`・`resume`・`fork` は拒否、`-m` は可）。Grok は `-p`/`--prompt-file` ＋ `--max-turns 1` ＋ リポジトリ外の `--cwd` が必須、`--prompt-json`・`--agent`・`--sandbox`・`--add-dir`・system prompt の上書きは拒否。文書 — Grok のルールを「伏せた要約だけ・許可があっても広げない」に統一（AGENTS/CLAUDE/AI_TEAM_WORKFLOW）、HANDOFF の Codex の起動の形と表 B の `passes`（人間だけ）を修正（表 D は不変）、提案書の冒頭・4 章・8 章を更新。team-cycle — 毎回の起動前に回数を数えて先に記録、`-o` は作業用フォルダ、前後で `--ignored`・`--cached` も比較、凍結仕様・passes・表 D の指摘は人間へ、どこで止まっても人間の作業一覧を出す。
+- **PASS**: `test_guard.py` ALL PASS（215 ケース）、`OPS-001_guard_repro.py` 6/6、`OPS-001_rereview_repro.py` 6/6、Grok の 26 パターンすべて exit 2、意図した 4 コマンドは exit 0。
+- **閉じていない抜け道（Grok R1 後）**: インタープリタ経由（`py -c "os.system('git push')"`）、変数に入れたコマンド名（`& $c`）、`xargs` で渡す引数、`env -S "…"`、スクリプトファイル。
 - **NOT RUN**: Codex による最後までのレビュー（文書の一貫性・team-cycle の手順・凍結仕様への影響は未レビュー。上限の解除は表示上 16:48 以降）、読み取り専用で書き込みが止められることの確認、`grok -p` の実行、`/team-cycle` の通し実行、企画段階（Grok→Codex→3 案）の自動化（今回は対象外）、Claude クライアント内での hook の実動作、Codex による OPS-002 の独立レビュー、Obsidian 40 の役割表への反映（オーナー）。
 - **限界**: guard はテキスト検査。スクリプトファイル経由で codex/grok を起動すると通る。Codex は設計の下書きもするので、レビューは完全には独立しない（レビュー記録に書く）。
 - **人間が確認する 5 項目**（ゲームの Play ではなく運用の確認）:
@@ -39,6 +44,12 @@
 - **NOT RUN**: サブエージェント 3 体とコマンド 5 本の**実行**（まだ一度も動かしていない）。`py` ランチャーが無い環境での hook。Codex による `.claude/` の独立レビュー。Studio MCP・Local Server・スマホ（今回の範囲外）。
 - **限界**: guard はテキスト検査でサンドボックスではない。引用符・`&`・`env`・`bash -c`/`cmd /c`/`powershell -Command`（3 段まで）は解釈するが、スクリプトファイル経由・`eval`・エイリアスは通る（二重目は `permissions.deny`、三重目は diff レビュー）。hook は自身のエラーで fail open。
 - **人間が確認する 5 項目**: ① 新しいセッションで SessionStart の表示が出る ② `main` 上で編集が拒否される ③ `git commit` を Claude に頼むと拒否される ④ `/start-feature <ID>` が宣言書式を出す ⑤ Codex に `.claude/` と環境整備の差分を独立レビューしてもらう。
+
+## Grok にワークスペース MCP を追加 — Grok 2026-11-22
+
+- `.grok/config.toml` に `Roblox_Studio`・`blender`・`clusterControl` を project スコープで追加。`grok mcp list` に 3 件出る。`grok mcp doctor` は 3 件とも handshake PASS（39 / 15 / 5 tools）。
+- `clusterControl` は Cursor の `.cursor/mcp.json` にしか無かった。Grok は `.grok/config.toml` を優先して読む。
+- Blender の N パネル接続、Cluster の実測、Play は **NOT RUN**。コミットはしていない。
 
 ## 環境の現在地を 2026-11-22 体制に合わせた — Grok 2026-11-22
 
