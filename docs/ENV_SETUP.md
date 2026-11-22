@@ -40,6 +40,8 @@ Studio の Rojo プラグインで人間が Connect する。Play 中は同期�
 
 MCP を使う担当は、まずクライアントに実際に提供されたツールを確認する。`list_roblox_studios` 等の読み取りツールで対象と新しい `studio_id` を取得し、取得日時を証拠に記す。過去の UUID をコピーして使わない。Studio 起動、ランチャーの存在、設定一致は接続成功の証拠にならない。ツール未提供の場合は NOT RUN とし、使用中のクライアントで設定の有効化・再接続を確認する。
 
+Claude Code では Studio / Blender MCP の読み取りツールを `.claude/settings.json` で許可し、`execute_luau`・Play 開始停止・アップロード・`execute_blender_code`（FBX 書き出しを含む）は毎回確認にしている。Blender → FBX → Studio の手順は `/asset-pipeline <ID>`（アップロードはオーナー確認後のみ）。Blender は N パネルの Blender MCP で Start MCP Server を押してから接続する。
+
 ## 日常の受け渡し
 
 1. Claude: `CLAUDE.md`・`harness/HARNESS_CLAUDE.md` と承認済み ID を確認して設計・実装。大きな変更は市場調査・S/M/L 案・人間の選択が先。

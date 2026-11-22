@@ -24,10 +24,32 @@
       "mcp__Roblox_Studio__script_read",
       "mcp__Roblox_Studio__script_grep",
       "mcp__Roblox_Studio__script_search",
-      "mcp__Roblox_Studio__screen_capture"
+      "mcp__Roblox_Studio__screen_capture",
+      "mcp__Roblox_Studio__list_roblox_skills",
+      "mcp__Roblox_Studio__get_roblox_skill",
+      "mcp__blender__get_addon_status",
+      "mcp__blender__get_scene_info",
+      "mcp__blender__look"
     ],
     "ask": [
-      "mcp__Roblox_Studio__open_cloud_invoke"
+      "mcp__Roblox_Studio__open_cloud_invoke",
+      "mcp__Roblox_Studio__execute_luau",
+      "mcp__Roblox_Studio__multi_edit",
+      "mcp__Roblox_Studio__start_stop_play",
+      "mcp__Roblox_Studio__upload_image",
+      "mcp__Roblox_Studio__store_image",
+      "mcp__Roblox_Studio__insert_asset",
+      "mcp__Roblox_Studio__save_place",
+      "mcp__Roblox_Studio__generate_mesh",
+      "mcp__Roblox_Studio__generate_material",
+      "mcp__Roblox_Studio__generate_texture",
+      "mcp__Roblox_Studio__generate_procedural_model",
+      "mcp__Roblox_Studio__generate_scene",
+      "mcp__blender__execute_blender_code",
+      "mcp__blender__import_asset",
+      "mcp__blender__search_assets",
+      "mcp__blender__generate_3d",
+      "mcp__blender__generate_gaussian_world"
     ],
     "deny": [
       "Bash(git commit:*)",
