@@ -15,6 +15,9 @@ Read `docs/MARKET_RESEARCH_PLAYBOOK.md` for new features and major design change
 ## Creative iteration gate
 Before implementing a major feature, Claude documents a small/medium/ambitious design comparison, 9–12-year-old player journey, replay motivation, testable fun hypothesis, and effect on the existing game. Grok may critique a sanitized brief if the owner chooses; Codex evaluates technical feasibility. The owner approves the proposal and any necessary frozen-spec revision. AI opinion alone is not evidence of children's enjoyment; use actual player observation with appropriate guardian consent.
 
+## Production measurement and iteration
+After an owner-approved launch use `docs/POST_RELEASE_PDCA.md`. Measure anonymous aggregate player engagement, retention, game quality and safety separately from parent-directed booking and membership outcomes. Weekly PDCA hypotheses require baselines and test/rollback plans; owner approves changes. Do not invent metrics or assume analytics are active, export identifiable children's data, or perform unattended deployments.
+
 ## Non-negotiables
 - Never commit directly to `main`; one feature ID per feature branch / PR.
 - Respect G1/G1b freezes; do not restore the removed lobby, shadow/power bag, or entrance.
