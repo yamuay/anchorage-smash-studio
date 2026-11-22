@@ -2,6 +2,8 @@
 
 Read `HANDOFF.md`, `docs/SPEC.md`, `feature_list.json`, `docs/END_TO_END_GAME_LIFECYCLE.md`, and `docs/AI_TEAM_WORKFLOW.md` before changing code. For strategic changes and post-release improvement proposals, use `docs/templates/IMPROVEMENT_PROPOSAL.md`. Obsidian freeze documents remain the requirements authority; resolve conflicts with the owner. This file does not override G1/G1b frozen specifications, human approvals, or the existing ownership table.
 
+For local setup use `docs/ENV_SETUP.md`, then `harness/HARNESS_CLAUDE.md`. Transfer work with `harness/SESSION_HANDOFF_TEMPLATE.md`; the human PR template is `.github/pull_request_template.md`. Old AST prompts and `harness/RESUME.md` are not authorization to restart completed work.
+
 ## Roles
 - Claude (Cursor Claude plugin): primary designer/implementer and defect fixer. Prepare feature branch/PR content, but **human performs git commit/push and PR publication under existing HANDOFF.md table D** until that authority is formally revised.
 - Codex (Cursor plugin / GitHub review): independent review. Read the actual diff and specifications; do not silently edit implementation files while reviewing.
@@ -31,3 +33,6 @@ Follow `docs/POST_RELEASE_PDCA.md` once the owner has approved PUBLIC. Establish
 7. Request human approval to merge. **Never auto-merge, publish, enable purchases/ads, or set `feature_list.json` `passes:true` without the existing required human Play acceptance.**
 
 Maximum two AI agents active concurrently. Never have two agents edit the same file or implement the same feature ID simultaneously. Do not assume installed Cursor plugins communicate automatically. See `docs/AI_TEAM_WORKFLOW.md` for checks and handoff format.
+
+## Claude Code tooling (OPS-001)
+`.claude/` enforces the rules above with hooks and permissions (no edits on `main`, no `passes:true`, no git/gh writes) and provides `/start-feature`, `/concept-brief`, `/playtest-evidence`, `/pr-draft`, `/pdca-weekly` plus the `precheck-reviewer` (a Claude pre-check only: not an independent review, never a substitute for Codex), `concept-researcher` and `playtest-recorder` subagents. See `.claude/README.md`.

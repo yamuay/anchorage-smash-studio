@@ -1,0 +1,97 @@
+{
+    "checked_at":  "2026-11-22T12:12:55.8278283+09:00",
+    "branch":  "chore/claude-ops-setup-20261122",
+    "head":  "2ae181e85b27b803635ae7a83692424b9df65c0d",
+    "checks":  [
+                   {
+                       "check":  "Feature branch",
+                       "result":  "PASS",
+                       "detail":  "chore/claude-ops-setup-20261122"
+                   },
+                   {
+                       "check":  "Working tree inventory",
+                       "result":  "PASS",
+                       "detail":  "29 changed/untracked entries; inspect git status before editing."
+                   },
+                   {
+                       "check":  ".mcp.json JSON",
+                       "result":  "PASS",
+                       "detail":  "Parsed mcpServers; no credentials printed."
+                   },
+                   {
+                       "check":  ".cursor/mcp.json JSON",
+                       "result":  "PASS",
+                       "detail":  "Parsed mcpServers; no credentials printed."
+                   },
+                   {
+                       "check":  ".mcp.json / Roblox_Studio launcher",
+                       "result":  "PASS",
+                       "detail":  "File exists; connection not tested."
+                   },
+                   {
+                       "check":  ".cursor/mcp.json / Roblox_Studio launcher",
+                       "result":  "PASS",
+                       "detail":  "File exists; connection not tested."
+                   },
+                   {
+                       "check":  "Roblox_Studio shared configuration",
+                       "result":  "PASS",
+                       "detail":  "Claude and Cursor definitions match."
+                   },
+                   {
+                       "check":  ".mcp.json / blender executable",
+                       "result":  "PASS",
+                       "detail":  "File exists; connection not tested."
+                   },
+                   {
+                       "check":  ".cursor/mcp.json / blender executable",
+                       "result":  "PASS",
+                       "detail":  "File exists; connection not tested."
+                   },
+                   {
+                       "check":  "blender shared configuration",
+                       "result":  "PASS",
+                       "detail":  "Claude and Cursor definitions match."
+                   },
+                   {
+                       "check":  "Rojo version",
+                       "result":  "PASS",
+                       "detail":  "Rojo 7.7.1"
+                   },
+                   {
+                       "check":  "Rojo build",
+                       "result":  "PASS",
+                       "detail":  "Output: C:\\Users\\aston\\AppData\\Local\\Temp\\smash-env-45e4c37e-b923-4fc9-abd5-3a1a82d555f2.rbxl; Building project \u0027anchorage-smash-studio\u0027\r\nBuilt project to smash-env-45e4c37e-b923-4fc9-abd5-3a1a82d555f2.rbxl"
+                   },
+                   {
+                       "check":  "RobloxStudioBeta process",
+                       "result":  "PASS",
+                       "detail":  "Process exists; target and connection not verified."
+                   },
+                   {
+                       "check":  "rojo process",
+                       "result":  "PASS",
+                       "detail":  "Process exists; target and connection not verified."
+                   },
+                   {
+                       "check":  "Studio MCP connection/playtest",
+                       "result":  "NOT RUN",
+                       "detail":  "Separate evidence required; this script cannot verify this check."
+                   },
+                   {
+                       "check":  "Local Server 2-4 players",
+                       "result":  "NOT RUN",
+                       "detail":  "Separate evidence required; this script cannot verify this check."
+                   },
+                   {
+                       "check":  "Physical phone",
+                       "result":  "NOT RUN",
+                       "detail":  "Separate evidence required; this script cannot verify this check."
+                   },
+                   {
+                       "check":  "Independent review",
+                       "result":  "NOT RUN",
+                       "detail":  "Separate evidence required; this script cannot verify this check."
+                   }
+               ]
+}

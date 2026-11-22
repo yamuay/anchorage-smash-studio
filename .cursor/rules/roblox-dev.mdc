@@ -1,32 +1,37 @@
 ---
-description: ANCHORAGE SMASH STUDIO Roblox — Cursor要件/レビュー・Claude実装の分業
+description: ANCHORAGE SMASH STUDIO — 2026-11-22 体制に合わせた役割と禁止
 globs: **/*
-alwaysApply: false
+alwaysApply: true
 ---
 
 # ANCHORAGE SMASH STUDIO — Roblox 開発ルール
 
-## 役割（必読: harness/HARNESS_*.md）
-- **要件定義まで**: Cursor（Obsidian + docs/*.md + feature_list 構造）
-- **実装**: Claude Code（src/** のみ、1セッション1 feature id）
-- **レビュー**: Cursor（review_feedback/、src の大規模修正禁止）
+正本: `AGENTS.md` → `HANDOFF.md` → `docs/END_TO_END_GAME_LIFECYCLE.md` → `docs/AI_TEAM_WORKFLOW.md`。Git は `HANDOFF.md` 表 D。機械の現在地は `docs/ENV_SETUP.md`。`studio_id` は毎回 `list_roblox_studios` で取り直す。
+
+## 役割
+
+- **実装**: Claude。人間が作った feature ブランチで、1 ブランチ / 1 feature ID。`main` では編集しない。
+- **独立レビュー**: Codex（`harness/HARNESS_CODEX.md`）。受け渡しは `harness/SESSION_HANDOFF_TEMPLATE.md`。自分の実装を自分で承認しない。Cursor は実行環境であり、Codex の代わりにはならない。
+- **計器付き Play**: Studio MCP が実際にできたことだけを PASS / FAIL と書く。2〜4 人の Local Server と実機は、やっていなければ NOT RUN。
+- **企画・UX（任意）**: Grok。サニタイズした概要だけ。秘密・子どもデータ・非公開ソースを渡さない。毎コミットの必須ではない。
+- **承認・merge・PUBLIC・`passes: true`**: 人間。Play 承認の前に `passes` を true にしない。
 
 ## 技術
-- Luau + Rojo 7.x。ゲームロジックの正本は server
-- MVP で HttpService 禁止。TextChat は SPEC 準拠
-- 児童向け UI: ひらがな中心・小5漢字
 
-## feature_list.json
-- **Claude のみ** `passes` を true にできる（人間 Play 確認後）
-- id の削除禁止。Cursor は id 追加のみ可
+- Luau + Rojo 7.x。ゲームロジックの正本は server。
+- MVP で HttpService を使わない。自由チャット・課金・外部 URL を子ども画面に出さない。
+- 画面文言はひらがな中心・小 5 までの漢字。撤去した旧ロビー・シャドー・パワーバッグ・入場は戻さない。
+- G1/G1b の凍結値（180 秒・ストック 3・FFA 2〜4）は、正式な仕様改訂の前に変えない。
 
 ## 禁止
-- G1 前の src 実装
-- .env / API キー / Webhook を Luau に書く
-- 子ども画面から外部 URL・課金 UI
-- git push / Publish / Audience 変更（人間のみ）
 
-## 毎セッション（実装＝Claude）
-1. HANDOFF.md + progress.md + review_feedback/latest.json
-2. 今回の feature id を 1 つ宣言
-3. rojo serve が動いていること（人間が Studio Connect）
+- `.env` / API キー / Webhook を Luau に書く
+- `git commit` / `push` / PR 作成 / merge / Publish / Audience の変更（人間のみ）
+- 同時に動かす AI は最大 2 体。同じファイルを同時に編集しない
+- プラグイン同士が自動で引き継ぐと思わない。レビューは人間が Codex を起動する
+
+## セッションの最初
+
+1. `HANDOFF.md` の phase と、今回の feature ID を 1 つ宣言する
+2. `docs/ENV_SETUP.md` の Rojo / Studio の現在地を、生きている接続で取り直す
+3. 保存が起きる Play の前に `docs/PUBLISH_CHECKLIST.md` の保存先を確認する

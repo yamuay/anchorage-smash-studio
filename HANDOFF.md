@@ -2,6 +2,13 @@
 
 > 役割分担の正本は Obsidian `要件_設計/40_Roblox_Cursor-Claudeハーネス体制.md`。ここはその**現在地**だけを書く。
 
+## 作業環境の入口（2026-11-22）
+
+- 新体制の運用: `docs/AI_TEAM_WORKFLOW.md`。環境診断・起動手順: `docs/ENV_SETUP.md`。
+- Claude は `CLAUDE.md`・`harness/HARNESS_CLAUDE.md`、Codex は `harness/HARNESS_CODEX.md`。受け渡し: `harness/SESSION_HANDOFF_TEMPLATE.md`。
+- 11/22 の実装・Studio 検証の最新記録は `progress.md`、公開前の状態は `docs/PUBLISH_CHECKLIST.md`。下記 11/19 の記録と `review_feedback/latest.json` は、後続差分の独立レビュー済みを意味しない。
+- 本環境整備は Git / PUBLIC の権限・凍結仕様・G4 を変更しない。既存の表 D と人間の操作を維持する。
+
 ## 現在のフェーズ
 
 ```yaml
@@ -65,12 +72,15 @@ implementation_track: asset-first
 
 ## 環境
 
+詳細と確認手順は `docs/ENV_SETUP.md`（2026-11-22）。`studio_id` は再起動ごとに変わる。
+
 | 項目 | 値 |
 |---|---|
-| Rojo | **7.7.1**（`C:\Users\aston\tools\rojo\rojo.exe`・`progress.md` 参照） |
-| `rojo build` | **PASS**（2026-11-18） |
-| Studio MCP の studio_id | **`cdd89aa2-7eaf-4f35-8ec5-d1812d53fa73`**（2026-11-18 夜・再起動ごとに変わる。旧 `96aa49cd-…`） |
-| Roblox Place / Universe ID | **placeId: 99163873058291**・**universeId: 10777313547**・表示名 **SMASH STUDIO**（Studio `game.Name`・2026-11-18） |
+| Rojo | **7.7.1**（`C:\Users\aston\tools\rojo\rojo.exe`）。2026-11-22 に serve は応答 200。**Studio プラグインは未接続**（人間が Connect） |
+| `rojo build` | **PASS**（2026-11-22） |
+| Studio MCP の studio_id | **`41145d72-2aa7-413b-bc42-b368164c8a44`**（2026-11-22・Edit。再起動で無効。旧 `cdd89aa2-…`） |
+| Roblox Place / Universe ID | **placeId: 99163873058291**・**universeId: 10777313547**（2026-11-22 MCP で再確認） |
+| 注意 | Assistant プラグインの版ずれ警告あり。Studio の再起動が要る。本番 DataStore に Studio から書く |
 
 ## Claude の編集範囲（G2 確定）
 

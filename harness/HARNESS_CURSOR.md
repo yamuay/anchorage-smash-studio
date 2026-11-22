@@ -1,4 +1,6 @@
-# HARNESS_CURSOR — Cursor 用（要件定義・レビュー）
+# HARNESS_CURSOR — Cursor 用（旧手順の参照入口）
+
+> **2026-11-22 更新**: 現行の独立レビュー手順は `harness/HARNESS_CODEX.md`、設計・実装は `CLAUDE.md` と `harness/HARNESS_CLAUDE.md`。環境は `docs/ENV_SETUP.md`、受け渡しは `harness/SESSION_HANDOFF_TEMPLATE.md`。以下は旧 C-1 / C-2 の履歴であり、着手指示や権限追加として扱わない。現行の `AGENTS.md`・`HANDOFF.md` が優先。
 
 正本: Obsidian `要件_設計/40_Roblox_Cursor-Claudeハーネス体制.md`。プロンプトは `41_Roblox_ハーネスプロンプト集` の C-1 / C-2。**1 チャット = 1 役割。**
 

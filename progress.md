@@ -3,6 +3,28 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-001 — Claude Code 運用基盤（hooks・権限・サブエージェント・コマンド） — Claude 2026-11-22
+
+> コード（`src/`）・凍結値・`feature_list.json`・`passes`・PUBLIC は変えていない。ブランチ `chore/claude-ops-setup-20261122`。commit・push・PR は人間（HANDOFF 表 D）。`OPS-001` は仮の作業 ID で、`feature_list.json` には追加していない。
+
+- **追加**: `.claude/settings.json`（権限）、`.claude/hooks/guard.py`（main での編集禁止・`passes:true` 禁止・git/gh 書き込み禁止）、`session_start.py`、`test_guard.py`、サブエージェント 3（`precheck-reviewer`・`concept-researcher`・`playtest-recorder`）、コマンド 5（`/start-feature` `/concept-brief` `/playtest-evidence` `/pr-draft` `/pdca-weekly`）、`.claude/README.md`。`CLAUDE.md` に案内を追記、`.gitignore` に `settings.local.json` を追加。
+- **PASS**: `py -3 .claude/hooks/test_guard.py` ALL PASS（26 ケース）。`rojo build` exit 0。`docs/ENV_SETUP.md` の診断コマンド（`-ExecutionPolicy Bypass`）が exit 0 で動く。
+- **名前の整合**: Codex の `HARNESS_CLAUDE.md` 更新（「Claude 自身の点検を独立レビューと呼ばない」）に合わせ、`independent-reviewer` を **`precheck-reviewer`** に改名。独立レビューは Codex。
+- **NOT RUN**: サブエージェント 3 体とコマンド 5 本の**実行**（まだ一度も動かしていない）。`py` ランチャーが無い環境での hook。Codex による `.claude/` の独立レビュー。Studio MCP・Local Server・スマホ（今回の範囲外）。
+- **限界**: guard はテキスト検査のため `bash -c "git commit"` のような間接呼び出しは通る（二重目は `permissions.deny`）。hook は自身のエラーで fail open。
+- **人間が確認する 5 項目**: ① 新しいセッションで SessionStart の表示が出る ② `main` 上で編集が拒否される ③ `git commit` を Claude に頼むと拒否される ④ `/start-feature <ID>` が宣言書式を出す ⑤ Codex に `.claude/` と環境整備の差分を独立レビューしてもらう。
+
+## 環境の現在地を 2026-11-22 体制に合わせた — Grok 2026-11-22
+
+> コード（`src/`）・凍結値・`passes`・PUBLIC は変えていない。人間の依頼「体制をブラッシュアップしたので環境をブラッシュアップして」。
+
+- **確認（PASS）**: Rojo **7.7.1**。`rojo build default.project.json` exit 0。`http://localhost:34872` と `/api/rojo` が 200。Studio MCP は place **99163873058291** / universe **10777313547** / Edit / `studio_id` `41145d72-2aa7-413b-bc42-b368164c8a44`。`.claude/hooks/test_guard.py` は ALL PASS。
+- **未接続**: Rojo の live session は `placeId` が空。Studio プラグインの Connect は人間。
+- **要再起動**: コンソールが Assistant プラグインの版ずれ（`3e3e2ca` → `c45ba58`）を出し、Studio の再起動を求めている。再起動後の `studio_id` は無効になる。
+- **既知のまま**: `rbxassetid://203785492`（リポ外）。DataStore キュー（本番 `SmashStudioProfile_v1`、キー `u_12007723034`）。
+- **更新したファイル**: `docs/ENV_SETUP.md` の証拠、`.cursor/mcp.json`（Claude の `.mcp.json` と Roblox_Studio / blender の定義を一致）、`.cursor/rules/roblox-dev.mdc`、`HANDOFF.md` の環境表、`docs/ENV_CHECK_2026-11-22.json`（再実行・終了コード 0）。ハーネス本文は上書きしていない。
+- **NOT RUN**: Play シナリオ、Codex 起動、Blender、clusterControl、スマホ、2 人以上の Local Server。
+
 ## 公開前の残件（独立レビューの minor 4 件） — Claude 2026-11-22
 
 > 凍結値・`KB_SCALE`・`REACH`・ふっとびの上限は変えていない。`passes` は未変更。公開後は名前を `v1.0 r1` から数える（人間の決定・メモリ `place-title-revision-bump`）。

@@ -2,6 +2,8 @@
 
 Applicable to all AI coding agents in this repository. Follow `HANDOFF.md`, frozen `docs/SPEC.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`, and `docs/AI_TEAM_WORKFLOW.md`; more restrictive existing owner controls take precedence.
 
+Operational entrypoints: `docs/ENV_SETUP.md` for local checks, `harness/HARNESS_CODEX.md` for independent review, and `harness/SESSION_HANDOFF_TEMPLATE.md` for explicit handoffs. Environment diagnostics do not constitute a review or gameplay acceptance.
+
 ## Separation of duties
 - Claude implements approved changes on the human-created/selected feature branch; per existing `HANDOFF.md` table D, the **human remains responsible for `git commit`, `push`, and PR publishing** until canonical permissions are amended.
 - Codex reviews PR diffs as an independent agent and documents specific actionable findings; it does not approve its own implementation.
