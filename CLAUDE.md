@@ -14,6 +14,10 @@ For a new game idea, large feature or post-playtest improvement request, first p
 Claude consolidates ideas into **three ranked options** (small/medium/ambitious), each with fun hypothesis, implementation scope, risk, KPI, and an observable child playtest. Codex checks feasibility and compatibility with frozen specifications before implementation. Human owner selects scope; any G1/G1b change needs existing formal revision and approval before code edits. Do not silently modify the canonical Obsidian spec.
 After a playtest, use observed evidence (where players get stuck, replay requests, session completion) to propose a concise improvement backlog. Keep observed behavior separate from AI speculation. Follow `docs/AI_TEAM_WORKFLOW.md`.
 
+## Market research and user-response gate
+Before new gameplay systems or major revisions, perform the market-research protocol in `docs/MARKET_RESEARCH_PLAYBOOK.md`: current Roblox genre/comparable games, Japanese and international child audience evidence, parent decision factors, competitor fun loops, device/discoverability requirements and Roblox policy. Record sources with publication dates and distinguish verified evidence, sampled survey, hypothesis, and actual ANCHORAGE data.
+Produce a competitor matrix, 3 testable game-design opportunities, and an experiment plan. Grok may provide optional creative critique; Claude synthesizes; Codex critiques technical feasibility and measurement validity. **Never treat AI predictions as real market reaction.** Obtain consent-appropriate user playtests and anonymous aggregate portal/funnel outcomes; owner approves any experiment or change to frozen specs.
+
 ## Mandatory delivery sequence
 1. Confirm current branch, working-tree state, base branch and assigned feature ID. Never develop directly on `main`; use one feature per branch/PR. Do not overwrite unrelated uncommitted work.
 2. Plan against `docs/SPEC.md` and existing feature IDs. Do not reintroduce the removed legacy lobby, shadow boxing, power bag or entrance sequence.
