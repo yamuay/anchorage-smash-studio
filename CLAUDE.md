@@ -1,6 +1,6 @@
 # Claude Code instructions — ANCHORAGE SMASH STUDIO
 
-Read `HANDOFF.md`, `docs/SPEC.md`, `feature_list.json`, and `docs/AI_TEAM_WORKFLOW.md` before changing code. Obsidian freeze documents remain the requirements authority; resolve conflicts with the owner. This file does not override G1/G1b frozen specifications, human approvals, or the existing ownership table.
+Read `HANDOFF.md`, `docs/SPEC.md`, `feature_list.json`, `docs/END_TO_END_GAME_LIFECYCLE.md`, and `docs/AI_TEAM_WORKFLOW.md` before changing code. For strategic changes and post-release improvement proposals, use `docs/templates/IMPROVEMENT_PROPOSAL.md`. Obsidian freeze documents remain the requirements authority; resolve conflicts with the owner. This file does not override G1/G1b frozen specifications, human approvals, or the existing ownership table.
 
 ## Roles
 - Claude (Cursor Claude plugin): primary designer/implementer, defect fixing, task branch and draft PR preparation.
