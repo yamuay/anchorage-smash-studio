@@ -1,8 +1,8 @@
 # ステージ再企画 — 「アンカレッジ」ジム 2 倍化・実写寄りの質感・技ごとのアニメーション（2026-11-23）
 
 - **日付・担当**: 2026-11-23・Claude（統合）。批評 Grok（伏せた要約・1 回）。実現性の確認 Codex は**オーナーが範囲を選んだあとに 1 回**（消費を抑えるため）。
-- **ゲート**: D0〜D1（企画）。**実装はまだしない**。オーナーが下の「決めてほしいこと」を選んでから段階 1 に入る。
-- **状態**: PROPOSED
+- **ゲート**: D0〜D1（企画）→ オーナーが範囲を選択済み。Codex の実現性確認のあと段階 1（GYM-101）に入る。
+- **状態**: APPROVED（2026-11-23 07:57 JST、オーナー「全部おすすめで」＝7 章の 5 点すべて推奨案）
 - **依頼（オーナー・コーディネーター経由）**: ジムのステージを企画から練り直す。広さを今の 2 倍に。質感は実写に近い高品質（PBR の SurfaceAppearance・照明）。パンチ・キックなど技ごとにアニメーション（エモート）を付ける。
 
 ## 1. 現状（2026-11-23 に確認したこと）
@@ -118,7 +118,7 @@ Claude の判断: 1・2・3・7 は採用（下の案に反映）。5 は**オ�
 - AI の同時作業は 2 体まで・同じファイルを同時に触らない（段階 1 と 2 は別ファイル）。
 - 各 PR は draft で作り、`@codex review` はマージ直前に 1 回だけ（コーディネーターの指示）。commit・push・PR は Claude、main への反映・マージは Ryota さん。
 
-## 7. 決めてほしいこと（オーナー）
+## 7. 決めてほしいこと（オーナー）— **決定済み: すべて推奨案（2026-11-23）**
 
 | # | 問い | 推奨 | ほかの選択 |
 |---|---|---|---|
@@ -143,3 +143,22 @@ Claude の判断: 1・2・3・7 は採用（下の案に反映）。5 は**オ�
 | 空振りに見えた回数 | 人間の観察メモ | 減る |
 | 4 人の窮屈さ | 人間の観察メモ | 「せまい」が出ない |
 | スマホの FPS（段階 3） | 実機・Developer Console | 平均 30 以上 |
+
+## 10. GYM-101 の実装設計（案・Codex の実現性確認の対象）
+
+方針: **図面の座標（m）を水平だけ `PLAN_SCALE = √2 ≒ 1.414` 倍してから studs にする**。設備（ベンチ・ロッカー・バッグ・扉の高さ）は人の大きさのまま（大きくすると子どものアバターに対して巨大になる）。リングだけは水平に 1.414 倍（4.5→6.36 m）。
+
+| ファイル | 変更 |
+|---|---|
+| `src/shared/GymPlan.luau` | `PLAN_SCALE`（水平の倍率）と `toStuds(X, h, Y)`（水平だけ倍率をかけて studs へ）を追加。`HEIGHTS.gym` 3.5→4.5。壁・仕切りの「長さ」は倍率で伸び、厚みは今のまま。リングに `scaleXZ = PLAN_SCALE` |
+| `src/shared/Arena.luau` | `ringCenter`・`spawnPosition`・`spectatorPosition` を `GymPlan.toStuds` 経由に |
+| `src/server/GymShell.luau` | `box`・`triSlab`・`slantedWall`・`glassCurtain`・仕切り・出現の板の座標を `toStuds` 経由に（厚みは倍率なし）。天井は 4.5 m |
+| `src/server/GymProps.luau` | 位置を `toStuds` 経由に。`scaleXZ` があるプロップは、各パーツの水平の大きさと中心からの水平距離を倍率で伸ばす（高さは変えない） |
+| `src/server/GymLights.luau` | レール・照明の位置を `toStuds` 経由に。天井 4.5 m に合わせて `range` を見直す |
+| `src/server/GymArena.luau` | モンコン台・観戦席の位置を `toStuds` 経由に |
+| `src/shared/Config.luau` | `READY_RADIUS_STUDS` 20→28・`READY_TOLERANCE_STUDS` 10→14・`CAMERA_HEIGHT` 9→13・`CAMERA_BACK` 19→27・`KB_SCALE` 1.6→2.26（オーナー承認 #4）。REACH・WINDUP・COOLDOWN・ダメージ・KB は変えない |
+
+- リングアウトは `SmashCombatService.findMat` がマットの実際の大きさから判定するので、マットが大きくなれば自動で追従する（`OUT_MARGIN` 1.5 studs はそのまま）。
+- 観戦席はリングの西に移す案だったが、図面の西壁とリングの間は 0.3 m しかない（1.414 倍でも約 0.4 m）。**リングの南西〜南の床（マシンの北）**に置き、リングを横から見られる位置にする（Studio で確認して決める）。
+- Cluster 版（`SPAWN_HERE=false` の代替・`StageColliderBuilder`・`WorldBuilder`）は触らない。
+- 確認: `rojo build`・Studio MCP のソロ Play（出現・モンコン ON・コーチと練習・ジャブ/キック/スマッシュ・リングアウト・観戦席・カメラにリングが収まるか）。2 人／4 人の Local Server とスマホは人間。
