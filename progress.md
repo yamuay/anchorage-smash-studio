@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-002 — PR #3 の GitHub 側 Codex レビューへの対応 — Claude 2026-11-22
+
+> PR #3（draft）。CI（GitHub Actions）は dac5a00 で PASS（40 秒）。GitHub 側の Codex が 15eb215 をレビューし、指摘 4 件（P1×2・P2×2）。オーナーが修正のコミットを試みた（18:14）ので、修正の指示と受け取って対応。未コミット。
+
+- **P1 起動スクリプト**: `[mcp_servers.extra] # local server` のような行末コメント付きの表を読み飛ばしていた → コメントを外して判定、サブテーブルだけの書き方（`[mcp_servers.x.env]`）でもサーバー x を無効化、`[mcp_servers]`・`[[mcp_servers…]]`・ルートの dotted key などは停止（fail closed）。オフラインの自己テストで確認（実際のユーザー設定も正しく読める: node_repl・playwright）。
+- **P1 guard**: 二重引用符の中の `$( )` とバッククォートが素通りしていた（`echo "$(codex exec --dangerously-bypass-approvals-and-sandbox x)"`）→ 中身を別のコマンドとして検査。単一引用符の中は文字のまま。
+- **P2 guard**: `echo frozen > docs/./SPEC.md` のような書き方で保護ファイルの判定をすり抜けていた → パスを正規化（`./`・`//`・`..`・`\`）してから比較。
+- **P2 起動スクリプト**: `-OutDir` を変えると同じ試行番号を再予約できた → 予約の台帳を `%LOCALAPPDATA%\anchorage-smash-studio\codex-reservations\` に固定。
+- **PASS**: `test_guard.py` ALL PASS（333 ケース・今回 10 件追加）、起動スクリプトの構文チェック 0 エラー、TOML の読み方の自己テスト 9 件。
+- **NOT RUN**: 起動スクリプトの実際の実行、GitHub 側 Codex の再レビュー（push 後に `@codex review`）。
+
 ## OPS-002 追補 — CI（GitHub Actions）— Claude 2026-11-22
 
 > オーナー指示 18:02「.github/workflows/ を作って」。ブランチ `chore/team-cycle-ops-002`（未コミット・PR #3 に入る）。

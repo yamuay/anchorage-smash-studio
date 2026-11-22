@@ -348,6 +348,17 @@ SHELL_CASES = [
     ("allow: gh pr merge --help (plain help)", "gh pr merge --help", "Bash", 0),
     ("allow: gh help pr", "gh help pr", "Bash", 0),
     ("allow: diff of SPEC to stdout", "git diff -- docs/SPEC.md", "Bash", 0),
+    # --- PR #3 GitHub Codex review (2026-11-22): reproduced by Claude, then fixed
+    ("block: PR3 $() inside double quotes", 'echo "$(codex exec --dangerously-bypass-approvals-and-sandbox x)"', "Bash", 2),
+    ("block: PR3 backticks inside double quotes", 'echo "`git push`"', "Bash", 2),
+    ("block: PR3 $() git push inside double quotes", 'echo "done: $(git push origin main)"', "Bash", 2),
+    ("block: PR3 redirect to docs/./SPEC.md", "echo frozen > docs/./SPEC.md", "Bash", 2),
+    ("block: PR3 redirect to docs//SPEC.md", "echo frozen > docs//SPEC.md", "Bash", 2),
+    ("block: PR3 Set-Content ..\\repo\\docs\\SPEC.md", "Set-Content ..\\anchorage-smash-studio\\docs\\SPEC.md x", "PowerShell", 2),
+    ("block: PR3 redirect to ./feature_list.json", "echo x > ./feature_list.json", "Bash", 2),
+    ("allow: PR3 single-quoted $() is text", "echo 'run $(git push) later'", "Bash", 0),
+    ("allow: PR3 $() read-only inside double quotes", 'echo "head: $(git rev-parse HEAD)"', "Bash", 0),
+    ("allow: PR3 cat docs/./SPEC.md", "cat docs/./SPEC.md", "Bash", 0),
 ]
 for label, cmd, tool, want in SHELL_CASES:
     check(label, run(sh(cmd.replace("ROOTPATH", ROOT.replace("\\", "/")), tool)), want)

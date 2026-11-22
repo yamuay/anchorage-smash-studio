@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -216,6 +217,16 @@ WRITE_VERBS_RE = re.compile(
 PROTECTED_FILES_RE = re.compile(r"docs[\\/]+spec\.md|feature_list\.json", re.I)
 
 
+def is_protected_path(tok: str) -> bool:
+    """docs/SPEC.md or feature_list.json after normalizing ./, //, .. and backslashes."""
+    t = tok.strip("\"'").replace("\\", "/")
+    t = re.sub(r"^\d*>>?", "", t)
+    if not t:
+        return False
+    n = posixpath.normpath(t).lower()
+    return n == "docs/spec.md" or n.endswith("/docs/spec.md") or n.split("/")[-1] == "feature_list.json"
+
+
 def exe_name(tok: str) -> str:
     """`C:/x/git.exe`, `git.cmd`, `"git"` -> `git` (lowercase, no extension)."""
     base = os.path.basename(tok.replace("\\", "/")).lower()
@@ -249,8 +260,16 @@ def prepare(cmd: str) -> str:
     return cmd.replace("$'", "'")
 
 
+def _unquote_double(m: "re.Match[str]") -> str:
+    """Double-quoted text: like _unquote_span, but `$(...)` and backticks inside it still run in
+    bash, so their contents are appended as separate commands to be checked (PR #3 review)."""
+    body = m.group(0)[1:-1]
+    inner = re.findall(r"\$\(([^()]*)\)", body) + re.findall(r"`([^`]*)`", body)
+    return _unquote_span(m) + "".join(" ; %s ; " % x for x in inner if x.strip())
+
+
 def normalize(cmd: str) -> str:
-    cmd = re.sub(r'"(?:[^"\\]|\\.)*"', _unquote_span, cmd)
+    cmd = re.sub(r'"(?:[^"\\]|\\.)*"', _unquote_double, cmd)
     cmd = re.sub(r"'[^']*'", _unquote_span, cmd)
     cmd = re.sub(r"\d*>&\d*", " ", cmd)  # 2>&1 is a redirection, not `&`
     return re.sub(r"(\d*>>?|<)", r" \1 ", cmd)  # `git>out.log push` -> `git > out.log push`
@@ -370,11 +389,11 @@ def check_protected_write(raw: list[str], toks: list[str]) -> None:
     into it. `git log --grep=rename -- docs/SPEC.md` is a read and stays allowed."""
     hit = False
     for i, t in enumerate(raw):
-        if re.fullmatch(r"\d*>>?", t) and i + 1 < len(raw) and PROTECTED_FILES_RE.search(raw[i + 1]):
+        if re.fullmatch(r"\d*>>?", t) and i + 1 < len(raw) and is_protected_path(raw[i + 1]):
             hit = True
-        elif re.fullmatch(r"\d*>>?\S+", t) and PROTECTED_FILES_RE.search(t):
+        elif re.fullmatch(r"\d*>>?\S+", t) and is_protected_path(t):
             hit = True
-    if toks and any(PROTECTED_FILES_RE.search(t) for t in toks[1:]):
+    if toks and any(is_protected_path(t) for t in toks[1:]):
         exe = exe_name(toks[0])
         low = [t.lower() for t in toks[1:]]
         if exe in WRITE_CMDS \

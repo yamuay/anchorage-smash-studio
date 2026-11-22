@@ -35,8 +35,12 @@ $OutDir = [IO.Path]::GetFullPath($OutDir)
 [void][IO.Directory]::CreateDirectory($OutDir)
 Assert-Outside $OutDir $repo 'OutDir'
 
-# one reservation per FeatureId + attempt, never reused (Codex A4 #10)
-$reservation = Join-Path $OutDir ("{0}-A{1}.reserved" -f $FeatureId, $Attempt)
+# one reservation per FeatureId + attempt, never reused (Codex A4 #10). The ledger lives in a FIXED
+# place, independent of -OutDir, so changing -OutDir cannot re-reserve an attempt (PR #3 review).
+$ledger = Join-Path $env:LOCALAPPDATA 'anchorage-smash-studio\codex-reservations'
+[void][IO.Directory]::CreateDirectory($ledger)
+Assert-Outside $ledger $repo 'Reservation ledger'
+$reservation = Join-Path $ledger ("{0}-A{1}.reserved" -f $FeatureId, $Attempt)
 try { New-ExclusiveFile $reservation ([Text.Encoding]::UTF8.GetBytes((Get-Date -Format o))) }
 catch { throw "Attempt $FeatureId-A$Attempt was already reserved ($reservation). Use the next attempt number (cap 4)." }
 $run = New-RunDirectory $OutDir ("{0}_A{1}" -f $FeatureId, $Attempt)
@@ -53,15 +57,25 @@ $userConfig = Join-Path $env:USERPROFILE '.codex\config.toml'
 $disable = @()
 if (Test-Path -LiteralPath $userConfig) {
   $names = @()
+  $nameRx = '(?:"([^"]*)"|''([^'']*)''|([A-Za-z0-9_-]+))'
   foreach ($line in Get-Content -LiteralPath $userConfig -Encoding UTF8) {
-    $t = $line.Trim()
-    if ($t -match '^\[\s*mcp_servers\s*\.\s*(?:"([^"]*)"|''([^'']*)''|([A-Za-z0-9_-]+))\s*\]$') {
+    # drop a trailing comment on a table header: `[mcp_servers.extra] # local server` (PR #3 review)
+    $t = ($line -replace '^(\s*\[[^\]#]*\]\]?)\s*#.*$', '$1').Trim()
+    if ($t -notmatch 'mcp_servers') { continue }
+    if ($t -match ('^\[\s*mcp_servers\s*\.\s*' + $nameRx + '\s*\]$')) {
       $n = @($Matches[1], $Matches[2], $Matches[3]) | Where-Object { $_ } | Select-Object -First 1
       if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
       $names += $n
-    } elseif ($t -match '^\[\s*mcp_servers\s*\.') {
-      continue  # sub-table such as [mcp_servers.x.tools.y] or [mcp_servers.x.env]
-    } elseif ($t -match '^\[\s*mcp_servers\s*\]$' -or $t -match '^mcp_servers\s*[.=]') {
+    } elseif ($t -match ('^\[\s*mcp_servers\s*\.\s*' + $nameRx + '\s*\.\s*[A-Za-z0-9_."''-]+\s*\]$')) {
+      # a sub-table such as [mcp_servers.x.tools.y] / [mcp_servers.x.env]; in TOML it also defines
+      # server x even without a [mcp_servers.x] header, so x is disabled too
+      $n = @($Matches[1], $Matches[2], $Matches[3]) | Where-Object { $_ } | Select-Object -First 1
+      if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
+      $names += $n
+    } elseif ($t -match '^\s*#') {
+      continue  # a comment line that mentions mcp_servers
+    } elseif ($t -match '^\[' -or $t -match '^mcp_servers\s*[.=]') {
+      # [mcp_servers], [[mcp_servers...]], dotted root keys, odd spacing: not understood -> stop
       throw "Unsupported MCP definition form in ${userConfig}: '$t'. Stopping (fail closed)."
     }
   }
