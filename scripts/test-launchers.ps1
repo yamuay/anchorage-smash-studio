@@ -27,6 +27,26 @@ Check 'no servers -> no args' ((Get-CodexMcpDisableArgs @() $project).Count) '0'
 Check 'unusual name stops the launch' (Throws { Get-CodexMcpDisableArgs @('x y') $project }) 'yes'
 Check 'name with a dot stops the launch' (Throws { Get-CodexMcpDisableArgs @('a.b') $project }) 'yes'
 
+# --- model and reasoning effort are fixed (gpt-6.2-sol, medium; owner 2026-11-22/23)
+$a = Get-CodexExecArgs @('-c', 'mcp_servers.playwright.enabled=false') 'C:\repo' 'C:\out\result.md'
+$joined = $a -join ' '
+Check 'exec args use model gpt-6.2-sol' ($joined -cmatch '(^| )-m gpt-6\.2-sol( |$)') 'True'
+Check 'exec args set reasoning effort medium' ($joined -cmatch '(^| )-c model_reasoning_effort=medium( |$)') 'True'
+Check 'exec args keep -s read-only and --ephemeral' (($joined -cmatch '-s read-only') -and ($joined -cmatch '--ephemeral')) 'True'
+Check 'exec args keep the user-MCP disable switch' ($joined -cmatch 'mcp_servers\.playwright\.enabled=false') 'True'
+Check 'exec args end with stdin prompt "-"' ($a[-1]) '-'
+Check 'exactly one reasoning-effort override' (@($a | Where-Object { $_ -like 'model_reasoning_effort=*' }).Count) '1'
+Check 'constant model is gpt-6.2-sol' $CodexReviewModel 'gpt-6.2-sol'
+Check 'constant effort is medium' $CodexReviewEffort 'medium'
+Check 'another model is refused' (Throws { Get-CodexExecArgs @() 'C:\r' 'C:\o' 'gpt-6-astra' 'medium' }) 'yes'
+Check 'a luna model is refused' (Throws { Get-CodexExecArgs @() 'C:\r' 'C:\o' 'gpt-6-luna' 'medium' }) 'yes'
+Check 'effort high is refused' (Throws { Get-CodexExecArgs @() 'C:\r' 'C:\o' 'gpt-6.2-sol' 'high' }) 'yes'
+Check 'effort low is refused' (Throws { Get-CodexExecArgs @() 'C:\r' 'C:\o' 'gpt-6.2-sol' 'low' }) 'yes'
+Check 'effort MEDIUM (case differs) is refused' (Throws { Get-CodexExecArgs @() 'C:\r' 'C:\o' 'gpt-6.2-sol' 'MEDIUM' }) 'yes'
+$launcherSrc = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'run-codex-review.ps1')
+Check 'launcher has no -Model parameter' ($launcherSrc -cmatch '\[string\]\$Model') 'False'
+Check 'launcher builds args only via Get-CodexExecArgs' ($launcherSrc -cmatch 'Get-CodexExecArgs \$disable \$repo \$result') 'True'
+
 # --- TOML reading through the real parser
 $tmp = Join-Path $env:TEMP ('anchorage-launcher-test-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($tmp)

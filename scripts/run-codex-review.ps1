@@ -4,7 +4,9 @@
   (.claude/hooks/guard.py refuses direct `codex` launches).
 
 .DESCRIPTION
-  Pins: model gpt-6.2-sol, `-s read-only`, `--ephemeral`, project directory = this repository,
+  Pins: model gpt-6.2-sol with reasoning effort medium (set only for this run with
+  `-c model_reasoning_effort=medium`; the user-level ~/.codex/config.toml is not changed),
+  `-s read-only`, `--ephemeral`, project directory = this repository,
   prompt on stdin from a file OUTSIDE the repository, and a child environment without CODEX_HOME.
   Each FeatureId+Attempt can be reserved only once (exclusive reservation file); every run gets a
   fresh GUID directory outside the repository for result/stdout/stderr. User-level MCP servers in
@@ -20,14 +22,14 @@ param(
   [Parameter(Mandatory = $true)][ValidatePattern('^[A-Z]+(-[A-Z0-9]+)+$')][string]$FeatureId,
   [Parameter(Mandatory = $true)][ValidateRange(1, 4)][int]$Attempt,
   [Parameter(Mandatory = $true)][string]$PromptFile,
-  [string]$OutDir = (Join-Path $env:TEMP 'anchorage-codex-review'),
-  [string]$Model = 'gpt-6.2-sol'
+  [string]$OutDir = (Join-Path $env:TEMP 'anchorage-codex-review')
 )
+# Model and reasoning effort are fixed constants in launcher-common.ps1 ($CodexReviewModel,
+# $CodexReviewEffort); they cannot be passed on the command line (owner decisions 2026-11-22/23).
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'launcher-common.ps1')
 $repo = Get-RepoRoot $PSScriptRoot
 
-if ($Model -ne 'gpt-6.2-sol') { throw "Model is pinned to gpt-6.2-sol (owner decision 2026-11-22). Change this script, not the call." }
 if (-not (Test-Path -LiteralPath $PromptFile -PathType Leaf)) { throw "PromptFile not found: $PromptFile" }
 $PromptFile = (Resolve-Path -LiteralPath $PromptFile).Path
 Assert-Outside $PromptFile $repo 'PromptFile'
@@ -66,8 +68,7 @@ if (Test-Path -LiteralPath $userConfig) {
 # controlled child environment
 Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 
-$argList = @('exec', '-m', $Model, '-s', 'read-only', '--ephemeral') + $disable +
-  @('-C', "`"$repo`"", '-o', "`"$result`"", '-')
+$argList = Get-CodexExecArgs $disable $repo $result
 $headSha = (& git -C $repo rev-parse HEAD) 2>$null
 $exit = $null
 try {
@@ -82,7 +83,7 @@ try {
 
 [ordered]@{
   feature_id = $FeatureId; attempt = $Attempt; reservation = $reservation; run_dir = $run
-  model = $Model; sandbox = 'read-only'
+  model = $CodexReviewModel; reasoning_effort = $CodexReviewEffort; sandbox = 'read-only'
   disabled_user_mcp_servers = @($disable | Where-Object { $_ -ne '-c' })
   head = $headSha; codex = $codex.FullName; prompt_file = $PromptFile; prompt_sha256 = (Get-Sha $PromptFile)
   exit_code = $exit
