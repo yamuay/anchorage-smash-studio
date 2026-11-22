@@ -29,7 +29,9 @@
       "mcp__Roblox_Studio__get_roblox_skill",
       "mcp__blender__get_addon_status",
       "mcp__blender__get_scene_info",
-      "mcp__blender__look"
+      "mcp__blender__look",
+      "mcp__clusterControl__cluster_status",
+      "mcp__clusterControl__cluster_screenshot"
     ],
     "ask": [
       "mcp__Roblox_Studio__open_cloud_invoke",
@@ -49,7 +51,10 @@
       "mcp__blender__import_asset",
       "mcp__blender__search_assets",
       "mcp__blender__generate_3d",
-      "mcp__blender__generate_gaussian_world"
+      "mcp__blender__generate_gaussian_world",
+      "mcp__clusterControl__cluster_click",
+      "mcp__clusterControl__cluster_drag",
+      "mcp__clusterControl__cluster_key"
     ],
     "deny": [
       "Bash(git commit:*)",

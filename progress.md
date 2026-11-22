@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-002 追補 — MCP を Claude・Codex・Grok・Cursor でそろえる — Claude 2026-11-22
+
+> オーナー指示 16:26「周辺のMCPはClaudeでもCodexでもGrokでも、このワークスペースで使えるように環境を合わせてください」。ブランチ `chore/team-cycle-ops-002`（未コミット・OPS-002 のコミットとは別にする）。ユーザー全体の設定（`~/.codex/config.toml`・`~/.grok/config.toml`）は変えていない。
+
+- **変更**: `.mcp.json` に `clusterControl` を追加（正本、3 サーバー）。`.codex/config.toml` を新規（同じ 3 サーバー、読み取り専用のツールだけ `enabled_tools`）。`.claude/settings.json` に clusterControl（status/screenshot は allow、click/drag/key は ask）。`scripts/check-mcp-sync.py` を新規（4 つの設定の名前・コマンド・引数と、Codex の公開ツールが allow だけかを確認）。guard — Claude が起動する Grok に `GROK_CLAUDE/CURSOR/CODEX_MCPS_ENABLED=false` を必須化（テスト 3 件追加）。`CLAUDE.md`・`.claude/README.md`・`docs/ENV_SETUP.md`（15:59 の Grok の行はそのまま）。`.grok/config.toml` はオーナーが作ったものをそのまま使用。
+- **わかったこと（読み取りのみ）**: Grok はリポジトリで起動すると `.claude/settings.json` の 331 ルールと `.claude/hooks`（guard を含む）を読み込む（`grok inspect --json`）。同時に `~/.claude.json`（playwright・notion・freee）と `~/.cursor/mcp.json`（kintone-kerata）の MCP も読み込む。`GROK_*_MCPS_ENABLED=false` または `[compat.claude] mcps = false` で止められる（Grok 本体の文字列から確認）。Codex は MCP サーバーごとに `enabled_tools`/`disabled_tools`/`default_tools_approval_mode`/ツールごとの `approval_mode` を持ち、trusted なプロジェクトの `.codex/config.toml` を読む（Codex 本体の文字列と既存の設定から確認）。
+- **PASS**: `py -3 scripts/check-mcp-sync.py` ALL PASS（4 つの設定が一致・Codex の公開ツール 16 個がすべて allow）。`py -3 .claude/hooks/test_guard.py` ALL PASS（218 ケース）。
+- **NOT RUN**: Claude Code での clusterControl の実接続（再起動と承認が必要）、Codex が `.codex/config.toml` の MCP を実際に読むか（`codex mcp list` は guard で止めている・モデル実行もしていない）、Grok の MCP での実際のツール呼び出し、`approval_mode` の値の意味（未確認なので使わず `enabled_tools` にした）。
+- **人間が確認する 5 項目**: 1) Claude Code を再起動して clusterControl を承認し、ツール一覧に 3 サーバーが出る 2) Cursor/Codex で `codex mcp list` を実行し 3 サーバーが出る 3) Codex の Studio のツールが読み取り系 11 個だけになっている 4) リポジトリで `grok mcp doctor` を実行し 3 サーバーが接続する 5) `py -3 scripts/check-mcp-sync.py` が ALL PASS
+
 ## OPS-002 — 役割改訂（企画・設計 Codex＋Grok／実装 Claude）と `/team-cycle`（レビュー段階） — Claude 2026-11-22
 
 > オーナー承認 2026-11-22（「すべておすすめで Claude に任せます」）。提案: `docs/proposals/ROLE_REVISION_2026-11-22.md`。ブランチ `chore/team-cycle-ops-002`（人間が作成）。`src/`・凍結仕様・`docs/SPEC.md`・`feature_list.json`・`passes`・HANDOFF 表 D は変えていない。commit・push・PR は人間。`OPS-002` は仮の作業 ID。

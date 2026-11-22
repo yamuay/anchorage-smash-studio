@@ -1,0 +1,40 @@
+# Project-scoped Codex config for ANCHORAGE SMASH STUDIO (2026-11-22, MCP alignment).
+# Canonical server list: .mcp.json (Claude). Mirrors: .cursor/mcp.json, .grok/config.toml, this file.
+# Check with: py -3 scripts/check-mcp-sync.py
+#
+# Safety: Codex runs `codex exec -s read-only` for reviews (/team-cycle), but the shell sandbox
+# does not necessarily cover MCP tools, and Claude's guard hook does not run inside Codex.
+# So Codex only gets the READ-ONLY tools of each server (enabled_tools allowlist).
+# Write/input tools (execute_luau, multi_edit, start_stop_play, save_place, upload/generate,
+# open_cloud_invoke, execute_blender_code, cluster_click/drag/key) are NOT exposed to Codex.
+# Adding any of them needs the owner's approval. Only one agent may drive Studio at a time.
+#
+# Loaded only because this project is marked trusted in the user-level ~/.codex/config.toml
+# (Codex ignores project config for untrusted projects). Not yet verified with a Codex run.
+
+[mcp_servers.Roblox_Studio]
+command = "cmd.exe"
+args = ["/c", 'C:\Users\aston\AppData\Local\Roblox\mcp.bat']
+enabled_tools = [
+  "list_roblox_studios",
+  "get_studio_state",
+  "get_console_output",
+  "search_game_tree",
+  "inspect_instance",
+  "script_read",
+  "script_grep",
+  "script_search",
+  "screen_capture",
+  "list_roblox_skills",
+  "get_roblox_skill",
+]
+
+[mcp_servers.blender]
+command = 'C:\Users\aston\AppData\Local\Programs\Python\Python312\Scripts\mcp-for-blender.exe'
+args = []
+enabled_tools = ["get_addon_status", "get_scene_info", "look"]
+
+[mcp_servers.clusterControl]
+command = "node"
+args = ['C:\Users\aston\cursor\anchorage-the-world-cluster\scripts\mcp\cluster-control\server.mjs']
+enabled_tools = ["cluster_status", "cluster_screenshot"]

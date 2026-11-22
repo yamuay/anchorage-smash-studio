@@ -293,7 +293,13 @@ def check_shell(data: dict) -> None:
 ROOT = ""
 
 
+RAW = ""
+
+
 def check_text(cmd: str, depth: int) -> None:
+    global RAW
+    if depth == 0:
+        RAW = cmd
     cmd = prepare(cmd)
     for m in (WRAPPER_RE.finditer(cmd) if depth < 3 else ()):
         # the greedy capture may span several wrappers (`bash -c "a"; bash -c "b"`), so strip
@@ -525,6 +531,14 @@ def check_grok(args: list[str]) -> None:
     if turns != ["1"]:
         block("BLOCKED: grok must run with `--max-turns 1` (OPS-002). Found: %s."
               % (", ".join(turns) or "none"))
+    # Grok also imports MCP servers from ~/.claude.json, ~/.cursor/mcp.json and Codex config
+    # (playwright, kintone, notion, freee were loaded in OPS-002 R1); a review run needs none.
+    missing = [v for v in ("CLAUDE", "CURSOR", "CODEX")
+               if not re.search(r"(?:\$env:)?GROK_%s_MCPS_ENABLED\s*=\s*[\"']?false" % v, RAW, re.I)]
+    if missing:
+        block("BLOCKED: grok must run with GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false "
+              "GROK_CODEX_MCPS_ENABLED=false so it does not load user-level MCP servers (OPS-002). "
+              "Missing: %s." % ", ".join(missing))
     cwds = _flag_values(args, ("--cwd",))
     root = _norm_path(ROOT) if ROOT else ""
     if len(cwds) != 1 or cwds[0] in ("", QUOTED) or (

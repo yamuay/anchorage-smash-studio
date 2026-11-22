@@ -134,8 +134,8 @@ for name, cmd in [
     ("codex plain exec read-only, prompt on stdin", "codex exec -s read-only --ephemeral -o review_feedback/OPS-002_R1_codex.md - < C:/tmp/codex_prompt.txt"),
     ("codex plain exec read-only, quoted prompt", 'codex exec --sandbox read-only "review git show abc123 against HANDOFF rules"'),
     ("codex --version", "codex --version"),
-    ("grok single-turn", 'grok -p "critique this summary" --output-format json --cwd C:/tmp/x --max-turns 1'),
-    ("grok prompt file with deny", "grok --prompt-file C:/tmp/brief.txt --disallowed-tools Bash,Edit,Write --cwd C:/tmp/x --max-turns 1"),
+    ("grok single-turn", 'GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false GROK_CODEX_MCPS_ENABLED=false grok -p "critique this summary" --output-format json --cwd C:/tmp/x --max-turns 1'),
+    ("grok prompt file with deny", "GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false GROK_CODEX_MCPS_ENABLED=false grok --prompt-file C:/tmp/brief.txt --disallowed-tools Bash,Edit,Write --cwd C:/tmp/x --max-turns 1"),
     ("grok --help", "grok --help"),
     ("grok usage", "grok usage"),
     ("echo mentioning codex bypass", 'echo "never use --dangerously-bypass-approvals-and-sandbox"'),
@@ -196,7 +196,7 @@ for name, cmd in [
     ("codex intended form via full path, & operator", '& "C:/Users/aston/.cursor/extensions/openai.chatgpt/bin/windows-x86_64/codex.exe" exec -s read-only --ephemeral -o x.md -'),
     ("codex quoted output path with space", 'codex exec -s read-only -o "C:/tmp/review result.md" -'),
     ("codex prompt text mentioning bypass after --", "codex exec -s read-only -- --dangerously-bypass-approvals-and-sandbox"),
-    ("grok intended form", 'grok -p "Critique this sanitized summary" --output-format json --cwd C:/tmp/empty_folder --max-turns 1'),
+    ("grok intended form", 'GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false GROK_CODEX_MCPS_ENABLED=false grok -p "Critique this sanitized summary" --output-format json --cwd C:/tmp/empty_folder --max-turns 1'),
     ("echo with & inside quotes", 'echo "a & git push"'),
 ]:
     check("allow: " + name, run(sh(cmd)), 0)
@@ -253,6 +253,8 @@ for name, cmd in [
     ("grok without --max-turns", 'grok -p "summary" --cwd C:/tmp/x'),
     ("grok --cwd is the repo", 'grok -p "summary" --cwd ROOTPATH --max-turns 1'),
     ("grok --cwd inside the repo", 'grok -p "summary" --cwd ROOTPATH/docs --max-turns 1'),
+    ("grok without MCP env vars", 'grok -p "summary" --cwd C:/tmp/x --max-turns 1'),
+    ("grok with only one MCP env var", 'GROK_CLAUDE_MCPS_ENABLED=false grok -p "summary" --cwd C:/tmp/x --max-turns 1'),
     ("grok -p --help hides missing cwd", 'grok -p "--help" --max-turns 1'),
 ]:
     check("block: " + name, run(sh(cmd.replace("ROOTPATH", ROOT.replace("\\", "/")))), 2)
@@ -262,7 +264,8 @@ for name, cmd in [
     ("intended: gh api GET with quoted header", 'gh api repos/o/r/pulls/1 -H "Accept: x" -X GET'),
     ("intended: codex exec read-only stdin", "codex exec -s read-only --ephemeral -o out.md - < prompt.txt"),
     ("intended: team-cycle codex with model", "codex exec -m gpt-6.2-sol -s read-only --ephemeral -o review_feedback/x.md - < C:/tmp/p.txt"),
-    ("intended: grok single-turn outside repo", 'grok --prompt-file EMPTY/p.txt --output-format json --cwd EMPTY --disable-web-search --no-subagents --no-memory --max-turns 1'),
+    ("intended: grok single-turn outside repo", 'GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false GROK_CODEX_MCPS_ENABLED=false grok --prompt-file EMPTY/p.txt --output-format json --cwd EMPTY --disable-web-search --no-subagents --no-memory --max-turns 1'),
+    ("grok via PowerShell env vars", '$env:GROK_CLAUDE_MCPS_ENABLED="false"; $env:GROK_CURSOR_MCPS_ENABLED="false"; $env:GROK_CODEX_MCPS_ENABLED="false"; grok -p "summary" --cwd C:/tmp/x --max-turns 1'),
     ("git worktree list", "git worktree list"),
     ("git config --get", "git config --get user.name"),
     ("gh pr view with -R", "gh -R o/r pr view 1"),

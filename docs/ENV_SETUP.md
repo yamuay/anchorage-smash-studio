@@ -25,8 +25,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-environment.
 | 対象 | 設定・確認 | 検証できる範囲 |
 |---|---|---|
 | Rojo | `rokit.toml` の 7.7.1。PATH に無ければ `C:\Users\aston\tools\rojo\rojo.exe` | バージョン、build。Studio 素材・型・実際の遊びは別 |
-| Claude 側 MCP 設定 | `.mcp.json`: `Roblox_Studio` / `blender` | ファイルの定義。クライアントでの有効化・実接続は別 |
-| Cursor 側 MCP 設定 | `.cursor/mcp.json`: 上記 2 件 + `clusterControl` | 共通 2 件を診断で比較。Cluster は ST-B の実測が必要なときだけ |
+| Claude 側 MCP 設定（正本） | `.mcp.json`: `Roblox_Studio` / `blender` / `clusterControl` | 4 つの設定の正本。`py -3 scripts/check-mcp-sync.py` で他の 3 つと名前・コマンド・引数を比べる。クライアントでの有効化・実接続は別 |
+| Codex 側 MCP 設定 | `.codex/config.toml`: 上記 3 件（読み取り専用のツールだけ `enabled_tools` で公開） | プロジェクトが `~/.codex/config.toml` で trusted のときだけ読まれる。書き込み・入力系のツールは Codex に出さない（追加はオーナー承認）。Codex での実接続は NOT RUN |
+| Cursor 側 MCP 設定 | `.cursor/mcp.json`: 上記 3 件 | Cluster は ST-B の実測が必要なときだけ |
+| Grok 側 MCP 設定 | `.grok/config.toml`: `Roblox_Studio` / `blender` / `clusterControl` | `grok mcp doctor` でプロセス起動と handshake。Blender 本体の N パネル接続と Cluster の実測は別 |
 | Studio | placeId `99163873058291` / universeId `10777313547` | 現在の対象は実接続時に読み直す |
 | Codex | `AGENTS.md` → `harness/HARNESS_CODEX.md` | このセッションで使えるツールを確認。Cursor 設定の存在だけで Codex からの MCP 接続済みとしない |
 
@@ -41,6 +43,8 @@ Studio の Rojo プラグインで人間が Connect する。Play 中は同期�
 MCP を使う担当は、まずクライアントに実際に提供されたツールを確認する。`list_roblox_studios` 等の読み取りツールで対象と新しい `studio_id` を取得し、取得日時を証拠に記す。過去の UUID をコピーして使わない。Studio 起動、ランチャーの存在、設定一致は接続成功の証拠にならない。ツール未提供の場合は NOT RUN とし、使用中のクライアントで設定の有効化・再接続を確認する。
 
 Claude Code では Studio / Blender MCP の読み取りツールを `.claude/settings.json` で許可し、`execute_luau`・Play 開始停止・アップロード・`execute_blender_code`（FBX 書き出しを含む）は毎回確認にしている。Blender → FBX → Studio の手順は `/asset-pipeline <ID>`（アップロードはオーナー確認後のみ）。Blender は N パネルの Blender MCP で Start MCP Server を押してから接続する。
+
+MCP の 4 つの設定（2026-11-22 OPS-002 で整理）: 正本は `.mcp.json`。`.cursor/mcp.json`・`.grok/config.toml`・`.codex/config.toml` に同じ 3 サーバーを置き、`py -3 scripts/check-mcp-sync.py` で一致と Codex の公開ツールを確認する。書き込み・入力系のツール（`execute_luau`・`multi_edit`・`start_stop_play`・`save_place`・アップロード／生成・`open_cloud_invoke`・`execute_blender_code`・`cluster_click/drag/key`）は、Claude では毎回確認（`.claude/settings.json` の ask）、Codex には出さない（`enabled_tools`）。Grok はこのリポジトリで起動すると `.claude/settings.json` の allow/ask/deny と `.claude/hooks` を読み込む（`grok inspect --json` で確認、331 ルール）。ただしユーザー全体の MCP（`~/.claude.json`・`~/.cursor/mcp.json` の playwright・kintone・notion・freee）も読み込むので、Claude が起動する Grok は `GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false GROK_CODEX_MCPS_ENABLED=false` を付け、リポジトリの外で動かす（guard で強制）。Studio を操作する担当は同時に 1 人（AI は同時に 2 つまで）。
 
 ## 日常の受け渡し
 
@@ -58,7 +62,8 @@ PR 本文は `.github/pull_request_template.md`。Grok は任意であり、未�
 | 確認 | 結果 |
 |---|---|
 | feature ブランチ `chore/claude-ops-setup-20261122` | PASS |
-| `.mcp.json` と `.cursor/mcp.json` の Roblox_Studio / blender | PASS（定義を揃えた。`clusterControl` は Cursor 側だけ） |
+| `.mcp.json` と `.cursor/mcp.json` の Roblox_Studio / blender | PASS（定義を揃えた。`clusterControl` は Cursor と Grok） |
+| Grok `.grok/config.toml` の 3 サーバー | PASS。`grok mcp doctor` で Roblox_Studio 39 tools、blender 15 tools、clusterControl 5 tools。handshake まで。Blender の N パネルと Cluster 実測は **NOT RUN** |
 | Rojo 7.7.1 と `rojo build` | PASS |
 | Studio プロセス / `rojo` プロセス | PASS（プロセスの存在まで） |
 | Studio MCP の読み取り | PASS。place `99163873058291`、universe `10777313547`、Edit、`studio_id` `41145d72-2aa7-413b-bc42-b368164c8a44`。Play は **NOT RUN** |
