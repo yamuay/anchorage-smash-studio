@@ -11,7 +11,7 @@ This is the **single entrypoint** for a continuous discovery → design → buil
 |---|---|---|---|
 | Product lead / final approval | Human | Prioritize, accept safety/UX, approve freeze changes, merge, PUBLIC, experiments | Delegating safety or publication approval |
 | Discovery and game design | Claude | Public market scan, concept brief, 3 options, ticket breakdown | Inventing player evidence, silently changing frozen design |
-| Optional creative challenger | Grok | Critique sanitized game concept and UX hypotheses at major milestones | Private source/child data without authorization, automatic required runs |
+| Creative challenger (default in planning, owner may skip) | Grok via `scripts/run-grok-critique.ps1` | Critique a sanitized summary of the game concept and UX hypotheses | Source code, secrets, child/parent data or unpublished ids, even with authorization; automatic required runs; substituting for the Codex review |
 | Implementation | Claude in Cursor + human Git operator | Claude edits approved code/tests and prepares PR content; human performs Git writes under HANDOFF table D | Claude commits/pushes/creates PRs without authority; direct work on main |
 | Independent engineering reviewer | Codex | Review code, test plans, event validity, privacy/performance impact | Self-approve or silently edit Claude's files during review |
 | Playtest instrumentation | Roblox Studio MCP | Available Play operations, logs and screenshots with evidence | Claiming unsupported mobile/multiplayer tests were performed |
@@ -23,7 +23,7 @@ No more than **two AI agents concurrently**; prefer sequential Claude → Codex 
 | Gate | Stage / action | Deliverable | Advancement condition |
 |---|---|---|---|
 | D0 | **Market and player discovery** | Dated competitor research; observed pain point / market hypothesis; audience, parent value and safety constraints | Sources dated; observations vs assumptions distinguished |
-| D1 | **Concept and priority** | 3 options (small/medium/ambitious), core fun loop, UX and testable hypothesis, effort/impact/risk; optional Grok critique | Owner selects a proposal; any frozen-spec amendment formally approved |
+| D1 | **Concept and priority** | 3 options (small/medium/ambitious), core fun loop, UX and testable hypothesis, effort/impact/risk; Grok critique of a sanitized summary by default (owner may skip) | Owner selects a proposal; any frozen-spec amendment formally approved |
 | D2 | **Specification and measurement design** | Feature ID, acceptance criteria, event/metric definitions, sample and rollback plan | Claude plan reviewed for feasibility and privacy; owner authorizes implementation |
 | D3 | **Develop** | Feature branch, diff, static/build checks, draft PR | Existing scope/frozen rules preserved; test evidence attached |
 | D4 | **Independent QA + playtesting** | Codex code review, supported MCP solo tests, human Local Server 2–4, physical mobile, young players where relevant | Blocking issues resolved; G4 human play approval; `passes:true` only after existing human acceptance |
@@ -35,7 +35,7 @@ No more than **two AI agents concurrently**; prefer sequential Claude → Codex 
 
 ## Continuous workflow — explicit handoffs
 1. Claude drafts a *proposal* issue for human submission from `docs/templates/IMPROVEMENT_PROPOSAL.md`, links public competitor references, actual test results, and one KPI bottleneck. For routine defects, use a smaller issue with error evidence.
-2. Claude produces ranked S/M/L options. Grok critique is optional on major changes; strip secrets, private repo code and any child data. Codex performs independent feasibility / event-contract checks.
+2. Claude produces ranked S/M/L options. Grok critiques a sanitized summary by default (owner may skip) through `scripts/run-grok-critique.ps1`; sanitized summaries only: no source code, secrets, child or parent data, or unpublished place/universe ids; owner authorization does not widen this payload. Codex performs independent feasibility / event-contract checks.
 3. Owner accepts one scope. Claude maps it to an existing or new feature ID without changing G1/G1b frozen values. The human creates/selects the topic branch; Claude edits approved files on that branch; the human performs commit/push/PR publication under `HANDOFF.md` table D.
 4. Claude runs actual available build / Studio MCP tests, recording exact commands/actions, images/logs and limitations. Codex reviews the **diff** independently, citing specific lines/risks.
 5. Claude fixes blockers; human performs 2–4-player Local Server and smartphone usability checks as applicable. Human signs G4.

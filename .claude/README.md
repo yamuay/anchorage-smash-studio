@@ -1,6 +1,18 @@
 # .claude/ — Claude Code operating setup (OPS-001)
 
-Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM_WORKFLOW.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`) into things Claude Code can run or is blocked from doing. It adds no authority: the human still owns Git writes, G4, merge and PUBLIC.
+Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM_WORKFLOW.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`) into things Claude Code can run or is blocked from doing. Since HANDOFF table D was revised (2026-11-22, owner) Claude may create feature branches, commit, push them and open/update PRs; the human still owns merge, `main`, G4 and PUBLIC.
+
+## What the guard is (and is not)
+
+**`hooks/guard.py` is a fence against accidental mistakes, not a security boundary.** It reads the text of a command and cannot see what an interpreter, a script file or a modified launcher will do. Three Codex reviews in OPS-002 kept finding new ways around it; that is expected for a text check. The real protection is:
+
+1. `settings.json` `deny`/`ask` (Claude Code's own permission layer) and **not running Claude in an auto-approve / bypass permission mode** for this repo;
+2. **GitHub branch protection on `main`** (PR + review required, no direct push) - an owner setting;
+3. the **human** reading the diff and doing every merge, G4 and PUBLIC (HANDOFF table D) - including any change to `.claude/` or `scripts/run-*.ps1`. Since 2026-11-22 Claude may commit/push feature branches and open PRs, so branch protection on `main` is essential.
+
+Known routes the guard does not close: an interpreter or script running git/gh/codex/grok (`py -c "os.system('git push')"`, `node x.js`, `powershell -File any.ps1`), edits to the launcher scripts or the guard itself, a command name built in a variable when no protected tool name appears in the text, arguments fed through `xargs`, `env -S "..."`, downloaded binaries.
+
+Note: `settings.json` also denies every `git tag` and `gh release` command (second layer); use `git for-each-ref refs/tags` or `gh api repos/<o>/<r>/releases` to read them.
 
 ## Enforced (not just requested)
 
@@ -8,14 +20,19 @@ Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM
 |---|---|---|
 | No Edit/Write in this repo while on `main`/`master`/detached | `hooks/guard.py` | hook |
 | No item in `feature_list.json` may become `passes:true` (the Edit/MultiEdit/Write is applied to the file in memory and compared per id; value-only edits like `false`->`true` are caught; unverifiable edits are refused) | `hooks/guard.py` | hook |
-| No `git commit/push/merge/rebase/reset/tag/checkout/switch/...`; `git branch` only read-only | `hooks/guard.py`, `settings.json` deny | hook + permission |
-| No `gh pr create/merge/edit/close/review/comment`, `gh issue ...`, `gh release`; `gh api` unless it is a plain GET (`-f`/`-F`/`--field`/`--input` imply POST, GraphQL is refused) | `hooks/guard.py`, `settings.json` deny | hook + permission |
+| git is a **read-only allowlist** (status, diff, log, show, rev-parse, ls-files, blame, grep, branch/tag listing forms, `remote -v`, `config --get/--list`, `stash list`, ...) **plus feature-branch writes** (table D revised 2026-11-22): `git switch -c`/`checkout -b <new branch>`, `git add` (no `-f`), `git commit` (no `--amend`/`--no-verify`), push only as exactly `git push [-u|--set-upstream] origin <current branch>`. Options for add/commit/push are **allowlisted** (bundled short options such as `-vf`/`-anm` are split and checked letter by letter; abbreviated long options such as `--forc` are refused). Writes are checked in the **effective worktree** (the hook's cwd, then `cd`/`pushd`/`Set-Location` and `git -C` in the command), which must be this project and on a feature branch (not `main`/`master`/detached); `--git-dir`/`--work-tree`/`GIT_DIR=`-style overrides and `cd` to an unreadable target are refused. Everything else (merge, rebase, reset, tag, pull, fetch, apply, config writes, aliases, ...) is refused | `hooks/guard.py`, `settings.json` deny | hook + permission |
+| gh is a **read-only allowlist** (`pr view/list/diff/checks/status`, `issue view/list/status`, `repo view/list`, `run view/list`, `release view/list`, `auth status`, `search ...`, `gh api` plain GET) **plus** `gh pr create`/`edit`/`comment`; `gh pr merge`/`close`/`review`/`ready`, releases and everything else are refused | `hooks/guard.py`, `settings.json` deny | hook + permission |
 | `docs/SPEC.md` (frozen) and `.env*` are not editable/readable | `settings.json` deny | permission |
 | `open_cloud_invoke` (Roblox Open Cloud) always asks | `settings.json` ask | permission |
+| clusterControl: `cluster_status`/`cluster_screenshot` allowed; `cluster_click`/`cluster_drag`/`cluster_key` (OS input to the Cluster window) always ask | `settings.json` allow/ask | permission |
+| Codex gets only the read-only Studio/Blender MCP tools (`enabled_tools` in `.codex/config.toml`; clusterControl disabled because its tools write temp files); `scripts/check-mcp-sync.py` fails if a Codex tool is not in `allow` and warns about user-level Codex/Grok settings | `.codex/config.toml` | Codex config |
+| Codex and Grok are **never launched directly** (only `--help`/`--version`): only through `scripts/run-codex-review.ps1` (pins `gpt-6.2-sol`, `-s read-only`, `--ephemeral`, stdin prompt, per-attempt output outside the repo, no `CODEX_HOME`, user-level MCP servers off) and `scripts/run-grok-critique.ps1` (fresh empty folder outside the repo, `GROK_*_MCPS_ENABLED=false`, `--max-turns 1`, `--permission-mode default`, `# SANITIZED SUMMARY` file outside the repo, <=16000 chars, no code fences) | `hooks/guard.py` + launchers | hook + script |
+| Commands whose target cannot be read from the text are refused when they involve git/gh/codex/grok: `Start-Process`, `Invoke-Command`, `Set-Alias`/`alias`, `eval`, `powershell -EncodedCommand`; computed or variable command names (`& $x`, `& ('co'+'dex')`, `$c push`) are refused; shell writes to `docs/SPEC.md` / `feature_list.json` are refused | `hooks/guard.py` | hook |
+| Older rule kept for reference: `git -c alias.*` and git ref writers are refused (now covered by the allowlist) | `hooks/guard.py` | hook |
 | Studio MCP: read-only tools (`list_roblox_studios`, `get_studio_state`, console, tree/script read, `screen_capture`, skills) are allowed; `execute_luau`, `multi_edit`, `start_stop_play`, `save_place`, `upload_image`/`store_image`, `insert_asset`, `generate_*` always ask | `settings.json` allow/ask | permission |
 | Blender MCP: `get_addon_status`, `get_scene_info`, `look` are allowed; `execute_blender_code` (includes FBX export), `import_asset`, `search_assets`, `generate_3d`, `generate_gaussian_world` always ask | `settings.json` allow/ask | permission |
 
-Limits: the hook is a text check, not a sandbox. It understands quoting (`git "commit"`), `&`/`env`/`VAR=x` prefixes and `bash -c` / `cmd /c` / `powershell -Command` wrappers (nested up to 3 levels), but anything it cannot parse (a script file that runs git, `eval`, an alias, a downloaded binary) is not caught. `permissions.deny` is the second layer, and review of the diff is the third. The hook fails open on its own errors. Run `py -3 .claude/hooks/test_guard.py` after changing it.
+Limits: see "What the guard is (and is not)" above. Parsing details: it undoes `\`/backtick line continuations, cmd `^` escapes and bash `$'...'`, checks every reading of backticks and backslashes, keeps quoted text with spaces as one placeholder token, treats `&& || ; | & ( ) { }` and backticks as boundaries, splits attached redirections, strips prefixes with their options (`env -i`, `sudo -E -u x`, `command -p`, `time -p`, `start /b`, `if`/`then`/`do`/`!`, `$x =`), skips `gh -R/--repo/--hostname` values, compares program names without `.exe/.cmd/.bat`, opens `bash`/`sh`/`cmd`/`powershell`/`pwsh` wrappers and `iex` (nested up to 3 levels), refuses git options that write files or run helpers (`--output`, `--ext-diff`, `--textconv`, `grep -O`, `reflog expire/delete`, `-c` other than display settings), and accepts gh `--help` only as a plain help call. The hook fails open on its own errors. Run `py -3 .claude/hooks/test_guard.py` after changing it.
 
 ## Roles in this repo
 
@@ -26,6 +43,7 @@ Limits: the hook is a text check, not a sandbox. It understands quoting (`git "c
 | D3 implement | Claude on a human-created branch | (normal editing) |
 | Cheap pre-check before the PR | Claude subagent, read-only | `precheck-reviewer` -> `review_feedback/latest.json` |
 | Asset pipeline (Blender -> FBX -> upload after owner OK -> Studio build) | Claude via Blender + Studio MCP | `/asset-pipeline <AST-/GYM- ID>` |
+| Codex review loop (read-only, max 3 rounds, max 4 Codex calls per ID) -> Claude fixes -> stop for human | Claude launches Codex CLI | `/team-cycle <ID>` (OPS-002: review stage only) |
 | D4 solo playtest evidence | Claude via Studio MCP | `/playtest-evidence <ID>` -> `playtest-recorder` |
 | PR / commit text, Codex request | Claude writes text only | `/pr-draft <ID>` |
 | Independent PR review | **Codex** (started by the human) | paste the request from `/pr-draft` |
@@ -42,7 +60,7 @@ Limits: the hook is a text check, not a sandbox. It understands quoting (`git "c
 .claude/hooks/session_start.py  prints branch/phase/rules at session start
 .claude/hooks/test_guard.py  regression tests for the guard
 .claude/agents/              precheck-reviewer, concept-researcher, playtest-recorder
-.claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline
+.claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline, team-cycle
 ```
 
 Personal overrides go in `.claude/settings.local.json` (git-ignored). Hooks need Python via the `py -3` launcher (Windows).
