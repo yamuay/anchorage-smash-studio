@@ -3,6 +3,21 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-002 — 役割改訂（企画・設計 Codex＋Grok／実装 Claude）と `/team-cycle`（レビュー段階） — Claude 2026-11-22
+
+> オーナー承認 2026-11-22（「すべておすすめで Claude に任せます」）。提案: `docs/proposals/ROLE_REVISION_2026-11-22.md`。ブランチ `chore/team-cycle-ops-002`（人間が作成）。`src/`・凍結仕様・`docs/SPEC.md`・`feature_list.json`・`passes`・HANDOFF 表 D は変えていない。commit・push・PR は人間。`OPS-002` は仮の作業 ID。
+
+- **変更ファイル**: `HANDOFF.md`（入口の承認記録・設計の担当・レビューの独立・編集権限表 A/C）、`AGENTS.md`（Separation of duties）、`CLAUDE.md`（Roles・Grok の既定化）、`docs/AI_TEAM_WORKFLOW.md`（担当表・同時実行・Automation boundary）、`.claude/hooks/guard.py`（codex/grok の起動フラグの制限）、`.claude/hooks/test_guard.py`（34 ケース追加）、`.claude/commands/team-cycle.md`（新規）、`.claude/README.md`、`docs/proposals/ROLE_REVISION_2026-11-22.md`（APPROVED に更新）、`progress.md`。
+- **PASS**: `py -3 .claude/hooks/test_guard.py` ALL PASS（100 ケース。途中で `grok -p "…" --output-format json` を誤って拒否する不具合を 1 件見つけて修正）。`codex exec -s read-only review --help` が構文として受理されること（ヘルプ表示のみ）。
+- **NOT RUN**: `codex exec` / `codex exec review` の実際の実行（読み取り専用が review に効くかを含む）、`grok -p` の実行、`/team-cycle` の通し実行、企画段階（Grok→Codex→3 案）の自動化（今回は対象外）、Claude クライアント内での hook の実動作、Codex による OPS-002 の独立レビュー、Obsidian 40 の役割表への反映（オーナー）。
+- **限界**: guard はテキスト検査。スクリプトファイル経由で codex/grok を起動すると通る。Codex は設計の下書きもするので、レビューは完全には独立しない（レビュー記録に書く）。
+- **人間が確認する 5 項目**（ゲームの Play ではなく運用の確認）:
+  1. Claude Code を再起動し、`/team-cycle` が一覧に出る
+  2. 小さな承認済み ID で `/team-cycle <ID>` を 1 回実行し、Codex が `-s read-only` で起動して `review_feedback/<ID>_codex_r1.md` に原文が残る
+  3. Codex がファイルを書き換えていない（`git status` で Codex による変更が無い）
+  4. 3 回目でも重大な指摘が残ると止まり、commit・push・Play の前で必ず人間に戻る
+  5. `codex exec review --uncommitted`（`-s` なし）を Claude に頼むと guard が拒否する
+
 ## OPS-001 — Claude Code 運用基盤（hooks・権限・サブエージェント・コマンド） — Claude 2026-11-22
 
 > コード（`src/`）・凍結値・`feature_list.json`・`passes`・PUBLIC は変えていない。ブランチ `chore/claude-ops-setup-20261122`。commit・push・PR は人間（HANDOFF 表 D）。`OPS-001` は仮の作業 ID で、`feature_list.json` には追加していない。

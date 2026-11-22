@@ -97,6 +97,48 @@ for name, cmd in [
 ]:
     check("allow: " + name, run(sh(cmd)), 0)
 
+# --- OPS-002: Codex / Grok launch flags (their tools are outside Claude's hooks)
+for name, cmd in [
+    ("codex bypass sandbox", "codex exec -s read-only --dangerously-bypass-approvals-and-sandbox review --uncommitted"),
+    ("codex review bypass", "codex exec review --dangerously-bypass-approvals-and-sandbox"),
+    ("codex exec without sandbox", "codex exec review --uncommitted"),
+    ("codex top-level review without sandbox", "codex review --uncommitted"),
+    ("codex workspace-write", "codex exec -s workspace-write review --uncommitted"),
+    ("codex --sandbox=danger", "codex exec --sandbox=danger-full-access review"),
+    ("codex read-only then overridden", "codex exec -s read-only -s workspace-write review"),
+    ("codex -c sandbox override", "codex exec -s read-only -c sandbox_mode=danger-full-access review"),
+    ("codex --full-auto", "codex exec --full-auto -s read-only fix"),
+    ("codex --approve-for-me", "codex exec -s read-only --approve-for-me review"),
+    ("codex --trust", "codex exec -s read-only --trust review"),
+    ("codex apply", "codex apply"),
+    ("codex interactive", 'codex "fix the bug"'),
+    ("codex quoted path no sandbox", '& "C:/Users/aston/.cursor/extensions/openai.chatgpt/bin/windows-x86_64/codex.exe" exec review --uncommitted'),
+    ("codex via powershell wrapper", 'powershell -Command "codex exec review --uncommitted"'),
+    ("grok always-approve", 'grok -p "x" --always-approve'),
+    ("grok interactive", "grok"),
+    ("grok bypass mode", 'grok -p "x" --permission-mode bypassPermissions'),
+    ("grok acceptEdits mode", 'grok -p "x" --permission-mode=acceptEdits'),
+    ("grok --allow grant", 'grok -p "x" --allow Bash'),
+    ("grok agent subcommand", "grok agent run"),
+    ("grok worktree", 'grok -p "x" -w'),
+    ("grok resume", "grok -r"),
+]:
+    check("block: " + name, run(sh(cmd)), 2)
+for name, cmd in [
+    ("codex read-only review uncommitted", "codex exec -s read-only review --uncommitted -o review_feedback/x.md"),
+    ("codex read-only review base", "codex exec --sandbox read-only --ephemeral review --base main"),
+    ("codex --sandbox=read-only", "codex exec --sandbox=read-only review --commit abc123"),
+    ("codex quoted path read-only", '& "C:/Users/aston/.cursor/extensions/openai.chatgpt/bin/windows-x86_64/codex.exe" exec -s read-only review --uncommitted'),
+    ("codex --help", "codex exec review --help"),
+    ("codex --version", "codex --version"),
+    ("grok single-turn", 'grok -p "critique this summary" --output-format json --cwd C:/tmp/x'),
+    ("grok prompt file with deny", "grok --prompt-file C:/tmp/brief.txt --disallowed-tools Bash,Edit,Write"),
+    ("grok --help", "grok --help"),
+    ("grok usage", "grok usage"),
+    ("echo mentioning codex bypass", 'echo "never use --dangerously-bypass-approvals-and-sandbox"'),
+]:
+    check("allow: " + name, run(sh(cmd)), 0)
+
 # --- writes
 tmp = tempfile.mkdtemp()
 subprocess.run(["git", "-C", tmp, "init", "-q", "-b", "main"], check=True)

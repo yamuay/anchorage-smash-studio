@@ -12,6 +12,8 @@ Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM
 | No `gh pr create/merge/edit/close/review/comment`, `gh issue ...`, `gh release`; `gh api` unless it is a plain GET (`-f`/`-F`/`--field`/`--input` imply POST, GraphQL is refused) | `hooks/guard.py`, `settings.json` deny | hook + permission |
 | `docs/SPEC.md` (frozen) and `.env*` are not editable/readable | `settings.json` deny | permission |
 | `open_cloud_invoke` (Roblox Open Cloud) always asks | `settings.json` ask | permission |
+| Codex CLI only as `codex exec` / `codex exec review` with an explicit `-s read-only`; no `--dangerously-bypass-approvals-and-sandbox`, `--full-auto`, `--approve-for-me`, `--trust`, `--worktree` or `-c` sandbox/approval overrides; `apply`/interactive/login refused (OPS-002) | `hooks/guard.py` | hook |
+| Grok CLI only single-turn (`-p` / `--prompt-file`); no `--always-approve`, `--allow`/`--tools` grants, permissive `--permission-mode`, worktree or resume (OPS-002) | `hooks/guard.py` | hook |
 | Studio MCP: read-only tools (`list_roblox_studios`, `get_studio_state`, console, tree/script read, `screen_capture`, skills) are allowed; `execute_luau`, `multi_edit`, `start_stop_play`, `save_place`, `upload_image`/`store_image`, `insert_asset`, `generate_*` always ask | `settings.json` allow/ask | permission |
 | Blender MCP: `get_addon_status`, `get_scene_info`, `look` are allowed; `execute_blender_code` (includes FBX export), `import_asset`, `search_assets`, `generate_3d`, `generate_gaussian_world` always ask | `settings.json` allow/ask | permission |
 
@@ -26,6 +28,7 @@ Limits: the hook is a text check, not a sandbox. It understands quoting (`git "c
 | D3 implement | Claude on a human-created branch | (normal editing) |
 | Cheap pre-check before the PR | Claude subagent, read-only | `precheck-reviewer` -> `review_feedback/latest.json` |
 | Asset pipeline (Blender -> FBX -> upload after owner OK -> Studio build) | Claude via Blender + Studio MCP | `/asset-pipeline <AST-/GYM- ID>` |
+| Codex review loop (read-only, max 3 rounds, max 4 Codex calls per ID) -> Claude fixes -> stop for human | Claude launches Codex CLI | `/team-cycle <ID>` (OPS-002: review stage only) |
 | D4 solo playtest evidence | Claude via Studio MCP | `/playtest-evidence <ID>` -> `playtest-recorder` |
 | PR / commit text, Codex request | Claude writes text only | `/pr-draft <ID>` |
 | Independent PR review | **Codex** (started by the human) | paste the request from `/pr-draft` |
@@ -42,7 +45,7 @@ Limits: the hook is a text check, not a sandbox. It understands quoting (`git "c
 .claude/hooks/session_start.py  prints branch/phase/rules at session start
 .claude/hooks/test_guard.py  regression tests for the guard
 .claude/agents/              precheck-reviewer, concept-researcher, playtest-recorder
-.claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline
+.claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline, team-cycle
 ```
 
 Personal overrides go in `.claude/settings.local.json` (git-ignored). Hooks need Python via the `py -3` launcher (Windows).

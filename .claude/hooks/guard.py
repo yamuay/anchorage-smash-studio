@@ -9,6 +9,10 @@ Enforces the rules that CLAUDE.md / HANDOFF.md table D / AGENTS.md state in pros
   3. Bash/PowerShell may not run git commit/push/merge/rebase/reset/tag/...,
      nor gh commands that publish or change PRs/issues/releases.
      (Git writes and PR publication are the human's under HANDOFF table D.)
+  4. (OPS-002) Codex CLI may only run as `codex exec|review` with an explicit read-only
+     sandbox and no bypass/auto-approve/trust flags; Grok CLI may only run single-turn
+     (-p/--prompt-file) without --always-approve, tool grants or permissive modes.
+     Claude's hooks do not apply inside those agents, so their launch flags are the boundary.
 
 Exit code 2 = block; the stderr text is shown to Claude.
 Any internal error fails OPEN (exit 0) so a broken hook never bricks a session;
@@ -147,7 +151,7 @@ def check_passes(path: str, ti: dict) -> None:
         )
 
 
-TOOLS_QUOTED_PATH = ("git", "git.exe", "gh", "gh.exe")
+TOOLS_QUOTED_PATH = ("git", "git.exe", "gh", "gh.exe", "codex", "codex.exe", "grok", "grok.exe")
 # bash -c "..." / cmd /c ... / powershell -Command "..." : check what the wrapper runs
 WRAPPER_RE = re.compile(
     r"(?:^|[\s;&|(])(?:bash|sh|zsh|cmd|powershell|pwsh)(?:\.exe)?\s+(?:-[A-Za-z]+\s+)*"
@@ -237,6 +241,10 @@ def check_text(cmd: str, depth: int) -> None:
                 )
             if args[:1] == ["api"]:
                 check_gh_api(toks[toks.index("api") + 1:])
+        if exe in ("codex", "codex.exe"):
+            check_codex(toks[1:])
+        if exe in ("grok", "grok.exe"):
+            check_grok(toks[1:])
 
 
 GH_API_VALUE_FLAGS = {"-H", "--header", "-q", "--jq", "-t", "--template", "--cache",
@@ -277,6 +285,106 @@ def check_gh_api(toks: list[str]) -> None:
             "writes are human-only (HANDOFF.md table D); explicit GET reads are allowed."
             % (effective, ", GraphQL" if (endpoint or "").lower().strip("/") == "graphql" else "")
         )
+
+
+
+def _positionals(args: list[str], value_flags: set[str]):
+    """Yield (index, token) of positional tokens, skipping values of known value flags."""
+    i = 0
+    while i < len(args):
+        t = args[i]
+        if t in value_flags:
+            # optional-value flags (grok -p) may be followed directly by another flag
+            nxt = args[i + 1] if i + 1 < len(args) else ""
+            i += 1 if nxt.startswith("-") else 2
+            continue
+        if not t.startswith("-"):
+            yield i, t
+        i += 1
+
+
+def _flag_values(args: list[str], names: tuple[str, ...]):
+    """Values given to a flag as `-x v`, `--flag v`, `--flag=v` (and `-xv` for 2-char flags)."""
+    out = []
+    for i, t in enumerate(args):
+        for n in names:
+            if t == n:
+                out.append(args[i + 1] if i + 1 < len(args) else "")
+            elif n.startswith("--") and t.startswith(n + "="):
+                out.append(t.split("=", 1)[1])
+            elif len(n) == 2 and t.startswith(n) and len(t) > 2 and not t.startswith("--"):
+                out.append(t[2:])
+    return out
+
+
+CODEX_DANGER = {"--dangerously-bypass-approvals-and-sandbox", "--yolo", "--full-auto",
+                "--approve-for-me", "--dangerously-bypass-hook-trust", "--trust", "--worktree"}
+CODEX_VALUE_FLAGS = {"-c", "--config", "-m", "--model", "-p", "--profile", "-s", "--sandbox",
+                     "--enable", "--disable", "-o", "--output-last-message", "--output-schema",
+                     "--base", "--commit", "--title", "--remote", "--remote-auth-token-env",
+                     "-i", "--image", "-C", "--cd", "--add-dir", "--color", "--thread-source",
+                     "--cyber-access-program", "--local-provider"}
+CODEX_INFO = {"help", "completion", "features", "doctor"}
+
+
+def check_codex(args: list[str]) -> None:
+    """OPS-002: Claude may launch Codex only as a read-only exec/review run."""
+    if any(a in ("-h", "--help", "-V", "--version") for a in args):
+        return
+    bad = [a for a in args if a.split("=", 1)[0] in CODEX_DANGER]
+    if bad:
+        block("BLOCKED: codex with %s. Codex runs read-only here (OPS-002): no sandbox bypass, "
+              "auto-approve, trust or worktree flags." % bad[0])
+    pos = [t for _, t in _positionals(args, CODEX_VALUE_FLAGS)]
+    sub = pos[0].lower() if pos else ""
+    if sub in CODEX_INFO:
+        return
+    if sub not in ("exec", "e", "review"):
+        block("BLOCKED: 'codex %s'. Only `codex exec -s read-only ...` / `codex exec -s read-only "
+              "review ...` may be run by Claude (OPS-002). Interactive sessions, apply, login, "
+              "cloud, mcp and similar are for the human." % (sub or "<interactive>"))
+    for v in _flag_values(args, ("-c", "--config")):
+        if re.search(r"sandbox|approval|trust", v, re.I):
+            block("BLOCKED: codex -c override of sandbox/approval/trust settings (OPS-002).")
+    modes = _flag_values(args, ("-s", "--sandbox"))
+    if not modes or any(m != "read-only" for m in modes):
+        block("BLOCKED: codex must be launched with an explicit `-s read-only` (OPS-002). "
+              "Found: %s." % (", ".join(modes) or "no sandbox flag"))
+
+
+GROK_GRANT = {"--always-approve", "--allow", "--allowedTools", "--allowed-tools", "--tools",
+              "-w", "--worktree", "--restore-code", "-r", "--resume", "-c", "--continue"}
+GROK_VALUE_FLAGS = {"--add-dir", "--agent", "--agents", "--allow", "--allowedTools",
+                    "--allowed-tools", "--cwd", "--debug-file", "--deny", "--disallowedTools",
+                    "--disallowed-tools", "--json-schema", "--leader-socket", "-m", "--model",
+                    "--max-turns", "--output-format", "--permission-mode", "--prompt-file",
+                    "--prompt-json", "--reasoning-effort", "--effort", "--rules", "-s",
+                    "--session-id", "--sandbox", "--system-prompt-file",
+                    "--system-prompt-override", "--system-prompt", "--tools",
+                    "--worktree-ref", "--ref", "-p", "--single"}
+GROK_INFO = {"help", "models", "usage", "doctor", "inspect"}
+
+
+def check_grok(args: list[str]) -> None:
+    """OPS-002: Claude may launch Grok only single-turn, without tool grants."""
+    if any(a in ("-h", "--help", "-v", "--version") for a in args):
+        return
+    bad = [a for a in args if a.split("=", 1)[0] in GROK_GRANT]
+    if bad:
+        block("BLOCKED: grok with %s. Grok runs single-turn without auto-approve, tool grants, "
+              "worktrees or resumed sessions (OPS-002)." % bad[0])
+    for m in _flag_values(args, ("--permission-mode",)):
+        if m not in ("default", "plan"):
+            block("BLOCKED: grok --permission-mode %s (only default/plan allowed, OPS-002)." % m)
+    pos = [t for _, t in _positionals(args, GROK_VALUE_FLAGS)]
+    if pos and pos[0].lower() in GROK_INFO:
+        return
+    if pos:
+        block("BLOCKED: 'grok %s'. Only single-turn `grok -p ...` / `--prompt-file` with a "
+              "sanitized summary is allowed (OPS-002); other subcommands are for the human." % pos[0])
+    if not any(a.split("=", 1)[0] in ("-p", "--single", "--prompt-file", "--prompt-json") for a in args):
+        block("BLOCKED: grok without -p/--prompt-file starts an interactive session. Use a "
+              "single-turn prompt with a sanitized summary (OPS-002).")
 
 
 def main() -> None:

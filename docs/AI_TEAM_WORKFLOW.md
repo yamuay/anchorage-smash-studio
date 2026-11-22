@@ -7,8 +7,9 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 
 | Stage | Agent | Evidence / handoff | Gate |
 |---|---|---|---|
-| Game concept and UX hypotheses | Claude + optional Grok | concept brief, three options, fun hypotheses, safety | owner selects proposal; no frozen-spec changes |
-| Feasibility and effort check | Codex | technical risks, approximate effort, existing code impacts | no code changes |
+| Concept critique | Grok (sanitized summary) | confusion/boredom risks, 2–3 alternatives, labelled as hypotheses | no code or private data sent |
+| Feasibility and design draft | Codex (read-only) | technical risks, effort, design draft, frozen-spec conflicts | no code changes |
+| Three options (S/M/L) | Claude | consolidated options, fun hypothesis, KPI, playtest | owner selects proposal; no frozen-spec changes |
 | Plan and feature branch | Claude plans; human handles Git writes | feature ID, scope, base, risks | frozen spec respected; `HANDOFF.md` table D honored |
 | Implement | Claude edits, human commits/pushes | diff, `rojo build` / existing test logs | code only on human-selected feature branch |
 | Playtest | Roblox Studio MCP invoked by Claude where supported | log/screenshot, exact actions, PASS/FAIL/NOT RUN | never imply human-equivalent gameplay |
@@ -16,9 +17,8 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 | Fix and regression | Claude | changed files, re-run evidence | no unresolved blocking finding |
 | Human playtest | Owner/testers | Local Server 2–4 players; phone device; enjoyment | G4 human acceptance |
 | Merge/public release | Owner | explicit approval | main merge; PUBLIC separate approval |
-| Optional creative critique | Grok | de-identified synopsis, UX proposals | only for large feature/retention milestones |
 
-**Agent concurrency:** at most two active at once, never editing the same file or working the same feature ID simultaneously. Easiest implementation is sequential: Claude finishes → Codex reviews → Claude fixes. Grok is not on the default critical path.
+**Agent concurrency:** at most two active at once, never editing the same file or working the same feature ID simultaneously. Easiest implementation is sequential: Claude finishes → Codex reviews → Claude fixes. `/team-cycle` runs Grok → Codex → Claude one at a time (role revision OPS-002, owner-approved 2026-11-22, `docs/proposals/ROLE_REVISION_2026-11-22.md`). Only the review loop is automated so far; the planning stages are run manually.
 
 ## Live-operations PDCA after launch
 Follow `docs/POST_RELEASE_PDCA.md`: monitor available game safety/performance and baseline indicators daily at initial release, inspect engagement/onboarding and retention weekly, and review separate parent-led Fukuoka trial conversion monthly. The loop is **PLAN** measurable hypothesis → **DO** branch/PR and tests → **CHECK** documented cohort and guardrail comparisons → **ACT** owner keeps/reverts/iterates. Codex reviews telemetry validity and implementation; Grok provides optional anonymized creative critique. Creator Hub analytics eligibility and instrumentation are conditional: this documentation is not a live monitoring setup.
@@ -95,7 +95,7 @@ Before any playtest that writes saved data (including match completion and gear 
 Existing `HANDOFF.md` editor table D reserves `git commit`/`push` for the human. Claude can prepare edits, branch names, commit messages and draft PR text, but the human creates/publishes Git changes. Any future delegation requires a deliberate update to the canonical HANDOFF/Obsidian policy with explicit human consent; a new agent instruction cannot silently override it. This repository documentation PR was created via GitHub by the assistant at the user's explicit request, but does not change the standing policy for the Cursor workflow.
 
 ## Automation boundary
-A Cursor Claude plugin and Cursor Codex plugin do not automatically exchange messages merely because both are installed. Start with manual PR-based handoff; enable Codex GitHub PR auto-review only after checking repository connection, quotas and permissions. GitHub CI can run builds and static checks; it cannot run a local Studio interactive playtest without an appropriately configured runner/bridge. Do not send private source or user data to Grok without authorization.
+A Cursor Claude plugin and Cursor Codex plugin do not automatically exchange messages merely because both are installed. Handoff via the CLI is allowed through `/team-cycle` (Codex `-s read-only` only, max 3 review rounds and 4 Codex calls per ID; human stop points unchanged); manual PR-based handoff remains available; enable Codex GitHub PR auto-review only after checking repository connection, quotas and permissions. GitHub CI can run builds and static checks; it cannot run a local Studio interactive playtest without an appropriately configured runner/bridge. Do not send private source or user data to Grok without authorization.
 
 ## Next rollout
 1. Merge this documentation-only PR after review.
