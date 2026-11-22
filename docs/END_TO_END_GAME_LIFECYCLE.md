@@ -12,7 +12,7 @@ This is the **single entrypoint** for a continuous discovery → design → buil
 | Product lead / final approval | Human | Prioritize, accept safety/UX, approve freeze changes, merge, PUBLIC, experiments | Delegating safety or publication approval |
 | Discovery and game design | Claude | Public market scan, concept brief, 3 options, ticket breakdown | Inventing player evidence, silently changing frozen design |
 | Optional creative challenger | Grok | Critique sanitized game concept and UX hypotheses at major milestones | Private source/child data without authorization, automatic required runs |
-| Implementation | Claude in Cursor | Approved feature branch, code/tests, draft PR | Direct work on main or unauthorized publishing |
+| Implementation | Claude in Cursor + human Git operator | Claude edits approved code/tests and prepares PR content; human performs Git writes under HANDOFF table D | Claude commits/pushes/creates PRs without authority; direct work on main |
 | Independent engineering reviewer | Codex | Review code, test plans, event validity, privacy/performance impact | Self-approve or silently edit Claude's files during review |
 | Playtest instrumentation | Roblox Studio MCP | Available Play operations, logs and screenshots with evidence | Claiming unsupported mobile/multiplayer tests were performed |
 | Player/parent research | Human with guardian consent | Observed playtesting/interviews, separate booking data | Collecting unnecessary minor identifiers |
@@ -27,16 +27,16 @@ No more than **two AI agents concurrently**; prefer sequential Claude → Codex 
 | D2 | **Specification and measurement design** | Feature ID, acceptance criteria, event/metric definitions, sample and rollback plan | Claude plan reviewed for feasibility and privacy; owner authorizes implementation |
 | D3 | **Develop** | Feature branch, diff, static/build checks, draft PR | Existing scope/frozen rules preserved; test evidence attached |
 | D4 | **Independent QA + playtesting** | Codex code review, supported MCP solo tests, human Local Server 2–4, physical mobile, young players where relevant | Blocking issues resolved; G4 human play approval; `passes:true` only after existing human acceptance |
-| D5 | **Release readiness** | Age/safety, privacy, translations, performance, recovery and published listing checklist | Human signs off separately on merge and PUBLIC; no AI publishing by default |
+| D5 | **Release readiness** | `docs/PUBLISH_CHECKLIST.md` record; Creator Hub age eligibility evidence for intended ages 9–12 (last recorded 13+ is a blocker); privacy, device/multiplayer evidence, rollback, performance and listing checks | Human proves target access eligibility, G4 play acceptance and signs off separately on merge and PUBLIC; no AI publishing |
 | D6 | **Post-release observations** | Creator Hub cohort scorecard, crashes, match/rematch funnel where available, portal CTR, parent trial counts separately | Data quality, eligibility, dates and sample sizes checked |
 | D7 | **PDCA and next backlog** | One-page experiment report with keep/change/revert and top 3 opportunities | Human chooses next D0/D1 or rollback, logging reason and evidence |
 
 **No stage may be marked PASS without real supporting evidence.** Mark NOT RUN / N/A / BLOCKED when appropriate. AI-generated projections are not actual player response.
 
 ## Continuous workflow — explicit handoffs
-1. Claude opens a *proposal* issue from `docs/templates/IMPROVEMENT_PROPOSAL.md`, links public competitor references, actual test results, and one KPI bottleneck. For routine defects, use a smaller issue with error evidence.
+1. Claude drafts a *proposal* issue for human submission from `docs/templates/IMPROVEMENT_PROPOSAL.md`, links public competitor references, actual test results, and one KPI bottleneck. For routine defects, use a smaller issue with error evidence.
 2. Claude produces ranked S/M/L options. Grok critique is optional on major changes; strip secrets, private repo code and any child data. Codex performs independent feasibility / event-contract checks.
-3. Owner accepts one scope. Claude maps it to an existing or new feature ID without changing G1/G1b frozen values, creates a topic branch and PR.
+3. Owner accepts one scope. Claude maps it to an existing or new feature ID without changing G1/G1b frozen values, prepares the change; the human creates/selects the topic branch and performs commit/push/PR publication under `HANDOFF.md` table D.
 4. Claude runs actual available build / Studio MCP tests, recording exact commands/actions, images/logs and limitations. Codex reviews the **diff** independently, citing specific lines/risks.
 5. Claude fixes blockers; human performs 2–4-player Local Server and smartphone usability checks as applicable. Human signs G4.
 6. Merge is a separate human act. PUBLIC is a separate later human act after `docs/PUBLISH_CHECKLIST.md` and age-rating compliance. Record version/release date, baseline snapshot and rollback reference.
@@ -67,7 +67,9 @@ Decision ID · date · stage · proposal/feature ID · source links · observed 
 - [ ] Confirm Cursor Claude/Codex and Studio MCP connectivity; no automatic handoff assumed.
 - [ ] Review current game and frozen-spec backlog for first D0/D1 proposal.
 - [ ] Set baseline instrumentation plan (Creator Hub access, no invasive child data).
-- [ ] Complete existing outstanding G4 human tests before PUBLIC.
+- [ ] Complete existing outstanding G4 human tests (2–4 players and physical smartphone) before PUBLIC.
+- [ ] Complete Creator Hub age/content maturity questionnaire and record actual age eligibility for ages 9–12; prior checklist's 13+ is a blocker until verified and corrected if warranted.
+- [ ] Assign a named human analytics owner, verify data access, baseline and manual schedule, and complete a dry run before calling PDCA operational.
 - [ ] After launch, begin daily/weekly/monthly evidence logging; automation is a separate, approved implementation.
 
 Documentation updates **do not** create scheduled agents, run Studio locally, deploy analytics, change PUBLIC or grant new permissions.
