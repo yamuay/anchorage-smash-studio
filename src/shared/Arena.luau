@@ -13,7 +13,7 @@ end
 -- リング中心の Roblox 座標（studs）。planPrimary のときは図面ベース、そうでなければ Cluster 版
 function Arena.ringCenter()
 	if Arena.planPrimary() then
-		return Config.GYM_PLAN.ORIGIN + Vector3.new(GymPlan.RING_CENTER[1], 0, GymPlan.RING_CENTER[2]) / GymPlan.METERS_PER_STUD
+		return Config.GYM_PLAN.ORIGIN + GymPlan.planVector(GymPlan.RING_CENTER[1], 0, GymPlan.RING_CENTER[2])
 	end
 	local cck, k = Config.CCK, Config.WORLD_CLUSTER
 	return cck.ORIGIN + Vector3.new(-k.RING_CENTER_M.X, k.RING_CENTER_M.Y, k.RING_CENTER_M.Z) / cck.METERS_PER_STUD
@@ -22,7 +22,7 @@ end
 -- 遊ぶ場所のスポーン（Roblox 座標・床の上）。図面ベースのとき GymPlan.SPAWN
 function Arena.spawnPosition()
 	if Arena.planPrimary() then
-		return Config.GYM_PLAN.ORIGIN + Vector3.new(GymPlan.SPAWN[1], 0, GymPlan.SPAWN[2]) / GymPlan.METERS_PER_STUD
+		return Config.GYM_PLAN.ORIGIN + GymPlan.planVector(GymPlan.SPAWN[1], 0, GymPlan.SPAWN[2])
 	end
 	return nil
 end
@@ -30,7 +30,7 @@ end
 -- 観戦席（床の上・Roblox 座標）。図面ベースのジムのとき GymPlan.SPECTATOR、そうでなければ nil
 function Arena.spectatorPosition()
 	if Arena.planPrimary() then
-		return Config.GYM_PLAN.ORIGIN + Vector3.new(GymPlan.SPECTATOR[1], 0, GymPlan.SPECTATOR[2]) / GymPlan.METERS_PER_STUD
+		return Config.GYM_PLAN.ORIGIN + GymPlan.planVector(GymPlan.SPECTATOR[1], 0, GymPlan.SPECTATOR[2])
 	end
 	return nil
 end

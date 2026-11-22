@@ -1,13 +1,24 @@
 -- 設計図面（ANCHORAGE 長浜・A-23 平面詳細／A-24 天井伏／03 正面立面／A-25 展開／A-10 仕上表）から起こしたジムの寸法。データだけ（ロジックなし）。
 -- 正本: assets/design/gym_plan.json・Vault アンカレ・スマブラ/要件_設計/52。単位はメートル。
--- 図面座標: 原点 = 通り芯 8×E・X = 東・Y = 南。Roblox の位置 = ORIGIN + (X, 高さ, Y) / 0.28（GymShell が変換する・鏡像なし）。
+-- 図面座標: 原点 = 通り芯 8×E・X = 東・Y = 南。Roblox の位置 = ORIGIN + GymPlan.planVector(X, 高さ, Y)（水平は PLAN_SCALE 倍・鏡像なし）。
 -- 確度: 壁・開口・リングはベクター値（±0.02m）。設備・事務所の中はラベル由来（±0.3m）で、GYM-004 で補う。
 local GymPlan = {}
 
 GymPlan.METERS_PER_STUD = 0.28
 
+-- GYM-101（オーナー承認 2026-11-23・docs/proposals/STAGE_REDESIGN_2026-11-23.md）: 図面の水平の座標を √2 倍して、床面積を 2 倍にする。
+-- 高さ（天井・扉・設備の取り付け高さ）は倍にしない。設備のプロップは人の大きさのまま置き、位置だけ倍率で広げる（リングだけ水平に拡大）。
+-- 1 に戻すと図面どおりの寸法になる。データ（下の表）は図面の値のまま書き、変換は planVector だけで行う
+GymPlan.PLAN_SCALE = math.sqrt(2)
+
+-- 図面座標（m）→ ORIGIN からのずれ（studs）。水平（X・Y）だけ PLAN_SCALE 倍・高さ h は等倍
+function GymPlan.planVector(X, h, Y)
+	local s = GymPlan.PLAN_SCALE
+	return Vector3.new(X * s, h, Y * s) / GymPlan.METERS_PER_STUD
+end
+
 GymPlan.HEIGHTS = {
-	gym = 3.5, -- ジム全体（コーナー含む）。天井伏図・展開図
+	gym = 4.5, -- ジム全体（コーナー含む）。図面は 3.5m。GYM-101 で 4.5m に上げた（広くした部屋で俯瞰カメラを遠くに置くため・オーナー承認 2026-11-23）
 	locker = 3.3, -- 更衣室（展開図）
 	lockerFloor = 0.2, -- 更衣室の床は FL+200
 	slab = 0.15, -- 天井スラブの見かけの厚み
@@ -94,7 +105,7 @@ GymPlan.COLUMNS = { { 9.0, 7.5 } }
 -- x, y = 図面座標（m）。h = 取り付け高さ（m・既定 0）。yaw = 度。上から見て、プロップの東向きの軸が南へ回る向きを正とする。
 -- solid = true のとき当たりあり（箱形のメッシュ。見た目と同じ形）。confidence: vector（図面）／elevation（展開図）／label（ラベル由来 ±0.3m）
 GymPlan.PROPS = {
-	{ prop = "ring", x = 3.06, y = 3.65, confidence = "vector" },
+	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: 水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）
 	-- サンドバッグ: 図面の円 4 つ。2 本ずつが 1 つの H 形フレーム（向きはバッグ同士を結ぶ線＝東から南へ約 20°）
 	{ prop = "sandbag_frame", x = 7.62, y = 3.28, yaw = 20.3, confidence = "label" },
 	{ prop = "sandbag_frame", x = 7.975, y = 5.145, yaw = 20.3, confidence = "label" },

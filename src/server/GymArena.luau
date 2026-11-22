@@ -2,7 +2,7 @@
 --   1) モンコン台（MongkhonStand）＋ Prompt ＋ 目立つ吹き出し（FightReadyService が Prompt を有効にする）
 --   2) サンドバッグをたたくと揺れる遊び（ProximityPrompt「たたく」。点数・外部通信・自由テキストなし。効果音は使わない）
 --   3) リングの対戦床に印（FightFloor 属性。P1-SMASH-002 のリングアウト判定用）
--- 座標: Roblox 位置 = Config.GYM_PLAN.ORIGIN + (X, 高さ, Y) / 0.28。Config.GYM_PLAN.ENABLED が true のとき WorldBuilder が呼ぶ。
+-- 座標: Roblox 位置 = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(X, 高さ, Y)（水平は √2 倍）。Config.GYM_PLAN.ENABLED が true のとき WorldBuilder が呼ぶ。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -25,7 +25,7 @@ local SWING_MAX = 0.85 -- 連打しても振れ幅はこの角度まで
 local CHAIN_TOP_HEIGHT = 2.55 -- 鎖の上端（床から・m）。サンドバッグの Pivot は床の中心
 
 local function planToWorld(X, h, Y)
-	return Config.GYM_PLAN.ORIGIN + Vector3.new(X, h, Y) / MPS
+	return Config.GYM_PLAN.ORIGIN + GymPlan.planVector(X, h, Y)
 end
 
 -- モンコン台。灰色の台＋目印の赤いモンコン形＋吹き出し。Prompt は無効のまま作る（FightReadyService が有効にする）

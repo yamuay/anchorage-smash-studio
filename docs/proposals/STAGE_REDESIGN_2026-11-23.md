@@ -150,15 +150,16 @@ Claude の判断: 1・2・3・7 は採用（下の案に反映）。5 は**オ�
 
 | ファイル | 変更 |
 |---|---|
-| `src/shared/GymPlan.luau` | `PLAN_SCALE`（水平の倍率）と `toStuds(X, h, Y)`（水平だけ倍率をかけて studs へ）を追加。`HEIGHTS.gym` 3.5→4.5。壁・仕切りの「長さ」は倍率で伸び、厚みは今のまま。リングに `scaleXZ = PLAN_SCALE` |
-| `src/shared/Arena.luau` | `ringCenter`・`spawnPosition`・`spectatorPosition` を `GymPlan.toStuds` 経由に |
-| `src/server/GymShell.luau` | `box`・`triSlab`・`slantedWall`・`glassCurtain`・仕切り・出現の板の座標を `toStuds` 経由に（厚みは倍率なし）。天井は 4.5 m |
-| `src/server/GymProps.luau` | 位置を `toStuds` 経由に。`scaleXZ` があるプロップは、各パーツの水平の大きさと中心からの水平距離を倍率で伸ばす（高さは変えない） |
-| `src/server/GymLights.luau` | レール・照明の位置を `toStuds` 経由に。天井 4.5 m に合わせて `range` を見直す |
-| `src/server/GymArena.luau` | モンコン台・観戦席の位置を `toStuds` 経由に |
+| `src/shared/GymPlan.luau` | `PLAN_SCALE`（水平の倍率）と `planVector(X, h, Y)`（水平だけ倍率をかけて studs へ）を追加。`HEIGHTS.gym` 3.5→4.5。壁・仕切りは長さも厚みも水平なので倍率で広がる（実装で単純化）。リングに `scaleXZ = true` |
+| `src/shared/Arena.luau` | `ringCenter`・`spawnPosition`・`spectatorPosition` を `GymPlan.planVector` 経由に |
+| `src/server/GymShell.luau` | `box`・`triSlab`・`slantedWall`・`glassCurtain`・仕切り・出現の板の座標を `planVector` 経由に（厚みは倍率なし）。天井は 4.5 m |
+| `src/server/GymProps.luau` | 位置を `planVector` 経由に。`scaleXZ` があるプロップは、各パーツの水平の大きさと中心からの水平距離を倍率で伸ばす（高さは変えない） |
+| `src/server/GymLights.luau` | レール・照明の位置を `planVector` 経由に。天井 4.5 m に合わせて `range` を見直す |
+| `src/server/GymArena.luau` | モンコン台・観戦席の位置を `planVector` 経由に |
 | `src/shared/Config.luau` | `READY_RADIUS_STUDS` 20→28・`READY_TOLERANCE_STUDS` 10→14・`CAMERA_HEIGHT` 9→13・`CAMERA_BACK` 19→27・`KB_SCALE` 1.6→2.26（オーナー承認 #4）。REACH・WINDUP・COOLDOWN・ダメージ・KB は変えない |
 
 - リングアウトは `SmashCombatService.findMat` がマットの実際の大きさから判定するので、マットが大きくなれば自動で追従する（`OUT_MARGIN` 1.5 studs はそのまま）。
-- 観戦席はリングの西に移す案だったが、図面の西壁とリングの間は 0.3 m しかない（1.414 倍でも約 0.4 m）。**リングの南西〜南の床（マシンの北）**に置き、リングを横から見られる位置にする（Studio で確認して決める）。
+- 観戦席はリングの西に移す案だったが、図面の西壁とリングの間は 0.3 m しかない（1.414 倍でも約 0.4 m）。**実装では今の位置関係のまま（リングの南・受付の奥の壁の西）**にした。Play で見て必要なら直す。
+- 実装で見つけた取りこぼし: `WorldBuilder` の保護者・通報の看板も図面座標を直接使っていた（`planVector` に統一済み）。
 - Cluster 版（`SPAWN_HERE=false` の代替・`StageColliderBuilder`・`WorldBuilder`）は触らない。
 - 確認: `rojo build`・Studio MCP のソロ Play（出現・モンコン ON・コーチと練習・ジャブ/キック/スマッシュ・リングアウト・観戦席・カメラにリングが収まるか）。2 人／4 人の Local Server とスマホは人間。

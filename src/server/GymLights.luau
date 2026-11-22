@@ -1,6 +1,6 @@
 -- GYM-003: ジムの照明。天井伏図のライティングレール（格子）とスポット（発光する小さな円柱＝見た目）を置き、
 -- 実光源は SpotLight 8 灯だけ（影つきは Config.GYM_PLAN.LIGHT_SHADOWS_MAX＝3 灯まで。モバイル配慮・Vault 52 の B5）。
--- 座標: Roblox 位置 = ORIGIN + (X, 高さ, Y) / 0.28。Config.GYM_PLAN.ENABLED が true のとき WorldBuilder が呼ぶ。
+-- 座標: Roblox 位置 = ORIGIN + GymPlan.planVector(X, 高さ, Y)（水平は √2 倍）。Config.GYM_PLAN.ENABLED が true のとき WorldBuilder が呼ぶ。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -45,7 +45,7 @@ function GymLights.build(parent)
 	local folder = Instance.new("Folder")
 	folder.Name = "GymLights"
 	local function pos(X, h, Y)
-		return origin + Vector3.new(X, h, Y) / MPS
+		return origin + GymPlan.planVector(X, h, Y)
 	end
 
 	local railColor, lightColor = rgb(L.railColor), rgb(L.color)
@@ -65,13 +65,14 @@ function GymLights.build(parent)
 	for i, r in ipairs(L.rails) do
 		local h = ceilingY(r.ceiling) - L.railDrop
 		local dx, dy = r.x1 - r.x0, r.y1 - r.y0
-		local len = math.sqrt(dx * dx + dy * dy)
+		local len = math.sqrt(dx * dx + dy * dy) -- 図面の長さ（m）
 		local mid = pos((r.x0 + r.x1) / 2, h, (r.y0 + r.y1) / 2)
 		local alongX = math.abs(dx) >= math.abs(dy)
-		local size = alongX and Vector3.new(len, 0.04, 0.05) / MPS or Vector3.new(0.05, 0.04, len) / MPS
+		local worldLen = len * GymPlan.PLAN_SCALE -- GYM-101: 水平は倍率で伸びる
+		local size = alongX and Vector3.new(worldLen, 0.04, 0.05) / MPS or Vector3.new(0.05, 0.04, worldLen) / MPS
 		fixture(folder, "Rail_" .. i, size, CFrame.new(mid), railColor)
 		-- スポットの見た目（レールに沿って等間隔・下向きの小さな発光円柱）
-		local n = math.max(1, math.floor(len / L.spotSpacing))
+		local n = math.max(1, math.floor(worldLen / L.spotSpacing))
 		for k = 0, n do
 			local t = n == 0 and 0 or k / n
 			local X, Y = r.x0 + dx * t, r.y0 + dy * t
