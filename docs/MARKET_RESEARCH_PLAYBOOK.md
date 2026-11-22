@@ -44,6 +44,9 @@ H3 — A parent-and-child offline game + pad-work event may outperform a regular
 **Human research:** 5–10 guardian-approved elementary-age players for a first usability round (not statistical proof); observe first action, confusion moments, completion, whether they voluntarily request another match. Follow with a larger 15–30 participant qualitative/quant test if direction is promising. Avoid collecting child names/account handles/screens or personal profiles unless necessary and consented. Parent interviews for trust, schedule, perceived safety and value.
 **Example evaluation gates (provisional, owner to adjust):** target 80% first-fight completion in the small usability sample; parent trial page click-through, bookings and enrollment against current baseline rather than invented norms; stop or redesign if safety or age eligibility fails.
 
+## Production iteration
+The post-launch operating procedure is `docs/POST_RELEASE_PDCA.md`. Use Roblox Creator Hub native acquisition, engagement and retention metrics where accessible, and privacy-reviewed event funnels only when separately approved. Compare game replay/retention to browser-game discovery and Fukuoka parent booking/enrollment as **different aggregate measurement systems**. Every improvement proposal needs a baseline, hypothesis, success and safety guardrails, implementation/rollback plan and owner decision. Do not infer cross-platform user journeys.
+
 ## Monthly market-response meeting
 Claude assembles a 1-page dated evidence brief: platform/competitor changes, real playtest observations, portal engagement, parent booking outcomes, uncertainty and top 3 actions. Grok critiques narrative/game concepts only if needed, using public or approved data. Codex validates metric definitions, instrumentation safety and implementation feasibility. Owner decides continue/pivot/stop. Record decisions; keep scope change and frozen-spec amendment separate.
 
