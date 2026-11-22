@@ -21,6 +21,8 @@
 
 試合完了・装備解禁など、データを書き込むシナリオの前に、対象の体験・DataStoreの保存先・使用アカウントを確認する。隔離されたテスト用DataStoreを優先する。本番と同じ保存先しか使えない場合は、その操作の書き込みがテストユーザーのデータに限られると確認し、専用のテストアカウントを使う。いずれの条件も満たせない場合は実行せず、理由とともに `NOT RUN` を記録する。この条件は Studio MCP、Local Server、スマホ実機に適用する。
 
+**試合を終えなくても保存は起きる。** `PlayerData.save` は dirty でなくても `SetAsync` を実行し、プレイヤーの退出とサーバー終了（Studio の Play 停止を含む）で呼ばれる（`src/server/PlayerData.luau`・2026-11-22 Codex レビュー OPS-001 の指摘）。したがって上の条件は、試合完了・装備解禁のシナリオだけでなく、**Play の開始・停止や入力操作の前**に確認する。未確認なら Play を始めず、Edit モードの読み取りだけにして、Play の全シナリオを `NOT RUN` にする。
+
 ## 2. Creator Hub（人間の操作）
 
 体験: <https://create.roblox.com/dashboard/creations> → `SMASH STUDIO v0.1` → 設定

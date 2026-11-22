@@ -1,0 +1,73 @@
+{
+  "reviewed_at": "2026-11-22 03:40:08 UTC",
+  "feature_id": "OPS-001",
+  "git_ref": "0b23c398635d40a7343ea90fba2bfeb85cc2af54",
+  "base_ref": "2ae181e85b27b803635ae7a83692424b9df65c0d",
+  "reviewer": "Codex; independent for Claude-authored .claude changes only",
+  "overall": "fail",
+  "overall_note": "major 3 / minor 1. Prior Codex-authored environment files are excluded from independent approval. See docs/REVIEW_2026-11-22_OPS-001.md.",
+  "charter_check": {
+    "chat_policy": "n/a",
+    "monetization": "n/a",
+    "violence_ng": "n/a",
+    "retention_ethics": "n/a"
+  },
+  "code_review": {
+    "server_authority": "n/a",
+    "http_secrets": "n/a",
+    "ui_hiragana": "n/a",
+    "session_length": "n/a",
+    "feature_id_match": "pass",
+    "rojo_build": "not_run"
+  },
+  "asset_checks": [],
+  "findings": [
+    {
+      "severity": "major",
+      "priority": "P1",
+      "file": ".claude/agents/playtest-recorder.md",
+      "line": 11,
+      "message": "Play start/stop is probed before the save-target gate. Existing PlayerData.save writes even without dirty changes on PlayerRemoving/BindToClose, so spawn-only checks can write production data.",
+      "suggested_fix": "Gate every Play start/stop and input operation on verified save target and dedicated test account; otherwise restrict to Edit-mode reads.",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "major",
+      "priority": "P1",
+      "file": ".claude/hooks/guard.py",
+      "line": 91,
+      "message": "Value-only Edit (old_string=false, new_string=true, replace_all=true) bypasses passes guard: exit 0, expected 2.",
+      "suggested_fix": "Validate the resulting JSON after Edit/MultiEdit or deny all feature_list edits. Add partial-replacement regressions.",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "major",
+      "priority": "P1",
+      "file": ".claude/hooks/guard.py",
+      "line": 190,
+      "message": "gh api with -f/-F implicitly uses POST but passes guard: exit 0, expected 2. No API request was sent.",
+      "suggested_fix": "Validate effective HTTP method and reject write-capable/unknown calls, including implicit POST and GraphQL mutations. Preserve verified read-only GET.",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "minor",
+      "priority": "P2",
+      "file": ".claude/commands/pr-draft.md",
+      "line": 8,
+      "message": "main...HEAD excludes the normal pre-commit implementation changes; precheck-reviewer has the same default and can review an empty diff.",
+      "suggested_fix": "Inspect unstaged, staged and untracked contents in both workflows, and record exact uncommitted scope alongside SHA.",
+      "suggested_owner": "claude"
+    }
+  ],
+  "tests": {
+    "existing_guard_tests": "PASS: 43 cases",
+    "additional_reproductions": "FAIL: 3 of 6 cases; review_feedback/OPS-001_guard_repro.py",
+    "diff_whitespace": "PASS",
+    "claude_client_hook_wiring": "NOT RUN",
+    "studio_mcp": "NOT RUN",
+    "local_server": "NOT RUN",
+    "physical_phone": "NOT RUN",
+    "rojo_build": "NOT RUN this review"
+  },
+  "handoff_to_claude": "Fix major findings 1-3, address pre-commit review scope (minor 4), rerun the 43 existing tests and review_feedback/OPS-001_guard_repro.py, then request review at a new head SHA. Full evidence: docs/REVIEW_2026-11-22_OPS-001.md. No implementation files were changed by this review; passes/PUBLIC/G4 unchanged. Previous game review archived separately."
+}

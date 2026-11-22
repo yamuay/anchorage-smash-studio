@@ -1,185 +1,73 @@
 {
-  "reviewed_at": "2026-11-19T17:30:00+09:00",
-  "feature_id": "P1-SMASH-002/003/004+P1-MOTION-001+GYM-005+removal-diff (META-2026-11-19-DOC)",
-  "git_ref": "866e197+workspace-uncommitted",
-  "reviewer": "independent subagent (no conversation context; code + SPEC §8-SMASH + HARNESS_CLAUDE only)",
-  "overall": "conditional",
-  "overall_note": "major 1 件は修正・Studio 確認済み。minor 7・nit 4 は未修正（理由は docs/REVIEW_2026-11-19_P1-SMASH-002-004.md）。人間の 2 人 Local Server Play が未了のため conditional。",
+  "reviewed_at": "2026-11-22 03:40:08 UTC",
+  "feature_id": "OPS-001",
+  "git_ref": "0b23c398635d40a7343ea90fba2bfeb85cc2af54",
+  "base_ref": "2ae181e85b27b803635ae7a83692424b9df65c0d",
+  "reviewer": "Codex; independent for Claude-authored .claude changes only",
+  "overall": "fail",
+  "overall_note": "major 3 / minor 1. Prior Codex-authored environment files are excluded from independent approval. See docs/REVIEW_2026-11-22_OPS-001.md.",
   "charter_check": {
-    "chat_policy": "pass",
-    "monetization": "pass",
-    "violence_ng": "pass",
-    "retention_ethics": "pass"
+    "chat_policy": "n/a",
+    "monetization": "n/a",
+    "violence_ng": "n/a",
+    "retention_ethics": "n/a"
   },
   "code_review": {
-    "server_authority": "pass",
-    "http_secrets": "pass",
-    "ui_hiragana": "pass",
-    "session_length": "pass",
+    "server_authority": "n/a",
+    "http_secrets": "n/a",
+    "ui_hiragana": "n/a",
+    "session_length": "n/a",
     "feature_id_match": "pass",
-    "rojo_build": "pass"
+    "rojo_build": "not_run"
   },
-  "asset_checks": [
-    {
-      "id": "A1",
-      "name": "写経寸法",
-      "result": "n/a",
-      "evidence": "建築の基準は図面（Vault 52）。B1 で確認"
-    },
-    {
-      "id": "A2",
-      "name": "商標ロゴなし",
-      "result": "pass",
-      "evidence": "正面は普通のフォントの文字のみ（progress 記録）"
-    },
-    {
-      "id": "A3",
-      "name": "manifest出典",
-      "result": "n/a",
-      "evidence": "本レビュー対象外"
-    },
-    {
-      "id": "A4",
-      "name": "モバイル性能",
-      "result": "pass",
-      "evidence": "実光源 8 灯・影つき 3 灯（GymLights.luau:115 で上限）"
-    },
-    {
-      "id": "A5",
-      "name": "Toolbox混入なし",
-      "result": "n/a",
-      "evidence": "本レビュー対象外"
-    },
-    {
-      "id": "A6",
-      "name": "当たり分離",
-      "result": "pass",
-      "evidence": "StageColliderBuilder・GymProps の当たりは箱形のみ"
-    },
-    {
-      "id": "A7",
-      "name": "SMASH依存",
-      "result": "pass",
-      "evidence": "Assets.GymProps が無い place では試合は始まるが当たらない（minor に記録）"
-    }
-  ],
-  "gym_checks": [
-    {
-      "id": "B1",
-      "result": "pass",
-      "evidence": "リング中心・出現場所・観戦席が ORIGIN+(X,0,Y)/0.28 で一貫"
-    },
-    {
-      "id": "B2",
-      "result": "pass",
-      "evidence": "サンドバッグ・柱・受付・モンコン台が干渉しない"
-    },
-    {
-      "id": "B3",
-      "result": "pass",
-      "evidence": "閉じ込められる袋小路なし（リング台座の段差は Assets 依存で未検証）"
-    },
-    {
-      "id": "B4",
-      "result": "pass",
-      "evidence": "躯体は閉じている。天井は CanCollide=false（極端な KB の minor 参照）"
-    },
-    {
-      "id": "B5",
-      "result": "pass",
-      "evidence": "RealLights=8・shadows=3"
-    },
-    {
-      "id": "B6",
-      "result": "pass",
-      "evidence": "出現場所は非衝突の SpawnLocation・リングへの南の進入路は空き"
-    }
-  ],
+  "asset_checks": [],
   "findings": [
     {
-      "severity": "resolved",
-      "file": "src/server/SmashCombatService.luau",
-      "line": 375,
-      "message": "[元 major・修正済み] checkRingOut が FightReady の人しか見ないため、ふっとんでいる最中にモンコンを外すとリングアウト（ストック減り・手柄）をよけられた。修正: ふっとばされた直後（CREDIT_WINDOW=2 秒）にモンコンを外した人を pendingOut に入れて見張り続ける・窓の中の付け外しでゲージ・印を消さない。Studio 確認: コーチのスマッシュ直後に外してもストック 3→2。未対応の残り: 退出→再入室でストック 3 に戻る件（別 Player になるため）。",
+      "severity": "major",
+      "priority": "P1",
+      "file": ".claude/agents/playtest-recorder.md",
+      "line": 11,
+      "message": "Play start/stop is probed before the save-target gate. Existing PlayerData.save writes even without dirty changes on PlayerRemoving/BindToClose, so spawn-only checks can write production data.",
+      "suggested_fix": "Gate every Play start/stop and input operation on verified save target and dedicated test account; otherwise restrict to Edit-mode reads.",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "major",
+      "priority": "P1",
+      "file": ".claude/hooks/guard.py",
+      "line": 91,
+      "message": "Value-only Edit (old_string=false, new_string=true, replace_all=true) bypasses passes guard: exit 0, expected 2.",
+      "suggested_fix": "Validate the resulting JSON after Edit/MultiEdit or deny all feature_list edits. Add partial-replacement regressions.",
+      "suggested_owner": "claude"
+    },
+    {
+      "severity": "major",
+      "priority": "P1",
+      "file": ".claude/hooks/guard.py",
+      "line": 190,
+      "message": "gh api with -f/-F implicitly uses POST but passes guard: exit 0, expected 2. No API request was sent.",
+      "suggested_fix": "Validate effective HTTP method and reject write-capable/unknown calls, including implicit POST and GraphQL mutations. Preserve verified read-only GET.",
       "suggested_owner": "claude"
     },
     {
       "severity": "minor",
-      "file": "src/server/SmashMatchService.luau",
-      "line": 199,
-      "message": "finish() が例外安全でない。phase='result' のあと per-player ループで例外が出ると idle に戻る task.delay が登録されず、以後試合が始まらない。対策案: 先に task.delay を登録するか pcall。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "minor",
-      "file": "src/server/SmashCombatService.luau",
-      "line": 357,
-      "message": "結果の 10 秒のあいだ、ストック 0 のリングアウトでストックが 0 以下のまま残り、誤ったお知らせ（かんせんせきで まっててね）が出る。結果中の戦闘を止めるかストックを戻す。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "minor",
-      "file": "src/server/FightReadyService.luau",
-      "line": 254,
-      "message": "ToggleFightReady の 'sync' に頻度制限がない（スナップショット生成＋FireClient の連打）。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "minor",
-      "file": "src/server/SmashMatchService.luau",
-      "line": 389,
-      "message": "Assets.GymProps（Ring_Mat）が無い place（rojo build だけの rbxl）では、当たらないのに 180 秒の試合・コーチ練習が始まる。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "minor",
-      "file": "src/server/SmashMatchService.luau",
-      "line": 376,
-      "message": "対戦（練習でない）で参加者が全員抜けても 180 秒続き、あとから着けた人はコーチも相手もいない試合に入る。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "minor",
-      "file": "src/server/SmashCombatService.luau",
-      "line": 209,
-      "message": "ふっとびの強さに上限がない（ゲージ最大 999 で約 490 studs/秒）。薄い仕切り（0.43 studs）や天井（CanCollide=false）を抜ける恐れ。power に上限を付ける案（通常ゲージでは凍結値に触れない）。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "minor",
-      "file": "src/server/SmashCombatService.luau",
-      "line": 278,
-      "message": "ふっとんでいる間（KB_STUN）も攻撃を出せて、aim assist で向きも回される。コメントの『本人の操作は効かない』と食い違う。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "nit",
-      "file": "src/server/SmashMatchService.luau",
-      "line": 154,
-      "message": "1 人がコーチ生成の待ち中にモンコンを外して着け直すと、コーチなしの練習になる（稀）。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "resolved",
-      "file": "src/server/PlayerData.luau",
-      "line": 36,
-      "message": "[nit・一部修正済み] PlayerState は削除（実使用は常に true のガード 8 箇所のみ・挙動不変）。残り（未修正）: introSeen（保存は続く）・WorldBuilder.lobbyCF/gymPlaced・MaterialCatalog・CombatEvent の hit/ringout/ringoutCredit の受け手なし・LockerUI 冒頭コメントの『にゅうじょうそうび』。",
-      "suggested_owner": "claude"
-    },
-    {
-      "severity": "nit",
-      "file": "src/client/SmashHud.luau",
-      "line": 133,
-      "message": "たたかいパネルが（後から作られるため）お知らせの上に重なり、狭い画面でお知らせの一部が隠れる。人間の Play 確認項目。",
-      "suggested_owner": "human"
-    },
-    {
-      "severity": "resolved",
-      "file": "docs/SPEC.md",
-      "line": 82,
-      "message": "[nit・修正済み] 次の試合までは 8 秒でなく 10 秒（MATCH.RESULT_SECONDS）。SPEC に反映。",
+      "priority": "P2",
+      "file": ".claude/commands/pr-draft.md",
+      "line": 8,
+      "message": "main...HEAD excludes the normal pre-commit implementation changes; precheck-reviewer has the same default and can review an empty diff.",
+      "suggested_fix": "Inspect unstaged, staged and untracked contents in both workflows, and record exact uncommitted scope alongside SHA.",
       "suggested_owner": "claude"
     }
   ],
-  "handoff_to_claude": "人間の 2 人 Local Server Play のメモが来たら BRUSHUP-2026-11-19（KB_SCALE／REACH／COOLDOWN・2 人目の案内 1 文）。minor の finish() 例外安全・KB 上限は別 id として提案。passes:true は書かない。"
+  "tests": {
+    "existing_guard_tests": "PASS: 43 cases",
+    "additional_reproductions": "FAIL: 3 of 6 cases; review_feedback/OPS-001_guard_repro.py",
+    "diff_whitespace": "PASS",
+    "claude_client_hook_wiring": "NOT RUN",
+    "studio_mcp": "NOT RUN",
+    "local_server": "NOT RUN",
+    "physical_phone": "NOT RUN",
+    "rojo_build": "NOT RUN this review"
+  },
+  "handoff_to_claude": "Fix major findings 1-3, address pre-commit review scope (minor 4), rerun the 43 existing tests and review_feedback/OPS-001_guard_repro.py, then request review at a new head SHA. Full evidence: docs/REVIEW_2026-11-22_OPS-001.md. No implementation files were changed by this review; passes/PUBLIC/G4 unchanged. Previous game review archived separately."
 }

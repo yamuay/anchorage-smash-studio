@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Regression tests for guard.py.  Run:  py -3 .claude/hooks/test_guard.py"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GUARD = os.path.join(HERE, "guard.py")
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+
+def run(payload, project_dir=ROOT):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=project_dir)
+    p = subprocess.run(
+        [sys.executable, GUARD], input=payload if isinstance(payload, str) else json.dumps(payload),
+        capture_output=True, text=True, env=env,
+    )
+    return p.returncode
+
+
+def sh(cmd, tool="Bash"):
+    return {"tool_name": tool, "tool_input": {"command": cmd}}
+
+
+fails = []
+
+
+def check(name, got, want):
+    ok = got == want
+    print(("PASS" if ok else "FAIL"), name, "(exit=%s, want %s)" % (got, want))
+    if not ok:
+        fails.append(name)
+
+
+# --- shell: blocked
+for name, cmd in [
+    ("git commit", "git commit -m x"),
+    ("git -C push", "git -C . push origin x"),
+    ("chained merge", "git status && git merge foo"),
+    ("git reset --hard", "git reset --hard HEAD~1"),
+    ("git checkout", "git checkout main"),
+    ("git branch new", "git branch newone"),
+    ("git tag", "git tag v1"),
+    ("gh pr create", "gh pr create --title x"),
+    ("gh pr merge", "gh pr merge 3 --squash"),
+    ("gh api POST", "gh api repos/a/b/issues -X POST"),
+    # bypass attempts found by self-test (2026-11-22)
+    ("quoted subcommand", 'git "commit" -m x'),
+    ("single-quoted subcommand", "git 'push' origin x"),
+    ("split quotes", 'git comm""it -m x'),
+    ("bash -c wrapper", 'bash -c "git commit -m x"'),
+    ("cmd /c wrapper", "cmd /c git commit -m x"),
+    ("nested wrapper", "bash -c \"cmd /c git push\""),
+    ("call operator", "& git commit -m x"),
+    ("env assignment prefix", "GIT_DIR=. git commit -m x"),
+    ("env wrapper", "env git push"),
+    ("quoted git path with space", '"C:/Program Files/Git/cmd/git.exe" commit -m x'),
+    ("gh via bash -c", 'bash -c "gh pr merge 3"'),
+    ("powershell -Command wrapper", 'powershell -NoProfile -Command "git push"'),
+    # gh api implicit methods (Codex review 2026-11-22)
+    ("gh api implicit POST -f", "gh api repos/example/repo/issues -f title=test"),
+    ("gh api implicit POST -F", "gh api repos/example/repo/issues -F title=test"),
+    ("gh api implicit POST --raw-field", "gh api repos/a/b/issues --raw-field title=test"),
+    ("gh api implicit POST --field=", "gh api repos/a/b/issues --field=title=test"),
+    ("gh api attached -ftitle=x", "gh api repos/a/b/issues -ftitle=x"),
+    ("gh api --input", "gh api repos/a/b/issues --input body.json"),
+    ("gh api -XPOST", "gh api repos/a/b/issues -XPOST"),
+    ("gh api --method=DELETE", "gh api repos/a/b/issues/1 --method=DELETE"),
+    ("gh api PATCH", "gh api repos/a/b/issues/1 -X PATCH"),
+    ("gh api graphql", "gh api graphql -f query=mutation"),
+    ("gh api graphql, bare", "gh api graphql"),
+    ("gh api after other flags", "gh api -H Accept:x repos/a/b/issues -f title=t"),
+]:
+    check("block: " + name, run(sh(cmd)), 2)
+check("block: PowerShell gh pr create", run(sh("gh pr create", "PowerShell")), 2)
+
+# --- shell: allowed
+for name, cmd in [
+    ("git status", "git status --short"),
+    ("git log --grep=commit", "git log --grep=commit"),
+    ("git diff", "git diff main...HEAD --stat"),
+    ("git branch --show-current", "git branch --show-current"),
+    ("echo mentioning git commit", 'echo "do not run git commit here"'),
+    ("gh pr view", "gh pr view 1"),
+    ("gh api GET", "gh api repos/a/b/pulls/1"),
+    ("gh api explicit GET", "gh api repos/a/b/issues -X GET"),
+    ("gh api explicit GET with query field", "gh api repos/a/b/issues -X GET -f state=open"),
+    ("gh api with jq/header flags", "gh api repos/a/b/pulls/1 -H Accept:x -q .title"),
+    ("rojo build", "rojo build -o build/x.rbxl"),
+    ("echo with quoted git commit", 'echo "git commit and git push"'),
+    ("grep for git commit text", 'grep -rn "git commit" docs'),
+    ("bash -c harmless", 'bash -c "git status"'),
+    ("commit message mentioning push", 'git log -1 --format="%s push"'),
+    ("quoted git path, read-only", '"C:/Program Files/Git/cmd/git.exe" status'),
+]:
+    check("allow: " + name, run(sh(cmd)), 0)
+
+# --- writes
+tmp = tempfile.mkdtemp()
+subprocess.run(["git", "-C", tmp, "init", "-q", "-b", "main"], check=True)
+w = lambda path, **k: {"tool_name": "Write", "tool_input": dict(file_path=path, **k)}
+check("block: write in repo on main", run(w(os.path.join(tmp, "a.txt"), content="x"), tmp), 2)
+subprocess.run(["git", "-C", tmp, "switch", "-q", "-c", "feat/x"], check=True)
+check("allow: write in repo on feature branch", run(w(os.path.join(tmp, "a.txt"), content="x"), tmp), 0)
+fl = os.path.join(tmp, "feature_list.json")
+FL = '{\n  "items": [\n    {"id": "A-1", "passes": false},\n    {"id": "A-2", "passes": false},\n    {"id": "A-3", "passes": true}\n  ]\n}\n'
+with open(fl, "w", encoding="utf-8", newline="") as f:
+    f.write(FL.replace("\n", "\r\n"))  # CRLF like the real file
+ed = lambda **k: {"tool_name": "Edit", "tool_input": dict(file_path=fl, **k)}
+check("block: passes true (Write, whole file)", run(w(fl, content=FL.replace('"A-1", "passes": false', '"A-1", "passes": true')), tmp), 2)
+check("block: passes true (Edit, key included)", run(ed(old_string='"A-1", "passes": false', new_string='"A-1", "passes": true'), tmp), 2)
+check("block: value-only Edit false->true (Codex repro)", run(ed(old_string="false", new_string="true", replace_all=True), tmp), 2)
+check("block: value-only Edit, first match only", run(ed(old_string="false", new_string="true"), tmp), 2)
+check("block: MultiEdit sets passes true", run({"tool_name": "MultiEdit", "tool_input": {"file_path": fl, "edits": [
+    {"old_string": '"A-1"', "new_string": '"A-1b"'}, {"old_string": '"A-1b", "passes": false', "new_string": '"A-1b", "passes": true'}]}}, tmp), 2)
+check("block: new item with passes true", run(ed(old_string='{"id": "A-2", "passes": false}', new_string='{"id": "A-2", "passes": false}, {"id": "A-9", "passes": true}'), tmp), 2)
+check("block: edit that cannot be applied", run(ed(old_string="zzz-not-there", new_string="true"), tmp), 2)
+check("block: edit that breaks JSON", run(ed(old_string='"items": [', new_string='"items": ['+"{"), tmp), 2)
+check("allow: unrelated edit while another id is already true", run(ed(old_string='"A-2", "passes": false', new_string='"A-2", "title": "x", "passes": false'), tmp), 0)
+check("allow: add a new item with passes false", run(ed(old_string='{"id": "A-2", "passes": false}', new_string='{"id": "A-2", "passes": false}, {"id": "A-9", "passes": false}'), tmp), 0)
+check("allow: Write unchanged passes", run(w(fl, content=FL), tmp), 0)
+check("allow: write outside repo", run(w(os.path.join(tempfile.gettempdir(), "zz_guard_test.txt"), content="x"), tmp), 0)
+check("allow: garbage stdin (fail open)", run("not json"), 0)
+
+print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
+sys.exit(1 if fails else 0)

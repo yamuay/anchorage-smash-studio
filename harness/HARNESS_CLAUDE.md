@@ -1,21 +1,23 @@
 # HARNESS_CLAUDE — Claude Code 用（実装）
 
-正本: Obsidian `40_Roblox_Cursor-Claudeハーネス体制`・`49_素材起点_アンカレ・スマブラ実装設計`（アンカレ・スマブラ）。プロンプト: `PROMPT_CL_ASSET_ST_A.md`（AST-*）→ `41` CL-1（P1-SMASH-*）/ CL-2。
+正本: Obsidian `40_Roblox_Cursor-Claudeハーネス体制`・`49_素材起点_アンカレ・スマブラ実装設計`（アンカレ・スマブラ）。現行の役割と制約は `AGENTS.md`・`CLAUDE.md`・`HANDOFF.md`・`docs/AI_TEAM_WORKFLOW.md`。素材用プロンプトは対象 AST-* の指示があるときだけ使い、完了済み作業を再開しない。
 
 ## 設計も担当する（2026-11-18 夜〜・人間の決定）
 
 - 設計の正本は Vault `アンカレ・スマブラ/要件_設計/` の 52・53（設計図面起点のジムと、ジム版スマブラ・ハーネス体制）。**設計の変更はノートのリビジョンを上げて `progress.md` に残す**。凍結値（G1/G1b）を変えるときだけ人間の承認を取る。
 - Vault は `アンカレ・スマブラ/要件_設計/` の追記・改訂を Claude が行ってよい。**他のワールドのノート（アンカレ・ザ・ワールド等）は改変しない**。
-- 実装後は **独立レビュー**（文脈を渡さないサブエージェントにコードと設計ノートだけを読ませ、`review_feedback/latest.json` に書かせる）を必ず通す。観点は七観点＋素材 A1〜A7＋ジム B1〜B6（Vault 52）。
+- 実装後は **Codex の独立レビュー**を通す。`harness/SESSION_HANDOFF_TEMPLATE.md` で対象差分・設計・証拠を渡す。Claude 自身の点検を独立レビューと呼ばない。観点は `harness/HARNESS_CODEX.md`。自動連携は設定・検証されるまで想定しない。
 - 図面の個人情報（設計者・店舗の住所・電話・メール・捺印）は転記しない。店のロゴ・商標のテクスチャは使わない。
 
 ## 始める前に
 
 1. `HANDOFF.md` を読み、`phase` が実装できる状態か確かめる。**`requirements_frozen: true`（G1）でなければ `src/` を書かない。**
+   人間が作成・選択した feature ブランチであることを `git branch --show-current` で確認し、`git status --short` で他の作業を把握する。main では実装しない。環境確認は `docs/ENV_SETUP.md`。
 2. `progress.md`・`feature_list.json`・`docs/SPEC.md`・`docs/DESIGN.md`・`review_feedback/latest.json`（前回の差戻し）を読む。
 3. **今回の feature id を 1 つ宣言する。1 セッション = 1 id。** 他の id に手を伸ばさない。
 4. 編集範囲をチャットで宣言し直す: `src/**`・`assets/**`・`default.project.json`（素材 id のとき）。
 5. `rojo serve` が動いていて、人間が Studio を Connect していること。Studio MCP を使うなら `list_roblox_studios` で `studio_id` を固定する。
+   まず利用可能なツールを確認し、上記ツールがない場合は対応する読み取りツールで対象を確認する。ツール未提供なら接続と Play は NOT RUN。保存を伴う Play 前は `docs/PUBLISH_CHECKLIST.md` の保存先・テストアカウント条件を満たす。
 
 ## 編集してよいもの
 
@@ -25,7 +27,7 @@
 
 ## 触らないもの
 
-Obsidian 本文（無承認の改変）・`.env`・Studio の rbxl / rbxlx・`docs/SPEC.md`（凍結後。変更は人間に提案する）・Audience / Publish・`git push`。
+Obsidian 本文（無承認の改変）・`.env`・Studio の rbxl / rbxlx・`docs/SPEC.md`（凍結後。変更は人間に提案する）・Audience / Publish・`git commit` / `push` / PR 公開 / merge。
 
 ## 守る規約
 
@@ -46,4 +48,5 @@ Obsidian 本文（無承認の改変）・`.env`・Studio の rbxl / rbxlx・`do
 
 - `progress.md` に **id・変更ファイル・人間が Play で見る 5 項目**を追記する。
 - Studio 確認手順を 5 行で出力する。
+- `harness/SESSION_HANDOFF_TEMPLATE.md` を使って Codex への受け渡しを作る。build・Studio MCP・Local Server・スマホ実機を PASS / FAIL / NOT RUN で分け、証拠と未検証項目を書く。人間の PR 用書式は `.github/pull_request_template.md`。
 - 差戻し（CL-2）のときは `review_feedback/latest.json` の blocker / major だけを直し、解消の根拠を `progress.md` に書く。`passes` は触らない。

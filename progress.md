@@ -3,6 +3,34 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-001 — Claude Code 運用基盤（hooks・権限・サブエージェント・コマンド） — Claude 2026-11-22
+
+> コード（`src/`）・凍結値・`feature_list.json`・`passes`・PUBLIC は変えていない。ブランチ `chore/claude-ops-setup-20261122`。commit・push・PR は人間（HANDOFF 表 D）。`OPS-001` は仮の作業 ID で、`feature_list.json` には追加していない。
+
+- **追加**: `.claude/settings.json`（権限）、`.claude/hooks/guard.py`（main での編集禁止・`passes:true` 禁止・git/gh 書き込み禁止）、`session_start.py`、`test_guard.py`、サブエージェント 3（`precheck-reviewer`・`concept-researcher`・`playtest-recorder`）、コマンド 5（`/start-feature` `/concept-brief` `/playtest-evidence` `/pr-draft` `/pdca-weekly`）、`.claude/README.md`。`CLAUDE.md` に案内を追記、`.gitignore` に `settings.local.json` を追加。
+- **PASS**: `py -3 .claude/hooks/test_guard.py` ALL PASS（初版 26 → 43 → 66 ケース。43 のうち 12 は自己点検で見つけた迂回: 引用符付きサブコマンド・`& git`・`VAR=x git`・`bash -c`・`cmd /c` など。いずれも初版の guard は通していた）。`rojo build` exit 0。`docs/ENV_SETUP.md` の診断コマンド（`-ExecutionPolicy Bypass`）が exit 0 で動く。
+- **Codex レビュー（2026-11-22・`docs/REVIEW_2026-11-22_OPS-001.md`・判定 FAIL: major 3 / minor 1）への対応**（再レビュー待ち。解消したとは言わない）:
+  1. **保存先の確認を Play より前へ**: `PlayerData.save` は dirty でなくても `SetAsync` を実行し、退出・サーバー終了で呼ばれる（`src/server/PlayerData.luau:158-165,191-201` を読んで事実と確認）。`playtest-recorder`・`/playtest-evidence`・`docs/PUBLISH_CHECKLIST.md` を、Play の開始・停止の前に保存先を確認し、未確認なら Edit モードの読み取りだけで全 Play シナリオを NOT RUN にする順序へ変更。
+  2. **`passes` の値だけの編集**: 再現を確認（`false`→`true` + `replace_all` が exit 0）。Edit/MultiEdit/Write を現ファイルに仮適用して id ごとの `passes` を比べる方式に変更。適用不能・JSON 破損は拒否。
+  3. **`gh api` の暗黙 POST**: 再現を確認（`-f`/`-F` が exit 0）。フラグを解析して実効メソッドが GET/HEAD でなければ拒否、GraphQL は常に拒否。
+  4. **コミット前の差分**: `precheck-reviewer` と `/pr-draft` が committed・staged・unstaged・untracked を読み、空の committed diff を PASS にしない。
+  - 再実行: `test_guard.py` 66 ケース ALL PASS（Codex の再現 `review_feedback/OPS-001_guard_repro.py` も 6/6 PASS）。Claude クライアント内での hook・permissions の実動作は **NOT RUN** のまま。
+- **名前の整合**: Codex の `HARNESS_CLAUDE.md` 更新（「Claude 自身の点検を独立レビューと呼ばない」）に合わせ、`independent-reviewer` を **`precheck-reviewer`** に改名。独立レビューは Codex。
+- **NOT RUN**: サブエージェント 3 体とコマンド 5 本の**実行**（まだ一度も動かしていない）。`py` ランチャーが無い環境での hook。Codex による `.claude/` の独立レビュー。Studio MCP・Local Server・スマホ（今回の範囲外）。
+- **限界**: guard はテキスト検査でサンドボックスではない。引用符・`&`・`env`・`bash -c`/`cmd /c`/`powershell -Command`（3 段まで）は解釈するが、スクリプトファイル経由・`eval`・エイリアスは通る（二重目は `permissions.deny`、三重目は diff レビュー）。hook は自身のエラーで fail open。
+- **人間が確認する 5 項目**: ① 新しいセッションで SessionStart の表示が出る ② `main` 上で編集が拒否される ③ `git commit` を Claude に頼むと拒否される ④ `/start-feature <ID>` が宣言書式を出す ⑤ Codex に `.claude/` と環境整備の差分を独立レビューしてもらう。
+
+## 環境の現在地を 2026-11-22 体制に合わせた — Grok 2026-11-22
+
+> コード（`src/`）・凍結値・`passes`・PUBLIC は変えていない。人間の依頼「体制をブラッシュアップしたので環境をブラッシュアップして」。
+
+- **確認（PASS）**: Rojo **7.7.1**。`rojo build default.project.json` exit 0。`http://localhost:34872` と `/api/rojo` が 200。Studio MCP は place **99163873058291** / universe **10777313547** / Edit / `studio_id` `41145d72-2aa7-413b-bc42-b368164c8a44`。`.claude/hooks/test_guard.py` は ALL PASS。
+- **未接続**: Rojo の live session は `placeId` が空。Studio プラグインの Connect は人間。
+- **要再起動**: コンソールが Assistant プラグインの版ずれ（`3e3e2ca` → `c45ba58`）を出し、Studio の再起動を求めている。再起動後の `studio_id` は無効になる。
+- **既知のまま**: `rbxassetid://203785492`（リポ外）。DataStore キュー（本番 `SmashStudioProfile_v1`、キー `u_12007723034`）。
+- **更新したファイル**: `docs/ENV_SETUP.md` の証拠、`.cursor/mcp.json`（Claude の `.mcp.json` と Roblox_Studio / blender の定義を一致）、`.cursor/rules/roblox-dev.mdc`、`HANDOFF.md` の環境表、`docs/ENV_CHECK_2026-11-22.json`（再実行・終了コード 0）。ハーネス本文は上書きしていない。
+- **NOT RUN**: Play シナリオ、Codex 起動、Blender、clusterControl、スマホ、2 人以上の Local Server。
+
 ## 公開前の残件（独立レビューの minor 4 件） — Claude 2026-11-22
 
 > 凍結値・`KB_SCALE`・`REACH`・ふっとびの上限は変えていない。`passes` は未変更。公開後は名前を `v1.0 r1` から数える（人間の決定・メモリ `place-title-revision-bump`）。
