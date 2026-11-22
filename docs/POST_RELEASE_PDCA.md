@@ -24,15 +24,15 @@ Roblox Analytics dashboard availability/permission is conditional, and threshold
 - Include event schema, expected aggregation, rate/volume limits, code touchpoints, rollback approach and performance checks in a PR before emitting events. Prefer Roblox native funnel events/custom fields; confirm exact AnalyticsService API in current official docs.
 
 ## Activation gate: production PDCA is NOT CONFIGURED
-Before public launch or claiming operational analytics, a human owner must record:
+Before public launch, a human owner must record the operating plan:
 - Named person responsible for daily safety escalation and weekly/monthly reviews, backup contact and actual schedule;
-- Creator Hub data-access permissions and which metrics are really available;
-- Baseline date window, cohort and denominator definitions, export method and privacy approval;
+- Creator Hub data-access permissions and expected metrics, identifying any access that can only be verified after launch;
+- Planned baseline window, cohort and denominator definitions, export method and privacy approval;
 - Separate OpenClaw anonymous portal statistics and parent-only booking/attendance access approval, if used;
 - Manual operation (default) or independently approved automation credentials, jobs, failure notifications and cost limits;
-- One evidence-backed dry run: captured metric/report, analyst review, a written improvement decision and handoff to an approved ticket.
+- One documented rehearsal using sample or approved test data: example report, analyst review, a written improvement decision and a mock ticket handoff.
 
-Until all required fields and a dry run are documented, mark **NOT CONFIGURED** and do not imply that Claude runs unattended, has access to Roblox analytics, or can send immediate alerts. The human operator must perform reviews manually until an authorized scheduled workflow has been verified. Record missing metrics as unavailable rather than fabricating zeros.
+After PUBLIC, the owner verifies actual metric access and records the first usable live baseline and a completed reporting cycle before declaring production PDCA operational. Use approved manual observations as a baseline for measures they can support. Record inaccessible dashboard metrics as unavailable. Until the required setup, rehearsal and live reporting cycle are documented, mark **NOT CONFIGURED** and do not imply that Claude runs unattended, has access to Roblox analytics, or can send immediate alerts. The human operator must perform reviews manually until an authorized scheduled workflow has been verified. Record missing metrics as unavailable rather than fabricating zeros.
 
 ## Operating cadence and accountabilities
 **Daily, initial 14 days after release:** Assigned human checks accessible error/safety data and, if available, asks Claude to analyze a shared sanitized report. Escalate critical issues through an agreed real-world contact path; Claude alone cannot monitor or alert without connected, verified automation. Automated notification is a *future option* requiring a supported source, credentials, approval and verified schedule.
@@ -50,8 +50,8 @@ Until all required fields and a dry run are documented, mark **NOT CONFIGURED** 
 Weekly view: game DAU, average session duration, D1/D7 retention (mature cohorts), onboarding/fight completion/rematch ratios if implemented, crash/error count, browser card CTR, parent trial bookings, trial attendance, new memberships. Every chart needs source, interval, denominator, sample count and missing-data marker. Show release annotations so before/after can be interpreted carefully.
 
 ## First 30 days after launch (relative to actual approved release)
-- Pre-release: establish metric dictionary; confirm Creator Hub access; capture approved baseline and QA; review child safety; enable *only* sanctioned telemetry.
-- Days 1–7: watch performance and safety daily; gather first completion/replay signals where measurable; run guardian-approved usability sessions.
+- Pre-release: establish metric dictionary; confirm available Creator Hub permissions; rehearse reporting with sample or approved test data and record QA; review child safety; enable *only* sanctioned telemetry.
+- Days 1–7: watch performance and safety daily; confirm live metric access, start collecting the baseline, and gather first completion/replay signals where measurable; run guardian-approved usability sessions.
 - Days 8–14: evaluate mature D1 cohorts; prioritize one friction improvement; no multiple simultaneous feature changes that prevent attribution.
 - Days 15–30: check D7 only for matured cohorts, compare after improvement, draft next experiment; review parent booking metrics only from parent-directed channels.
 - Do not promise numerical lift or a fixed dashboard access level.

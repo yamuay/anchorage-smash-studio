@@ -75,7 +75,7 @@ For large features and quarterly planning, complete `docs/MARKET_RESEARCH_PLAYBO
 | 2–4-player Local Server | Human or actual multi-client automation | NOT RUN | |
 | Physical phone HUD/input | Human on device | NOT RUN | |
 
-Results must remain NOT RUN until actually tested. MCP capabilities vary by installation; inspect available tools before designing input automation. Existing `HANDOFF.md` gives G4 to humans.
+Before any playtest that writes saved data (including match completion and gear unlock), verify the save target and test account using `docs/PUBLISH_CHECKLIST.md`. Record NOT RUN with the reason if those requirements cannot be met. Results must remain NOT RUN until actually tested. MCP capabilities vary by installation; inspect available tools before designing input automation. Existing `HANDOFF.md` gives G4 to humans.
 
 ## PR template
 - **Dated market research and user evidence:**

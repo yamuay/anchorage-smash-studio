@@ -2,11 +2,11 @@
 
 > One card per hypothesis. Copy into an issue/PR; fill "unavailable" instead of inventing evidence.
 
-**Date / owner:**  
-**Lifecycle gate:** D0 / D1 / D2 / D3 / D4 / D5 / D6 / D7  
-**Feature ID / related issue / PR:**  
-**Game build / release version:**  
-**Status:** PROPOSED / APPROVED / IN PROGRESS / TESTED / RELEASED / MEASURED / REVERTED
+- **Date / owner:**
+- **Lifecycle gate:** D0 / D1 / D2 / D3 / D4 / D5 / D6 / D7
+- **Feature ID / related issue / PR:**
+- **Game build / release version:**
+- **Status:** PROPOSED / APPROVED / IN PROGRESS / TESTED / RELEASED / MEASURED / REVERTED
 
 ## Evidence and problem
 - Actual observation, source URL, date, sampling limitations:
@@ -31,7 +31,8 @@
 Sample/cohort, minimum observation window, release annotation and uncertainty:
 
 ## Engineering and QA
-- Claude design/branch/commit:
+- Claude design / implementation summary:
+- Human Git operator / branch / commit:
 - Codex independent findings:
 - Roblox Studio MCP tests and actual tool evidence:
 - Human 2–4-player and phone playtest:

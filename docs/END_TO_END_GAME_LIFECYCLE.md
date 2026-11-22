@@ -27,8 +27,8 @@ No more than **two AI agents concurrently**; prefer sequential Claude → Codex 
 | D2 | **Specification and measurement design** | Feature ID, acceptance criteria, event/metric definitions, sample and rollback plan | Claude plan reviewed for feasibility and privacy; owner authorizes implementation |
 | D3 | **Develop** | Feature branch, diff, static/build checks, draft PR | Existing scope/frozen rules preserved; test evidence attached |
 | D4 | **Independent QA + playtesting** | Codex code review, supported MCP solo tests, human Local Server 2–4, physical mobile, young players where relevant | Blocking issues resolved; G4 human play approval; `passes:true` only after existing human acceptance |
-| D5 | **Release readiness** | `docs/PUBLISH_CHECKLIST.md` record; Creator Hub age eligibility evidence for intended ages 9–12 (last recorded 13+ is a blocker); privacy, device/multiplayer evidence, rollback, performance and listing checks | Human proves target access eligibility, G4 play acceptance and signs off separately on merge and PUBLIC; no AI publishing |
-| D6 | **Post-release observations** | Creator Hub cohort scorecard, crashes, match/rematch funnel where available, portal CTR, parent trial counts separately | Data quality, eligibility, dates and sample sizes checked |
+| D5 | **Release readiness** | `docs/PUBLISH_CHECKLIST.md` record; Creator Hub age eligibility evidence for intended ages 9–12 (last recorded 13+ is a blocker); privacy, device/multiplayer evidence, rollback, performance and listing checks, and PDCA operating plan and rehearsal | Human proves target access eligibility, records G4 play acceptance and the pre-release PDCA rehearsal, and signs off separately on merge and PUBLIC |
+| D6 | **Post-release observations** | Creator Hub cohort scorecard, crashes, match/rematch funnel where available, portal CTR, parent trial counts separately | Live access, initial baseline and first reporting cycle documented before PDCA is marked operational; data quality, eligibility, dates and sample sizes checked |
 | D7 | **PDCA and next backlog** | One-page experiment report with keep/change/revert and top 3 opportunities | Human chooses next D0/D1 or rollback, logging reason and evidence |
 
 **No stage may be marked PASS without real supporting evidence.** Mark NOT RUN / N/A / BLOCKED when appropriate. AI-generated projections are not actual player response.
@@ -69,7 +69,7 @@ Decision ID · date · stage · proposal/feature ID · source links · observed 
 - [ ] Set baseline instrumentation plan (Creator Hub access, no invasive child data).
 - [ ] Complete existing outstanding G4 human tests (2–4 players and physical smartphone) before PUBLIC.
 - [ ] Complete Creator Hub age/content maturity questionnaire and record actual age eligibility for ages 9–12; prior checklist's 13+ is a blocker until verified and corrected if warranted.
-- [ ] Assign a named human analytics owner, verify data access, baseline and manual schedule, and complete a dry run before calling PDCA operational.
+- [ ] Before PUBLIC, assign a human analytics owner, document access, schedule and the baseline plan, and rehearse reporting with sample or approved test data. After PUBLIC, verify live access and record the initial baseline and first reporting cycle.
 - [ ] After launch, begin daily/weekly/monthly evidence logging; automation is a separate, approved implementation.
 
 Documentation updates **do not** create scheduled agents, run Studio locally, deploy analytics, change PUBLIC or grant new permissions.
