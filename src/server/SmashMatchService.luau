@@ -191,36 +191,52 @@ local function spawnCoach(token)
 	end)
 end
 
+-- 1 人ぶんの結果（称賛の画面・お知らせ・解禁・モンコンを外す・観戦席から戻す）
+local function announceResult(entry, total)
+	local player = entry.player
+	fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps })
+	notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
+	-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
+	if typeof(player) == "Instance" then
+		local clears = PlayerData.addClear(player)
+		if clears then
+			local names = LoadoutTypes.newlyUnlocked(clears)
+			if #names > 0 then
+				task.delay(2.5, notice, player, T.unlocked .. table.concat(names, "・"))
+			end
+		end
+	end
+	FightReadyService.setReady(player, false) -- 試合が終わったらモンコンを外す
+	-- 観戦席から出現場所へ戻す
+	if eliminated[player.UserId] and player.Character then
+		local sp = Arena.spawnPosition()
+		if sp then
+			player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))
+		end
+	end
+end
+
 local function finish(token)
 	if token ~= runToken or phase ~= "running" then
 		return
 	end
 	phase = "result"
 	practiceMode = false
-	removeCoach()
-	local list = ranking()
+	-- 例外が出ても phase が "result" のまま固まらないよう、1 人ずつ pcall する（このあとの「idle へ戻す」は必ず予約する）
+	local okCoach, errCoach = pcall(removeCoach)
+	if not okCoach then
+		warn("[SmashMatchService] コーチの片づけに失敗: " .. tostring(errCoach))
+	end
+	local okRank, list = pcall(ranking)
+	if not okRank then
+		warn("[SmashMatchService] 順位の計算に失敗: " .. tostring(list))
+		list = {}
+	end
 	local total = #list
 	for _, entry in ipairs(list) do
-		local player = entry.player
-		fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps })
-		notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
-		-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
-		if typeof(player) == "Instance" then
-			local clears = PlayerData.addClear(player)
-			if clears then
-				local names = LoadoutTypes.newlyUnlocked(clears)
-				if #names > 0 then
-					task.delay(2.5, notice, player, T.unlocked .. table.concat(names, "・"))
-				end
-			end
-		end
-		FightReadyService.setReady(player, false) -- 試合が終わったらモンコンを外す
-		-- 観戦席から出現場所へ戻す
-		if eliminated[player.UserId] and player.Character then
-			local sp = Arena.spawnPosition()
-			if sp then
-				player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))
-			end
+		local ok, err = pcall(announceResult, entry, total)
+		if not ok then
+			warn("[SmashMatchService] 結果の出し方に失敗: " .. tostring(err))
 		end
 	end
 	eliminated = {} -- 試合が終わったので、観戦だった人も「もういちど」を押せる
@@ -298,6 +314,19 @@ function SmashMatchService._cancelPractice(token)
 	end
 	participants, eliminated = {}, {}
 	practiceMode = false
+	phase = "idle"
+	endsAt = nil
+	FightReadyService.refresh()
+end
+
+-- 対戦で参加者が全員いなくなったら、静かに終わらせる（あとから来た人が、相手のいない 180 秒を待たされないように）。
+-- 1 人でも残っていれば続ける（早期終了なし・S2）。練習は checkPracticeAbandoned が見る
+local function abortIfEmpty()
+	if phase ~= "running" or practiceMode or next(participants) ~= nil then
+		return
+	end
+	runToken += 1 -- 時間の見張りを止める
+	eliminated = {}
 	phase = "idle"
 	endsAt = nil
 	FightReadyService.refresh()
@@ -398,6 +427,10 @@ function SmashMatchService.init()
 			if phase ~= "running" or CoachDummy.isCoach(victim) then
 				if CoachDummy.isCoach(victim) then
 					SmashCombatService.resetFighter(victim) -- コーチは何度でも立ち直る（ストックはなくならない）
+				elseif phase == "result" then
+					-- 結果の画面のあいだ（「もういちど」を押した人どうし）は試合ではない。観戦席の案内を出さず、ストックを戻す
+					-- （stats は生の表。SmashCombatService は、戻ったストックを見て通常のリングアウトのお知らせを出す）
+					SmashCombatService.stats(victim).stocks = Config.SMASH.COMBAT.STOCKS
 				end
 				return nil
 			end
@@ -411,6 +444,7 @@ function SmashMatchService.init()
 	})
 	Players.PlayerRemoving:Connect(function(player)
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
+		abortIfEmpty()
 		task.defer(FightReadyService.refresh)
 		task.defer(checkPracticeAbandoned)
 	end)

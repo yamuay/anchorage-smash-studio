@@ -3,6 +3,41 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## 公開前の残件（独立レビューの minor 4 件） — Claude 2026-11-22
+
+> 凍結値・`KB_SCALE`・`REACH`・ふっとびの上限は変えていない。`passes` は未変更。公開後は名前を `v1.0 r1` から数える（人間の決定・メモリ `place-title-revision-bump`）。
+
+- **直した 4 件**（`docs/REVIEW_2026-11-19_P1-SMASH-002-004.md` の未修正表から）:
+  1. `finish()` が例外で止まると phase が `result` で固まる → 結果の出し方を `announceResult` に分け、1 人ずつ・コーチ片づけ・順位計算を pcall。「idle へ戻す」は必ず予約される（`SmashMatchService.luau`）。
+  2. 対戦で参加者が全員抜けても 180 秒続く → `abortIfEmpty`（`PlayerRemoving` から。参加者が 0 人の**対戦**だけ静かに idle へ。1 人でも残れば従来どおり続ける＝早期終了なし・S2。練習は `checkPracticeAbandoned` が従来どおり見る）。
+  3. 結果の 10 秒のあいだのリングアウトで、「観戦席で待ってね」の誤案内・ストック 0 のまま → `onEliminated` が `phase == "result"` のときストックを戻し、通常のリングアウトのお知らせにする。
+  4. `ToggleFightReady` の `sync` に頻度制限なし → 1 人 1 秒に 1 回（HUD は 2 秒おき）（`FightReadyService.luau`）。
+- **検証**: `rojo build` PASS。Studio MCP のソロ Play で、本物の経路（クライアントから Remote で「着ける」）→ 3 秒後にコーチ練習 → 180 秒 → 結果の画面・モンコン解除・警告なし → 10 秒後に idle へ戻り、もう一度着けると 180 秒がはじめから（2:58）。
+- **未検証**: ①`finish()` の例外側（pcall の中身）②`abortIfEmpty`（全員退出）③結果中のリングアウトの修正。いずれも 2 人以上の Local Server が要る（MCP の `require` は別のモジュールコピーを作るので、サーバーの状態を直接いじれない）。読み返しのみ。
+- **残した minor**: ストックが退出→再入室で戻る件（userId で引き継ぐ設計が要る）・ふっとびの上限（遊び心地。人間の Play 後の BRUSHUP）・ふっとび中も攻撃を出せる（同上）・`Assets.GymProps` が無い place で当たらない試合が始まる・死んだコード・コーチ生成待ち中のモンコン付け外し（nit）。
+- **注意（Rojo）**: Studio が Play 中は、Rojo の変更が Studio に反映されない。Play を止めると反映される。変更後に Play するときは、先にいったん止めて反映を待つ。
+
+## スマホ横向きの点検と調整（UI のみ・凍結値は変更なし） — Claude 2026-11-22
+
+> 人間の指示「進めて」（提案 A・C）。Studio の端末エミュレーター（Samsung Galaxy A06・横 705x338／縦 359x718）で Play して点検。`save_place` は保存バージョン **64**。プレース名・体験名の `r64` は 400「has been moderated」で更新できず（r60 のまま・回避せず）。
+
+- **点検で出たもの**: ①縦向きで「あそびかた」「とうほう」がようい パネルの後ろに隠れる（x 215..345 と 12..292 が重なる）②縦向きでお知らせの帯（横 460 固定）が左に切れる ③横向きでようい パネルが画面の 40% 幅を占め、戦闘中の中央の空きは約 17% ④ジャブ・キックが 41px（推奨 44px 未満）。
+- **A（設定）**: `StarterGui.ScreenOrientation` を `Sensor` → **`LandscapeSensor`**（横向き固定）。コードではなく place の設定（Rojo の対象外）。Studio で保存済み（v64）。縦向きの ①② はこれで出なくなる。
+- **C（コード）**: `src/client/SmashHud.luau` のみ。ようい パネルを `fromScale(0.34, 0.5)` ＋ `UISizeConstraint`（最小 210x150・最大 280x176）に。戦闘パネルの高さを画面の 0.56 → 0.6 に。広い画面（最大値）の見た目は従来どおり。
+- **検証（A06 横向き）**: ようい パネル 280x176 → 239x169、ジャブ・キック 41 → 44px、スマッシュ 49 → 52px。戦闘パネルと ロッカー・あそびかた・とうほう は重ならない。Rojo が接続済みで、ディスクの変更が Studio に反映されていた。
+- **ゲームの不具合ではなかったもの**: ようい を押すと「あそびかた」が開いて見えたのは、MCP のマウス入力が 1 回のクリックで 2 か所に入るため（2 つ目が あそびかた に当たる）。
+- **未確認**: 実機・iPhone/タブレット・2 人の試合・結果画面・ロッカー・観戦席。縦向きの再点検は不要（固定したため）が、`LandscapeSensor` の実機の挙動は未確認。
+
+## 本番公開の準備（点検） — Claude 2026-11-22
+
+> 人間: 「レーティング審査を通過したようです。本番公開に向けて準備して」。**PUBLIC にはしていない**（公開範囲の変更は人間が決めて押す・`PUBLISH_CHECKLIST.md`）。コードは変えていない（git clean）。
+
+- **`save_place`**: `Saved`・保存バージョン **63**（前回記録は 60。Team Create 上で 61〜62 が人間側で保存されていた）。
+- **名前の更新は失敗**: プレース名 `SMASH STUDIO v0.1 r63` は 400「has been moderated」。体験名の PATCH は 200 だが GET で `r60` のまま（反映されず）。**どちらも r60 のまま**。モデレーションを回避する言い換えはしていない。
+- **Open Cloud 読み取り（2026-11-22）**: `visibility=PRIVATE`・`ageRating=AGE_RATING_UNSPECIFIED`（API では審査通過を確認できない。Creator Hub の画面で確認が要る）・`voiceChatEnabled=false`・デスクトップ/スマホ/タブレット ON・コンソール/VR OFF・`serverSize=50`・説明文あり。
+- **コード**: `src` に HttpService・MarketplaceService・TeleportService・外部 URL・Secret なし（grep）。Studio のコンソールにエラーなし（Rojo 未接続の警告と、リポ外の `rbxassetid://203785492` の警告のみ）。
+- **残り（人間）**: Creator Hub で年齢レーティングの表示確認 → 2 人以上の試合 Play → スマホ実機 → 看板の法務確認 → サムネイル/アイコン → PUBLIC。
+
 ## META-2026-11-19-DOC — ドキュメント同期・独立レビュー更新 — Claude 2026-11-19 17:40（Cursor レビュー反映）
 
 > `passes` は未変更（feature_list の `META-2026-11-19-DOC` も false）。凍結値（180 秒・ストック 3・ジャブ 6/8 ほか）・`KB_SCALE`・`REACH` は変えていない。PUBLIC・`save_place` はしていない。

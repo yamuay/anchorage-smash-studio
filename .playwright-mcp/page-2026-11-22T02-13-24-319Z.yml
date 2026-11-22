@@ -1,0 +1,89 @@
+- generic [active] [ref=f8e1]:
+  - generic [ref=f8e3]:
+    - generic [ref=f8e5]:
+      - generic [ref=f8e6]:
+        - button "menu" [ref=f8e7] [cursor=pointer]
+        - navigation "breadcrumb" [ref=f8e12]:
+          - list [ref=f8e13]:
+            - listitem [ref=f8e14]:
+              - link "作品" [ref=f8e15] [cursor=pointer]:
+                - /url: /dashboard/creations
+            - listitem [aria-hidden] [ref=f8e16]: /
+            - listitem [ref=f8e17]: 概要
+      - generic [ref=f8e18]:
+        - button "サーチ" [ref=f8e20] [cursor=pointer]
+        - button "通知" [ref=f8e25] [cursor=pointer]
+        - button [ref=f8e29] [cursor=pointer]
+    - generic [ref=f8e39]:
+      - generic [ref=f8e41]:
+        - link "クリエーター" [ref=f8e43] [cursor=pointer]:
+          - /url: /
+        - progressbar [ref=f8e50]
+        - link "ホーム" [ref=f8e54] [cursor=pointer]:
+          - /url: /
+        - link "作品" [ref=f8e61] [cursor=pointer]:
+          - /url: /dashboard/creations
+        - link "学ぶ" [ref=f8e67] [cursor=pointer]:
+          - /url: https://create.roblox.com/docs/
+        - link "ストア" [ref=f8e73] [cursor=pointer]:
+          - /url: https://create.roblox.com/store/
+        - link "フォーラム" [ref=f8e79] [cursor=pointer]:
+          - /url: https://devforum.roblox.com
+        - link "アップデート" [ref=f8e88] [cursor=pointer]:
+          - /url: /updates
+        - separator [ref=f8e94]
+        - link "経済活動" [ref=f8e96] [cursor=pointer]:
+          - /url: /dashboard/devex
+        - link "解析" [ref=f8e102] [cursor=pointer]:
+          - /url: /dashboard/analytics
+        - link "広告" [ref=f8e108] [cursor=pointer]:
+          - /url: https://create.roblox.com/advertise
+        - separator [ref=f8e114]
+        - button "すべてのツール" [ref=f8e116] [cursor=pointer]
+        - link "Roblox.com" [ref=f8e122] [cursor=pointer]:
+          - /url: https://roblox.com/
+        - button "Studio" [ref=f8e129] [cursor=pointer]
+        - button "サイドバーを非表示" [ref=f8e137] [cursor=pointer]
+      - generic [ref=f8e143]:
+        - list [ref=f8e144]:
+          - progressbar [ref=f8e145]
+        - separator [ref=f8e148]
+    - generic [ref=f8e149]:
+      - progressbar [ref=f8e153]
+      - generic [ref=f8e157]:
+        - generic [ref=f8e158]:
+          - generic [ref=f8e159]: ©2026 Roblox Corporation. All rights reserved.
+          - generic [ref=f8e160]:
+            - link "規約" [ref=f8e161] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/terms
+            - text: ·
+            - link "プライバシー" [ref=f8e162] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/privacy
+            - text: ·
+            - link "アクセシビリティ" [ref=f8e163] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/accessibility
+            - text: ·
+            - link "サポート" [ref=f8e164] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/help
+            - text: ·
+            - button "プライバシー設定" [ref=f8e165] [cursor=pointer]
+        - generic [ref=f8e167]:
+          - link [ref=f8e168] [cursor=pointer]:
+            - /url: https://x.com/Roblox
+            - button "X" [ref=f8e169]
+          - link [ref=f8e172] [cursor=pointer]:
+            - /url: https://www.facebook.com/Roblox/
+            - button "Facebook" [ref=f8e173]
+          - link [ref=f8e176] [cursor=pointer]:
+            - /url: https://www.linkedin.com/company/roblox
+            - button "LinkedIn" [ref=f8e177]
+          - link [ref=f8e180] [cursor=pointer]:
+            - /url: https://www.instagram.com/roblox/
+            - button "Instagram" [ref=f8e181]
+          - link [ref=f8e185] [cursor=pointer]:
+            - /url: https://www.youtube.com/@RobloxCreators
+            - button "YouTube" [ref=f8e186]
+        - link [ref=f8e190] [cursor=pointer]:
+          - /url: https://roblox.com/my/account
+          - button "日本語" [ref=f8e191]
+  - alert [ref=f8e196]: /dashboard/creations/experiences/10777313547/overview

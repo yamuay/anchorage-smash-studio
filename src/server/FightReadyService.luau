@@ -18,6 +18,7 @@ local FightReadyService = {}
 
 local ready = {} -- [player] = true（FightReady 中）
 local lastToggle = {} -- [player] = os.clock()
+local lastSync = {} -- [player] = os.clock()（"sync" の頻度制限。HUD は 2 秒おきなので 1 秒に 1 回で足りる）
 local welcomed = {} -- [player] = true（最初の案内は 1 回だけ）
 local active = false
 -- 試合（SmashMatchService）との接続口。無いとき（nil）は何も変わらない
@@ -248,6 +249,11 @@ function FightReadyService.init()
 
 	Remotes.ToggleFightReady.OnServerEvent:Connect(function(player, intent)
 		if intent == "sync" then
+			local now = os.clock()
+			if lastSync[player] and now - lastSync[player] < 1 then
+				return
+			end
+			lastSync[player] = now
 			Remotes.SmashState:FireClient(player, snapshot())
 		elseif intent == "toggle" then
 			toggle(player)
@@ -274,6 +280,7 @@ function FightReadyService.init()
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		lastToggle[player] = nil
+		lastSync[player] = nil
 		welcomed[player] = nil
 		if ready[player] then
 			ready[player] = nil

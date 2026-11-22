@@ -1,0 +1,72 @@
+[     954ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://apis.roblox.com/barista-feature-flags/v1/applications/creator-dashboard/namespaces/groups/flags:1
+[     955ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://apis.roblox.com/barista-feature-flags/v1/override-status:1
+[     955ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://apis.roblox.com/barista-feature-flags/v1/applications/creator-dashboard/namespaces/creator-business/flags:1
+[    1063ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://users.roblox.com/v1/users/authenticated:1
+[    2790ms] [WARNING] An error occurred! For more details, see the full error text at https://go.apollo.dev/c/err#%7B%22version%22%3A%223.14.0%22%2C%22message%22%3A104%2C%22args%22%3A%5B%22ApolloClient%22%2C%22connectToDevTools%22%2C%22Please%20use%20%60devtools.enabled%60%20instead.%22%5D%7D @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[    2879ms] [WARNING] The namespace Purchasing.PurchaseDialog was not found @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[    2987ms] [LOG] 
+      _______      _________      _____       ______     _
+     / _____ \    |____ ____|    / ___ \     | ____ \   | |
+    / /     \_\       | |       / /   \ \    | |   \ \  | |
+    | |               | |      / /     \ \   | |   | |  | |
+    \ \______         | |      | |     | |   | |___/ /  | |
+     \______ \        | |      | |     | |   |  ____/   | |
+            \ \       | |      | |     | |   | |        | |
+     _      | |       | |      \ \     / /   | |        |_|
+    \ \_____/ /       | |       \ \___/ /    | |         _
+     \_______/        |_|        \_____/     |_|        |_|
+
+     Keep your account safe! Do not send any information from
+     here to anyone or paste any text here.
+
+     If someone is asking you to copy or paste text here then
+     you're giving someone access to your account, your gear,
+     and your Robux.
+
+     To learn more about keeping your account safe you can go to
+
+     https://www.roblox.com/info/account-safety @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[    3173ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://www.roblox.com/ja/login?returnUrl=https%3a%2f%2fapis.roblox.com%2foauth%2fv1%2fauthorize%3fclient_id%3d4273917941353191905%26response_type%3dnone%26redirect_uri%3dhttps%253a%252f%252fcreate.roblox.com%252fdashboard%252fcreations%252fexperiences%252f10777313547%252foverview%26scope%3dopenid%26prompt%3dnone%26rlt%3dtiW_6lxgBLGusoe3NAG0vNsAbYeekt4Sa6uJb2aKEuXi2GQVlYHpF5hsXFS74f1TSggOg_-9wc_tKIFqL9wDzU9w1BBLQYO8ukIZeBdAg-o51C_K68s7wfK9J4ZpRWs6yapyAAyu86VHOjTbGrKg9g:1
+[    3180ms] [ERROR] Failed to load resource: the server responded with a status of 403 () @ https://apis.roblox.com/rotating-client-service/v1/register:1
+[    3183ms] [ERROR] WebSocket connection to 'wss://realtime.roblox.com/' failed: Error during WebSocket handshake: Unexpected response code: 404 @ https://js.rbxcdn.com/95aad7f7b1cdec3dc13afca4629d0d47d8fb30a40e4210acaca32664fe47b9ba-RealTime.js:6
+[    3184ms] [INFO] [2026-11-22T02:12:37.591Z] Information: (WebSockets transport) There was an error with the transport. @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[    3184ms] [ERROR] [2026-11-22T02:12:37.592Z] Error: Failed to start the connection: Error: WebSocket failed to connect. The connection could not be found on the server, either the endpoint may not be a SignalR endpoint, the connection ID is not present on the server, or there is a proxy blocking WebSockets. If you have multiple servers check that sticky sessions are enabled. @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[    3528ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://www.roblox.com/ja/login?returnUrl=https%3a%2f%2fapis.roblox.com%2foauth%2fv1%2fauthorize%3fclient_id%3d4273917941353191905%26response_type%3dnone%26redirect_uri%3dhttps%253a%252f%252fcreate.roblox.com%252fdashboard%252fcreations%252fexperiences%252f10777313547%252foverview%26scope%3dopenid%26prompt%3dnone%26rlt%3dtiW_6lxgBLGusoe3NAG0vNsAbYeekt4Sa6uJb2aKEuXi2GQVlYHpF5hsXFS74f1TSggOg_-9wc_tKIFqL9wDzU9w1BBLQYO8ukIZeBdAg-o51C_K68s7wfK9J4ZpRWs6yapyAAyu86VHOjTbGrKg9g:1
+[   26605ms] [WARNING] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost @ https://www.roblox.com/ja/login?returnUrl=https%3a%2f%2fapis.roblox.com%2foauth%2fv1%2fauthorize%3fclient_id%3d4273917941353191905%26response_type%3dnone%26redirect_uri%3dhttps%253a%252f%252fcreate.roblox.com%252fdashboard%252fcreations%252fexperiences%252f10777313547%252foverview%26scope%3dopenid%26prompt%3dnone%26rlt%3dtiW_6lxgBLGusoe3NAG0vNsAbYeekt4Sa6uJb2aKEuXi2GQVlYHpF5hsXFS74f1TSggOg_-9wc_tKIFqL9wDzU9w1BBLQYO8ukIZeBdAg-o51C_K68s7wfK9J4ZpRWs6yapyAAyu86VHOjTbGrKg9g:1
+[   26605ms] [WARNING] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost @ https://www.roblox.com/ja/login?returnUrl=https%3a%2f%2fapis.roblox.com%2foauth%2fv1%2fauthorize%3fclient_id%3d4273917941353191905%26response_type%3dnone%26redirect_uri%3dhttps%253a%252f%252fcreate.roblox.com%252fdashboard%252fcreations%252fexperiences%252f10777313547%252foverview%26scope%3dopenid%26prompt%3dnone%26rlt%3dtiW_6lxgBLGusoe3NAG0vNsAbYeekt4Sa6uJb2aKEuXi2GQVlYHpF5hsXFS74f1TSggOg_-9wc_tKIFqL9wDzU9w1BBLQYO8ukIZeBdAg-o51C_K68s7wfK9J4ZpRWs6yapyAAyu86VHOjTbGrKg9g:1
+[   26606ms] [WARNING] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost @ https://www.roblox.com/ja/login?returnUrl=https%3a%2f%2fapis.roblox.com%2foauth%2fv1%2fauthorize%3fclient_id%3d4273917941353191905%26response_type%3dnone%26redirect_uri%3dhttps%253a%252f%252fcreate.roblox.com%252fdashboard%252fcreations%252fexperiences%252f10777313547%252foverview%26scope%3dopenid%26prompt%3dnone%26rlt%3dtiW_6lxgBLGusoe3NAG0vNsAbYeekt4Sa6uJb2aKEuXi2GQVlYHpF5hsXFS74f1TSggOg_-9wc_tKIFqL9wDzU9w1BBLQYO8ukIZeBdAg-o51C_K68s7wfK9J4ZpRWs6yapyAAyu86VHOjTbGrKg9g:1
+[   28408ms] [ERROR] `DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.
+
+If you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.
+
+For more information, see https://radix-ui.com/primitives/docs/components/dialog @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[   30385ms] [ERROR] `DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.
+
+If you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.
+
+For more information, see https://radix-ui.com/primitives/docs/components/dialog @ https://js.rbxcdn.com/4a852a00887fba4111ace530165b849dbf020ab8a943a976a9e919fb500eb311-Sentry.js:6
+[   43113ms] [WARNING] [From context - ] The translation key 'Heading.Overview' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43253ms] [WARNING] [From context - ] The translation key 'Heading.Overview' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43304ms] [ERROR] Failed to load resource: the server responded with a status of 404 () @ https://translations-cdn.roblox.com/10/latest/ja_jp/CreatorDashboard.Environments.json:1
+[   43329ms] [WARNING] Failed to retrieve translation resources of CreatorDashboard.Environments for ja-JP @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43347ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43347ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43381ms] [WARNING] [From context - ] The translation key 'Heading.Overview' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43382ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43382ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43467ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43467ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43511ms] [WARNING] [From context - ] The translation key 'Heading.Overview' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43512ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43512ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43578ms] [WARNING] [From context - ] The translation key 'Heading.Overview' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43578ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43578ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43622ms] [ERROR] Failed to load resource: the server responded with a status of 403 () @ https://apis.roblox.com/team-create-service/v1/GetUniverseCollaborationStatus:1
+[   43779ms] [WARNING] [From context - ] The translation key 'Heading.Overview' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43779ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   43780ms] [WARNING] [From context - ol] The translation key 'undefined' doesn't exist for locale 'ja-JP'! @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   44003ms] [WARNING] Highcharts warning: Consider including the "accessibility.js" module to make your chart more usable for people with disabilities. Set the "accessibility.enabled" option to false to remove this warning. See https://www.highcharts.com/docs/accessibility/accessibility-module. @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2
+[   44060ms] [ERROR] Failed to load resource: the server responded with a status of 403 () @ https://apis.roblox.com/core-content/v1/universe-eligibility/batch:1
+[   44192ms] [ERROR] Failed to load resource: the server responded with a status of 404 () @ https://translations-cdn.roblox.com/10/latest/en_us/CreatorDashboard.Environments.json:1
+[   44199ms] [WARNING] Failed to retrieve translation resources of CreatorDashboard.Environments for en-US @ https://assets.create.roblox.com/838cfd9ebc22d2c70a944f6710de0f61eddfffa0/_next/static/chunks/0jj22kc54d2ab.js:2

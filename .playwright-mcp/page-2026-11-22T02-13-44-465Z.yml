@@ -1,0 +1,345 @@
+- generic [active] [ref=f9e1]:
+  - generic [ref=f9e7]:
+    - generic [ref=f9e9]:
+      - generic [ref=f9e10]:
+        - button "menu" [ref=f9e11] [cursor=pointer]
+        - navigation "breadcrumb" [ref=f9e16]:
+          - list [ref=f9e17]:
+            - listitem [ref=f9e18]:
+              - link "作品" [ref=f9e19] [cursor=pointer]:
+                - /url: /dashboard/creations
+            - listitem [aria-hidden] [ref=f9e20]: /
+            - listitem [ref=f9e21]:
+              - link "SMASH STUDIO v0.1 r60" [ref=f9e22] [cursor=pointer]:
+                - /url: /dashboard/creations/experiences/10777313547/overview
+            - listitem [aria-hidden] [ref=f9e23]: /
+            - listitem [ref=f9e24]: コンテンツのレーティング
+      - generic [ref=f9e25]:
+        - button "サーチ" [ref=f9e27] [cursor=pointer]
+        - button "通知" [ref=f9e32] [cursor=pointer]
+        - button [ref=f9e36] [cursor=pointer]:
+          - img "yamuay2026" [ref=f9e41]
+    - generic [ref=f9e45]:
+      - generic [ref=f9e47]:
+        - link "クリエーター" [ref=f9e49] [cursor=pointer]:
+          - /url: /
+        - button "yamuay2026 yamuay2026" [ref=f9e56] [cursor=pointer]:
+          - generic [ref=f9e57]:
+            - img "yamuay2026" [ref=f9e59]
+            - generic "yamuay2026" [ref=f9e61]
+        - link "ホーム" [ref=f9e63] [cursor=pointer]:
+          - /url: /
+        - link "作品" [ref=f9e70] [cursor=pointer]:
+          - /url: /dashboard/creations
+        - link "学ぶ" [ref=f9e76] [cursor=pointer]:
+          - /url: https://create.roblox.com/docs/
+        - link "ストア" [ref=f9e82] [cursor=pointer]:
+          - /url: https://create.roblox.com/store/
+        - link "フォーラム" [ref=f9e88] [cursor=pointer]:
+          - /url: https://devforum.roblox.com
+        - link "アップデート" [ref=f9e97] [cursor=pointer]:
+          - /url: /updates
+        - separator [ref=f9e103]
+        - link "経済活動" [ref=f9e105] [cursor=pointer]:
+          - /url: /dashboard/devex
+        - link "解析" [ref=f9e111] [cursor=pointer]:
+          - /url: /dashboard/analytics
+        - link "広告" [ref=f9e117] [cursor=pointer]:
+          - /url: https://create.roblox.com/advertise
+        - separator [ref=f9e123]
+        - button "すべてのツール" [ref=f9e125] [cursor=pointer]
+        - link "Roblox.com" [ref=f9e131] [cursor=pointer]:
+          - /url: https://roblox.com/
+        - button "Studio" [ref=f9e138] [cursor=pointer]
+        - button "サイドバーを非表示" [ref=f9e146] [cursor=pointer]
+      - generic [ref=f9e151]:
+        - generic [ref=f9e152]:
+          - list [ref=f9e153]:
+            - listitem [ref=f9e154]:
+              - generic [ref=f9e155]:
+                - img "SMASH STUDIO v0.1 r60" [ref=f9e159]
+                - generic [ref=f9e160]: SMASH STUDIO v0.1 r60
+              - button "more" [ref=f9e163] [cursor=pointer]
+          - separator [ref=f9e166]
+        - tree [ref=f9e168]:
+          - treeitem [ref=f9e169]:
+            - link "概要" [ref=f9e173] [cursor=pointer]:
+              - /url: /dashboard/creations/experiences/10777313547/overview
+          - treeitem "公開設定" [checked=mixed] [expanded] [ref=f9e174]:
+            - group [ref=f9e180]:
+              - generic [ref=f9e182]:
+                - treeitem [ref=f9e183]:
+                  - link "オーディエンスを管理" [ref=f9e186] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/manage-audience
+                - treeitem [ref=f9e187]:
+                  - link "ゲームの詳細" [ref=f9e190] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/game-details
+                - treeitem [checked] [ref=f9e191]:
+                  - link "コンテンツのレーティング" [ref=f9e194] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/content-rating
+          - treeitem "環境設定" [expanded] [ref=f9e195]:
+            - group [ref=f9e201]:
+              - generic [ref=f9e203]:
+                - treeitem [ref=f9e204]:
+                  - link "プレース" [ref=f9e207] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/places
+                - treeitem [ref=f9e208]:
+                  - link "チャット" [ref=f9e211] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/chat
+                - treeitem [ref=f9e212]:
+                  - link "カスタムマッチメイキング" [ref=f9e215] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/matchmaking
+                - treeitem [ref=f9e216]:
+                  - link "サーバー管理" [ref=f9e219] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/server-management
+                - treeitem [ref=f9e220]:
+                  - link "権限" [ref=f9e223] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/permissions
+                - treeitem [ref=f9e224]:
+                  - link "設定" [ref=f9e227] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/configs
+                - treeitem [ref=f9e228]:
+                  - link "実験" [ref=f9e231] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/experiments
+                - treeitem [ref=f9e232]:
+                  - link "アラート" [ref=f9e235] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/alerts
+                - treeitem [ref=f9e236]:
+                  - link "秘密" [ref=f9e239] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/secrets
+                - treeitem [ref=f9e240]:
+                  - link "Webhook" [ref=f9e243] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/webhooks
+                - treeitem [ref=f9e244]:
+                  - link "データストア管理者" [ref=f9e247] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/analytics/data-stores
+                - treeitem [ref=f9e248]:
+                  - link "スコアボード" [ref=f9e251] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/leaderboard
+                - treeitem [ref=f9e252]:
+                  - link "Extended services" [ref=f9e255] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/extended-services
+          - treeitem "解析" [ref=f9e256]
+          - treeitem "カスタムダッシュボード" [ref=f9e262]
+          - treeitem "収益化" [ref=f9e268]
+          - treeitem "監視" [ref=f9e274]
+          - treeitem [ref=f9e280]:
+            - link "アクティビティ履歴" [ref=f9e284] [cursor=pointer]:
+              - /url: /dashboard/creations/experiences/10777313547/activity-history
+          - treeitem "オーディエンス" [ref=f9e285]
+          - treeitem "エンゲージメント" [ref=f9e291]
+          - treeitem [ref=f9e297]:
+            - link "内容審査" [ref=f9e301] [cursor=pointer]:
+              - /url: /dashboard/creations/experiences/10777313547/safety/bans
+          - treeitem "安全性" [expanded] [ref=f9e302]:
+            - group [ref=f9e308]:
+              - generic [ref=f9e310]:
+                - treeitem [ref=f9e311]:
+                  - link "概要" [ref=f9e314] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/safety/overview
+                - treeitem [ref=f9e315]:
+                  - link "チート行為防止" [ref=f9e318] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/safety/anti-cheat
+                - treeitem [ref=f9e319]:
+                  - link "共同制作者" [ref=f9e322] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/safety/collaborators
+                - treeitem [ref=f9e323]:
+                  - link "問題と異議申し立て" [ref=f9e326] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/safety/issues-and-appeals
+          - treeitem "プロモーション" [ref=f9e327]
+    - generic [ref=f9e333]:
+      - generic [ref=f9e338]:
+        - region "IARCのレーティングは、2027年初頭から各地域のプレイヤーに対して順次導入されます。" [ref=f9e339]:
+          - generic [ref=f9e340]:
+            - generic [ref=f9e345]:
+              - status [ref=f9e346]: IARCのレーティングは、2027年初頭から各地域のプレイヤーに対して順次導入されます。
+              - link "詳細を表示" [ref=f9e348] [cursor=pointer]:
+                - /url: https://create.roblox.com/docs/production/publishing/content-ratings
+            - button "閉じる" [ref=f9e349] [cursor=pointer]
+        - generic [ref=f9e352]:
+          - generic [ref=f9e353]:
+            - heading "コンテンツのレーティング" [level=1] [ref=f9e354]
+            - paragraph [ref=f9e356]: プレイヤーがあなたのゲームを見つけられるようにしましょう。 これらの質問に回答して、Robloxと国際年齢評価連合（IARC）からゲームの年齢レーティングを取得してください。 ゲームがKidsとSelectに含まれている場合、当社の審査チームもIARCの質問票に入力します。完了したら、現地のレーティングを確認し、[承認]をクリックします。
+          - button "編集" [ref=f9e358] [cursor=pointer]
+        - generic [ref=f9e362]:
+          - tablist [ref=f9e364]:
+            - tab "レーティング" [selected] [ref=f9e365] [cursor=pointer]
+            - tab "アクティビティ" [ref=f9e368] [cursor=pointer]
+          - tabpanel "レーティング" [ref=f9e373]:
+            - generic [ref=f9e375]:
+              - generic [ref=f9e376]:
+                - button "まとめ" [expanded] [ref=f9e377] [cursor=pointer]
+                - region "まとめ" [ref=f9e384]:
+                  - table [ref=f9e389]:
+                    - rowgroup [ref=f9e394]:
+                      - row [ref=f9e395]:
+                        - columnheader "居住国" [ref=f9e396]
+                        - columnheader "レーティング" [ref=f9e399]
+                        - columnheader "記述子" [ref=f9e402]
+                    - rowgroup [ref=f9e405]:
+                      - row [ref=f9e406]:
+                        - cell "グローバル（デフォルト）" [ref=f9e407]
+                        - cell "Robloxのコンテンツ成熟度レーティング：極少" [ref=f9e408]
+                        - cell [ref=f9e409]
+                      - row [ref=f9e410]:
+                        - cell "オーストラリア（発効日：2027年1月27日）" [ref=f9e411]
+                        - cell "G 全般" [ref=f9e412]:
+                          - generic [ref=f9e413]:
+                            - img "G" [ref=f9e414]
+                            - generic [ref=f9e415]: 全般
+                        - cell "全般" [ref=f9e416]
+              - generic [ref=f9e418]:
+                - button "IARCのレーティング 割り当て済み" [expanded] [ref=f9e419] [cursor=pointer]:
+                  - generic [ref=f9e423]:
+                    - generic [ref=f9e424]: IARCのレーティング
+                    - generic [ref=f9e425]: 割り当て済み
+                - region "IARCのレーティング 割り当て済み" [ref=f9e428]:
+                  - generic [ref=f9e430]:
+                    - generic [ref=f9e431]: IARCのレーティングシステムは、さまざまな地域の人々が自分や子どもに適したコンテンツを知るために役立ちます。
+                    - table [ref=f9e434]:
+                      - rowgroup [ref=f9e435]:
+                        - row [ref=f9e436]:
+                          - columnheader "居住国" [ref=f9e437]
+                          - columnheader "レーティング" [ref=f9e440]
+                          - columnheader "インタラクティブ要素" [ref=f9e443]
+                          - columnheader "IARC記述子" [ref=f9e446]
+                          - columnheader "Roblox記述子" [ref=f9e449]
+                          - columnheader "状況" [ref=f9e452]
+                      - rowgroup [ref=f9e455]:
+                        - row [ref=f9e456]:
+                          - cell "オーストラリア" [ref=f9e457]
+                          - cell "全般 全般 (ACB)" [ref=f9e458]:
+                            - generic [ref=f9e459]:
+                              - img "全般" [ref=f9e460]
+                              - generic [ref=f9e461]: 全般 (ACB)
+                          - cell "—" [ref=f9e462]
+                          - cell "全般" [ref=f9e465]
+                          - cell "—" [ref=f9e466]
+                          - cell "発効日：2027年1月27日" [ref=f9e469]
+                        - row [ref=f9e470]:
+                          - cell "サウジアラビア" [ref=f9e471]
+                          - cell "3 3 (Gmedia)" [ref=f9e472]:
+                            - generic [ref=f9e473]:
+                              - img "3" [ref=f9e474]
+                              - generic [ref=f9e475]: 3 (Gmedia)
+                          - cell "—" [ref=f9e476]
+                          - cell [ref=f9e479]
+                          - cell "—" [ref=f9e480]
+                          - cell "日付保留中" [ref=f9e483]
+                        - row [ref=f9e484]:
+                          - cell "ドイツ" [ref=f9e485]
+                          - cell "全年齢対象 全年齢対象 (USK)" [ref=f9e486]:
+                            - generic [ref=f9e487]:
+                              - img "全年齢対象" [ref=f9e488]
+                              - generic [ref=f9e489]: 全年齢対象 (USK)
+                          - cell "—" [ref=f9e490]
+                          - cell [ref=f9e493]
+                          - cell "—" [ref=f9e494]
+                          - cell "日付保留中" [ref=f9e497]
+                        - row [ref=f9e498]:
+                          - cell "ブラジル" [ref=f9e499]
+                          - cell "全年齢対象 全年齢対象 (ClassInd)" [ref=f9e500]:
+                            - generic [ref=f9e501]:
+                              - img "全年齢対象" [ref=f9e502]
+                              - generic [ref=f9e503]: 全年齢対象 (ClassInd)
+                          - cell "—" [ref=f9e504]
+                          - cell [ref=f9e507]
+                          - cell "—" [ref=f9e508]
+                          - cell "日付保留中" [ref=f9e511]
+                        - row [ref=f9e512]:
+                          - cell "ヨーロッパ" [ref=f9e513]
+                          - cell "PEGI 3 PEGI 3 (PEGI)" [ref=f9e514]:
+                            - generic [ref=f9e515]:
+                              - img "PEGI 3" [ref=f9e516]
+                              - generic [ref=f9e517]: PEGI 3 (PEGI)
+                          - cell "—" [ref=f9e518]
+                          - cell [ref=f9e521]
+                          - cell "—" [ref=f9e522]
+                          - cell "日付保留中" [ref=f9e525]
+                        - row [ref=f9e526]:
+                          - cell "ロシア連邦" [ref=f9e527]
+                          - cell "全年齢対象 全年齢対象 (RARS)" [ref=f9e528]:
+                            - generic [ref=f9e529]:
+                              - img "全年齢対象" [ref=f9e530]
+                              - generic [ref=f9e531]: 全年齢対象 (RARS)
+                          - cell "—" [ref=f9e532]
+                          - cell [ref=f9e535]
+                          - cell "—" [ref=f9e536]
+                          - cell "日付保留中" [ref=f9e539]
+                        - row [ref=f9e540]:
+                          - cell "韓国" [ref=f9e541]
+                          - cell "全年齢向け 全年齢向け (GRAC)" [ref=f9e542]:
+                            - generic [ref=f9e543]:
+                              - img "全年齢向け" [ref=f9e544]
+                              - generic [ref=f9e545]: 全年齢向け (GRAC)
+                          - cell "—" [ref=f9e546]
+                          - cell [ref=f9e549]
+                          - cell "—" [ref=f9e550]
+                          - cell "日付保留中" [ref=f9e553]
+                        - row [ref=f9e554]:
+                          - cell "台湾" [ref=f9e555]
+                          - cell "一般向け 一般向け (DGSC)" [ref=f9e556]:
+                            - generic [ref=f9e557]:
+                              - img "一般向け" [ref=f9e558]
+                              - generic [ref=f9e559]: 一般向け (DGSC)
+                          - cell "—" [ref=f9e560]
+                          - cell [ref=f9e563]
+                          - cell "—" [ref=f9e564]
+                          - cell "日付保留中" [ref=f9e567]
+                        - row [ref=f9e568]:
+                          - cell "南北アメリカ" [ref=f9e569]
+                          - cell "全年齢対象 全年齢対象 (ESRB)" [ref=f9e570]:
+                            - generic [ref=f9e571]:
+                              - img "全年齢対象" [ref=f9e572]
+                              - generic [ref=f9e573]: 全年齢対象 (ESRB)
+                          - cell "—" [ref=f9e574]
+                          - cell [ref=f9e577]
+                          - cell "—" [ref=f9e578]
+                          - cell "日付保留中" [ref=f9e581]
+                        - row [ref=f9e582]:
+                          - cell "その他の地域" [ref=f9e583]
+                          - cell "3+ 3+ (Generic)" [ref=f9e584]:
+                            - generic [ref=f9e585]:
+                              - img "3+" [ref=f9e586]
+                              - generic [ref=f9e587]: 3+ (Generic)
+                          - cell "—" [ref=f9e588]
+                          - cell [ref=f9e591]
+                          - cell "—" [ref=f9e592]
+                          - cell "日付保留中" [ref=f9e595]
+      - generic [ref=f9e597]:
+        - generic [ref=f9e598]:
+          - generic [ref=f9e599]: ©2026 Roblox Corporation. All rights reserved.
+          - generic [ref=f9e600]:
+            - link "規約" [ref=f9e601] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/terms
+            - text: ·
+            - link "プライバシー" [ref=f9e602] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/privacy
+            - text: ·
+            - link "アクセシビリティ" [ref=f9e603] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/accessibility
+            - text: ·
+            - link "サポート" [ref=f9e604] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/help
+            - text: ·
+            - button "プライバシー設定" [ref=f9e605] [cursor=pointer]
+        - generic [ref=f9e607]:
+          - link [ref=f9e608] [cursor=pointer]:
+            - /url: https://x.com/Roblox
+            - button "X" [ref=f9e609]
+          - link [ref=f9e612] [cursor=pointer]:
+            - /url: https://www.facebook.com/Roblox/
+            - button "Facebook" [ref=f9e613]
+          - link [ref=f9e616] [cursor=pointer]:
+            - /url: https://www.linkedin.com/company/roblox
+            - button "LinkedIn" [ref=f9e617]
+          - link [ref=f9e620] [cursor=pointer]:
+            - /url: https://www.instagram.com/roblox/
+            - button "Instagram" [ref=f9e621]
+          - link [ref=f9e625] [cursor=pointer]:
+            - /url: https://www.youtube.com/@RobloxCreators
+            - button "YouTube" [ref=f9e626]
+        - link [ref=f9e630] [cursor=pointer]:
+          - /url: https://roblox.com/my/account
+          - button "日本語" [ref=f9e631]
+  - alert [ref=f9e6]: /dashboard/creations/experiences/10777313547/content-rating

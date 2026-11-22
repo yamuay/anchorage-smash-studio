@@ -1,0 +1,231 @@
+- generic [ref=f8e1]:
+  - generic [ref=f8e3]:
+    - generic [ref=f8e5]:
+      - generic [ref=f8e6]:
+        - button "menu" [ref=f8e7] [cursor=pointer]
+        - navigation "breadcrumb" [ref=f8e12]:
+          - list [ref=f8e13]:
+            - listitem [ref=f8e14]:
+              - link "作品" [ref=f8e15] [cursor=pointer]:
+                - /url: /dashboard/creations
+            - listitem [aria-hidden] [ref=f8e16]: /
+            - listitem [ref=f8e17]: SMASH STUDIO v0.1 r60
+            - listitem [aria-hidden] [ref=f8e197]: /
+            - listitem [ref=f8e198]: 概要
+      - generic [ref=f8e18]:
+        - button "サーチ" [ref=f8e20] [cursor=pointer]
+        - button "通知" [ref=f8e25] [cursor=pointer]
+        - button [ref=f8e199] [cursor=pointer]:
+          - img "yamuay2026" [ref=f8e200]
+    - generic [ref=f8e39]:
+      - generic [ref=f8e41]:
+        - link "クリエーター" [ref=f8e43] [cursor=pointer]:
+          - /url: /
+        - button "yamuay2026 yamuay2026" [ref=f8e202] [cursor=pointer]:
+          - generic [ref=f8e203]:
+            - img "yamuay2026" [ref=f8e205]
+            - generic "yamuay2026" [ref=f8e207]
+        - link "ホーム" [ref=f8e54] [cursor=pointer]:
+          - /url: /
+        - link "作品" [ref=f8e61] [cursor=pointer]:
+          - /url: /dashboard/creations
+        - link "学ぶ" [ref=f8e67] [cursor=pointer]:
+          - /url: https://create.roblox.com/docs/
+        - link "ストア" [ref=f8e73] [cursor=pointer]:
+          - /url: https://create.roblox.com/store/
+        - link "フォーラム" [ref=f8e79] [cursor=pointer]:
+          - /url: https://devforum.roblox.com
+        - link "アップデート" [ref=f8e88] [cursor=pointer]:
+          - /url: /updates
+        - separator [ref=f8e94]
+        - link "経済活動" [ref=f8e96] [cursor=pointer]:
+          - /url: /dashboard/devex
+        - link "解析" [ref=f8e102] [cursor=pointer]:
+          - /url: /dashboard/analytics
+        - link "広告" [ref=f8e108] [cursor=pointer]:
+          - /url: https://create.roblox.com/advertise
+        - separator [ref=f8e114]
+        - button "すべてのツール" [ref=f8e116] [cursor=pointer]
+        - link "Roblox.com" [ref=f8e122] [cursor=pointer]:
+          - /url: https://roblox.com/
+        - button "Studio" [ref=f8e129] [cursor=pointer]
+        - button "サイドバーを非表示" [ref=f8e137] [cursor=pointer]
+      - generic [ref=f8e142]:
+        - generic [ref=f8e143]:
+          - list [ref=f8e144]:
+            - listitem [ref=f8e208]:
+              - generic [ref=f8e209]:
+                - img "SMASH STUDIO v0.1 r60" [ref=f8e213]
+                - generic [ref=f8e214]: SMASH STUDIO v0.1 r60
+              - button "more" [ref=f8e217] [cursor=pointer]
+          - separator [ref=f8e148]
+        - tree [ref=f8e221]:
+          - treeitem [checked] [ref=f8e222]:
+            - link "概要" [ref=f8e226] [cursor=pointer]:
+              - /url: /dashboard/creations/experiences/10777313547/overview
+          - treeitem "公開設定" [ref=f8e227]
+          - treeitem "環境設定" [expanded] [active] [ref=f8e233]:
+            - group [ref=f8e460]:
+              - generic [ref=f8e462]:
+                - treeitem [ref=f8e463]:
+                  - link "プレース" [ref=f8e466] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/places
+                - treeitem [ref=f8e467]:
+                  - link "チャット" [ref=f8e470] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/chat
+                - treeitem [ref=f8e471]:
+                  - link "カスタムマッチメイキング" [ref=f8e474] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/matchmaking
+                - treeitem [ref=f8e475]:
+                  - link "サーバー管理" [ref=f8e478] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/server-management
+                - treeitem [ref=f8e479]:
+                  - link "権限" [ref=f8e482] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/permissions
+                - treeitem [ref=f8e483]:
+                  - link "設定" [ref=f8e486] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/configs
+                - treeitem [ref=f8e487]:
+                  - link "実験" [ref=f8e490] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/experiments
+                - treeitem [ref=f8e491]:
+                  - link "アラート" [ref=f8e494] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/alerts
+                - treeitem [ref=f8e495]:
+                  - link "秘密" [ref=f8e498] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/secrets
+                - treeitem [ref=f8e499]:
+                  - link "Webhook" [ref=f8e502] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/webhooks
+                - treeitem [ref=f8e503]:
+                  - link "データストア管理者" [ref=f8e506] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/analytics/data-stores
+                - treeitem [ref=f8e507]:
+                  - link "スコアボード" [ref=f8e510] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/leaderboard
+                - treeitem [ref=f8e511]:
+                  - link "Extended services" [ref=f8e514] [cursor=pointer]:
+                    - /url: /dashboard/creations/experiences/10777313547/extended-services
+          - treeitem "解析" [ref=f8e239]
+          - treeitem "カスタムダッシュボード" [ref=f8e245]
+          - treeitem "収益化" [ref=f8e251]
+          - treeitem "監視" [ref=f8e257]
+          - treeitem [ref=f8e263]:
+            - link "アクティビティ履歴" [ref=f8e267] [cursor=pointer]:
+              - /url: /dashboard/creations/experiences/10777313547/activity-history
+          - treeitem "オーディエンス" [ref=f8e268]
+          - treeitem "エンゲージメント" [ref=f8e274]
+          - treeitem [ref=f8e280]:
+            - link "内容審査" [ref=f8e284] [cursor=pointer]:
+              - /url: /dashboard/creations/experiences/10777313547/safety/bans
+          - treeitem "安全性" [ref=f8e285]
+          - treeitem "プロモーション" [ref=f8e291]
+    - generic [ref=f8e149]:
+      - generic [ref=f8e298]:
+        - generic [ref=f8e305]:
+          - img "SMASH STUDIO v0.1 r60" [ref=f8e308]
+          - generic [ref=f8e309]:
+            - generic [ref=f8e310]:
+              - generic [ref=f8e311]: SMASH STUDIO v0.1 r60
+              - generic [ref=f8e313]:
+                - text: ゲームへのアクセス：
+                - link "非公開" [ref=f8e314] [cursor=pointer]:
+                  - /url: /dashboard/creations/experiences/10777313547/audience-reach
+              - generic [ref=f8e316]:
+                - text: オーディエンスの対象範囲：
+                - link "非公開" [ref=f8e317] [cursor=pointer]:
+                  - /url: /dashboard/creations/experiences/10777313547/audience-reach
+              - generic [ref=f8e318]: 更新日：2026/11/22 8:28:08
+              - generic [ref=f8e319]:
+                - generic [ref=f8e320]: "--"
+                - generic [ref=f8e324]: "0"
+                - generic [ref=f8e328]: 0 訪問数
+            - generic [ref=f8e331]:
+              - button "Studio で編集" [ref=f8e333] [cursor=pointer]
+              - button "Robloxで表示" [ref=f8e336] [cursor=pointer]
+              - link "ブラウザでプレイ" [ref=f8e339] [cursor=pointer]:
+                - /url: https://play.roblox.com/games/start?placeId=99163873058291&wasmJoinId=3ff03a19958b3f5d19
+        - generic [ref=f8e350]:
+          - generic [ref=f8e352]:
+            - generic [ref=f8e353]:
+              - heading "7日間の移動平均のスナップショット スナップショットには7日間の移動平均が表示されます。これらのグラフを使用して、短期的なトレンドの方向性を把握できます。日々の指標は、他のダッシュボードやエクスプローラモードで確認できます。" [level=6] [ref=f8e354]:
+                - generic [ref=f8e355]: 7日間の移動平均のスナップショット
+                - button "スナップショットには7日間の移動平均が表示されます。これらのグラフを使用して、短期的なトレンドの方向性を把握できます。日々の指標は、他のダッシュボードやエクスプローラモードで確認できます。" [ref=f8e356] [cursor=pointer]
+              - generic [ref=f8e359]:
+                - link "探索で表示" [ref=f8e360] [cursor=pointer]:
+                  - /url: /dashboard/creations/experiences/10777313547/analytics/explore?smoothing=l7-moving-average&metric=ForwardD1Retention&granularity=Daily&breakdown=TopFirstPlayAcquisitionSources&rangeType=Custom&minTime=1794614400000&maxTime=1795132800000&aref=L2Rhc2hib2FyZC9jcmVhdGlvbnMvZXhwZXJpZW5jZXMvMTA3NzczMTM1NDcvb3ZlcnZpZXc%3D&chartType=spline
+                - button "その他のオプション" [ref=f8e364] [cursor=pointer]
+            - generic [ref=f8e367]:
+              - generic [ref=f8e368]:
+                - tablist "tabs" [ref=f8e370]:
+                  - tab "1日目 リテンション --" [selected] [ref=f8e371] [cursor=pointer]:
+                    - generic [ref=f8e372]:
+                      - generic [ref=f8e373]: 1日目 リテンション
+                      - generic [ref=f8e374]: "--"
+                  - tab "新規ユーザー --" [ref=f8e376] [cursor=pointer]:
+                    - generic [ref=f8e377]:
+                      - generic [ref=f8e378]: 新規ユーザー
+                      - generic [ref=f8e379]: "--"
+                  - tab "平均プレイ時間 --" [ref=f8e381] [cursor=pointer]:
+                    - generic [ref=f8e382]:
+                      - generic [ref=f8e383]: 平均プレイ時間
+                      - generic [ref=f8e384]: "--"
+                  - tab "1日のアクティブユーザー数 --" [ref=f8e386] [cursor=pointer]:
+                    - generic [ref=f8e387]:
+                      - generic [ref=f8e388]: 1日のアクティブユーザー数
+                      - generic [ref=f8e389]: "--"
+                  - tab "1日の収益 --" [ref=f8e391] [cursor=pointer]:
+                    - generic [ref=f8e392]:
+                      - generic [ref=f8e393]: 1日の収益
+                      - generic [ref=f8e394]: "--"
+                - generic:
+                  - button "scroll left"
+                - generic:
+                  - button "scroll right"
+              - generic [ref=f8e399]:
+                - generic [ref=f8e400]: 日付の範囲
+                - generic [ref=f8e401]:
+                  - combobox "日付の範囲 過去7日間" [ref=f8e402] [cursor=pointer]: 過去7日間
+                  - textbox [aria-hidden]: Last7Days
+                  - group [aria-hidden]:
+                    - generic: 日付の範囲
+          - generic [ref=f8e403]:
+            - img "Chart title" [ref=f8e409]
+            - generic: 選択した期間のデータがありません。
+      - generic [ref=f8e157]:
+        - generic [ref=f8e158]:
+          - generic [ref=f8e159]: ©2026 Roblox Corporation. All rights reserved.
+          - generic [ref=f8e160]:
+            - link "規約" [ref=f8e161] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/terms
+            - text: ·
+            - link "プライバシー" [ref=f8e162] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/privacy
+            - text: ·
+            - link "アクセシビリティ" [ref=f8e163] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/accessibility
+            - text: ·
+            - link "サポート" [ref=f8e164] [cursor=pointer]:
+              - /url: https://www.roblox.com/info/help
+            - text: ·
+            - button "プライバシー設定" [ref=f8e165] [cursor=pointer]
+        - generic [ref=f8e167]:
+          - link [ref=f8e168] [cursor=pointer]:
+            - /url: https://x.com/Roblox
+            - button "X" [ref=f8e169]
+          - link [ref=f8e172] [cursor=pointer]:
+            - /url: https://www.facebook.com/Roblox/
+            - button "Facebook" [ref=f8e173]
+          - link [ref=f8e176] [cursor=pointer]:
+            - /url: https://www.linkedin.com/company/roblox
+            - button "LinkedIn" [ref=f8e177]
+          - link [ref=f8e180] [cursor=pointer]:
+            - /url: https://www.instagram.com/roblox/
+            - button "Instagram" [ref=f8e181]
+          - link [ref=f8e185] [cursor=pointer]:
+            - /url: https://www.youtube.com/@RobloxCreators
+            - button "YouTube" [ref=f8e186]
+        - link [ref=f8e190] [cursor=pointer]:
+          - /url: https://roblox.com/my/account
+          - button "日本語" [ref=f8e191]
+  - alert [ref=f8e196]: /dashboard/creations/experiences/10777313547/overview

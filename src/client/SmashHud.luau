@@ -132,7 +132,7 @@ local function buildFightPanel()
 	-- 画面の右、「あそびかた」「とうほう」（幅 130・右端 14px）の左隣。右下のジャンプボタン・下のボタン列にも重ならない（高さは画面の割合）
 	fightPanel = UI.frame(
 		UI.gui,
-		UDim2.new(0, 116, 0.56, 0),
+		UDim2.new(0, 116, 0.6, 0), -- 0.6: 画面の高さ 338（スマホ横向き）でもジャブ・キックが 44px 以上
 		UDim2.new(1, -158, 0.15, 0),
 		UI.colors.panel,
 		{ anchor = Vector2.new(1, 0), radius = 16, transparency = 0.05 }
@@ -185,13 +185,18 @@ function SmashHud.init()
 	end)
 
 	-- 画面の左中央。上の「おしらせ」（中央上）・下のボタン列・右の「あそびかた」「とうほう」と重ならない。スマホでも押しやすい大きさ
+	-- 幅は画面の 34%（最大 280・最小 210）、高さは画面の半分（最大 176・最小 150）。広い画面では従来どおり 280x176、小さいスマホでは縮めてリングを隠さない
 	panel = UI.frame(
 		UI.gui,
-		UDim2.fromOffset(280, 176),
+		UDim2.fromScale(0.34, 0.5),
 		UDim2.new(0, 12, 0.5, 0),
 		UI.colors.panel,
 		{ anchor = Vector2.new(0, 0.5), radius = 16, transparency = 0.05 }
 	)
+	local panelLimit = Instance.new("UISizeConstraint")
+	panelLimit.MinSize = Vector2.new(210, 150)
+	panelLimit.MaxSize = Vector2.new(280, 176)
+	panelLimit.Parent = panel
 	UI.stroke(panel, UI.colors.gold, 3)
 	panel.Visible = false
 	panel.Name = "SmashHud"
