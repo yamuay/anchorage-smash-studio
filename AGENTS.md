@@ -3,7 +3,7 @@
 Applicable to all AI coding agents in this repository. Follow `HANDOFF.md`, frozen `docs/SPEC.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`, and `docs/AI_TEAM_WORKFLOW.md`; more restrictive existing owner controls take precedence.
 
 ## Separation of duties
-- Claude implements changes on a feature branch.
+- Claude implements approved changes on the human-created/selected feature branch; per existing `HANDOFF.md` table D, the **human remains responsible for `git commit`, `push`, and PR publishing** until canonical permissions are amended.
 - Codex reviews PR diffs as an independent agent and documents specific actionable findings; it does not approve its own implementation.
 - Roblox Studio MCP executes only tool-supported playtests, with proof; multiplayer and actual phone tests require separate verification.
 - Grok is **optional**, for game concept, novelty and fun/UX critique during planning or after playtests; it is not a per-commit requirement.
@@ -19,7 +19,7 @@ Before implementing a major feature, Claude documents a small/medium/ambitious d
 After an owner-approved launch use `docs/POST_RELEASE_PDCA.md`. Measure anonymous aggregate player engagement, retention, game quality and safety separately from parent-directed booking and membership outcomes. Weekly PDCA hypotheses require baselines and test/rollback plans; owner approves changes. Do not invent metrics or assume analytics are active, export identifiable children's data, or perform unattended deployments.
 
 ## Non-negotiables
-- Never commit directly to `main`; one feature ID per feature branch / PR.
+- Never commit directly to `main`; one feature ID per feature branch / PR. **AI does not perform commits, pushes, PR creation or merge on behalf of the local workflow unless the human formally changes `HANDOFF.md`/Obsidian authority.**
 - Respect G1/G1b freezes; do not restore the removed lobby, shadow/power bag, or entrance.
 - Do not declare code review equal to gameplay acceptance.
 - Keep `feature_list.json` `passes:false` until human Play verification authorizes the change.
