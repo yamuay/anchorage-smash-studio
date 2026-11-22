@@ -3,7 +3,7 @@
 Read `HANDOFF.md`, `docs/SPEC.md`, `feature_list.json`, `docs/END_TO_END_GAME_LIFECYCLE.md`, and `docs/AI_TEAM_WORKFLOW.md` before changing code. For strategic changes and post-release improvement proposals, use `docs/templates/IMPROVEMENT_PROPOSAL.md`. Obsidian freeze documents remain the requirements authority; resolve conflicts with the owner. This file does not override G1/G1b frozen specifications, human approvals, or the existing ownership table.
 
 ## Roles
-- Claude (Cursor Claude plugin): primary designer/implementer, defect fixing, task branch and draft PR preparation.
+- Claude (Cursor Claude plugin): primary designer/implementer and defect fixer. Prepare feature branch/PR content, but **human performs git commit/push and PR publication under existing HANDOFF.md table D** until that authority is formally revised.
 - Codex (Cursor plugin / GitHub review): independent review. Read the actual diff and specifications; do not silently edit implementation files while reviewing.
 - Roblox Studio MCP: instrumented playtest execution and evidence collection, **not** a substitute for human gameplay. First probe available MCP tools; never claim unsupported simulated input/video/multiplayer was performed.
 - Grok: optional creative critic for new gameplay concepts, fun/retention hypotheses, and child-friendly UX; not a required CI gate or implementation owner. Obtain owner-approved excerpts only; never send secrets, child data or private repository contents without authorization.
@@ -22,11 +22,11 @@ Produce a competitor matrix, 3 testable game-design opportunities, and an experi
 Follow `docs/POST_RELEASE_PDCA.md` once the owner has approved PUBLIC. Establish Roblox Creator Hub acquisition/engagement/retention baseline; review performance/safety daily initially, trends weekly, and global gameplay versus Fukuoka parent-led conversion separately each month. Draft one hypothesis and its measurement plan before each change; have Codex validate data quality and implementation, and Grok optionally critique anonymized UX insights. Only implement approved, privacy-reviewed in-game events. No cross-platform child tracking, automatic marketing, publishing, merging or production modifications without approval.
 
 ## Mandatory delivery sequence
-1. Confirm current branch, working-tree state, base branch and assigned feature ID. Never develop directly on `main`; use one feature per branch/PR. Do not overwrite unrelated uncommitted work.
+1. Ask the human to create/select the feature branch per current HANDOFF.md Git write policy; then confirm current branch, working-tree state, base branch and assigned feature ID. Never develop directly on `main`; use one feature per branch/PR. Do not overwrite unrelated uncommitted work.
 2. Plan against `docs/SPEC.md` and existing feature IDs. Do not reintroduce the removed legacy lobby, shadow boxing, power bag or entrance sequence.
 3. Implement only approved scope; run available static/build tests (such as `rojo build`) and report actual results.
 4. Use Roblox Studio MCP to run supported solo checks (spawn, FightReady, attacks, match/result, ring-out) and capture logs/screenshots where supported. For 2–4-player Local Server and physical mobile checks, mark UNVERIFIED unless actually performed, and request human testing.
-5. Ask Codex to review the PR independently for Luau server authority, RemoteEvent trust boundaries, state transitions, DataStore safety, regressions and 9–12-year-old safety.
+5. After the human publishes the PR, request an independent Codex review for Luau server authority, RemoteEvent trust boundaries, state transitions, DataStore safety, regressions and 9–12-year-old safety.
 6. Address findings on the same branch, rerun affected tests, update PR evidence. Keep review feedback in existing `review_feedback/` / `docs/REVIEW_*.md` conventions if applicable.
 7. Request human approval to merge. **Never auto-merge, publish, enable purchases/ads, or set `feature_list.json` `passes:true` without the existing required human Play acceptance.**
 
