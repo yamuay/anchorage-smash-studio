@@ -9,8 +9,8 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 |---|---|---|---|
 | Game concept and UX hypotheses | Claude + optional Grok | concept brief, three options, fun hypotheses, safety | owner selects proposal; no frozen-spec changes |
 | Feasibility and effort check | Codex | technical risks, approximate effort, existing code impacts | no code changes |
-| Plan and feature branch | Claude | feature ID, scope, base, risks | frozen spec respected |
-| Implement | Claude | diff, `rojo build` / existing test logs | code only on feature branch |
+| Plan and feature branch | Claude plans; human handles Git writes | feature ID, scope, base, risks | frozen spec respected; `HANDOFF.md` table D honored |
+| Implement | Claude edits, human commits/pushes | diff, `rojo build` / existing test logs | code only on human-selected feature branch |
 | Playtest | Roblox Studio MCP invoked by Claude where supported | log/screenshot, exact actions, PASS/FAIL/NOT RUN | never imply human-equivalent gameplay |
 | Independent PR review | Codex | comments on actual diff, severity, suggested fixes | no self-review |
 | Fix and regression | Claude | changed files, re-run evidence | no unresolved blocking finding |
@@ -90,6 +90,9 @@ Results must remain NOT RUN until actually tested. MCP capabilities vary by inst
 - **Codex review link & blocking findings:**
 - **Grok critique (optional):**
 - **Human acceptance and merge decision:** PENDING
+
+## Git permissions and approval
+Existing `HANDOFF.md` editor table D reserves `git commit`/`push` for the human. Claude can prepare edits, branch names, commit messages and draft PR text, but the human creates/publishes Git changes. Any future delegation requires a deliberate update to the canonical HANDOFF/Obsidian policy with explicit human consent; a new agent instruction cannot silently override it. This repository documentation PR was created via GitHub by the assistant at the user's explicit request, but does not change the standing policy for the Cursor workflow.
 
 ## Automation boundary
 A Cursor Claude plugin and Cursor Codex plugin do not automatically exchange messages merely because both are installed. Start with manual PR-based handoff; enable Codex GitHub PR auto-review only after checking repository connection, quotas and permissions. GitHub CI can run builds and static checks; it cannot run a local Studio interactive playtest without an appropriately configured runner/bridge. Do not send private source or user data to Grok without authorization.
