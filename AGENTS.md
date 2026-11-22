@@ -6,8 +6,11 @@ Applicable to all AI coding agents in this repository. Follow `HANDOFF.md`, froz
 - Claude implements changes on a feature branch.
 - Codex reviews PR diffs as an independent agent and documents specific actionable findings; it does not approve its own implementation.
 - Roblox Studio MCP executes only tool-supported playtests, with proof; multiplayer and actual phone tests require separate verification.
-- Grok is **optional**, for game concept/UX critique at milestones, not per-commit or a passing requirement.
+- Grok is **optional**, for game concept, novelty and fun/UX critique during planning or after playtests; it is not a per-commit requirement.
 - Human owner decides acceptance, merges into main, rating/publication and any specification changes.
+
+## Creative iteration gate
+Before implementing a major feature, Claude documents a small/medium/ambitious design comparison, 9–12-year-old player journey, replay motivation, testable fun hypothesis, and effect on the existing game. Grok may critique a sanitized brief if the owner chooses; Codex evaluates technical feasibility. The owner approves the proposal and any necessary frozen-spec revision. AI opinion alone is not evidence of children's enjoyment; use actual player observation with appropriate guardian consent.
 
 ## Non-negotiables
 - Never commit directly to `main`; one feature ID per feature branch / PR.
