@@ -18,6 +18,9 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 
 **Agent concurrency:** at most two active at once, never editing the same file or working the same feature ID simultaneously. Easiest implementation is sequential: Claude finishes → Codex reviews → Claude fixes. Grok is not on the default critical path.
 
+## Live-operations PDCA after launch
+Follow `docs/POST_RELEASE_PDCA.md`: monitor available game safety/performance and baseline indicators daily at initial release, inspect engagement/onboarding and retention weekly, and review separate parent-led Fukuoka trial conversion monthly. The loop is **PLAN** measurable hypothesis → **DO** branch/PR and tests → **CHECK** documented cohort and guardrail comparisons → **ACT** owner keeps/reverts/iterates. Codex reviews telemetry validity and implementation; Grok provides optional anonymized creative critique. Creator Hub analytics eligibility and instrumentation are conditional: this documentation is not a live monitoring setup.
+
 ## Research before creative ideation
 For large features and quarterly planning, complete `docs/MARKET_RESEARCH_PLAYBOOK.md` before ideation. Claude researches and summarizes public evidence; Grok is an optional independent hypothesis generator; Codex challenges feasibility and experiment validity. All external sources need dates, citations and sampling limitations. The owner signs off on proposed tests. **Do not automatically scrape Roblox or launch marketing campaigns**.
 
