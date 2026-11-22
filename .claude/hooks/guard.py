@@ -154,7 +154,7 @@ def check_passes(path: str, ti: dict) -> None:
 TOOLS_QUOTED_PATH = ("git", "git.exe", "gh", "gh.exe", "codex", "codex.exe", "grok", "grok.exe")
 # bash -c "..." / cmd /c ... / powershell -Command "..." : check what the wrapper runs
 WRAPPER_RE = re.compile(
-    r"(?:^|[\s;&|(])(?:bash|sh|zsh|cmd|powershell|pwsh)(?:\.exe)?\s+(?:-[A-Za-z]+\s+)*"
+    r"(?:^|[\s;&|(/\\\"'])(?:bash|sh|zsh|cmd|powershell|pwsh)(?:\.exe)?[\"']?\s+(?:-[A-Za-z]+\s+)*"
     r"(?:-c|-lc|/c|/k|-command)\s+(.*)$",
     re.I | re.S,
 )
@@ -163,13 +163,19 @@ PREFIX_WORDS = {"env", "command", "exec", "sudo", "nohup", "time", "call", "&", 
 
 def _unquote_span(m: "re.Match[str]") -> str:
     """Quoted word -> the word (so `git "commit"` is seen as `git commit`);
-    quoted text containing whitespace (commit messages, echo text) -> blank, so
-    `echo "git commit"` is not a false positive. A quoted path to git/gh is kept."""
+    quoted text containing whitespace (commit messages, echo text) -> one placeholder
+    token, so `echo "git commit"` is not a false positive but `-H "Accept: x" -f a=b` still
+    has a value after -H (OPS-001 R2 / OPS-002 R1). A quoted path to git/gh/codex/grok is kept."""
     body = m.group(0)[1:-1]
     base = os.path.basename(body.replace("\\", "/")).lower()
     if base in TOOLS_QUOTED_PATH:
         return base
-    return " " if re.search(r"\s", body) else body
+    return " %s " % QUOTED if re.search(r"\s", body) else body
+
+
+QUOTED = "__QUOTED__"
+REDIRECT_RE = re.compile(r"^\d*(?:<|>>?)(?:&\d*)?$")
+REDIRECT_ATTACHED_RE = re.compile(r"^\d*(?:<|>>?)(?:&\d*|\S+)$")
 
 
 def normalize(cmd: str) -> str:
@@ -178,8 +184,19 @@ def normalize(cmd: str) -> str:
 
 
 def segments(cmd: str):
-    for seg in re.split(r"&&|\|\||;|\||\r?\n", normalize(cmd)):
-        toks = seg.strip().split()
+    norm = re.sub(r"\d*>&\d*", " ", normalize(cmd))  # 2>&1 is a redirection, not `&`
+    for seg in re.split(r"&&|\|\||;|\||&|\(|\)|\{|\}|`|\r?\n", norm):
+        raw = seg.strip().split()
+        toks, i = [], 0
+        while i < len(raw):  # `< file`, `> out`, `2>> log`, `<file` are not command words
+            if REDIRECT_RE.match(raw[i]):
+                i += 2
+                continue
+            if REDIRECT_ATTACHED_RE.match(raw[i]):
+                i += 1
+                continue
+            toks.append(raw[i])
+            i += 1
         # drop `&` call operator, `VAR=value` assignments and wrappers like env/sudo
         while toks and (toks[0].lower() in PREFIX_WORDS or re.fullmatch(r"\w+=\S*", toks[0])):
             toks = toks[1:]
@@ -210,11 +227,10 @@ def check_shell(data: dict) -> None:
 
 
 def check_text(cmd: str, depth: int) -> None:
-    m = WRAPPER_RE.search(cmd)
-    if m and depth < 3:
-        inner = m.group(1).strip()
-        if len(inner) >= 2 and inner[0] == inner[-1] and inner[0] in "\"'":
-            inner = inner[1:-1]
+    for m in (WRAPPER_RE.finditer(cmd) if depth < 3 else ()):
+        # the greedy capture may span several wrappers (`bash -c "a"; bash -c "b"`), so strip
+        # outer quotes one by one; the nested call then finds the next wrapper itself
+        inner = m.group(1).strip().strip("\"'")
         check_text(inner, depth + 1)
     for toks in segments(cmd):
         g = git_sub(toks)
@@ -318,23 +334,43 @@ def _flag_values(args: list[str], names: tuple[str, ...]):
 
 
 CODEX_DANGER = {"--dangerously-bypass-approvals-and-sandbox", "--yolo", "--full-auto",
-                "--approve-for-me", "--dangerously-bypass-hook-trust", "--trust", "--worktree"}
-CODEX_VALUE_FLAGS = {"-c", "--config", "-m", "--model", "-p", "--profile", "-s", "--sandbox",
-                     "--enable", "--disable", "-o", "--output-last-message", "--output-schema",
-                     "--base", "--commit", "--title", "--remote", "--remote-auth-token-env",
-                     "-i", "--image", "-C", "--cd", "--add-dir", "--color", "--thread-source",
-                     "--cyber-access-program", "--local-provider"}
+                "--approve-for-me", "--dangerously-bypass-hook-trust", "--trust", "--worktree",
+                # config layers that could loosen the sandbox or approvals (OPS-002 R1)
+                "-c", "--config", "-p", "--profile", "--enable", "--disable", "--ignore-rules",
+                "--ignore-user-config", "-a", "--ask-for-approval", "--remote",
+                "--remote-auth-token-env"}
+CODEX_VALUE_FLAGS = {"-m", "--model", "-s", "--sandbox", "-o", "--output-last-message",
+                     "--output-schema", "--base", "--commit", "--title", "-i", "--image", "-C",
+                     "--cd", "--add-dir", "--color", "--thread-source", "--cyber-access-program",
+                     "--local-provider"}
 CODEX_INFO = {"help", "completion", "features", "doctor"}
+HELP_FLAGS = {"-h", "--help", "-V", "--version", "-v"}
+
+
+def _before_dd(args: list[str]) -> list[str]:
+    return args[: args.index("--")] if "--" in args else args
+
+
+def _hits(args: list[str], names: set[str]) -> list[str]:
+    """Flags from `names` used as `--x`, `--x=v`, `-x`, or attached `-xVALUE`."""
+    out = []
+    for a in args:
+        if a.split("=", 1)[0] in names:
+            out.append(a)
+        elif re.fullmatch(r"-[A-Za-z].+", a) and a[:2] in names:
+            out.append(a)
+    return out
 
 
 def check_codex(args: list[str]) -> None:
     """OPS-002: Claude may launch Codex only as a read-only exec/review run."""
-    if any(a in ("-h", "--help", "-V", "--version") for a in args):
-        return
-    bad = [a for a in args if a.split("=", 1)[0] in CODEX_DANGER]
+    args = _before_dd(args)  # after `--` everything is prompt text, not flags
+    bad = _hits(args, CODEX_DANGER)
     if bad:
         block("BLOCKED: codex with %s. Codex runs read-only here (OPS-002): no sandbox bypass, "
-              "auto-approve, trust or worktree flags." % bad[0])
+              "auto-approve, trust, worktree, profile/config overrides or rule skipping." % bad[0])
+    if any(a in ("-h", "--help", "-V", "--version") for a in args):
+        return
     pos = [t for _, t in _positionals(args, CODEX_VALUE_FLAGS)]
     sub = pos[0].lower() if pos else ""
     if sub in CODEX_INFO:
@@ -343,9 +379,6 @@ def check_codex(args: list[str]) -> None:
         block("BLOCKED: 'codex %s'. Only `codex exec -s read-only ...` / `codex exec -s read-only "
               "review ...` may be run by Claude (OPS-002). Interactive sessions, apply, login, "
               "cloud, mcp and similar are for the human." % (sub or "<interactive>"))
-    for v in _flag_values(args, ("-c", "--config")):
-        if re.search(r"sandbox|approval|trust", v, re.I):
-            block("BLOCKED: codex -c override of sandbox/approval/trust settings (OPS-002).")
     modes = _flag_values(args, ("-s", "--sandbox"))
     if not modes or any(m != "read-only" for m in modes):
         block("BLOCKED: codex must be launched with an explicit `-s read-only` (OPS-002). "
@@ -353,29 +386,30 @@ def check_codex(args: list[str]) -> None:
 
 
 GROK_GRANT = {"--always-approve", "--allow", "--allowedTools", "--allowed-tools", "--tools",
-              "-w", "--worktree", "--restore-code", "-r", "--resume", "-c", "--continue"}
-GROK_VALUE_FLAGS = {"--add-dir", "--agent", "--agents", "--allow", "--allowedTools",
-                    "--allowed-tools", "--cwd", "--debug-file", "--deny", "--disallowedTools",
-                    "--disallowed-tools", "--json-schema", "--leader-socket", "-m", "--model",
-                    "--max-turns", "--output-format", "--permission-mode", "--prompt-file",
-                    "--prompt-json", "--reasoning-effort", "--effort", "--rules", "-s",
-                    "--session-id", "--sandbox", "--system-prompt-file",
-                    "--system-prompt-override", "--system-prompt", "--tools",
-                    "--worktree-ref", "--ref", "-p", "--single"}
+              "-w", "--worktree", "--restore-code", "-r", "--resume", "-c", "--continue",
+              "--fork-session"}
+GROK_VALUE_FLAGS = {"--add-dir", "--agent", "--agents", "--cwd", "--debug-file", "--deny",
+                    "--disallowedTools", "--disallowed-tools", "--json-schema", "--leader-socket",
+                    "-m", "--model", "--max-turns", "--output-format", "--permission-mode",
+                    "--prompt-file", "--prompt-json", "--reasoning-effort", "--effort", "--rules",
+                    "-s", "--session-id", "--sandbox", "--system-prompt-file",
+                    "--system-prompt-override", "--system-prompt", "--worktree-ref", "--ref",
+                    "-p", "--single"}
 GROK_INFO = {"help", "models", "usage", "doctor", "inspect"}
 
 
 def check_grok(args: list[str]) -> None:
     """OPS-002: Claude may launch Grok only single-turn, without tool grants."""
-    if any(a in ("-h", "--help", "-v", "--version") for a in args):
-        return
-    bad = [a for a in args if a.split("=", 1)[0] in GROK_GRANT]
+    args = _before_dd(args)
+    bad = _hits(args, GROK_GRANT)
     if bad:
         block("BLOCKED: grok with %s. Grok runs single-turn without auto-approve, tool grants, "
               "worktrees or resumed sessions (OPS-002)." % bad[0])
     for m in _flag_values(args, ("--permission-mode",)):
         if m not in ("default", "plan"):
             block("BLOCKED: grok --permission-mode %s (only default/plan allowed, OPS-002)." % m)
+    if any(a in ("-h", "--help", "-v", "--version") for a in args):
+        return
     pos = [t for _, t in _positionals(args, GROK_VALUE_FLAGS)]
     if pos and pos[0].lower() in GROK_INFO:
         return
@@ -385,7 +419,6 @@ def check_grok(args: list[str]) -> None:
     if not any(a.split("=", 1)[0] in ("-p", "--single", "--prompt-file", "--prompt-json") for a in args):
         block("BLOCKED: grok without -p/--prompt-file starts an interactive session. Use a "
               "single-turn prompt with a sanitized summary (OPS-002).")
-
 
 def main() -> None:
     try:

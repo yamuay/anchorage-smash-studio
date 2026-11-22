@@ -3,6 +3,8 @@
 > **状態: APPROVED（2026-11-22 オーナー Ryota「すべておすすめで Claude に任せます」）・ブランチ `chore/team-cycle-ops-002` で反映済み（未コミット）。** 決定: ① Grok には伏せた要約だけ ② まずレビューの段階だけ自動化（`/team-cycle`）③ 新しいブランチ ④ 文書の反映は Claude。凍結仕様（G1/G1b）・HANDOFF 表 D は変えていない。Codex と Grok はまだ一度も実行していない。
 >
 > **反映時の修正:** `codex exec review` 自体には `--sandbox` が無く、読み取り専用は親の `codex exec -s read-only review ...` で指定する（`--help` で構文の受理だけ確認。実際の効き目は NOT RUN）。
+>
+> **2026-11-22 15:22 の初回実行で判明:** `codex exec -s read-only --ephemeral review --commit 6f36a0d ... -` は「`--commit` と独自の指示文は併用できない」という引数エラー（終了コード 2）で止まり、レビューは行われなかった（リポジトリの状態は前後で同一）。案 A（プロジェクトの会話経由で伝えられたオーナーの選択）により、`/team-cycle` は review サブコマンドをやめ、`codex exec -s read-only --ephemeral` に指示文（対象の `git show`/`git diff` とプロジェクトのルール）を標準入力で渡す形に変更した。
 
 - **日付 / 起案:** 2026-11-22 / Claude（オーナー Ryota の依頼「企画設計＆レビューを Codex＆Grok、実装を Claude の体制で自動化できますか？」を受けて）
 - **Lifecycle gate:** 運用変更（D0〜D5 の担当の入れ替え）。ゲーム機能の変更ではない
