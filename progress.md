@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GYM-102（3a）— アップロードなしの質感と照明 — Claude 2026-11-23
+
+> オーナー「再起動しました。進めてください」（2026-11-23 08:40 JST・コーディネーター経由「試し遊びを待たずに段階3へ」）。ブランチ `claude/gym-102`（GYM-101 のブランチ `claude/project-thread-25593k` から）。
+
+- **変更**: `GymPlan.MATERIALS`（床 Rubber・更衣室/事務所 Plastic・天井 Concrete・サッシ Metal・柱は既存の MaterialVariant `GymConcreteWall`）と `GymPlan.PROP_MATERIALS`（リングのキャンバス Fabric・台座とコーナーパッド Leather・ロープ Rubber・ポスト Metal＋`GymMetalTrim`・モニター画面 Glass・受付の天板 Marble など）。`GymShell`・`GymProps` が当てる。色は図面の色のまま（Roblox の PBR 材質は Part.Color で色がつく）。`EnvironmentLighting` に影のやわらかさ・露出・色補正・ブルーム（place に最初からある効果を使い、重ねない）。**新しいアップロードはなし**（MaterialVariant は AST-MAT-001 でアップロード済みの 4 つだけ）。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 各パーツの材質が当たっていることを確認（床 Rubber・天井 Concrete・柱 Concrete/GymConcreteWall・マット Fabric・台座 Leather・ポスト Metal/GymMetalTrim・ロープ Rubber・天板 Marble・サッシ Metal）。色補正・ブルームが Lighting にある。試合カメラの位置と、リングの近くからの画面キャプチャで見た目を確認（コーナーパッドの革のしわ・キャンバスの布目が見える）。
+- **NOT RUN**: スマホ実機の FPS（人間）。3b（Blender で作るテクスチャ・SurfaceAppearance）はアップロードが要るので、オーナーの確認後。
+- **気づき**: 床のクリームは実物どおりでもやや平板。リングの影が床にほとんど落ちない（照明の設定・Lighting の技術は place の設定で、スクリプトから読めなかった）。
+
 ## GYM-101 — 広さ 2 倍のグレーボックス — Claude 2026-11-23
 
 > オーナーの選択「全部おすすめで」（2026-11-23 07:57 JST・企画書 `docs/proposals/STAGE_REDESIGN_2026-11-23.md` 7 章）。ブランチ `claude/project-thread-25593k`（PR #7）。

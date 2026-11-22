@@ -37,6 +37,17 @@ local function stretchXZ(model, s)
 	end
 end
 
+-- GYM-102: パーツ名で材質を上書き（GymPlan.PROP_MATERIALS。最初に一致したもの）。色はテンプレートのまま
+local function applyMaterial(part)
+	for _, rule in ipairs(GymPlan.PROP_MATERIALS) do
+		if string.find(part.Name, rule.pattern) then
+			part.Material = rule.material
+			part.MaterialVariant = rule.variant or ""
+			return
+		end
+	end
+end
+
 local function matches(name, patterns)
 	for _, pattern in ipairs(patterns) do
 		if string.find(name, pattern) then
@@ -73,6 +84,7 @@ function GymProps.build(parent)
 			clone:PivotTo(CFrame.new(pos) * CFrame.Angles(0, -math.rad(pl.yaw or 0), 0))
 			for _, d in ipairs(clone:GetDescendants()) do
 				if d:IsA("BasePart") then
+					applyMaterial(d)
 					local solid = matches(d.Name, GymPlan.ALWAYS_SOLID_PARTS) or (pl.solid == true and matches(d.Name, GymPlan.SOLID_PARTS))
 					d.CanCollide = solid
 					d.CanQuery = solid

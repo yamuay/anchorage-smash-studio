@@ -15,6 +15,7 @@ local T = GymPlan.THICKNESS
 local COLORS = GymPlan.COLORS
 local S = GymPlan.PLAN_SCALE -- 水平の倍率（GYM-101）
 local planVector = GymPlan.planVector
+local M = GymPlan.MATERIALS -- GYM-102: 面ごとの材質（Roblox の PBR 材質と既存の MaterialVariant）
 
 local GymShell = {}
 
@@ -111,26 +112,26 @@ local function glassCurtain(ctx, parent, w, h0, h1)
 		pane.Reflectance = 0.05
 	end
 	for i = 0, count do
-		bar(("Mullion_%d"):format(i), math.max(0, i * step - 0.03), math.min(len, i * step + 0.03), h0, h1, w.thickness, frame, Enum.Material.SmoothPlastic, true)
+		bar(("Mullion_%d"):format(i), math.max(0, i * step - 0.03), math.min(len, i * step + 0.03), h0, h1, w.thickness, frame, M.frame, true)
 	end
-	bar("Transom", 0, len, w.transom - 0.03, w.transom + 0.03, w.thickness, frame, Enum.Material.SmoothPlastic, false)
-	bar("CurtainTop", 0, len, h1, h1 + H.slab, w.thickness, frame, Enum.Material.SmoothPlastic, false) -- 天井スラブの小口を隠す
+	bar("Transom", 0, len, w.transom - 0.03, w.transom + 0.03, w.thickness, frame, M.frame, false)
+	bar("CurtainTop", 0, len, h1, h1 + H.slab, w.thickness, frame, M.frame, false) -- 天井スラブの小口を隠す
 end
 
 local function buildFloors(ctx, root)
 	local f = folder(root, "Floors")
 	local c = rgb(COLORS.gymFloor)
 	for i, r in ipairs(GymPlan.SLAB.rects) do
-		box(ctx, f, "GymFloor_" .. i, r.x0, r.x1, -0.2, 0, r.y0, r.y1, c, Enum.Material.SmoothPlastic, true)
+		box(ctx, f, "GymFloor_" .. i, r.x0, r.x1, -0.2, 0, r.y0, r.y1, c, M.floor, true)
 	end
-	triSlab(ctx, f, "GymFloor_Tri", GymPlan.SLAB.tri, -0.2, 0, c, Enum.Material.SmoothPlastic, true)
+	triSlab(ctx, f, "GymFloor_Tri", GymPlan.SLAB.tri, -0.2, 0, c, M.floor, true)
 	-- 部屋ごとの仕上げ（更衣室は FL+200 の上げ床・事務所と倉庫は仕上げの色だけ）
 	for name, room in pairs(GymPlan.ROOMS) do
 		local color = rgb(COLORS[room.floor])
 		if room.raise then
-			box(ctx, f, "RaisedFloor_" .. name, room.x0, room.x1, 0, H.lockerFloor, room.y0, room.y1, color, Enum.Material.SmoothPlastic, true)
+			box(ctx, f, "RaisedFloor_" .. name, room.x0, room.x1, 0, H.lockerFloor, room.y0, room.y1, color, M.roomFloor, true)
 		else
-			box(ctx, f, "FloorFinish_" .. name, room.x0, room.x1, 0, 0.01, room.y0, room.y1, color, Enum.Material.SmoothPlastic, false)
+			box(ctx, f, "FloorFinish_" .. name, room.x0, room.x1, 0, 0.01, room.y0, room.y1, color, M.roomFloor, false)
 		end
 	end
 	-- 正面の外のホールの床（モールの共用部）。ST-B の背景（GYM-005 で作り込む）
@@ -144,12 +145,12 @@ local function buildCeilings(ctx, root)
 	local top = H.gym
 	local s = H.slab
 	-- ジム本体（北 Y<10.25）は 3.5m。更衣室の帯（Y>=10.25）は 3.3m
-	box(ctx, f, "Ceiling_1", 0.50, 9.55, top, top + s, 0.80, 10.25, c, Enum.Material.SmoothPlastic, false)
-	box(ctx, f, "Ceiling_2", 9.55, 10.79, top, top + s, 7.60, 10.25, c, Enum.Material.SmoothPlastic, false)
-	triSlab(ctx, f, "Ceiling_Tri", GymPlan.SLAB.tri, top, top + s, c, Enum.Material.SmoothPlastic, false)
+	box(ctx, f, "Ceiling_1", 0.50, 9.55, top, top + s, 0.80, 10.25, c, M.ceiling, false)
+	box(ctx, f, "Ceiling_2", 9.55, 10.79, top, top + s, 7.60, 10.25, c, M.ceiling, false)
+	triSlab(ctx, f, "Ceiling_Tri", GymPlan.SLAB.tri, top, top + s, c, M.ceiling, false)
 	-- 更衣室（男女・X 1.31〜）は 3.3m。倉庫（X 0.50〜1.31）は 3.5m（gym_plan.json の採用値）
-	box(ctx, f, "Ceiling_Locker", 1.31, 10.79, H.locker, H.locker + s, 10.25, 12.10, c, Enum.Material.SmoothPlastic, false)
-	box(ctx, f, "Ceiling_Storage", 0.50, 1.31, top, top + s, 10.25, 12.10, c, Enum.Material.SmoothPlastic, false)
+	box(ctx, f, "Ceiling_Locker", 1.31, 10.79, H.locker, H.locker + s, 10.25, 12.10, c, M.ceiling, false)
+	box(ctx, f, "Ceiling_Storage", 0.50, 1.31, top, top + s, 10.25, 12.10, c, M.ceiling, false)
 end
 
 local function buildOuterWalls(ctx, root)
@@ -171,7 +172,8 @@ local function buildOuterWalls(ctx, root)
 	box(ctx, f, "Baseboard_eastLower", 10.77, 10.79, 0, H.baseboard, 7.60, 10.25, bb, Enum.Material.Wood, false)
 	-- 柱（0.6m 角）
 	for i, col in ipairs(GymPlan.COLUMNS) do
-		box(ctx, f, "Column_" .. i, col[1] - 0.3, col[1] + 0.3, 0, H.gym, col[2] - 0.3, col[2] + 0.3, rgb(COLORS.concrete), Enum.Material.Concrete, true)
+		local column = box(ctx, f, "Column_" .. i, col[1] - 0.3, col[1] + 0.3, 0, H.gym, col[2] - 0.3, col[2] + 0.3, rgb(COLORS.concrete), Enum.Material.Concrete, true)
+		column.MaterialVariant = M.columnVariant -- 打ち放しのコンクリート（AST-MAT-001 の PBR。place に無ければ素の Concrete）
 	end
 end
 
@@ -220,10 +222,10 @@ local function buildFacade(ctx, root)
 	end
 	local frameColor = rgb(COLORS.frame)
 	for i, x in ipairs(F.frames) do
-		box(ctx, f, "FrameV_" .. i, x - 0.03, x + 0.03, 0, H.opening, yMid - 0.05, yMid + 0.05, frameColor, Enum.Material.SmoothPlastic, false)
+		box(ctx, f, "FrameV_" .. i, x - 0.03, x + 0.03, 0, H.opening, yMid - 0.05, yMid + 0.05, frameColor, M.frame, false)
 	end
-	box(ctx, f, "FrameTop", F.lintel[1], F.lintel[2], H.opening - 0.04, H.opening + 0.02, yMid - 0.05, yMid + 0.05, frameColor, Enum.Material.SmoothPlastic, false)
-	box(ctx, f, "FrameBottom", F.lintel[1], F.lintel[2], 0, 0.04, yMid - 0.05, yMid + 0.05, frameColor, Enum.Material.SmoothPlastic, false)
+	box(ctx, f, "FrameTop", F.lintel[1], F.lintel[2], H.opening - 0.04, H.opening + 0.02, yMid - 0.05, yMid + 0.05, frameColor, M.frame, false)
+	box(ctx, f, "FrameBottom", F.lintel[1], F.lintel[2], 0, 0.04, yMid - 0.05, yMid + 0.05, frameColor, M.frame, false)
 end
 
 local function buildPartitions(ctx, root)

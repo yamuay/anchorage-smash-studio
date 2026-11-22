@@ -45,6 +45,30 @@ GymPlan.COLORS = {
 	baseboard = { 190, 160, 120 }, -- 木質系の巾木
 }
 
+-- GYM-102（オーナー承認 2026-11-23・実写寄りの質感）: 面ごとの材質。Roblox の PBR 材質（法線・粗さつき）は Part.Color で色をつけられるので、
+-- 図面の色（上の COLORS）を保ったまま質感だけ実物に近づける。MaterialVariant は AST-MAT-001 でアップロード済みの 4 つだけを使う（新しいアップロードなし）
+GymPlan.MATERIALS = {
+	floor = Enum.Material.Rubber, -- ジョイントマット＋ターポリン（ゴムの細かい凹凸。色は gymFloor のクリーム）
+	roomFloor = Enum.Material.Plastic, -- 更衣室・事務所の塩ビシート
+	ceiling = Enum.Material.Concrete, -- 濃いグレーの天井（スラブの質感）
+	frame = Enum.Material.Metal, -- 黒いサッシ・マリオン（金属の反射）
+	columnVariant = "GymConcreteWall", -- 柱（打ち放しコンクリート）
+}
+
+-- 設備のプロップのパーツ名 → 材質（テンプレートの材質を上書き）。色はテンプレートのまま。variant は既存の MaterialVariant
+GymPlan.PROP_MATERIALS = {
+	{ pattern = "^Ring_Mat$", material = Enum.Material.Fabric }, -- リングのキャンバス（布）
+	{ pattern = "^Ring_Platform$", material = Enum.Material.Leather }, -- 台座のカバー（ビニールレザー）
+	{ pattern = "^Ring_Pad", material = Enum.Material.Leather }, -- コーナーパッド
+	{ pattern = "^Ring_Rope", material = Enum.Material.Rubber }, -- ロープ（ゴム巻き）
+	{ pattern = "^Ring_Post", material = Enum.Material.Metal, variant = "GymMetalTrim" }, -- コーナーポスト（金属）
+	{ pattern = "^Monitor_Screen$", material = Enum.Material.Glass }, -- 画面（つやのあるガラス）
+	{ pattern = "^Monitor_Bezel$", material = Enum.Material.Plastic },
+	{ pattern = "^Counter_Body$", material = Enum.Material.Plaster }, -- 受付カウンターの腰（塗装）
+	{ pattern = "^Counter_Top$", material = Enum.Material.Marble }, -- 天板（人造大理石）
+	{ pattern = "^Base$", material = Enum.Material.Metal }, -- マシンの土台
+}
+
 -- 店内の内側の多角形（北=正面の壁の内側の面 Y=0.80）
 GymPlan.INTERIOR = { { 0.50, 0.80 }, { 9.55, 0.80 }, { 10.79, 7.60 }, { 10.79, 12.10 }, { 0.50, 12.10 } }
 
