@@ -1,6 +1,8 @@
 # OPS-002 R1 — Grok critique (substitute while Codex was rate-limited)
 
-> **This is a Grok critique, NOT the independent Codex review required by AGENTS.md / HANDOFF.md, and not a gate pass.** Owner instruction 2026-11-22 15:44 JST: "CodexリセットまでGrokで代替して". The Codex review of OPS-002 is still required.
+> **This is a Grok critique, NOT the independent Codex review required by AGENTS.md / HANDOFF.md, and not a gate pass.**
+>
+> **EXCEPTION (recorded 2026-11-22 after Codex R2 finding 7):** this run sent repository source to Grok (the full `guard.py` and a ~91k-character diff of tooling/docs, local paths and the owner's name redacted, no `src/`, secrets or child data) with `--max-turns 3`. That exceeds the rule adopted later the same day ("Grok gets sanitized summaries only; owner authorization does not widen the payload"). It was run on the owner's instruction "CodexリセットまでGrokで代替して" with the coordinator's scoping, before the rule was unified. Owner follow-up: confirm the exception is accepted; from now on Grok runs only through `scripts/run-grok-critique.ps1` with a `# SANITIZED SUMMARY` file. Owner instruction 2026-11-22 15:44 JST: "CodexリセットまでGrokで代替して". The Codex review of OPS-002 is still required.
 
 - **Run:** 2026-11-22 15:45–16:03 JST, `grok --prompt-file <scratchpad>/grok_prompt_OPS-002.txt --output-format json --cwd <scratchpad>/grok_empty --disable-web-search --no-subagents --no-memory --max-turns 3`, exit 0, `stopReason: end_turn`, 1 turn, model `grok-4.7-build`, 115,461 tokens (66,711 reasoning), reported cost USD 0.175.
 - **Sent:** full current `.claude/hooks/guard.py` + `git diff 5a138c5..3df7290` for guard.py, test_guard.py, team-cycle.md, .claude/README.md, HANDOFF.md, AGENTS.md, CLAUDE.md, docs/AI_TEAM_WORKFLOW.md, docs/proposals/ROLE_REVISION_2026-11-22.md (~91k chars). Local user paths and the owner's name redacted. No `src/`, `.env`, tokens or child data.

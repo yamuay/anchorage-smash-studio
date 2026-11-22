@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""PreToolUse guard for ANCHORAGE SMASH STUDIO (OPS-001).
+"""PreToolUse guard for ANCHORAGE SMASH STUDIO (OPS-001, reworked in OPS-002).
 
 Enforces the rules that CLAUDE.md / HANDOFF.md table D / AGENTS.md state in prose:
 
   1. Edit/Write inside this repo is refused while on main/master (or detached HEAD).
   2. Edit/Write may not put  "passes": true  into feature_list.json
-     (only the human may, after a Play acceptance).
-  3. Bash/PowerShell may not run git commit/push/merge/rebase/reset/tag/...,
-     nor gh commands that publish or change PRs/issues/releases.
-     (Git writes and PR publication are the human's under HANDOFF table D.)
-  4. (OPS-002) Codex CLI may only run as `codex exec|review` with an explicit read-only
-     sandbox and no bypass/auto-approve/trust flags; Grok CLI may only run single-turn
-     (-p/--prompt-file) without --always-approve, tool grants or permissive modes.
-     Claude's hooks do not apply inside those agents, so their launch flags are the boundary.
+     (only the human may, after a Play acceptance); shell writes to feature_list.json and the
+     frozen docs/SPEC.md are refused too.
+  3. git and gh are READ-ONLY ALLOWLISTS (status/diff/log/show/..., gh pr view/list/...);
+     everything else is the human's under HANDOFF table D (OPS-002 Codex R2).
+  4. Codex and Grok are never launched directly: only through the trusted launchers
+     scripts/run-codex-review.ps1 and scripts/run-grok-critique.ps1 (Claude's hooks do not
+     apply inside those agents, so the launcher fixes their flags, environment and folders).
+  5. Constructs whose real command cannot be read from the text (variable or computed command
+     names, Start-Process / Invoke-Command / aliases / eval with a protected tool,
+     powershell -EncodedCommand) are refused.
 
 Exit code 2 = block; the stderr text is shown to Claude.
 Any internal error fails OPEN (exit 0) so a broken hook never bricks a session;
-settings.json `permissions.deny` is the second layer.
+settings.json `permissions.deny` is the second layer. It is a text check, not a sandbox.
 """
 from __future__ import annotations
 
@@ -26,24 +28,6 @@ import re
 import subprocess
 import sys
 
-GIT_BLOCKED = {
-    "commit", "push", "merge", "rebase", "reset", "tag", "cherry-pick",
-    "revert", "am", "pull", "switch", "checkout", "restore", "clean", "stash",
-    "branch",  # only blocked when it is not a read-only form, see below
-    # ref/history writers found by the OPS-002 Grok critique
-    "update-ref", "symbolic-ref", "worktree", "subtree", "filter-branch", "filter-repo",
-    "replace", "notes", "fast-import",
-}
-GIT_BRANCH_READONLY = {"--show-current", "--list", "-l", "-a", "-r", "-v", "-vv", "--contains"}
-GH_BLOCKED = {
-    ("pr", "create"), ("pr", "merge"), ("pr", "edit"), ("pr", "close"),
-    ("pr", "reopen"), ("pr", "ready"), ("pr", "review"), ("pr", "comment"),
-    ("issue", "create"), ("issue", "edit"), ("issue", "close"),
-    ("issue", "comment"), ("issue", "delete"),
-    ("release", "create"), ("release", "delete"), ("release", "edit"),
-    ("repo", "edit"), ("repo", "delete"), ("repo", "create"),
-    ("workflow", "run"),
-}
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
 
@@ -155,25 +139,75 @@ def check_passes(path: str, ti: dict) -> None:
 
 
 TOOL_NAMES = ("git", "gh", "codex", "grok")
+SHELLS = ("bash", "sh", "zsh", "dash", "cmd", "powershell", "pwsh")
 EXE_SUFFIXES = (".exe", ".cmd", ".bat", ".com", ".ps1")
+QUOTED = "__QUOTED__"
+
+# ---- git: read-only allowlist (OPS-002 Codex R2 #1) -------------------------------------
+GIT_READONLY = {
+    "status", "diff", "log", "show", "rev-parse", "ls-files", "ls-tree", "cat-file", "blame",
+    "grep", "shortlog", "describe", "rev-list", "merge-base", "name-rev", "for-each-ref",
+    "show-ref", "whatchanged", "count-objects", "check-ignore", "check-attr", "var", "version",
+    "help", "diff-tree", "diff-files", "diff-index", "show-branch", "reflog", "range-diff",
+}
+# subcommands that are read-only only in some forms
+GIT_LIST_FORMS = {"branch", "tag", "remote", "config", "stash", "worktree", "notes", "submodule"}
+GIT_GLOBAL_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env",
+                         "--exec-path", "--super-prefix")
+BRANCH_FLAGS = {"--show-current", "--list", "-l", "-a", "--all", "-r", "--remotes", "-v", "-vv",
+                "--verbose", "--no-color", "--color", "--column", "--no-column", "-i",
+                "--ignore-case", "--omit-empty"}
+BRANCH_VALUE_FLAGS = {"--contains", "--no-contains", "--merged", "--no-merged", "--points-at",
+                      "--sort", "--format"}
+TAG_FLAGS = {"-l", "--list", "-n", "--column", "--no-column", "-i", "--ignore-case",
+             "--omit-empty", "--color", "--no-color"}
+TAG_VALUE_FLAGS = BRANCH_VALUE_FLAGS
+CONFIG_READ_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l",
+                     "--show-origin", "--show-scope", "--name-only", "--null", "-z", "--global",
+                     "--system", "--local", "--worktree", "--includes", "--no-includes", "--type",
+                     "--bool", "--int", "--path", "--default"}
+
+# ---- gh: read-only allowlist ---------------------------------------------------------------
+GH_READONLY = {
+    ("pr", "view"), ("pr", "list"), ("pr", "diff"), ("pr", "checks"), ("pr", "status"),
+    ("issue", "view"), ("issue", "list"), ("issue", "status"),
+    ("repo", "view"), ("repo", "list"), ("run", "view"), ("run", "list"),
+    ("release", "view"), ("release", "list"), ("workflow", "view"), ("workflow", "list"),
+    ("auth", "status"), ("search", "prs"), ("search", "issues"), ("search", "code"),
+    ("search", "repos"), ("search", "commits"), ("label", "list"), ("cache", "list"),
+}
+GH_SINGLE_READONLY = {"status", "help", "version", ""}
+GH_GLOBAL_VALUE_OPTS = {"-R", "--repo", "--hostname"}
+
+# ---- shell parsing ---------------------------------------------------------------------------
 # bash -c "..." / cmd /s /c ... / powershell -NoProfile -ExecutionPolicy Bypass -Command "..." /
 # iex "..." : check what the wrapper runs. Options (with an optional value) may precede the switch.
 WRAPPER_RE = re.compile(
-    r"(?:^|[\s;&|(/\\\"'])(?:(?:bash|sh|zsh|dash|cmd|powershell|pwsh)(?:\.exe)?[\"']?\s+"
+    r"(?:^|[\s;&|(/\\\"'])((?:(?:bash|sh|zsh|dash|cmd|powershell|pwsh)(?:\.exe)?[\"']?\s+"
     r"(?:(?:-{1,2}|/)[A-Za-z][\w-]*(?:\s+(?![-/])[^\s\"']+)?\s+)*?"
     r"(?:-c|-lc|/c|/k|/r|-command|-commandwithargs)"
-    r"|iex|invoke-expression)\s+(.*)$",
+    r"|iex|invoke-expression))\s+(\"(?:[^\"\\\\]|\\\\.)*\"|'[^']*'|[^;&|\r\n]+)",
     re.I | re.S,
 )
-PREFIX_WORDS = {"env", "command", "exec", "sudo", "nohup", "time", "call", "&", ".", "start",
-                "start-process", "builtin", "xargs"}
-# options of those prefixes that take a value (`env -u NAME git ...`, `sudo -u root git ...`)
+# words that run the next word as a command (their own options are skipped too)
+PREFIX_WORDS = {"env", "command", "exec", "sudo", "nohup", "time", "call", "&", ".", "builtin",
+                "xargs", "if", "then", "else", "elif", "do", "while", "until", "!", "not",
+                "start", "nice", "timeout", "stdbuf", "chronic"}
 PREFIX_VALUE_OPTS = {"-u", "--unset", "-a", "-C", "--chdir", "-g", "/d", "-S", "--split-string",
-                     "-WorkingDirectory", "-workingdirectory"}  # not -FilePath: its value IS the program
-QUOTED = "__QUOTED__"
+                     "-n", "-k", "--signal"}
+# constructs whose target command cannot be resolved from the text (Codex R2 #2)
+DYNAMIC_FIRST = {"eval", "invoke-command", "icm", "start-process", "saps", "start-job",
+                 "start-threadjob", "set-alias", "new-alias", "sal", "nal", "alias", "doskey",
+                 "invoke-item", "ii", "runas", "wsl", "schtasks"}
 REDIRECT_RE = re.compile(r"^\d*(?:<|>>?)(?:&\d*)?$")
 REDIRECT_ATTACHED_RE = re.compile(r"^\d*(?:<|>>?)(?:&\d*|\S+)$")
-PS_ENCODED_RE = re.compile(r"^-(?:e|ec|en|enc|enco|encod|encode|encoded|encodedc\w*|encodedcommand)$", re.I)
+PS_ENCODED_RE = re.compile(r"^-(?:e|ec|en|enc|enco|encod|encode|encoded|encodedc\w*)$", re.I)
+PROTECTED_WORD_RE = re.compile(r"(?<![\w.-])(git|gh|codex|grok)(?:\.exe|\.cmd|\.bat|\.com)?(?![\w-])", re.I)
+WRITE_VERBS_RE = re.compile(
+    r"(?<![\w-])(set-content|add-content|out-file|clear-content|remove-item|move-item|copy-item|"
+    r"rename-item|new-item|tee-object|tee|sc|ac|ri|rm|del|erase|mv|cp|move|copy|ren|rename|"
+    r"truncate|dd|sed\s+-i|perl\s+-pi)(?![\w-])|>{1,2}", re.I)
+PROTECTED_FILES_RE = re.compile(r"docs[\\/]+spec\.md|feature_list\.json", re.I)
 
 
 def exe_name(tok: str) -> str:
@@ -186,22 +220,23 @@ def exe_name(tok: str) -> str:
 
 
 def _unquote_span(m: "re.Match[str]") -> str:
-    """Quoted word -> the word (so `git "commit"` is seen as `git commit`);
-    quoted text containing whitespace (commit messages, echo text) -> one placeholder
-    token, so `echo "git commit"` is not a false positive but `-H "Accept: x" -f a=b` still
-    has a value after -H (OPS-001 R2 / OPS-002 R1). A quoted path to a checked tool or a
-    shell is kept as its name."""
+    """Quoted word -> the word (so `git "commit"` is seen as `git commit`); quoted text with
+    whitespace -> one placeholder token (keeps flag/value positions). A quoted path to a checked
+    tool or a shell is kept as its name."""
     body = m.group(0)[1:-1]
     name = exe_name(body)
-    if name in TOOL_NAMES or name in ("bash", "sh", "cmd", "powershell", "pwsh"):
+    if name in TOOL_NAMES or name in SHELLS:
         return name
     return " %s " % QUOTED if re.search(r"\s", body) else body
 
 
+def quoted_spans(cmd: str):
+    return [m.span() for m in re.finditer(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'', cmd)]
+
+
 def prepare(cmd: str) -> str:
-    """Undo escapes a shell would undo before running the command (OPS-002 Grok R1):
-    `\\`+newline and PowerShell backtick+newline continue the line, cmd's `^` escapes the next
-    character, bash `$'...'` is a quoted string."""
+    """Undo escapes a shell undoes before running the command: `\\`+newline and backtick+newline
+    continue the line, cmd's `^` escapes the next character, bash `$'...'` is a quoted string."""
     cmd = re.sub(r"\\\r?\n", " ", cmd)
     cmd = re.sub(r"`\r?\n", " ", cmd)
     cmd = cmd.replace("^", "")
@@ -210,17 +245,24 @@ def prepare(cmd: str) -> str:
 
 def normalize(cmd: str) -> str:
     cmd = re.sub(r'"(?:[^"\\]|\\.)*"', _unquote_span, cmd)
-    return re.sub(r"'[^']*'", _unquote_span, cmd)
+    cmd = re.sub(r"'[^']*'", _unquote_span, cmd)
+    cmd = re.sub(r"\d*>&\d*", " ", cmd)  # 2>&1 is a redirection, not `&`
+    return re.sub(r"(\d*>>?|<)", r" \1 ", cmd)  # `git>out.log push` -> `git > out.log push`
+
+
+def _is_assignment(tok: str) -> bool:
+    return bool(re.fullmatch(r"\$?(?:env:)?\w+=\S*", tok, re.I))
 
 
 def _strip_prefixes(toks: list[str]) -> list[str]:
-    """Drop `&`, `VAR=value`, and wrappers like env/sudo/time/command/start together with
-    their own options (`env -i`, `sudo -E -u root`, `start /b`, `command -p`)."""
     changed = True
     while toks and changed:
         changed = False
-        if re.fullmatch(r"\w+=\S*", toks[0]):
+        if _is_assignment(toks[0]):
             toks, changed = toks[1:], True
+            continue
+        if len(toks) >= 2 and toks[0].startswith("$") and toks[1] == "=":  # `$x = git push`
+            toks, changed = toks[2:], True
             continue
         if toks[0].lower() in PREFIX_WORDS:
             toks, changed = toks[1:], True
@@ -235,11 +277,8 @@ def _strip_prefixes(toks: list[str]) -> list[str]:
     return toks
 
 
-def segments(cmd: str, backticks_split: bool):
-    norm = re.sub(r"\d*>&\d*", " ", normalize(cmd))  # 2>&1 is a redirection, not `&`
-    if not backticks_split:  # PowerShell: a backtick escapes the next character
-        norm = norm.replace("`", "")
-    for seg in re.split(r"&&|\|\||;|\||&|\(|\)|\{|\}|`|\r?\n", norm):
+def segments(text: str):
+    for seg in re.split(r"&&|\|\||;|\||&|\(|\)|\{|\}|`|\r?\n", text):
         raw = seg.strip().split()
         toks, i = [], 0
         while i < len(raw):  # `< file`, `> out`, `2>> log`, `<file` are not command words
@@ -251,37 +290,22 @@ def segments(cmd: str, backticks_split: bool):
                 continue
             toks.append(raw[i])
             i += 1
-        toks = _strip_prefixes(toks)
-        if toks:
-            yield toks
+        yield raw, _strip_prefixes(toks)
 
 
-GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env",
-                  "--exec-path", "--super-prefix")
-
-
-def git_sub(toks: list[str]):
-    """Return (subcommand, rest_tokens, config_values) for a `git ...` token list, or None."""
-    if exe_name(toks[0]) != "git":
-        return None
-    i, configs = 1, []
-    while i < len(toks):
-        t = toks[i]
-        if t in GIT_VALUE_OPTS:
-            if t in ("-c", "--config-env") and i + 1 < len(toks):
-                configs.append(toks[i + 1])
-            i += 2
-            continue
-        if t.startswith("--config-env="):
-            configs.append(t.split("=", 1)[1])
-        if t.startswith("-"):
-            i += 1
-            continue
-        return t.lower(), toks[i + 1:], configs
-    return "", [], configs
-
-
-GH_GLOBAL_VALUE_OPTS = {"-R", "--repo", "--hostname"}
+def variants(cmd: str):
+    """Every reading the hook must consider: a backtick as bash substitution or PowerShell
+    escape, a backslash kept (Windows path) or removed (bash escape: `git pu\\sh`)."""
+    base = normalize(cmd)
+    seen = set()
+    for bt in (True, False):
+        for bs in (False, True):
+            v = base if bt else base.replace("`", "")
+            if bs:
+                v = re.sub(r"\\(?=\S)", "", v)
+            if v not in seen:
+                seen.add(v)
+                yield v
 
 
 def check_shell(data: dict) -> None:
@@ -291,8 +315,6 @@ def check_shell(data: dict) -> None:
 
 
 ROOT = ""
-
-
 RAW = ""
 
 
@@ -301,15 +323,53 @@ def check_text(cmd: str, depth: int) -> None:
     if depth == 0:
         RAW = cmd
     cmd = prepare(cmd)
+    spans = quoted_spans(cmd)
     for m in (WRAPPER_RE.finditer(cmd) if depth < 3 else ()):
-        # the greedy capture may span several wrappers (`bash -c "a"; bash -c "b"`), so strip
-        # outer quotes one by one; the nested call then finds the next wrapper itself
-        inner = m.group(1).strip().strip("\"'")
+        start = m.start(1)
+        if any(a <= start and m.end(1) <= b for a, b in spans):
+            continue  # `echo 'bash -c git push'` is text, not a wrapper
+        # the capture is one quoted string or the text up to the next separator, so several
+        # wrappers in one line (`bash -c "a"; bash -c "b"`) are each found by finditer
+        inner = m.group(2).strip()
+        if len(inner) >= 2 and inner[0] == inner[-1] and inner[0] in "\"'":
+            inner = inner[1:-1]
         check_text(inner, depth + 1)
-    # check both readings of a backtick: bash command substitution and PowerShell escape
-    for split in (True, False):
-        for toks in segments(cmd, split):
-            check_tokens(toks)
+    bare = normalize_keep_quotes(cmd)
+    if re.search(r"(?:^|[\s;|({])[&.](?!&)\s*[($]", bare):
+        block("BLOCKED: a command run through a variable or computed name (`& $x`, `& ('co'+'dex')`) "
+              "cannot be checked. Call the program by name (OPS-002).")
+    if PROTECTED_FILES_RE.search(cmd) and WRITE_VERBS_RE.search(bare):
+        block("BLOCKED: a shell command that writes docs/SPEC.md (frozen) or feature_list.json "
+              "(passes are human-only). Propose the change to the human instead (OPS-002).")
+    for v in variants(cmd):
+        for raw, toks in segments(v):
+            check_dynamic(raw)
+            if toks:
+                check_tokens(toks)
+
+
+def normalize_keep_quotes(cmd: str) -> str:
+    """Text without quoted spans (so `echo "> docs/SPEC.md"` is not a write)."""
+    return re.sub(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'', " ", cmd)
+
+
+def check_dynamic(raw: list[str]) -> None:
+    """Refuse constructs whose real command cannot be read from the text when a protected tool
+    is involved: Start-Process, Invoke-Command, aliases, eval; and variable/computed command
+    names (`& $c`, `& ('co'+'dex')`, `$c push`) anywhere."""
+    if not raw:
+        return
+    words = [w.lower() for w in raw]
+    first = words[0]
+    # `$c push` where $c holds "git": only when a protected tool is named somewhere in the command
+    # (PowerShell `foreach ($f in ...)` and similar stay allowed)
+    if raw[0].startswith("$") and len(raw) > 1 and raw[1] not in ("=", "in") \
+            and not _is_assignment(raw[0]) and PROTECTED_WORD_RE.search(RAW):
+        block("BLOCKED: a command name held in a variable (`$c push`) cannot be checked. Call "
+              "the program by name (OPS-002).")
+    if first in DYNAMIC_FIRST and any(PROTECTED_WORD_RE.search(w) for w in words[1:]):
+        block("BLOCKED: '%s' with git/gh/codex/grok cannot be checked by the hook. Run the program "
+              "directly so its arguments are visible (OPS-002)." % raw[0])
 
 
 def check_tokens(toks: list[str]) -> None:
@@ -317,55 +377,110 @@ def check_tokens(toks: list[str]) -> None:
     if exe in ("powershell", "pwsh") and any(PS_ENCODED_RE.match(t) for t in toks[1:]):
         block("BLOCKED: powershell -EncodedCommand hides the command from review. Run the "
               "command directly instead (OPS-002).")
-    g = git_sub(toks)
-    if g is not None:
-        sub, rest, configs = g
-        if sub == QUOTED.lower():
-            block("BLOCKED: git subcommand hidden in a quoted string with spaces "
-                  "(e.g. `Start-Process git -ArgumentList \"push origin x\"`). Run git directly "
-                  "so the subcommand is visible (OPS-002).")
-        if any(c.lower().startswith("alias.") for c in configs):
-            block("BLOCKED: 'git -c alias.*' defines a one-shot alias that can run any Git "
-                  "write. Run the real subcommand instead (OPS-002).")
-        if sub == "config" and any(r.lower().startswith("alias.") for r in rest):
-            block("BLOCKED: 'git config alias.*' would let a later alias run a Git write (OPS-002).")
-        if sub in GIT_BLOCKED:
-            if sub == "branch" and (not rest or all(r in GIT_BRANCH_READONLY for r in rest)):
-                pass
-            elif sub == "worktree" and rest[:1] == ["list"]:
-                pass
-            else:
-                block(
-                    "BLOCKED: 'git %s' is a Git write. HANDOFF.md table D reserves "
-                    "commit/push/branch/merge-type operations for the human. Prepare the "
-                    "change and give the human the exact commands or a draft commit "
-                    "message instead." % sub
-                )
-    if exe == "gh":
-        args, i = [], 1
-        while i < len(toks):
-            t = toks[i]
-            if t in GH_GLOBAL_VALUE_OPTS:
-                i += 2
-                continue
-            if not t.startswith("-"):
-                args.append(t)
-            i += 1
-        pair = tuple(args[:2])
-        if pair in GH_BLOCKED:
-            block(
-                "BLOCKED: 'gh %s %s' publishes or modifies GitHub state. PR/issue "
-                "publication is the human's (HANDOFF.md table D). Draft the text "
-                "(see /pr-draft) and let the human submit it." % pair
-            )
-        if args[:1] == ["api"]:
-            check_gh_api(toks[toks.index("api") + 1:])
-        elif args[:1] == ["alias"]:
-            block("BLOCKED: 'gh alias' can hide a publishing command (OPS-002).")
-    if exe == "codex":
+    if exe == "git":
+        check_git(toks[1:])
+    elif exe == "gh":
+        check_gh(toks[1:])
+    elif exe == "codex":
         check_codex(toks[1:])
-    if exe == "grok":
+    elif exe == "grok":
         check_grok(toks[1:])
+
+
+def _git_block(what: str) -> None:
+    block("BLOCKED: 'git %s' is not on the read-only allowlist. Git writes (add, commit, push, "
+          "fetch, apply, branch/tag creation, config writes, ...) are the human's under HANDOFF.md "
+          "table D. Give the human the exact commands instead." % what)
+
+
+def _list_form_ok(rest: list[str], flags: set, value_flags: set, positional_ok: bool) -> bool:
+    i, pos = 0, []
+    while i < len(rest):
+        t = rest[i]
+        name = t.split("=", 1)[0]
+        if name in value_flags:
+            i += 1 if "=" in t else 2
+            continue
+        if t.startswith("-"):
+            if name not in flags:
+                return False
+        else:
+            pos.append(t)
+        i += 1
+    return positional_ok or not pos
+
+
+def check_git(args: list[str]) -> None:
+    i, configs = 0, []
+    while i < len(args):
+        t = args[i]
+        if t in GIT_GLOBAL_VALUE_OPTS:
+            if t in ("-c", "--config-env") and i + 1 < len(args):
+                configs.append(args[i + 1])
+            i += 2
+            continue
+        if t.startswith("--config-env="):
+            configs.append(t.split("=", 1)[1])
+        if t.startswith("-"):
+            i += 1
+            continue
+        break
+    sub = args[i].lower() if i < len(args) else ""
+    rest = args[i + 1:]
+    if any(c.lower().startswith("alias.") for c in configs):
+        block("BLOCKED: 'git -c alias.*' defines a one-shot alias that can run any Git write "
+              "(OPS-002).")
+    if sub == "" or sub in GIT_READONLY:
+        return
+    lrest = [r.lower() for r in rest]
+    if sub == "branch":
+        listing = "--list" in lrest or "-l" in lrest
+        if _list_form_ok(rest, BRANCH_FLAGS, BRANCH_VALUE_FLAGS, listing):
+            return
+    elif sub == "tag":
+        listing = "--list" in lrest or "-l" in lrest
+        if _list_form_ok(rest, TAG_FLAGS, TAG_VALUE_FLAGS, listing):
+            return
+    elif sub == "remote":
+        if not rest or lrest in (["-v"], ["--verbose"]) or lrest[:1] in (["show"], ["get-url"]):
+            return
+    elif sub == "config":
+        reads = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l"}
+        flags = [r.split("=", 1)[0] for r in lrest if r.startswith("-")]
+        if any(f in reads for f in flags) and all(f in CONFIG_READ_FLAGS for f in flags):
+            return
+    elif sub == "stash":
+        if lrest[:1] in (["list"], ["show"]):
+            return
+    elif sub in ("worktree", "notes"):
+        if lrest[:1] in (["list"], ["show"]):
+            return
+    elif sub == "submodule":
+        if lrest[:1] in (["status"], ["summary"]) or not rest:
+            return
+    _git_block(" ".join([sub] + rest[:2]))
+
+
+def check_gh(args: list[str]) -> None:
+    words, i = [], 0
+    while i < len(args):
+        t = args[i]
+        if t in GH_GLOBAL_VALUE_OPTS:
+            i += 2
+            continue
+        if not t.startswith("-"):
+            words.append(t.lower())
+        i += 1
+    if any(a in ("--help", "-h", "--version") for a in args):
+        return
+    if words[:1] == ["api"]:
+        check_gh_api(args[args.index(next(a for a in args if a.lower() == "api")) + 1:])
+        return
+    if (len(words) <= 1 and (words[:1] or [""])[0] in GH_SINGLE_READONLY) or tuple(words[:2]) in GH_READONLY:
+        return
+    block("BLOCKED: 'gh %s' is not on the read-only allowlist. Publishing or changing GitHub "
+          "state (PRs, issues, releases, aliases, ...) is the human's (HANDOFF.md table D). Draft "
+          "the text (see /pr-draft) and let the human submit it." % " ".join(words[:2]))
 
 
 GH_API_VALUE_FLAGS = {"-H", "--header", "-q", "--jq", "-t", "--template", "--cache",
@@ -408,144 +523,28 @@ def check_gh_api(toks: list[str]) -> None:
         )
 
 
-def _positionals(args: list[str], value_flags: set[str]):
-    """Yield (index, token) of positional tokens, skipping values of known value flags."""
-    i = 0
-    while i < len(args):
-        t = args[i]
-        if t in value_flags:
-            # optional-value flags (grok -p) may be followed directly by another flag
-            nxt = args[i + 1] if i + 1 < len(args) else ""
-            i += 1 if nxt.startswith("-") else 2
-            continue
-        if not t.startswith("-"):
-            yield i, t
-        i += 1
-
-
-def _flag_values(args: list[str], names: tuple[str, ...]):
-    """Values given to a flag as `-x v`, `--flag v`, `--flag=v` (and `-xv` for 2-char flags)."""
-    out = []
-    for i, t in enumerate(args):
-        for n in names:
-            if t == n:
-                out.append(args[i + 1] if i + 1 < len(args) else "")
-            elif n.startswith("--") and t.startswith(n + "="):
-                out.append(t.split("=", 1)[1])
-            elif len(n) == 2 and t.startswith(n) and len(t) > 2 and not t.startswith("--"):
-                out.append(t[2:])
-    return out
-
-
-CODEX_DANGER = {"--dangerously-bypass-approvals-and-sandbox", "--yolo", "--full-auto",
-                "--approve-for-me", "--dangerously-bypass-hook-trust", "--trust", "--worktree",
-                # config layers that could loosen the sandbox or approvals (OPS-002 R1)
-                "-c", "--config", "-p", "--profile", "--enable", "--disable", "--ignore-rules",
-                "--ignore-user-config", "-a", "--ask-for-approval", "--remote",
-                "--remote-auth-token-env"}
-CODEX_VALUE_FLAGS = {"-m", "--model", "-s", "--sandbox", "-o", "--output-last-message",
-                     "--output-schema", "-i", "--image", "-C", "--cd", "--add-dir", "--color",
-                     "--thread-source", "--cyber-access-program", "--local-provider"}
-CODEX_INFO = {"help", "completion", "features", "doctor"}
-
-
-def _before_dd(args: list[str]) -> list[str]:
-    return args[: args.index("--")] if "--" in args else args
-
-
-def _hits(args: list[str], names: set[str]) -> list[str]:
-    """Flags from `names` used as `--x`, `--x=v`, `-x`, or attached `-xVALUE`."""
-    out = []
-    for a in args:
-        if a.split("=", 1)[0] in names:
-            out.append(a)
-        elif re.fullmatch(r"-[A-Za-z].+", a) and a[:2] in names:
-            out.append(a)
-    return out
-
-
 def check_codex(args: list[str]) -> None:
-    """OPS-002: Claude may launch Codex only as `codex exec -s read-only ...` (no subcommand
-    after exec; the review subcommand is not used, see /team-cycle)."""
-    args = _before_dd(args)  # after `--` everything is prompt text, not flags
-    bad = _hits(args, CODEX_DANGER)
-    if bad:
-        block("BLOCKED: codex with %s. Codex runs read-only here (OPS-002): no sandbox bypass, "
-              "auto-approve, trust, worktree, profile/config overrides or rule skipping." % bad[0])
-    pos = [t for _, t in _positionals(args, CODEX_VALUE_FLAGS) if t != QUOTED]
-    if any(a in ("-h", "--help", "-V", "--version") for a in args) or (pos and pos[0].lower() in CODEX_INFO):
+    """OPS-002 Codex R2 #3: Claude never launches Codex directly. The only way is the trusted
+    launcher scripts/run-codex-review.ps1, which pins the model, `-s read-only`, `--ephemeral`,
+    the project directory, the stdin prompt, a per-attempt output path outside the repo and the
+    child environment (no CODEX_HOME). Only `--help`/`--version` may be run directly."""
+    if args and all(a in ("-h", "--help", "-V", "--version") for a in args):
         return
-    if [p.lower() for p in pos] not in (["exec"], ["e"]):
-        block("BLOCKED: 'codex %s'. Only `codex exec -m <model> -s read-only --ephemeral ... -` "
-              "(prompt on stdin) may be run by Claude (OPS-002). `review`, `resume`, `fork`, "
-              "interactive sessions, apply, login, cloud and mcp are not." % " ".join(pos or ["<interactive>"]))
-    modes = _flag_values(args, ("-s", "--sandbox"))
-    if not modes or any(m != "read-only" for m in modes):
-        block("BLOCKED: codex must be launched with an explicit `-s read-only` (OPS-002). "
-              "Found: %s." % (", ".join(modes) or "no sandbox flag"))
-
-
-GROK_GRANT = {"--always-approve", "--allow", "--allowedTools", "--allowed-tools", "--tools",
-              "-w", "--worktree", "--worktree-ref", "--ref", "--restore-code", "-r", "--resume",
-              "-c", "--continue", "--fork-session", "--prompt-json", "--agent", "--agents",
-              "--sandbox", "--add-dir", "--leader-socket", "--system-prompt-override",
-              "--system-prompt", "--system-prompt-file"}
-GROK_VALUE_FLAGS = {"--cwd", "--debug-file", "--deny", "--disallowedTools", "--disallowed-tools",
-                    "--json-schema", "-m", "--model", "--max-turns", "--output-format",
-                    "--permission-mode", "--prompt-file", "--reasoning-effort", "--effort",
-                    "--rules", "-s", "--session-id", "-p", "--single"}
-GROK_INFO = {"help", "models", "usage", "doctor", "inspect"}
-
-
-def _norm_path(p: str) -> str:
-    p = p.replace("\\", "/")
-    m = re.match(r"^/([a-zA-Z])/(.*)$", p)  # Git Bash /c/Users/... -> c:/Users/...
-    if m:
-        p = "%s:/%s" % (m.group(1), m.group(2))
-    return os.path.normcase(os.path.abspath(p))
+    block("BLOCKED: direct `codex` launch. Use the trusted launcher: "
+          "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-codex-review.ps1 "
+          "-FeatureId <ID> -Attempt <n> -PromptFile <file outside the repo> (OPS-002, /team-cycle).")
 
 
 def check_grok(args: list[str]) -> None:
-    """OPS-002: Claude may launch Grok only single-turn (`-p`/`--prompt-file`, `--max-turns 1`)
-    from a folder outside the repository, without tool grants."""
-    args = _before_dd(args)
-    bad = _hits(args, GROK_GRANT)
-    if bad:
-        block("BLOCKED: grok with %s. Grok runs single-turn without auto-approve, tool grants, "
-              "agents, sandbox changes, extra dirs, worktrees or resumed sessions (OPS-002)." % bad[0])
-    for m in _flag_values(args, ("--permission-mode",)):
-        if m not in ("default", "plan"):
-            block("BLOCKED: grok --permission-mode %s (only default/plan allowed, OPS-002)." % m)
-    prompt = [a for a in args if a.split("=", 1)[0] in ("-p", "--single", "--prompt-file")]
-    pos = [t for _, t in _positionals(args, GROK_VALUE_FLAGS)]
-    if not prompt and (any(a in ("-h", "--help", "-v", "--version") for a in args)
-                       or (pos and pos[0].lower() in GROK_INFO)):
+    """OPS-002 Codex R2 #4: Claude never launches Grok directly. The only way is the trusted
+    launcher scripts/run-grok-critique.ps1, which creates a fresh empty folder outside the repo,
+    sets GROK_CLAUDE/CURSOR/CODEX_MCPS_ENABLED=false in the child environment, runs one turn with
+    the default permission mode, and accepts only a sanitized-summary file outside the repo."""
+    if args and all(a in ("-h", "--help", "-v", "--version") for a in args):
         return
-    if pos:
-        block("BLOCKED: 'grok %s'. Only single-turn `grok -p ...` / `--prompt-file` with a "
-              "sanitized summary is allowed (OPS-002); other subcommands are for the human." % pos[0])
-    if not prompt:
-        block("BLOCKED: grok without -p/--prompt-file starts an interactive session. Use a "
-              "single-turn prompt with a sanitized summary (OPS-002).")
-    turns = _flag_values(args, ("--max-turns",))
-    if turns != ["1"]:
-        block("BLOCKED: grok must run with `--max-turns 1` (OPS-002). Found: %s."
-              % (", ".join(turns) or "none"))
-    # Grok also imports MCP servers from ~/.claude.json, ~/.cursor/mcp.json and Codex config
-    # (playwright, kintone, notion, freee were loaded in OPS-002 R1); a review run needs none.
-    missing = [v for v in ("CLAUDE", "CURSOR", "CODEX")
-               if not re.search(r"(?:\$env:)?GROK_%s_MCPS_ENABLED\s*=\s*[\"']?false" % v, RAW, re.I)]
-    if missing:
-        block("BLOCKED: grok must run with GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false "
-              "GROK_CODEX_MCPS_ENABLED=false so it does not load user-level MCP servers (OPS-002). "
-              "Missing: %s." % ", ".join(missing))
-    cwds = _flag_values(args, ("--cwd",))
-    root = _norm_path(ROOT) if ROOT else ""
-    if len(cwds) != 1 or cwds[0] in ("", QUOTED) or (
-            root and (_norm_path(cwds[0]) + os.sep).startswith(root.rstrip(os.sep) + os.sep)):
-        block("BLOCKED: grok needs one `--cwd <empty folder outside the repository>` without "
-              "spaces, so it cannot read project files (OPS-002). Found: %s."
-              % (", ".join(cwds) or "none"))
+    block("BLOCKED: direct `grok` launch. Use the trusted launcher: "
+          "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-grok-critique.ps1 "
+          "-PromptFile <sanitized summary outside the repo> (OPS-002).")
 
 
 def main() -> None:

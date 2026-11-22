@@ -6,7 +6,7 @@
 # does not necessarily cover MCP tools, and Claude's guard hook does not run inside Codex.
 # So Codex only gets the READ-ONLY tools of each server (enabled_tools allowlist).
 # Write/input tools (execute_luau, multi_edit, start_stop_play, save_place, upload/generate,
-# open_cloud_invoke, execute_blender_code, cluster_click/drag/key) are NOT exposed to Codex.
+# open_cloud_invoke, execute_blender_code, every clusterControl tool) are NOT exposed to Codex.
 # Adding any of them needs the owner's approval. Only one agent may drive Studio at a time.
 #
 # Loaded only because this project is marked trusted in the user-level ~/.codex/config.toml
@@ -37,4 +37,7 @@ enabled_tools = ["get_addon_status", "get_scene_info", "look"]
 [mcp_servers.clusterControl]
 command = "node"
 args = ['C:\Users\aston\cursor\anchorage-the-world-cluster\scripts\mcp\cluster-control\server.mjs']
-enabled_tools = ["cluster_status", "cluster_screenshot"]
+# Disabled for Codex (OPS-002 Codex R2 #6): even cluster_status / cluster_screenshot write temp
+# files (PNG / JSON result) under %TEMP%, which breaks the "Codex writes nothing" review rule.
+enabled = false
+enabled_tools = []
