@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P1-MOTION-002 — パンチ・キックの技とコンビネーション — Claude 2026-11-23
+
+> オーナーの指示（2026-11-23 08:17 JST）。ブランチ `claude/p1-motion-002`（main から。GYM-101 の PR #7 とは別）。詳細は `docs/COMBAT_MOTION_PLAY.md` 末尾。
+
+- **変更**: `CombatMotionConfig`（見た目の技 9 種・区分の対応・続けて押したときの順番・コンビネーション名・サーバー検証 `gestureFor`）、新規 `CombatMotionSpecs`（技ごとの全身キーフレーム・当たったときの動き）、`CombatMotion`（R15 の全関節に対応・前の技の動きを止めてつなぐ）、`SmashHud`（ボタンから技を選ぶ・ひざ蹴りの判定・技名とコンビネーション名の表示・連打の間隔を COOLDOWN に）、`SmashCombatService`（gesture の検証・Motion に gesture を送る・当たった人ののけぞり）、`Config`（ボタン名「パンチ」「キック」「ハイキック」・あそびかたの文言）。凍結値 S8・REACH・WINDUP・COOLDOWN は不変。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 9 種の技と当たったときの動きを、当たる瞬間で止めて手足の位置を測定（ジャブ・ストレートは手が前・肩の高さ、フックは顔の前を横から、アッパーは下から上、ロー／ミドル／まえげりは足が前の低・中・中の高さ、ひざは前に突き上げ、のけぞりは頭が後ろ）。最初は回し蹴りとフックの向きが逆だったので、測定値で関節の向きを直した。サーバー検証: 正しい組み合わせ（jab+hook・smashKick+highKick・frontKick+knee・gesture なし→lowKick）は全員に届き、区分ちがい（jab+highKick・frontKick+uppercut）と型ちがい（数値）は捨てられた。キー入力（J・K・L）で「ジャブ／ワンツー！／ワンツー・ロー！／ワンツー・フック！／フルコンビネーション！／ローキック／ミドルキック／キックコンビネーション！／ハイキック」の表示を確認。コンソールにエラーなし。
+- **NOT RUN**: 2 人での当たり（のけぞりは相手が本物のプレイヤーのときだけ）・Local Server・スマホ実機。公開サーバーでの `RegisterKeyframeSequence` の動作（P1-MOTION-001 から同じ方式。必要なら Animation 素材のアップロードに切り替える＝オーナー確認が要る）。
+
 ## OPS-002 — PR #3 の Codex レビュー（ca89986）の P1 2 件 — Claude 2026-11-23
 
 > オーナー指示「現状を確認してネクストアクションを実施してください」（コーディネーター経由）。PR #3（draft・CI PASS・MERGEABLE）。`@codex review` は付けない（Codex の消費を抑える）。

@@ -34,7 +34,7 @@ local matPart = nil
 local matSearchedAt = -math.huge -- 見つからなかったとき、次に探すまでの待ち
 local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコン OFF での連打に案内を返しすぎない）
 
-local ANIMATION = { jab = "jab", frontKick = "kick", smashKick = "kick" }
+-- 見た目の技（gesture）の検証と既定の見た目は CombatMotionConfig（P1-MOTION-002）。当たり・ゲージは technique だけで決める
 
 -- 本物の Player 以外（テスト用の代役）には通信しない
 local function isRealPlayer(player)
@@ -212,6 +212,10 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos)
 	lastHitBy[victim] = { attacker = attacker, t = now }
 	immuneUntil[victim] = now + C.HIT_IMMUNE
 	burst(victimPos + Vector3.new(0, 1, 0))
+	-- 当たった人ののけぞり（見た目だけ・P1-MOTION-002）。スマッシュは大きく。本物のプレイヤーだけ（コーチは別の体のつくり）
+	if victim.Character then
+		BodyMotion.play(victim.Character, technique == "smashKick" and "hitHeavy" or "hitLight")
+	end
 	sendStats(victim)
 	fireEvent(attacker, "hit", { technique = technique })
 end
@@ -274,8 +278,8 @@ local function aimAssist(attacker, technique)
 	end
 end
 
--- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。戻り値: 受け付けたか
-function SmashCombatService.attack(attacker, technique)
+-- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。gesture は見た目の技（検証済み・nil なら既定）。戻り値: 受け付けたか
+function SmashCombatService.attack(attacker, technique, gesture)
 	if C.DAMAGE[technique] == nil then
 		return false
 	end
@@ -293,7 +297,7 @@ function SmashCombatService.attack(attacker, technique)
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
 	if attacker.Character then
-		BodyMotion.play(attacker.Character, ANIMATION[technique])
+		BodyMotion.play(attacker.Character, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique])
 	end
 	task.delay(C.WINDUP[technique], function()
 		if attacker.Parent or not isRealPlayer(attacker) then
@@ -435,14 +439,18 @@ function SmashCombatService.init()
 	end
 
 	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId)
-		if typeof(technique) ~= "string" or C.DAMAGE[technique] == nil or not CombatMotionConfig.isGesture(gestureId) then
+		if typeof(technique) ~= "string" or C.DAMAGE[technique] == nil then
 			return -- 許可リスト以外は捨てる
+		end
+		local gesture = CombatMotionConfig.gestureFor(technique, gestureId) -- その区分の見た目の技か（P1-MOTION-002）
+		if not gesture then
+			return -- 区分に合わない見た目の技（ボタンと技の食い違い）は捨てる
 		end
 		if not ready(player) then
 			noticeLimited(player, T.notice_need_ready)
 			return
 		end
-		SmashCombatService.attack(player, technique)
+		SmashCombatService.attack(player, technique, gesture)
 	end)
 
 	local accumulator = 0
