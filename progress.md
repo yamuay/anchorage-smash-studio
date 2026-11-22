@@ -8,10 +8,10 @@
 > コード（`src/`）・凍結値・`feature_list.json`・`passes`・PUBLIC は変えていない。ブランチ `chore/claude-ops-setup-20261122`。commit・push・PR は人間（HANDOFF 表 D）。`OPS-001` は仮の作業 ID で、`feature_list.json` には追加していない。
 
 - **追加**: `.claude/settings.json`（権限）、`.claude/hooks/guard.py`（main での編集禁止・`passes:true` 禁止・git/gh 書き込み禁止）、`session_start.py`、`test_guard.py`、サブエージェント 3（`precheck-reviewer`・`concept-researcher`・`playtest-recorder`）、コマンド 5（`/start-feature` `/concept-brief` `/playtest-evidence` `/pr-draft` `/pdca-weekly`）、`.claude/README.md`。`CLAUDE.md` に案内を追記、`.gitignore` に `settings.local.json` を追加。
-- **PASS**: `py -3 .claude/hooks/test_guard.py` ALL PASS（26 ケース）。`rojo build` exit 0。`docs/ENV_SETUP.md` の診断コマンド（`-ExecutionPolicy Bypass`）が exit 0 で動く。
+- **PASS**: `py -3 .claude/hooks/test_guard.py` ALL PASS（43 ケース。うち 12 は自己点検で見つけた迂回: 引用符付きサブコマンド・`& git`・`VAR=x git`・`bash -c`・`cmd /c` など。いずれも初版の guard は通していた）。`rojo build` exit 0。`docs/ENV_SETUP.md` の診断コマンド（`-ExecutionPolicy Bypass`）が exit 0 で動く。
 - **名前の整合**: Codex の `HARNESS_CLAUDE.md` 更新（「Claude 自身の点検を独立レビューと呼ばない」）に合わせ、`independent-reviewer` を **`precheck-reviewer`** に改名。独立レビューは Codex。
 - **NOT RUN**: サブエージェント 3 体とコマンド 5 本の**実行**（まだ一度も動かしていない）。`py` ランチャーが無い環境での hook。Codex による `.claude/` の独立レビュー。Studio MCP・Local Server・スマホ（今回の範囲外）。
-- **限界**: guard はテキスト検査のため `bash -c "git commit"` のような間接呼び出しは通る（二重目は `permissions.deny`）。hook は自身のエラーで fail open。
+- **限界**: guard はテキスト検査でサンドボックスではない。引用符・`&`・`env`・`bash -c`/`cmd /c`/`powershell -Command`（3 段まで）は解釈するが、スクリプトファイル経由・`eval`・エイリアスは通る（二重目は `permissions.deny`、三重目は diff レビュー）。hook は自身のエラーで fail open。
 - **人間が確認する 5 項目**: ① 新しいセッションで SessionStart の表示が出る ② `main` 上で編集が拒否される ③ `git commit` を Claude に頼むと拒否される ④ `/start-feature <ID>` が宣言書式を出す ⑤ Codex に `.claude/` と環境整備の差分を独立レビューしてもらう。
 
 ## 環境の現在地を 2026-11-22 体制に合わせた — Grok 2026-11-22

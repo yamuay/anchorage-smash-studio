@@ -13,7 +13,7 @@ Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM
 | `docs/SPEC.md` (frozen) and `.env*` are not editable/readable | `settings.json` deny | permission |
 | `open_cloud_invoke` (Roblox Open Cloud) always asks | `settings.json` ask | permission |
 
-Limits: the hook is a text check, so `bash -c "git commit"` style indirection is not caught; `permissions.deny` is the second layer, and review of the diff is the third. The hook fails open on its own errors. Run `py -3 .claude/hooks/test_guard.py` after changing it.
+Limits: the hook is a text check, not a sandbox. It understands quoting (`git "commit"`), `&`/`env`/`VAR=x` prefixes and `bash -c` / `cmd /c` / `powershell -Command` wrappers (nested up to 3 levels), but anything it cannot parse (a script file that runs git, `eval`, an alias, a downloaded binary) is not caught. `permissions.deny` is the second layer, and review of the diff is the third. The hook fails open on its own errors. Run `py -3 .claude/hooks/test_guard.py` after changing it.
 
 ## Roles in this repo
 

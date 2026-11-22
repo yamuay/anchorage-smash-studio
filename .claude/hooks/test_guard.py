@@ -46,6 +46,19 @@ for name, cmd in [
     ("gh pr create", "gh pr create --title x"),
     ("gh pr merge", "gh pr merge 3 --squash"),
     ("gh api POST", "gh api repos/a/b/issues -X POST"),
+    # bypass attempts found by self-test (2026-11-22)
+    ("quoted subcommand", 'git "commit" -m x'),
+    ("single-quoted subcommand", "git 'push' origin x"),
+    ("split quotes", 'git comm""it -m x'),
+    ("bash -c wrapper", 'bash -c "git commit -m x"'),
+    ("cmd /c wrapper", "cmd /c git commit -m x"),
+    ("nested wrapper", "bash -c \"cmd /c git push\""),
+    ("call operator", "& git commit -m x"),
+    ("env assignment prefix", "GIT_DIR=. git commit -m x"),
+    ("env wrapper", "env git push"),
+    ("quoted git path with space", '"C:/Program Files/Git/cmd/git.exe" commit -m x'),
+    ("gh via bash -c", 'bash -c "gh pr merge 3"'),
+    ("powershell -Command wrapper", 'powershell -NoProfile -Command "git push"'),
 ]:
     check("block: " + name, run(sh(cmd)), 2)
 check("block: PowerShell gh pr create", run(sh("gh pr create", "PowerShell")), 2)
@@ -60,6 +73,11 @@ for name, cmd in [
     ("gh pr view", "gh pr view 1"),
     ("gh api GET", "gh api repos/a/b/pulls/1"),
     ("rojo build", "rojo build -o build/x.rbxl"),
+    ("echo with quoted git commit", 'echo "git commit and git push"'),
+    ("grep for git commit text", 'grep -rn "git commit" docs'),
+    ("bash -c harmless", 'bash -c "git status"'),
+    ("commit message mentioning push", 'git log -1 --format="%s push"'),
+    ("quoted git path, read-only", '"C:/Program Files/Git/cmd/git.exe" status'),
 ]:
     check("allow: " + name, run(sh(cmd)), 0)
 

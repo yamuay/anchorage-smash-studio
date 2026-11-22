@@ -72,7 +72,7 @@ PR 本文は `.github/pull_request_template.md`。Grok は任意であり、未�
 |---|---|---|---|
 | ブランチ・MCP 設定の一致・Rojo 7.7.1 と build・プロセスの存在 | Codex（`scripts/check-environment.ps1`） | 2026-11-22 12:12 JST | `ENV_CHECK_2026-11-22.json` |
 | Studio MCP の読み取り・Rojo プラグイン未接続・Assistant の版ずれ | Grok セッション | 2026-11-22（時刻は `progress.md` に無し） | `progress.md` の「環境の現在地」。`studio_id` は再起動で無効 |
-| `.claude/hooks/test_guard.py` ALL PASS（26 ケース） | Claude | 2026-11-22 | `py -3 .claude/hooks/test_guard.py` の出力 |
+| `.claude/hooks/test_guard.py` ALL PASS（43 ケース） | Claude | 2026-11-22 | `py -3 .claude/hooks/test_guard.py` の出力 |
 
 Codex 側の「Studio MCP 接続・Play: NOT RUN」は、Codex のセッションにツールが無かったことを示す。Grok セッションの Studio MCP 読み取り PASS とは矛盾しない（別の担当の別の確認）。`.claude/` の hooks・権限と環境整備の変更自体は、独立レビュー（Codex）が **未実施**。
 

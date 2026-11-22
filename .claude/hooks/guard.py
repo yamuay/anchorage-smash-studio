@@ -99,22 +99,45 @@ def check_write(data: dict) -> None:
             )
 
 
-def strip_quoted(cmd: str) -> str:
-    """Blank out quoted string bodies so `echo "git commit"` is not a false positive."""
-    cmd = re.sub(r'"(?:[^"\\]|\\.)*"', '""', cmd)
-    return re.sub(r"'[^']*'", "''", cmd)
+TOOLS_QUOTED_PATH = ("git", "git.exe", "gh", "gh.exe")
+# bash -c "..." / cmd /c ... / powershell -Command "..." : check what the wrapper runs
+WRAPPER_RE = re.compile(
+    r"(?:^|[\s;&|(])(?:bash|sh|zsh|cmd|powershell|pwsh)(?:\.exe)?\s+(?:-[A-Za-z]+\s+)*"
+    r"(?:-c|-lc|/c|/k|-command)\s+(.*)$",
+    re.I | re.S,
+)
+PREFIX_WORDS = {"env", "command", "exec", "sudo", "nohup", "time", "call", "&", "."}
+
+
+def _unquote_span(m: "re.Match[str]") -> str:
+    """Quoted word -> the word (so `git "commit"` is seen as `git commit`);
+    quoted text containing whitespace (commit messages, echo text) -> blank, so
+    `echo "git commit"` is not a false positive. A quoted path to git/gh is kept."""
+    body = m.group(0)[1:-1]
+    base = os.path.basename(body.replace("\\", "/")).lower()
+    if base in TOOLS_QUOTED_PATH:
+        return base
+    return " " if re.search(r"\s", body) else body
+
+
+def normalize(cmd: str) -> str:
+    cmd = re.sub(r'"(?:[^"\\]|\\.)*"', _unquote_span, cmd)
+    return re.sub(r"'[^']*'", _unquote_span, cmd)
 
 
 def segments(cmd: str):
-    for seg in re.split(r"&&|\|\||;|\||\r?\n", strip_quoted(cmd)):
+    for seg in re.split(r"&&|\|\||;|\||\r?\n", normalize(cmd)):
         toks = seg.strip().split()
+        # drop `&` call operator, `VAR=value` assignments and wrappers like env/sudo
+        while toks and (toks[0].lower() in PREFIX_WORDS or re.fullmatch(r"\w+=\S*", toks[0])):
+            toks = toks[1:]
         if toks:
             yield toks
 
 
 def git_sub(toks: list[str]):
     """Return (subcommand, rest_tokens) for a `git ...` token list, or None."""
-    exe = os.path.basename(toks[0].strip("'\"&")).lower()
+    exe = os.path.basename(toks[0]).lower()
     if exe not in ("git", "git.exe"):
         return None
     i = 1
@@ -131,7 +154,16 @@ def git_sub(toks: list[str]):
 
 
 def check_shell(data: dict) -> None:
-    cmd = (data.get("tool_input") or {}).get("command") or ""
+    check_text((data.get("tool_input") or {}).get("command") or "", 0)
+
+
+def check_text(cmd: str, depth: int) -> None:
+    m = WRAPPER_RE.search(cmd)
+    if m and depth < 3:
+        inner = m.group(1).strip()
+        if len(inner) >= 2 and inner[0] == inner[-1] and inner[0] in "\"'":
+            inner = inner[1:-1]
+        check_text(inner, depth + 1)
     for toks in segments(cmd):
         g = git_sub(toks)
         if g is not None:
@@ -145,7 +177,7 @@ def check_shell(data: dict) -> None:
                     "change and give the human the exact commands or a draft commit "
                     "message instead." % sub
                 )
-        exe = os.path.basename(toks[0].strip("'\"&")).lower()
+        exe = os.path.basename(toks[0]).lower()
         if exe in ("gh", "gh.exe") and len(toks) >= 3:
             args = [t for t in toks[1:] if not t.startswith("-")]
             pair = tuple(args[:2])
