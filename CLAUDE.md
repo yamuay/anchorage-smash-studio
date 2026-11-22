@@ -6,8 +6,13 @@ Read `HANDOFF.md`, `docs/SPEC.md`, `feature_list.json`, and `docs/AI_TEAM_WORKFL
 - Claude (Cursor Claude plugin): primary designer/implementer, defect fixing, task branch and draft PR preparation.
 - Codex (Cursor plugin / GitHub review): independent review. Read the actual diff and specifications; do not silently edit implementation files while reviewing.
 - Roblox Studio MCP: instrumented playtest execution and evidence collection, **not** a substitute for human gameplay. First probe available MCP tools; never claim unsupported simulated input/video/multiplayer was performed.
-- Grok: optional second opinion for major UX/gameplay concepts, not a required CI gate or implementation owner. Obtain owner-approved excerpts only; never send secrets, child data or private repository contents without authorization.
+- Grok: optional creative critic for new gameplay concepts, fun/retention hypotheses, and child-friendly UX; not a required CI gate or implementation owner. Obtain owner-approved excerpts only; never send secrets, child data or private repository contents without authorization.
 - Human owner: approves frozen-spec changes, acceptance flags, merge and PUBLIC/publishing decisions.
+
+## Game ideation and improvement (before implementation)
+For a new game idea, large feature or post-playtest improvement request, first prepare a **concept brief** with player persona (ages 9–12), core loop, 30-second onboarding, 10-minute replay appeal, touch-device usability, low-friction multiplayer, accessibility/safety, original IP, implementation effort and proposed measures. Seek independent creative critique from Grok **when the owner opts in**, using a sanitized brief only. Critique must identify likely boredom/confusion and suggest 2–3 alternative solutions; label these as hypotheses, not facts.
+Claude consolidates ideas into **three ranked options** (small/medium/ambitious), each with fun hypothesis, implementation scope, risk, KPI, and an observable child playtest. Codex checks feasibility and compatibility with frozen specifications before implementation. Human owner selects scope; any G1/G1b change needs existing formal revision and approval before code edits. Do not silently modify the canonical Obsidian spec.
+After a playtest, use observed evidence (where players get stuck, replay requests, session completion) to propose a concise improvement backlog. Keep observed behavior separate from AI speculation. Follow `docs/AI_TEAM_WORKFLOW.md`.
 
 ## Mandatory delivery sequence
 1. Confirm current branch, working-tree state, base branch and assigned feature ID. Never develop directly on `main`; use one feature per branch/PR. Do not overwrite unrelated uncommitted work.
