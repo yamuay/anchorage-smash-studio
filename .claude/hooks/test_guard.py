@@ -448,6 +448,24 @@ for label, cmd, want in [
     ("allow: cd <this worktree>/sub && add", "cd " + FF + "/. && git add -A", 0),
 ]:
     check(label + " [feature branch]", run(sh(cmd), TMP_FEAT), want)
+# --- 2026-11-23 CI failure: on GitHub's Windows runner TEMP is an 8.3 short path
+# (C:\Users\RUNNER~1\...), while git reports the long path. The project dir given to the hook may be
+# the short form; the worktree check must still recognise it as the same project.
+if os.name == "nt":
+    import ctypes
+    long_dir = os.path.join(tempfile.mkdtemp(), "VeryLongProjectFolderNameForShortPathTest")
+    os.makedirs(long_dir)
+    subprocess.run(["git", "-C", long_dir, "init", "-q", "-b", "main"], check=True)
+    subprocess.run(["git", "-C", long_dir, "switch", "-q", "-c", "feat/short"], check=True)
+    buf = ctypes.create_unicode_buffer(1024)
+    ctypes.windll.kernel32.GetShortPathNameW(long_dir, buf, 1024)
+    short_dir = buf.value or long_dir
+    check("allow: commit when the project dir is an 8.3 short path (%s)" % ("short" if short_dir != long_dir else "no 8.3 names on this volume"),
+          run(sh('git commit -m "x"'), short_dir), 0)
+    check("allow: push -u origin <current> with an 8.3 short project path",
+          run(sh("git push -u origin feat/short"), short_dir), 0)
+    check("block: commit on main still refused via 8.3 short path",
+          run(sh('git -C ' + TMP_MAIN.replace("\\", "/") + ' commit -m "x"'), short_dir), 2)
 for label, cmd in [
     ("git commit on main", 'git commit -m "x"'),
     ("git push on main", "git push"),
