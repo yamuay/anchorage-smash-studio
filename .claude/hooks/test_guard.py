@@ -375,9 +375,9 @@ for label, cmd, want in [
     ("allow: feature git add", "git add -A", 0),
     ("allow: feature git add paths", "git add .claude/hooks/guard.py progress.md", 0),
     ("allow: feature git commit", 'git commit -m "fix: x"', 0),
-    ("allow: feature git push", "git push", 0),
+    ("block: plain git push (strict form only, PR #3 ca89986 review)", "git push", 2),
     ("allow: feature git push -u origin current", "git push -u origin feat/x", 0),
-    ("allow: feature git push origin HEAD", "git push origin HEAD", 0),
+    ("block: git push origin HEAD (strict form only)", "git push origin HEAD", 2),
     ("allow: git switch -c new branch", "git switch -c chore/new-thing", 0),
     ("allow: git checkout -b new branch from main", "git checkout -b fix/y main", 0),
     ("allow: gh pr create draft", 'gh pr create --draft --base main --title "t" --body-file C:/Temp/b.md', 0),
@@ -411,6 +411,41 @@ for label, cmd, want in [
     ("block: gh pr review approve", "gh pr review 3 --approve", 2),
     ("block: gh pr ready", "gh pr ready 3", 2),
     ("block: gh release create", "gh release create v1", 2),
+]:
+    check(label + " [feature branch]", run(sh(cmd), TMP_FEAT), want)
+# --- PR #3 Codex review of ca89986 (2026-11-23): reproduced by Claude, then fixed
+FM = TMP_MAIN.replace("\\", "/")
+FF = TMP_FEAT.replace("\\", "/")
+for label, cmd, want in [
+    ("block: push -vf (bundled force)", "git push -vf origin HEAD", 2),
+    ("block: push -uf (bundled force)", "git push -uf origin feat/x", 2),
+    ("block: push --branches (alias of --all)", "git push --branches", 2),
+    ("block: push --forc (abbreviated --force)", "git push --forc origin feat/x", 2),
+    ("block: push -v (not in allowlist)", "git push -v origin feat/x", 2),
+    ("block: push to another remote", "git push upstream feat/x", 2),
+    ("block: commit -anm (bundled no-verify)", 'git commit -anm "x"', 2),
+    ("block: commit --am (abbreviated --amend)", 'git commit --am -m "x"', 2),
+    ("block: commit --allow-empty (not in allowlist)", 'git commit --allow-empty -m "x"', 2),
+    ("block: add --forc (abbreviated --force)", "git add --forc .env", 2),
+    ("block: add -Af (bundled force)", "git add -Af", 2),
+    ("block: git -C <main worktree> commit", 'git -C ' + FM + ' commit -m "x"', 2),
+    ("block: git -C <main worktree> push", "git -C " + FM + " push -u origin feat/x", 2),
+    ("block: git --git-dir/--work-tree commit", "git --git-dir=" + FM + "/.git --work-tree=" + FM + ' commit -m "x"', 2),
+    ("block: GIT_DIR= commit", "GIT_DIR=" + FM + '/.git git commit -m "x"', 2),
+    ("block: PowerShell $env:GIT_DIR commit", "$env:GIT_DIR='" + FM + "/.git'; git commit -m x", 2),
+    ("block: cd <main worktree> && commit", "cd " + FM + ' && git commit -m "x"', 2),
+    ("block: cd to a variable && commit", 'cd $REPO && git commit -m "x"', 2),
+    ("block: cd - && commit", 'cd - && git commit -m "x"', 2),
+    ("allow: push -u origin <current>", "git push -u origin feat/x", 0),
+    ("allow: push --set-upstream origin <current>", "git push --set-upstream origin feat/x", 0),
+    ("allow: push origin <current>", "git push origin feat/x", 0),
+    ("allow: commit -am", 'git commit -am "x"', 0),
+    ("allow: commit -F file", "git commit -F C:/Temp/msg.txt", 0),
+    ("allow: commit -m twice (attribution)", 'git commit -m "x" -m "Co-Authored-By: y"', 0),
+    ("allow: add -A", "git add -A", 0),
+    ("allow: git -C <this feature worktree> commit", "git -C " + FF + ' commit -m "x"', 0),
+    ("allow: cd <this feature worktree> && commit", "cd " + FF + ' && git commit -m "x"', 0),
+    ("allow: cd <this worktree>/sub && add", "cd " + FF + "/. && git add -A", 0),
 ]:
     check(label + " [feature branch]", run(sh(cmd), TMP_FEAT), want)
 for label, cmd in [

@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-002 — PR #3 の Codex レビュー（ca89986）の P1 2 件 — Claude 2026-11-23
+
+> オーナー指示「現状を確認してネクストアクションを実施してください」（コーディネーター経由）。PR #3（draft・CI PASS・MERGEABLE）。`@codex review` は付けない（Codex の消費を抑える）。
+
+- **P1-1（再現: exit 0）**: `git push -vf origin HEAD`・`git push -uf origin feat/x`（短いオプションをまとめた force）、`git push --branches`（`--all` の別名）が通った。→ 禁止リストをやめ、add・commit・push のオプションを**許可リスト**に変更。まとめた短いオプションは 1 文字ずつ確認、省略形の長いオプション（`--forc`・`--am`）は拒否。push は `git push [-u|--set-upstream] origin <今のブランチ>` の形だけ（素の `git push`・`origin HEAD` も拒否に変更）。
+- **P1-2（再現: exit 0）**: `git -C <main の別ワークツリー> commit`、`--git-dir/--work-tree` 付きの commit、`git -C <別> push` が、プロジェクト側のブランチだけを見て通った。→ 書き込みは**実際に動くワークツリー**（フックの cwd → コマンド内の `cd`/`pushd`/`Set-Location` → `git -C`）で判定し、そこがこのプロジェクトで、かつ feature ブランチであることを必須にした。`--git-dir`/`--work-tree`/`--namespace` と `GIT_DIR=` などの環境変数、行き先が読めない `cd`（変数・`cd -`）は拒否。
+- **PASS**: `test_guard.py` ALL PASS（404 ケース・今回 29 件追加、既存 2 件を厳格化に合わせて変更）、OPS-001 の再現スクリプト 2 本 PASS、`check-mcp-sync.py` ALL PASS、`scripts/test-launchers.ps1` ALL PASS。再現した 6 パターンはすべて exit 2。
+- **NOT RUN**: GitHub 側 Codex の再レビュー（指示によりコメントしない）。
+
 ## HANDOFF 表 D の改訂 — Claude が PR まで出す — Claude 2026-11-22
 
 > オーナー指示 18:41「プルリクまでClaudeで出すようにして」、18:47「10行を消してよい」。ブランチ `chore/team-cycle-ops-002`（未コミット・PR #3 に入る）。

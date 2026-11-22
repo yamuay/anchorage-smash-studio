@@ -334,13 +334,35 @@ def variants(cmd: str):
 
 
 def check_shell(data: dict) -> None:
-    global ROOT
+    global ROOT, START_CWD
     ROOT = repo_root(data)
+    START_CWD = os.path.normcase(os.path.abspath(data.get("cwd") or ROOT))
     check_text((data.get("tool_input") or {}).get("command") or "", 0)
 
 
 ROOT = ""
 RAW = ""
+START_CWD = ""
+EFF_CWD = ""  # None = cannot be determined (cd to a variable, `cd -`, ...)
+CD_WORDS = {"cd", "pushd", "set-location", "sl", "chdir", "push-location"}
+
+
+def resolve_dir(base, arg: str):
+    """Directory after `cd arg` from `base`; None when it cannot be read from the text."""
+    if base is None:
+        return None
+    a = arg.strip("\"'")
+    if not a or a == "-" or a == QUOTED or any(ch in a for ch in "$%`*?"):
+        return None
+    a = a.replace("\\", "/")
+    m = re.match(r"^/([a-zA-Z])(/.*)?$", a)  # Git Bash /c/Users/... -> c:/Users/...
+    if m:
+        a = "%s:%s" % (m.group(1), m.group(2) or "/")
+    if a.startswith("~"):
+        a = os.path.expanduser(a)
+    if not os.path.isabs(a):
+        a = os.path.join(base, a)
+    return os.path.normcase(os.path.abspath(a))
 
 
 def check_text(cmd: str, depth: int) -> None:
@@ -364,10 +386,17 @@ def check_text(cmd: str, depth: int) -> None:
     if re.search(r"(?:^|[;|({\r\n])\s*[&.](?!&)\s*[($]", bare):
         block("BLOCKED: a command run through a variable or computed name (`& $x`, `& ('co'+'dex')`) "
               "cannot be checked. Call the program by name (OPS-002).")
+    global EFF_CWD
     for v in variants(cmd):
+        EFF_CWD = START_CWD or ROOT
         for raw, toks in segments(v):
             check_protected_write(raw, toks)
             check_dynamic(raw)
+            if toks and toks[0].lower() in CD_WORDS:
+                args = [t for t in toks[1:] if t == "-" or not t.startswith("-")]
+                # bare `cd` goes to the home folder; `cd -` / variables cannot be read -> None
+                EFF_CWD = resolve_dir(EFF_CWD, args[0] if args else "~")
+                continue
             if toks:
                 check_tokens(toks)
 
@@ -463,16 +492,23 @@ def _list_form_ok(rest: list[str], flags: set, value_flags: set, positional_ok: 
 
 
 def check_git(args: list[str]) -> None:
-    i, configs = 0, []
+    i, configs, cdirs, overrides = 0, [], [], []
     while i < len(args):
         t = args[i]
         if t in GIT_GLOBAL_VALUE_OPTS:
             if t in ("-c", "--config-env") and i + 1 < len(args):
                 configs.append(args[i + 1])
+            if t == "-C" and i + 1 < len(args):
+                cdirs.append(args[i + 1])
+            if t in ("--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix"):
+                overrides.append(t)
             i += 2
             continue
         if t.startswith("--config-env="):
             configs.append(t.split("=", 1)[1])
+        if t.split("=", 1)[0] in ("--git-dir", "--work-tree", "--namespace", "--exec-path",
+                                  "--super-prefix", "--bare"):
+            overrides.append(t.split("=", 1)[0])
         if t.startswith("-"):
             i += 1
             continue
@@ -498,7 +534,14 @@ def check_git(args: list[str]) -> None:
             return
         _git_block("reflog " + rest[0])
     if sub in ("add", "commit", "push", "switch", "checkout"):
-        check_git_feature_write(sub, rest)
+        if overrides or re.search(r"(?<![\w])(?:\$env:)?GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|"
+                                  r"NAMESPACE|CONFIG\w*)\s*=", RAW, re.I):
+            _git_block("%s with %s (Git-dir/work-tree overrides are not allowed for writes; run the "
+                       "command in the project worktree)" % (sub, (overrides or ["GIT_* variable"])[0]))
+        eff = EFF_CWD
+        for d in cdirs:
+            eff = resolve_dir(eff, d)
+        check_git_feature_write(sub, rest, eff)
         return
     if sub == "" or sub in GIT_READONLY:
         return
@@ -538,8 +581,26 @@ PROTECTED_BRANCHES = {"main", "master"}
 FEATURE_BRANCH_RE = re.compile(r"^(?!-)[A-Za-z0-9._/-]+$")
 
 
-def _require_feature_branch(what: str) -> str:
-    branch = current_branch(ROOT) if ROOT else "?"
+def _git_out(d: str, *args: str) -> str:
+    try:
+        return subprocess.run(["git", "-C", d] + list(args), capture_output=True, text=True,
+                              timeout=5, check=True).stdout.strip()
+    except Exception:
+        return "?"
+
+
+def _require_feature_branch(what: str, eff) -> str:
+    """The branch of the worktree the command really runs in (hook cwd, `cd`, `git -C`) must be a
+    feature branch, and that worktree must be this project (PR #3 review: `git -C <main-worktree>
+    commit` used to be checked against the project root only)."""
+    if eff is None:
+        block("BLOCKED: 'git %s' after a `cd`/`-C` whose target cannot be read from the text. Run it "
+              "in the project worktree with a literal path (HANDOFF table D)." % what)
+    top = _git_out(eff, "rev-parse", "--show-toplevel")
+    if top in ("", "?") or os.path.normcase(os.path.abspath(top)) != os.path.normcase(os.path.abspath(ROOT)):
+        block("BLOCKED: 'git %s' would run in '%s', not in this project's worktree. Claude may write "
+              "only to this project's feature branches (HANDOFF table D)." % (what, top or eff))
+    branch = _git_out(eff, "branch", "--show-current")
     if branch in PROTECTED_BRANCHES or branch in ("", "?"):
         block("BLOCKED: 'git %s' on '%s'. Claude may commit/push only on a feature branch (never "
               "main/master or a detached HEAD). Create one first: git switch -c <feature-branch> "
@@ -547,11 +608,46 @@ def _require_feature_branch(what: str) -> str:
     return branch
 
 
-def check_git_feature_write(sub: str, rest: list[str]) -> None:
+def _options_ok(rest: list[str], short_flags: str, short_value: str, long_flags: set,
+                long_value: set) -> tuple:
+    """Allowlist parser: bundled short options (`-am msg`, `-vf`) are split into letters and every
+    letter must be allowed; long options must match exactly (no abbreviations like `--forc`).
+    Returns (bad_option or None, positionals)."""
+    i, pos = 0, []
+    while i < len(rest):
+        t = rest[i]
+        if t == "--":
+            pos += rest[i + 1:]
+            break
+        if t.startswith("--"):
+            name = t.split("=", 1)[0]
+            if name in long_value:
+                i += 1 if "=" in t else 2
+                continue
+            if name not in long_flags:
+                return t, pos
+        elif t.startswith("-") and len(t) > 1:
+            letters = t[1:]
+            for k, ch in enumerate(letters):
+                if ch in short_value:
+                    if k == len(letters) - 1:
+                        i += 1  # value is the next token
+                    break      # the rest of the token is the value
+                if ch not in short_flags:
+                    return t, pos
+        else:
+            pos.append(t)
+        i += 1
+    return None, pos
+
+
+def check_git_feature_write(sub: str, rest: list[str], eff=None) -> None:
     """HANDOFF table D revised 2026-11-22 (owner: "プルリクまでClaudeで出すようにして"): Claude may
     create a feature branch, add, commit and push it, and open the PR. Merge, rebase, reset, tag,
-    force-push, pushing to or deleting other branches stay human-only."""
-    lrest = [r.lower() for r in rest]
+    force-push, pushing to or deleting other branches stay human-only. Options are ALLOWLISTED
+    (PR #3 review: `git push -vf`, `--branches` passed the old deny list)."""
+    if eff is None and sub not in ("switch", "checkout"):
+        eff = None
     if sub in ("switch", "checkout"):
         create = [i for i, r in enumerate(rest) if r in ("-c", "-b", "--create")]
         if not create or create[0] + 1 >= len(rest):
@@ -564,32 +660,28 @@ def check_git_feature_write(sub: str, rest: list[str]) -> None:
             _git_block("%s -c %s (new feature branch name only, optionally a start point; "
                        "not main/master, no other options)" % (sub, name))
         return
-    branch = _require_feature_branch(sub)
+    branch = _require_feature_branch(sub, eff)
     if sub == "add":
-        if any(r in ("-f", "--force") for r in lrest):
-            _git_block("add --force (ignored files such as .env must not be committed)")
+        bad, _ = _options_ok(rest, "AuvnN", "", {"--all", "--update", "--verbose", "--dry-run",
+                                                  "--intent-to-add"}, set())
+        if bad:
+            _git_block("add %s (allowed: -A/--all, -u, -v, -n, -N; never -f/--force)" % bad)
         return
     if sub == "commit":
-        bad = [r for r in lrest if r.split("=", 1)[0] in ("--amend", "--no-verify", "-n", "--fixup",
-                                                          "--squash", "--reset-author")]
+        bad, _ = _options_ok(rest, "asqv", "mF", {"--all", "--signoff", "--quiet", "--verbose"},
+                             {"--message", "--file"})
         if bad:
-            _git_block("commit %s (amend/no-verify/fixup rewrite history or skip hooks)" % bad[0])
+            _git_block("commit %s (allowed: -m/--message, -F/--file, -a, -s, -q, -v; no --amend, "
+                       "--no-verify/-n, --fixup, abbreviations)" % bad)
         return
-    # push: only the current feature branch, no force, no deletes, no tags, no other refs
-    bad = [r for r in lrest if r.split("=", 1)[0] in (
-        "-f", "--force", "--force-with-lease", "--force-if-includes", "-d", "--delete", "--tags",
-        "--all", "--mirror", "--prune", "--follow-tags", "-o", "--push-option", "--no-verify",
-        "--receive-pack", "--exec")] + [r for r in rest if r.startswith("+")]
+    # push: exactly `git push [-u|--set-upstream] origin <current feature branch>`
+    bad, pos = _options_ok(rest, "u", "", {"--set-upstream"}, set())
     if bad:
-        _git_block("push %s (force/delete/tags/all/mirror are human-only)" % bad[0])
-    pos = [r for r in rest if not r.startswith("-")]
-    if len(pos) > 2:
-        _git_block("push " + " ".join(pos) + " (one remote and one branch at most)")
-    if len(pos) == 2:
-        ref = pos[1]
-        if ":" in ref or ref not in (branch, "HEAD"):
-            _git_block("push %s %s (only the current feature branch '%s' may be pushed)"
-                       % (pos[0], ref, branch))
+        _git_block("push %s (only `git push [-u] origin %s` is allowed; force, --all/--branches, "
+                   "--tags, --delete, ... are human-only)" % (bad, branch))
+    if pos != ["origin", branch]:
+        _git_block("push %s (only `git push [-u] origin %s` is allowed)" % (" ".join(pos) or "<no "
+                   "remote/branch>", branch))
 
 
 GH_FEATURE_WRITES = {("pr", "create"), ("pr", "edit"), ("pr", "comment")}
