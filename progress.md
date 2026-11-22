@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-002 追補 — CI（GitHub Actions）— Claude 2026-11-22
+
+> オーナー指示 18:02「.github/workflows/ を作って」。ブランチ `chore/team-cycle-ops-002`（未コミット・PR #3 に入る）。
+
+- **追加**: `.github/workflows/ci.yml` — Windows のランナーで `python .claude/hooks/test_guard.py`・`python scripts/check-mcp-sync.py`・Rojo 7.7.1 をリリースから取得して `rojo build`。PR と main への push で動く。権限は `contents: read` だけ。
+- **PASS（手元）**: 同じ 3 つのチェックは手元で PASS（test_guard 323 ケース・check-mcp-sync ALL PASS・rojo build）。Rojo 7.7.1 のリリースに `rojo-7.7.1-windows-x86_64.zip` があることを `gh api`（読み取り）で確認。
+- **NOT RUN**: GitHub 上での実際の実行（push 後に確認）。Studio・Local Server・スマホは CI の対象外。
+- **人間の作業**: `gh auth refresh -h github.com -s workflow`（workflow の権限）→ commit → push。必要なら main のブランチ保護で CI を必須にする。
+
 ## OPS-002-A4 の指摘への小さな修正（案 A）— Claude 2026-11-22
 
 > オーナー承認 17:44「A 小さく直してPRへ」。ブランチ `chore/team-cycle-ops-002`（未コミット）。Codex・Grok は動かしていない（OPS-002 の Codex は 4/4 で上限）。この修正は **Codex のレビューを受けていない**（PR 側のレビューで確認する）。

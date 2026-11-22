@@ -1,0 +1,52 @@
+# CI for ANCHORAGE SMASH STUDIO (added 2026-11-22, OPS-002).
+# Runs on every PR and on pushes to main. Checks only what a GitHub runner can check:
+#   - guard regression tests (.claude/hooks/test_guard.py)
+#   - MCP config consistency across Claude / Cursor / Grok / Codex (scripts/check-mcp-sync.py)
+#   - rojo build (the place file builds)
+# Studio Play, 2-4-player Local Server and phone tests are NOT covered (no Studio on runners);
+# they stay human checks. Windows runner = same OS as the development PC.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Guard regression tests
+        run: python .claude/hooks/test_guard.py
+
+      - name: MCP config consistency
+        run: python scripts/check-mcp-sync.py
+
+      - name: Install Rojo 7.7.1 (version from rokit.toml)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v7.7.1 -R rojo-rbx/rojo -p "rojo-7.7.1-windows-x86_64.zip" -D "$env:RUNNER_TEMP\rojo"
+          Expand-Archive "$env:RUNNER_TEMP\rojo\rojo-7.7.1-windows-x86_64.zip" -DestinationPath "$env:RUNNER_TEMP\rojo\bin"
+          "$env:RUNNER_TEMP\rojo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Rojo build
+        shell: pwsh
+        run: |
+          rojo --version
+          rojo build -o "$env:RUNNER_TEMP\ci.rbxl"

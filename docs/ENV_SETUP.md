@@ -46,6 +46,8 @@ Claude Code では Studio / Blender MCP の読み取りツールを `.claude/set
 
 MCP の 4 つの設定（2026-11-22 OPS-002 で整理・Codex R2 で更新）: 正本は `.mcp.json`。`.cursor/mcp.json`・`.grok/config.toml`・`.codex/config.toml` に同じ 3 サーバーを置き、`py -3 scripts/check-mcp-sync.py` で一致と Codex の公開ツールを確認する（ユーザー全体の Codex/Grok の設定は WARN として表示するだけで変えない）。書き込み・入力系のツール（`execute_luau`・`multi_edit`・`start_stop_play`・`save_place`・アップロード／生成・`open_cloud_invoke`・`execute_blender_code`・`cluster_click/drag/key`）は、Claude では毎回確認（`.claude/settings.json` の ask）、Codex には出さない。Codex には Studio と Blender の読み取りツールだけを出し、clusterControl は読み取りのツールでも一時ファイルを書くので無効にした。Claude は Codex と Grok を直接起動しない（guard で拒否）。起動は `scripts/run-codex-review.ps1`（モデル・読み取り専用・結果の保存先・環境・ユーザー全体の MCP の無効化を固定）と `scripts/run-grok-critique.ps1`（空のフォルダ・`GROK_*_MCPS_ENABLED=false`・1 ターン・`# SANITIZED SUMMARY` の要約だけ）からだけ。Grok をリポジトリで対話的に開くと `.claude/settings.json` の allow/ask/deny と `.claude/hooks` を読み込む（331 ルール）。ユーザー全体の `[ui] permission_mode` が `always-approve` だと確認なしでツールが動くので `default` にする（2026-11-22 オーナーが変更済み）。Studio を操作する担当は同時に 1 人（AI は同時に 2 つまで）。
 
+CI（2026-11-22 追加）: `.github/workflows/ci.yml`（GitHub Actions・Windows）が PR と main への push のたびに `test_guard.py`・`check-mcp-sync.py`・`rojo build`（Rojo 7.7.1）を動かす。Studio の Play・Local Server・スマホは CI では確かめられない（人間が確認）。workflow ファイルを push するには gh のログインに `workflow` の権限が要る（`gh auth refresh -h github.com -s workflow`）。private リポジトリなので Actions の無料枠（Windows は 2 倍で数える）を使う。
+
 ## 日常の受け渡し
 
 1. Claude: `CLAUDE.md`・`harness/HARNESS_CLAUDE.md` と承認済み ID を確認して設計・実装。大きな変更は市場調査・S/M/L 案・人間の選択が先。
