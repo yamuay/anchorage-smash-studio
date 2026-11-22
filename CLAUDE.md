@@ -1,0 +1,21 @@
+# Claude Code instructions — ANCHORAGE SMASH STUDIO
+
+Read `HANDOFF.md`, `docs/SPEC.md`, `feature_list.json`, and `docs/AI_TEAM_WORKFLOW.md` before changing code. Obsidian freeze documents remain the requirements authority; resolve conflicts with the owner. This file does not override G1/G1b frozen specifications, human approvals, or the existing ownership table.
+
+## Roles
+- Claude (Cursor Claude plugin): primary designer/implementer, defect fixing, task branch and draft PR preparation.
+- Codex (Cursor plugin / GitHub review): independent review. Read the actual diff and specifications; do not silently edit implementation files while reviewing.
+- Roblox Studio MCP: instrumented playtest execution and evidence collection, **not** a substitute for human gameplay. First probe available MCP tools; never claim unsupported simulated input/video/multiplayer was performed.
+- Grok: optional second opinion for major UX/gameplay concepts, not a required CI gate or implementation owner. Obtain owner-approved excerpts only; never send secrets, child data or private repository contents without authorization.
+- Human owner: approves frozen-spec changes, acceptance flags, merge and PUBLIC/publishing decisions.
+
+## Mandatory delivery sequence
+1. Confirm current branch, working-tree state, base branch and assigned feature ID. Never develop directly on `main`; use one feature per branch/PR. Do not overwrite unrelated uncommitted work.
+2. Plan against `docs/SPEC.md` and existing feature IDs. Do not reintroduce the removed legacy lobby, shadow boxing, power bag or entrance sequence.
+3. Implement only approved scope; run available static/build tests (such as `rojo build`) and report actual results.
+4. Use Roblox Studio MCP to run supported solo checks (spawn, FightReady, attacks, match/result, ring-out) and capture logs/screenshots where supported. For 2–4-player Local Server and physical mobile checks, mark UNVERIFIED unless actually performed, and request human testing.
+5. Ask Codex to review the PR independently for Luau server authority, RemoteEvent trust boundaries, state transitions, DataStore safety, regressions and 9–12-year-old safety.
+6. Address findings on the same branch, rerun affected tests, update PR evidence. Keep review feedback in existing `review_feedback/` / `docs/REVIEW_*.md` conventions if applicable.
+7. Request human approval to merge. **Never auto-merge, publish, enable purchases/ads, or set `feature_list.json` `passes:true` without the existing required human Play acceptance.**
+
+Maximum two AI agents active concurrently. Never have two agents edit the same file or implement the same feature ID simultaneously. Do not assume installed Cursor plugins communicate automatically. See `docs/AI_TEAM_WORKFLOW.md` for checks and handoff format.
