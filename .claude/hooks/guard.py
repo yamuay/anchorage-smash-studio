@@ -597,7 +597,11 @@ def _require_feature_branch(what: str, eff) -> str:
         block("BLOCKED: 'git %s' after a `cd`/`-C` whose target cannot be read from the text. Run it "
               "in the project worktree with a literal path (HANDOFF table D)." % what)
     top = _git_out(eff, "rev-parse", "--show-toplevel")
-    if top in ("", "?") or os.path.normcase(os.path.abspath(top)) != os.path.normcase(os.path.abspath(ROOT)):
+    # compare Git's own answer for both sides: the project path may be a Windows 8.3 short name
+    # (CI: C:\Users\RUNNER~1\...) while Git reports the long form (2026-11-23 CI failure)
+    root_top = _git_out(ROOT, "rev-parse", "--show-toplevel")
+    if top in ("", "?") or root_top in ("", "?") or \
+            os.path.normcase(os.path.abspath(top)) != os.path.normcase(os.path.abspath(root_top)):
         block("BLOCKED: 'git %s' would run in '%s', not in this project's worktree. Claude may write "
               "only to this project's feature branches (HANDOFF table D)." % (what, top or eff))
     branch = _git_out(eff, "branch", "--show-current")
