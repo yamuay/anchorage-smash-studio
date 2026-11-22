@@ -165,7 +165,13 @@ TAG_VALUE_FLAGS = BRANCH_VALUE_FLAGS
 CONFIG_READ_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l",
                      "--show-origin", "--show-scope", "--name-only", "--null", "-z", "--global",
                      "--system", "--local", "--worktree", "--includes", "--no-includes", "--type",
-                     "--bool", "--int", "--path", "--default"}
+                     "--bool", "--int", "--path", "--default", "--file", "-f", "--blob"}
+# `git -c key=value` is allowed only for display settings; pager/editor/ssh/diff drivers/hooks run programs
+GIT_SAFE_CONFIG_RE = re.compile(
+    r"^(core\.quotepath|core\.autocrlf|core\.safecrlf|color\.[\w.]+|log\.\w+|diff\.renames|"
+    r"diff\.colormoved|i18n\.\w+|advice\.\w+|safe\.directory|column\.\w+|format\.pretty)=", re.I)
+GIT_FORBIDDEN_OPTS = {"--ext-diff", "--textconv", "--exec", "--upload-pack", "--receive-pack",
+                      "--open-files-in-pager", "--output-directory"}
 
 # ---- gh: read-only allowlist ---------------------------------------------------------------
 GH_READONLY = {
@@ -335,14 +341,13 @@ def check_text(cmd: str, depth: int) -> None:
             inner = inner[1:-1]
         check_text(inner, depth + 1)
     bare = normalize_keep_quotes(cmd)
-    if re.search(r"(?:^|[\s;|({])[&.](?!&)\s*[($]", bare):
+    # `& $x` / `. $x` / `& ('co'+'dex')` only where a command starts (not `py x.py . $S/out`)
+    if re.search(r"(?:^|[;|({\r\n])\s*[&.](?!&)\s*[($]", bare):
         block("BLOCKED: a command run through a variable or computed name (`& $x`, `& ('co'+'dex')`) "
               "cannot be checked. Call the program by name (OPS-002).")
-    if PROTECTED_FILES_RE.search(cmd) and WRITE_VERBS_RE.search(bare):
-        block("BLOCKED: a shell command that writes docs/SPEC.md (frozen) or feature_list.json "
-              "(passes are human-only). Propose the change to the human instead (OPS-002).")
     for v in variants(cmd):
         for raw, toks in segments(v):
+            check_protected_write(raw, toks)
             check_dynamic(raw)
             if toks:
                 check_tokens(toks)
@@ -351,6 +356,34 @@ def check_text(cmd: str, depth: int) -> None:
 def normalize_keep_quotes(cmd: str) -> str:
     """Text without quoted spans (so `echo "> docs/SPEC.md"` is not a write)."""
     return re.sub(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'', " ", cmd)
+
+
+WRITE_CMDS = {"set-content", "add-content", "out-file", "clear-content", "remove-item", "move-item",
+              "copy-item", "rename-item", "new-item", "tee-object", "tee", "sc", "ac", "ri", "rm",
+              "del", "erase", "mv", "cp", "move", "copy", "ren", "rename", "truncate", "dd",
+              "install", "ln", "touch"}
+
+
+def check_protected_write(raw: list[str], toks: list[str]) -> None:
+    """Shell writes to docs/SPEC.md (frozen) or feature_list.json (passes are human-only): a
+    write command naming the file, an in-place editor (`sed -i`, `perl -pi`), or a redirection
+    into it. `git log --grep=rename -- docs/SPEC.md` is a read and stays allowed."""
+    hit = False
+    for i, t in enumerate(raw):
+        if re.fullmatch(r"\d*>>?", t) and i + 1 < len(raw) and PROTECTED_FILES_RE.search(raw[i + 1]):
+            hit = True
+        elif re.fullmatch(r"\d*>>?\S+", t) and PROTECTED_FILES_RE.search(t):
+            hit = True
+    if toks and any(PROTECTED_FILES_RE.search(t) for t in toks[1:]):
+        exe = exe_name(toks[0])
+        low = [t.lower() for t in toks[1:]]
+        if exe in WRITE_CMDS \
+                or (exe == "sed" and any(t == "-i" or t.startswith(("-i", "--in-place")) for t in low)) \
+                or (exe == "perl" and any(re.fullmatch(r"-\w*i\w*", t) for t in low)):
+            hit = True
+    if hit:
+        block("BLOCKED: a shell command that writes docs/SPEC.md (frozen) or feature_list.json "
+              "(passes are human-only). Propose the change to the human instead (OPS-002).")
 
 
 def check_dynamic(raw: list[str]) -> None:
@@ -430,9 +463,23 @@ def check_git(args: list[str]) -> None:
     if any(c.lower().startswith("alias.") for c in configs):
         block("BLOCKED: 'git -c alias.*' defines a one-shot alias that can run any Git write "
               "(OPS-002).")
+    unsafe = [c for c in configs if not GIT_SAFE_CONFIG_RE.match(c)]
+    if unsafe:
+        block("BLOCKED: 'git -c %s' can run a helper program (pager, editor, ssh, diff/textconv "
+              "driver, hooks, ...). Only display settings are allowed with -c (OPS-002 A4)." % unsafe[0])
+    lrest = [r.lower() for r in rest]
+    bad = [r for r in lrest if r.split("=", 1)[0] in GIT_FORBIDDEN_OPTS or r.startswith("--output")]
+    if sub == "grep":
+        bad += [r for r in rest if re.fullmatch(r"-[A-Za-z]*O\S*", r)]
+    if bad:
+        block("BLOCKED: 'git %s %s' writes a file or runs a helper program (--output, --ext-diff, "
+              "--textconv, grep -O, ...). Not allowed for Claude (OPS-002 A4)." % (sub, bad[0]))
+    if sub == "reflog":
+        if not rest or lrest[0] in ("show", "list", "exists") or rest[0].startswith("-"):
+            return
+        _git_block("reflog " + rest[0])
     if sub == "" or sub in GIT_READONLY:
         return
-    lrest = [r.lower() for r in rest]
     if sub == "branch":
         listing = "--list" in lrest or "-l" in lrest
         if _list_form_ok(rest, BRANCH_FLAGS, BRANCH_VALUE_FLAGS, listing):
@@ -447,6 +494,10 @@ def check_git(args: list[str]) -> None:
     elif sub == "config":
         reads = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l"}
         flags = [r.split("=", 1)[0] for r in lrest if r.startswith("-")]
+        words = [r for r in lrest if not r.startswith("-")]
+        if words[:1] in (["get"], ["list"]) and not any(
+                f in ("--add", "--replace-all", "--unset", "--unset-all", "--edit", "-e") for f in flags):
+            return  # git 2.46+ `git config get/list`
         if any(f in reads for f in flags) and all(f in CONFIG_READ_FLAGS for f in flags):
             return
     elif sub == "stash":
@@ -471,7 +522,11 @@ def check_gh(args: list[str]) -> None:
         if not t.startswith("-"):
             words.append(t.lower())
         i += 1
-    if any(a in ("--help", "-h", "--version") for a in args):
+    help_flags = ("--help", "-h", "--version")
+    if any(a in help_flags for a in args) and all(a in help_flags or not a.startswith("-") for a in args) \
+            and len(words) <= 3:
+        return  # `gh pr merge --help`; not `gh pr merge 3 --squash --help` or `--body --help`
+    if words[:1] == ["help"]:
         return
     if words[:1] == ["api"]:
         check_gh_api(args[args.index(next(a for a in args if a.lower() == "api")) + 1:])

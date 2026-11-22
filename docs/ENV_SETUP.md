@@ -53,7 +53,7 @@ MCP の 4 つの設定（2026-11-22 OPS-002 で整理・Codex R2 で更新）: �
 3. `harness/SESSION_HANDOFF_TEMPLATE.md` を埋める。人間が Git 操作・PR 公開を行い、Codex が対象 SHA と実差分を独立レビューする。PR 前のローカルレビューは未コミット差分も明記。
 4. Claude が指摘を修正し、対象の検証を再実行。人間が Local Server・実機・G4 を判断する。
 
-PR 本文は `.github/pull_request_template.md`。Grok は任意であり、未実施でも通常のサイクルを止めない。プラグイン間の自動受け渡し、有料 API、定期実行、GitHub 自動レビューはこの整備では有効化していない。
+PR 本文は `.github/pull_request_template.md`。Grok は企画のときに伏せた要約で批評する（標準で行い、オーナーは飛ばせる）。実装とレビューのサイクルは Grok なしでも止まらない。プラグイン間の自動受け渡し、有料 API、定期実行、GitHub 自動レビューはこの整備では有効化していない。
 
 ## 環境整備時の証拠（2026-11-22）
 

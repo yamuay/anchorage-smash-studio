@@ -33,7 +33,9 @@
 
 **注意（自己レビューの禁止との関係）:** Codex が設計の下書きも担当すると、「設計したモデルがレビューもする」形になる。そこで Codex のレビューでは、設計の下書きを渡さず、新しいセッションで差分と仕様だけを読ませる（今の HANDOFF「レビューは独立させる」の考え方をそのまま使う）。それでも同じモデルなので完全には独立しない。この限界はレビュー記録に書く。
 
-## 3. ファイルごとの変更案（before / after・未適用）
+## 3. ファイルごとの変更案（before / after）
+
+> **履歴（HISTORICAL）:** この章は起案時の案。実際に反映した文面は各ファイルが正本で、Codex/Grok の起動のしかた・Grok に渡す範囲はその後の Codex R2/A4 を受けて変わっている（起動スクリプト経由・伏せた要約だけ）。
 
 ### 3.1 HANDOFF.md
 
@@ -119,7 +121,9 @@ after:
 ```
 「Agent concurrency」の段落に「`/team-cycle` は Grok → Codex → Claude を 1 つずつ順に動かす（同時に 2 つまでのルールを守る）」を足す。「Automation boundary」の「Start with manual PR-based handoff」は「`/team-cycle` による CLI 経由の受け渡しを使ってよい（人間の停止点は残す）」に変える。
 
-## 4. `/team-cycle <ID>` の流れ（案・未作成）
+## 4. `/team-cycle <ID>` の流れ（起案時の案）
+
+> **履歴（HISTORICAL）:** 現在の手順は `.claude/commands/team-cycle.md` が正本。下の表の `codex exec ...` の直接起動や `review` サブコマンドは使わない。
 
 | # | 担当 | やること | 出力 | 止まる条件 |
 |---|---|---|---|---|
@@ -135,6 +139,8 @@ after:
 `passes:true`・自動マージ・PUBLIC・課金や広告の有効化は、どの段階でも行わない。
 
 ## 5. 安全の設計
+
+> **履歴（HISTORICAL）:** 現在の安全策は `.claude/README.md`・`docs/ENV_SETUP.md` が正本（git/gh の読み取り許可リスト、Codex/Grok は起動スクリプト経由のみ、guard は柵であって安全の境界ではない）。
 
 1. **Codex は読み取り専用。** 必ず `--sandbox read-only` を付けて起動する。Codex にはファイルを書かせない（レビュー結果の保存は Claude が原文のまま行う）。
 2. **Grok は書き込みと承認なしの実行をオフにする。** `--always-approve` は使わない。`-p` の 1 回の質問だけにし、`--deny` でファイル書き込み・シェルを止める。リポジトリのフォルダでは起動しない（空の作業用フォルダで起動する）。

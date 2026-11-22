@@ -5,13 +5,16 @@
 
 .DESCRIPTION
   Pins: model gpt-6.2-sol, `-s read-only`, `--ephemeral`, project directory = this repository,
-  prompt on stdin from a file OUTSIDE the repository, a unique per-attempt result/log path OUTSIDE
-  the repository, and a child environment without CODEX_HOME (so no alternative Codex config is
-  loaded). Codex's MCP tools come from .codex/config.toml (read-only enabled_tools only).
-  Writes nothing inside the repository. Prints a JSON summary (paths, exit code, SHA-256 hashes).
+  prompt on stdin from a file OUTSIDE the repository, and a child environment without CODEX_HOME.
+  Each FeatureId+Attempt can be reserved only once (exclusive reservation file); every run gets a
+  fresh GUID directory outside the repository for result/stdout/stderr. User-level MCP servers in
+  ~/.codex/config.toml are switched off for the run; an MCP definition the script cannot parse
+  makes it stop (fail closed). Writes nothing inside the repository. Prints a JSON summary.
+  This is a fence against mistakes, not a security boundary: anyone who can edit this file can
+  change it, so changes to it must be reviewed.
 
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-codex-review.ps1 -FeatureId OPS-002 -Attempt 4 -PromptFile C:\Users\me\AppData\Local\Temp\codex_prompt_OPS-002_a4.txt
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-codex-review.ps1 -FeatureId OPS-002 -Attempt 4 -PromptFile C:\Users\me\AppData\Local\Temp\codex_prompt_OPS-002_A4.txt
 #>
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^[A-Z]+(-[A-Z0-9]+)+$')][string]$FeatureId,
@@ -21,59 +24,77 @@ param(
   [string]$Model = 'gpt-6.2-sol'
 )
 $ErrorActionPreference = 'Stop'
-
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path.TrimEnd('\')
-function Test-Inside([string]$path, [string]$dir) {
-  $p = [IO.Path]::GetFullPath($path).TrimEnd('\')
-  return ($p -eq $dir) -or $p.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)
-}
+. (Join-Path $PSScriptRoot 'launcher-common.ps1')
+$repo = Get-RepoRoot $PSScriptRoot
 
 if ($Model -ne 'gpt-6.2-sol') { throw "Model is pinned to gpt-6.2-sol (owner decision 2026-11-22). Change this script, not the call." }
 if (-not (Test-Path -LiteralPath $PromptFile -PathType Leaf)) { throw "PromptFile not found: $PromptFile" }
 $PromptFile = (Resolve-Path -LiteralPath $PromptFile).Path
-if (Test-Inside $PromptFile $repo) { throw "PromptFile must be outside the repository: $PromptFile" }
+Assert-Outside $PromptFile $repo 'PromptFile'
 $OutDir = [IO.Path]::GetFullPath($OutDir)
-if (Test-Inside $OutDir $repo) { throw "OutDir must be outside the repository: $OutDir" }
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+[void][IO.Directory]::CreateDirectory($OutDir)
+Assert-Outside $OutDir $repo 'OutDir'
+
+# one reservation per FeatureId + attempt, never reused (Codex A4 #10)
+$reservation = Join-Path $OutDir ("{0}-A{1}.reserved" -f $FeatureId, $Attempt)
+try { New-ExclusiveFile $reservation ([Text.Encoding]::UTF8.GetBytes((Get-Date -Format o))) }
+catch { throw "Attempt $FeatureId-A$Attempt was already reserved ($reservation). Use the next attempt number (cap 4)." }
+$run = New-RunDirectory $OutDir ("{0}_A{1}" -f $FeatureId, $Attempt)
+$result = Join-Path $run 'result.md'; $log = Join-Path $run 'stdout.log'; $err = Join-Path $run 'stderr.log'
 
 $codex = Get-ChildItem -Path (Join-Path $env:USERPROFILE '.cursor\extensions') -Filter codex.exe -Recurse -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -match 'openai\.chatgpt-[^\\]+\\bin\\windows-x86_64\\codex\.exe$' } |
   Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $codex) { throw 'codex.exe not found under ~/.cursor/extensions/openai.chatgpt-*/bin/windows-x86_64/' }
 
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$base = Join-Path $OutDir ("{0}_attempt{1}_{2}" -f $FeatureId, $Attempt, $stamp)
-$result = "$base.md"; $log = "$base.log"; $err = "$base.stderr.log"
-foreach ($f in @($result, $log, $err)) { if (Test-Path -LiteralPath $f) { throw "Refusing to overwrite $f" } }
-
-# controlled child environment
-Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
-
-# user-level MCP servers (e.g. playwright, node_repl in ~/.codex/config.toml) are switched off for
-# this run; only the project servers from .codex/config.toml (read-only tools) remain
+# switch off user-level MCP servers; fail closed on definitions this parser does not understand (A4 #5)
 $projectServers = @('Roblox_Studio', 'blender', 'clusterControl')
 $userConfig = Join-Path $env:USERPROFILE '.codex\config.toml'
 $disable = @()
 if (Test-Path -LiteralPath $userConfig) {
-  $names = Select-String -LiteralPath $userConfig -Pattern '^\[mcp_servers\.([A-Za-z0-9_-]+)\]\s*$' |
-    ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
-  foreach ($n in $names) { if ($projectServers -notcontains $n) { $disable += @('-c', "mcp_servers.$n.enabled=false") } }
+  $names = @()
+  foreach ($line in Get-Content -LiteralPath $userConfig -Encoding UTF8) {
+    $t = $line.Trim()
+    if ($t -match '^\[\s*mcp_servers\s*\.\s*(?:"([^"]*)"|''([^'']*)''|([A-Za-z0-9_-]+))\s*\]$') {
+      $n = @($Matches[1], $Matches[2], $Matches[3]) | Where-Object { $_ } | Select-Object -First 1
+      if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
+      $names += $n
+    } elseif ($t -match '^\[\s*mcp_servers\s*\.') {
+      continue  # sub-table such as [mcp_servers.x.tools.y] or [mcp_servers.x.env]
+    } elseif ($t -match '^\[\s*mcp_servers\s*\]$' -or $t -match '^mcp_servers\s*[.=]') {
+      throw "Unsupported MCP definition form in ${userConfig}: '$t'. Stopping (fail closed)."
+    }
+  }
+  foreach ($n in ($names | Sort-Object -Unique)) {
+    if ($projectServers -notcontains $n) { $disable += @('-c', "mcp_servers.$n.enabled=false") }
+  }
 }
+
+# controlled child environment
+Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 
 $argList = @('exec', '-m', $Model, '-s', 'read-only', '--ephemeral') + $disable +
   @('-C', "`"$repo`"", '-o', "`"$result`"", '-')
 $headSha = (& git -C $repo rev-parse HEAD) 2>$null
-$p = Start-Process -FilePath $codex.FullName -ArgumentList $argList -WorkingDirectory $repo `
-  -RedirectStandardInput $PromptFile -RedirectStandardOutput $log -RedirectStandardError $err `
-  -NoNewWindow -Wait -PassThru
+$exit = $null
+try {
+  $p = Start-Process -FilePath $codex.FullName -ArgumentList $argList -WorkingDirectory $repo `
+    -RedirectStandardInput $PromptFile -RedirectStandardOutput $log -RedirectStandardError $err `
+    -NoNewWindow -Wait -PassThru
+  $exit = $p.ExitCode
+} catch {
+  $exit = -1
+  Set-Content -LiteralPath (Join-Path $run 'launcher-error.txt') -Value $_.ToString() -Encoding UTF8
+}
 
-function Get-Sha([string]$f) { if (Test-Path -LiteralPath $f) { (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower() } else { $null } }
 [ordered]@{
-  feature_id = $FeatureId; attempt = $Attempt; model = $Model; sandbox = 'read-only'
+  feature_id = $FeatureId; attempt = $Attempt; reservation = $reservation; run_dir = $run
+  model = $Model; sandbox = 'read-only'
   disabled_user_mcp_servers = @($disable | Where-Object { $_ -ne '-c' })
   head = $headSha; codex = $codex.FullName; prompt_file = $PromptFile; prompt_sha256 = (Get-Sha $PromptFile)
-  exit_code = $p.ExitCode
+  exit_code = $exit
   result = $result; result_sha256 = (Get-Sha $result)
   log = $log; log_sha256 = (Get-Sha $log); stderr = $err; stderr_sha256 = (Get-Sha $err)
+  missing = @(@($result, $log, $err) | Where-Object { -not (Test-Path -LiteralPath $_) })
 } | ConvertTo-Json
-exit $p.ExitCode
+exit $exit

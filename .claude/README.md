@@ -2,6 +2,18 @@
 
 Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM_WORKFLOW.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`) into things Claude Code can run or is blocked from doing. It adds no authority: the human still owns Git writes, G4, merge and PUBLIC.
 
+## What the guard is (and is not)
+
+**`hooks/guard.py` is a fence against accidental mistakes, not a security boundary.** It reads the text of a command and cannot see what an interpreter, a script file or a modified launcher will do. Three Codex reviews in OPS-002 kept finding new ways around it; that is expected for a text check. The real protection is:
+
+1. `settings.json` `deny`/`ask` (Claude Code's own permission layer) and **not running Claude in an auto-approve / bypass permission mode** for this repo;
+2. **GitHub branch protection on `main`** (PR + review required, no direct push) - an owner setting;
+3. the **human** doing every commit, push, PR, merge, G4 and PUBLIC (HANDOFF table D), after reading the diff - including any change to `.claude/` or `scripts/run-*.ps1`.
+
+Known routes the guard does not close: an interpreter or script running git/gh/codex/grok (`py -c "os.system('git push')"`, `node x.js`, `powershell -File any.ps1`), edits to the launcher scripts or the guard itself, a command name built in a variable when no protected tool name appears in the text, arguments fed through `xargs`, `env -S "..."`, downloaded binaries.
+
+Note: `settings.json` also denies every `git tag` and `gh release` command (second layer); use `git for-each-ref refs/tags` or `gh api repos/<o>/<r>/releases` to read them.
+
 ## Enforced (not just requested)
 
 | Rule | Where | Layer |
@@ -20,7 +32,7 @@ Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM
 | Studio MCP: read-only tools (`list_roblox_studios`, `get_studio_state`, console, tree/script read, `screen_capture`, skills) are allowed; `execute_luau`, `multi_edit`, `start_stop_play`, `save_place`, `upload_image`/`store_image`, `insert_asset`, `generate_*` always ask | `settings.json` allow/ask | permission |
 | Blender MCP: `get_addon_status`, `get_scene_info`, `look` are allowed; `execute_blender_code` (includes FBX export), `import_asset`, `search_assets`, `generate_3d`, `generate_gaussian_world` always ask | `settings.json` allow/ask | permission |
 
-Limits: the hook is a text check, not a sandbox. It undoes `\`/backtick line continuations, cmd `^` escapes and bash `$'...'`, checks every reading of backticks (bash substitution / PowerShell escape) and backslashes (Windows path / bash escape), turns quoted text with spaces into one placeholder token, treats `&& || ; | & ( ) { }` and backticks as boundaries, splits attached redirections (`git>out push`), strips prefixes with their options (`env -i`, `sudo -E -u x`, `command -p`, `time -p`, `start /b`, `if`/`then`/`do`/`!`, `$x =`), skips `gh -R/--repo/--hostname` values, compares program names without `.exe/.cmd/.bat`, and opens `bash`/`sh`/`cmd`/`powershell`/`pwsh` wrappers (options before `-c`/`/c`/`-Command`, quoted full paths, several per line, but not wrapper words inside quoted text) and `iex`/`Invoke-Expression` (nested up to 3 levels). Not caught (checked 2026-11-22): an interpreter or script file running git (`py -c "os.system('git push')"`, `node x.js`, `powershell -File any.ps1` - including edits to the launcher scripts themselves, which review must catch), a command name built in a variable when no protected tool name appears in the text, arguments fed by `xargs`, `env -S "..."`, downloaded binaries. `permissions.deny` is the second layer and review of the diff is the third. The hook fails open on its own errors. Run `py -3 .claude/hooks/test_guard.py` after changing it.
+Limits: see "What the guard is (and is not)" above. Parsing details: it undoes `\`/backtick line continuations, cmd `^` escapes and bash `$'...'`, checks every reading of backticks and backslashes, keeps quoted text with spaces as one placeholder token, treats `&& || ; | & ( ) { }` and backticks as boundaries, splits attached redirections, strips prefixes with their options (`env -i`, `sudo -E -u x`, `command -p`, `time -p`, `start /b`, `if`/`then`/`do`/`!`, `$x =`), skips `gh -R/--repo/--hostname` values, compares program names without `.exe/.cmd/.bat`, opens `bash`/`sh`/`cmd`/`powershell`/`pwsh` wrappers and `iex` (nested up to 3 levels), refuses git options that write files or run helpers (`--output`, `--ext-diff`, `--textconv`, `grep -O`, `reflog expire/delete`, `-c` other than display settings), and accepts gh `--help` only as a plain help call. The hook fails open on its own errors. Run `py -3 .claude/hooks/test_guard.py` after changing it.
 
 ## Roles in this repo
 

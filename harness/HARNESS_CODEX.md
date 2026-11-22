@@ -4,7 +4,7 @@
 
 ## 開始
 
-1. `HANDOFF.md`・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・対象 feature・直近の `progress.md` を読む。
+1. `HANDOFF.md`・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・対象 feature を読む。`progress.md` の主張（PASS など）は判断の根拠にしない（実装者の自己申告のため。OPS-002）。Claude が `/team-cycle` で起動した場合は、指示文が示す差分とダイジェストだけを対象にし、最初の行にレビューした対象の SHA-256 を書く。
 2. `harness/SESSION_HANDOFF_TEMPLATE.md` による対象 ID、承認範囲、base/head SHA、未コミット差分、証拠を確認。過去の `latest.json` を今回の合格根拠にしない。
 3. PR があれば実際の PR 差分を読む。ローカルでは `git status --short`、`git diff <base>...<head>`、`git diff`、`git diff --cached` と未追跡ファイルを確認する。base/head は引き継ぎの値に置き換える。対象が曖昧なら判定を保留し、確認できる範囲を記す。
 4. 実装者の説明だけで判断せず、周辺コードと呼出元も確認。レビュー中は実装ファイルを編集しない。自身が作った変更は別のレビュー担当へ渡す。
@@ -23,7 +23,7 @@
 
 `docs/REVIEW_YYYY-MM-DD_<ID>.md` に、対象 SHA、範囲、重大度、ファイル・行、再現条件、影響、具体的な修正案、検証不足を書く。指摘なしでも未実施テストを明記する。
 
-既存形式の `review_feedback/latest.json` を更新する場合、`schema.json` は **JSON Schema ではなくサンプル**として使う。`git_ref` を実際の SHA にし、作業差分を含む場合は明記する。`blocker / major / minor / nit` を用い、blocking 指摘がある間は `overall: fail`、証拠不足は `pending` または `conditional`。`handoff_to_claude` に対象と再検証を記す。
+Codex はファイルを書かない。結果の保存（`review_feedback/` と `latest.json`）は Claude が原文のまま行う（`/team-cycle`）。人間が Codex を起動して手で保存する場合も含め、既存形式の `review_feedback/latest.json` を更新するときは、`schema.json` は **JSON Schema ではなくサンプル**として使う。`git_ref` を実際の SHA にし、作業差分を含む場合は明記する。`blocker / major / minor / nit` を用い、blocking 指摘がある間は `overall: fail`、証拠不足は `pending` または `conditional`。`handoff_to_claude` に対象と再検証を記す。
 
 テストは **PASS / FAIL / NOT RUN**。Rojo build、Studio MCP、Local Server 2〜4 人、スマホ実機を分ける。build は型検査でもゲーム受入でもない。Studio MCP は接続と読み取りだけを行い、Play 実行は Claude / 人間へ引き継ぐ。
 
