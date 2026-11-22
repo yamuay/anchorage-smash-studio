@@ -286,6 +286,22 @@ local function buildSpawn(ctx, root)
 	return spawn
 end
 
+-- GYM-102（3b）: 躯体のパーツに写真素材の MaterialVariant を重ねる（GymPlan.SHELL_VARIANTS）。すでに variant があるもの（柱）は触らない
+local function applyVariants(model)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") and d.MaterialVariant == "" then
+			for _, rule in ipairs(GymPlan.SHELL_VARIANTS) do
+				if (rule.pattern and string.find(d.Name, rule.pattern)) or (rule.material and d.Material == rule.material) then
+					d.MaterialVariant = rule.variant
+					local k, c = GymPlan.VARIANT_TINT_LIFT, d.Color
+					d.Color = Color3.new(1 - (1 - c.R) * (1 - k), 1 - (1 - c.G) * (1 - k), 1 - (1 - c.B) * (1 - k))
+					break
+				end
+			end
+		end
+	end
+end
+
 -- parent: SmashWorld。戻り値: GymShell の Model
 function GymShell.build(parent)
 	local ctx = { origin = Config.GYM_PLAN.ORIGIN }
@@ -296,6 +312,7 @@ function GymShell.build(parent)
 	buildFacade(ctx, model)
 	buildPartitions(ctx, model)
 	buildCeilings(ctx, model)
+	applyVariants(model)
 	model.Parent = parent
 	buildSpawn(ctx, parent)
 	local n = 0

@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GYM-102（3b）— 写真素材の質感（CC0・アップロードあり）— Claude 2026-11-23
+
+> オーナー「おすすめで進めて」（2026-11-23 08:46 JST）＝ ambientCG の写真素材をダウンロードし、Roblox へアップロードする案。ブランチ `claude/gym-102`。
+
+- **素材**: ambientCG（CC0・1K-JPG）`Fabric036`（リングのキャンバス）・`Leather035D`（革。ベージュをグレーに変換）・`Fabric082A`（床のシート）・`PaintedPlaster017`（塗装の壁）・`Concrete034`（天井）。`assets/textures/gym/<名前>/` に albedo・normal（NormalGL）・roughness。出典と `rbxassetid` は `assets/manifest.json`。
+- **アップロード**: `upload_image`（一時ローカル HTTP・127.0.0.1・終了後に停止）で 15 枚。写真の明るさ（平均約 185）のままだと Part.Color と掛け合わさって暗くなったので、albedo 5 枚を平均約 238 に明るくして再アップロード（計 20 枚。最初の albedo 5 枚は使っていない）。MaterialService に MaterialVariant 5 つ（GymRingCanvas・GymLeather・GymFloorTarp・GymPaintedWall・GymCeiling）。`save_place` version **75**・プレース名と体験名を `SMASH STUDIO v0.1 r75` に更新（200）。
+- **コード**: `GymPlan.SHELL_VARIANTS`（床・天井・塗り壁）と `VARIANT_TINT_LIFT = 0.28`（写真を重ねると色が濃く見えるので、図面の色に見えるよう少し白へ寄せる）・`PROP_MATERIALS` にキャンバス・革の variant（サンドバッグ・台座・パッド・マシンの座面）。床は Plastic＋GymFloorTarp に変更。`MaterialCatalog` に 5 つの名前。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 各パーツに variant が当たっていることを確認。試合カメラとリングの近くから画面キャプチャ（キャンバスの織り目・サンドバッグの革・塗り壁のむら）。
+- **NOT RUN**: スマホ実機の FPS と見え方（人間）。
+- **未コミットのまま残る Studio 側の変更**: なし（MaterialService は place に保存済み）。
+
 ## GYM-102（3a）— アップロードなしの質感と照明 — Claude 2026-11-23
 
 > オーナー「再起動しました。進めてください」（2026-11-23 08:40 JST・コーディネーター経由「試し遊びを待たずに段階3へ」）。ブランチ `claude/gym-102`（GYM-101 のブランチ `claude/project-thread-25593k` から）。
