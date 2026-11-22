@@ -59,6 +59,19 @@ for name, cmd in [
     ("quoted git path with space", '"C:/Program Files/Git/cmd/git.exe" commit -m x'),
     ("gh via bash -c", 'bash -c "gh pr merge 3"'),
     ("powershell -Command wrapper", 'powershell -NoProfile -Command "git push"'),
+    # gh api implicit methods (Codex review 2026-11-22)
+    ("gh api implicit POST -f", "gh api repos/example/repo/issues -f title=test"),
+    ("gh api implicit POST -F", "gh api repos/example/repo/issues -F title=test"),
+    ("gh api implicit POST --raw-field", "gh api repos/a/b/issues --raw-field title=test"),
+    ("gh api implicit POST --field=", "gh api repos/a/b/issues --field=title=test"),
+    ("gh api attached -ftitle=x", "gh api repos/a/b/issues -ftitle=x"),
+    ("gh api --input", "gh api repos/a/b/issues --input body.json"),
+    ("gh api -XPOST", "gh api repos/a/b/issues -XPOST"),
+    ("gh api --method=DELETE", "gh api repos/a/b/issues/1 --method=DELETE"),
+    ("gh api PATCH", "gh api repos/a/b/issues/1 -X PATCH"),
+    ("gh api graphql", "gh api graphql -f query=mutation"),
+    ("gh api graphql, bare", "gh api graphql"),
+    ("gh api after other flags", "gh api -H Accept:x repos/a/b/issues -f title=t"),
 ]:
     check("block: " + name, run(sh(cmd)), 2)
 check("block: PowerShell gh pr create", run(sh("gh pr create", "PowerShell")), 2)
@@ -72,6 +85,9 @@ for name, cmd in [
     ("echo mentioning git commit", 'echo "do not run git commit here"'),
     ("gh pr view", "gh pr view 1"),
     ("gh api GET", "gh api repos/a/b/pulls/1"),
+    ("gh api explicit GET", "gh api repos/a/b/issues -X GET"),
+    ("gh api explicit GET with query field", "gh api repos/a/b/issues -X GET -f state=open"),
+    ("gh api with jq/header flags", "gh api repos/a/b/pulls/1 -H Accept:x -q .title"),
     ("rojo build", "rojo build -o build/x.rbxl"),
     ("echo with quoted git commit", 'echo "git commit and git push"'),
     ("grep for git commit text", 'grep -rn "git commit" docs'),
@@ -88,9 +104,23 @@ w = lambda path, **k: {"tool_name": "Write", "tool_input": dict(file_path=path, 
 check("block: write in repo on main", run(w(os.path.join(tmp, "a.txt"), content="x"), tmp), 2)
 subprocess.run(["git", "-C", tmp, "switch", "-q", "-c", "feat/x"], check=True)
 check("allow: write in repo on feature branch", run(w(os.path.join(tmp, "a.txt"), content="x"), tmp), 0)
-check("block: passes true (Write)", run(w(os.path.join(tmp, "feature_list.json"), content='{"passes": true}'), tmp), 2)
-check("block: passes true (Edit)", run({"tool_name": "Edit", "tool_input": {"file_path": os.path.join(tmp, "feature_list.json"), "new_string": '"passes":true'}}, tmp), 2)
-check("allow: passes false", run(w(os.path.join(tmp, "feature_list.json"), content='{"passes": false}'), tmp), 0)
+fl = os.path.join(tmp, "feature_list.json")
+FL = '{\n  "items": [\n    {"id": "A-1", "passes": false},\n    {"id": "A-2", "passes": false},\n    {"id": "A-3", "passes": true}\n  ]\n}\n'
+with open(fl, "w", encoding="utf-8", newline="") as f:
+    f.write(FL.replace("\n", "\r\n"))  # CRLF like the real file
+ed = lambda **k: {"tool_name": "Edit", "tool_input": dict(file_path=fl, **k)}
+check("block: passes true (Write, whole file)", run(w(fl, content=FL.replace('"A-1", "passes": false', '"A-1", "passes": true')), tmp), 2)
+check("block: passes true (Edit, key included)", run(ed(old_string='"A-1", "passes": false', new_string='"A-1", "passes": true'), tmp), 2)
+check("block: value-only Edit false->true (Codex repro)", run(ed(old_string="false", new_string="true", replace_all=True), tmp), 2)
+check("block: value-only Edit, first match only", run(ed(old_string="false", new_string="true"), tmp), 2)
+check("block: MultiEdit sets passes true", run({"tool_name": "MultiEdit", "tool_input": {"file_path": fl, "edits": [
+    {"old_string": '"A-1"', "new_string": '"A-1b"'}, {"old_string": '"A-1b", "passes": false', "new_string": '"A-1b", "passes": true'}]}}, tmp), 2)
+check("block: new item with passes true", run(ed(old_string='{"id": "A-2", "passes": false}', new_string='{"id": "A-2", "passes": false}, {"id": "A-9", "passes": true}'), tmp), 2)
+check("block: edit that cannot be applied", run(ed(old_string="zzz-not-there", new_string="true"), tmp), 2)
+check("block: edit that breaks JSON", run(ed(old_string='"items": [', new_string='"items": ['+"{"), tmp), 2)
+check("allow: unrelated edit while another id is already true", run(ed(old_string='"A-2", "passes": false', new_string='"A-2", "title": "x", "passes": false'), tmp), 0)
+check("allow: add a new item with passes false", run(ed(old_string='{"id": "A-2", "passes": false}', new_string='{"id": "A-2", "passes": false}, {"id": "A-9", "passes": false}'), tmp), 0)
+check("allow: Write unchanged passes", run(w(fl, content=FL), tmp), 0)
 check("allow: write outside repo", run(w(os.path.join(tempfile.gettempdir(), "zz_guard_test.txt"), content="x"), tmp), 0)
 check("allow: garbage stdin (fail open)", run("not json"), 0)
 

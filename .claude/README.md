@@ -7,9 +7,9 @@ Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM
 | Rule | Where | Layer |
 |---|---|---|
 | No Edit/Write in this repo while on `main`/`master`/detached | `hooks/guard.py` | hook |
-| `feature_list.json` cannot receive `"passes": true` | `hooks/guard.py` | hook |
+| No item in `feature_list.json` may become `passes:true` (the Edit/MultiEdit/Write is applied to the file in memory and compared per id; value-only edits like `false`->`true` are caught; unverifiable edits are refused) | `hooks/guard.py` | hook |
 | No `git commit/push/merge/rebase/reset/tag/checkout/switch/...`; `git branch` only read-only | `hooks/guard.py`, `settings.json` deny | hook + permission |
-| No `gh pr create/merge/edit/close/review/comment`, `gh issue ...`, `gh release`, `gh api` writes | `hooks/guard.py`, `settings.json` deny | hook + permission |
+| No `gh pr create/merge/edit/close/review/comment`, `gh issue ...`, `gh release`; `gh api` unless it is a plain GET (`-f`/`-F`/`--field`/`--input` imply POST, GraphQL is refused) | `hooks/guard.py`, `settings.json` deny | hook + permission |
 | `docs/SPEC.md` (frozen) and `.env*` are not editable/readable | `settings.json` deny | permission |
 | `open_cloud_invoke` (Roblox Open Cloud) always asks | `settings.json` ask | permission |
 

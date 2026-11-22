@@ -88,15 +88,63 @@ def check_write(data: dict) -> None:
 
     rel = os.path.relpath(path, root).replace("\\", "/")
     if rel == "feature_list.json":
-        text = ti.get("content") or ti.get("new_string") or ""
-        for e in ti.get("edits") or []:
-            text += "\n" + (e.get("new_string") or "")
-        if re.search(r'"passes"\s*:\s*true', text):
-            block(
-                "BLOCKED: feature_list.json must keep passes:false until the human has "
-                "completed the required Play acceptance (HANDOFF.md / AGENTS.md). "
-                "Propose the change to the human instead."
-            )
+        try:
+            check_passes(path, ti)
+        except SystemExit:
+            raise
+        except Exception as e:  # cannot verify -> do not allow
+            block("BLOCKED: could not verify this feature_list.json edit (%s). "
+                  "passes:true is human-only; make the edit smaller or ask the human." % e)
+
+
+def _passes_map(text: str):
+    try:
+        d = json.loads(text)
+        return {str(i.get("id")): i.get("passes") for i in d.get("items", []) if isinstance(i, dict)}
+    except Exception:
+        return None
+
+
+def _is_true(v) -> bool:
+    return v is True or str(v).strip().lower() == "true"
+
+
+def check_passes(path: str, ti: dict) -> None:
+    """Apply the edit to the current file in memory and refuse if any item's `passes`
+    becomes true (value-only edits like false->true with replace_all are caught)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            before = f.read().replace("\r\n", "\n")
+    except FileNotFoundError:
+        before = ""
+    if "content" in ti:  # Write
+        after = ti["content"].replace("\r\n", "\n")
+    else:  # Edit / MultiEdit
+        edits = ti.get("edits") or [ti]
+        after = before
+        for e in edits:
+            old = (e.get("old_string") or "").replace("\r\n", "\n")
+            new = (e.get("new_string") or "").replace("\r\n", "\n")
+            if old == "" and not after.strip():
+                after = new
+                continue
+            if old == "" or old not in after:
+                block("BLOCKED: cannot apply this feature_list.json edit to the current file "
+                      "to verify `passes` (old_string not found or empty).")
+            after = after.replace(old, new) if e.get("replace_all") else after.replace(old, new, 1)
+    after_map = _passes_map(after)
+    if after_map is None:
+        block("BLOCKED: feature_list.json would not be valid JSON after this edit, so "
+              "`passes` cannot be verified.")
+    before_map = _passes_map(before) or {}
+    newly_true = [k for k, v in after_map.items() if _is_true(v) and not _is_true(before_map.get(k))]
+    if newly_true:
+        block(
+            "BLOCKED: this edit would set passes:true for %s. feature_list.json must keep "
+            "passes:false until the human has completed the required Play acceptance "
+            "(HANDOFF.md / AGENTS.md). Propose the change to the human instead."
+            % ", ".join(newly_true[:5])
+        )
 
 
 TOOLS_QUOTED_PATH = ("git", "git.exe", "gh", "gh.exe")
@@ -187,10 +235,48 @@ def check_text(cmd: str, depth: int) -> None:
                     "publication is the human's (HANDOFF.md table D). Draft the text "
                     "(see /pr-draft) and let the human submit it." % pair
                 )
-            if args[:1] == ["api"] and re.search(
-                r"(-X|--method)[ =]*(POST|PUT|PATCH|DELETE)", cmd, re.I
-            ):
-                block("BLOCKED: gh api write calls are human-only (HANDOFF.md table D).")
+            if args[:1] == ["api"]:
+                check_gh_api(toks[toks.index("api") + 1:])
+
+
+GH_API_VALUE_FLAGS = {"-H", "--header", "-q", "--jq", "-t", "--template", "--cache",
+                      "--hostname", "-p", "--preview"}
+GH_API_BODY_FLAGS = {"-f", "-F", "--field", "--raw-field", "--input"}
+
+
+def check_gh_api(toks: list[str]) -> None:
+    """`gh api` is read-only here: effective method must be GET/HEAD. gh switches to POST
+    when any -f/-F/--field/--raw-field/--input is given, and GraphQL is always POST."""
+    method, has_body, endpoint, i = None, False, None, 0
+    while i < len(toks):
+        t = toks[i]
+        if t in ("-X", "--method"):
+            method = toks[i + 1] if i + 1 < len(toks) else ""
+            i += 2
+            continue
+        if t.startswith("--method="):
+            method = t.split("=", 1)[1]
+        elif re.fullmatch(r"-X.+", t):
+            method = t[2:]
+        elif t in GH_API_BODY_FLAGS:
+            has_body = True
+            i += 2
+            continue
+        elif t.startswith(("--field=", "--raw-field=", "--input=")) or re.fullmatch(r"-[fF].+", t):
+            has_body = True
+        elif t in GH_API_VALUE_FLAGS:
+            i += 2
+            continue
+        elif not t.startswith("-") and endpoint is None:
+            endpoint = t
+        i += 1
+    effective = (method or ("POST" if has_body else "GET")).upper()
+    if effective not in ("GET", "HEAD") or (endpoint or "").lower().strip("/") == "graphql":
+        block(
+            "BLOCKED: 'gh api' call that is not a plain read (effective method %s%s). GitHub "
+            "writes are human-only (HANDOFF.md table D); explicit GET reads are allowed."
+            % (effective, ", GraphQL" if (endpoint or "").lower().strip("/") == "graphql" else "")
+        )
 
 
 def main() -> None:
