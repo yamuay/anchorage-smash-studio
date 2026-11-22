@@ -9,7 +9,7 @@ Run the team cycle for feature ID **$ARGUMENTS** (exactly one ID). Roles and lim
 
 **Independence limits (write them into every review record):** (1) Codex may be the same model that drafted the design; (2) Claude writes the prompt; (3) a read-only Codex session can still read drafts and notes on disk. So this is a Codex review, not a fully independent one, and it never replaces G4 or human Play.
 
-**Human handback (every terminal outcome uses this, with its actual status: PASS / FAIL / STOPPED / NOT RUN):** report the attempt IDs, the reviewed SHA/diff digest, verdicts, open findings, any unreviewed Claude fixes, test results, Codex calls used (n/4), then the human-only list: commit/push (HANDOFF table D), PR (`/pr-draft <ID>`), 2-4-player Local Server, phone, G4 Play acceptance, merge, PUBLIC; Claude never sets `passes:true`.
+**Human handback (every terminal outcome uses this, with its actual status: PASS / FAIL / STOPPED / NOT RUN):** report the attempt IDs, the reviewed SHA/diff digest, verdicts, open findings, any unreviewed Claude fixes, test results, Codex calls used (n/4), then the remaining steps: commit/push and PR by Claude via `/pr-draft <ID>` (HANDOFF table D revised 2026-11-22), and the human-only list: 2-4-player Local Server, phone, G4 Play acceptance, merge, PUBLIC; Claude never sets `passes:true`.
 
 ## 0. Preflight (stop with NOT RUN -> handback if any fails)
 - `git branch --show-current` is a feature branch (not `main`/`master`/detached); record working-tree state and the base (default `main`, or the `--base` given).

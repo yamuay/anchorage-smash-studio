@@ -497,6 +497,9 @@ def check_git(args: list[str]) -> None:
         if not rest or lrest[0] in ("show", "list", "exists") or rest[0].startswith("-"):
             return
         _git_block("reflog " + rest[0])
+    if sub in ("add", "commit", "push", "switch", "checkout"):
+        check_git_feature_write(sub, rest)
+        return
     if sub == "" or sub in GIT_READONLY:
         return
     if sub == "branch":
@@ -531,6 +534,67 @@ def check_git(args: list[str]) -> None:
     _git_block(" ".join([sub] + rest[:2]))
 
 
+PROTECTED_BRANCHES = {"main", "master"}
+FEATURE_BRANCH_RE = re.compile(r"^(?!-)[A-Za-z0-9._/-]+$")
+
+
+def _require_feature_branch(what: str) -> str:
+    branch = current_branch(ROOT) if ROOT else "?"
+    if branch in PROTECTED_BRANCHES or branch in ("", "?"):
+        block("BLOCKED: 'git %s' on '%s'. Claude may commit/push only on a feature branch (never "
+              "main/master or a detached HEAD). Create one first: git switch -c <feature-branch> "
+              "(HANDOFF table D, revised 2026-11-22)." % (what, branch or "detached HEAD"))
+    return branch
+
+
+def check_git_feature_write(sub: str, rest: list[str]) -> None:
+    """HANDOFF table D revised 2026-11-22 (owner: "プルリクまでClaudeで出すようにして"): Claude may
+    create a feature branch, add, commit and push it, and open the PR. Merge, rebase, reset, tag,
+    force-push, pushing to or deleting other branches stay human-only."""
+    lrest = [r.lower() for r in rest]
+    if sub in ("switch", "checkout"):
+        create = [i for i, r in enumerate(rest) if r in ("-c", "-b", "--create")]
+        if not create or create[0] + 1 >= len(rest):
+            _git_block(sub + " " + " ".join(rest[:2]) + " (only `git switch -c <new-feature-branch>` "
+                       "is allowed)")
+        name = rest[create[0] + 1]
+        others = [r for i, r in enumerate(rest) if i not in (create[0], create[0] + 1)]
+        if name.lower() in PROTECTED_BRANCHES or not FEATURE_BRANCH_RE.match(name) or \
+                any(o.startswith("-") for o in others) or len(others) > 1:
+            _git_block("%s -c %s (new feature branch name only, optionally a start point; "
+                       "not main/master, no other options)" % (sub, name))
+        return
+    branch = _require_feature_branch(sub)
+    if sub == "add":
+        if any(r in ("-f", "--force") for r in lrest):
+            _git_block("add --force (ignored files such as .env must not be committed)")
+        return
+    if sub == "commit":
+        bad = [r for r in lrest if r.split("=", 1)[0] in ("--amend", "--no-verify", "-n", "--fixup",
+                                                          "--squash", "--reset-author")]
+        if bad:
+            _git_block("commit %s (amend/no-verify/fixup rewrite history or skip hooks)" % bad[0])
+        return
+    # push: only the current feature branch, no force, no deletes, no tags, no other refs
+    bad = [r for r in lrest if r.split("=", 1)[0] in (
+        "-f", "--force", "--force-with-lease", "--force-if-includes", "-d", "--delete", "--tags",
+        "--all", "--mirror", "--prune", "--follow-tags", "-o", "--push-option", "--no-verify",
+        "--receive-pack", "--exec")] + [r for r in rest if r.startswith("+")]
+    if bad:
+        _git_block("push %s (force/delete/tags/all/mirror are human-only)" % bad[0])
+    pos = [r for r in rest if not r.startswith("-")]
+    if len(pos) > 2:
+        _git_block("push " + " ".join(pos) + " (one remote and one branch at most)")
+    if len(pos) == 2:
+        ref = pos[1]
+        if ":" in ref or ref not in (branch, "HEAD"):
+            _git_block("push %s %s (only the current feature branch '%s' may be pushed)"
+                       % (pos[0], ref, branch))
+
+
+GH_FEATURE_WRITES = {("pr", "create"), ("pr", "edit"), ("pr", "comment")}
+
+
 def check_gh(args: list[str]) -> None:
     words, i = [], 0
     while i < len(args):
@@ -551,6 +615,14 @@ def check_gh(args: list[str]) -> None:
         check_gh_api(args[args.index(next(a for a in args if a.lower() == "api")) + 1:])
         return
     if (len(words) <= 1 and (words[:1] or [""])[0] in GH_SINGLE_READONLY) or tuple(words[:2]) in GH_READONLY:
+        return
+    if tuple(words[:2]) in GH_FEATURE_WRITES:
+        # table D revised 2026-11-22: Claude opens/updates PRs and comments (e.g. "@codex review");
+        # merge, close, review approval, ready-for-review and releases stay human-only
+        if any(a.split("=", 1)[0] in ("--base", "-B") for a in args) and \
+                any(v.lower() in PROTECTED_BRANCHES for v in args[1:] if not v.startswith("-")) and \
+                words[:2] == ["pr", "edit"]:
+            pass  # changing a PR's base to main is fine; merging is still human
         return
     block("BLOCKED: 'gh %s' is not on the read-only allowlist. Publishing or changing GitHub "
           "state (PRs, issues, releases, aliases, ...) is the human's (HANDOFF.md table D). Draft "

@@ -10,8 +10,8 @@ Current owner-reported subscriptions: Claude Max $100/month, ChatGPT/Codex $20/m
 | Concept critique | Grok (sanitized summary) | confusion/boredom risks, 2–3 alternatives, labelled as hypotheses | no code or private data sent |
 | Feasibility and design draft | Codex (read-only) | technical risks, effort, design draft, frozen-spec conflicts | no code changes |
 | Three options (S/M/L) | Claude | consolidated options, fun hypothesis, KPI, playtest | owner selects proposal; no frozen-spec changes |
-| Plan and feature branch | Claude plans; human handles Git writes | feature ID, scope, base, risks | frozen spec respected; `HANDOFF.md` table D honored |
-| Implement | Claude edits, human commits/pushes | diff, `rojo build` / existing test logs | code only on human-selected feature branch |
+| Plan and feature branch | Claude plans and creates the feature branch | feature ID, scope, base, risks | frozen spec respected; `HANDOFF.md` table D honored |
+| Implement | Claude edits, commits, pushes and opens the PR (table D revised 2026-11-22) | diff, `rojo build` / existing test logs | code only on human-selected feature branch |
 | Playtest | Roblox Studio MCP invoked by Claude where supported | log/screenshot, exact actions, PASS/FAIL/NOT RUN | never imply human-equivalent gameplay |
 | Independent PR review | Codex | comments on actual diff, severity, suggested fixes | no self-review |
 | Fix and regression | Claude | changed files, re-run evidence | no unresolved blocking finding |
@@ -92,7 +92,7 @@ Before any playtest that writes saved data (including match completion and gear 
 - **Human acceptance and merge decision:** PENDING
 
 ## Git permissions and approval
-Existing `HANDOFF.md` editor table D reserves `git commit`/`push` for the human. Claude can prepare edits, branch names, commit messages and draft PR text, but the human creates/publishes Git changes. Any future delegation requires a deliberate update to the canonical HANDOFF/Obsidian policy with explicit human consent; a new agent instruction cannot silently override it. This repository documentation PR was created via GitHub by the assistant at the user's explicit request, but does not change the standing policy for the Cursor workflow.
+`HANDOFF.md` table D was revised on 2026-11-22 with the owner's explicit consent: Claude may create feature branches, commit, push them and open/update PRs; merge, `main`, G4 and PUBLIC stay with the human, and force-push/rebase/reset/tag/PR merge are refused by the guard and `.claude/settings.json`. Further delegation again needs explicit human consent; a new agent instruction cannot silently widen it. The Obsidian 40 role table should be updated by the owner. This repository documentation PR was created via GitHub by the assistant at the user's explicit request, but does not change the standing policy for the Cursor workflow.
 
 ## Automation boundary
 A Cursor Claude plugin and Cursor Codex plugin do not automatically exchange messages merely because both are installed. Handoff via the CLI is allowed through `/team-cycle` (the trusted launcher `scripts/run-codex-review.ps1` (pins `gpt-6.2-sol`, `-s read-only`, `--ephemeral`, stdin prompt, per-attempt output outside the repo, no `CODEX_HOME`, user-level MCP off), max 3 review rounds and 4 Codex calls per ID reserved before each launch, failed launches included; human stop points unchanged); manual PR-based handoff remains available; enable Codex GitHub PR auto-review only after checking repository connection, quotas and permissions. GitHub CI can run builds and static checks; it cannot run a local Studio interactive playtest without an appropriately configured runner/bridge. Never send source code or user data to Grok; only sanitized summaries through `scripts/run-grok-critique.ps1`.

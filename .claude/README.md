@@ -1,6 +1,6 @@
 # .claude/ — Claude Code operating setup (OPS-001)
 
-Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM_WORKFLOW.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`) into things Claude Code can run or is blocked from doing. It adds no authority: the human still owns Git writes, G4, merge and PUBLIC.
+Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM_WORKFLOW.md`, `docs/END_TO_END_GAME_LIFECYCLE.md`) into things Claude Code can run or is blocked from doing. Since HANDOFF table D was revised (2026-11-22, owner) Claude may create feature branches, commit, push them and open/update PRs; the human still owns merge, `main`, G4 and PUBLIC.
 
 ## What the guard is (and is not)
 
@@ -8,7 +8,7 @@ Turns the written process (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `docs/AI_TEAM
 
 1. `settings.json` `deny`/`ask` (Claude Code's own permission layer) and **not running Claude in an auto-approve / bypass permission mode** for this repo;
 2. **GitHub branch protection on `main`** (PR + review required, no direct push) - an owner setting;
-3. the **human** doing every commit, push, PR, merge, G4 and PUBLIC (HANDOFF table D), after reading the diff - including any change to `.claude/` or `scripts/run-*.ps1`.
+3. the **human** reading the diff and doing every merge, G4 and PUBLIC (HANDOFF table D) - including any change to `.claude/` or `scripts/run-*.ps1`. Since 2026-11-22 Claude may commit/push feature branches and open PRs, so branch protection on `main` is essential.
 
 Known routes the guard does not close: an interpreter or script running git/gh/codex/grok (`py -c "os.system('git push')"`, `node x.js`, `powershell -File any.ps1`), edits to the launcher scripts or the guard itself, a command name built in a variable when no protected tool name appears in the text, arguments fed through `xargs`, `env -S "..."`, downloaded binaries.
 
@@ -20,8 +20,8 @@ Note: `settings.json` also denies every `git tag` and `gh release` command (seco
 |---|---|---|
 | No Edit/Write in this repo while on `main`/`master`/detached | `hooks/guard.py` | hook |
 | No item in `feature_list.json` may become `passes:true` (the Edit/MultiEdit/Write is applied to the file in memory and compared per id; value-only edits like `false`->`true` are caught; unverifiable edits are refused) | `hooks/guard.py` | hook |
-| git is a **read-only allowlist** (status, diff, log, show, rev-parse, ls-files, blame, grep, branch/tag listing forms, `remote -v`, `config --get/--list`, `stash list`, ...); every other git subcommand (add, commit, push, fetch, apply, branch/tag creation, config writes, aliases, ...) is refused (OPS-002 Codex R2) | `hooks/guard.py`, `settings.json` deny | hook + permission |
-| gh is a **read-only allowlist** (`pr view/list/diff/checks/status`, `issue view/list/status`, `repo view/list`, `run view/list`, `release view/list`, `auth status`, `search ...`, `gh api` plain GET); everything else is refused | `hooks/guard.py`, `settings.json` deny | hook + permission |
+| git is a **read-only allowlist** (status, diff, log, show, rev-parse, ls-files, blame, grep, branch/tag listing forms, `remote -v`, `config --get/--list`, `stash list`, ...) **plus feature-branch writes** (table D revised 2026-11-22): `git switch -c`/`checkout -b <new branch>`, `git add` (no `-f`), `git commit` (no `--amend`/`--no-verify`), `git push` of the current branch only (no force, `+refspec`, `--delete`, `--tags`, `--all`, other branches) - and only when the current branch is not `main`/`master`/detached. Everything else (merge, rebase, reset, tag, pull, fetch, apply, config writes, aliases, ...) is refused | `hooks/guard.py`, `settings.json` deny | hook + permission |
+| gh is a **read-only allowlist** (`pr view/list/diff/checks/status`, `issue view/list/status`, `repo view/list`, `run view/list`, `release view/list`, `auth status`, `search ...`, `gh api` plain GET) **plus** `gh pr create`/`edit`/`comment`; `gh pr merge`/`close`/`review`/`ready`, releases and everything else are refused | `hooks/guard.py`, `settings.json` deny | hook + permission |
 | `docs/SPEC.md` (frozen) and `.env*` are not editable/readable | `settings.json` deny | permission |
 | `open_cloud_invoke` (Roblox Open Cloud) always asks | `settings.json` ask | permission |
 | clusterControl: `cluster_status`/`cluster_screenshot` allowed; `cluster_click`/`cluster_drag`/`cluster_key` (OS input to the Cluster window) always ask | `settings.json` allow/ask | permission |

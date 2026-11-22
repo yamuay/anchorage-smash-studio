@@ -59,23 +59,8 @@ $projectServers = @('Roblox_Studio', 'blender', 'clusterControl')
 $userConfig = Join-Path $env:USERPROFILE '.codex\config.toml'
 $disable = @()
 if (Test-Path -LiteralPath $userConfig) {
-  $lister = Join-Path $PSScriptRoot 'list-codex-mcp-servers.py'
-  $py = Get-Command py -ErrorAction SilentlyContinue
-  if ($py) { $pyArgs = @('-3', '-I', $lister, $userConfig) }
-  else {
-    $py = Get-Command python -ErrorAction SilentlyContinue
-    $pyArgs = @('-I', $lister, $userConfig)
-  }
-  if (-not $py) { throw "Python is needed to read $userConfig safely. Stopping (fail closed)." }
-  $json = & $py.Source @pyArgs
-  if ($LASTEXITCODE -ne 0 -or -not $json) { throw "Could not read MCP servers from $userConfig (exit $LASTEXITCODE). Stopping (fail closed)." }
-  # PowerShell 5.1 returns a JSON array as one pipeline object; unroll it explicitly
-  $parsed = ConvertFrom-Json -InputObject ($json -join "`n")
-  $names = @($parsed | ForEach-Object { $_ })
-  foreach ($n in $names) {
-    if ($n -notmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' in $userConfig (unusual name). Stopping." }
-    if ($projectServers -notcontains $n) { $disable += @('-c', "mcp_servers.$n.enabled=false") }
-  }
+  $names = Read-CodexMcpServerNames $userConfig $PSScriptRoot
+  $disable = Get-CodexMcpDisableArgs $names $projectServers
 }
 
 # controlled child environment

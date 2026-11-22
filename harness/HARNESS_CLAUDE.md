@@ -27,7 +27,7 @@
 
 ## 触らないもの
 
-Obsidian 本文（無承認の改変）・`.env`・Studio の rbxl / rbxlx・`docs/SPEC.md`（凍結後。変更は人間に提案する）・Audience / Publish・`git commit` / `push` / PR 公開 / merge。
+Obsidian 本文（無承認の改変）・`.env`・Studio の rbxl / rbxlx・`docs/SPEC.md`（凍結後。変更は人間に提案する）・Audience / Publish・merge・`main`/`master` への push・force push・rebase・reset・tag（feature ブランチでの commit・push・PR の作成は 2026-11-22 の表 D 改訂で Claude も可）。
 
 ## 守る規約
 

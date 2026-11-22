@@ -7,7 +7,7 @@
 - 新体制の運用: `docs/AI_TEAM_WORKFLOW.md`。環境診断・起動手順: `docs/ENV_SETUP.md`。
 - Claude は `CLAUDE.md`・`harness/HARNESS_CLAUDE.md`、Codex は `harness/HARNESS_CODEX.md`。受け渡し: `harness/SESSION_HANDOFF_TEMPLATE.md`。
 - 11/22 の実装・Studio 検証の最新記録は `progress.md`、公開前の状態は `docs/PUBLISH_CHECKLIST.md`。下記 11/19 の記録と `review_feedback/latest.json` は、後続差分の独立レビュー済みを意味しない。
-- 本環境整備は Git / PUBLIC の権限・凍結仕様・G4 を変更しない。既存の表 D と人間の操作を維持する。
+- 本環境整備は PUBLIC の権限・凍結仕様・G4 を変更しない。**表 D は 2026-11-22 にオーナーの指示で改訂**（Claude が feature ブランチで commit・push・PR の作成まで行う。merge・main・G4・PUBLIC は人間）。
 - **役割改訂 OPS-002（人間の決定 2026-11-22、`docs/proposals/ROLE_REVISION_2026-11-22.md`）**: 企画の批評は Grok（伏せた要約のみ）、実現性と設計の下書き・独立レビューは Codex（読み取り専用）、統合・実装・修正・Studio と Blender の作業は Claude、承認は人間。自動化はまずレビューの段階だけ（`/team-cycle <ID>`）。表 D・凍結仕様・G4 は変えない。Obsidian 40 の役割表への反映はオーナーが行う。
 
 ## 現在のフェーズ
@@ -66,7 +66,7 @@ implementation_track: asset-first
 | A. 企画・設計（**2026-11-22 から: 批評 Grok・設計の下書き Codex・統合 Claude**。OPS-002） | Grok（伏せた要約のみ）/ Codex（読み取り専用）/ Claude | Grok・Codex は出力を返すだけ（ファイルは書かない）。Claude が `docs/**`・`harness/**`・`HANDOFF.md`・`feature_list.json`（id 追加のみ）・Obsidian `要件_設計/` に反映 | `src/**`・Studio の rbxl・Publish・凍結仕様 |
 | B. 実装 | Claude Code | `src/**`・`default.project.json`・`progress.md` | Obsidian 本文の無承認改変・`.env`・Audience・`feature_list.json` の `passes`（人間が G4 の Play 確認後に書く。OPS-002 で表記を guard に合わせた） |
 | C. レビュー（**Codex の独立セッション**。OPS-002） | Codex（`-s read-only`）/ 人間が起動する Codex | 出力のみ。`review_feedback/`・`docs/REVIEW_*.md` への保存は Claude が原文のまま行う | **`passes: true` を書かない**・`src` を変更しない |
-| D. 承認・公開 | 人間 | Studio・Creator Dashboard・`git commit`/`push` | — |
+| D. 承認・公開 | 人間 | Studio・Creator Dashboard・merge・G4・PUBLIC・`main` への反映（**2026-11-22 改訂**: feature ブランチの作成・`git add`/`commit`/`push`・PR の作成と本文の編集とコメントは Claude も行ってよい。main/master への push・force push・merge・rebase・reset・tag・PR の merge/close/approve は人間だけ。guard と `.claude/settings.json` で強制） | — |
 
 - AI の同時起動は**最大 2 体**。同じファイルを Cursor と Claude が同時に編集しない。
 - 同じ feature id を 2 セッションで並行実装しない。

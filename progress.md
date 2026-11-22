@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## HANDOFF 表 D の改訂 — Claude が PR まで出す — Claude 2026-11-22
+
+> オーナー指示 18:41「プルリクまでClaudeで出すようにして」、18:47「10行を消してよい」。ブランチ `chore/team-cycle-ops-002`（未コミット・PR #3 に入る）。
+
+- **guard**: feature ブランチ（main/master/detached 以外）でだけ、`git switch -c`/`checkout -b`、`git add`（`-f` 不可）、`git commit`（`--amend`/`--no-verify` 不可）、今のブランチの `git push`（force・`+refspec`・main・ほかのブランチ・`--delete`・`--tags`・`--all` 不可）、`gh pr create`/`edit`/`comment` を許可。merge・rebase・reset・tag・pull・fetch・`gh pr merge`/`close`/`review`/`ready`・release は今までどおり拒否。
+- **settings.json**: deny から commit・push・`gh pr create`/`edit`/`comment` の 10 行を削除（最初の試みは Claude Code の自動モードの安全機能に止められ、オーナーの明示の許可「10行を消してよい」のあとで Edit で削除）。merge・rebase・reset・tag・`gh pr merge`/`close`/`review`・`gh release` の deny は残した。
+- **文書**: HANDOFF（表 D・冒頭の注記）、CLAUDE.md（Roles・手順 1 と 5）、AGENTS.md、AI_TEAM_WORKFLOW、HARNESS_CLAUDE、`/pr-draft`（PR を draft で作り `@codex review` をコメントするところまで）、`/team-cycle`、README。Obsidian 40 の役割表への反映はオーナー。
+- **PASS**: `test_guard.py` ALL PASS（375 ケース。feature ブランチで許可 11・拒否 28、main で拒否 3 を追加。既存のすり抜けテストは main 上の仮のリポジトリで実行）、OPS-001 の再現スクリプト PASS、settings.json の JSON 検証。
+- **NOT RUN**: Claude による実際の commit・push・PR 作成（設定の反映には Claude Code の再起動が必要）。
+- **人間に強く推奨**: GitHub の `main` のブランチ保護（PR とレビュー必須・直接の push 禁止・CI 必須）。
+
 ## OPS-002 — PR #3 の GitHub 側 Codex レビューへの対応 — Claude 2026-11-22
 
 > PR #3（draft）。CI（GitHub Actions）は dac5a00 で PASS（40 秒）。GitHub 側の Codex が 15eb215 をレビューし、指摘 4 件（P1×2・P2×2）。オーナーが修正のコミットを試みた（18:14）ので、修正の指示と受け取って対応。未コミット。
@@ -13,6 +24,7 @@
 - **P2 起動スクリプト**: `-OutDir` を変えると同じ試行番号を再予約できた → 予約の台帳を `%LOCALAPPDATA%\anchorage-smash-studio\codex-reservations\` に固定。
 - **PASS**: `test_guard.py` ALL PASS（333 ケース・今回 10 件追加）、起動スクリプトの構文チェック 0 エラー、TOML の読み方の自己テスト 9 件。
 - **NOT RUN**: 起動スクリプトの実際の実行、GitHub 側 Codex の再レビュー（push 後に `@codex review`）。
+- **MCP 名の比較を大文字小文字で区別（オーナー指示 18:37）**: PowerShell の `-notcontains` は大文字小文字を区別しないので、ユーザー設定の `roblox_studio`・`BLENDER` のような別のサーバーを、プロジェクトのサーバーと取り違えて無効にしないところだった。TOML のキーは大文字小文字を区別するので、`-cnotcontains`/`-cnotmatch` に変更。判定を `scripts/launcher-common.ps1` の `Read-CodexMcpServerNames`・`Get-CodexMcpDisableArgs` に分けて、オフラインのテスト `scripts/test-launchers.ps1`（21 件・Codex/Grok は起動しない）を新規追加し、CI にも組み込んだ。ALL PASS。
 - **再レビュー（1b3880a）**: CI PASS（42 秒）。GitHub 側 Codex の新しい指摘 1 件 [P1]: `"mcp_servers" = { extra = {...} }`（引用符付きのルートキーとインラインテーブル）を起動スクリプトが見落とす。もう 1 件（guard.py:247）は 15eb215 の古い指摘が新しいコミットに表示されているだけで、1b3880a では解消済み（exit 2 を確認）。
 - **対応**: 起動スクリプトの TOML の読み方を、行ごとの正規表現から本物の TOML パーサー（新規 `scripts/list-codex-mcp-servers.py`・Python tomllib）に変更。読めない・形が違う・Python がない・変わった名前のときは停止。9 通りの書き方（引用符付きルートキー・行末コメント・サブテーブルだけ・引用符付きの表名・dotted key・ルートのインライン表・壊れた TOML・形の違い・MCP なし）で確認し、実際のユーザー設定も node_repl・playwright と正しく読めた。PowerShell 5.1 で JSON の配列が 1 つにまとまる癖も直した。
 

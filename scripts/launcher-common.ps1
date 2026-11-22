@@ -50,3 +50,34 @@ function Get-Sha([string]$f) {
   if ($f -and (Test-Path -LiteralPath $f)) { return (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower() }
   return $null
 }
+
+
+# Server names defined in a Codex config.toml, read with a real TOML parser (Python tomllib via
+# scripts/list-codex-mcp-servers.py). Throws (fail closed) on any problem.
+function Read-CodexMcpServerNames([string]$configPath, [string]$scriptRoot) {
+  $lister = Join-Path $scriptRoot 'list-codex-mcp-servers.py'
+  $py = Get-Command py -ErrorAction SilentlyContinue
+  if ($py) { $pyArgs = @('-3', '-I', $lister, $configPath) }
+  else {
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    $pyArgs = @('-I', $lister, $configPath)
+  }
+  if (-not $py) { throw "Python is needed to read $configPath safely. Stopping (fail closed)." }
+  $json = & $py.Source @pyArgs
+  if ($LASTEXITCODE -ne 0 -or -not $json) { throw "Could not read MCP servers from $configPath (exit $LASTEXITCODE). Stopping (fail closed)." }
+  # PowerShell 5.1 returns a JSON array as one pipeline object; unroll it explicitly
+  $parsed = ConvertFrom-Json -InputObject ($json -join "`n")
+  return , @($parsed | ForEach-Object { $_ })
+}
+
+# `-c mcp_servers.<name>.enabled=false` for every server that is not one of the project servers.
+# TOML keys are case-sensitive, so the comparison is too (-cnotcontains): a user-level server named
+# `roblox_studio` or `BLENDER` is a different server and is switched off (PR #3 review follow-up).
+function Get-CodexMcpDisableArgs([string[]]$names, [string[]]$projectServers) {
+  $out = @()
+  foreach ($n in $names) {
+    if ($n -cnotmatch '^[A-Za-z0-9_-]+$') { throw "Cannot safely disable MCP server '$n' (unusual name). Stopping." }
+    if ($projectServers -cnotcontains $n) { $out += @('-c', "mcp_servers.$n.enabled=false") }
+  }
+  return , $out
+}

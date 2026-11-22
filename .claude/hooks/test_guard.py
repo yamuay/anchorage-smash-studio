@@ -34,7 +34,14 @@ def check(name, got, want):
         fails.append(name)
 
 
-# --- shell (guard v4, OPS-002 Codex R2): every case as (label, command, tool, expected exit)
+# --- shell (guard v4, OPS-002 Codex R2): every case as (label, command, tool, expected exit).
+# Since table D was revised (2026-11-22) Claude may commit/push on a feature branch, so these
+# parsing cases run against a temporary repo on `main`, where every git write is still refused.
+TMP_MAIN = tempfile.mkdtemp()
+subprocess.run(["git", "-C", TMP_MAIN, "init", "-q", "-b", "main"], check=True)
+TMP_FEAT = tempfile.mkdtemp()
+subprocess.run(["git", "-C", TMP_FEAT, "init", "-q", "-b", "main"], check=True)
+subprocess.run(["git", "-C", TMP_FEAT, "switch", "-q", "-c", "feat/x"], check=True)
 SHELL_CASES = [
     ('block: git commit', 'git commit -m x', 'Bash', 2),
     ('block: git -C push', 'git -C . push origin x', 'Bash', 2),
@@ -43,7 +50,7 @@ SHELL_CASES = [
     ('block: git checkout', 'git checkout main', 'Bash', 2),
     ('block: git branch new', 'git branch newone', 'Bash', 2),
     ('block: git tag', 'git tag v1', 'Bash', 2),
-    ('block: gh pr create', 'gh pr create --title x', 'Bash', 2),
+    ('block: gh pr merge (was: pr create)', 'gh pr merge 3 --title x', 'Bash', 2),
     ('block: gh pr merge', 'gh pr merge 3 --squash', 'Bash', 2),
     ('block: gh api POST', 'gh api repos/a/b/issues -X POST', 'Bash', 2),
     ('block: quoted subcommand', 'git "commit" -m x', 'Bash', 2),
@@ -70,7 +77,7 @@ SHELL_CASES = [
     ('block: gh api graphql', 'gh api graphql -f query=mutation', 'Bash', 2),
     ('block: gh api graphql, bare', 'gh api graphql', 'Bash', 2),
     ('block: gh api after other flags', 'gh api -H Accept:x repos/a/b/issues -f title=t', 'Bash', 2),
-    ('block: PowerShell gh pr create', 'gh pr create', 'PowerShell', 2),
+    ('block: PowerShell gh pr merge (was: pr create)', 'gh pr merge 3', 'PowerShell', 2),
     ('allow: git status', 'git status --short', 'Bash', 0),
     ('allow: git log --grep=commit', 'git log --grep=commit', 'Bash', 0),
     ('allow: git diff', 'git diff main...HEAD --stat', 'Bash', 0),
@@ -174,7 +181,7 @@ SHELL_CASES = [
     ('block: codex prompt text mentioning bypass after -- [v4: direct launch refused]', 'codex exec -s read-only -- --dangerously-bypass-approvals-and-sandbox', 'Bash', 2),
     ('block: grok intended form [v4: direct launch refused]', 'GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_MCPS_ENABLED=false GROK_CODEX_MCPS_ENABLED=false grok -p "Critique this sanitized summary" --output-format json --cwd C:/tmp/empty_folder --max-turns 1', 'Bash', 2),
     ('allow: echo with & inside quotes', 'echo "a & git push"', 'Bash', 0),
-    ('block: gh -R before verb', 'gh -R o/r pr create --title t --body b', 'Bash', 2),
+    ('block: gh -R before verb', 'gh -R o/r pr merge 3 --squash', 'Bash', 2),
     ('block: gh -R between words', 'gh pr -R o/r merge 1', 'Bash', 2),
     ('block: gh --repo=', 'gh --repo=o/r pr merge 1', 'Bash', 2),
     ('block: gh --hostname api POST', 'gh --hostname ghe.example api repos/o/r/issues -X POST -f title=x', 'Bash', 2),
@@ -329,7 +336,7 @@ SHELL_CASES = [
     ("block: A4 git show --textconv", "git show --textconv HEAD:README.md", "Bash", 2),
     ("block: A4 git -c core.pager", "git -c core.pager=notepad log", "Bash", 2),
     ("block: A4 git -c diff.external", "git -c diff.external=x.sh diff", "Bash", 2),
-    ("block: A4 gh --help as operand value", "gh pr comment 1 --body --help", "Bash", 2),
+    ("block: A4 gh --help as operand value", "gh pr merge 1 --subject --help", "Bash", 2),
     ("block: A4 gh merge with trailing --help", "gh pr merge 3 --squash --help", "Bash", 2),
     ("block: A4 gh api POST with --help token", "gh api repos/o/r/issues -X POST --help", "Bash", 2),
     ("block: shell redirect into SPEC", "echo x >> docs/SPEC.md", "Bash", 2),
@@ -361,7 +368,57 @@ SHELL_CASES = [
     ("allow: PR3 cat docs/./SPEC.md", "cat docs/./SPEC.md", "Bash", 0),
 ]
 for label, cmd, tool, want in SHELL_CASES:
-    check(label, run(sh(cmd.replace("ROOTPATH", ROOT.replace("\\", "/")), tool)), want)
+    check(label, run(sh(cmd.replace("ROOTPATH", ROOT.replace("\\", "/")), tool), TMP_MAIN), want)
+
+# --- table D revised 2026-11-22: Claude may branch, add, commit, push and open the PR on a feature branch
+for label, cmd, want in [
+    ("allow: feature git add", "git add -A", 0),
+    ("allow: feature git add paths", "git add .claude/hooks/guard.py progress.md", 0),
+    ("allow: feature git commit", 'git commit -m "fix: x"', 0),
+    ("allow: feature git push", "git push", 0),
+    ("allow: feature git push -u origin current", "git push -u origin feat/x", 0),
+    ("allow: feature git push origin HEAD", "git push origin HEAD", 0),
+    ("allow: git switch -c new branch", "git switch -c chore/new-thing", 0),
+    ("allow: git checkout -b new branch from main", "git checkout -b fix/y main", 0),
+    ("allow: gh pr create draft", 'gh pr create --draft --base main --title "t" --body-file C:/Temp/b.md', 0),
+    ("allow: gh pr edit body", "gh pr edit 3 --body-file C:/Temp/b.md", 0),
+    ("allow: gh pr comment codex review", 'gh pr comment 3 --body "@codex review"', 0),
+    ("block: git push --force", "git push --force", 2),
+    ("block: git push -f", "git push -f origin feat/x", 2),
+    ("block: git push --force-with-lease", "git push --force-with-lease", 2),
+    ("block: git push +refspec", "git push origin +feat/x", 2),
+    ("block: git push to main", "git push origin main", 2),
+    ("block: git push HEAD:main", "git push origin HEAD:main", 2),
+    ("block: git push other branch", "git push origin other-branch", 2),
+    ("block: git push --delete", "git push --delete origin feat/x", 2),
+    ("block: git push --tags", "git push --tags", 2),
+    ("block: git push --all", "git push --all", 2),
+    ("block: git commit --amend", 'git commit --amend -m "x"', 2),
+    ("block: git commit --no-verify", 'git commit --no-verify -m "x"', 2),
+    ("block: git commit -n", 'git commit -n -m "x"', 2),
+    ("block: git add -f", "git add -f .env", 2),
+    ("block: git switch main", "git switch main", 2),
+    ("block: git checkout main", "git checkout main", 2),
+    ("block: git switch -c main", "git switch -c main", 2),
+    ("block: git checkout -b with --orphan", "git checkout --orphan x", 2),
+    ("block: git merge", "git merge main", 2),
+    ("block: git rebase", "git rebase main", 2),
+    ("block: git reset", "git reset --hard HEAD~1", 2),
+    ("block: git tag create", "git tag v1", 2),
+    ("block: git pull", "git pull", 2),
+    ("block: gh pr merge", "gh pr merge 3 --squash", 2),
+    ("block: gh pr close", "gh pr close 3", 2),
+    ("block: gh pr review approve", "gh pr review 3 --approve", 2),
+    ("block: gh pr ready", "gh pr ready 3", 2),
+    ("block: gh release create", "gh release create v1", 2),
+]:
+    check(label + " [feature branch]", run(sh(cmd), TMP_FEAT), want)
+for label, cmd in [
+    ("git commit on main", 'git commit -m "x"'),
+    ("git push on main", "git push"),
+    ("git add on main", "git add -A"),
+]:
+    check("block: " + label, run(sh(cmd), TMP_MAIN), 2)
 
 # --- writes
 tmp = tempfile.mkdtemp()

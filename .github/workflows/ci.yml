@@ -2,6 +2,7 @@
 # Runs on every PR and on pushes to main. Checks only what a GitHub runner can check:
 #   - guard regression tests (.claude/hooks/test_guard.py)
 #   - MCP config consistency across Claude / Cursor / Grok / Codex (scripts/check-mcp-sync.py)
+#   - offline tests of the trusted launchers' helpers (scripts/test-launchers.ps1)
 #   - rojo build (the place file builds)
 # Studio Play, 2-4-player Local Server and phone tests are NOT covered (no Studio on runners);
 # they stay human checks. Windows runner = same OS as the development PC.
@@ -35,6 +36,10 @@ jobs:
 
       - name: MCP config consistency
         run: python scripts/check-mcp-sync.py
+
+      - name: Launcher helper tests (offline, never starts Codex or Grok)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-launchers.ps1
 
       - name: Install Rojo 7.7.1 (version from rokit.toml)
         shell: pwsh
