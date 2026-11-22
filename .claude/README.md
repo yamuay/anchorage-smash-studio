@@ -61,6 +61,19 @@ Limits: see "What the guard is (and is not)" above. Parsing details: it undoes `
 .claude/hooks/test_guard.py  regression tests for the guard
 .claude/agents/              precheck-reviewer, concept-researcher, playtest-recorder
 .claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline, team-cycle
+.claude/skills/              anchorage-kids-safety, anchorage-server-authority, anchorage-rojo-luau
 ```
 
 Personal overrides go in `.claude/settings.local.json` (git-ignored). Hooks need Python via the `py -3` launcher (Windows).
+
+## Skills
+
+Project skills load automatically when the task matches their description. They restate rules that already live in the repo docs; if a skill and the doc differ, the doc wins.
+
+| Skill | Use when | Source of truth |
+|---|---|---|
+| `anchorage-kids-safety` | UI text, HUD, chat, rewards, saving, assets, links | `docs/SAFETY_MATRIX.md` |
+| `anchorage-server-authority` | `src/server`, Remotes, PlayerData, combat/match | `src/shared/Remotes.luau`, `docs/DESIGN.md` §3, `docs/PUBLISH_CHECKLIST.md` |
+| `anchorage-rojo-luau` | new/moved `.luau` files, `default.project.json`, Config, builds | `default.project.json`, `HANDOFF.md` |
+
+Optional: the community `roblox-dev` plugin (Anthropic Directory) adds general Luau/Roblox skills. Do not use its `setup`/`new-system` scaffolds (they do not match this Rojo layout); its `review` skill and `roblox-reviewer` agent are a Claude pre-check, never a substitute for the Codex review. Studio MCP's own Roblox skills (`list_roblox_skills`/`get_roblox_skill`) are already allowed.
