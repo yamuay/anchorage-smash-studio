@@ -16,15 +16,26 @@ Improve a free, safe, fun Roblox game for ages 9–12 while measuring *separatel
 | Browser portal | landing views, game-card CTR, Roblox outbound clicks | Is OpenClaw game listing working? | Anonymous aggregate first-party web analytics; no child profiles |
 | Fukuoka business | parent LP visits, trial requests, show-up, memberships, CAC | Real-world impact | Parent-directed UTM/booking/admin data; parent consent; no Roblox account joining |
 
-Roblox Analytics dashboard availability/permission is conditional. Official docs currently describe a threshold of >10 DAU and 10 play-hours for 7 consecutive days to access all KPIs. Do not invent numbers while below thresholds; log N/A and rely on allowable tests. Confirm actual thresholds with current Creator Hub before implementation. Use built-in acquisition, engagement and retention data before adding instrumentation. Avoid raw identifiers, exact locations, or unnecessary child data in events.
+Roblox Analytics dashboard availability/permission is conditional, and thresholds/features may change. Verify currently applicable exact requirements in Creator Hub and official documentation at enablement; **do not rely on a hardcoded numeric access threshold**. If unavailable, record `N/A (access not confirmed)` and use allowable manual/Studio tests instead. Use built-in acquisition, engagement and retention data before adding instrumentation. Avoid raw identifiers, exact locations, or unnecessary child data in events.
 
 ## Proposed event taxonomy (not yet implemented)
 - onboarding: `spawned`, `fight_ready`, `first_attack`, `first_valid_hit`, `first_match_completed`, `rematch_started`.
 - match context: `solo_coach` vs `pvp`, platform category and concise failure reason only where privacy-compliant; no player handles or free-form messages.
 - Include event schema, expected aggregation, rate/volume limits, code touchpoints, rollback approach and performance checks in a PR before emitting events. Prefer Roblox native funnel events/custom fields; confirm exact AnalyticsService API in current official docs.
 
+## Activation gate: production PDCA is NOT CONFIGURED
+Before public launch or claiming operational analytics, a human owner must record:
+- Named person responsible for daily safety escalation and weekly/monthly reviews, backup contact and actual schedule;
+- Creator Hub data-access permissions and which metrics are really available;
+- Baseline date window, cohort and denominator definitions, export method and privacy approval;
+- Separate OpenClaw anonymous portal statistics and parent-only booking/attendance access approval, if used;
+- Manual operation (default) or independently approved automation credentials, jobs, failure notifications and cost limits;
+- One evidence-backed dry run: captured metric/report, analyst review, a written improvement decision and handoff to an approved ticket.
+
+Until all required fields and a dry run are documented, mark **NOT CONFIGURED** and do not imply that Claude runs unattended, has access to Roblox analytics, or can send immediate alerts. The human operator must perform reviews manually until an authorized scheduled workflow has been verified. Record missing metrics as unavailable rather than fabricating zeros.
+
 ## Operating cadence and accountabilities
-**Daily, initial 14 days after release:** Claude reviews available aggregate KPIs, crash/error flags and any child-safety reports; alert the owner about safety/security or critical breakage immediately. Automated notification is a *future option* requiring a supported source, credentials, approval and verified schedule.
+**Daily, initial 14 days after release:** Assigned human checks accessible error/safety data and, if available, asks Claude to analyze a shared sanitized report. Escalate critical issues through an agreed real-world contact path; Claude alone cannot monitor or alert without connected, verified automation. Automated notification is a *future option* requiring a supported source, credentials, approval and verified schedule.
 **Weekly (30-minute review):** Claude assembles baseline-versus-current scorecard with cohort size, observation window, uncertainty and top 3 bottlenecks. Codex checks event correctness, denominator definitions, regressions and experimental implementation. Grok may critique game fun/UX patterns from sanitized aggregates and observations, not actual identities.
 **Monthly:** compare acquisition, D1/D7 retention, match completion, replay, portal CTR, parent trials and enrollments; examine the actual business trend, competitor changes and qualitative kid/parent feedback. Owner approves a roadmap, budget and next experiment.
 **Quarterly:** decide whether to scale, pivot, freeze or stop a feature based on evidence, maintenance cost, safety and trial acquisition impact.
