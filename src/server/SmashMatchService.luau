@@ -1,4 +1,5 @@
 -- P1-SMASH-003: 試合（サーバー権威）。FightReady が 2 人以上になった瞬間に 180 秒。早期終了なし。FFA 2〜4。
+-- ただし、モンコンを着けている人が ABANDON_SECONDS のあいだ 1 人もいなければ、試合をやめて のこり時間を戻す（オーナーの指示 2026-11-23）。
 -- ストック 0 の人は観戦席へ（操作できない・当たらない・モンコン OFF）。タイムアップで順位（リングアウト数が多い順・同点は受けたバンプが少ない順）。
 -- 凍結: SPEC §8-SMASH S1〜S4・Vault 47。P1-SMASH-004: 1 人でモンコンを着けたら、少し待ってコーチダミーと練習（180 秒・S4）。結果は matchEnd（クライアントが称賛の画面）。
 -- 観戦中の人は「攻撃・被弾なし」（モンコン OFF）で、歩く・席から離れることは止めない（子どもが 3 分間動けないのは退屈なため。SPEC S3 の「操作不可」は攻撃できないこと、と読んだ）。
@@ -462,15 +463,24 @@ function SmashMatchService._start(practice)
 	end
 end
 
--- 練習を静かにやめる（結果の画面なし）。最後の人がモンコンを外した・出ていった・コーチを出せなかったとき
-function SmashMatchService._cancelPractice(token)
-	if token ~= runToken or phase ~= "running" or not practiceMode then
+-- 試合・練習を静かにやめて、はじめの状態へ戻す（結果の画面なし・のこり時間も消える）。
+-- 人間のだれもモンコンを着けていない・最後の人が出ていった・コーチを出せなかったとき。成績は数えない（保存もしない）
+local function cancelRunning(token)
+	if token ~= runToken or phase ~= "running" then
 		return
 	end
 	runToken += 1 -- 時間の見張りを止める
+	practiceToken += 1
 	removeCoach()
 	for player in pairs(participants) do
-		SmashCombatService.resetFighter(player)
+		SmashCombatService.resetFighter(player) -- ストック・ゲージをはじめから
+		-- 観戦席にいた人は出現場所へ戻す（結果の画面のあとと同じ）
+		if typeof(player) == "Instance" and eliminated[player.UserId] and player.Character then
+			local sp = Arena.spawnPosition()
+			if sp then
+				player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))
+			end
+		end
 	end
 	participants, eliminated = {}, {}
 	finisher = nil
@@ -481,8 +491,15 @@ function SmashMatchService._cancelPractice(token)
 	FightReadyService.refresh()
 end
 
+-- 練習を静かにやめる（コーチを出せなかったとき）
+function SmashMatchService._cancelPractice(token)
+	if practiceMode then
+		cancelRunning(token)
+	end
+end
+
 -- 対戦で参加者が全員いなくなったら、静かに終わらせる（あとから来た人が、相手のいない 180 秒を待たされないように）。
--- 1 人でも残っていれば続ける（早期終了なし・S2）。練習は checkPracticeAbandoned が見る
+-- 1 人でも残っていれば続ける（早期終了なし・S2）。モンコンを着けている人がいないときは checkAbandoned が見る
 local function abortIfEmpty()
 	if phase ~= "running" or practiceMode or next(participants) ~= nil then
 		return
@@ -494,15 +511,16 @@ local function abortIfEmpty()
 	FightReadyService.refresh()
 end
 
--- 練習のあいだ、人間のだれもモンコンを着けていなければ、少し待って（付け直す人のため）やめる
-local function checkPracticeAbandoned()
-	if phase ~= "running" or not practiceMode then
+-- 試合・練習のあいだ、人間のだれもモンコンを着けていなければ、少し待って（リングアウトのあと付け直す人のため）
+-- やめて、のこり時間をはじめへ戻す（オーナーの指示 2026-11-23。対戦も練習も同じ）
+local function checkAbandoned()
+	if phase ~= "running" or #humansReady() > 0 then
 		return
 	end
 	local token = runToken
-	task.delay(5, function()
-		if token == runToken and phase == "running" and practiceMode and #humansReady() == 0 then
-			SmashMatchService._cancelPractice(token)
+	task.delay(M.ABANDON_SECONDS, function()
+		if token == runToken and phase == "running" and #humansReady() == 0 then
+			cancelRunning(token)
 		end
 	end)
 end
@@ -553,7 +571,7 @@ local function onReadyChanged(player, isOn)
 		return
 	end
 	if not isOn then
-		checkPracticeAbandoned()
+		checkAbandoned()
 		return
 	end
 	if phase == "result" then
@@ -631,7 +649,7 @@ function SmashMatchService.init()
 		task.defer(checkRematch) -- 残った人が全員「もういちど」なら、すぐ次へ
 		abortIfEmpty()
 		task.defer(FightReadyService.refresh)
-		task.defer(checkPracticeAbandoned)
+		task.defer(checkAbandoned)
 	end)
 end
 
@@ -640,5 +658,6 @@ SmashMatchService._joinGate = joinGate
 SmashMatchService._eliminated = function() return eliminated end
 SmashMatchService._onRematch = onRematch
 SmashMatchService._rematchRound = function() return rematchRound end
+SmashMatchService._checkAbandoned = checkAbandoned
 
 return SmashMatchService
