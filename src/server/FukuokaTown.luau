@@ -114,13 +114,15 @@ local function buildRoads(K, parent)
 	local function road(name, x0, x1, z0, z1, lift)
 		K.box(parent, name, x0, x1, 0, lift, z0, z1, COLORS.road, { collide = false })
 	end
-	road("Road_Avenue", -5, 5, 30, 150, 0.08) -- 広場 → 天神 → 太宰府
+	-- TOWN-003: 天神の中（x -50〜62・z 44〜140）の道は、PLATEAU の道路の面（Blender の見た目）を使うので、ここでは作らない
+	road("Road_Avenue", -5, 5, 30, 44, 0.08) -- 広場 → 天神
+	road("Road_AvenueSouth", -5, 5, 140, 150, 0.08) -- 天神 → 太宰府
 	road("Road_Showa", -165, 146, 34, 42, 0.1) -- 博多 ↔ 天神 ↔ 百道
-	road("Road_Kokutai", -165, 92, 100, 108, 0.1) -- 博多駅 ↔ 天神 ↔ 大濠
+	road("Road_Kokutai", -165, -50, 100, 108, 0.1) -- 博多駅 ↔ 天神
+	road("Road_KokutaiWest", 62, 92, 100, 108, 0.1) -- 天神 ↔ 大濠
 	road("Road_Hakata", -112, -104, 42, 135, 0.08)
 	road("Road_West", 72, 80, 14, 135, 0.08)
 	road("Road_Dazaifu", -5, 60, 142, 150, 0.1) -- 太宰府の入口 → 宝満山の登り口
-	road("Road_Kirameki", 5, 72, 122, 126, 0.09) -- TOWN-003: 天神のきらめき通り（渡辺通りから西へ）
 	-- 橋（川の穴の上・平らな板。上の面が地面と同じ高さ）と赤い手すり
 	for i, z in ipairs({ 38, 104 }) do
 		K.box(parent, "Bridge_" .. i, -63, -49, -0.6, 0, z - 4, z + 4, rgb(196, 190, 176))

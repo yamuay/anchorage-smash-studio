@@ -119,34 +119,39 @@ local function skipFill(rng, x0, x1, z0, z1, cell, walls, roofs)
 	end
 end
 
+-- TOWN-003: (x, z) が天神の建物（自分で作る建物・PLATEAU の建物）の上か（margin だけ広げて見る）
+function FukuokaAreas.inTenjinBuilding(x, z, margin)
+	margin = margin or 0
+	local function hit(b)
+		return x > b.x0 - margin and x < b.x1 + margin and z > b.z0 - margin and z < b.z1 + margin
+	end
+	for _, b in ipairs(Layout.buildings) do
+		if hit(b) then
+			return true
+		end
+	end
+	for _, b in ipairs(Layout.plateau or {}) do
+		if hit(b) then
+			return true
+		end
+	end
+	return false
+end
+
 -- 天神: 段々の森のビル・赤れんがの館・けごの公園と、TenjinLayout.json の建物（TOWN-003: 最新の天神の街並み。
 -- ワンビル・天神ビジネスセンター・大名ガーデンシティなどを、形と高さの比率で作る。会社名・店名・ロゴ・看板の文字は入れない）
 function FukuokaAreas.tenjin(K, parent, text, rng)
 	K.signPost(parent, "Sign_Tenjin", 0, 46, 16, 2.2, 9.5, text.tenjin)
-	-- 段々の森のビル（南＝前へ下りる 6 段。段の上は緑）
-	for i = 0, 5 do
-		local zEnd = 70 - i * 2.3
-		K.box(parent, "StepGarden_Level" .. (i + 1), -34, -12, i * 2, (i + 1) * 2, 54, zEnd, rgb(196, 206, 210), { shadow = (i == 0) })
-		local gz0 = (i == 5) and 54 or (zEnd - 2.3)
-		K.box(parent, "StepGarden_Green" .. (i + 1), -33.6, -12.4, (i + 1) * 2, (i + 1) * 2 + 0.35, gz0, zEnd - 0.1, GREEN, { collide = false })
-	end
-	-- 赤れんがの館（緑の丸屋根）
-	K.box(parent, "BrickHall", -44, -36, 0, 5, 45, 51, rgb(176, 84, 66), { mat = Enum.Material.Brick, shadow = true })
-	K.box(parent, "BrickHall_Band", -44.15, -35.85, 2.2, 2.7, 44.85, 51.15, rgb(244, 238, 226), { collide = false })
-	K.ball(parent, "BrickHall_Dome", -38, 5.2, 47, 3.6, rgb(96, 150, 130), { collide = false })
-	K.cyl(parent, "BrickHall_Spire", -38, 47, 6.8, 8.4, 0.4, rgb(96, 150, 130), { collide = false })
+	-- TOWN-003: 段々の森のビルと赤れんがの館は、実物は天神の中心より東（この街の範囲の外）なので、天神の実物の建物（PLATEAU）に置きかえた
 	-- 建物（当たり。見た目は Blender のメッシュ。メッシュが無いときは、この箱がそのまま見える）
+	-- 自分で作る建物（ワンビル・大名ガーデンシティ）
 	for _, b in ipairs(Layout.buildings) do
 		local c = rgb(b.col[1], b.col[2], b.col[3])
-		if b.kind == "tbc" then
-			-- 南東の下の角（交差点の側）は、広場として削れている（6 階ぶん）。当たりも L 字にする
-			local cut = 5
-			K.box(parent, b.id, b.x0 + cut, b.x1, 0, b.h, b.z0, b.z1, c, { shadow = true, refl = 0.1 })
-			K.box(parent, b.id .. "_Wing", b.x0, b.x0 + cut, 0, b.h, b.z0, b.z1 - cut, c, { refl = 0.1 })
-			K.box(parent, b.id .. "_Over", b.x0, b.x0 + cut, 7, b.h, b.z1 - cut, b.z1, c, { refl = 0.1 })
-		else
-			K.box(parent, b.id, b.x0, b.x1, 0, b.h, b.z0, b.z1, c, { shadow = b.h >= 12, refl = (b.kind == "glass" or b.kind == "dgc" or b.kind == "office") and 0.1 or 0 })
-		end
+		K.box(parent, b.id, b.x0, b.x1, 0, b.h, b.z0, b.z1, c, { shadow = b.h >= 12, refl = b.kind == "dgc" and 0.1 or 0 })
+	end
+	-- 国土交通省 PLATEAU（福岡市 2024 年度）の天神の建物。当たりは上から見た外形の箱（見た目は Blender の実物の形）
+	for _, q in ipairs(Layout.plateau or {}) do
+		K.box(parent, "Plateau_" .. q.id, q.x0, q.x1, 0, q.h, q.z0, q.z1, rgb(214, 218, 224), { shadow = q.h >= 12 })
 	end
 	-- けごの公園と小さなお社
 	local P = Layout.park
@@ -164,11 +169,13 @@ function FukuokaAreas.tenjin(K, parent, text, rng)
 	skipFill(rng, 42, 62, 56, 70)
 	skipFill(rng, -46, -34, 76, 98)
 	-- 大通り（渡辺通り）の並木
+	-- 渡辺通りの並木（建物とぶつからない所だけ）
 	local tx = Layout.trees_x
 	for z = 54, 140, 14 do
-		if not (z > 96 and z < 112) and not (z > 120 and z < 128) then
-			K.tree(parent, -tx, z, "round", 0.9)
-			K.tree(parent, tx, z, "round", 0.9)
+		for _, x in ipairs({ -tx, tx }) do
+			if not FukuokaAreas.inTenjinBuilding(x, z, 1.2) and not (z > 96 and z < 112) then
+				K.tree(parent, x, z, "round", 0.9)
+			end
 		end
 	end
 end
@@ -240,9 +247,9 @@ function FukuokaAreas.hakata(K, parent, text, rng)
 		K.cyl(parent, "Arcade_Post", -72.5, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
 		K.cyl(parent, "Arcade_Post", -66.5, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
 	end
-	-- 川ぞいの屋台
-	yatai(K, parent, -42, 52, text.ramen)
-	yatai(K, parent, -42, 62, text.ramen)
+	-- 川ぞいの屋台（中洲の側・那珂川の東の岸。川の西は PLATEAU の天神のビル）
+	yatai(K, parent, -64, 52, text.ramen)
+	yatai(K, parent, -64, 62, text.ramen)
 	-- ふつうの建物
 	fill(K, parent, rng, "HakataBldg", -100, -66, 112, 134, 4, 8)
 	fill(K, parent, rng, "HakataBldg", -100, -78, 66, 78, 3, 6)
@@ -340,6 +347,11 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 	fill(K, parent, rng, "WestHouse", 173, 188, 60, 134, 3, 5)
 end
 
+-- TOWN-003: 天神の範囲（PLATEAU の建物と道を使う所）か。ここの車・街灯は置かない（実物の道と位置が合わないため）
+function FukuokaAreas.inTenjinWindow(x, z)
+	return x > -50 and x < 62 and z > 44 and z < 140
+end
+
 -- 道の飾り（車・バス・街灯・ベンチ）の当たり。見た目は Blender のメッシュにだけある（assets/blender/build_fukuoka_town.py と同じ位置）。
 -- メッシュが無いとき（箱と円柱の街）は、見えない当たりになってしまうので作らない
 function FukuokaAreas.streetColliders(K, parent)
@@ -363,7 +375,9 @@ function FukuokaAreas.streetColliders(K, parent)
 		if c[3] == 90 then
 			hx, hz = hz, hx
 		end
-		K.box(parent, c[4] and "BusCollider" or "CarCollider", c[1] - hx, c[1] + hx, 0, H, c[2] - hz, c[2] + hz, gray)
+		if not FukuokaAreas.inTenjinWindow(c[1], c[2]) then
+			K.box(parent, c[4] and "BusCollider" or "CarCollider", c[1] - hx, c[1] + hx, 0, H, c[2] - hz, c[2] + hz, gray)
+		end
 	end
 	-- 街灯: {x, z}
 	local lamps = {}
@@ -381,11 +395,13 @@ function FukuokaAreas.streetColliders(K, parent)
 		table.insert(lamps, p)
 	end
 	for _, p in ipairs(lamps) do
-		K.cyl(parent, "LampCollider", p[1], p[2], 0, 4, 0.4, gray)
+		if not FukuokaAreas.inTenjinWindow(p[1], p[2]) then
+			K.cyl(parent, "LampCollider", p[1], p[2], 0, 4, 0.4, gray)
+		end
 	end
-	-- ベンチ: {x, z, yaw}
+	-- ベンチ: {x, z, yaw}（天神の赤れんがの館の前のベンチは、館といっしょに取りのぞいた）
 	local benches = {
-		{ -6, 22, 0 }, { 26, 24, 0 }, { -36, 18, 90 }, { 14, 120.5, 0 }, { 23, 120.5, 0 }, { -121, 96, 90 }, { -121, 108, 90 },
+		{ -6, 22, 0 }, { 26, 24, 0 }, { -36, 18, 90 }, { -121, 96, 90 }, { -121, 108, 90 },
 		{ 108, 70.5, 0 }, { 156, 70.5, 0 }, { 94.5, 100, 90 }, { 169.5, 100, 90 }, { 132, 129.8, 0 },
 	}
 	for _, b in ipairs(benches) do

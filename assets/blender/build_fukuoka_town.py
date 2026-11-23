@@ -10,6 +10,7 @@
 - 各 FBX には原点の目印（Origin_Marker・一辺 0.2 の箱）を入れる。Roblox では、この目印を街の基準点に合わせて置く。
 """
 import csv
+import json
 import os
 
 import bpy
@@ -99,10 +100,37 @@ def river_bridge(m, z):
 
 
 # ---- 地面の上の道・広場のしき石 -------------------------------------------------------------------------
+PLATEAU = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "tenjin_plateau.json")), encoding="utf-8"))
+
+
+def build_plateau_roads(m):
+    """TOWN-003: 天神の道路（国土交通省 PLATEAU の道路の面・平ら）。アスファルトの質感（面の外形に合わせて 1 枚を引きのばす）"""
+    tr = tile_rect("asphalt")
+    m.ao = False
+    for poly in PLATEAU["roads"]:
+        pts = [(p[0], 0.065, p[1]) for p in poly]
+        xs, zs = [p[0] for p in pts], [p[2] for p in pts]
+        x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
+        w, d = max(1e-3, x1 - x0), max(1e-3, z1 - z0)
+        # 大きな面は絵が粗く伸びるので、6 studs ごとに 1 枚の大きさに見えるよう、絵の中で小さめに使う
+        uv = [(tr[0] + (tr[2] - tr[0]) * ((p[0] - x0) / w) * min(1, w / 30), tr[1] + (tr[3] - tr[1]) * ((p[2] - z0) / d) * min(1, d / 30)) for p in pts]
+        m.poly(pts, (236, 236, 240), (0, 1, 0), uv=uv)
+    m.ao = True
+    m.mark()
+
+
+TENJIN_WINDOW = (-50, 62, 44, 140)  # TOWN-003: 天神（PLATEAU の建物と道を使う範囲。東は川の岸まで）
+
+
+def in_tenjin(x, z):
+    return TENJIN_WINDOW[0] < x < TENJIN_WINDOW[1] and TENJIN_WINDOW[2] < z < TENJIN_WINDOW[3]
+
+
 def build_ground(m, g):
     m.ao = False
-    roads = [(-5, 5, 30, 150), (-165, 146, 34, 42), (-165, 92, 100, 108), (-112, -104, 42, 135), (72, 80, 14, 135), (-5, 60, 142, 150),
-             (5, 72, 122, 126)]  # TOWN-003: きらめき通り
+    # TOWN-003: 天神の中の道は PLATEAU の道路の面（build_plateau_roads）を使うので、自分の道は天神の外だけ
+    roads = [(-5, 5, 30, 44), (-5, 5, 140, 150), (-165, 146, 34, 42), (-165, -50, 100, 108), (62, 92, 100, 108), (-112, -104, 42, 135), (72, 80, 14, 135),
+             (-5, 60, 142, 150)]
     for (x0, x1, z0, z1) in roads:
         tplane(m, x0, x1, z0, z1, 0.06, "asphalt", 6, (236, 236, 240))  # TOWN-003: アスファルトの質感
         # 歩道のふち（道の両わきの明るい帯）
@@ -135,6 +163,8 @@ def build_ground(m, g):
     # 横断歩道（大通りと交わる所）
     for (cx, cz, along) in ((0, 31.5, "x"), (0, 44.5, "x"), (0, 97.5, "x"), (0, 110.5, "x"), (-8.5, 38, "z"), (8.5, 38, "z"), (-8.5, 104, "z"), (8.5, 104, "z"),
                             (-108, 44.5, "x"), (-108, 97.5, "x"), (76, 44.5, "x"), (76, 97.5, "x"), (-101.5, 104, "z"), (69.5, 38, "z")):
+        if in_tenjin(cx, cz):
+            continue
         for i in range(-3, 4):
             if along == "x":
                 plane(m, cx + i * 1.3 - 0.4, cx + i * 1.3 + 0.4, cz - 1.2, cz + 1.2, 0.08, LINE)
@@ -154,20 +184,23 @@ def build_ground(m, g):
     river_bridge(m, 104)
     for z in (33, 43, 99, 109):
         lamp(m, -65.5, z)
-        lamp(m, -46.5, z)
+        if not in_tenjin(-46.5, z):
+            lamp(m, -46.5, z)
     # 道の車とバス
     for (x, z, yaw, col, bus) in ((-30, 36, 0, (220, 80, 70), False), (40, 40, 0, (70, 130, 200), False), (-90, 36, 0, (250, 250, 250), True), (112, 40, 0, (240, 190, 70), False),
                                   (-2.5, 70, 90, (90, 170, 120), False), (2.5, 120, 90, (250, 250, 250), True), (-60, 102, 0, (230, 120, 160), False), (30, 106, 0, (250, 250, 250), False),
                                   (-110, 70, 90, (70, 130, 200), False), (-106, 122, 90, (220, 80, 70), False), (74, 60, 90, (240, 190, 70), False), (78, 118, 90, (90, 170, 120), False),
                                   (20, 144, 0, (220, 80, 70), False), (-140, 106, 0, (240, 190, 70), True)):
-        car(m, x, z, yaw, col, bus)
+        if not in_tenjin(x, z):
+            car(m, x, z, yaw, col, bus)
     m.mark()
     # 大通りの街灯
     for z in range(47, 150, 14):
-        if not (96 < z < 112) and not (140 < z):
+        if not (96 < z < 112) and not (140 < z) and not in_tenjin(0, z):
             lamp(m, -6.3, z)
             lamp(m, 6.3, z)
     m.mark()
+    build_plateau_roads(m)
 
 
 # ---- 扉の前の広場（長浜） -------------------------------------------------------------------------------
@@ -398,46 +431,97 @@ def build_tenjin_layout(m):
     m.ao = True
 
 
+def _plateau_facade(b, i):
+    """建物の高さで壁の質感を選ぶ（実物の外装の写真は使わない）。戻り値: (絵, ます目の幅, 高さ, 色)"""
+    h = b["h"]
+    if h >= 18:  # 約 67 m 以上: ガラスのオフィス（鏡のガラスと青いガラスを交互に）
+        return ("mirror", 4.0, 2.0, (255, 255, 255)) if i % 2 == 0 else ("glass", 4.0, 4.4, (255, 255, 255))
+    if h >= 9:  # 約 34 m 以上: オフィス（ガラス・石・黒い格子）
+        return [("glass", 4.0, 4.4, (255, 255, 255)), ("paving", 3.0, 1.6, (236, 230, 220)), ("darkgrid", 3.0, 2.4, (255, 255, 255))][i % 3]
+    return [("apartment", 3.0, 3.3, (240, 232, 220)), ("apartment", 3.0, 3.3, (220, 230, 238)), ("paving", 3.0, 1.6, (232, 226, 214))][i % 3]
+
+
+def _fit_uv(pts, tile):
+    """多角形の面の平面に、絵を 1 枚引きのばして貼る（四角でない面・屋根用）"""
+    tr = tile_rect(tile)
+    a = Vector(pts[0])
+    n = Vector((0, 0, 0))
+    for k in range(len(pts)):
+        p, q = Vector(pts[k]), Vector(pts[(k + 1) % len(pts)])
+        n += Vector(((p.y - q.y) * (p.z + q.z), (p.z - q.z) * (p.x + q.x), (p.x - q.x) * (p.y + q.y)))
+    if n.length < 1e-9:
+        return None
+    n.normalize()
+    ref = Vector((0, 1, 0)) if abs(n.y) < 0.9 else Vector((1, 0, 0))
+    u_ax = ref.cross(n).normalized()
+    v_ax = n.cross(u_ax).normalized()
+    us = [(Vector(p) - a).dot(u_ax) for p in pts]
+    vs = [(Vector(p) - a).dot(v_ax) for p in pts]
+    u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+    du, dv = max(1e-3, u1 - u0), max(1e-3, v1 - v0)
+    return [(tr[0] + (tr[2] - tr[0]) * (u - u0) / du, tr[1] + (tr[3] - tr[1]) * (v - v0) / dv) for u, v in zip(us, vs)]
+
+
+def build_plateau_buildings(m):
+    """TOWN-003: 天神の建物（国土交通省 PLATEAU 福岡市 2024 年度の形と高さ・LOD2 は屋根や段の形まで）。
+    壁は縦の四角ならます目に分けて質感を貼り、そうでない面と屋根は 1 枚を引きのばす"""
+    for i, b in enumerate(PLATEAU["buildings"]):
+        tile, cw, ch, col = _plateau_facade(b, i)
+        for kind, q in b["surfaces"]:
+            pts = [tuple(p) for p in q]
+            if len(pts) < 3:
+                continue
+            if kind == "ground":
+                continue  # 地面の面は見えない
+            cx = sum(p[0] for p in pts) / len(pts)
+            cz = sum(p[2] for p in pts) / len(pts)
+            if kind == "roof":
+                uv = _fit_uv(pts, "rooftop")
+                if uv:
+                    m.poly(pts, (226, 226, 224), (0, 1, 0), uv=uv)
+                continue
+            # 壁: 外向きは、建物の中心から面の中心へ
+            out = (cx - b.get("_cx", cx), 0, cz - b.get("_cz", cz))
+            ys = [p[1] for p in pts]
+            if len(pts) == 4 and max(ys) - min(ys) > 0.3:
+                lo = sorted(pts, key=lambda p: p[1])[:2]
+                hi = sorted(pts, key=lambda p: p[1])[2:]
+                if abs(lo[0][1] - lo[1][1]) < 0.05 and abs(hi[0][1] - hi[1][1]) < 0.05:
+                    a, bb = lo
+                    # 上の 2 点を、下の 2 点と同じ側の順にそろえる
+                    d0 = (hi[0][0] - a[0]) ** 2 + (hi[0][2] - a[2]) ** 2
+                    d1 = (hi[1][0] - a[0]) ** 2 + (hi[1][2] - a[2]) ** 2
+                    da, db = (hi[0], hi[1]) if d0 <= d1 else (hi[1], hi[0])
+                    tquad(m, a, bb, db, da, tile, cw, ch, col, out)
+                    continue
+            uv = _fit_uv(pts, tile)
+            if uv:
+                m.poly(pts, col, out, uv=uv)
+        m.mark()
+
+
+def _plateau_centers():
+    for b in PLATEAU["buildings"]:
+        xs = [p[0] for _, q in b["surfaces"] for p in q]
+        zs = [p[2] for _, q in b["surfaces"] for p in q]
+        b["_cx"], b["_cz"] = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+
+
+_plateau_centers()
+
+
+def in_tenjin_building(x, z, margin=0.0):
+    for b in TENJIN["buildings"] + TENJIN.get("plateau", []):
+        if b["x0"] - margin < x < b["x1"] + margin and b["z0"] - margin < z < b["z1"] + margin:
+            return True
+    return False
+
+
 def build_tenjin(m, g):
     """天神（TOWN-003: 質感つき・実物に近い形）。位置と足もとの大きさは Luau の当たりと同じ"""
-    # 段々の森のビル: 南へ下りる 6 段のテラス（コンクリートの段・植えこみ・木）。北の面は大きなガラス
-    for i in range(6):
-        z_end = 70 - i * 2.3
-        y0, y1 = i * 2, (i + 1) * 2
-        # 段の側面（南の面はガラスの窓の帯・東西はコンクリート）
-        tquad(m, (-12, y0, z_end), (-34, y0, z_end), (-34, y1, z_end), (-12, y1, z_end), "glass", 4.0, 2.0, (255, 255, 255), (0, 0, 1))
-        tbox(m, -34, -12, y0, y1, 54, z_end, "concrete", 4.0, 2.0, (232, 230, 224), top="concrete", tcw=6, tch=6, faces="xX")
-        gz0 = 54.3 if i == 5 else z_end - 2.3
-        # 植えこみ（土のふち・芝）
-        tbox(m, -33.6, -12.4, y1, y1 + 0.3, gz0 + 0.1, z_end - 0.1, "stone", 3, 0.3, (220, 214, 200), top="grass", tcw=4, tch=4)
-        n = 9 if i < 5 else 14
-        for k in range(n):
-            bx = -32.6 + k * (20.0 / max(1, n - 1)) if i < 5 else -32.6 + (k % 7) * 3.2
-            bz = (gz0 + z_end) / 2 + (0.5 if k % 2 else -0.4) if i < 5 else 56 + (k // 7) * 2.6
-            sphere(m, bx, y1 + 0.85, bz, 0.95, 0.75, 0.85, shade((255, 255, 255), 0.85 + 0.15 * ((k + i) % 3) / 2), seg=6, rings=3, smooth=False,
-                   jitter=0.14, seed=k + i * 20, tile="leaves")
-    # 北の面（道の側）: 全面ガラスと大きな入口のひさし
-    tquad(m, (-34, 0, 54), (-12, 0, 54), (-12, 12, 54), (-34, 12, 54), "glass", 4.0, 4.0, (255, 255, 255), (0, 0, -1))
-    box(m, -28, -18, 2.6, 2.9, 52.4, 54, (236, 236, 232), bottom=True)
-    for x in (-27.5, -18.5):
-        cyl(m, x, 52.8, 0, 2.6, 0.18, (200, 202, 206), seg=6)
-    m.mark()
-    # 赤れんがの館（れんがの壁・白い石の帯と窓のふち・角の塔・緑の丸屋根）
-    tbox(m, -44, -36, 0, 5, 45, 51, "brick", 2.4, 1.7, (255, 255, 255), top="rooftop", tcw=4, tch=4, top_col=(150, 160, 156))
-    for y in (1.4, 2.6, 3.8):
-        tbox(m, -44.06, -35.94, y, y + 0.22, 44.94, 51.06, "concrete", 6, 0.22, (250, 246, 238), top=None, top_col=(240, 236, 228))
-    tbox(m, -44.12, -35.88, 4.7, 5.15, 44.88, 51.12, "concrete", 6, 0.45, (250, 246, 238), top=None, top_col=(240, 236, 228))
-    windows(g, -44, -36, 45, 51, 0.7, 4.6, col=(60, 78, 96), floor=1.9, pitch=1.3, win=(0.6, 1.2))
-    for (x, z) in ((-43.2, 45.8), (-36.8, 45.8)):
-        cyl(m, x, z, 0, 6.2, 0.95, (176, 84, 66), seg=12)
-        cyl(m, x, z, 6.2, 6.5, 1.1, (244, 238, 226), seg=12)
-        sphere(m, x, 6.5, z, 1.0, 1.3, 1.0, (96, 150, 130), seg=12, rings=5, lo=0.0)
-        cyl(m, x, z, 7.7, 8.5, 0.06, (96, 150, 130), seg=4)
-    cyl(m, -40, 48, 5, 5.6, 1.9, (244, 238, 226), seg=14)
-    sphere(m, -40, 5.6, 48, 1.8, 2.0, 1.8, (96, 150, 130), seg=14, rings=6, lo=0.0)
-    cyl(m, -40, 48, 7.5, 8.9, 0.08, (96, 150, 130), seg=4)
-    m.mark()
-    build_tenjin_layout(m)  # TOWN-003: ワンビル・天神ビジネスセンター・大名ガーデンシティなど（TenjinLayout.json）
+    # TOWN-003: 段々の森のビルと赤れんがの館は、実物は天神の中心より東（この街の範囲の外）なので、天神の実物の建物（PLATEAU）に置きかえた
+    build_tenjin_layout(m)  # TOWN-003: 自分で作る建物（ワンビル・大名ガーデンシティ）（TenjinLayout.json）
+    build_plateau_buildings(m)  # TOWN-003: 国土交通省 PLATEAU の天神の建物（実物の形と高さ）
     # けごの公園（芝・しき石の小道・お社）。場所は TenjinLayout.json の park
     P = TENJIN["park"]
     m.ao = False
@@ -454,15 +538,11 @@ def build_tenjin(m, g):
     tree(m, P["x1"] - 2.5, P["z1"] - 3, "round", seed=7)
     m.mark()
     # 大通りの歩道（しき石）と並木
-    m.ao = False
-    for (x0, x1) in ((-8.9, -5.9), (5.9, 8.9)):
-        tplane(m, x0, x1, 45, 140, 0.07, "paving", 3)
-    m.ao = True
     tx = TENJIN["trees_x"]
     for z in range(54, 141, 14):
-        if not (96 < z < 112) and not (120 < z < 128):
-            tree(m, -tx, z, "round", 0.9, seed=z)
-            tree(m, tx, z, "round", 0.9, seed=z + 1)
+        for k, x in enumerate((-tx, tx)):
+            if not in_tenjin_building(x, z, 1.2) and not (96 < z < 112):
+                tree(m, x, z, "round", 0.9, seed=z + k)
     m.mark()
 
 
@@ -652,8 +732,8 @@ def build_hakata(m, g):
     for z in (68, 76, 84, 92):
         cbox(m, -74.2, z, 1.6, 3.0, 0, 2.6, [(250, 220, 170), (220, 236, 240), (248, 210, 200), (224, 240, 214)][(z // 8) % 4], top=(200, 96, 84))
     m.mark()
-    yatai(m, -42, 52)
-    yatai(m, -42, 62)
+    yatai(m, -64, 52)  # 中洲の側（那珂川の東の岸）。川の西は PLATEAU の天神のビル
+    yatai(m, -64, 62)
     m.mark()
     fill_buildings(m, g, "Hakata", "Bldg")
     fill_buildings(m, g, "Hakata", "House", kind="house")
