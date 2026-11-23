@@ -217,12 +217,16 @@ function FightReadyService.request(player, value)
 		end
 		return true
 	end
+	if streetBlocked(player) then
+		-- 結果の画面の「もういちど」でも、街からは試合に入らない。すでに着けていても外す（Codex PR #36 P2）
+		if ready[player] then
+			FightReadyService.setReady(player, false)
+		end
+		notice(player, Config.FUKUOKA_TOWN.TEXT.street_no_match)
+		return false
+	end
 	if ready[player] then
 		return true
-	end
-	if streetBlocked(player) then
-		notice(player, Config.FUKUOKA_TOWN.TEXT.street_no_match) -- 結果の画面の「もういちど」でも、街からは試合に入らない
-		return false
 	end
 	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
 		notice(player, S.TEXT.notice_far)

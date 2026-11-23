@@ -165,6 +165,11 @@ function StreetFightService.init()
 			task.wait(ST.CHECK_INTERVAL)
 			for _, player in ipairs(Players:GetPlayers()) do
 				local here = inTown(player)
+				-- ジムのモンコン（試合の準備・「もういちど」）のまま街に入ったら外す（街にいるまま試合に数えない・Codex PR #36 P2）
+				if here and FightReadyService.isReady(player) then
+					FightReadyService.setReady(player, false)
+					notice(player, TX.ring_left_town)
+				end
 				if street[player] and not here and rootOf(player) then
 					StreetFightService.set(player, false, TX.street_left)
 				elseif here and not welcomed[player] then
