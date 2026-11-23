@@ -7,7 +7,7 @@
 
 | 項目 | 状態 | 中身 |
 |---|---|---|
-| 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。公開後は `v1.0 r1` から数える） |
+| 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。名前に番号を付ける運用は 2026-11-23 に廃止。今は体験名・プレース名とも `SMASH STUDIO`） |
 | 自由チャット | ◯ | place の設定でも無効にした（ChatWindow・InputBar・BubbleChat を Enabled=false・`CreateDefaultTextChannels=false`・`CreateDefaultCommands=false`）。実行時の確認で TextChannel は **0**。クライアントでも CoreGui のチャットを OFF（SAFETY-001） |
 | 外部通信・課金・広告 | ◯ | コードに HttpService・MarketplaceService・TeleportService・外部 URL なし（grep で確認） |
 | 効果音 | ◯ | 使っていない |
@@ -41,7 +41,7 @@
 
 ## 3. MCP Permissions（Claude に任せるなら）
 
-Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・プレース名の `r{N}`（`place-title-revision-bump` の運用。体験名は `SMASH STUDIO` に固定し、番号を付けない・2026-11-23 改定）。公開範囲と年齢レーティングは、人間が Creator Hub で変更する。
+Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・名前を `SMASH STUDIO` に戻すこと。**体験名もプレース名も `SMASH STUDIO` のまま。保存のあとに名前へ版番号（`v0.1 rN` など）を付けない**（オーナーの指示 2026-11-23「ゲームタイトルからはバージョン情報を外してください」。ゲームのページにプレース名の番号が見えていたため。以前の「保存のたびに番号を上げる」運用は廃止）。公開範囲と年齢レーティングは、人間が Creator Hub で変更する。
 
 ## 4. 説明文の案（貼り付け用）
 
