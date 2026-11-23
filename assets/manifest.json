@@ -719,10 +719,10 @@
         "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://97909099794365",
+      "roblox_asset_id": "rbxassetid://137957947827169",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+      "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（天神の中は PLATEAU の道路の面・質感つき）。v1: rbxassetid://97909099794365。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
     },
     {
       "id": "AST-TOWN-001-plaza",
@@ -754,10 +754,10 @@
         "generator": "blender/plateau_tenjin.py（PLATEAU の CityGML → design/tenjin_plateau.json）→ blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://72737050184786",
+      "roblox_asset_id": "rbxassetid://110239188253807",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "天神 v3（TOWN-003・PLATEAU）。天神交差点のまわり 102 棟（うち 69 棟は LOD2 の屋根・段の形まで）と道路の面を PLATEAU から。ワンビル（2024 年度版は工事中の形）と大名ガーデンシティ（実物は範囲の西）は自作の形。UV は town_atlas.png。v3 はまだアップロードしていない（オーナーの許可待ち）。roblox_asset_id は v2（v1 は rbxassetid://124903339649369）"
+      "notes": "天神 v3（TOWN-003・PLATEAU）。天神交差点のまわり 102 棟（うち 69 棟は LOD2 の屋根・段の形まで）と道路の面を PLATEAU から。ワンビル（2024 年度版は工事中の形）と大名ガーデンシティ（実物は範囲の西）は自作の形。UV は town_atlas.png。v3（PLATEAU の形と高さ）。v2: rbxassetid://72737050184786・v1: rbxassetid://124903339649369。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
     },
     {
       "id": "AST-TOWN-001-hakata",
@@ -771,10 +771,10 @@
         "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://98494678038758",
+      "roblox_asset_id": "rbxassetid://83121416890505",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+      "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき・川ぞいの屋台を中洲の側へ）。v1: rbxassetid://98494678038758。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
     },
     {
       "id": "AST-TOWN-001-ohorimomochi",
@@ -788,10 +788,10 @@
         "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://126547563328668",
+      "roblox_asset_id": "rbxassetid://108106744924152",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "大濠と百道（砂浜・海のタワー・ドーム・博物館・池と浮見堂・お城の石垣）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+      "notes": "大濠と百道（砂浜・海のタワー・ドーム・博物館・池と浮見堂・お城の石垣）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき）。v1: rbxassetid://126547563328668。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
     },
     {
       "id": "AST-TOWN-001-dazaifuhoman",
@@ -805,10 +805,10 @@
         "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://122279538760492",
+      "roblox_asset_id": "rbxassetid://140500204769840",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。2026-11-23 v2: 石段を 1 段あたり 10 → 20 に細かくして再アップロード（審査 Approved・v1 は rbxassetid://89289935671880）。save_place version 111"
+      "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。2026-11-23 v2: 石段を 1 段あたり 10 → 20 に細かくして再アップロード（審査 Approved・v1 は rbxassetid://89289935671880）。save_place version 111。v3（質感つき）。v2: rbxassetid://122279538760492。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
     }
   ],
   "studio_models": [
@@ -923,14 +923,14 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://125968903864743",
+      "roblox_asset_id": "rbxassetid://88562027510943",
       "roblox_asset_type": "Image",
       "source": {
         "author": "anchorage-smash-studio（Claude Code がスクリプトで描いた。写真の取りこみ・ロゴ・文字・実物の看板なし）",
         "license": "CC0-1.0",
         "generator": "blender/gen_town_atlas.py"
       },
-      "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）"
+      "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）。v2（黒い格子・鏡のガラス）: 2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v1: rbxassetid://125968903864743"
     }
   ]
 }
