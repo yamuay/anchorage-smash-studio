@@ -187,6 +187,15 @@ Config.FUKUOKA_TOWN = {
 	-- true: Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown）があれば使い、コードの箱は当たりだけにする。
 	-- false か、見た目が place に無いとき: コードの箱と円柱の街をそのまま見せる
 	USE_MESHES = true,
+	-- TOWN-002: 街ではリングなしで戦える（オーナーの指示 2026-11-23）。技・ゲージ・ふっとびは §8-SMASH のまま（凍結値は変えない）。
+	-- リングアウトの代わりに、強く「ふっとばされた」回数が OUTS になったらモンコンが外れる。ジムの試合（180 秒）とは別で、人数にも数えない
+	STREET = {
+		ENABLED = true,
+		OUTS = 3, -- この回数ふっとばされたら外れる（オーナーの指示「3 回」）
+		LAUNCH_POWER_RATIO = 1.0, -- ふっとびの強さが「まっさらのスマッシュキック（KB.smashKick × KB_SCALE）× この倍率」以上なら 1 回と数える（遊び心地の調整用）
+		CHECK_INTERVAL = 0.5, -- 街を出たかを見張る間隔（秒）
+		ZONE_FRONT = 1, -- 街のはじまり（扉の前の広場の、ホール側のふちから前へ studs）。これより手前（ホール・ジム）は街ではない
+	},
 	TEXT = {
 		exit = "街へお出かけ", -- ジムの中・扉の上
 		welcome = "福岡の街へ ようこそ",
@@ -204,6 +213,15 @@ Config.FUKUOKA_TOWN = {
 		airport = "空港",
 		market = "魚市場",
 		ramen = "ラーメン",
+		-- TOWN-002（5 年生までの漢字・それより上はひらがな）
+		street_on = "モンコンをつけたよ！ %d回ふっとばされると外れるよ",
+		street_launched = "ふっとばされた！ のこり%d回",
+		street_out = "%d回ふっとばされたので、モンコンを外したよ",
+		street_left = "街を出たので、モンコンを外したよ",
+		street_welcome = "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンをつけよう",
+		street_idle = "街では、リングなしで戦えるよ",
+		street_no_match = "街からは、ジムの試合に入れないよ。ジムにもどってね",
+		ring_left_town = "街に出たので、ジムのモンコンを外したよ",
 	},
 }
 
