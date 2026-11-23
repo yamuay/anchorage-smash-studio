@@ -9,6 +9,7 @@ local NAMES = {
 	"SetLoadout", -- (categoryId: string, colorId: string)
 	"ToggleFightReady", -- (intent: "toggle" | "sync")  P1-SMASH-001
 	"CombatAttack", -- (technique: "jab" | "frontKick" | "smashKick", gestureId?: string)  P1-SMASH-002
+	"ReportNotify", -- (reasonId: string) 「スタッフに しらせる」。決まった選択肢の id だけ。P0-SAFETY-003
 	"ShowMove", -- (gesture: string) 見せる技（試合の外・見た目だけ）。P1-MOTION-003
 	"Rematch", -- (roundId: number, choice: "again" | "leave") 結果の画面の「もういちど」「さんぽ」。P1-REMATCH-001
 	-- サーバー → クライアント
