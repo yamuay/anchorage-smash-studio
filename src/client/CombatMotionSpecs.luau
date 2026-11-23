@@ -154,6 +154,46 @@ S.hitHeavy = {
 	},
 }
 
+-- P1-MOTION-004: 見せるだけの動き（試合の外・当たらない）。あいさつ・よろこび。CombatMotionConfig.SHOWS
+-- れい（おじぎ）: 上体を前へたおして、少し止めて、もどる
+S.bow = {
+	length = 1.2,
+	frames = {
+		{ 0, {} },
+		{ 0.3, { UpperTorso = { -40, 0, 0 }, Head = { -10, 0, 0 }, LeftUpperArm = { 10, 0, 0 }, RightUpperArm = { 10, 0, 0 } } },
+		{ 0.8, { UpperTorso = { -40, 0, 0 }, Head = { -10, 0, 0 }, LeftUpperArm = { 10, 0, 0 }, RightUpperArm = { 10, 0, 0 } } },
+		{ 1.2, {} },
+	},
+}
+
+-- ガッツポーズ: 両手を上げて、小さく 2 回つきあげる
+S.guts = {
+	length = 1.1,
+	frames = {
+		{ 0, {} },
+		{ 0.15, { UpperTorso = { 8, 0, 0 }, Head = { 8, 0, 0 }, LeftUpperArm = { 150, 0, -20 }, RightUpperArm = { 150, 0, 20 }, LeftLowerArm = { 60, 0, 0 }, RightLowerArm = { 60, 0, 0 } } },
+		{ 0.35, { UpperTorso = { 4, 0, 0 }, Head = { 4, 0, 0 }, LeftUpperArm = { 125, 0, -20 }, RightUpperArm = { 125, 0, 20 }, LeftLowerArm = { 85, 0, 0 }, RightLowerArm = { 85, 0, 0 } } },
+		{ 0.55, { UpperTorso = { 8, 0, 0 }, Head = { 8, 0, 0 }, LeftUpperArm = { 150, 0, -20 }, RightUpperArm = { 150, 0, 20 }, LeftLowerArm = { 60, 0, 0 }, RightLowerArm = { 60, 0, 0 } } },
+		{ 0.85, { UpperTorso = { 8, 0, 0 }, Head = { 8, 0, 0 }, LeftUpperArm = { 150, 0, -20 }, RightUpperArm = { 150, 0, 20 }, LeftLowerArm = { 60, 0, 0 }, RightLowerArm = { 60, 0, 0 } } },
+		{ 1.1, {} },
+	},
+}
+
+-- はくしゅ: 胸の前で手を 3 回たたく
+S.clap = {
+	length = 1.2,
+	frames = {
+		{ 0, {} },
+		{ 0.15, { LeftUpperArm = { 55, 0, -15 }, RightUpperArm = { 55, 0, 15 }, LeftLowerArm = { 75, 0, 0 }, RightLowerArm = { 75, 0, 0 } } },
+		{ 0.3, { LeftUpperArm = { 55, 0, 33 }, RightUpperArm = { 55, 0, -33 }, LeftLowerArm = { 75, 0, 0 }, RightLowerArm = { 75, 0, 0 } } },
+		{ 0.45, { LeftUpperArm = { 55, 0, -15 }, RightUpperArm = { 55, 0, 15 }, LeftLowerArm = { 75, 0, 0 }, RightLowerArm = { 75, 0, 0 } } },
+		{ 0.6, { LeftUpperArm = { 55, 0, 33 }, RightUpperArm = { 55, 0, -33 }, LeftLowerArm = { 75, 0, 0 }, RightLowerArm = { 75, 0, 0 } } },
+		{ 0.75, { LeftUpperArm = { 55, 0, -15 }, RightUpperArm = { 55, 0, 15 }, LeftLowerArm = { 75, 0, 0 }, RightLowerArm = { 75, 0, 0 } } },
+		{ 0.9, { LeftUpperArm = { 55, 0, 33 }, RightUpperArm = { 55, 0, -33 }, LeftLowerArm = { 75, 0, 0 }, RightLowerArm = { 75, 0, 0 } } },
+		{ 1.2, {} },
+	},
+}
+
 -- 旧い名前（P1-MOTION-001）の互換
 S.guard = {
 	length = 0.9,

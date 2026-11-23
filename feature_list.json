@@ -381,6 +381,14 @@
       "owner": "claude",
       "depends_on": ["P1-MOTION-003", "P2-RECORD-001"],
       "notes": "印は目印だけ（見せる技は全員が使える）。コンビの記録は入れない"
+    },
+    {
+      "id": "P1-MOTION-004",
+      "title": "見せる技に_れい_ガッツポーズ_はくしゅ_つづけて出す技を追加",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-MOTION-003"],
+      "notes": "新しい動き 3 つのアップロードは毎回オーナー確認（asset-pipeline）。つづけて出す技は今ある動きの組み合わせ"
     }
   ]
 }

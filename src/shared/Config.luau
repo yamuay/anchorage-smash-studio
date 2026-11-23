@@ -63,6 +63,17 @@ Config.SHOW_MOVES = {
 	close = "とじる",
 	-- 並び順。id は CombatMotionConfig.CLASS_OF にあるものだけ（サーバーの許可リストを兼ねる）
 	ORDER = { "jab", "straight", "hook", "uppercut", "lowKick", "middleKick", "teep", "knee", "highKick" },
+	-- P1-MOTION-004: つづけて出す技（今ある動きの組み合わせ）。id はこの表の中だけの名前。steps は ORDER にある技
+	SEQUENCES = {
+		{ id = "oneTwo", name = "ワンツー", steps = { "jab", "straight" } },
+		{ id = "oneTwoHook", name = "ワンツー・フック", steps = { "jab", "straight", "hook" } },
+		{ id = "shadow", name = "シャドー", steps = { "jab", "straight", "hook", "lowKick", "middleKick" } },
+	},
+	-- つづけて出すときの、次の技までの間（秒）。技の強さの区分ごと（動きの長さより少し長く）
+	STEP_GAP = { jab = 0.36, frontKick = 0.62, smashKick = 0.95 },
+	-- P1-MOTION-004: 見せるだけの動き（あいさつ・よろこび）。id は CombatMotionConfig.SHOWS にあるものだけ
+	EXTRA = { "bow", "guts", "clap" },
+	EXTRA_LOCK = 1.2, -- 秒。見せるだけの動きのあいだは、次を受け付けない（動きの長さ）
 	INTERVAL = 0.8, -- 秒。これより短い間隔の連打は捨てる（サーバー・クライアントとも）
 }
 

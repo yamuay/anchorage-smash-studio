@@ -42,6 +42,10 @@ CombatMotionConfig.NAMES = {
 	teep = "まえげり",
 	knee = "ひざげり",
 	highKick = "ハイキック",
+	-- P1-MOTION-004: 見せるだけの動き
+	bow = "れい",
+	guts = "ガッツポーズ",
+	clap = "はくしゅ",
 }
 
 -- コンビネーションの名前。直前の技の並び（COMBO_WINDOW 内でつながったもの）の「おしり」が一致したら出す。長いものから調べる
@@ -83,6 +87,9 @@ CombatMotionConfig.DEFAULT_GESTURE = { jab = "jab", frontKick = "lowKick", smash
 -- サーバーが送る見た目だけの動き（攻撃ではない）。当たったとき（軽い・重い）
 CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true }
 
+-- P1-MOTION-004: 見せるだけの動き（試合の外の「わざ」パネルから。攻撃の区分を持たない＝試合の技としては受け付けない）
+CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true }
+
 -- 旧い名前（P1-MOTION-001 の Motion）も受け付ける
 local LEGACY = { punch = "jab", kick = "middleKick", frontKick = "teep", smashKick = "highKick", guard = "guard" }
 
@@ -91,7 +98,7 @@ function CombatMotionConfig.motionName(value)
 	if typeof(value) ~= "string" then
 		return nil
 	end
-	if CombatMotionConfig.CLASS_OF[value] or CombatMotionConfig.REACTIONS[value] then
+	if CombatMotionConfig.CLASS_OF[value] or CombatMotionConfig.REACTIONS[value] or CombatMotionConfig.SHOWS[value] then
 		return value
 	end
 	return LEGACY[value]
