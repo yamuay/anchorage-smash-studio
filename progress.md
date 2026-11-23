@@ -11,7 +11,7 @@
 - **規約・文書**: 13 歳未満の体験から外部サービスへ送ることの規約への当てはめは未確認（Codex）。`docs/SAFETY_MATRIX.md` の「外部通信」に例外を書き、2026-11-18 の PASS と分けた（新しい判定は人が書く）。`P0-SAFETY-003` の行に送る項目・送り先・見る人を書いた（Slack の保存期間と閲覧できる人は未記入＝オーナー）。`docs/PUBLISH_CHECKLIST.md` の外部通信の行と説明文の案を更新。`docs/SPEC.md` 5 章「HttpService（MVP）」への例外の書き足しは Claude が編集できないのでオーナー（文案は PR 本文）。
 - **オーナーが済ませたこと（Claude が確認）**: Creator Hub の Secrets に `SLACK_REPORT_WEBHOOK`（ドメイン `hooks.slack.com`）を登録（Open Cloud の一覧で確認）・Allow HTTP Requests を ON（Studio で `HttpEnabled=true` を確認）・Studio の Local Secrets に登録。
 - **PASS**: `rojo build`。Studio（Play・作成者のアカウント・保存の項目は変えない操作だけ）で、クライアントから `ReportNotify` を送ると、サーバーが `hooks.slack.com` へ送り、「送っているよ…」→結果のお知らせが出る。パネルが作られる（`ENABLED=true`）。
-- **FAIL（設定）**: Slack が HTTP 404 を返した＝Local Secrets の中身の形（`/services/` より後ろだけ）か Webhook そのものを確認中。MCP の `execute_luau` から直接 HTTP を呼ぶと「Assistant HTTP permissions are not configured」で止まるので、確認はゲームの RemoteEvent 経由で行う。
+- **Slack への到着（2026-11-23 19:27 JST）**: 最初は Slack が HTTP 404 を返した（Local Secrets の中身の形）。オーナーが Secrets を更新したあと、もう一度送ると「送っているよ…」→「送ったよ…」（Slack が 2xx）・60 秒以内の 2 回目は「少し待ってから」: **PASS（Studio・Local Secrets）**。Slack のチャンネルに届いたかの目での確認はオーナー。MCP の `execute_luau` から直接 HTTP を呼ぶと「Assistant HTTP permissions are not configured」で止まるので、確認はゲームの RemoteEvent 経由で行う。
 - **NOT RUN**: 公開中のゲームでの送信・2 人以上・スマホ実機。
 
 ## OPS-003 開発ハーネスのルールとテンプレートを、ほかのプロジェクトでも使える形に — Claude 2026-11-23
