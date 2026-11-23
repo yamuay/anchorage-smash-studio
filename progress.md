@@ -3,6 +3,18 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P1-REMATCH-001 友だちとすぐもう 1 回（結果画面の再戦の決まり）— Claude 2026-11-23
+
+> 企画書 `docs/proposals/ENGAGEMENT_PLAN_2026-11-23.md`（ENGAGE-PLAN-001）をオーナーが推奨案で承認（2026-11-23 10:35 JST「企画書は推奨案ですすめて」）。その段階 1。ブランチ `claude/project-thread-nuktpc`（PR #15）。
+
+- **変更ファイル**: `src/server/SmashMatchService.luau`（再戦の待ちの数え方・結果を早く終える `leaveResult`・`onRematch`）、`src/server/FightReadyService.luau`（`request(player, value)`＝着ける・外すをはっきり指定）、`src/shared/Remotes.luau`（`Rematch`）、`src/shared/Config.luau`（`REMATCH_MIN_SECONDS=2`・`REMATCH_INTERVAL=0.3`・文言 2 つ）、`src/client/SmashResult.luau`（2 つのボタンが `Rematch` を送る）、`src/client/Hud.luau`（「あそびかた」が 6 行でも重ならない）、`feature_list.json`（id を 5 つ追加・`passes` は `false`）。
+- **動き**: 結果の画面で、直前の試合に出ていた人（まだいる人・「さんぽ」を選んでいない人）の全員が「もういちど」を選ぶと、10 秒を待たずに次の試合（結果から 2 秒は待つ）。1 人ならすぐコーチと練習。そろわなければ今までどおり 10 秒後。凍結値 S1〜S8 は変えていない。
+- **サーバー権威**: クライアントは「試合の番号」と「again／leave」だけを送る。番号が合わない・出ていなかった人の入力は待ちの数え方を変えない。着け外しは今までと同じ確認（リングからの距離・人数）。同じ選択の連打は 0.3 秒に 1 回。「もういちど」の直後の「さんぽ」は捨てない（あとの選択が残る）。次の試合の開始は 1 つの結果につき 1 回だけ（token と phase）。
+- **PASS**: `rojo build`。Studio（Edit）で、Rojo が同期した 6 つのスクリプトを `loadstring` で読み、構文エラーなしを確認。
+- **NOT RUN**: Studio MCP の Play（Play の開始・停止だけでも本番と同じ保存先に書くため。`docs/PUBLISH_CHECKLIST.md` の保存先・テストアカウントの条件を確かめられていない）。2 人以上の Local Server・スマホ実機。
+- **人間が Studio Play で見る 5 項目**: (1) 2 人で試合 → 結果で 2 人とも「もういちど」→ 約 2 秒後に次の試合が始まる。(2) 1 人が「もういちど」、もう 1 人が「さんぽ」→ 押した人はすぐコーチと練習になる。(3) 1 人が何も押さない → 10 秒後に今までどおり。(4) 「もういちど」のすぐあとに「さんぽ」を押す → モンコンが外れたままになる。(5) スマホの横向きで 2 つのボタンが同じように押せる・「あそびかた」の 6 行が重ならない。
+- **オーナーの作業**: `docs/SPEC.md` §2 に改訂文を書き足す（Claude は SPEC を編集できない設定。文案は企画書 9 章）。
+
 ## 図面との照らし合わせ（正面の左右・サンドバッグのフレーム・受付・モニター）— Claude 2026-11-23
 
 > オーナーが図面（ANCHORAGE-Nagahama_20210803.pdf）を送付「忠実に再現してください」（2026-11-23 10:26 JST）。ブランチ `claude/sandbag-fix`（PR #14 に追加）。図面はリポジトリに入れていない（設計者・住所などの情報を含むため）。
