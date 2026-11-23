@@ -1088,43 +1088,64 @@ def build_dazaifu(m, g):
     m.mark()
     fill_buildings(m, g, "DazaifuHoman", "House", kind="old")
 
-    # 宝満山（当たりは 9 段の円柱。見た目は、石がきの段々・しばふ・石段・木）
-    cx, cz, STEP = 100, 200, 5
-    R = [50, 38, 33, 28.5, 24, 19.5, 15, 11, 7]
+    # 宝満山（TOWN-003: 段の外形は国土地理院の標高タイルの等高線から作った多角形・src/shared/HomanShape.json。
+    # 当たりは Luau の同じ多角形の板。見た目は、石がきの段々・しばふ・石段・木）
+    HS = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "HomanShape.json")), encoding="utf-8"))
+    cx, cz, STEP, DIRS, T = HS["cx"], HS["cz"], HS["step"], HS["dirs"], HS["tiers"]
+    R = T  # 段の数（len(R)）は前と同じ 9
 
     def polar(r, deg):
         a = math.radians(deg)
         return cx + r * math.cos(a), cz + r * math.sin(a)
 
-    SEG = 40
-    for k in range(len(R)):
-        t = k / (len(R) - 1)
-        grass = (118 - 30 * t, 176 - 34 * t, 100 - 12 * t) if k < len(R) - 1 else (150, 160, 140)
-        y0, y1, r = k * STEP, (k + 1) * STEP, R[k]
+    def r_at(k, deg):
+        """段 k（0 から）の、角度 deg の半径（多角形の辺の上。dem_homan.py と同じ）"""
+        row = T[k]
+        t = (deg % 360) / (360.0 / DIRS)
+        i = int(t) % DIRS
+        a0, a1 = math.radians(360.0 * i / DIRS), math.radians(360.0 * (i + 1) / DIRS)
+        r0, r1 = row[i], row[(i + 1) % DIRS]
+        p0 = (r0 * math.cos(a0), r0 * math.sin(a0))
+        ex, ez = r1 * math.cos(a1) - p0[0], r1 * math.sin(a1) - p0[1]
+        d = (math.cos(math.radians(deg)), math.sin(math.radians(deg)))
+        den = d[0] * ez - d[1] * ex
+        if abs(den) < 1e-9:
+            return (r0 + r1) / 2
+        return (p0[0] * ez - p0[1] * ex) / den
+
+    def vert(k, i, y, shrink=0.0):
+        a = math.radians(360.0 * (i % DIRS) / DIRS)
+        r = T[k][i % DIRS] - shrink
+        return (cx + r * math.cos(a), y, cz + r * math.sin(a))
+
+    for k in range(len(T)):
+        t = k / (len(T) - 1)
+        grass = (118 - 30 * t, 176 - 34 * t, 100 - 12 * t) if k < len(T) - 1 else (150, 160, 140)
+        y0, y1 = k * STEP, (k + 1) * STEP
         m.base = y0
-        for i in range(SEG):
-            a0, a1 = 2 * math.pi * i / SEG, 2 * math.pi * (i + 1) / SEG
+        for i in range(DIRS):
+            p0, p1 = vert(k, i, 0), vert(k, i + 1, 0)
+            out = ((p0[2] - p1[2]) * -1, 0, (p0[0] - p1[0]))  # 辺の外向き（下で中心からの向きと合わせる）
+            mx, mz = (p0[0] + p1[0]) / 2 - cx, (p0[2] + p1[2]) / 2 - cz
+            if out[0] * mx + out[2] * mz < 0:
+                out = (-out[0], 0, -out[2])
             for (ya, yb, c) in ((y0, y0 + 1.6, (128, 124, 112)), (y0 + 1.6, y0 + 3.3, (140, 134, 118)), (y0 + 3.3, y1 - 0.5, (120, 128, 104)), (y1 - 0.5, y1, shade(grass, 0.82))):
                 cc = shade(c, 0.93 + 0.07 * ((i * 7 + int(ya * 3)) % 3))
-                quad = [(cx + r * math.cos(a0), ya, cz + r * math.sin(a0)), (cx + r * math.cos(a1), ya, cz + r * math.sin(a1)),
-                        (cx + r * math.cos(a1), yb, cz + r * math.sin(a1)), (cx + r * math.cos(a0), yb, cz + r * math.sin(a0))]
+                quad = [(p0[0], ya, p0[2]), (p1[0], ya, p1[2]), (p1[0], yb, p1[2]), (p0[0], yb, p0[2])]
                 if yb - ya > 1.0:
-                    # TOWN-003: 石がきの質感（色は少し明るくして掛け合わせる）
-                    tquad(m, quad[0], quad[1], quad[2], quad[3], "stone", 4.0, yb - ya, shade(cc, 1.55), (math.cos(a0), 0, math.sin(a0)), fit=True)
+                    tquad(m, quad[0], quad[1], quad[2], quad[3], "stone", 4.0, yb - ya, shade(cc, 1.55), out, fit=True)  # 石がきの質感
                 else:
-                    m.poly(quad, cc, (math.cos(a0), 0, math.sin(a0)))
-        inner = R[k + 1] - 0.2 if k + 1 < len(R) else 0
-        for i in range(SEG):
-            a0, a1 = 2 * math.pi * i / SEG, 2 * math.pi * (i + 1) / SEG
+                    m.poly(quad, cc, out)
+        for i in range(DIRS):
             c = shade(grass, 0.95 + 0.1 * ((i * 5 + k) % 3) / 2)
-            pts = [(cx + r * math.cos(a0), y1, cz + r * math.sin(a0)), (cx + r * math.cos(a1), y1, cz + r * math.sin(a1))]
-            if inner > 0:
-                pts += [(cx + inner * math.cos(a1), y1, cz + inner * math.sin(a1)), (cx + inner * math.cos(a0), y1, cz + inner * math.sin(a0))]
+            pts = [vert(k, i, y1), vert(k, i + 1, y1)]
+            if k + 1 < len(T):
+                pts += [vert(k + 1, i + 1, y1, 0.2), vert(k + 1, i, y1, 0.2)]
             else:
                 pts += [(cx, y1, cz)]
-            tr = tile_rect("grass")  # TOWN-003: 段の上の芝の質感
+            tr = tile_rect("grass")  # 段の上の芝の質感
             uvs = [(tr[0], tr[1]), (tr[2], tr[1]), (tr[2], tr[3]), (tr[0], tr[3])][:len(pts)]
-            m.poly(pts, shade(c, 1.35) if k < len(R) - 1 else c, (0, 1, 0), uv=uvs if k < len(R) - 1 else None)
+            m.poly(pts, shade(c, 1.35) if k < len(T) - 1 else c, (0, 1, 0), uv=uvs if k < len(T) - 1 else None)
         m.mark()
     m.base = 0.0
     # 登り口の坂と石段（当たりの板と同じ線。見た目は段）
@@ -1145,13 +1166,15 @@ def build_dazaifu(m, g):
                 lo = q[s], q[3 - s]
                 m.poly([(lo[0][0], A.y - 0.5, lo[0][2]), (lo[1][0], A.y - 0.5, lo[1][2]), lo[1], lo[0]], shade(stone, 0.86), tuple(side * (1 if s else -1)))
 
-    ax, az = polar(63, 225)
-    bx, bz = polar(49.6, 225)
+    ENTRY = HS["entry"]
+    r1e = r_at(0, ENTRY)
+    ax, az = polar(r1e + 13, ENTRY)
+    bx, bz = polar(r1e - 0.4, ENTRY)
     steps((ax, 0, az), (bx, STEP, bz), 6, 20)  # 段を細かくして、当たりの坂の板とのずれを小さくする（最大 0.125 studs）
-    STAIR = 250
-    start_r = R[1] + 4.2
+    STAIR = HS["stair"]
+    start_r = r_at(1, STAIR) + 4.2
     for k in range(1, len(R)):
-        end_r = R[k] - 0.1
+        end_r = r_at(k, STAIR) - 0.1
         x0, z0 = polar(start_r, STAIR)
         x1, z1 = polar(end_r, STAIR)
         m.base = k * STEP
@@ -1163,21 +1186,21 @@ def build_dazaifu(m, g):
         start_r = end_r
     m.base = 0.0
     m.mark()
-    tx, tz = polar(45, 225)
+    tx, tz = polar(r1e - 5, ENTRY)
     torii(m, tx, tz, 4.5, 4.5, RED, "z", y0=STEP)
-    sx, sz = polar(44, 200)
+    sx, sz = polar(HS["shrine_r"], HS["shrine"])
     shrine(m, sx, sz, 6, 5, 2.6, y0=STEP, ridge="z")
     lantern(m, sx - 1.5, sz - 4.4, y0=STEP)
     lantern(m, sx + 2.5, sz - 4.0, y0=STEP)
     for i, deg in enumerate((184, 190, 207, 213, 178)):
-        mx, mz = polar(41 + ((i + 1) % 3) * 3, deg)
+        ri, ro = r_at(1, deg), r_at(0, deg)
+        mx, mz = polar(ri + (ro - ri) * (0.3 + ((i + 1) % 3) * 0.2), deg)  # Luau と同じ（i は 1 から数える）
         tree(m, mx, mz, "maple2" if (i + 1) % 2 == 0 else "maple", 1.0, y0=STEP, seed=60 + i)
     m.mark()
     # 山の木（Luau と同じ位置。緑は針葉樹と広葉樹・オレンジはもみじ）
-    for i, r in enumerate(rows("DazaifuHoman", "Homan_Tree")):
-        base = round((r["y"] - r["sy"] * 0.4) / STEP) * STEP
-        kind = "maple" if r["col"][0] > 200 else ("conifer" if i % 3 else "dark")
-        tree(m, r["x"], r["z"], kind, r["sx"] / 4.2, y0=base, seed=70 + i)
+    for i, r in enumerate(HS["trees"]):
+        kind = "maple" if r["maple"] else ("conifer" if i % 3 else "dark")
+        tree(m, r["x"], r["z"], kind, r["s"] / 4.2, y0=r["k"] * STEP, seed=70 + i)
         if i % 8 == 7:
             m.mark()
     m.mark()

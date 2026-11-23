@@ -5,6 +5,7 @@ local TownKit = require(script.Parent.TownKit)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("TenjinLayout")) -- TOWN-003: 天神の建物の配置（Blender と同じ表）
 local Plateau = require(Shared:WaitForChild("PlateauLayout")) -- TOWN-003: 博多駅・百道の PLATEAU の建物（範囲と当たりの箱）
+local Homan = require(Shared:WaitForChild("HomanShape")) -- TOWN-003: 宝満山の段々の形（国土地理院の標高タイルの等高線）
 
 local rgb = TownKit.rgb
 
@@ -486,79 +487,121 @@ function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
 	-- 古い町なみ
 	fill(K, parent, rng, "DazaifuHouse", -44, -6, 158, 202, 3, 4.5, 11, OLD, OLD_ROOF)
 
-	-- 宝満山（のぼれる山）。段々の円柱 9 段（1 段 5 studs。ジャンプでも上がれる）＋石の階段
-	local cx, cz = 100, 200
-	local R = { 50, 38, 33, 28.5, 24, 19.5, 15, 11, 7 }
-	local STEP = 5
-	for k = 1, #R do
-		local t = (k - 1) / (#R - 1)
-		local color = rgb(118 - 30 * t, 176 - 34 * t, 100 - 12 * t)
-		if k == #R then
-			color = rgb(150, 160, 140) -- てっぺんは岩の色
-		end
-		K.cyl(parent, "Homan_Tier" .. k, cx, cz, (k - 1) * STEP, k * STEP, R[k] * 2, color, { shadow = (k == 1), mat = Enum.Material.Grass })
-	end
+	-- 宝満山（のぼれる山）。9 段（1 段 5 studs。ジャンプでも上がれる）＋石の階段。
+	-- TOWN-003: 段の外形は、国土地理院の標高タイルの等高線から作った多角形（HomanShape.json・Blender の見た目と同じ表）。
+	-- 当たりは、中心から多角形の辺へのびる三角の板（くさび 2 つ）を、段ごとに方向の数だけならべる
+	local cx, cz = Homan.cx, Homan.cz
+	local STEP = Homan.step
+	local DIRS = Homan.dirs
+	local TIERS = Homan.tiers
 	local function polar(r, deg)
 		local a = math.rad(deg)
 		return cx + r * math.cos(a), cz + r * math.sin(a)
 	end
+	-- 段 k の、角度 deg の方向の半径（多角形の辺の上。dem_homan.py の r_at と同じ）
+	local function rAt(k, deg)
+		local row = TIERS[k]
+		local t = (deg % 360) / (360 / DIRS)
+		local i = math.floor(t) % DIRS
+		local a0, a1 = math.rad(360 * i / DIRS), math.rad(360 * (i + 1) / DIRS)
+		local r0, r1 = row[i + 1], row[(i + 1) % DIRS + 1]
+		local p0x, p0z = r0 * math.cos(a0), r0 * math.sin(a0)
+		local ex, ez = r1 * math.cos(a1) - p0x, r1 * math.sin(a1) - p0z
+		local dx, dz = math.cos(math.rad(deg)), math.sin(math.rad(deg))
+		local den = dx * ez - dz * ex
+		if math.abs(den) < 1e-9 then
+			return (r0 + r1) / 2
+		end
+		return (p0x * ez - p0z * ex) / den
+	end
+	-- 水平な三角形 a-b-c（街の座標 {x, z}）を、高さ y0〜y1 の板にする（くさび 2 つ）
+	local function triSlab(name, a, b, c, y0, y1, color, o)
+		local ym = (y0 + y1) / 2
+		local A, Bv, C = K.w(a[1], ym, a[2]), K.w(b[1], ym, b[2]), K.w(c[1], ym, c[2])
+		local ab, ac, bc = Bv - A, C - A, C - Bv
+		local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+		-- いちばん長い辺を bc にする（同じ長さの辺があっても必ずどれか 1 つを選ぶ）
+		if abd >= acd and abd >= bcd then
+			C, A = A, C
+		elseif acd >= bcd and acd >= abd then
+			A, Bv = Bv, A
+		end
+		ab, ac, bc = Bv - A, C - A, C - Bv
+		local right = ac:Cross(ab).Unit
+		local up = bc:Cross(right).Unit
+		local back = bc.Unit
+		local height = math.abs(ab:Dot(up))
+		local w1 = Instance.new("WedgePart")
+		w1.Size = Vector3.new(y1 - y0, height, math.abs(ab:Dot(back)))
+		w1.CFrame = CFrame.fromMatrix((A + Bv) / 2, right, up, back)
+		K.finish(w1, parent, name, color, o)
+		local w2 = Instance.new("WedgePart")
+		w2.Size = Vector3.new(y1 - y0, height, math.abs(ac:Dot(back)))
+		w2.CFrame = CFrame.fromMatrix((A + C) / 2, -right, up, -back)
+		K.finish(w2, parent, name, color, o)
+	end
+	for k = 1, #TIERS do
+		local t = (k - 1) / (#TIERS - 1)
+		local color = rgb(118 - 30 * t, 176 - 34 * t, 100 - 12 * t)
+		if k == #TIERS then
+			color = rgb(150, 160, 140) -- てっぺんは岩の色
+		end
+		for i = 0, DIRS - 1 do
+			local a0, a1 = 360 * i / DIRS, 360 * (i + 1) / DIRS
+			local p0x, p0z = polar(TIERS[k][i + 1], a0)
+			local p1x, p1z = polar(TIERS[k][(i + 1) % DIRS + 1], a1)
+			-- となりの板とのつなぎ目にすき間ができないよう、少し重ねる（中心の点を外向きの反対へ 0.15・外の 2 点を辺にそって 0.05 のばす）
+			local mid = math.rad((a0 + a1) / 2)
+			local qx, qz = cx - 0.15 * math.cos(mid), cz - 0.15 * math.sin(mid)
+			local ex, ez = p1x - p0x, p1z - p0z
+			local el = math.max(1e-6, math.sqrt(ex * ex + ez * ez))
+			ex, ez = ex / el * 0.05, ez / el * 0.05
+			triSlab("Homan_Tier" .. k, { qx, qz }, { p0x - ex, p0z - ez }, { p1x + ex, p1z + ez }, (k - 1) * STEP, k * STEP, color, { mat = Enum.Material.Grass })
+		end
+	end
 	-- 登り口（街の側・太宰府から来る道の先）: 地面 → 1 段目のゆるい坂
 	local stone = rgb(190, 186, 176)
+	local ENTRY = Homan.entry
+	local r1e = rAt(1, ENTRY)
 	K.box(parent, "Homan_Trail", 25, 58, 0, 0.06, 153.5, 159.5, rgb(222, 206, 170), { collide = false })
-	local ax, az = polar(63, 225)
-	local bx, bz = polar(49.6, 225) -- 1 段目のふち（半径 50）のすぐ内側で、ちょうど段の高さになる
+	local ax, az = polar(r1e + 13, ENTRY)
+	local bx, bz = polar(r1e - 0.4, ENTRY) -- 1 段目のふちのすぐ内側で、ちょうど段の高さになる
 	K.plank(parent, "Homan_EntryRamp", { ax, 0, az }, { bx, STEP, bz }, 6, 0.6, stone)
 	K.signPost(parent, "Sign_Homan", 50, 152, 12, 1.8, 5.5, text.homan)
-	local tx, tz = polar(45, 225)
+	local tx, tz = polar(r1e - 5, ENTRY)
 	K.torii(parent, "Homan_Torii", tx, tz, 4.5, 4.5, RED, "z", STEP)
 	-- ふもとのお社（1 段目の広い棚・もみじ）
-	local sx, sz = polar(44, 200)
+	local SHRINE = Homan.shrine
+	local sx, sz = polar(Homan.shrine_r, SHRINE)
 	K.shrine(parent, "MountainShrine", sx, sz, 6, 5, 2.6, STEP, WHITE_WALL, DARK_ROOF, "z")
 	for i, deg in ipairs({ 184, 190, 207, 213, 178 }) do
-		local mx, mz = polar(41 + (i % 3) * 3, deg)
+		local ri, ro = rAt(2, deg), rAt(1, deg)
+		local mx, mz = polar(ri + (ro - ri) * (0.3 + (i % 3) * 0.2), deg)
 		K.tree(parent, mx, mz, (i % 2 == 0) and "maple2" or "maple", 1, STEP)
 	end
-	-- 石の階段（250 度の向きにまっすぐ・てっぺんまで）
-	-- 板は前の板の終わりから始める（つなぎ目に段差を作らない）。かたむきは 45〜51 度
-	local STAIR = 250
-	local startR = R[2] + 4.2
-	for k = 1, #R - 1 do
-		local endR = R[k + 1] - 0.1 -- 上の段のふちで、ちょうどその段の高さになる
+	-- 石の階段（STAIR 度の向きにまっすぐ・てっぺんまで）
+	-- 板は前の板の終わりから始める（つなぎ目に段差を作らない）
+	local STAIR = Homan.stair
+	local startR = rAt(2, STAIR) + 4.2
+	for k = 1, #TIERS - 1 do
+		local endR = rAt(k + 1, STAIR) - 0.1 -- 上の段のふちで、ちょうどその段の高さになる
 		local x0, z0 = polar(startR, STAIR)
 		local x1, z1 = polar(endR, STAIR)
 		K.plank(parent, "Homan_Stair" .. k, { x0, k * STEP, z0 }, { x1, (k + 1) * STEP, z1 }, 5, 0.6, stone)
 		startR = endR
 	end
-	-- 山の木（棚の上の緑の玉・見た目だけ）。階段とお社のまわりは空ける
-	local counts = { 9, 6, 5, 4, 3, 3, 2 }
-	for k, n in ipairs(counts) do
-		local ledge = R[k] - R[k + 1]
-		local placed, tries = 0, 0
-		while placed < n and tries < 60 do
-			tries += 1
-			local deg = rng:NextNumber(0, 360)
-			local px, pz = polar(R[k + 1] + rng:NextNumber(1.4, ledge - 1.2), deg)
-			-- 階段の線からの横のずれ（studs）。階段の幅 5 ＋木の半分より近ければ置かない
-			local sa = math.rad(STAIR)
-			local dx, dz = px - cx, pz - cz
-			local along = dx * math.cos(sa) + dz * math.sin(sa)
-			local side = math.abs(dx * math.sin(sa) - dz * math.cos(sa))
-			local nearStair = along > 0 and side < 5.5
-			local nearShrine = (k == 1) and deg > 170 and deg < 240
-			if not nearStair and not nearShrine then
-				local s = rng:NextNumber(3.4, 4.6)
-				local c = (rng:NextNumber() < 0.2) and rgb(226, 120, 60) or rgb(60 + rng:NextInteger(0, 20), 124 + rng:NextInteger(0, 20), 70)
-				K.blob(parent, "Homan_Tree", px, k * STEP + s * 0.36, pz, s, s * 0.9, s, c)
-				if K.meshMode then
-					-- Blender の見た目では幹のある木なので、幹の当たりを足す（すり抜けない）
-					K.cyl(parent, "Homan_TreeTrunk", px, pz, k * STEP, k * STEP + 2, 0.7, c)
-				end
-				placed += 1
-			end
+	-- 山の木（棚の上の緑の玉・見た目だけ。位置は HomanShape.json＝Blender と同じ）。階段とお社のまわりは空けてある
+	for _, tr in ipairs(Homan.trees) do
+		local c = tr.maple and rgb(226, 120, 60) or rgb(60 + tr.g, 124 + tr.g, 70)
+		local s = tr.s
+		K.blob(parent, "Homan_Tree", tr.x, tr.k * STEP + s * 0.36, tr.z, s, s * 0.9, s, c)
+		if K.meshMode then
+			-- Blender の見た目では幹のある木なので、幹の当たりを足す（すり抜けない）
+			K.cyl(parent, "Homan_TreeTrunk", tr.x, tr.z, tr.k * STEP, tr.k * STEP + 2, 0.7, c)
 		end
 	end
 	-- てっぺん（岩・小さなお社・看板）
-	local top = #R * STEP
+	local top = #TIERS * STEP
 	K.ball(parent, "Summit_Rock1", cx + 3, top + 0.5, cz + 2.5, 3.2, rgb(150, 150, 146))
 	K.ball(parent, "Summit_Rock2", cx - 3.4, top + 0.3, cz + 3, 2.2, rgb(164, 162, 156))
 	K.box(parent, "Summit_Shrine", cx - 0.9, cx + 0.9, top, top + 1.6, cz + 3.4, cz + 5, RED, { collide = false })
