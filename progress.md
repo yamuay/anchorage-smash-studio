@@ -10,7 +10,8 @@
 - **入れたもの**: `src/server/BadgeAwards.luau`（新規・サーバーだけ）。Roblox 公式のバッジを 3 つ: 「はじめての試合」（試合〔コーチとの練習も〕を 1 回さいごまで遊んだ）・「福岡の街へおでかけ」（街にはじめて入った）・「9つの技」（9 つの技を全部当てたことがある）。順位・勝ち数・ふっとばした数は使わない。
 - **しくみ**: わたすかどうかはサーバーが決める（クライアントからの通信は無い）。先に `UserHasBadgeAsync` で持っているか聞き、持っていなければ `AwardBadge`。同じバッジは 1 回の遊びで 1 回だけ確かめる。失敗しても遊びには関係ない。保存データには足していない（`PlayerData.landedAll` は読むだけ）。
 - **呼ぶ場所**: 試合の結果（`SmashMatchService` の `announceResult`）と、街に入ったときの 1 回の案内（`StreetFightService`）。
-- **まだ何もしない**: `Config.BADGES.IDS` は全部 0。バッジを作るのは Creator Hub でのオーナーの操作（`docs/BADGES.md` に名前・説明・絵・手順）。絵は `assets/badges/gen_badges.py` が図形だけで描いた 3 枚。
+- **バッジを作成ずみ（2026-11-24）**: オーナーが名前と絵を承認（04:08 JST「そのほかはオッケーです」）→ Creator Hub で 3 つ作成（アクティブ）→ `Config.BADGES.IDS` に番号を入れた（first_match=1115655392555497・town_walk=772727022126840・all_moves=749672823013734）。以下は作る前の記録。
+- **（作る前）**: `Config.BADGES.IDS` は全部 0。バッジを作るのは Creator Hub でのオーナーの操作（`docs/BADGES.md` に名前・説明・絵・手順）。絵は `assets/badges/gen_badges.py` が図形だけで描いた 3 枚。
 - **文書**: `docs/SPEC.md` FR-3.1 に feature id。`docs/SAFETY_MATRIX.md` に行を追加（判定は空）。
 - **PASS**: `rojo build`（7.7.1・Linux）、`python scripts/check-kids-kanji.py`、`python .claude/hooks/test_guard.py`。
 - **NOT RUN**: Studio の Play・公開中のゲームでバッジがもらえるか（番号が入ってから）。
