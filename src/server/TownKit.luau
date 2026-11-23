@@ -204,18 +204,18 @@ function TownKit.new(ox: number, oz: number)
 		return K.sign(parent, name, x, yTop - h / 2, z, w, h, text, o)
 	end
 
-	-- 木（幹と葉の玉。どちらも当たりなし）
+	-- 木（幹と葉の玉。幹だけ当たりあり＝すり抜けない。葉は見た目だけ）
 	function K.tree(parent, x, z, kind, scale, y0)
 		local t = TREES[kind] or TREES.round
 		local s = scale or 1
 		local base = y0 or 0
-		K.cyl(parent, "TreeTrunk", x, z, base, base + t.trunk * s, 0.7 * s, TRUNK, { collide = false })
+		K.cyl(parent, "TreeTrunk", x, z, base, base + t.trunk * s, 0.7 * s, TRUNK)
 		K.blob(parent, "TreeCrown", x, base + (t.trunk + t.size * 0.35) * s, z, t.size * s, t.size * 0.85 * s, t.size * s, t.crown)
 	end
 
 	-- ヤシの木（幹と葉 2 枚）
 	function K.palm(parent, x, z, height)
-		K.cyl(parent, "PalmTrunk", x, z, 0, height, 0.6, rgb(170, 140, 100), { collide = false })
+		K.cyl(parent, "PalmTrunk", x, z, 0, height, 0.6, rgb(170, 140, 100))
 		K.box(parent, "PalmLeaf", x - 2.6, x + 2.6, height, height + 0.3, z - 0.6, z + 0.6, rgb(70, 160, 90), { collide = false })
 		K.box(parent, "PalmLeaf", x - 0.6, x + 0.6, height + 0.1, height + 0.4, z - 2.6, z + 2.6, rgb(70, 160, 90), { collide = false })
 	end
@@ -240,10 +240,10 @@ function TownKit.new(ox: number, oz: number)
 		end
 	end
 
-	-- 石の灯ろう（柱と頭・当たりなし）
+	-- 石の灯ろう（柱と頭。柱だけ当たりあり）
 	function K.lantern(parent, x, z, y0)
 		local base = y0 or 0
-		K.box(parent, "LanternPost", x - 0.25, x + 0.25, base, base + 1.6, z - 0.25, z + 0.25, rgb(168, 166, 158), { collide = false })
+		K.box(parent, "LanternPost", x - 0.25, x + 0.25, base, base + 1.6, z - 0.25, z + 0.25, rgb(168, 166, 158))
 		K.box(parent, "LanternHead", x - 0.55, x + 0.55, base + 1.6, base + 2.4, z - 0.55, z + 0.55, rgb(246, 226, 150), { collide = false })
 	end
 
