@@ -1,5 +1,5 @@
 -- P1-SMASH-004: 試合が終わったときの称賛の画面（SPEC・Vault 47「結果 UI」）。全員「ナイスファイト！」基調・順位は小さく・
--- 「もういちど」「モンコンを はずして さんぽ」の 1 タップ。表示と入力だけ（順位はサーバーが決めて matchEnd で教える）。
+-- 「もう一度」「モンコンを外して散歩」の 1 タップ。表示と入力だけ（順位はサーバーが決めて matchEnd で教える）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -20,7 +20,7 @@ local SmashResult = {}
 local panel, rankLabel, ringoutLabel, recordLabel, scale
 local state = nil
 local showToken = 0
-local pressedAgain = false -- 「もういちど」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
+local pressedAgain = false -- 「もう一度」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
 local roundId = 0 -- P1-REMATCH-001: この結果の試合の番号（サーバーが matchEnd で教える。意図に添えて返すだけ）
 
 local function isReady()
@@ -75,7 +75,7 @@ function SmashResult.init()
 	panel = UI.frame(UI.gui, UDim2.new(0.5, 0, 0.62, 0), UDim2.new(0.5, 0, 0.5, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 22, transparency = 0.02 })
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, 280)
-	limit.MinSize = Vector2.new(240, 190) -- 幅の半分まで。右の「あそびかた」「つうほう」にかぶらない
+	limit.MinSize = Vector2.new(240, 190) -- 幅の半分まで。右の「遊び方」「通報」にかぶらない
 	limit.Parent = panel
 	scale = Instance.new("UIScale")
 	scale.Parent = panel

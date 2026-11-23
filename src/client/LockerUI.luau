@@ -17,7 +17,7 @@ local player = Players.LocalPlayer
 local LockerUI = {}
 
 local TABS = {
-	{ group = "fight", label = "たたかうそうび" },
+	{ group = "fight", label = "戦うそうび" },
 }
 
 local panel, list, tabButtons
@@ -72,7 +72,7 @@ local function refresh()
 				if selected then
 					label = "✓ " .. label
 				elseif not unlocked then
-					label = "ロック\nしあいで\nかいほう"
+					label = "ロック\n試合で\n解放"
 				end
 				local swatch = UI.button(
 					swatches,
@@ -84,7 +84,7 @@ local function refresh()
 						if unlocked then
 							Remotes.SetLoadout:FireServer(cat.id, entry.id)
 						else
-							notifyFn("しあいを おえると つかえるよ")
+							notifyFn("試合を終えると使えるよ")
 						end
 					end,
 					{ color = unlocked and textColorFor(entry.color) or UI.colors.white, maxSize = 22, radius = 10 }
@@ -189,7 +189,7 @@ function LockerUI.open()
 		return
 	end
 	if player:GetAttribute("FightReady") == true then
-		notifyFn("モンコンを はずしてから ロッカーを つかおう") -- しあいの とちゅうで きせかえて うたれないように
+		notifyFn("モンコンを外してから、ロッカーを使おう") -- しあいの とちゅうで きせかえて うたれないように
 		return
 	end
 	if not panel then

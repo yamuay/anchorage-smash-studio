@@ -1,4 +1,4 @@
-"""TOWN-001: 福岡ミニチュアの街を Blender に作り、エリアごとの FBX に書き出す。
+"""TOWN-001: 福岡の街を Blender に作り、エリアごとの FBX に書き出す。
 
 使い方（Blender の Python / Blender MCP）:
     ROOT = r"<リポジトリ>\\assets\\blender"; exec(open(ROOT + r"\\build_fukuoka_town.py", encoding="utf-8").read())

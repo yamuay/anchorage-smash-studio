@@ -140,8 +140,8 @@ local function buildMongkhonStand(root)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "MongkhonPrompt"
-	prompt.ActionText = "モンコンをつける"
-	prompt.ObjectText = "モンコンだい"
+	prompt.ActionText = "モンコンを着ける"
+	prompt.ObjectText = "モンコン台"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false

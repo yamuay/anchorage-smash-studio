@@ -1,6 +1,7 @@
 # CI for ANCHORAGE SMASH STUDIO (added 2026-11-22, OPS-002).
 # Runs on every PR and on pushes to main. Checks only what a GitHub runner can check:
 #   - guard regression tests (.claude/hooks/test_guard.py)
+#   - in-game text kanji level (scripts/check-kids-kanji.py)
 #   - MCP config consistency across Claude / Cursor / Grok / Codex (scripts/check-mcp-sync.py)
 #   - offline tests of the trusted launchers' helpers (scripts/test-launchers.ps1)
 #   - rojo build (the place file builds)
@@ -36,6 +37,9 @@ jobs:
 
       - name: MCP config consistency
         run: python scripts/check-mcp-sync.py
+
+      - name: Kids kanji check (in-game text uses kanji up to grade 5 only, NFR-3.1)
+        run: python scripts/check-kids-kanji.py
 
       - name: Launcher helper tests (offline, never starts Codex or Grok)
         shell: powershell

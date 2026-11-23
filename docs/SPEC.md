@@ -14,7 +14,7 @@
 | F-04 シャドーボクシング（SHADOW STUDIO・FR-2A） | **撤去 2026-11-19・deferred** | なし（`ShadowStudio`・`ShadowUI` 削除）。feature `P1-SHADOW-001` は deferred |
 | F-05 サンドバッグ（POWER BAG・FR-2B） | **撤去 2026-11-19・deferred** | なし（`BagGame`・`BagUI` 削除）。ジムのサンドバッグは見た目の置物（`GymProps`） |
 | F-02 長浜店の空間 | 置き換え | **図面ベースのジム**（`GymShell`・`GymProps`・`GymLights`・`GymArena`・`GymPlan`）。Cluster 版（`WorldBuilder` の `GymLobby`）は `SPAWN_HERE=false` の代替 |
-| 旧ロビー（FR-1・20 秒チュートリアル・黄色いビーム） | **撤去 2026-11-19** | 出現場所はジムのリングの南。`Hud` の吹き出しと「あそびかた」の画面（`Config.HELP_UI`） |
+| 旧ロビー（FR-1・20 秒チュートリアル・黄色いビーム） | **撤去 2026-11-19** | 出現場所はジムのリングの南。`Hud` の吹き出しと「遊び方」の画面（`Config.HELP_UI`） |
 | F-11 撮影スポット | 未実装（任意） | — |
 | F-03 / CTA おうちの方向け看板（FR-1.3） | 残す | ジムの更衣室の仕切り壁（`Config.PARENT_SIGN_TEXT`・仮の文面・法務確認が要る） |
 | 入場演出（FR-6）・入場ガウン／マスク | **撤去 2026-11-19・deferred** | なし（`EntranceShow`・`EntranceUI` 削除）。FR-5 のカテゴリは戦闘の 4 種に |
@@ -32,7 +32,7 @@
 | FR-2C.4 | 俯瞰 Scriptable カメラ。タイムアップ称賛 UI。1 人＋コーチダミー 180 秒 | AC-2 | P1-SMASH-004 |
 | FR-2C.5 | ST-B ジムホール＋窓景ジオラマ写経（`CLUSTER_WORLD_PARITY.md`） | AC-6 | P1-SMASH-005 |
 | FR-2C.6 | 解禁追加技・課金有利・グローバルランキングなし | 憲章 | — |
-| FR-2C.7 | **歩ける福岡ミニチュアの街**（オーナーの指示 2026-11-23・SPEC の変更はオーナーが承認 2026-11-23）。ジムの窓側の扉から外へ出て、博多・天神・大濠と百道・太宰府天満宮と宝満山の 4 地区を歩いて回れる。見た目は Blender で作って取り込み（`ReplicatedStorage.Assets.FukuokaTown`・`assets/blender/build_fukuoka_town.py`）、当たりは Luau の部品（`FukuokaTown`・`FukuokaAreas`・`TownKit`）。実在の店・会社の名前やロゴは使わず、看板は地名だけ（ひらがな）。遊びのルール（§8-SMASH）・保存・通信には関係しない。`Config.FUKUOKA_TOWN.ENABLED = false` で街なし・扉も閉じたまま。**FR-2C.5・FR-AST.4 の ST-B（Cluster 版の写し・32×32m・新しいランドマーク 0・対戦面）とは別物で、ST-B の行は変えない** | 扉から出て 4 地区を回れる・街の外へ出られない・スマホで重くない（人間の Play） | TOWN-001 |
+| FR-2C.7 | **歩ける福岡の街**（オーナーの指示 2026-11-23・SPEC の変更はオーナーが承認 2026-11-23）。ジムの窓側の扉から外へ出て、博多・天神・大濠と百道・太宰府天満宮と宝満山の 4 地区を歩いて回れる。見た目は Blender で作って取り込み（`ReplicatedStorage.Assets.FukuokaTown`・`assets/blender/build_fukuoka_town.py`）、当たりは Luau の部品（`FukuokaTown`・`FukuokaAreas`・`TownKit`）。実在の店・会社の名前やロゴは使わず、看板は地名だけ（ひらがな）。遊びのルール（§8-SMASH）・保存・通信には関係しない。`Config.FUKUOKA_TOWN.ENABLED = false` で街なし・扉も閉じたまま。**FR-2C.5・FR-AST.4 の ST-B（Cluster 版の写し・32×32m・新しいランドマーク 0・対戦面）とは別物で、ST-B の行は変えない** | 扉から出て 4 地区を回れる・街の外へ出られない・スマホで重くない（人間の Play） | TOWN-001 |
 
 ### FR-AST 素材・写経（G1b と併走 — Vault 49_）
 
@@ -75,13 +75,13 @@
 ## 2. 画面遷移（2026-11-19 現在）
 
 ```text
-スポーン（図面ジムのリングの南の床・北向き。リングが正面）→「あそびかた」（閉じるボタンつき）
+スポーン（図面ジムのリングの南の床・北向き。リングが正面）→「遊び方」（とじるボタンつき）
 → リング脇のモンコン台の緑ボタン（または画面の「ようい かんりょう！」）でモンコン ON（FightReady）
 → ひとり: 3 秒だれも来なければコーチと練習（180 秒）／ふたり以上: FightReady 2 人になった瞬間に 180 秒の試合（FFA 2〜4）
 → 試合中: 俯瞰の固定カメラ・ジャブ J／キック K／スマッシュ L（画面のボタン・キー・左クリック）→ ふっとばしてリングの外へ・ストック 3
 → ストック 0: 観戦席（歩ける・攻撃被弾なし）→ タイムアップで結果の画面（ナイスファイト！・順位は 2 人以上のとき）
 →［もういちど］（モンコンを着ける）／［モンコンを はずして さんぽ］→ 結果から 10 秒後（`MATCH.RESULT_SECONDS`）に次の試合を受け付ける
-下のボタン: ［ロッカー］（試合中は開けない）［あそびかた］［とうほう］（Roblox の Report の案内）
+下のボタン: ［ロッカー］（試合中は開けない）［遊び方］［通報］（Roblox の Report の案内）
 ```
 
 ## 3. 機能要件（RFP からの展開）
@@ -194,7 +194,7 @@ feature id は `feature_list.json` を正とする。
 | NFR-1.3 | Creator Store の素材は**ライセンス証跡**を残す |
 | NFR-2.1 | Rojo 7.x で `src/` を Git 管理 |
 | NFR-2.2 | `ServerScriptService` / `ReplicatedStorage` / `StarterPlayer` の責務分離を `DESIGN.md` に書く |
-| NFR-3.1 | UI 文言は小 5 までの漢字・ひらがな中心 |
+| NFR-3.1 | UI 文言は、小 5 までに習う漢字（学年別漢字配当表の 1〜5 年）は漢字で書き、小 6 以上の漢字はひらがなにする。短く、子どもに分かりやすい言い回しにする（オーナーの指示 2026-11-23）。`scripts/check-kids-kanji.py` と CI で確かめる |
 | NFR-3.2 | 色だけに頼らない（アイコン併用） |
 | NFR-3.3 | 音声 ON/OFF を想定した SE 設計 |
 | NFR-4.1 | 公開順: Private → Limited（Playtesters）→ 条件を満たした Audience（**人間のみ**） |

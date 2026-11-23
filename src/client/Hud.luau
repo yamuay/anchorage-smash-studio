@@ -1,4 +1,4 @@
--- ジムの操作の画面まわり（下の「ロッカー」ボタン・お知らせ・あそびかた・通報の案内）。
+-- ジムの操作の画面まわり（下の「ロッカー」ボタン・お知らせ・遊び方・通報の案内）。
 -- 旧ロビー・シャドー・パワーバッグ・入場は 2026-11-19 に撤去した（20 秒チュートリアル・ビーム・入場の招待・「ロビーへ」もなくなった）。
 -- 対戦の画面は SmashHud・SmashResult・SmashCamera。
 local Players = game:GetService("Players")
@@ -17,7 +17,7 @@ local Hud = {}
 
 local bottomBar, helpButton, reportButton, reportPanel, helpPanel, toast
 local showButton, showPanel -- P1-MOTION-003: 見せる技
-local notifyPanel -- P0-SAFETY-003: スタッフに しらせる（Config.REPORT_NOTIFY.ENABLED のときだけ作る）
+local notifyPanel -- P0-SAFETY-003: スタッフに知らせる（Config.REPORT_NOTIFY.ENABLED のときだけ作る）
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
 local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
@@ -36,7 +36,7 @@ function Hud.notice(text)
 	end)
 end
 
--- 「あそびかた」: ジムでの遊び方の画面（閉じるボタンつき）
+-- 「遊び方」: ジムでの遊び方の画面（閉じるボタンつき）
 function Hud.tutorial()
 	if helpPanel then
 		helpPanel.Visible = true
@@ -45,8 +45,8 @@ function Hud.tutorial()
 end
 
 local function build()
-	-- 右上に小さなボタンを縦に 3 つ（ロッカー・あそびかた・つうほう）。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
-	-- モンコンを着けている間は「つうほう」だけ残す（通報の案内はいつでも開ける・FR-4.3）
+	-- 右上に小さなボタンを縦に 3 つ（ロッカー・遊び方・通報）。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
+	-- モンコンを着けている間は「通報」だけ残す（通報の案内はいつでも開ける・FR-4.3）
 	local function sideButton(text, row, color, onClick)
 		local b = UI.button(UI.gui, text, UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64 + (row - 1) * 42), color, onClick, { anchor = Vector2.new(1, 0), maxSize = 18 })
 		b.BackgroundTransparency = 0.2
@@ -54,12 +54,12 @@ local function build()
 	end
 	-- FR-4.3: Roblox 公式の通報（Report）案内（URL・メールなし）。いちばん上＝いつも同じ場所
 	local reportUi = Config.REPORT_UI
-	reportButton = sideButton("つうほう", 1, Color3.fromRGB(120, 70, 90), function()
+	reportButton = sideButton("通報", 1, Color3.fromRGB(120, 70, 90), function()
 		reportPanel.Visible = true
 		helpPanel.Visible = false
 		showPanel.Visible = false
 	end)
-	helpButton = sideButton("あそびかた", 2, Color3.fromRGB(90, 95, 120), function()
+	helpButton = sideButton("遊び方", 2, Color3.fromRGB(90, 95, 120), function()
 		Hud.tutorial()
 		showPanel.Visible = false
 	end)
@@ -141,7 +141,7 @@ local function build()
 	UI.button(reportPanel, "とじる", UDim2.fromOffset(140, 52), UDim2.new(0.5, notifyOn and 20 or -70, 1, -66), UI.colors.blue, function()
 		reportPanel.Visible = false
 	end, { maxSize = 26 })
-	-- P0-SAFETY-003: 「スタッフに しらせる」。決まった選択肢を 1 つ選ぶだけ（自由に書く欄はない・名前は送らない）。既定は OFF
+	-- P0-SAFETY-003: 「スタッフに知らせる」。決まった選択肢を 1 つ選ぶだけ（自由に書く欄はない・名前は送らない）。既定は OFF
 	if notifyOn then
 		UI.button(reportPanel, notifyUi.open_button, UDim2.fromOffset(190, 52), UDim2.new(0.5, -180, 1, -66), UI.colors.orange, function()
 			reportPanel.Visible = false
@@ -168,7 +168,7 @@ local function build()
 		end, { maxSize = 22 })
 	end
 
-	-- あそびかた（Config.HELP_UI）
+	-- 遊び方（Config.HELP_UI）
 	local helpUi = Config.HELP_UI
 	-- 画面の割合で組む（スマホの横向きでも各行が読める）。幅 520・高さ 360 まで
 	helpPanel = UI.frame(
@@ -252,7 +252,7 @@ function Hud.init()
 	ClientState.ProfileChanged:Connect(function(profile)
 		if not tutorialShown and profile and ClientState.mode == "lobby" then
 			tutorialShown = true
-			Hud.notice("おかえり！ リングで あそぼう")
+			Hud.notice("おかえり！ リングで遊ぼう")
 		end
 	end)
 
