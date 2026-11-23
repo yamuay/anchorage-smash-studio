@@ -14,6 +14,7 @@ local WorldBuilder = require(Server.WorldBuilder)
 local FightReadyService = require(Server.FightReadyService)
 local SmashCombatService = require(Server.SmashCombatService)
 local SmashMatchService = require(Server.SmashMatchService)
+local ShowMoveService = require(Server.ShowMoveService)
 
 SafetyService.apply()
 PlayerData.init()
@@ -48,6 +49,7 @@ end
 WorldBuilder.build()
 FightReadyService.init() -- P1-SMASH-001。遊ぶ場所のジムが無ければ何もしない
 SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふっとび・リングアウト・ストック
+ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た目だけ）
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
 
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)
