@@ -223,6 +223,11 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 	sendStats(victim)
 	fireEvent(attacker, "hit", { technique = technique })
+	-- P2-WAZA-001: 有効な命中を試合へ知らせる（コーチのお題の判定に使う）。hooks はこの下で作るので、表の項目で受ける
+	local onHit = SmashCombatService.onHitHook
+	if onHit then
+		onHit(attacker, victim, gesture)
+	end
 end
 
 local function ready(player)
