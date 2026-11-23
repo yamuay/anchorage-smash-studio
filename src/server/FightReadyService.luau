@@ -99,7 +99,24 @@ function FightReadyService.isReady(player)
 end
 
 -- P1-SMASH-002/003 からも使う（リングアウト・ストック 0 などで外す）
+-- TOWN-002: 街のモンコン（StreetReady）を着けている人・街の中にいる人は、ジムのモンコン（試合）を着けられない
+-- （街の入口はリングから受け付けの距離の内側にあるので、距離だけでは分けられない・Codex PR #35 P1）
+local function streetBlocked(player)
+	if typeof(player) ~= "Instance" then
+		return false -- コーチダミー（代役の表）
+	end
+	if player:GetAttribute("StreetReady") == true then
+		return true
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp ~= nil and Arena.inTown(hrp.Position)
+end
+
 function FightReadyService.setReady(player, value)
+	if value and typeof(player) == "Instance" and player:GetAttribute("StreetReady") == true then
+		return -- 最後の守り: どの経路からでも、街のモンコンのままジムのモンコンにはしない
+	end
 	local newValue = value and true or nil
 	if ready[player] == newValue then
 		return
@@ -202,6 +219,10 @@ function FightReadyService.request(player, value)
 	end
 	if ready[player] then
 		return true
+	end
+	if streetBlocked(player) then
+		notice(player, Config.FUKUOKA_TOWN.TEXT.street_no_match) -- 結果の画面の「もういちど」でも、街からは試合に入らない
+		return false
 	end
 	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
 		notice(player, S.TEXT.notice_far)

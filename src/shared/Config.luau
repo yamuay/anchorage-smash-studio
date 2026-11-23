@@ -220,6 +220,7 @@ Config.FUKUOKA_TOWN = {
 		street_left = "街を出たので、モンコンを外したよ",
 		street_welcome = "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンをつけよう",
 		street_idle = "街では、リングなしで戦えるよ",
+		street_no_match = "街からは、ジムの試合に入れないよ。ジムにもどってね",
 	},
 }
 

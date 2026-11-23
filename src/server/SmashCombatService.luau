@@ -75,8 +75,29 @@ local function statsOf(player)
 	return s
 end
 
+-- TOWN-002: 街のモンコンの成績（ゲージ・のこり）は、ジムの試合の成績（stats）と分けて持つ。
+-- 街で着け外ししても、ジムのストック・受けたバンプ・リングアウト数（順位）は変わらない（Codex PR #35 P1）
+local streetStats = {} -- [player] = { gauge, stocks }
+
+local function streetActive(player)
+	return street ~= nil and street.isActive(player)
+end
+
+-- いま使う成績: 街のモンコンなら街の成績、そうでなければジムの成績
+local function liveStats(player)
+	if streetActive(player) then
+		local s = streetStats[player]
+		if not s then
+			s = { gauge = 0, stocks = C.STOCKS }
+			streetStats[player] = s
+		end
+		return s
+	end
+	return statsOf(player)
+end
+
 local function sendStats(player)
-	local s = statsOf(player)
+	local s = liveStats(player)
 	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = C.STOCKS })
 	if isRealPlayer(player) then
 		player:SetAttribute("SmashGauge", s.gauge) -- 確認用に読める（見た目だけ。保存しない）
@@ -202,13 +223,13 @@ end
 
 local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture)
 	local now = os.clock()
-	local s = statsOf(victim)
+	local s = liveStats(victim) -- TOWN-002: 街のモンコンの人は街の成績（ジムの順位に入れない）
 	-- P2-RECORD-001: 当てた見た目の技を覚える（本物のプレイヤーだけ。gesture は受け付けのときに許可リストで確かめた id）
 	if gesture and isRealPlayer(attacker) then
 		statsOf(attacker).landed[gesture] = true
 	end
 	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
-	s.bumps += 1
+	s.bumps = (s.bumps or 0) + 1
 
 	local dir = flat(victimPos - attackerPos)
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
@@ -234,10 +255,6 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	if onHit then
 		onHit(attacker, victim, gesture)
 	end
-end
-
-local function streetActive(player)
-	return street ~= nil and street.isActive(player)
 end
 
 -- 技を出せるか: ジムのモンコン（FightReady）か、街のモンコン（TOWN-002）
@@ -350,14 +367,24 @@ function SmashCombatService.setStreet(s)
 	street = s
 end
 
--- TOWN-002: 街のモンコンのゲージとのこり（HUD の ●○）を書いて送る。gauge が nil ならそのまま
+-- TOWN-002: 街のモンコンのゲージとのこり（HUD の ●○）を書いて送る。gauge が nil ならそのまま。
+-- 街の成績だけを書く（ジムの stats には触らない）。街のモンコンを着けている間に呼ぶ
 function SmashCombatService.setStreetStats(player, gauge, stocks)
-	local s = statsOf(player)
+	local s = streetStats[player]
+	if not s then
+		s = { gauge = 0, stocks = C.STOCKS }
+		streetStats[player] = s
+	end
 	if gauge ~= nil then
 		s.gauge = gauge
 	end
 	s.stocks = stocks
-	lastHitBy[player], onMat[player] = nil, nil
+	sendStats(player)
+end
+
+-- TOWN-002: 街のモンコンを外したとき。街の成績を消し、HUD をジムの成績に戻す（ジムの stats はそのまま）
+function SmashCombatService.clearStreetStats(player)
+	streetStats[player] = nil
 	sendStats(player)
 end
 
@@ -525,6 +552,7 @@ function SmashCombatService.init()
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
 		pendingOut[player] = nil
+		streetStats[player] = nil
 	end)
 end
 

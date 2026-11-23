@@ -87,8 +87,12 @@ function StreetFightService.set(player, value, text)
 	outs[player] = 0
 	player:SetAttribute("StreetReady", newValue) -- クライアントの HUD（技のボタン・のこりの数）が見る
 	setMark(player, value)
-	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。外したときもジムの試合用の値（ストック 3）に戻す
-	SmashCombatService.setStreetStats(player, 0, value and ST.OUTS or C.STOCKS)
+	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。街の成績はジムの成績と別（外すと消して、HUD はジムの成績に戻る）
+	if value then
+		SmashCombatService.setStreetStats(player, 0, ST.OUTS)
+	else
+		SmashCombatService.clearStreetStats(player)
+	end
 	if text then
 		notice(player, text)
 	end
