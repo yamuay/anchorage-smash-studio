@@ -229,6 +229,17 @@ Config.FUKUOKA_TOWN = {
 	},
 }
 
+-- BADGE-001: Roblox 公式のバッジ（FR-3.1）。勝ち負けに関係しない記念だけ。IDS は Creator Hub で作ったバッジの番号。
+-- 0 のものは何もしない（バッジを作る前でも、こわれずに動く）。バッジの名前・説明・絵は docs/BADGES.md
+Config.BADGES = {
+	ENABLED = true,
+	IDS = {
+		first_match = 0, -- 試合（コーチとの練習も）を 1 回さいごまで遊んだ
+		town_walk = 0, -- 福岡の街に出た
+		all_moves = 0, -- 9 つの技を全部当てたことがある
+	},
+}
+
 -- P1-MOTION-001: 打撃の入力（docs/COMBAT_MOTION_PLAY.md）。スマホは画面のボタン、パソコンはキー（J・K・L／Z・X・C）と左クリック
 Config.INPUT = {
 	CLICK_JAB = true, -- 左クリックでジャブ／パンチ（画面のボタンの上でないとき）

@@ -413,6 +413,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-001", "P1-SMASH-002"],
       "notes": "オーナーの指示 2026-11-23。技・ゲージ・ふっとびは §8-SMASH のまま。ジムの試合とは別。SPEC FR-2C.8"
+    },
+    {
+      "id": "BADGE-001",
+      "title": "記念のバッジ3つ_勝ち負けに関係しない_Roblox公式のバッジ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-SMASH-004", "P2-RECORD-001", "TOWN-001"],
+      "notes": "オーナーの指示 2026-11-23「おすすめで進めてください」（人気の格闘ゲームとの比較の 3 番）。SPEC FR-3.1。サーバーだけ・クライアントからの通信なし・保存データに足さない。Config.BADGES.IDS が 0 のあいだは何もしない。バッジの作成は Creator Hub でオーナーが行う（docs/BADGES.md）"
     }
   ]
 }

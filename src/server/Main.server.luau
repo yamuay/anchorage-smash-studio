@@ -17,6 +17,7 @@ local SmashMatchService = require(Server.SmashMatchService)
 local ShowMoveService = require(Server.ShowMoveService)
 local StreetFightService = require(Server.StreetFightService)
 local ReportNotifyService = require(Server.ReportNotifyService)
+local BadgeAwards = require(Server.BadgeAwards) -- BADGE-001
 
 SafetyService.apply()
 PlayerData.init()
@@ -49,6 +50,7 @@ local function handleAction(player, action)
 end
 
 WorldBuilder.build()
+BadgeAwards.init() -- BADGE-001。記念のバッジ（Config.BADGES.IDS が 0 のあいだは何もしない）
 FightReadyService.init() -- P1-SMASH-001。遊ぶ場所のジムが無ければ何もしない
 SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふっとび・リングアウト・ストック
 ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」（Config.REPORT_NOTIFY.ENABLED）

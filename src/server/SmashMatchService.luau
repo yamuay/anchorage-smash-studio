@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 
 local FightReadyService = require(script.Parent.FightReadyService)
+local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local LoadoutTypes = require(Shared.LoadoutTypes)
@@ -240,6 +241,11 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 	-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
 	if typeof(player) == "Instance" then
 		local clears = PlayerData.addClear(player)
+		-- BADGE-001: 勝ち負けに関係しない記念のバッジ（番号が 0 のあいだは何もしない）
+		BadgeAwards.award(player, "first_match")
+		if PlayerData.landedAll(player) then
+			BadgeAwards.award(player, "all_moves")
+		end
 		if clears then
 			local names = LoadoutTypes.newlyUnlocked(clears)
 			if #names > 0 then
