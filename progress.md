@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P0-SAFETY-003 「スタッフに知らせる」を ON に（Codex の指摘を反映）— Claude 2026-11-23
+
+> オーナー「Slack通知もONにして」（2026-11-23 18:41 JST）・「進めてください」（ブランチ `claude/slack-on`・19:01）。Slack を見るのはオーナー本人・即時。説明文の追記はオーナー承認済み（「説明文OK」）。
+
+- **Codex（`scripts/run-codex-review.ps1`・ID `SAFETY-P0-003` A1・HEAD `074c5a9`）の判定は「有効化は保留」**。直したこと: (1) 制限を UserId で数え、入り直しても戻らない（60 秒に 1 回・このサーバーで 3 回）。送れなかった分は数えない（Slack の不調でほかの子の枠が減らない）。(2) 送る中身を「選んだ種類」と固定の文だけに（人数・サーバーの番号・試合の状態・時刻をやめた。少人数で照らし合わせて子どもを推測できないように）。(3) 画面で「送っているよ」「送ったよ（すぐ見られないこともあるので Roblox の通報も）」「今は送れなかったよ」「ここではもう知らせたよ」を出し分け、選ぶ前のパネルにも Roblox の通報を案内。(4) Slack が 429 を返したら `Retry-After`（無ければ 30 秒）のあいだ送らない・同時に送るのは 2 つまで・退出した人には知らせない。(5) ログは失敗の種類・HTTP の番号・Slack の短いエラー符号だけ（エラーの文面と秘密は出さない・5 分に 1 回）。
+- **規約・文書**: 13 歳未満の体験から外部サービスへ送ることの規約への当てはめは未確認（Codex）。`docs/SAFETY_MATRIX.md` の「外部通信」に例外を書き、2026-11-18 の PASS と分けた（新しい判定は人が書く）。`P0-SAFETY-003` の行に送る項目・送り先・見る人を書いた（Slack の保存期間と閲覧できる人は未記入＝オーナー）。`docs/PUBLISH_CHECKLIST.md` の外部通信の行と説明文の案を更新。`docs/SPEC.md` 5 章「HttpService（MVP）」への例外の書き足しは Claude が編集できないのでオーナー（文案は PR 本文）。
+- **オーナーが済ませたこと（Claude が確認）**: Creator Hub の Secrets に `SLACK_REPORT_WEBHOOK`（ドメイン `hooks.slack.com`）を登録（Open Cloud の一覧で確認）・Allow HTTP Requests を ON（Studio で `HttpEnabled=true` を確認）・Studio の Local Secrets に登録。
+- **PASS**: `rojo build`。Studio（Play・作成者のアカウント・保存の項目は変えない操作だけ）で、クライアントから `ReportNotify` を送ると、サーバーが `hooks.slack.com` へ送り、「送っているよ…」→結果のお知らせが出る。パネルが作られる（`ENABLED=true`）。
+- **FAIL（設定）**: Slack が HTTP 404 を返した＝Local Secrets の中身の形（`/services/` より後ろだけ）か Webhook そのものを確認中。MCP の `execute_luau` から直接 HTTP を呼ぶと「Assistant HTTP permissions are not configured」で止まるので、確認はゲームの RemoteEvent 経由で行う。
+- **NOT RUN**: 公開中のゲームでの送信・2 人以上・スマホ実機。
+
 ## OPS-003 開発ハーネスのルールとテンプレートを、ほかのプロジェクトでも使える形に — Claude 2026-11-23
 
 > オーナー「現在の開発ハーネス体制は他のプロジェクトでも使えるようルール化してください」（2026-11-23 17:06 JST）。ブランチ `claude/harness-rules-template`（main から・クラウドで作業）。文書とテンプレートの追加だけで、ゲームのコード・このリポジトリ自身の `.claude/`・CI は変えていない。
