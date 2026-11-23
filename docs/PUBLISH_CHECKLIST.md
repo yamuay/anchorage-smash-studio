@@ -7,7 +7,7 @@
 
 | 項目 | 状態 | 中身 |
 |---|---|---|
-| 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。公開後は `v1.0 r1` から数える） |
+| 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。名前に番号を付ける運用は 2026-11-23 に廃止。今は体験名・プレース名とも `SMASH STUDIO`） |
 | 自由チャット | ◯ | place の設定でも無効にした（ChatWindow・InputBar・BubbleChat を Enabled=false・`CreateDefaultTextChannels=false`・`CreateDefaultCommands=false`）。実行時の確認で TextChannel は **0**。クライアントでも CoreGui のチャットを OFF（SAFETY-001） |
 | 外部通信・課金・広告 | ◯ | コードに HttpService・MarketplaceService・TeleportService・外部 URL なし（grep で確認） |
 | 効果音 | ◯ | 使っていない |
