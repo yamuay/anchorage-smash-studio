@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## HOTFIX main の Config.luau の「}」が 1 つ消えていたのを戻す・CI にかっこの確認を足す — Claude 2026-11-24
+
+> PC の Studio のスレッドの報告（2026-11-24 08:57 JST）: `src/shared/Config.luau` が構文エラー（`Config.FRIENDS` の閉じかっこが無い）で、クライアントもサーバーも読みこめない。ブランチ `claude/hotfix-config-brace`（main から）。
+
+- **原因（Claude のまちがい）**: BADGE-001 のブランチに main を取りこんだとき、`Config.luau` の取りこみの印を消す直し（60fb7c3）で、`Config.FRIENDS` の `}` と空行を落とした。そのまま PR #49 が main に入った（33ecf70）。`rojo build` は Luau の中身を読まないので、CI は通ってしまった。Codex レビューでも見つからなかった。
+- **影響**: main の `Config.luau` が読みこめず、ゲーム全体が動かない状態。**公開はされていない**（PC のスレッドの報告）。
+- **直し**: `}` と空行を戻した。
+- **二度と起こさない手当て**: `scripts/check-luau-brackets.py`（新規）を CI に足した。`src/` の `.luau` について、取りこみの印（`<<<<<<<` など）の残りと、コメント・文字列をのぞいた `( ) { } [ ]` の対応を確かめる。本物の構文チェックではない（Studio の Output の代わりにはならない）が、今回の種類のまちがいは止まる。こわれた main の状態で NG になることを確かめた。
+- **PASS**: `python scripts/check-luau-brackets.py --self-test`・`python scripts/check-luau-brackets.py`（41 個）・`rojo build`（7.7.1）・`python scripts/check-kids-kanji.py`・`python .claude/hooks/test_guard.py`。
+- **NOT RUN**: Studio の Play（PC のスレッドに確認を頼む）。
 ## SOUND-001 効果音と BGM（Roblox と契約した会社のプロの音源）— Claude 2026-11-24
 
 > オーナー「おすすめで進めてください」（2026-11-23 21:00 JST）。最初は式で作った自作の音だったが、オーナー「BGM も効果音もクオリティが低いので、プレステ5並みの音響にして」（2026-11-24 04:07 JST）で作り直した。ブランチ `claude/sound-001`。
