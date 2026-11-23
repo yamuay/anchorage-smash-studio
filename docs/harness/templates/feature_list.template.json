@@ -1,0 +1,13 @@
+{
+  "project": "<project-name>",
+  "priority_note": "",
+  "items": [
+    {
+      "id": "EXAMPLE-001",
+      "title": "<ひとことの題>",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": []
+    }
+  ]
+}

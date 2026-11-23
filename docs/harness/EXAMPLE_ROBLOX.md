@@ -1,0 +1,63 @@
+# 当てはめの例 — ANCHORAGE SMASH STUDIO（Roblox）
+
+> [汎用版のルール](HARNESS_RULES.md) を、このプロジェクトではどう埋めているか。ほかのプロジェクトでは、この表の右の列を自分のものに差し替える。
+> ここにあるのは 2026-11-23 時点の内容。正本は各ファイル（`CLAUDE.md`、`AGENTS.md`、`HANDOFF.md`、`.claude/`）。
+
+## 差し替える箇所と、このプロジェクトの値
+
+| 汎用版の項目 | このプロジェクトの値 | 書いてある場所 |
+|---|---|---|
+| 実装役 | Claude（Claude Code）。Roblox Studio と Blender の MCP の操作も担当 | `CLAUDE.md` Roles |
+| レビュー役 | Codex（`gpt-6.2-sol`、レビューのときだけ reasoning effort `medium`）。PR では `@codex review` | `CLAUDE.md`、`scripts/run-codex-review.ps1` |
+| 批評役 | Grok。伏せた要約だけ | `scripts/run-grok-critique.ps1` |
+| 承認 | 持ち主（Ryota） | `HANDOFF.md` 編集権限表 D |
+| 同時に動かす AI | 最大 2 体 | `AGENTS.md` |
+| 保護ブランチ | `main`・`master` | `.claude/hooks/guard.py` |
+| 凍結ファイル | `docs/SPEC.md`（G1／G1b で凍結した仕様。試合 180 秒・ストック 3 など） | `.claude/settings.json` deny、guard |
+| 受け入れフラグ | `feature_list.json` の `passes`。人が Studio で Play して確かめたあとにだけ立てる | guard（編集をメモリ上で当てて、`true` に変わる項目があれば止める） |
+| 直接起動させない CLI | `codex`・`grok`。起動スクリプト（モデル・読み取り専用・作業フォルダ・環境変数を固定）からだけ起動 | guard、`scripts/run-*.ps1` |
+| ビルド | `rojo build`（Rojo 7.7.1） | `.github/workflows/ci.yml` |
+| CI | guard のテスト、MCP 設定の整合、画面の文言の漢字チェック、起動スクリプトのテスト、`rojo build`。Windows ランナー（開発 PC と同じ OS） | `.github/workflows/ci.yml` |
+| 人による受け入れ | Studio の Local Server で 2〜4 人、スマホの実機。CI では確かめられないので NOT RUN と書いて人に頼む | PR テンプレート |
+| MCP の許可 | Roblox Studio・Blender・clusterControl のすべての道具を allow（持ち主の決定 2026-11-23。許可の画面で判断できないため）。そのかわり、アップロードと公開は会話で先に確認する | `.claude/settings.json`、`.claude/README.md` |
+| マージ | マージ専用のクラウドのスレッド。CI 成功 → `@codex review` 1 回 → 新しい P0・P1 が無ければマージ。持ち主の言葉「自動でマージしてよいです」（2026-11-23） | プロジェクトのメモリ |
+| ブランチ保護 | 使えない（非公開リポジトリ・無料プラン）。guard とマージの手順で補う。GitHub Pro にするとき、または公開するときに見直す | プロジェクトのメモリ |
+| コミットと PR の言語 | 日本語で、くわしく | プロジェクトの指示 |
+| 作業フォルダの共有 | PC の 2 つのスレッドが 1 つの作業フォルダを共有。ブランチ操作の前に `git status` | guard（未コミットの変更があると、既存ブランチへの切り替えを止める） |
+
+## Roblox に固有の「止める場所」
+
+汎用版の「取り消しにくい外部への操作」は、このプロジェクトでは次のもの。
+
+- **Roblox へのアップロード**（メッシュ・画像。Open Cloud）。アップロードした素材は審査に出て、ID が残る。実行の前に確認する。
+- **`save_place`（プレースの保存）と Publish。** Studio からの保存は、遊べる版にそのまま入る。
+- **PUBLIC にすること・年齢の設定・課金・広告。** 持ち主だけが操作する。
+- **保存データを書き込む Play。** Studio の Play も本番と同じ保存先に書く。Play の前に、保存先とテスト用のアカウントを確かめる（`docs/PUBLISH_CHECKLIST.md`）。確かめられなければ実行せず、NOT RUN と理由を書く。
+- **体験名とプレース名は `SMASH STUDIO` のまま。** 保存のあとに名前を書き換えない（版の番号を付ける運用は 2026-11-23 にやめた。ゲームのページに番号が見えてしまうため）。
+
+## Roblox に固有の「確かめかた」
+
+- Studio MCP でできるのは、道具が対応している 1 人での確認（出現・攻撃・試合・結果）と、ログ・画面の取得まで。**人が遊ぶことの代わりにはならない。** 2 人以上の試合とスマホの実機は、実際にやるまで NOT RUN。
+- 画面の文言は、小学 5 年までに習う漢字は漢字で、それより上はひらがなで書く。`scripts/check-kids-kanji.py` が CI で確かめる。これは「利用者に合わせた決まりを、スクリプトで確かめる」例で、ほかのプロジェクトでは、用語の統一や禁止語のチェックに当たる。
+- 子ども向けの安全（自由チャットなし・課金なし・外部リンクなし・個人を特定できる記録なし）は `docs/SAFETY_MATRIX.md` と、プロジェクトのスキル（`.claude/skills/`）で毎回確かめる。
+
+## このプロジェクトにあって、テンプレートに入れていないもの
+
+必要になったら、このリポジトリから写して使う。
+
+| もの | 場所 | 使いどころ |
+|---|---|---|
+| Codex・Grok の起動スクリプト（Windows・PowerShell） | `scripts/run-codex-review.ps1`、`scripts/run-grok-critique.ps1`、`scripts/launcher-common.ps1` | PC の上で、Claude からほかの AI の CLI を起動するとき。PR の `@codex review` だけで足りるなら要らない |
+| レビューの繰り返しの手順（最大 3 回・Codex の呼び出しは 4 回まで） | `.claude/commands/team-cycle.md` | レビューを PC の上で自動で回すとき |
+| 作業の開始・PR の作成のコマンド | `.claude/commands/start-feature.md`、`pr-draft.md` | 手順をスラッシュコマンドにしたいとき |
+| 企画の段階の進め方（市場調査・S／M／L の 3 案・公開後の PDCA） | `docs/AI_TEAM_WORKFLOW.md`、`docs/MARKET_RESEARCH_PLAYBOOK.md`、`docs/POST_RELEASE_PDCA.md` | 利用者向けの製品を作るとき |
+| セッションの引き継ぎの書式 | `harness/SESSION_HANDOFF_TEMPLATE.md` | AI から AI、AI から人へ作業を渡すとき |
+| MCP の設定の整合チェック | `scripts/check-mcp-sync.py` | 複数の AI に同じ MCP を使わせるとき |
+
+## ここまでに学んだこと（ほかのプロジェクトでも起きること）
+
+- **文字を読むだけの guard は、何度レビューしても抜け道が見つかる。** 3 回の Codex レビューで毎回見つかった。だから「柵」と割り切り、deny・ブランチ保護・人の確認を重ねる。拒否の一覧ではなく、**許可の一覧**（allowlist）にしたら安定した。
+- **権限は、小さく始めて、持ち主の言葉で 1 段ずつ広げた。** 最初は Claude の git の書き込みをすべて止めた（2026-11-22 朝）→ コミット・プッシュ・PR まで（同日）→ fetch・切り替え・取り込み（11-23）→ 自動マージは専用のスレッドに（11-23）。広げるたびに、guard とテストと文書を同じ PR で直した。
+- **レビュー役の利用量には上限がある。** マージの直前に 1 回だけ頼む形にしたら、回るようになった。
+- **「進めてください」はマージの許可ではなかった。** あいまいな返事は聞き直す。持ち主が「自動でマージしてよい」と言ってから、自動にした。
+- **作業フォルダを共有すると、未コミットの変更がほかのブランチに付いてくる。** guard で切り替えを止め、`git status` を先に見る決まりにした。

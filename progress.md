@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## OPS-003 開発ハーネスのルールとテンプレートを、ほかのプロジェクトでも使える形に — Claude 2026-11-23
+
+> オーナー「現在の開発ハーネス体制は他のプロジェクトでも使えるようルール化してください」（2026-11-23 17:06 JST）。ブランチ `claude/harness-rules-template`（main から・クラウドで作業）。文書とテンプレートの追加だけで、ゲームのコード・このリポジトリ自身の `.claude/`・CI は変えていない。
+
+- **追加したファイル**: `docs/harness/README.md`（入口と入れ方）、`HARNESS_RULES.md`（汎用版のルール）、`EXAMPLE_ROBLOX.md`（このプロジェクトでの当てはめと、Roblox に固有の決まり）、`install.py`（テンプレートを別のリポジトリに写す）、`templates/`（`CLAUDE.md`・`AGENTS.md`・マージの手順書・`settings.json`・guard 一式・CI・PR テンプレート・`progress.md`・`feature_list.json` のひな形）。
+- **しくみ**: テンプレートの guard は、このリポジトリの `.claude/hooks/guard.py` の判定をそのまま使い、プロジェクトに固有の値（保護ブランチ・リモート・凍結ファイル・受け入れフラグ・直接起動させない CLI）だけを `guard_config.json` に出した。凍結ファイルは Edit／Write でも止めるようにした（元は `settings.json` の deny だけ）。
+- **自分の解釈で決めたこと（Claude の解釈）**: (1) 置き場所は `docs/harness/`。(2) フォルダ名を `dot-claude`・`dot-github`、ファイル名を `*.template.md` にした（このリポジトリの中で本物の設定として読み込まれないように）。(3) Codex・Grok の起動スクリプト（Windows 用）と `/team-cycle` はテンプレートに入れず、`EXAMPLE_ROBLOX.md` から場所を案内するだけにした（PR の `@codex review` で足りるプロジェクトが多いため）。(4) 作業 ID は仮に `OPS-003`（`feature_list.json` には足していない）。
+- **PASS**: `python docs/harness/templates/dot-claude/hooks/test_guard.py`（457 件 ALL PASS。元の 448 件はそのまま、凍結ファイルと既定の設定の 9 件を追加）。`python .claude/hooks/test_guard.py`（ALL PASS・変えていない）。`python scripts/check-mcp-sync.py`（ALL PASS）。`python scripts/check-kids-kanji.py`（OK）。空のリポジトリに `install.py` で入れて確認: 12 ファイルが写る・`{{PYTHON}}` が置き換わる・入れた先で guard のテストが ALL PASS・`main` の上の編集と `git push origin main` と force push が止まる・作業ブランチの上の編集と `git push -u origin <いまのブランチ>` は通る。
+- **NOT RUN**: Windows での `install.py` と guard（Linux のクラウドで確かめた。元の guard は Windows の CI で通っている）。実際の別プロジェクトへの導入。Claude Code の本物のセッションでフックが呼ばれること（フックの入力を手で渡して確かめた）。`rojo build`（コードを変えていないので、CI に任せる）。
+
 ## TOWN-002 福岡の街ではリングなしで戦える（3 回ふっとばされるとモンコンが外れる）— Claude 2026-11-23
 
 > オーナー「福岡の街並みでも戦えるようにしてください」（16:23 JST）→「街に出るとリングなしで戦闘できるようにして、3 回ふっとばされるとモンコンが外れる挙動でよいです」（16:26 JST）。最初に作った池のリング案（PR #34）はオーナーの指示と違うので閉じた。ブランチ `claude/town-street`（PR #33 のマージ後の main から）。
