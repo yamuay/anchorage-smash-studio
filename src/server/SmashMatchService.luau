@@ -199,9 +199,25 @@ local function spawnCoach(token)
 end
 
 -- 1 人ぶんの結果（称賛の画面・お知らせ・解禁・モンコンを外す・観戦席から戻す）
-local function announceResult(entry, total, roundId)
+local function announceResult(entry, total, roundId, wasPractice)
 	local player = entry.player
-	fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps, roundId = roundId })
+	-- P2-RECORD-001: じぶんのきろく（本人にだけ送る。サーバーが数えた ふっとばした数・当てた技だけ）
+	local record = nil
+	if typeof(player) == "Instance" then
+		local landed = SmashCombatService.stats(player).landed
+		local result = PlayerData.recordResult(player, wasPractice and "coach" or "pvp", entry.ringouts, landed)
+		if result then
+			record = { best = result.best, first = result.first }
+		end
+	end
+	fire(player, "matchEnd", {
+		rank = entry.rank,
+		total = total,
+		ringouts = entry.ringouts,
+		bumps = entry.bumps,
+		roundId = roundId,
+		record = record,
+	})
 	notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
 	-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
 	if typeof(player) == "Instance" then
@@ -286,6 +302,7 @@ local function finish(token)
 		return
 	end
 	phase = "result"
+	local wasPractice = practiceMode
 	practiceMode = false
 	-- 例外が出ても phase が "result" のまま固まらないよう、1 人ずつ pcall する（このあとの「idle へ戻す」は必ず予約する）
 	local okCoach, errCoach = pcall(removeCoach)
@@ -303,7 +320,7 @@ local function finish(token)
 		if typeof(entry.player) == "Instance" then
 			rematchEligible[entry.player] = true
 		end
-		local ok, err = pcall(announceResult, entry, total, token)
+		local ok, err = pcall(announceResult, entry, total, token, wasPractice)
 		if not ok then
 			warn("[SmashMatchService] 結果の出し方に失敗: " .. tostring(err))
 		end

@@ -67,7 +67,7 @@ end
 local function statsOf(player)
 	local s = stats[player]
 	if not s then
-		s = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0 }
+		s = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0, landed = {} }
 		stats[player] = s
 	end
 	return s
@@ -198,9 +198,13 @@ local function burst(position)
 	end)
 end
 
-local function applyHit(attacker, victim, technique, attackerPos, victimPos)
+local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture)
 	local now = os.clock()
 	local s = statsOf(victim)
+	-- P2-RECORD-001: 当てた見た目の技を覚える（本物のプレイヤーだけ。gesture は受け付けのときに許可リストで確かめた id）
+	if gesture and isRealPlayer(attacker) then
+		statsOf(attacker).landed[gesture] = true
+	end
 	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
 	s.bumps += 1
 
@@ -226,7 +230,7 @@ local function ready(player)
 end
 
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
-local function resolveHit(attacker, technique)
+local function resolveHit(attacker, technique, gesture)
 	if not ready(attacker) then
 		return -- 動きの間にモンコンを外していたら当てない
 	end
@@ -248,7 +252,7 @@ local function resolveHit(attacker, technique)
 				local dist = flat(d).Magnitude
 				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
-						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position)
+						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture)
 					end
 				end
 			end
@@ -297,8 +301,9 @@ function SmashCombatService.attack(attacker, technique, gesture)
 	end
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
+	local shown = gesture or CombatMotionConfig.DEFAULT_GESTURE[technique]
 	if attacker.Character then
-		BodyMotion.play(attacker.Character, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique])
+		BodyMotion.play(attacker.Character, shown)
 	end
 	task.delay(C.WINDUP[technique], function()
 		if attacker.Parent or not isRealPlayer(attacker) then
@@ -306,7 +311,7 @@ function SmashCombatService.attack(attacker, technique, gesture)
 			if isRealPlayer(attacker) and ready(attacker) then
 				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
 			end
-			resolveHit(attacker, technique)
+			resolveHit(attacker, technique, shown)
 		end
 	end)
 	return true
@@ -321,7 +326,7 @@ end
 
 -- 試合の始まり・参加（ゲージ・ストック・成績を はじめから）
 function SmashCombatService.resetFighter(player)
-	stats[player] = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0 }
+	stats[player] = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0, landed = {} }
 	lastHitBy[player], onMat[player] = nil, nil
 	sendStats(player)
 end
