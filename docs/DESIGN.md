@@ -41,7 +41,7 @@
 | server | BodyMotion | 「だれがどの技か」を `Motion` で全員へ伝える・向きを合わせる（動き自体は client） | P1-MOTION-001 |
 | client | Main.client | 起動・`ProfileSync` 受信・`sync` 要求 | — |
 | client | ClientState / UI | 状態の写し・画面部品（大きいボタン・ひらがな） | — |
-| client | Hud | 下の「ロッカー」「あそびかた」「とうほう」・お知らせ（`Ui` の `notice`） | P0-SAFETY-002 |
+| client | Hud | 下の「ロッカー」「あそびかた」「つうほう」・お知らせ（`Ui` の `notice`） | P0-SAFETY-002 |
 | client | LockerUI | 戦闘 4 カテゴリの着せ替え（試合中は開けない） | P0-GEAR-001 |
 | client | SmashHud | モンコン（FightReady）ボタン・ジャブ J／キック K／スマッシュ L・ゲージ・ストック・タイマー | P1-SMASH-001〜003 |
 | client | SmashCamera | 試合に出ているあいだだけ俯瞰の固定カメラ | P1-SMASH-004 |
