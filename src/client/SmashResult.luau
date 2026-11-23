@@ -75,7 +75,7 @@ function SmashResult.init()
 	panel = UI.frame(UI.gui, UDim2.new(0.5, 0, 0.62, 0), UDim2.new(0.5, 0, 0.5, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 22, transparency = 0.02 })
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, 280)
-	limit.MinSize = Vector2.new(240, 190) -- 幅の半分まで。右の「あそびかた」「とうほう」にかぶらない
+	limit.MinSize = Vector2.new(240, 190) -- 幅の半分まで。右の「あそびかた」「つうほう」にかぶらない
 	limit.Parent = panel
 	scale = Instance.new("UIScale")
 	scale.Parent = panel

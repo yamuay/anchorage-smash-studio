@@ -44,8 +44,8 @@ function Hud.tutorial()
 end
 
 local function build()
-	-- 右上に小さなボタンを縦に 3 つ（ロッカー・あそびかた・とうほう）。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
-	-- モンコンを着けている間は「とうほう」だけ残す（通報の案内はいつでも開ける・FR-4.3）
+	-- 右上に小さなボタンを縦に 3 つ（ロッカー・あそびかた・つうほう）。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
+	-- モンコンを着けている間は「つうほう」だけ残す（通報の案内はいつでも開ける・FR-4.3）
 	local function sideButton(text, row, color, onClick)
 		local b = UI.button(UI.gui, text, UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64 + (row - 1) * 42), color, onClick, { anchor = Vector2.new(1, 0), maxSize = 18 })
 		b.BackgroundTransparency = 0.2
@@ -53,7 +53,7 @@ local function build()
 	end
 	-- FR-4.3: Roblox 公式の通報（Report）案内（URL・メールなし）。いちばん上＝いつも同じ場所
 	local reportUi = Config.REPORT_UI
-	reportButton = sideButton("とうほう", 1, Color3.fromRGB(120, 70, 90), function()
+	reportButton = sideButton("つうほう", 1, Color3.fromRGB(120, 70, 90), function()
 		reportPanel.Visible = true
 		helpPanel.Visible = false
 		showPanel.Visible = false
