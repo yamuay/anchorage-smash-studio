@@ -1,0 +1,106 @@
+"""v2 のプロップ（リング・サンドバッグ・フレーム）を、Roblox 用の FBX に書き出す。
+
+使い方（anchorage_gym.blend を開いた Blender の Python / Blender MCP）:
+    ROOT = r"<リポジトリ>\\assets\\blender"; exec(open(ROOT + r"\\export_v2_props.py", encoding="utf-8").read())
+    → assets/meshes/gym/ring_v2.fbx・sandbag_v2.fbx・sandbag_frame_v2.fbx
+
+細かいメッシュ（リングは 60 個）をそのまま持ち込むと Roblox の MeshPart が増えるので、役割ごとにまとめてから書き出す。
+名前は Luau が探すもの（Ring_Mat・Ring_Platform・Bag・Chain・Frame_Post_0/1 など）をそのまま使う。
+書き出しの設定は generate_gym_props.py と同じ（Z-up・-Y forward・global_scale 1/28）。
+"""
+import os
+import re
+
+import bmesh
+import bpy
+
+try:
+    ROOT
+except NameError:
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.normpath(os.path.join(ROOT, "..", "meshes", "gym"))
+
+# コレクション → [(まとめたあとの名前, 元の名前のパターン)]（上から先に当たったものへ入る）
+GROUPS = {
+    "GYM_ring_v2": [
+        ("Ring_Mat", r"^Ring_Mat$"),
+        ("Ring_Platform", r"^Ring_Platform$"),
+        ("Ring_Trim", r"^Ring_(BaseTrim|EdgeBand)$"),
+        ("Ring_Posts", r"^Ring_Post"),
+        ("Ring_Pad_Red", r"^Ring_(Pad|Buckle)_NW"),
+        ("Ring_Pad_Blue", r"^Ring_(Pad|Buckle)_SE"),
+        ("Ring_Pad_White", r"^Ring_(Pad|Buckle)_(NE|SW)"),
+        ("Ring_Ropes", r"^Ring_(Rope|Tie)_"),
+    ],
+    "GYM_sandbag_v2": [
+        ("Bag", r"^Bag(_Cap\w+)?$"),
+        ("Bag_Straps", r"^Bag_(Band|Strap)_"),
+        ("Chain", r"^(Chain|Bag_Swivel)$"),
+    ],
+    "GYM_sandbag_frame_v2": [
+        ("Frame_Post_0", r"^Frame_Post_0$"),
+        ("Frame_Post_1", r"^Frame_Post_1$"),
+        ("Frame_Plates", r"^Frame_(Plate|Hanger|Eye)_"),
+        ("Frame_Rest", r"^Frame_"),
+    ],
+}
+FILES = {"GYM_ring_v2": "ring_v2.fbx", "GYM_sandbag_v2": "sandbag_v2.fbx", "GYM_sandbag_frame_v2": "sandbag_frame_v2.fbx"}
+
+
+def merged(name, objects):
+    bm = bmesh.new()
+    for o in objects:
+        tmp = bmesh.new()
+        tmp.from_mesh(o.data)
+        tmp.transform(o.matrix_world)
+        me = bpy.data.meshes.new("tmp")
+        tmp.to_mesh(me)
+        tmp.free()
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    out = bpy.data.meshes.new(name)
+    bm.to_mesh(out)
+    bm.free()
+    out.materials.append(objects[0].data.materials[0])
+    return bpy.data.objects.new(name, out)
+
+
+def export(coll_name):
+    src = bpy.data.collections[coll_name]
+    bpy.context.view_layer.update()
+    tmp = bpy.data.collections.new(coll_name + "_export")
+    bpy.context.scene.collection.children.link(tmp)
+    left = list(src.objects)
+    made = []
+    for new_name, pattern in GROUPS[coll_name]:
+        # 旧プロップと同じ名前のものは Blender が ".001" を付けるので、外してから比べる
+        hit = [o for o in left if re.search(pattern, re.sub(r"\.\d+$", "", o.name))]
+        left = [o for o in left if o not in hit]
+        if hit:
+            ob = merged(new_name, hit)
+            tmp.objects.link(ob)
+            made.append(ob)
+    assert not left, [o.name for o in left]
+    # 元のコレクションは原点に置いてあるが、ビューレイヤーから外してあるので matrix_world を自分で使った（merged）
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in made:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = made[0]
+    path = os.path.join(OUT_DIR, FILES[coll_name])
+    bpy.ops.export_scene.fbx(
+        filepath=path, use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
+        global_scale=1.0 / 28.0, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE",
+        mesh_smooth_type="FACE", use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP",
+    )
+    info = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in made}
+    for o in made:
+        me = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.meshes.remove(me)
+    bpy.data.collections.remove(tmp)
+    return path, info
+
+
+RESULT = {name: export(name) for name in GROUPS}
+for k, v in RESULT.items():
+    print(k, os.path.getsize(v[0]), v[1])

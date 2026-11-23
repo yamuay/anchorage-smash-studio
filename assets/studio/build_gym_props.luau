@@ -11,9 +11,11 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ASSET_IDS = {
-	ring = 115520004604370,
-	sandbag = 129772481330280,
-	sandbag_frame = 138456521644235,
+	-- v2（2026-11-23・assets/blender/export_v2_props.py。ゲーム内の最終の大きさで作ってあるので、配置側では伸ばさない）。
+	-- v1: ring 115520004604370・sandbag 129772481330280・sandbag_frame 138456521644235
+	ring = 122983030498670,
+	sandbag = 78818674545347,
+	sandbag_frame = 111372389249372,
 	wall_rack = 100182578764792,
 	mirror_panel = 115134447071957,
 	leg_press = 115575152815706,
@@ -31,6 +33,15 @@ local BLACK, STEEL, FRAME, WOOD = c(28, 28, 31), c(104, 109, 115), c(188, 193, 1
 
 -- 部品名のパターン -> 見た目 {パターン, Material, MaterialVariant, Color, Transparency, Reflectance}（上から先に当たったものを使う）
 local RULES = {
+	{ "^Ring_Pad_Red$", Enum.Material.Leather, "GymLeather", RED },
+	{ "^Ring_Pad_Blue$", Enum.Material.Leather, "GymLeather", BLUE },
+	{ "^Ring_Pad_White$", Enum.Material.Leather, "GymLeather", WHITE },
+	{ "^Ring_Trim$", Enum.Material.SmoothPlastic, "", BLACK },
+	{ "^Ring_Mat$", Enum.Material.Fabric, "GymRingCanvas", WHITE },
+	{ "^Ring_Platform$", Enum.Material.Leather, "GymLeather", WHITE },
+	{ "^Ring_Posts$", Enum.Material.Metal, "GymMetalTrim", c(217, 219, 224) },
+	{ "^Bag_Straps$", Enum.Material.Fabric, "", c(14, 14, 16) },
+	{ "^Frame_Plates$", Enum.Material.Metal, "GymMetalTrim", STEEL },
 	{ "^Ring_Pad_NW$", Enum.Material.SmoothPlastic, "", RED },
 	{ "^Ring_Pad_SE$", Enum.Material.SmoothPlastic, "", BLUE },
 	{ "^Ring_Rope_", Enum.Material.SmoothPlastic, "", ROPE },
@@ -63,6 +74,7 @@ local function style(model)
 	local unmatched = {}
 	for _, p in ipairs(model:GetDescendants()) do
 		if p:IsA("BasePart") then
+			p.Name = string.gsub(p.Name, "%.%d+$", "") -- Blender が付けた ".001" などを外す
 			p.Anchored = true
 			p.CanCollide = false -- 見た目専用。当たりは配置側の Luau の Part（A6）
 			p.CanQuery = false

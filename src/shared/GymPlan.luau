@@ -146,7 +146,7 @@ GymPlan.COLUMNS = { { 9.0, 7.5 } }
 -- x, y = 図面座標（m）。h = 取り付け高さ（m・既定 0）。yaw = 度。上から見て、プロップの東向きの軸が南へ回る向きを正とする。
 -- solid = true のとき当たりあり（箱形のメッシュ。見た目と同じ形）。confidence: vector（図面）／elevation（展開図）／label（ラベル由来 ±0.3m）
 GymPlan.PROPS = {
-	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: true なら水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）。数ならその倍率
+	{ prop = "ring", x = 3.06, y = 3.65, confidence = "vector" }, -- v2 のモデルはゲーム内の最終の大きさ（約 6.36m 角）で作ってある（伸ばさない） -- scaleXZ: true なら水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）。数ならその倍率
 	-- サンドバッグ: 図面の円 4 つ。2 本ずつが 1 つの H 形フレーム（向きはバッグ同士を結ぶ線＝東から南へ約 20°）
 	-- scaleXZ = 1.3: 梁を長くして柱を外へ（柱は中心から 1.25m → 約 1.62m）。図面のバッグの間隔（1.9m＝中心から 0.95m）だと、
 	-- もとのフレームでは柱とバッグのすき間が 4cm しかなく、揺れると柱にめり込む。柱とバッグのすき間を約 0.4m にする
@@ -154,8 +154,9 @@ GymPlan.PROPS = {
 	-- 西の列（バッグ 1・3）と東の列（バッグ 2・4）を 1 台ずつが吊るす。柱（図面の H 印）は列の両端で、柱から柱まで 3.63m・
 	-- 柱と手前のバッグの間は 0.87m。以前は東西向きで（バッグ 1・2）（3・4）の組にしていた（図面と違う）。
 	-- テンプレートの柱の間は 2.50m。scaleXZ = 3.63 × √2（部屋の倍率）÷ 2.50 ≒ 2.05
-	{ prop = "sandbag_frame", x = 6.945, y = 3.905, yaw = 79.4, scaleXZ = 2.05, confidence = "vector" },
-	{ prop = "sandbag_frame", x = 8.70, y = 4.54, yaw = 79.4, scaleXZ = 2.05, confidence = "vector" },
+	-- v2 のモデル（2026-11-23）は柱の間 3.63 × √2 m で作ってあるので、伸ばさない
+	{ prop = "sandbag_frame", x = 6.945, y = 3.905, yaw = 79.4, confidence = "vector" },
+	{ prop = "sandbag_frame", x = 8.70, y = 4.54, yaw = 79.4, confidence = "vector" },
 	-- バッグは図面の丸の位置（部屋と同じ倍率で広がる）。フレームも同じ倍率で伸ばすので、柱とは重ならない
 	{ prop = "sandbag", x = 6.76, y = 2.97, confidence = "vector" },
 	{ prop = "sandbag", x = 8.51, y = 3.60, confidence = "vector" },
