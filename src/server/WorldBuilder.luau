@@ -13,6 +13,7 @@ local GymShell = require(script.Parent.GymShell)
 local GymProps = require(script.Parent.GymProps)
 local GymLights = require(script.Parent.GymLights)
 local GymArena = require(script.Parent.GymArena)
+local FukuokaTown = require(script.Parent.FukuokaTown)
 local Arena = require(Shared.Arena)
 
 local WorldBuilder = {}
@@ -176,6 +177,10 @@ function WorldBuilder.build()
 		GymArena.build(root, props) -- GYM-005: モンコン台・サンドバッグの遊び・リングの印
 		if planPrimary then
 			buildClusterBoards(root, true) -- 保護者向けの看板（FR-1.3）と通報の案内（FR-4.3）は、出現場所のそばに必要
+			-- TOWN-001: ジムの外の福岡ミニチュアの街（窓側の扉を開けて、その先に置く）。見た目と当たりだけ
+			if Config.FUKUOKA_TOWN.ENABLED then
+				FukuokaTown.build(root)
+			end
 		end
 	end
 
