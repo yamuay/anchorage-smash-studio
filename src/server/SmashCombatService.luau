@@ -214,7 +214,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	local power = C.KB[technique] * C.KB_SCALE * (1 + s.gauge / 100)
 	launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
 
-	lastHitBy[victim] = { attacker = attacker, t = now }
+	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture } -- gesture: 当てた見た目の技（P2-HILITE-001）
 	immuneUntil[victim] = now + C.HIT_IMMUNE
 	burst(victimPos + Vector3.new(0, 1, 0))
 	-- 当たった人ののけぞり（見た目だけ・P1-MOTION-002）。スマッシュは大きく。プレイヤーは各クライアントが、コーチはサーバーが再生する（BodyMotion.play）
@@ -354,6 +354,10 @@ local function ringOut(victim)
 		a.ringouts += 1
 		notice(credit.attacker, T.notice_ringout_credit)
 		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts })
+		-- P2-HILITE-001: サーバーが成立させたリングアウトと、そのときの技を試合へ知らせる（結果の画面の定型 1 行に使う）
+		if hooks.onRingout then
+			hooks.onRingout(credit.attacker, victim, credit.gesture)
+		end
 	end
 	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
 	local hrp, humanoid = rootOf(victim)

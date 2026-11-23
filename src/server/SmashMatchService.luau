@@ -36,6 +36,8 @@ local rematchRound = nil -- 結果を出している試合の番号（runToken�
 local rematchEligible = {} -- [player] = true（直前の試合に出ていた人）
 local rematchDeclined = {} -- [player] = true（「さんぽ」を選んだ人。数えない）
 local resultAt = 0 -- 結果を出した時刻（os.clock）
+-- P2-HILITE-001: この試合の、いちばん新しいリングアウト（サーバーが成立させたもの）。{ attacker, victim, gesture }
+local finisher = nil
 local lastRematch = {} -- [player] = { again = os.clock(), leave = os.clock() }（連打の制限）
 
 local function count(set)
@@ -199,7 +201,7 @@ local function spawnCoach(token)
 end
 
 -- 1 人ぶんの結果（称賛の画面・お知らせ・解禁・モンコンを外す・観戦席から戻す）
-local function announceResult(entry, total, roundId, wasPractice)
+local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 	local player = entry.player
 	-- P2-RECORD-001: じぶんのきろく（本人にだけ送る。サーバーが数えた ふっとばした数・当てた技だけ）
 	local record = nil
@@ -217,6 +219,10 @@ local function announceResult(entry, total, roundId, wasPractice)
 		bumps = entry.bumps,
 		roundId = roundId,
 		record = record,
+		-- P2-HILITE-001: さいごのリングアウトの技（定型 1 行用）。名前・相手は送らない。ふっとばされた本人には送らない
+		hilite = (lastRingout and player ~= lastRingout.victim)
+				and { gesture = lastRingout.gesture, mine = player == lastRingout.attacker }
+			or nil,
 	})
 	notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
 	-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
@@ -303,6 +309,8 @@ local function finish(token)
 	end
 	phase = "result"
 	local wasPractice = practiceMode
+	local lastRingout = finisher
+	finisher = nil
 	practiceMode = false
 	-- 例外が出ても phase が "result" のまま固まらないよう、1 人ずつ pcall する（このあとの「idle へ戻す」は必ず予約する）
 	local okCoach, errCoach = pcall(removeCoach)
@@ -320,7 +328,7 @@ local function finish(token)
 		if typeof(entry.player) == "Instance" then
 			rematchEligible[entry.player] = true
 		end
-		local ok, err = pcall(announceResult, entry, total, token, wasPractice)
+		local ok, err = pcall(announceResult, entry, total, token, wasPractice, lastRingout)
 		if not ok then
 			warn("[SmashMatchService] 結果の出し方に失敗: " .. tostring(err))
 		end
@@ -380,6 +388,7 @@ function SmashMatchService._start(practice)
 	endsAt = Workspace:GetServerTimeNow() + M.DURATION
 	removeCoach() -- 練習から 2 人の試合へ切り替わるとき、コーチは去る（180 秒も全員の成績も、はじめから）
 	participants, eliminated = {}, {}
+	finisher = nil
 	for _, player in ipairs(humansReady()) do
 		participants[player] = true
 		SmashCombatService.resetFighter(player)
@@ -422,6 +431,7 @@ function SmashMatchService._cancelPractice(token)
 		SmashCombatService.resetFighter(player)
 	end
 	participants, eliminated = {}, {}
+	finisher = nil
 	practiceMode = false
 	phase = "idle"
 	endsAt = nil
@@ -538,6 +548,12 @@ function SmashMatchService.init()
 	FightReadyService.onReadyChanged(onReadyChanged)
 	SmashCombatService.setHooks({
 		-- ストック 0: 観戦席へ（試合のあいだ。終わったら出現場所へ戻す）
+		-- P2-HILITE-001: 試合のあいだのリングアウトだけ覚える（結果の画面のあいだの手合わせは数えない）
+		onRingout = function(attacker, victim, gesture)
+			if phase == "running" and typeof(gesture) == "string" then
+				finisher = { attacker = attacker, victim = victim, gesture = gesture }
+			end
+		end,
 		onEliminated = function(victim)
 			if phase ~= "running" or CoachDummy.isCoach(victim) then
 				if CoachDummy.isCoach(victim) then

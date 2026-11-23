@@ -51,7 +51,14 @@ local function show(data)
 	elseif record and record.best == true then
 		recordLabel.Text = T.record_best
 	else
-		recordLabel.Text = ""
+		-- P2-HILITE-001: きろくの更新が無い回は、さいごのリングアウトの技を同じ行に出す（行は増やさない）
+		local hilite = typeof(data.hilite) == "table" and data.hilite or nil
+		local moveName = hilite and typeof(hilite.gesture) == "string" and CombatMotionConfig.NAMES[hilite.gesture] or nil
+		if moveName then
+			recordLabel.Text = string.format(hilite.mine == true and T.hilite_mine or T.hilite_other, moveName)
+		else
+			recordLabel.Text = ""
+		end
 	end
 	panel.Visible = true
 	scale.Scale = 0.6
