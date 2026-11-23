@@ -3,6 +3,21 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P0-SAFETY-003 「スタッフに しらせる」（決まった選択肢だけを Slack へ・既定は OFF）— Claude 2026-11-23
+
+> オーナーの指示（2026-11-23 13:30・13:39 JST）「Slack にメンションするようにして」「プレイヤーの入力内容を Slack に通知するようにして」。ブランチ `claude/project-thread-nuktpc`。
+
+- **作った形**: 「つうほう」の案内に「スタッフに しらせる」ボタン → 4 つの決まった選択肢から 1 つ選ぶ → 運営の Slack にメンション付きで届く。**既定は OFF**（`Config.REPORT_NOTIFY.ENABLED = false`）で、この PR を入れても画面も動作も変わらない。
+- **作らなかった形と理由**: プレイヤーが自由に書いた文を送る形。小学生の自由な文には名前・学校・連絡先が入りうるので、ゲームの外へ送ると 13 歳未満の個人情報の収集になる（保護者の同意と法務の確認が要る）。「自由テキストなし」「個人情報を聞かない・保存しない」（SPEC 5 章・SAFETY_MATRIX）にも反する。オーナーに説明して、選択肢の形でよいかを確認中。
+- **送る中身**: 選んだ種類・サーバーの人数・試合の状態・サーバーの番号の先頭 8 文字・時刻（UTC）。**プレイヤーの名前・UserId・表示名・自由な文は送らない。**
+- **制限**: 1 人 60 秒に 1 回・1 回の入室で 3 回まで・サーバー全体で 1 時間 20 回まで。選択肢の id 以外は捨てる。
+- **秘密**: Slack の URL はコードに書かない。Roblox の Secrets（名前 `SLACK_REPORT_WEBHOOK`・ドメイン `hooks.slack.com`・中身は URL の「/services/」より後ろ）に置き、`HttpService:GetSecret` で使う。
+- **変更ファイル**: `src/server/ReportNotifyService.luau`（新規）、`src/server/Main.server.luau`、`src/shared/Remotes.luau`（`ReportNotify`）、`src/shared/Config.luau`（`REPORT_NOTIFY`）、`src/client/Hud.luau`（ON のときだけボタンとパネルを作る）、`feature_list.json`（id を追加・`passes` は `false`）。
+- **ON にする前にオーナーがすること**: (1) Studio の Experience Settings → Security で Allow HTTP Requests を ON。(2) Creator Hub の Secrets に登録。(3) `docs/SAFETY_MATRIX.md`「外部通信」・`docs/SPEC.md` 5 章「`HttpService`（MVP）」・公開の説明文「外部リンクはありません」を、この通知の分だけ改訂（法務・店舗）。(4) Slack を見る担当と時間を決める（子どもは「しらせた」と思うので、だれも見ていない状態にしない）。(5) `ENABLED = true` にする PR。
+- **PASS**: `rojo build`。Studio（Edit）で 6 スクリプトの構文エラーなし。にせの HttpService に差しかえて確認: 既定が OFF／選択肢を送ると 1 回だけ要求が出る・本文に名前と ID が入らない／60 秒以内の 2 回目は「すこし まってから」／自由な文・型ちがいは捨てる。
+- **NOT RUN**: 実際の Slack への送信（HTTP の許可と Secret が未設定）。Play・2 人以上・スマホ実機。
+- **人間が見る 5 項目（ON にしたあと）**: (1) 「つうほう」→「スタッフに しらせる」→ 選ぶ → Slack にメンション付きで届く。(2) 届いた文に名前や ID が無い。(3) つづけて押しても 60 秒に 1 回。(4) Slack に届かないとき（Secret なし）は「いまは しらせられなかったよ」と出る。(5) スマホの横向きで 4 つの選択肢が読める。
+
 ## FIX-MATCH-RESET モンコンを着けている人がいないとき、のこり時間を戻す — Claude 2026-11-23
 
 > オーナーの指示（2026-11-23）「モンコンを付けてるプレイヤーがいないときは のこり時間をリセットして」。ブランチ `fix/reset-match-when-no-mongkhon`。

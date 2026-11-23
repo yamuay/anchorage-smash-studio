@@ -17,6 +17,7 @@ local Hud = {}
 
 local bottomBar, helpButton, reportButton, reportPanel, helpPanel, toast
 local showButton, showPanel -- P1-MOTION-003: 見せる技
+local notifyPanel -- P0-SAFETY-003: スタッフに しらせる（Config.REPORT_NOTIFY.ENABLED のときだけ作る）
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
 local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
@@ -135,9 +136,37 @@ local function build()
 		y += 28
 	end
 	UI.label(reportPanel, reportUi.note, UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, y + 4), { maxSize = 20, color = UI.colors.gold })
-	UI.button(reportPanel, "とじる", UDim2.fromOffset(140, 52), UDim2.new(0.5, -70, 1, -66), UI.colors.blue, function()
+	local notifyUi = Config.REPORT_NOTIFY
+	local notifyOn = notifyUi ~= nil and notifyUi.ENABLED == true
+	UI.button(reportPanel, "とじる", UDim2.fromOffset(140, 52), UDim2.new(0.5, notifyOn and 20 or -70, 1, -66), UI.colors.blue, function()
 		reportPanel.Visible = false
 	end, { maxSize = 26 })
+	-- P0-SAFETY-003: 「スタッフに しらせる」。決まった選択肢を 1 つ選ぶだけ（自由に書く欄はない・名前は送らない）。既定は OFF
+	if notifyOn then
+		UI.button(reportPanel, notifyUi.open_button, UDim2.fromOffset(190, 52), UDim2.new(0.5, -180, 1, -66), UI.colors.orange, function()
+			reportPanel.Visible = false
+			notifyPanel.Visible = true
+		end, { maxSize = 22 })
+		notifyPanel = UI.frame(UI.gui, UDim2.new(0.7, 0, 0.88, 0), UDim2.fromScale(0.5, 0.5), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 16 })
+		local notifyLimit = Instance.new("UISizeConstraint")
+		notifyLimit.MaxSize = Vector2.new(440, 320)
+		notifyLimit.Parent = notifyPanel
+		UI.stroke(notifyPanel, UI.colors.gold, 4)
+		notifyPanel.Visible = false
+		notifyPanel.Name = "ReportNotify"
+		UI.label(notifyPanel, notifyUi.title, UDim2.new(1, -20, 0.11, 0), UDim2.new(0, 10, 0.02, 0), { maxSize = 28 })
+		UI.label(notifyPanel, notifyUi.sub, UDim2.new(1, -20, 0.08, 0), UDim2.new(0, 10, 0.13, 0), { maxSize = 20, color = UI.colors.blue })
+		for i, reason in ipairs(notifyUi.REASONS) do
+			UI.button(notifyPanel, reason.label, UDim2.new(0.9, 0, 0.115, 0), UDim2.new(0.05, 0, 0.22 + (i - 1) * 0.135, 0), UI.colors.blue, function()
+				notifyPanel.Visible = false
+				Remotes.ReportNotify:FireServer(reason.id) -- 送るのは選択肢の id だけ。結果はサーバーのお知らせで分かる
+			end, { maxSize = 22 })
+		end
+		UI.label(notifyPanel, notifyUi.note, UDim2.new(1, -20, 0.08, 0), UDim2.new(0, 10, 0.77, 0), { maxSize = 18, color = UI.colors.ink })
+		UI.button(notifyPanel, notifyUi.close, UDim2.new(0.4, 0, 0.11, 0), UDim2.new(0.3, 0, 0.87, 0), UI.colors.dim, function()
+			notifyPanel.Visible = false
+		end, { maxSize = 22 })
+	end
 
 	-- あそびかた（Config.HELP_UI）
 	local helpUi = Config.HELP_UI
@@ -194,6 +223,9 @@ local function applyMode()
 	if mode ~= "lobby" then
 		reportPanel.Visible = false
 		helpPanel.Visible = false
+		if notifyPanel then
+			notifyPanel.Visible = false
+		end
 	end
 end
 

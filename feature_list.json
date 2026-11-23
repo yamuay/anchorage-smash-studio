@@ -389,6 +389,14 @@
       "owner": "claude",
       "depends_on": ["P1-MOTION-003"],
       "notes": "新しい動き 3 つのアップロードは毎回オーナー確認（asset-pipeline）。つづけて出す技は今ある動きの組み合わせ"
+    },
+    {
+      "id": "P0-SAFETY-003",
+      "title": "スタッフにしらせる_決まった選択肢だけをSlackへ_既定はOFF",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P0-SAFETY-002"],
+      "notes": "自由な文・名前・ID は送らない。ON にするのはオーナー（HTTP の許可・Secret の登録・SAFETY_MATRIX と説明文の改訂のあと）"
     }
   ]
 }

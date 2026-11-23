@@ -111,6 +111,34 @@ Config.REPORT_UI = {
 	note = "このゲームには メールや リンクは ありません。",
 }
 
+-- P0-SAFETY-003: 「スタッフに しらせる」（つうほうの案内から、決まった選択肢を 1 つ選ぶと、運営の Slack に知らせる）。
+-- **既定は OFF。** ON にする前に、オーナーが HTTP の許可・Secret の登録・保護者向けの説明の確認を済ませる（src/server/ReportNotifyService.luau の冒頭）。
+-- 自由に書く欄は作らない。プレイヤーの名前・ID は送らない。
+Config.REPORT_NOTIFY = {
+	ENABLED = false,
+	SECRET_NAME = "SLACK_REPORT_WEBHOOK", -- Creator Hub の Secrets の名前（中身は Slack の Webhook の URL の「/services/」より後ろ）
+	URL_PREFIX = "https://hooks.slack.com/services/",
+	MENTION = "<!here>", -- Slack のメンション（例: <!here>・<!channel>・<@メンバーの ID>）
+	PLAYER_INTERVAL = 60, -- 秒。1 人がつづけて送れる間隔
+	PLAYER_MAX = 3, -- 1 人が 1 回の入室で送れる数
+	SERVER_MAX_PER_HOUR = 20, -- サーバー全体で 1 時間に送る上限
+	-- 選択肢（label: 子どもの画面・staff: Slack に出す運営向けの文）
+	REASONS = {
+		{ id = "words", label = "へんな なまえや ことばを みた", staff = "へんな名前・ことばを見た" },
+		{ id = "target", label = "しつこく ねらわれた", staff = "しつこくねらわれた" },
+		{ id = "scary", label = "こわい・いやな ことが あった", staff = "こわい・いやなことがあった" },
+		{ id = "other", label = "そのほか こまった", staff = "そのほか困った" },
+	},
+	open_button = "スタッフに しらせる",
+	title = "スタッフに しらせる",
+	sub = "あてはまる ものを 1 つ えらんでね",
+	note = "なまえは おくらないよ。おうちの ひとにも いってね",
+	close = "とじる",
+	text_sent = "スタッフに しらせたよ。おうちの ひとにも いってね",
+	text_failed = "いまは しらせられなかったよ。Roblox の Report を つかってね",
+	text_wait = "すこし まってから もういちど おしてね",
+}
+
 -- Cluster 写経（AST-INT-201・Vault 48）。Config.WORLD とは別に足したもの。WORLD は変更していない -----------
 -- 座標規則（人間の決定 2026-11-18・本物のジムと左右を合わせる）:
 --   Unity/CCK (x, y, z) m -> Roblox ORIGIN + (-x, y, z) / METERS_PER_STUD studs。x の符号だけ反転・z は同じ（-Z がジム正面）。
