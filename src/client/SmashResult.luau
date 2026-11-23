@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local UI = require(script.Parent.UI)
 
@@ -16,7 +17,7 @@ local T = S.TEXT
 
 local SmashResult = {}
 
-local panel, rankLabel, ringoutLabel, scale
+local panel, rankLabel, ringoutLabel, recordLabel, scale
 local state = nil
 local showToken = 0
 local pressedAgain = false -- 「もういちど」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
@@ -42,6 +43,16 @@ local function show(data)
 	local rank = typeof(data.rank) == "number" and data.rank or 1
 	rankLabel.Text = total > 1 and string.format(T.result_rank, total, rank) or ""
 	ringoutLabel.Text = string.format(T.result_ringouts, typeof(data.ringouts) == "number" and data.ringouts or 0)
+	-- P2-RECORD-001: じぶんのきろく（1 行だけ。更新が無い回は出さない）。はじめて当てた技を先に出す
+	local record = typeof(data.record) == "table" and data.record or nil
+	local firstName = record and typeof(record.first) == "string" and CombatMotionConfig.NAMES[record.first] or nil
+	if firstName then
+		recordLabel.Text = string.format(T.record_first, firstName)
+	elseif record and record.best == true then
+		recordLabel.Text = T.record_best
+	else
+		recordLabel.Text = ""
+	end
 	panel.Visible = true
 	scale.Scale = 0.6
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -65,9 +76,11 @@ function SmashResult.init()
 	panel.Visible = false
 	panel.Name = "SmashResult"
 
-	UI.label(panel, T.result_title, UDim2.new(1, -24, 0.26, 0), UDim2.new(0, 12, 0.04, 0), { color = UI.colors.red, maxSize = 44 })
-	rankLabel = UI.label(panel, "", UDim2.new(1, -24, 0.12, 0), UDim2.new(0, 12, 0.31, 0), { color = UI.colors.blue, maxSize = 22 })
-	ringoutLabel = UI.label(panel, "", UDim2.new(1, -24, 0.12, 0), UDim2.new(0, 12, 0.44, 0), { color = UI.colors.ink, maxSize = 22 })
+	-- 上から: 題・順位・ふっとばした数・じぶんのきろく（P2-RECORD-001 で 1 行足したぶん、題を少し低くして詰めた）
+	UI.label(panel, T.result_title, UDim2.new(1, -24, 0.21, 0), UDim2.new(0, 12, 0.03, 0), { color = UI.colors.red, maxSize = 40 })
+	rankLabel = UI.label(panel, "", UDim2.new(1, -24, 0.1, 0), UDim2.new(0, 12, 0.24, 0), { color = UI.colors.blue, maxSize = 22 })
+	ringoutLabel = UI.label(panel, "", UDim2.new(1, -24, 0.1, 0), UDim2.new(0, 12, 0.34, 0), { color = UI.colors.ink, maxSize = 22 })
+	recordLabel = UI.label(panel, "", UDim2.new(1, -24, 0.11, 0), UDim2.new(0, 12, 0.45, 0), { color = UI.colors.green, maxSize = 22 })
 	UI.button(panel, T.result_again, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.58, 0), UI.colors.green, function()
 		if isReady() then
 			hide()

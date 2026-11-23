@@ -23,6 +23,8 @@
 
 **試合を終えなくても保存は起きる。** `PlayerData.save` は dirty でなくても `SetAsync` を実行し、プレイヤーの退出とサーバー終了（Studio の Play 停止を含む）で呼ばれる（`src/server/PlayerData.luau`・2026-11-22 Codex レビュー OPS-001 の指摘）。したがって上の条件は、試合完了・装備解禁のシナリオだけでなく、**Play の開始・停止や入力操作の前**に確認する。未確認なら Play を始めず、Edit モードの読み取りだけにして、Play の全シナリオを `NOT RUN` にする。
 
+> 2026-11-23 追記（P2-RECORD-001）: 保存を `UpdateAsync` に変え、退出時・サーバー終了時は「変わったことがある人だけ」書くようにした。ただし**実際の DataStore での動作はまだ確かめていない**（NOT RUN）。装備の変更・試合の完了・技を当てた記録があれば書き込みは起きる。**上の条件（Play の前に保存先とアカウントを確認する）は変えない。**
+
 ## 2. Creator Hub（人間の操作）
 
 体験: <https://create.roblox.com/dashboard/creations> → `SMASH STUDIO v0.1` → 設定

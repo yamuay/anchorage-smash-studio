@@ -1,5 +1,11 @@
--- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・入場を見たかだけ。バッグの点は保存しない（設計 B-5）。
+-- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・入場を見たか・じぶんのきろく（P2-RECORD-001）だけ。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
+-- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
+--   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
+--     clears は大きいほう＝二重に足さない・装備はこの回の選択）。
+--   ・1 人につき書き込みは 1 本ずつ。保存中に変わったぶんは、終わってからもう 1 回書く（古い保存の成功で、新しい変更の印を消さない）。
+--   ・失敗は回数を決めてやり直す。退出時・サーバー終了時は、変わったことがある人だけ書く。
+--   ・戻すとき: この版より前のコードは表ごと置きかえるので、前の版に戻して遊ぶと「じぶんのきろく」は消える（装備と clears は残る）。
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,11 +13,31 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
+local VERSION = 2 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した
+local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
+local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
+local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
+local MODES = { pvp = true, coach = true } -- きろくは対戦とコーチ練習で分ける
+
+-- 「はじめて あたった」を 1 つだけ出すときの優先順（めずらしい技から）。一覧に無い技は後ろに足す
+local FIRST_ORDER = { "highKick", "knee", "uppercut", "teep", "hook", "middleKick", "lowKick", "straight", "jab" }
+do
+	local seen = {}
+	for _, id in ipairs(FIRST_ORDER) do
+		seen[id] = true
+	end
+	for id in pairs(CombatMotionConfig.CLASS_OF) do
+		if not seen[id] then
+			table.insert(FIRST_ORDER, id)
+		end
+	end
+end
 
 -- 未公開の Place などで取れなくても、遊べるようにする（その回は保存しない）
 local storeOk, store = pcall(function()
@@ -24,21 +50,61 @@ end
 local profiles = {} -- [player] = data
 local canSave = {} -- 読み込みに失敗したときは上書きしない
 local dirty = {}
+local generation = {} -- [player] = 変更のたびに 1 増える番号（保存の成功が、そのあとの変更の印を消さないように）
+local saving = {} -- [player] = true（書き込み中。1 人につき 1 本）
+local saveAgain = {} -- [player] = true（書き込み中に保存を頼まれた。終わったらもう 1 回）
+local leaving = {} -- [player] = true（退出した。書き込みが終わったら片づける）
 
 local loadedEvent = Instance.new("BindableEvent")
 PlayerData.Loaded = loadedEvent.Event
 
 local function defaults()
 	return {
-		version = 1,
+		version = VERSION,
 		loadout = LoadoutTypes.default(),
 		clears = 0, -- 試合（コーチとの練習も）を終えた回数（装備の解禁に使う）
 		introSeen = false,
+		best = { pvp = 0, coach = 0 }, -- 1 試合でふっとばした数のじこベスト（対戦・コーチ練習）
+		landed = {}, -- [技の id] = true（当てたことのある技。CombatMotionConfig.CLASS_OF の id だけ）
 	}
 end
 
 local function keyOf(player)
 	return "u_" .. player.UserId
+end
+
+local function cleanCount(value)
+	if type(value) ~= "number" or value ~= value then
+		return 0
+	end
+	return math.clamp(math.floor(value), 0, MAX_BEST)
+end
+
+local function cleanBest(value)
+	local out = { pvp = 0, coach = 0 }
+	if type(value) == "table" then
+		for mode in pairs(MODES) do
+			out[mode] = cleanCount(value[mode])
+		end
+	end
+	return out
+end
+
+local function cleanLanded(value)
+	local out = {}
+	if type(value) == "table" then
+		for id in pairs(CombatMotionConfig.CLASS_OF) do
+			if value[id] == true then
+				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+local function touch(player)
+	generation[player] = (generation[player] or 0) + 1
+	dirty[player] = true
 end
 
 -- 待っても直らない失敗（Studio の API Services が OFF・未公開の Place など）。リトライしない
@@ -77,14 +143,18 @@ local function load(player)
 
 	local profile = defaults()
 	if ok then
+		-- 古い版（version 1・項目なし）・こわれた値・この版より新しい版でも、知っている項目だけを確かめて読む。
+		-- 知らない項目はここでは持たず、保存のときに「いまの表」に重ねて残す（merge）
 		if type(data) == "table" then
-			if type(data.clears) == "number" then
+			if type(data.clears) == "number" and data.clears == data.clears then
 				profile.clears = math.max(0, math.floor(data.clears))
 			end
 			if type(data.introSeen) == "boolean" then
 				profile.introSeen = data.introSeen
 			end
 			profile.loadout = LoadoutTypes.sanitize(data.loadout, profile.clears)
+			profile.best = cleanBest(data.best)
+			profile.landed = cleanLanded(data.landed)
 		end
 		canSave[player] = true
 	else
@@ -125,7 +195,7 @@ function PlayerData.sync(player)
 end
 
 function PlayerData.markDirty(player)
-	dirty[player] = true
+	touch(player)
 end
 
 -- 試合を 1 回終えた。装備の解禁に使う回数を 1 増やして保存・同期する。戻り値: 新しい回数（保存データが無い人は nil）
@@ -135,9 +205,42 @@ function PlayerData.addClear(player)
 		return nil
 	end
 	p.clears += 1
-	dirty[player] = true
+	touch(player)
 	PlayerData.sync(player)
 	return p.clears
+end
+
+-- P2-RECORD-001: 試合の結果を「じぶんのきろく」に入れる（値はサーバーが数えたものだけ。呼ぶのは SmashMatchService）。
+-- mode: "pvp"（対戦）| "coach"（コーチ練習）。ringouts: その試合でふっとばした数。landed: [技の id] = true（その試合で当てた技）。
+-- 戻り値: { best = じこベストを更新したか, first = はじめて当てた技の id（1 つ・無ければ nil） }。保存データが無い人は nil
+function PlayerData.recordResult(player, mode, ringouts, landed)
+	local p = profiles[player]
+	if not p then
+		return nil
+	end
+	local out = { best = false, first = nil }
+	local changed = false
+	if MODES[mode] then
+		local n = cleanCount(ringouts)
+		if n > p.best[mode] then
+			p.best[mode] = n
+			out.best = true
+			changed = true
+		end
+	end
+	if type(landed) == "table" then
+		for _, id in ipairs(FIRST_ORDER) do
+			if landed[id] == true and CombatMotionConfig.CLASS_OF[id] ~= nil and not p.landed[id] then
+				p.landed[id] = true
+				out.first = out.first or id
+				changed = true
+			end
+		end
+	end
+	if changed then
+		touch(player)
+	end
+	return out
 end
 
 -- 色の選択。許可リストにある解禁済みの色だけ受け付ける（クライアントを信じない）
@@ -151,23 +254,113 @@ function PlayerData.setPick(player, categoryId, colorId)
 		return false
 	end
 	p.loadout[categoryId] = colorId
-	dirty[player] = true
+	touch(player)
 	return true
 end
 
-function PlayerData.save(player)
+-- 保存する瞬間の写し（書き込みを待つあいだに profile が変わっても、書く中身がぶれない）
+local function copyForSave(p)
+	local loadout = {}
+	for k, v in pairs(p.loadout) do
+		loadout[k] = v
+	end
+	local landed = {}
+	for id in pairs(p.landed) do
+		landed[id] = true
+	end
+	return {
+		clears = p.clears,
+		introSeen = p.introSeen,
+		loadout = loadout,
+		best = { pvp = p.best.pvp, coach = p.best.coach },
+		landed = landed,
+	}
+end
+
+-- いま保存されている表（old）に、この回の写し（snap）を重ねる。UpdateAsync の中で呼ぶ（待たない・失敗しない）。
+-- 知らない項目は old のまま残す。きろくは大きいほう・技の印は合わせた集合・clears は大きいほう・装備はこの回の選択
+local function merge(old, snap)
+	local out = {}
+	if type(old) == "table" then
+		for k, v in pairs(old) do
+			out[k] = v
+		end
+	end
+	local oldClears = (type(out.clears) == "number" and out.clears == out.clears) and math.max(0, math.floor(out.clears)) or 0
+	out.clears = math.max(oldClears, snap.clears)
+	out.introSeen = out.introSeen == true or snap.introSeen == true
+	out.loadout = snap.loadout
+	local best = cleanBest(out.best)
+	out.best = { pvp = math.max(best.pvp, snap.best.pvp), coach = math.max(best.coach, snap.best.coach) }
+	local landed = cleanLanded(out.landed)
+	for id in pairs(snap.landed) do
+		landed[id] = true
+	end
+	out.landed = landed
+	local oldVersion = type(out.version) == "number" and out.version or 1
+	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
+	return out
+end
+
+local function forget(player)
+	profiles[player] = nil
+	canSave[player] = nil
+	dirty[player] = nil
+	generation[player] = nil
+	saveAgain[player] = nil
+	leaving[player] = nil
+end
+
+-- 保存。戻り値: 書けたら true。書き込み中に呼ばれたら、終わったあとにもう 1 回書く予約だけして false を返す
+function PlayerData.save(player, attempts)
 	local p = profiles[player]
-	if not p or not canSave[player] then
-		return
+	if not p or not canSave[player] or unavailable or store == nil then
+		return false
 	end
-	local ok, err = pcall(function()
-		store:SetAsync(keyOf(player), p)
-	end)
-	if ok then
-		dirty[player] = nil
-	else
-		warn("[PlayerData] 保存に失敗: " .. tostring(err))
+	if saving[player] then
+		saveAgain[player] = true
+		return false
 	end
+	saving[player] = true
+	attempts = attempts or SAVE_ATTEMPTS
+	local key = keyOf(player)
+	local wrote = false
+	repeat
+		saveAgain[player] = nil
+		local startedAt = generation[player] or 0
+		local snap = copyForSave(p)
+		local ok, err
+		for attempt = 1, attempts do
+			ok, err = pcall(function()
+				store:UpdateAsync(key, function(old)
+					return merge(old, snap)
+				end)
+			end)
+			if ok then
+				break
+			end
+			if isPermanentFailure(err) then
+				unavailable = true
+				break
+			end
+			if attempt < attempts then
+				task.wait(attempt) -- 1 秒、2 秒…と間をあける
+			end
+		end
+		wrote = ok == true
+		if ok then
+			if (generation[player] or 0) == startedAt then
+				dirty[player] = nil -- 書いているあいだに変わっていなければ、変更の印を消す
+			end
+		else
+			warn("[PlayerData] 保存に失敗: " .. tostring(err))
+		end
+	until not ok or not saveAgain[player]
+	saving[player] = nil
+	if leaving[player] then
+		forget(player)
+	end
+	return wrote
 end
 
 local function onAdded(player)
@@ -189,15 +382,30 @@ function PlayerData.init()
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
-		PlayerData.save(player)
-		profiles[player] = nil
-		canSave[player] = nil
-		dirty[player] = nil
+		leaving[player] = true
+		if dirty[player] then
+			PlayerData.save(player, LEAVE_ATTEMPTS) -- 書き込み中なら、その書き込みが終わったあとにもう 1 回書いて片づける
+		end
+		if not saving[player] then
+			forget(player)
+		end
 	end)
 
 	game:BindToClose(function()
+		-- 変わったことがある人だけ、同時に書いて、終わるのを待つ
+		local waiting = 0
 		for _, player in ipairs(Players:GetPlayers()) do
-			PlayerData.save(player)
+			if dirty[player] then
+				waiting += 1
+				task.spawn(function()
+					PlayerData.save(player, LEAVE_ATTEMPTS)
+					waiting -= 1
+				end)
+			end
+		end
+		local deadline = os.clock() + 20
+		while (waiting > 0 or next(saving) ~= nil) and os.clock() < deadline do
+			task.wait(0.1)
 		end
 	end)
 
@@ -209,10 +417,16 @@ function PlayerData.init()
 				table.insert(pending, player) -- 保存中に dirty が変わっても壊れないよう、先に写す
 			end
 			for _, player in ipairs(pending) do
-				PlayerData.save(player)
+				if player.Parent == Players then
+					PlayerData.save(player)
+				end
 			end
 		end
 	end)
 end
+
+-- 確認用（Studio の確認・テスト）
+PlayerData._merge = merge
+PlayerData._copyForSave = copyForSave
 
 return PlayerData
