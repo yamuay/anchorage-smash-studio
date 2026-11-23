@@ -213,7 +213,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos)
 	lastHitBy[victim] = { attacker = attacker, t = now }
 	immuneUntil[victim] = now + C.HIT_IMMUNE
 	burst(victimPos + Vector3.new(0, 1, 0))
-	-- 当たった人ののけぞり（見た目だけ・P1-MOTION-002）。スマッシュは大きく。本物のプレイヤーだけ（コーチは別の体のつくり）
+	-- 当たった人ののけぞり（見た目だけ・P1-MOTION-002）。スマッシュは大きく。プレイヤーは各クライアントが、コーチはサーバーが再生する（BodyMotion.play）
 	if victim.Character then
 		BodyMotion.play(victim.Character, technique == "smashKick" and "hitHeavy" or "hitLight")
 	end
