@@ -15,6 +15,7 @@ local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 
 local FightReadyService = require(script.Parent.FightReadyService)
+local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
 
 local C = Config.SMASH.COMBAT
@@ -172,9 +173,13 @@ function StreetFightService.init()
 				end
 				if street[player] and not here and rootOf(player) then
 					StreetFightService.set(player, false, TX.street_left)
-				elseif here and not welcomed[player] then
-					welcomed[player] = true
-					notice(player, TX.street_welcome)
+				elseif here then
+					if not welcomed[player] then
+						welcomed[player] = true
+						notice(player, TX.street_welcome)
+					end
+					-- BADGE-001: 福岡の街に出た記念。案内は 1 回だけ、バッジは失敗したら街にいるあいだに BadgeAwards がやり直す
+					BadgeAwards.award(player, "town_walk")
 				end
 			end
 		end

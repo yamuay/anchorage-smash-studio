@@ -255,6 +255,20 @@ function PlayerData.recordResult(player, mode, ringouts, landed)
 	return out
 end
 
+-- BADGE-001: 9 つの技を全部当てたことがあるか（保存データが無い人は false）
+function PlayerData.landedAll(player)
+	local p = profiles[player]
+	if not p then
+		return false
+	end
+	for _, id in ipairs(FIRST_ORDER) do
+		if p.landed[id] ~= true then
+			return false
+		end
+	end
+	return #FIRST_ORDER > 0
+end
+
 -- 色の選択。許可リストにある解禁済みの色だけ受け付ける（クライアントを信じない）
 function PlayerData.setPick(player, categoryId, colorId)
 	local p = profiles[player]

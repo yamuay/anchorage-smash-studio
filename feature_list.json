@@ -423,6 +423,14 @@
       "notes": "オーナーの指示 2026-11-23「おすすめで進めてください」（人気の格闘ゲームとの比較の 2 番）。SPEC FR-3.3。クライアントだけ・SocialService:PromptGameInvite を開くだけで、名前や相手を受け取らない・保存しない・サーバーへ送らない。友だちだけの部屋（プライベートサーバー）を無料にする設定は Creator Hub でオーナーが行う（docs/PUBLISH_CHECKLIST.md 2 章）"
     },
     {
+      "id": "BADGE-001",
+      "title": "記念のバッジ3つ_勝ち負けに関係しない_Roblox公式のバッジ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-SMASH-004", "P2-RECORD-001", "TOWN-001"],
+      "notes": "オーナーの指示 2026-11-23「おすすめで進めてください」（人気の格闘ゲームとの比較の 3 番）。SPEC FR-3.1。サーバーだけ・クライアントからの通信なし・保存データに足さない。Config.BADGES.IDS が 0 のあいだは何もしない。バッジの作成は Creator Hub でオーナーが行う（docs/BADGES.md）"
+    },
+    {
       "id": "SOUND-001",
       "title": "効果音とBGM_プロの音源_試合中はBGMが変わる_音のON_OFF",
       "passes": false,
