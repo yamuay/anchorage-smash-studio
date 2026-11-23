@@ -250,7 +250,8 @@ SHELL_CASES = [
     # --- OPS-002 Codex R2 (2026-11-22): reproduced by Claude before the v4 fix
     ("block: R2 git add", "git add -- HANDOFF.md", "Bash", 2),
     ("block: R2 git apply", "git apply sample.patch", "Bash", 2),
-    ("block: R2 git fetch", "git fetch origin", "Bash", 2),
+    ("allow: git fetch origin (2026-11-23, remote-tracking refs only)", "git fetch origin", "Bash", 0),
+    ("block: git fetch refspec into main", "git fetch origin main:main", "Bash", 2),
     ("block: R2 git config write", "git config review.example true", "Bash", 2),
     ("block: R2 gh issue reopen", "gh issue reopen 1 -R example/example", "Bash", 2),
     ("block: R2 mid-word backslash", "git pu\\sh", "Bash", 2),
@@ -401,7 +402,7 @@ for label, cmd, want in [
     ("block: git checkout main", "git checkout main", 2),
     ("block: git switch -c main", "git switch -c main", 2),
     ("block: git checkout -b with --orphan", "git checkout --orphan x", 2),
-    ("block: git merge", "git merge main", 2),
+    ("allow: git merge main into feature (2026-11-23)", "git merge main", 0),
     ("block: git rebase", "git rebase main", 2),
     ("block: git reset", "git reset --hard HEAD~1", 2),
     ("block: git tag create", "git tag v1", 2),
@@ -413,6 +414,70 @@ for label, cmd, want in [
     ("block: gh release create", "gh release create v1", 2),
 ]:
     check(label + " [feature branch]", run(sh(cmd), TMP_FEAT), want)
+# --- 2026-11-23 (owner: "PCコマンドもClaudeが実行するようにして"): fetch, switch to an existing
+# feature branch with a clean tree, merge into the current feature branch, commit --no-edit
+SYNC = tempfile.mkdtemp()
+_g = lambda *a: subprocess.run(["git", "-C", SYNC] + list(a), check=True, capture_output=True)
+_g("init", "-q", "-b", "main")
+_g("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "init")
+_g("branch", "feat/other")
+_g("switch", "-q", "-c", "feat/x")
+with open(os.path.join(SYNC, "tracked.txt"), "w") as f:
+    f.write("a")
+_g("add", "tracked.txt")
+_g("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "tracked")
+for label, cmd, want in [
+    ("allow: git fetch", "git fetch", 0),
+    ("allow: git fetch origin main", "git fetch origin main", 0),
+    ("allow: git fetch --prune origin", "git fetch --prune origin", 0),
+    ("block: git fetch other remote", "git fetch upstream", 2),
+    ("block: git fetch --all", "git fetch --all", 2),
+    ("block: git fetch refspec main:main", "git fetch origin main:main", 2),
+    ("block: git fetch +refspec", "git fetch origin +feat/x", 2),
+    ("block: git fetch --upload-pack", "git fetch --upload-pack=x origin", 2),
+    ("allow: git switch existing feature branch (clean tree)", "git switch feat/other", 0),
+    ("allow: git switch -q existing feature branch", "git switch -q feat/other", 0),
+    ("block: git switch main (existing, protected)", "git switch main", 2),
+    ("block: git switch master", "git switch master", 2),
+    ("block: git switch missing branch", "git switch feat/missing", 2),
+    ("block: git switch --discard-changes", "git switch --discard-changes feat/other", 2),
+    ("block: git switch -f", "git switch -f feat/other", 2),
+    ("block: git switch --merge", "git switch --merge feat/other", 2),
+    ("block: git switch --detach", "git switch --detach feat/other", 2),
+    ("block: git switch - (previous branch)", "git switch -", 2),
+    ("block: git checkout existing branch (switch only)", "git checkout feat/other", 2),
+    ("block: git checkout -- file", "git checkout -- tracked.txt", 2),
+    ("allow: git merge origin/main", "git merge origin/main", 0),
+    ("allow: git merge --no-edit origin/main", "git merge --no-edit origin/main", 0),
+    ("allow: git merge another feature branch", "git merge --no-ff feat/other", 0),
+    ("allow: git merge --abort", "git merge --abort", 0),
+    ("allow: git merge --continue", "git merge --continue", 0),
+    ("allow: git commit --no-edit (after conflicts)", "git commit --no-edit", 0),
+    ("block: git merge -s ours", "git merge -s ours main", 2),
+    ("block: git merge -X theirs", "git merge -X theirs main", 2),
+    ("block: git merge --squash", "git merge --squash main", 2),
+    ("block: git merge --allow-unrelated-histories", "git merge --allow-unrelated-histories x", 2),
+    ("block: git merge two branches", "git merge a b", 2),
+    ("block: git merge --abort with branch", "git merge --abort main", 2),
+    ("block: git merge no branch", "git merge", 2),
+    ("block: git pull (still human)", "git pull", 2),
+    ("block: git rebase (still human)", "git rebase main", 2),
+    ("block: git reset (still human)", "git reset --hard origin/main", 2),
+    ("block: git push origin main (still human)", "git push origin main", 2),
+    ("block: gh pr merge (still human)", "gh pr merge 9 --merge", 2),
+]:
+    check(label + " [sync]", run(sh(cmd), SYNC), want)
+# uncommitted tracked change: switching could carry another thread's work along
+with open(os.path.join(SYNC, "tracked.txt"), "w") as f:
+    f.write("b")
+check("block: git switch with uncommitted changes [sync]", run(sh("git switch feat/other"), SYNC), 2)
+check("allow: git switch -c with uncommitted changes (unchanged rule) [sync]", run(sh("git switch -c feat/new"), SYNC), 0)
+# merging on main stays the human's
+_g("checkout", "-q", "--", "tracked.txt")
+_g("switch", "-q", "main")
+check("block: git merge on main [sync]", run(sh("git merge feat/x"), SYNC), 2)
+check("block: git commit --no-edit on main [sync]", run(sh("git commit --no-edit"), SYNC), 2)
+check("allow: git switch from main to a feature branch [sync]", run(sh("git switch feat/x"), SYNC), 0)
 # --- PR #3 Codex review of ca89986 (2026-11-23): reproduced by Claude, then fixed
 FM = TMP_MAIN.replace("\\", "/")
 FF = TMP_FEAT.replace("\\", "/")
