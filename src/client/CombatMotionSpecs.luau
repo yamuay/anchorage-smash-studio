@@ -46,26 +46,26 @@ S.straight = {
 	},
 }
 
--- フック: ひじを横に張って、横からまわす（右）
+-- フック: ひじを横に張って、横からまわす（左。オーナーの指示 2026-11-23「フックは左の横パンチ」）
 S.hook = {
 	length = 0.33,
 	frames = {
 		{ 0, {} },
-		{ 0.03, merge(GUARD_L, { RightUpperArm = { 0, 0, 75 }, RightLowerArm = { 80, 0, 0 }, UpperTorso = { 0, -15, 0 } }) },
-		{ 0.08, merge(GUARD_L, { RightUpperArm = { 25, 0, 85 }, RightLowerArm = { 95, 0, 0 }, UpperTorso = { 0, 40, 0 }, LowerTorso = { 0, 12, 0 } }) },
-		{ 0.17, merge(GUARD_L, { RightUpperArm = { 25, 0, 85 }, RightLowerArm = { 95, 0, 0 }, UpperTorso = { 0, 42, 0 }, LowerTorso = { 0, 12, 0 } }) },
+		{ 0.03, merge(GUARD_R, { LeftUpperArm = { 0, 0, -75 }, LeftLowerArm = { 80, 0, 0 }, UpperTorso = { 0, 15, 0 } }) },
+		{ 0.08, merge(GUARD_R, { LeftUpperArm = { 25, 0, -85 }, LeftLowerArm = { 95, 0, 0 }, UpperTorso = { 0, -40, 0 }, LowerTorso = { 0, -12, 0 } }) },
+		{ 0.17, merge(GUARD_R, { LeftUpperArm = { 25, 0, -85 }, LeftLowerArm = { 95, 0, 0 }, UpperTorso = { 0, -42, 0 }, LowerTorso = { 0, -12, 0 } }) },
 		{ 0.33, {} },
 	},
 }
 
--- アッパー: ひざを少し落として、下から上へ（左）
+-- アッパー: ひざを少し落として、下から上へ（右。オーナーの指示 2026-11-23「アッパーは右の縦パンチ」）
 S.uppercut = {
 	length = 0.34,
 	frames = {
 		{ 0, {} },
-		{ 0.03, merge(GUARD_R, { LeftUpperArm = { 15, 0, 5 }, LeftLowerArm = { 100, 0, 0 }, UpperTorso = { -5, 15, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -25, 0, 0 } }) },
-		{ 0.08, merge(GUARD_R, { LeftUpperArm = { 120, 0, 5 }, LeftLowerArm = { 95, 0, 0 }, UpperTorso = { 8, -20, 0 } }) },
-		{ 0.17, merge(GUARD_R, { LeftUpperArm = { 125, 0, 5 }, LeftLowerArm = { 90, 0, 0 }, UpperTorso = { 8, -18, 0 } }) },
+		{ 0.03, merge(GUARD_L, { RightUpperArm = { 15, 0, -5 }, RightLowerArm = { 100, 0, 0 }, UpperTorso = { -5, -15, 0 }, RightUpperLeg = { 20, 0, 0 }, RightLowerLeg = { -25, 0, 0 } }) },
+		{ 0.08, merge(GUARD_L, { RightUpperArm = { 120, 0, -5 }, RightLowerArm = { 95, 0, 0 }, UpperTorso = { 8, 20, 0 } }) },
+		{ 0.17, merge(GUARD_L, { RightUpperArm = { 125, 0, -5 }, RightLowerArm = { 90, 0, 0 }, UpperTorso = { 8, 18, 0 } }) },
 		{ 0.34, {} },
 	},
 }
