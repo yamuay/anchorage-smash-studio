@@ -86,7 +86,7 @@ local function buildClusterBoards(root, plan)
 		local GymPlan = require(Shared.GymPlan)
 		local mps = GymPlan.METERS_PER_STUD
 		local function board(name, xCenter, hCenter, width, height, text, textColor, pixelsPerStud)
-			local center = Config.GYM_PLAN.ORIGIN + Vector3.new(xCenter, hCenter, 10.17) / mps
+			local center = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(xCenter, hCenter, 10.17) -- GYM-101: 水平は √2 倍（仕切りの面に合わせる）
 			local part = mk(
 				root,
 				name,

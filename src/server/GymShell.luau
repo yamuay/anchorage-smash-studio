@@ -1,6 +1,7 @@
 -- GYM-002: 設計図面（GymPlan）から、ジムの躯体シェル（床・壁・斜めの東壁・正面の開口・柱・仕切り・天井）を実行時に組み立てる。
 -- 見た目と当たりを兼ねる単純な Part だけ（設備のプロップは GYM-004）。座標は図面座標をそのまま変換する（鏡像なし）:
---   Roblox 位置 = Config.GYM_PLAN.ORIGIN + (X, 高さ, Y) / 0.28 studs（X=東・Y=南。正面が -Z）。
+--   Roblox 位置 = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(X, 高さ, Y)（X=東・Y=南。正面が -Z）。
+--   GYM-101: 水平は GymPlan.PLAN_SCALE（√2）倍。壁の厚み・扉の幅も水平なので同じ倍率で広がる（高さは等倍）。
 -- Config.GYM_PLAN.ENABLED が true のときだけ WorldBuilder から呼ばれる。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +13,8 @@ local MPS = GymPlan.METERS_PER_STUD
 local H = GymPlan.HEIGHTS
 local T = GymPlan.THICKNESS
 local COLORS = GymPlan.COLORS
+local S = GymPlan.PLAN_SCALE -- 水平の倍率（GYM-101）
+local planVector = GymPlan.planVector
 
 local GymShell = {}
 
@@ -42,8 +45,8 @@ end
 local function box(ctx, parent, name, x0, x1, h0, h1, y0, y1, color, material, collide)
 	local part = Instance.new("Part")
 	part.Name = name
-	part.Size = Vector3.new(x1 - x0, h1 - h0, y1 - y0) / MPS
-	part.CFrame = CFrame.new(ctx.origin + Vector3.new((x0 + x1) / 2, (h0 + h1) / 2, (y0 + y1) / 2) / MPS)
+	part.Size = Vector3.new((x1 - x0) * S, h1 - h0, (y1 - y0) * S) / MPS
+	part.CFrame = CFrame.new(ctx.origin + planVector((x0 + x1) / 2, (h0 + h1) / 2, (y0 + y1) / 2))
 	return finish(part, parent, color, material, collide)
 end
 
@@ -54,18 +57,20 @@ local function triSlab(ctx, parent, name, tri, h0, h1, color, material, collide)
 	local u2 = Vector3.new(tri.b[1], 0, tri.b[2])
 	local p = Vector3.new(tri.p[1], 0, tri.p[2])
 	local center = p + u1 * (tri.aLen / 2) + u2 * (tri.bLen / 2)
-	local pos = ctx.origin + Vector3.new(center.X, (h0 + h1) / 2, center.Z) / MPS
+	local pos = ctx.origin + planVector(center.X, (h0 + h1) / 2, center.Z)
 	local yVec, zVec = u1, -u2
 	local xVec = yVec:Cross(zVec) -- 右手系。鉛直（上か下）。厚みは中心から両側に等しいので向きは問わない
 	local part = Instance.new("WedgePart")
 	part.Name = name
-	part.Size = Vector3.new(h1 - h0, tri.aLen, tri.bLen) / MPS
+	part.Size = Vector3.new(h1 - h0, tri.aLen * S, tri.bLen * S) / MPS -- 2 辺は軸に平行なので、水平の倍率をそのままかけられる
 	part.CFrame = CFrame.fromMatrix(pos, xVec, yVec, zVec)
 	return finish(part, parent, color, material, collide)
 end
 
 -- 斜めの壁（内側の面が from→to）。外向きへ厚みをつける。両端を少し延ばして隣の壁と重ねる
 local function slantedWall(ctx, parent, name, from, to, thickness, h0, h1, color, material)
+	from, to = { from[1] * S, from[2] * S }, { to[1] * S, to[2] * S } -- 倍率をかけた水平の位置（m）
+	thickness *= S
 	local dx, dy = to[1] - from[1], to[2] - from[2]
 	local len = math.sqrt(dx * dx + dy * dy)
 	local d = Vector3.new(dx, 0, dy) / len
@@ -74,12 +79,14 @@ local function slantedWall(ctx, parent, name, from, to, thickness, h0, h1, color
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Size = Vector3.new(len + 0.1, h1 - h0, thickness) / MPS -- 両端を 0.05m ずつだけ延ばして隣の壁と重ねる
-	part.CFrame = CFrame.fromMatrix(ctx.origin + Vector3.new(mid.X, (h0 + h1) / 2, mid.Z) / MPS, d, Vector3.yAxis)
+	part.CFrame = CFrame.fromMatrix(ctx.origin + Vector3.new(mid.X, (h0 + h1) / 2, mid.Z) / MPS, d, Vector3.yAxis) -- mid は倍率をかけ済み
 	return finish(part, parent, color, material, true)
 end
 
 -- 斜めのガラスのカーテンウォール（内側の面が from→to）。縦のマリオンと横の桟は黒いサッシ。ガラスは当たりあり（閉じた壁）
 local function glassCurtain(ctx, parent, w, h0, h1)
+	-- 倍率をかけた水平の位置（m）。マリオンの間隔（mullionSpacing）は実物の寸法のまま（本数が増える）
+	w = { from = { w.from[1] * S, w.from[2] * S }, to = { w.to[1] * S, w.to[2] * S }, thickness = w.thickness * S, mullionSpacing = w.mullionSpacing, transom = w.transom }
 	local dx, dy = w.to[1] - w.from[1], w.to[2] - w.from[2]
 	local len = math.sqrt(dx * dx + dy * dy)
 	local d = Vector3.new(dx, 0, dy) / len
@@ -259,7 +266,7 @@ local function buildSpawn(ctx, root)
 	spawn.Size = Vector3.new(GymPlan.SPAWN_SIZE_M / MPS, 1, GymPlan.SPAWN_SIZE_M / MPS)
 	spawn.Neutral = true
 	spawn.Duration = 0
-	local pos = ctx.origin + Vector3.new(GymPlan.SPAWN[1], 0, GymPlan.SPAWN[2]) / MPS
+	local pos = ctx.origin + planVector(GymPlan.SPAWN[1], 0, GymPlan.SPAWN[2])
 	-- SpawnLocation の前は -Z（北）。出現場所はリングの南なので、そのままで目の前（北）にリングが見える（GymPlan.SPAWN）
 	spawn.CFrame = CFrame.new(pos.X, pos.Y + 0.5, pos.Z)
 	local here = Config.GYM_PLAN.SPAWN_HERE == true

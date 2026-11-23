@@ -294,6 +294,55 @@
       "owner": "claude",
       "track": "gym",
       "depends_on": ["GYM-005"]
+    },
+    {
+      "id": "STAGE-PLAN-001",
+      "title": "ステージ再企画_広さ2倍_質感_技アニメ_企画書",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-005"],
+      "notes": "docs/proposals/STAGE_REDESIGN_2026-11-23.md。オーナーが全項目を推奨案で承認（2026-11-23）"
+    },
+    {
+      "id": "GYM-101",
+      "title": "広さ2倍のグレーボックス_リング6.4m_天井4.5m_カメラ_リングアウト",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["STAGE-PLAN-001"]
+    },
+    {
+      "id": "P1-MOTION-002",
+      "title": "試合の技3つの固有アニメ_当たり_ふっとび_リスポーン_結果のアニメ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["STAGE-PLAN-001"],
+      "notes": "凍結値 S8・WINDUP・REACH・COOLDOWN は変えない（動きを数値に合わせる）"
+    },
+    {
+      "id": "GYM-102",
+      "title": "実写寄りの質感_MaterialVariant_SurfaceAppearance_照明",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-101"],
+      "notes": "アップロードは毎回オーナー確認（asset-pipeline）"
+    },
+    {
+      "id": "P1-MOTION-003",
+      "title": "試合外の見せる技（エモート）パネル",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-MOTION-002"]
+    },
+    {
+      "id": "GYM-103",
+      "title": "ステージ公開前の確認_実在名称_スポンサー_性能",
+      "passes": false,
+      "owner": "human",
+      "track": "gym",
+      "depends_on": ["GYM-102"]
     }
   ]
 }

@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GYM-101 — 広さ 2 倍のグレーボックス — Claude 2026-11-23
+
+> オーナーの選択「全部おすすめで」（2026-11-23 07:57 JST・企画書 `docs/proposals/STAGE_REDESIGN_2026-11-23.md` 7 章）。ブランチ `claude/project-thread-25593k`（PR #7）。
+
+- **変更**: `GymPlan.PLAN_SCALE = √2` と `GymPlan.planVector(X, h, Y)`（水平だけ倍率・高さは等倍）を追加し、図面座標の変換をすべてこれに統一（`GymShell`・`GymProps`・`GymLights`・`GymArena`・`Arena`・`WorldBuilder` の看板）。天井 3.5→4.5m。壁の厚み・扉の幅も水平なので倍率で広がる。設備は人の大きさのまま位置だけ広げ、リングだけ `scaleXZ`（1m を超える水平の辺と位置を √2 倍。ポスト・ロープの太さ・パッドは等倍）。`Config`: `READY_RADIUS_STUDS` 20→28・`READY_TOLERANCE_STUDS` 10→14・`CAMERA_HEIGHT` 9→13・`CAMERA_BACK` 19→27・`KB_SCALE` 1.6→2.26（凍結値 S8・REACH・WINDUP・COOLDOWN は不変）。
+- **PASS**: `rojo build`。Studio MCP ソロ Play（Rojo の同期で反映済みを確認）: 部屋 約 64×77 studs・リングの台座 22.7 studs（6.36m）・マット 21.7 studs に `FightFloor` 属性あり（リングアウト判定はマットの大きさを読むので自動で追従）・出現はリングの南（リング中心まで約 20 studs）・モンコン ON → 3 秒でコーチと練習が始まり Scriptable カメラ（高さ 13・南へ 27）でリング全体が画面に収まる。保護者・通報の看板が図面の座標のままで部屋の中央に浮いていたのを発見し、`planVector` に直した。
+- **NOT RUN**: リングアウト・ふっとびの距離の実測（コーチは立ち位置へ戻るため測れない）、2 人／4 人の Local Server（人間・「180 秒に何回飛んだか」「空振りに見えたか」「4 人で窮屈か」を見てほしい）、スマホ実機。試合の終わりまでは Play していない（保存が走らないように 1 分ほどで止めた）。
+- **気づき（未対応）**: モンコン台の吹き出し「モンコンを つけよう！」が試合中もリングの手前に重なる（既存の動き）。
 ## Codex レビューの推論の強さを medium に — Claude 2026-11-23
 
 > オーナーの選択（コーディネーター経由）「推論の強さを medium に下げる（モデルは gpt-6.2-sol のまま）」。ブランチ `chore/codex-effort-medium`（main から）。

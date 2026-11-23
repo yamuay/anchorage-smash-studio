@@ -88,7 +88,7 @@ Config.WORLD_CLUSTER = {
 	MONGKHON_STAND_M = Vector3.new(4.2, 0, -1.7),
 }
 
--- 設計図面から起こしたジム（GYM-002〜・Vault 52/53）。座標: Roblox = ORIGIN + (X, 高さ, Y) / 0.28（X=東・Y=南・鏡像なし。正面が -Z）。
+-- 設計図面から起こしたジム（GYM-002〜・Vault 52/53）。座標: Roblox = ORIGIN + GymPlan.planVector(X, 高さ, Y)（GYM-101: 水平は √2 倍。X=東・Y=南・鏡像なし。正面が -Z）。
 -- Config.WORLD_CLUSTER（Cluster 版・x を反転）とは別の規則。置き換えは GYM-005。
 Config.GYM_PLAN = {
 	-- true（既定）: 図面ベースのジム躯体（GymShell）を ORIGIN に置く。Cluster 版（ORIGIN z=400）と重ならない場所
@@ -112,8 +112,8 @@ Config.SMASH = {
 	-- Idle の文言（S6 凍結「マッチ未開始_タイマー停止」。下線は読みづらいので空白にしている。人間が推奨案を承認 2026-11-18）
 	IDLE_TEXT = "マッチ未開始　タイマー停止",
 	-- リング近傍 HUD を出す・FightReady を切り替えられる範囲（リング中心からの水平距離 studs）
-	READY_RADIUS_STUDS = 20, -- 図面のジムは小さい（リング 4.5m）ので 30→20（推奨案）。出現場所（リングまで約 14 studs）で HUD がすぐ出る
-	READY_TOLERANCE_STUDS = 10, -- サーバーは通信のゆれを見込んで、この分だけ遠くても受け付ける
+	READY_RADIUS_STUDS = 28, -- GYM-101: 部屋を √2 倍にしたので 20→28（出現場所からリング中心まで約 20 studs。出てすぐ HUD が出る）
+	READY_TOLERANCE_STUDS = 14, -- サーバーは通信のゆれを見込んで、この分だけ遠くても受け付ける（GYM-101: 10→14）
 	READY_TOGGLE_INTERVAL = 0.5, -- 連打しても 0.5 秒に 1 回だけ（サーバー・クライアントとも）
 	-- 離れたら FightReady を OFF にする（人間が推奨案を承認 2026-11-18）。リング中心から READY_RADIUS_STUDS + READY_TOLERANCE_STUDS
 	-- （既定 30 studs）より遠くなったらサーバーが外す。この間隔（秒）で見張る。HUD が消える 20 studs〜30 studs の間は ON のまま（ゆれで外れない）
@@ -126,7 +126,8 @@ Config.SMASH = {
 		STOCKS = 3, -- S2 凍結
 		DAMAGE = { jab = 6, frontKick = 10, smashKick = 18 }, -- ゲージが増える量（%）。S8 凍結
 		KB = { jab = 8, frontKick = 14, smashKick = 28 }, -- 基本のふっとび。実際は KB * (1 + ゲージ/100)。S8 凍結
-		KB_SCALE = 1.6, -- KB の 1 あたりの studs/秒（遊び心地の調整用。凍結値ではない）。中央から ジャブ≒3.5・キック≒6.5・スマッシュ≒14 studs 飛ぶ（リング中心からふちまで 7.7）
+		KB_SCALE = 2.26, -- KB の 1 あたりの studs/秒（遊び心地の調整用。凍結値ではない）。GYM-101: リングを √2 倍（中心からふちまで 7.7→約 10.9 studs）にしたので、
+		-- 端に届く割合が変わらないよう 1.6→2.26（1.6×√2）に比例させた（オーナー承認 2026-11-23）。KB・ダメージ（S8）は変えない
 		KB_UP = 0.35, -- 水平の強さに対する上向きの割合（S7「攻撃者→被弾者の水平＋少し上」）
 		KB_STUN = 0.55, -- ふっとんでいる間、操作できない秒数（その間だけサーバーが動きを持つ）
 		MAX_GAUGE = 999,
@@ -152,8 +153,8 @@ Config.SMASH = {
 		PRACTICE_DELAY = 3, -- 1 人でモンコンを着けて、この秒数だれも来なければ、コーチと練習（S4）
 		COACH_SPOT_OFFSET = 3.5, -- コーチの立つ位置（マットの中心から東へ・studs）
 		COACH_CHECK_INTERVAL = 0.7, -- コーチが立ち位置へ戻る・こちらを向く見張りの間隔（秒）
-		CAMERA_HEIGHT = 9, -- 俯瞰カメラの高さ（リング中心から・studs。天井の高さ 12.5 より低く）
-		CAMERA_BACK = 19, -- リング中心から南へ離れる距離（studs）
+		CAMERA_HEIGHT = 13, -- 俯瞰カメラの高さ（リング中心から・studs。GYM-101: 9→13。天井 4.5m＝約 16 studs より低く）
+		CAMERA_BACK = 27, -- リング中心から南へ離れる距離（studs。GYM-101: 19→27。リングが √2 倍でも画面に収まる・見下ろす角度は今と同じ）
 		TICK = 0.25,
 	},
 	-- 画面の文言（ひらがな中心）。48 の「ようび完了／ひっこうようび」は意味を読み取れないため、下のように解釈した。
