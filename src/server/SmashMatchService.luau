@@ -43,6 +43,9 @@ local finisher = nil
 -- P2-WAZA-001: コーチのお題（1 人の練習のあいだに技を 1 つ）。{ player, gesture, done }。保存しない・できなくても何も起きない
 local challenge = nil
 local lastRematch = {} -- [player] = { again = os.clock(), leave = os.clock() }（連打の制限）
+-- 「だれもモンコンを着けていない」待ちの番号。人間がモンコンを着けるたびに進む（古い待ちを無効にする）
+local abandonToken = 0
+local abandonPending = nil -- いま待っている番号（待っていなければ nil）
 
 local function count(set)
 	local n = 0
@@ -517,9 +520,18 @@ local function checkAbandoned()
 	if phase ~= "running" or #humansReady() > 0 then
 		return
 	end
-	local token = runToken
+	if abandonPending == abandonToken then
+		return -- もう待っている（退出などで何度呼ばれても、待ち時間は延びない）
+	end
+	local token, wait = runToken, abandonToken
+	abandonPending = wait
 	task.delay(M.ABANDON_SECONDS, function()
-		if token == runToken and phase == "running" and #humansReady() == 0 then
+		if abandonPending == wait then
+			abandonPending = nil
+		end
+		-- wait ~= abandonToken: 待っているあいだに だれかが着け直した。その待ちは捨てる
+		-- （もう 1 回 全員が外したら、そこから ABANDON_SECONDS を数え直す）
+		if token == runToken and wait == abandonToken and phase == "running" and #humansReady() == 0 then
 			cancelRunning(token)
 		end
 	end)
@@ -574,6 +586,7 @@ local function onReadyChanged(player, isOn)
 		checkAbandoned()
 		return
 	end
+	abandonToken += 1 -- 着けた人がいる。「だれも着けていない」待ちは取り消す
 	if phase == "result" then
 		-- ふだんのボタン・モンコン台で着けた人も「もういちど」と同じに数える
 		if rematchEligible[player] then
