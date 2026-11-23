@@ -207,7 +207,7 @@ feature id は `feature_list.json` を正とする。
 - 自由テキスト・ボイスチャット
 - 子ども画面からの外部 URL・申込ボタン（保護者向けは QR・保護者ページ経由）
 - 本名・学校・SNS ID の入力・収集。会員証・Cluster 連携・個人情報収集（Phase 3 以降）
-- `HttpService`（MVP）・API キーや秘密の埋め込み。**例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」だけ、運営の Slack（Incoming Webhook・`hooks.slack.com`）へ、選んだ種類（決まった 4 つ）と固定の文を送る。名前・UserId・表示名・自由な文は送らない。URL はコードに書かず Roblox の Secrets（`SLACK_REPORT_WEBHOOK`）に置く
+- `HttpService`（MVP）・API キーや秘密の埋め込み。**例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」だけ、運営の Slack（Incoming Webhook・`hooks.slack.com`）へ、選んだ種類（決まった 4 つ）と固定の文を送る。名前・UserId・表示名・自由な文は送らない。URL はコードに書かず Roblox の Secrets（`SLACK_REPORT_WEBHOOK`）に置く（Secret の中身は Webhook の URL の `/services/` より後ろだけ。前の部分 `https://hooks.slack.com/services/` はコードの `Config.REPORT_NOTIFY.URL_PREFIX` が足す）
 - 流血・KO 演出・リアル格闘映像風・武器・暗い監禁・罵倒 NPC・下位プレイヤーの公開ランキング
 - 連続日数・「やめたら損」で引き留める仕組み
 - 他社 IP・他社ロゴ・未許諾 BGM・人気 Roblox ワールドの模倣
