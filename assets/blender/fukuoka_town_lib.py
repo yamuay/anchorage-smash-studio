@@ -7,6 +7,7 @@ Blender では (X, Y, Z) = (x, z, h)。FBX は -Y forward・Z up で書き出す
 面の向きは、面ごとに「外向きの目安」を渡して合わせる（裏返りを作らない）。
 """
 import math
+import os
 import random
 
 import bmesh
@@ -14,6 +15,25 @@ import bpy
 from mathutils import Vector
 
 TRI_LIMIT = 9500  # 1 つの MeshPart に入れる三角形の上限（Roblox の取り込みで間引かれないように小さめ）
+
+# TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・gen_town_atlas.py が描く）。1024×1024 に 256×256 の絵が 4×4 枚。
+# 番号は gen_town_atlas.py の TILES と同じ。色のついた絵は頂点カラーを白にして貼る。白っぽい絵は頂点カラーで色をつける
+ATLAS = 1024
+TILE = {
+    "glass": 0, "apartment": 1, "shop": 2, "brick": 3,
+    "stone": 4, "kawara": 5, "wood": 6, "plaster": 7,
+    "asphalt": 8, "paving": 9, "grass": 10, "sand": 11,
+    "concrete": 12, "vermilion": 13, "leaves": 14, "rooftop": 15,
+}
+WHITE_UV = (896 / ATLAS, 1 - 350 / ATLAS)  # しっくいの絵のまんなか（ほぼ白）。質感を貼らない面はここを指す（頂点カラーの色のまま）
+INSET = 3 / ATLAS  # となりの絵がにじまないように、絵のふちを少しだけ内側に
+
+
+def tile_rect(name):
+    """絵の範囲 (u0, v0, u1, v1)。v は下が 0（Blender の UV）"""
+    i = TILE[name] if isinstance(name, str) else name
+    r, c = divmod(i, 4)
+    return (c / 4 + INSET, 1 - (r + 1) / 4 + INSET, (c + 1) / 4 - INSET, 1 - r / 4 - INSET)
 
 
 def rgb(r, g, b):
@@ -39,16 +59,17 @@ class Acc:
         self._new()
 
     def _new(self):
-        self.v, self.f, self.col, self.smooth, self.tris = [], [], [], [], 0
-        self.chunks.append((self.v, self.f, self.col, self.smooth))
+        self.v, self.f, self.col, self.smooth, self.uv, self.tris = [], [], [], [], [], 0
+        self.chunks.append((self.v, self.f, self.col, self.smooth, self.uv))
 
     def mark(self):
         """ランドマークの切れ目。ここでだけ、かたまりを分ける"""
         if self.tris > TRI_LIMIT:
             self._new()
 
-    def poly(self, pts, col, out, smooth=False):
-        """pts: 街の座標 (x, h, z) の列。out: 外向きの目安 (dx, dh, dz)"""
+    def poly(self, pts, col, out, smooth=False, uv=None):
+        """pts: 街の座標 (x, h, z) の列。out: 外向きの目安 (dx, dh, dz)。uv: 角ごとの (u, v)（無ければ質感なし＝白の点）"""
+        uv = list(uv) if uv else [WHITE_UV] * len(pts)
         B = [Vector((p[0], p[2], p[1])) for p in pts]
         n = Vector((0, 0, 0))
         for i in range(len(B)):
@@ -59,6 +80,7 @@ class Acc:
         o = Vector((out[0], out[2], out[1]))
         if n.dot(o) < 0:
             pts = list(reversed(pts))
+            uv = list(reversed(uv))
             n = -n
         n.normalize()
         base = len(self.v)
@@ -73,7 +95,55 @@ class Acc:
         self.f.append(tuple(range(base, base + len(pts))))
         self.col.append(cols)
         self.smooth.append(smooth)
+        self.uv.append(uv)
         self.tris += len(pts) - 2
+
+
+def _lerp3(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+
+
+def tquad(m, a, b, c, d, tile, cw, ch, col=(255, 255, 255), out=None, smooth=False, fit=False):
+    """質感つきの四角（a = 左下・b = 右下・c = 右上・d = 左上。外から見て）。
+    a→b を cw、a→d を ch くらいの大きさのます目に分け、ます目ごとに絵を 1 枚ぴったり貼る（絵はくり返せないので形を分ける）。
+    fit = True なら分けずに 1 枚を引きのばす"""
+    u0, v0, u1, v1 = tile_rect(tile)
+    la = (Vector(b) - Vector(a)).length
+    lv = (Vector(d) - Vector(a)).length
+    nu = 1 if fit else max(1, int(round(la / cw)))
+    nv = 1 if fit else max(1, int(round(lv / ch)))
+    if out is None:
+        e1, e2 = Vector(b) - Vector(a), Vector(d) - Vector(a)
+        nrm = e1.cross(e2)  # 街の座標 (x, h, z) のままの外積（向きは poly が合わせる目安だけ）
+        out = (nrm.x, nrm.y, nrm.z)
+    for i in range(nu):
+        for j in range(nv):
+            s0, s1, t0, t1 = i / nu, (i + 1) / nu, j / nv, (j + 1) / nv
+            def P(s, t):
+                return _lerp3(_lerp3(a, b, s), _lerp3(d, c, s), t)
+            m.poly([P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)], col, out, smooth,
+                   uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+
+def tbox(m, x0, x1, y0, y1, z0, z1, side, cw, ch, col=(255, 255, 255), top=None, tcw=8, tch=8, top_col=None, faces="xXzZ"):
+    """質感つきの箱（軸に平行）。side = 側面の絵・top = 上の面の絵（None なら上の面は色だけ）。faces で側面を選べる"""
+    if "z" in faces:
+        tquad(m, (x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), side, cw, ch, col, (0, 0, -1))
+    if "Z" in faces:
+        tquad(m, (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), side, cw, ch, col, (0, 0, 1))
+    if "x" in faces:
+        tquad(m, (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0), side, cw, ch, col, (-1, 0, 0))
+    if "X" in faces:
+        tquad(m, (x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1), side, cw, ch, col, (1, 0, 0))
+    if top is not None:
+        tquad(m, (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1), top, tcw, tch, top_col or (255, 255, 255), (0, 1, 0))
+    else:
+        m.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], top_col or col, (0, 1, 0))
+
+
+def tplane(m, x0, x1, z0, z1, y, tile, cell=8, col=(255, 255, 255)):
+    """質感つきの水平な面（地面・芝・しき石）"""
+    tquad(m, (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), tile, cell, cell, col, (0, 1, 0))
 
 
 def rot(cx, cz, x, z, yaw):
@@ -150,8 +220,16 @@ def rod(m, a, b, r, col, seg=6):
     m.poly([tuple(A + p * r) for p in ring], col, tuple(-d))
 
 
-def sphere(m, cx, cy, cz, rx, ry, rz, col, seg=10, rings=6, smooth=True, lo=-1.0, hi=1.0, jitter=0.0, seed=0, top=None):
-    """だ円の玉。lo・hi（-1〜1）で上下を切れる（lo = 0 でドーム）。jitter で少しでこぼこにする（木の葉）"""
+def sphere(m, cx, cy, cz, rx, ry, rz, col, seg=10, rings=6, smooth=True, lo=-1.0, hi=1.0, jitter=0.0, seed=0, top=None, tile=None):
+    """だ円の玉。lo・hi（-1〜1）で上下を切れる（lo = 0 でドーム）。jitter で少しでこぼこにする（木の葉）。
+    tile: 質感の絵（TOWN-003）。面ごとに絵の一部を貼る（1 周で絵を 2 回）"""
+    tr = tile_rect(tile) if tile is not None else None
+
+    def tuv(i, j):
+        if not tr:
+            return WHITE_UV
+        su = ((i * 2) % seg) / seg if seg else 0
+        return (tr[0] + (tr[2] - tr[0]) * su, tr[1] + (tr[3] - tr[1]) * (j / max(1, rings)))
     rnd = random.Random(seed)
     lat = [math.asin(lo) + (math.asin(hi) - math.asin(lo)) * j / rings for j in range(rings + 1)]
     grid = []
@@ -169,13 +247,20 @@ def sphere(m, cx, cy, cz, rx, ry, rz, col, seg=10, rings=6, smooth=True, lo=-1.0
             a, b, c2, d = grid[j][i], grid[j][(i + 1) % seg], grid[j + 1][(i + 1) % seg], grid[j + 1][i]
             mid = ((a[0] + c2[0]) / 2 - cx, (a[1] + c2[1]) / 2 - cy + 1e-3, (a[2] + c2[2]) / 2 - cz)
             pts = [a, b, c2, d]
+            if tr:
+                ua = tuv(i, j)
+                du = (tr[2] - tr[0]) * 2 / seg
+                uvs = [ua, (min(tr[2], ua[0] + du), ua[1]), (min(tr[2], ua[0] + du), tuv(i, j + 1)[1]), (ua[0], tuv(i, j + 1)[1])]
+            else:
+                uvs = [WHITE_UV] * 4
             # 極ではつぶれた辺を外す
-            uniq = [pts[0]]
-            for p in pts[1:]:
+            uniq, uq = [pts[0]], [uvs[0]]
+            for p, q in zip(pts[1:], uvs[1:]):
                 if (Vector(p) - Vector(uniq[-1])).length > 1e-5 and (Vector(p) - Vector(uniq[0])).length > 1e-5:
                     uniq.append(p)
+                    uq.append(q)
             if len(uniq) >= 3:
-                m.poly(uniq, c, mid, smooth)
+                m.poly(uniq, c, mid, smooth, uv=uq)
     if lo > -0.999:
         m.poly(grid[0], col, (0, -1, 0))
     if hi < 0.999:
@@ -382,8 +467,11 @@ def tree(m, x, z, kind="round", s=1.0, y0=0.0, seed=0):
         for i, (bx, by, bz, br) in enumerate(blobs):
             k = 0.92 + 0.16 * rnd.random()
             flat = 0.55 if kind == "pine" else 0.82
-            sphere(m, x + lean + bx * s, y0 + h * by, z + bz * s, br * s, br * s * flat, br * s, shade(c, k), seg=7, rings=4, smooth=False,
-                   jitter=0.1, seed=rnd.randint(0, 9999), top=shade(c, k * 1.1))
+            green = kind in ("round", "dark", "pine")
+            # TOWN-003: 緑の木は葉の絵を貼る（色は絵の緑。濃い木は少し暗く）。花の木・もみじは色のまま
+            cc = shade((255, 255, 255), k * (0.78 if kind in ("dark", "pine") else 1.0)) if green else shade(c, k)
+            sphere(m, x + lean + bx * s, y0 + h * by, z + bz * s, br * s, br * s * flat, br * s, cc, seg=7, rings=4, smooth=False,
+                   jitter=0.1, seed=rnd.randint(0, 9999), top=None if green else shade(c, k * 1.1), tile="leaves" if green else None)
         m.ao = True
     m.base = 0.0
 
@@ -478,6 +566,42 @@ def building(m, cx, cz, w, d, h, col, roof=(130, 136, 148), seed=0, style=None, 
     m.ao = True
     aw = rnd.choice(((214, 80, 70), (70, 130, 190), (240, 180, 70), (90, 160, 120), (236, 236, 230)))
     box(m, cx - 1.1, cx + 1.1, 1.1, 1.25, z0 - 0.75, z0, aw)
+
+
+def building_real(m, cx, cz, w, d, h, col=(255, 255, 255), kind="apartment", seed=0, shop=True, crown=True):
+    """TOWN-003: 質感つきのビル（実物に近い見た目）。kind: apartment（窓とベランダ）・office（ガラス）・stone（石の壁＋窓）。
+    1 階は店（ガラスとシャッター）・屋上は砂利と手すり壁・設備（室外機・給水タンク）・入口のひさし。col は壁の色（白っぽい絵に掛ける）"""
+    rnd = random.Random(seed * 131 + int(cx * 7) + int(cz * 3))
+    x0, x1, z0, z1 = cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2
+    g = 2.3 if shop and h > 4 else 0.0  # 1 階（店）の高さ
+    if g > 0:
+        tbox(m, x0, x1, 0, g, z0, z1, "shop", 3.6, g, (255, 255, 255), top=None, top_col=(170, 170, 170))
+        box(m, x0 - 0.12, x1 + 0.12, g - 0.05, g + 0.25, z0 - 0.12, z1 + 0.12, shade(col, 0.82))  # 1 階の上の帯
+    if kind == "office":
+        tbox(m, x0, x1, g, h, z0, z1, "glass", 4.0, 4.4, (255, 255, 255), top="rooftop", tcw=6, tch=6)
+    elif kind == "stone":
+        tbox(m, x0, x1, g, h, z0, z1, "paving", 3.0, 1.6, col, top="rooftop", tcw=6, tch=6)
+        windows(m, x0, x1, z0, z1, g + 0.6, h - 0.4, col=(80, 104, 132), floor=1.8, pitch=1.6, win=(0.9, 1.0), lit=0.08, seed=seed)
+    else:
+        tbox(m, x0, x1, g, h, z0, z1, "apartment", 3.0, 3.3, col, top="rooftop", tcw=6, tch=6)
+    # 屋上の手すり壁（コンクリート）
+    pw = 0.22
+    for (a0, a1, b0, b1) in ((x0, x1, z0, z0 + pw), (x0, x1, z1 - pw, z1), (x0, x0 + pw, z0, z1), (x1 - pw, x1, z0, z1)):
+        tbox(m, a0, a1, h, h + 0.5, b0, b1, "concrete", 6, 0.5, (236, 234, 228), top=None, top_col=(220, 218, 212))
+    if crown and w > 4.0 and d > 3.6:
+        # 室外機（小さな箱が並ぶ）と給水タンク
+        for k in range(rnd.randint(2, 4)):
+            ax = cx + rnd.uniform(-w * 0.3, w * 0.3)
+            az = cz + rnd.uniform(-d * 0.3, d * 0.3)
+            cbox(m, ax, az, 0.8, 0.6, h, h + 0.55, (210, 212, 214))
+        if rnd.random() < 0.6:
+            tx, tz = cx + rnd.uniform(-w * 0.25, w * 0.25), cz + rnd.uniform(-d * 0.25, d * 0.25)
+            for sx in (-0.35, 0.35):
+                for sz in (-0.35, 0.35):
+                    cbox(m, tx + sx, tz + sz, 0.12, 0.12, h, h + 0.6, (120, 124, 130))
+            cyl(m, tx, tz, h + 0.6, h + 1.5, 0.55, (176, 190, 200), seg=10)
+    # 入口（道の側 = z の小さい側）のひさし
+    box(m, cx - 1.2, cx + 1.2, g - 0.15 if g else 1.1, (g if g else 1.25), z0 - 0.8, z0, (236, 236, 232))
 
 
 def house(m, cx, cz, w, d, h, col, roof=(74, 72, 78), seed=0, old=False):
@@ -587,7 +711,21 @@ def town_material():
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     attr = nt.nodes.new("ShaderNodeVertexColor")
     attr.layer_name = "Col"
-    nt.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+    # TOWN-003: 質感の画像 × 頂点カラー（Blender の見本用。Roblox では MeshPart の TextureID に同じ画像を貼る）
+    atlas_path = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "town_atlas.png")) if "ROOT" in globals() else None
+    if atlas_path and os.path.exists(atlas_path):
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(atlas_path, check_existing=True)
+        tex.interpolation = "Closest"
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs[0].default_value = 1.0
+        nt.links.new(attr.outputs["Color"], mul.inputs[6])
+        nt.links.new(tex.outputs["Color"], mul.inputs[7])
+        nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+    else:
+        nt.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.75
     return mat
 
@@ -596,7 +734,7 @@ def emit(acc, collection):
     """Acc → Blender のオブジェクト（かたまりごと）。戻り値 = [(名前, 三角形の数)]"""
     made = []
     index = 0
-    for (v, f, col, smooth) in acc.chunks:
+    for (v, f, col, smooth, uvs) in acc.chunks:
         if not f:
             continue
         index += 1
@@ -610,6 +748,13 @@ def emit(acc, collection):
             for c in poly_cols:
                 flat.extend((c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, 1.0))
         layer.data.foreach_set("color_srgb", flat)
+        # TOWN-003: 質感の UV（角ごと・面の頂点の順と同じ並び）
+        uvl = me.uv_layers.new(name="UVMap")
+        flat_uv = []
+        for poly_uv in uvs:
+            for (u, vv) in poly_uv:
+                flat_uv.extend((u, vv))
+        uvl.data.foreach_set("uv", flat_uv)
         me.polygons.foreach_set("use_smooth", smooth)
         me.materials.append(town_material())
         me.update()
