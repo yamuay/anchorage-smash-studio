@@ -10,7 +10,7 @@
 - **変更ファイル**: `src/client/CombatMotionSpecs.luau`（`bow`・`guts`・`clap` のキーフレーム）、`src/shared/CombatMotionConfig.luau`（`SHOWS`・名前。攻撃の区分は持たせない）、`src/shared/Config.luau`（`SHOW_MOVES.SEQUENCES`・`STEP_GAP`・`EXTRA`・`EXTRA_LOCK`）、`src/server/ShowMoveService.luau`（つづけて出す技を 1 つずつ間をあけて出す・とちゅうで試合に入ったらやめる）、`src/client/Hud.luau`（パネルを 15 個のボタンに: 青＝1 つの技・オレンジ＝つづけて出す技・みどり＝見せるだけ）、`scripts/gen-animation-models.py`（3 つを追加）、`assets/animations/`（`bow`・`guts`・`clap` の `.rbxm` と元データ）、`feature_list.json`（id を追加・`passes` は `false`）。
 - **足したもの**: 見せるだけの動き 3 つ（れい＝おじぎ・ガッツポーズ・はくしゅ）と、つづけて出す技 3 つ（ワンツー＝ジャブ→ストレート／ワンツー・フック／シャドー＝ジャブ→ストレート→フック→ローキック→ミドルキック）。つづけて出す技は**今ある動きの組み合わせ**で、新しい素材は要らない。
 - **サーバー権威**: id は一覧にあるものだけ。見せるだけの動きは攻撃の区分を持たないので、試合の技（`CombatAttack`）としては受け付けない（`gestureFor` が nil を返すことを確認）。動きのとちゅうは次を受け付けない。
-- **アップロード**: 新しい動き 3 つは**まだアップロードしていない**（オーナーの確認待ち）。ID が無い間は、Studio の中でだけ動き、公開環境では動かない（ボタンを押しても何も起きないだけ）。
+- **アップロード（2026-11-23 12:56 JST・オーナー承認「アップロードしてよい」12:55）**: 新しい動き 3 つを Open Cloud（Assets API・assetType Animation・`.rbxm`）で。作成者はオーナーのアカウント・審査は 3 つとも Approved。ID: `bow` 120148927094975・`guts` 127183445448835・`clap` 111148362230064（`CombatMotionConfig.ANIMATION_IDS`）。
 - **PASS**: `rojo build`。`python scripts/gen-animation-models.py`（14 個すべて OK。今までの 11 個の `.rbxm` は変わらず）。Studio（Edit）で 5 スクリプトの構文エラーなし。一覧の id がすべて正しく引けること（名前・動きの長さ・つづけて出す技の合計秒 0.72／1.08／2.32）。ポーズは Studio（Edit）に人形を一時的に置いて、れい・ガッツポーズ・はくしゅ（開く・閉じる）の形を画面キャプチャで確認（人形は削除済み）。
 - **NOT RUN**: 動いている様子（Play）・2 人以上・スマホ実機。
 - **人間が Studio Play で見る 5 項目**: (1) れい・ガッツポーズ・はくしゅが自然に見える（手が合っているか・おじぎの深さ）。(2) ワンツー・シャドーが順に出る。(3) とちゅうでモンコンを着けると止まる。(4) 相手の画面でも見える・当たらない。(5) スマホの横向きで 15 個のボタンの字が読める。
