@@ -22,8 +22,8 @@ local S = Config.SMASH
 local SmashHud = {}
 
 local state = nil -- 最新の SmashState（まだ届いていなければ nil）
-local panel, idleLabel, countLabel, button
-local fightPanel, gaugeLabel, stocksLabel -- P1-SMASH-002: たたかいのパネル（モンコン ON のときだけ）
+local panel, countLabel, button
+local fightPanel, statsPill, gaugeLabel, stocksLabel -- P1-SMASH-002: たたかいのパネル（モンコン ON のときだけ）
 local timerPill, timerLabel -- P1-SMASH-003: 試合の残り時間（試合中、ロビーにいる人みんなに）
 local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS }
 local lastPress = -math.huge
@@ -61,18 +61,41 @@ local function timerText()
 	return nil
 end
 
+-- モンコン台の吹き出し（サーバーが作った BillboardGui）。見つかったら覚えておく
+local cachedHint = nil
+local function standHint()
+	if cachedHint and cachedHint.Parent then
+		return cachedHint
+	end
+	local world = Workspace:FindFirstChild("SmashWorld")
+	local found = world and world:FindFirstChild("MongkhonHint", true)
+	cachedHint = (found and found:IsA("BillboardGui")) and found or nil
+	return cachedHint
+end
+
 local function refreshCombat()
 	if not fightPanel then
 		return
 	end
+	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
+	if text == nil and state ~= nil and isNearRing() then
+		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
+	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
 	if text then
 		timerLabel.Text = text
 	end
-	fightPanel.Visible = state ~= nil and ClientState.mode == "lobby" and isReady()
+	-- モンコン台の吹き出しは、モンコンを着けている間・試合中は消す（リングの手前に重なって見えにくい）。自分の画面だけ
+	local hint = standHint()
+	if hint then
+		hint.Enabled = not (isReady() or (state ~= nil and state.phase == "running"))
+	end
+	local fighting = state ~= nil and ClientState.mode == "lobby" and isReady()
+	fightPanel.Visible = fighting
+	statsPill.Visible = fighting
 	gaugeLabel.Text = string.format(S.TEXT.gauge, combat.gauge)
-	stocksLabel.Text = S.TEXT.stocks .. " " .. string.rep("●", math.max(combat.stocks, 0)) .. string.rep("○", math.max(combat.maxStocks - combat.stocks, 0))
+	stocksLabel.Text = string.rep("●", math.max(combat.stocks, 0)) .. string.rep("○", math.max(combat.maxStocks - combat.stocks, 0))
 end
 
 local function refresh()
@@ -85,14 +108,22 @@ local function refresh()
 	if not show then
 		return
 	end
-	idleLabel.Text = timerText() or (typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT)
+	local ready = isReady()
+	countLabel.Visible = not ready
 	countLabel.Text = string.format(S.TEXT.count, typeof(state.readyCount) == "number" and state.readyCount or 0)
-	if isReady() then
-		button.Text = S.TEXT.ready_off
+	-- 着ける前: 下の中央に緑のボタン。着けたあと: 左上の小さな「やめる」（試合の画面をふさがない）
+	if ready then
+		button.Text = S.TEXT.ready_off_short
 		button.BackgroundColor3 = UI.colors.red
+		panel.AnchorPoint = Vector2.new(0, 0)
+		panel.Position = UDim2.new(0, 10, 0, 64)
+		panel.Size = UDim2.fromOffset(92, 36)
 	else
-		button.Text = S.TEXT.ready_on
+		button.Text = S.TEXT.ready_on_short
 		button.BackgroundColor3 = UI.colors.green
+		panel.AnchorPoint = Vector2.new(0.5, 1)
+		panel.Position = UDim2.new(0.5, 0, 1, -14)
+		panel.Size = UDim2.fromOffset(230, 70)
 	end
 end
 
@@ -191,53 +222,54 @@ local KEYS = {
 	[Enum.KeyCode.C] = "smashKick",
 }
 
+-- 画面の部品は小さく・半透明に（スマホでプレイヤーが見えることを優先。オーナーの指示 2026-11-23）。
+-- 上の中央に細い帯を 3 段（残り時間／ふっとびと のこり／技の名前）、右下に丸い技のボタン 3 つ。画面のまん中は空ける
 local function buildTimerPill()
-	-- 画面の上・中央（お知らせは y=132 より下。ロビーのときだけ出す）
-	timerPill = UI.frame(UI.gui, UDim2.fromOffset(190, 44), UDim2.new(0.5, 0, 0, 14), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 22, transparency = 0.05 })
-	UI.stroke(timerPill, UI.colors.gold, 3)
+	timerPill = UI.frame(UI.gui, UDim2.fromOffset(170, 28), UDim2.new(0.5, 0, 0, 8), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 14, transparency = 0.2 })
+	timerPill.Active = false
 	timerPill.Visible = false
 	timerPill.Name = "SmashTimer"
-	timerLabel = UI.label(timerPill, "", UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), { color = UI.colors.ink, maxSize = 28 })
+	timerLabel = UI.label(timerPill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
+
+	-- ふっとび（ゲージ）と のこり（ストック）。モンコンを着けている間だけ
+	statsPill = UI.frame(UI.gui, UDim2.fromOffset(170, 24), UDim2.new(0.5, 0, 0, 40), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 12, transparency = 0.2 })
+	statsPill.Active = false
+	statsPill.Visible = false
+	statsPill.Name = "SmashStats"
+	gaugeLabel = UI.label(statsPill, "", UDim2.new(0.6, -8, 1, -4), UDim2.fromOffset(8, 2), { color = UI.colors.red, maxSize = 18 })
+	stocksLabel = UI.label(statsPill, "", UDim2.new(0.4, -8, 1, -4), UDim2.new(0.6, 0, 0, 2), { color = UI.colors.blue, maxSize = 18 })
 end
 
--- P1-MOTION-002: 技の名前・コンビネーションの名前（タイマーの下・画面の中央。見た目だけ）
+-- P1-MOTION-002: 技の名前・コンビネーションの名前（上の帯の下。出るのは一瞬・見た目だけ）
 local function buildMoveLabel()
-	local pill = UI.frame(UI.gui, UDim2.fromOffset(260, 40), UDim2.new(0.5, 0, 0, 64), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 20, transparency = 0.1 })
+	local pill = UI.frame(UI.gui, UDim2.fromOffset(190, 26), UDim2.new(0.5, 0, 0, 68), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 13, transparency = 0.3 })
 	pill.Name = "SmashMoveName"
 	pill.Visible = false
 	pill.Active = false -- 押せない（下のクリック＝ジャブを邪魔しない）
-	moveLabel = UI.label(pill, "", UDim2.new(1, -16, 1, -6), UDim2.fromOffset(8, 3), { color = UI.colors.ink, maxSize = 26 })
+	moveLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
 end
 
 local function buildFightPanel()
-	-- 画面の右、「あそびかた」「とうほう」（幅 130・右端 14px）の左隣。右下のジャンプボタン・下のボタン列にも重ならない（高さは画面の割合）
-	fightPanel = UI.frame(
-		UI.gui,
-		UDim2.new(0, 116, 0.6, 0), -- 0.6: 画面の高さ 338（スマホ横向き）でもジャブ・キックが 44px 以上
-		UDim2.new(1, -158, 0.15, 0),
-		UI.colors.panel,
-		{ anchor = Vector2.new(1, 0), radius = 16, transparency = 0.05 }
-	)
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(124, 300)
-	limit.Parent = fightPanel
-	UI.stroke(fightPanel, UI.colors.gold, 3)
+	-- 右下に丸いボタン 3 つ（横に並べる）。スマホはジャンプボタン（右下のすみ）の左。パソコンは右下のすみ。
+	-- 押しやすさのため 1 つ 60px（44px 以上）。半透明で、うしろのリングが透けて見える
+	local touch = UserInputService.TouchEnabled -- タッチの画面にはジャンプボタンが出る（キーボードつきのタブレットでも）
+	local camera = Workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 400)
+	local jumpSpace = touch and ((math.min(view.X, view.Y) <= 500) and 104 or 190) or 14 -- ジャンプボタンの幅（小さい画面 70px・大きい画面 120px）＋余白
+	local size, gap = 60, 8
+	fightPanel = UI.frame(UI.gui, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.new(1, -jumpSpace, 1, -18), nil, { anchor = Vector2.new(1, 1) })
 	fightPanel.Visible = false
 	fightPanel.Name = "SmashFightPanel"
-	gaugeLabel = UI.label(fightPanel, "", UDim2.new(1, -14, 0.11, 0), UDim2.new(0, 7, 0.02, 0), { color = UI.colors.red, maxSize = 24 })
-	stocksLabel = UI.label(fightPanel, "", UDim2.new(1, -14, 0.09, 0), UDim2.new(0, 7, 0.13, 0), { color = UI.colors.blue, maxSize = 20 })
-	local function btn(text, y, h, color, technique)
-		UI.button(fightPanel, text, UDim2.new(1, -16, h, 0), UDim2.new(0, 8, y, 0), color, function()
+	local function btn(index, text, key, color, technique)
+		local label = UserInputService.KeyboardEnabled and (text .. "\n" .. key) or text
+		local b = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset((index - 1) * (size + gap), 0), color, function()
 			attack(technique)
-		end, { maxSize = 24 })
+		end, { maxSize = 16, radius = size // 2 })
+		b.BackgroundTransparency = 0.25
 	end
-	-- キー表示（J・K・L）はキーボードがあるときだけ。スマホでは文字を大きく
-	local function hint(key)
-		return UserInputService.KeyboardEnabled and ("\n(" .. key .. ")") or ""
-	end
-	btn(S.TEXT.attack_jab .. hint("J"), 0.24, 0.22, UI.colors.green, "jab")
-	btn(S.TEXT.attack_kick .. hint("K"), 0.48, 0.22, UI.colors.blue, "frontKick")
-	btn(S.TEXT.attack_smash .. hint("L"), 0.72, 0.26, UI.colors.red, "smashKick")
+	btn(1, S.TEXT.attack_jab, "J", UI.colors.green, "jab")
+	btn(2, S.TEXT.attack_kick, "K", UI.colors.blue, "frontKick")
+	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
 end
 
 function SmashHud.init()
@@ -266,46 +298,20 @@ function SmashHud.init()
 		end
 	end)
 
-	-- 画面の左中央。上の「おしらせ」（中央上）・下のボタン列・右の「あそびかた」「とうほう」と重ならない。スマホでも押しやすい大きさ
-	-- 幅は画面の 34%（最大 280・最小 210）、高さは画面の半分（最大 176・最小 150）。広い画面では従来どおり 280x176、小さいスマホでは縮めてリングを隠さない
-	panel = UI.frame(
-		UI.gui,
-		UDim2.fromScale(0.34, 0.5),
-		UDim2.new(0, 12, 0.5, 0),
-		UI.colors.panel,
-		{ anchor = Vector2.new(0, 0.5), radius = 16, transparency = 0.05 }
-	)
-	local panelLimit = Instance.new("UISizeConstraint")
-	panelLimit.MinSize = Vector2.new(210, 150)
-	panelLimit.MaxSize = Vector2.new(280, 176)
-	panelLimit.Parent = panel
-	UI.stroke(panel, UI.colors.gold, 3)
+	-- モンコンを着ける・外すボタン（リングの近くだけ）。着ける前は下の中央、着けたあとは左上に小さく（refresh が置き直す）
+	panel = UI.frame(UI.gui, UDim2.fromOffset(230, 70), UDim2.new(0.5, 0, 1, -14), nil, { anchor = Vector2.new(0.5, 1) })
 	panel.Visible = false
 	panel.Name = "SmashHud"
-
-	idleLabel = UI.label(
-		panel,
-		S.IDLE_TEXT,
-		UDim2.new(1, -20, 0, 30),
-		UDim2.fromOffset(10, 6),
-		{ color = UI.colors.ink, maxSize = 24 }
-	)
-	countLabel = UI.label(
-		panel,
-		string.format(S.TEXT.count, 0),
-		UDim2.new(1, -20, 0, 26),
-		UDim2.fromOffset(10, 38),
-		{ color = UI.colors.blue, maxSize = 22 }
-	)
-	button = UI.button(
-		panel,
-		S.TEXT.ready_on,
-		UDim2.new(1, -24, 0, 92),
-		UDim2.fromOffset(12, 70),
-		UI.colors.green,
-		press,
-		{ maxSize = 26 }
-	)
+	countLabel = UI.label(panel, string.format(S.TEXT.count, 0), UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 0), { color = UI.colors.white, maxSize = 18 })
+	local countStroke = Instance.new("UIStroke") -- 白い文字に紺のふち（どんな背景でも読める）
+	countStroke.Color = UI.colors.ink
+	countStroke.Thickness = 2
+	countStroke.Parent = countLabel
+	button = UI.button(panel, S.TEXT.ready_on_short, UDim2.new(1, 0, 0, 46), UDim2.new(0, 0, 1, 0), UI.colors.green, press, { anchor = Vector2.new(0, 1), maxSize = 22 })
+	button.BackgroundTransparency = 0.1
+	local buttonLimit = Instance.new("UISizeConstraint") -- 小さくなったとき（やめる）は、枠いっぱい
+	buttonLimit.MaxSize = Vector2.new(230, 46)
+	buttonLimit.Parent = button
 
 	Remotes.SmashState.OnClientEvent:Connect(function(newState)
 		if typeof(newState) == "table" then

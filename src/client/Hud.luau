@@ -1,6 +1,7 @@
 -- ジムの操作の画面まわり（下の「ロッカー」ボタン・お知らせ・あそびかた・通報の案内）。
 -- 旧ロビー・シャドー・パワーバッグ・入場は 2026-11-19 に撤去した（20 秒チュートリアル・ビーム・入場の招待・「ロビーへ」もなくなった）。
 -- 対戦の画面は SmashHud・SmashResult・SmashCamera。
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -38,45 +39,26 @@ function Hud.tutorial()
 end
 
 local function build()
-	-- 下のボタン（ロビーのときだけ）。着せ替えはロッカー
-	bottomBar = UI.frame(UI.gui, UDim2.fromOffset(160, 76), UDim2.new(0.5, 0, 1, -14), nil, { anchor = Vector2.new(0.5, 1) })
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.Padding = UDim.new(0, 8)
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Parent = bottomBar
-	UI.button(bottomBar, "ロッカー", UDim2.fromOffset(140, 68), nil, UI.colors.blue, function()
-		LockerUI.open()
-	end, { maxSize = 28 })
-
-	-- あそびかた（ロビーのとき）
-	helpButton = UI.button(
-		UI.gui,
-		"あそびかた",
-		UDim2.fromOffset(130, 56),
-		UDim2.new(1, -14, 0.42, -28),
-		Color3.fromRGB(90, 95, 120),
-		function()
-			Hud.tutorial()
-		end,
-		{ anchor = Vector2.new(1, 0), maxSize = 26 }
-	)
-
-	-- FR-4.3: Roblox 公式の通報（Report）案内（URL・メールなし）
+	-- 右上に小さなボタンを縦に 3 つ（ロッカー・あそびかた・とうほう）。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
+	-- モンコンを着けている間は「とうほう」だけ残す（通報の案内はいつでも開ける・FR-4.3）
+	local function sideButton(text, row, color, onClick)
+		local b = UI.button(UI.gui, text, UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64 + (row - 1) * 42), color, onClick, { anchor = Vector2.new(1, 0), maxSize = 18 })
+		b.BackgroundTransparency = 0.2
+		return b
+	end
+	-- FR-4.3: Roblox 公式の通報（Report）案内（URL・メールなし）。いちばん上＝いつも同じ場所
 	local reportUi = Config.REPORT_UI
-	reportButton = UI.button(
-		UI.gui,
-		"とうほう",
-		UDim2.fromOffset(130, 56),
-		UDim2.new(1, -14, 0.58, -28),
-		Color3.fromRGB(120, 70, 90),
-		function()
-			reportPanel.Visible = true
-			helpPanel.Visible = false
-		end,
-		{ anchor = Vector2.new(1, 0), maxSize = 26 }
-	)
+	reportButton = sideButton("とうほう", 1, Color3.fromRGB(120, 70, 90), function()
+		reportPanel.Visible = true
+		helpPanel.Visible = false
+	end)
+	helpButton = sideButton("あそびかた", 2, Color3.fromRGB(90, 95, 120), function()
+		Hud.tutorial()
+	end)
+	bottomBar = sideButton("ロッカー", 3, UI.colors.blue, function()
+		LockerUI.open()
+	end)
+
 	reportPanel = UI.frame(
 		UI.gui,
 		UDim2.fromOffset(500, 300),
@@ -125,11 +107,14 @@ local function build()
 	toast = UI.label(
 		UI.gui,
 		"",
-		UDim2.fromOffset(460, 50),
-		UDim2.new(0.5, 0, 0, 132), -- 上中央のタイマー（y=14〜58）の下
-		{ anchor = Vector2.new(0.5, 0), color = UI.colors.white, maxSize = 28 }
+		UDim2.new(0.62, 0, 0, 34), -- 幅は画面の 62%（最大 400）。上の帯 3 段（y=8〜94）の下
+		UDim2.new(0.5, 0, 0, 100),
+		{ anchor = Vector2.new(0.5, 0), color = UI.colors.white, maxSize = 20 }
 	)
-	toast.BackgroundTransparency = 0.15
+	local toastLimit = Instance.new("UISizeConstraint")
+	toastLimit.MaxSize = Vector2.new(400, 34)
+	toastLimit.Parent = toast
+	toast.BackgroundTransparency = 0.3
 	toast.BackgroundColor3 = UI.colors.dim
 	toast.Visible = false
 	UI.round(toast, 12)
@@ -138,8 +123,9 @@ end
 
 local function applyMode()
 	local mode = ClientState.mode
-	bottomBar.Visible = (mode == "lobby")
-	helpButton.Visible = (mode == "lobby")
+	local fighting = Players.LocalPlayer:GetAttribute("FightReady") == true -- モンコンを着けている間は、通報だけ残す
+	bottomBar.Visible = (mode == "lobby") and not fighting
+	helpButton.Visible = (mode == "lobby") and not fighting
 	reportButton.Visible = (mode == "lobby")
 	if mode ~= "lobby" then
 		reportPanel.Visible = false
@@ -151,6 +137,7 @@ function Hud.init()
 	build()
 	LockerUI.setNotify(Hud.notice)
 	ClientState.ModeChanged:Connect(applyMode)
+	Players.LocalPlayer:GetAttributeChangedSignal("FightReady"):Connect(applyMode)
 	applyMode()
 
 	-- 保存データが届いたら、最初の 1 回だけ一言（案内の続きはサーバーの FightReadyService が送る）

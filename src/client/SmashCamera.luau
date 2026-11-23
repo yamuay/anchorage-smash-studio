@@ -75,7 +75,14 @@ function SmashCamera.init()
 				active = true
 				camera.CameraType = Enum.CameraType.Scriptable
 			end
-			camera.FieldOfView = 70
+			-- 横長の画面（16:10 以上）は今までどおり 70 度。縦持ちなど細い画面は、リングの左右が切れないよう視野を広げる（上限 100 度）
+			local view = camera.ViewportSize
+			local aspect = view.Y > 0 and view.X / view.Y or 1.6
+			local fov = 70
+			if aspect < 1.6 then
+				fov = math.min(100, math.deg(2 * math.atan(math.tan(math.rad(35)) * 1.6 / aspect)))
+			end
+			camera.FieldOfView = fov
 			-- ゆっくり寄っていく（急に画面が飛ばない）
 			camera.CFrame = camera.CFrame:Lerp(target, 1 - math.exp(-dt * 4))
 		else

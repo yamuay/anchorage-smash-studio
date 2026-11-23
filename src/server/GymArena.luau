@@ -58,10 +58,10 @@ local function buildStand(parent)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "MongkhonHint"
 	gui.Adornee = guard
-	gui.Size = UDim2.fromOffset(250, 56) -- 「モンコンを つけよう！」が 1 行に収まる幅
+	gui.Size = UDim2.fromOffset(170, 36) -- 「モンコンを つけよう！」が 1 行に収まる幅（スマホで大きすぎたので 250x56 から小さく。着けたあと・試合中はクライアントが消す）
 	gui.StudsOffset = Vector3.new(0, 2.2, 0)
 	gui.AlwaysOnTop = false
-	gui.MaxDistance = 70
+	gui.MaxDistance = 45
 	gui.Parent = guard
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
