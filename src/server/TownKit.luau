@@ -2,6 +2,8 @@
 -- 座標は「街の座標」: x = 扉を出て右（+）・左（-）、z = 扉から前へ（+）、y = 高さ。単位は studs。
 --   Roblox の位置 = (ox + x, y, oz - z)。ox・oz は扉の前の広場の基準点（FukuokaTown が GymPlan から決める）。
 -- モバイル配慮: すべて Anchored・CanTouch なし。影は既定でなし（opts.shadow = true のものだけ）。飾りは当たりなし（CanQuery も切る）。
+-- K.meshMode = true（Blender で作った見た目のメッシュがあるとき）: ここで作る部品は「当たり」だけになる。
+--   当たりありの部品は透明にして残し、当たりなしの飾りは作らない。opts.keep = true の部品（地面・水・看板など）だけ、そのまま見せる。
 local TownKit = {}
 
 local function rgb(r, g, b)
@@ -23,6 +25,7 @@ local TRUNK = rgb(122, 92, 66)
 
 function TownKit.new(ox: number, oz: number)
 	local K = {}
+	K.meshMode = false
 
 	-- 街の座標 → Roblox の位置
 	function K.w(x: number, y: number, z: number): Vector3
@@ -56,9 +59,18 @@ function TownKit.new(ox: number, oz: number)
 		if o and o.refl then
 			part.Reflectance = o.refl
 		end
+		if K.meshMode and not (o and o.keep) then
+			if not collide then
+				part:Destroy() -- 飾りはメッシュの側にある
+				return nil
+			end
+			part.Transparency = 1 -- 当たりだけ残す
+			part.CastShadow = false
+		end
 		part.Parent = parent
 		return part
 	end
+	K.finish = finish
 
 	-- 軸に平行な箱。o.yaw（度）で中心のまわりに回せる
 	function K.box(parent, name, x0, x1, y0, y1, z0, z1, color, o)
@@ -149,7 +161,7 @@ function TownKit.new(ox: number, oz: number)
 	-- o.gymSideOnly = true なら、ジムから来た人に見える面だけ（「ひだり・みぎ」の案内は裏から読むと逆になるため）
 	function K.sign(parent, name, x, y, z, w, h, text, o)
 		local bg = (o and o.bg) or rgb(255, 250, 236)
-		local part = K.box(parent, name, x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - 0.2, z + 0.2, bg, { collide = false, yaw = o and o.yaw })
+		local part = K.box(parent, name, x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - 0.2, z + 0.2, bg, { collide = false, yaw = o and o.yaw, keep = true })
 		local faces = { Enum.NormalId.Front, Enum.NormalId.Back }
 		if o and o.gymSideOnly then
 			faces = { Enum.NormalId.Back } -- +Z＝ジムの側を向く面
@@ -187,8 +199,8 @@ function TownKit.new(ox: number, oz: number)
 			dx, dz = 0, w / 2 - 0.3
 		end
 		local post = rgb(120, 96, 72)
-		K.cyl(parent, name .. "_PostL", x - dx, z - dz, 0, yTop - h, 0.5, post, { collide = false })
-		K.cyl(parent, name .. "_PostR", x + dx, z + dz, 0, yTop - h, 0.5, post, { collide = false })
+		K.cyl(parent, name .. "_PostL", x - dx, z - dz, 0, yTop - h, 0.5, post, { collide = false, keep = true })
+		K.cyl(parent, name .. "_PostR", x + dx, z + dz, 0, yTop - h, 0.5, post, { collide = false, keep = true })
 		return K.sign(parent, name, x, yTop - h / 2, z, w, h, text, o)
 	end
 

@@ -3,6 +3,21 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-001（つづき）街並みを Blender で作り込んで Studio に取り込み — Claude 2026-11-23
+
+> オーナーの指示（2026-11-23 13:33 JST）: 「福岡ミニチュアの街は Blender でクオリティの高い街並みを再現してから Studio に取り込むようにしてください。仕様書も変更してよいです。」ブランチ `claude/project-thread-ykbtuy`（PR #25）。
+
+- **変更ファイル**: `assets/blender/fukuoka_town_lib.py`（新規・Blender 用の部品）、`assets/blender/build_fukuoka_town.py`（新規・街を組み立てて FBX に書き出す）、`assets/blender/fukuoka_town_layout.csv`（Studio から書き出した、ふつうの建物と山の木の並び）、`assets/blender/fukuoka_town.blend`（街のシーンだけを保存）、`assets/meshes/town/town_*.fbx`（6 つ）、`assets/studio/build_fukuoka_town.luau`（新規・Studio に見た目を組み立てる）、`assets/manifest.json`、`src/server/TownKit.luau`・`FukuokaTown.luau`・`FukuokaAreas.luau`（見た目のメッシュがあるときは当たりだけにする・回廊の当たりを追加）、`src/shared/Config.luau`（`FUKUOKA_TOWN.USE_MESHES`）。
+- **作り方**: 見た目は Blender（スクリプトで再現できる）。色は頂点カラーに焼き、テクスチャなし。エリアごとに 1 つの FBX（地面の道・広場・天神・博多・大濠と百道・太宰府と宝満山）。Studio では `ReplicatedStorage.Assets.FukuokaTown` に MeshPart 12 個（三角形 約 5.7 万）。**当たりは今までの Luau の部品**（透明にして残す）。見た目が place に無いとき・`USE_MESHES = false` のときは、今までの箱と円柱の街をそのまま見せる。
+- **作り込んだところ**: そった瓦屋根（本殿・楼門・五重の塔・お城のやぐら・通りの門）、太宰府の回廊、まるい太鼓橋のらんかん、石の灯ろう、窓の並ぶビルと屋上の設備、瓦屋根の家と古い町なみ、駅の時計とガラスの正面、流線形の新幹線と高架、飛行機、かざり山、運河のまち、アーケードのまるい屋根、ドームのパネル、三角柱のタワー、六角の浮見堂、スワン、石垣、宝満山の石がきの段々と石段・針葉樹・もみじ、道の白線と横断歩道、車・バス・街灯・ベンチ、広場のしき石。
+- **アップロード（オーナーの指示にもとづく）**: Open Cloud（Assets API・assetType Model）で 6 つ。作成者はオーナーのアカウント・審査は 6 つとも Approved。ID は `assets/manifest.json`・`assets/studio/build_fukuoka_town.luau`。会社・店の名前やロゴ、実物の看板・紋は入れていない。
+- **Studio**: `build_fukuoka_town.luau` を実行して `ReplicatedStorage.Assets.FukuokaTown` を作成。`save_place` version **108**・プレース名を `SMASH STUDIO v0.1 r108` に更新（200）。体験名は変えていない。
+- **仕様書（SPEC）**: オーナーは変更を許可したが、**Claude は `docs/SPEC.md` を編集できない（権限設定で拒否された）**。回避はしていない。書き足す行の案（FR-2C の表・FR-2C.6 の次）:
+  `| FR-2C.7 | 歩ける福岡ミニチュアの街（オーナーの指示 2026-11-23）。ジムの窓側の扉から外へ出て、博多・天神・大濠と百道・太宰府天満宮と宝満山の 4 地区を歩いて回れる。見た目は Blender で作って取り込み（ReplicatedStorage.Assets.FukuokaTown）、当たりは Luau の部品。実在の店・会社の名前やロゴは使わず、看板は地名だけ。遊びのルール（§8-SMASH）・保存・通信には関係しない。FR-2C.5・FR-AST.4 の ST-B（Cluster 版の写し・対戦面）とは別物で、ST-B の行は変えない | 扉から出て 4 地区を回れる・街の外へ出られない・スマホで重くない（人間の Play） | TOWN-001 |`
+- **PASS**: `rojo build`。Blender 5.3（MCP）で組み立てと書き出し。Studio（Edit）に一時的に組み立てて確認（確認後に削除）: 見た目と当たりの位置が合う・扉から広場まで通れる・回廊に当たる・楼門をくぐれる。画面キャプチャで全景と各エリア。
+- **NOT RUN**: Studio の Play（保存先・テストアカウントの条件が未確認）・スマホ実機の FPS・2 人以上。
+- **気づいた点**: 車・街灯・ベンチ・木には当たりが無い（すり抜ける）。石段は、当たりが坂の板なので、足が段に少し（最大 0.25 studs）めり込む・浮く。
+
 ## TOWN-001 福岡ミニチュアの街（ジムの扉の外・歩いて回れる）— Claude 2026-11-23
 
 > オーナーの指示（2026-11-23・コーディネーター経由）: ジムの窓側の入口から外へ出ると、歩いて回れる福岡のミニチュアの街がある。エリアは博多・天神・大濠と百道・太宰府天満宮と宝満山。実在のロゴや商標は使わず、自分で作った簡単な形。スマホで重くならないこと。ブランチ `claude/project-thread-ykbtuy`（main から）。

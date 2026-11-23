@@ -69,7 +69,7 @@ local function buildLand(K, parent)
 				if runStart and (not solid or last) then
 					local runEnd = solid and x1 or x0
 					n += 1
-					K.box(parent, "Land_" .. n, runStart, runEnd, LAND_BOTTOM, LAND_TOP, z0, z1, COLORS.land, { mat = Enum.Material.Concrete })
+					K.box(parent, "Land_" .. n, runStart, runEnd, LAND_BOTTOM, LAND_TOP, z0, z1, COLORS.land, { mat = Enum.Material.Concrete, keep = true })
 					runStart = nil
 				end
 			end
@@ -79,10 +79,10 @@ end
 
 -- 海・川・池の水（1 枚）と、その下の底。ジムの下の岸壁
 local function buildWater(K, parent, hall)
-	K.box(parent, "Seabed", -430, 450, SEABED_TOP - 1, SEABED_TOP, -230, 480, COLORS.seabed)
-	K.box(parent, "Water", -430, 450, SEABED_TOP, WATER_TOP, -230, 480, COLORS.water, { collide = false, trans = 0.3 })
+	K.box(parent, "Seabed", -430, 450, SEABED_TOP - 1, SEABED_TOP, -230, 480, COLORS.seabed, { keep = true })
+	K.box(parent, "Water", -430, 450, SEABED_TOP, WATER_TOP, -230, 480, COLORS.water, { collide = false, trans = 0.3, keep = true })
 	-- ジムとホールの下（床の下 0.72 まで）。ジムが水の上に浮いて見えないように
-	K.box(parent, "GymQuay", hall.x0 - 2, 18, LAND_BOTTOM, -0.72, -82, 0, COLORS.quay, { mat = Enum.Material.Concrete })
+	K.box(parent, "GymQuay", hall.x0 - 2, 18, LAND_BOTTOM, -0.72, -82, 0, COLORS.quay, { mat = Enum.Material.Concrete, keep = true })
 end
 
 -- ホール（ジムの正面の外の床）のふちの低い壁と、街の外へ出られない見えない壁
@@ -90,13 +90,13 @@ local function buildBarriers(K, parent, hall)
 	local wall = rgb(206, 200, 184)
 	local top = 120
 	local function unseen(name, x0, x1, z0, z1)
-		K.box(parent, name, x0, x1, LAND_BOTTOM, top, z0, z1, wall, { trans = 1 })
+		K.box(parent, name, x0, x1, LAND_BOTTOM, top, z0, z1, wall, { trans = 1, keep = true })
 	end
 	-- ホールのふち（東・西・ジムの西の角）。見える低い壁＋見えない高い壁
 	local back = hall.z0 - 1.6 -- 正面の壁の厚みの中まで
-	K.box(parent, "HallWall_E", hall.x1, hall.x1 + 1, 0, 4, hall.z0, 0, wall)
-	K.box(parent, "HallWall_W", hall.x0 - 1, hall.x0, 0, 4, hall.z0, 0, wall)
-	K.box(parent, "HallWall_SW", hall.x0 - 1, hall.gymWest, 0, 4, back, hall.z0, wall)
+	K.box(parent, "HallWall_E", hall.x1, hall.x1 + 1, 0, 4, hall.z0, 0, wall, { keep = true })
+	K.box(parent, "HallWall_W", hall.x0 - 1, hall.x0, 0, 4, hall.z0, 0, wall, { keep = true })
+	K.box(parent, "HallWall_SW", hall.x0 - 1, hall.gymWest, 0, 4, back, hall.z0, wall, { keep = true })
 	unseen("Barrier_HallE", hall.x1, hall.x1 + 1, back, 0)
 	unseen("Barrier_HallW", hall.x0 - 1, hall.x0, back, 0)
 	unseen("Barrier_HallSW", hall.x0 - 1, hall.gymWest, back, hall.z0)
@@ -194,6 +194,11 @@ function FukuokaTown.build(parent)
 	local ox = origin.X + GymPlan.planVector((door[1] + door[2]) / 2, 0, 0).X
 	local oz = origin.Z + GymPlan.planVector(0, 0, HS.y0).Z
 	local K = TownKit.new(ox, oz)
+	-- Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown・assets/studio/build_fukuoka_town.luau）があれば、
+	-- ここで作る部品は当たりだけにする。無ければ、今までどおり箱と円柱の街をそのまま見せる
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local meshes = T.USE_MESHES and assets and assets:FindFirstChild("FukuokaTown") or nil
+	K.meshMode = meshes ~= nil
 	-- ホールの床の範囲（街の座標）。gymWest = ジムの西の壁の外の面
 	local hall = {
 		x0 = origin.X + GymPlan.planVector(HS.x0, 0, 0).X - ox,
@@ -227,6 +232,29 @@ function FukuokaTown.build(parent)
 		end
 	end
 	model:SetAttribute("PartCount", n)
+	if meshes then
+		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
+		local visual = meshes:Clone()
+		visual.Name = "Visual"
+		local count = 0
+		for _, area in ipairs(visual:GetChildren()) do
+			if area:IsA("Model") then
+				area:PivotTo(CFrame.new(ox, 0, oz))
+			end
+		end
+		for _, d in ipairs(visual:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanTouch = false
+				d.CanQuery = false
+				count += 1
+			end
+		end
+		visual.Parent = model
+		model:SetAttribute("MeshCount", count)
+	end
+	model:SetAttribute("MeshMode", meshes ~= nil)
 	model.Parent = parent
 
 	model:SetAttribute("DoorOpen", openGymDoor(parent))

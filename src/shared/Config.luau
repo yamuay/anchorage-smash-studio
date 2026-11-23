@@ -155,7 +155,10 @@ Config.GYM_PLAN = {
 -- 看板は地名だけ（ひらがな）。実在の店・会社の名前やロゴは出さない
 Config.FUKUOKA_TOWN = {
 	ENABLED = true, -- false にすると街を作らず、扉も閉じたまま（今までどおりジムだけ）
-	SEED = 2026, -- ふつうの建物と山の木の並び（毎回同じ並びになる）
+	SEED = 2026, -- ふつうの建物と山の木の並び（毎回同じ並びになる。変えたら Blender 用の配置データも書き出し直す）
+	-- true: Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown）があれば使い、コードの箱は当たりだけにする。
+	-- false か、見た目が place に無いとき: コードの箱と円柱の街をそのまま見せる
+	USE_MESHES = true,
 	TEXT = {
 		exit = "まちへ おでかけ", -- ジムの中・扉の上
 		welcome = "ふくおか ミニチュアの まち",

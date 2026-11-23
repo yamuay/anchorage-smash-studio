@@ -62,6 +62,10 @@ local function triPrism(K, parent, name, x, z, y0, y1, half, depth, color, o)
 		part.Color = color
 		part.Material = Enum.Material.SmoothPlastic
 		part.Reflectance = (o and o.refl) or 0
+		if K.meshMode then
+			part.Transparency = 1 -- 見た目はメッシュ。ここは当たりだけ
+			part.CastShadow = false
+		end
 		part.Parent = parent
 	end
 	wedge("_a", x + half / 2, Vector3.new(0, 1, 0), Vector3.new(1, 0, 0))
@@ -245,7 +249,7 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 	K.signPost(parent, "Sign_West", 66, 38, 12, 2.2, 9.5, text.west, { yaw = 90 })
 	-- 浜辺（砂・海へ下る砂の坂・ヤシ）
 	K.box(parent, "Beach_Sand", 84, 188, 0, 0.07, 0, 14, rgb(238, 222, 172), { collide = false })
-	K.plank(parent, "Beach_Slope", { 136, 0, 0.3 }, { 136, -2.4, -10 }, 104, 0.8, rgb(238, 222, 172))
+	K.plank(parent, "Beach_Slope", { 136, 0, 0.3 }, { 136, -2.4, -10 }, 104, 0.8, rgb(238, 222, 172), { keep = true })
 	for _, x in ipairs({ 92, 108, 150, 168, 184 }) do
 		K.palm(parent, x, 8, rng:NextNumber(5.5, 7))
 	end
@@ -360,6 +364,11 @@ function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
 	K.cyl(parent, "Honden_PorchPostL", 16.5, 220.6, 0, 4.2, 0.6, RED, { collide = false })
 	K.cyl(parent, "Honden_PorchPostR", 23.5, 220.6, 0, 4.2, 0.6, RED, { collide = false })
 	K.gable(parent, "Honden_Porch", 20, 221.6, 4.2, 9, 5, 1.8, rgb(96, 68, 54), "z")
+	-- 回廊（楼門の左右から本殿の横まで。境内へは楼門から入る）
+	K.box(parent, "Corridor_W", 1, 2.6, 0, 3.4, 196, 232, WHITE_WALL)
+	K.box(parent, "Corridor_E", 37.4, 39, 0, 3.4, 196, 232, WHITE_WALL)
+	K.box(parent, "Corridor_FrontW", 1, 12.5, 0, 3.4, 193.2, 194.8, WHITE_WALL)
+	K.box(parent, "Corridor_FrontE", 27.5, 39, 0, 3.4, 193.2, 194.8, WHITE_WALL)
 	K.tree(parent, 31, 217, "white", 1.3) -- 本殿の前の白いうめ
 	K.tree(parent, 9, 217, "plum", 1.2)
 	K.lantern(parent, 13, 204)
