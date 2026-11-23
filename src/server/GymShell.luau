@@ -199,7 +199,9 @@ local function buildFacade(ctx, root)
 	box(ctx, f, "Threshold", F.lintel[1], F.lintel[2], -0.2, 0, F.y0, F.y1, rgb(COLORS.concrete), Enum.Material.Concrete, true)
 	-- ガラスの上の壁（看板の面）。人間が推奨案で進める指示（2026-11-19）: ロゴ・商標のテクスチャは使わず、ふつうのフォントの文字だけ。
 	-- 外（ホール側・Front）と中（Back）の両面。中は出現場所から見上げる位置
-	local lintel = box(ctx, f, "FacadeLintel", F.lintel[1], F.lintel[2], H.opening, top, F.y0, F.y1, wallColor, Enum.Material.Plaster, true)
+	box(ctx, f, "FacadeLintel", F.lintel[1], F.lintel[2], H.opening, top, F.y0, F.y1, wallColor, Enum.Material.Plaster, true)
+	-- 「ANCHORAGE」の文字の板（立面図の位置。壁より 1cm だけ手前・奥に出る薄い板。当たりなし）
+	local lintel = box(ctx, f, "FacadeSign", F.sign.x[1], F.sign.x[2], F.sign.h[1], F.sign.h[2], F.y0 - 0.01, F.y1 + 0.01, wallColor, Enum.Material.Plaster, false)
 	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 		local gui = Instance.new("SurfaceGui")
 		gui.Name = "FacadeSign_" .. face.Name
