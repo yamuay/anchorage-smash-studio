@@ -13,7 +13,8 @@ local B = Config.BADGES
 
 local BadgeAwards = {}
 
-local tried = {} -- [player][key] = true（この回の遊びで、もう確かめた。同じバッジを何度も Roblox に聞かない）
+local tried = {} -- [player][key] = true（この回の遊びで、もう確かめた）か、やり直してよい時刻。同じバッジを何度も Roblox に聞かない
+local RETRY_AFTER = 30 -- 秒。BadgeService が失敗したときに、次に試すまで待つ時間
 
 -- key: Config.BADGES.IDS の名前。本物のプレイヤーにだけ。失敗しても遊びには関係ない（次の回にまた確かめる）
 function BadgeAwards.award(player, key)
@@ -29,7 +30,9 @@ function BadgeAwards.award(player, key)
 		mine = {}
 		tried[player] = mine
 	end
-	if mine[key] then
+	-- mine[key]: true = 確かめ中か確かめ終わり / 数 = 失敗したので、この時刻（os.clock）まではやり直さない
+	local state = mine[key]
+	if state == true or (typeof(state) == "number" and os.clock() < state) then
 		return
 	end
 	mine[key] = true
@@ -38,17 +41,17 @@ function BadgeAwards.award(player, key)
 			return BadgeService:UserHasBadgeAsync(player.UserId, id)
 		end)
 		if not okHas then
-			mine[key] = nil -- 聞けなかったときは、次の機会にもう一度
+			mine[key] = os.clock() + RETRY_AFTER -- 聞けなかったときは、少し待ってから次の機会にもう一度
 			return
 		end
 		if has or player.Parent ~= Players then
 			return
 		end
-		local okAward = pcall(function()
-			BadgeService:AwardBadge(player.UserId, id) -- もらえたお知らせは Roblox の画面が出す
+		local okAward, awarded = pcall(function()
+			return BadgeService:AwardBadge(player.UserId, id) -- もらえたお知らせは Roblox の画面が出す
 		end)
-		if not okAward then
-			mine[key] = nil
+		if not okAward or awarded ~= true then
+			mine[key] = os.clock() + RETRY_AFTER -- 例外でも false でも、わたせなかったら、あとでもう一度
 		end
 	end)
 end

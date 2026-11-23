@@ -173,10 +173,13 @@ function StreetFightService.init()
 				end
 				if street[player] and not here and rootOf(player) then
 					StreetFightService.set(player, false, TX.street_left)
-				elseif here and not welcomed[player] then
-					welcomed[player] = true
-					notice(player, TX.street_welcome)
-					BadgeAwards.award(player, "town_walk") -- BADGE-001: 福岡の街に出た記念
+				elseif here then
+					if not welcomed[player] then
+						welcomed[player] = true
+						notice(player, TX.street_welcome)
+					end
+					-- BADGE-001: 福岡の街に出た記念。案内は 1 回だけ、バッジは失敗したら街にいるあいだに BadgeAwards がやり直す
+					BadgeAwards.award(player, "town_walk")
 				end
 			end
 		end
