@@ -12,6 +12,7 @@ local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local LockerUI = require(script.Parent.LockerUI)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local SoundFx = require(script.Parent.SoundFx)
 
 local Hud = {}
 
@@ -189,9 +190,20 @@ local function build()
 		UI.label(helpPanel, line, UDim2.new(1, -24, pitch, 0), UDim2.new(0, 12, 0.11 + (i - 1) * pitch, 0), { maxSize = 20, color = UI.colors.ink })
 	end
 	UI.label(helpPanel, helpUi.note, UDim2.new(1, -24, 0.09, 0), UDim2.new(0, 12, 0.745, 0), { maxSize = 20, color = UI.colors.blue })
-	UI.button(helpPanel, "とじる", UDim2.new(0.4, 0, 0.12, 0), UDim2.new(0.3, 0, 0.855, 0), UI.colors.blue, function()
+	-- SOUND-001: 「音：ON／OFF」（音が入っているときだけ出す。この回の遊びのあいだだけ覚える）
+	local soundOn = SoundFx.available()
+	UI.button(helpPanel, "とじる", UDim2.new(0.4, 0, 0.12, 0), UDim2.new(soundOn and 0.54 or 0.3, 0, 0.855, 0), UI.colors.blue, function()
 		helpPanel.Visible = false
 	end, { maxSize = 24 })
+	if soundOn then
+		local soundText = Config.SOUND.TEXT
+		local soundButton
+		soundButton = UI.button(helpPanel, soundText.on, UDim2.new(0.4, 0, 0.12, 0), UDim2.new(0.06, 0, 0.855, 0), UI.colors.green, function()
+			SoundFx.setEnabled(not SoundFx.isEnabled())
+			soundButton.Text = SoundFx.isEnabled() and soundText.on or soundText.off
+			soundButton.BackgroundColor3 = SoundFx.isEnabled() and UI.colors.green or UI.colors.dim
+		end, { maxSize = 24 })
+	end
 
 	toast = UI.label(
 		UI.gui,
@@ -258,9 +270,13 @@ function Hud.init()
 		end
 	end)
 
+	local clearPrefix = string.match(Config.SMASH.TEXT.challenge_clear, "^[^%%]*") or "" -- 「お題クリア！」の決まった書き出し
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if event == "notice" and typeof(data) == "string" then
 			Hud.notice(data)
+			if clearPrefix ~= "" and string.find(data, clearPrefix, 1, true) == 1 then
+				SoundFx.play("clear") -- SOUND-001: コーチのお題クリア
+			end
 		end
 	end)
 end

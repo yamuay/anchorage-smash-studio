@@ -16,6 +16,7 @@ local Arena = require(Shared.Arena)
 local UI = require(script.Parent.UI)
 local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
+local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -314,6 +315,10 @@ function SmashHud.init()
 			combat.stocks = typeof(data.stocks) == "number" and data.stocks or combat.stocks
 			combat.maxStocks = typeof(data.maxStocks) == "number" and data.maxStocks or combat.maxStocks
 			refreshCombat()
+		elseif event == "hit" and typeof(data) == "table" then
+			SoundFx.hit(data.technique == "smashKick", nil) -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+		elseif event == "ringout" then
+			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		end
 	end)
 
@@ -334,6 +339,11 @@ function SmashHud.init()
 
 	Remotes.SmashState.OnClientEvent:Connect(function(newState)
 		if typeof(newState) == "table" then
+			-- SOUND-001: 試合が始まったらゴング（モンコンを着けている人にだけ）
+			local wasRunning = state ~= nil and state.phase == "running"
+			if newState.phase == "running" and not wasRunning and player:GetAttribute("FightReady") == true then
+				SoundFx.play("bell")
+			end
 			state = newState
 			refresh()
 		end
