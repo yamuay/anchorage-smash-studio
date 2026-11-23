@@ -68,6 +68,11 @@ function SmashMatchService.participants()
 	return participants
 end
 
+-- P1-MOTION-003: いま試合に出ているか（観戦席にいる人も含む）。見せる技は、試合の外の人だけ
+function SmashMatchService.isInMatch(player)
+	return phase == "running" and (participants[player] == true or eliminated[player.UserId] == true)
+end
+
 -- SmashState に足す項目
 local function provide()
 	return {

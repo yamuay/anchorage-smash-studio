@@ -56,6 +56,16 @@ Config.HELP_UI = {
 	note = "サンドバッグは「たたく」で たたけるよ！",
 }
 
+-- P1-MOTION-003: 見せる技（試合の外で、技の動きだけを見せる。当たらない）。全員が最初から全部使える（解禁なし）
+Config.SHOW_MOVES = {
+	button = "わざ", -- 右上の小さなボタン
+	title = "みせる わざ（あたらないよ）",
+	close = "とじる",
+	-- 並び順。id は CombatMotionConfig.CLASS_OF にあるものだけ（サーバーの許可リストを兼ねる）
+	ORDER = { "jab", "straight", "hook", "uppercut", "lowKick", "middleKick", "teep", "knee", "highKick" },
+	INTERVAL = 0.8, -- 秒。これより短い間隔の連打は捨てる（サーバー・クライアントとも）
+}
+
 Config.REPORT_UI = {
 	title = "Roblox で とうほう",
 	sub = "へんな 人や ことばを 見つけたとき",

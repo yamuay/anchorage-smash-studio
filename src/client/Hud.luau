@@ -11,10 +11,13 @@ local Remotes = require(Shared.Remotes)
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local LockerUI = require(script.Parent.LockerUI)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local Hud = {}
 
 local bottomBar, helpButton, reportButton, reportPanel, helpPanel, toast
+local showButton, showPanel -- P1-MOTION-003: 見せる技
+local lastShow = 0
 local toastToken = 0
 local tutorialShown = false
 
@@ -51,13 +54,49 @@ local function build()
 	reportButton = sideButton("とうほう", 1, Color3.fromRGB(120, 70, 90), function()
 		reportPanel.Visible = true
 		helpPanel.Visible = false
+		showPanel.Visible = false
 	end)
 	helpButton = sideButton("あそびかた", 2, Color3.fromRGB(90, 95, 120), function()
 		Hud.tutorial()
+		showPanel.Visible = false
 	end)
 	bottomBar = sideButton("ロッカー", 3, UI.colors.blue, function()
+		showPanel.Visible = false
 		LockerUI.open()
 	end)
+	-- P1-MOTION-003: 見せる技（試合の外で、技の動きだけを見せる）
+	local showUi = Config.SHOW_MOVES
+	showButton = sideButton(showUi.button, 4, UI.colors.orange, function()
+		showPanel.Visible = not showPanel.Visible
+		reportPanel.Visible = false
+		helpPanel.Visible = false
+	end)
+	-- 画面の左に寄せる（まん中と右は空けて、自分のキャラクターが見えるように）。幅 340・高さ 300 まで
+	showPanel = UI.frame(UI.gui, UDim2.new(0.44, 0, 0.82, 0), UDim2.new(0, 10, 0.5, 0), UI.colors.panel, { anchor = Vector2.new(0, 0.5), radius = 16, transparency = 0.05 })
+	local showLimit = Instance.new("UISizeConstraint")
+	showLimit.MaxSize = Vector2.new(340, 300)
+	showLimit.Parent = showPanel
+	UI.stroke(showPanel, UI.colors.gold, 4)
+	showPanel.Visible = false
+	showPanel.Name = "ShowMoves"
+	UI.label(showPanel, showUi.title, UDim2.new(1, -16, 0.13, 0), UDim2.new(0, 8, 0.02, 0), { maxSize = 22 })
+	for i, id in ipairs(showUi.ORDER) do
+		local name = CombatMotionConfig.NAMES[id]
+		if name then
+			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+			UI.button(showPanel, name, UDim2.new(0.31, 0, 0.19, 0), UDim2.new(0.02 + col * 0.325, 0, 0.17 + row * 0.215, 0), UI.colors.blue, function()
+				local now = os.clock()
+				if now - lastShow < showUi.INTERVAL then
+					return
+				end
+				lastShow = now
+				Remotes.ShowMove:FireServer(id) -- 動かすかどうかはサーバーが決めて、全員（自分も）に知らせる
+			end, { maxSize = 20 })
+		end
+	end
+	UI.button(showPanel, showUi.close, UDim2.new(0.4, 0, 0.13, 0), UDim2.new(0.3, 0, 0.845, 0), UI.colors.dim, function()
+		showPanel.Visible = false
+	end, { maxSize = 22 })
 
 	reportPanel = UI.frame(
 		UI.gui,
@@ -128,6 +167,10 @@ local function applyMode()
 	bottomBar.Visible = (mode == "lobby") and not fighting
 	helpButton.Visible = (mode == "lobby") and not fighting
 	reportButton.Visible = (mode == "lobby")
+	showButton.Visible = (mode == "lobby") and not fighting
+	if mode ~= "lobby" or fighting then
+		showPanel.Visible = false -- モンコンを着けたら（試合に入ったら）閉じる
+	end
 	if mode ~= "lobby" then
 		reportPanel.Visible = false
 		helpPanel.Visible = false
