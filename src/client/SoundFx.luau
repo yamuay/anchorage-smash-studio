@@ -1,11 +1,12 @@
 -- SOUND-001: 効果音と BGM（クライアントだけ・見た目と同じ「かざり」。当たり・勝ち負けには関係しない）。
--- 音の番号は Config.SOUND.IDS。0 のものは鳴らさない（アップロード前でも、こわれずに無音で動く）。
--- 音は全部このゲームのために作ったもの（assets/audio/gen_sounds.py）。ほかの人の曲・音は使わない。
+-- 音の番号は Config.SOUND.IDS（Roblox のクリエイターストアの、Roblox と契約した会社の音源。docs/SOUND_CREDITS.md）。
+-- 番号がいくつかある音は、鳴らすたびに 1 つを選び、速さも少しゆらす（同じ音のくり返しに聞こえない）。
+-- BGM は 2 曲（ジムと街・試合中）を、ゆっくり入れかえる。
 -- 「音：ON／OFF」は、この回の遊びのあいだだけ覚える（保存しない）。
 local ContentProvider = game:GetService("ContentProvider")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -14,23 +15,34 @@ local S = Config.SOUND
 
 local SoundFx = {}
 
-local group: SoundGroup? = nil
-local sounds: { [string]: Sound } = {} -- 画面の音（どこにいても同じ大きさ）
-local bgm: Sound? = nil
+local group = nil -- SoundGroup（全部の音の親。「音：OFF」はここの音量を 0 にする）
+local pools = {} -- [名前] = { Sound, ... }（画面の音。どこにいても同じ大きさ）
+local music = {} -- [名前] = Sound（BGM）
+local currentMusic = nil -- いま流している BGM の名前
+local wantedMusic = "bgm_lobby"
 local enabled = true
-local lastPlayed: { [string]: number } = {}
+local lastPlayed = {}
 local lastHit = 0
+local rng = Random.new()
 
-local function idOf(name: string): number
-	local id = S.IDS[name]
-	return (typeof(id) == "number" and id > 0) and id or 0
+-- その音の番号の一覧（正しい番号だけ）。Config には 1 つの番号でも、番号の並びでも書ける
+local function idsOf(name)
+	local value = S.IDS[name]
+	local out = {}
+	if typeof(value) == "number" then
+		value = { value }
+	end
+	if typeof(value) == "table" then
+		for _, id in ipairs(value) do
+			if typeof(id) == "number" and id > 0 then
+				table.insert(out, id)
+			end
+		end
+	end
+	return out
 end
 
-local function newSound(name: string, parent: Instance): Sound?
-	local id = idOf(name)
-	if not S.ENABLED or id == 0 or group == nil then
-		return nil
-	end
+local function makeSound(name, id, parent)
 	local sound = Instance.new("Sound")
 	sound.Name = "Fx_" .. name
 	sound.SoundId = "rbxassetid://" .. tostring(id)
@@ -40,40 +52,46 @@ local function newSound(name: string, parent: Instance): Sound?
 	return sound
 end
 
--- 画面の音を 1 回鳴らす。同じ音は MIN_GAP 秒より短い間隔では重ねない（連打で音がうるさくならない）
-function SoundFx.play(name: string)
-	local sound = sounds[name]
-	if not sound or not enabled then
-		return
+local function pitchFor(name)
+	if S.PITCHED[name] then
+		return 1 + rng:NextNumber(-S.PITCH_SPREAD, S.PITCH_SPREAD)
 	end
+	return 1
+end
+
+local function tooSoon(key)
 	local now = os.clock()
-	if lastPlayed[name] and now - lastPlayed[name] < S.MIN_GAP then
+	if lastPlayed[key] and now - lastPlayed[key] < S.MIN_GAP then
+		return true
+	end
+	lastPlayed[key] = now
+	return false
+end
+
+-- 画面の音を 1 回鳴らす。同じ音は MIN_GAP 秒より短い間隔では重ねない（連打で音がうるさくならない）
+function SoundFx.play(name)
+	local pool = pools[name]
+	if not pool or #pool == 0 or not enabled or tooSoon(name) then
 		return
 	end
-	lastPlayed[name] = now
+	local sound = pool[rng:NextInteger(1, #pool)]
+	sound.PlaybackSpeed = pitchFor(name)
 	sound.TimePosition = 0
 	sound:Play()
 end
 
 -- その人のいる場所で鳴らす（遠いと小さい）。鳴り終わったら消す
-function SoundFx.playAt(name: string, character: Model?)
-	if not enabled or character == nil then
+function SoundFx.playAt(name, character)
+	if not enabled or group == nil or character == nil then
 		return
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root then
+	local ids = idsOf(name)
+	if not root or #ids == 0 or tooSoon(name .. "@" .. character.Name) then
 		return
 	end
-	local key = name .. "@" .. character.Name
-	local now = os.clock()
-	if lastPlayed[key] and now - lastPlayed[key] < S.MIN_GAP then
-		return
-	end
-	lastPlayed[key] = now
-	local sound = newSound(name, root)
-	if not sound then
-		return
-	end
+	local sound = makeSound(name, ids[rng:NextInteger(1, #ids)], root)
+	sound.PlaybackSpeed = pitchFor(name)
 	sound.RollOffMode = Enum.RollOffMode.Linear
 	sound.RollOffMinDistance = S.ROLLOFF_MIN
 	sound.RollOffMaxDistance = S.ROLLOFF_MAX
@@ -81,7 +99,7 @@ function SoundFx.playAt(name: string, character: Model?)
 		sound:Destroy()
 	end)
 	sound:Play()
-	task.delay(4, function() -- 読み込めなかったときも残さない
+	task.delay(6, function() -- 読み込めなかったときも残さない
 		if sound.Parent then
 			sound:Destroy()
 		end
@@ -89,7 +107,7 @@ function SoundFx.playAt(name: string, character: Model?)
 end
 
 -- 当たりの音。同じ 1 発で 2 回鳴らさない（自分の「当たった」の知らせと、相手ののけぞりの知らせが両方届くため）
-function SoundFx.hit(heavy: boolean, character: Model?)
+function SoundFx.hit(heavy, character)
 	local now = os.clock()
 	if now - lastHit < S.HIT_GAP then
 		return
@@ -103,51 +121,98 @@ function SoundFx.hit(heavy: boolean, character: Model?)
 	end
 end
 
-function SoundFx.isEnabled(): boolean
+local function fade(sound, volume, stopAfter)
+	local tween = TweenService:Create(sound, TweenInfo.new(S.MUSIC_FADE, Enum.EasingStyle.Sine), { Volume = volume })
+	tween:Play()
+	if stopAfter then
+		tween.Completed:Once(function()
+			if sound.Volume <= 0.001 then
+				sound:Pause()
+			end
+		end)
+	end
+end
+
+local function applyMusic()
+	local target = (enabled and music[wantedMusic]) and wantedMusic or nil
+	if not target and enabled and music.bgm_lobby then
+		target = "bgm_lobby" -- 試合の曲が無いときは、ジムの曲のまま
+	end
+	if target == currentMusic then
+		return
+	end
+	if currentMusic and music[currentMusic] then
+		fade(music[currentMusic], 0, true)
+	end
+	currentMusic = target
+	if target then
+		local sound = music[target]
+		if not sound.IsPlaying then
+			sound.Volume = 0
+			sound:Resume()
+			if not sound.IsPlaying then
+				sound:Play()
+			end
+		end
+		fade(sound, S.VOLUME[target] or 0.15, false)
+	end
+end
+
+-- BGM を選ぶ（"bgm_lobby" | "bgm_match"）。同じ曲なら何もしない
+function SoundFx.setMusic(name)
+	if name ~= "bgm_lobby" and name ~= "bgm_match" then
+		return
+	end
+	wantedMusic = name
+	applyMusic()
+end
+
+function SoundFx.isEnabled()
 	return enabled
 end
 
 -- 音が 1 つでも入っているか（入っていなければ、「音」のボタンを出さない）
-function SoundFx.available(): boolean
-	return bgm ~= nil or next(sounds) ~= nil
+function SoundFx.available()
+	return next(music) ~= nil or next(pools) ~= nil
 end
 
-function SoundFx.setEnabled(on: boolean)
-	enabled = on
+function SoundFx.setEnabled(on)
+	enabled = on == true
 	if group then
-		group.Volume = on and 1 or 0
+		group.Volume = enabled and 1 or 0
 	end
-	if bgm then
-		if on and not bgm.IsPlaying then
-			bgm:Play()
-		elseif not on and bgm.IsPlaying then
-			bgm:Pause()
-		end
-	end
+	applyMusic()
 end
 
 function SoundFx.init()
 	if not S.ENABLED then
 		return
 	end
-	local g = Instance.new("SoundGroup")
-	g.Name = "SmashSound"
-	g.Volume = 1
-	g.Parent = SoundService
-	group = g
-	local list: { Instance } = {}
+	group = Instance.new("SoundGroup")
+	group.Name = "SmashSound"
+	group.Volume = 1
+	group.Parent = SoundService
+	local list = {}
 	for _, name in ipairs(S.SCREEN) do
-		local sound = newSound(name, g)
-		if sound then
-			sounds[name] = sound
+		local pool = {}
+		for _, id in ipairs(idsOf(name)) do
+			local sound = makeSound(name, id, group)
+			table.insert(pool, sound)
 			table.insert(list, sound)
 		end
+		if #pool > 0 then
+			pools[name] = pool
+		end
 	end
-	local music = newSound("bgm_gym", g)
-	if music then
-		music.Looped = true
-		bgm = music
-		table.insert(list, music)
+	for _, name in ipairs({ "bgm_lobby", "bgm_match" }) do
+		local ids = idsOf(name)
+		if #ids > 0 then
+			local sound = makeSound(name, ids[1], group)
+			sound.Looped = true
+			sound.Volume = 0
+			music[name] = sound
+			table.insert(list, sound)
+		end
 	end
 	if #list == 0 then
 		return
@@ -156,9 +221,7 @@ function SoundFx.init()
 		pcall(function()
 			ContentProvider:PreloadAsync(list) -- 最初の 1 回目で音がおくれないように。失敗しても遊びには関係ない
 		end)
-		if bgm and enabled and Players.LocalPlayer.Parent then
-			bgm:Play()
-		end
+		applyMusic()
 	end)
 end
 

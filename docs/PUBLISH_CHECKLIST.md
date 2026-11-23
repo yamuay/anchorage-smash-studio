@@ -10,7 +10,7 @@
 | 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。名前に番号を付ける運用は 2026-11-23 に廃止。今は体験名・プレース名とも `SMASH STUDIO`） |
 | 自由チャット | ◯ | place の設定でも無効にした（ChatWindow・InputBar・BubbleChat を Enabled=false・`CreateDefaultTextChannels=false`・`CreateDefaultCommands=false`）。実行時の確認で TextChannel は **0**。クライアントでも CoreGui のチャットを OFF（SAFETY-001） |
 | 外部通信・課金・広告 | ◯（外部通信は例外 1 つ） | 課金・広告・TeleportService・子どもの画面の外部 URL なし（grep で確認）。**外部通信の例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」が、選んだ種類だけを運営の Slack に送る（`HttpService`・Allow HTTP Requests ON・Secrets `SLACK_REPORT_WEBHOOK`）。名前・ID・自由な文は送らない |
-| 効果音・BGM | △（番号を入れるまで無音） | SOUND-001: 自作の音だけ（`assets/audio/gen_sounds.py`・証跡は `assets/manifest.json` の `audio`）。Roblox へのアップロードはオーナーの確認のあと。`Config.SOUND.IDS` が 0 のあいだは鳴らない |
+| 効果音・BGM | △（人の耳での確認が要る） | SOUND-001: Roblox のクリエイターストアの、Roblox と契約した会社の音源だけ（Pro Sound Effects・APM Music）。番号と名前は `docs/SOUND_CREDITS.md`、証跡は `assets/manifest.json` の `audio`。自分では上げていない |
 | 表示文言 | ◯ | 小 5 までに習う漢字・ひらがな・カタカナ（小 6 以上の漢字はひらがな）。相手の名前・自由入力は画面に出さない |
 | 保護者向け看板・通報の案内 | ◯（法務確認は △） | ジムの中に常設（出現場所のそば）。**文面の法務・店舗の確認は公開前の人間のタスク**（`Config.PARENT_SIGN_TEXT`・`REPORT_SIGN_TEXT`） |
 | 保存データ（DataStore） | ◯ | 人間が「Studio の API サービス」を有効化（2026-11-19）。Studio の Play で読み込み・書き込みを確認。**Studio も本番と同じ保存先**（作成者のアカウントで遊ぶと、そのアカウントの保存データが本番に残る） |

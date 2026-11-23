@@ -939,121 +939,15 @@
   ],
   "audio": [
     {
-      "id": "SOUND-001-swing",
+      "id": "SOUND-001-library",
       "feature_id": "SOUND-001",
-      "path": "audio/out/swing.ogg",
-      "roblox_asset_id": null,
       "roblox_asset_type": "Audio",
       "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
+        "provider": "Roblox クリエイターストア（作成者 ProSoundEffects＝ID 7462895450、APMOfficial＝ID 7462718749）",
+        "license": "Roblox と契約した会社の音源（Roblox の体験の中で使える）。自分では上げていない",
+        "retrieved_at": "2026-11-24"
       },
-      "notes": "技を出した「ひゅっ」。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-hit_light",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/hit_light.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "軽く当たった「ぽこっ」。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-hit_heavy",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/hit_heavy.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "強く当たった「どんっ」。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-ringout",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/ringout.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "リングの外へ「ぴゅーん」。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-bell",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/bell.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "試合のはじまりのゴング。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-fanfare",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/fanfare.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "試合の終わりのファンファーレ。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-clear",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/clear.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "お題クリアの「ピロン」。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-click",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/click.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "ボタンの音。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
-    },
-    {
-      "id": "SOUND-001-bgm_gym",
-      "feature_id": "SOUND-001",
-      "path": "audio/out/bgm_gym.ogg",
-      "roblox_asset_id": null,
-      "roblox_asset_type": "Audio",
-      "source": {
-        "author": "anchorage-smash-studio（Claude Code が式だけで作った音。録音・サンプル・ほかの人の曲やメロディなし）",
-        "license": "CC0-1.0（自作）",
-        "generator": "audio/gen_sounds.py"
-      },
-      "notes": "BGM（8 小節・約 18.5 秒のくり返し）。Roblox へのアップロードはオーナーの確認のあと（未実施）。番号は src/shared/Config.luau の Config.SOUND.IDS に入れる"
+      "notes": "番号と名前の一覧は docs/SOUND_CREDITS.md、使う番号は src/shared/Config.luau の Config.SOUND.IDS。ほかのユーザーが上げた音は使わない"
     }
   ]
 }

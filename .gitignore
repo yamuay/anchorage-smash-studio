@@ -27,5 +27,3 @@ Thumbs.db
 # Blender の自動バックアップ
 *.blend1
 
-# SOUND-001: 元の .wav は作り直せるので入れない（.ogg だけ入れる）
-/assets/audio/out/*.wav

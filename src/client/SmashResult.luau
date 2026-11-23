@@ -113,6 +113,7 @@ function SmashResult.init()
 	Remotes.CombatEvent.OnClientEvent:Connect(function(event, data)
 		if event == "matchEnd" and typeof(data) == "table" then
 			SoundFx.play("fanfare") -- SOUND-001
+			SoundFx.play("cheer") -- はく手と声えん（小さく重ねる）
 			show(data)
 		end
 	end)

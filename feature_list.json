@@ -424,11 +424,11 @@
     },
     {
       "id": "SOUND-001",
-      "title": "効果音とBGM_自作の音_音のON_OFF",
+      "title": "効果音とBGM_プロの音源_試合中はBGMが変わる_音のON_OFF",
       "passes": false,
       "owner": "claude",
       "depends_on": ["P1-SMASH-002", "P1-MOTION-002"],
-      "notes": "オーナーの指示 2026-11-23「おすすめで進めてください」（人気の格闘ゲームとの比較の 1 番）。クライアントだけ・当たりや勝ち負けに関係しない。音は assets/audio/gen_sounds.py で作った自作。Config.SOUND.IDS が 0 のあいだは無音。SPEC NFR-3.3"
+      "notes": "オーナーの指示 2026-11-23「おすすめで進めてください」（人気の格闘ゲームとの比較の 1 番）。クライアントだけ・当たりや勝ち負けに関係しない。音は Roblox のクリエイターストアの、Roblox と契約した会社の音源だけ（Pro Sound Effects・APM Music・docs/SOUND_CREDITS.md）。オーナーの指示 2026-11-24「プレステ5並みの音響にして」で自作の音から入れかえた。SPEC NFR-3.3"
     }
   ]
 }

@@ -292,6 +292,12 @@ local function buildFightPanel()
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
 end
 
+-- SOUND-001: 試合に出ているあいだ（試合中で、モンコンを着けている）は試合の BGM、それ以外はジムと街の BGM
+local function refreshMusic()
+	local inMatch = state ~= nil and state.phase == "running" and player:GetAttribute("FightReady") == true
+	SoundFx.setMusic(inMatch and "bgm_match" or "bgm_lobby")
+end
+
 function SmashHud.init()
 	buildTimerPill()
 	buildMoveLabel()
@@ -345,10 +351,12 @@ function SmashHud.init()
 				SoundFx.play("bell")
 			end
 			state = newState
+			refreshMusic()
 			refresh()
 		end
 	end)
 	ClientState.ModeChanged:Connect(refresh)
+	player:GetAttributeChangedSignal("FightReady"):Connect(refreshMusic) -- SOUND-001
 
 	-- リングに近づいた・離れたを見る（0.2 秒ごと）
 	RunService.Heartbeat:Connect(function(dt)

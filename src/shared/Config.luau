@@ -243,25 +243,32 @@ Config.INPUT = {
 	CLICK_JAB = true, -- 左クリックでジャブ／パンチ（画面のボタンの上でないとき）
 }
 
--- SOUND-001: 効果音と BGM（クライアントだけ・見た目と同じかざり）。全部このゲームのために作った音（assets/audio/gen_sounds.py・assets/manifest.json）。
--- IDS は Roblox に上げた音の番号。0 のものは鳴らさない（上げる前でも、こわれずに無音で動く）
+-- SOUND-001: 効果音と BGM（クライアントだけ・見た目と同じかざり）。
+-- 音は Roblox のクリエイターストアにある、Roblox と契約した会社の音源だけを使う（自分では上げない）:
+--   効果音 = Pro Sound Effects（作成者 ProSoundEffects）、音楽 = APM Music（作成者 APMOfficial）。出どころの一覧は docs/SOUND_CREDITS.md。
+-- IDS は音の番号。番号をいくつか並べると、鳴らすたびにその中から 1 つを選ぶ（同じ音のくり返しに聞こえない）。0 や空は鳴らさない
 Config.SOUND = {
 	ENABLED = true,
 	IDS = {
-		swing = 0, -- 技を出した「ひゅっ」
-		hit_light = 0, -- 軽く当たった「ぽこっ」
-		hit_heavy = 0, -- 強く当たった「どんっ」
-		ringout = 0, -- リングの外へ「ぴゅーん」
-		bell = 0, -- 試合のはじまりのゴング
-		fanfare = 0, -- 試合の終わり
-		clear = 0, -- お題クリア
-		click = 0, -- ボタン
-		bgm_gym = 0, -- BGM（8 小節のくり返し）
+		swing = { 9120728815, 9120728883, 9120729007, 9120729339 }, -- 技を出した音（Whoosh Heavy Punches）
+		hit_light = { 9113573976, 9113576289, 9113568795, 9113575800, 9113575851, 9113574645 }, -- 軽く当たった音（Boxing Hits＝グローブ）
+		hit_heavy = { 9117969584, 9117969687, 9117969717, 9117969878, 9117969892 }, -- 強く当たった音（Punch Kit Beefy Hit）
+		ringout = { 9119198150 }, -- リングの外へ（Slide Whistle）
+		bell = { 9113421646 }, -- 試合のはじまりのゴング（Bell Rings）
+		fanfare = { 1844584698 }, -- 試合の終わり（APM「Winner」5 秒）
+		cheer = { 9120974402 }, -- 試合の終わりのはく手と声えん（Wrestling Crowd・ファンファーレに小さく重ねる）
+		clear = { 9126073001 }, -- お題クリア（Bell Tone Ding）
+		click = { 9119717529 }, -- ボタン（Switch Click）
+		bgm_lobby = { 1843599021 }, -- ジムと街の BGM（APM「Fun Arcade」）
+		bgm_match = { 1841067508 }, -- 試合中の BGM（APM「Starburst」）
 	},
-	VOLUME = { swing = 0.35, hit_light = 0.6, hit_heavy = 0.75, ringout = 0.5, bell = 0.6, fanfare = 0.6, clear = 0.5, click = 0.3, bgm_gym = 0.18 },
-	SCREEN = { "swing", "hit_light", "hit_heavy", "ringout", "bell", "fanfare", "clear", "click" }, -- 画面の音として先に用意しておくもの
+	VOLUME = { swing = 0.4, hit_light = 0.7, hit_heavy = 0.85, ringout = 0.55, bell = 0.6, fanfare = 0.6, cheer = 0.3, clear = 0.5, click = 0.25, bgm_lobby = 0.16, bgm_match = 0.2 },
+	SCREEN = { "swing", "hit_light", "hit_heavy", "ringout", "bell", "fanfare", "cheer", "clear", "click" }, -- 画面の音として先に用意しておくもの
+	PITCH_SPREAD = 0.06, -- 技と当たりの音は、鳴らすたびに速さを ±6% ゆらす（自然に聞こえる）
+	PITCHED = { swing = true, hit_light = true, hit_heavy = true },
 	MIN_GAP = 0.08, -- 同じ音を重ねない間隔（秒）
 	HIT_GAP = 0.12, -- 同じ 1 発の当たりの音を 2 回鳴らさない
+	MUSIC_FADE = 1.2, -- BGM の入れかえにかける秒
 	ROLLOFF_MIN = 12, -- ほかの人の音: ここまでは同じ大きさ（studs）
 	ROLLOFF_MAX = 70, -- ここより遠いと聞こえない
 	TEXT = { on = "音：ON", off = "音：OFF" },
