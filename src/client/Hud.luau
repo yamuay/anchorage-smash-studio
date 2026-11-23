@@ -18,6 +18,8 @@ local Hud = {}
 local bottomBar, helpButton, reportButton, reportPanel, helpPanel, toast
 local showButton, showPanel -- P1-MOTION-003: 見せる技
 local lastShow = 0
+local showHint -- P2-WAZA-001: 技のひとこと
+local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
 local toastToken = 0
 local tutorialShown = false
 
@@ -79,7 +81,9 @@ local function build()
 	UI.stroke(showPanel, UI.colors.gold, 4)
 	showPanel.Visible = false
 	showPanel.Name = "ShowMoves"
-	UI.label(showPanel, showUi.title, UDim2.new(1, -16, 0.11, 0), UDim2.new(0, 8, 0.015, 0), { maxSize = 22 })
+	UI.label(showPanel, showUi.title, UDim2.new(1, -16, 0.1, 0), UDim2.new(0, 8, 0.012, 0), { maxSize = 22 })
+	-- P2-WAZA-001: 技のひとこと（押した技の、ゲームの中での見た目の説明を 1 行）
+	showHint = UI.label(showPanel, showUi.hint_default or "", UDim2.new(1, -16, 0.075, 0), UDim2.new(0, 8, 0.115, 0), { maxSize = 18, color = UI.colors.blue })
 	-- 3 列のボタン。上から: 1 つの技（青）→ つづけて出す技（オレンジ）→ 見せるだけの動き（みどり）。P1-MOTION-004 で 15 個
 	local entries = {}
 	for _, id in ipairs(showUi.ORDER) do
@@ -92,13 +96,15 @@ local function build()
 		table.insert(entries, { id = id, name = CombatMotionConfig.NAMES[id], color = UI.colors.green })
 	end
 	local rows = math.max(1, math.ceil(#entries / 3))
-	local pitch = 0.72 / rows -- ボタンの段は 0.14〜0.86 に収める（下は「とじる」）
+	local pitch = 0.665 / rows -- ボタンの段は 0.2〜0.865 に収める（上はひとこと・下は「とじる」）
 	local shown = 0
 	for _, entry in ipairs(entries) do
 		if entry.name then
 			local col, row = shown % 3, math.floor(shown / 3)
 			shown += 1
-			UI.button(showPanel, entry.name, UDim2.new(0.31, 0, pitch * 0.88, 0), UDim2.new(0.02 + col * 0.325, 0, 0.14 + row * pitch, 0), entry.color, function()
+			showButtons[entry.id] = { button = nil, name = entry.name }
+			showButtons[entry.id].button = UI.button(showPanel, entry.name, UDim2.new(0.31, 0, pitch * 0.88, 0), UDim2.new(0.02 + col * 0.325, 0, 0.2 + row * pitch, 0), entry.color, function()
+				showHint.Text = (showUi.HINTS and showUi.HINTS[entry.id]) or ""
 				local now = os.clock()
 				if now - lastShow < showUi.INTERVAL then
 					return
@@ -195,6 +201,18 @@ function Hud.init()
 	build()
 	LockerUI.setNotify(Hud.notice)
 	ClientState.ModeChanged:Connect(applyMode)
+	-- P2-WAZA-001: 当てたことのある技に目印（★）。目印だけで、使える技は変わらない
+	local function refreshMarks(profile)
+		local landed = profile and typeof(profile.landed) == "table" and profile.landed or {}
+		local mark = Config.SHOW_MOVES.mark or ""
+		for id, item in pairs(showButtons) do
+			if item.button then
+				item.button.Text = landed[id] == true and (mark .. item.name) or item.name
+			end
+		end
+	end
+	ClientState.ProfileChanged:Connect(refreshMarks)
+	refreshMarks(ClientState.profile)
 	Players.LocalPlayer:GetAttributeChangedSignal("FightReady"):Connect(applyMode)
 	applyMode()
 
