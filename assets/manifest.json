@@ -796,18 +796,18 @@
       "id": "AST-TOWN-001-dazaifuhoman",
       "feature_id": "TOWN-001",
       "path": "meshes/town/town_dazaifuhoman.fbx",
-      "tri_count": 19269,
-      "mesh_count": 3,
+      "tri_count": 19989,
+      "mesh_count": 4,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
         "license": "CC0-1.0",
         "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://89289935671880",
+      "roblox_asset_id": "rbxassetid://122279538760492",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+      "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。2026-11-23 v2: 石段を 1 段あたり 10 → 20 に細かくして再アップロード（審査 Approved・v1 は rbxassetid://89289935671880）。save_place version 111"
     }
   ],
   "studio_models": [

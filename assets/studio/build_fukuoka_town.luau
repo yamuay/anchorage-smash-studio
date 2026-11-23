@@ -18,7 +18,7 @@ local ASSET_IDS = {
 	Tenjin = 124903339649369,
 	Hakata = 98494678038758,
 	OhoriMomochi = 126547563328668,
-	DazaifuHoman = 89289935671880,
+	DazaifuHoman = 122279538760492, -- v2（石段を細かく・2026-11-23）。v1: 89289935671880
 }
 
 local function build()
