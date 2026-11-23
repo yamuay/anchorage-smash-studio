@@ -35,4 +35,29 @@ function Arena.spectatorPosition()
 	return nil
 end
 
+-- TOWN-002: 街の中か（リングなしで戦える場所）。FukuokaTown.build が Workspace に範囲（TownMinX など）を書く。
+-- 属性なのでクライアントからも同じ答えが出る（HUD のボタン）。街が無い place では常に false
+function Arena.inTown(pos)
+	local x0 = workspace:GetAttribute("TownMinX")
+	local x1 = workspace:GetAttribute("TownMaxX")
+	local z0 = workspace:GetAttribute("TownMinZ")
+	local z1 = workspace:GetAttribute("TownMaxZ")
+	if type(x0) ~= "number" or type(x1) ~= "number" or type(z0) ~= "number" or type(z1) ~= "number" then
+		return false
+	end
+	if not (pos.X >= x0 and pos.X <= x1 and pos.Z >= z0 and pos.Z <= z1) then
+		return false
+	end
+	-- ホール（扉の前の床）とジムは街ではない
+	local hx0 = workspace:GetAttribute("HallMinX")
+	local hx1 = workspace:GetAttribute("HallMaxX")
+	local hz = workspace:GetAttribute("TownHallZ")
+	if type(hx0) == "number" and type(hx1) == "number" and type(hz) == "number" then
+		if pos.X >= hx0 and pos.X <= hx1 and pos.Z > hz then
+			return false
+		end
+	end
+	return true
+end
+
 return Arena

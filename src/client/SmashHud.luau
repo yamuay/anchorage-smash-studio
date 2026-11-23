@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local Arena = require(Shared.Arena)
 
 local UI = require(script.Parent.UI)
 local CombatMotion = require(script.Parent.CombatMotion)
@@ -35,8 +36,23 @@ local lastGestureAt = -math.huge
 local moveLabel, moveToken = nil, 0 -- 技の名前・コンビネーションの名前を出すラベル
 local accumulator = 0
 
+-- TOWN-002: 街のモンコン（リングなしで戦う）。サーバーが属性 StreetReady を付ける
+local function isStreet()
+	return player:GetAttribute("StreetReady") == true
+end
+
 local function isReady()
+	if isStreet() then
+		return true
+	end
 	return state ~= nil and state.ready ~= nil and state.ready[tostring(player.UserId)] == true
+end
+
+-- TOWN-002: 街の中か（どこでもモンコンを着けられる）
+local function inTown()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp ~= nil and Arena.inTown(hrp.Position)
 end
 
 local function isNearRing()
@@ -79,7 +95,9 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
-	if text == nil and state ~= nil and isNearRing() then
+	if text == nil and state ~= nil and inTown() then
+		text = Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す
+	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
@@ -103,13 +121,14 @@ local function refresh()
 		return
 	end
 	refreshCombat()
-	local show = state ~= nil and ClientState.mode == "lobby" and isNearRing()
+	local town = inTown()
+	local show = state ~= nil and ClientState.mode == "lobby" and (isNearRing() or town or isStreet())
 	panel.Visible = show
 	if not show then
 		return
 	end
 	local ready = isReady()
-	countLabel.Visible = not ready
+	countLabel.Visible = not ready and not town -- 「ようい できた 人」はジムの試合の人数なので、街では出さない
 	countLabel.Text = string.format(S.TEXT.count, typeof(state.readyCount) == "number" and state.readyCount or 0)
 	-- 着ける前: 下の中央に緑のボタン。着けたあと: 左上の小さな「やめる」（試合の画面をふさがない）
 	if ready then

@@ -25,6 +25,7 @@ local active = false
 local stateProvider = nil -- () -> table。SmashState に足す項目（phase・endsAt など）
 local joinGate = nil -- (player) -> boolean, string?。モンコンを「着ける」前の確認（試合の人数・観戦中）
 local readyListeners = {} -- 着け外しが変わったとき呼ぶ関数
+local streetHandler = nil -- TOWN-002: (player) -> boolean。街の中なら StreetFightService が受けて true を返す（ジムのモンコンは着けない）
 
 -- リング中心（Roblox の studs）。図面ベースのジムが遊ぶ場所なら図面のリング、そうでなければ Cluster 版（Arena が決める）
 local function ringCenter()
@@ -98,7 +99,24 @@ function FightReadyService.isReady(player)
 end
 
 -- P1-SMASH-002/003 からも使う（リングアウト・ストック 0 などで外す）
+-- TOWN-002: 街のモンコン（StreetReady）を着けている人・街の中にいる人は、ジムのモンコン（試合）を着けられない
+-- （街の入口はリングから受け付けの距離の内側にあるので、距離だけでは分けられない・Codex PR #35 P1）
+local function streetBlocked(player)
+	if typeof(player) ~= "Instance" then
+		return false -- コーチダミー（代役の表）
+	end
+	if player:GetAttribute("StreetReady") == true then
+		return true
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp ~= nil and Arena.inTown(hrp.Position)
+end
+
 function FightReadyService.setReady(player, value)
+	if value and typeof(player) == "Instance" and player:GetAttribute("StreetReady") == true then
+		return -- 最後の守り: どの経路からでも、街のモンコンのままジムのモンコンにはしない
+	end
 	local newValue = value and true or nil
 	if ready[player] == newValue then
 		return
@@ -120,6 +138,10 @@ end
 
 function FightReadyService.setJoinGate(fn)
 	joinGate = fn
+end
+
+function FightReadyService.setStreetHandler(fn)
+	streetHandler = fn
 end
 
 function FightReadyService.onReadyChanged(fn)
@@ -157,6 +179,9 @@ end
 
 -- Prompt・HUD の両方から呼ばれる
 local function toggle(player)
+	if streetHandler and streetHandler(player) then
+		return -- TOWN-002: 街の中（リングなしで戦う）。StreetFightService が受けた
+	end
 	local now = os.clock()
 	if lastToggle[player] and now - lastToggle[player] < S.READY_TOGGLE_INTERVAL then
 		return
@@ -194,6 +219,10 @@ function FightReadyService.request(player, value)
 	end
 	if ready[player] then
 		return true
+	end
+	if streetBlocked(player) then
+		notice(player, Config.FUKUOKA_TOWN.TEXT.street_no_match) -- 結果の画面の「もういちど」でも、街からは試合に入らない
+		return false
 	end
 	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
 		notice(player, S.TEXT.notice_far)

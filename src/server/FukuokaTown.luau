@@ -4,6 +4,7 @@
 -- 建物はすべて自分で作った簡単な形（箱・円柱・玉）。実在の店・会社の名前やロゴは使わない。看板は地名だけ（小 5 までに習う漢字とひらがな）。
 -- モバイル配慮: 部品は Anchored・影なし（大きな目印だけ影あり）・光源なし。数は Model の属性 PartCount に入れる。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -211,6 +212,17 @@ function FukuokaTown.build(parent)
 	model.Name = "FukuokaTown"
 	model:SetAttribute("OriginX", ox)
 	model:SetAttribute("OriginZ", oz)
+	-- TOWN-002: 街の範囲（リングなしで戦える場所・Arena.inTown）。見えない壁の内側ぜんぶ（浜辺・海も）から、
+	-- ホール（扉の前の床）とジムを除く。ホールは x が HallMinX〜HallMaxX で、z が TownHallZ より手前（ジムの側）
+	local front = Config.FUKUOKA_TOWN.STREET and Config.FUKUOKA_TOWN.STREET.ZONE_FRONT or 1
+	Workspace:SetAttribute("TownMinX", ox + LAND.x0 - 2)
+	Workspace:SetAttribute("TownMaxX", ox + LAND.x1 + 2)
+	Workspace:SetAttribute("TownMinZ", oz - LAND.z1 - 3)
+	Workspace:SetAttribute("TownMaxZ", oz + 12) -- 海側の見えない壁（街の座標 z = -11）まで
+	Workspace:SetAttribute("HallMinX", ox + hall.x0 - 1)
+	local gymEast = origin.X + GymPlan.planVector(11.2, 0, 0).X - ox -- ジムの東のはし（斜めのガラス壁の外・図面 X 10.99）。ホールより東に出ている
+	Workspace:SetAttribute("HallMaxX", ox + math.max(hall.x1, gymEast) + 1)
+	Workspace:SetAttribute("TownHallZ", oz - front)
 
 	local ground = K.folder(model, "Ground")
 	buildLand(K, ground)

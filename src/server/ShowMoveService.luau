@@ -58,7 +58,7 @@ local function canShow(player)
 	if player.Parent ~= Players then
 		return false, nil
 	end
-	if FightReadyService.isReady(player) or SmashMatchService.isInMatch(player) then
+	if FightReadyService.isReady(player) or player:GetAttribute("StreetReady") == true or SmashMatchService.isInMatch(player) then -- TOWN-002: 街のモンコンの間も見せない
 		return false, Config.SMASH.TEXT.notice_busy
 	end
 	local char = player.Character
