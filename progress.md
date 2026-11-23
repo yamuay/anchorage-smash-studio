@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## v2 モデル（リング・サンドバッグ・フレーム）を Roblox に持ち込み — Claude 2026-11-23
+
+> オーナー承認「アップロードしてよいです」（2026-11-23 12:41 JST）。ブランチ `claude/blender-gym`（PR #21）。
+
+- **アップロード**: `assets/blender/export_v2_props.py` で役割ごとにまとめて FBX に書き出し（リング 8・サンドバッグ 3・フレーム 4 メッシュ）、Open Cloud（assetType Model）で 3 つ。審査 Approved。ID は `assets/manifest.json`・`assets/studio/build_gym_props.luau`。
+- **Studio**: `ReplicatedStorage.Assets.GymProps` の ring・sandbag・sandbag_frame を v2 に入れ替え、材質を割り当て。`save_place` version **99**・名前を `SMASH STUDIO v0.1 r99` に更新（200）。
+- **コード**: v2 は最終の大きさなので `GymPlan.PROPS` のリングとフレームの `scaleXZ` を外した。**注意: place は保存済みなので、この PR が main に入るまで、main のコードで Play するとリングとフレームが二重に伸びる。**
+- **PASS**: `rojo build`。Studio MCP ソロ Play: マット 22.0 studs に FightFloor・当たりあり、リングの上に立てる、コーチと練習が始まる、サンドバッグが技で揺れる（0.43 rad）。画面の三角形 約 3.8 万（前 3.1 万）・ドローコール 75（前 56）・パーツ 316（前 327）。
+- **NOT RUN**: スマホ実機の FPS・2 人以上。
+
 ## Blender に今のジムを反映・モデルの作り込み（v2）— Claude 2026-11-23
 
 > オーナー「Blender のオブジェクトが更新されていないようですが」「進めてください。Blender でもっとリアルにブラッシュアップして」（2026-11-23 12:26 JST）。ブランチ `claude/blender-gym`。
