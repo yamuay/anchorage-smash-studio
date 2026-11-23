@@ -92,8 +92,7 @@
       "Read(/.env)",
       "Read(/.env.*)",
       "Edit(/.env)",
-      "Edit(/.env.*)",
-      "Edit(/docs/SPEC.md)"
+      "Edit(/.env.*)"
     ]
   },
   "hooks": {
