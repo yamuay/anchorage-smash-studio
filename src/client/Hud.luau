@@ -2,6 +2,7 @@
 -- 旧ロビー・シャドー・パワーバッグ・入場は 2026-11-19 に撤去した（20 秒チュートリアル・ビーム・入場の招待・「ロビーへ」もなくなった）。
 -- 対戦の画面は SmashHud・SmashResult・SmashCamera。
 local Players = game:GetService("Players")
+local SocialService = game:GetService("SocialService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -17,6 +18,8 @@ local Hud = {}
 
 local bottomBar, helpButton, reportButton, reportPanel, helpPanel, toast
 local showButton, showPanel -- P1-MOTION-003: 見せる技
+local inviteButton -- FRIEND-001: 友だちをよぶ（Config.FRIENDS.ENABLED のときだけ作る）
+local lastInvite = -math.huge
 local notifyPanel -- P0-SAFETY-003: スタッフに知らせる（Config.REPORT_NOTIFY.ENABLED のときだけ作る）
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
@@ -74,6 +77,31 @@ local function build()
 		reportPanel.Visible = false
 		helpPanel.Visible = false
 	end)
+	-- FRIEND-001: 友だちをよぶ。Roblox 公式のさそう画面を開くだけ（相手えらびと送信は Roblox の画面の中。ここでは名前も相手も受け取らない）
+	local friendsUi = Config.FRIENDS
+	if friendsUi ~= nil and friendsUi.ENABLED == true then
+		inviteButton = sideButton(friendsUi.button, 5, UI.colors.green, function()
+			local now = os.clock()
+			if now - lastInvite < friendsUi.INTERVAL then
+				return
+			end
+			lastInvite = now
+			showPanel.Visible = false
+			task.spawn(function()
+				local lp = Players.LocalPlayer
+				local ok, can = pcall(function()
+					return SocialService:CanSendGameInviteAsync(lp)
+				end)
+				if ok and can == true then
+					pcall(function()
+						SocialService:PromptGameInvite(lp)
+					end)
+				else
+					Hud.notice(friendsUi.cannot)
+				end
+			end)
+		end)
+	end
 	-- 画面の左に寄せる（まん中と右は空けて、自分のキャラクターが見えるように）。幅 340・高さ 300 まで
 	showPanel = UI.frame(UI.gui, UDim2.new(0.44, 0, 0.82, 0), UDim2.new(0, 10, 0.5, 0), UI.colors.panel, { anchor = Vector2.new(0, 0.5), radius = 16, transparency = 0.05 })
 	local showLimit = Instance.new("UISizeConstraint")
@@ -218,6 +246,9 @@ local function applyMode()
 	helpButton.Visible = (mode == "lobby") and not fighting
 	reportButton.Visible = (mode == "lobby")
 	showButton.Visible = (mode == "lobby") and not fighting
+	if inviteButton then
+		inviteButton.Visible = (mode == "lobby") and not fighting
+	end
 	if mode ~= "lobby" or fighting then
 		showPanel.Visible = false -- モンコンを着けたら（試合に入ったら）閉じる
 	end
