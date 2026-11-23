@@ -229,6 +229,15 @@ Config.FUKUOKA_TOWN = {
 	},
 }
 
+-- FRIEND-001: 「友だちをよぶ」（FR-3.3）。Roblox 公式のさそう画面（SocialService:PromptGameInvite）を開くだけ。
+-- 相手を選ぶのも、さそいを送るのも Roblox の画面の中（このゲームは名前・相手・文面を受け取らない・保存しない・サーバーへ送らない）
+Config.FRIENDS = {
+	ENABLED = true,
+	button = "友だちをよぶ", -- 右上の小さなボタン
+	cannot = "今は友だちをよべないよ", -- Roblox の設定などで、さそえないとき
+	INTERVAL = 3, -- 連打しても 3 秒に 1 回だけ開く
+}
+
 -- P1-MOTION-001: 打撃の入力（docs/COMBAT_MOTION_PLAY.md）。スマホは画面のボタン、パソコンはキー（J・K・L／Z・X・C）と左クリック
 Config.INPUT = {
 	CLICK_JAB = true, -- 左クリックでジャブ／パンチ（画面のボタンの上でないとき）

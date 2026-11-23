@@ -14,6 +14,17 @@
 - **PASS**: `rojo build`（7.7.1・Linux）、`python scripts/check-kids-kanji.py`、`python .claude/hooks/test_guard.py`。
 - **NOT RUN**: Studio の Play（音が鳴るか・重なり・音量）・2 人以上・スマホ実機。音の番号が入ってから。
 - **人間が Play で見る 5 項目**: (1) 技を出すと「ひゅっ」、当たると「ぽこっ／どんっ」が 1 回ずつ鳴る。(2) 試合のはじまりにゴング、終わりにファンファーレ。(3) BGM が小さく流れ、つなぎ目が気にならない。(4) 「遊び方」の「音：OFF」で全部止まり、「音：ON」で戻る。(5) ほかの人の音が、遠いと小さい。
+## FRIEND-001 「友だちをよぶ」ボタン（Roblox 公式のさそう画面）— Claude 2026-11-23
+
+> オーナー「おすすめで進めてください」（2026-11-23 21:00 JST。人気の格闘ゲームと比べて足りない機能の 2 番）。ブランチ `claude/friends-001`（main から・クラウドで作業）。
+
+- **入れたもの**: 右上の小さなボタンの 5 つ目「友だちをよぶ」（`src/client/Hud.luau`・`Config.FRIENDS`）。押すと Roblox 公式のさそう画面（`SocialService:PromptGameInvite`）が開く。相手を選ぶのも送るのも Roblox の画面の中で、このゲームは名前・相手・文面を受け取らない・保存しない・サーバーへ送らない。さそえないとき（`CanSendGameInviteAsync` が false・失敗）は「今は友だちをよべないよ」と出す。モンコンを着けている間は出さない。連打は 3 秒に 1 回。
+- **サーバーは変えていない**。新しい通信・保存も無い。凍結値（§8-SMASH）に関係しない。
+- **オーナーの操作（まだ）**: Creator Hub で「プライベートサーバー」を許可して無料（0 Robux）にする（`docs/PUBLISH_CHECKLIST.md` 2 章の 8）。今どうなっているかは Claude からは見えていない。
+- **文書**: `docs/SPEC.md` FR-3.3 に feature id を記入。`docs/SAFETY_MATRIX.md` に行を追加（判定は空）。
+- **PASS**: `rojo build`（7.7.1・Linux）、`python scripts/check-kids-kanji.py`、`python .claude/hooks/test_guard.py`。
+- **NOT RUN**: Studio の Play（Studio ではさそう画面が出ないことがある）・公開中のゲームでの確認・スマホ実機。
+- **人間が Play で見る 5 項目**: (1) 右上に「友だちをよぶ」が出て、ほかの 4 つのボタンと重ならない（スマホの横向きでも）。(2) 押すと Roblox のさそう画面が開く。(3) 友だちに届いたさそいから同じサーバーに入れる。(4) モンコンを着けている間はボタンが消える。(5) さそえないアカウントでは「今は友だちをよべないよ」と出る。
 
 ## P0-SAFETY-003 「スタッフに知らせる」を ON に（Codex の指摘を反映）— Claude 2026-11-23
 
