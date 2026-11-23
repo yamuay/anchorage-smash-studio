@@ -912,7 +912,7 @@ def build_dazaifu(m, g):
 
     ax, az = polar(63, 225)
     bx, bz = polar(49.6, 225)
-    steps((ax, 0, az), (bx, STEP, bz), 6, 10)
+    steps((ax, 0, az), (bx, STEP, bz), 6, 20)  # 段を細かくして、当たりの坂の板とのずれを小さくする（最大 0.125 studs）
     STAIR = 250
     start_r = R[1] + 4.2
     for k in range(1, len(R)):
@@ -920,7 +920,7 @@ def build_dazaifu(m, g):
         x0, z0 = polar(start_r, STAIR)
         x1, z1 = polar(end_r, STAIR)
         m.base = k * STEP
-        steps((x0, k * STEP, z0), (x1, (k + 1) * STEP, z1), 5, 10)
+        steps((x0, k * STEP, z0), (x1, (k + 1) * STEP, z1), 5, 20)
         for s in (-2.6, 2.6):
             sa = math.radians(STAIR)
             px, pz = x0 - s * math.sin(sa), z0 + s * math.cos(sa)

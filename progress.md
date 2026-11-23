@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-001（つづき 3）宝満山の石段を細かく — Claude 2026-11-23
+
+> オーナーが Studio と Blender を開いた（2026-11-23 15:56 JST）。ブランチ `claude/town-stairs`（PR #29 のブランチの上に重ねた。作業フォルダに `anchorage_gym.blend` の未コミットの変更があり、既存ブランチへの切り替えが guard で止められたため）。
+
+- **変更ファイル**: `assets/blender/build_fukuoka_town.py`（石段を 1 段あたり 10 → 20 に）、`assets/meshes/town/town_dazaifuhoman.fbx`、`assets/blender/fukuoka_town.blend`、`assets/studio/build_fukuoka_town.luau`（ID を v2 に）、`assets/manifest.json`。
+- **アップロード**: 太宰府・宝満山の 1 つだけ、Open Cloud（assetType Model）で再アップロード。ID 122279538760492・審査 Approved（v1 は 89289935671880）。三角形 19,989（前 19,269）。
+- **Studio**: `ReplicatedStorage.Assets.FukuokaTown` を作り直し、`save_place` version **111**。名前は変えていない（体験名・プレース名とも「SMASH STUDIO」のまま・新しいルール）。
+- **PASS**: Blender 5.3（MCP）で書き出し。Studio（Edit）に一時的に組み立てて確認し、削除した。Rojo が同期していなかったので、PR #29 の変更は複製したスクリプトに当ててから組み立てた。結果: 車・街灯・ベンチ・木の幹・ヤシの幹に当たる。扉から広場・大通り・川の 2 つの橋・太宰府の参道は、人の大きさの箱が何にも当たらずに通る。石段の上向きの段差は最大 0.44 studs・頭の上に当たるものなし。画面キャプチャで石段が細かくなったことを確認。
+- **NOT RUN**: Studio の Play（保存先・テストアカウントの条件が未確認）・スマホ実機・2 人以上。
+- **注意**: place には PR #29 と同じ街の見た目（v2 の石段）が入った。PR #29 とこの PR が main に入るまでは、main のコードでも見た目は v2 の石段になる（当たりの坂の板は同じなので、遊びには影響しない）。
+
 ## TOWN-001（つづき 2）車・街灯・ベンチ・木の幹に当たり判定 — Claude 2026-11-23
 
 > PR #25 のあとの改善（オーナー「再開して」2026-11-23 15:30 JST・コーディネーター経由で、残りの当たり判定と石段の改善を続けてよい）。ブランチ `claude/town-colliders`（main から）。
