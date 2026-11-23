@@ -26,6 +26,11 @@ Config.LIGHTING = {
 	ATMOSPHERE_DECAY = Color3.fromRGB(120, 130, 145),
 	ATMOSPHERE_GLARE = 0,
 	ATMOSPHERE_HAZE = 0.5,
+	-- GYM-102: 室内の写真のような仕上げ（明るさは保つ。子どもが見やすいことを優先し、強い効果はかけない）
+	SHADOW_SOFTNESS = 0.35, -- 影のふちを少しやわらかく
+	EXPOSURE = 0.1, -- 全体を少しだけ明るく
+	COLOR_CORRECTION = { BRIGHTNESS = 0.02, CONTRAST = 0.1, SATURATION = 0.08, TINT = Color3.fromRGB(255, 252, 246) }, -- わずかに暖かい室内灯
+	BLOOM = { INTENSITY = 0.35, SIZE = 24, THRESHOLD = 1.6 }, -- 照明の器具だけが少し光る（白い床が白飛びしない）
 }
 
 
