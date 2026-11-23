@@ -88,7 +88,8 @@ local function send(reasonId)
 		return "failed"
 	end
 	if result.StatusCode == 429 then
-		pausedUntil = os.clock() + retryAfterSeconds(result)
+		-- 同時に送った別の応答の待ち時間より短くしない（長いほうを守る）
+		pausedUntil = math.max(pausedUntil, os.clock() + retryAfterSeconds(result))
 		logFailure("送りすぎ", 429)
 		return "failed"
 	end
@@ -124,11 +125,12 @@ local function onReport(player, reasonId)
 			table.remove(serverTimes, i)
 		end
 	end
-	if #serverTimes >= C.SERVER_MAX_PER_HOUR or now < pausedUntil or inFlight >= C.MAX_IN_FLIGHT then
+	-- 送っている途中の分も 1 時間の枠に入れる（同時に通って上限を超えないように）
+	if #serverTimes + inFlight >= C.SERVER_MAX_PER_HOUR or now < pausedUntil or inFlight >= C.MAX_IN_FLIGHT then
 		notice(player, C.text_failed) -- 今は送れない（Roblox の Report へ案内する）
 		return
 	end
-	lastSent[userId] = now -- 待っているあいだの連打も止める（送れなかったら、すぐ下で戻す）
+	lastSent[userId] = now -- 送れても送れなくても、次に押せるのは C.PLAYER_INTERVAL 秒後（失敗のくり返しで連打できないように）
 	inFlight += 1
 	notice(player, C.text_sending)
 	local outcome = send(reasonId)
@@ -138,7 +140,7 @@ local function onReport(player, reasonId)
 		table.insert(serverTimes, os.clock())
 		notice(player, C.text_sent)
 	else
-		lastSent[userId] = nil -- 送れなかった分は数えない（Slack が直ったら、また送れる）
+		-- 送れなかった分は回数に数えない（C.PLAYER_INTERVAL 秒たてば、また押せる）
 		notice(player, C.text_failed)
 	end
 end
