@@ -143,14 +143,19 @@ GymPlan.COLUMNS = { { 9.0, 7.5 } }
 -- x, y = 図面座標（m）。h = 取り付け高さ（m・既定 0）。yaw = 度。上から見て、プロップの東向きの軸が南へ回る向きを正とする。
 -- solid = true のとき当たりあり（箱形のメッシュ。見た目と同じ形）。confidence: vector（図面）／elevation（展開図）／label（ラベル由来 ±0.3m）
 GymPlan.PROPS = {
-	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: 水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）
+	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: true なら水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）。数ならその倍率
 	-- サンドバッグ: 図面の円 4 つ。2 本ずつが 1 つの H 形フレーム（向きはバッグ同士を結ぶ線＝東から南へ約 20°）
-	{ prop = "sandbag_frame", x = 7.62, y = 3.28, yaw = 20.3, confidence = "label" },
-	{ prop = "sandbag_frame", x = 7.975, y = 5.145, yaw = 20.3, confidence = "label" },
-	{ prop = "sandbag", x = 6.73, y = 2.95, confidence = "label" },
-	{ prop = "sandbag", x = 8.51, y = 3.61, confidence = "label" },
-	{ prop = "sandbag", x = 7.11, y = 4.83, confidence = "label" },
-	{ prop = "sandbag", x = 8.84, y = 5.46, confidence = "label" },
+	-- scaleXZ = 1.3: 梁を長くして柱を外へ（柱は中心から 1.25m → 約 1.62m）。図面のバッグの間隔（1.9m＝中心から 0.95m）だと、
+	-- もとのフレームでは柱とバッグのすき間が 4cm しかなく、揺れると柱にめり込む。柱とバッグのすき間を約 0.4m にする
+	{ prop = "sandbag_frame", x = 7.62, y = 3.28, yaw = 20.3, scaleXZ = 1.3, confidence = "label" },
+	{ prop = "sandbag_frame", x = 7.975, y = 5.145, yaw = 20.3, scaleXZ = 1.3, confidence = "label" },
+	-- around = そのバッグを吊るすフレームの中心（図面座標）。GYM-101 で水平を √2 倍にしたとき、バッグの位置だけが広がって
+	-- フレームの柱（中心から約 1.2m）と重なった（オーナーの指摘 2026-11-23）。フレームは等倍なので、バッグは
+	-- 「フレームの中心（倍率あり）＋図面どおりの間隔（倍率なし・中心から 0.95m）」に置く
+	{ prop = "sandbag", x = 6.73, y = 2.95, around = { 7.62, 3.28 }, confidence = "label" },
+	{ prop = "sandbag", x = 8.51, y = 3.61, around = { 7.62, 3.28 }, confidence = "label" },
+	{ prop = "sandbag", x = 7.11, y = 4.83, around = { 7.975, 5.145 }, confidence = "label" },
+	{ prop = "sandbag", x = 8.84, y = 5.46, around = { 7.975, 5.145 }, confidence = "label" },
 	-- 西壁の鉄の棚（リングの真後ろ・壁に接する）
 	{ prop = "wall_rack", x = 0.625, y = 3.65, confidence = "elevation" },
 	-- 鏡: 西壁（Y 5.7〜9.75）と、ストレッチの南の仕切り（Y=10.19 の面）

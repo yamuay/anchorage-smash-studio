@@ -125,6 +125,8 @@ local function buildSpectatorSeat(parent)
 	Instance.new("UICorner", label).CornerRadius = UDim.new(0, 12)
 end
 
+local bags = {} -- 揺らせるサンドバッグ: { position = 吊るしてある位置（床の中心）, hitBy = function(player) }
+
 -- サンドバッグ 1 本を「たたくと揺れる」ようにする。揺れは鎖の上端を軸にした減衰振動（サーバーが Pivot を動かす）
 local function makeSwingable(model)
 	local bag = model:FindFirstChild("Bag", true) -- FBX の読み込みで段が挟まっても見つかるように再帰で探す
@@ -224,28 +226,58 @@ local function makeSwingable(model)
 		end)
 	end
 
-	prompt.Triggered:Connect(function(player)
+	-- たたかれた（「たたく」ボタン・モンコンを着けた人の技）。位置はサーバーが見ているキャラの位置。戻り値: 揺らしたか
+	local function hitBy(player)
 		local now = os.clock()
 		if lastHit[player] and now - lastHit[player] < HIT_COOLDOWN then
-			return
+			return false
 		end
-		lastHit[player] = now
 		local char = player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if not hrp then
-			return
+			return false
 		end
-		local d = bag.Position - hrp.Position
+		lastHit[player] = now
+		local d = base.Position - hrp.Position
 		local dir = Vector3.new(d.X, 0, d.Z)
 		dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
 		swing(dir)
 		popWord()
 		sparks:Emit(10)
-	end)
+		return true
+	end
+
+	prompt.Triggered:Connect(hitBy)
+	table.insert(bags, { position = base.Position, hitBy = hitBy })
+end
+
+-- モンコンを着けた人の技がサンドバッグに届いたら揺らす（SmashCombatService が、技が当たる瞬間に呼ぶ）。
+-- 判定はサーバーだけ: サーバーが見ているキャラの位置と向きで、届く距離（reach・studs）と正面の向き（coneDot）を確かめる。
+-- 見た目だけ（ゲージ・ストック・試合には関係しない）。戻り値: 揺らした本数
+function GymArena.strikeBags(player, reach, coneDot)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return 0
+	end
+	local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+	local count = 0
+	for _, entry in ipairs(bags) do
+		local d = entry.position - hrp.Position
+		local flat = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude <= reach and math.abs(d.Y) <= 6 and (flat.Magnitude < 0.5 or flat.Unit:Dot(look) >= coneDot) then
+			if entry.hitBy(player) then
+				count += 1
+			end
+		end
+	end
+	return count
 end
 
 -- parent: SmashWorld。propsFolder: GymProps の Folder（GymProps.build の戻り値・無ければ nil）
 function GymArena.build(parent, propsFolder)
+	table.clear(bags)
 	if propsFolder then
 		for _, m in ipairs(propsFolder:GetChildren()) do
 			if m.Name:find("^sandbag_%d") then
