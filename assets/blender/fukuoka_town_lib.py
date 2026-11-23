@@ -301,8 +301,9 @@ def slab_between(m, a, b, width, thick, col, top=None):
     m.poly([tuple(p[2]), tuple(p[3]), tuple(p[3] + dn), tuple(p[2] + dn)], col, tuple(d))
 
 
-def gable(m, cx, cz, y0, w, d, h, col, ridge="x", wall=None, sag=0.0, thick=0.25, n=1):
-    """切妻の屋根。w = x の幅・d = z の奥行き・h = 高さ。sag > 0 で、軒がそる（和風）。妻の三角は wall の色"""
+def gable(m, cx, cz, y0, w, d, h, col, ridge="x", wall=None, sag=0.0, thick=0.25, n=1, tile=None):
+    """切妻の屋根。w = x の幅・d = z の奥行き・h = 高さ。sag > 0 で、軒がそる（和風）。妻の三角は wall の色。
+    tile: 屋根の面に貼る質感（TOWN-003。瓦なら "kawara"。色は col と掛け合わせる）"""
     N = max(1, n if sag <= 0 else max(n, 4))
 
     def prof(t):  # t: 0 = 軒・1 = 棟。戻り値 = (外からの距離の割合, 高さ)
@@ -322,7 +323,11 @@ def gable(m, cx, cz, y0, w, d, h, col, ridge="x", wall=None, sag=0.0, thick=0.25
             t0, y_0 = prof(i / N)
             t1, y_1 = prof((i + 1) / N)
             a0, a1 = side * half_span * (1 - t0), side * half_span * (1 - t1)
-            m.poly([P(-half_len, a0, y0 + y_0), P(half_len, a0, y0 + y_0), P(half_len, a1, y0 + y_1), P(-half_len, a1, y0 + y_1)], col, O(side), sag > 0)
+            quad = [P(-half_len, a0, y0 + y_0), P(half_len, a0, y0 + y_0), P(half_len, a1, y0 + y_1), P(-half_len, a1, y0 + y_1)]
+            if tile:
+                tquad(m, quad[0], quad[1], quad[2], quad[3], tile, 2.0, 1.6, col, O(side), sag > 0)
+            else:
+                m.poly(quad, col, O(side), sag > 0)
             # 屋根の厚み（軒の下の面）
             m.poly([P(-half_len, a0, y0 + y_0 - thick), P(half_len, a0, y0 + y_0 - thick), P(half_len, a1, y0 + y_1 - thick), P(-half_len, a1, y0 + y_1 - thick)], shade(col, 0.7), (0, -1, 0))
         # 軒先の小口
@@ -604,16 +609,23 @@ def building_real(m, cx, cz, w, d, h, col=(255, 255, 255), kind="apartment", see
     box(m, cx - 1.2, cx + 1.2, g - 0.15 if g else 1.1, (g if g else 1.25), z0 - 0.8, z0, (236, 236, 232))
 
 
-def house(m, cx, cz, w, d, h, col, roof=(74, 72, 78), seed=0, old=False):
-    """家（壁・瓦の屋根・戸と窓）。old = 古い町なみ（白い壁・木の腰板・そった屋根）"""
+def house(m, cx, cz, w, d, h, col, roof=(74, 72, 78), seed=0, old=False, real=False):
+    """家（壁・瓦の屋根・戸と窓）。old = 古い町なみ（白い壁・木の腰板・そった屋根）。
+    real = True（TOWN-003）: 壁に質感（古い町なみはしっくいと木の柱・ふつうの家はコンクリートの壁）・屋根に瓦の質感"""
     rnd = random.Random(seed * 17 + int(cx * 5) + int(cz * 11))
     wall_h = h * 0.62
     x0, x1, z0, z1 = cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2
-    box(m, x0, x1, 0, wall_h, z0, z1, col)
-    if old:
+    if real:
+        tbox(m, x0, x1, 0, wall_h, z0, z1, "plaster" if old else "concrete", 3.2 if old else 4.0, wall_h, col, top=None)
+    else:
+        box(m, x0, x1, 0, wall_h, z0, z1, col)
+    if old and not real:
         box(m, x0 - 0.05, x1 + 0.05, 0, 0.8, z0 - 0.05, z1 + 0.05, (110, 84, 64))
     ridge = "x" if w >= d else "z"
-    gable(m, cx, cz, wall_h, w + 1.0, d + 1.0, h - wall_h + 0.5, roof, ridge=ridge, wall=col, sag=0.25 if old else 0.0)
+    # 瓦の質感は暗い灰色なので、色のついた屋根は明るめに掛け合わせる
+    roof_col = tuple(min(255, c * 1.9) for c in roof) if real else roof
+    gable(m, cx, cz, wall_h, w + 1.0, d + 1.0, h - wall_h + 0.5, roof_col, ridge=ridge, wall=col, sag=0.25 if old else 0.0,
+          tile="kawara" if real else None)
     m.ao = False
     win = (240, 222, 160) if rnd.random() < 0.35 else (110, 150, 186)
     m.poly([(cx - 0.45, 0, z0 - 0.07), (cx + 0.45, 0, z0 - 0.07), (cx + 0.45, 1.3, z0 - 0.07), (cx - 0.45, 1.3, z0 - 0.07)], (96, 70, 54), (0, 0, -1))

@@ -56,14 +56,18 @@ ROOFS = [(120, 130, 146), (190, 96, 84), (96, 140, 120), (150, 150, 156), (84, 1
 OLD_ROOFS = [(74, 72, 78), (92, 84, 80)]
 
 
-def fill_buildings(m, g, area, suffix, kind="building"):
+def fill_buildings(m, g, area, suffix, kind="building", real=True):
+    """ふつうの建物を並べる。real = True（TOWN-003）: 質感つき（ビルは building_real・家は壁と瓦に質感）"""
     for i, r in enumerate(rows(area, suffix)):
         if kind == "building" and r["sy"] >= 4.6:
-            building(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, glass=g)
+            if real:
+                building_real(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], kind=("apartment", "office", "stone")[i % 3], seed=i)
+            else:
+                building(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, glass=g)
         elif kind == "old":
-            house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=OLD_ROOFS[i % 2], seed=i, old=True)
+            house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=OLD_ROOFS[i % 2], seed=i, old=True, real=real)
         else:
-            house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i)
+            house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, real=real)
         m.mark()
 
 
@@ -99,14 +103,14 @@ def build_ground(m, g):
     m.ao = False
     roads = [(-5, 5, 30, 150), (-165, 146, 34, 42), (-165, 92, 100, 108), (-112, -104, 42, 135), (72, 80, 14, 135), (-5, 60, 142, 150)]
     for (x0, x1, z0, z1) in roads:
-        plane(m, x0, x1, z0, z1, 0.06, ASPHALT)
+        tplane(m, x0, x1, z0, z1, 0.06, "asphalt", 6, (236, 236, 240))  # TOWN-003: アスファルトの質感
         # 歩道のふち（道の両わきの明るい帯）
         if x1 - x0 > z1 - z0:
-            plane(m, x0, x1, z0 - 0.9, z0, 0.05, (200, 198, 190))
-            plane(m, x0, x1, z1, z1 + 0.9, 0.05, (200, 198, 190))
+            tplane(m, x0, x1, z0 - 0.9, z0, 0.05, "paving", 3)
+            tplane(m, x0, x1, z1, z1 + 0.9, 0.05, "paving", 3)
         else:
-            plane(m, x0 - 0.9, x0, z0, z1, 0.05, (200, 198, 190))
-            plane(m, x1, x1 + 0.9, z0, z1, 0.05, (200, 198, 190))
+            tplane(m, x0 - 0.9, x0, z0, z1, 0.05, "paving", 3)
+            tplane(m, x1, x1 + 0.9, z0, z1, 0.05, "paving", 3)
 
     def on_other(x, z, me):
         return any(r is not me and r[0] - 1 <= x <= r[1] + 1 and r[2] - 1 <= z <= r[3] + 1 for r in roads)
@@ -352,7 +356,8 @@ def pagoda(m, cx, cz):
 
 def build_hakata(m, g):
     # 駅（正面は +x）。ガラスの正面・大きな時計・ひさし・屋上の庭
-    box(m, -160, -146, 0, 12, 78, 126, (234, 228, 216), top=(170, 174, 180))
+    tbox(m, -160, -146, 0, 12, 78, 126, "concrete", 4.0, 3.0, (240, 236, 228), top="rooftop", tcw=6, tch=6)  # TOWN-003: 質感
+    tquad(m, (-146.02, 1.2, 126), (-146.02, 1.2, 78), (-146.02, 9.8, 78), (-146.02, 9.8, 126), "glass", 4.0, 4.3, (255, 255, 255), (1, 0, 0))  # 正面の大きなガラス
     box(m, -146.1, -145.95, 10, 12, 78, 126, (64, 66, 78))
     box(m, -146.12, -145.9, 0, 1.2, 78, 126, (150, 150, 156))
     for k in range(13):
@@ -387,7 +392,8 @@ def build_hakata(m, g):
         tree(m, x, z, "round", 0.6, y0=12.4, seed=int(z))
     m.mark()
     # 高架の線路（柱・架線の柱）と白い新幹線
-    box(m, -169, -162, 2.2, 3, 46, 134, (176, 176, 180), bottom=True)
+    tbox(m, -169, -162, 2.2, 3, 46, 134, "concrete", 6, 0.8, (226, 226, 228), top="concrete", tcw=4, tch=8)
+    box(m, -169, -162, 2.15, 2.2, 46, 134, (150, 150, 154), bottom=True)
     for z in range(50, 134, 12):
         cbox(m, -165.5, z, 2.4, 2.0, 0, 2.2, (160, 160, 166))
         cyl(m, -168.6, z, 3, 6.4, 0.1, (110, 114, 122), seg=5)
@@ -413,6 +419,9 @@ def build_hakata(m, g):
     windows(g, -167.4, -163.6, 83, 105, 4.5, 5.4, col=(60, 80, 110), floor=0.9, pitch=1.4, win=(0.9, 0.55), faces="xX")
     m.mark()
     # 駅前の広場（ふん水・木・ベンチ・バスのりば）
+    m.ao = False
+    tplane(m, -146, -110, 80, 124, 0.05, "paving", 3)  # TOWN-003: 駅前のしき石
+    m.ao = True
     cyl(m, -126, 102, 0, 0.6, 3, STONE, seg=18, top=(110, 196, 236))
     cyl(m, -126, 102, 0.6, 1.6, 0.4, STONE, seg=8)
     cyl(m, -126, 102, 1.6, 1.75, 1.1, STONE, seg=12, top=(110, 196, 236))
@@ -423,13 +432,14 @@ def build_hakata(m, g):
     bench(m, -121, 108, 90)
     lamp(m, -131, 96)
     lamp(m, -131, 108)
-    box(m, -134, -118, 0, 7, 125, 133, (160, 190, 220), top=(110, 130, 150))
+    tbox(m, -134, -118, 0, 2.4, 125, 133, "shop", 4.0, 2.4, (255, 255, 255), top=None)
+    tbox(m, -134, -118, 2.4, 7, 125, 133, "glass", 4.0, 4.6, (255, 255, 255), top="rooftop", tcw=6, tch=6)
     windows(g, -134, -118, 125, 133, 2.6, 6.6, floor=1.9, pitch=1.6, win=(1.2, 1.1))
     box(m, -134.6, -117.4, 2.2, 2.5, 123.6, 125, (236, 236, 230))
     m.mark()
     # お祭りの神社（鳥居・社殿・灯ろう・かざり山）
     m.ao = False
-    plane(m, -98, -70, 44, 64, 0.05, (232, 226, 210))
+    tplane(m, -98, -70, 44, 64, 0.05, "sand", 5, (250, 244, 232))  # 境内の砂利
     plane(m, -87.5, -84.5, 44, 54, 0.07, (200, 196, 186))
     m.ao = True
     torii(m, -86, 47, 5, 5, RED, "z")
@@ -473,7 +483,7 @@ def build_hakata(m, g):
     plane(m, -140, -112, 58, 63, 0.1, (96, 190, 232))
     m.ao = True
     for (x0, x1, z0, z1, h, c) in ((-136, -126, 46, 56, 8, (214, 86, 80)), (-126, -114, 47, 55, 6, (240, 150, 150)), (-138, -128, 65, 74, 7, (244, 220, 170)), (-126, -114, 65, 73, 5, (232, 150, 96))):
-        box(m, x0, x1, 0, h, z0, z1, c, top=shade(c, 0.8))
+        tbox(m, x0, x1, 0, h, z0, z1, "concrete", 3.0, 2.4, c, top="rooftop", tcw=6, tch=6, top_col=shade(c, 0.9))
         zf = z1 if z1 < 60 else z0  # 運河の側の面
         cyl(m, (x0 + x1) / 2, zf, 0, h, (x1 - x0) * 0.32, shade(c, 1.06), seg=14, top=shade(c, 0.8))
         windows(g, x0, x1, z0, z1, 1.0, h - 0.4, col=(250, 240, 200), floor=1.7, pitch=1.7, win=(0.9, 0.9), faces="xX" + ("z" if z1 < 60 else "Z"))
@@ -519,16 +529,16 @@ def build_hakata(m, g):
     fill_buildings(m, g, "Hakata", "House", kind="house")
     # 空港（滑走路・ターミナル・管制塔・飛行機）
     m.ao = False
-    plane(m, -162, -78, 189, 201, 0.08, (92, 96, 104))
+    tplane(m, -162, -78, 189, 201, 0.08, "asphalt", 6, (200, 200, 205))
     for x in range(-152, -87, 16):
         plane(m, x - 3, x + 3, 194.6, 195.4, 0.1, LINE)
     for z in (190.2, 199.8):
         plane(m, -162, -78, z - 0.2, z + 0.2, 0.1, LINE)
     for k in range(6):
         plane(m, -160.5, -157, 190.6 + k * 1.7, 191.6 + k * 1.7, 0.1, LINE)
-    plane(m, -150, -108, 202, 212, 0.07, (150, 154, 160))
+    tplane(m, -150, -108, 202, 212, 0.07, "concrete", 6, (220, 220, 220))
     m.ao = True
-    box(m, -150, -112, 0, 5, 212, 222, (214, 226, 236), top=(190, 196, 204))
+    tbox(m, -150, -112, 0, 5, 212, 222, "glass", 4.0, 5.0, (255, 255, 255), top="rooftop", tcw=6, tch=6)
     box(g, -150.05, -111.95, 0.8, 4.2, 211.95, 212.0, (120, 170, 210))
     for k in range(13):
         box(m, -149.5 + k * 3.1, -149.3 + k * 3.1, 0, 5, 211.9, 212.0, (240, 244, 248))
@@ -593,7 +603,7 @@ def swan(m, x, z):
 def build_ohori(m, g):
     # 浜辺（砂・パラソル・ヤシ）
     m.ao = False
-    plane(m, 84, 188, 0, 14, 0.06, (238, 222, 172))
+    tplane(m, 84, 188, 0, 14, 0.06, "sand", 7)  # TOWN-003: 砂の質感
     m.ao = True
     for r in rows("OhoriMomochi", "PalmTrunk"):
         palm(m, r["x"], r["z"], r["sx"], seed=int(r["x"]))
@@ -643,7 +653,7 @@ def build_ohori(m, g):
     box(m, 148.6, 151, 3.4, 3.7, 36, 44, (236, 228, 214), bottom=True)
     m.mark()
     # 博物館（白い箱・鏡のガラスの正面・前のひろば）
-    box(m, 92, 112, 0, 4.5, 20, 30, (246, 246, 242), top=(200, 204, 210))
+    tbox(m, 92, 112, 0, 4.5, 20, 30, "concrete", 4.0, 2.2, (250, 250, 246), top="rooftop", tcw=6, tch=6)
     box(g, 94, 110, 0.4, 4.0, 19.9, 20.0, (140, 186, 214))
     for k in range(9):
         box(m, 94 + k * 2 - 0.06, 94 + k * 2 + 0.06, 0.4, 4.0, 19.84, 19.92, (236, 236, 232))
@@ -657,7 +667,7 @@ def build_ohori(m, g):
     m.ao = False
     path = (222, 206, 170)
     for (x0, x1, z0, z1) in ((93, 171, 69, 72), (93, 171, 128, 131), (93, 96, 72, 128), (168, 171, 72, 128)):
-        plane(m, x0, x1, z0, z1, 0.05, path)
+        tplane(m, x0, x1, z0, z1, 0.05, "paving", 3, (250, 240, 220))
     m.ao = True
     for (z, r) in ((86, 6.5), (100, 5), (114, 6.5)):
         cyl(m, 132, z, -2.2, -0.05, r, (150, 140, 120), seg=20, cap=False)
@@ -716,7 +726,9 @@ def build_ohori(m, g):
                 lerp = lambda u, v, t: (u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t)
                 P0, Q0, P1, Q1 = lerp(p, s2, t0), lerp(q, r, t0), lerp(p, s2, t1), lerp(q, r, t1)
                 cc = shade(c, 0.92 + 0.08 * ((j + k) % 2))
-                m.poly([(P0[0], y0 + (y1 - y0) * t0, P0[1]), (Q0[0], y0 + (y1 - y0) * t0, Q0[1]), (Q1[0], y0 + (y1 - y0) * t1, Q1[1]), (P1[0], y0 + (y1 - y0) * t1, P1[1])], cc, outs[k])
+                # TOWN-003: 石垣の質感（ます目に分けて貼る）
+                tquad(m, (P0[0], y0 + (y1 - y0) * t0, P0[1]), (Q0[0], y0 + (y1 - y0) * t0, Q0[1]), (Q1[0], y0 + (y1 - y0) * t1, Q1[1]), (P1[0], y0 + (y1 - y0) * t1, P1[1]),
+                      "stone", 3.0, 1.0, shade((255, 255, 255), 0.92 + 0.08 * ((j + k) % 2)), outs[k])
         m.poly([(p[0], y1, p[1]) for p in b], (170, 176, 150), (0, 1, 0))
 
     stone_tier(53.4, 70.6, 113.4, 132.6, 0, 3, 0.6, (150, 150, 146))
@@ -758,13 +770,9 @@ def ox(m, x, z):
 def build_dazaifu(m, g):
     # 参道（しき石）・石の鳥居・灯ろう・うめ・うしの像
     m.ao = False
-    plane(m, 15, 25, 150, 172, 0.05, (196, 192, 182))
-    for k in range(11):
-        for j in range(4):
-            if (k + j) % 2 == 0:
-                plane(m, 15.2 + j * 2.45, 17.5 + j * 2.45, 150.2 + k * 2, 152 + k * 2, 0.07, (210, 206, 196))
-    plane(m, 0, 40, 188, 244, 0.05, (230, 224, 208))
-    plane(m, 16.5, 23.5, 188.8, 222, 0.07, (200, 196, 186))
+    tplane(m, 15, 25, 150, 172, 0.05, "paving", 2.5, (226, 222, 214))  # TOWN-003: 参道のしき石
+    tplane(m, 0, 40, 188, 244, 0.05, "sand", 6, (255, 250, 240))  # 境内の砂利
+    tplane(m, 16.5, 23.5, 188.8, 222, 0.07, "paving", 2.5, (226, 222, 214))
     plane(m, 25, 58, 153.5, 159.5, 0.05, (222, 206, 170))
     m.ao = True
     torii(m, 20, 155, 7, 7, (178, 176, 170), "z", stone=True)
@@ -898,8 +906,13 @@ def build_dazaifu(m, g):
             a0, a1 = 2 * math.pi * i / SEG, 2 * math.pi * (i + 1) / SEG
             for (ya, yb, c) in ((y0, y0 + 1.6, (128, 124, 112)), (y0 + 1.6, y0 + 3.3, (140, 134, 118)), (y0 + 3.3, y1 - 0.5, (120, 128, 104)), (y1 - 0.5, y1, shade(grass, 0.82))):
                 cc = shade(c, 0.93 + 0.07 * ((i * 7 + int(ya * 3)) % 3))
-                m.poly([(cx + r * math.cos(a0), ya, cz + r * math.sin(a0)), (cx + r * math.cos(a1), ya, cz + r * math.sin(a1)),
-                        (cx + r * math.cos(a1), yb, cz + r * math.sin(a1)), (cx + r * math.cos(a0), yb, cz + r * math.sin(a0))], cc, (math.cos(a0), 0, math.sin(a0)))
+                quad = [(cx + r * math.cos(a0), ya, cz + r * math.sin(a0)), (cx + r * math.cos(a1), ya, cz + r * math.sin(a1)),
+                        (cx + r * math.cos(a1), yb, cz + r * math.sin(a1)), (cx + r * math.cos(a0), yb, cz + r * math.sin(a0))]
+                if yb - ya > 1.0:
+                    # TOWN-003: 石がきの質感（色は少し明るくして掛け合わせる）
+                    tquad(m, quad[0], quad[1], quad[2], quad[3], "stone", 4.0, yb - ya, shade(cc, 1.55), (math.cos(a0), 0, math.sin(a0)), fit=True)
+                else:
+                    m.poly(quad, cc, (math.cos(a0), 0, math.sin(a0)))
         inner = R[k + 1] - 0.2 if k + 1 < len(R) else 0
         for i in range(SEG):
             a0, a1 = 2 * math.pi * i / SEG, 2 * math.pi * (i + 1) / SEG
@@ -909,7 +922,9 @@ def build_dazaifu(m, g):
                 pts += [(cx + inner * math.cos(a1), y1, cz + inner * math.sin(a1)), (cx + inner * math.cos(a0), y1, cz + inner * math.sin(a0))]
             else:
                 pts += [(cx, y1, cz)]
-            m.poly(pts, c, (0, 1, 0))
+            tr = tile_rect("grass")  # TOWN-003: 段の上の芝の質感
+            uvs = [(tr[0], tr[1]), (tr[2], tr[1]), (tr[2], tr[3]), (tr[0], tr[3])][:len(pts)]
+            m.poly(pts, shade(c, 1.35) if k < len(R) - 1 else c, (0, 1, 0), uv=uvs if k < len(R) - 1 else None)
         m.mark()
     m.base = 0.0
     # 登り口の坂と石段（当たりの板と同じ線。見た目は段）
