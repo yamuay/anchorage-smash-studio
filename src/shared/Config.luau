@@ -229,7 +229,13 @@ Config.FUKUOKA_TOWN = {
 	},
 }
 
-<<<<<<< HEAD
+-- FRIEND-001: 「友だちをよぶ」（FR-3.3）。Roblox 公式のさそう画面（SocialService:PromptGameInvite）を開くだけ。
+-- 相手を選ぶのも、さそいを送るのも Roblox の画面の中（このゲームは名前・相手・文面を受け取らない・保存しない・サーバーへ送らない）
+Config.FRIENDS = {
+	ENABLED = true,
+	button = "友だちをよぶ", -- 右上の小さなボタン
+	cannot = "今は友だちをよべないよ", -- Roblox の設定などで、さそえないとき
+	INTERVAL = 3, -- 連打しても 3 秒に 1 回だけ開く
 -- BADGE-001: Roblox 公式のバッジ（FR-3.1）。勝ち負けに関係しない記念だけ。IDS は Creator Hub で作ったバッジの番号。
 -- 0 のものは何もしない（バッジを作る前でも、こわれずに動く）。バッジの名前・説明・絵は docs/BADGES.md
 Config.BADGES = {
@@ -239,15 +245,6 @@ Config.BADGES = {
 		town_walk = 0, -- 福岡の街に出た
 		all_moves = 0, -- 9 つの技を全部当てたことがある
 	},
-=======
--- FRIEND-001: 「友だちをよぶ」（FR-3.3）。Roblox 公式のさそう画面（SocialService:PromptGameInvite）を開くだけ。
--- 相手を選ぶのも、さそいを送るのも Roblox の画面の中（このゲームは名前・相手・文面を受け取らない・保存しない・サーバーへ送らない）
-Config.FRIENDS = {
-	ENABLED = true,
-	button = "友だちをよぶ", -- 右上の小さなボタン
-	cannot = "今は友だちをよべないよ", -- Roblox の設定などで、さそえないとき
-	INTERVAL = 3, -- 連打しても 3 秒に 1 回だけ開く
->>>>>>> origin/main
 }
 
 -- P1-MOTION-001: 打撃の入力（docs/COMBAT_MOTION_PLAY.md）。スマホは画面のボタン、パソコンはキー（J・K・L／Z・X・C）と左クリック
