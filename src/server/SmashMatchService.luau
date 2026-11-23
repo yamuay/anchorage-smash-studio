@@ -17,6 +17,7 @@ local SmashCombatService = require(script.Parent.SmashCombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
 
@@ -38,6 +39,8 @@ local rematchDeclined = {} -- [player] = true（「さんぽ」を選んだ人�
 local resultAt = 0 -- 結果を出した時刻（os.clock）
 -- P2-HILITE-001: この試合の、いちばん新しいリングアウト（サーバーが成立させたもの）。{ attacker, victim, gesture }
 local finisher = nil
+-- P2-WAZA-001: コーチのお題（1 人の練習のあいだに技を 1 つ）。{ player, gesture, done }。保存しない・できなくても何も起きない
+local challenge = nil
 local lastRematch = {} -- [player] = { again = os.clock(), leave = os.clock() }（連打の制限）
 
 local function count(set)
@@ -316,6 +319,7 @@ local function finish(token)
 	local wasPractice = practiceMode
 	local lastRingout = finisher
 	finisher = nil
+	challenge = nil
 	practiceMode = false
 	-- 例外が出ても phase が "result" のまま固まらないよう、1 人ずつ pcall する（このあとの「idle へ戻す」は必ず予約する）
 	local okCoach, errCoach = pcall(removeCoach)
@@ -394,6 +398,7 @@ function SmashMatchService._start(practice)
 	removeCoach() -- 練習から 2 人の試合へ切り替わるとき、コーチは去る（180 秒も全員の成績も、はじめから）
 	participants, eliminated = {}, {}
 	finisher = nil
+	challenge = nil
 	for _, player in ipairs(humansReady()) do
 		participants[player] = true
 		SmashCombatService.resetFighter(player)
@@ -415,6 +420,38 @@ function SmashMatchService._start(practice)
 		end
 	end)
 	if practice then
+		-- P2-WAZA-001: 少しあとに、コーチがお題を 1 つ出す（まだ当てたことのない技を先に。全部当てていたら、どれか 1 つ）
+		task.delay(M.CHALLENGE_DELAY, function()
+			if token ~= runToken or phase ~= "running" or not practiceMode then
+				return
+			end
+			local player = humansReady()[1] or next(participants)
+			if typeof(player) ~= "Instance" then
+				return
+			end
+			local fresh, all = {}, {}
+			for _, id in ipairs(Config.SHOW_MOVES.ORDER) do
+				if CombatMotionConfig.CLASS_OF[id] ~= nil then
+					table.insert(all, id)
+					if not PlayerData.hasLanded(player, id) then
+						table.insert(fresh, id)
+					end
+				end
+			end
+			local pool = #fresh > 0 and fresh or all
+			if #pool == 0 then
+				return
+			end
+			local gesture = pool[math.random(1, #pool)]
+			challenge = { player = player, gesture = gesture, done = false }
+			local text = string.format(T.challenge, CombatMotionConfig.NAMES[gesture] or gesture)
+			notice(player, text)
+			task.delay(M.CHALLENGE_REMIND, function()
+				if token == runToken and phase == "running" and challenge and challenge.player == player and not challenge.done then
+					notice(player, text) -- もう 1 回だけ思い出させる
+				end
+			end)
+		end)
 		task.spawn(function()
 			local ok, err = pcall(spawnCoach, token)
 			if not ok then
@@ -437,6 +474,7 @@ function SmashMatchService._cancelPractice(token)
 	end
 	participants, eliminated = {}, {}
 	finisher = nil
+	challenge = nil
 	practiceMode = false
 	phase = "idle"
 	endsAt = nil
@@ -579,6 +617,14 @@ function SmashMatchService.init()
 		end,
 	})
 	Remotes.Rematch.OnServerEvent:Connect(onRematch)
+	-- P2-WAZA-001: コーチのお題。練習のあいだに、お題の技をコーチに当てたら「クリア」と知らせる（1 回だけ）
+	SmashCombatService.onHitHook = function(attacker, victim, gesture)
+		local c = challenge
+		if c and not c.done and phase == "running" and practiceMode and attacker == c.player and gesture == c.gesture and CoachDummy.isCoach(victim) then
+			c.done = true
+			notice(attacker, string.format(T.challenge_clear, CombatMotionConfig.NAMES[gesture] or gesture))
+		end
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
 		rematchEligible[player], rematchDeclined[player], lastRematch[player] = nil, nil, nil

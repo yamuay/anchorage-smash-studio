@@ -180,11 +180,22 @@ function PlayerData.snapshot(player)
 	if not p then
 		return nil
 	end
+	local landed = {}
+	for id in pairs(p.landed) do
+		landed[id] = true
+	end
 	return {
 		loadout = p.loadout,
 		clears = p.clears,
 		introSeen = p.introSeen,
+		landed = landed, -- P2-WAZA-001: 当てたことのある技（見せる技パネルの目印に使う。本人にだけ送る）
 	}
+end
+
+-- P2-WAZA-001: その技を当てたことがあるか（保存データが無い人は false）
+function PlayerData.hasLanded(player, id)
+	local p = profiles[player]
+	return p ~= nil and p.landed[id] == true
 end
 
 function PlayerData.sync(player)
@@ -239,6 +250,7 @@ function PlayerData.recordResult(player, mode, ringouts, landed)
 	end
 	if changed then
 		touch(player)
+		PlayerData.sync(player) -- P2-WAZA-001: 見せる技パネルの目印を新しくする
 	end
 	return out
 end
