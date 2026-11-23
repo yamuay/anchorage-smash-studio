@@ -20,6 +20,7 @@ local bottomBar, helpButton, reportButton, reportPanel, helpPanel, toast
 local showButton, showPanel -- P1-MOTION-003: 見せる技
 local inviteButton -- FRIEND-001: 友だちをよぶ（Config.FRIENDS.ENABLED のときだけ作る）
 local lastInvite = -math.huge
+local inviteBusy = false -- 判定（CanSendGameInviteAsync は待つ）のあいだは次の押下を受け付けない
 local notifyPanel -- P0-SAFETY-003: スタッフに知らせる（Config.REPORT_NOTIFY.ENABLED のときだけ作る）
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
@@ -82,9 +83,10 @@ local function build()
 	if friendsUi ~= nil and friendsUi.ENABLED == true then
 		inviteButton = sideButton(friendsUi.button, 5, UI.colors.green, function()
 			local now = os.clock()
-			if now - lastInvite < friendsUi.INTERVAL then
+			if inviteBusy or now - lastInvite < friendsUi.INTERVAL then
 				return
 			end
+			inviteBusy = true
 			lastInvite = now
 			showPanel.Visible = false
 			task.spawn(function()
@@ -92,13 +94,20 @@ local function build()
 				local ok, can = pcall(function()
 					return SocialService:CanSendGameInviteAsync(lp)
 				end)
+				-- 待っているあいだにモンコンを着けた・試合が始まったら、さそう画面は開かない（ボタンの表示は applyMode が決める）
+				if not (inviteButton and inviteButton.Visible) then
+					inviteBusy = false
+					return
+				end
 				if ok and can == true then
+					lastInvite = os.clock() -- 間隔は、実際に画面を開いた時から数える
 					pcall(function()
 						SocialService:PromptGameInvite(lp)
 					end)
 				else
 					Hud.notice(friendsUi.cannot)
 				end
+				inviteBusy = false
 			end)
 		end)
 	end
