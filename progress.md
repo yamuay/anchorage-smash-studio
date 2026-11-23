@@ -10,6 +10,14 @@
 - **変更**: `CombatMotionConfig`（見た目の技 9 種・区分の対応・続けて押したときの順番・コンビネーション名・サーバー検証 `gestureFor`）、新規 `CombatMotionSpecs`（技ごとの全身キーフレーム・当たったときの動き）、`CombatMotion`（R15 の全関節に対応・前の技の動きを止めてつなぐ）、`SmashHud`（ボタンから技を選ぶ・ひざ蹴りの判定・技名とコンビネーション名の表示・連打の間隔を COOLDOWN に）、`SmashCombatService`（gesture の検証・Motion に gesture を送る・当たった人ののけぞり）、`Config`（ボタン名「パンチ」「キック」「ハイキック」・あそびかたの文言）。凍結値 S8・REACH・WINDUP・COOLDOWN は不変。
 - **PASS**: `rojo build`。Studio MCP ソロ Play: 9 種の技と当たったときの動きを、当たる瞬間で止めて手足の位置を測定（ジャブ・ストレートは手が前・肩の高さ、フックは顔の前を横から、アッパーは下から上、ロー／ミドル／まえげりは足が前の低・中・中の高さ、ひざは前に突き上げ、のけぞりは頭が後ろ）。最初は回し蹴りとフックの向きが逆だったので、測定値で関節の向きを直した。サーバー検証: 正しい組み合わせ（jab+hook・smashKick+highKick・frontKick+knee・gesture なし→lowKick）は全員に届き、区分ちがい（jab+highKick・frontKick+uppercut）と型ちがい（数値）は捨てられた。キー入力（J・K・L）で「ジャブ／ワンツー！／ワンツー・ロー！／ワンツー・フック！／フルコンビネーション！／ローキック／ミドルキック／キックコンビネーション！／ハイキック」の表示を確認。コンソールにエラーなし。
 - **NOT RUN**: 2 人での当たり（のけぞりは相手が本物のプレイヤーのときだけ）・Local Server・スマホ実機。公開サーバーでの `RegisterKeyframeSequence` の動作（P1-MOTION-001 から同じ方式。必要なら Animation 素材のアップロードに切り替える＝オーナー確認が要る）。
+## Codex レビューの推論の強さを medium に — Claude 2026-11-23
+
+> オーナーの選択（コーディネーター経由）「推論の強さを medium に下げる（モデルは gpt-6.2-sol のまま）」。ブランチ `chore/codex-effort-medium`（main から）。
+
+- **理由**: これまでのレビューは、モデルは gpt-6.2-sol だったが、PC 全体の設定（`~/.codex/config.toml` の `model_reasoning_effort = "high"`）を引き継いで推論の強さが high で動いていた（1 回あたり約 10〜12 万トークン）。sol の軽量版（mini/lite）は存在しない（`~/.codex/models_cache.json` で確認）ので、モデルは変えずに推論の強さだけ下げる。
+- **変更**: `scripts/launcher-common.ps1` にモデル `gpt-6.2-sol` と推論の強さ `medium` を固定の定数としてまとめ、`Get-CodexExecArgs` で `codex exec` の引数（`-m gpt-6.2-sol -c model_reasoning_effort=medium -s read-only --ephemeral …`）を作る。ほかのモデル・強さを渡すと止まる。`scripts/run-codex-review.ps1` の `-Model` 引数は削除。`~/.codex/config.toml` は変えていない。`/team-cycle` の指示文に「差分と、そこで変わったファイルだけを見る」を追加。team-cycle・README・AI_TEAM_WORKFLOW・CLAUDE.md・AGENTS.md に推論の強さを追記。
+- **PASS**: `scripts/test-launchers.ps1` ALL PASS（36 件・今回 16 件追加: 引数に medium が 1 つだけ入る・モデルは gpt-6.2-sol・ほかのモデル/強さ/大文字違いは拒否・起動スクリプトに -Model 引数がない）、`test_guard.py` ALL PASS、`check-mcp-sync.py` ALL PASS、スクリプト 3 本の構文チェック 0 エラー。
+- **NOT RUN**: 起動スクリプトでの実際の Codex 実行（トークン数の変化は次のレビューで確認）。GitHub 側の `@codex review` のモデル・強さはクラウド側の設定で、リポジトリからは変えられない。
 
 ## OPS-002 — PR #3 の Codex レビュー（ca89986）の P1 2 件 — Claude 2026-11-23
 
