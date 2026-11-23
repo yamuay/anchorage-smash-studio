@@ -19,6 +19,36 @@
 - **変更**: `CombatMotionConfig`（見た目の技 9 種・区分の対応・続けて押したときの順番・コンビネーション名・サーバー検証 `gestureFor`）、新規 `CombatMotionSpecs`（技ごとの全身キーフレーム・当たったときの動き）、`CombatMotion`（R15 の全関節に対応・前の技の動きを止めてつなぐ）、`SmashHud`（ボタンから技を選ぶ・ひざ蹴りの判定・技名とコンビネーション名の表示・連打の間隔を COOLDOWN に）、`SmashCombatService`（gesture の検証・Motion に gesture を送る・当たった人ののけぞり）、`Config`（ボタン名「パンチ」「キック」「ハイキック」・あそびかたの文言）。凍結値 S8・REACH・WINDUP・COOLDOWN は不変。
 - **PASS**: `rojo build`。Studio MCP ソロ Play: 9 種の技と当たったときの動きを、当たる瞬間で止めて手足の位置を測定（ジャブ・ストレートは手が前・肩の高さ、フックは顔の前を横から、アッパーは下から上、ロー／ミドル／まえげりは足が前の低・中・中の高さ、ひざは前に突き上げ、のけぞりは頭が後ろ）。最初は回し蹴りとフックの向きが逆だったので、測定値で関節の向きを直した。サーバー検証: 正しい組み合わせ（jab+hook・smashKick+highKick・frontKick+knee・gesture なし→lowKick）は全員に届き、区分ちがい（jab+highKick・frontKick+uppercut）と型ちがい（数値）は捨てられた。キー入力（J・K・L）で「ジャブ／ワンツー！／ワンツー・ロー！／ワンツー・フック！／フルコンビネーション！／ローキック／ミドルキック／キックコンビネーション！／ハイキック」の表示を確認。コンソールにエラーなし。
 - **NOT RUN**: 2 人での当たり（のけぞりは相手が本物のプレイヤーのときだけ）・Local Server・スマホ実機。公開サーバーでの `RegisterKeyframeSequence` の動作（P1-MOTION-001 から同じ方式。必要なら Animation 素材のアップロードに切り替える＝オーナー確認が要る）。
+## GYM-102（3b）— 写真素材の質感（CC0・アップロードあり）— Claude 2026-11-23
+
+> オーナー「おすすめで進めて」（2026-11-23 08:46 JST）＝ ambientCG の写真素材をダウンロードし、Roblox へアップロードする案。ブランチ `claude/gym-102`。
+
+- **素材**: ambientCG（CC0・1K-JPG）`Fabric036`（リングのキャンバス）・`Leather035D`（革。ベージュをグレーに変換）・`Fabric082A`（床のシート）・`PaintedPlaster017`（塗装の壁）・`Concrete034`（天井）。`assets/textures/gym/<名前>/` に albedo・normal（NormalGL）・roughness。出典と `rbxassetid` は `assets/manifest.json`。
+- **アップロード**: `upload_image`（一時ローカル HTTP・127.0.0.1・終了後に停止）で 15 枚。写真の明るさ（平均約 185）のままだと Part.Color と掛け合わさって暗くなったので、albedo 5 枚を平均約 238 に明るくして再アップロード（計 20 枚。最初の albedo 5 枚は使っていない）。MaterialService に MaterialVariant 5 つ（GymRingCanvas・GymLeather・GymFloorTarp・GymPaintedWall・GymCeiling）。`save_place` version **75**・プレース名と体験名を `SMASH STUDIO v0.1 r75` に更新（200）。
+- **コード**: `GymPlan.SHELL_VARIANTS`（床・天井・塗り壁）と `VARIANT_TINT_LIFT = 0.28`（写真を重ねると色が濃く見えるので、図面の色に見えるよう少し白へ寄せる）・`PROP_MATERIALS` にキャンバス・革の variant（サンドバッグ・台座・パッド・マシンの座面）。床は Plastic＋GymFloorTarp に変更。`MaterialCatalog` に 5 つの名前。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 各パーツに variant が当たっていることを確認。試合カメラとリングの近くから画面キャプチャ（キャンバスの織り目・サンドバッグの革・塗り壁のむら）。
+- **NOT RUN**: スマホ実機の FPS と見え方（人間）。
+- **未コミットのまま残る Studio 側の変更**: なし（MaterialService は place に保存済み）。
+- **実現性確認 A1 への対応（`docs/REVIEW_2026-11-23_STAGE_A1.md`）**: 素材が place に無いときは色を寄せない・床とプロップのすべり・はね方は元の材質のまま（摩擦 0.20 を Studio で確認）。P1-MOTION-002 の blocker（公開環境で `RegisterKeyframeSequence` が使えない）はアニメーションのアップロードが要るのでオーナーの確認待ち。
+
+## GYM-102（3a）— アップロードなしの質感と照明 — Claude 2026-11-23
+
+> オーナー「再起動しました。進めてください」（2026-11-23 08:40 JST・コーディネーター経由「試し遊びを待たずに段階3へ」）。ブランチ `claude/gym-102`（GYM-101 のブランチ `claude/project-thread-25593k` から）。
+
+- **変更**: `GymPlan.MATERIALS`（床 Rubber・更衣室/事務所 Plastic・天井 Concrete・サッシ Metal・柱は既存の MaterialVariant `GymConcreteWall`）と `GymPlan.PROP_MATERIALS`（リングのキャンバス Fabric・台座とコーナーパッド Leather・ロープ Rubber・ポスト Metal＋`GymMetalTrim`・モニター画面 Glass・受付の天板 Marble など）。`GymShell`・`GymProps` が当てる。色は図面の色のまま（Roblox の PBR 材質は Part.Color で色がつく）。`EnvironmentLighting` に影のやわらかさ・露出・色補正・ブルーム（place に最初からある効果を使い、重ねない）。**新しいアップロードはなし**（MaterialVariant は AST-MAT-001 でアップロード済みの 4 つだけ）。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 各パーツの材質が当たっていることを確認（床 Rubber・天井 Concrete・柱 Concrete/GymConcreteWall・マット Fabric・台座 Leather・ポスト Metal/GymMetalTrim・ロープ Rubber・天板 Marble・サッシ Metal）。色補正・ブルームが Lighting にある。試合カメラの位置と、リングの近くからの画面キャプチャで見た目を確認（コーナーパッドの革のしわ・キャンバスの布目が見える）。
+- **NOT RUN**: スマホ実機の FPS（人間）。3b（Blender で作るテクスチャ・SurfaceAppearance）はアップロードが要るので、オーナーの確認後。
+- **気づき**: 床のクリームは実物どおりでもやや平板。リングの影が床にほとんど落ちない（照明の設定・Lighting の技術は place の設定で、スクリプトから読めなかった）。
+
+## GYM-101 — 広さ 2 倍のグレーボックス — Claude 2026-11-23
+
+> オーナーの選択「全部おすすめで」（2026-11-23 07:57 JST・企画書 `docs/proposals/STAGE_REDESIGN_2026-11-23.md` 7 章）。ブランチ `claude/project-thread-25593k`（PR #7）。
+
+- **変更**: `GymPlan.PLAN_SCALE = √2` と `GymPlan.planVector(X, h, Y)`（水平だけ倍率・高さは等倍）を追加し、図面座標の変換をすべてこれに統一（`GymShell`・`GymProps`・`GymLights`・`GymArena`・`Arena`・`WorldBuilder` の看板）。天井 3.5→4.5m。壁の厚み・扉の幅も水平なので倍率で広がる。設備は人の大きさのまま位置だけ広げ、リングだけ `scaleXZ`（1m を超える水平の辺と位置を √2 倍。ポスト・ロープの太さ・パッドは等倍）。`Config`: `READY_RADIUS_STUDS` 20→28・`READY_TOLERANCE_STUDS` 10→14・`CAMERA_HEIGHT` 9→13・`CAMERA_BACK` 19→27・`KB_SCALE` 1.6→2.26（凍結値 S8・REACH・WINDUP・COOLDOWN は不変）。
+- **PASS**: `rojo build`。Studio MCP ソロ Play（Rojo の同期で反映済みを確認）: 部屋 約 64×77 studs・リングの台座 22.7 studs（6.36m）・マット 21.7 studs に `FightFloor` 属性あり（リングアウト判定はマットの大きさを読むので自動で追従）・出現はリングの南（リング中心まで約 20 studs）・モンコン ON → 3 秒でコーチと練習が始まり Scriptable カメラ（高さ 13・南へ 27）でリング全体が画面に収まる。保護者・通報の看板が図面の座標のままで部屋の中央に浮いていたのを発見し、`planVector` に直した。
+- **NOT RUN**: リングアウト・ふっとびの距離の実測（コーチは立ち位置へ戻るため測れない）、2 人／4 人の Local Server（人間・「180 秒に何回飛んだか」「空振りに見えたか」「4 人で窮屈か」を見てほしい）、スマホ実機。試合の終わりまでは Play していない（保存が走らないように 1 分ほどで止めた）。
+- **気づき（未対応）**: モンコン台の吹き出し「モンコンを つけよう！」が試合中もリングの手前に重なる（既存の動き）。
+
 ## Codex レビューの推論の強さを medium に — Claude 2026-11-23
 
 > オーナーの選択（コーディネーター経由）「推論の強さを medium に下げる（モデルは gpt-6.2-sol のまま）」。ブランチ `chore/codex-effort-medium`（main から）。

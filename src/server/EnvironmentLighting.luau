@@ -37,6 +37,29 @@ function EnvironmentLighting.apply()
 	atmosphere.Decay = L.ATMOSPHERE_DECAY
 	atmosphere.Glare = L.ATMOSPHERE_GLARE
 	atmosphere.Haze = L.ATMOSPHERE_HAZE
+
+	-- GYM-102: 影のやわらかさ・露出・色補正・ブルーム（1 つずつ。あれば使う）
+	Lighting.ShadowSoftness = L.SHADOW_SOFTNESS
+	Lighting.ExposureCompensation = L.EXPOSURE
+	-- place に最初からある効果（Baseplate の Bloom など）を使い、重ねない（同じ種類は 1 つだけ）
+	local function effect(className, name)
+		local e = Lighting:FindFirstChildOfClass(className)
+		if not e then
+			e = Instance.new(className)
+			e.Name = name
+			e.Parent = Lighting
+		end
+		return e
+	end
+	local cc = effect("ColorCorrectionEffect", "GymColorCorrection")
+	cc.Brightness = L.COLOR_CORRECTION.BRIGHTNESS
+	cc.Contrast = L.COLOR_CORRECTION.CONTRAST
+	cc.Saturation = L.COLOR_CORRECTION.SATURATION
+	cc.TintColor = L.COLOR_CORRECTION.TINT
+	local bloom = effect("BloomEffect", "GymBloom")
+	bloom.Intensity = L.BLOOM.INTENSITY
+	bloom.Size = L.BLOOM.SIZE
+	bloom.Threshold = L.BLOOM.THRESHOLD
 end
 
 return EnvironmentLighting

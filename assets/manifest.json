@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "anchorage-smash-studio",
-  "updated_at": "2026-11-18T23:50:00+09:00",
+  "updated_at": "2026-11-23",
   "material_variants": [
     {
       "id": "AST-MAT-001-rubber-floor",
@@ -118,6 +118,151 @@
       },
       "studs_per_tile": 8,
       "studio_applied": "2026-11-18 MaterialService（MCP・Edit）。generate_material は未使用"
+    },
+    {
+      "id": "GYM-102-GymRingCanvas",
+      "feature_id": "GYM-102",
+      "roblox_name": "GymRingCanvas",
+      "base_material": "Fabric",
+      "texture_paths": {
+        "albedo": "textures/gym/GymRingCanvas/albedo.jpg",
+        "normal": "textures/gym/GymRingCanvas/normal.jpg",
+        "roughness": "textures/gym/GymRingCanvas/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Fabric036",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-23",
+        "provider": "ambientCG",
+        "asset_id": "Fabric036",
+        "resolution": "1K-JPG"
+      },
+      "notes": "リングのキャンバス（布の織り目）。albedo は Part.Color で色をつけるため、平均の明るさが約 238 になるよう明るくしてから再アップロード（最初のアップロード rbxassetid://101168835910752 は使っていない）。法線は NormalGL。商標・ロゴなし。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://97209570086021",
+        "normal": "rbxassetid://86757200875095",
+        "roughness": "rbxassetid://101571482626156",
+        "metalness": null
+      },
+      "studs_per_tile": 6,
+      "studio_applied": "2026-11-23 MaterialService（MCP・Edit）。オーナー承認「おすすめで進めて」。save_place version 75"
+    },
+    {
+      "id": "GYM-102-GymLeather",
+      "feature_id": "GYM-102",
+      "roblox_name": "GymLeather",
+      "base_material": "Leather",
+      "texture_paths": {
+        "albedo": "textures/gym/GymLeather/albedo.jpg",
+        "normal": "textures/gym/GymLeather/normal.jpg",
+        "roughness": "textures/gym/GymLeather/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Leather035D",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-23",
+        "provider": "ambientCG",
+        "asset_id": "Leather035D",
+        "resolution": "1K-JPG"
+      },
+      "notes": "サンドバッグ・リング台座・コーナーパッド・マシンの座面（色はパーツの色）。元の画像はベージュなのでグレーに変換。albedo は Part.Color で色をつけるため、平均の明るさが約 238 になるよう明るくしてから再アップロード（最初のアップロード rbxassetid://87250428150970 は使っていない）。法線は NormalGL。商標・ロゴなし。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://75891599230830",
+        "normal": "rbxassetid://136730291231217",
+        "roughness": "rbxassetid://100227264307993",
+        "metalness": null
+      },
+      "studs_per_tile": 4,
+      "studio_applied": "2026-11-23 MaterialService（MCP・Edit）。オーナー承認「おすすめで進めて」。save_place version 75"
+    },
+    {
+      "id": "GYM-102-GymFloorTarp",
+      "feature_id": "GYM-102",
+      "roblox_name": "GymFloorTarp",
+      "base_material": "Plastic",
+      "texture_paths": {
+        "albedo": "textures/gym/GymFloorTarp/albedo.jpg",
+        "normal": "textures/gym/GymFloorTarp/normal.jpg",
+        "roughness": "textures/gym/GymFloorTarp/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Fabric082A",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-23",
+        "provider": "ambientCG",
+        "asset_id": "Fabric082A",
+        "resolution": "1K-JPG"
+      },
+      "notes": "ジムの床（ジョイントマット＋ターポリンの細かい織り目）。albedo は Part.Color で色をつけるため、平均の明るさが約 238 になるよう明るくしてから再アップロード（最初のアップロード rbxassetid://100628174727253 は使っていない）。法線は NormalGL。商標・ロゴなし。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://88984458136681",
+        "normal": "rbxassetid://121628141776169",
+        "roughness": "rbxassetid://83399485684688",
+        "metalness": null
+      },
+      "studs_per_tile": 8,
+      "studio_applied": "2026-11-23 MaterialService（MCP・Edit）。オーナー承認「おすすめで進めて」。save_place version 75"
+    },
+    {
+      "id": "GYM-102-GymPaintedWall",
+      "feature_id": "GYM-102",
+      "roblox_name": "GymPaintedWall",
+      "base_material": "Plaster",
+      "texture_paths": {
+        "albedo": "textures/gym/GymPaintedWall/albedo.jpg",
+        "normal": "textures/gym/GymPaintedWall/normal.jpg",
+        "roughness": "textures/gym/GymPaintedWall/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/PaintedPlaster017",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-23",
+        "provider": "ambientCG",
+        "asset_id": "PaintedPlaster017",
+        "resolution": "1K-JPG"
+      },
+      "notes": "壁・仕切り・正面（塗装の壁）。albedo は Part.Color で色をつけるため、平均の明るさが約 238 になるよう明るくしてから再アップロード（最初のアップロード rbxassetid://110372311586713 は使っていない）。法線は NormalGL。商標・ロゴなし。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://78809344262666",
+        "normal": "rbxassetid://95359404772348",
+        "roughness": "rbxassetid://135309242373910",
+        "metalness": null
+      },
+      "studs_per_tile": 10,
+      "studio_applied": "2026-11-23 MaterialService（MCP・Edit）。オーナー承認「おすすめで進めて」。save_place version 75"
+    },
+    {
+      "id": "GYM-102-GymCeiling",
+      "feature_id": "GYM-102",
+      "roblox_name": "GymCeiling",
+      "base_material": "Concrete",
+      "texture_paths": {
+        "albedo": "textures/gym/GymCeiling/albedo.jpg",
+        "normal": "textures/gym/GymCeiling/normal.jpg",
+        "roughness": "textures/gym/GymCeiling/roughness.jpg",
+        "metalness": null
+      },
+      "source": {
+        "url": "https://ambientcg.com/a/Concrete034",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-11-23",
+        "provider": "ambientCG",
+        "asset_id": "Concrete034",
+        "resolution": "1K-JPG"
+      },
+      "notes": "天井（なめらかなコンクリート）。albedo は Part.Color で色をつけるため、平均の明るさが約 238 になるよう明るくしてから再アップロード（最初のアップロード rbxassetid://131686363462503 は使っていない）。法線は NormalGL。商標・ロゴなし。",
+      "roblox_asset_ids": {
+        "albedo": "rbxassetid://128496902721123",
+        "normal": "rbxassetid://99886922319813",
+        "roughness": "rbxassetid://136850060225465",
+        "metalness": null
+      },
+      "studs_per_tile": 10,
+      "studio_applied": "2026-11-23 MaterialService（MCP・Edit）。オーナー承認「おすすめで進めて」。save_place version 75"
     }
   ],
   "meshes": [

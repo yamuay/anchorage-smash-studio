@@ -1,13 +1,24 @@
 -- 設計図面（ANCHORAGE 長浜・A-23 平面詳細／A-24 天井伏／03 正面立面／A-25 展開／A-10 仕上表）から起こしたジムの寸法。データだけ（ロジックなし）。
 -- 正本: assets/design/gym_plan.json・Vault アンカレ・スマブラ/要件_設計/52。単位はメートル。
--- 図面座標: 原点 = 通り芯 8×E・X = 東・Y = 南。Roblox の位置 = ORIGIN + (X, 高さ, Y) / 0.28（GymShell が変換する・鏡像なし）。
+-- 図面座標: 原点 = 通り芯 8×E・X = 東・Y = 南。Roblox の位置 = ORIGIN + GymPlan.planVector(X, 高さ, Y)（水平は PLAN_SCALE 倍・鏡像なし）。
 -- 確度: 壁・開口・リングはベクター値（±0.02m）。設備・事務所の中はラベル由来（±0.3m）で、GYM-004 で補う。
 local GymPlan = {}
 
 GymPlan.METERS_PER_STUD = 0.28
 
+-- GYM-101（オーナー承認 2026-11-23・docs/proposals/STAGE_REDESIGN_2026-11-23.md）: 図面の水平の座標を √2 倍して、床面積を 2 倍にする。
+-- 高さ（天井・扉・設備の取り付け高さ）は倍にしない。設備のプロップは人の大きさのまま置き、位置だけ倍率で広げる（リングだけ水平に拡大）。
+-- 1 に戻すと図面どおりの寸法になる。データ（下の表）は図面の値のまま書き、変換は planVector だけで行う
+GymPlan.PLAN_SCALE = math.sqrt(2)
+
+-- 図面座標（m）→ ORIGIN からのずれ（studs）。水平（X・Y）だけ PLAN_SCALE 倍・高さ h は等倍
+function GymPlan.planVector(X, h, Y)
+	local s = GymPlan.PLAN_SCALE
+	return Vector3.new(X * s, h, Y * s) / GymPlan.METERS_PER_STUD
+end
+
 GymPlan.HEIGHTS = {
-	gym = 3.5, -- ジム全体（コーナー含む）。天井伏図・展開図
+	gym = 4.5, -- ジム全体（コーナー含む）。図面は 3.5m。GYM-101 で 4.5m に上げた（広くした部屋で俯瞰カメラを遠くに置くため・オーナー承認 2026-11-23）
 	locker = 3.3, -- 更衣室（展開図）
 	lockerFloor = 0.2, -- 更衣室の床は FL+200
 	slab = 0.15, -- 天井スラブの見かけの厚み
@@ -32,6 +43,44 @@ GymPlan.COLORS = {
 	concrete = { 170, 170, 166 }, -- 倉庫の RC・柱・ホールの床
 	frame = { 28, 28, 32 }, -- ガラスのサッシ（黒）
 	baseboard = { 190, 160, 120 }, -- 木質系の巾木
+}
+
+-- GYM-102（オーナー承認 2026-11-23・実写寄りの質感）: 面ごとの材質。Roblox の PBR 材質（法線・粗さつき）は Part.Color で色をつけられるので、
+-- 図面の色（上の COLORS）を保ったまま質感だけ実物に近づける。MaterialVariant は AST-MAT-001 でアップロード済みの 4 つだけを使う（新しいアップロードなし）
+GymPlan.MATERIALS = {
+	floor = Enum.Material.Plastic, -- ジョイントマット＋ターポリン。GYM-102（3b）で MaterialVariant GymFloorTarp（細かい織り目のシート）を重ねる。色は gymFloor のクリーム
+	roomFloor = Enum.Material.Plastic, -- 更衣室・事務所の塩ビシート
+	ceiling = Enum.Material.Concrete, -- 濃いグレーの天井（スラブの質感）
+	frame = Enum.Material.Metal, -- 黒いサッシ・マリオン（金属の反射）
+	columnVariant = "GymConcreteWall", -- 柱（打ち放しコンクリート）
+}
+
+-- GYM-102（3b・オーナー承認 2026-11-23「おすすめで進めて」）: 躯体のパーツに重ねる MaterialVariant（ambientCG の CC0 写真素材・assets/manifest.json）。
+-- MaterialVariant の色は Part.Color で決まる（明るい灰色の写真をもとに、図面の色をつける）。BaseMaterial がパーツの Material と同じときだけ効く。
+-- 上から順に、pattern（パーツ名）か material（パーツの材質）が合った最初のものを当てる
+-- 写真素材を重ねると色が暗く・濃く見える（Studio で確認 2026-11-23）。図面の色に見えるよう、variant を重ねたパーツの色をこの割合だけ白へ寄せる
+GymPlan.VARIANT_TINT_LIFT = 0.28
+GymPlan.SHELL_VARIANTS = {
+	{ pattern = "^GymFloor_", variant = "GymFloorTarp" }, -- ジムの床（Plastic）
+	{ pattern = "^Ceiling_", variant = "GymCeiling" }, -- 天井（Concrete）
+	{ material = Enum.Material.Plaster, variant = "GymPaintedWall" }, -- 壁・仕切り・正面（塗装の壁）
+}
+
+-- 設備のプロップのパーツ名 → 材質（テンプレートの材質を上書き）。色はテンプレートのまま。variant は既存の MaterialVariant
+GymPlan.PROP_MATERIALS = {
+	{ pattern = "^Ring_Mat$", material = Enum.Material.Fabric, variant = "GymRingCanvas" }, -- リングのキャンバス（布・3b の写真素材）
+	{ pattern = "^Ring_Platform$", material = Enum.Material.Leather, variant = "GymLeather" }, -- 台座のカバー（ビニールレザー）
+	{ pattern = "^Ring_Pad", material = Enum.Material.Leather, variant = "GymLeather" }, -- コーナーパッド
+	{ pattern = "^Bag$", material = Enum.Material.Leather, variant = "GymLeather" }, -- サンドバッグ（革）
+	{ pattern = "^Seat$", material = Enum.Material.Leather, variant = "GymLeather" }, -- マシンの座面
+	{ pattern = "^Back$", material = Enum.Material.Leather, variant = "GymLeather" }, -- マシンの背もたれ
+	{ pattern = "^Ring_Rope", material = Enum.Material.Rubber }, -- ロープ（ゴム巻き）
+	{ pattern = "^Ring_Post", material = Enum.Material.Metal, variant = "GymMetalTrim" }, -- コーナーポスト（金属）
+	{ pattern = "^Monitor_Screen$", material = Enum.Material.Glass }, -- 画面（つやのあるガラス）
+	{ pattern = "^Monitor_Bezel$", material = Enum.Material.Plastic },
+	{ pattern = "^Counter_Body$", material = Enum.Material.Plaster }, -- 受付カウンターの腰（塗装）
+	{ pattern = "^Counter_Top$", material = Enum.Material.Marble }, -- 天板（人造大理石）
+	{ pattern = "^Base$", material = Enum.Material.Metal }, -- マシンの土台
 }
 
 -- 店内の内側の多角形（北=正面の壁の内側の面 Y=0.80）
@@ -94,7 +143,7 @@ GymPlan.COLUMNS = { { 9.0, 7.5 } }
 -- x, y = 図面座標（m）。h = 取り付け高さ（m・既定 0）。yaw = 度。上から見て、プロップの東向きの軸が南へ回る向きを正とする。
 -- solid = true のとき当たりあり（箱形のメッシュ。見た目と同じ形）。confidence: vector（図面）／elevation（展開図）／label（ラベル由来 ±0.3m）
 GymPlan.PROPS = {
-	{ prop = "ring", x = 3.06, y = 3.65, confidence = "vector" },
+	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: 水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）
 	-- サンドバッグ: 図面の円 4 つ。2 本ずつが 1 つの H 形フレーム（向きはバッグ同士を結ぶ線＝東から南へ約 20°）
 	{ prop = "sandbag_frame", x = 7.62, y = 3.28, yaw = 20.3, confidence = "label" },
 	{ prop = "sandbag_frame", x = 7.975, y = 5.145, yaw = 20.3, confidence = "label" },
