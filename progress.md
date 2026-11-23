@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-003 福岡の街並みを実物に近づける（段階 1: 質感の画像と天神）— Claude 2026-11-23
+
+> オーナー「Blender を使ってもっと実物のような福岡の街並みを再現することはできませんか？」→「おすすめで進めてよいです。まるで実物かと思うような街並みを再現して」（2026-11-23）。天神から始める。アップロードはオーナーの許可（「進めてよいです」2026-11-23 17:04 JST）。ブランチ `claude/town-tex2`（`claude/town-tex` の続き）。
+
+- **変更ファイル**: `assets/blender/gen_town_atlas.py`（新規・質感の画像をスクリプトで描く）、`assets/textures/town/town_atlas.png`、`assets/blender/fukuoka_town_lib.py`（UV・質感つきの部品 `tquad`/`tbox`/`tplane`・玉の質感・葉の質感の木・`building_real`）、`assets/blender/build_fukuoka_town.py`（天神を質感つき・実物に近い形に）、`assets/meshes/town/town_tenjin.fbx`、`assets/blender/fukuoka_town.blend`、`assets/studio/build_fukuoka_town.luau`（天神 v2・質感の画像を貼る）、`assets/manifest.json`。
+- **質感の画像**: 1024×1024 に 16 種（ガラス・マンション・店・れんが・石垣・瓦・木・しっくい・アスファルト・しき石・芝・砂・コンクリート・朱・葉・屋上）。写真の取りこみ・ロゴ・文字・実物の看板なし。白っぽい絵は頂点カラーで色をつける（Roblox でも「頂点カラー × 質感」になることを Studio で確認）。
+- **アップロード**: 質感の画像 rbxassetid://125968903864743（assetType Image）・天神 v2 rbxassetid://72737050184786（Model・三角形 11,152）。審査は 2 つとも Approved。`save_place` version **119**（名前は変えていない）。
+- **重さ**: 街全体で三角形 約 5.9 万（目安 12 万）・質感の画像 1 枚。
+- **PASS**: Blender（MCP）で組み立てと書き出し。Studio（Edit）に一時的に街を組み立てて、天神の質感（ガラスの壁・窓・しき石・芝・葉）と色の出方を画面キャプチャで確認し、削除した（Workspace の属性も消した）。
+- **NOT RUN**: Studio の Play・スマホ実機の重さ。ほかの地区（博多・大濠と百道・太宰府・広場・道）はまだ v1（質感なし）。
+
 ## TOWN-002 福岡の街ではリングなしで戦える（3 回ふっとばされるとモンコンが外れる）— Claude 2026-11-23
 
 > オーナー「福岡の街並みでも戦えるようにしてください」（16:23 JST）→「街に出るとリングなしで戦闘できるようにして、3 回ふっとばされるとモンコンが外れる挙動でよいです」（16:26 JST）。最初に作った池のリング案（PR #34）はオーナーの指示と違うので閉じた。ブランチ `claude/town-street`（PR #33 のマージ後の main から）。
