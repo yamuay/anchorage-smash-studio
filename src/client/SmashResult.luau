@@ -20,6 +20,7 @@ local panel, rankLabel, ringoutLabel, scale
 local state = nil
 local showToken = 0
 local pressedAgain = false -- 「もういちど」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
+local roundId = 0 -- P1-REMATCH-001: この結果の試合の番号（サーバーが matchEnd で教える。意図に添えて返すだけ）
 
 local function isReady()
 	return state ~= nil and typeof(state.ready) == "table" and state.ready[tostring(player.UserId)] == true
@@ -36,6 +37,7 @@ end
 local function show(data)
 	showToken += 1
 	local token = showToken
+	roundId = typeof(data.roundId) == "number" and data.roundId or 0
 	local total = typeof(data.total) == "number" and data.total or 1
 	local rank = typeof(data.rank) == "number" and data.rank or 1
 	rankLabel.Text = total > 1 and string.format(T.result_rank, total, rank) or ""
@@ -71,13 +73,11 @@ function SmashResult.init()
 			hide()
 		else
 			pressedAgain = true
-			Remotes.ToggleFightReady:FireServer("toggle") -- もういちど: モンコンを着ける（2 人そろえば、すぐ次の試合）。着いたら閉じる
+			Remotes.Rematch:FireServer(roundId, "again") -- もういちど: モンコンを着ける（出ていた全員がそろえば、すぐ次の試合）。着いたら閉じる
 		end
 	end, { maxSize = 26 })
 	UI.button(panel, T.result_walk, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.79, 0), UI.colors.blue, function()
-		if isReady() then
-			Remotes.ToggleFightReady:FireServer("toggle")
-		end
+		Remotes.Rematch:FireServer(roundId, "leave") -- さんぽ: 外す（着けていなくても「待たなくていい」と伝える）
 		hide()
 	end, { maxSize = 24 })
 

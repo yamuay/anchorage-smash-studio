@@ -66,7 +66,7 @@ implementation_track: asset-first
 | A. 企画・設計（**2026-11-22 から: 批評 Grok・設計の下書き Codex・統合 Claude**。OPS-002） | Grok（伏せた要約のみ）/ Codex（読み取り専用）/ Claude | Grok・Codex は出力を返すだけ（ファイルは書かない）。Claude が `docs/**`・`harness/**`・`HANDOFF.md`・`feature_list.json`（id 追加のみ）・Obsidian `要件_設計/` に反映 | `src/**`・Studio の rbxl・Publish・凍結仕様 |
 | B. 実装 | Claude Code | `src/**`・`default.project.json`・`progress.md` | Obsidian 本文の無承認改変・`.env`・Audience・`feature_list.json` の `passes`（人間が G4 の Play 確認後に書く。OPS-002 で表記を guard に合わせた） |
 | C. レビュー（**Codex の独立セッション**。OPS-002） | Codex（`-s read-only`）/ 人間が起動する Codex | 出力のみ。`review_feedback/`・`docs/REVIEW_*.md` への保存は Claude が原文のまま行う | **`passes: true` を書かない**・`src` を変更しない |
-| D. 承認・公開 | 人間 | Studio・Creator Dashboard・merge・G4・PUBLIC・`main` への反映（**2026-11-22 改訂**: feature ブランチの作成・`git add`/`commit`/`push`・PR の作成と本文の編集とコメントは Claude も行ってよい。main/master への push・force push・merge・rebase・reset・tag・PR の merge/close/approve は人間だけ。guard と `.claude/settings.json` で強制） | — |
+| D. 承認・公開 | 人間 | Studio・Creator Dashboard・merge・G4・PUBLIC・`main` への反映（**2026-11-22 改訂**: feature ブランチの作成・`git add`/`commit`/`push`・PR の作成と本文の編集とコメントは Claude も行ってよい。**2026-11-23 追加改訂**（オーナー「PCコマンドもClaudeが実行するようにして」）: `git fetch origin`、作業ツリーがきれいなときの既存 feature ブランチへの `git switch`、feature ブランチへの `origin/main` や他の feature ブランチのマージ（`--abort`/`--continue` を含む）、競合解消後の `git commit --no-edit` も Claude が行ってよい。main/master への push・force push・main/master 上での commit とマージ・rebase・reset・tag・PR の merge/close/approve は人間だけ。guard と `.claude/settings.json` で強制） | — |
 
 - AI の同時起動は**最大 2 体**。同じファイルを Cursor と Claude が同時に編集しない。
 - 同じ feature id を 2 セッションで並行実装しない。

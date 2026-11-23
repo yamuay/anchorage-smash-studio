@@ -30,6 +30,13 @@ local runToken = 0
 local practiceToken = 0 -- 「1 人で待つ」あいだの取り消し用
 local coach, coachRoot = nil, nil -- コーチダミー（練習のあいだだけ）
 local practiceMode = false -- 今の試合が、コーチとの練習か
+-- P1-REMATCH-001: 結果の画面のあいだの「もういちど」。直前の試合に出ていた人（まだいる人・「さんぽ」を選んでいない人）の
+-- 全員がモンコンを着けたら、RESULT_SECONDS を待たずに次へ進む。そろわなければ今までどおり RESULT_SECONDS 後。
+local rematchRound = nil -- 結果を出している試合の番号（runToken）。結果の画面でないときは nil
+local rematchEligible = {} -- [player] = true（直前の試合に出ていた人）
+local rematchDeclined = {} -- [player] = true（「さんぽ」を選んだ人。数えない）
+local resultAt = 0 -- 結果を出した時刻（os.clock）
+local lastRematch = {} -- [player] = { again = os.clock(), leave = os.clock() }（連打の制限）
 
 local function count(set)
 	local n = 0
@@ -192,9 +199,9 @@ local function spawnCoach(token)
 end
 
 -- 1 人ぶんの結果（称賛の画面・お知らせ・解禁・モンコンを外す・観戦席から戻す）
-local function announceResult(entry, total)
+local function announceResult(entry, total, roundId)
 	local player = entry.player
-	fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps })
+	fire(player, "matchEnd", { rank = entry.rank, total = total, ringouts = entry.ringouts, bumps = entry.bumps, roundId = roundId })
 	notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
 	-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
 	if typeof(player) == "Instance" then
@@ -216,6 +223,64 @@ local function announceResult(entry, total)
 	end
 end
 
+-- 結果の画面を終えて、モンコンを着けている人たちで次へ。1 つの結果につき 1 回だけ動く（token と phase で見分ける）。
+-- immediate: 全員が「もういちど」を選んだので早く進むとき。1 人なら待たずにコーチと練習
+local function leaveResult(token, immediate)
+	if token ~= runToken or phase ~= "result" then
+		return
+	end
+	phase = "idle"
+	endsAt = nil
+	rematchRound, rematchEligible, rematchDeclined = nil, {}, {}
+	for player in pairs(participants) do
+		SmashCombatService.resetFighter(player) -- 観戦だった人の「のこり ○○○」を戻す
+	end
+	participants = {}
+	FightReadyService.refresh()
+	-- 結果のあいだに「もういちど」を押した人たちで、すぐ次の試合へ
+	local ready = humansReady()
+	if #ready >= M.MIN_READY then
+		SmashMatchService._start(false)
+	elseif #ready == 1 then
+		if immediate then
+			SmashMatchService._start(true)
+		else
+			SmashMatchService._waitPractice()
+		end
+	end
+end
+
+-- 直前の試合に出ていて、まだここにいて、「さんぽ」を選んでいない人が、全員モンコンを着けたか。着けていたら次へ
+local function checkRematch()
+	if phase ~= "result" or rematchRound ~= runToken then
+		return
+	end
+	local token = runToken
+	local remain = M.REMATCH_MIN_SECONDS - (os.clock() - resultAt)
+	if remain > 0 then
+		task.delay(remain + 0.05, function()
+			if token == runToken then
+				checkRematch()
+			end
+		end)
+		return
+	end
+	local waiting = 0
+	for player in pairs(rematchEligible) do
+		if player.Parent == nil then
+			rematchEligible[player] = nil -- 出ていった人は数えない
+		elseif not rematchDeclined[player] then
+			if not FightReadyService.isReady(player) then
+				return -- まだ選んでいない人がいる。RESULT_SECONDS 後の通常の流れに任せる
+			end
+			waiting += 1
+		end
+	end
+	if waiting > 0 then
+		leaveResult(token, true)
+	end
+end
+
 local function finish(token)
 	if token ~= runToken or phase ~= "running" then
 		return
@@ -233,33 +298,60 @@ local function finish(token)
 		list = {}
 	end
 	local total = #list
+	rematchRound, rematchEligible, rematchDeclined, resultAt = token, {}, {}, os.clock()
 	for _, entry in ipairs(list) do
-		local ok, err = pcall(announceResult, entry, total)
+		if typeof(entry.player) == "Instance" then
+			rematchEligible[entry.player] = true
+		end
+		local ok, err = pcall(announceResult, entry, total, token)
 		if not ok then
 			warn("[SmashMatchService] 結果の出し方に失敗: " .. tostring(err))
 		end
 	end
 	eliminated = {} -- 試合が終わったので、観戦だった人も「もういちど」を押せる
 	FightReadyService.refresh()
-	task.delay(M.RESULT_SECONDS, function()
-		if token ~= runToken then
-			return
+	task.delay(M.RESULT_SECONDS, leaveResult, token, false)
+end
+
+-- 結果の画面の「もういちど」「さんぽ」（クライアントの意図）。着け外しそのものは FightReadyService.request が
+-- 距離・人数を確かめて決める。ここは「だれを待つか」だけを覚える。試合の番号が合わない・出ていなかった人の入力は、
+-- 待ちの数え方を変えない（着け外しだけは、ふだんのボタンと同じ扱いで受ける）
+local function onRematch(player, roundId, choice)
+	if typeof(roundId) ~= "number" or (choice ~= "again" and choice ~= "leave") then
+		return
+	end
+	-- 連打の制限は「同じ選択」ごと。「もういちど」の直後の「さんぽ」は捨てない（押した順のとおり、あとの選択が残る）
+	local now = os.clock()
+	local last = lastRematch[player]
+	if not last then
+		last = {}
+		lastRematch[player] = last
+	end
+	if last[choice] and now - last[choice] < M.REMATCH_INTERVAL then
+		return
+	end
+	last[choice] = now
+	local counted = phase == "result" and roundId == rematchRound and rematchEligible[player] == true
+	if choice == "leave" then
+		if counted then
+			rematchDeclined[player] = true -- 先に覚える（待ちを数え直すとき、この人を数えない）
 		end
-		phase = "idle"
-		endsAt = nil
-		for player in pairs(participants) do
-			SmashCombatService.resetFighter(player) -- 観戦だった人の「のこり ○○○」を戻す
-		end
-		participants = {}
-		FightReadyService.refresh()
-		-- 結果のあいだに「もういちど」を押した人たちで、すぐ次の試合へ
-		local ready = humansReady()
-		if #ready >= M.MIN_READY then
-			SmashMatchService._start(false)
-		elseif #ready == 1 then
-			SmashMatchService._waitPractice()
-		end
-	end)
+		FightReadyService.request(player, false)
+		checkRematch()
+		return
+	end
+	if counted then
+		rematchDeclined[player] = nil
+	end
+	if FightReadyService.request(player, true) and counted then
+		checkRematch()
+		local token = runToken
+		task.delay(0.5, function()
+			if token == runToken and phase == "result" and FightReadyService.isReady(player) then
+				notice(player, T.rematch_wait) -- まだ そろっていない
+			end
+		end)
+	end
 end
 
 function SmashMatchService._start(practice)
@@ -394,7 +486,13 @@ local function onReadyChanged(player, isOn)
 		checkPracticeAbandoned()
 		return
 	end
-	if phase == "idle" then
+	if phase == "result" then
+		-- ふだんのボタン・モンコン台で着けた人も「もういちど」と同じに数える
+		if rematchEligible[player] then
+			rematchDeclined[player] = nil
+		end
+		checkRematch()
+	elseif phase == "idle" then
 		local n = #humansReady()
 		if n >= M.MIN_READY then
 			SmashMatchService._start(false) -- 2 人になった瞬間に始まる（S1）
@@ -442,8 +540,11 @@ function SmashMatchService.init()
 			return nil
 		end,
 	})
+	Remotes.Rematch.OnServerEvent:Connect(onRematch)
 	Players.PlayerRemoving:Connect(function(player)
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
+		rematchEligible[player], rematchDeclined[player], lastRematch[player] = nil, nil, nil
+		task.defer(checkRematch) -- 残った人が全員「もういちど」なら、すぐ次へ
 		abortIfEmpty()
 		task.defer(FightReadyService.refresh)
 		task.defer(checkPracticeAbandoned)
@@ -453,5 +554,7 @@ end
 -- 確認用（Studio の確認・テスト）
 SmashMatchService._joinGate = joinGate
 SmashMatchService._eliminated = function() return eliminated end
+SmashMatchService._onRematch = onRematch
+SmashMatchService._rematchRound = function() return rematchRound end
 
 return SmashMatchService

@@ -181,6 +181,38 @@ local function toggle(player)
 	notice(player, value and S.TEXT.notice_on or S.TEXT.notice_off)
 end
 
+-- P1-REMATCH-001: 「着ける」「外す」をはっきり指定する（結果の画面の「もういちど」「さんぽ」）。
+-- トグルと違い、同じ指定を何度送っても結果は同じ（押す順や連打で入れ替わらない）。距離と人数の確認は toggle と同じ。
+-- 戻り値: 指定どおりの状態になったら true
+function FightReadyService.request(player, value)
+	if not value then
+		if ready[player] then
+			FightReadyService.setReady(player, false)
+			notice(player, S.TEXT.notice_off)
+		end
+		return true
+	end
+	if ready[player] then
+		return true
+	end
+	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
+		notice(player, S.TEXT.notice_far)
+		return false
+	end
+	if joinGate then
+		local ok, reason = joinGate(player)
+		if not ok then
+			if reason then
+				notice(player, reason)
+			end
+			return false
+		end
+	end
+	FightReadyService.setReady(player, true)
+	notice(player, S.TEXT.notice_on)
+	return true
+end
+
 local function watchPlayer(player)
 	-- キャラクターがいなくなったら（リスポーン含む）モンコン OFF（S3）
 	player.CharacterRemoving:Connect(function()

@@ -7,8 +7,11 @@ Enforces the rules that CLAUDE.md / HANDOFF.md table D / AGENTS.md state in pros
   2. Edit/Write may not put  "passes": true  into feature_list.json
      (only the human may, after a Play acceptance); shell writes to feature_list.json and the
      frozen docs/SPEC.md are refused too.
-  3. git and gh are READ-ONLY ALLOWLISTS (status/diff/log/show/..., gh pr view/list/...);
-     everything else is the human's under HANDOFF table D (OPS-002 Codex R2).
+  3. git and gh are ALLOWLISTS: read-only commands (status/diff/log/show/..., gh pr view/list/...)
+     plus, on a feature branch of this worktree, branch creation, switching to an existing
+     feature branch with a clean tree, fetch from origin, merging a branch into the current
+     feature branch, add, commit, push of the current branch and gh pr create/edit/comment
+     (table D revised 2026-11-22 and 2026-11-23). Everything else is the human's.
   4. Codex and Grok are never launched directly: only through the trusted launchers
      scripts/run-codex-review.ps1 and scripts/run-grok-critique.ps1 (Claude's hooks do not
      apply inside those agents, so the launcher fixes their flags, environment and folders).
@@ -469,9 +472,11 @@ def check_tokens(toks: list[str]) -> None:
 
 
 def _git_block(what: str) -> None:
-    block("BLOCKED: 'git %s' is not on the read-only allowlist. Git writes (add, commit, push, "
-          "fetch, apply, branch/tag creation, config writes, ...) are the human's under HANDOFF.md "
-          "table D. Give the human the exact commands instead." % what)
+    block("BLOCKED: 'git %s' is not allowed for Claude. Besides read-only git, Claude may run on "
+          "a feature branch: switch -c / switch <existing branch>, fetch origin, merge <branch>, "
+          "add, commit, push -u origin <current>. Merging into main, rebase, reset, tag, "
+          "force-push and PR merges are the human's (HANDOFF.md table D). Give the human the "
+          "exact commands instead." % what)
 
 
 def _list_form_ok(rest: list[str], flags: set, value_flags: set, positional_ok: bool) -> bool:
@@ -533,7 +538,7 @@ def check_git(args: list[str]) -> None:
         if not rest or lrest[0] in ("show", "list", "exists") or rest[0].startswith("-"):
             return
         _git_block("reflog " + rest[0])
-    if sub in ("add", "commit", "push", "switch", "checkout"):
+    if sub in ("add", "commit", "push", "switch", "checkout", "fetch", "merge"):
         if overrides or re.search(r"(?<![\w])(?:\$env:)?GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|"
                                   r"NAMESPACE|CONFIG\w*)\s*=", RAW, re.I):
             _git_block("%s with %s (Git-dir/work-tree overrides are not allowed for writes; run the "
@@ -645,6 +650,34 @@ def _options_ok(rest: list[str], short_flags: str, short_value: str, long_flags:
     return None, pos
 
 
+GIT_REF_RE = re.compile(r"^(?![-+])[A-Za-z0-9._/-]+$")
+
+
+def _git_ok(d: str, *args: str) -> bool:
+    try:
+        return subprocess.run(["git", "-C", d] + list(args), capture_output=True, text=True,
+                              timeout=5).returncode == 0
+    except Exception:
+        return False
+
+
+def _check_git_fetch(rest: list[str]) -> None:
+    """2026-11-23 (owner: "PCコマンドもClaudeが実行するようにして"): `git fetch [origin [<branch>...]]`
+    only updates remote-tracking refs. Refspecs with `:` or `+` could overwrite local branches, so
+    only plain branch names are allowed; no --all, other remotes or --upload-pack."""
+    bad, pos = _options_ok(rest, "pqv", "", {"--prune", "--quiet", "--verbose", "--no-tags"},
+                           set())
+    if bad:
+        _git_block("fetch %s (allowed: `git fetch [-p|--prune] [-q] [-v] [origin [<branch>...]]`)"
+                   % bad)
+    if pos and pos[0] != "origin":
+        _git_block("fetch %s (only the `origin` remote is allowed)" % pos[0])
+    for r in pos[1:]:
+        if not GIT_REF_RE.match(r):
+            _git_block("fetch origin %s (plain branch names only; refspecs with `:` or `+` can "
+                       "overwrite local branches)" % r)
+
+
 def check_git_feature_write(sub: str, rest: list[str], eff=None) -> None:
     """HANDOFF table D revised 2026-11-22 (owner: "プルリクまでClaudeで出すようにして"): Claude may
     create a feature branch, add, commit and push it, and open the PR. Merge, rebase, reset, tag,
@@ -652,6 +685,29 @@ def check_git_feature_write(sub: str, rest: list[str], eff=None) -> None:
     (PR #3 review: `git push -vf`, `--branches` passed the old deny list)."""
     if eff is None and sub not in ("switch", "checkout"):
         eff = None
+    if sub == "fetch":
+        _check_git_fetch(rest)
+        return
+    if sub == "switch" and rest and not any(r in ("-c", "-b", "--create") for r in rest):
+        # 2026-11-23: switch to an existing feature branch with a clean working tree only, so
+        # another thread's uncommitted work in this shared folder is never carried along.
+        bad, pos = _options_ok(rest, "q", "", {"--quiet"}, set())
+        if bad or len(pos) != 1:
+            _git_block("switch %s (only `git switch [-q] <existing-feature-branch>`; no --force, "
+                       "--discard-changes, --merge or --detach)" % (bad or " ".join(pos)))
+        name = pos[0]
+        if eff is None:
+            block("BLOCKED: 'git switch' after a `cd`/`-C` whose target cannot be read from the "
+                  "text. Run it in the project worktree with a literal path.")
+        if name.lower() in PROTECTED_BRANCHES or not GIT_REF_RE.match(name) or \
+                not _git_ok(eff, "show-ref", "--verify", "--quiet", "refs/heads/" + name):
+            _git_block("switch %s (only an existing local feature branch, never main/master)" % name)
+        dirty = _git_out(eff, "status", "--porcelain", "--untracked-files=no")
+        if dirty:
+            block("BLOCKED: 'git switch %s' with uncommitted changes in the working tree. They may "
+                  "belong to another thread working in this folder; commit them on their own branch "
+                  "first (or ask the human)." % name)
+        return
     if sub in ("switch", "checkout"):
         create = [i for i, r in enumerate(rest) if r in ("-c", "-b", "--create")]
         if not create or create[0] + 1 >= len(rest):
@@ -665,6 +721,25 @@ def check_git_feature_write(sub: str, rest: list[str], eff=None) -> None:
                        "not main/master, no other options)" % (sub, name))
         return
     branch = _require_feature_branch(sub, eff)
+    if sub == "merge":
+        # 2026-11-23: merge origin/main (or another feature branch) INTO the current feature
+        # branch; --abort/--continue for conflicts. Merging into main/master stays human-only
+        # (_require_feature_branch), and so does merging a PR (gh pr merge).
+        bad, pos = _options_ok(rest, "qv", "m", {"--no-edit", "--no-ff", "--ff", "--ff-only",
+                                                 "--quiet", "--verbose", "--stat", "--no-stat",
+                                                 "--abort", "--continue"}, {"--message"})
+        if bad:
+            _git_block("merge %s (allowed: --no-edit, --no-ff, --ff-only, -m, -q, -v, --abort, "
+                       "--continue; no strategies, --allow-unrelated-histories or --squash)" % bad)
+        if any(r in ("--abort", "--continue") for r in rest):
+            if len(rest) != 1:
+                _git_block("merge %s (use `git merge --abort` or `git merge --continue` alone)"
+                           % " ".join(rest))
+            return
+        if len(pos) != 1 or not GIT_REF_RE.match(pos[0]):
+            _git_block("merge %s (exactly one branch, e.g. `git merge --no-edit origin/main`)"
+                       % (" ".join(pos) or "<no branch>"))
+        return
     if sub == "add":
         bad, _ = _options_ok(rest, "AuvnN", "", {"--all", "--update", "--verbose", "--dry-run",
                                                   "--intent-to-add"}, set())
@@ -672,10 +747,11 @@ def check_git_feature_write(sub: str, rest: list[str], eff=None) -> None:
             _git_block("add %s (allowed: -A/--all, -u, -v, -n, -N; never -f/--force)" % bad)
         return
     if sub == "commit":
-        bad, _ = _options_ok(rest, "asqv", "mF", {"--all", "--signoff", "--quiet", "--verbose"},
-                             {"--message", "--file"})
+        bad, _ = _options_ok(rest, "asqv", "mF", {"--all", "--signoff", "--quiet", "--verbose",
+                                                  "--no-edit"}, {"--message", "--file"})
         if bad:
-            _git_block("commit %s (allowed: -m/--message, -F/--file, -a, -s, -q, -v; no --amend, "
+            _git_block("commit %s (allowed: -m/--message, -F/--file, -a, -s, -q, -v, --no-edit; "
+                       "no --amend, "
                        "--no-verify/-n, --fixup, abbreviations)" % bad)
         return
     # push: exactly `git push [-u|--set-upstream] origin <current feature branch>`

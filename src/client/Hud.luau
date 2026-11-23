@@ -96,8 +96,9 @@ local function build()
 	UI.stroke(helpPanel, UI.colors.gold, 4)
 	helpPanel.Visible = false
 	UI.label(helpPanel, helpUi.title, UDim2.new(1, -20, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
+	local pitch = math.min(0.125, 0.63 / #helpUi.lines) -- 行が増えても、下の注意書き（0.745〜）に重ならない
 	for i, line in ipairs(helpUi.lines) do
-		UI.label(helpPanel, line, UDim2.new(1, -24, 0.125, 0), UDim2.new(0, 12, 0.11 + (i - 1) * 0.125, 0), { maxSize = 20, color = UI.colors.ink })
+		UI.label(helpPanel, line, UDim2.new(1, -24, pitch, 0), UDim2.new(0, 12, 0.11 + (i - 1) * pitch, 0), { maxSize = 20, color = UI.colors.ink })
 	end
 	UI.label(helpPanel, helpUi.note, UDim2.new(1, -24, 0.09, 0), UDim2.new(0, 12, 0.745, 0), { maxSize = 20, color = UI.colors.blue })
 	UI.button(helpPanel, "とじる", UDim2.new(0.4, 0, 0.12, 0), UDim2.new(0.3, 0, 0.855, 0), UI.colors.blue, function()
