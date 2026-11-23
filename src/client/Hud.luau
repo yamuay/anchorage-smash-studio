@@ -212,7 +212,8 @@ end
 
 local function applyMode()
 	local mode = ClientState.mode
-	local fighting = Players.LocalPlayer:GetAttribute("FightReady") == true -- モンコンを着けている間は、通報だけ残す
+	local lp = Players.LocalPlayer
+	local fighting = lp:GetAttribute("FightReady") == true or lp:GetAttribute("StreetReady") == true -- モンコンを着けている間（街のモンコンも・TOWN-002）は、通報だけ残す
 	bottomBar.Visible = (mode == "lobby") and not fighting
 	helpButton.Visible = (mode == "lobby") and not fighting
 	reportButton.Visible = (mode == "lobby")
@@ -246,6 +247,7 @@ function Hud.init()
 	ClientState.ProfileChanged:Connect(refreshMarks)
 	refreshMarks(ClientState.profile)
 	Players.LocalPlayer:GetAttributeChangedSignal("FightReady"):Connect(applyMode)
+	Players.LocalPlayer:GetAttributeChangedSignal("StreetReady"):Connect(applyMode) -- TOWN-002
 	applyMode()
 
 	-- 保存データが届いたら、最初の 1 回だけ一言（案内の続きはサーバーの FightReadyService が送る）

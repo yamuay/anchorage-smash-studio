@@ -25,6 +25,7 @@ local active = false
 local stateProvider = nil -- () -> table。SmashState に足す項目（phase・endsAt など）
 local joinGate = nil -- (player) -> boolean, string?。モンコンを「着ける」前の確認（試合の人数・観戦中）
 local readyListeners = {} -- 着け外しが変わったとき呼ぶ関数
+local streetHandler = nil -- TOWN-002: (player) -> boolean。街の中なら StreetFightService が受けて true を返す（ジムのモンコンは着けない）
 
 -- リング中心（Roblox の studs）。図面ベースのジムが遊ぶ場所なら図面のリング、そうでなければ Cluster 版（Arena が決める）
 local function ringCenter()
@@ -122,6 +123,10 @@ function FightReadyService.setJoinGate(fn)
 	joinGate = fn
 end
 
+function FightReadyService.setStreetHandler(fn)
+	streetHandler = fn
+end
+
 function FightReadyService.onReadyChanged(fn)
 	table.insert(readyListeners, fn)
 end
@@ -157,6 +162,9 @@ end
 
 -- Prompt・HUD の両方から呼ばれる
 local function toggle(player)
+	if streetHandler and streetHandler(player) then
+		return -- TOWN-002: 街の中（リングなしで戦う）。StreetFightService が受けた
+	end
 	local now = os.clock()
 	if lastToggle[player] and now - lastToggle[player] < S.READY_TOGGLE_INTERVAL then
 		return
