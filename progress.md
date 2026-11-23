@@ -13,6 +13,19 @@
 - **PASS**: `python docs/harness/templates/dot-claude/hooks/test_guard.py`（457 件 ALL PASS。元の 448 件はそのまま、凍結ファイルと既定の設定の 9 件を追加）。`python .claude/hooks/test_guard.py`（ALL PASS・変えていない）。`python scripts/check-mcp-sync.py`（ALL PASS）。`python scripts/check-kids-kanji.py`（OK）。空のリポジトリに `install.py` で入れて確認: 12 ファイルが写る・`{{PYTHON}}` が置き換わる・入れた先で guard のテストが ALL PASS・`main` の上の編集と `git push origin main` と force push が止まる・作業ブランチの上の編集と `git push -u origin <いまのブランチ>` は通る。
 - **NOT RUN**: Windows での `install.py` と guard（Linux のクラウドで確かめた。元の guard は Windows の CI で通っている）。実際の別プロジェクトへの導入。Claude Code の本物のセッションでフックが呼ばれること（フックの入力を手で渡して確かめた）。`rojo build`（コードを変えていないので、CI に任せる）。
 
+## TOWN-003 天神を PLATEAU の実物の形と高さで作り直す（段階 2）— Claude 2026-11-23
+
+> オーナー「リアリティが弱いです。ONEビルや天神ビジネスセンターなど最新の天神の街並みを詳しく再現してください。」→「Blenderやその他のツールを使って全く同じ建物を再現することはできませんか？」→「ダウンロードしてよいです」（2026-11-23）。ブランチ `claude/town-tenjin-real`（PR #41・アップロードがすむまでマージしない）。
+
+- **データ**: 国土交通省 PLATEAU「3D都市モデル 福岡市（2024年度）」の CityGML（建物 bldg・道路 tran、3 次メッシュ 50303301/02/11/12）。ZIP 全体（約 1 GB）は落とさず、HTTP の Range で必要なファイルだけ取り出した（作業用フォルダ・リポジトリには入れない）。ライセンスは PLATEAU Site Policy（CC BY 4.0 相当）。出典「3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省」を `assets/manifest.json`・`src/shared/TenjinLayout.json`・`assets/design/tenjin_plateau.json` に記録。
+- **変更ファイル**: `assets/blender/plateau_tenjin.py`（新規・CityGML → 街の座標）、`assets/design/tenjin_plateau.json`（新規・見た目用の面と道路）、`src/shared/TenjinLayout.json`（当たり用の箱 102 個・ワンビル・大名ガーデンシティ・公園）、`assets/blender/build_fukuoka_town.py`（PLATEAU の建物と道路を貼る・天神の中は自分の道・横断歩道・車・街灯を置かない）、`src/server/FukuokaAreas.luau`（PLATEAU の箱を当たりに・`inTenjinWindow`/`inTenjinBuilding`・天神の中の車・街灯・ベンチの当たりを外す・屋台を中洲の側へ）、`src/server/FukuokaTown.luau`（天神の道の当たりを範囲の外だけに）、`assets/meshes/town/*.fbx`・`assets/blender/fukuoka_town.blend`・`assets/manifest.json`。
+- **変換**: 天神の通りは東から北へ約 16 度かたむいているので、−16 度まわして街の軸にそろえた。縮尺 26/97 stud/m（水平・高さとも）。天神交差点を街の座標 (0, 104) に置き、範囲 x −50〜62・z 44〜140 に収まる建物だけ（2 m より低いものは省く）。102 棟（69 棟は LOD2 で屋根や段の形まで）・道路の面 86。
+- **自分で作る形のまま**: ワンビル（2024 年度版は工事中の形）、大名ガーデンシティ（実物は範囲より西・目印として置く）、けごの公園。前の版の「段々の森のビル」と「赤れんがの館」は、実物は天神の中心より東で PLATEAU の建物と重なるので取りのぞいた。
+- **ほかの地区は変わらない**: 天神で使っていた乱数の数は `skipFill` で同じだけ消費するので、博多・大濠と百道・太宰府の並びは前と同じ（乱数の行は差分なし）。
+- **重さ**: 天神 三角形 11,239・街全体 63,111（目安 12 万）。質感の画像は 1 枚のまま。
+- **PASS**: Blender（MCP）で組み立て・上と斜めからの見た目・FBX 書き出し。`rojo build`。`python scripts/check-kids-kanji.py`。Studio（Edit）で FukuokaAreas・FukuokaTown の構文エラーなし、一時的に街を組み立てて PLATEAU の当たり 102 個を確認し、削除した。PLATEAU の建物と重なる当たりが 3 つ見つかったので直した（赤れんがの館の前のベンチ 2 つ → 取りのぞく・川ぞいの屋台 2 つ → 那珂川の東の岸＝中洲の側 x −64 へ。屋台は乱数を使わないので博多の並びは変わらない）。直したあとの当たりの重なりは、座標の表（TenjinLayout）との照合で 0（Studio の require がキャッシュを返すため、組み立て直しでの確認はしていない）。
+- **NOT RUN**: アップロード（天神 v3・道 v2 はオーナーの許可待ち）・Studio の Play（保存先・テストアカウントの条件が未確認）・スマホ実機。アップロードまでは、place の見た目は天神 v2 のまま（当たりは新しい形になるので、PR #41 はアップロードがすむまでマージしない）。
+
 ## TOWN-003 福岡の街並みを実物に近づける（段階 1: 質感の画像と天神）— Claude 2026-11-23
 
 > オーナー「Blender を使ってもっと実物のような福岡の街並みを再現することはできませんか？」→「おすすめで進めてよいです。まるで実物かと思うような街並みを再現して」（2026-11-23）。天神から始める。アップロードはオーナーの許可（「進めてよいです」2026-11-23 17:04 JST）。ブランチ `claude/town-tex2`（`claude/town-tex` の続き）。

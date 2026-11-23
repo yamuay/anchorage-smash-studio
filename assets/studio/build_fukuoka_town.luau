@@ -13,18 +13,18 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ASSET_IDS = {
-	Ground = 97909099794365,
+	Ground = 137957947827169, -- v2（天神の中は PLATEAU の道路・質感つき・2026-11-23）。v1: 97909099794365
 	Plaza = 136740924153226,
-	Tenjin = 72737050184786, -- TOWN-003 v2（質感つき・2026-11-23）。v1: 124903339649369
-	Hakata = 98494678038758,
-	OhoriMomochi = 126547563328668,
-	DazaifuHoman = 122279538760492, -- v2（石段を細かく・2026-11-23）。v1: 89289935671880
+	Tenjin = 110239188253807, -- TOWN-003 v3（PLATEAU の形と高さ・2026-11-23）。v2: 72737050184786・v1: 124903339649369
+	Hakata = 83121416890505, -- v2（質感つき・屋台を中洲の側へ・2026-11-23）。v1: 98494678038758
+	OhoriMomochi = 108106744924152, -- v2（質感つき・2026-11-23）。v1: 126547563328668
+	DazaifuHoman = 140500204769840, -- v3（質感つき・2026-11-23）。v2: 122279538760492・v1: 89289935671880
 }
 
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
 -- UV の無い古いエリアに貼ると、色がおかしくなる（絵の左上の 1 点を拾う）ので貼らない
-local ATLAS_ID = "rbxassetid://125968903864743"
-local TEXTURED = { Tenjin = true }
+local ATLAS_ID = "rbxassetid://88562027510943" -- v2（黒い格子・鏡のガラス・2026-11-23）。v1: rbxassetid://125968903864743
+local TEXTURED = { Ground = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true }
 
 local function build()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
