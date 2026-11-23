@@ -610,5 +610,31 @@ check("default config: allow git status", run_bare(sh("git status --short"), TMP
 check("default config: no frozen files", run_bare(w(os.path.join(tmp, "docs", "SPEC.md"), content="x"), tmp), 0)
 check("default config: no launcher-only tools", run_bare(sh("codex --anything"), TMP_MAIN), 0)
 
+
+# --- wrongly typed config entries keep the safe defaults (Codex P2 on PR #40)
+def run_with_config(cfg, payload, project_dir):
+    d = tempfile.mkdtemp()
+    g = os.path.join(d, "guard.py")
+    shutil.copyfile(os.path.join(HERE, "guard.py"), g)
+    with open(os.path.join(d, "guard_config.json"), "w", encoding="utf-8") as f:
+        json.dump(cfg, f)
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=project_dir)
+    return subprocess.run([sys.executable, g], input=json.dumps(payload),
+                          capture_output=True, text=True, env=env).returncode
+
+
+check("bad config: protected_branches as a string still blocks write on main",
+      run_with_config({"protected_branches": "main"},
+                      w(os.path.join(TMP_MAIN, "a.txt"), content="x"), TMP_MAIN), 2)
+check("bad config: protected_branches as a string still blocks push to main",
+      run_with_config({"protected_branches": "main"}, sh("git push origin main"), TMP_MAIN), 2)
+check("bad config: launcher_only_tools as a list does not crash (push to main still blocked)",
+      run_with_config({"launcher_only_tools": ["codex"]}, sh("git push origin main"), TMP_MAIN), 2)
+check("bad config: frozen_files as a string is ignored, other entries kept",
+      run_with_config({"frozen_files": "docs/SPEC.md", "protected_branches": ["main"]},
+                      w(os.path.join(TMP_MAIN, "a.txt"), content="x"), TMP_MAIN), 2)
+check("bad config: acceptance as a string does not crash",
+      run_with_config({"acceptance": "feature_list.json"}, sh("git status --short"), TMP_MAIN), 0)
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

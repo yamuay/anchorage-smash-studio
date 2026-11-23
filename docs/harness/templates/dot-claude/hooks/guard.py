@@ -58,10 +58,32 @@ def load_config() -> dict:
                   encoding="utf-8") as f:
             user = json.load(f)
         if isinstance(user, dict):
-            cfg.update({k: v for k, v in user.items() if k in DEFAULT_CONFIG})
+            cfg.update({k: v for k, v in user.items() if k in DEFAULT_CONFIG and _valid(k, v)})
     except Exception:
         pass
     return cfg
+
+
+def _is_str_list(v) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def _valid(key: str, value) -> bool:
+    """Type check for one config entry. A wrongly typed entry is ignored and its safe default
+    kept (e.g. "protected_branches": "main" must not become the set of letters m, a, i, n)."""
+    if key in ("rules_doc", "remote"):
+        return isinstance(value, str) and bool(value)
+    if key == "protected_branches":
+        return _is_str_list(value) and bool(value)
+    if key == "frozen_files":
+        return _is_str_list(value)
+    if key == "acceptance":
+        return value is None or (isinstance(value, dict) and isinstance(value.get("file"), str)
+                                 and all(isinstance(value.get(k, ""), str)
+                                         for k in ("list_key", "id_key", "flag_key")))
+    if key == "launcher_only_tools":
+        return isinstance(value, dict) and all(isinstance(v, str) for v in value.values())
+    return False
 
 
 def _norm_rel(p: str) -> str:
