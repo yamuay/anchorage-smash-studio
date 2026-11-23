@@ -136,7 +136,7 @@ function FukuokaAreas.tenjin(K, parent, text, rng)
 	K.shrine(parent, "KegoShrine", 30, 127, 5, 4, 2.6, 0, WHITE_WALL, DARK_ROOF, "x")
 	K.tree(parent, 12, 116, "round")
 	K.tree(parent, 14, 130, "sakura")
-	K.tree(parent, 22, 123, "round", 0.9)
+	K.tree(parent, 22, 127, "round", 0.9)
 	K.tree(parent, 36, 132, "round")
 	-- ふつうの建物
 	fill(K, parent, rng, "TenjinBldg", -44, -10, 110, 134, 4, 9)
