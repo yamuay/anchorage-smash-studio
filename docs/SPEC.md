@@ -32,6 +32,7 @@
 | FR-2C.4 | 俯瞰 Scriptable カメラ。タイムアップ称賛 UI。1 人＋コーチダミー 180 秒 | AC-2 | P1-SMASH-004 |
 | FR-2C.5 | ST-B ジムホール＋窓景ジオラマ写経（`CLUSTER_WORLD_PARITY.md`） | AC-6 | P1-SMASH-005 |
 | FR-2C.6 | 解禁追加技・課金有利・グローバルランキングなし | 憲章 | — |
+| FR-2C.7 | **歩ける福岡ミニチュアの街**（オーナーの指示 2026-11-23・SPEC の変更はオーナーが承認 2026-11-23）。ジムの窓側の扉から外へ出て、博多・天神・大濠と百道・太宰府天満宮と宝満山の 4 地区を歩いて回れる。見た目は Blender で作って取り込み（`ReplicatedStorage.Assets.FukuokaTown`・`assets/blender/build_fukuoka_town.py`）、当たりは Luau の部品（`FukuokaTown`・`FukuokaAreas`・`TownKit`）。実在の店・会社の名前やロゴは使わず、看板は地名だけ（ひらがな）。遊びのルール（§8-SMASH）・保存・通信には関係しない。`Config.FUKUOKA_TOWN.ENABLED = false` で街なし・扉も閉じたまま。**FR-2C.5・FR-AST.4 の ST-B（Cluster 版の写し・32×32m・新しいランドマーク 0・対戦面）とは別物で、ST-B の行は変えない** | 扉から出て 4 地区を回れる・街の外へ出られない・スマホで重くない（人間の Play） | TOWN-001 |
 
 ### FR-AST 素材・写経（G1b と併走 — Vault 49_）
 
