@@ -652,6 +652,60 @@
       "roblox_asset_type": "Model",
       "origin": "プロップの底の中心",
       "notes": "ベンチ（高さ 0.45m・長さ 1.2m） Blender 5.3 から FBX（Z-up・-Y forward・apply_unit_scale・global_scale=1/28）。取り込み後の Roblox の局所は x=東・z=南・y=上（鏡像なし）で、Pivot は底の中心。出力は assets/meshes/gym/generate_gym_props.py。見た目専用（当たりは GymProps が箱形のパーツにだけ付ける）。"
+    },
+    {
+      "id": "AST-GYM-102-ring_v2",
+      "feature_id": "GYM-102",
+      "path": "meshes/gym/ring_v2.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・パース（配置は assets/blender/gym_layout_dump.txt）",
+      "tri_count": 1968,
+      "mesh_count": 8,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手作りした。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_gym_scene.py → blender/export_v2_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://122983030498670",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "リング v2（約 6.36m 角。コーナーパッド 4 つ・丸いポスト・金具のカバー・縦のひも・すその帯）。ゲーム内の最終の大きさで作ってあるので GymPlan.PROPS では伸ばさない（scaleXZ なし）。2026-11-23 アップロード（オーナー承認「アップロードしてよいです」・審査 Approved）。save_place version 99"
+    },
+    {
+      "id": "AST-GYM-102-sandbag_v2",
+      "feature_id": "GYM-102",
+      "path": "meshes/gym/sandbag_v2.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・パース（配置は assets/blender/gym_layout_dump.txt）",
+      "tri_count": 664,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手作りした。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_gym_scene.py → blender/export_v2_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://78818674545347",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "サンドバッグ v2（帯 3 本・吊りベルト 4 本・スイベル・鎖）。ゲーム内の最終の大きさで作ってあるので GymPlan.PROPS では伸ばさない（scaleXZ なし）。2026-11-23 アップロード（オーナー承認「アップロードしてよいです」・審査 Approved）。save_place version 99"
+    },
+    {
+      "id": "AST-GYM-102-sandbag_frame_v2",
+      "feature_id": "GYM-102",
+      "path": "meshes/gym/sandbag_frame_v2.fbx",
+      "cluster_ref": "設計図面 A-23 平面詳細図・パース（配置は assets/blender/gym_layout_dump.txt）",
+      "tri_count": 204,
+      "mesh_count": 4,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で手作りした。第三者メッシュ・AI メッシュ・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_gym_scene.py → blender/export_v2_props.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://111372389249372",
+      "roblox_asset_type": "Model",
+      "origin": "プロップの底の中心",
+      "notes": "サンドバッグのフレーム v2（柱の間 3.63m × √2・足・斜めの支え・方杖・吊り金具）。ゲーム内の最終の大きさで作ってあるので GymPlan.PROPS では伸ばさない（scaleXZ なし）。2026-11-23 アップロード（オーナー承認「アップロードしてよいです」・審査 Approved）。save_place version 99"
     }
   ],
   "studio_models": [

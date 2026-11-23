@@ -14,6 +14,24 @@
 - **PASS**: `rojo build`。`python scripts/gen-animation-models.py`（14 個すべて OK。今までの 11 個の `.rbxm` は変わらず）。Studio（Edit）で 5 スクリプトの構文エラーなし。一覧の id がすべて正しく引けること（名前・動きの長さ・つづけて出す技の合計秒 0.72／1.08／2.32）。ポーズは Studio（Edit）に人形を一時的に置いて、れい・ガッツポーズ・はくしゅ（開く・閉じる）の形を画面キャプチャで確認（人形は削除済み）。
 - **NOT RUN**: 動いている様子（Play）・2 人以上・スマホ実機。
 - **人間が Studio Play で見る 5 項目**: (1) れい・ガッツポーズ・はくしゅが自然に見える（手が合っているか・おじぎの深さ）。(2) ワンツー・シャドーが順に出る。(3) とちゅうでモンコンを着けると止まる。(4) 相手の画面でも見える・当たらない。(5) スマホの横向きで 15 個のボタンの字が読める。
+## v2 モデル（リング・サンドバッグ・フレーム）を Roblox に持ち込み — Claude 2026-11-23
+
+> オーナー承認「アップロードしてよいです」（2026-11-23 12:41 JST）。ブランチ `claude/blender-gym`（PR #21）。
+
+- **アップロード**: `assets/blender/export_v2_props.py` で役割ごとにまとめて FBX に書き出し（リング 8・サンドバッグ 3・フレーム 4 メッシュ）、Open Cloud（assetType Model）で 3 つ。審査 Approved。ID は `assets/manifest.json`・`assets/studio/build_gym_props.luau`。
+- **Studio**: `ReplicatedStorage.Assets.GymProps` の ring・sandbag・sandbag_frame を v2 に入れ替え、材質を割り当て。`save_place` version **99**・名前を `SMASH STUDIO v0.1 r99` に更新（200）。
+- **コード**: v2 は最終の大きさなので `GymPlan.PROPS` のリングとフレームの `scaleXZ` を外した。**注意: place は保存済みなので、この PR が main に入るまで、main のコードで Play するとリングとフレームが二重に伸びる。**
+- **PASS**: `rojo build`。Studio MCP ソロ Play: マット 22.0 studs に FightFloor・当たりあり、リングの上に立てる、コーチと練習が始まる、サンドバッグが技で揺れる（0.43 rad）。画面の三角形 約 3.8 万（前 3.1 万）・ドローコール 75（前 56）・パーツ 316（前 327）。
+- **NOT RUN**: スマホ実機の FPS・2 人以上。
+
+## Blender に今のジムを反映・モデルの作り込み（v2）— Claude 2026-11-23
+
+> オーナー「Blender のオブジェクトが更新されていないようですが」「進めてください。Blender でもっとリアルにブラッシュアップして」（2026-11-23 12:26 JST）。ブランチ `claude/blender-gym`。
+
+- **経緯**: ジムはコード（`GymShell` など）から直接 Roblox に作っていて、Blender は古い配置の未保存ファイルのままだった。
+- **変更**: `assets/blender/build_gym_scene.py` が、Studio から書き出した配置（`gym_layout_dump.txt`）で Blender のシーンを作り直す。`assets/blender/anchorage_gym.blend` に保存。リング・サンドバッグ・フレームは作り込んだ v2（コーナーパッド 4 つ・金具のカバー・吊りベルトと帯・足と方杖のあるフレーム）。写真素材は `assets/textures/gym` を相対パスで参照。
+- **PASS**: Blender 5.3（MCP）で実行・レンダリング 3 枚（`assets/blender/preview_*.jpg`）。v2 の三角形: リング 1,968・サンドバッグ 664・フレーム 204。
+- **NOT RUN**: Roblox への持ち込み（FBX のアップロードはオーナーの確認待ち）・スマホでの重さ。
 
 ## P1-MOTION-003 見せる技パネル（試合の外で、技の動きだけを見せる）— Claude 2026-11-23
 
@@ -562,9 +580,10 @@
 - **既知の見た目の注意**: 出現直後のカメラがジムの正面ガラスの外側から見ることがある（ガラスは透けるので見える）。**Play でスポーンの向きを確認する**（コードでカメラは強制しない）。保護者看板は HUD と重ならない位置へ移した（先頭のブラッシュアップ節）。
 - **古くなった記述の扱い**: 下の P1-SMASH-001 / AST-INT-201 の節の「既定は ENABLED=false」は当時の記録で、現在の既定はこの節のとおり。各節の冒頭に注記を入れた（2026-11-18 ブラッシュアップ）。確認手順は P1-SMASH-001 の節の「人間が Studio で確認する 5 項目」。
 
-## 運用: プレース保存のたびにタイトルの番号を上げる（人間の指示 2026-11-18）
+## 運用: プレース保存のたびにプレース名の番号を上げる（人間の指示 2026-11-18・2026-11-23 改定）
 
-- Claude が MCP の `save_place` で保存して `version: N` が返ったら、Roblox の**プレース名と体験名**を `SMASH STUDIO v0.1 rN`（N=保存バージョン）に更新する。ゲーム内の看板（`Config.TITLE`）は変えない。人間が Studio で手動保存したときは上がらない（既知の制約）。
+- **2026-11-23 改定（人間の承認）**: **体験名（ゲーム名）は `SMASH STUDIO` に固定し、保存のたびに書き換えない**。版番号 `rN` を付けるのは**プレース名だけ**。理由: 体験名はプレイヤーに見える公開ページの名前で、Creator Dashboard で `SMASH STUDIO` に直しても、次の `save_place` のあとに `SMASH STUDIO v0.1 r99` へ戻ってしまったため。体験名を変えるのは、人間が指示したときだけ。
+- Claude が MCP の `save_place` で保存して `version: N` が返ったら、Roblox の**プレース名だけ**を `SMASH STUDIO v0.1 rN`（N=保存バージョン）に更新する。**体験名には触れない**。ゲーム内の看板（`Config.TITLE`）は変えない。人間が Studio で手動保存したときは上がらない（既知の制約）。
 - **現状: 名前の更新は未実施**。Open Cloud の `universe.place:write`・`universe:write` が MCP 権限（Roblox Studio の MCP Permissions）で未許可のため（試して拒否された）。許可されるまで、最後に私が保存したバージョンは **23**（`v0.1 r23` にする予定）。
 - 保存バージョンの記録: v18（MaterialVariant）・v22（GymLobby）・v23（左右を本物に合わせた GymLobby）。
 

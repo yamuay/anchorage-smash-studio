@@ -20,7 +20,7 @@
 | 場所 | 内容 |
 |---|---|
 | ジムの正面の壁（外と中の両面） | `GymShell` の `FacadeSign`。ふつうのフォント（GothamBold）の文字「ANCHORAGE」だけ。ロゴ・商標の画像は使っていない。位置は図面の正面立面図どおり |
-| 体験名・プレース名 | `SMASH STUDIO v0.1 rN`（ANCHORAGE を含まない）。説明文の 1 行目に「ANCHORAGE の ジムで あそぶ…」 |
+| 体験名・プレース名 | 体験名（ゲーム名）は `SMASH STUDIO` で固定。プレース名だけ `SMASH STUDIO v0.1 rN`（どちらも ANCHORAGE を含まない）。説明文の 1 行目に「ANCHORAGE の ジムで あそぶ…」 |
 | 画面（HUD・看板） | 「ANCHORAGE」の文字なし（保護者向け・通報の看板は固定の文面） |
 
 **残る判断（人間）**: 店名を出してよいか（法務・ジムの確認の結果に従う）。出さない場合は `GymShell` の `label.Text` と説明文を変えるだけで済む。
