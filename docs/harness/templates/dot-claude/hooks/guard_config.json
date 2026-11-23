@@ -1,0 +1,13 @@
+{
+  "rules_doc": "CLAUDE.md",
+  "protected_branches": ["main", "master"],
+  "remote": "origin",
+  "frozen_files": [],
+  "acceptance": {
+    "file": "feature_list.json",
+    "list_key": "items",
+    "id_key": "id",
+    "flag_key": "passes"
+  },
+  "launcher_only_tools": {}
+}

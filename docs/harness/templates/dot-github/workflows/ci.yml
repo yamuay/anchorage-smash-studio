@@ -1,0 +1,34 @@
+# CI（開発ハーネスのテンプレート）。すべての PR と、main への push で動く。
+# 自動で確かめられることだけを入れる。人が触って確かめる受け入れは CI に入れず、人の確認として残す。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # 開発機と同じ OS にすると、パスや改行の違いによる失敗を見つけやすい（Windows なら windows-latest）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Guard regression tests
+        run: python .claude/hooks/test_guard.py
+
+      # ↓ ここから下をプロジェクトのビルド・テスト・静的チェックに差し替える
+      - name: Build and test (replace me)
+        run: echo "TODO - replace with this project's build / test / lint commands"
