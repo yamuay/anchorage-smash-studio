@@ -188,7 +188,7 @@ function LockerUI.open()
 	if ClientState.mode ~= "lobby" then
 		return
 	end
-	if player:GetAttribute("FightReady") == true then
+	if player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true then -- TOWN-002: 街のモンコンも
 		notifyFn("モンコンを外してから、ロッカーを使おう") -- しあいの とちゅうで きせかえて うたれないように
 		return
 	end

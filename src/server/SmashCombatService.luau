@@ -34,6 +34,8 @@ local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古い�
 local matPart = nil
 local matSearchedAt = -math.huge -- 見つからなかったとき、次に探すまでの待ち
 local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコン OFF での連打に案内を返しすぎない）
+-- TOWN-002: 街のモンコン（リングなしで戦う）。StreetFightService が setStreet でつなぐ。無いとき（nil）は今までどおり
+local street = nil -- { isActive(player) -> boolean, players() -> { player }, onLaunched(victim, power) }
 
 -- 見た目の技（gesture）の検証と既定の見た目は CombatMotionConfig（P1-MOTION-002）。当たり・ゲージは technique だけで決める
 
@@ -73,8 +75,29 @@ local function statsOf(player)
 	return s
 end
 
+-- TOWN-002: 街のモンコンの成績（ゲージ・のこり）は、ジムの試合の成績（stats）と分けて持つ。
+-- 街で着け外ししても、ジムのストック・受けたバンプ・リングアウト数（順位）は変わらない（Codex PR #35 P1）
+local streetStats = {} -- [player] = { gauge, stocks }
+
+local function streetActive(player)
+	return street ~= nil and street.isActive(player)
+end
+
+-- いま使う成績: 街のモンコンなら街の成績、そうでなければジムの成績
+local function liveStats(player)
+	if streetActive(player) then
+		local s = streetStats[player]
+		if not s then
+			s = { gauge = 0, stocks = C.STOCKS }
+			streetStats[player] = s
+		end
+		return s
+	end
+	return statsOf(player)
+end
+
 local function sendStats(player)
-	local s = statsOf(player)
+	local s = liveStats(player)
 	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = C.STOCKS })
 	if isRealPlayer(player) then
 		player:SetAttribute("SmashGauge", s.gauge) -- 確認用に読める（見た目だけ。保存しない）
@@ -200,19 +223,24 @@ end
 
 local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture)
 	local now = os.clock()
-	local s = statsOf(victim)
+	local s = liveStats(victim) -- TOWN-002: 街のモンコンの人は街の成績（ジムの順位に入れない）
 	-- P2-RECORD-001: 当てた見た目の技を覚える（本物のプレイヤーだけ。gesture は受け付けのときに許可リストで確かめた id）
-	if gesture and isRealPlayer(attacker) then
+	-- TOWN-002: 街で当てた技は、ジムの試合の記録に入れない（Codex PR #36 P2）
+	if gesture and isRealPlayer(attacker) and not streetActive(attacker) then
 		statsOf(attacker).landed[gesture] = true
 	end
 	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
-	s.bumps += 1
+	s.bumps = (s.bumps or 0) + 1
 
 	local dir = flat(victimPos - attackerPos)
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
 	-- 凍結: KB * (1 + gauge/100)。ゲージは今回のダメージを足したあとの値（凍結仕様はヒット前後を書いていない。人間が決めたらここだけ直す）
 	local power = C.KB[technique] * C.KB_SCALE * (1 + s.gauge / 100)
 	launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
+	-- TOWN-002: 街のモンコンの人は、強くふっとばされた回数を数える（リングアウトの代わり）
+	if street and street.isActive(victim) then
+		street.onLaunched(victim, power)
+	end
 
 	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture } -- gesture: 当てた見た目の技（P2-HILITE-001）
 	immuneUntil[victim] = now + C.HIT_IMMUNE
@@ -230,8 +258,17 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 end
 
+-- 技を出せるか: ジムのモンコン（FightReady）か、街のモンコン（TOWN-002）
 local function ready(player)
-	return FightReadyService.isReady(player)
+	return FightReadyService.isReady(player) or streetActive(player)
+end
+
+-- 当たる相手の一覧。街のモンコンの人は街のモンコンの人どうしだけ（ジムの試合の人とは混ざらない）
+local function opponentsOf(attacker)
+	if streetActive(attacker) then
+		return street.players()
+	end
+	return FightReadyService.readyPlayers()
 end
 
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
@@ -239,8 +276,9 @@ local function resolveHit(attacker, technique, gesture)
 	if not ready(attacker) then
 		return -- 動きの間にモンコンを外していたら当てない
 	end
-	if not onMat[attacker] then
-		return -- マットの外（リングの脇）からは当てられない。リングアウトのない安全地帯にしない
+	local inStreet = streetActive(attacker)
+	if not inStreet and not onMat[attacker] then
+		return -- マットの外（リングの脇）からは当てられない。リングアウトのない安全地帯にしない（街ではリングが無いので見ない）
 	end
 	local hrp = rootOf(attacker)
 	if not hrp then
@@ -249,8 +287,8 @@ local function resolveHit(attacker, technique, gesture)
 	local look = flat(hrp.CFrame.LookVector)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
 	local now = os.clock()
-	for _, victim in ipairs(FightReadyService.readyPlayers()) do
-		if victim ~= attacker and onMat[victim] and (immuneUntil[victim] or 0) <= now then
+	for _, victim in ipairs(opponentsOf(attacker)) do
+		if victim ~= attacker and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
@@ -272,7 +310,7 @@ local function aimAssist(attacker, technique)
 		return
 	end
 	local best, bestDist = nil, C.REACH[technique] * C.AIM_ASSIST
-	for _, other in ipairs(FightReadyService.readyPlayers()) do
+	for _, other in ipairs(opponentsOf(attacker)) do
 		if other ~= attacker then
 			local ohrp = rootOf(other)
 			if ohrp then
@@ -324,6 +362,32 @@ end
 
 -- 試合（SmashMatchService）との接続口。試合が無いとき（nil）は、これまでどおり単独で動く
 local hooks = {} -- onEliminated(victim): ストック 0 の人。観戦席の位置（Vector3）を返す。返す人はストックを 0 のまま保つ
+
+-- TOWN-002: 街のモンコン（StreetFightService）とつなぐ
+function SmashCombatService.setStreet(s)
+	street = s
+end
+
+-- TOWN-002: 街のモンコンのゲージとのこり（HUD の ●○）を書いて送る。gauge が nil ならそのまま。
+-- 街の成績だけを書く（ジムの stats には触らない）。街のモンコンを着けている間に呼ぶ
+function SmashCombatService.setStreetStats(player, gauge, stocks)
+	local s = streetStats[player]
+	if not s then
+		s = { gauge = 0, stocks = C.STOCKS }
+		streetStats[player] = s
+	end
+	if gauge ~= nil then
+		s.gauge = gauge
+	end
+	s.stocks = stocks
+	sendStats(player)
+end
+
+-- TOWN-002: 街のモンコンを外したとき。街の成績を消し、HUD をジムの成績に戻す（ジムの stats はそのまま）
+function SmashCombatService.clearStreetStats(player)
+	streetStats[player] = nil
+	sendStats(player)
+end
 
 function SmashCombatService.setHooks(h)
 	hooks = h or {}
@@ -489,6 +553,7 @@ function SmashCombatService.init()
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
 		pendingOut[player] = nil
+		streetStats[player] = nil
 	end)
 end
 

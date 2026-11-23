@@ -15,6 +15,7 @@ local FightReadyService = require(Server.FightReadyService)
 local SmashCombatService = require(Server.SmashCombatService)
 local SmashMatchService = require(Server.SmashMatchService)
 local ShowMoveService = require(Server.ShowMoveService)
+local StreetFightService = require(Server.StreetFightService)
 local ReportNotifyService = require(Server.ReportNotifyService)
 
 SafetyService.apply()
@@ -53,6 +54,7 @@ SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふ�
 ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」（既定は OFF）
 ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た目だけ）
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
+StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)
 	if typeof(action) ~= "string" or not ACTIONS[action] then
