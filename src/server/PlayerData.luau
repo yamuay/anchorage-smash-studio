@@ -325,6 +325,8 @@ function PlayerData.save(player, attempts)
 	attempts = attempts or SAVE_ATTEMPTS
 	local key = keyOf(player)
 	local wrote = false
+	local leavePassDone = false -- 退出した人の「最後の 1 回」を済ませたか
+	local again
 	repeat
 		saveAgain[player] = nil
 		local startedAt = generation[player] or 0
@@ -355,7 +357,18 @@ function PlayerData.save(player, attempts)
 		else
 			warn("[PlayerData] 保存に失敗: " .. tostring(err))
 		end
-	until not ok or not saveAgain[player]
+		-- もう 1 回書くか。書いているあいだに保存を頼まれたら、いまの書き込みが失敗していても書く
+		-- （PR #16 の Codex の指摘: 自動保存が失敗で終わると、予約された退出時の保存が一度も試されずに片づけられていた）
+		again = saveAgain[player] == true
+		if leaving[player] then
+			-- 退出した人: 予約があるか、いまの書き込みが失敗したなら、いちばん新しい写しを退出時の回数で 1 回だけ書いてから片づける
+			again = (again or not ok) and not leavePassDone
+			if again then
+				attempts = LEAVE_ATTEMPTS
+				leavePassDone = true
+			end
+		end
+	until not again or unavailable
 	saving[player] = nil
 	if leaving[player] then
 		forget(player)
