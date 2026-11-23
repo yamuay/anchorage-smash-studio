@@ -60,6 +60,8 @@ OLD_ROOFS = [(74, 72, 78), (92, 84, 80)]
 def fill_buildings(m, g, area, suffix, kind="building", real=True):
     """ふつうの建物を並べる。real = True（TOWN-003）: 質感つき（ビルは building_real・家は壁と瓦に質感）"""
     for i, r in enumerate(rows(area, suffix)):
+        if in_plateau(r["x"], r["z"], max(r["sx"], r["sz"]) / 2):
+            continue  # TOWN-003: PLATEAU の範囲にかかる建物は置かない（Luau の fill と同じ）
         if kind == "building" and r["sy"] >= 4.6:
             if real:
                 building_real(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], kind=("apartment", "office", "stone")[i % 3], seed=i)
@@ -100,14 +102,23 @@ def river_bridge(m, z):
 
 
 # ---- 地面の上の道・広場のしき石 -------------------------------------------------------------------------
-PLATEAU = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "tenjin_plateau.json")), encoding="utf-8"))
+def _load_plateau(name):
+    return json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", name)), encoding="utf-8"))
+
+
+# TOWN-003: 国土交通省 PLATEAU（福岡市 2024 年度）の建物と道路（assets/blender/plateau_town.py が作る）
+PLATEAU = _load_plateau("tenjin_plateau.json")
+PLATEAU_HAKATA = _load_plateau("plateau_hakata.json")
+PLATEAU_MOMOCHI = _load_plateau("plateau_momochi.json")
+PLATEAU_ALL = (PLATEAU, PLATEAU_HAKATA, PLATEAU_MOMOCHI)
+TOWN_PLATEAU = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "PlateauLayout.json")), encoding="utf-8"))  # 範囲・当たり・駅の面
 
 
 def build_plateau_roads(m):
-    """TOWN-003: 天神の道路（国土交通省 PLATEAU の道路の面・平ら）。アスファルトの質感（面の外形に合わせて 1 枚を引きのばす）"""
+    """TOWN-003: 天神・博多駅・百道の道路（国土交通省 PLATEAU の道路の面・平ら）。アスファルトの質感（面の外形に合わせて 1 枚を引きのばす）"""
     tr = tile_rect("asphalt")
     m.ao = False
-    for poly in PLATEAU["roads"]:
+    for poly in [q for d in PLATEAU_ALL for q in d["roads"]]:
         pts = [(p[0], 0.065, p[1]) for p in poly]
         xs, zs = [p[0] for p in pts], [p[2] for p in pts]
         x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
@@ -120,16 +131,22 @@ def build_plateau_roads(m):
 
 
 TENJIN_WINDOW = (-50, 62, 44, 140)  # TOWN-003: 天神（PLATEAU の建物と道を使う範囲。東は川の岸まで）
+PLATEAU_WINDOWS = [TENJIN_WINDOW, tuple(PLATEAU_HAKATA["window"]), tuple(PLATEAU_MOMOCHI["window"])]
 
 
 def in_tenjin(x, z):
     return TENJIN_WINDOW[0] < x < TENJIN_WINDOW[1] and TENJIN_WINDOW[2] < z < TENJIN_WINDOW[3]
 
 
+def in_plateau(x, z, margin=0.0):
+    """PLATEAU の建物と道を使う範囲（天神・博多駅・百道）か。src/server/FukuokaAreas.luau の inPlateauWindow と同じ"""
+    return any(w[0] - margin < x < w[1] + margin and w[2] - margin < z < w[3] + margin for w in PLATEAU_WINDOWS)
+
+
 def build_ground(m, g):
     m.ao = False
-    # TOWN-003: 天神の中の道は PLATEAU の道路の面（build_plateau_roads）を使うので、自分の道は天神の外だけ
-    roads = [(-5, 5, 30, 44), (-5, 5, 140, 150), (-165, 146, 34, 42), (-165, -50, 100, 108), (62, 92, 100, 108), (-112, -104, 42, 135), (72, 80, 14, 135),
+    # TOWN-003: 天神・博多駅のまわりの道は PLATEAU の道路の面（build_plateau_roads）を使うので、自分の道は範囲の外だけ
+    roads = [(-5, 5, 30, 44), (-5, 5, 140, 150), (-165, 146, 34, 42), (-86, -50, 100, 108), (62, 92, 100, 108), (-112, -104, 42, 74), (72, 80, 14, 135),
              (-5, 60, 142, 150)]
     for (x0, x1, z0, z1) in roads:
         tplane(m, x0, x1, z0, z1, 0.06, "asphalt", 6, (236, 236, 240))  # TOWN-003: アスファルトの質感
@@ -163,7 +180,7 @@ def build_ground(m, g):
     # 横断歩道（大通りと交わる所）
     for (cx, cz, along) in ((0, 31.5, "x"), (0, 44.5, "x"), (0, 97.5, "x"), (0, 110.5, "x"), (-8.5, 38, "z"), (8.5, 38, "z"), (-8.5, 104, "z"), (8.5, 104, "z"),
                             (-108, 44.5, "x"), (-108, 97.5, "x"), (76, 44.5, "x"), (76, 97.5, "x"), (-101.5, 104, "z"), (69.5, 38, "z")):
-        if in_tenjin(cx, cz):
+        if in_plateau(cx, cz):
             continue
         for i in range(-3, 4):
             if along == "x":
@@ -184,14 +201,14 @@ def build_ground(m, g):
     river_bridge(m, 104)
     for z in (33, 43, 99, 109):
         lamp(m, -65.5, z)
-        if not in_tenjin(-46.5, z):
+        if not in_plateau(-46.5, z):
             lamp(m, -46.5, z)
     # 道の車とバス
     for (x, z, yaw, col, bus) in ((-30, 36, 0, (220, 80, 70), False), (40, 40, 0, (70, 130, 200), False), (-90, 36, 0, (250, 250, 250), True), (112, 40, 0, (240, 190, 70), False),
                                   (-2.5, 70, 90, (90, 170, 120), False), (2.5, 120, 90, (250, 250, 250), True), (-60, 102, 0, (230, 120, 160), False), (30, 106, 0, (250, 250, 250), False),
                                   (-110, 70, 90, (70, 130, 200), False), (-106, 122, 90, (220, 80, 70), False), (74, 60, 90, (240, 190, 70), False), (78, 118, 90, (90, 170, 120), False),
                                   (20, 144, 0, (220, 80, 70), False), (-140, 106, 0, (240, 190, 70), True)):
-        if not in_tenjin(x, z):
+        if not in_plateau(x, z):
             car(m, x, z, yaw, col, bus)
     m.mark()
     # 大通りの街灯
@@ -462,10 +479,24 @@ def _fit_uv(pts, tile):
     return [(tr[0] + (tr[2] - tr[0]) * (u - u0) / du, tr[1] + (tr[3] - tr[1]) * (v - v0) / dv) for u, v in zip(us, vs)]
 
 
-def build_plateau_buildings(m):
+def _plateau_out(pts):
+    """面の外向き。PLATEAU（CityGML）の面は外から見て反時計回り。街の座標への変換（x = -東・z = -北）で左右が入れかわるので、
+    頂点の順から求めた向き（Newell）を逆にする。凹んだ形・段のある建物でも、面ごとに正しい向きになる"""
+    n = [0.0, 0.0, 0.0]
+    for k in range(len(pts)):
+        a, b = pts[k], pts[(k + 1) % len(pts)]
+        n[0] += (a[1] - b[1]) * (a[2] + b[2])
+        n[1] += (a[2] - b[2]) * (a[0] + b[0])
+        n[2] += (a[0] - b[0]) * (a[1] + b[1])
+    if abs(n[0]) + abs(n[1]) + abs(n[2]) < 1e-9:
+        return None
+    return (-n[0], -n[1], -n[2])
+
+
+def build_plateau_buildings(m, data=None):
     """TOWN-003: 天神の建物（国土交通省 PLATEAU 福岡市 2024 年度の形と高さ・LOD2 は屋根や段の形まで）。
     壁は縦の四角ならます目に分けて質感を貼り、そうでない面と屋根は 1 枚を引きのばす"""
-    for i, b in enumerate(PLATEAU["buildings"]):
+    for i, b in enumerate((data or PLATEAU)["buildings"]):
         tile, cw, ch, col = _plateau_facade(b, i)
         for kind, q in b["surfaces"]:
             pts = [tuple(p) for p in q]
@@ -475,13 +506,14 @@ def build_plateau_buildings(m):
                 continue  # 地面の面は見えない
             cx = sum(p[0] for p in pts) / len(pts)
             cz = sum(p[2] for p in pts) / len(pts)
+            nrm = _plateau_out(pts)
             if kind == "roof":
                 uv = _fit_uv(pts, "rooftop")
                 if uv:
-                    m.poly(pts, (226, 226, 224), (0, 1, 0), uv=uv)
+                    m.poly(pts, (226, 226, 224), nrm if nrm and nrm[1] > 0 else (0, 1, 0), uv=uv)
                 continue
-            # 壁: 外向きは、建物の中心から面の中心へ
-            out = (cx - b.get("_cx", cx), 0, cz - b.get("_cz", cz))
+            # 壁: 外向きは面の頂点の順から（求められないときだけ、建物の中心から面の中心へ）
+            out = (nrm[0], 0, nrm[2]) if nrm and abs(nrm[0]) + abs(nrm[2]) > 1e-9 else (cx - b.get("_cx", cx), 0, cz - b.get("_cz", cz))
             ys = [p[1] for p in pts]
             if len(pts) == 4 and max(ys) - min(ys) > 0.3:
                 lo = sorted(pts, key=lambda p: p[1])[:2]
@@ -501,7 +533,7 @@ def build_plateau_buildings(m):
 
 
 def _plateau_centers():
-    for b in PLATEAU["buildings"]:
+    for b in [b for d in PLATEAU_ALL for b in d["buildings"]]:
         xs = [p[0] for _, q in b["surfaces"] for p in q]
         zs = [p[2] for _, q in b["surfaces"] for p in q]
         b["_cx"], b["_cz"] = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
@@ -565,41 +597,24 @@ def pagoda(m, cx, cz):
 
 
 def build_hakata(m, g):
-    # 駅（正面は +x）。ガラスの正面・大きな時計・ひさし・屋上の庭
-    tbox(m, -160, -146, 0, 12, 78, 126, "concrete", 4.0, 3.0, (240, 236, 228), top="rooftop", tcw=6, tch=6)  # TOWN-003: 質感
-    tquad(m, (-146.02, 1.2, 126), (-146.02, 1.2, 78), (-146.02, 9.8, 78), (-146.02, 9.8, 126), "glass", 4.0, 4.3, (255, 255, 255), (1, 0, 0))  # 正面の大きなガラス
-    box(m, -146.1, -145.95, 10, 12, 78, 126, (64, 66, 78))
-    box(m, -146.12, -145.9, 0, 1.2, 78, 126, (150, 150, 156))
-    for k in range(13):
-        z = 79.8 + k * 3.7
-        if abs(z - 102) > 3.4:
-            box(g, -146.05, -145.94, 1.5, 9.6, z - 1.5, z + 1.5, (96, 140, 184))
-            box(m, -146.06, -145.9, 5.4, 5.6, z - 1.5, z + 1.5, (234, 228, 216))
-    windows(g, -160, -146, 78, 126, 1.2, 11.5, floor=2.1, pitch=1.9, win=(1.3, 1.3), faces="zZx")
-    # 時計（白い文字盤・目もり・針）
-    for (r, x0, x1, c) in ((2.7, -146.1, -145.75, (60, 62, 74)), (2.45, -145.75, -145.68, (252, 252, 248))):
-        ring = [(102 + r * math.cos(2 * math.pi * i / 24), 7.2 + r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
+    # 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ・博多口の広場とビル）。駅ビルの西の面（博多口）に大きな時計
+    build_plateau_buildings(m, PLATEAU_HAKATA)
+    st = TOWN_PLATEAU["hakata"]["station"]
+    fx, zc, yc = st["x"], st["z"], st["h"] * 0.62
+    for (r, x0, x1, c) in ((2.7, fx, fx + 0.35, (60, 62, 74)), (2.45, fx + 0.35, fx + 0.42, (252, 252, 248))):
+        ring = [(zc + r * math.cos(2 * math.pi * i / 24), yc + r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
         m.ao = False
         m.poly([(x1, y, z) for (z, y) in ring], c, (1, 0, 0))
         for i in range(24):
-            a, b = ring[i], ring[(i + 1) % 24]
-            m.poly([(x0, a[1], a[0]), (x0, b[1], b[0]), (x1, b[1], b[0]), (x1, a[1], a[0])], c, (0, a[1] - 7.2, a[0] - 102), True)
+            a_, b_ = ring[i], ring[(i + 1) % 24]
+            m.poly([(x0, a_[1], a_[0]), (x0, b_[1], b_[0]), (x1, b_[1], b_[0]), (x1, a_[1], a_[0])], c, (0, a_[1] - yc, a_[0] - zc), True)
     for i in range(12):
-        a = 2 * math.pi * i / 12
-        zc, yc = 102 + 2.1 * math.sin(a), 7.2 + 2.1 * math.cos(a)
-        m.poly([(-145.66, yc - 0.12, zc - 0.12), (-145.66, yc - 0.12, zc + 0.12), (-145.66, yc + 0.12, zc + 0.12), (-145.66, yc + 0.12, zc - 0.12)], (40, 40, 50), (1, 0, 0))
-    m.poly([(-145.65, 7.1, 101.85), (-145.65, 7.1, 102.15), (-145.65, 8.7, 102.15), (-145.65, 8.7, 101.85)], (40, 40, 50), (1, 0, 0))
-    m.poly([(-145.65, 7.05, 102), (-145.65, 7.35, 102), (-145.65, 7.35, 103.9), (-145.65, 7.05, 103.9)], (40, 40, 50), (1, 0, 0))
+        a_ = 2 * math.pi * i / 12
+        z_, y_ = zc + 2.1 * math.sin(a_), yc + 2.1 * math.cos(a_)
+        m.poly([(fx + 0.44, y_ - 0.12, z_ - 0.12), (fx + 0.44, y_ - 0.12, z_ + 0.12), (fx + 0.44, y_ + 0.12, z_ + 0.12), (fx + 0.44, y_ + 0.12, z_ - 0.12)], (40, 40, 50), (1, 0, 0))
+    m.poly([(fx + 0.45, yc - 0.1, zc - 0.15), (fx + 0.45, yc - 0.1, zc + 0.15), (fx + 0.45, yc + 1.5, zc + 0.15), (fx + 0.45, yc + 1.5, zc - 0.15)], (40, 40, 50), (1, 0, 0))
+    m.poly([(fx + 0.45, yc - 0.15, zc), (fx + 0.45, yc + 0.15, zc), (fx + 0.45, yc + 0.15, zc + 1.9), (fx + 0.45, yc - 0.15, zc + 1.9)], (40, 40, 50), (1, 0, 0))
     m.ao = True
-    box(m, -146, -137, 5, 5.4, 86, 118, (250, 250, 250), bottom=True)
-    box(g, -145.5, -137.5, 5.4, 5.5, 86.5, 117.5, (150, 198, 228))
-    for z in (88, 98, 106, 116):
-        cyl(m, -138, z, 0, 5, 0.25, (200, 200, 204), seg=8)
-    box(m, -159, -147, 12, 12.4, 80, 124, (120, 96, 70), top=(110, 176, 96))
-    torii(m, -153, 100, 2, 2.4, RED, "z", y0=12.4)
-    shrine(m, -153, 104, 1.8, 1.4, 1.0, y0=12.4)
-    for (x, z) in ((-157, 84), (-150, 90), (-156, 112), (-150, 120), (-155, 96)):
-        tree(m, x, z, "round", 0.6, y0=12.4, seed=int(z))
     m.mark()
     # 高架の線路（柱・架線の柱）と白い新幹線
     tbox(m, -169, -162, 2.2, 3, 46, 134, "concrete", 6, 0.8, (226, 226, 228), top="concrete", tcw=4, tch=8)
@@ -627,25 +642,6 @@ def build_hakata(m, g):
                 m.poly(Bq, white, (0, 0, sgn))
     box(m, -167.44, -163.56, 4.0, 4.35, 82.5, 105.5, blue)
     windows(g, -167.4, -163.6, 83, 105, 4.5, 5.4, col=(60, 80, 110), floor=0.9, pitch=1.4, win=(0.9, 0.55), faces="xX")
-    m.mark()
-    # 駅前の広場（ふん水・木・ベンチ・バスのりば）
-    m.ao = False
-    tplane(m, -146, -110, 80, 124, 0.05, "paving", 3)  # TOWN-003: 駅前のしき石
-    m.ao = True
-    cyl(m, -126, 102, 0, 0.6, 3, STONE, seg=18, top=(110, 196, 236))
-    cyl(m, -126, 102, 0.6, 1.6, 0.4, STONE, seg=8)
-    cyl(m, -126, 102, 1.6, 1.75, 1.1, STONE, seg=12, top=(110, 196, 236))
-    sphere(m, -126, 2.0, 102, 0.5, 0.35, 0.5, (220, 244, 252), seg=8, rings=3)
-    tree(m, -126, 90, "round", seed=11)
-    tree(m, -126, 114, "round", seed=12)
-    bench(m, -121, 96, 90)
-    bench(m, -121, 108, 90)
-    lamp(m, -131, 96)
-    lamp(m, -131, 108)
-    tbox(m, -134, -118, 0, 2.4, 125, 133, "shop", 4.0, 2.4, (255, 255, 255), top=None)
-    tbox(m, -134, -118, 2.4, 7, 125, 133, "glass", 4.0, 4.6, (255, 255, 255), top="rooftop", tcw=6, tch=6)
-    windows(g, -134, -118, 125, 133, 2.6, 6.6, floor=1.9, pitch=1.6, win=(1.2, 1.1))
-    box(m, -134.6, -117.4, 2.2, 2.5, 123.6, 125, (236, 236, 230))
     m.mark()
     # お祭りの神社（鳥居・社殿・灯ろう・かざり山）
     m.ao = False
@@ -679,14 +675,6 @@ def build_hakata(m, g):
     pagoda(m, -84, 86)
     lantern(m, -80.2, 82.6)
     lantern(m, -87.8, 82.6)
-    m.mark()
-    # 通りの門
-    for x in (-113.5, -102.5):
-        cbox(m, x, 112, 1, 1, 0, 6, (150, 70, 56))
-        cbox(m, x, 112, 1.3, 1.3, 0, 0.6, STONE)
-    box(m, -114.5, -101.5, 5, 5.9, 111.6, 112.4, (150, 70, 56), bottom=True)
-    hip_roof(m, -108, 112, 5.9, 16, 4.6, 1.7, DARK, top_w=11, top_d=0.4, sag=0.4, lift=0.35, n=3, thick=0.2)
-    box(m, -113.6, -102.4, 7.5, 7.85, 111.8, 112.2, DARK)
     m.mark()
     # 運河のまち（まるくカーブした色の建物・運河・ふん水・歩く橋）
     m.ao = False
@@ -822,6 +810,8 @@ def build_ohori(m, g):
         cyl(m, x, z, 0, 2.6, 0.06, (240, 240, 240), seg=5)
         frustum(m, x, z, 2.2, 2.9, 1.7, 0.05, c, seg=8, smooth=False, bottom=True)
         box(m, x - 1.3, x - 0.5, 0.06, 0.12, z + 0.5, z + 2.1, (250, 250, 250))
+    m.mark()
+    build_plateau_buildings(m, PLATEAU_MOMOCHI)  # TOWN-003: 百道のオフィス街（国土交通省 PLATEAU の実物の形と高さ）
     m.mark()
     # 海のタワー（三角柱・鏡のガラス・展望台・アンテナ）
     box(m, 125, 139, 0, 1.5, 19.5, 32.5, (226, 226, 222))

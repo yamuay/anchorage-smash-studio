@@ -709,20 +709,21 @@
     },
     {
       "id": "AST-TOWN-001-ground",
-      "feature_id": "TOWN-001",
+      "feature_id": "TOWN-003",
       "path": "meshes/town/town_ground.fbx",
       "tri_count": 4088,
       "mesh_count": 1,
       "source": {
-        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
-        "license": "CC0-1.0",
-        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+        "author": "anchorage-smash-studio（Claude Code が Blender で作った。天神・博多駅・百道の道路の面の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/plateau_town.py（PLATEAU の CityGML → design/plateau_*.json）→ blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
       "roblox_asset_id": "rbxassetid://137957947827169",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（天神の中は PLATEAU の道路の面・質感つき）。v1: rbxassetid://97909099794365。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
+      "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（天神の中は PLATEAU の道路の面・質感つき）。v1: rbxassetid://97909099794365。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。2026-11-23 PLATEAU に作り直した書き出しは、まだアップロードしていない（オーナーの確認待ち）。roblox_asset_id は前の版"
     },
     {
       "id": "AST-TOWN-001-plaza",
@@ -751,47 +752,49 @@
         "author": "anchorage-smash-studio（Claude Code が Blender で作った。建物と道の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ロゴ・商標・実在の看板・写真の質感なし）",
         "license": "CC-BY-4.0（PLATEAU Site Policy）。ワンビル・大名ガーデンシティ・公園・並木・質感は自作（CC0-1.0）",
         "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
-        "generator": "blender/plateau_tenjin.py（PLATEAU の CityGML → design/tenjin_plateau.json）→ blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py）"
+        "generator": "blender/plateau_town.py（PLATEAU の CityGML → design/tenjin_plateau.json）→ blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py）"
       },
       "collision": "separate",
       "roblox_asset_id": "rbxassetid://110239188253807",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "天神 v3（TOWN-003・PLATEAU）。天神交差点のまわり 102 棟（うち 69 棟は LOD2 の屋根・段の形まで）と道路の面を PLATEAU から。ワンビル（2024 年度版は工事中の形）と大名ガーデンシティ（実物は範囲の西）は自作の形。UV は town_atlas.png。v3（PLATEAU の形と高さ）。v2: rbxassetid://72737050184786・v1: rbxassetid://124903339649369。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
+      "notes": "天神 v3（TOWN-003・PLATEAU）。天神交差点のまわり 102 棟（うち 69 棟は LOD2 の屋根・段の形まで）と道路の面を PLATEAU から。ワンビル（2024 年度版は工事中の形）と大名ガーデンシティ（実物は範囲の西）は自作の形。UV は town_atlas.png。v3（PLATEAU の形と高さ）。v2: rbxassetid://72737050184786・v1: rbxassetid://124903339649369。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。2026-11-23 壁の向きの直し（面の頂点の順から外向きを求める・Codex の P2）を入れた書き出しは、まだアップロードしていない（オーナーの確認待ち）"
     },
     {
       "id": "AST-TOWN-001-hakata",
-      "feature_id": "TOWN-001",
+      "feature_id": "TOWN-003",
       "path": "meshes/town/town_hakata.fbx",
       "tri_count": 11130,
       "mesh_count": 2,
       "source": {
-        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
-        "license": "CC0-1.0",
-        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+        "author": "anchorage-smash-studio（Claude Code が Blender で作った。博多駅と博多口のまわりの建物と道路の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/plateau_town.py（PLATEAU の CityGML → design/plateau_*.json）→ blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
       "roblox_asset_id": "rbxassetid://83121416890505",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき・川ぞいの屋台を中洲の側へ）。v1: rbxassetid://98494678038758。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
+      "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき・川ぞいの屋台を中洲の側へ）。v1: rbxassetid://98494678038758。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。2026-11-23 PLATEAU に作り直した書き出しは、まだアップロードしていない（オーナーの確認待ち）。roblox_asset_id は前の版"
     },
     {
       "id": "AST-TOWN-001-ohorimomochi",
-      "feature_id": "TOWN-001",
+      "feature_id": "TOWN-003",
       "path": "meshes/town/town_ohorimomochi.fbx",
       "tri_count": 9334,
       "mesh_count": 2,
       "source": {
-        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
-        "license": "CC0-1.0",
-        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+        "author": "anchorage-smash-studio（Claude Code が Blender で作った。百道のオフィス街の建物と道路の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/plateau_town.py（PLATEAU の CityGML → design/plateau_*.json）→ blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
       "roblox_asset_id": "rbxassetid://108106744924152",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "大濠と百道（砂浜・海のタワー・ドーム・博物館・池と浮見堂・お城の石垣）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき）。v1: rbxassetid://126547563328668。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128"
+      "notes": "大濠と百道（砂浜・海のタワー・ドーム・博物館・池と浮見堂・お城の石垣）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき）。v1: rbxassetid://126547563328668。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。2026-11-23 PLATEAU に作り直した書き出しは、まだアップロードしていない（オーナーの確認待ち）。roblox_asset_id は前の版"
     },
     {
       "id": "AST-TOWN-001-dazaifuhoman",

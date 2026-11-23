@@ -2,7 +2,9 @@
 -- どの建物も、実物を見て自分で簡単な形に作り直したもの（箱・円柱・玉）。会社・店の名前やロゴ、実物の看板・紋は入れない。
 -- K = TownKit.new(...)・parent = エリアの Folder・text = Config.FUKUOKA_TOWN.TEXT・rng = 並びを決める乱数（種は Config。毎回同じ並び）
 local TownKit = require(script.Parent.TownKit)
-local Layout = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("TenjinLayout")) -- TOWN-003: 天神の建物の配置（Blender と同じ表）
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Layout = require(Shared:WaitForChild("TenjinLayout")) -- TOWN-003: 天神の建物の配置（Blender と同じ表）
+local Plateau = require(Shared:WaitForChild("PlateauLayout")) -- TOWN-003: 博多駅・百道の PLATEAU の建物（範囲と当たりの箱）
 
 local rgb = TownKit.rgb
 
@@ -22,7 +24,25 @@ local CITY_ROOF = { rgb(120, 130, 146), rgb(190, 96, 84), rgb(96, 140, 120), rgb
 local OLD = { rgb(246, 240, 228), rgb(234, 224, 204), rgb(226, 214, 196) } -- 古い町なみ（白い壁）
 local OLD_ROOF = { rgb(74, 72, 78), rgb(92, 84, 80) }
 
--- 四角い区画に、ふつうの建物を格子に並べる（通り道を 3.5 studs 以上あける）
+-- TOWN-003: (x, z) が PLATEAU の建物と道を使う範囲（天神・博多駅・百道）か。margin だけ広げて見る
+local PLATEAU_WINDOWS = { { -50, 62, 44, 140 } }
+for _, key in ipairs({ "hakata", "momochi" }) do
+	if Plateau[key] then
+		table.insert(PLATEAU_WINDOWS, Plateau[key].window)
+	end
+end
+local function inPlateauWindow(x, z, margin)
+	margin = margin or 0
+	for _, w in ipairs(PLATEAU_WINDOWS) do
+		if x > w[1] - margin and x < w[2] + margin and z > w[3] - margin and z < w[4] + margin then
+			return true
+		end
+	end
+	return false
+end
+
+-- 四角い区画に、ふつうの建物を格子に並べる（通り道を 3.5 studs 以上あける）。
+-- TOWN-003: PLATEAU の範囲にかかる建物は作らない（乱数は同じだけ使うので、ほかの建物の並びは変わらない）
 local function fill(K, parent, rng, name, x0, x1, z0, z1, hMin, hMax, cell, walls, roofs)
 	cell = cell or 9
 	walls, roofs = walls or CITY, roofs or CITY_ROOF
@@ -34,7 +54,11 @@ local function fill(K, parent, rng, name, x0, x1, z0, z1, hMin, hMax, cell, wall
 			local w = math.max(3.5, math.min(sx - 3.5, rng:NextNumber(4.5, 6.5)))
 			local d = math.max(3.5, math.min(sz - 3.5, rng:NextNumber(4.5, 6.5)))
 			local h = rng:NextNumber(hMin, hMax)
-			K.building(parent, name, x0 + (i - 0.5) * sx, z0 + (j - 0.5) * sz, w, d, h, walls[rng:NextInteger(1, #walls)], roofs[rng:NextInteger(1, #roofs)])
+			local wall, roof = walls[rng:NextInteger(1, #walls)], roofs[rng:NextInteger(1, #roofs)]
+			local cx, cz = x0 + (i - 0.5) * sx, z0 + (j - 0.5) * sz
+			if not inPlateauWindow(cx, cz, math.max(w, d) / 2) then
+				K.building(parent, name, cx, cz, w, d, h, wall, roof)
+			end
 		end
 	end
 end
@@ -183,32 +207,20 @@ end
 -- 博多: 駅と新幹線・お祭りの山・五重の塔・門・運河のまち・アーケード・空港 ---------------------------------
 function FukuokaAreas.hakata(K, parent, text, rng)
 	K.signPost(parent, "Sign_Hakata", -68, 38, 12, 2.2, 9.5, text.hakata, { yaw = 90 })
-	-- 駅（正面は +x＝天神の方）。大きな時計・ひさし・屋上の庭
-	K.box(parent, "Station", -160, -146, 0, 12, 78, 126, rgb(234, 228, 216), { shadow = true })
-	K.box(parent, "Station_Band", -146.2, -146, 10, 12, 78, 126, rgb(64, 66, 78), { collide = false })
-	K.rod(parent, "Station_Clock", { -146.4, 7.2, 102 }, { -145.7, 7.2, 102 }, 5, rgb(252, 252, 248), { collide = false })
-	K.box(parent, "Station_ClockHour", -145.7, -145.6, 7.2, 8.8, 101.8, 102.2, rgb(40, 40, 50), { collide = false })
-	K.box(parent, "Station_ClockMinute", -145.7, -145.6, 7, 7.4, 102, 104, rgb(40, 40, 50), { collide = false })
-	K.sign(parent, "Station_Sign", -145.75, 11, 102, 18, 1.6, text.station, { yaw = 90, bg = rgb(64, 66, 78), fg = rgb(255, 255, 255) })
-	K.box(parent, "Station_Canopy", -146, -137, 5, 5.5, 86, 118, rgb(250, 250, 250), { collide = false })
-	for _, z in ipairs({ 88, 98, 106, 116 }) do
-		K.cyl(parent, "Station_CanopyPost", -138, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
+	-- 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ。当たりは上から見た外形の箱・見た目は Blender）。
+	-- 駅ビルの西の面（博多口）に、時計と駅の名前の看板（地名だけ）
+	local H = Plateau.hakata
+	for _, q in ipairs(H.boxes) do
+		K.box(parent, "Plateau_" .. q.id, q.x0, q.x1, 0, q.h, q.z0, q.z1, rgb(214, 218, 224), { shadow = q.h >= 12 })
 	end
-	K.box(parent, "Station_RoofGarden", -159, -147, 12, 12.4, 80, 124, GREEN, { collide = false })
-	K.torii(parent, "Station_RoofTorii", -153, 100, 2, 2.4, RED, "z", 12.4)
+	local st = H.station
+	K.sign(parent, "Station_Sign", st.x + 0.15, st.h - 1.4, st.z, 18, 1.6, text.station, { yaw = 90, bg = rgb(64, 66, 78), fg = rgb(255, 255, 255) })
 	-- 高架の線路と白い新幹線
 	K.box(parent, "Track_Bed", -169, -162, 0, 3, 46, 134, rgb(170, 170, 174))
 	K.box(parent, "Train_Body", -167.4, -163.6, 3.2, 6, 80, 108, rgb(250, 250, 250), { collide = false })
 	K.box(parent, "Train_Stripe", -163.6, -163.5, 4.2, 4.8, 80, 108, rgb(50, 110, 200), { collide = false })
 	K.ball(parent, "Train_NoseA", -165.5, 4.7, 80, 3.4, rgb(250, 250, 250), { collide = false })
 	K.ball(parent, "Train_NoseB", -165.5, 4.7, 108, 3.4, rgb(250, 250, 250), { collide = false })
-	-- 駅前の広場（噴水と木）
-	K.cyl(parent, "StationPlaza_Fountain", -126, 102, 0, 0.6, 6, STONE)
-	K.cyl(parent, "StationPlaza_Water", -126, 102, 0.6, 0.7, 5, rgb(110, 196, 236), { collide = false })
-	K.ball(parent, "StationPlaza_Jet", -126, 1.3, 102, 1.4, rgb(220, 244, 252), { collide = false })
-	K.tree(parent, -126, 90, "round")
-	K.tree(parent, -126, 114, "round")
-	K.building(parent, "BusHall", -126, 129, 16, 8, 7, rgb(160, 190, 220), rgb(110, 130, 150))
 	-- お祭りの神社（鳥居・社殿・かざり山）
 	K.box(parent, "FestivalShrine_Ground", -98, -70, 0, 0.05, 44, 64, rgb(232, 226, 210), { collide = false })
 	K.torii(parent, "FestivalShrine_Torii", -86, 47, 5, 5, RED, "z")
@@ -226,11 +238,6 @@ function FukuokaAreas.hakata(K, parent, text, rng)
 		K.box(parent, "Pagoda_Roof" .. (i + 1), -84 - half - 1.1, -84 + half + 1.1, i * 3 + 2.2, i * 3 + 2.8, 86 - half - 1.1, 86 + half + 1.1, DARK_ROOF, { collide = false })
 	end
 	K.cyl(parent, "Pagoda_Spire", -84, 86, 14.8, 18, 0.4, rgb(222, 184, 80), { collide = false })
-	-- 通りの門
-	K.box(parent, "TownGate_PostL", -114, -113, 0, 6, 111.5, 112.5, rgb(150, 70, 56))
-	K.box(parent, "TownGate_PostR", -103, -102, 0, 6, 111.5, 112.5, rgb(150, 70, 56))
-	K.box(parent, "TownGate_Beam", -114.5, -101.5, 5, 6, 111.6, 112.4, rgb(150, 70, 56), { collide = false })
-	K.gable(parent, "TownGate_Roof", -108, 112, 6, 15, 4, 1.8, DARK_ROOF, "x")
 	-- 運河のまち（色のちがう建物・運河・噴水）
 	K.box(parent, "CanalTown_Water", -140, -112, 0, 0.12, 58, 63, rgb(96, 190, 232), { collide = false })
 	K.box(parent, "CanalTown_Red", -136, -126, 0, 8, 46, 56, rgb(214, 86, 80), { shadow = true })
@@ -281,6 +288,10 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 		K.palm(parent, x, 8, rng:NextNumber(5.5, 7))
 	end
 	K.signPost(parent, "Sign_Momochi", 118, 15, 9, 1.8, 5.5, text.momochi)
+	-- 百道のオフィス街（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ。タワー・博物館・ドームは自分で作る）
+	for _, q in ipairs(Plateau.momochi.boxes) do
+		K.box(parent, "Plateau_" .. q.id, q.x0, q.x1, 0, q.h, q.z0, q.z1, rgb(214, 218, 224), { shadow = q.h >= 12 })
+	end
 	-- 海のタワー（三角柱・鏡のようなガラス）
 	K.box(parent, "SeaTower_Podium", 125, 139, 0, 1.5, 19.5, 32.5, rgb(226, 226, 222))
 	triPrism(K, parent, "SeaTower_Shaft", 132, 26, 1.5, 30, 3.2, 6.4, GLASS, { shadow = true, refl = 0.22 })
@@ -347,10 +358,13 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 	fill(K, parent, rng, "WestHouse", 173, 188, 60, 134, 3, 5)
 end
 
--- TOWN-003: 天神の範囲（PLATEAU の建物と道を使う所）か。ここの車・街灯は置かない（実物の道と位置が合わないため）
+-- TOWN-003: 天神の範囲（PLATEAU の建物と道を使う所）か
 function FukuokaAreas.inTenjinWindow(x, z)
 	return x > -50 and x < 62 and z > 44 and z < 140
 end
+
+-- TOWN-003: PLATEAU の範囲（天神・博多駅・百道）か。ここの車・街灯・ベンチは置かない（実物の道と位置が合わないため）
+FukuokaAreas.inPlateauWindow = inPlateauWindow
 
 -- 道の飾り（車・バス・街灯・ベンチ）の当たり。見た目は Blender のメッシュにだけある（assets/blender/build_fukuoka_town.py と同じ位置）。
 -- メッシュが無いとき（箱と円柱の街）は、見えない当たりになってしまうので作らない
@@ -375,7 +389,7 @@ function FukuokaAreas.streetColliders(K, parent)
 		if c[3] == 90 then
 			hx, hz = hz, hx
 		end
-		if not FukuokaAreas.inTenjinWindow(c[1], c[2]) then
+		if not inPlateauWindow(c[1], c[2]) then
 			K.box(parent, c[4] and "BusCollider" or "CarCollider", c[1] - hx, c[1] + hx, 0, H, c[2] - hz, c[2] + hz, gray)
 		end
 	end
@@ -395,13 +409,13 @@ function FukuokaAreas.streetColliders(K, parent)
 		table.insert(lamps, p)
 	end
 	for _, p in ipairs(lamps) do
-		if not FukuokaAreas.inTenjinWindow(p[1], p[2]) then
+		if not inPlateauWindow(p[1], p[2]) then
 			K.cyl(parent, "LampCollider", p[1], p[2], 0, 4, 0.4, gray)
 		end
 	end
-	-- ベンチ: {x, z, yaw}（天神の赤れんがの館の前のベンチは、館といっしょに取りのぞいた）
+	-- ベンチ: {x, z, yaw}（天神の赤れんがの館の前・博多駅前のベンチは、PLATEAU に置きかえたときに取りのぞいた）
 	local benches = {
-		{ -6, 22, 0 }, { 26, 24, 0 }, { -36, 18, 90 }, { -121, 96, 90 }, { -121, 108, 90 },
+		{ -6, 22, 0 }, { 26, 24, 0 }, { -36, 18, 90 },
 		{ 108, 70.5, 0 }, { 156, 70.5, 0 }, { 94.5, 100, 90 }, { 169.5, 100, 90 }, { 132, 129.8, 0 },
 	}
 	for _, b in ipairs(benches) do
