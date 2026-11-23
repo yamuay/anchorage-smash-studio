@@ -271,13 +271,14 @@ Config.SOUND = {
 		bgm_lobby = { 1843599021 }, -- ジムと街の BGM（APM「Fun Arcade」）
 		bgm_match = { 1841067508 }, -- 試合中の BGM（APM「Starburst」）
 	},
-	VOLUME = { swing = 0.4, hit_light = 0.7, hit_heavy = 0.85, ringout = 0.55, bell = 0.6, fanfare = 0.6, cheer = 0.3, clear = 0.5, click = 0.25, bgm_lobby = 0.16, bgm_match = 0.2 },
+	VOLUME = { swing = 0.4, hit_light = 0.7, hit_heavy = 0.85, ringout = 0.55, bell = 0.6, fanfare = 0.6, cheer = 0.3, clear = 0.5, click = 0.25, bgm_lobby = 0.4, bgm_match = 0.45 },
 	SCREEN = { "swing", "hit_light", "hit_heavy", "ringout", "bell", "fanfare", "cheer", "clear", "click" }, -- 画面の音として先に用意しておくもの
 	PITCH_SPREAD = 0.06, -- 技と当たりの音は、鳴らすたびに速さを ±6% ゆらす（自然に聞こえる）
 	PITCHED = { swing = true, hit_light = true, hit_heavy = true },
 	MIN_GAP = 0.08, -- 同じ音を重ねない間隔（秒）
 	HIT_GAP = 0.12, -- 同じ 1 発の当たりの音を 2 回鳴らさない
 	MUSIC_FADE = 1.2, -- BGM の入れかえにかける秒
+	LOAD_CHECK_AFTER = 12, -- この秒数たっても読みこめない音があれば、Output に知らせる
 	ROLLOFF_MIN = 12, -- ほかの人の音: ここまでは同じ大きさ（studs）
 	ROLLOFF_MAX = 70, -- ここより遠いと聞こえない
 	TEXT = { on = "音：ON", off = "音：OFF" },

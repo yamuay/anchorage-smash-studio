@@ -20,6 +20,7 @@ local pools = {} -- [名前] = { Sound, ... }（画面の音。どこにいて�
 local music = {} -- [名前] = Sound（BGM）
 local currentMusic = nil -- いま流している BGM の名前
 local wantedMusic = "bgm_lobby"
+local musicStarted = false
 local enabled = true
 local lastPlayed = {}
 local lastHit = 0
@@ -121,41 +122,27 @@ function SoundFx.hit(heavy, character)
 	end
 end
 
-local function fade(sound, volume, stopAfter)
-	local tween = TweenService:Create(sound, TweenInfo.new(S.MUSIC_FADE, Enum.EasingStyle.Sine), { Volume = volume })
-	tween:Play()
-	if stopAfter then
-		tween.Completed:Once(function()
-			if sound.Volume <= 0.001 then
-				sound:Pause()
-			end
-		end)
-	end
+-- BGM の音量をなめらかに変える。曲は止めない（止めたり戻したりで鳴らなくなるのを防ぐ。聞こえない曲は音量 0 で流れ続ける）
+local function fade(sound, volume)
+	TweenService:Create(sound, TweenInfo.new(S.MUSIC_FADE, Enum.EasingStyle.Sine), { Volume = volume }):Play()
 end
 
 local function applyMusic()
-	local target = (enabled and music[wantedMusic]) and wantedMusic or nil
-	if not target and enabled and music.bgm_lobby then
-		target = "bgm_lobby" -- 試合の曲が無いときは、ジムの曲のまま
+	local target = nil
+	if enabled then
+		target = music[wantedMusic] and wantedMusic or (music.bgm_lobby and "bgm_lobby" or nil) -- 試合の曲が無いときは、ジムの曲のまま
 	end
-	if target == currentMusic then
-		return
-	end
-	if currentMusic and music[currentMusic] then
-		fade(music[currentMusic], 0, true)
-	end
-	currentMusic = target
-	if target then
-		local sound = music[target]
+	local changed = target ~= currentMusic or not musicStarted
+	for name, sound in pairs(music) do
 		if not sound.IsPlaying then
-			sound.Volume = 0
-			sound:Resume()
-			if not sound.IsPlaying then
-				sound:Play()
-			end
+			sound:Play() -- 2 曲とも流しておき、音量で入れかえる
 		end
-		fade(sound, S.VOLUME[target] or 0.15, false)
+		if changed then
+			fade(sound, name == target and (S.VOLUME[name] or 0.4) or 0)
+		end
 	end
+	musicStarted = true
+	currentMusic = target
 end
 
 -- BGM を選ぶ（"bgm_lobby" | "bgm_match"）。同じ曲なら何もしない
@@ -222,6 +209,14 @@ function SoundFx.init()
 			ContentProvider:PreloadAsync(list) -- 最初の 1 回目で音がおくれないように。失敗しても遊びには関係ない
 		end)
 		applyMusic()
+	end)
+	-- 読みこめない音があったら、Output に 1 回だけ知らせる（番号のまちがい・使えない音を見つけやすく）
+	task.delay(S.LOAD_CHECK_AFTER, function()
+		for _, inst in ipairs(list) do
+			if inst:IsA("Sound") and not inst.IsLoaded then
+				warn("[SoundFx] 読みこめない音: " .. inst.Name .. " " .. inst.SoundId)
+			end
+		end
 	end)
 end
 
