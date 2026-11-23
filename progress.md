@@ -3,6 +3,22 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P1-MOTION-002 追補 — アニメーション素材のアップロードと連打の間隔 — Claude 2026-11-23
+
+> Codex A1（`docs/REVIEW_2026-11-23_STAGE_A1.md`・PR #10 側に保存）の blocker と major への対応。オーナー承認「アニメーションはアップロードしてよいです」（2026-11-23 09:00 JST）。ブランチは Ryota さんのコマンドで main に追従済み。
+
+- **アップロード**: 技 9 種＋当たったときの動き 2 種＝ 11 個を Open Cloud（Assets API・assetType Animation・`.rbxm`）で。作成者はオーナーのアカウント（users/12007723034）・審査はすべて Approved。ID は `CombatMotionConfig.ANIMATION_IDS`。元データは `assets/animations/`、再生成は `scripts/gen-animation-models.py`。
+- **コード**: `CombatMotion` はアップロード済みの ID を優先し、無いときは Studio の中だけ一時 ID。公開環境で ID が無ければ動かないだけ。起動時に先読み。`SmashHud` の連打の間隔をサーバーと同じ数え方に（拒否される入力でコンビネーションが進まない）。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 11 個すべてがアップロード済みの ID で再生され、当たる瞬間の手足の位置が実行時に作った動きと同じ（例: ジャブ 左手 (-0.9,0.5,-2.3)・ミドル 右足 (0.3,-0.8,-2.1)・のけぞり 頭 (0.0,0.8,1.3)）。
+- **NOT RUN**: 公開サーバー（Roblox のアプリ）での再生確認（人間。PRIVATE のまま、ゲームに入って技を出せば分かる）。2 人での当たり。
+
+## P1-MOTION-002 — パンチ・キックの技とコンビネーション — Claude 2026-11-23
+
+> オーナーの指示（2026-11-23 08:17 JST）。ブランチ `claude/p1-motion-002`（main から。GYM-101 の PR #7 とは別）。詳細は `docs/COMBAT_MOTION_PLAY.md` 末尾。
+
+- **変更**: `CombatMotionConfig`（見た目の技 9 種・区分の対応・続けて押したときの順番・コンビネーション名・サーバー検証 `gestureFor`）、新規 `CombatMotionSpecs`（技ごとの全身キーフレーム・当たったときの動き）、`CombatMotion`（R15 の全関節に対応・前の技の動きを止めてつなぐ）、`SmashHud`（ボタンから技を選ぶ・ひざ蹴りの判定・技名とコンビネーション名の表示・連打の間隔を COOLDOWN に）、`SmashCombatService`（gesture の検証・Motion に gesture を送る・当たった人ののけぞり）、`Config`（ボタン名「パンチ」「キック」「ハイキック」・あそびかたの文言）。凍結値 S8・REACH・WINDUP・COOLDOWN は不変。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 9 種の技と当たったときの動きを、当たる瞬間で止めて手足の位置を測定（ジャブ・ストレートは手が前・肩の高さ、フックは顔の前を横から、アッパーは下から上、ロー／ミドル／まえげりは足が前の低・中・中の高さ、ひざは前に突き上げ、のけぞりは頭が後ろ）。最初は回し蹴りとフックの向きが逆だったので、測定値で関節の向きを直した。サーバー検証: 正しい組み合わせ（jab+hook・smashKick+highKick・frontKick+knee・gesture なし→lowKick）は全員に届き、区分ちがい（jab+highKick・frontKick+uppercut）と型ちがい（数値）は捨てられた。キー入力（J・K・L）で「ジャブ／ワンツー！／ワンツー・ロー！／ワンツー・フック！／フルコンビネーション！／ローキック／ミドルキック／キックコンビネーション！／ハイキック」の表示を確認。コンソールにエラーなし。
+- **NOT RUN**: 2 人での当たり（のけぞりは相手が本物のプレイヤーのときだけ）・Local Server・スマホ実機。公開サーバーでの `RegisterKeyframeSequence` の動作（P1-MOTION-001 から同じ方式。必要なら Animation 素材のアップロードに切り替える＝オーナー確認が要る）。
 ## GYM-102（3b）— 写真素材の質感（CC0・アップロードあり）— Claude 2026-11-23
 
 > オーナー「おすすめで進めて」（2026-11-23 08:46 JST）＝ ambientCG の写真素材をダウンロードし、Roblox へアップロードする案。ブランチ `claude/gym-102`。

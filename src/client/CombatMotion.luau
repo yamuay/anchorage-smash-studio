@@ -1,11 +1,14 @@
--- P1-MOTION-001: 打撃の動き（ジャブ・キック・ガード）。見た目だけ（得点・当たり・ゲージはサーバーが決める）。
+-- P1-MOTION-001 / 002: 打撃の動き（パンチ 4 種・キック 5 種・当たったときの動き）。見た目だけ（得点・当たり・ゲージはサーバーが決める）。
+-- 動きのキーフレームは CombatMotionSpecs.luau。
 -- 実行時に KeyframeSequence から短いアニメーションを作って Animator で再生する（外部のアニメーション素材は使わない）。
 -- 新しいキャラクター（AnimationConstraint）にも従来のキャラクター（Motor6D）にも効く。R15 のみ（Pose は R15 の体の部品名）。
 --   - 自分: 入力のその場で先に再生（サーバーの返事を待たない）
 --   - 他の人: サーバーが Motion（userId・技）を全員に送り、各クライアントがその人のキャラクターで再生する
+local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -17,31 +20,44 @@ local player = Players.LocalPlayer
 
 local CombatMotion = {}
 
--- R15 の体の部品の親子（Pose は親から順につなぐ）
-local CHAINS = {
-	RightUpperArm = { "HumanoidRootPart", "LowerTorso", "UpperTorso", "RightUpperArm" },
-	LeftUpperArm = { "HumanoidRootPart", "LowerTorso", "UpperTorso", "LeftUpperArm" },
-	RightUpperLeg = { "HumanoidRootPart", "LowerTorso", "RightUpperLeg" },
-}
+local SPECS = require(script.Parent.CombatMotionSpecs) -- P1-MOTION-002: 技ごとの動き（キーフレーム）
 
--- 動き（秒・部品ごとの回転 X 軸・度）。腕を前へ（+90）・脚を前へ（+75）。最後は休めへ戻る
-local SPECS = {
-	jab = { length = 0.34, frames = { { 0, {} }, { 0.07, { RightUpperArm = 90 } }, { 0.16, { RightUpperArm = 90 } }, { 0.34, {} } } },
-	kick = { length = 0.45, frames = { { 0, {} }, { 0.1, { RightUpperLeg = 75 } }, { 0.24, { RightUpperLeg = 75 } }, { 0.45, {} } } },
-	guard = {
-		length = 0.9,
-		frames = { { 0, {} }, { 0.1, { RightUpperArm = 100, LeftUpperArm = 100 } }, { 0.75, { RightUpperArm = 100, LeftUpperArm = 100 } }, { 0.9, {} } },
-	},
+-- R15 の体の部品の親（Pose は親から順につなぐ）
+local PARENT = {
+	LowerTorso = "HumanoidRootPart",
+	UpperTorso = "LowerTorso",
+	Head = "UpperTorso",
+	RightUpperArm = "UpperTorso",
+	RightLowerArm = "RightUpperArm",
+	RightHand = "RightLowerArm",
+	LeftUpperArm = "UpperTorso",
+	LeftLowerArm = "LeftUpperArm",
+	LeftHand = "LeftLowerArm",
+	RightUpperLeg = "LowerTorso",
+	RightLowerLeg = "RightUpperLeg",
+	RightFoot = "RightLowerLeg",
+	LeftUpperLeg = "LowerTorso",
+	LeftLowerLeg = "LeftUpperLeg",
+	LeftFoot = "LeftLowerLeg",
 }
 
 local animations = {} -- [anim 名] = Animation
+
+local function rotation(deg)
+	if not deg then
+		return CFrame.identity -- そのフレームで使わない部品は休め（0 度）
+	end
+	return CFrame.Angles(math.rad(deg[1] or 0), math.rad(deg[2] or 0), math.rad(deg[3] or 0))
+end
 
 local function buildAnimation(spec)
 	-- この動きで使う部品。どれかのフレームで使う部品は、全フレームに Pose を作る（Pose は同じ部品どうしでしか補間されない）
 	local used = {}
 	for _, frame in ipairs(spec.frames) do
 		for part in pairs(frame[2]) do
-			used[part] = true
+			if PARENT[part] then
+				used[part] = true
+			end
 		end
 	end
 	local sequence = Instance.new("KeyframeSequence")
@@ -51,27 +67,23 @@ local function buildAnimation(spec)
 		local keyframe = Instance.new("Keyframe")
 		keyframe.Time = frame[1]
 		local poses = {} -- [部品名] = Pose
-		local function pose(name, parent)
+		local function pose(name)
 			if poses[name] then
 				return poses[name]
 			end
+			local parentPose = PARENT[name] and pose(PARENT[name]) or keyframe
 			local p = Instance.new("Pose")
 			p.Name = name
-			p.Weight = 0
+			p.Weight = 0 -- つなぎのためだけの Pose（動かさない）。使う部品は下で 1 にする
 			p.CFrame = CFrame.identity
-			p.Parent = parent
+			p.Parent = parentPose
 			poses[name] = p
 			return p
 		end
-		pose("HumanoidRootPart", keyframe)
 		for part in pairs(used) do
-			local chain = CHAINS[part]
-			local parent = keyframe
-			for _, name in ipairs(chain) do
-				parent = pose(name, parent)
-			end
-			parent.Weight = 1
-			parent.CFrame = CFrame.Angles(math.rad(frame[2][part] or 0), 0, 0) -- 使わないフレームは休め（0 度）
+			local p = pose(part)
+			p.Weight = 1
+			p.CFrame = rotation(frame[2][part])
 		end
 		keyframe.Parent = sequence
 	end
@@ -82,6 +94,16 @@ end
 
 local function animationFor(anim)
 	local a = animations[anim]
+	local id = CombatMotionConfig.ANIMATION_IDS[anim]
+	if a == nil and id then
+		-- アップロード済みの素材（公開環境でも動く）
+		a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. tostring(id)
+		animations[anim] = a
+	elseif a == nil and not RunService:IsStudio() then
+		animations[anim] = false -- 素材が無く、一時 ID も使えない（公開環境）。動かないだけ
+		return nil
+	end
 	if a == nil then
 		local ok, result = pcall(buildAnimation, SPECS[anim])
 		a = ok and result or false -- 作れなければ以後は何もしない（動かないだけ）
@@ -98,7 +120,7 @@ local lastLocal = -math.huge
 local lastLocalTechnique = nil
 
 local function playOn(char, technique)
-	local anim = CombatMotionConfig.ANIM[technique]
+	local anim = CombatMotionConfig.motionName(technique)
 	if not char or not anim or not SPECS[anim] then
 		return
 	end
@@ -124,6 +146,12 @@ local function playOn(char, technique)
 		track = loaded
 		track.Priority = Enum.AnimationPriority.Action4
 		set[anim] = track
+	end
+	-- 前の技の動きが残っていたら止める（コンビネーションで次の技へすぐつなぐ）
+	for name, other in pairs(set) do
+		if name ~= anim and other.IsPlaying then
+			other:Stop(0.05)
+		end
 	end
 	track:Play(0.04)
 end
@@ -151,6 +179,19 @@ function CombatMotion.bindClick(onJab)
 end
 
 function CombatMotion.init()
+	-- アップロード済みの動きを先に読み込んでおく（最初の 1 回目の技で動かない、を防ぐ）。失敗しても遊びには関係ない
+	task.spawn(function()
+		local list = {}
+		for anim in pairs(CombatMotionConfig.ANIMATION_IDS) do
+			local a = animationFor(anim)
+			if a then
+				table.insert(list, a)
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(list)
+		end)
+	end)
 	-- 他の人（とサーバー側の呼び出し）の動き。自分は先に動かしてあるので、その直後のサーバーからの知らせは重ねない
 	Remotes.Motion.OnClientEvent:Connect(function(userId, technique)
 		if typeof(userId) ~= "number" or typeof(technique) ~= "string" then

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local UI = require(script.Parent.UI)
 local CombatMotion = require(script.Parent.CombatMotion)
@@ -26,7 +27,12 @@ local fightPanel, gaugeLabel, stocksLabel -- P1-SMASH-002: たたかいのパネ
 local timerPill, timerLabel -- P1-SMASH-003: 試合の残り時間（試合中、ロビーにいる人みんなに）
 local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS }
 local lastPress = -math.huge
-local lastAttack = -math.huge
+local lastAttackAt = -math.huge -- 最後に技を出した時刻（どの区分でも 1 つ。サーバーと同じ数え方: 最後の攻撃から COOLDOWN[区分] あける）
+-- P1-MOTION-002: コンビネーション。chainStep[technique] = 次に出す順番、recent = つながっている技の並び（古い順）
+local chainStep = {}
+local recent = {}
+local lastGestureAt = -math.huge
+local moveLabel, moveToken = nil, 0 -- 技の名前・コンビネーションの名前を出すラベル
 local accumulator = 0
 
 local function isReady()
@@ -99,15 +105,81 @@ local function press()
 	Remotes.ToggleFightReady:FireServer("toggle")
 end
 
--- 技を出す。送るのは技の名前だけ（当たり・ゲージ・ふっとびはサーバーが決める）。連打しても 0.25 秒に 1 回
+-- すぐ近く（KNEE_RANGE 内）に、ほかのキャラ（プレイヤー・コーチ）がいるか。ひざ蹴りにするかどうか（見た目だけ）
+local function someoneClose()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return false
+	end
+	local function near(model)
+		local other = model and model:FindFirstChild("HumanoidRootPart")
+		if not other or model == char then
+			return false
+		end
+		local d = other.Position - hrp.Position
+		return Vector3.new(d.X, 0, d.Z).Magnitude <= CombatMotionConfig.KNEE_RANGE
+	end
+	for _, other in ipairs(Players:GetPlayers()) do
+		if near(other.Character) then
+			return true
+		end
+	end
+	return near(Workspace:FindFirstChild("CoachDummy"))
+end
+
+-- 技の名前（とコンビネーションの名前）を画面の上に少しだけ出す
+local function showMove(gesture)
+	if not moveLabel then
+		return
+	end
+	local combo = CombatMotionConfig.comboName(recent)
+	moveLabel.Text = combo or CombatMotionConfig.NAMES[gesture] or ""
+	moveLabel.TextColor3 = combo and UI.colors.red or UI.colors.ink
+	moveLabel.Parent.Visible = true
+	moveToken += 1
+	local token = moveToken
+	task.delay(combo and 1.2 or 0.7, function()
+		if token == moveToken and moveLabel then
+			moveLabel.Parent.Visible = false
+		end
+	end)
+end
+
+-- ボタン（区分）から、出す技（見た目）を選ぶ。続けて押すと順番に。キックは相手がすぐ近くなら、ひざ蹴り
+local function chooseGesture(technique, now)
+	local chain = CombatMotionConfig.CHAIN[technique]
+	if now - lastGestureAt > CombatMotionConfig.COMBO_WINDOW then
+		table.clear(chainStep)
+		table.clear(recent)
+	end
+	local step = chainStep[technique] or 1
+	local gesture = chain[(step - 1) % #chain + 1]
+	chainStep[technique] = step + 1
+	if technique == "frontKick" and someoneClose() then
+		gesture = "knee"
+	end
+	table.insert(recent, gesture)
+	if #recent > 4 then
+		table.remove(recent, 1)
+	end
+	lastGestureAt = now
+	return gesture
+end
+
+-- 技を出す。送るのは区分（technique）と見た目の技（gesture）だけ（当たり・ゲージ・ふっとびはサーバーが決める）。
+-- 連打はサーバーと同じ数え方（どの区分でも最後の攻撃から COOLDOWN[区分]）に 1 回だけ。受け付けられない入力で動きやコンビネーションが進まないように（Codex A1 #6）
 local function attack(technique)
 	local now = os.clock()
-	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttack < 0.25 then
+	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown then
 		return -- ロッカー・入場などの画面のときは出さない
 	end
-	lastAttack = now
-	CombatMotion.play(technique) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
-	Remotes.CombatAttack:FireServer(technique, technique)
+	lastAttackAt = now
+	local gesture = chooseGesture(technique, now)
+	CombatMotion.play(gesture) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
+	showMove(gesture)
+	Remotes.CombatAttack:FireServer(technique, gesture)
 end
 
 local KEYS = {
@@ -126,6 +198,15 @@ local function buildTimerPill()
 	timerPill.Visible = false
 	timerPill.Name = "SmashTimer"
 	timerLabel = UI.label(timerPill, "", UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), { color = UI.colors.ink, maxSize = 28 })
+end
+
+-- P1-MOTION-002: 技の名前・コンビネーションの名前（タイマーの下・画面の中央。見た目だけ）
+local function buildMoveLabel()
+	local pill = UI.frame(UI.gui, UDim2.fromOffset(260, 40), UDim2.new(0.5, 0, 0, 64), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 20, transparency = 0.1 })
+	pill.Name = "SmashMoveName"
+	pill.Visible = false
+	pill.Active = false -- 押せない（下のクリック＝ジャブを邪魔しない）
+	moveLabel = UI.label(pill, "", UDim2.new(1, -16, 1, -6), UDim2.fromOffset(8, 3), { color = UI.colors.ink, maxSize = 26 })
 end
 
 local function buildFightPanel()
@@ -161,6 +242,7 @@ end
 
 function SmashHud.init()
 	buildTimerPill()
+	buildMoveLabel()
 	buildFightPanel()
 	-- パソコンのキー（J・K・L）。画面の入力欄を使っているときは無視
 	UserInputService.InputBegan:Connect(function(input, processed)
