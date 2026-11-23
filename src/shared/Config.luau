@@ -178,6 +178,35 @@ Config.GYM_PLAN = {
 	LIGHT_SHADOWS_MAX = 3, -- ジムの影つき SpotLight の上限（モバイル配慮）
 }
 
+-- TOWN-001: ジムの外の「ふくおか ミニチュアの まち」（歩いて回れる小さな福岡の街。オーナーの指示 2026-11-23）。
+-- 見た目と当たりだけ（遊びのルール・保存・通信には関係しない）。ジムの窓側の扉を開けて、その先に置く（FukuokaTown）。
+-- 看板は地名だけ（ひらがな）。実在の店・会社の名前やロゴは出さない
+Config.FUKUOKA_TOWN = {
+	ENABLED = true, -- false にすると街を作らず、扉も閉じたまま（今までどおりジムだけ）
+	SEED = 2026, -- ふつうの建物と山の木の並び（毎回同じ並びになる。変えたら Blender 用の配置データも書き出し直す）
+	-- true: Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown）があれば使い、コードの箱は当たりだけにする。
+	-- false か、見た目が place に無いとき: コードの箱と円柱の街をそのまま見せる
+	USE_MESHES = true,
+	TEXT = {
+		exit = "まちへ おでかけ", -- ジムの中・扉の上
+		welcome = "ふくおか ミニチュアの まち",
+		guide = "ひだり ＝ はかた\nまっすぐ ＝ てんじん\nみぎ ＝ おおほり・ももち\nずっと おく ＝ だざいふ・ほうまんざん",
+		toGym = "スタジオへ もどる",
+		hakata = "はかた",
+		tenjin = "てんじん",
+		west = "おおほり・ももち",
+		ohori = "おおほり こうえん",
+		momochi = "ももちの はま",
+		dazaifu = "だざいふ",
+		homan = "ほうまんざん のぼりぐち",
+		summit = "ほうまんざんの てっぺん！",
+		station = "はかた えき",
+		airport = "くうこう",
+		market = "おさかな いちば",
+		ramen = "ラーメン",
+	},
+}
+
 -- P1-MOTION-001: 打撃の入力（docs/COMBAT_MOTION_PLAY.md）。スマホは画面のボタン、パソコンはキー（J・K・L／Z・X・C）と左クリック
 Config.INPUT = {
 	CLICK_JAB = true, -- 左クリックでジャブ／パンチ（画面のボタンの上でないとき）

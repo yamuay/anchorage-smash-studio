@@ -706,6 +706,108 @@
       "roblox_asset_type": "Model",
       "origin": "プロップの底の中心",
       "notes": "サンドバッグのフレーム v2（柱の間 3.63m × √2・足・斜めの支え・方杖・吊り金具）。ゲーム内の最終の大きさで作ってあるので GymPlan.PROPS では伸ばさない（scaleXZ なし）。2026-11-23 アップロード（オーナー承認「アップロードしてよいです」・審査 Approved）。save_place version 99"
+    },
+    {
+      "id": "AST-TOWN-001-ground",
+      "feature_id": "TOWN-001",
+      "path": "meshes/town/town_ground.fbx",
+      "tri_count": 4088,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://97909099794365",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+    },
+    {
+      "id": "AST-TOWN-001-plaza",
+      "feature_id": "TOWN-001",
+      "path": "meshes/town/town_plaza.fbx",
+      "tri_count": 3367,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://136740924153226",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "扉の前の広場（港の赤いタワー・魚の市場・屋台・船）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+    },
+    {
+      "id": "AST-TOWN-001-tenjin",
+      "feature_id": "TOWN-001",
+      "path": "meshes/town/town_tenjin.fbx",
+      "tri_count": 10004,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://124903339649369",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "天神（段々の森のビル・ツインのビル・ガラスのビル・赤れんがの館・デパート・公園）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+    },
+    {
+      "id": "AST-TOWN-001-hakata",
+      "feature_id": "TOWN-001",
+      "path": "meshes/town/town_hakata.fbx",
+      "tri_count": 11130,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://98494678038758",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+    },
+    {
+      "id": "AST-TOWN-001-ohorimomochi",
+      "feature_id": "TOWN-001",
+      "path": "meshes/town/town_ohorimomochi.fbx",
+      "tri_count": 9334,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://126547563328668",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "大濠と百道（砂浜・海のタワー・ドーム・博物館・池と浮見堂・お城の石垣）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+    },
+    {
+      "id": "AST-TOWN-001-dazaifuhoman",
+      "feature_id": "TOWN-001",
+      "path": "meshes/town/town_dazaifuhoman.fbx",
+      "tri_count": 19269,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://89289935671880",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
     }
   ],
   "studio_models": [
@@ -746,6 +848,22 @@
       "pivot_cluster_origin": false,
       "build_script": "studio/build_gym_props.luau",
       "notes": "GymProps の 10 種（62 パーツ）。FBX は色・材質を持ち込まないので build_gym_props.luau が部品名で材質・色・MaterialVariant を割り当てる。Rojo 管理外（rbxl に保存）。実行時に GymProps.luau が GymPlan.PROPS の座標へ複製して置く"
+    },
+    {
+      "id": "TOWN-001-fukuokatown",
+      "feature_id": "TOWN-001",
+      "replicated_path": "ReplicatedStorage.Assets.FukuokaTown",
+      "manifest_mesh_ids": [
+        "AST-TOWN-001-ground",
+        "AST-TOWN-001-plaza",
+        "AST-TOWN-001-tenjin",
+        "AST-TOWN-001-hakata",
+        "AST-TOWN-001-ohorimomochi",
+        "AST-TOWN-001-dazaifuhoman"
+      ],
+      "pivot_cluster_origin": false,
+      "build_script": "studio/build_fukuoka_town.luau",
+      "notes": "福岡ミニチュアの街の見た目（6 エリアの Model・MeshPart 12 個・三角形 約 5.7 万）。当たりは Luau の部品（src/server/FukuokaTown.luau・FukuokaAreas.luau）。Rojo 管理外（rbxl に保存）。実行時は FukuokaTown.luau が複製して街の基準点に置く。place に無いときは、Luau の箱と円柱の街をそのまま見せる"
     }
   ],
   "decals": [

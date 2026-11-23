@@ -397,6 +397,14 @@
       "owner": "claude",
       "depends_on": ["P0-SAFETY-002"],
       "notes": "自由な文・名前・ID は送らない。ON にするのはオーナー（HTTP の許可・Secret の登録・SAFETY_MATRIX と説明文の改訂のあと）"
+    },
+    {
+      "id": "TOWN-001",
+      "title": "福岡ミニチュアの街_ジムの扉の外_歩いて回れる_博多_天神_大濠百道_太宰府宝満山",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["GYM-005"],
+      "notes": "オーナーの指示 2026-11-23。見た目と当たりだけ（遊びのルール・保存なし）。凍結仕様の ST-B（FR-2C.5・FR-AST.4＝Cluster 版の写し・新しいランドマーク 0）とは別物として追加。SPEC への書き足しはオーナー"
     }
   ]
 }

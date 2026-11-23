@@ -1,0 +1,265 @@
+-- TOWN-001: ジムの外の「ふくおか ミニチュアの まち」。ジムの窓側の扉（GlassDoor）を開けて、歩いて回れる小さな福岡の街を置く。
+-- 見た目と当たりだけ（遊びのルール・保存・通信には関係しない）。Config.FUKUOKA_TOWN.ENABLED が true で、図面ベースのジムが遊ぶ場所のときだけ WorldBuilder から呼ぶ。
+-- 向き: 扉を出て前（-Z）が南。左（-X）が東＝博多、まっすぐ＝天神、右（+X）が西＝大濠・百道、ずっと奥＝太宰府・宝満山。ジムは海ぞい（長浜）。
+-- 建物はすべて自分で作った簡単な形（箱・円柱・玉）。実在の店・会社の名前やロゴは使わない。看板は地名だけ（ひらがな）。
+-- モバイル配慮: 部品は Anchored・影なし（大きな目印だけ影あり）・光源なし。数は Model の属性 PartCount に入れる。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local GymPlan = require(Shared.GymPlan)
+local TownKit = require(script.Parent.TownKit)
+local FukuokaAreas = require(script.Parent.FukuokaAreas)
+
+local rgb = TownKit.rgb
+local T = Config.FUKUOKA_TOWN
+
+local FukuokaTown = {}
+
+-- 街の広さ（街の座標・studs）。x = 左右・z = 扉から前へ
+local LAND = { x0 = -170, x1 = 190, z0 = 0, z1 = 250 }
+-- 水（陸に開ける穴）。那珂川・大濠の池・太宰府の心字池
+local WATER_HOLES = {
+	{ x0 = -62, x1 = -50, z0 = 0, z1 = 250 },
+	{ x0 = 96, x1 = 168, z0 = 72, z1 = 128 },
+	{ x0 = 4, x1 = 36, z0 = 172, z1 = 188 },
+}
+local LAND_TOP, LAND_BOTTOM = 0, -3
+local WATER_TOP, SEABED_TOP = -0.8, -2.2 -- 水の深さ 1.4。落ちてもジャンプで上がれる
+
+local COLORS = {
+	land = rgb(214, 212, 200), -- 街の地面（明るい石の色）
+	road = rgb(120, 124, 132),
+	water = rgb(84, 178, 226),
+	seabed = rgb(70, 150, 196),
+	quay = rgb(176, 176, 170),
+}
+
+-- 陸の四角から、水の穴を引いた残りを箱で敷きつめる（行ごとに横へつなげて、部品の数を減らす）
+local function buildLand(K, parent)
+	local xs, zs = { LAND.x0, LAND.x1 }, { LAND.z0, LAND.z1 }
+	for _, h in ipairs(WATER_HOLES) do
+		table.insert(xs, h.x0)
+		table.insert(xs, h.x1)
+		table.insert(zs, h.z0)
+		table.insert(zs, h.z1)
+	end
+	table.sort(xs)
+	table.sort(zs)
+	local function inHole(x, z)
+		for _, h in ipairs(WATER_HOLES) do
+			if x > h.x0 and x < h.x1 and z > h.z0 and z < h.z1 then
+				return true
+			end
+		end
+		return false
+	end
+	local n = 0
+	for j = 1, #zs - 1 do
+		local z0, z1 = zs[j], zs[j + 1]
+		if z1 - z0 > 0.01 then
+			local runStart = nil
+			for i = 1, #xs - 1 do
+				local x0, x1 = xs[i], xs[i + 1]
+				local solid = (x1 - x0 > 0.01) and not inHole((x0 + x1) / 2, (z0 + z1) / 2)
+				if solid and not runStart then
+					runStart = x0
+				end
+				local last = (i == #xs - 1)
+				if runStart and (not solid or last) then
+					local runEnd = solid and x1 or x0
+					n += 1
+					K.box(parent, "Land_" .. n, runStart, runEnd, LAND_BOTTOM, LAND_TOP, z0, z1, COLORS.land, { mat = Enum.Material.Concrete, keep = true })
+					runStart = nil
+				end
+			end
+		end
+	end
+end
+
+-- 海・川・池の水（1 枚）と、その下の底。ジムの下の岸壁
+local function buildWater(K, parent, hall)
+	K.box(parent, "Seabed", -430, 450, SEABED_TOP - 1, SEABED_TOP, -230, 480, COLORS.seabed, { keep = true })
+	K.box(parent, "Water", -430, 450, SEABED_TOP, WATER_TOP, -230, 480, COLORS.water, { collide = false, trans = 0.3, keep = true })
+	-- ジムとホールの下（床の下 0.72 まで）。ジムが水の上に浮いて見えないように
+	K.box(parent, "GymQuay", hall.x0 - 2, 18, LAND_BOTTOM, -0.72, -82, 0, COLORS.quay, { mat = Enum.Material.Concrete, keep = true })
+end
+
+-- ホール（ジムの正面の外の床）のふちの低い壁と、街の外へ出られない見えない壁
+local function buildBarriers(K, parent, hall)
+	local wall = rgb(206, 200, 184)
+	local top = 120
+	local function unseen(name, x0, x1, z0, z1)
+		K.box(parent, name, x0, x1, LAND_BOTTOM, top, z0, z1, wall, { trans = 1, keep = true })
+	end
+	-- ホールのふち（東・西・ジムの西の角）。見える低い壁＋見えない高い壁
+	local back = hall.z0 - 1.6 -- 正面の壁の厚みの中まで
+	K.box(parent, "HallWall_E", hall.x1, hall.x1 + 1, 0, 4, hall.z0, 0, wall, { keep = true })
+	K.box(parent, "HallWall_W", hall.x0 - 1, hall.x0, 0, 4, hall.z0, 0, wall, { keep = true })
+	K.box(parent, "HallWall_SW", hall.x0 - 1, hall.gymWest, 0, 4, back, hall.z0, wall, { keep = true })
+	unseen("Barrier_HallE", hall.x1, hall.x1 + 1, back, 0)
+	unseen("Barrier_HallW", hall.x0 - 1, hall.x0, back, 0)
+	unseen("Barrier_HallSW", hall.x0 - 1, hall.gymWest, back, hall.z0)
+	-- 街の外周。海側は浜辺で少し水に入れるように、岸から 11 studs 沖に置く
+	unseen("Barrier_SeaRight", hall.x1 + 1, LAND.x1 + 2, -12, -11)
+	unseen("Barrier_SeaLeft", LAND.x0 - 2, hall.x0 - 1, -12, -11)
+	unseen("Barrier_Left", LAND.x0 - 2, LAND.x0 - 1, -12, LAND.z1 + 3)
+	unseen("Barrier_Right", LAND.x1 + 1, LAND.x1 + 2, -12, LAND.z1 + 3)
+	unseen("Barrier_Far", LAND.x0 - 2, LAND.x1 + 2, LAND.z1 + 2, LAND.z1 + 3)
+end
+
+-- 道（薄い板・見た目だけ）と、川にかかる橋
+local function buildRoads(K, parent)
+	local function road(name, x0, x1, z0, z1, lift)
+		K.box(parent, name, x0, x1, 0, lift, z0, z1, COLORS.road, { collide = false })
+	end
+	road("Road_Avenue", -5, 5, 30, 150, 0.08) -- 広場 → 天神 → 太宰府
+	road("Road_Showa", -165, 146, 34, 42, 0.1) -- 博多 ↔ 天神 ↔ 百道
+	road("Road_Kokutai", -165, 92, 100, 108, 0.1) -- 博多駅 ↔ 天神 ↔ 大濠
+	road("Road_Hakata", -112, -104, 42, 135, 0.08)
+	road("Road_West", 72, 80, 14, 135, 0.08)
+	road("Road_Dazaifu", -5, 60, 142, 150, 0.1) -- 太宰府の入口 → 宝満山の登り口
+	-- 橋（川の穴の上・平らな板。上の面が地面と同じ高さ）と赤い手すり
+	for i, z in ipairs({ 38, 104 }) do
+		K.box(parent, "Bridge_" .. i, -63, -49, -0.6, 0, z - 4, z + 4, rgb(196, 190, 176))
+		for _, side in ipairs({ -4, 4 }) do
+			K.box(parent, "BridgeRail_" .. i, -63, -49, 0.9, 1.3, z + side - 0.2, z + side + 0.2, rgb(214, 70, 60), { collide = false })
+			for _, px in ipairs({ -62.5, -56, -49.5 }) do
+				K.box(parent, "BridgeRailPost_" .. i, px - 0.2, px + 0.2, 0, 1.3, z + side - 0.2, z + side + 0.2, rgb(214, 70, 60), { collide = false })
+			end
+		end
+	end
+end
+
+-- ジムの窓側の扉を開ける（外へ 90 度）。開いた扉は当たりなし。戻り値: 開けられたか
+local function openGymDoor(root)
+	local shell = root:FindFirstChild("GymShell")
+	local facade = shell and shell:FindFirstChild("Facade")
+	local door = facade and facade:FindFirstChild("GlassDoor")
+	if not (door and door:IsA("BasePart")) then
+		warn("[FukuokaTown] ジムの扉（GymShell.Facade.GlassDoor）が見つからない。街は作るが、ジムから出られない")
+		return false
+	end
+	local half = door.Size.X / 2
+	local hinge = door.CFrame * CFrame.new(half, 0, 0) -- 東のふち（サッシの縦材）
+	door.CFrame = hinge * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(-half, 0, 0)
+	door.CanCollide = false
+	door.Name = "GlassDoor_Open"
+	return true
+end
+
+-- 扉の上（ジムの中の面）の小さな案内
+local function buildExitSign(root)
+	local F = GymPlan.FACADE
+	local door = F.glass[1] -- 主扉（東の端）
+	local mps = GymPlan.METERS_PER_STUD
+	local center = Config.GYM_PLAN.ORIGIN + GymPlan.planVector((door[1] + door[2]) / 2, 3.1, F.y1 + 0.02)
+	local part = Instance.new("Part")
+	part.Name = "TownExitSign"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Size = Vector3.new((door[2] - door[1]) * GymPlan.PLAN_SCALE / mps, 0.5 / mps, 0.1)
+	part.CFrame = CFrame.new(center)
+	part.Color = rgb(255, 250, 236)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Parent = root
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back -- +Z＝ジムの中から見える面
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = part
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = T.TEXT.exit
+	label.TextColor3 = rgb(40, 60, 90)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Parent = gui
+end
+
+-- parent: SmashWorld。戻り値: 街の Model（作らなかったら nil）
+function FukuokaTown.build(parent)
+	if not T.ENABLED then
+		return nil
+	end
+	-- 街の基準点: x = 主扉の中心・z = ホールの床の北のふち
+	local origin = Config.GYM_PLAN.ORIGIN
+	local F, HS = GymPlan.FACADE, GymPlan.HALL_STRIP
+	local door = F.glass[1]
+	local ox = origin.X + GymPlan.planVector((door[1] + door[2]) / 2, 0, 0).X
+	local oz = origin.Z + GymPlan.planVector(0, 0, HS.y0).Z
+	local K = TownKit.new(ox, oz)
+	-- Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown・assets/studio/build_fukuoka_town.luau）があれば、
+	-- ここで作る部品は当たりだけにする。無ければ、今までどおり箱と円柱の街をそのまま見せる
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local meshes = T.USE_MESHES and assets and assets:FindFirstChild("FukuokaTown") or nil
+	K.meshMode = meshes ~= nil
+	-- ホールの床の範囲（街の座標）。gymWest = ジムの西の壁の外の面
+	local hall = {
+		x0 = origin.X + GymPlan.planVector(HS.x0, 0, 0).X - ox,
+		x1 = origin.X + GymPlan.planVector(HS.x1, 0, 0).X - ox,
+		z0 = oz - (origin.Z + GymPlan.planVector(0, 0, HS.y1).Z), -- 負の値（扉の側）
+		gymWest = origin.X + GymPlan.planVector(F.xMin, 0, 0).X - ox,
+	}
+
+	local model = Instance.new("Model")
+	model.Name = "FukuokaTown"
+	model:SetAttribute("OriginX", ox)
+	model:SetAttribute("OriginZ", oz)
+
+	local ground = K.folder(model, "Ground")
+	buildLand(K, ground)
+	buildWater(K, ground, hall)
+	buildRoads(K, ground)
+	buildBarriers(K, K.folder(model, "Barriers"), hall)
+
+	local rng = Random.new(T.SEED)
+	FukuokaAreas.plaza(K, K.folder(model, "Plaza"), T.TEXT, rng)
+	FukuokaAreas.tenjin(K, K.folder(model, "Tenjin"), T.TEXT, rng)
+	FukuokaAreas.hakata(K, K.folder(model, "Hakata"), T.TEXT, rng)
+	FukuokaAreas.ohoriMomochi(K, K.folder(model, "OhoriMomochi"), T.TEXT, rng)
+	FukuokaAreas.dazaifuHoman(K, K.folder(model, "DazaifuHoman"), T.TEXT, rng)
+
+	local n = 0
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	model:SetAttribute("PartCount", n)
+	if meshes then
+		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
+		local visual = meshes:Clone()
+		visual.Name = "Visual"
+		local count = 0
+		for _, area in ipairs(visual:GetChildren()) do
+			if area:IsA("Model") then
+				area:PivotTo(CFrame.new(ox, 0, oz))
+			end
+		end
+		for _, d in ipairs(visual:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanTouch = false
+				d.CanQuery = false
+				count += 1
+			end
+		end
+		visual.Parent = model
+		model:SetAttribute("MeshCount", count)
+	end
+	model:SetAttribute("MeshMode", meshes ~= nil)
+	model.Parent = parent
+
+	model:SetAttribute("DoorOpen", openGymDoor(parent))
+	buildExitSign(parent)
+	return model
+end
+
+return FukuokaTown
