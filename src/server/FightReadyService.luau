@@ -56,6 +56,13 @@ local function snapshot()
 		readyCount = count,
 		ringCenter = ringCenter(),
 		radius = S.READY_RADIUS_STUDS,
+		arenas = (function() -- TOWN-002: リングの中心の一覧（試合の前は、どのリングのそばでもボタンを出す）
+			local list = {}
+			for _, def in ipairs(Arena.list()) do
+				table.insert(list, def.center)
+			end
+			return list
+		end)(),
 	}
 	if stateProvider then
 		for k, v in pairs(stateProvider()) do
@@ -155,6 +162,42 @@ local function notice(player, text)
 	end
 end
 
+-- TOWN-002: モンコンを「着ける」前に、どのリングで遊ぶかを決める。戻り値: 着けてよいか, 知らせる言葉
+-- だれもモンコンを着けていない試合前なら、着ける人にいちばん近いリングを使う。そうでなければ、使っているリングのそばだけ
+local function chooseArena(player)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return false, nil
+	end
+	local limit = S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS
+	local phase = stateProvider and stateProvider().phase or "idle"
+	local humans = 0
+	for p in pairs(ready) do
+		if not (type(p) == "table" and p.IsCoach) then
+			humans += 1
+		end
+	end
+	if humans == 0 and phase == "idle" then
+		local id = Arena.nearest(hrp.Position, limit)
+		if not id then
+			return false, S.TEXT.notice_far
+		end
+		if id ~= Arena.activeId() then
+			Arena.setActive(id)
+			broadcast() -- 新しいリングの中心をみんなに知らせる（カメラ・HUD）
+		end
+		return true, nil
+	end
+	if horizontalDistanceToRing(player) > limit then
+		if Arena.nearest(hrp.Position, limit) then
+			return false, S.TEXT.notice_other_ring -- 別のリングで試合（の準備）をしている
+		end
+		return false, S.TEXT.notice_far
+	end
+	return true, nil
+end
+
 -- Prompt・HUD の両方から呼ばれる
 local function toggle(player)
 	local now = os.clock()
@@ -163,11 +206,19 @@ local function toggle(player)
 	end
 	lastToggle[player] = now
 
-	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
+	local value = not ready[player]
+	if value then
+		local ok, reason = chooseArena(player)
+		if not ok then
+			if reason then
+				notice(player, reason)
+			end
+			return
+		end
+	elseif horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
 		notice(player, S.TEXT.notice_far)
 		return
 	end
-	local value = not ready[player]
 	if value and joinGate then
 		local ok, reason = joinGate(player)
 		if not ok then
@@ -195,8 +246,11 @@ function FightReadyService.request(player, value)
 	if ready[player] then
 		return true
 	end
-	if horizontalDistanceToRing(player) > S.READY_RADIUS_STUDS + S.READY_TOLERANCE_STUDS then
-		notice(player, S.TEXT.notice_far)
+	local ok, reason = chooseArena(player)
+	if not ok then
+		if reason then
+			notice(player, reason)
+		end
 		return false
 	end
 	if joinGate then
@@ -267,15 +321,20 @@ function FightReadyService.init()
 	active = true
 
 	-- ProximityPrompt（StageColliderBuilder が仮置きした Enabled=false の台）を使えるようにする
+	-- TOWN-002: モンコン台はリングごとに 1 つ（ジム・街）。どれから着けても同じ toggle（どのリングかは chooseArena が決める）
 	local world = Workspace:FindFirstChild("SmashWorld")
-	local stand = world and world:FindFirstChild("MongkhonStand")
-	local prompt = stand and stand:FindFirstChildOfClass("ProximityPrompt")
-	if prompt then
-		prompt.ActionText = S.TEXT.prompt_action
-		prompt.ObjectText = S.TEXT.prompt_object
-		prompt.Enabled = true
-		prompt.Triggered:Connect(toggle)
-	else
+	local found = 0
+	for _, d in ipairs(world and world:GetDescendants() or {}) do
+		local prompt = d.Name == "MongkhonStand" and d:FindFirstChildOfClass("ProximityPrompt")
+		if prompt then
+			prompt.ActionText = S.TEXT.prompt_action
+			prompt.ObjectText = S.TEXT.prompt_object
+			prompt.Enabled = true
+			prompt.Triggered:Connect(toggle)
+			found += 1
+		end
+	end
+	if found == 0 then
 		warn("[FightReadyService] MongkhonStand の Prompt がない（StageColliderBuilder が先に動く必要がある）")
 	end
 

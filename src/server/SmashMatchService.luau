@@ -142,9 +142,9 @@ end
 
 -- コーチダミー（練習のあいだだけ）。常に FightReady・攻撃しない。立ち位置はマットの中心の少し東
 local function coachSpot()
-	local mat
+	local mat = Arena.activeFloor() -- TOWN-002: 試合に使うリングの床
 	local world = Workspace:FindFirstChild("SmashWorld")
-	for _, d in ipairs(world and world:GetDescendants() or {}) do
+	for _, d in ipairs((not mat and world) and world:GetDescendants() or {}) do
 		if d:IsA("BasePart") and d:GetAttribute("FightFloor") == true then
 			mat = d
 			break
@@ -250,7 +250,7 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 	FightReadyService.setReady(player, false) -- 試合が終わったらモンコンを外す
 	-- 観戦席から出現場所へ戻す
 	if eliminated[player.UserId] and player.Character then
-		local sp = Arena.spawnPosition()
+		local sp = Arena.exitPosition() -- TOWN-002: 街のリングならそのそば
 		if sp then
 			player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))
 		end
@@ -479,7 +479,7 @@ local function cancelRunning(token)
 		SmashCombatService.resetFighter(player) -- ストック・ゲージをはじめから
 		-- 観戦席にいた人は出現場所へ戻す（結果の画面のあとと同じ）
 		if typeof(player) == "Instance" and eliminated[player.UserId] and player.Character then
-			local sp = Arena.spawnPosition()
+			local sp = Arena.exitPosition() -- TOWN-002: 街のリングならそのそば
 			if sp then
 				player.Character:PivotTo(CFrame.new(sp + Vector3.new(math.random(0, 3), 4, math.random(-1, 2))))
 			end

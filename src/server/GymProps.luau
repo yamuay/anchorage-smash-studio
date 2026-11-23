@@ -107,4 +107,7 @@ function GymProps.build(parent)
 	return folder
 end
 
+-- TOWN-002: 街のリング（ジムのリングの複製）にも同じ材質を当てる
+GymProps.applyMaterial = applyMaterial
+
 return GymProps

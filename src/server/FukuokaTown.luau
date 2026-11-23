@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local GymPlan = require(Shared.GymPlan)
 local TownKit = require(script.Parent.TownKit)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
+local TownArena = require(script.Parent.TownArena)
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -225,6 +226,7 @@ function FukuokaTown.build(parent)
 	FukuokaAreas.ohoriMomochi(K, K.folder(model, "OhoriMomochi"), T.TEXT, rng)
 	FukuokaAreas.dazaifuHoman(K, K.folder(model, "DazaifuHoman"), T.TEXT, rng)
 	FukuokaAreas.streetColliders(K, K.folder(model, "StreetColliders"))
+	TownArena.build(K, K.folder(model, "TownArena"), T.TEXT) -- TOWN-002: 池に浮かぶリング（ジムと同じ試合のしくみ）
 
 	local n = 0
 	for _, d in ipairs(model:GetDescendants()) do

@@ -29,8 +29,9 @@ local function planToWorld(X, h, Y)
 end
 
 -- モンコン台。灰色の台＋目印の赤いモンコン形＋吹き出し。Prompt は無効のまま作る（FightReadyService が有効にする）
-local function buildStand(parent)
-	local pos = planToWorld(GymPlan.STAND[1], 0, GymPlan.STAND[2])
+-- pos: 床の上の位置（Roblox 座標）。TOWN-002: 街のリングにも同じ台を置く（GymArena.buildStandAt）
+local function buildStand(parent, pos)
+	pos = pos or planToWorld(GymPlan.STAND[1], 0, GymPlan.STAND[2])
 	local stand = Instance.new("Part")
 	stand.Name = "MongkhonStand"
 	stand.Anchored = true
@@ -92,8 +93,9 @@ local function buildStand(parent)
 end
 
 -- 観戦席（P1-SMASH-003）。ストック 0 の人が、試合が終わるまで見ている場所。低い青いマットと看板（固定の短い言葉）
-local function buildSpectatorSeat(parent)
-	local pos = Arena.spectatorPosition()
+-- pos: 床の上の位置。省くとジムの観戦席（TOWN-002: 街のリングにも置く）
+local function buildSpectatorSeat(parent, pos)
+	pos = pos or Arena.spectatorPosition()
 	if not pos then
 		return
 	end
@@ -286,6 +288,8 @@ function GymArena.build(parent, propsFolder)
 				local mat = m:FindFirstChild("Ring_Mat", true)
 				if mat then
 					mat:SetAttribute("FightFloor", true) -- P1-SMASH-002: ここから外れたらリングアウト
+					mat:SetAttribute("ArenaId", "gym") -- TOWN-002: どのリングの床か
+					Arena.setFloor("gym", mat)
 				end
 			end
 		end
@@ -296,5 +300,9 @@ function GymArena.build(parent, propsFolder)
 		buildSpectatorSeat(parent)
 	end
 end
+
+-- TOWN-002: 街のリングのモンコン台と観戦席（ジムと同じ見た目）
+GymArena.buildStandAt = buildStand
+GymArena.buildSpectatorSeatAt = buildSpectatorSeat
 
 return GymArena

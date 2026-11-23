@@ -48,8 +48,22 @@ local function isNearRing()
 	if not hrp then
 		return false
 	end
-	local d = hrp.Position - state.ringCenter
-	return Vector3.new(d.X, 0, d.Z).Magnitude <= state.radius -- 高さは見ない（水平距離）
+	local function near(center)
+		local d = hrp.Position - center
+		return Vector3.new(d.X, 0, d.Z).Magnitude <= state.radius -- 高さは見ない（水平距離）
+	end
+	if near(state.ringCenter) then
+		return true
+	end
+	-- TOWN-002: 試合の前で、だれもモンコンを着けていなければ、どのリングのそばでもよい（着けた人のリングで試合になる）
+	if state.phase == "idle" and state.readyCount == 0 and type(state.arenas) == "table" then
+		for _, center in ipairs(state.arenas) do
+			if typeof(center) == "Vector3" and near(center) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- 試合の残り時間。サーバーの時計（GetServerTimeNow）で数えるので、人によってずれない
@@ -61,16 +75,28 @@ local function timerText()
 	return nil
 end
 
--- モンコン台の吹き出し（サーバーが作った BillboardGui）。見つかったら覚えておく
-local cachedHint = nil
-local function standHint()
-	if cachedHint and cachedHint.Parent then
-		return cachedHint
+-- モンコン台の吹き出し（サーバーが作った BillboardGui）。TOWN-002: リングごとに 1 つ（ジム・街）。見つかったら覚えておく
+local cachedHints = {}
+local hintsSearchedAt = -math.huge
+local function standHints()
+	local valid = #cachedHints > 0
+	for _, h in ipairs(cachedHints) do
+		if not h.Parent then
+			valid = false
+		end
 	end
+	if valid or os.clock() - hintsSearchedAt < 3 then
+		return cachedHints -- 毎回、全体を探さない
+	end
+	hintsSearchedAt = os.clock()
+	cachedHints = {}
 	local world = Workspace:FindFirstChild("SmashWorld")
-	local found = world and world:FindFirstChild("MongkhonHint", true)
-	cachedHint = (found and found:IsA("BillboardGui")) and found or nil
-	return cachedHint
+	for _, d in ipairs(world and world:GetDescendants() or {}) do
+		if d.Name == "MongkhonHint" and d:IsA("BillboardGui") then
+			table.insert(cachedHints, d)
+		end
+	end
+	return cachedHints
 end
 
 local function refreshCombat()
@@ -87,9 +113,9 @@ local function refreshCombat()
 		timerLabel.Text = text
 	end
 	-- モンコン台の吹き出しは、モンコンを着けている間・試合中は消す（リングの手前に重なって見えにくい）。自分の画面だけ
-	local hint = standHint()
-	if hint then
-		hint.Enabled = not (isReady() or (state ~= nil and state.phase == "running"))
+	local hide = isReady() or (state ~= nil and state.phase == "running")
+	for _, hint in ipairs(standHints()) do
+		hint.Enabled = not hide
 	end
 	local fighting = state ~= nil and ClientState.mode == "lobby" and isReady()
 	fightPanel.Visible = fighting

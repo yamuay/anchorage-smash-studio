@@ -108,6 +108,11 @@ end
 
 -- 対戦床（リングのマット）。GymArena が FightFloor 属性を付けている
 local function findMat()
+	-- TOWN-002: リングが 2 つ以上あるときは、試合に使うリング（Arena.activeId）の床
+	local active = Arena.activeFloor()
+	if active then
+		return active
+	end
 	if matPart and matPart.Parent then
 		return matPart
 	end
