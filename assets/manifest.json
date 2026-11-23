@@ -743,9 +743,9 @@
     },
     {
       "id": "AST-TOWN-001-tenjin",
-      "feature_id": "TOWN-001",
+      "feature_id": "TOWN-003",
       "path": "meshes/town/town_tenjin.fbx",
-      "tri_count": 10004,
+      "tri_count": 11152,
       "mesh_count": 2,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
@@ -753,10 +753,10 @@
         "generator": "blender/build_fukuoka_town.py（部品は blender/fukuoka_town_lib.py・並びは blender/fukuoka_town_layout.csv）"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://124903339649369",
+      "roblox_asset_id": "rbxassetid://72737050184786",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
-      "notes": "天神（段々の森のビル・ツインのビル・ガラスのビル・赤れんがの館・デパート・公園）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108"
+      "notes": "天神 v2（TOWN-003・質感つき・実物に近い形）。窓とベランダ／ガラス／石の壁のビル・1 階の店・屋上の設備・れんがの館・段々の森のビル・公園の芝としき石・歩道・葉の質感の並木。UV は town_atlas.png を指す。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved・v1 は rbxassetid://124903339649369）。save_place version 119"
     },
     {
       "id": "AST-TOWN-001-hakata",
@@ -911,6 +911,25 @@
         "author": "anchorage-smash-studio（Claude Code が生成・単色／幾何ストライプ。ロゴ・文字・第三者素材なし）"
       },
       "notes": "45° ストライプ（ターコイズ・白・黄・白）256x256・タイル可能。ライン・巾木・ポスト帯用。ロゴなし。"
+    }
+  ],
+  "textures": [
+    {
+      "id": "AST-TOWN-003-atlas",
+      "feature_id": "TOWN-003",
+      "path": "textures/town/town_atlas.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://125968903864743",
+      "roblox_asset_type": "Image",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code がスクリプトで描いた。写真の取りこみ・ロゴ・文字・実物の看板なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gen_town_atlas.py"
+      },
+      "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）"
     }
   ]
 }
