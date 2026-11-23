@@ -142,7 +142,8 @@ feature id は `feature_list.json` を正とする。
 |---|---|---|
 | FR-4.1 | TextChat は無効または事前定義のみ | SAFETY-001 |
 | FR-4.2 | Experience 説明・ルールを日本語で公開ページに記載 | 人間（公開時） |
-| FR-4.3 | **Roblox 公式の通報（Report）**の案内（ジム内の看板・HUD「とうほう」。メール・URL なし） | P0-SAFETY-002 |
+| FR-4.3 | **Roblox 公式の通報（Report）**の案内（ジム内の看板・HUD「つうほう」。メール・URL なし） | P0-SAFETY-002 |
+| FR-4.4 | 「スタッフに知らせる」（通報の案内から、決まった 4 つの種類を 1 つ選ぶと運営の Slack に知らせる。名前・ID・自由な文は送らない。Roblox の Report の代わりではない＝画面でも Report へ案内。制限: 1 人 60 秒に 1 回・1 サーバーで 1 人 3 回・1 時間 20 回。2026-11-23 オーナー承認・見る人はオーナー・即時） | P0-SAFETY-003 |
 
 ### FR-5 ギア・着せ替え（Gear Loadout）
 
@@ -206,7 +207,7 @@ feature id は `feature_list.json` を正とする。
 - 自由テキスト・ボイスチャット
 - 子ども画面からの外部 URL・申込ボタン（保護者向けは QR・保護者ページ経由）
 - 本名・学校・SNS ID の入力・収集。会員証・Cluster 連携・個人情報収集（Phase 3 以降）
-- `HttpService`（MVP）・API キーや秘密の埋め込み
+- `HttpService`（MVP）・API キーや秘密の埋め込み。**例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」だけ、運営の Slack（Incoming Webhook・`hooks.slack.com`）へ、選んだ種類（決まった 4 つ）と固定の文を送る。名前・UserId・表示名・自由な文は送らない。URL はコードに書かず Roblox の Secrets（`SLACK_REPORT_WEBHOOK`）に置く
 - 流血・KO 演出・リアル格闘映像風・武器・暗い監禁・罵倒 NPC・下位プレイヤーの公開ランキング
 - 連続日数・「やめたら損」で引き留める仕組み
 - 他社 IP・他社ロゴ・未許諾 BGM・人気 Roblox ワールドの模倣
@@ -263,7 +264,7 @@ feature id は `feature_list.json` を正とする。
 | 17 | 音 | **未実装**（音の ID は入れていない） | 権利のある音を人間が用意して追加（NFR-3.3） |
 | 18 | 保存 | DataStore（キー `u_<UserId>`）に装備・クリア回数・入場を見たか。20 秒ごと・退出時に保存。**バッグの点は保存しない**。**DataStore が使えない（API Services OFF・未公開）ときは、待たずにすぐ入れる**（その回は保存しない。警告は 1 回） | FR-5.6・設計 B-5・CL-2 |
 | 19 | FR-3（スタンプ・日替わり） | **未実装**（MVP 後） | `feature_list` **P2-FR3-001** |
-| 20 | FR-4.3 通報・問い合わせ | **ジム内で実装済**: 看板（`REPORT_SIGN_TEXT`）・HUD「とうほう」パネル（`REPORT_UI`）。**Roblox の Report のみ案内**。**Creator Dashboard** の体験説明は公開前に人間 | P0-SAFETY-002 |
+| 20 | FR-4.3 通報・問い合わせ | **ジム内で実装済**: 看板（`REPORT_SIGN_TEXT`）・HUD「つうほう」パネル（`REPORT_UI`）。**Roblox の Report のみ案内**。**Creator Dashboard** の体験説明は公開前に人間 | P0-SAFETY-002 |
 | 21 | FR-1.3 以外の「おうちの人向け」導線 | 看板のみ。QR・LP は未 | |
 
 ## 撤去の記録（2026-11-19・人間の指示）
