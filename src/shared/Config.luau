@@ -115,13 +115,15 @@ Config.REPORT_UI = {
 -- **既定は OFF。** ON にする前に、オーナーが HTTP の許可・Secret の登録・保護者向けの説明の確認を済ませる（src/server/ReportNotifyService.luau の冒頭）。
 -- 自由に書く欄は作らない。プレイヤーの名前・ID は送らない。
 Config.REPORT_NOTIFY = {
-	ENABLED = false,
+	ENABLED = true, -- 2026-11-23 オーナー「Slack通知もONにして」。HTTP の許可と Secret の登録が無いと「今は知らせられなかったよ」になるだけ
 	SECRET_NAME = "SLACK_REPORT_WEBHOOK", -- Creator Hub の Secrets の名前（中身は Slack の Webhook の URL の「/services/」より後ろ）
 	URL_PREFIX = "https://hooks.slack.com/services/",
 	MENTION = "<!here>", -- Slack のメンション（例: <!here>・<!channel>・<@メンバーの ID>）
 	PLAYER_INTERVAL = 60, -- 秒。1 人がつづけて送れる間隔
-	PLAYER_MAX = 3, -- 1 人が 1 回の入室で送れる数
-	SERVER_MAX_PER_HOUR = 20, -- サーバー全体で 1 時間に送る上限
+	PLAYER_MAX = 3, -- 1 人がこのサーバーで送れる数（UserId で数える。入り直しても戻らない）
+	SERVER_MAX_PER_HOUR = 20, -- サーバー全体で 1 時間に送る上限（送れなかった分は数えない）
+	MAX_IN_FLIGHT = 2, -- 同時に送る数の上限
+	PAUSE_ON_429 = 30, -- 秒。Slack が 429 を返し、待つ秒数が分からないとき
 	-- 選択肢（label: 子どもの画面・staff: Slack に出す運営向けの文）
 	REASONS = {
 		{ id = "words", label = "変な名前や言葉を見た", staff = "へんな名前・ことばを見た" },
@@ -132,11 +134,13 @@ Config.REPORT_NOTIFY = {
 	open_button = "スタッフに知らせる",
 	title = "スタッフに知らせる",
 	sub = "当てはまるものを 1 つ選んでね",
-	note = "名前は送らないよ。おうちの人にも言ってね",
+	note = "名前は送らないよ。こまったら Roblox の通報も使ってね",
 	close = "とじる",
-	text_sent = "スタッフに知らせたよ。おうちの人にも言ってね",
-	text_failed = "今は知らせられなかったよ。Roblox の Report を使ってね",
+	text_sending = "スタッフに送っているよ…",
+	text_sent = "スタッフに送ったよ。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね",
+	text_failed = "今は知らせられなかったよ。Roblox の通報（Report）を使ってね",
 	text_wait = "少し待ってから、もう一度おしてね",
+	text_limit = "ここでは、もう知らせたよ。Roblox の通報（Report）を使ってね",
 }
 
 -- Cluster 写経（AST-INT-201・Vault 48）。Config.WORLD とは別に足したもの。WORLD は変更していない -----------

@@ -51,7 +51,7 @@ end
 WorldBuilder.build()
 FightReadyService.init() -- P1-SMASH-001。遊ぶ場所のジムが無ければ何もしない
 SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふっとび・リングアウト・ストック
-ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」（既定は OFF）
+ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」（Config.REPORT_NOTIFY.ENABLED）
 ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た目だけ）
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
