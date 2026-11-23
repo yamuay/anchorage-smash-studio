@@ -58,6 +58,25 @@ CombatMotionConfig.COMBOS = {
 	{ seq = { "lowKick", "highKick" }, name = "ロー・ハイ！" },
 }
 
+-- 公開環境で再生するアニメーション素材（オーナー承認 2026-11-23「アニメーションはアップロードしてよいです」）。
+-- KeyframeSequenceProvider:RegisterKeyframeSequence の一時 ID は Studio の中でしか使えない（Codex A1 #5）ので、
+-- CombatMotionSpecs から作った KeyframeSequence を Animation 素材としてアップロードし、その ID をここに書く。
+-- ID が無い動きは、Studio の中だけ一時 ID で再生する（公開環境では動かない＝当たり・画面の表示はそのまま）
+CombatMotionConfig.ANIMATION_IDS = {
+	-- 2026-11-23 アップロード（作成者: オーナーのアカウント・審査 Approved）。元データ: assets/animations/（scripts/gen-animation-models.py で再生成）
+	jab = 93480393110901,
+	straight = 116749005386403,
+	hook = 112093851037378,
+	uppercut = 135701784477651,
+	lowKick = 118696820174327,
+	middleKick = 106092580782472,
+	teep = 74749880020802,
+	knee = 71641468668744,
+	highKick = 115320133014162,
+	hitLight = 138997453078138,
+	hitHeavy = 114318976520907,
+}
+
 -- 区分だけが来たとき（gesture なし）の見た目
 CombatMotionConfig.DEFAULT_GESTURE = { jab = "jab", frontKick = "lowKick", smashKick = "highKick" }
 

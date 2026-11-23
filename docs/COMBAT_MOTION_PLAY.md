@@ -70,3 +70,10 @@ Vault 詳細: `obsidian/…/アンカレ・スマブラ/要件_設計/51_パン�
 - **サーバー権威**: クライアントは `(technique, gesture)` を送る。サーバーは `CombatMotionConfig.gestureFor` で「gesture がその区分に入っているか」を許可リストで確かめ、合わなければ捨てる。当たり・ゲージは technique だけで決める。動きは `Motion(userId, gesture)` で全員に伝え、各クライアントが再生する。
 - クライアントの連打の間隔をサーバーの `COOLDOWN` に合わせた（受け付けられない入力で動きやコンビネーションが進まない）。
 - 動きのキーフレームは `src/client/CombatMotionSpecs.luau`（関節の向きは Studio で手足の位置を測って確かめた）。ひじ打ちは入れない。
+
+### 公開環境の動き（アニメーション素材・2026-11-23）
+
+- Codex A1 の blocker: `RegisterKeyframeSequence` の一時 ID は Studio の中でしか使えない。オーナーの承認（「アニメーションはアップロードしてよいです」）で、技 9 種と当たったときの動き 2 種を Animation 素材としてアップロードした（作成者はオーナーのアカウント・審査はすべて Approved）。ID は `CombatMotionConfig.ANIMATION_IDS`。
+- 元データは `assets/animations/src/<名前>/<名前>.model.json`（Rojo の形式）と `assets/animations/<名前>.rbxm`。`CombatMotionSpecs.luau` を変えたら `python scripts/gen-animation-models.py` で作り直し、**新しくアップロードして ID を差し替える**（同じ ID は自動では変わらない）。
+- ID が無い動きは Studio の中だけ一時 ID で再生し、公開環境では動かない（当たり・画面の表示はそのまま）。起動時に `ContentProvider:PreloadAsync` で先に読み込む。
+- クライアントの連打の間隔をサーバーと同じ数え方（どの区分でも最後の攻撃から `COOLDOWN[区分]`）にした（Codex A1 #6）。

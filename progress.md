@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P1-MOTION-002 追補 — アニメーション素材のアップロードと連打の間隔 — Claude 2026-11-23
+
+> Codex A1（`docs/REVIEW_2026-11-23_STAGE_A1.md`・PR #10 側に保存）の blocker と major への対応。オーナー承認「アニメーションはアップロードしてよいです」（2026-11-23 09:00 JST）。ブランチは Ryota さんのコマンドで main に追従済み。
+
+- **アップロード**: 技 9 種＋当たったときの動き 2 種＝ 11 個を Open Cloud（Assets API・assetType Animation・`.rbxm`）で。作成者はオーナーのアカウント（users/12007723034）・審査はすべて Approved。ID は `CombatMotionConfig.ANIMATION_IDS`。元データは `assets/animations/`、再生成は `scripts/gen-animation-models.py`。
+- **コード**: `CombatMotion` はアップロード済みの ID を優先し、無いときは Studio の中だけ一時 ID。公開環境で ID が無ければ動かないだけ。起動時に先読み。`SmashHud` の連打の間隔をサーバーと同じ数え方に（拒否される入力でコンビネーションが進まない）。
+- **PASS**: `rojo build`。Studio MCP ソロ Play: 11 個すべてがアップロード済みの ID で再生され、当たる瞬間の手足の位置が実行時に作った動きと同じ（例: ジャブ 左手 (-0.9,0.5,-2.3)・ミドル 右足 (0.3,-0.8,-2.1)・のけぞり 頭 (0.0,0.8,1.3)）。
+- **NOT RUN**: 公開サーバー（Roblox のアプリ）での再生確認（人間。PRIVATE のまま、ゲームに入って技を出せば分かる）。2 人での当たり。
+
 ## P1-MOTION-002 — パンチ・キックの技とコンビネーション — Claude 2026-11-23
 
 > オーナーの指示（2026-11-23 08:17 JST）。ブランチ `claude/p1-motion-002`（main から。GYM-101 の PR #7 とは別）。詳細は `docs/COMBAT_MOTION_PLAY.md` 末尾。

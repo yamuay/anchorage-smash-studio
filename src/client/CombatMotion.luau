@@ -4,9 +4,11 @@
 -- 新しいキャラクター（AnimationConstraint）にも従来のキャラクター（Motor6D）にも効く。R15 のみ（Pose は R15 の体の部品名）。
 --   - 自分: 入力のその場で先に再生（サーバーの返事を待たない）
 --   - 他の人: サーバーが Motion（userId・技）を全員に送り、各クライアントがその人のキャラクターで再生する
+local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -92,6 +94,16 @@ end
 
 local function animationFor(anim)
 	local a = animations[anim]
+	local id = CombatMotionConfig.ANIMATION_IDS[anim]
+	if a == nil and id then
+		-- アップロード済みの素材（公開環境でも動く）
+		a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. tostring(id)
+		animations[anim] = a
+	elseif a == nil and not RunService:IsStudio() then
+		animations[anim] = false -- 素材が無く、一時 ID も使えない（公開環境）。動かないだけ
+		return nil
+	end
 	if a == nil then
 		local ok, result = pcall(buildAnimation, SPECS[anim])
 		a = ok and result or false -- 作れなければ以後は何もしない（動かないだけ）
@@ -167,6 +179,19 @@ function CombatMotion.bindClick(onJab)
 end
 
 function CombatMotion.init()
+	-- アップロード済みの動きを先に読み込んでおく（最初の 1 回目の技で動かない、を防ぐ）。失敗しても遊びには関係ない
+	task.spawn(function()
+		local list = {}
+		for anim in pairs(CombatMotionConfig.ANIMATION_IDS) do
+			local a = animationFor(anim)
+			if a then
+				table.insert(list, a)
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(list)
+		end)
+	end)
 	-- 他の人（とサーバー側の呼び出し）の動き。自分は先に動かしてあるので、その直後のサーバーからの知らせは重ねない
 	Remotes.Motion.OnClientEvent:Connect(function(userId, technique)
 		if typeof(userId) ~= "number" or typeof(technique) ~= "string" then

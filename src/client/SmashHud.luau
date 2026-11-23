@@ -27,7 +27,7 @@ local fightPanel, gaugeLabel, stocksLabel -- P1-SMASH-002: たたかいのパネ
 local timerPill, timerLabel -- P1-SMASH-003: 試合の残り時間（試合中、ロビーにいる人みんなに）
 local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS }
 local lastPress = -math.huge
-local lastAttackAt = {} -- [technique] = os.clock()（区分ごとの連打の間隔。サーバーの COOLDOWN と同じ）
+local lastAttackAt = -math.huge -- 最後に技を出した時刻（どの区分でも 1 つ。サーバーと同じ数え方: 最後の攻撃から COOLDOWN[区分] あける）
 -- P1-MOTION-002: コンビネーション。chainStep[technique] = 次に出す順番、recent = つながっている技の並び（古い順）
 local chainStep = {}
 local recent = {}
@@ -168,14 +168,14 @@ local function chooseGesture(technique, now)
 end
 
 -- 技を出す。送るのは区分（technique）と見た目の技（gesture）だけ（当たり・ゲージ・ふっとびはサーバーが決める）。
--- 連打はサーバーと同じ間隔（COOLDOWN）に 1 回だけ（受け付けられない入力で動きやコンビネーションが進まないように）
+-- 連打はサーバーと同じ数え方（どの区分でも最後の攻撃から COOLDOWN[区分]）に 1 回だけ。受け付けられない入力で動きやコンビネーションが進まないように（Codex A1 #6）
 local function attack(technique)
 	local now = os.clock()
 	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
-	if ClientState.mode ~= "lobby" or not isReady() or now - (lastAttackAt[technique] or -math.huge) < cooldown then
+	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown then
 		return -- ロッカー・入場などの画面のときは出さない
 	end
-	lastAttackAt[technique] = now
+	lastAttackAt = now
 	local gesture = chooseGesture(technique, now)
 	CombatMotion.play(gesture) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
 	showMove(gesture)
