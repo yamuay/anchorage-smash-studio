@@ -2,6 +2,7 @@
 -- どの建物も、実物を見て自分で簡単な形に作り直したもの（箱・円柱・玉）。会社・店の名前やロゴ、実物の看板・紋は入れない。
 -- K = TownKit.new(...)・parent = エリアの Folder・text = Config.FUKUOKA_TOWN.TEXT・rng = 並びを決める乱数（種は Config。毎回同じ並び）
 local TownKit = require(script.Parent.TownKit)
+local Layout = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("TenjinLayout")) -- TOWN-003: 天神の建物の配置（Blender と同じ表）
 
 local rgb = TownKit.rgb
 
@@ -102,7 +103,24 @@ function FukuokaAreas.plaza(K, parent, text, rng)
 	K.cyl(parent, "Ferry_Funnel", 71, -45, 2.6, 4.2, 1.4, rgb(226, 80, 66), { collide = false })
 end
 
--- 天神: 段々の森のビル・ツインのビル・高いビル・赤れんがの館・デパート・けごの公園 ---------------------------------
+-- TOWN-003: 以前の天神は fill で乱数を使っていた。後ろの地区（博多・大濠と百道・太宰府）の並びを変えないように、
+-- 同じ回数だけ乱数を進める（建物は作らない）
+local function skipFill(rng, x0, x1, z0, z1, cell, walls, roofs)
+	cell = cell or 9
+	walls, roofs = walls or CITY, roofs or CITY_ROOF
+	local nx = math.max(1, math.floor((x1 - x0) / cell))
+	local nz = math.max(1, math.floor((z1 - z0) / cell))
+	for _ = 1, nx * nz do
+		rng:NextNumber(4.5, 6.5)
+		rng:NextNumber(4.5, 6.5)
+		rng:NextNumber(0, 1)
+		rng:NextInteger(1, #walls)
+		rng:NextInteger(1, #roofs)
+	end
+end
+
+-- 天神: 段々の森のビル・赤れんがの館・けごの公園と、TenjinLayout.json の建物（TOWN-003: 最新の天神の街並み。
+-- ワンビル・天神ビジネスセンター・大名ガーデンシティなどを、形と高さの比率で作る。会社名・店名・ロゴ・看板の文字は入れない）
 function FukuokaAreas.tenjin(K, parent, text, rng)
 	K.signPost(parent, "Sign_Tenjin", 0, 46, 16, 2.2, 9.5, text.tenjin)
 	-- 段々の森のビル（南＝前へ下りる 6 段。段の上は緑）
@@ -117,38 +135,40 @@ function FukuokaAreas.tenjin(K, parent, text, rng)
 	K.box(parent, "BrickHall_Band", -44.15, -35.85, 2.2, 2.7, 44.85, 51.15, rgb(244, 238, 226), { collide = false })
 	K.ball(parent, "BrickHall_Dome", -38, 5.2, 47, 3.6, rgb(96, 150, 130), { collide = false })
 	K.cyl(parent, "BrickHall_Spire", -38, 47, 6.8, 8.4, 0.4, rgb(96, 150, 130), { collide = false })
-	-- ツインのビルと空中の橋
-	K.building(parent, "TwinTower_A", 20, 58, 8, 8, 17, rgb(176, 206, 230), GREEN, { shadow = true, refl = 0.08 })
-	K.building(parent, "TwinTower_B", 32, 58, 8, 8, 15, rgb(190, 214, 232), GREEN, { shadow = true, refl = 0.08 })
-	K.box(parent, "TwinTower_Bridge", 24, 28, 9, 10.6, 56.5, 59.5, rgb(220, 232, 240), { collide = false })
-	-- 高いガラスのビル
-	K.box(parent, "GlassTower", 20, 29, 0, 22, 76, 85, rgb(150, 192, 224), { shadow = true, refl = 0.12 })
-	K.box(parent, "GlassTower_Top", 21.5, 27.5, 22, 25, 77.5, 83.5, rgb(170, 206, 232), { collide = false })
-	K.cyl(parent, "GlassTower_Antenna", 24.5, 80.5, 25, 29, 0.4, rgb(230, 230, 230), { collide = false })
-	-- デパート 2 つ（屋上に色の帯）
-	K.box(parent, "Depart_1", -30, -14, 0, 9, 78, 90, rgb(244, 230, 204), { shadow = true })
-	K.box(parent, "Depart_1_Band", -30.2, -13.8, 7.6, 9.2, 77.8, 90.2, rgb(200, 70, 70), { collide = false })
-	K.box(parent, "Depart_2", 40, 52, 0, 11, 76, 88, rgb(250, 250, 250), { shadow = true })
-	K.box(parent, "Depart_2_Band", 39.8, 52.2, 9.6, 11.2, 75.8, 88.2, rgb(236, 110, 130), { collide = false })
+	-- 建物（当たり。見た目は Blender のメッシュ。メッシュが無いときは、この箱がそのまま見える）
+	for _, b in ipairs(Layout.buildings) do
+		local c = rgb(b.col[1], b.col[2], b.col[3])
+		if b.kind == "tbc" then
+			-- 南東の下の角（交差点の側）は、広場として削れている（6 階ぶん）。当たりも L 字にする
+			local cut = 5
+			K.box(parent, b.id, b.x0 + cut, b.x1, 0, b.h, b.z0, b.z1, c, { shadow = true, refl = 0.1 })
+			K.box(parent, b.id .. "_Wing", b.x0, b.x0 + cut, 0, b.h, b.z0, b.z1 - cut, c, { refl = 0.1 })
+			K.box(parent, b.id .. "_Over", b.x0, b.x0 + cut, 7, b.h, b.z1 - cut, b.z1, c, { refl = 0.1 })
+		else
+			K.box(parent, b.id, b.x0, b.x1, 0, b.h, b.z0, b.z1, c, { shadow = b.h >= 12, refl = (b.kind == "glass" or b.kind == "dgc" or b.kind == "office") and 0.1 or 0 })
+		end
+	end
 	-- けごの公園と小さなお社
-	K.box(parent, "KegoPark_Lawn", 8, 38, 0, 0.05, 112, 134, rgb(150, 204, 130), { collide = false })
-	K.torii(parent, "KegoShrine_Torii", 30, 118, 4, 4, RED, "z")
-	K.shrine(parent, "KegoShrine", 30, 127, 5, 4, 2.6, 0, WHITE_WALL, DARK_ROOF, "x")
-	K.tree(parent, 12, 116, "round")
-	K.tree(parent, 14, 130, "sakura")
-	K.tree(parent, 22, 127, "round", 0.9)
-	K.tree(parent, 36, 132, "round")
-	-- ふつうの建物
-	fill(K, parent, rng, "TenjinBldg", -44, -10, 110, 134, 4, 9)
-	fill(K, parent, rng, "TenjinBldg", 40, 50, 110, 134, 4, 8)
-	fill(K, parent, rng, "TenjinShop", 10, 62, 44, 51, 3, 5)
-	fill(K, parent, rng, "TenjinBldg", 42, 62, 56, 70, 5, 10)
-	fill(K, parent, rng, "TenjinBldg", -46, -34, 76, 98, 4, 8)
-	-- 大通りの並木
+	local P = Layout.park
+	K.box(parent, "KegoPark_Lawn", P.x0, P.x1, 0, 0.05, P.z0, P.z1, rgb(150, 204, 130), { collide = false })
+	K.torii(parent, "KegoShrine_Torii", P.torii[1], P.torii[2], 4, 4, RED, "z")
+	K.shrine(parent, "KegoShrine", P.shrine[1], P.shrine[2], 5, 4, 2.6, 0, WHITE_WALL, DARK_ROOF, "x")
+	K.tree(parent, P.x0 + 2.5, P.z0 + 3, "sakura")
+	K.tree(parent, P.x1 - 2.5, P.z0 + 3, "round")
+	K.tree(parent, P.x0 + 2.5, P.z1 - 3, "round", 0.9)
+	K.tree(parent, P.x1 - 2.5, P.z1 - 3, "round")
+	-- 以前の fill と同じ回数だけ乱数を進める（後ろの地区の並びを変えない）
+	skipFill(rng, -44, -10, 110, 134)
+	skipFill(rng, 40, 50, 110, 134)
+	skipFill(rng, 10, 62, 44, 51)
+	skipFill(rng, 42, 62, 56, 70)
+	skipFill(rng, -46, -34, 76, 98)
+	-- 大通り（渡辺通り）の並木
+	local tx = Layout.trees_x
 	for z = 54, 140, 14 do
-		if not (z > 96 and z < 112) then
-			K.tree(parent, -8, z, "round", 0.9)
-			K.tree(parent, 8, z, "round", 0.9)
+		if not (z > 96 and z < 112) and not (z > 120 and z < 128) then
+			K.tree(parent, -tx, z, "round", 0.9)
+			K.tree(parent, tx, z, "round", 0.9)
 		end
 	end
 end
