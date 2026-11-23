@@ -79,22 +79,36 @@ local function build()
 	UI.stroke(showPanel, UI.colors.gold, 4)
 	showPanel.Visible = false
 	showPanel.Name = "ShowMoves"
-	UI.label(showPanel, showUi.title, UDim2.new(1, -16, 0.13, 0), UDim2.new(0, 8, 0.02, 0), { maxSize = 22 })
-	for i, id in ipairs(showUi.ORDER) do
-		local name = CombatMotionConfig.NAMES[id]
-		if name then
-			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-			UI.button(showPanel, name, UDim2.new(0.31, 0, 0.19, 0), UDim2.new(0.02 + col * 0.325, 0, 0.17 + row * 0.215, 0), UI.colors.blue, function()
+	UI.label(showPanel, showUi.title, UDim2.new(1, -16, 0.11, 0), UDim2.new(0, 8, 0.015, 0), { maxSize = 22 })
+	-- 3 列のボタン。上から: 1 つの技（青）→ つづけて出す技（オレンジ）→ 見せるだけの動き（みどり）。P1-MOTION-004 で 15 個
+	local entries = {}
+	for _, id in ipairs(showUi.ORDER) do
+		table.insert(entries, { id = id, name = CombatMotionConfig.NAMES[id], color = UI.colors.blue })
+	end
+	for _, seq in ipairs(showUi.SEQUENCES or {}) do
+		table.insert(entries, { id = seq.id, name = seq.name, color = UI.colors.orange })
+	end
+	for _, id in ipairs(showUi.EXTRA or {}) do
+		table.insert(entries, { id = id, name = CombatMotionConfig.NAMES[id], color = UI.colors.green })
+	end
+	local rows = math.max(1, math.ceil(#entries / 3))
+	local pitch = 0.72 / rows -- ボタンの段は 0.14〜0.86 に収める（下は「とじる」）
+	local shown = 0
+	for _, entry in ipairs(entries) do
+		if entry.name then
+			local col, row = shown % 3, math.floor(shown / 3)
+			shown += 1
+			UI.button(showPanel, entry.name, UDim2.new(0.31, 0, pitch * 0.88, 0), UDim2.new(0.02 + col * 0.325, 0, 0.14 + row * pitch, 0), entry.color, function()
 				local now = os.clock()
 				if now - lastShow < showUi.INTERVAL then
 					return
 				end
 				lastShow = now
-				Remotes.ShowMove:FireServer(id) -- 動かすかどうかはサーバーが決めて、全員（自分も）に知らせる
+				Remotes.ShowMove:FireServer(entry.id) -- 動かすかどうかはサーバーが決めて、全員（自分も）に知らせる
 			end, { maxSize = 20 })
 		end
 	end
-	UI.button(showPanel, showUi.close, UDim2.new(0.4, 0, 0.13, 0), UDim2.new(0.3, 0, 0.845, 0), UI.colors.dim, function()
+	UI.button(showPanel, showUi.close, UDim2.new(0.4, 0, 0.11, 0), UDim2.new(0.3, 0, 0.875, 0), UI.colors.dim, function()
 		showPanel.Visible = false
 	end, { maxSize = 22 })
 

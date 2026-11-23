@@ -1,7 +1,8 @@
--- P1-MOTION-003: 見せる技（試合の外で、技の動きだけを見せる）。当たり判定・ゲージ・ふっとび・サンドバッグには関係しない。
+-- P1-MOTION-003 / P1-MOTION-004: 見せる技（試合の外で、技の動きだけを見せる）。当たり判定・ゲージ・ふっとび・サンドバッグには関係しない。
 -- クライアントが送るのは技の id だけ。ここで「決まった一覧の技か」「連打していないか」「試合の外か」を確かめてから、
 -- 全員に動きを知らせる（BodyMotion.play → Remotes.Motion。戦闘の Remote〔CombatAttack〕とは別の入口）。
 -- 全員が最初から全部使える（解禁なし）。自由入力なし。試合中・観戦中・モンコンを着けている間は出せない。
+-- P1-MOTION-004: 見せるだけの動き（れい・ガッツポーズ・はくしゅ）と、つづけて出す技（ワンツーなど。今ある動きの組み合わせ）を足した。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,18 +19,45 @@ local C = Config.SHOW_MOVES
 
 local ShowMoveService = {}
 
--- 許可リスト: Config の一覧にあって、動きの名前としても正しいものだけ
-local allowed = {}
+-- 許可リスト。1 つの動き: Config の一覧にあって、動きの名前としても正しいものだけ。値は「次を受け付けるまでの秒」
+local singles = {}
 for _, id in ipairs(C.ORDER) do
 	if CombatMotionConfig.CLASS_OF[id] ~= nil then
-		allowed[id] = true
+		singles[id] = C.INTERVAL
+	end
+end
+for _, id in ipairs(C.EXTRA or {}) do
+	if CombatMotionConfig.SHOWS[id] == true then
+		singles[id] = C.EXTRA_LOCK
+	end
+end
+-- つづけて出す技: steps がすべて 1 つの技（攻撃の区分があるもの）として正しいものだけ。{ steps, gaps（次の技までの秒）, total }
+local sequences = {}
+for _, seq in ipairs(C.SEQUENCES or {}) do
+	local ok, gaps, total = #seq.steps > 0, {}, 0
+	for i, id in ipairs(seq.steps) do
+		local class = CombatMotionConfig.CLASS_OF[id]
+		local gap = class and C.STEP_GAP[class]
+		if not gap then
+			ok = false
+			break
+		end
+		gaps[i] = gap
+		total += gap
+	end
+	if ok and singles[seq.id] == nil then
+		sequences[seq.id] = { steps = seq.steps, gaps = gaps, total = total }
 	end
 end
 
-local lastShown = {} -- [player] = os.clock()
+local busyUntil = {} -- [player] = os.clock()（この時刻までは次を受け付けない）
+local runToken = {} -- [player] = number（つづけて出す技の取り消し用）
 
 -- 見せてよいか（試合の外・モンコンなし・キャラクターが元気）。だめなら理由の文言（無言で捨てるときは nil）
 local function canShow(player)
+	if player.Parent ~= Players then
+		return false, nil
+	end
 	if FightReadyService.isReady(player) or SmashMatchService.isInMatch(player) then
 		return false, Config.SMASH.TEXT.notice_busy
 	end
@@ -41,34 +69,57 @@ local function canShow(player)
 	return true, nil
 end
 
-local function onShowMove(player, gesture)
-	if typeof(gesture) ~= "string" or not allowed[gesture] then
-		return -- 一覧に無い技は捨てる
+local function onShowMove(player, id)
+	if typeof(id) ~= "string" then
+		return
+	end
+	local lock, sequence = singles[id], sequences[id]
+	if not lock and not sequence then
+		return -- 一覧に無い id は捨てる
 	end
 	local now = os.clock()
-	if lastShown[player] and now - lastShown[player] < C.INTERVAL then
-		return -- 連打は捨てる
+	if busyUntil[player] and now < busyUntil[player] then
+		return -- 連打・動きのとちゅうは捨てる
 	end
-	lastShown[player] = now
 	local ok, reason = canShow(player)
 	if not ok then
+		busyUntil[player] = now + C.INTERVAL
 		if reason then
 			Remotes.Ui:FireClient(player, "notice", reason)
 		end
 		return
 	end
-	BodyMotion.play(player.Character, gesture) -- 見た目だけ。全員の画面で、この人のキャラクターが動く
+	if lock then
+		busyUntil[player] = now + lock
+		BodyMotion.play(player.Character, id) -- 見た目だけ。全員の画面で、この人のキャラクターが動く
+		return
+	end
+	-- つづけて出す技: 1 つずつ間をあけて出す。とちゅうでモンコンを着けた・試合に入った・いなくなったら、そこでやめる
+	busyUntil[player] = now + sequence.total
+	local token = (runToken[player] or 0) + 1
+	runToken[player] = token
+	task.spawn(function()
+		for i, step in ipairs(sequence.steps) do
+			if runToken[player] ~= token or not canShow(player) then
+				return
+			end
+			BodyMotion.play(player.Character, step)
+			task.wait(sequence.gaps[i])
+		end
+	end)
 end
 
 function ShowMoveService.init()
 	Remotes.ShowMove.OnServerEvent:Connect(onShowMove)
 	Players.PlayerRemoving:Connect(function(player)
-		lastShown[player] = nil
+		busyUntil[player] = nil
+		runToken[player] = nil
 	end)
 end
 
 -- 確認用（Studio の確認・テスト）
 ShowMoveService._onShowMove = onShowMove
-ShowMoveService._allowed = allowed
+ShowMoveService._singles = singles
+ShowMoveService._sequences = sequences
 
 return ShowMoveService
