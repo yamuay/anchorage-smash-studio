@@ -41,7 +41,7 @@
 
 ## 3. MCP Permissions（Claude に任せるなら）
 
-Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・プレース名/体験名の `r{N}`（`place-title-revision-bump` の運用）。公開範囲と年齢レーティングは、人間が Creator Hub で変更する。
+Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・プレース名の `r{N}`（`place-title-revision-bump` の運用。体験名は `SMASH STUDIO` に固定し、番号を付けない・2026-11-23 改定）。公開範囲と年齢レーティングは、人間が Creator Hub で変更する。
 
 ## 4. 説明文の案（貼り付け用）
 
