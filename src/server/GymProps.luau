@@ -80,8 +80,12 @@ function GymProps.build(parent)
 			local clone = template:Clone()
 			clone.Name = ("%s_%02d"):format(pl.prop, i)
 			local pos = origin + GymPlan.planVector(pl.x, pl.h or 0, pl.y)
+			if pl.around then
+				-- 等倍の設備（フレーム）に付くもの: 中心だけ倍率をかけ、中心からの間隔は図面どおり（倍率なし）
+				pos = origin + GymPlan.planVector(pl.around[1], pl.h or 0, pl.around[2]) + Vector3.new(pl.x - pl.around[1], 0, pl.y - pl.around[2]) / MPS
+			end
 			if pl.scaleXZ then
-				stretchXZ(clone, GymPlan.PLAN_SCALE) -- テンプレートの Pivot（底の中心）のまま伸ばしてから置く
+				stretchXZ(clone, pl.scaleXZ == true and GymPlan.PLAN_SCALE or pl.scaleXZ) -- テンプレートの Pivot（底の中心）のまま伸ばしてから置く
 			end
 			-- 上から見て東向きの軸が南へ回る向きを正にする。Roblox の Angles(0, r, 0) は東向きを北へ回すので符号を逆にする
 			clone:PivotTo(CFrame.new(pos) * CFrame.Angles(0, -math.rad(pl.yaw or 0), 0))

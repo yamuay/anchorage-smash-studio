@@ -14,6 +14,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local GymArena = require(script.Parent.GymArena) -- サンドバッグを技で揺らす（GymArena は対戦のモジュールを読まない＝循環しない）
 
 local FightReadyService = require(script.Parent.FightReadyService)
 local BodyMotion = require(script.Parent.BodyMotion)
@@ -301,6 +302,10 @@ function SmashCombatService.attack(attacker, technique, gesture)
 	end
 	task.delay(C.WINDUP[technique], function()
 		if attacker.Parent or not isRealPlayer(attacker) then
+			-- サンドバッグ（リングの外の設備）は、モンコンを着けていれば技で揺れる（見た目だけ・ゲージや試合には関係しない）
+			if isRealPlayer(attacker) and ready(attacker) then
+				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
+			end
 			resolveHit(attacker, technique)
 		end
 	end)

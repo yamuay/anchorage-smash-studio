@@ -110,11 +110,14 @@ GymPlan.FACADE = {
 	y1 = 0.80,
 	xMin = 0.30,
 	xMax = 9.75,
-	walls = { { 0.30, 0.67 }, { 4.97, 7.31 }, { 8.30, 9.75 } }, -- セージの壁（全高）
-	panels = { { 4.00, 4.97 }, { 7.31, 8.30 } }, -- 非常用進入口（脱着式パネル・全高）
-	glass = { { 0.67, 1.64 }, { 1.67, 2.82 }, { 2.82, 3.97 } }, -- 扉 1 ＋ 固定ガラス 2（高さ 2.7）
-	frames = { 0.67, 1.64, 1.67, 2.82, 3.97 }, -- 黒いサッシの縦材の X
-	lintel = { 0.67, 3.97 }, -- ガラスの上の壁（2.7〜3.5m。看板の面）
+	-- 2026-11-23 図面（A-23 平面詳細図・03 正面立面図）と照らし合わせて直した。以前は立面図（ホール側から見た図＝左が東）の左右を
+	-- 逆に読んでいて、主扉とガラスが西（リングの前）にあった。正しくは主扉（▼）とガラスは東（サンドバッグの前）、リングの前は壁と非常用パネル
+	walls = { { 0.30, 0.64 }, { 1.64, 3.98 }, { 4.97, 5.45 }, { 8.30, 9.75 } }, -- セージの壁（全高）
+	panels = { { 0.64, 1.64 }, { 3.98, 4.97 } }, -- 非常用進入口（脱着式パネル・全高）
+	glass = { { 7.31, 8.30 }, { 6.33, 7.31 }, { 5.45, 6.33 } }, -- 主扉 1（東の端）＋ 固定ガラス 2（高さ 2.7）
+	frames = { 5.45, 6.33, 7.31, 8.30 }, -- 黒いサッシの縦材の X
+	lintel = { 5.45, 8.30 }, -- ガラスの上の壁
+	sign = { x = { 4.0, 6.0 }, h = { 2.85, 3.35 } }, -- 「ANCHORAGE」の文字（立面図: 店舗正面のほぼ中央・扉の上の帯）
 }
 
 -- 仕切り。axis = "x" のとき X=at の壁（Y が from〜to）、"y" のとき Y=at の壁（X が from〜to）。doors は開口 {a, b}
@@ -143,14 +146,21 @@ GymPlan.COLUMNS = { { 9.0, 7.5 } }
 -- x, y = 図面座標（m）。h = 取り付け高さ（m・既定 0）。yaw = 度。上から見て、プロップの東向きの軸が南へ回る向きを正とする。
 -- solid = true のとき当たりあり（箱形のメッシュ。見た目と同じ形）。confidence: vector（図面）／elevation（展開図）／label（ラベル由来 ±0.3m）
 GymPlan.PROPS = {
-	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: 水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）
+	{ prop = "ring", x = 3.06, y = 3.65, scaleXZ = true, confidence = "vector" }, -- scaleXZ: true なら水平に PLAN_SCALE 倍（4.5m → 約 6.4m 角）。数ならその倍率
 	-- サンドバッグ: 図面の円 4 つ。2 本ずつが 1 つの H 形フレーム（向きはバッグ同士を結ぶ線＝東から南へ約 20°）
-	{ prop = "sandbag_frame", x = 7.62, y = 3.28, yaw = 20.3, confidence = "label" },
-	{ prop = "sandbag_frame", x = 7.975, y = 5.145, yaw = 20.3, confidence = "label" },
-	{ prop = "sandbag", x = 6.73, y = 2.95, confidence = "label" },
-	{ prop = "sandbag", x = 8.51, y = 3.61, confidence = "label" },
-	{ prop = "sandbag", x = 7.11, y = 4.83, confidence = "label" },
-	{ prop = "sandbag", x = 8.84, y = 5.46, confidence = "label" },
+	-- scaleXZ = 1.3: 梁を長くして柱を外へ（柱は中心から 1.25m → 約 1.62m）。図面のバッグの間隔（1.9m＝中心から 0.95m）だと、
+	-- もとのフレームでは柱とバッグのすき間が 4cm しかなく、揺れると柱にめり込む。柱とバッグのすき間を約 0.4m にする
+	-- 2026-11-23 図面（A-23）と照らし合わせて直した: フレームは 2 台で、どちらも南北（斜めのガラス壁とほぼ平行・東から南へ 79.4°）。
+	-- 西の列（バッグ 1・3）と東の列（バッグ 2・4）を 1 台ずつが吊るす。柱（図面の H 印）は列の両端で、柱から柱まで 3.63m・
+	-- 柱と手前のバッグの間は 0.87m。以前は東西向きで（バッグ 1・2）（3・4）の組にしていた（図面と違う）。
+	-- テンプレートの柱の間は 2.50m。scaleXZ = 3.63 × √2（部屋の倍率）÷ 2.50 ≒ 2.05
+	{ prop = "sandbag_frame", x = 6.945, y = 3.905, yaw = 79.4, scaleXZ = 2.05, confidence = "vector" },
+	{ prop = "sandbag_frame", x = 8.70, y = 4.54, yaw = 79.4, scaleXZ = 2.05, confidence = "vector" },
+	-- バッグは図面の丸の位置（部屋と同じ倍率で広がる）。フレームも同じ倍率で伸ばすので、柱とは重ならない
+	{ prop = "sandbag", x = 6.76, y = 2.97, confidence = "vector" },
+	{ prop = "sandbag", x = 8.51, y = 3.60, confidence = "vector" },
+	{ prop = "sandbag", x = 7.11, y = 4.83, confidence = "vector" },
+	{ prop = "sandbag", x = 8.86, y = 5.48, confidence = "vector" },
 	-- 西壁の鉄の棚（リングの真後ろ・壁に接する）
 	{ prop = "wall_rack", x = 0.625, y = 3.65, confidence = "elevation" },
 	-- 鏡: 西壁（Y 5.7〜9.75）と、ストレッチの南の仕切り（Y=10.19 の面）
@@ -161,12 +171,12 @@ GymPlan.PROPS = {
 	{ prop = "mirror_panel", x = 1.8, y = 10.17, yaw = 90, confidence = "label" },
 	{ prop = "mirror_panel", x = 3.8, y = 10.17, yaw = 90, confidence = "label" },
 	-- モニター（正面の壁の内側＝画面は南向き yaw 0・ストレッチの仕切りの北向きの面＝画面は北向き yaw 180）
-	{ prop = "monitor", x = 6.14, y = 0.83, h = 2.1, confidence = "elevation" }, -- 展開図 [1]: 非常用パネル 2 枚（4.0〜4.97 と 7.31〜8.30）の間のセージの壁
+	{ prop = "monitor", x = 2.90, y = 0.83, h = 2.1, confidence = "vector" }, -- A-23: 正面の壁（X 1.64〜3.98）の内側・リングの北（2026-11-23 に図面の位置へ戻した。6.14 は正面の左右を逆に読んだときの値）
 	{ prop = "monitor", x = 2.80, y = 10.14, h = 2.0, yaw = 180, confidence = "label" }, -- 鏡 2 枚の間（画面は北向き＝部屋の中）
 	-- マシン（レッグプレス）: 図面の外形 X 1.15〜2.85・Y 6.68〜7.53 に合わせ、長辺を東西に
 	{ prop = "leg_press", x = 2.0, y = 7.105, yaw = 90, solid = true, confidence = "vector" },
 	-- 受付カウンター（長辺を東西に）
-	{ prop = "reception_counter", x = 7.41, y = 7.34, solid = true, confidence = "label" },
+	{ prop = "reception_counter", x = 7.10, y = 7.92, scaleXZ = 1.5, solid = true, confidence = "vector" }, -- A-23: X 5.58〜8.63・Y 7.72〜8.12（長さ約 3.05m）。テンプレートは 2.0m なので 1.5 倍に伸ばす（2026-11-23）
 	-- ロッカー: 男子（倉庫との仕切り X=1.31 の東側）・女子（北の仕切り Y=10.25 の南側）
 	{ prop = "locker_block", x = 1.60, y = 10.75, h = GymPlan.HEIGHTS.lockerFloor, solid = true, confidence = "label" },
 	{ prop = "locker_block", x = 1.60, y = 11.65, h = GymPlan.HEIGHTS.lockerFloor, solid = true, confidence = "label" }, -- 奥行き 0.9m。南の壁（Y=12.10）の内側に収める
