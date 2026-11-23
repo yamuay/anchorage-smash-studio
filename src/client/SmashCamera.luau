@@ -24,6 +24,9 @@ local function shouldUse()
 	if state == nil or state.phase ~= "running" or typeof(state.ringCenter) ~= "Vector3" then
 		return false
 	end
+	if player:GetAttribute("StreetReady") == true then
+		return false -- TOWN-002: 街で戦っている間は、ジムのリングを映さない（観戦中でも・Codex PR #36 P2）
+	end
 	local id = tostring(player.UserId)
 	if typeof(state.participants) ~= "table" or state.participants[id] ~= true then
 		return false
