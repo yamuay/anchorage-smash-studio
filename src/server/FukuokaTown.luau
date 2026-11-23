@@ -224,6 +224,7 @@ function FukuokaTown.build(parent)
 	FukuokaAreas.hakata(K, K.folder(model, "Hakata"), T.TEXT, rng)
 	FukuokaAreas.ohoriMomochi(K, K.folder(model, "OhoriMomochi"), T.TEXT, rng)
 	FukuokaAreas.dazaifuHoman(K, K.folder(model, "DazaifuHoman"), T.TEXT, rng)
+	FukuokaAreas.streetColliders(K, K.folder(model, "StreetColliders"))
 
 	local n = 0
 	for _, d in ipairs(model:GetDescendants()) do

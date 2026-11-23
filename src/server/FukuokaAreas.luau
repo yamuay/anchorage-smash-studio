@@ -136,7 +136,7 @@ function FukuokaAreas.tenjin(K, parent, text, rng)
 	K.shrine(parent, "KegoShrine", 30, 127, 5, 4, 2.6, 0, WHITE_WALL, DARK_ROOF, "x")
 	K.tree(parent, 12, 116, "round")
 	K.tree(parent, 14, 130, "sakura")
-	K.tree(parent, 22, 123, "round", 0.9)
+	K.tree(parent, 22, 127, "round", 0.9)
 	K.tree(parent, 36, 132, "round")
 	-- ふつうの建物
 	fill(K, parent, rng, "TenjinBldg", -44, -10, 110, 134, 4, 9)
@@ -320,6 +320,63 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 	fill(K, parent, rng, "WestHouse", 173, 188, 60, 134, 3, 5)
 end
 
+-- 道の飾り（車・バス・街灯・ベンチ）の当たり。見た目は Blender のメッシュにだけある（assets/blender/build_fukuoka_town.py と同じ位置）。
+-- メッシュが無いとき（箱と円柱の街）は、見えない当たりになってしまうので作らない
+function FukuokaAreas.streetColliders(K, parent)
+	if not K.meshMode then
+		return
+	end
+	local gray = rgb(120, 120, 120)
+	-- 車とバス: {x, z, yaw, バスか}
+	local cars = {
+		{ -30, 36, 0, false }, { 40, 40, 0, false }, { -90, 36, 0, true }, { 112, 40, 0, false },
+		{ -2.5, 70, 90, false }, { 2.5, 120, 90, true }, { -60, 102, 0, false }, { 30, 106, 0, false },
+		{ -110, 70, 90, false }, { -106, 122, 90, false }, { 74, 60, 90, false }, { 78, 118, 90, false },
+		{ 20, 144, 0, false }, { -140, 106, 0, true },
+	}
+	for _, c in ipairs(cars) do
+		local L, W, H = 2.6, 1.4, 1.65
+		if c[4] then
+			L, W, H = 4.4, 1.7, 2.2
+		end
+		local hx, hz = L / 2, W / 2
+		if c[3] == 90 then
+			hx, hz = hz, hx
+		end
+		K.box(parent, c[4] and "BusCollider" or "CarCollider", c[1] - hx, c[1] + hx, 0, H, c[2] - hz, c[2] + hz, gray)
+	end
+	-- 街灯: {x, z}
+	local lamps = {}
+	for _, z in ipairs({ 33, 43, 99, 109 }) do
+		table.insert(lamps, { -65.5, z })
+		table.insert(lamps, { -46.5, z })
+	end
+	for z = 47, 149, 14 do
+		if not (z > 96 and z < 112) and not (z > 140) then
+			table.insert(lamps, { -6.3, z })
+			table.insert(lamps, { 6.3, z })
+		end
+	end
+	for _, p in ipairs({ { -20, 4 }, { 20, 4 }, { -40, 28 }, { 40, 28 }, { -131, 96 }, { -131, 108 }, { 94, 70 }, { 170, 70 }, { 94, 130 }, { 170, 130 }, { 126, 70 }, { 138, 70 } }) do
+		table.insert(lamps, p)
+	end
+	for _, p in ipairs(lamps) do
+		K.cyl(parent, "LampCollider", p[1], p[2], 0, 4, 0.4, gray)
+	end
+	-- ベンチ: {x, z, yaw}
+	local benches = {
+		{ -6, 22, 0 }, { 26, 24, 0 }, { -36, 18, 90 }, { 14, 120.5, 0 }, { 23, 120.5, 0 }, { -121, 96, 90 }, { -121, 108, 90 },
+		{ 108, 70.5, 0 }, { 156, 70.5, 0 }, { 94.5, 100, 90 }, { 169.5, 100, 90 }, { 132, 129.8, 0 },
+	}
+	for _, b in ipairs(benches) do
+		local hx, hz = 1.0, 0.35
+		if b[3] == 90 then
+			hx, hz = hz, hx
+		end
+		K.box(parent, "BenchCollider", b[1] - hx, b[1] + hx, 0, 0.6, b[2] - hz, b[2] + hz, gray)
+	end
+end
+
 -- 太宰府・宝満山: 鳥居と参道・池の 3 つの橋・楼門・本殿・うめ・青い屋根の博物館・のぼれる山（ふもとのお社・てっぺん） -----------------
 function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
 	K.signPost(parent, "Sign_Dazaifu", 20, 149, 13, 2.2, 10.5, text.dazaifu)
@@ -442,6 +499,10 @@ function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
 				local s = rng:NextNumber(3.4, 4.6)
 				local c = (rng:NextNumber() < 0.2) and rgb(226, 120, 60) or rgb(60 + rng:NextInteger(0, 20), 124 + rng:NextInteger(0, 20), 70)
 				K.blob(parent, "Homan_Tree", px, k * STEP + s * 0.36, pz, s, s * 0.9, s, c)
+				if K.meshMode then
+					-- Blender の見た目では幹のある木なので、幹の当たりを足す（すり抜けない）
+					K.cyl(parent, "Homan_TreeTrunk", px, pz, k * STEP, k * STEP + 2, 0.7, c)
+				end
 				placed += 1
 			end
 		end
