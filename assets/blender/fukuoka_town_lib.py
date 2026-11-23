@@ -21,9 +21,9 @@ TRI_LIMIT = 9500  # 1 つの MeshPart に入れる三角形の上限（Roblox �
 ATLAS = 1024
 TILE = {
     "glass": 0, "apartment": 1, "shop": 2, "brick": 3,
-    "stone": 4, "kawara": 5, "wood": 6, "plaster": 7,
+    "stone": 4, "kawara": 5, "darkgrid": 6, "plaster": 7,
     "asphalt": 8, "paving": 9, "grass": 10, "sand": 11,
-    "concrete": 12, "vermilion": 13, "leaves": 14, "rooftop": 15,
+    "concrete": 12, "mirror": 13, "leaves": 14, "rooftop": 15,
 }
 WHITE_UV = (896 / ATLAS, 1 - 350 / ATLAS)  # しっくいの絵のまんなか（ほぼ白）。質感を貼らない面はここを指す（頂点カラーの色のまま）
 INSET = 3 / ATLAS  # となりの絵がにじまないように、絵のふちを少しだけ内側に

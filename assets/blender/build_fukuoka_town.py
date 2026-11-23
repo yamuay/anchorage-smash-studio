@@ -101,7 +101,8 @@ def river_bridge(m, z):
 # ---- 地面の上の道・広場のしき石 -------------------------------------------------------------------------
 def build_ground(m, g):
     m.ao = False
-    roads = [(-5, 5, 30, 150), (-165, 146, 34, 42), (-165, 92, 100, 108), (-112, -104, 42, 135), (72, 80, 14, 135), (-5, 60, 142, 150)]
+    roads = [(-5, 5, 30, 150), (-165, 146, 34, 42), (-165, 92, 100, 108), (-112, -104, 42, 135), (72, 80, 14, 135), (-5, 60, 142, 150),
+             (5, 72, 122, 126)]  # TOWN-003: きらめき通り
     for (x0, x1, z0, z1) in roads:
         tplane(m, x0, x1, z0, z1, 0.06, "asphalt", 6, (236, 236, 240))  # TOWN-003: アスファルトの質感
         # 歩道のふち（道の両わきの明るい帯）
@@ -232,6 +233,171 @@ def fill_real(m, area, suffix, kinds=("apartment", "office", "stone"), seed0=0):
         m.mark()
 
 
+import json as _json
+
+TENJIN = _json.load(open(os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TenjinLayout.json")), encoding="utf-8"))
+
+
+def _planters(m, x0, x1, z, y, step=1.6):
+    """ビルの外の植えこみ（細い箱と葉の玉）"""
+    box(m, x0, x1, y, y + 0.35, z - 0.45, z + 0.45, (120, 120, 118))
+    x = x0 + 0.8
+    k = 0
+    while x < x1 - 0.5:
+        sphere(m, x, y + 0.75, z, 0.6, 0.5, 0.5, shade((255, 255, 255), 0.85 + 0.1 * (k % 2)), seg=6, rings=3, smooth=False, jitter=0.12, seed=k, tile="leaves")
+        x += step
+        k += 1
+
+
+def tenjin_one(m, b):
+    """ワンビル: 黒い格子とガラスの大きな箱。低層（店）・6〜7 階のスカイロビー（明るいガラス）・高層（オフィス）・屋上の張り出した屋根・ところどころに緑"""
+    x0, x1, z0, z1, h = b["x0"], b["x1"], b["z0"], b["z1"], b["h"]
+    tbox(m, x0, x1, 0, 2.6, z0, z1, "shop", 3.6, 2.6, (255, 255, 255), top=None)
+    tbox(m, x0, x1, 2.6, 7.4, z0, z1, "darkgrid", 3.0, 2.4, (255, 255, 255), top=None)
+    tbox(m, x0 - 0.05, x1 + 0.05, 7.4, 10.0, z0 - 0.05, z1 + 0.05, "glass", 3.0, 2.6, (235, 240, 245), top=None)  # スカイロビー
+    tbox(m, x0, x1, 10.0, h, z0, z1, "darkgrid", 3.0, 2.4, (255, 255, 255), top="rooftop", tcw=6, tch=6)
+    # 屋上の張り出した屋根（黒いふちの薄い板）と柱
+    o = 1.2
+    tbox(m, x0 - o, x1 + o, h + 0.6, h + 1.2, z0 - o, z1 + o, "concrete", 6, 0.6, (70, 72, 78), top="rooftop", tcw=6, tch=6, top_col=(150, 150, 150))
+    for (px, pz) in ((x0 - o + 0.3, z0 - o + 0.3), (x1 + o - 0.3, z0 - o + 0.3), (x0 - o + 0.3, z1 + o - 0.3), (x1 + o - 0.3, z1 + o - 0.3)):
+        cbox(m, px, pz, 0.35, 0.35, h, h + 0.6, (60, 62, 68))
+    # ところどころの緑（スカイロビーの上・高層の途中・屋上）
+    _planters(m, x0 + 0.5, x1 - 0.5, z1 + 0.45, 10.0)
+    _planters(m, x0 + 2, x1 - 6, z1 + 0.45, 18.4)
+    _planters(m, x0 + 1, x1 - 1, z0 + (z1 - z0) / 2, h)
+    # 交差点の角（南西の角）の入口のひさし
+    box(m, x1 - 7, x1 + 0.8, 2.4, 2.7, z1 - 0.2, z1 + 1.6, (60, 62, 68), bottom=True)
+    m.mark()
+
+
+def _slab(m, x0, x1, y0, y1, z0, z1, cuts, side, cw, ch, col, top="rooftop"):
+    """長方形から角の四角を除いた板（cuts = [(x0, x1, z0, z1)]）を、箱に分けて作る"""
+    xs = sorted({x0, x1} | {c[0] for c in cuts} | {c[1] for c in cuts})
+    zs = sorted({z0, z1} | {c[2] for c in cuts} | {c[3] for c in cuts})
+    xs = [x for x in xs if x0 <= x <= x1]
+    zs = [z for z in zs if z0 <= z <= z1]
+    for i in range(len(xs) - 1):
+        for j in range(len(zs) - 1):
+            cx, cz = (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2
+            if any(c[0] <= cx <= c[1] and c[2] <= cz <= c[3] for c in cuts):
+                continue
+            tbox(m, xs[i], xs[i + 1], y0, y1, zs[j], zs[j + 1], side, cw, ch, col, top=top, tcw=6, tch=6)
+            box(m, xs[i], xs[i + 1], y0 - 0.02, y0, zs[j], zs[j + 1], (236, 238, 242))  # 下の面（削れた角の軒裏が明るく見える）
+
+
+def tenjin_tbc(m, b):
+    """天神ビジネスセンター: 細い縦の桟の鏡のようなガラス。南東の下の角（交差点の側）と北西の上の角が、ピクセルのように階段状に削れている"""
+    x0, x1, z0, z1, h = b["x0"], b["x1"], b["z0"], b["z1"], b["h"]
+    lower = {0: 6.0, 1: 5.0, 2: 4.0, 3: 2.5}  # 下の角（x0, z1）の削り（2 studs ごとの段）
+    y = 0.0
+    k = 0
+    while y < h - 0.01:
+        y1 = min(h, y + 2.0)
+        cuts = []
+        c = lower.get(k)
+        if c:
+            cuts.append((x0, x0 + c, z1 - c, z1))
+        up = h - y1  # 上から何 studs か
+        if up < 10:
+            cu = (10 - up) * 0.8 + 1.0
+            cuts.append((x1 - cu, x1, z0, z0 + cu))
+        _slab(m, x0, x1, y, y1, z0, z1, cuts, "mirror", 4.0, 2.0, (255, 255, 255))
+        y = y1
+        k += 1
+    # 東西の面の日よけの縦のひれ
+    for x in (x0 - 0.15, x1 + 0.15):
+        z = z0 + 1
+        while z < z1 - 1:
+            box(m, x - 0.06, x + 0.06, 8, h - 1, z - 0.06, z + 0.06, (220, 226, 232))
+            z += 2.0
+    # 削れた角の下の広場（しき石）
+    m.ao = False
+    tplane(m, x0 - 1, x0 + 6, z1 - 6, z1 + 1, 0.06, "paving", 3)
+    m.ao = True
+    m.mark()
+
+
+def tenjin_dgc(m, b):
+    """大名ガーデンシティ: 細い縦の線の入ったガラスの塔（2 つを前後にずらす）。低層は石"""
+    x0, x1, z0, z1, h = b["x0"], b["x1"], b["z0"], b["z1"], b["h"]
+    tbox(m, x0, x1, 0, 4.0, z0, z1, "paving", 3.0, 1.4, (232, 226, 214), top=None)
+    tbox(m, x0, x1, 4.0, h, z0, z1, "glass", 3.0, 4.4, (240, 246, 252), top="rooftop", tcw=6, tch=6)
+    for x in (x0, x1):
+        zz = z0 + 0.6
+        while zz < z1:
+            box(m, x - 0.08, x + 0.08, 4.0, h, zz - 0.05, zz + 0.05, (236, 240, 244))
+            zz += 1.2
+    for z in (z0, z1):
+        xx = x0 + 0.6
+        while xx < x1:
+            box(m, xx - 0.05, xx + 0.05, 4.0, h, z - 0.08, z + 0.08, (236, 240, 244))
+            xx += 1.2
+    tbox(m, x0 + 0.6, x1 - 0.6, h, h + 1.6, z0 + 0.6, z1 - 0.6, "concrete", 6, 1.6, (230, 232, 236), top="rooftop", tcw=6, tch=6)
+    m.mark()
+
+
+def tenjin_brickcross(m, b):
+    """れんが色の低層とガラスの塔"""
+    x0, x1, z0, z1, h = b["x0"], b["x1"], b["z0"], b["z1"], b["h"]
+    tbox(m, x0, x1, 0, 6.0, z0, z1, "brick", 2.4, 1.7, (255, 255, 255), top="rooftop", tcw=6, tch=6)
+    windows(m, x0, x1, z0, z1, 0.6, 5.6, col=(70, 88, 106), floor=1.9, pitch=1.6, win=(1.0, 1.3))
+    tbox(m, x0 + 1, x1 - 1, 6.0, h, z0 + 1, z1 - 1, "glass", 4.0, 4.4, (255, 255, 255), top="rooftop", tcw=6, tch=6)
+    _planters(m, x0 + 0.5, x1 - 0.5, z1 - 0.6, 6.0)
+    m.mark()
+
+
+def tenjin_depart(m, b):
+    """百貨店・商業ビル: 1 階のショーウィンドー・石の壁と窓・屋上の近くの色の帯（文字なし）・ひさし"""
+    x0, x1, z0, z1, h = b["x0"], b["x1"], b["z0"], b["z1"], b["h"]
+    col = tuple(b["col"])
+    tbox(m, x0, x1, 0, 2.4, z0, z1, "shop", 4.0, 2.4, (255, 255, 255), top=None)
+    tbox(m, x0, x1, 2.4, h, z0, z1, "paving", 3.0, 1.6, col, top="rooftop", tcw=6, tch=6)
+    windows(m, x0, x1, z0, z1, 3.0, h - 1.8, col=(84, 112, 144), floor=2.0, pitch=2.0, win=(1.4, 1.2), lit=0.15, seed=int(x0 * 3))
+    box(m, x0 - 0.12, x1 + 0.12, h - 1.2, h + 0.3, z0 - 0.12, z1 + 0.12, shade(col, 0.82), top=shade(col, 0.75))
+    box(m, x0 - 1.0, x1 + 1.0, 2.4, 2.6, z0 - 1.0, z0, (238, 238, 234), bottom=True)
+    box(m, x0 - 1.0, x1 + 1.0, 2.4, 2.6, z1, z1 + 1.0, (238, 238, 234), bottom=True)
+    cbox(m, (x0 + x1) / 2 + 2, (z0 + z1) / 2, 2.4, 1.8, h, h + 1.6, (200, 204, 210))
+    m.mark()
+
+
+def tenjin_solaria(m, b):
+    """駅の前の商業ビル: ベージュの石と横の帯・渡辺通りの側の大きなガラス"""
+    x0, x1, z0, z1, h = b["x0"], b["x1"], b["z0"], b["z1"], b["h"]
+    col = tuple(b["col"])
+    tbox(m, x0, x1, 0, 2.6, z0, z1, "shop", 3.6, 2.6, (255, 255, 255), top=None)
+    tbox(m, x0 + 3, x1, 2.6, h, z0, z1, "paving", 3.0, 1.6, col, top="rooftop", tcw=6, tch=6)
+    tbox(m, x0, x0 + 3, 2.6, h + 1.0, z0, z1, "glass", 3.0, 4.0, (240, 246, 252), top="rooftop", tcw=4, tch=4)
+    for y in range(4, int(h), 2):
+        box(m, x0 + 2.95, x1 + 0.1, y - 0.12, y + 0.12, z0 - 0.1, z1 + 0.1, shade(col, 0.88))
+    m.mark()
+
+
+def build_tenjin_layout(m):
+    for i, b in enumerate(TENJIN["buildings"]):
+        k = b["kind"]
+        if k == "one":
+            tenjin_one(m, b)
+        elif k == "tbc":
+            tenjin_tbc(m, b)
+        elif k == "dgc":
+            tenjin_dgc(m, b)
+        elif k == "brickcross":
+            tenjin_brickcross(m, b)
+        elif k == "depart":
+            tenjin_depart(m, b)
+        elif k == "solaria":
+            tenjin_solaria(m, b)
+        else:
+            cx, cz = (b["x0"] + b["x1"]) / 2, (b["z0"] + b["z1"]) / 2
+            building_real(m, cx, cz, b["x1"] - b["x0"], b["z1"] - b["z0"], b["h"], tuple(b["col"]),
+                          kind={"glass": "office", "office": "office", "stone": "stone"}.get(k, "apartment"), seed=i)
+            m.mark()
+    # 大名ガーデンシティの 2 つの塔のまわりの広場（しき石）
+    m.ao = False
+    tplane(m, 44, 61, 110, 121, 0.05, "paving", 3)
+    m.ao = True
+
+
 def build_tenjin(m, g):
     """天神（TOWN-003: 質感つき・実物に近い形）。位置と足もとの大きさは Luau の当たりと同じ"""
     # 段々の森のビル: 南へ下りる 6 段のテラス（コンクリートの段・植えこみ・木）。北の面は大きなガラス
@@ -271,68 +437,32 @@ def build_tenjin(m, g):
     sphere(m, -40, 5.6, 48, 1.8, 2.0, 1.8, (96, 150, 130), seg=14, rings=6, lo=0.0)
     cyl(m, -40, 48, 7.5, 8.9, 0.08, (96, 150, 130), seg=4)
     m.mark()
-    # ツインのビル（全面ガラス・低層は石・空中の橋・屋上の庭）
-    for (cx, h) in ((20, 19), (32, 17)):
-        tbox(m, cx - 4, cx + 4, 0, 2.2, 54, 62, "paving", 3.0, 1.1, (230, 226, 218), top=None)
-        tbox(m, cx - 4, cx + 4, 2.2, h, 54, 62, "glass", 4.0, 4.4, (255, 255, 255), top="grass", tcw=4, tch=4)
-        for y in range(4, int(h), 4):
-            box(m, cx - 4.06, cx + 4.06, y - 0.05, y + 0.05, 53.94, 62.06, (220, 228, 236))
-        tbox(m, cx - 4.1, cx + 4.1, h, h + 0.6, 53.9, 62.1, "concrete", 6, 0.6, (236, 234, 228), top=None, top_col=(200, 200, 198))
-        for k in range(5):
-            sphere(m, cx - 2.2 + k * 1.1, h + 1.0, 58 + (0.8 if k % 2 else -0.9), 0.8, 0.6, 0.8, (230, 240, 230), seg=6, rings=3, smooth=False,
-                   jitter=0.1, seed=k, tile="leaves")
-    tbox(m, 24, 28, 9, 10.6, 56.5, 59.5, "glass", 4.0, 1.6, (255, 255, 255), top=None, top_col=(220, 228, 236))
-    box(m, 24, 28, 8.8, 9.0, 56.4, 59.6, (220, 224, 230), bottom=True)
-    m.mark()
-    # 高いガラスのビル（低層の石・ガラスの壁・上の空の展望階・アンテナ）
-    tbox(m, 19.6, 29.4, 0, 2.4, 75.6, 85.4, "paving", 3.0, 1.2, (226, 222, 214), top=None)
-    tbox(m, 20, 29, 2.4, 26, 76, 85, "glass", 4.5, 4.4, (255, 255, 255), top="rooftop", tcw=6, tch=6)
-    for y in (10.0, 18.0):
-        tbox(m, 19.94, 29.06, y, y + 0.5, 75.94, 85.06, "concrete", 6, 0.5, (236, 238, 240), top=None)
-    tbox(m, 21.5, 27.5, 26, 29, 77.5, 83.5, "glass", 3.0, 3.0, (220, 230, 240), top="rooftop", tcw=6, tch=6)
-    cyl(m, 24.5, 80.5, 29, 34, 0.12, (230, 230, 230), seg=6)
-    sphere(m, 24.5, 34.1, 80.5, 0.25, 0.25, 0.25, (232, 64, 50), seg=6, rings=3)
-    m.mark()
-    # デパート 2 つ（石の壁・1 階のショーウィンドー・ひさし・屋上の帯は文字なし）
-    for (x0, x1, z0, z1, h, wall, band) in ((-30, -14, 78, 90, 10, (246, 236, 214), (196, 72, 66)), (40, 52, 76, 88, 12, (252, 250, 246), (222, 108, 128))):
-        tbox(m, x0, x1, 0, 2.4, z0, z1, "shop", 4.0, 2.4, (255, 255, 255), top=None)
-        tbox(m, x0, x1, 2.4, h, z0, z1, "paving", 3.0, 1.6, wall, top="rooftop", tcw=6, tch=6)
-        windows(g, x0, x1, z0, z1, 3.0, h - 1.8, col=(84, 112, 144), floor=2.0, pitch=2.0, win=(1.4, 1.2), lit=0.15, seed=int(x0))
-        box(m, x0 - 0.12, x1 + 0.12, h - 1.4, h + 0.3, z0 - 0.12, z1 + 0.12, band, top=shade(band, 0.9))
-        box(m, x0 - 1.0, x1 + 1.0, 2.4, 2.6, z0 - 1.0, z0, (238, 238, 234), bottom=True)
-        cbox(m, (x0 + x1) / 2 + 2, (z0 + z1) / 2, 2.4, 1.8, h, h + 1.6, (200, 204, 210))
-    m.mark()
-    # けごの公園（芝・しき石の小道・ふん水・お社）
+    build_tenjin_layout(m)  # TOWN-003: ワンビル・天神ビジネスセンター・大名ガーデンシティなど（TenjinLayout.json）
+    # けごの公園（芝・しき石の小道・お社）。場所は TenjinLayout.json の park
+    P = TENJIN["park"]
     m.ao = False
-    tplane(m, 8, 38, 112, 134, 0.05, "grass", 5)
-    tplane(m, 28.6, 31.4, 112, 124, 0.07, "paving", 3)
-    tplane(m, 8, 38, 121.5, 123.5, 0.07, "paving", 3)
+    tplane(m, P["x0"], P["x1"], P["z0"], P["z1"], 0.05, "grass", 5)
+    tplane(m, P["torii"][0] - 1.4, P["torii"][0] + 1.4, P["z0"], P["shrine"][1] - 2, 0.07, "paving", 3)
     m.ao = True
-    cyl(m, 18, 122.5, 0, 0.5, 2.2, STONE, seg=16, top=(110, 196, 236))
-    cyl(m, 18, 122.5, 0.5, 1.4, 0.3, STONE, seg=8)
-    sphere(m, 18, 1.6, 122.5, 0.6, 0.35, 0.6, (220, 244, 252), seg=8, rings=3)
-    torii(m, 30, 118, 4, 4, RED, "z")
-    shrine(m, 30, 127, 5, 4, 2.6)
-    lantern(m, 27.4, 121)
-    lantern(m, 32.6, 121)
-    tree(m, 12, 116, "round", seed=4)
-    tree(m, 14, 130, "sakura", seed=5)
-    tree(m, 22, 127, "round", 0.9, seed=6)
-    tree(m, 36, 132, "round", seed=7)
-    bench(m, 14, 120.5)
-    bench(m, 23, 120.5)
+    torii(m, P["torii"][0], P["torii"][1], 4, 4, RED, "z")
+    shrine(m, P["shrine"][0], P["shrine"][1], 5, 4, 2.6)
+    lantern(m, P["torii"][0] - 2.6, P["torii"][1] + 2.5)
+    lantern(m, P["torii"][0] + 2.6, P["torii"][1] + 2.5)
+    tree(m, P["x0"] + 2.5, P["z0"] + 3, "sakura", seed=4)
+    tree(m, P["x1"] - 2.5, P["z0"] + 3, "round", seed=5)
+    tree(m, P["x0"] + 2.5, P["z1"] - 3, "round", 0.9, seed=6)
+    tree(m, P["x1"] - 2.5, P["z1"] - 3, "round", seed=7)
     m.mark()
-    fill_real(m, "Tenjin", "Bldg")
-    fill_real(m, "Tenjin", "Shop", kinds=("apartment",), seed0=3)
     # 大通りの歩道（しき石）と並木
     m.ao = False
     for (x0, x1) in ((-8.9, -5.9), (5.9, 8.9)):
         tplane(m, x0, x1, 45, 140, 0.07, "paving", 3)
     m.ao = True
+    tx = TENJIN["trees_x"]
     for z in range(54, 141, 14):
-        if not (96 < z < 112):
-            tree(m, -8, z, "round", 0.9, seed=z)
-            tree(m, 8, z, "round", 0.9, seed=z + 1)
+        if not (96 < z < 112) and not (120 < z < 128):
+            tree(m, -tx, z, "round", 0.9, seed=z)
+            tree(m, tx, z, "round", 0.9, seed=z + 1)
     m.mark()
 
 

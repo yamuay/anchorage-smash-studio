@@ -120,6 +120,7 @@ local function buildRoads(K, parent)
 	road("Road_Hakata", -112, -104, 42, 135, 0.08)
 	road("Road_West", 72, 80, 14, 135, 0.08)
 	road("Road_Dazaifu", -5, 60, 142, 150, 0.1) -- 太宰府の入口 → 宝満山の登り口
+	road("Road_Kirameki", 5, 72, 122, 126, 0.09) -- TOWN-003: 天神のきらめき通り（渡辺通りから西へ）
 	-- 橋（川の穴の上・平らな板。上の面が地面と同じ高さ）と赤い手すり
 	for i, z in ipairs({ 38, 104 }) do
 		K.box(parent, "Bridge_" .. i, -63, -49, -0.6, 0, z - 4, z + 4, rgb(196, 190, 176))

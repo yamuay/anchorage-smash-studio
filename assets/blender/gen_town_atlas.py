@@ -7,10 +7,10 @@
   0 ガラスのビル（青みのガラスと細い桟）      1 マンション（白い壁・窓・ベランダの線）
   2 店の 1 階（ガラスとシャッター）           3 れんが
   4 石垣（大きな石）                         5 瓦（なみの形の列）
-  6 木の板                                   7 白いしっくいの壁と木の柱（古い町なみ）
+  6 黒い格子とガラス（天神の新しい大きなビル）   7 白いしっくいの壁と木の柱（古い町なみ）
   8 アスファルト                             9 歩道のしき石
  10 芝                                      11 砂
- 12 コンクリート                            13 朱ぬりの木
+ 12 コンクリート                            13 細い縦の桟の鏡のようなガラス（天神の新しいオフィス）
  14 木の葉                                  15 屋上（砂利と継ぎ目）
 色のついた絵（0・3・4・5・8・10・11・13・14）はそのままの色。白っぽい絵（1・2・6・7・9・12・15）は、
 メッシュの頂点カラーで色をつける（頂点カラー × 画像）。
@@ -207,6 +207,38 @@ def tile_concrete():
     return img
 
 
+def tile_dark_grid():
+    """黒い太い格子（縦横の枠）と、空を写す少し暗いガラス。格子の幅を少し変えて、規則的すぎないようにする"""
+    img = fill((96, 118, 140))
+    grad = np.linspace(1.15, 0.8, T)[:, None, None]
+    img = img * grad
+    img = shade(img, noise(0.8), 0.08)
+    frame = (40, 42, 48)
+    xs = [0, 30, 64, 92, 128, 160, 192, 222]
+    for i, x in enumerate(xs):
+        w = 7 if i % 2 == 0 else 4
+        rect(img, x, 0, x + w, T, frame)
+    for y in range(0, T, 64):
+        rect(img, 0, y, T, y + 9, frame)  # 階の太い帯
+        rect(img, 0, y + 9, T, y + 12, (70, 74, 82))
+    return img
+
+
+def tile_mirror_glass():
+    """細い縦の桟（明るい銀）と、空と雲を写す明るい青のガラス（天神ビジネスセンター風）"""
+    img = fill((150, 190, 222))
+    yy = np.linspace(0, 1, T)[:, None]
+    sky = 1.12 - 0.3 * yy
+    img = img * sky[..., None]
+    clouds = noise(0.7, 4)
+    img = img + (clouds[..., None] - 0.5) * 70
+    for x in range(0, T, 16):
+        rect(img, x, 0, x + 2, T, (226, 232, 238))
+    for y in range(0, T, 64):
+        rect(img, 0, y, T, y + 3, (210, 218, 226))
+    return img
+
+
 def tile_vermilion():
     img = fill((206, 64, 50))
     n = noise(0.6)
@@ -234,9 +266,9 @@ def tile_rooftop():
 
 TILES = [
     tile_glass, tile_apartment, tile_shop, tile_brick,
-    tile_stone, tile_kawara, tile_wood, tile_plaster,
+    tile_stone, tile_kawara, tile_dark_grid, tile_plaster,
     tile_asphalt, tile_paving, tile_grass, tile_sand,
-    tile_concrete, tile_vermilion, tile_leaves, tile_rooftop,
+    tile_concrete, tile_mirror_glass, tile_leaves, tile_rooftop,
 ]
 
 
