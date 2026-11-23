@@ -343,6 +343,44 @@
       "owner": "human",
       "track": "gym",
       "depends_on": ["GYM-102"]
+    },
+    {
+      "id": "ENGAGE-PLAN-001",
+      "title": "企画書_小5が遊び続ける仕組み_保護者経由の来館導線",
+      "passes": false,
+      "owner": "claude",
+      "notes": "docs/proposals/ENGAGEMENT_PLAN_2026-11-23.md。オーナーが 9 章の 5 点を推奨案で承認（2026-11-23）"
+    },
+    {
+      "id": "P1-REMATCH-001",
+      "title": "友だちとすぐもう1回_結果画面の再戦の決まり",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["ENGAGE-PLAN-001"],
+      "notes": "SPEC §2 の再戦の流れを改訂。凍結値 S1〜S8 は変えない"
+    },
+    {
+      "id": "P2-RECORD-001",
+      "title": "保存の作り直し_じぶんのきろく",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-REMATCH-001"]
+    },
+    {
+      "id": "P2-HILITE-001",
+      "title": "みえるいちげき_結果の決まり手の定型1行",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-RECORD-001"],
+      "notes": "集中攻撃をほめる表示にならないかは人間の確認"
+    },
+    {
+      "id": "P2-WAZA-001",
+      "title": "できた技の印_ひとこと_単技のお題",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-MOTION-003", "P2-RECORD-001"],
+      "notes": "印は目印だけ（見せる技は全員が使える）。コンビの記録は入れない"
     }
   ]
 }
