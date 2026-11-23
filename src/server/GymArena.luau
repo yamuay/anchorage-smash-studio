@@ -16,7 +16,7 @@ local MPS = GymPlan.METERS_PER_STUD
 
 local GymArena = {}
 
-local HIT_WORDS = { "ドン！", "パンチ！", "いいね！", "ナイス！", "すごい！" } -- 子ども向けの短い言葉（ひらがな・カタカナ中心）
+local HIT_WORDS = { "ドン！", "パンチ！", "いいね！", "ナイス！", "すごい！" } -- 子ども向けの短い言葉（ひらがな・カタカナ）
 local HIT_COOLDOWN = 0.35 -- 連打しても 0.35 秒に 1 回（プレイヤーごと）
 local SWING_KICK = 4.8 -- たたいたときの初速（ラジアン/秒）。最大の振れ幅は約 0.55 ラジアン（約 31°）
 local SWING_OMEGA = 2 * math.pi * 1.1 -- 揺れの速さ（1.1 往復/秒）
@@ -67,7 +67,7 @@ local function buildStand(parent)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 	label.BackgroundTransparency = 0.05
-	label.Text = "モンコンを つけよう！"
+	label.Text = "モンコンを着けよう！"
 	label.TextColor3 = Color3.fromRGB(30, 40, 70)
 	label.Font = Enum.Font.SourceSansBold
 	label.TextScaled = true

@@ -31,7 +31,7 @@ CombatMotionConfig.CHAIN = {
 CombatMotionConfig.COMBO_WINDOW = 0.9 -- 秒。前の技からこの時間のうちに押すと、次の技・コンビネーションになる
 CombatMotionConfig.KNEE_RANGE = 4 -- studs。キックを押したとき、相手（キャラの中心）がこの距離より近ければ、ひざ蹴り
 
--- 画面に出す技の名前（ひらがな・カタカナ中心）
+-- 画面に出す技の名前（小 5 までに習う漢字・ひらがな・カタカナ）
 CombatMotionConfig.NAMES = {
 	jab = "ジャブ",
 	straight = "ストレート",
@@ -39,11 +39,11 @@ CombatMotionConfig.NAMES = {
 	uppercut = "アッパー",
 	lowKick = "ローキック",
 	middleKick = "ミドルキック",
-	teep = "まえげり",
+	teep = "前げり",
 	knee = "ひざげり",
 	highKick = "ハイキック",
 	-- P1-MOTION-004: 見せるだけの動き
-	bow = "れい",
+	bow = "礼",
 	guts = "ガッツポーズ",
 	clap = "はくしゅ",
 }

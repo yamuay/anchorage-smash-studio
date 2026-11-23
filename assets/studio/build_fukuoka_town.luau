@@ -1,5 +1,5 @@
 --!nocheck
--- TOWN-001: ReplicatedStorage.Assets.FukuokaTown（福岡ミニチュアの街の見た目・エリアごとの Model）を組み立てる Studio 用スクリプト。
+-- TOWN-001: ReplicatedStorage.Assets.FukuokaTown（福岡の街の見た目・エリアごとの Model）を組み立てる Studio 用スクリプト。
 -- 実行場所: Roblox Studio の Edit モード（コマンドバー、または MCP の execute_luau・datamodel_type=Edit）。
 -- ゲーム実行時には使わない（Rojo 管理外。結果は rbxl に保存される）。何度実行しても FukuokaTown を作り直す。
 --

@@ -1,4 +1,4 @@
-"""TOWN-001: 福岡ミニチュアの街を Blender で作るための部品（build_fukuoka_town.py が exec で読み込む）。
+"""TOWN-001: 福岡の街を Blender で作るための部品（build_fukuoka_town.py が exec で読み込む）。
 
 座標は「街の座標」（Luau の TownKit と同じ）: x = 扉を出て右、h = 高さ、z = 扉から前。単位は studs。
 Blender では (X, Y, Z) = (x, z, h)。FBX は -Y forward・Z up で書き出すので、Roblox では (x, h, -z) になる（街の座標 → Roblox の規則と同じ）。

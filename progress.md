@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## COPY-001 画面の文言を小 5 までの漢字に・「ミニチュアのまち」をなくす — Claude 2026-11-23
+
+> オーナーの指示（2026-11-23 16:23 JST）: 「ミニチュアのまちという言葉は不要です。小学校5年生で習う漢字は使って、すべての表現をブラッシュアップして。」ブランチ `claude/copy-grade5-kanji`（main から・クラウドで作業）。「福岡の街並みでも戦える」は別のスレッドの担当で、この PR では触っていない。
+
+- **変更ファイル**: `src/shared/Config.luau`（遊び方・通報・スタッフに知らせる・見せる技のひとこと・街の看板・試合の文言）、`src/shared/CombatMotionConfig.luau`（前げり・礼）、`src/shared/LoadoutTypes.luau`（色の名前）、`src/client/Hud.luau`・`LockerUI.luau`、`src/server/GymArena.luau`・`StageColliderBuilder.luau`、`scripts/check-kids-kanji.py`（新規）、`.github/workflows/ci.yml`、`docs/SPEC.md`（NFR-3.1・FR-2C.7 ほか）、`docs/SAFETY_MATRIX.md`、`docs/PUBLISH_CHECKLIST.md`（説明文の案）、`docs/RELEASE_CHECKLIST.md`、`.claude/skills/anchorage-kids-safety/SKILL.md`。ほかはコメントの言葉合わせだけ。
+- **決まり**: 小 5 までに習う漢字（学年別漢字配当表 2020 年度版の 1〜5 年・835 字）は漢字で書き、小 6 以上の漢字はひらがな。漢字が入ったので、言葉ごとの空白（分かち書き）はやめて、読点と短い文にした。地名は、全部が小 5 までの漢字のものだけ漢字（博多・天神・博多駅・空港・魚市場）。濠・宰・宝・浜が入る地名はひらがなのまま（おおほり・だざいふ・ほうまんざん・ももちのはま）。
+- **変えていないもの**: 数値・凍結値（§8-SMASH）・`IDLE_TEXT`（凍結の文言。すべて小 5 までの漢字）・保護者向けの看板 `PARENT_SIGN_TEXT`（法務・店舗の確認済みの文）・ゲーム名「SMASH STUDIO」・安全の決まり（選択肢の id・送る内容は同じ）。
+- **PASS**: `python scripts/check-kids-kanji.py`（OK。わざと「挑」を入れると NG になることも確認）、`python .claude/hooks/test_guard.py`（ALL PASS）、`python scripts/check-mcp-sync.py`（ALL PASS）、`rojo build`（7.7.1・Linux）。
+- **NOT RUN**: Studio の Play・スマホ実機（文字の大きさ・折り返し）・2 人以上。
+- **人間が Studio Play で見る 5 項目**: (1) 右上の「通報」「遊び方」「ロッカー」「技」のボタンの文字が読める (2) 「遊び方」の 7 行がスマホの横向きで切れない (3) モンコンのボタン「準備できた！（モンコンを着ける）」と、試合中の「残り」「ふっ飛び」 (4) 結果の画面「○ 人中 ○ 位」「もう一度」「モンコンを外して散歩」 (5) 街の看板「街へお出かけ」「福岡の街へ ようこそ」「博多」「天神」。
+
 ## TOWN-001（つづき 3）宝満山の石段を細かく — Claude 2026-11-23
 
 > オーナーが Studio と Blender を開いた（2026-11-23 15:56 JST）。ブランチ `claude/town-stairs`（PR #29 のブランチの上に重ねた。作業フォルダに `anchorage_gym.blend` の未コミットの変更があり、既存ブランチへの切り替えが guard で止められたため）。

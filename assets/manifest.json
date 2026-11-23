@@ -863,7 +863,7 @@
       ],
       "pivot_cluster_origin": false,
       "build_script": "studio/build_fukuoka_town.luau",
-      "notes": "福岡ミニチュアの街の見た目（6 エリアの Model・MeshPart 12 個・三角形 約 5.7 万）。当たりは Luau の部品（src/server/FukuokaTown.luau・FukuokaAreas.luau）。Rojo 管理外（rbxl に保存）。実行時は FukuokaTown.luau が複製して街の基準点に置く。place に無いときは、Luau の箱と円柱の街をそのまま見せる"
+      "notes": "福岡の街の見た目（6 エリアの Model・MeshPart 12 個・三角形 約 5.7 万）。当たりは Luau の部品（src/server/FukuokaTown.luau・FukuokaAreas.luau）。Rojo 管理外（rbxl に保存）。実行時は FukuokaTown.luau が複製して街の基準点に置く。place に無いときは、Luau の箱と円柱の街をそのまま見せる"
     }
   ],
   "decals": [

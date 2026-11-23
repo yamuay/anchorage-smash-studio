@@ -1,4 +1,4 @@
--- TOWN-001: 福岡ミニチュアの街の 4 つのエリアと、扉の前の広場。座標は街の座標（TownKit の説明を参照。x = 右・z = 前・y = 高さ）。
+-- TOWN-001: 福岡の街の 4 つのエリアと、扉の前の広場。座標は街の座標（TownKit の説明を参照。x = 右・z = 前・y = 高さ）。
 -- どの建物も、実物を見て自分で簡単な形に作り直したもの（箱・円柱・玉）。会社・店の名前やロゴ、実物の看板・紋は入れない。
 -- K = TownKit.new(...)・parent = エリアの Folder・text = Config.FUKUOKA_TOWN.TEXT・rng = 並びを決める乱数（種は Config。毎回同じ並び）
 local TownKit = require(script.Parent.TownKit)

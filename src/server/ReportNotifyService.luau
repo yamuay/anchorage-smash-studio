@@ -1,4 +1,4 @@
--- P0-SAFETY-003: 「スタッフに しらせる」（つうほうの案内から、決まった選択肢を 1 つ選ぶと、運営の Slack に知らせる）。
+-- P0-SAFETY-003: 「スタッフに知らせる」（通報の案内から、決まった選択肢を 1 つ選ぶと、運営の Slack に知らせる）。
 -- オーナーの指示（2026-11-23「Slack に通知するようにして」）。**既定は OFF**（Config.REPORT_NOTIFY.ENABLED = false）。
 -- 子どもの安全のための決まり:
 --   ・自由に書いた文は受け取らない・送らない（名前・学校などの個人情報が入るおそれ）。選べるのは Config の決まった選択肢だけ。
@@ -44,7 +44,7 @@ local function buildText(reasonId)
 	local phaseText = phase == "running" and "試合中" or (phase == "result" and "結果の画面" or "試合なし")
 	local server = game.JobId ~= "" and string.sub(game.JobId, 1, 8) or "studio"
 	return string.format(
-		"%s 【SMASH STUDIO】ゲームの中で「スタッフに しらせる」が押されました\n種類: %s\nサーバーの人数: %d 人 / %s / サーバー %s\n時刻: %s UTC\n※ プレイヤーの名前・ID・自由な文は送っていません。相手への対応は Roblox の Report で行われます。",
+		"%s 【SMASH STUDIO】ゲームの中で「スタッフに知らせる」が押されました\n種類: %s\nサーバーの人数: %d 人 / %s / サーバー %s\n時刻: %s UTC\n※ プレイヤーの名前・ID・自由な文は送っていません。相手への対応は Roblox の Report で行われます。",
 		C.MENTION,
 		reasons[reasonId],
 		#Players:GetPlayers(),

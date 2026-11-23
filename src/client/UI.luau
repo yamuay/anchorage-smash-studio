@@ -1,4 +1,4 @@
--- 画面部品の道具。ボタンは大きく（スマホで押しやすく）、文字はひらがな中心。
+-- 画面部品の道具。ボタンは大きく（スマホで押しやすく）、文字は小 5 までに習う漢字とひらがな。
 local Players = game:GetService("Players")
 
 local player = Players.LocalPlayer

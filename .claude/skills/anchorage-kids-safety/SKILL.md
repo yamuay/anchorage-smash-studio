@@ -23,7 +23,7 @@ The source of truth is `docs/SAFETY_MATRIX.md` (and `docs/SPEC.md`, `docs/PUBLIS
 - Never set the experience PUBLIC, change Audience/age rating, or enable purchases. Owner only.
 
 ## Wording rules for in-game text
-- Hiragana-first Japanese; kanji only up to grade 5 level. Short sentences.
+- Write kanji taught up to grade 5 (学年別漢字配当表 grades 1-5) as kanji; write grade 6+ kanji in hiragana (owner 2026-11-23). Short, natural sentences a child understands. Run `python scripts/check-kids-kanji.py`.
 - Say **スタジオ**, never 道場.
 - Never show "AI", "ChatGPT" or model names to members/players.
 - Touch-first: text and buttons readable on a phone in landscape.
