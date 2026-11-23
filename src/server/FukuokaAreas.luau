@@ -1,0 +1,463 @@
+-- TOWN-001: 福岡ミニチュアの街の 4 つのエリアと、扉の前の広場。座標は街の座標（TownKit の説明を参照。x = 右・z = 前・y = 高さ）。
+-- どの建物も、実物を見て自分で簡単な形に作り直したもの（箱・円柱・玉）。会社・店の名前やロゴ、実物の看板・紋は入れない。
+-- K = TownKit.new(...)・parent = エリアの Folder・text = Config.FUKUOKA_TOWN.TEXT・rng = 並びを決める乱数（種は Config。毎回同じ並び）
+local TownKit = require(script.Parent.TownKit)
+
+local rgb = TownKit.rgb
+
+local FukuokaAreas = {}
+
+local RED = rgb(214, 62, 52) -- 朱（鳥居・橋）
+local DARK_ROOF = rgb(70, 68, 74)
+local STONE = rgb(186, 182, 172)
+local WOOD = rgb(150, 110, 76)
+local WHITE_WALL = rgb(246, 240, 228)
+local GLASS = rgb(160, 205, 232)
+local GREEN = rgb(110, 176, 96)
+
+-- ふつうの建物の色（明るいおもちゃの街）
+local CITY = { rgb(244, 226, 196), rgb(214, 228, 240), rgb(248, 214, 200), rgb(222, 236, 214), rgb(236, 222, 240), rgb(250, 240, 214), rgb(204, 220, 226) }
+local CITY_ROOF = { rgb(120, 130, 146), rgb(190, 96, 84), rgb(96, 140, 120), rgb(150, 150, 156), rgb(84, 110, 160) }
+local OLD = { rgb(246, 240, 228), rgb(234, 224, 204), rgb(226, 214, 196) } -- 古い町なみ（白い壁）
+local OLD_ROOF = { rgb(74, 72, 78), rgb(92, 84, 80) }
+
+-- 四角い区画に、ふつうの建物を格子に並べる（通り道を 3.5 studs 以上あける）
+local function fill(K, parent, rng, name, x0, x1, z0, z1, hMin, hMax, cell, walls, roofs)
+	cell = cell or 9
+	walls, roofs = walls or CITY, roofs or CITY_ROOF
+	local nx = math.max(1, math.floor((x1 - x0) / cell))
+	local nz = math.max(1, math.floor((z1 - z0) / cell))
+	local sx, sz = (x1 - x0) / nx, (z1 - z0) / nz
+	for i = 1, nx do
+		for j = 1, nz do
+			local w = math.max(3.5, math.min(sx - 3.5, rng:NextNumber(4.5, 6.5)))
+			local d = math.max(3.5, math.min(sz - 3.5, rng:NextNumber(4.5, 6.5)))
+			local h = rng:NextNumber(hMin, hMax)
+			K.building(parent, name, x0 + (i - 0.5) * sx, z0 + (j - 0.5) * sz, w, d, h, walls[rng:NextInteger(1, #walls)], roofs[rng:NextInteger(1, #roofs)])
+		end
+	end
+end
+
+-- 屋台（台・屋根・のれん・赤いちょうちん）。当たりは台だけ
+local function yatai(K, parent, x, z, label)
+	K.box(parent, "Yatai_Counter", x - 2, x + 2, 0, 1.5, z - 1, z + 1, WOOD)
+	K.box(parent, "Yatai_Roof", x - 2.5, x + 2.5, 3.4, 3.8, z - 1.6, z + 1.6, rgb(206, 70, 60), { collide = false })
+	K.box(parent, "Yatai_PostL", x - 2.1, x - 1.9, 1.5, 3.4, z + 0.8, z + 1, WOOD, { collide = false })
+	K.box(parent, "Yatai_PostR", x + 1.9, x + 2.1, 1.5, 3.4, z + 0.8, z + 1, WOOD, { collide = false })
+	K.sign(parent, "Yatai_Noren", x, 2.9, z - 1.5, 4.4, 1, label, { bg = rgb(250, 246, 236), fg = rgb(190, 50, 44) })
+	K.ball(parent, "Yatai_Lantern", x + 2.9, 2.6, z - 1.4, 1, rgb(232, 64, 50), { collide = false })
+end
+
+-- 三角柱（上から見て二等辺三角形。とがった先が海＝扉の側を向く）。WedgePart 2 つ
+local function triPrism(K, parent, name, x, z, y0, y1, half, depth, color, o)
+	local h, ym = y1 - y0, (y0 + y1) / 2
+	local function wedge(n, px, xVec, yVec)
+		local part = Instance.new("WedgePart")
+		part.Name = name .. n
+		part.Anchored = true
+		part.CanTouch = false
+		part.CastShadow = (o ~= nil and o.shadow == true)
+		part.Size = Vector3.new(h, half, depth)
+		part.CFrame = CFrame.fromMatrix(K.w(px, ym, z), xVec, yVec, Vector3.new(0, 0, -1))
+		part.Color = color
+		part.Material = Enum.Material.SmoothPlastic
+		part.Reflectance = (o and o.refl) or 0
+		if K.meshMode then
+			part.Transparency = 1 -- 見た目はメッシュ。ここは当たりだけ
+			part.CastShadow = false
+		end
+		part.Parent = parent
+	end
+	wedge("_a", x + half / 2, Vector3.new(0, 1, 0), Vector3.new(1, 0, 0))
+	wedge("_b", x - half / 2, Vector3.new(0, -1, 0), Vector3.new(-1, 0, 0))
+end
+
+-- 扉の前の広場（長浜）: ようこその門・道しるべ・屋台・魚の市場・港のタワー・船 ---------------------------------
+function FukuokaAreas.plaza(K, parent, text, rng)
+	K.signPost(parent, "WelcomeGate", 0, 3, 18, 2.4, 9.5, text.welcome, { fg = rgb(30, 110, 150) })
+	K.signPost(parent, "GuideBoard", 15, 17, 13, 5.2, 7.2, text.guide, { pps = 30, gymSideOnly = true })
+	K.signPost(parent, "BackToGym", -14, 6, 9, 1.8, 5, text.toGym, { fg = rgb(190, 60, 50) })
+	-- 港の赤いタワー
+	K.cyl(parent, "PortTower_Base", -32, 12, 0, 1, 6, STONE)
+	K.cyl(parent, "PortTower_Shaft1", -32, 12, 1, 7, 3.4, RED, { shadow = true })
+	K.cyl(parent, "PortTower_Shaft2", -32, 12, 7, 12, 2.7, RED, { collide = false })
+	K.cyl(parent, "PortTower_Shaft3", -32, 12, 12, 16, 2.1, RED, { collide = false })
+	K.cyl(parent, "PortTower_Deck", -32, 12, 16, 18.4, 5, rgb(250, 246, 240), { collide = false })
+	K.cyl(parent, "PortTower_Cap", -32, 12, 18.4, 19.2, 3.2, RED, { collide = false })
+	K.cyl(parent, "PortTower_Antenna", -32, 12, 19.2, 23.5, 0.4, rgb(230, 230, 230), { collide = false })
+	-- 魚の市場（青い屋根）
+	K.box(parent, "FishMarket", 21, 35, 0, 4, 6, 14, rgb(240, 240, 236), { shadow = true })
+	K.gable(parent, "FishMarket_Roof", 28, 10, 4, 15.5, 9.5, 2.2, rgb(70, 130, 200), "x")
+	K.sign(parent, "FishMarket_Sign", 28, 2.9, 14.25, 9, 1.4, text.market, { fg = rgb(40, 100, 170) })
+	-- 屋台
+	for i, x in ipairs({ -24, -17, -10 }) do
+		yatai(K, parent, x, 25, text.ramen)
+	end
+	K.tree(parent, -38, 24, "round")
+	K.tree(parent, 38, 22, "round")
+	K.tree(parent, 8, 27, "round", 0.9)
+	-- 湾の船（見た目だけ・壁の外）
+	K.box(parent, "Ferry_Hull", 62, 78, -1.2, 1, -48, -42, rgb(250, 250, 250), { collide = false })
+	K.box(parent, "Ferry_Cabin", 65, 75, 1, 2.6, -47, -43, rgb(120, 180, 220), { collide = false })
+	K.cyl(parent, "Ferry_Funnel", 71, -45, 2.6, 4.2, 1.4, rgb(226, 80, 66), { collide = false })
+end
+
+-- 天神: 段々の森のビル・ツインのビル・高いビル・赤れんがの館・デパート・けごの公園 ---------------------------------
+function FukuokaAreas.tenjin(K, parent, text, rng)
+	K.signPost(parent, "Sign_Tenjin", 0, 46, 16, 2.2, 9.5, text.tenjin)
+	-- 段々の森のビル（南＝前へ下りる 6 段。段の上は緑）
+	for i = 0, 5 do
+		local zEnd = 70 - i * 2.3
+		K.box(parent, "StepGarden_Level" .. (i + 1), -34, -12, i * 2, (i + 1) * 2, 54, zEnd, rgb(196, 206, 210), { shadow = (i == 0) })
+		local gz0 = (i == 5) and 54 or (zEnd - 2.3)
+		K.box(parent, "StepGarden_Green" .. (i + 1), -33.6, -12.4, (i + 1) * 2, (i + 1) * 2 + 0.35, gz0, zEnd - 0.1, GREEN, { collide = false })
+	end
+	-- 赤れんがの館（緑の丸屋根）
+	K.box(parent, "BrickHall", -44, -36, 0, 5, 45, 51, rgb(176, 84, 66), { mat = Enum.Material.Brick, shadow = true })
+	K.box(parent, "BrickHall_Band", -44.15, -35.85, 2.2, 2.7, 44.85, 51.15, rgb(244, 238, 226), { collide = false })
+	K.ball(parent, "BrickHall_Dome", -38, 5.2, 47, 3.6, rgb(96, 150, 130), { collide = false })
+	K.cyl(parent, "BrickHall_Spire", -38, 47, 6.8, 8.4, 0.4, rgb(96, 150, 130), { collide = false })
+	-- ツインのビルと空中の橋
+	K.building(parent, "TwinTower_A", 20, 58, 8, 8, 17, rgb(176, 206, 230), GREEN, { shadow = true, refl = 0.08 })
+	K.building(parent, "TwinTower_B", 32, 58, 8, 8, 15, rgb(190, 214, 232), GREEN, { shadow = true, refl = 0.08 })
+	K.box(parent, "TwinTower_Bridge", 24, 28, 9, 10.6, 56.5, 59.5, rgb(220, 232, 240), { collide = false })
+	-- 高いガラスのビル
+	K.box(parent, "GlassTower", 20, 29, 0, 22, 76, 85, rgb(150, 192, 224), { shadow = true, refl = 0.12 })
+	K.box(parent, "GlassTower_Top", 21.5, 27.5, 22, 25, 77.5, 83.5, rgb(170, 206, 232), { collide = false })
+	K.cyl(parent, "GlassTower_Antenna", 24.5, 80.5, 25, 29, 0.4, rgb(230, 230, 230), { collide = false })
+	-- デパート 2 つ（屋上に色の帯）
+	K.box(parent, "Depart_1", -30, -14, 0, 9, 78, 90, rgb(244, 230, 204), { shadow = true })
+	K.box(parent, "Depart_1_Band", -30.2, -13.8, 7.6, 9.2, 77.8, 90.2, rgb(200, 70, 70), { collide = false })
+	K.box(parent, "Depart_2", 40, 52, 0, 11, 76, 88, rgb(250, 250, 250), { shadow = true })
+	K.box(parent, "Depart_2_Band", 39.8, 52.2, 9.6, 11.2, 75.8, 88.2, rgb(236, 110, 130), { collide = false })
+	-- けごの公園と小さなお社
+	K.box(parent, "KegoPark_Lawn", 8, 38, 0, 0.05, 112, 134, rgb(150, 204, 130), { collide = false })
+	K.torii(parent, "KegoShrine_Torii", 30, 118, 4, 4, RED, "z")
+	K.shrine(parent, "KegoShrine", 30, 127, 5, 4, 2.6, 0, WHITE_WALL, DARK_ROOF, "x")
+	K.tree(parent, 12, 116, "round")
+	K.tree(parent, 14, 130, "sakura")
+	K.tree(parent, 22, 123, "round", 0.9)
+	K.tree(parent, 36, 132, "round")
+	-- ふつうの建物
+	fill(K, parent, rng, "TenjinBldg", -44, -10, 110, 134, 4, 9)
+	fill(K, parent, rng, "TenjinBldg", 40, 50, 110, 134, 4, 8)
+	fill(K, parent, rng, "TenjinShop", 10, 62, 44, 51, 3, 5)
+	fill(K, parent, rng, "TenjinBldg", 42, 62, 56, 70, 5, 10)
+	fill(K, parent, rng, "TenjinBldg", -46, -34, 76, 98, 4, 8)
+	-- 大通りの並木
+	for z = 54, 140, 14 do
+		if not (z > 96 and z < 112) then
+			K.tree(parent, -8, z, "round", 0.9)
+			K.tree(parent, 8, z, "round", 0.9)
+		end
+	end
+end
+
+-- 博多: 駅と新幹線・お祭りの山・五重の塔・門・運河のまち・アーケード・空港 ---------------------------------
+function FukuokaAreas.hakata(K, parent, text, rng)
+	K.signPost(parent, "Sign_Hakata", -68, 38, 12, 2.2, 9.5, text.hakata, { yaw = 90 })
+	-- 駅（正面は +x＝天神の方）。大きな時計・ひさし・屋上の庭
+	K.box(parent, "Station", -160, -146, 0, 12, 78, 126, rgb(234, 228, 216), { shadow = true })
+	K.box(parent, "Station_Band", -146.2, -146, 10, 12, 78, 126, rgb(64, 66, 78), { collide = false })
+	K.rod(parent, "Station_Clock", { -146.4, 7.2, 102 }, { -145.7, 7.2, 102 }, 5, rgb(252, 252, 248), { collide = false })
+	K.box(parent, "Station_ClockHour", -145.7, -145.6, 7.2, 8.8, 101.8, 102.2, rgb(40, 40, 50), { collide = false })
+	K.box(parent, "Station_ClockMinute", -145.7, -145.6, 7, 7.4, 102, 104, rgb(40, 40, 50), { collide = false })
+	K.sign(parent, "Station_Sign", -145.75, 11, 102, 18, 1.6, text.station, { yaw = 90, bg = rgb(64, 66, 78), fg = rgb(255, 255, 255) })
+	K.box(parent, "Station_Canopy", -146, -137, 5, 5.5, 86, 118, rgb(250, 250, 250), { collide = false })
+	for _, z in ipairs({ 88, 98, 106, 116 }) do
+		K.cyl(parent, "Station_CanopyPost", -138, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
+	end
+	K.box(parent, "Station_RoofGarden", -159, -147, 12, 12.4, 80, 124, GREEN, { collide = false })
+	K.torii(parent, "Station_RoofTorii", -153, 100, 2, 2.4, RED, "z", 12.4)
+	-- 高架の線路と白い新幹線
+	K.box(parent, "Track_Bed", -169, -162, 0, 3, 46, 134, rgb(170, 170, 174))
+	K.box(parent, "Train_Body", -167.4, -163.6, 3.2, 6, 80, 108, rgb(250, 250, 250), { collide = false })
+	K.box(parent, "Train_Stripe", -163.6, -163.5, 4.2, 4.8, 80, 108, rgb(50, 110, 200), { collide = false })
+	K.ball(parent, "Train_NoseA", -165.5, 4.7, 80, 3.4, rgb(250, 250, 250), { collide = false })
+	K.ball(parent, "Train_NoseB", -165.5, 4.7, 108, 3.4, rgb(250, 250, 250), { collide = false })
+	-- 駅前の広場（噴水と木）
+	K.cyl(parent, "StationPlaza_Fountain", -126, 102, 0, 0.6, 6, STONE)
+	K.cyl(parent, "StationPlaza_Water", -126, 102, 0.6, 0.7, 5, rgb(110, 196, 236), { collide = false })
+	K.ball(parent, "StationPlaza_Jet", -126, 1.3, 102, 1.4, rgb(220, 244, 252), { collide = false })
+	K.tree(parent, -126, 90, "round")
+	K.tree(parent, -126, 114, "round")
+	K.building(parent, "BusHall", -126, 129, 16, 8, 7, rgb(160, 190, 220), rgb(110, 130, 150))
+	-- お祭りの神社（鳥居・社殿・かざり山）
+	K.box(parent, "FestivalShrine_Ground", -98, -70, 0, 0.05, 44, 64, rgb(232, 226, 210), { collide = false })
+	K.torii(parent, "FestivalShrine_Torii", -86, 47, 5, 5, RED, "z")
+	K.shrine(parent, "FestivalShrine", -86, 58, 9, 6, 3.4, 0, WHITE_WALL, DARK_ROOF, "x")
+	K.box(parent, "FestivalFloat_Base", -76.6, -73.4, 0, 1.2, 52.4, 55.6, WOOD)
+	local tiers = { { 1.3, 1.2, 4, rgb(220, 70, 60) }, { 1.1, 4, 6.5, rgb(236, 190, 70) }, { 0.9, 6.5, 9, rgb(70, 124, 204) }, { 0.6, 9, 11, rgb(240, 150, 180) } }
+	for i, t in ipairs(tiers) do
+		K.box(parent, "FestivalFloat_Tier" .. i, -75 - t[1], -75 + t[1], t[2], t[3], 54 - t[1], 54 + t[1], t[4], { collide = false })
+	end
+	K.ball(parent, "FestivalFloat_Top", -75, 11.7, 54, 1.4, rgb(236, 190, 70), { collide = false })
+	-- 五重の塔
+	for i = 0, 4 do
+		local half = (5 - 0.6 * i) / 2
+		K.box(parent, "Pagoda_Body" .. (i + 1), -84 - half, -84 + half, i * 3, i * 3 + 2.2, 86 - half, 86 + half, rgb(200, 66, 54), { collide = (i == 0), shadow = (i == 0) })
+		K.box(parent, "Pagoda_Roof" .. (i + 1), -84 - half - 1.1, -84 + half + 1.1, i * 3 + 2.2, i * 3 + 2.8, 86 - half - 1.1, 86 + half + 1.1, DARK_ROOF, { collide = false })
+	end
+	K.cyl(parent, "Pagoda_Spire", -84, 86, 14.8, 18, 0.4, rgb(222, 184, 80), { collide = false })
+	-- 通りの門
+	K.box(parent, "TownGate_PostL", -114, -113, 0, 6, 111.5, 112.5, rgb(150, 70, 56))
+	K.box(parent, "TownGate_PostR", -103, -102, 0, 6, 111.5, 112.5, rgb(150, 70, 56))
+	K.box(parent, "TownGate_Beam", -114.5, -101.5, 5, 6, 111.6, 112.4, rgb(150, 70, 56), { collide = false })
+	K.gable(parent, "TownGate_Roof", -108, 112, 6, 15, 4, 1.8, DARK_ROOF, "x")
+	-- 運河のまち（色のちがう建物・運河・噴水）
+	K.box(parent, "CanalTown_Water", -140, -112, 0, 0.12, 58, 63, rgb(96, 190, 232), { collide = false })
+	K.box(parent, "CanalTown_Red", -136, -126, 0, 8, 46, 56, rgb(214, 86, 80), { shadow = true })
+	K.box(parent, "CanalTown_Pink", -126, -114, 0, 6, 47, 55, rgb(240, 150, 150))
+	K.box(parent, "CanalTown_Cream", -138, -128, 0, 7, 65, 74, rgb(244, 220, 170))
+	K.box(parent, "CanalTown_Orange", -126, -114, 0, 5, 65, 73, rgb(232, 150, 96))
+	K.box(parent, "CanalTown_Bridge", -127.5, -124.5, 0.12, 0.5, 57, 64, rgb(250, 250, 250), { collide = false })
+	for i, x in ipairs({ -134, -119 }) do
+		K.cyl(parent, "CanalTown_Fountain" .. i, x, 60.5, 0.12, 1.6, 0.8, rgb(230, 246, 252), { collide = false })
+	end
+	-- アーケード（すけた屋根と柱）
+	K.box(parent, "Arcade_Roof", -73, -66, 5, 5.4, 64, 98, rgb(214, 236, 244), { collide = false, trans = 0.4 })
+	for _, z in ipairs({ 65, 81, 97 }) do
+		K.cyl(parent, "Arcade_Post", -72.5, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
+		K.cyl(parent, "Arcade_Post", -66.5, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
+	end
+	-- 川ぞいの屋台
+	yatai(K, parent, -42, 52, text.ramen)
+	yatai(K, parent, -42, 62, text.ramen)
+	-- ふつうの建物
+	fill(K, parent, rng, "HakataBldg", -100, -66, 112, 134, 4, 8)
+	fill(K, parent, rng, "HakataBldg", -100, -78, 66, 78, 3, 6)
+	fill(K, parent, rng, "HakataHouse", -160, -70, 142, 176, 3, 5, 13)
+	-- 空港（滑走路・ターミナル・管制塔・飛行機）
+	K.signPost(parent, "Sign_Airport", -86, 183, 9, 1.8, 5.5, text.airport)
+	K.box(parent, "Airport_Runway", -162, -78, 0, 0.1, 189, 201, rgb(92, 96, 104), { collide = false })
+	for x = -152, -88, 16 do
+		K.box(parent, "Airport_Dash", x - 3, x + 3, 0.1, 0.14, 194.6, 195.4, rgb(250, 250, 250), { collide = false })
+	end
+	K.box(parent, "Airport_Terminal", -150, -112, 0, 5, 212, 222, rgb(204, 222, 236), { shadow = true, refl = 0.08 })
+	K.blob(parent, "Airport_TerminalRoof", -131, 5.2, 217, 42, 3, 13, rgb(250, 250, 250))
+	K.cyl(parent, "Airport_Tower", -104, 216, 0, 12, 3, rgb(236, 236, 232))
+	K.cyl(parent, "Airport_TowerCab", -104, 216, 12, 14.2, 4.8, rgb(120, 170, 200), { collide = false })
+	K.rod(parent, "Plane_Body", { -132, 2.4, 195 }, { -110, 2.4, 195 }, 2.8, rgb(252, 252, 252), { collide = false })
+	K.ball(parent, "Plane_Nose", -110, 2.4, 195, 2.8, rgb(252, 252, 252), { collide = false })
+	K.box(parent, "Plane_Wings", -123, -119, 2, 2.4, 185, 205, rgb(246, 246, 246), { collide = false })
+	K.box(parent, "Plane_TailFin", -132, -129.6, 3, 6.2, 194.7, 195.3, rgb(60, 124, 204), { collide = false })
+	K.box(parent, "Plane_TailWings", -132, -130, 2.6, 2.9, 191.5, 198.5, rgb(246, 246, 246), { collide = false })
+end
+
+-- 大濠・百道: 浜辺・海のタワー・丸い屋根のドーム・博物館・大濠の池（島と橋・浮見堂・スワン）・お城の石垣 ---------------------------------
+function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
+	K.signPost(parent, "Sign_West", 66, 38, 12, 2.2, 9.5, text.west, { yaw = 90 })
+	-- 浜辺（砂・海へ下る砂の坂・ヤシ）
+	K.box(parent, "Beach_Sand", 84, 188, 0, 0.07, 0, 14, rgb(238, 222, 172), { collide = false })
+	K.plank(parent, "Beach_Slope", { 136, 0, 0.3 }, { 136, -2.4, -10 }, 104, 0.8, rgb(238, 222, 172), { keep = true })
+	for _, x in ipairs({ 92, 108, 150, 168, 184 }) do
+		K.palm(parent, x, 8, rng:NextNumber(5.5, 7))
+	end
+	K.signPost(parent, "Sign_Momochi", 118, 15, 9, 1.8, 5.5, text.momochi)
+	-- 海のタワー（三角柱・鏡のようなガラス）
+	K.box(parent, "SeaTower_Podium", 125, 139, 0, 1.5, 19.5, 32.5, rgb(226, 226, 222))
+	triPrism(K, parent, "SeaTower_Shaft", 132, 26, 1.5, 30, 3.2, 6.4, GLASS, { shadow = true, refl = 0.22 })
+	triPrism(K, parent, "SeaTower_Deck", 132, 26, 23, 25.6, 3.5, 7, rgb(96, 150, 196), { refl = 0.1 })
+	triPrism(K, parent, "SeaTower_Top", 132, 26, 30, 33, 2, 4, rgb(190, 222, 240), { refl = 0.22 })
+	K.cyl(parent, "SeaTower_Antenna", 132, 26, 33, 39, 0.5, rgb(236, 236, 236), { collide = false })
+	-- ドーム（野球の球場のような丸い屋根）
+	K.cyl(parent, "BayDome_Base", 166, 40, 0, 5, 30, rgb(236, 228, 214), { shadow = true })
+	K.cyl(parent, "BayDome_Ring", 166, 40, 4.2, 5, 30.8, rgb(186, 192, 202), { collide = false })
+	K.ball(parent, "BayDome_Roof", 166, 5, 40, 29.4, rgb(224, 230, 236))
+	K.box(parent, "BayDome_Gate", 150.2, 151.6, 0, 3, 37, 43, rgb(110, 130, 150), { collide = false })
+	-- 博物館（白い箱と鏡のガラス）
+	K.building(parent, "Museum", 102, 25, 20, 10, 4.5, rgb(246, 246, 242), rgb(200, 204, 210), { shadow = true })
+	K.box(parent, "Museum_Glass", 94, 110, 0.4, 4, 19.7, 20, rgb(150, 190, 214), { collide = false, refl = 0.3 })
+	-- 大濠の池: ふちの散歩道・3 つの島と 4 つの橋
+	local path = rgb(222, 206, 170)
+	K.box(parent, "Ohori_PathN", 93, 171, 0, 0.06, 69, 72, path, { collide = false })
+	K.box(parent, "Ohori_PathS", 93, 171, 0, 0.06, 128, 131, path, { collide = false })
+	K.box(parent, "Ohori_PathW", 93, 96, 0, 0.06, 72, 128, path, { collide = false })
+	K.box(parent, "Ohori_PathE", 168, 171, 0, 0.06, 72, 128, path, { collide = false })
+	local island = rgb(150, 196, 124)
+	K.cyl(parent, "Ohori_Island1", 132, 86, -2.2, 0, 13, island)
+	K.cyl(parent, "Ohori_Island2", 132, 100, -2.2, 0, 10, island)
+	K.cyl(parent, "Ohori_Island3", 132, 114, -2.2, 0, 13, island)
+	local deck = rgb(204, 192, 170)
+	K.box(parent, "Ohori_Bridge1", 130.2, 133.8, -0.5, 0, 71, 80.6, deck)
+	K.box(parent, "Ohori_Bridge2", 130.2, 133.8, -0.5, 0, 91.4, 96, deck)
+	K.box(parent, "Ohori_Bridge3", 130.2, 133.8, -0.5, 0, 104, 108.6, deck)
+	K.box(parent, "Ohori_Bridge4", 130.2, 133.8, -0.5, 0, 119.4, 129, deck)
+	K.tree(parent, 135.5, 86, "round", 0.8)
+	K.tree(parent, 128.5, 114, "sakura", 0.8)
+	-- 浮見堂（池に浮かぶ赤いあずまや）
+	K.box(parent, "Ukimido_Deck", 118, 126.5, -0.4, 0, 84.4, 87.6, deck)
+	K.cyl(parent, "Ukimido_Floor", 117, 86, -0.4, 0.3, 7, RED)
+	for i = 0, 3 do
+		local a = math.rad(45 + i * 90)
+		K.cyl(parent, "Ukimido_Post", 117 + 2.6 * math.cos(a), 86 + 2.6 * math.sin(a), 0.3, 3.3, 0.45, RED, { collide = false })
+	end
+	K.cyl(parent, "Ukimido_Roof", 117, 86, 3.3, 3.8, 8, rgb(84, 110, 100), { collide = false })
+	K.cyl(parent, "Ukimido_RoofTop", 117, 86, 3.8, 4.5, 4.4, rgb(84, 110, 100), { collide = false })
+	K.ball(parent, "Ukimido_Finial", 117, 4.9, 86, 0.9, rgb(222, 184, 80), { collide = false })
+	-- スワンのボート（見た目だけ）
+	for i, p in ipairs({ { 110, 104 }, { 152, 92 } }) do
+		K.blob(parent, "Swan_Body" .. i, p[1], -0.4, p[2], 4, 1.8, 2.6, rgb(252, 252, 252))
+		K.cyl(parent, "Swan_Neck" .. i, p[1] + 1.5, p[2], 0, 2.2, 0.6, rgb(252, 252, 252), { collide = false })
+		K.ball(parent, "Swan_Head" .. i, p[1] + 1.7, 2.4, p[2], 1, rgb(252, 252, 252), { collide = false })
+		K.box(parent, "Swan_Beak" .. i, p[1] + 2.1, p[1] + 2.7, 2.2, 2.5, p[2] - 0.2, p[2] + 0.2, rgb(240, 150, 50), { collide = false })
+	end
+	K.signPost(parent, "Sign_Ohori", 86, 68, 11, 1.8, 5.5, text.ohori)
+	for _, p in ipairs({ { 100, 68 }, { 116, 67 }, { 148, 67 }, { 164, 68 }, { 172, 84 }, { 172, 116 }, { 160, 133 }, { 142, 134 }, { 120, 134 }, { 102, 133 } }) do
+		K.tree(parent, p[1], p[2], "round")
+	end
+	-- お城の石垣とやぐら（さくら）
+	K.box(parent, "Castle_Stone1", 54, 70, 0, 3, 114, 132, rgb(150, 150, 146), { mat = Enum.Material.Slate, shadow = true })
+	K.box(parent, "Castle_Stone2", 57, 67, 3, 5, 117, 129, rgb(160, 160, 154), { mat = Enum.Material.Slate })
+	K.box(parent, "Castle_Turret", 59, 65, 5, 8, 119.5, 126.5, WHITE_WALL)
+	K.gable(parent, "Castle_TurretRoof", 62, 123, 8, 8, 9, 2.2, DARK_ROOF, "z")
+	K.plank(parent, "Castle_Ramp", { 62, 0, 108.5 }, { 62, 3, 114.4 }, 4, 0.6, rgb(170, 168, 160))
+	for _, p in ipairs({ { 52, 112 }, { 72, 112 }, { 73, 124 }, { 51, 128 }, { 62, 135 } }) do
+		K.tree(parent, p[1], p[2], "sakura")
+	end
+	-- ふつうの建物（住宅）
+	fill(K, parent, rng, "WestHouse", 84, 120, 48, 64, 3, 5)
+	fill(K, parent, rng, "WestHouse", 173, 188, 60, 134, 3, 5)
+end
+
+-- 太宰府・宝満山: 鳥居と参道・池の 3 つの橋・楼門・本殿・うめ・青い屋根の博物館・のぼれる山（ふもとのお社・てっぺん） -----------------
+function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
+	K.signPost(parent, "Sign_Dazaifu", 20, 149, 13, 2.2, 10.5, text.dazaifu)
+	K.box(parent, "Dazaifu_Sando", 15, 25, 0, 0.07, 150, 172, rgb(196, 192, 182), { collide = false })
+	K.box(parent, "Dazaifu_Court", 0, 40, 0, 0.07, 188, 244, rgb(230, 224, 208), { collide = false })
+	K.torii(parent, "Dazaifu_Torii", 20, 155, 7, 7, rgb(178, 176, 170), "z")
+	for _, z in ipairs({ 159, 164, 169 }) do
+		K.lantern(parent, 14, z)
+		K.lantern(parent, 26, z)
+	end
+	K.tree(parent, 9, 160, "plum")
+	K.tree(parent, 31, 160, "white")
+	K.tree(parent, 8, 168, "white")
+	K.tree(parent, 32, 168, "plum")
+	-- うしの像
+	K.box(parent, "Ox_Base", 38.4, 42.6, 0, 0.6, 164.8, 167.2, STONE)
+	K.blob(parent, "Ox_Body", 40.3, 1.4, 166, 3.2, 1.7, 1.9, rgb(124, 96, 64))
+	K.ball(parent, "Ox_Head", 41.9, 1.6, 166, 1.3, rgb(124, 96, 64), { collide = false })
+	-- 池の 3 つの橋（まるい橋・平らな橋・まるい橋）。板をつないで作る
+	local pts = { { 171.2, 0 }, { 173, 1.6 }, { 175, 2.1 }, { 177, 1.6 }, { 178.8, 0.5 }, { 181.2, 0.5 }, { 183, 1.6 }, { 185, 2.1 }, { 187, 1.6 }, { 188.8, 0 } }
+	for i = 1, #pts - 1 do
+		K.plank(parent, "PondBridge_" .. i, { 20, pts[i][2], pts[i][1] }, { 20, pts[i + 1][2], pts[i + 1][1] }, 5, 0.5, RED)
+	end
+	K.box(parent, "PondBridge_Pier", 18, 22, -2.2, 0.1, 178.8, 181.2, STONE, { collide = false })
+	for _, z in ipairs({ 171.2, 188.8 }) do
+		for _, x in ipairs({ 17.3, 22.7 }) do
+			K.cyl(parent, "PondBridge_Post", x, z, 0, 1.8, 0.6, RED, { collide = false })
+		end
+	end
+	-- 楼門（2 階だての赤い門・くぐれる）
+	K.box(parent, "Romon_SideL", 12.5, 16.5, 0, 5, 192.5, 195.5, RED, { shadow = true })
+	K.box(parent, "Romon_SideR", 23.5, 27.5, 0, 5, 192.5, 195.5, RED, { shadow = true })
+	K.box(parent, "Romon_Beam", 12.5, 27.5, 5, 6, 192.5, 195.5, RED, { collide = false })
+	K.box(parent, "Romon_LowerRoof", 10.5, 29.5, 6, 6.6, 190.6, 197.4, DARK_ROOF, { collide = false })
+	K.box(parent, "Romon_Upper", 14, 26, 6.6, 9, 192.8, 195.2, WHITE_WALL, { collide = false })
+	K.gable(parent, "Romon_UpperRoof", 20, 194, 9, 17, 7, 2.4, DARK_ROOF, "x")
+	K.box(parent, "Romon_Ridge", 11.8, 28.2, 11.2, 11.7, 193.7, 194.3, rgb(222, 184, 80), { collide = false })
+	-- 本殿（大きな屋根・正面のひさし）
+	K.shrine(parent, "Honden", 20, 229, 20, 10, 5, 0, RED, rgb(96, 68, 54), "x")
+	K.box(parent, "Honden_WhiteBand", 9.9, 30.1, 2, 3.6, 223.9, 234.1, WHITE_WALL, { collide = false })
+	K.box(parent, "Honden_Steps", 15, 25, 0, 0.3, 220, 223.4, STONE)
+	K.cyl(parent, "Honden_PorchPostL", 16.5, 220.6, 0, 4.2, 0.6, RED, { collide = false })
+	K.cyl(parent, "Honden_PorchPostR", 23.5, 220.6, 0, 4.2, 0.6, RED, { collide = false })
+	K.gable(parent, "Honden_Porch", 20, 221.6, 4.2, 9, 5, 1.8, rgb(96, 68, 54), "z")
+	-- 回廊（楼門の左右から本殿の横まで。境内へは楼門から入る）
+	K.box(parent, "Corridor_W", 1, 2.6, 0, 3.4, 196, 232, WHITE_WALL)
+	K.box(parent, "Corridor_E", 37.4, 39, 0, 3.4, 196, 232, WHITE_WALL)
+	K.box(parent, "Corridor_FrontW", 1, 12.5, 0, 3.4, 193.2, 194.8, WHITE_WALL)
+	K.box(parent, "Corridor_FrontE", 27.5, 39, 0, 3.4, 193.2, 194.8, WHITE_WALL)
+	K.tree(parent, 31, 217, "white", 1.3) -- 本殿の前の白いうめ
+	K.tree(parent, 9, 217, "plum", 1.2)
+	K.lantern(parent, 13, 204)
+	K.lantern(parent, 27, 204)
+	-- 青いなみの屋根の博物館
+	K.box(parent, "WaveMuseum", -42, -10, 0, 6, 214, 234, rgb(172, 206, 226), { shadow = true, refl = 0.15 })
+	K.blob(parent, "WaveMuseum_Roof", -26, 6.6, 224, 38, 6, 24, rgb(60, 112, 192))
+	-- 古い町なみ
+	fill(K, parent, rng, "DazaifuHouse", -44, -6, 158, 202, 3, 4.5, 11, OLD, OLD_ROOF)
+
+	-- 宝満山（のぼれる山）。段々の円柱 9 段（1 段 5 studs。ジャンプでも上がれる）＋石の階段
+	local cx, cz = 100, 200
+	local R = { 50, 38, 33, 28.5, 24, 19.5, 15, 11, 7 }
+	local STEP = 5
+	for k = 1, #R do
+		local t = (k - 1) / (#R - 1)
+		local color = rgb(118 - 30 * t, 176 - 34 * t, 100 - 12 * t)
+		if k == #R then
+			color = rgb(150, 160, 140) -- てっぺんは岩の色
+		end
+		K.cyl(parent, "Homan_Tier" .. k, cx, cz, (k - 1) * STEP, k * STEP, R[k] * 2, color, { shadow = (k == 1), mat = Enum.Material.Grass })
+	end
+	local function polar(r, deg)
+		local a = math.rad(deg)
+		return cx + r * math.cos(a), cz + r * math.sin(a)
+	end
+	-- 登り口（街の側・太宰府から来る道の先）: 地面 → 1 段目のゆるい坂
+	local stone = rgb(190, 186, 176)
+	K.box(parent, "Homan_Trail", 25, 58, 0, 0.06, 153.5, 159.5, rgb(222, 206, 170), { collide = false })
+	local ax, az = polar(63, 225)
+	local bx, bz = polar(49.6, 225) -- 1 段目のふち（半径 50）のすぐ内側で、ちょうど段の高さになる
+	K.plank(parent, "Homan_EntryRamp", { ax, 0, az }, { bx, STEP, bz }, 6, 0.6, stone)
+	K.signPost(parent, "Sign_Homan", 50, 152, 12, 1.8, 5.5, text.homan)
+	local tx, tz = polar(45, 225)
+	K.torii(parent, "Homan_Torii", tx, tz, 4.5, 4.5, RED, "z", STEP)
+	-- ふもとのお社（1 段目の広い棚・もみじ）
+	local sx, sz = polar(44, 200)
+	K.shrine(parent, "MountainShrine", sx, sz, 6, 5, 2.6, STEP, WHITE_WALL, DARK_ROOF, "z")
+	for i, deg in ipairs({ 184, 190, 207, 213, 178 }) do
+		local mx, mz = polar(41 + (i % 3) * 3, deg)
+		K.tree(parent, mx, mz, (i % 2 == 0) and "maple2" or "maple", 1, STEP)
+	end
+	-- 石の階段（250 度の向きにまっすぐ・てっぺんまで）
+	-- 板は前の板の終わりから始める（つなぎ目に段差を作らない）。かたむきは 45〜51 度
+	local STAIR = 250
+	local startR = R[2] + 4.2
+	for k = 1, #R - 1 do
+		local endR = R[k + 1] - 0.1 -- 上の段のふちで、ちょうどその段の高さになる
+		local x0, z0 = polar(startR, STAIR)
+		local x1, z1 = polar(endR, STAIR)
+		K.plank(parent, "Homan_Stair" .. k, { x0, k * STEP, z0 }, { x1, (k + 1) * STEP, z1 }, 5, 0.6, stone)
+		startR = endR
+	end
+	-- 山の木（棚の上の緑の玉・見た目だけ）。階段とお社のまわりは空ける
+	local counts = { 9, 6, 5, 4, 3, 3, 2 }
+	for k, n in ipairs(counts) do
+		local ledge = R[k] - R[k + 1]
+		local placed, tries = 0, 0
+		while placed < n and tries < 60 do
+			tries += 1
+			local deg = rng:NextNumber(0, 360)
+			local px, pz = polar(R[k + 1] + rng:NextNumber(1.4, ledge - 1.2), deg)
+			-- 階段の線からの横のずれ（studs）。階段の幅 5 ＋木の半分より近ければ置かない
+			local sa = math.rad(STAIR)
+			local dx, dz = px - cx, pz - cz
+			local along = dx * math.cos(sa) + dz * math.sin(sa)
+			local side = math.abs(dx * math.sin(sa) - dz * math.cos(sa))
+			local nearStair = along > 0 and side < 5.5
+			local nearShrine = (k == 1) and deg > 170 and deg < 240
+			if not nearStair and not nearShrine then
+				local s = rng:NextNumber(3.4, 4.6)
+				local c = (rng:NextNumber() < 0.2) and rgb(226, 120, 60) or rgb(60 + rng:NextInteger(0, 20), 124 + rng:NextInteger(0, 20), 70)
+				K.blob(parent, "Homan_Tree", px, k * STEP + s * 0.36, pz, s, s * 0.9, s, c)
+				placed += 1
+			end
+		end
+	end
+	-- てっぺん（岩・小さなお社・看板）
+	local top = #R * STEP
+	K.ball(parent, "Summit_Rock1", cx + 3, top + 0.5, cz + 2.5, 3.2, rgb(150, 150, 146))
+	K.ball(parent, "Summit_Rock2", cx - 3.4, top + 0.3, cz + 3, 2.2, rgb(164, 162, 156))
+	K.box(parent, "Summit_Shrine", cx - 0.9, cx + 0.9, top, top + 1.6, cz + 3.4, cz + 5, RED, { collide = false })
+	K.gable(parent, "Summit_ShrineRoof", cx, cz + 4.2, top + 1.6, 2.8, 2.6, 0.9, DARK_ROOF, "x")
+	K.signPost(parent, "Sign_Summit", cx, cz + 1.2, 9, 1.6, top + 5.2, text.summit, { fg = rgb(190, 60, 50) })
+	-- 遠くの山なみ（壁の外・見た目だけ）
+	local far = { { -140, 285, 130, 62, 76 }, { -40, 292, 150, 72, 84 }, { 45, 290, 110, 54, 70 }, { 176, 282, 130, 66, 76 } }
+	for i, f in ipairs(far) do
+		K.blob(parent, "FarHill_" .. i, f[1], -4, f[2], f[3], f[4], f[5], rgb(86 + i * 4, 138 + i * 3, 92))
+	end
+end
+
+return FukuokaAreas
