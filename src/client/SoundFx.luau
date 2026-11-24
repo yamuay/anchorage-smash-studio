@@ -23,7 +23,9 @@ local wantedMusic = "bgm_lobby"
 local musicStarted = false
 local enabled = true
 local lastPlayed = {}
-local lastHit = 0
+local lastHitOn = setmetatable({}, { __mode = "k" }) -- [当たった人のキャラクター] = 最後に鳴らした時刻（人ごとに別々）
+local unmatchedMotion = 0 -- ほかの人ののけぞりで鳴らし、まだ自分の「当たった」の知らせと組になっていない時刻
+local unmatchedOwn = 0 -- 自分の「当たった」の知らせで鳴らし、まだのけぞりの知らせと組になっていない時刻
 local rng = Random.new()
 
 -- その音の番号の一覧（正しい番号だけ）。Config には 1 つの番号でも、番号の並びでも書ける
@@ -107,19 +109,46 @@ function SoundFx.playAt(name, character)
 	end)
 end
 
--- 当たりの音。同じ 1 発で 2 回鳴らさない（自分の「当たった」の知らせと、相手ののけぞりの知らせが両方届くため）
-function SoundFx.hit(heavy, character)
-	local now = os.clock()
-	if now - lastHit < S.HIT_GAP then
-		return
-	end
-	lastHit = now
+local function playHit(heavy, character)
 	local name = heavy and "hit_heavy" or "hit_light"
 	if character then
 		SoundFx.playAt(name, character)
 	else
 		SoundFx.play(name)
 	end
+end
+
+-- 当たりの音（のけぞりの知らせから）。同じ人への同じ 1 発で 2 回鳴らさない。ちがう人への命中は別々に鳴らす（Codex PR #47 P2）
+-- isSelf: 当たったのが自分。character: 当たった人のキャラクター
+function SoundFx.hitMotion(heavy, character, isSelf)
+	local now = os.clock()
+	if character then
+		if now - (lastHitOn[character] or 0) < S.HIT_GAP then
+			return
+		end
+		lastHitOn[character] = now
+	end
+	if not isSelf then
+		-- サーバーは「のけぞり（全員へ）」→「当たった（当てた人へ）」の順に送る。自分が当てた 1 発なら、ここで 1 回だけ鳴らす
+		if now - unmatchedOwn < S.HIT_GAP then
+			unmatchedOwn = 0 -- 先に「当たった」が届いていた（順番が入れかわったとき）。もう鳴らしてある
+			return
+		end
+		unmatchedMotion = now
+	end
+	playHit(heavy, if isSelf then nil else character)
+end
+
+-- 当たりの音（自分の技が当たった知らせから）。直前のほかの人ののけぞり 1 つと組にして、同じ 1 発で 2 回鳴らさない
+-- コーチに当てたときは、のけぞりの知らせが来ない（サーバーが再生する）ので、ここで鳴らす
+function SoundFx.hitByMe(heavy)
+	local now = os.clock()
+	if now - unmatchedMotion < S.HIT_GAP then
+		unmatchedMotion = 0 -- 組になる 1 つだけを消す。ほかの命中の音は消さない
+		return
+	end
+	unmatchedOwn = now
+	playHit(heavy, nil)
 end
 
 -- BGM の音量をなめらかに変える。曲は止めない（止めたり戻したりで鳴らなくなるのを防ぐ。聞こえない曲は音量 0 で流れ続ける）

@@ -322,7 +322,7 @@ function SmashHud.init()
 			combat.maxStocks = typeof(data.maxStocks) == "number" and data.maxStocks or combat.maxStocks
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
-			SoundFx.hit(data.technique == "smashKick", nil) -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		end

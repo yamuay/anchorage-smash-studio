@@ -168,7 +168,7 @@ end
 -- SOUND-001: サーバーが知らせた動きに合わせて鳴らす。のけぞり＝当たりの音、技＝ふる音、見せるだけの動き（礼など）は無音
 local function soundFor(character, technique, isSelf)
 	if technique == "hitLight" or technique == "hitHeavy" then
-		SoundFx.hit(technique == "hitHeavy", if isSelf then nil else character)
+		SoundFx.hitMotion(technique == "hitHeavy", character, isSelf)
 	elseif CombatMotionConfig.CLASS_OF[technique] ~= nil and not isSelf then
 		SoundFx.playAt("swing", character)
 	end
