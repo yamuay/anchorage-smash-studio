@@ -1,6 +1,8 @@
 -- 画面部品の道具。ボタンは大きく（スマホで押しやすく）、文字は小 5 までに習う漢字とひらがな。
 local Players = game:GetService("Players")
 
+local SoundFx = require(script.Parent.SoundFx) -- SOUND-001: ボタンの音
+
 local player = Players.LocalPlayer
 
 local UI = {}
@@ -103,6 +105,11 @@ function UI.button(parent, text, size, pos, color, onClick, opts)
 	UI.round(b, opts.radius or 14)
 	UI.stroke(b, UI.colors.white, 3)
 	b.Parent = parent
+	if not opts.silent then
+		b.Activated:Connect(function()
+			SoundFx.play("click") -- SOUND-001
+		end)
+	end
 	if onClick then
 		b.Activated:Connect(onClick)
 	end

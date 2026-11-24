@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 
 local Client = script.Parent
+local SoundFx = require(Client.SoundFx)
 local ClientState = require(Client.ClientState)
 local Hud = require(Client.Hud)
 local LockerUI = require(Client.LockerUI)
@@ -43,6 +44,7 @@ Remotes.ProfileSync.OnClientEvent:Connect(function(snapshot)
 	end
 end)
 
+SoundFx.init() -- SOUND-001。効果音と BGM（番号が 0 のあいだは無音）
 Hud.init()
 SmashHud.init() -- P1-SMASH-001。サーバーが SmashState を送らない間（既定）は何も出ない
 SmashCamera.init() -- P1-SMASH-004。試合中だけ俯瞰カメラ

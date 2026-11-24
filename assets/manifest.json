@@ -936,5 +936,18 @@
       },
       "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）。v2（黒い格子・鏡のガラス）: 2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v1: rbxassetid://125968903864743"
     }
+  ],
+  "audio": [
+    {
+      "id": "SOUND-001-library",
+      "feature_id": "SOUND-001",
+      "roblox_asset_type": "Audio",
+      "source": {
+        "provider": "Roblox クリエイターストア（作成者 ProSoundEffects＝ID 7462895450、APMOfficial＝ID 7462718749）",
+        "license": "Roblox と契約した会社の音源（Roblox の体験の中で使える）。自分では上げていない",
+        "retrieved_at": "2026-11-24"
+      },
+      "notes": "番号と名前の一覧は docs/SOUND_CREDITS.md、使う番号は src/shared/Config.luau の Config.SOUND.IDS。ほかのユーザーが上げた音は使わない"
+    }
   ]
 }

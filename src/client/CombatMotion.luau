@@ -20,6 +20,7 @@ local player = Players.LocalPlayer
 
 local CombatMotion = {}
 
+local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local SPECS = require(script.Parent.CombatMotionSpecs) -- P1-MOTION-002: 技ごとの動き（キーフレーム）
 
 -- R15 の体の部品の親（Pose は親から順につなぐ）
@@ -161,6 +162,16 @@ function CombatMotion.play(technique)
 	lastLocal = os.clock()
 	lastLocalTechnique = technique
 	playOn(player.Character, technique)
+	SoundFx.play("swing") -- SOUND-001
+end
+
+-- SOUND-001: サーバーが知らせた動きに合わせて鳴らす。のけぞり＝当たりの音、技＝ふる音、見せるだけの動き（礼など）は無音
+local function soundFor(character, technique, isSelf)
+	if technique == "hitLight" or technique == "hitHeavy" then
+		SoundFx.hitMotion(technique == "hitHeavy", character, isSelf)
+	elseif CombatMotionConfig.CLASS_OF[technique] ~= nil and not isSelf then
+		SoundFx.playAt("swing", character)
+	end
 end
 
 -- 左クリック（マウス）で、ジャブ。画面のボタンや下のメニューを押したとき（processed）は動かさない
@@ -202,11 +213,13 @@ function CombatMotion.init()
 				return -- 先に動かしたのと同じ技の知らせ。重ねない（サーバーのおてほんなど、別の技は再生する）
 			end
 			playOn(player.Character, technique)
+			soundFor(player.Character, technique, true)
 			return
 		end
 		local other = Players:GetPlayerByUserId(userId)
 		if other and other.Character then
 			playOn(other.Character, technique) -- 取れなければ何もしない
+			soundFor(other.Character, technique, false)
 		end
 	end)
 end

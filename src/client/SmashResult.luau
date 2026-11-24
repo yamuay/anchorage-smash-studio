@@ -10,6 +10,7 @@ local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 
 local UI = require(script.Parent.UI)
+local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -111,6 +112,8 @@ function SmashResult.init()
 	end)
 	Remotes.CombatEvent.OnClientEvent:Connect(function(event, data)
 		if event == "matchEnd" and typeof(data) == "table" then
+			SoundFx.play("fanfare") -- SOUND-001
+			SoundFx.play("cheer") -- はく手と声えん（小さく重ねる）
 			show(data)
 		end
 	end)
