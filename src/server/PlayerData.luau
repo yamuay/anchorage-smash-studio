@@ -1,5 +1,6 @@
 -- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・入場を見たか・じぶんのきろく（P2-RECORD-001）だけ。
 -- P2-COMBO-001（2026-11-24）: 版を 3 にして、当てたことのあるコンビの印（combos）を足した（重ね方は landed と同じ「合わせた集合」）。
+-- TOWN-004（2026-11-24）: 版を 4 にして、聞いたことのある街のかけ声の印（calls・[地区の id] = true）を足した（重ね方は同じ「合わせた集合」）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -16,12 +17,13 @@ local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001（コンビの表。サーバーだけ）
+local TownDistricts = require(script.Parent.TownDistricts) -- TOWN-004（地区とかけ声の表。サーバーだけ）
 
 local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 3 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した
+local VERSION = 4 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -69,6 +71,7 @@ local function defaults()
 		best = { pvp = 0, coach = 0 }, -- 1 試合でふっとばした数のじこベスト（対戦・コーチ練習）
 		landed = {}, -- [技の id] = true（当てたことのある技。CombatMotionConfig.CLASS_OF の id だけ）
 		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ。P2-COMBO-001）
+		calls = {}, -- [地区の id] = true（聞いたことのある街のかけ声。TownDistricts の id だけ。TOWN-004）
 	}
 end
 
@@ -159,6 +162,7 @@ local function load(player)
 			profile.best = cleanBest(data.best)
 			profile.landed = cleanLanded(data.landed)
 			profile.combos = ComboBook.clean(data.combos)
+			profile.calls = TownDistricts.clean(data.calls)
 		end
 		canSave[player] = true
 	else
@@ -195,6 +199,8 @@ function PlayerData.snapshot(player)
 		landed = landed, -- P2-WAZA-001: 当てたことのある技（見せる技パネルの目印に使う。本人にだけ送る）
 		-- P2-COMBO-001: コンビノートの中身（当てたことのあるコンビだけ・名前と並び。本人にだけ送る。全部の数は送らない）
 		combos = ComboBook.noteEntries(p.combos),
+		-- TOWN-004: ノートの「街のかけ声」（聞いたことのあるかけ声だけ・地区の名前と文。本人にだけ送る。まだの地区は送らない）
+		calls = TownDistricts.noteEntries(p.calls),
 	}
 end
 
@@ -233,6 +239,32 @@ function PlayerData.addCombo(player, id)
 	p.combos[id] = true
 	touch(player)
 	PlayerData.sync(player) -- コンビノートを新しくする
+	return true
+end
+
+-- TOWN-004: 聞いたことのある街のかけ声の数（サーバーの中だけで使う。クライアントへは送らない）
+function PlayerData.callCount(player)
+	local p = profiles[player]
+	local n = 0
+	if p then
+		for _ in pairs(p.calls) do
+			n += 1
+		end
+	end
+	return n
+end
+
+-- TOWN-004: 聞いたかけ声をノートにのせる（呼ぶのは DistrictCallService。id はサーバーが位置から決めた地区だけ）。
+-- 戻り値: はじめてのったら true。保存データを読めなかった回（保存できない回）はのせない＝「のったよ」と出さない。
+-- ここでは DataStore に書かない。変更の印を付けるだけで、今ある保存の流れ（自動保存・退出時）に乗る
+function PlayerData.addCall(player, id)
+	local p = profiles[player]
+	if not p or not canSave[player] or unavailable or TownDistricts.get(id) == nil or p.calls[id] == true then
+		return false
+	end
+	p.calls[id] = true
+	touch(player)
+	PlayerData.sync(player) -- ノートを新しくする
 	return true
 end
 
@@ -336,8 +368,13 @@ local function copyForSave(p)
 	for id in pairs(p.combos) do
 		combos[id] = true
 	end
+	local calls = {}
+	for id in pairs(p.calls) do
+		calls[id] = true
+	end
 	return {
 		combos = combos,
+		calls = calls,
 		clears = p.clears,
 		introSeen = p.introSeen,
 		loadout = loadout,
@@ -380,6 +417,19 @@ local function merge(old, snap)
 		combos[id] = true
 	end
 	out.combos = combos
+	-- TOWN-004: 街のかけ声の印も「合わせた集合」（同じ考え。この版の表に無い id も残す）
+	local calls = {}
+	if type(out.calls) == "table" then
+		for id, v in pairs(out.calls) do
+			if type(id) == "string" and #id <= 40 and v == true then
+				calls[id] = true
+			end
+		end
+	end
+	for id in pairs(snap.calls) do
+		calls[id] = true
+	end
+	out.calls = calls
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
 	return out

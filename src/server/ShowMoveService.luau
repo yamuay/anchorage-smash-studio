@@ -16,6 +16,7 @@ local SmashMatchService = require(script.Parent.SmashMatchService)
 local BodyMotion = require(script.Parent.BodyMotion)
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001: コンビノートのコンビを見せる
 local PlayerData = require(script.Parent.PlayerData)
+local DistrictCallService = require(script.Parent.DistrictCallService) -- TOWN-004: 地区のかけ声
 
 local C = Config.SHOW_MOVES
 
@@ -125,6 +126,11 @@ local function onShowMove(player, id)
 	if lock then
 		busyUntil[player] = now + lock
 		BodyMotion.play(player.Character, id) -- 見た目だけ。全員の画面で、この人のキャラクターが動く
+		-- TOWN-004: 街の地区の中で「その地区の技」なら、かけ声と光（1 つの技だけ。つづけて出す技・コンビノートのコンビでは出さない
+		-- ＝ボタン 1 つでいくつもの地区の技がまとめて当たらないように）。地区はサーバーが位置から決める
+		if CombatMotionConfig.CLASS_OF[id] ~= nil then
+			DistrictCallService.onMove(player, id)
+		end
 		return
 	end
 	-- つづけて出す技: 1 つずつ間をあけて出す。とちゅうでモンコンを着けた・試合に入った・いなくなったら、そこでやめる

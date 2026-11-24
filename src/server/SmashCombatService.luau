@@ -20,6 +20,7 @@ local FightReadyService = require(script.Parent.FightReadyService)
 local BodyMotion = require(script.Parent.BodyMotion)
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001: コンビの表（サーバーだけ）
 local PlayerData = require(script.Parent.PlayerData) -- P2-COMBO-001: 当てたコンビをノートにのせる（PlayerData は対戦のモジュールを読まない＝循環しない）
+local DistrictCallService = require(script.Parent.DistrictCallService) -- TOWN-004: 地区のかけ声（対戦のモジュールを読まない＝循環しない）
 
 local C = Config.SMASH.COMBAT
 local T = Config.SMASH.TEXT
@@ -316,6 +317,11 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	local canCount = SmashCombatService.canCountComboHook
 	if combo and isRealPlayer(attacker) and not streetActive(attacker) and canCount and canCount(attacker) then
 		comboLanded(attacker, combo, gesture)
+	end
+	-- TOWN-004: 街の戦いで当てた技が「その地区の技」なら、かけ声と光（見た目と記録だけ。強さは変えない）。
+	-- gesture は受け付けのときに許可リストで確かめた id。地区はサーバーが当てた子の位置から決める
+	if gesture and isRealPlayer(attacker) and streetActive(attacker) then
+		DistrictCallService.onMove(attacker, gesture)
 	end
 	immuneUntil[victim] = now + C.HIT_IMMUNE
 	burst(victimPos + Vector3.new(0, 1, 0))

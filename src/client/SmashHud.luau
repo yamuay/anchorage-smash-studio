@@ -19,6 +19,7 @@ local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
+local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -332,6 +333,10 @@ function SmashHud.init()
 			ComboCall.show(data) -- P2-COMBO-001: 自分のコンビの最後の技が当たった（この知らせは、当てた子にしか来ない）
 		elseif event == "comboLight" then
 			ComboCall.light(data) -- P2-COMBO-001: だれかのコンビが当たった場所の短い光（場所と色だけ）
+		elseif event == "districtCall" then
+			DistrictCall.show(data) -- TOWN-004: 自分が「その地区の技」を出した（この知らせは、出した子にしか来ない）
+		elseif event == "districtLight" then
+			DistrictCall.light(data) -- TOWN-004: だれかのかけ声の場所に、地区ごとの光（場所と光の種類だけ）
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		end

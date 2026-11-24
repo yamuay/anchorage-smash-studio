@@ -16,7 +16,7 @@ Current client -> server remotes (all created by the server in `ReplicatedStorag
 | `SetLoadout` | `categoryId, colorId: string` | both strings, exist in `LoadoutTypes`, unlocked for this player |
 | `ToggleFightReady` | `intent: "toggle" \| "sync"` | value in set; player near the ring per server position; phase allows it |
 | `CombatAttack` | `technique`, `gestureId?` | technique in `C.COOLDOWN` keys; per-player cooldown on server; attacker alive, in match, not a spectator. Combos (P2-COMBO-001) are decided by the server only, from the gestures it accepted (`ComboBook`, server-only); never accept a combo id from the client |
-| `ShowMove` | `id: string` | id in the show-move allow-list, or a combo id the player has already landed (`PlayerData.hasCombo`); unknown and not-yet-landed ids are dropped the same silent way; outside a match only |
+| `ShowMove` | `id: string` | id in the show-move allow-list, or a combo id the player has already landed (`PlayerData.hasCombo`); unknown and not-yet-landed ids are dropped the same silent way; outside a match only. District calls (TOWN-004) are decided by the server only: the district comes from the character position (`TownDistricts`, server-only table of rectangles, moves and call text); never accept a district id or a "call happened" flag from the client |
 
 Rules for any new or changed remote:
 1. Treat every argument as hostile: check `typeof`, length, allowed values, NaN/inf for numbers. Reject silently (optionally `warn` once), never error the server.

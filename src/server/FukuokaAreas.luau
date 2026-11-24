@@ -27,6 +27,7 @@ local OLD_ROOF = { rgb(74, 72, 78), rgb(92, 84, 80) }
 
 -- TOWN-003: (x, z) が PLATEAU の建物と道を使う範囲（天神・博多駅・百道）か。margin だけ広げて見る
 local PLATEAU_WINDOWS = { { -50, 62, 44, 140 } }
+FukuokaAreas.TENJIN_WINDOW = PLATEAU_WINDOWS[1] -- TOWN-004: 天神の範囲（地区の区切り〔TownDistricts〕が同じ数字を使う）
 for _, key in ipairs({ "hakata", "momochi" }) do
 	if Plateau[key] then
 		table.insert(PLATEAU_WINDOWS, Plateau[key].window)

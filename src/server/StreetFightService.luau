@@ -177,6 +177,15 @@ function StreetFightService.init()
 					if not welcomed[player] then
 						welcomed[player] = true
 						notice(player, TX.street_welcome)
+						-- TOWN-004: 今ある案内に 1 行足す（どの技かは教えない）。前の案内を読むあいだを空けてから
+						local calls = Config.FUKUOKA_TOWN.CALLS
+						if calls and calls.ENABLED then
+							task.delay(calls.WELCOME_DELAY, function()
+								if player.Parent == Players and inTown(player) then
+									notice(player, calls.TEXT.welcome)
+								end
+							end)
+						end
 					end
 					-- BADGE-001: 福岡の街に出た記念。案内は 1 回だけ、バッジは失敗したら街にいるあいだに BadgeAwards がやり直す
 					BadgeAwards.award(player, "town_walk")

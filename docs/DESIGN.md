@@ -60,10 +60,10 @@
 | SetLoadout | C→S | categoryId・colorId（文字列） | `LoadoutTypes` の許可リストにあり、解禁済みの色だけ。0.15 秒に 1 回まで。拒否したら保存データを送り直す | P0-GEAR-001/002 |
 | ToggleFightReady | C→S | intent（"toggle"／"sync"） | リング近傍のみ（READY_RADIUS＋許容）・0.5 秒に 1 回（`Config.SMASH.READY_TOGGLE_INTERVAL`）・試合の参加ゲート（5 人目・観戦中は拒否）・サーバーが FightReady 確定 | P1-SMASH-001/003 |
 | CombatAttack | C→S | technique（"jab"／"frontKick"／"smashKick"）・gestureId（任意の文字列） | 許可リスト・PlayerState が lobby・FightReady 必須・冷却（`COMBAT.COOLDOWN`）。当たりはサーバーが決める（両者マットの上・REACH・前方）。gestureId は許可リストの検査だけ | P1-SMASH-002・P1-MOTION-001 |
-| ProfileSync | S→C | snapshot（loadout・clears・introSeen。`introSeen` はもう使われない名残。landed＝当てたことのある技の印。combos＝当てたことのあるコンビの一覧〔id・name・steps・secret。本人にだけ・当てたコンビだけ・全部の数は送らない。P2-COMBO-001〕） | — | P0-GEAR-002・P2-COMBO-001 |
+| ProfileSync | S→C | snapshot（loadout・clears・introSeen。`introSeen` はもう使われない名残。landed＝当てたことのある技の印。combos＝当てたことのあるコンビの一覧〔id・name・steps・secret。本人にだけ・当てたコンビだけ・全部の数は送らない。P2-COMBO-001〕。calls＝聞いたことのある街のかけ声の一覧〔id・name・call。本人にだけ・聞いたかけ声だけ。TOWN-004〕） | — | P0-GEAR-002・P2-COMBO-001・TOWN-004 |
 | Ui | S→C | event・data（**`notice` だけ**。文字列） | — | 全般 |
 | SmashState | S→C | snapshot（phase・idleText・ready・readyCount・ringCenter・radius ＋ 試合の phase／endsAt／duration／fighters／participants／eliminated） | — | P1-SMASH-001〜004 |
-| CombatEvent | S→C | event・data（stats＝gauge・stocks・maxStocks／hit／ringoutCredit＝ringouts・gesture（当てた技の id。ふっとばした本人にだけ・P2-FINISH-001）／ringout／matchEnd＝rank・total・ringouts・bumps・record（best・first・combo＝はじめて当てたコンビの名前・P2-COMBO-001）／combo＝name・call・first・secret（サーバーが決めたコンビの名前と号令。当てた本人にだけ・P2-COMBO-001）／comboLight＝position・gold（コンビが当たった場所の短い光。全員へ。だれのコンビか・名前・id は送らない・P2-COMBO-001）） | — | P1-SMASH-002〜004・P2-FINISH-001・P2-COMBO-001 |
+| CombatEvent | S→C | event・data（stats＝gauge・stocks・maxStocks／hit／ringoutCredit＝ringouts・gesture（当てた技の id。ふっとばした本人にだけ・P2-FINISH-001）／ringout／matchEnd＝rank・total・ringouts・bumps・record（best・first・combo＝はじめて当てたコンビの名前・P2-COMBO-001）／combo＝name・call・first・secret（サーバーが決めたコンビの名前と号令。当てた本人にだけ・P2-COMBO-001）／comboLight＝position・gold（コンビが当たった場所の短い光。全員へ。だれのコンビか・名前・id は送らない・P2-COMBO-001）／districtCall＝call・first（サーバーが位置から決めた地区のかけ声の文。出した本人にだけ・TOWN-004）／districtLight＝position・light（かけ声の場所と光の種類。全員へ。だれのかけ声か・地区の id・技の id・文は送らない・TOWN-004）） | — | P1-SMASH-002〜004・P2-FINISH-001・P2-COMBO-001・TOWN-004 |
 | Motion | S→C | userId・technique（打撃の動き。見た目だけ） | — | P1-MOTION-001 |
 
 撤去した Remote（2026-11-19）: SkipShow・BagHit・ShadowStep・ShowEvent・BagEvent・ShadowEvent。撤去した RequestAction の値: enterShow・startShadow・goShadow・goBag・toLobby・lockerOpen・lockerClose・coach・keepGear・fightGear。
