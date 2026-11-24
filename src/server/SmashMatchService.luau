@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
 
 local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
 
@@ -398,6 +399,89 @@ local function onRematch(player, roundId, choice)
 	end
 end
 
+-- P2-MONTHLY-001: コーチの頭の上に、決まった 1 行を少しのあいだ出す（練習は 1 人なので、見えるのはその子だけ）
+local function coachSay(text, seconds)
+	local model = type(coach) == "table" and coach.Character or nil
+	local head = model and model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("CoachSay")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "CoachSay"
+	gui.Adornee = head
+	gui.Size = UDim2.fromOffset(240, 46)
+	gui.StudsOffset = Vector3.new(0, 4.2, 0)
+	gui.MaxDistance = 60
+	gui.Parent = head
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	label.BackgroundTransparency = 0.05
+	label.Text = text
+	label.TextColor3 = Color3.fromRGB(30, 40, 70)
+	label.Font = Enum.Font.SourceSansBold
+	label.TextScaled = true
+	label.Parent = gui
+	Instance.new("UICorner", label).CornerRadius = UDim.new(0, 12)
+	task.delay(seconds or 5, function()
+		if gui.Parent then
+			gui:Destroy()
+		end
+	end)
+end
+
+-- P2-WAZA-001 / P2-MONTHLY-001: コーチのお題を 1 つ出す。monthlyFirst なら今月の技（無ければ今までどおり）
+function SmashMatchService._issueChallenge(token, player, monthlyFirst)
+	if token ~= runToken or phase ~= "running" or not practiceMode or typeof(player) ~= "Instance" then
+		return
+	end
+	local monthly = MonthlyMoveService.current()
+	local gesture, isMonthly = nil, false
+	if monthlyFirst and monthly and CombatMotionConfig.CLASS_OF[monthly] ~= nil then
+		gesture, isMonthly = monthly, true
+	else
+		local fresh, all = {}, {}
+		for _, id in ipairs(Config.SHOW_MOVES.ORDER) do
+			if CombatMotionConfig.CLASS_OF[id] ~= nil and id ~= monthly then
+				table.insert(all, id)
+				if not PlayerData.hasLanded(player, id) then
+					table.insert(fresh, id)
+				end
+			end
+		end
+		local pool = #fresh > 0 and fresh or all
+		if #pool == 0 then
+			return
+		end
+		gesture = pool[math.random(1, #pool)]
+	end
+	challenge = { player = player, gesture = gesture, done = false, monthly = isMonthly, token = token }
+	local name = CombatMotionConfig.NAMES[gesture] or gesture
+	if isMonthly then
+		local line = string.format(Config.MONTHLY_MOVE.coach_line, name)
+		pcall(coachSay, line, 5)
+		notice(player, line)
+		task.delay(2.5, function() -- コーチの 1 行を読むあいだを空けてから、お題の文を出す
+			if token == runToken and phase == "running" and challenge and challenge.player == player and not challenge.done then
+				notice(player, string.format(T.challenge, name))
+			end
+		end)
+	else
+		notice(player, string.format(T.challenge, name))
+	end
+	local text = string.format(T.challenge, name)
+	local issued = challenge
+	task.delay(M.CHALLENGE_REMIND, function()
+		if token == runToken and phase == "running" and challenge == issued and not issued.done then
+			notice(player, text) -- もう 1 回だけ思い出させる
+		end
+	end)
+end
+
 function SmashMatchService._start(practice)
 	runToken += 1
 	practiceToken += 1
@@ -409,6 +493,11 @@ function SmashMatchService._start(practice)
 	participants, eliminated = {}, {}
 	finisher = nil
 	challenge = nil
+	-- P2-MONTHLY-001: 受け付けのときに今月の技を決め直す（試合の途中では変えない）
+	local okMonthly, errMonthly = pcall(MonthlyMoveService.refresh)
+	if not okMonthly then
+		warn("[SmashMatchService] 今月の技を決められない: " .. tostring(errMonthly))
+	end
 	for _, player in ipairs(humansReady()) do
 		participants[player] = true
 		SmashCombatService.resetFighter(player)
@@ -430,7 +519,9 @@ function SmashMatchService._start(practice)
 		end
 	end)
 	if practice then
-		-- P2-WAZA-001: 少しあとに、コーチがお題を 1 つ出す（まだ当てたことのない技を先に。全部当てていたら、どれか 1 つ）
+		-- P2-WAZA-001: 少しあとに、コーチがお題を 1 つ出す。
+		-- P2-MONTHLY-001: 最初のお題は今月の技（コーチが「今月の技は ◯◯！」と 1 回言う）。それをクリアしたら、
+		-- 次は今までどおり「まだ当てたことのない技」から 1 つ（全部当てていたら、どれか 1 つ）。どれも、できなくても何も起きない
 		task.delay(M.CHALLENGE_DELAY, function()
 			if token ~= runToken or phase ~= "running" or not practiceMode then
 				return
@@ -439,28 +530,7 @@ function SmashMatchService._start(practice)
 			if typeof(player) ~= "Instance" then
 				return
 			end
-			local fresh, all = {}, {}
-			for _, id in ipairs(Config.SHOW_MOVES.ORDER) do
-				if CombatMotionConfig.CLASS_OF[id] ~= nil then
-					table.insert(all, id)
-					if not PlayerData.hasLanded(player, id) then
-						table.insert(fresh, id)
-					end
-				end
-			end
-			local pool = #fresh > 0 and fresh or all
-			if #pool == 0 then
-				return
-			end
-			local gesture = pool[math.random(1, #pool)]
-			challenge = { player = player, gesture = gesture, done = false }
-			local text = string.format(T.challenge, CombatMotionConfig.NAMES[gesture] or gesture)
-			notice(player, text)
-			task.delay(M.CHALLENGE_REMIND, function()
-				if token == runToken and phase == "running" and challenge and challenge.player == player and not challenge.done then
-					notice(player, text) -- もう 1 回だけ思い出させる
-				end
-			end)
+			SmashMatchService._issueChallenge(token, player, true)
 		end)
 		task.spawn(function()
 			local ok, err = pcall(spawnCoach, token)
@@ -660,6 +730,15 @@ function SmashMatchService.init()
 		if c and not c.done and phase == "running" and practiceMode and attacker == c.player and gesture == c.gesture and CoachDummy.isCoach(victim) then
 			c.done = true
 			notice(attacker, string.format(T.challenge_clear, CombatMotionConfig.NAMES[gesture] or gesture))
+			-- P2-MONTHLY-001: 今月の技のお題をクリアしたら、少しあとに次のお題（まだ当てたことのない技）。ごほうびは無い
+			if c.monthly then
+				local token = c.token
+				task.delay(M.CHALLENGE_DELAY, function()
+					if challenge == c then
+						SmashMatchService._issueChallenge(token, attacker, false)
+					end
+				end)
+			end
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player)

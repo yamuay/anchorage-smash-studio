@@ -13,6 +13,7 @@ local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local LockerUI = require(script.Parent.LockerUI)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local MonthlyMove = require(Shared.MonthlyMove) -- P2-MONTHLY-001
 local SoundFx = require(script.Parent.SoundFx)
 
 local Hud = {}
@@ -287,17 +288,30 @@ function Hud.init()
 	LockerUI.setNotify(Hud.notice)
 	ClientState.ModeChanged:Connect(applyMode)
 	-- P2-WAZA-001: 当てたことのある技に目印（★）。目印だけで、使える技は変わらない
+	-- P2-MONTHLY-001: 今月の技のボタンの前に小さく「今月」。今月の技はサーバーが決めた属性を読むだけ（自分の時計では決めない）
+	local monthlyCfg = Config.MONTHLY_MOVE
 	local function refreshMarks(profile)
 		local landed = profile and typeof(profile.landed) == "table" and profile.landed or {}
 		local mark = Config.SHOW_MOVES.mark or ""
+		local monthly = MonthlyMove.published()
+		local tag = monthlyCfg and monthlyCfg.tag or ""
 		for id, item in pairs(showButtons) do
 			if item.button then
-				item.button.Text = landed[id] == true and (mark .. item.name) or item.name
+				local text = landed[id] == true and (mark .. item.name) or item.name
+				if monthly ~= nil and id == monthly and tag ~= "" then
+					text = tag .. "・" .. text
+				end
+				item.button.Text = text
 			end
 		end
 	end
 	ClientState.ProfileChanged:Connect(refreshMarks)
 	refreshMarks(ClientState.profile)
+	if monthlyCfg then
+		ReplicatedStorage:GetAttributeChangedSignal(monthlyCfg.ATTRIBUTE or "MonthlyMove"):Connect(function()
+			refreshMarks(ClientState.profile)
+		end)
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal("FightReady"):Connect(applyMode)
 	Players.LocalPlayer:GetAttributeChangedSignal("StreetReady"):Connect(applyMode) -- TOWN-002
 	applyMode()

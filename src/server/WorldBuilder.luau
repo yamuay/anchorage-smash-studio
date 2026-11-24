@@ -14,6 +14,7 @@ local GymProps = require(script.Parent.GymProps)
 local GymLights = require(script.Parent.GymLights)
 local GymArena = require(script.Parent.GymArena)
 local FukuokaTown = require(script.Parent.FukuokaTown)
+local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
 local Arena = require(Shared.Arena)
 
 local WorldBuilder = {}
@@ -100,6 +101,19 @@ local function buildClusterBoards(root, plan)
 		end
 		board("ParentBoard", 7.6, 2.4, 2.0, 1.2, Config.PARENT_SIGN_TEXT, Color3.fromRGB(50, 50, 70), 45) -- 高さ 1.8〜3.0m
 		board("ReportBoard", 7.6, 1.15, 2.0, 1.2, Config.REPORT_SIGN_TEXT, Color3.fromRGB(70, 50, 50), 45) -- 高さ 0.55〜1.75m
+		-- P2-MONTHLY-001: 今月の技のボード（正面の壁の内側・リングの北・モニターの上）。文字は南向き（Back 面＝ジムの中）。
+		-- 中身（技の名前）は MonthlyMoveService が書く。位置・大きさは Config.MONTHLY_MOVE.BOARD（Play で見て調整してよい）
+		local mm = Config.MONTHLY_MOVE
+		if mm and mm.ENABLED == true and mm.BOARD then
+			local b = mm.BOARD
+			local center = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(b.x, b.h, b.y)
+			local part = mk(root, "MonthlyMoveBoard", Vector3.new(b.width, b.height, 0.05) / mps, CFrame.new(center), Color3.fromRGB(255, 248, 225))
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			local label = signText(part, Enum.NormalId.Back, "", Color3.fromRGB(30, 40, 70), 45)
+			MonthlyMoveService.attachBoard(label)
+		end
 		return
 	end
 	local pos = GymLobbyLoader.toStuds(CLUSTER_BOARD_POS_M) -- Roblox では x が反転する
