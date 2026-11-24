@@ -1,4 +1,5 @@
 -- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・入場を見たか・じぶんのきろく（P2-RECORD-001）だけ。
+-- P2-COMBO-001（2026-11-24）: 版を 3 にして、当てたことのあるコンビの印（combos）を足した（重ね方は landed と同じ「合わせた集合」）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -14,12 +15,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001（コンビの表。サーバーだけ）
 
 local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 2 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した
+local VERSION = 3 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -66,6 +68,7 @@ local function defaults()
 		introSeen = false,
 		best = { pvp = 0, coach = 0 }, -- 1 試合でふっとばした数のじこベスト（対戦・コーチ練習）
 		landed = {}, -- [技の id] = true（当てたことのある技。CombatMotionConfig.CLASS_OF の id だけ）
+		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ。P2-COMBO-001）
 	}
 end
 
@@ -155,6 +158,7 @@ local function load(player)
 			profile.loadout = LoadoutTypes.sanitize(data.loadout, profile.clears)
 			profile.best = cleanBest(data.best)
 			profile.landed = cleanLanded(data.landed)
+			profile.combos = ComboBook.clean(data.combos)
 		end
 		canSave[player] = true
 	else
@@ -189,6 +193,8 @@ function PlayerData.snapshot(player)
 		clears = p.clears,
 		introSeen = p.introSeen,
 		landed = landed, -- P2-WAZA-001: 当てたことのある技（見せる技パネルの目印に使う。本人にだけ送る）
+		-- P2-COMBO-001: コンビノートの中身（当てたことのあるコンビだけ・名前と並び。本人にだけ送る。全部の数は送らない）
+		combos = ComboBook.noteEntries(p.combos),
 	}
 end
 
@@ -196,6 +202,38 @@ end
 function PlayerData.hasLanded(player, id)
 	local p = profiles[player]
 	return p ~= nil and p.landed[id] == true
+end
+
+-- P2-COMBO-001: そのコンビを当てたことがあるか（保存データが無い人は false）
+function PlayerData.hasCombo(player, id)
+	local p = profiles[player]
+	return p ~= nil and p.combos[id] == true
+end
+
+-- P2-COMBO-001: 当てたことのあるコンビの数（サーバーの中だけで使う。クライアントへは送らない）
+function PlayerData.comboCount(player)
+	local p = profiles[player]
+	local n = 0
+	if p then
+		for _ in pairs(p.combos) do
+			n += 1
+		end
+	end
+	return n
+end
+
+-- P2-COMBO-001: 当てたコンビをノートにのせる（呼ぶのは SmashCombatService。id はサーバーが決めたものだけ）。
+-- 戻り値: はじめてのったら true。保存データを読めなかった回（保存できない回）はのせない＝「のったよ」と出さない。
+-- ここでは DataStore に書かない。変更の印を付けるだけで、今ある保存の流れ（自動保存・退出時）に乗る
+function PlayerData.addCombo(player, id)
+	local p = profiles[player]
+	if not p or not canSave[player] or unavailable or ComboBook.get(id) == nil or p.combos[id] == true then
+		return false
+	end
+	p.combos[id] = true
+	touch(player)
+	PlayerData.sync(player) -- コンビノートを新しくする
+	return true
 end
 
 function PlayerData.sync(player)
@@ -294,7 +332,12 @@ local function copyForSave(p)
 	for id in pairs(p.landed) do
 		landed[id] = true
 	end
+	local combos = {}
+	for id in pairs(p.combos) do
+		combos[id] = true
+	end
 	return {
+		combos = combos,
 		clears = p.clears,
 		introSeen = p.introSeen,
 		loadout = loadout,
@@ -323,6 +366,20 @@ local function merge(old, snap)
 		landed[id] = true
 	end
 	out.landed = landed
+	-- P2-COMBO-001: コンビの印も「合わせた集合」（ほかのサーバーで当てた分を消さない）。
+	-- この版の表に無い id も残す（表を直した後・新しい版が書いた印を、古いサーバーの保存で消さない）。読むときは表にある id だけ使う
+	local combos = {}
+	if type(out.combos) == "table" then
+		for id, v in pairs(out.combos) do
+			if type(id) == "string" and #id <= 40 and v == true then
+				combos[id] = true
+			end
+		end
+	end
+	for id in pairs(snap.combos) do
+		combos[id] = true
+	end
+	out.combos = combos
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
 	return out

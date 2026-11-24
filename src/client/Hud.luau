@@ -27,6 +27,7 @@ local notifyPanel -- P0-SAFETY-003: スタッフに知らせる（Config.REPORT_
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
 local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
+local notePage, noteList, noteEmpty, noteHint -- P2-COMBO-001: コンビノート（見せる技パネルの「コンビ」のページ）
 local toastToken = 0
 local tutorialShown = false
 
@@ -77,6 +78,9 @@ local function build()
 	local showUi = Config.SHOW_MOVES
 	showButton = sideButton(showUi.button, 4, UI.colors.orange, function()
 		showPanel.Visible = not showPanel.Visible
+		if notePage then
+			notePage.Visible = false -- 開いたときは、いつも技のページから
+		end
 		reportPanel.Visible = false
 		helpPanel.Visible = false
 	end)
@@ -154,9 +158,56 @@ local function build()
 			end, { maxSize = 20 })
 		end
 	end
-	UI.button(showPanel, showUi.close, UDim2.new(0.4, 0, 0.11, 0), UDim2.new(0.3, 0, 0.875, 0), UI.colors.dim, function()
+	-- P2-COMBO-001: コンビノート。当てたことのあるコンビだけを出す（まだのコンビは、わくも「？」も出さない。数も出さない）。
+	-- 中身はサーバーが本人にだけ送る一覧（ClientState.profile.combos）。ほかの子のノートを見る操作は無い
+	local noteUi = showUi.NOTE
+	local noteOn = noteUi ~= nil and Config.SMASH.COMBO.ENABLED == true
+	UI.button(showPanel, showUi.close, UDim2.new(noteOn and 0.44 or 0.4, 0, 0.11, 0), UDim2.new(noteOn and 0.53 or 0.3, 0, 0.875, 0), UI.colors.dim, function()
 		showPanel.Visible = false
 	end, { maxSize = 22 })
+	if noteOn then
+		UI.button(showPanel, noteUi.button, UDim2.new(0.44, 0, 0.11, 0), UDim2.new(0.03, 0, 0.875, 0), UI.colors.orange, function()
+			notePage.Visible = true
+		end, { maxSize = 22 })
+		-- 技のページの上に重ねる 1 まい（同じ大きさ・同じ色。下の技のボタンは押せなくなる）
+		notePage = UI.frame(showPanel, UDim2.fromScale(1, 1), UDim2.new(), UI.colors.panel, { radius = 16 })
+		notePage.Name = "ComboNote"
+		notePage.Visible = false
+		notePage.ZIndex = 2
+		UI.label(notePage, noteUi.title, UDim2.new(1, -16, 0.1, 0), UDim2.new(0, 8, 0.012, 0), { maxSize = 22 }).ZIndex = 2
+		noteHint = UI.label(notePage, noteUi.hint, UDim2.new(1, -16, 0.075, 0), UDim2.new(0, 8, 0.115, 0), { maxSize = 18, color = UI.colors.blue })
+		noteHint.ZIndex = 2
+		noteEmpty = UI.label(notePage, noteUi.empty, UDim2.new(1, -32, 0.3, 0), UDim2.new(0, 16, 0.35, 0), { maxSize = 22, color = UI.colors.ink })
+		noteEmpty.ZIndex = 2
+		noteList = Instance.new("ScrollingFrame")
+		noteList.Name = "List"
+		noteList.BackgroundTransparency = 1
+		noteList.BorderSizePixel = 0
+		noteList.Size = UDim2.new(1, -16, 0.655, 0)
+		noteList.Position = UDim2.new(0, 8, 0.2, 0)
+		noteList.CanvasSize = UDim2.new()
+		noteList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		noteList.ScrollingDirection = Enum.ScrollingDirection.Y
+		noteList.ScrollBarThickness = 6
+		noteList.ZIndex = 2
+		noteList.Parent = notePage
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 8)
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Parent = noteList
+		local pad = Instance.new("UIPadding") -- ボタンの白いふちが切れないように
+		pad.PaddingTop = UDim.new(0, 4)
+		pad.PaddingBottom = UDim.new(0, 4)
+		pad.PaddingLeft = UDim.new(0, 4)
+		pad.PaddingRight = UDim.new(0, 10)
+		pad.Parent = noteList
+		UI.button(notePage, noteUi.back, UDim2.new(0.44, 0, 0.11, 0), UDim2.new(0.03, 0, 0.875, 0), UI.colors.orange, function()
+			notePage.Visible = false
+		end, { maxSize = 22 }).ZIndex = 2
+		UI.button(notePage, showUi.close, UDim2.new(0.44, 0, 0.11, 0), UDim2.new(0.53, 0, 0.875, 0), UI.colors.dim, function()
+			showPanel.Visible = false
+		end, { maxSize = 22 }).ZIndex = 2
+	end
 
 	reportPanel = UI.frame(
 		UI.gui,
@@ -326,6 +377,64 @@ function Hud.init()
 	end
 	ClientState.ProfileChanged:Connect(refreshMarks)
 	refreshMarks(ClientState.profile)
+	-- P2-COMBO-001: コンビノートの中身を作り直す。サーバーが送った一覧（当てたことのあるコンビだけ）をそのまま並べる
+	local function refreshNote(profile)
+		if not noteList then
+			return
+		end
+		for _, child in ipairs(noteList:GetChildren()) do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		local noteUi = Config.SHOW_MOVES.NOTE
+		local list = profile and typeof(profile.combos) == "table" and profile.combos or {}
+		local shown = 0
+		for _, entry in ipairs(list) do
+			if shown >= 40 then
+				break
+			end
+			-- 形を確かめる（id と名前は短い文字列・並びは知っている技の id だけ）
+			local okEntry = typeof(entry) == "table"
+				and typeof(entry.id) == "string"
+				and #entry.id <= 40
+				and typeof(entry.name) == "string"
+				and utf8.len(entry.name) ~= nil
+				and utf8.len(entry.name) <= 40
+				and typeof(entry.steps) == "table"
+			local steps = {}
+			if okEntry then
+				for _, step in ipairs(entry.steps) do
+					local stepName = typeof(step) == "string" and CombatMotionConfig.CLASS_OF[step] ~= nil and CombatMotionConfig.NAMES[step] or nil
+					if not stepName or #steps >= 4 then
+						okEntry = false
+						break
+					end
+					table.insert(steps, stepName)
+				end
+			end
+			if okEntry and #steps >= 2 then
+				shown += 1
+				local secret = entry.secret == true
+				local title = secret and ("［" .. noteUi.secret .. "］" .. entry.name) or entry.name
+				local id = entry.id
+				local b = UI.button(noteList, title .. "\n" .. table.concat(steps, noteUi.step_join), UDim2.new(1, 0, 0, 50), nil, secret and Color3.fromRGB(150, 90, 200) or UI.colors.orange, function()
+					local now = os.clock()
+					if now - lastShow < Config.SHOW_MOVES.INTERVAL then
+						return
+					end
+					lastShow = now
+					Remotes.ShowMove:FireServer(id) -- 見せるかどうかはサーバーが決める（当てたことのあるコンビだけ・試合の外だけ・当たりなし）
+				end, { maxSize = 18 })
+				b.LayoutOrder = shown
+				b.ZIndex = 2
+			end
+		end
+		noteEmpty.Visible = shown == 0
+		noteHint.Visible = shown > 0
+	end
+	ClientState.ProfileChanged:Connect(refreshNote)
+	refreshNote(ClientState.profile)
 	if monthlyCfg then
 		ReplicatedStorage:GetAttributeChangedSignal(monthlyCfg.ATTRIBUTE or "MonthlyMove"):Connect(function()
 			refreshMarks(ClientState.profile)

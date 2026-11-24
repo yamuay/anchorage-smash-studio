@@ -17,6 +17,7 @@ local FightReadyService = require(script.Parent.FightReadyService)
 local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local PlayerData = require(script.Parent.PlayerData)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
@@ -224,6 +225,11 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 		local result = PlayerData.recordResult(player, wasPractice and "coach" or "pvp", entry.ringouts, landed)
 		if result then
 			record = { best = result.best, first = result.first }
+			-- P2-COMBO-001: この試合ではじめて当てたコンビ（1 つ目）の名前。サーバーが決めた名前だけを本人に送る（id・並びは送らない）
+			local newCombo = ComboBook.get(SmashCombatService.stats(player).newCombo)
+			if newCombo then
+				record.combo = newCombo.name
+			end
 		end
 	end
 	fire(player, "matchEnd", {
@@ -246,6 +252,9 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 		BadgeAwards.award(player, "first_match")
 		if PlayerData.landedAll(player) then
 			BadgeAwards.award(player, "all_moves")
+		end
+		if PlayerData.comboCount(player) > 0 then
+			BadgeAwards.award(player, "first_combo") -- P2-COMBO-001（任意）: コンビを 1 回当てた。番号が 0 のあいだは何もしない
 		end
 		if clears then
 			local names = LoadoutTypes.newlyUnlocked(clears)
