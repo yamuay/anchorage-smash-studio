@@ -7,6 +7,7 @@ rojo build は Luau の中身を読まないので、かっこの閉じ忘れや
 見るもの:
   1. 取りこみの印（<<<<<<< / ======= / >>>>>>>）が行の頭に残っていないか
   2. コメントと文字列をのぞいたあとの ( ) { } [ ] が正しく対応しているか
+     （`...{式}...` の補間式の中は文字列といっしょに空白にするので、補間式の中のかっこは見ない）
 
 使い方:  python scripts/check-luau-brackets.py            （src/ の下の .luau を全部）
          python scripts/check-luau-brackets.py --self-test
@@ -34,58 +35,92 @@ def long_bracket_level(text: str, i: int) -> int:
     return -1
 
 
+def skip(text: str, i: int) -> int:
+    """text[i] からコメントか文字列が始まるなら、その終わりの位置を返す。始まらないなら -1。"""
+    n = len(text)
+    if text.startswith("--", i):
+        level = long_bracket_level(text, i + 2) if text[i + 2 : i + 3] == "[" else -1
+        if level >= 0:
+            close = "]" + "=" * level + "]"
+            end = text.find(close, i + 4 + level)
+            return n if end < 0 else end + len(close)
+        end = text.find("\n", i)
+        return n if end < 0 else end
+    ch = text[i]
+    if ch == "[" and long_bracket_level(text, i) >= 0:
+        level = long_bracket_level(text, i)
+        close = "]" + "=" * level + "]"
+        end = text.find(close, i + 2 + level)
+        return n if end < 0 else end + len(close)
+    if ch in "\"'`":
+        j = i + 1
+        while j < n:
+            c = text[j]
+            if c == "\\":
+                if text[j + 1 : j + 2] == "z":  # \z は後ろの空白（改行もふくむ）を読みとばす
+                    j += 2
+                    while j < n and text[j] in " \t\r\n\v\f":
+                        j += 1
+                else:
+                    j += 2
+                continue
+            if c == ch:
+                return j + 1
+            if c == "\n" and ch != "`":
+                return j  # 閉じていない文字列（Luau ならエラー）。行の終わりで止める
+            if ch == "`" and c == "{":
+                j = skip_interpolation(text, j + 1)
+                continue
+            j += 1
+        return n
+    return -1
+
+
+def skip_interpolation(text: str, i: int) -> int:
+    """`...{ここ}...` の補間式を、対応する「}」の次の位置まで読みとばす（中の文字列の入れ子もたどる）。"""
+    depth = 0
+    n = len(text)
+    while i < n:
+        end = skip(text, i)
+        if end >= 0:
+            i = end
+            continue
+        c = text[i]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if depth == 0:
+                return i + 1
+            depth -= 1
+        i += 1
+    return n
+
+
 def strip(text: str) -> str:
     """コメントと文字列の中身を空白にする（改行は残す＝行番号がずれない）。"""
     out = []
     i, n = 0, len(text)
-
-    def blank(segment: str) -> str:
-        return "".join("\n" if ch == "\n" else " " for ch in segment)
-
     while i < n:
-        ch = text[i]
-        if text.startswith("--", i):
-            level = long_bracket_level(text, i + 2) if i + 2 < n and text[i + 2] == "[" else -1
-            if level >= 0:
-                close = "]" + "=" * level + "]"
-                end = text.find(close, i)
-                end = n if end < 0 else end + len(close)
-            else:
-                end = text.find("\n", i)
-                end = n if end < 0 else end
-            out.append(blank(text[i:end]))
-            i = end
-        elif ch == "[" and long_bracket_level(text, i) >= 0:
-            close = "]" + "=" * long_bracket_level(text, i) + "]"
-            end = text.find(close, i)
-            end = n if end < 0 else end + len(close)
-            out.append(blank(text[i:end]))
-            i = end
-        elif ch in "\"'`":
-            j = i + 1
-            while j < n and text[j] != ch:
-                if text[j] == "\\":
-                    j += 1
-                elif text[j] == "\n" and ch != "`":
-                    break
-                j += 1
-            end = min(j + 1, n)
-            out.append(blank(text[i:end]))
+        end = skip(text, i)
+        if end >= 0:
+            out.append("".join("\n" if c == "\n" else " " for c in text[i:end]))
             i = end
         else:
-            out.append(ch)
+            out.append(text[i])
             i += 1
     return "".join(out)
 
 
 def check_text(text: str) -> list[str]:
     errors = []
-    for number, line in enumerate(text.split("\n"), 1):
+    stripped = strip(text)
+    # 取りこみの印は、コメント・文字列をのぞいたあとで見る（長い文字列の中の「=======」は正しいコード）
+    for number, line in enumerate(stripped.split("\n"), 1):
         if MARKER.match(line):
             errors.append(f"{number} 行目: 取りこみの印が残っています（{line[:7]}）")
     stack: list[tuple[str, int]] = []
     line_no = 1
-    for ch in strip(text):
+    for ch in stripped:
         if ch == "\n":
             line_no += 1
         elif ch in OPENERS:
@@ -109,6 +144,12 @@ def self_test() -> int:
         ("f(1, 2\n", False),
         ("<<<<<<< HEAD\nx = 1\n=======\nx = 2\n>>>>>>> main\n", False),
         ("t = { 1 ]\n", False),
+        # Codex の指摘（PR #50）: 正しいコードを NG にしない
+        ('local s = "a\\z\n   }"\n', True),
+        ("local s = `outer {`inner )`} end`\n", True),
+        ("local s = [==[\n=======\n]==]\n", True),
+        ("--[==[\n<<<<<<< HEAD\n]==]\n", True),
+        ("local s = `a {t[1]} b`\nx = { 1 }\n", True),
     ]
     failed = 0
     for text, expect_ok in cases:
