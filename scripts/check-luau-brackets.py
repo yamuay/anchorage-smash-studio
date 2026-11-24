@@ -121,6 +121,8 @@ def self_test() -> int:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows の CI（cp1252）でも日本語を出せるように
     if "--self-test" in sys.argv:
         return self_test()
     files = sorted((ROOT / "src").rglob("*.luau"))
