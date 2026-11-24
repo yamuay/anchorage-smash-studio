@@ -383,7 +383,7 @@ function Hud.init()
 			return
 		end
 		for _, child in ipairs(noteList:GetChildren()) do
-			if child:IsA("GuiButton") then
+			if child:IsA("GuiButton") or child:GetAttribute("TownCall") == true then
 				child:Destroy()
 			end
 		end
@@ -430,7 +430,42 @@ function Hud.init()
 				b.ZIndex = 2
 			end
 		end
-		noteEmpty.Visible = shown == 0
+		-- TOWN-004: コンビの下に「街のかけ声」。聞いたことのあるかけ声だけ（サーバーが本人にだけ送る一覧）。
+		-- まだの地区は、わくも「？」も出さない。押せない（字だけ。どこでも出せる動きにしない）
+		local callsCfg = Config.FUKUOKA_TOWN.CALLS
+		local calls = callsCfg and callsCfg.ENABLED and profile and typeof(profile.calls) == "table" and profile.calls or {}
+		local heard = 0
+		for _, entry in ipairs(calls) do
+			if heard >= 12 then
+				break
+			end
+			-- 形を確かめる（地区の名前とかけ声は、短い文字列だけ）
+			local okEntry = typeof(entry) == "table"
+				and typeof(entry.name) == "string"
+				and utf8.len(entry.name) ~= nil
+				and utf8.len(entry.name) <= 20
+				and typeof(entry.call) == "string"
+				and entry.call ~= ""
+				and utf8.len(entry.call) ~= nil
+				and utf8.len(entry.call) <= 40
+			if okEntry then
+				if heard == 0 then
+					local head = UI.label(noteList, callsCfg.TEXT.note_title, UDim2.new(1, 0, 0, 26), nil, { maxSize = 20, color = UI.colors.blue })
+					head:SetAttribute("TownCall", true)
+					head.LayoutOrder = 100
+					head.ZIndex = 2
+				end
+				heard += 1
+				local row = UI.label(noteList, entry.name .. "\n" .. entry.call, UDim2.new(1, 0, 0, 50), nil, { maxSize = 18, color = UI.colors.ink })
+				row:SetAttribute("TownCall", true)
+				row.BackgroundTransparency = 0
+				row.BackgroundColor3 = Color3.fromRGB(255, 236, 200)
+				UI.round(row, 14)
+				row.LayoutOrder = 100 + heard
+				row.ZIndex = 2
+			end
+		end
+		noteEmpty.Visible = shown == 0 and heard == 0
 		noteHint.Visible = shown > 0
 	end
 	ClientState.ProfileChanged:Connect(refreshNote)

@@ -26,6 +26,11 @@ local WATER_HOLES = {
 	{ x0 = 4, x1 = 36, z0 = 172, z1 = 188 },
 }
 local LAND_TOP, LAND_BOTTOM = 0, -3
+-- TOWN-004: 地区の区切り（TownDistricts）が、街の広さと川の位置を同じ数字から作る（ずれないように）
+FukuokaTown.LAND = LAND
+FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
+FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
+local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
 local WATER_TOP, SEABED_TOP = -0.8, -2.2 -- 水の深さ 1.4。落ちてもジャンプで上がれる
 
 local COLORS = {
@@ -216,6 +221,7 @@ function FukuokaTown.build(parent)
 	model.Name = "FukuokaTown"
 	model:SetAttribute("OriginX", ox)
 	model:SetAttribute("OriginZ", oz)
+	builtOrigin = { x = ox, z = oz }
 	-- TOWN-002: 街の範囲（リングなしで戦える場所・Arena.inTown）。見えない壁の内側ぜんぶ（浜辺・海も）から、
 	-- ホール（扉の前の床）とジムを除く。ホールは x が HallMinX〜HallMaxX で、z が TownHallZ より手前（ジムの側）
 	local front = Config.FUKUOKA_TOWN.STREET and Config.FUKUOKA_TOWN.STREET.ZONE_FRONT or 1
@@ -277,6 +283,14 @@ function FukuokaTown.build(parent)
 	model:SetAttribute("DoorOpen", openGymDoor(parent))
 	buildExitSign(parent)
 	return model
+end
+
+-- TOWN-004: Roblox の位置 → 街の座標（x = 扉を出て右が＋・z = 扉から前へが＋。TownKit の K.w の逆）。街を作っていなければ nil
+function FukuokaTown.toTown(position: Vector3): (number?, number?)
+	if not builtOrigin then
+		return nil, nil
+	end
+	return position.X - builtOrigin.x, builtOrigin.z - position.Z
 end
 
 return FukuokaTown
