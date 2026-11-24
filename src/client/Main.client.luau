@@ -17,6 +17,7 @@ local SmashCamera = require(Client.SmashCamera)
 local SmashResult = require(Client.SmashResult)
 local CombatMotion = require(Client.CombatMotion)
 local FinishFlash = require(Client.FinishFlash)
+local ComboCall = require(Client.ComboCall)
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -52,6 +53,7 @@ SmashCamera.init() -- P1-SMASH-004。試合中だけ俯瞰カメラ
 SmashResult.init() -- P1-SMASH-004。試合が終わったときの称賛の画面
 CombatMotion.init() -- P1-MOTION-001。入力のその場で自分のキャラを先に動かす
 FinishFlash.init() -- P2-FINISH-001。ふっとばした一しゅんの見せ場（字と光と音。カメラは動かさない）
+ComboCall.init() -- P2-COMBO-001。コンビが当たったときのコーチの号令（字と光と音）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

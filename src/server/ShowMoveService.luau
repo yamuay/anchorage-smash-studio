@@ -14,6 +14,8 @@ local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local FightReadyService = require(script.Parent.FightReadyService)
 local SmashMatchService = require(script.Parent.SmashMatchService)
 local BodyMotion = require(script.Parent.BodyMotion)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001: コンビノートのコンビを見せる
+local PlayerData = require(script.Parent.PlayerData)
 
 local C = Config.SHOW_MOVES
 
@@ -50,6 +52,32 @@ for _, seq in ipairs(C.SEQUENCES or {}) do
 	end
 end
 
+-- P2-COMBO-001: コンビノートのコンビを「つづけて出す技」の形にする（当てたことのあるコンビだけ。だめなら nil）
+local comboCache = {} -- [コンビの id] = { steps, gaps, total }
+local function comboSequence(player, id)
+	local combo = ComboBook.get(id)
+	if not combo or not PlayerData.hasCombo(player, combo.id) then
+		return nil
+	end
+	local cached = comboCache[combo.id]
+	if cached then
+		return cached
+	end
+	local gaps, total = {}, 0
+	for i, step in ipairs(combo.seq) do
+		local class = CombatMotionConfig.CLASS_OF[step]
+		local gap = class and C.STEP_GAP[class]
+		if not gap then
+			return nil
+		end
+		gaps[i] = gap
+		total += gap
+	end
+	cached = { steps = combo.seq, gaps = gaps, total = total }
+	comboCache[combo.id] = cached
+	return cached
+end
+
 local busyUntil = {} -- [player] = os.clock()（この時刻までは次を受け付けない）
 local runToken = {} -- [player] = number（つづけて出す技の取り消し用）
 
@@ -75,7 +103,12 @@ local function onShowMove(player, id)
 	end
 	local lock, sequence = singles[id], sequences[id]
 	if not lock and not sequence then
-		return -- 一覧に無い id は捨てる
+		-- P2-COMBO-001: コンビノートのコンビ。本人が当てたことのあるコンビだけ見せられる（サーバーの保存データで確かめる。
+		-- 当てていない id・知らない id は同じように無言で捨てる＝ひみつのコンビの id をさぐる手がかりにしない）
+		sequence = comboSequence(player, id)
+		if not sequence then
+			return -- 一覧に無い id は捨てる
+		end
 	end
 	local now = os.clock()
 	if busyUntil[player] and now < busyUntil[player] then

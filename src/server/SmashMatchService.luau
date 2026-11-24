@@ -17,6 +17,7 @@ local FightReadyService = require(script.Parent.FightReadyService)
 local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local PlayerData = require(script.Parent.PlayerData)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
@@ -224,6 +225,11 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 		local result = PlayerData.recordResult(player, wasPractice and "coach" or "pvp", entry.ringouts, landed)
 		if result then
 			record = { best = result.best, first = result.first }
+			-- P2-COMBO-001: この試合ではじめて当てたコンビ（1 つ目）の名前。サーバーが決めた名前だけを本人に送る（id・並びは送らない）
+			local newCombo = ComboBook.get(SmashCombatService.stats(player).newCombo)
+			if newCombo then
+				record.combo = newCombo.name
+			end
 		end
 	end
 	fire(player, "matchEnd", {
@@ -246,6 +252,9 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 		BadgeAwards.award(player, "first_match")
 		if PlayerData.landedAll(player) then
 			BadgeAwards.award(player, "all_moves")
+		end
+		if PlayerData.comboCount(player) > 0 then
+			BadgeAwards.award(player, "first_combo") -- P2-COMBO-001（任意）: コンビを 1 回当てた。番号が 0 のあいだは何もしない
 		end
 		if clears then
 			local names = LoadoutTypes.newlyUnlocked(clears)
@@ -737,6 +746,11 @@ function SmashMatchService.init()
 	})
 	Remotes.Rematch.OnServerEvent:Connect(onRematch)
 	-- P2-WAZA-001: コーチのお題。練習のあいだに、お題の技をコーチに当てたら「クリア」と知らせる（1 回だけ）
+	-- P2-COMBO-001: コンビを数えてよいか。試合・練習が動いていて、その子が出ている人のときだけ
+	-- （結果の画面で「もういちど」をえらんだ子どうしの打ち合いは数えない。Codex PR #55 P2）
+	SmashCombatService.canCountComboHook = function(attacker)
+		return phase == "running" and participants[attacker] == true
+	end
 	SmashCombatService.onHitHook = function(attacker, victim, gesture)
 		local c = challenge
 		if c and not c.done and phase == "running" and practiceMode and attacker == c.player and gesture == c.gesture and CoachDummy.isCoach(victim) then

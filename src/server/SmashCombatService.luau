@@ -18,9 +18,12 @@ local GymArena = require(script.Parent.GymArena) -- サンドバッグを技で�
 
 local FightReadyService = require(script.Parent.FightReadyService)
 local BodyMotion = require(script.Parent.BodyMotion)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001: コンビの表（サーバーだけ）
+local PlayerData = require(script.Parent.PlayerData) -- P2-COMBO-001: 当てたコンビをノートにのせる（PlayerData は対戦のモジュールを読まない＝循環しない）
 
 local C = Config.SMASH.COMBAT
 local T = Config.SMASH.TEXT
+local K = Config.SMASH.COMBO -- P2-COMBO-001
 
 local SmashCombatService = {}
 
@@ -34,6 +37,8 @@ local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古い�
 local matPart = nil
 local matSearchedAt = -math.huge -- 見つからなかったとき、次に探すまでの待ち
 local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコン OFF での連打に案内を返しすぎない）
+-- P2-COMBO-001: サーバーが受け付けた技の並び（本物のプレイヤー・ジムの戦いだけ）。[player] = { ids = { 技の id … 古い順・4 つまで }, t = 最後に受け付けた時刻 }
+local comboBuf = {}
 -- TOWN-002: 街のモンコン（リングなしで戦う）。StreetFightService が setStreet でつなぐ。無いとき（nil）は今までどおり
 local street = nil -- { isActive(player) -> boolean, players() -> { player }, onLaunched(victim, power) }
 
@@ -64,6 +69,35 @@ local function noticeLimited(player, text)
 	end
 	lastNotice[player] = now
 	notice(player, text)
+end
+
+-- P2-COMBO-001: 受け付けた技を並びに足し、その技で終わるコンビ（ComboBook の行）を返す（無ければ nil）。
+-- 並びのもとは「サーバーが受け付けた技の id を来た順にならべた物」だけ（クライアントからコンビの id は受け取らない。
+-- ボタンの順番のやり直しもしない。ひざげりは送られてきた「ひざげり」のまま数える）。
+-- 前の技から LINK_SECONDS より長くあいたら、空にして数え直す。受け付けなかった攻撃はここに来ない
+local function pushCombo(attacker, gesture, now)
+	if not K.ENABLED or typeof(attacker) ~= "Instance" then
+		return nil
+	end
+	local buf = comboBuf[attacker]
+	if not buf then
+		buf = { ids = {}, t = now }
+		comboBuf[attacker] = buf
+	end
+	if now - buf.t > K.LINK_SECONDS then
+		table.clear(buf.ids)
+	end
+	table.insert(buf.ids, gesture)
+	while #buf.ids > ComboBook.MAX_STEPS do
+		table.remove(buf.ids, 1)
+	end
+	buf.t = now
+	return ComboBook.match(buf.ids)
+end
+
+-- P2-COMBO-001: 並びを空にする（試合の切れ目・ふっとばされたとき・モンコンを外したとき）
+local function clearCombo(player)
+	comboBuf[player] = nil
 end
 
 local function statsOf(player)
@@ -109,6 +143,7 @@ end
 function SmashCombatService.forget(fighter)
 	stats[fighter], lastAttack[fighter], immuneUntil[fighter] = nil, nil, nil
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
+	comboBuf[fighter] = nil
 	for victim, hit in pairs(lastHitBy) do
 		if hit.attacker == fighter then
 			lastHitBy[victim] = nil -- 古いコーチを手柄にしない
@@ -221,7 +256,39 @@ local function burst(position)
 	end)
 end
 
-local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture)
+-- P2-COMBO-001: コンビの最後の技が当たった。見た目と記録だけ（強さは変えない）。combo はサーバーが決めた ComboBook の行。
+-- 号令と名前は当てた本人にだけ送る。光は場所と色だけを全員に送る（だれのコンビか・名前・id は送らない）
+local function comboLanded(attacker, combo, gesture)
+	-- はじめて当てたコンビは、すぐにノート（メモリ）へのせる。DataStore への書き込みは今ある保存の流れ（自動保存・退出時）に乗る。
+	-- 保存データを読めなかった回は、のせない（isNew = false ＝「のったよ」「発見！」を出さない）
+	local isNew = PlayerData.addCombo(attacker, combo.id)
+	if isNew then
+		local s = statsOf(attacker)
+		s.newCombo = s.newCombo or combo.id -- この試合ではじめて当てたコンビ（結果の画面の 1 行に使う。1 つ目だけ）
+	end
+	local firstSecret = isNew and combo.secret
+	fireEvent(attacker, "combo", {
+		name = combo.name,
+		call = combo.call,
+		first = isNew, -- はじめて当てた
+		secret = firstSecret, -- ひみつのコンビをはじめて当てた（2 回目からは、ふつうの号令）
+	})
+	-- はじめてノートにのったときだけ、ノートの場所を知らせる（1 回だけ。号令を読むあいだを空けてから）
+	if isNew and PlayerData.comboCount(attacker) == 1 then
+		task.delay(1.5, function()
+			if attacker.Parent then
+				notice(attacker, K.TEXT.note_added)
+			end
+		end)
+	end
+	local char = attacker.Character
+	local limb = char and (char:FindFirstChild(Config.SMASH.FINISH.LIMB[gesture] or "") or char:FindFirstChild("HumanoidRootPart"))
+	if limb and limb:IsA("BasePart") then
+		Remotes.CombatEvent:FireAllClients("comboLight", { position = limb.Position, gold = firstSecret })
+	end
+end
+
+local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture, combo)
 	local now = os.clock()
 	local s = liveStats(victim) -- TOWN-002: 街のモンコンの人は街の成績（ジムの順位に入れない）
 	-- P2-RECORD-001: 当てた見た目の技を覚える（本物のプレイヤーだけ。gesture は受け付けのときに許可リストで確かめた id）
@@ -243,6 +310,13 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 
 	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture } -- gesture: 当てた見た目の技（P2-HILITE-001）
+	clearCombo(victim) -- P2-COMBO-001: ふっとばされた子の並びは空にする
+	-- P2-COMBO-001: この攻撃で終わる並びがコンビなら「当たった」。数えるのはジムの戦いだけ（街は数えない＝「当てた技の印」と同じ分け方）
+	-- 試合・練習が動いていて、その子が出ている人のときだけ（結果の画面のあいだの打ち合いは数えない。Codex PR #55 P2）
+	local canCount = SmashCombatService.canCountComboHook
+	if combo and isRealPlayer(attacker) and not streetActive(attacker) and canCount and canCount(attacker) then
+		comboLanded(attacker, combo, gesture)
+	end
 	immuneUntil[victim] = now + C.HIT_IMMUNE
 	burst(victimPos + Vector3.new(0, 1, 0))
 	-- 当たった人ののけぞり（見た目だけ・P1-MOTION-002）。スマッシュは大きく。プレイヤーは各クライアントが、コーチはサーバーが再生する（BodyMotion.play）
@@ -272,7 +346,7 @@ local function opponentsOf(attacker)
 end
 
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
-local function resolveHit(attacker, technique, gesture)
+local function resolveHit(attacker, technique, gesture, combo)
 	if not ready(attacker) then
 		return -- 動きの間にモンコンを外していたら当てない
 	end
@@ -295,7 +369,8 @@ local function resolveHit(attacker, technique, gesture)
 				local dist = flat(d).Magnitude
 				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
-						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture)
+						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo)
+						combo = nil -- P2-COMBO-001: 1 回の攻撃で 2 人に当たっても、コンビは 1 回だけ
 					end
 				end
 			end
@@ -345,6 +420,11 @@ function SmashCombatService.attack(attacker, technique, gesture)
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
 	local shown = gesture or CombatMotionConfig.DEFAULT_GESTURE[technique]
+	-- P2-COMBO-001: 受け付けた技だけを並びに足す（街の戦いは数えない）。この技で終わるコンビを、当たりの確かめまで持っておく
+	local combo = nil
+	if not streetActive(attacker) then
+		combo = pushCombo(attacker, shown, now)
+	end
 	if attacker.Character then
 		BodyMotion.play(attacker.Character, shown)
 	end
@@ -354,7 +434,7 @@ function SmashCombatService.attack(attacker, technique, gesture)
 			if isRealPlayer(attacker) and ready(attacker) then
 				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
 			end
-			resolveHit(attacker, technique, shown)
+			resolveHit(attacker, technique, shown, combo)
 		end
 	end)
 	return true
@@ -397,6 +477,7 @@ end
 function SmashCombatService.resetFighter(player)
 	stats[player] = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0, landed = {} }
 	lastHitBy[player], onMat[player] = nil, nil
+	clearCombo(player) -- P2-COMBO-001: 試合の切れ目
 	sendStats(player)
 end
 
@@ -514,6 +595,9 @@ local function watchPlayer(player)
 		else
 			onMat[player] = nil
 		end
+		if player:GetAttribute("FightReady") ~= true then
+			clearCombo(player) -- P2-COMBO-001: モンコンを外したら、並びを空にする
+		end
 	end)
 	sendStats(player)
 end
@@ -556,11 +640,13 @@ function SmashCombatService.init()
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
 		pendingOut[player] = nil
 		streetStats[player] = nil
+		comboBuf[player] = nil
 	end)
 end
 
 -- 確認用（Studio の確認・テスト）。サーバーの外からは呼べない
 SmashCombatService._resolveHit = resolveHit
+SmashCombatService._pushCombo = pushCombo
 SmashCombatService._checkRingOut = checkRingOut
 
 return SmashCombatService
