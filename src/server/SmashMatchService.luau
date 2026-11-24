@@ -399,6 +399,8 @@ local function onRematch(player, roundId, choice)
 	end
 end
 
+local COACH_WAIT = 10 -- P2-MONTHLY-001: 最初のお題の前に、コーチが出るのを待つ長さ（秒）
+
 -- P2-MONTHLY-001: コーチの頭の上に、決まった 1 行を少しのあいだ出す（練習は 1 人なので、見えるのはその子だけ）
 local function coachSay(text, seconds)
 	local model = type(coach) == "table" and coach.Character or nil
@@ -523,6 +525,16 @@ function SmashMatchService._start(practice)
 		-- P2-MONTHLY-001: 最初のお題は今月の技（コーチが「今月の技は ◯◯！」と 1 回言う）。それをクリアしたら、
 		-- 次は今までどおり「まだ当てたことのない技」から 1 つ（全部当てていたら、どれか 1 つ）。どれも、できなくても何も起きない
 		task.delay(M.CHALLENGE_DELAY, function()
+			-- コーチのモデルを取るのに時間がかかったときは、コーチが出るまで待ってから言わせる（Codex PR #54 P2。
+			-- 先にお題を出すと、コーチの頭が無くて「今月の技は ◯◯！」の 1 行が出ないまま終わる）。待つのは長くても COACH_WAIT 秒
+			local waited = 0
+			while not (type(coach) == "table" and coach.Character and coach.Character:FindFirstChild("Head")) and waited < COACH_WAIT do
+				task.wait(0.25)
+				waited += 0.25
+				if token ~= runToken or phase ~= "running" or not practiceMode then
+					return
+				end
+			end
 			if token ~= runToken or phase ~= "running" or not practiceMode then
 				return
 			end
