@@ -228,19 +228,38 @@ local function build()
 	end
 	UI.label(helpPanel, helpUi.note, UDim2.new(1, -24, 0.09, 0), UDim2.new(0, 12, 0.745, 0), { maxSize = 20, color = UI.colors.blue })
 	-- SOUND-001: 「音：ON／OFF」（音が入っているときだけ出す。この回の遊びのあいだだけ覚える）
+	-- P2-FINISH-001: 「光の演出：ON／OFF」（同じ形・保存しない）。下の段にボタンを横にならべる（2 つか 3 つ）
 	local soundOn = SoundFx.available()
-	UI.button(helpPanel, "とじる", UDim2.new(0.4, 0, 0.12, 0), UDim2.new(soundOn and 0.54 or 0.3, 0, 0.855, 0), UI.colors.blue, function()
-		helpPanel.Visible = false
-	end, { maxSize = 24 })
+	local lightOn = Config.SMASH.FINISH.ENABLED
+	local count = 1 + (soundOn and 1 or 0) + (lightOn and 1 or 0)
+	local width = count == 3 and 0.3 or 0.4
+	local lefts = count == 3 and { 0.03, 0.35, 0.67 } or (count == 2 and { 0.06, 0.54 } or { 0.3 })
+	local slot = 0
+	local function nextPos()
+		slot += 1
+		return UDim2.new(lefts[slot], 0, 0.855, 0)
+	end
 	if soundOn then
 		local soundText = Config.SOUND.TEXT
 		local soundButton
-		soundButton = UI.button(helpPanel, soundText.on, UDim2.new(0.4, 0, 0.12, 0), UDim2.new(0.06, 0, 0.855, 0), UI.colors.green, function()
+		soundButton = UI.button(helpPanel, soundText.on, UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.green, function()
 			SoundFx.setEnabled(not SoundFx.isEnabled())
 			soundButton.Text = SoundFx.isEnabled() and soundText.on or soundText.off
 			soundButton.BackgroundColor3 = SoundFx.isEnabled() and UI.colors.green or UI.colors.dim
 		end, { maxSize = 24 })
 	end
+	if lightOn then
+		local lightText = Config.SMASH.FINISH.TEXT
+		local lightButton
+		lightButton = UI.button(helpPanel, lightText.light_on, UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.green, function()
+			ClientState.setLightFx(not ClientState.lightFx)
+			lightButton.Text = ClientState.lightFx and lightText.light_on or lightText.light_off
+			lightButton.BackgroundColor3 = ClientState.lightFx and UI.colors.green or UI.colors.dim
+		end, { maxSize = 24 })
+	end
+	UI.button(helpPanel, "とじる", UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.blue, function()
+		helpPanel.Visible = false
+	end, { maxSize = 24 })
 
 	toast = UI.label(
 		UI.gui,
