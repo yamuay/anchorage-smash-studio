@@ -422,7 +422,9 @@ local function ringOut(victim)
 		local a = statsOf(credit.attacker)
 		a.ringouts += 1
 		notice(credit.attacker, T.notice_ringout_credit)
-		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts })
+		-- P2-FINISH-001: きめ技フラッシュ用に、サーバーが覚えている「当てた技の id」を足すだけ（結果の「見える一げき」と同じ物。
+		-- 受け付けのときに許可リストで確かめた id。見た目だけに使う）。名前・相手がだれかは送らない。ふっとばされた子・見ている子には送らない
+		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts, gesture = credit.gesture })
 		-- P2-HILITE-001: サーバーが成立させたリングアウトと、そのときの技を試合へ知らせる（結果の画面の定型 1 行に使う）
 		if hooks.onRingout then
 			hooks.onRingout(credit.attacker, victim, credit.gesture)

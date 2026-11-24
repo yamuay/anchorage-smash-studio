@@ -16,6 +16,13 @@ function ClientState.setMode(mode)
 	end
 end
 
+-- P2-FINISH-001: 「光の演出：ON／OFF」（この回の遊びのあいだだけ覚える。保存しない）。光や大きな字の見せ場は、ここを見てから出す
+ClientState.lightFx = true
+
+function ClientState.setLightFx(on)
+	ClientState.lightFx = on == true
+end
+
 function ClientState.setProfile(profile)
 	ClientState.profile = profile
 	profileChanged:Fire(profile)
