@@ -3,6 +3,23 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-MONTHLY-001 今月の技（ジムのかべのボード・コーチの最初のお題・見せる技パネルの印）— Claude 2026-11-24
+
+> オーナー（2026-11-24 22:17 JST）「オススメで進めて」＝フェーズ 2 設計書 7 章の 8 つとも「おすすめ」。C → A → P の順の 1 件目。ブランチ `claude/p2-monthly-001`（main `cda0006` から）。
+
+- **変更ファイル**: `src/shared/Config.luau`（`Config.MONTHLY_MOVE`）・`src/shared/MonthlyMove.luau`（新規・月から技を決める）・`src/server/MonthlyMoveService.luau`（新規・属性とボード）・`src/server/WorldBuilder.luau`（ボード）・`src/server/Main.server.luau`（起動時に決める）・`src/server/SmashMatchService.luau`（練習の最初のお題・コーチの 1 行）・`src/client/Hud.luau`（パネルの「今月・」）・`docs/phase2/PHASE2_DESIGN.md`（状態を APPROVED に）。
+- **しくみ**: サーバーの `os.time()` を日本の時間（+9 時間）に直して月を出し、`Config.MONTHLY_MOVE.TABLE` で技を決める。サーバーの起動と、試合・練習の受け付けのときだけ決め直す（試合の途中は変えない）。`ReplicatedStorage` の属性 `MonthlyMove` で配る。クライアントの時計・外部通信・保存は使わない。クライアントから受け取るものは増やしていない。
+- **12 か月の表は Claude の案**（設計書 7 章の 5）。Ryota さんとコーチが決めたら `TABLE` を差しかえる。
+- **ボードの位置**: 正面の壁の内側（図面 X 2.90・Y 0.83）、モニター（床から 2.1〜2.7m）の上、2.8〜3.4m。最初の案（2.68m から）はモニターと 2cm 重なったので上げた。
+- **PASS**: `rojo build`（7.7.1）・`scripts/check-luau-brackets.py`（44 個）・`scripts/check-kids-kanji.py`・`.claude/hooks/test_guard.py`。Studio（Edit・Rojo で同期ずみ）で、変えた 7 個のスクリプトを `loadstring` で構文確認 → すべて OK。`MonthlyMove` の 12 か月がすべて正しい技の id・UTC 11/30 14:59 → 11 月・15:00 → 12 月（日本の 0 時で切りかわる）・2026-11-24 は「アッパー」(`uppercut`)・存在しない id は無効。
+- **NOT RUN**: Studio の Play（ボードの見え方・コーチの 1 行・パネルの印）・Local Server 2〜4 人・スマホ実機・Codex レビュー（マージ直前に 1 回の予定）。
+- **人間が Studio Play で見る 5 項目**:
+  1. 出現してリングの方（北）を見たとき、正面の壁のモニターの上に「今月の技　アッパー」のボードが見え、モニターと重なっていない。
+  2. 1 人で練習を始めると、コーチの頭の上に「今月の技は アッパー！」が 5 秒ほど出て、画面の案内にも同じ 1 行が出る。そのあと最初のお題がアッパーになる。
+  3. アッパーを当ててお題をクリアすると、次のお題は今までどおり（まだ当てていない技から 1 つ・アッパー以外）になる。
+  4. 見せる技パネルで、アッパーのボタンの名前の前に「今月・」が付いている（★ の印とも並んで読める）。
+  5. 2 人の試合では、コーチもお題も出ない（今までどおり）。Output に赤いエラーが出ない。
+
 ## PHASE2-DESIGN-001 改訂 2 「早く遊ばせたくなる」見せ場を足す・作る順を Q → A → C → P に — Claude 2026-11-24
 
 > オーナー（2026-11-24 22:10 JST）「ターゲットが遊べないの理解したうえで設計と実装を進めます。早く子どもたちに遊んでほしいと思える設計にして下しあ」。ブランチ `claude/phase2-design-wow`（main `cda0006` から・クラウドで作業）。

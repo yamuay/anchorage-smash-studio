@@ -18,8 +18,10 @@ local ShowMoveService = require(Server.ShowMoveService)
 local StreetFightService = require(Server.StreetFightService)
 local ReportNotifyService = require(Server.ReportNotifyService)
 local BadgeAwards = require(Server.BadgeAwards) -- BADGE-001
+local MonthlyMoveService = require(Server.MonthlyMoveService) -- P2-MONTHLY-001
 
 SafetyService.apply()
+MonthlyMoveService.refresh() -- P2-MONTHLY-001。今月の技（サーバーの時計・日本の時間）。ボードは WorldBuilder が作ったときに書く
 PlayerData.init()
 GearService.init()
 
