@@ -236,6 +236,8 @@ Config.FRIENDS = {
 	button = "友だちをよぶ", -- 右上の小さなボタン
 	cannot = "今は友だちをよべないよ", -- Roblox の設定などで、さそえないとき
 	INTERVAL = 3, -- 連打しても 3 秒に 1 回だけ開く
+}
+
 -- BADGE-001: Roblox 公式のバッジ（FR-3.1）。勝ち負けに関係しない記念だけ。IDS は Creator Hub で作ったバッジの番号。
 -- 0 のものは何もしない。バッジは 2026-11-24 に Creator Hub で作成ずみ（3 つともアクティブ）。名前・説明・絵は docs/BADGES.md
 Config.BADGES = {
