@@ -37,6 +37,9 @@ local LAND = FukuokaTown.LAND
 local RIVER = FukuokaTown.RIVER
 local TENJIN = FukuokaAreas.TENJIN_WINDOW -- { x0, x1, z0, z1 }
 local PLAZA_FAR = 30 -- 扉の前の広場のおくのふち（ここから大通りが始まる。FukuokaTown の Road_Avenue の始まり）
+-- 太宰府の始まり: 天神 → 太宰府の道（FukuokaTown の Road_AvenueSouth・z 140〜150）の先。参道（Dazaifu_Sando）は z 150 から。
+-- 道の上は「地区の間」なので、かけ声を出さない（Codex PR #57 P2）
+local DAZAIFU_START = TENJIN[4] + 10
 local SEA = -FukuokaTown.SEA_FRONT -- 海側の見えない壁（浜辺と浅い海も地区に入れる）
 
 TownDistricts.LIGHTS = { neon = true, lantern = true, splash = true, plum = true }
@@ -73,7 +76,7 @@ local LIST: { District } = {
 		move = "highKick",
 		call = "ほうまんざん ハイキック、高かー！",
 		light = "plum", -- うめの花びら
-		rect = { x0 = RIVER.x1, x1 = LAND.x1, z0 = TENJIN[4], z1 = LAND.z1 }, -- 天神よりおく（参道・本殿・山）
+		rect = { x0 = RIVER.x1, x1 = LAND.x1, z0 = DAZAIFU_START, z1 = LAND.z1 }, -- 天神よりおく（参道・本殿・山）。天神 → 太宰府の道は入れない
 	},
 }
 
