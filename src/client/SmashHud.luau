@@ -17,6 +17,7 @@ local UI = require(script.Parent.UI)
 local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
+local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -323,6 +324,8 @@ function SmashHud.init()
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+		elseif event == "ringoutCredit" and typeof(data) == "table" then
+			FinishFlash.show(data.gesture) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		end

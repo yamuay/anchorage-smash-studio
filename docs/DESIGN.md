@@ -63,7 +63,7 @@
 | ProfileSync | S→C | snapshot（loadout・clears・introSeen。`introSeen` はもう使われない名残） | — | P0-GEAR-002 |
 | Ui | S→C | event・data（**`notice` だけ**。文字列） | — | 全般 |
 | SmashState | S→C | snapshot（phase・idleText・ready・readyCount・ringCenter・radius ＋ 試合の phase／endsAt／duration／fighters／participants／eliminated） | — | P1-SMASH-001〜004 |
-| CombatEvent | S→C | event・data（stats＝gauge・stocks・maxStocks／hit／ringoutCredit／ringout／matchEnd＝rank・total・ringouts・bumps） | — | P1-SMASH-002〜004 |
+| CombatEvent | S→C | event・data（stats＝gauge・stocks・maxStocks／hit／ringoutCredit＝ringouts・gesture（当てた技の id。ふっとばした本人にだけ・P2-FINISH-001）／ringout／matchEnd＝rank・total・ringouts・bumps） | — | P1-SMASH-002〜004・P2-FINISH-001 |
 | Motion | S→C | userId・technique（打撃の動き。見た目だけ） | — | P1-MOTION-001 |
 
 撤去した Remote（2026-11-19）: SkipShow・BagHit・ShadowStep・ShowEvent・BagEvent・ShadowEvent。撤去した RequestAction の値: enterShow・startShadow・goShadow・goBag・toLobby・lockerOpen・lockerClose・coach・keepGear・fightGear。
