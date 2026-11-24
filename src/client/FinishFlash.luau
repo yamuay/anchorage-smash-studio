@@ -25,6 +25,7 @@ local FinishFlash = {}
 
 local holder, scale, nameLabel, subLabel, nameStroke, subStroke
 local token = 0 -- 新しい見せ場が来たら、前の見せ場の「消す」を止める
+local fades = {} -- 動いている「消す」Tween（新しい見せ場で止める。Codex PR #53 P2）
 local lightPart = nil -- いま出ている光の線（1 本だけ）
 
 -- 画面に出せる技の名前か（攻撃の技だけ。知らない id は出さない）
@@ -73,6 +74,10 @@ local function showText(name)
 	end
 	token += 1
 	local mine = token
+	for _, tween in fades do
+		tween:Cancel() -- 前の見せ場の「消す」が動いていたら止める（止めないと新しい字まで消える）
+	end
+	table.clear(fades)
 	nameLabel.Text = string.format(F.TEXT.name, name)
 	subLabel.Text = F.TEXT.sub
 	setFade(0)
@@ -85,10 +90,15 @@ local function showText(name)
 			return
 		end
 		local info = TweenInfo.new(F.FADE_SECONDS, Enum.EasingStyle.Sine)
-		TweenService:Create(nameLabel, info, { TextTransparency = 1 }):Play()
-		TweenService:Create(subLabel, info, { TextTransparency = 1 }):Play()
-		TweenService:Create(nameStroke, info, { Transparency = 1 }):Play()
-		TweenService:Create(subStroke, info, { Transparency = 1 }):Play()
+		fades = {
+			TweenService:Create(nameLabel, info, { TextTransparency = 1 }),
+			TweenService:Create(subLabel, info, { TextTransparency = 1 }),
+			TweenService:Create(nameStroke, info, { Transparency = 1 }),
+			TweenService:Create(subStroke, info, { Transparency = 1 }),
+		}
+		for _, tween in fades do
+			tween:Play()
+		end
 		task.delay(F.FADE_SECONDS, function()
 			if mine == token then
 				holder.Visible = false
