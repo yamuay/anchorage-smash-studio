@@ -746,6 +746,11 @@ function SmashMatchService.init()
 	})
 	Remotes.Rematch.OnServerEvent:Connect(onRematch)
 	-- P2-WAZA-001: コーチのお題。練習のあいだに、お題の技をコーチに当てたら「クリア」と知らせる（1 回だけ）
+	-- P2-COMBO-001: コンビを数えてよいか。試合・練習が動いていて、その子が出ている人のときだけ
+	-- （結果の画面で「もういちど」をえらんだ子どうしの打ち合いは数えない。Codex PR #55 P2）
+	SmashCombatService.canCountComboHook = function(attacker)
+		return phase == "running" and participants[attacker] == true
+	end
 	SmashCombatService.onHitHook = function(attacker, victim, gesture)
 		local c = challenge
 		if c and not c.done and phase == "running" and practiceMode and attacker == c.player and gesture == c.gesture and CoachDummy.isCoach(victim) then

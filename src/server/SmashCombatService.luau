@@ -312,7 +312,9 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture } -- gesture: 当てた見た目の技（P2-HILITE-001）
 	clearCombo(victim) -- P2-COMBO-001: ふっとばされた子の並びは空にする
 	-- P2-COMBO-001: この攻撃で終わる並びがコンビなら「当たった」。数えるのはジムの戦いだけ（街は数えない＝「当てた技の印」と同じ分け方）
-	if combo and isRealPlayer(attacker) and not streetActive(attacker) then
+	-- 試合・練習が動いていて、その子が出ている人のときだけ（結果の画面のあいだの打ち合いは数えない。Codex PR #55 P2）
+	local canCount = SmashCombatService.canCountComboHook
+	if combo and isRealPlayer(attacker) and not streetActive(attacker) and canCount and canCount(attacker) then
 		comboLanded(attacker, combo, gesture)
 	end
 	immuneUntil[victim] = now + C.HIT_IMMUNE
