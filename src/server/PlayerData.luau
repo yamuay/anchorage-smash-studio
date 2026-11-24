@@ -6,6 +6,8 @@
 --   ・1 人につき書き込みは 1 本ずつ。保存中に変わったぶんは、終わってからもう 1 回書く（古い保存の成功で、新しい変更の印を消さない）。
 --   ・失敗は回数を決めてやり直す。退出時・サーバー終了時は、変わったことがある人だけ書く。
 --   ・戻すとき: この版より前のコードは表ごと置きかえるので、前の版に戻して遊ぶと「じぶんのきろく」は消える（装備と clears は残る）。
+-- P2-COMBO-001（2026-11-24）: 版 3。combos（当てたことのあるコンビ。[コンビの id] = true）を足した。重ね方は landed と同じ「合わせた集合」。
+--   版 2 のコードは知らない項目を残すので、版 2 に戻しても combos は消えない（読まれないだけ）。
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,12 +16,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 
 local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 2 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した
+local VERSION = 3 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたコンビ）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -66,6 +69,7 @@ local function defaults()
 		introSeen = false,
 		best = { pvp = 0, coach = 0 }, -- 1 試合でふっとばした数のじこベスト（対戦・コーチ練習）
 		landed = {}, -- [技の id] = true（当てたことのある技。CombatMotionConfig.CLASS_OF の id だけ）
+		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ）
 	}
 end
 
@@ -95,6 +99,19 @@ local function cleanLanded(value)
 	if type(value) == "table" then
 		for id in pairs(CombatMotionConfig.CLASS_OF) do
 			if value[id] == true then
+				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+-- P2-COMBO-001: コンビの印。ComboBook にある id だけ
+local function cleanCombos(value)
+	local out = {}
+	if type(value) == "table" then
+		for id, v in pairs(value) do
+			if v == true and ComboBook.isValid(id) then
 				out[id] = true
 			end
 		end
@@ -155,6 +172,7 @@ local function load(player)
 			profile.loadout = LoadoutTypes.sanitize(data.loadout, profile.clears)
 			profile.best = cleanBest(data.best)
 			profile.landed = cleanLanded(data.landed)
+			profile.combos = cleanCombos(data.combos)
 		end
 		canSave[player] = true
 	else
@@ -184,12 +202,38 @@ function PlayerData.snapshot(player)
 	for id in pairs(p.landed) do
 		landed[id] = true
 	end
+	-- P2-COMBO-001: コンビノート（当てたことのあるコンビだけ。名前と並びもサーバーが決めて、本人にだけ送る。まだのコンビ・全部の数は送らない）
+	local combos = {}
+	for _, id in ipairs(ComboBook.priority()) do
+		if p.combos[id] then
+			local item = ComboBook.get(id)
+			table.insert(combos, { id = item.id, name = item.name, seq = table.clone(item.seq), secret = item.secret })
+		end
+	end
 	return {
 		loadout = p.loadout,
 		clears = p.clears,
 		introSeen = p.introSeen,
 		landed = landed, -- P2-WAZA-001: 当てたことのある技（見せる技パネルの目印に使う。本人にだけ送る）
+		combos = combos,
 	}
+end
+
+-- P2-COMBO-001: そのコンビを当てたことがあるか（コンビノートから見せるときの確認）
+function PlayerData.hasCombo(player, id)
+	local p = profiles[player]
+	return p ~= nil and p.combos[id] == true
+end
+
+-- P2-COMBO-001: この回の変更が保存される見こみがあるか（読み込みに失敗した・DataStore が使えないときは false）
+function PlayerData.canPersist(player)
+	return profiles[player] ~= nil and canSave[player] == true and not unavailable and store ~= nil
+end
+
+-- P2-COMBO-001: コンビを 1 つでも当てたことがあるか
+function PlayerData.hasAnyCombo(player)
+	local p = profiles[player]
+	return p ~= nil and next(p.combos) ~= nil
 end
 
 -- P2-WAZA-001: その技を当てたことがあるか（保存データが無い人は false）
@@ -223,13 +267,15 @@ end
 
 -- P2-RECORD-001: 試合の結果を「じぶんのきろく」に入れる（値はサーバーが数えたものだけ。呼ぶのは SmashMatchService）。
 -- mode: "pvp"（対戦）| "coach"（コーチ練習）。ringouts: その試合でふっとばした数。landed: [技の id] = true（その試合で当てた技）。
--- 戻り値: { best = じこベストを更新したか, first = はじめて当てた技の id（1 つ・無ければ nil） }。保存データが無い人は nil
-function PlayerData.recordResult(player, mode, ringouts, landed)
+-- combos: [コンビの id] = true（その試合で当てたコンビ・P2-COMBO-001）。
+-- 戻り値: { best = じこベストを更新したか, first = はじめて当てた技の id（1 つ・無ければ nil）,
+--   combo = はじめて当てたコンビの id（1 つ・無ければ nil）, firstCombo = コンビがはじめてノートにのったか }。保存データが無い人は nil
+function PlayerData.recordResult(player, mode, ringouts, landed, combos)
 	local p = profiles[player]
 	if not p then
 		return nil
 	end
-	local out = { best = false, first = nil }
+	local out = { best = false, first = nil, combo = nil, firstCombo = false }
 	local changed = false
 	if MODES[mode] then
 		local n = cleanCount(ringouts)
@@ -247,6 +293,17 @@ function PlayerData.recordResult(player, mode, ringouts, landed)
 				changed = true
 			end
 		end
+	end
+	if type(combos) == "table" then
+		local hadAny = next(p.combos) ~= nil
+		for _, id in ipairs(ComboBook.priority()) do
+			if combos[id] == true and not p.combos[id] then
+				p.combos[id] = true
+				out.combo = out.combo or id
+				changed = true
+			end
+		end
+		out.firstCombo = not hadAny and next(p.combos) ~= nil
 	end
 	if changed then
 		touch(player)
@@ -294,12 +351,17 @@ local function copyForSave(p)
 	for id in pairs(p.landed) do
 		landed[id] = true
 	end
+	local combos = {}
+	for id in pairs(p.combos) do
+		combos[id] = true
+	end
 	return {
 		clears = p.clears,
 		introSeen = p.introSeen,
 		loadout = loadout,
 		best = { pvp = p.best.pvp, coach = p.best.coach },
 		landed = landed,
+		combos = combos,
 	}
 end
 
@@ -323,6 +385,11 @@ local function merge(old, snap)
 		landed[id] = true
 	end
 	out.landed = landed
+	local combos = cleanCombos(out.combos) -- P2-COMBO-001: 合わせた集合
+	for id in pairs(snap.combos or {}) do
+		combos[id] = true
+	end
+	out.combos = combos
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
 	return out

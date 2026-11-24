@@ -44,13 +44,18 @@ local function show(data)
 	local rank = typeof(data.rank) == "number" and data.rank or 1
 	rankLabel.Text = total > 1 and string.format(T.result_rank, total, rank) or ""
 	ringoutLabel.Text = string.format(T.result_ringouts, typeof(data.ringouts) == "number" and data.ringouts or 0)
-	-- P2-RECORD-001: じぶんのきろく（1 行だけ。更新が無い回は出さない）。はじめて当てた技を先に出す
+	-- P2-RECORD-001: じぶんのきろく（1 行だけ。更新が無い回は出さない）
 	local record = typeof(data.record) == "table" and data.record or nil
 	local firstName = record and typeof(record.first) == "string" and CombatMotionConfig.NAMES[record.first] or nil
-	if firstName then
-		recordLabel.Text = string.format(T.record_first, firstName)
-	elseif record and record.best == true then
+	-- P2-COMBO-001: はじめて当てたコンビ（名前はサーバーが決めた決まった文）。足す行は 1 試合に 1 行まで:
+	-- じこベスト → はじめてのコンビ → はじめての技 の順で 1 つ（設計書 4-2）
+	local comboName = record and typeof(record.combo) == "string" and #record.combo > 0 and #record.combo <= 80 and record.combo or nil
+	if record and record.best == true then
 		recordLabel.Text = T.record_best
+	elseif comboName then
+		recordLabel.Text = string.format(T.record_first, comboName)
+	elseif firstName then
+		recordLabel.Text = string.format(T.record_first, firstName)
 	else
 		-- P2-HILITE-001: きろくの更新が無い回は、さいごのリングアウトの技を同じ行に出す（行は増やさない）
 		local hilite = typeof(data.hilite) == "table" and data.hilite or nil

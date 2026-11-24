@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 
 local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
 
@@ -219,10 +220,17 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 	-- P2-RECORD-001: じぶんのきろく（本人にだけ送る。サーバーが数えた ふっとばした数・当てた技だけ）
 	local record = nil
 	if typeof(player) == "Instance" then
-		local landed = SmashCombatService.stats(player).landed
-		local result = PlayerData.recordResult(player, wasPractice and "coach" or "pvp", entry.ringouts, landed)
+		local st = SmashCombatService.stats(player)
+		local result = PlayerData.recordResult(player, wasPractice and "coach" or "pvp", entry.ringouts, st.landed, st.combos)
 		if result then
-			record = { best = result.best, first = result.first }
+			-- P2-COMBO-001: はじめて当てたコンビは、名前（サーバーが決めた決まった文・おしりの「！」をとる）だけを送る
+			local item = result.combo and ComboBook.get(result.combo)
+			local comboName = item and (string.gsub(item.name, "！$", "")) or nil
+			record = { best = result.best, first = result.first, combo = comboName }
+			-- はじめてノートにのったときだけ、ノートの場所を 1 回知らせる（保存されない回は出さない）
+			if result.firstCombo and PlayerData.canPersist(player) and Config.COMBO_NOTE and Config.COMBO_NOTE.ENABLED == true then
+				task.delay(5, notice, player, Config.COMBO_NOTE.first_note)
+			end
 		end
 	end
 	fire(player, "matchEnd", {
@@ -245,6 +253,9 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 		BadgeAwards.award(player, "first_match")
 		if PlayerData.landedAll(player) then
 			BadgeAwards.award(player, "all_moves")
+		end
+		if PlayerData.hasAnyCombo(player) then
+			BadgeAwards.award(player, "first_combo") -- P2-COMBO-001（番号が 0 のあいだは何もしない）
 		end
 		if clears then
 			local names = LoadoutTypes.newlyUnlocked(clears)

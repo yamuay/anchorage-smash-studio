@@ -49,17 +49,18 @@ CombatMotionConfig.NAMES = {
 }
 
 -- コンビネーションの名前。直前の技の並び（COMBO_WINDOW 内でつながったもの）の「おしり」が一致したら出す。長いものから調べる
+-- P2-COMBO-001: id はコンビノートの保存に使う（変えない）。ひみつのコンビはサーバーだけが持つ（src/server/ComboBook.luau・ここには書かない）
 CombatMotionConfig.COMBOS = {
-	{ seq = { "jab", "straight", "hook", "uppercut" }, name = "フルコンビネーション！" },
-	{ seq = { "jab", "straight", "hook" }, name = "ワンツー・フック！" },
-	{ seq = { "jab", "straight", "lowKick" }, name = "ワンツー・ロー！" },
-	{ seq = { "jab", "straight", "highKick" }, name = "ワンツー・ハイ！" },
-	{ seq = { "jab", "straight", "knee" }, name = "ワンツー・ひざ！" },
-	{ seq = { "lowKick", "middleKick", "teep" }, name = "キックコンビネーション！" },
-	{ seq = { "jab", "straight" }, name = "ワンツー！" },
-	{ seq = { "jab", "highKick" }, name = "ジャブ・ハイ！" },
-	{ seq = { "hook", "lowKick" }, name = "フック・ロー！" },
-	{ seq = { "lowKick", "highKick" }, name = "ロー・ハイ！" },
+	{ id = "full", seq = { "jab", "straight", "hook", "uppercut" }, name = "フルコンビネーション！" },
+	{ id = "oneTwoHook", seq = { "jab", "straight", "hook" }, name = "ワンツー・フック！" },
+	{ id = "oneTwoLow", seq = { "jab", "straight", "lowKick" }, name = "ワンツー・ロー！" },
+	{ id = "oneTwoHigh", seq = { "jab", "straight", "highKick" }, name = "ワンツー・ハイ！" },
+	{ id = "oneTwoKnee", seq = { "jab", "straight", "knee" }, name = "ワンツー・ひざ！" },
+	{ id = "kickCombo", seq = { "lowKick", "middleKick", "teep" }, name = "キックコンビネーション！" },
+	{ id = "oneTwo", seq = { "jab", "straight" }, name = "ワンツー！" },
+	{ id = "jabHigh", seq = { "jab", "highKick" }, name = "ジャブ・ハイ！" },
+	{ id = "hookLow", seq = { "hook", "lowKick" }, name = "フック・ロー！" },
+	{ id = "lowHigh", seq = { "lowKick", "highKick" }, name = "ロー・ハイ！" },
 }
 
 -- 公開環境で再生するアニメーション素材（オーナー承認 2026-11-23「アニメーションはアップロードしてよいです」）。

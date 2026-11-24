@@ -26,6 +26,10 @@ local notifyPanel -- P0-SAFETY-003: スタッフに知らせる（Config.REPORT_
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
 local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
+-- P2-COMBO-001: コンビノート（見せる技パネルの中の、もう 1 つのページ）
+local showTitle, comboTab, comboPage, comboList, comboEmpty
+local movePageItems = {} -- 技のページの部品（ページを切りかえるときに出し入れする）
+local onComboPage = false
 local toastToken = 0
 local tutorialShown = false
 
@@ -120,7 +124,9 @@ local function build()
 	UI.stroke(showPanel, UI.colors.gold, 4)
 	showPanel.Visible = false
 	showPanel.Name = "ShowMoves"
-	UI.label(showPanel, showUi.title, UDim2.new(1, -16, 0.1, 0), UDim2.new(0, 8, 0.012, 0), { maxSize = 22 })
+	local comboUi = Config.COMBO_NOTE
+	local comboOn = comboUi ~= nil and comboUi.ENABLED == true
+	showTitle = UI.label(showPanel, showUi.title, UDim2.new(comboOn and 0.7 or 1, -16, 0.1, 0), UDim2.new(0, 8, 0.012, 0), { maxSize = 22 })
 	-- P2-WAZA-001: 技のひとこと（押した技の、ゲームの中での見た目の説明を 1 行）
 	showHint = UI.label(showPanel, showUi.hint_default or "", UDim2.new(1, -16, 0.075, 0), UDim2.new(0, 8, 0.115, 0), { maxSize = 18, color = UI.colors.blue })
 	-- 3 列のボタン。上から: 1 つの技（青）→ つづけて出す技（オレンジ）→ 見せるだけの動き（みどり）。P1-MOTION-004 で 15 個
@@ -153,9 +159,47 @@ local function build()
 			end, { maxSize = 20 })
 		end
 	end
+	for _, item in pairs(showButtons) do
+		table.insert(movePageItems, item.button)
+	end
 	UI.button(showPanel, showUi.close, UDim2.new(0.4, 0, 0.11, 0), UDim2.new(0.3, 0, 0.875, 0), UI.colors.dim, function()
 		showPanel.Visible = false
 	end, { maxSize = 22 })
+	-- P2-COMBO-001: コンビノートのページ。当てたことのあるコンビだけを出す（まだのコンビの わく・「？」・全部の数は出さない）
+	if comboOn then
+		local function setPage(combo)
+			onComboPage = combo
+			for _, b in ipairs(movePageItems) do
+				b.Visible = not combo
+			end
+			comboPage.Visible = combo
+			comboTab.Text = combo and comboUi.tab_back or comboUi.tab
+			showTitle.Text = combo and comboUi.title or showUi.title
+			showHint.Text = combo and "" or (showUi.hint_default or "")
+		end
+		comboTab = UI.button(showPanel, comboUi.tab, UDim2.new(0.25, 0, 0.09, 0), UDim2.new(0.73, 0, 0.018, 0), UI.colors.orange, function()
+			setPage(not onComboPage)
+		end, { maxSize = 18 })
+		comboPage = UI.frame(showPanel, UDim2.new(0.96, 0, 0.665, 0), UDim2.new(0.02, 0, 0.2, 0), nil)
+		comboPage.Name = "ComboNote"
+		comboPage.Visible = false
+		comboList = Instance.new("ScrollingFrame")
+		comboList.Size = UDim2.fromScale(1, 1)
+		comboList.BackgroundTransparency = 1
+		comboList.BorderSizePixel = 0
+		comboList.ScrollBarThickness = 6
+		comboList.CanvasSize = UDim2.new()
+		comboList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		comboList.ScrollingDirection = Enum.ScrollingDirection.Y
+		comboList.Parent = comboPage
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.new(0.47, 0, 0, 36)
+		grid.CellPadding = UDim2.new(0.02, 0, 0, 6)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = comboList
+		comboEmpty = UI.label(comboPage, comboUi.empty, UDim2.new(1, -8, 0.3, 0), UDim2.new(0, 4, 0.3, 0), { maxSize = 20, color = UI.colors.ink })
+		comboEmpty.Visible = true
+	end
 
 	reportPanel = UI.frame(
 		UI.gui,
@@ -317,6 +361,48 @@ function Hud.init()
 	end
 	ClientState.ProfileChanged:Connect(refreshMarks)
 	refreshMarks(ClientState.profile)
+	-- P2-COMBO-001: コンビノートの中身（サーバーが本人にだけ送る、当てたことのあるコンビの一覧）
+	local function refreshCombos(profile)
+		if not comboList then
+			return
+		end
+		local comboUi = Config.COMBO_NOTE
+		for _, child in ipairs(comboList:GetChildren()) do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		local list = profile and typeof(profile.combos) == "table" and profile.combos or {}
+		local count = 0
+		for i, combo in ipairs(list) do
+			if i > 40 then
+				break
+			end
+			if typeof(combo) == "table" and typeof(combo.id) == "string" and typeof(combo.name) == "string" and typeof(combo.seq) == "table" then
+				local names = {}
+				for _, step in ipairs(combo.seq) do
+					table.insert(names, CombatMotionConfig.NAMES[step] or "")
+				end
+				local steps = table.concat(names, comboUi.arrow)
+				local label = (combo.secret == true and comboUi.secret_mark or "") .. combo.name
+				local comboId = combo.id
+				local b = UI.button(comboList, label, UDim2.new(), UDim2.new(), combo.secret == true and UI.colors.red or UI.colors.orange, function()
+					showHint.Text = steps
+					local now = os.clock()
+					if now - lastShow < Config.SHOW_MOVES.INTERVAL then
+						return
+					end
+					lastShow = now
+					Remotes.ShowMove:FireServer("combo:" .. comboId) -- 見せるかどうかはサーバーが決める（当てたことのあるコンビだけ）
+				end, { maxSize = 18 })
+				b.LayoutOrder = i
+				count += 1
+			end
+		end
+		comboEmpty.Visible = count == 0
+	end
+	ClientState.ProfileChanged:Connect(refreshCombos)
+	refreshCombos(ClientState.profile)
 	Players.LocalPlayer:GetAttributeChangedSignal("FightReady"):Connect(applyMode)
 	Players.LocalPlayer:GetAttributeChangedSignal("StreetReady"):Connect(applyMode) -- TOWN-002
 	applyMode()

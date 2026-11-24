@@ -188,12 +188,39 @@ local function showMove(gesture)
 	local combo = CombatMotionConfig.comboName(recent)
 	moveLabel.Text = combo or CombatMotionConfig.NAMES[gesture] or ""
 	moveLabel.TextColor3 = combo and UI.colors.red or UI.colors.ink
+	moveLabel.Parent.Size = UDim2.fromOffset(190, 26) -- P2-COMBO-001: 号令の 1 行で広げていたら戻す
 	moveLabel.Parent.Visible = true
 	moveToken += 1
 	local token = moveToken
 	task.delay(combo and 1.2 or 0.7, function()
 		if token == moveToken and moveLabel then
 			moveLabel.Parent.Visible = false
+		end
+	end)
+end
+
+-- P2-COMBO-001: コンビが当たった（サーバーが決めた号令と名前の 1 行。この知らせは当てた子にしか来ない）
+local function showComboHit(data)
+	if not moveLabel then
+		return
+	end
+	local call = typeof(data.call) == "string" and data.call or ""
+	local name = typeof(data.name) == "string" and data.name or ""
+	if #call + #name == 0 or #call + #name > 160 then
+		return
+	end
+	local pill = moveLabel.Parent
+	moveLabel.Text = call ~= "" and name ~= "" and (call .. "　" .. name) or (call .. name)
+	moveLabel.TextColor3 = UI.colors.red
+	pill.Size = UDim2.fromOffset(300, 30)
+	pill.Visible = true
+	moveToken += 1
+	local token = moveToken
+	local seconds = (Config.COMBO_NOTE and Config.COMBO_NOTE.LINE_SECONDS) or 1.8
+	task.delay(seconds, function()
+		if token == moveToken and moveLabel then
+			pill.Visible = false
+			pill.Size = UDim2.fromOffset(190, 26)
 		end
 	end)
 end
@@ -324,6 +351,8 @@ function SmashHud.init()
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+		elseif event == "combo" and typeof(data) == "table" then
+			showComboHit(data) -- P2-COMBO-001
 		elseif event == "ringoutCredit" and typeof(data) == "table" then
 			FinishFlash.show(data.gesture) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）
 		elseif event == "ringout" then
