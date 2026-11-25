@@ -1,13 +1,13 @@
 # 公開チェックリスト（子どもたちに公開するために）
 
-> 2026-11-19 作成。対象: 体験 `SMASH STUDIO v0.1`（universe 10777313547 / place 99163873058291）。
+> 2026-11-19 作成。対象: 体験 `ANCHORAGE SMASH STUDIO`（旧名 `SMASH STUDIO v0.1`・universe 10777313547 / place 99163873058291）。
 > 状態は Open Cloud（`universe:read`）で読んだ値。**◯＝済み**（コードと place の保存設定）／**△＝人間の操作が要る**（Creator Hub・MCP Permissions）。
 
 ## 1. コードと place の設定（Claude が済ませた）
 
 | 項目 | 状態 | 中身 |
 |---|---|---|
-| 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。名前に番号を付ける運用は 2026-11-23 に廃止。今は体験名・プレース名とも `SMASH STUDIO`） |
+| 最新版の保存 | ◯ | `save_place` で保存バージョン **65**（2026-11-22・Roblox に保存済み）。横向き固定（`ScreenOrientation=LandscapeSensor`）・スマホ横向きの UI 調整・試合まわりの修正 4 件を含む。プレース名・体験名は `r60` のまま（r61〜r64 は「moderated」で更新できず。名前に番号を付ける運用は 2026-11-23 に廃止。2026-11-25 から体験名・プレース名とも `ANCHORAGE SMASH STUDIO`・番号は `docs/PLACE_VERSIONS.md`。3 章の「名前の決まり」を参照） |
 | 自由チャット | ◯ | place の設定でも無効にした（ChatWindow・InputBar・BubbleChat を Enabled=false・`CreateDefaultTextChannels=false`・`CreateDefaultCommands=false`）。実行時の確認で TextChannel は **0**。クライアントでも CoreGui のチャットを OFF（SAFETY-001） |
 | 外部通信・課金・広告 | ◯（外部通信は例外 1 つ） | 課金・広告・TeleportService・子どもの画面の外部 URL なし（grep で確認）。**外部通信の例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」が、選んだ種類だけを運営の Slack に送る（`HttpService`・Allow HTTP Requests ON・Secrets `SLACK_REPORT_WEBHOOK`）。名前・ID・自由な文は送らない |
 | 効果音・BGM | △（人の耳での確認が要る） | SOUND-001: Roblox のクリエイターストアの、Roblox と契約した会社の音源だけ（Pro Sound Effects・APM Music）。番号と名前は `docs/SOUND_CREDITS.md`、証跡は `assets/manifest.json` の `audio`。自分では上げていない |
@@ -27,7 +27,7 @@
 
 ## 2. Creator Hub（人間の操作）
 
-体験: <https://create.roblox.com/dashboard/creations> → `SMASH STUDIO v0.1` → 設定
+体験: <https://create.roblox.com/dashboard/creations> → `ANCHORAGE SMASH STUDIO` → 設定
 
 | # | 項目 | 今 | してほしいこと |
 |---|---|---|---|
@@ -42,7 +42,7 @@
 
 ## 3. MCP Permissions（Claude に任せるなら）
 
-Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・名前を `SMASH STUDIO` に戻すこと。**体験名もプレース名も `SMASH STUDIO` のまま。保存のあとに名前へ版番号（`v0.1 rN` など）を付けない**（オーナーの指示 2026-11-23「ゲームタイトルからはバージョン情報を外してください」。ゲームのページにプレース名の番号が見えていたため。以前の「保存のたびに番号を上げる」運用は廃止）。公開範囲と年齢レーティングは、人間が Creator Hub で変更する。
+Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・名前の更新。**名前の決まり（オーナー 2026-11-25 18:57 JST）**: 体験名とプレース名は **`ANCHORAGE SMASH STUDIO`**（番号なし）。保存のあとに名前を書きかえない。版（バージョン）とリビジョンの番号は名前に出さず、`docs/PLACE_VERSIONS.md` で管理する（`save_place` のたびに 1 行足す）。体験名は、ルートのプレース名と同じになる（別々の名前にはできない。2026-11-25 に確認）。日本語のページの名前は Roblox の翻訳が元の名前に合わせて作る（少し遅れて変わる）。名前が変わっていたら、プレース名を Open Cloud で `ANCHORAGE SMASH STUDIO` に戻す。
 
 ## 4. 説明文の案（貼り付け用・2026-11-23 Creator Hub に反映済みの文と同じ）
 
