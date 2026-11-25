@@ -25,14 +25,21 @@ local ASSET_IDS = {
 	-- TOWN-006 段階 3: 夜の窓の灯りの重ね板（Night_Windows・街ぜんたいで 1 メッシュ・白に近い色）。昼は見せず（Transparency 1）、
 	-- 夕方と夜だけ WorldClockService が光って見える色にする。影なし・質感の画像は貼らない
 	Night = 82272688510269, -- v1（2026-11-25）
-	-- TOWN-007 段階 4: 目立つ物（広場の港のタワーと屋台 3 つ・Landmark_Plaza の 1 メッシュ）。色を画像に焼いてあり、SurfaceAppearance を付ける
-	Landmarks = 75233137926149, -- v1（2026-11-25）
+	-- TOWN-007 段階 4: 目立つ物（広場の港のタワーと屋台 3 つ・博多駅の前の飾り山と舁き山・Landmark_Plaza の 1 メッシュ）。
+	-- 色を画像に焼いてあり、SurfaceAppearance を付ける
+	Landmarks = 105619166090847, -- v2（2026-11-25・飾り山と舁き山を足した）。v1: 75233137926149
 }
 
--- TOWN-007 段階 4: 目立つ物の質感の画像（assets/textures/town/LandmarksV1・gen_landmark_textures.py。色・でこぼこ・つや・512px）。
+-- TOWN-007 段階 4: 目立つ物の質感の画像（assets/textures/town/LandmarksV2・gen_landmark_textures.py。色・でこぼこ・つや・512px）。
 -- SurfaceAppearance は頂点カラーを使わないので、頂点カラーで色を付けているほかのエリアには付けない（付けると白くなる）
 local BAKED = {
-	Landmarks = { "rbxassetid://121944605808549", "rbxassetid://82069908910903", "rbxassetid://75441530199091" },
+	-- v2（2026-11-25・にしきと波を足した）。v1: 121944605808549・82069908910903・75441530199091
+	Landmarks = { "rbxassetid://113336896037748", "rbxassetid://128142985803459", "rbxassetid://105409545744645" },
+}
+-- エリアの Model に付ける属性（実行時のコードが見る）。HasYamakasa = 飾り山と舁き山がメッシュに入っている
+-- （src/server/TownEvents.luau は、このとき同じ場所にコードの部品を重ねず、当たりと看板だけを作る）
+local MODEL_ATTRIBUTES = {
+	Landmarks = { HasYamakasa = true },
 }
 
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
@@ -111,6 +118,9 @@ local function build()
 			end
 		end
 		model.WorldPivot = CFrame.new(0, 0, 0)
+		for k, v in pairs(MODEL_ATTRIBUTES[area] or {}) do
+			model:SetAttribute(k, v)
+		end
 		model.Parent = folder
 		container:Destroy()
 		table.insert(report, string.format("%s parts=%d offset=(%.2f,%.2f,%.2f)", area, parts, offset.X, offset.Y, offset.Z))

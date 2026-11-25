@@ -76,7 +76,7 @@ def fill_buildings(m, g, area, suffix, kind="building", real=True):
 
 # ---- TOWN-007 段階 4: 目立つ物（質感の画像つき・別のメッシュ） -------------------------------------------
 # オーナー（2026-11-25 20:30 JST）「おすすめですすめて」＝目立つ物だけ、色と質感の画像つきで作り直す。
-# Roblox の SurfaceAppearance は頂点カラーを使わないので、色を画像（assets/textures/town/LandmarksV1・gen_landmark_textures.py）に
+# Roblox の SurfaceAppearance は頂点カラーを使わないので、色を画像（assets/textures/town/LandmarksV2・gen_landmark_textures.py）に
 # 焼き、街のほかのメッシュとは別の 1 メッシュ（Landmark_Plaza）にまとめる。区画は assets/design/landmark_atlas.json
 LM = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
 LANDMARK_ACC = None  # run() が入れる
@@ -205,6 +205,80 @@ def lm_yatai(m, x, z):
             m.poly([P(la0, lo0), P(la0, lo1), P(la1, lo1), P(la1, lo0)], (255, 255, 255), mid, True, uv=uv)
     cyl(m, cx, cz, 3.1, 3.25, 0.2, (40, 40, 44), seg=6, bottom=True)
     cyl(m, cx, cz, 2.0, 2.1, 0.2, (40, 40, 44), seg=6, bottom=True)
+
+
+def lm_box(m, x0, x1, y0, y1, z0, z1, region, top=None):
+    """質感つきの箱（4 つの側面に、区画の絵を 1 枚ずつ）。top = 上の面の色（None なら上の面なし）"""
+    lm_quad(m, (x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), region, (0, 0, -1))
+    lm_quad(m, (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), region, (0, 0, 1))
+    lm_quad(m, (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0), region, (-1, 0, 0))
+    lm_quad(m, (x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1), region, (1, 0, 0))
+    if top is not None:
+        m.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], top, (0, 1, 0))
+
+
+def lm_eave(m, cx, cz, y, half_in, half_out, h, col, under):
+    """段のひさし（下が広く、上へすぼまる 4 面）。下の面は under の色"""
+    for (dx, dz) in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        px, pz = -dz, dx  # ひさしの辺の向き
+        a = (cx + dx * half_out + px * half_out, y, cz + dz * half_out + pz * half_out)
+        b = (cx + dx * half_out - px * half_out, y, cz + dz * half_out - pz * half_out)
+        c = (cx + dx * half_in - px * half_in, y + h, cz + dz * half_in - pz * half_in)
+        d = (cx + dx * half_in + px * half_in, y + h, cz + dz * half_in + pz * half_in)
+        m.poly([a, b, c, d], col, (dx, 0.8, dz))
+    m.poly([(cx - half_out, y, cz - half_out), (cx + half_out, y, cz - half_out), (cx + half_out, y, cz + half_out), (cx - half_out, y, cz + half_out)], under, (0, -1, 0))
+
+
+LM_GOLD = (226, 184, 80)
+LM_PINE = (60, 128, 78)
+
+
+def lm_kazariyama(m, cx, cz):
+    """飾り山（かざりやま）: 高い山。木の台と丸太・にしきの布の段 4 つ・段ごとのひさしと金のふち・波の板・松・雲の玉・金の玉。
+    実物を見て、自分で簡単な形に作り直したもの。人形・面・流（ながれ）の名前・紋は作らない。外わくは Luau の当たり（半分 2.7・高さ 15）の中"""
+    for sx in (-2.1, 2.1):
+        for sz in (-2.1, 2.1):
+            cbox(m, cx + sx, cz + sz, 0.5, 0.5, 0, 1.2, WOOD)
+    for i in range(4):
+        x = cx - 2.0 + i * (4.0 / 3)
+        rod(m, (x, 1.0, cz - 4.75), (x, 1.0, cz + 4.75), 0.21, (128, 94, 65), seg=8)
+    lm_box(m, cx - 2.6, cx + 2.6, 1.2, 2.0, cz - 2.6, cz + 2.6, "planks", top=(196, 160, 120))
+    tiers = ((2.0, 4.8, 2.3, "brocade_red"), (5.1, 7.7, 1.9, "brocade_purple"), (8.0, 10.3, 1.5, "brocade_blue"), (10.6, 12.4, 1.1, "brocade_red"))
+    deco = ((250, 250, 250), (120, 190, 226), LM_PINE, LM_GOLD)
+    for i, (y0, y1, half, region) in enumerate(tiers):
+        lm_box(m, cx - half, cx + half, y0, y1, cz - half, cz + half, region)
+        # 波の板（前と後ろ・段の下 3 分の 1）
+        for side in (-1, 1):
+            zz = cz + side * (half + 0.04)
+            lm_quad(m, (cx - half * 0.86 * side, y0 + 0.05, zz), (cx + half * 0.86 * side, y0 + 0.05, zz),
+                    (cx + half * 0.86 * side, y0 + 0.05 + (y1 - y0) * 0.36, zz), (cx - half * 0.86 * side, y0 + 0.05 + (y1 - y0) * 0.36, zz), "wave", (0, 0, side))
+        lm_eave(m, cx, cz, y1, half - 0.1, half + 0.4, 0.3, (70, 68, 76), (144, 49, 42))
+        box(m, cx - half - 0.42, cx + half + 0.42, y1 - 0.06, y1 + 0.02, cz - half - 0.42, cz + half + 0.42, LM_GOLD if i % 2 else (250, 246, 240), bottom=True)
+        for j, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+            d = (1.5 - (i + 1) * 0.18) / 2
+            sphere(m, cx + sx * half, y0 + (y1 - y0) * (0.45 + 0.1 * j), cz + sz * half, d, d * 0.8, d, deco[(i + j + 2) % 4], seg=8, rings=5,
+                   jitter=0.1 if deco[(i + j + 2) % 4] == LM_PINE else 0.0, seed=i * 4 + j)
+    cyl(m, cx, cz, 12.7, 14.4, 0.15, LM_GOLD, seg=8)
+    sphere(m, cx, 14.8, cz, 0.5, 0.5, 0.5, LM_GOLD, seg=10, rings=6)
+
+
+def lm_kakiyama(m, cx, cz):
+    """舁き山（かきやま）: 低い山。木の台と丸太 6 本・にしきの布の箱・白いふち・松・金の玉。外わくは Luau の当たり（半分 1.7・高さ 5.4）の中"""
+    for sx in (-1.3, 1.3):
+        for sz in (-1.3, 1.3):
+            cbox(m, cx + sx, cz + sz, 0.4, 0.4, 0, 1.0, WOOD)
+    for i in range(6):
+        x = cx - 1.4 + i * (2.8 / 5)
+        rod(m, (x, 0.85, cz - 3.75), (x, 0.85, cz + 3.75), 0.21, (128, 94, 65), seg=8)
+    lm_box(m, cx - 1.6, cx + 1.6, 1.0, 1.6, cz - 1.6, cz + 1.6, "planks", top=(196, 160, 120))
+    lm_box(m, cx - 1.3, cx + 1.3, 1.6, 3.4, cz - 1.3, cz + 1.3, "brocade_red")
+    for side in (-1, 1):
+        zz = cz + side * 1.34
+        lm_quad(m, (cx - 1.1 * side, 1.65, zz), (cx + 1.1 * side, 1.65, zz), (cx + 1.1 * side, 2.3, zz), (cx - 1.1 * side, 2.3, zz), "wave", (0, 0, side))
+    box(m, cx - 1.45, cx + 1.45, 3.4, 3.65, cz - 1.45, cz + 1.45, (250, 246, 240), bottom=True)
+    sphere(m, cx - 0.5, 4.3, cz, 0.8, 0.7, 0.8, LM_PINE, seg=8, rings=5, jitter=0.1, seed=1)
+    sphere(m, cx + 0.6, 4.1, cz + 0.3, 0.65, 0.55, 0.65, LM_PINE, seg=8, rings=5, jitter=0.1, seed=2)
+    sphere(m, cx, 5.1, cz, 0.3, 0.3, 0.3, LM_GOLD, seg=8, rings=5)
 
 
 def yatai(m, x, z):
@@ -754,6 +828,10 @@ def pagoda(m, cx, cz):
 
 
 def build_hakata(m, g):
+    # TOWN-007 段階 4: 飾り山と舁き山（一年中・博多駅の前。場所は Config.WORLD_CLOCK.EVENTS の yamakasa の kazari・kaki と同じ）。
+    # 質感の画像つきの別メッシュ（LANDMARK_ACC）。Luau の TownEvents は、このメッシュがあるとき、当たりと看板だけを作る
+    lm_kazariyama(LANDMARK_ACC, -98, 78)
+    lm_kakiyama(LANDMARK_ACC, -98, 70)
     # 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ・博多口の広場とビル）。駅ビルの西の面（博多口）に大きな時計
     build_plateau_buildings(m, PLATEAU_HAKATA)
     st = TOWN_PLATEAU["hakata"]["station"]
@@ -1392,7 +1470,7 @@ def landmark_material():
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV1"))
+    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV2"))
     if os.path.exists(os.path.join(base, "color.png")):
         c = nt.nodes.new("ShaderNodeTexImage")
         c.image = bpy.data.images.load(os.path.join(base, "color.png"), check_existing=True)

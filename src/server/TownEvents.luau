@@ -58,8 +58,11 @@ local function carryBase(K, parent, name, cx, cz, half, poleLen, count)
 end
 
 -- 飾り山（かざりやま）: 高い山。段ごとに色を変え、雲と波（白と水色の玉）・松（緑の玉）・金の玉で飾る
-local function kazariyama(K, parent, cx, cz)
+local function kazariyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kazariyama", cx, cz, 2.7, 15)
+	if meshed then
+		return -- 見た目は Blender のメッシュ（Landmark）にある。当たりだけ
+	end
 	for _, sx in ipairs({ -2.1, 2.1 }) do
 		for _, sz in ipairs({ -2.1, 2.1 }) do
 			K.box(parent, "Kazariyama_Leg", cx + sx - 0.25, cx + sx + 0.25, 0, 1.2, cz + sz - 0.25, cz + sz + 0.25, WOOD, V)
@@ -87,8 +90,11 @@ local function kazariyama(K, parent, cx, cz)
 end
 
 -- 舁き山（かきやま）: 低い山。台と丸太と、松の飾り
-local function kakiyama(K, parent, cx, cz)
+local function kakiyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kakiyama", cx, cz, 1.7, 5.4)
+	if meshed then
+		return
+	end
 	carryBase(K, parent, "Kakiyama", cx, cz, 1.6, 7.5, 6)
 	K.box(parent, "Kakiyama_Body", cx - 1.3, cx + 1.3, 1.6, 3.4, cz - 1.3, cz + 1.3, RED, V)
 	K.box(parent, "Kakiyama_Band", cx - 1.45, cx + 1.45, 3.4, 3.65, cz - 1.45, cz + 1.45, WHITE, V)
@@ -118,9 +124,22 @@ end
 local BUILDERS = {}
 
 -- 山笠: 飾り山と舁き山（E.kazari・E.kaki）
+-- TOWN-007 段階 4: 見た目のメッシュ（ReplicatedStorage.Assets.FukuokaTown.Landmarks）に山笠が入っているとき（属性 HasYamakasa = true・
+-- assets/studio/build_fukuoka_town.luau が付ける）は、同じ場所にコードの部品を重ねない。メッシュを使わない設定や、古い place では今までどおり
+local function yamakasaMeshed(K)
+	if not K.meshMode then
+		return false
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local town = assets and assets:FindFirstChild("FukuokaTown")
+	local landmarks = town and town:FindFirstChild("Landmarks")
+	return landmarks ~= nil and landmarks:GetAttribute("HasYamakasa") == true
+end
+
 function BUILDERS.yamakasa(K, parent, E)
-	kazariyama(K, parent, E.kazari[1], E.kazari[2])
-	kakiyama(K, parent, E.kaki[1], E.kaki[2])
+	local meshed = yamakasaMeshed(K)
+	kazariyama(K, parent, E.kazari[1], E.kazari[2], meshed)
+	kakiyama(K, parent, E.kaki[1], E.kaki[2], meshed)
 end
 
 -- 玉せせり: 台の上の大きな木の玉

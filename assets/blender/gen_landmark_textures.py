@@ -1,12 +1,14 @@
 """TOWN-007 段階 4: 街の目立つ物（港のタワー・屋台）の質感の画像を、計算で描く（写真・外の素材・ロゴ・文字なし）。
 
 使い方: python assets/blender/gen_landmark_textures.py
-  → assets/textures/town/LandmarksV1/color.png・normal.png・roughness.png（512×512）
+  → assets/textures/town/LandmarksV2/color.png・normal.png・roughness.png（512×512）
 
 区画は assets/design/landmark_atlas.json（build_fukuoka_town.py と共有）:
   lattice = 赤い鉄骨の格子（すじかい）／planks = 木の板／canvas = 屋根の赤い布／noren = のれん（あい色・白い帯。文字なし）
   windows = 展望台の窓の列／panel = 白い板のつなぎ目／lantern = ちょうちんの紙（横の骨）／stonebase = 石の土台
-  下の 2 段 = 無地の色見本（質感を貼らない面は、ここの 1 点を指す）
+  brocade_red・brocade_purple・brocade_blue = 山笠のにしきの布（金のひし形のもよう。実物の図がらではない）／wave = 波のもよう（青海波）
+  その上の 2 段 = 無地の色見本 32 色（質感を貼らない面は、ここの 1 点を指す）
+v2（2026-11-25）: 色見本を 32px に・にしきと波を足した。前からある区画の絵は v1 と同じ（乱数の順番を変えないよう、新しい絵はあとで描く）
 色は画像に焼いてある（Roblox の SurfaceAppearance は頂点カラーを使わないため）。同じ乱数の種なので、何度実行しても同じ絵になる。
 """
 import json
@@ -18,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LAYOUT = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
 S = LAYOUT["size"]
-OUT = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV1"))
+OUT = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV2"))
 rng = np.random.default_rng(20261126)
 
 COL = np.zeros((S, S, 3))
@@ -190,6 +192,40 @@ def stonebase():
     put("stonebase", col, -joint * 0.9 + g * 0.06, 0.86)
 
 
+def brocade(name, base):
+    """にしきの布（地の色に、金のひし形のこうしと小さな花の点）。自分で作った一般のもよう"""
+    h, w = size(name)
+    yy, xx = np.mgrid[0:h, 0:w]
+    cell = 32.0
+    u, v = (xx + yy) / cell, (xx - yy) / cell
+    line = np.maximum(np.exp(-(((u % 1.0) - 0.5) / 0.07) ** 2), np.exp(-(((v % 1.0) - 0.5) / 0.07) ** 2))
+    dot = np.exp(-((((u % 1.0) - 0.0 + 0.5) % 1.0 - 0.5) ** 2 + (((v % 1.0) + 0.5) % 1.0 - 0.5) ** 2) / 0.012)
+    gold = np.clip(line + dot, 0, 1)
+    weave = np.sin(xx * np.pi * 2 / 3.0) * 0.5 + np.sin(yy * np.pi * 2 / 3.0) * 0.5
+    g = grain(h, w)
+    col = rgbmix(base, (232, 190, 84), gold) + weave[..., None] * 3.0 + g[..., None] * 2.0
+    put(name, col, gold * 0.5 + weave * 0.04, 0.8 - gold * 0.4)
+
+
+def wave():
+    """波のもよう（青海波）。白い地に、青い半円のうろこ"""
+    h, w = size("wave")
+    yy, xx = np.mgrid[0:h, 0:w]
+    r0 = 16.0
+    out = np.zeros((h, w))
+    for row in range(-1, int(h / (r0 / 2)) + 2):
+        cy = row * (r0 / 2) + r0
+        for k in range(-1, int(w / (2 * r0)) + 2):
+            cx = k * 2 * r0 + (r0 if row % 2 else 0)
+            d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+            inside = (d < r0) & (yy <= cy)
+            rings = (np.sin(d / r0 * np.pi * 3) > 0.2) & inside
+            out = np.where(inside, rings.astype(np.float64), out)
+    out = blur(out, 0.7)
+    col = rgbmix((246, 244, 238), (60, 120, 196), out)
+    put("wave", col, out * 0.3, 0.7)
+
+
 def palette():
     x0, y0, x1, y1 = LAYOUT["palette_rect"]
     cell = LAYOUT["palette_cell"]
@@ -213,6 +249,10 @@ def main():
     lantern()
     stonebase()
     palette()
+    brocade("brocade_red", (198, 52, 44))
+    brocade("brocade_purple", (112, 66, 156))
+    brocade("brocade_blue", (48, 96, 176))
+    wave()
     Image.fromarray(np.clip(COL, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "color.png"))
     # 区画ごとに、かたむきを出す（となりの区画の高さをまたがない）
     gx, gy = np.zeros((S, S)), np.zeros((S, S))
