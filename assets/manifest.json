@@ -816,6 +816,24 @@
       "notes": "季節で色が変わる木の葉（Season_Sakura_1・Season_Maple_1・Season_Plum_1）。頂点カラーは白に近い色で、実行時に WorldClockService が MeshPart.Color（Config.WORLD_CLOCK.SEASON_TINTS）をかける。質感の画像は貼らない。2026-11-25 アップロード（オーナーの許可 16:49 JST）・place v162 に保存"
     },
     {
+      "id": "AST-TOWN-006-night",
+      "feature_id": "TOWN-006",
+      "path": "meshes/town/town_night.fbx",
+      "tri_count": 1080,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標なし）",
+        "license": "CC0-1.0（自作）。窓の位置は、建物の壁の面（国土交通省 PLATEAU 福岡市 2024 年度を加工）の上に、乱数でまばらに置いた",
+        "generator": "blender/build_fukuoka_town.py（_night_windows・NIGHT_ACC）",
+        "attribution": "国土交通省 PLATEAU（福岡市 2024 年度）を加工して作成（建物の壁の位置）"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://82272688510269",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "夜の窓の灯りの重ね板（Night_Windows_1・窓 540 個）。天神・博多駅・百道のビルの壁から 0.06 studs 外。昼は Transparency 1、夕方と夜だけ Neon の色（Config.WORLD_CLOCK.PHASES の NIGHT_WINDOWS）。光源ではない。2026-11-25 アップロード（オーナーの許可 16:49 JST）"
+    },
+    {
       "id": "AST-TOWN-001-dazaifuhoman",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_dazaifuhoman.fbx",

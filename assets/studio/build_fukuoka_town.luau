@@ -22,6 +22,9 @@ local ASSET_IDS = {
 	-- TOWN-006 段階 2: 季節で色が変わる木の葉（Season_Sakura・Season_Maple・Season_Plum の 3 メッシュ・街ぜんたい）。頂点カラーは白に近い色で、
 	-- 実行時に WorldClockService が MeshPart.Color（季節の色）をかける。質感の画像は貼らない
 	Season = 100459117519482, -- v1（2026-11-25）
+	-- TOWN-006 段階 3: 夜の窓の灯りの重ね板（Night_Windows・街ぜんたいで 1 メッシュ・白に近い色）。昼は見せず（Transparency 1）、
+	-- 夕方と夜だけ WorldClockService が光って見える色にする。影なし・質感の画像は貼らない
+	Night = 82272688510269, -- v1（2026-11-25）
 }
 
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
@@ -75,7 +78,10 @@ local function build()
 				end
 				local glass = string.find(p.Name, "_Glass_") ~= nil
 				p.Reflectance = glass and 0.18 or 0
-				p.CastShadow = (not glass) and area ~= "Ground"
+				p.CastShadow = (not glass) and area ~= "Ground" and area ~= "Night"
+				if area == "Night" then
+					p.Transparency = 1 -- 昼は見せない（夕方と夜に WorldClockService が見せる）
+				end
 				pcall(function()
 					p.CollisionFidelity = Enum.CollisionFidelity.Box
 				end)

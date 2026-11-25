@@ -493,6 +493,41 @@ def _plateau_out(pts):
     return (-n[0], -n[1], -n[2])
 
 
+# TOWN-006 段階 3: 夜の窓の灯り。PLATEAU の建物の壁（縦の四角）のます目のうち、いくつかに小さな四角を重ねる（壁から 0.06 だけ外）。
+# 街ぜんたいで 1 つのメッシュ（Night_Windows_*・白に近い色）にまとめ、Roblox では昼は見せず、夕方と夜だけ光る色にする（WorldClockService）。
+NIGHT_ACC = None  # run が入れる
+NIGHT_CELL = (2.4, 2.2)  # ます目の幅と高さ（studs）
+NIGHT_RATE = 0.42  # 灯りがつく割合
+NIGHT_MIN = (2.4, 3.6)  # 灯りを置く壁の、幅と高さの下限
+
+
+def _night_windows(a, bb, da, db, out, seed):
+    """壁の四角（下の 2 点 a・bb、上の 2 点 da・db）に、灯りの四角をまばらに置く"""
+    if NIGHT_ACC is None:
+        return
+    w = ((bb[0] - a[0]) ** 2 + (bb[2] - a[2]) ** 2) ** 0.5
+    h = min(da[1], db[1]) - max(a[1], bb[1])
+    ol = (out[0] ** 2 + out[2] ** 2) ** 0.5
+    if w < NIGHT_MIN[0] or h < NIGHT_MIN[1] or ol < 1e-9:
+        return
+    ox, oz = out[0] / ol * 0.06, out[2] / ol * 0.06
+    ux, uz = (bb[0] - a[0]) / w, (bb[2] - a[2]) / w
+    nx, ny = max(1, int(w / NIGHT_CELL[0])), max(1, int((h - 1.6) / NIGHT_CELL[1]))
+    cw, ch = w / nx, (h - 1.6) / ny
+    rnd = random.Random(seed)
+    y0 = max(a[1], bb[1]) + 1.6  # 1 階（店の高さ）には置かない
+    for iy in range(ny):
+        for ix in range(nx):
+            if rnd.random() > NIGHT_RATE:
+                continue
+            k = 0.72 + 0.28 * rnd.random()
+            s0, s1 = (ix + 0.2) * cw, (ix + 0.8) * cw
+            b0, b1 = y0 + (iy + 0.25) * ch, y0 + (iy + 0.75) * ch
+            pts = [(a[0] + ux * s0 + ox, b0, a[2] + uz * s0 + oz), (a[0] + ux * s1 + ox, b0, a[2] + uz * s1 + oz),
+                   (a[0] + ux * s1 + ox, b1, a[2] + uz * s1 + oz), (a[0] + ux * s0 + ox, b1, a[2] + uz * s0 + oz)]
+            NIGHT_ACC.poly(pts, shade((255, 255, 255), k), out)
+
+
 def build_plateau_buildings(m, data=None):
     """TOWN-003: 天神の建物（国土交通省 PLATEAU 福岡市 2024 年度の形と高さ・LOD2 は屋根や段の形まで）。
     壁は縦の四角ならます目に分けて質感を貼り、そうでない面と屋根は 1 枚を引きのばす"""
@@ -525,6 +560,7 @@ def build_plateau_buildings(m, data=None):
                     d1 = (hi[1][0] - a[0]) ** 2 + (hi[1][2] - a[2]) ** 2
                     da, db = (hi[0], hi[1]) if d0 <= d1 else (hi[1], hi[0])
                     tquad(m, a, bb, db, da, tile, cw, ch, col, out)
+                    _night_windows(a, bb, da, db, out, i * 7919 + int(cx * 13) + int(cz * 31))
                     continue
             uv = _fit_uv(pts, tile)
             if uv:
@@ -1238,8 +1274,10 @@ def run():
         bpy.data.collections.remove(c)
     report = {}
     # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
-    global SEASON_ACC
+    global SEASON_ACC, NIGHT_ACC
     SEASON_ACC = {"Sakura": Acc("Season_Sakura"), "Maple": Acc("Season_Maple"), "Plum": Acc("Season_Plum")}
+    NIGHT_ACC = Acc("Night_Windows")
+    NIGHT_ACC.ao = False
     for (area, fn) in AREAS:
         coll = bpy.data.collections.new("TOWN_" + area)
         scene.collection.children.link(coll)
@@ -1265,6 +1303,16 @@ def run():
     bpy.data.objects[marker[0][0]].name = "Origin_Marker_Season"
     report["Season"] = made
     SEASON_ACC = None
+    coll = bpy.data.collections.new("TOWN_Night")
+    scene.collection.children.link(coll)
+    made = emit(NIGHT_ACC, coll)
+    mk = Acc("Origin_Marker")
+    mk.ao = False
+    box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
+    marker = emit(mk, coll)
+    bpy.data.objects[marker[0][0]].name = "Origin_Marker_Night"
+    report["Night"] = made
+    NIGHT_ACC = None
     return scene, report
 
 
@@ -1298,6 +1346,6 @@ for area, made in REPORT.items():
     print(area, n, made)
 print("TOTAL tris", TOTAL)
 if EXPORT:
-    for (area, _) in AREAS + [("Season", None)]:
+    for (area, _) in AREAS + [("Season", None), ("Night", None)]:
         p = export(SCENE, area)
         print("exported", p, os.path.getsize(p))

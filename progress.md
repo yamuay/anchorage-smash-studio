@@ -3,6 +3,21 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-006 段階 3 夜の窓の灯り（天神・博多駅・百道のビル）と、残りの行事 4 個（花火・お月見・中洲まつり・お正月）— Claude 2026-11-25
+
+> オーナー（2026-11-25 15:41 JST）「夜の場合は…街の夜景も再現してください」・（16:49 JST）「進めてよいです。福岡市内の行事を網羅して…」。ブランチ `claude/town-006-night-events`（main `8968d72` から・PC で作業）。
+
+- **マージ後の確かめ（#66・main `8968d72`）**: Studio（Edit・一時的に組み立て）で、日付を 6 つ（11/25・6/20・8/1・10/23・4/1・2/2）に動かして、季節の木の色と行事の入れかわり（`FukuokaTown.refreshEvents`）が動くことを確かめた。入れかわるとき、古い飾りの当たりも残らない。
+- **夜の窓の灯り**: Blender（`build_fukuoka_town.py` の `_night_windows`）で、PLATEAU の建物の壁（縦の四角・幅 2.4・高さ 3.6 studs 以上）のます目の 42% に、小さな四角を壁から 0.06 studs 外に重ねた。街ぜんたいで 1 メッシュ（`Night_Windows_1`・窓 540 個・三角形 1,080。博多 241・天神 225・百道 74）。頂点カラーは白に近い色。昼と朝は見せず（`Transparency 1`）、夕方と夜だけ `WorldClockService` が光って見える色（Neon）にする。光源ではない・影なし。
+- **アップロードと place**: `town_night.fbx` → `82272688510269`（Approved）。`ReplicatedStorage.Assets.FukuokaTown` に `Night` を足して（MeshPart 16 個）、**place を v165 として保存した（公開はしていない・名前は変えていない）**。main のコード（#66 まで）は `Night_*` を知らないが、素材の側で `Transparency 1` にしてあるので、この PR が入るまでは昼も夜も見えないだけ。
+- **残りの行事 4 個**: 夏の花火（8/1〜10・百道の浜の沖の空に光の玉の輪 3 つ・**夜だけ見える**＝属性 `NightOnly`）・お月見（9/20〜10/5・すすきと月見だんご）・中洲のまつり（10/26〜31・みこしとちょうちんの列）・お正月（12/28〜1/7・門松 2 つとしめかざり・ようこその門の両わき）。これで一覧の 17 個のうち 15 個がコードの飾り、2 個（うめ・紅葉）が季節の木の色。
+- **数字**: 街の三角形 59,806（上限 110,000）・見た目のメッシュ 16（上限 20）。行事の部品は 13〜57 個（上限 60）。同じ日の行事は 1 年で最大 2 つ。
+- **変更ファイル**: `assets/blender/build_fukuoka_town.py`・`assets/blender/fukuoka_town.blend`・`assets/meshes/town/town_night.fbx`（新規）・`assets/studio/build_fukuoka_town.luau`・`assets/manifest.json`・`src/server/WorldClockService.luau`（`applyNightMeshes`・`applyNightOnly`）・`src/server/TownEvents.luau`（4 個）・`src/shared/Config.luau`（`NIGHT_WINDOWS`・行事 4 個）・`docs/proposals/FUKUOKA_EVENTS_2026-11-25.md`。
+- **PASS**: `rojo build`（7.7.1）・`python scripts/check-kids-kanji.py`・`python scripts/check-luau-brackets.py`・`python .claude/hooks/test_guard.py`。Blender 5.3 で作り直しと書き出しがエラーなし。Studio（Edit・一時的に組み立てて撮影し削除）: 昼は窓の灯りが見えない・夜は見える（天神の通り・博多駅・上からを撮影）／花火は昼に 54 個が見えず、夜に見える／9/25 お月見・10/28 中洲・1/3 玉せせりとお正月が出る。
+- **行事を地区へ（追加）**: 山笠・どんたく・おくんちを博多駅の前（街の座標 -98, 78）へ、さくらまつり・お月見を大濠の池の西の岸（88, 92）へ移した。Studio（Edit）で当たりの部品と重ならないことを箱で確かめ、6/20 の山笠と 4/1 のさくらまつりを置いて撮影した。ほかは広場のまま。
+- **NOT RUN**: Studio の Play・2〜4 人・スマホ実機の FPS（夜の光る板 540 個は 1 メッシュだが、Neon の広い面の重さは未計測）。花火・お月見・中洲・お正月の近くでの見え方（撮影していない）。行事を本来の地区へ移すこと。
+- **人間が Play で見る 5 項目**: (1) 夜（19 時以降）に天神と博多駅のビルの窓がまばらに光り、昼は見えない。(2) 窓の灯りが壁から浮いて見えない・ちらつかない。(3) 8 月の夜に、浜から花火が見える（昼は見えない）。(4) 年末年始に門のわきの門松が通り道をふさがない。(5) スマホの夜で重くなっていない。
+
 ## TOWN-006 段階 2 季節で木の色が変わる（Blender の作り直し → アップロード → place v162 に保存）— Claude 2026-11-25
 
 > オーナー（2026-11-25 16:49 JST）「進めてよいです。…」＝ Claude が聞いた「Roblox に上げて place を保存してよいか」への返事。公開はしていない・名前は変えていない。ブランチ `claude/town-006-world-clock`（PR #66 に追加）。
