@@ -14,6 +14,7 @@
 - **数字**: 街の三角形 59,806（上限 110,000）・見た目のメッシュ 16（上限 20）。行事の部品は 13〜57 個（上限 60）。同じ日の行事は 1 年で最大 2 つ。
 - **変更ファイル**: `assets/blender/build_fukuoka_town.py`・`assets/blender/fukuoka_town.blend`・`assets/meshes/town/town_night.fbx`（新規）・`assets/studio/build_fukuoka_town.luau`・`assets/manifest.json`・`src/server/WorldClockService.luau`（`applyNightMeshes`・`applyNightOnly`）・`src/server/TownEvents.luau`（4 個）・`src/shared/Config.luau`（`NIGHT_WINDOWS`・行事 4 個）・`docs/proposals/FUKUOKA_EVENTS_2026-11-25.md`。
 - **PASS**: `rojo build`（7.7.1）・`python scripts/check-kids-kanji.py`・`python scripts/check-luau-brackets.py`・`python .claude/hooks/test_guard.py`。Blender 5.3 で作り直しと書き出しがエラーなし。Studio（Edit・一時的に組み立てて撮影し削除）: 昼は窓の灯りが見えない・夜は見える（天神の通り・博多駅・上からを撮影）／花火は昼に 54 個が見えず、夜に見える／9/25 お月見・10/28 中洲・1/3 玉せせりとお正月が出る。
+- **行事を地区へ（追加）**: 山笠・どんたく・おくんちを博多駅の前（街の座標 -98, 78）へ、さくらまつり・お月見を大濠の池の西の岸（88, 92）へ移した。Studio（Edit）で当たりの部品と重ならないことを箱で確かめ、6/20 の山笠と 4/1 のさくらまつりを置いて撮影した。ほかは広場のまま。
 - **NOT RUN**: Studio の Play・2〜4 人・スマホ実機の FPS（夜の光る板 540 個は 1 メッシュだが、Neon の広い面の重さは未計測）。花火・お月見・中洲・お正月の近くでの見え方（撮影していない）。行事を本来の地区へ移すこと。
 - **人間が Play で見る 5 項目**: (1) 夜（19 時以降）に天神と博多駅のビルの窓がまばらに光り、昼は見えない。(2) 窓の灯りが壁から浮いて見えない・ちらつかない。(3) 8 月の夜に、浜から花火が見える（昼は見えない）。(4) 年末年始に門のわきの門松が通り道をふさがない。(5) スマホの夜で重くなっていない。
 
