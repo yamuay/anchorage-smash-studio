@@ -13,6 +13,7 @@
 import json
 import math
 import os
+import random
 import sys
 
 import shapely
@@ -169,6 +170,61 @@ def signals(cw_spots, carriage):
     return out
 
 
+# 屋根のある商店街（地区ごとに手で置く中心の線）。天神は、大通りの東の、歩行者だけの通り（PLATEAU の道路の面のボロノイの中心の線から取った）
+ARCADES = {
+    "tenjin": [(17.2, 125.8), (18.7, 109.4), (19.8, 106.2), (19.1, 103.8), (20.4, 77.4)],
+}
+ARCADE_STEP = 3.0  # 屋根の骨の間かく
+
+
+def arcade(roads, line_pts):
+    """中心の線を ARCADE_STEP ごとに区切り、その点の道の半分の幅（ふちまでの近さ）をつける。戻り値 = [[x, z, 半分の幅], ...]"""
+    if not line_pts:
+        return []
+    line = LineString(line_pts)
+    out = []
+    n = max(2, int(line.length / ARCADE_STEP))
+    for i in range(n + 1):
+        q = line.interpolate(i / n, normalized=True)
+        hw = max(1.2, min(2.6, roads.boundary.distance(q)))
+        out.append([round(q.x, 3), round(q.y, 3), round(hw, 3)])
+    return out
+
+
+def shop_signs(roads, carriage, cw, arcade_line, rnd):
+    """1 階の看板の帯（文字なし）: 建物のかべ（道路の面のふち）のうち、車道か商店街に近い所に、色の板をならべる。
+    戻り値 = [[x, z, 道へ向く nx, nz, 幅, 色の番号, 種類（0 = 1 階の帯・1 = たての看板）], ...]"""
+    out = []
+    near_line = LineString(arcade_line) if arcade_line else None
+    box = shapely.MultiPoint([p for q in cw for p in q]).convex_hull.buffer(1.0) if cw else None
+    for ring in [roads.exterior] + list(roads.interiors):
+        d = 1.0
+        k = 0
+        while d < ring.length - 1.0:
+            q = ring.interpolate(d)
+            close = carriage.distance(q) < 3.2 or (near_line is not None and near_line.distance(q) < 3.0)
+            x0, z0, x1, z1 = roads.bounds
+            on_edge = min(q.x - x0, x1 - q.x, q.y - z0, z1 - q.y) < 0.8  # 範囲の切り口（建物ではない）
+            p0, p1 = ring.interpolate(max(0, d - 1.4)), ring.interpolate(min(ring.length, d + 1.4))
+            straight = abs(q.distance(p0) + q.distance(p1) - p0.distance(p1)) < 0.05  # かどでない
+            if close and straight and not on_edge and (box is None or not box.contains(q)):
+                a, b = ring.interpolate(max(0, d - 0.4)), ring.interpolate(min(ring.length, d + 0.4))
+                tx, tz = b.x - a.x, b.y - a.y
+                tl = math.hypot(tx, tz) or 1
+                nx, nz = -tz / tl, tx / tl
+                if not roads.buffer(0.01).contains(Point(q.x + nx * 0.3, q.y + nz * 0.3)):
+                    nx, nz = -nx, -nz
+                w = rnd.choice((2.2, 2.6, 3.0))
+                # たての看板は、頭の上（高さ 5.4 から）につき出す。商店街の屋根の下には置かない
+                vertical = k % 4 == 3 and (near_line is None or near_line.distance(q) > 3.5)
+                out.append([round(q.x, 3), round(q.y, 3), round(nx, 4), round(nz, 4), w, rnd.randrange(8), 1 if vertical else 0])
+                k += 1
+                d += w + 0.5
+            else:
+                d += 1.0
+    return out
+
+
 def keep_dashes(ds, carriage, cw):
     """交差点の中（横断歩道でかこまれた所）と、車道のふちに近すぎる点線（道のはしの、枝分かれのくず）を外す"""
     box = shapely.MultiPoint([p for q in cw for p in q]).convex_hull if cw else None
@@ -218,12 +274,14 @@ def main(area):
         "crosswalks": cw,
         "lamps": street_lamps(carriage, shapely.MultiPoint([p for q in cw for p in q]).convex_hull.buffer(2.5) if cw else None),
         "signals": signals(CROSSWALKS.get(area, []), carriage),
+        "arcade": arcade(roads, ARCADES.get(area, [])),
+        "shop_signs": shop_signs(roads, carriage, cw, ARCADES.get(area, []), random.Random(20261126)),
         "areas": {"roads": round(roads.area, 1), "carriage": round(carriage.area, 1), "sidewalk": round(sidewalk.area, 1)},
     }
     out = os.path.join(DESIGN, "streets_%s.json" % area)
     json.dump(data, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     preview(area, data, roads)
-    print(area, data["areas"], "tris", len(data["carriage"]), len(data["sidewalk"]), "dashes", len(data["dashes"]), "crosswalks", len(cw), "curbs", len(curbs), "lamps", len(data["lamps"]), "signals", len(data["signals"]))
+    print(area, data["areas"], "tris", len(data["carriage"]), len(data["sidewalk"]), "dashes", len(data["dashes"]), "crosswalks", len(cw), "curbs", len(curbs), "lamps", len(data["lamps"]), "signals", len(data["signals"]), "arcade", len(data["arcade"]), "shop_signs", len(data["shop_signs"]))
 
 
 def preview(area, data, roads):
@@ -248,6 +306,11 @@ def preview(area, data, roads):
         d.polygon([P(*p) for p in q], fill=(250, 250, 250))
     for x, z in data["lamps"]:
         d.ellipse([P(x, z)[0] - 3, P(x, z)[1] - 3, P(x, z)[0] + 3, P(x, z)[1] + 3], fill=(255, 210, 80))
+    for x, z, nx, nz, w, c, k in data["shop_signs"]:
+        tx, tz = -nz, nx
+        d.line([P(x - tx * w / 2, z - tz * w / 2), P(x + tx * w / 2, z + tz * w / 2)], fill=[(230, 60, 60), (250, 200, 50), (60, 140, 230), (60, 180, 100), (250, 140, 40), (240, 240, 240), (200, 80, 200), (40, 190, 200)][c], width=3)
+    for x, z, hw in data["arcade"]:
+        d.ellipse([P(x, z)[0] - hw * 8, P(x, z)[1] - hw * 8, P(x, z)[0] + hw * 8, P(x, z)[1] + hw * 8], outline=(120, 200, 255))
     for x, z, _, _ in data["signals"]:
         d.rectangle([P(x, z)[0] - 4, P(x, z)[1] - 4, P(x, z)[0] + 4, P(x, z)[1] + 4], fill=(60, 220, 120))
     img.save(os.path.join(DESIGN, "streets_%s_preview.png" % area))
