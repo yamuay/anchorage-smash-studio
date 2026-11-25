@@ -66,9 +66,24 @@ Config.WORLD_CLOCK = {
 	-- 屋台のちょうちんの光（広場の屋台 3 つ・街の座標 { x, 高さ, z }）。影なし
 	LANTERNS = { color = Color3.fromRGB(255, 170, 110), range = 16, brightness = 1.4, points = { { -21.1, 2.6, 23.6 }, { -14.1, 2.6, 23.6 }, { -7.1, 2.6, 23.6 } } },
 	-- 季節の行事（from〜to は { 月, 日 }・日本の時間）。飾りは TownEvents がコードの部品で作る（実在の団体の名前・紋・ロゴは出さない）。
-	-- 山笠: 6 月 1 日〜7 月 15 日（オーナーの指示「6 月〜7 月前半」）。kazari = 飾り山・kaki = 舁き山・sign = 看板の位置（街の座標 { x, z }）
+	-- 一覧と、時期の確かさ（例年の日どり・今年の公式の日程とは照らし合わせていない）は docs/proposals/FUKUOKA_EVENTS_2026-11-25.md。
+	-- spot = 行事の場所のまん中・sign = 看板の位置（街の座標 { x, z }）。広場の A = 港のタワーのとなり (-24, 14.5)・B = 魚の市場のとなり (31, 21)。
+	-- 同じ日に重なる行事は、A と B に分ける。enabled = false で出さない
+	EVENT_MAX = 3, -- 同じ日に出す行事の数の上限
+	EVENT_PART_MAX = 60, -- 1 つの行事の部品の上限（こえたら warn。山笠は飾り山と舁き山で 56）
 	EVENTS = {
+		{ id = "tamaseseri", from = { 1, 3 }, to = { 1, 3 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "玉せせり" },
+		{ id = "ebisu", from = { 1, 8 }, to = { 1, 11 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "十日えびす" },
+		{ id = "setsubun", from = { 2, 1 }, to = { 2, 3 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "せつぶん" },
+		{ id = "sakura", from = { 3, 25 }, to = { 4, 7 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "さくらまつり" },
+		{ id = "dontaku", from = { 5, 1 }, to = { 5, 5 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "どんたく" },
+		-- 山笠: 6 月 1 日〜7 月 15 日（オーナーの指示「6 月〜7 月前半」）。kazari = 飾り山・kaki = 舁き山
 		{ id = "yamakasa", from = { 6, 1 }, to = { 7, 15 }, kazari = { -24, 14.5 }, kaki = { -24, 7 }, sign = { -24, 19.2 }, text = "やまかさ の かざり山" },
+		{ id = "hojoya", from = { 9, 12 }, to = { 9, 18 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "ほうじょうや" },
+		{ id = "tomyo", from = { 10, 15 }, to = { 10, 25 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "とうみょう" },
+		{ id = "okunchi", from = { 10, 23 }, to = { 10, 24 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "おくんち" },
+		{ id = "sumo", from = { 11, 8 }, to = { 11, 22 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "すもうの 九州場所" },
+		{ id = "christmas", from = { 11, 15 }, to = { 12, 25 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "クリスマス" },
 	},
 	-- 確かめ用（ふだんは空）。例: { phase = "night" }・{ month = 6, day = 20 }・{ hour = 7 }
 	FORCE = {},
