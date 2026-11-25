@@ -31,7 +31,20 @@ assert(town, "FukuokaTown が無い")
 local visual = town:FindFirstChild("Visual")
 assert(visual, "FukuokaTown.Visual が無い（Config.FUKUOKA_TOWN.USE_MESHES と Assets.FukuokaTown を確かめる）")
 
--- 見た目: Visual の本体のメッシュ（ガラスの重ね板 *_Glass_* は除く）。形に当たるものだけ
+-- 当たり: 街の中の CanCollide の部品（街の外周の見えない壁・水は除く）。TOWN-009: Visual の中のぶつかる部品（くり返し部品の
+-- Config.FUKUOKA_TOWN.PROPS.SOLID: 自販機・バス停・木の幹）も入れる。見た目の CanQuery を変える「前」に決める（PR #76 の Codex の指摘）
+local colliders = {}
+for _, child in ipairs(town:GetChildren()) do
+	if child.Name ~= "Barriers" then
+		for _, d in ipairs(child:GetDescendants()) do
+			if d:IsA("BasePart") and d.CanCollide and d.CanQuery and d.Name ~= "Seabed" then
+				table.insert(colliders, d)
+			end
+		end
+	end
+end
+
+-- 見た目: Visual の本体のメッシュ（ガラスの重ね板 *_Glass_* は除く）。形に当たるものだけ（ぶつかる部品は、見た目と当たりの両方に入る＝ずれにならない）
 local visuals, skipped, restore = {}, {}, {}
 for _, d in ipairs(visual:GetDescendants()) do
 	if d:IsA("MeshPart") and not string.find(d.Name, "_Glass_") then
@@ -41,18 +54,6 @@ for _, d in ipairs(visual:GetDescendants()) do
 			d.CanQuery = true
 		else
 			table.insert(skipped, d.Name)
-		end
-	end
-end
-
--- 当たり: 街の中の CanCollide の部品（見た目・街の外周の見えない壁・水は除く）
-local colliders = {}
-for _, child in ipairs(town:GetChildren()) do
-	if child ~= visual and child.Name ~= "Barriers" then
-		for _, d in ipairs(child:GetDescendants()) do
-			if d:IsA("BasePart") and d.CanCollide and d.CanQuery and d.Name ~= "Seabed" then
-				table.insert(colliders, d)
-			end
 		end
 	end
 end

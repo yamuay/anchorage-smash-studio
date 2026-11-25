@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("TenjinLayout")) -- TOWN-003: 天神の建物の配置（Blender と同じ表）
 local Plateau = require(Shared:WaitForChild("PlateauLayout")) -- TOWN-003: 博多駅・百道の PLATEAU の建物（範囲と当たりの箱）
 local Homan = require(Shared:WaitForChild("HomanShape")) -- TOWN-003: 宝満山の段々の形（国土地理院の標高タイルの等高線）
+local Config = require(Shared:WaitForChild("Config")) -- TOWN-009: くり返し部品の設定（天神の並木を TownProps に一本化するか）
 
 local rgb = TownKit.rgb
 
@@ -195,9 +196,15 @@ function FukuokaAreas.tenjin(K, parent, text, rng)
 	skipFill(rng, 42, 62, 56, 70)
 	skipFill(rng, -46, -34, 76, 98)
 	-- 大通り（渡辺通り）の並木
-	-- 渡辺通りの並木（建物とぶつからない所だけ）
+	-- 渡辺通りの並木（建物とぶつからない所だけ）。TOWN-009: Blender の見た目の街で、くり返し部品（TownProps）が天神に木を置くときは、
+	-- ここの木（見た目の街では、見えない幹の当たりだけが残る）を作らない。当たりは TownProps の木の幹に一本化する（PR #76 の Codex の指摘）
+	local props = Config.FUKUOKA_TOWN.PROPS
+	local propTrees = K.meshMode and props ~= nil and props.ENABLED == true and table.find(props.AREAS or {}, "tenjin") ~= nil
 	local tx = Layout.trees_x
 	for z = 54, 140, 14 do
+		if propTrees then
+			break
+		end
 		for _, x in ipairs({ -tx, tx }) do
 			if not FukuokaAreas.inTenjinBuilding(x, z, 1.2) and not (z > 96 and z < 112) then
 				K.tree(parent, x, z, "round", 0.9)

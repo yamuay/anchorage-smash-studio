@@ -865,7 +865,7 @@
       "id": "AST-TOWN-009-props",
       "feature_id": "TOWN-009",
       "path": "meshes/town/town_props.fbx",
-      "tri_count": 1594,
+      "tri_count": 1650,
       "mesh_count": 11,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・字なし）",
@@ -873,7 +873,8 @@
         "generator": "blender/build_town_props.py（種類ごとの三角形は design/town_props_meta.json）"
       },
       "collision": "none",
-      "roblox_asset_id": "rbxassetid://88634142467144",
+      "upload_history_v2": "2026-11-26 v2: 木の葉の下のはしを高さ約 4.9 に上げた（PR #76 の当たりの点検）。前の版: rbxassetid://88634142467144",
+      "roblox_asset_id": "rbxassetid://116694381262400",
       "roblox_asset_type": "Model",
       "origin": "部品の足もとのまん中（Origin_Marker_Props の箱）",
       "notes": "街のくり返し部品 8 種（木 3 種（幹と葉の 2 メッシュ・葉は Season_Maple_* で季節の色）・自販機・自転車・バス停・ガードレール・マンホール）。置く場所は src/shared/TownPropsLayout.json（blender/gen_props.py）。Studio で assets/studio/build_town_props.luau が ReplicatedStorage.Assets.TownProps を組み立て、実行時は src/server/TownProps.luau が置く。2026-11-26 アップロード（オーナーの依頼 07:39 JST・上限は 07:56 JST「おすすめで進めて」）・place r197"

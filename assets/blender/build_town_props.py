@@ -36,20 +36,22 @@ def P(name):
 
 
 def prop_tree(kind):
+    """街路樹。葉の下のはしを高さ約 4.9（キャラクターの頭（約 5）の上）にして、歩道を歩く体が葉にめりこまないようにした
+    （当たりの点検で、高さ 1.4 から葉があると、胸の高さで入りこめる所がふえた・2026-11-26）。幹だけぶつかる（Config.FUKUOKA_TOWN.PROPS.SOLID）"""
     trunk, leaves = P("Prop_%s" % kind), P("Season_Maple_Prop_%s" % kind)
     if kind == "tree_a":  # まるい木
-        frustum(trunk, 0, 0, 0.14, 1.7, 0.13, 0.1, TRUNK, seg=5)
-        for (x, y, z, r) in ((0, 2.35, 0, 0.95), (0.45, 2.0, 0.2, 0.62), (-0.4, 2.05, -0.25, 0.6)):
+        frustum(trunk, 0, 0, 0.14, 5.2, 0.17, 0.11, TRUNK, seg=5)
+        for (x, y, z, r) in ((0, 6.0, 0, 1.15), (0.55, 5.65, 0.25, 0.75), (-0.5, 5.7, -0.3, 0.72)):
             sphere(leaves, x, y, z, r, r * 0.85, r, LEAF, seg=7, rings=5, jitter=0.08, seed=int(x * 10 + 3))
     elif kind == "tree_b":  # 背の高いたまご形（けやき）
-        frustum(trunk, 0, 0, 0.14, 2.0, 0.12, 0.09, TRUNK, seg=5)
-        sphere(leaves, 0, 2.9, 0, 0.75, 1.35, 0.75, LEAF, seg=7, rings=6, jitter=0.07, seed=5)
-        sphere(leaves, 0.25, 2.2, -0.15, 0.55, 0.6, 0.55, LEAF, seg=6, rings=4, jitter=0.07, seed=6)
+        frustum(trunk, 0, 0, 0.14, 5.0, 0.16, 0.1, TRUNK, seg=5)
+        sphere(leaves, 0, 6.35, 0, 0.9, 1.45, 0.9, LEAF, seg=7, rings=6, jitter=0.07, seed=5)
+        sphere(leaves, 0.3, 5.6, -0.18, 0.62, 0.55, 0.62, LEAF, seg=6, rings=4, jitter=0.07, seed=6)
     else:  # 横に広い木
-        frustum(trunk, 0, 0, 0.14, 1.4, 0.14, 0.11, TRUNK, seg=5)
-        rod(trunk, (0, 1.2, 0), (0.45, 1.75, 0.1), 0.07, TRUNK, seg=4)
-        sphere(leaves, 0, 2.05, 0, 1.25, 0.62, 1.15, LEAF, seg=8, rings=5, jitter=0.07, seed=7)
-        sphere(leaves, 0.5, 2.3, 0.2, 0.7, 0.45, 0.7, LEAF, seg=6, rings=4, jitter=0.07, seed=8)
+        frustum(trunk, 0, 0, 0.14, 4.9, 0.18, 0.12, TRUNK, seg=5)
+        rod(trunk, (0, 4.4, 0), (0.55, 5.2, 0.12), 0.08, TRUNK, seg=4)
+        sphere(leaves, 0, 5.55, 0, 1.45, 0.65, 1.35, LEAF, seg=8, rings=5, jitter=0.07, seed=7)
+        sphere(leaves, 0.6, 5.85, 0.25, 0.8, 0.45, 0.8, LEAF, seg=6, rings=4, jitter=0.07, seed=8)
     return [trunk, leaves]
 
 

@@ -7,12 +7,12 @@
 -- 部品の名前: Prop_<種類>（本体）・Season_Maple_Prop_<種類>（木の葉・白に近い色で、WorldClockService が季節の色をかける）。
 -- 向き: 街のメッシュと同じく、取り込んだ FBX は上下の軸のまわりに 180 度回っているので戻す（assets/studio/build_fukuoka_town.luau と同じ）。
 -- Model の基準点（WorldPivot）= 部品の足もとのまん中（原点の目印）。実行時は TownProps.luau が、表の場所へ PivotTo で置く。
--- RenderFidelity = Automatic（遠くで自動に粗くなる・スクリプトからは変えられないので、ここで決める）。当たりなし。
+-- RenderFidelity = Automatic（遠くで自動に粗くなる・スクリプトからは変えられないので、ここで決める）。当たりの形は Box。ぶつかるかどうかは、実行時に TownProps.luau が Config.FUKUOKA_TOWN.PROPS.SOLID で決める。
 
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ASSET_ID = 88634142467144 -- v1（2026-11-26・木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
+local ASSET_ID = 116694381262400 -- v2（2026-11-26・木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
 local ATLAS_ID = "rbxassetid://88562027510943" -- 街の質感の画像（頂点カラー × 画像。部品は白い所を指すので、色は頂点カラーのまま）
 local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole" }
 local NO_SHADOW = { manhole = true }
