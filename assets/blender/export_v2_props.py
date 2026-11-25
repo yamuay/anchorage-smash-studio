@@ -146,6 +146,31 @@ def add_cyl_uv(ob):
     me.update()
 
 
+# 箱の形の UV（面の向きごとに、まっすぐ投げる）を付ける物。BOX_UV_SCALE = 画像 1 枚ぶんの大きさ（m）
+BOX_UV = [r"^Ring_Pad_"]
+BOX_UV_SCALE = 0.8
+
+
+def add_box_uv(ob):
+    me = ob.data
+    if not any(re.search(pt, re.sub(r"\.\d+$", "", ob.name)) for pt in BOX_UV):
+        return
+    uv = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    for poly in me.polygons:
+        n = poly.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            if ax == 2:  # 上・下の面
+                u, v = co.x, co.y
+            elif ax == 0:  # 東・西の面: 横 = y・縦 = 高さ
+                u, v = co.y, co.z
+            else:  # 南・北の面: 横 = x・縦 = 高さ
+                u, v = co.x, co.z
+            uv.data[li].uv = (u / BOX_UV_SCALE, v / BOX_UV_SCALE)
+    me.update()
+
+
 def merged(name, objects):
     bm = bmesh.new()
     for o in objects:
@@ -180,6 +205,7 @@ def export(coll_name):
             tmp.objects.link(ob)
             round_mesh(ob)
             add_cyl_uv(ob)
+            add_box_uv(ob)
             made.append(ob)
     assert not left, [o.name for o in left]
     # 元のコレクションは原点に置いてあるが、ビューレイヤーから外してあるので matrix_world を自分で使った（merged）

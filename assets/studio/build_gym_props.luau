@@ -15,7 +15,7 @@ local ASSET_IDS = {
 	-- v1: ring 115520004604370・sandbag 129772481330280・sandbag_frame 138456521644235
 	-- v3（2026-11-25・TOWN-007 段階 2。書き出すときに角を丸め、面をなめらかにした。大きさと位置は v2 と同じ）。
 	-- v2: ring 122983030498670・sandbag 78818674545347・sandbag_frame 111372389249372
-	ring = 94279634743637,
+	ring = 74434425900679, -- v4（2026-11-25・TOWN-007 段階 4。コーナーパッドに箱の形の UV を付けた。形は v3 と同じ）。v3: 94279634743637
 	sandbag = 103640874232610, -- v4（2026-11-25・TOWN-007 段階 4。Bag に、つつの形の UV を付けた。形は v3 と同じ）。v3: 70791897551547
 	sandbag_frame = 100917843386351,
 	wall_rack = 100182578764792,
@@ -76,6 +76,10 @@ local RULES = {
 -- assets/blender/gen_gym_textures.py → assets/textures/gym/）。当てる部品は、頂点カラーを使っていないこと・UV があること
 local SURFACES = {
 	Bag = { "rbxassetid://84664456821065", "rbxassetid://70585456720236", "rbxassetid://131841474840476" }, -- サンドバッグの革（色 v2）
+	-- コーナーパッドのビニールレザー（白に近い画像。4 つ目 = true のとき、部品の色を SurfaceAppearance.Color にかける＝赤・青・白）
+	Ring_Pad_Red = { "rbxassetid://130629730644510", "rbxassetid://119351596380672", "rbxassetid://91437102874965", true },
+	Ring_Pad_Blue = { "rbxassetid://130629730644510", "rbxassetid://119351596380672", "rbxassetid://91437102874965", true },
+	Ring_Pad_White = { "rbxassetid://130629730644510", "rbxassetid://119351596380672", "rbxassetid://91437102874965", true },
 }
 
 local function style(model)
@@ -103,6 +107,9 @@ local function style(model)
 			if surface and p:IsA("MeshPart") then
 				local sa = Instance.new("SurfaceAppearance")
 				sa.ColorMap, sa.NormalMap, sa.RoughnessMap = surface[1], surface[2], surface[3]
+				if surface[4] then
+					sa.Color = p.Color
+				end
 				sa.Parent = p
 			end
 		end

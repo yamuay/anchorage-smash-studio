@@ -82,5 +82,38 @@ def main():
     print("wrote", OUT, [os.path.getsize(os.path.join(OUT, f)) for f in ("color.png", "normal.png", "roughness.png")])
 
 
+def pad():
+    """コーナーパッド（ビニールレザーのクッション）。白に近い色で描き、Roblox で SurfaceAppearance.Color（赤・青・白）をかける。
+    上下左右がつながる（くり返して貼れる）。細かいしぼ・ゆるいへこみ・横のぬい目（4 本）"""
+    out = os.path.normpath(os.path.join(ROOT, "..", "textures", "gym", "RingPadV3"))
+    os.makedirs(out, exist_ok=True)
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    g = rng.random((S, S))
+    g = blur_wrap(g, 0.9)
+    g = (g - g.mean()) / max(1e-6, g.std())
+    puff = np.cos(yy * np.pi * 2 * 4) * 0.5 + 0.5  # ぬい目の間がふくらむ（0 = ぬい目・1 = ふくらみのてっぺん）
+    seam = np.exp(-((1 - puff) * 0 + (np.abs(((yy * 4) % 1.0) - 0.5) - 0.5) ** 2) / 0.0006)
+    stitch = np.exp(-((np.abs(((yy * 4) % 1.0) - 0.5) - 0.46) ** 2) / 0.00008) * (np.sin(xx * np.pi * 2 * 48) > 0.2)
+    soft = noise(8, 8.0) - 0.5
+    col = np.ones((S, S, 3)) * 232.0
+    col += g[..., None] * 3.0
+    col -= (1 - puff)[..., None] * 16.0
+    col -= seam[..., None] * 40.0
+    col += stitch[..., None] * 14.0
+    col += soft[..., None] * 10.0
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(os.path.join(out, "color.png"))
+    h = puff * 0.5 + g * 0.006 + soft * 0.06 - seam * 0.08 + stitch * 0.03
+    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 10.0
+    dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * 10.0
+    nx, ny, nz = -dx, dy, np.ones_like(dx)
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    nrm = np.stack([nx / ln * 0.5 + 0.5, ny / ln * 0.5 + 0.5, nz / ln * 0.5 + 0.5], axis=-1)
+    Image.fromarray(np.clip(nrm * 255, 0, 255).astype(np.uint8)).save(os.path.join(out, "normal.png"))
+    rough = 0.38 + g * 0.03 + seam * 0.35 + (1 - puff) * 0.1
+    Image.fromarray((np.clip(rough, 0.05, 1) * 255).astype(np.uint8)).convert("RGB").save(os.path.join(out, "roughness.png"))
+    print("wrote", out, [os.path.getsize(os.path.join(out, f)) for f in ("color.png", "normal.png", "roughness.png")])
+
+
 if __name__ == "__main__":
     main()
+    pad()
