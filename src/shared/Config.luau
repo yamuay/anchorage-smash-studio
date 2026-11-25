@@ -339,6 +339,25 @@ Config.FUKUOKA_TOWN = {
 			{ id = "Far_2", x = -236, y = 0, z = -212, sx = 116, sy = 14, sz = 44, color = { 118, 146, 152 } },
 		},
 	},
+	-- INTL-001: きめポーズ写真の場所（磨きこみ案の 6 番・オーナー 2026-11-25 22:16 JST「4から先を作って」）。見た目とカメラだけ。
+	-- 百道の浜の上の丸い台。立つと、カメラが「海・海のタワー・浜の鳥居」が入る向きに動き、キャラがカメラの方を向く。台を出るといつものカメラにもどる。
+	-- 写真（スクリーンショット）をとるのはプレイヤー自身（このゲームは画面をとらない・保存しない・送らない）。試合のカメラ（S5）とは別（街だけ）。
+	-- 座標は街の座標（TownKit）: x = 扉を出て右が＋・z = 扉から前へが＋。CAMERA と LOOK は y も街の高さ
+	PHOTO = {
+		ENABLED = true, -- false で、台・鳥居・看板を作らず、カメラも動かさない
+		SPOT = { x = 121, z = 7 }, -- 台の中心（浜の砂の上・ヤシ〔x 108・150〕と百道の看板〔z 15〕の間）
+		RADIUS = 1.8, -- 台の半径。この中に立つと写真のカメラになる
+		CAMERA = { x = 112, y = 4.5, z = 11 }, -- カメラの位置（浜の陸の側・ヤシから 5 studs はなす）
+		LOOK = { x = 136, y = 5.5, z = 10 }, -- カメラが見る点（右に海と鳥居・左に海のタワー）
+		TORII = { x = 129, z = 2, width = 5, height = 6, color = { 214, 64, 52 } }, -- 浜の鳥居（波打ちぎわ・カメラに正面を向ける）
+		SIGN = { x = 121, z = 9.6, w = 4.4, h = 1.3, yTop = 3.4 }, -- 台の後ろの小さな看板
+		SIGN_TEXT = "きめポーズ  PHOTO SPOT",
+		CAMERA_SECONDS = 0.6, -- カメラが写真の向きへ動く秒
+		TEXT = {
+			title = "きめポーズの場所", -- 台に立ったとき、画面の上に出す
+			hint = "「技」から ポーズを えらぼう",
+		},
+	},
 	-- TOWN-002: 街ではリングなしで戦える（オーナーの指示 2026-11-23）。技・ゲージ・ふっとびは §8-SMASH のまま（凍結値は変えない）。
 	-- リングアウトの代わりに、強く「ふっとばされた」回数が OUTS になったらモンコンが外れる。ジムの試合（180 秒）とは別で、人数にも数えない
 	STREET = {
@@ -407,6 +426,40 @@ Config.FRIENDS = {
 	button = "友だちをよぶ", -- 右上の小さなボタン
 	cannot = "今は友だちをよべないよ", -- Roblox の設定などで、さそえないとき
 	INTERVAL = 3, -- 連打しても 3 秒に 1 回だけ開く
+}
+
+-- INTL-001: 海外の人向けの表示（磨きこみ案の 6 番）。技の名前とかけ声に、ローマ字と短い英語を小さく足す。
+-- 出すのは Roblox の言語の設定が日本語でない人だけ（SHOW = "auto"）。日本の子の画面は今までどおり。見た目だけ（強さ・保存・通信は変えない）。
+-- かけ声の英語は、かけ声の文（TownDistricts・Claude の案で確定待ち）に合わせた Claude の案。文が決まったら、ここも合わせて直す
+Config.INTL = {
+	ENABLED = true,
+	SHOW = "auto", -- "auto" = 日本語でない人だけ・"always" = みんな・"never" = 出さない
+	MOVES = {
+		jab = "Jab",
+		straight = "Straight",
+		hook = "Hook",
+		uppercut = "Uppercut",
+		lowKick = "Low kick",
+		middleKick = "Middle kick",
+		teep = "Mae-geri (front kick)",
+		knee = "Hiza-geri (knee)",
+		highKick = "High kick",
+		bow = "Rei (bow)",
+		guts = "Guts pose",
+		clap = "Hakushu (clap)",
+	},
+	-- 地区の id → かけ声のローマ字と意味（TownDistricts の id と同じ）
+	CALLS = {
+		d_tenjin = "Tenjin midoru, yoka-bai! = Nice middle kick!",
+		d_hakata = "Hakata sutoreeto, yoka ne! = Good straight!",
+		d_west = "Momochi mae-geri, sugoka! = Awesome front kick!",
+		d_dazaifu = "Homanzan haikikku, takaka! = So high!",
+	},
+	TEXT = {
+		ringout = "Ring out!",
+		found = "New town call!",
+		photo = "Photo spot! Pick a pose from 「技」 (Moves)",
+	},
 }
 
 -- BADGE-001: Roblox 公式のバッジ（FR-3.1）。勝ち負けに関係しない記念だけ。IDS は Creator Hub で作ったバッジの番号。
