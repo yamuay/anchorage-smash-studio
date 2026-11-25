@@ -1,6 +1,6 @@
 -- INTL-001: きめポーズ写真の場所（磨きこみ案の 6 番）。百道の浜に、丸い台・浜の鳥居・小さな看板を置く（コードの部品だけ・アップロードなし）。
 -- 台に立ったときのカメラは、クライアント（PhotoSpot）が動かす。サーバーは位置を Workspace の属性で教えるだけ
--- （PhotoSpot・PhotoCamera・PhotoLook・PhotoRadius）。だれが立っているかは数えない・保存しない・送らない。
+-- （PhotoSpot・PhotoCamera・PhotoFrame1〜N・PhotoRadius）。だれが立っているかは数えない・保存しない・送らない。
 -- 実在の神社の名前や印は入れない（形だけの赤い鳥居）。看板の字は Config.FUKUOKA_TOWN.PHOTO.SIGN_TEXT だけ。
 -- 座標は街の座標（TownKit）。FukuokaTown.build が、行事の飾りのあとに呼ぶ。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,7 +44,9 @@ function TownPhotoSpot.build(K, parent)
 	-- クライアントへ位置を教える（Roblox の座標）
 	Workspace:SetAttribute("PhotoSpot", K.w(s.x, 0.2, s.z))
 	Workspace:SetAttribute("PhotoCamera", K.w(P.CAMERA.x, P.CAMERA.y, P.CAMERA.z))
-	Workspace:SetAttribute("PhotoLook", K.w(P.LOOK.x, P.LOOK.y, P.LOOK.z))
+	for i, f in ipairs(P.FRAME) do
+		Workspace:SetAttribute("PhotoFrame" .. i, K.w(f.x, f.y, f.z)) -- 1 枚に入れたい点（クライアントが向きと画角を決める）
+	end
 	Workspace:SetAttribute("PhotoRadius", P.RADIUS)
 	return parent
 end
