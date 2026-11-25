@@ -46,6 +46,16 @@ local function applyMaterial(part)
 			part.Material = rule.material
 			part.MaterialVariant = rule.variant or ""
 			part.CustomPhysicalProperties = physics
+			-- GYM-104: 色・つや・すけ具合の上書き（見た目だけ）
+			if rule.color then
+				part.Color = Color3.fromRGB(rule.color[1], rule.color[2], rule.color[3])
+			end
+			if rule.reflectance then
+				part.Reflectance = rule.reflectance
+			end
+			if rule.transparency then
+				part.Transparency = rule.transparency
+			end
 			return
 		end
 	end

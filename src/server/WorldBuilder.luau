@@ -13,6 +13,7 @@ local GymShell = require(script.Parent.GymShell)
 local GymProps = require(script.Parent.GymProps)
 local GymLights = require(script.Parent.GymLights)
 local GymArena = require(script.Parent.GymArena)
+local GymDecor = require(script.Parent.GymDecor) -- GYM-104
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
 local Arena = require(Shared.Arena)
@@ -189,6 +190,9 @@ function WorldBuilder.build()
 		Workspace:SetAttribute("GymPropsMissing", props == nil)
 		GymLights.build(root) -- GYM-003: レール・スポット（見た目）＋実光源 8 灯
 		GymArena.build(root, props) -- GYM-005: モンコン台・サンドバッグの遊び・リングの印
+		if Config.GYM_PLAN.DECOR ~= false then
+			GymDecor.build(root, props) -- GYM-104: 作り込みの部品（見た目だけ・当たりなし）
+		end
 		if planPrimary then
 			buildClusterBoards(root, true) -- 保護者向けの看板（FR-1.3）と通報の案内（FR-4.3）は、出現場所のそばに必要
 			-- TOWN-001: ジムの外の福岡の街（窓側の扉を開けて、その先に置く）。見た目と当たりだけ

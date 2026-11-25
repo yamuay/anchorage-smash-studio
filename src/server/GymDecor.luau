@@ -1,0 +1,293 @@
+-- GYM-104: ジムの作り込み（見た目だけ）。壁の縦の目地・巾木・棚のグローブとミット・時計・ラウンドタイマー・観葉植物・給水機・
+-- ストレッチのマット・リングのエプロンの帯を、コードの部品で足す（新しい素材のアップロードなし・docs/proposals/QUALITY_PASS_2026-11-25.md）。
+-- 決まり: ここで足す部品はすべて「当たりなし・レイに当たらない・影なし」。試合・ふっとび・リングアウトの判定に関係しない。
+--   リングのマットの上と、リングから届く範囲には何も置かない（戦う場所は無地のまま・2026-11-23 オーナー承認の折衷案）。
+-- 座標: Roblox 位置 = ORIGIN + GymPlan.planVector(X, 高さ, Y)（X=東・Y=南・水平は √2 倍）。小物の大きさは人の大きさのまま（倍率なし）。
+-- Config.GYM_PLAN.ENABLED かつ Config.GYM_PLAN.DECOR ~= false のとき、WorldBuilder が GymArena のあとに呼ぶ。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local GymPlan = require(Shared.GymPlan)
+
+local MPS = GymPlan.METERS_PER_STUD
+local H = GymPlan.HEIGHTS
+local S = GymPlan.PLAN_SCALE
+local D = GymPlan.DECOR
+
+local GymDecor = {}
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function shade(t, k)
+	return Color3.fromRGB(math.floor(t[1] * k), math.floor(t[2] * k), math.floor(t[3] * k))
+end
+
+-- 見た目だけの部品（当たりなし・レイに当たらない・影なし）
+local function deco(parent, name, size, cf, color, material, shape)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Massless = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+-- 円柱を鉛直に立てる（Roblox の円柱は軸が X）
+local function upright(pos)
+	return CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+end
+
+-- 壁の縦の目地（図面のパースの壁の縦線）。壁の面から 6mm だけ出る細い板を、実物の寸法で等間隔に並べる
+local function buildSeams(ctx, folder)
+	local color = shade(GymPlan.COLORS.wall, D.seam.shade)
+	local h0, h1 = H.baseboard, H.gym
+	local n = 0
+	for _, run in ipairs(D.seam.runs) do
+		-- run: 壁の面（axis = "x" なら X=at の面で Y が from〜to・"y" なら Y=at の面で X が from〜to）。out = 部屋の中へ向かう向き（+1 / -1）
+		local len = (run.to - run.from) * S -- 実際の長さ（m）
+		local count = math.floor(len / D.seam.pitch)
+		for i = 1, count do
+			local along = run.from + (i * D.seam.pitch) / S -- 図面座標
+			local skip = false
+			for _, gap in ipairs(run.skip or {}) do
+				if along > gap[1] and along < gap[2] then
+					skip = true
+					break
+				end
+			end
+			if not skip then
+				n += 1
+				local off = run.out * D.seam.depth / 2 / MPS
+				if run.axis == "x" then
+					local pos = ctx.pos(run.at, (h0 + h1) / 2, along) + Vector3.new(off, 0, 0)
+					deco(folder, "WallSeam", Vector3.new(D.seam.depth, h1 - h0, D.seam.width) / MPS, CFrame.new(pos), color)
+				else
+					local pos = ctx.pos(along, (h0 + h1) / 2, run.at) + Vector3.new(0, 0, off)
+					deco(folder, "WallSeam", Vector3.new(D.seam.width, h1 - h0, D.seam.depth) / MPS, CFrame.new(pos), color)
+				end
+			end
+		end
+	end
+	return n
+end
+
+-- 巾木（GymShell は西と東の一部だけ）。正面の壁の内側と、更衣室の仕切りの北の面に足す
+local function buildBaseboards(ctx, folder)
+	local color = rgb(GymPlan.COLORS.baseboard)
+	for i, b in ipairs(D.baseboards) do
+		local t = 0.02 / MPS
+		if b.axis == "x" then
+			local pos = ctx.pos(b.at, H.baseboard / 2, (b.from + b.to) / 2) + Vector3.new(b.out * t / 2, 0, 0)
+			deco(folder, "Baseboard_" .. i, Vector3.new(t, H.baseboard / MPS, (b.to - b.from) * S / MPS), CFrame.new(pos), color, Enum.Material.Wood)
+		else
+			local pos = ctx.pos((b.from + b.to) / 2, H.baseboard / 2, b.at) + Vector3.new(0, 0, b.out * t / 2)
+			deco(folder, "Baseboard_" .. i, Vector3.new((b.to - b.from) * S / MPS, H.baseboard / MPS, t), CFrame.new(pos), color, Enum.Material.Wood)
+		end
+	end
+end
+
+-- 西壁の棚（wall_rack）にグローブ（玉 2 つで 1 組）とキックミット（四角）を並べる。棚の段の高さはモデルの値（studs）
+local function buildRackGear(ctx, folder)
+	local R = D.rack
+	local base = ctx.pos(R.x, 0, R.y)
+	local colors = R.colors
+	local k = 0
+	for row, top in ipairs(R.shelfTops) do
+		for bay = 1, R.bays do
+			local z0 = -R.length / 2 + (bay - 1) * (R.length / R.bays)
+			local zc = z0 + R.length / R.bays / 2
+			k += 1
+			local kind = R.pattern[((row - 1) * R.bays + bay - 1) % #R.pattern + 1]
+			if kind == "gloves" then
+				local c = rgb(colors[k % #colors + 1])
+				for _, dz in ipairs({ -0.46, 0.46 }) do
+					deco(folder, "Glove", Vector3.new(0.78, 0.78, 0.78), CFrame.new(base + Vector3.new(0, top + 0.39, zc + dz)), c, Enum.Material.Leather, Enum.PartType.Ball)
+				end
+			elseif kind == "mitt" then
+				local c = rgb(colors[(k + 2) % #colors + 1])
+				deco(folder, "KickMitt", Vector3.new(0.6, 0.95, 1.7), CFrame.new(base + Vector3.new(0, top + 0.475, zc)), c, Enum.Material.Leather)
+			end
+			-- "empty" は空ける（全部うまっていると、のっぺりして見える）
+		end
+	end
+end
+
+-- 壁の時計（正面の壁の内側）とラウンドタイマー。針は止まっている（動かす処理は足さない）
+local function buildClock(ctx, folder)
+	local C = D.clock
+	local center = ctx.pos(C.x, C.h, C.y) + Vector3.new(0, 0, 0.12)
+	local face = CFrame.new(center) * CFrame.Angles(0, math.rad(90), 0) -- 円柱の軸（X）を南北に
+	deco(folder, "Clock_Rim", Vector3.new(0.14, C.size + 0.22, C.size + 0.22), face, Color3.fromRGB(36, 38, 42), Enum.Material.Metal, Enum.PartType.Cylinder)
+	deco(folder, "Clock_Face", Vector3.new(0.16, C.size, C.size), face, Color3.fromRGB(246, 244, 236), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	local front = center + Vector3.new(0, 0, 0.1)
+	-- 10 時 10 分（時計の見本の形）
+	deco(folder, "Clock_HandShort", Vector3.new(0.09, C.size * 0.28, 0.04), CFrame.new(front) * CFrame.Angles(0, 0, math.rad(-60)) * CFrame.new(0, C.size * 0.14, 0), Color3.fromRGB(30, 30, 34))
+	deco(folder, "Clock_HandLong", Vector3.new(0.07, C.size * 0.4, 0.04), CFrame.new(front) * CFrame.Angles(0, 0, math.rad(60)) * CFrame.new(0, C.size * 0.2, 0), Color3.fromRGB(30, 30, 34))
+
+	local T = D.timer
+	local tpos = ctx.pos(T.x, T.h, T.y) + Vector3.new(0, 0, 0.14)
+	deco(folder, "Timer_Box", Vector3.new(1.5, 0.75, 0.26), CFrame.new(tpos), Color3.fromRGB(40, 42, 46), Enum.Material.Metal)
+	local lamps = { { -0.45, { 232, 70, 60 } }, { 0, { 244, 200, 70 } }, { 0.45, { 80, 200, 110 } } }
+	for i, l in ipairs(lamps) do
+		deco(folder, "Timer_Lamp_" .. i, Vector3.new(0.06, 0.34, 0.34), CFrame.new(tpos + Vector3.new(l[1], 0, 0.14)) * CFrame.Angles(0, math.rad(90), 0), rgb(l[2]), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	end
+end
+
+-- 観葉植物（鉢・幹・葉 3 つ）
+local function buildPlants(ctx, folder)
+	for i, pl in ipairs(D.plants) do
+		local base = ctx.pos(pl[1], 0, pl[2])
+		local s = pl[3] or 1
+		deco(folder, "Plant_Pot_" .. i, Vector3.new(1.3 * s, 1.5 * s, 1.5 * s), upright(base + Vector3.new(0, 0.65 * s, 0)), Color3.fromRGB(232, 228, 218), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		deco(folder, "Plant_Trunk_" .. i, Vector3.new(2.2 * s, 0.22 * s, 0.22 * s), upright(base + Vector3.new(0, 2.3 * s, 0)), Color3.fromRGB(120, 92, 64), Enum.Material.Wood, Enum.PartType.Cylinder)
+		local leaves = { { 0, 3.9, 0, 2.3 }, { 0.75, 3.2, 0.35, 1.6 }, { -0.6, 3.3, -0.45, 1.7 } }
+		for j, lf in ipairs(leaves) do
+			local d = lf[4] * s
+			deco(folder, ("Plant_Leaf_%d_%d"):format(i, j), Vector3.new(d, d, d), CFrame.new(base + Vector3.new(lf[1] * s, lf[2] * s, lf[3] * s)), Color3.fromRGB(72 + j * 8, 138 + j * 6, 84), Enum.Material.Grass, Enum.PartType.Ball)
+		end
+	end
+end
+
+-- 給水機（白い箱と青いボトル）
+local function buildWater(ctx, folder)
+	local W = D.water
+	local base = ctx.pos(W.x, 0, W.y)
+	deco(folder, "Water_Body", Vector3.new(1.15, 3.4, 1.15), CFrame.new(base + Vector3.new(0, 1.7, 0)), Color3.fromRGB(240, 240, 238), Enum.Material.SmoothPlastic)
+	local bottle = deco(folder, "Water_Bottle", Vector3.new(1.3, 0.95, 0.95), upright(base + Vector3.new(0, 4.05, 0)), Color3.fromRGB(120, 190, 235), Enum.Material.Glass, Enum.PartType.Cylinder)
+	bottle.Transparency = 0.35
+	deco(folder, "Water_Tap", Vector3.new(0.5, 0.3, 0.12), CFrame.new(base + Vector3.new(0, 2.6, -0.6)), Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
+end
+
+-- ストレッチ・シャドーコーナーの床のマット（うすい色の板。足が少しめりこむだけで、つまずかない）
+local function buildMats(ctx, folder)
+	for i, m in ipairs(D.mats) do
+		local size = Vector3.new((m.x1 - m.x0) * S, 0.02, (m.y1 - m.y0) * S) / MPS
+		local mat = deco(folder, "StretchMat_" .. i, size, CFrame.new(ctx.pos((m.x0 + m.x1) / 2, 0.01, (m.y0 + m.y1) / 2)), rgb(m.color), Enum.Material.Fabric)
+		mat.CastShadow = false
+	end
+end
+
+-- 窓ぎわの床の明るい帯。斜めのガラスの壁（GymPlan.WALLS の glassCurtain）のガラス 1 枚ごとに、うすい色の板を 1 枚（縦の桟の影のすき間が残る）
+local function buildSunBands(ctx, folder)
+	local B = D.sunBands
+	for _, w in ipairs(GymPlan.WALLS) do
+		if w.kind == "glassCurtain" then
+			local from = Vector3.new(w.from[1] * S, 0, w.from[2] * S) -- 倍率をかけた水平の位置（m）
+			local to = Vector3.new(w.to[1] * S, 0, w.to[2] * S)
+			local len = (to - from).Magnitude
+			local d = (to - from).Unit
+			local inward = Vector3.new(-d.Z, 0, d.X) -- 部屋の中（西）へ
+			if inward.X > 0 then
+				inward = -inward
+			end
+			local count = math.max(1, math.floor(len / w.mullionSpacing + 0.5)) -- GymShell のガラスの枚数と同じ数え方
+			local step = len / count
+			for i = 0, count - 1 do
+				local mid = from + d * ((i + 0.5) * step) + inward * (B.inset + B.length / 2)
+				local band = deco(
+					folder,
+					"SunBand",
+					Vector3.new(step - 0.14, 0.012, B.length) / MPS,
+					CFrame.fromMatrix(ctx.origin + Vector3.new(mid.X, 0.008, mid.Z) / MPS, d, Vector3.yAxis),
+					rgb(B.color),
+					Enum.Material.SmoothPlastic
+				)
+				band.Transparency = B.transparency
+			end
+		end
+	end
+end
+
+-- リングのエプロン（台座の南と東の面）の色の帯と「ANCHORAGE」の文字（正面の看板と同じ、ふつうのフォントの文字だけ）。
+-- マットの上には何も足さない。帯は台座の面から 3cm だけ外（リングアウトの判定はマットの大きさで決まるので関係しない）
+local function buildApron(ctx, folder, props)
+	local ring = props and props:FindFirstChild("ring_01")
+	local platform = ring and ring:FindFirstChild("Ring_Platform", true)
+	if not platform then
+		return
+	end
+	local A = D.apron
+	local half = platform.Size.X / 2
+	local center = platform.Position
+	local sides = {
+		{ name = "South", offset = Vector3.new(0, 0, half + 0.06), face = Enum.NormalId.Back, yaw = 0 },
+		{ name = "East", offset = Vector3.new(half + 0.06, 0, 0), face = Enum.NormalId.Back, yaw = 90 },
+	}
+	for _, s in ipairs(sides) do
+		local band = deco(
+			folder,
+			"Apron_" .. s.name,
+			Vector3.new(platform.Size.X, platform.Size.Y - 0.1, 0.1),
+			CFrame.new(center + s.offset) * CFrame.Angles(0, math.rad(s.yaw), 0),
+			rgb(A.color),
+			Enum.Material.Fabric
+		)
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "ApronText"
+		gui.Face = s.face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 1
+		gui.Parent = band
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(0.5, 0.62)
+		label.Position = UDim2.fromScale(0.25, 0.19)
+		label.BackgroundTransparency = 1
+		label.Text = A.text
+		label.TextColor3 = rgb(A.textColor)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.Parent = gui
+	end
+end
+
+-- parent: SmashWorld・props: GymProps.build の戻り値（無くてもよい）。戻り値: GymDecor の Folder
+function GymDecor.build(parent, props)
+	local origin = Config.GYM_PLAN.ORIGIN
+	local ctx = {
+		origin = origin,
+		pos = function(X, h, Y)
+			return origin + GymPlan.planVector(X, h, Y)
+		end,
+	}
+	local folder = Instance.new("Folder")
+	folder.Name = "GymDecor"
+	buildSeams(ctx, folder)
+	buildBaseboards(ctx, folder)
+	buildClock(ctx, folder)
+	buildPlants(ctx, folder)
+	buildWater(ctx, folder)
+	buildMats(ctx, folder)
+	buildSunBands(ctx, folder)
+	if props then
+		buildRackGear(ctx, folder)
+		buildApron(ctx, folder, props)
+	end
+	local n = 0
+	for _, d in ipairs(folder:GetDescendants()) do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	folder:SetAttribute("PartCount", n)
+	folder.Parent = parent
+	return folder
+end
+
+return GymDecor
