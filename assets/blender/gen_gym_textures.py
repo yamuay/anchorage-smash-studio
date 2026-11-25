@@ -1,7 +1,7 @@
 """TOWN-007 段階 4: ジムの目立つ物の質感の画像を、計算で描く（写真・外の素材・ロゴ・文字なし）。
 
 使い方: python assets/blender/gen_gym_textures.py
-  → assets/textures/gym/SandbagV3/color.png・normal.png・roughness.png（512×512）
+  → assets/textures/gym/SandbagV3・RingPadV3・MachinesV3 の color.png・normal.png・roughness.png（512×512）
 
 サンドバッグ（つつの形）用。横 = つつのまわり（1 周）・縦 = 高さ。左右のはしがつながる。
   色: 黒い革。たたかれる高さ（まん中）は少しすれて明るい。ぬい目（縦 1 本・横 2 本）は少し暗い
@@ -114,6 +114,87 @@ def pad():
     print("wrote", out, [os.path.getsize(os.path.join(out, f)) for f in ("color.png", "normal.png", "roughness.png")])
 
 
+def machines():
+    """マシンのシートとロッカー用の 1 枚（3 つの区画）。白に近い色で描き、Roblox で SurfaceAppearance.Color（青・黒）をかける。
+    左半分 = ロッカーの戸（ふちのみぞ・空気ぬきの切れこみ 5 本・名札の板・取っ手のくぼみ・ちょうつがい 2 つ。文字なし）
+    右上 = シートの革（しぼ・横のぬい目 2 本・ふくらみ）／右下 = ぬった鉄の無地（ロッカーの横と上）
+    UV は assets/blender/export_v3_machines.py が、区画の中に収まるように付ける（くり返さない）"""
+    out = os.path.normpath(os.path.join(ROOT, "..", "textures", "gym", "MachinesV3"))
+    os.makedirs(out, exist_ok=True)
+    H = S // 2
+
+    def soft(mask, radius=1.0):
+        img = Image.fromarray(np.clip(mask * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius))
+        return np.asarray(img).astype(np.float64) / 255.0
+
+    def rect(xx, yy, x0, x1, y0, y1):
+        return ((xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)).astype(np.float64)
+
+    col = np.zeros((S, S))
+    hgt = np.zeros((S, S))
+    rough = np.zeros((S, S))
+    grain = rng.random((S, S))
+    grain = soft(grain, 0.8)
+    grain = (grain - grain.mean()) / max(1e-6, grain.std())
+
+    # --- 左半分: ロッカーの戸（横 256 × 縦 512）
+    yy, xx = np.mgrid[0:S, 0:H]
+    dx, dy = xx / H, yy / S
+    edge = np.minimum(np.minimum(dx, 1 - dx) * H, np.minimum(dy, 1 - dy) * S)  # ふちからの距離（px）
+    groove = soft(((edge > 7) & (edge < 11)).astype(np.float64), 1.0)  # 戸と枠のすき間
+    vents = np.zeros((S, H))
+    for i in range(5):
+        y0 = 0.105 + i * 0.026
+        vents = np.maximum(vents, rect(dx, dy, 0.24, 0.76, y0, y0 + 0.010))
+    vents = soft(vents, 0.9)
+    plate = soft(rect(dx, dy, 0.34, 0.66, 0.285, 0.335), 0.9)
+    handle = soft(rect(dx, dy, 0.72, 0.87, 0.455, 0.585), 1.2)
+    bar = soft(rect(dx, dy, 0.775, 0.815, 0.475, 0.565), 0.9)
+    hinge = soft(np.maximum(rect(dx, dy, 0.065, 0.11, 0.15, 0.205), rect(dx, dy, 0.065, 0.11, 0.80, 0.855)), 0.9)
+    wear = np.clip(1 - edge / 22.0, 0, 1) * (edge > 11)  # 戸のふちの、ぬりのうすい所
+    c = 226.0 + grain[:, :H] * 1.6 - groove * 120.0 - vents * 130.0 + plate * 22.0 - handle * 70.0 + bar * 60.0 + hinge * 14.0 + wear * 10.0
+    h = -groove * 1.0 - vents * 0.9 + plate * 0.35 - handle * 0.8 + bar * 0.7 + hinge * 0.5 + grain[:, :H] * 0.012
+    r = 0.44 + grain[:, :H] * 0.02 + groove * 0.3 + vents * 0.3 - plate * 0.2 - bar * 0.15 - wear * 0.08
+    col[:, :H], hgt[:, :H], rough[:, :H] = c, h, r
+
+    # --- 右上: シートの革（256 × 256）
+    yy, xx = np.mgrid[0:H, 0:H]
+    lx, ly = xx / H, yy / H
+    seam = np.maximum(np.exp(-((ly - 1 / 3) / 0.012) ** 2), np.exp(-((ly - 2 / 3) / 0.012) ** 2))
+    puff = 1 - np.maximum(np.exp(-((ly - 1 / 3) / 0.09) ** 2), np.exp(-((ly - 2 / 3) / 0.09) ** 2))
+    stitch = np.zeros((H, H))
+    for y0 in (1 / 3, 2 / 3):
+        for off in (-0.03, 0.03):
+            stitch = np.maximum(stitch, np.exp(-((ly - y0 - off) / 0.006) ** 2) * (np.sin(lx * np.pi * 2 * 26) > 0.2))
+    g = grain[:H, H:]
+    lump = soft(rng.random((H, H)), 9.0)
+    lump = (lump - lump.mean()) / max(1e-6, lump.std())
+    col[:H, H:] = 226.0 + g * 5.0 - seam * 60.0 + stitch * 22.0 - (1 - puff) * 18.0 + lump * 4.0
+    hgt[:H, H:] = puff * 0.9 - seam * 0.7 + stitch * 0.3 + g * 0.05 + lump * 0.05
+    rough[:H, H:] = 0.5 + g * 0.04 + seam * 0.3 + (1 - puff) * 0.08
+
+    # --- 右下: ぬった鉄の無地（256 × 256）
+    g = grain[H:, H:]
+    col[H:, H:] = 226.0 + g * 1.6
+    hgt[H:, H:] = g * 0.012
+    rough[H:, H:] = 0.44 + g * 0.02
+
+    Image.fromarray(np.clip(np.repeat(col[..., None], 3, axis=2), 0, 255).astype(np.uint8)).save(os.path.join(out, "color.png"))
+    # 区画ごとに、かたむきを出す（となりの区画の高さをまたがない）
+    gx = np.zeros((S, S))
+    gy = np.zeros((S, S))
+    for ys, xs in ((slice(0, S), slice(0, H)), (slice(0, H), slice(H, S)), (slice(H, S), slice(H, S))):
+        dgy, dgx = np.gradient(hgt[ys, xs])
+        gx[ys, xs], gy[ys, xs] = dgx * 4.0, dgy * 4.0
+    nx, ny, nz = -gx, gy, np.ones_like(gx)
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    nrm = np.stack([nx / ln * 0.5 + 0.5, ny / ln * 0.5 + 0.5, nz / ln * 0.5 + 0.5], axis=-1)
+    Image.fromarray(np.clip(nrm * 255, 0, 255).astype(np.uint8)).save(os.path.join(out, "normal.png"))
+    Image.fromarray((np.clip(rough, 0.05, 1) * 255).astype(np.uint8)).convert("RGB").save(os.path.join(out, "roughness.png"))
+    print("wrote", out, [os.path.getsize(os.path.join(out, f)) for f in ("color.png", "normal.png", "roughness.png")])
+
+
 if __name__ == "__main__":
     main()
     pad()
+    machines()
