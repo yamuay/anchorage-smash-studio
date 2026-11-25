@@ -1023,12 +1023,7 @@ def build_tenjin(m, g):
     tree(m, P["x0"] + 2.5, P["z1"] - 3, "round", 0.9, seed=6)
     tree(m, P["x1"] - 2.5, P["z1"] - 3, "round", seed=7)
     m.mark()
-    # 大通りの歩道（しき石）と並木
-    tx = TENJIN["trees_x"]
-    for z in range(54, 141, 14):
-        for k, x in enumerate((-tx, tx)):
-            if not in_tenjin_building(x, z, 1.2) and not (96 < z < 112):
-                tree(m, x, z, "round", 0.9, seed=z + k)
+    # 大通りの並木: TOWN-009 から、くり返し部品の木（src/shared/TownPropsLayout.json・3 つの形・季節で色が変わる）に置きかえた
     m.mark()
     # TOWN-009: 街灯・信号・1 階の看板の帯・屋根のある商店街（場所は assets/design/streets_tenjin.json）。
     # 最後に、区切り（mark）なしで足す: 天神の 2 つ目のかたまりに入れ、メッシュの数（21）をふやさない（かたまりは 9,500 を少しこえてよい・Roblox の上限は 20,000）

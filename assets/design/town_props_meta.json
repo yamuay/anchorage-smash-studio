@@ -1,0 +1,56 @@
+{
+ "_comment": "TOWN-009: くり返し部品の種類ごとの三角形の数とメッシュの名前（build_town_props.py が書く）",
+ "kinds": {
+  "tree_a": {
+   "tris": 403,
+   "meshes": [
+    "Prop_tree_a",
+    "Season_Maple_Prop_tree_a"
+   ]
+  },
+  "tree_b": {
+   "tris": 299,
+   "meshes": [
+    "Prop_tree_b",
+    "Season_Maple_Prop_tree_b"
+   ]
+  },
+  "tree_c": {
+   "tris": 277,
+   "meshes": [
+    "Prop_tree_c",
+    "Season_Maple_Prop_tree_c"
+   ]
+  },
+  "vending": {
+   "tris": 24,
+   "meshes": [
+    "Prop_vending"
+   ]
+  },
+  "bicycle": {
+   "tris": 320,
+   "meshes": [
+    "Prop_bicycle"
+   ]
+  },
+  "busstop": {
+   "tris": 145,
+   "meshes": [
+    "Prop_busstop"
+   ]
+  },
+  "guardrail": {
+   "tris": 40,
+   "meshes": [
+    "Prop_guardrail"
+   ]
+  },
+  "manhole": {
+   "tris": 86,
+   "meshes": [
+    "Prop_manhole"
+   ]
+  }
+ }
+}

@@ -6,6 +6,7 @@
 --   見た目のメッシュ（FukuokaTown.Visual の *_Main_*）は、CollisionFidelity が Default（大まかな形）なのでレイが細かい形に当たらない。
 --   先に PreciseConvexDecomposition に変えておく（大きいメッシュは 1 つずつ・数十秒かかることがある）。変えていないメッシュは数えずに名前を返す。
 --   → **一時的に組み立てた街でだけ使う**（ReplicatedStorage.Assets の元のメッシュは変えない）。
+--   TOWN-009: くり返し部品（Visual.Props の中の MeshPart）も同じく PreciseConvexDecomposition に変えてから測る（変えていない物は数えずに数を返す）。
 --
 -- 測り方（街の座標・studs）:
 --   上から: STEP きざみの格子で、上から下へレイを 2 回（見た目だけ／当たりだけ）。高さの差が TOL をこえたら「高さのずれ」。
@@ -19,6 +20,7 @@ local SIDE_STEP = 4 -- 横からの格子
 local TOL = 1.5 -- ずれと数える差
 local REACH = 6 -- 横のレイの長さ
 local EYE = 3 -- 床からの目の高さ
+local EYE_LOW = 1 -- TOWN-009（Codex の指摘・PR #75）: 低い物（ベンチ・ガードレール・自転車）を見るための、床から 1 stud の横のレイ
 
 local Workspace = game:GetService("Workspace")
 
@@ -92,7 +94,7 @@ local stats = {}
 local function S(name)
 	local s = stats[name]
 	if not s then
-		s = { top = 0, height = 0, visualOnly = 0, colliderOnly = 0, side = 0, enter = 0, unseen = 0, worst = {} }
+		s = { top = 0, height = 0, visualOnly = 0, colliderOnly = 0, side = 0, enter = 0, unseen = 0, enterLow = 0, unseenLow = 0, worst = {} }
 		stats[name] = s
 	end
 	return s
@@ -143,7 +145,18 @@ for x = -168, 188, SIDE_STEP do
 		if hc and hc.Position.Y > -0.5 and hc.Position.Y < 1.5 then
 			local eye = Vector3.new(from.X, hc.Position.Y + EYE, from.Z)
 			local s = S(district(x, z))
+			local low = Vector3.new(from.X, hc.Position.Y + EYE_LOW, from.Z)
 			for _, dir in ipairs(DIRS) do
+				-- 低い所（床から EYE_LOW）
+				local lv = Workspace:Raycast(low, dir * REACH, pv)
+				local lc = Workspace:Raycast(low, dir * REACH, pc)
+				local ldv = lv and (lv.Position - low).Magnitude or REACH
+				local ldc = lc and (lc.Position - low).Magnitude or REACH
+				if ldc - ldv > TOL then
+					s.enterLow += 1
+				elseif ldv - ldc > TOL then
+					s.unseenLow += 1
+				end
 				local rv = Workspace:Raycast(eye, dir * REACH, pv)
 				local rc = Workspace:Raycast(eye, dir * REACH, pc)
 				local dv = rv and (rv.Position - eye).Magnitude or REACH
@@ -172,20 +185,20 @@ local function pct(a, b)
 end
 local out = {
 	("見た目のメッシュ %d 個・当たりの部品 %d 個・格子 %d studs（横 %d）・差 %.1f studs 超をずれと数える"):format(#visuals, #colliders, STEP, SIDE_STEP, TOL),
-	"地区 | 上からの点 | 高さのずれ | 見た目だけ（すりぬける） | 当たりだけ（見えない） | 横のレイ | 見た目に入りこめる | 見えない壁",
+	"地区 | 上からの点 | 高さのずれ | 見た目だけ（すりぬける） | 当たりだけ（見えない） | 横のレイ | 見た目に入りこめる | 見えない壁 | 低い所で入りこめる | 低い所の見えない壁",
 }
 local order = { "広場・川・道", "天神", "博多", "大濠・百道", "太宰府・宝満山" }
-local total = { top = 0, height = 0, visualOnly = 0, colliderOnly = 0, side = 0, enter = 0, unseen = 0 }
+local total = { top = 0, height = 0, visualOnly = 0, colliderOnly = 0, side = 0, enter = 0, unseen = 0, enterLow = 0, unseenLow = 0 }
 for _, name in ipairs(order) do
 	local s = stats[name]
 	if s then
-		table.insert(out, ("%s | %d | %d (%s) | %d (%s) | %d (%s) | %d | %d (%s) | %d (%s)"):format(name, s.top, s.height, pct(s.height, s.top), s.visualOnly, pct(s.visualOnly, s.top), s.colliderOnly, pct(s.colliderOnly, s.top), s.side, s.enter, pct(s.enter, s.side), s.unseen, pct(s.unseen, s.side)))
+		table.insert(out, ("%s | %d | %d (%s) | %d (%s) | %d (%s) | %d | %d (%s) | %d (%s) | %d (%s) | %d (%s)"):format(name, s.top, s.height, pct(s.height, s.top), s.visualOnly, pct(s.visualOnly, s.top), s.colliderOnly, pct(s.colliderOnly, s.top), s.side, s.enter, pct(s.enter, s.side), s.unseen, pct(s.unseen, s.side), s.enterLow, pct(s.enterLow, s.side), s.unseenLow, pct(s.unseenLow, s.side)))
 		for k in pairs(total) do
 			total[k] += s[k]
 		end
 	end
 end
-table.insert(out, ("合計 | %d | %d (%s) | %d (%s) | %d (%s) | %d | %d (%s) | %d (%s)"):format(total.top, total.height, pct(total.height, total.top), total.visualOnly, pct(total.visualOnly, total.top), total.colliderOnly, pct(total.colliderOnly, total.top), total.side, total.enter, pct(total.enter, total.side), total.unseen, pct(total.unseen, total.side)))
+table.insert(out, ("合計 | %d | %d (%s) | %d (%s) | %d (%s) | %d | %d (%s) | %d (%s) | %d (%s) | %d (%s)"):format(total.top, total.height, pct(total.height, total.top), total.visualOnly, pct(total.visualOnly, total.top), total.colliderOnly, pct(total.colliderOnly, total.top), total.side, total.enter, pct(total.enter, total.side), total.unseen, pct(total.unseen, total.side), total.enterLow, pct(total.enterLow, total.side), total.unseenLow, pct(total.unseenLow, total.side)))
 for _, name in ipairs(order) do
 	local s = stats[name]
 	if s then
@@ -194,7 +207,8 @@ for _, name in ipairs(order) do
 		end
 	end
 end
+table.insert(out, ("数えていないメッシュ（PreciseConvexDecomposition でない）: %d 個"):format(#skipped))
 if #skipped > 0 then
-	table.insert(out, "数えていないメッシュ（PreciseConvexDecomposition でない）: " .. table.concat(skipped, ", "))
+	table.insert(out, "  名前: " .. table.concat(skipped, ", "))
 end
 return table.concat(out, "\n")

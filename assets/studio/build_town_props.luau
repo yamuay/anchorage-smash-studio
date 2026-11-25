@@ -1,0 +1,79 @@
+--!nocheck
+-- TOWN-009: ReplicatedStorage.Assets.TownProps（街のくり返し部品の形・種類ごとの Model）を組み立てる Studio 用スクリプト。
+-- 実行場所: Roblox Studio の Edit モード（MCP の execute_luau・datamodel_type=Edit）。ゲーム実行時には使わない（Rojo 管理外。結果は rbxl に保存される）。
+-- 何度実行しても TownProps を作り直す（全部読みこんでから差しかえる）。
+--
+-- 前提: assets/meshes/town/town_props.fbx（assets/blender/build_town_props.py が書き出す）を Roblox にアップロード済み。
+-- 部品の名前: Prop_<種類>（本体）・Season_Maple_Prop_<種類>（木の葉・白に近い色で、WorldClockService が季節の色をかける）。
+-- 向き: 街のメッシュと同じく、取り込んだ FBX は上下の軸のまわりに 180 度回っているので戻す（assets/studio/build_fukuoka_town.luau と同じ）。
+-- Model の基準点（WorldPivot）= 部品の足もとのまん中（原点の目印）。実行時は TownProps.luau が、表の場所へ PivotTo で置く。
+-- RenderFidelity = Automatic（遠くで自動に粗くなる・スクリプトからは変えられないので、ここで決める）。当たりなし。
+
+local InsertService = game:GetService("InsertService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ASSET_ID = 88634142467144 -- v1（2026-11-26・木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
+local ATLAS_ID = "rbxassetid://88562027510943" -- 街の質感の画像（頂点カラー × 画像。部品は白い所を指すので、色は頂点カラーのまま）
+local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole" }
+local NO_SHADOW = { manhole = true }
+
+local function build()
+	local container = InsertService:LoadAsset(ASSET_ID)
+	local source = container:FindFirstChildWhichIsA("Model") or container
+	local marker
+	for _, d in ipairs(source:GetDescendants()) do
+		if d:IsA("BasePart") and string.find(d.Name, "^Origin_Marker") then
+			marker = d
+		end
+	end
+	assert(marker, "原点の目印（Origin_Marker_Props）が無い")
+	local offset = marker.Position
+	local folder = Instance.new("Folder")
+	folder.Name = "TownProps"
+	local report = {}
+	for _, kind in ipairs(KINDS) do
+		local model = Instance.new("Model")
+		model.Name = kind
+		local n = 0
+		for _, d in ipairs(source:GetDescendants()) do
+			if d:IsA("BasePart") and d ~= marker then
+				local name = string.gsub(d.Name, "%.%d+$", "")
+				if name == "Prop_" .. kind or name == "Season_Maple_Prop_" .. kind then
+					local p = d:Clone()
+					p.Name = name
+					p.CFrame = CFrame.Angles(0, math.pi, 0) * (d.CFrame - offset)
+					p.Anchored = true
+					p.CanCollide = false
+					p.CanQuery = false
+					p.CanTouch = false
+					p.Color = Color3.new(1, 1, 1)
+					p.Material = Enum.Material.SmoothPlastic
+					p.TextureID = ATLAS_ID
+					p.CastShadow = not NO_SHADOW[kind]
+					pcall(function()
+						p.CollisionFidelity = Enum.CollisionFidelity.Box
+					end)
+					pcall(function()
+						p.RenderFidelity = Enum.RenderFidelity.Automatic
+					end)
+					p.Parent = model
+					n += 1
+				end
+			end
+		end
+		assert(n > 0, kind .. ": 部品が無い")
+		model.WorldPivot = CFrame.new(0, 0, 0)
+		model.Parent = folder
+		table.insert(report, ("%s=%d"):format(kind, n))
+	end
+	container:Destroy()
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local old = assets:FindFirstChild("TownProps")
+	if old then
+		old:Destroy()
+	end
+	folder.Parent = assets
+	return "TownProps: " .. table.concat(report, " ")
+end
+
+return build()

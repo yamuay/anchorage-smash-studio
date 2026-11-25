@@ -307,6 +307,11 @@ Config.FUKUOKA_TOWN = {
 	-- true: Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown）があれば使い、コードの箱は当たりだけにする。
 	-- false か、見た目が place に無いとき: コードの箱と円柱の街をそのまま見せる
 	USE_MESHES = true,
+	-- TOWN-009（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3）: くり返し部品（TownProps・見た目だけ・当たりなし）。
+	-- ENABLED = false で出さない（スマホで重いときに、まずここを切る）。AREAS = 置く地区（src/shared/TownPropsLayout.json の地区の名前）・MAX = 置く数の上限
+	-- SOLID = ぶつかる部品の名前（パターン）。Grok の講評（2026-11-26・仮説）の案 C: 大通りと交差点は通れるまま、歩道の自販機・バス停・木の幹だけ
+	-- ぶつける（すりぬけるとこわれて見えるため）。当たりの形は Box（Studio の build_town_props.luau で決める）。木の葉・自転車・ガードレール・マンホールは当たりなし
+	PROPS = { ENABLED = true, AREAS = { "tenjin" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_" } },
 	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
 	SCENERY = {
 		ENABLED = true,

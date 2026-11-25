@@ -14,6 +14,7 @@ local FukuokaAreas = require(script.Parent.FukuokaAreas)
 local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
 local TownPhotoSpot = require(script.Parent.TownPhotoSpot) -- INTL-001
 local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
+local TownProps = require(script.Parent.TownProps) -- TOWN-009
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
 
 local rgb = TownKit.rgb
@@ -322,6 +323,8 @@ function FukuokaTown.build(parent)
 		end
 		visual.Parent = model
 		model:SetAttribute("YamakasaVisible", applyYamakasaMeshes())
+		-- TOWN-009: くり返し部品（見た目だけ）。Visual の中に置くので、木の葉は WorldClockService が季節の色をかける
+		model:SetAttribute("PropCount", TownProps.build(visual, ox, oz))
 		model:SetAttribute("MeshCount", count)
 	end
 	model:SetAttribute("MeshMode", meshes ~= nil)

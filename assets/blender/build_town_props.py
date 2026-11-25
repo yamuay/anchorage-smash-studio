@@ -1,0 +1,178 @@
+"""TOWN-009: 街のくり返し部品（同じ形を何度も置く小物）を作り、1 つの FBX に書き出す。
+
+使い方（fukuoka_town.blend を開いた Blender の Python / Blender MCP）:
+    ROOT = r"<リポジトリ>\\assets\\blender"; exec(open(ROOT + r"\\build_town_props.py", encoding="utf-8").read())
+    → assets/meshes/town/town_props.fbx（部品ごとのメッシュ・原点の目印つき）
+    → assets/design/town_props_meta.json（種類ごとの三角形の数。gen_props.py が、置いた物の合計を 60,000 までに抑えるのに使う）
+
+決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3）: 種類 16 まで・1 種類 500 三角形まで・当たりなし（見た目だけ）。
+部品の原点 = 足もとのまん中（地面の高さ 0）。前（自販機の正面など）は街の -z（扉の側）。色は頂点カラー（街のメッシュと同じ画像を貼る）。
+木の葉は、白に近い色の別のメッシュ（Season_Maple_*）にして、WorldClockService が季節の色をかける（街の季節の木と同じ）。
+形はすべて自分で作った簡単な形。実在の会社の名前・ロゴ・字は入れない。
+"""
+import json
+import os
+
+import bpy
+
+try:
+    ROOT
+except NameError:
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+_lib_globals = {}
+exec(open(os.path.join(ROOT, "fukuoka_town_lib.py"), encoding="utf-8").read(), globals())
+
+OUT = os.path.normpath(os.path.join(ROOT, "..", "meshes", "town", "town_props.fbx"))
+META = os.path.normpath(os.path.join(ROOT, "..", "design", "town_props_meta.json"))
+TRI_MAX = 500
+TRUNK = (118, 90, 66)
+LEAF = (236, 240, 232)  # 白に近い（季節の色をかける）
+
+
+def P(name):
+    a = Acc(name)
+    a.ao = False
+    return a
+
+
+def prop_tree(kind):
+    trunk, leaves = P("Prop_%s" % kind), P("Season_Maple_Prop_%s" % kind)
+    if kind == "tree_a":  # まるい木
+        frustum(trunk, 0, 0, 0.14, 1.7, 0.13, 0.1, TRUNK, seg=5)
+        for (x, y, z, r) in ((0, 2.35, 0, 0.95), (0.45, 2.0, 0.2, 0.62), (-0.4, 2.05, -0.25, 0.6)):
+            sphere(leaves, x, y, z, r, r * 0.85, r, LEAF, seg=7, rings=5, jitter=0.08, seed=int(x * 10 + 3))
+    elif kind == "tree_b":  # 背の高いたまご形（けやき）
+        frustum(trunk, 0, 0, 0.14, 2.0, 0.12, 0.09, TRUNK, seg=5)
+        sphere(leaves, 0, 2.9, 0, 0.75, 1.35, 0.75, LEAF, seg=7, rings=6, jitter=0.07, seed=5)
+        sphere(leaves, 0.25, 2.2, -0.15, 0.55, 0.6, 0.55, LEAF, seg=6, rings=4, jitter=0.07, seed=6)
+    else:  # 横に広い木
+        frustum(trunk, 0, 0, 0.14, 1.4, 0.14, 0.11, TRUNK, seg=5)
+        rod(trunk, (0, 1.2, 0), (0.45, 1.75, 0.1), 0.07, TRUNK, seg=4)
+        sphere(leaves, 0, 2.05, 0, 1.25, 0.62, 1.15, LEAF, seg=8, rings=5, jitter=0.07, seed=7)
+        sphere(leaves, 0.5, 2.3, 0.2, 0.7, 0.45, 0.7, LEAF, seg=6, rings=4, jitter=0.07, seed=8)
+    return [trunk, leaves]
+
+
+def prop_vending():
+    m = P("Prop_vending")
+    body = (240, 240, 236)
+    box(m, -0.45, 0.45, 0.14, 1.95, -0.32, 0.32, body, top=(200, 60, 56))
+    # 正面（-z）: 見本の窓（明るい青）・ボタンの列・取り出し口（暗い）。字なし
+    m.poly([(-0.36, 1.15, -0.325), (0.36, 1.15, -0.325), (0.36, 1.8, -0.325), (-0.36, 1.8, -0.325)], (150, 200, 236), (0, 0, -1))
+    for k in range(4):
+        x = -0.27 + k * 0.18
+        m.poly([(x - 0.05, 1.06, -0.326), (x + 0.05, 1.06, -0.326), (x + 0.05, 1.11, -0.326), (x - 0.05, 1.11, -0.326)], (220, 70, 60), (0, 0, -1))
+    m.poly([(-0.3, 0.3, -0.326), (0.3, 0.3, -0.326), (0.3, 0.52, -0.326), (-0.3, 0.52, -0.326)], (44, 44, 50), (0, 0, -1))
+    m.poly([(-0.45, 1.95, -0.33), (0.45, 1.95, -0.33), (0.45, 2.05, -0.33), (-0.45, 2.05, -0.33)], (200, 60, 56), (0, 0, -1))
+    return [m]
+
+
+def prop_bicycle():
+    m = P("Prop_bicycle")
+    frame, tire = (60, 120, 200), (40, 40, 44)
+    # 自転車は z の向きに長い（前輪 = -z）。車輪は 10 角の輪
+    import math as _m
+    for zc in (-0.42, 0.42):
+        pts = [(0, 0.14 + 0.32 + 0.32 * _m.sin(2 * _m.pi * i / 10), zc + 0.32 * _m.cos(2 * _m.pi * i / 10)) for i in range(10)]
+        for i in range(10):
+            rod(m, pts[i], pts[(i + 1) % 10], 0.035, tire, seg=4)
+    rod(m, (0, 0.46, 0.42), (0, 0.78, -0.05), 0.03, frame, seg=4)
+    rod(m, (0, 0.46, -0.42), (0, 0.85, -0.3), 0.03, frame, seg=4)
+    rod(m, (0, 0.78, -0.05), (0, 0.85, -0.3), 0.03, frame, seg=4)
+    rod(m, (0, 0.46, 0.42), (0, 0.46, -0.0), 0.03, frame, seg=4)
+    box(m, -0.07, 0.07, 0.86, 0.92, -0.02, 0.16, (30, 30, 34))  # サドル
+    rod(m, (-0.25, 0.98, -0.32), (0.25, 0.98, -0.32), 0.025, (120, 124, 130), seg=4)  # ハンドル
+    box(m, -0.14, 0.14, 0.8, 0.98, -0.62, -0.42, (150, 150, 156))  # 前のかご
+    return [m]
+
+
+def prop_busstop():
+    m = P("Prop_busstop")
+    pole = (150, 154, 160)
+    cyl(m, -0.9, 0, 0.14, 2.6, 0.06, pole, seg=5)
+    cyl(m, -0.9, 0, 2.6, 2.66, 0.36, (52, 120, 214), seg=10)  # 丸い標識（字なし）
+    cyl(m, -0.9, 0, 2.66, 2.68, 0.26, (244, 244, 240), seg=10)
+    # 屋根つきの待合（うしろの板・屋根・ベンチ）
+    box(m, -0.6, 1.1, 0.14, 2.3, 0.28, 0.34, (180, 214, 236))
+    box(m, -0.7, 1.2, 2.3, 2.4, -0.25, 0.4, (200, 204, 210), bottom=True)
+    for x in (-0.6, 1.1):
+        cbox(m, x, 0.31, 0.08, 0.08, 0.14, 2.3, pole)
+    box(m, -0.3, 0.9, 0.55, 0.62, 0.0, 0.25, (176, 124, 84))
+    return [m]
+
+
+def prop_guardrail():
+    m = P("Prop_guardrail")
+    white = (236, 238, 240)
+    for x in (-0.95, 0.95):
+        cbox(m, x, 0, 0.08, 0.08, 0.14, 0.85, (150, 154, 160))
+    box(m, -1.0, 1.0, 0.62, 0.78, -0.04, 0.04, white)
+    box(m, -1.0, 1.0, 0.36, 0.48, -0.04, 0.04, white)
+    return [m]
+
+
+def prop_manhole():
+    m = P("Prop_manhole")
+    cyl(m, 0, 0, 0.066, 0.074, 0.42, (70, 72, 78), seg=12)
+    cyl(m, 0, 0, 0.074, 0.078, 0.32, (92, 94, 100), seg=12)
+    return [m]
+
+
+BUILD = [("tree_a", lambda: prop_tree("tree_a")), ("tree_b", lambda: prop_tree("tree_b")), ("tree_c", lambda: prop_tree("tree_c")),
+         ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole)]
+
+
+def run():
+    scene = bpy.data.scenes.get("FukuokaTown") or bpy.context.scene
+    old = bpy.data.collections.get("TOWN_Props")
+    if old:
+        for o in list(old.objects):
+            me = o.data
+            bpy.data.objects.remove(o, do_unlink=True)
+            if me and me.users == 0:
+                bpy.data.meshes.remove(me)
+        bpy.data.collections.remove(old)
+    coll = bpy.data.collections.new("TOWN_Props")
+    scene.collection.children.link(coll)
+    meta = {}
+    for kind, fn in BUILD:
+        accs = fn()
+        made = []
+        for a in accs:
+            made += emit(a, coll)
+        tris = sum(t for _, t in made)
+        assert tris <= TRI_MAX, (kind, tris)
+        # 名前の末尾の "_1"（かたまりの番号）を外す
+        for (name, _) in made:
+            o = bpy.data.objects[name]
+            o.name = name[:-2] if name.endswith("_1") else name
+        meta[kind] = {"tris": tris, "meshes": [n[:-2] if n.endswith("_1") else n for n, _ in made]}
+    mk = Acc("Origin_Marker")
+    mk.ao = False
+    box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
+    marker = emit(mk, coll)
+    bpy.data.objects[marker[0][0]].name = "Origin_Marker_Props"
+    window = bpy.context.window
+    prev = window.scene
+    window.scene = scene
+    try:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in coll.objects:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = coll.objects[0]
+        bpy.ops.export_scene.fbx(
+            filepath=OUT, use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
+            global_scale=0.01, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE",
+            mesh_smooth_type="FACE", use_mesh_modifiers=False, colors_type="SRGB", add_leaf_bones=False, bake_anim=False, path_mode="STRIP",
+        )
+    finally:
+        window.scene = prev
+    json.dump({"_comment": "TOWN-009: くり返し部品の種類ごとの三角形の数とメッシュの名前（build_town_props.py が書く）", "kinds": meta},
+              open(META, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return meta
+
+
+PROPS_META = run()
+for k, v in PROPS_META.items():
+    print(k, v)
+print("exported", OUT, os.path.getsize(OUT))

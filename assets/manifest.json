@@ -721,7 +721,8 @@
       },
       "collision": "separate",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://120999485431227",
-      "roblox_asset_id": "rbxassetid://114450990006214",
+      "upload_history_town009": "2026-11-26 TOWN-009 天神 1（オーナー 07:39 JST「この要素を含めて始めてください」）: 天神の車道・歩道・縁石・中央の線・横断歩道を足した版。place r190。 前の版: rbxassetid://114450990006214",
+      "roblox_asset_id": "rbxassetid://123861077094017",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（天神の中は PLATEAU の道路の面・質感つき）。v1: rbxassetid://97909099794365。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v3（天神・博多駅・百道は PLATEAU の道路の面）。v2: rbxassetid://137957947827169。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"
@@ -759,7 +760,8 @@
       "collision": "separate",
       "upload_history": "2026-11-25 TOWN-006 段階 2（オーナーの許可 16:49 JST「進めてよいです」）: 季節で色が変わる木の葉を town_season.fbx へ移した版をアップロード。前の版: rbxassetid://104802861878875",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://130412991723447",
-      "roblox_asset_id": "rbxassetid://86747947414740",
+      "upload_history_town009": "2026-11-26 TOWN-009 天神 1〜3: 街灯・信号・1 階の看板の帯・屋根のある商店街を足し、大通りの並木をくり返し部品へ移した版。place r197。 前の版: rbxassetid://86747947414740",
+      "roblox_asset_id": "rbxassetid://76700541655244",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "天神 v3（TOWN-003・PLATEAU）。天神交差点のまわり 102 棟（うち 69 棟は LOD2 の屋根・段の形まで）と道路の面を PLATEAU から。ワンビル（2024 年度版は工事中の形）と大名ガーデンシティ（実物は範囲の西）は自作の形。UV は town_atlas.png。v3（PLATEAU の形と高さ）。v2: rbxassetid://72737050184786・v1: rbxassetid://124903339649369。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v4（壁の向きを面の頂点の順から）。v3: rbxassetid://110239188253807。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"
@@ -858,6 +860,23 @@
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。2026-11-23 v2: 石段を 1 段あたり 10 → 20 に細かくして再アップロード（審査 Approved・v1 は rbxassetid://89289935671880）。save_place version 111。v3（質感つき）。v2: rbxassetid://122279538760492。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v4（宝満山の段を標高タイルの等高線の形に）。v3: rbxassetid://140500204769840。2026-11-23 アップロード（オーナー「アップロードしてよいです」18:20 JST・審査 Approved）。save_place version 134"
+    },
+    {
+      "id": "AST-TOWN-009-props",
+      "feature_id": "TOWN-009",
+      "path": "meshes/town/town_props.fbx",
+      "tri_count": 1594,
+      "mesh_count": 11,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・字なし）",
+        "license": "CC0-1.0（自作）",
+        "generator": "blender/build_town_props.py（種類ごとの三角形は design/town_props_meta.json）"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://88634142467144",
+      "roblox_asset_type": "Model",
+      "origin": "部品の足もとのまん中（Origin_Marker_Props の箱）",
+      "notes": "街のくり返し部品 8 種（木 3 種（幹と葉の 2 メッシュ・葉は Season_Maple_* で季節の色）・自販機・自転車・バス停・ガードレール・マンホール）。置く場所は src/shared/TownPropsLayout.json（blender/gen_props.py）。Studio で assets/studio/build_town_props.luau が ReplicatedStorage.Assets.TownProps を組み立て、実行時は src/server/TownProps.luau が置く。2026-11-26 アップロード（オーナーの依頼 07:39 JST・上限は 07:56 JST「おすすめで進めて」）・place r197"
     }
   ],
   "studio_models": [
