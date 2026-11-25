@@ -368,7 +368,7 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["QUALITY-PLAN-001", "TOWN-001"],
-      "notes": "計画書 4 章の段階 2。見た目は Blender（assets/blender/build_fukuoka_town.py）で作り直す。三角形の上限 110,000・画像は 1024px を 2 枚まで。当たりのずれを Studio（Edit）のレイで測って数字で出す。Roblox へのアップロードと place の保存は、オーナーの確認のあと。SPEC は FR-2C.7 の範囲内（変えない）"
+      "notes": "計画書 4 章の段階 2。見た目は Blender（assets/blender/build_fukuoka_town.py）で作り直す。三角形の上限 110,000・画像は 1024px を 2 枚まで。当たりのずれを Studio（Edit）のレイで測って数字で出す。Roblox へのアップロードと place の保存は、オーナーの確認のあと。SPEC は FR-2C.7 の範囲内（変えない）。段階 a（2026-11-25・アップロードなし）: src/server/TownScenery.luau（水の色分け・浜の波・道しるべの帯・島の影）・雲（Config.LIGHTING.CLOUDS）・看板を細く高く・地面の色・当たりの点検 assets/studio/check_town_collision.luau（今の数字: 目の高さで見た目に入りこめる 1.7%・見えない壁 0.7%）。段階 b（Blender の作り直し）は未着手"
     },
     {
       "id": "ENGAGE-PLAN-001",

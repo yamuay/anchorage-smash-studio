@@ -33,6 +33,7 @@
 | server | WorldBuilder | 世界の組み立て（ジム躯体・照明・看板・出現場所）。`SPAWN_HERE=false` のとき Cluster 版 | GYM-005・AST-INT-201 |
 | server | EnvironmentLighting | Realistic・Atmosphere | AST-LIT-201 |
 | server | GymShell / GymProps / GymLights / GymArena | 図面ベースのジム: 躯体・設備プロップ・照明（実光源 8 灯以下）・モンコン台と遊び・リング印 | GYM-002〜005 |
+| server | TownScenery | 福岡の街の景色の仕上げ（海・池・川の色分け・浜の白い波・広場の床の道しるべの帯・湾の向こうの島の影）。見た目だけ（当たりなし）。数字は `Config.FUKUOKA_TOWN.SCENERY`。空の雲は `EnvironmentLighting`（`Config.LIGHTING.CLOUDS`） | TOWN-005 |
 | server | GymDecor | ジムの作り込みの部品（壁の縦の目地・巾木・棚のグローブとミット・時計・ラウンドタイマー・観葉植物・給水機・ストレッチのマット・窓ぎわの明るい帯・リングのエプロンの帯）。見た目だけ（当たりなし・レイに当たらない・影なし）。位置は `GymPlan.DECOR`。`Config.GYM_PLAN.DECOR = false` で出さない | GYM-104 |
 | server | GymLobbyLoader / StageColliderBuilder | Cluster 版の `GymLobby` clone・当たり専用 Part（`SPAWN_HERE=false` の代替） | AST-STU-201・AST-INT-201 |
 | server | FightReadyService | FightReady トグル・ProximityPrompt・リングから離れたら OFF・`SmashState` 配信 | P1-SMASH-001 |
