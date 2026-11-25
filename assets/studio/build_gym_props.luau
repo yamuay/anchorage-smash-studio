@@ -13,16 +13,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ASSET_IDS = {
 	-- v2（2026-11-23・assets/blender/export_v2_props.py。ゲーム内の最終の大きさで作ってあるので、配置側では伸ばさない）。
 	-- v1: ring 115520004604370・sandbag 129772481330280・sandbag_frame 138456521644235
-	ring = 122983030498670,
-	sandbag = 78818674545347,
-	sandbag_frame = 111372389249372,
-	wall_rack = 100182578764792,
+	-- v3（2026-11-25・TOWN-007 段階 2。書き出すときに角を丸め、面をなめらかにした。大きさと位置は v2 と同じ）。
+	-- v2: ring 122983030498670・sandbag 78818674545347・sandbag_frame 111372389249372
+	ring = 74434425900679, -- v4（2026-11-25・TOWN-007 段階 4。コーナーパッドに箱の形の UV を付けた。形は v3 と同じ）。v3: 94279634743637
+	sandbag = 103640874232610, -- v4（2026-11-25・TOWN-007 段階 4。Bag に、つつの形の UV を付けた。形は v3 と同じ）。v3: 70791897551547
+	sandbag_frame = 100917843386351,
+	-- v2（2026-11-25・TOWN-007 段階 4 の 3 つ目。assets/blender/export_v3_machines.py。角を丸め、面をなめらかにした。外わくの大きさは v1 と同じ）。
+	-- v1: wall_rack 100182578764792・leg_press 115575152815706・locker_block 76452462616932・bench 72124612150918
+	wall_rack = 124729514842940,
 	mirror_panel = 115134447071957,
-	leg_press = 115575152815706,
+	leg_press = 98852611757416, -- レールの柱 4 本・シートの柱・背もたれの支えを足した（Rail_Post_*・Rail_SeatPost・Rail_BackStay）
 	monitor = 101077762794451,
 	reception_counter = 120838297416982,
-	locker_block = 76452462616932,
-	bench = 72124612150918,
+	locker_block = 114893531224574,
+	bench = 109194986134402,
 }
 
 local function c(r, g, b)
@@ -58,8 +62,8 @@ local RULES = {
 	{ "^FootPlate$", Enum.Material.Metal, "GymMetalTrim", STEEL },
 	{ "^Rail_", Enum.Material.Metal, "GymMetalTrim", FRAME },
 	{ "^Base$", Enum.Material.SmoothPlastic, "", BLACK },
-	{ "^Seat$", Enum.Material.Leather, "", BLACK },
-	{ "^Back$", Enum.Material.Leather, "", BLACK },
+	{ "^Seat$", Enum.Material.Leather, "", c(46, 46, 50) }, -- 質感の画像にかける色。まっ黒だと、ぬい目もしぼも見えない（サンドバッグで確認 2026-11-25）
+	{ "^Back$", Enum.Material.Leather, "", c(46, 46, 50) },
 	{ "^Plate_", Enum.Material.Metal, "GymMetalTrim", BLACK },
 	{ "^Monitor_Bezel$", Enum.Material.SmoothPlastic, "", BLACK },
 	{ "^Monitor_Screen$", Enum.Material.SmoothPlastic, "", c(10, 22, 56) },
@@ -69,6 +73,27 @@ local RULES = {
 	{ "^Bench_Top$", Enum.Material.WoodPlanks, "GymWoodLobby", WOOD },
 	{ "^Bench_Leg", Enum.Material.Metal, "GymMetalTrim", STEEL },
 }
+
+-- TOWN-007 段階 4: 質感の画像つきの物（SurfaceAppearance）。部品名 -> { 色, でこぼこ, つや } の画像（自分のスクリプトで描いたもの・
+-- assets/blender/gen_gym_textures.py → assets/textures/gym/）。当てる部品は、頂点カラーを使っていないこと・UV があること
+local SURFACES = {
+	Bag = { "rbxassetid://84664456821065", "rbxassetid://70585456720236", "rbxassetid://131841474840476" }, -- サンドバッグの革（色 v2）
+	-- コーナーパッドのビニールレザー（白に近い画像。4 つ目 = true のとき、部品の色を SurfaceAppearance.Color にかける＝赤・青・白）
+	Ring_Pad_Red = { "rbxassetid://130629730644510", "rbxassetid://119351596380672", "rbxassetid://91437102874965", true },
+	Ring_Pad_Blue = { "rbxassetid://130629730644510", "rbxassetid://119351596380672", "rbxassetid://91437102874965", true },
+	Ring_Pad_White = { "rbxassetid://130629730644510", "rbxassetid://119351596380672", "rbxassetid://91437102874965", true },
+}
+-- マシンのシートとロッカー（1 組の画像を区画に分けて使う。assets/textures/gym/MachinesV3。白に近い画像に、部品の色をかける）
+local MACHINES = { "rbxassetid://111763622562251", "rbxassetid://100035397071375", "rbxassetid://123046427953479", true }
+SURFACES.Seat = MACHINES
+SURFACES.Back = MACHINES
+for i = 0, 2 do
+	for j = 0, 1 do
+		SURFACES[("Locker_%d_%d"):format(i, j)] = MACHINES
+	end
+end
+
+local BOX_COLLISION = { "^Locker_", "^Bench_Top$", "^Base$", "^Seat$", "^Back$" }
 
 local function style(model)
 	local unmatched = {}
@@ -90,6 +115,26 @@ local function style(model)
 			end
 			if not matched then
 				table.insert(unmatched, p.Name)
+			end
+			-- 当たりありで使う箱の部品（GymPlan.SOLID_PARTS）は、角を丸めても当たりは外わくの箱のまま（v1 と同じ）にしたい。
+			-- ただし、テンプレートでは Box と読めるが、Clone した部品では Default と読めた（Studio の Edit で確認 2026-11-25）。
+			-- 効いていない場合でも、外わくは v1 と同じで、当たりのちがいは角の丸み（最大 3cm ＝ 0.1 studs）だけ
+			if p:IsA("MeshPart") then
+				for _, pattern in ipairs(BOX_COLLISION) do
+					if string.find(p.Name, pattern) then
+						p.CollisionFidelity = Enum.CollisionFidelity.Box
+						break
+					end
+				end
+			end
+			local surface = SURFACES[p.Name]
+			if surface and p:IsA("MeshPart") then
+				local sa = Instance.new("SurfaceAppearance")
+				sa.ColorMap, sa.NormalMap, sa.RoughnessMap = surface[1], surface[2], surface[3]
+				if surface[4] then
+					sa.Color = p.Color
+				end
+				sa.Parent = p
 			end
 		end
 	end

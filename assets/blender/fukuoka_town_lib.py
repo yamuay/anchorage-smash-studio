@@ -181,8 +181,26 @@ def cbox(m, cx, cz, w, d, y0, y1, col, **kw):
     box(m, cx - w / 2, cx + w / 2, y0, y1, cz - d / 2, cz + d / 2, col, **kw)
 
 
+# TOWN-007（オーナーの指示 2026-11-25 19:38 JST「もっとリアルの質感と丸みをだしてポリゴン感を減らして」）: 丸い形の分け方を細かくし、
+# 面をなめらかにつなぐ。ROUND = 丸い形（円柱・円すい・玉）の分け方にかける倍率（1.0 で今までどおり）。
+# 大きい物（半径 ROUND_BIG 以上）だけ倍率いっぱい、小さい物（街灯の玉・くい・車輪など）はひかえめにして、三角形を増やしすぎない
+ROUND = 1.6
+ROUND_BIG = 0.8
+
+
+def _rseg(seg, radius):
+    """丸い形の分け方（角の数）。5 未満（四角・三角の柱）は形なので変えない"""
+    if ROUND <= 1.0 or seg < 5:
+        return seg
+    k = ROUND if radius >= ROUND_BIG else 1.0 + (ROUND - 1.0) * 0.4
+    return max(seg, int(math.ceil(seg * k)))
+
+
 def frustum(m, cx, cz, y0, y1, r0, r1, col, seg=12, top=None, cap=True, bottom=False, smooth=True, start=0.0):
     """円すい台（r0 = 下の半径・r1 = 上の半径）。r1 = 0 でとがる"""
+    if ROUND > 1.0 and seg >= 5:
+        seg = _rseg(seg, max(r0, r1))
+        smooth = True  # 角ばった見え方をやめる（わざと平らにしていた木の円すいも、なめらかに）
     ring = [(math.cos(start + 2 * math.pi * i / seg), math.sin(start + 2 * math.pi * i / seg)) for i in range(seg)]
     for i in range(seg):
         a, b = ring[i], ring[(i + 1) % seg]
@@ -224,6 +242,11 @@ def sphere(m, cx, cy, cz, rx, ry, rz, col, seg=10, rings=6, smooth=True, lo=-1.0
     """だ円の玉。lo・hi（-1〜1）で上下を切れる（lo = 0 でドーム）。jitter で少しでこぼこにする（木の葉）。
     tile: 質感の絵（TOWN-003）。面ごとに絵の一部を貼る（1 周で絵を 2 回）"""
     tr = tile_rect(tile) if tile is not None else None
+    if ROUND > 1.0:
+        big = max(rx, ry, rz)
+        seg = _rseg(seg, big)
+        rings = max(rings, int(math.ceil(rings * (ROUND if big >= ROUND_BIG else 1.0 + (ROUND - 1.0) * 0.4))))
+        smooth = True  # 木の葉も、面をなめらかにつなぐ（でこぼこ jitter はそのまま＝もこもこした形）
 
     def tuv(i, j):
         if not tr:

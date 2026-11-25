@@ -74,6 +74,270 @@ def fill_buildings(m, g, area, suffix, kind="building", real=True):
         m.mark()
 
 
+# ---- TOWN-007 段階 4: 目立つ物（質感の画像つき・別のメッシュ） -------------------------------------------
+# オーナー（2026-11-25 20:30 JST）「おすすめですすめて」＝目立つ物だけ、色と質感の画像つきで作り直す。
+# Roblox の SurfaceAppearance は頂点カラーを使わないので、色を画像（assets/textures/town/LandmarksV3・gen_landmark_textures.py）に
+# 焼き、街のほかのメッシュとは別の 1 メッシュ（Landmark_Plaza）にまとめる。区画は assets/design/landmark_atlas.json
+LM = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
+LANDMARK_ACC = None  # run() が入れる
+YAMAKASA_ACC = None  # run() が入れる（飾り山と舁き山だけ。行事の設定で見せる・かくすので、ほかの物と分ける＝Codex P2 2026-11-25）
+LANDMARK2_ACC = None  # run() が入れる（TOWN-007 段階 4 の 7・9・10: 博多駅の正面・百道のドーム・太宰府。メッシュの数の上限 21）
+
+
+def lm_rect(name, inset=2.0):
+    """区画の UV の範囲 (u0, v0, u1, v1)。v は下が 0"""
+    x0, y0, x1, y1 = LM["regions"][name]
+    size = float(LM["size"])
+    return ((x0 + inset) / size, 1 - (y1 - inset) / size, (x1 - inset) / size, 1 - (y0 + inset) / size)
+
+
+def lm_swatch(col):
+    """無地の色見本のうち、いちばん近い色のまん中の UV"""
+    best = min(range(len(LM["palette"])), key=lambda i: sum((LM["palette"][i][k] - col[k]) ** 2 for k in range(3)))
+    x0, y0, x1, y1 = LM["palette_rect"]
+    cell = LM["palette_cell"]
+    r, k = divmod(best, (x1 - x0) // cell)
+    size = float(LM["size"])
+    return ((x0 + (k + 0.5) * cell) / size, 1 - (y0 + (r + 0.5) * cell) / size)
+
+
+class BakedAcc(Acc):
+    """色を画像に焼いた物をためる。質感の UV を渡さない面は、色見本の 1 点を指す（頂点カラーは白）"""
+
+    def __init__(self, name):
+        Acc.__init__(self, name)
+        self.ao = False
+
+    def poly(self, pts, col, out, smooth=False, uv=None):
+        if uv is None or all(tuple(q) == tuple(WHITE_UV) for q in uv):
+            uv = [lm_swatch(col)] * len(pts)
+        Acc.poly(self, pts, (255, 255, 255), out, smooth, uv)
+
+
+class KawaraAcc(BakedAcc):
+    """BakedAcc に、瓦の色（ROOF_COLS）の上向きの面へ、瓦の絵を 1 枚引きのばして貼る働きを足したもの。
+    hip_roof・gable など、前からある屋根の道具をそのまま使って、屋根にだけ質感を付けるため"""
+    ROOF_COLS = ((70, 68, 76),)
+
+    def poly(self, pts, col, out, smooth=False, uv=None):
+        if uv is None and tuple(int(round(c)) for c in col) in self.ROOF_COLS and out[1] > 0.2 and len(pts) >= 3:
+            uv = _kawara_fit(pts)
+        BakedAcc.poly(self, pts, col, out, smooth, uv)
+
+
+def _kawara_fit(pts):
+    """面の平面に、瓦の区画を 1 枚貼る（横 = 水平・縦 = 坂の向き）"""
+    P = [Vector(q) for q in pts]
+    n = Vector((0, 0, 0))
+    for k in range(len(P)):
+        a, b = P[k], P[(k + 1) % len(P)]
+        n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+    if n.length < 1e-9:
+        return None
+    n.normalize()
+    up = Vector((0, 1, 0))
+    u = up.cross(n)
+    if u.length < 1e-6:
+        u = Vector((1, 0, 0))
+    u.normalize()
+    v = n.cross(u)
+    us = [q.dot(u) for q in P]
+    vs = [q.dot(v) for q in P]
+    u0, v0, u1, v1 = lm_rect("kawara")
+    du, dv = max(1e-6, max(us) - min(us)), max(1e-6, max(vs) - min(vs))
+    return [(u0 + (u1 - u0) * (a - min(us)) / du, v0 + (v1 - v0) * (b - min(vs)) / dv) for a, b in zip(us, vs)]
+
+
+def lm_station_front(m, fx, z0, z1):
+    """博多駅の正面（西の面 x = fx・z0〜z1）: 1 階のガラスの入口（窓の絵）・大きなひさし（板の絵の小口）・ひさしの柱。
+    2 階より上は、PLATEAU の建物のまま（夜の窓の灯りもそのまま）"""
+    k = int((z1 - z0) / 6.0)
+    w = (z1 - z0) / k
+    for i in range(k):
+        za, zb = z0 + i * w, z0 + (i + 1) * w
+        lm_quad(m, (fx + 0.03, 0.3, zb), (fx + 0.03, 0.3, za), (fx + 0.03, 5.4, za), (fx + 0.03, 5.4, zb), "windows", (1, 0, 0))
+    # ひさし（奥行き 3.5・厚み 0.35）。高さ 5.6: キャラクター（背の高さ 約 5）の頭がめりこまない高さ・時計（下のはし 約 6.6）より下
+    x0, x1, y0, y1 = fx, fx + 3.5, 5.6, 5.95
+    m.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (160, 160, 164), (0, 1, 0))
+    m.poly([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (230, 230, 230), (0, -1, 0))
+    for i in range(k):
+        za, zb = z0 + i * w, z0 + (i + 1) * w
+        lm_quad(m, (x1, y0, zb), (x1, y0, za), (x1, y1, za), (x1, y1, zb), "panel", (1, 0, 0), sub=(0.0, 1.0, 0.35, 0.65))
+    for zz in (z0, z1):
+        m.poly([(x0, y0, zz), (x1, y0, zz), (x1, y1, zz), (x0, y1, zz)], (230, 230, 230), (0, 0, 1 if zz == z1 else -1))
+    for i in range(k + 1):
+        cyl(m, x1 - 0.4, z0 + i * w, 0, 5.6, 0.22, (230, 230, 230), seg=8)
+
+
+def lm_quad(m, a, b, c, d, region, out, sub=(0.0, 1.0, 0.0, 1.0), smooth=False, both=False):
+    """質感つきの四角（a = 左下・b = 右下・c = 右上・d = 左上）。sub = 区画の中で使う範囲（横 0〜1・縦 0〜1。縦は下が 0）"""
+    u0, v0, u1, v1 = lm_rect(region)
+    s0, s1, t0, t1 = sub
+    uv = [(u0 + (u1 - u0) * s0, v0 + (v1 - v0) * t0), (u0 + (u1 - u0) * s1, v0 + (v1 - v0) * t0),
+          (u0 + (u1 - u0) * s1, v0 + (v1 - v0) * t1), (u0 + (u1 - u0) * s0, v0 + (v1 - v0) * t1)]
+    m.poly([a, b, c, d], (255, 255, 255), out, smooth, uv=uv)
+    if both:  # うらからも見える布
+        m.poly([a, b, c, d], (255, 255, 255), (-out[0], -out[1], -out[2]), smooth, uv=uv)
+
+
+def lm_ring(m, cx, cz, y0, y1, r0, r1, region, seg, repeat, sub_v=(0.0, 1.0), smooth=False):
+    """つつ（円すい台）の側面に、区画の絵を巻く。repeat = 何面で絵の横 1 枚ぶんを使うか（1 なら 1 面に 1 枚）"""
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        p0, p1 = (math.cos(a0), math.sin(a0)), (math.cos(a1), math.sin(a1))
+        k = i % repeat
+        lm_quad(m, (cx + p0[0] * r0, y0, cz + p0[1] * r0), (cx + p1[0] * r0, y0, cz + p1[1] * r0),
+                (cx + p1[0] * r1, y1, cz + p1[1] * r1), (cx + p0[0] * r1, y1, cz + p0[1] * r1),
+                region, (p0[0] + p1[0], 0.2 if r0 > r1 else 0.0, p0[1] + p1[1]), sub=(k / repeat, (k + 1) / repeat, sub_v[0], sub_v[1]), smooth=smooth)
+
+
+def lm_tower(m, x, z):
+    """港の赤いタワー（石の土台・鉄骨の格子・白い輪・窓のある展望台・アンテナ）。実物を見て、自分で簡単な形に作り直したもの"""
+    lm_ring(m, x, z, 0, 1, 3.2, 3.2, "stonebase", 16, 4, smooth=True)
+    m.poly([(x + math.cos(2 * math.pi * i / 16) * 3.2, 1, z + math.sin(2 * math.pi * i / 16) * 3.2) for i in range(16)], STONE, (0, 1, 0))
+    # 鉄骨の柱（12 角・上へ細くなる）。2.5 studs ごとの段に、すじかいの絵を 1 面 1 枚ずつ
+    bands = 6
+    for j in range(bands):
+        y0, y1 = 1 + 15.0 * j / bands, 1 + 15.0 * (j + 1) / bands
+        r0, r1 = 1.9 - 0.85 * j / bands, 1.9 - 0.85 * (j + 1) / bands
+        lm_ring(m, x, z, y0, y1, r0, r1, "lattice", 12, 1)
+    for y in (4, 7, 10, 13):
+        r = 1.9 - (y - 1) / 15 * 0.85 + 0.12
+        cyl(m, x, z, y, y + 0.25, r, (250, 246, 240), seg=12, bottom=True)
+    frustum(m, x, z, 16, 16.5, 1.1, 2.6, (250, 246, 240), seg=16, cap=False)
+    lm_ring(m, x, z, 16.5, 16.9, 2.6, 2.6, "panel", 16, 4, smooth=True)
+    lm_ring(m, x, z, 16.9, 17.8, 2.6, 2.6, "windows", 16, 4, smooth=True)
+    lm_ring(m, x, z, 17.8, 18.2, 2.6, 2.6, "panel", 16, 4, smooth=True)
+    # 展望台の外の手すり（細い輪）
+    cyl(m, x, z, 16.5, 16.58, 2.85, (230, 230, 230), seg=16, bottom=True)
+    frustum(m, x, z, 18.2, 19.2, 2.6, 1.2, RED, seg=16)
+    cyl(m, x, z, 19.2, 23.5, 0.14, (230, 230, 230), seg=6)
+    sphere(m, x, 23.6, z, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
+
+
+def lm_yatai(m, x, z):
+    """屋台（木の板の台・布の屋根・のれん・紙のちょうちん・いす・車輪）。文字は Luau の看板。のれんは無地の帯だけ"""
+    # 台（4 面に板の絵・上は木の色）
+    x0, x1, y0, y1, z0, z1 = x - 2, x + 2, 0.35, 1.5, z - 1, z + 1
+    lm_quad(m, (x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), "planks", (0, 0, -1))
+    lm_quad(m, (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), "planks", (0, 0, 1))
+    lm_quad(m, (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0), "planks", (-1, 0, 0), sub=(0.0, 0.5, 0.0, 1.0))
+    lm_quad(m, (x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1), "planks", (1, 0, 0), sub=(0.5, 1.0, 0.0, 1.0))
+    m.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (196, 160, 120), (0, 1, 0))
+    for sx in (-1.6, 1.6):
+        sphere(m, x + sx, 0.4, z + 1.02, 0.4, 0.4, 0.12, (60, 50, 44), seg=8, rings=3)
+    for sx in (-1.95, 1.95):
+        for sz in (-0.9, 0.9):
+            cbox(m, x + sx, z + sz, 0.14, 0.14, 1.5, 3.4, WOOD)
+    # 屋根（布・棟は x の向き）。幅 5.2・奥行き 3.4・高さ 0.7（前の形と同じ外わく）
+    ry, hw, hd, rh = 3.35, 2.6, 1.7, 0.7
+    for side in (-1, 1):
+        a, b = (x - hw, ry, z + side * hd), (x + hw, ry, z + side * hd)
+        c, d = (x + hw, ry + rh, z), (x - hw, ry + rh, z)
+        lm_quad(m, a, b, c, d, "canvas", (0, 0.6, side))
+        m.poly([(a[0], a[1] - 0.12, a[2]), (b[0], b[1] - 0.12, b[2]), (c[0], c[1] - 0.12, c[2]), (d[0], d[1] - 0.12, d[2])], (144, 49, 42), (0, -1, 0))
+        m.poly([a, b, (b[0], b[1] - 0.12, b[2]), (a[0], a[1] - 0.12, a[2])], (175, 60, 51), (0, 0, side))
+    for end in (-1, 1):
+        m.poly([(x + end * hw * 0.96, ry - 0.12, z - hd * 0.92), (x + end * hw * 0.96, ry + rh * 0.96 - 0.12, z), (x + end * hw * 0.96, ry - 0.12, z + hd * 0.92)], (206, 70, 60), (end, 0, 0))
+    # のれん（客の側 = z の小さい側。4 枚・すき間あり・うらからも見える）
+    for i in range(4):
+        nx0 = x - 1.9 + i * 0.96
+        lm_quad(m, (nx0 + 0.9, 2.5, z - 1.06), (nx0, 2.5, z - 1.06), (nx0, 3.32, z - 1.06), (nx0 + 0.9, 3.32, z - 1.06), "noren", (0, 0, -1), both=True)
+    for i in range(3):
+        cyl(m, x - 1.3 + i * 1.3, z - 2.0, 0, 0.75, 0.32, (120, 86, 60), seg=7, top=(196, 160, 120))
+    # ちょうちん（紙の絵を 1 周に 1 枚）
+    cx, cy, cz, rx, ry2 = x + 2.9, 2.6, z - 1.4, 0.45, 0.55
+    seg, rings = 10, 5
+    u0, v0, u1, v1 = lm_rect("lantern")
+    for j in range(rings):
+        la0, la1 = -math.pi / 2 * 0.86 + math.pi * 0.86 * j / rings, -math.pi / 2 * 0.86 + math.pi * 0.86 * (j + 1) / rings
+        for i in range(seg):
+            lo0, lo1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+
+            def P(la, lo):
+                return (cx + rx * math.cos(la) * math.cos(lo), cy + ry2 * math.sin(la), cz + rx * math.cos(la) * math.sin(lo))
+            uv = [(u0 + (u1 - u0) * i / seg, v0 + (v1 - v0) * j / rings), (u0 + (u1 - u0) * (i + 1) / seg, v0 + (v1 - v0) * j / rings),
+                  (u0 + (u1 - u0) * (i + 1) / seg, v0 + (v1 - v0) * (j + 1) / rings), (u0 + (u1 - u0) * i / seg, v0 + (v1 - v0) * (j + 1) / rings)]
+            mid = (math.cos((lo0 + lo1) / 2), math.sin((la0 + la1) / 2), math.sin((lo0 + lo1) / 2))
+            m.poly([P(la0, lo0), P(la0, lo1), P(la1, lo1), P(la1, lo0)], (255, 255, 255), mid, True, uv=uv)
+    cyl(m, cx, cz, 3.1, 3.25, 0.2, (40, 40, 44), seg=6, bottom=True)
+    cyl(m, cx, cz, 2.0, 2.1, 0.2, (40, 40, 44), seg=6, bottom=True)
+
+
+def lm_box(m, x0, x1, y0, y1, z0, z1, region, top=None):
+    """質感つきの箱（4 つの側面に、区画の絵を 1 枚ずつ）。top = 上の面の色（None なら上の面なし）"""
+    lm_quad(m, (x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), region, (0, 0, -1))
+    lm_quad(m, (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), region, (0, 0, 1))
+    lm_quad(m, (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0), region, (-1, 0, 0))
+    lm_quad(m, (x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1), region, (1, 0, 0))
+    if top is not None:
+        m.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], top, (0, 1, 0))
+
+
+def lm_eave(m, cx, cz, y, half_in, half_out, h, col, under):
+    """段のひさし（下が広く、上へすぼまる 4 面）。下の面は under の色"""
+    for (dx, dz) in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        px, pz = -dz, dx  # ひさしの辺の向き
+        a = (cx + dx * half_out + px * half_out, y, cz + dz * half_out + pz * half_out)
+        b = (cx + dx * half_out - px * half_out, y, cz + dz * half_out - pz * half_out)
+        c = (cx + dx * half_in - px * half_in, y + h, cz + dz * half_in - pz * half_in)
+        d = (cx + dx * half_in + px * half_in, y + h, cz + dz * half_in + pz * half_in)
+        m.poly([a, b, c, d], col, (dx, 0.8, dz))
+    m.poly([(cx - half_out, y, cz - half_out), (cx + half_out, y, cz - half_out), (cx + half_out, y, cz + half_out), (cx - half_out, y, cz + half_out)], under, (0, -1, 0))
+
+
+LM_GOLD = (226, 184, 80)
+LM_PINE = (60, 128, 78)
+
+
+def lm_kazariyama(m, cx, cz):
+    """飾り山（かざりやま）: 高い山。木の台と丸太・にしきの布の段 4 つ・段ごとのひさしと金のふち・波の板・松・雲の玉・金の玉。
+    実物を見て、自分で簡単な形に作り直したもの。人形・面・流（ながれ）の名前・紋は作らない。外わくは Luau の当たり（半分 2.7・高さ 15）の中"""
+    for sx in (-2.1, 2.1):
+        for sz in (-2.1, 2.1):
+            cbox(m, cx + sx, cz + sz, 0.5, 0.5, 0, 1.2, WOOD)
+    for i in range(4):
+        x = cx - 2.0 + i * (4.0 / 3)
+        rod(m, (x, 1.0, cz - 4.75), (x, 1.0, cz + 4.75), 0.21, (128, 94, 65), seg=8)
+    lm_box(m, cx - 2.6, cx + 2.6, 1.2, 2.0, cz - 2.6, cz + 2.6, "planks", top=(196, 160, 120))
+    tiers = ((2.0, 4.8, 2.3, "brocade_red"), (5.1, 7.7, 1.9, "brocade_purple"), (8.0, 10.3, 1.5, "brocade_blue"), (10.6, 12.4, 1.1, "brocade_red"))
+    deco = ((250, 250, 250), (120, 190, 226), LM_PINE, LM_GOLD)
+    for i, (y0, y1, half, region) in enumerate(tiers):
+        lm_box(m, cx - half, cx + half, y0, y1, cz - half, cz + half, region)
+        # 波の板（前と後ろ・段の下 3 分の 1）
+        for side in (-1, 1):
+            zz = cz + side * (half + 0.04)
+            lm_quad(m, (cx - half * 0.86 * side, y0 + 0.05, zz), (cx + half * 0.86 * side, y0 + 0.05, zz),
+                    (cx + half * 0.86 * side, y0 + 0.05 + (y1 - y0) * 0.36, zz), (cx - half * 0.86 * side, y0 + 0.05 + (y1 - y0) * 0.36, zz), "wave", (0, 0, side))
+        lm_eave(m, cx, cz, y1, half - 0.1, half + 0.4, 0.3, (70, 68, 76), (144, 49, 42))
+        box(m, cx - half - 0.42, cx + half + 0.42, y1 - 0.06, y1 + 0.02, cz - half - 0.42, cz + half + 0.42, LM_GOLD if i % 2 else (250, 246, 240), bottom=True)
+        for j, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+            d = (1.5 - (i + 1) * 0.18) / 2
+            sphere(m, cx + sx * half, y0 + (y1 - y0) * (0.45 + 0.1 * j), cz + sz * half, d, d * 0.8, d, deco[(i + j + 2) % 4], seg=8, rings=5,
+                   jitter=0.1 if deco[(i + j + 2) % 4] == LM_PINE else 0.0, seed=i * 4 + j)
+    cyl(m, cx, cz, 12.7, 14.4, 0.15, LM_GOLD, seg=8)
+    sphere(m, cx, 14.8, cz, 0.5, 0.5, 0.5, LM_GOLD, seg=10, rings=6)
+
+
+def lm_kakiyama(m, cx, cz):
+    """舁き山（かきやま）: 低い山。木の台と丸太 6 本・にしきの布の箱・白いふち・松・金の玉。外わくは Luau の当たり（半分 1.7・高さ 5.4）の中"""
+    for sx in (-1.3, 1.3):
+        for sz in (-1.3, 1.3):
+            cbox(m, cx + sx, cz + sz, 0.4, 0.4, 0, 1.0, WOOD)
+    for i in range(6):
+        x = cx - 1.4 + i * (2.8 / 5)
+        rod(m, (x, 0.85, cz - 3.75), (x, 0.85, cz + 3.75), 0.21, (128, 94, 65), seg=8)
+    lm_box(m, cx - 1.6, cx + 1.6, 1.0, 1.6, cz - 1.6, cz + 1.6, "planks", top=(196, 160, 120))
+    lm_box(m, cx - 1.3, cx + 1.3, 1.6, 3.4, cz - 1.3, cz + 1.3, "brocade_red")
+    for side in (-1, 1):
+        zz = cz + side * 1.34
+        lm_quad(m, (cx - 1.1 * side, 1.65, zz), (cx + 1.1 * side, 1.65, zz), (cx + 1.1 * side, 2.3, zz), (cx - 1.1 * side, 2.3, zz), "wave", (0, 0, side))
+    box(m, cx - 1.45, cx + 1.45, 3.4, 3.65, cz - 1.45, cz + 1.45, (250, 246, 240), bottom=True)
+    sphere(m, cx - 0.5, 4.3, cz, 0.8, 0.7, 0.8, LM_PINE, seg=8, rings=5, jitter=0.1, seed=1)
+    sphere(m, cx + 0.6, 4.1, cz + 0.3, 0.65, 0.55, 0.65, LM_PINE, seg=8, rings=5, jitter=0.1, seed=2)
+    sphere(m, cx, 5.1, cz, 0.3, 0.3, 0.3, LM_GOLD, seg=8, rings=5)
+
+
 def yatai(m, x, z):
     """屋台（台・いす・屋根・のれん・ちょうちん・車輪）。文字は Luau の看板"""
     box(m, x - 2, x + 2, 0.35, 1.5, z - 1, z + 1, WOOD, top=(196, 160, 120))
@@ -222,19 +486,8 @@ def build_ground(m, g):
 
 # ---- 扉の前の広場（長浜） -------------------------------------------------------------------------------
 def build_plaza(m, g):
-    # 港の赤いタワー（鉄骨の輪・展望台・アンテナ）
-    cyl(m, -32, 12, 0, 1, 3.2, STONE, seg=16)
-    frustum(m, -32, 12, 1, 16, 1.9, 1.05, RED, seg=12)
-    for y in (4, 7, 10, 13):
-        r = 1.9 - (y - 1) / 15 * 0.85 + 0.12
-        cyl(m, -32, 12, y, y + 0.25, r, (250, 246, 240), seg=12)
-    frustum(m, -32, 12, 16, 16.5, 1.1, 2.6, (250, 246, 240), seg=16)
-    cyl(m, -32, 12, 16.5, 18.2, 2.6, (250, 246, 240), seg=16)
-    cyl(g, -32, 12, 16.9, 17.8, 2.64, (90, 140, 180), seg=16, cap=False)
-    frustum(m, -32, 12, 18.2, 19.2, 2.6, 1.2, RED, seg=16)
-    cyl(m, -32, 12, 19.2, 23.5, 0.14, (230, 230, 230), seg=6)
-    sphere(m, -32, 23.6, 12, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
-    m.mark()
+    # 港の赤いタワー: TOWN-007 段階 4 から、質感の画像つきの別メッシュ（LANDMARK_ACC・lm_tower）。展望台のガラスの輪は、窓の絵にかえた
+    lm_tower(LANDMARK_ACC, -32, 12)
     # 魚の市場（青い屋根・木箱・たる）
     box(m, 21, 35, 0, 4, 6, 14, (240, 240, 236))
     box(m, 20.9, 35.1, 0, 0.9, 5.9, 14.1, (150, 170, 190))
@@ -246,8 +499,7 @@ def build_plaza(m, g):
     cyl(m, 37.2, 7, 0, 1.3, 0.6, (120, 86, 60), seg=10)
     m.mark()
     for x in (-24, -17, -10):
-        yatai(m, x, 25)
-        m.mark()
+        lm_yatai(LANDMARK_ACC, x, 25)  # TOWN-007 段階 4: 広場の屋台も、質感の画像つきの別メッシュへ（中洲の屋台は今までどおり yatai）
     tree(m, -38, 24, "round", seed=1)
     tree(m, 38, 22, "round", seed=2)
     tree(m, 8, 27, "round", 0.9, seed=3)
@@ -632,7 +884,66 @@ def pagoda(m, cx, cz):
     sphere(m, cx, 18.4, cz, 0.2, 0.26, 0.2, GOLD, seg=6, rings=3)
 
 
+def lm_hip_roof(m, cx, cz, y0, w, d, h, top_w, top_d, sag=0.45, lift=0.35, n=3, thick=0.16):
+    """寄棟の屋根（hip_roof と同じ形）に、瓦の絵を貼る。軒の下と小口は色だけ"""
+    u0, v0, u1, v1 = lm_rect("kawara")
+    rings = []
+    for i in range(n + 1):
+        t = i / n
+        hw = (w / 2) * (1 - t) + (top_w / 2) * t
+        hd = (d / 2) * (1 - t) + (top_d / 2) * t
+        y = y0 + h * (t ** (1.0 + sag * 2.2))
+        up = lift * (1 - t) ** 3
+        rings.append([
+            (cx - hw, y + up, cz - hd), (cx, y, cz - hd), (cx + hw, y + up, cz - hd), (cx + hw, y, cz),
+            (cx + hw, y + up, cz + hd), (cx, y, cz + hd), (cx - hw, y + up, cz + hd), (cx - hw, y, cz),
+        ])
+    outs = [(0, 0.6, -1), (0, 0.6, -1), (1, 0.6, 0), (1, 0.6, 0), (0, 0.6, 1), (0, 0.6, 1), (-1, 0.6, 0), (-1, 0.6, 0)]
+    for i in range(n):
+        for k in range(8):
+            a, b = rings[i][k], rings[i][(k + 1) % 8]
+            c, e = rings[i + 1][(k + 1) % 8], rings[i + 1][k]
+            s0, s1 = (k % 2) * 0.5, (k % 2) * 0.5 + 0.5
+            t0, t1 = i / n, (i + 1) / n
+            uv = [(u0 + (u1 - u0) * s0, v0 + (v1 - v0) * t0), (u0 + (u1 - u0) * s1, v0 + (v1 - v0) * t0),
+                  (u0 + (u1 - u0) * s1, v0 + (v1 - v0) * t1), (u0 + (u1 - u0) * s0, v0 + (v1 - v0) * t1)]
+            m.poly([a, b, c, e], (255, 255, 255), outs[k], True, uv=uv)
+    m.poly(rings[-1], (70, 68, 76), (0, 1, 0))
+    eave = rings[0]
+    low = [(p[0], p[1] - thick, p[2]) for p in eave]
+    for k in range(8):
+        a, b = eave[k], eave[(k + 1) % 8]
+        m.poly([a, b, low[(k + 1) % 8], low[k]], (70, 68, 76), outs[k])
+    m.poly(low, (100, 72, 50), (0, -1, 0))
+
+
+def lm_pagoda(m, cx, cz):
+    """五重の塔（pagoda と同じ大きさ）。寺の壁の絵（朱の柱・白いしっくい・格子の戸）・瓦の屋根・金の相輪"""
+    for i in range(5):
+        half = (5 - 0.6 * i) / 2
+        y = i * 3
+        x0, x1, z0, z1, y1 = cx - half, cx + half, cz - half, cz + half, y + 2.2
+        # 4 面（となりの面で、絵の左と右を使い分ける）
+        lm_quad(m, (x1, y, z0), (x0, y, z0), (x0, y1, z0), (x1, y1, z0), "temple_wall", (0, 0, -1), sub=(0.0, 0.5, 0.0, 1.0))
+        lm_quad(m, (x0, y, z1), (x1, y, z1), (x1, y1, z1), (x0, y1, z1), "temple_wall", (0, 0, 1), sub=(0.5, 1.0, 0.0, 1.0))
+        lm_quad(m, (x0, y, z0), (x0, y, z1), (x0, y1, z1), (x0, y1, z0), "temple_wall", (-1, 0, 0), sub=(0.5, 1.0, 0.0, 1.0))
+        lm_quad(m, (x1, y, z1), (x1, y, z0), (x1, y1, z0), (x1, y1, z1), "temple_wall", (1, 0, 0), sub=(0.0, 0.5, 0.0, 1.0))
+        # 段の上の、白い組み物の帯（軒の下）
+        box(m, x0 - 0.05, x1 + 0.05, y + 1.95, y1, z0 - 0.05, z1 + 0.05, (240, 236, 224))
+        lm_hip_roof(m, cx, cz, y1, half * 2 + 3.0, half * 2 + 3.0, 0.95, half * 2 - 0.9, half * 2 - 0.9)
+    cyl(m, cx, cz, 15.1, 15.6, 0.5, LM_GOLD, seg=10)
+    for k in range(5):
+        cyl(m, cx, cz, 15.7 + k * 0.42, 15.9 + k * 0.42, 0.42 - k * 0.05, LM_GOLD, seg=10, bottom=True)
+    cyl(m, cx, cz, 15.6, 18.3, 0.07, LM_GOLD, seg=6)
+    sphere(m, cx, 18.4, cz, 0.2, 0.26, 0.2, LM_GOLD, seg=8, rings=4)
+
+
 def build_hakata(m, g):
+    # TOWN-007 段階 4: 飾り山と舁き山（一年中・博多駅の前。場所は Config.WORLD_CLOCK.EVENTS の yamakasa の kazari・kaki と同じ）。
+    # 質感の画像つきの別メッシュ（YAMAKASA_ACC・Landmark_Yamakasa）。Luau の TownEvents は、このメッシュがあるとき、当たりと看板だけを作り、
+    # FukuokaTown は、行事（yamakasa）を出していないとき、このメッシュをかくす
+    lm_kazariyama(YAMAKASA_ACC, -98, 78)
+    lm_kakiyama(YAMAKASA_ACC, -98, 70)
     # 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ・博多口の広場とビル）。駅ビルの西の面（博多口）に大きな時計
     build_plateau_buildings(m, PLATEAU_HAKATA)
     st = TOWN_PLATEAU["hakata"]["station"]
@@ -652,6 +963,9 @@ def build_hakata(m, g):
     m.poly([(fx + 0.45, yc - 0.15, zc), (fx + 0.45, yc + 0.15, zc), (fx + 0.45, yc + 0.15, zc + 1.9), (fx + 0.45, yc - 0.15, zc + 1.9)], (40, 40, 50), (1, 0, 0))
     m.ao = True
     m.mark()
+    # TOWN-007 段階 4（7 つ目）: 駅の正面の 1 階のガラスとひさし（2 つ目の目立つ物のメッシュ）。時計の下（y 6.6 より下）だけ。
+    # ひさしの柱は見た目だけ（当たりなし・太さ 0.44）
+    lm_station_front(LANDMARK2_ACC, fx, 80.0, 133.0)
     # 高架の線路（柱・架線の柱）と白い新幹線
     tbox(m, -169, -162, 2.2, 3, 46, 134, "concrete", 6, 0.8, (226, 226, 228), top="concrete", tcw=4, tch=8)
     box(m, -169, -162, 2.15, 2.2, 46, 134, (150, 150, 154), bottom=True)
@@ -708,7 +1022,7 @@ def build_hakata(m, g):
             sphere(m, -75 + hw * 1.25 * math.cos(a), (y0 + y1) / 2, 54 + hw * 1.25 * math.sin(a), 0.32, 0.32, 0.32, (250, 250, 250) if i % 2 else (90, 170, 120), seg=6, rings=3)
     sphere(m, -75, 11.7, 54, 0.7, 0.7, 0.7, GOLD, seg=8, rings=5)
     m.mark()
-    pagoda(m, -84, 86)
+    lm_pagoda(LANDMARK_ACC, -84, 86)  # TOWN-007 段階 4: 五重の塔も、質感の画像つきの目立つ物のメッシュへ（前の pagoda と同じ大きさ）
     lantern(m, -80.2, 82.6)
     lantern(m, -87.8, 82.6)
     m.mark()
@@ -866,7 +1180,9 @@ def build_ohori(m, g):
     cyl(m, 132, 26.4, 33, 39, 0.16, (236, 236, 236), seg=6)
     sphere(m, 132, 39.1, 26.4, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
     m.mark()
-    # ドーム（まるい屋根のパネル・まわりの柱の列・入口）
+    # ドーム（まるい屋根のパネル・まわりの柱の列・入口）。TOWN-007 段階 4（9 つ目）: 白い板の絵つきで、2 つ目の目立つ物のメッシュへ。
+    # 海のタワーは、鏡のガラス（g）が夜に灯るので、今のまま
+    m_area, m = m, LANDMARK2_ACC
     cyl(m, 166, 40, 0, 5, 15, (236, 228, 214), seg=32)
     for k in range(32):
         a = 2 * math.pi * (k + 0.5) / 32
@@ -882,11 +1198,12 @@ def build_ohori(m, g):
             def pt(la, lo):
                 return (166 + 14.7 * math.cos(la) * math.cos(lo), 5 + 14.7 * math.sin(la), 40 + 14.7 * math.cos(la) * math.sin(lo))
             a, b, c2, d = pt(la0, lo0), pt(la0, lo1), pt(la1, lo1), pt(la1, lo0)
-            m.poly([a, b, c2, d], c, (a[0] - 166, 0.5, a[2] - 40), True)
+            lm_quad(m, a, b, c2, d, "panel", (a[0] - 166, 0.5, a[2] - 40), sub=((i % 4) / 4, (i % 4 + 1) / 4, 0.1, 0.9), smooth=True)
     cyl(m, 166, 40, 19.5, 19.9, 2.2, (190, 196, 206), seg=16)
     box(m, 149.6, 151.4, 0, 3.4, 36.5, 43.5, (110, 130, 150))
     box(g, 149.5, 149.62, 0.2, 3.0, 37, 43, (150, 198, 228))
     box(m, 148.6, 151, 3.4, 3.7, 36, 44, (236, 228, 214), bottom=True)
+    m = m_area
     m.mark()
     # 博物館（白い箱・鏡のガラスの正面・前のひろば）
     tbox(m, 92, 112, 0, 4.5, 20, 30, "concrete", 4.0, 2.2, (250, 250, 246), top="rooftop", tcw=6, tch=6)
@@ -1037,6 +1354,9 @@ def build_dazaifu(m, g):
     for (x, z) in ((8, 176), (30, 184), (12, 185)):
         sphere(m, x, -0.75, z, 1.1, 0.12, 0.9, (120, 180, 110), seg=8, rings=2)
     m.mark()
+    # TOWN-007 段階 4（10 個目）: 楼門・本殿・回廊は、2 つ目の目立つ物のメッシュへ（KawaraAcc: こい灰の屋根に瓦の絵）。
+    # 本殿の茶色の屋根（ひわだぶき）は、瓦ではないので色のまま
+    m_area, m = m, LANDMARK2_ACC
     # 楼門（2 階だての赤い門・くぐれる）
     for (x0, x1) in ((12.5, 16.5), (23.5, 27.5)):
         box(m, x0, x1, 0, 5, 192.5, 195.5, RED)
@@ -1103,6 +1423,7 @@ def build_dazaifu(m, g):
     for x in (28.9, 33.1):
         for z in (215, 219):
             cbox(m, x, z, 0.2, 0.2, 0, 0.8, RED)
+    m = m_area
     m.mark()
     # 青いなみの屋根の博物館（ガラスの壁・なみの形の屋根）
     box(g, -42, -10, 0, 6, 214, 234, (160, 200, 226), top=(190, 196, 204))
@@ -1262,6 +1583,33 @@ def build_dazaifu(m, g):
 AREAS = [("Ground", build_ground), ("Plaza", build_plaza), ("Tenjin", build_tenjin), ("Hakata", build_hakata), ("OhoriMomochi", build_ohori), ("DazaifuHoman", build_dazaifu)]
 
 
+def landmark_material():
+    name = "TownLandmarkBaked"
+    mat = bpy.data.materials.get(name)
+    if mat:
+        return mat
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV3"))
+    if os.path.exists(os.path.join(base, "color.png")):
+        c = nt.nodes.new("ShaderNodeTexImage")
+        c.image = bpy.data.images.load(os.path.join(base, "color.png"), check_existing=True)
+        nt.links.new(c.outputs["Color"], bsdf.inputs["Base Color"])
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(os.path.join(base, "normal.png"), check_existing=True)
+        n.image.colorspace_settings.name = "Non-Color"
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(n.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+        r = nt.nodes.new("ShaderNodeTexImage")
+        r.image = bpy.data.images.load(os.path.join(base, "roughness.png"), check_existing=True)
+        r.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(r.outputs["Color"], bsdf.inputs["Roughness"])
+    return mat
+
+
 def run():
     scene = bpy.data.scenes.get("FukuokaTown") or bpy.data.scenes.new("FukuokaTown")
     for c in list(scene.collection.children):
@@ -1274,7 +1622,10 @@ def run():
         bpy.data.collections.remove(c)
     report = {}
     # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
-    global SEASON_ACC, NIGHT_ACC
+    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC, YAMAKASA_ACC
+    LANDMARK_ACC = BakedAcc("Landmark_Plaza")
+    YAMAKASA_ACC = BakedAcc("Landmark_Yamakasa")
+    LANDMARK2_ACC = KawaraAcc("Landmark_District")
     SEASON_ACC = {"Sakura": Acc("Season_Sakura"), "Maple": Acc("Season_Maple"), "Plum": Acc("Season_Plum")}
     NIGHT_ACC = Acc("Night_Windows")
     NIGHT_ACC.ao = False
@@ -1313,6 +1664,24 @@ def run():
     bpy.data.objects[marker[0][0]].name = "Origin_Marker_Night"
     report["Night"] = made
     NIGHT_ACC = None
+    # TOWN-007 段階 4: 目立つ物（色を画像に焼いたメッシュ）。Blender の見本では、同じ画像を貼った別の材質にする
+    coll = bpy.data.collections.new("TOWN_Landmarks")
+    scene.collection.children.link(coll)
+    made = emit(LANDMARK_ACC, coll) + emit(LANDMARK2_ACC, coll) + emit(YAMAKASA_ACC, coll)
+    lm_mat = landmark_material()
+    for (name, _) in made:
+        me = bpy.data.objects[name].data
+        me.materials.clear()
+        me.materials.append(lm_mat)
+    mk = Acc("Origin_Marker")
+    mk.ao = False
+    box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
+    marker = emit(mk, coll)
+    bpy.data.objects[marker[0][0]].name = "Origin_Marker_Landmarks"
+    report["Landmarks"] = made
+    LANDMARK_ACC = None
+    LANDMARK2_ACC = None
+    YAMAKASA_ACC = None
     return scene, report
 
 
@@ -1346,6 +1715,6 @@ for area, made in REPORT.items():
     print(area, n, made)
 print("TOTAL tris", TOTAL)
 if EXPORT:
-    for (area, _) in AREAS + [("Season", None), ("Night", None)]:
+    for (area, _) in AREAS + [("Season", None), ("Night", None), ("Landmarks", None)]:
         p = export(SCENE, area)
         print("exported", p, os.path.getsize(p))

@@ -13,24 +13,42 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ASSET_IDS = {
-	Ground = 120999485431227, -- v3（天神・博多駅・百道は PLATEAU の道路・2026-11-23）。v2: 137957947827169・v1: 97909099794365
-	Plaza = 136740924153226,
-	Tenjin = 130412991723447, -- TOWN-006 v5（季節で色が変わる木の葉を Season へ移した・2026-11-25）。v4: 104802861878875。TOWN-003 v4（壁の向きを面の頂点の順から・2026-11-23）。v3: 110239188253807・v2: 72737050184786・v1: 124903339649369
-	Hakata = 96783217548841, -- v3（博多駅のまわりを PLATEAU に・2026-11-23）。v2: 83121416890505・v1: 98494678038758
-	OhoriMomochi = 128469003397074, -- TOWN-006 v4（季節の葉を Season へ・2026-11-25）。v3: 126855782795092。v3（百道のオフィス街を PLATEAU に・2026-11-23）。v2: 108106744924152・v1: 126547563328668
-	DazaifuHoman = 100448809614322, -- TOWN-006 v5（季節の葉を Season へ・2026-11-25）。v4: 77630638884711。v4（宝満山を国土地理院の標高データの形に・2026-11-23）。v3: 140500204769840・v2: 122279538760492・v1: 89289935671880
+	Ground = 114450990006214, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 120999485431227
+	Plaza = 88486763645471, -- TOWN-007 段階 4（港のタワーと屋台を Landmarks へ移した・2026-11-25）。前の版: 136705536902536
+	Tenjin = 86747947414740, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 130412991723447
+	Hakata = 128946747743024, -- TOWN-007 段階 4（五重の塔を Landmarks へ移した・2026-11-25）。前の版: 137287869632974
+	OhoriMomochi = 106781113040719, -- TOWN-007 段階 4（百道のドームを Landmarks へ移した・2026-11-25）。前の版: 121136280386331
+	DazaifuHoman = 74472389891481, -- TOWN-007 段階 4（楼門・本殿・回廊を Landmarks へ移した・2026-11-25）。前の版: 91333892376094
 	-- TOWN-006 段階 2: 季節で色が変わる木の葉（Season_Sakura・Season_Maple・Season_Plum の 3 メッシュ・街ぜんたい）。頂点カラーは白に近い色で、
 	-- 実行時に WorldClockService が MeshPart.Color（季節の色）をかける。質感の画像は貼らない
-	Season = 100459117519482, -- v1（2026-11-25）
+	Season = 127082233864118, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 100459117519482
 	-- TOWN-006 段階 3: 夜の窓の灯りの重ね板（Night_Windows・街ぜんたいで 1 メッシュ・白に近い色）。昼は見せず（Transparency 1）、
 	-- 夕方と夜だけ WorldClockService が光って見える色にする。影なし・質感の画像は貼らない
 	Night = 82272688510269, -- v1（2026-11-25）
+	-- TOWN-007 段階 4: 目立つ物。Landmark_Plaza（広場の港のタワーと屋台 3 つ・博多の五重の塔）・
+	-- Landmark_District（博多駅の正面の 1 階とひさし・百道のドーム・太宰府の楼門と本殿と回廊）・
+	-- Landmark_Yamakasa（博多駅の前の飾り山と舁き山。行事を出していないとき FukuokaTown がかくす）の 3 メッシュ。色を画像に焼いてあり、SurfaceAppearance を付ける。
+	-- 戻すとき: この表を「前の版」の番号にして、このスクリプトを流し直す（v3 までは Landmark_Plaza の 1 メッシュだけ）
+	Landmarks = 115227071110390, -- v6（2026-11-25・飾り山と舁き山を Landmark_Yamakasa に分けた＝Codex P2）。v5: 139931224078297（Landmark_District を足した。駅のひさしを高さ 5.6 に）。v4（ひさし 3.2・使わない）: 94816765806650・v3: 126502557772718・v2: 105619166090847・v1: 75233137926149
+}
+
+-- TOWN-007 段階 4: 目立つ物の質感の画像（assets/textures/town/LandmarksV3・gen_landmark_textures.py。色・でこぼこ・つや・512px）。
+-- SurfaceAppearance は頂点カラーを使わないので、頂点カラーで色を付けているほかのエリアには付けない（付けると白くなる）
+local BAKED = {
+	-- v3（2026-11-25・瓦と寺の壁を足し、色見本を 16px に）。v2: 113336896037748・128142985803459・105409545744645
+	-- v1: 121944605808549・82069908910903・75441530199091
+	Landmarks = { "rbxassetid://119786764508209", "rbxassetid://79608973351249", "rbxassetid://83701862207547" },
+}
+-- エリアの Model に付ける属性（実行時のコードが見る）。HasYamakasa = 飾り山と舁き山がメッシュに入っている
+-- （src/server/TownEvents.luau は、このとき同じ場所にコードの部品を重ねず、当たりと看板だけを作る）
+local MODEL_ATTRIBUTES = {
+	Landmarks = { HasYamakasa = true },
 }
 
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
 -- UV の無い古いエリアに貼ると、色がおかしくなる（絵の左上の 1 点を拾う）ので貼らない
 local ATLAS_ID = "rbxassetid://88562027510943" -- v2（黒い格子・鏡のガラス・2026-11-23）。v1: rbxassetid://125968903864743
-local TEXTURED = { Ground = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true }
+local TEXTURED = { Ground = true, Plaza = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true } -- TOWN-007: 広場も UV つきの書き出しになった（貼らないと緑の木が白く見える）
 
 local function build()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -76,7 +94,17 @@ local function build()
 				if TEXTURED[area] then
 					p.TextureID = ATLAS_ID -- 頂点カラー × 質感の画像（Studio で確認 2026-11-23）
 				end
+				if BAKED[area] and p:IsA("MeshPart") then
+					local sa = Instance.new("SurfaceAppearance")
+					sa.ColorMap, sa.NormalMap, sa.RoughnessMap = BAKED[area][1], BAKED[area][2], BAKED[area][3]
+					sa.Parent = p
+				end
 				local glass = string.find(p.Name, "_Glass_") ~= nil
+				-- TOWN-007 段階 3: ガラスと夜の窓のほかは、つやの無い材質（Concrete）にする。SmoothPlastic だと、山や屋根にプラスチックのような
+				-- 白い照り返しが出る（Studio で確認 2026-11-25）。色（頂点カラー × 質感の画像）は変わらない
+				if not glass and area ~= "Night" then
+					p.Material = Enum.Material.Concrete
+				end
 				p.Reflectance = glass and 0.18 or 0
 				p.CastShadow = (not glass) and area ~= "Ground" and area ~= "Night"
 				if area == "Night" then
@@ -93,6 +121,9 @@ local function build()
 			end
 		end
 		model.WorldPivot = CFrame.new(0, 0, 0)
+		for k, v in pairs(MODEL_ATTRIBUTES[area] or {}) do
+			model:SetAttribute(k, v)
+		end
 		model.Parent = folder
 		container:Destroy()
 		table.insert(report, string.format("%s parts=%d offset=(%.2f,%.2f,%.2f)", area, parts, offset.X, offset.Y, offset.Z))
