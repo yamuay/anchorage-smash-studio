@@ -1,14 +1,16 @@
 """TOWN-007 段階 4: 街の目立つ物（港のタワー・屋台）の質感の画像を、計算で描く（写真・外の素材・ロゴ・文字なし）。
 
 使い方: python assets/blender/gen_landmark_textures.py
-  → assets/textures/town/LandmarksV2/color.png・normal.png・roughness.png（512×512）
+  → assets/textures/town/LandmarksV3/color.png・normal.png・roughness.png（512×512）
 
 区画は assets/design/landmark_atlas.json（build_fukuoka_town.py と共有）:
   lattice = 赤い鉄骨の格子（すじかい）／planks = 木の板／canvas = 屋根の赤い布／noren = のれん（あい色・白い帯。文字なし）
   windows = 展望台の窓の列／panel = 白い板のつなぎ目／lantern = ちょうちんの紙（横の骨）／stonebase = 石の土台
   brocade_red・brocade_purple・brocade_blue = 山笠のにしきの布（金のひし形のもよう。実物の図がらではない）／wave = 波のもよう（青海波）
-  その上の 2 段 = 無地の色見本 32 色（質感を貼らない面は、ここの 1 点を指す）
-v2（2026-11-25）: 色見本を 32px に・にしきと波を足した。前からある区画の絵は v1 と同じ（乱数の順番を変えないよう、新しい絵はあとで描く）
+  kawara = 瓦（丸い瓦のすじと段）／temple_wall = 寺の壁（こい朱の柱と梁・明るい朱の板・格子の戸。横に 2 面ぶん）
+  その上の 1 段 = 無地の色見本 32 色（16px・質感を貼らない面は、ここの 1 点を指す）
+v2（2026-11-25）: 色見本を 32px に・にしきと波を足した。v3: 色見本を 16px に・瓦と寺の壁を足した。
+前からある区画の絵は前の版と同じ（乱数の順番を変えないよう、新しい絵はあとで描く）
 色は画像に焼いてある（Roblox の SurfaceAppearance は頂点カラーを使わないため）。同じ乱数の種なので、何度実行しても同じ絵になる。
 """
 import json
@@ -20,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LAYOUT = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
 S = LAYOUT["size"]
-OUT = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV2"))
+OUT = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV3"))
 rng = np.random.default_rng(20261126)
 
 COL = np.zeros((S, S, 3))
@@ -226,6 +228,40 @@ def wave():
     put("wave", col, out * 0.3, 0.7)
 
 
+def kawara():
+    """瓦。たての丸い瓦のすじ（8px ごと）と、横の段（12px ごと）のかげ。こい灰色"""
+    h, w = size("kawara")
+    yy, xx = np.mgrid[0:h, 0:w]
+    ridge = np.cos(((xx % 8) / 8.0 - 0.5) * np.pi) ** 2  # 丸い瓦のふくらみ
+    row = (yy % 12) / 12.0
+    step = np.clip(1 - row * 1.6, 0, 1)  # 段の下ほど、かげ
+    g = grain(h, w)
+    tone = 0.85 + 0.15 * ridge - 0.25 * step
+    col = np.ones((h, w, 3)) * np.asarray((84, 82, 90)) * tone[..., None] + g[..., None] * 2.0
+    put("kawara", col, ridge * 0.6 - step * 0.5 + g * 0.02, 0.55 - ridge * 0.15)
+
+
+def temple_wall():
+    """寺の壁（1 面 = 横 128 × たて 48 を 2 つ）。こい朱の柱と梁・明るい朱の板・まん中に、こい茶の格子の戸"""
+    h, w = size("temple_wall")
+    face = w // 2
+    yy, xx = np.mgrid[0:h, 0:w]
+    fx = xx % face
+    post = ((fx < 7) | (fx >= face - 7)).astype(np.float64)
+    beam = ((yy < 6) | (yy >= h - 5)).astype(np.float64)
+    door = ((fx >= face * 0.34) & (fx < face * 0.66) & (yy >= 8) & (yy < h - 5)).astype(np.float64)
+    lattice = door * (((fx - int(face * 0.34)) % 5 < 1.5) | ((yy - 8) % 6 < 1.5)).astype(np.float64)
+    frame = np.clip(post + beam, 0, 1)
+    g = grain(h, w)
+    # 板は明るい朱・柱と梁はこい朱（前の塔の赤い見た目に合わせた。白い板だと、遠くから白い塔に見えた＝Blender で確認）
+    col = np.ones((h, w, 3)) * np.asarray((210, 74, 60))
+    col = rgbmix(col, (156, 44, 38), blur(frame, 0.6))
+    col = rgbmix(col, (74, 46, 34), blur(door, 0.6))
+    col = rgbmix(col, (40, 26, 20), blur(lattice, 0.4))
+    col = col + g[..., None] * 2.0
+    put("temple_wall", col, frame * 0.5 - door * 0.4 + lattice * 0.2, 0.75 - frame * 0.15)
+
+
 def palette():
     x0, y0, x1, y1 = LAYOUT["palette_rect"]
     cell = LAYOUT["palette_cell"]
@@ -253,6 +289,8 @@ def main():
     brocade("brocade_purple", (112, 66, 156))
     brocade("brocade_blue", (48, 96, 176))
     wave()
+    kawara()
+    temple_wall()
     Image.fromarray(np.clip(COL, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "color.png"))
     # 区画ごとに、かたむきを出す（となりの区画の高さをまたがない）
     gx, gy = np.zeros((S, S)), np.zeros((S, S))

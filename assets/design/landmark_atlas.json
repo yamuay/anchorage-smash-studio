@@ -1,5 +1,5 @@
 {
-  "_comment": "TOWN-007 段階 4: 街の目立つ物（港のタワー・屋台・飾り山・舁き山）の質感の画像の区画。px・左上が (0, 0)・[x0, y0, x1, y1]。絵は assets/blender/gen_landmark_textures.py が描き、UV は assets/blender/build_fukuoka_town.py が付ける。v2（2026-11-25）: 色見本を 32px に小さくして 32 色に・下の段に、にしきの布 3 色と波の絵を足した",
+  "_comment": "TOWN-007 段階 4: 街の目立つ物（港のタワー・屋台・飾り山・舁き山）の質感の画像の区画。px・左上が (0, 0)・[x0, y0, x1, y1]。絵は assets/blender/gen_landmark_textures.py が描き、UV は assets/blender/build_fukuoka_town.py が付ける。v2（2026-11-25）: 色見本を 32px に小さくして 32 色に・下の段に、にしきの布 3 色と波の絵を足した。v3（2026-11-25）: 色見本を 16px の 1 段にして、瓦と寺の壁を足した（五重の塔）",
   "size": 512,
   "regions": {
     "lattice": [0, 0, 256, 256],
@@ -13,10 +13,12 @@
     "brocade_red": [0, 448, 128, 512],
     "brocade_purple": [128, 448, 256, 512],
     "wave": [256, 448, 384, 512],
-    "brocade_blue": [384, 448, 512, 512]
+    "brocade_blue": [384, 448, 512, 512],
+    "kawara": [0, 400, 256, 448],
+    "temple_wall": [256, 400, 512, 448]
   },
-  "palette_rect": [0, 384, 512, 448],
-  "palette_cell": 32,
+  "palette_rect": [0, 384, 512, 400],
+  "palette_cell": 16,
   "palette": [
     [250, 246, 240], [206, 62, 50], [188, 184, 174], [150, 110, 76],
     [196, 160, 120], [60, 50, 44], [120, 86, 60], [230, 230, 230],

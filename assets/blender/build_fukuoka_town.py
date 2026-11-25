@@ -76,7 +76,7 @@ def fill_buildings(m, g, area, suffix, kind="building", real=True):
 
 # ---- TOWN-007 段階 4: 目立つ物（質感の画像つき・別のメッシュ） -------------------------------------------
 # オーナー（2026-11-25 20:30 JST）「おすすめですすめて」＝目立つ物だけ、色と質感の画像つきで作り直す。
-# Roblox の SurfaceAppearance は頂点カラーを使わないので、色を画像（assets/textures/town/LandmarksV2・gen_landmark_textures.py）に
+# Roblox の SurfaceAppearance は頂点カラーを使わないので、色を画像（assets/textures/town/LandmarksV3・gen_landmark_textures.py）に
 # 焼き、街のほかのメッシュとは別の 1 メッシュ（Landmark_Plaza）にまとめる。区画は assets/design/landmark_atlas.json
 LM = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
 LANDMARK_ACC = None  # run() が入れる
@@ -827,6 +827,60 @@ def pagoda(m, cx, cz):
     sphere(m, cx, 18.4, cz, 0.2, 0.26, 0.2, GOLD, seg=6, rings=3)
 
 
+def lm_hip_roof(m, cx, cz, y0, w, d, h, top_w, top_d, sag=0.45, lift=0.35, n=3, thick=0.16):
+    """寄棟の屋根（hip_roof と同じ形）に、瓦の絵を貼る。軒の下と小口は色だけ"""
+    u0, v0, u1, v1 = lm_rect("kawara")
+    rings = []
+    for i in range(n + 1):
+        t = i / n
+        hw = (w / 2) * (1 - t) + (top_w / 2) * t
+        hd = (d / 2) * (1 - t) + (top_d / 2) * t
+        y = y0 + h * (t ** (1.0 + sag * 2.2))
+        up = lift * (1 - t) ** 3
+        rings.append([
+            (cx - hw, y + up, cz - hd), (cx, y, cz - hd), (cx + hw, y + up, cz - hd), (cx + hw, y, cz),
+            (cx + hw, y + up, cz + hd), (cx, y, cz + hd), (cx - hw, y + up, cz + hd), (cx - hw, y, cz),
+        ])
+    outs = [(0, 0.6, -1), (0, 0.6, -1), (1, 0.6, 0), (1, 0.6, 0), (0, 0.6, 1), (0, 0.6, 1), (-1, 0.6, 0), (-1, 0.6, 0)]
+    for i in range(n):
+        for k in range(8):
+            a, b = rings[i][k], rings[i][(k + 1) % 8]
+            c, e = rings[i + 1][(k + 1) % 8], rings[i + 1][k]
+            s0, s1 = (k % 2) * 0.5, (k % 2) * 0.5 + 0.5
+            t0, t1 = i / n, (i + 1) / n
+            uv = [(u0 + (u1 - u0) * s0, v0 + (v1 - v0) * t0), (u0 + (u1 - u0) * s1, v0 + (v1 - v0) * t0),
+                  (u0 + (u1 - u0) * s1, v0 + (v1 - v0) * t1), (u0 + (u1 - u0) * s0, v0 + (v1 - v0) * t1)]
+            m.poly([a, b, c, e], (255, 255, 255), outs[k], True, uv=uv)
+    m.poly(rings[-1], (70, 68, 76), (0, 1, 0))
+    eave = rings[0]
+    low = [(p[0], p[1] - thick, p[2]) for p in eave]
+    for k in range(8):
+        a, b = eave[k], eave[(k + 1) % 8]
+        m.poly([a, b, low[(k + 1) % 8], low[k]], (70, 68, 76), outs[k])
+    m.poly(low, (100, 72, 50), (0, -1, 0))
+
+
+def lm_pagoda(m, cx, cz):
+    """五重の塔（pagoda と同じ大きさ）。寺の壁の絵（朱の柱・白いしっくい・格子の戸）・瓦の屋根・金の相輪"""
+    for i in range(5):
+        half = (5 - 0.6 * i) / 2
+        y = i * 3
+        x0, x1, z0, z1, y1 = cx - half, cx + half, cz - half, cz + half, y + 2.2
+        # 4 面（となりの面で、絵の左と右を使い分ける）
+        lm_quad(m, (x1, y, z0), (x0, y, z0), (x0, y1, z0), (x1, y1, z0), "temple_wall", (0, 0, -1), sub=(0.0, 0.5, 0.0, 1.0))
+        lm_quad(m, (x0, y, z1), (x1, y, z1), (x1, y1, z1), (x0, y1, z1), "temple_wall", (0, 0, 1), sub=(0.5, 1.0, 0.0, 1.0))
+        lm_quad(m, (x0, y, z0), (x0, y, z1), (x0, y1, z1), (x0, y1, z0), "temple_wall", (-1, 0, 0), sub=(0.5, 1.0, 0.0, 1.0))
+        lm_quad(m, (x1, y, z1), (x1, y, z0), (x1, y1, z0), (x1, y1, z1), "temple_wall", (1, 0, 0), sub=(0.0, 0.5, 0.0, 1.0))
+        # 段の上の、白い組み物の帯（軒の下）
+        box(m, x0 - 0.05, x1 + 0.05, y + 1.95, y1, z0 - 0.05, z1 + 0.05, (240, 236, 224))
+        lm_hip_roof(m, cx, cz, y1, half * 2 + 3.0, half * 2 + 3.0, 0.95, half * 2 - 0.9, half * 2 - 0.9)
+    cyl(m, cx, cz, 15.1, 15.6, 0.5, LM_GOLD, seg=10)
+    for k in range(5):
+        cyl(m, cx, cz, 15.7 + k * 0.42, 15.9 + k * 0.42, 0.42 - k * 0.05, LM_GOLD, seg=10, bottom=True)
+    cyl(m, cx, cz, 15.6, 18.3, 0.07, LM_GOLD, seg=6)
+    sphere(m, cx, 18.4, cz, 0.2, 0.26, 0.2, LM_GOLD, seg=8, rings=4)
+
+
 def build_hakata(m, g):
     # TOWN-007 段階 4: 飾り山と舁き山（一年中・博多駅の前。場所は Config.WORLD_CLOCK.EVENTS の yamakasa の kazari・kaki と同じ）。
     # 質感の画像つきの別メッシュ（LANDMARK_ACC）。Luau の TownEvents は、このメッシュがあるとき、当たりと看板だけを作る
@@ -907,7 +961,7 @@ def build_hakata(m, g):
             sphere(m, -75 + hw * 1.25 * math.cos(a), (y0 + y1) / 2, 54 + hw * 1.25 * math.sin(a), 0.32, 0.32, 0.32, (250, 250, 250) if i % 2 else (90, 170, 120), seg=6, rings=3)
     sphere(m, -75, 11.7, 54, 0.7, 0.7, 0.7, GOLD, seg=8, rings=5)
     m.mark()
-    pagoda(m, -84, 86)
+    lm_pagoda(LANDMARK_ACC, -84, 86)  # TOWN-007 段階 4: 五重の塔も、質感の画像つきの目立つ物のメッシュへ（前の pagoda と同じ大きさ）
     lantern(m, -80.2, 82.6)
     lantern(m, -87.8, 82.6)
     m.mark()
@@ -1470,7 +1524,7 @@ def landmark_material():
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV2"))
+    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV3"))
     if os.path.exists(os.path.join(base, "color.png")):
         c = nt.nodes.new("ShaderNodeTexImage")
         c.image = bpy.data.images.load(os.path.join(base, "color.png"), check_existing=True)
