@@ -809,6 +809,7 @@
         "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
       },
       "collision": "separate",
+      "pending_upload": "2026-11-25 TOWN-005 段階 b: 季節を春にそろえた FBX（もみじの木 → さくらと新緑・19,354 三角形）に作り直した。**まだアップロードしていない**（オーナーの確認待ち）。下の roblox_asset_id は秋の版（v4）のまま",
       "roblox_asset_id": "rbxassetid://77630638884711",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",

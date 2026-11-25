@@ -18,8 +18,9 @@ local TREES = {
 	plum = { crown = rgb(244, 170, 196), size = 3.2, trunk = 2 }, -- うめ
 	white = { crown = rgb(250, 240, 244), size = 3.2, trunk = 2 }, -- しろい うめ
 	sakura = { crown = rgb(250, 200, 214), size = 4.4, trunk = 2.4 }, -- さくら
-	maple = { crown = rgb(226, 96, 52), size = 3.6, trunk = 2 }, -- もみじ
-	maple2 = { crown = rgb(240, 160, 50), size = 3.4, trunk = 2 },
+	-- TOWN-005 段階 b: 季節を春にそろえる（Blender の見た目と同じ色。名前は位置の表と合わせるため、そのまま）。秋に戻すなら (226, 96, 52)・(240, 160, 50)
+	maple = { crown = rgb(250, 200, 214), size = 3.6, trunk = 2 }, -- 春: さくらの色
+	maple2 = { crown = rgb(156, 206, 104), size = 3.4, trunk = 2 }, -- 春: 新緑の色
 }
 local TRUNK = rgb(122, 92, 66)
 

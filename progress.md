@@ -3,6 +3,19 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-005 段階 b（1 回目）街の季節を春にそろえる（Blender・FBX まで。アップロードはまだ）— Claude 2026-11-25
+
+> 計画書 `docs/proposals/QUALITY_PASS_2026-11-25.md` 8 章の 8（梅と紅葉が同時にあると季節の混ざった模型に見える → 季節を 1 つに）。**春にする、というのは Claude の案で、オーナーの返事待ち**（スレッドで 2026-11-25 に聞いた）。ブランチ `claude/town-005b-blender`（`claude/town-005-quality` の `c4c6011` から・PC で作業）。
+
+- **変えたこと**: `assets/blender/fukuoka_town_lib.py` に `SEASON = "spring"`。`tree()` が、もみじの木（`maple`・`maple2`）を、さくらと新緑（`fresh`・新しい色）に置きかえる（位置と大きさは同じ。`SEASON = "autumn"` で今までどおり）。もみじがあるのは太宰府と宝満山だけ（ふもとのお社のまわり 5 本と、山の木の一部）。
+- **Blender**: `fukuoka_town.blend` を開いた状態で `build_fukuoka_town.py` を実行して街を作り直し、FBX を書き出した。中身が変わったのは `assets/meshes/town/town_dazaifuhoman.fbx` だけ（ほかの 5 つは、書き出しで時刻だけ変わったので元に戻した）。`fukuoka_town.blend` を保存した（画像は相対パス `//..\textures\town\town_atlas.png` のまま）。
+- **数字**: 街の三角形 58,072 → 58,726（上限 110,000）。太宰府と宝満山は 19,354（メッシュ 1 個の最大は 9,828・公式の上限 20,000 の内）。
+- **コードのほうの色**（メッシュの無い place で見える予備の街）: `TownKit` の `maple`・`maple2` の色と、`FukuokaAreas` の山の木の色を、春の色に合わせた。当たりは変えていない。
+- **まだしていないこと**: Roblox へのアップロードと place の保存（オーナーの確認のあと）。なので、**ゲームの見た目はこの PR では変わらない**（`Assets.FukuokaTown` は秋の版のまま）。`assets/manifest.json` に「未アップロード」と書いた。
+- **PASS**: `rojo build`（7.7.1）・`python scripts/check-kids-kanji.py`・`python scripts/check-luau-brackets.py`。Blender（5.3）で作り直しと書き出しがエラーなし・前後の画像を同じ向きから撮った。
+- **NOT RUN**: Studio での見え方（アップロードしていない）・Play・スマホ実機。
+- **残り（段階 b の続き・未着手）**: 突き当たりの 1 枚（博多の屋台の一角・天神の並木・百道の白い波とタワー）・車道の白線と歩道・目印が広場から 2 つ見えるかの確かめ。
+
 ## TOWN-005 段階 a 街の景色の仕上げ（雲・水の色分け・浜の波・島の影・道しるべ・看板・地面の色。アップロードなし）と、当たりの点検の仕組み — Claude 2026-11-25
 
 > 計画書 `docs/proposals/QUALITY_PASS_2026-11-25.md` 4 章の段階 2 のうち、**新しい素材を上げずにコードだけでできる分**（オーナーの目標 2026-11-24・「おすすめで進めて」＝案 M）。Blender で直す分（春の色・タワー・並木・突き当たりの 1 枚）は段階 b で、アップロードと place の保存はオーナーの確認のあと。ブランチ `claude/town-005-quality`（ジムのブランチ `claude/gym-104-decor` の `f9eb6c7` から・PC で作業）。

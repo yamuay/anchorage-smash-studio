@@ -443,8 +443,15 @@ def lantern(m, x, z, y0=0.0, s=1.0):
     m.base = 0.0
 
 
+# TOWN-005 段階 b: 季節を 1 つにそろえる（梅と紅葉が同時にあると、季節の混ざった模型に見える・QUALITY_PASS 8 章の 8）。
+# "spring" = もみじの木を、さくらと新緑に置きかえる（位置と大きさは同じ）。"autumn" = 今までどおり。色だけの差しかえ
+SEASON = "spring"
+SEASON_KINDS = {"spring": {"maple": "sakura", "maple2": "fresh"}, "autumn": {}}
+
+
 def tree(m, x, z, kind="round", s=1.0, y0=0.0, seed=0):
-    """木。round = 広葉樹・conifer = 針葉樹・sakura / plum / white = 花の木・maple / maple2 = もみじ・pine = 松"""
+    """木。round = 広葉樹・conifer = 針葉樹・sakura / plum / white = 花の木・maple / maple2 = もみじ・fresh = 新緑・pine = 松"""
+    kind = SEASON_KINDS.get(SEASON, {}).get(kind, kind)
     rnd = random.Random(seed * 7919 + int(x * 13) + int(z * 31))
     trunk = (124, 94, 68)
     m.base = y0
@@ -459,6 +466,7 @@ def tree(m, x, z, kind="round", s=1.0, y0=0.0, seed=0):
         cols = {
             "round": (92, 164, 84), "dark": (60, 126, 74), "sakura": (250, 198, 214), "plum": (242, 160, 190),
             "white": (250, 240, 244), "maple": (224, 92, 50), "maple2": (240, 160, 52), "pine": (58, 118, 78),
+            "fresh": (156, 206, 104),
         }
         c = cols.get(kind, cols["round"])
         h = (2.0 if kind in ("plum", "white", "maple", "maple2") else 2.4) * s

@@ -593,7 +593,7 @@ function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
 	end
 	-- 山の木（棚の上の緑の玉・見た目だけ。位置は HomanShape.json＝Blender と同じ）。階段とお社のまわりは空けてある
 	for _, tr in ipairs(Homan.trees) do
-		local c = tr.maple and rgb(226, 120, 60) or rgb(60 + tr.g, 124 + tr.g, 70)
+		local c = tr.maple and rgb(250, 200, 214) or rgb(60 + tr.g, 124 + tr.g, 70) -- TOWN-005 段階 b: 春（もみじの位置の木は、さくらの色。秋は (226, 120, 60)）
 		local s = tr.s
 		K.blob(parent, "Homan_Tree", tr.x, tr.k * STEP + s * 0.36, tr.z, s, s * 0.9, s, c)
 		if K.meshMode then
