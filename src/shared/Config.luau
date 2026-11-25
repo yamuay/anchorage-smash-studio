@@ -63,6 +63,14 @@ Config.WORLD_CLOCK = {
 			LANTERNS = true,
 		},
 	},
+	-- TOWN-006 段階 2: 季節の木の色（見た目のメッシュ Season_Sakura・Season_Maple・Season_Plum にかける色）。
+	-- さくら: 春は花・夏は葉・秋は色づいた葉・冬はかれ木の色。もみじ: 秋に赤。うめ: 冬（2 月ごろ）に花
+	SEASON_TINTS = {
+		spring = { Sakura = Color3.fromRGB(250, 200, 216), Maple = Color3.fromRGB(150, 204, 104), Plum = Color3.fromRGB(104, 168, 96) },
+		summer = { Sakura = Color3.fromRGB(86, 156, 84), Maple = Color3.fromRGB(78, 148, 80), Plum = Color3.fromRGB(88, 150, 86) },
+		autumn = { Sakura = Color3.fromRGB(214, 150, 84), Maple = Color3.fromRGB(226, 92, 52), Plum = Color3.fromRGB(176, 160, 96) },
+		winter = { Sakura = Color3.fromRGB(176, 160, 150), Maple = Color3.fromRGB(170, 150, 136), Plum = Color3.fromRGB(250, 226, 236) },
+	},
 	-- 屋台のちょうちんの光（広場の屋台 3 つ・街の座標 { x, 高さ, z }）。影なし
 	LANTERNS = { color = Color3.fromRGB(255, 170, 110), range = 16, brightness = 1.4, points = { { -21.1, 2.6, 23.6 }, { -14.1, 2.6, 23.6 }, { -7.1, 2.6, 23.6 } } },
 	-- 季節の行事（from〜to は { 月, 日 }・日本の時間）。飾りは TownEvents がコードの部品で作る（実在の団体の名前・紋・ロゴは出さない）。

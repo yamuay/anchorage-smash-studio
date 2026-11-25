@@ -443,6 +443,14 @@ def lantern(m, x, z, y0=0.0, s=1.0):
     m.base = 0.0
 
 
+# TOWN-006 段階 2: 季節で色が変わる木（さくら・もみじ・うめ）の葉は、エリアのメッシュに入れず、別のメッシュ（Season_*）にためる。
+# 頂点カラーは白に近い色（下の SEASON_BASE）にしておき、Roblox で MeshPart.Color（季節の色）をかける。1 回のアップロードで 4 つの季節に使える。
+# SEASON_ACC が None のとき（今までどおりの作り方）は、葉もエリアのメッシュに色つきで入る
+SEASON_ACC = None  # {"Sakura": Acc, "Maple": Acc, "Plum": Acc}（build_fukuoka_town.py の run が入れる）
+SEASON_GROUP = {"sakura": "Sakura", "maple": "Maple", "maple2": "Maple", "plum": "Plum", "white": "Plum"}
+SEASON_BASE = {"sakura": (255, 255, 255), "maple": (255, 255, 255), "maple2": (255, 232, 196), "plum": (255, 206, 226), "white": (255, 255, 255)}
+
+
 def tree(m, x, z, kind="round", s=1.0, y0=0.0, seed=0):
     """木。round = 広葉樹・conifer = 針葉樹・sakura / plum / white = 花の木・maple / maple2 = もみじ・pine = 松"""
     rnd = random.Random(seed * 7919 + int(x * 13) + int(z * 31))
@@ -469,14 +477,26 @@ def tree(m, x, z, kind="round", s=1.0, y0=0.0, seed=0):
         blobs = ((0.0, 1.45, 0.0, 1.9), (0.9, 1.15, 0.3, 1.3), (-0.8, 1.2, -0.4, 1.35), (0.1, 1.2, 0.9, 1.2))
         if kind == "pine":
             blobs = ((0.5, 1.25, 0.2, 1.7), (-0.6, 1.05, 0.0, 1.2), (1.2, 1.0, -0.5, 1.0))
+        # TOWN-006 段階 2: 季節で色が変わる木の葉は、季節のメッシュへ（白に近い色）
+        leaves = m
+        seasonal = SEASON_ACC is not None and kind in SEASON_GROUP
+        if seasonal:
+            leaves = SEASON_ACC[SEASON_GROUP[kind]]
+            leaves.base = y0
+            leaves.ao = False
+            c = SEASON_BASE[kind]
         for i, (bx, by, bz, br) in enumerate(blobs):
             k = 0.92 + 0.16 * rnd.random()
+            if seasonal:
+                k = 0.86 + 0.14 * rnd.random()  # 白をこえない（頂点カラーは 255 まで）
             flat = 0.55 if kind == "pine" else 0.82
             green = kind in ("round", "dark", "pine")
             # TOWN-003: 緑の木は葉の絵を貼る（色は絵の緑。濃い木は少し暗く）。花の木・もみじは色のまま
             cc = shade((255, 255, 255), k * (0.78 if kind in ("dark", "pine") else 1.0)) if green else shade(c, k)
-            sphere(m, x + lean + bx * s, y0 + h * by, z + bz * s, br * s, br * s * flat, br * s, cc, seg=7, rings=4, smooth=False,
-                   jitter=0.1, seed=rnd.randint(0, 9999), top=None if green else shade(c, k * 1.1), tile="leaves" if green else None)
+            sphere(leaves, x + lean + bx * s, y0 + h * by, z + bz * s, br * s, br * s * flat, br * s, cc, seg=7, rings=4, smooth=False,
+                   jitter=0.1, seed=rnd.randint(0, 9999), top=None if green else shade(c, min(1.0, k * 1.1) if seasonal else k * 1.1), tile="leaves" if green else None)
+        if seasonal:
+            leaves.base = 0.0
         m.ao = True
     m.base = 0.0
 

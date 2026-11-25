@@ -89,6 +89,27 @@ local function applyTownWindows(phase, root)
 	return #glass
 end
 
+-- 季節の木の色（見た目のメッシュのうち Season_<なまえ>_*）。色を変えるだけ
+local function applySeason(season, root)
+	local town = root and root:FindFirstChild("FukuokaTown")
+	local visual = town and town:FindFirstChild("Visual")
+	local tints = Config.WORLD_CLOCK.SEASON_TINTS and Config.WORLD_CLOCK.SEASON_TINTS[season]
+	if not (visual and tints) then
+		return 0
+	end
+	local n = 0
+	for _, d in ipairs(visual:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local group = string.match(d.Name, "^Season_(%a+)")
+			if group and tints[group] then
+				d.Color = tints[group]
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 -- 屋台のちょうちんの光（夜と夕方だけ。影なし・数は Config の表のとおり＝少し）
 local function applyLanterns(phase, root)
 	local town = root and root:FindFirstChild("FukuokaTown")
@@ -151,6 +172,7 @@ function WorldClockService.refresh(nowUnix)
 		applyGymLights(state.phase, root)
 		applyTownWindows(state.phase, root)
 		applyLanterns(state.phase, root)
+		applySeason(state.season, root)
 	end
 	return state
 end

@@ -1237,6 +1237,9 @@ def run():
         scene.collection.children.unlink(c)
         bpy.data.collections.remove(c)
     report = {}
+    # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
+    global SEASON_ACC
+    SEASON_ACC = {"Sakura": Acc("Season_Sakura"), "Maple": Acc("Season_Maple"), "Plum": Acc("Season_Plum")}
     for (area, fn) in AREAS:
         coll = bpy.data.collections.new("TOWN_" + area)
         scene.collection.children.link(coll)
@@ -1250,6 +1253,18 @@ def run():
         marker = emit(mk, coll)
         bpy.data.objects[marker[0][0]].name = "Origin_Marker_" + area
         report[area] = made
+    coll = bpy.data.collections.new("TOWN_Season")
+    scene.collection.children.link(coll)
+    made = []
+    for key in ("Sakura", "Maple", "Plum"):
+        made += emit(SEASON_ACC[key], coll)
+    mk = Acc("Origin_Marker")
+    mk.ao = False
+    box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
+    marker = emit(mk, coll)
+    bpy.data.objects[marker[0][0]].name = "Origin_Marker_Season"
+    report["Season"] = made
+    SEASON_ACC = None
     return scene, report
 
 
@@ -1283,6 +1298,6 @@ for area, made in REPORT.items():
     print(area, n, made)
 print("TOTAL tris", TOTAL)
 if EXPORT:
-    for (area, _) in AREAS:
+    for (area, _) in AREAS + [("Season", None)]:
         p = export(SCENE, area)
         print("exported", p, os.path.getsize(p))
