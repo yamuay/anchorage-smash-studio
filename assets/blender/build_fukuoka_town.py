@@ -382,7 +382,10 @@ def build_plateau_roads(m):
     """TOWN-003: 天神・博多駅・百道の道路（国土交通省 PLATEAU の道路の面・平ら）。アスファルトの質感（面の外形に合わせて 1 枚を引きのばす）"""
     tr = tile_rect("asphalt")
     m.ao = False
-    for poly in [q for d in PLATEAU_ALL for q in d["roads"]]:
+    detailed = [d for d in PLATEAU_ALL if _streets(d) is not None]  # TOWN-009: 車道と歩道を分けた地区は、build_streets で作る
+    for d in detailed:
+        build_streets(m, _streets(d))
+    for poly in [q for d in PLATEAU_ALL if d not in detailed for q in d["roads"]]:
         pts = [(p[0], 0.065, p[1]) for p in poly]
         xs, zs = [p[0] for p in pts], [p[2] for p in pts]
         x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
@@ -392,6 +395,92 @@ def build_plateau_roads(m):
         m.poly(pts, (236, 236, 240), (0, 1, 0), uv=uv)
     m.ao = True
     m.mark()
+
+
+# ---- TOWN-009: 道の細部（車道・歩道・縁石・中央の点線・横断歩道）--------------------------------------------
+# assets/blender/gen_streets.py が PLATEAU の道路の面から計算した表（assets/design/streets_<地区>.json）を読む。表の無い地区は、前のまま 1 枚の面
+STREET_FILES = {"tenjin_plateau.json": "streets_tenjin.json"}
+ROAD_Y, WALK_Y, CURB_Y = 0.065, 0.14, 0.16  # 車道・歩道・縁石の上の高さ（見た目だけ。当たりは平らな地面のまま）
+CURB_W = 0.22  # 縁石の上の幅
+
+
+def _streets(d):
+    name = next((k for k, v in (("tenjin_plateau.json", PLATEAU),) if v is d), None)
+    f = STREET_FILES.get(name)
+    if not f:
+        return None
+    path = os.path.normpath(os.path.join(ROOT, "..", "design", f))
+    return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+
+
+def build_streets(m, S):
+    """車道（アスファルト・升目ごとに 1 枚）・歩道（しき石・1 段高い）・縁石（車道のふちの立ち上がりと上の帯）・白い線"""
+    m.ao = False
+    for tile, tris, y, col in (("asphalt", S["carriage"], ROAD_Y, (236, 236, 240)), ("paving", S["sidewalk"], WALK_Y, (236, 232, 224))):
+        tr = tile_rect(tile)
+        for t in tris:
+            pts = [(p[0], y, p[1]) for p in t]
+            uv = [(tr[0] + (tr[2] - tr[0]) * p[2], tr[1] + (tr[3] - tr[1]) * p[3]) for p in t]
+            m.poly(pts, col, (0, 1, 0), uv=uv)
+    curb = (214, 212, 206)
+    for ax, az, bx, bz, nx, nz in S["curbs"]:
+        # 車道の側を向く立ち上がり
+        m.poly([(ax, ROAD_Y, az), (bx, ROAD_Y, bz), (bx, CURB_Y, bz), (ax, CURB_Y, az)], shade(curb, 0.82), (nx, 0, nz))
+        # 上の帯（歩道の側へ CURB_W）
+        ox, oz = -nx * CURB_W, -nz * CURB_W
+        m.poly([(ax, CURB_Y, az), (bx, CURB_Y, bz), (bx + ox, CURB_Y, bz + oz), (ax + ox, CURB_Y, az + oz)], curb, (0, 1, 0))
+    white = (246, 246, 242)
+    for (ax, az), (bx, bz) in S["dashes"]:
+        ln = math.hypot(bx - ax, bz - az) or 1
+        px, pz = -(bz - az) / ln * 0.09, (bx - ax) / ln * 0.09
+        m.poly([(ax - px, ROAD_Y + 0.008, az - pz), (bx - px, ROAD_Y + 0.008, bz - pz), (bx + px, ROAD_Y + 0.008, bz + pz), (ax + px, ROAD_Y + 0.008, az + pz)], white, (0, 1, 0))
+    for q in S["crosswalks"]:
+        m.poly([(p[0], ROAD_Y + 0.008, p[1]) for p in q], white, (0, 1, 0))
+    m.ao = True
+    m.mark()
+
+
+def build_street_furniture(m, S):
+    """街灯と信号（地区のメッシュに入れる。地面のメッシュの三角形の上限 9,500 をこえないように、地面とは分ける）"""
+    if not S:
+        return
+    for x, z in S.get("lamps", []):
+        street_lamp(m, x, z)
+    for x, z, nx, nz in S.get("signals", []):
+        traffic_signal(m, x, z, nx, nz)
+    m.mark()
+
+
+def street_lamp(m, x, z, h=4.0):
+    """街灯（軽い形: 6 角の柱・平たい笠・灯りの面）。lamp より三角形が少ない"""
+    pole = (96, 102, 112)
+    cyl(m, x, z, WALK_Y, h, 0.1, pole, seg=5)  # 5 角は丸めの倍率がかからない（_rseg）
+    box(m, x - 0.32, x + 0.32, h, h + 0.1, z - 0.32, z + 0.32, pole, bottom=True)
+    m.poly([(x - 0.26, h - 0.01, z - 0.26), (x + 0.26, h - 0.01, z - 0.26), (x + 0.26, h - 0.01, z + 0.26), (x - 0.26, h - 0.01, z + 0.26)], (252, 240, 196), (0, -1, 0))
+
+
+def traffic_signal(m, x, z, nx, nz):
+    """信号機（柱・車道の上へのびる腕・3 つの灯り・歩行者の信号）。nx, nz = 柱から車道へ向く向き。文字なし"""
+    pole = (120, 124, 130)
+    cyl(m, x, z, WALK_Y, 4.3, 0.1, pole, seg=8)
+    ex, ez = x + nx * 1.8, z + nz * 1.8
+    rod(m, (x, 4.15, z), (ex, 4.15, ez), 0.06, pole, seg=6)
+    # 車の信号（腕の先・横長の箱）。灯りは車の来る両がわに向ける
+    tx, tz = -nz, nx  # 車の進む向き
+    hx, hz = ex, ez
+    yaw = math.degrees(math.atan2(nz, nx))
+    box(m, hx - 0.6, hx + 0.6, 3.85, 4.15, hz - 0.14, hz + 0.14, (70, 74, 80), yaw=yaw, bottom=True)
+    for k, col in enumerate(((60, 200, 110), (240, 190, 50), (220, 60, 50))):
+        off = (k - 1) * 0.38
+        cx, cz = hx + nx * off, hz + nz * off
+        for side in (-1, 1):
+            px, pz = cx + tx * side * 0.15, cz + tz * side * 0.15
+            rod(m, (px, 4.0, pz), (px + tx * side * 0.03, 4.0, pz + tz * side * 0.03), 0.12, col, seg=8)
+    # 歩行者の信号（柱の横・たての箱）
+    px, pz = x - nx * 0.18, z - nz * 0.18
+    box(m, px - 0.13, px + 0.13, 2.2, 2.8, pz - 0.13, pz + 0.13, (70, 74, 80), bottom=True)
+    box(m, px - 0.135, px + 0.135, 2.52, 2.74, pz - 0.135, pz + 0.135, (220, 70, 60))
+    box(m, px - 0.135, px + 0.135, 2.26, 2.48, pz - 0.135, pz + 0.135, (80, 170, 220))
 
 
 TENJIN_WINDOW = (-50, 62, 44, 140)  # TOWN-003: 天神（PLATEAU の建物と道を使う範囲。東は川の岸まで）
@@ -842,6 +931,7 @@ def build_tenjin(m, g):
     # TOWN-003: 段々の森のビルと赤れんがの館は、実物は天神の中心より東（この街の範囲の外）なので、天神の実物の建物（PLATEAU）に置きかえた
     build_tenjin_layout(m)  # TOWN-003: 自分で作る建物（ワンビル・大名ガーデンシティ）（TenjinLayout.json）
     build_plateau_buildings(m)  # TOWN-003: 国土交通省 PLATEAU の天神の建物（実物の形と高さ）
+    build_street_furniture(m, _streets(PLATEAU))  # TOWN-009: 街灯と信号（場所は assets/design/streets_tenjin.json）
     # けごの公園（芝・しき石の小道・お社）。場所は TenjinLayout.json の park
     P = TENJIN["park"]
     m.ao = False
