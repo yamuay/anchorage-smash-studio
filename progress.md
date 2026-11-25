@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## 運用: Roblox の名前を「ANCHORAGE SMASH STUDIO v0.1 rN」に（オーナーの指示で 2026-11-23 の決まりを改める）— Claude 2026-11-25
+
+> オーナー（2026-11-25 18:03 JST）「ゲーム名にANCHORAGEが外れて、プレース名からバージョンとリビジョン番号がなくなってます。修正してください。」ブランチ `claude/place-name-with-version`。
+
+- **直す前（Open Cloud で読んだ値）**: 体験名 `SMASH STUDIO`（最後の更新 2026-11-23）・プレース名 `SMASH STUDIO`。これは 2026-11-23 のオーナーの指示（「ゲームタイトルからはバージョン情報を外してください」・PR #30）のとおりの状態で、今日の保存（v162・v165）では名前に触っていない。記録の上では、名前に「ANCHORAGE」が入っていたことは無い（2026-11-18〜23 は `SMASH STUDIO v0.1 rN`）。
+- **直した後**: プレース名を `ANCHORAGE SMASH STUDIO v0.1 r165` に（`PATCH /cloud/v2/universes/10777313547/places/99163873058291?updateMask=displayName`・200）。体験名も同じ `ANCHORAGE SMASH STUDIO v0.1 r165` になった（GET で確認）。
+- **分かったこと**: 体験名は、ルートのプレース名と同じになる。体験名だけを `ANCHORAGE SMASH STUDIO` に PATCH しても（200）、プレース名を書きかえると同じ名前で上書きされる。**「ゲーム名は番号なし・プレース名は番号つき」のように別々にはできない**。
+- **日本語のページの名前**: `MarketplaceService:GetProductInfo` で見ると「スマッシュスタジオ ver 0.1 r165」（Roblox の翻訳の側の名前。番号は追従したが、ANCHORAGE は入っていない）。Claude の道具では直せていない（Creator Hub のローカライズの画面でオーナーが直すか、反映を待つ）。
+- **決まりの変更**: `save_place` のあとに、プレース名を `ANCHORAGE SMASH STUDIO v0.1 rN` に書きかえる。`docs/harness/EXAMPLE_ROBLOX.md`・`docs/PUBLISH_CHECKLIST.md`・`docs/PRELAUNCH_STAGE_CHECK_2026-11-23.md` とプロジェクトのメモリを直した。
+- **オーナーに確かめること**: 名前の形（`ANCHORAGE SMASH STUDIO v0.1 rN`）でよいか。ゲームのページに番号が見えること（2026-11-23 に外した理由）を承知のうえか。体験は PUBLIC になっている（Open Cloud の `visibility`）。
+
 ## TOWN-006 段階 3 夜の窓の灯り（天神・博多駅・百道のビル）と、残りの行事 4 個（花火・お月見・中洲まつり・お正月）— Claude 2026-11-25
 
 > オーナー（2026-11-25 15:41 JST）「夜の場合は…街の夜景も再現してください」・（16:49 JST）「進めてよいです。福岡市内の行事を網羅して…」。ブランチ `claude/town-006-night-events`（main `8968d72` から・PC で作業）。

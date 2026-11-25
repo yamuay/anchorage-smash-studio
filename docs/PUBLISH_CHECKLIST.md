@@ -42,7 +42,7 @@
 
 ## 3. MCP Permissions（Claude に任せるなら）
 
-Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・名前を `SMASH STUDIO` に戻すこと。**体験名もプレース名も `SMASH STUDIO` のまま。保存のあとに名前へ版番号（`v0.1 rN` など）を付けない**（オーナーの指示 2026-11-23「ゲームタイトルからはバージョン情報を外してください」。ゲームのページにプレース名の番号が見えていたため。以前の「保存のたびに番号を上げる」運用は廃止）。公開範囲と年齢レーティングは、人間が Creator Hub で変更する。
+Assistant Settings → MCP Permissions で `universe:write` と `universe.place:write` を許可すると、Claude が次を更新できる: ボイスチャット OFF・説明文・名前の更新。**名前の決まり（2026-11-25 にオーナーが改めた）**: 体験名とプレース名は `ANCHORAGE SMASH STUDIO v0.1 rN`（N = `save_place` が返した保存バージョン）。`save_place` のあとに、プレース名を Open Cloud で書きかえる（体験名は、ルートのプレース名と同じになる＝別々の名前にはできない。2026-11-25 に確認）。2026-11-23 の「名前は `SMASH STUDIO` のまま・番号を付けない」は取り消し。日本語のページに出る名前（今は「スマッシュスタジオ ver 0.1 rN」）は Roblox の翻訳の側で、Claude からは直せていない。
 
 ## 4. 説明文の案（貼り付け用・2026-11-23 Creator Hub に反映済みの文と同じ）
 
