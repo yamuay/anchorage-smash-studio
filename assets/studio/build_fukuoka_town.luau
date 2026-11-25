@@ -13,15 +13,15 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ASSET_IDS = {
-	Ground = 120999485431227, -- v3（天神・博多駅・百道は PLATEAU の道路・2026-11-23）。v2: 137957947827169・v1: 97909099794365
-	Plaza = 136740924153226,
-	Tenjin = 130412991723447, -- TOWN-006 v5（季節で色が変わる木の葉を Season へ移した・2026-11-25）。v4: 104802861878875。TOWN-003 v4（壁の向きを面の頂点の順から・2026-11-23）。v3: 110239188253807・v2: 72737050184786・v1: 124903339649369
-	Hakata = 96783217548841, -- v3（博多駅のまわりを PLATEAU に・2026-11-23）。v2: 83121416890505・v1: 98494678038758
-	OhoriMomochi = 128469003397074, -- TOWN-006 v4（季節の葉を Season へ・2026-11-25）。v3: 126855782795092。v3（百道のオフィス街を PLATEAU に・2026-11-23）。v2: 108106744924152・v1: 126547563328668
-	DazaifuHoman = 100448809614322, -- TOWN-006 v5（季節の葉を Season へ・2026-11-25）。v4: 77630638884711。v4（宝満山を国土地理院の標高データの形に・2026-11-23）。v3: 140500204769840・v2: 122279538760492・v1: 89289935671880
+	Ground = 114450990006214, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 120999485431227
+	Plaza = 136705536902536, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 136740924153226
+	Tenjin = 86747947414740, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 130412991723447
+	Hakata = 137287869632974, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 96783217548841
+	OhoriMomochi = 121136280386331, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 128469003397074
+	DazaifuHoman = 91333892376094, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 100448809614322
 	-- TOWN-006 段階 2: 季節で色が変わる木の葉（Season_Sakura・Season_Maple・Season_Plum の 3 メッシュ・街ぜんたい）。頂点カラーは白に近い色で、
 	-- 実行時に WorldClockService が MeshPart.Color（季節の色）をかける。質感の画像は貼らない
-	Season = 100459117519482, -- v1（2026-11-25）
+	Season = 127082233864118, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 100459117519482
 	-- TOWN-006 段階 3: 夜の窓の灯りの重ね板（Night_Windows・街ぜんたいで 1 メッシュ・白に近い色）。昼は見せず（Transparency 1）、
 	-- 夕方と夜だけ WorldClockService が光って見える色にする。影なし・質感の画像は貼らない
 	Night = 82272688510269, -- v1（2026-11-25）
@@ -30,7 +30,7 @@ local ASSET_IDS = {
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
 -- UV の無い古いエリアに貼ると、色がおかしくなる（絵の左上の 1 点を拾う）ので貼らない
 local ATLAS_ID = "rbxassetid://88562027510943" -- v2（黒い格子・鏡のガラス・2026-11-23）。v1: rbxassetid://125968903864743
-local TEXTURED = { Ground = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true }
+local TEXTURED = { Ground = true, Plaza = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true } -- TOWN-007: 広場も UV つきの書き出しになった（貼らないと緑の木が白く見える）
 
 local function build()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
