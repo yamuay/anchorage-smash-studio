@@ -19,6 +19,7 @@ local Config = require(Shared.Config)
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx)
+local Intl = require(script.Parent.Intl) -- INTL-001
 
 local K = Config.FUKUOKA_TOWN.CALLS
 
@@ -133,7 +134,7 @@ local function otherShowing()
 	return false
 end
 
-local function showText(call, first)
+local function showText(call, first, en)
 	if not holder or otherShowing() then
 		return
 	end
@@ -146,12 +147,16 @@ local function showText(call, first)
 	callLabel.Text = call
 	callLabel.TextColor3 = first and UI.colors.gold or UI.colors.white
 	subLabel.Text = first and K.TEXT.found or ""
+	-- INTL-001: 英語の人には、かけ声のローマ字と意味を下の行に（「発見！」のときは英語の「発見」をそえる）
+	if en then
+		subLabel.Text = first and (K.TEXT.found .. "  " .. (Intl.text("found") or "") .. "  " .. en) or en
+	end
 	setFade(0)
 	holder.Visible = true
 	-- 少し大きいところから、すっと元の大きさへ（1 回だけ。点めつしない）
 	scale.Scale = 1.4
 	TweenService:Create(scale, TweenInfo.new(K.POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	local seconds = first and K.CALL_SECONDS * 1.5 or K.CALL_SECONDS -- 「発見！」は字が多いので、少し長く
+	local seconds = (first or en) and K.CALL_SECONDS * 1.5 or K.CALL_SECONDS -- 「発見！」・英語の行は字が多いので、少し長く
 	task.delay(math.max(seconds - K.FADE_SECONDS, K.POP_SECONDS), function()
 		if mine ~= token then
 			return
@@ -192,7 +197,7 @@ function DistrictCall.show(data)
 	if not ClientState.lightFx or ClientState.mode ~= "lobby" then
 		return -- 「光の演出：OFF」・ロッカーの画面のときは字を出さない
 	end
-	showText(call, first)
+	showText(call, first, Intl.call(data.id)) -- INTL-001: data.id はサーバーが決めた地区の id（英語を引くだけ）
 end
 
 -- だれかのかけ声の場所に、地区ごとの光を 1 回。data: { position, light }。当たりはない・自分の画面にだけ作る

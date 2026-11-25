@@ -54,7 +54,8 @@ function DistrictCallService.onMove(player, gesture)
 	-- 保存データを読めなかった回は、のせない（isNew = false ＝「発見！」「のったよ」を出さない。かけ声と光は出す）
 	local isNew = PlayerData.addCall(player, district.id)
 	-- かけ声の文は、出した本人にだけ送る（サーバーの表にある決まった文だけ）
-	Remotes.CombatEvent:FireClient(player, "districtCall", { call = district.call, first = isNew })
+	-- INTL-001: id は英語の表示を引くためだけ（本人がもう聞いたかけ声の地区。どの技かは送らない）
+	Remotes.CombatEvent:FireClient(player, "districtCall", { call = district.call, first = isNew, id = district.id })
 	-- 光は、場所と種類だけを全員に送る（だれが出したか・地区の id・技の id・文は送らない）
 	local limb = char:FindFirstChild(Config.SMASH.FINISH.LIMB[gesture] or "")
 	local at = (limb and limb:IsA("BasePart")) and limb or hrp

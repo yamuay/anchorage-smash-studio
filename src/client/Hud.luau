@@ -15,6 +15,7 @@ local LockerUI = require(script.Parent.LockerUI)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMove = require(Shared.MonthlyMove) -- P2-MONTHLY-001
 local SoundFx = require(script.Parent.SoundFx)
+local Intl = require(script.Parent.Intl) -- INTL-001
 
 local Hud = {}
 
@@ -146,8 +147,10 @@ local function build()
 		if entry.name then
 			local col, row = shown % 3, math.floor(shown / 3)
 			shown += 1
-			showButtons[entry.id] = { button = nil, name = entry.name }
-			showButtons[entry.id].button = UI.button(showPanel, entry.name, UDim2.new(0.31, 0, pitch * 0.88, 0), UDim2.new(0.02 + col * 0.325, 0, 0.2 + row * pitch, 0), entry.color, function()
+			-- INTL-001: 英語の人には、技の名前の下に英語をそえる（目印の★をつけなおしても残るように、名前の側に入れる）
+			local label = Intl.withMove(entry.name, entry.id, "\n")
+			showButtons[entry.id] = { button = nil, name = label }
+			showButtons[entry.id].button = UI.button(showPanel, label, UDim2.new(0.31, 0, pitch * 0.88, 0), UDim2.new(0.02 + col * 0.325, 0, 0.2 + row * pitch, 0), entry.color, function()
 				showHint.Text = (showUi.HINTS and showUi.HINTS[entry.id]) or ""
 				local now = os.clock()
 				if now - lastShow < showUi.INTERVAL then

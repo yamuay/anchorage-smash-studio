@@ -18,6 +18,7 @@ local DistrictMap = require(script.Parent.DistrictMap) -- TOWN-008
 local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
+local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
@@ -190,7 +191,8 @@ local function showMove(gesture)
 		return
 	end
 	local combo = CombatMotionConfig.comboName(recent)
-	moveLabel.Text = combo or CombatMotionConfig.NAMES[gesture] or ""
+	local name = CombatMotionConfig.NAMES[gesture]
+	moveLabel.Text = combo or (name and Intl.withMove(name, gesture)) or "" -- INTL-001: 英語の人には技の英語をそえる
 	moveLabel.TextColor3 = combo and UI.colors.red or UI.colors.ink
 	moveLabel.Parent.Visible = true
 	moveToken += 1

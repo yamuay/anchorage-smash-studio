@@ -12,6 +12,7 @@ local GymPlan = require(Shared.GymPlan)
 local TownKit = require(script.Parent.TownKit)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
 local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
+local TownPhotoSpot = require(script.Parent.TownPhotoSpot) -- INTL-001
 local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
 
@@ -280,6 +281,8 @@ function FukuokaTown.build(parent)
 		events = { K = K, folder = K.folder(model, "Events"), key = table.concat(ids, ",") }
 		TownEvents.build(K, events.folder, ids)
 	end
+	-- INTL-001: 百道の浜のきめポーズ写真の場所（台・浜の鳥居・看板。カメラはクライアント）
+	TownPhotoSpot.build(K, K.folder(model, "PhotoSpot"))
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()
