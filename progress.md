@@ -3,6 +3,20 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-HITFEEL-001 「当たった！」を分かりやすく（光の玉と足もとの床の光）— Claude 2026-11-25
+
+> オーナー（2026-11-25 22:16 JST）「こちらで今週1〜3を進めるので、4から先を作って」（磨きこみ案の 4 番）。ブランチ `claude/p2-hitfeel-001`（main `a12de2b` から・クラウドで作業。前のスレッドの途中の差分を引きついだ）。
+
+- **しくみ**: 技が当たると、サーバー（`SmashCombatService.applyHit`）が全員に `CombatEvent` の `hitFlash` を送る。中身は「当たった場所・当てられた体（Model）・強い技か（スマッシュ）」だけ。だれが当てたか・名前・技の id は送らない。新しい Remote はない。
+- **見え方（クライアント `HitFeel.luau`）**: (1) 当てられた体の中心で光の玉がぱっとふくらんで 0.16 秒で消える（ふつう 2.4 studs・スマッシュ 3.8 studs）。(2) 足もとの床に丸い光が広がって消える（ふつう 0.28 秒・黄色／スマッシュ 0.42 秒・だいだい色）。床の光は同時に 6 つまで。どちらも 1 回だけ（点めつしない）。消えたらマットは無地にもどる。
+- **出さないとき**: 「光の演出：OFF」・ロッカーの画面・カメラから 120 studs より遠い当たり・`Config.SMASH.HITFEEL.ENABLED = false`。
+- **マット中央の色の円**: オーナーの決まり「戦う場所は無地のまま」（2026-11-23・`docs/proposals/QUALITY_PASS_2026-11-25.md`）とぶつかるので、`Config.SMASH.HITFEEL.CIRCLE.ENABLED = false` で、作っていない。オーナーが ON と決めたら別の PR で作る。
+- **凍結値**: 強さ・ダメージ・ふっとび・時間・当たり・カメラ（S5）は変えていない。
+- **変更ファイル**: `src/client/HitFeel.luau`（新規）・`src/client/SmashHud.luau`・`src/server/SmashCombatService.luau`・`src/shared/Config.luau`（`SMASH.HITFEEL`）・`feature_list.json`（`P2-HITFEEL-001`・passes false）。
+- **PASS**: `rojo build`（7.7.1）・`python scripts/check-kids-kanji.py`・`python scripts/check-luau-brackets.py`・`luau-compile --null`（変えた 4 ファイルの構文）。
+- **NOT RUN**: Studio の Play（別のスレッドが同じ PC の Studio で PR #69 を進めているため使っていない）・2〜4 人・スマホ実機。
+- **人間が Play で見る 5 項目**: (1) コーチ人形にジャブを当てると、体に光の玉が出て、足もとが黄色く光ってすぐ消える。(2) スマッシュ（ハイキックなど）は少し大きく、だいだい色。(3) 光が消えたあと、マットに何も残らない。(4) 「遊び方」で「光の演出：OFF」にすると出ない。(5) 4 人で打ち合っても、光でまぶしすぎない・スマホが重くならない。
+
 ## 運用: Roblox の名前を「ANCHORAGE SMASH STUDIO v0.1 rN」に（オーナーの指示で 2026-11-23 の決まりを改める）— Claude 2026-11-25
 
 > オーナー（2026-11-25 18:03 JST）「ゲーム名にANCHORAGEが外れて、プレース名からバージョンとリビジョン番号がなくなってます。修正してください。」ブランチ `claude/place-name-with-version`。

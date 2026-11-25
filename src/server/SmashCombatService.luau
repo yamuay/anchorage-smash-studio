@@ -331,6 +331,10 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 	sendStats(victim)
 	fireEvent(attacker, "hit", { technique = technique })
+	-- P2-HITFEEL-001: 当たった場所と体を全員に知らせる（見た目だけ。だれが当てたか・名前・技の id は送らない）
+	if Config.SMASH.HITFEEL.ENABLED then
+		Remotes.CombatEvent:FireAllClients("hitFlash", { position = victimPos, target = victim.Character, heavy = technique == "smashKick" })
+	end
 	-- P2-WAZA-001: 有効な命中を試合へ知らせる（コーチのお題の判定に使う）。hooks はこの下で作るので、表の項目で受ける
 	local onHit = SmashCombatService.onHitHook
 	if onHit then
