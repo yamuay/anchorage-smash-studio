@@ -1,0 +1,343 @@
+-- TOWN-006: 福岡の季節の行事の飾り（コードの部品だけ・新しい素材のアップロードなし）。街を作るとき（サーバーの起動時）に、
+-- その日が行事の期間（Config.WORLD_CLOCK.EVENTS・日本の時間）なら置く。期間の外では何も作らない。一覧は docs/proposals/FUKUOKA_EVENTS_2026-11-25.md。
+-- 形はすべて自分で作った簡単な形（箱・円柱・玉）。実在の団体・流（ながれ）・会社の名前、紋、ロゴ、人形や面の顔は作らない。字は一般の言葉だけ。
+-- 決まり: 飾りは見た目だけ（光源は足さない）。すりぬけないように、まん中に見えない当たりの箱を 1 つだけ置く（期間中だけ当たりの部品が増える）。
+--   1 つの行事は部品 60 個まで（Config.WORLD_CLOCK.EVENT_PART_MAX。こえたら warn）。同じ日に出すのは EVENT_MAX 個まで。
+-- 座標は街の座標（TownKit）。E.spot = { x, z }（行事の場所のまん中）。看板は場所の前（z + 4.7）に立てる。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local TownKit = require(script.Parent.TownKit)
+
+local rgb = TownKit.rgb
+
+local TownEvents = {}
+
+local WOOD = rgb(150, 110, 76)
+local RED = rgb(206, 62, 50)
+local WHITE = rgb(250, 246, 236)
+local GOLD = rgb(226, 184, 80)
+local PINE = rgb(60, 128, 78)
+local PINK = rgb(250, 196, 212)
+
+local V = { collide = false, keep = true } -- 見た目だけ（メッシュの街でも残す）
+local GLOW = { collide = false, keep = true, mat = Enum.Material.Neon } -- 光って見える色（光源ではない）
+
+-- まん中の見えない当たりの箱（half = 水平の半分の大きさ・h = 高さ）
+local function collider(K, parent, name, cx, cz, half, h)
+	K.box(parent, name .. "_Collider", cx - half, cx + half, 0, h, cz - half, cz + half, WHITE, { trans = 1, keep = true })
+end
+
+-- 紅白の幕（赤と白の板を交互に・x 方向にのびる）
+local function curtain(K, parent, name, x0, x1, y0, y1, z)
+	local n = 6
+	local w = (x1 - x0) / n
+	for i = 0, n - 1 do
+		K.box(parent, name .. "_Curtain", x0 + i * w, x0 + (i + 1) * w, y0, y1, z - 0.06, z + 0.06, (i % 2 == 0) and RED or WHITE, V)
+	end
+end
+
+-- 舁き棒（かきぼう）: 台の下を前後に通る丸太
+local function poles(K, parent, name, cx, cz, half, length, y, count)
+	for i = 1, count do
+		local x = cx - half + (i - 1) * (2 * half / (count - 1))
+		K.rod(parent, name .. "_Pole" .. i, { x, y, cz - length / 2 }, { x, y, cz + length / 2 }, 0.42, WOOD, V)
+	end
+end
+
+-- 台と丸太（みこし・山の土台）
+local function carryBase(K, parent, name, cx, cz, half, poleLen, count)
+	for _, sx in ipairs({ -half + 0.3, half - 0.3 }) do
+		for _, sz in ipairs({ -half + 0.3, half - 0.3 }) do
+			K.box(parent, name .. "_Leg", cx + sx - 0.2, cx + sx + 0.2, 0, 1.0, cz + sz - 0.2, cz + sz + 0.2, WOOD, V)
+		end
+	end
+	poles(K, parent, name, cx, cz, half - 0.2, poleLen, 0.85, count)
+	K.box(parent, name .. "_Base", cx - half, cx + half, 1.0, 1.6, cz - half, cz + half, WOOD, V)
+end
+
+-- 飾り山（かざりやま）: 高い山。段ごとに色を変え、雲と波（白と水色の玉）・松（緑の玉）・金の玉で飾る
+local function kazariyama(K, parent, cx, cz)
+	collider(K, parent, "Kazariyama", cx, cz, 2.7, 15)
+	for _, sx in ipairs({ -2.1, 2.1 }) do
+		for _, sz in ipairs({ -2.1, 2.1 }) do
+			K.box(parent, "Kazariyama_Leg", cx + sx - 0.25, cx + sx + 0.25, 0, 1.2, cz + sz - 0.25, cz + sz + 0.25, WOOD, V)
+		end
+	end
+	poles(K, parent, "Kazariyama", cx, cz, 2.0, 9.5, 1.0, 4)
+	K.box(parent, "Kazariyama_Base", cx - 2.6, cx + 2.6, 1.2, 2.0, cz - 2.6, cz + 2.6, WOOD, V)
+	local tiers = {
+		{ 2.0, 4.8, 2.3, RED },
+		{ 5.1, 7.7, 1.9, rgb(122, 76, 164) },
+		{ 8.0, 10.3, 1.5, rgb(60, 112, 190) },
+		{ 10.6, 12.4, 1.1, rgb(84, 160, 112) },
+	}
+	for i, t in ipairs(tiers) do
+		K.box(parent, "Kazariyama_Tier" .. i, cx - t[3], cx + t[3], t[1], t[2], cz - t[3], cz + t[3], t[4], V)
+		K.box(parent, "Kazariyama_Band" .. i, cx - t[3] - 0.2, cx + t[3] + 0.2, t[2], t[2] + 0.3, cz - t[3] - 0.2, cz + t[3] + 0.2, (i % 2 == 1) and WHITE or GOLD, V)
+		local deco = { WHITE, rgb(120, 190, 226), PINE, GOLD }
+		for j, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+			local d = 1.5 - i * 0.18
+			K.blob(parent, "Kazariyama_Deco", cx + s[1] * t[3], t[1] + (t[2] - t[1]) * (0.35 + 0.1 * j), cz + s[2] * t[3], d, d * 0.8, d, deco[(i + j) % #deco + 1], { keep = true })
+		end
+	end
+	K.cyl(parent, "Kazariyama_Mast", cx, cz, 12.7, 14.4, 0.3, GOLD, V)
+	K.ball(parent, "Kazariyama_Top", cx, 14.8, cz, 1.0, GOLD, V)
+end
+
+-- 舁き山（かきやま）: 低い山。台と丸太と、松の飾り
+local function kakiyama(K, parent, cx, cz)
+	collider(K, parent, "Kakiyama", cx, cz, 1.7, 5.4)
+	carryBase(K, parent, "Kakiyama", cx, cz, 1.6, 7.5, 6)
+	K.box(parent, "Kakiyama_Body", cx - 1.3, cx + 1.3, 1.6, 3.4, cz - 1.3, cz + 1.3, RED, V)
+	K.box(parent, "Kakiyama_Band", cx - 1.45, cx + 1.45, 3.4, 3.65, cz - 1.45, cz + 1.45, WHITE, V)
+	K.blob(parent, "Kakiyama_Pine", cx - 0.5, 4.3, cz, 1.6, 1.4, 1.6, PINE, { keep = true })
+	K.blob(parent, "Kakiyama_Pine", cx + 0.6, 4.1, cz + 0.3, 1.3, 1.1, 1.3, PINE, { keep = true })
+	K.ball(parent, "Kakiyama_Top", cx, 5.1, cz, 0.6, GOLD, V)
+end
+
+-- ぼんぼり・ちょうちんの柱（柱の上に色の箱）
+local function lampPost(K, parent, name, x, z, h, color)
+	K.cyl(parent, name .. "_Post", x, z, 0, h, 0.22, rgb(70, 60, 54), V)
+	K.box(parent, name .. "_Shade", x - 0.45, x + 0.45, h, h + 1.0, z - 0.45, z + 0.45, color, GLOW)
+	K.box(parent, name .. "_Cap", x - 0.55, x + 0.55, h + 1.0, h + 1.15, z - 0.55, z + 0.55, rgb(60, 50, 46), V)
+end
+
+-- 屋台（台と、しまの屋根）
+local function stall(K, parent, name, x, z, roof)
+	K.box(parent, name .. "_Table", x - 1.6, x + 1.6, 0.3, 1.5, z - 0.9, z + 0.9, WOOD, V)
+	for _, sx in ipairs({ -1.5, 1.5 }) do
+		K.box(parent, name .. "_Post", x + sx - 0.1, x + sx + 0.1, 1.5, 3.3, z - 0.1, z + 0.1, WOOD, V)
+	end
+	for i = 0, 3 do
+		K.box(parent, name .. "_Roof", x - 1.8 + i * 0.9, x - 0.9 + i * 0.9, 3.3, 3.55, z - 1.2, z + 1.2, (i % 2 == 0) and roof or WHITE, V)
+	end
+end
+
+local BUILDERS = {}
+
+-- 山笠: 飾り山と舁き山（E.kazari・E.kaki）
+function BUILDERS.yamakasa(K, parent, E)
+	kazariyama(K, parent, E.kazari[1], E.kazari[2])
+	kakiyama(K, parent, E.kaki[1], E.kaki[2])
+end
+
+-- 玉せせり: 台の上の大きな木の玉
+function BUILDERS.tamaseseri(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Tama", cx, cz, 1.6, 4.6)
+	K.box(parent, "Tama_Stand", cx - 1.5, cx + 1.5, 0, 1.2, cz - 1.5, cz + 1.5, WHITE, V)
+	K.box(parent, "Tama_Cloth", cx - 1.6, cx + 1.6, 1.2, 1.4, cz - 1.6, cz + 1.6, RED, V)
+	K.ball(parent, "Tama_Ball", cx, 2.9, cz, 3.0, rgb(196, 150, 100), { collide = false, keep = true, mat = Enum.Material.Wood })
+	curtain(K, parent, "Tama", cx - 2.4, cx + 2.4, 0.2, 1.6, cz - 2.2)
+end
+
+-- 十日えびす: 福ざさ（竹に金と赤の飾り）と、紅白のちょうちんの門
+function BUILDERS.ebisu(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Ebisu", cx, cz, 1.2, 8)
+	K.cyl(parent, "Ebisu_Bamboo", cx, cz, 0, 8, 0.4, rgb(96, 150, 84), V)
+	for i = 1, 6 do
+		local side = (i % 2 == 0) and 1 or -1
+		K.blob(parent, "Ebisu_Leaf", cx + side * 1.2, 2.6 + i * 0.85, cz + (i % 3 - 1) * 0.6, 2.2, 0.6, 1.0, rgb(84, 160, 92), { keep = true })
+		K.ball(parent, "Ebisu_Charm", cx + side * 1.5, 2.2 + i * 0.85, cz + (i % 3 - 1) * 0.6, 0.55, (i % 2 == 0) and GOLD or RED, V)
+	end
+	for _, sx in ipairs({ -3, 3 }) do
+		lampPost(K, parent, "Ebisu_Lamp", cx + sx, cz + 2.2, 3.2, (sx < 0) and RED or WHITE)
+	end
+end
+
+-- 節分: 大きな升（ます）と豆・紅白の幕
+function BUILDERS.setsubun(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Setsubun", cx, cz, 1.8, 3)
+	K.box(parent, "Masu_Bottom", cx - 1.7, cx + 1.7, 0, 0.3, cz - 1.7, cz + 1.7, WOOD, V)
+	for _, s in ipairs({ { -1.7, -1.5, -1.7, 1.7 }, { 1.5, 1.7, -1.7, 1.7 }, { -1.7, 1.7, -1.7, -1.5 }, { -1.7, 1.7, 1.5, 1.7 } }) do
+		K.box(parent, "Masu_Side", cx + s[1], cx + s[2], 0.3, 2.2, cz + s[3], cz + s[4], rgb(206, 170, 120), V)
+	end
+	for i = 1, 9 do
+		local a = i * 2.3
+		K.ball(parent, "Masu_Bean", cx + math.cos(a) * (0.3 + (i % 3) * 0.4), 2.0 + (i % 2) * 0.3, cz + math.sin(a) * (0.3 + (i % 3) * 0.4), 0.7, rgb(226, 200, 150), V)
+	end
+	curtain(K, parent, "Setsubun", cx - 3, cx + 3, 0.2, 2.0, cz - 2.6)
+end
+
+-- さくらまつり: ぼんぼり 4 つと紅白の幕
+function BUILDERS.sakura(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Sakura", cx, cz, 1.0, 3)
+	for i, s in ipairs({ { -2.6, -1.6 }, { 2.6, -1.6 }, { -2.6, 1.6 }, { 2.6, 1.6 } }) do
+		lampPost(K, parent, "Sakura_Bonbori" .. i, cx + s[1], cz + s[2], 2.6, PINK)
+	end
+	curtain(K, parent, "Sakura", cx - 3.2, cx + 3.2, 0.2, 1.8, cz - 2.4)
+	K.box(parent, "Sakura_Mat", cx - 2.0, cx + 2.0, 0.13, 0.2, cz - 1.2, cz + 1.2, RED, V) -- 花見のしきもの
+	K.box(parent, "Sakura_Box", cx - 0.5, cx + 0.5, 0.2, 0.7, cz - 0.4, cz + 0.4, rgb(60, 50, 46), V) -- お弁当の重箱
+	for i = 1, 5 do
+		K.blob(parent, "Sakura_Petal", cx + (i - 3) * 1.1, 3.8 + (i % 2) * 0.5, cz - 2.4, 1.6, 1.2, 1.2, PINK, { keep = true })
+	end
+end
+
+-- どんたく: 花自動車（花の玉でかざった車）
+function BUILDERS.dontaku(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Dontaku", cx, cz, 2.6, 4.5)
+	K.box(parent, "Hana_Body", cx - 2.6, cx + 2.6, 0.7, 2.6, cz - 1.4, cz + 1.4, rgb(250, 240, 220), V)
+	K.box(parent, "Hana_Top", cx - 1.6, cx + 1.6, 2.6, 4.0, cz - 1.2, cz + 1.2, rgb(250, 210, 90), V)
+	for _, sx in ipairs({ -1.7, 1.7 }) do
+		for _, sz in ipairs({ -1.45, 1.45 }) do
+			K.ball(parent, "Hana_Wheel", cx + sx, 0.55, cz + sz, 1.1, rgb(50, 50, 54), V)
+		end
+	end
+	local flowers = { RED, PINK, rgb(250, 220, 90), rgb(160, 110, 200), WHITE, rgb(250, 150, 80) }
+	local k = 0
+	for ix = -2, 2 do
+		for _, sz in ipairs({ -1.45, 1.45 }) do
+			k += 1
+			K.ball(parent, "Hana_Flower", cx + ix * 1.1, 1.3 + (k % 3) * 0.55, cz + sz, 0.8, flowers[k % #flowers + 1], V)
+		end
+	end
+	for i = 1, 5 do
+		K.ball(parent, "Hana_Flower", cx + (i - 3) * 0.7, 4.2, cz + ((i % 2) - 0.5) * 1.2, 0.8, flowers[i % #flowers + 1], V)
+	end
+	curtain(K, parent, "Dontaku", cx - 2.6, cx + 2.6, 0.7, 1.2, cz + 1.46)
+end
+
+-- 放生会: 屋台の列 3 つと紅白のちょうちん
+function BUILDERS.hojoya(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Hojoya", cx, cz, 2.2, 3.6)
+	local roofs = { RED, rgb(70, 130, 200), rgb(240, 190, 70) }
+	for i = -1, 1 do
+		stall(K, parent, "Hojoya_Stall", cx + i * 3.9, cz, roofs[i + 2])
+	end
+	K.rod(parent, "Hojoya_Line", { cx - 5.8, 4.3, cz + 1.3 }, { cx + 5.8, 4.3, cz + 1.3 }, 0.08, rgb(60, 50, 46), V)
+	for i = -4, 4 do
+		K.ball(parent, "Hojoya_Lantern", cx + i * 1.3, 3.95, cz + 1.3, 0.6, (i % 2 == 0) and RED or WHITE, GLOW)
+	end
+end
+
+-- 灯明: 地面に並ぶ小さなあかりの輪（紙のあかりの形）
+function BUILDERS.tomyo(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	local warm = { rgb(255, 214, 140), rgb(255, 190, 120), rgb(255, 236, 170) }
+	local n = 0
+	for ring, count in ipairs({ 6, 12, 18 }) do
+		local r = ring * 1.25
+		for i = 1, count do
+			local a = (i / count) * math.pi * 2 + ring * 0.3
+			n += 1
+			local x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
+			K.box(parent, "Tomyo_Light", x - 0.22, x + 0.22, 0.13, 0.75, z - 0.22, z + 0.22, warm[n % #warm + 1], GLOW)
+		end
+	end
+	K.box(parent, "Tomyo_Center", cx - 0.4, cx + 0.4, 0.13, 1.3, cz - 0.4, cz + 0.4, rgb(255, 236, 170), GLOW)
+end
+
+-- おくんち: 金の屋根のみこしと、のぼり 2 本
+function BUILDERS.okunchi(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Okunchi", cx, cz, 1.7, 5.6)
+	carryBase(K, parent, "Mikoshi", cx, cz, 1.5, 7.0, 4)
+	K.box(parent, "Mikoshi_Body", cx - 1.1, cx + 1.1, 1.6, 3.2, cz - 1.1, cz + 1.1, rgb(60, 50, 46), V)
+	K.box(parent, "Mikoshi_Trim", cx - 1.2, cx + 1.2, 2.2, 2.5, cz - 1.2, cz + 1.2, GOLD, V)
+	K.box(parent, "Mikoshi_Roof1", cx - 1.9, cx + 1.9, 3.2, 3.5, cz - 1.9, cz + 1.9, GOLD, V)
+	K.box(parent, "Mikoshi_Roof2", cx - 1.3, cx + 1.3, 3.5, 4.0, cz - 1.3, cz + 1.3, GOLD, V)
+	K.box(parent, "Mikoshi_Roof3", cx - 0.7, cx + 0.7, 4.0, 4.5, cz - 0.7, cz + 0.7, GOLD, V)
+	K.ball(parent, "Mikoshi_Top", cx, 4.95, cz, 0.7, GOLD, V)
+	for _, sx in ipairs({ -3.2, 3.2 }) do
+		K.cyl(parent, "Okunchi_FlagPole", cx + sx, cz - 1.8, 0, 6.4, 0.16, rgb(70, 60, 54), V)
+		K.box(parent, "Okunchi_Flag", cx + sx - 0.45, cx + sx + 0.45, 2.4, 6.2, cz - 1.86, cz - 1.74, (sx < 0) and rgb(122, 76, 164) or RED, V)
+	end
+end
+
+-- すもうの九州場所: 色とりどりののぼり 5 本と、小さな土俵
+function BUILDERS.sumo(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Sumo", cx, cz, 2.3, 1.2)
+	K.cyl(parent, "Dohyo_Base", cx, cz, 0, 0.9, 5.0, rgb(206, 178, 132), V)
+	K.cyl(parent, "Dohyo_Ring", cx, cz, 0.9, 0.98, 3.6, rgb(232, 214, 176), V)
+	K.cyl(parent, "Dohyo_Inner", cx, cz, 0.98, 1.02, 3.2, rgb(206, 178, 132), V)
+	local colors = { rgb(60, 112, 190), RED, rgb(84, 160, 112), rgb(240, 190, 70), rgb(122, 76, 164) }
+	for i, c in ipairs(colors) do
+		local x = cx - 4.4 + (i - 1) * 2.2
+		K.cyl(parent, "Nobori_Pole", x, cz - 3.2, 0, 8.2, 0.16, rgb(70, 60, 54), V)
+		K.box(parent, "Nobori_Flag", x - 0.5, x + 0.5, 2.6, 8.0, cz - 3.26, cz - 3.14, c, V)
+		K.box(parent, "Nobori_FlagTop", x - 0.5, x + 0.5, 7.2, 8.0, cz - 3.27, cz - 3.13, WHITE, V)
+	end
+end
+
+-- クリスマス: 大きなツリー（緑の段・色の玉・金の玉）とプレゼントの箱
+function BUILDERS.christmas(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Tree", cx, cz, 2.2, 13)
+	K.cyl(parent, "Tree_Trunk", cx, cz, 0, 2.0, 1.0, rgb(122, 92, 66), V)
+	local green = { rgb(46, 118, 70), rgb(54, 130, 78), rgb(62, 142, 86), rgb(70, 152, 92), rgb(80, 162, 100) }
+	local bulbs = { RED, GOLD, rgb(90, 170, 230), WHITE, rgb(250, 150, 190) }
+	for i = 1, 5 do
+		local y0 = 2.0 + (i - 1) * 2.0
+		local dia = 7.6 - (i - 1) * 1.45
+		K.cyl(parent, "Tree_Tier" .. i, cx, cz, y0, y0 + 2.1, dia, green[i], V)
+		local count = 7 - i
+		for j = 1, count do
+			local a = (j / count) * math.pi * 2 + i * 0.7
+			K.ball(parent, "Tree_Bulb", cx + math.cos(a) * dia / 2, y0 + 0.5 + (j % 2) * 0.6, cz + math.sin(a) * dia / 2, 0.6, bulbs[(i + j) % #bulbs + 1], GLOW)
+		end
+	end
+	K.ball(parent, "Tree_Top", cx, 12.6, cz, 1.1, GOLD, GLOW)
+	local gifts = { { -3.4, 1.6, RED }, { 3.2, 2.0, rgb(70, 130, 200) }, { -2.2, 3.4, rgb(240, 190, 70) }, { 2.6, -2.6, rgb(84, 160, 112) } }
+	for i, g in ipairs(gifts) do
+		K.box(parent, "Gift_" .. i, cx + g[1] - 0.6, cx + g[1] + 0.6, 0, 1.0, cz + g[2] - 0.6, cz + g[2] + 0.6, g[3], V)
+		K.box(parent, "Gift_Ribbon", cx + g[1] - 0.12, cx + g[1] + 0.12, 0, 1.03, cz + g[2] - 0.62, cz + g[2] + 0.62, WHITE, V)
+	end
+end
+
+-- parent: 街の Model の中の Folder・ids: WorldClock.eventsOn の戻り値。戻り値: 作った行事の数
+function TownEvents.build(K, parent, ids)
+	local C = Config.WORLD_CLOCK
+	local n = 0
+	for _, id in ipairs(ids) do
+		if n >= (C.EVENT_MAX or 3) then
+			break
+		end
+		local builder = BUILDERS[id]
+		local E
+		for _, e in ipairs(C.EVENTS) do
+			if e.id == id then
+				E = e
+			end
+		end
+		if builder and E then
+			local folder = K.folder(parent, id)
+			builder(K, folder, E)
+			if E.sign and E.text then
+				K.signPost(folder, "EventSign", E.sign[1], E.sign[2], 6.5, 1.3, 3.4, E.text, { fg = rgb(190, 50, 44) })
+			end
+			local parts = 0
+			for _, d in ipairs(folder:GetDescendants()) do
+				if d:IsA("BasePart") then
+					parts += 1
+				end
+			end
+			folder:SetAttribute("PartCount", parts)
+			if parts > (C.EVENT_PART_MAX or 60) then
+				warn(("[TownEvents] %s の部品が %d 個（上限 %d）"):format(id, parts, C.EVENT_PART_MAX or 60))
+			end
+			n += 1
+		end
+	end
+	parent:SetAttribute("EventCount", n)
+	return n
+end
+
+-- 確かめ用: 作れる行事の id の一覧
+function TownEvents.ids()
+	local out = {}
+	for id in pairs(BUILDERS) do
+		table.insert(out, id)
+	end
+	table.sort(out)
+	return out
+end
+
+return TownEvents

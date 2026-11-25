@@ -36,6 +36,67 @@ Config.LIGHTING = {
 }
 
 
+-- TOWN-006（オーナーの指示 2026-11-25 15:41 JST）: 福岡の「今」に合わせて、季節・時間帯・季節の行事を切りかえる。見た目だけ。
+-- 決めるのはサーバーの時計（日本の時間）。クライアントの時計は使わない（WorldClock・WorldClockService）。ENABLED = false で今までの昼の光のまま
+Config.WORLD_CLOCK = {
+	ENABLED = true,
+	UTC_OFFSET_HOURS = 9, -- 日本の時間（福岡）
+	CHECK_SECONDS = 60, -- 決め直す間かく（時間帯が変わったときだけ見た目が変わる）
+	WORLD_NAME = "SmashWorld",
+	-- 時間帯のはじまりの時（日本の時間）。朝 5〜9 時・昼 9〜17 時・夕方 17〜19 時・夜 19〜5 時
+	PHASE_HOURS = { morning = 5, day = 9, evening = 17, night = 19 },
+	-- 時間帯ごとの光。書いていない値は Config.LIGHTING（昼）のまま。夜も子どもが見やすい明るさにする（暗くこわくしない）。
+	-- GYM_LIGHT_SCALE = ジムの実光源の強さの倍率・WINDOWS = 街の窓の灯りの色（あると窓が光る）・LANTERNS = 屋台のちょうちんの光
+	PHASES = {
+		morning = { CLOCK_TIME = 7.3, BRIGHTNESS = 2.3, OUTDOOR_AMBIENT = Color3.fromRGB(170, 168, 172), TINT = Color3.fromRGB(255, 246, 236) },
+		day = { CLOCK_TIME = 14 },
+		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 1.15, LANTERNS = true },
+		night = {
+			CLOCK_TIME = 20.5,
+			BRIGHTNESS = 1.8,
+			AMBIENT = Color3.fromRGB(138, 138, 144),
+			OUTDOOR_AMBIENT = Color3.fromRGB(136, 146, 180), -- 外も、子どもが見やすい明るさ（まっ暗にしない）
+			EXPOSURE = -0.15,
+			TINT = Color3.fromRGB(246, 246, 250),
+			GYM_LIGHT_SCALE = 1.12, -- 夜はジムの照明を明るく（オーナーの指示）。1.35・露出 +0.2 だと床が白く飛んだ（Studio の Edit で確認 2026-11-25）
+			WINDOWS = Color3.fromRGB(255, 214, 140), -- 街の夜景（窓の灯り）
+			LANTERNS = true,
+		},
+	},
+	-- TOWN-006 段階 2: 季節の木の色（見た目のメッシュ Season_Sakura・Season_Maple・Season_Plum にかける色）。
+	-- さくら: 春は花・夏は葉・秋は色づいた葉・冬はかれ木の色。もみじ: 秋に赤。うめ: 冬（2 月ごろ）に花
+	SEASON_TINTS = {
+		spring = { Sakura = Color3.fromRGB(250, 200, 216), Maple = Color3.fromRGB(150, 204, 104), Plum = Color3.fromRGB(104, 168, 96) },
+		summer = { Sakura = Color3.fromRGB(86, 156, 84), Maple = Color3.fromRGB(78, 148, 80), Plum = Color3.fromRGB(88, 150, 86) },
+		autumn = { Sakura = Color3.fromRGB(214, 150, 84), Maple = Color3.fromRGB(226, 92, 52), Plum = Color3.fromRGB(176, 160, 96) },
+		winter = { Sakura = Color3.fromRGB(176, 160, 150), Maple = Color3.fromRGB(170, 150, 136), Plum = Color3.fromRGB(250, 226, 236) },
+	},
+	-- 屋台のちょうちんの光（広場の屋台 3 つ・街の座標 { x, 高さ, z }）。影なし
+	LANTERNS = { color = Color3.fromRGB(255, 170, 110), range = 16, brightness = 1.4, points = { { -21.1, 2.6, 23.6 }, { -14.1, 2.6, 23.6 }, { -7.1, 2.6, 23.6 } } },
+	-- 季節の行事（from〜to は { 月, 日 }・日本の時間）。飾りは TownEvents がコードの部品で作る（実在の団体の名前・紋・ロゴは出さない）。
+	-- 一覧と、時期の確かさ（例年の日どり・今年の公式の日程とは照らし合わせていない）は docs/proposals/FUKUOKA_EVENTS_2026-11-25.md。
+	-- spot = 行事の場所のまん中・sign = 看板の位置（街の座標 { x, z }）。広場の A = 港のタワーのとなり (-24, 14.5)・B = 魚の市場のとなり (31, 21)。
+	-- 同じ日に重なる行事は、A と B に分ける。enabled = false で出さない
+	EVENT_MAX = 3, -- 同じ日に出す行事の数の上限
+	EVENT_PART_MAX = 60, -- 1 つの行事の部品の上限（こえたら warn。山笠は飾り山と舁き山で 56）
+	EVENTS = {
+		{ id = "tamaseseri", from = { 1, 3 }, to = { 1, 3 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "玉せせり" },
+		{ id = "ebisu", from = { 1, 8 }, to = { 1, 11 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "十日えびす" },
+		{ id = "setsubun", from = { 2, 1 }, to = { 2, 3 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "せつぶん" },
+		{ id = "sakura", from = { 3, 25 }, to = { 4, 7 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "さくらまつり" },
+		{ id = "dontaku", from = { 5, 1 }, to = { 5, 5 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "どんたく" },
+		-- 山笠: 6 月 1 日〜7 月 15 日（オーナーの指示「6 月〜7 月前半」）。kazari = 飾り山・kaki = 舁き山
+		{ id = "yamakasa", from = { 6, 1 }, to = { 7, 15 }, kazari = { -24, 14.5 }, kaki = { -24, 7 }, sign = { -24, 19.2 }, text = "やまかさ の かざり山" },
+		{ id = "hojoya", from = { 9, 12 }, to = { 9, 18 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "ほうじょうや" },
+		{ id = "tomyo", from = { 10, 15 }, to = { 10, 25 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "とうみょう" },
+		{ id = "okunchi", from = { 10, 23 }, to = { 10, 24 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "おくんち" },
+		{ id = "sumo", from = { 11, 8 }, to = { 11, 22 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "すもうの 九州場所" },
+		{ id = "christmas", from = { 11, 15 }, to = { 12, 25 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "クリスマス" },
+	},
+	-- 確かめ用（ふだんは空）。例: { phase = "night" }・{ month = 6, day = 20 }・{ hour = 7 }
+	FORCE = {},
+}
+
 -- 子ども向けの文面（FR-1.3 の保護者向け看板。公開前に法務・店舗の確認が要る）
 Config.PARENT_SIGN_TEXT =
 	"【おうちの方へ】このゲームは無料です。チャット・課金・広告はありません。1回は数分で終わり、体を動かす楽しさを知っていただくための体験です。"

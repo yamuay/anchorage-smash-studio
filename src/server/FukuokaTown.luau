@@ -12,6 +12,8 @@ local GymPlan = require(Shared.GymPlan)
 local TownKit = require(script.Parent.TownKit)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
 local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
+local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
+local WorldClock = require(Shared.WorldClock) -- TOWN-006
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -32,6 +34,7 @@ FukuokaTown.LAND = LAND
 FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
 FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
 local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
+local events = nil -- TOWN-006: { K, folder, key }（行事の飾りの置き場と、今出している行事の id を "," でつないだもの）
 local WATER_TOP, SEABED_TOP = -0.8, -2.2 -- 水の深さ 1.4。落ちてもジャンプで上がれる
 
 local COLORS = {
@@ -269,6 +272,12 @@ function FukuokaTown.build(parent)
 	model:SetAttribute("PartCount", n)
 	-- TOWN-005: 景色の仕上げ（水の色分け・浜の波・広場の道しるべ・島の影。見た目だけ）。PartCount（当たりと看板の数）には入れない
 	TownScenery.build(K, K.folder(model, "Scenery"), { top = WATER_TOP, holes = WATER_HOLES })
+	-- TOWN-006: 季節の行事の飾り（その日が期間の中のときだけ。サーバーの時計・日本の時間）
+	if Config.WORLD_CLOCK and Config.WORLD_CLOCK.ENABLED == true then
+		local ids = WorldClock.stateAt(os.time()).events
+		events = { K = K, folder = K.folder(model, "Events"), key = table.concat(ids, ",") }
+		TownEvents.build(K, events.folder, ids)
+	end
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()
@@ -300,6 +309,22 @@ function FukuokaTown.build(parent)
 end
 
 -- TOWN-004: Roblox の位置 → 街の座標（x = 扉を出て右が＋・z = 扉から前へが＋。TownKit の K.w の逆）。街を作っていなければ nil
+-- TOWN-006: 行事の期間に入った・終わったとき（サーバーが日をまたいで動いているとき）に、飾りと当たりを作り直す。
+-- WorldClockService.refresh から呼ぶ。行事の一覧が前と同じなら何もしない。戻り値: 作り直したら true
+function FukuokaTown.refreshEvents(ids: { string }): boolean
+	if not events or not events.folder.Parent then
+		return false
+	end
+	local key = table.concat(ids, ",")
+	if key == events.key then
+		return false
+	end
+	events.folder:ClearAllChildren()
+	TownEvents.build(events.K, events.folder, ids)
+	events.key = key
+	return true
+end
+
 function FukuokaTown.toTown(position: Vector3): (number?, number?)
 	if not builtOrigin then
 		return nil, nil

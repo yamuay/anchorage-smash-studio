@@ -371,6 +371,14 @@
       "notes": "計画書 4 章の段階 2。見た目は Blender（assets/blender/build_fukuoka_town.py）で作り直す。三角形の上限 110,000・画像は 1024px を 2 枚まで。当たりのずれを Studio（Edit）のレイで測って数字で出す。Roblox へのアップロードと place の保存は、オーナーの確認のあと。SPEC は FR-2C.7 の範囲内（変えない）。段階 a（2026-11-25・アップロードなし）: src/server/TownScenery.luau（水の色分け・浜の波・道しるべの帯・島の影）・雲（Config.LIGHTING.CLOUDS）・看板を細く高く・地面の色・当たりの点検 assets/studio/check_town_collision.luau（今の数字: 目の高さで見た目に入りこめる 1.7%・見えない壁 0.7%）。段階 b（Blender の作り直し）は未着手"
     },
     {
+      "id": "TOWN-006",
+      "title": "福岡の今に合わせる_季節_朝昼夕方夜_夜のジムと街の灯り_季節の行事_山笠",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-005"],
+      "notes": "オーナーの指示 2026-11-25 15:41 JST「街の季節は、プレイヤーのアクセス時の季節で判断…朝昼晩も再現…夜の場合は、ジムの照明も明るく、街の夜景も再現…福岡の季節イベントも時期によって実装…例えば6月～7月前半は山笠（飾り山、舁山）」。季節と時刻はサーバーの時計を日本の時間に直して決める（Claude の案・端末の時計は使わない）。段階 1（コードだけ・アップロードなし）: src/shared/WorldClock.luau・src/server/WorldClockService.luau・src/server/TownEvents.luau・Config.WORLD_CLOCK。見た目だけ（§8-SMASH・S5 に関係しない・新しい Remote と保存なし）。**まだ無いもの**: 季節ごとの木の色・ビルの窓の夜の灯り（Blender のメッシュの作り直しとアップロードが要る＝オーナーの確認のあと）・山笠のほかの行事。SPEC への書き足し（FR-2C.7 の追補）はオーナー。Play・スマホ実機は人"
+    },
+    {
       "id": "ENGAGE-PLAN-001",
       "title": "企画書_小5が遊び続ける仕組み_保護者経由の来館導線",
       "passes": false,
