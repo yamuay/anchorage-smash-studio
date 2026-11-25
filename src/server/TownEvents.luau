@@ -292,6 +292,88 @@ function BUILDERS.christmas(K, parent, E)
 	end
 end
 
+-- 夏の花火: 夜だけ見える光の玉の輪（E.bursts = { { x, 高さ, z }, ... }）。当たりなし。昼は WorldClockService が見せない（属性 NightOnly）
+function BUILDERS.hanabi(K, parent, E)
+	local colors = { rgb(255, 120, 120), rgb(255, 220, 120), rgb(140, 200, 255), rgb(190, 255, 170), rgb(255, 170, 230) }
+	for b, at in ipairs(E.bursts) do
+		local r = 9 + b * 2
+		for i = 1, 9 do
+			local a = (i / 9) * math.pi * 2
+			for ring = 1, 2 do
+				local rr = r * ring / 2
+				local p = K.ball(parent, "Hanabi_Spark", at[1] + math.cos(a) * rr, at[2] + math.sin(a) * rr, at[3], (ring == 2) and 1.6 or 1.1, colors[(b + ring + i % 2) % #colors + 1], GLOW)
+				if p then
+					p:SetAttribute("NightOnly", true)
+					p.Transparency = 1
+				end
+			end
+		end
+	end
+end
+
+-- お月見: すすきと、月見だんごの台
+function BUILDERS.tsukimi(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Tsukimi", cx, cz, 1.3, 3)
+	K.box(parent, "Tsukimi_Stand", cx - 1.2, cx + 1.2, 0, 1.3, cz - 0.9, cz + 0.9, WOOD, V)
+	K.box(parent, "Tsukimi_Tray", cx - 0.9, cx + 0.9, 1.3, 1.45, cz - 0.7, cz + 0.7, WHITE, V)
+	local k = 0
+	for row, count in ipairs({ 3, 2, 1 }) do
+		for i = 1, count do
+			k += 1
+			K.ball(parent, "Tsukimi_Dango", cx + (i - (count + 1) / 2) * 0.55, 1.45 + 0.28 + (row - 1) * 0.45, cz, 0.55, rgb(250, 248, 240), V)
+		end
+	end
+	for i = 1, 6 do
+		local x = cx - 2.6 + (i % 2) * 5.2 + ((i % 3) - 1) * 0.35
+		local z = cz - 0.6 + (i % 3) * 0.5
+		K.rod(parent, "Tsukimi_Susuki", { x, 0, z }, { x + ((i % 2) * 2 - 1) * 0.5, 3.4 + (i % 3) * 0.3, z }, 0.1, rgb(176, 160, 110), V)
+		K.blob(parent, "Tsukimi_Ear", x + ((i % 2) * 2 - 1) * 0.65, 3.7 + (i % 3) * 0.3, z, 0.5, 1.3, 0.5, rgb(236, 224, 190), { keep = true })
+	end
+end
+
+-- 中洲のまつり: みこしと、ちょうちんの列
+function BUILDERS.nakasu(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	collider(K, parent, "Nakasu", cx, cz, 1.7, 5)
+	carryBase(K, parent, "NakasuMikoshi", cx, cz, 1.5, 7.0, 4)
+	K.box(parent, "NakasuMikoshi_Body", cx - 1.1, cx + 1.1, 1.6, 3.0, cz - 1.1, cz + 1.1, RED, V)
+	K.box(parent, "NakasuMikoshi_Roof", cx - 1.7, cx + 1.7, 3.0, 3.35, cz - 1.7, cz + 1.7, rgb(60, 50, 46), V)
+	K.box(parent, "NakasuMikoshi_Roof2", cx - 1.0, cx + 1.0, 3.35, 3.9, cz - 1.0, cz + 1.0, GOLD, V)
+	K.ball(parent, "NakasuMikoshi_Top", cx, 4.3, cz, 0.6, GOLD, V)
+	for _, sx in ipairs({ -5.4, 5.4 }) do
+		K.cyl(parent, "Nakasu_Post", cx + sx, cz - 2.4, 0, 4.6, 0.2, rgb(70, 60, 54), V)
+	end
+	K.rod(parent, "Nakasu_Line", { cx - 5.4, 4.5, cz - 2.4 }, { cx + 5.4, 4.5, cz - 2.4 }, 0.08, rgb(60, 50, 46), V)
+	for i = -4, 4 do
+		K.box(parent, "Nakasu_Lantern", cx + i * 1.2 - 0.3, cx + i * 1.2 + 0.3, 3.6, 4.4, cz - 2.65, cz - 2.15, (i % 2 == 0) and RED or WHITE, GLOW)
+	end
+end
+
+-- 年の終わりと正月: 門松 2 つ（竹 3 本と松）と、しめかざり。E.spot = 門のまん中（両わき x ± 6 に置く）
+function BUILDERS.shogatsu(K, parent, E)
+	local cx, cz = E.spot[1], E.spot[2]
+	for _, sx in ipairs({ -6, 6 }) do
+		local x = cx + sx
+		collider(K, parent, "Kadomatsu", x, cz, 0.9, 4)
+		K.cyl(parent, "Kadomatsu_Pot", x, cz, 0, 1.3, 1.7, rgb(176, 150, 100), V)
+		K.cyl(parent, "Kadomatsu_Rope", x, cz, 0.5, 0.75, 1.8, WHITE, V)
+		for i, b in ipairs({ { -0.3, 3.9 }, { 0.3, 3.3 }, { 0, 4.5 } }) do
+			K.cyl(parent, "Kadomatsu_Bamboo" .. i, x + b[1], cz + (i - 2) * 0.25, 1.3, b[2], 0.42, rgb(110, 164, 92), V)
+		end
+		for i = 1, 4 do
+			local a = i * 1.6
+			K.blob(parent, "Kadomatsu_Pine", x + math.cos(a) * 0.75, 1.9, cz + math.sin(a) * 0.75, 1.1, 1.0, 1.1, PINE, { keep = true })
+		end
+		K.ball(parent, "Kadomatsu_Berry", x + 0.6, 1.7, cz + 0.6, 0.35, RED, V)
+	end
+	K.rod(parent, "Shime_Rope", { cx - 3, 8.3, cz - 2.5 }, { cx + 3, 8.3, cz - 2.5 }, 0.5, rgb(206, 186, 130), V)
+	K.ball(parent, "Shime_Orange", cx, 8.8, cz - 2.5, 0.8, rgb(244, 160, 60), V)
+	for i = -2, 2 do
+		K.box(parent, "Shime_Paper", cx + i * 1.2 - 0.2, cx + i * 1.2 + 0.2, 7.2, 8.1, cz - 2.56, cz - 2.44, WHITE, V)
+	end
+end
+
 -- parent: 街の Model の中の Folder・ids: WorldClock.eventsOn の戻り値。戻り値: 作った行事の数
 function TownEvents.build(K, parent, ids)
 	local C = Config.WORLD_CLOCK

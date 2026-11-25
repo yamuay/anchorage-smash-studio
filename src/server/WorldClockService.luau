@@ -90,6 +90,49 @@ local function applyTownWindows(phase, root)
 	return #glass
 end
 
+-- 夜の窓の灯り（見た目のメッシュのうち Night_*）。昼と朝は見せない。夕方と夜だけ、光って見える色にする（光源は足さない）
+local function applyNightMeshes(phase, root)
+	local town = root and root:FindFirstChild("FukuokaTown")
+	local visual = town and town:FindFirstChild("Visual")
+	if not visual then
+		return 0
+	end
+	local color = (Config.WORLD_CLOCK.PHASES[phase] or {}).NIGHT_WINDOWS
+	local n = 0
+	for _, d in ipairs(visual:GetDescendants()) do
+		if d:IsA("BasePart") and string.find(d.Name, "^Night_") then
+			d.CastShadow = false
+			if color then
+				d.Material = Enum.Material.Neon
+				d.Color = color
+				d.Transparency = 0
+			else
+				d.Transparency = 1
+			end
+			n += 1
+		end
+	end
+	return n
+end
+
+-- 夜だけ見せる行事の部品（TownEvents が属性 NightOnly を付けたもの。花火など）
+local function applyNightOnly(phase, root)
+	local town = root and root:FindFirstChild("FukuokaTown")
+	local events = town and town:FindFirstChild("Events")
+	if not events then
+		return 0
+	end
+	local show = phase == "night"
+	local n = 0
+	for _, d in ipairs(events:GetDescendants()) do
+		if d:IsA("BasePart") and d:GetAttribute("NightOnly") == true then
+			d.Transparency = show and 0 or 1
+			n += 1
+		end
+	end
+	return n
+end
+
 -- 季節の木の色（見た目のメッシュのうち Season_<なまえ>_*）。色を変えるだけ
 local function applySeason(season, root)
 	local town = root and root:FindFirstChild("FukuokaTown")
@@ -174,9 +217,11 @@ function WorldClockService.refresh(nowUnix)
 		applyTownWindows(state.phase, root)
 		applyLanterns(state.phase, root)
 		applySeason(state.season, root)
+		applyNightMeshes(state.phase, root)
 	end
 	-- 行事の期間に入った・終わったときは、飾りと当たりを作り直す（一覧が前と同じなら FukuokaTown 側で何もしない）
 	FukuokaTown.refreshEvents(state.events)
+	applyNightOnly(state.phase, world()) -- 行事を作り直したあとにも当てる（部品の数は少ない）
 	return state
 end
 

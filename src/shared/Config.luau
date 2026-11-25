@@ -50,7 +50,7 @@ Config.WORLD_CLOCK = {
 	PHASES = {
 		morning = { CLOCK_TIME = 7.3, BRIGHTNESS = 2.3, OUTDOOR_AMBIENT = Color3.fromRGB(170, 168, 172), TINT = Color3.fromRGB(255, 246, 236) },
 		day = { CLOCK_TIME = 14 },
-		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 1.15, LANTERNS = true },
+		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 1.15, LANTERNS = true, NIGHT_WINDOWS = Color3.fromRGB(255, 206, 140) },
 		night = {
 			CLOCK_TIME = 20.5,
 			BRIGHTNESS = 1.8,
@@ -60,6 +60,7 @@ Config.WORLD_CLOCK = {
 			TINT = Color3.fromRGB(246, 246, 250),
 			GYM_LIGHT_SCALE = 1.12, -- 夜はジムの照明を明るく（オーナーの指示）。1.35・露出 +0.2 だと床が白く飛んだ（Studio の Edit で確認 2026-11-25）
 			WINDOWS = Color3.fromRGB(255, 214, 140), -- 街の夜景（窓の灯り）
+			NIGHT_WINDOWS = Color3.fromRGB(255, 220, 150), -- ビルの窓の灯りの重ね板（Night_*）の色
 			LANTERNS = true,
 		},
 	},
@@ -87,11 +88,17 @@ Config.WORLD_CLOCK = {
 		{ id = "dontaku", from = { 5, 1 }, to = { 5, 5 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "どんたく" },
 		-- 山笠: 6 月 1 日〜7 月 15 日（オーナーの指示「6 月〜7 月前半」）。kazari = 飾り山・kaki = 舁き山
 		{ id = "yamakasa", from = { 6, 1 }, to = { 7, 15 }, kazari = { -24, 14.5 }, kaki = { -24, 7 }, sign = { -24, 19.2 }, text = "やまかさ の かざり山" },
+		-- 夏の花火: 夜だけ見える（百道の浜の沖の空）。at = { x, 高さ, z }
+		{ id = "hanabi", from = { 8, 1 }, to = { 8, 10 }, bursts = { { 120, 46, -60 }, { 150, 58, -80 }, { 96, 38, -74 } }, spot = { 136, 7 }, sign = { 136, 11 }, text = "なつの 花火" },
 		{ id = "hojoya", from = { 9, 12 }, to = { 9, 18 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "ほうじょうや" },
+		{ id = "tsukimi", from = { 9, 20 }, to = { 10, 5 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "お月見" },
 		{ id = "tomyo", from = { 10, 15 }, to = { 10, 25 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "とうみょう" },
 		{ id = "okunchi", from = { 10, 23 }, to = { 10, 24 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "おくんち" },
+		{ id = "nakasu", from = { 10, 26 }, to = { 10, 31 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "なかすの まつり" },
 		{ id = "sumo", from = { 11, 8 }, to = { 11, 22 }, spot = { 31, 21 }, sign = { 31, 25.7 }, text = "すもうの 九州場所" },
 		{ id = "christmas", from = { 11, 15 }, to = { 12, 25 }, spot = { -24, 14.5 }, sign = { -24, 19.2 }, text = "クリスマス" },
+		-- 年の終わりと正月: 門松 2 つとしめかざり（ようこその門の両わき）
+		{ id = "shogatsu", from = { 12, 28 }, to = { 1, 7 }, spot = { 0, 5.5 }, sign = { -24, 19.2 }, text = "お正月" },
 	},
 	-- 確かめ用（ふだんは空）。例: { phase = "night" }・{ month = 6, day = 20 }・{ hour = 7 }
 	FORCE = {},
