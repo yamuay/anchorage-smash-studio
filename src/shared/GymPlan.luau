@@ -80,7 +80,62 @@ GymPlan.PROP_MATERIALS = {
 	{ pattern = "^Monitor_Bezel$", material = Enum.Material.Plastic },
 	{ pattern = "^Counter_Body$", material = Enum.Material.Plaster }, -- 受付カウンターの腰（塗装）
 	{ pattern = "^Counter_Top$", material = Enum.Material.Marble }, -- 天板（人造大理石）
-	{ pattern = "^Base$", material = Enum.Material.Metal }, -- マシンの土台
+	-- GYM-104: color（RGB）・reflectance・transparency があれば、テンプレートの値を上書きする（見た目だけ）
+	{ pattern = "^Base$", material = Enum.Material.Metal, color = { 196, 200, 206 } }, -- マシンの土台（明るい灰色の鉄。黒いかたまりに見えないように）
+	{ pattern = "^Plate_", material = Enum.Material.Metal, color = { 62, 64, 70 } }, -- マシンの重り（濃い灰色）
+	{ pattern = "^FootPlate$", material = Enum.Material.DiamondPlate, color = { 150, 154, 160 } }, -- 足をのせる板（しま鋼板）
+	-- 鏡: 黒いふちと光沢だけ（くっきり映さない＝プレイヤーと見間違えない・重くしない。QUALITY_PASS 8 章の 2）
+	-- Glass のままだと室内の光で真っ白に見える（Studio で確認 2026-11-25）。つやのある青みの板にする
+	{ pattern = "^Mirror_Glass$", material = Enum.Material.SmoothPlastic, color = { 120, 150, 162 }, reflectance = 0.3, transparency = 0 },
+	{ pattern = "^Mirror_Frame", material = Enum.Material.Metal, color = { 30, 30, 34 } },
+}
+
+-- GYM-104（docs/proposals/QUALITY_PASS_2026-11-25.md）: ジムの作り込みの部品（GymDecor が組み立てる・見た目だけ・当たりなし）。
+-- 位置は図面座標（m）。小物の大きさは studs（人の大きさのまま）。図面に無い物の位置は仮置き（Play で見て調整してよい）
+GymPlan.DECOR = {
+	-- 壁の縦の目地（図面のパースの壁の縦線）。pitch・width・depth は実物の寸法（m）。shade = 壁の色にかける濃さ
+	seam = {
+		pitch = 0.9,
+		width = 0.02,
+		depth = 0.012,
+		shade = 0.8,
+		-- axis "x": X=at の面で Y が from〜to。"y": Y=at の面で X が from〜to。out = 部屋の中へ向かう向き。skip = 物の後ろになる区間
+		runs = {
+			{ axis = "x", at = 0.50, from = 0.80, to = 5.75, out = 1 }, -- 西の壁（リングの後ろ。鏡の区間は除く）
+			{ axis = "y", at = 0.80, from = 0.50, to = 5.45, out = 1, skip = { { 1.0, 1.6 }, { 2.25, 3.55 }, { 3.95, 5.45 } } }, -- 正面の壁の内側（時計とタイマー・モニター・「ANCHORAGE」の文字の後ろは除く）
+			{ axis = "y", at = 9.16, from = 4.56, to = 6.54, out = -1 }, -- 受付の奥の壁の北の面
+		},
+	},
+	-- 巾木（GymShell は西と東の一部だけ）
+	baseboards = {
+		{ axis = "y", at = 0.80, from = 0.50, to = 5.45, out = 1 }, -- 正面の壁の内側
+		{ axis = "y", at = 10.19, from = 1.25, to = 4.71, out = -1 }, -- 更衣室の仕切りの北の面（扉の間）
+		{ axis = "y", at = 10.19, from = 6.49, to = 8.66, out = -1 },
+		{ axis = "y", at = 9.16, from = 4.56, to = 6.54, out = -1 }, -- 受付の奥の壁
+	},
+	-- 西壁の棚（PROPS の wall_rack と同じ位置）。length・shelfTops はモデルの値（studs）。pattern を左上から順に当てる
+	rack = {
+		x = 0.625,
+		y = 3.65,
+		length = 16.29,
+		bays = 6,
+		shelfTops = { 1.74, 3.0, 4.28, 5.56 },
+		pattern = { "gloves", "mitt", "gloves", "gloves", "empty", "gloves", "mitt" },
+		colors = { { 200, 48, 44 }, { 40, 84, 190 }, { 34, 34, 38 }, { 236, 234, 228 }, { 226, 170, 60 } }, -- 赤・青・黒・白・金
+	},
+	clock = { x = 1.3, y = 0.80, h = 3.35, size = 1.5 }, -- 正面の壁の内側（モニターの西・リングの北西のすみの上）。size は studs。「ANCHORAGE」の文字（X 4.0〜6.0）と重ねない
+	timer = { x = 1.3, y = 0.80, h = 2.55 }, -- ラウンドタイマー（時計の下）
+	-- 窓ぎわの床の明るい帯（ガラスごしの外の明るさを、うすい色の板で表す。光源は足さない）。length = 壁から部屋の中へ（m）
+	sunBands = { length = 2.4, inset = 0.07, color = { 255, 250, 232 }, transparency = 0.82 },
+	plants = { { 9.45, 7.0, 1.0 }, { 8.95, 1.25, 0.9 } }, -- {X, Y, 大きさ}。受付のそばの柱の前・主扉の東のすみ
+	water = { x = 10.15, y = 7.45 }, -- 給水機（事務所の北の壁の前・図面の「サーバー」のあたり）
+	-- ストレッチ・シャドーコーナーの床のマット（観戦席 (3.7, 8.9) と重ならない）
+	mats = {
+		{ x0 = 0.9, x1 = 1.9, y0 = 8.5, y1 = 9.8, color = { 86, 128, 176 } },
+		{ x0 = 2.0, x1 = 3.0, y0 = 8.5, y1 = 9.8, color = { 112, 152, 134 } },
+	},
+	-- リングのエプロン（台座の南と東の面）の帯。文字は正面の看板と同じ（ロゴ・商標の画像は使わない）
+	apron = { color = { 40, 58, 52 }, text = "ANCHORAGE", textColor = { 244, 240, 228 } },
 }
 
 -- 店内の内側の多角形（北=正面の壁の内側の面 Y=0.80）
@@ -222,7 +277,7 @@ GymPlan.LIGHTING = {
 	},
 	range = 28, -- studs
 	angle = 120,
-	brightness = 1.6, -- 2.2 だと床が白飛びして目が痛い（GYM-005 の Play で確認）。子どもが見やすい明るさに下げた
+	brightness = 1.35, -- 2.2 だと床が白飛びして目が痛い（GYM-005 の Play で確認）。GYM-104: 1.6 → 1.35（床がまだ白く飛ぶ・人と床の明るさの差をつける。Studio の Edit で確認 2026-11-25）
 }
 
 -- 当たりありにするパーツ名（solid = true のプロップの中の箱形のメッシュ）。ほかは見た目だけ

@@ -28,8 +28,8 @@ Config.LIGHTING = {
 	ATMOSPHERE_HAZE = 0.5,
 	-- GYM-102: 室内の写真のような仕上げ（明るさは保つ。子どもが見やすいことを優先し、強い効果はかけない）
 	SHADOW_SOFTNESS = 0.35, -- 影のふちを少しやわらかく
-	EXPOSURE = 0.1, -- 全体を少しだけ明るく
-	COLOR_CORRECTION = { BRIGHTNESS = 0.02, CONTRAST = 0.1, SATURATION = 0.08, TINT = Color3.fromRGB(255, 252, 246) }, -- わずかに暖かい室内灯
+	EXPOSURE = -0.15, -- GYM-104: 0.1 → -0.15。クリーム色の床と街の地面が白く飛ばないように（Studio の Edit で確認 2026-11-25。Play・スマホは人）
+	COLOR_CORRECTION = { BRIGHTNESS = 0.02, CONTRAST = 0.14, SATURATION = 0.12, TINT = Color3.fromRGB(255, 252, 246) }, -- わずかに暖かい室内灯（GYM-104: コントラスト 0.1 → 0.14・あざやかさ 0.08 → 0.12）
 	BLOOM = { INTENSITY = 0.35, SIZE = 24, THRESHOLD = 1.6 }, -- 照明の器具だけが少し光る（白い床が白飛びしない）
 }
 
@@ -223,6 +223,8 @@ Config.GYM_PLAN = {
 	-- false にすると Cluster 版のジムが遊ぶ場所になる（旧ロビーは 2026-11-19 に撤去した）
 	SPAWN_HERE = true,
 	LIGHT_SHADOWS_MAX = 3, -- ジムの影つき SpotLight の上限（モバイル配慮）
+	-- GYM-104: ジムの作り込みの部品（壁の目地・棚のグローブ・時計・観葉植物など。見た目だけ・当たりなし）。false で出さない（重いときの切りかえ）
+	DECOR = true,
 }
 
 -- TOWN-001: ジムの外の「福岡の街」（歩いて回れる小さな福岡の街。オーナーの指示 2026-11-23）。
