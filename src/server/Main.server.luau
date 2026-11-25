@@ -20,6 +20,7 @@ local ReportNotifyService = require(Server.ReportNotifyService)
 local BadgeAwards = require(Server.BadgeAwards) -- BADGE-001
 local MonthlyMoveService = require(Server.MonthlyMoveService) -- P2-MONTHLY-001
 local DistrictCallService = require(Server.DistrictCallService) -- TOWN-004
+local WorldClockService = require(Server.WorldClockService) -- TOWN-006
 
 SafetyService.apply()
 MonthlyMoveService.refresh() -- P2-MONTHLY-001。今月の技（サーバーの時計・日本の時間）。ボードは WorldBuilder が作ったときに書く
@@ -53,6 +54,7 @@ local function handleAction(player, action)
 end
 
 WorldBuilder.build()
+WorldClockService.init() -- TOWN-006。福岡の今（日本の時間）に合わせて、空と光・ジムの照明・街の窓の灯りを切りかえる（見た目だけ）
 BadgeAwards.init() -- BADGE-001。記念のバッジ（Config.BADGES.IDS が 0 のあいだは何もしない）
 FightReadyService.init() -- P1-SMASH-001。遊ぶ場所のジムが無ければ何もしない
 SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふっとび・リングアウト・ストック

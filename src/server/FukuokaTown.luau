@@ -12,6 +12,8 @@ local GymPlan = require(Shared.GymPlan)
 local TownKit = require(script.Parent.TownKit)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
 local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
+local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
+local WorldClock = require(Shared.WorldClock) -- TOWN-006
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -269,6 +271,10 @@ function FukuokaTown.build(parent)
 	model:SetAttribute("PartCount", n)
 	-- TOWN-005: 景色の仕上げ（水の色分け・浜の波・広場の道しるべ・島の影。見た目だけ）。PartCount（当たりと看板の数）には入れない
 	TownScenery.build(K, K.folder(model, "Scenery"), { top = WATER_TOP, holes = WATER_HOLES })
+	-- TOWN-006: 季節の行事の飾り（その日が期間の中のときだけ。サーバーの時計・日本の時間）
+	if Config.WORLD_CLOCK and Config.WORLD_CLOCK.ENABLED == true then
+		TownEvents.build(K, K.folder(model, "Events"), WorldClock.stateAt(os.time()).events)
+	end
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()

@@ -36,6 +36,44 @@ Config.LIGHTING = {
 }
 
 
+-- TOWN-006（オーナーの指示 2026-11-25 15:41 JST）: 福岡の「今」に合わせて、季節・時間帯・季節の行事を切りかえる。見た目だけ。
+-- 決めるのはサーバーの時計（日本の時間）。クライアントの時計は使わない（WorldClock・WorldClockService）。ENABLED = false で今までの昼の光のまま
+Config.WORLD_CLOCK = {
+	ENABLED = true,
+	UTC_OFFSET_HOURS = 9, -- 日本の時間（福岡）
+	CHECK_SECONDS = 60, -- 決め直す間かく（時間帯が変わったときだけ見た目が変わる）
+	WORLD_NAME = "SmashWorld",
+	-- 時間帯のはじまりの時（日本の時間）。朝 5〜9 時・昼 9〜17 時・夕方 17〜19 時・夜 19〜5 時
+	PHASE_HOURS = { morning = 5, day = 9, evening = 17, night = 19 },
+	-- 時間帯ごとの光。書いていない値は Config.LIGHTING（昼）のまま。夜も子どもが見やすい明るさにする（暗くこわくしない）。
+	-- GYM_LIGHT_SCALE = ジムの実光源の強さの倍率・WINDOWS = 街の窓の灯りの色（あると窓が光る）・LANTERNS = 屋台のちょうちんの光
+	PHASES = {
+		morning = { CLOCK_TIME = 7.3, BRIGHTNESS = 2.3, OUTDOOR_AMBIENT = Color3.fromRGB(170, 168, 172), TINT = Color3.fromRGB(255, 246, 236) },
+		day = { CLOCK_TIME = 14 },
+		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 1.15, LANTERNS = true },
+		night = {
+			CLOCK_TIME = 20.5,
+			BRIGHTNESS = 1.8,
+			AMBIENT = Color3.fromRGB(138, 138, 144),
+			OUTDOOR_AMBIENT = Color3.fromRGB(136, 146, 180), -- 外も、子どもが見やすい明るさ（まっ暗にしない）
+			EXPOSURE = -0.15,
+			TINT = Color3.fromRGB(246, 246, 250),
+			GYM_LIGHT_SCALE = 1.12, -- 夜はジムの照明を明るく（オーナーの指示）。1.35・露出 +0.2 だと床が白く飛んだ（Studio の Edit で確認 2026-11-25）
+			WINDOWS = Color3.fromRGB(255, 214, 140), -- 街の夜景（窓の灯り）
+			LANTERNS = true,
+		},
+	},
+	-- 屋台のちょうちんの光（広場の屋台 3 つ・街の座標 { x, 高さ, z }）。影なし
+	LANTERNS = { color = Color3.fromRGB(255, 170, 110), range = 16, brightness = 1.4, points = { { -21.1, 2.6, 23.6 }, { -14.1, 2.6, 23.6 }, { -7.1, 2.6, 23.6 } } },
+	-- 季節の行事（from〜to は { 月, 日 }・日本の時間）。飾りは TownEvents がコードの部品で作る（実在の団体の名前・紋・ロゴは出さない）。
+	-- 山笠: 6 月 1 日〜7 月 15 日（オーナーの指示「6 月〜7 月前半」）。kazari = 飾り山・kaki = 舁き山・sign = 看板の位置（街の座標 { x, z }）
+	EVENTS = {
+		{ id = "yamakasa", from = { 6, 1 }, to = { 7, 15 }, kazari = { -24, 14.5 }, kaki = { -24, 7 }, sign = { -24, 19.2 }, text = "やまかさ の かざり山" },
+	},
+	-- 確かめ用（ふだんは空）。例: { phase = "night" }・{ month = 6, day = 20 }・{ hour = 7 }
+	FORCE = {},
+}
+
 -- 子ども向けの文面（FR-1.3 の保護者向け看板。公開前に法務・店舗の確認が要る）
 Config.PARENT_SIGN_TEXT =
 	"【おうちの方へ】このゲームは無料です。チャット・課金・広告はありません。1回は数分で終わり、体を動かす楽しさを知っていただくための体験です。"
