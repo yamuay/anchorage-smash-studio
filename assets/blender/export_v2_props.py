@@ -117,6 +117,35 @@ def round_mesh(ob):
     me.update()
 
 
+# TOWN-007 段階 4: つつの形の UV（横 = まわり 1 周・縦 = 高さ）を付ける物。質感の画像（assets/textures/gym/SandbagV3・gen_gym_textures.py）を当てるため
+CYL_UV = [r"^Bag$"]
+
+
+def add_cyl_uv(ob):
+    """つつの軸（Z）のまわりに UV を付ける。面ごとに、面のまん中の角度に近い側へそろえる（つなぎ目で絵が逆もどりしないように）"""
+    import math
+    me = ob.data
+    if not any(re.search(pt, re.sub(r"\.\d+$", "", ob.name)) for pt in CYL_UV):
+        return
+    xs = [v.co.x for v in me.vertices]
+    ys = [v.co.y for v in me.vertices]
+    zs = [v.co.z for v in me.vertices]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    z0, z1 = min(zs), max(zs)
+    uv = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    for poly in me.polygons:
+        ca = math.atan2(poly.center.y - cy, poly.center.x - cx)
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            a = math.atan2(co.y - cy, co.x - cx)
+            while a - ca > math.pi:
+                a -= 2 * math.pi
+            while a - ca < -math.pi:
+                a += 2 * math.pi
+            uv.data[li].uv = (a / (2 * math.pi) + 0.5, (co.z - z0) / max(1e-9, z1 - z0))
+    me.update()
+
+
 def merged(name, objects):
     bm = bmesh.new()
     for o in objects:
@@ -150,6 +179,7 @@ def export(coll_name):
             ob = merged(new_name, hit)
             tmp.objects.link(ob)
             round_mesh(ob)
+            add_cyl_uv(ob)
             made.append(ob)
     assert not left, [o.name for o in left]
     # 元のコレクションは原点に置いてあるが、ビューレイヤーから外してあるので matrix_world を自分で使った（merged）

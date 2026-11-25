@@ -16,7 +16,7 @@ local ASSET_IDS = {
 	-- v3（2026-11-25・TOWN-007 段階 2。書き出すときに角を丸め、面をなめらかにした。大きさと位置は v2 と同じ）。
 	-- v2: ring 122983030498670・sandbag 78818674545347・sandbag_frame 111372389249372
 	ring = 94279634743637,
-	sandbag = 70791897551547,
+	sandbag = 103640874232610, -- v4（2026-11-25・TOWN-007 段階 4。Bag に、つつの形の UV を付けた。形は v3 と同じ）。v3: 70791897551547
 	sandbag_frame = 100917843386351,
 	wall_rack = 100182578764792,
 	mirror_panel = 115134447071957,
@@ -72,6 +72,12 @@ local RULES = {
 	{ "^Bench_Leg", Enum.Material.Metal, "GymMetalTrim", STEEL },
 }
 
+-- TOWN-007 段階 4: 質感の画像つきの物（SurfaceAppearance）。部品名 -> { 色, でこぼこ, つや } の画像（自分のスクリプトで描いたもの・
+-- assets/blender/gen_gym_textures.py → assets/textures/gym/）。当てる部品は、頂点カラーを使っていないこと・UV があること
+local SURFACES = {
+	Bag = { "rbxassetid://84664456821065", "rbxassetid://70585456720236", "rbxassetid://131841474840476" }, -- サンドバッグの革（色 v2）
+}
+
 local function style(model)
 	local unmatched = {}
 	for _, p in ipairs(model:GetDescendants()) do
@@ -92,6 +98,12 @@ local function style(model)
 			end
 			if not matched then
 				table.insert(unmatched, p.Name)
+			end
+			local surface = SURFACES[p.Name]
+			if surface and p:IsA("MeshPart") then
+				local sa = Instance.new("SurfaceAppearance")
+				sa.ColorMap, sa.NormalMap, sa.RoughnessMap = surface[1], surface[2], surface[3]
+				sa.Parent = p
 			end
 		end
 	end
