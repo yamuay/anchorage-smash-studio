@@ -13,9 +13,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ASSET_IDS = {
 	-- v2（2026-11-23・assets/blender/export_v2_props.py。ゲーム内の最終の大きさで作ってあるので、配置側では伸ばさない）。
 	-- v1: ring 115520004604370・sandbag 129772481330280・sandbag_frame 138456521644235
-	ring = 122983030498670,
-	sandbag = 78818674545347,
-	sandbag_frame = 111372389249372,
+	-- v3（2026-11-25・TOWN-007 段階 2。書き出すときに角を丸め、面をなめらかにした。大きさと位置は v2 と同じ）。
+	-- v2: ring 122983030498670・sandbag 78818674545347・sandbag_frame 111372389249372
+	ring = 94279634743637,
+	sandbag = 70791897551547,
+	sandbag_frame = 100917843386351,
 	wall_rack = 100182578764792,
 	mirror_panel = 115134447071957,
 	leg_press = 115575152815706,

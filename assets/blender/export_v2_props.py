@@ -46,6 +46,76 @@ GROUPS = {
 }
 FILES = {"GYM_ring_v2": "ring_v2.fbx", "GYM_sandbag_v2": "sandbag_v2.fbx", "GYM_sandbag_frame_v2": "sandbag_frame_v2.fbx"}
 
+# TOWN-007 段階 2（オーナーの指示 2026-11-25 19:38 JST「丸みをだしてポリゴン感を減らして」）: 書き出すときにだけ、角を丸め、面をなめらかにつなぐ。
+# 元のオブジェクト（anchorage_gym.blend の中）は変えない。まとめたあとの名前 → やり方:
+#   ("bevel", 幅 m, 段の数) = 角を丸める／("smooth",) = 面をなめらかにつなぐだけ／("subsurf", 回数) = 細かく分けて丸くする（今は使っていない）／None = 形を変えない
+# Ring_Mat は試合の床（当たりあり）なので、形を変えない。Ring_Platform は角を 3cm 丸めるだけ（外形の大きさは同じ）
+ROUND = True
+RECIPES = [
+    (r"^Ring_Mat$", None),
+    (r"^Ring_Platform$", ("bevel", 0.03, 2)),
+    (r"^Ring_Trim$", ("bevel", 0.012, 2)),
+    (r"^Ring_Posts$", ("bevel", 0.008, 2)),
+    (r"^Ring_Pad_", ("bevel", 0.04, 1)),
+    (r"^Ring_Ropes$", ("smooth",)),
+    (r"^Bag$", ("bevel", 0.03, 3)),  # 上下のふちを丸める。細かく分ける（subsurf）と、つつの形がやせて先がとがったので使わない（2026-11-25 に Blender で確認）
+    (r"^Bag_Straps$", ("bevel", 0.004, 1)),
+    (r"^Chain$", ("smooth",)),
+    (r"^Frame_Plates$", ("bevel", 0.006, 1)),
+    (r"^Frame_", ("bevel", 0.012, 2)),
+]
+SHARP_ANGLE = 0.9  # ラジアン（約 52 度）。これより急な角は、なめらかにつながない
+
+
+def recipe_for(name):
+    name = re.sub(r"\.\d+$", "", name)  # Blender が付けた ".001" などを外してから比べる
+    for pattern, r in RECIPES:
+        if re.search(pattern, name):
+            return r
+    return None
+
+
+def round_mesh(ob):
+    """まとめたメッシュの角を丸め、面をなめらかにする（書き出し用の一時オブジェクトだけ）"""
+    r = recipe_for(ob.name) if ROUND else None
+    me = ob.data
+    if r and r[0] == "bevel":
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.5]
+        if edges:
+            bmesh.ops.bevel(bm, geom=edges, offset=r[1], offset_type="OFFSET", segments=r[2], profile=0.5, affect="EDGES", clamp_overlap=True)
+        bm.to_mesh(me)
+        bm.free()
+    elif r and r[0] == "subsurf":
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        if len(r) > 2 and bm.verts:
+            cx = sum(v.co.x for v in bm.verts) / len(bm.verts)
+            cy = sum(v.co.y for v in bm.verts) / len(bm.verts)
+            for v in bm.verts:
+                v.co.x = cx + (v.co.x - cx) * r[2]
+                v.co.y = cy + (v.co.y - cy) * r[2]
+        bm.to_mesh(me)
+        bm.free()
+        mod = ob.modifiers.new("Round", "SUBSURF")
+        mod.levels = r[1]
+        mod.render_levels = r[1]
+    if r:
+        # 面をなめらかに。急な角（SHARP_ANGLE より大きい）は、角のまま残す
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        for f in bm.faces:
+            f.smooth = True
+        if r[0] in ("bevel", "smooth"):
+            for e in bm.edges:
+                e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > SHARP_ANGLE)
+        bm.to_mesh(me)
+        bm.free()
+    me.update()
+
 
 def merged(name, objects):
     bm = bmesh.new()
@@ -79,6 +149,7 @@ def export(coll_name):
         if hit:
             ob = merged(new_name, hit)
             tmp.objects.link(ob)
+            round_mesh(ob)
             made.append(ob)
     assert not left, [o.name for o in left]
     # 元のコレクションは原点に置いてあるが、ビューレイヤーから外してあるので matrix_world を自分で使った（merged）
@@ -90,9 +161,15 @@ def export(coll_name):
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
         global_scale=1.0 / 28.0, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE",
-        mesh_smooth_type="FACE", use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP",
+        mesh_smooth_type="EDGE", use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP",
     )
-    info = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in made}
+    dg = bpy.context.evaluated_depsgraph_get()
+    info = {}
+    for o in made:  # 細かく分けたあと（書き出される形）の三角形の数
+        em = o.evaluated_get(dg).to_mesh()
+        em.calc_loop_triangles()
+        info[o.name] = len(em.loop_triangles)
+        o.evaluated_get(dg).to_mesh_clear()
     for o in made:
         me = o.data
         bpy.data.objects.remove(o, do_unlink=True)
