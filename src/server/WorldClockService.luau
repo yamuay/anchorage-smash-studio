@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local GymPlan = require(Shared.GymPlan)
 local WorldClock = require(Shared.WorldClock)
+local FukuokaTown = require(script.Parent.FukuokaTown)
 
 local WorldClockService = {}
 
@@ -174,6 +175,8 @@ function WorldClockService.refresh(nowUnix)
 		applyLanterns(state.phase, root)
 		applySeason(state.season, root)
 	end
+	-- 行事の期間に入った・終わったときは、飾りと当たりを作り直す（一覧が前と同じなら FukuokaTown 側で何もしない）
+	FukuokaTown.refreshEvents(state.events)
 	return state
 end
 
