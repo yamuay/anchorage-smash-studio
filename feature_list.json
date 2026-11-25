@@ -345,6 +345,32 @@
       "depends_on": ["GYM-102"]
     },
     {
+      "id": "QUALITY-PLAN-001",
+      "title": "計画書_行ってみたい福岡_ジムと街の作り込み",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["GYM-102", "TOWN-001"],
+      "notes": "docs/proposals/QUALITY_PASS_2026-11-25.md。オーナーの目標 2026-11-24「世界の人が福岡のジムと福岡の街に行ってみたいと思えるクオリティ。ただし遊べること（スマホでも重くない、当たり判定が合う）を最優先」。コードは変えない。遊びのルール・凍結値（§8-SMASH・S5）に関係しない"
+    },
+    {
+      "id": "GYM-104",
+      "title": "ジムの作り込み_壁の目地_鏡_マシンの色分け_小物_明るさ_アップロードなし",
+      "passes": false,
+      "owner": "claude",
+      "track": "gym",
+      "depends_on": ["QUALITY-PLAN-001"],
+      "notes": "計画書 4 章の段階 1。コードで組み立てる部品だけ（新しい素材のアップロードなし）。足す部品は当たりなし・影なし。部品の上限 450・影つきの光 3 のまま。リングのマットは無地・床のすべりとリングの大きさは変えない。Play・スマホ実機は人"
+    },
+    {
+      "id": "TOWN-005",
+      "title": "街の作り込み_地面_並木_屋台_目印_遠景_当たりの点検",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["QUALITY-PLAN-001", "TOWN-001"],
+      "notes": "計画書 4 章の段階 2。見た目は Blender（assets/blender/build_fukuoka_town.py）で作り直す。三角形の上限 110,000・画像は 1024px を 2 枚まで。当たりのずれを Studio（Edit）のレイで測って数字で出す。Roblox へのアップロードと place の保存は、オーナーの確認のあと。SPEC は FR-2C.7 の範囲内（変えない）"
+    },
+    {
       "id": "ENGAGE-PLAN-001",
       "title": "企画書_小5が遊び続ける仕組み_保護者経由の来館導線",
       "passes": false,
