@@ -399,13 +399,13 @@ def build_plateau_roads(m):
 
 # ---- TOWN-009: 道の細部（車道・歩道・縁石・中央の点線・横断歩道）--------------------------------------------
 # assets/blender/gen_streets.py が PLATEAU の道路の面から計算した表（assets/design/streets_<地区>.json）を読む。表の無い地区は、前のまま 1 枚の面
-STREET_FILES = {"tenjin_plateau.json": "streets_tenjin.json"}
+STREET_FILES = {"tenjin_plateau.json": "streets_tenjin.json", "plateau_hakata.json": "streets_hakata.json"}
 ROAD_Y, WALK_Y, CURB_Y = 0.065, 0.14, 0.16  # 車道・歩道・縁石の上の高さ（見た目だけ。当たりは平らな地面のまま）
 CURB_W = 0.22  # 縁石の上の幅
 
 
 def _streets(d):
-    name = next((k for k, v in (("tenjin_plateau.json", PLATEAU),) if v is d), None)
+    name = next((k for k, v in (("tenjin_plateau.json", PLATEAU), ("plateau_hakata.json", PLATEAU_HAKATA)) if v is d), None)
     f = STREET_FILES.get(name)
     if not f:
         return None
@@ -1301,6 +1301,8 @@ def build_hakata(m, g):
     cyl(m, -111.5, 195, 0, y - 1.2, 0.1, (90, 94, 100), seg=4)
     sphere(m, -111.5, 0.35, 195, 0.35, 0.35, 0.2, (40, 40, 44), seg=6, rings=3)
     m.mark()
+    # TOWN-009 博多 1: 駅前の道の街灯と信号（場所は assets/design/streets_hakata.json）。区切りなしで最後に足す（メッシュの数をふやさない）
+    build_street_furniture(m, _streets(PLATEAU_HAKATA))
 
 
 # ---- 大濠・百道 ----------------------------------------------------------------------------------------
