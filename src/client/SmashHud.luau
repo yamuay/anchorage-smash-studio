@@ -20,6 +20,7 @@ local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
+local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -326,6 +327,8 @@ function SmashHud.init()
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+		elseif event == "hitFlash" then
+			HitFeel.flash(data) -- P2-HITFEEL-001: だれかの技が当たった場所の光（場所・体・強い技かだけ）
 		elseif event == "ringoutCredit" and typeof(data) == "table" then
 			ComboCall.hide() -- P2-COMBO-001: 同じ場所に出るので、きめ技フラッシュを先に見せる
 			FinishFlash.show(data.gesture) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）
