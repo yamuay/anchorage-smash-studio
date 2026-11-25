@@ -19,6 +19,7 @@ local CombatMotion = require(Client.CombatMotion)
 local FinishFlash = require(Client.FinishFlash)
 local ComboCall = require(Client.ComboCall)
 local DistrictCall = require(Client.DistrictCall)
+local DistrictMap = require(Client.DistrictMap) -- TOWN-008
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -56,6 +57,7 @@ CombatMotion.init() -- P1-MOTION-001。入力のその場で自分のキャラ�
 FinishFlash.init() -- P2-FINISH-001。ふっとばした一しゅんの見せ場（字と光と音。カメラは動かさない）
 ComboCall.init() -- P2-COMBO-001。コンビが当たったときのコーチの号令（字と光と音）
 DistrictCall.init() -- TOWN-004。街の地区のかけ声（字と地区ごとの光と音）
+DistrictMap.init() -- TOWN-008。広場の絵地図の明かりと、地区に入ったときの画面のふちの色
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()
