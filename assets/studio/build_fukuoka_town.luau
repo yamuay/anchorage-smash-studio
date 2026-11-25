@@ -25,10 +25,11 @@ local ASSET_IDS = {
 	-- TOWN-006 段階 3: 夜の窓の灯りの重ね板（Night_Windows・街ぜんたいで 1 メッシュ・白に近い色）。昼は見せず（Transparency 1）、
 	-- 夕方と夜だけ WorldClockService が光って見える色にする。影なし・質感の画像は貼らない
 	Night = 82272688510269, -- v1（2026-11-25）
-	-- TOWN-007 段階 4: 目立つ物。Landmark_Plaza（広場の港のタワーと屋台 3 つ・博多駅の前の飾り山と舁き山・博多の五重の塔）と
-	-- Landmark_District（博多駅の正面の 1 階とひさし・百道のドーム・太宰府の楼門と本殿と回廊）の 2 メッシュ。色を画像に焼いてあり、SurfaceAppearance を付ける。
+	-- TOWN-007 段階 4: 目立つ物。Landmark_Plaza（広場の港のタワーと屋台 3 つ・博多の五重の塔）・
+	-- Landmark_District（博多駅の正面の 1 階とひさし・百道のドーム・太宰府の楼門と本殿と回廊）・
+	-- Landmark_Yamakasa（博多駅の前の飾り山と舁き山。行事を出していないとき FukuokaTown がかくす）の 3 メッシュ。色を画像に焼いてあり、SurfaceAppearance を付ける。
 	-- 戻すとき: この表を「前の版」の番号にして、このスクリプトを流し直す（v3 までは Landmark_Plaza の 1 メッシュだけ）
-	Landmarks = 139931224078297, -- v5（2026-11-25・Landmark_District を足した。駅のひさしを高さ 5.6 に）。v4（ひさし 3.2・使わない）: 94816765806650・v3: 126502557772718・v2: 105619166090847・v1: 75233137926149
+	Landmarks = 115227071110390, -- v6（2026-11-25・飾り山と舁き山を Landmark_Yamakasa に分けた＝Codex P2）。v5: 139931224078297（Landmark_District を足した。駅のひさしを高さ 5.6 に）。v4（ひさし 3.2・使わない）: 94816765806650・v3: 126502557772718・v2: 105619166090847・v1: 75233137926149
 }
 
 -- TOWN-007 段階 4: 目立つ物の質感の画像（assets/textures/town/LandmarksV3・gen_landmark_textures.py。色・でこぼこ・つや・512px）。

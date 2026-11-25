@@ -3,6 +3,21 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-007 段階 4 Codex P2 の手直し（山笠のメッシュを行事の設定に連動。place r187）— Claude 2026-11-25
+
+> PR #69 の Codex のレビュー（`179d869` の分・P2）「山笠メッシュの表示も行事の有効設定に連動させる」への対応。
+
+- **指摘**: 飾り山と舁き山を、いつも出ている目立つ物のメッシュ（`Landmark_Plaza`）に入れたので、`yamakasa` の `enabled = false`・`WORLD_CLOCK.ENABLED = false` にすると、当たりと看板だけが消えて、山の見た目が残り、すりぬけられる。→ そのとおり（正しい指摘）。
+- **直したこと**:
+  - `build_fukuoka_town.py`: 飾り山と舁き山を、3 つ目の目立つ物のメッシュ `Landmark_Yamakasa`（`YAMAKASA_ACC`）に分けた。形と画像は前と同じ。
+  - `src/server/FukuokaTown.luau`: `applyYamakasaMeshes`。山笠のメッシュは、行事の飾りとして `yamakasa` を作ったとき（`Events.yamakasa` があるとき）だけ見せ、ほかは `Transparency = 1`（影もなし）。街を作るときと `refreshEvents` で行事を作り直すときに呼ぶ。属性 `YamakasaVisible` で今の状態が分かる。
+  - `assets/studio/build_fukuoka_town.luau`: `Landmarks` v6 の番号。
+- **メッシュの数**: 21（上限 20 から 1 つ増えた。コーディネーターから届いた「おすすめどおり 21 に上げて進めて」の範囲。画像は増えていない）。
+- **アップロード**: 目立つ物 v6 `115227071110390`（Approved）。
+- **place**: `Landmarks` を入れかえ、r187 として保存（公開はしていない・名前には触っていない）。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`。Studio（Edit・一時的に組み立てて確かめ削除）: ふつう → 見える・当たり 2 と看板／`enabled = false` → かくれる・当たりなし／`WORLD_CLOCK.ENABLED = false` → かくれる／`refreshEvents` で yamakasa を外す → かくれる・もどす → 見える。
+- **NOT RUN**: Play・スマホ実機。
+
 ## TOWN-007 段階 4 目立つ物の質感（7・9・10: 博多駅の正面・百道のドーム・太宰府。place r186）— Claude 2026-11-25
 
 > オーナー（2026-11-25 20:30 JST）「おすすめですすめてくだし」の続き。メッシュの数の上限を 21 に上げる案をスレッドで聞き、コーディネーターから「おすすめどおり進めて（画像は増やさず・三角形は 110,000 以内・スマホで重ければ戻せるように）」と届いた（22:30 JST）。結果として上限は上げずにすんだ。ブランチ `claude/town-007-round`（PR #69 に追加）。

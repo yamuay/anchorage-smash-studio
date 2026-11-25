@@ -35,6 +35,20 @@ FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
 FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
 local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
 local events = nil -- TOWN-006: { K, folder, key }（行事の飾りの置き場と、今出している行事の id を "," でつないだもの）
+local yamakasaMeshes = {} -- TOWN-007 段階 4: 見た目のメッシュのうち、山笠（Landmark_Yamakasa_*）の部品
+
+-- 山笠のメッシュを、行事の飾りとして yamakasa を作ったときだけ見せる（WORLD_CLOCK.ENABLED = false・enabled = false・期間の外・
+-- 同じ日の行事が EVENT_MAX をこえて作られなかったとき は、かくす。当たりと看板は TownEvents が行事といっしょに作る・消す）
+local function applyYamakasaMeshes()
+	local on = events ~= nil and events.folder.Parent ~= nil and events.folder:FindFirstChild("yamakasa") ~= nil
+	for _, p in ipairs(yamakasaMeshes) do
+		if p.Parent then
+			p.Transparency = on and 0 or 1
+			p.CastShadow = on
+		end
+	end
+	return on
+end
 local WATER_TOP, SEABED_TOP = -0.8, -2.2 -- 水の深さ 1.4。落ちてもジャンプで上がれる
 
 local COLORS = {
@@ -288,6 +302,7 @@ function FukuokaTown.build(parent)
 				area:PivotTo(CFrame.new(ox, 0, oz))
 			end
 		end
+		yamakasaMeshes = {}
 		for _, d in ipairs(visual:GetDescendants()) do
 			if d:IsA("BasePart") then
 				d.Anchored = true
@@ -295,9 +310,13 @@ function FukuokaTown.build(parent)
 				d.CanTouch = false
 				d.CanQuery = false
 				count += 1
+				if string.find(d.Name, "^Landmark_Yamakasa") then
+					table.insert(yamakasaMeshes, d)
+				end
 			end
 		end
 		visual.Parent = model
+		model:SetAttribute("YamakasaVisible", applyYamakasaMeshes())
 		model:SetAttribute("MeshCount", count)
 	end
 	model:SetAttribute("MeshMode", meshes ~= nil)
@@ -322,6 +341,11 @@ function FukuokaTown.refreshEvents(ids: { string }): boolean
 	events.folder:ClearAllChildren()
 	TownEvents.build(events.K, events.folder, ids)
 	events.key = key
+	local town = events.folder.Parent
+	local on = applyYamakasaMeshes()
+	if town then
+		town:SetAttribute("YamakasaVisible", on)
+	end
 	return true
 end
 

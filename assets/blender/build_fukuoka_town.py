@@ -80,6 +80,7 @@ def fill_buildings(m, g, area, suffix, kind="building", real=True):
 # 焼き、街のほかのメッシュとは別の 1 メッシュ（Landmark_Plaza）にまとめる。区画は assets/design/landmark_atlas.json
 LM = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
 LANDMARK_ACC = None  # run() が入れる
+YAMAKASA_ACC = None  # run() が入れる（飾り山と舁き山だけ。行事の設定で見せる・かくすので、ほかの物と分ける＝Codex P2 2026-11-25）
 LANDMARK2_ACC = None  # run() が入れる（TOWN-007 段階 4 の 7・9・10: 博多駅の正面・百道のドーム・太宰府。メッシュの数の上限 21）
 
 
@@ -939,9 +940,10 @@ def lm_pagoda(m, cx, cz):
 
 def build_hakata(m, g):
     # TOWN-007 段階 4: 飾り山と舁き山（一年中・博多駅の前。場所は Config.WORLD_CLOCK.EVENTS の yamakasa の kazari・kaki と同じ）。
-    # 質感の画像つきの別メッシュ（LANDMARK_ACC）。Luau の TownEvents は、このメッシュがあるとき、当たりと看板だけを作る
-    lm_kazariyama(LANDMARK_ACC, -98, 78)
-    lm_kakiyama(LANDMARK_ACC, -98, 70)
+    # 質感の画像つきの別メッシュ（YAMAKASA_ACC・Landmark_Yamakasa）。Luau の TownEvents は、このメッシュがあるとき、当たりと看板だけを作り、
+    # FukuokaTown は、行事（yamakasa）を出していないとき、このメッシュをかくす
+    lm_kazariyama(YAMAKASA_ACC, -98, 78)
+    lm_kakiyama(YAMAKASA_ACC, -98, 70)
     # 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ・博多口の広場とビル）。駅ビルの西の面（博多口）に大きな時計
     build_plateau_buildings(m, PLATEAU_HAKATA)
     st = TOWN_PLATEAU["hakata"]["station"]
@@ -1620,8 +1622,9 @@ def run():
         bpy.data.collections.remove(c)
     report = {}
     # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
-    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC
+    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC, YAMAKASA_ACC
     LANDMARK_ACC = BakedAcc("Landmark_Plaza")
+    YAMAKASA_ACC = BakedAcc("Landmark_Yamakasa")
     LANDMARK2_ACC = KawaraAcc("Landmark_District")
     SEASON_ACC = {"Sakura": Acc("Season_Sakura"), "Maple": Acc("Season_Maple"), "Plum": Acc("Season_Plum")}
     NIGHT_ACC = Acc("Night_Windows")
@@ -1664,7 +1667,7 @@ def run():
     # TOWN-007 段階 4: 目立つ物（色を画像に焼いたメッシュ）。Blender の見本では、同じ画像を貼った別の材質にする
     coll = bpy.data.collections.new("TOWN_Landmarks")
     scene.collection.children.link(coll)
-    made = emit(LANDMARK_ACC, coll) + emit(LANDMARK2_ACC, coll)
+    made = emit(LANDMARK_ACC, coll) + emit(LANDMARK2_ACC, coll) + emit(YAMAKASA_ACC, coll)
     lm_mat = landmark_material()
     for (name, _) in made:
         me = bpy.data.objects[name].data
@@ -1678,6 +1681,7 @@ def run():
     report["Landmarks"] = made
     LANDMARK_ACC = None
     LANDMARK2_ACC = None
+    YAMAKASA_ACC = None
     return scene, report
 
 
