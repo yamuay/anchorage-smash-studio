@@ -14,12 +14,15 @@ local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local Arena = require(Shared.Arena)
 
 local UI = require(script.Parent.UI)
+local DistrictMap = require(script.Parent.DistrictMap) -- TOWN-008
 local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
+local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
+local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -188,7 +191,8 @@ local function showMove(gesture)
 		return
 	end
 	local combo = CombatMotionConfig.comboName(recent)
-	moveLabel.Text = combo or CombatMotionConfig.NAMES[gesture] or ""
+	local name = CombatMotionConfig.NAMES[gesture]
+	moveLabel.Text = combo or (name and Intl.withMove(name, gesture)) or "" -- INTL-001: 英語の人には技の英語をそえる
 	moveLabel.TextColor3 = combo and UI.colors.red or UI.colors.ink
 	moveLabel.Parent.Visible = true
 	moveToken += 1
@@ -326,6 +330,8 @@ function SmashHud.init()
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+		elseif event == "hitFlash" then
+			HitFeel.flash(data) -- P2-HITFEEL-001: だれかの技が当たった場所の光（場所・体・強い技かだけ）
 		elseif event == "ringoutCredit" and typeof(data) == "table" then
 			ComboCall.hide() -- P2-COMBO-001: 同じ場所に出るので、きめ技フラッシュを先に見せる
 			FinishFlash.show(data.gesture) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）
@@ -337,6 +343,8 @@ function SmashHud.init()
 			DistrictCall.show(data) -- TOWN-004: 自分が「その地区の技」を出した（この知らせは、出した子にしか来ない）
 		elseif event == "districtLight" then
 			DistrictCall.light(data) -- TOWN-004: だれかのかけ声の場所に、地区ごとの光（場所と光の種類だけ）
+		elseif event == "district" then
+			DistrictMap.onDistrict(data) -- TOWN-008: 自分が今いる地区が変わった（id だけ。本人にしか来ない）。画面のふちの色
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		end

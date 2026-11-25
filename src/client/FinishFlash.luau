@@ -17,6 +17,7 @@ local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx)
+local Intl = require(script.Parent.Intl) -- INTL-001
 
 local player = Players.LocalPlayer
 local F = Config.SMASH.FINISH
@@ -68,7 +69,7 @@ local function setFade(alpha)
 end
 
 -- 字を出す（大きく技の名前・下に小さく「リングアウト！」）
-local function showText(name)
+local function showText(name, gesture)
 	if not holder then
 		return
 	end
@@ -80,6 +81,11 @@ local function showText(name)
 	table.clear(fades)
 	nameLabel.Text = string.format(F.TEXT.name, name)
 	subLabel.Text = F.TEXT.sub
+	-- INTL-001: 英語の人には、技の英語と「Ring out!」をそえる
+	local en, ringout = Intl.move(gesture), Intl.text("ringout")
+	if en and ringout then
+		subLabel.Text = F.TEXT.sub .. "  " .. en .. " · " .. ringout
+	end
 	setFade(0)
 	holder.Visible = true
 	-- 少し大きいところから、すっと元の大きさへ（1 回だけ。点めつしない）
@@ -183,7 +189,7 @@ function FinishFlash.show(gesture)
 	if not name then
 		return -- 技が分からないときは、今までどおり、お知らせだけ
 	end
-	showText(name)
+	showText(name, gesture)
 	showLight(gesture)
 end
 

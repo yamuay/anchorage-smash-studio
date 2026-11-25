@@ -54,7 +54,8 @@ function DistrictCallService.onMove(player, gesture)
 	-- 保存データを読めなかった回は、のせない（isNew = false ＝「発見！」「のったよ」を出さない。かけ声と光は出す）
 	local isNew = PlayerData.addCall(player, district.id)
 	-- かけ声の文は、出した本人にだけ送る（サーバーの表にある決まった文だけ）
-	Remotes.CombatEvent:FireClient(player, "districtCall", { call = district.call, first = isNew })
+	-- INTL-001: id は英語の表示を引くためだけ（本人がもう聞いたかけ声の地区。どの技かは送らない）
+	Remotes.CombatEvent:FireClient(player, "districtCall", { call = district.call, first = isNew, id = district.id })
 	-- 光は、場所と種類だけを全員に送る（だれが出したか・地区の id・技の id・文は送らない）
 	local limb = char:FindFirstChild(Config.SMASH.FINISH.LIMB[gesture] or "")
 	local at = (limb and limb:IsA("BasePart")) and limb or hrp
@@ -77,10 +78,44 @@ function DistrictCallService.onMove(player, gesture)
 	return true
 end
 
+-- TOWN-008: 今いる地区が変わったら、本人にだけ知らせる（画面のふちの色に使う）。地区はサーバーがキャラの位置から決める。
+-- 送るのは地区の id だけ（どの地区がどの技か・かけ声・ほかの子の地区は送らない）。地区を出たら id なし
+local currentDistrict = {} -- [player] = 地区の id（どの地区でもなければ nil）
+
+local function edgeEnabled()
+	local e = T.EDGE
+	return T.ENABLED == true and e ~= nil and e.ENABLED == true
+end
+
+local function checkDistricts()
+	for _, player in ipairs(Players:GetPlayers()) do
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local district = (hrp and hrp:IsA("BasePart")) and TownDistricts.at(hrp.Position) or nil
+		local id = district and district.id or nil
+		if id ~= currentDistrict[player] then
+			currentDistrict[player] = id
+			Remotes.CombatEvent:FireClient(player, "district", { id = id })
+		end
+	end
+end
+
 function DistrictCallService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastCall[player] = nil
+		currentDistrict[player] = nil
 	end)
+	if edgeEnabled() then
+		task.spawn(function()
+			while true do
+				task.wait(T.EDGE.CHECK_SECONDS)
+				local ok, err = pcall(checkDistricts)
+				if not ok then
+					warn("[DistrictCallService] 地区の見なおしに失敗: " .. tostring(err))
+				end
+			end
+		end)
+	end
 end
 
 return DistrictCallService

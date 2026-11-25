@@ -12,6 +12,7 @@ local GymPlan = require(Shared.GymPlan)
 local TownKit = require(script.Parent.TownKit)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
 local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
+local TownPhotoSpot = require(script.Parent.TownPhotoSpot) -- INTL-001
 local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
 
@@ -286,12 +287,16 @@ function FukuokaTown.build(parent)
 	model:SetAttribute("PartCount", n)
 	-- TOWN-005: 景色の仕上げ（水の色分け・浜の波・広場の道しるべ・島の影。見た目だけ）。PartCount（当たりと看板の数）には入れない
 	TownScenery.build(K, K.folder(model, "Scenery"), { top = WATER_TOP, holes = WATER_HOLES })
+	-- TOWN-008: 広場の床の絵地図（見た目だけ）。TownMap は TownDistricts を通してこのモジュールを読むので、ここで読む（読みこみの輪をさける）
+	require(script.Parent.TownMap).build(K, K.folder(model, "TownMap"), { land = LAND, river = FukuokaTown.RIVER, seaFront = FukuokaTown.SEA_FRONT })
 	-- TOWN-006: 季節の行事の飾り（その日が期間の中のときだけ。サーバーの時計・日本の時間）
 	if Config.WORLD_CLOCK and Config.WORLD_CLOCK.ENABLED == true then
 		local ids = WorldClock.stateAt(os.time()).events
 		events = { K = K, folder = K.folder(model, "Events"), key = table.concat(ids, ",") }
 		TownEvents.build(K, events.folder, ids)
 	end
+	-- INTL-001: 百道の浜のきめポーズ写真の場所（台・浜の鳥居・看板。カメラはクライアント）
+	TownPhotoSpot.build(K, K.folder(model, "PhotoSpot"))
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()
