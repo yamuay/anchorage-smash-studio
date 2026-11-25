@@ -1,0 +1,77 @@
+-- TOWN-005: 福岡の街の「景色の仕上げ」（見た目だけ・当たりなし・新しい素材のアップロードなし）。docs/proposals/QUALITY_PASS_2026-11-25.md 4 章。
+--   1. 3 つの水の色分け（海＝深い青は FukuokaTown の Water／ここでは 那珂川・大濠の池・太宰府の池 に、うすい色の板を重ねる）
+--   2. 百道の浜の白い波の帯
+--   3. 広場の床の「道しるべの帯」（左＝博多・まっすぐ＝天神と太宰府・右＝大濠と百道。字を読まなくても方向が分かるように）
+--   4. 湾の向こうの島の影（遠くの景色。ごく少ない部品）
+-- 決まり: ここで足す部品はすべて「当たりなし・レイに当たらない・影なし」。街の戦い・地区の判定（TownDistricts）・保存に関係しない。
+-- 座標は街の座標（TownKit）: x = 扉を出て右が＋・z = 扉から前へが＋。FukuokaTown.build が、当たりの部品を作ったあとに呼ぶ。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local TownKit = require(script.Parent.TownKit)
+
+local rgb = TownKit.rgb
+local SC = Config.FUKUOKA_TOWN.SCENERY
+
+local TownScenery = {}
+
+local function color(t)
+	return rgb(t[1], t[2], t[3])
+end
+
+-- 見た目だけの板（K.box は collide = false で CanQuery も切る。keep = true でメッシュの街でも残す）
+local function plate(K, parent, name, x0, x1, y0, y1, z0, z1, col, trans)
+	return K.box(parent, name, x0, x1, y0, y1, z0, z1, col, { collide = false, keep = true, trans = trans })
+end
+
+-- parent: 街の Model の中の Folder。water = { top = 水面の高さ, holes = { 那珂川, 大濠の池, 太宰府の池 } }（FukuokaTown の数字をそのまま受け取る）
+function TownScenery.build(K, parent, water)
+	if not SC or SC.ENABLED == false then
+		return nil
+	end
+	local n = 0
+	local function count(part)
+		if part then
+			n += 1
+		end
+		return part
+	end
+
+	-- 1. 水の色分け: 水面のすぐ上に、うすい色の板を重ねる（穴の内側だけ）
+	local top = water.top
+	for i, key in ipairs({ "river", "ohori", "dazaifu" }) do
+		local h = water.holes[i]
+		local w = SC.WATER[key]
+		if h and w then
+			count(plate(K, parent, "WaterTint_" .. key, h.x0, h.x1, top + 0.02, top + 0.06, h.z0, h.z1, color(w.color), w.trans))
+		end
+	end
+
+	-- 2. 浜の白い波の帯（砂の坂と水面が交わるあたり）
+	local F = SC.FOAM
+	count(plate(K, parent, "BeachFoam", F.x0, F.x1, top + 0.03, top + 0.08, F.z0, F.z1, color(F.color), F.trans))
+
+	-- 3. 広場の床の道しるべの帯（だんだん短くなる 3 つの板＝向きが分かる）
+	for _, g in ipairs(SC.GUIDES) do
+		for i, d in ipairs(g.dashes) do
+			-- d = { 中心, 長さ }。axis "z" なら z 方向へのびる（x = g.at）・"x" なら x 方向へのびる（z = g.at）
+			local half, w = d[2] / 2, g.width / 2
+			if g.axis == "z" then
+				count(plate(K, parent, ("Guide_%s_%d"):format(g.id, i), g.at - w, g.at + w, SC.GUIDE_Y, SC.GUIDE_Y + 0.04, d[1] - half, d[1] + half, color(g.color)))
+			else
+				count(plate(K, parent, ("Guide_%s_%d"):format(g.id, i), d[1] - half, d[1] + half, SC.GUIDE_Y, SC.GUIDE_Y + 0.04, g.at - w, g.at + w, color(g.color)))
+			end
+		end
+	end
+
+	-- 4. 湾の向こうの島の影（つぶれた玉。街の外・見えない壁の向こうなので行けない）
+	for _, isl in ipairs(SC.ISLANDS) do
+		count(K.blob(parent, "Island_" .. isl.id, isl.x, isl.y, isl.z, isl.sx, isl.sy, isl.sz, color(isl.color), { keep = true, mat = Enum.Material.Grass }))
+	end
+
+	parent:SetAttribute("PartCount", n)
+	return parent
+end
+
+return TownScenery

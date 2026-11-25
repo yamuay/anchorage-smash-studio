@@ -101,7 +101,7 @@ end
 
 -- 扉の前の広場（長浜）: ようこその門・道しるべ・屋台・魚の市場・港のタワー・船 ---------------------------------
 function FukuokaAreas.plaza(K, parent, text, rng)
-	K.signPost(parent, "WelcomeGate", 0, 3, 18, 2.4, 9.5, text.welcome, { fg = rgb(30, 110, 150) })
+	K.signPost(parent, "WelcomeGate", 0, 3, 18, 1.8, 10.6, text.welcome, { fg = rgb(30, 110, 150) }) -- TOWN-005: 細く・高く（扉を出たときに、門の下から街の目印が見えるように）
 	K.signPost(parent, "GuideBoard", 15, 17, 13, 5.2, 7.2, text.guide, { pps = 30, gymSideOnly = true })
 	K.signPost(parent, "BackToGym", -14, 6, 9, 1.8, 5, text.toGym, { fg = rgb(190, 60, 50) })
 	-- 港の赤いタワー
@@ -167,7 +167,7 @@ end
 -- 天神: 段々の森のビル・赤れんがの館・けごの公園と、TenjinLayout.json の建物（TOWN-003: 最新の天神の街並み。
 -- ワンビル・天神ビジネスセンター・大名ガーデンシティなどを、形と高さの比率で作る。会社名・店名・ロゴ・看板の文字は入れない）
 function FukuokaAreas.tenjin(K, parent, text, rng)
-	K.signPost(parent, "Sign_Tenjin", 0, 46, 16, 2.2, 9.5, text.tenjin)
+	K.signPost(parent, "Sign_Tenjin", 0, 46, 16, 1.6, 11, text.tenjin) -- TOWN-005: 細く・高く（道の先の景色をかくさない）
 	-- TOWN-003: 段々の森のビルと赤れんがの館は、実物は天神の中心より東（この街の範囲の外）なので、天神の実物の建物（PLATEAU）に置きかえた
 	-- 建物（当たり。見た目は Blender のメッシュ。メッシュが無いときは、この箱がそのまま見える）
 	-- 自分で作る建物（ワンビル・大名ガーデンシティ）
@@ -208,7 +208,7 @@ end
 
 -- 博多: 駅と新幹線・お祭りの山・五重の塔・門・運河のまち・アーケード・空港 ---------------------------------
 function FukuokaAreas.hakata(K, parent, text, rng)
-	K.signPost(parent, "Sign_Hakata", -68, 38, 12, 2.2, 9.5, text.hakata, { yaw = 90 })
+	K.signPost(parent, "Sign_Hakata", -68, 38, 12, 1.6, 11, text.hakata, { yaw = 90 }) -- TOWN-005: 細く・高く
 	-- 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ。当たりは上から見た外形の箱・見た目は Blender）。
 	-- 駅ビルの西の面（博多口）に、時計と駅の名前の看板（地名だけ）
 	local H = Plateau.hakata
@@ -282,7 +282,7 @@ end
 
 -- 大濠・百道: 浜辺・海のタワー・丸い屋根のドーム・博物館・大濠の池（島と橋・浮見堂・スワン）・お城の石垣 ---------------------------------
 function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
-	K.signPost(parent, "Sign_West", 66, 38, 12, 2.2, 9.5, text.west, { yaw = 90 })
+	K.signPost(parent, "Sign_West", 66, 38, 12, 1.6, 11, text.west, { yaw = 90 }) -- TOWN-005: 細く・高く
 	-- 浜辺（砂・海へ下る砂の坂・ヤシ）
 	K.box(parent, "Beach_Sand", 84, 188, 0, 0.07, 0, 14, rgb(238, 222, 172), { collide = false })
 	K.plank(parent, "Beach_Slope", { 136, 0, 0.3 }, { 136, -2.4, -10 }, 104, 0.8, rgb(238, 222, 172), { keep = true })
@@ -431,7 +431,7 @@ end
 
 -- 太宰府・宝満山: 鳥居と参道・池の 3 つの橋・楼門・本殿・うめ・青い屋根の博物館・のぼれる山（ふもとのお社・てっぺん） -----------------
 function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
-	K.signPost(parent, "Sign_Dazaifu", 20, 149, 13, 2.2, 10.5, text.dazaifu)
+	K.signPost(parent, "Sign_Dazaifu", 20, 149, 13, 1.7, 11.5, text.dazaifu) -- TOWN-005: 細く・高く
 	K.box(parent, "Dazaifu_Sando", 15, 25, 0, 0.07, 150, 172, rgb(196, 192, 182), { collide = false })
 	K.box(parent, "Dazaifu_Court", 0, 40, 0, 0.07, 188, 244, rgb(230, 224, 208), { collide = false })
 	K.torii(parent, "Dazaifu_Torii", 20, 155, 7, 7, rgb(178, 176, 170), "z")

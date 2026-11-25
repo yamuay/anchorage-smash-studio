@@ -60,6 +60,21 @@ function EnvironmentLighting.apply()
 	bloom.Intensity = L.BLOOM.INTENSITY
 	bloom.Size = L.BLOOM.SIZE
 	bloom.Threshold = L.BLOOM.THRESHOLD
+
+	-- TOWN-005: 空の雲（街の外の景色）。Terrain の下に 1 つだけ（あれば使う）
+	local C = L.CLOUDS
+	local terrain = game:GetService("Workspace"):FindFirstChildOfClass("Terrain")
+	if C and C.ENABLED and terrain then
+		local clouds = terrain:FindFirstChildOfClass("Clouds")
+		if not clouds then
+			clouds = Instance.new("Clouds")
+			clouds.Name = "TownClouds"
+			clouds.Parent = terrain
+		end
+		clouds.Cover = C.COVER
+		clouds.Density = C.DENSITY
+		clouds.Color = C.COLOR
+	end
 end
 
 return EnvironmentLighting

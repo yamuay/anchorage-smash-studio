@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local GymPlan = require(Shared.GymPlan)
 local TownKit = require(script.Parent.TownKit)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
+local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -40,6 +41,17 @@ local COLORS = {
 	seabed = rgb(70, 150, 196),
 	quay = rgb(176, 176, 170),
 }
+local WATER_TRANS = 0.3
+-- TOWN-005: 海を深い青に（池と川は TownScenery がうすい色の板を重ねて見分ける）。SCENERY.ENABLED = false なら今までの色
+local SC = T.SCENERY
+if SC and SC.ENABLED ~= false and SC.SEA then
+	COLORS.water = rgb(SC.SEA.color[1], SC.SEA.color[2], SC.SEA.color[3])
+	COLORS.seabed = rgb(SC.SEA.seabed[1], SC.SEA.seabed[2], SC.SEA.seabed[3])
+	WATER_TRANS = SC.SEA.trans
+	if SC.LAND then
+		COLORS.land = rgb(SC.LAND[1], SC.LAND[2], SC.LAND[3])
+	end
+end
 
 -- 陸の四角から、水の穴を引いた残りを箱で敷きつめる（行ごとに横へつなげて、部品の数を減らす）
 local function buildLand(K, parent)
@@ -86,7 +98,7 @@ end
 -- 海・川・池の水（1 枚）と、その下の底。ジムの下の岸壁
 local function buildWater(K, parent, hall)
 	K.box(parent, "Seabed", -430, 450, SEABED_TOP - 1, SEABED_TOP, -230, 480, COLORS.seabed, { keep = true })
-	K.box(parent, "Water", -430, 450, SEABED_TOP, WATER_TOP, -230, 480, COLORS.water, { collide = false, trans = 0.3, keep = true })
+	K.box(parent, "Water", -430, 450, SEABED_TOP, WATER_TOP, -230, 480, COLORS.water, { collide = false, trans = WATER_TRANS, keep = true })
 	-- ジムとホールの下（床の下 0.72 まで）。ジムが水の上に浮いて見えないように
 	K.box(parent, "GymQuay", hall.x0 - 2, 18, LAND_BOTTOM, -0.72, -82, 0, COLORS.quay, { mat = Enum.Material.Concrete, keep = true })
 end
@@ -255,6 +267,8 @@ function FukuokaTown.build(parent)
 		end
 	end
 	model:SetAttribute("PartCount", n)
+	-- TOWN-005: 景色の仕上げ（水の色分け・浜の波・広場の道しるべ・島の影。見た目だけ）。PartCount（当たりと看板の数）には入れない
+	TownScenery.build(K, K.folder(model, "Scenery"), { top = WATER_TOP, holes = WATER_HOLES })
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()

@@ -31,6 +31,8 @@ Config.LIGHTING = {
 	EXPOSURE = -0.15, -- GYM-104: 0.1 → -0.15。クリーム色の床と街の地面が白く飛ばないように（Studio の Edit で確認 2026-11-25。Play・スマホは人）
 	COLOR_CORRECTION = { BRIGHTNESS = 0.02, CONTRAST = 0.14, SATURATION = 0.12, TINT = Color3.fromRGB(255, 252, 246) }, -- わずかに暖かい室内灯（GYM-104: コントラスト 0.1 → 0.14・あざやかさ 0.08 → 0.12）
 	BLOOM = { INTENSITY = 0.35, SIZE = 24, THRESHOLD = 1.6 }, -- 照明の器具だけが少し光る（白い床が白飛びしない）
+	-- TOWN-005: 空の雲（Roblox の標準の雲・Terrain の下に 1 つ。アップロードなし）。ENABLED = false で出さない。画質の低い端末では Roblox が自動で消す
+	CLOUDS = { ENABLED = true, COVER = 0.52, DENSITY = 0.3, COLOR = Color3.fromRGB(255, 255, 255) },
 }
 
 
@@ -236,6 +238,38 @@ Config.FUKUOKA_TOWN = {
 	-- true: Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown）があれば使い、コードの箱は当たりだけにする。
 	-- false か、見た目が place に無いとき: コードの箱と円柱の街をそのまま見せる
 	USE_MESHES = true,
+	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
+	SCENERY = {
+		ENABLED = true,
+		-- 海（街のまわりの大きな水の板）。深い青にして、池・川と見分けがつくように（今までは全部同じ水色）
+		SEA = { color = { 44, 112, 168 }, trans = 0.2, seabed = { 36, 88, 136 } },
+		-- 街の地面（建物や道の無い所の石の色）。今までの (214, 212, 200) は屋外で白く飛んで見えたので、落ち着いた灰色に
+		LAND = { 178, 176, 166 },
+		-- 水面に重ねるうすい色の板（那珂川・大濠の池・太宰府の池）
+		WATER = {
+			river = { color = { 96, 176, 210 }, trans = 0.3 },
+			ohori = { color = { 98, 182, 162 }, trans = 0.25 },
+			dazaifu = { color = { 84, 150, 122 }, trans = 0.25 },
+		},
+		-- 百道の浜の白い波の帯（街の座標）
+		FOAM = { x0 = 84, x1 = 188, z0 = -4.2, z1 = -2.6, color = { 250, 252, 255 }, trans = 0.3 },
+		-- 広場の床の道しるべの帯。色は地区の色（博多＝ちょうちんの赤・天神＝青・太宰府＝うめの色・大濠と百道＝水色）。dashes = { 中心, 長さ }
+		GUIDE_Y = 0.13, -- 広場のしき石（見た目のメッシュ・0.11 まで）のすぐ上
+		GUIDES = {
+			{ id = "Hakata", axis = "x", at = 14, width = 1.6, color = { 214, 70, 60 }, dashes = { { -9, 2.6 }, { -12.2, 2.0 }, { -14.9, 1.4 } } },
+			{ id = "Tenjin", axis = "z", at = -1.1, width = 1.6, color = { 70, 130, 200 }, dashes = { { 23, 2.6 }, { 26.2, 2.0 }, { 28.9, 1.4 } } },
+			{ id = "Dazaifu", axis = "z", at = 1.1, width = 1.6, color = { 232, 120, 150 }, dashes = { { 23, 2.6 }, { 26.2, 2.0 }, { 28.9, 1.4 } } },
+			{ id = "West", axis = "x", at = 14, width = 1.6, color = { 90, 190, 210 }, dashes = { { 9, 2.6 }, { 12.2, 2.0 }, { 14.9, 1.4 } } },
+		},
+		-- 湾の向こうの島の影（街の外。つぶれた玉を 2〜3 個重ねて、山の形にする。つやのない草の材質）
+		ISLANDS = {
+			{ id = "Near_1", x = 112, y = 2, z = -182, sx = 120, sy = 36, sz = 60, color = { 74, 112, 92 } },
+			{ id = "Near_2", x = 70, y = 1, z = -178, sx = 92, sy = 22, sz = 50, color = { 80, 118, 96 } },
+			{ id = "Near_3", x = 152, y = 1, z = -186, sx = 84, sy = 18, sz = 46, color = { 70, 108, 90 } },
+			{ id = "Far_1", x = -170, y = 0, z = -216, sx = 200, sy = 24, sz = 56, color = { 112, 140, 146 } },
+			{ id = "Far_2", x = -236, y = 0, z = -212, sx = 116, sy = 14, sz = 44, color = { 118, 146, 152 } },
+		},
+	},
 	-- TOWN-002: 街ではリングなしで戦える（オーナーの指示 2026-11-23）。技・ゲージ・ふっとびは §8-SMASH のまま（凍結値は変えない）。
 	-- リングアウトの代わりに、強く「ふっとばされた」回数が OUTS になったらモンコンが外れる。ジムの試合（180 秒）とは別で、人数にも数えない
 	STREET = {
