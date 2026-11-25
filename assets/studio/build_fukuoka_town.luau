@@ -14,7 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ASSET_IDS = {
 	Ground = 114450990006214, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 120999485431227
-	Plaza = 136705536902536, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 136740924153226
+	Plaza = 88486763645471, -- TOWN-007 段階 4（港のタワーと屋台を Landmarks へ移した・2026-11-25）。前の版: 136705536902536
 	Tenjin = 86747947414740, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 130412991723447
 	Hakata = 137287869632974, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 96783217548841
 	OhoriMomochi = 121136280386331, -- TOWN-007（丸い形を細かく・なめらかに・2026-11-25）。前の版: 128469003397074
@@ -25,6 +25,14 @@ local ASSET_IDS = {
 	-- TOWN-006 段階 3: 夜の窓の灯りの重ね板（Night_Windows・街ぜんたいで 1 メッシュ・白に近い色）。昼は見せず（Transparency 1）、
 	-- 夕方と夜だけ WorldClockService が光って見える色にする。影なし・質感の画像は貼らない
 	Night = 82272688510269, -- v1（2026-11-25）
+	-- TOWN-007 段階 4: 目立つ物（広場の港のタワーと屋台 3 つ・Landmark_Plaza の 1 メッシュ）。色を画像に焼いてあり、SurfaceAppearance を付ける
+	Landmarks = 75233137926149, -- v1（2026-11-25）
+}
+
+-- TOWN-007 段階 4: 目立つ物の質感の画像（assets/textures/town/LandmarksV1・gen_landmark_textures.py。色・でこぼこ・つや・512px）。
+-- SurfaceAppearance は頂点カラーを使わないので、頂点カラーで色を付けているほかのエリアには付けない（付けると白くなる）
+local BAKED = {
+	Landmarks = { "rbxassetid://121944605808549", "rbxassetid://82069908910903", "rbxassetid://75441530199091" },
 }
 
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
@@ -75,6 +83,11 @@ local function build()
 				p.Material = Enum.Material.SmoothPlastic
 				if TEXTURED[area] then
 					p.TextureID = ATLAS_ID -- 頂点カラー × 質感の画像（Studio で確認 2026-11-23）
+				end
+				if BAKED[area] and p:IsA("MeshPart") then
+					local sa = Instance.new("SurfaceAppearance")
+					sa.ColorMap, sa.NormalMap, sa.RoughnessMap = BAKED[area][1], BAKED[area][2], BAKED[area][3]
+					sa.Parent = p
 				end
 				local glass = string.find(p.Name, "_Glass_") ~= nil
 				-- TOWN-007 段階 3: ガラスと夜の窓のほかは、つやの無い材質（Concrete）にする。SmoothPlastic だと、山や屋根にプラスチックのような
