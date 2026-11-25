@@ -474,6 +474,11 @@ def shop_sign(m, x, z, nx, nz, w, ci, kind):
         e = 0.005
         m.poly([(x - ix + nx * (dep + e), i0, z - iz + nz * (dep + e)), (x + ix + nx * (dep + e), i0, z + iz + nz * (dep + e)),
                 (x + ix + nx * (dep + e), i1, z + iz + nz * (dep + e)), (x - ix + nx * (dep + e), i1, z - iz + nz * (dep + e))], mix(c, (255, 255, 255), 0.55), (nx, 0, nz))
+        # 夜の灯り（Grok の講評の安い案）: 夜の窓の重ね板（Night_Windows・昼は見えず、夕方と夜だけ光る）に、同じ形の板を少し前へ
+        if NIGHT_ACC is not None:
+            e2 = 0.02
+            NIGHT_ACC.poly([(x - ix + nx * (dep + e2), i0, z - iz + nz * (dep + e2)), (x + ix + nx * (dep + e2), i0, z + iz + nz * (dep + e2)),
+                            (x + ix + nx * (dep + e2), i1, z + iz + nz * (dep + e2)), (x - ix + nx * (dep + e2), i1, z - iz + nz * (dep + e2))], mix(c, (255, 255, 255), 0.35), (nx, 0, nz))
     else:
         y0, y1, out, th = 5.4, 7.8, 0.7, 0.09  # キャラクターの頭（約 5）より上につき出す（体がすりぬけて見えないように）
         # かべから道へつき出す板（両面）
