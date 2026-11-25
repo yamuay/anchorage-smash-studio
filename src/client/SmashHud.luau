@@ -14,13 +14,13 @@ local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local Arena = require(Shared.Arena)
 
 local UI = require(script.Parent.UI)
+local DistrictMap = require(script.Parent.DistrictMap) -- TOWN-008
 local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
-local DistrictMap = require(script.Parent.DistrictMap) -- TOWN-008
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
