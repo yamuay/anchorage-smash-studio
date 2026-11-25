@@ -80,6 +80,7 @@ def fill_buildings(m, g, area, suffix, kind="building", real=True):
 # 焼き、街のほかのメッシュとは別の 1 メッシュ（Landmark_Plaza）にまとめる。区画は assets/design/landmark_atlas.json
 LM = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "design", "landmark_atlas.json")), encoding="utf-8"))
 LANDMARK_ACC = None  # run() が入れる
+LANDMARK2_ACC = None  # run() が入れる（TOWN-007 段階 4 の 7・9・10: 博多駅の正面・百道のドーム・太宰府。メッシュの数の上限 21）
 
 
 def lm_rect(name, inset=2.0):
@@ -110,6 +111,61 @@ class BakedAcc(Acc):
         if uv is None or all(tuple(q) == tuple(WHITE_UV) for q in uv):
             uv = [lm_swatch(col)] * len(pts)
         Acc.poly(self, pts, (255, 255, 255), out, smooth, uv)
+
+
+class KawaraAcc(BakedAcc):
+    """BakedAcc に、瓦の色（ROOF_COLS）の上向きの面へ、瓦の絵を 1 枚引きのばして貼る働きを足したもの。
+    hip_roof・gable など、前からある屋根の道具をそのまま使って、屋根にだけ質感を付けるため"""
+    ROOF_COLS = ((70, 68, 76),)
+
+    def poly(self, pts, col, out, smooth=False, uv=None):
+        if uv is None and tuple(int(round(c)) for c in col) in self.ROOF_COLS and out[1] > 0.2 and len(pts) >= 3:
+            uv = _kawara_fit(pts)
+        BakedAcc.poly(self, pts, col, out, smooth, uv)
+
+
+def _kawara_fit(pts):
+    """面の平面に、瓦の区画を 1 枚貼る（横 = 水平・縦 = 坂の向き）"""
+    P = [Vector(q) for q in pts]
+    n = Vector((0, 0, 0))
+    for k in range(len(P)):
+        a, b = P[k], P[(k + 1) % len(P)]
+        n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+    if n.length < 1e-9:
+        return None
+    n.normalize()
+    up = Vector((0, 1, 0))
+    u = up.cross(n)
+    if u.length < 1e-6:
+        u = Vector((1, 0, 0))
+    u.normalize()
+    v = n.cross(u)
+    us = [q.dot(u) for q in P]
+    vs = [q.dot(v) for q in P]
+    u0, v0, u1, v1 = lm_rect("kawara")
+    du, dv = max(1e-6, max(us) - min(us)), max(1e-6, max(vs) - min(vs))
+    return [(u0 + (u1 - u0) * (a - min(us)) / du, v0 + (v1 - v0) * (b - min(vs)) / dv) for a, b in zip(us, vs)]
+
+
+def lm_station_front(m, fx, z0, z1):
+    """博多駅の正面（西の面 x = fx・z0〜z1）: 1 階のガラスの入口（窓の絵）・大きなひさし（板の絵の小口）・ひさしの柱。
+    2 階より上は、PLATEAU の建物のまま（夜の窓の灯りもそのまま）"""
+    k = int((z1 - z0) / 6.0)
+    w = (z1 - z0) / k
+    for i in range(k):
+        za, zb = z0 + i * w, z0 + (i + 1) * w
+        lm_quad(m, (fx + 0.03, 0.3, zb), (fx + 0.03, 0.3, za), (fx + 0.03, 5.4, za), (fx + 0.03, 5.4, zb), "windows", (1, 0, 0))
+    # ひさし（奥行き 3.5・厚み 0.35）。高さ 5.6: キャラクター（背の高さ 約 5）の頭がめりこまない高さ・時計（下のはし 約 6.6）より下
+    x0, x1, y0, y1 = fx, fx + 3.5, 5.6, 5.95
+    m.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (160, 160, 164), (0, 1, 0))
+    m.poly([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (230, 230, 230), (0, -1, 0))
+    for i in range(k):
+        za, zb = z0 + i * w, z0 + (i + 1) * w
+        lm_quad(m, (x1, y0, zb), (x1, y0, za), (x1, y1, za), (x1, y1, zb), "panel", (1, 0, 0), sub=(0.0, 1.0, 0.35, 0.65))
+    for zz in (z0, z1):
+        m.poly([(x0, y0, zz), (x1, y0, zz), (x1, y1, zz), (x0, y1, zz)], (230, 230, 230), (0, 0, 1 if zz == z1 else -1))
+    for i in range(k + 1):
+        cyl(m, x1 - 0.4, z0 + i * w, 0, 5.6, 0.22, (230, 230, 230), seg=8)
 
 
 def lm_quad(m, a, b, c, d, region, out, sub=(0.0, 1.0, 0.0, 1.0), smooth=False, both=False):
@@ -905,6 +961,9 @@ def build_hakata(m, g):
     m.poly([(fx + 0.45, yc - 0.15, zc), (fx + 0.45, yc + 0.15, zc), (fx + 0.45, yc + 0.15, zc + 1.9), (fx + 0.45, yc - 0.15, zc + 1.9)], (40, 40, 50), (1, 0, 0))
     m.ao = True
     m.mark()
+    # TOWN-007 段階 4（7 つ目）: 駅の正面の 1 階のガラスとひさし（2 つ目の目立つ物のメッシュ）。時計の下（y 6.6 より下）だけ。
+    # ひさしの柱は見た目だけ（当たりなし・太さ 0.44）
+    lm_station_front(LANDMARK2_ACC, fx, 80.0, 133.0)
     # 高架の線路（柱・架線の柱）と白い新幹線
     tbox(m, -169, -162, 2.2, 3, 46, 134, "concrete", 6, 0.8, (226, 226, 228), top="concrete", tcw=4, tch=8)
     box(m, -169, -162, 2.15, 2.2, 46, 134, (150, 150, 154), bottom=True)
@@ -1119,7 +1178,9 @@ def build_ohori(m, g):
     cyl(m, 132, 26.4, 33, 39, 0.16, (236, 236, 236), seg=6)
     sphere(m, 132, 39.1, 26.4, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
     m.mark()
-    # ドーム（まるい屋根のパネル・まわりの柱の列・入口）
+    # ドーム（まるい屋根のパネル・まわりの柱の列・入口）。TOWN-007 段階 4（9 つ目）: 白い板の絵つきで、2 つ目の目立つ物のメッシュへ。
+    # 海のタワーは、鏡のガラス（g）が夜に灯るので、今のまま
+    m_area, m = m, LANDMARK2_ACC
     cyl(m, 166, 40, 0, 5, 15, (236, 228, 214), seg=32)
     for k in range(32):
         a = 2 * math.pi * (k + 0.5) / 32
@@ -1135,11 +1196,12 @@ def build_ohori(m, g):
             def pt(la, lo):
                 return (166 + 14.7 * math.cos(la) * math.cos(lo), 5 + 14.7 * math.sin(la), 40 + 14.7 * math.cos(la) * math.sin(lo))
             a, b, c2, d = pt(la0, lo0), pt(la0, lo1), pt(la1, lo1), pt(la1, lo0)
-            m.poly([a, b, c2, d], c, (a[0] - 166, 0.5, a[2] - 40), True)
+            lm_quad(m, a, b, c2, d, "panel", (a[0] - 166, 0.5, a[2] - 40), sub=((i % 4) / 4, (i % 4 + 1) / 4, 0.1, 0.9), smooth=True)
     cyl(m, 166, 40, 19.5, 19.9, 2.2, (190, 196, 206), seg=16)
     box(m, 149.6, 151.4, 0, 3.4, 36.5, 43.5, (110, 130, 150))
     box(g, 149.5, 149.62, 0.2, 3.0, 37, 43, (150, 198, 228))
     box(m, 148.6, 151, 3.4, 3.7, 36, 44, (236, 228, 214), bottom=True)
+    m = m_area
     m.mark()
     # 博物館（白い箱・鏡のガラスの正面・前のひろば）
     tbox(m, 92, 112, 0, 4.5, 20, 30, "concrete", 4.0, 2.2, (250, 250, 246), top="rooftop", tcw=6, tch=6)
@@ -1290,6 +1352,9 @@ def build_dazaifu(m, g):
     for (x, z) in ((8, 176), (30, 184), (12, 185)):
         sphere(m, x, -0.75, z, 1.1, 0.12, 0.9, (120, 180, 110), seg=8, rings=2)
     m.mark()
+    # TOWN-007 段階 4（10 個目）: 楼門・本殿・回廊は、2 つ目の目立つ物のメッシュへ（KawaraAcc: こい灰の屋根に瓦の絵）。
+    # 本殿の茶色の屋根（ひわだぶき）は、瓦ではないので色のまま
+    m_area, m = m, LANDMARK2_ACC
     # 楼門（2 階だての赤い門・くぐれる）
     for (x0, x1) in ((12.5, 16.5), (23.5, 27.5)):
         box(m, x0, x1, 0, 5, 192.5, 195.5, RED)
@@ -1356,6 +1421,7 @@ def build_dazaifu(m, g):
     for x in (28.9, 33.1):
         for z in (215, 219):
             cbox(m, x, z, 0.2, 0.2, 0, 0.8, RED)
+    m = m_area
     m.mark()
     # 青いなみの屋根の博物館（ガラスの壁・なみの形の屋根）
     box(g, -42, -10, 0, 6, 214, 234, (160, 200, 226), top=(190, 196, 204))
@@ -1554,8 +1620,9 @@ def run():
         bpy.data.collections.remove(c)
     report = {}
     # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
-    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC
+    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC
     LANDMARK_ACC = BakedAcc("Landmark_Plaza")
+    LANDMARK2_ACC = KawaraAcc("Landmark_District")
     SEASON_ACC = {"Sakura": Acc("Season_Sakura"), "Maple": Acc("Season_Maple"), "Plum": Acc("Season_Plum")}
     NIGHT_ACC = Acc("Night_Windows")
     NIGHT_ACC.ao = False
@@ -1597,7 +1664,7 @@ def run():
     # TOWN-007 段階 4: 目立つ物（色を画像に焼いたメッシュ）。Blender の見本では、同じ画像を貼った別の材質にする
     coll = bpy.data.collections.new("TOWN_Landmarks")
     scene.collection.children.link(coll)
-    made = emit(LANDMARK_ACC, coll)
+    made = emit(LANDMARK_ACC, coll) + emit(LANDMARK2_ACC, coll)
     lm_mat = landmark_material()
     for (name, _) in made:
         me = bpy.data.objects[name].data
@@ -1610,6 +1677,7 @@ def run():
     bpy.data.objects[marker[0][0]].name = "Origin_Marker_Landmarks"
     report["Landmarks"] = made
     LANDMARK_ACC = None
+    LANDMARK2_ACC = None
     return scene, report
 
 
