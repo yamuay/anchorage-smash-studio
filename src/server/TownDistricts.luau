@@ -169,6 +169,17 @@ function TownDistricts.count(): number
 	return #ordered
 end
 
+-- TOWN-008: 広場の絵地図に描く地区の四角（街の座標・ふちを引く前）。サーバーの中だけで使う（TownMap が板を作る）。
+-- 技・かけ声は入れない（絵地図には色のますだけ。どの地区がどの技かは今までどおりサーバーだけ）
+function TownDistricts.mapRects(): { { id: string, x0: number, x1: number, z0: number, z1: number } }
+	local out = {}
+	for _, d in ipairs(ordered) do
+		local r = d.rect
+		table.insert(out, { id = d.id, x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1 })
+	end
+	return out
+end
+
 -- 確認用（テスト）
 TownDistricts._ordered = ordered
 
