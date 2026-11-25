@@ -12,7 +12,8 @@
 - **分かったこと**: 体験名は、ルートのプレース名と同じになる。体験名だけを `ANCHORAGE SMASH STUDIO` に PATCH しても（200）、プレース名を書きかえると同じ名前で上書きされる。**「ゲーム名は番号なし・プレース名は番号つき」のように別々にはできない**。
 - **日本語のページの名前**: `MarketplaceService:GetProductInfo` で見ると「スマッシュスタジオ ver 0.1 r165」（Roblox の翻訳の側の名前。番号は追従したが、ANCHORAGE は入っていない）。Claude の道具では直せていない（Creator Hub のローカライズの画面でオーナーが直すか、反映を待つ）。
 - **決まりの変更**: `save_place` のあとに、プレース名を `ANCHORAGE SMASH STUDIO v0.1 rN` に書きかえる。`docs/harness/EXAMPLE_ROBLOX.md`・`docs/PUBLISH_CHECKLIST.md`・`docs/PRELAUNCH_STAGE_CHECK_2026-11-23.md` とプロジェクトのメモリを直した。
-- **オーナーに確かめること**: 名前の形（`ANCHORAGE SMASH STUDIO v0.1 rN`）でよいか。ゲームのページに番号が見えること（2026-11-23 に外した理由）を承知のうえか。体験は PUBLIC になっている（Open Cloud の `visibility`）。
+- **オーナーの答え（2026-11-25 18:57 JST）「番号なしの「ANCHORAGE SMASH STUDIO」に変えて、バージョン情報とリビジョン番号は裏側で管理するようにしてください」**: プレース名を `ANCHORAGE SMASH STUDIO` に書きかえた（200）。体験名も `ANCHORAGE SMASH STUDIO` になった（GET で確認）。番号は `docs/PLACE_VERSIONS.md`（新規）で管理する（`save_place` のたびに 1 行。今日の r162・r165 を書いた）。文書の決まりも「番号なし・保存のあとに名前を書きかえない」に直した。日本語のページの名前は、Roblox の翻訳が元の名前に合わせて作る（「ANCHORAGE SMASH STUDIO v0.1 r165」のときは、少しあとに「アンカレッジ・スマッシュスタジオ ver0.1 r165」になっていた）。番号なしの名前への追従は、まだ見ていない。
+- **（上の答えの前に確かめたこと）**: 名前の形（`ANCHORAGE SMASH STUDIO v0.1 rN`）でよいか。ゲームのページに番号が見えること（2026-11-23 に外した理由）を承知のうえか。体験は PUBLIC になっている（Open Cloud の `visibility`）。
 
 ## TOWN-006 段階 3 夜の窓の灯り（天神・博多駅・百道のビル）と、残りの行事 4 個（花火・お月見・中洲まつり・お正月）— Claude 2026-11-25
 
