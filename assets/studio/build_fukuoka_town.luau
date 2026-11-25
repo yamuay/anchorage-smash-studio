@@ -77,6 +77,11 @@ local function build()
 					p.TextureID = ATLAS_ID -- 頂点カラー × 質感の画像（Studio で確認 2026-11-23）
 				end
 				local glass = string.find(p.Name, "_Glass_") ~= nil
+				-- TOWN-007 段階 3: ガラスと夜の窓のほかは、つやの無い材質（Concrete）にする。SmoothPlastic だと、山や屋根にプラスチックのような
+				-- 白い照り返しが出る（Studio で確認 2026-11-25）。色（頂点カラー × 質感の画像）は変わらない
+				if not glass and area ~= "Night" then
+					p.Material = Enum.Material.Concrete
+				end
 				p.Reflectance = glass and 0.18 or 0
 				p.CastShadow = (not glass) and area ~= "Ground" and area ~= "Night"
 				if area == "Night" then
