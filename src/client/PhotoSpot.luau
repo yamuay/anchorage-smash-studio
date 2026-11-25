@@ -1,6 +1,7 @@
 -- INTL-001: きめポーズ写真の場所（磨きこみ案の 6 番）。クライアントだけ・見た目とカメラだけ。
 -- 百道の浜の丸い台（サーバーの TownPhotoSpot が作り、位置を Workspace の属性で教える）に立つと:
---   ・カメラが「海・海のタワー・浜の鳥居」が入る向きへ CAMERA_SECONDS で動き、そのまま止まる（Scriptable）
+--   ・カメラが「海・海のタワー・浜の鳥居」と自分が入る向きと画角へ CAMERA_SECONDS で動き、そのまま止まる（Scriptable）。
+--     向きと画角は、画面の縦横の比に合わせてクライアントが計算する（たて長の画面でも自分が切れない）
 --   ・キャラがカメラの方を向く（1 回だけ）
 --   ・画面の上に「きめポーズの場所／『技』から ポーズを えらぼう」（英語の人には英語も）
 -- 台を出ると、いつものカメラにもどる。写真（スクリーンショット）をとるのはプレイヤー自身（このゲームは画面をとらない・保存しない・送らない）。
@@ -61,16 +62,69 @@ local function onSpot(): boolean
 	return Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 6
 end
 
+-- 1 枚に入れたい点（サーバーが Workspace の属性 PhotoFrame1〜N で教える）
+local function framePoints()
+	local pts = {}
+	local i = 1
+	while true do
+		local p = Workspace:GetAttribute("PhotoFrame" .. i)
+		if typeof(p) ~= "Vector3" then
+			break
+		end
+		table.insert(pts, p)
+		i += 1
+	end
+	return pts
+end
+
+-- カメラの位置から、点がぜんぶ入る向きと縦の画角（度）を決める（Codex PR #72 P2: たて長の画面でも入るように、縦横の比を見る）。
+-- 向きは、点の左右・上下の角度のはばのまん中へ。画角は、いちばん外の点が入る大きさ（MARGIN のゆとり・FOV_MIN〜FOV_MAX）
+local function solveFraming(camPos, pts, aspect)
+	local center = Vector3.zero
+	for _, p in pts do
+		center += p
+	end
+	local cf = CFrame.lookAt(camPos, center / #pts)
+	for _ = 1, 3 do
+		local minYaw, maxYaw, minPitch, maxPitch = math.huge, -math.huge, math.huge, -math.huge
+		for _, p in pts do
+			local v = cf:PointToObjectSpace(p)
+			local z = math.max(-v.Z, 0.1)
+			local yaw, pitch = math.atan2(v.X, z), math.atan2(v.Y, z)
+			minYaw, maxYaw = math.min(minYaw, yaw), math.max(maxYaw, yaw)
+			minPitch, maxPitch = math.min(minPitch, pitch), math.max(maxPitch, pitch)
+		end
+		-- まん中へ向けなおす（右が＋の yaw は -Y まわり・上が＋の pitch は +X まわり）
+		cf = cf * CFrame.Angles(0, -(minYaw + maxYaw) / 2, 0)
+		cf = CFrame.lookAt(camPos, camPos + cf.LookVector) -- かたむき（roll）を消す
+		cf = cf * CFrame.Angles((minPitch + maxPitch) / 2, 0, 0)
+	end
+	local need = 0
+	for _, p in pts do
+		local v = cf:PointToObjectSpace(p)
+		local z = math.max(-v.Z, 0.1)
+		need = math.max(need, math.abs(v.Y) / z, math.abs(v.X) / z / aspect)
+	end
+	local fov = math.deg(2 * math.atan(need * P.MARGIN))
+	return cf, math.clamp(fov, P.FOV_MIN, P.FOV_MAX)
+end
+
+local savedFov = nil -- 台に立つ前の画角（もどすため）
+
 local function enter()
 	local camPos = Workspace:GetAttribute("PhotoCamera")
-	local look = Workspace:GetAttribute("PhotoLook")
 	local camera = Workspace.CurrentCamera
-	if typeof(camPos) ~= "Vector3" or typeof(look) ~= "Vector3" or not camera then
+	local pts = framePoints()
+	if typeof(camPos) ~= "Vector3" or #pts == 0 or not camera then
 		return
 	end
+	local size = camera.ViewportSize
+	local aspect = (size.Y > 0) and (size.X / size.Y) or (16 / 9)
+	local target, fov = solveFraming(camPos, pts, aspect)
 	active = true
+	savedFov = camera.FieldOfView
 	camera.CameraType = Enum.CameraType.Scriptable
-	cameraTween = TweenService:Create(camera, TweenInfo.new(P.CAMERA_SECONDS, Enum.EasingStyle.Sine), { CFrame = CFrame.lookAt(camPos, look) })
+	cameraTween = TweenService:Create(camera, TweenInfo.new(P.CAMERA_SECONDS, Enum.EasingStyle.Sine), { CFrame = target, FieldOfView = fov })
 	cameraTween:Play()
 	-- キャラがカメラの方を向く（1 回だけ。自分のキャラなので、ほかの子にもそう見える）
 	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -85,6 +139,15 @@ local function enter()
 	end
 end
 
+-- 画角をもとにもどす
+local function restoreFov()
+	local camera = Workspace.CurrentCamera
+	if camera and savedFov then
+		camera.FieldOfView = savedFov
+	end
+	savedFov = nil
+end
+
 local function leave()
 	active = false
 	if cameraTween then
@@ -94,6 +157,7 @@ local function leave()
 	if panel then
 		panel.Visible = false
 	end
+	restoreFov()
 	local camera = Workspace.CurrentCamera
 	if camera and camera.CameraType == Enum.CameraType.Scriptable then
 		camera.CameraType = Enum.CameraType.Custom
@@ -127,6 +191,7 @@ function PhotoSpot.init()
 					cameraTween = nil
 				end
 				panel.Visible = false
+				restoreFov()
 			else
 				leave()
 			end
