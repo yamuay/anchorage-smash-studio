@@ -382,7 +382,10 @@ def build_plateau_roads(m):
     """TOWN-003: 天神・博多駅・百道の道路（国土交通省 PLATEAU の道路の面・平ら）。アスファルトの質感（面の外形に合わせて 1 枚を引きのばす）"""
     tr = tile_rect("asphalt")
     m.ao = False
-    for poly in [q for d in PLATEAU_ALL for q in d["roads"]]:
+    detailed = [d for d in PLATEAU_ALL if _streets(d) is not None]  # TOWN-009: 車道と歩道を分けた地区は、build_streets で作る
+    for d in detailed:
+        build_streets(m, _streets(d))
+    for poly in [q for d in PLATEAU_ALL if d not in detailed for q in d["roads"]]:
         pts = [(p[0], 0.065, p[1]) for p in poly]
         xs, zs = [p[0] for p in pts], [p[2] for p in pts]
         x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
@@ -392,6 +395,174 @@ def build_plateau_roads(m):
         m.poly(pts, (236, 236, 240), (0, 1, 0), uv=uv)
     m.ao = True
     m.mark()
+
+
+# ---- TOWN-009: 道の細部（車道・歩道・縁石・中央の点線・横断歩道）--------------------------------------------
+# assets/blender/gen_streets.py が PLATEAU の道路の面から計算した表（assets/design/streets_<地区>.json）を読む。表の無い地区は、前のまま 1 枚の面
+STREET_FILES = {"tenjin_plateau.json": "streets_tenjin.json"}
+ROAD_Y, WALK_Y, CURB_Y = 0.065, 0.14, 0.16  # 車道・歩道・縁石の上の高さ（見た目だけ。当たりは平らな地面のまま）
+CURB_W = 0.22  # 縁石の上の幅
+
+
+def _streets(d):
+    name = next((k for k, v in (("tenjin_plateau.json", PLATEAU),) if v is d), None)
+    f = STREET_FILES.get(name)
+    if not f:
+        return None
+    path = os.path.normpath(os.path.join(ROOT, "..", "design", f))
+    return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+
+
+def build_streets(m, S):
+    """車道（アスファルト・升目ごとに 1 枚）・歩道（しき石・1 段高い）・縁石（車道のふちの立ち上がりと上の帯）・白い線"""
+    m.ao = False
+    for tile, tris, y, col in (("asphalt", S["carriage"], ROAD_Y, (236, 236, 240)), ("paving", S["sidewalk"], WALK_Y, (236, 232, 224))):
+        tr = tile_rect(tile)
+        for t in tris:
+            pts = [(p[0], y, p[1]) for p in t]
+            uv = [(tr[0] + (tr[2] - tr[0]) * p[2], tr[1] + (tr[3] - tr[1]) * p[3]) for p in t]
+            m.poly(pts, col, (0, 1, 0), uv=uv)
+    curb = (214, 212, 206)
+    for ax, az, bx, bz, nx, nz in S["curbs"]:
+        # 車道の側を向く立ち上がり
+        m.poly([(ax, ROAD_Y, az), (bx, ROAD_Y, bz), (bx, CURB_Y, bz), (ax, CURB_Y, az)], shade(curb, 0.82), (nx, 0, nz))
+        # 上の帯（歩道の側へ CURB_W）
+        ox, oz = -nx * CURB_W, -nz * CURB_W
+        m.poly([(ax, CURB_Y, az), (bx, CURB_Y, bz), (bx + ox, CURB_Y, bz + oz), (ax + ox, CURB_Y, az + oz)], curb, (0, 1, 0))
+    white = (246, 246, 242)
+    for (ax, az), (bx, bz) in S["dashes"]:
+        ln = math.hypot(bx - ax, bz - az) or 1
+        px, pz = -(bz - az) / ln * 0.09, (bx - ax) / ln * 0.09
+        m.poly([(ax - px, ROAD_Y + 0.008, az - pz), (bx - px, ROAD_Y + 0.008, bz - pz), (bx + px, ROAD_Y + 0.008, bz + pz), (ax + px, ROAD_Y + 0.008, az + pz)], white, (0, 1, 0))
+    for q in S["crosswalks"]:
+        m.poly([(p[0], ROAD_Y + 0.008, p[1]) for p in q], white, (0, 1, 0))
+    m.ao = True
+    m.mark()
+
+
+def build_street_furniture(m, S):
+    """街灯と信号（地区のメッシュに入れる。地面のメッシュの三角形の上限 9,500 をこえないように、地面とは分ける）"""
+    if not S:
+        return
+    for x, z in S.get("lamps", []):
+        street_lamp(m, x, z)
+    for x, z, nx, nz in S.get("signals", []):
+        traffic_signal(m, x, z, nx, nz)
+    for row in S.get("shop_signs", []):
+        shop_sign(m, *row)
+    arcade_roof(m, S.get("arcade", []))
+
+
+SIGN_COLORS = [(214, 58, 52), (246, 196, 52), (52, 120, 214), (60, 170, 96), (240, 136, 46), (244, 244, 240), (186, 78, 186), (44, 176, 190)]
+
+
+def shop_sign(m, x, z, nx, nz, w, ci, kind):
+    """看板の形（文字なし）。kind 0 = 1 階の上の横長の帯（かべに付ける）・1 = かべから道へつき出す、たての看板。nx, nz = 道へ向く向き"""
+    c = SIGN_COLORS[ci]
+    tx, tz = -nz, nx  # かべに沿う向き
+    if kind == 0:
+        y0, y1, dep = 2.0, 2.65, 0.12
+        hx, hz = tx * w / 2, tz * w / 2
+        fx, fz = nx * dep, nz * dep
+        a, b = (x - hx, z - hz), (x + hx, z + hz)
+        m.poly([(a[0] + fx, y0, a[1] + fz), (b[0] + fx, y0, b[1] + fz), (b[0] + fx, y1, b[1] + fz), (a[0] + fx, y1, a[1] + fz)], c, (nx, 0, nz))
+        m.poly([(a[0], y1, a[1]), (b[0], y1, b[1]), (b[0] + fx, y1, b[1] + fz), (a[0] + fx, y1, a[1] + fz)], shade(c, 0.85), (0, 1, 0))
+        m.poly([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0] + fx, y0, b[1] + fz), (a[0] + fx, y0, a[1] + fz)], shade(c, 0.6), (0, -1, 0))
+        # 中の明るい帯（字のかわりの、色のちがう面）
+        i0, i1 = y0 + 0.17, y1 - 0.17
+        ix, iz = tx * (w / 2 - 0.2), tz * (w / 2 - 0.2)
+        e = 0.005
+        m.poly([(x - ix + nx * (dep + e), i0, z - iz + nz * (dep + e)), (x + ix + nx * (dep + e), i0, z + iz + nz * (dep + e)),
+                (x + ix + nx * (dep + e), i1, z + iz + nz * (dep + e)), (x - ix + nx * (dep + e), i1, z - iz + nz * (dep + e))], mix(c, (255, 255, 255), 0.55), (nx, 0, nz))
+        # 夜の灯り（Grok の講評の安い案）: 夜の窓の重ね板（Night_Windows・昼は見えず、夕方と夜だけ光る）に、同じ形の板を少し前へ
+        if NIGHT_ACC is not None:
+            e2 = 0.02
+            NIGHT_ACC.poly([(x - ix + nx * (dep + e2), i0, z - iz + nz * (dep + e2)), (x + ix + nx * (dep + e2), i0, z + iz + nz * (dep + e2)),
+                            (x + ix + nx * (dep + e2), i1, z + iz + nz * (dep + e2)), (x - ix + nx * (dep + e2), i1, z - iz + nz * (dep + e2))], mix(c, (255, 255, 255), 0.35), (nx, 0, nz))
+    else:
+        y0, y1, out, th = 5.4, 7.8, 0.7, 0.09  # キャラクターの頭（約 5）より上につき出す（体がすりぬけて見えないように）
+        # かべから道へつき出す板（両面）
+        p0, p1 = (x + nx * 0.1, z + nz * 0.1), (x + nx * (0.1 + out), z + nz * (0.1 + out))
+        for side in (-1, 1):
+            ox, oz = tx * th * side, tz * th * side
+            m.poly([(p0[0] + ox, y0, p0[1] + oz), (p1[0] + ox, y0, p1[1] + oz), (p1[0] + ox, y1, p1[1] + oz), (p0[0] + ox, y1, p0[1] + oz)], c, (tx * side, 0, tz * side))
+            m.poly([(p0[0] + ox * 1.05, y0 + 0.25, p0[1] + oz * 1.05), (p1[0] + ox * 1.05 - nx * 0.12, y0 + 0.25, p1[1] + oz * 1.05 - nz * 0.12),
+                    (p1[0] + ox * 1.05 - nx * 0.12, y1 - 0.25, p1[1] + oz * 1.05 - nz * 0.12), (p0[0] + ox * 1.05, y1 - 0.25, p0[1] + oz * 1.05)], mix(c, (255, 255, 255), 0.55), (tx * side, 0, tz * side))
+        m.poly([(p1[0] - tx * th, y0, p1[1] - tz * th), (p1[0] + tx * th, y0, p1[1] + tz * th), (p1[0] + tx * th, y1, p1[1] + tz * th), (p1[0] - tx * th, y1, p1[1] - tz * th)], shade(c, 0.8), (nx, 0, nz))
+
+
+def arcade_roof(m, pts):
+    """屋根のある商店街: 中心の線にそって、両がわの柱・アーチの骨（3 studs ごと）・すけた屋根・つり下げの色の旗。
+    屋根のいちばん低い所は高さ 6.0（キャラクターの頭（約 5）にめりこまない）。当たりなし"""
+    if len(pts) < 2:
+        return
+    frame = (186, 190, 198)
+    roof = (206, 226, 236)
+    lo, hi = 6.0, 7.0
+    prof = [(-1.0, lo), (-0.7, lo + 0.55), (-0.35, hi - 0.1), (0.0, hi), (0.35, hi - 0.1), (0.7, lo + 0.55), (1.0, lo)]
+    secs = []
+    for i, (x, z, hw) in enumerate(pts):
+        a = pts[max(0, i - 1)]
+        b = pts[min(len(pts) - 1, i + 1)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dz) or 1
+        nx, nz = -dz / ln, dx / ln  # 道をよこぎる向き
+        ring = [(x + nx * hw * u, y, z + nz * hw * u) for u, y in prof]
+        secs.append(ring)
+        # 骨（アーチ）と柱
+        for k in range(len(ring) - 1):
+            rod(m, ring[k], ring[k + 1], 0.07, frame, seg=4)
+        for side in (-1, 1):
+            cx, cz = x + nx * hw * side, z + nz * hw * side
+            cbox(m, cx, cz, 0.16, 0.16, WALK_Y, lo, frame)
+        if i % 2 == 1:
+            # つり下げの旗（色の板・字なし）
+            c = SIGN_COLORS[i % len(SIGN_COLORS)]
+            px, pz = -nz * 0.0, nx * 0.0
+            m.poly([(x - nx * 0.6, hi - 0.5, z - nz * 0.6), (x + nx * 0.6, hi - 0.5, z + nz * 0.6), (x + nx * 0.6, hi - 1.4, z + nz * 0.6), (x - nx * 0.6, hi - 1.4, z - nz * 0.6)], c, (dx, 0, dz))
+            m.poly([(x - nx * 0.6, hi - 0.5, z - nz * 0.6), (x + nx * 0.6, hi - 0.5, z + nz * 0.6), (x + nx * 0.6, hi - 1.4, z + nz * 0.6), (x - nx * 0.6, hi - 1.4, z - nz * 0.6)], c, (-dx, 0, -dz))
+    # すけた屋根（骨と骨のあいだ・上と下の両面）
+    for s0, s1 in zip(secs, secs[1:]):
+        for k in range(len(s0) - 1):
+            q = [s0[k], s0[k + 1], s1[k + 1], s1[k]]
+            mx = sum(p[0] for p in q) / 4
+            mz = sum(p[2] for p in q) / 4
+            m.poly(q, roof, (0, 1, 0), True)
+            # 下の面は 0.04 だけ下げる（上の面と同じ点だと、書き出しで点がまとめられて、Roblox で下から見えなくなった）
+            m.poly([(p[0], p[1] - 0.04, p[2]) for p in q], shade(roof, 0.8), (0, -1, 0), True)
+
+
+def street_lamp(m, x, z, h=5.2):
+    """街灯（軽い形: 6 角の柱・平たい笠・灯りの面）。lamp より三角形が少ない"""
+    pole = (96, 102, 112)
+    cyl(m, x, z, WALK_Y, h, 0.1, pole, seg=5)  # 5 角は丸めの倍率がかからない（_rseg）
+    box(m, x - 0.32, x + 0.32, h, h + 0.1, z - 0.32, z + 0.32, pole, bottom=True)
+    m.poly([(x - 0.26, h - 0.01, z - 0.26), (x + 0.26, h - 0.01, z - 0.26), (x + 0.26, h - 0.01, z + 0.26), (x - 0.26, h - 0.01, z + 0.26)], (252, 240, 196), (0, -1, 0))
+
+
+def traffic_signal(m, x, z, nx, nz):
+    """信号機（柱・車道の上へのびる腕・3 つの灯り・歩行者の信号）。nx, nz = 柱から車道へ向く向き。文字なし"""
+    pole = (120, 124, 130)
+    # 高さ: 腕と灯りは、キャラクターの頭（約 5）より上（車道の上へのびるので、下をくぐる体がめりこまないように）
+    cyl(m, x, z, WALK_Y, 5.75, 0.1, pole, seg=8)
+    ex, ez = x + nx * 1.8, z + nz * 1.8
+    rod(m, (x, 5.6, z), (ex, 5.6, ez), 0.06, pole, seg=6)
+    # 車の信号（腕の先・横長の箱）。灯りは車の来る両がわに向ける
+    tx, tz = -nz, nx  # 車の進む向き
+    hx, hz = ex, ez
+    yaw = math.degrees(math.atan2(nz, nx))
+    box(m, hx - 0.6, hx + 0.6, 5.25, 5.55, hz - 0.14, hz + 0.14, (70, 74, 80), yaw=yaw, bottom=True)
+    for k, col in enumerate(((60, 200, 110), (240, 190, 50), (220, 60, 50))):
+        off = (k - 1) * 0.38
+        cx, cz = hx + nx * off, hz + nz * off
+        for side in (-1, 1):
+            px, pz = cx + tx * side * 0.15, cz + tz * side * 0.15
+            rod(m, (px, 5.4, pz), (px + tx * side * 0.03, 5.4, pz + tz * side * 0.03), 0.12, col, seg=8)
+    # 歩行者の信号（柱の横・たての箱）
+    px, pz = x - nx * 0.18, z - nz * 0.18
+    box(m, px - 0.13, px + 0.13, 2.2, 2.8, pz - 0.13, pz + 0.13, (70, 74, 80), bottom=True)
+    box(m, px - 0.135, px + 0.135, 2.52, 2.74, pz - 0.135, pz + 0.135, (220, 70, 60))
+    box(m, px - 0.135, px + 0.135, 2.26, 2.48, pz - 0.135, pz + 0.135, (80, 170, 220))
 
 
 TENJIN_WINDOW = (-50, 62, 44, 140)  # TOWN-003: 天神（PLATEAU の建物と道を使う範囲。東は川の岸まで）
@@ -857,13 +1028,11 @@ def build_tenjin(m, g):
     tree(m, P["x0"] + 2.5, P["z1"] - 3, "round", 0.9, seed=6)
     tree(m, P["x1"] - 2.5, P["z1"] - 3, "round", seed=7)
     m.mark()
-    # 大通りの歩道（しき石）と並木
-    tx = TENJIN["trees_x"]
-    for z in range(54, 141, 14):
-        for k, x in enumerate((-tx, tx)):
-            if not in_tenjin_building(x, z, 1.2) and not (96 < z < 112):
-                tree(m, x, z, "round", 0.9, seed=z + k)
+    # 大通りの並木: TOWN-009 から、くり返し部品の木（src/shared/TownPropsLayout.json・3 つの形・季節で色が変わる）に置きかえた
     m.mark()
+    # TOWN-009: 街灯・信号・1 階の看板の帯・屋根のある商店街（場所は assets/design/streets_tenjin.json）。
+    # 最後に、区切り（mark）なしで足す: 天神の 2 つ目のかたまりに入れ、メッシュの数（21）をふやさない（かたまりは 9,500 を少しこえてよい・Roblox の上限は 20,000）
+    build_street_furniture(m, _streets(PLATEAU))
 
 
 # ---- 博多 ---------------------------------------------------------------------------------------------
