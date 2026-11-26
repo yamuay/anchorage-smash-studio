@@ -92,6 +92,18 @@
    "meshes": [
     "Prop_boat_row"
    ]
+  },
+  "palm_b": {
+   "tris": 184,
+   "meshes": [
+    "Prop_palm_b"
+   ]
+  },
+  "moon_band": {
+   "tris": 16,
+   "meshes": [
+    "Night_Prop_moon_band"
+   ]
   }
  }
 }
