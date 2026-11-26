@@ -48,7 +48,8 @@ local function build()
 					p.CanTouch = false
 					p.Color = Color3.new(1, 1, 1)
 					p.Material = Enum.Material.SmoothPlastic
-					p.TextureID = ATLAS_ID
+					-- 木の葉（Season_*）には画像を貼らない: 画像があると MeshPart.Color（季節の色）がかからず、白く見えた（Studio で確認 2026-11-26）
+					p.TextureID = if string.find(name, "^Season_") then "" else ATLAS_ID
 					p.CastShadow = not NO_SHADOW[kind]
 					pcall(function()
 						p.CollisionFidelity = Enum.CollisionFidelity.Box
