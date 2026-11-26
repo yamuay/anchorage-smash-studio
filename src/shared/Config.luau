@@ -65,12 +65,13 @@ Config.WORLD_CLOCK = {
 		},
 	},
 	-- TOWN-006 段階 2: 季節の木の色（見た目のメッシュ Season_Sakura・Season_Maple・Season_Plum にかける色）。
-	-- さくら: 春は花・夏は葉・秋は色づいた葉・冬はかれ木の色。もみじ: 秋に赤。うめ: 冬（2 月ごろ）に花
+	-- さくら: 春は花・夏は葉・秋は色づいた葉・冬はかれ木の色。もみじ: 秋に赤。うめ: 冬（2 月ごろ）に花。
+	-- 柳（TOWN-009 大濠・くり返し部品の Season_Willow_*）: 春は明るい若葉・夏は緑・秋は黄色・冬はかれた色
 	SEASON_TINTS = {
-		spring = { Sakura = Color3.fromRGB(250, 200, 216), Maple = Color3.fromRGB(150, 204, 104), Plum = Color3.fromRGB(104, 168, 96) },
-		summer = { Sakura = Color3.fromRGB(86, 156, 84), Maple = Color3.fromRGB(78, 148, 80), Plum = Color3.fromRGB(88, 150, 86) },
-		autumn = { Sakura = Color3.fromRGB(214, 150, 84), Maple = Color3.fromRGB(226, 92, 52), Plum = Color3.fromRGB(176, 160, 96) },
-		winter = { Sakura = Color3.fromRGB(176, 160, 150), Maple = Color3.fromRGB(170, 150, 136), Plum = Color3.fromRGB(250, 226, 236) },
+		spring = { Sakura = Color3.fromRGB(250, 200, 216), Maple = Color3.fromRGB(150, 204, 104), Plum = Color3.fromRGB(104, 168, 96), Willow = Color3.fromRGB(176, 216, 112) },
+		summer = { Sakura = Color3.fromRGB(86, 156, 84), Maple = Color3.fromRGB(78, 148, 80), Plum = Color3.fromRGB(88, 150, 86), Willow = Color3.fromRGB(98, 168, 82) },
+		autumn = { Sakura = Color3.fromRGB(214, 150, 84), Maple = Color3.fromRGB(226, 92, 52), Plum = Color3.fromRGB(176, 160, 96), Willow = Color3.fromRGB(210, 192, 96) },
+		winter = { Sakura = Color3.fromRGB(176, 160, 150), Maple = Color3.fromRGB(170, 150, 136), Plum = Color3.fromRGB(250, 226, 236), Willow = Color3.fromRGB(168, 160, 124) },
 	},
 	-- 屋台のちょうちんの光（広場の屋台 3 つ＋中洲の川ぞいの屋台の列に 4 つ（TOWN-009 中洲・屋台 2 台に 1 つ）・街の座標 { x, 高さ, z }）。影なし
 	LANTERNS = {
@@ -316,7 +317,7 @@ Config.FUKUOKA_TOWN = {
 	-- ENABLED = false で出さない（スマホで重いときに、まずここを切る）。AREAS = 置く地区（src/shared/TownPropsLayout.json の地区の名前）・MAX = 置く数の上限
 	-- SOLID = ぶつかる部品の名前（パターン）。Grok の講評（2026-11-26・仮説）の案 C: 大通りと交差点は通れるまま、歩道の自販機・バス停・木の幹だけ
 	-- ぶつける（すりぬけるとこわれて見えるため）。当たりの形は Box（Studio の build_town_props.luau で決める）。木の葉・自転車・ガードレール・マンホールは当たりなし
-	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_" } },
+	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu", "ohori" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_", "^Prop_willow$" } },
 	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
 	SCENERY = {
 		ENABLED = true,
@@ -340,6 +341,9 @@ Config.FUKUOKA_TOWN = {
 			{ id = "Dazaifu", axis = "z", at = 1.1, width = 1.6, color = { 232, 120, 150 }, dashes = { { 23, 2.6 }, { 26.2, 2.0 }, { 28.9, 1.4 } } },
 			{ id = "West", axis = "x", at = 14, width = 1.6, color = { 90, 190, 210 }, dashes = { { 9, 2.6 }, { 12.2, 2.0 }, { 14.9, 1.4 } } },
 		},
+		-- TOWN-009 大濠: 池をまわるジョギングのコース（実物は 1 周約 2 km の赤茶色のコース）。散歩道（幅 3）の上に、赤茶色の板と白い線を重ねる（見た目だけ）。
+		-- ring = 散歩道の外わく（街の座標）・w = 幅・y = 高さ（散歩道のしき石 0.05 のすぐ上）
+		JOG = { color = { 172, 92, 72 }, line = { 244, 242, 236 }, ring = { x0 = 93, x1 = 171, z0 = 69, z1 = 131 }, w = 3, y = 0.06 },
 		-- 湾の向こうの島の影（街の外。つぶれた玉を 2〜3 個重ねて、山の形にする。つやのない草の材質）
 		ISLANDS = {
 			{ id = "Near_1", x = 112, y = 2, z = -182, sx = 120, sy = 36, sz = 60, color = { 74, 112, 92 } },

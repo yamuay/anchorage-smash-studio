@@ -3,6 +3,7 @@
 --   2. 百道の浜の白い波の帯
 --   3. 広場の床の「道しるべの帯」（左＝博多・まっすぐ＝天神と太宰府・右＝大濠と百道。字を読まなくても方向が分かるように）
 --   4. 湾の向こうの島の影（遠くの景色。ごく少ない部品）
+--   5. 大濠の池をまわるジョギングのコース（TOWN-009 大濠・赤茶色の板と白い線）
 -- 決まり: ここで足す部品はすべて「当たりなし・レイに当たらない・影なし」。街の戦い・地区の判定（TownDistricts）・保存に関係しない。
 -- 座標は街の座標（TownKit）: x = 扉を出て右が＋・z = 扉から前へが＋。FukuokaTown.build が、当たりの部品を作ったあとに呼ぶ。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -61,6 +62,29 @@ function TownScenery.build(K, parent, water)
 				count(plate(K, parent, ("Guide_%s_%d"):format(g.id, i), g.at - w, g.at + w, SC.GUIDE_Y, SC.GUIDE_Y + 0.04, d[1] - half, d[1] + half, color(g.color)))
 			else
 				count(plate(K, parent, ("Guide_%s_%d"):format(g.id, i), d[1] - half, d[1] + half, SC.GUIDE_Y, SC.GUIDE_Y + 0.04, g.at - w, g.at + w, color(g.color)))
+			end
+		end
+	end
+
+	-- 5. 大濠の池をまわるジョギングのコース（TOWN-009 大濠）: 散歩道の 4 辺に赤茶色の板、まん中に白い線（すみは板どうしが重なる）
+	local J = SC.JOG
+	if J then
+		local r, w, y = J.ring, J.w, J.y
+		local sides = {
+			{ "S", r.x0, r.x1, r.z0, r.z0 + w },
+			{ "N", r.x0, r.x1, r.z1 - w, r.z1 },
+			{ "W", r.x0, r.x0 + w, r.z0, r.z1 },
+			{ "E", r.x1 - w, r.x1, r.z0, r.z1 },
+		}
+		for _, sd in ipairs(sides) do
+			local id, x0, x1, z0, z1 = sd[1], sd[2], sd[3], sd[4], sd[5]
+			count(plate(K, parent, "Jog_" .. id, x0, x1, y, y + 0.03, z0, z1, color(J.color)))
+			if x1 - x0 > z1 - z0 then -- 東西にのびる辺: 線は z のまん中（すみの重なりの所は引かない）
+				local zm = (z0 + z1) / 2
+				count(plate(K, parent, "JogLine_" .. id, x0 + w, x1 - w, y + 0.03, y + 0.045, zm - 0.07, zm + 0.07, color(J.line)))
+			else
+				local xm = (x0 + x1) / 2
+				count(plate(K, parent, "JogLine_" .. id, xm - 0.07, xm + 0.07, y + 0.03, y + 0.045, z0 + w, z1 - w, color(J.line)))
 			end
 		end
 	end

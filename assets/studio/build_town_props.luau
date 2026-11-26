@@ -12,9 +12,9 @@
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ASSET_ID = 135931484102943 -- v3（2026-11-26・TOWN-009 中洲: 屋台 2 種・川ぞいの手すり・夜の川面の灯りのすじを足した）。v2: 116694381262400（木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
+local ASSET_ID = 109489671397442 -- v5（2026-11-26・TOWN-009 大濠: 柳（葉は Season_Willow）・手こぎのボート（長さ 4.5）を足した）。v4: 111164533611432（柳の葉がもみじの色で秋に赤くなった・ボートが小さい。使わない）。v3: 135931484102943（TOWN-009 中洲: 屋台 2 種・川ぞいの手すり・夜の川面の灯りのすじ）。v2: 116694381262400（木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
 local ATLAS_ID = "rbxassetid://88562027510943" -- 街の質感の画像（頂点カラー × 画像。部品は白い所を指すので、色は頂点カラーのまま）
-local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow" }
+local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row" }
 -- TOWN-009 中洲: 夜の灯りの部品（Night_*。WorldClockService が夕方と夜だけ光らせる・昼は見えない）のうち、色を変える物（属性 NightColor）。
 -- 無い物は、街の窓の灯りと同じ色（Config.WORLD_CLOCK.PHASES の NIGHT_WINDOWS）
 local NIGHT_COLORS = {
@@ -23,7 +23,7 @@ local NIGHT_COLORS = {
 	["^Night_Prop_yatai_"] = Color3.fromRGB(120, 62, 28), -- 屋台のおくの灯り（あたたかい色・Neon なので暗めの色でちょうどよい）
 	["^Night_Prop_river_glow$"] = Color3.fromRGB(170, 78, 30), -- 川面に映る灯り（だいだい）
 }
-local NO_SHADOW = { manhole = true, river_glow = true }
+local NO_SHADOW = { manhole = true, river_glow = true, boat_row = true }
 
 local function build()
 	local container = InsertService:LoadAsset(ASSET_ID)
@@ -46,7 +46,7 @@ local function build()
 		for _, d in ipairs(source:GetDescendants()) do
 			if d:IsA("BasePart") and d ~= marker then
 				local name = string.gsub(d.Name, "%.%d+$", "")
-				if name == "Prop_" .. kind or name == "Season_Maple_Prop_" .. kind or string.match(name, "^Night_%a*_?Prop_" .. kind .. "$") then
+				if name == "Prop_" .. kind or string.match(name, "^Season_%a+_Prop_" .. kind .. "$") or string.match(name, "^Night_%a*_?Prop_" .. kind .. "$") then
 					local p = d:Clone()
 					p.Name = name
 					p.CFrame = CFrame.Angles(0, math.pi, 0) * (d.CFrame - offset)
