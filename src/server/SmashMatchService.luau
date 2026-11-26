@@ -79,6 +79,15 @@ function SmashMatchService.participants()
 end
 
 -- P1-MOTION-003: いま試合に出ているか（観戦席にいる人も含む）。見せる技は、試合の外の人だけ
+-- P2-JOB-001: ジョブを変えられない人か。試合・練習が動いているあいだと結果の画面のあいだは、出ている人（モンコンが外れた人・
+-- リングアウトした人・観戦席の人もふくむ）は変えられない（Codex PR #81 P2: 属性だけ見ると、外れた人・結果の画面の人が変えられた）
+function SmashMatchService.blocksJobChange(player)
+	if phase ~= "running" and phase ~= "result" then
+		return false
+	end
+	return participants[player] == true or eliminated[player.UserId] == true
+end
+
 function SmashMatchService.isInMatch(player)
 	return phase == "running" and (participants[player] == true or eliminated[player.UserId] == true)
 end

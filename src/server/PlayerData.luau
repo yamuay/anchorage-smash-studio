@@ -75,6 +75,7 @@ local function defaults()
 		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ。P2-COMBO-001）
 		calls = {}, -- [地区の id] = true（聞いたことのある街のかけ声。TownDistricts の id だけ。TOWN-004）
 		job = JobBook.DEFAULT, -- えらんだジョブ（JobBook の id だけ。P2-JOB-001）
+		jobAt = 0, -- ジョブをえらんだ時刻（os.time・秒）。保存のとき、これより古い選択では上書きしない（Codex PR #81 P2）
 	}
 end
 
@@ -109,6 +110,14 @@ local function cleanLanded(value)
 		end
 	end
 	return out
+end
+
+-- P2-JOB-001: ジョブをえらんだ時刻（os.time の秒）。こわれた値は 0
+local function cleanJobAt(value)
+	if type(value) ~= "number" or value ~= value or value < 0 or value > 4e9 then
+		return 0
+	end
+	return math.floor(value)
 end
 
 local function touch(player)
@@ -167,6 +176,7 @@ local function load(player)
 			profile.combos = ComboBook.clean(data.combos)
 			profile.calls = TownDistricts.clean(data.calls)
 			profile.job = JobBook.clean(data.job) -- P2-JOB-001: 知らない値・こわれた値は はじめのジョブ
+			profile.jobAt = cleanJobAt(data.jobAt)
 		end
 		canSave[player] = true
 	else
@@ -361,6 +371,8 @@ function PlayerData.setJob(player, jobId)
 		-- この回でえらび直したときだけ保存に書く（Codex 設計レビュー P1: 毎回書くと、古いサーバーの遅い保存が、
 		-- ほかのサーバーで新しくえらんだジョブを消す）。番号は「えらび直した回数」（保存の写しの中で比べるだけ）
 		p.jobPicked = (p.jobPicked or 0) + 1
+		-- 時刻は前の選択より必ず新しくする（同じ秒に 2 回えらんでも、あとのほうが勝つ）
+		p.jobAt = math.max(os.time(), (p.jobAt or 0) + 1)
 		touch(player)
 	end
 	return true
@@ -408,6 +420,7 @@ local function copyForSave(p)
 		best = { pvp = p.best.pvp, coach = p.best.coach },
 		landed = landed,
 		job = (p.jobPicked or 0) > 0 and p.job or nil, -- P2-JOB-001: この回でえらび直したときだけ（nil なら保存の表のまま）
+		jobAt = p.jobAt,
 	}
 end
 
@@ -460,8 +473,11 @@ local function merge(old, snap)
 	out.calls = calls
 	-- P2-JOB-001: ジョブは、この回でえらび直したときだけ書く（えらび直していない回は、保存の表の値を残す）。
 	-- 書くのは表にある id だけ（setJob で確かめ済み）
-	if snap.job ~= nil and JobBook.get(snap.job) ~= nil then
+	-- 保存の表に、もっと新しい時刻の選択（ほかのサーバーで入り直してえらんだ物）があれば、古い選択では上書きしない
+	-- （Codex PR #81 P2: 前のサーバーの遅い保存が、新しい選択を消さないように）
+	if snap.job ~= nil and JobBook.get(snap.job) ~= nil and (snap.jobAt or 0) >= cleanJobAt(out.jobAt) then
 		out.job = snap.job
+		out.jobAt = snap.jobAt
 	end
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない

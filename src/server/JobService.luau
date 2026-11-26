@@ -10,6 +10,7 @@ local Remotes = require(Shared.Remotes)
 local JobBook = require(Shared.JobBook)
 
 local PlayerData = require(script.Parent.PlayerData)
+local SmashMatchService = require(script.Parent.SmashMatchService) -- 試合に出ている人か（JobService を読まない＝循環しない）
 
 local J = Config.SMASH.JOB
 
@@ -21,9 +22,12 @@ local function notice(player, text)
 	Remotes.Ui:FireClient(player, "notice", text)
 end
 
--- いまジョブを変えてよいか（モンコンを着けている間は変えない）
+-- いまジョブを変えてよいか（モンコンを着けている間・試合や結果の画面に出ているあいだは変えない）
 local function canChange(player)
-	return player:GetAttribute("FightReady") ~= true and player:GetAttribute("StreetReady") ~= true
+	if player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true then
+		return false
+	end
+	return not SmashMatchService.blocksJobChange(player)
 end
 
 function JobService.init()

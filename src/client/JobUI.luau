@@ -14,6 +14,7 @@ local ClientState = require(script.Parent.ClientState)
 
 local J = Config.SMASH.JOB
 local player = Players.LocalPlayer
+local matchState = nil -- 最新の SmashState（試合のフェーズ・出ている人。サーバーの JobService と同じ条件で、ボタンを出さない）
 
 local JobUI = {}
 
@@ -37,8 +38,18 @@ local function refreshCards()
 	end
 end
 
+-- 試合・練習が動いているあいだと結果の画面のあいだに、出ている（観戦席もふくむ）か。決めるのはサーバー（ここは表示だけ）
+local function inMatch()
+	local st = matchState
+	if typeof(st) ~= "table" or (st.phase ~= "running" and st.phase ~= "result") then
+		return false
+	end
+	local id = tostring(player.UserId)
+	return (typeof(st.participants) == "table" and st.participants[id] == true) or (typeof(st.eliminated) == "table" and st.eliminated[id] == true)
+end
+
 local function fighting()
-	return player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true
+	return player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true or inMatch()
 end
 
 local function refreshVisible()
@@ -110,6 +121,12 @@ function JobUI.init()
 	ClientState.ModeChanged:Connect(refreshVisible)
 	player:GetAttributeChangedSignal("FightReady"):Connect(refreshVisible)
 	player:GetAttributeChangedSignal("StreetReady"):Connect(refreshVisible)
+	Remotes.SmashState.OnClientEvent:Connect(function(st)
+		if typeof(st) == "table" then
+			matchState = st
+			refreshVisible()
+		end
+	end)
 end
 
 return JobUI
