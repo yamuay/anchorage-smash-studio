@@ -21,6 +21,7 @@
 - **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`。Blender: 屋台を前・ななめ・うしろから見た。Studio（Edit・一時的に組み立てて撮影し削除・今の日付＝秋）: `diorama_cameras.json` の中洲の 2 つのカメラ（前後）・陸の側から屋台の列（昼と夜 20:30）。夜は `Config.WORLD_CLOCK.FORCE` を一時的に night にして撮った。
 - **NOT RUN**: Play（屋台の間を通る・台に飛びのる）・スマホ実機。湯気（Grok の案）はまだ入れていない。
 - **Codex（PR #78・39b3914）P2**: くり返し部品を出さない設定のとき、前の 2 台は当たりとのれんだけになり、見た目が出ない（博多のメッシュからも外したため）。→ `yatai(..., keepLook)` で、その設定のときは台・屋根・柱・ちょうちんも Luau の部品で見せるようにした。Studio（Edit・一時的に組み立てて消した）で、`PROPS.ENABLED = false` のとき中洲の屋台の部品 12 個がすべて見えること、`true` のとき当たりの台 8（透明）とのれん 8 だけになることを確かめた。
+- **Codex（30201d7）P2**: 街のメッシュを使わない（`USE_MESHES = false`）・メッシュが無いときは、くり返し部品が置かれないのに 8 台の当たりとのれんだけになっていた。→ `nakasuYatai` の条件に `K.meshMode` を足し、そのときも前の 2 台へ。Studio で `USE_MESHES = false` のとき前の 2 台の部品 12 個が見えることを確かめた。
 
 ## TOWN-009 博多 3（駅ビルの屋上の庭。place r204）— Claude 2026-11-26
 

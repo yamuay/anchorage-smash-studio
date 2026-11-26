@@ -85,10 +85,11 @@ end
 
 -- TOWN-009 中洲: 川ぞいの屋台の列の、当たりの台（高さ 1.4・ジャンプでこえられる）とのれんの字（客の側）。
 -- 見た目は TownProps（assets/blender/build_town_props.py の prop_yatai）。場所と向きは TownPropsLayout.json の nakasu（gen_props.py が書く・同じ表）。
--- くり返し部品を出さない設定（PROPS.ENABLED = false・AREAS に nakasu が無い）のときは、今までどおりの 2 台（箱の屋台）にもどす
+-- くり返し部品を出さない設定（PROPS.ENABLED = false・AREAS に nakasu が無い・街のメッシュを使わない）のときは、今までどおりの 2 台（箱の屋台）にもどす
 local function nakasuYatai(K, parent, text)
 	local P = Config.FUKUOKA_TOWN.PROPS
-	local on = P and P.ENABLED == true and table.find(P.AREAS or {}, "nakasu") ~= nil
+	-- くり返し部品は、街のメッシュがあるとき（K.meshMode）だけ FukuokaTown が置く（TownProps.build）。メッシュが無い・使わないときも前の 2 台へ（Codex の指摘・PR #78）
+	local on = K.meshMode == true and P and P.ENABLED == true and table.find(P.AREAS or {}, "nakasu") ~= nil
 	local rows = on and PropsLayout.nakasu or nil
 	if type(rows) ~= "table" then
 		-- 博多のメッシュには、もう屋台が無い（v10）。見た目も Luau の部品で出す
