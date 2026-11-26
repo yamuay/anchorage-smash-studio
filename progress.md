@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-JOB-001 ジョブチェンジと必殺技 — Claude 2026-11-26
+
+> オーナーの依頼「FF5を模倣してジョブチェンジによってそれぞれの必殺技を使えるようにして」。仕組み（ジョブで必殺技が変わる）だけを取り入れ、名前・技・見た目・音はオリジナル。ブランチ `claude/p2-job-001`。設計 `docs/phase2/JOB_CHANGE_DESIGN.md`。
+
+- **変更ファイル**: `src/shared/JobBook.luau`（新）・`src/server/JobService.luau`（新）・`src/client/JobUI.luau`（新）・`SmashCombatService`（必殺ゲージ・"special"・連続の発と中断）・`PlayerData`（版 5・job）・`StreetFightService`（着け外しでゲージ 0）・`SmashHud`（4 つ目のボタン・V）・`FinishFlash`（必殺技の名前・光の玉）・`Config.SMASH.JOB`・`Remotes.SetJob`・SPEC FR-2C.10 と FR-2C.6 の注・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 右上の「ジョブ」で 4 まいのカードが出て、押すとジョブが変わる（モンコン中は変えられない） (2) コーチ練習でジョブに合った技を当てると点（●）がたまり、満タンで技のボタンの上に「必殺 OK！」が出て、押すと必殺技の名前が出て、技の並びが自動で出る (3) 必殺技の途中でふっとばされると止まる (4) 入り直してもジョブが残る (5) スマホで「必殺 OK！」のボタンが押せて、ジャンプボタン・技のボタンと重ならない。
+- **講評**: Grok（伏せた要約）と Codex（設計レビュー・P0 なし・P1 4 つ）。直した内容は設計書の 12 章。Codex のランチャーは ID の書式（最初の区切りは英字だけ）で P2-JOB-001 を受け付けないので、ラベルを PHASE-2-JOB-001 にして Attempt 1 で動かした。
+- **PASS**: check-kids-kanji.py・check-luau-brackets.py・luau-compile（構文）。**NOT RUN**: rojo build（CI）・Studio Play・2〜4 人・スマホ実機。
+
 ## TOWN-009 大濠（柳・ボート・桟橋・ジョギングのコース。place r215）— Claude 2026-11-26
 
 > 実物: 大濠公園は、大きな池のまん中を島と橋がつなぎ、島の 1 つに柳がならぶ。水上に赤い六角のあずまや（浮見堂）・スワンのボート・池をまわる 1 周約 2 km のジョギングのコース。今のゲームは、四角い水色の池・白っぽい散歩道・同じ丸い芝生の島 3 つで、平らで空いて見えた。ブランチ `claude/town-009-ohori`。

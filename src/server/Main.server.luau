@@ -21,6 +21,7 @@ local BadgeAwards = require(Server.BadgeAwards) -- BADGE-001
 local MonthlyMoveService = require(Server.MonthlyMoveService) -- P2-MONTHLY-001
 local DistrictCallService = require(Server.DistrictCallService) -- TOWN-004
 local WorldClockService = require(Server.WorldClockService) -- TOWN-006
+local JobService = require(Server.JobService) -- P2-JOB-001
 
 SafetyService.apply()
 MonthlyMoveService.refresh() -- P2-MONTHLY-001。今月の技（サーバーの時計・日本の時間）。ボードは WorldBuilder が作ったときに書く
@@ -63,6 +64,7 @@ ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た�
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
+JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
 
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)
 	if typeof(action) ~= "string" or not ACTIONS[action] then

@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local JobBook = require(Shared.JobBook) -- P2-JOB-001: 必殺技の名前
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
@@ -21,6 +22,7 @@ local Intl = require(script.Parent.Intl) -- INTL-001
 
 local player = Players.LocalPlayer
 local F = Config.SMASH.FINISH
+local J = Config.SMASH.JOB -- P2-JOB-001
 
 local FinishFlash = {}
 
@@ -68,8 +70,9 @@ local function setFade(alpha)
 	subStroke.Transparency = alpha
 end
 
--- 字を出す（大きく技の名前・下に小さく「リングアウト！」）
-local function showText(name, gesture)
+-- 字を出す（大きく技の名前・下に小さく「リングアウト！」）。seconds・sub は必殺技の名前を出すとき（P2-JOB-001）だけ変える
+local function showText(name, gesture, seconds, sub)
+	seconds = seconds or F.SECONDS
 	if not holder then
 		return
 	end
@@ -80,10 +83,10 @@ local function showText(name, gesture)
 	end
 	table.clear(fades)
 	nameLabel.Text = string.format(F.TEXT.name, name)
-	subLabel.Text = F.TEXT.sub
+	subLabel.Text = sub or F.TEXT.sub
 	-- INTL-001: 英語の人には、技の英語と「Ring out!」をそえる
 	local en, ringout = Intl.move(gesture), Intl.text("ringout")
-	if en and ringout then
+	if sub == nil and en and ringout then
 		subLabel.Text = F.TEXT.sub .. "  " .. en .. " · " .. ringout
 	end
 	setFade(0)
@@ -91,7 +94,7 @@ local function showText(name, gesture)
 	-- 少し大きいところから、すっと元の大きさへ（1 回だけ。点めつしない）
 	scale.Scale = 1.5
 	TweenService:Create(scale, TweenInfo.new(F.POP_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	task.delay(math.max(F.SECONDS - F.FADE_SECONDS, F.POP_SECONDS), function()
+	task.delay(math.max(seconds - F.FADE_SECONDS, F.POP_SECONDS), function()
 		if mine ~= token then
 			return
 		end
@@ -174,8 +177,9 @@ local function showLight(gesture)
 	end)
 end
 
--- ふっとばした子の見せ場。gesture: サーバーが覚えていた「当てた技の id」
-function FinishFlash.show(gesture)
+-- ふっとばした子の見せ場。gesture: サーバーが覚えていた「当てた技の id」。
+-- specialId: 必殺技の発でふっとばしたときの、ジョブの id（P2-JOB-001。字を必殺技の名前にする。光は当てた技のまま）
+function FinishFlash.show(gesture, specialId)
 	if not F.ENABLED then
 		return
 	end
@@ -189,8 +193,58 @@ function FinishFlash.show(gesture)
 	if not name then
 		return -- 技が分からないときは、今までどおり、お知らせだけ
 	end
-	showText(name, gesture)
+	local job = J.ENABLED and JobBook.get(specialId) or nil
+	showText(job and job.special or name, gesture)
 	showLight(gesture)
+end
+
+-- P2-JOB-001: 必殺技を出した子の画面に、必殺技の名前を大きく（下の行は空ける）。jobId はサーバーが本人にだけ送るジョブの id
+function FinishFlash.special(jobId)
+	local job = J.ENABLED and JobBook.get(jobId) or nil
+	if not job then
+		return
+	end
+	if J.SOUND ~= "" then
+		SoundFx.play(J.SOUND) -- 短い音を 1 つ（「音：OFF」なら鳴らない）
+	end
+	if not ClientState.lightFx or ClientState.mode ~= "lobby" then
+		return -- 「光の演出：OFF」・ロッカーの画面のときは字を出さない
+	end
+	showText(job.special, nil, J.FLASH_SECONDS, "")
+end
+
+-- P2-JOB-001: だれかが必殺技を出した場所に、ジョブの色の光の玉を 1 回（ふわっと出て消える・点めつしない・当たりはない）。
+-- 届くのは位置と色だけ（だれか・ジョブの id は来ない）。形を確かめ、遠い光は出さない
+function FinishFlash.specialLight(data)
+	if not J.ENABLED or not ClientState.lightFx or typeof(data) ~= "table" then
+		return
+	end
+	if typeof(data.position) ~= "Vector3" or typeof(data.color) ~= "Color3" then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - data.position).Magnitude > J.LIGHT_RANGE then
+		return
+	end
+	local part = Instance.new("Part")
+	part.Name = "SpecialLight"
+	part.Shape = Enum.PartType.Ball
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = data.color
+	part.Transparency = 0.5
+	part.Size = Vector3.one * 3
+	part.Position = data.position
+	part.Parent = Workspace
+	local info = TweenInfo.new(J.LIGHT_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	TweenService:Create(part, info, { Size = Vector3.one * 9, Transparency = 1 }):Play()
+	task.delay(J.LIGHT_SECONDS + 0.05, function()
+		part:Destroy()
+	end)
 end
 
 function FinishFlash.init()
