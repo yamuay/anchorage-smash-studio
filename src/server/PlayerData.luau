@@ -1,6 +1,7 @@
 -- 保存データ（FR-5.6）。保存するのは装備の選択・クリア回数・入場を見たか・じぶんのきろく（P2-RECORD-001）だけ。
 -- P2-COMBO-001（2026-11-24）: 版を 3 にして、当てたことのあるコンビの印（combos）を足した（重ね方は landed と同じ「合わせた集合」）。
 -- TOWN-004（2026-11-24）: 版を 4 にして、聞いたことのある街のかけ声の印（calls・[地区の id] = true）を足した（重ね方は同じ「合わせた集合」）。
+-- P2-JOB-001（2026-11-26）: 版を 5 にして、えらんだジョブ（job・JobBook の id 1 つ）を足した（重ね方は装備と同じ「この回の選択」）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -16,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local JobBook = require(Shared.JobBook) -- P2-JOB-001
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001（コンビの表。サーバーだけ）
 local TownDistricts = require(script.Parent.TownDistricts) -- TOWN-004（地区とかけ声の表。サーバーだけ）
 
@@ -23,7 +25,7 @@ local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 4 -- 2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
+local VERSION = 5 -- 5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -72,6 +74,7 @@ local function defaults()
 		landed = {}, -- [技の id] = true（当てたことのある技。CombatMotionConfig.CLASS_OF の id だけ）
 		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ。P2-COMBO-001）
 		calls = {}, -- [地区の id] = true（聞いたことのある街のかけ声。TownDistricts の id だけ。TOWN-004）
+		job = JobBook.DEFAULT, -- えらんだジョブ（JobBook の id だけ。P2-JOB-001）
 	}
 end
 
@@ -163,6 +166,7 @@ local function load(player)
 			profile.landed = cleanLanded(data.landed)
 			profile.combos = ComboBook.clean(data.combos)
 			profile.calls = TownDistricts.clean(data.calls)
+			profile.job = JobBook.clean(data.job) -- P2-JOB-001: 知らない値・こわれた値は はじめのジョブ
 		end
 		canSave[player] = true
 	else
@@ -201,6 +205,7 @@ function PlayerData.snapshot(player)
 		combos = ComboBook.noteEntries(p.combos),
 		-- TOWN-004: ノートの「街のかけ声」（聞いたことのあるかけ声だけ・地区の名前と文。本人にだけ送る。まだの地区は送らない）
 		calls = TownDistricts.noteEntries(p.calls),
+		job = p.job, -- P2-JOB-001: えらんでいるジョブ（本人にだけ送る）
 	}
 end
 
@@ -339,6 +344,25 @@ function PlayerData.landedAll(player)
 	return #FIRST_ORDER > 0
 end
 
+-- P2-JOB-001: えらんでいるジョブの id（プロフィールがまだ無い人は はじめのジョブ）
+function PlayerData.getJob(player)
+	local p = profiles[player]
+	return p and p.job or JobBook.DEFAULT
+end
+
+-- P2-JOB-001: ジョブを変える（呼ぶのは JobService。モンコン中かどうかは呼ぶ側が確かめる）。表にある id だけ受け付ける
+function PlayerData.setJob(player, jobId)
+	local p = profiles[player]
+	if not p or JobBook.get(jobId) == nil then
+		return false
+	end
+	if p.job ~= jobId then
+		p.job = jobId
+		touch(player)
+	end
+	return true
+end
+
 -- 色の選択。許可リストにある解禁済みの色だけ受け付ける（クライアントを信じない）
 function PlayerData.setPick(player, categoryId, colorId)
 	local p = profiles[player]
@@ -380,6 +404,7 @@ local function copyForSave(p)
 		loadout = loadout,
 		best = { pvp = p.best.pvp, coach = p.best.coach },
 		landed = landed,
+		job = p.job, -- P2-JOB-001
 	}
 end
 
@@ -430,6 +455,8 @@ local function merge(old, snap)
 		calls[id] = true
 	end
 	out.calls = calls
+	-- P2-JOB-001: ジョブは装備と同じ「この回の選択」（表にある id だけ。copyForSave の時点で確かめ済み）
+	out.job = JobBook.clean(snap.job)
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
 	return out

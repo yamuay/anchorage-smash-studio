@@ -89,6 +89,7 @@ function StreetFightService.set(player, value, text)
 	player:SetAttribute("StreetReady", newValue) -- クライアントの HUD（技のボタン・のこりの数）が見る
 	setMark(player, value)
 	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。街の成績はジムの成績と別（外すと消して、HUD はジムの成績に戻る）
+	SmashCombatService.resetCharge(player) -- P2-JOB-001: 着けても外しても、必殺ゲージは 0 から（ジムでためた分を街へ持ちこまない）
 	if value then
 		SmashCombatService.setStreetStats(player, 0, ST.OUTS)
 	else
