@@ -12,10 +12,18 @@
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ASSET_ID = 116694381262400 -- v2（2026-11-26・木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
+local ASSET_ID = 135931484102943 -- v3（2026-11-26・TOWN-009 中洲: 屋台 2 種・川ぞいの手すり・夜の川面の灯りのすじを足した）。v2: 116694381262400（木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
 local ATLAS_ID = "rbxassetid://88562027510943" -- 街の質感の画像（頂点カラー × 画像。部品は白い所を指すので、色は頂点カラーのまま）
-local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole" }
-local NO_SHADOW = { manhole = true }
+local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow" }
+-- TOWN-009 中洲: 夜の灯りの部品（Night_*。WorldClockService が夕方と夜だけ光らせる・昼は見えない）のうち、色を変える物（属性 NightColor）。
+-- 無い物は、街の窓の灯りと同じ色（Config.WORLD_CLOCK.PHASES の NIGHT_WINDOWS）
+local NIGHT_COLORS = {
+	-- 色は Studio の夜（20:30）の画面で決めた（2026-11-26）。窓と同じ明るい色だと、屋台のおくの板が白く飛び、川面のすじが黄色くなりすぎた
+	["^Night_Lantern_"] = Color3.fromRGB(235, 72, 44), -- 屋台のちょうちん（赤）
+	["^Night_Prop_yatai_"] = Color3.fromRGB(120, 62, 28), -- 屋台のおくの灯り（あたたかい色・Neon なので暗めの色でちょうどよい）
+	["^Night_Prop_river_glow$"] = Color3.fromRGB(170, 78, 30), -- 川面に映る灯り（だいだい）
+}
+local NO_SHADOW = { manhole = true, river_glow = true }
 
 local function build()
 	local container = InsertService:LoadAsset(ASSET_ID)
@@ -38,7 +46,7 @@ local function build()
 		for _, d in ipairs(source:GetDescendants()) do
 			if d:IsA("BasePart") and d ~= marker then
 				local name = string.gsub(d.Name, "%.%d+$", "")
-				if name == "Prop_" .. kind or name == "Season_Maple_Prop_" .. kind then
+				if name == "Prop_" .. kind or name == "Season_Maple_Prop_" .. kind or string.match(name, "^Night_%a*_?Prop_" .. kind .. "$") then
 					local p = d:Clone()
 					p.Name = name
 					p.CFrame = CFrame.Angles(0, math.pi, 0) * (d.CFrame - offset)
@@ -51,6 +59,16 @@ local function build()
 					-- 木の葉（Season_*）には画像を貼らない: 画像があると MeshPart.Color（季節の色）がかからず、白く見えた（Studio で確認 2026-11-26）
 					p.TextureID = if string.find(name, "^Season_") then "" else ATLAS_ID
 					p.CastShadow = not NO_SHADOW[kind]
+					if string.find(name, "^Night_") then
+						p.TextureID = ""
+						p.CastShadow = false
+						p.Transparency = 1 -- 昼は見えない（夕方と夜に WorldClockService が光らせる）
+						for pattern, color in pairs(NIGHT_COLORS) do
+							if string.find(name, pattern) then
+								p:SetAttribute("NightColor", color)
+							end
+						end
+					end
 					pcall(function()
 						p.CollisionFidelity = Enum.CollisionFidelity.Box
 					end)

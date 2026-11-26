@@ -51,6 +51,34 @@
    "meshes": [
     "Prop_manhole"
    ]
+  },
+  "yatai_a": {
+   "tris": 446,
+   "meshes": [
+    "Prop_yatai_a",
+    "Night_Prop_yatai_a",
+    "Night_Lantern_Prop_yatai_a"
+   ]
+  },
+  "yatai_b": {
+   "tris": 446,
+   "meshes": [
+    "Prop_yatai_b",
+    "Night_Prop_yatai_b",
+    "Night_Lantern_Prop_yatai_b"
+   ]
+  },
+  "rail_river": {
+   "tris": 52,
+   "meshes": [
+    "Prop_rail_river"
+   ]
+  },
+  "river_glow": {
+   "tris": 10,
+   "meshes": [
+    "Night_Prop_river_glow"
+   ]
   }
  }
 }
