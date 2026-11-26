@@ -7,6 +7,7 @@ local Layout = require(Shared:WaitForChild("TenjinLayout")) -- TOWN-003: 天神�
 local Plateau = require(Shared:WaitForChild("PlateauLayout")) -- TOWN-003: 博多駅・百道の PLATEAU の建物（範囲と当たりの箱）
 local Homan = require(Shared:WaitForChild("HomanShape")) -- TOWN-003: 宝満山の段々の形（国土地理院の標高タイルの等高線）
 local Config = require(Shared:WaitForChild("Config")) -- TOWN-009: くり返し部品の設定（天神の並木を TownProps に一本化するか）
+local PropsLayout = require(Shared:WaitForChild("TownPropsLayout")) :: any -- TOWN-009 中洲: 川ぞいの屋台の場所（見た目のくり返し部品と同じ表）
 
 local rgb = TownKit.rgb
 
@@ -74,6 +75,36 @@ local function yatai(K, parent, x, z, label)
 	K.box(parent, "Yatai_PostR", x + 1.9, x + 2.1, 1.5, 3.4, z + 0.8, z + 1, WOOD, { collide = false })
 	K.sign(parent, "Yatai_Noren", x, 2.9, z - 1.5, 4.4, 1, label, { bg = rgb(250, 246, 236), fg = rgb(190, 50, 44) })
 	K.ball(parent, "Yatai_Lantern", x + 2.9, 2.6, z - 1.4, 1, rgb(232, 64, 50), { collide = false })
+end
+
+-- TOWN-009 中洲: 川ぞいの屋台の列の、当たりの台（高さ 1.4・ジャンプでこえられる）とのれんの字（客の側）。
+-- 見た目は TownProps（assets/blender/build_town_props.py の prop_yatai）。場所と向きは TownPropsLayout.json の nakasu（gen_props.py が書く・同じ表）。
+-- くり返し部品を出さない設定（PROPS.ENABLED = false・AREAS に nakasu が無い）のときは、今までどおりの 2 台（箱の屋台）にもどす
+local function nakasuYatai(K, parent, text)
+	local P = Config.FUKUOKA_TOWN.PROPS
+	local on = P and P.ENABLED == true and table.find(P.AREAS or {}, "nakasu") ~= nil
+	local rows = on and PropsLayout.nakasu or nil
+	if type(rows) ~= "table" then
+		yatai(K, parent, -64, 52, text.ramen)
+		yatai(K, parent, -64, 62, text.ramen)
+		return
+	end
+	local names = text.yatai or { text.ramen }
+	local n = 0
+	for _, row in ipairs(rows) do
+		local kind, x, z, yaw = row[1], row[2], row[3], row[4] or 0
+		if string.find(kind, "^yatai_") then
+			n += 1
+			-- 部品の局所（前 = -z・台は x -2.1〜2.1・z -0.85〜0.95）→ 街の座標。yaw は gen_props.py の yaw_facing（前の向き = (sin, -cos)）
+			local r = math.rad(yaw)
+			local fx, fz = math.sin(r), -math.cos(r) -- 前（客の側）の向き
+			local cx, cz = x - fx * 0.05, z - fz * 0.05 -- 台の中心（局所 z = 0.05）
+			K.box(parent, "Yatai_Counter", cx - 2.1, cx + 2.1, 0, 1.4, cz - 0.9, cz + 0.9, WOOD, { yaw = yaw })
+			-- のれん（屋根の前のはし・高さ 4.15〜4.95）。字は前とうしろの両方に出る
+			local sx, sz = x + fx * 1.32, z + fz * 1.32
+			K.sign(parent, "Yatai_Noren", sx, 4.55, sz, 3.7, 0.8, names[(n - 1) % #names + 1], { bg = rgb(46, 58, 102), fg = rgb(250, 246, 236), yaw = yaw })
+		end
+	end
 end
 
 -- 三角柱（上から見て二等辺三角形。とがった先が海＝扉の側を向く）。WedgePart 2 つ
@@ -264,8 +295,8 @@ function FukuokaAreas.hakata(K, parent, text, rng)
 		K.cyl(parent, "Arcade_Post", -66.5, z, 0, 5, 0.5, rgb(200, 200, 204), { collide = false })
 	end
 	-- 川ぞいの屋台（中洲の側・那珂川の東の岸。川の西は PLATEAU の天神のビル）
-	yatai(K, parent, -64, 52, text.ramen)
-	yatai(K, parent, -64, 62, text.ramen)
+	-- TOWN-009 中洲: 見た目はくり返し部品（TownProps の yatai_a・yatai_b・置く場所は TownPropsLayout.json の nakasu）。ここは当たりの台とのれんの字だけ
+	nakasuYatai(K, parent, text)
 	-- ふつうの建物
 	fill(K, parent, rng, "HakataBldg", -100, -66, 112, 134, 4, 8)
 	fill(K, parent, rng, "HakataBldg", -100, -78, 66, 78, 3, 6)

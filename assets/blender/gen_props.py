@@ -22,7 +22,7 @@ from shapely.ops import unary_union
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.normpath(os.path.join(ROOT, "..", "design"))
 LAYOUT = os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownPropsLayout.json"))
-KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole"]
+KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow"]
 META = os.path.join(DESIGN, "town_props_meta.json")  # 種類ごとの三角形の数（assets/blender/build_town_props.py が書く）
 LIMIT_TRIS = 60000  # 置いた物の三角形の合計の上限（計画 §3）
 # 種類ごとの大きさ（街は小さな模型だが、キャラクターがさわる物はキャラクター（背の高さ 約 5）に合う大きさにする。屋台・街灯と同じ考え）
@@ -41,6 +41,28 @@ def tenjin():
 
 def hakata():
     return district("hakata", "plateau_hakata.json")
+
+
+# 中洲（TOWN-009 中洲）: 那珂川の東の岸（川 = 街の x -62〜-50・岸 = x -67〜-62）。PLATEAU の道路の面が無いので、置く場所はここで手で決める。
+# 実物: 屋台は那珂川ぞいの岸に一列にならぶ（春吉橋の北側に老舗）。調べた範囲と出典は PR の本文。
+# Grok の講評（2026-11-26・仮説）を受けて: 屋台は 3 台と 5 台に分け、間を通れる広さ（約 5 studs）にする／屋台と屋台の間も 2.5 studs あける／
+# 台だけぶつかる（高さ 1.4・ジャンプでこえられる。当たりは FukuokaAreas）／昼も置く（灯りは夕方と夜だけ）。
+NAKASU_X = -64.3  # 屋台の中心（台のおく = 川の側が x -63.4・客のいす = x -65.7）
+NAKASU_YATAI_Z = (47.0, 53.5, 60.0, 70.0, 76.5, 83.0, 89.5, 96.0)  # 南の橋（z 38）の街灯（z 43）と、北の橋（z 104）の間
+NAKASU_RAIL_X = -62.25  # 川のふちの手すり
+
+
+def nakasu():
+    out = []
+    face_land = yaw_facing(-1, 0)  # 屋台の前（いすの側）を陸（-x）へ
+    for i, z in enumerate(NAKASU_YATAI_Z):
+        out.append(["yatai_a" if i % 2 == 0 else "yatai_b", NAKASU_X, z, face_land, 1])
+        out.append(["river_glow", -59.0, z, face_land, 1])  # 夜だけ見える川面の灯りのすじ
+    z = 43.0
+    while z <= 99.0:  # 橋のたもとから橋のたもとまで、2 studs ごと
+        out.append(["rail_river", NAKASU_RAIL_X, z, 90.0, 1])
+        z += 2.0
+    return out
 
 
 def district(area, plateau_file):
@@ -136,25 +158,29 @@ def preview(area, rows):
     W, H = int((x1 - x0) * s), int((z1 - z0) * s)
     img = Image.new("RGB", (W, H), (34, 34, 38))
     d = ImageDraw.Draw(img)
-    S = json.load(open(os.path.join(DESIGN, "streets_%s.json" % area), encoding="utf-8"))
+    path = os.path.join(DESIGN, "streets_%s.json" % area)
+    S = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {"sidewalk": [], "carriage": []}
 
     def P(x, z):
         return ((x - x0) * s, H - (z - z0) * s)
+    if area == "nakasu":  # 那珂川（x -62〜-50）
+        d.rectangle([P(-62, z1)[0], 0, P(-50, z1)[0], H], fill=(70, 130, 190))
     for t in S["sidewalk"]:
         d.polygon([P(p[0], p[1]) for p in t], fill=(170, 166, 158))
     for t in S["carriage"]:
         d.polygon([P(p[0], p[1]) for p in t], fill=(80, 84, 92))
     col = {"tree_a": (70, 170, 80), "tree_b": (50, 140, 70), "tree_c": (110, 190, 90), "vending": (230, 60, 60), "bicycle": (240, 200, 60),
-           "busstop": (60, 140, 230), "guardrail": (250, 250, 250), "manhole": (40, 40, 40)}
+           "busstop": (60, 140, 230), "guardrail": (250, 250, 250), "manhole": (40, 40, 40),
+           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90)}
     for r in rows:
         x, y = P(r[1], r[2])
-        rr = 3 if r[0] in ("guardrail", "manhole") else 5
+        rr = 3 if r[0] in ("guardrail", "manhole", "rail_river", "river_glow") else 5
         d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=col[r[0]])
     img.save(os.path.join(DESIGN, "props_%s_preview.png" % area))
 
 
 def main(area):
-    rows = {"tenjin": tenjin, "hakata": hakata}[area]()
+    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu}[area]()
     for r in rows:
         r[4] = round(r[4] * KIND_SCALE.get(r[0], 1.0), 2)
     layout = json.load(open(LAYOUT, encoding="utf-8")) if os.path.exists(LAYOUT) else {}

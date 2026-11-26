@@ -1239,9 +1239,7 @@ def build_hakata(m, g):
     for z in (68, 76, 84, 92):
         cbox(m, -74.2, z, 1.6, 3.0, 0, 2.6, [(250, 220, 170), (220, 236, 240), (248, 210, 200), (224, 240, 214)][(z // 8) % 4], top=(200, 96, 84))
     m.mark()
-    yatai(m, -64, 52)  # 中洲の側（那珂川の東の岸）。川の西は PLATEAU の天神のビル
-    yatai(m, -64, 62)
-    m.mark()
+    # 中洲の川ぞいの屋台（那珂川の東の岸）は、TOWN-009 中洲でくり返し部品（build_town_props.py の prop_yatai・8 台）に置きかえた
     fill_buildings(m, g, "Hakata", "Bldg")
     fill_buildings(m, g, "Hakata", "House", kind="house")
     # 空港（滑走路・ターミナル・管制塔・飛行機）

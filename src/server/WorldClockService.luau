@@ -104,7 +104,9 @@ local function applyNightMeshes(phase, root)
 			d.CastShadow = false
 			if color then
 				d.Material = Enum.Material.Neon
-				d.Color = color
+				-- TOWN-009 中洲: 屋台のちょうちん・川面の灯りは、部品の属性 NightColor の色（assets/studio/build_town_props.luau が付ける）
+				local own = d:GetAttribute("NightColor")
+				d.Color = if typeof(own) == "Color3" then own else color
 				d.Transparency = 0
 			else
 				d.Transparency = 1

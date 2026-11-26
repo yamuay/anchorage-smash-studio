@@ -120,8 +120,60 @@ def prop_manhole():
     return [m]
 
 
+def prop_yatai(kind):
+    """中洲の川ぞいの屋台（TOWN-009 中洲）。前（-z）= 客の側（陸）・うしろ（+z）= 川の側。台の長い辺は x（4）。
+    当たりは見た目と別に Luau（FukuokaAreas の nakasuYatai）が台の箱だけ作る（高さ 1.4・ジャンプでこえられる）。いす・屋根・ちょうちんは見た目だけ。
+    屋根の下のはしは 5.0（キャラクターの頭（約 5）にかからない）。のれんの字は Luau の看板（ふつうの食べ物の名前だけ・店の名前なし）。
+    夜の灯り: Night_Prop_<種類>（台のおくの板・あたたかい色）と Night_Lantern_Prop_<種類>（ちょうちん・赤だいだい）。昼は見えない（WorldClockService）"""
+    m = P("Prop_%s" % kind)
+    wood, dark, light = (150, 110, 76), (104, 76, 54), (204, 168, 124)
+    roof = (200, 64, 54) if kind == "yatai_a" else (70, 112, 176)
+    box(m, -2.0, 2.0, 0.0, 1.25, -0.5, 0.9, wood, top=dark)  # 台の下（板の箱）
+    box(m, -2.1, 2.1, 1.25, 1.4, -0.85, 0.95, light)  # 台の上の板（客の側に少し出す）
+    for x in (-1.0, 1.0):  # 板のすじ（台の前の面）
+        m.poly([(x - 0.04, 0.1, -0.51), (x + 0.04, 0.1, -0.51), (x + 0.04, 1.2, -0.51), (x - 0.04, 1.2, -0.51)], dark, (0, 0, -1))
+    box(m, -1.9, 1.9, 1.4, 1.95, 0.55, 0.9, dark, top=wood)  # おくの棚
+    for x, r in ((-1.2, 0.3), (-0.3, 0.26), (0.8, 0.34)):  # なべ
+        cyl(m, x, 0.15, 1.4, 1.78, r, (196, 198, 204), seg=6)
+    for sx in (-1.95, 1.95):  # 柱
+        for sz in (-0.75, 0.85):
+            cbox(m, sx, sz, 0.12, 0.12, 1.4, 5.0, dark)
+    gable(m, 0, 0.05, 5.0, 4.6, 2.7, 0.55, roof, ridge="x", wall=roof)
+    for x in (-1.2, 0.0, 1.2):  # 客のいす
+        cyl(m, x, -1.4, 0.0, 0.72, 0.26, wood, seg=6, top=(170, 64, 52))
+    for sx in (-2.08, 2.08):  # 車輪（横の面）
+        rod(m, (sx, 0.45, 0.25), (sx + (0.08 if sx > 0 else -0.08), 0.45, 0.25), 0.45, (60, 50, 44), seg=8)
+    cyl(m, 2.2, -1.25, 4.3, 4.45, 0.16, (40, 40, 44), seg=6)  # ちょうちんの上のふた
+    sphere(m, 2.2, 3.95, -1.25, 0.36, 0.42, 0.36, (226, 62, 48), seg=7, rings=4)  # ちょうちん
+    glow = P("Night_Prop_%s" % kind)
+    glow.poly([(-1.85, 1.95, 0.88), (1.85, 1.95, 0.88), (1.85, 3.8, 0.88), (-1.85, 3.8, 0.88)], (255, 255, 255), (0, 0, -1))
+    red = P("Night_Lantern_Prop_%s" % kind)
+    sphere(red, 2.2, 3.95, -1.25, 0.39, 0.45, 0.39, (255, 255, 255), seg=7, rings=4)
+    return [m, glow, red]
+
+
+def prop_rail_river():
+    """川ぞいの低い手すり（長さ 2・x の向き）。石の柱と 2 本の手すり。見た目だけ"""
+    m = P("Prop_rail_river")
+    stone, bar = (182, 178, 168), (84, 74, 66)
+    for x in (-0.95, 0.95):
+        cbox(m, x, 0, 0.2, 0.2, 0.0, 1.05, stone, top=(200, 196, 186))
+    rod(m, (-1.0, 0.95, 0), (1.0, 0.95, 0), 0.05, bar, seg=5)
+    rod(m, (-1.0, 0.55, 0), (1.0, 0.55, 0), 0.04, bar, seg=5)
+    return [m]
+
+
+def prop_river_glow():
+    """夜の川面に映る灯りのすじ（Night_ だけ・昼は見えない）。水面（-0.8）のすぐ上。前（-z）が屋台の側"""
+    m = P("Night_Prop_river_glow")
+    for (x, z0, z1, w) in ((-1.2, -0.4, 1.6, 0.22), (-0.3, -1.4, 0.9, 0.3), (0.6, -0.8, 1.9, 0.18), (1.3, -1.6, -0.1, 0.24), (0.2, 1.4, 2.6, 0.16)):
+        m.poly([(x - w, -0.62, z0), (x + w, -0.62, z0), (x + w * 0.6, -0.62, z1), (x - w * 0.6, -0.62, z1)], (255, 255, 255), (0, 1, 0))
+    return [m]
+
+
 BUILD = [("tree_a", lambda: prop_tree("tree_a")), ("tree_b", lambda: prop_tree("tree_b")), ("tree_c", lambda: prop_tree("tree_c")),
-         ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole)]
+         ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole),
+         ("yatai_a", lambda: prop_yatai("yatai_a")), ("yatai_b", lambda: prop_yatai("yatai_b")), ("rail_river", prop_rail_river), ("river_glow", prop_river_glow)]
 
 
 def run():
