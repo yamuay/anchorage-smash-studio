@@ -311,7 +311,7 @@ Config.FUKUOKA_TOWN = {
 	-- ENABLED = false で出さない（スマホで重いときに、まずここを切る）。AREAS = 置く地区（src/shared/TownPropsLayout.json の地区の名前）・MAX = 置く数の上限
 	-- SOLID = ぶつかる部品の名前（パターン）。Grok の講評（2026-11-26・仮説）の案 C: 大通りと交差点は通れるまま、歩道の自販機・バス停・木の幹だけ
 	-- ぶつける（すりぬけるとこわれて見えるため）。当たりの形は Box（Studio の build_town_props.luau で決める）。木の葉・自転車・ガードレール・マンホールは当たりなし
-	PROPS = { ENABLED = true, AREAS = { "tenjin" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_" } },
+	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_" } },
 	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
 	SCENERY = {
 		ENABLED = true,

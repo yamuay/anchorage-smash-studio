@@ -13,6 +13,7 @@ import json
 import math
 import os
 import random
+import zlib
 import sys
 
 from shapely.geometry import LineString, Point, Polygon
@@ -35,11 +36,19 @@ def yaw_facing(dx, dz):
 
 
 def tenjin():
-    """天神。Grok の講評（計画 §6・仮説）を受けて: 戦う所（車道・交差点）には置かない／体がすりぬけると変に見える物（自販機・自転車）は建物のかべぎわへ／
+    return district("tenjin", "tenjin_plateau.json")
+
+
+def hakata():
+    return district("hakata", "plateau_hakata.json")
+
+
+def district(area, plateau_file):
+    """天神（と、同じ決まりで博多）。Grok の講評（計画 §6・仮説）を受けて: 戦う所（車道・交差点）には置かない／体がすりぬけると変に見える物（自販機・自転車）は建物のかべぎわへ／
     ガードレールは横断歩道の近くだけ。看板の形は、天神のメッシュに入れた（build_fukuoka_town.py の shop_sign）"""
-    S = json.load(open(os.path.join(DESIGN, "streets_tenjin.json"), encoding="utf-8"))
-    P = json.load(open(os.path.join(DESIGN, "tenjin_plateau.json"), encoding="utf-8"))
-    rnd = random.Random(20261126)
+    S = json.load(open(os.path.join(DESIGN, "streets_%s.json" % area), encoding="utf-8"))
+    P = json.load(open(os.path.join(DESIGN, plateau_file), encoding="utf-8"))
+    rnd = random.Random(20261126 if area == "tenjin" else zlib.crc32(area.encode()))  # 地区ごとに決まった種（何度実行しても同じ並び）
     roads = unary_union([Polygon(r).buffer(0) for r in P["roads"]])
     carriage = unary_union([Polygon([(p[0], p[1]) for p in t]).buffer(0.001) for t in S["carriage"]])
     busy = [Point(x, z) for x, z in S["lamps"]] + [Point(x, z) for x, z, _, _ in S["signals"]]
@@ -110,8 +119,9 @@ def tenjin():
                 out.append(["bicycle", round(x + tx * (j - 1) * 1.9 + nx * 0.05, 2), round(z + tz * (j - 1) * 1.9 + nz * 0.05, 2), yaw_facing(tx, tz), 1])
         busy.append(q)
     # 5) バス停: 南北の大通りの両がわ（交差点の北と南）。歩道の、車道のふちから 0.6
+    cz = sum(z for _, z, _, _ in S["signals"][:4]) / max(1, len(S["signals"][:4]))
     for x, z, nx, nz in S["signals"][:4]:
-        q = Point(x, z + (9 if z > 72.8 else -9))
+        q = Point(x, z + (9 if z > cz else -9))
         if roads.contains(q) and not carriage.contains(q) and free(q, 1.5):
             out.append(["busstop", round(q.x, 2), round(q.y, 2), yaw_facing(nx, nz), 1])
     return out
@@ -144,7 +154,7 @@ def preview(area, rows):
 
 
 def main(area):
-    rows = {"tenjin": tenjin}[area]()
+    rows = {"tenjin": tenjin, "hakata": hakata}[area]()
     for r in rows:
         r[4] = round(r[4] * KIND_SCALE.get(r[0], 1.0), 2)
     layout = json.load(open(LAYOUT, encoding="utf-8")) if os.path.exists(LAYOUT) else {}
