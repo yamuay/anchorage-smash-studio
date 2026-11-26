@@ -45,8 +45,8 @@ local lastGestureAt = -math.huge
 local moveLabel, moveToken = nil, 0 -- 技の名前・コンビネーションの名前を出すラベル
 local accumulator = 0
 -- P2-JOB-001: 必殺ゲージ（サーバーが本人にだけ送る値の写し）と、必殺技のボタン
-local special = { charge = 0, max = J.CHARGE_MAX }
-local specialButton = nil
+local special = { charge = 0, max = JobBook.get(JobBook.DEFAULT).charge }
+local specialButton, chargeLabel = nil, nil -- 満タンのときだけボタン。ためている間は点（●○）の帯（同じ場所・技のボタンの上）
 local specialUntil = -math.huge -- 必殺技を出している最中（この時刻まで、手の技を出さない。サーバーも受け付けない）
 
 -- TOWN-002: 街のモンコン（リングなしで戦う）。サーバーが属性 StreetReady を付ける
@@ -126,12 +126,13 @@ local function refreshCombat()
 	fightPanel.Visible = fighting
 	statsPill.Visible = fighting
 	gaugeLabel.Text = string.format(S.TEXT.gauge, combat.gauge)
-	-- P2-JOB-001: 必殺技のボタン。満タンのときだけ光る（色が濃くなり、字が「必殺 OK！」）。それ以外はうすく、たまった数を出す
+	-- P2-JOB-001: 満タンのときだけ必殺技のボタンを出す（字でも「必殺 OK！」）。ためている間は、同じ場所に点（●○）だけ。
+	-- 使えないボタンを置いておかない（Grok の講評: スマホで押しまちがいがふえる）
 	if specialButton then
 		local full = special.charge >= special.max
-		local text = full and J.TEXT.charge_full or string.format(J.TEXT.charge, special.charge, special.max)
-		specialButton.Text = UserInputService.KeyboardEnabled and (text .. "\nV") or text
-		specialButton.BackgroundTransparency = full and 0.05 or 0.6
+		specialButton.Visible = fighting and full
+		chargeLabel.Parent.Visible = fighting and not full
+		chargeLabel.Text = string.format(J.TEXT.charge, string.rep("●", special.charge) .. string.rep("○", math.max(special.max - special.charge, 0)))
 	end
 	stocksLabel.Text = string.rep("●", math.max(combat.stocks, 0)) .. string.rep("○", math.max(combat.maxStocks - combat.stocks, 0))
 end
@@ -308,8 +309,7 @@ local function buildFightPanel()
 	local view = camera and camera.ViewportSize or Vector2.new(800, 400)
 	local jumpSpace = touch and ((math.min(view.X, view.Y) <= 500) and 104 or 190) or 14 -- ジャンプボタンの幅（小さい画面 70px・大きい画面 120px）＋余白
 	local size, gap = 60, 8
-	local count = J.ENABLED and 4 or 3 -- P2-JOB-001: 必殺技のボタンを 4 つ目に
-	fightPanel = UI.frame(UI.gui, UDim2.fromOffset(size * count + gap * (count - 1), size), UDim2.new(1, -jumpSpace, 1, -18), nil, { anchor = Vector2.new(1, 1) })
+	fightPanel = UI.frame(UI.gui, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.new(1, -jumpSpace, 1, -18), nil, { anchor = Vector2.new(1, 1) })
 	fightPanel.Visible = false
 	fightPanel.Name = "SmashFightPanel"
 	local function btn(index, text, key, color, technique)
@@ -323,15 +323,20 @@ local function buildFightPanel()
 	btn(2, S.TEXT.attack_kick, "K", UI.colors.blue, "frontKick")
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
 	if J.ENABLED then
-		-- P2-JOB-001: 必殺技（いちばん左。手の技のボタンの並びは今のまま）
-		for _, child in ipairs(fightPanel:GetChildren()) do
-			if child:IsA("GuiButton") then
-				child.Position = child.Position + UDim2.fromOffset(size + gap, 0)
-			end
-		end
-		specialButton = UI.button(fightPanel, J.TEXT.button, UDim2.fromOffset(size, size), UDim2.fromOffset(0, 0), UI.colors.gold, specialAttack, { maxSize = 14, radius = size // 2, color = UI.colors.ink })
-		specialButton.BackgroundTransparency = 0.6
+		-- P2-JOB-001: 技のボタンの列の上（右はし＝ハイの上）。満タンのときだけ大きな丸いボタン、ためている間は点の帯。
+		-- 横の幅は今の 3 つのまま（4 つ横にならべると小さいスマホの幅 360px に入らない。Codex 設計レビュー P2）
+		local big = 72
+		local panelWidth = size * 3 + gap * 2
+		local label = UserInputService.KeyboardEnabled and (J.TEXT.charge_full .. "\nV") or J.TEXT.charge_full
+		specialButton = UI.button(fightPanel, label, UDim2.fromOffset(big, big), UDim2.fromOffset(panelWidth - big, -(big + gap)), UI.colors.gold, specialAttack, { maxSize = 16, radius = big // 2, color = UI.colors.ink })
+		specialButton.BackgroundTransparency = 0.05
 		specialButton.Name = "SpecialButton"
+		specialButton.Visible = false
+		local pill = UI.frame(fightPanel, UDim2.fromOffset(panelWidth, 24), UDim2.fromOffset(0, -(24 + gap)), UI.colors.panel, { radius = 12, transparency = 0.25 })
+		pill.Active = false -- 押せない（下の世界のクリック＝ジャブをじゃましない）
+		pill.Name = "SpecialCharge"
+		pill.Visible = false
+		chargeLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 16 })
 	end
 end
 
@@ -394,9 +399,12 @@ function SmashHud.init()
 			-- P2-JOB-001: 自分の必殺技が出た。名前を大きく。出しているあいだは手の技を出さない（サーバーと同じ長さ）
 			local job = JobBook.get(data.job)
 			if job then
+				-- サーバーと同じ数え方: 2 発目からは、その発の区分の COOLDOWN だけ前の発からあく
 				local total = 0
-				for _, gesture in ipairs(job.steps) do
-					total += S.COMBAT.COOLDOWN[CombatMotionConfig.CLASS_OF[gesture]] or 0
+				for i, gesture in ipairs(job.steps) do
+					if i > 1 then
+						total += S.COMBAT.COOLDOWN[CombatMotionConfig.CLASS_OF[gesture]] or 0
+					end
 				end
 				specialUntil = os.clock() + total
 				FinishFlash.special(job.id)

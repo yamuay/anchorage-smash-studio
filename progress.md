@@ -8,7 +8,9 @@
 > オーナーの依頼「FF5を模倣してジョブチェンジによってそれぞれの必殺技を使えるようにして」。仕組み（ジョブで必殺技が変わる）だけを取り入れ、名前・技・見た目・音はオリジナル。ブランチ `claude/p2-job-001`。設計 `docs/phase2/JOB_CHANGE_DESIGN.md`。
 
 - **変更ファイル**: `src/shared/JobBook.luau`（新）・`src/server/JobService.luau`（新）・`src/client/JobUI.luau`（新）・`SmashCombatService`（必殺ゲージ・"special"・連続の発と中断）・`PlayerData`（版 5・job）・`StreetFightService`（着け外しでゲージ 0）・`SmashHud`（4 つ目のボタン・V）・`FinishFlash`（必殺技の名前・光の玉）・`Config.SMASH.JOB`・`Remotes.SetJob`・SPEC FR-2C.10 と FR-2C.6 の注・feature_list。
-- **人間が Studio Play で見る 5 項目**: (1) 右上の「ジョブ」で 4 まいのカードが出て、押すとジョブが変わる（モンコン中は変えられない） (2) コーチ練習で 6 回当てると「必殺 OK！」になり、押すと必殺技の名前が出て、技の並びが自動で出る (3) 必殺技の途中でふっとばされると止まる (4) 入り直してもジョブが残る (5) スマホで 4 つのボタンが押せて、ジャンプボタンと重ならない。
+- **人間が Studio Play で見る 5 項目**: (1) 右上の「ジョブ」で 4 まいのカードが出て、押すとジョブが変わる（モンコン中は変えられない） (2) コーチ練習でジョブに合った技を当てると点（●）がたまり、満タンで技のボタンの上に「必殺 OK！」が出て、押すと必殺技の名前が出て、技の並びが自動で出る (3) 必殺技の途中でふっとばされると止まる (4) 入り直してもジョブが残る (5) スマホで「必殺 OK！」のボタンが押せて、ジャンプボタン・技のボタンと重ならない。
+- **講評**: Grok（伏せた要約）と Codex（設計レビュー・P0 なし・P1 4 つ）。直した内容は設計書の 12 章。Codex のランチャーは ID の書式（最初の区切りは英字だけ）で P2-JOB-001 を受け付けないので、ラベルを PHASE-2-JOB-001 にして Attempt 1 で動かした。
+- **PASS**: check-kids-kanji.py・check-luau-brackets.py・luau-compile（構文）。**NOT RUN**: rojo build（CI）・Studio Play・2〜4 人・スマホ実機。
 
 ## TOWN-009 大濠（柳・ボート・桟橋・ジョギングのコース。place r215）— Claude 2026-11-26
 

@@ -358,6 +358,9 @@ function PlayerData.setJob(player, jobId)
 	end
 	if p.job ~= jobId then
 		p.job = jobId
+		-- この回でえらび直したときだけ保存に書く（Codex 設計レビュー P1: 毎回書くと、古いサーバーの遅い保存が、
+		-- ほかのサーバーで新しくえらんだジョブを消す）。番号は「えらび直した回数」（保存の写しの中で比べるだけ）
+		p.jobPicked = (p.jobPicked or 0) + 1
 		touch(player)
 	end
 	return true
@@ -404,7 +407,7 @@ local function copyForSave(p)
 		loadout = loadout,
 		best = { pvp = p.best.pvp, coach = p.best.coach },
 		landed = landed,
-		job = p.job, -- P2-JOB-001
+		job = (p.jobPicked or 0) > 0 and p.job or nil, -- P2-JOB-001: この回でえらび直したときだけ（nil なら保存の表のまま）
 	}
 end
 
@@ -455,8 +458,11 @@ local function merge(old, snap)
 		calls[id] = true
 	end
 	out.calls = calls
-	-- P2-JOB-001: ジョブは装備と同じ「この回の選択」（表にある id だけ。copyForSave の時点で確かめ済み）
-	out.job = JobBook.clean(snap.job)
+	-- P2-JOB-001: ジョブは、この回でえらび直したときだけ書く（えらび直していない回は、保存の表の値を残す）。
+	-- 書くのは表にある id だけ（setJob で確かめ済み）
+	if snap.job ~= nil and JobBook.get(snap.job) ~= nil then
+		out.job = snap.job
+	end
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
 	return out

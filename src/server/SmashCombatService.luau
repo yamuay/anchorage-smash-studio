@@ -43,7 +43,7 @@ local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコ�
 -- P2-COMBO-001: サーバーが受け付けた技の並び（本物のプレイヤー・ジムの戦いだけ）。[player] = { ids = { 技の id … 古い順・4 つまで }, t = 最後に受け付けた時刻 }
 local comboBuf = {}
 -- P2-JOB-001: 必殺ゲージ（サーバーだけ・保存しない）と、出している最中の必殺技。
--- charge[player] = 当てた回数（0〜J.CHARGE_MAX）。specialToken[player] = 数（増えたら、動いている必殺技の続きを止める）。
+-- charge[player] = 当てた回数（0〜そのジョブの charge）。specialToken[player] = 数（増えたら、動いている必殺技の続きを止める）。
 -- specialRunning[player] = true（必殺技の発を出している最中。手の攻撃は受け付けない）
 local charge = {}
 local specialToken = {}
@@ -80,10 +80,15 @@ local function noticeLimited(player, text)
 	notice(player, text)
 end
 
+-- P2-JOB-001: その子の今のジョブ（JobBook の行。保存データが無くても はじめのジョブ）
+local function jobOf(player)
+	return JobBook.get(PlayerData.getJob(player)) or JobBook.get(JobBook.DEFAULT)
+end
+
 -- P2-JOB-001: 必殺ゲージを本人に送る（本人にだけ。ほかの子には送らない）
 local function sendCharge(player)
 	if J.ENABLED and isRealPlayer(player) then
-		fireEvent(player, "special", { charge = charge[player] or 0, max = J.CHARGE_MAX })
+		fireEvent(player, "special", { charge = charge[player] or 0, max = jobOf(player).charge })
 	end
 end
 
@@ -321,7 +326,7 @@ local function comboLanded(attacker, combo, gesture)
 	end
 end
 
--- special: 必殺技の発なら、そのジョブ（JobBook の行）。必殺技の発は、記録・コンビ・かけ声・ゲージに入れない（手で当てた記録を安くしない）
+-- special: 必殺技の発なら { job = JobBook の行, token = 番号 }。必殺技の発は、記録・コンビ・かけ声・ゲージ・コーチのお題に入れない（手で当てた記録を安くしない）
 local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture, combo, special)
 	local now = os.clock()
 	local s = liveStats(victim) -- TOWN-002: 街のモンコンの人は街の成績（ジムの順位に入れない）
@@ -329,14 +334,6 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	-- TOWN-002: 街で当てた技は、ジムの試合の記録に入れない（Codex PR #36 P2）
 	if gesture and not special and isRealPlayer(attacker) and not streetActive(attacker) then
 		statsOf(attacker).landed[gesture] = true
-	end
-	-- P2-JOB-001: 自分の技が当たったら必殺ゲージ +1（本物のプレイヤーだけ・必殺技の発は数えない）
-	if J.ENABLED and not special and isRealPlayer(attacker) then
-		local before = charge[attacker] or 0
-		if before < J.CHARGE_MAX then
-			charge[attacker] = before + 1
-			sendCharge(attacker)
-		end
 	end
 	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
 	s.bumps = (s.bumps or 0) + 1
@@ -352,7 +349,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 
 	-- gesture: 当てた見た目の技（P2-HILITE-001）。special: 必殺技の発なら、そのジョブの id（きめ技フラッシュの名前に使う・P2-JOB-001）
-	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture, special = special and special.id or nil }
+	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture, special = special and special.job.id or nil }
 	clearCombo(victim) -- P2-COMBO-001: ふっとばされた子の並びは空にする
 	-- P2-COMBO-001: この攻撃で終わる並びがコンビなら「当たった」。数えるのはジムの戦いだけ（街は数えない＝「当てた技の印」と同じ分け方）
 	-- 試合・練習が動いていて、その子が出ている人のときだけ（結果の画面のあいだの打ち合いは数えない。Codex PR #55 P2）
@@ -379,7 +376,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 	-- P2-WAZA-001: 有効な命中を試合へ知らせる（コーチのお題の判定に使う）。hooks はこの下で作るので、表の項目で受ける
 	local onHit = SmashCombatService.onHitHook
-	if onHit then
+	if onHit and not special then -- P2-JOB-001: 必殺技の発はコーチのお題に数えない（Codex 設計レビュー P2「クリアしたのに印なし」）
 		onHit(attacker, victim, gesture)
 	end
 end
@@ -413,6 +410,7 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 	local look = flat(hrp.CFrame.LookVector)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
 	local now = os.clock()
+	local landedAny = false
 	for _, victim in ipairs(opponentsOf(attacker)) do
 		if victim ~= attacker and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
@@ -423,9 +421,20 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
 						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
 						combo = nil -- P2-COMBO-001: 1 回の攻撃で 2 人に当たっても、コンビは 1 回だけ
+						landedAny = true
 					end
 				end
 			end
+		end
+	end
+	-- P2-JOB-001: 手の技が当たったら必殺ゲージ +1（1 回の攻撃で 2 人に当たっても +1。本物のプレイヤーだけ・必殺技の発は数えない・
+	-- ジョブに合った技だけ＝JobBook.fills）
+	if landedAny and J.ENABLED and not special and isRealPlayer(attacker) then
+		local job = jobOf(attacker)
+		local before = charge[attacker] or 0
+		if before < job.charge and JobBook.fills(job, gesture) then
+			charge[attacker] = before + 1
+			sendCharge(attacker)
 		end
 	end
 end
@@ -466,6 +475,9 @@ local function perform(attacker, technique, shown, now, special)
 		BodyMotion.play(attacker.Character, shown)
 	end
 	task.delay(C.WINDUP[technique], function()
+		if special and specialToken[attacker] ~= special.token then
+			return -- P2-JOB-001: 当たりの確かめまでに、その必殺技が止められた（ふっとばされた・モンコン OFF など）。古い発は当てない
+		end
 		if attacker.Parent or not isRealPlayer(attacker) then
 			-- サンドバッグ（リングの外の設備）は、モンコンを着けていれば技で揺れる（見た目だけ・ゲージや試合には関係しない）
 			if isRealPlayer(attacker) and ready(attacker) then
@@ -504,20 +516,20 @@ function SmashCombatService.attack(attacker, technique, gesture)
 end
 
 -- P2-JOB-001: 必殺技。ゲージが満タンなら 0 にして、ジョブの並びを 1 発ずつ出す（各発は今ある技とまったく同じ道・同じ凍結値）。
--- 次の発までの待ちは、いま出した技の区分の COOLDOWN（手でいちばん速く押したときと同じ間隔）。
+-- 次の発までの待ちは、次に出す技の区分の COOLDOWN（手でいちばん速く押したときと同じ間隔・同じ数え方）。
 -- 途中でモンコンを外した・ふっとばされた・リングアウト・試合の切れ目・退出なら、そこで止める（specialToken が変わる）。戻り値: 受け付けたか
 function SmashCombatService.special(attacker)
 	if not J.ENABLED or not isRealPlayer(attacker) or specialRunning[attacker] then
 		return false
 	end
-	if (charge[attacker] or 0) < J.CHARGE_MAX then
+	local job = jobOf(attacker)
+	if (charge[attacker] or 0) < job.charge then
 		noticeLimited(attacker, J.TEXT.need_full)
 		return false
 	end
 	if not canAct(attacker) then
 		return false
 	end
-	local job = JobBook.get(PlayerData.getJob(attacker)) or JobBook.get(JobBook.DEFAULT)
 	local first = CombatMotionConfig.CLASS_OF[job.steps[1]]
 	local now = os.clock()
 	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[first] then
@@ -527,6 +539,7 @@ function SmashCombatService.special(attacker)
 	sendCharge(attacker)
 	stopSpecial(attacker) -- 古い続きが残っていたら止める（番号を進める）
 	local token = specialToken[attacker]
+	local tag = { job = job, token = token } -- 各発に付ける印（どの必殺技の発か）
 	specialRunning[attacker] = true
 	-- 名前は出した子にだけ。光は位置と色だけを全員に（だれか・ジョブの id は送らない）
 	fireEvent(attacker, "specialStart", { job = job.id })
@@ -536,14 +549,16 @@ function SmashCombatService.special(attacker)
 	end
 	task.spawn(function()
 		for i, gesture in ipairs(job.steps) do
+			local technique = CombatMotionConfig.CLASS_OF[gesture]
+			if i > 1 then
+				-- 手の技と同じ数え方: 「次に出す技」の区分の COOLDOWN だけ、前の発からあける（Codex 設計レビュー P1。
+				-- 前の発の間かくで待つと、ジャブのあとのハイキックが 0.35 秒で出て、手では出せない速さになる）
+				task.wait(C.COOLDOWN[technique])
+			end
 			if specialToken[attacker] ~= token or attacker.Parent == nil or not canAct(attacker) then
 				break
 			end
-			local technique = CombatMotionConfig.CLASS_OF[gesture]
-			perform(attacker, technique, gesture, os.clock(), job)
-			if i < #job.steps then
-				task.wait(C.COOLDOWN[technique])
-			end
+			perform(attacker, technique, gesture, os.clock(), tag)
 		end
 		if specialToken[attacker] == token then
 			specialRunning[attacker] = nil
@@ -564,7 +579,7 @@ end
 
 -- 確認用（Studio の確認）: 必殺ゲージを満タンにする。サーバーの外からは呼べない
 function SmashCombatService._fillCharge(player)
-	charge[player] = J.CHARGE_MAX
+	charge[player] = jobOf(player).charge
 	sendCharge(player)
 end
 

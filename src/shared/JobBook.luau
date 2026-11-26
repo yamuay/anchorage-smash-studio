@@ -8,6 +8,8 @@ local CombatMotionConfig = require(script.Parent.CombatMotionConfig)
 local JobBook = {}
 
 JobBook.DEFAULT = "allround" -- はじめてのジョブ（今の遊び方にいちばん近い）
+-- 必殺ゲージ: fills にある技（見た目の技の id）を当てたときだけ +1。fills が nil のジョブは、どの技でも +1。
+-- charge 回で満タン（Grok の講評 2026-11-26「ジョブに合った技でためる」。ジョブのちがいを試合のあいだずっと感じられるように）
 
 -- 画面に出す順
 JobBook.LIST = {
@@ -17,6 +19,9 @@ JobBook.LIST = {
 		special = "ラッシュストーム",
 		desc = "パンチの名人。速いれんだで追いこむ",
 		steps = { "jab", "straight", "hook", "uppercut" },
+		fills = { jab = true, straight = true, hook = true, uppercut = true }, -- パンチでためる
+		charge = 6,
+		hint = "パンチを当ててためる",
 		color = Color3.fromRGB(235, 70, 70),
 	},
 	{
@@ -25,6 +30,9 @@ JobBook.LIST = {
 		special = "ロー・ハイ・ブレイク",
 		desc = "キックの名人。最後の一げきで遠くへ",
 		steps = { "lowKick", "highKick" },
+		fills = { lowKick = true, middleKick = true, teep = true, highKick = true }, -- キックでためる（ひざは、ひざ名人）
+		charge = 6,
+		hint = "キックを当ててためる",
 		color = Color3.fromRGB(60, 130, 240),
 	},
 	{
@@ -33,6 +41,9 @@ JobBook.LIST = {
 		special = "ひざ三れんだ",
 		desc = "近くで強い。ひざでおしこむ",
 		steps = { "knee", "knee", "teep" },
+		fills = { knee = true, teep = true }, -- ひざと前げりでためる
+		charge = 6,
+		hint = "ひざと前げりを当ててためる",
 		color = Color3.fromRGB(255, 150, 40),
 	},
 	{
@@ -41,6 +52,9 @@ JobBook.LIST = {
 		special = "ワンツー・ハイ",
 		desc = "パンチもキックも。まよったらこれ",
 		steps = { "jab", "straight", "highKick" },
+		fills = nil, -- どの技でもためられる。そのかわり 8 回
+		charge = 8,
+		hint = "どの技でもためられる（8 回）",
 		color = Color3.fromRGB(70, 190, 100),
 	},
 }
@@ -51,6 +65,10 @@ for _, job in ipairs(JobBook.LIST) do
 	for _, gesture in ipairs(job.steps) do
 		assert(CombatMotionConfig.CLASS_OF[gesture] ~= nil, "JobBook: 知らない技 " .. tostring(gesture))
 	end
+	for gesture in pairs(job.fills or {}) do
+		assert(CombatMotionConfig.CLASS_OF[gesture] ~= nil, "JobBook: 知らない技 " .. tostring(gesture))
+	end
+	assert(type(job.charge) == "number" and job.charge >= 1, "JobBook: charge がない " .. job.id)
 	byId[job.id] = job
 end
 assert(byId[JobBook.DEFAULT] ~= nil, "JobBook: DEFAULT が表にない")
@@ -61,6 +79,11 @@ function JobBook.get(id)
 		return nil
 	end
 	return byId[id]
+end
+
+-- その技を当てたとき、このジョブの必殺ゲージがたまるか
+function JobBook.fills(job, gesture)
+	return job.fills == nil or job.fills[gesture] == true
 end
 
 -- 保存データなどから読んだ値を、表にある id にする（知らない値・こわれた値は DEFAULT）

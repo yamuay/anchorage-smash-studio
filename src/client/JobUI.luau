@@ -84,7 +84,8 @@ local function build()
 		-- 中の字（押せない・カードの上に重ねる）
 		UI.label(card, job.name, UDim2.new(1, -8, 0.3, 0), UDim2.new(0, 4, 0.04, 0), { color = UI.colors.white, maxSize = 20 })
 		UI.label(card, string.format(J.TEXT.special_label, job.special), UDim2.new(1, -8, 0.26, 0), UDim2.new(0, 4, 0.36, 0), { color = UI.colors.white, maxSize = 15 })
-		UI.label(card, job.desc, UDim2.new(1, -8, 0.32, 0), UDim2.new(0, 4, 0.64, 0), { color = UI.colors.white, maxSize = 13 })
+		-- 説明と、ゲージのため方（ジョブに合った技でたまる）
+		UI.label(card, job.desc .. "\n" .. job.hint, UDim2.new(1, -8, 0.34, 0), UDim2.new(0, 4, 0.63, 0), { color = UI.colors.white, maxSize = 12 })
 		local tag = UI.label(card, J.TEXT.current, UDim2.new(0.6, 0, 0, 18), UDim2.new(0.2, 0, 0, -10), { color = UI.colors.ink, maxSize = 14 })
 		tag.BackgroundColor3 = UI.colors.gold
 		tag.BackgroundTransparency = 0
