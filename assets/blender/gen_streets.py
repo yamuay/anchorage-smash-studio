@@ -34,6 +34,12 @@ CELL_ASPHALT, CELL_PAVING = 8.0, 4.0  # 質感の画像 1 枚ぶんの大きさ�
 # 天神は、大通り（南北）と東西の通りの交差点の 4 つの方向（Studio と上からの画像で位置を合わせた）
 CROSSWALKS = {
     "tenjin": [(1.5, 78.6, "ns"), (1.0, 66.6, "ns"), (-6.2, 72.8, "ew"), (9.2, 72.8, "ew")],
+    # 博多: 大通り（南北・x ≒ -110）と東西の通り（z ≒ 118）の T 字路の 3 方向と、駅前の広い交差点の北の入口
+    "hakata": [(-110.0, 122.0, "ns"), (-110.0, 113.8, "ns"), (-103.8, 117.8, "ew"), (-110.0, 100.5, "ns")],
+}
+# 中央の点線を引かない所（地区ごとの多角形）。博多の駅前の広い交差点（バスとタクシーが回る所）は、点線が放射状になって変なので引かない
+NO_DASH = {
+    "hakata": [(-134.0, 73.0), (-85.0, 73.0), (-85.0, 99.0), (-134.0, 99.0)],
 }
 CROSS_DEPTH = 1.8  # 横断歩道の、道の向きの長さ
 STRIPE, STRIPE_GAP = 0.4, 0.4  # しまの幅とすき間
@@ -175,6 +181,7 @@ ARCADES = {
     "tenjin": [(17.2, 125.8), (18.7, 109.4), (19.8, 106.2), (19.1, 103.8), (20.4, 77.4)],
 }
 ARCADE_STEP = 3.0  # 屋根の骨の間かく
+SIGN_AREAS = ("tenjin",)  # 1 階の看板の帯を置く地区
 
 
 def arcade(roads, line_pts):
@@ -196,7 +203,7 @@ def shop_signs(roads, carriage, cw, arcade_line, rnd):
     戻り値 = [[x, z, 道へ向く nx, nz, 幅, 色の番号, 種類（0 = 1 階の帯・1 = たての看板）], ...]"""
     out = []
     near_line = LineString(arcade_line) if arcade_line else None
-    box = shapely.MultiPoint([p for q in cw for p in q]).convex_hull.buffer(1.0) if cw else None
+    box = junction_boxes(cw).buffer(1.0) if cw else None
     for ring in [roads.exterior] + list(roads.interiors):
         d = 1.0
         k = 0
@@ -225,9 +232,20 @@ def shop_signs(roads, carriage, cw, arcade_line, rnd):
     return out
 
 
-def keep_dashes(ds, carriage, cw):
+def junction_boxes(cw):
+    """横断歩道のしまを、交差点ごとにまとめた多角形（近いしまどうしをまとめ、それぞれの外わく）。交差点が 2 つ以上あっても、間の道をふくめない"""
+    if not cw:
+        return None
+    u = unary_union([Polygon(q).buffer(4.0) for q in cw])
+    return unary_union([g.convex_hull.buffer(-3.7) for g in getattr(u, "geoms", [u])])
+
+
+def keep_dashes(ds, carriage, cw, no_dash=None):
     """交差点の中（横断歩道でかこまれた所）と、車道のふちに近すぎる点線（道のはしの、枝分かれのくず）を外す"""
-    box = shapely.MultiPoint([p for q in cw for p in q]).convex_hull if cw else None
+    box = junction_boxes(cw)
+    if no_dash:
+        nd = Polygon(no_dash)
+        box = nd if box is None else box.union(nd)
     edge = carriage.boundary
     out = []
     for a, b in ds:
@@ -270,12 +288,13 @@ def main(area):
         "carriage": grid_tris(carriage, CELL_ASPHALT),
         "sidewalk": grid_tris(sidewalk, CELL_PAVING),
         "curbs": curbs,
-        "dashes": keep_dashes([d for l in lines for d in dashes(l)], carriage, cw),
+        "dashes": keep_dashes([d for l in lines for d in dashes(l)], carriage, cw, NO_DASH.get(area)),
         "crosswalks": cw,
-        "lamps": street_lamps(carriage, shapely.MultiPoint([p for q in cw for p in q]).convex_hull.buffer(2.5) if cw else None),
+        "lamps": street_lamps(carriage, junction_boxes(cw).buffer(2.5) if cw else None),
         "signals": signals(CROSSWALKS.get(area, []), carriage),
         "arcade": arcade(roads, ARCADES.get(area, [])),
-        "shop_signs": shop_signs(roads, carriage, cw, ARCADES.get(area, []), random.Random(20261126)),
+        # 看板の帯は天神だけ（Grok の講評・仮説: 博多では「字の無い看板の列」をまねしない）
+        "shop_signs": shop_signs(roads, carriage, cw, ARCADES.get(area, []), random.Random(20261126)) if area in SIGN_AREAS else [],
         "areas": {"roads": round(roads.area, 1), "carriage": round(carriage.area, 1), "sidewalk": round(sidewalk.area, 1)},
     }
     out = os.path.join(DESIGN, "streets_%s.json" % area)
