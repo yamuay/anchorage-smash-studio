@@ -22,11 +22,11 @@ from shapely.ops import unary_union
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.normpath(os.path.join(ROOT, "..", "design"))
 LAYOUT = os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownPropsLayout.json"))
-KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow"]
+KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row"]
 META = os.path.join(DESIGN, "town_props_meta.json")  # 種類ごとの三角形の数（assets/blender/build_town_props.py が書く）
 LIMIT_TRIS = 60000  # 置いた物の三角形の合計の上限（計画 §3）
 # 種類ごとの大きさ（街は小さな模型だが、キャラクターがさわる物はキャラクター（背の高さ 約 5）に合う大きさにする。屋台・街灯と同じ考え）
-KIND_SCALE = {"vending": 1.35, "bicycle": 1.6, "guardrail": 1.4, "busstop": 1.2}
+KIND_SCALE = {"vending": 1.35, "bicycle": 1.6, "guardrail": 1.4, "busstop": 1.2, "willow": 1.1}
 LIMIT_KINDS, LIMIT_COUNT = 16, 800
 
 
@@ -62,6 +62,24 @@ def nakasu():
     while z <= 99.0:  # 橋のたもとから橋のたもとまで、2 studs ごと
         out.append(["rail_river", NAKASU_RAIL_X, z, 90.0, 1])
         z += 2.0
+    return out
+
+
+# 大濠（TOWN-009 大濠）: 池 = 街の x 96〜168・z 72〜128。まわりの散歩道（幅 3）= x 93〜171・z 69〜131。島 3 つ = x 132・z 86／100／114。
+# 実物: 池のまん中を島と橋がつなぎ、島の 1 つには柳がならぶ。ボートの貸し場がある（場所は Web では確かめきれなかったので、北の岸に置く＝仮）。
+# Grok の講評（2026-11-26・仮説）: 島が同じ丸い芝生だと景色が変わらない／葉は少ない板でたらす／戦う広い岸に当たりを置かない（幹だけ）。
+OHORI_WILLOWS = [(128.6, 101.9), (128.9, 97.9), (91.8, 80.0), (91.8, 92.0), (91.8, 108.0), (91.8, 120.0), (172.2, 92.0), (172.2, 108.0),
+                 (124.0, 67.8), (140.0, 67.8), (112.0, 132.2), (132.0, 132.2)]  # まん中の島の西がわに 2 本（柳の島・東がわには松がある）・池のまわりは散歩道の外がわ
+OHORI_PIER = {"x": 150.0, "z0": 121.0, "z1": 128.0}  # ボートの桟橋（北の岸から池へ。当たりと板は FukuokaAreas）
+OHORI_BOATS = [(146.7, 124.5, 0.0), (153.3, 124.5, 0.0), (108.0, 119.0, 35.0), (121.0, 112.0, 80.0), (157.0, 110.0, -60.0)]  # (x, z, 向き)
+
+
+def ohori():
+    out = []
+    for i, (x, z) in enumerate(OHORI_WILLOWS):
+        out.append(["willow", x, z, float((i * 47) % 360), round(0.92 + 0.06 * (i % 3), 2)])
+    for x, z, yaw in OHORI_BOATS:
+        out.append(["boat_row", x, z, yaw, 1])
     return out
 
 
@@ -165,13 +183,16 @@ def preview(area, rows):
         return ((x - x0) * s, H - (z - z0) * s)
     if area == "nakasu":  # 那珂川（x -62〜-50）
         d.rectangle([P(-62, z1)[0], 0, P(-50, z1)[0], H], fill=(70, 130, 190))
+    if area == "ohori":  # 大濠の池（x 96〜168・z 72〜128）
+        a, b = P(96, 128), P(168, 72)
+        d.rectangle([a[0], a[1], b[0], b[1]], fill=(70, 150, 150))
     for t in S["sidewalk"]:
         d.polygon([P(p[0], p[1]) for p in t], fill=(170, 166, 158))
     for t in S["carriage"]:
         d.polygon([P(p[0], p[1]) for p in t], fill=(80, 84, 92))
     col = {"tree_a": (70, 170, 80), "tree_b": (50, 140, 70), "tree_c": (110, 190, 90), "vending": (230, 60, 60), "bicycle": (240, 200, 60),
            "busstop": (60, 140, 230), "guardrail": (250, 250, 250), "manhole": (40, 40, 40),
-           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90)}
+           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230)}
     for r in rows:
         x, y = P(r[1], r[2])
         rr = 3 if r[0] in ("guardrail", "manhole", "rail_river", "river_glow") else 5
@@ -180,7 +201,7 @@ def preview(area, rows):
 
 
 def main(area):
-    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu}[area]()
+    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori}[area]()
     for r in rows:
         r[4] = round(r[4] * KIND_SCALE.get(r[0], 1.0), 2)
     layout = json.load(open(LAYOUT, encoding="utf-8")) if os.path.exists(LAYOUT) else {}

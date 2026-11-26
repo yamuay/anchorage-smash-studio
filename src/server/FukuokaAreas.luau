@@ -388,6 +388,15 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 		K.ball(parent, "Swan_Head" .. i, p[1] + 1.7, 2.4, p[2], 1, rgb(252, 252, 252), { collide = false })
 		K.box(parent, "Swan_Beak" .. i, p[1] + 2.1, p[1] + 2.7, 2.2, 2.5, p[2] - 0.2, p[2] + 0.2, rgb(240, 150, 50), { collide = false })
 	end
+	-- TOWN-009 大濠: ボートの桟橋（北の岸から池へ。上を歩ける・当たりあり）。手こぎのボートは TownProps の boat_row（見た目だけ・
+	-- 置く場所は gen_props.py の OHORI_BOATS）。桟橋の場所も gen_props.py の OHORI_PIER と同じ数字
+	local pierWood = rgb(168, 128, 92)
+	K.box(parent, "Pier_Deck", 148.5, 151.5, -0.3, 0.05, 121, 128.5, pierWood, { keep = true, mat = Enum.Material.WoodPlanks })
+	for _, z in ipairs({ 121.4, 124.4, 127.4 }) do
+		for _, x in ipairs({ 148.7, 151.3 }) do
+			K.cyl(parent, "Pier_Post", x, z, -2.2, 0.7, 0.3, rgb(120, 90, 64), { collide = false, keep = true })
+		end
+	end
 	K.signPost(parent, "Sign_Ohori", 86, 68, 11, 1.8, 5.5, text.ohori)
 	for _, p in ipairs({ { 100, 68 }, { 116, 67 }, { 148, 67 }, { 164, 68 }, { 172, 84 }, { 172, 116 }, { 160, 133 }, { 142, 134 }, { 120, 134 }, { 102, 133 } }) do
 		K.tree(parent, p[1], p[2], "round")

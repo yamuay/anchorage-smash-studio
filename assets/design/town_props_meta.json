@@ -79,6 +79,19 @@
    "meshes": [
     "Night_Prop_river_glow"
    ]
+  },
+  "willow": {
+   "tris": 375,
+   "meshes": [
+    "Prop_willow",
+    "Season_Willow_Prop_willow"
+   ]
+  },
+  "boat_row": {
+   "tris": 91,
+   "meshes": [
+    "Prop_boat_row"
+   ]
   }
  }
 }

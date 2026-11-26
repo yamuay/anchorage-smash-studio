@@ -171,9 +171,58 @@ def prop_river_glow():
     return [m]
 
 
+def prop_willow():
+    """柳（TOWN-009 大濠。実物の池の島の 1 つに柳がならぶ）。幹だけぶつかる（PROPS.SOLID の ^Prop_）。
+    たれた葉は Season_Willow_Prop_willow（白に近い色・柳の季節の色 Config.WORLD_CLOCK.SEASON_TINTS.*.Willow がかかる。もみじの色だと秋に赤くなってしまう）。葉のすそは高さ 4.1（池のふちに置くので、歩く所の上にはかかりにくい）"""
+    trunk, leaves = P("Prop_willow"), P("Season_Willow_Prop_willow")
+    frustum(trunk, 0, 0, 0.0, 4.6, 0.2, 0.12, TRUNK, seg=5)
+    rod(trunk, (0, 4.0, 0), (0.5, 5.1, 0.2), 0.07, TRUNK, seg=4)
+    rod(trunk, (0, 4.2, 0), (-0.45, 5.2, -0.25), 0.07, TRUNK, seg=4)
+    sphere(leaves, 0.1, 5.8, 0, 1.25, 0.55, 1.2, LEAF, seg=8, rings=4, jitter=0.1, seed=11)
+    sphere(leaves, -0.35, 5.55, 0.3, 0.8, 0.4, 0.8, LEAF, seg=6, rings=3, jitter=0.1, seed=12)
+    import math as _m
+    import random as _r
+    rnd = _r.Random(7)
+    for i in range(24):  # たれた枝（細長い帯を、まわりにすだれのように。すその高さを 1 本ずつ変える）
+        a = 2 * _m.pi * i / 24 + rnd.uniform(-0.08, 0.08)
+        ca, sa = _m.cos(a), _m.sin(a)
+        tx, tz = -sa, ca  # 帯の横の向き
+        r0, r1 = 0.95 + rnd.uniform(0, 0.2), 1.5 + rnd.uniform(0, 0.3)
+        y0, y1 = 5.65, 4.1 + rnd.uniform(0, 0.55)
+        w0, w1 = 0.2, 0.07
+        top_a, top_b = (ca * r0 - tx * w0, y0, sa * r0 - tz * w0), (ca * r0 + tx * w0, y0, sa * r0 + tz * w0)
+        bot_a, bot_b = (ca * r1 - tx * w1, y1, sa * r1 - tz * w1), (ca * r1 + tx * w1, y1, sa * r1 + tz * w1)
+        c = shade(LEAF, 0.9 + 0.1 * (i % 2))
+        leaves.poly([top_a, top_b, bot_b, bot_a], c, (ca, 0, sa))
+        leaves.poly([top_a, top_b, bot_b, bot_a], shade(c, 0.85), (-ca, 0, -sa))
+    return [trunk, leaves]
+
+
+def prop_boat_row():
+    """手こぎのボート（TOWN-009 大濠）。長さ 4.5（z の向き・へさき = -z）。水面（-0.8）にうかぶ高さで作る（大きさの倍率をかけると高さもずれるので、形そのものをこの大きさにした）。見た目だけ"""
+    m = P("Prop_boat_row")
+    hull, stripe, inner, wood = (244, 242, 232), (64, 132, 196), (200, 190, 168), (150, 110, 76)
+    k = 1.5
+    outline = [(x * k, z * k) for x, z in ((0, -1.55), (0.55, -1.0), (0.62, 0.2), (0.55, 1.35), (-0.55, 1.35), (-0.62, 0.2), (-0.55, -1.0))]
+    n = len(outline)
+    for i in range(n):  # 外がわの壁（上は開けて、中が見えるように）
+        a, b = outline[i], outline[(i + 1) % n]
+        out = ((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)
+        m.poly([(a[0], -1.0, a[1]), (b[0], -1.0, b[1]), (b[0], -0.62, b[1]), (a[0], -0.62, a[1])], hull, out)
+        m.poly([(a[0], -0.62, a[1]), (b[0], -0.62, b[1]), (b[0], -0.5, b[1]), (a[0], -0.5, a[1])], stripe, out)
+        m.poly([(a[0], -0.5, a[1]), (b[0], -0.5, b[1]), (b[0], -0.66, b[1]), (a[0], -0.66, a[1])], inner, (-out[0], 0, -out[2]))  # 内がわ
+    m.poly([(x, -0.66, z) for x, z in outline], inner, (0, 1, 0))  # 底（中から見える面）
+    for z in (-0.75, 0.68):  # こしかけの板
+        box(m, -0.82, 0.82, -0.62, -0.55, z - 0.2, z + 0.2, wood)
+    for s in (-1, 1):  # オール
+        rod(m, (s * 0.85, -0.5, 0.0), (s * 2.3, -0.82, 0.8), 0.05, wood, seg=4)
+    return [m]
+
+
 BUILD = [("tree_a", lambda: prop_tree("tree_a")), ("tree_b", lambda: prop_tree("tree_b")), ("tree_c", lambda: prop_tree("tree_c")),
          ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole),
-         ("yatai_a", lambda: prop_yatai("yatai_a")), ("yatai_b", lambda: prop_yatai("yatai_b")), ("rail_river", prop_rail_river), ("river_glow", prop_river_glow)]
+         ("yatai_a", lambda: prop_yatai("yatai_a")), ("yatai_b", lambda: prop_yatai("yatai_b")), ("rail_river", prop_rail_river), ("river_glow", prop_river_glow),
+         ("willow", prop_willow), ("boat_row", prop_boat_row)]
 
 
 def run():
