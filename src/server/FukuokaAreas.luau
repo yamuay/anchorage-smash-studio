@@ -68,13 +68,19 @@ local function fill(K, parent, rng, name, x0, x1, z0, z1, hMin, hMax, cell, wall
 end
 
 -- 屋台（台・屋根・のれん・赤いちょうちん）。当たりは台だけ
-local function yatai(K, parent, x, z, label)
-	K.box(parent, "Yatai_Counter", x - 2, x + 2, 0, 1.5, z - 1, z + 1, WOOD)
-	K.box(parent, "Yatai_Roof", x - 2.5, x + 2.5, 3.4, 3.8, z - 1.6, z + 1.6, rgb(206, 70, 60), { collide = false })
-	K.box(parent, "Yatai_PostL", x - 2.1, x - 1.9, 1.5, 3.4, z + 0.8, z + 1, WOOD, { collide = false })
-	K.box(parent, "Yatai_PostR", x + 1.9, x + 2.1, 1.5, 3.4, z + 0.8, z + 1, WOOD, { collide = false })
+-- keepLook = true: 見た目のメッシュがある街でも、屋台の見た目（台・屋根・柱・ちょうちん）を Luau の部品で出す
+-- （TOWN-009 中洲: 博多のメッシュから屋台を外したので、くり返し部品を出さない設定のときの代わり。Codex の指摘・PR #78）
+local function yatai(K, parent, x, z, label, keepLook)
+	local deco = { collide = false, keep = keepLook == true }
+	local counter = K.box(parent, "Yatai_Counter", x - 2, x + 2, 0, 1.5, z - 1, z + 1, WOOD)
+	if keepLook and counter then
+		counter.Transparency = 0 -- meshMode では当たりだけ（透明）になるので、見た目にもどす
+	end
+	K.box(parent, "Yatai_Roof", x - 2.5, x + 2.5, 3.4, 3.8, z - 1.6, z + 1.6, rgb(206, 70, 60), deco)
+	K.box(parent, "Yatai_PostL", x - 2.1, x - 1.9, 1.5, 3.4, z + 0.8, z + 1, WOOD, deco)
+	K.box(parent, "Yatai_PostR", x + 1.9, x + 2.1, 1.5, 3.4, z + 0.8, z + 1, WOOD, deco)
 	K.sign(parent, "Yatai_Noren", x, 2.9, z - 1.5, 4.4, 1, label, { bg = rgb(250, 246, 236), fg = rgb(190, 50, 44) })
-	K.ball(parent, "Yatai_Lantern", x + 2.9, 2.6, z - 1.4, 1, rgb(232, 64, 50), { collide = false })
+	K.ball(parent, "Yatai_Lantern", x + 2.9, 2.6, z - 1.4, 1, rgb(232, 64, 50), deco)
 end
 
 -- TOWN-009 中洲: 川ぞいの屋台の列の、当たりの台（高さ 1.4・ジャンプでこえられる）とのれんの字（客の側）。
@@ -85,8 +91,9 @@ local function nakasuYatai(K, parent, text)
 	local on = P and P.ENABLED == true and table.find(P.AREAS or {}, "nakasu") ~= nil
 	local rows = on and PropsLayout.nakasu or nil
 	if type(rows) ~= "table" then
-		yatai(K, parent, -64, 52, text.ramen)
-		yatai(K, parent, -64, 62, text.ramen)
+		-- 博多のメッシュには、もう屋台が無い（v10）。見た目も Luau の部品で出す
+		yatai(K, parent, -64, 52, text.ramen, true)
+		yatai(K, parent, -64, 62, text.ramen, true)
 		return
 	end
 	local names = text.yatai or { text.ramen }
