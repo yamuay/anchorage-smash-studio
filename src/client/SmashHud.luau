@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local Arena = require(Shared.Arena)
+local JobBook = require(Shared.JobBook) -- P2-JOB-001
 
 local UI = require(script.Parent.UI)
 local DistrictMap = require(script.Parent.DistrictMap) -- TOWN-008
@@ -26,6 +27,7 @@ local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
+local J = Config.SMASH.JOB -- P2-JOB-001
 
 local SmashHud = {}
 
@@ -42,6 +44,10 @@ local recent = {}
 local lastGestureAt = -math.huge
 local moveLabel, moveToken = nil, 0 -- 技の名前・コンビネーションの名前を出すラベル
 local accumulator = 0
+-- P2-JOB-001: 必殺ゲージ（サーバーが本人にだけ送る値の写し）と、必殺技のボタン
+local special = { charge = 0, max = JobBook.get(JobBook.DEFAULT).charge }
+local specialButton, chargeLabel = nil, nil -- 満タンのときだけボタン。ためている間は点（●○）の帯（同じ場所・技のボタンの上）
+local specialUntil = -math.huge -- 必殺技を出している最中（この時刻まで、手の技を出さない。サーバーも受け付けない）
 
 -- TOWN-002: 街のモンコン（リングなしで戦う）。サーバーが属性 StreetReady を付ける
 local function isStreet()
@@ -120,6 +126,14 @@ local function refreshCombat()
 	fightPanel.Visible = fighting
 	statsPill.Visible = fighting
 	gaugeLabel.Text = string.format(S.TEXT.gauge, combat.gauge)
+	-- P2-JOB-001: 満タンのときだけ必殺技のボタンを出す（字でも「必殺 OK！」）。ためている間は、同じ場所に点（●○）だけ。
+	-- 使えないボタンを置いておかない（Grok の講評: スマホで押しまちがいがふえる）
+	if specialButton then
+		local full = special.charge >= special.max
+		specialButton.Visible = fighting and full
+		chargeLabel.Parent.Visible = fighting and not full
+		chargeLabel.Text = string.format(J.TEXT.charge, string.rep("●", special.charge) .. string.rep("○", math.max(special.max - special.charge, 0)))
+	end
 	stocksLabel.Text = string.rep("●", math.max(combat.stocks, 0)) .. string.rep("○", math.max(combat.maxStocks - combat.stocks, 0))
 end
 
@@ -230,7 +244,7 @@ end
 local function attack(technique)
 	local now = os.clock()
 	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
-	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown then
+	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
 		return -- ロッカー・入場などの画面のときは出さない
 	end
 	lastAttackAt = now
@@ -238,6 +252,17 @@ local function attack(technique)
 	CombatMotion.play(gesture) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
 	showMove(gesture)
 	Remotes.CombatAttack:FireServer(technique, gesture)
+end
+
+-- P2-JOB-001: 必殺技（ゲージが満タンのときだけ送る。どの技を出すかはサーバーがジョブの表で決める）
+local function specialAttack()
+	if not J.ENABLED or ClientState.mode ~= "lobby" or not isReady() or os.clock() < specialUntil then
+		return
+	end
+	if special.charge < special.max then
+		return -- ためている途中（うすいボタン）。押しても何もしない
+	end
+	Remotes.CombatAttack:FireServer("special")
 end
 
 local KEYS = {
@@ -297,6 +322,22 @@ local function buildFightPanel()
 	btn(1, S.TEXT.attack_jab, "J", UI.colors.green, "jab")
 	btn(2, S.TEXT.attack_kick, "K", UI.colors.blue, "frontKick")
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
+	if J.ENABLED then
+		-- P2-JOB-001: 技のボタンの列の上（右はし＝ハイの上）。満タンのときだけ大きな丸いボタン、ためている間は点の帯。
+		-- 横の幅は今の 3 つのまま（4 つ横にならべると小さいスマホの幅 360px に入らない。Codex 設計レビュー P2）
+		local big = 72
+		local panelWidth = size * 3 + gap * 2
+		local label = UserInputService.KeyboardEnabled and (J.TEXT.charge_full .. "\nV") or J.TEXT.charge_full
+		specialButton = UI.button(fightPanel, label, UDim2.fromOffset(big, big), UDim2.fromOffset(panelWidth - big, -(big + gap)), UI.colors.gold, specialAttack, { maxSize = 16, radius = big // 2, color = UI.colors.ink })
+		specialButton.BackgroundTransparency = 0.05
+		specialButton.Name = "SpecialButton"
+		specialButton.Visible = false
+		local pill = UI.frame(fightPanel, UDim2.fromOffset(panelWidth, 24), UDim2.fromOffset(0, -(24 + gap)), UI.colors.panel, { radius = 12, transparency = 0.25 })
+		pill.Active = false -- 押せない（下の世界のクリック＝ジャブをじゃましない）
+		pill.Name = "SpecialCharge"
+		pill.Visible = false
+		chargeLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 16 })
+	end
 end
 
 -- SOUND-001: 試合に出ているあいだ（試合中で、モンコンを着けている）は試合の BGM、それ以外はジムと街の BGM
@@ -317,6 +358,8 @@ function SmashHud.init()
 		local technique = KEYS[input.KeyCode]
 		if technique then
 			attack(technique)
+		elseif input.KeyCode == Enum.KeyCode.V then
+			specialAttack() -- P2-JOB-001
 		end
 	end)
 	CombatMotion.bindClick(function()
@@ -334,7 +377,7 @@ function SmashHud.init()
 			HitFeel.flash(data) -- P2-HITFEEL-001: だれかの技が当たった場所の光（場所・体・強い技かだけ）
 		elseif event == "ringoutCredit" and typeof(data) == "table" then
 			ComboCall.hide() -- P2-COMBO-001: 同じ場所に出るので、きめ技フラッシュを先に見せる
-			FinishFlash.show(data.gesture) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）
+			FinishFlash.show(data.gesture, data.special) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）。必殺技の発なら名前を必殺技に（P2-JOB-001）
 		elseif event == "combo" then
 			ComboCall.show(data) -- P2-COMBO-001: 自分のコンビの最後の技が当たった（この知らせは、当てた子にしか来ない）
 		elseif event == "comboLight" then
@@ -347,6 +390,27 @@ function SmashHud.init()
 			DistrictMap.onDistrict(data) -- TOWN-008: 自分が今いる地区が変わった（id だけ。本人にしか来ない）。画面のふちの色
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
+		elseif event == "special" and typeof(data) == "table" then
+			-- P2-JOB-001: 自分の必殺ゲージ（この知らせは本人にしか来ない）
+			special.max = typeof(data.max) == "number" and math.clamp(math.floor(data.max), 1, 99) or special.max
+			special.charge = typeof(data.charge) == "number" and math.clamp(math.floor(data.charge), 0, special.max) or 0
+			refreshCombat()
+		elseif event == "specialStart" and typeof(data) == "table" then
+			-- P2-JOB-001: 自分の必殺技が出た。名前を大きく。出しているあいだは手の技を出さない（サーバーと同じ長さ）
+			local job = JobBook.get(data.job)
+			if job then
+				-- サーバーと同じ数え方: 2 発目からは、その発の区分の COOLDOWN だけ前の発からあく
+				local total = 0
+				for i, gesture in ipairs(job.steps) do
+					if i > 1 then
+						total += S.COMBAT.COOLDOWN[CombatMotionConfig.CLASS_OF[gesture]] or 0
+					end
+				end
+				specialUntil = os.clock() + total
+				FinishFlash.special(job.id)
+			end
+		elseif event == "specialLight" then
+			FinishFlash.specialLight(data) -- P2-JOB-001: だれかの必殺技の光（位置と色だけ）
 		end
 	end)
 

@@ -14,6 +14,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local JobBook = require(Shared.JobBook) -- P2-JOB-001: ジョブと必殺技の表
 local GymArena = require(script.Parent.GymArena) -- サンドバッグを技で揺らす（GymArena は対戦のモジュールを読まない＝循環しない）
 
 local FightReadyService = require(script.Parent.FightReadyService)
@@ -25,6 +26,7 @@ local DistrictCallService = require(script.Parent.DistrictCallService) -- TOWN-0
 local C = Config.SMASH.COMBAT
 local T = Config.SMASH.TEXT
 local K = Config.SMASH.COMBO -- P2-COMBO-001
+local J = Config.SMASH.JOB -- P2-JOB-001
 
 local SmashCombatService = {}
 
@@ -40,6 +42,12 @@ local matSearchedAt = -math.huge -- 見つからなかったとき、次に探�
 local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコン OFF での連打に案内を返しすぎない）
 -- P2-COMBO-001: サーバーが受け付けた技の並び（本物のプレイヤー・ジムの戦いだけ）。[player] = { ids = { 技の id … 古い順・4 つまで }, t = 最後に受け付けた時刻 }
 local comboBuf = {}
+-- P2-JOB-001: 必殺ゲージ（サーバーだけ・保存しない）と、出している最中の必殺技。
+-- charge[player] = 当てた回数（0〜そのジョブの charge）。specialToken[player] = 数（増えたら、動いている必殺技の続きを止める）。
+-- specialRunning[player] = true（必殺技の発を出している最中。手の攻撃は受け付けない）
+local charge = {}
+local specialToken = {}
+local specialRunning = {}
 -- TOWN-002: 街のモンコン（リングなしで戦う）。StreetFightService が setStreet でつなぐ。無いとき（nil）は今までどおり
 local street = nil -- { isActive(player) -> boolean, players() -> { player }, onLaunched(victim, power) }
 
@@ -70,6 +78,33 @@ local function noticeLimited(player, text)
 	end
 	lastNotice[player] = now
 	notice(player, text)
+end
+
+-- P2-JOB-001: その子の今のジョブ（JobBook の行。保存データが無くても はじめのジョブ）
+local function jobOf(player)
+	return JobBook.get(PlayerData.getJob(player)) or JobBook.get(JobBook.DEFAULT)
+end
+
+-- P2-JOB-001: 必殺ゲージを本人に送る（本人にだけ。ほかの子には送らない）
+local function sendCharge(player)
+	if J.ENABLED and isRealPlayer(player) then
+		fireEvent(player, "special", { charge = charge[player] or 0, max = jobOf(player).charge })
+	end
+end
+
+-- P2-JOB-001: 動いている必殺技の続きを止める（ふっとばされた・リングアウト・モンコンを外した・試合の切れ目・退出）
+local function stopSpecial(player)
+	specialToken[player] = (specialToken[player] or 0) + 1
+	specialRunning[player] = nil
+end
+
+-- P2-JOB-001: 必殺ゲージを 0 にする（続きも止める）
+local function resetCharge(player)
+	stopSpecial(player)
+	if (charge[player] or 0) ~= 0 then
+		charge[player] = 0
+		sendCharge(player)
+	end
 end
 
 -- P2-COMBO-001: 受け付けた技を並びに足し、その技で終わるコンビ（ComboBook の行）を返す（無ければ nil）。
@@ -145,6 +180,7 @@ function SmashCombatService.forget(fighter)
 	stats[fighter], lastAttack[fighter], immuneUntil[fighter] = nil, nil, nil
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
 	comboBuf[fighter] = nil
+	charge[fighter], specialToken[fighter], specialRunning[fighter] = nil, nil, nil
 	for victim, hit in pairs(lastHitBy) do
 		if hit.attacker == fighter then
 			lastHitBy[victim] = nil -- 古いコーチを手柄にしない
@@ -208,6 +244,7 @@ local function launch(victim, velocity)
 	end
 	knockToken[victim] = (knockToken[victim] or 0) + 1
 	local token = knockToken[victim]
+	stopSpecial(victim) -- P2-JOB-001: ふっとばされたら、出している必殺技はそこで止める（ゲージは使ったまま）
 	if isRealPlayer(victim) then
 		pcall(function()
 			hrp:SetNetworkOwner(nil)
@@ -289,12 +326,13 @@ local function comboLanded(attacker, combo, gesture)
 	end
 end
 
-local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture, combo)
+-- special: 必殺技の発なら { job = JobBook の行, token = 番号 }。必殺技の発は、記録・コンビ・かけ声・ゲージ・コーチのお題に入れない（手で当てた記録を安くしない）
+local function applyHit(attacker, victim, technique, attackerPos, victimPos, gesture, combo, special)
 	local now = os.clock()
 	local s = liveStats(victim) -- TOWN-002: 街のモンコンの人は街の成績（ジムの順位に入れない）
 	-- P2-RECORD-001: 当てた見た目の技を覚える（本物のプレイヤーだけ。gesture は受け付けのときに許可リストで確かめた id）
 	-- TOWN-002: 街で当てた技は、ジムの試合の記録に入れない（Codex PR #36 P2）
-	if gesture and isRealPlayer(attacker) and not streetActive(attacker) then
+	if gesture and not special and isRealPlayer(attacker) and not streetActive(attacker) then
 		statsOf(attacker).landed[gesture] = true
 	end
 	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
@@ -310,7 +348,8 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 		street.onLaunched(victim, power)
 	end
 
-	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture } -- gesture: 当てた見た目の技（P2-HILITE-001）
+	-- gesture: 当てた見た目の技（P2-HILITE-001）。special: 必殺技の発なら、そのジョブの id（きめ技フラッシュの名前に使う・P2-JOB-001）
+	lastHitBy[victim] = { attacker = attacker, t = now, gesture = gesture, special = special and special.job.id or nil }
 	clearCombo(victim) -- P2-COMBO-001: ふっとばされた子の並びは空にする
 	-- P2-COMBO-001: この攻撃で終わる並びがコンビなら「当たった」。数えるのはジムの戦いだけ（街は数えない＝「当てた技の印」と同じ分け方）
 	-- 試合・練習が動いていて、その子が出ている人のときだけ（結果の画面のあいだの打ち合いは数えない。Codex PR #55 P2）
@@ -320,7 +359,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 	-- TOWN-004: 街の戦いで当てた技が「その地区の技」なら、かけ声と光（見た目と記録だけ。強さは変えない）。
 	-- gesture は受け付けのときに許可リストで確かめた id。地区はサーバーが当てた子の位置から決める
-	if gesture and isRealPlayer(attacker) and streetActive(attacker) then
+	if gesture and not special and isRealPlayer(attacker) and streetActive(attacker) then
 		DistrictCallService.onMove(attacker, gesture)
 	end
 	immuneUntil[victim] = now + C.HIT_IMMUNE
@@ -337,7 +376,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 	-- P2-WAZA-001: 有効な命中を試合へ知らせる（コーチのお題の判定に使う）。hooks はこの下で作るので、表の項目で受ける
 	local onHit = SmashCombatService.onHitHook
-	if onHit then
+	if onHit and not special then -- P2-JOB-001: 必殺技の発はコーチのお題に数えない（Codex 設計レビュー P2「クリアしたのに印なし」）
 		onHit(attacker, victim, gesture)
 	end
 end
@@ -356,7 +395,7 @@ local function opponentsOf(attacker)
 end
 
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
-local function resolveHit(attacker, technique, gesture, combo)
+local function resolveHit(attacker, technique, gesture, combo, special)
 	if not ready(attacker) then
 		return -- 動きの間にモンコンを外していたら当てない
 	end
@@ -371,6 +410,7 @@ local function resolveHit(attacker, technique, gesture, combo)
 	local look = flat(hrp.CFrame.LookVector)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
 	local now = os.clock()
+	local landedAny = false
 	for _, victim in ipairs(opponentsOf(attacker)) do
 		if victim ~= attacker and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
@@ -379,11 +419,22 @@ local function resolveHit(attacker, technique, gesture, combo)
 				local dist = flat(d).Magnitude
 				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
-						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo)
+						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
 						combo = nil -- P2-COMBO-001: 1 回の攻撃で 2 人に当たっても、コンビは 1 回だけ
+						landedAny = true
 					end
 				end
 			end
+		end
+	end
+	-- P2-JOB-001: 手の技が当たったら必殺ゲージ +1（1 回の攻撃で 2 人に当たっても +1。本物のプレイヤーだけ・必殺技の発は数えない・
+	-- ジョブに合った技だけ＝JobBook.fills）
+	if landedAny and J.ENABLED and not special and isRealPlayer(attacker) then
+		local job = jobOf(attacker)
+		local before = charge[attacker] or 0
+		if before < job.charge and JobBook.fills(job, gesture) then
+			charge[attacker] = before + 1
+			sendCharge(attacker)
 		end
 	end
 end
@@ -411,43 +462,125 @@ local function aimAssist(attacker, technique)
 	end
 end
 
--- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。gesture は見た目の技（検証済み・nil なら既定）。戻り値: 受け付けたか
-function SmashCombatService.attack(attacker, technique, gesture)
-	if C.DAMAGE[technique] == nil then
-		return false
-	end
-	if not ready(attacker) then
-		return false
-	end
-	local hrp, humanoid = rootOf(attacker)
-	if not hrp or not humanoid or humanoid.Health <= 0 then
-		return false
-	end
-	local now = os.clock()
-	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] then
-		return false
-	end
+-- 技を 1 つ出す（冷却・状態の確かめは呼ぶ側）。special は必殺技の発ならそのジョブ（P2-JOB-001）
+local function perform(attacker, technique, shown, now, special)
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
-	local shown = gesture or CombatMotionConfig.DEFAULT_GESTURE[technique]
-	-- P2-COMBO-001: 受け付けた技だけを並びに足す（街の戦いは数えない）。この技で終わるコンビを、当たりの確かめまで持っておく
+	-- P2-COMBO-001: 受け付けた技だけを並びに足す（街の戦い・必殺技の発は数えない）。この技で終わるコンビを、当たりの確かめまで持っておく
 	local combo = nil
-	if not streetActive(attacker) then
+	if not special and not streetActive(attacker) then
 		combo = pushCombo(attacker, shown, now)
 	end
 	if attacker.Character then
 		BodyMotion.play(attacker.Character, shown)
 	end
 	task.delay(C.WINDUP[technique], function()
+		if special and specialToken[attacker] ~= special.token then
+			return -- P2-JOB-001: 当たりの確かめまでに、その必殺技が止められた（ふっとばされた・モンコン OFF など）。古い発は当てない
+		end
 		if attacker.Parent or not isRealPlayer(attacker) then
 			-- サンドバッグ（リングの外の設備）は、モンコンを着けていれば技で揺れる（見た目だけ・ゲージや試合には関係しない）
 			if isRealPlayer(attacker) and ready(attacker) then
 				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
 			end
-			resolveHit(attacker, technique, shown, combo)
+			resolveHit(attacker, technique, shown, combo, special)
+		end
+	end)
+end
+
+local function canAct(attacker)
+	if not ready(attacker) then
+		return false
+	end
+	local hrp, humanoid = rootOf(attacker)
+	return hrp ~= nil and humanoid ~= nil and humanoid.Health > 0
+end
+
+-- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。gesture は見た目の技（検証済み・nil なら既定）。戻り値: 受け付けたか
+function SmashCombatService.attack(attacker, technique, gesture)
+	if C.DAMAGE[technique] == nil then
+		return false
+	end
+	if specialRunning[attacker] then
+		return false -- P2-JOB-001: 必殺技を出している最中は、手の攻撃を受け付けない
+	end
+	if not canAct(attacker) then
+		return false
+	end
+	local now = os.clock()
+	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] then
+		return false
+	end
+	perform(attacker, technique, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique], now, nil)
+	return true
+end
+
+-- P2-JOB-001: 必殺技。ゲージが満タンなら 0 にして、ジョブの並びを 1 発ずつ出す（各発は今ある技とまったく同じ道・同じ凍結値）。
+-- 次の発までの待ちは、次に出す技の区分の COOLDOWN（手でいちばん速く押したときと同じ間隔・同じ数え方）。
+-- 途中でモンコンを外した・ふっとばされた・リングアウト・試合の切れ目・退出なら、そこで止める（specialToken が変わる）。戻り値: 受け付けたか
+function SmashCombatService.special(attacker)
+	if not J.ENABLED or not isRealPlayer(attacker) or specialRunning[attacker] then
+		return false
+	end
+	local job = jobOf(attacker)
+	if (charge[attacker] or 0) < job.charge then
+		noticeLimited(attacker, J.TEXT.need_full)
+		return false
+	end
+	if not canAct(attacker) then
+		return false
+	end
+	local first = CombatMotionConfig.CLASS_OF[job.steps[1]]
+	local now = os.clock()
+	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[first] then
+		return false -- 前の技の間隔があいていない（手の技と同じ数え方）
+	end
+	charge[attacker] = 0
+	sendCharge(attacker)
+	stopSpecial(attacker) -- 古い続きが残っていたら止める（番号を進める）
+	local token = specialToken[attacker]
+	local tag = { job = job, token = token } -- 各発に付ける印（どの必殺技の発か）
+	specialRunning[attacker] = true
+	-- 名前は出した子にだけ。光は位置と色だけを全員に（だれか・ジョブの id は送らない）
+	fireEvent(attacker, "specialStart", { job = job.id })
+	local hrp = rootOf(attacker)
+	if hrp then
+		Remotes.CombatEvent:FireAllClients("specialLight", { position = hrp.Position, color = job.color })
+	end
+	task.spawn(function()
+		for i, gesture in ipairs(job.steps) do
+			local technique = CombatMotionConfig.CLASS_OF[gesture]
+			if i > 1 then
+				-- 手の技と同じ数え方: 「次に出す技」の区分の COOLDOWN だけ、前の発からあける（Codex 設計レビュー P1。
+				-- 前の発の間かくで待つと、ジャブのあとのハイキックが 0.35 秒で出て、手では出せない速さになる）
+				task.wait(C.COOLDOWN[technique])
+			end
+			if specialToken[attacker] ~= token or attacker.Parent == nil or not canAct(attacker) then
+				break
+			end
+			perform(attacker, technique, gesture, os.clock(), tag)
+		end
+		if specialToken[attacker] == token then
+			specialRunning[attacker] = nil
 		end
 	end)
 	return true
+end
+
+-- P2-JOB-001: 必殺ゲージを 0 にする（街のモンコンの着け外しなど、外から）
+function SmashCombatService.resetCharge(player)
+	resetCharge(player)
+end
+
+-- 確認用: 必殺ゲージの今の値
+function SmashCombatService.chargeOf(player)
+	return charge[player] or 0
+end
+
+-- 確認用（Studio の確認）: 必殺ゲージを満タンにする。サーバーの外からは呼べない
+function SmashCombatService._fillCharge(player)
+	charge[player] = jobOf(player).charge
+	sendCharge(player)
 end
 
 -- 試合（SmashMatchService）との接続口。試合が無いとき（nil）は、これまでどおり単独で動く
@@ -476,6 +609,7 @@ end
 -- TOWN-002: 街のモンコンを外したとき。街の成績を消し、HUD をジムの成績に戻す（ジムの stats はそのまま）
 function SmashCombatService.clearStreetStats(player)
 	streetStats[player] = nil
+	resetCharge(player) -- P2-JOB-001: 街のモンコンを外したら必殺ゲージも 0
 	sendStats(player)
 end
 
@@ -488,6 +622,7 @@ function SmashCombatService.resetFighter(player)
 	stats[player] = { gauge = 0, stocks = C.STOCKS, bumps = 0, ringouts = 0, landed = {} }
 	lastHitBy[player], onMat[player] = nil, nil
 	clearCombo(player) -- P2-COMBO-001: 試合の切れ目
+	resetCharge(player) -- P2-JOB-001: 試合の切れ目は必殺ゲージも 0
 	sendStats(player)
 end
 
@@ -515,12 +650,14 @@ local function ringOut(victim)
 		notice(credit.attacker, T.notice_ringout_credit)
 		-- P2-FINISH-001: きめ技フラッシュ用に、サーバーが覚えている「当てた技の id」を足すだけ（結果の「見える一げき」と同じ物。
 		-- 受け付けのときに許可リストで確かめた id。見た目だけに使う）。名前・相手がだれかは送らない。ふっとばされた子・見ている子には送らない
-		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts, gesture = credit.gesture })
+		-- P2-JOB-001: 必殺技の発でふっとばしたなら、そのジョブの id も（字を必殺技の名前にする）
+		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts, gesture = credit.gesture, special = credit.special })
 		-- P2-HILITE-001: サーバーが成立させたリングアウトと、そのときの技を試合へ知らせる（結果の画面の定型 1 行に使う）
 		if hooks.onRingout then
 			hooks.onRingout(credit.attacker, victim, credit.gesture)
 		end
 	end
+	resetCharge(victim) -- P2-JOB-001: 自分がリングアウトしたら必殺ゲージは 0
 	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
@@ -607,6 +744,7 @@ local function watchPlayer(player)
 		end
 		if player:GetAttribute("FightReady") ~= true then
 			clearCombo(player) -- P2-COMBO-001: モンコンを外したら、並びを空にする
+			resetCharge(player) -- P2-JOB-001: モンコンを外したら必殺ゲージも 0（街のモンコンの着け外しは StreetFightService が 0 にする）
 		end
 	end)
 	sendStats(player)
@@ -618,6 +756,18 @@ function SmashCombatService.init()
 	end
 
 	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId)
+		-- P2-JOB-001: 必殺技（gesture は受け取らない。並びはサーバーの JobBook が決める）
+		if technique == "special" then
+			if not J.ENABLED then
+				return
+			end
+			if not ready(player) then
+				noticeLimited(player, T.notice_need_ready)
+				return
+			end
+			SmashCombatService.special(player)
+			return
+		end
 		if typeof(technique) ~= "string" or C.DAMAGE[technique] == nil then
 			return -- 許可リスト以外は捨てる
 		end
@@ -651,6 +801,8 @@ function SmashCombatService.init()
 		pendingOut[player] = nil
 		streetStats[player] = nil
 		comboBuf[player] = nil
+		-- P2-JOB-001: 番号を消すと、動いている続きは「番号がちがう」で止まる（attacker.Parent も nil）
+		charge[player], specialRunning[player], specialToken[player] = nil, nil, nil
 	end)
 end
 

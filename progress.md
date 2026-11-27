@@ -20,6 +20,14 @@
 - **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`。Blender: ヤシを前とななめから見た。Studio（Edit・一時的に組み立てて撮影し削除・秋）: `diorama_cameras.json` の百道の 2 つのカメラ・海の上の建物（昼）・浜から海（夜 20:30）。
 - **NOT RUN**: Play（木の道と台を歩く・柵をこえる・海に落ちて上がる）・スマホ実機。
 - **Codex（PR #80・1d0c830）P2**: 曲がったヤシは葉と幹が 1 つのメッシュで、`PROPS.SOLID` に入れると Box の当たりが葉の幅まで広がり、板の道に見えない壁ができる。→ ヤシを `SOLID` から外した（見た目だけ）。Blender につながらなかったので、葉を別のメッシュに分けるのは見送った（分ければ幹だけぶつけられる）。
+## P2-JOB-001 ジョブチェンジと必殺技 — Claude 2026-11-26
+
+> オーナーの依頼「FF5を模倣してジョブチェンジによってそれぞれの必殺技を使えるようにして」。仕組み（ジョブで必殺技が変わる）だけを取り入れ、名前・技・見た目・音はオリジナル。ブランチ `claude/p2-job-001`。設計 `docs/phase2/JOB_CHANGE_DESIGN.md`。
+
+- **変更ファイル**: `src/shared/JobBook.luau`（新）・`src/server/JobService.luau`（新）・`src/client/JobUI.luau`（新）・`SmashCombatService`（必殺ゲージ・"special"・連続の発と中断）・`PlayerData`（版 5・job）・`StreetFightService`（着け外しでゲージ 0）・`SmashHud`（4 つ目のボタン・V）・`FinishFlash`（必殺技の名前・光の玉）・`Config.SMASH.JOB`・`Remotes.SetJob`・SPEC FR-2C.10 と FR-2C.6 の注・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 右上の「ジョブ」で 4 まいのカードが出て、押すとジョブが変わる（モンコン中は変えられない） (2) コーチ練習でジョブに合った技を当てると点（●）がたまり、満タンで技のボタンの上に「必殺 OK！」が出て、押すと必殺技の名前が出て、技の並びが自動で出る (3) 必殺技の途中でふっとばされると止まる (4) 入り直してもジョブが残る (5) スマホで「必殺 OK！」のボタンが押せて、ジャンプボタン・技のボタンと重ならない。
+- **講評**: Grok（伏せた要約）と Codex（設計レビュー・P0 なし・P1 4 つ）。直した内容は設計書の 12 章。Codex のランチャーは ID の書式（最初の区切りは英字だけ）で P2-JOB-001 を受け付けないので、ラベルを PHASE-2-JOB-001 にして Attempt 1 で動かした。
+- **PASS**: check-kids-kanji.py・check-luau-brackets.py・luau-compile（構文）。**NOT RUN**: rojo build（CI）・Studio Play・2〜4 人・スマホ実機。
 
 ## TOWN-009 大濠（柳・ボート・桟橋・ジョギングのコース。place r215）— Claude 2026-11-26
 
