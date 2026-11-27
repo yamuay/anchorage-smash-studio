@@ -19,6 +19,7 @@
 - **place**: r218 として保存（公開はしていない・名前には触っていない）。
 - **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`。Blender: ヤシを前とななめから見た。Studio（Edit・一時的に組み立てて撮影し削除・秋）: `diorama_cameras.json` の百道の 2 つのカメラ・海の上の建物（昼）・浜から海（夜 20:30）。
 - **NOT RUN**: Play（木の道と台を歩く・柵をこえる・海に落ちて上がる）・スマホ実機。
+- **Codex（PR #80・1d0c830）P2**: 曲がったヤシは葉と幹が 1 つのメッシュで、`PROPS.SOLID` に入れると Box の当たりが葉の幅まで広がり、板の道に見えない壁ができる。→ ヤシを `SOLID` から外した（見た目だけ）。Blender につながらなかったので、葉を別のメッシュに分けるのは見送った（分ければ幹だけぶつけられる）。
 
 ## TOWN-009 大濠（柳・ボート・桟橋・ジョギングのコース。place r215）— Claude 2026-11-26
 
