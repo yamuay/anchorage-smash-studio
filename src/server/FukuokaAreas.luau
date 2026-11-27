@@ -115,6 +115,66 @@ local function nakasuYatai(K, parent, text)
 	end
 end
 
+-- TOWN-009 百道: 浜のうしろの木の板の道・浜のねいす・海の上の建物（浜から木の道でわたる台と、白い壁と青い屋根）。
+-- 実物の「海の上に建つ建物」をもとに、自分で簡単な形に作った（名前・ロゴ・字なし）。コードの部品だけ（アップロードなし・メッシュの街でも残す keep）。
+-- Grok の講評（2026-11-26・仮説）を受けて: 木の道は 2 人ぶんの幅（4）・まわりに低い柵（ジャンプでこえられる 1.0）・出口は浜へもどる木の道 1 つ。
+-- 落ちても水は浅く（深さ 1.4）、ジャンプで上がれる（FukuokaTown の WATER_TOP）
+local function momochiSeaside(K, parent)
+	local wood, rail = rgb(190, 150, 110), rgb(236, 236, 232)
+	local walk = { keep = true, mat = Enum.Material.WoodPlanks }
+	local deco = { collide = false, keep = true }
+	-- 浜のうしろの板の道（見た目だけ・砂のすぐ上）
+	K.box(parent, "Boardwalk", 84, 188, 0.07, 0.12, 11.4, 14, wood, { collide = false, keep = true, mat = Enum.Material.WoodPlanks })
+	-- 浜のねいす（パラソルのとなり・頭は浜の奥＝+z）
+	for i, p in ipairs({ { 100, 4 }, { 116, 5 }, { 142, 4 }, { 160, 5 }, { 176, 4 } }) do
+		local x, z = p[1] + 1.9, p[2] + 0.4
+		K.box(parent, "Lounger_Frame" .. i, x - 0.5, x + 0.5, 0.07, 0.42, z - 1.1, z + 0.5, rail, deco)
+		K.box(parent, "Lounger_Mat" .. i, x - 0.45, x + 0.45, 0.42, 0.5, z - 1.05, z + 0.45, rgb(70, 150, 210), deco)
+		K.plank(parent, "Lounger_Back" .. i, { x, 0.5, z + 0.45 }, { x, 1.25, z + 1.15 }, 0.9, 0.1, rgb(70, 150, 210), deco)
+	end
+	-- 海の上の建物: 浜から木の道（x 164〜168・z 1 → -4）・台（x 158〜174・z -10.4〜-4）。上を歩ける
+	K.box(parent, "SeaWalk", 164, 168, -0.3, 0.45, -4, 1.2, wood, walk)
+	K.box(parent, "SeaDeck", 158, 174, -0.3, 0.45, -10.4, -4, wood, walk)
+	for _, p in ipairs({ { 158.4, -10 }, { 173.6, -10 }, { 158.4, -4.4 }, { 173.6, -4.4 }, { 164.3, -1.5 }, { 167.7, -1.5 } }) do
+		K.cyl(parent, "SeaDeck_Post", p[1], p[2], -2.2, -0.3, 0.4, rgb(120, 90, 64), deco)
+	end
+	-- 低い柵（ジャンプでこえられる・当たりあり）。浜へもどる木の道の口（x 164〜168・z -4）は開ける
+	-- 当たりは見えない箱（高さ 1.0）。見た目は手すり 2 本と柱（壁に見えないように）
+	local function fence(name, x0, x1, z0, z1)
+		local hit = K.box(parent, name, x0, x1, 0.45, 1.45, z0, z1, rail, { keep = true })
+		if hit then
+			hit.Transparency = 1
+		end
+		K.box(parent, name .. "_Top", x0, x1, 1.3, 1.42, z0, z1, rail, deco)
+		K.box(parent, name .. "_Mid", x0, x1, 0.86, 0.94, z0, z1, rail, deco)
+		local alongX = (x1 - x0) > (z1 - z0)
+		local len = alongX and (x1 - x0) or (z1 - z0)
+		local n = math.max(1, math.floor(len / 2))
+		for k = 0, n do
+			local t = k / n
+			local px = alongX and (x0 + (x1 - x0) * t) or (x0 + x1) / 2
+			local pz = alongX and (z0 + z1) / 2 or (z0 + (z1 - z0) * t)
+			K.box(parent, name .. "_Post", px - 0.08, px + 0.08, 0.45, 1.42, pz - 0.08, pz + 0.08, rail, deco)
+		end
+	end
+	fence("SeaFence_S", 158, 174, -10.4, -10.2)
+	fence("SeaFence_W", 158, 158.2, -10.4, -4)
+	fence("SeaFence_E", 173.8, 174, -10.4, -4)
+	fence("SeaFence_NW", 158, 164, -4.2, -4)
+	fence("SeaFence_NE", 168, 174, -4.2, -4)
+	fence("SeaWalk_FenceW", 163.8, 164, -4, 0.5)
+	fence("SeaWalk_FenceE", 168, 168.2, -4, 0.5)
+	-- 白い壁と青い屋根の建物（当たりあり）・小さな塔・浜の側の戸
+	K.box(parent, "SeaHouse", 162.5, 169.5, 0.45, 3.6, -9.4, -5.4, rgb(248, 248, 244), { keep = true, shadow = true })
+	K.gable(parent, "SeaHouse_Roof", 166, -7.4, 3.6, 7.6, 4.8, 1.2, rgb(70, 120, 190), "x", { keep = true })
+	K.box(parent, "SeaHouse_Tower", 167.2, 169, 3.6, 5.6, -8.3, -6.5, rgb(248, 248, 244), { keep = true })
+	K.gable(parent, "SeaHouse_TowerRoof", 168.1, -7.4, 5.6, 2.2, 2.2, 1.1, rgb(70, 120, 190), "z", { keep = true })
+	K.box(parent, "SeaHouse_Door", 165, 167, 0.45, 2.5, -5.42, -5.36, rgb(150, 110, 76), deco)
+	for _, x in ipairs({ 163.4, 168.6 }) do
+		K.box(parent, "SeaHouse_Window", x - 0.5, x + 0.5, 1.4, 2.6, -5.42, -5.36, rgb(110, 160, 200), deco)
+	end
+end
+
 -- 三角柱（上から見て二等辺三角形。とがった先が海＝扉の側を向く）。WedgePart 2 つ
 local function triPrism(K, parent, name, x, z, y0, y1, half, depth, color, o)
 	local h, ym = y1 - y0, (y0 + y1) / 2
@@ -336,6 +396,7 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 		K.palm(parent, x, 8, rng:NextNumber(5.5, 7))
 	end
 	K.signPost(parent, "Sign_Momochi", 118, 15, 9, 1.8, 5.5, text.momochi)
+	momochiSeaside(K, parent)
 	-- 百道のオフィス街（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ。タワー・博物館・ドームは自分で作る）
 	for _, q in ipairs(Plateau.momochi.boxes) do
 		K.box(parent, "Plateau_" .. q.id, q.x0, q.x1, 0, q.h, q.z0, q.z1, rgb(214, 218, 224), { shadow = q.h >= 12 })

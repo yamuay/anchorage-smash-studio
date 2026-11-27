@@ -219,10 +219,54 @@ def prop_boat_row():
     return [m]
 
 
+def prop_palm_b():
+    """少し曲がったヤシ（TOWN-009 百道。浜のうしろの板の道ぞい）。見た目だけ（葉と幹が 1 つのメッシュなので、PROPS.SOLID に入れると
+    Box の当たりが葉の幅まで広がる＝Codex の指摘 PR #80。幹だけぶつけるなら、葉を別のメッシュに分けてから）。葉は一年中緑（季節の色はかけない）。
+    葉の下のはしは高さ約 5.2（頭にかからない）"""
+    m = P("Prop_palm_b")
+    bark, leaf = (170, 140, 100), (70, 160, 90)
+    pts = [(0, 0.0, 0), (0.12, 1.6, 0.05), (0.35, 3.2, 0.1), (0.7, 4.7, 0.15), (1.1, 5.9, 0.2)]
+    for i in range(len(pts) - 1):
+        rod(m, pts[i], pts[i + 1], 0.2 - 0.025 * i, bark, seg=6)
+    top = pts[-1]
+    import math as _m
+    for k in range(7):  # たれた葉（細長い板・両面）
+        a = 2 * _m.pi * k / 7 + 0.3
+        ca, sa = _m.cos(a), _m.sin(a)
+        tx, tz = -sa, ca
+        tip = (top[0] + ca * 2.3, top[1] - 0.75, top[2] + sa * 2.3)
+        mid = (top[0] + ca * 1.2, top[1] + 0.15, top[2] + sa * 1.2)
+        w = 0.32
+        quad = [(top[0] - tx * 0.08, top[1], top[2] - tz * 0.08), (top[0] + tx * 0.08, top[1], top[2] + tz * 0.08),
+                (mid[0] + tx * w, mid[1], mid[2] + tz * w), (mid[0] - tx * w, mid[1], mid[2] - tz * w)]
+        quad2 = [(mid[0] - tx * w, mid[1], mid[2] - tz * w), (mid[0] + tx * w, mid[1], mid[2] + tz * w), (tip[0], tip[1], tip[2]), (tip[0] - tx * 0.02, tip[1], tip[2] - tz * 0.02)]
+        for q in (quad, quad2):
+            m.poly(q, leaf, (0, 1, 0))
+            m.poly(q, shade(leaf, 0.8), (0, -1, 0))
+    sphere(m, top[0], top[1] - 0.15, top[2], 0.28, 0.25, 0.28, (120, 96, 60), seg=6, rings=3)  # 実
+    return [m]
+
+
+def prop_moon_band():
+    """夜の海に映る月の光の帯（TOWN-009 百道・Night_ だけ・昼は見えない）。前（-z）が沖。水面（-0.8）のすぐ上。青白い色は NightColor"""
+    m = P("Night_Prop_moon_band")
+    import random as _r
+    rnd = _r.Random(3)
+    z = -5.0
+    while z < 5.0:
+        w = 0.45 + rnd.uniform(-0.2, 0.25)
+        x = rnd.uniform(-0.5, 0.5)
+        l = rnd.uniform(0.5, 1.1)
+        m.poly([(x - w, -0.62, z), (x + w, -0.62, z), (x + w * 0.7, -0.62, z + l), (x - w * 0.7, -0.62, z + l)], (255, 255, 255), (0, 1, 0))
+        z += l + rnd.uniform(0.25, 0.6)
+    return [m]
+
+
 BUILD = [("tree_a", lambda: prop_tree("tree_a")), ("tree_b", lambda: prop_tree("tree_b")), ("tree_c", lambda: prop_tree("tree_c")),
          ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole),
          ("yatai_a", lambda: prop_yatai("yatai_a")), ("yatai_b", lambda: prop_yatai("yatai_b")), ("rail_river", prop_rail_river), ("river_glow", prop_river_glow),
-         ("willow", prop_willow), ("boat_row", prop_boat_row)]
+         ("willow", prop_willow), ("boat_row", prop_boat_row),
+         ("palm_b", prop_palm_b), ("moon_band", prop_moon_band)]
 
 
 def run():

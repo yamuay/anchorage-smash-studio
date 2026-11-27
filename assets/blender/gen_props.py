@@ -22,7 +22,7 @@ from shapely.ops import unary_union
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.normpath(os.path.join(ROOT, "..", "design"))
 LAYOUT = os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownPropsLayout.json"))
-KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row"]
+KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band"]
 META = os.path.join(DESIGN, "town_props_meta.json")  # 種類ごとの三角形の数（assets/blender/build_town_props.py が書く）
 LIMIT_TRIS = 60000  # 置いた物の三角形の合計の上限（計画 §3）
 # 種類ごとの大きさ（街は小さな模型だが、キャラクターがさわる物はキャラクター（背の高さ 約 5）に合う大きさにする。屋台・街灯と同じ考え）
@@ -80,6 +80,22 @@ def ohori():
         out.append(["willow", x, z, float((i * 47) % 360), round(0.92 + 0.06 * (i % 3), 2)])
     for x, z, yaw in OHORI_BOATS:
         out.append(["boat_row", x, z, yaw, 1])
+    return out
+
+
+# 百道（TOWN-009 百道）: 浜の砂 = 街の x 84〜188・z 0〜14（海へ下る砂の坂は z 0〜-10・見えない壁 z -11）。
+# 実物: 長い砂浜とヤシ・浜のうしろの木の板の道・海の上に建つ建物（浜から木の道でわたる）。
+# Grok の講評（2026-11-26・仮説）: 同じヤシが同じ間かくだとコピーに見える／砂のまん中は空け、はしに足場／夜は海に月の光の帯（中洲のだいだいと見分ける）。
+MOMOCHI_PALMS = [(88.0, 12.9), (99.0, 13.1), (111.0, 12.7), (127.0, 13.0), (137.5, 12.8), (146.0, 13.2), (157.0, 12.9), (175.0, 13.0), (183.5, 12.7)]
+MOMOCHI_MOON = [(140.0, -5.2), (147.0, -6.0)]  # 夜だけの月の光の帯（沖の向き = -z）
+
+
+def momochi():
+    out = []
+    for i, (x, z) in enumerate(MOMOCHI_PALMS):  # 向きと大きさを 1 本ずつ変える（コピーに見えないように）
+        out.append(["palm_b", x, z, float((i * 83 + 20) % 360), round(0.9 + 0.08 * ((i * 5) % 4), 2)])
+    for x, z in MOMOCHI_MOON:
+        out.append(["moon_band", x, z, 0.0, 1])
     return out
 
 
@@ -183,6 +199,9 @@ def preview(area, rows):
         return ((x - x0) * s, H - (z - z0) * s)
     if area == "nakasu":  # 那珂川（x -62〜-50）
         d.rectangle([P(-62, z1)[0], 0, P(-50, z1)[0], H], fill=(70, 130, 190))
+    if area == "momochi":  # 浜の砂（x 84〜188・z 0〜14）
+        a, b = P(84, 14), P(188, 0)
+        d.rectangle([a[0], a[1], b[0], b[1]], fill=(200, 186, 140))
     if area == "ohori":  # 大濠の池（x 96〜168・z 72〜128）
         a, b = P(96, 128), P(168, 72)
         d.rectangle([a[0], a[1], b[0], b[1]], fill=(70, 150, 150))
@@ -192,7 +211,7 @@ def preview(area, rows):
         d.polygon([P(p[0], p[1]) for p in t], fill=(80, 84, 92))
     col = {"tree_a": (70, 170, 80), "tree_b": (50, 140, 70), "tree_c": (110, 190, 90), "vending": (230, 60, 60), "bicycle": (240, 200, 60),
            "busstop": (60, 140, 230), "guardrail": (250, 250, 250), "manhole": (40, 40, 40),
-           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230)}
+           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230), "palm_b": (70, 160, 90), "moon_band": (200, 220, 255)}
     for r in rows:
         x, y = P(r[1], r[2])
         rr = 3 if r[0] in ("guardrail", "manhole", "rail_river", "river_glow") else 5
@@ -201,7 +220,7 @@ def preview(area, rows):
 
 
 def main(area):
-    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori}[area]()
+    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori, "momochi": momochi}[area]()
     for r in rows:
         r[4] = round(r[4] * KIND_SCALE.get(r[0], 1.0), 2)
     layout = json.load(open(LAYOUT, encoding="utf-8")) if os.path.exists(LAYOUT) else {}
