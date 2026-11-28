@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
+local BodyMotion = require(script.Parent.BodyMotion) -- P2-BOW-001: 始まりのグローブタッチと終わりの礼（見た目だけ）
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
 
@@ -380,6 +381,24 @@ local function checkRematch()
 	end
 end
 
+-- P2-BOW-001: 試合の作法の動きを、出ている子（本物のプレイヤー）全員に出す。faceCenter なら先にリングの中心を向く。見た目だけ
+local function ceremony(motion, faceCenter)
+	local CE = Config.SMASH.CEREMONY
+	if not CE.ENABLED or typeof(motion) ~= "string" then
+		return
+	end
+	local center = faceCenter and Arena.ringCenter() or nil
+	for player in pairs(participants) do
+		-- 技を出した直後（当たりの判定を待っている）・必殺技の最中の子は、向きも動きも変えない（当たりは変えない＝FR-2C.13。Codex PR #84 P2）
+		if typeof(player) == "Instance" and player.Parent and player.Character and not eliminated[player.UserId] and not SmashCombatService.isBusy(player, CE.BUSY_SECONDS) then
+			if center then
+				BodyMotion.faceToward(player.Character, center)
+			end
+			BodyMotion.play(player.Character, motion)
+		end
+	end
+end
+
 local function finish(token)
 	if token ~= runToken or phase ~= "running" then
 		return
@@ -394,6 +413,13 @@ local function finish(token)
 	local okCoach, errCoach = pcall(removeCoach)
 	if not okCoach then
 		warn("[SmashMatchService] コーチの片づけに失敗: " .. tostring(errCoach))
+	end
+	-- P2-BOW-001: 終わったら全員で礼（練習でないときだけ。観戦席の子は出さない）。結果の画面と同時（待たせない）
+	if not wasPractice then
+		local okBow, errBow = pcall(ceremony, Config.SMASH.CEREMONY.END_MOTION, false)
+		if not okBow then
+			warn("[SmashMatchService] 終わりの礼に失敗: " .. tostring(errBow))
+		end
 	end
 	local okRank, list = pcall(ranking)
 	if not okRank then
@@ -565,6 +591,14 @@ function SmashMatchService._start(practice)
 		task.delay(0.5, notice, player, practice and T.practice_start or T.match_start)
 	end
 	FightReadyService.refresh()
+	-- P2-BOW-001: 対戦の始まりに、全員がリングの中心を向いてグローブタッチ（見た目だけ・技は止めない）
+	if not practice then
+		task.delay(Config.SMASH.CEREMONY.START_DELAY, function()
+			if token == runToken and phase == "running" then
+				ceremony(Config.SMASH.CEREMONY.START_MOTION, true)
+			end
+		end)
+	end
 	-- 時間の見張りを先に始める（コーチの用意で待っても、例外が出ても、試合は必ず終わる）
 	task.spawn(function()
 		while token == runToken and phase == "running" do

@@ -21,6 +21,16 @@
 - **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
 - **NOT RUN**: Studio Play・スマホ実機（クラウドに Studio が無い）。
 
+## P2-BOW-001 試合の作法（始まりのグローブタッチ・終わりの礼）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 D。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評どおり、勝った子だけのポーズは入れず、全員の作法だけにした。ブランチ `claude/p2-bow-001`。
+
+- **変更ファイル**: `src/server/SmashMatchService.luau`（始まりと終わりに動きを出す）・`src/client/CombatMotionSpecs.luau`（gloveTouch の動き）・`src/shared/CombatMotionConfig.luau`（CEREMONY）・`scripts/gen-animation-models.py`（アップロード用の一覧に gloveTouch）・`Config.SMASH.CEREMONY`・SPEC FR-2C.13・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) Local Server 2 人で試合が始まると、2 人ともリングの中心を向いてグローブタッチ (2) その間も技が出せる・タイマーは今までどおり (3) 試合が終わると、結果の画面と同時に 2 人とも礼 (4) コーチとの練習では出ない (5) 観戦席の子は礼をしない。
+- **残り**: gloveTouch の動きのアップロード（`python scripts/gen-animation-models.py` → Studio MCP でアップロード → `CombatMotionConfig.ANIMATION_IDS.gloveTouch`）。オーナーの承認が要るので、この PR ではしていない。アップロードまでは公開環境で動かない（礼はアップロードずみなので動く）。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・Local Server 2 人（クラウドに Studio が無い）。
+
 ## P2-GUARD-001 守り（ガード）とコーチの 1 行 — Claude 2026-11-28
 
 > 次のフェーズ案 A（人気格闘ゲームの「守り」の仕組みだけを取り入れ、名前・見た目はオリジナル。Grok の講評で「有名な丸いシールドに似る」と言われたので、本物のキックボクシングの両手を上げるガードにした）。オーナー 2026-11-28「守りもおすすめで進めて」。ブランチ `claude/p2-guard-001`。
