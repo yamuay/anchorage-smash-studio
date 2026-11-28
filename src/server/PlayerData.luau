@@ -2,6 +2,7 @@
 -- P2-COMBO-001（2026-11-24）: 版を 3 にして、当てたことのあるコンビの印（combos）を足した（重ね方は landed と同じ「合わせた集合」）。
 -- TOWN-004（2026-11-24）: 版を 4 にして、聞いたことのある街のかけ声の印（calls・[地区の id] = true）を足した（重ね方は同じ「合わせた集合」）。
 -- P2-JOB-001（2026-11-26）: 版を 5 にして、えらんだジョブ（job・JobBook の id 1 つ）を足した（重ね方は装備と同じ「この回の選択」）。
+-- P2-TRIAL-001（2026-11-28）: 版を 6 にして、できたチャレンジ戦の印（trials・[チャレンジの id] = true）を足した（重ね方は calls と同じ「合わせた集合」）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -14,6 +15,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config) -- P2-TRIAL-001（チャレンジ戦の id の表）
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
@@ -25,7 +27,7 @@ local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 5 -- 5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
+local VERSION = 6 -- 6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -74,6 +76,7 @@ local function defaults()
 		landed = {}, -- [技の id] = true（当てたことのある技。CombatMotionConfig.CLASS_OF の id だけ）
 		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ。P2-COMBO-001）
 		calls = {}, -- [地区の id] = true（聞いたことのある街のかけ声。TownDistricts の id だけ。TOWN-004）
+		trials = {}, -- [チャレンジの id] = true（できたチャレンジ戦。Config.SMASH.TRIAL.LIST の id だけ。P2-TRIAL-001）
 		job = JobBook.DEFAULT, -- えらんだジョブ（JobBook の id だけ。P2-JOB-001）
 		jobAt = 0, -- ジョブをえらんだ時刻（os.time・秒）。保存のとき、これより古い選択では上書きしない（Codex PR #81 P2）
 	}
@@ -105,6 +108,24 @@ local function cleanLanded(value)
 	if type(value) == "table" then
 		for id in pairs(CombatMotionConfig.CLASS_OF) do
 			if value[id] == true then
+				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+-- P2-TRIAL-001: チャレンジ戦の id か（"none" は印にしない）
+local function isTrial(id)
+	local T = Config.SMASH.TRIAL
+	return type(id) == "string" and id ~= "none" and T ~= nil and table.find(T.LIST, id) ~= nil
+end
+
+local function cleanTrials(value)
+	local out = {}
+	if type(value) == "table" then
+		for _, id in ipairs(Config.SMASH.TRIAL.LIST) do
+			if isTrial(id) and value[id] == true then
 				out[id] = true
 			end
 		end
@@ -175,6 +196,7 @@ local function load(player)
 			profile.landed = cleanLanded(data.landed)
 			profile.combos = ComboBook.clean(data.combos)
 			profile.calls = TownDistricts.clean(data.calls)
+			profile.trials = cleanTrials(data.trials) -- P2-TRIAL-001
 			profile.job = JobBook.clean(data.job) -- P2-JOB-001: 知らない値・こわれた値は はじめのジョブ
 			profile.jobAt = cleanJobAt(data.jobAt)
 		end
@@ -281,6 +303,30 @@ function PlayerData.addCall(player, id)
 	touch(player)
 	PlayerData.sync(player) -- ノートを新しくする
 	return true
+end
+
+-- P2-TRIAL-001: できたチャレンジ戦の印をつける（呼ぶのは SmashMatchService。id は表にあるものだけ）。
+-- 戻り値: はじめてついたら true。保存データを読めなかった回はつけない。DataStore にはここで書かない（いまの保存の流れに乗る）
+function PlayerData.addTrial(player, id)
+	local p = profiles[player]
+	if not p or not canSave[player] or unavailable or not isTrial(id) or p.trials[id] == true then
+		return false
+	end
+	p.trials[id] = true
+	touch(player)
+	return true
+end
+
+-- P2-TRIAL-001: できたチャレンジ戦の印の写し（本人の練習の板に ✓ を出すため）。保存データが無い人は空
+function PlayerData.trials(player)
+	local p = profiles[player]
+	local out = {}
+	if p then
+		for id in pairs(p.trials) do
+			out[id] = true
+		end
+	end
+	return out
 end
 
 function PlayerData.sync(player)
@@ -411,9 +457,14 @@ local function copyForSave(p)
 	for id in pairs(p.calls) do
 		calls[id] = true
 	end
+	local trials = {}
+	for id in pairs(p.trials) do
+		trials[id] = true
+	end
 	return {
 		combos = combos,
 		calls = calls,
+		trials = trials, -- P2-TRIAL-001
 		clears = p.clears,
 		introSeen = p.introSeen,
 		loadout = loadout,
@@ -471,6 +522,19 @@ local function merge(old, snap)
 		calls[id] = true
 	end
 	out.calls = calls
+	-- P2-TRIAL-001: チャレンジ戦の印も「合わせた集合」（同じ考え。この版の表に無い id も残す）
+	local trials = {}
+	if type(out.trials) == "table" then
+		for id, v in pairs(out.trials) do
+			if type(id) == "string" and #id <= 40 and v == true then
+				trials[id] = true
+			end
+		end
+	end
+	for id in pairs(snap.trials) do
+		trials[id] = true
+	end
+	out.trials = trials
 	-- P2-JOB-001: ジョブは、この回でえらび直したときだけ書く（えらび直していない回は、保存の表の値を残す）。
 	-- 書くのは表にある id だけ（setJob で確かめ済み）
 	-- 保存の表に、もっと新しい時刻の選択（ほかのサーバーで入り直してえらんだ物）があれば、古い選択では上書きしない

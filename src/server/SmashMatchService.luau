@@ -38,7 +38,8 @@ local coach, coachRoot = nil, nil -- コーチダミー（練習のあいだだ�
 local practiceMode = false -- 今の試合が、コーチとの練習か
 -- P2-TRAIN-001: れんしゅうの設定（練習のあいだだけ。保存しない）
 local TR = Config.SMASH.TRAIN
-local train = nil -- { player = Player, move = "stand" | "walk" | "jump", gauge = 0 | 50 | 100 }
+local TL = Config.SMASH.TRIAL -- P2-TRIAL-001
+local train = nil -- { player = Player, move = "stand" | "walk" | "jump", gauge = 0 | 50 | 100, trial = TL.LIST の id, used = { punch, kick }, cleared = { [id] = true } }
 local lastTrainSet = {} -- [player] = os.clock()（連打の制限）
 -- P2-CHEER-001: おうえん（部屋で 1 つの大きさ。だれのおうえんかは覚えない・送らない）
 local CH = Config.SMASH.CHEER
@@ -189,7 +190,10 @@ end
 local function sendTrain(player, on)
 	if typeof(player) == "Instance" and player.Parent then
 		if on and train then
-			Remotes.CombatEvent:FireClient(player, "train", { on = true, move = train.move, gauge = train.gauge })
+			-- P2-TRIAL-001: えらんでいるチャレンジと、できた印（本人の保存の印だけ）も送る
+			local trial = TL and TL.ENABLED and train.trial or nil
+			local done = trial and PlayerData.trials(player) or nil
+			Remotes.CombatEvent:FireClient(player, "train", { on = true, move = train.move, gauge = train.gauge, trial = trial, done = done })
 		else
 			Remotes.CombatEvent:FireClient(player, "train", { on = false })
 		end
@@ -225,7 +229,7 @@ local function spawnCoach(token)
 	-- P2-TRAIN-001: れんしゅうの設定（初めは今までどおり「立つ・ゲージ 0」）。1 人の練習の子にだけ板を出す
 	local trainee = humansReady()[1]
 	if TR.ENABLED and typeof(trainee) == "Instance" then
-		train = { player = trainee, move = TR.MOVES[1], gauge = TR.GAUGES[1] }
+		train = { player = trainee, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", used = {}, cleared = {} }
 		sendTrain(trainee, true)
 	end
 	-- 立ち位置へ戻る・いちばん近い人のほうを向く（動かすのはふっとんでいないときだけ）
@@ -964,8 +968,32 @@ function SmashMatchService.init()
 	SmashCombatService.setHooks({
 		-- ストック 0: 観戦席へ（試合のあいだ。終わったら出現場所へ戻す）
 		-- P2-HILITE-001: 試合のあいだのリングアウトだけ覚える（結果の画面のあいだの手合わせは数えない）
-		onRingout = function(attacker, victim, gesture)
+		onRingout = function(attacker, victim, gesture, special)
 			lastRingoutAt = os.clock() -- P2-CHEER-001
+			-- P2-TRIAL-001: 練習の子がコーチをリングアウトさせた。えらんでいるチャレンジの条件を見る（サーバーが覚えた当たりだけで決める）
+			local tt = train
+			if tt and TL and TL.ENABLED and practiceMode and phase == "running" and attacker == tt.player and CoachDummy.isCoach(victim) then
+				local class = typeof(gesture) == "string" and CombatMotionConfig.CLASS_OF[gesture] or nil
+				local ok = false
+				if tt.trial == "kick" then
+					ok = special == nil and class ~= nil and class ~= "jab" and not tt.used.punch and not tt.used.special
+				elseif tt.trial == "punch" then
+					ok = special == nil and class == "jab" and not tt.used.kick and not tt.used.special
+				elseif tt.trial == "special" then
+					ok = special ~= nil
+				elseif tt.trial == "jump" then
+					ok = tt.move == "jump"
+				end
+				tt.used = {}
+				if ok and not tt.cleared[tt.trial] then
+					tt.cleared[tt.trial] = true -- 1 回の練習で同じ「クリア」は 1 回だけ出す
+					notice(attacker, TL.TEXT.clear)
+					PlayerData.addTrial(attacker, tt.trial)
+					sendTrain(attacker, true)
+				end
+			elseif tt and CoachDummy.isCoach(victim) then
+				tt.used = {}
+			end
 			if phase == "running" and typeof(gesture) == "string" then
 				finisher = { attacker = attacker, victim = victim, gesture = gesture }
 			end
@@ -1051,7 +1079,7 @@ function SmashMatchService.init()
 	end)
 
 	Remotes.TrainSet.OnServerEvent:Connect(function(player, key)
-		if not TR.ENABLED or (key ~= "move" and key ~= "gauge") then
+		if not TR.ENABLED or (key ~= "move" and key ~= "gauge" and key ~= "trial") then
 			return
 		end
 		local t = train
@@ -1063,6 +1091,24 @@ function SmashMatchService.init()
 			return
 		end
 		lastTrainSet[player] = now
+		-- P2-TRIAL-001: チャレンジを 1 つ進める。「とぶコーチ」になったらコーチの動きもジャンプにする
+		if key == "trial" then
+			if not (TL and TL.ENABLED) then
+				return
+			end
+			local list = TL.LIST
+			t.trial = list[((table.find(list, t.trial) or 0) % #list) + 1]
+			-- 当てた記録（used）は消さない。コーチがリングアウトするまで持つ（目標を一周させて、まざった技の記録を消せないように。Codex PR #91 P2）
+			if t.trial == "jump" then
+				t.move = "jump"
+			end
+			local goal = TL.TEXT.goal[t.trial]
+			if goal then
+				notice(player, goal)
+			end
+			sendTrain(player, true)
+			return
+		end
 		local list = key == "move" and TR.MOVES or TR.GAUGES
 		local current = key == "move" and t.move or t.gauge
 		local nextValue = list[((table.find(list, current) or 0) % #list) + 1]
@@ -1079,6 +1125,21 @@ function SmashMatchService.init()
 	-- （結果の画面で「もういちど」をえらんだ子どうしの打ち合いは数えない。Codex PR #55 P2）
 	SmashCombatService.canCountComboHook = function(attacker)
 		return phase == "running" and participants[attacker] == true
+	end
+	-- P2-TRIAL-001: 練習の子がコーチに当てた技の区分を覚える（コーチがリングアウトするまで。「キックだけ」「パンチだけ」の判定）。
+	-- 必殺技の発もふくめて数える（必殺技を 1 回でも当てたら「だけ」にはならない。Codex PR #91 P2）
+	SmashCombatService.onAnyHitHook = function(attacker, victim, gesture, isSpecial)
+		local tt = train
+		if tt and practiceMode and phase == "running" and attacker == tt.player and CoachDummy.isCoach(victim) then
+			local class = CombatMotionConfig.CLASS_OF[gesture]
+			if isSpecial then
+				tt.used.special = true
+			elseif class == "jab" then
+				tt.used.punch = true
+			elseif class then
+				tt.used.kick = true
+			end
+		end
 	end
 	SmashCombatService.onHitHook = function(attacker, victim, gesture)
 		local c = challenge
