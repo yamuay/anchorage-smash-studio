@@ -438,7 +438,8 @@ end
 -- 場所と「はじかれたか」だけを全員に送る（だれか・名前は送らない）
 local function blockHit(attacker, victim, technique, victimPos)
 	local now = os.clock()
-	immuneUntil[victim] = now + C.HIT_IMMUNE
+	-- 止めたときは、当たったときの「少しの間 当たらない」（immuneUntil）を付けない。
+	-- 付けると、3〜4 人の試合で、別の子の後ろ・横からの技まで止まってしまう（Codex PR #85 P2。後ろ・横からはふせげない＝FR-2C.14）
 	local broken = technique == "smashKick"
 	if broken then
 		endGuard(victim)

@@ -276,7 +276,8 @@ local function specialAttack()
 end
 
 -- P2-GUARD-001: ガードの意図を送る（おしている間 true・はなしたら false）。真実はサーバー。
--- おしたときは毎回送る（はじかれた直後などでサーバーが受けなかったら、おし直せばまた送れる）。はなしたときは、おしていたときだけ送る
+-- おしたときは毎回送る（はじかれた直後などでサーバーが受けなかったら、おし直せばまた送れる）。はなしたときは、おしていたときだけ送る。
+-- guardHeld は「指・キーがおしているか」だけ。サーバーがといた知らせ（属性）では変えない（Codex PR #85 P2: 知らせのおくれで、はなしたことが送られずガードが残る）
 local function setGuard(on)
 	if not G.ENABLED then
 		return
@@ -411,11 +412,6 @@ function SmashHud.init()
 	UserInputService.InputEnded:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.G then
 			setGuard(false) -- P2-GUARD-001: キーをはなしたら、とく（入力欄の上でも、はなしたことは送る）
-		end
-	end)
-	player:GetAttributeChangedSignal("Guarding"):Connect(function()
-		if player:GetAttribute("Guarding") ~= true then
-			guardHeld = false -- サーバーがといた（技を出した・はじかれた・ふっとんだ）。次におしたら、また送る
 		end
 	end)
 	CombatMotion.bindClick(function()
