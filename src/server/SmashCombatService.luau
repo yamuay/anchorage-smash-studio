@@ -571,6 +571,12 @@ local function aimAssist(attacker, technique)
 end
 
 -- 技を 1 つ出す（冷却・状態の確かめは呼ぶ側）。special は必殺技の発ならそのジョブ（P2-JOB-001）
+-- P2-RALLY-001: 技をふったとき（当たりの確かめと同じ時）に呼ぶ関数（街のラリーのボール）。人への当たりとは関係しない
+local swingListeners = {}
+function SmashCombatService.onSwing(fn)
+	table.insert(swingListeners, fn)
+end
+
 local function perform(attacker, technique, shown, now, special)
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
@@ -592,6 +598,11 @@ local function perform(attacker, technique, shown, now, special)
 				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
 			end
 			resolveHit(attacker, technique, shown, combo, special)
+			if isRealPlayer(attacker) then
+				for _, fn in ipairs(swingListeners) do
+					task.spawn(fn, attacker, technique) -- P2-RALLY-001
+				end
+			end
 		end
 	end)
 end
