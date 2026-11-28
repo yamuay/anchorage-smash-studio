@@ -593,12 +593,15 @@ function SmashCombatService.onSwing(fn)
 	table.insert(swingListeners, fn)
 end
 
-local function perform(attacker, technique, shown, now, special)
+local function perform(attacker, technique, shown, now, special, easy)
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
 	-- P2-COMBO-001: 受け付けた技だけを並びに足す（街の戦い・必殺技の発は数えない）。この技で終わるコンビを、当たりの確かめまで持っておく
+	-- P2-EASY-001: かんたん操作の技も数えない（並びを空にする。ふだんのボタンとまぜてコンビにならないように）
 	local combo = nil
-	if not special and not streetActive(attacker) then
+	if easy then
+		clearCombo(attacker)
+	elseif not special and not streetActive(attacker) then
 		combo = pushCombo(attacker, shown, now)
 	end
 	if attacker.Character then
@@ -632,7 +635,7 @@ local function canAct(attacker)
 end
 
 -- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。gesture は見た目の技（検証済み・nil なら既定）。戻り値: 受け付けたか
-function SmashCombatService.attack(attacker, technique, gesture)
+function SmashCombatService.attack(attacker, technique, gesture, easy)
 	if C.DAMAGE[technique] == nil then
 		return false
 	end
@@ -647,7 +650,7 @@ function SmashCombatService.attack(attacker, technique, gesture)
 		return false
 	end
 	endGuard(attacker) -- P2-GUARD-001: 技を出すとガードはとける
-	perform(attacker, technique, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique], now, nil)
+	perform(attacker, technique, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique], now, nil, easy == true)
 	return true
 end
 
@@ -935,7 +938,7 @@ function SmashCombatService.init()
 		return -- 遊ぶ場所のジムが無い（旧実装そのまま）
 	end
 
-	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId)
+	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId, easy)
 		-- P2-JOB-001: 必殺技（gesture は受け取らない。並びはサーバーの JobBook が決める）
 		if technique == "special" then
 			if not J.ENABLED then
@@ -959,7 +962,7 @@ function SmashCombatService.init()
 			noticeLimited(player, T.notice_need_ready)
 			return
 		end
-		SmashCombatService.attack(player, technique, gesture)
+		SmashCombatService.attack(player, technique, gesture, easy == true) -- P2-EASY-001: true だけ受ける（それ以外の値は false と同じ）
 	end)
 
 	-- P2-GUARD-001: ガードの意図（true / false だけ）。連打は TOGGLE_INTERVAL 秒に 1 回（やめる意図はいつでも受ける）
