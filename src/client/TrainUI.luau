@@ -4,6 +4,7 @@
 -- 「とどく円」はクライアントだけ（自分の足もとに、技の区分ごとの当たる範囲の細い輪）。保存しない。点数・順位は出さない。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -102,26 +103,62 @@ function TrainUI.init()
 	if not TR.ENABLED then
 		return
 	end
-	local width, rowH, gap = 210, 40, 6
-	panel = UI.frame(UI.gui, UDim2.fromOffset(width, 30 + (rowH + gap) * 3 + 46), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
+	panel = UI.frame(UI.gui, UDim2.fromOffset(210, 214), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
 	panel.Name = "TrainPanel"
 	panel.Visible = false
-	UI.label(panel, TR.TEXT.title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
-	local y = 30
-	moveButton = UI.button(panel, "", UDim2.new(1, -16, 0, rowH), UDim2.fromOffset(8, y), UI.colors.blue, function()
+	local title = UI.label(panel, TR.TEXT.title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
+	moveButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.blue, function()
 		Remotes.TrainSet:FireServer("move")
 	end, { maxSize = 18 })
-	y += rowH + gap
-	gaugeButton = UI.button(panel, "", UDim2.new(1, -16, 0, rowH), UDim2.fromOffset(8, y), UI.colors.orange, function()
+	gaugeButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.orange, function()
 		Remotes.TrainSet:FireServer("gauge")
 	end, { maxSize = 18 })
-	y += rowH + gap
-	ringButton = UI.button(panel, "", UDim2.new(1, -16, 0, rowH), UDim2.fromOffset(8, y), UI.colors.green, function()
+	ringButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.green, function()
 		ringsOn = not ringsOn
 		refresh()
 	end, { maxSize = 18 })
-	y += rowH + gap
-	UI.label(panel, TR.TEXT.ring_note, UDim2.new(1, -16, 0, 40), UDim2.fromOffset(8, y), { maxSize = 13 })
+	local note = UI.label(panel, TR.TEXT.ring_note, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 13 })
+	local buttons = { moveButton, gaugeButton, ringButton }
+
+	-- 画面の高さで置き方を変える（Codex PR #83 P2: 横向きのスマホ〔高さ 375px など〕で、右の板が必殺のボタンに重なる）。
+	-- 高い画面: 右のまん中に縦の板（技のボタン・必殺のボタンより上で終わる）。
+	-- 低い画面: 上のまん中（技の名前の帯の下）に横 1 列。右下の技・必殺・ガードのボタン、左下の移動、右上・左上のボタンと重ならない
+	local function layout()
+		local camera = Workspace.CurrentCamera
+		local height = camera and camera.ViewportSize.Y or 600
+		if height < TR.SHORT_SCREEN then
+			local w, h, gap = 118, 36, 6
+			panel.AnchorPoint = Vector2.new(0.5, 0)
+			panel.Position = UDim2.new(0.5, 0, 0, 100)
+			panel.Size = UDim2.fromOffset(w * 3 + gap * 4, h + 30)
+			title.Visible = false -- 場所を取らないよう、題は出さない（ボタンの字で分かる）
+			for i, b in ipairs(buttons) do
+				b.Size = UDim2.fromOffset(w, h)
+				b.Position = UDim2.fromOffset(gap + (i - 1) * (w + gap), 4)
+			end
+			note.Size = UDim2.new(1, -12, 0, 20)
+			note.Position = UDim2.fromOffset(6, h + 7)
+		else
+			local rowH, gap = 40, 6
+			panel.AnchorPoint = Vector2.new(1, 0.5)
+			panel.Position = UDim2.new(1, -10, 0.42, 0)
+			panel.Size = UDim2.fromOffset(210, 30 + (rowH + gap) * 3 + 46)
+			title.Visible = true
+			local y = 30
+			for _, b in ipairs(buttons) do
+				b.Size = UDim2.new(1, -16, 0, rowH)
+				b.Position = UDim2.fromOffset(8, y)
+				y += rowH + gap
+			end
+			note.Size = UDim2.new(1, -16, 0, 40)
+			note.Position = UDim2.fromOffset(8, y)
+		end
+	end
+	layout()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
+	end
 
 	ClientState.ModeChanged:Connect(refresh)
 	player:GetAttributeChangedSignal("FightReady"):Connect(refresh)
