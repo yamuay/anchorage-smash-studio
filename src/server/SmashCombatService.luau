@@ -767,7 +767,11 @@ local function ringOut(victim)
 	local credit = lastHitBy[victim]
 	lastHitBy[victim] = nil
 	onMat[victim] = nil
+	local nameGesture, nameSpecial = nil, nil -- P2-RINGNAME-001: リングアウトした場所に全員へ出す技の id（名前・だれかは送らない）
 	if credit and (not isRealPlayer(credit.attacker) or credit.attacker.Parent ~= nil) then
+		if typeof(credit.gesture) == "string" and CombatMotionConfig.NAMES[credit.gesture] then
+			nameGesture, nameSpecial = credit.gesture, credit.special
+		end
 		local a = statsOf(credit.attacker)
 		a.ringouts += 1
 		notice(credit.attacker, T.notice_ringout_credit)
@@ -800,8 +804,15 @@ local function ringOut(victim)
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
 		-- P2-FALL-001: リングアウトした場所に、クッションとけむり（見た目だけ）。場所だけを全員に送る（だれか・名前は送らない）
-		if Config.SMASH.FALLFX.ENABLED then
-			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = hrp.Position })
+		-- P2-RINGNAME-001: 同じ知らせに、ふっとばした技の id（と必殺技ならジョブの id）を足す。全員の画面に技の名前を出す
+		-- （オーナー 2026-11-28「リングアウトのときは技の名前を出してよい。11月24日の決まりは変更してよい」）。だれがだれを、は送らない
+		if Config.SMASH.FALLFX.ENABLED or Config.SMASH.RINGNAME.ENABLED then
+			local payload = { position = hrp.Position }
+			if Config.SMASH.RINGNAME.ENABLED then
+				payload.gesture = nameGesture
+				payload.special = nameSpecial
+			end
+			Remotes.CombatEvent:FireAllClients("ringoutPop", payload)
 		end
 		knockToken[victim] = (knockToken[victim] or 0) + 1
 		humanoid.PlatformStand = false
