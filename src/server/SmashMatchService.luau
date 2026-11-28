@@ -40,6 +40,11 @@ local practiceMode = false -- 今の試合が、コーチとの練習か
 local TR = Config.SMASH.TRAIN
 local train = nil -- { player = Player, move = "stand" | "walk" | "jump", gauge = 0 | 50 | 100 }
 local lastTrainSet = {} -- [player] = os.clock()（連打の制限）
+-- P2-CHEER-001: おうえん（部屋で 1 つの大きさ。だれのおうえんかは覚えない・送らない）
+local CH = Config.SMASH.CHEER
+local cheer = { level = 0, at = 0 }
+local lastCheer = {} -- [player] = os.clock()（連打の制限）
+local lastRingoutAt = -math.huge -- 試合のあいだの最後のリングアウト（直後はおうえんをふやさない）
 -- P1-REMATCH-001: 結果の画面のあいだの「もういちど」。直前の試合に出ていた人（まだいる人・「さんぽ」を選んでいない人）の
 -- 全員がモンコンを着けたら、RESULT_SECONDS を待たずに次へ進む。そろわなければ今までどおり RESULT_SECONDS 後。
 local rematchRound = nil -- 結果を出している試合の番号（runToken）。結果の画面でないときは nil
@@ -111,6 +116,7 @@ local function provide()
 			end
 			return map
 		end)(),
+		practice = practiceMode, -- P2-CHEER-001: 練習のあいだは「おうえん」ボタンを出さない
 		eliminated = (function()
 			local map = {}
 			for userId in pairs(eliminated) do
@@ -399,11 +405,46 @@ local function ceremony(motion, faceCenter)
 	end
 end
 
+-- P2-CHEER-001: 今のおうえんの大きさ（時間でへる）
+local function cheerLevel(now)
+	return math.max(0, cheer.level - (now - cheer.at) / CH.DECAY_SECONDS)
+end
+
+local function sendCheer(level)
+	Remotes.CombatEvent:FireAllClients("cheer", { level = level }) -- 大きさだけ（だれが押したかは送らない）
+end
+
+-- P2-CHEER-001: 試合の切れ目で、おうえんを 0 にする
+local function resetCheer()
+	if cheer.level > 0 then
+		cheer.level, cheer.at = 0, os.clock()
+		sendCheer(0)
+	end
+end
+
+-- P2-CHEER-001: おうえんできる子か（試合が動いている・練習ではない・今は戦っていない・ジムのリングの近く）
+local function canCheer(player)
+	if not CH.ENABLED or phase ~= "running" or practiceMode then
+		return false
+	end
+	if participants[player] and not eliminated[player.UserId] then
+		return false -- 戦っている子は押せない（観戦席の子は押せる）
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local center = Arena.ringCenter()
+	if not hrp or not center or (hrp.Position - center).Magnitude > CH.RANGE then
+		return false
+	end
+	return true
+end
+
 local function finish(token)
 	if token ~= runToken or phase ~= "running" then
 		return
 	end
 	phase = "result"
+	resetCheer() -- P2-CHEER-001
 	local wasPractice = practiceMode
 	local lastRingout = finisher
 	finisher = nil
@@ -579,6 +620,8 @@ function SmashMatchService._start(practice)
 	participants, eliminated = {}, {}
 	finisher = nil
 	challenge = nil
+	resetCheer() -- P2-CHEER-001: 新しい試合は 0 から
+	lastRingoutAt = -math.huge
 	-- P2-MONTHLY-001: 受け付けのときに今月の技を決め直す（試合の途中では変えない）
 	local okMonthly, errMonthly = pcall(MonthlyMoveService.refresh)
 	if not okMonthly then
@@ -807,6 +850,7 @@ function SmashMatchService.init()
 		-- ストック 0: 観戦席へ（試合のあいだ。終わったら出現場所へ戻す）
 		-- P2-HILITE-001: 試合のあいだのリングアウトだけ覚える（結果の画面のあいだの手合わせは数えない）
 		onRingout = function(attacker, victim, gesture)
+			lastRingoutAt = os.clock() -- P2-CHEER-001
 			if phase == "running" and typeof(gesture) == "string" then
 				finisher = { attacker = attacker, victim = victim, gesture = gesture }
 			end
@@ -831,6 +875,23 @@ function SmashMatchService.init()
 		end,
 	})
 	Remotes.Rematch.OnServerEvent:Connect(onRematch)
+	-- P2-CHEER-001: おうえん（値は受け取らない）。連打は INTERVAL 秒に 1 回。リングアウトの直後は、ふやさない
+	Remotes.Cheer.OnServerEvent:Connect(function(player)
+		local now = os.clock()
+		if lastCheer[player] and now - lastCheer[player] < CH.INTERVAL then
+			return
+		end
+		if not canCheer(player) then
+			return
+		end
+		lastCheer[player] = now
+		if now - lastRingoutAt < CH.QUIET_AFTER_RINGOUT then
+			return
+		end
+		local level = math.min(CH.MAX, cheerLevel(now) + 1)
+		cheer.level, cheer.at = level, now
+		sendCheer(level)
+	end)
 	-- P2-TRAIN-001: れんしゅうの設定を 1 つ進める。練習の本人だけ・練習が動いているときだけ。値はサーバーの表で決める
 	Remotes.TrainSet.OnServerEvent:Connect(function(player, key)
 		if not TR.ENABLED or (key ~= "move" and key ~= "gauge") then
@@ -882,6 +943,7 @@ function SmashMatchService.init()
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
 		rematchEligible[player], rematchDeclined[player], lastRematch[player] = nil, nil, nil
 		lastTrainSet[player] = nil -- P2-TRAIN-001
+		lastCheer[player] = nil -- P2-CHEER-001
 		task.defer(checkRematch) -- 残った人が全員「もういちど」なら、すぐ次へ
 		abortIfEmpty()
 		task.defer(FightReadyService.refresh)
