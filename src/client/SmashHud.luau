@@ -26,10 +26,12 @@ local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
 local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
 local FallFx = require(script.Parent.FallFx) -- P2-FALL-001
 local TrainUI = require(script.Parent.TrainUI) -- P2-TRAIN-001
+local GuardFx = require(script.Parent.GuardFx) -- P2-GUARD-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
 local J = Config.SMASH.JOB -- P2-JOB-001
+local G = Config.SMASH.GUARD -- P2-GUARD-001
 
 local SmashHud = {}
 
@@ -104,6 +106,8 @@ local function standHint()
 	return cachedHint
 end
 
+local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
+
 local function refreshCombat()
 	if not fightPanel then
 		return
@@ -126,6 +130,10 @@ local function refreshCombat()
 	end
 	local fighting = state ~= nil and ClientState.mode == "lobby" and isReady()
 	fightPanel.Visible = fighting
+	if not fighting and guardHeld then
+		guardHeld = false -- P2-GUARD-001: ボタンが消えた（モンコンを外した・ロッカーの画面など）。おしっぱなしに残さない
+		Remotes.Guard:FireServer(false)
+	end
 	statsPill.Visible = fighting
 	gaugeLabel.Text = string.format(S.TEXT.gauge, combat.gauge)
 	-- P2-JOB-001: 満タンのときだけ必殺技のボタンを出す（字でも「必殺 OK！」）。ためている間は、同じ場所に点（●○）だけ。
@@ -267,6 +275,24 @@ local function specialAttack()
 	Remotes.CombatAttack:FireServer("special")
 end
 
+-- P2-GUARD-001: ガードの意図を送る（おしている間 true・はなしたら false）。真実はサーバー。
+-- おしたときは毎回送る（はじかれた直後などでサーバーが受けなかったら、おし直せばまた送れる）。はなしたときは、おしていたときだけ送る。
+-- guardHeld は「指・キーがおしているか」だけ。サーバーがといた知らせ（属性）では変えない（Codex PR #85 P2: 知らせのおくれで、はなしたことが送られずガードが残る）
+local function setGuard(on)
+	if not G.ENABLED then
+		return
+	end
+	if on then
+		if ClientState.mode ~= "lobby" or not isReady() then
+			return
+		end
+	elseif not guardHeld then
+		return
+	end
+	guardHeld = on
+	Remotes.Guard:FireServer(on)
+end
+
 local KEYS = {
 	[Enum.KeyCode.J] = "jab",
 	[Enum.KeyCode.K] = "frontKick",
@@ -324,6 +350,23 @@ local function buildFightPanel()
 	btn(1, S.TEXT.attack_jab, "J", UI.colors.green, "jab")
 	btn(2, S.TEXT.attack_kick, "K", UI.colors.blue, "frontKick")
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
+	if G.ENABLED then
+		-- P2-GUARD-001: 技のボタンの列の上の左（パンチの上）。おしている間だけガード（はなすととける）。
+		-- 必殺の点の帯（列のすぐ上）とボタン（右はし）と重ならない高さ・場所
+		local label = UserInputService.KeyboardEnabled and (G.TEXT.button .. "\nG") or G.TEXT.button
+		local guardButton = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset(0, -(24 + gap) - (size + gap)), UI.colors.ink, nil, { maxSize = 16, radius = size // 2 })
+		guardButton.BackgroundTransparency = 0.25
+		guardButton.Name = "GuardButton"
+		guardButton.MouseButton1Down:Connect(function()
+			setGuard(true)
+		end)
+		guardButton.MouseButton1Up:Connect(function()
+			setGuard(false)
+		end)
+		guardButton.MouseLeave:Connect(function()
+			setGuard(false) -- 指がボタンの外へずれたら、とく（おしっぱなしに残らない）
+		end)
+	end
 	if J.ENABLED then
 		-- P2-JOB-001: 技のボタンの列の上（右はし＝ハイの上）。満タンのときだけ大きな丸いボタン、ためている間は点の帯。
 		-- 横の幅は今の 3 つのまま（4 つ横にならべると小さいスマホの幅 360px に入らない。Codex 設計レビュー P2）
@@ -358,10 +401,17 @@ function SmashHud.init()
 			return
 		end
 		local technique = KEYS[input.KeyCode]
-		if technique then
+		if input.KeyCode == Enum.KeyCode.G then
+			setGuard(true) -- P2-GUARD-001
+		elseif technique then
 			attack(technique)
 		elseif input.KeyCode == Enum.KeyCode.V then
 			specialAttack() -- P2-JOB-001
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.G then
+			setGuard(false) -- P2-GUARD-001: キーをはなしたら、とく（入力欄の上でも、はなしたことは送る）
 		end
 	end)
 	CombatMotion.bindClick(function()
@@ -394,6 +444,10 @@ function SmashHud.init()
 			FallFx.pop(data) -- P2-FALL-001: だれかがリングアウトした場所のクッションとけむり（場所だけ）
 		elseif event == "train" then
 			TrainUI.set(data) -- P2-TRAIN-001: れんしゅうの設定（1 人の練習の本人にしか来ない）
+		elseif event == "guardBlock" then
+			GuardFx.block(data) -- P2-GUARD-001: だれかのガードが技を止めた場所（場所・体・はじかれたかだけ）
+		elseif event == "blocked" and typeof(data) == "table" then
+			GuardFx.blockedByOther(data.broken == true) -- P2-GUARD-001: 自分の技がガードで止められた（本人にしか来ない）
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		elseif event == "special" and typeof(data) == "table" then

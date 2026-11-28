@@ -14,6 +14,7 @@ local NAMES = {
 	"Rematch", -- (roundId: number, choice: "again" | "leave") 結果の画面の「もう一度」「さんぽ」。P1-REMATCH-001
 	"SetJob", -- (jobId: string) ジョブを変える意図。JobBook の id だけ。P2-JOB-001
 	"TrainSet", -- (key: "move" | "gauge") れんしゅうの設定を 1 つ進める意図（値はサーバーの表で決める）。P2-TRAIN-001
+	"Guard", -- (on: boolean) ガードをする・やめる意図。P2-GUARD-001
 	-- サーバー → クライアント
 	"CombatEvent", -- (event: string, data: table) stats など。P1-SMASH-002
 	"Motion", -- (userId: number, technique: string) 打撃の動き。見た目だけ。P1-MOTION-001

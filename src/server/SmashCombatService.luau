@@ -27,6 +27,7 @@ local C = Config.SMASH.COMBAT
 local T = Config.SMASH.TEXT
 local K = Config.SMASH.COMBO -- P2-COMBO-001
 local J = Config.SMASH.JOB -- P2-JOB-001
+local G = Config.SMASH.GUARD -- P2-GUARD-001
 
 local SmashCombatService = {}
 
@@ -48,6 +49,12 @@ local comboBuf = {}
 local charge = {}
 local specialToken = {}
 local specialRunning = {}
+-- P2-GUARD-001: ガード（サーバーだけが持つ）。guarding[player] = ふだんの歩く速さ（ガード中だけ）。
+-- guardBrokenUntil[player] = os.clock()（ハイキックではじかれたあと、この時刻までガードできない）。lastGuardToggle・lastTip は連打と 1 行の間かく
+local guarding = {}
+local guardBrokenUntil = {}
+local lastGuardToggle = {}
+local lastTip = {}
 -- TOWN-002: 街のモンコン（リングなしで戦う）。StreetFightService が setStreet でつなぐ。無いとき（nil）は今までどおり
 local street = nil -- { isActive(player) -> boolean, players() -> { player }, onLaunched(victim, power) }
 
@@ -104,6 +111,23 @@ local function resetCharge(player)
 	if (charge[player] or 0) ~= 0 then
 		charge[player] = 0
 		sendCharge(player)
+	end
+end
+
+-- P2-GUARD-001: ガードをとく（歩く速さを戻す・印を消す）。ガードしていなければ何もしない
+local function endGuard(player)
+	local speed = guarding[player]
+	if speed == nil then
+		return
+	end
+	guarding[player] = nil
+	if isRealPlayer(player) then
+		player:SetAttribute("Guarding", nil)
+		local char = player.Character
+		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.WalkSpeed = speed
+		end
 	end
 end
 
@@ -190,6 +214,7 @@ function SmashCombatService.forget(fighter)
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
 	comboBuf[fighter] = nil
 	charge[fighter], specialToken[fighter], specialRunning[fighter] = nil, nil, nil
+	guarding[fighter], guardBrokenUntil[fighter], lastGuardToggle[fighter], lastTip[fighter] = nil, nil, nil, nil
 	for victim, hit in pairs(lastHitBy) do
 		if hit.attacker == fighter then
 			lastHitBy[victim] = nil -- 古いコーチを手柄にしない
@@ -254,6 +279,7 @@ local function launch(victim, velocity)
 	knockToken[victim] = (knockToken[victim] or 0) + 1
 	local token = knockToken[victim]
 	stopSpecial(victim) -- P2-JOB-001: ふっとばされたら、出している必殺技はそこで止める（ゲージは使ったまま）
+	endGuard(victim) -- P2-GUARD-001: ふっとばされたらガードはとける
 	if isRealPlayer(victim) then
 		pcall(function()
 			hrp:SetNetworkOwner(nil)
@@ -390,6 +416,75 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 end
 
+-- P2-GUARD-001: その技を victim のガードが前で受け止めるか（ガード中・技が正面から来た）
+local function guardStops(victim, attackerPos, victimPos)
+	if not G.ENABLED or guarding[victim] == nil then
+		return false
+	end
+	local vhrp = rootOf(victim)
+	if not vhrp then
+		return false
+	end
+	local look = flat(vhrp.CFrame.LookVector)
+	local toAttacker = flat(attackerPos - victimPos)
+	if look.Magnitude < 0.01 or toAttacker.Magnitude < 0.01 then
+		return true -- 重なるほど近い・向きが分からない: ガードしている子を守る側にたおす
+	end
+	return look.Unit:Dot(toAttacker.Unit) >= G.FRONT_DOT
+end
+
+-- P2-GUARD-001: ガードで止めた。ゲージ・ふっとび・コンビ・必殺ゲージ・お題・当てた技の印は動かさない（当たっていないと数える）。
+-- ハイキック（smashKick 区分）なら、その 1 発は止めたうえで、ガードがはじかれる（BREAK_SECONDS のあいだガードできない）。
+-- 場所と「はじかれたか」だけを全員に送る（だれか・名前は送らない）
+local function blockHit(attacker, victim, technique, victimPos)
+	local now = os.clock()
+	-- 止めたときは、当たったときの「少しの間 当たらない」（immuneUntil）を付けない。
+	-- 付けると、3〜4 人の試合で、別の子の後ろ・横からの技まで止まってしまう（Codex PR #85 P2。後ろ・横からはふせげない＝FR-2C.14）
+	local broken = technique == "smashKick"
+	if broken then
+		endGuard(victim)
+		guardBrokenUntil[victim] = now + G.BREAK_SECONDS
+		notice(victim, G.TEXT.broken)
+	end
+	if victim.Character then
+		BodyMotion.play(victim.Character, "hitLight") -- 小さくのけぞる（見た目だけ）
+	end
+	Remotes.CombatEvent:FireAllClients("guardBlock", { position = victimPos, target = victim.Character, broken = broken })
+	fireEvent(attacker, "blocked", { broken = broken })
+end
+
+-- P2-GUARD-001: ガードの意図（Remotes.Guard）。する: モンコンを着けていて、動けて、ふっとんでいない・必殺技の最中でない・はじかれた直後でないとき
+function SmashCombatService.setGuard(player, on)
+	if not G.ENABLED or not isRealPlayer(player) then
+		return
+	end
+	if not on then
+		endGuard(player)
+		return
+	end
+	if guarding[player] ~= nil or specialRunning[player] then
+		return
+	end
+	if (guardBrokenUntil[player] or 0) > os.clock() then
+		return
+	end
+	if not (FightReadyService.isReady(player) or streetActive(player)) then
+		return
+	end
+	local char = player.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or humanoid.PlatformStand then
+		return -- ふっとんでいる最中はガードできない
+	end
+	guarding[player] = humanoid.WalkSpeed
+	humanoid.WalkSpeed = humanoid.WalkSpeed * G.WALK_RATIO
+	player:SetAttribute("Guarding", true) -- クライアントの見た目（体のふちの色）用。真実はサーバーの guarding
+end
+
+function SmashCombatService.isGuarding(player)
+	return guarding[player] ~= nil
+end
+
 -- 技を出せるか: ジムのモンコン（FightReady）か、街のモンコン（TOWN-002）
 local function ready(player)
 	return FightReadyService.isReady(player) or streetActive(player)
@@ -428,9 +523,13 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 				local dist = flat(d).Magnitude
 				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
-						applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
-						combo = nil -- P2-COMBO-001: 1 回の攻撃で 2 人に当たっても、コンビは 1 回だけ
-						landedAny = true
+						if guardStops(victim, hrp.Position, vhrp.Position) then
+							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）
+						else
+							applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
+							combo = nil -- P2-COMBO-001: 1 回の攻撃で 2 人に当たっても、コンビは 1 回だけ
+							landedAny = true
+						end
 					end
 				end
 			end
@@ -520,6 +619,7 @@ function SmashCombatService.attack(attacker, technique, gesture)
 	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] then
 		return false
 	end
+	endGuard(attacker) -- P2-GUARD-001: 技を出すとガードはとける
 	perform(attacker, technique, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique], now, nil)
 	return true
 end
@@ -546,6 +646,7 @@ function SmashCombatService.special(attacker)
 	end
 	charge[attacker] = 0
 	sendCharge(attacker)
+	endGuard(attacker) -- P2-GUARD-001: 必殺技を出すとガードはとける
 	stopSpecial(attacker) -- 古い続きが残っていたら止める（番号を進める）
 	local token = specialToken[attacker]
 	local tag = { job = job, token = token } -- 各発に付ける印（どの必殺技の発か）
@@ -619,6 +720,7 @@ end
 function SmashCombatService.clearStreetStats(player)
 	streetStats[player] = nil
 	resetCharge(player) -- P2-JOB-001: 街のモンコンを外したら必殺ゲージも 0
+	endGuard(player) -- P2-GUARD-001
 	sendStats(player)
 end
 
@@ -676,6 +778,21 @@ local function ringOut(victim)
 		end
 	end
 	resetCharge(victim) -- P2-JOB-001: 自分がリングアウトしたら必殺ゲージは 0
+	endGuard(victim) -- P2-GUARD-001
+	-- P2-GUARD-001: 出直したあと、本人にだけコーチの 1 行（今の技の名前とガード）。同じ子には TIP_INTERVAL 秒に 1 回まで。
+	-- 名前はサーバーが覚えている「当てた技の id」から（受け付けのときに許可リストで確かめた id）。相手がだれかは出さない
+	local tipGesture = credit and credit.gesture
+	if G.ENABLED and isRealPlayer(victim) and typeof(tipGesture) == "string" and CombatMotionConfig.NAMES[tipGesture] then
+		local now = os.clock()
+		if not lastTip[victim] or now - lastTip[victim] >= G.TIP_INTERVAL then
+			lastTip[victim] = now
+			task.delay(G.TIP_DELAY, function()
+				if victim.Parent then
+					notice(victim, string.format(G.TEXT.coach_tip, CombatMotionConfig.NAMES[tipGesture]))
+				end
+			end)
+		end
+	end
 	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
@@ -764,6 +881,9 @@ local function watchPlayer(player)
 		else
 			onMat[player] = nil
 		end
+		if player:GetAttribute("FightReady") ~= true and not streetActive(player) then
+			endGuard(player) -- P2-GUARD-001: モンコンを外したらガードもとける
+		end
 		if player:GetAttribute("FightReady") ~= true then
 			clearCombo(player) -- P2-COMBO-001: モンコンを外したら、並びを空にする
 			resetCharge(player) -- P2-JOB-001: モンコンを外したら必殺ゲージも 0（街のモンコンの着け外しは StreetFightService が 0 にする）
@@ -804,6 +924,21 @@ function SmashCombatService.init()
 		SmashCombatService.attack(player, technique, gesture)
 	end)
 
+	-- P2-GUARD-001: ガードの意図（true / false だけ）。連打は TOGGLE_INTERVAL 秒に 1 回（やめる意図はいつでも受ける）
+	Remotes.Guard.OnServerEvent:Connect(function(player, on)
+		if typeof(on) ~= "boolean" then
+			return
+		end
+		if on then
+			local now = os.clock()
+			if lastGuardToggle[player] and now - lastGuardToggle[player] < G.TOGGLE_INTERVAL then
+				return
+			end
+			lastGuardToggle[player] = now
+		end
+		SmashCombatService.setGuard(player, on)
+	end)
+
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
 		accumulator += dt
@@ -825,6 +960,7 @@ function SmashCombatService.init()
 		comboBuf[player] = nil
 		-- P2-JOB-001: 番号を消すと、動いている続きは「番号がちがう」で止まる（attacker.Parent も nil）
 		charge[player], specialRunning[player], specialToken[player] = nil, nil, nil
+		guarding[player], guardBrokenUntil[player], lastGuardToggle[player], lastTip[player] = nil, nil, nil, nil -- P2-GUARD-001
 	end)
 end
 

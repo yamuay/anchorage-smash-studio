@@ -23,6 +23,7 @@ local DistrictCall = require(Client.DistrictCall)
 local DistrictMap = require(Client.DistrictMap) -- TOWN-008
 local JobUI = require(Client.JobUI) -- P2-JOB-001
 local TrainUI = require(Client.TrainUI) -- P2-TRAIN-001
+local GuardFx = require(Client.GuardFx) -- P2-GUARD-001
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -64,6 +65,7 @@ DistrictCall.init() -- TOWN-004。街の地区のかけ声（字と地区ごと�
 DistrictMap.init() -- TOWN-008。広場の絵地図の明かりと、地区に入ったときの画面のふちの色
 JobUI.init() -- P2-JOB-001。ジョブをえらぶ画面（モンコンを外しているときだけ）
 TrainUI.init() -- P2-TRAIN-001。1 人でコーチと練習しているときの設定の板
+GuardFx.init() -- P2-GUARD-001。ガードしている子の体のふち（全員に見える）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()
