@@ -24,6 +24,7 @@ local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
 local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
+local FallFx = require(script.Parent.FallFx) -- P2-FALL-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -388,6 +389,8 @@ function SmashHud.init()
 			DistrictCall.light(data) -- TOWN-004: だれかのかけ声の場所に、地区ごとの光（場所と光の種類だけ）
 		elseif event == "district" then
 			DistrictMap.onDistrict(data) -- TOWN-008: 自分が今いる地区が変わった（id だけ。本人にしか来ない）。画面のふちの色
+		elseif event == "ringoutPop" then
+			FallFx.pop(data) -- P2-FALL-001: だれかがリングアウトした場所のクッションとけむり（場所だけ）
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		elseif event == "special" and typeof(data) == "table" then

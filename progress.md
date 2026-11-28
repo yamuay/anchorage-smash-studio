@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-FALL-001 コミカルなふっとび（クッションとけむり）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 F。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評 2 回（伏せた要約）で「地区の色は使わない」「空へ回って飛ぶ形は有名作の場外演出に似る」となり、マットにぽよんの形にした。ブランチ `claude/p2-fall-001`。
+
+- **変更ファイル**: `src/client/FallFx.luau`（新）・`src/client/SmashHud.luau`（"ringoutPop" を受ける）・`src/server/SmashCombatService.luau`（リングアウトした場所を全員に送る）・`Config.SMASH.FALLFX`・SPEC FR-2C.11・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) コーチ練習でコーチをリングの外へふっとばすと、リングのすぐ外にクッションがぽよんと出て、白いけむりが出て、すぐ消える (2) 自分がリングアウトしたときも、出た場所に同じものが出る（自分の音は今までどおり） (3) クッションは歩いても当たらない (4) 「遊び方」の「光の演出：OFF」で出ない (5) スマホで重くならない。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・2〜4 人・スマホ実機（クラウドに Studio が無い）。
+
 ## TOWN-009 百道（ヤシ・板の道・海の上の建物・夜の月の光。place r218）— Claude 2026-11-26
 
 > 実物: シーサイドももちは、長い砂浜とヤシ・浜のうしろの木の板の道・海の上に建つ建物（浜から木の道でわたる）。今のゲームは、砂の帯にヤシ 5 本とパラソル 5 本で、砂がほとんど空いて平らだった。ブランチ `claude/town-009-momochi`（大濠の `claude/town-009-ohori` の上に積んだ）。
