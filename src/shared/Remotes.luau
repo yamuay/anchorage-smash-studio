@@ -8,7 +8,7 @@ local NAMES = {
 	"RequestAction", -- (action: string)
 	"SetLoadout", -- (categoryId: string, colorId: string)
 	"ToggleFightReady", -- (intent: "toggle" | "sync")  P1-SMASH-001
-	"CombatAttack", -- (technique: "jab" | "frontKick" | "smashKick" | "special", gestureId?: string)  P1-SMASH-002・"special" は P2-JOB-001
+	"CombatAttack", -- (technique: "jab" | "frontKick" | "smashKick" | "special", gestureId?: string, easy?: boolean)  P1-SMASH-002・"special" は P2-JOB-001・easy は P2-EASY-001（true ならコンビに数えない）
 	"ReportNotify", -- (reasonId: string) 「スタッフに知らせる」。決まった選択肢の id だけ。P0-SAFETY-003
 	"ShowMove", -- (gesture: string) 見せる技（試合の外・見た目だけ）。P1-MOTION-003
 	"Rematch", -- (roundId: number, choice: "again" | "leave") 結果の画面の「もう一度」「さんぽ」。P1-REMATCH-001
