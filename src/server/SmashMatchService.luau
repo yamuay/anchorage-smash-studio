@@ -867,6 +867,8 @@ function SmashMatchService.init()
 				return nil
 			end
 			eliminated[victim.UserId] = true -- お知らせ（ぜんぶ ふっとんだ・かんせんせきで みていてね）は SmashCombatService が出す
+			-- P2-CHEER-001: 観戦になったことを本人のクライアントへすぐ知らせる（おうえんボタンを出すため。SmashState を送り直す）
+			task.defer(FightReadyService.refresh)
 			local seat = Arena.spectatorPosition()
 			if seat then
 				return seat + Vector3.new(0, 4, 0)
