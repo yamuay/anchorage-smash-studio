@@ -65,6 +65,7 @@ SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコ
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
+require(script.Parent.RallyService).init() -- P2-RALLY-001。百道の浜のラリーのボール（退場なしの協力）
 
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)
 	if typeof(action) ~= "string" or not ACTIONS[action] then

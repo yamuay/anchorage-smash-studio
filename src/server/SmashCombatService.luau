@@ -498,6 +498,19 @@ local function opponentsOf(attacker)
 	return FightReadyService.readyPlayers()
 end
 
+-- P2-RALLY-001: 街のラリーのコートの近く（RALLY.NEAR の円）は、子どうしの当たりなし（協力の遊び。技はボールを打つだけ）
+local function inRallyArea(pos)
+	local R = Config.SMASH.RALLY
+	if not (R and R.ENABLED) then
+		return false
+	end
+	local c = Workspace:GetAttribute("RallyCenter")
+	if typeof(c) ~= "Vector3" then
+		return false
+	end
+	return flat(pos - c).Magnitude <= R.NEAR
+end
+
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
 local function resolveHit(attacker, technique, gesture, combo, special)
 	if not ready(attacker) then
@@ -518,6 +531,9 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 	for _, victim in ipairs(opponentsOf(attacker)) do
 		if victim ~= attacker and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
+			if vhrp and inStreet and (inRallyArea(hrp.Position) or inRallyArea(vhrp.Position)) then
+				vhrp = nil -- P2-RALLY-001: コートの近くでは人に当てない（ゲージ・ふっとびなし）
+			end
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
 				local dist = flat(d).Magnitude
@@ -571,6 +587,12 @@ local function aimAssist(attacker, technique)
 end
 
 -- 技を 1 つ出す（冷却・状態の確かめは呼ぶ側）。special は必殺技の発ならそのジョブ（P2-JOB-001）
+-- P2-RALLY-001: 技をふったとき（当たりの確かめと同じ時）に呼ぶ関数（街のラリーのボール）。人への当たりとは関係しない
+local swingListeners = {}
+function SmashCombatService.onSwing(fn)
+	table.insert(swingListeners, fn)
+end
+
 local function perform(attacker, technique, shown, now, special, easy)
 	lastAttack[attacker] = now
 	aimAssist(attacker, technique)
@@ -595,6 +617,11 @@ local function perform(attacker, technique, shown, now, special, easy)
 				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
 			end
 			resolveHit(attacker, technique, shown, combo, special)
+			if isRealPlayer(attacker) then
+				for _, fn in ipairs(swingListeners) do
+					task.spawn(fn, attacker, technique) -- P2-RALLY-001
+				end
+			end
 		end
 	end)
 end
