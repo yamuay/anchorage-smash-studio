@@ -24,10 +24,17 @@ local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
 local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
+local FallFx = require(script.Parent.FallFx) -- P2-FALL-001
+local RingName = require(script.Parent.RingName) -- P2-RINGNAME-001
+local TrainUI = require(script.Parent.TrainUI) -- P2-TRAIN-001
+local GuardFx = require(script.Parent.GuardFx) -- P2-GUARD-001
+local CheerUI = require(script.Parent.CheerUI) -- P2-CHEER-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
 local J = Config.SMASH.JOB -- P2-JOB-001
+local G = Config.SMASH.GUARD -- P2-GUARD-001
+local E = Config.SMASH.EASY -- P2-EASY-001
 
 local SmashHud = {}
 
@@ -102,6 +109,8 @@ local function standHint()
 	return cachedHint
 end
 
+local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
+
 local function refreshCombat()
 	if not fightPanel then
 		return
@@ -124,6 +133,10 @@ local function refreshCombat()
 	end
 	local fighting = state ~= nil and ClientState.mode == "lobby" and isReady()
 	fightPanel.Visible = fighting
+	if not fighting and guardHeld then
+		guardHeld = false -- P2-GUARD-001: ボタンが消えた（モンコンを外した・ロッカーの画面など）。おしっぱなしに残さない
+		Remotes.Guard:FireServer(false)
+	end
 	statsPill.Visible = fighting
 	gaugeLabel.Text = string.format(S.TEXT.gauge, combat.gauge)
 	-- P2-JOB-001: 満タンのときだけ必殺技のボタンを出す（字でも「必殺 OK！」）。ためている間は、同じ場所に点（●○）だけ。
@@ -254,6 +267,33 @@ local function attack(technique)
 	Remotes.CombatAttack:FireServer(technique, gesture)
 end
 
+-- P2-EASY-001: かんたん操作の「れんぞく」ボタン。押すたびに決まった並びの次の技（区分と見た目）を送る。
+-- 間かくはふだんと同じ数え方（次に出す技の区分の COOLDOWN）。受け付けられないときは並びを進めない。
+-- 3 つ目の値 true は「かんたん操作の技」という知らせ（サーバーはコンビに数えない。自分のごほうびを減らす向きだけなので信じてよい）
+local easyStep, easyAt = 1, -math.huge
+local function easyAttack()
+	if not E.ENABLED then
+		return
+	end
+	local now = os.clock()
+	if now - easyAt > E.WINDOW then
+		easyStep = 1
+	end
+	local step = E.SEQ[easyStep]
+	local technique, gesture = step[1], step[2]
+	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
+		return
+	end
+	lastAttackAt = now
+	easyAt = now
+	easyStep = easyStep % #E.SEQ + 1
+	table.clear(recent) -- ふだんのボタンのコンビの名前を出さない（かんたん操作はコンビに数えない）
+	CombatMotion.play(gesture)
+	showMove(gesture)
+	Remotes.CombatAttack:FireServer(technique, gesture, true)
+end
+
 -- P2-JOB-001: 必殺技（ゲージが満タンのときだけ送る。どの技を出すかはサーバーがジョブの表で決める）
 local function specialAttack()
 	if not J.ENABLED or ClientState.mode ~= "lobby" or not isReady() or os.clock() < specialUntil then
@@ -263,6 +303,24 @@ local function specialAttack()
 		return -- ためている途中（うすいボタン）。押しても何もしない
 	end
 	Remotes.CombatAttack:FireServer("special")
+end
+
+-- P2-GUARD-001: ガードの意図を送る（おしている間 true・はなしたら false）。真実はサーバー。
+-- おしたときは毎回送る（はじかれた直後などでサーバーが受けなかったら、おし直せばまた送れる）。はなしたときは、おしていたときだけ送る。
+-- guardHeld は「指・キーがおしているか」だけ。サーバーがといた知らせ（属性）では変えない（Codex PR #85 P2: 知らせのおくれで、はなしたことが送られずガードが残る）
+local function setGuard(on)
+	if not G.ENABLED then
+		return
+	end
+	if on then
+		if ClientState.mode ~= "lobby" or not isReady() then
+			return
+		end
+	elseif not guardHeld then
+		return
+	end
+	guardHeld = on
+	Remotes.Guard:FireServer(on)
 end
 
 local KEYS = {
@@ -312,16 +370,49 @@ local function buildFightPanel()
 	fightPanel = UI.frame(UI.gui, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.new(1, -jumpSpace, 1, -18), nil, { anchor = Vector2.new(1, 1) })
 	fightPanel.Visible = false
 	fightPanel.Name = "SmashFightPanel"
+	local attackButtons = {}
 	local function btn(index, text, key, color, technique)
 		local label = UserInputService.KeyboardEnabled and (text .. "\n" .. key) or text
 		local b = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset((index - 1) * (size + gap), 0), color, function()
 			attack(technique)
 		end, { maxSize = 16, radius = size // 2 })
 		b.BackgroundTransparency = 0.25
+		table.insert(attackButtons, b)
 	end
 	btn(1, S.TEXT.attack_jab, "J", UI.colors.green, "jab")
 	btn(2, S.TEXT.attack_kick, "K", UI.colors.blue, "frontKick")
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
+	if E.ENABLED then
+		-- P2-EASY-001: かんたん操作のときは、3 つのボタンの場所に横長の「れんぞく」ボタン 1 つ（ボタンの数をふやさない）。キー（J・K・L）は今のまま
+		local easyButton = UI.button(fightPanel, E.TEXT.button, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.fromOffset(0, 0), UI.colors.orange, easyAttack, { maxSize = 22, radius = size // 2 })
+		easyButton.BackgroundTransparency = 0.25
+		easyButton.Name = "EasyButton"
+		local function applyEasy()
+			easyButton.Visible = ClientState.easy
+			for _, b in ipairs(attackButtons) do
+				b.Visible = not ClientState.easy
+			end
+		end
+		ClientState.EasyChanged:Connect(applyEasy)
+		applyEasy()
+	end
+	if G.ENABLED then
+		-- P2-GUARD-001: 技のボタンの列の上の左（パンチの上）。おしている間だけガード（はなすととける）。
+		-- 必殺の点の帯（列のすぐ上）とボタン（右はし）と重ならない高さ・場所
+		local label = UserInputService.KeyboardEnabled and (G.TEXT.button .. "\nG") or G.TEXT.button
+		local guardButton = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset(0, -(24 + gap) - (size + gap)), UI.colors.ink, nil, { maxSize = 16, radius = size // 2 })
+		guardButton.BackgroundTransparency = 0.25
+		guardButton.Name = "GuardButton"
+		guardButton.MouseButton1Down:Connect(function()
+			setGuard(true)
+		end)
+		guardButton.MouseButton1Up:Connect(function()
+			setGuard(false)
+		end)
+		guardButton.MouseLeave:Connect(function()
+			setGuard(false) -- 指がボタンの外へずれたら、とく（おしっぱなしに残らない）
+		end)
+	end
 	if J.ENABLED then
 		-- P2-JOB-001: 技のボタンの列の上（右はし＝ハイの上）。満タンのときだけ大きな丸いボタン、ためている間は点の帯。
 		-- 横の幅は今の 3 つのまま（4 つ横にならべると小さいスマホの幅 360px に入らない。Codex 設計レビュー P2）
@@ -356,10 +447,17 @@ function SmashHud.init()
 			return
 		end
 		local technique = KEYS[input.KeyCode]
-		if technique then
+		if input.KeyCode == Enum.KeyCode.G then
+			setGuard(true) -- P2-GUARD-001
+		elseif technique then
 			attack(technique)
 		elseif input.KeyCode == Enum.KeyCode.V then
 			specialAttack() -- P2-JOB-001
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.G then
+			setGuard(false) -- P2-GUARD-001: キーをはなしたら、とく（入力欄の上でも、はなしたことは送る）
 		end
 	end)
 	CombatMotion.bindClick(function()
@@ -388,6 +486,17 @@ function SmashHud.init()
 			DistrictCall.light(data) -- TOWN-004: だれかのかけ声の場所に、地区ごとの光（場所と光の種類だけ）
 		elseif event == "district" then
 			DistrictMap.onDistrict(data) -- TOWN-008: 自分が今いる地区が変わった（id だけ。本人にしか来ない）。画面のふちの色
+		elseif event == "ringoutPop" then
+			FallFx.pop(data) -- P2-FALL-001: だれかがリングアウトした場所のクッションとけむり（場所だけ）
+			RingName.show(data) -- P2-RINGNAME-001: その場所の上に、ふっとばした技の名前（だれかは来ない）
+		elseif event == "train" then
+			TrainUI.set(data) -- P2-TRAIN-001: れんしゅうの設定（1 人の練習の本人にしか来ない）
+		elseif event == "cheer" then
+			CheerUI.onCheer(data) -- P2-CHEER-001: リング全体のおうえんの大きさ（だれが押したかは来ない）
+		elseif event == "guardBlock" then
+			GuardFx.block(data) -- P2-GUARD-001: だれかのガードが技を止めた場所（場所・体・はじかれたかだけ）
+		elseif event == "blocked" and typeof(data) == "table" then
+			GuardFx.blockedByOther(data.broken == true) -- P2-GUARD-001: 自分の技がガードで止められた（本人にしか来ない）
 		elseif event == "ringout" then
 			SoundFx.play("ringout") -- SOUND-001: 自分がリングの外へ出た
 		elseif event == "special" and typeof(data) == "table" then

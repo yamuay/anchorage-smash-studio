@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
+local BodyMotion = require(script.Parent.BodyMotion) -- P2-BOW-001: 始まりのグローブタッチと終わりの礼（見た目だけ）
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
 
@@ -35,6 +36,21 @@ local runToken = 0
 local practiceToken = 0 -- 「1 人で待つ」あいだの取り消し用
 local coach, coachRoot = nil, nil -- コーチダミー（練習のあいだだけ）
 local practiceMode = false -- 今の試合が、コーチとの練習か
+-- P2-TRAIN-001: れんしゅうの設定（練習のあいだだけ。保存しない）
+local TR = Config.SMASH.TRAIN
+local TL = Config.SMASH.TRIAL -- P2-TRIAL-001
+local train = nil -- { player = Player, move = "stand" | "walk" | "jump", gauge = 0 | 50 | 100, trial = TL.LIST の id, used = { punch, kick }, cleared = { [id] = true } }
+local lastTrainSet = {} -- [player] = os.clock()（連打の制限）
+-- P2-CHEER-001: おうえん（部屋で 1 つの大きさ。だれのおうえんかは覚えない・送らない）
+local CH = Config.SMASH.CHEER
+local cheer = { level = 0, at = 0 }
+local lastCheer = {} -- [player] = os.clock()（連打の制限）
+local lastRingoutAt = -math.huge -- 試合のあいだの最後のリングアウト（直後はおうえんをふやさない）
+-- P2-TOURNEY-001: 部屋の中のミニ大会（その場だけ・保存しない）
+local TO = Config.SMASH.TOURNEY
+local tourney = nil -- { round = 0.., wins = { [Player] = 1 位の回数 }, played = { [Player] = true } }
+local tourneyToken = 0
+local lastTourney = {} -- [player] = os.clock()（連打の制限）
 -- P1-REMATCH-001: 結果の画面のあいだの「もういちど」。直前の試合に出ていた人（まだいる人・「さんぽ」を選んでいない人）の
 -- 全員がモンコンを着けたら、RESULT_SECONDS を待たずに次へ進む。そろわなければ今までどおり RESULT_SECONDS 後。
 local rematchRound = nil -- 結果を出している試合の番号（runToken）。結果の画面でないときは nil
@@ -106,6 +122,8 @@ local function provide()
 			end
 			return map
 		end)(),
+		practice = practiceMode, -- P2-CHEER-001: 練習のあいだは「おうえん」ボタンを出さない
+		tourney = tourney and { round = tourney.round, rounds = TO.ROUNDS } or nil, -- P2-TOURNEY-001: 何試合目か（名前・勝ち数は送らない）
 		eliminated = (function()
 			local map = {}
 			for userId in pairs(eliminated) do
@@ -168,7 +186,25 @@ local function coachSpot()
 	return Arena.ringCenter() + Vector3.new(M.COACH_SPOT_OFFSET, 4, 0)
 end
 
+-- P2-TRAIN-001: れんしゅうの設定を本人に送る（on = false で板を消す）
+local function sendTrain(player, on)
+	if typeof(player) == "Instance" and player.Parent then
+		if on and train then
+			-- P2-TRIAL-001: えらんでいるチャレンジと、できた印（本人の保存の印だけ）も送る
+			local trial = TL and TL.ENABLED and train.trial or nil
+			local done = trial and PlayerData.trials(player) or nil
+			Remotes.CombatEvent:FireClient(player, "train", { on = true, move = train.move, gauge = train.gauge, trial = trial, done = done })
+		else
+			Remotes.CombatEvent:FireClient(player, "train", { on = false })
+		end
+	end
+end
+
 local function removeCoach()
+	if train then
+		sendTrain(train.player, false)
+		train = nil
+	end
 	if coach then
 		FightReadyService.setReady(coach, false)
 		if coach.Character then
@@ -190,15 +226,36 @@ local function spawnCoach(token)
 	coach, coachRoot = fighter, root
 	SmashCombatService.resetFighter(coach)
 	FightReadyService.setReady(coach, true) -- 常時 FightReady（S4）
+	-- P2-TRAIN-001: れんしゅうの設定（初めは今までどおり「立つ・ゲージ 0」）。1 人の練習の子にだけ板を出す
+	local trainee = humansReady()[1]
+	if TR.ENABLED and typeof(trainee) == "Instance" then
+		train = { player = trainee, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", used = {}, cleared = {} }
+		sendTrain(trainee, true)
+	end
 	-- 立ち位置へ戻る・いちばん近い人のほうを向く（動かすのはふっとんでいないときだけ）
 	local myCoach = coach
+	local walkSign, walkAt, jumpAt = 1, 0, 0 -- P2-TRAIN-001: 歩く向き・向きを変えた時刻・とんだ時刻
 	task.spawn(function()
 		while coach == myCoach and phase == "running" do
 			task.wait(M.COACH_CHECK_INTERVAL)
 			local humanoid = myCoach.Character and myCoach.Character:FindFirstChildOfClass("Humanoid")
 			if humanoid and root.Parent and not humanoid.PlatformStand then
-				if (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude > 2.5 then
+				-- P2-TRAIN-001: 歩くときは、立ち位置から北と南へ行き来する（リングの中だけ）。それ以外は立ち位置
+				local target = spot
+				local move = train and train.move or "stand"
+				local now = os.clock()
+				if move == "walk" then
+					if now - walkAt >= TR.WALK_SECONDS then
+						walkSign, walkAt = -walkSign, now
+					end
+					target = spot + Vector3.new(0, 0, TR.WALK_STEP * walkSign)
+					humanoid:MoveTo(target)
+				elseif (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude > 2.5 then
 					humanoid:MoveTo(spot)
+				end
+				if move == "jump" and now - jumpAt >= TR.JUMP_SECONDS and humanoid.FloorMaterial ~= Enum.Material.Air then
+					jumpAt = now
+					humanoid.Jump = true
 				end
 				local nearest, best = nil, math.huge
 				for _, p in ipairs(humansReady()) do
@@ -225,6 +282,77 @@ local function spawnCoach(token)
 end
 
 -- 1 人ぶんの結果（称賛の画面・お知らせ・解禁・モンコンを外す・観戦席から戻す）
+-- P2-TOURNEY-001: ジムのリングの近くにいるか
+local function nearRing(player, range)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local center = Arena.ringCenter()
+	return hrp ~= nil and center ~= nil and (hrp.Position - center).Magnitude <= range
+end
+
+-- P2-TOURNEY-001: むねの前のメダル（見た目だけ・その場だけ。出直すと体ごと消える）
+local function removeMedal(char)
+	local old = char and char:FindFirstChild("TourneyMedal")
+	if old then
+		old:Destroy()
+	end
+end
+
+local function giveMedal(player, gold)
+	local char = player.Character
+	if not char then
+		return
+	end
+	removeMedal(char)
+	local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	if not (torso and torso:IsA("BasePart")) then
+		return
+	end
+	local c = gold and TO.MEDAL.GOLD or TO.MEDAL.BLUE
+	local part = Instance.new("Part")
+	part.Name = "TourneyMedal"
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = Vector3.new(0.15, TO.MEDAL.SIZE, TO.MEDAL.SIZE)
+	part.Material = Enum.Material.Metal
+	part.Color = Color3.fromRGB(c[1], c[2], c[3])
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	part.CastShadow = false
+	part.CFrame = torso.CFrame * CFrame.new(0, 0.2, -(torso.Size.Z / 2 + 0.08)) * CFrame.Angles(0, math.rad(90), 0)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = torso
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = char
+end
+
+-- P2-TOURNEY-001: 大会を終える。1 試合でも終わっていれば、出た子全員にメダル（いちばん多く 1 位になった子は金・ほかは青）。
+-- お知らせは結果の画面のお知らせと重ならないよう少しあとに。名前・順位・勝ち数は出さない
+local function endTourney()
+	local t = tourney
+	if not t then
+		return
+	end
+	tourney = nil
+	tourneyToken += 1
+	if t.round >= 1 then
+		local best = 0
+		for _, n in pairs(t.wins) do
+			best = math.max(best, n)
+		end
+		for player in pairs(t.played) do
+			if typeof(player) == "Instance" and player.Parent then
+				local gold = best > 0 and (t.wins[player] or 0) == best
+				giveMedal(player, gold)
+				task.delay(2.5, notice, player, gold and TO.TEXT.champion or TO.TEXT.medal)
+			end
+		end
+	end
+	FightReadyService.refresh()
+end
+
 local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 	local player = entry.player
 	-- P2-RECORD-001: じぶんのきろく（本人にだけ送る。サーバーが数えた ふっとばした数・当てた技だけ）
@@ -298,6 +426,9 @@ local function leaveResult(token, immediate)
 	FightReadyService.refresh()
 	-- 結果のあいだに「もういちど」を押した人たちで、すぐ次の試合へ
 	local ready = humansReady()
+	if tourney and #ready < M.MIN_READY then
+		endTourney() -- P2-TOURNEY-001: 次の対戦が始まらない（2 人そろわない）ので、ここまでで大会を終える
+	end
 	if #ready >= M.MIN_READY then
 		SmashMatchService._start(false)
 	elseif #ready == 1 then
@@ -340,11 +471,64 @@ local function checkRematch()
 	end
 end
 
+-- P2-BOW-001: 試合の作法の動きを、出ている子（本物のプレイヤー）全員に出す。faceCenter なら先にリングの中心を向く。見た目だけ
+local function ceremony(motion, faceCenter)
+	local CE = Config.SMASH.CEREMONY
+	if not CE.ENABLED or typeof(motion) ~= "string" then
+		return
+	end
+	local center = faceCenter and Arena.ringCenter() or nil
+	for player in pairs(participants) do
+		-- 技を出した直後（当たりの判定を待っている）・必殺技の最中の子は、向きも動きも変えない（当たりは変えない＝FR-2C.13。Codex PR #84 P2）
+		if typeof(player) == "Instance" and player.Parent and player.Character and not eliminated[player.UserId] and not SmashCombatService.isBusy(player, CE.BUSY_SECONDS) then
+			if center then
+				BodyMotion.faceToward(player.Character, center)
+			end
+			BodyMotion.play(player.Character, motion)
+		end
+	end
+end
+
+-- P2-CHEER-001: 今のおうえんの大きさ（時間でへる）
+local function cheerLevel(now)
+	return math.max(0, cheer.level - (now - cheer.at) / CH.DECAY_SECONDS)
+end
+
+local function sendCheer(level)
+	Remotes.CombatEvent:FireAllClients("cheer", { level = level }) -- 大きさだけ（だれが押したかは送らない）
+end
+
+-- P2-CHEER-001: 試合の切れ目で、おうえんを 0 にする
+local function resetCheer()
+	if cheer.level > 0 then
+		cheer.level, cheer.at = 0, os.clock()
+		sendCheer(0)
+	end
+end
+
+-- P2-CHEER-001: おうえんできる子か（試合が動いている・練習ではない・今は戦っていない・ジムのリングの近く）
+local function canCheer(player)
+	if not CH.ENABLED or phase ~= "running" or practiceMode then
+		return false
+	end
+	if participants[player] and not eliminated[player.UserId] then
+		return false -- 戦っている子は押せない（観戦席の子は押せる）
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local center = Arena.ringCenter()
+	if not hrp or not center or (hrp.Position - center).Magnitude > CH.RANGE then
+		return false
+	end
+	return true
+end
+
 local function finish(token)
 	if token ~= runToken or phase ~= "running" then
 		return
 	end
 	phase = "result"
+	resetCheer() -- P2-CHEER-001
 	local wasPractice = practiceMode
 	local lastRingout = finisher
 	finisher = nil
@@ -354,6 +538,13 @@ local function finish(token)
 	local okCoach, errCoach = pcall(removeCoach)
 	if not okCoach then
 		warn("[SmashMatchService] コーチの片づけに失敗: " .. tostring(errCoach))
+	end
+	-- P2-BOW-001: 終わったら全員で礼（練習でないときだけ。観戦席の子は出さない）。結果の画面と同時（待たせない）
+	if not wasPractice then
+		local okBow, errBow = pcall(ceremony, Config.SMASH.CEREMONY.END_MOTION, false)
+		if not okBow then
+			warn("[SmashMatchService] 終わりの礼に失敗: " .. tostring(errBow))
+		end
 	end
 	local okRank, list = pcall(ranking)
 	if not okRank then
@@ -369,6 +560,25 @@ local function finish(token)
 		local ok, err = pcall(announceResult, entry, total, token, wasPractice, lastRingout)
 		if not ok then
 			warn("[SmashMatchService] 結果の出し方に失敗: " .. tostring(err))
+		end
+	end
+	-- P2-TOURNEY-001: 大会の試合なら、1 位（同じ順位なら全員）を数える。最後の試合ならメダル、ちがえば次の試合の案内
+	if tourney and not wasPractice and tourney.round >= 1 then
+		for _, entry in ipairs(list) do
+			if entry.rank == 1 and typeof(entry.player) == "Instance" then
+				tourney.wins[entry.player] = (tourney.wins[entry.player] or 0) + 1
+			end
+		end
+		if tourney.round >= TO.ROUNDS then
+			local okT, errT = pcall(endTourney)
+			if not okT then
+				warn("[SmashMatchService] 大会の終わりに失敗: " .. tostring(errT))
+				tourney = nil
+			end
+		else
+			for _, entry in ipairs(list) do
+				task.delay(2.5, notice, entry.player, TO.TEXT.next_round)
+			end
 		end
 	end
 	eliminated = {} -- 試合が終わったので、観戦だった人も「もういちど」を押せる
@@ -513,6 +723,8 @@ function SmashMatchService._start(practice)
 	participants, eliminated = {}, {}
 	finisher = nil
 	challenge = nil
+	resetCheer() -- P2-CHEER-001: 新しい試合は 0 から
+	lastRingoutAt = -math.huge
 	-- P2-MONTHLY-001: 受け付けのときに今月の技を決め直す（試合の途中では変えない）
 	local okMonthly, errMonthly = pcall(MonthlyMoveService.refresh)
 	if not okMonthly then
@@ -524,7 +736,22 @@ function SmashMatchService._start(practice)
 		-- 少し遅らせる（直後に FightReadyService が「モンコンを つけたよ」を出すので、上書きされないように）
 		task.delay(0.5, notice, player, practice and T.practice_start or T.match_start)
 	end
+	-- P2-TOURNEY-001: 大会のあいだの対戦は、1 試合ずつ数える（練習は数えない）
+	if tourney and not practiceMode then
+		tourney.round += 1
+		for player in pairs(participants) do
+			tourney.played[player] = true
+		end
+	end
 	FightReadyService.refresh()
+	-- P2-BOW-001: 対戦の始まりに、全員がリングの中心を向いてグローブタッチ（見た目だけ・技は止めない）
+	if not practice then
+		task.delay(Config.SMASH.CEREMONY.START_DELAY, function()
+			if token == runToken and phase == "running" then
+				ceremony(Config.SMASH.CEREMONY.START_MOTION, true)
+			end
+		end)
+	end
 	-- 時間の見張りを先に始める（コーチの用意で待っても、例外が出ても、試合は必ず終わる）
 	task.spawn(function()
 		while token == runToken and phase == "running" do
@@ -597,6 +824,9 @@ local function cancelRunning(token)
 	practiceMode = false
 	phase = "idle"
 	endsAt = nil
+	if tourney and tourney.round >= 1 then
+		endTourney() -- P2-TOURNEY-001: 大会の試合がとちゅうでやめになった。ここまでで終える
+	end
 	FightReadyService.refresh()
 end
 
@@ -617,6 +847,9 @@ local function abortIfEmpty()
 	eliminated = {}
 	phase = "idle"
 	endsAt = nil
+	if tourney and tourney.round >= 1 then
+		endTourney() -- P2-TOURNEY-001: 出ていた子が全員いなくなった
+	end
 	FightReadyService.refresh()
 end
 
@@ -682,6 +915,9 @@ local function onReadyChanged(player, isOn)
 			task.delay(Config.SMASH.COMBAT.RESPAWN_INVULN + 0.2, function()
 				if coach == player and phase == "running" then
 					SmashCombatService.resetFighter(player)
+					if train then
+						SmashCombatService.setCoachGauge(player, train.gauge) -- P2-TRAIN-001: えらんだゲージのまま立ち直る
+					end
 					FightReadyService.setReady(player, true)
 				end
 			end)
@@ -712,6 +948,9 @@ local function onReadyChanged(player, isOn)
 			SmashMatchService._start(#humansReady() == 1) -- 1 人なら練習・2 人以上なら対戦
 		else
 			participants[player] = true -- とちゅうから参加（ストック 3 ではじめる）
+			if tourney and tourney.round >= 1 then
+				tourney.played[player] = true -- P2-TOURNEY-001: とちゅうから出た子もメダルをもらえる
+			end
 			SmashCombatService.resetFighter(player)
 			task.delay(0.5, notice, player, T.match_start)
 			FightReadyService.refresh()
@@ -729,7 +968,32 @@ function SmashMatchService.init()
 	SmashCombatService.setHooks({
 		-- ストック 0: 観戦席へ（試合のあいだ。終わったら出現場所へ戻す）
 		-- P2-HILITE-001: 試合のあいだのリングアウトだけ覚える（結果の画面のあいだの手合わせは数えない）
-		onRingout = function(attacker, victim, gesture)
+		onRingout = function(attacker, victim, gesture, special)
+			lastRingoutAt = os.clock() -- P2-CHEER-001
+			-- P2-TRIAL-001: 練習の子がコーチをリングアウトさせた。えらんでいるチャレンジの条件を見る（サーバーが覚えた当たりだけで決める）
+			local tt = train
+			if tt and TL and TL.ENABLED and practiceMode and phase == "running" and attacker == tt.player and CoachDummy.isCoach(victim) then
+				local class = typeof(gesture) == "string" and CombatMotionConfig.CLASS_OF[gesture] or nil
+				local ok = false
+				if tt.trial == "kick" then
+					ok = special == nil and class ~= nil and class ~= "jab" and not tt.used.punch and not tt.used.special
+				elseif tt.trial == "punch" then
+					ok = special == nil and class == "jab" and not tt.used.kick and not tt.used.special
+				elseif tt.trial == "special" then
+					ok = special ~= nil
+				elseif tt.trial == "jump" then
+					ok = tt.move == "jump"
+				end
+				tt.used = {}
+				if ok and not tt.cleared[tt.trial] then
+					tt.cleared[tt.trial] = true -- 1 回の練習で同じ「クリア」は 1 回だけ出す
+					notice(attacker, TL.TEXT.clear)
+					PlayerData.addTrial(attacker, tt.trial)
+					sendTrain(attacker, true)
+				end
+			elseif tt and CoachDummy.isCoach(victim) then
+				tt.used = {}
+			end
 			if phase == "running" and typeof(gesture) == "string" then
 				finisher = { attacker = attacker, victim = victim, gesture = gesture }
 			end
@@ -746,6 +1010,8 @@ function SmashMatchService.init()
 				return nil
 			end
 			eliminated[victim.UserId] = true -- お知らせ（ぜんぶ ふっとんだ・かんせんせきで みていてね）は SmashCombatService が出す
+			-- P2-CHEER-001: 観戦になったことを本人のクライアントへすぐ知らせる（おうえんボタンを出すため。SmashState を送り直す）
+			task.defer(FightReadyService.refresh)
 			local seat = Arena.spectatorPosition()
 			if seat then
 				return seat + Vector3.new(0, 4, 0)
@@ -754,11 +1020,126 @@ function SmashMatchService.init()
 		end,
 	})
 	Remotes.Rematch.OnServerEvent:Connect(onRematch)
+	-- P2-CHEER-001: おうえん（値は受け取らない）。連打は INTERVAL 秒に 1 回。リングアウトの直後は、ふやさない
+	Remotes.Cheer.OnServerEvent:Connect(function(player)
+		local now = os.clock()
+		if lastCheer[player] and now - lastCheer[player] < CH.INTERVAL then
+			return
+		end
+		if not canCheer(player) then
+			return
+		end
+		lastCheer[player] = now
+		if now - lastRingoutAt < CH.QUIET_AFTER_RINGOUT then
+			return
+		end
+		local level = math.min(CH.MAX, cheerLevel(now) + 1)
+		cheer.level, cheer.at = level, now
+		sendCheer(level)
+	end)
+	-- P2-TRAIN-001: れんしゅうの設定を 1 つ進める。練習の本人だけ・練習が動いているときだけ。値はサーバーの表で決める
+	-- P2-TOURNEY-001: 「大会」ボタン。対戦が動いていないとき（待っている・結果の画面・1 人の練習）だけ。値は受けない
+	Remotes.Tourney.OnServerEvent:Connect(function(player)
+		if not TO.ENABLED then
+			return
+		end
+		local now = os.clock()
+		if lastTourney[player] and now - lastTourney[player] < TO.PRESS_INTERVAL then
+			return
+		end
+		lastTourney[player] = now
+		if tourney or not (phase == "idle" or phase == "result" or (phase == "running" and practiceMode)) then
+			return
+		end
+		if #Players:GetPlayers() < TO.MIN_PLAYERS or not nearRing(player, TO.RANGE) then
+			return
+		end
+		tourney = { round = 0, wins = {}, played = {} }
+		tourneyToken += 1
+		local tok = tourneyToken
+		for _, p in ipairs(Players:GetPlayers()) do
+			removeMedal(p.Character) -- 前の大会のメダルは外す
+			if nearRing(p, TO.RANGE) then
+				notice(p, string.format(TO.TEXT.start, TO.ROUNDS))
+			end
+		end
+		FightReadyService.refresh()
+		task.delay(TO.START_WAIT, function()
+			if tok == tourneyToken and tourney and tourney.round == 0 then
+				tourney = nil
+				tourneyToken += 1
+				for _, p in ipairs(Players:GetPlayers()) do
+					if nearRing(p, TO.RANGE) then
+						notice(p, TO.TEXT.canceled)
+					end
+				end
+				FightReadyService.refresh()
+			end
+		end)
+	end)
+
+	Remotes.TrainSet.OnServerEvent:Connect(function(player, key)
+		if not TR.ENABLED or (key ~= "move" and key ~= "gauge" and key ~= "trial") then
+			return
+		end
+		local t = train
+		if not t or t.player ~= player or phase ~= "running" or not practiceMode or not coach then
+			return
+		end
+		local now = os.clock()
+		if lastTrainSet[player] and now - lastTrainSet[player] < TR.SET_INTERVAL then
+			return
+		end
+		lastTrainSet[player] = now
+		-- P2-TRIAL-001: チャレンジを 1 つ進める。「とぶコーチ」になったらコーチの動きもジャンプにする
+		if key == "trial" then
+			if not (TL and TL.ENABLED) then
+				return
+			end
+			local list = TL.LIST
+			t.trial = list[((table.find(list, t.trial) or 0) % #list) + 1]
+			-- 当てた記録（used）は消さない。コーチがリングアウトするまで持つ（目標を一周させて、まざった技の記録を消せないように。Codex PR #91 P2）
+			if t.trial == "jump" then
+				t.move = "jump"
+			end
+			local goal = TL.TEXT.goal[t.trial]
+			if goal then
+				notice(player, goal)
+			end
+			sendTrain(player, true)
+			return
+		end
+		local list = key == "move" and TR.MOVES or TR.GAUGES
+		local current = key == "move" and t.move or t.gauge
+		local nextValue = list[((table.find(list, current) or 0) % #list) + 1]
+		if key == "move" then
+			t.move = nextValue
+		else
+			t.gauge = nextValue
+			SmashCombatService.setCoachGauge(coach, nextValue)
+		end
+		sendTrain(player, true)
+	end)
 	-- P2-WAZA-001: コーチのお題。練習のあいだに、お題の技をコーチに当てたら「クリア」と知らせる（1 回だけ）
 	-- P2-COMBO-001: コンビを数えてよいか。試合・練習が動いていて、その子が出ている人のときだけ
 	-- （結果の画面で「もういちど」をえらんだ子どうしの打ち合いは数えない。Codex PR #55 P2）
 	SmashCombatService.canCountComboHook = function(attacker)
 		return phase == "running" and participants[attacker] == true
+	end
+	-- P2-TRIAL-001: 練習の子がコーチに当てた技の区分を覚える（コーチがリングアウトするまで。「キックだけ」「パンチだけ」の判定）。
+	-- 必殺技の発もふくめて数える（必殺技を 1 回でも当てたら「だけ」にはならない。Codex PR #91 P2）
+	SmashCombatService.onAnyHitHook = function(attacker, victim, gesture, isSpecial)
+		local tt = train
+		if tt and practiceMode and phase == "running" and attacker == tt.player and CoachDummy.isCoach(victim) then
+			local class = CombatMotionConfig.CLASS_OF[gesture]
+			if isSpecial then
+				tt.used.special = true
+			elseif class == "jab" then
+				tt.used.punch = true
+			elseif class then
+				tt.used.kick = true
+			end
+		end
 	end
 	SmashCombatService.onHitHook = function(attacker, victim, gesture)
 		local c = challenge
@@ -779,6 +1160,12 @@ function SmashMatchService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
 		rematchEligible[player], rematchDeclined[player], lastRematch[player] = nil, nil, nil
+		lastTrainSet[player] = nil -- P2-TRAIN-001
+		lastCheer[player] = nil -- P2-CHEER-001
+		lastTourney[player] = nil -- P2-TOURNEY-001
+		if tourney then
+			tourney.played[player], tourney.wins[player] = nil, nil
+		end
 		task.defer(checkRematch) -- 残った人が全員「もういちど」なら、すぐ次へ
 		abortIfEmpty()
 		task.defer(FightReadyService.refresh)

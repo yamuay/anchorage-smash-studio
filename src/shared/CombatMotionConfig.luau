@@ -93,6 +93,9 @@ CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true }
 
 -- P1-MOTION-004: 見せるだけの動き（試合の外の「わざ」パネルから。攻撃の区分を持たない＝試合の技としては受け付けない）
 CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true }
+-- P2-BOW-001: 試合の始まりと終わりの作法の動き（サーバーだけが出す。見せる技のパネルには出さない）。
+-- gloveTouch はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
+CombatMotionConfig.CEREMONY = { gloveTouch = true }
 
 -- 旧い名前（P1-MOTION-001 の Motion）も受け付ける
 local LEGACY = { punch = "jab", kick = "middleKick", frontKick = "teep", smashKick = "highKick", guard = "guard" }
@@ -102,7 +105,7 @@ function CombatMotionConfig.motionName(value)
 	if typeof(value) ~= "string" then
 		return nil
 	end
-	if CombatMotionConfig.CLASS_OF[value] or CombatMotionConfig.REACTIONS[value] or CombatMotionConfig.SHOWS[value] then
+	if CombatMotionConfig.CLASS_OF[value] or CombatMotionConfig.REACTIONS[value] or CombatMotionConfig.SHOWS[value] or CombatMotionConfig.CEREMONY[value] then
 		return value
 	end
 	return LEGACY[value]

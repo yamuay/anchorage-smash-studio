@@ -20,7 +20,8 @@ SPECS = os.path.join(ROOT, "src", "client", "CombatMotionSpecs.luau")
 OUT = os.path.join(ROOT, "assets", "animations")
 ROJO = os.environ.get("ROJO", r"C:\Users\aston\tools\rojo\rojo.exe")
 NAMES = ["jab", "straight", "hook", "uppercut", "lowKick", "middleKick", "teep", "knee", "highKick", "hitLight", "hitHeavy",
-         "bow", "guts", "clap"]  # P1-MOTION-004: 見せるだけの動き
+         "bow", "guts", "clap",  # P1-MOTION-004: 見せるだけの動き
+         "gloveTouch"]  # P2-BOW-001: 試合の始まりのグローブタッチ（アップロード前）
 PARENT = {
     "LowerTorso": "HumanoidRootPart", "UpperTorso": "LowerTorso", "Head": "UpperTorso",
     "RightUpperArm": "UpperTorso", "RightLowerArm": "RightUpperArm", "RightHand": "RightLowerArm",

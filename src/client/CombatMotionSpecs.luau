@@ -166,6 +166,19 @@ S.bow = {
 	},
 }
 
+-- P2-BOW-001: グローブタッチ（試合の始まり・相手にあいさつ）。右のグローブを胸の高さでゆっくり前へ出して少し止め、構えにもどる。
+-- 速くつき出さない（パンチに見せない）。ひじは少し曲げたまま
+S.gloveTouch = {
+	length = 1.0,
+	frames = {
+		{ 0, {} },
+		{ 0.25, merge(GUARD_L, { RightUpperArm = { 80, 0, -5 }, RightLowerArm = { 30, 0, 0 } }) },
+		{ 0.65, merge(GUARD_L, { RightUpperArm = { 80, 0, -5 }, RightLowerArm = { 30, 0, 0 } }) },
+		{ 0.85, merge(GUARD_L, GUARD_R) },
+		{ 1.0, {} },
+	},
+}
+
 -- ガッツポーズ: 両手を上げて、小さく 2 回つきあげる
 S.guts = {
 	length = 1.1,

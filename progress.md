@@ -3,6 +3,107 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-TOURNEY-001 部屋の中のミニ大会 — Claude 2026-11-28
+
+> 次のフェーズ案 K。オーナー 2026-11-28「おすすめの案から順次作って」。ブランチ `claude/p2-tourney-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」・Grok の講評）: 友だちと「大会だ！」をやりたい → ボタン 1 つで 3 試合の大会。だれがだれに負けたかが公式になる・早く負けた子が待つ → 勝ちぬきの表はやめ、毎試合全員対戦のまま。ベルトがからかいの的 → 全員にメダル（いちばん多く 1 位の子だけ金）。保存しない。
+- **変更ファイル**: `src/client/TourneyUI.luau`（新）・`SmashMatchService`（大会の数え方・メダル・ボタンの受付・SmashState に tourney）・`Remotes.Tourney`・`Main.client`・`Config.SMASH.TOURNEY`・SPEC FR-2C.19・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 2 人以上でリングの近くにいると右下に「大会」が出て、押すと「大会をはじめるよ」が出る (2) 2 人がモンコンを着けると上のまん中に「大会 1/3」 (3) 結果の画面で「もういちど」を押すと 2/3・3/3 と続く (4) 3 試合目のあと全員のむねにメダル（金は 1 人か同点の子）・だれの名前も出ない (5) 出直すとメダルが消える。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
+
+## P2-TRIAL-001 チャレンジ戦 — Claude 2026-11-28
+
+> 次のフェーズ案 J。オーナー 2026-11-28「おすすめの案から順次作って」。ブランチ `claude/p2-trial-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」・ENGAGEMENT_PLAN）: 1 人のときにも「今日はこれをやろう」がほしい → 練習の板にチャレンジのボタン 1 つ。開かないもの・順番があるとやめたくなる → 全部はじめからえらべる。印は自分だけ（見せ比べにしない）。コーチのお題（技を当てる）と重ならないよう、「リングアウトのさせ方」の条件にした。
+- **変更ファイル**: `SmashMatchService`（チャレンジの受付・当てた区分の記録・リングアウトの判定）・`SmashCombatService`（onRingout に必殺技の id を足す）・`PlayerData`（版 6・trials）・`TrainUI`（4 つ目のボタン・✓）・`Remotes` のコメント・`Config.SMASH.TRIAL`・SPEC FR-2C.20・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人の練習で、れんしゅうの設定の板に「チャレンジ：なし」が出る (2) 押すたびに目標が変わり、目標の文が出る（とぶコーチではコーチがジャンプになる） (3) キックだけでコーチをリングアウトさせると「チャレンジクリア！」と ✓ (4) パンチを 1 回でも当ててからキックで出すとクリアしない (5) 横向きのスマホで、板の 4 つのボタンが上のまん中に 1 列で収まる。
+- **保存**: PlayerData の版を 6 にして trials を足した。保存のある Play は `docs/PUBLISH_CHECKLIST.md` の保存先・テストアカウントの条件で。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・スマホ実機。
+
+## P2-WAVE-001 街のしかけ：百道の浜の波 — Claude 2026-11-28
+
+> 次のフェーズ案 E（街のリングのしかけ）の 1 か所目。オーナー 2026-11-28「おすすめの案から順次作って」。ブランチ `claude/p2-wave-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」・Grok の講評）: 浜に行ったら波がほしい・ジャンプでよけたい → 決まった間かくの波・ジャンプ中は押さない。床のせいで負けると友だちへの非難になる → 波では何も失わない（ふっとばされた回数に入らない）。大濠のボート・博多の山笠は、動く足場・道をふさぐ当たりの点検が重いので、子どもの反応を見てから次の候補に。
+- **変更ファイル**: `src/server/TownWaves.luau`（新・場所と看板）・`src/client/TownWaves.luau`（新・波の見た目と自分の体を押す）・`FukuokaTown`・`Main.client`・`Config.FUKUOKA_TOWN.WAVES`・SPEC FR-2C.21・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 百道の浜の西のはしに看板があり、16 秒ごとに波が寄せて引く (2) 波の中に立っていると陸のほうへ押される (3) ジャンプするとよけられる (4) 街のモンコンを着けていても、波ではモンコンが外れない (5) ラリーのコートと写真の台のあたりで、波の見た目がおかしくないか。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2 人以上・スマホ実機。
+
+## P2-RINGNAME-001 リングアウトの技の名前 — Claude 2026-11-28
+
+> オーナー 2026-11-28「おすすめの案から順次作って。リングアウトのときは技の名前を出してよいです。11月24日の決まりは変更してよいです」。Grok の 1 回目の案（全員へ技の名前を 1 まい・数字やほめる文なし）。ブランチ `claude/p2-ringname-001`。
+
+- **変更ファイル**: `src/client/RingName.luau`（新）・`SmashCombatService`（"ringoutPop" に技の id とジョブの id を足す）・`SmashHud`（RingName.show）・`Config.SMASH.RINGNAME`・FINISH のコメント・SPEC FR-2C.15・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) コーチをリングの外へふっとばすと、その場所の上に「ハイキック！」などが 2 秒ほど出る (2) 2 人で、ふっとばされた子の画面にも出る (3) だれの名前も出ない (4) 必殺技でふっとばすと必殺技の名前が出る (5) 「光の演出：OFF」でも字は出て、クッションは出ない。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
+
+## P2-EASY-001 かんたん操作（れんぞくボタン）— Claude 2026-11-28
+
+> 次のフェーズ案 I。オーナー 2026-11-28「おすすめの案から順次作って」。今もパンチ・キックはそれぞれ続けて押すと順番に技が変わるので、パンチとキックをまたぐ並び（ワンツー → ミドル → ハイ）をボタン 1 つで出せるようにした。ブランチ `claude/p2-easy-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」）: 初めての子・スマホの子が最初の 1 試合で「かっこいい連続技」を出せる形。ボタンをふやさず、3 つの場所を 1 つの横長ボタンにかえる（ガードのボタンと場所を取り合わない）。ほかの子には分からない（「かんたんの子」という印を作らない）。最初は OFF（今の遊び方を変えない）。
+- **変更ファイル**: `Config.SMASH.EASY`・`Config.HELP_UI`（8 行目）・`ClientState`（easy）・`Hud`（遊び方の「かんたん：ON／OFF」）・`SmashHud`（れんぞくボタン）・`SmashCombatService`（easy の技はコンビに数えない）・`Remotes` のコメント・SPEC FR-2C.16・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 遊び方の「かんたん：OFF」を押すと ON になり、技のボタン 3 つが「れんぞく」1 つになる (2) 続けて押すとジャブ・ストレート・ミドル・ハイが順に出て、コーチに当たる (3) コンビの名前（ワンツー！など）が出ない (4) OFF にすると元の 3 つにもどる (5) スマホで、れんぞく・ガード・必殺のボタンが重ならない。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
+
+## P2-CHEER-001 観戦席とおうえん — Claude 2026-11-28
+
+> 次のフェーズ案 G。オーナー 2026-11-28「おすすめの案から順次作って」。先に負けた子も、試合の最後まで参加できるように。ブランチ `claude/p2-cheer-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」・Grok の講評）: 特定の子を応援できると、えこひいき・からかいになる → リング全体だけ。ふっとんだ直後にもり上がると笑われたように感じる → リングアウトの直後 2.5 秒はふえない。連打で画面がうるさい → 1.5 秒に 1 回・上限 10。
+- **変更ファイル**: `src/client/CheerUI.luau`（新）・`SmashMatchService`（おうえんの大きさ・受付・試合の切れ目で 0・SmashState に practice）・`Remotes.Cheer`・`SmashHud`（"cheer" を受ける）・`Main.client`・`Config.SMASH.CHEER`・SPEC FR-2C.17・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 2〜3 人の対戦で、ストック 0 になった子の右下に「おうえん」が出る (2) 押すとリングの上にきらきらが出て、押すほどふえ、しばらくするとへる (3) 戦っている子・練習中は出ない (4) リングアウトの直後に押しても、すぐにはふえない (5) スマホで「モンコンを着ける」ボタンと重ならない。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
+
+## P2-RALLY-001 リングラリー（百道の浜のボール・退場なしの協力）— Claude 2026-11-28
+
+> 次のフェーズ案 B。Grok の講評（特定の Roblox ゲームにそのまま見える・反応の遅い子が最初に退場する）を受けて、「退場なし・みんなで何回つなげるか」の協力に作り直した。オーナー 2026-11-28「おすすめの案から順次作って」。ブランチ `claude/p2-rally-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」）: ジムのリングは試合とコーチの練習で使うので、試合の流れを変えないよう、街の百道の浜（ボール遊びが似合う広い砂浜）に置いた。モンコンが無くても遊べるよう、ジャンプして体でぶつかっても打てる（立っているだけでは打たない＝勝手に続かない）。モンコンの技でも打てる（間合いとタイミング＝ジムにつながる）。落としても退場しない。だれが落としたかは出さない。
+- **変更ファイル**: `src/server/TownRally.luau`（新・コートと看板）・`src/server/RallyService.luau`（新・ボールの動き・打つ・回数）・`src/client/RallyUI.luau`（新・回数の字）・`SmashCombatService`（技をふったときの知らせ onSwing）・`FukuokaTown`・`Main.server`・`Main.client`・`Config.SMASH.RALLY`・SPEC FR-2C.18・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 百道の浜（写真の台の東）に輪とボールと看板がある (2) ジャンプしてボールにぶつかると飛び、立っているだけでは打たない (3) 2 人で、ボールが相手の頭の上に飛び、相手がジャンプで返すと「ラリー 1 回！」とふえる (4) 落ちると「おしい！ ◯回つづいたよ」が出て、ボールがまん中にもどる (5) 街のモンコンの技でも打てる。輪・看板がヤシ・パラソル・写真の台と重ならないか。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機（置き場所は Config の数字だけで決めた。見て重なるなら `RALLY.SPOT` を動かす）。
+
+## P2-FALL-001 コミカルなふっとび（クッションとけむり）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 F。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評 2 回（伏せた要約）で「地区の色は使わない」「空へ回って飛ぶ形は有名作の場外演出に似る」となり、マットにぽよんの形にした。ブランチ `claude/p2-fall-001`。
+
+- **変更ファイル**: `src/client/FallFx.luau`（新）・`src/client/SmashHud.luau`（"ringoutPop" を受ける）・`src/server/SmashCombatService.luau`（リングアウトした場所を全員に送る）・`Config.SMASH.FALLFX`・SPEC FR-2C.11・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) コーチ練習でコーチをリングの外へふっとばすと、リングのすぐ外にクッションがぽよんと出て、白いけむりが出て、すぐ消える (2) 自分がリングアウトしたときも、出た場所に同じものが出る（自分の音は今までどおり） (3) クッションは歩いても当たらない (4) 「遊び方」の「光の演出：OFF」で出ない (5) スマホで重くならない。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・2〜4 人・スマホ実機（クラウドに Studio が無い）。
+
+## P2-TRAIN-001 れんしゅうの設定（コーチの動き・ゲージ・とどく円）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 C。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評どおり、初めは「立つ・低いゲージ」、円は「ゲームの中で当たる所」と書いた。ブランチ `claude/p2-train-001`。
+
+- **変更ファイル**: `src/client/TrainUI.luau`（新）・`src/client/SmashHud.luau`（"train" を受ける）・`src/client/Main.client.luau`・`src/server/SmashMatchService.luau`（設定・コーチの歩く／とぶ・TrainSet）・`src/server/SmashCombatService.luau`（setCoachGauge）・`src/shared/Remotes.luau`（TrainSet）・`Config.SMASH.TRAIN`・SPEC FR-2C.12・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人でモンコンを着けてコーチと練習すると、右に「れんしゅうの設定」が出る (2) 「コーチ：歩く」でコーチが北と南へ行き来し、「ジャンプ」でときどきとぶ（リングから出ない） (3) 「コーチのゲージ：100%」でハイキックを当てると遠くへ飛び、リングアウトして立ち直っても 100% のまま (4) 「とどく円：ON」で足もとに 3 つの輪がついてくる (5) 2 人目が来て対戦になると板が消える・スマホで技のボタンと重ならない。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・スマホ実機（クラウドに Studio が無い）。
+
+## P2-BOW-001 試合の作法（始まりのグローブタッチ・終わりの礼）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 D。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評どおり、勝った子だけのポーズは入れず、全員の作法だけにした。ブランチ `claude/p2-bow-001`。
+
+- **変更ファイル**: `src/server/SmashMatchService.luau`（始まりと終わりに動きを出す）・`src/client/CombatMotionSpecs.luau`（gloveTouch の動き）・`src/shared/CombatMotionConfig.luau`（CEREMONY）・`scripts/gen-animation-models.py`（アップロード用の一覧に gloveTouch）・`Config.SMASH.CEREMONY`・SPEC FR-2C.13・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) Local Server 2 人で試合が始まると、2 人ともリングの中心を向いてグローブタッチ (2) その間も技が出せる・タイマーは今までどおり (3) 試合が終わると、結果の画面と同時に 2 人とも礼 (4) コーチとの練習では出ない (5) 観戦席の子は礼をしない。
+- **残り**: gloveTouch の動きのアップロード（`python scripts/gen-animation-models.py` → Studio MCP でアップロード → `CombatMotionConfig.ANIMATION_IDS.gloveTouch`）。オーナーの承認が要るので、この PR ではしていない。アップロードまでは公開環境で動かない（礼はアップロードずみなので動く）。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・Local Server 2 人（クラウドに Studio が無い）。
+
+## P2-GUARD-001 守り（ガード）とコーチの 1 行 — Claude 2026-11-28
+
+> 次のフェーズ案 A（人気格闘ゲームの「守り」の仕組みだけを取り入れ、名前・見た目はオリジナル。Grok の講評で「有名な丸いシールドに似る」と言われたので、本物のキックボクシングの両手を上げるガードにした）。オーナー 2026-11-28「守りもおすすめで進めて」。ブランチ `claude/p2-guard-001`。
+
+- **決め方**（オーナーの「小学5年生だったらこうするだろうを推測して」）: 止めた技はゲージが増えない（当たっていないと数える）／ハイキックだけがガードをはじく（見て分かる 1 つの決まり。かくれた耐久の数字は 5 年生には分かりにくい）／後ろからは当たる（ずっとガードしているだけでは勝てない）／リングアウトした子に、出直したあとだけコーチが技の名前を 1 行で教える（くやしい直後ではなく、落ち着いてから）。
+- **変更ファイル**: `Config.SMASH.GUARD`・`Config.HELP_UI`（遊び方に 1 行）・`Remotes.Guard`・`SmashCombatService`（ガードの状態・正面の判定・止めた技・はじく・とける場面・コーチの 1 行・入力の受付と回数の制限）・`src/client/GuardFx.luau`（新・体のふち・止めた光・「ガード！」）・`SmashHud`（ガードのボタン・キー G・知らせの受け取り）・`Main.client`・SPEC FR-2C.14・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) モンコンを着けると技のボタンの上の左に「ガード」が出て、おしている間だけ体のふちが青くなり歩きがおそくなる (2) コーチ・相手の前からのパンチ・前げりが止まり（ゲージが増えない）、後ろからは当たる (3) ハイキックを受けるとガードがはじかれ、少しの間ガードできない (4) リングアウトして出直すと、少しあとにコーチの 1 行が出る (5) スマホでガードのボタンがほかのボタン・必殺の帯と重ならず、指をずらすととける。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
+- **注**: 新しい動き（両手を上げる形）は作っていない（アップロードがいるため）。ガード中の見た目は体のふちの青い線。
+
 ## TOWN-009 百道（ヤシ・板の道・海の上の建物・夜の月の光。place r218）— Claude 2026-11-26
 
 > 実物: シーサイドももちは、長い砂浜とヤシ・浜のうしろの木の板の道・海の上に建つ建物（浜から木の道でわたる）。今のゲームは、砂の帯にヤシ 5 本とパラソル 5 本で、砂がほとんど空いて平らだった。ブランチ `claude/town-009-momochi`（大濠の `claude/town-009-ohori` の上に積んだ）。
