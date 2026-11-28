@@ -1,6 +1,7 @@
 -- P2-TRAIN-001: れんしゅうの設定の板（1 人でコーチと練習しているときだけ）。
 -- サーバーの知らせ "train"（{ on, move, gauge }・本人にしか来ない）を SmashHud が受けて set を呼ぶ。
 -- ボタンは「次の値へ」という意図（"move" / "gauge"）だけをサーバーへ送る。値はサーバーの表で決まる。
+-- P2-TRIAL-001: 「チャレンジ」のボタン（"trial" を送るだけ）。えらんでいる目標と、できた印（✓）はサーバーの知らせで来る。
 -- 「とどく円」はクライアントだけ（自分の足もとに、技の区分ごとの当たる範囲の細い輪）。保存しない。点数・順位は出さない。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,13 +15,15 @@ local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 
 local TR = Config.SMASH.TRAIN
+local TL = Config.SMASH.TRIAL -- P2-TRIAL-001
+local TRIAL_ON = TL ~= nil and TL.ENABLED == true
 local REACH = Config.SMASH.COMBAT.REACH
 
 local TrainUI = {}
 
 local player = Players.LocalPlayer
-local panel, moveButton, gaugeButton, ringButton = nil, nil, nil, nil
-local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1] }
+local panel, moveButton, gaugeButton, ringButton, trialButton = nil, nil, nil, nil, nil
+local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", done = {} }
 local ringsOn = false
 local rings = {} -- CylinderHandleAdornment（区分ごと）
 
@@ -72,6 +75,10 @@ local function refresh()
 	moveButton.Text = TR.TEXT.move[state.move] or TR.TEXT.move.stand
 	gaugeButton.Text = string.format(TR.TEXT.gauge, state.gauge)
 	ringButton.Text = ringsOn and TR.TEXT.ring_on or TR.TEXT.ring_off
+	if trialButton then
+		local label = TL.TEXT.label[state.trial] or TL.TEXT.label.none
+		trialButton.Text = label .. ((state.trial ~= "none" and state.done[state.trial]) and TL.TEXT.done_mark or "")
+	end
 	if show and ringsOn then
 		if #rings == 0 or not rings[1].Adornee or not rings[1].Adornee.Parent then
 			buildRings()
@@ -92,6 +99,19 @@ function TrainUI.set(data)
 	end
 	if typeof(data.gauge) == "number" and table.find(TR.GAUGES, data.gauge) then
 		state.gauge = data.gauge
+	end
+	-- P2-TRIAL-001: えらんでいるチャレンジ（表にある id だけ）と、できた印（表にある id だけ）
+	if TRIAL_ON and typeof(data.trial) == "string" and table.find(TL.LIST, data.trial) then
+		state.trial = data.trial
+	end
+	if TRIAL_ON and typeof(data.done) == "table" then
+		local done = {}
+		for _, id in ipairs(TL.LIST) do
+			if data.done[id] == true then
+				done[id] = true
+			end
+		end
+		state.done = done
 	end
 	if not state.on then
 		ringsOn = false -- 練習が終わったら輪も消す（次の練習は OFF から）
@@ -119,6 +139,12 @@ function TrainUI.init()
 	end, { maxSize = 18 })
 	local note = UI.label(panel, TR.TEXT.ring_note, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 13 })
 	local buttons = { moveButton, gaugeButton, ringButton }
+	if TRIAL_ON then
+		trialButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.gold, function()
+			Remotes.TrainSet:FireServer("trial")
+		end, { maxSize = 16, color = UI.colors.ink })
+		table.insert(buttons, trialButton)
+	end
 
 	-- 画面の高さで置き方を変える（Codex PR #83 P2: 横向きのスマホ〔高さ 375px など〕で、右の板が必殺のボタンに重なる）。
 	-- 高い画面: 右のまん中に縦の板（技のボタン・必殺のボタンより上で終わる）。
@@ -127,10 +153,10 @@ function TrainUI.init()
 		local camera = Workspace.CurrentCamera
 		local height = camera and camera.ViewportSize.Y or 600
 		if height < TR.SHORT_SCREEN then
-			local w, h, gap = 118, 36, 6
+			local w, h, gap = (#buttons > 3) and 104 or 118, 36, 6
 			panel.AnchorPoint = Vector2.new(0.5, 0)
 			panel.Position = UDim2.new(0.5, 0, 0, 100)
-			panel.Size = UDim2.fromOffset(w * 3 + gap * 4, h + 30)
+			panel.Size = UDim2.fromOffset(w * #buttons + gap * (#buttons + 1), h + 30)
 			title.Visible = false -- 場所を取らないよう、題は出さない（ボタンの字で分かる）
 			for i, b in ipairs(buttons) do
 				b.Size = UDim2.fromOffset(w, h)
@@ -142,7 +168,7 @@ function TrainUI.init()
 			local rowH, gap = 40, 6
 			panel.AnchorPoint = Vector2.new(1, 0.5)
 			panel.Position = UDim2.new(1, -10, 0.42, 0)
-			panel.Size = UDim2.fromOffset(210, 30 + (rowH + gap) * 3 + 46)
+			panel.Size = UDim2.fromOffset(210, 30 + (rowH + gap) * #buttons + 46)
 			title.Visible = true
 			local y = 30
 			for _, b in ipairs(buttons) do

@@ -808,7 +808,7 @@ local function ringOut(victim)
 		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts, gesture = credit.gesture, special = credit.special })
 		-- P2-HILITE-001: サーバーが成立させたリングアウトと、そのときの技を試合へ知らせる（結果の画面の定型 1 行に使う）
 		if hooks.onRingout then
-			hooks.onRingout(credit.attacker, victim, credit.gesture)
+			hooks.onRingout(credit.attacker, victim, credit.gesture, credit.special) -- P2-TRIAL-001: 必殺技の発なら、そのジョブの id も
 		end
 	end
 	resetCharge(victim) -- P2-JOB-001: 自分がリングアウトしたら必殺ゲージは 0

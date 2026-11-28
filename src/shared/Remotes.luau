@@ -13,7 +13,7 @@ local NAMES = {
 	"ShowMove", -- (gesture: string) 見せる技（試合の外・見た目だけ）。P1-MOTION-003
 	"Rematch", -- (roundId: number, choice: "again" | "leave") 結果の画面の「もう一度」「さんぽ」。P1-REMATCH-001
 	"SetJob", -- (jobId: string) ジョブを変える意図。JobBook の id だけ。P2-JOB-001
-	"TrainSet", -- (key: "move" | "gauge") れんしゅうの設定を 1 つ進める意図（値はサーバーの表で決める）。P2-TRAIN-001
+	"TrainSet", -- (key: "move" | "gauge" | "trial") れんしゅうの設定を 1 つ進める意図（値はサーバーの表で決める）。P2-TRAIN-001・"trial" は P2-TRIAL-001
 	"Guard", -- (on: boolean) ガードをする・やめる意図。P2-GUARD-001
 	"Cheer", -- () リング全体をおうえんする意図（値なし）。P2-CHEER-001
 	-- サーバー → クライアント
