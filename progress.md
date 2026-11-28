@@ -22,6 +22,15 @@
 - **保存**: PlayerData の版を 6 にして trials を足した。保存のある Play は `docs/PUBLISH_CHECKLIST.md` の保存先・テストアカウントの条件で。
 - **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・スマホ実機。
 
+## P2-WAVE-001 街のしかけ：百道の浜の波 — Claude 2026-11-28
+
+> 次のフェーズ案 E（街のリングのしかけ）の 1 か所目。オーナー 2026-11-28「おすすめの案から順次作って」。ブランチ `claude/p2-wave-001`。
+
+- **決め方**（「小学5年生だったらこうするだろう」・Grok の講評）: 浜に行ったら波がほしい・ジャンプでよけたい → 決まった間かくの波・ジャンプ中は押さない。床のせいで負けると友だちへの非難になる → 波では何も失わない（ふっとばされた回数に入らない）。大濠のボート・博多の山笠は、動く足場・道をふさぐ当たりの点検が重いので、子どもの反応を見てから次の候補に。
+- **変更ファイル**: `src/server/TownWaves.luau`（新・場所と看板）・`src/client/TownWaves.luau`（新・波の見た目と自分の体を押す）・`FukuokaTown`・`Main.client`・`Config.FUKUOKA_TOWN.WAVES`・SPEC FR-2C.21・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 百道の浜の西のはしに看板があり、16 秒ごとに波が寄せて引く (2) 波の中に立っていると陸のほうへ押される (3) ジャンプするとよけられる (4) 街のモンコンを着けていても、波ではモンコンが外れない (5) ラリーのコートと写真の台のあたりで、波の見た目がおかしくないか。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2 人以上・スマホ実機。
+
 ## P2-RINGNAME-001 リングアウトの技の名前 — Claude 2026-11-28
 
 > オーナー 2026-11-28「おすすめの案から順次作って。リングアウトのときは技の名前を出してよいです。11月24日の決まりは変更してよいです」。Grok の 1 回目の案（全員へ技の名前を 1 まい・数字やほめる文なし）。ブランチ `claude/p2-ringname-001`。
