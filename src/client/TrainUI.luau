@@ -1,0 +1,134 @@
+-- P2-TRAIN-001: れんしゅうの設定の板（1 人でコーチと練習しているときだけ）。
+-- サーバーの知らせ "train"（{ on, move, gauge }・本人にしか来ない）を SmashHud が受けて set を呼ぶ。
+-- ボタンは「次の値へ」という意図（"move" / "gauge"）だけをサーバーへ送る。値はサーバーの表で決まる。
+-- 「とどく円」はクライアントだけ（自分の足もとに、技の区分ごとの当たる範囲の細い輪）。保存しない。点数・順位は出さない。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local UI = require(script.Parent.UI)
+local ClientState = require(script.Parent.ClientState)
+
+local TR = Config.SMASH.TRAIN
+local REACH = Config.SMASH.COMBAT.REACH
+
+local TrainUI = {}
+
+local player = Players.LocalPlayer
+local panel, moveButton, gaugeButton, ringButton = nil, nil, nil, nil
+local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1] }
+local ringsOn = false
+local rings = {} -- CylinderHandleAdornment（区分ごと）
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function clearRings()
+	for _, r in ipairs(rings) do
+		r:Destroy()
+	end
+	table.clear(rings)
+end
+
+-- 自分の足もとに輪を付ける（体についていく）。円の半径は、その区分の当たる距離（キャラの中心どうし・REACH）
+local function buildRings()
+	clearRings()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	local down = humanoid and (humanoid.HipHeight + root.Size.Y / 2) or 3
+	for _, technique in ipairs({ "jab", "frontKick", "smashKick" }) do
+		local radius = REACH[technique]
+		local ring = Instance.new("CylinderHandleAdornment")
+		ring.Name = "TrainRing_" .. technique
+		ring.Adornee = root
+		ring.Radius = radius
+		ring.InnerRadius = math.max(0, radius - TR.RING.WIDTH)
+		ring.Height = 0.06
+		ring.CFrame = CFrame.new(0, -down + 0.08, 0) * CFrame.Angles(math.rad(90), 0, 0) -- 軸を上下に（床にそって平らに）
+		ring.Color3 = rgb(TR.RING.COLORS[technique])
+		ring.Transparency = TR.RING.TRANSPARENCY
+		ring.AlwaysOnTop = false
+		ring.ZIndex = 0
+		ring.Parent = UI.gui -- 画面（自分だけ）に置く。ほかの子には見えない
+		table.insert(rings, ring)
+	end
+end
+
+local function refresh()
+	if not panel then
+		return
+	end
+	local show = TR.ENABLED and state.on and ClientState.mode == "lobby" and player:GetAttribute("FightReady") == true
+	panel.Visible = show
+	moveButton.Text = TR.TEXT.move[state.move] or TR.TEXT.move.stand
+	gaugeButton.Text = string.format(TR.TEXT.gauge, state.gauge)
+	ringButton.Text = ringsOn and TR.TEXT.ring_on or TR.TEXT.ring_off
+	if show and ringsOn then
+		if #rings == 0 or not rings[1].Adornee or not rings[1].Adornee.Parent then
+			buildRings()
+		end
+	else
+		clearRings()
+	end
+end
+
+-- サーバーの知らせ "train"。data = { on = boolean, move = string?, gauge = number? }
+function TrainUI.set(data)
+	if typeof(data) ~= "table" then
+		return
+	end
+	state.on = data.on == true
+	if typeof(data.move) == "string" and TR.TEXT.move[data.move] then
+		state.move = data.move
+	end
+	if typeof(data.gauge) == "number" and table.find(TR.GAUGES, data.gauge) then
+		state.gauge = data.gauge
+	end
+	if not state.on then
+		ringsOn = false -- 練習が終わったら輪も消す（次の練習は OFF から）
+	end
+	refresh()
+end
+
+function TrainUI.init()
+	if not TR.ENABLED then
+		return
+	end
+	local width, rowH, gap = 210, 40, 6
+	panel = UI.frame(UI.gui, UDim2.fromOffset(width, 30 + (rowH + gap) * 3 + 46), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
+	panel.Name = "TrainPanel"
+	panel.Visible = false
+	UI.label(panel, TR.TEXT.title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
+	local y = 30
+	moveButton = UI.button(panel, "", UDim2.new(1, -16, 0, rowH), UDim2.fromOffset(8, y), UI.colors.blue, function()
+		Remotes.TrainSet:FireServer("move")
+	end, { maxSize = 18 })
+	y += rowH + gap
+	gaugeButton = UI.button(panel, "", UDim2.new(1, -16, 0, rowH), UDim2.fromOffset(8, y), UI.colors.orange, function()
+		Remotes.TrainSet:FireServer("gauge")
+	end, { maxSize = 18 })
+	y += rowH + gap
+	ringButton = UI.button(panel, "", UDim2.new(1, -16, 0, rowH), UDim2.fromOffset(8, y), UI.colors.green, function()
+		ringsOn = not ringsOn
+		refresh()
+	end, { maxSize = 18 })
+	y += rowH + gap
+	UI.label(panel, TR.TEXT.ring_note, UDim2.new(1, -16, 0, 40), UDim2.fromOffset(8, y), { maxSize = 13 })
+
+	ClientState.ModeChanged:Connect(refresh)
+	player:GetAttributeChangedSignal("FightReady"):Connect(refresh)
+	player.CharacterAdded:Connect(function()
+		task.defer(refresh) -- 体が変わったら輪を付け直す
+	end)
+	refresh()
+end
+
+return TrainUI

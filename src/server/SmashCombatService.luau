@@ -626,6 +626,15 @@ function SmashCombatService.resetFighter(player)
 	sendStats(player)
 end
 
+-- P2-TRAIN-001: 練習のコーチのゲージを置く（れんしゅうの設定）。コーチ（本物の Player でない代役）だけ。
+-- 値はサーバーの表（Config.SMASH.TRAIN.GAUGES）から来たものだけ。ダメージ・ふっとびの数値（S8）は変えない
+function SmashCombatService.setCoachGauge(fighter, gauge)
+	if isRealPlayer(fighter) or typeof(gauge) ~= "number" then
+		return
+	end
+	statsOf(fighter).gauge = math.clamp(math.floor(gauge), 0, C.MAX_GAUGE)
+end
+
 -- S3（凍結）: リスポーンは中央付近・ゲージ 0・2 秒無敵・モンコン OFF。マットが無ければ出現場所の東寄り
 local function respawnPosition()
 	local mat = findMat()

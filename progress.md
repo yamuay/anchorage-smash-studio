@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-TRAIN-001 れんしゅうの設定（コーチの動き・ゲージ・とどく円）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 C。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評どおり、初めは「立つ・低いゲージ」、円は「ゲームの中で当たる所」と書いた。ブランチ `claude/p2-train-001`。
+
+- **変更ファイル**: `src/client/TrainUI.luau`（新）・`src/client/SmashHud.luau`（"train" を受ける）・`src/client/Main.client.luau`・`src/server/SmashMatchService.luau`（設定・コーチの歩く／とぶ・TrainSet）・`src/server/SmashCombatService.luau`（setCoachGauge）・`src/shared/Remotes.luau`（TrainSet）・`Config.SMASH.TRAIN`・SPEC FR-2C.12・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人でモンコンを着けてコーチと練習すると、右に「れんしゅうの設定」が出る (2) 「コーチ：歩く」でコーチが北と南へ行き来し、「ジャンプ」でときどきとぶ（リングから出ない） (3) 「コーチのゲージ：100%」でハイキックを当てると遠くへ飛び、リングアウトして立ち直っても 100% のまま (4) 「とどく円：ON」で足もとに 3 つの輪がついてくる (5) 2 人目が来て対戦になると板が消える・スマホで技のボタンと重ならない。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・スマホ実機（クラウドに Studio が無い）。
+
 ## TOWN-009 百道（ヤシ・板の道・海の上の建物・夜の月の光。place r218）— Claude 2026-11-26
 
 > 実物: シーサイドももちは、長い砂浜とヤシ・浜のうしろの木の板の道・海の上に建つ建物（浜から木の道でわたる）。今のゲームは、砂の帯にヤシ 5 本とパラソル 5 本で、砂がほとんど空いて平らだった。ブランチ `claude/town-009-momochi`（大濠の `claude/town-009-ohori` の上に積んだ）。

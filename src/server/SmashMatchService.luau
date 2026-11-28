@@ -35,6 +35,10 @@ local runToken = 0
 local practiceToken = 0 -- 「1 人で待つ」あいだの取り消し用
 local coach, coachRoot = nil, nil -- コーチダミー（練習のあいだだけ）
 local practiceMode = false -- 今の試合が、コーチとの練習か
+-- P2-TRAIN-001: れんしゅうの設定（練習のあいだだけ。保存しない）
+local TR = Config.SMASH.TRAIN
+local train = nil -- { player = Player, move = "stand" | "walk" | "jump", gauge = 0 | 50 | 100 }
+local lastTrainSet = {} -- [player] = os.clock()（連打の制限）
 -- P1-REMATCH-001: 結果の画面のあいだの「もういちど」。直前の試合に出ていた人（まだいる人・「さんぽ」を選んでいない人）の
 -- 全員がモンコンを着けたら、RESULT_SECONDS を待たずに次へ進む。そろわなければ今までどおり RESULT_SECONDS 後。
 local rematchRound = nil -- 結果を出している試合の番号（runToken）。結果の画面でないときは nil
@@ -168,7 +172,22 @@ local function coachSpot()
 	return Arena.ringCenter() + Vector3.new(M.COACH_SPOT_OFFSET, 4, 0)
 end
 
+-- P2-TRAIN-001: れんしゅうの設定を本人に送る（on = false で板を消す）
+local function sendTrain(player, on)
+	if typeof(player) == "Instance" and player.Parent then
+		if on and train then
+			Remotes.CombatEvent:FireClient(player, "train", { on = true, move = train.move, gauge = train.gauge })
+		else
+			Remotes.CombatEvent:FireClient(player, "train", { on = false })
+		end
+	end
+end
+
 local function removeCoach()
+	if train then
+		sendTrain(train.player, false)
+		train = nil
+	end
 	if coach then
 		FightReadyService.setReady(coach, false)
 		if coach.Character then
@@ -190,15 +209,36 @@ local function spawnCoach(token)
 	coach, coachRoot = fighter, root
 	SmashCombatService.resetFighter(coach)
 	FightReadyService.setReady(coach, true) -- 常時 FightReady（S4）
+	-- P2-TRAIN-001: れんしゅうの設定（初めは今までどおり「立つ・ゲージ 0」）。1 人の練習の子にだけ板を出す
+	local trainee = humansReady()[1]
+	if TR.ENABLED and typeof(trainee) == "Instance" then
+		train = { player = trainee, move = TR.MOVES[1], gauge = TR.GAUGES[1] }
+		sendTrain(trainee, true)
+	end
 	-- 立ち位置へ戻る・いちばん近い人のほうを向く（動かすのはふっとんでいないときだけ）
 	local myCoach = coach
+	local walkSign, walkAt, jumpAt = 1, 0, 0 -- P2-TRAIN-001: 歩く向き・向きを変えた時刻・とんだ時刻
 	task.spawn(function()
 		while coach == myCoach and phase == "running" do
 			task.wait(M.COACH_CHECK_INTERVAL)
 			local humanoid = myCoach.Character and myCoach.Character:FindFirstChildOfClass("Humanoid")
 			if humanoid and root.Parent and not humanoid.PlatformStand then
-				if (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude > 2.5 then
+				-- P2-TRAIN-001: 歩くときは、立ち位置から北と南へ行き来する（リングの中だけ）。それ以外は立ち位置
+				local target = spot
+				local move = train and train.move or "stand"
+				local now = os.clock()
+				if move == "walk" then
+					if now - walkAt >= TR.WALK_SECONDS then
+						walkSign, walkAt = -walkSign, now
+					end
+					target = spot + Vector3.new(0, 0, TR.WALK_STEP * walkSign)
+					humanoid:MoveTo(target)
+				elseif (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude > 2.5 then
 					humanoid:MoveTo(spot)
+				end
+				if move == "jump" and now - jumpAt >= TR.JUMP_SECONDS and humanoid.FloorMaterial ~= Enum.Material.Air then
+					jumpAt = now
+					humanoid.Jump = true
 				end
 				local nearest, best = nil, math.huge
 				for _, p in ipairs(humansReady()) do
@@ -682,6 +722,9 @@ local function onReadyChanged(player, isOn)
 			task.delay(Config.SMASH.COMBAT.RESPAWN_INVULN + 0.2, function()
 				if coach == player and phase == "running" then
 					SmashCombatService.resetFighter(player)
+					if train then
+						SmashCombatService.setCoachGauge(player, train.gauge) -- P2-TRAIN-001: えらんだゲージのまま立ち直る
+					end
 					FightReadyService.setReady(player, true)
 				end
 			end)
@@ -754,6 +797,31 @@ function SmashMatchService.init()
 		end,
 	})
 	Remotes.Rematch.OnServerEvent:Connect(onRematch)
+	-- P2-TRAIN-001: れんしゅうの設定を 1 つ進める。練習の本人だけ・練習が動いているときだけ。値はサーバーの表で決める
+	Remotes.TrainSet.OnServerEvent:Connect(function(player, key)
+		if not TR.ENABLED or (key ~= "move" and key ~= "gauge") then
+			return
+		end
+		local t = train
+		if not t or t.player ~= player or phase ~= "running" or not practiceMode or not coach then
+			return
+		end
+		local now = os.clock()
+		if lastTrainSet[player] and now - lastTrainSet[player] < TR.SET_INTERVAL then
+			return
+		end
+		lastTrainSet[player] = now
+		local list = key == "move" and TR.MOVES or TR.GAUGES
+		local current = key == "move" and t.move or t.gauge
+		local nextValue = list[((table.find(list, current) or 0) % #list) + 1]
+		if key == "move" then
+			t.move = nextValue
+		else
+			t.gauge = nextValue
+			SmashCombatService.setCoachGauge(coach, nextValue)
+		end
+		sendTrain(player, true)
+	end)
 	-- P2-WAZA-001: コーチのお題。練習のあいだに、お題の技をコーチに当てたら「クリア」と知らせる（1 回だけ）
 	-- P2-COMBO-001: コンビを数えてよいか。試合・練習が動いていて、その子が出ている人のときだけ
 	-- （結果の画面で「もういちど」をえらんだ子どうしの打ち合いは数えない。Codex PR #55 P2）
@@ -779,6 +847,7 @@ function SmashMatchService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
 		rematchEligible[player], rematchDeclined[player], lastRematch[player] = nil, nil, nil
+		lastTrainSet[player] = nil -- P2-TRAIN-001
 		task.defer(checkRematch) -- 残った人が全員「もういちど」なら、すぐ次へ
 		abortIfEmpty()
 		task.defer(FightReadyService.refresh)
