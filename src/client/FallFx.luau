@@ -37,7 +37,8 @@ local function floorBelow(at)
 	end
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = true
-	local result = Workspace:Raycast(at + Vector3.new(0, 2, 0), Vector3.new(0, -14, 0), params)
+	-- ジャンプ中・上へふっとんでいる最中のリングアウトでも床まで届くよう、下へ長く探す（Codex PR #82 P2「空中にクッションが浮く」）
+	local result = Workspace:Raycast(at + Vector3.new(0, 2, 0), Vector3.new(0, -F.FLOOR_SEARCH, 0), params)
 	if result then
 		return result.Position
 	end
