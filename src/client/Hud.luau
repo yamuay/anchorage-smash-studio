@@ -286,9 +286,10 @@ local function build()
 	-- P2-FINISH-001: 「光の演出：ON／OFF」（同じ形・保存しない）。下の段にボタンを横にならべる（2 つか 3 つ）
 	local soundOn = SoundFx.available()
 	local lightOn = Config.SMASH.FINISH.ENABLED
-	local count = 1 + (soundOn and 1 or 0) + (lightOn and 1 or 0)
-	local width = count == 3 and 0.3 or 0.4
-	local lefts = count == 3 and { 0.03, 0.35, 0.67 } or (count == 2 and { 0.06, 0.54 } or { 0.3 })
+	local easyOn = Config.SMASH.EASY.ENABLED -- P2-EASY-001
+	local count = 1 + (soundOn and 1 or 0) + (lightOn and 1 or 0) + (easyOn and 1 or 0)
+	local width = count == 4 and 0.22 or (count == 3 and 0.3 or 0.4)
+	local lefts = count == 4 and { 0.02, 0.265, 0.51, 0.755 } or (count == 3 and { 0.03, 0.35, 0.67 } or (count == 2 and { 0.06, 0.54 } or { 0.3 }))
 	local slot = 0
 	local function nextPos()
 		slot += 1
@@ -310,6 +311,16 @@ local function build()
 			ClientState.setLightFx(not ClientState.lightFx)
 			lightButton.Text = ClientState.lightFx and lightText.light_on or lightText.light_off
 			lightButton.BackgroundColor3 = ClientState.lightFx and UI.colors.green or UI.colors.dim
+		end, { maxSize = 24 })
+	end
+	if easyOn then
+		-- P2-EASY-001: 「かんたん：ON／OFF」（技のボタン 3 つ ⇔ れんぞくボタン 1 つ）
+		local easyText = Config.SMASH.EASY.TEXT
+		local easyButton
+		easyButton = UI.button(helpPanel, easyText.toggle_off, UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.dim, function()
+			ClientState.setEasy(not ClientState.easy)
+			easyButton.Text = ClientState.easy and easyText.toggle_on or easyText.toggle_off
+			easyButton.BackgroundColor3 = ClientState.easy and UI.colors.green or UI.colors.dim
 		end, { maxSize = 24 })
 	end
 	UI.button(helpPanel, "とじる", UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.blue, function()

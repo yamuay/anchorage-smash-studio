@@ -23,6 +23,19 @@ function ClientState.setLightFx(on)
 	ClientState.lightFx = on == true
 end
 
+-- P2-EASY-001: 「かんたん操作：ON／OFF」（この回の遊びのあいだだけ覚える。保存しない・ほかの子には分からない）
+ClientState.easy = false
+local easyChanged = Instance.new("BindableEvent")
+ClientState.EasyChanged = easyChanged.Event
+
+function ClientState.setEasy(on)
+	on = on == true
+	if ClientState.easy ~= on then
+		ClientState.easy = on
+		easyChanged:Fire(on)
+	end
+end
+
 function ClientState.setProfile(profile)
 	ClientState.profile = profile
 	profileChanged:Fire(profile)
