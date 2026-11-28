@@ -26,6 +26,7 @@ local TrainUI = require(Client.TrainUI) -- P2-TRAIN-001
 local GuardFx = require(Client.GuardFx) -- P2-GUARD-001
 local CheerUI = require(Client.CheerUI) -- P2-CHEER-001
 local RallyUI = require(Client.RallyUI) -- P2-RALLY-001
+local TourneyUI = require(Client.TourneyUI) -- P2-TOURNEY-001
 local TownWaves = require(Client.TownWaves) -- P2-WAVE-001
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
@@ -71,6 +72,7 @@ TrainUI.init() -- P2-TRAIN-001。1 人でコーチと練習しているときの
 GuardFx.init() -- P2-GUARD-001。ガードしている子の体のふち（全員に見える）
 CheerUI.init() -- P2-CHEER-001。試合を見ている子の「おうえん」ボタンと、リングの上のきらきら
 RallyUI.init() -- P2-RALLY-001。百道の浜のラリーの回数（コートの近くの子だけ）
+TourneyUI.init() -- P2-TOURNEY-001。ジムのリングの「大会」ボタンと「大会 1/3」
 TownWaves.init() -- P2-WAVE-001。百道の浜の波（全員同じ時刻・自分の体だけ押す）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする

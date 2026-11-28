@@ -414,6 +414,11 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	if onHit and not special then -- P2-JOB-001: 必殺技の発はコーチのお題に数えない（Codex 設計レビュー P2「クリアしたのに印なし」）
 		onHit(attacker, victim, gesture)
 	end
+	-- P2-TRIAL-001: チャレンジ戦の「だけ」の判定用。必殺技の発もふくめて、すべての有効な命中を知らせる（Codex PR #91 P2）
+	local onAnyHit = SmashCombatService.onAnyHitHook
+	if onAnyHit then
+		onAnyHit(attacker, victim, gesture, special ~= nil)
+	end
 end
 
 -- P2-GUARD-001: その技を victim のガードが前で受け止めるか（ガード中・技が正面から来た）
@@ -808,7 +813,7 @@ local function ringOut(victim)
 		fireEvent(credit.attacker, "ringoutCredit", { ringouts = a.ringouts, gesture = credit.gesture, special = credit.special })
 		-- P2-HILITE-001: サーバーが成立させたリングアウトと、そのときの技を試合へ知らせる（結果の画面の定型 1 行に使う）
 		if hooks.onRingout then
-			hooks.onRingout(credit.attacker, victim, credit.gesture)
+			hooks.onRingout(credit.attacker, victim, credit.gesture, credit.special) -- P2-TRIAL-001: 必殺技の発なら、そのジョブの id も
 		end
 	end
 	resetCharge(victim) -- P2-JOB-001: 自分がリングアウトしたら必殺ゲージは 0
