@@ -635,6 +635,15 @@ function SmashCombatService.resetFighter(player)
 	sendStats(player)
 end
 
+-- P2-TRAIN-001: 練習のコーチのゲージを置く（れんしゅうの設定）。コーチ（本物の Player でない代役）だけ。
+-- 値はサーバーの表（Config.SMASH.TRAIN.GAUGES）から来たものだけ。ダメージ・ふっとびの数値（S8）は変えない
+function SmashCombatService.setCoachGauge(fighter, gauge)
+	if isRealPlayer(fighter) or typeof(gauge) ~= "number" then
+		return
+	end
+	statsOf(fighter).gauge = math.clamp(math.floor(gauge), 0, C.MAX_GAUGE)
+end
+
 -- S3（凍結）: リスポーンは中央付近・ゲージ 0・2 秒無敵・モンコン OFF。マットが無ければ出現場所の東寄り
 local function respawnPosition()
 	local mat = findMat()
@@ -670,6 +679,10 @@ local function ringOut(victim)
 	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
+		-- P2-FALL-001: リングアウトした場所に、クッションとけむり（見た目だけ）。場所だけを全員に送る（だれか・名前は送らない）
+		if Config.SMASH.FALLFX.ENABLED then
+			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = hrp.Position })
+		end
 		knockToken[victim] = (knockToken[victim] or 0) + 1
 		humanoid.PlatformStand = false
 		hrp.AssemblyLinearVelocity = Vector3.zero
