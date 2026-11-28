@@ -28,6 +28,7 @@ local FallFx = require(script.Parent.FallFx) -- P2-FALL-001
 local RingName = require(script.Parent.RingName) -- P2-RINGNAME-001
 local TrainUI = require(script.Parent.TrainUI) -- P2-TRAIN-001
 local GuardFx = require(script.Parent.GuardFx) -- P2-GUARD-001
+local CheerUI = require(script.Parent.CheerUI) -- P2-CHEER-001
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -490,6 +491,8 @@ function SmashHud.init()
 			RingName.show(data) -- P2-RINGNAME-001: その場所の上に、ふっとばした技の名前（だれかは来ない）
 		elseif event == "train" then
 			TrainUI.set(data) -- P2-TRAIN-001: れんしゅうの設定（1 人の練習の本人にしか来ない）
+		elseif event == "cheer" then
+			CheerUI.onCheer(data) -- P2-CHEER-001: リング全体のおうえんの大きさ（だれが押したかは来ない）
 		elseif event == "guardBlock" then
 			GuardFx.block(data) -- P2-GUARD-001: だれかのガードが技を止めた場所（場所・体・はじかれたかだけ）
 		elseif event == "blocked" and typeof(data) == "table" then
