@@ -176,6 +176,15 @@ local function sendStats(player)
 end
 
 -- 使い捨ての代役（コーチ）を覚えておく辞書から消す。本物の Player は PlayerRemoving で消える
+-- P2-BOW-001: この秒数のうちに技を出したか・必殺技の最中か（作法の向き・動きで、当たりの判定の向きを変えないため。Codex PR #84 P2）
+function SmashCombatService.isBusy(fighter, seconds)
+	if specialRunning[fighter] then
+		return true
+	end
+	local at = lastAttack[fighter]
+	return at ~= nil and os.clock() - at < seconds
+end
+
 function SmashCombatService.forget(fighter)
 	stats[fighter], lastAttack[fighter], immuneUntil[fighter] = nil, nil, nil
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil

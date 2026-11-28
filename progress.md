@@ -21,6 +21,16 @@
 - **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
 - **NOT RUN**: Studio Play・スマホ実機（クラウドに Studio が無い）。
 
+## P2-BOW-001 試合の作法（始まりのグローブタッチ・終わりの礼）— Claude 2026-11-28
+
+> 次のフェーズの提案書（Claude Doc・2026-11-28）の案 D。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評どおり、勝った子だけのポーズは入れず、全員の作法だけにした。ブランチ `claude/p2-bow-001`。
+
+- **変更ファイル**: `src/server/SmashMatchService.luau`（始まりと終わりに動きを出す）・`src/client/CombatMotionSpecs.luau`（gloveTouch の動き）・`src/shared/CombatMotionConfig.luau`（CEREMONY）・`scripts/gen-animation-models.py`（アップロード用の一覧に gloveTouch）・`Config.SMASH.CEREMONY`・SPEC FR-2C.13・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) Local Server 2 人で試合が始まると、2 人ともリングの中心を向いてグローブタッチ (2) その間も技が出せる・タイマーは今までどおり (3) 試合が終わると、結果の画面と同時に 2 人とも礼 (4) コーチとの練習では出ない (5) 観戦席の子は礼をしない。
+- **残り**: gloveTouch の動きのアップロード（`python scripts/gen-animation-models.py` → Studio MCP でアップロード → `CombatMotionConfig.ANIMATION_IDS.gloveTouch`）。オーナーの承認が要るので、この PR ではしていない。アップロードまでは公開環境で動かない（礼はアップロードずみなので動く）。
+- **PASS**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`test_guard.py`・`luau-compile`（構文）。クラウドの Linux で実行。
+- **NOT RUN**: Studio Play・Local Server 2 人（クラウドに Studio が無い）。
+
 ## TOWN-009 百道（ヤシ・板の道・海の上の建物・夜の月の光。place r218）— Claude 2026-11-26
 
 > 実物: シーサイドももちは、長い砂浜とヤシ・浜のうしろの木の板の道・海の上に建つ建物（浜から木の道でわたる）。今のゲームは、砂の帯にヤシ 5 本とパラソル 5 本で、砂がほとんど空いて平らだった。ブランチ `claude/town-009-momochi`（大濠の `claude/town-009-ohori` の上に積んだ）。
