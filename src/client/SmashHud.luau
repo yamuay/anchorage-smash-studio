@@ -25,6 +25,7 @@ local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
 local DistrictCall = require(script.Parent.DistrictCall) -- TOWN-004
 local HitFeel = require(script.Parent.HitFeel) -- P2-HITFEEL-001
 local FallFx = require(script.Parent.FallFx) -- P2-FALL-001
+local RingName = require(script.Parent.RingName) -- P2-RINGNAME-001
 local TrainUI = require(script.Parent.TrainUI) -- P2-TRAIN-001
 local GuardFx = require(script.Parent.GuardFx) -- P2-GUARD-001
 
@@ -442,6 +443,7 @@ function SmashHud.init()
 			DistrictMap.onDistrict(data) -- TOWN-008: 自分が今いる地区が変わった（id だけ。本人にしか来ない）。画面のふちの色
 		elseif event == "ringoutPop" then
 			FallFx.pop(data) -- P2-FALL-001: だれかがリングアウトした場所のクッションとけむり（場所だけ）
+			RingName.show(data) -- P2-RINGNAME-001: その場所の上に、ふっとばした技の名前（だれかは来ない）
 		elseif event == "train" then
 			TrainUI.set(data) -- P2-TRAIN-001: れんしゅうの設定（1 人の練習の本人にしか来ない）
 		elseif event == "guardBlock" then
