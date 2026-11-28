@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-RINGNAME-001 リングアウトの技の名前 — Claude 2026-11-28
+
+> オーナー 2026-11-28「おすすめの案から順次作って。リングアウトのときは技の名前を出してよいです。11月24日の決まりは変更してよいです」。Grok の 1 回目の案（全員へ技の名前を 1 まい・数字やほめる文なし）。ブランチ `claude/p2-ringname-001`。
+
+- **変更ファイル**: `src/client/RingName.luau`（新）・`SmashCombatService`（"ringoutPop" に技の id とジョブの id を足す）・`SmashHud`（RingName.show）・`Config.SMASH.RINGNAME`・FINISH のコメント・SPEC FR-2C.15・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) コーチをリングの外へふっとばすと、その場所の上に「ハイキック！」などが 2 秒ほど出る (2) 2 人で、ふっとばされた子の画面にも出る (3) だれの名前も出ない (4) 必殺技でふっとばすと必殺技の名前が出る (5) 「光の演出：OFF」でも字は出て、クッションは出ない。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
+
 ## P2-FALL-001 コミカルなふっとび（クッションとけむり）— Claude 2026-11-28
 
 > 次のフェーズの提案書（Claude Doc・2026-11-28）の案 F。オーナー 2026-11-28 10:41 JST「おすすめで進めてください」。Grok の講評 2 回（伏せた要約）で「地区の色は使わない」「空へ回って飛ぶ形は有名作の場外演出に似る」となり、マットにぽよんの形にした。ブランチ `claude/p2-fall-001`。
