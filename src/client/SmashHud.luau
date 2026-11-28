@@ -33,6 +33,7 @@ local player = Players.LocalPlayer
 local S = Config.SMASH
 local J = Config.SMASH.JOB -- P2-JOB-001
 local G = Config.SMASH.GUARD -- P2-GUARD-001
+local E = Config.SMASH.EASY -- P2-EASY-001
 
 local SmashHud = {}
 
@@ -265,6 +266,33 @@ local function attack(technique)
 	Remotes.CombatAttack:FireServer(technique, gesture)
 end
 
+-- P2-EASY-001: かんたん操作の「れんぞく」ボタン。押すたびに決まった並びの次の技（区分と見た目）を送る。
+-- 間かくはふだんと同じ数え方（次に出す技の区分の COOLDOWN）。受け付けられないときは並びを進めない。
+-- 3 つ目の値 true は「かんたん操作の技」という知らせ（サーバーはコンビに数えない。自分のごほうびを減らす向きだけなので信じてよい）
+local easyStep, easyAt = 1, -math.huge
+local function easyAttack()
+	if not E.ENABLED then
+		return
+	end
+	local now = os.clock()
+	if now - easyAt > E.WINDOW then
+		easyStep = 1
+	end
+	local step = E.SEQ[easyStep]
+	local technique, gesture = step[1], step[2]
+	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
+		return
+	end
+	lastAttackAt = now
+	easyAt = now
+	easyStep = easyStep % #E.SEQ + 1
+	table.clear(recent) -- ふだんのボタンのコンビの名前を出さない（かんたん操作はコンビに数えない）
+	CombatMotion.play(gesture)
+	showMove(gesture)
+	Remotes.CombatAttack:FireServer(technique, gesture, true)
+end
+
 -- P2-JOB-001: 必殺技（ゲージが満タンのときだけ送る。どの技を出すかはサーバーがジョブの表で決める）
 local function specialAttack()
 	if not J.ENABLED or ClientState.mode ~= "lobby" or not isReady() or os.clock() < specialUntil then
@@ -341,16 +369,32 @@ local function buildFightPanel()
 	fightPanel = UI.frame(UI.gui, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.new(1, -jumpSpace, 1, -18), nil, { anchor = Vector2.new(1, 1) })
 	fightPanel.Visible = false
 	fightPanel.Name = "SmashFightPanel"
+	local attackButtons = {}
 	local function btn(index, text, key, color, technique)
 		local label = UserInputService.KeyboardEnabled and (text .. "\n" .. key) or text
 		local b = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset((index - 1) * (size + gap), 0), color, function()
 			attack(technique)
 		end, { maxSize = 16, radius = size // 2 })
 		b.BackgroundTransparency = 0.25
+		table.insert(attackButtons, b)
 	end
 	btn(1, S.TEXT.attack_jab, "J", UI.colors.green, "jab")
 	btn(2, S.TEXT.attack_kick, "K", UI.colors.blue, "frontKick")
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
+	if E.ENABLED then
+		-- P2-EASY-001: かんたん操作のときは、3 つのボタンの場所に横長の「れんぞく」ボタン 1 つ（ボタンの数をふやさない）。キー（J・K・L）は今のまま
+		local easyButton = UI.button(fightPanel, E.TEXT.button, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.fromOffset(0, 0), UI.colors.orange, easyAttack, { maxSize = 22, radius = size // 2 })
+		easyButton.BackgroundTransparency = 0.25
+		easyButton.Name = "EasyButton"
+		local function applyEasy()
+			easyButton.Visible = ClientState.easy
+			for _, b in ipairs(attackButtons) do
+				b.Visible = not ClientState.easy
+			end
+		end
+		ClientState.EasyChanged:Connect(applyEasy)
+		applyEasy()
+	end
 	if G.ENABLED then
 		-- P2-GUARD-001: 技のボタンの列の上の左（パンチの上）。おしている間だけガード（はなすととける）。
 		-- 必殺の点の帯（列のすぐ上）とボタン（右はし）と重ならない高さ・場所
