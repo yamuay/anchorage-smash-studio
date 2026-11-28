@@ -63,10 +63,10 @@ end
 local function hit(player)
 	local now = os.clock()
 	if lastHitAt[player] and now - lastHitAt[player] < R.HIT_COOLDOWN then
-		return
+		return false
 	end
 	if state ~= "hover" and state ~= "fly" and state ~= "fall" then
-		return
+		return false
 	end
 	lastHitAt[player] = now
 	if state == "hover" then
@@ -111,6 +111,7 @@ local function hit(player)
 	fly = { p0 = p0, p1 = p1, t0 = now, dur = dur }
 	state = "fly"
 	sendCount()
+	return true
 end
 
 local function miss()
@@ -232,8 +233,9 @@ function RallyService.init()
 				local hum = entry.hrp.Parent and entry.hrp.Parent:FindFirstChildOfClass("Humanoid")
 				local airborne = hum ~= nil and hum.FloorMaterial == Enum.Material.Air
 				if airborne and (entry.hrp.Position - ball.Position).Magnitude <= R.TOUCH + R.BALL_SIZE / 2 then
-					hit(entry.player)
-					break
+					if hit(entry.player) then
+						break -- 受け付けた子だけで終わる（クールダウン中の子なら、次の子を見る）
+					end
 				end
 			end
 		end

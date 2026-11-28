@@ -498,6 +498,19 @@ local function opponentsOf(attacker)
 	return FightReadyService.readyPlayers()
 end
 
+-- P2-RALLY-001: 街のラリーのコートの近く（RALLY.NEAR の円）は、子どうしの当たりなし（協力の遊び。技はボールを打つだけ）
+local function inRallyArea(pos)
+	local R = Config.SMASH.RALLY
+	if not (R and R.ENABLED) then
+		return false
+	end
+	local c = Workspace:GetAttribute("RallyCenter")
+	if typeof(c) ~= "Vector3" then
+		return false
+	end
+	return flat(pos - c).Magnitude <= R.NEAR
+end
+
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
 local function resolveHit(attacker, technique, gesture, combo, special)
 	if not ready(attacker) then
@@ -518,6 +531,9 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 	for _, victim in ipairs(opponentsOf(attacker)) do
 		if victim ~= attacker and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
+			if vhrp and inStreet and (inRallyArea(hrp.Position) or inRallyArea(vhrp.Position)) then
+				vhrp = nil -- P2-RALLY-001: コートの近くでは人に当てない（ゲージ・ふっとびなし）
+			end
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
 				local dist = flat(d).Magnitude
