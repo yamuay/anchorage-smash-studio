@@ -73,12 +73,12 @@ Config.WORLD_CLOCK = {
 		autumn = { Sakura = Color3.fromRGB(214, 150, 84), Maple = Color3.fromRGB(226, 92, 52), Plum = Color3.fromRGB(176, 160, 96), Willow = Color3.fromRGB(210, 192, 96) },
 		winter = { Sakura = Color3.fromRGB(176, 160, 150), Maple = Color3.fromRGB(170, 150, 136), Plum = Color3.fromRGB(250, 226, 236), Willow = Color3.fromRGB(168, 160, 124) },
 	},
-	-- 屋台のちょうちんの光（広場の屋台 3 つ＋中洲の川ぞいの屋台の列に 4 つ（TOWN-009 中洲・屋台 2 台に 1 つ）・街の座標 { x, 高さ, z }）。影なし
+	-- 屋台のちょうちんの光（広場の屋台 3 つ＋中洲の川ぞいの屋台の列に 4 つ（TOWN-009 中洲・屋台 2 台に 1 つ）＋太宰府の参道の石灯ろうに 4 つ（TOWN-009 太宰府・夜は門までだいだいの光の列）・街の座標 { x, 高さ, z }）。影なし
 	LANTERNS = {
 		color = Color3.fromRGB(255, 170, 110),
 		range = 16,
 		brightness = 1.4,
-		points = { { -21.1, 2.6, 23.6 }, { -14.1, 2.6, 23.6 }, { -7.1, 2.6, 23.6 }, { -65.8, 3.6, 50.2 }, { -65.8, 3.6, 66.0 }, { -65.8, 3.6, 79.7 }, { -65.8, 3.6, 92.7 } },
+		points = { { -21.1, 2.6, 23.6 }, { -14.1, 2.6, 23.6 }, { -7.1, 2.6, 23.6 }, { -65.8, 3.6, 50.2 }, { -65.8, 3.6, 66.0 }, { -65.8, 3.6, 79.7 }, { -65.8, 3.6, 92.7 }, { 13.2, 2.2, 161.5 }, { 26.8, 2.2, 161.5 }, { 13.2, 2.2, 168 }, { 26.8, 2.2, 168 } },
 	},
 	-- 季節の行事（from〜to は { 月, 日 }・日本の時間）。飾りは TownEvents がコードの部品で作る（実在の団体の名前・紋・ロゴは出さない）。
 	-- 一覧と、時期の確かさ（例年の日どり・今年の公式の日程とは照らし合わせていない）は docs/proposals/FUKUOKA_EVENTS_2026-11-25.md。
@@ -317,7 +317,7 @@ Config.FUKUOKA_TOWN = {
 	-- ENABLED = false で出さない（スマホで重いときに、まずここを切る）。AREAS = 置く地区（src/shared/TownPropsLayout.json の地区の名前）・MAX = 置く数の上限
 	-- SOLID = ぶつかる部品の名前（パターン）。Grok の講評（2026-11-26・仮説）の案 C: 大通りと交差点は通れるまま、歩道の自販機・バス停・木の幹だけ
 	-- ぶつける（すりぬけるとこわれて見えるため）。当たりの形は Box（Studio の build_town_props.luau で決める）。木の葉・自転車・ガードレール・マンホールは当たりなし
-	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu", "ohori", "momochi" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_", "^Prop_willow$" } }, -- 百道の曲がったヤシ（palm_b）は葉と幹が 1 つのメッシュなので、ぶつからない（Box だと葉の幅まで当たりになる・Codex の指摘 PR #80）
+	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu", "ohori", "momochi", "dazaifu" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_", "^Prop_willow$", "^Prop_plum$" } }, -- 百道の曲がったヤシ（palm_b）は葉と幹が 1 つのメッシュなので、ぶつからない（Box だと葉の幅まで当たりになる・Codex の指摘 PR #80）
 	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
 	SCENERY = {
 		ENABLED = true,

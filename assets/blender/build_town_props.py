@@ -5,7 +5,7 @@
     → assets/meshes/town/town_props.fbx（部品ごとのメッシュ・原点の目印つき）
     → assets/design/town_props_meta.json（種類ごとの三角形の数。gen_props.py が、置いた物の合計を 60,000 までに抑えるのに使う）
 
-決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3）: 種類 16 まで・1 種類 500 三角形まで・当たりなし（見た目だけ）。
+決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3）: 種類 24 まで（オーナー 2026-11-27 に 16 → 24）・1 種類 500 三角形まで・当たりなし（見た目だけ）。
 部品の原点 = 足もとのまん中（地面の高さ 0）。前（自販機の正面など）は街の -z（扉の側）。色は頂点カラー（街のメッシュと同じ画像を貼る）。
 木の葉は、白に近い色の別のメッシュ（Season_Maple_*）にして、WorldClockService が季節の色をかける（街の季節の木と同じ）。
 形はすべて自分で作った簡単な形。実在の会社の名前・ロゴ・字は入れない。
@@ -262,11 +262,58 @@ def prop_moon_band():
     return [m]
 
 
+def prop_shop(kind):
+    """太宰府の参道の古い木の店（TOWN-009 太宰府）。前（-z）= 参道の側。間口 5（x）・奥行き 4.5（z -2.25〜2.25）。入れない店先だけ（戸はない）。
+    1 階: 木の柱・上に格子・店先の台に串だんごと焼き餅の形（字より大きい形・Grok の講評）。のれんは店ごとの色（shop_a = あい色・shop_b = 茶色）で字なし。
+    2 階: 低い白い壁と、こい灰の瓦の屋根。当たりは Luau の箱（FukuokaAreas の dazaifuShops）。名前・ロゴなし"""
+    m = P("Prop_%s" % kind)
+    wood, dark, white, roof = (132, 96, 64), (88, 62, 44), (238, 232, 218), (78, 76, 82)
+    noren = (52, 68, 120) if kind == "shop_a" else (140, 86, 52)
+    box(m, -2.5, 2.5, 0.0, 3.2, -1.6, 2.25, wood, top=dark)  # 1 階の本体（前は -1.6 まで）
+    box(m, -2.5, 2.5, 3.2, 4.6, -1.0, 2.25, white)  # 2 階の低い壁
+    for x in (-1.6, 0.0, 1.6):  # 2 階の格子窓
+        box(m, x - 0.55, x + 0.55, 3.45, 4.3, -1.03, -1.0, dark)
+        for k in range(4):
+            m.poly([(x - 0.5 + k * 0.33, 3.45, -1.04), (x - 0.46 + k * 0.33, 3.45, -1.04), (x - 0.46 + k * 0.33, 4.3, -1.04), (x - 0.5 + k * 0.33, 4.3, -1.04)], wood, (0, 0, -1))
+    gable(m, 0, 0.6, 4.6, 5.6, 4.4, 1.1, roof, ridge="x", wall=white, sag=0.3, thick=0.15)  # 瓦の屋根
+    box(m, -2.7, 2.7, 3.0, 3.2, -2.3, -1.6, roof)  # 1 階のひさし
+    for x in (-2.4, 2.4):  # 店先の柱
+        cbox(m, x, -1.65, 0.18, 0.18, 0.0, 3.0, dark)
+    box(m, -2.0, 2.0, 0.0, 0.95, -2.2, -1.6, wood, top=(170, 128, 86))  # 店先の台
+    for i in range(5):  # 串だんご（3 つの玉）
+        x = -1.7 + i * 0.32
+        rod(m, (x, 0.95, -1.9), (x, 1.55, -1.9), 0.02, (220, 200, 160), seg=3)
+        for j, c in enumerate(((246, 238, 226), (236, 150, 170), (150, 196, 120))):
+            sphere(m, x, 1.12 + j * 0.15, -1.9, 0.08, 0.07, 0.08, c, seg=5, rings=3)
+    for i in range(3):  # 焼き餅（平たい丸）
+        cyl(m, 0.5 + i * 0.5, -1.9, 0.95, 1.03, 0.2, (210, 170, 110), seg=7, top=(190, 140, 80))
+    for k in range(3):  # のれん（3 枚・字なし）
+        x0 = -1.5 + k * 1.02
+        m.poly([(x0, 2.1, -1.66), (x0 + 0.96, 2.1, -1.66), (x0 + 0.96, 3.0, -1.66), (x0, 3.0, -1.66)], noren, (0, 0, -1))
+    return [m]
+
+
+def prop_plum():
+    """梅の木（TOWN-009 太宰府）。枝の曲がった低い木。花と葉は Season_Plum_Prop_plum（白に近い色・うめの季節の色 Config.WORLD_CLOCK.SEASON_TINTS.*.Plum
+    がかかり、冬（2 月ごろ）に桃色と白の花）。幹だけぶつかる（^Prop_plum$・まっすぐな幹だけのメッシュ。横の枝は花のメッシュ）。花の下のはしは高さ約 4.6"""
+    trunk, flowers = P("Prop_plum"), P("Season_Plum_Prop_plum")
+    pts = [(0, 0.0, 0), (0.25, 1.6, 0.1), (-0.15, 3.0, 0.2), (0.3, 4.2, 0.0)]
+    for i in range(len(pts) - 1):
+        rod(trunk, pts[i], pts[i + 1], 0.2 - 0.04 * i, (96, 70, 54), seg=5)
+    # 横に広がる枝は、花と同じ見た目だけのメッシュに入れる（幹のメッシュに入れると、Box の当たりが枝の幅まで広がる＝百道のヤシで Codex に指摘された）
+    for b in (((0.25, 1.6, 0.1), (1.3, 3.6, 0.4)), ((-0.15, 3.0, 0.2), (-1.3, 4.2, -0.3)), ((0.3, 4.2, 0.0), (0.9, 5.0, -0.8))):
+        rod(flowers, b[0], b[1], 0.08, (120, 92, 72), seg=4)
+    for (x, y, z, r, sd) in ((1.2, 5.0, 0.4, 1.0, 1), (-1.1, 5.3, -0.3, 1.0, 2), (0.5, 5.6, -0.6, 1.1, 3), (0.0, 5.1, 0.6, 0.8, 4)):
+        sphere(flowers, x, y, z, r, r * 0.6, r, LEAF, seg=7, rings=4, jitter=0.12, seed=sd)
+    return [trunk, flowers]
+
+
 BUILD = [("tree_a", lambda: prop_tree("tree_a")), ("tree_b", lambda: prop_tree("tree_b")), ("tree_c", lambda: prop_tree("tree_c")),
          ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole),
          ("yatai_a", lambda: prop_yatai("yatai_a")), ("yatai_b", lambda: prop_yatai("yatai_b")), ("rail_river", prop_rail_river), ("river_glow", prop_river_glow),
          ("willow", prop_willow), ("boat_row", prop_boat_row),
-         ("palm_b", prop_palm_b), ("moon_band", prop_moon_band)]
+         ("palm_b", prop_palm_b), ("moon_band", prop_moon_band),
+         ("shop_a", lambda: prop_shop("shop_a")), ("shop_b", lambda: prop_shop("shop_b")), ("plum", prop_plum)]
 
 
 def run():
