@@ -9,6 +9,7 @@
 
 - **変更ファイル**: `src/client/RingName.luau`（新）・`SmashCombatService`（"ringoutPop" に技の id とジョブの id を足す）・`SmashHud`（RingName.show）・`Config.SMASH.RINGNAME`・FINISH のコメント・SPEC FR-2C.15・feature_list。
 - **人間が Studio Play で見る 5 項目**: (1) コーチをリングの外へふっとばすと、その場所の上に「ハイキック！」などが 2 秒ほど出る (2) 2 人で、ふっとばされた子の画面にも出る (3) だれの名前も出ない (4) 必殺技でふっとばすと必殺技の名前が出る (5) 「光の演出：OFF」でも字は出て、クッションは出ない。
+- **PASS**: luau-compile（構文）・`rojo build`・`check-kids-kanji.py`・`check-luau-brackets.py`・`test_guard.py`。**NOT RUN**: Studio Play・2〜4 人・スマホ実機。
 
 ## P2-EASY-001 かんたん操作（れんぞくボタン）— Claude 2026-11-28
 
