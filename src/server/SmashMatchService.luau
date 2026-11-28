@@ -861,9 +861,9 @@ function SmashMatchService.init()
 				local class = typeof(gesture) == "string" and CombatMotionConfig.CLASS_OF[gesture] or nil
 				local ok = false
 				if tt.trial == "kick" then
-					ok = special == nil and class ~= nil and class ~= "jab" and not tt.used.punch
+					ok = special == nil and class ~= nil and class ~= "jab" and not tt.used.punch and not tt.used.special
 				elseif tt.trial == "punch" then
-					ok = special == nil and class == "jab" and not tt.used.kick
+					ok = special == nil and class == "jab" and not tt.used.kick and not tt.used.special
 				elseif tt.trial == "special" then
 					ok = special ~= nil
 				elseif tt.trial == "jump" then
@@ -936,14 +936,14 @@ function SmashMatchService.init()
 			return
 		end
 		lastTrainSet[player] = now
-		-- P2-TRIAL-001: チャレンジを 1 つ進める。「とぶコーチ」になったらコーチの動きもジャンプにする。数えた当たりは 0 から
+		-- P2-TRIAL-001: チャレンジを 1 つ進める。「とぶコーチ」になったらコーチの動きもジャンプにする
 		if key == "trial" then
 			if not (TL and TL.ENABLED) then
 				return
 			end
 			local list = TL.LIST
 			t.trial = list[((table.find(list, t.trial) or 0) % #list) + 1]
-			t.used = {}
+			-- 当てた記録（used）は消さない。コーチがリングアウトするまで持つ（目標を一周させて、まざった技の記録を消せないように。Codex PR #91 P2）
 			if t.trial == "jump" then
 				t.move = "jump"
 			end
@@ -971,17 +971,22 @@ function SmashMatchService.init()
 	SmashCombatService.canCountComboHook = function(attacker)
 		return phase == "running" and participants[attacker] == true
 	end
-	SmashCombatService.onHitHook = function(attacker, victim, gesture)
-		-- P2-TRIAL-001: 練習の子がコーチに当てた技の区分を覚える（コーチがリングアウトするまで。「キックだけ」「パンチだけ」の判定）
+	-- P2-TRIAL-001: 練習の子がコーチに当てた技の区分を覚える（コーチがリングアウトするまで。「キックだけ」「パンチだけ」の判定）。
+	-- 必殺技の発もふくめて数える（必殺技を 1 回でも当てたら「だけ」にはならない。Codex PR #91 P2）
+	SmashCombatService.onAnyHitHook = function(attacker, victim, gesture, isSpecial)
 		local tt = train
 		if tt and practiceMode and phase == "running" and attacker == tt.player and CoachDummy.isCoach(victim) then
 			local class = CombatMotionConfig.CLASS_OF[gesture]
-			if class == "jab" then
+			if isSpecial then
+				tt.used.special = true
+			elseif class == "jab" then
 				tt.used.punch = true
 			elseif class then
 				tt.used.kick = true
 			end
 		end
+	end
+	SmashCombatService.onHitHook = function(attacker, victim, gesture)
 		local c = challenge
 		if c and not c.done and phase == "running" and practiceMode and attacker == c.player and gesture == c.gesture and CoachDummy.isCoach(victim) then
 			c.done = true

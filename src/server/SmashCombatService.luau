@@ -414,6 +414,11 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	if onHit and not special then -- P2-JOB-001: 必殺技の発はコーチのお題に数えない（Codex 設計レビュー P2「クリアしたのに印なし」）
 		onHit(attacker, victim, gesture)
 	end
+	-- P2-TRIAL-001: チャレンジ戦の「だけ」の判定用。必殺技の発もふくめて、すべての有効な命中を知らせる（Codex PR #91 P2）
+	local onAnyHit = SmashCombatService.onAnyHitHook
+	if onAnyHit then
+		onAnyHit(attacker, victim, gesture, special ~= nil)
+	end
 end
 
 -- P2-GUARD-001: その技を victim のガードが前で受け止めるか（ガード中・技が正面から来た）
