@@ -598,6 +598,7 @@ Config.SMASH = {
 		START_MOTION = "gloveTouch", -- 始まりの動き（CombatMotionConfig.CEREMONY）
 		START_DELAY = 0.6, -- 始まってから動きを出すまでの秒（ゴングと「試合開始」の字のあと）
 		END_MOTION = "bow", -- 終わりの動き（見せる技と同じ礼）
+		BUSY_SECONDS = 0.8, -- この秒数のうちに技を出した子には、作法の向き・動きを出さない（当たりの向きを変えないため。WINDUP の最大 0.3 秒より長く）
 	},
 	-- P1-SMASH-002: 戦闘（サーバー Hitbox・バンプ・ふっとび・リングアウト・ストック）。凍結値は Vault 47 / SPEC §8-SMASH S8。
 	-- 人間が「推奨案ですべて進めて」と指示（2026-11-19）。「ふっとび n%」はゲージ（大きいほど遠くへ飛ぶ。体力ではない）。

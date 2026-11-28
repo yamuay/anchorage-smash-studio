@@ -349,7 +349,8 @@ local function ceremony(motion, faceCenter)
 	end
 	local center = faceCenter and Arena.ringCenter() or nil
 	for player in pairs(participants) do
-		if typeof(player) == "Instance" and player.Parent and player.Character and not eliminated[player.UserId] then
+		-- 技を出した直後（当たりの判定を待っている）・必殺技の最中の子は、向きも動きも変えない（当たりは変えない＝FR-2C.13。Codex PR #84 P2）
+		if typeof(player) == "Instance" and player.Parent and player.Character and not eliminated[player.UserId] and not SmashCombatService.isBusy(player, CE.BUSY_SECONDS) then
 			if center then
 				BodyMotion.faceToward(player.Character, center)
 			end
