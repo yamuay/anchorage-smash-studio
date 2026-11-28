@@ -661,6 +661,10 @@ local function ringOut(victim)
 	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
+		-- P2-FALL-001: リングアウトした場所に、クッションとけむり（見た目だけ）。場所だけを全員に送る（だれか・名前は送らない）
+		if Config.SMASH.FALLFX.ENABLED then
+			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = hrp.Position })
+		end
 		knockToken[victim] = (knockToken[victim] or 0) + 1
 		humanoid.PlatformStand = false
 		hrp.AssemblyLinearVelocity = Vector3.zero
