@@ -1,7 +1,8 @@
 -- P2-TOURNEY-001: 部屋の中のミニ大会のボタンと「大会 1/3」の字（クライアントだけ。大会を始める・数えるのはサーバー）。
 -- (1) 対戦が動いていないとき（待っている・結果の画面・1 人の練習）、ジムのリングの近くにいて、モンコンを着けていない子に「大会」ボタン
 --     （右下。「おうえん」と同じ場所。おうえんは対戦のあいだだけなので、同時には出ない）。押すとサーバーへ意図だけ送る（値なし）。
--- (2) 大会のあいだは、左上に「大会 2/3」（何試合目か）。名前・勝ち数は出さない（サーバーからも来ない）。
+-- (2) 大会のあいだは、上のまん中（お知らせの下）に「大会 2/3」（何試合目か）。名前・勝ち数は出さない（サーバーからも来ない）。
+--     お知らせ（Hud の toast・y=100〜134）と重ならないよう、その下に出す（Codex PR #90 P2）。1 人の練習のあいだは出さない（板と重なるため）
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -51,7 +52,8 @@ local function refresh()
 	end
 	if pill then
 		local t = matchState and matchState.tourney
-		local show = typeof(t) == "table" and typeof(t.round) == "number" and typeof(t.rounds) == "number" and ClientState.mode == "lobby"
+		local practicing = matchState.phase == "running" and matchState.practice == true
+		local show = typeof(t) == "table" and typeof(t.round) == "number" and typeof(t.rounds) == "number" and ClientState.mode == "lobby" and not practicing
 		pill.Visible = show
 		if show then
 			pillLabel.Text = t.round >= 1 and string.format(TO.TEXT.pill, math.floor(t.round), math.floor(t.rounds)) or TO.TEXT.pill_wait
@@ -81,11 +83,11 @@ function TourneyUI.init()
 	button.Name = "TourneyButton"
 	button.Visible = false
 
-	pill = UI.frame(UI.gui, UDim2.fromOffset(200, 36), UDim2.new(0, 14, 0, 100), UI.colors.panel, { radius = 12, transparency = 0.15 })
+	pill = UI.frame(UI.gui, UDim2.fromOffset(200, 30), UDim2.new(0.5, 0, 0, 140), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 12, transparency = 0.15 })
 	pill.Name = "TourneyRound"
 	pill.Active = false
 	pill.Visible = false
-	pillLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -6), UDim2.fromOffset(6, 3), { color = UI.colors.orange, maxSize = 20 })
+	pillLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 18 })
 
 	Remotes.SmashState.OnClientEvent:Connect(function(st)
 		if typeof(st) == "table" then
