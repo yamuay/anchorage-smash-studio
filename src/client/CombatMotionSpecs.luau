@@ -11,6 +11,8 @@
 -- 両手を顔の前に上げた「構え」（ガードの形）。技の間、使わない側の手はこの形
 local GUARD_L = { LeftUpperArm = { 55, 0, 10 }, LeftLowerArm = { 105, 0, 0 } }
 local GUARD_R = { RightUpperArm = { 55, 0, -10 }, RightLowerArm = { 105, 0, 0 } }
+-- P2-WAIKRU-001: ワイ（むねの前で両手を合わせる形）。うでを前へ出して内がわへよせ、ひじを曲げて手をむねの前で合わせる
+local WAI = { LeftUpperArm = { 35, 0, 28 }, RightUpperArm = { 35, 0, -28 }, LeftLowerArm = { 115, 0, 0 }, RightLowerArm = { 115, 0, 0 } }
 
 local function merge(...)
 	local out = {}
@@ -21,6 +23,9 @@ local function merge(...)
 	end
 	return out
 end
+
+-- P2-WAIKRU-001: ワイのまま、上体を前へたおす礼（クラープ）。merge の定義のあとに置く（前に置くと merge が nil で読みこみが止まる・Codex PR #100 P1）
+local WAI_BOW = merge(WAI, { UpperTorso = { -32, 0, 0 }, Head = { -15, 0, 0 } })
 
 local S = {}
 
@@ -69,6 +74,40 @@ S.gloveTouch = {
 		{ 0.65, merge(GUARD_L, { RightUpperArm = { 80, 0, -5 }, RightLowerArm = { 30, 0, 0 } }) },
 		{ 0.85, merge(GUARD_L, GUARD_R) },
 		{ 1.0, {} },
+	},
+}
+
+-- P2-WAIKRU-001: ワイ（タイのあいさつ）。むねの前で両手を合わせて、頭を少し下げて、もどる
+S.wai = {
+	length = 1.4,
+	frames = {
+		{ 0, {} },
+		{ 0.3, WAI },
+		{ 0.55, merge(WAI, { Head = { -18, 0, 0 }, UpperTorso = { -10, 0, 0 } }) },
+		{ 1.0, merge(WAI, { Head = { -18, 0, 0 }, UpperTorso = { -10, 0, 0 } }) },
+		{ 1.4, {} },
+	},
+}
+
+-- P2-WAIKRU-001: ワイクルー（試合の前に、先生と家族に感謝するおどり）をかんたんにした形。約 6 秒。
+-- ワイ → ワイのまま 3 回礼（クラープ）→ 前の足をゆっくり上げて、かまえる。本物はひざをついて礼をすることが多いが、
+-- 関節の回転だけでは体を下げられないので立ったまま（設計 3 章 M6・ヒントに「かんたんにした形」と書く）。
+-- 速い動き・相手に向ける動き・ほこる動きは入れない（からかいに見せない・M5）
+S.waikru = {
+	length = 6.0,
+	frames = {
+		{ 0, {} },
+		{ 0.5, WAI },
+		{ 1.2, WAI_BOW },
+		{ 1.6, WAI },
+		{ 2.3, WAI_BOW },
+		{ 2.7, WAI },
+		{ 3.4, WAI_BOW },
+		{ 3.8, WAI },
+		{ 4.5, merge(GUARD_L, GUARD_R, { LeftUpperLeg = { 60, 0, 0 }, LeftLowerLeg = { -75, 0, 0 } }) },
+		{ 5.2, merge(GUARD_L, GUARD_R, { LeftUpperLeg = { 60, 0, 0 }, LeftLowerLeg = { -75, 0, 0 } }) },
+		{ 5.6, merge(GUARD_L, GUARD_R) },
+		{ 6.0, {} },
 	},
 }
 

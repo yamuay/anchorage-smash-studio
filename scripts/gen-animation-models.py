@@ -26,7 +26,8 @@ NAMES = ["jab", "straight", "hook", "uppercut", "lowKick", "middleKick", "teep",
          "bow", "guts", "clap",  # P1-MOTION-004: 見せるだけの動き
          # P1-MOTION-005: パンチの足の動きと構え
          "jabLegs", "straightLegs", "hookLegs", "uppercutLegs", "stance", "stanceMove",
-         "gloveTouch"]  # P2-BOW-001: 試合の始まりのグローブタッチ（アップロード前）
+         "gloveTouch",  # P2-BOW-001: 試合の始まりのグローブタッチ（アップロード前）
+         "wai", "waikru"]  # P2-WAIKRU-001: ワイとワイクルー（アップロード前）
 PARENT = {
     "LowerTorso": "HumanoidRootPart", "UpperTorso": "LowerTorso", "Head": "UpperTorso",
     "RightUpperArm": "UpperTorso", "RightLowerArm": "RightUpperArm", "RightHand": "RightLowerArm",
@@ -48,7 +49,7 @@ def load_specs():
     s = s.replace("local ", "").replace("return S", "")
     s = re.sub(r"S\.(\w+) = ", r'S["\1"] = ', s)
     s = re.sub(r"(\b[A-Za-z]\w*) = (?=[\{\d-])", r'"\1": ', s)
-    for top in ("GUARD_L", "GUARD_R", "S"):
+    for top in ("GUARD_L", "GUARD_R", "WAI", "WAI_BOW", "S"):
         s = s.replace('"%s": ' % top, "%s = " % top)
 
     def rec(t):

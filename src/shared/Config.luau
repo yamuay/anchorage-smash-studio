@@ -107,6 +107,19 @@ Config.WORLD_CLOCK = {
 		-- 年の終わりと正月: 門松 2 つとしめかざり（ようこその門の両わき）
 		{ id = "shogatsu", from = { 12, 28 }, to = { 1, 7 }, spot = { 0, 5.5 }, sign = { -24, 19.2 }, text = "お正月" },
 	},
+	-- P2-THAIDAY-001: ジムの中の行事（GymEvents が作る・見た目だけ）。街の行事（EVENTS）とは別の一覧。
+	-- muaythai_day: 3 月 17 日はタイの「ムエタイの日」（ナイカノムトムの日）。その前後に、コーナーポストの上に黄色い花の輪と小さな板。
+	-- 国旗・王室の絵・仏像は使わない（設計 3 章 M15）。enabled = false で出さない
+	GYM_EVENTS = {
+		{
+			id = "muaythai_day",
+			from = { 3, 14 },
+			to = { 3, 20 },
+			text = "3月17日は ムエタイの日",
+			GARLAND = { COUNT = 12, BALL = 0.07, PAD = 0.04, DOWN = 0.05, MAX_POSTS = 4, POST_R = 0.06, CAP_R = 0.07, COLORS = { { 255, 200, 40 }, { 250, 150, 30 } } }, -- 大きさは m（Play で見て合わせてよい）
+			SIGN = { height = 0.3, GAP = 0.08, color = { 255, 236, 160 }, fg = { 150, 70, 20 } }, -- 今月の技のボードの上（m）
+		},
+	},
 	-- 確かめ用（ふだんは空）。例: { phase = "night" }・{ month = 6, day = 20 }・{ hour = 7 }
 	FORCE = {},
 }
@@ -152,8 +165,9 @@ Config.SHOW_MOVES = {
 	-- つづけて出すときの、次の技までの間（秒）。技の強さの区分ごと（動きの長さより少し長く）
 	STEP_GAP = { jab = 0.36, frontKick = 0.62, smashKick = 0.95 },
 	-- P1-MOTION-004: 見せるだけの動き（あいさつ・よろこび）。id は CombatMotionConfig.SHOWS にあるものだけ
-	EXTRA = { "bow", "guts", "clap" },
+	EXTRA = { "bow", "guts", "clap", "wai", "waikru" }, -- P2-WAIKRU-001: ワイ・ワイクルーを足した
 	EXTRA_LOCK = 1.2, -- 秒。見せるだけの動きのあいだは、次を受け付けない（動きの長さ）
+	EXTRA_LOCKS = { wai = 1.4, waikru = 6.2 }, -- P2-WAIKRU-001: 長い動きは、その長さのあいだ次を受け付けない
 	-- P2-WAZA-001: 当てたことのある技の目印（ボタンの名前の前に付ける。色だけに頼らない）。使える・使えないは分けない
 	mark = "★",
 	hint_default = "★は試合で当てた技",
@@ -174,6 +188,8 @@ Config.SHOW_MOVES = {
 		bow = "礼：始めと終わりのあいさつ",
 		guts = "ガッツポーズ：やったね！のポーズ",
 		clap = "はくしゅ：ナイス！を送ろう",
+		wai = "ワイ：タイのあいさつ。むねの前で両手を合わせる",
+		waikru = "ワイクルー：試合の前に、先生と家族に感謝するおどり（ゲームの形は、かんたんにしたもの）",
 	},
 	INTERVAL = 0.8, -- 秒。これより短い間隔の連打は捨てる（サーバー・クライアントとも）
 	-- P2-COMBO-001: コンビノート（見せる技パネルの「コンビ」のページ）。当てたことのあるコンビだけ出す。
@@ -548,6 +564,8 @@ Config.INTL = {
 		bow = "Rei (bow)",
 		guts = "Guts pose",
 		clap = "Hakushu (clap)",
+		wai = "Wai (Thai greeting)",
+		waikru = "Wai Kru (pre-fight thanks)",
 	},
 	-- 地区の id → かけ声のローマ字と意味（TownDistricts の id と同じ）
 	CALLS = {

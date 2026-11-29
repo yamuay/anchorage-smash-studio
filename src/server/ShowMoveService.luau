@@ -31,7 +31,7 @@ for _, id in ipairs(C.ORDER) do
 end
 for _, id in ipairs(C.EXTRA or {}) do
 	if CombatMotionConfig.SHOWS[id] == true then
-		singles[id] = C.EXTRA_LOCK
+		singles[id] = (C.EXTRA_LOCKS and C.EXTRA_LOCKS[id]) or C.EXTRA_LOCK -- P2-WAIKRU-001: 長い動きは長く
 	end
 end
 -- つづけて出す技: steps がすべて 1 つの技（攻撃の区分があるもの）として正しいものだけ。{ steps, gaps（次の技までの秒）, total }

@@ -49,6 +49,9 @@ CombatMotionConfig.NAMES = {
 	bow = "礼",
 	guts = "ガッツポーズ",
 	clap = "はくしゅ",
+	-- P2-WAIKRU-001: タイのあいさつと、試合の前の感謝のおどり（かんたんにした形）
+	wai = "ワイ",
+	waikru = "ワイクルー",
 }
 
 -- コンビネーションの名前。直前の技の並び（COMBO_WINDOW 内でつながったもの）の「おしり」が一致したら出す。長いものから調べる
@@ -103,7 +106,8 @@ CombatMotionConfig.DEFAULT_GESTURE = { jab = "jab", frontKick = "lowKick", smash
 CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true }
 
 -- P1-MOTION-004: 見せるだけの動き（試合の外の「わざ」パネルから。攻撃の区分を持たない＝試合の技としては受け付けない）
-CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true }
+CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true, wai = true, waikru = true }
+-- P2-WAIKRU-001: wai・waikru はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 -- P2-BOW-001: 試合の始まりと終わりの作法の動き（サーバーだけが出す。見せる技のパネルには出さない）。
 -- gloveTouch はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 CombatMotionConfig.CEREMONY = { gloveTouch = true }

@@ -19,6 +19,27 @@
 - **NOT RUN**: コーチに当てる確認（ひざげりが近い相手に出ること・当たる瞬間と音）。ふっとばされて復活したあと。2 人以上（ほかの人の画面での見え方）。スマホ実機。公開環境での再生。
 - **分かっていること**: 動きながらパンチすると、腰が 0.2〜0.5 studs 下がるぶん、足が床に少し入ることがある。
 - **人間が Studio Play で見る 5 項目**: ① パンチ 4 連打の左右と足の返し ② キック 3 連打と近い相手へのひざ蹴り ③ ハイキックで当たる瞬間と音が合うか ④ 歩きながらのパンチで足がすべって見えないか ⑤ 技のあと構え、約 1.2 秒でふだんの立ち方に戻るか。
+## P2-THAIDAY-001 ムエタイの日（ジムの行事）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-4）の 4 件目。ブランチ `claude/p2-thaiday-001`（#98 のあとの main から）。
+
+- **変更ファイル**: `src/server/GymEvents.luau`（新規・ジムの中の行事を作る）・`src/server/WorldClockService.luau`（毎回の見直しで呼ぶ）・`src/shared/WorldClock.luau`（`eventsOn` に一覧を渡せるように）・`src/shared/Config.luau`（`WORLD_CLOCK.GYM_EVENTS`）・`docs/SPEC.md` FR-2C.25・`feature_list.json`。
+- **作り**: 花の輪は、リングの 4 つの角のポストの上に小さな玉 12 個を輪にならべる。今のリングは 4 本のポストが 1 つのメッシュ `Ring_Posts` に結合されているので、その外形の角からキャップの半径（0.07m）だけ内側をポストの中心とする（Codex PR #102 P2 で直した。1 本ずつの `Ring_Post_*` 部品にも対応）。板は今月の技のボードの上（同じ向き）。
+- **人間が Studio Play で見る 5 項目**（`Config.WORLD_CLOCK.FORCE = { month = 3, day = 17 }` にして）: (1) 4 つのコーナーポストの上に花の輪（ポストからはみ出しすぎ・うまっていないか）。(2) ボードの上に「3月17日は ムエタイの日」（天井・モニターに重ならないか）。(3) FORCE を外す（今日）と出ない。(4) リングで戦うじゃまをしない。(5) スマホで重くない。
+- **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・スマホ実機。
+
+## P2-WAIKRU-001 ワイとワイクルー（見せる技）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-3）の 3 件目。ブランチ `claude/p2-waikru-001`（main から）。
+
+- **変更ファイル**: `src/client/CombatMotionSpecs.luau`（`wai`・`waikru` のキーフレーム、形 `WAI`・`WAI_BOW`）・`src/shared/CombatMotionConfig.luau`（名前・SHOWS）・`src/shared/Config.luau`（`SHOW_MOVES.EXTRA`・`EXTRA_LOCKS`・ヒント・英語）・`src/server/ShowMoveService.luau`（動きごとの間）・`scripts/gen-animation-models.py`（2 つを足し、形の名前を読めるように）・`assets/animations/src/wai`・`waikru`・`wai.rbxm`・`waikru.rbxm`（アップロード用。今ある動きの json は作り直していない）・`docs/SPEC.md` FR-2C.24・`feature_list.json`。
+- **入れなかったこと**: 設計の「1 人の練習の始まりにコーチの人形がワイクルーを見せる」は、コーチの人形に動きの素材が無い（P2-BOW-001 と同じ理由）ので入れていない。
+- **アップロード待ち**: `wai.rbxm`・`waikru.rbxm` を Animation 素材にして `CombatMotionConfig.ANIMATION_IDS` に書くまでは、公開環境では動かない（PC の Studio と、オーナーの承認が要る）。
+- **人間が Studio Play で見る 5 項目**: (1)「技」のパネルの緑のボタンに「ワイ」「ワイクルー」。(2) ワイで手がむねの前で合わさる（手がずれていたら角度を直す）。(3) ワイクルーで 3 回礼してから足を上げてかまえる・約 6 秒。(4) ワイクルーの間は次の見せる技が出ない。(5) モンコン中は出せない。
+- **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`・`gen-animation-models.py`（Rojo 7.7.1 で wai・waikru の .rbxm を作れた）。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・アップロード・スマホ実機。
+
 ## P2-LORE-001 コーチのひとこと（1 段目）— Claude 2026-11-29
 
 > 福岡とムエタイの設計（PR #97・4-2）の 2 件目。ブランチ `claude/p2-lore-001`（main から。#98 とは別）。Grok の講評で、ノートとバッジは 2 段目に下げた。

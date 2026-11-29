@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local GymPlan = require(Shared.GymPlan)
 local WorldClock = require(Shared.WorldClock)
 local FukuokaTown = require(script.Parent.FukuokaTown)
+local GymEvents = require(script.Parent.GymEvents) -- P2-THAIDAY-001
 
 local WorldClockService = {}
 
@@ -223,6 +224,10 @@ function WorldClockService.refresh(nowUnix)
 	end
 	-- 行事の期間に入った・終わったときは、飾りと当たりを作り直す（一覧が前と同じなら FukuokaTown 側で何もしない）
 	FukuokaTown.refreshEvents(state.events)
+	local okGym, errGym = pcall(GymEvents.refresh, state.date) -- P2-THAIDAY-001: ジムの中の行事（ムエタイの日）
+	if not okGym then
+		warn("[WorldClockService] ジムの行事を作れない: " .. tostring(errGym))
+	end
 	applyNightOnly(state.phase, world()) -- 行事を作り直したあとにも当てる（部品の数は少ない）
 	return state
 end
