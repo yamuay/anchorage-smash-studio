@@ -29,6 +29,9 @@ CombatMotionConfig.CHAIN = {
 }
 
 CombatMotionConfig.COMBO_WINDOW = 0.9 -- 秒。前の技からこの時間のうちに押すと、次の技・コンビネーションになる
+-- P1-MOTION-005: 技のあと、この秒数だけ構え（ガード）を続けてから、ふだんの立ち方・歩き方へ戻る（見た目だけ）。
+-- COMBO_WINDOW より長くして、次の技まで手を下ろさない
+CombatMotionConfig.STANCE_HOLD = 1.2
 CombatMotionConfig.KNEE_RANGE = 4 -- studs。キックを押したとき、相手（キャラの中心）がこの距離より近ければ、ひざ蹴り
 
 -- 画面に出す技の名前（小 5 までに習う漢字・ひらがな・カタカナ）

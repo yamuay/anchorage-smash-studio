@@ -42,13 +42,23 @@ local PARENT = {
 	LeftFoot = "LeftLowerLeg",
 }
 
+local STANCES = { stance = true, stanceMove = true } -- P1-MOTION-005: くり返す構え
+local LEGS_OF = {} -- [足の動きの名前] = true（jabLegs など）
+for name in pairs(SPECS) do
+	if SPECS[name .. "Legs"] then
+		LEGS_OF[name .. "Legs"] = true
+	end
+end
+
 local animations = {} -- [anim 名] = Animation
 
 local function rotation(deg)
 	if not deg then
 		return CFrame.identity -- そのフレームで使わない部品は休め（0 度）
 	end
-	return CFrame.Angles(math.rad(deg[1] or 0), math.rad(deg[2] or 0), math.rad(deg[3] or 0))
+	-- 4〜6 番目は位置（studs。P1-MOTION-005 の腰だけ）
+	return CFrame.new(deg[4] or 0, deg[5] or 0, deg[6] or 0)
+		* CFrame.Angles(math.rad(deg[1] or 0), math.rad(deg[2] or 0), math.rad(deg[3] or 0))
 end
 
 local function buildAnimation(spec)
@@ -62,8 +72,8 @@ local function buildAnimation(spec)
 		end
 	end
 	local sequence = Instance.new("KeyframeSequence")
-	sequence.Loop = false
-	sequence.Priority = Enum.AnimationPriority.Action4
+	sequence.Loop = spec.loop == true
+	sequence.Priority = spec.loop and Enum.AnimationPriority.Action or Enum.AnimationPriority.Action4
 	for _, frame in ipairs(spec.frames) do
 		local keyframe = Instance.new("Keyframe")
 		keyframe.Time = frame[1]
@@ -85,6 +95,10 @@ local function buildAnimation(spec)
 			local p = pose(part)
 			p.Weight = 1
 			p.CFrame = rotation(frame[2][part])
+			if frame[3] == "S" then -- 次のキーまで、ゆっくり始めてゆっくり止まる（P1-MOTION-005）
+				p.EasingStyle = Enum.PoseEasingStyle.CubicV2
+				p.EasingDirection = Enum.PoseEasingDirection.InOut
+			end
 		end
 		keyframe.Parent = sequence
 	end
@@ -120,16 +134,11 @@ local tracks = setmetatable({}, { __mode = "k" }) -- [Animator] = { [anim 名] =
 local lastLocal = -math.huge
 local lastLocalTechnique = nil
 
-local function playOn(char, technique)
-	local anim = CombatMotionConfig.motionName(technique)
-	if not char or not anim or not SPECS[anim] then
-		return
-	end
-	local humanoid = char:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	local animation = animationFor(anim)
-	if not animator or not animation then
-		return
+-- この Animator の動き（なければ読み込む）。2 つ目は、同じ Animator で読み込んだ動きの表
+local function trackFor(animator, anim)
+	local animation = SPECS[anim] and animationFor(anim)
+	if not animation then
+		return nil
 	end
 	local set = tracks[animator]
 	if not set then
@@ -142,19 +151,109 @@ local function playOn(char, technique)
 			return animator:LoadAnimation(animation)
 		end)
 		if not ok then
-			return
+			return nil
 		end
 		track = loaded
-		track.Priority = Enum.AnimationPriority.Action4
+		-- 構えは技より弱くして、技が終わると自然に構えが見えるようにする（P1-MOTION-005）
+		track.Priority = STANCES[anim] and Enum.AnimationPriority.Action or Enum.AnimationPriority.Action4
+		track.Looped = STANCES[anim] == true
 		set[anim] = track
 	end
-	-- 前の技の動きが残っていたら止める（コンビネーションで次の技へすぐつなぐ）
+	return track, set
+end
+
+-- P1-MOTION-005: 歩いている・とんでいる・ふっとんでいるとき。足は歩きなどの動きのままにする
+local function isMoving(char)
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return true
+	end
+	local v = root.AssemblyLinearVelocity
+	return Vector3.new(v.X, 0, v.Z).Magnitude > 2 or math.abs(v.Y) > 3
+end
+
+-- P1-MOTION-005: 技のあとの構え。止まっていれば全身、動いていれば胸から上だけ。time がすぎたら止めて、ふだんの動きへ戻す
+local stanceUntil = {} -- [Animator] = { char = キャラ, time = 終わる時刻 }
+local stanceLoop = nil
+
+local function showStance(animator, wanted)
+	local set = tracks[animator]
+	for name in pairs(STANCES) do
+		local track = set and set[name]
+		if name == wanted then
+			track = track or trackFor(animator, name)
+			if track and not track.IsPlaying then
+				track:Play(0.12)
+			end
+		elseif track and track.IsPlaying then
+			track:Stop(0.2)
+		end
+	end
+end
+
+local function stepStances()
+	local now = os.clock()
+	for animator, state in pairs(stanceUntil) do
+		if not animator:IsDescendantOf(workspace) then
+			stanceUntil[animator] = nil -- キャラクターが消えた（復活など）
+		elseif now >= state.time then
+			showStance(animator, nil)
+			stanceUntil[animator] = nil
+		else
+			local moving = isMoving(state.char)
+			showStance(animator, moving and "stanceMove" or "stance")
+			if moving then -- 打っているとちゅうで歩き出したら、足の動きだけ止める
+				for name, track in pairs(tracks[animator]) do
+					if LEGS_OF[name] and track.IsPlaying then
+						track:Stop(0.1)
+					end
+				end
+			end
+		end
+	end
+	if next(stanceUntil) == nil and stanceLoop then
+		stanceLoop:Disconnect() -- だれも構えていないときは何もしない
+		stanceLoop = nil
+	end
+end
+
+local function playOn(char, technique)
+	local anim = CombatMotionConfig.motionName(technique)
+	if not char or not anim or not SPECS[anim] then
+		return
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		return
+	end
+	local track, set = trackFor(animator, anim)
+	if not track then
+		return
+	end
+	-- パンチの足の動き（腰の回転に合わせた足の返し）。歩きながら打つときは出さない
+	local legs = anim .. "Legs"
+	local legsTrack = nil
+	if LEGS_OF[legs] and not isMoving(char) then
+		legsTrack = trackFor(animator, legs)
+	end
+	-- 前の技の動きが残っていたら止める（コンビネーションで次の技へすぐつなぐ）。構えは下で続けるので止めない
 	for name, other in pairs(set) do
-		if name ~= anim and other.IsPlaying then
+		if other ~= track and other ~= legsTrack and not STANCES[name] and other.IsPlaying then
 			other:Stop(0.05)
 		end
 	end
 	track:Play(0.04)
+	if legsTrack then
+		legsTrack:Play(0.04)
+	end
+	if CombatMotionConfig.CLASS_OF[anim] then
+		stanceUntil[animator] = { char = char, time = os.clock() + SPECS[anim].length + CombatMotionConfig.STANCE_HOLD }
+		stanceLoop = stanceLoop or RunService.Heartbeat:Connect(stepStances)
+	elseif not CombatMotionConfig.REACTIONS[anim] then
+		showStance(animator, nil) -- 礼・ガッツポーズなどのときは構えない
+		stanceUntil[animator] = nil
+	end
 end
 
 -- 自分のキャラクターを、入力のその場で動かす
