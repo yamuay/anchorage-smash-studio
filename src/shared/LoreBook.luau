@@ -19,7 +19,7 @@ LoreBook.LIST = {
 	{ id = "mt_mongkol_floor", kind = "muaythai", where = { "gym" }, text = "モンコンは大切な物だから、ゆかに置かないよ", en = "The Mongkol is never put on the floor." },
 	{ id = "mt_prajiad", kind = "muaythai", where = { "gym" }, text = "パープラチアットは、うでにまく布。試合のあいだも、ずっと着けているよ", en = "Pra Jiad armbands stay on during the whole fight." },
 	{ id = "mt_wai", kind = "muaythai", where = { "gym" }, text = "タイのあいさつ「ワイ」は、むねの前で両手を合わせるよ", en = "The Thai greeting 'wai': palms together in front of the chest." },
-	{ id = "mt_round", kind = "muaythai", where = { "gym" }, text = "タイのプロの試合は、3分のラウンドが5回。間に2分休むよ（子どもの試合やジムのルールは、もっと短いよ）", en = "Pro fights in Thailand: five 3-minute rounds with 2-minute breaks (kids' bouts are shorter)." },
+	{ id = "mt_round", kind = "muaythai", where = { "gym" }, text = "タイの伝統的な試合は、3分のラウンドが5回。間に2分休むよ（ほかの大会や子どもの試合は、もっと短いこともあるよ）", en = "Traditional fights in Thailand: five 3-minute rounds with 2-minute breaks (other events and kids' bouts can be shorter)." },
 	{ id = "mt_music", kind = "muaythai", where = { "gym" }, text = "本物の試合では、笛と太こと小さなシンバルの音楽が流れるよ。試合が進むと、速くなるんだ", en = "Live music of pipe, drums and small cymbals plays during real fights, getting faster as it goes." },
 	{ id = "mt_rope", kind = "muaythai", where = { "gym" }, text = "ムエタイの選手は、リングに入るとき、いちばん上のロープの上をこえるよ", en = "Muay Thai fighters enter the ring over the top rope." },
 	{ id = "mt_teep", kind = "muaythai", where = { "gym" }, text = "前げりは、タイの言葉で「ティープ」。足のうらで相手をおして、近づかせない技だよ", en = "The front kick is called 'teep': a push with the sole of the foot." },
@@ -39,7 +39,7 @@ LoreBook.LIST = {
 	{ id = "fk_dazaifu", kind = "fukuoka", where = { "d_dazaifu" }, text = "だざいふのお宮は、学問の神さま。うめの花で有名だよ", en = "Dazaifu's shrine honors the god of learning and is famous for plum blossoms." },
 	{ id = "fk_tobiume", kind = "fukuoka", where = { "d_dazaifu" }, months = { 2 }, text = "うめの木が、京都から一ばんで飛んできた、という言い伝えがあるよ", en = "Legend says a plum tree flew there from Kyoto in one night." },
 	{ id = "fk_homan", kind = "fukuoka", where = { "d_dazaifu" }, text = "ほうまんざんの高さは、829メートル。だざいふのそばの山だよ", en = "Mt. Homan, near Dazaifu, is 829 m high." },
-	{ id = "fk_ken", kind = "fukuoka", where = { "d_dazaifu" }, text = "だざいふと ほうまんざんは、福岡市のとなりの町。どちらも福岡県だよ", en = "Dazaifu and Mt. Homan are next to Fukuoka City, in Fukuoka Prefecture." },
+	{ id = "fk_ken", kind = "fukuoka", where = { "d_dazaifu" }, text = "だざいふも ほうまんざんも、福岡県にあるよ。福岡市の中ではないよ", en = "Dazaifu and Mt. Homan are in Fukuoka Prefecture, outside Fukuoka City." },
 	{ id = "fk_yoka", kind = "fukuoka", where = { "d_tenjin", "d_hakata", "d_west", "d_dazaifu" }, text = "博多の言葉で「よか」は「いいね」。「すいとう」は「好きだよ」", en = "In Hakata dialect, 'yoka' means good and 'suito' means I like it." },
 	-- 福岡（行事のあいだ）
 	{ id = "fk_dontaku", kind = "fukuoka", where = { "dontaku" }, text = "「どんたく」は、オランダの言葉の「日曜日」がもとだといわれているよ", en = "'Dontaku' is said to come from the Dutch word for Sunday." },
