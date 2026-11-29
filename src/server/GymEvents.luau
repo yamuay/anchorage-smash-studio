@@ -44,29 +44,52 @@ local function deco(parent, name, size, cf, color, shape)
 end
 
 -- コーナーポストの上の花の輪（小さな玉を輪にならべる・黄色とだいだいを交互に）
-local function garland(parent, post, G)
+-- top = ポストのいちばん上の中心（ワールド）、postR = ポストの半径（stud）
+local function garlandAt(parent, top, postR, G)
 	local mps = GymPlan.METERS_PER_STUD
-	local r = math.max(post.Size.X, post.Size.Z) / 2 + G.PAD / mps
-	local top = post.Position + Vector3.new(0, post.Size.Y / 2 - G.DOWN / mps, 0)
+	local r = postR + G.PAD / mps
+	local center = top - Vector3.new(0, G.DOWN / mps, 0)
 	local ball = G.BALL / mps
 	for i = 1, G.COUNT do
 		local a = (i - 1) / G.COUNT * 2 * math.pi
-		local pos = top + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local pos = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 		deco(parent, "Garland", Vector3.new(ball, ball, ball), CFrame.new(pos), rgb(G.COLORS[(i % #G.COLORS) + 1]), Enum.PartType.Ball)
 	end
 end
 
-local function muaythaiDay(parent, E, root)
-	local G = E.GARLAND
-	local n = 0
+-- 花の輪をつける場所の一覧 { {top, postR}, ... }。2 つの形に対応する:
+--   1) ポストが 1 本ずつの部品（Ring_Post_NW など・たて長）→ その上
+--   2) 今のリング v2/v4: 4 本のポストとキャップが 1 つのメッシュ「Ring_Posts」に結合されている
+--      （assets/blender/export_v2_props.py GROUPS）→ 外形の 4 つの角から、キャップの半径（G.CAP_R）だけ内側がポストの中心
+--      （形は assets/blender/build_gym_scene.py: ポスト半径 0.06m・キャップ半径 0.07m）。Codex PR #102 P2
+local function postTops(root, G)
+	local mps = GymPlan.METERS_PER_STUD
+	local list = {}
 	for _, d in ipairs(root:GetDescendants()) do
-		if n >= G.MAX_POSTS then
+		if #list >= G.MAX_POSTS then
 			break
 		end
-		if d:IsA("BasePart") and string.match(d.Name, "^Ring_Post") and d.Size.Y > d.Size.X then
-			garland(parent, d, G)
-			n += 1
+		if d:IsA("BasePart") then
+			if d.Name == "Ring_Posts" and d.Size.X > d.Size.Y and d.Size.Z > d.Size.Y then
+				local inset = G.CAP_R / mps
+				local hx, hy, hz = d.Size.X / 2 - inset, d.Size.Y / 2, d.Size.Z / 2 - inset
+				for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+					if #list < G.MAX_POSTS then
+						table.insert(list, { d.CFrame:PointToWorldSpace(Vector3.new(s[1] * hx, hy, s[2] * hz)), G.POST_R / mps })
+					end
+				end
+			elseif string.match(d.Name, "^Ring_Post_") and d.Size.Y > d.Size.X then
+				table.insert(list, { d.Position + Vector3.new(0, d.Size.Y / 2, 0), math.max(d.Size.X, d.Size.Z) / 2 })
+			end
 		end
+	end
+	return list
+end
+
+local function muaythaiDay(parent, E, root)
+	local G = E.GARLAND
+	for _, t in ipairs(postTops(root, G)) do
+		garlandAt(parent, t[1], t[2], G)
 	end
 	-- 今月の技のボードの上の小さな板（文字は南向き＝ジムの中から見える。ボードと同じ向き）
 	local mm = Config.MONTHLY_MOVE

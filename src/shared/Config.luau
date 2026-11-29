@@ -116,7 +116,7 @@ Config.WORLD_CLOCK = {
 			from = { 3, 14 },
 			to = { 3, 20 },
 			text = "3月17日は ムエタイの日",
-			GARLAND = { COUNT = 12, BALL = 0.07, PAD = 0.04, DOWN = 0.05, MAX_POSTS = 4, COLORS = { { 255, 200, 40 }, { 250, 150, 30 } } }, -- 大きさは m（Play で見て合わせてよい）
+			GARLAND = { COUNT = 12, BALL = 0.07, PAD = 0.04, DOWN = 0.05, MAX_POSTS = 4, POST_R = 0.06, CAP_R = 0.07, COLORS = { { 255, 200, 40 }, { 250, 150, 30 } } }, -- 大きさは m（Play で見て合わせてよい）
 			SIGN = { height = 0.3, GAP = 0.08, color = { 255, 236, 160 }, fg = { 150, 70, 20 } }, -- 今月の技のボードの上（m）
 		},
 	},
