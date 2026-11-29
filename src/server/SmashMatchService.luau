@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
+local LoreService = require(script.Parent.LoreService) -- P2-LORE-001
 local BodyMotion = require(script.Parent.BodyMotion) -- P2-BOW-001: 始まりのグローブタッチと終わりの礼（見た目だけ）
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
@@ -582,6 +583,14 @@ local function finish(token)
 			end
 		end
 	end
+	-- P2-LORE-001: 結果の画面に、コーチのひとことを 1 つ（出ていた本物のプレイヤーだけ・90 秒に 1 つまで）
+	if Config.LORE and Config.LORE.ENABLED == true then
+		for _, entry in ipairs(list) do
+			if typeof(entry.player) == "Instance" then
+				task.delay(Config.LORE.RESULT_DELAY, LoreService.say, entry.player, "gym")
+			end
+		end
+	end
 	eliminated = {} -- 試合が終わったので、観戦だった人も「もういちど」を押せる
 	FightReadyService.refresh()
 	task.delay(M.RESULT_SECONDS, leaveResult, token, false)
@@ -696,6 +705,18 @@ function SmashMatchService._issueChallenge(token, player, monthlyFirst)
 		local line = string.format(Config.MONTHLY_MOVE.coach_line, name)
 		pcall(coachSay, line, 5)
 		notice(player, line)
+		-- P2-LORE-001: 少しあとに、コーチのひとこと（ムエタイの本当の話）を 1 つ。コーチの頭の上にも出す
+		if Config.LORE and Config.LORE.ENABLED == true then
+			task.delay(Config.LORE.PRACTICE_DELAY, function()
+				if token == runToken and phase == "running" and practiceMode and player.Parent then
+					local card = LoreService.pick(player, "gym", true)
+					if card then
+						pcall(coachSay, Config.LORE.TEXT.title, Config.LORE.SECONDS) -- 長い文は画面の板に出す（頭の上の小さな札には見出しだけ）
+						LoreService.send(player, card)
+					end
+				end
+			end)
+		end
 		task.delay(2.5, function() -- コーチの 1 行を読むあいだを空けてから、お題の文を出す
 			if token == runToken and phase == "running" and challenge and challenge.player == player and not challenge.done then
 				notice(player, string.format(T.challenge, name))

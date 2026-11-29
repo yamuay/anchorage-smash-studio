@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-LORE-001 コーチのひとこと（1 段目）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-2）の 2 件目。ブランチ `claude/p2-lore-001`（main から。#98 とは別）。Grok の講評で、ノートとバッジは 2 段目に下げた。
+
+- **変更ファイル**: `src/shared/LoreBook.luau`（新規・ひとことの表 30 行・英語つき）・`src/server/LoreService.luau`（新規・えらぶ・間かく・街の地区の見回り 1 秒）・`src/client/LoreLine.luau`（新規・画面の板）・`src/server/SmashMatchService.luau`（練習の始まりと結果の画面で呼ぶ）・`src/server/Main.server.luau`・`src/client/Main.client.luau`（配線）・`src/shared/Config.luau`（`LORE`・`SMASH.JOB.TEXT.thai`）・`src/shared/JobBook.luau`（`thai`）・`src/client/JobUI.luau`（型のよび方を説明の下に）・`docs/SPEC.md` FR-2C.23・`feature_list.json`。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人の練習で「今月の技は〜」の 7 秒ほどあとに、画面の上に「コーチのひとこと」の板（コーチの頭の上にも見出し）。(2) 結果の画面の 3 秒あとに板（90 秒以内に練習の板が出ていれば出ない）。(3) 街で博多・天神・おおほりと百道・だざいふの地区に入ると、その地区の話（その回で 1 回目だけ）。(4) 街のモンコンを着けているあいだ・試合中は出ない。(5) ジョブの画面に「タイでは「ムエマッ」」など・スマホで板の字が読める。
+- **PASS**: `rojo build`・`luau-compile`（変えた 9 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・Local Server・スマホ実機。
+
 ## TOWN-009 宝満山（岩はだ・しげみ・山道・札。place r235）— Claude 2026-11-29
 
 > 太宰府（PR #93）で残していた、宝満山の起伏と山道の札。前は、石がきの平らな壁が 9 段重なり、遠くから段々のケーキのように見えた。登り口の鳥居と石段の間に道も無かった。ブランチ `claude/town-009-homan`。オーナー 2026-11-29「すべておすすめで進めてください」。
