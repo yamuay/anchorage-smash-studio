@@ -52,7 +52,8 @@ local function refresh()
 	end
 	if pill then
 		local t = matchState and matchState.tourney
-		local practicing = matchState.phase == "running" and matchState.practice == true
+		-- 試合の状態がまだ届いていない（nil）ときも止まらない（ModeChanged が先に来たとき。PC の Play で 1 回出た）
+		local practicing = matchState ~= nil and matchState.phase == "running" and matchState.practice == true
 		local show = typeof(t) == "table" and typeof(t.round) == "number" and typeof(t.rounds) == "number" and ClientState.mode == "lobby" and not practicing
 		pill.Visible = show
 		if show then
