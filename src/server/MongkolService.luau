@@ -52,19 +52,17 @@ local function weld(base, part)
 	w.Parent = part
 end
 
--- 輪（モンコンの形）を小さな部品を円にならべて作る。center は輪の中心と向き（輪は center の XZ 面に広がる）。
--- 2 色を交互にして、ひもをよったように見せる。base があれば溶接し、無ければ固定（Anchored）にする
--- radiusZ（前後の半径）を渡すと、だ円になる。渡さなければ、まるい輪（モンコン台の輪は前と同じ）
-function MongkolService.buildRing(parent, center, radius, thick, segments, base, radiusZ)
-	local colors = MG.HEAD.COLORS
-	local rz = radiusZ or radius
+-- 小さな部品を、まるい輪・だ円の輪にならべる。center は輪の中心と向き（輪は center の XZ 面に広がる）。
+-- rx・rz は左右・前後の半径（部品のまん中まで）、thick は内から外への厚み、height は高さ。colors は順番に使う。
+-- base があれば溶接し、無ければ固定（Anchored）にする
+local function ringPieces(parent, name, center, rx, rz, thick, height, segments, colors, base)
 	for i = 1, segments do
 		local a = (i - 1) / segments * 2 * math.pi
 		local sin, cos = math.sin(a), math.cos(a)
-		local tangent = Vector3.new(radius * sin, 0, rz * cos) -- 輪にそった向き（長さは、その所の進む速さ）
+		local tangent = Vector3.new(rx * sin, 0, rz * cos) -- 輪にそった向き（長さは、その所の進む速さ）
 		local seg = 2 * math.pi * tangent.Magnitude / segments * 1.08 -- すき間が見えないように少し長く
-		local p = newPart("Rope", Vector3.new(thick, thick, seg), rgb(colors[(i % #colors) + 1]))
-		p.CFrame = center * CFrame.new(radius * cos, 0, -rz * sin) * CFrame.Angles(0, math.atan2(tangent.X, tangent.Z), 0)
+		local p = newPart(name, Vector3.new(thick, height, seg), colors[(i % #colors) + 1])
+		p.CFrame = center * CFrame.new(rx * cos, 0, -rz * sin) * CFrame.Angles(0, math.atan2(tangent.X, tangent.Z), 0)
 		if base then
 			weld(base, p)
 		else
@@ -72,6 +70,16 @@ function MongkolService.buildRing(parent, center, radius, thick, segments, base,
 		end
 		p.Parent = parent
 	end
+end
+
+-- 輪（モンコンの形）。2 色を交互にして、ひもをよったように見せる。
+-- radiusZ（前後の半径）を渡すと、だ円になる。渡さなければ、まるい輪（モンコン台の輪は前と同じ）
+function MongkolService.buildRing(parent, center, radius, thick, segments, base, radiusZ)
+	local colors = {}
+	for i, c in ipairs(MG.HEAD.COLORS) do
+		colors[i] = rgb(c)
+	end
+	ringPieces(parent, "Rope", center, radius, radiusZ or radius, thick, thick, segments, colors, base)
 end
 
 local function findPart(char, names)
@@ -117,6 +125,33 @@ local function headFit(char, head, y)
 	return (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2, (z2 - z1) / 2
 end
 
+-- 頭・うでの輪を作ったときの大きさの目印。髪・ぼうし・体は、輪を着けたあとに読みこまれることがある。
+-- 見回り（update）で今の目印とくらべ、変わっていたら輪を作り直す（Codex PR #105 P2）
+local FIT = "Fit"
+
+local function headKey(char)
+	local head = findPart(char, { "Head" })
+	if not head then
+		return nil
+	end
+	local y = head.Size.Y * MG.HEAD.LIFT
+	local cx, cz, rx, rz = headFit(char, head, y)
+	return string.format("%.2f,%.2f,%.2f,%.2f,%.2f", y, cx, cz, rx, rz)
+end
+
+local ARM_NAMES = { { "LeftUpperArm", "Left Arm" }, { "RightUpperArm", "Right Arm" } }
+
+local function armKey(char)
+	local key = ""
+	for _, names in ipairs(ARM_NAMES) do
+		local base = findPart(char, names)
+		if base then
+			key ..= string.format("%s:%.2f,%.2f,%.2f;", base.Name, base.Size.X, base.Size.Y, base.Size.Z)
+		end
+	end
+	return key
+end
+
 -- 頭のモンコン（輪＋後ろにたれる 2 本のひも）
 local function buildHead(folder, char)
 	local head = findPart(char, { "Head" })
@@ -125,6 +160,7 @@ local function buildHead(folder, char)
 	end
 	local model = Instance.new("Model")
 	model.Name = "Mongkol"
+	model:SetAttribute(FIT, headKey(char))
 	local H = MG.HEAD
 	local y = head.Size.Y * H.LIFT
 	local cx, cz, rx, rz = headFit(char, head, y)
@@ -141,22 +177,20 @@ local function buildHead(folder, char)
 	model.Parent = folder
 end
 
--- うでの輪 1 つ分。四角いうでは箱、細いうではだ円の筒（箱だと、角が板のように外へ出る。2026-11-29 Play で確認）
--- x・z は左右・前後の大きさ、height は高さ
-local function armPiece(base, name, x, height, z, y, color, boxy)
-	local p
+-- うでの輪 1 つ分。四角いうでは箱、細いうでは小さな部品をならべただ円の輪
+-- （箱だと、角が板のように外へ出る。SpecialMesh の筒は断面がまるにしかならない。2026-11-29 Studio で確認・Codex PR #105 P2）。
+-- x・z は外がわの左右・前後の大きさ、height は高さ
+local function armPiece(parent, base, name, x, height, z, y, color, boxy)
+	local center = base.CFrame * CFrame.new(0, y, 0)
 	if boxy then
-		p = newPart(name, Vector3.new(x, height, z), color)
-		p.CFrame = base.CFrame * CFrame.new(0, y, 0)
+		local p = newPart(name, Vector3.new(x, height, z), color)
+		p.CFrame = center
+		weld(base, p)
+		p.Parent = parent
 	else
-		p = newPart(name, Vector3.new(height, x, z), color)
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Cylinder -- 筒の軸は部品の X。うでの上下に合わせて回す
-		mesh.Parent = p
-		p.CFrame = base.CFrame * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90))
+		local thick = MG.ARM.THICK
+		ringPieces(parent, name, center, (x - thick) / 2, (z - thick) / 2, thick, height, MG.ARM.SEGMENTS, { color }, base)
 	end
-	weld(base, p)
-	return p
 end
 
 -- 両うでのパープラチアット（上のうでの細い輪。赤に白い細い線。ゲームの色が本物の意味に見えないよう、自分で色はえらばない＝Grok の講評 2026-11-29）
@@ -164,7 +198,8 @@ local function buildArms(folder, char, color)
 	local A = MG.ARM
 	local model = Instance.new("Model")
 	model.Name = "PraJiad"
-	for _, names in ipairs({ { "LeftUpperArm", "Left Arm" }, { "RightUpperArm", "Right Arm" } }) do
+	model:SetAttribute(FIT, armKey(char))
+	for _, names in ipairs(ARM_NAMES) do
 		local base = findPart(char, names)
 		if base then
 			local isUpper = string.find(base.Name, "Upper") ~= nil
@@ -173,8 +208,8 @@ local function buildArms(folder, char, color)
 			local boxy = not isUpper or math.min(s.X, s.Z) >= s.Y * A.BOXY
 			local fit = boxy and 1 or A.SLIM_FIT
 			local x, z = s.X * fit + A.PAD, s.Z * fit + A.PAD
-			armPiece(base, "Band", x, A.HEIGHT, z, y, color, boxy).Parent = model
-			armPiece(base, "Stripe", x + 0.02, A.HEIGHT * 0.3, z + 0.02, y + A.HEIGHT * 0.2, rgb(A.STRIPE), boxy).Parent = model
+			armPiece(model, base, "Band", x, A.HEIGHT, z, y, color, boxy)
+			armPiece(model, base, "Stripe", x + 0.02, A.HEIGHT * 0.3, z + 0.02, y + A.HEIGHT * 0.2, rgb(A.STRIPE), boxy)
 		end
 	end
 	model.Parent = folder
@@ -285,6 +320,15 @@ local function update(player, now)
 	end
 	local headModel = folder:FindFirstChild("Mongkol")
 	local armModel = folder:FindFirstChild("PraJiad")
+	-- 髪・ぼうし・体があとから読みこまれて大きさが変わったら、作り直す（外す動き・1 行は出さない）
+	if head and headModel and headModel:GetAttribute(FIT) ~= headKey(char) then
+		headModel:Destroy()
+		headModel = nil
+	end
+	if arms and armModel and armModel:GetAttribute(FIT) ~= armKey(char) then
+		armModel:Destroy()
+		armModel = nil
+	end
 	if head and not headModel then
 		buildHead(folder, char)
 	elseif not head and headModel then
