@@ -27,7 +27,7 @@ NAMES = ["jab", "straight", "hook", "uppercut", "lowKick", "middleKick", "teep",
          # P1-MOTION-005: パンチの足の動きと構え
          "jabLegs", "straightLegs", "hookLegs", "uppercutLegs", "stance", "stanceMove",
          "gloveTouch",  # P2-BOW-001: 試合の始まりのグローブタッチ（アップロード前）
-         "wai", "waikru"]  # P2-WAIKRU-001: ワイとワイクルー（アップロード前）
+         "wai", "waikru"]  # P2-WAIKRU-001: ワイとワイクルー
 PARENT = {
     "LowerTorso": "HumanoidRootPart", "UpperTorso": "LowerTorso", "Head": "UpperTorso",
     "RightUpperArm": "UpperTorso", "RightLowerArm": "RightUpperArm", "RightHand": "RightLowerArm",

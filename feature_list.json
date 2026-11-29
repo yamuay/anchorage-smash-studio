@@ -662,7 +662,7 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["P1-MOTION-004"],
-      "notes": "福岡とムエタイの設計 4-3。FR-2C.24。動きのアップロード（Studio・オーナーの承認）待ち。人間の Play 待ち"
+      "notes": "福岡とムエタイの設計 4-3。FR-2C.24。動きはアップロード済み（2026-11-29・オーナー承認・PR #96）。人間の Play 待ち"
     },
     {
       "id": "P2-THAIDAY-001",

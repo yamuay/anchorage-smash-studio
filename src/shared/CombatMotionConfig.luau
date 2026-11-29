@@ -97,6 +97,9 @@ CombatMotionConfig.ANIMATION_IDS = {
 	bow = 120148927094975,
 	guts = 127183445448835,
 	clap = 111148362230064,
+	-- P2-WAIKRU-001: 2026-11-29 アップロード（オーナー承認 2026-11-29 17:43 JST「よいです」・作成者: オーナーのアカウント・審査 Approved）
+	wai = 80419230852235,
+	waikru = 87081305190522,
 }
 
 -- 区分だけが来たとき（gesture なし）の見た目
@@ -107,7 +110,6 @@ CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true }
 
 -- P1-MOTION-004: 見せるだけの動き（試合の外の「わざ」パネルから。攻撃の区分を持たない＝試合の技としては受け付けない）
 CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true, wai = true, waikru = true }
--- P2-WAIKRU-001: wai・waikru はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 -- P2-BOW-001: 試合の始まりと終わりの作法の動き（サーバーだけが出す。見せる技のパネルには出さない）。
 -- gloveTouch はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 CombatMotionConfig.CEREMONY = { gloveTouch = true }

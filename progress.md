@@ -35,7 +35,8 @@
 
 - **変更ファイル**: `src/client/CombatMotionSpecs.luau`（`wai`・`waikru` のキーフレーム、形 `WAI`・`WAI_BOW`）・`src/shared/CombatMotionConfig.luau`（名前・SHOWS）・`src/shared/Config.luau`（`SHOW_MOVES.EXTRA`・`EXTRA_LOCKS`・ヒント・英語）・`src/server/ShowMoveService.luau`（動きごとの間）・`scripts/gen-animation-models.py`（2 つを足し、形の名前を読めるように）・`assets/animations/src/wai`・`waikru`・`wai.rbxm`・`waikru.rbxm`（アップロード用。今ある動きの json は作り直していない）・`docs/SPEC.md` FR-2C.24・`feature_list.json`。
 - **入れなかったこと**: 設計の「1 人の練習の始まりにコーチの人形がワイクルーを見せる」は、コーチの人形に動きの素材が無い（P2-BOW-001 と同じ理由）ので入れていない。
-- **アップロード待ち**: `wai.rbxm`・`waikru.rbxm` を Animation 素材にして `CombatMotionConfig.ANIMATION_IDS` に書くまでは、公開環境では動かない（PC の Studio と、オーナーの承認が要る）。
+- **アップロード（2026-11-29・PR #96 に同居・オーナー承認 17:43 JST「よいです」）**: `wai` `80419230852235`・`waikru` `87081305190522`（Animation・審査は 2 つとも Approved）。`CombatMotionConfig.ANIMATION_IDS` に書いた。
+- **見つかったこと（直していない）**: アップロードした 2 つの素材を Studio（Edit・標準の R15）で再生し、長さ（1.4 秒・6.0 秒）と、左のうで・ひじ・太ももの角度が元の値と合った。ただし、ワイの 0.4 秒で両手の中心が 2.47 studs はなれていて（手の幅は 0.98）、**むねの前で手が合わさっていない**。ワイクルーも同じ手の形（`WAI`）を使う。直すには角度の作り直しと、もう一度のアップロードが要る（オーナーの確認）。ほかの体型では未確認。
 - **人間が Studio Play で見る 5 項目**: (1)「技」のパネルの緑のボタンに「ワイ」「ワイクルー」。(2) ワイで手がむねの前で合わさる（手がずれていたら角度を直す）。(3) ワイクルーで 3 回礼してから足を上げてかまえる・約 6 秒。(4) ワイクルーの間は次の見せる技が出ない。(5) モンコン中は出せない。
 - **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`・`gen-animation-models.py`（Rojo 7.7.1 で wai・waikru の .rbxm を作れた）。
 - **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・アップロード・スマホ実機。
