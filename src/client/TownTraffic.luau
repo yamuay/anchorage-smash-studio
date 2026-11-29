@@ -142,7 +142,7 @@ local function makePlane(plane, tail: Color3)
 	addPart(r, Vector3.new(2.4, 2.4, 2.4), CFrame.new(0, 0, -(L / 2 - 1.3)), white, { shape = Enum.PartType.Ball })
 	addPart(r, Vector3.new(S, 0.3, 3.6), CFrame.new(0, -0.4, 0.4), Color3.fromRGB(240, 242, 246))
 	addPart(r, Vector3.new(7.2, 0.22, 2.0), CFrame.new(0, 0.5, L / 2 - 1.4), Color3.fromRGB(240, 242, 246))
-	addPart(r, Vector3.new(0.28, 3.2, 2.8), CFrame.new(0, 2.4, L / 2 - 1.6) * CFrame.Angles(math.rad(-18), 0, 0), tail)
+	addPart(r, Vector3.new(0.28, 3.2, 2.8), CFrame.new(0, 2.4, L / 2 - 1.6) * CFrame.Angles(math.rad(18), 0, 0), tail) -- 上の辺がしっぽのほうへたおれる
 	for _, x in ipairs({ -4.2, 4.2 }) do
 		addPart(r, Vector3.new(2.6, 1.0, 1.0), CFrame.new(x, -1.0, -0.6) * CYL_Z, Color3.fromRGB(196, 200, 208), { shape = Enum.PartType.Cylinder })
 	end

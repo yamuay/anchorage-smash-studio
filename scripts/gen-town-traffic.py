@@ -72,7 +72,7 @@ FENCE = {"x0": -171.0, "x1": -76.0, "z0": 184.0, "z1": 206.0}  # 海側（x0）�
 PLANE = {"len": 20.0, "span": 18.0, "count": 2, "dt": 0.2}
 PLANE_MODES = {
     # 着地 → 止まる → その場で向きを変える → 海へ向かって飛び立つ → 海の上で大回り → また着地
-    "clear": {"touch": -161.0, "stop": -118.0, "lift": -152.0},
+    "clear": {"touch": -161.0, "stop": -121.0, "lift": -153.0},
     "parked": {"touch": -168.0, "stop": -150.0, "lift": -169.0},  # 滑走路のまん中の飛行機（メッシュ）の手前だけで
 }
 V_TOUCH, V_LIFT, V_AIR = 16.0, 20.0, 18.0
@@ -432,23 +432,28 @@ def bezier(p0, p1, p2, p3, t):
     return tuple(u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d for a, b, c, d in zip(p0, p1, p2, p3))
 
 
-def air_points(lift_x):
-    """飛び立ってから着地するまで（海の上で大回り）。(x, y, z) の点の列（細かく）"""
+def air_points(lift_x, touch_x):
+    """飛び立ってから着地するまで（海の上で大回り）。(x, y, z) の点の列（細かく・角が目立たないように 1〜2 studs ごと）"""
     pts = []
-    # 1) 海へ向かって上がる（-x へ・はじめ急に上がる）
+    # 1) 海へ向かって上がる（-x へ）。はじめはゆっくり上がりはじめる（機首が急に上がらないように・高さの式の傾きが 0 から）
     D = (-320.0, 36.0, RUNWAY_Z)
-    for i in range(41):
-        t = i / 40
-        pts.append((lift_x + (D[0] - lift_x) * t, D[1] * math.sin(math.pi / 2 * t) ** 0.7, RUNWAY_Z))
+    n1 = 120
+    for i in range(n1 + 1):
+        t = i / n1
+        u = 3 * t * t - 2 * t * t * t if t < 0.5 else 0.5 + (t - 0.5) * 1.5 - (t - 0.5) ** 2 * 1.0  # なめらかに上がり、終わりで少しゆるむ
+        pts.append((lift_x + (D[0] - lift_x) * t, D[1] * min(1.0, u), RUNWAY_Z))
     # 2) 南（+z）へ半円を描いて向きを変える（まん中 (-320, 295)・半径 100）
     R, cz = 100.0, RUNWAY_Z + 100.0
-    for i in range(1, 37):
-        a = math.pi * i / 36
+    for i in range(1, 181):
+        a = math.pi * i / 180
         pts.append((D[0] - R * math.sin(a), 36.0 + 4.0 * math.sin(a), cz - R * math.cos(a)))
     # 3) 滑走路の線へもどる S 字（+x へ向いたまま）・下がりはじめる
     E, G = (D[0], 36.0, RUNWAY_Z + 2 * R), (-236.0, 12.0, RUNWAY_Z)
-    for i in range(1, 41):
-        pts.append(bezier(E, (E[0] + 60.0, 34.0, E[2]), (G[0] - 60.0, 14.0, RUNWAY_Z), G, i / 40))
+    for i in range(1, 161):
+        pts.append(bezier(E, (E[0] + 60.0, 34.0, E[2]), (G[0] - 60.0, 14.0, RUNWAY_Z), G, i / 160))
+    # 4) 最後の進入と、地面の近くで機首を少し上げて（下がり方をゆるめて）着地する
+    for i in range(1, 81):
+        pts.append(bezier(G, (G[0] + 25.0, 7.0, RUNWAY_Z), (touch_x - 22.0, 0.6, RUNWAY_Z), (touch_x, 0.0, RUNWAY_Z), i / 80))
     return pts, G
 
 
@@ -483,8 +488,7 @@ def build_plane(mode):
         return (x, 0.0, RUNWAY_Z, -1.0, 0.0, 0.0)
 
     timeline.append((T2, roll_out))
-    air, G = air_points(lift)
-    air.append((touch, 0.0, RUNWAY_Z))
+    air, G = air_points(lift, touch)
     seg = []
     for i in range(len(air) - 1):
         a, b = air[i], air[i + 1]
@@ -554,15 +558,31 @@ def build_plane(mode):
                 samples.append(f(min(t, T)))
                 break
             t -= T
-    # かたむき（曲がるときに内がわへ。向きの変わる速さから）
+    # 空の向きは、前後 W 個の位置の差から決める（折れ線の角で向きがガクッと変わらないように）。地面ではそのまま
+    W = 3
+    fwd = []
+    for k, sm in enumerate(samples):
+        if sm[1] < 0.05 and samples[(k + 1) % n][1] < 0.05 and samples[(k - 1) % n][1] < 0.05:
+            fwd.append(sm[3:6])
+            continue
+        a = samples[(k - W) % n]
+        b = samples[(k + W) % n]
+        f = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        L = math.sqrt(sum(c * c for c in f))
+        fwd.append(tuple(c / L for c in f) if L > 0.5 else sm[3:6])
+    # かたむき（曲がるときに内がわへ）。向きの変わる速さを前後 1 秒の平均にして、なめらかに
+    rates = []
+    for k in range(n):
+        a, b = fwd[(k - 1) % n], fwd[(k + 1) % n]
+        ya, yb = math.atan2(a[2], a[0]), math.atan2(b[2], b[0])
+        rates.append(((yb - ya + math.pi) % (2 * math.pi) - math.pi) / (2 * dt))
+    span = int(round(1.0 / dt))
     out = []
     for k, sm in enumerate(samples):
-        a = samples[(k - 1) % n]
-        b = samples[(k + 1) % n]
-        ya, yb = math.atan2(a[5], a[3]), math.atan2(b[5], b[3])
-        rate = ((yb - ya + math.pi) % (2 * math.pi) - math.pi) / (2 * dt)
-        roll = 0.0 if sm[1] < 1.0 else max(-30.0, min(30.0, math.degrees(rate) * 0.9))
-        out.append([round(v, 2) for v in sm[:3]] + [round(v, 3) for v in sm[3:]] + [round(roll, 1)])
+        avg = sum(rates[(k + j) % n] for j in range(-span, span + 1)) / (2 * span + 1)
+        roll = max(-30.0, min(30.0, math.degrees(avg) * 0.9))
+        roll *= max(0.0, min(1.0, (sm[1] - 1.0) / 4.0))  # 地面の近くではかたむけない
+        out.append([round(v, 2) for v in sm[:3]] + [round(v, 3) for v in fwd[k]] + [round(roll, 1)])
     ground = {"touch": touch, "stop": stop, "lift": lift, "groundTime": round(T1 + WAIT_GROUND + SPIN_TIME + T2, 2)}
     # 2 機目のずらし: 2 機のいちばん近いきょりが最も大きくなる所（半周の前後をさがす）
     phases = [0.0]
@@ -749,6 +769,14 @@ def check(data):
                     break
             if 3.0 <= y < 12.0 and -170 < x < 0 and not (fz0 < z < fz1):
                 errors.append("飛行機 %s: 陸の上を低く飛ぶ（%.1f, %.1f, 高さ %.1f）" % (mode, x, z, y))
+        # なめらかさ: 0.2 秒で機首の上げ下げ・かたむき・向きが大きく変わらない（Studio の確認で見つけたガクガクと急な機首上げ）
+        for k in range(n):
+            a, b = pl["samples"][k], pl["samples"][(k + 1) % n]
+            pa = math.degrees(math.asin(max(-1, min(1, a[4]))))
+            pb = math.degrees(math.asin(max(-1, min(1, b[4]))))
+            if abs(pb - pa) > 4.0 or abs(b[6] - a[6]) > 4.0 or abs(pa) > 25.0:
+                errors.append("飛行機 %s: %.1f 秒で向きが急に変わる（機首 %.1f → %.1f 度・かたむき %.1f → %.1f 度）" % (mode, k * pl["dt"], pa, pb, a[6], b[6]))
+                break
         # 何機かを、それぞれ phases 秒ずらして同じ道すじを回す。どの 2 機もいつでも十分はなれているか
         best = 1e9
         idx = [int(round(ph / pl["dt"])) for ph in pl["phases"]]
