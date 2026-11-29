@@ -40,8 +40,8 @@ LoadoutTypes.CATEGORIES = {
 		},
 	},
 	{
-		id = "mouthguard",
-		label = "モンコン",
+		id = "mouthguard", -- id は保存データに入っているので変えない
+		label = "マウスピース", -- P2-MONGKOL-001: 口の前の形なので、名前を本物に合わせた（モンコンは頭にかける輪。設計 3 章 M1）
 		group = "fight",
 		colors = {
 			c("mint", "ミント", 120, 230, 200),
