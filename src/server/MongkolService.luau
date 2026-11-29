@@ -54,13 +54,17 @@ end
 
 -- 輪（モンコンの形）を小さな部品を円にならべて作る。center は輪の中心と向き（輪は center の XZ 面に広がる）。
 -- 2 色を交互にして、ひもをよったように見せる。base があれば溶接し、無ければ固定（Anchored）にする
-function MongkolService.buildRing(parent, center, radius, thick, segments, base)
+-- radiusZ（前後の半径）を渡すと、だ円になる。渡さなければ、まるい輪（モンコン台の輪は前と同じ）
+function MongkolService.buildRing(parent, center, radius, thick, segments, base, radiusZ)
 	local colors = MG.HEAD.COLORS
-	local seg = 2 * math.pi * radius / segments * 1.08 -- すき間が見えないように少し長く
+	local rz = radiusZ or radius
 	for i = 1, segments do
 		local a = (i - 1) / segments * 2 * math.pi
+		local sin, cos = math.sin(a), math.cos(a)
+		local tangent = Vector3.new(radius * sin, 0, rz * cos) -- 輪にそった向き（長さは、その所の進む速さ）
+		local seg = 2 * math.pi * tangent.Magnitude / segments * 1.08 -- すき間が見えないように少し長く
 		local p = newPart("Rope", Vector3.new(thick, thick, seg), rgb(colors[(i % #colors) + 1]))
-		p.CFrame = center * CFrame.Angles(0, a, 0) * CFrame.new(radius, 0, 0)
+		p.CFrame = center * CFrame.new(radius * cos, 0, -rz * sin) * CFrame.Angles(0, math.atan2(tangent.X, tangent.Z), 0)
 		if base then
 			weld(base, p)
 		else
@@ -80,6 +84,39 @@ local function findPart(char, names)
 	return nil
 end
 
+-- 頭の輪の大きさ（頭から見た、まん中のずれ x・z と、左右・前後の半径）。
+-- 髪・ぼうしが頭より外へ出ているアバターでは、その外がわに輪を出す（頭の大きさだけで決めると、髪にかくれる。2026-11-29 Play で確認）。
+-- 髪・ぼうしの場所は、頭と同じ名前の Attachment から計算する。輪の高さ y にとどく物だけを見て、外へ出すのは H.HAIR_MAX まで（大きなぼうしで輪が大きくなりすぎないように）
+local function headFit(char, head, y)
+	local H = MG.HEAD
+	local hx, hz = head.Size.X / 2, head.Size.Z / 2
+	local x1, x2, z1, z2 = -hx, hx, -hz, hz
+	for _, acc in ipairs(char:GetChildren()) do
+		local handle = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+		if handle and handle:IsA("BasePart") then
+			for _, name in ipairs(H.HAIR_ATTACHMENTS) do
+				local a, b = head:FindFirstChild(name), handle:FindFirstChild(name)
+				if a and b and a:IsA("Attachment") and b:IsA("Attachment") then
+					local rel = a.CFrame * b.CFrame:Inverse()
+					local s, r, u, l = handle.Size / 2, rel.RightVector, rel.UpVector, rel.LookVector
+					local ex = math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z
+					local ey = math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z
+					local ez = math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z
+					if math.abs(y - rel.Y) < ey then
+						x1, x2 = math.min(x1, rel.X - ex), math.max(x2, rel.X + ex)
+						z1, z2 = math.min(z1, rel.Z - ez), math.max(z2, rel.Z + ez)
+					end
+					break
+				end
+			end
+		end
+	end
+	local m = H.HAIR_MAX
+	x1, x2 = math.max(x1, -hx - m), math.min(x2, hx + m)
+	z1, z2 = math.max(z1, -hz - m), math.min(z2, hz + m)
+	return (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2, (z2 - z1) / 2
+end
+
 -- 頭のモンコン（輪＋後ろにたれる 2 本のひも）
 local function buildHead(folder, char)
 	local head = findPart(char, { "Head" })
@@ -89,17 +126,37 @@ local function buildHead(folder, char)
 	local model = Instance.new("Model")
 	model.Name = "Mongkol"
 	local H = MG.HEAD
-	local radius = math.max(head.Size.X, head.Size.Z) / 2 + H.PAD
-	local center = head.CFrame * CFrame.new(0, head.Size.Y * H.LIFT, 0)
-	MongkolService.buildRing(model, center, radius, H.THICK, H.SEGMENTS, head)
+	local y = head.Size.Y * H.LIFT
+	local cx, cz, rx, rz = headFit(char, head, y)
+	rx, rz = rx + H.PAD, rz + H.PAD
+	local center = head.CFrame * CFrame.new(cx, y, cz)
+	MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz)
 	-- 後ろ（頭の +Z）にたれる短いひも 2 本
 	for _, dx in ipairs({ -0.08, 0.08 }) do
 		local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), rgb(H.COLORS[1]))
-		tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, radius + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
+		tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, rz + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
 		weld(head, tail)
 		tail.Parent = model
 	end
 	model.Parent = folder
+end
+
+-- うでの輪 1 つ分。四角いうでは箱、細いうではだ円の筒（箱だと、角が板のように外へ出る。2026-11-29 Play で確認）
+-- x・z は左右・前後の大きさ、height は高さ
+local function armPiece(base, name, x, height, z, y, color, boxy)
+	local p
+	if boxy then
+		p = newPart(name, Vector3.new(x, height, z), color)
+		p.CFrame = base.CFrame * CFrame.new(0, y, 0)
+	else
+		p = newPart(name, Vector3.new(height, x, z), color)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Cylinder -- 筒の軸は部品の X。うでの上下に合わせて回す
+		mesh.Parent = p
+		p.CFrame = base.CFrame * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	weld(base, p)
+	return p
 end
 
 -- 両うでのパープラチアット（上のうでの細い輪。赤に白い細い線。ゲームの色が本物の意味に見えないよう、自分で色はえらばない＝Grok の講評 2026-11-29）
@@ -112,14 +169,12 @@ local function buildArms(folder, char, color)
 		if base then
 			local isUpper = string.find(base.Name, "Upper") ~= nil
 			local y = isUpper and 0 or base.Size.Y * 0.3
-			local band = newPart("Band", Vector3.new(base.Size.X + A.PAD, A.HEIGHT, base.Size.Z + A.PAD), color)
-			band.CFrame = base.CFrame * CFrame.new(0, y, 0)
-			weld(base, band)
-			band.Parent = model
-			local stripe = newPart("Stripe", Vector3.new(base.Size.X + A.PAD + 0.02, A.HEIGHT * 0.3, base.Size.Z + A.PAD + 0.02), rgb(A.STRIPE))
-			stripe.CFrame = base.CFrame * CFrame.new(0, y + A.HEIGHT * 0.2, 0)
-			weld(base, stripe)
-			stripe.Parent = model
+			local s = base.Size
+			local boxy = not isUpper or math.min(s.X, s.Z) >= s.Y * A.BOXY
+			local fit = boxy and 1 or A.SLIM_FIT
+			local x, z = s.X * fit + A.PAD, s.Z * fit + A.PAD
+			armPiece(base, "Band", x, A.HEIGHT, z, y, color, boxy).Parent = model
+			armPiece(base, "Stripe", x + 0.02, A.HEIGHT * 0.3, z + 0.02, y + A.HEIGHT * 0.2, rgb(A.STRIPE), boxy).Parent = model
 		end
 	end
 	model.Parent = folder
