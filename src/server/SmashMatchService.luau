@@ -109,6 +109,11 @@ function SmashMatchService.isInMatch(player)
 	return phase == "running" and (participants[player] == true or eliminated[player.UserId] == true)
 end
 
+-- P2-MONGKOL-001: 1 人の練習のコーチの人形（いなければ nil）。見た目（うでの輪）を付けるためだけ
+function SmashMatchService.coachCharacter()
+	return type(coach) == "table" and coach.Character or nil
+end
+
 -- SmashState に足す項目
 local function provide()
 	return {
