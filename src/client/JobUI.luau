@@ -10,6 +10,7 @@ local Remotes = require(Shared.Remotes)
 local JobBook = require(Shared.JobBook)
 
 local UI = require(script.Parent.UI)
+local SideMenu = require(script.Parent.SideMenu) -- P2-MOBILE-001
 local ClientState = require(script.Parent.ClientState)
 
 local J = Config.SMASH.JOB
@@ -54,18 +55,17 @@ end
 
 local function refreshVisible()
 	local show = ClientState.mode == "lobby" and not fighting()
-	openButton.Visible = show
+	SideMenu.setWanted(openButton, show)
 	if not show then
 		panel.Visible = false -- モンコンを着けたら閉じる
 	end
 end
 
 local function build()
-	openButton = UI.button(UI.gui, J.TEXT.job_button, UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64 + 5 * 42), UI.colors.red, function()
+	openButton = SideMenu.add(J.TEXT.job_button, 6, UI.colors.red, function()
 		panel.Visible = not panel.Visible
 		refreshCards()
-	end, { anchor = Vector2.new(1, 0), maxSize = 18 })
-	openButton.BackgroundTransparency = 0.2
+	end)
 	openButton.Name = "JobButton"
 
 	-- 画面の左に寄せる（技のパネルと同じ置き方。まん中と右は空ける）。幅 360・高さ 320 まで

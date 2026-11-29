@@ -671,6 +671,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-006"],
       "notes": "福岡とムエタイの設計 4-4。FR-2C.25。見た目だけ。人間の Play 待ち（WORLD_CLOCK.FORCE で 3/17 にして見る）"
+    },
+    {
+      "id": "P2-MOBILE-001",
+      "title": "スマホの画面を広く見せる（メニュー・練習の板・技のボタン・画角）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-SMASH-004", "P2-TRAIN-001"],
+      "notes": "オーナー 2026-11-29。表示だけ。カメラの位置・きょりは同じ（S5）で、横向きのスマホだけ画角 56 度。スマホ実機の確認待ち"
     }
   ]
 }

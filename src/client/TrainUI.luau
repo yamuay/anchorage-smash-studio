@@ -22,6 +22,9 @@ local REACH = Config.SMASH.COMBAT.REACH
 local TrainUI = {}
 
 local player = Players.LocalPlayer
+local openButton = nil -- P2-MOBILE-001: スマホだけ。板を開く・閉じるボタン
+local opened = false
+local relayout = nil
 local panel, moveButton, gaugeButton, ringButton, trialButton = nil, nil, nil, nil, nil
 local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", done = {} }
 local ringsOn = false
@@ -71,7 +74,17 @@ local function refresh()
 		return
 	end
 	local show = TR.ENABLED and state.on and ClientState.mode == "lobby" and player:GetAttribute("FightReady") == true
-	panel.Visible = show
+	-- P2-MOBILE-001: スマホでは板が戦う 2 人をかくすので、ふだんは閉じておき、左上のボタンで開く
+	local phone = UI.phone()
+	if not show then
+		opened = false
+	end
+	openButton.Visible = show and phone
+	openButton.Text = opened and Config.MOBILE.TEXT.train_close or Config.MOBILE.TEXT.train_open
+	panel.Visible = show and (not phone or opened)
+	if relayout then
+		relayout()
+	end
 	moveButton.Text = TR.TEXT.move[state.move] or TR.TEXT.move.stand
 	gaugeButton.Text = string.format(TR.TEXT.gauge, state.gauge)
 	ringButton.Text = ringsOn and TR.TEXT.ring_on or TR.TEXT.ring_off
@@ -126,6 +139,13 @@ function TrainUI.init()
 	panel = UI.frame(UI.gui, UDim2.fromOffset(210, 214), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
 	panel.Name = "TrainPanel"
 	panel.Visible = false
+	openButton = UI.button(UI.gui, "", UDim2.fromOffset(92, 36), UDim2.new(0, 10, 0, 106), UI.colors.ink, function()
+		opened = not opened
+		refresh()
+	end, { maxSize = 18 }) -- 「やめる」のすぐ下
+	openButton.BackgroundTransparency = 0.2
+	openButton.Name = "TrainOpenButton"
+	openButton.Visible = false
 	local title = UI.label(panel, TR.TEXT.title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
 	moveButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.blue, function()
 		Remotes.TrainSet:FireServer("move")
@@ -152,11 +172,13 @@ function TrainUI.init()
 	local function layout()
 		local camera = Workspace.CurrentCamera
 		local height = camera and camera.ViewportSize.Y or 600
+		local phone, wide = UI.phone()
+		note.Visible = not phone or ringsOn -- スマホでは、円の説明は円を出しているときだけ（板を低くする）
 		if height < TR.SHORT_SCREEN then
 			local w, h, gap = (#buttons > 3) and 104 or 118, 36, 6
 			panel.AnchorPoint = Vector2.new(0.5, 0)
-			panel.Position = UDim2.new(0.5, 0, 0, 100)
-			panel.Size = UDim2.fromOffset(w * #buttons + gap * (#buttons + 1), h + 30)
+			panel.Position = UDim2.new(0.5, 0, 0, wide and 40 or 100)
+			panel.Size = UDim2.fromOffset(w * #buttons + gap * (#buttons + 1), h + (note.Visible and 30 or 8))
 			title.Visible = false -- 場所を取らないよう、題は出さない（ボタンの字で分かる）
 			for i, b in ipairs(buttons) do
 				b.Size = UDim2.fromOffset(w, h)
@@ -180,11 +202,8 @@ function TrainUI.init()
 			note.Position = UDim2.fromOffset(8, y)
 		end
 	end
-	layout()
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
-	end
+	relayout = layout
+	UI.onLayout(refresh) -- 画面の大きさが変わったら、開くボタンの出し方も決め直す（refresh が layout を呼ぶ）
 
 	ClientState.ModeChanged:Connect(refresh)
 	player:GetAttributeChangedSignal("FightReady"):Connect(refresh)

@@ -15,6 +15,7 @@
 | Rojo build | NOT RUN | |
 | Studio MCP | NOT RUN | 保存先・テストアカウント条件も記載 |
 | Local Server 2〜4 人 | NOT RUN | |
+| スマホ表示（Studio のエミュレーター・横向き） | NOT RUN | 端末名と画面の大きさ。手順は `docs/harness/EXAMPLE_ROBLOX.md`「スマホ表示で確かめる」 |
 | スマホ実機 | NOT RUN | |
 
 ## 独立レビューと受入
