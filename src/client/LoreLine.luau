@@ -25,9 +25,6 @@ local token = 0
 local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "LoreLine"
-	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.new(0.5, 0, 0, 140) -- お知らせ（y=100〜134）の下
-	frame.Size = UDim2.new(0.82, 0, 0, 74)
 	frame.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 	frame.BackgroundTransparency = 0.08
 	frame.BorderSizePixel = 0
@@ -36,6 +33,17 @@ local function build()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(560, 74)
 	limit.Parent = frame
+	-- P2-MOBILE-001: 横向きのスマホで練習・試合中は、戦う 2 人をかくさないよう下のまん中（移動と技のボタンの間）に出す
+	local lp = Players.LocalPlayer
+	local function place()
+		local _, wide = UI.phone()
+		local low = wide and lp:GetAttribute("FightReady") == true
+		frame.AnchorPoint = Vector2.new(0.5, low and 1 or 0)
+		frame.Position = low and UDim2.new(0.5, -62, 1, -10) or UDim2.new(0.5, 0, 0, 140) -- お知らせ（y=100〜134）の下
+		frame.Size = low and UDim2.new(1, -370, 0, 74) or UDim2.new(0.82, 0, 0, 74)
+	end
+	UI.onLayout(place)
+	lp:GetAttributeChangedSignal("FightReady"):Connect(place)
 	UI.round(frame, 12)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(250, 200, 40)

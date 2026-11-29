@@ -346,6 +346,17 @@ local function buildTimerPill()
 	statsPill.Active = false
 	statsPill.Visible = false
 	statsPill.Name = "SmashStats"
+	-- P2-MOBILE-001: 横向きのスマホは、残り時間とふっとびを横にならべて 1 段にする（下のリングが見えるように）。
+	-- ふっとびが出ていないときは、残り時間をまん中に置く
+	local function placePills()
+		local _, wide = UI.phone()
+		timerPill.Size = UDim2.fromOffset(wide and 150 or 170, wide and 24 or 28)
+		statsPill.Size = UDim2.fromOffset(wide and 150 or 170, 24)
+		timerPill.Position = UDim2.new(0.5, (wide and statsPill.Visible) and -78 or 0, 0, 8)
+		statsPill.Position = wide and UDim2.new(0.5, 78, 0, 8) or UDim2.new(0.5, 0, 0, 40)
+	end
+	UI.onLayout(placePills)
+	statsPill:GetPropertyChangedSignal("Visible"):Connect(placePills)
 	gaugeLabel = UI.label(statsPill, "", UDim2.new(0.6, -8, 1, -4), UDim2.fromOffset(8, 2), { color = UI.colors.red, maxSize = 18 })
 	stocksLabel = UI.label(statsPill, "", UDim2.new(0.4, -8, 1, -4), UDim2.new(0.6, 0, 0, 2), { color = UI.colors.blue, maxSize = 18 })
 end
@@ -356,6 +367,10 @@ local function buildMoveLabel()
 	pill.Name = "SmashMoveName"
 	pill.Visible = false
 	pill.Active = false -- 押せない（下のクリック＝ジャブを邪魔しない）
+	UI.onLayout(function()
+		local _, wide = UI.phone()
+		pill.Position = UDim2.new(0.5, 0, 0, wide and 38 or 68) -- P2-MOBILE-001
+	end)
 	moveLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
 end
 
@@ -371,6 +386,7 @@ local function buildFightPanel()
 	fightPanel.Visible = false
 	fightPanel.Name = "SmashFightPanel"
 	local attackButtons = {}
+	local easyButton, guardButton, chargePill = nil, nil, nil
 	local function btn(index, text, key, color, technique)
 		local label = UserInputService.KeyboardEnabled and (text .. "\n" .. key) or text
 		local b = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset((index - 1) * (size + gap), 0), color, function()
@@ -384,7 +400,7 @@ local function buildFightPanel()
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
 	if E.ENABLED then
 		-- P2-EASY-001: かんたん操作のときは、3 つのボタンの場所に横長の「れんぞく」ボタン 1 つ（ボタンの数をふやさない）。キー（J・K・L）は今のまま
-		local easyButton = UI.button(fightPanel, E.TEXT.button, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.fromOffset(0, 0), UI.colors.orange, easyAttack, { maxSize = 22, radius = size // 2 })
+		easyButton = UI.button(fightPanel, E.TEXT.button, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.fromOffset(0, 0), UI.colors.orange, easyAttack, { maxSize = 22, radius = size // 2 })
 		easyButton.BackgroundTransparency = 0.25
 		easyButton.Name = "EasyButton"
 		local function applyEasy()
@@ -400,7 +416,7 @@ local function buildFightPanel()
 		-- P2-GUARD-001: 技のボタンの列の上の左（パンチの上）。おしている間だけガード（はなすととける）。
 		-- 必殺の点の帯（列のすぐ上）とボタン（右はし）と重ならない高さ・場所
 		local label = UserInputService.KeyboardEnabled and (G.TEXT.button .. "\nG") or G.TEXT.button
-		local guardButton = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset(0, -(24 + gap) - (size + gap)), UI.colors.ink, nil, { maxSize = 16, radius = size // 2 })
+		guardButton = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset(0, -(24 + gap) - (size + gap)), UI.colors.ink, nil, { maxSize = 16, radius = size // 2 })
 		guardButton.BackgroundTransparency = 0.25
 		guardButton.Name = "GuardButton"
 		guardButton.MouseButton1Down:Connect(function()
@@ -423,12 +439,57 @@ local function buildFightPanel()
 		specialButton.BackgroundTransparency = 0.05
 		specialButton.Name = "SpecialButton"
 		specialButton.Visible = false
-		local pill = UI.frame(fightPanel, UDim2.fromOffset(panelWidth, 24), UDim2.fromOffset(0, -(24 + gap)), UI.colors.panel, { radius = 12, transparency = 0.25 })
-		pill.Active = false -- 押せない（下の世界のクリック＝ジャブをじゃましない）
-		pill.Name = "SpecialCharge"
-		pill.Visible = false
-		chargeLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 16 })
+		chargePill = UI.frame(fightPanel, UDim2.fromOffset(panelWidth, 24), UDim2.fromOffset(0, -(24 + gap)), UI.colors.panel, { radius = 12, transparency = 0.25 })
+		chargePill.Active = false -- 押せない（下の世界のクリック＝ジャブをじゃましない）
+		chargePill.Name = "SpecialCharge"
+		chargePill.Visible = false
+		chargeLabel = UI.label(chargePill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 16 })
 	end
+
+	-- P2-MOBILE-001: スマホでは、ジャンプボタン（右下・右から 25〜95px・下から 20〜90px）のまわりに集める。
+	-- 下の段: パンチ・キック（ジャンプの左）。上の段: ガード・ハイ（ハイがジャンプの上）。その上に必殺。リングのまん中と右はしを空ける。
+	-- パソコン・タブレットは、作ったときの場所にもどす
+	local function corner(right, bottom)
+		return UDim2.new(1, -right, 1, -bottom)
+	end
+	local places = {
+		[attackButtons[1]] = corner(231, 85),
+		[attackButtons[2]] = corner(163, 85),
+		[attackButtons[3]] = corner(90, 158),
+	}
+	if easyButton then
+		places[easyButton] = corner(231, 85)
+	end
+	if guardButton then
+		places[guardButton] = corner(163, 158)
+	end
+	if specialButton then
+		places[specialButton] = corner(96, 230)
+		places[chargePill] = corner(163, 186)
+	end
+	local home = {}
+	for inst in pairs(places) do
+		home[inst] = { pos = inst.Position, size = inst.Size }
+	end
+	local homePos, homeSize = fightPanel.Position, fightPanel.Size
+	UI.onLayout(function()
+		local phone = UI.phone()
+		fightPanel.Position = phone and UDim2.fromScale(1, 1) or homePos
+		fightPanel.Size = phone and UDim2.fromOffset(240, 240) or homeSize
+		for inst, place in pairs(places) do
+			inst.Position = phone and place or home[inst].pos
+			inst.Size = home[inst].size
+		end
+		if phone then
+			if easyButton then
+				easyButton.Size = UDim2.fromOffset(size * 2 + gap, size) -- 「れんぞく」は下の段の 2 つぶん
+			end
+			if specialButton then
+				specialButton.Size = UDim2.fromOffset(64, 64)
+				chargePill.Size = UDim2.fromOffset(133, 20)
+			end
+		end
+	end)
 end
 
 -- SOUND-001: 試合に出ているあいだ（試合中で、モンコンを着けている）は試合の BGM、それ以外はジムと街の BGM

@@ -1,5 +1,7 @@
 -- 画面部品の道具。ボタンは大きく（スマホで押しやすく）、文字は小 5 までに習う漢字とひらがな。
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001: ボタンの音
 
@@ -27,6 +29,24 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 10
 gui.Parent = player:WaitForChild("PlayerGui")
 UI.gui = gui
+
+-- P2-MOBILE-001: スマホの画面か（タッチの画面で、短いほうの辺が 500px 以下。タブレットとパソコンは false）。
+-- 2 つ目の値は「横向きで、横にじゅうぶん広いか」（上の帯を横にならべる・メニューを横に開く・試合の画角）
+function UI.phone()
+	local camera = Workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 400)
+	local phone = UserInputService.TouchEnabled and math.min(view.X, view.Y) <= 500
+	return phone, phone and view.X >= 560 and view.X > view.Y
+end
+
+-- 画面の大きさ・向きが変わるたびに、置き方を決め直す（始めにも 1 回呼ぶ）
+function UI.onLayout(fn)
+	fn()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(fn)
+	end
+end
 
 function UI.round(inst, radius)
 	local c = Instance.new("UICorner")

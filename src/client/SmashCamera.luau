@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local ClientState = require(script.Parent.ClientState)
+local UI = require(script.Parent.UI) -- P2-MOBILE-001
 
 local player = Players.LocalPlayer
 local M = Config.SMASH.MATCH
@@ -43,6 +44,20 @@ local function targetCFrame()
 	return CFrame.lookAt(eye, c + Vector3.new(0, 3.5, 0))
 end
 
+-- P2-MOBILE-001: 自分のキャラが、その画角でも画面の中（はしに近すぎない所）に入るか
+local function fitsIn(target, fov, aspect)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	local p = target:PointToObjectSpace(root.Position)
+	local half = -p.Z * math.tan(math.rad(fov / 2))
+	return half > 0 and math.abs(p.Y) <= half * 0.75 and math.abs(p.X) <= half * aspect * 0.85
+end
+
+local DEFAULT_FOV = 70
+
 local function release()
 	if not active then
 		return
@@ -51,6 +66,7 @@ local function release()
 	local camera = Workspace.CurrentCamera
 	if camera and camera.CameraType == Enum.CameraType.Scriptable then
 		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = DEFAULT_FOV -- 試合のあいだの画角を、普通のカメラに残さない
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if humanoid then
 			camera.CameraSubject = humanoid
@@ -71,6 +87,9 @@ function SmashCamera.init()
 		end
 		if ClientState.mode ~= "lobby" then
 			-- ロッカーのときは、ロッカーの画面がカメラを持つ。ここは触らない（取り合わない）
+			if active then
+				camera.FieldOfView = DEFAULT_FOV
+			end
 			active = false
 		elseif shouldUse() then
 			local target = targetCFrame()
@@ -81,11 +100,17 @@ function SmashCamera.init()
 			-- 横長の画面（16:10 以上）は今までどおり 70 度。縦持ちなど細い画面は、リングの左右が切れないよう視野を広げる（上限 100 度）
 			local view = camera.ViewportSize
 			local aspect = view.Y > 0 and view.X / view.Y or 1.6
-			local fov = 70
+			local fov = DEFAULT_FOV
 			if aspect < 1.6 then
 				fov = math.min(100, math.deg(2 * math.atan(math.tan(math.rad(35)) * 1.6 / aspect)))
 			end
-			camera.FieldOfView = fov
+			-- P2-MOBILE-001: 横向きのスマホは画面が小さいので、画角だけをせまくしてリングの中を大きく見せる（位置・きょり・向きは同じ＝S5）。
+			-- 自分がリングからはなれているとき（観戦席など）は、今までどおりの画角で自分も見えるようにする
+			local _, wide = UI.phone()
+			if wide and M.PHONE_FOV > 0 and fitsIn(target, M.PHONE_FOV, aspect) then
+				fov = M.PHONE_FOV
+			end
+			camera.FieldOfView += (fov - camera.FieldOfView) * (1 - math.exp(-dt * 4))
 			-- ゆっくり寄っていく（急に画面が飛ばない）
 			camera.CFrame = camera.CFrame:Lerp(target, 1 - math.exp(-dt * 4))
 		else
