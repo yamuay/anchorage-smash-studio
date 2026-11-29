@@ -240,6 +240,21 @@ local function spawnCoach(token)
 			task.wait(M.COACH_CHECK_INTERVAL)
 			local humanoid = myCoach.Character and myCoach.Character:FindFirstChildOfClass("Humanoid")
 			if humanoid and root.Parent and not humanoid.PlatformStand then
+				-- 先に向きを変えてから MoveTo を呼ぶ。MoveTo のあとに root.CFrame を書くと、移動が取り消される（2026-11-29 Play で確認）
+				local nearest, best = nil, math.huge
+				for _, p in ipairs(humansReady()) do
+					local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local d = (hrp.Position - root.Position).Magnitude
+						if d < best then
+							nearest, best = hrp, d
+						end
+					end
+				end
+				if nearest then
+					local p = root.Position
+					root.CFrame = CFrame.lookAt(p, Vector3.new(nearest.Position.X, p.Y, nearest.Position.Z))
+				end
 				-- P2-TRAIN-001: 歩くときは、立ち位置から北と南へ行き来する（リングの中だけ）。それ以外は立ち位置
 				local target = spot
 				local move = train and train.move or "stand"
@@ -256,20 +271,6 @@ local function spawnCoach(token)
 				if move == "jump" and now - jumpAt >= TR.JUMP_SECONDS and humanoid.FloorMaterial ~= Enum.Material.Air then
 					jumpAt = now
 					humanoid.Jump = true
-				end
-				local nearest, best = nil, math.huge
-				for _, p in ipairs(humansReady()) do
-					local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-					if hrp then
-						local d = (hrp.Position - root.Position).Magnitude
-						if d < best then
-							nearest, best = hrp, d
-						end
-					end
-				end
-				if nearest then
-					local p = root.Position
-					root.CFrame = CFrame.lookAt(p, Vector3.new(nearest.Position.X, p.Y, nearest.Position.Z))
 				end
 			end
 			if root.Parent and root.Position.Y < spot.Y - 25 then
