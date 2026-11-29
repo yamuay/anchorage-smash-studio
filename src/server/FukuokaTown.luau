@@ -17,6 +17,7 @@ local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
 local TownProps = require(script.Parent.TownProps) -- TOWN-009
 local TownRally = require(script.Parent.TownRally) -- P2-RALLY-001
 local TownWaves = require(script.Parent.TownWaves) -- P2-WAVE-001
+local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
 
 local rgb = TownKit.rgb
@@ -302,6 +303,7 @@ function FukuokaTown.build(parent)
 	TownPhotoSpot.build(K, K.folder(model, "PhotoSpot"))
 	TownRally.build(K, K.folder(model, "Rally")) -- P2-RALLY-001: 百道の浜のラリーのコート（ボールは RallyService）
 	TownWaves.build(K, K.folder(model, "Waves")) -- P2-WAVE-001: 百道の浜の波の場所と看板（波そのものはクライアント）
+	TownTraffic.build(K, K.folder(model, "Traffic"), meshes ~= nil) -- TOWN-011: 高架・駅・空港のさく（乗り物はクライアント）
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()

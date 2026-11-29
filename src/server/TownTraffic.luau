@@ -1,0 +1,266 @@
+-- TOWN-011: 街の乗り物の「動かない部分」（高架の橋げた・柱・駅・空港のさく）。乗り物そのものはクライアントの TownTraffic が動かす。
+-- 道すじは src/shared/TownTrafficLayout.json（scripts/gen-town-traffic.py が作り、建物・木・道とぶつからないことを確かめてある）。
+-- サーバーは Workspace の属性に、街の基準点（TrafficOrigin）と、どの道すじを使うか（TrafficMode = "parked" / "clear"）を書くだけ。通信はしない。
+-- 当たり: 橋げた・駅・電車の通る所は当たりなし（だれも上に乗れない＝電車とぶつからない）。陸に立つ柱だけ当たりあり（街灯と同じ）。
+-- 空港: 滑走路のまわりに低いさく（見える）と、見えない壁（高さ 12）。飛行機が走る所に人が入らない（入ってしまった子はクライアントがさくの外へ出す）。
+-- 見た目の部品は自分で作った箱だけ（実在の会社の名前・ロゴは入れない）。影なし・Anchored・CanTouch なし。
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Layout = require(Shared:WaitForChild("TownTrafficLayout"))
+
+local T = Config.FUKUOKA_TOWN
+local TT = T.TRAFFIC
+
+local TownTraffic = {}
+
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+local CONCRETE = rgb(196, 194, 188)
+local PARAPET = rgb(226, 224, 218)
+local BALLAST = rgb(122, 112, 104)
+local PILLAR = rgb(180, 178, 172)
+local FENCE = rgb(150, 156, 162)
+
+-- 使う道すじ（駐車中の車と飛行機が見た目にあるか）。meshMode = Blender の見た目を使っているか
+function TownTraffic.modeFor(meshMode: boolean): string
+	if meshMode and TT.PARKED_IN_MESH == true then
+		return "parked"
+	end
+	return "clear"
+end
+
+-- 見た目の箱（a → b の向きに長い・街の座標の a, b = { x, z }）
+local function segment(K, parent, name, a, b, width, y0, y1, color, o)
+	local A = K.w(a[1], (y0 + y1) / 2, a[2])
+	local B = K.w(b[1], (y0 + y1) / 2, b[2])
+	local len = (B - A).Magnitude
+	if len < 0.01 then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = o ~= nil and o.collide == true
+	p.CanQuery = p.CanCollide
+	p.CanTouch = false
+	p.CastShadow = o ~= nil and o.shadow == true
+	p.Material = (o and o.mat) or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Color = color
+	if o and o.trans then
+		p.Transparency = o.trans
+	end
+	p.Size = Vector3.new(width, y1 - y0, len + ((o and o.extend) or 0))
+	p.CFrame = CFrame.lookAt((A + B) / 2, B)
+	p.Parent = parent
+	return p
+end
+
+-- 折れ線を左へ off ずらす（gen-town-traffic.py の offset_line と同じ）
+local function offsetLine(pts, off)
+	local out = {}
+	local n = #pts
+	local function dir(i, j)
+		local dx, dz = pts[j][1] - pts[i][1], pts[j][2] - pts[i][2]
+		local d = math.sqrt(dx * dx + dz * dz)
+		return dx / d, dz / d
+	end
+	for i = 1, n do
+		local lx, lz
+		if i == 1 then
+			local dx, dz = dir(1, 2)
+			lx, lz = -dz, dx
+		elseif i == n then
+			local dx, dz = dir(n - 1, n)
+			lx, lz = -dz, dx
+		else
+			local ax, az = dir(i - 1, i)
+			local bx, bz = dir(i, i + 1)
+			local mx, mz = -az - bz, ax + bx
+			local m = math.sqrt(mx * mx + mz * mz)
+			mx, mz = mx / m, mz / m
+			local c = math.max(0.3, mx * -az + mz * ax)
+			lx, lz = mx / c, mz / c
+		end
+		out[i] = { pts[i][1] + lx * off, pts[i][2] + lz * off }
+	end
+	return out
+end
+
+-- 折れ線の上の距離 s の点と向き
+local function atDist(pts, s)
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local L = math.sqrt(dx * dx + dz * dz)
+		if s <= L or i == #pts - 1 then
+			local t = L > 0 and math.clamp(s / L, 0, 1) or 0
+			return { a[1] + dx * t, a[2] + dz * t }, { dx / L, dz / L }
+		end
+		s -= L
+	end
+	return pts[#pts], { 1, 0 }
+end
+
+local function buildRail(K, parent, rail)
+	local folder = K.folder(parent, "Rail_" .. rail.id)
+	local top = rail.deckTop
+	local center = rail.center
+	local half = rail.deckW / 2
+	local n = 0
+	for i = 1, #center - 1 do
+		local a, b = center[i], center[i + 1]
+		segment(K, folder, "Deck", a, b, rail.deckW, top - 0.8, top, CONCRETE, { extend = 0.6, mat = Enum.Material.Concrete })
+		n += 1
+	end
+	-- 低い手すり（橋げたの両はし）と、線路の砂利の帯
+	for _, side in ipairs({ -1, 1 }) do
+		local edge = offsetLine(center, side * (half - 0.15))
+		for i = 1, #edge - 1 do
+			segment(K, folder, "Parapet", edge[i], edge[i + 1], 0.3, top, top + 0.6, PARAPET, { extend = 0.3 })
+			n += 1
+		end
+	end
+	for _, tr in ipairs(rail.tracks) do
+		local pts = tr.pts
+		for i = 1, #pts - 1 do
+			segment(K, folder, "Ballast", pts[i], pts[i + 1], 1.9, top, top + 0.12, BALLAST, { extend = 0.4 })
+			n += 1
+		end
+	end
+	-- 柱（陸の柱だけ当たりあり。海の柱は見えない壁の外なので当たりなし）
+	local onLand = rail.pillarFrom >= 0
+	for _, p in ipairs(rail.pillars) do
+		local part = Instance.new("Part")
+		part.Name = "Pillar"
+		part.Anchored = true
+		part.CanCollide = onLand
+		part.CanQuery = onLand
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Material = Enum.Material.Concrete
+		part.Color = PILLAR
+		local h = (top - 0.8) - rail.pillarFrom
+		part.Size = Vector3.new(1.2, h, 1.2)
+		part.CFrame = CFrame.new(K.w(p[1], rail.pillarFrom + h / 2, p[2]))
+		part.Parent = folder
+		-- 柱の上の横げた（橋げたのはばいっぱい・見た目だけ）
+		local best, bestD = math.huge, { 0, 1 }
+		for i = 1, #center - 1 do
+			local a, b = center[i], center[i + 1]
+			local mx, mz = (a[1] + b[1]) / 2 - p[1], (a[2] + b[2]) / 2 - p[2]
+			local dist = mx * mx + mz * mz
+			if dist < best then
+				local dx, dz = b[1] - a[1], b[2] - a[2]
+				local L = math.sqrt(dx * dx + dz * dz)
+				best, bestD = dist, { dx / L, dz / L }
+			end
+		end
+		local lx, lz = -bestD[2], bestD[1]
+		segment(K, folder, "PillarCap", { p[1] - lx * half, p[2] - lz * half }, { p[1] + lx * half, p[2] + lz * half }, 1.4, top - 1.4, top - 0.8, PILLAR)
+		n += 2
+	end
+	-- 駅（ホームと屋根と名前の板）。ホームは線路の外がわ（乗れない・見た目だけ）
+	for _, st in ipairs(rail.stations or {}) do
+		local a = atDist(center, st.s0)
+		local b = atDist(center, st.s1)
+		local _, d = atDist(center, (st.s0 + st.s1) / 2)
+		local lx, lz = -d[2], d[1]
+		for _, side in ipairs({ -1, 1 }) do
+			local off = side * (half + 0.7)
+			local pa = { a[1] + lx * off, a[2] + lz * off }
+			local pb = { b[1] + lx * off, b[2] + lz * off }
+			segment(K, folder, "Platform", pa, pb, 1.4, top - 0.8, top + 0.35, rgb(214, 210, 200), { mat = Enum.Material.Concrete })
+			-- 屋根の柱（ホームの両はし）
+			for _, q in ipairs({ pa, pb }) do
+				local post = Instance.new("Part")
+				post.Name = "PlatformPost"
+				post.Anchored = true
+				post.CanCollide = false
+				post.CanQuery = false
+				post.CanTouch = false
+				post.CastShadow = false
+				post.Color = rgb(120, 126, 136)
+				post.Size = Vector3.new(0.3, 3.2, 0.3)
+				post.CFrame = CFrame.new(K.w(q[1], top + 0.35 + 1.6, q[2]))
+				post.Parent = folder
+			end
+			n += 3
+		end
+		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 3.55, top + 3.8, rgb(232, 236, 240), { extend = 1 })
+		n += 1
+		local mid = atDist(center, (st.s0 + st.s1) / 2)
+		local yaw = math.abs(d[1]) > math.abs(d[2]) and 0 or 90
+		local text = T.TEXT[st.text .. "Station"] or ""
+		K.sign(folder, "StationSign", mid[1], top + 4.6, mid[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
+		n += 1
+	end
+	return n
+end
+
+-- 空港のさく（北・南・陸のはし。海のはしは街の見えない壁 Barrier_Left がふさぐ）と見えない壁
+local function buildFence(K, parent, f)
+	local folder = K.folder(parent, "AirportFence")
+	local n = 0
+	local sides = {
+		{ { f.x0, f.z0 }, { f.x1, f.z0 } },
+		{ { f.x0, f.z1 }, { f.x1, f.z1 } },
+		{ { f.x1, f.z0 }, { f.x1, f.z1 } },
+	}
+	for i, s in ipairs(sides) do
+		local a, b = s[1], s[2]
+		-- 金あみ（すけて見える）と、上のてすり
+		segment(K, folder, "FenceMesh_" .. i, a, b, 0.12, 0.1, 2.0, FENCE, { trans = 0.55, mat = Enum.Material.DiamondPlate })
+		segment(K, folder, "FenceRail_" .. i, a, b, 0.2, 2.0, 2.2, rgb(120, 126, 134), { extend = 0.2 })
+		-- 見えない壁（高さ 12・当たりあり）
+		segment(K, folder, "FenceBarrier_" .. i, a, b, 1.0, 0, 12, FENCE, { collide = true, trans = 1, extend = 1 })
+		n += 3
+		-- 柱（8 studs ごと・見た目だけ）
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local L = math.sqrt(dx * dx + dz * dz)
+		local count = math.max(1, math.floor(L / 8))
+		for k = 0, count do
+			local t = k / count
+			local post = Instance.new("Part")
+			post.Name = "FencePost"
+			post.Anchored = true
+			post.CanCollide = false
+			post.CanQuery = false
+			post.CanTouch = false
+			post.CastShadow = false
+			post.Color = rgb(120, 126, 134)
+			post.Size = Vector3.new(0.25, 2.2, 0.25)
+			post.CFrame = CFrame.new(K.w(a[1] + dx * t, 1.1, a[2] + dz * t))
+			post.Parent = folder
+			n += 1
+		end
+	end
+	return n
+end
+
+-- parent: 街の Model の中のフォルダ。meshMode: Blender の見た目を使っているか
+function TownTraffic.build(K, parent, meshMode: boolean)
+	if not TT or TT.ENABLED ~= true then
+		Workspace:SetAttribute("TrafficOrigin", nil)
+		Workspace:SetAttribute("TrafficMode", nil)
+		return 0
+	end
+	local n = 0
+	for _, rail in ipairs(Layout.rails) do
+		n += buildRail(K, parent, rail)
+	end
+	n += buildFence(K, parent, Layout.airport.fence)
+	parent:SetAttribute("PartCount", n)
+	local origin = K.w(0, 0, 0)
+	Workspace:SetAttribute("TrafficMode", TownTraffic.modeFor(meshMode))
+	Workspace:SetAttribute("TrafficOrigin", origin) -- クライアントはこれを見て乗り物を作る（最後に書く）
+	return n
+end
+
+return TownTraffic

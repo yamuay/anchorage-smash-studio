@@ -407,11 +407,15 @@ function FukuokaAreas.hakata(K, parent, text, rng)
 	K.blob(parent, "Airport_TerminalRoof", -131, 5.2, 217, 42, 3, 13, rgb(250, 250, 250))
 	K.cyl(parent, "Airport_Tower", -104, 216, 0, 12, 3, rgb(236, 236, 232))
 	K.cyl(parent, "Airport_TowerCab", -104, 216, 12, 14.2, 4.8, rgb(120, 170, 200), { collide = false })
-	K.rod(parent, "Plane_Body", { -132, 2.4, 195 }, { -110, 2.4, 195 }, 2.8, rgb(252, 252, 252), { collide = false })
-	K.ball(parent, "Plane_Nose", -110, 2.4, 195, 2.8, rgb(252, 252, 252), { collide = false })
-	K.box(parent, "Plane_Wings", -123, -119, 2, 2.4, 185, 205, rgb(246, 246, 246), { collide = false })
-	K.box(parent, "Plane_TailFin", -132, -129.6, 3, 6.2, 194.7, 195.3, rgb(60, 124, 204), { collide = false })
-	K.box(parent, "Plane_TailWings", -132, -130, 2.6, 2.9, 191.5, 198.5, rgb(246, 246, 246), { collide = false })
+	-- 止まっている飛行機（メッシュの無い街だけ見える）。TOWN-011 で飛行機が発着するようになったら作らない
+	local TR = Config.FUKUOKA_TOWN.TRAFFIC
+	if not (TR and TR.ENABLED == true) then
+		K.rod(parent, "Plane_Body", { -132, 2.4, 195 }, { -110, 2.4, 195 }, 2.8, rgb(252, 252, 252), { collide = false })
+		K.ball(parent, "Plane_Nose", -110, 2.4, 195, 2.8, rgb(252, 252, 252), { collide = false })
+		K.box(parent, "Plane_Wings", -123, -119, 2, 2.4, 185, 205, rgb(246, 246, 246), { collide = false })
+		K.box(parent, "Plane_TailFin", -132, -129.6, 3, 6.2, 194.7, 195.3, rgb(60, 124, 204), { collide = false })
+		K.box(parent, "Plane_TailWings", -132, -130, 2.6, 2.9, 191.5, 198.5, rgb(246, 246, 246), { collide = false })
+	end
 end
 
 -- 大濠・百道: 浜辺・海のタワー・丸い屋根のドーム・博物館・大濠の池（島と橋・浮見堂・スワン）・お城の石垣 ---------------------------------
@@ -519,6 +523,9 @@ function FukuokaAreas.streetColliders(K, parent)
 		return
 	end
 	local gray = rgb(120, 120, 120)
+	-- TOWN-011: 乗り物が走るようになり、見た目のメッシュからも駐車中の車を消したあと（TRAFFIC.PARKED_IN_MESH = false）は、車とバスの当たりも作らない
+	local TR = Config.FUKUOKA_TOWN.TRAFFIC
+	local parkedCars = not (TR and TR.ENABLED == true and TR.PARKED_IN_MESH ~= true)
 	-- 車とバス: {x, z, yaw, バスか}
 	local cars = {
 		{ -30, 36, 0, false }, { 40, 40, 0, false }, { -90, 36, 0, true }, { 112, 40, 0, false },
@@ -535,7 +542,7 @@ function FukuokaAreas.streetColliders(K, parent)
 		if c[3] == 90 then
 			hx, hz = hz, hx
 		end
-		if not inPlateauWindow(c[1], c[2]) then
+		if parkedCars and not inPlateauWindow(c[1], c[2]) then
 			K.box(parent, c[4] and "BusCollider" or "CarCollider", c[1] - hx, c[1] + hx, 0, H, c[2] - hz, c[2] + hz, gray)
 		end
 	end

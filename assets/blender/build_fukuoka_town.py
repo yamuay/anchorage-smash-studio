@@ -41,6 +41,7 @@ GREEN = (110, 176, 96)
 GOLD = (222, 184, 80)
 ASPHALT = (112, 116, 124)
 LINE = (240, 240, 236)
+TRAFFIC_MOVES = True  # TOWN-011: 道の車と空港の飛行機はゲームの中で動かす（止まっている車と飛行機をメッシュに焼かない）。書き出し直して Studio に入れたら Config.FUKUOKA_TOWN.TRAFFIC.PARKED_IN_MESH を false に
 
 LAYOUT = list(csv.DictReader(open(os.path.join(ROOT, "fukuoka_town_layout.csv"), encoding="utf-8")))
 for row in LAYOUT:
@@ -638,8 +639,8 @@ def build_ground(m, g):
         lamp(m, -65.5, z)
         if not in_plateau(-46.5, z):
             lamp(m, -46.5, z)
-    # 道の車とバス
-    for (x, z, yaw, col, bus) in ((-30, 36, 0, (220, 80, 70), False), (40, 40, 0, (70, 130, 200), False), (-90, 36, 0, (250, 250, 250), True), (112, 40, 0, (240, 190, 70), False),
+    # 道の車とバス（TOWN-011: TRAFFIC_MOVES = True なら、止まっている車は置かない。走る車はゲームの中で動かす）
+    for (x, z, yaw, col, bus) in () if TRAFFIC_MOVES else ((-30, 36, 0, (220, 80, 70), False), (40, 40, 0, (70, 130, 200), False), (-90, 36, 0, (250, 250, 250), True), (112, 40, 0, (240, 190, 70), False),
                                   (-2.5, 70, 90, (90, 170, 120), False), (2.5, 120, 90, (250, 250, 250), True), (-60, 102, 0, (230, 120, 160), False), (30, 106, 0, (250, 250, 250), False),
                                   (-110, 70, 90, (70, 130, 200), False), (-106, 122, 90, (220, 80, 70), False), (74, 60, 90, (240, 190, 70), False), (78, 118, 90, (90, 170, 120), False),
                                   (20, 144, 0, (220, 80, 70), False), (-140, 106, 0, (240, 190, 70), True)):
@@ -1271,33 +1272,34 @@ def build_hakata(m, g):
     frustum(g, -104, 216, 12, 14, 1.8, 2.5, (110, 160, 196), seg=10, smooth=False)
     cyl(m, -104, 216, 14, 14.4, 2.6, (236, 236, 232), seg=10)
     cyl(m, -104, 216, 14.4, 16, 0.08, (230, 230, 230), seg=4)
-    # 飛行機（胴体・つばさ・エンジン・尾つばさ）
-    body, y = (252, 252, 252), 2.6
-    secs = ((-133, 0.3, 0.9), (-131, 0.9, 0.35), (-128, 1.35, 0.0), (-113, 1.35, 0.0), (-110.5, 1.0, -0.15), (-109, 0.3, -0.3))
-    for i in range(len(secs) - 1):
-        (xa, ra, da), (xb, rb, db) = secs[i], secs[i + 1]
-        ring_a = [(xa, y + da + ra * math.sin(2 * math.pi * k / 10), 195 + ra * math.cos(2 * math.pi * k / 10)) for k in range(10)]
-        ring_b = [(xb, y + db + rb * math.sin(2 * math.pi * k / 10), 195 + rb * math.cos(2 * math.pi * k / 10)) for k in range(10)]
-        for k in range(10):
-            a, b, c, d = ring_a[k], ring_a[(k + 1) % 10], ring_b[(k + 1) % 10], ring_b[k]
-            m.poly([a, b, c, d], body, (0, (a[1] + b[1]) / 2 - y - (da + db) / 2, (a[2] + b[2]) / 2 - 195), True)
-        if i == 0:
-            m.poly(ring_a, body, (-1, 0, 0))
-        if i == len(secs) - 2:
-            m.poly(ring_b, body, (1, 0, 0))
-    for s in (-1, 1):
-        wing = [(-123.5, 195 + s * 1.2), (-119.5, 195 + s * 1.2), (-122.5, 195 + s * 10), (-124, 195 + s * 10)]
-        prism(m, wing, y - 0.5, y - 0.3, (244, 244, 244), bottom=True)
-        tail = [(-132.6, 195 + s * 0.4), (-130.6, 195 + s * 0.4), (-132.2, 195 + s * 3.6), (-133, 195 + s * 3.6)]
-        prism(m, tail, y + 0.5, y + 0.65, (244, 244, 244), bottom=True)
-        rod(m, (-123.5, y - 1.0, 195 + s * 4.2), (-120.6, y - 1.0, 195 + s * 4.2), 0.55, (200, 204, 210), seg=8)
-        cyl(m, -121, 195 + s * 2.2, 0, y - 1.2, 0.1, (90, 94, 100), seg=4)
-        sphere(m, -121, 0.35, 195 + s * 2.2, 0.35, 0.35, 0.2, (40, 40, 44), seg=6, rings=3)
-    m.poly([(-133, y + 0.9, 195), (-130.2, y + 0.9, 195), (-131.8, y + 4.2, 195), (-133.2, y + 4.2, 195)], (60, 124, 204), (0, 0, 1))
-    m.poly([(-133, y + 0.9, 195), (-130.2, y + 0.9, 195), (-131.8, y + 4.2, 195), (-133.2, y + 4.2, 195)], (60, 124, 204), (0, 0, -1))
-    windows(g, -127, -114, 193.65, 196.35, y + 0.2, y + 0.7, col=(60, 80, 110), floor=0.6, pitch=0.9, win=(0.45, 0.4), faces="zZ")
-    cyl(m, -111.5, 195, 0, y - 1.2, 0.1, (90, 94, 100), seg=4)
-    sphere(m, -111.5, 0.35, 195, 0.35, 0.35, 0.2, (40, 40, 44), seg=6, rings=3)
+    # 飛行機（胴体・つばさ・エンジン・尾つばさ）。TOWN-011: TRAFFIC_MOVES = True なら置かない（ゲームの中で 2 機が発着する）
+    if not TRAFFIC_MOVES:
+        body, y = (252, 252, 252), 2.6
+        secs = ((-133, 0.3, 0.9), (-131, 0.9, 0.35), (-128, 1.35, 0.0), (-113, 1.35, 0.0), (-110.5, 1.0, -0.15), (-109, 0.3, -0.3))
+        for i in range(len(secs) - 1):
+            (xa, ra, da), (xb, rb, db) = secs[i], secs[i + 1]
+            ring_a = [(xa, y + da + ra * math.sin(2 * math.pi * k / 10), 195 + ra * math.cos(2 * math.pi * k / 10)) for k in range(10)]
+            ring_b = [(xb, y + db + rb * math.sin(2 * math.pi * k / 10), 195 + rb * math.cos(2 * math.pi * k / 10)) for k in range(10)]
+            for k in range(10):
+                a, b, c, d = ring_a[k], ring_a[(k + 1) % 10], ring_b[(k + 1) % 10], ring_b[k]
+                m.poly([a, b, c, d], body, (0, (a[1] + b[1]) / 2 - y - (da + db) / 2, (a[2] + b[2]) / 2 - 195), True)
+            if i == 0:
+                m.poly(ring_a, body, (-1, 0, 0))
+            if i == len(secs) - 2:
+                m.poly(ring_b, body, (1, 0, 0))
+        for s in (-1, 1):
+            wing = [(-123.5, 195 + s * 1.2), (-119.5, 195 + s * 1.2), (-122.5, 195 + s * 10), (-124, 195 + s * 10)]
+            prism(m, wing, y - 0.5, y - 0.3, (244, 244, 244), bottom=True)
+            tail = [(-132.6, 195 + s * 0.4), (-130.6, 195 + s * 0.4), (-132.2, 195 + s * 3.6), (-133, 195 + s * 3.6)]
+            prism(m, tail, y + 0.5, y + 0.65, (244, 244, 244), bottom=True)
+            rod(m, (-123.5, y - 1.0, 195 + s * 4.2), (-120.6, y - 1.0, 195 + s * 4.2), 0.55, (200, 204, 210), seg=8)
+            cyl(m, -121, 195 + s * 2.2, 0, y - 1.2, 0.1, (90, 94, 100), seg=4)
+            sphere(m, -121, 0.35, 195 + s * 2.2, 0.35, 0.35, 0.2, (40, 40, 44), seg=6, rings=3)
+        m.poly([(-133, y + 0.9, 195), (-130.2, y + 0.9, 195), (-131.8, y + 4.2, 195), (-133.2, y + 4.2, 195)], (60, 124, 204), (0, 0, 1))
+        m.poly([(-133, y + 0.9, 195), (-130.2, y + 0.9, 195), (-131.8, y + 4.2, 195), (-133.2, y + 4.2, 195)], (60, 124, 204), (0, 0, -1))
+        windows(g, -127, -114, 193.65, 196.35, y + 0.2, y + 0.7, col=(60, 80, 110), floor=0.6, pitch=0.9, win=(0.45, 0.4), faces="zZ")
+        cyl(m, -111.5, 195, 0, y - 1.2, 0.1, (90, 94, 100), seg=4)
+        sphere(m, -111.5, 0.35, 195, 0.35, 0.35, 0.2, (40, 40, 44), seg=6, rings=3)
     m.mark()
     # TOWN-009 博多 1: 駅前の道の街灯と信号（場所は assets/design/streets_hakata.json）。区切りなしで最後に足す（メッシュの数をふやさない）
     build_street_furniture(m, _streets(PLATEAU_HAKATA))
