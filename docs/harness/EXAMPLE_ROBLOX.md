@@ -1,7 +1,7 @@
 # 当てはめの例 — ANCHORAGE SMASH STUDIO（Roblox）
 
 > [汎用版のルール](HARNESS_RULES.md) を、このプロジェクトではどう埋めているか。ほかのプロジェクトでは、この表の右の列を自分のものに差し替える。
-> ここにあるのは 2026-11-23 時点の内容。正本は各ファイル（`CLAUDE.md`、`AGENTS.md`、`HANDOFF.md`、`.claude/`）。
+> ここにあるのは 2026-11-29 時点の内容（体制の行は 11-29 に追加）。正本は各ファイル（`CLAUDE.md`、`AGENTS.md`、`HANDOFF.md`、`.claude/`）。
 
 ## 差し替える箇所と、このプロジェクトの値
 
@@ -10,7 +10,10 @@
 | 実装役 | Claude（Claude Code）。Roblox Studio と Blender の MCP の操作も担当 | `CLAUDE.md` Roles |
 | レビュー役 | Codex（`gpt-6.2-sol`、レビューのときだけ reasoning effort `medium`）。PR では `@codex review` | `CLAUDE.md`、`scripts/run-codex-review.ps1` |
 | 批評役 | Grok。伏せた要約だけ | `scripts/run-grok-critique.ps1` |
-| 承認 | 持ち主（Ryota） | `HANDOFF.md` 編集権限表 D |
+| 承認・人の確認 | 持ち主（Ryota）。ゴールを決める、Studio の Play とスマホの実機で確かめる、Creator Hub での作業（バッジ・日本語の名前・公開） | `HANDOFF.md` 編集権限表 D |
+| 進行 | コーディネーター（プロジェクトのチャットで持ち主と話す Claude）。スレッドを立て、結果と決めてほしいことを届ける | プロジェクトのしくみ |
+| 実装のモデル | Claude Opus（持ち主の決定 2026-11-25）。スレッドごとに 1 つの仕事を PR まで | プロジェクトのメモリ |
+| レビュー役の代役 | Codex が上限のときは Grok が代わる（「代役によるレビュー」と書く） | プロジェクトのメモリ |
 | 同時に動かす AI | 最大 2 体 | `AGENTS.md` |
 | 保護ブランチ | `main`・`master` | `.claude/hooks/guard.py` |
 | 凍結ファイル | `docs/SPEC.md`（G1／G1b で凍結した仕様。試合 180 秒・ストック 3 など） | `.claude/settings.json` deny、guard |
@@ -23,6 +26,10 @@
 | マージ | マージ専用のクラウドのスレッド。CI 成功 → `@codex review` 1 回 → 新しい P0・P1 が無ければマージ。持ち主の言葉「自動でマージしてよいです」（2026-11-23） | プロジェクトのメモリ |
 | ブランチ保護 | 使えない（非公開リポジトリ・無料プラン）。guard とマージの手順で補う。GitHub Pro にするとき、または公開するときに見直す | プロジェクトのメモリ |
 | コミットと PR の言語 | 日本語で、くわしく | プロジェクトの指示 |
+| 迷ったときの決め方 | 「小学 5 年生ならこうする」と推測して決め、止まらずに進める（持ち主 2026-11-28「決めてほしいことはすべて小学5年生だったらこうするだろうを推測して進めて」） | プロジェクトのメモリ |
+| 上限で止まったとき | リセットの時刻に再開する（持ち主 2026-11-28） | プロジェクトのメモリ |
+| クラウドと PC の分け方 | クラウドのスレッド: リポジトリでの設計・コード。PC のスレッド（Remote Control）: Roblox Studio・Blender・Rojo・録画。PC は 1 スレッドずつ、コーディネーターが受けわたす | プロジェクトのメモリ |
+| ブラッシュアップのプロンプト | [BRUSHUP_PROMPT.md](BRUSHUP_PROMPT.md) | この文書の一覧 |
 | 作業フォルダの共有 | PC の 2 つのスレッドが 1 つの作業フォルダを共有。ブランチ操作の前に `git status` | guard（未コミットの変更があると、既存ブランチへの切り替えを止める） |
 
 ## Roblox に固有の「止める場所」
