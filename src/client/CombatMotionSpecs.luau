@@ -12,8 +12,6 @@ local GUARD_L = { LeftUpperArm = { 55, 0, 10 }, LeftLowerArm = { 105, 0, 0 } }
 local GUARD_R = { RightUpperArm = { 55, 0, -10 }, RightLowerArm = { 105, 0, 0 } }
 -- P2-WAIKRU-001: ワイ（むねの前で両手を合わせる形）。うでを前へ出して内がわへよせ、ひじを曲げて手をむねの前で合わせる
 local WAI = { LeftUpperArm = { 35, 0, 28 }, RightUpperArm = { 35, 0, -28 }, LeftLowerArm = { 115, 0, 0 }, RightLowerArm = { 115, 0, 0 } }
--- P2-WAIKRU-001: ワイのまま、上体を前へたおす礼（クラープ）
-local WAI_BOW = merge(WAI, { UpperTorso = { -32, 0, 0 }, Head = { -15, 0, 0 } })
 
 local function merge(...)
 	local out = {}
@@ -24,6 +22,9 @@ local function merge(...)
 	end
 	return out
 end
+
+-- P2-WAIKRU-001: ワイのまま、上体を前へたおす礼（クラープ）。merge の定義のあとに置く（前に置くと merge が nil で読みこみが止まる・Codex PR #100 P1）
+local WAI_BOW = merge(WAI, { UpperTorso = { -32, 0, 0 }, Head = { -15, 0, 0 } })
 
 local S = {}
 
