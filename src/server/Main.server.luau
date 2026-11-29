@@ -71,6 +71,11 @@ require(script.Parent.MongkolService).init({ -- P2-MONGKOL-001。準備 OK で�
 	coachCharacter = SmashMatchService.coachCharacter,
 	onAttack = SmashCombatService.onAttack,
 })
+require(script.Parent.LoreService).init({ -- P2-LORE-001。コーチのひとこと（戦いの外の場面だけ・id だけ送る）
+	isFighting = function(player)
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
+	end,
+})
 
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)
 	if typeof(action) ~= "string" or not ACTIONS[action] then
