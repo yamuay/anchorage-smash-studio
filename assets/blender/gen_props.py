@@ -5,7 +5,7 @@
   → assets/design/props_<地区>_preview.png（上から見た確かめ用）
 
 決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3・オーナー 2026-11-26「おすすめで進めて」）:
-  種類 16 まで・置く数は街ぜんたいで 800 まで・当たりなし（見た目だけ）。
+  種類 24 まで（オーナー 2026-11-27 に 16 → 24）・置く数は街ぜんたいで 800 まで・当たりなし（見た目だけ）。
 表の 1 行 = [種類, x, z, 向き（度・0 = 部品の前が街の -z＝扉の側）, 大きさの倍率]。座標は街の座標（studs）。
 同じ乱数の種なので、何度実行しても同じ並びになる。
 """
@@ -22,12 +22,12 @@ from shapely.ops import unary_union
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.normpath(os.path.join(ROOT, "..", "design"))
 LAYOUT = os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownPropsLayout.json"))
-KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band"]
+KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band", "shop_a", "shop_b", "plum"]
 META = os.path.join(DESIGN, "town_props_meta.json")  # 種類ごとの三角形の数（assets/blender/build_town_props.py が書く）
 LIMIT_TRIS = 60000  # 置いた物の三角形の合計の上限（計画 §3）
 # 種類ごとの大きさ（街は小さな模型だが、キャラクターがさわる物はキャラクター（背の高さ 約 5）に合う大きさにする。屋台・街灯と同じ考え）
 KIND_SCALE = {"vending": 1.35, "bicycle": 1.6, "guardrail": 1.4, "busstop": 1.2, "willow": 1.1}
-LIMIT_KINDS, LIMIT_COUNT = 16, 800
+LIMIT_KINDS, LIMIT_COUNT = 24, 800  # 種類はオーナー 2026-11-27「作って」で 16 → 24（太宰府の部品のため）。置く数と三角形の上限はそのまま
 
 
 def yaw_facing(dx, dz):
@@ -96,6 +96,29 @@ def momochi():
         out.append(["palm_b", x, z, float((i * 83 + 20) % 360), round(0.9 + 0.08 * ((i * 5) % 4), 2)])
     for x, z in MOMOCHI_MOON:
         out.append(["moon_band", x, z, 0.0, 1])
+    return out
+
+
+# 太宰府（TOWN-009 太宰府）: 参道 = 街の x 15〜25・z 150〜172（石の鳥居 z 155・石灯ろう x 14／26・z 159／164／169）。その先に池と太鼓橋（z 171〜189）・楼門（z 194）。
+# 実物: 参道の両側に古い木の店（焼き餅などの店）がならび、その先に楼門と本殿。梅の木が多い。
+# Grok の講評（2026-11-27・仮説）: 両側の店と、その先の赤い門が一枚で太宰府と分かる／入れない店は戸を作らず店先だけ／のれんの色を店ごとに変える／
+# 串だんごと焼き餅を字より大きい形で台に置く／まん中の道は 2 人で戦えて、先の門がスマホに入る幅に。
+# 店の中心（間口 5）。西の列は 4 けん。東の列は、宝満山への道（x 25〜58・z 153.5〜159.5）をふさがないように、北の 2 けんだけ
+DAZAIFU_SHOP_Z = ((152.8, 158.0, 163.2, 168.4), (163.2, 168.4))
+DAZAIFU_SHOP_X = (11.1, 28.9)  # 西の列・東の列の店の中心（店先の台が x 13.3／26.7＝石灯ろうのうしろ）
+DAZAIFU_PLUMS = [(5.0, 156.0), (35.0, 161.0), (2.0, 179.0), (38.0, 183.0), (7.0, 205.0), (33.0, 205.0), (6.0, 213.0), (34.0, 211.0)]
+
+
+def dazaifu():
+    out = []
+    n = 0
+    for side, x in enumerate(DAZAIFU_SHOP_X):
+        face = yaw_facing(1, 0) if side == 0 else yaw_facing(-1, 0)  # 店の前を参道へ
+        for z in DAZAIFU_SHOP_Z[side]:
+            out.append(["shop_a" if n % 2 == 0 else "shop_b", x, z, face, 1])
+            n += 1
+    for i, (x, z) in enumerate(DAZAIFU_PLUMS):
+        out.append(["plum", x, z, float((i * 61) % 360), round(0.95 + 0.05 * (i % 3), 2)])
     return out
 
 
@@ -199,6 +222,11 @@ def preview(area, rows):
         return ((x - x0) * s, H - (z - z0) * s)
     if area == "nakasu":  # 那珂川（x -62〜-50）
         d.rectangle([P(-62, z1)[0], 0, P(-50, z1)[0], H], fill=(70, 130, 190))
+    if area == "dazaifu":  # 参道（x 15〜25・z 150〜172）と池（x 4〜36・z 172〜188）
+        a, b = P(15, 172), P(25, 150)
+        d.rectangle([a[0], a[1], b[0], b[1]], fill=(180, 176, 166))
+        a, b = P(4, 188), P(36, 172)
+        d.rectangle([a[0], a[1], b[0], b[1]], fill=(70, 130, 110))
     if area == "momochi":  # 浜の砂（x 84〜188・z 0〜14）
         a, b = P(84, 14), P(188, 0)
         d.rectangle([a[0], a[1], b[0], b[1]], fill=(200, 186, 140))
@@ -211,7 +239,7 @@ def preview(area, rows):
         d.polygon([P(p[0], p[1]) for p in t], fill=(80, 84, 92))
     col = {"tree_a": (70, 170, 80), "tree_b": (50, 140, 70), "tree_c": (110, 190, 90), "vending": (230, 60, 60), "bicycle": (240, 200, 60),
            "busstop": (60, 140, 230), "guardrail": (250, 250, 250), "manhole": (40, 40, 40),
-           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230), "palm_b": (70, 160, 90), "moon_band": (200, 220, 255)}
+           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230), "palm_b": (70, 160, 90), "moon_band": (200, 220, 255), "shop_a": (52, 68, 120), "shop_b": (140, 86, 52), "plum": (242, 160, 190)}
     for r in rows:
         x, y = P(r[1], r[2])
         rr = 3 if r[0] in ("guardrail", "manhole", "rail_river", "river_glow") else 5
@@ -220,7 +248,7 @@ def preview(area, rows):
 
 
 def main(area):
-    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori, "momochi": momochi}[area]()
+    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori, "momochi": momochi, "dazaifu": dazaifu}[area]()
     for r in rows:
         r[4] = round(r[4] * KIND_SCALE.get(r[0], 1.0), 2)
     layout = json.load(open(LAYOUT, encoding="utf-8")) if os.path.exists(LAYOUT) else {}

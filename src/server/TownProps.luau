@@ -3,7 +3,7 @@
 -- Config.FUKUOKA_TOWN.PROPS.SOLID に当たる部品（歩道の自販機・バス停・木の幹）だけぶつかる（当たりの形は Box）。
 -- 置く場所は src/shared/TownPropsLayout.json（assets/blender/gen_props.py が書く・地区ごとに [種類, x, z, 向き（度）, 大きさ]）、
 -- 形は ReplicatedStorage.Assets.TownProps（assets/studio/build_town_props.luau が Studio で組み立てる・種類ごとの Model・基準点 = 足もとのまん中）。
--- 決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3）: 種類 16 まで・置く数 800 まで・置いた三角形の合計 60,000 まで（gen_props.py が確かめる）。
+-- 決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3）: 種類 24 まで（オーナー 2026-11-27 に 16 → 24）・置く数 800 まで・置いた三角形の合計 60,000 まで（gen_props.py が確かめる）。
 -- 置き場所: 街の見た目（FukuokaTown.Visual）の中の Props。木の葉（Season_Maple_*）は、WorldClockService が季節の色をかける。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

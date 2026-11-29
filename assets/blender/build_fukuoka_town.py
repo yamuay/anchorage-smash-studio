@@ -1519,8 +1519,9 @@ def ox(m, x, z):
     box(m, x - 2.1, x + 2.1, 0, 0.6, z - 1.2, z + 1.2, STONE)
     m.base = 0.6
     sphere(m, x - 0.1, 1.4, z, 1.6, 0.85, 0.95, c, seg=10, rings=5)
-    sphere(m, x + 1.5, 1.6, z, 0.62, 0.55, 0.55, c, seg=8, rings=4)
-    sphere(m, x + 2.0, 1.45, z, 0.32, 0.28, 0.34, shade(c, 0.85), seg=6, rings=3)
+    worn = (184, 150, 98)  # TOWN-009 太宰府: 頭はたくさんなでられて、すりへって明るい色（Grok の講評）
+    sphere(m, x + 1.5, 1.6, z, 0.62, 0.55, 0.55, worn, seg=8, rings=4)
+    sphere(m, x + 2.0, 1.45, z, 0.32, 0.28, 0.34, shade(worn, 0.9), seg=6, rings=3)
     for s in (-1, 1):
         rod(m, (x + 1.5, 2.0, z + s * 0.35), (x + 1.75, 2.35, z + s * 0.75), 0.08, (230, 220, 190), seg=4)
         sphere(m, x + 0.9, 0.85, z + s * 0.75, 0.5, 0.25, 0.3, c, seg=6, rings=3)
@@ -1542,10 +1543,7 @@ def build_dazaifu(m, g):
         lantern(m, 26, z)
     lantern(m, 13, 204, s=1.2)
     lantern(m, 27, 204, s=1.2)
-    tree(m, 9, 160, "plum", seed=50)
-    tree(m, 31, 160, "white", seed=51)
-    tree(m, 8, 168, "white", seed=52)
-    tree(m, 32, 168, "plum", seed=53)
+    # 参道の両わきの木 4 本は、TOWN-009 太宰府で参道の店（くり返し部品 shop_a・shop_b）に場所をゆずり、梅の木（くり返し部品 plum）を店のうしろと境内に植えた
     ox(m, 40.5, 166)
     m.mark()
     # 池の 3 つの橋（まるい橋・平らな橋・まるい橋）。当たりの板と同じ折れ線の上に、細かい弧をのせる
