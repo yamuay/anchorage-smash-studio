@@ -123,6 +123,12 @@
     "Prop_plum",
     "Season_Plum_Prop_plum"
    ]
+  },
+  "bush": {
+   "tris": 128,
+   "meshes": [
+    "Prop_bush"
+   ]
   }
  }
 }

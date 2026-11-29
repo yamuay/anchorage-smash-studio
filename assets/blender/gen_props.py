@@ -6,7 +6,7 @@
 
 決まり（docs/proposals/TOWN_DIORAMA_2026-11-26.md §3・オーナー 2026-11-26「おすすめで進めて」）:
   種類 24 まで（オーナー 2026-11-27 に 16 → 24）・置く数は街ぜんたいで 800 まで・当たりなし（見た目だけ）。
-表の 1 行 = [種類, x, z, 向き（度・0 = 部品の前が街の -z＝扉の側）, 大きさの倍率]。座標は街の座標（studs）。
+表の 1 行 = [種類, x, z, 向き（度・0 = 部品の前が街の -z＝扉の側）, 大きさの倍率, 足もとの高さ（無ければ 0・宝満山のしげみだけ）]。座標は街の座標（studs）。
 同じ乱数の種なので、何度実行しても同じ並びになる。
 """
 import json
@@ -22,7 +22,7 @@ from shapely.ops import unary_union
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.normpath(os.path.join(ROOT, "..", "design"))
 LAYOUT = os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownPropsLayout.json"))
-KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band", "shop_a", "shop_b", "plum"]
+KINDS = ["tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band", "shop_a", "shop_b", "plum", "bush"]
 META = os.path.join(DESIGN, "town_props_meta.json")  # 種類ごとの三角形の数（assets/blender/build_town_props.py が書く）
 LIMIT_TRIS = 60000  # 置いた物の三角形の合計の上限（計画 §3）
 # 種類ごとの大きさ（街は小さな模型だが、キャラクターがさわる物はキャラクター（背の高さ 約 5）に合う大きさにする。屋台・街灯と同じ考え）
@@ -119,6 +119,44 @@ def dazaifu():
             n += 1
     for i, (x, z) in enumerate(DAZAIFU_PLUMS):
         out.append(["plum", x, z, float((i * 61) % 360), round(0.95 + 0.05 * (i % 3), 2)])
+    return out
+
+
+# 宝満山（TOWN-009 宝満山）: 山はだのしげみ。段の壁（HomanShape.json の多角形の辺）に半分うめて置き、段の横の線をかくす（Grok の講評・仮説）。
+# 当たりの壁から外へ出るのは 0.9 まで。石段・登り口の坂のまわりには置かない（登る道がひと目で分かるように）
+HOMAN_BUSHES = (14, 12, 10, 8, 7, 5, 3)  # 1 段目から。上の 2 段は岩だけ
+
+
+def homan():
+    H = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "HomanShape.json")), encoding="utf-8"))
+    cx, cz, step, dirs, T = H["cx"], H["cz"], H["step"], H["dirs"], H["tiers"]
+    rnd = random.Random(20261129)
+    out = []
+    for k, count in enumerate(HOMAN_BUSHES):
+        for n in range(count):
+            for _ in range(40):
+                deg = (n + rnd.uniform(0.1, 0.9)) * 360 / count
+                i = int(deg / (360 / dirs)) % dirs
+                u = rnd.uniform(0.2, 0.8)
+                pts = []
+                for j in (i, (i + 1) % dirs):
+                    a = math.radians(360 * j / dirs)
+                    pts.append((cx + T[k][j] * math.cos(a), cz + T[k][j] * math.sin(a)))
+                (x0, z0), (x1, z1) = pts
+                x, z = x0 + (x1 - x0) * u, z0 + (z1 - z0) * u
+                r = math.hypot(x - cx, z - cz)
+                at = math.degrees(math.atan2(z - cz, x - cx)) % 360
+                clear = [abs((at - H["stair"] + 180) % 360 - 180)]
+                if k == 0:
+                    clear.append(abs((at - H["entry"] + 180) % 360 - 180))
+                if min(math.radians(c) * r for c in clear) > 6.0:  # 石段（幅 5）・坂（幅 6）から
+                    break
+            else:
+                continue
+            nx, nz = z1 - z0, x0 - x1  # 辺に直角（外の向き）
+            if nx * (x - cx) + nz * (z - cz) < 0:
+                nx, nz = -nx, -nz
+            out.append(["bush", round(x, 2), round(z, 2), yaw_facing(nx, nz), round(rnd.uniform(0.85, 1.05), 2), round(k * step + rnd.uniform(1.2, 4.4), 2)])
     return out
 
 
@@ -239,7 +277,7 @@ def preview(area, rows):
         d.polygon([P(p[0], p[1]) for p in t], fill=(80, 84, 92))
     col = {"tree_a": (70, 170, 80), "tree_b": (50, 140, 70), "tree_c": (110, 190, 90), "vending": (230, 60, 60), "bicycle": (240, 200, 60),
            "busstop": (60, 140, 230), "guardrail": (250, 250, 250), "manhole": (40, 40, 40),
-           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230), "palm_b": (70, 160, 90), "moon_band": (200, 220, 255), "shop_a": (52, 68, 120), "shop_b": (140, 86, 52), "plum": (242, 160, 190)}
+           "yatai_a": (220, 70, 60), "yatai_b": (80, 120, 190), "rail_river": (200, 196, 186), "river_glow": (255, 190, 90), "willow": (150, 210, 110), "boat_row": (240, 240, 230), "palm_b": (70, 160, 90), "moon_band": (200, 220, 255), "shop_a": (52, 68, 120), "shop_b": (140, 86, 52), "plum": (242, 160, 190), "bush": (92, 146, 80)}
     for r in rows:
         x, y = P(r[1], r[2])
         rr = 3 if r[0] in ("guardrail", "manhole", "rail_river", "river_glow") else 5
@@ -248,11 +286,11 @@ def preview(area, rows):
 
 
 def main(area):
-    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori, "momochi": momochi, "dazaifu": dazaifu}[area]()
+    rows = {"tenjin": tenjin, "hakata": hakata, "nakasu": nakasu, "ohori": ohori, "momochi": momochi, "dazaifu": dazaifu, "homan": homan}[area]()
     for r in rows:
         r[4] = round(r[4] * KIND_SCALE.get(r[0], 1.0), 2)
     layout = json.load(open(LAYOUT, encoding="utf-8")) if os.path.exists(LAYOUT) else {}
-    layout["_comment"] = ("TOWN-009: くり返し部品を置く場所（assets/blender/gen_props.py が書く）。地区ごとに [種類, x, z, 向き（度）, 大きさ]。"
+    layout["_comment"] = ("TOWN-009: くり返し部品を置く場所（assets/blender/gen_props.py が書く）。地区ごとに [種類, x, z, 向き（度）, 大きさ, 高さ（無ければ 0）]。"
                           "種類は kinds の順。部品の形は ReplicatedStorage.Assets.TownProps（assets/studio/build_town_props.luau）。")
     layout["kinds"] = KINDS
     layout[area] = rows
