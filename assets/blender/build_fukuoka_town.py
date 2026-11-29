@@ -1529,6 +1529,9 @@ def ox(m, x, z):
     m.base = 0.0
 
 
+HOMAN_BULGE = 0.85  # TOWN-009 宝満山: 岩はだが、当たりの壁より外へ出る最大の長さ（体がめりこんで見えにくいように 1 より小さく）
+
+
 def build_dazaifu(m, g):
     # 参道（しき石）・石の鳥居・灯ろう・うめ・うしの像
     m.ao = False
@@ -1686,19 +1689,35 @@ def build_dazaifu(m, g):
         grass = (118 - 30 * t, 176 - 34 * t, 100 - 12 * t) if k < len(T) - 1 else (150, 160, 140)
         y0, y1 = k * STEP, (k + 1) * STEP
         m.base = y0
+        # TOWN-009 宝満山: 石がきの平らな壁を、でこぼこの岩はだにする（当たりの壁は前と同じ所）。上のふちは当たりと同じで、足もとほど外へ出る（最大 HOMAN_BULGE）。
+        # 上のふちから草が、長さを 1 か所ずつ変えてたれる（段の横の線をかくす）。下の段は土の色・上の段は岩の色（Grok の講評・仮説）
+        cols = 3 if k < 3 else 2
+        rock = mix((136, 110, 84), (146, 146, 142), min(1.0, t * 1.5))
+        pts_on = []
         for i in range(DIRS):
             p0, p1 = vert(k, i, 0), vert(k, i + 1, 0)
-            out = ((p0[2] - p1[2]) * -1, 0, (p0[0] - p1[0]))  # 辺の外向き（下で中心からの向きと合わせる）
-            mx, mz = (p0[0] + p1[0]) / 2 - cx, (p0[2] + p1[2]) / 2 - cz
-            if out[0] * mx + out[2] * mz < 0:
-                out = (-out[0], 0, -out[2])
-            for (ya, yb, c) in ((y0, y0 + 1.6, (128, 124, 112)), (y0 + 1.6, y0 + 3.3, (140, 134, 118)), (y0 + 3.3, y1 - 0.5, (120, 128, 104)), (y1 - 0.5, y1, shade(grass, 0.82))):
-                cc = shade(c, 0.93 + 0.07 * ((i * 7 + int(ya * 3)) % 3))
-                quad = [(p0[0], ya, p0[2]), (p1[0], ya, p1[2]), (p1[0], yb, p1[2]), (p0[0], yb, p0[2])]
-                if yb - ya > 1.0:
-                    tquad(m, quad[0], quad[1], quad[2], quad[3], "stone", 4.0, yb - ya, shade(cc, 1.55), out, fit=True)  # 石がきの質感
-                else:
-                    m.poly(quad, cc, out)
+            for c_ in range(cols):
+                pts_on.append((p0[0] + (p1[0] - p0[0]) * c_ / cols, p0[2] + (p1[2] - p0[2]) * c_ / cols))
+        rows = []
+        for j, (px, pz) in enumerate(pts_on):
+            rr = random.Random(9000 + k * 500 + j)
+            dx, dz = px - cx, pz - cz
+            dl = math.hypot(dx, dz)
+            dx, dz = dx / dl, dz / dl
+            foot = rr.uniform(0.45, HOMAN_BULGE)
+            levels = ((y1, 0.0), (y1 - rr.uniform(0.5, 1.9), rr.uniform(0.05, 0.22)), (y0 + rr.uniform(2.0, 2.8), foot * rr.uniform(0.35, 0.75)),
+                      (y0 + rr.uniform(0.7, 1.4), foot * rr.uniform(0.7, 1.0)), (y0, foot))
+            rows.append([(px + dx * o, y, pz + dz * o) for (y, o) in levels])
+        for j in range(len(rows)):
+            r0_, r1_ = rows[j], rows[(j + 1) % len(rows)]
+            mid = (r0_[0][0] + r1_[0][0] - 2 * cx, 0, r0_[0][2] + r1_[0][2] - 2 * cz)
+            for n_ in range(4):
+                col = shade(grass, 0.8 + 0.06 * (j % 3)) if n_ == 0 else shade(rock, (0.0, 1.08, 0.98, 0.86)[n_] * (0.93 + 0.05 * ((j * 7 + n_ * 3 + k) % 4)))
+                # 4 つの角が平らでないので、三角形に分ける（向きを交ごに変える）
+                q = (r0_[n_], r1_[n_], r1_[n_ + 1], r0_[n_ + 1])
+                tris_ = ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (j + n_) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))
+                for tri_ in tris_:
+                    m.poly(list(tri_), col, mid)
         for i in range(DIRS):
             c = shade(grass, 0.95 + 0.1 * ((i * 5 + k) % 3) / 2)
             pts = [vert(k, i, y1), vert(k, i + 1, y1)]
@@ -1708,7 +1727,7 @@ def build_dazaifu(m, g):
                 pts += [(cx, y1, cz)]
             tr = tile_rect("grass")  # 段の上の芝の質感
             uvs = [(tr[0], tr[1]), (tr[2], tr[1]), (tr[2], tr[3]), (tr[0], tr[3])][:len(pts)]
-            m.poly(pts, shade(c, 1.35) if k < len(T) - 1 else c, (0, 1, 0), uv=uvs if k < len(T) - 1 else None)
+            m.poly(pts, shade(c, 1.08) if k < len(T) - 1 else c, (0, 1, 0), uv=uvs if k < len(T) - 1 else None)  # 明るすぎた緑をおさえた（前は 1.35）
         m.mark()
     m.base = 0.0
     # 登り口の坂と石段（当たりの板と同じ線。見た目は段）
@@ -1749,6 +1768,25 @@ def build_dazaifu(m, g):
         start_r = end_r
     m.base = 0.0
     m.mark()
+    # 山道: 1 段目の上の、登り口の坂から石段の始まりまでの土の道（鳥居をくぐる。夜も見えるように明るい土の色）
+    m.ao = False
+    trail_start = r_at(1, STAIR) + 4.2
+    # 坂の上 → 鳥居のまん中までまっすぐ → 曲がって石段の始まりへ
+    gate, turn, goal = polar(r1e - 5, ENTRY), polar(r1e - 9, ENTRY), polar(trail_start + 0.3, STAIR)
+    edge = [polar(r1e - 0.4, ENTRY), polar(r1e - 2.7, ENTRY)]
+    for i in range(9):
+        u = i / 8
+        edge.append(tuple((1 - u) ** 2 * gate[n_] + 2 * u * (1 - u) * turn[n_] + u * u * goal[n_] for n_ in (0, 1)))
+    for i in range(10):
+        quad = []
+        for (n_, w_) in ((i, -1), (i, 1), (i + 1, 1), (i + 1, -1)):
+            a_, b_ = edge[max(0, n_ - 1)], edge[min(10, n_ + 1)]
+            ex_, ez_ = b_[0] - a_[0], b_[1] - a_[1]
+            el_ = math.hypot(ex_, ez_)
+            hw = 2.0 + 0.25 * ((n_ * 5) % 3 - 1)
+            quad.append((edge[n_][0] - ez_ / el_ * hw * w_, STEP + 0.05, edge[n_][1] + ex_ / el_ * hw * w_))
+        m.poly(quad, (206, 178, 132) if i % 2 else (198, 170, 126), (0, 1, 0))
+    m.ao = True
     tx, tz = polar(r1e - 5, ENTRY)
     torii(m, tx, tz, 4.5, 4.5, RED, "z", y0=STEP)
     sx, sz = polar(HS["shrine_r"], HS["shrine"])
@@ -1764,9 +1802,7 @@ def build_dazaifu(m, g):
     for i, r in enumerate(HS["trees"]):
         kind = "maple" if r["maple"] else ("conifer" if i % 3 else "dark")
         tree(m, r["x"], r["z"], kind, r["s"] / 4.2, y0=r["k"] * STEP, seed=70 + i)
-        if i % 8 == 7:
-            m.mark()
-    m.mark()
+    # ここから先は区切らない（TOWN-009 宝満山: 岩はだで三角形がふえ、区切るとまとめたメッシュが 1 つふえて上限の 21 をこえる）
     # てっぺん（岩・小さなお社・鳥居）
     top = len(R) * STEP
     m.base = top
@@ -1776,7 +1812,6 @@ def build_dazaifu(m, g):
     shrine(m, cx, cz + 4.2, 1.8, 1.6, 1.1, y0=top, wall=RED)
     torii(m, cx, cz - 1.6, 2.4, 2.6, RED, "z", y0=top)
     m.base = 0.0
-    m.mark()
     # 遠くの山なみ（壁の外・角ばった低い山）
     for i, (x, z, sx_, sy_, sz_) in enumerate(((-140, 285, 130, 62, 76), (-40, 292, 150, 72, 84), (45, 290, 110, 54, 70), (176, 282, 130, 66, 76))):
         m.ao = False

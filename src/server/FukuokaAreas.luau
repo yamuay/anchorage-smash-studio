@@ -733,6 +733,17 @@ function FukuokaAreas.dazaifuHoman(K, parent, text, rng)
 		K.plank(parent, "Homan_Stair" .. k, { x0, k * STEP, z0 }, { x1, (k + 1) * STEP, z1 }, 5, 0.6, stone)
 		startR = endR
 	end
+	-- TOWN-009 宝満山: 山道の札（石段の始まりと、とちゅうの 5 段目。てっぺんには前からある）。石段のわきに置き、登る人（扉の側）から読める。
+	-- 板の下のはしは頭より上（段の上から 5.2）・柱は細く、当たりなし（段の上で戦う所をせまくしない）
+	-- gap = 石段（幅 5）のまん中から、札のはしまでの長さ。どちらの札も、柱 2 本が段のふちから 1.9 以上内がわ（2026-11-29 に計算）
+	local function trailSign(name, r, tier, label, w, gap)
+		local a = math.rad(STAIR)
+		local px, pz = polar(r, STAIR)
+		local off = gap + w / 2
+		K.signPost(parent, name, px - off * math.sin(a), pz + off * math.cos(a), w, 1.2, tier * STEP + 6.4, label)
+	end
+	trailSign("Sign_HomanStart", rAt(2, STAIR) + 0.8, 1, text.homanStart, 7, 3.8) -- 山道が来るのと反対のわき
+	trailSign("Sign_HomanMiddle", (rAt(5, STAIR) + rAt(6, STAIR)) / 2, 5, text.homanMiddle, 4.4, 2.8)
 	-- 山の木（棚の上の緑の玉・見た目だけ。位置は HomanShape.json＝Blender と同じ）。階段とお社のまわりは空けてある
 	for _, tr in ipairs(Homan.trees) do
 		local c = tr.maple and rgb(226, 120, 60) or rgb(60 + tr.g, 124 + tr.g, 70)

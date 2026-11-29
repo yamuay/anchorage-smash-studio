@@ -319,7 +319,7 @@ Config.FUKUOKA_TOWN = {
 	-- ENABLED = false で出さない（スマホで重いときに、まずここを切る）。AREAS = 置く地区（src/shared/TownPropsLayout.json の地区の名前）・MAX = 置く数の上限
 	-- SOLID = ぶつかる部品の名前（パターン）。Grok の講評（2026-11-26・仮説）の案 C: 大通りと交差点は通れるまま、歩道の自販機・バス停・木の幹だけ
 	-- ぶつける（すりぬけるとこわれて見えるため）。当たりの形は Box（Studio の build_town_props.luau で決める）。木の葉・自転車・ガードレール・マンホールは当たりなし
-	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu", "ohori", "momochi", "dazaifu" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_", "^Prop_willow$", "^Prop_plum$" } }, -- 百道の曲がったヤシ（palm_b）は葉と幹が 1 つのメッシュなので、ぶつからない（Box だと葉の幅まで当たりになる・Codex の指摘 PR #80）
+	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu", "ohori", "momochi", "dazaifu", "homan" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_", "^Prop_willow$", "^Prop_plum$" } }, -- 百道の曲がったヤシ（palm_b）は葉と幹が 1 つのメッシュなので、ぶつからない（Box だと葉の幅まで当たりになる・Codex の指摘 PR #80）
 	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
 	SCENERY = {
 		ENABLED = true,
@@ -424,6 +424,8 @@ Config.FUKUOKA_TOWN = {
 		dazaifu = "だざいふ",
 		homan = "ほうまんざん 登り口",
 		summit = "ほうまんざんのてっぺん！",
+		homanStart = "のぼり道 ここから", -- TOWN-009 宝満山: 石段の始まりの札
+		homanMiddle = "なかほど", -- 石段のとちゅう（5 段目）の札
 		station = "博多駅",
 		airport = "空港",
 		market = "魚市場",

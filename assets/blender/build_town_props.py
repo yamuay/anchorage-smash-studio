@@ -309,12 +309,22 @@ def prop_plum():
     return [trunk, flowers]
 
 
+def prop_bush():
+    """山はだのしげみ（TOWN-009 宝満山）。原点 = 当たりの壁の面・前（-z）= 山の外の向き。半分は壁の中にうまる。
+    外へ出るのは 0.9 まで（めりこんで見えにくいように）。一年中緑・見た目だけ（当たりなし）"""
+    m = P("Prop_bush")
+    sphere(m, -0.45, 0.0, 0.0, 0.95, 0.75, 0.8, (74, 128, 72), seg=5, rings=3, jitter=0.1, seed=21)
+    sphere(m, 0.65, 0.2, 0.05, 0.8, 0.6, 0.7, (92, 146, 80), seg=5, rings=3, jitter=0.1, seed=22)
+    return [m]
+
+
 BUILD = [("tree_a", lambda: prop_tree("tree_a")), ("tree_b", lambda: prop_tree("tree_b")), ("tree_c", lambda: prop_tree("tree_c")),
          ("vending", prop_vending), ("bicycle", prop_bicycle), ("busstop", prop_busstop), ("guardrail", prop_guardrail), ("manhole", prop_manhole),
          ("yatai_a", lambda: prop_yatai("yatai_a")), ("yatai_b", lambda: prop_yatai("yatai_b")), ("rail_river", prop_rail_river), ("river_glow", prop_river_glow),
          ("willow", prop_willow), ("boat_row", prop_boat_row),
          ("palm_b", prop_palm_b), ("moon_band", prop_moon_band),
-         ("shop_a", lambda: prop_shop("shop_a")), ("shop_b", lambda: prop_shop("shop_b")), ("plum", prop_plum)]
+         ("shop_a", lambda: prop_shop("shop_a")), ("shop_b", lambda: prop_shop("shop_b")), ("plum", prop_plum),
+         ("bush", prop_bush)]
 
 
 def run():
