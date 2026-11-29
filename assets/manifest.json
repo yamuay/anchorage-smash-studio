@@ -711,7 +711,7 @@
       "id": "AST-TOWN-001-ground",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_ground.fbx",
-      "tri_count": 4088,
+      "tri_count": 6117,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で作った。天神・博多駅・百道の道路の面の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
@@ -722,7 +722,8 @@
       "collision": "separate",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://120999485431227",
       "upload_history_town009": "2026-11-26 TOWN-009 天神 1（オーナー 07:39 JST「この要素を含めて始めてください」）: 天神の車道・歩道・縁石・中央の線・横断歩道を足した版。place r190。 前の版: rbxassetid://114450990006214",
-      "roblox_asset_id": "rbxassetid://123861077094017",
+      "upload_history_town011": "2026-11-30 TOWN-011（オーナー「止まっている車と飛行機はなくしてください。アップロードまですすめて」）: 止まっている車とバス 9 台を外した版をアップロード（審査 Approved・place は未保存）。前の版: rbxassetid://87589817464291",
+      "roblox_asset_id": "rbxassetid://96859240864613",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（天神の中は PLATEAU の道路の面・質感つき）。v1: rbxassetid://97909099794365。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v3（天神・博多駅・百道は PLATEAU の道路の面）。v2: rbxassetid://137957947827169。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"
@@ -770,8 +771,8 @@
       "id": "AST-TOWN-001-hakata",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_hakata.fbx",
-      "tri_count": 11130,
-      "mesh_count": 2,
+      "tri_count": 15059,
+      "mesh_count": 3,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で作った。博多駅と博多口のまわりの建物と道路の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
         "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
@@ -780,7 +781,8 @@
       },
       "collision": "separate",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://96783217548841",
-      "roblox_asset_id": "rbxassetid://137287869632974",
+      "upload_history_town011": "2026-11-30 TOWN-011（オーナー「止まっている車と飛行機はなくしてください。アップロードまですすめて」）: 空港の止まっている飛行機を外した版をアップロード（審査 Approved・place は未保存）。前の版: rbxassetid://89673021788751",
+      "roblox_asset_id": "rbxassetid://102685984094672",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき・川ぞいの屋台を中洲の側へ）。v1: rbxassetid://98494678038758。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v3（博多駅のまわりを PLATEAU に）。v2: rbxassetid://83121416890505。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"
