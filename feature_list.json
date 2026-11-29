@@ -633,6 +633,14 @@
       "notes": "次のフェーズ案 E の 1 か所目。FR-2C.21。クライアントだけで押す・回数に入らない。人間の Play 待ち"
     },
     {
+      "id": "P2-MONGKOL-001",
+      "title": "モンコンとパープラチアット（本物の順番の見た目）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-SMASH-001", "P1-SMASH-003"],
+      "notes": "福岡とムエタイの設計 4-1。FR-2C.22。見た目だけ・ロッカーの名前をマウスピースに。人間の Play 待ち"
+    },
+    {
       "id": "P2-WAIKRU-001",
       "title": "ワイとワイクルー（見せる技）",
       "passes": false,
