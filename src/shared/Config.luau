@@ -107,6 +107,19 @@ Config.WORLD_CLOCK = {
 		-- 年の終わりと正月: 門松 2 つとしめかざり（ようこその門の両わき）
 		{ id = "shogatsu", from = { 12, 28 }, to = { 1, 7 }, spot = { 0, 5.5 }, sign = { -24, 19.2 }, text = "お正月" },
 	},
+	-- P2-THAIDAY-001: ジムの中の行事（GymEvents が作る・見た目だけ）。街の行事（EVENTS）とは別の一覧。
+	-- muaythai_day: 3 月 17 日はタイの「ムエタイの日」（ナイカノムトムの日）。その前後に、コーナーポストの上に黄色い花の輪と小さな板。
+	-- 国旗・王室の絵・仏像は使わない（設計 3 章 M15）。enabled = false で出さない
+	GYM_EVENTS = {
+		{
+			id = "muaythai_day",
+			from = { 3, 14 },
+			to = { 3, 20 },
+			text = "3月17日は ムエタイの日",
+			GARLAND = { COUNT = 12, BALL = 0.07, PAD = 0.04, DOWN = 0.05, MAX_POSTS = 4, COLORS = { { 255, 200, 40 }, { 250, 150, 30 } } }, -- 大きさは m（Play で見て合わせてよい）
+			SIGN = { height = 0.3, GAP = 0.08, color = { 255, 236, 160 }, fg = { 150, 70, 20 } }, -- 今月の技のボードの上（m）
+		},
+	},
 	-- 確かめ用（ふだんは空）。例: { phase = "night" }・{ month = 6, day = 20 }・{ hour = 7 }
 	FORCE = {},
 }

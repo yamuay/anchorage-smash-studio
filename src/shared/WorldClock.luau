@@ -46,11 +46,12 @@ function WorldClock.phaseOf(hour)
 	return "night"
 end
 
--- 月・日 → その日に出す行事の id の一覧（Config.WORLD_CLOCK.EVENTS の from〜to。年をまたぐ期間も数える）
-function WorldClock.eventsOn(month, day)
+-- 月・日 → その日に出す行事の id の一覧（Config.WORLD_CLOCK.EVENTS の from〜to。年をまたぐ期間も数える）。
+-- list を渡すと、その一覧で調べる（P2-THAIDAY-001: ジムの中の行事 GYM_EVENTS）
+function WorldClock.eventsOn(month, day, list)
 	local out = {}
 	local key = month * 100 + day
-	for _, e in ipairs(cfg().EVENTS) do
+	for _, e in ipairs(list or cfg().EVENTS) do
 		local from = e.from[1] * 100 + e.from[2]
 		local to = e.to[1] * 100 + e.to[2]
 		local on

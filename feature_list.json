@@ -639,6 +639,14 @@
       "owner": "claude",
       "depends_on": ["P1-SMASH-001", "P1-SMASH-003"],
       "notes": "福岡とムエタイの設計 4-1。FR-2C.22。見た目だけ・ロッカーの名前をマウスピースに。人間の Play 待ち"
+    },
+    {
+      "id": "P2-THAIDAY-001",
+      "title": "ムエタイの日（ジムの行事・3 月 17 日）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-006"],
+      "notes": "福岡とムエタイの設計 4-4。FR-2C.25。見た目だけ。人間の Play 待ち（WORLD_CLOCK.FORCE で 3/17 にして見る）"
     }
   ]
 }
