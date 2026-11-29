@@ -523,9 +523,10 @@ function FukuokaAreas.streetColliders(K, parent)
 		return
 	end
 	local gray = rgb(120, 120, 120)
-	-- TOWN-011: 乗り物が走るようになり、見た目のメッシュからも駐車中の車を消したあと（TRAFFIC.PARKED_IN_MESH = false）は、車とバスの当たりも作らない
+	-- TOWN-011: 見た目のメッシュから駐車中の車を消したあと（TRAFFIC.PARKED_IN_MESH = false）は、車とバスの当たりも作らない。
+	-- 乗り物を止めた（TRAFFIC.ENABLED = false）ときも、メッシュに車が無いので作らない（見えない当たりにしない・Codex の指摘 PR #107）
 	local TR = Config.FUKUOKA_TOWN.TRAFFIC
-	local parkedCars = not (TR and TR.ENABLED == true and TR.PARKED_IN_MESH ~= true)
+	local parkedCars = not (TR and TR.PARKED_IN_MESH == false)
 	-- 車とバス: {x, z, yaw, バスか}
 	local cars = {
 		{ -30, 36, 0, false }, { 40, 40, 0, false }, { -90, 36, 0, true }, { 112, 40, 0, false },
