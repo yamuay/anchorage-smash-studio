@@ -455,7 +455,7 @@ Config.FUKUOKA_TOWN = {
 		-- 今の見た目のメッシュ（Blender）には、道に止まっている車と、滑走路のまん中の飛行機が焼きこんである。
 		-- true のあいだは、それとかさならない道すじ（when = always・parked）だけを走らせ、飛行機は滑走路の手前だけで止まって向きを変える。
 		-- Blender（assets/blender/build_fukuoka_town.py の TRAFFIC_MOVES）から書き出し直して Studio に入れ直したら false にする（全部の道と滑走路ぜんぶを使う）
-		PARKED_IN_MESH = true,
+		PARKED_IN_MESH = false, -- 2026-11-30: 駐車中の車と飛行機を消したメッシュ（地面・博多）に入れかえた（オーナー「止まっている車と飛行機はなくしてください。アップロードまですすめて」）
 		RATE = 30, -- 乗り物を動かす回数（1 秒に・スマホの重さを考えて画面のこま数より少なく）
 		STOP_AHEAD = 4, -- 車とバスの前（この studs 以内）に人がいたら、その道の車がみんな止まって待つ（ひかない）
 		NIGHT = { from = 18, to = 6 }, -- この時刻（Lighting.ClockTime）のあいだ、電車とバスの窓に明かり
