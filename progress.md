@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-THAIDAY-001 ムエタイの日（ジムの行事）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-4）の 4 件目。ブランチ `claude/p2-thaiday-001`（#98 のあとの main から）。
+
+- **変更ファイル**: `src/server/GymEvents.luau`（新規・ジムの中の行事を作る）・`src/server/WorldClockService.luau`（毎回の見直しで呼ぶ）・`src/shared/WorldClock.luau`（`eventsOn` に一覧を渡せるように）・`src/shared/Config.luau`（`WORLD_CLOCK.GYM_EVENTS`）・`docs/SPEC.md` FR-2C.25・`feature_list.json`。
+- **作り**: 花の輪は、リングの 4 つの角のポストの上に小さな玉 12 個を輪にならべる。今のリングは 4 本のポストが 1 つのメッシュ `Ring_Posts` に結合されているので、その外形の角からキャップの半径（0.07m）だけ内側をポストの中心とする（Codex PR #102 P2 で直した。1 本ずつの `Ring_Post_*` 部品にも対応）。板は今月の技のボードの上（同じ向き）。
+- **人間が Studio Play で見る 5 項目**（`Config.WORLD_CLOCK.FORCE = { month = 3, day = 17 }` にして）: (1) 4 つのコーナーポストの上に花の輪（ポストからはみ出しすぎ・うまっていないか）。(2) ボードの上に「3月17日は ムエタイの日」（天井・モニターに重ならないか）。(3) FORCE を外す（今日）と出ない。(4) リングで戦うじゃまをしない。(5) スマホで重くない。
+- **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・スマホ実機。
+
 ## P2-WAIKRU-001 ワイとワイクルー（見せる技）— Claude 2026-11-29
 
 > 福岡とムエタイの設計（PR #97・4-3）の 3 件目。ブランチ `claude/p2-waikru-001`（main から）。
