@@ -457,6 +457,14 @@
       "notes": "新しい動き 3 つのアップロードは毎回オーナー確認（asset-pipeline）。つづけて出す技は今ある動きの組み合わせ"
     },
     {
+      "id": "P1-MOTION-005",
+      "title": "パンチとキックの動きを本物のキックボクシングに近づける_構え",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-MOTION-002"],
+      "notes": "オーナー 2026-11-29: 動きの質が低い。見た目だけ（S8・WINDUP・REACH・COOLDOWN・当たりの時間・技の順番は変えない）。動き 15 個（作り直し 9・新しい 6）のアップロードと ANIMATION_IDS の差し替えは済み（オーナー承認 2026-11-29「オッケーです。進めて」）。2 人以上とスマホは未確認"
+    },
+    {
       "id": "P0-SAFETY-003",
       "title": "スタッフにしらせる_決まった選択肢だけをSlackへ_既定はOFF",
       "passes": false,
@@ -654,7 +662,7 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["P1-MOTION-004"],
-      "notes": "福岡とムエタイの設計 4-3。FR-2C.24。動きのアップロード（Studio・オーナーの承認）待ち。人間の Play 待ち"
+      "notes": "福岡とムエタイの設計 4-3。FR-2C.24。動きはアップロード済み（2026-11-29・オーナー承認・PR #96）。人間の Play 待ち"
     },
     {
       "id": "P2-THAIDAY-001",

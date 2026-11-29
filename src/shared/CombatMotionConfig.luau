@@ -29,6 +29,9 @@ CombatMotionConfig.CHAIN = {
 }
 
 CombatMotionConfig.COMBO_WINDOW = 0.9 -- 秒。前の技からこの時間のうちに押すと、次の技・コンビネーションになる
+-- P1-MOTION-005: 技のあと、この秒数だけ構え（ガード）を続けてから、ふだんの立ち方・歩き方へ戻る（見た目だけ）。
+-- COMBO_WINDOW より長くして、次の技まで手を下ろさない
+CombatMotionConfig.STANCE_HOLD = 1.2
 CombatMotionConfig.KNEE_RANGE = 4 -- studs。キックを押したとき、相手（キャラの中心）がこの距離より近ければ、ひざ蹴り
 
 -- 画面に出す技の名前（小 5 までに習う漢字・ひらがな・カタカナ）
@@ -70,22 +73,33 @@ CombatMotionConfig.COMBOS = {
 -- CombatMotionSpecs から作った KeyframeSequence を Animation 素材としてアップロードし、その ID をここに書く。
 -- ID が無い動きは、Studio の中だけ一時 ID で再生する（公開環境では動かない＝当たり・画面の表示はそのまま）
 CombatMotionConfig.ANIMATION_IDS = {
-	-- 2026-11-23 アップロード（作成者: オーナーのアカウント・審査 Approved）。元データ: assets/animations/（scripts/gen-animation-models.py で再生成）
-	jab = 93480393110901,
-	straight = 116749005386403,
-	hook = 125810483316357, -- 2026-11-23 左フックに作り直して再アップロード（旧 112093851037378 は右）
-	uppercut = 113950011718948, -- 2026-11-23 右アッパーに作り直して再アップロード（旧 135701784477651 は左）
-	lowKick = 118696820174327,
-	middleKick = 106092580782472,
-	teep = 74749880020802,
-	knee = 71641468668744,
-	highKick = 115320133014162,
+	-- 技 9 種・足の動き・構え: 2026-11-29 アップロード（P1-MOTION-005・オーナー承認「オッケーです。進めて」・審査 Approved）。
+	-- 当たったときの動き: 2026-11-23 アップロード（作成者: オーナーのアカウント・審査 Approved）。元データ: assets/animations/（scripts/gen-animation-models.py で再生成）
+	jab = 134791830994301, -- 前の素材 93480393110901
+	straight = 84501283098206, -- 前の素材 116749005386403
+	hook = 133341496959185, -- 前の素材 125810483316357
+	uppercut = 131817572425067, -- 前の素材 113950011718948
+	lowKick = 95317041926204, -- 前の素材 118696820174327
+	middleKick = 94622495061277, -- 前の素材 106092580782472
+	teep = 108105613386882, -- 前の素材 74749880020802
+	knee = 71516319046479, -- 前の素材 71641468668744
+	highKick = 102389785254044, -- 前の素材 115320133014162
+	-- P1-MOTION-005: パンチの足の動きと構え
+	jabLegs = 72732411661794,
+	straightLegs = 118104879901084,
+	hookLegs = 128559528644102,
+	uppercutLegs = 110839456799978,
+	stance = 107236996656583,
+	stanceMove = 102108051063961,
 	hitLight = 138997453078138,
 	hitHeavy = 114318976520907,
 	-- P1-MOTION-004: 見せるだけの動き。2026-11-23 アップロード（オーナー承認「アップロードしてよい」・作成者: オーナーのアカウント・審査 Approved）
 	bow = 120148927094975,
 	guts = 127183445448835,
 	clap = 111148362230064,
+	-- P2-WAIKRU-001: 2026-11-29 アップロード（オーナー承認 2026-11-29 17:43 JST「よいです」・作成者: オーナーのアカウント・審査 Approved）
+	wai = 80419230852235,
+	waikru = 87081305190522,
 }
 
 -- 区分だけが来たとき（gesture なし）の見た目
@@ -96,7 +110,6 @@ CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true }
 
 -- P1-MOTION-004: 見せるだけの動き（試合の外の「わざ」パネルから。攻撃の区分を持たない＝試合の技としては受け付けない）
 CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true, wai = true, waikru = true }
--- P2-WAIKRU-001: wai・waikru はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 -- P2-BOW-001: 試合の始まりと終わりの作法の動き（サーバーだけが出す。見せる技のパネルには出さない）。
 -- gloveTouch はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 CombatMotionConfig.CEREMONY = { gloveTouch = true }
