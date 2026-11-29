@@ -4,8 +4,9 @@ ANCHORAGE SMASH STUDIO で回している開発の進め方（複数の AI と 1
 
 | ファイル | 中身 |
 |---|---|
-| [HARNESS_RULES.md](HARNESS_RULES.md) | **汎用版のルール。** 役割分担、Git の権限、作業の流れ、レビューとマージ、止める場所、記録の決まり。プロジェクトに依存しない |
+| [HARNESS_RULES.md](HARNESS_RULES.md) | **汎用版のルール。** 役割分担、Git の権限、作業の流れ、レビューとマージ、止める場所、記録の決まり、止まらずに進める決まり、クラウドと PC の分け方。プロジェクトに依存しない |
 | [EXAMPLE_ROBLOX.md](EXAMPLE_ROBLOX.md) | **当てはめの例。** このプロジェクト（Roblox）で、汎用版の【差し替え】をどう埋めているか。Roblox に固有の決まりはここ |
+| [BRUSHUP_PROMPT.md](BRUSHUP_PROMPT.md) | **このプロジェクトを続けて磨くときに AI に渡すプロンプト。** コピーしてそのまま使える。ほかのプロジェクト用のひな形は `templates/BRUSHUP_PROMPT.template.md` |
 | [templates/](templates/) | **ほかのリポジトリにそのまま入れるテンプレート一式**（下の表） |
 | [install.py](install.py) | テンプレートを別のリポジトリに写すスクリプト |
 
@@ -23,6 +24,7 @@ ANCHORAGE SMASH STUDIO で回している開発の進め方（複数の AI と 1
 | `templates/dot-claude/hooks/session_start.py` | `.claude/hooks/session_start.py` | セッションの最初に、ブランチと未コミットの数、守るルールを表示する |
 | `templates/dot-github/workflows/ci.yml` | `.github/workflows/ci.yml` | CI（guard のテスト ＋ ビルドの置き場所） |
 | `templates/dot-github/pull_request_template.md` | `.github/pull_request_template.md` | PR の本文の書式（PASS / FAIL / NOT RUN の表） |
+| `templates/BRUSHUP_PROMPT.template.md` | `docs/BRUSHUP_PROMPT.md` | 続けて磨くときに AI に渡すプロンプトのひな形（`<...>` を埋めて使う） |
 | `templates/progress.template.md` | `progress.md` | セッションの記録の書式 |
 | `templates/feature_list.template.json` | `feature_list.json` | 作業 ID の一覧と、受け入れフラグ（`passes`） |
 
@@ -40,7 +42,7 @@ ANCHORAGE SMASH STUDIO で回している開発の進め方（複数の AI と 1
 
    Windows では、フックを動かすコマンドが自動で `py -3` になる（Mac・Linux は `python3`）。変えたいときは `--python "python"` のように指定する。
 
-2. **`CLAUDE.md`・`AGENTS.md`・`docs/MERGE_PROCEDURE.md` の `<...>` を埋める。** 決めることの一覧は [HARNESS_RULES.md の 8 章](HARNESS_RULES.md#8-プロジェクトごとに決めること)。
+2. **`CLAUDE.md`・`AGENTS.md`・`docs/MERGE_PROCEDURE.md`・`docs/BRUSHUP_PROMPT.md` の `<...>` を埋める。** 決めることの一覧は [HARNESS_RULES.md の 8 章](HARNESS_RULES.md#8-プロジェクトごとに決めること)。
 
 3. **`.claude/hooks/guard_config.json` を書き換える。**
 

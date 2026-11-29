@@ -96,7 +96,8 @@ local function build()
 		UI.label(card, job.name, UDim2.new(1, -8, 0.3, 0), UDim2.new(0, 4, 0.04, 0), { color = UI.colors.white, maxSize = 20 })
 		UI.label(card, string.format(J.TEXT.special_label, job.special), UDim2.new(1, -8, 0.26, 0), UDim2.new(0, 4, 0.36, 0), { color = UI.colors.white, maxSize = 15 })
 		-- 説明と、ゲージのため方（ジョブに合った技でたまる）
-		UI.label(card, job.desc .. "\n" .. job.hint, UDim2.new(1, -8, 0.34, 0), UDim2.new(0, 4, 0.63, 0), { color = UI.colors.white, maxSize = 12 })
+		local thai = (type(job.thai) == "string" and J.TEXT.thai) and ("\n" .. string.format(J.TEXT.thai, job.thai)) or "" -- P2-LORE-001
+		UI.label(card, job.desc .. "\n" .. job.hint .. thai, UDim2.new(1, -8, 0.34, 0), UDim2.new(0, 4, 0.63, 0), { color = UI.colors.white, maxSize = 12 })
 		local tag = UI.label(card, J.TEXT.current, UDim2.new(0.6, 0, 0, 18), UDim2.new(0.2, 0, 0, -10), { color = UI.colors.ink, maxSize = 14 })
 		tag.BackgroundColor3 = UI.colors.gold
 		tag.BackgroundTransparency = 0

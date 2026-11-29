@@ -41,7 +41,7 @@ local function buildStand(parent)
 	stand:SetAttribute("PlaceholderFor", "P1-SMASH-002") -- 位置は図面にない仮置き（Z-Podium）
 	stand.Parent = parent
 
-	-- 目印: 台の上のモンコン（マウスガード）の形。丸みのある赤い小さな板
+	-- 目印: 台の上のモンコン。玉は吹き出しの付け先（P2-MONGKOL-001 から見えない・輪は下で作る）
 	local guard = Instance.new("Part")
 	guard.Name = "MongkhonIcon"
 	guard.Anchored = true
@@ -53,6 +53,17 @@ local function buildStand(parent)
 	guard.Material = Enum.Material.Neon
 	guard.CFrame = CFrame.new(pos + Vector3.new(0, stand.Size.Y + guard.Size.Y / 2 + 0.05, 0))
 	guard.Parent = parent
+	-- P2-MONGKOL-001: 目印を本物のモンコン（頭にかける輪）の形にする（マウスガードの形はまちがい・設計 3 章 M1）。
+	-- 赤い玉は見えなくして、吹き出しの付け先にだけ使う。輪は台の上（高い所）に置く＝床に置かない（M4）
+	local MG = Config.SMASH.MONGKOL
+	if MG and MG.ENABLED == true then
+		guard.Transparency = 1
+		local ring = Instance.new("Model")
+		ring.Name = "MongkhonRing"
+		local MongkolService = require(script.Parent.MongkolService)
+		MongkolService.buildRing(ring, guard.CFrame, guard.Size.X * 0.55, MG.HEAD.THICK * 1.3, MG.HEAD.SEGMENTS, nil)
+		ring.Parent = parent
+	end
 
 	-- 吹き出し（遠くからも見える）。固定の短い言葉だけ
 	local gui = Instance.new("BillboardGui")

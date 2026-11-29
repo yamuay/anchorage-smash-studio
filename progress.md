@@ -15,6 +15,27 @@
 - **NOT RUN**: Play（歩きながらのパンチ・コンボのつながり・復活のあと・コーチ）。2 人以上。スマホ実機。体型のちがうアバター（腰の位置の値が合うか）。アップロードした素材での再生。
 - **分かっていること**: 動きながらパンチすると、腰が 0.2〜0.5 studs 下がるぶん、足が床に少し入ることがある。
 - **人間が Studio Play で見る 5 項目**（アップロードのあと）: ① パンチ 4 連打の左右と足の返し ② キック 3 連打と近い相手へのひざ蹴り ③ ハイキックで当たる瞬間と音が合うか ④ 歩きながらのパンチで足がすべって見えないか ⑤ 技のあと構え、約 1.2 秒でふだんの立ち方に戻るか。
+## P2-LORE-001 コーチのひとこと（1 段目）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-2）の 2 件目。ブランチ `claude/p2-lore-001`（main から。#98 とは別）。Grok の講評で、ノートとバッジは 2 段目に下げた。
+
+- **変更ファイル**: `src/shared/LoreBook.luau`（新規・ひとことの表 30 行・英語つき）・`src/server/LoreService.luau`（新規・えらぶ・間かく・街の地区の見回り 1 秒）・`src/client/LoreLine.luau`（新規・画面の板）・`src/server/SmashMatchService.luau`（練習の始まりと結果の画面で呼ぶ）・`src/server/Main.server.luau`・`src/client/Main.client.luau`（配線）・`src/shared/Config.luau`（`LORE`・`SMASH.JOB.TEXT.thai`）・`src/shared/JobBook.luau`（`thai`）・`src/client/JobUI.luau`（型のよび方を説明の下に）・`docs/SPEC.md` FR-2C.23・`feature_list.json`。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人の練習で「今月の技は〜」の 7 秒ほどあとに、画面の上に「コーチのひとこと」の板（コーチの頭の上にも見出し）。(2) 結果の画面の 3 秒あとに板（90 秒以内に練習の板が出ていれば出ない）。(3) 街で博多・天神・おおほりと百道・だざいふの地区に入ると、その地区の話（その回で 1 回目だけ）。(4) 街のモンコンを着けているあいだ・試合中は出ない。(5) ジョブの画面に「タイでは「ムエマッ」」など・スマホで板の字が読める。
+- **Codex の指摘（PR #99・P2 3 件）で直したこと**: (a) 地区・行事の既読を、送れたときだけつける。(b) 送る時に、予約した入場（同じ地区・同じ入り方）のままか確かめる（入場ごとの番号）。(c) 街のモンコンを着けた・対戦が始まった（途中参加も）ときに、出ている板を閉じる（サーバーの "lore_hide" とクライアントの StreetReady の見張り）。
+- **PASS**: `rojo build`・`luau-compile`（変えた 9 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・Local Server・スマホ実機。
+
+## P2-MONGKOL-001 モンコンとパープラチアット — Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・`docs/phase2/FUKUOKA_MUAYTHAI_DESIGN.md` 4-1）の 1 件目。ブランチ `claude/p2-mongkol-001`。オーナー 2026-11-29「福岡とムエタイの魅力を啓蒙する設計を加えてください」。
+
+- **直したまちがい**: ロッカーの「モンコン」は口の前の形（マウスピース）だった。モンコン台の目印も赤い玉（マウスガードの形）。準備 OK のあいだずっと「モンコンを着けたまま戦う」形だった。本物は、モンコン（頭の輪）を着けてリングに上がり、試合の前に外す。うでのパープラチアットは着けたまま。
+- **変更ファイル**: `src/server/MongkolService.luau`（新規・見回り 0.2 秒ごと・見た目だけ）・`src/shared/Config.luau`（`SMASH.MONGKOL`）・`src/server/Main.server.luau`（配線）・`src/server/SmashMatchService.luau`（`coachCharacter()` を足しただけ）・`src/server/GymArena.luau`（台の目印を輪の形に）・`src/shared/LoadoutTypes.luau`（「マウスピース」）・`src/server/GearService.luau`（注だけ）・`docs/SPEC.md` FR-2C.22・`feature_list.json`・`docs/DESIGN.md`。
+- **Grok の講評を受けて変えたこと**: うでの輪の色を「グローブの色」から決まった赤に（ゲームの色が本物の意味に見えるため）。
+- **人間が Studio Play で見る 5 項目**: (1) モンコン台で準備 OK → 頭に白と赤の輪・両うでに赤い輪。(2) 2 人の試合／1 人の練習の始まりで、頭の輪だけがふわっと上がって消え、少しあと 1 行が出る（3 回まで）。(3) 試合中（リングアウト後も）うでの輪がある・終わると外れる。(4) 街でモンコンを着けると 1.5 秒で頭の輪が外れる・街を出ると全部外れる。(5) ロッカーに「マウスピース」・台の上に輪の目印・スマホで重くない。
+- **Codex の指摘（PR #97・#98）で直したこと**: (a) 見回りの間に「準備 OK → すぐ試合」になると頭の輪が一度も出なかった → 着けた姿を 0.5 秒見せてから外す（試合の途中の着け直しでは見せない）。(b) 街で着けてすぐ技を出すと、モンコンを着けたまま戦えた → 技を受け付けた時（`SmashCombatService.onAttack`・当たりの確かめより前）に頭の輪を外し、準備をやめるまで着けない。(c) たおれたとき頭の輪が体と床へ落ちる → すぐ消す。
+- **PASS**: `rojo build`・`luau-compile`（変えた 8 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・Local Server 2〜4 人・スマホ実機。
 
 ## TOWN-009 宝満山（岩はだ・しげみ・山道・札。place r235）— Claude 2026-11-29
 

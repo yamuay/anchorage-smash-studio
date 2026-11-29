@@ -8,6 +8,7 @@ Copies (never overwrites an existing file unless --force is given):
     templates/CLAUDE.template.md           -> CLAUDE.md
     templates/AGENTS.template.md           -> AGENTS.md
     templates/MERGE_PROCEDURE.template.md  -> docs/MERGE_PROCEDURE.md
+    templates/BRUSHUP_PROMPT.template.md   -> docs/BRUSHUP_PROMPT.md
     templates/progress.template.md         -> progress.md
     templates/feature_list.template.json   -> feature_list.json
     templates/dot-claude/**                -> .claude/**
@@ -31,6 +32,7 @@ SINGLE = {
     "CLAUDE.template.md": "CLAUDE.md",
     "AGENTS.template.md": "AGENTS.md",
     "MERGE_PROCEDURE.template.md": os.path.join("docs", "MERGE_PROCEDURE.md"),
+    "BRUSHUP_PROMPT.template.md": os.path.join("docs", "BRUSHUP_PROMPT.md"),
     "progress.template.md": "progress.md",
     "feature_list.template.json": "feature_list.json",
 }
@@ -88,7 +90,8 @@ def main() -> int:
         print("SKIPPED  %s (already exists; merge by hand or pass --force)" % rel)
     print("""
 Next steps:
-  1. Fill in the <...> placeholders in CLAUDE.md, AGENTS.md and docs/MERGE_PROCEDURE.md.
+  1. Fill in the <...> placeholders in CLAUDE.md, AGENTS.md, docs/MERGE_PROCEDURE.md
+     and docs/BRUSHUP_PROMPT.md.
   2. Edit .claude/hooks/guard_config.json (frozen files, acceptance flag, launcher-only tools).
   3. Replace the build step in .github/workflows/ci.yml and add the build command to the
      allow list in .claude/settings.json.

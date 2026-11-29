@@ -598,8 +598,22 @@ function SmashCombatService.onSwing(fn)
 	table.insert(swingListeners, fn)
 end
 
+-- P2-MONGKOL-001: 技を受け付けたその時に呼ぶ関数（見た目のモンコンを、戦い始める前に外すため）。当たり・強さとは関係しない
+local attackListeners = {}
+function SmashCombatService.onAttack(fn)
+	table.insert(attackListeners, fn)
+end
+
 local function perform(attacker, technique, shown, now, special, easy)
 	lastAttack[attacker] = now
+	if isRealPlayer(attacker) then
+		for _, fn in ipairs(attackListeners) do
+			local ok, err = pcall(fn, attacker)
+			if not ok then
+				warn("[SmashCombatService] onAttack: " .. tostring(err))
+			end
+		end
+	end
 	aimAssist(attacker, technique)
 	-- P2-COMBO-001: 受け付けた技だけを並びに足す（街の戦い・必殺技の発は数えない）。この技で終わるコンビを、当たりの確かめまで持っておく
 	-- P2-EASY-001: かんたん操作の技も数えない（並びを空にする。ふだんのボタンとまぜてコンビにならないように）

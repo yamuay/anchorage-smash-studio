@@ -108,7 +108,7 @@ local function categoryColor(loadout, categoryId)
 	return entry and entry.color or Color3.new(1, 1, 1)
 end
 
--- 戦闘装備（グローブ・キックパンツ・アンクル・モンコン）を体に付け直す。見た目だけ
+-- 戦闘装備（グローブ・キックパンツ・アンクル・マウスピース）を体に付け直す。見た目だけ。モンコンとパープラチアットは MongkolService
 function GearService.apply(player)
 	local char = player.Character
 	local data = PlayerData.get(player)
