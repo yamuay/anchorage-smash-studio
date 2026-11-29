@@ -16,6 +16,7 @@ local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMove = require(Shared.MonthlyMove) -- P2-MONTHLY-001
 local SoundFx = require(script.Parent.SoundFx)
 local Intl = require(script.Parent.Intl) -- INTL-001
+local SideMenu = require(script.Parent.SideMenu) -- P2-MOBILE-001
 
 local Hud = {}
 
@@ -53,31 +54,28 @@ function Hud.tutorial()
 end
 
 local function build()
-	-- 右上に小さなボタンを縦に 3 つ（ロッカー・遊び方・通報）。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
+	-- 右上に小さなボタン。半透明で、画面のまん中と下は空ける（スマホで試合が見えるように）。
+	-- 「通報」のほかは SideMenu に置く（スマホでは「メニュー」にまとまる・P2-MOBILE-001）。
 	-- モンコンを着けている間は「通報」だけ残す（通報の案内はいつでも開ける・FR-4.3）
-	local function sideButton(text, row, color, onClick)
-		local b = UI.button(UI.gui, text, UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64 + (row - 1) * 42), color, onClick, { anchor = Vector2.new(1, 0), maxSize = 18 })
-		b.BackgroundTransparency = 0.2
-		return b
-	end
 	-- FR-4.3: Roblox 公式の通報（Report）案内（URL・メールなし）。いちばん上＝いつも同じ場所
 	local reportUi = Config.REPORT_UI
-	reportButton = sideButton("通報", 1, Color3.fromRGB(120, 70, 90), function()
+	reportButton = UI.button(UI.gui, "通報", UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64), Color3.fromRGB(120, 70, 90), function()
 		reportPanel.Visible = true
 		helpPanel.Visible = false
 		showPanel.Visible = false
-	end)
-	helpButton = sideButton("遊び方", 2, Color3.fromRGB(90, 95, 120), function()
+	end, { anchor = Vector2.new(1, 0), maxSize = 18 })
+	reportButton.BackgroundTransparency = 0.2
+	helpButton = SideMenu.add("遊び方", 2, Color3.fromRGB(90, 95, 120), function()
 		Hud.tutorial()
 		showPanel.Visible = false
 	end)
-	bottomBar = sideButton("ロッカー", 3, UI.colors.blue, function()
+	bottomBar = SideMenu.add("ロッカー", 3, UI.colors.blue, function()
 		showPanel.Visible = false
 		LockerUI.open()
 	end)
 	-- P1-MOTION-003: 見せる技（試合の外で、技の動きだけを見せる）
 	local showUi = Config.SHOW_MOVES
-	showButton = sideButton(showUi.button, 4, UI.colors.orange, function()
+	showButton = SideMenu.add(showUi.button, 4, UI.colors.orange, function()
 		showPanel.Visible = not showPanel.Visible
 		if notePage then
 			notePage.Visible = false -- 開いたときは、いつも技のページから
@@ -88,7 +86,7 @@ local function build()
 	-- FRIEND-001: 友だちをよぶ。Roblox 公式のさそう画面を開くだけ（相手えらびと送信は Roblox の画面の中。ここでは名前も相手も受け取らない）
 	local friendsUi = Config.FRIENDS
 	if friendsUi ~= nil and friendsUi.ENABLED == true then
-		inviteButton = sideButton(friendsUi.button, 5, UI.colors.green, function()
+		inviteButton = SideMenu.add(friendsUi.button, 5, UI.colors.green, function()
 			local now = os.clock()
 			if inviteBusy or now - lastInvite < friendsUi.INTERVAL then
 				return
@@ -102,7 +100,7 @@ local function build()
 					return SocialService:CanSendGameInviteAsync(lp)
 				end)
 				-- 待っているあいだにモンコンを着けた・試合が始まったら、さそう画面は開かない（ボタンの表示は applyMode が決める）
-				if not (inviteButton and inviteButton.Visible) then
+				if not (inviteButton and SideMenu.isWanted(inviteButton)) then
 					inviteBusy = false
 					return
 				end
@@ -341,19 +339,22 @@ local function build()
 	toast.BackgroundColor3 = UI.colors.dim
 	toast.Visible = false
 	UI.round(toast, 12)
-
+	UI.onLayout(function()
+		local _, wide = UI.phone()
+		toast.Position = UDim2.new(0.5, 0, 0, wide and 70 or 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+	end)
 end
 
 local function applyMode()
 	local mode = ClientState.mode
 	local lp = Players.LocalPlayer
 	local fighting = lp:GetAttribute("FightReady") == true or lp:GetAttribute("StreetReady") == true -- モンコンを着けている間（街のモンコンも・TOWN-002）は、通報だけ残す
-	bottomBar.Visible = (mode == "lobby") and not fighting
-	helpButton.Visible = (mode == "lobby") and not fighting
+	SideMenu.setWanted(bottomBar, (mode == "lobby") and not fighting)
+	SideMenu.setWanted(helpButton, (mode == "lobby") and not fighting)
 	reportButton.Visible = (mode == "lobby")
-	showButton.Visible = (mode == "lobby") and not fighting
+	SideMenu.setWanted(showButton, (mode == "lobby") and not fighting)
 	if inviteButton then
-		inviteButton.Visible = (mode == "lobby") and not fighting
+		SideMenu.setWanted(inviteButton, (mode == "lobby") and not fighting)
 	end
 	if mode ~= "lobby" or fighting then
 		showPanel.Visible = false -- モンコンを着けたら（試合に入ったら）閉じる

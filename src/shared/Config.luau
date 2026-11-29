@@ -253,6 +253,16 @@ Config.MONTHLY_MOVE = {
 	ATTRIBUTE = "MonthlyMove", -- ReplicatedStorage の属性（今月の技の id。無ければ ""）
 }
 
+-- P2-MOBILE-001: スマホだけに出すボタンの字
+Config.MOBILE = {
+	TEXT = {
+		menu = "メニュー",
+		menu_close = "とじる",
+		train_open = "練習の設定",
+		train_close = "とじる",
+	},
+}
+
 Config.REPORT_UI = {
 	title = "Roblox で通報",
 	sub = "変な人や言葉を見つけたとき",
@@ -774,6 +784,7 @@ Config.SMASH = {
 		COACH_CHECK_INTERVAL = 0.7, -- コーチが立ち位置へ戻る・こちらを向く見張りの間隔（秒）
 		CAMERA_HEIGHT = 13, -- 俯瞰カメラの高さ（リング中心から・studs。GYM-101: 9→13。天井 4.5m＝約 16 studs より低く）
 		CAMERA_BACK = 27, -- リング中心から南へ離れる距離（studs。GYM-101: 19→27。リングが √2 倍でも画面に収まる・見下ろす角度は今と同じ）
+		PHONE_FOV = 56, -- P2-MOBILE-001: 横向きのスマホで、自分がリングの近くにいるときの画角（度）。位置・きょりは上の 2 つのまま（S5）。0 で前と同じ 70 度
 		TICK = 0.25,
 	},
 	-- P2-TRAIN-001: れんしゅう部屋の設定（次のフェーズ案 C・オーナー 2026-11-28「おすすめで進めてください」）。
