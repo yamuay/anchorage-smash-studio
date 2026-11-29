@@ -8,10 +8,31 @@
 > 福岡とムエタイの設計（PR #97・4-4）の 4 件目。ブランチ `claude/p2-thaiday-001`（#98 のあとの main から）。
 
 - **変更ファイル**: `src/server/GymEvents.luau`（新規・ジムの中の行事を作る）・`src/server/WorldClockService.luau`（毎回の見直しで呼ぶ）・`src/shared/WorldClock.luau`（`eventsOn` に一覧を渡せるように）・`src/shared/Config.luau`（`WORLD_CLOCK.GYM_EVENTS`）・`docs/SPEC.md` FR-2C.25・`feature_list.json`。
-- **作り**: 花の輪は、リングのモデルの `Ring_Post*`（縦長の部品）を 4 本まで見つけて、その上に小さな玉 12 個を輪にならべる。板は今月の技のボードの上（同じ向き）。
+- **作り**: 花の輪は、リングの 4 つの角のポストの上に小さな玉 12 個を輪にならべる。今のリングは 4 本のポストが 1 つのメッシュ `Ring_Posts` に結合されているので、その外形の角からキャップの半径（0.07m）だけ内側をポストの中心とする（Codex PR #102 P2 で直した。1 本ずつの `Ring_Post_*` 部品にも対応）。板は今月の技のボードの上（同じ向き）。
 - **人間が Studio Play で見る 5 項目**（`Config.WORLD_CLOCK.FORCE = { month = 3, day = 17 }` にして）: (1) 4 つのコーナーポストの上に花の輪（ポストからはみ出しすぎ・うまっていないか）。(2) ボードの上に「3月17日は ムエタイの日」（天井・モニターに重ならないか）。(3) FORCE を外す（今日）と出ない。(4) リングで戦うじゃまをしない。(5) スマホで重くない。
 - **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`。
 - **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・スマホ実機。
+
+## P2-WAIKRU-001 ワイとワイクルー（見せる技）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-3）の 3 件目。ブランチ `claude/p2-waikru-001`（main から）。
+
+- **変更ファイル**: `src/client/CombatMotionSpecs.luau`（`wai`・`waikru` のキーフレーム、形 `WAI`・`WAI_BOW`）・`src/shared/CombatMotionConfig.luau`（名前・SHOWS）・`src/shared/Config.luau`（`SHOW_MOVES.EXTRA`・`EXTRA_LOCKS`・ヒント・英語）・`src/server/ShowMoveService.luau`（動きごとの間）・`scripts/gen-animation-models.py`（2 つを足し、形の名前を読めるように）・`assets/animations/src/wai`・`waikru`・`wai.rbxm`・`waikru.rbxm`（アップロード用。今ある動きの json は作り直していない）・`docs/SPEC.md` FR-2C.24・`feature_list.json`。
+- **入れなかったこと**: 設計の「1 人の練習の始まりにコーチの人形がワイクルーを見せる」は、コーチの人形に動きの素材が無い（P2-BOW-001 と同じ理由）ので入れていない。
+- **アップロード待ち**: `wai.rbxm`・`waikru.rbxm` を Animation 素材にして `CombatMotionConfig.ANIMATION_IDS` に書くまでは、公開環境では動かない（PC の Studio と、オーナーの承認が要る）。
+- **人間が Studio Play で見る 5 項目**: (1)「技」のパネルの緑のボタンに「ワイ」「ワイクルー」。(2) ワイで手がむねの前で合わさる（手がずれていたら角度を直す）。(3) ワイクルーで 3 回礼してから足を上げてかまえる・約 6 秒。(4) ワイクルーの間は次の見せる技が出ない。(5) モンコン中は出せない。
+- **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`・`gen-animation-models.py`（Rojo 7.7.1 で wai・waikru の .rbxm を作れた）。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・アップロード・スマホ実機。
+
+## P2-LORE-001 コーチのひとこと（1 段目）— Claude 2026-11-29
+
+> 福岡とムエタイの設計（PR #97・4-2）の 2 件目。ブランチ `claude/p2-lore-001`（main から。#98 とは別）。Grok の講評で、ノートとバッジは 2 段目に下げた。
+
+- **変更ファイル**: `src/shared/LoreBook.luau`（新規・ひとことの表 30 行・英語つき）・`src/server/LoreService.luau`（新規・えらぶ・間かく・街の地区の見回り 1 秒）・`src/client/LoreLine.luau`（新規・画面の板）・`src/server/SmashMatchService.luau`（練習の始まりと結果の画面で呼ぶ）・`src/server/Main.server.luau`・`src/client/Main.client.luau`（配線）・`src/shared/Config.luau`（`LORE`・`SMASH.JOB.TEXT.thai`）・`src/shared/JobBook.luau`（`thai`）・`src/client/JobUI.luau`（型のよび方を説明の下に）・`docs/SPEC.md` FR-2C.23・`feature_list.json`。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人の練習で「今月の技は〜」の 7 秒ほどあとに、画面の上に「コーチのひとこと」の板（コーチの頭の上にも見出し）。(2) 結果の画面の 3 秒あとに板（90 秒以内に練習の板が出ていれば出ない）。(3) 街で博多・天神・おおほりと百道・だざいふの地区に入ると、その地区の話（その回で 1 回目だけ）。(4) 街のモンコンを着けているあいだ・試合中は出ない。(5) ジョブの画面に「タイでは「ムエマッ」」など・スマホで板の字が読める。
+- **Codex の指摘（PR #99・P2 3 件）で直したこと**: (a) 地区・行事の既読を、送れたときだけつける。(b) 送る時に、予約した入場（同じ地区・同じ入り方）のままか確かめる（入場ごとの番号）。(c) 街のモンコンを着けた・対戦が始まった（途中参加も）ときに、出ている板を閉じる（サーバーの "lore_hide" とクライアントの StreetReady の見張り）。
+- **PASS**: `rojo build`・`luau-compile`（変えた 9 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・Local Server・スマホ実機。
 
 ## P2-MONGKOL-001 モンコンとパープラチアット — Claude 2026-11-29
 

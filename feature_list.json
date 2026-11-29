@@ -641,6 +641,22 @@
       "notes": "福岡とムエタイの設計 4-1。FR-2C.22。見た目だけ・ロッカーの名前をマウスピースに。人間の Play 待ち"
     },
     {
+      "id": "P2-LORE-001",
+      "title": "コーチのひとこと（ムエタイと福岡の本当の話・1 段目）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-MONTHLY-001", "TOWN-004"],
+      "notes": "福岡とムエタイの設計 4-2。FR-2C.23。id だけ送る・保存なし。文はオーナーとコーチの確定待ち。人間の Play 待ち"
+    },
+    {
+      "id": "P2-WAIKRU-001",
+      "title": "ワイとワイクルー（見せる技）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-MOTION-004"],
+      "notes": "福岡とムエタイの設計 4-3。FR-2C.24。動きのアップロード（Studio・オーナーの承認）待ち。人間の Play 待ち"
+    },
+    {
       "id": "P2-THAIDAY-001",
       "title": "ムエタイの日（ジムの行事・3 月 17 日）",
       "passes": false,
