@@ -29,6 +29,15 @@
 - **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`。
 - **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・スマホ実機。
 
+## P2-WAIKRU-001 手の形の直し（ワイの両手をむねの前で合わせる）— Claude 2026-11-29
+
+> #96 で見つけた不具合。標準の R15 で、ワイの両手の中心が 2.47 studs はなれていた（手の幅は 0.98）。ブランチ `claude/project-thread-8lknqs`（#96 のマージのあとの main から）。
+
+- **変更**: `CombatMotionSpecs.luau` の `WAI` の腕の角度だけ（上のうで 35, 0, ±28 → 48, ∓43, ±23・ひじ 115 → 89。上の符号が左手）。手の行き先から計算した。時間・礼の角度・ワイクルーの足上げは変えていない。`gen-animation-models.py` で作り直し、変わったのは wai と waikru だけ。
+- **PASS（Studio の Edit・標準の R15・一時 ID）**: 本物の Animator で再生し、ワイの 0.3〜1.0 秒の 3 点と、ワイクルーの手を合わせる 6 点（礼を含む）で、両手の中心は 0.89 studs。手はむねの前にあり、頭の中心から 1.40 studs 以上はなれていた。画面でも見た。`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **まだ**: 直した形のアップロードと ID の差し替え（オーナーの返事待ち）。**`ANIMATION_IDS` が優先なので、差し替えるまでは Studio でも公開環境でも前の形のまま。**
+- **NOT RUN**: Play・標準でない体型・スマホ実機。
+
 ## P2-WAIKRU-001 ワイとワイクルー（見せる技）— Claude 2026-11-29
 
 > 福岡とムエタイの設計（PR #97・4-3）の 3 件目。ブランチ `claude/p2-waikru-001`（main から）。
@@ -36,7 +45,7 @@
 - **変更ファイル**: `src/client/CombatMotionSpecs.luau`（`wai`・`waikru` のキーフレーム、形 `WAI`・`WAI_BOW`）・`src/shared/CombatMotionConfig.luau`（名前・SHOWS）・`src/shared/Config.luau`（`SHOW_MOVES.EXTRA`・`EXTRA_LOCKS`・ヒント・英語）・`src/server/ShowMoveService.luau`（動きごとの間）・`scripts/gen-animation-models.py`（2 つを足し、形の名前を読めるように）・`assets/animations/src/wai`・`waikru`・`wai.rbxm`・`waikru.rbxm`（アップロード用。今ある動きの json は作り直していない）・`docs/SPEC.md` FR-2C.24・`feature_list.json`。
 - **入れなかったこと**: 設計の「1 人の練習の始まりにコーチの人形がワイクルーを見せる」は、コーチの人形に動きの素材が無い（P2-BOW-001 と同じ理由）ので入れていない。
 - **アップロード（2026-11-29・PR #96 に同居・オーナー承認 17:43 JST「よいです」）**: `wai` `80419230852235`・`waikru` `87081305190522`（Animation・審査は 2 つとも Approved）。`CombatMotionConfig.ANIMATION_IDS` に書いた。
-- **見つかったこと（直していない）**: アップロードした 2 つの素材を Studio（Edit・標準の R15）で再生し、長さ（1.4 秒・6.0 秒）と、左のうで・ひじ・太ももの角度が元の値と合った。ただし、ワイの 0.4 秒で両手の中心が 2.47 studs はなれていて（手の幅は 0.98）、**むねの前で手が合わさっていない**。ワイクルーも同じ手の形（`WAI`）を使う。直すには角度の作り直しと、もう一度のアップロードが要る（オーナーの確認）。ほかの体型では未確認。
+- **見つかったこと（下の「手の形の直し」で直す）**: アップロードした 2 つの素材を Studio（Edit・標準の R15）で再生し、長さ（1.4 秒・6.0 秒）と、左のうで・ひじ・太ももの角度が元の値と合った。ただし、ワイの 0.4 秒で両手の中心が 2.47 studs はなれていて（手の幅は 0.98）、**むねの前で手が合わさっていない**。ワイクルーも同じ手の形（`WAI`）を使う。直すには角度の作り直しと、もう一度のアップロードが要る（オーナーの確認）。ほかの体型では未確認。
 - **人間が Studio Play で見る 5 項目**: (1)「技」のパネルの緑のボタンに「ワイ」「ワイクルー」。(2) ワイで手がむねの前で合わさる（手がずれていたら角度を直す）。(3) ワイクルーで 3 回礼してから足を上げてかまえる・約 6 秒。(4) ワイクルーの間は次の見せる技が出ない。(5) モンコン中は出せない。
 - **PASS**: `rojo build`・`luau-compile`・`check-luau-brackets.py`・`check-kids-kanji.py`・`gen-animation-models.py`（Rojo 7.7.1 で wai・waikru の .rbxm を作れた）。
 - **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・アップロード・スマホ実機。

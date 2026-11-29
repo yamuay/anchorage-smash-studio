@@ -12,7 +12,8 @@
 local GUARD_L = { LeftUpperArm = { 55, 0, 10 }, LeftLowerArm = { 105, 0, 0 } }
 local GUARD_R = { RightUpperArm = { 55, 0, -10 }, RightLowerArm = { 105, 0, 0 } }
 -- P2-WAIKRU-001: ワイ（むねの前で両手を合わせる形）。うでを前へ出して内がわへよせ、ひじを曲げて手をむねの前で合わせる
-local WAI = { LeftUpperArm = { 35, 0, 28 }, RightUpperArm = { 35, 0, -28 }, LeftLowerArm = { 115, 0, 0 }, RightLowerArm = { 115, 0, 0 } }
+-- 2026-11-29: 前の角度（35, 0, ±28・ひじ 115）は標準の R15 で両手の中心が 2.47 studs はなれていたので、手の行き先から角度を計算し直した（0.89 studs・手の幅 0.98）
+local WAI = { LeftUpperArm = { 48, -43, 23 }, RightUpperArm = { 48, 43, -23 }, LeftLowerArm = { 89, 0, 0 }, RightLowerArm = { 89, 0, 0 } }
 
 local function merge(...)
 	local out = {}
