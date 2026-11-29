@@ -81,7 +81,7 @@
 | gloves | 色 ID | グローブ（3 色以上） | 許可リストにある ID だけ |
 | kickPants | 色 ID | キックパンツ（3 色以上） | 同上 |
 | anklePads | 色 ID | アンクルサポーター（2 色以上） | 同上 |
-| mouthguard | 色 ID | モンコン（2 色以上） | 同上 |
+| mouthguard | 色 ID | マウスピース（2 色以上。P2-MONGKOL-001 で名前を「モンコン」から直した・id は同じ） | 同上 |
 
 - 初期値: 全員同じスターター装備（FR-5.8）。
 - 保存先: DataStore `SmashStudioProfile_v1`・キー `u_<UserId>`・20 秒ごと＋退出時。使えないとき（API Services OFF 等）は待たずに入れて、その回は保存しない（SPEC §8 #18）。

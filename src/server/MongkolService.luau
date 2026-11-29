@@ -1,0 +1,265 @@
+-- P2-MONGKOL-001: モンコンとパープラチアット（設計 docs/phase2/FUKUOKA_MUAYTHAI_DESIGN.md 4-1）。見た目だけ。
+-- 本物のムエタイでは、モンコン（頭にかける輪）を着けてリングに上がり、試合が始まる前に先生が外す。
+-- うでのパープラチアット（布の輪）は、戦っているあいだも着けたまま。ゲームの遊び方（FR-2C.1「モンコンで準備 OK」）は
+-- 変えずに、見た目だけをこの順番にする:
+--   準備 OK（FightReady）で、試合に出ていない → 頭にモンコン・両うでにパープラチアット
+--   試合・練習が始まって出ている（SmashMatchService.isInMatch） → 頭のモンコンがふわっと上がって、モンコン台のほうへ消える。うでの輪は残る
+--   街のモンコン（StreetReady） → 着けて STREET_SECONDS 秒で頭のモンコンが外れる（ゴングが無いので）。うでの輪は残る
+--   どれでもない → 何も着けない
+-- 当たり・ふっとび・時間（§8-SMASH）・カメラ（S5）・保存・通信（Remote）は変えない。部品は当たりなし（CanCollide/CanTouch/CanQuery = false）。
+-- モンコンは床に落ちる・ふまれる見た目にしない（設計 3 章 M4）: 外れるときは上へ上がって消える。
+-- Config.SMASH.MONGKOL.ENABLED = false で何もしない（前と同じ）。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local MongkolService = {}
+
+local MG = Config.SMASH.MONGKOL
+local FOLDER_NAME = "MongkolGear"
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function newPart(name, size, color)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material.Fabric
+	p.Massless = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Anchored = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+local function weld(base, part)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = base
+	w.Part1 = part
+	w.Parent = part
+end
+
+-- 輪（モンコンの形）を小さな部品を円にならべて作る。center は輪の中心と向き（輪は center の XZ 面に広がる）。
+-- 2 色を交互にして、ひもをよったように見せる。base があれば溶接し、無ければ固定（Anchored）にする
+function MongkolService.buildRing(parent, center, radius, thick, segments, base)
+	local colors = MG.HEAD.COLORS
+	local seg = 2 * math.pi * radius / segments * 1.08 -- すき間が見えないように少し長く
+	for i = 1, segments do
+		local a = (i - 1) / segments * 2 * math.pi
+		local p = newPart("Rope", Vector3.new(thick, thick, seg), rgb(colors[(i % #colors) + 1]))
+		p.CFrame = center * CFrame.Angles(0, a, 0) * CFrame.new(radius, 0, 0)
+		if base then
+			weld(base, p)
+		else
+			p.Anchored = true
+		end
+		p.Parent = parent
+	end
+end
+
+local function findPart(char, names)
+	for _, name in ipairs(names) do
+		local p = char:FindFirstChild(name)
+		if p and p:IsA("BasePart") then
+			return p
+		end
+	end
+	return nil
+end
+
+-- 頭のモンコン（輪＋後ろにたれる 2 本のひも）
+local function buildHead(folder, char)
+	local head = findPart(char, { "Head" })
+	if not head then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "Mongkol"
+	local H = MG.HEAD
+	local radius = math.max(head.Size.X, head.Size.Z) / 2 + H.PAD
+	local center = head.CFrame * CFrame.new(0, head.Size.Y * H.LIFT, 0)
+	MongkolService.buildRing(model, center, radius, H.THICK, H.SEGMENTS, head)
+	-- 後ろ（頭の +Z）にたれる短いひも 2 本
+	for _, dx in ipairs({ -0.08, 0.08 }) do
+		local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), rgb(H.COLORS[1]))
+		tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, radius + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
+		weld(head, tail)
+		tail.Parent = model
+	end
+	model.Parent = folder
+end
+
+-- 両うでのパープラチアット（上のうでの細い輪。赤に白い細い線。ゲームの色が本物の意味に見えないよう、自分で色はえらばない＝Grok の講評 2026-11-29）
+local function buildArms(folder, char, color)
+	local A = MG.ARM
+	local model = Instance.new("Model")
+	model.Name = "PraJiad"
+	for _, names in ipairs({ { "LeftUpperArm", "Left Arm" }, { "RightUpperArm", "Right Arm" } }) do
+		local base = findPart(char, names)
+		if base then
+			local isUpper = string.find(base.Name, "Upper") ~= nil
+			local y = isUpper and 0 or base.Size.Y * 0.3
+			local band = newPart("Band", Vector3.new(base.Size.X + A.PAD, A.HEIGHT, base.Size.Z + A.PAD), color)
+			band.CFrame = base.CFrame * CFrame.new(0, y, 0)
+			weld(base, band)
+			band.Parent = model
+			local stripe = newPart("Stripe", Vector3.new(base.Size.X + A.PAD + 0.02, A.HEIGHT * 0.3, base.Size.Z + A.PAD + 0.02), rgb(A.STRIPE))
+			stripe.CFrame = base.CFrame * CFrame.new(0, y + A.HEIGHT * 0.2, 0)
+			weld(base, stripe)
+			stripe.Parent = model
+		end
+	end
+	model.Parent = folder
+end
+
+-- 頭のモンコンを外す。ふわっと上がりながら、モンコン台のほうへ動いて消える（だれのモンコンかは出さない）
+local function liftOff(model)
+	local stand = Workspace:FindFirstChild("MongkhonStand", true)
+	local target = stand and stand:IsA("BasePart") and (stand.Position + Vector3.new(0, stand.Size.Y / 2 + 1, 0)) or nil
+	local info = TweenInfo.new(MG.LIFT.SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local first = true
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			for _, c in ipairs(p:GetChildren()) do
+				if c:IsA("WeldConstraint") then
+					c:Destroy()
+				end
+			end
+			p.Anchored = true
+			local goal = p.Position + Vector3.new(0, MG.LIFT.UP, 0)
+			if target then
+				-- 台の近くなら台のほうへ少しよせる（遠いときは上へ上がるだけ）
+				local toStand = target - p.Position
+				if toStand.Magnitude < MG.LIFT.NEAR then
+					goal = p.Position:Lerp(target, 0.5) + Vector3.new(0, MG.LIFT.UP * 0.5, 0)
+				end
+			end
+			TweenService:Create(p, info, { Position = goal, Transparency = 1 }):Play()
+			first = false
+		end
+	end
+	model.Parent = Workspace -- キャラから外す（キャラが消えても、消えるまで動きを見せる）
+	task.delay(MG.LIFT.SECONDS + 0.1, function()
+		model:Destroy()
+	end)
+	return not first
+end
+
+local state = {} -- [player] = { head = bool, arms = bool, streetAt = number?, notes = number }
+local isInMatch = function(_)
+	return false
+end
+local coachCharacter = function()
+	return nil
+end
+
+local function wanted(player, st, now)
+	local ready = player:GetAttribute("FightReady") == true
+	local street = player:GetAttribute("StreetReady") == true
+	local inMatch = isInMatch(player)
+	if street then
+		st.streetAt = st.streetAt or now
+	else
+		st.streetAt = nil
+	end
+	local head = (ready and not inMatch) or (street and now - st.streetAt < MG.STREET_SECONDS)
+	local arms = ready or street or inMatch
+	return head, arms, inMatch or street
+end
+
+local function update(player, now)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then
+		return
+	end
+	local st = state[player]
+	if not st then
+		st = { notes = 0 }
+		state[player] = st
+	end
+	local head, arms, removedByBell = wanted(player, st, now)
+	local folder = char:FindFirstChild(FOLDER_NAME)
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = FOLDER_NAME
+		folder.Parent = char
+	end
+	local headModel = folder:FindFirstChild("Mongkol")
+	local armModel = folder:FindFirstChild("PraJiad")
+	if head and not headModel then
+		buildHead(folder, char)
+	elseif not head and headModel then
+		if removedByBell then
+			-- ゴング（試合・練習の始まり）や街で外れた: ふわっと外す。はじめの NOTE_TIMES 回だけ、本人の画面に 1 行
+			liftOff(headModel)
+			if st.notes < MG.NOTE_TIMES then
+				st.notes += 1
+				task.delay(MG.NOTE_DELAY, function()
+					if player.Parent then
+						Remotes.Ui:FireClient(player, "notice", MG.TEXT.note)
+					end
+				end)
+			end
+		else
+			headModel:Destroy() -- 準備をやめた: すぐ外す
+		end
+	end
+	if arms and not armModel then
+		buildArms(folder, char, rgb(MG.ARM.COLOR))
+	elseif not arms and armModel then
+		armModel:Destroy()
+	end
+end
+
+-- コーチの人形（1 人の練習）は、パープラチアットだけ着けている（白）
+local function updateCoach()
+	local char = coachCharacter()
+	if typeof(char) == "Instance" and char.Parent and not char:FindFirstChild(FOLDER_NAME) then
+		local folder = Instance.new("Folder")
+		folder.Name = FOLDER_NAME
+		buildArms(folder, char, rgb(MG.ARM.COACH))
+		folder.Parent = char
+	end
+end
+
+-- deps.isInMatch(player) → bool・deps.coachCharacter() → Model?（SmashMatchService から）
+function MongkolService.init(deps)
+	if not MG or MG.ENABLED ~= true then
+		return
+	end
+	if deps then
+		isInMatch = deps.isInMatch or isInMatch
+		coachCharacter = deps.coachCharacter or coachCharacter
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		state[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(MG.TICK)
+			local now = os.clock()
+			for _, player in ipairs(Players:GetPlayers()) do
+				local ok, err = pcall(update, player, now)
+				if not ok then
+					warn("[MongkolService] " .. tostring(err))
+				end
+			end
+			pcall(updateCoach)
+		end
+	end)
+end
+
+return MongkolService
