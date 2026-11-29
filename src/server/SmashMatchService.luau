@@ -759,6 +759,9 @@ function SmashMatchService._start(practice)
 	end
 	for _, player in ipairs(humansReady()) do
 		participants[player] = true
+		if not practice then
+			Remotes.Ui:FireClient(player, "lore_hide") -- P2-LORE-001: 対戦が始まったら、出ているひとことの板を閉じる
+		end
 		SmashCombatService.resetFighter(player)
 		-- 少し遅らせる（直後に FightReadyService が「モンコンを つけたよ」を出すので、上書きされないように）
 		task.delay(0.5, notice, player, practice and T.practice_start or T.match_start)
@@ -975,6 +978,7 @@ local function onReadyChanged(player, isOn)
 			SmashMatchService._start(#humansReady() == 1) -- 1 人なら練習・2 人以上なら対戦
 		else
 			participants[player] = true -- とちゅうから参加（ストック 3 ではじめる）
+			Remotes.Ui:FireClient(player, "lore_hide") -- P2-LORE-001: 戦い始めたら、ひとことの板を閉じる
 			if tourney and tourney.round >= 1 then
 				tourney.played[player] = true -- P2-TOURNEY-001: とちゅうから出た子もメダルをもらえる
 			end

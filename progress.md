@@ -9,6 +9,7 @@
 
 - **変更ファイル**: `src/shared/LoreBook.luau`（新規・ひとことの表 30 行・英語つき）・`src/server/LoreService.luau`（新規・えらぶ・間かく・街の地区の見回り 1 秒）・`src/client/LoreLine.luau`（新規・画面の板）・`src/server/SmashMatchService.luau`（練習の始まりと結果の画面で呼ぶ）・`src/server/Main.server.luau`・`src/client/Main.client.luau`（配線）・`src/shared/Config.luau`（`LORE`・`SMASH.JOB.TEXT.thai`）・`src/shared/JobBook.luau`（`thai`）・`src/client/JobUI.luau`（型のよび方を説明の下に）・`docs/SPEC.md` FR-2C.23・`feature_list.json`。
 - **人間が Studio Play で見る 5 項目**: (1) 1 人の練習で「今月の技は〜」の 7 秒ほどあとに、画面の上に「コーチのひとこと」の板（コーチの頭の上にも見出し）。(2) 結果の画面の 3 秒あとに板（90 秒以内に練習の板が出ていれば出ない）。(3) 街で博多・天神・おおほりと百道・だざいふの地区に入ると、その地区の話（その回で 1 回目だけ）。(4) 街のモンコンを着けているあいだ・試合中は出ない。(5) ジョブの画面に「タイでは「ムエマッ」」など・スマホで板の字が読める。
+- **Codex の指摘（PR #99・P2 3 件）で直したこと**: (a) 地区・行事の既読を、送れたときだけつける。(b) 送る時に、予約した入場（同じ地区・同じ入り方）のままか確かめる（入場ごとの番号）。(c) 街のモンコンを着けた・対戦が始まった（途中参加も）ときに、出ている板を閉じる（サーバーの "lore_hide" とクライアントの StreetReady の見張り）。
 - **PASS**: `rojo build`・`luau-compile`（変えた 9 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
 - **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・Local Server・スマホ実機。
 

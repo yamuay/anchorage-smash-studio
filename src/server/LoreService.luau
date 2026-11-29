@@ -25,6 +25,7 @@ local shown = {} -- [player] = { [id] = true }（この回の遊びのあいだ�
 local districtSeen = {} -- [player] = { [地区の id] = true }
 local eventSeen = {} -- [player] = true（この回の遊びで、行事のひとことを出した）
 local lastDistrict = {} -- [player] = 地区の id
+local entry = {} -- [player] = 地区の入場の番号（地区が変わるたびに +1）
 local isFighting = function(_)
 	return false
 end
@@ -109,27 +110,34 @@ local function checkTown()
 		local id = district and district.id or nil
 		if id ~= lastDistrict[player] then
 			lastDistrict[player] = id
+			entry[player] = (entry[player] or 0) + 1 -- 入場ごとの番号（出て入り直したのも区別する）
 			if id then
 				local seen = districtSeen[player] or {}
 				districtSeen[player] = seen
 				if not seen[id] and LoreService.canSay(player) then
-					local place = id
+					local place, isEvent = id, false
 					if not eventSeen[player] then
 						for _, ev in ipairs(today().events) do
 							local card = choose(player, ev, 0)
 							if card and not (shown[player] and shown[player][card.id]) then
-								place = ev
-								eventSeen[player] = true
+								place, isEvent = ev, true
 								break
 							end
 						end
 					end
-					if place == id then
-						seen[id] = true
-					end
+					-- 送れたときだけ既読にする。送る時に、予約した入場（同じ地区・同じ入り方）のままか確かめる
+					-- （4.5 秒のうちに出た・別の地区へ動いた・街のモンコンを着けたときは送らず、次に入ったときに出せる。Codex PR #99 P2）
+					local myEntry = entry[player]
 					task.delay(L.DISTRICT_DELAY, function()
-						if player.Parent and lastDistrict[player] ~= nil then
-							LoreService.say(player, place)
+						if not player.Parent or entry[player] ~= myEntry or lastDistrict[player] ~= id then
+							return
+						end
+						if LoreService.say(player, place) then
+							if isEvent then
+								eventSeen[player] = true
+							else
+								seen[id] = true
+							end
 						end
 					end)
 				end
@@ -147,7 +155,7 @@ function LoreService.init(deps)
 		isFighting = deps.isFighting
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		lastAt[player], shown[player], districtSeen[player], eventSeen[player], lastDistrict[player] = nil, nil, nil, nil, nil
+		lastAt[player], shown[player], districtSeen[player], eventSeen[player], lastDistrict[player], entry[player] = nil, nil, nil, nil, nil, nil
 	end)
 	task.spawn(function()
 		while true do

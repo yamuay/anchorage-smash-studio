@@ -2,6 +2,7 @@
 -- サーバーの知らせ Remotes.Ui "lore"（表の id だけ）を受けて、Shared/LoreBook の文を画面の上のまん中に 2 行ほどで出す。
 -- 表に無い id は出さない（サーバーから自由な文は来ない）。日本語でない人には、短い英語を下に小さく足す（Config.INTL の決まり）。
 -- ロッカーの画面のときは出さない。音は鳴らさない。
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -56,6 +57,9 @@ function LoreLine.show(id)
 	if ClientState.mode ~= "lobby" then -- ロッカーの画面のときは出さない
 		return
 	end
+	if Players.LocalPlayer:GetAttribute("StreetReady") == true then -- 街のモンコン中は出さない（届くあいだに着けたとき）
+		return
+	end
 	token += 1
 	local my = token
 	body.Text = card.text
@@ -77,6 +81,14 @@ function LoreLine.show(id)
 	end)
 end
 
+-- 戦い始めたら、出ている板を閉じる（街のモンコンを着けた・試合が始まった。Codex PR #99 P2）
+function LoreLine.hide()
+	token += 1
+	if frame then
+		frame.Visible = false
+	end
+end
+
 function LoreLine.init()
 	if not L or L.ENABLED ~= true then
 		return
@@ -85,6 +97,14 @@ function LoreLine.init()
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if event == "lore" and typeof(data) == "string" then
 			LoreLine.show(data)
+		elseif event == "lore_hide" then
+			LoreLine.hide() -- サーバー: 試合（2 人以上）が始まった
+		end
+	end)
+	local player = Players.LocalPlayer
+	player:GetAttributeChangedSignal("StreetReady"):Connect(function()
+		if player:GetAttribute("StreetReady") == true then
+			LoreLine.hide()
 		end
 	end)
 end
