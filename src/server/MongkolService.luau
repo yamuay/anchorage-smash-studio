@@ -5,6 +5,7 @@
 --   準備 OK（FightReady）で、試合に出ていない → 頭にモンコン・両うでにパープラチアット
 --   試合・練習が始まって出ている（SmashMatchService.isInMatch） → 頭のモンコンがふわっと上がって、モンコン台のほうへ消える。うでの輪は残る
 --   街のモンコン（StreetReady） → 着けて STREET_SECONDS 秒で頭のモンコンが外れる（ゴングが無いので）。うでの輪は残る
+--   技を出したら（街でもジムでも）、その場で頭のモンコンが外れる＝モンコンを着けたまま戦わない（準備をやめるまで着けない）
 --   どれでもない → 何も着けない
 -- 当たり・ふっとび・時間（§8-SMASH）・カメラ（S5）・保存・通信（Remote）は変えない。部品は当たりなし（CanCollide/CanTouch/CanQuery = false）。
 -- モンコンは床に落ちる・ふまれる見た目にしない（設計 3 章 M4）: 外れるときは上へ上がって消える。
@@ -157,7 +158,7 @@ local function liftOff(model)
 	return not first
 end
 
-local state = {} -- [player] = { head = bool, arms = bool, streetAt = number?, notes = number }
+local state = {} -- [player] = { wasReady, wasInMatch, readyAt, streetAt, taken, notes }
 local isInMatch = function(_)
 	return false
 end
@@ -165,24 +166,54 @@ local coachCharacter = function()
 	return nil
 end
 
+-- 頭の輪を出すか・うでの輪を出すか・外すときに「ふわっと外す」か（試合・街・技で外れた）を決める。
+-- 見回りの間（TICK）に「準備 OK → すぐ試合が始まった」となっても、着けた姿を HOLD 秒は見せてから外す（Codex PR #98 P2）。
+-- ただし、試合の途中で着け直したとき（前の見回りでもう試合に出ていた）は見せない。
+-- 技を出したら（onAttack）、準備をやめるまで頭の輪は着けない（taken）＝モンコンを着けたまま戦わない（Codex PR #97 P2）
 local function wanted(player, st, now)
 	local ready = player:GetAttribute("FightReady") == true
 	local street = player:GetAttribute("StreetReady") == true
 	local inMatch = isInMatch(player)
+	if not ready and not street then
+		st.taken = false
+	end
+	if ready and not st.wasReady then
+		st.readyAt = (not st.wasInMatch) and now or nil
+	elseif not ready then
+		st.readyAt = nil
+	end
+	st.wasReady = ready
+	st.wasInMatch = inMatch
 	if street then
 		st.streetAt = st.streetAt or now
 	else
 		st.streetAt = nil
 	end
-	local head = (ready and not inMatch) or (street and now - st.streetAt < MG.STREET_SECONDS)
+	local head = false
+	if st.taken then
+		head = false
+	elseif ready then
+		head = (not inMatch) or (st.readyAt ~= nil and now - st.readyAt < MG.HOLD)
+	elseif street then
+		head = now - st.streetAt < MG.STREET_SECONDS
+	end
 	local arms = ready or street or inMatch
-	return head, arms, inMatch or street
+	return head, arms, inMatch or street or st.taken
 end
 
 local function update(player, now)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not char or not hum or hum.Health <= 0 then
+	if not char then
+		return
+	end
+	if not hum or hum.Health <= 0 then
+		-- たおれたキャラ: 頭の輪はすぐ消す（体といっしょに床へ落ちる見た目にしない・M4。Codex PR #98 P2）
+		local folder = char:FindFirstChild(FOLDER_NAME)
+		local headModel = folder and folder:FindFirstChild("Mongkol")
+		if headModel then
+			headModel:Destroy()
+		end
 		return
 	end
 	local st = state[player]
@@ -203,7 +234,7 @@ local function update(player, now)
 		buildHead(folder, char)
 	elseif not head and headModel then
 		if removedByBell then
-			-- ゴング（試合・練習の始まり）や街で外れた: ふわっと外す。はじめの NOTE_TIMES 回だけ、本人の画面に 1 行
+			-- ゴング（試合・練習の始まり）・街・技を出したときに外れた: ふわっと外す。はじめの NOTE_TIMES 回だけ、本人の画面に 1 行
 			liftOff(headModel)
 			if st.notes < MG.NOTE_TIMES then
 				st.notes += 1
@@ -224,6 +255,22 @@ local function update(player, now)
 	end
 end
 
+-- 技を受け付けたとき（SmashCombatService.onAttack）。頭の輪を、その場で外す（当たりの確かめより前）
+local function onAttack(player)
+	if typeof(player) ~= "Instance" then
+		return
+	end
+	local st = state[player]
+	if not st then
+		st = { notes = 0 }
+		state[player] = st
+	end
+	if not st.taken and (player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true) then
+		st.taken = true
+		update(player, os.clock())
+	end
+end
+
 -- コーチの人形（1 人の練習）は、パープラチアットだけ着けている（白）
 local function updateCoach()
 	local char = coachCharacter()
@@ -235,7 +282,7 @@ local function updateCoach()
 	end
 end
 
--- deps.isInMatch(player) → bool・deps.coachCharacter() → Model?（SmashMatchService から）
+-- deps.isInMatch(player) → bool・deps.coachCharacter() → Model?（SmashMatchService から）・deps.onAttack(fn)（SmashCombatService.onAttack）
 function MongkolService.init(deps)
 	if not MG or MG.ENABLED ~= true then
 		return
@@ -243,6 +290,14 @@ function MongkolService.init(deps)
 	if deps then
 		isInMatch = deps.isInMatch or isInMatch
 		coachCharacter = deps.coachCharacter or coachCharacter
+		if deps.onAttack then
+			deps.onAttack(function(player)
+				local ok, err = pcall(onAttack, player)
+				if not ok then
+					warn("[MongkolService] " .. tostring(err))
+				end
+			end)
+		end
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		state[player] = nil

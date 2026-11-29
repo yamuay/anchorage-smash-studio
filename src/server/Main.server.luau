@@ -69,6 +69,7 @@ require(script.Parent.RallyService).init() -- P2-RALLY-001。百道の浜のラ�
 require(script.Parent.MongkolService).init({ -- P2-MONGKOL-001。準備 OK で頭にモンコン・うでにパープラチアット。試合が始まると頭の輪だけ外れる（見た目だけ）
 	isInMatch = SmashMatchService.isInMatch,
 	coachCharacter = SmashMatchService.coachCharacter,
+	onAttack = SmashCombatService.onAttack,
 })
 
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)

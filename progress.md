@@ -11,7 +11,8 @@
 - **変更ファイル**: `src/server/MongkolService.luau`（新規・見回り 0.2 秒ごと・見た目だけ）・`src/shared/Config.luau`（`SMASH.MONGKOL`）・`src/server/Main.server.luau`（配線）・`src/server/SmashMatchService.luau`（`coachCharacter()` を足しただけ）・`src/server/GymArena.luau`（台の目印を輪の形に）・`src/shared/LoadoutTypes.luau`（「マウスピース」）・`src/server/GearService.luau`（注だけ）・`docs/SPEC.md` FR-2C.22・`feature_list.json`・`docs/DESIGN.md`。
 - **Grok の講評を受けて変えたこと**: うでの輪の色を「グローブの色」から決まった赤に（ゲームの色が本物の意味に見えるため）。
 - **人間が Studio Play で見る 5 項目**: (1) モンコン台で準備 OK → 頭に白と赤の輪・両うでに赤い輪。(2) 2 人の試合／1 人の練習の始まりで、頭の輪だけがふわっと上がって消え、少しあと 1 行が出る（3 回まで）。(3) 試合中（リングアウト後も）うでの輪がある・終わると外れる。(4) 街でモンコンを着けると 1.5 秒で頭の輪が外れる・街を出ると全部外れる。(5) ロッカーに「マウスピース」・台の上に輪の目印・スマホで重くない。
-- **PASS**: `rojo build`・`luau-compile`（変えた 7 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
+- **Codex の指摘（PR #97・#98）で直したこと**: (a) 見回りの間に「準備 OK → すぐ試合」になると頭の輪が一度も出なかった → 着けた姿を 0.5 秒見せてから外す（試合の途中の着け直しでは見せない）。(b) 街で着けてすぐ技を出すと、モンコンを着けたまま戦えた → 技を受け付けた時（`SmashCombatService.onAttack`・当たりの確かめより前）に頭の輪を外し、準備をやめるまで着けない。(c) たおれたとき頭の輪が体と床へ落ちる → すぐ消す。
+- **PASS**: `rojo build`・`luau-compile`（変えた 8 ファイル）・`check-luau-brackets.py`・`check-kids-kanji.py`。
 - **NOT RUN**: Studio MCP（PC の Studio はほかのスレッドが使用中）・Local Server 2〜4 人・スマホ実機。
 
 ## TOWN-009 宝満山（岩はだ・しげみ・山道・札。place r235）— Claude 2026-11-29
