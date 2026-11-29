@@ -88,4 +88,4 @@ Vault 詳細: `obsidian/…/アンカレ・スマブラ/要件_設計/51_パン�
 - **構え**: 技のあと `STANCE_HOLD`（1.2 秒）だけ構えを続ける（`stance` は全身・`stanceMove` は歩いているとき用で胸から上だけ）。技より弱い優先度で下に流しておき、技が終わると構えが見える。礼・ガッツポーズなどのときは止める。
 - **歩きながらのパンチ**: 足の動き（`jabLegs` など 4 個）を別にし、動いているときは出さない。キックは今までどおり全身。
 - **戻りのなめらかさ**: キーの 3 つ目が `"S"` なら `CubicV2`・`InOut`。打つところは同じ速さ（`"L"`）。
-- **作り直す手順**: `python scripts/combat_motion_poses.py` → `python scripts/gen-animation-models.py` → オーナーの承認のあとアップロード → `ANIMATION_IDS` を差し替える。**差し替えるまで、公開環境でも Studio でも、技 9 種は前の素材で動く**（`ANIMATION_IDS` が優先のため）。足の動きと構えは ID が無いので、公開環境では出ず、Studio の中だけ出る。
+- **作り直す手順**: `python scripts/combat_motion_poses.py` → `python scripts/gen-animation-models.py` → オーナーの承認のあとアップロード → `ANIMATION_IDS` を差し替える。2026-11-29 に 15 個をアップロードし（審査はすべて Approved）、ID を差し替えた。前の技 9 種の ID は `ANIMATION_IDS` の各行に書いてある。
