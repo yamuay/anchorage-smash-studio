@@ -175,13 +175,20 @@ local function momochiSeaside(K, parent)
 	end
 end
 
--- TOWN-009 太宰府: 参道の店の当たり（店の本体の箱・高さ 3.2。店先の台は高さ 0.95 でジャンプで乗れる）。場所と向きは TownPropsLayout.json の dazaifu（gen_props.py）。
--- 部品の局所: 前 = -z・本体 x -2.5〜2.5・z -1.6〜2.25・店先の台 x -2〜2・z -2.2〜-1.6。くり返し部品を出さない設定・メッシュを使わないときは作らない（見た目が無いので）
+-- TOWN-009 太宰府: 参道の店の当たり（1 けんに箱 1 つ・高さ 3.2・店先の台とひさし（高さ 3.0）までふくむ。台に乗ると頭がひさしにめりこむので、乗れないようにした）。
+-- 場所と向きは TownPropsLayout.json の dazaifu（gen_props.py）。部品の局所: 前 = -z・x -2.5〜2.5・z -2.3〜2.25。
+-- くり返し部品を出さない設定・メッシュを使わないときは作らない（見えない壁だけが残らないように）
 local function dazaifuShops(K, parent)
 	local P = Config.FUKUOKA_TOWN.PROPS
 	local on = K.meshMode == true and P and P.ENABLED == true and table.find(P.AREAS or {}, "dazaifu") ~= nil
 	local rows = on and PropsLayout.dazaifu or nil
 	if type(rows) ~= "table" then
+		if not K.meshMode then -- メッシュを使わない街では、今までどおり参道の両わきに木を植える
+			K.tree(parent, 9, 160, "plum")
+			K.tree(parent, 31, 160, "white")
+			K.tree(parent, 8, 168, "white")
+			K.tree(parent, 32, 168, "plum")
+		end
 		return
 	end
 	for _, row in ipairs(rows) do
@@ -189,11 +196,9 @@ local function dazaifuShops(K, parent)
 		if string.find(kind, "^shop_") then
 			local r = math.rad(yaw)
 			local fx, fz = math.sin(r), -math.cos(r) -- 前（参道の側）の向き
-			-- 本体の中心は局所 z = 0.325（-1.6〜2.25）。前の向きの逆へずらす
-			local bx, bz = x - fx * 0.325, z - fz * 0.325
-			K.box(parent, "Shop_Body", bx - 2.5, bx + 2.5, 0, 3.2, bz - 1.925, bz + 1.925, WOOD, { yaw = yaw })
-			local cx, cz = x + fx * 1.9, z + fz * 1.9 -- 店先の台（局所 z = -1.9）
-			K.box(parent, "Shop_Counter", cx - 2, cx + 2, 0, 0.95, cz - 0.3, cz + 0.3, WOOD, { yaw = yaw })
+			-- 箱の中心は局所 z = -0.025（-2.3〜2.25）。前の向きへ少しずらす
+			local bx, bz = x + fx * 0.025, z + fz * 0.025
+			K.box(parent, "Shop_Body", bx - 2.5, bx + 2.5, 0, 3.2, bz - 2.275, bz + 2.275, WOOD, { yaw = yaw })
 		end
 	end
 end

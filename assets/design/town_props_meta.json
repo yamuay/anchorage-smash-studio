@@ -104,6 +104,25 @@
    "meshes": [
     "Night_Prop_moon_band"
    ]
+  },
+  "shop_a": {
+   "tris": 294,
+   "meshes": [
+    "Prop_shop_a"
+   ]
+  },
+  "shop_b": {
+   "tris": 294,
+   "meshes": [
+    "Prop_shop_b"
+   ]
+  },
+  "plum": {
+   "tris": 324,
+   "meshes": [
+    "Prop_plum",
+    "Season_Plum_Prop_plum"
+   ]
   }
  }
 }

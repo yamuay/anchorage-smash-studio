@@ -12,9 +12,9 @@
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ASSET_ID = 138005848520271 -- v6（2026-11-26・TOWN-009 百道: 曲がったヤシ・夜の海の月の光の帯を足した）。v5: 109489671397442（TOWN-009 大濠: 柳（葉は Season_Willow）・手こぎのボート（長さ 4.5））。v4: 111164533611432（柳の葉がもみじの色で秋に赤くなった・ボートが小さい。使わない）。v3: 135931484102943（TOWN-009 中洲: 屋台 2 種・川ぞいの手すり・夜の川面の灯りのすじ）。v2: 116694381262400（木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
+local ASSET_ID = 102710129966954 -- v7（2026-11-29・TOWN-009 太宰府: 参道の店 2 種・梅の木を足した）。v6: 138005848520271（TOWN-009 百道: 曲がったヤシ・夜の海の月の光の帯）。v5: 109489671397442（TOWN-009 大濠: 柳（葉は Season_Willow）・手こぎのボート（長さ 4.5））。v4: 111164533611432（柳の葉がもみじの色で秋に赤くなった・ボートが小さい。使わない）。v3: 135931484102943（TOWN-009 中洲: 屋台 2 種・川ぞいの手すり・夜の川面の灯りのすじ）。v2: 116694381262400（木の葉を頭より上に上げた）。v1: 88634142467144（木 3 種・自販機・自転車・バス停・ガードレール・マンホール）
 local ATLAS_ID = "rbxassetid://88562027510943" -- 街の質感の画像（頂点カラー × 画像。部品は白い所を指すので、色は頂点カラーのまま）
-local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band" }
+local KINDS = { "tree_a", "tree_b", "tree_c", "vending", "bicycle", "busstop", "guardrail", "manhole", "yatai_a", "yatai_b", "rail_river", "river_glow", "willow", "boat_row", "palm_b", "moon_band", "shop_a", "shop_b", "plum" }
 -- TOWN-009 中洲: 夜の灯りの部品（Night_*。WorldClockService が夕方と夜だけ光らせる・昼は見えない）のうち、色を変える物（属性 NightColor）。
 -- 無い物は、街の窓の灯りと同じ色（Config.WORLD_CLOCK.PHASES の NIGHT_WINDOWS）
 local NIGHT_COLORS = {
