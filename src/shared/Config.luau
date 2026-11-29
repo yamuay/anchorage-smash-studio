@@ -446,6 +446,22 @@ Config.FUKUOKA_TOWN = {
 		FOAM = { 245, 250, 255 },
 		TEXT = { sign = "ときどき 波が来るよ！" },
 	},
+	-- TOWN-011: 街の乗り物（オーナー 2026-11-29「車や西鉄バス、西鉄大牟田線やJR線が常に動いているように。空港も飛行機が常に発着陸するように」）。
+	-- 道すじは src/shared/TownTrafficLayout.json（scripts/gen-town-traffic.py が作って確かめる）。サーバーは高架・駅・空港のさくだけを作り、
+	-- 乗り物はクライアントだけが動かす（Workspace:GetServerTimeNow() で全員ほぼ同じ所・通信なし・当たりなし＝人とぶつからない）。
+	-- 実在の会社の名前・ロゴ・マークは入れない（色と形で「それっぽく」）。
+	TRAFFIC = {
+		ENABLED = true, -- false で高架もさくも乗り物も作らない（前と同じ）
+		-- 今の見た目のメッシュ（Blender）には、道に止まっている車と、滑走路のまん中の飛行機が焼きこんである。
+		-- true のあいだは、それとかさならない道すじ（when = always・parked）だけを走らせ、飛行機は滑走路の手前だけで止まって向きを変える。
+		-- Blender（assets/blender/build_fukuoka_town.py の TRAFFIC_MOVES）から書き出し直して Studio に入れ直したら false にする（全部の道と滑走路ぜんぶを使う）
+		PARKED_IN_MESH = true,
+		RATE = 30, -- 乗り物を動かす回数（1 秒に・スマホの重さを考えて画面のこま数より少なく）
+		STOP_AHEAD = 4, -- 車とバスの前（この studs 以内）に人がいたら、その道の車がみんな止まって待つ（ひかない）
+		NIGHT = { from = 18, to = 6 }, -- この時刻（Lighting.ClockTime）のあいだ、電車とバスの窓に明かり
+		CAR_COLORS = { { 220, 80, 70 }, { 70, 130, 200 }, { 250, 250, 250 }, { 240, 190, 70 }, { 90, 170, 120 }, { 60, 62, 70 }, { 230, 120, 160 } },
+		PLANE_TAILS = { { 60, 124, 204 }, { 214, 70, 60 } }, -- 飛行機のしっぽの色（2 機）。会社のマークは入れない
+	},
 	STREET = {
 		ENABLED = true,
 		OUTS = 3, -- この回数ふっとばされたら外れる（オーナーの指示「3 回」）
@@ -470,6 +486,8 @@ Config.FUKUOKA_TOWN = {
 		homanMiddle = "なかほど", -- 石段のとちゅう（5 段目）の札
 		station = "博多駅",
 		airport = "空港",
+		tenjinStation = "天神駅", -- TOWN-011: 高架の電車の駅の名前の板
+		dazaifuStation = "だざいふ駅",
 		market = "魚市場",
 		ramen = "ラーメン",
 		-- TOWN-009 中洲: 川ぞいの屋台ののれん（ふつうの食べ物の名前だけ・店の名前なし）

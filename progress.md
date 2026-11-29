@@ -22,6 +22,17 @@
 - **残っていること**: 練習の始まりは、自分がモンコン台のそば（リングの外・画面の右下）にいるので、歩き出すまでパンチ・キックのボタンのうしろになる（前から同じ）。
 - **人間がスマホ実機で見る 5 項目**: (1) 練習でリングと 2 人がよく見える (2) パンチ・キック・ハイ・ガード・必殺を押しまちがえない (3) 「メニュー」から全部のボタンが開ける (4) 「練習の設定」が開いて閉じる (5) リングに入る・出るときの画角の変わり方で酔わない
 
+## TOWN-011 街の乗り物（車・路線バス・高架の電車 2 路線・空港の飛行機）— Claude 2026-11-29
+
+> オーナー 2026-11-29 20:57 JST「車や西鉄バス、西鉄大牟田線やJR線が常に動いているようにしてください。空港も飛行機が常に発着陸するようにして。」。ブランチ `claude/town-traffic`・PR #107。
+
+- **しくみ**: 道すじと時刻表は `src/shared/TownTrafficLayout.json`（`scripts/gen-town-traffic.py` が作る。`--check` を CI に追加）。サーバーの `TownTraffic` は高架・駅・空港のさくだけ。乗り物はクライアントの `TownTraffic` が `GetServerTimeNow()` で動かす（通信なし・当たりなし・部品 144 個・1 秒に 30 回 BulkMoveTo）。車とバスは前に人がいると止まる。滑走路のさくの中の自分の体はさくの外へ。
+- **今の見た目のメッシュ**には駐車中の車と滑走路の飛行機が焼きこんである → `TRAFFIC.PARKED_IN_MESH = true` のあいだは、かさならない道すじ（when = always・parked）と滑走路の手前だけ。Blender の `TRAFFIC_MOVES` で書き出し直し、アップロードして Studio に入れたら false（アップロードはオーナーの OK 待ち）。
+- **変更ファイル**: `src/server/TownTraffic.luau`（新）・`src/client/TownTraffic.luau`（新）・`src/shared/TownTrafficLayout.json`（新）・`scripts/gen-town-traffic.py`（新）・`FukuokaTown.luau`・`FukuokaAreas.luau`・`Main.client.luau`・`Config.luau`（`FUKUOKA_TOWN.TRAFFIC`・駅の名前）・`assets/blender/build_fukuoka_town.py`・`ci.yml`・`feature_list.json`。
+- **人間が Studio Play で見る 5 項目**: (1) 広場の先の大通りと天神の大通りで車とバスが左側を走る (2) 車の前に立つと止まり、どくと動く (3) JR 風（博多の海ぞい）と西鉄風（天神駅 → だざいふ駅）の電車が駅で止まって行き来する (4) 飛行機が着地 → 向きを変える → 飛び立つ、をくり返す（かたむきがなめらか） (5) スマホ表示で乗り物がボタンにかくれすぎない
+- **PASS（Studio の 1 人 Play・オーナーのアカウント・本番の保存先・承認済み）**: 52ee7ca でエラーなし・部品 144・左側通行・夜に窓が光る・車が人の前で止まる（6 台・3.3 studs 手前）・さくの外へ出す（5 か所）。飛行機のかたむきのガクガク・離陸の急な機首上げ・尾翼の向きを直し（707208f）、見直しで 0.2 秒の変化 最大 3.4°（かたむき）・1.9°（機首）。スマホ表示（Galaxy A06・iPhone 16 横・#106 の新しいボタン）で平均 60 コマ/秒（PC の性能）。
+- **NOT RUN**: スマホ実機・2 人以上・clear モードの Play。
+
 ## P2-MONGKOL-001 修正: 頭の輪が髪にかくれる・うでの輪が板に見える — Claude 2026-11-29
 
 > b8cbaf2 の Play 確認で見つけた見た目の問題。オーナー 2026-11-29「すべておすすめで進めてください。」。ブランチ `claude/project-thread-2cnwm1`。

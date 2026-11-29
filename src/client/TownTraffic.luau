@@ -1,0 +1,452 @@
+-- TOWN-011: 街の乗り物（車・バス・高架の電車・飛行機）を動かす（クライアントだけ・通信なし）。
+-- 道すじと時刻表は src/shared/TownTrafficLayout.json（scripts/gen-town-traffic.py が作って確かめる）。
+-- サーバーは Workspace の属性 TrafficOrigin（街の基準点）と TrafficMode（"parked" / "clear"）を書くだけ。
+-- 位置は Workspace:GetServerTimeNow() で決まるので、だれの画面でもだいたい同じ所を走る。
+-- 乗り物は当たりなし（CanCollide・CanQuery・CanTouch なし）＝人を押したり、ふっとばしたりしない。
+-- 車とバスは、前に人（だれか）が立っていると、その道の車がみんな止まって待つ（ひかない・見た目だけ。自分の画面の中だけの待ち時間）。
+-- 空港: 滑走路のさくの中に入ってしまった自分の体は、さくの外へ出す（ふっとばされて入ったときなど）。
+-- スマホ: 部品は少なく（車 4・バス 6・電車 1 両 4〜6・飛行機 7）、1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。ロッカーなど街の外の画面では消す。
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+
+local ClientState = require(script.Parent.ClientState)
+
+local TT = Config.FUKUOKA_TOWN.TRAFFIC
+
+local TownTraffic = {}
+
+local player = Players.LocalPlayer
+local Layout = nil
+local folder: Folder? = nil
+local origin: Vector3? = nil
+local roads = {}
+local rails = {}
+local planes = {}
+local allParts: { BasePart } = {}
+local allCFrames: { CFrame } = {}
+local windows: { BasePart } = {}
+local nightOn: boolean? = nil
+
+local ROAD_Y = 0.1 -- 道の板の上
+local GLASS_DAY = Color3.fromRGB(58, 70, 86)
+local GLASS_NIGHT = Color3.fromRGB(255, 226, 160)
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+-- 街の座標 → Roblox の位置（TownKit の K.w と同じ）
+local function W(x: number, y: number, z: number): Vector3
+	local o = origin :: Vector3
+	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
+end
+
+-- 乗り物 1 台＝部品と、乗り物の向き（-Z が前・Y が上）から見た部品の位置
+local function newRig()
+	return { parts = {}, offsets = {}, cf = CFrame.new() }
+end
+
+local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Locked = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = (o and o.mat) or Enum.Material.SmoothPlastic
+	p.Color = color
+	p.Size = size
+	if o and o.shape then
+		p.Shape = o.shape
+	end
+	if o and o.window then
+		table.insert(windows, p)
+	end
+	p.CFrame = CFrame.new(0, -500, 0)
+	p.Parent = folder
+	table.insert(rig.parts, p)
+	table.insert(rig.offsets, offset)
+	return p
+end
+
+local CYL_Z = CFrame.Angles(0, math.pi / 2, 0) -- 円柱（X が軸）を前後（Z）に向ける
+
+-- 車（長さ 2.6・はば 1.4。Blender の駐車中の車と同じ大きさ）
+local function makeCar(color: Color3)
+	local r = newRig()
+	r.len, r.wid = 2.6, 1.4
+	addPart(r, Vector3.new(1.4, 0.55, 2.6), CFrame.new(0, 0.5, 0), color)
+	addPart(r, Vector3.new(1.26, 0.5, 1.4), CFrame.new(0, 1.0, 0.15), color:Lerp(Color3.new(1, 1, 1), 0.25))
+	addPart(r, Vector3.new(1.46, 0.5, 0.5), CFrame.new(0, 0.3, -0.85), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
+	addPart(r, Vector3.new(1.46, 0.5, 0.5), CFrame.new(0, 0.3, 0.85), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
+	return r
+end
+
+-- 路線バス（白に近い車体・赤い帯・こい色の窓。実在の会社のマークや字は入れない）
+local function makeBus()
+	local r = newRig()
+	r.len, r.wid = 4.4, 1.7
+	addPart(r, Vector3.new(1.7, 1.55, 4.4), CFrame.new(0, 1.15, 0), Color3.fromRGB(246, 242, 230))
+	addPart(r, Vector3.new(1.74, 0.24, 4.44), CFrame.new(0, 0.72, 0), Color3.fromRGB(204, 36, 44))
+	addPart(r, Vector3.new(1.74, 0.5, 4.2), CFrame.new(0, 1.5, 0.05), GLASS_DAY, { window = true })
+	addPart(r, Vector3.new(1.5, 0.14, 4.0), CFrame.new(0, 1.98, 0.1), Color3.fromRGB(226, 226, 222))
+	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, -1.45), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
+	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, 1.45), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
+	return r
+end
+
+-- 電車 1 両。look = "jr"（銀色に赤い前の顔）/ "nishitetsu"（銀色に紺と赤の帯）。front / back = 先頭・最後の顔をつけるか
+local function makeTrainCar(rail, look: string, front: boolean, back: boolean)
+	local r = newRig()
+	local L, Wd, H = rail.carLen, rail.carW, rail.carH
+	r.len, r.wid = L, Wd
+	local silver = Color3.fromRGB(206, 210, 216)
+	addPart(r, Vector3.new(Wd, H - 0.35, L), CFrame.new(0, 0.25 + (H - 0.35) / 2, 0), silver, { mat = Enum.Material.Metal })
+	addPart(r, Vector3.new(Wd + 0.04, 0.6, L - 0.6), CFrame.new(0, H * 0.66, 0), GLASS_DAY, { window = true })
+	addPart(r, Vector3.new(Wd - 0.3, 0.2, L - 0.2), CFrame.new(0, H - 0.05, 0), Color3.fromRGB(150, 154, 160))
+	if look == "jr" then
+		addPart(r, Vector3.new(Wd + 0.06, 0.22, L + 0.02), CFrame.new(0, H * 0.36, 0), Color3.fromRGB(206, 40, 44))
+		local faceColor = Color3.fromRGB(214, 38, 42)
+		for _, e in ipairs({ { front, -1 }, { back, 1 } }) do
+			if e[1] then
+				addPart(r, Vector3.new(Wd + 0.06, H - 0.4, 0.3), CFrame.new(0, 0.25 + (H - 0.4) / 2, e[2] * (L / 2 - 0.1)), faceColor)
+			end
+		end
+	else
+		addPart(r, Vector3.new(Wd + 0.06, 0.2, L + 0.02), CFrame.new(0, H * 0.46, 0), Color3.fromRGB(34, 52, 120))
+		addPart(r, Vector3.new(Wd + 0.06, 0.12, L + 0.02), CFrame.new(0, H * 0.34, 0), Color3.fromRGB(206, 40, 44))
+		for _, e in ipairs({ { front, -1 }, { back, 1 } }) do
+			if e[1] then
+				addPart(r, Vector3.new(Wd - 0.2, 0.8, 0.12), CFrame.new(0, H * 0.66, e[2] * (L / 2 + 0.02)), Color3.fromRGB(30, 34, 42))
+			end
+		end
+	end
+	return r
+end
+
+-- 飛行機（長さ 20・つばさのはば 18）。しっぽの色だけ 2 機でちがう（会社のマークなし）
+local function makePlane(plane, tail: Color3)
+	local r = newRig()
+	local L, S = plane.len, plane.span
+	local white = Color3.fromRGB(250, 250, 250)
+	addPart(r, Vector3.new(L - 2.6, 2.4, 2.4), CYL_Z, white, { shape = Enum.PartType.Cylinder })
+	addPart(r, Vector3.new(2.4, 2.4, 2.4), CFrame.new(0, 0, -(L / 2 - 1.3)), white, { shape = Enum.PartType.Ball })
+	addPart(r, Vector3.new(S, 0.3, 3.6), CFrame.new(0, -0.4, 0.4), Color3.fromRGB(240, 242, 246))
+	addPart(r, Vector3.new(7.2, 0.22, 2.0), CFrame.new(0, 0.5, L / 2 - 1.4), Color3.fromRGB(240, 242, 246))
+	addPart(r, Vector3.new(0.28, 3.2, 2.8), CFrame.new(0, 2.4, L / 2 - 1.6) * CFrame.Angles(math.rad(18), 0, 0), tail) -- 上の辺がしっぽのほうへたおれる
+	for _, x in ipairs({ -4.2, 4.2 }) do
+		addPart(r, Vector3.new(2.6, 1.0, 1.0), CFrame.new(x, -1.0, -0.6) * CYL_Z, Color3.fromRGB(196, 200, 208), { shape = Enum.PartType.Cylinder })
+	end
+	return r
+end
+
+-- 折れ線（街の座標）を Roblox の座標の表にする。closed = 1 周する道
+local function makeLine(pts, closed: boolean)
+	local xs, zs, cum = {}, {}, { 0 }
+	for i, p in ipairs(pts) do
+		local v = W(p[1], 0, p[2])
+		xs[i], zs[i] = v.X, v.Z
+	end
+	if closed then
+		table.insert(xs, xs[1])
+		table.insert(zs, zs[1])
+	end
+	for i = 2, #xs do
+		local dx, dz = xs[i] - xs[i - 1], zs[i] - zs[i - 1]
+		cum[i] = cum[i - 1] + math.sqrt(dx * dx + dz * dz)
+	end
+	return { xs = xs, zs = zs, cum = cum, length = cum[#cum], closed = closed }
+end
+
+-- 線の上の距離 s の点（X, Z）
+local function pointAt(line, s: number): (number, number)
+	local cum = line.cum
+	if line.closed then
+		s %= line.length
+	else
+		s = math.clamp(s, 0, line.length)
+	end
+	local lo, hi = 1, #cum
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if cum[mid] <= s then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local seg = cum[hi] - cum[lo]
+	local t = seg > 0 and (s - cum[lo]) / seg or 0
+	return line.xs[lo] + (line.xs[hi] - line.xs[lo]) * t, line.zs[lo] + (line.zs[hi] - line.zs[lo]) * t
+end
+
+-- 前のはし・後ろのはしの点から、乗り物のまん中と向き（曲がり角でもなめらか）
+local function placeBetween(line, sFront: number, sBack: number, y: number): CFrame
+	local fx, fz = pointAt(line, sFront)
+	local bx, bz = pointAt(line, sBack)
+	local mid = Vector3.new((fx + bx) / 2, y, (fz + bz) / 2)
+	local dir = Vector3.new(fx - bx, 0, fz - bz)
+	if dir.Magnitude < 1e-4 then
+		return CFrame.new(mid)
+	end
+	return CFrame.lookAt(mid, mid + dir)
+end
+
+local function clearAll()
+	if folder then
+		folder:Destroy()
+	end
+	folder = nil
+	roads, rails, planes, allParts, allCFrames, windows = {}, {}, {}, {}, {}, {}
+	nightOn = nil
+end
+
+local function build()
+	clearAll()
+	local f = Instance.new("Folder")
+	f.Name = "TownTrafficLocal"
+	folder = f
+	local mode = Workspace:GetAttribute("TrafficMode")
+	local colors = TT.CAR_COLORS
+	local colorIndex = 0
+	for _, road in ipairs(Layout.roads) do
+		if road.when == "always" or road.when == mode then
+			local line = makeLine(road.loop, true)
+			local item = { line = line, speed = road.speed, vehicles = {}, delay = 0, blocked = false }
+			local n = #road.vehicles
+			for i, kind in ipairs(road.vehicles) do
+				local rig
+				if kind == "bus" then
+					rig = makeBus()
+				else
+					colorIndex += 1
+					rig = makeCar(rgb(colors[(colorIndex - 1) % #colors + 1]))
+				end
+				rig.offset = line.length * (i - 1) / n
+				table.insert(item.vehicles, rig)
+			end
+			table.insert(roads, item)
+		end
+	end
+	for _, rail in ipairs(Layout.rails) do
+		for _, tr in ipairs(rail.tracks) do
+			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {} }
+			for k = 1, rail.cars do
+				table.insert(item.cars, makeTrainCar(rail, rail.look, k == 1, k == rail.cars))
+			end
+			table.insert(rails, item)
+		end
+	end
+	local ap = Layout.airport
+	local pm = ap.modes[mode] or ap.modes.clear
+	for i, phase in ipairs(pm.phases) do
+		local tail = TT.PLANE_TAILS[(i - 1) % #TT.PLANE_TAILS + 1]
+		table.insert(planes, { rig = makePlane(ap.plane, rgb(tail)), phase = phase, mode = pm })
+	end
+	f.Parent = Workspace
+end
+
+-- 1 台ぶんの部品の位置を、まとめて動かす表に入れる
+local function push(rig, cf: CFrame)
+	rig.cf = cf
+	for i, p in ipairs(rig.parts) do
+		table.insert(allParts, p)
+		table.insert(allCFrames, cf * rig.offsets[i])
+	end
+end
+
+local function lerpSample(samples, dt: number, period: number, t: number)
+	local n = #samples
+	t %= period
+	local k = math.floor(t / dt)
+	local u = t / dt - k
+	local a = samples[k % n + 1]
+	local b = samples[(k + 1) % n + 1]
+	return a, b, u
+end
+
+local function update(now: number)
+	table.clear(allParts)
+	table.clear(allCFrames)
+	-- 車とバス
+	for _, road in ipairs(roads) do
+		local base = (now - road.delay) * road.speed
+		for _, rig in ipairs(road.vehicles) do
+			local s = base + rig.offset
+			local half = rig.len * 0.4
+			push(rig, placeBetween(road.line, s + half, s - half, (origin :: Vector3).Y + ROAD_Y))
+		end
+	end
+	-- 電車（前のはしの位置 p の時刻表から、1 両ずつ）
+	for _, item in ipairs(rails) do
+		local tr, rail = item.track, item.rail
+		local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase)
+		local p = a + (b - a) * u
+		local y = (origin :: Vector3).Y + rail.deckTop + 0.12
+		for k, rig in ipairs(item.cars) do
+			local front = p - (k - 1) * (rail.carLen + rail.gap)
+			push(rig, placeBetween(item.line, front, front - rail.carLen, y))
+		end
+	end
+	-- 飛行機（1 周の表から。y は地面からの胴体のまん中の高さ）
+	for _, pl in ipairs(planes) do
+		local m = pl.mode
+		local a, b, u = lerpSample(m.samples, m.dt, m.period, now + pl.phase)
+		local pos = W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7, a[3] + (b[3] - a[3]) * u)
+		local fwd = Vector3.new(a[4] + (b[4] - a[4]) * u, a[5] + (b[5] - a[5]) * u, -(a[6] + (b[6] - a[6]) * u))
+		local roll = a[7] + (b[7] - a[7]) * u
+		if fwd.Magnitude < 1e-4 then
+			fwd = Vector3.new(1, 0, 0)
+		end
+		push(pl.rig, CFrame.lookAt(pos, pos + fwd) * CFrame.Angles(0, 0, math.rad(roll)))
+	end
+	Workspace:BulkMoveTo(allParts, allCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- 車とバスの前に人がいるか（だれの体でも。自分の画面の中だけで決める）
+local function checkBlocked()
+	local roots = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			table.insert(roots, hrp.Position)
+		end
+	end
+	local ahead = TT.STOP_AHEAD or 4
+	for _, road in ipairs(roads) do
+		local blocked = false
+		for _, rig in ipairs(road.vehicles) do
+			for _, pos in ipairs(roots) do
+				local rel = rig.cf:PointToObjectSpace(pos)
+				local fwd = -rel.Z
+				if fwd > -rig.len / 2 - 0.5 and fwd < rig.len / 2 + ahead and math.abs(rel.X) < rig.wid / 2 + 1.4 and math.abs(rel.Y) < 6 then
+					blocked = true
+					break
+				end
+			end
+			if blocked then
+				break
+			end
+		end
+		road.blocked = blocked
+	end
+end
+
+-- 夜は電車とバスの窓に明かり
+local function applyNight()
+	local NIGHT = TT.NIGHT or { from = 18, to = 6 }
+	local h = Lighting.ClockTime
+	local on = h >= NIGHT.from or h < NIGHT.to
+	if on == nightOn then
+		return
+	end
+	nightOn = on
+	for _, p in ipairs(windows) do
+		p.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		p.Color = on and GLASS_NIGHT or GLASS_DAY
+	end
+end
+
+-- 滑走路のさくの中に入ってしまった自分の体を、近いほうのさくの外へ出す
+local function rescueFromRunway()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not (hrp and hrp:IsA("BasePart") and humanoid) or humanoid.Health <= 0 then
+		return
+	end
+	local o = origin :: Vector3
+	local x, z = hrp.Position.X - o.X, o.Z - hrp.Position.Z
+	local f = Layout.airport.fence
+	if x <= f.x0 or x >= f.x1 or z <= f.z0 or z >= f.z1 or hrp.Position.Y > o.Y + 14 then
+		return
+	end
+	local options = {
+		{ f.z1 - z, x, f.z1 + 3 }, -- 南（ターミナルの前）
+		{ z - f.z0, x, f.z0 - 3 }, -- 北
+		{ f.x1 - x, f.x1 + 3, z }, -- 陸のはし
+	}
+	table.sort(options, function(p, q)
+		return p[1] < q[1]
+	end)
+	local best = options[1]
+	char:PivotTo(CFrame.new(W(best[2], 3.5, best[3])) * (hrp.CFrame - hrp.CFrame.Position))
+end
+
+function TownTraffic.init()
+	if not TT or TT.ENABLED ~= true then
+		return
+	end
+	local ok, layout = pcall(function()
+		return require(Shared:WaitForChild("TownTrafficLayout", 10))
+	end)
+	if not ok or type(layout) ~= "table" then
+		warn("[TownTraffic] TownTrafficLayout を読めない。乗り物は出さない")
+		return
+	end
+	Layout = layout
+	local function refresh()
+		local o = Workspace:GetAttribute("TrafficOrigin")
+		if typeof(o) == "Vector3" then
+			origin = o
+			build()
+		else
+			origin = nil
+			clearAll()
+		end
+	end
+	Workspace:GetAttributeChangedSignal("TrafficOrigin"):Connect(refresh)
+	Workspace:GetAttributeChangedSignal("TrafficMode"):Connect(refresh)
+	refresh()
+
+	local rate = 1 / math.max(5, TT.RATE or 30)
+	local acc, blockAcc, slowAcc = 0, 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		if not folder or not origin then
+			return
+		end
+		local inTown = ClientState.mode == "lobby"
+		if not inTown then
+			if folder.Parent then
+				folder.Parent = nil
+			end
+			return
+		elseif not folder.Parent then
+			folder.Parent = Workspace
+		end
+		-- 止まっている道は、待ち時間をふやす（＝その道の車がみんなその場で止まる）
+		for _, road in ipairs(roads) do
+			if road.blocked then
+				road.delay += dt
+			end
+		end
+		blockAcc += dt
+		if blockAcc >= 0.1 then
+			blockAcc = 0
+			checkBlocked()
+		end
+		slowAcc += dt
+		if slowAcc >= 0.5 then
+			slowAcc = 0
+			rescueFromRunway()
+			applyNight()
+		end
+		acc += dt
+		if acc >= rate then
+			acc = 0
+			update(Workspace:GetServerTimeNow())
+		end
+	end)
+end
+
+return TownTraffic
