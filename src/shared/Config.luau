@@ -152,8 +152,9 @@ Config.SHOW_MOVES = {
 	-- つづけて出すときの、次の技までの間（秒）。技の強さの区分ごと（動きの長さより少し長く）
 	STEP_GAP = { jab = 0.36, frontKick = 0.62, smashKick = 0.95 },
 	-- P1-MOTION-004: 見せるだけの動き（あいさつ・よろこび）。id は CombatMotionConfig.SHOWS にあるものだけ
-	EXTRA = { "bow", "guts", "clap" },
+	EXTRA = { "bow", "guts", "clap", "wai", "waikru" }, -- P2-WAIKRU-001: ワイ・ワイクルーを足した
 	EXTRA_LOCK = 1.2, -- 秒。見せるだけの動きのあいだは、次を受け付けない（動きの長さ）
+	EXTRA_LOCKS = { wai = 1.4, waikru = 6.2 }, -- P2-WAIKRU-001: 長い動きは、その長さのあいだ次を受け付けない
 	-- P2-WAZA-001: 当てたことのある技の目印（ボタンの名前の前に付ける。色だけに頼らない）。使える・使えないは分けない
 	mark = "★",
 	hint_default = "★は試合で当てた技",
@@ -174,6 +175,8 @@ Config.SHOW_MOVES = {
 		bow = "礼：始めと終わりのあいさつ",
 		guts = "ガッツポーズ：やったね！のポーズ",
 		clap = "はくしゅ：ナイス！を送ろう",
+		wai = "ワイ：タイのあいさつ。むねの前で両手を合わせる",
+		waikru = "ワイクルー：試合の前に、先生と家族に感謝するおどり（ゲームの形は、かんたんにしたもの）",
 	},
 	INTERVAL = 0.8, -- 秒。これより短い間隔の連打は捨てる（サーバー・クライアントとも）
 	-- P2-COMBO-001: コンビノート（見せる技パネルの「コンビ」のページ）。当てたことのあるコンビだけ出す。
@@ -532,6 +535,8 @@ Config.INTL = {
 		bow = "Rei (bow)",
 		guts = "Guts pose",
 		clap = "Hakushu (clap)",
+		wai = "Wai (Thai greeting)",
+		waikru = "Wai Kru (pre-fight thanks)",
 	},
 	-- 地区の id → かけ声のローマ字と意味（TownDistricts の id と同じ）
 	CALLS = {
