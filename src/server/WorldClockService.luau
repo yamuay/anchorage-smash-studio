@@ -102,6 +102,9 @@ local function applyNightMeshes(phase, root)
 	local n = 0
 	for _, d in ipairs(visual:GetDescendants()) do
 		if d:IsA("BasePart") and string.find(d.Name, "^Night_") then
+			if d:GetAttribute("Smashed") == true then
+				continue -- TOWN-015: 吹っ飛んで消えている建物の窓は光らせない（もどるとき TownSmashService が今の見え方に合わせる）
+			end
 			d.CastShadow = false
 			if color then
 				d.Material = Enum.Material.Neon

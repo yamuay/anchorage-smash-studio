@@ -60,48 +60,102 @@ ROOFS = [(120, 130, 146), (190, 96, 84), (96, 140, 120), (150, 150, 156), (84, 1
 OLD_ROOFS = [(74, 72, 78), (92, 84, 80)]
 
 
-# TOWN-015: 街のモンコンで吹っ飛ばせる建物（src/shared/TownSmashLayout.json・scripts/gen-town-smash.py が書く）。
-# この一覧の建物は、エリアのメッシュに入れず、1 けんずつ別のメッシュ（Brk_<id>）にして town_breakables.fbx に書き出す。
-# Roblox では、吹っ飛んだ建物のメッシュだけを消す（TownSmashService）。False にすると前と同じ（エリアのメッシュに入れる）
+# TOWN-015: 街のモンコンで吹っ飛ばせる建物。オーナー 2026-11-30「建物は 10 発で吹っ飛ぶ」→「神社仏閣以外はパンチ・キックで吹っ飛ばせるように」。
+# 吹っ飛ばせる建物は、エリアのメッシュに入れず、1 けんずつ別のメッシュにする（Roblox では、吹っ飛んだ建物のメッシュだけを消す・TownSmashService）:
+#   Brk_<id>（頂点カラー × 街の質感の画像・town_breakables.fbx）・Brk_<id>_Glass（ガラス）・Night_Brk_<id>（夜の窓の灯り。WorldClockService が Night_* として光らせる）
+#   Brk_<id>_Lm / _Lk（色を画像に焼いた目立つ物・BakedAcc / KawaraAcc・town_breakablesbaked.fbx）
+# 書き方: with brk("id", m, g, "名前") as (m, g): ... の中で描いた物が、その建物になる（同じ id なら何回に分けてもよい・博多駅など）。
+# run() が src/shared/TownSmashLayout.json（id・名前・足もとの四角・高さ）を書く。神社・お寺・鳥居・浮見堂・アーケード・高架・山はこわれない（brk で囲まない）。
+# False にすると前と同じ（全部エリアのメッシュに入れる・JSON は書かない）
 BREAKABLES_SPLIT = True
-BRK_LAYOUT = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownSmashLayout.json")), encoding="utf-8"))
-BRK_KEY = {(b["name"], round(b["x"], 3), round(b["z"], 3)): b["id"] for b in BRK_LAYOUT["buildings"]}
-BREAK_ACCS = None  # run() が入れる（id → Acc）
+BRK = None  # run() が入れる（id → { accs: {クラス: Acc}, glass, night, label }）
+BRK_ORDER = []
+SMASH_LAYOUT = os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownSmashLayout.json"))
+# ふつうの建物（fukuoka_town_layout.csv）の id: 名前の頭の字 ＋ その名前の何行目か（PLATEAU で外した行も数える）
+FILL_PREFIX = {"HakataBldg": "hb", "HakataHouse": "hh", "WestHouse": "wh", "DazaifuHouse": "dh"}
+FILL_ID = {}
+_fill_count = {}
+for _r in LAYOUT:
+    if _r["name"] in FILL_PREFIX:
+        _fill_count[_r["name"]] = _fill_count.get(_r["name"], 0) + 1
+        FILL_ID[(_r["name"], _r["x"], _r["z"])] = "%s%02d" % (FILL_PREFIX[_r["name"]], _fill_count[_r["name"]])
 
 
-def breakable_acc(m, r):
-    """この行が吹っ飛ばせる建物なら、その建物だけのメッシュの入れ物（エリアのメッシュと同じ足もとの高さ・陰の設定）"""
-    if not BREAKABLES_SPLIT or BREAK_ACCS is None:
+class brk:
+    """with brk(id, m, g, label) as (m2, g2): の中で m2・g2 に描いた物と、夜の窓（NIGHT_ACC）が、その建物だけのメッシュになる"""
+
+    def __init__(self, bid, m, g=None, label=None):
+        self.bid, self.m, self.g, self.label = bid, m, g, label
+        self.on = False
+
+    def __enter__(self):
+        global NIGHT_ACC
+        if not BREAKABLES_SPLIT or BRK is None:
+            return self.m, (self.g if self.g is not None else self.m)
+        self.on = True
+        e = BRK.get(self.bid)
+        if e is None:
+            e = {"accs": {}, "glass": Acc("Brk_" + self.bid + "_Glass"), "night": Acc("Night_Brk_" + self.bid), "label": self.label or self.bid}
+            e["night"].ao = False
+            BRK[self.bid] = e
+            BRK_ORDER.append(self.bid)
+        cls = type(self.m)
+        acc = e["accs"].get(cls)
+        if acc is None:
+            suffix = "_Lk" if cls is KawaraAcc else ("_Lm" if issubclass(cls, BakedAcc) else "")
+            acc = cls("Brk_" + self.bid + suffix)
+            e["accs"][cls] = acc
+        acc.base, acc.ao = self.m.base, self.m.ao
+        if self.g is not None:
+            e["glass"].base, e["glass"].ao = self.g.base, self.g.ao
+        self.prev_night = NIGHT_ACC
+        if NIGHT_ACC is not None:
+            NIGHT_ACC = e["night"]
+        return acc, (e["glass"] if self.g is not None else acc)
+
+    def __exit__(self, *exc):
+        global NIGHT_ACC
+        if self.on:
+            NIGHT_ACC = self.prev_night
+        return False
+
+
+def brk_bounds(e):
+    """建物の足もとの四角と高さ（街の座標）。ガラスも入れる・夜の窓は入れない"""
+    xs, ys, zs = [], [], []
+    for acc in list(e["accs"].values()) + [e["glass"]]:
+        for (v, f, col, smooth, uvs) in acc.chunks:
+            for p in v:
+                xs.append(p[0])
+                ys.append(p[1])
+                zs.append(p[2])
+    if not xs:
         return None
-    bid = BRK_KEY.get((r["name"], round(r["x"], 3), round(r["z"], 3)))
-    if bid is None:
-        return None
-    acc = BREAK_ACCS.get(bid)
-    if acc is None:
-        acc = Acc("Brk_" + bid)
-        BREAK_ACCS[bid] = acc
-    acc.base, acc.ao = m.base, m.ao
-    return acc
+    return {"x0": round(min(xs), 2), "x1": round(max(xs), 2), "z0": round(min(zs), 2), "z1": round(max(zs), 2),
+            "y0": round(min(ys), 2), "y1": round(max(ys), 2)}
 
 
 def fill_buildings(m, g, area, suffix, kind="building", real=True):
     """ふつうの建物を並べる。real = True（TOWN-003）: 質感つき（ビルは building_real・家は壁と瓦に質感）"""
-    area_m = m
+    area_m, area_g = m, g
     for i, r in enumerate(rows(area, suffix)):
-        m = area_m
         if in_plateau(r["x"], r["z"], max(r["sx"], r["sz"]) / 2):
             continue  # TOWN-003: PLATEAU の範囲にかかる建物は置かない（Luau の fill と同じ）
-        m = breakable_acc(area_m, r) or area_m  # TOWN-015
-        if kind == "building" and r["sy"] >= 4.6:
-            if real:
-                building_real(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], kind=("apartment", "office", "stone")[i % 3], seed=i)
-            else:
-                building(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, glass=g)
-        elif kind == "old":
-            house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=OLD_ROOFS[i % 2], seed=i, old=True, real=real)
-        else:
-            house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, real=real)
+        with brk(FILL_ID[(r["name"], r["x"], r["z"])], area_m, area_g, "家" if kind != "building" else "ビル") as (m, g):  # TOWN-015
+            _fill_one(m, g, r, i, kind, real)
         area_m.mark()
+
+
+def _fill_one(m, g, r, i, kind, real):
+    if kind == "building" and r["sy"] >= 4.6:
+        if real:
+            building_real(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], kind=("apartment", "office", "stone")[i % 3], seed=i)
+        else:
+            building(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, glass=g)
+    elif kind == "old":
+        house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=OLD_ROOFS[i % 2], seed=i, old=True, real=real)
+    else:
+        house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, real=real)
 
 
 # ---- TOWN-007 段階 4: 目立つ物（質感の画像つき・別のメッシュ） -------------------------------------------
@@ -982,19 +1036,24 @@ def build_ground(m, g):
 # ---- 扉の前の広場（長浜） -------------------------------------------------------------------------------
 def build_plaza(m, g):
     # 港の赤いタワー: TOWN-007 段階 4 から、質感の画像つきの別メッシュ（LANDMARK_ACC・lm_tower）。展望台のガラスの輪は、窓の絵にかえた
-    lm_tower(LANDMARK_ACC, -32, 12)
+    with brk("tower", LANDMARK_ACC, None, "港のタワー") as (_lm, _):  # TOWN-015
+        lm_tower(_lm, -32, 12)
     # 魚の市場（青い屋根・木箱・たる）
-    box(m, 21, 35, 0, 4, 6, 14, (240, 240, 236))
-    box(m, 20.9, 35.1, 0, 0.9, 5.9, 14.1, (150, 170, 190))
-    gable(m, 28, 10, 4, 15.6, 9.6, 2.2, (70, 130, 200), ridge="x", wall=(240, 240, 236))
-    for i, x in enumerate((23, 26, 30, 33)):
-        box(m, x - 1.0, x + 1.0, 0.6, 3.0, 14.0, 14.06, (60, 80, 100) if i % 2 else (96, 132, 172))
-    for (x, z) in ((19.5, 8), (19.5, 10.2), (37, 12), (36.6, 9.8)):
-        cbox(m, x, z, 1.5, 1.5, 0, 1.0, (190, 150, 110), top=(120, 180, 220))
-    cyl(m, 37.2, 7, 0, 1.3, 0.6, (120, 86, 60), seg=10)
+    _m0, _g0 = m, g
+    with brk("market", m, g, "魚市場") as (m, g):  # TOWN-015
+        box(m, 21, 35, 0, 4, 6, 14, (240, 240, 236))
+        box(m, 20.9, 35.1, 0, 0.9, 5.9, 14.1, (150, 170, 190))
+        gable(m, 28, 10, 4, 15.6, 9.6, 2.2, (70, 130, 200), ridge="x", wall=(240, 240, 236))
+        for i, x in enumerate((23, 26, 30, 33)):
+            box(m, x - 1.0, x + 1.0, 0.6, 3.0, 14.0, 14.06, (60, 80, 100) if i % 2 else (96, 132, 172))
+        for (x, z) in ((19.5, 8), (19.5, 10.2), (37, 12), (36.6, 9.8)):
+            cbox(m, x, z, 1.5, 1.5, 0, 1.0, (190, 150, 110), top=(120, 180, 220))
+        cyl(m, 37.2, 7, 0, 1.3, 0.6, (120, 86, 60), seg=10)
+    m, g = _m0, _g0
     m.mark()
-    for x in (-24, -17, -10):
-        lm_yatai(LANDMARK_ACC, x, 25)  # TOWN-007 段階 4: 広場の屋台も、質感の画像つきの別メッシュへ（中洲の屋台は今までどおり yatai）
+    for yi, x in enumerate((-24, -17, -10)):
+        with brk("yatai%d" % (yi + 1), LANDMARK_ACC, None, "広場の屋台") as (_lm, _):  # TOWN-015
+            lm_yatai(_lm, x, 25)  # TOWN-007 段階 4: 広場の屋台も、質感の画像つきの別メッシュへ（中洲の屋台は今までどおり yatai）
     tree(m, -38, 24, "round", seed=1)
     tree(m, 38, 22, "round", seed=2)
     tree(m, 8, 27, "round", 0.9, seed=3)
@@ -1169,30 +1228,36 @@ def tenjin_solaria(m, b):
     m.mark()
 
 
-def build_tenjin_layout(m):
+def build_tenjin_layout(area_m):
     for i, b in enumerate(TENJIN["buildings"]):
-        k = b["kind"]
-        if k == "one":
-            tenjin_one(m, b)
-        elif k == "tbc":
-            tenjin_tbc(m, b)
-        elif k == "dgc":
-            tenjin_dgc(m, b)
-        elif k == "brickcross":
-            tenjin_brickcross(m, b)
-        elif k == "depart":
-            tenjin_depart(m, b)
-        elif k == "solaria":
-            tenjin_solaria(m, b)
-        else:
-            cx, cz = (b["x0"] + b["x1"]) / 2, (b["z0"] + b["z1"]) / 2
-            building_real(m, cx, cz, b["x1"] - b["x0"], b["z1"] - b["z0"], b["h"], tuple(b["col"]),
-                          kind={"glass": "office", "office": "office", "stone": "stone"}.get(k, "apartment"), seed=i)
-            m.mark()
+        with brk("tl_" + b["id"], area_m, None, "ビル") as (m, _g):  # TOWN-015
+            _tenjin_one(m, b, i)
+    m = area_m
     # 大名ガーデンシティの 2 つの塔のまわりの広場（しき石）
     m.ao = False
     tplane(m, 44, 61, 110, 121, 0.05, "paving", 3)
     m.ao = True
+
+
+def _tenjin_one(m, b, i):
+    k = b["kind"]
+    if k == "one":
+        tenjin_one(m, b)
+    elif k == "tbc":
+        tenjin_tbc(m, b)
+    elif k == "dgc":
+        tenjin_dgc(m, b)
+    elif k == "brickcross":
+        tenjin_brickcross(m, b)
+    elif k == "depart":
+        tenjin_depart(m, b)
+    elif k == "solaria":
+        tenjin_solaria(m, b)
+    else:
+        cx, cz = (b["x0"] + b["x1"]) / 2, (b["z0"] + b["z1"]) / 2
+        building_real(m, cx, cz, b["x1"] - b["x0"], b["z1"] - b["z0"], b["h"], tuple(b["col"]),
+                      kind={"glass": "office", "office": "office", "stone": "stone"}.get(k, "apartment"), seed=i)
+        m.mark()
 
 
 def _plateau_facade(b, i):
@@ -1275,44 +1340,57 @@ def _night_windows(a, bb, da, db, out, seed):
             NIGHT_ACC.poly(pts, shade((255, 255, 255), k), out)
 
 
-def build_plateau_buildings(m, data=None):
+def build_plateau_buildings(m, data=None, prefix="tj", station=None):
     """TOWN-003: 天神の建物（国土交通省 PLATEAU 福岡市 2024 年度の形と高さ・LOD2 は屋根や段の形まで）。
-    壁は縦の四角ならます目に分けて質感を貼り、そうでない面と屋根は 1 枚を引きのばす"""
+    壁は縦の四角ならます目に分けて質感を貼り、そうでない面と屋根は 1 枚を引きのばす。
+    TOWN-015: 1 けんずつ吹っ飛ばせる建物（id = prefix ＋ 番号。station の点 (x, z) をふくむ建物は "station" ＝博多駅）"""
+    area_m = m
     for i, b in enumerate((data or PLATEAU)["buildings"]):
-        tile, cw, ch, col = _plateau_facade(b, i)
-        for kind, q in b["surfaces"]:
-            pts = [tuple(p) for p in q]
-            if len(pts) < 3:
-                continue
-            if kind == "ground":
-                continue  # 地面の面は見えない
-            cx = sum(p[0] for p in pts) / len(pts)
-            cz = sum(p[2] for p in pts) / len(pts)
-            nrm = _plateau_out(pts)
-            if kind == "roof":
-                uv = _fit_uv(pts, "rooftop")
-                if uv:
-                    m.poly(pts, (226, 226, 224), nrm if nrm and nrm[1] > 0 else (0, 1, 0), uv=uv)
-                continue
-            # 壁: 外向きは面の頂点の順から（求められないときだけ、建物の中心から面の中心へ）
-            out = (nrm[0], 0, nrm[2]) if nrm and abs(nrm[0]) + abs(nrm[2]) > 1e-9 else (cx - b.get("_cx", cx), 0, cz - b.get("_cz", cz))
-            ys = [p[1] for p in pts]
-            if len(pts) == 4 and max(ys) - min(ys) > 0.3:
-                lo = sorted(pts, key=lambda p: p[1])[:2]
-                hi = sorted(pts, key=lambda p: p[1])[2:]
-                if abs(lo[0][1] - lo[1][1]) < 0.05 and abs(hi[0][1] - hi[1][1]) < 0.05:
-                    a, bb = lo
-                    # 上の 2 点を、下の 2 点と同じ側の順にそろえる
-                    d0 = (hi[0][0] - a[0]) ** 2 + (hi[0][2] - a[2]) ** 2
-                    d1 = (hi[1][0] - a[0]) ** 2 + (hi[1][2] - a[2]) ** 2
-                    da, db = (hi[0], hi[1]) if d0 <= d1 else (hi[1], hi[0])
-                    tquad(m, a, bb, db, da, tile, cw, ch, col, out)
-                    _night_windows(a, bb, da, db, out, i * 7919 + int(cx * 13) + int(cz * 31))
-                    continue
-            uv = _fit_uv(pts, tile)
+        bid, label = "%s%03d" % (prefix, i + 1), "ビル"
+        if station is not None:
+            xs = [p[0] for _, q in b["surfaces"] for p in q]
+            zs = [p[2] for _, q in b["surfaces"] for p in q]
+            if min(xs) <= station[0] <= max(xs) and min(zs) <= station[1] <= max(zs):
+                bid, label = "station", "博多駅"
+        with brk(bid, area_m, None, label) as (m, _g):
+            _plateau_one(m, b, i)
+
+
+def _plateau_one(m, b, i):
+    tile, cw, ch, col = _plateau_facade(b, i)
+    for kind, q in b["surfaces"]:
+        pts = [tuple(p) for p in q]
+        if len(pts) < 3:
+            continue
+        if kind == "ground":
+            continue  # 地面の面は見えない
+        cx = sum(p[0] for p in pts) / len(pts)
+        cz = sum(p[2] for p in pts) / len(pts)
+        nrm = _plateau_out(pts)
+        if kind == "roof":
+            uv = _fit_uv(pts, "rooftop")
             if uv:
-                m.poly(pts, col, out, uv=uv)
-        m.mark()
+                m.poly(pts, (226, 226, 224), nrm if nrm and nrm[1] > 0 else (0, 1, 0), uv=uv)
+            continue
+        # 壁: 外向きは面の頂点の順から（求められないときだけ、建物の中心から面の中心へ）
+        out = (nrm[0], 0, nrm[2]) if nrm and abs(nrm[0]) + abs(nrm[2]) > 1e-9 else (cx - b.get("_cx", cx), 0, cz - b.get("_cz", cz))
+        ys = [p[1] for p in pts]
+        if len(pts) == 4 and max(ys) - min(ys) > 0.3:
+            lo = sorted(pts, key=lambda p: p[1])[:2]
+            hi = sorted(pts, key=lambda p: p[1])[2:]
+            if abs(lo[0][1] - lo[1][1]) < 0.05 and abs(hi[0][1] - hi[1][1]) < 0.05:
+                a, bb = lo
+                # 上の 2 点を、下の 2 点と同じ側の順にそろえる
+                d0 = (hi[0][0] - a[0]) ** 2 + (hi[0][2] - a[2]) ** 2
+                d1 = (hi[1][0] - a[0]) ** 2 + (hi[1][2] - a[2]) ** 2
+                da, db = (hi[0], hi[1]) if d0 <= d1 else (hi[1], hi[0])
+                tquad(m, a, bb, db, da, tile, cw, ch, col, out)
+                _night_windows(a, bb, da, db, out, i * 7919 + int(cx * 13) + int(cz * 31))
+                continue
+        uv = _fit_uv(pts, tile)
+        if uv:
+            m.poly(pts, col, out, uv=uv)
+    m.mark()
 
 
 def _plateau_centers():
@@ -1438,28 +1516,32 @@ def build_hakata(m, g):
     lm_kazariyama(YAMAKASA_ACC, -98, 78)
     lm_kakiyama(YAMAKASA_ACC, -98, 70)
     # 駅と駅前（TOWN-003: 国土交通省 PLATEAU の実物の形と高さ・博多口の広場とビル）。駅ビルの西の面（博多口）に大きな時計
-    build_plateau_buildings(m, PLATEAU_HAKATA)
-    st = TOWN_PLATEAU["hakata"]["station"]
-    fx, zc, yc = st["x"], st["z"], st["h"] * 0.62
-    for (r, x0, x1, c) in ((2.7, fx, fx + 0.35, (60, 62, 74)), (2.45, fx + 0.35, fx + 0.42, (252, 252, 248))):
-        ring = [(zc + r * math.cos(2 * math.pi * i / 24), yc + r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
-        m.ao = False
-        m.poly([(x1, y, z) for (z, y) in ring], c, (1, 0, 0))
-        for i in range(24):
-            a_, b_ = ring[i], ring[(i + 1) % 24]
-            m.poly([(x0, a_[1], a_[0]), (x0, b_[1], b_[0]), (x1, b_[1], b_[0]), (x1, a_[1], a_[0])], c, (0, a_[1] - yc, a_[0] - zc), True)
-    for i in range(12):
-        a_ = 2 * math.pi * i / 12
-        z_, y_ = zc + 2.1 * math.sin(a_), yc + 2.1 * math.cos(a_)
-        m.poly([(fx + 0.44, y_ - 0.12, z_ - 0.12), (fx + 0.44, y_ - 0.12, z_ + 0.12), (fx + 0.44, y_ + 0.12, z_ + 0.12), (fx + 0.44, y_ + 0.12, z_ - 0.12)], (40, 40, 50), (1, 0, 0))
-    m.poly([(fx + 0.45, yc - 0.1, zc - 0.15), (fx + 0.45, yc - 0.1, zc + 0.15), (fx + 0.45, yc + 1.5, zc + 0.15), (fx + 0.45, yc + 1.5, zc - 0.15)], (40, 40, 50), (1, 0, 0))
-    m.poly([(fx + 0.45, yc - 0.15, zc), (fx + 0.45, yc + 0.15, zc), (fx + 0.45, yc + 0.15, zc + 1.9), (fx + 0.45, yc - 0.15, zc + 1.9)], (40, 40, 50), (1, 0, 0))
-    m.ao = True
+    build_plateau_buildings(m, PLATEAU_HAKATA, "hk", (TOWN_PLATEAU["hakata"]["station"]["x"], TOWN_PLATEAU["hakata"]["station"]["z"]))  # TOWN-015
+    _m0, _g0 = m, g
+    with brk("station", m, g, "博多駅") as (m, g):  # TOWN-015: 駅の時計（駅ビルは PLATEAU の建物の 1 つ・同じ id）
+        st = TOWN_PLATEAU["hakata"]["station"]
+        fx, zc, yc = st["x"], st["z"], st["h"] * 0.62
+        for (r, x0, x1, c) in ((2.7, fx, fx + 0.35, (60, 62, 74)), (2.45, fx + 0.35, fx + 0.42, (252, 252, 248))):
+            ring = [(zc + r * math.cos(2 * math.pi * i / 24), yc + r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
+            m.ao = False
+            m.poly([(x1, y, z) for (z, y) in ring], c, (1, 0, 0))
+            for i in range(24):
+                a_, b_ = ring[i], ring[(i + 1) % 24]
+                m.poly([(x0, a_[1], a_[0]), (x0, b_[1], b_[0]), (x1, b_[1], b_[0]), (x1, a_[1], a_[0])], c, (0, a_[1] - yc, a_[0] - zc), True)
+        for i in range(12):
+            a_ = 2 * math.pi * i / 12
+            z_, y_ = zc + 2.1 * math.sin(a_), yc + 2.1 * math.cos(a_)
+            m.poly([(fx + 0.44, y_ - 0.12, z_ - 0.12), (fx + 0.44, y_ - 0.12, z_ + 0.12), (fx + 0.44, y_ + 0.12, z_ + 0.12), (fx + 0.44, y_ + 0.12, z_ - 0.12)], (40, 40, 50), (1, 0, 0))
+        m.poly([(fx + 0.45, yc - 0.1, zc - 0.15), (fx + 0.45, yc - 0.1, zc + 0.15), (fx + 0.45, yc + 1.5, zc + 0.15), (fx + 0.45, yc + 1.5, zc - 0.15)], (40, 40, 50), (1, 0, 0))
+        m.poly([(fx + 0.45, yc - 0.15, zc), (fx + 0.45, yc + 0.15, zc), (fx + 0.45, yc + 0.15, zc + 1.9), (fx + 0.45, yc - 0.15, zc + 1.9)], (40, 40, 50), (1, 0, 0))
+        m.ao = True
+    m, g = _m0, _g0
     m.mark()
     # TOWN-007 段階 4（7 つ目）: 駅の正面の 1 階のガラスとひさし（2 つ目の目立つ物のメッシュ）。時計の下（y 6.6 より下）だけ。
     # ひさしの柱は見た目だけ（当たりなし・太さ 0.44）
-    lm_station_front(LANDMARK2_ACC, fx, 80.0, 133.0)
-    # 高架の線路（柱・架線の柱）と白い新幹線
+    with brk("station", LANDMARK2_ACC, None, "博多駅") as (_lm, _):  # TOWN-015
+        lm_station_front(_lm, fx, 80.0, 133.0)
+    # 高架の線路（柱・架線の柱）。こわれない
     tbox(m, -169, -162, 2.2, 3, 46, 134, "concrete", 6, 0.8, (226, 226, 228), top="concrete", tcw=4, tch=8)
     box(m, -169, -162, 2.15, 2.2, 46, 134, (150, 150, 154), bottom=True)
     for z in range(50, 134, 12):
@@ -1468,23 +1550,7 @@ def build_hakata(m, g):
         rod(m, (-168.6, 6.2, z), (-164.4, 6.2, z), 0.07, (110, 114, 122), seg=4)
     for x in (-166.4, -164.6):
         box(m, x - 0.08, x + 0.08, 3, 3.12, 46, 134, (110, 104, 100))
-    white, blue = (250, 250, 250), (50, 110, 200)
-    box(m, -167.4, -163.6, 3.3, 5.9, 82.5, 105.5, white, bottom=True)
-    for (z0, sgn) in ((82.5, -1), (105.5, 1)):
-        secs = ((0, 1.9, 1.3, 1.3), (1.6, 1.7, 1.15, 1.1), (3.2, 1.3, 0.9, 0.85), (4.6, 0.7, 0.5, 0.45), (5.4, 0.2, 0.15, 0.2))
-        for i in range(len(secs) - 1):
-            a, b = secs[i], secs[i + 1]
-            za, zb = z0 + sgn * a[0], z0 + sgn * b[0]
-            ya0, ya1, yb0, yb1 = 3.3, 3.3 + a[2] * 2, 3.3, 3.3 + b[2] * 2
-            A = [(-165.5 - a[1], ya0, za), (-165.5 + a[1], ya0, za), (-165.5 + a[1], ya1, za), (-165.5 - a[1], ya1, za)]
-            Bq = [(-165.5 - b[1], yb0, zb), (-165.5 + b[1], yb0, zb), (-165.5 + b[1], yb1, zb), (-165.5 - b[1], yb1, zb)]
-            outs = ((0, -1, 0), (1, 0.2, 0), (0, 1, 0.3 * sgn), (-1, 0.2, 0))
-            for k in range(4):
-                m.poly([A[k], A[(k + 1) % 4], Bq[(k + 1) % 4], Bq[k]], white, outs[k], True)
-            if i == len(secs) - 2:
-                m.poly(Bq, white, (0, 0, sgn))
-    box(m, -167.44, -163.56, 4.0, 4.35, 82.5, 105.5, blue)
-    windows(g, -167.4, -163.6, 83, 105, 4.5, 5.4, col=(60, 80, 110), floor=0.9, pitch=1.4, win=(0.9, 0.55), faces="xX")
+    # 止まっている白い新幹線は消した（TOWN-011 の走る新幹線と重なるため。2026-11-30）
     m.mark()
     # お祭りの神社（鳥居・社殿・灯ろう・かざり山）
     m.ao = False
@@ -1523,15 +1589,18 @@ def build_hakata(m, g):
     m.ao = False
     plane(m, -140, -112, 58, 63, 0.1, (96, 190, 232))
     m.ao = True
-    for (x0, x1, z0, z1, h, c) in ((-136, -126, 46, 56, 8, (214, 86, 80)), (-126, -114, 47, 55, 6, (240, 150, 150)), (-138, -128, 65, 74, 7, (244, 220, 170)), (-126, -114, 65, 73, 5, (232, 150, 96))):
-        tbox(m, x0, x1, 0, h, z0, z1, "concrete", 3.0, 2.4, c, top="rooftop", tcw=6, tch=6, top_col=shade(c, 0.9))
-        zf = z1 if z1 < 60 else z0  # 運河の側の面
-        cyl(m, (x0 + x1) / 2, zf, 0, h, (x1 - x0) * 0.32, shade(c, 1.06), seg=14, top=shade(c, 0.8))
-        windows(g, x0, x1, z0, z1, 1.0, h - 0.4, col=(250, 240, 200), floor=1.7, pitch=1.7, win=(0.9, 0.9), faces="xX" + ("z" if z1 < 60 else "Z"))
-        for k in range(3):
-            y = 1.9 + k * 1.7
-            if y < h - 0.5:
-                box(m, x0 - 0.3, x1 + 0.3, y, y + 0.14, zf - (0.9 if z1 >= 60 else -0.0), zf + (0.9 if z1 < 60 else 0.0), (250, 250, 250))
+    for ci, (x0, x1, z0, z1, h, c) in enumerate(((-136, -126, 46, 56, 8, (214, 86, 80)), (-126, -114, 47, 55, 6, (240, 150, 150)), (-138, -128, 65, 74, 7, (244, 220, 170)), (-126, -114, 65, 73, 5, (232, 150, 96)))):
+        _m0, _g0 = m, g
+        with brk("canal%d" % (ci + 1), m, g, "運河のまちの建物") as (m, g):  # TOWN-015
+            tbox(m, x0, x1, 0, h, z0, z1, "concrete", 3.0, 2.4, c, top="rooftop", tcw=6, tch=6, top_col=shade(c, 0.9))
+            zf = z1 if z1 < 60 else z0  # 運河の側の面
+            cyl(m, (x0 + x1) / 2, zf, 0, h, (x1 - x0) * 0.32, shade(c, 1.06), seg=14, top=shade(c, 0.8))
+            windows(g, x0, x1, z0, z1, 1.0, h - 0.4, col=(250, 240, 200), floor=1.7, pitch=1.7, win=(0.9, 0.9), faces="xX" + ("z" if z1 < 60 else "Z"))
+            for k in range(3):
+                y = 1.9 + k * 1.7
+                if y < h - 0.5:
+                    box(m, x0 - 0.3, x1 + 0.3, y, y + 0.14, zf - (0.9 if z1 >= 60 else -0.0), zf + (0.9 if z1 < 60 else 0.0), (250, 250, 250))
+        m, g = _m0, _g0
     box(m, -127.5, -124.5, 0.4, 0.6, 56.5, 64.5, (250, 250, 250), bottom=True)
     for z in (57, 64):
         rod(m, (-127.4, 1.3, z), (-124.6, 1.3, z), 0.08, (250, 250, 250), seg=5)
@@ -1577,24 +1646,30 @@ def build_hakata(m, g):
         plane(m, -160.5, -157, 190.6 + k * 1.7, 191.6 + k * 1.7, 0.1, LINE)
     tplane(m, -150, -108, 202, 212, 0.07, "concrete", 6, (220, 220, 220))
     m.ao = True
-    tbox(m, -150, -112, 0, 5, 212, 222, "glass", 4.0, 5.0, (255, 255, 255), top="rooftop", tcw=6, tch=6)
-    box(g, -150.05, -111.95, 0.8, 4.2, 211.95, 212.0, (120, 170, 210))
-    for k in range(13):
-        box(m, -149.5 + k * 3.1, -149.3 + k * 3.1, 0, 5, 211.9, 212.0, (240, 244, 248))
-    prev = None
-    for i in range(13):
-        t = i / 12
-        zc = 211 + 12 * t
-        y = 5 + 2.2 * math.sin(math.pi * t)
-        if prev:
-            quad = [(-151, prev[1], prev[0]), (-111, prev[1], prev[0]), (-111, y, zc), (-151, y, zc)]
-            m.poly(quad, (250, 250, 250), (0, 1, 0), True)
-            m.poly(quad, (200, 204, 210), (0, -1, 0), True)
-        prev = (zc, y)
-    frustum(m, -104, 216, 0, 12, 1.4, 1.0, (236, 236, 232), seg=10)
-    frustum(g, -104, 216, 12, 14, 1.8, 2.5, (110, 160, 196), seg=10, smooth=False)
-    cyl(m, -104, 216, 14, 14.4, 2.6, (236, 236, 232), seg=10)
-    cyl(m, -104, 216, 14.4, 16, 0.08, (230, 230, 230), seg=4)
+    _m0, _g0 = m, g
+    with brk("terminal", m, g, "空港のターミナル") as (m, g):  # TOWN-015
+        tbox(m, -150, -112, 0, 5, 212, 222, "glass", 4.0, 5.0, (255, 255, 255), top="rooftop", tcw=6, tch=6)
+        box(g, -150.05, -111.95, 0.8, 4.2, 211.95, 212.0, (120, 170, 210))
+        for k in range(13):
+            box(m, -149.5 + k * 3.1, -149.3 + k * 3.1, 0, 5, 211.9, 212.0, (240, 244, 248))
+        prev = None
+        for i in range(13):
+            t = i / 12
+            zc = 211 + 12 * t
+            y = 5 + 2.2 * math.sin(math.pi * t)
+            if prev:
+                quad = [(-151, prev[1], prev[0]), (-111, prev[1], prev[0]), (-111, y, zc), (-151, y, zc)]
+                m.poly(quad, (250, 250, 250), (0, 1, 0), True)
+                m.poly(quad, (200, 204, 210), (0, -1, 0), True)
+            prev = (zc, y)
+    m, g = _m0, _g0
+    _m0, _g0 = m, g
+    with brk("ctower", m, g, "空港の管制塔") as (m, g):  # TOWN-015
+        frustum(m, -104, 216, 0, 12, 1.4, 1.0, (236, 236, 232), seg=10)
+        frustum(g, -104, 216, 12, 14, 1.8, 2.5, (110, 160, 196), seg=10, smooth=False)
+        cyl(m, -104, 216, 14, 14.4, 2.6, (236, 236, 232), seg=10)
+        cyl(m, -104, 216, 14.4, 16, 0.08, (230, 230, 230), seg=4)
+    m, g = _m0, _g0
     # 飛行機（胴体・つばさ・エンジン・尾つばさ）。TOWN-011: TRAFFIC_MOVES = True なら置かない（ゲームの中で 2 機が発着する）
     if not TRAFFIC_MOVES:
         body, y = (252, 252, 252), 2.6
@@ -1627,7 +1702,8 @@ def build_hakata(m, g):
     # TOWN-009 博多 1: 駅前の道の街灯と信号（場所は assets/design/streets_hakata.json）。区切りなしで最後に足す（メッシュの数をふやさない）
     build_street_furniture(m, _streets(PLATEAU_HAKATA))
     # TOWN-009 博多 3: 駅ビルの屋上の庭（実物の駅ビルの屋上にある、花と緑の広場・小さな電車・展望テラスをもとに、自分で簡単な形にした。名前・ロゴなし）
-    station_roof_garden(m)
+    with brk("station", m, g, "博多駅") as (_sm, _):  # TOWN-015: 屋上の庭は駅といっしょに飛ぶ
+        station_roof_garden(_sm)
 
 
 def station_roof_garden(m):
@@ -1694,35 +1770,43 @@ def build_ohori(m, g):
         frustum(m, x, z, 2.2, 2.9, 1.7, 0.05, c, seg=8, smooth=False, bottom=True)
         box(m, x - 1.3, x - 0.5, 0.06, 0.12, z + 0.5, z + 2.1, (250, 250, 250))
     m.mark()
-    build_plateau_buildings(m, PLATEAU_MOMOCHI)  # TOWN-003: 百道のオフィス街（国土交通省 PLATEAU の実物の形と高さ）
+    build_plateau_buildings(m, PLATEAU_MOMOCHI, "mm")  # TOWN-003: 百道のオフィス街（国土交通省 PLATEAU の実物の形と高さ）
     m.mark()
     # 海のタワー（三角柱・鏡のガラス・展望台・アンテナ）
-    box(m, 125, 139, 0, 1.5, 19.5, 32.5, (226, 226, 222))
-    box(m, 127, 137, 1.5, 3.2, 21.5, 30.5, (236, 236, 232))
-    windows(g, 127, 137, 21.5, 30.5, 1.7, 3.0, floor=1.4, pitch=1.3, win=(1.0, 0.9))
+    _m0, _g0 = m, g
+    with brk("seatower", m, g, "海のタワー") as (m, g):  # TOWN-015
+        box(m, 125, 139, 0, 1.5, 19.5, 32.5, (226, 226, 222))
+        box(m, 127, 137, 1.5, 3.2, 21.5, 30.5, (236, 236, 232))
+        windows(g, 127, 137, 21.5, 30.5, 1.7, 3.0, floor=1.4, pitch=1.3, win=(1.0, 0.9))
 
-    def tri(half, depth):
-        return [(132, 26 - depth / 2), (132 + half, 26 + depth / 2), (132 - half, 26 + depth / 2)]
+        def tri(half, depth):
+            return [(132, 26 - depth / 2), (132 + half, 26 + depth / 2), (132 - half, 26 + depth / 2)]
 
-    prism(g, tri(3.2, 6.4), 3.2, 30, (150, 204, 236), top=(120, 150, 180))
-    for y in range(5, 30, 2):
-        prism(m, tri(3.25, 6.5), y - 0.05, y + 0.05, (214, 232, 244))
-    prism(m, tri(3.6, 7.2), 23, 25.6, (96, 150, 196), top=(214, 232, 244))
-    prism(g, tri(3.62, 7.24), 23.6, 25.0, (60, 90, 130))
-    prism(g, tri(2.0, 4.0), 30, 33, (190, 222, 240), top=(214, 232, 244))
-    cyl(m, 132, 26.4, 33, 39, 0.16, (236, 236, 236), seg=6)
-    sphere(m, 132, 39.1, 26.4, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
+        prism(g, tri(3.2, 6.4), 3.2, 30, (150, 204, 236), top=(120, 150, 180))
+        for y in range(5, 30, 2):
+            prism(m, tri(3.25, 6.5), y - 0.05, y + 0.05, (214, 232, 244))
+        prism(m, tri(3.6, 7.2), 23, 25.6, (96, 150, 196), top=(214, 232, 244))
+        prism(g, tri(3.62, 7.24), 23.6, 25.0, (60, 90, 130))
+        prism(g, tri(2.0, 4.0), 30, 33, (190, 222, 240), top=(214, 232, 244))
+        cyl(m, 132, 26.4, 33, 39, 0.16, (236, 236, 236), seg=6)
+        sphere(m, 132, 39.1, 26.4, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
+    m, g = _m0, _g0
     m.mark()
     # ドームと、となりの商業施設（TOWN-014）: 画像つきの 2 つ目の目立つ物のメッシュへ。海のタワーは、鏡のガラス（g）が夜に灯るので、今のまま
-    lm_dome(LANDMARK2_ACC)
-    lm_mall(LANDMARK2_ACC)
+    with brk("dome", LANDMARK2_ACC, None, "ドーム") as (_lm, _):  # TOWN-015
+        lm_dome(_lm)
+    with brk("mall", LANDMARK2_ACC, None, "商業施設") as (_lm, _):  # TOWN-015
+        lm_mall(_lm)
     m.mark()
     # 博物館（白い箱・鏡のガラスの正面・前のひろば）
-    tbox(m, 92, 112, 0, 4.5, 20, 30, "concrete", 4.0, 2.2, (250, 250, 246), top="rooftop", tcw=6, tch=6)
-    box(g, 94, 110, 0.4, 4.0, 19.9, 20.0, (140, 186, 214))
-    for k in range(9):
-        box(m, 94 + k * 2 - 0.06, 94 + k * 2 + 0.06, 0.4, 4.0, 19.84, 19.92, (236, 236, 232))
-    box(m, 91.6, 112.4, 4.5, 5.0, 19.2, 30.4, (250, 250, 246), bottom=True)
+    _m0, _g0 = m, g
+    with brk("museum", m, g, "百道の博物館") as (m, g):  # TOWN-015: 前のひろばの床とふん水は残す
+        tbox(m, 92, 112, 0, 4.5, 20, 30, "concrete", 4.0, 2.2, (250, 250, 246), top="rooftop", tcw=6, tch=6)
+        box(g, 94, 110, 0.4, 4.0, 19.9, 20.0, (140, 186, 214))
+        for k in range(9):
+            box(m, 94 + k * 2 - 0.06, 94 + k * 2 + 0.06, 0.4, 4.0, 19.84, 19.92, (236, 236, 232))
+        box(m, 91.6, 112.4, 4.5, 5.0, 19.2, 30.4, (250, 250, 246), bottom=True)
+    m, g = _m0, _g0
     m.ao = False
     plane(m, 92, 112, 14.5, 20, 0.05, (224, 218, 204))
     m.ao = True
@@ -1798,15 +1882,18 @@ def build_ohori(m, g):
 
     stone_tier(53.4, 70.6, 113.4, 132.6, 0, 3, 0.6, (150, 150, 146))
     stone_tier(56.6, 67.4, 116.6, 129.4, 3, 5, 0.4, (160, 160, 154))
-    box(m, 59, 65, 5, 7.4, 119.5, 126.5, WHITE)
-    box(m, 58.95, 65.05, 5, 5.9, 119.45, 126.55, (60, 58, 62))
-    hip_roof(m, 62, 123, 7.4, 8.4, 9.4, 1.0, DARK, top_w=4.6, top_d=5.6, sag=0.4, lift=0.3, n=3, thick=0.2)
-    box(m, 59.9, 64.1, 8.3, 9.9, 120.4, 125.6, WHITE)
-    windows(m, 59.9, 64.1, 120.4, 125.6, 8.6, 9.6, col=(60, 58, 62), floor=1.0, pitch=1.4, win=(0.6, 0.5))
-    hip_roof(m, 62, 123, 9.9, 6.4, 7.4, 1.7, DARK, top_w=0.3, top_d=3.6, sag=0.45, lift=0.35, n=4, thick=0.2)
-    box(m, 61.8, 62.2, 11.5, 11.85, 121.0, 125.0, DARK)
-    for z in (121.1, 124.9):
-        cbox(m, 62, z, 0.3, 0.4, 11.6, 12.3, GOLD)
+    _m0, _g0 = m, g
+    with brk("yagura", m, g, "お城のやぐら") as (m, g):  # TOWN-015: 石垣（のぼれる段）は残す
+        box(m, 59, 65, 5, 7.4, 119.5, 126.5, WHITE)
+        box(m, 58.95, 65.05, 5, 5.9, 119.45, 126.55, (60, 58, 62))
+        hip_roof(m, 62, 123, 7.4, 8.4, 9.4, 1.0, DARK, top_w=4.6, top_d=5.6, sag=0.4, lift=0.3, n=3, thick=0.2)
+        box(m, 59.9, 64.1, 8.3, 9.9, 120.4, 125.6, WHITE)
+        windows(m, 59.9, 64.1, 120.4, 125.6, 8.6, 9.6, col=(60, 58, 62), floor=1.0, pitch=1.4, win=(0.6, 0.5))
+        hip_roof(m, 62, 123, 9.9, 6.4, 7.4, 1.7, DARK, top_w=0.3, top_d=3.6, sag=0.45, lift=0.35, n=4, thick=0.2)
+        box(m, 61.8, 62.2, 11.5, 11.85, 121.0, 125.0, DARK)
+        for z in (121.1, 124.9):
+            cbox(m, 62, z, 0.3, 0.4, 11.6, 12.3, GOLD)
+    m, g = _m0, _g0
     slab_between(m, (62, 0, 108.5), (62, 3, 114.4), 4, 0.6, (170, 168, 160))
     for k in range(6):
         t = (k + 0.5) / 6
@@ -1939,22 +2026,25 @@ def build_dazaifu(m, g):
     m = m_area
     m.mark()
     # 青いなみの屋根の博物館（ガラスの壁・なみの形の屋根）
-    box(g, -42, -10, 0, 6, 214, 234, (160, 200, 226), top=(190, 196, 204))
-    for k in range(17):
-        box(m, -42 + k * 2 - 0.06, -42 + k * 2 + 0.06, 0, 6, 213.94, 234.06, (236, 240, 244))
-    box(m, -42.1, -9.9, 0, 0.6, 213.9, 234.1, (150, 156, 166))
-    NX, NZ = 16, 8
-    def wave(i, j):
-        x = -45 + 38 * i / NX
-        z = 211.5 + 25 * j / NZ
-        edge = math.sin(math.pi * i / NX) * math.sin(math.pi * j / NZ)
-        y = 6.2 + 2.6 * (edge ** 0.5) + 0.9 * math.sin(i * 0.9) * math.sin(math.pi * j / NZ)
-        return (x, y, z)
-    for i in range(NX):
-        for j in range(NZ):
-            quad = [wave(i, j), wave(i + 1, j), wave(i + 1, j + 1), wave(i, j + 1)]
-            m.poly(quad, (60, 112, 192) if (i + j) % 2 else (70, 124, 204), (0, 1, 0), True)
-            m.poly(quad, (50, 90, 150), (0, -1, 0), True)
+    _m0, _g0 = m, g
+    with brk("dzmuseum", m, g, "太宰府の博物館") as (m, g):  # TOWN-015
+        box(g, -42, -10, 0, 6, 214, 234, (160, 200, 226), top=(190, 196, 204))
+        for k in range(17):
+            box(m, -42 + k * 2 - 0.06, -42 + k * 2 + 0.06, 0, 6, 213.94, 234.06, (236, 240, 244))
+        box(m, -42.1, -9.9, 0, 0.6, 213.9, 234.1, (150, 156, 166))
+        NX, NZ = 16, 8
+        def wave(i, j):
+            x = -45 + 38 * i / NX
+            z = 211.5 + 25 * j / NZ
+            edge = math.sin(math.pi * i / NX) * math.sin(math.pi * j / NZ)
+            y = 6.2 + 2.6 * (edge ** 0.5) + 0.9 * math.sin(i * 0.9) * math.sin(math.pi * j / NZ)
+            return (x, y, z)
+        for i in range(NX):
+            for j in range(NZ):
+                quad = [wave(i, j), wave(i + 1, j), wave(i + 1, j + 1), wave(i, j + 1)]
+                m.poly(quad, (60, 112, 192) if (i + j) % 2 else (70, 124, 204), (0, 1, 0), True)
+                m.poly(quad, (50, 90, 150), (0, -1, 0), True)
+    m, g = _m0, _g0
     m.mark()
     fill_buildings(m, g, "DazaifuHoman", "House", kind="old")
 
@@ -2167,8 +2257,8 @@ def run():
         bpy.data.collections.remove(c)
     report = {}
     # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
-    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC, YAMAKASA_ACC, BREAK_ACCS
-    BREAK_ACCS = {}
+    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC, YAMAKASA_ACC, BRK, BRK_ORDER
+    BRK, BRK_ORDER = {}, []
     LANDMARK_ACC = BakedAcc("Landmark_Plaza")
     YAMAKASA_ACC = BakedAcc("Landmark_Yamakasa")
     LANDMARK2_ACC = KawaraAcc("Landmark_District")
@@ -2225,22 +2315,46 @@ def run():
     marker = emit(mk, coll)
     bpy.data.objects[marker[0][0]].name = "Origin_Marker_Landmarks"
     report["Landmarks"] = made
-    # TOWN-015: 吹っ飛ばせる建物（1 けん 1 メッシュ・色は頂点カラー × 街の質感の画像。エリアのメッシュと同じ材質）
+    # TOWN-015: 吹っ飛ばせる建物（1 けんずつ別のメッシュ）。頂点カラーの物は Breakables、色を画像に焼いた物は BreakablesBaked
     coll = bpy.data.collections.new("TOWN_Breakables")
     scene.collection.children.link(coll)
-    made = []
-    for bid in sorted(BREAK_ACCS):
-        made += emit(BREAK_ACCS[bid], coll)
-    mk = Acc("Origin_Marker")
-    mk.ao = False
-    box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
-    marker = emit(mk, coll)
-    bpy.data.objects[marker[0][0]].name = "Origin_Marker_Breakables"
+    coll2 = bpy.data.collections.new("TOWN_BreakablesBaked")
+    scene.collection.children.link(coll2)
+    made, made2, layout = [], [], []
+    for bid in sorted(BRK_ORDER):
+        e = BRK[bid]
+        bb = brk_bounds(e)
+        if bb is None:
+            continue
+        for cls, acc in e["accs"].items():
+            if issubclass(cls, BakedAcc):
+                got = emit(acc, coll2)
+                for (name, _) in got:
+                    me = bpy.data.objects[name].data
+                    me.materials.clear()
+                    me.materials.append(lm_mat)
+                made2 += got
+            else:
+                made += emit(acc, coll)
+        made += emit(e["glass"], coll) + emit(e["night"], coll)
+        layout.append(dict({"id": bid, "label": e["label"]}, **bb))
+    for (c, area) in ((coll, "Breakables"), (coll2, "BreakablesBaked")):
+        mk = Acc("Origin_Marker")
+        mk.ao = False
+        box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
+        marker = emit(mk, c)
+        bpy.data.objects[marker[0][0]].name = "Origin_Marker_" + area
     report["Breakables"] = made
-    missing = sorted(set(BRK_KEY.values()) - set(BREAK_ACCS))
-    if BREAKABLES_SPLIT and missing:
-        raise RuntimeError("TownSmashLayout.json の建物が街に無い: " + ", ".join(missing))
-    BREAK_ACCS = None
+    report["BreakablesBaked"] = made2
+    if BREAKABLES_SPLIT:
+        with open(SMASH_LAYOUT, "w", encoding="utf-8", newline="\n") as fh:
+            head = json.dumps(
+                "TOWN-015: 街のモンコンで吹っ飛ばせる建物（assets/blender/build_fukuoka_town.py の run() が書く・手で直さない。"
+                "scripts/gen-town-smash.py --check が確かめる）。x0..x1・z0..z1 = 足もとの四角（街の座標）・y0..y1 = 高さ。"
+                "見た目は Brk_<id>（Breakables / BreakablesBaked）と Night_Brk_<id>", ensure_ascii=False)
+            rows = ",\n".join("  " + json.dumps(b, ensure_ascii=False) for b in layout)
+            fh.write('{\n "_comment": %s,\n "buildings": [\n%s\n ]\n}\n' % (head, rows))
+    BRK = None
     LANDMARK_ACC = None
     LANDMARK2_ACC = None
     YAMAKASA_ACC = None
@@ -2277,6 +2391,6 @@ for area, made in REPORT.items():
     print(area, n, made)
 print("TOTAL tris", TOTAL)
 if EXPORT:
-    for (area, _) in AREAS + [("Season", None), ("Night", None), ("Landmarks", None), ("Breakables", None)]:
+    for (area, _) in AREAS + [("Season", None), ("Night", None), ("Landmarks", None), ("Breakables", None), ("BreakablesBaked", None)]:
         p = export(SCENE, area)
         print("exported", p, os.path.getsize(p))

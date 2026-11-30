@@ -515,6 +515,12 @@ Config.FUKUOKA_TOWN = {
 		CLAIM_INTERVAL = 0.2, -- 「当たった」を受け付ける間かく（連打の通信を捨てる）
 		FLASH = { times = 3, period = 0.09 }, -- 建物の点滅（回数・1 回の明るい時間の秒）
 		FLY_SECONDS = 1.6, -- 吹っ飛ぶ動きの長さ（そのあと見えなくなる）
+		-- TOWN-015 v2: メッシュの一覧（TownSmashLayout.json）のほかに、こわせる建物。luau = true は Luau の部品だけでできている物（四角の中の部品を消す）
+		EXTRA_BUILDINGS = {
+			{ id = "seahouse", label = "海の家", luau = true, x0 = 162.3, x1 = 169.7, z0 = -9.6, z1 = -5.2, y0 = 0.45, y1 = 6.8 },
+		},
+		-- くり返し部品（TownProps）のうち、こわせる建物の形（お店・屋台）
+		PROP_BUILDINGS = { shop_a = "お店", shop_b = "お店", yatai_a = "屋台", yatai_b = "屋台" },
 		TEXT = {
 			left = "あと%d回", -- 建物をたたいたとき、上に出る（小 5 までの漢字）
 		},

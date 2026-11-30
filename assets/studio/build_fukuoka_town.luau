@@ -31,7 +31,8 @@ local ASSET_IDS = {
 	-- 戻すとき: この表を「前の版」の番号にして、このスクリプトを流し直す（v3 までは Landmark_Plaza の 1 メッシュだけ）
 	-- TOWN-015: 街のモンコンで吹っ飛ばせる建物（src/shared/TownSmashLayout.json の 34 けん・1 けん 1 メッシュ Brk_<id>_1）。
 	-- この 34 けんは Hakata・OhoriMomochi・DazaifuHoman のメッシュから外してある（3 つも同じ書き出しの版にそろえる）。0 のあいだは読まない
-	Breakables = 83915568319114, -- v1（2026-11-30・TOWN-015・34 メッシュ）
+	Breakables = 0, -- TOWN-015 v2（神社とお寺のほかの建物をぜんぶ 1 けんずつ・頂点カラー・2026-11-30）。前の版: 83915568319114（v1・ふつうの家 34 けん）
+	BreakablesBaked = 0, -- TOWN-015 v2（こわせる建物のうち、色を画像に焼いた目立つ物の部分。Landmarks と同じ画像）
 	Landmarks = 126504833848888, -- v8（2026-11-30・TOWN-014: ドームを作り直し、となりの商業施設を足した。画像は LandmarksV4 といっしょに使う）。v7: 77936704639347（商業施設の西のはしと階段の高さを直す前・使わない）。v6: 115227071110390（画像は LandmarksV3・2026-11-25・飾り山と舁き山を Landmark_Yamakasa に分けた＝Codex P2）。v5: 139931224078297（Landmark_District を足した。駅のひさしを高さ 5.6 に）。v4（ひさし 3.2・使わない）: 94816765806650・v3: 126502557772718・v2: 105619166090847・v1: 75233137926149
 }
 
@@ -43,6 +44,7 @@ local BAKED = {
 	-- v4（2026-11-30・TOWN-014・1024×512。UV の横の割合が変わったので、Landmarks v7 より前のメッシュには使わない）。
 	-- v3（Landmarks v4〜v6 用）: 119786764508209・79608973351249・83701862207547
 	Landmarks = { "rbxassetid://80126162381558", "rbxassetid://139656413772622", "rbxassetid://92740794798803" },
+	BreakablesBaked = { "rbxassetid://80126162381558", "rbxassetid://139656413772622", "rbxassetid://92740794798803" }, -- TOWN-015: Landmarks と同じ画像
 }
 -- エリアの Model に付ける属性（実行時のコードが見る）。HasYamakasa = 飾り山と舁き山がメッシュに入っている
 -- （src/server/TownEvents.luau は、このとき同じ場所にコードの部品を重ねず、当たりと看板だけを作る）
@@ -99,7 +101,9 @@ local function build()
 				p.CanTouch = false
 				p.Color = Color3.new(1, 1, 1) -- 色は頂点カラー
 				p.Material = Enum.Material.SmoothPlastic
-				if TEXTURED[area] then
+				-- TOWN-015: こわせる建物の夜の窓（Night_Brk_<id>）は Night と同じあつかい（画像なし・昼は見せない）
+				local night = area == "Night" or string.find(p.Name, "^Night_") ~= nil
+				if TEXTURED[area] and not night then
 					p.TextureID = ATLAS_ID -- 頂点カラー × 質感の画像（Studio で確認 2026-11-23）
 				end
 				if BAKED[area] and p:IsA("MeshPart") then
@@ -110,19 +114,21 @@ local function build()
 				local glass = string.find(p.Name, "_Glass_") ~= nil
 				-- TOWN-007 段階 3: ガラスと夜の窓のほかは、つやの無い材質（Concrete）にする。SmoothPlastic だと、山や屋根にプラスチックのような
 				-- 白い照り返しが出る（Studio で確認 2026-11-25）。色（頂点カラー × 質感の画像）は変わらない
-				if not glass and area ~= "Night" then
+				if not glass and not night then
 					p.Material = Enum.Material.Concrete
 				end
 				p.Reflectance = glass and 0.18 or 0
-				p.CastShadow = (not glass) and area ~= "Ground" and area ~= "Night"
-				if area == "Night" then
+				p.CastShadow = (not glass) and area ~= "Ground" and not night
+				if night then
 					p.Transparency = 1 -- 昼は見せない（夕方と夜に WorldClockService が見せる）
 				end
 				pcall(function()
 					p.CollisionFidelity = Enum.CollisionFidelity.Box
 				end)
 				pcall(function()
-					p.RenderFidelity = Enum.RenderFidelity.Precise -- まとめた大きなメッシュが、遠くでつぶれないように
+					-- まとめた大きなメッシュが、遠くでつぶれないように。こわせる建物（1 けんずつの小さなメッシュ・数が多い）はスマホの重さを考えて自動
+					local small = area == "Breakables" or area == "BreakablesBaked"
+					p.RenderFidelity = small and Enum.RenderFidelity.Automatic or Enum.RenderFidelity.Precise
 				end)
 				p.Parent = model
 				parts += 1
