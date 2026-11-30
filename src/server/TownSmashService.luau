@@ -360,9 +360,12 @@ local function someoneInside(b): boolean
 		local char = plr.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
-			local rel = hrp.Position - b.center
-			if math.abs(rel.X) < b.hx + margin and math.abs(rel.Z) < b.hz + margin and rel.Y > -4 and hrp.Position.Y < b.top + 4 then
-				return true
+			-- まとめた建物（⑤）は、もとの四角それぞれで見る
+			for _, q in ipairs(b.boxes or { b }) do
+				local rel = hrp.Position - q.center
+				if math.abs(rel.X) < q.hx + margin and math.abs(rel.Z) < q.hz + margin and rel.Y > -4 and hrp.Position.Y < q.top + 4 then
+					return true
+				end
 			end
 		end
 	end
@@ -456,14 +459,17 @@ local function findBuilding(hrp: BasePart, technique: string)
 	local best, bestDist = nil, math.huge
 	for _, b in ipairs(buildingList) do
 		if not b.down then
-			local rel = pos - b.center
-			local cx = math.clamp(rel.X, -b.hx, b.hx)
-			local cz = math.clamp(rel.Z, -b.hz, b.hz)
-			local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
-			local dist = toWall.Magnitude
-			if dist <= reach and dist < bestDist and pos.Y > b.center.Y - 3 and pos.Y < b.top + 3 then
-				if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
-					best, bestDist = b, dist
+			-- まとめた建物（⑤）は、もとの四角それぞれで、とどくかを見る（はみ出した小さな建物の壁の前でも当たる）
+			for _, q in ipairs(b.boxes or { b }) do
+				local rel = pos - q.center
+				local cx = math.clamp(rel.X, -q.hx, q.hx)
+				local cz = math.clamp(rel.Z, -q.hz, q.hz)
+				local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
+				local dist = toWall.Magnitude
+				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 and pos.Y < q.top + 3 then
+					if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
+						best, bestDist = b, dist
+					end
 				end
 			end
 		end
@@ -787,6 +793,8 @@ local function loadBuildings(town: Model)
 		end
 		if host then
 			merged[small] = true
+			host.boxes = host.boxes or { { center = host.center, hx = host.hx, hz = host.hz, top = host.top } }
+			table.insert(host.boxes, { center = small.center, hx = small.hx, hz = small.hz, top = small.top })
 			for _, key in ipairs({ "visuals", "nights", "colliders", "guis" }) do
 				for _, x in ipairs(small[key]) do
 					table.insert(host[key], x)
