@@ -1,11 +1,11 @@
 -- P2-FALL-001: コミカルなふっとび。クライアントだけ・見た目だけ。
 -- サーバーの知らせ "ringoutPop"（リングアウトした場所だけ）を SmashHud が受けて pop を呼ぶ。
 -- だれがリングアウトしたか・名前は来ない・出さない。全員同じ見た目（地区の色は使わない）。
--- 出すもの: リングのすぐ外の床に大きなクッションがぽよんと出て（つぶれて、もどる）、白いけむりがふわっと出て、すけて消える。
+-- 出すもの: リングのすぐ外の床に、白いけむりがふわっと出て消えるだけ。
+-- （前は水色のクッションも出していたが、床で水たまりのように見えて「いらない」とオーナー 2026-11-30 14:11 JST。消した）
 -- 強さ・時間・当たり・ふっとびの向き（S7）・カメラ（S5）は変えない。音は足さない。
 -- 「遊び方」の「光の演出：OFF」（ClientState.lightFx）・ロッカーの画面のときは出さない。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -37,7 +37,7 @@ local function floorBelow(at)
 	end
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = true
-	-- ジャンプ中・上へふっとんでいる最中のリングアウトでも床まで届くよう、下へ長く探す（Codex PR #82 P2「空中にクッションが浮く」）
+	-- ジャンプ中・上へふっとんでいる最中のリングアウトでも床まで届くよう、下へ長く探す（Codex PR #82 P2「空中に浮く」）
 	local result = Workspace:Raycast(at + Vector3.new(0, 2, 0), Vector3.new(0, -F.FLOOR_SEARCH, 0), params)
 	if result then
 		return result.Position
@@ -76,52 +76,6 @@ local function dust(at)
 	end)
 end
 
-local function cushion(floor)
-	local Cu = F.CUSHION
-	local size = Vector3.new(Cu.SIZE[1], Cu.SIZE[2], Cu.SIZE[3])
-	local part = Instance.new("Part")
-	part.Name = "FallCushion"
-	part.Anchored = true
-	part.CanCollide = false -- 見た目だけ（歩くじゃまをしない・当たりを変えない）
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.Fabric
-	part.Color = rgb(Cu.COLOR)
-	part.Size = size
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	local base = floor + Vector3.new(0, 0.02, 0) -- 下の面を床に置く
-	local function placed(height)
-		return CFrame.new(base + Vector3.new(0, height / 2, 0))
-	end
-	part.CFrame = placed(size.Y)
-	local mesh = Instance.new("SpecialMesh") -- ふくらんだ丸いクッションに見せる
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = part
-	part.Parent = Workspace
-
-	-- ぽよん: つぶれて（はやく）→ もどる（はずむ）
-	local low = size.Y * Cu.SQUASH
-	local wide = Vector3.new(size.X * 1.12, low, size.Z * 1.12)
-	local down = TweenService:Create(part, TweenInfo.new(Cu.POP_SECONDS * 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = wide, CFrame = placed(low) })
-	local up = TweenService:Create(part, TweenInfo.new(Cu.POP_SECONDS * 0.7, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Size = size, CFrame = placed(size.Y) })
-	down.Completed:Once(function()
-		if part.Parent then
-			up:Play()
-		end
-	end)
-	down:Play()
-	task.delay(Cu.POP_SECONDS + Cu.STAY_SECONDS, function()
-		if part.Parent then
-			TweenService:Create(part, TweenInfo.new(Cu.FADE_SECONDS), { Transparency = 1 }):Play()
-		end
-	end)
-	task.delay(Cu.POP_SECONDS + Cu.STAY_SECONDS + Cu.FADE_SECONDS + 0.05, function()
-		part:Destroy()
-	end)
-end
-
 -- サーバーの知らせ "ringoutPop"。data = { position = Vector3 }（リングアウトした場所）
 function FallFx.pop(data)
 	if not F.ENABLED or not ClientState.lightFx or ClientState.mode ~= "lobby" then
@@ -135,8 +89,7 @@ function FallFx.pop(data)
 		return
 	end
 	local floor = floorBelow(data.position)
-	cushion(floor)
-	dust(floor + Vector3.new(0, F.CUSHION.SIZE[2], 0))
+	dust(floor + Vector3.new(0, F.DUST_HEIGHT, 0))
 end
 
 return FallFx
