@@ -1,5 +1,6 @@
 {
   "name": "anchorage-smash-studio",
+  "servePlaceIds": [99163873058291],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {

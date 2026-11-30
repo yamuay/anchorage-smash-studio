@@ -3,6 +3,20 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 段階 A の準備と、Rojo が今のゲームのコードを試作の place に入れた件 — Claude 2026-12-01
+
+> 窓の部品（メッシュ 1 つ・画像 4 枚）のアップロードは、オーナーの「両方OK」（08:02 JST）を受けた。ブランチ `claude/project-thread-lk61mr`。**段階 A の計測はまだ始めていない。**
+
+- **起きたこと**: ローカルの `build/real_block.rbxl` を別の Studio で開いたら、Rojo のプラグインが今のゲームのサーバー（ポート 34872）に自動でつながり、`Shared`・`Server`・`Client` が試作の place に入った。計画の P0（今のゲームと分ける）が守れていなかった。**Play も部品の読みこみもする前に気づき、止めた。** つながったまま消すと、PC の元のファイルが消えるおそれがあるので消さず、自分で開いた試作の Studio だけを、保存せずに閉じた。`src/` の中身は変わっておらず（`TownSmashLayout.json` は前からの改行の差だけ）、今のゲームの Studio と Rojo は動いたまま。
+- **直したこと**: (1) `default.project.json` に `servePlaceIds`（今のゲームの place だけ）。(2) 試作のサーバーと読みこみのスクリプトは、PlaceId が 0 でないか、ゲームのコードがあると止まる。(3) 開いたあとに確かめる手順と、ゲームのコードがあれば消さずに閉じる決まり（`experiments/real_block/README.md`）。計画の 6 章も直した。
+- **やったこと**: 窓の部品（`assets/blender/real_block_window.py`・176 三角形・1024px の画像 4 枚）と、試作のプロジェクト（`experiments/real_block/`）・部品の読みこみ（`assets/studio/build_real_block.luau`）。
+- **変更ファイル**: 上のほか、`assets/meshes/real_block/`・`assets/textures/real_block/`・`assets/manifest.json`・`docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md`
+- **アップロード**: Model `105057018829958`、Image `117168108241469`（色）・`131771918458900`（でこぼこ）・`87797837034468`（つや）・`108507172369982`（金属）。5 つとも審査 Approved・個人の名前なし・オーナーに見せたファイルと SHA-256 が同じ。
+- **PASS**: 窓の部品の Blender の確認（はば 9.286・高さ 12.143 studs・本体は閉じた形・UV は 0〜1・正面 197 px/m）。今のゲームの `rojo build` に `RealBlock` が入らない。試作の `rojo build`。JSON の読みこみ。Rojo 7.7.1 の一時のサーバー（別のポート）が、`servePlaceIds` を相手の place の一覧として出す。
+- **FAIL → 直し中**: 別の place の分け方（上のとおり）。
+- **NOT RUN**: Rojo のプラグインが PlaceId 0 を断ること（動いている Rojo の起動し直しが要る）・試作のコードの Studio での動き（止まるしくみもふくむ）・窓の部品の Studio での向き・基準点・寸法・見た目・歩く・ジャンプ・draw call・メモリ・スマホ表示・スマホ実機・2 人以上。
+- **次**: Rojo を起動し直して、断られることを確かめてから、段階 A をやり直す。広場の P2（PR #122 の帯の外側のすき間）の直しは、別の PR（地面のメッシュの OK 待ち）。
+
 ## TOWN-017 広場の植えこみと帯の重なりの直し（Codex PR #120 P2）— Claude 2026-12-01
 
 > 広場の地面のメッシュ 1 つの上げ直しは、オーナーの「両方OK」（08:02 JST）を受けた。ブランチ `claude/project-thread-lk61mr`。見た目だけ（当たり・強さ・カメラ・Remote・保存は変えない）。

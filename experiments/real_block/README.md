@@ -1,0 +1,21 @@
+# 実物大の街の試作（TOWN-018）— 今のゲームには入らない
+
+計画: [docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md](../../docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md)
+
+- ここのコードは **`default.project.json` に入っていない**。今のゲーム（place 99163873058291）には入らない
+- 動くのは、`RunService:IsStudio()` **と** Workspace の属性 `RealBlockTest = true` の両方がそろったときだけ
+- 今の街のモジュール・属性（`Town*`・`Hall*`・`Traffic*`）・保存・Remote は使わない
+
+- 2026-12-01 に、試作のファイルを開いただけで Rojo のプラグインが今のゲームのサーバー（ポート 34872）へ自動でつながり、**ゲームのコードがこの place に入った**（Play はしていない・`src/` は変わっていない）。次の 3 つで防ぐ:
+  1. `default.project.json` の `servePlaceIds`（今のゲームの place だけ）。**動いている Rojo を起動し直すまで効かない。プラグインが断ることも、まだ確かめていない**
+  2. 試作のサーバーと、部品を読みこむスクリプトは、ゲームのコード（`Server`・`Shared`・`Client`）があると止まる。ゲームのコードそのものは止められないので、**見つけたら Play しない**
+  3. 開いたら、いちばん先に下の 3 を確かめる
+- ゲームのコードが入っていたら、**つながったまま消さない**（両方向の同期だと、PC の元のファイルが消えるおそれがある）。保存せずに Studio を閉じる
+
+## 使い方（段階 A・測る台）
+
+1. `rojo build experiments/real_block/real_block.project.json -o build/real_block.rbxl`（`build/` は Git に入らない）
+2. **できたローカルのファイルだけ**を別の Studio で開く（今のゲームを開いている Studio の place に入れない・公開しない）
+3. **Play の前に確かめる**: `game.PlaceId` が 0・`ServerScriptService.Server`／`ReplicatedStorage.Shared`／`StarterPlayerScripts.Client` が無い・Rojo のプラグインがつながっていない。1 つでもちがえば、保存せずに閉じる
+4. Edit で `assets/studio/build_real_block.luau` を流す（窓の部品を読みこみ、`ReplicatedStorage.RealBlockAssets` を作る）
+5. Play で測る。窓の数は Workspace の属性 `RealBlockColumns`・`RealBlockRows`
