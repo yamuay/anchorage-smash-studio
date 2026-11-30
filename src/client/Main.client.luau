@@ -30,6 +30,7 @@ local TourneyUI = require(Client.TourneyUI) -- P2-TOURNEY-001
 local TownWaves = require(Client.TownWaves) -- P2-WAVE-001
 local TownTraffic = require(Client.TownTraffic) -- TOWN-011
 local TownYamakasa = require(Client.TownYamakasa) -- TOWN-013
+local TownSmash = require(Client.TownSmash) -- TOWN-015
 local LoreLine = require(Client.LoreLine) -- P2-LORE-001
 local AirJump = require(Client.AirJump) -- P2-JUMP-001
 
@@ -80,6 +81,7 @@ TourneyUI.init() -- P2-TOURNEY-001。ジムのリングの「大会」ボタン�
 TownWaves.init() -- P2-WAVE-001。百道の浜の波（全員同じ時刻・自分の体だけ押す）
 TownTraffic.init() -- TOWN-011。街の車・バス・高架の電車・飛行機（全員ほぼ同じ時刻・当たりなし）
 TownYamakasa.init() -- TOWN-013。博多の町を駆け巡る舁き山（追い山ふう・全員ほぼ同じ時刻・当たりなし）
+TownSmash.init() -- TOWN-015。街のモンコンで乗り物・建物を吹っ飛ばす見た目（決めるのはサーバー）
 LoreLine.init() -- P2-LORE-001。コーチのひとことの板（サーバーは表の id だけ送る）
 AirJump.init() -- P2-JUMP-001。3 段ジャンプ（地面＋空中 2 回・リングでも街でも・スマホのジャンプボタンでも）
 

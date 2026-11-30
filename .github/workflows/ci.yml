@@ -4,6 +4,7 @@
 #   - in-game text kanji level (scripts/check-kids-kanji.py)
 #   - town traffic routes (scripts/gen-town-traffic.py --check, TOWN-011)
 #   - Hakata kakiyama course (scripts/gen-town-yamakasa.py --check, TOWN-013)
+#   - town smash buildings (scripts/gen-town-smash.py --check, TOWN-015)
 #   - Luau bracket balance and leftover merge markers (scripts/check-luau-brackets.py; not a full syntax check)
 #   - MCP config consistency across Claude / Cursor / Grok / Codex (scripts/check-mcp-sync.py)
 #   - offline tests of the trusted launchers' helpers (scripts/test-launchers.ps1)
@@ -49,6 +50,9 @@ jobs:
 
       - name: Hakata kakiyama course (TOWN-013; layout JSON up to date, clear of buildings and car roads, floats apart)
         run: python scripts/gen-town-yamakasa.py --check
+
+      - name: Town smash buildings (TOWN-015; layout JSON up to date, ids unique, no overlaps)
+        run: python scripts/gen-town-smash.py --check
 
       - name: Luau bracket balance and leftover merge markers (rojo build does not parse Luau)
         run: |

@@ -1,0 +1,330 @@
+-- TOWN-015: 街のモンコンで乗り物・建物を吹っ飛ばす（クライアントの見た目と申し出）。決めるのはサーバー（TownSmashService）。
+-- ・"townSwing"（自分の技をサーバーが受け付けた）: 目の前の乗り物を 1 台さがして、TownSmash で申し出る（サーバーが確かめる）
+-- ・"townHit"（建物がたたかれた）: その建物を点滅させ、上に「あと○回」を少し出す
+-- ・"townDown"（吹っ飛んだ）: 写しを作って、くるくる回りながら空へ飛ばす（本物はサーバーが消す・乗り物はここで地面の下へ）
+-- ・ReplicatedStorage.TownSmashState の属性 "v_<key>" がある乗り物は消しておく（あとから入った子も同じに見える）
+-- 血・こわれた破片・大きな音は出さない（子ども向け。スマッシュのふっとびと同じ「キラーン」と飛んでいく形）。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local TownTraffic = require(script.Parent.TownTraffic)
+local ClientState = require(script.Parent.ClientState)
+
+local S = Config.FUKUOKA_TOWN.SMASH
+local C = Config.SMASH.COMBAT
+
+local TownSmash = {}
+
+local player = Players.LocalPlayer
+local fxFolder: Folder? = nil
+local labels = {} -- [建物の id] = { gui, token }
+
+local function fx(): Folder
+	if not fxFolder or not fxFolder.Parent then
+		local f = Instance.new("Folder")
+		f.Name = "TownSmashFx"
+		f.Parent = Workspace
+		fxFolder = f
+	end
+	return fxFolder :: Folder
+end
+
+-- ---- 申し出 ----------------------------------------------------------------------------------------------
+local function onSwing(data)
+	if type(data) ~= "table" or typeof(data.n) ~= "number" or typeof(data.reach) ~= "number" then
+		return
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not (hrp and hrp:IsA("BasePart")) then
+		return
+	end
+	local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+	local kind, a, b, pos = TownTraffic.findHit(hrp.Position, look, data.reach, C.VERTICAL + 3)
+	if kind then
+		Remotes.TownSmash:FireServer(data.n, kind, a, b, pos)
+	end
+end
+
+-- ---- 点滅と「あと○回」 --------------------------------------------------------------------------------------
+local function flash(parts)
+	-- 「遊び方」の「光の演出：OFF」・ロッカーの画面のときは点滅させない（あと何回・消える・もどるは出す。HitFeel.flash と同じ決まり・Codex P2）
+	if not ClientState.lightFx or ClientState.mode ~= "lobby" then
+		return
+	end
+	-- 1 けんの部品は 1〜3 つ（メッシュの街は 1 つ）。部品ごとに Highlight（全部で上限 31 をこえないよう、4 つまで）
+	local hls = {}
+	for i, p in ipairs(parts) do
+		if i > 4 then
+			break
+		end
+		local hl = Instance.new("Highlight")
+		hl.FillColor = Color3.fromRGB(255, 255, 255)
+		hl.OutlineColor = Color3.fromRGB(255, 90, 70)
+		hl.FillTransparency = 0.35
+		hl.OutlineTransparency = 0
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Adornee = p
+		hl.Enabled = false
+		hl.Parent = fx()
+		table.insert(hls, hl)
+	end
+	task.spawn(function()
+		for _ = 1, S.FLASH.times do
+			for _, hl in ipairs(hls) do
+				hl.Enabled = true
+			end
+			task.wait(S.FLASH.period)
+			for _, hl in ipairs(hls) do
+				hl.Enabled = false
+			end
+			task.wait(S.FLASH.period)
+		end
+		for _, hl in ipairs(hls) do
+			hl:Destroy()
+		end
+	end)
+end
+
+local function showLeft(id: string, position: Vector3, left: number, total: number)
+	local entry = labels[id]
+	if not entry then
+		local anchor = Instance.new("Part")
+		anchor.Name = "SmashLabel_" .. id
+		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+		anchor.Parent = fx()
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromOffset(150, 54)
+		gui.AlwaysOnTop = true
+		gui.MaxDistance = 90
+		gui.Adornee = anchor
+		gui.Parent = anchor
+		local text = Instance.new("TextLabel")
+		text.Name = "Left"
+		text.BackgroundTransparency = 1
+		text.Size = UDim2.new(1, 0, 0.62, 0)
+		text.Font = Enum.Font.GothamBlack
+		text.TextScaled = true
+		text.TextColor3 = Color3.fromRGB(255, 255, 255)
+		text.TextStrokeTransparency = 0.2
+		text.Parent = gui
+		local bar = Instance.new("Frame")
+		bar.Name = "Bar"
+		bar.AnchorPoint = Vector2.new(0.5, 0)
+		bar.Position = UDim2.new(0.5, 0, 0.7, 0)
+		bar.Size = UDim2.new(0.8, 0, 0.2, 0)
+		bar.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+		bar.BorderSizePixel = 0
+		bar.Parent = gui
+		local fill = Instance.new("Frame")
+		fill.Name = "Fill"
+		fill.Size = UDim2.new(1, 0, 1, 0)
+		fill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
+		fill.BorderSizePixel = 0
+		fill.Parent = bar
+		entry = { anchor = anchor, text = text, fill = fill, token = 0 }
+		labels[id] = entry
+	end
+	entry.anchor.CFrame = CFrame.new(position)
+	entry.text.Text = string.format(S.TEXT.left, left)
+	entry.fill.Size = UDim2.new(math.clamp(left / math.max(1, total), 0, 1), 0, 1, 0)
+	entry.fill.BackgroundColor3 = left <= 3 and Color3.fromRGB(255, 90, 70) or Color3.fromRGB(255, 200, 60)
+	entry.token += 1
+	local token = entry.token
+	task.delay(2.5, function()
+		if labels[id] == entry and entry.token == token then
+			entry.anchor:Destroy()
+			labels[id] = nil
+		end
+	end)
+end
+
+local function clearLabel(id: string)
+	local entry = labels[id]
+	if entry then
+		entry.anchor:Destroy()
+		labels[id] = nil
+	end
+end
+
+-- ---- 吹っ飛ぶ動き ---------------------------------------------------------------------------------------------
+-- parts（写し・見えるようにしてから渡す）を base のまわりで回しながら、dir の向き＋上へ飛ばし、最後に小さくなって消える
+local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean)
+	if #parts == 0 then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "Flying"
+	local offsets = {}
+	for i, p in ipairs(parts) do
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.CastShadow = false
+		offsets[i] = base:ToObjectSpace(p.CFrame)
+		p.Parent = model
+	end
+	model.Parent = fx()
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.xAxis
+	local speed = big and 26 or 42
+	local up = big and 46 or 52
+	local spinAxis = dir:Cross(Vector3.yAxis)
+	spinAxis = spinAxis.Magnitude > 0.01 and spinAxis.Unit or Vector3.xAxis
+	local t, total = 0, S.FLY_SECONDS
+	local list, cfs = {}, {}
+	local conn
+	conn = RunService.Heartbeat:Connect(function(dt)
+		t += dt
+		local k = math.min(1, t / total)
+		local pos = base.Position + dir * speed * t + Vector3.new(0, up * t - 9 * t * t, 0)
+		local rot = CFrame.fromAxisAngle(spinAxis, t * (big and 4 or 9)) * CFrame.Angles(0, t * 5, 0)
+		local cf = CFrame.new(pos) * rot * (base - base.Position)
+		table.clear(list)
+		table.clear(cfs)
+		for i, p in ipairs(parts) do
+			table.insert(list, p)
+			table.insert(cfs, cf * offsets[i])
+			if k > 0.7 then
+				p.Transparency = math.min(1, (k - 0.7) / 0.3)
+			end
+		end
+		Workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		if k >= 1 then
+			conn:Disconnect()
+			model:Destroy()
+			if not ClientState.lightFx then
+				return -- 「光の演出：OFF」のときは、最後の光（キラーン）を出さない
+			end
+			-- キラーン（小さな星が光って消える）
+			local star = Instance.new("Part")
+			star.Shape = Enum.PartType.Ball
+			star.Material = Enum.Material.Neon
+			star.Color = Color3.fromRGB(255, 240, 150)
+			star.Anchored, star.CanCollide, star.CanQuery, star.CanTouch = true, false, false, false
+			star.CastShadow = false
+			star.Size = Vector3.new(1, 1, 1)
+			star.CFrame = CFrame.new(pos)
+			star.Parent = fx()
+			local tw = TweenService:Create(star, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(4, 4, 4), Transparency = 1 })
+			tw.Completed:Connect(function()
+				star:Destroy()
+			end)
+			tw:Play()
+		end
+	end)
+end
+
+local function onDown(data)
+	if type(data) ~= "table" or typeof(data.key) ~= "string" then
+		return
+	end
+	local dir = typeof(data.dir) == "Vector3" and data.dir or Vector3.xAxis
+	if data.kind == "vehicle" then
+		local key = string.sub(data.key, 3) -- "v_" をとる
+		local parts, base = TownTraffic.snapshot(key)
+		if base then
+			fly(parts, base, dir, false)
+		end
+	elseif data.kind == "building" and type(data.parts) == "table" then
+		clearLabel(string.sub(data.key, 3))
+		local parts = {}
+		local center = nil
+		for _, p in ipairs(data.parts) do
+			if typeof(p) == "Instance" and p:IsA("BasePart") then
+				local c = p:Clone()
+				c.Transparency = 0 -- 本物はサーバーが消している（写しは見せる）
+				for _, d in ipairs(c:GetChildren()) do
+					if not d:IsA("SurfaceAppearance") then
+						d:Destroy()
+					end
+				end
+				table.insert(parts, c)
+				center = center or p.Position
+			end
+		end
+		if center then
+			local pos = typeof(data.position) == "Vector3" and data.position or center
+			-- メッシュの基準点は街の原点のことがあるので、回すまん中は建物の足もとのまん中にする
+			fly(parts, CFrame.new(pos.X, center.Y, pos.Z), dir, true)
+		end
+	end
+end
+
+-- ---- 消えている乗り物 ------------------------------------------------------------------------------------------
+local function watchState(state: Instance)
+	local shown: { [string]: boolean } = {}
+	local function refresh()
+		local keys = {}
+		for name in pairs(state:GetAttributes()) do
+			if string.sub(name, 1, 2) == "v_" then
+				keys[string.sub(name, 3)] = true
+			end
+		end
+		-- 新しく消えた乗り物は、吹っ飛ぶ動きの写しをとるまで少し待ってから消す（townDown より属性が先に届いたとき）
+		local newOnes = false
+		for k in pairs(keys) do
+			if not shown[k] then
+				newOnes = true
+			end
+		end
+		shown = keys
+		if newOnes then
+			task.delay(0.1, function()
+				if shown == keys then
+					TownTraffic.setHidden(keys)
+				end
+			end)
+		else
+			TownTraffic.setHidden(keys)
+		end
+	end
+	state.AttributeChanged:Connect(refresh)
+	refresh()
+end
+
+function TownSmash.init()
+	if not (S and S.ENABLED == true) then
+		return
+	end
+	Remotes.CombatEvent.OnClientEvent:Connect(function(event, data)
+		if event == "townSwing" then
+			onSwing(data)
+		elseif event == "townHit" then
+			if type(data) == "table" and typeof(data.id) == "string" and typeof(data.left) == "number" then
+				if type(data.parts) == "table" then
+					local parts = {}
+					for _, p in ipairs(data.parts) do
+						if typeof(p) == "Instance" and p:IsA("BasePart") then
+							table.insert(parts, p)
+						end
+					end
+					if #parts > 0 then
+						flash(parts)
+					end
+				end
+				if typeof(data.position) == "Vector3" then
+					showLeft(data.id, data.position, data.left, typeof(data.total) == "number" and data.total or S.BUILDING_HITS)
+				end
+			end
+		elseif event == "townDown" then
+			onDown(data)
+		end
+	end)
+	task.spawn(function()
+		local state = ReplicatedStorage:WaitForChild("TownSmashState", 30)
+		if state then
+			watchState(state)
+		end
+	end)
+end
+
+return TownSmash
