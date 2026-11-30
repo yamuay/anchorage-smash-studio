@@ -158,6 +158,21 @@ local function buildCeilings(ctx, root)
 	-- 更衣室（男女・X 1.31〜）は 3.3m。倉庫（X 0.50〜1.31）は 3.5m（gym_plan.json の採用値）
 	box(ctx, f, "Ceiling_Locker", 1.31, 10.79, H.locker, H.locker + s, 10.25, 12.10, c, M.ceiling, false)
 	box(ctx, f, "Ceiling_Storage", 0.50, 1.31, top, top + s, 10.25, 12.10, c, M.ceiling, false)
+	-- P2-JUMP-001: 3 段ジャンプで天井をつきぬけて、壁の上から外へ出ないように、天井と同じ形の見えない当たりを重ねる。
+	-- 見た目の天井は今のまま（CanCollide=false）。当たりは CanQuery=false なので、カメラや足もとの raycast には入らない（画面は変わらない）
+	for _, ceiling in ipairs(f:GetChildren()) do
+		if ceiling:IsA("BasePart") then
+			local hit = ceiling:Clone()
+			hit.Name = "CeilingCollider_" .. string.sub(ceiling.Name, #"Ceiling_" + 1)
+			hit:ClearAllChildren()
+			hit.Transparency = 1
+			hit.CanCollide = true
+			hit.CanQuery = false
+			hit.CanTouch = false
+			hit.CastShadow = false
+			hit.Parent = f
+		end
+	end
 end
 
 local function buildOuterWalls(ctx, root)

@@ -3,6 +3,18 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-JUMP-001 3 段ジャンプ — Claude 2026-11-30
+
+> オーナー 2026-11-30 11:42 JST「ジャンプは3段ジャンプまでできるようにして」。ブランチ `claude/triple-jump`。前は Roblox のふつうのジャンプ 1 回だけ（2 段ジャンプのしくみは無かった）。
+
+- **やったこと**: 地面のジャンプのあと、空中でもう 2 回とべる（`src/client/AirJump.luau`・新）。`UserInputService.JumpRequest` を使うので、スペース・スマホのジャンプボタン・コントローラーのどれでも動く。空中のジャンプは地面と同じ高さ（落ちる速さを消して JumpPower の速さで上へ）。押しっぱなしでも 0.25 秒あける。地面・水・はしご・すわるで回数がもどる。ふっとばされている最中（PlatformStand）はとばず、終わると回数がもどる。リングでも街でも同じ（小学 5 年生なら「どこでも 3 段とびたい」）。
+- **ジムの天井**: 天井は見た目だけ（当たりなし）で、壁の上は 16 studs。3 段だと頭が 20 studs をこえて、壁の上から外へ出られる。天井と同じ形の見えない当たり（`CeilingCollider_*`・CanQuery=false でカメラと raycast に入らない）を `GymShell` に足した。街の外の見えない壁は高さ 120 で、宝満山の頂上（約 45）＋3 段（約 19）より高いので、そのまま。
+- **変えていない物**: ダメージ・ゲージ・ふっとびの数値（S8）・リングアウトの判定（サーバー）・新しい Remote なし・ボタンの配置。
+- **変更ファイル**: `src/client/AirJump.luau`（新）・`src/client/Main.client.luau`・`src/shared/Config.luau`（AIR_JUMP）・`src/server/GymShell.luau`・`docs/SPEC.md`（FR-2C.26）・`feature_list.json`。
+- **PASS（クラウド）**: `check-luau-brackets.py`・`check-kids-kanji.py`・`rojo build`（7.7.1）・`luau-compile`（変えた 4 ファイルの文法）。
+- **NOT RUN**: Studio の Play・スマホ表示・スマホ実機・2 人以上。`passes` は変えない。
+- **人間が Studio Play で見る 5 項目**: (1) 街で 3 回続けてとべて、4 回目は出ない (2) 着地するとまた 3 段とべる (3) スマホのジャンプボタンでも 3 段 (4) ジムで 3 段とんでも天井で止まり、外へ出ない (5) 試合でふっとばされている最中はとべず、リングアウトの数え方は前と同じ
+
 ## TOWN-013 博多の町を駆け巡る舁き山 — Claude 2026-11-30
 
 > オーナー 2026-11-30 09:50 JST「博多の町は舁山が駆け巡っているのも再現してください。舁き手や台上がり、後押しなど忠実に再現してください。」。ブランチ `claude/town-yamakasa-run`。設計 `docs/proposals/YAMAKASA_RUN_2026-11-30.md`。
