@@ -192,6 +192,10 @@ local function updateRoadDelays(dt: number)
 		local blocked = false
 		if #roots > 0 then
 			for k = 1, #road.vehicles do
+				-- 吹っ飛んで消えている車は止める理由にしない（クライアントは地面の下へ移していて止まらない・Codex P2）
+				if state and state:GetAttribute(string.format("v_road_%d_%d", road.index, k)) ~= nil then
+					continue
+				end
 				local cf = roadVehicleCF(road, k, now)
 				local len, wid = vehicleLen(road.vehicles[k])
 				for _, pos in ipairs(roots) do
