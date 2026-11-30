@@ -67,10 +67,9 @@ require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、�
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
 require(script.Parent.RallyService).init() -- P2-RALLY-001。百道の浜のラリーのボール（退場なしの協力）
-require(script.Parent.MongkolService).init({ -- P2-MONGKOL-001。準備 OK で頭にモンコン・うでにパープラチアット。試合が始まると頭の輪だけ外れる（見た目だけ）
+require(script.Parent.MongkolService).init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモンコンのあいだ、頭にモンコン（着けるたびに色が変わる）・うでにパープラチアット（見た目だけ）
 	isInMatch = SmashMatchService.isInMatch,
 	coachCharacter = SmashMatchService.coachCharacter,
-	onAttack = SmashCombatService.onAttack,
 })
 require(script.Parent.LoreService).init({ -- P2-LORE-001。コーチのひとこと（戦いの外の場面だけ・id だけ送る）
 	isFighting = function(player)

@@ -598,7 +598,7 @@ function SmashCombatService.onSwing(fn)
 	table.insert(swingListeners, fn)
 end
 
--- P2-MONGKOL-001: 技を受け付けたその時に呼ぶ関数（見た目のモンコンを、戦い始める前に外すため）。当たり・強さとは関係しない
+-- 技を受け付けたその時に呼ぶ関数。当たり・強さとは関係しない（P2-MONGKOL-001 で作った。P2-MONGKOL-002 でモンコンは着けたままになり、今は使う所なし）
 local attackListeners = {}
 function SmashCombatService.onAttack(fn)
 	table.insert(attackListeners, fn)
