@@ -849,7 +849,7 @@ local function ringOut(victim)
 	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
-		-- P2-FALL-001: リングアウトした場所に、クッションとけむり（見た目だけ）。場所だけを全員に送る（だれか・名前は送らない）
+		-- P2-FALL-001: リングアウトした場所に、けむり（見た目だけ・水色のクッションは 2026-11-30 に消した）。場所だけを全員に送る（だれか・名前は送らない）
 		-- P2-RINGNAME-001: 同じ知らせに、ふっとばした技の id（と必殺技ならジョブの id）を足す。全員の画面に技の名前を出す
 		-- （オーナー 2026-11-28「リングアウトのときは技の名前を出してよい。11月24日の決まりは変更してよい」）。だれがだれを、は送らない
 		if Config.SMASH.FALLFX.ENABLED or Config.SMASH.RINGNAME.ENABLED then
