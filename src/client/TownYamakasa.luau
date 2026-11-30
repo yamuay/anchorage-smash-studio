@@ -1,0 +1,583 @@
+-- TOWN-013: 博多の町を駆け巡る舁き山（かきやま）。博多祇園山笠の「追い山」の形をまねる（クライアントだけ・通信なし・当たりなし）。
+-- 道すじと時刻表は src/shared/TownYamakasaLayout.json（scripts/gen-town-yamakasa.py が作り、建物・木・車の道とぶつからないことを確かめる）。
+-- 街の基準点は TownTraffic と同じ Workspace の属性 TrafficOrigin。位置は Workspace:GetServerTimeNow() で決まる（だれの画面でもだいたい同じ）。
+--
+-- 1 つの山の行列（山笠ナビ「舁き棒」「山笠台」「後押し」「先走り」「勢い水」「役割を示すたすき」などで調べた形）:
+--   舁き棒 6 本（左右 3 本ずつ・外から一番棒・二番棒・三番棒。一番棒は少し高い）。棒鼻に金の口金
+--   台上がり: 台の上の表（前）と見送り（うしろ）に 3 人ずつ。赤い「鉄砲」（指揮の棒）をふって舁き手をはげます
+--   鼻取り: 表と見送りの左右の棒鼻に 1 人ずつ（4 人）。山の向きを決める
+--   舁き手: 6 本の棒を肩でかつぐ（20 人）。後押し: 見送りのうしろから押す（2 列・6 人）
+--   先走り: 山の前を走る子ども 2 人。ふり返って招き板をふり、山を呼びこむ
+--   勢い水: コースのわきの水係が、山が来ると水をかける（腰より下か、上へふりまく。水平にはかけない）
+--   清道旗: お祭りの神社の東。山はこのまわりを回る（櫛田入りふう）
+-- 着るもの: 水法被（山ごとの色）と締め込み（白か紺）。法被で上半身をおおう（小学生向けに品よく）。実在の流の名前・柄は使わない。
+-- 重さ: 山 1 つ 190 部品ほど × 2。カメラが博多から遠いとかくして動かさない。1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+
+local ClientState = require(script.Parent.ClientState)
+
+local T = Config.FUKUOKA_TOWN
+local YR = T and T.YAMAKASA_RUN
+
+local TownYamakasa = {}
+
+local Layout = nil
+local folder: Folder? = nil
+local origin: Vector3? = nil
+local line = nil -- コースの折れ線（Roblox の座標）
+local yamas = {}
+local stations = {}
+local allParts: { BasePart } = {}
+local allCFrames: { CFrame } = {}
+local waitTime = 0 -- 前に人がいて止まっていた時間の合計（自分の画面の中だけ）
+local blocked = false
+local centerXZ = Vector3.zero
+
+local GROUND_Y = 0.06
+local SKIN = Color3.fromRGB(232, 190, 150)
+local WOOD_BAR = Color3.fromRGB(226, 200, 150)
+local WOOD_DAI = Color3.fromRGB(140, 96, 60)
+local BRASS = Color3.fromRGB(214, 170, 70)
+local TEPPO = Color3.fromRGB(214, 36, 40)
+local BOARD = Color3.fromRGB(214, 180, 128)
+local STRIDE = 0.55 -- 1 歩（studs）
+local BALL = Enum.PartType.Ball
+local CYL = Enum.PartType.Cylinder
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function W(x: number, y: number, z: number): Vector3
+	local o = origin :: Vector3
+	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
+end
+
+local function newPart(size: Vector3, color: Color3, shape: Enum.PartType?, mat: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Locked = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Color = color
+	p.Size = size
+	if shape then
+		p.Shape = shape
+	end
+	p.CFrame = CFrame.new(0, -500, 0)
+	p.Parent = folder
+	return p
+end
+
+-- ---- 人 1 人（足もとが原点・-Z が前）------------------------------------------------------------------------------
+-- kind: "run"（走る）/ "sit"（台の上にすわる）/ "stand"（立つ・水係）。o.legs = 2 で足を 2 本（前を走る人）
+-- 返す fig: { root = 山の中の位置, parts = { { part, local, swing } }, phase, lean, kind }
+local function makeFigure(team, root: CFrame, kind: string, o)
+	o = o or {}
+	local s = o.scale or 1
+	local fig = { root = root, parts = {}, phase = o.phase or 0, lean = o.lean or 0, kind = kind, scale = s }
+	local function add(size: Vector3, local_: CFrame, color: Color3, shape: Enum.PartType?, swing: number?)
+		local p = newPart(size * s, color, shape)
+		table.insert(fig.parts, { p, CFrame.new(local_.Position * s) * local_.Rotation, swing or 0 })
+		return p
+	end
+	local happi, shime = rgb(team.happi), rgb(team.shime)
+	if kind == "sit" then
+		-- すわった足（前へのびる）。腰は台の上
+		add(Vector3.new(0.34, 0.16, 0.46), CFrame.new(0, 0.6, -0.2), SKIN)
+	elseif o.legs == 2 then
+		add(Vector3.new(0.15, 0.6, 0.17), CFrame.new(-0.09, 0.3, 0), SKIN, nil, 1) -- 足（ひざから下までまっすぐ・ふる）
+		add(Vector3.new(0.15, 0.6, 0.17), CFrame.new(0.09, 0.3, 0), SKIN, nil, -1)
+	else
+		add(Vector3.new(0.34, 0.6, 0.17), CFrame.new(0, 0.3, 0), SKIN, nil, 0.5)
+	end
+	add(Vector3.new(0.38, 0.14, 0.22), CFrame.new(0, 0.66, 0), shime) -- 締め込み
+	add(Vector3.new(0.42, 0.48, 0.25), CFrame.new(0, 0.96, 0), happi) -- 水法被（腰の上まで）
+	fig.head = add(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 1.35, 0), SKIN, BALL)
+	if o.tenugui then
+		-- 手ぬぐい（はちまき）。頭の玉より少し大きい円柱を、頭のまん中の高さに横向きに置く＝頭のまわりの輪に見える
+		add(Vector3.new(0.06, 0.315, 0.315), CFrame.new(0, 1.37, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(o.tenugui), CYL)
+	end
+	if o.teppo then
+		-- 鉄砲（赤い指揮の棒）。右の肩から上へ。ふる（swing = "wave"）
+		fig.teppo = add(Vector3.new(0.07, 0.75, 0.07), CFrame.new(0.27, 1.5, 0), TEPPO)
+		fig.parts[#fig.parts][3] = "wave"
+	end
+	if o.board then
+		-- 招き板（先走りの子どもが両手で持って前後にふる）
+		add(Vector3.new(0.36, 0.42, 0.05), CFrame.new(0, 1.55, -0.22), BOARD)
+		fig.parts[#fig.parts][3] = "board"
+	end
+	if o.bucket then
+		fig.bucket = add(Vector3.new(0.26, 0.26, 0.26), CFrame.new(0.1, 0.95, -0.3) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(150, 110, 70), CYL)
+		fig.parts[#fig.parts][3] = "bucket"
+	end
+	return fig
+end
+
+-- ---- 山 1 つ ------------------------------------------------------------------------------------------------------
+local BAR_X = { 1.0, 0.65, 0.3 } -- 一番棒・二番棒・三番棒（左右）
+local BAR_Y = 1.2
+local BAR_LEN = 3.6
+
+local function makeYama(team, index: number)
+	local y = { fixed = {}, figs = {}, lead = {}, index = index }
+	local function fixed(size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?, mat: Enum.Material?)
+		local p = newPart(size, color, shape, mat)
+		table.insert(y.fixed, { p, cf })
+		return p
+	end
+	-- 舁き棒 6 本と棒鼻の口金（表と見送りの一番棒）
+	for _, side in ipairs({ -1, 1 }) do
+		for i, bx in ipairs(BAR_X) do
+			local up = (i == 1) and 0.012 or 0 -- 一番棒は二番棒より少し高い（本物は 1 cm）
+			fixed(Vector3.new(0.12, 0.12, BAR_LEN), CFrame.new(side * bx, BAR_Y + up, 0), WOOD_BAR, nil, Enum.Material.Wood)
+		end
+		for _, e in ipairs({ -1, 1 }) do
+			fixed(Vector3.new(0.14, 0.14, 0.12), CFrame.new(side * BAR_X[1], BAR_Y + 0.012, e * (BAR_LEN / 2 + 0.04)), BRASS, nil, Enum.Material.Metal)
+		end
+	end
+	-- 山台と、山（水引の幕・段・波・武者人形・のぼり・松）。本物の山の題材はまねない（この街だけの形）
+	fixed(Vector3.new(1.45, 0.28, 1.45), CFrame.new(0, BAR_Y + 0.2, 0), WOOD_DAI, nil, Enum.Material.Wood)
+	fixed(Vector3.new(1.2, 0.32, 0.66), CFrame.new(0, 1.66, 0.05), rgb(team.skirt))
+	fixed(Vector3.new(0.86, 0.5, 0.6), CFrame.new(0, 2.07, 0.08), rgb(team.tier))
+	fixed(Vector3.new(0.55, 0.42, 0.5), CFrame.new(-0.36, 2.45, -0.02), Color3.fromRGB(236, 246, 252), BALL) -- 波（白）
+	fixed(Vector3.new(0.5, 0.38, 0.46), CFrame.new(0.38, 2.42, 0.0), Color3.fromRGB(120, 190, 230), BALL) -- 波（水色）
+	fixed(Vector3.new(0.9, 0.95, 0.6), CFrame.new(0, 3.05, 0.3), rgb(team.pine), BALL) -- 松（うしろ）
+	fixed(Vector3.new(0.44, 0.6, 0.32), CFrame.new(0, 2.88, -0.08), rgb(team.armor)) -- 武者人形のよろい
+	fixed(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 3.35, -0.08), SKIN, BALL)
+	fixed(Vector3.new(0.38, 0.13, 0.38), CFrame.new(0, 3.53, -0.08), rgb(team.tier), nil, Enum.Material.Metal) -- かぶと
+	fixed(Vector3.new(0.06, 1.55, 0.06), CFrame.new(0.32, 3.5, -0.08), Color3.fromRGB(70, 56, 44)) -- のぼりの竿
+	fixed(Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.32, 4.3, -0.08), BRASS, BALL, Enum.Material.Metal)
+
+	-- 鼻取り（表と見送りの、左右の棒鼻）
+	for _, e in ipairs({ -1, 1 }) do
+		for _, side in ipairs({ -1, 1 }) do
+			table.insert(y.figs, makeFigure(team, CFrame.new(side * BAR_X[1], 0, e * 2.12), "run", { legs = 2, phase = math.random() * 6 }))
+		end
+	end
+	-- 舁き手（外の一番棒は棒の外がわの肩・二番と三番は台の前とうしろ）
+	for _, side in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ -1.45, -0.5, 0.45, 1.4 }) do
+			table.insert(y.figs, makeFigure(team, CFrame.new(side * 1.2, 0, z), "run", { phase = math.random() * 6 }))
+		end
+		for _, z in ipairs({ -1.6, -1.12, 1.12, 1.6 }) do
+			table.insert(y.figs, makeFigure(team, CFrame.new(side * 0.82, 0, z), "run", { phase = math.random() * 6 }))
+		end
+		for _, z in ipairs({ -1.36, 1.36 }) do
+			table.insert(y.figs, makeFigure(team, CFrame.new(side * 0.46, 0, z), "run", { phase = math.random() * 6 }))
+		end
+	end
+	-- 後押し（見送りのうしろ・前の人の腰を押す 2 列）
+	for row, z in ipairs({ 2.3, 2.78 }) do
+		for _, x in ipairs({ -0.45, 0, 0.45 }) do
+			table.insert(y.figs, makeFigure(team, CFrame.new(x + (row - 1) * 0.1, 0, z), "run", { lean = 0.35, phase = math.random() * 6 }))
+		end
+	end
+	-- 台上がり（表は前を向き、見送りはうしろを向いてすわる）。鉄砲をふる
+	local daiTop = BAR_Y + 0.34
+	for _, e in ipairs({ -1, 1 }) do
+		for _, x in ipairs({ -0.45, 0, 0.45 }) do
+			local yaw = (e == -1) and 0 or math.pi
+			local fig = makeFigure(team, CFrame.new(x, daiTop - 0.6, e * 0.58) * CFrame.Angles(0, yaw, 0), "sit", { tenugui = team.tenugui, teppo = true, phase = math.random() * 6 })
+			table.insert(y.figs, fig)
+			if e == -1 and x == 0 then
+				y.caller = fig
+			end
+		end
+	end
+	-- 先走りの子ども（招き板）
+	for _, x in ipairs({ -0.45, 0.45 }) do
+		table.insert(y.lead, makeFigure(team, CFrame.new(x, 0, 0), "run", { legs = 2, scale = 0.78, board = true, phase = math.random() * 6 }))
+	end
+	-- 台上がりのかけ声「オイサ！」（近くの人だけに見える）
+	local text = T.TEXT and T.TEXT.kakiyamaShout
+	if y.caller and type(text) == "string" then
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Shout"
+		gui.Size = UDim2.fromScale(2.6, 0.9)
+		gui.StudsOffset = Vector3.new(0, 1.1, 0)
+		gui.MaxDistance = 70
+		gui.LightInfluence = 0
+		gui.Enabled = false
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Text = text
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBlack
+		label.TextColor3 = Color3.fromRGB(255, 255, 255)
+		label.TextStrokeColor3 = Color3.fromRGB(150, 20, 24)
+		label.TextStrokeTransparency = 0
+		label.Parent = gui
+		gui.Adornee = y.caller.head
+		gui.Parent = y.caller.head
+		y.shout = gui
+	end
+	return y
+end
+
+-- 水係（勢い水）と清道旗（動かない・作るときに 1 回だけ置く）
+local function makeStation(w, team)
+	local face = Vector3.new(w.face[1], 0, -w.face[2])
+	local pos = W(w.x, GROUND_Y, w.z)
+	local base = CFrame.lookAt(pos, pos + face)
+	local fig = makeFigure(team, CFrame.new(), "stand", { bucket = true })
+	local st = { fig = fig, base = base, s = w.s, cool = 0, throw = 0 }
+	-- 水しぶき（白っぽい水色の小さなつぶ。上へふりまいて、山の上に落ちる）
+	local att = Instance.new("Attachment")
+	att.Parent = fig.bucket
+	local em = Instance.new("ParticleEmitter")
+	em.Rate = 0
+	em.Lifetime = NumberRange.new(0.5, 0.8)
+	em.Speed = NumberRange.new(6, 8)
+	em.SpreadAngle = Vector2.new(18, 18)
+	em.Acceleration = Vector3.new(0, -28, 0)
+	em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.08) })
+	em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	em.Color = ColorSequence.new(Color3.fromRGB(200, 236, 255))
+	em.LightEmission = 0.3
+	em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	em.EmissionDirection = Enum.NormalId.Front
+	em.Parent = att
+	st.emitter = em
+	st.attachment = att
+	return st
+end
+
+local function makeFlag(fx: number, fz: number)
+	local p = W(fx, 0, fz)
+	local pole = newPart(Vector3.new(0.16, 6.4, 0.16), Color3.fromRGB(88, 66, 48))
+	pole.CFrame = CFrame.new(p + Vector3.new(0, 3.2, 0))
+	local banner = newPart(Vector3.new(0.05, 3.8, 0.85), Color3.fromRGB(250, 248, 240))
+	banner.CFrame = CFrame.new(p + Vector3.new(0, 4.1, 0.5))
+	local band = newPart(Vector3.new(0.06, 0.4, 0.86), Color3.fromRGB(204, 34, 40))
+	band.CFrame = CFrame.new(p + Vector3.new(0, 5.8, 0.5))
+	local top = newPart(Vector3.new(0.34, 0.34, 0.34), BRASS, BALL, Enum.Material.Metal)
+	top.CFrame = CFrame.new(p + Vector3.new(0, 6.55, 0))
+	local stand = newPart(Vector3.new(1.0, 0.3, 1.0), Color3.fromRGB(170, 166, 158))
+	stand.CFrame = CFrame.new(p + Vector3.new(0, 0.15, 0))
+end
+
+-- ---- コース --------------------------------------------------------------------------------------------------------
+local function makeLine(pts)
+	local xs, zs, cum = {}, {}, { 0 }
+	for i, p in ipairs(pts) do
+		local v = W(p[1], 0, p[2])
+		xs[i], zs[i] = v.X, v.Z
+	end
+	table.insert(xs, xs[1])
+	table.insert(zs, zs[1])
+	for i = 2, #xs do
+		local dx, dz = xs[i] - xs[i - 1], zs[i] - zs[i - 1]
+		cum[i] = cum[i - 1] + math.sqrt(dx * dx + dz * dz)
+	end
+	return { xs = xs, zs = zs, cum = cum, length = cum[#cum] }
+end
+
+local function pointAt(s: number): (number, number)
+	local cum = line.cum
+	s %= line.length
+	local lo, hi = 1, #cum
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if cum[mid] <= s then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local seg = cum[hi] - cum[lo]
+	local t = seg > 0 and (s - cum[lo]) / seg or 0
+	return line.xs[lo] + (line.xs[hi] - line.xs[lo]) * t, line.zs[lo] + (line.zs[hi] - line.zs[lo]) * t
+end
+
+local function placeBetween(sFront: number, sBack: number, y: number): CFrame
+	local fx, fz = pointAt(sFront)
+	local bx, bz = pointAt(sBack)
+	local mid = Vector3.new((fx + bx) / 2, y, (fz + bz) / 2)
+	local dir = Vector3.new(fx - bx, 0, fz - bz)
+	if dir.Magnitude < 1e-4 then
+		return CFrame.new(mid)
+	end
+	return CFrame.lookAt(mid, mid + dir)
+end
+
+-- 時刻 t の山の位置（時刻表を線でつなぐ）と、それまでに進んだ道のり（足の動きに使う）
+local function sAt(t: number): (number, number)
+	local tab, dt, period = Layout.s, Layout.dt, Layout.period
+	local lap = math.floor(t / period)
+	local u = t - lap * period
+	local k = math.floor(u / dt)
+	local n = #tab
+	local a = tab[k % n + 1]
+	local b = tab[(k + 1) % n + 1]
+	if k + 1 >= n then
+		b = Layout.length -- 1 周の終わり → 次の周の始め
+	end
+	local s = a + (b - a) * (u / dt - k)
+	return s, s + lap * Layout.length
+end
+
+local function clearAll()
+	if folder then
+		folder:Destroy()
+	end
+	folder = nil
+	yamas, stations, allParts, allCFrames = {}, {}, {}, {}
+	line = nil
+end
+
+local function build()
+	clearAll()
+	local f = Instance.new("Folder")
+	f.Name = "TownYamakasaLocal"
+	folder = f
+	line = makeLine(Layout.course)
+	local teams = YR.TEAMS
+	for i = 1, Layout.count do
+		local y = makeYama(teams[(i - 1) % #teams + 1], i)
+		y.offset = Layout.period * (i - 1) / Layout.count
+		table.insert(yamas, y)
+	end
+	for i, w in ipairs(Layout.water) do
+		local st = makeStation(w, teams[(i - 1) % #teams + 1])
+		table.insert(stations, st)
+	end
+	makeFlag(Layout.flag[1], Layout.flag[2])
+	local cx, cz = 0, 0
+	for _, p in ipairs(Layout.course) do
+		cx += p[1]
+		cz += p[2]
+	end
+	centerXZ = W(cx / #Layout.course, 0, cz / #Layout.course)
+	f.Parent = Workspace
+end
+
+-- ---- 動かす --------------------------------------------------------------------------------------------------------
+local function pushFigure(fig, base: CFrame, dist: number, now: number, moving: boolean)
+	local ph = dist / STRIDE * math.pi + fig.phase
+	local root = base * fig.root
+	if fig.kind == "run" then
+		local bob = moving and math.abs(math.sin(ph)) * 0.06 * fig.scale or 0
+		root = root * CFrame.new(0, bob, 0) * CFrame.Angles(-fig.lean - (moving and 0.12 or 0), 0, 0)
+	end
+	local legSwing = moving and math.sin(ph) * 0.55 or 0
+	for _, e in ipairs(fig.parts) do
+		local part, local_, swing = e[1], e[2], e[3]
+		local cf
+		if swing == "wave" then
+			-- 鉄砲: 肩を中心に前後にふる（走っているときは大きく）
+			local a = math.sin(now * 5 + fig.phase) * (moving and 0.7 or 0.25)
+			local pivot = CFrame.new(local_.Position.X, 1.15 * fig.scale, 0)
+			cf = root * pivot * CFrame.Angles(a - 0.3, 0, 0) * CFrame.new(0, local_.Position.Y - 1.15 * fig.scale, 0)
+		elseif swing == "board" then
+			local a = fig.waving and math.sin(now * 9 + fig.phase) * 0.5 or 0
+			local pivot = CFrame.new(0, 1.1 * fig.scale, 0)
+			cf = root * pivot * CFrame.Angles(a, 0, 0) * pivot:Inverse() * local_
+		elseif swing == "bucket" then
+			local a = fig.throw or 0 -- 0〜1（かける動き）
+			local pivot = CFrame.new(0, 1.1, 0)
+			cf = root * pivot * CFrame.Angles(a * 1.6, 0, 0) * pivot:Inverse() * local_
+		elseif swing ~= 0 and legSwing ~= 0 then
+			local pivot = CFrame.new(local_.Position.X, 0.6 * fig.scale, 0)
+			cf = root * pivot * CFrame.Angles(legSwing * swing, 0, 0) * CFrame.new(0, local_.Position.Y - 0.6 * fig.scale, local_.Position.Z) * local_.Rotation
+		else
+			cf = root * local_
+		end
+		table.insert(allParts, part)
+		table.insert(allCFrames, cf)
+	end
+end
+
+local function update(now: number)
+	table.clear(allParts)
+	table.clear(allCFrames)
+	local t = now - waitTime
+	local y0 = (origin :: Vector3).Y + GROUND_Y
+	local span = Layout.span
+	local lead = Layout.lead
+	local moving = not blocked
+	for _, y in ipairs(yamas) do
+		local s, dist = sAt(t + y.offset)
+		local base = placeBetween(s + span, s - span, y0)
+		y.cf = base
+		y.s = s
+		for _, e in ipairs(y.fixed) do
+			table.insert(allParts, e[1])
+			table.insert(allCFrames, base * e[2])
+		end
+		for _, fig in ipairs(y.figs) do
+			pushFigure(fig, base, dist, now, moving)
+		end
+		-- 先走り: 4 秒のうち 1.6 秒はふり返って招き板をふりながら下がり、残りは前へ走ってもどる
+		local cyc = ((t + y.offset) % 4) / 4
+		local back = cyc < 0.4
+		local ahead
+		if back then
+			ahead = lead.ahead - lead.wave * (cyc / 0.4)
+		else
+			ahead = lead.ahead - lead.wave * (1 - (cyc - 0.4) / 0.6)
+		end
+		local sl = s + ahead
+		local lcf = placeBetween(sl + 0.3, sl - 0.3, y0)
+		y.leadPathCF = lcf -- 進む向きのまま（止まる判定に使う。ふり返る前）
+		if back then
+			lcf = lcf * CFrame.Angles(0, math.pi, 0)
+		end
+		for _, fig in ipairs(y.lead) do
+			fig.waving = back
+			pushFigure(fig, lcf, dist * 1.2, now, moving and not back)
+		end
+		y.leadCF = lcf
+		-- かけ声（走っているときだけ・山ごとに少しずらす）
+		if y.shout then
+			y.shout.Enabled = moving and ((now + y.index * 0.5) % YR.SHOUT_EVERY) < YR.SHOUT_EVERY * 0.5
+		end
+	end
+	for _, st in ipairs(stations) do
+		pushFigure(st.fig, st.base, 0, now, false)
+	end
+	Workspace:BulkMoveTo(allParts, allCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- 勢い水: 山が近くに来たら、水係が手おけで水をかける（上へふりまく）
+local function updateWater(dt: number)
+	for _, st in ipairs(stations) do
+		st.cool -= dt
+		if st.throw > 0 then
+			st.throw = math.max(0, st.throw - dt * 2.5)
+		end
+		st.fig.throw = math.sin(math.min(1, st.throw) * math.pi)
+		if st.cool <= 0 then
+			local p = st.base.Position
+			for _, y in ipairs(yamas) do
+				if y.cf and (y.cf.Position - p).Magnitude < YR.WATER_RANGE then
+					st.throw = 1
+					st.cool = 1.3
+					-- 山のほうへ、ななめ上に向ける（水平にはかけない・山笠ナビ「勢い水」）。Front = アタッチメントの -Z
+					local toward = (y.cf.Position - p) * Vector3.new(1, 0, 1)
+					if toward.Magnitude > 0.01 then
+						local at = st.attachment.WorldPosition
+						st.attachment.WorldCFrame = CFrame.lookAt(at, at + toward.Unit * 0.55 + Vector3.yAxis)
+					end
+					st.emitter:Emit(16)
+					break
+				end
+			end
+		end
+	end
+end
+
+-- 先走りの子ども・山の前に人（だれでも）が立っていたら、山がみんな止まって待つ（ひかない・自分の画面の中だけ）
+local function checkBlocked()
+	local roots = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			table.insert(roots, hrp.Position)
+		end
+	end
+	local ahead = YR.STOP_AHEAD or 2.5
+	local front = Layout.lead.ahead + ahead
+	local b = false
+	for _, y in ipairs(yamas) do
+		if y.cf then
+			for _, pos in ipairs(roots) do
+				local rel = y.cf:PointToObjectSpace(pos)
+				local fwd = -rel.Z
+				if fwd > 1.5 and fwd < front and math.abs(rel.X) < 2.6 and math.abs(rel.Y) < 6 then
+					b = true
+					break
+				end
+				-- 曲がり角では先走りが山の正面からずれるので、先走りの前も見る（Codex の指摘・PR #110）
+				if y.leadPathCF then
+					local lr = y.leadPathCF:PointToObjectSpace(pos)
+					local lf = -lr.Z
+					if lf > -1.0 and lf < ahead and math.abs(lr.X) < 1.8 and math.abs(lr.Y) < 6 then
+						b = true
+						break
+					end
+				end
+			end
+		end
+		if b then
+			break
+		end
+	end
+	blocked = b
+end
+
+function TownYamakasa.init()
+	if not YR or YR.ENABLED ~= true then
+		return
+	end
+	local ok, layout = pcall(function()
+		return require(Shared:WaitForChild("TownYamakasaLayout", 10))
+	end)
+	if not ok or type(layout) ~= "table" then
+		warn("[TownYamakasa] TownYamakasaLayout を読めない。舁き山は出さない")
+		return
+	end
+	Layout = layout
+	local function refresh()
+		local o = Workspace:GetAttribute("TrafficOrigin")
+		if typeof(o) == "Vector3" then
+			origin = o
+			build()
+		else
+			origin = nil
+			clearAll()
+		end
+	end
+	Workspace:GetAttributeChangedSignal("TrafficOrigin"):Connect(refresh)
+	refresh()
+
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local rate = 1 / math.max(5, (touch and YR.RATE_TOUCH or YR.RATE) or 30)
+	local acc, blockAcc = 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		if not folder or not origin then
+			return
+		end
+		local cam = Workspace.CurrentCamera
+		local near = cam ~= nil and (cam.CFrame.Position - centerXZ).Magnitude < (YR.FAR or 260)
+		if ClientState.mode ~= "lobby" or not near then
+			if folder.Parent then
+				folder.Parent = nil
+			end
+			return
+		elseif not folder.Parent then
+			folder.Parent = Workspace
+		end
+		if blocked then
+			waitTime += dt
+		end
+		blockAcc += dt
+		if blockAcc >= 0.1 then
+			blockAcc = 0
+			checkBlocked()
+		end
+		updateWater(dt)
+		acc += dt
+		if acc >= rate then
+			acc = math.min(acc - rate, rate) -- あまりを次へ持ちこす（0 にもどすと 60 こまの画面で 20 回が 15 回になる）
+			update(Workspace:GetServerTimeNow())
+		end
+	end)
+end
+
+return TownYamakasa
