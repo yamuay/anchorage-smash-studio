@@ -1,0 +1,516 @@
+-- TOWN-015: 街のモンコン（StreetReady）を着けているときだけ、パンチ・キックで街の乗り物と建物を吹っ飛ばせる（サーバー権威）。
+-- オーナー 2026-11-30「戦闘モードだったら、パンチ、キックで町の乗り物や建物を吹っ飛ばせるように。乗り物は 1 発、建物は 10 発。
+-- ダメージ受けてるときは点滅。吹っ飛んだものは消えて 5 分後に復活」。
+--
+-- 技の受け付け・冷却・当たりの時（WINDUP）は SmashCombatService のまま（onSwing で知らせてもらう）。人へのダメージ（凍結値）には触らない。
+-- 建物（src/shared/TownSmashLayout.json・scripts/gen-town-smash.py）: サーバーが当たりを決める（技を出した子の位置と向き・建物の四角）。
+--   1 回の技で 1 けんだけ。HITS 回で吹っ飛ぶ（見た目のメッシュを消し、当たりの箱を消す）。RESET 秒たたかれなければ、もとにもどる。
+-- 乗り物（クライアントだけで動いている・TOWN-011）: 車は人の前で止まるので、画面ごとに位置がちがう。そこで
+--   ① サーバーが技を受け付けて当たりの時になったら、その子に "townSwing"（番号つき）を送る
+--   ② その子の画面が、目の前の乗り物を 1 台さがして TownSmash（番号・種類・道の番号・何台目・位置）を返す
+--   ③ サーバーが確かめる: 番号が最後の技のもので、まだ使っていない・CLAIM_WINDOW 秒以内・道すじの上（電車と飛行機はサーバーの時計で位置を出す）・
+--      技を出した子から REACH の中・まだ消えていない。通ったら、その乗り物を消す（全員の画面で）
+--   クライアントは「どれに当たったと思うか」を言うだけ。消すかどうか・いつもどるかはサーバーが決める。連打は技の冷却（COOLDOWN）と、1 回の技に 1 回だけで止まる。
+-- 状態: ReplicatedStorage.TownSmashState の属性（"b_<id>" / "v_<乗り物の key>" = もどる時刻（GetServerTimeNow））。あとから入った子にも同じに見える。
+-- 演出: CombatEvent "townHit"（建物の点滅と、あと何回）・"townDown"（吹っ飛ぶ動き）。どの子がたたいたかは送らない。
+-- こわれない物: 駅・ドーム・神社・お寺・タワー・デパート・屋台・舁き山（人が集まる場所・お祭り）・ジム・人。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+
+local SmashCombatService = require(script.Parent.SmashCombatService)
+local StreetFightService = require(script.Parent.StreetFightService)
+
+local C = Config.SMASH.COMBAT
+local S = Config.FUKUOKA_TOWN.SMASH
+
+local TownSmashService = {}
+
+local state: Folder? = nil
+local buildings = {} -- [id] = { def, center: Vector3, visuals = { BasePart }, colliders = { BasePart }, hp, lastHit, down, saved }
+local buildingList = {}
+local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走るもの。{ index, line, vehicles }
+local tracks = {} -- 電車（線路ごと・クライアントと同じ並び）
+local planes = {} -- 飛行機
+local origin: Vector3? = nil
+local swings = {} -- [player] = { n, t, used }
+local swingCount = {} -- [player] = 数
+local lastClaim = {} -- [player] = os.clock()
+
+local function rootOf(player)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if hrp and hrp:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+		return hrp
+	end
+	return nil
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function serverNow(): number
+	return Workspace:GetServerTimeNow()
+end
+
+-- ---- 道すじの計算（クライアントの TownTraffic と同じ式） ------------------------------------------------------------
+local function W(x: number, y: number, z: number): Vector3
+	local o = origin :: Vector3
+	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
+end
+
+local function makeLine(pts, closed: boolean)
+	local xs, zs, cum = {}, {}, { 0 }
+	for i, p in ipairs(pts) do
+		local v = W(p[1], 0, p[2])
+		xs[i], zs[i] = v.X, v.Z
+	end
+	if closed then
+		table.insert(xs, xs[1])
+		table.insert(zs, zs[1])
+	end
+	for i = 2, #xs do
+		local dx, dz = xs[i] - xs[i - 1], zs[i] - zs[i - 1]
+		cum[i] = cum[i - 1] + math.sqrt(dx * dx + dz * dz)
+	end
+	return { xs = xs, zs = zs, cum = cum, length = cum[#cum], closed = closed }
+end
+
+local function pointAt(line, s: number): (number, number)
+	local cum = line.cum
+	if line.closed then
+		s %= line.length
+	else
+		s = math.clamp(s, 0, line.length)
+	end
+	local lo, hi = 1, #cum
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if cum[mid] <= s then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local seg = cum[hi] - cum[lo]
+	local t = seg > 0 and (s - cum[lo]) / seg or 0
+	return line.xs[lo] + (line.xs[hi] - line.xs[lo]) * t, line.zs[lo] + (line.zs[hi] - line.zs[lo]) * t
+end
+
+-- 点（X, Z）から折れ線までの水平の距離
+local function distToLine(line, x: number, z: number): number
+	local best = math.huge
+	for i = 2, #line.xs do
+		local ax, az, bx, bz = line.xs[i - 1], line.zs[i - 1], line.xs[i], line.zs[i]
+		local dx, dz = bx - ax, bz - az
+		local len2 = dx * dx + dz * dz
+		local t = len2 > 0 and math.clamp(((x - ax) * dx + (z - az) * dz) / len2, 0, 1) or 0
+		local px, pz = ax + dx * t - x, az + dz * t - z
+		best = math.min(best, math.sqrt(px * px + pz * pz))
+	end
+	return best
+end
+
+local function lerpSample(samples, dt: number, period: number, t: number)
+	local n = #samples
+	t %= period
+	local k = math.floor(t / dt)
+	local u = t / dt - k
+	return samples[k % n + 1], samples[(k + 1) % n + 1], u
+end
+
+-- 電車の各車両のまん中（Roblox の位置）
+local function trainCars(item, now: number): { Vector3 }
+	local tr, rail = item.track, item.rail
+	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase)
+	local p = a + (b - a) * u
+	local y = (origin :: Vector3).Y + rail.deckTop + 0.12 + rail.carH / 2
+	local out = {}
+	for k = 1, rail.cars do
+		local front = p - (k - 1) * (rail.carLen + rail.gap)
+		local fx, fz = pointAt(item.line, front)
+		local bx, bz = pointAt(item.line, front - rail.carLen)
+		table.insert(out, Vector3.new((fx + bx) / 2, y, (fz + bz) / 2))
+	end
+	return out
+end
+
+local function planeAt(pl, now: number): Vector3
+	local m = pl.mode
+	local a, b, u = lerpSample(m.samples, m.dt, m.period, now + pl.phase)
+	return W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7, a[3] + (b[3] - a[3]) * u)
+end
+
+local function loadTraffic()
+	local TT = Config.FUKUOKA_TOWN.TRAFFIC
+	local o = Workspace:GetAttribute("TrafficOrigin")
+	if not (TT and TT.ENABLED == true) or typeof(o) ~= "Vector3" then
+		return false
+	end
+	local ok, Layout = pcall(function()
+		return require(Shared:WaitForChild("TownTrafficLayout", 10)) :: any
+	end)
+	if not ok or type(Layout) ~= "table" then
+		return false
+	end
+	origin = o
+	local mode = Workspace:GetAttribute("TrafficMode")
+	for i, road in ipairs(Layout.roads) do
+		if road.when == "always" or road.when == mode then
+			table.insert(roads, { index = i, line = makeLine(road.loop, true), vehicles = road.vehicles })
+		end
+	end
+	for _, rail in ipairs(Layout.rails) do
+		for _, tr in ipairs(rail.tracks) do
+			table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = rail })
+		end
+	end
+	local ap = Layout.airport
+	local pm = ap.modes[mode] or ap.modes.clear
+	for _, phase in ipairs(pm.phases) do
+		table.insert(planes, { phase = phase, mode = pm, len = ap.plane.len, span = ap.plane.span })
+	end
+	return true
+end
+
+-- ---- 消す・もどす ------------------------------------------------------------------------------------------
+local function setState(key: string, value: number?)
+	if state then
+		state:SetAttribute(key, value)
+	end
+end
+
+local function isDown(key: string): boolean
+	return state ~= nil and state:GetAttribute(key) ~= nil
+end
+
+local function downEvent(data)
+	Remotes.CombatEvent:FireAllClients("townDown", data)
+end
+
+-- 乗り物を消す（RESPAWN 秒後にもどす）。key はクライアントの TownTraffic と同じ（road_<道の番号>_<何台目>・rail_<線路の番号>・plane_<番号>）
+local function knockVehicle(key: string, position: Vector3, dir: Vector3)
+	local attr = "v_" .. key
+	if isDown(attr) then
+		return false
+	end
+	local back = serverNow() + S.RESPAWN
+	setState(attr, back)
+	downEvent({ key = attr, kind = "vehicle", position = position, dir = dir })
+	task.delay(S.RESPAWN, function()
+		if state and state:GetAttribute(attr) == back then
+			setState(attr, nil)
+		end
+	end)
+	return true
+end
+
+local function someoneInside(b): boolean
+	local d = b.def
+	local margin = 1.2
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			local rel = hrp.Position - b.center
+			if math.abs(rel.X) < d.sx / 2 + margin and math.abs(rel.Z) < d.sz / 2 + margin and hrp.Position.Y < d.top + 4 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function showBuilding(b, on: boolean)
+	for _, p in ipairs(b.visuals) do
+		if p.Parent then
+			local saved = b.saved[p]
+			if on then
+				p.Transparency = saved and saved.t or 0
+				p.CastShadow = saved and saved.s or false
+			else
+				p.Transparency = 1
+				p.CastShadow = false
+			end
+		end
+	end
+	for _, p in ipairs(b.colliders) do
+		if p.Parent then
+			p.CanCollide = on
+			p.CanQuery = on
+		end
+	end
+end
+
+local function respawnBuilding(b, back: number)
+	task.delay(S.RESPAWN, function()
+		-- 中に人がいるあいだは待つ（もどった建物に閉じこめない）
+		while someoneInside(b) do
+			task.wait(2)
+		end
+		if b.down and state and state:GetAttribute("b_" .. b.def.id) == back then
+			b.down, b.hp = false, S.BUILDING_HITS
+			showBuilding(b, true)
+			setState("b_" .. b.def.id, nil)
+		end
+	end)
+end
+
+local function hitBuilding(b, dir: Vector3)
+	local now = os.clock()
+	if b.lastHit and now - b.lastHit > S.RESET then
+		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
+	end
+	b.lastHit = now
+	b.hp -= 1
+	if b.hp > 0 then
+		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = b.center + Vector3.new(0, b.def.top + 1.5, 0) })
+		return
+	end
+	b.down = true
+	local back = serverNow() + S.RESPAWN
+	showBuilding(b, false)
+	setState("b_" .. b.def.id, back)
+	downEvent({ key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir })
+	respawnBuilding(b, back)
+end
+
+-- ---- 当たり ---------------------------------------------------------------------------------------------
+-- 技を出した子の目の前の建物（いちばん近い 1 けん）
+local function findBuilding(hrp: BasePart, technique: string)
+	local pos = hrp.Position
+	local look = flat(hrp.CFrame.LookVector)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+	local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO
+	local best, bestDist = nil, math.huge
+	for _, b in ipairs(buildingList) do
+		if not b.down then
+			local d = b.def
+			local rel = pos - b.center
+			local cx = math.clamp(rel.X, -d.sx / 2, d.sx / 2)
+			local cz = math.clamp(rel.Z, -d.sz / 2, d.sz / 2)
+			local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
+			local dist = toWall.Magnitude
+			local y = pos.Y - b.center.Y
+			if dist <= reach and dist < bestDist and y > -3 and y < d.top + 3 then
+				if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
+					best, bestDist = b, dist
+				end
+			end
+		end
+	end
+	return best, look
+end
+
+local function onSwing(attacker, technique)
+	if not StreetFightService.isActive(attacker) or C.REACH[technique] == nil then
+		return
+	end
+	local hrp = rootOf(attacker)
+	if not hrp or not Arena.inTown(hrp.Position) then
+		return
+	end
+	local b, look = findBuilding(hrp, technique)
+	if b then
+		hitBuilding(b, look)
+		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
+		return
+	end
+	if origin == nil then
+		return
+	end
+	local n = (swingCount[attacker] or 0) + 1
+	swingCount[attacker] = n
+	swings[attacker] = { n = n, t = os.clock(), technique = technique }
+	Remotes.CombatEvent:FireClient(attacker, "townSwing", { n = n, reach = C.REACH[technique] + S.VEHICLE_REACH_EXTRA })
+end
+
+local function finite(x: number): boolean
+	return x == x and x > -1e6 and x < 1e6
+end
+
+-- クライアントの「この乗り物に当たった」を確かめる。どれかがおかしければ、何もしない
+local function onClaim(player, n, kind, a, b, position)
+	if typeof(n) ~= "number" or typeof(kind) ~= "string" or typeof(a) ~= "number" or typeof(position) ~= "Vector3" then
+		return
+	end
+	if b ~= nil and typeof(b) ~= "number" then
+		return
+	end
+	local now = os.clock()
+	if lastClaim[player] and now - lastClaim[player] < S.CLAIM_INTERVAL then
+		return
+	end
+	lastClaim[player] = now
+	local sw = swings[player]
+	if not sw or sw.n ~= n or now - sw.t > S.CLAIM_WINDOW then
+		return
+	end
+	swings[player] = nil -- 1 回の技に 1 回だけ
+	if not StreetFightService.isActive(player) or not finite(position.X) or not finite(position.Y) or not finite(position.Z) then
+		return
+	end
+	local hrp = rootOf(player)
+	if not hrp or not Arena.inTown(hrp.Position) then
+		return
+	end
+	local reach = C.REACH[sw.technique] + S.VEHICLE_REACH_EXTRA
+	local me = hrp.Position
+	local dir = flat(position - me)
+	dir = dir.Magnitude > 0.01 and dir.Unit or flat(hrp.CFrame.LookVector)
+	a = math.floor(a)
+	if kind == "road" then
+		local road = nil
+		for _, r in ipairs(roads) do
+			if r.index == a then
+				road = r
+			end
+		end
+		local k = b and math.floor(b) or 0
+		if not road or k < 1 or k > #road.vehicles then
+			return
+		end
+		local half = road.vehicles[k] == "bus" and 2.2 or 1.3
+		if distToLine(road.line, position.X, position.Z) > S.ROAD_TOLERANCE then
+			return -- 道すじの上にない
+		end
+		if flat(position - me).Magnitude > reach + half or math.abs(position.Y - me.Y) > C.VERTICAL then
+			return -- とどかない
+		end
+		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
+	elseif kind == "rail" then
+		local item = tracks[a]
+		if not item then
+			return
+		end
+		local near = math.huge
+		for _, c in ipairs(trainCars(item, serverNow())) do
+			near = math.min(near, flat(c - me).Magnitude + (math.abs(c.Y - me.Y) > C.VERTICAL + 3 and 1e6 or 0))
+		end
+		if near > reach + item.rail.carLen / 2 + S.MOVING_TOLERANCE then
+			return
+		end
+		knockVehicle(string.format("rail_%d", a), position, dir)
+	elseif kind == "plane" then
+		local pl = planes[a]
+		if not pl then
+			return
+		end
+		local p = planeAt(pl, serverNow())
+		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or math.abs(p.Y - me.Y) > C.VERTICAL + 3 then
+			return
+		end
+		knockVehicle(string.format("plane_%d", a), position, dir)
+	end
+end
+
+-- ---- 建物を見つける -----------------------------------------------------------------------------------------
+local function loadBuildings(town: Model)
+	local ok, Layout = pcall(function()
+		return require(Shared:WaitForChild("TownSmashLayout", 10)) :: any
+	end)
+	if not ok or type(Layout) ~= "table" then
+		warn("[TownSmashService] TownSmashLayout を読めない。建物はこわれない")
+		return
+	end
+	local ox, oz = town:GetAttribute("OriginX"), town:GetAttribute("OriginZ")
+	if typeof(ox) ~= "number" or typeof(oz) ~= "number" then
+		return
+	end
+	local meshMode = town:GetAttribute("MeshMode") == true
+	local visual = town:FindFirstChild("Visual")
+	local brk = visual and visual:FindFirstChild("Breakables")
+	if meshMode and not brk then
+		-- 古い見た目（建物がエリアの大きなメッシュの中にある）。1 けんだけ消せないので、建物はこわれない（乗り物だけ）
+		warn("[TownSmashService] Assets.FukuokaTown.Breakables が無い（assets/studio/build_fukuoka_town.luau を流し直す）。建物はこわれない")
+		return
+	end
+	-- 名前ごとの当たり・見た目の部品（Luau の fill の建物。K.building の本体・屋根・窓）
+	local names = {}
+	for _, d in ipairs(Layout.buildings) do
+		names[d.name] = true
+	end
+	local parts = {}
+	for _, p in ipairs(town:GetDescendants()) do
+		if p:IsA("BasePart") then
+			local base = string.gsub(p.Name, "_Roof$", "")
+			base = string.gsub(base, "_Windows$", "")
+			if names[base] then
+				table.insert(parts, p)
+			end
+		end
+	end
+	for _, d in ipairs(Layout.buildings) do
+		local center = Vector3.new(ox + d.x, 0, oz - d.z)
+		local b = { def = d, center = center, visuals = {}, colliders = {}, hp = S.BUILDING_HITS, down = false, saved = {} }
+		for _, p in ipairs(parts) do
+			local rel = p.Position - center
+			if math.abs(rel.X) < 0.15 and math.abs(rel.Z) < 0.15 and string.find(p.Name, d.name, 1, true) == 1 then
+				if p.Name == d.name then
+					table.insert(b.colliders, p)
+				end
+				if not meshMode then
+					table.insert(b.visuals, p) -- メッシュの無い街: Luau の箱がそのまま見た目
+				end
+			end
+		end
+		if brk then
+			for _, p in ipairs(brk:GetChildren()) do
+				if p:IsA("BasePart") and string.find(p.Name, "Brk_" .. d.id .. "_", 1, true) == 1 then
+					table.insert(b.visuals, p)
+				end
+			end
+		end
+		if #b.visuals > 0 then
+			for _, p in ipairs(b.visuals) do
+				b.saved[p] = { t = p.Transparency, s = p.CastShadow }
+			end
+			buildings[d.id] = b
+			table.insert(buildingList, b)
+		else
+			warn("[TownSmashService] 建物の見た目が見つからない: " .. d.id)
+		end
+	end
+end
+
+function TownSmashService.init()
+	if not (S and S.ENABLED == true and Config.FUKUOKA_TOWN.ENABLED and Config.FUKUOKA_TOWN.STREET.ENABLED) then
+		return
+	end
+	local world = Workspace:FindFirstChild("SmashWorld")
+	local town = world and world:FindFirstChild("FukuokaTown")
+	if not (town and town:IsA("Model")) then
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name = "TownSmashState"
+	f.Parent = ReplicatedStorage
+	state = f
+	loadTraffic()
+	loadBuildings(town)
+	f:SetAttribute("Buildings", #buildingList)
+	SmashCombatService.onSwing(onSwing)
+	Remotes.TownSmash.OnServerEvent:Connect(onClaim)
+	Players.PlayerRemoving:Connect(function(player)
+		swings[player], swingCount[player], lastClaim[player] = nil, nil, nil
+	end)
+end
+
+-- テスト用（Studio のコマンドバー・MCP）: 状態を見る
+function TownSmashService._debug()
+	local list = {}
+	for id, b in pairs(buildings) do
+		table.insert(list, string.format("%s hp=%d down=%s visuals=%d colliders=%d", id, b.hp, tostring(b.down), #b.visuals, #b.colliders))
+	end
+	table.sort(list)
+	return { buildings = list, roads = #roads, tracks = #tracks, planes = #planes }
+end
+
+return TownSmashService

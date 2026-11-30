@@ -29,6 +29,9 @@ local ASSET_IDS = {
 	-- Landmark_District（博多駅の正面の 1 階とひさし・百道のドーム・太宰府の楼門と本殿と回廊）・
 	-- Landmark_Yamakasa（博多駅の前の飾り山と舁き山。行事を出していないとき FukuokaTown がかくす）の 3 メッシュ。色を画像に焼いてあり、SurfaceAppearance を付ける。
 	-- 戻すとき: この表を「前の版」の番号にして、このスクリプトを流し直す（v3 までは Landmark_Plaza の 1 メッシュだけ）
+	-- TOWN-015: 街のモンコンで吹っ飛ばせる建物（src/shared/TownSmashLayout.json の 34 けん・1 けん 1 メッシュ Brk_<id>_1）。
+	-- この 34 けんは Hakata・OhoriMomochi・DazaifuHoman のメッシュから外してある（3 つも同じ書き出しの版にそろえる）。0 のあいだは読まない
+	Breakables = 0,
 	Landmarks = 126504833848888, -- v8（2026-11-30・TOWN-014: ドームを作り直し、となりの商業施設を足した。画像は LandmarksV4 といっしょに使う）。v7: 77936704639347（商業施設の西のはしと階段の高さを直す前・使わない）。v6: 115227071110390（画像は LandmarksV3・2026-11-25・飾り山と舁き山を Landmark_Yamakasa に分けた＝Codex P2）。v5: 139931224078297（Landmark_District を足した。駅のひさしを高さ 5.6 に）。v4（ひさし 3.2・使わない）: 94816765806650・v3: 126502557772718・v2: 105619166090847・v1: 75233137926149
 }
 
@@ -50,7 +53,7 @@ local MODEL_ATTRIBUTES = {
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
 -- UV の無い古いエリアに貼ると、色がおかしくなる（絵の左上の 1 点を拾う）ので貼らない
 local ATLAS_ID = "rbxassetid://88562027510943" -- v2（黒い格子・鏡のガラス・2026-11-23）。v1: rbxassetid://125968903864743
-local TEXTURED = { Ground = true, Plaza = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true } -- TOWN-007: 広場も UV つきの書き出しになった（貼らないと緑の木が白く見える）
+local TEXTURED = { Ground = true, Plaza = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true, Breakables = true } -- TOWN-007: 広場も UV つきの書き出しになった（貼らないと緑の木が白く見える）
 
 local function build()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -68,6 +71,9 @@ local function build()
 
 	local report = {}
 	for area, id in pairs(ASSET_IDS) do
+		if id == 0 then
+			continue -- まだアップロードしていない
+		end
 		local container = InsertService:LoadAsset(id)
 		local source = container:FindFirstChildWhichIsA("Model") or container
 		local model = Instance.new("Model")

@@ -32,6 +32,9 @@ local allParts: { BasePart } = {}
 local allCFrames: { CFrame } = {}
 local windows: { BasePart } = {}
 local nightOn: boolean? = nil
+-- TOWN-015: 吹っ飛んで消えている乗り物（key = road_<道の番号>_<何台目>・rail_<線路の番号>・plane_<番号>。サーバーの TownSmashService と同じ）
+local hidden: { [string]: boolean } = {}
+local FAR_AWAY = CFrame.new(0, -500, 0)
 
 local ROAD_Y = 0.1 -- 道の板の上
 local GLASS_DAY = Color3.fromRGB(58, 70, 86)
@@ -253,7 +256,7 @@ local function build()
 	local mode = Workspace:GetAttribute("TrafficMode")
 	local colors = TT.CAR_COLORS
 	local colorIndex = 0
-	for _, road in ipairs(Layout.roads) do
+	for ri, road in ipairs(Layout.roads) do
 		if road.when == "always" or road.when == mode then
 			local line = makeLine(road.loop, true)
 			local item = { line = line, speed = road.speed, vehicles = {}, delay = 0, blocked = false }
@@ -267,16 +270,21 @@ local function build()
 					rig = makeCar(rgb(colors[(colorIndex - 1) % #colors + 1]))
 				end
 				rig.offset = line.length * (i - 1) / n
+				rig.key, rig.kind, rig.a, rig.b = string.format("road_%d_%d", ri, i), "road", ri, i
 				table.insert(item.vehicles, rig)
 			end
 			table.insert(roads, item)
 		end
 	end
+	local trackNo = 0
 	for _, rail in ipairs(Layout.rails) do
 		for _, tr in ipairs(rail.tracks) do
+			trackNo += 1
 			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {} }
 			for k = 1, rail.cars do
-				table.insert(item.cars, makeTrainCar(rail, rail.look, k == 1, k == rail.cars))
+				local rig = makeTrainCar(rail, rail.look, k == 1, k == rail.cars)
+				rig.key, rig.kind, rig.a = "rail_" .. trackNo, "rail", trackNo
+				table.insert(item.cars, rig)
 			end
 			table.insert(rails, item)
 		end
@@ -285,13 +293,19 @@ local function build()
 	local pm = ap.modes[mode] or ap.modes.clear
 	for i, phase in ipairs(pm.phases) do
 		local tail = TT.PLANE_TAILS[(i - 1) % #TT.PLANE_TAILS + 1]
-		table.insert(planes, { rig = makePlane(ap.plane, rgb(tail)), phase = phase, mode = pm })
+		local rig = makePlane(ap.plane, rgb(tail))
+		rig.len, rig.wid = ap.plane.len, ap.plane.span
+		rig.key, rig.kind, rig.a = "plane_" .. i, "plane", i
+		table.insert(planes, { rig = rig, phase = phase, mode = pm })
 	end
 	f.Parent = Workspace
 end
 
 -- 1 台ぶんの部品の位置を、まとめて動かす表に入れる
 local function push(rig, cf: CFrame)
+	if rig.key and hidden[rig.key] then
+		cf = FAR_AWAY -- TOWN-015: 吹っ飛んで消えている（もどるまで地面の下へ）
+	end
 	rig.cf = cf
 	for i, p in ipairs(rig.parts) do
 		table.insert(allParts, p)
@@ -416,6 +430,71 @@ local function rescueFromRunway()
 	end)
 	local best = options[1]
 	char:PivotTo(CFrame.new(W(best[2], 3.5, best[3])) * (hrp.CFrame - hrp.CFrame.Position))
+end
+
+-- TOWN-015: すべての乗り物（消えているものはのぞく）
+local function eachRig(fn)
+	for _, road in ipairs(roads) do
+		for _, rig in ipairs(road.vehicles) do
+			fn(rig)
+		end
+	end
+	for _, item in ipairs(rails) do
+		for _, rig in ipairs(item.cars) do
+			fn(rig)
+		end
+	end
+	for _, pl in ipairs(planes) do
+		fn(pl.rig)
+	end
+end
+
+-- TOWN-015: 目の前（pos から look の向き・reach studs 以内）のいちばん近い乗り物。戻り値: kind, a, b, 位置（無ければ nil）。
+-- 当たったかどうかはサーバーが決める（ここは申し出るだけ）
+function TownTraffic.findHit(pos: Vector3, look: Vector3, reach: number, vertical: number)
+	if not folder then
+		return nil
+	end
+	local best, bestDist = nil, math.huge
+	eachRig(function(rig)
+		if hidden[rig.key] or not rig.len then
+			return
+		end
+		local rel = rig.cf:PointToObjectSpace(pos)
+		local dx = math.max(0, math.abs(rel.X) - rig.wid / 2)
+		local dz = math.max(0, math.abs(rel.Z) - rig.len / 2)
+		local dist = math.sqrt(dx * dx + dz * dz)
+		local to = Vector3.new(rig.cf.Position.X - pos.X, 0, rig.cf.Position.Z - pos.Z)
+		local facing = dist < 1 or to.Magnitude < 0.01 or to.Unit:Dot(look) >= -0.1
+		if dist <= reach and dist < bestDist and facing and math.abs(rig.cf.Position.Y - pos.Y) <= vertical then
+			best, bestDist = rig, dist
+		end
+	end)
+	if not best then
+		return nil
+	end
+	return best.kind, best.a, best.b, best.cf.Position
+end
+
+-- TOWN-015: 消えている乗り物の一覧を入れかえる（key の集まり）。次に動かすとき、地面の下へ
+function TownTraffic.setHidden(keys: { [string]: boolean })
+	hidden = keys
+end
+
+-- TOWN-015: その乗り物の今の見た目の写し（吹っ飛ぶ動き用）。部品と、乗り物の向きから見た部品の位置
+function TownTraffic.snapshot(key: string): ({ BasePart }, CFrame?)
+	local out, base = {}, nil
+	eachRig(function(rig)
+		if rig.key == key and rig.cf ~= FAR_AWAY then
+			base = base or rig.cf
+			for _, p in ipairs(rig.parts) do
+				local c = p:Clone()
+				c.CFrame = p.CFrame
+				table.insert(out, c)
+			end
+		end
+	end)
+	return out, base
 end
 
 function TownTraffic.init()
