@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-013 博多の町を駆け巡る舁き山 — Claude 2026-11-30
+
+> オーナー 2026-11-30 09:50 JST「博多の町は舁山が駆け巡っているのも再現してください。舁き手や台上がり、後押しなど忠実に再現してください。」。ブランチ `claude/town-yamakasa-run`。設計 `docs/proposals/YAMAKASA_RUN_2026-11-30.md`。
+
+- **やったこと**: 博多のお祭りの神社のまわりを 1 周するコース（清道旗を回る → 鳥居の前 → 中洲の屋台の横 → アーケードの中 → 北の通り → 五重の塔の東）を、舁き山 2 つが半周ずらして走る。1 つの山に舁き棒 6 本（一番棒は少し高い・棒鼻に金の口金）・台上がり 3+3 人（赤い鉄砲をふる・「オイサ！」）・鼻取り 4 人・舁き手 20 人・後押し 2 列 6 人・先走りの子ども 2 人（ふり返って招き板をふる）。勢い水の水係 3 か所（山が来ると上へ水しぶき）と清道旗。水法被と締め込み（白か紺）で品よく。クライアントだけ・当たりなし・前に人がいると止まる。
+- **変更ファイル**: `scripts/gen-town-yamakasa.py`（新・コースと時刻表を作って確かめる）・`src/shared/TownYamakasaLayout.json`（新）・`src/client/TownYamakasa.luau`（新）・`src/client/Main.client.luau`・`src/shared/Config.luau`（YAMAKASA_RUN・TEXT.kakiyamaShout）・`.github/workflows/ci.yml`・`feature_list.json`・`docs/proposals/YAMAKASA_RUN_2026-11-30.md`。
+- **PASS（クラウド）**: `gen-town-yamakasa.py --check`（行列と物のすき間は、どこでも 0.4 studs 以上）・`gen-town-traffic.py --check`・`check-luau-brackets.py`・`check-kids-kanji.py`・`rojo build`（7.7.1）。
+- **NOT RUN**: Studio の Play（見た目・地面の高さ・Blender のメッシュとのかさなり）・スマホ表示・スマホ実機・2 人以上・夜。Luau の型の検査（luau-analyze）はクラウドで動かせなかった。place の保存と公開はしていない。`passes` は変えない。
+- **人間が Studio Play で見る 5 項目**: (1) 博多のお祭りの神社のまわりを舁き山が 2 つ走り、清道旗を回る (2) 台上がりが鉄砲をふり、「オイサ！」が出る (3) 先走りの子どもがふり返って招き板をふる・勢い水が上へ飛ぶ (4) 山の前に立つと止まって待つ・建物やアーケードの柱にめりこまない (5) スマホ実機で重くない
+
 ## TOWN-012 天神駅につながる大牟田線ふうの線と、路線バスの作りこみ — Claude 2026-11-30
 
 > オーナー 2026-11-30 09:01 JST「西鉄大牟田線も天神駅につながる線として追加してください。車両は薄グリーンの西鉄ならではものにして。西鉄バスも現在の特徴を活かしてクオリティを上げて再現してください。」。ブランチ `claude/town-nishitetsu`。
