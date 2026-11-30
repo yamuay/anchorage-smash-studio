@@ -3,6 +3,19 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-017 広場の植えこみと帯の重なりの直し（Codex PR #120 P2）— Claude 2026-12-01
+
+> 広場の地面のメッシュ 1 つの上げ直しは、オーナーの「両方OK」（08:02 JST）を受けた。ブランチ `claude/project-thread-lk61mr`。見た目だけ（当たり・強さ・カメラ・Remote・保存は変えない）。
+
+- **直したこと**: 広場の左右の石と砂の帯を、木の植えこみ（石のふちまで）の所で切った。同じ高さ 0.06 で重なると、ちらつくおそれがあった（Codex の指摘）。
+- **変更ファイル**: `assets/blender/build_fukuoka_town.py`（`plaza_details`）・`assets/meshes/town/town_ground.fbx`・`assets/manifest.json`・`assets/studio/build_fukuoka_town.luau`
+- **アップロード**: Model 1 つ `rbxassetid://74053702641973`（審査 Approved・SHA-256 a4c35e13…・個人の名前なし）。前の版は `100503597725076`。
+- **PASS**: 計算で調べて、`plaza_details` の面どうしの同じ高さの重なりは 14 → 0。Blender のデータで 267 個のメッシュを比べ、変わったのは地面の 1 個だけ（合計 107,598 → 107,584 三角形）。Studio の Edit で、新しい地面の大きさと位置は前と同じ。左の植えこみは Galaxy A06 の表示の Play（朝・オーナーのアカウントと本番の保存先）、右の植えこみは Edit で地面だけを置いて見て、重なりや模様の欠けなし。新しいエラーなし（前からある ContentId 203785492 だけ）。
+- **確認できなかったこと**: 右の植えこみの Play の画像は、Studio の道具がカメラをもどしたため、左と同じ場所が写った（右は Edit だけで確認）。左の Edit の画像は時間切れ。動画ではちらつきを見ていない。
+- **NOT RUN**: iPhone 16 の表示・PC 表示の Play・スマホ実機・2 人以上・夕と夜・街全体の `check_town_collision.luau`（当たりは変えていない）。
+- **place**: 保存・公開はしていない。開いている Studio の `Assets.FukuokaTown.Ground` だけ入れかえた。
+- **戻し方**: `build_fukuoka_town.luau` の Ground を `100503597725076` にもどして流し直す。
+
 ## TOWN-018 実物大の天神 1 区画（計画だけ・コードの変更なし）— Claude 2026-12-01
 
 > オーナー 2026-12-01 07:13 JST「大で進めて」。前の日の「クオリティが低いです。…」「Googleマップやストリートビュー…そのレベルまで」をうけた方針の作り直し。ブランチ `claude/project-thread-lk61mr`。
