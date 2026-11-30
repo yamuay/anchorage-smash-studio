@@ -197,9 +197,27 @@ local function buildRail(K, parent, rail)
 		n += 1
 		local mid = atDist(center, (st.s0 + st.s1) / 2)
 		local yaw = math.abs(d[1]) > math.abs(d[2]) and 0 or 90
-		local text = T.TEXT[st.text .. "Station"] or ""
-		K.sign(folder, "StationSign", mid[1], top + 4.6, mid[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
-		n += 1
+		-- sign = false: となりの線の同じ駅（天神駅）が板を出すので、2 枚にしない（板は大牟田線ふうの線の始まり＝2 つのホームの間）
+		if st.sign ~= false then
+			local text = T.TEXT[st.text .. "Station"] or ""
+			local at = st.signS and atDist(center, st.signS) or mid -- signS = 板の場所（天神駅は 2 つのホームの間）
+			K.sign(folder, "StationSign", at[1], top + 4.6, at[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
+			n += 1
+		end
+	end
+	-- 車止め（駅のある線の両はし・黄色と黒の台。電車はその手前で止まる）
+	if rail.stations then
+		for _, e in ipairs({ { 1, 2 }, { #center, #center - 1 } }) do
+			local p, q = center[e[1]], center[e[2]]
+			local dx, dz = p[1] - q[1], p[2] - q[2]
+			local L = math.sqrt(dx * dx + dz * dz)
+			dx, dz = dx / L, dz / L
+			local a = { p[1] - dx * 0.6, p[2] - dz * 0.6 }
+			local lx, lz = -dz, dx
+			segment(K, folder, "BufferStop", { a[1] - lx * (half - 0.4), a[2] - lz * (half - 0.4) }, { a[1] + lx * (half - 0.4), a[2] + lz * (half - 0.4) }, 0.6, top, top + 0.9, rgb(236, 196, 40))
+			segment(K, folder, "BufferStopBand", { a[1] - lx * (half - 0.35), a[2] - lz * (half - 0.35) }, { a[1] + lx * (half - 0.35), a[2] + lz * (half - 0.35) }, 0.64, top + 0.35, top + 0.55, rgb(30, 30, 34))
+			n += 2
+		end
 	end
 	return n
 end

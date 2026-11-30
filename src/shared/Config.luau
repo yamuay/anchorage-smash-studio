@@ -486,8 +486,9 @@ Config.FUKUOKA_TOWN = {
 		homanMiddle = "なかほど", -- 石段のとちゅう（5 段目）の札
 		station = "博多駅",
 		airport = "空港",
-		tenjinStation = "天神駅", -- TOWN-011: 高架の電車の駅の名前の板
-		dazaifuStation = "だざいふ駅",
+		tenjinStation = "天神駅", -- TOWN-011: 高架の電車の駅の名前の板（2 つの線が天神駅でつながる・2026-11-30）
+		ohoriStation = "おおほり公園駅",
+		futsukaichiStation = "二日市駅", -- 大牟田線ふうの線の南のはし
 		market = "魚市場",
 		ramen = "ラーメン",
 		-- TOWN-009 中洲: 川ぞいの屋台ののれん（ふつうの食べ物の名前だけ・店の名前なし）
