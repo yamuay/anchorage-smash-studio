@@ -203,6 +203,73 @@ local function dazaifuShops(K, parent)
 	end
 end
 
+-- TOWN-014: 百道のドームの当たり。数字は assets/blender/build_fukuoka_town.py の DOME と同じ（変えるときは両方）。
+-- デッキ（高さ 2.4・歩ける幅 5）・壁・3 階の正面（前へ 1 出た所もぶつかる＝体が床の板にめりこまない）・屋根（円柱を 5 つ重ねる）・大階段（坂）。
+-- 中には入れない。名前・ロゴなし。メッシュを使わない街では、この形がそのまま見える
+local function bayDome(K, parent)
+	local cx, cz, R, DECK_R, H, EAVE, TOP, FRONT = 169, 34, 14, 19, 2.4, 9, 14.6, 212
+	local wall, ledge, roof, conc = rgb(171, 147, 125), rgb(207, 199, 185), rgb(142, 104, 84), rgb(177, 171, 161)
+	K.cyl(parent, "BayDome_Deck", cx, cz, 0, H, DECK_R * 2, conc, { shadow = true })
+	K.cyl(parent, "BayDome_Wall", cx, cz, H, EAVE + 0.4, R * 2, wall, { shadow = true })
+	-- 屋根: 見た目と同じ球の一部を、内側から 5 段の円柱で（まん中の高さの板に合わせる）
+	local rr, baseY = R - 0.7, EAVE + 0.3
+	local h = TOP - baseY - 0.84
+	local rad = (rr * rr + h * h) / (2 * h)
+	local y0 = EAVE + 0.4
+	for i = 1, 5 do
+		local r = rr * (1 - (i - 1) / 5) -- この段の半径
+		local rm = rr * (1 - (i - 0.5) / 5) -- 段のまん中の所の高さに合わせる
+		local y1 = baseY + 0.42 + h - (rad - math.sqrt(rad * rad - rm * rm))
+		K.cyl(parent, "BayDome_Roof" .. i, cx, cz, y0, y1, r * 2, roof)
+		y0 = y1
+	end
+	-- 正面（3 階・前へ 1 出る）: 8 つの箱を弧にならべる
+	for i = 0, 7 do
+		local deg = FRONT - 32 + 8 * (i + 0.5)
+		local a = math.rad(deg)
+		local r = R + 0.25
+		local x, z = cx + r * math.cos(a), cz + r * math.sin(a)
+		K.box(parent, "BayDome_Front", x - 0.8, x + 0.8, H, H + 1.35 * 3, z - 1.07, z + 1.07, ledge, { yaw = deg })
+	end
+	-- 大階段（幅 8）: 見た目の段をはさむ坂。坂の下は箱でうめる（もぐりこめないように）
+	local fa = math.rad(FRONT)
+	local ux, uz = math.cos(fa), math.sin(fa)
+	K.plank(parent, "BayDome_Stairs", { cx + ux * 25.4, 0, cz + uz * 25.4 }, { cx + ux * (DECK_R - 0.5), H, cz + uz * (DECK_R - 0.5) }, 8, 0.6, ledge)
+	for _, f in ipairs({ { 18.8, 21.2, 1.3 }, { 21.2, 23.2, 0.6 } }) do
+		local rm, half = (f[1] + f[2]) / 2, (f[2] - f[1]) / 2
+		local x, z = cx + ux * rm, cz + uz * rm
+		K.box(parent, "BayDome_StairFill", x - half, x + half, 0, f[3], z - 4, z + 4, conc, { yaw = FRONT })
+	end
+end
+
+-- TOWN-014: となりの商業施設の当たり。数字は build_fukuoka_town.py の MALL と同じ（変えるときは両方）。
+-- 本体・丸い角・2 階のテラス（歩ける奥行き 約 4）・ドームのデッキへの平らな橋（東のはしまでうめて、せまいすき間を作らない）・地面へ下りる階段。
+-- 中には入れない（くもりガラスだけで、戸は作らない）。名前・ロゴ・店の看板なし
+local function bayMall(K, parent)
+	local X0, X1, Z0, Z1, CORNER, OUT, TX0, TZ0, H, ROOF = 144, 170.5, 59, 65, 5.5, 0.6, 149.5, 54.4, 2.4, 7.4
+	local wall, band, conc = rgb(208, 202, 190), rgb(247, 247, 249), rgb(177, 171, 161)
+	K.box(parent, "BayMall_Body", TX0, X1, 0, ROOF, Z0 - OUT, Z1, wall, { shadow = true })
+	local ccx, ccz = X0 + CORNER, Z0 + CORNER
+	K.box(parent, "BayMall_West", X0 - OUT, TX0, 0, ROOF, ccz, Z1, wall, { shadow = true })
+	-- 角の内がわをうめる（下の 4 つの箱だけだと、屋根から落ちると出られない穴があいていた・2026-11-30 のレイの点検で見つけた）
+	K.box(parent, "BayMall_CornerFill", ccx - 3.6, ccx, 0, ROOF, ccz - 3.6, ccz, wall)
+	for i = 0, 3 do -- 丸い角（外の面 = 半径 CORNER + OUT）
+		local deg = 180 + 22.5 * (i + 0.5)
+		local a = math.rad(deg)
+		local r0, r1 = 3, CORNER + OUT
+		local rm, half = (r0 + r1) / 2, (r1 - r0) / 2
+		local x, z = ccx + rm * math.cos(a), ccz + rm * math.sin(a)
+		K.box(parent, "BayMall_Corner", x - half, x + half, 0, ROOF, z - 1.22, z + 1.22, wall, { yaw = deg })
+	end
+	K.box(parent, "BayMall_Terrace", TX0, X1, 0, H, TZ0 - 0.08, Z0 - OUT, band)
+	K.box(parent, "BayMall_Bridge", 160, X1, 0, H, 50.6, TZ0 - 0.08, conc)
+	local zMid = (TZ0 + Z0 - 0.5) / 2
+	K.plank(parent, "BayMall_Stairs", { 143.6, 0, zMid }, { TX0, H, zMid }, Z0 - 0.5 - TZ0, 0.6, conc)
+	for _, f in ipairs({ { 147, 149.5, 1.2 }, { 145.2, 147, 0.5 } }) do
+		K.box(parent, "BayMall_StairFill", f[1], f[2], 0, f[3], TZ0, Z0 - 0.5, conc)
+	end
+end
+
 -- 三角柱（上から見て二等辺三角形。とがった先が海＝扉の側を向く）。WedgePart 2 つ
 local function triPrism(K, parent, name, x, z, y0, y1, half, depth, color, o)
 	local h, ym = y1 - y0, (y0 + y1) / 2
@@ -439,11 +506,9 @@ function FukuokaAreas.ohoriMomochi(K, parent, text, rng)
 	triPrism(K, parent, "SeaTower_Deck", 132, 26, 23, 25.6, 3.5, 7, rgb(96, 150, 196), { refl = 0.1 })
 	triPrism(K, parent, "SeaTower_Top", 132, 26, 30, 33, 2, 4, rgb(190, 222, 240), { refl = 0.22 })
 	K.cyl(parent, "SeaTower_Antenna", 132, 26, 33, 39, 0.5, rgb(236, 236, 236), { collide = false })
-	-- ドーム（野球の球場のような丸い屋根）
-	K.cyl(parent, "BayDome_Base", 166, 40, 0, 5, 30, rgb(236, 228, 214), { shadow = true })
-	K.cyl(parent, "BayDome_Ring", 166, 40, 4.2, 5, 30.8, rgb(186, 192, 202), { collide = false })
-	K.ball(parent, "BayDome_Roof", 166, 5, 40, 29.4, rgb(224, 230, 236))
-	K.box(parent, "BayDome_Gate", 150.2, 151.6, 0, 3, 37, 43, rgb(110, 130, 150), { collide = false })
+	-- ドームと、となりの商業施設（TOWN-014）
+	bayDome(K, parent)
+	bayMall(K, parent)
 	-- 博物館（白い箱と鏡のガラス）
 	K.building(parent, "Museum", 102, 25, 20, 10, 4.5, rgb(246, 246, 242), rgb(200, 204, 210), { shadow = true })
 	K.box(parent, "Museum_Glass", 94, 110, 0.4, 4, 19.7, 20, rgb(150, 190, 214), { collide = false, refl = 0.3 })

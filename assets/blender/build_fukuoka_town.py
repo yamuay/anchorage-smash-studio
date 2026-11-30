@@ -3,6 +3,8 @@
 使い方（Blender の Python / Blender MCP）:
     ROOT = r"<リポジトリ>\\assets\\blender"; exec(open(ROOT + r"\\build_fukuoka_town.py", encoding="utf-8").read())
     → シーン "FukuokaTown" を作り直し、assets/meshes/town/town_<エリア>.fbx を書き出す（EXPORT = False で書き出さない）
+    アップロードする FBX は、名前の入らない場所で書き出す（TOWN-014）: FBX には、開いている .blend の場所と、書き出し先のフォルダ（画像の場所として）が
+    そのまま入る。.blend の写しを C:\\tmp などで開き、OUT_DIR も C:\\tmp などにして書き出し、できた FBX をリポジトリへ写す（ユーザー名が入っていないか調べる）
 
 - 置き場所と大きさは Luau（src/server/FukuokaAreas.luau・FukuokaTown.luau）と同じ。Luau の箱は「当たり」として残り、ここで作る形が「見た目」になる。
 - ふつうの建物と山の木の並びは、Studio から書き出した fukuoka_town_layout.csv を読む（Luau の乱数と同じ並びにするため）。
@@ -88,18 +90,23 @@ LANDMARK2_ACC = None  # run() が入れる（TOWN-007 段階 4 の 7・9・10: �
 def lm_rect(name, inset=2.0):
     """区画の UV の範囲 (u0, v0, u1, v1)。v は下が 0"""
     x0, y0, x1, y1 = LM["regions"][name]
-    size = float(LM["size"])
-    return ((x0 + inset) / size, 1 - (y1 - inset) / size, (x1 - inset) / size, 1 - (y0 + inset) / size)
+    size, width = float(LM["size"]), float(LM.get("width", LM["size"]))
+    return ((x0 + inset) / width, 1 - (y1 - inset) / size, (x1 - inset) / width, 1 - (y0 + inset) / size)
 
 
 def lm_swatch(col):
-    """無地の色見本のうち、いちばん近い色のまん中の UV"""
+    """無地の色見本のうち、いちばん近い色のまん中の UV。palette2（TOWN-014）は、同じ色を渡したときだけ使う（前からある物の色を変えない）"""
+    key = [int(round(v)) for v in col]
+    if key in LM.get("palette2", []):
+        bx, by = LM["palette2_rect"][0], LM["palette2_rect"][1]
+        c = LM["palette_cell"]
+        return ((bx + (LM["palette2"].index(key) + 0.5) * c) / float(LM["width"]), 1 - (by + 0.5 * c) / float(LM["size"]))
     best = min(range(len(LM["palette"])), key=lambda i: sum((LM["palette"][i][k] - col[k]) ** 2 for k in range(3)))
     x0, y0, x1, y1 = LM["palette_rect"]
     cell = LM["palette_cell"]
     r, k = divmod(best, (x1 - x0) // cell)
-    size = float(LM["size"])
-    return ((x0 + (k + 0.5) * cell) / size, 1 - (y0 + (r + 0.5) * cell) / size)
+    size, width = float(LM["size"]), float(LM.get("width", LM["size"]))
+    return ((x0 + (k + 0.5) * cell) / width, 1 - (y0 + (r + 0.5) * cell) / size)
 
 
 class BakedAcc(Acc):
@@ -190,6 +197,295 @@ def lm_ring(m, cx, cz, y0, y1, r0, r1, region, seg, repeat, sub_v=(0.0, 1.0), sm
         lm_quad(m, (cx + p0[0] * r0, y0, cz + p0[1] * r0), (cx + p1[0] * r0, y0, cz + p1[1] * r0),
                 (cx + p1[0] * r1, y1, cz + p1[1] * r1), (cx + p0[0] * r1, y1, cz + p0[1] * r1),
                 region, (p0[0] + p1[0], 0.2 if r0 > r1 else 0.0, p0[1] + p1[1]), sub=(k / repeat, (k + 1) / repeat, sub_v[0], sub_v[1]), smooth=smooth)
+
+
+# ---- TOWN-014: 百道のドームと、となりの商業施設 --------------------------------------------------------------
+# 形は、公開されている写真と PLATEAU（福岡市 2024 年度）の高さ（ドーム 84.8 m・商業施設 31.2 m）を見て、自分で作り直したもの。
+# 名前・ロゴ・店の看板は入れない。当たりは FukuokaAreas の bayDome・bayMall（同じ数字。変えるときは両方）
+DOME = {"x": 169.0, "z": 34.0, "r": 14.0, "deck_r": 19.0, "deck_h": 2.4, "eave": 9.0, "top": 14.6, "front": 212.0,
+        "front_half": 32.0, "front_out": 1.0, "stair_w": 8.0, "stair_r": 25.4}
+MALL = {"x0": 144.0, "x1": 170.5, "z0": 59.0, "z1": 65.0, "corner": 5.5, "out": 0.6, "terrace_x0": 149.5, "terrace_z0": 54.4,
+        "deck_h": 2.4, "band0": 4.3, "band1": 5.1, "roof": 7.4, "peak": 10.4, "bridge_x0": 160.0, "bridge_x1": 170.5, "stair_x0": 143.6}
+C_WALL, C_SEAM, C_LEDGE, C_DECK, C_FRAME, C_FIN, C_RIBBON, C_BAND, C_ROOF, C_BROWN, C_CONC, C_EDGE = [tuple(c) for c in LM["palette2"]]
+
+
+def bx(m, x0, x1, y0, y1, z0, z1, col, faces="xXzZY"):
+    """要る面だけの箱（x = -x の面・X = +x・z = -z・Z = +z・Y = 上・y = 下）"""
+    F = {"x": ([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], (-1, 0, 0)), "X": ([(x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0)], (1, 0, 0)),
+         "z": ([(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], (0, 0, -1)), "Z": ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1)),
+         "Y": ([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, 1, 0)), "y": ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, -1, 0))}
+    for f in faces:
+        m.poly(F[f][0], col, F[f][1])
+
+
+def night_quad(pts, out, k=1.0):
+    if NIGHT_ACC is not None:
+        NIGHT_ACC.poly(pts, shade((255, 255, 255), k), out)
+
+
+def lm_dome(m):
+    """ドーム: 駐車場のデッキ・うす茶の壁（上に窓の列）・3 階の正面・うすい色の縁・3 枚が重なる茶色い金属の屋根・大階段。屋根は開かない"""
+    D = DOME
+    cx, cz, R, DK, H, EV = D["x"], D["z"], D["r"], D["deck_r"], D["deck_h"], D["eave"]
+    SEG = 48
+
+    def pt(r, deg, y):
+        a = math.radians(deg)
+        return (cx + r * math.cos(a), y, cz + r * math.sin(a))
+
+    def outw(deg, dy=0.0):
+        a = math.radians(deg)
+        return (math.cos(a), dy, math.sin(a))
+
+    def ring_flat(r0, r1, y, col, up=1):
+        for i in range(SEG):
+            a, b = 360.0 * i / SEG, 360.0 * (i + 1) / SEG
+            m.poly([pt(r0, a, y), pt(r1, a, y), pt(r1, b, y), pt(r0, b, y)], col, (0, up, 0))
+
+    def ring_wall(r0, y0, r1, y1, col, inward=False):
+        for i in range(SEG):
+            a, b = 360.0 * i / SEG, 360.0 * (i + 1) / SEG
+            o = outw((a + b) / 2, 0.2 if r1 < r0 else 0.0)
+            m.poly([pt(r0, a, y0), pt(r0, b, y0), pt(r1, b, y1), pt(r1, a, y1)], col, (-o[0], o[1], -o[2]) if inward else o, True)
+
+    # デッキ（横に駐車場のすき間の絵・上の面・外の明るいふち）
+    lm_ring(m, cx, cz, 0.0, H - 0.3, DK, DK, "deckside", SEG, 4, smooth=True)
+    ring_wall(DK + 0.12, H - 0.3, DK + 0.12, H, C_LEDGE)
+    ring_flat(DK - 0.5, DK + 0.12, H, C_LEDGE)
+    ring_flat(R, DK - 0.5, H - 0.01, C_DECK)
+    # 壁（上の窓の列が 1 本の帯に見える）・壁と屋根の間のうすい色の縁
+    lm_ring(m, cx, cz, H, EV - 0.35, R, R, "domewall", SEG, 6, smooth=True)
+    ring_flat(R, R + 0.45, EV - 0.35, C_SEAM, -1)
+    ring_wall(R + 0.45, EV - 0.35, R + 0.45, EV + 0.1, C_LEDGE)
+    ring_wall(R + 0.45, EV + 0.1, R - 0.7, EV + 0.4, C_LEDGE)
+    # 屋根: 3 枚（120 度ずつ）。つなぎ目を曲げ、1 枚ずつ高さを変えて重ね、段差の面を暗い色にする（遠くからも 3 枚と分かるように）
+    RR, lifts = R - 0.7, (0.0, 0.42, 0.84)
+    base_y = EV + 0.3
+    h = D["top"] - base_y - lifts[2]
+    rad = (RR * RR + h * h) / (2 * h)
+    NA, NR = 14, 6
+
+    def roof_pt(t, ang, lift, r_add=0.0):
+        r = RR * t
+        y = base_y + lift + h - (rad - math.sqrt(max(0.0, rad * rad - r * r)))
+        a = math.radians(ang + 30.0 * math.sin(math.pi * t))
+        return (cx + (r + r_add) * math.cos(a), y, cz + (r + r_add) * math.sin(a))
+
+    for q in range(3):
+        a0, lift = D["front"] + 60.0 + 120.0 * q, lifts[q]
+        for j in range(NR):
+            t0, t1 = j / NR, (j + 1) / NR
+            for i in range(NA):
+                b0, b1 = a0 + 120.0 * i / NA, a0 + 120.0 * (i + 1) / NA
+                P = [roof_pt(t1, b0, lift), roof_pt(t1, b1, lift), roof_pt(t0, b1, lift), roof_pt(t0, b0, lift)]
+                o = (P[0][0] - cx, 14.0, P[0][2] - cz)
+                if j == 0:  # まん中は三角形
+                    u0, v0, u1, v1 = lm_rect("titan")
+                    m.poly(P[:3], (255, 255, 255), o, True, uv=[(u0, v0), (u0 + (u1 - u0) / 4, v0), (u0 + (u1 - u0) / 8, v0 + (v1 - v0) / 4)])
+                else:
+                    lm_quad(m, P[0], P[1], P[2], P[3], "titan", o, sub=((i % 4) / 4.0, (i % 4 + 1) / 4.0, ((NR - 1 - j) % 4) / 4.0, ((NR - 1 - j) % 4 + 1) / 4.0), smooth=True)
+        # 板の外のはし（縁まで下りる面）
+        for i in range(NA):
+            b0, b1 = a0 + 120.0 * i / NA, a0 + 120.0 * (i + 1) / NA
+            A, B = roof_pt(1.0, b0, lift), roof_pt(1.0, b1, lift)
+            m.poly([(A[0], EV + 0.3, A[2]), (B[0], EV + 0.3, B[2]), B, A], C_BROWN, (A[0] - cx, 0, A[2] - cz), True)
+    for q in range(3):
+        # つなぎ目: q の板の始まりと、前の板の終わり。高いほうの板のふちに、明るい細い帯をのせる
+        ang = D["front"] + 60.0 + 120.0 * q
+        la, lb = lifts[q], lifts[(q + 2) % 3]
+        lo, hi, side = min(la, lb), max(la, lb), (1 if la < lb else -1)
+        for j in range(NR):
+            t0, t1 = j / NR, (j + 1) / NR
+            P0, P1, Q0, Q1 = roof_pt(t0, ang, lo), roof_pt(t1, ang, lo), roof_pt(t0, ang, hi), roof_pt(t1, ang, hi)
+            am = math.radians(ang + 30.0 * math.sin(math.pi * (t0 + t1) / 2))
+            m.poly([P0, P1, Q1, Q0], C_SEAM, (-math.sin(am) * side, 0, math.cos(am) * side))
+            if j >= 1:
+                w0, w1 = math.degrees(0.4 / (RR * t0)), math.degrees(0.4 / (RR * t1))
+                E = [roof_pt(t0, ang, hi + 0.06), roof_pt(t1, ang, hi + 0.06), roof_pt(t1, ang - side * w1, hi + 0.06), roof_pt(t0, ang - side * w0, hi + 0.06)]
+                m.poly(E, C_LEDGE, (0, 1, 0))
+    for deg in (20, 140, 260):  # 縁の上の細い避雷針
+        P = pt(R - 0.2, deg, EV + 0.3)
+        rod(m, P, (P[0], P[1] + 1.8, P[2]), 0.05, C_FIN, seg=3)
+    # 正面（3 階・うすい色の床と柱・青いガラス。戸は作らない）
+    BAYS, fh = 10, 1.35  # 上のはし 6.45。壁の窓の列（約 6.6〜8.1）をかくさない
+    fr, f0, fa = R + D["front_out"], D["front"] - D["front_half"], 2 * D["front_half"] / 10
+    for b in range(BAYS):
+        a, c = f0 + fa * b, f0 + fa * (b + 1)
+        o = outw((a + c) / 2)
+        for f in range(3):
+            y0, y1 = H + fh * f, H + fh * (f + 1)
+            g = R + 0.35
+            A, B = pt(g, a, y0), pt(g, c, y0)
+            # 外から見て左右が逆でもよい絵（窓わく）
+            lm_quad(m, A, B, (B[0], y1, B[2]), (A[0], y1, A[2]), "balcony", o, sub=((b % 8) / 8.0, (b % 8 + 1) / 8.0, f / 3.0, (f + 1) / 3.0))
+            n0, n1 = pt(g + 0.06, a + 0.6, y0 + 0.28), pt(g + 0.06, c - 0.6, y0 + 0.28)
+            night_quad([n0, n1, (n1[0], y1 - 0.36, n1[2]), (n0[0], y1 - 0.36, n0[2])], o, (1.0, 0.86, 0.94)[(b * 2 + f) % 3])
+            # 床の板（上・前・下）
+            yt, yb = y1, y1 - 0.22
+            m.poly([pt(fr, a, yb), pt(fr, c, yb), pt(fr, c, yt), pt(fr, a, yt)], C_FRAME, o)
+            m.poly([pt(R, a, yt), pt(fr, a, yt), pt(fr, c, yt), pt(R, c, yt)], C_FRAME, (0, 1, 0))
+            m.poly([pt(g, a, yb), pt(fr, a, yb), pt(fr, c, yb), pt(g, c, yb)], C_LEDGE, (0, -1, 0))
+    for b in range(BAYS + 1):
+        a = f0 + fa * b
+        wd = math.degrees(0.13 / fr)
+        y1 = H + fh * 3
+        m.poly([pt(fr + 0.04, a - wd, H), pt(fr + 0.04, a + wd, H), pt(fr + 0.04, a + wd, y1), pt(fr + 0.04, a - wd, y1)], C_FRAME, outw(a))
+        for sgn in (-1, 1):
+            t_ = math.radians(a)
+            m.poly([pt(fr + 0.04, a + sgn * wd, H), pt(R, a + sgn * wd, H), pt(R, a + sgn * wd, y1), pt(fr + 0.04, a + sgn * wd, y1)], C_FRAME,
+                   (-math.sin(t_) * sgn, 0, math.cos(t_) * sgn))
+    # 大階段（正面の向き。デッキのふち → 地面）
+    fa_, N = math.radians(D["front"]), 8
+    ux, uz, vx, vz = math.cos(fa_), math.sin(fa_), -math.sin(fa_), math.cos(fa_)
+    hw, r_in, r_out = D["stair_w"] / 2, DK - 0.5, D["stair_r"]
+
+    def sp(r, v, y):
+        return (cx + ux * r + vx * v, y, cz + uz * r + vz * v)
+    for k in range(N):
+        ra, rb = r_in + (r_out - r_in) * k / N, r_in + (r_out - r_in) * (k + 1) / N
+        yt = H - H * (k + 0.5) / N  # 当たりの坂を上下に半分ずつはさむ（差は最大 0.15）
+        yn = max(0.0, yt - H / N)
+        m.poly([sp(ra, -hw, yt), sp(ra, hw, yt), sp(rb, hw, yt), sp(rb, -hw, yt)], C_LEDGE if k % 2 else C_DECK, (0, 1, 0))
+        m.poly([sp(rb, -hw, yn), sp(rb, hw, yn), sp(rb, hw, yt), sp(rb, -hw, yt)], C_CONC, (ux, 0, uz))
+        for sgn in (-1, 1):
+            m.poly([sp(ra, sgn * hw, 0), sp(rb, sgn * hw, 0), sp(rb, sgn * hw, yt), sp(ra, sgn * hw, yt)], C_CONC, (vx * sgn, 0, vz * sgn))
+
+
+def mall_path():
+    """商業施設の正面の線（東のはし → 北の面 → 丸い角 → 西の面）。[(x, z, 外向き x, 外向き z, 長さ)]"""
+    M = MALL
+    c, pts = M["corner"], []
+    ccx, ccz = M["x0"] + c, M["z0"] + c
+    n = 14
+    for i in range(n + 1):
+        pts.append((M["x1"] + (ccx - M["x1"]) * i / n, M["z0"], 0.0, -1.0))
+    for i in range(1, 9):
+        a = math.radians(-90 - 90 * i / 8)
+        pts.append((ccx + c * math.cos(a), ccz + c * math.sin(a), math.cos(a), math.sin(a)))
+    pts.append((M["x0"], M["z1"], -1.0, 0.0))
+    out, total = [], 0.0
+    for i, q in enumerate(pts):
+        if i:
+            total += math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1])
+        out.append(q + (total,))
+    return out
+
+
+def lm_mall(m):
+    """となりの商業施設: 丸い角・たての細い板が弓のように上がる正面・太い波の帯・白い帯・くもりガラス・テラスと、ドームのデッキへの橋。中には入れない"""
+    M = MALL
+    P = mall_path()
+    total = P[-1][4]
+    peak_s = next(q[4] for q in P if q[0] < M["terrace_x0"] - 0.2) + 1.5  # 弓のいちばん高い所 = 丸い角
+
+    def top_at(s_):
+        w = 21.0 if s_ < peak_s else total - peak_s  # 西のはしで、ちょうど帯の高さまで下りる
+        u = min(1.0, abs(s_ - peak_s) / w)
+        return M["band1"] + (M["peak"] - M["band1"]) * (0.5 + 0.5 * math.cos(math.pi * u))
+
+    def at(q, d, y):
+        return (q[0] + q[2] * d, y, q[1] + q[3] * d)
+
+    for i in range(len(P) - 1):
+        A, B = P[i], P[i + 1]
+        o = (A[2] + B[2], 0, A[3] + B[3])
+        u0, u1 = (i % 4) / 4.0, (i % 4 + 1) / 4.0
+        on_terrace = A[0] > M["terrace_x0"] + 0.01
+        # くもりガラス（角は地面から・テラスの上は 2 階から）
+        gy0 = M["deck_h"] if on_terrace else 0.0
+        lm_quad(m, at(A, 0.5, gy0), at(B, 0.5, gy0), at(B, 0.5, M["band0"]), at(A, 0.5, M["band0"]), "mallglass", o, sub=(u0, u1, 0.0, 1.0), smooth=True)
+        if i % 4 != 2:  # 夜の灯りは 1 枚ずつ分ける（ひとつづきの光る壁に見えないように）
+            def mix_pt(t_, y):
+                return tuple(a_ + (b_ - a_) * t_ for a_, b_ in zip(at(A, 0.56, y), at(B, 0.56, y)))
+            ny0, ny1 = gy0 + 0.35, M["band0"] - (0.35 if on_terrace else 1.1)
+            night_quad([mix_pt(0.16, ny0), mix_pt(0.84, ny0), mix_pt(0.84, ny1), mix_pt(0.16, ny1)], o, 0.9)
+        # 白い帯（文字なし）
+        m.poly([at(A, M["out"], M["band0"]), at(B, M["out"], M["band0"]), at(B, M["out"], M["band1"]), at(A, M["out"], M["band1"])], C_BAND, o, True)
+        m.poly([at(A, 0.0, M["band1"]), at(B, 0.0, M["band1"]), at(B, M["out"], M["band1"]), at(A, M["out"], M["band1"])], C_BAND, (0, 1, 0))
+        m.poly([at(A, 0.5, M["band0"]), at(B, 0.5, M["band0"]), at(B, M["out"], M["band0"]), at(A, M["out"], M["band0"])], C_BAND, (0, -1, 0))
+        # 帯の上の壁
+        lm_quad(m, at(A, 0, M["band1"]), at(B, 0, M["band1"]), at(B, 0, M["roof"]), at(A, 0, M["roof"]), "mallwall", o, sub=(u0, u1, 0.0, 0.75), smooth=True)
+        # たての板の面（絵 1 枚）。上のふちが弓の形。うらからも見える（屋根より高い所）
+        ta, tb = top_at(A[4]), top_at(B[4])
+        if max(ta, tb) > M["band1"] + 0.15:
+            full = M["peak"] - M["band1"]
+            x0_, v0_, x1_, v1_ = lm_rect("fins")
+            uv = [(x0_ + (x1_ - x0_) * u0, v0_), (x0_ + (x1_ - x0_) * u1, v0_), (x0_ + (x1_ - x0_) * u1, v0_ + (v1_ - v0_) * (tb - M["band1"]) / full),
+                  (x0_ + (x1_ - x0_) * u0, v0_ + (v1_ - v0_) * (ta - M["band1"]) / full)]
+            face = [at(A, 0.4, M["band1"]), at(B, 0.4, M["band1"]), at(B, 0.4, tb), at(A, 0.4, ta)]
+            m.poly(face, (255, 255, 255), o, True, uv=uv)
+            m.poly(face, (255, 255, 255), (-o[0], 0, -o[2]), True, uv=uv)
+            # 弓の上のふち（太め・夜に光る）
+            e0, e1 = 0.3, 0.62
+            m.poly([at(A, e1, ta - 0.3), at(B, e1, tb - 0.3), at(B, e1, tb + 0.15), at(A, e1, ta + 0.15)], C_EDGE, o, True)
+            m.poly([at(A, e0, ta + 0.15), at(B, e0, tb + 0.15), at(B, e1, tb + 0.15), at(A, e1, ta + 0.15)], C_EDGE, (0, 1, 0))
+            m.poly([at(A, e0, ta - 0.3), at(B, e0, tb - 0.3), at(B, e0, tb + 0.15), at(A, e0, ta + 0.15)], C_EDGE, (-o[0], 0, -o[2]), True)
+            night_quad([at(A, e1 + 0.05, ta - 0.22), at(B, e1 + 0.05, tb - 0.22), at(B, e1 + 0.05, tb + 0.08), at(A, e1 + 0.05, ta + 0.08)], o)
+            # 太い波の帯 2 本
+            for (f_, ph) in ((0.3, 0.0), (0.62, 2.2)):
+                def yy(s_, t_):
+                    hh = t_ - M["band1"]
+                    return M["band1"] + hh * (f_ + 0.14 * math.sin(s_ * 0.34 + ph))
+                ya, yb = yy(A[4], ta), yy(B[4], tb)
+                if min(ta, tb) - M["band1"] > 1.2:
+                    m.poly([at(A, 0.6, ya), at(B, 0.6, yb), at(B, 0.6, yb + 0.42), at(A, 0.6, ya + 0.42)], C_RIBBON if f_ < 0.5 else C_BAND, o, True)
+                    m.poly([at(A, 0.4, ya + 0.42), at(B, 0.4, yb + 0.42), at(B, 0.6, yb + 0.42), at(A, 0.6, ya + 0.42)], C_FIN, (0, 1, 0))
+    # 板の線を 1 本ずつ立体にするのは、広い間をあけた太い柱だけ（スマホでちらつかないように）
+    for k, q in enumerate(P):
+        t_ = top_at(q[4])
+        if t_ > M["band1"] + 1.5 and k % 2 == 0:
+            tx, tz = -q[3] * 0.11, q[2] * 0.11
+            a_, b_ = at(q, 0.58, M["band1"]), at(q, 0.58, t_ - 0.2)
+            m.poly([(a_[0] - tx, a_[1], a_[2] - tz), (a_[0] + tx, a_[1], a_[2] + tz), (b_[0] + tx, b_[1], b_[2] + tz), (b_[0] - tx, b_[1], b_[2] - tz)], C_FIN, (q[2], 0, q[3]))
+    # 東と南の壁・西のはしのふた（ガラスと帯の厚みのすき間をふさぐ）
+    x0, x1, z0, z1, rf = M["x0"], M["x1"], M["z0"], M["z1"], M["roof"]
+    m.poly([(x0 - 0.5, 0, z1), (x0, 0, z1), (x0, M["band0"], z1), (x0 - 0.5, M["band0"], z1)], C_CONC, (0, 0, 1))
+    m.poly([(x0 - M["out"], M["band0"], z1), (x0, M["band0"], z1), (x0, M["band1"], z1), (x0 - M["out"], M["band1"], z1)], C_BAND, (0, 0, 1))
+    n = 4
+    for i in range(n):
+        a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
+        lm_quad(m, (a, 0, z1), (b, 0, z1), (b, rf, z1), (a, rf, z1), "mallwall", (0, 0, 1))
+    lm_quad(m, (x1, 0, z0 - M["out"]), (x1, 0, z1), (x1, rf, z1), (x1, rf, z0 - M["out"]), "mallwall", (1, 0, 0))
+    # 屋根（平ら）と、屋上の箱（機械室・駐車場の上がり口）
+    m.poly([(q[0], rf, q[1]) for q in P if q[0] < x1 + 0.01] + [(x1, rf, z1)], C_ROOF, (0, 1, 0))
+    for (a, b, c, d, hh) in ((160, 165, 60.2, 63.4, 1.1), (167, 169.6, 60.4, 63.8, 0.8), (153.5, 156.5, 61.4, 63.6, 0.7)):
+        bx(m, a, b, rf, rf + hh, c, d, C_CONC)
+    # テラス（2 階の高さ・前の面は 1 階のくもりガラス）とふち
+    tx0, tz0, th = M["terrace_x0"], M["terrace_z0"], M["deck_h"]
+    tz1 = z0 - 0.5
+    n = 6
+    for i in range(n):
+        a, b = tx0 + (x1 - tx0) * i / n, tx0 + (x1 - tx0) * (i + 1) / n
+        lm_quad(m, (a, 0, tz0), (b, 0, tz0), (b, th - 0.35, tz0), (a, th - 0.35, tz0), "mallglass", (0, 0, -1))
+        if not (a < M["bridge_x1"] and b > M["bridge_x0"]):
+            night_quad([(a + 0.2, 0.25, tz0 - 0.06), (b - 0.2, 0.25, tz0 - 0.06), (b - 0.2, th - 0.5, tz0 - 0.06), (a + 0.2, th - 0.5, tz0 - 0.06)], (0, 0, -1), 0.92)
+    bx(m, tx0, x1, th - 0.35, th, tz0 - 0.08, tz1, C_BAND, "zX")
+    m.poly([(tx0, th, tz0 - 0.08), (x1, th, tz0 - 0.08), (x1, th, tz1), (tx0, th, tz1)], C_DECK, (0, 1, 0))
+    m.poly([(x1, 0, tz0), (x1, 0, z0), (x1, th, z0), (x1, th, tz0)], C_CONC, (1, 0, 0))
+    m.poly([(tx0, 0, tz0), (tx0, 0, tz1), (tx0, th, tz1), (tx0, th, tz0)], C_CONC, (-1, 0, 0))
+    # ドームのデッキへの橋（平ら・横は駐車場のすき間の絵）
+    D = DOME
+    ba, bb = M["bridge_x0"], M["bridge_x1"]
+
+    def edge_z(x):
+        return D["z"] + math.sqrt(D["deck_r"] ** 2 - (x - D["x"]) ** 2) - 0.2
+    xs = [ba + (bb - ba) * k / 4 for k in range(5)]
+    for k in range(4):
+        m.poly([(xs[k], th + 0.01, edge_z(xs[k])), (xs[k + 1], th + 0.01, edge_z(xs[k + 1])), (xs[k + 1], th + 0.01, tz0), (xs[k], th + 0.01, tz0)], C_DECK, (0, 1, 0))
+    for (x, o) in ((ba, -1), (bb, 1)):
+        za = edge_z(x)
+        lm_quad(m, (x, 0, za), (x, 0, tz0), (x, th - 0.3, tz0), (x, th - 0.3, za), "deckside", (o, 0, 0), sub=(0.0, 0.5, 0.0, 1.0))
+        m.poly([(x, th - 0.3, za), (x, th - 0.3, tz0), (x, th + 0.01, tz0), (x, th + 0.01, za)], C_LEDGE, (o, 0, 0))
+    # テラスから地面への階段（西のはし）
+    N, sx0 = 8, M["stair_x0"]
+    for k in range(N):
+        xa, xb = tx0 + (sx0 - tx0) * k / N, tx0 + (sx0 - tx0) * (k + 1) / N
+        yt = th - th * (k + 0.5) / N
+        yn = max(0.0, yt - th / N)
+        m.poly([(xa, yt, tz0), (xb, yt, tz0), (xb, yt, tz1), (xa, yt, tz1)], C_LEDGE if k % 2 else C_DECK, (0, 1, 0))
+        m.poly([(xb, yn, tz0), (xb, yn, tz1), (xb, yt, tz1), (xb, yt, tz0)], C_CONC, (-1, 0, 0))
+        for (z_, o) in ((tz0, -1), (tz1, 1)):
+            m.poly([(xa, 0, z_), (xb, 0, z_), (xb, yt, z_), (xa, yt, z_)], C_CONC, (0, 0, o))
 
 
 def lm_tower(m, x, z):
@@ -1390,30 +1686,9 @@ def build_ohori(m, g):
     cyl(m, 132, 26.4, 33, 39, 0.16, (236, 236, 236), seg=6)
     sphere(m, 132, 39.1, 26.4, 0.3, 0.3, 0.3, (232, 64, 50), seg=6, rings=3)
     m.mark()
-    # ドーム（まるい屋根のパネル・まわりの柱の列・入口）。TOWN-007 段階 4（9 つ目）: 白い板の絵つきで、2 つ目の目立つ物のメッシュへ。
-    # 海のタワーは、鏡のガラス（g）が夜に灯るので、今のまま
-    m_area, m = m, LANDMARK2_ACC
-    cyl(m, 166, 40, 0, 5, 15, (236, 228, 214), seg=32)
-    for k in range(32):
-        a = 2 * math.pi * (k + 0.5) / 32
-        cbox(m, 166 + 15.05 * math.cos(a), 40 + 15.05 * math.sin(a), 0.5, 0.5, 0, 4.2, (214, 204, 188), yaw=math.degrees(a))
-    cyl(m, 166, 40, 4.2, 5.0, 15.4, (186, 192, 202), seg=32)
-    seg, rings = 32, 7
-    for j in range(rings):
-        la0, la1 = (math.pi / 2) * j / rings * 0.96, (math.pi / 2) * (j + 1) / rings * 0.96
-        for i in range(seg):
-            lo0, lo1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
-            c = (228, 232, 238) if (i // 2 + j) % 2 == 0 else (212, 218, 228)
-
-            def pt(la, lo):
-                return (166 + 14.7 * math.cos(la) * math.cos(lo), 5 + 14.7 * math.sin(la), 40 + 14.7 * math.cos(la) * math.sin(lo))
-            a, b, c2, d = pt(la0, lo0), pt(la0, lo1), pt(la1, lo1), pt(la1, lo0)
-            lm_quad(m, a, b, c2, d, "panel", (a[0] - 166, 0.5, a[2] - 40), sub=((i % 4) / 4, (i % 4 + 1) / 4, 0.1, 0.9), smooth=True)
-    cyl(m, 166, 40, 19.5, 19.9, 2.2, (190, 196, 206), seg=16)
-    box(m, 149.6, 151.4, 0, 3.4, 36.5, 43.5, (110, 130, 150))
-    box(g, 149.5, 149.62, 0.2, 3.0, 37, 43, (150, 198, 228))
-    box(m, 148.6, 151, 3.4, 3.7, 36, 44, (236, 228, 214), bottom=True)
-    m = m_area
+    # ドームと、となりの商業施設（TOWN-014）: 画像つきの 2 つ目の目立つ物のメッシュへ。海のタワーは、鏡のガラス（g）が夜に灯るので、今のまま
+    lm_dome(LANDMARK2_ACC)
+    lm_mall(LANDMARK2_ACC)
     m.mark()
     # 博物館（白い箱・鏡のガラスの正面・前のひろば）
     tbox(m, 92, 112, 0, 4.5, 20, 30, "concrete", 4.0, 2.2, (250, 250, 246), top="rooftop", tcw=6, tch=6)
@@ -1835,7 +2110,7 @@ def landmark_material():
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV3"))
+    base = os.path.normpath(os.path.join(ROOT, "..", "textures", "town", "LandmarksV4"))
     if os.path.exists(os.path.join(base, "color.png")):
         c = nt.nodes.new("ShaderNodeTexImage")
         c.image = bpy.data.images.load(os.path.join(base, "color.png"), check_existing=True)
