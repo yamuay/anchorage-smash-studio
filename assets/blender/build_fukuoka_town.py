@@ -60,11 +60,38 @@ ROOFS = [(120, 130, 146), (190, 96, 84), (96, 140, 120), (150, 150, 156), (84, 1
 OLD_ROOFS = [(74, 72, 78), (92, 84, 80)]
 
 
+# TOWN-015: 街のモンコンで吹っ飛ばせる建物（src/shared/TownSmashLayout.json・scripts/gen-town-smash.py が書く）。
+# この一覧の建物は、エリアのメッシュに入れず、1 けんずつ別のメッシュ（Brk_<id>）にして town_breakables.fbx に書き出す。
+# Roblox では、吹っ飛んだ建物のメッシュだけを消す（TownSmashService）。False にすると前と同じ（エリアのメッシュに入れる）
+BREAKABLES_SPLIT = True
+BRK_LAYOUT = json.load(open(os.path.normpath(os.path.join(ROOT, "..", "..", "src", "shared", "TownSmashLayout.json")), encoding="utf-8"))
+BRK_KEY = {(b["name"], round(b["x"], 3), round(b["z"], 3)): b["id"] for b in BRK_LAYOUT["buildings"]}
+BREAK_ACCS = None  # run() が入れる（id → Acc）
+
+
+def breakable_acc(m, r):
+    """この行が吹っ飛ばせる建物なら、その建物だけのメッシュの入れ物（エリアのメッシュと同じ足もとの高さ・陰の設定）"""
+    if not BREAKABLES_SPLIT or BREAK_ACCS is None:
+        return None
+    bid = BRK_KEY.get((r["name"], round(r["x"], 3), round(r["z"], 3)))
+    if bid is None:
+        return None
+    acc = BREAK_ACCS.get(bid)
+    if acc is None:
+        acc = Acc("Brk_" + bid)
+        BREAK_ACCS[bid] = acc
+    acc.base, acc.ao = m.base, m.ao
+    return acc
+
+
 def fill_buildings(m, g, area, suffix, kind="building", real=True):
     """ふつうの建物を並べる。real = True（TOWN-003）: 質感つき（ビルは building_real・家は壁と瓦に質感）"""
+    area_m = m
     for i, r in enumerate(rows(area, suffix)):
+        m = area_m
         if in_plateau(r["x"], r["z"], max(r["sx"], r["sz"]) / 2):
             continue  # TOWN-003: PLATEAU の範囲にかかる建物は置かない（Luau の fill と同じ）
+        m = breakable_acc(area_m, r) or area_m  # TOWN-015
         if kind == "building" and r["sy"] >= 4.6:
             if real:
                 building_real(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], kind=("apartment", "office", "stone")[i % 3], seed=i)
@@ -74,7 +101,7 @@ def fill_buildings(m, g, area, suffix, kind="building", real=True):
             house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=OLD_ROOFS[i % 2], seed=i, old=True, real=real)
         else:
             house(m, r["x"], r["z"], r["sx"], r["sz"], r["sy"], r["col"], roof=ROOFS[i % len(ROOFS)], seed=i, real=real)
-        m.mark()
+        area_m.mark()
 
 
 # ---- TOWN-007 段階 4: 目立つ物（質感の画像つき・別のメッシュ） -------------------------------------------
@@ -2140,7 +2167,8 @@ def run():
         bpy.data.collections.remove(c)
     report = {}
     # TOWN-006 段階 2: 季節で色が変わる木の葉（さくら・もみじ・うめ）は、街ぜんたいで 3 つのメッシュにまとめる（fukuoka_town_lib.tree）
-    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC, YAMAKASA_ACC
+    global SEASON_ACC, NIGHT_ACC, LANDMARK_ACC, LANDMARK2_ACC, YAMAKASA_ACC, BREAK_ACCS
+    BREAK_ACCS = {}
     LANDMARK_ACC = BakedAcc("Landmark_Plaza")
     YAMAKASA_ACC = BakedAcc("Landmark_Yamakasa")
     LANDMARK2_ACC = KawaraAcc("Landmark_District")
@@ -2197,6 +2225,22 @@ def run():
     marker = emit(mk, coll)
     bpy.data.objects[marker[0][0]].name = "Origin_Marker_Landmarks"
     report["Landmarks"] = made
+    # TOWN-015: 吹っ飛ばせる建物（1 けん 1 メッシュ・色は頂点カラー × 街の質感の画像。エリアのメッシュと同じ材質）
+    coll = bpy.data.collections.new("TOWN_Breakables")
+    scene.collection.children.link(coll)
+    made = []
+    for bid in sorted(BREAK_ACCS):
+        made += emit(BREAK_ACCS[bid], coll)
+    mk = Acc("Origin_Marker")
+    mk.ao = False
+    box(mk, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, (255, 0, 255), bottom=True)
+    marker = emit(mk, coll)
+    bpy.data.objects[marker[0][0]].name = "Origin_Marker_Breakables"
+    report["Breakables"] = made
+    missing = sorted(set(BRK_KEY.values()) - set(BREAK_ACCS))
+    if BREAKABLES_SPLIT and missing:
+        raise RuntimeError("TownSmashLayout.json の建物が街に無い: " + ", ".join(missing))
+    BREAK_ACCS = None
     LANDMARK_ACC = None
     LANDMARK2_ACC = None
     YAMAKASA_ACC = None
@@ -2233,6 +2277,6 @@ for area, made in REPORT.items():
     print(area, n, made)
 print("TOTAL tris", TOTAL)
 if EXPORT:
-    for (area, _) in AREAS + [("Season", None), ("Night", None), ("Landmarks", None)]:
+    for (area, _) in AREAS + [("Season", None), ("Night", None), ("Landmarks", None), ("Breakables", None)]:
         p = export(SCENE, area)
         print("exported", p, os.path.getsize(p))

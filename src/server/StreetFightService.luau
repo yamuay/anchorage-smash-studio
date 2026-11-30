@@ -28,6 +28,23 @@ local street = {} -- [player] = true（街のモンコンを着けている）
 local outs = {} -- [player] = 強くふっとばされた回数
 local lastToggle = {} -- [player] = os.clock()
 local welcomed = {} -- [player] = true（街に入ったときの案内は 1 回だけ）
+local baseSpeed = {} -- [player] = { humanoid, speed }（TOWN-015: 着ける前の歩く速さ。外したら戻す）
+
+-- TOWN-015: 街のモンコンのあいだは歩く速さを ST.SPEED_MULT 倍に。ガード（歩く速さを落として、とくと戻す）と重ならないよう、先にガードをとく
+local function applySpeed(player, on)
+	SmashCombatService.setGuard(player, false)
+	local char = player.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	local saved = baseSpeed[player]
+	baseSpeed[player] = nil
+	if saved and saved.humanoid == humanoid and humanoid and humanoid.Parent then
+		humanoid.WalkSpeed = saved.speed -- 前の速さに戻す（同じ体のときだけ。生まれ直した体は、はじめから ふつうの速さ）
+	end
+	if on and humanoid and humanoid.Health > 0 then
+		baseSpeed[player] = { humanoid = humanoid, speed = humanoid.WalkSpeed }
+		humanoid.WalkSpeed = humanoid.WalkSpeed * (ST.SPEED_MULT or 1)
+	end
+end
 
 local function notice(player, text)
 	if typeof(player) == "Instance" then
@@ -88,6 +105,7 @@ function StreetFightService.set(player, value, text)
 	outs[player] = 0
 	player:SetAttribute("StreetReady", newValue) -- クライアントの HUD（技のボタン・のこりの数）が見る
 	setMark(player, value)
+	applySpeed(player, value)
 	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。街の成績はジムの成績と別（外すと消して、HUD はジムの成績に戻る）
 	SmashCombatService.resetCharge(player) -- P2-JOB-001: 着けても外しても、必殺ゲージは 0 から（ジムでためた分を街へ持ちこまない）
 	if value then
@@ -199,7 +217,7 @@ function StreetFightService.init()
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(player)
-		street[player], outs[player], lastToggle[player], welcomed[player] = nil, nil, nil, nil
+		street[player], outs[player], lastToggle[player], welcomed[player], baseSpeed[player] = nil, nil, nil, nil, nil
 	end)
 end
 
