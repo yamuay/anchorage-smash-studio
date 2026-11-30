@@ -548,7 +548,7 @@ function SmashHud.init()
 		elseif event == "district" then
 			DistrictMap.onDistrict(data) -- TOWN-008: 自分が今いる地区が変わった（id だけ。本人にしか来ない）。画面のふちの色
 		elseif event == "ringoutPop" then
-			FallFx.pop(data) -- P2-FALL-001: だれかがリングアウトした場所のクッションとけむり（場所だけ）
+			FallFx.pop(data) -- P2-FALL-001: だれかがリングアウトした場所のけむり（場所だけ）
 			RingName.show(data) -- P2-RINGNAME-001: その場所の上に、ふっとばした技の名前（だれかは来ない）
 		elseif event == "train" then
 			TrainUI.set(data) -- P2-TRAIN-001: れんしゅうの設定（1 人の練習の本人にしか来ない）
