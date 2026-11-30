@@ -9,7 +9,8 @@ end
 
 local Spec = {
 	STUD_METRES = STUD,
-	LENGTH = m(28), -- 測る台の長さ（通りの向き）
+	LENGTH = m(28), -- 測る台の長さの下限（通りの向き）。建物が長いときは、床もいっしょに長くする
+	END_MARGIN = m(5), -- 建物の両はしの先に残す床の長さ（はしと角を歩いて確かめるため）
 	ROAD_WIDTH = m(11.2), -- 車道（2 車線）
 	SIDEWALK_WIDTH = m(3.8), -- 歩道
 	CURB_HEIGHT = m(0.16), -- 歩道は車道より、この高さだけ高い
@@ -23,6 +24,7 @@ local Spec = {
 	DEFAULT_COLUMNS = 10,
 	DEFAULT_ROWS = 5,
 	MAX_MODULES = 600, -- 計画 4 章の置く数の上限（仮定）
+	MAX_ROWS = 10, -- 境界の高さ（140）に収まる行の上限（1 階 15 ＋ 12.1 × 10 = 136）
 }
 
 return Spec

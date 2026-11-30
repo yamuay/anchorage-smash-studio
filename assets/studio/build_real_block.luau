@@ -6,14 +6,18 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-assert(game.PlaceId == 0, "ローカルの place（PlaceId = 0）だけで使う。今のゲームの place では使わない")
-assert(Workspace:GetAttribute("RealBlockTest") == true, "Workspace の属性 RealBlockTest が true でない")
-assert(
-	not game:GetService("ServerScriptService"):FindFirstChild("Server")
-		and not ReplicatedStorage:FindFirstChild("Shared")
-		and not game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client"),
-	"今のゲームのコードが入っている（Rojo が自動でつながった）。この place は使わず、Rojo の接続を切って、新しいファイルで開き直す"
-)
+-- 試作の place か（始めと、フォルダーを置く直前の 2 回確かめる。LoadAsset は待つので、その間に Rojo がつながることがある・Codex PR #123 P2）
+local function assertSafePlace()
+	assert(game.PlaceId == 0, "ローカルの place（PlaceId = 0）だけで使う。今のゲームの place では使わない")
+	assert(Workspace:GetAttribute("RealBlockTest") == true, "Workspace の属性 RealBlockTest が true でない")
+	assert(
+		not game:GetService("ServerScriptService"):FindFirstChild("Server")
+			and not ReplicatedStorage:FindFirstChild("Shared")
+			and not game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client"),
+		"今のゲームのコードが入っている（Rojo が自動でつながった）。この place は使わず、保存せずに閉じて、新しいファイルで開き直す"
+	)
+end
+assertSafePlace()
 
 local MODULES = {
 	window_a = {
@@ -28,7 +32,6 @@ local MODULES = {
 	},
 }
 
-local old = ReplicatedStorage:FindFirstChild("RealBlockAssets")
 local folder = Instance.new("Folder")
 folder.Name = "RealBlockAssets"
 local report = {}
@@ -66,6 +69,13 @@ for name, info in MODULES do
 	part.Parent = folder
 	container:Destroy()
 end
+-- ここから下は待たない（途中で別の処理が入らない）
+local safe, reason = pcall(assertSafePlace)
+if not safe then
+	folder:Destroy()
+	error(reason, 0)
+end
+local old = ReplicatedStorage:FindFirstChild("RealBlockAssets")
 if old then
 	old:Destroy()
 end

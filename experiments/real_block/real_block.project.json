@@ -12,6 +12,47 @@
         "$path": "server"
       }
     },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 14,
+        "Brightness": 2.5,
+        "Ambient": [0.5490196, 0.5686275, 0.6078432],
+        "OutdoorAmbient": [0.627451, 0.6470588, 0.6862745],
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "ExposureCompensation": -0.15,
+        "ShadowSoftness": 0.35,
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.25,
+          "Offset": 0,
+          "Color": [0.7803922, 0.8235294, 0.8627451],
+          "Decay": [0.4705882, 0.509804, 0.5686275],
+          "Glare": 0,
+          "Haze": 0.5
+        }
+      },
+      "GymColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.02,
+          "Contrast": 0.14,
+          "Saturation": 0.12,
+          "TintColor": [1, 0.9882353, 0.9647059]
+        }
+      },
+      "GymBloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.35,
+          "Size": 24,
+          "Threshold": 1.6
+        }
+      }
+    },
     "Workspace": {
       "$attributes": {
         "RealBlockTest": true,

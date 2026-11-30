@@ -7,7 +7,7 @@
 - 今の街のモジュール・属性（`Town*`・`Hall*`・`Traffic*`）・保存・Remote は使わない
 
 - 2026-12-01 に、試作のファイルを開いただけで Rojo のプラグインが今のゲームのサーバー（ポート 34872）へ自動でつながり、**ゲームのコードがこの place に入った**（Play はしていない・`src/` は変わっていない）。次の 3 つで防ぐ:
-  1. `default.project.json` の `servePlaceIds`（今のゲームの place だけ）。**動いている Rojo を起動し直すまで効かない。プラグインが断ることも、まだ確かめていない**
+  1. `default.project.json` の `servePlaceIds`（今のゲームの place だけ）。2026-12-01 に Rojo を起動し直し、試作のファイル（PlaceId 0）を開くと、プラグインが「つなげる place ではない」と断ることを確かめた（自動でつながる場合。手で Connect を押した場合は NOT RUN）。**試作の place では Connect を押さない**
   2. 試作のサーバーと、部品を読みこむスクリプトは、ゲームのコード（`Server`・`Shared`・`Client`）があると止まる。ゲームのコードそのものは止められないので、**見つけたら Play しない**
   3. 開いたら、いちばん先に下の 3 を確かめる
 - ゲームのコードが入っていたら、**つながったまま消さない**（両方向の同期だと、PC の元のファイルが消えるおそれがある）。保存せずに Studio を閉じる
@@ -18,4 +18,7 @@
 2. **できたローカルのファイルだけ**を別の Studio で開く（今のゲームを開いている Studio の place に入れない・公開しない）
 3. **Play の前に確かめる**: `game.PlaceId` が 0・`ServerScriptService.Server`／`ReplicatedStorage.Shared`／`StarterPlayerScripts.Client` が無い・Rojo のプラグインがつながっていない。1 つでもちがえば、保存せずに閉じる
 4. Edit で `assets/studio/build_real_block.luau` を流す（窓の部品を読みこみ、`ReplicatedStorage.RealBlockAssets` を作る）
-5. Play で測る。窓の数は Workspace の属性 `RealBlockColumns`・`RealBlockRows`
+5. Play で測る。窓の数は Workspace の属性 `RealBlockColumns`・`RealBlockRows`（境界に入る 15 列 × 10 行まで。多いときは、へらして警告を出す）
+
+- 窓が灰色のまま（画像が出ない）で、Output に画像の読みこみの失敗が出ていたら、**保存せずに Studio を開き直して**、3 からやり直す（2026-12-01 は、これで出た。原因は、失敗した読みこみが残っていたことだと思われるが、確かめていない）
+- 重さを測るときは、`Lighting.GlobalShadows` が true（今のゲームと同じ）で、同じ視点で 8 秒以上待ってから、条件を交ごに 3 回くり返す。**影の数は、始めのうちふえ続ける**ので、1 回だけの値で比べない
