@@ -132,7 +132,7 @@ end
 -- 電車の各車両のまん中（Roblox の位置）
 local function trainCars(item, now: number): { Vector3 }
 	local tr, rail = item.track, item.rail
-	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase)
+	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - (item.delay or 0))
 	local p = a + (b - a) * u
 	local y = (origin :: Vector3).Y + rail.deckTop + 0.12 + rail.carH / 2
 	local out = {}
@@ -225,6 +225,68 @@ local function updateRoadDelays(dt: number)
 	end
 end
 
+-- ---- 電車の待ち時間（2026-11-30 オーナー「線路の上に乗れないので修正してください」）------------------------------
+-- 高架の上に乗れるようにしたので、電車の前（と電車のいる所）の線路に人がいると、その電車は止まって待つ（ひかない）。
+-- 車とバスと同じく、サーバーが数えて Workspace の属性 TrainDelay_<線路の番号> で配る（クライアントの TownTraffic はこれに合わせる）
+local TRAIN_AHEAD = 5 -- 電車の前のはしから、この studs 以内の線路に人がいたら止まる
+
+local function trainFrontPos(item, now: number): number
+	local tr = item.track
+	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - (item.delay or 0))
+	return a + (b - a) * u
+end
+
+local function updateTrainDelays(dt: number, roots: { Vector3 })
+	local now = serverNow()
+	for _, item in ipairs(tracks) do
+		local rail = item.rail
+		local blocked = false
+		if #roots > 0 and not (state and state:GetAttribute("v_rail_" .. item.index) ~= nil) then
+			local p = trainFrontPos(item, now)
+			local dir = trainFrontPos(item, now + 0.3) - p -- + = 前へ進む・- = うしろへ（折り返し）・0 = 駅で止まっている
+			local trainLen = rail.cars * rail.carLen + (rail.cars - 1) * rail.gap
+			local s0, s1 = p - trainLen, p
+			if dir > 0.001 then
+				s1 += TRAIN_AHEAD
+			elseif dir < -0.001 then
+				s0 -= TRAIN_AHEAD
+			end
+			local y = (origin :: Vector3).Y + rail.deckTop
+			for _, pos in ipairs(roots) do
+				if pos.Y > y - 1 and pos.Y < y + 7 then
+					-- 線路の上の、いちばん近い所までの横のきょりと、線路にそった位置
+					local line = item.line
+					local s, side = 0, math.huge
+					local acc = 0
+					for i = 2, #line.xs do
+						local ax, az, bx, bz = line.xs[i - 1], line.zs[i - 1], line.xs[i], line.zs[i]
+						local dx, dz = bx - ax, bz - az
+						local L2 = dx * dx + dz * dz
+						local t = L2 > 0 and math.clamp(((pos.X - ax) * dx + (pos.Z - az) * dz) / L2, 0, 1) or 0
+						local qx, qz = ax + dx * t, az + dz * t
+						local d = math.sqrt((pos.X - qx) ^ 2 + (pos.Z - qz) ^ 2)
+						if d < side then
+							side, s = d, acc + math.sqrt(L2) * t
+						end
+						acc += math.sqrt(L2)
+					end
+					if side < rail.carW / 2 + 1.2 and s > s0 - 0.5 and s < s1 + 0.5 then
+						blocked = true
+						break
+					end
+				end
+			end
+		end
+		if blocked then
+			item.delay += dt
+		end
+		if math.abs(item.delay - item.sent) >= 0.2 then
+			item.sent = item.delay
+			Workspace:SetAttribute("TrainDelay_" .. item.index, item.delay)
+		end
+	end
+end
+
 local function loadTraffic()
 	local TT = Config.FUKUOKA_TOWN.TRAFFIC
 	local o = Workspace:GetAttribute("TrafficOrigin")
@@ -245,8 +307,11 @@ local function loadTraffic()
 		end
 	end
 	for _, rail in ipairs(Layout.rails) do
-		for _, tr in ipairs(rail.tracks) do
-			table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = rail })
+		-- flag = Config の TRAFFIC.<flag> が true のときだけ走る線（クライアントの TownTraffic と同じ並び＝同じ番号）
+		if rail.flag == nil or TT[rail.flag] == true then
+			for _, tr in ipairs(rail.tracks) do
+				table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = rail, delay = 0, sent = 0, index = #tracks + 1 })
+			end
 		end
 	end
 	local ap = Layout.airport
@@ -723,6 +788,14 @@ function TownSmashService.init()
 				task.wait(0.1)
 				local t = os.clock()
 				updateRoadDelays(t - last)
+				local roots = {}
+				for _, plr in ipairs(Players:GetPlayers()) do
+					local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+					if hrp and hrp:IsA("BasePart") then
+						table.insert(roots, hrp.Position)
+					end
+				end
+				updateTrainDelays(t - last, roots)
 				last = t
 			end
 		end)
