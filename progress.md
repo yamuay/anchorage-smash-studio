@@ -9,8 +9,12 @@
 
 - **やったこと**: 博多のお祭りの神社のまわりを 1 周するコース（清道旗を回る → 鳥居の前 → 中洲の屋台の横 → アーケードの中 → 北の通り → 五重の塔の東）を、舁き山 2 つが半周ずらして走る。1 つの山に舁き棒 6 本（一番棒は少し高い・棒鼻に金の口金）・台上がり 3+3 人（赤い鉄砲をふる・「オイサ！」）・鼻取り 4 人・舁き手 20 人・後押し 2 列 6 人・先走りの子ども 2 人（ふり返って招き板をふる）。勢い水の水係 3 か所（山が来ると上へ水しぶき）と清道旗。水法被と締め込み（白か紺）で品よく。クライアントだけ・当たりなし・前に人がいると止まる。
 - **変更ファイル**: `scripts/gen-town-yamakasa.py`（新・コースと時刻表を作って確かめる）・`src/shared/TownYamakasaLayout.json`（新）・`src/client/TownYamakasa.luau`（新）・`src/client/Main.client.luau`・`src/shared/Config.luau`（YAMAKASA_RUN・TEXT.kakiyamaShout）・`.github/workflows/ci.yml`・`feature_list.json`・`docs/proposals/YAMAKASA_RUN_2026-11-30.md`。
-- **PASS（クラウド）**: `gen-town-yamakasa.py --check`（行列と物のすき間は、どこでも 0.4 studs 以上）・`gen-town-traffic.py --check`・`check-luau-brackets.py`・`check-kids-kanji.py`・`rojo build`（7.7.1）。
+- **PASS（クラウド）**: `gen-town-yamakasa.py --check`（この時の一覧には、下の 2 つが入っていなかった）・`gen-town-traffic.py --check`・`check-luau-brackets.py`・`check-kids-kanji.py`・`rojo build`（7.7.1）。
 - **NOT RUN**: Studio の Play（見た目・地面の高さ・Blender のメッシュとのかさなり）・スマホ表示・スマホ実機・2 人以上・夜。Luau の型の検査（luau-analyze）はクラウドで動かせなかった。place の保存と公開はしていない。`passes` は変えない。
+- **Studio の Edit の確認と手直し（2026-11-30・保存が起きない一時の街）**: 部品 406・「オイサ！」2。**見つけて直した物 2 つ**: (A) 外がわの舁き手に、お祭りの神社の飾り山のかつぎ棒（x -71.8・z 52.9 と 55.1・高さ 0.9）がささっていた (B) 清道旗を回る角で、山の飾りと台上がりが神社の木（-95, 48）の葉に入っていた。どちらも Blender のメッシュだけの物で、台本の一覧に無かった。一覧に足すと前のコースは FAIL（7 件）になり、コースの点を直して OK（1 周 167.0 studs・49.0 秒）。
+- **PASS（直したあと）**: 博多の FBX の三角形と、行列（動きのない形の箱）・先走り・水係 3 人・清道旗の重なり 0（コースの 0.25 studs ごと・667 か所。直す前は 8 種類の部品が重なった）。アーケードの屋根の下の面は 5.53〜5.75 で、山のいちばん上 4.46 より高い。Studio の部品との重なりは、アーチをうめたにせの当たり（ガラスの屋根）だけ。`gen-town-yamakasa.py --check`・`gen-town-traffic.py --check`・`check-luau-brackets.py`・`check-kids-kanji.py`・`rojo build`。
+- **地面の高さ（直していない）**: コースの地面は Y 0.00〜0.08 がほとんどで、s 72〜84 と 100〜101 の道の所は 0.14。足もとの基準は 0.06 なので、最大 0.06 浮き、0.08 沈む。
+- **NOT RUN（この確認でも）**: Play（止まって待つ・動き・水しぶき・新しいエラー・FPS）とスマホ表示は、保存先とアカウントのオーナーの返事待ち。`passes` は変えない。place の保存と公開はしていない。
 - **人間が Studio Play で見る 5 項目**: (1) 博多のお祭りの神社のまわりを舁き山が 2 つ走り、清道旗を回る (2) 台上がりが鉄砲をふり、「オイサ！」が出る (3) 先走りの子どもがふり返って招き板をふる・勢い水が上へ飛ぶ (4) 山の前に立つと止まって待つ・建物やアーケードの柱にめりこまない (5) スマホ実機で重くない
 
 ## TOWN-014 百道のドームの作り直しと、となりの商業施設（place r256）— Claude 2026-11-30
