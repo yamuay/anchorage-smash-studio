@@ -1,12 +1,13 @@
 -- P2-MONGKOL-001: モンコンとパープラチアット（設計 docs/phase2/FUKUOKA_MUAYTHAI_DESIGN.md 4-1）。見た目だけ。
 -- 本物のムエタイでは、モンコン（頭にかける輪）を着けてリングに上がり、試合が始まる前に先生が外す。
--- うでのパープラチアット（布の輪）は、戦っているあいだも着けたまま。ゲームの遊び方（FR-2C.1「モンコンで準備 OK」）は
--- 変えずに、見た目だけをこの順番にする:
---   準備 OK（FightReady）で、試合に出ていない → 頭にモンコン・両うでにパープラチアット
---   試合・練習が始まって出ている（SmashMatchService.isInMatch） → 頭のモンコンがふわっと上がって、モンコン台のほうへ消える。うでの輪は残る
---   街のモンコン（StreetReady） → 着けて STREET_SECONDS 秒で頭のモンコンが外れる（ゴングが無いので）。うでの輪は残る
---   技を出したら（街でもジムでも）、その場で頭のモンコンが外れる＝モンコンを着けたまま戦わない（準備をやめるまで着けない）
---   どれでもない → 何も着けない
+-- うでのパープラチアット（布の輪）は、戦っているあいだも着けたまま。
+-- P2-MONGKOL-002（オーナー 2026-11-30「戦闘中はモンコンが付けっぱなしになるようにして」「使う度に色が変わって様々な色のモンコンを」）:
+-- ゲームでは、モンコンを着けて戦うのが「戦うモード」の目じるし。小学 5 年生なら着けたまま戦いたい、と考えて、
+-- 頭の輪もうでの輪と同じく、戦っているあいだずっと着けたままにする（本物の順番は、ジムのコーチのひとこと〔LoreBook〕で伝える）:
+--   準備 OK（FightReady）・街のモンコン（StreetReady） → 頭にモンコン・両うでにパープラチアット（技を出しても、試合が始まっても外れない）
+--   モンコンを外した（やめる・リングアウト・試合が終わった・街で 3 回ふっとばされた） → 頭のモンコンがふわっと上がって消える
+--   うでの輪は前と同じく、試合や練習に出ているあいだ（SmashMatchService.isInMatch・リングアウト・観戦席でも）は残る
+--   モンコンを着けるたびに、頭の輪の色が変わる（MG.HEAD.PALETTE から、前とちがう色。白いひもと交互によったように見せる）
 -- 当たり・ふっとび・時間（§8-SMASH）・カメラ（S5）・保存・通信（Remote）は変えない。部品は当たりなし（CanCollide/CanTouch/CanQuery = false）。
 -- モンコンは床に落ちる・ふまれる見た目にしない（設計 3 章 M4）: 外れるときは上へ上がって消える。
 -- Config.SMASH.MONGKOL.ENABLED = false で何もしない（前と同じ）。
@@ -17,7 +18,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-local Remotes = require(Shared.Remotes)
 
 local MongkolService = {}
 
@@ -73,13 +73,39 @@ local function ringPieces(parent, name, center, rx, rz, thick, height, segments,
 end
 
 -- 輪（モンコンの形）。2 色を交互にして、ひもをよったように見せる。
--- radiusZ（前後の半径）を渡すと、だ円になる。渡さなければ、まるい輪（モンコン台の輪は前と同じ）
-function MongkolService.buildRing(parent, center, radius, thick, segments, base, radiusZ)
-	local colors = {}
-	for i, c in ipairs(MG.HEAD.COLORS) do
-		colors[i] = rgb(c)
+-- radiusZ（前後の半径）を渡すと、だ円になる。渡さなければ、まるい輪（モンコン台の輪は前と同じ）。
+-- colors（Color3 の表）を渡さなければ、白と赤（MG.HEAD.COLORS。モンコン台の輪は前と同じ）
+function MongkolService.buildRing(parent, center, radius, thick, segments, base, radiusZ, colors)
+	if not colors then
+		colors = {}
+		for i, c in ipairs(MG.HEAD.COLORS) do
+			colors[i] = rgb(c)
+		end
 	end
 	ringPieces(parent, "Rope", center, radius, radiusZ or radius, thick, thick, segments, colors, base)
+end
+
+-- P2-MONGKOL-002: 頭のモンコンの色（PALETTE の番号）→ ひもの 2 色（白と、その色を交互に）
+local function headColors(index)
+	local H = MG.HEAD
+	local main = rgb(H.PALETTE[index] or H.COLORS[2])
+	return { rgb(H.COLORS[1]), main }, main
+end
+
+-- 前とちがう色の番号をえらぶ（同じ色が続かない）
+local function nextColor(last)
+	local n = #MG.HEAD.PALETTE
+	if n <= 1 then
+		return 1
+	end
+	if not last then
+		return math.random(1, n)
+	end
+	local pick = math.random(1, n - 1)
+	if pick >= last then
+		pick += 1
+	end
+	return pick
 end
 
 local function findPart(char, names)
@@ -152,8 +178,8 @@ local function armKey(char)
 	return key
 end
 
--- 頭のモンコン（輪＋後ろにたれる 2 本のひも）
-local function buildHead(folder, char)
+-- 頭のモンコン（輪＋後ろにたれる 2 本のひも）。colorIndex は MG.HEAD.PALETTE の番号
+local function buildHead(folder, char, colorIndex)
 	local head = findPart(char, { "Head" })
 	if not head then
 		return
@@ -166,10 +192,12 @@ local function buildHead(folder, char)
 	local cx, cz, rx, rz = headFit(char, head, y)
 	rx, rz = rx + H.PAD, rz + H.PAD
 	local center = head.CFrame * CFrame.new(cx, y, cz)
-	MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz)
-	-- 後ろ（頭の +Z）にたれる短いひも 2 本
-	for _, dx in ipairs({ -0.08, 0.08 }) do
-		local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), rgb(H.COLORS[1]))
+	local colors, main = headColors(colorIndex)
+	model:SetAttribute("ColorIndex", colorIndex)
+	MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz, colors)
+	-- 後ろ（頭の +Z）にたれる短いひも 2 本（白と、えらんだ色を 1 本ずつ）
+	for i, dx in ipairs({ -0.08, 0.08 }) do
+		local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), i == 1 and colors[1] or main)
 		tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, rz + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
 		weld(head, tail)
 		tail.Parent = model
@@ -232,9 +260,11 @@ local function liftOff(model)
 			local goal = p.Position + Vector3.new(0, MG.LIFT.UP, 0)
 			if target then
 				-- 台の近くなら台のほうへ少しよせる（遠いときは上へ上がるだけ）
+				-- 横だけ台へよせ、高さは必ず上がる（リングのマットは台より高いので、台の高さへよせると下がって見えた。PR #115 の Studio 確認）
 				local toStand = target - p.Position
 				if toStand.Magnitude < MG.LIFT.NEAR then
-					goal = p.Position:Lerp(target, 0.5) + Vector3.new(0, MG.LIFT.UP * 0.5, 0)
+					local side = p.Position:Lerp(target, 0.5)
+					goal = Vector3.new(side.X, math.max(p.Position.Y, target.Y) + MG.LIFT.UP * 0.5, side.Z)
 				end
 			end
 			TweenService:Create(p, info, { Position = goal, Transparency = 1 }):Play()
@@ -248,7 +278,7 @@ local function liftOff(model)
 	return not first
 end
 
-local state = {} -- [player] = { wasReady, wasInMatch, readyAt, streetAt, taken, notes }
+local state = {} -- [player] = { on = 頭の輪を着けているか, color = 今の色の番号 }
 local isInMatch = function(_)
 	return false
 end
@@ -256,49 +286,24 @@ local coachCharacter = function()
 	return nil
 end
 
--- 頭の輪を出すか・うでの輪を出すか・外すときに「ふわっと外す」か（試合・街・技で外れた）を決める。
--- 見回りの間（TICK）に「準備 OK → すぐ試合が始まった」となっても、着けた姿を HOLD 秒は見せてから外す（Codex PR #98 P2）。
--- ただし、試合の途中で着け直したとき（前の見回りでもう試合に出ていた）は見せない。
--- 技を出したら（onAttack）、準備をやめるまで頭の輪は着けない（taken）＝モンコンを着けたまま戦わない（Codex PR #97 P2）
-local function wanted(player, st, now)
-	local ready = player:GetAttribute("FightReady") == true
-	local street = player:GetAttribute("StreetReady") == true
-	local inMatch = isInMatch(player)
-	if not ready and not street then
-		st.taken = false
-	end
-	if ready and not st.wasReady then
-		st.readyAt = (not st.wasInMatch) and now or nil
-	elseif not ready then
-		st.readyAt = nil
-	end
-	st.wasReady = ready
-	st.wasInMatch = inMatch
-	if street then
-		st.streetAt = st.streetAt or now
-	else
-		st.streetAt = nil
-	end
-	local head = false
-	if st.taken then
-		head = false
-	elseif ready then
-		head = (not inMatch) or (st.readyAt ~= nil and now - st.readyAt < MG.HOLD)
-	elseif street then
-		head = now - st.streetAt < MG.STREET_SECONDS
-	end
-	local arms = ready or street or inMatch
-	return head, arms, inMatch or street or st.taken
+-- P2-MONGKOL-002: 頭の輪は、モンコンを着けているあいだ（準備 OK・街のモンコン）ずっと着けたまま。
+-- 試合や練習に出ているかは見ない（「やめる」を押したあと、練習が ABANDON_SECONDS 続くあいだも頭の輪が残っていた。PR #115 の Studio 確認）。
+-- リングアウトしたときは FightReady が外れる（FR-2C.2）ので、頭の輪もふわっと外れ、台で着け直すと新しい色になる。
+-- うでの輪は前と同じく、試合のあいだ（リングアウト・観戦席でも）も残す
+local function wanted(player)
+	local head = player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true
+	return head, head or isInMatch(player)
 end
 
-local function update(player, now)
+local function update(player)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char then
 		return
 	end
 	if not hum or hum.Health <= 0 then
-		-- たおれたキャラ: 頭の輪はすぐ消す（体といっしょに床へ落ちる見た目にしない・M4。Codex PR #98 P2）
+		-- たおれたキャラ: 頭の輪はすぐ消す（体といっしょに床へ落ちる見た目にしない・M4。Codex PR #98 P2）。
+		-- 生き返ったら、同じ色で着け直す（st.on は変えない）
 		local folder = char:FindFirstChild(FOLDER_NAME)
 		local headModel = folder and folder:FindFirstChild("Mongkol")
 		if headModel then
@@ -308,10 +313,14 @@ local function update(player, now)
 	end
 	local st = state[player]
 	if not st then
-		st = { notes = 0 }
+		st = { on = false }
 		state[player] = st
 	end
-	local head, arms, removedByBell = wanted(player, st, now)
+	local on, arms = wanted(player)
+	if on and not st.on then
+		st.color = nextColor(st.color) -- 着けるたびに、前とちがう色
+	end
+	st.on = on
 	local folder = char:FindFirstChild(FOLDER_NAME)
 	if not folder then
 		folder = Instance.new("Folder")
@@ -320,8 +329,8 @@ local function update(player, now)
 	end
 	local headModel = folder:FindFirstChild("Mongkol")
 	local armModel = folder:FindFirstChild("PraJiad")
-	-- 髪・ぼうし・体があとから読みこまれて大きさが変わったら、作り直す（外す動き・1 行は出さない）
-	if head and headModel and headModel:GetAttribute(FIT) ~= headKey(char) then
+	-- 髪・ぼうし・体があとから読みこまれて大きさが変わったら、同じ色で作り直す（外す動きは出さない）
+	if on and headModel and (headModel:GetAttribute(FIT) ~= headKey(char) or headModel:GetAttribute("ColorIndex") ~= st.color) then
 		headModel:Destroy()
 		headModel = nil
 	end
@@ -329,44 +338,15 @@ local function update(player, now)
 		armModel:Destroy()
 		armModel = nil
 	end
-	if head and not headModel then
-		buildHead(folder, char)
-	elseif not head and headModel then
-		if removedByBell then
-			-- ゴング（試合・練習の始まり）・街・技を出したときに外れた: ふわっと外す。はじめの NOTE_TIMES 回だけ、本人の画面に 1 行
-			liftOff(headModel)
-			if st.notes < MG.NOTE_TIMES then
-				st.notes += 1
-				task.delay(MG.NOTE_DELAY, function()
-					if player.Parent then
-						Remotes.Ui:FireClient(player, "notice", MG.TEXT.note)
-					end
-				end)
-			end
-		else
-			headModel:Destroy() -- 準備をやめた: すぐ外す
-		end
+	if on and not headModel then
+		buildHead(folder, char, st.color)
+	elseif not on and headModel then
+		liftOff(headModel) -- 戦うのをやめた: ふわっと上がって消える（床に落とさない・M4）
 	end
 	if arms and not armModel then
 		buildArms(folder, char, rgb(MG.ARM.COLOR))
 	elseif not arms and armModel then
 		armModel:Destroy()
-	end
-end
-
--- 技を受け付けたとき（SmashCombatService.onAttack）。頭の輪を、その場で外す（当たりの確かめより前）
-local function onAttack(player)
-	if typeof(player) ~= "Instance" then
-		return
-	end
-	local st = state[player]
-	if not st then
-		st = { notes = 0 }
-		state[player] = st
-	end
-	if not st.taken and (player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true) then
-		st.taken = true
-		update(player, os.clock())
 	end
 end
 
@@ -381,7 +361,7 @@ local function updateCoach()
 	end
 end
 
--- deps.isInMatch(player) → bool・deps.coachCharacter() → Model?（SmashMatchService から）・deps.onAttack(fn)（SmashCombatService.onAttack）
+-- deps.isInMatch(player) → bool・deps.coachCharacter() → Model?（SmashMatchService から）
 function MongkolService.init(deps)
 	if not MG or MG.ENABLED ~= true then
 		return
@@ -389,14 +369,6 @@ function MongkolService.init(deps)
 	if deps then
 		isInMatch = deps.isInMatch or isInMatch
 		coachCharacter = deps.coachCharacter or coachCharacter
-		if deps.onAttack then
-			deps.onAttack(function(player)
-				local ok, err = pcall(onAttack, player)
-				if not ok then
-					warn("[MongkolService] " .. tostring(err))
-				end
-			end)
-		end
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		state[player] = nil
@@ -404,9 +376,8 @@ function MongkolService.init(deps)
 	task.spawn(function()
 		while true do
 			task.wait(MG.TICK)
-			local now = os.clock()
 			for _, player in ipairs(Players:GetPlayers()) do
-				local ok, err = pcall(update, player, now)
+				local ok, err = pcall(update, player)
 				if not ok then
 					warn("[MongkolService] " .. tostring(err))
 				end

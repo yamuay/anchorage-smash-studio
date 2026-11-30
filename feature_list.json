@@ -727,6 +727,14 @@
       "owner": "claude",
       "depends_on": ["P1-SMASH-002"],
       "notes": "オーナー 2026-11-30。FR-2C.26。クライアントの AirJump だけ（通信なし）。ジムの天井に見えない当たり。凍結値（S8）は変えない。Studio Play とスマホ実機の確認待ち"
+    },
+    {
+      "id": "P2-MONGKOL-002",
+      "title": "モンコンを戦うあいだ着けたまま・着けるたびに色が変わる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-MONGKOL-001"],
+      "notes": "オーナー 2026-11-30。FR-2C.27。MongkolService だけ（見た目・サーバー）。頭の輪は 10 色から前とちがう色。人間の Play 待ち"
     }
   ]
 }

@@ -15,7 +15,7 @@ LoreBook.LIST = {
 	{ id = "mt_eight", kind = "muaythai", where = { "gym" }, text = "ムエタイは「8つの手足の武道」。パンチ・ひじ・ひざ・キックを使うよ（このゲームでは、ひじは使わないよ）", en = "Muay Thai is the 'art of eight limbs': fists, elbows, knees and kicks (no elbows in this game)." },
 	{ id = "mt_waikru", kind = "muaythai", where = { "gym" }, text = "ワイクルーは、試合の前のおどり。先生や家族に「ありがとう」を伝えるよ", en = "The Wai Kru is a pre-fight dance to thank teachers and family." },
 	{ id = "mt_kru", kind = "muaythai", where = { "gym" }, text = "タイの言葉で、先生は「クルー」。ワイクルーは「先生へのあいさつ」という意味だよ", en = "'Kru' means teacher. Wai Kru means greeting the teacher." },
-	{ id = "mt_mongkol", kind = "muaythai", where = { "gym" }, text = "モンコンは、頭にかける大切な輪。試合の前に、先生が外してくれるよ", en = "The Mongkol is a sacred headband. The teacher removes it before the fight." },
+	{ id = "mt_mongkol", kind = "muaythai", where = { "gym" }, text = "モンコンは、頭にかける大切な輪。本物の試合では、始まる前に先生が外してくれるよ", en = "The Mongkol is a sacred headband. In a real fight, the teacher removes it before it starts." },
 	{ id = "mt_mongkol_floor", kind = "muaythai", where = { "gym" }, text = "モンコンは大切な物だから、ゆかに置かないよ", en = "The Mongkol is never put on the floor." },
 	{ id = "mt_prajiad", kind = "muaythai", where = { "gym" }, text = "パープラチアットは、うでにまく布。試合のあいだも、ずっと着けているよ", en = "Pra Jiad armbands stay on during the whole fight." },
 	{ id = "mt_wai", kind = "muaythai", where = { "gym" }, text = "タイのあいさつ「ワイ」は、むねの前で両手を合わせるよ", en = "The Thai greeting 'wai': palms together in front of the chest." },
