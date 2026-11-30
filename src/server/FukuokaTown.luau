@@ -15,6 +15,7 @@ local TownScenery = require(script.Parent.TownScenery) -- TOWN-005
 local TownPhotoSpot = require(script.Parent.TownPhotoSpot) -- INTL-001
 local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
 local TownProps = require(script.Parent.TownProps) -- TOWN-009
+local TownMaterials = require(script.Parent.TownMaterials) -- TOWN-017
 local TownRally = require(script.Parent.TownRally) -- P2-RALLY-001
 local TownWaves = require(script.Parent.TownWaves) -- P2-WAVE-001
 local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
@@ -333,6 +334,7 @@ function FukuokaTown.build(parent)
 		model:SetAttribute("PropCount", TownProps.build(visual, ox, oz))
 		model:SetAttribute("MeshCount", count)
 	end
+	TownMaterials.apply(model) -- TOWN-017: 模型らしい材質（見た目だけ・見た目のメッシュと水を置いたあと）
 	model:SetAttribute("MeshMode", meshes ~= nil)
 	model.Parent = parent
 

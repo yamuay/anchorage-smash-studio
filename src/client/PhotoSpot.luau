@@ -18,6 +18,7 @@ local Config = require(Shared.Config)
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local Intl = require(script.Parent.Intl)
+local TownLook = require(script.Parent.TownLook) -- TOWN-017
 
 local player = Players.LocalPlayer
 local P = Config.FUKUOKA_TOWN.PHOTO
@@ -126,6 +127,10 @@ local function enter()
 	camera.CameraType = Enum.CameraType.Scriptable
 	cameraTween = TweenService:Create(camera, TweenInfo.new(P.CAMERA_SECONDS, Enum.EasingStyle.Sine), { CFrame = target, FieldOfView = fov })
 	cameraTween:Play()
+	local spot = Workspace:GetAttribute("PhotoSpot")
+	if typeof(spot) == "Vector3" then
+		TownLook.setPhoto((spot - camPos).Magnitude) -- TOWN-017: 遠くを少しぼかす（写真の台だけ・小さい画面ではぼかさない）
+	end
 	-- キャラがカメラの方を向く（1 回だけ。自分のキャラなので、ほかの子にもそう見える）
 	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if hrp and hrp:IsA("BasePart") then
@@ -141,6 +146,7 @@ end
 
 -- 画角をもとにもどす
 local function restoreFov()
+	TownLook.setPhoto(nil)
 	local camera = Workspace.CurrentCamera
 	if camera and savedFov then
 		camera.FieldOfView = savedFov

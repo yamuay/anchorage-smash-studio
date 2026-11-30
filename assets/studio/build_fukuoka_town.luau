@@ -54,7 +54,7 @@ local MODEL_ATTRIBUTES = {
 
 -- TOWN-003: 質感の画像（assets/textures/town/town_atlas.png・assetType Image）。UV を持つ書き出し（v2 以降）のエリアだけに貼る。
 -- UV の無い古いエリアに貼ると、色がおかしくなる（絵の左上の 1 点を拾う）ので貼らない
-local ATLAS_ID = "rbxassetid://88562027510943" -- v2（黒い格子・鏡のガラス・2026-11-23）。v1: rbxassetid://125968903864743
+local ATLAS_ID = "rbxassetid://95426242852773" -- v3（TOWN-017・模型の塗装: 墨入れ・角の明るい線・植毛の草・スポンジの木・あたたかい灰色の道・2026-11-30。並びと UV は v2 と同じ）。v2: rbxassetid://88562027510943（黒い格子・鏡のガラス・2026-11-23）。v1: rbxassetid://125968903864743
 local TEXTURED = { Ground = true, Plaza = true, Tenjin = true, Hakata = true, OhoriMomochi = true, DazaifuHoman = true, Breakables = true } -- TOWN-007: 広場も UV つきの書き出しになった（貼らないと緑の木が白く見える）
 
 local function build()

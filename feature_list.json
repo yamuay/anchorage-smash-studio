@@ -537,6 +537,14 @@
       "notes": "オーナー 2026-11-30 14:13 JST「線路の上に乗れないので修正してください。JRの電車や新幹線も動くようにしてください。」。陸の上の高架（橋げた・手すり・砂利・ホーム・屋根・車止め）を当たりありに。駅ごとに、ホームの外がわへのぼり坂（WedgePart・はば 2・長さ 13。gen-town-traffic.py がぶつからない所をさがす）。大濠の柳 2 本を 6・4 studs ずらした（坂の場所）。電車は当たりなしのまま、線路に人がいるとその電車が止まる（TownSmashService が TrainDelay_<線路の番号> を配る）。博多駅のうしろの高架（Blender の見た目と Track_Bed）に、JR ふう 3 両と新幹線ふう 3 両を 2 本の線路で。TRAFFIC.HAKATA_TRAINS は、止まっている新幹線を消した博多のメッシュに入れかえるまで false（その書き出しは TOWN-015 の建物を分けるスレッドがいっしょにする）"
     },
     {
+      "id": "TOWN-017",
+      "title": "街を本物の模型のように磨く（素材の棚・質感の画像・光と色）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-009", "TOWN-015"],
+      "notes": "オーナー 2026-11-30 22:04 JST「始めてください」（docs/harness/MINIATURE_PROMPT.md・PR #118）。見た目だけ: 当たり・強さ・カメラ・凍結値は変えない。段階 0 = 見本の台（assets/blender/sample_miniature.py）と、街ぜんたいで使う素材の棚（質感の画像 v3・TownMaterials・TownLook）。そのあと、扉の前の広場と天神から 1 地区ずつ PR。被写界深度は写真の台だけ（スマホの小さい画面では切る）。新しい Remote・保存なし。Studio の Play・スマホ実機・2 人以上は未確認"
+    },
+    {
       "id": "TOWN-013",
       "title": "博多の町を駆け巡る舁き山_舁き手と台上がりと鼻取りと後押しと先走りと勢い水",
       "passes": false,
