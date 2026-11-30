@@ -107,7 +107,8 @@ local function makeFigure(team, root: CFrame, kind: string, o)
 	add(Vector3.new(0.42, 0.48, 0.25), CFrame.new(0, 0.96, 0), happi) -- 水法被（腰の上まで）
 	fig.head = add(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 1.35, 0), SKIN, BALL)
 	if o.tenugui then
-		add(Vector3.new(0.32, 0.07, 0.32), CFrame.new(0, 1.42, 0), rgb(o.tenugui)) -- 手ぬぐい（はちまき）
+		-- 手ぬぐい（はちまき）。頭の玉より少し大きい円柱を、頭のまん中の高さに横向きに置く＝頭のまわりの輪に見える
+		add(Vector3.new(0.06, 0.315, 0.315), CFrame.new(0, 1.37, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(o.tenugui), CYL)
 	end
 	if o.teppo then
 		-- 鉄砲（赤い指揮の棒）。右の肩から上へ。ふる（swing = "wave"）
@@ -563,7 +564,7 @@ function TownYamakasa.init()
 		updateWater(dt)
 		acc += dt
 		if acc >= rate then
-			acc = 0
+			acc = math.min(acc - rate, rate) -- あまりを次へ持ちこす（0 にもどすと 60 こまの画面で 20 回が 15 回になる）
 			update(Workspace:GetServerTimeNow())
 		end
 	end)
