@@ -114,23 +114,27 @@ local function buildRail(K, parent, rail)
 	local center = rail.center
 	local half = rail.deckW / 2
 	local n = 0
+	-- 2026-11-30 オーナー「線路の上に乗れないので修正してください」: 陸の上の高架（橋げた・手すり・線路・ホーム・屋根・車止め）は当たりあり＝上に乗れる。
+	-- 電車は当たりなしのまま（人を押さない）。線路に人がいると電車は手前で止まる（TownSmashService が TrainDelay_<線路の番号> を配る）。
+	-- 海の上の高架（JR の海ぞいの線）は見えない壁の外なので当たりなし
+	local solid = rail.pillarFrom >= 0
 	for i = 1, #center - 1 do
 		local a, b = center[i], center[i + 1]
-		segment(K, folder, "Deck", a, b, rail.deckW, top - 0.8, top, CONCRETE, { extend = 0.6, mat = Enum.Material.Concrete })
+		segment(K, folder, "Deck", a, b, rail.deckW, top - 0.8, top, CONCRETE, { extend = 0.6, mat = Enum.Material.Concrete, collide = solid })
 		n += 1
 	end
 	-- 低い手すり（橋げたの両はし）と、線路の砂利の帯
 	for _, side in ipairs({ -1, 1 }) do
 		local edge = offsetLine(center, side * (half - 0.15))
 		for i = 1, #edge - 1 do
-			segment(K, folder, "Parapet", edge[i], edge[i + 1], 0.3, top, top + 0.6, PARAPET, { extend = 0.3 })
+			segment(K, folder, "Parapet", edge[i], edge[i + 1], 0.3, top, top + 0.6, PARAPET, { extend = 0.3, collide = solid })
 			n += 1
 		end
 	end
 	for _, tr in ipairs(rail.tracks) do
 		local pts = tr.pts
 		for i = 1, #pts - 1 do
-			segment(K, folder, "Ballast", pts[i], pts[i + 1], 1.9, top, top + 0.12, BALLAST, { extend = 0.4 })
+			segment(K, folder, "Ballast", pts[i], pts[i + 1], 1.9, top, top + 0.12, BALLAST, { extend = 0.4, collide = solid })
 			n += 1
 		end
 	end
@@ -176,7 +180,7 @@ local function buildRail(K, parent, rail)
 			local off = side * (half + 0.7)
 			local pa = { a[1] + lx * off, a[2] + lz * off }
 			local pb = { b[1] + lx * off, b[2] + lz * off }
-			segment(K, folder, "Platform", pa, pb, 1.4, top - 0.8, top + 0.35, rgb(214, 210, 200), { mat = Enum.Material.Concrete })
+			segment(K, folder, "Platform", pa, pb, 1.4, top - 0.8, top + 0.35, rgb(214, 210, 200), { mat = Enum.Material.Concrete, collide = solid })
 			-- 屋根の柱（ホームの両はし）
 			for _, q in ipairs({ pa, pb }) do
 				local post = Instance.new("Part")
@@ -193,7 +197,7 @@ local function buildRail(K, parent, rail)
 			end
 			n += 3
 		end
-		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 3.55, top + 3.8, rgb(232, 236, 240), { extend = 1 })
+		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 3.55, top + 3.8, rgb(232, 236, 240), { extend = 1, collide = solid })
 		n += 1
 		local mid = atDist(center, (st.s0 + st.s1) / 2)
 		local yaw = math.abs(d[1]) > math.abs(d[2]) and 0 or 90
@@ -202,6 +206,34 @@ local function buildRail(K, parent, rail)
 			local text = T.TEXT[st.text .. "Station"] or ""
 			local at = st.signS and atDist(center, st.signS) or mid -- signS = 板の場所（天神駅は 2 つのホームの間）
 			K.sign(folder, "StationSign", at[1], top + 4.6, at[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
+			n += 1
+		end
+	end
+	-- 駅ののぼり坂（ホームの外がわ・線路と同じ向き。low のはしが地面、high のはしがホームの高さ。当たりあり）
+	for _, st in ipairs(rail.stations or {}) do
+		local rp = st.ramp
+		if rp then
+			local lo, d = atDist(center, rp.low)
+			local hi = atDist(center, rp.high)
+			local lx, lz = -d[2], d[1]
+			local off = rp.side * (half + 1.45 + rp.w / 2)
+			local A = K.w(lo[1] + lx * off, 0, lo[2] + lz * off)
+			local B = K.w(hi[1] + lx * off, 0, hi[2] + lz * off)
+			local h = top + 0.35
+			local flat = Vector3.new(B.X - A.X, 0, B.Z - A.Z)
+			local w = Instance.new("WedgePart")
+			w.Name = "StationRamp"
+			w.Anchored = true
+			w.CanCollide = true
+			w.CanQuery = true
+			w.CanTouch = false
+			w.CastShadow = false
+			w.Material = Enum.Material.Concrete
+			w.Color = rgb(206, 202, 194)
+			w.Size = Vector3.new(rp.w, h, flat.Magnitude)
+			local mid = (A + B) / 2 + Vector3.new(0, h / 2, 0)
+			w.CFrame = CFrame.lookAt(mid, mid - flat) -- 前（-Z）が低いはし・うしろ（+Z）が高いはし
+			w.Parent = folder
 			n += 1
 		end
 	end
@@ -214,7 +246,7 @@ local function buildRail(K, parent, rail)
 			dx, dz = dx / L, dz / L
 			local a = { p[1] - dx * 0.6, p[2] - dz * 0.6 }
 			local lx, lz = -dz, dx
-			segment(K, folder, "BufferStop", { a[1] - lx * (half - 0.4), a[2] - lz * (half - 0.4) }, { a[1] + lx * (half - 0.4), a[2] + lz * (half - 0.4) }, 0.6, top, top + 0.9, rgb(236, 196, 40))
+			segment(K, folder, "BufferStop", { a[1] - lx * (half - 0.4), a[2] - lz * (half - 0.4) }, { a[1] + lx * (half - 0.4), a[2] + lz * (half - 0.4) }, 0.6, top, top + 0.9, rgb(236, 196, 40), { collide = solid })
 			segment(K, folder, "BufferStopBand", { a[1] - lx * (half - 0.35), a[2] - lz * (half - 0.35) }, { a[1] + lx * (half - 0.35), a[2] + lz * (half - 0.35) }, 0.64, top + 0.35, top + 0.55, rgb(30, 30, 34))
 			n += 2
 		end
@@ -271,7 +303,28 @@ function TownTraffic.build(K, parent, meshMode: boolean)
 	end
 	local n = 0
 	for _, rail in ipairs(Layout.rails) do
-		n += buildRail(K, parent, rail)
+		-- mesh = 高架は Blender の見た目と当たりの箱（博多駅のうしろ）がもうある。電車だけクライアントが走らせる。
+		-- 線路は 2 本にするので、砂利の帯とレールだけここで足す（メッシュの 1 本の線路の上にかぶせる）
+		if rail.flag ~= nil and TT[rail.flag] ~= true then
+			continue
+		end
+		if not rail.mesh then
+			n += buildRail(K, parent, rail)
+		else
+			local folder = K.folder(parent, "Rail_" .. rail.id)
+			local top = rail.deckTop
+			for _, tr in ipairs(rail.tracks) do
+				local pts = tr.pts
+				for i = 1, #pts - 1 do
+					segment(K, folder, "Ballast", pts[i], pts[i + 1], 1.9, top, top + 0.14, BALLAST, { extend = 0.4, collide = true })
+					local e = offsetLine({ pts[i], pts[i + 1] }, 0.6)
+					local w = offsetLine({ pts[i], pts[i + 1] }, -0.6)
+					segment(K, folder, "RailL", e[1], e[2], 0.14, top + 0.14, top + 0.24, rgb(96, 92, 90))
+					segment(K, folder, "RailR", w[1], w[2], 0.14, top + 0.14, top + 0.24, rgb(96, 92, 90))
+					n += 3
+				end
+			end
+		end
 	end
 	n += buildFence(K, parent, Layout.airport.fence)
 	parent:SetAttribute("PartCount", n)

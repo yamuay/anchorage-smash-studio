@@ -56,7 +56,7 @@ local function newRig()
 end
 
 local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
-	local p = Instance.new("Part")
+	local p = Instance.new(o and o.wedge and "WedgePart" or "Part")
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
@@ -68,7 +68,7 @@ local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
 	p.Material = (o and o.mat) or Enum.Material.SmoothPlastic
 	p.Color = color
 	p.Size = size
-	if o and o.shape then
+	if o and o.shape and p:IsA("Part") then
 		p.Shape = o.shape
 	end
 	if o and o.window then
@@ -131,6 +131,31 @@ local function makeTrainCar(rail, look: string, front: boolean, back: boolean)
 	local r = newRig()
 	local L, Wd, H = rail.carLen, rail.carW, rail.carH
 	r.len, r.wid = L, Wd
+	if look == "shinkansen" then
+		-- 2026-11-30 オーナー「JRの電車や新幹線も動くように」: 白い車体に青い帯・先頭は長い鼻（会社のマークや字は入れない）
+		local white = Color3.fromRGB(250, 250, 250)
+		local blue = Color3.fromRGB(40, 92, 190)
+		local body = L
+		local zc = 0
+		for _, e in ipairs({ { front, -1 }, { back, 1 } }) do
+			if e[1] then
+				body -= 3
+				zc -= e[2] * 1.5
+			end
+		end
+		addPart(r, Vector3.new(Wd, H - 0.3, body), CFrame.new(0, 0.25 + (H - 0.3) / 2, zc), white)
+		addPart(r, Vector3.new(Wd + 0.04, 0.45, body - 0.4), CFrame.new(0, H * 0.68, zc), GLASS_DAY, { window = true })
+		addPart(r, Vector3.new(Wd + 0.06, 0.16, L + 0.02), CFrame.new(0, H * 0.42, 0), blue)
+		for _, e in ipairs({ { front, -1 }, { back, 1 } }) do
+			if e[1] then
+				-- 鼻: 前へ低くなる坂（WedgePart の低いほう（-Z）を外へ）と、運転席の窓
+				local zEnd = e[2] * (L / 2 - 1.5)
+				addPart(r, Vector3.new(Wd, H - 0.3, 3), CFrame.new(0, 0.25 + (H - 0.3) / 2, zEnd) * CFrame.Angles(0, e[2] > 0 and math.pi or 0, 0), white, { wedge = true })
+				addPart(r, Vector3.new(Wd - 0.6, 0.06, 1.0), CFrame.new(0, H - 0.55, e[2] * (L / 2 - 2.4)) * CFrame.Angles(e[2] * math.rad(-30), 0, 0), Color3.fromRGB(30, 34, 42))
+			end
+		end
+		return r
+	end
 	if look == "omuta" then
 		-- 2026-11-30 オーナー「車両は薄グリーンの西鉄ならではのものにして」。会社のマークや字は入れない
 		local green = Color3.fromRGB(186, 226, 204)
@@ -280,9 +305,13 @@ local function build()
 	end
 	local trackNo = 0
 	for _, rail in ipairs(Layout.rails) do
+		-- flag = Config の TRAFFIC.<flag> が true のときだけ走る線（サーバーの TownSmashService と同じ並び＝同じ番号）
+		if rail.flag ~= nil and TT[rail.flag] ~= true then
+			continue
+		end
 		for _, tr in ipairs(rail.tracks) do
 			trackNo += 1
-			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {} }
+			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {}, index = trackNo, delay = 0 }
 			for k = 1, rail.cars do
 				local rig = makeTrainCar(rail, rail.look, k == 1, k == rail.cars)
 				rig.key, rig.kind, rig.a = "rail_" .. trackNo, "rail", trackNo
@@ -340,7 +369,7 @@ local function update(now: number)
 	-- 電車（前のはしの位置 p の時刻表から、1 両ずつ）
 	for _, item in ipairs(rails) do
 		local tr, rail = item.track, item.rail
-		local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase)
+		local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - item.delay)
 		local p = a + (b - a) * u
 		local y = (origin :: Vector3).Y + rail.deckTop + 0.12
 		for k, rig in ipairs(item.cars) do
@@ -555,6 +584,17 @@ function TownTraffic.init()
 					road.delay = math.min(sd, road.delay + dt)
 				elseif not road.blocked and road.delay > sd + 0.6 then
 					road.delay = math.max(sd, road.delay - dt * 0.25)
+				end
+			end
+		end
+		-- 電車の待ち時間（線路に人がいると止まる）。サーバーの TrainDelay_<線路の番号> に合わせる（ふえるときは同じ速さで＝その場で止まる）
+		for _, item in ipairs(rails) do
+			local sd = Workspace:GetAttribute("TrainDelay_" .. item.index)
+			if typeof(sd) == "number" then
+				if math.abs(item.delay - sd) > 3 then
+					item.delay = sd
+				elseif item.delay < sd then
+					item.delay = math.min(sd, item.delay + dt)
 				end
 			end
 		end

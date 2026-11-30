@@ -64,11 +64,23 @@ RAILS = [
      "stations": [{"text": "ohori", "at": "start"}, {"text": "tenjin", "at": "end", "sign": False}]},  # 大濠公園の東 → 天神の南のはし（大牟田線と同じ天神駅）
     # 2026-11-30 オーナー「西鉄大牟田線も天神駅につながる線として追加」: 天神駅（上の線の終点のすぐ東・同じ向き）から南へ。薄いグリーンの車両
     {"id": "omuta", "look": "omuta", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
-     "center": [[35, 139.5], [-47.5, 139.5], [-47.5, 246]], "r": 9, "tracks": [-1.6, 1.6],
+     "center": [[35, 139.5], [-49, 139.5], [-49, 246]], "r": 9, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
      "stations": [{"text": "tenjin", "at": "start", "signS": 0.0}, {"text": "futsukaichi", "at": "end"}]},  # 天神 → 那珂川ぞいに南へ → 二日市
+    # 2026-11-30 オーナー「JRの電車や新幹線も動くようにしてください」: 博多駅のうしろの高架（Blender の見た目と、当たりの箱 Track_Bed がもうある・上の面 y 3）。
+    # mesh = True: 高架・柱・駅はサーバーで作らない。flag = Config の TRAFFIC.HAKATA_TRAINS が true のときだけ走らせる
+    # （見た目のメッシュに止まっている新幹線が焼きこんであるあいだは false。メッシュを入れかえたら true）
+    {"id": "hakata_jr", "look": "jr", "mesh": True, "flag": "HAKATA_TRAINS", "deckTop": 3.0, "deckW": 7.0, "pillarFrom": 0.0, "pillarStep": 0,
+     "center": [[-165.5, 47.5], [-165.5, 133.0]], "r": 0, "tracks": [-1.6], "phase0": 0.0,
+     "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 9.0, "acc": 2.5, "wait": 6.0,
+     "stops": ["start", 42.75, "end"]},  # 東がわの線路（x -163.9）。北のはし → 博多駅 → 南のはし
+    {"id": "shinkansen", "look": "shinkansen", "mesh": True, "flag": "HAKATA_TRAINS", "deckTop": 3.0, "deckW": 7.0, "pillarFrom": 0.0, "pillarStep": 0,
+     "center": [[-165.5, 47.5], [-165.5, 133.0]], "r": 0, "tracks": [1.6], "phase0": 9.0,
+     "cars": 3, "carLen": 10.0, "gap": 0.4, "vmax": 11.0, "acc": 2.5, "wait": 8.0,
+     "stops": ["start", 42.75, "end"]},  # 西がわの線路（x -167.1）
 ]
+RAMP_W = 2.0  # 駅ののぼり坂（高架の駅に歩いてのぼる）のはば
 TRAIN_H = 2.5  # 電車の高さ（橋げたの上から）
 TRAIN_W = 2.4
 
@@ -623,6 +635,63 @@ def build_plane(mode):
 # ---- 組み立て ----------------------------------------------------------------------------------------------------
 
 
+def ramp_rect(rail, center, s0, s1, side):
+    """駅ののぼり坂の 4 すみ（街の座標）。ホームの外がわに、線路と同じ向きで、s0 のはしが地面・s1 のはしがホームの高さ"""
+    (ax, az), (dx, dz) = at_dist(center, s0)
+    (bx, bz), _ = at_dist(center, s1)
+    lx, lz = left_of(dx, dz)
+    o0 = side * (rail["deckW"] / 2 + 1.4 + 0.05)
+    o1 = side * (rail["deckW"] / 2 + 1.4 + 0.05 + RAMP_W)
+    return [(ax + lx * o0, az + lz * o0), (bx + lx * o0, bz + lz * o0), (bx + lx * o1, bz + lz * o1), (ax + lx * o1, az + lz * o1)]
+
+
+def ramp_problems(rail, pts):
+    drive, obs = town()
+    xs, zs = [p[0] for p in pts], [p[1] for p in pts]
+    out = []
+    n = 12
+    for i in range(n + 1):
+        for j in range(5):
+            u, v = i / n, j / 4
+            a = (pts[0][0] + (pts[1][0] - pts[0][0]) * u, pts[0][1] + (pts[1][1] - pts[0][1]) * u)
+            b = (pts[3][0] + (pts[2][0] - pts[3][0]) * u, pts[3][1] + (pts[2][1] - pts[3][1]) * u)
+            x, z = a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v
+            if drive.inside(x, z):
+                out.append("車道")
+            if in_homan(x, z, 0.5):
+                out.append("宝満山")
+            for w in WATER:
+                if in_window(x, z, w, 0.3):
+                    out.append("水")
+    for o in obs:
+        if o[5] < rail["deckTop"] + 3 and o[6] - o[5] > 0.3 and o[1] < max(xs) + 0.4 and o[2] > min(xs) - 0.4 and o[3] < max(zs) + 0.4 and o[4] > min(zs) - 0.4:
+            # 四角どうしで見る（坂は線路と同じ向き＝ x か z の向きにまっすぐ）
+            out.append(o[0])
+    return sorted(set(out))
+
+
+def find_ramp(rail, center, s0, s1):
+    """駅ののぼり坂の場所を、ホームの外がわの右・左で、ぶつかる物のないほうに。低いはしは駅の両はしのどちらか"""
+    if rail.get("mesh"):
+        return None
+    # 高いはし（ホームの高さ）はホームの横のどこか。低いはしは、そこから線路の向きに RAMP_LEN（駅の外まで出てもよい）
+    L = length(center)
+    for side in (1, -1):
+        hi = s0 + 0.5
+        while hi <= s1 - 0.5 + 1e-6:
+            for lo in (hi + RAMP_LEN, hi - RAMP_LEN):
+                if 0.5 <= lo <= L - 0.5 and not ramp_problems(rail, ramp_rect(rail, center, lo, hi, side)):
+                    return {"side": side, "low": round(lo, 2), "high": round(hi, 2), "w": RAMP_W}
+            hi += 1.0
+    return None
+
+
+RAMP_LEN = 13.0  # 坂の長さ（高さ 10.35 をのぼる・およそ 38 度。Humanoid は 89 度までの坂を歩ける）
+
+
+WATER = [(-62, -50, 0, 250), (96, 168, 72, 128), (4, 36, 172, 188)]  # FukuokaTown.luau の WATER_HOLES（那珂川・大濠・心字池）
+
+
 def build():
     roads = []
     for r in ROADS:
@@ -640,11 +709,11 @@ def build():
             legs = train_schedule(r, length(pts))
             period, dt, samples = sample_schedule(legs, 0.2)
             tracks.append({"pts": [[round(x, 3), round(z, 3)] for x, z in pts], "period": round(period, 4), "dt": round(dt, 6),
-                           "phase": round(period * k / len(r["tracks"]) + period * 0.25 * k, 3), "p": samples})
+                           "phase": round(r.get("phase0", 0.0) + period * k / len(r["tracks"]) + period * 0.25 * k, 3), "p": samples})
         # 柱: だいたい pillarStep ごと。車道・物とぶつかる所は前後に 0.5 ずつずらして探す（見つからなければ置かない）
         pillars = []
         s = r["pillarStep"] / 2
-        while s < L:
+        while s < L and not r.get("mesh"):
             for ds in [0.0] + [k * 0.5 * sgn for k in range(1, 9) for sgn in (1, -1)]:
                 if 0 < s + ds < L:
                     (x, z), _ = at_dist(center, s + ds)
@@ -655,6 +724,10 @@ def build():
         item = {"id": r["id"], "look": r["look"], "deckTop": r["deckTop"], "deckW": r["deckW"], "pillarFrom": r["pillarFrom"],
                 "center": [list(p) for p in center], "pillars": pillars, "tracks": tracks,
                 "cars": r["cars"], "carLen": r["carLen"], "gap": r["gap"], "carW": TRAIN_W, "carH": TRAIN_H}
+        if r.get("mesh"):
+            item["mesh"] = True
+        if r.get("flag"):
+            item["flag"] = r["flag"]
         if r.get("stations"):
             train_len = r["cars"] * r["carLen"] + (r["cars"] - 1) * r["gap"]
             sts = []
@@ -663,6 +736,7 @@ def build():
                 item_st = {"text": st["text"], "s0": round(s0, 2), "s1": round(s0 + train_len + 1.0, 2), "sign": st.get("sign", True)}
                 if "signS" in st:  # 名前の板の場所（まん中の線の上の距離）。天神駅は 2 つのホームの間に 1 枚
                     item_st["signS"] = st["signS"]
+                item_st["ramp"] = find_ramp(r, center, item_st["s0"], item_st["s1"])
                 sts.append(item_st)
             item["stations"] = sts
         rails.append(item)
@@ -756,8 +830,13 @@ def check(data):
         for (x, z) in rail["pillars"]:
             for e in pillar_problems(rail, x, z):
                 errors.append("高架 %s: 柱 (%s, %s) %s" % (rail["id"], x, z, e))
+        for st in rail.get("stations", []):
+            if not st.get("ramp"):
+                errors.append("高架 %s: 駅 %s にのぼり坂を置ける所がない" % (rail["id"], st["text"]))
         gaps = [math.dist(a, b) for a, b in zip(rail["pillars"], rail["pillars"][1:])]
-        if not rail["pillars"] or max(gaps or [0]) > 22:  # 22 = 天神の南で、大通りと太宰府の道の交わる所をまたぐ（2026-11-30）
+        if rail.get("mesh"):
+            pass  # 高架は Blender の見た目と当たりの箱（Track_Bed）がもうある
+        elif not rail["pillars"] or max(gaps or [0]) > 22:  # 22 = 天神の南で、大通りと太宰府の道の交わる所をまたぐ（2026-11-30）
             errors.append("高架 %s: 柱の間が 22 studs より広い所がある" % rail["id"])
         for tr in rail["tracks"]:
             tl = length([tuple(p) for p in tr["pts"]])
