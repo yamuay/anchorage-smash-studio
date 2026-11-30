@@ -239,7 +239,8 @@ local function onDown(data)
 		local parts = {}
 		local center = nil
 		for _, p in ipairs(data.parts) do
-			if typeof(p) == "Instance" and p:IsA("BasePart") then
+			-- 夜の窓（Night_）は昼は透明・夜はサーバーが消しているので、写さない（TOWN-015 v2）
+			if typeof(p) == "Instance" and p:IsA("BasePart") and string.find(p.Name, "^Night_") == nil then
 				local c = p:Clone()
 				c.Transparency = 0 -- 本物はサーバーが消している（写しは見せる）
 				for _, d in ipairs(c:GetChildren()) do
@@ -253,8 +254,8 @@ local function onDown(data)
 		end
 		if center then
 			local pos = typeof(data.position) == "Vector3" and data.position or center
-			-- メッシュの基準点は街の原点のことがあるので、回すまん中は建物の足もとのまん中にする
-			fly(parts, CFrame.new(pos.X, center.Y, pos.Z), dir, true)
+			-- メッシュの基準点は街の原点のことがあるので、回すまん中は建物の足もとのまん中にする（サーバーが送る。お城のやぐらのように台の上の物は台の高さ）
+			fly(parts, CFrame.new(pos), dir, true)
 		end
 	end
 end
@@ -303,7 +304,7 @@ function TownSmash.init()
 				if type(data.parts) == "table" then
 					local parts = {}
 					for _, p in ipairs(data.parts) do
-						if typeof(p) == "Instance" and p:IsA("BasePart") then
+						if typeof(p) == "Instance" and p:IsA("BasePart") and string.find(p.Name, "^Night_") == nil then
 							table.insert(parts, p)
 						end
 					end

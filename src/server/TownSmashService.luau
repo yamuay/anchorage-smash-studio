@@ -3,8 +3,10 @@
 -- ダメージ受けてるときは点滅。吹っ飛んだものは消えて 5 分後に復活」。
 --
 -- 技の受け付け・冷却・当たりの時（WINDUP）は SmashCombatService のまま（onSwing で知らせてもらう）。人へのダメージ（凍結値）には触らない。
--- 建物（src/shared/TownSmashLayout.json・scripts/gen-town-smash.py）: サーバーが当たりを決める（技を出した子の位置と向き・建物の四角）。
---   1 回の技で 1 けんだけ。HITS 回で吹っ飛ぶ（見た目のメッシュを消し、当たりの箱を消す）。RESET 秒たたかれなければ、もとにもどる。
+-- 建物（src/shared/TownSmashLayout.json。Blender の build_fukuoka_town.py が書き、scripts/gen-town-smash.py が確かめる）:
+--   オーナー 14:14 JST「神社仏閣以外はパンチ・キックで吹っ飛ばせるように」→ 神社・お寺・山・橋・高架・アーケード・舁き山のほかは、ぜんぶ 1 けんずつ。
+--   サーバーが当たりを決める（技を出した子の位置と向き・建物の足もとの四角）。1 回の技で 1 けんだけ。HITS 回で吹っ飛ぶ
+--   （見た目のメッシュ Brk_<id>・夜の窓 Night_Brk_<id>・四角の中の Luau の当たりの箱と看板を消す）。RESET 秒たたかれなければ、もとにもどる。
 -- 乗り物（クライアントだけで動いている・TOWN-011）: 車は人の前で止まるので、画面ごとに位置がちがう。そこで
 --   ① サーバーが技を受け付けて当たりの時になったら、その子に "townSwing"（番号つき）を送る
 --   ② その子の画面が、目の前の乗り物を 1 台さがして TownSmash（番号・種類・道の番号・何台目・位置）を返す
@@ -13,7 +15,7 @@
 --   クライアントは「どれに当たったと思うか」を言うだけ。消すかどうか・いつもどるかはサーバーが決める。連打は技の冷却（COOLDOWN）と、1 回の技に 1 回だけで止まる。
 -- 状態: ReplicatedStorage.TownSmashState の属性（"b_<id>" / "v_<乗り物の key>" = もどる時刻（GetServerTimeNow））。あとから入った子にも同じに見える。
 -- 演出: CombatEvent "townHit"（建物の点滅と、あと何回）・"townDown"（吹っ飛ぶ動き）。どの子がたたいたかは送らない。
--- こわれない物: 駅・ドーム・神社・お寺・タワー・デパート・屋台・舁き山（人が集まる場所・お祭り）・ジム・人。
+-- こわれない物: 神社・お寺・山・橋・高架・アーケード・舁き山・ジム・人。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -32,7 +34,8 @@ local S = Config.FUKUOKA_TOWN.SMASH
 local TownSmashService = {}
 
 local state: Folder? = nil
-local buildings = {} -- [id] = { def, center: Vector3, visuals = { BasePart }, colliders = { BasePart }, hp, lastHit, down, saved }
+local buildings = {} -- [id] = { def, center: Vector3（足もとのまん中）, hx, hz, top, visuals, nights, colliders, guis, hp, lastHit, down, saved }
+local nightRef: BasePart? = nil -- 夜の窓の今の見え方の手本（WorldClockService がかける。こわれない Night の部品）
 local buildingList = {}
 local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走るもの。{ index, line, vehicles, speed, delay }
 local tracks = {} -- 電車（線路ごと・クライアントと同じ並び）
@@ -352,15 +355,17 @@ local function knockVehicle(key: string, position: Vector3, dir: Vector3)
 end
 
 local function someoneInside(b): boolean
-	local d = b.def
 	local margin = 1.2
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local char = plr.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
-			local rel = hrp.Position - b.center
-			if math.abs(rel.X) < d.sx / 2 + margin and math.abs(rel.Z) < d.sz / 2 + margin and hrp.Position.Y < d.top + 4 then
-				return true
+			-- まとめた建物（⑤）は、もとの四角それぞれで見る
+			for _, q in ipairs(b.boxes or { b }) do
+				local rel = hrp.Position - q.center
+				if math.abs(rel.X) < q.hx + margin and math.abs(rel.Z) < q.hz + margin and rel.Y > -4 and hrp.Position.Y < q.top + 4 then
+					return true
+				end
 			end
 		end
 	end
@@ -384,6 +389,29 @@ local function showBuilding(b, on: boolean)
 		if p.Parent then
 			p.CanCollide = on
 			p.CanQuery = on
+		end
+	end
+	for _, g in ipairs(b.guis) do
+		if g.Parent then
+			(g :: any).Enabled = on and b.saved[g] ~= false
+		end
+	end
+	-- 夜の窓: 消えているあいだは WorldClockService が光らせない（属性 Smashed）。もどすときは、今の時間の見え方（手本）に合わせる
+	for _, p in ipairs(b.nights) do
+		if p.Parent then
+			if on then
+				p:SetAttribute("Smashed", nil)
+				local ref = nightRef
+				if ref and ref.Parent then
+					p.Material = ref.Material
+					local own = p:GetAttribute("NightColor")
+					p.Color = if typeof(own) == "Color3" then own else ref.Color
+					p.Transparency = ref.Transparency
+				end
+			else
+				p:SetAttribute("Smashed", true)
+				p.Transparency = 1
+			end
 		end
 	end
 end
@@ -410,7 +438,7 @@ local function hitBuilding(b, dir: Vector3)
 	b.lastHit = now
 	b.hp -= 1
 	if b.hp > 0 then
-		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = b.center + Vector3.new(0, b.def.top + 1.5, 0) })
+		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = Vector3.new(b.center.X, b.top + 1.5, b.center.Z) })
 		return
 	end
 	b.down = true
@@ -431,16 +459,17 @@ local function findBuilding(hrp: BasePart, technique: string)
 	local best, bestDist = nil, math.huge
 	for _, b in ipairs(buildingList) do
 		if not b.down then
-			local d = b.def
-			local rel = pos - b.center
-			local cx = math.clamp(rel.X, -d.sx / 2, d.sx / 2)
-			local cz = math.clamp(rel.Z, -d.sz / 2, d.sz / 2)
-			local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
-			local dist = toWall.Magnitude
-			local y = pos.Y - b.center.Y
-			if dist <= reach and dist < bestDist and y > -3 and y < d.top + 3 then
-				if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
-					best, bestDist = b, dist
+			-- まとめた建物（⑤）は、もとの四角それぞれで、とどくかを見る（はみ出した小さな建物の壁の前でも当たる）
+			for _, q in ipairs(b.boxes or { b }) do
+				local rel = pos - q.center
+				local cx = math.clamp(rel.X, -q.hx, q.hx)
+				local cz = math.clamp(rel.Z, -q.hz, q.hz)
+				local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
+				local dist = toWall.Magnitude
+				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 and pos.Y < q.top + 3 then
+					if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
+						best, bestDist = b, dist
+					end
 				end
 			end
 		end
@@ -572,56 +601,220 @@ local function loadBuildings(town: Model)
 	local visual = town:FindFirstChild("Visual")
 	local brk = visual and visual:FindFirstChild("Breakables")
 	if meshMode and not brk then
-		-- 古い見た目（建物がエリアの大きなメッシュの中にある）。1 けんだけ消せないので、建物はこわれない（乗り物だけ）
-		warn("[TownSmashService] Assets.FukuokaTown.Breakables が無い（assets/studio/build_fukuoka_town.luau を流し直す）。建物はこわれない")
-		return
+		-- 古い見た目（建物がエリアの大きなメッシュの中にある）。1 けんだけ消せないので、メッシュの建物はこわれない（④ で外す。海の家・お店・屋台・乗り物はこわれる）
+		warn("[TownSmashService] Assets.FukuokaTown.Breakables が無い（assets/studio/build_fukuoka_town.luau を流し直す）。メッシュの建物はこわれない")
 	end
-	-- 名前ごとの当たり・見た目の部品（Luau の fill の建物。K.building の本体・屋根・窓）
-	local names = {}
-	for _, d in ipairs(Layout.buildings) do
-		names[d.name] = true
-	end
-	local parts = {}
-	for _, p in ipairs(town:GetDescendants()) do
-		if p:IsA("BasePart") then
-			local base = string.gsub(p.Name, "_Roof$", "")
-			base = string.gsub(base, "_Windows$", "")
-			if names[base] then
-				table.insert(parts, p)
-			end
-		end
-	end
-	for _, d in ipairs(Layout.buildings) do
-		local center = Vector3.new(ox + d.x, 0, oz - d.z)
-		local b = { def = d, center = center, visuals = {}, colliders = {}, hp = S.BUILDING_HITS, down = false, saved = {} }
-		for _, p in ipairs(parts) do
-			local rel = p.Position - center
-			if math.abs(rel.X) < 0.15 and math.abs(rel.Z) < 0.15 and string.find(p.Name, d.name, 1, true) == 1 then
-				if p.Name == d.name then
-					table.insert(b.colliders, p)
-				end
-				if not meshMode then
-					table.insert(b.visuals, p) -- メッシュの無い街: Luau の箱がそのまま見た目
+	-- ① 見た目のメッシュ（Brk_<id>・Brk_<id>_Glass・Brk_<id>_Lm/_Lk・Night_Brk_<id>）を id ごとに分ける
+	local meshesOf = {}
+	for _, folderName in ipairs({ "Breakables", "BreakablesBaked" }) do
+		local f = visual and visual:FindFirstChild(folderName)
+		if f then
+			for _, p in ipairs(f:GetDescendants()) do
+				if p:IsA("BasePart") then
+					local n = string.gsub(p.Name, "_%d+$", "")
+					local night = string.find(n, "^Night_Brk_") ~= nil
+					n = string.gsub(n, "^Night_", "")
+					n = string.gsub(n, "_Glass$", "")
+					n = string.gsub(n, "_L[mk]$", "")
+					local id = string.match(n, "^Brk_(.+)$")
+					if id then
+						meshesOf[id] = meshesOf[id] or { main = {}, glass = {}, night = {} }
+						local list = if night then meshesOf[id].night elseif string.find(p.Name, "_Glass_") then meshesOf[id].glass else meshesOf[id].main
+						table.insert(list, p)
+					end
 				end
 			end
 		end
-		if brk then
-			for _, p in ipairs(brk:GetChildren()) do
-				if p:IsA("BasePart") and string.find(p.Name, "Brk_" .. d.id .. "_", 1, true) == 1 then
-					table.insert(b.visuals, p)
+	end
+	local nightFolder = visual and visual:FindFirstChild("Night")
+	nightRef = nightFolder and nightFolder:FindFirstChildWhichIsA("BasePart", true) or nil
+
+	-- ② 建物の四角（Roblox の位置）。街の座標 z は Roblox の -Z
+	local defs = table.clone(Layout.buildings)
+	for _, d in ipairs(S.EXTRA_BUILDINGS or {}) do
+		table.insert(defs, d)
+	end
+	for _, d in ipairs(defs) do
+		local hx, hz = (d.x1 - d.x0) / 2, (d.z1 - d.z0) / 2
+		local center = Vector3.new(ox + (d.x0 + d.x1) / 2, d.y0, oz - (d.z0 + d.z1) / 2)
+		local b = {
+			def = d, center = center, hx = hx, hz = hz, top = d.y1, area = hx * hz * 4,
+			visuals = {}, nights = {}, colliders = {}, guis = {}, hp = S.BUILDING_HITS, down = false, saved = {},
+		}
+		local m = meshesOf[d.id]
+		if m then
+			for _, p in ipairs(m.main) do
+				table.insert(b.visuals, p) -- 点滅は前から 4 つまでなので、本体を先に
+			end
+			for _, p in ipairs(m.glass) do
+				table.insert(b.visuals, p)
+			end
+			for _, p in ipairs(m.night) do
+				table.insert(b.nights, p)
+			end
+		end
+		buildings[d.id] = b
+		table.insert(buildingList, b)
+	end
+
+	-- ②' くり返し部品のお店と屋台（Visual.Props の中の Model。1 つ ＝ 1 けん。部品はそのまま見た目・かたい部品は当たり）
+	local props = visual and visual:FindFirstChild("Props")
+	local propCount = {}
+	if props then
+		for _, mdl in ipairs(props:GetChildren()) do
+			local label = (S.PROP_BUILDINGS or {})[mdl.Name]
+			if label and mdl:IsA("Model") then
+				propCount[mdl.Name] = (propCount[mdl.Name] or 0) + 1
+				local id = string.format("prop_%s_%d", mdl.Name, propCount[mdl.Name])
+				local cf, size = mdl:GetBoundingBox()
+				local hx = (math.abs(cf.RightVector.X) * size.X + math.abs(cf.LookVector.X) * size.Z) / 2
+				local hz = (math.abs(cf.RightVector.Z) * size.X + math.abs(cf.LookVector.Z) * size.Z) / 2
+				local b = {
+					def = { id = id, label = label }, center = Vector3.new(cf.Position.X, cf.Position.Y - size.Y / 2, cf.Position.Z),
+					hx = hx, hz = hz, top = cf.Position.Y + size.Y / 2, area = hx * hz * 4,
+					visuals = {}, nights = {}, colliders = {}, guis = {}, hp = S.BUILDING_HITS, down = false, saved = {}, prop = true,
+				}
+				for _, p in ipairs(mdl:GetDescendants()) do
+					if p:IsA("BasePart") then
+						if string.find(p.Name, "^Night_") then
+							table.insert(b.nights, p)
+						else
+							if p.Transparency < 1 then
+								table.insert(b.visuals, p)
+							end
+							if p.CanCollide then
+								table.insert(b.colliders, p)
+							end
+						end
+					end
+				end
+				buildings[id] = b
+				table.insert(buildingList, b)
+			end
+		end
+	end
+
+	-- ③ Luau の部品（エリアのフォルダの中）を、それがすっぽり入るいちばん小さな四角の建物に割り当てる。
+	--    当たりあり → 消えているあいだ当たりなし。見えている部品（メッシュの街の看板・メッシュの無い街の箱）→ 消す。
+	--    地面に近いうすい板（床・歩道）は割り当てない（消すと足もとが抜ける）
+	local MARGIN_CENTER, MARGIN_FIT = 0.8, 1.6
+	for _, areaName in ipairs({ "Plaza", "Tenjin", "Hakata", "OhoriMomochi", "DazaifuHoman" }) do
+		local area = town:FindFirstChild(areaName)
+		if not area then
+			continue
+		end
+		for _, p in ipairs(area:GetDescendants()) do
+			if not p:IsA("BasePart") then
+				continue
+			end
+			local cf, size = p.CFrame, p.Size
+			-- 回った部品の、水平の半分の大きさ（AABB）
+			local rx, rz = cf.RightVector, cf.LookVector
+			local up = cf.UpVector
+			local ex = math.abs(rx.X) * size.X / 2 + math.abs(up.X) * size.Y / 2 + math.abs(rz.X) * size.Z / 2
+			local ez = math.abs(rx.Z) * size.X / 2 + math.abs(up.Z) * size.Y / 2 + math.abs(rz.Z) * size.Z / 2
+			local ey = math.abs(rx.Y) * size.X / 2 + math.abs(up.Y) * size.Y / 2 + math.abs(rz.Y) * size.Z / 2
+			local pos = p.Position
+			local visible = p.Transparency < 1
+			if not p.CanCollide and not visible then
+				continue
+			end
+			local best = nil
+			for _, b in ipairs(buildingList) do
+				local rel = pos - b.center
+				if pos.Y + ey <= b.center.Y + 0.35 or pos.Y < b.center.Y - 1 or pos.Y - ey > b.top + 2 then
+					continue
+				end
+				if math.abs(rel.X) <= b.hx + MARGIN_CENTER and math.abs(rel.Z) <= b.hz + MARGIN_CENTER
+					and math.abs(rel.X) + ex <= b.hx + MARGIN_FIT and math.abs(rel.Z) + ez <= b.hz + MARGIN_FIT then
+					if best == nil or b.area < best.area then
+						best = b
+					end
+				end
+			end
+			if best then
+				if p.CanCollide then
+					table.insert(best.colliders, p)
+				end
+				if visible then
+					table.insert(best.visuals, p)
+					for _, g in ipairs(p:GetDescendants()) do
+						if g:IsA("SurfaceGui") or g:IsA("BillboardGui") or g:IsA("Light") or g:IsA("ParticleEmitter") then
+							table.insert(best.guis, g)
+							best.saved[g] = (g :: any).Enabled
+						end
+					end
 				end
 			end
 		end
-		if #b.visuals > 0 then
+	end
+
+	-- ④ 見た目が無い建物は、こわれない。メッシュの街で Brk_<id> が無い物（前の版のメッシュ＝建物がエリアの大きなメッシュの中）も、
+	--    看板だけ消えて建物が残るので、こわれない（luau = true とくり返し部品は、Luau・部品がそのまま見た目）
+	local kept, missing = {}, {}
+	for _, b in ipairs(buildingList) do
+		local hasLook = #b.visuals > 0
+		if meshMode and not b.prop and b.def.luau ~= true and meshesOf[b.def.id] == nil then
+			hasLook = false
+		end
+		if hasLook then
 			for _, p in ipairs(b.visuals) do
 				b.saved[p] = { t = p.Transparency, s = p.CastShadow }
 			end
-			buildings[d.id] = b
-			table.insert(buildingList, b)
+			table.insert(kept, b)
 		else
-			warn("[TownSmashService] 建物の見た目が見つからない: " .. d.id)
+			buildings[b.def.id] = nil
+			table.insert(missing, b.def.id)
 		end
 	end
+	buildingList = kept
+	if #missing > 0 then
+		warn(string.format("[TownSmashService] 見た目が見つからない建物 %d けん（こわれない）: %s", #missing, table.concat(missing, " ", 1, math.min(#missing, 12))))
+	end
+
+	-- ⑤ 大きな建物の中に半分以上かくれている小さな建物（例: 博多駅の中の低いビル hk002）は、大きな建物といっしょに 1 けんにする。
+	--    別々だと、大きな建物だけ吹っ飛んだあと、中にかくれていた形と当たりの箱がずれて、何もない所でぶつかる（Studio で確認 2026-11-30）
+	table.sort(buildingList, function(p, q)
+		return p.area > q.area
+	end)
+	local merged, mergedNames = {}, {}
+	for i, small in ipairs(buildingList) do
+		local host = nil
+		for j = 1, i - 1 do
+			local big = buildingList[j]
+			if not merged[big] then
+				local ix = math.min(small.center.X + small.hx, big.center.X + big.hx) - math.max(small.center.X - small.hx, big.center.X - big.hx)
+				local iz = math.min(small.center.Z + small.hz, big.center.Z + big.hz) - math.max(small.center.Z - small.hz, big.center.Z - big.hz)
+				if ix > 0 and iz > 0 and ix * iz >= small.area * 0.5 and small.top <= big.top + 1 then
+					host = big
+					break
+				end
+			end
+		end
+		if host then
+			merged[small] = true
+			host.boxes = host.boxes or { { center = host.center, hx = host.hx, hz = host.hz, top = host.top } }
+			table.insert(host.boxes, { center = small.center, hx = small.hx, hz = small.hz, top = small.top })
+			for _, key in ipairs({ "visuals", "nights", "colliders", "guis" }) do
+				for _, x in ipairs(small[key]) do
+					table.insert(host[key], x)
+				end
+			end
+			for k, v in pairs(small.saved) do
+				host.saved[k] = v
+			end
+			buildings[small.def.id] = nil
+			table.insert(mergedNames, small.def.id .. "→" .. host.def.id)
+		end
+	end
+	local rest = {}
+	for _, b in ipairs(buildingList) do
+		if not merged[b] then
+			table.insert(rest, b)
+		end
+	end
+	buildingList = rest
+	TownSmashService._merged = mergedNames
 end
 
 function TownSmashService.init()
@@ -670,10 +863,10 @@ end
 function TownSmashService._debug()
 	local list = {}
 	for id, b in pairs(buildings) do
-		table.insert(list, string.format("%s hp=%d down=%s visuals=%d colliders=%d", id, b.hp, tostring(b.down), #b.visuals, #b.colliders))
+		table.insert(list, string.format("%s hp=%d down=%s visuals=%d nights=%d colliders=%d guis=%d", id, b.hp, tostring(b.down), #b.visuals, #b.nights, #b.colliders, #b.guis))
 	end
 	table.sort(list)
-	return { buildings = list, roads = #roads, tracks = #tracks, planes = #planes }
+	return { buildings = list, merged = TownSmashService._merged, roads = #roads, tracks = #tracks, planes = #planes }
 end
 
 return TownSmashService
