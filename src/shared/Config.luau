@@ -316,6 +316,16 @@ Config.CCK = {
 	ORIGIN = Vector3.new(0, 0, 400),
 }
 
+-- P2-JUMP-001: 3 段ジャンプ（オーナー 2026-11-30「ジャンプは3段ジャンプまでできるようにして」）。ジムのリングでも街でも同じ。
+-- 地面からのジャンプのあと、空中で EXTRA 回まで、もう一度とべる（パソコン・スマホのジャンプボタン・コントローラー）。クライアントの AirJump だけ。
+-- ダメージ・ゲージ・ふっとびの数値（§8-SMASH の凍結値）とリングアウトの判定は変えない。ENABLED = false で今までの 1 回だけのジャンプ
+Config.AIR_JUMP = {
+	ENABLED = true,
+	EXTRA = 2, -- 空中でとべる回数（地面のジャンプと合わせて 3 段）
+	POWER_RATIO = 1, -- 空中のジャンプの強さ（地面のジャンプの何倍か）。1 = 地面と同じ高さまで上がる
+	GAP = 0.25, -- 秒。押しっぱなしで一気に 3 回とばないよう、1 回ごとにこれだけあける
+}
+
 Config.WORLD_CLUSTER = {
 	-- true（既定・人間の決定 2026-11-18「以前の実装は破棄」）: Cluster のジム（GymLobby）とコライダーを置く。
 	-- false: Cluster 版のジムを置かない。GymLobby が ReplicatedStorage.Assets に無いときも置けない（WorldBuilder が warn する）
