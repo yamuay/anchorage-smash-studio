@@ -433,6 +433,7 @@ local function update(now: number)
 		end
 		local sl = s + ahead
 		local lcf = placeBetween(sl + 0.3, sl - 0.3, y0)
+		y.leadPathCF = lcf -- 進む向きのまま（止まる判定に使う。ふり返る前）
 		if back then
 			lcf = lcf * CFrame.Angles(0, math.pi, 0)
 		end
@@ -501,6 +502,15 @@ local function checkBlocked()
 				if fwd > 1.5 and fwd < front and math.abs(rel.X) < 2.6 and math.abs(rel.Y) < 6 then
 					b = true
 					break
+				end
+				-- 曲がり角では先走りが山の正面からずれるので、先走りの前も見る（Codex の指摘・PR #110）
+				if y.leadPathCF then
+					local lr = y.leadPathCF:PointToObjectSpace(pos)
+					local lf = -lr.Z
+					if lf > -1.0 and lf < ahead and math.abs(lr.X) < 1.8 and math.abs(lr.Y) < 6 then
+						b = true
+						break
+					end
 				end
 			end
 		end
