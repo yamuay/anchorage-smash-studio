@@ -11,6 +11,7 @@
 - **変更ファイル**: `scripts/gen-town-traffic.py`（坂の場所さがし・博多の 2 つの線・大牟田線ふうの線の南を x -49 へ）・`src/shared/TownTrafficLayout.json`・`src/server/TownTraffic.luau`・`src/server/TownSmashService.luau`・`src/client/TownTraffic.luau`（新幹線ふう・電車の待ち時間）・`src/server/FukuokaAreas.luau`（HAKATA_TRAINS のとき止まっている新幹線の箱を置かない）・`src/shared/Config.luau`・`assets/blender/gen_props.py` と `src/shared/TownPropsLayout.json`（大濠の柳 2 本を坂のためにずらす）・`feature_list.json`。
 - **PASS（8cbc9f8・Studio の 1 人 Play）**: 4 つの坂を歩く入力でのぼれる。駅の外の橋げたの上に立てる。大牟田線ふうの線路に立つと電車が約 3.3 手前で止まり、どくと動く（TrainDelay_5 が 0.7 → 9.3）。HAKATA_TRAINS を Studio の中だけ true にして、JR ふうと新幹線ふうが両はしと博多駅で止まって折り返す。坂・ホーム・柱などの重なり 0（Studio の部品・Blender のメッシュ）。新しいエラーなし。スマホ表示（A06 横）で平均 60 コマ/秒（PC の性能）。
 - **FAIL → 直した**: 屋根の当たりで、坂の上からホームへ入れなかった（すき間 3.2・キャラ 6.4）→ 屋根を当たりなしに（Studio で外すと 4 駅とも歩けたことを確認ずみ）。新幹線ふうの青い帯が鼻から出ていた → 胴の長さに。運転席の窓が鼻の坂から浮いていた → 坂と同じ向き・坂の上に。直した版の見直しはこれから。
+- **PASS（f0f6831 の見直し）**: 4 駅とも、坂の下から歩く入力だけで坂 → ホーム → 線路まで入れた（ジャンプなし）。紺の線（TrainDelay_3）でも、線路に立つと電車が約 3.1 手前で止まり、どくと動いた（もどる向き）。新幹線ふうの帯は胴の中だけ・運転席の窓は鼻の坂の上（前後とも）。新しいエラーなし。見た目の注意: 屋根が当たりなしなので、線路の上に立つと頭が屋根から出て見える（動きは問題なし）。
 - **NOT RUN**: スマホ実機・2 人以上・夜・ほかの線路で止まる動き・iPhone 16。place の保存と公開はしていない。`passes` は変えない。
 - **人間が Studio Play で見る 5 項目**: (1) 駅の坂をのぼってホームと線路に入れる (2) 線路に立つと電車が手前で止まる (3) 博多駅のうしろで JR ふうの電車と新幹線ふうの電車が走る（博多のメッシュの入れかえと HAKATA_TRAINS = true のあと） (4) 坂や高架が木・建物にめりこまない (5) スマホ実機で重くない
 - **画像**: PC の `.claude-shots/town-rail-ride/` の 01〜07（コミットしない）。
