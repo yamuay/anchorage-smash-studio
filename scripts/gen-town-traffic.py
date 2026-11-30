@@ -61,13 +61,13 @@ RAILS = [
      "center": [[85.5, 70], [85.5, 139.5], [36, 139.5]], "r": 9, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
-     "stations": [{"text": "ohori", "at": "start"}, {"text": "tenjin", "at": "end"}]},  # 大濠公園の東 → 天神の南のはし（大牟田線と同じ天神駅）
+     "stations": [{"text": "ohori", "at": "start"}, {"text": "tenjin", "at": "end", "sign": False}]},  # 大濠公園の東 → 天神の南のはし（大牟田線と同じ天神駅）
     # 2026-11-30 オーナー「西鉄大牟田線も天神駅につながる線として追加」: 天神駅（上の線の終点のすぐ東・同じ向き）から南へ。薄いグリーンの車両
     {"id": "omuta", "look": "omuta", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
      "center": [[35, 139.5], [-47.5, 139.5], [-47.5, 246]], "r": 9, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
-     "stations": [{"text": "tenjin", "at": "start", "sign": False}, {"text": "futsukaichi", "at": "end"}]},  # 天神 → 那珂川ぞいに南へ → 二日市
+     "stations": [{"text": "tenjin", "at": "start", "signS": 0.0}, {"text": "futsukaichi", "at": "end"}]},  # 天神 → 那珂川ぞいに南へ → 二日市
 ]
 TRAIN_H = 2.5  # 電車の高さ（橋げたの上から）
 TRAIN_W = 2.4
@@ -208,6 +208,24 @@ def obstacles():
                 yaw90 = "yaw = 90" in line
                 hx, hz = (0.3, w / 2) if yaw90 else (w / 2, 0.3)
                 out.append(["sign:" + m.group(1), x - hx, x + hx, z - hz, z + hz, 0.0, top, False])
+    # お社と鳥居（K.shrine・K.torii。屋根は w + 2.4 × d + 2.4 まで出る。2026-11-30 Studio で柱がけごのお社の屋根にめりこんだので足した）
+    shrine_re = re.compile(r'K\.shrine\(parent, "([^"]+)", ' + ", ".join([NUM] * 5))
+    torii_re = re.compile(r'K\.torii\(parent, "([^"]+)", ' + ", ".join([NUM] * 4))
+    shrines = [("KegoShrine", t["park"]["shrine"][0], t["park"]["shrine"][1], 5.0, 4.0, 2.6)]
+    toriis = [("KegoShrine_Torii", t["park"]["torii"][0], t["park"]["torii"][1], 4.0, 4.0)]
+    for line in open(ROOT / "src/server/FukuokaAreas.luau", encoding="utf-8"):
+        m = shrine_re.search(line)
+        if m:
+            shrines.append((m.group(1),) + tuple(map(float, m.groups()[1:6])))
+        m = torii_re.search(line)
+        if m:
+            toriis.append((m.group(1),) + tuple(map(float, m.groups()[1:5])))
+    for name, x, z, w, d, h in shrines:
+        top = 0.6 + h + max(1.6, h * 0.6) + 0.3
+        out.append(["shrine:" + name, x - w / 2 - 1.2, x + w / 2 + 1.2, z - d / 2 - 1.2, z + d / 2 + 1.2, 0.0, top, True])
+    for name, x, z, w, hh in toriis:
+        r = w / 2 + 0.8
+        out.append(["torii:" + name, x - r, x + r, z - r, z + r, 0.0, hh + 1.0, True])
     # 城あとの桜（for の中で植えている）と、太宰府の参道のうめ（メッシュの無い街だけ）
     for (x, z) in ((52, 112), (72, 112), (73, 124), (51, 128), (62, 135)):
         out.append(["tree:castle", x - 2.2, x + 2.2, z - 2.2, z + 2.2, 0.0, 5.9, False])
@@ -642,7 +660,10 @@ def build():
             sts = []
             for st in r["stations"]:
                 s0 = 0.5 if st["at"] == "start" else L - train_len - 1.5
-                sts.append({"text": st["text"], "s0": round(s0, 2), "s1": round(s0 + train_len + 1.0, 2), "sign": st.get("sign", True)})
+                item_st = {"text": st["text"], "s0": round(s0, 2), "s1": round(s0 + train_len + 1.0, 2), "sign": st.get("sign", True)}
+                if "signS" in st:  # 名前の板の場所（まん中の線の上の距離）。天神駅は 2 つのホームの間に 1 枚
+                    item_st["signS"] = st["signS"]
+                sts.append(item_st)
             item["stations"] = sts
         rails.append(item)
     airport = {"fence": FENCE, "runwayZ": RUNWAY_Z, "plane": {"len": PLANE["len"], "span": PLANE["span"], "count": PLANE["count"]},

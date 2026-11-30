@@ -5,7 +5,7 @@
 -- 乗り物は当たりなし（CanCollide・CanQuery・CanTouch なし）＝人を押したり、ふっとばしたりしない。
 -- 車とバスは、前に人（だれか）が立っていると、その道の車がみんな止まって待つ（ひかない・見た目だけ。自分の画面の中だけの待ち時間）。
 -- 空港: 滑走路のさくの中に入ってしまった自分の体は、さくの外へ出す（ふっとばされて入ったときなど）。
--- スマホ: 部品は少なく（車 4・バス 16・電車 1 両 4〜7・飛行機 7）、1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。ロッカーなど街の外の画面では消す。
+-- スマホ: 部品は少なく（車 4・バス 17・電車 1 両 4〜7・飛行機 7）、1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。ロッカーなど街の外の画面では消す。
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -96,7 +96,7 @@ end
 local IVORY = Color3.fromRGB(246, 242, 228)
 local BUS_RED = Color3.fromRGB(200, 30, 40)
 local DARK = Color3.fromRGB(34, 34, 38)
-local LED = Color3.fromRGB(255, 150, 40)
+local LED = Color3.fromRGB(255, 92, 0) -- Neon は明るく黄色っぽく見えるので、赤めのオレンジ
 local function makeBus()
 	local r = newRig()
 	r.len, r.wid = 4.4, 1.7
@@ -108,15 +108,16 @@ local function makeBus()
 	addPart(r, Vector3.new(1.5, 1.0, 0.06), CFrame.new(0, 1.32, -2.21), GLASS_DAY, { window = true }) -- 前の大きな窓
 	addPart(r, Vector3.new(1.2, 0.2, 0.06), CFrame.new(0, 1.88, -2.215), LED, neon) -- 前の行き先の表示（字なし）
 	addPart(r, Vector3.new(0.06, 0.16, 0.9), CFrame.new(-0.865, 1.88, -1.2), LED, neon) -- 横の行き先の表示（左がわ）
-	addPart(r, Vector3.new(0.06, 1.25, 0.6), CFrame.new(-0.865, 0.98, -1.72), DARK) -- 前の扉（左がわ）
+	addPart(r, Vector3.new(0.06, 1.25, 0.5), CFrame.new(-0.865, 0.98, -1.86), DARK) -- 前の扉（左がわ・前輪より前）
 	addPart(r, Vector3.new(0.06, 1.25, 0.6), CFrame.new(-0.865, 0.98, 0.25), DARK) -- 中の扉（左がわ）
 	addPart(r, Vector3.new(1.1, 0.2, 1.4), CFrame.new(0, 2.1, 0.4), Color3.fromRGB(214, 216, 218)) -- 屋根のエアコン
 	addPart(r, Vector3.new(1.68, 0.22, 0.12), CFrame.new(0, 0.46, -2.2), DARK) -- 前のバンパー
+	addPart(r, Vector3.new(1.3, 0.5, 0.05), CFrame.new(0, 1.55, 2.215), GLASS_DAY, { window = true }) -- うしろの窓
 	addPart(r, Vector3.new(1.4, 0.12, 0.05), CFrame.new(0, 0.98, 2.215), Color3.fromRGB(220, 40, 40), neon) -- うしろのランプ
-	for _, x in ipairs({ -0.95, 0.95 }) do
-		addPart(r, Vector3.new(0.08, 0.36, 0.08), CFrame.new(x, 1.55, -2.3), DARK) -- ミラー
+	for _, x in ipairs({ -0.9, 0.9 }) do
+		addPart(r, Vector3.new(0.08, 0.36, 0.08), CFrame.new(x, 1.55, -2.12), DARK) -- ミラー（車体の横の前のはしにつける）
 	end
-	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, -1.45), DARK, { shape = Enum.PartType.Cylinder })
+	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, -1.2), DARK, { shape = Enum.PartType.Cylinder }) -- 前輪（前の扉のうしろ）
 	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, 1.45), DARK, { shape = Enum.PartType.Cylinder })
 	return r
 end

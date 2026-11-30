@@ -197,10 +197,11 @@ local function buildRail(K, parent, rail)
 		n += 1
 		local mid = atDist(center, (st.s0 + st.s1) / 2)
 		local yaw = math.abs(d[1]) > math.abs(d[2]) and 0 or 90
-		-- sign = false: となりの線の同じ駅（天神駅）が板を出すので、2 枚にしない
+		-- sign = false: となりの線の同じ駅（天神駅）が板を出すので、2 枚にしない（板は大牟田線ふうの線の始まり＝2 つのホームの間）
 		if st.sign ~= false then
 			local text = T.TEXT[st.text .. "Station"] or ""
-			K.sign(folder, "StationSign", mid[1], top + 4.6, mid[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
+			local at = st.signS and atDist(center, st.signS) or mid -- signS = 板の場所（天神駅は 2 つのホームの間）
+			K.sign(folder, "StationSign", at[1], top + 4.6, at[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
 			n += 1
 		end
 	end
