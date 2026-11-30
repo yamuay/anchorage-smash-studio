@@ -771,8 +771,8 @@
       "id": "AST-TOWN-001-hakata",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_hakata.fbx",
-      "tri_count": 15059,
-      "mesh_count": 3,
+      "tri_count": 13883,
+      "mesh_count": 2,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で作った。博多駅と博多口のまわりの建物と道路の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
         "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
@@ -782,7 +782,8 @@
       "collision": "separate",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://96783217548841",
       "upload_history_town011": "2026-11-30 TOWN-011（オーナー「止まっている車と飛行機はなくしてください。アップロードまですすめて」）: 空港の止まっている飛行機を外した版をアップロード（審査 Approved・place は未保存）。前の版: rbxassetid://89673021788751",
-      "roblox_asset_id": "rbxassetid://102685984094672",
+      "upload_history_town015": "2026-11-30 TOWN-015（オーナーのアップロードの OK・13:06 JST）: こわせる家を town_breakables.fbx へ移した版をアップロード（審査 Approved・place は未保存）。Studio の実測は三角形 13841・メッシュ 2（家を抜いて軽くなり、Main が 2 個から 1 個になった）。前の版: rbxassetid://102685984094672",
+      "roblox_asset_id": "rbxassetid://76870652906367",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "博多（駅と新幹線・お祭りの神社とかざり山・五重の塔・門・運河のまち・アーケード・空港）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき・川ぞいの屋台を中洲の側へ）。v1: rbxassetid://98494678038758。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v3（博多駅のまわりを PLATEAU に）。v2: rbxassetid://83121416890505。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"
@@ -791,8 +792,8 @@
       "id": "AST-TOWN-001-ohorimomochi",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_ohorimomochi.fbx",
-      "tri_count": 9334,
-      "mesh_count": 2,
+      "tri_count": 14585,
+      "mesh_count": 3,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で作った。百道のオフィス街の建物と道路の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
         "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
@@ -802,7 +803,8 @@
       "collision": "separate",
       "upload_history": "2026-11-25 TOWN-006 段階 2（オーナーの許可 16:49 JST「進めてよいです」）: 季節で色が変わる木の葉を town_season.fbx へ移した版をアップロード。前の版: rbxassetid://126855782795092",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://128469003397074",
-      "roblox_asset_id": "rbxassetid://121136280386331",
+      "upload_history_town015": "2026-11-30 TOWN-015（オーナーのアップロードの OK・13:06 JST）: こわせる家を town_breakables.fbx へ移した版をアップロード（審査 Approved・place は未保存）。Studio の実測は三角形 14445・メッシュ 3。前の版: rbxassetid://100219674274552",
+      "roblox_asset_id": "rbxassetid://138284303287437",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "大濠と百道（砂浜・海のタワー・ドーム・博物館・池と浮見堂・お城の石垣）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（質感つき）。v1: rbxassetid://126547563328668。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v3（百道のオフィス街を PLATEAU に）。v2: rbxassetid://108106744924152。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"
@@ -847,8 +849,8 @@
       "id": "AST-TOWN-001-dazaifuhoman",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_dazaifuhoman.fbx",
-      "tri_count": 19989,
-      "mesh_count": 4,
+      "tri_count": 21986,
+      "mesh_count": 3,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
         "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
@@ -858,11 +860,30 @@
       "collision": "separate",
       "upload_history": "2026-11-25 TOWN-006 段階 2（オーナーの許可 16:49 JST「進めてよいです」）: 季節で色が変わる木の葉を town_season.fbx へ移した版をアップロード。前の版: rbxassetid://77630638884711",
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://100448809614322",
-      "roblox_asset_id": "rbxassetid://91333892376094",
+      "upload_history_town015": "2026-11-30 TOWN-015（オーナーのアップロードの OK・13:06 JST）: こわせる家を town_breakables.fbx へ移した版をアップロード（審査 Approved・place は未保存）。Studio の実測は三角形 21414・メッシュ 3。前の版: rbxassetid://120021699451669",
+      "roblox_asset_id": "rbxassetid://139622489421848",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。2026-11-23 v2: 石段を 1 段あたり 10 → 20 に細かくして再アップロード（審査 Approved・v1 は rbxassetid://89289935671880）。save_place version 111。v3（質感つき）。v2: rbxassetid://122279538760492。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v4（宝満山の段を標高タイルの等高線の形に）。v3: rbxassetid://140500204769840。2026-11-23 アップロード（オーナー「アップロードしてよいです」18:20 JST・審査 Approved）。save_place version 134"
     },
+    {
+      "id": "AST-TOWN-015-breakables",
+      "feature_id": "TOWN-015",
+      "path": "meshes/town/town_breakables.fbx",
+      "tri_count": 3044,
+      "mesh_count": 34,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）",
+        "generator": "blender/build_fukuoka_town.py の BREAKABLES_SPLIT（建物の一覧は src/shared/TownSmashLayout.json・scripts/gen-town-smash.py）"
+      },
+      "collision": "separate",
+      "upload_history_town015": "2026-11-30 TOWN-015（オーナーのアップロードの OK・13:06 JST）: v1 をアップロード（審査 Approved・place は未保存）。Studio の実測は三角形 2980・メッシュ 34",
+      "roblox_asset_id": "rbxassetid://83915568319114",
+      "roblox_asset_type": "Model",
+      "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
+      "notes": "街のモンコンで吹っ飛ばせる家 34 けん（1 けん 1 メッシュ Brk_<id>_1）。色は頂点カラー × 街の質感の画像（town_atlas）。この 34 けんは Hakata・OhoriMomochi・DazaifuHoman のメッシュから外してあるので、4 つは必ずいっしょに入れかえる・戻す"
+    },
     {
       "id": "AST-TOWN-009-props",
       "feature_id": "TOWN-009",
