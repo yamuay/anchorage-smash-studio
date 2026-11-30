@@ -316,7 +316,9 @@ local function build()
 		end
 		for _, tr in ipairs(rail.tracks) do
 			trackNo += 1
-			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {}, index = trackNo, delay = 0 }
+			-- 途中から入った子も、サーバーの今の待ち時間（TrainDelay_<線路の番号>）から始める（Codex PR #116 P2・車とバスと同じ）
+			local sd = Workspace:GetAttribute("TrainDelay_" .. trackNo)
+			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {}, index = trackNo, delay = typeof(sd) == "number" and sd or 0 }
 			for k = 1, rail.cars do
 				local rig = makeTrainCar(rail, rail.look, k == 1, k == rail.cars)
 				rig.key, rig.kind, rig.a = "rail_" .. trackNo, "rail", trackNo
