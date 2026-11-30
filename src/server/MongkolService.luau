@@ -4,8 +4,9 @@
 -- P2-MONGKOL-002（オーナー 2026-11-30「戦闘中はモンコンが付けっぱなしになるようにして」「使う度に色が変わって様々な色のモンコンを」）:
 -- ゲームでは、モンコンを着けて戦うのが「戦うモード」の目じるし。小学 5 年生なら着けたまま戦いたい、と考えて、
 -- 頭の輪もうでの輪と同じく、戦っているあいだずっと着けたままにする（本物の順番は、ジムのコーチのひとこと〔LoreBook〕で伝える）:
---   準備 OK（FightReady）・試合や練習に出ている（SmashMatchService.isInMatch）・街のモンコン（StreetReady） → 頭にモンコン・両うでにパープラチアット
---   どれでもなくなった（準備をやめた・試合が終わった・街で 3 回ふっとばされた） → 頭のモンコンがふわっと上がって消える・うでの輪は外れる
+--   準備 OK（FightReady）・街のモンコン（StreetReady） → 頭にモンコン・両うでにパープラチアット（技を出しても、試合が始まっても外れない）
+--   モンコンを外した（やめる・リングアウト・試合が終わった・街で 3 回ふっとばされた） → 頭のモンコンがふわっと上がって消える
+--   うでの輪は前と同じく、試合や練習に出ているあいだ（SmashMatchService.isInMatch・リングアウト・観戦席でも）は残る
 --   モンコンを着けるたびに、頭の輪の色が変わる（MG.HEAD.PALETTE から、前とちがう色。白いひもと交互によったように見せる）
 -- 当たり・ふっとび・時間（§8-SMASH）・カメラ（S5）・保存・通信（Remote）は変えない。部品は当たりなし（CanCollide/CanTouch/CanQuery = false）。
 -- モンコンは床に落ちる・ふまれる見た目にしない（設計 3 章 M4）: 外れるときは上へ上がって消える。
@@ -259,9 +260,11 @@ local function liftOff(model)
 			local goal = p.Position + Vector3.new(0, MG.LIFT.UP, 0)
 			if target then
 				-- 台の近くなら台のほうへ少しよせる（遠いときは上へ上がるだけ）
+				-- 横だけ台へよせ、高さは必ず上がる（リングのマットは台より高いので、台の高さへよせると下がって見えた。PR #115 の Studio 確認）
 				local toStand = target - p.Position
 				if toStand.Magnitude < MG.LIFT.NEAR then
-					goal = p.Position:Lerp(target, 0.5) + Vector3.new(0, MG.LIFT.UP * 0.5, 0)
+					local side = p.Position:Lerp(target, 0.5)
+					goal = Vector3.new(side.X, math.max(p.Position.Y, target.Y) + MG.LIFT.UP * 0.5, side.Z)
 				end
 			end
 			TweenService:Create(p, info, { Position = goal, Transparency = 1 }):Play()
@@ -283,9 +286,13 @@ local coachCharacter = function()
 	return nil
 end
 
--- P2-MONGKOL-002: 戦っているあいだ（準備 OK・試合や練習に出ている・街のモンコン）は、頭の輪もうでの輪も着けたまま
+-- P2-MONGKOL-002: 頭の輪は、モンコンを着けているあいだ（準備 OK・街のモンコン）ずっと着けたまま。
+-- 試合や練習に出ているかは見ない（「やめる」を押したあと、練習が ABANDON_SECONDS 続くあいだも頭の輪が残っていた。PR #115 の Studio 確認）。
+-- リングアウトしたときは FightReady が外れる（FR-2C.2）ので、頭の輪もふわっと外れ、台で着け直すと新しい色になる。
+-- うでの輪は前と同じく、試合のあいだ（リングアウト・観戦席でも）も残す
 local function wanted(player)
-	return player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true or isInMatch(player)
+	local head = player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true
+	return head, head or isInMatch(player)
 end
 
 local function update(player)
@@ -309,7 +316,7 @@ local function update(player)
 		st = { on = false }
 		state[player] = st
 	end
-	local on = wanted(player)
+	local on, arms = wanted(player)
 	if on and not st.on then
 		st.color = nextColor(st.color) -- 着けるたびに、前とちがう色
 	end
@@ -327,7 +334,7 @@ local function update(player)
 		headModel:Destroy()
 		headModel = nil
 	end
-	if on and armModel and armModel:GetAttribute(FIT) ~= armKey(char) then
+	if arms and armModel and armModel:GetAttribute(FIT) ~= armKey(char) then
 		armModel:Destroy()
 		armModel = nil
 	end
@@ -336,9 +343,9 @@ local function update(player)
 	elseif not on and headModel then
 		liftOff(headModel) -- 戦うのをやめた: ふわっと上がって消える（床に落とさない・M4）
 	end
-	if on and not armModel then
+	if arms and not armModel then
 		buildArms(folder, char, rgb(MG.ARM.COLOR))
-	elseif not on and armModel then
+	elseif not arms and armModel then
 		armModel:Destroy()
 	end
 end
