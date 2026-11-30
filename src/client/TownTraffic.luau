@@ -145,13 +145,18 @@ local function makeTrainCar(rail, look: string, front: boolean, back: boolean)
 		end
 		addPart(r, Vector3.new(Wd, H - 0.3, body), CFrame.new(0, 0.25 + (H - 0.3) / 2, zc), white)
 		addPart(r, Vector3.new(Wd + 0.04, 0.45, body - 0.4), CFrame.new(0, H * 0.68, zc), GLASS_DAY, { window = true })
-		addPart(r, Vector3.new(Wd + 0.06, 0.16, L + 0.02), CFrame.new(0, H * 0.42, 0), blue)
+		addPart(r, Vector3.new(Wd + 0.06, 0.16, body + 0.02), CFrame.new(0, H * 0.42, zc), blue)
 		for _, e in ipairs({ { front, -1 }, { back, 1 } }) do
 			if e[1] then
 				-- 鼻: 前へ低くなる坂（WedgePart の低いほう（-Z）を外へ）と、運転席の窓
 				local zEnd = e[2] * (L / 2 - 1.5)
 				addPart(r, Vector3.new(Wd, H - 0.3, 3), CFrame.new(0, 0.25 + (H - 0.3) / 2, zEnd) * CFrame.Angles(0, e[2] > 0 and math.pi or 0, 0), white, { wedge = true })
-				addPart(r, Vector3.new(Wd - 0.6, 0.06, 1.0), CFrame.new(0, H - 0.55, e[2] * (L / 2 - 2.4)) * CFrame.Angles(e[2] * math.rad(-30), 0, 0), Color3.fromRGB(30, 34, 42))
+				-- 運転席の窓: 鼻の坂の上（坂は外へ atan(高さ / 3) ほど低くなる）。坂の面と同じ向きにかたむけ、少しだけ外へ出す
+				local slope = math.atan((H - 0.3) / 3)
+				local u = 0.3 -- 坂のうしろのはしから外へ（坂にそって 0〜1 の割合）
+				local zw = e[2] * (L / 2 - 3 + 3 * u)
+				local yw = 0.25 + (H - 0.3) * (1 - u) + 0.04
+				addPart(r, Vector3.new(Wd - 0.6, 0.06, 1.1), CFrame.new(0, yw, zw) * CFrame.Angles(e[2] * slope, 0, 0), Color3.fromRGB(30, 34, 42))
 			end
 		end
 		return r

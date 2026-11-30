@@ -114,7 +114,7 @@ local function buildRail(K, parent, rail)
 	local center = rail.center
 	local half = rail.deckW / 2
 	local n = 0
-	-- 2026-11-30 オーナー「線路の上に乗れないので修正してください」: 陸の上の高架（橋げた・手すり・線路・ホーム・屋根・車止め）は当たりあり＝上に乗れる。
+	-- 2026-11-30 オーナー「線路の上に乗れないので修正してください」: 陸の上の高架（橋げた・手すり・線路・ホーム・車止め）は当たりあり＝上に乗れる（屋根は当たりなし）。
 	-- 電車は当たりなしのまま（人を押さない）。線路に人がいると電車は手前で止まる（TownSmashService が TrainDelay_<線路の番号> を配る）。
 	-- 海の上の高架（JR の海ぞいの線）は見えない壁の外なので当たりなし
 	local solid = rail.pillarFrom >= 0
@@ -197,7 +197,7 @@ local function buildRail(K, parent, rail)
 			end
 			n += 3
 		end
-		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 3.55, top + 3.8, rgb(232, 236, 240), { extend = 1, collide = solid })
+		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 3.55, top + 3.8, rgb(232, 236, 240), { extend = 1 }) -- 屋根は当たりなし（ホームの上から屋根の下まで 3.2 しかなく、当たりがあると坂からホームへ入れない・Studio の確認）
 		n += 1
 		local mid = atDist(center, (st.s0 + st.s1) / 2)
 		local yaw = math.abs(d[1]) > math.abs(d[2]) and 0 or 90
