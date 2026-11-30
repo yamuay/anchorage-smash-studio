@@ -57,11 +57,17 @@ RAILS = [
      "center": [[-178, 4], [-178, 172]], "r": 0, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 14.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", 108.0, "end"]},  # 博多の海ぞい（見えない壁の外・海の上）。北のはし → 博多駅の横 → 南のはし（空港の手前）
-    {"id": "nishitetsu", "look": "nishitetsu", "deckTop": 8.5, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
+    {"id": "nishitetsu", "look": "nishitetsu", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
      "center": [[85.5, 70], [85.5, 139.5], [36, 139.5]], "r": 9, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
-     "stations": [{"text": "tenjin", "at": "start"}, {"text": "dazaifu", "at": "end"}]},  # 天神（大濠の東）→ 太宰府の入口
+     "stations": [{"text": "ohori", "at": "start"}, {"text": "tenjin", "at": "end"}]},  # 大濠公園の東 → 天神の南のはし（大牟田線と同じ天神駅）
+    # 2026-11-30 オーナー「西鉄大牟田線も天神駅につながる線として追加」: 天神駅（上の線の終点のすぐ東・同じ向き）から南へ。薄いグリーンの車両
+    {"id": "omuta", "look": "omuta", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
+     "center": [[35, 139.5], [-47.5, 139.5], [-47.5, 246]], "r": 9, "tracks": [-1.6, 1.6],
+     "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
+     "stops": ["start", "end"],
+     "stations": [{"text": "tenjin", "at": "start", "sign": False}, {"text": "futsukaichi", "at": "end"}]},  # 天神 → 那珂川ぞいに南へ → 二日市
 ]
 TRAIN_H = 2.5  # 電車の高さ（橋げたの上から）
 TRAIN_W = 2.4
@@ -636,7 +642,7 @@ def build():
             sts = []
             for st in r["stations"]:
                 s0 = 0.5 if st["at"] == "start" else L - train_len - 1.5
-                sts.append({"text": st["text"], "s0": round(s0, 2), "s1": round(s0 + train_len + 1.0, 2)})
+                sts.append({"text": st["text"], "s0": round(s0, 2), "s1": round(s0 + train_len + 1.0, 2), "sign": st.get("sign", True)})
             item["stations"] = sts
         rails.append(item)
     airport = {"fence": FENCE, "runwayZ": RUNWAY_Z, "plane": {"len": PLANE["len"], "span": PLANE["span"], "count": PLANE["count"]},
@@ -730,8 +736,8 @@ def check(data):
             for e in pillar_problems(rail, x, z):
                 errors.append("高架 %s: 柱 (%s, %s) %s" % (rail["id"], x, z, e))
         gaps = [math.dist(a, b) for a, b in zip(rail["pillars"], rail["pillars"][1:])]
-        if not rail["pillars"] or max(gaps or [0]) > 20:
-            errors.append("高架 %s: 柱の間が 20 studs より広い所がある" % rail["id"])
+        if not rail["pillars"] or max(gaps or [0]) > 22:  # 22 = 天神の南で、大通りと太宰府の道の交わる所をまたぐ（2026-11-30）
+            errors.append("高架 %s: 柱の間が 22 studs より広い所がある" % rail["id"])
         for tr in rail["tracks"]:
             tl = length([tuple(p) for p in tr["pts"]])
             train_len = rail["cars"] * rail["carLen"] + (rail["cars"] - 1) * rail["gap"]

@@ -5,7 +5,7 @@
 -- 乗り物は当たりなし（CanCollide・CanQuery・CanTouch なし）＝人を押したり、ふっとばしたりしない。
 -- 車とバスは、前に人（だれか）が立っていると、その道の車がみんな止まって待つ（ひかない・見た目だけ。自分の画面の中だけの待ち時間）。
 -- 空港: 滑走路のさくの中に入ってしまった自分の体は、さくの外へ出す（ふっとばされて入ったときなど）。
--- スマホ: 部品は少なく（車 4・バス 6・電車 1 両 4〜6・飛行機 7）、1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。ロッカーなど街の外の画面では消す。
+-- スマホ: 部品は少なく（車 4・バス 16・電車 1 両 4〜7・飛行機 7）、1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。ロッカーなど街の外の画面では消す。
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -91,24 +91,58 @@ local function makeCar(color: Color3)
 	return r
 end
 
--- 路線バス（白に近い車体・赤い帯・こい色の窓。実在の会社のマークや字は入れない）
+-- 路線バス（福岡の街の路線バスふう: アイボリーの車体・すその赤い帯と細い赤の線・こい色の窓・オレンジの行き先の表示・
+-- 左がわに前と中の 2 つの扉・屋根のエアコン。実在の会社のマークや字は入れない。2026-11-30 オーナー「今の特徴を活かしてクオリティを上げて」）
+local IVORY = Color3.fromRGB(246, 242, 228)
+local BUS_RED = Color3.fromRGB(200, 30, 40)
+local DARK = Color3.fromRGB(34, 34, 38)
+local LED = Color3.fromRGB(255, 150, 40)
 local function makeBus()
 	local r = newRig()
 	r.len, r.wid = 4.4, 1.7
-	addPart(r, Vector3.new(1.7, 1.55, 4.4), CFrame.new(0, 1.15, 0), Color3.fromRGB(246, 242, 230))
-	addPart(r, Vector3.new(1.74, 0.24, 4.44), CFrame.new(0, 0.72, 0), Color3.fromRGB(204, 36, 44))
-	addPart(r, Vector3.new(1.74, 0.5, 4.2), CFrame.new(0, 1.5, 0.05), GLASS_DAY, { window = true })
-	addPart(r, Vector3.new(1.5, 0.14, 4.0), CFrame.new(0, 1.98, 0.1), Color3.fromRGB(226, 226, 222))
-	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, -1.45), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
-	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, 1.45), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
+	local neon = { mat = Enum.Material.Neon }
+	addPart(r, Vector3.new(1.7, 1.65, 4.4), CFrame.new(0, 1.175, 0), IVORY) -- 車体（低い床）
+	addPart(r, Vector3.new(1.72, 0.32, 4.42), CFrame.new(0, 0.55, 0), BUS_RED) -- すその赤い帯
+	addPart(r, Vector3.new(1.72, 0.07, 4.42), CFrame.new(0, 0.84, 0), BUS_RED) -- 細い赤の線
+	addPart(r, Vector3.new(1.72, 0.55, 3.7), CFrame.new(0, 1.5, 0.25), GLASS_DAY, { window = true }) -- 横の窓
+	addPart(r, Vector3.new(1.5, 1.0, 0.06), CFrame.new(0, 1.32, -2.21), GLASS_DAY, { window = true }) -- 前の大きな窓
+	addPart(r, Vector3.new(1.2, 0.2, 0.06), CFrame.new(0, 1.88, -2.215), LED, neon) -- 前の行き先の表示（字なし）
+	addPart(r, Vector3.new(0.06, 0.16, 0.9), CFrame.new(-0.865, 1.88, -1.2), LED, neon) -- 横の行き先の表示（左がわ）
+	addPart(r, Vector3.new(0.06, 1.25, 0.6), CFrame.new(-0.865, 0.98, -1.72), DARK) -- 前の扉（左がわ）
+	addPart(r, Vector3.new(0.06, 1.25, 0.6), CFrame.new(-0.865, 0.98, 0.25), DARK) -- 中の扉（左がわ）
+	addPart(r, Vector3.new(1.1, 0.2, 1.4), CFrame.new(0, 2.1, 0.4), Color3.fromRGB(214, 216, 218)) -- 屋根のエアコン
+	addPart(r, Vector3.new(1.68, 0.22, 0.12), CFrame.new(0, 0.46, -2.2), DARK) -- 前のバンパー
+	addPart(r, Vector3.new(1.4, 0.12, 0.05), CFrame.new(0, 0.98, 2.215), Color3.fromRGB(220, 40, 40), neon) -- うしろのランプ
+	for _, x in ipairs({ -0.95, 0.95 }) do
+		addPart(r, Vector3.new(0.08, 0.36, 0.08), CFrame.new(x, 1.55, -2.3), DARK) -- ミラー
+	end
+	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, -1.45), DARK, { shape = Enum.PartType.Cylinder })
+	addPart(r, Vector3.new(1.76, 0.6, 0.6), CFrame.new(0, 0.3, 1.45), DARK, { shape = Enum.PartType.Cylinder })
 	return r
 end
 
--- 電車 1 両。look = "jr"（銀色に赤い前の顔）/ "nishitetsu"（銀色に紺と赤の帯）。front / back = 先頭・最後の顔をつけるか
+-- 電車 1 両。look = "jr"（銀色に赤い前の顔）/ "nishitetsu"（銀色に紺と赤の帯）/ "omuta"（大牟田線ふう: 薄いグリーンの車体に赤い帯）。
+-- front / back = 先頭・最後の顔をつけるか
 local function makeTrainCar(rail, look: string, front: boolean, back: boolean)
 	local r = newRig()
 	local L, Wd, H = rail.carLen, rail.carW, rail.carH
 	r.len, r.wid = L, Wd
+	if look == "omuta" then
+		-- 2026-11-30 オーナー「車両は薄グリーンの西鉄ならではのものにして」。会社のマークや字は入れない
+		local green = Color3.fromRGB(186, 226, 204)
+		addPart(r, Vector3.new(Wd, H - 0.35, L), CFrame.new(0, 0.25 + (H - 0.35) / 2, 0), green)
+		addPart(r, Vector3.new(Wd + 0.04, 0.6, L - 0.6), CFrame.new(0, H * 0.66, 0), GLASS_DAY, { window = true })
+		addPart(r, Vector3.new(Wd - 0.3, 0.2, L - 0.2), CFrame.new(0, H - 0.05, 0), Color3.fromRGB(150, 158, 156))
+		addPart(r, Vector3.new(Wd + 0.06, 0.2, L + 0.02), CFrame.new(0, H * 0.42, 0), Color3.fromRGB(204, 34, 44)) -- 赤い帯
+		addPart(r, Vector3.new(Wd + 0.06, 0.08, L + 0.02), CFrame.new(0, H * 0.32, 0), Color3.fromRGB(250, 250, 246)) -- 細い白の線
+		for _, e in ipairs({ { front, -1 }, { back, 1 } }) do
+			if e[1] then
+				addPart(r, Vector3.new(Wd - 0.3, 0.85, 0.12), CFrame.new(0, H * 0.66, e[2] * (L / 2 + 0.02)), Color3.fromRGB(30, 34, 42)) -- 前の窓
+				addPart(r, Vector3.new(Wd - 0.6, 0.14, 0.1), CFrame.new(0, H * 0.24, e[2] * (L / 2 + 0.03)), Color3.fromRGB(255, 244, 214), { mat = Enum.Material.Neon }) -- 前の明かり
+			end
+		end
+		return r
+	end
 	local silver = Color3.fromRGB(206, 210, 216)
 	addPart(r, Vector3.new(Wd, H - 0.35, L), CFrame.new(0, 0.25 + (H - 0.35) / 2, 0), silver, { mat = Enum.Material.Metal })
 	addPart(r, Vector3.new(Wd + 0.04, 0.6, L - 0.6), CFrame.new(0, H * 0.66, 0), GLASS_DAY, { window = true })
