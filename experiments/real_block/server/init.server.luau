@@ -1,7 +1,7 @@
 --!strict
 -- TOWN-018 段階 A: 実物大の「測る台」を組み立てる（床・縁石・建物の当たりの箱と、窓の部品のくり返し）。
 -- Studio で、Workspace の属性 RealBlockTest = true のときだけ動く。今のゲームの place には入れない（default.project.json に入っていない）。
--- 保存・Remote・戦い・公開なし。光は place のもとの設定のまま（計画 6 章）。
+-- 保存・Remote・戦い・公開なし。光は今のゲームの昼（Config.LIGHTING・雲はなし）と同じ値を、real_block.project.json の Lighting に書いてある（計画 6 章）。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -47,29 +47,40 @@ local colliders = Instance.new("Folder")
 colliders.Name = "Colliders"
 colliders.Parent = root
 
-local L, road, walk, curb = Spec.LENGTH, Spec.ROAD_WIDTH, Spec.SIDEWALK_WIDTH, Spec.CURB_HEIGHT
+local road, walk, curb = Spec.ROAD_WIDTH, Spec.SIDEWALK_WIDTH, Spec.CURB_HEIGHT
+-- 窓の列と行を先に決め、床を建物に合わせる（床より建物が長いと、はしで落ちる・Codex PR #123 P2）。境界（BOUNDS）に入る数までにする
+local function countAttribute(name: string, default: number): number
+	local value = Workspace:GetAttribute(name)
+	if type(value) ~= "number" or value ~= value then
+		return default
+	end
+	return math.floor(math.clamp(value, 1, Spec.MAX_MODULES))
+end
+local maxWidth = (Spec.BOUNDS.max.X - Spec.BOUNDS.min.X) - 2 * Spec.END_MARGIN
+local maxColumns = math.max(1, math.floor(maxWidth / Spec.BAY))
+local wantedColumns = countAttribute("RealBlockColumns", Spec.DEFAULT_COLUMNS)
+local wantedRows = countAttribute("RealBlockRows", Spec.DEFAULT_ROWS)
+local columns = math.min(wantedColumns, maxColumns)
+local rows = math.min(wantedRows, Spec.MAX_ROWS, math.floor(Spec.MAX_MODULES / columns))
+if columns ~= wantedColumns or rows ~= wantedRows then
+	warn(("[RealBlock] 境界と置く数の上限に合わせて、%d 列 × %d 行を %d 列 × %d 行にへらした"):format(wantedColumns, wantedRows, columns, rows))
+end
+local width = columns * Spec.BAY
+local height = Spec.GROUND_FLOOR + rows * Spec.FLOOR
+local L = math.max(Spec.LENGTH, width + 2 * Spec.END_MARGIN)
 local THICK = 4
 -- 車道（上の面 = 0）。まん中が Z = 0
 box("Road", Vector3.new(L, THICK, road), Vector3.new(0, -THICK / 2, 0), Color3.fromRGB(70, 70, 72), Enum.Material.Asphalt, colliders)
 -- 歩道（両がわ・縁石の高さだけ高い）。建物の下まで 1 枚でのばし、継ぎ目を作らない
 for _, side in { -1, 1 } do
-	local width = walk + (if side == -1 then Spec.BUILDING_DEPTH else 0)
-	local z = side * (road / 2 + width / 2)
+	local walkWidth = walk + (if side == -1 then Spec.BUILDING_DEPTH else 0)
+	local z = side * (road / 2 + walkWidth / 2)
 	local name = if side == -1 then "Sidewalk_North" else "Sidewalk_South"
-	box(name, Vector3.new(L, THICK + curb, width), Vector3.new(0, (curb - THICK) / 2, z), Color3.fromRGB(150, 146, 138), Enum.Material.Pavement, colliders)
+	box(name, Vector3.new(L, THICK + curb, walkWidth), Vector3.new(0, (curb - THICK) / 2, z), Color3.fromRGB(150, 146, 138), Enum.Material.Pavement, colliders)
 end
 
 -- 建物（-Z の側）: 1 階は箱だけ、2 階から上は窓の部品。当たりは 1 つの箱（正面 = 歩道のはし）
-local columns = math.max(1, math.floor((Workspace:GetAttribute("RealBlockColumns") :: number?) or Spec.DEFAULT_COLUMNS))
-local rows = math.max(1, math.floor((Workspace:GetAttribute("RealBlockRows") :: number?) or Spec.DEFAULT_ROWS))
-if columns * rows > Spec.MAX_MODULES then
-	warn(("[RealBlock] 窓の部品が上限 %d をこえるので、行をへらす"):format(Spec.MAX_MODULES))
-	rows = math.max(1, math.floor(Spec.MAX_MODULES / columns))
-	columns = math.min(columns, Spec.MAX_MODULES)
-end
 local frontZ = -(road / 2 + walk)
-local width = columns * Spec.BAY
-local height = Spec.GROUND_FLOOR + rows * Spec.FLOOR
 local shell = box("Building", Vector3.new(width, height, Spec.BUILDING_DEPTH), Vector3.new(0, curb + height / 2, frontZ - Spec.BUILDING_DEPTH / 2), Color3.fromRGB(176, 160, 138), Enum.Material.Concrete, colliders)
 shell.CastShadow = false
 shell.Transparency = 1 -- 当たりだけ。見えると、窓のくぼみ（箱の面より奥）がかくれる
