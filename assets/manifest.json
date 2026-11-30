@@ -873,7 +873,7 @@
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "太宰府と宝満山（鳥居・3 つの橋・楼門・本殿と回廊・博物館・山と石段）。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。2026-11-23 v2: 石段を 1 段あたり 10 → 20 に細かくして再アップロード（審査 Approved・v1 は rbxassetid://89289935671880）。save_place version 111。v3（質感つき）。v2: rbxassetid://122279538760492。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v4（宝満山の段を標高タイルの等高線の形に）。v3: rbxassetid://140500204769840。2026-11-23 アップロード（オーナー「アップロードしてよいです」18:20 JST・審査 Approved）。save_place version 134"
-    },
+    },
     {
       "id": "AST-TOWN-015-breakables",
       "feature_id": "TOWN-015",
@@ -947,6 +947,28 @@
       "roblox_asset_type": "Model",
       "origin": "部品の足もとのまん中（Origin_Marker_Props の箱）",
       "notes": "街のくり返し部品 8 種（木 3 種（幹と葉の 2 メッシュ・葉は Season_Maple_* で季節の色）・自販機・自転車・バス停・ガードレール・マンホール）。置く場所は src/shared/TownPropsLayout.json（blender/gen_props.py）。Studio で assets/studio/build_town_props.luau が ReplicatedStorage.Assets.TownProps を組み立て、実行時は src/server/TownProps.luau が置く。2026-11-26 アップロード（オーナーの依頼 07:39 JST・上限は 07:56 JST「おすすめで進めて」）・place r197"
+    },
+    {
+      "id": "AST-TOWN-018-window-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/window_a.fbx",
+      "tri_count": 176,
+      "mesh_count": 1,
+      "size_studs": [
+        9.286,
+        12.143,
+        1.679
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_window.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://105057018829958",
+      "roblox_asset_type": "Model",
+      "sha256": "f687ba2fff37f24448ad1c361379bb2f777a2b0d64e6912b3d699c4992c7be20",
+      "notes": "2026-12-01 アップロード（オーナー「両方OK」08:02 JST・審査 Approved）。今のゲームの place には入れていない。実物大の窓の部品（1 stud = 0.28 m・間口 2.6 m・高さ 3.4 m）"
     }
   ],
   "studio_models": [
@@ -1069,6 +1091,78 @@
         "generator": "blender/gen_town_atlas.py"
       },
       "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。v3（TOWN-017・模型の塗装）: 2026-11-30 アップロード（オーナー「OK」22:12 JST）。v2: rbxassetid://88562027510943。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）。v2（黒い格子・鏡のガラス）: 2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v1: rbxassetid://125968903864743"
+    },
+    {
+      "id": "AST-TOWN-018-window-a-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/window_a_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://117168108241469",
+      "roblox_asset_type": "Image",
+      "sha256": "68ca5b31d0f8e0f3a8bd1f892d6479a11ba67355bf1068e5b90dcd04f5703716",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_window.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「両方OK」08:02 JST・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-window-a-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/window_a_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://131771918458900",
+      "roblox_asset_type": "Image",
+      "sha256": "e5c3229d23704d597850ded2eeeb9a26fe9246b59f7f2eaa2a64d5096a9234a7",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_window.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「両方OK」08:02 JST・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-window-a-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/window_a_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://87797837034468",
+      "roblox_asset_type": "Image",
+      "sha256": "d619c70cbd95a185c9640d88fdb5a3c18068291512663898d865204554500c84",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_window.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「両方OK」08:02 JST・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-window-a-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/window_a_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://108507172369982",
+      "roblox_asset_type": "Image",
+      "sha256": "16619baab424fba5d98826133710dc9ee9f05885bed39faa9f5fd187f60cbeb1",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_window.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「両方OK」08:02 JST・審査 Approved）。今のゲームの place には入れていない"
     }
   ],
   "audio": [

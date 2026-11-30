@@ -1,0 +1,23 @@
+{
+  "name": "real-block-test",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "RealBlock": {
+        "$path": "shared"
+      }
+    },
+    "ServerScriptService": {
+      "RealBlockServer": {
+        "$path": "server"
+      }
+    },
+    "Workspace": {
+      "$attributes": {
+        "RealBlockTest": true,
+        "RealBlockColumns": 10,
+        "RealBlockRows": 5
+      }
+    }
+  }
+}
