@@ -7,6 +7,7 @@ ANCHORAGE SMASH STUDIO で回している開発の進め方（複数の AI と 1
 | [HARNESS_RULES.md](HARNESS_RULES.md) | **汎用版のルール。** 役割分担、Git の権限、作業の流れ、レビューとマージ、止める場所、記録の決まり、止まらずに進める決まり、クラウドと PC の分け方。プロジェクトに依存しない |
 | [EXAMPLE_ROBLOX.md](EXAMPLE_ROBLOX.md) | **当てはめの例。** このプロジェクト（Roblox）で、汎用版の【差し替え】をどう埋めているか。Roblox に固有の決まりはここ |
 | [BRUSHUP_PROMPT.md](BRUSHUP_PROMPT.md) | **このプロジェクトを続けて磨くときに AI に渡すプロンプト。** コピーしてそのまま使える。ほかのプロジェクト用のひな形は `templates/BRUSHUP_PROMPT.template.md` |
+| [MINIATURE_PROMPT.md](MINIATURE_PROMPT.md) | **福岡の街のジオラマを「本物のミニチュア」に見えるまで、素材から磨くときのプロンプト。** 目標の見え方（10 のしるし）・見本の台・素材の棚・点数のつけ方・止まる所。体制は BRUSHUP_PROMPT と同じ |
 | [templates/](templates/) | **ほかのリポジトリにそのまま入れるテンプレート一式**（下の表） |
 | [install.py](install.py) | テンプレートを別のリポジトリに写すスクリプト |
 
