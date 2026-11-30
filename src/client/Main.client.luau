@@ -17,6 +17,7 @@ local SmashCamera = require(Client.SmashCamera)
 local SmashResult = require(Client.SmashResult)
 local CombatMotion = require(Client.CombatMotion)
 local PhotoSpot = require(Client.PhotoSpot) -- INTL-001
+local TownLook = require(Client.TownLook) -- TOWN-017
 local FinishFlash = require(Client.FinishFlash)
 local ComboCall = require(Client.ComboCall)
 local DistrictCall = require(Client.DistrictCall)
@@ -65,6 +66,7 @@ SoundFx.init() -- SOUND-001。効果音と BGM（番号が 0 のあいだは無�
 Hud.init()
 SmashHud.init() -- P1-SMASH-001。サーバーが SmashState を送らない間（既定）は何も出ない
 SmashCamera.init() -- P1-SMASH-004。試合中だけ俯瞰カメラ
+TownLook.init() -- TOWN-017。街の「本物の模型」の色と影（カメラが街にあるときだけ）
 PhotoSpot.init() -- INTL-001。百道の浜のきめポーズ写真の場所（台に立つとカメラが写真の向きへ・街だけ）
 SmashResult.init() -- P1-SMASH-004。試合が終わったときの称賛の画面
 CombatMotion.init() -- P1-MOTION-001。入力のその場で自分のキャラを先に動かす

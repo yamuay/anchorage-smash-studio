@@ -372,18 +372,39 @@ Config.FUKUOKA_TOWN = {
 	-- SOLID = ぶつかる部品の名前（パターン）。Grok の講評（2026-11-26・仮説）の案 C: 大通りと交差点は通れるまま、歩道の自販機・バス停・木の幹だけ
 	-- ぶつける（すりぬけるとこわれて見えるため）。当たりの形は Box（Studio の build_town_props.luau で決める）。木の葉・自転車・ガードレール・マンホールは当たりなし
 	PROPS = { ENABLED = true, AREAS = { "tenjin", "hakata", "nakasu", "ohori", "momochi", "dazaifu", "homan" }, MAX = 800, SOLID = { "^Prop_vending$", "^Prop_busstop$", "^Prop_tree_", "^Prop_willow$", "^Prop_plum$" } }, -- 百道の曲がったヤシ（palm_b）は葉と幹が 1 つのメッシュなので、ぶつからない（Box だと葉の幅まで当たりになる・Codex の指摘 PR #80）
+	-- TOWN-017（docs/harness/MINIATURE_PROMPT.md）: 「本物の模型」の見え方。見た目だけ（当たり・強さ・カメラの位置は変えない・アップロードなし）。ENABLED = false で切る
+	LOOK = {
+		ENABLED = true,
+		-- 素材の棚（src/server/TownMaterials.luau・街の部品だけ・内蔵の材質だけ）: つや消しの塗装・けばのある木・レジンの水。
+		-- 木は Grass にしない（絵が緑なので、秋の赤と掛け合わさって暗くにごる・Studio の Play で確認 2026-11-30）
+		MATERIALS = { PAINT = Enum.Material.Plaster, LEAVES = Enum.Material.Fabric, WATER = Enum.Material.Glass, WATER_REFLECTANCE = 0.1 },
+		-- 光と色（src/client/TownLook.luau・カメラが街にあるときだけ。ジムの中は変えない）。WorldClockService の時間帯の光の上に重ねる。
+		-- 落ちつかせても暗くしない（明るさは変えない）。屋台と塔の赤・市場の屋根の青は明るいまま（Grok の講評・仮説）
+		GRADE = {
+			morning = { saturation = -0.18, contrast = -0.03, tint = Color3.fromRGB(255, 249, 238) },
+			day = { saturation = -0.2, contrast = -0.04, tint = Color3.fromRGB(255, 248, 234) },
+			evening = { saturation = -0.12, contrast = -0.03, tint = Color3.fromRGB(255, 250, 242) },
+			night = { saturation = -0.1, contrast = -0.02, tint = Color3.fromRGB(255, 251, 244) },
+		},
+		FADE_SECONDS = 0.8, -- ジムと街を行き来したときに、色がなめらかに変わる秒
+		SHADOW_SOFTNESS = 0.8, -- 撮影スタジオのような、ふちのやわらかい影（ジムの中は Config.LIGHTING の値のまま）
+		ENV_SPECULAR_SCALE = 0.35, -- 空の写りこみをひかえめに（つや消しに見せる）
+		-- きめポーズの写真の台だけ、遠くを少しぼかす（戦う画面には入れない）。MIN_SCREEN = 画面の短い辺がこれより小さいと（スマホ）ぼかさない（px）
+		PHOTO_BLUR = { FAR = 0.3, NEAR = 0.1, RADIUS = 16, MIN_SCREEN = 500 },
+	},
 	-- TOWN-005（docs/proposals/QUALITY_PASS_2026-11-25.md）: 景色の仕上げ（TownScenery・見た目だけ・当たりなし・アップロードなし）。ENABLED = false で出さない
 	SCENERY = {
 		ENABLED = true,
 		-- 海（街のまわりの大きな水の板）。深い青にして、池・川と見分けがつくように（今までは全部同じ水色）
-		SEA = { color = { 44, 112, 168 }, trans = 0.2, seabed = { 36, 88, 136 } },
+		-- TOWN-017: レジン（つやのある深い色の樹脂）のように、少し緑がかった深い色に。前: color { 44, 112, 168 }・trans 0.2・seabed { 36, 88, 136 }
+		SEA = { color = { 28, 84, 104 }, trans = 0.12, seabed = { 24, 60, 78 } },
 		-- 街の地面（建物や道の無い所の石の色）。今までの (214, 212, 200) は屋外で白く飛んで見えたので、落ち着いた灰色に
-		LAND = { 178, 176, 166 },
+		LAND = { 178, 174, 160 }, -- TOWN-017: 影が青く見えないように、少しあたたかく。前: { 178, 176, 166 }
 		-- 水面に重ねるうすい色の板（那珂川・大濠の池・太宰府の池）
 		WATER = {
-			river = { color = { 96, 176, 210 }, trans = 0.3 },
-			ohori = { color = { 98, 182, 162 }, trans = 0.25 },
-			dazaifu = { color = { 84, 150, 122 }, trans = 0.25 },
+			river = { color = { 38, 104, 118 }, trans = 0.25 }, -- TOWN-017 の前: { 96, 176, 210 }・0.3
+			ohori = { color = { 40, 112, 100 }, trans = 0.2 }, -- 前: { 98, 182, 162 }・0.25
+			dazaifu = { color = { 44, 92, 74 }, trans = 0.2 }, -- 前: { 84, 150, 122 }・0.25
 		},
 		-- 百道の浜の白い波の帯（街の座標）
 		FOAM = { x0 = 84, x1 = 188, z0 = -4.2, z1 = -2.6, color = { 250, 252, 255 }, trans = 0.3 },

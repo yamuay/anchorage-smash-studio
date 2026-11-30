@@ -1059,14 +1059,14 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://88562027510943",
+      "roblox_asset_id": "rbxassetid://95426242852773",
       "roblox_asset_type": "Image",
       "source": {
         "author": "anchorage-smash-studio（Claude Code がスクリプトで描いた。写真の取りこみ・ロゴ・文字・実物の看板なし）",
         "license": "CC0-1.0",
         "generator": "blender/gen_town_atlas.py"
       },
-      "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）。v2（黒い格子・鏡のガラス）: 2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v1: rbxassetid://125968903864743"
+      "notes": "福岡の街の質感の画像（16 種を 4×4 に並べたアトラス）。MeshPart.TextureID に貼り、頂点カラーと掛け合わせる。v3（TOWN-017・模型の塗装）: 2026-11-30 アップロード（オーナー「OK」22:12 JST）。v2: rbxassetid://88562027510943。2026-11-23 アップロード（オーナー「進めてよいです」・審査 Approved）。v2（黒い格子・鏡のガラス）: 2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v1: rbxassetid://125968903864743"
     }
   ],
   "audio": [

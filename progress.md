@@ -3,6 +3,23 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-017 街を本物の模型のように磨く・段階 0（見本の台と素材の棚）— Claude 2026-11-30
+
+> オーナー 2026-11-30 22:04 JST「始めてください」（`docs/harness/MINIATURE_PROMPT.md`）。質感の画像 1 枚のアップロードは、オーナーの「OK」（22:12 JST）を受けた。ブランチ `claude/project-thread-lk61mr`。見た目だけ（当たり・強さ・カメラ・凍結値・Remote・保存は変えない）。
+
+- **やったこと**: (1) 質感の画像 v3（`gen_town_atlas.py`）: すきまの墨入れ・角の明るい線・細かいれんがと瓦・植毛の草・スポンジの木・あたたかい灰色の道・1 階の足もとだけのよごし。並びと UV は v2 と同じなので、メッシュは上げ直していない。(2) 見本の台（`sample_miniature.py`）: 街と同じ部品を小さな板にのせて見くらべる。(3) 素材の棚（`TownMaterials.luau`・内蔵の材質だけ）: 塗装 = Plaster・木 = Fabric・いちばん下の水 = Glass。(4) 街の色と影（`TownLook.luau`）: カメラが街にあるときだけ。ジムは前のまま。遠くのぼかしは写真の台だけで、画面の短い辺が 500px より小さいと切る。(5) 海・川・池を深い色に、地面を少しあたたかい灰色に。
+- **変更ファイル**: `assets/blender/gen_town_atlas.py`・`assets/blender/sample_miniature.py`（新）・`assets/textures/town/town_atlas.png`・`assets/manifest.json`・`assets/studio/build_fukuoka_town.luau`・`assets/studio/build_town_props.luau`・`src/client/TownLook.luau`（新）・`src/client/Main.client.luau`・`src/client/PhotoSpot.luau`・`src/server/TownMaterials.luau`（新）・`src/server/FukuokaTown.luau`・`src/shared/Config.luau`・`feature_list.json`
+- **アップロード**: Image 1 枚 `rbxassetid://95426242852773`（審査 Approved・SHA-256 5ded16f3…）。前の版 v2 は `88562027510943`（戻すときは `build_fukuoka_town.luau` と `build_town_props.luau` の番号をいっしょに戻す）。
+- **PASS（Studio の 1 人 Play・秋の夜）**: ジムの中は彩度 0・影 0.35・写りこみ 1.00、街に入ると −0.10・0.80・0.35、ジムにもどると元の値。街のメッシュ 489 個が v3 で、v2 は 0 個。季節の葉 81 個が Fabric。写真の台では PC だけぼかしが入り（焦点 24.5）、離れると切れる。Galaxy A06 の表示では入らない。iPhone 16 の表示で、街のモンコンを着けた画面のキャラとボタンが見える。新しいエラーなし（前からある ContentId 203785492 だけ）。`rojo build`・かっこ・漢字の点検も PASS。
+- **FAIL → 直した**: 木を Grass にすると、絵の緑が秋の赤と掛け合わさって暗くにごった → Fabric（直した版を A06 と iPhone 16 の表示で確認）。水の色の板まで Glass にすると、太宰府の池が光で白く見えた → いちばん下の水だけ Glass（Edit の一時の街で、色の板だけ前の材質にもどして確認。直した版のコードでの昼の池は未確認）。
+- **10 のしるし（Claude の点・仮説・街ぜんたい）**: 前 3 点 → 後 10 点／20 点。1 つや消し 1→2・2 角 0→1・3 墨入れ 0→1・4 よごし 0→1・5 素材の種類 0→1・6 縮尺 0→1・7 色 0→1・8 地面 1→1・9 光 1→1・10 ぼかし 0→0（切りかえは動くが、見え方は未確認）。地区ごとの点は、地区の PR でつける。
+- **Grok の講評（伏せた要約だけ・仮説）**: 広場の白い床・大きすぎるれんが・青いガラスと紺の道がおもちゃっぽい。屋台と塔の赤・市場の青い屋根は明るく残す。窓はそろえる。クリーム色の壁を混ぜる。→ 道・れんが・明るく残す色はこの段階で反映。床と壁の色は地区の PR で。
+- **注意**: 「後」の 14 枚（春の昼・Edit の一時の街）は、上の 2 つの直しの前に撮った。地区の PR で撮り直す。
+- **NOT RUN**: 2 人以上（戦う 2 人の見え方）・スマホ実機と重さ・直した版の春／夏／冬・朝・夕・昼・ぼかしが目で分かるか・`check_town_collision.luau`（形と当たりは変えていない）・三角形と部品の数の測り直し（メッシュは変えていない）。Codex のレビューはマージの直前に 1 回。
+- **place**: 保存・公開はしていない。開いている Studio の `Assets.FukuokaTown`（209 個）と `Assets.TownProps`（18 個）の `TextureID` だけ v3 に変えた。Studio を開き直したら、組み立てのスクリプト 2 つを流し直す。一時の街・材質は消し、光の値は元にもどした。
+- **人間が Studio Play で見る 5 項目**: (1) 扉を出ると街が模型のように見える (2) ジムにもどると色と影が前と同じ (3) 昼の海と太宰府の池が白く光らない (4) 写真の台で遠くが少しぼけ、離れるともどる (5) スマホ実機で重くなく、戦う相手とワザが見やすい
+- **画像**: PC の `.claude-shots/miniature/`（コミットしない）。
+
 ## TOWN-016 高架の線路と駅に乗れる・JR ふうの電車と新幹線ふうの電車 — Claude 2026-11-30
 
 > オーナー 2026-11-30 14:13 JST「線路の上に乗れないので修正してください。JRの電車や新幹線も動くようにしてください。」。ブランチ `claude/town-rail-ride`。
