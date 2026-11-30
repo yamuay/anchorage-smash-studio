@@ -420,10 +420,14 @@ function FukuokaAreas.hakata(K, parent, text, rng)
 	K.sign(parent, "Station_Sign", st.x + 0.15, st.h - 1.4, st.z, 18, 1.6, text.station, { yaw = 90, bg = rgb(64, 66, 78), fg = rgb(255, 255, 255) })
 	-- 高架の線路と白い新幹線
 	K.box(parent, "Track_Bed", -169, -162, 0, 3, 46, 134, rgb(170, 170, 174))
-	K.box(parent, "Train_Body", -167.4, -163.6, 3.2, 6, 80, 108, rgb(250, 250, 250), { collide = false })
-	K.box(parent, "Train_Stripe", -163.6, -163.5, 4.2, 4.8, 80, 108, rgb(50, 110, 200), { collide = false })
-	K.ball(parent, "Train_NoseA", -165.5, 4.7, 80, 3.4, rgb(250, 250, 250), { collide = false })
-	K.ball(parent, "Train_NoseB", -165.5, 4.7, 108, 3.4, rgb(250, 250, 250), { collide = false })
+	-- 止まっている新幹線（メッシュが無いときの見た目）。TRAFFIC.HAKATA_TRAINS のときは、動く JR と新幹線（TownTraffic）が走るので置かない
+	local TRC = Config.FUKUOKA_TOWN.TRAFFIC
+	if not (TRC and TRC.ENABLED == true and TRC.HAKATA_TRAINS == true) then
+		K.box(parent, "Train_Body", -167.4, -163.6, 3.2, 6, 80, 108, rgb(250, 250, 250), { collide = false })
+		K.box(parent, "Train_Stripe", -163.6, -163.5, 4.2, 4.8, 80, 108, rgb(50, 110, 200), { collide = false })
+		K.ball(parent, "Train_NoseA", -165.5, 4.7, 80, 3.4, rgb(250, 250, 250), { collide = false })
+		K.ball(parent, "Train_NoseB", -165.5, 4.7, 108, 3.4, rgb(250, 250, 250), { collide = false })
+	end
 	-- お祭りの神社（鳥居・社殿・かざり山）
 	K.box(parent, "FestivalShrine_Ground", -98, -70, 0, 0.05, 44, 64, rgb(232, 226, 210), { collide = false })
 	K.torii(parent, "FestivalShrine_Torii", -86, 47, 5, 5, RED, "z")
