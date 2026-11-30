@@ -765,6 +765,48 @@ local function loadBuildings(town: Model)
 	if #missing > 0 then
 		warn(string.format("[TownSmashService] 見た目が見つからない建物 %d けん（こわれない）: %s", #missing, table.concat(missing, " ", 1, math.min(#missing, 12))))
 	end
+
+	-- ⑤ 大きな建物の中に半分以上かくれている小さな建物（例: 博多駅の中の低いビル hk002）は、大きな建物といっしょに 1 けんにする。
+	--    別々だと、大きな建物だけ吹っ飛んだあと、中にかくれていた形と当たりの箱がずれて、何もない所でぶつかる（Studio で確認 2026-11-30）
+	table.sort(buildingList, function(p, q)
+		return p.area > q.area
+	end)
+	local merged, mergedNames = {}, {}
+	for i, small in ipairs(buildingList) do
+		local host = nil
+		for j = 1, i - 1 do
+			local big = buildingList[j]
+			if not merged[big] then
+				local ix = math.min(small.center.X + small.hx, big.center.X + big.hx) - math.max(small.center.X - small.hx, big.center.X - big.hx)
+				local iz = math.min(small.center.Z + small.hz, big.center.Z + big.hz) - math.max(small.center.Z - small.hz, big.center.Z - big.hz)
+				if ix > 0 and iz > 0 and ix * iz >= small.area * 0.5 and small.top <= big.top + 1 then
+					host = big
+					break
+				end
+			end
+		end
+		if host then
+			merged[small] = true
+			for _, key in ipairs({ "visuals", "nights", "colliders", "guis" }) do
+				for _, x in ipairs(small[key]) do
+					table.insert(host[key], x)
+				end
+			end
+			for k, v in pairs(small.saved) do
+				host.saved[k] = v
+			end
+			buildings[small.def.id] = nil
+			table.insert(mergedNames, small.def.id .. "→" .. host.def.id)
+		end
+	end
+	local rest = {}
+	for _, b in ipairs(buildingList) do
+		if not merged[b] then
+			table.insert(rest, b)
+		end
+	end
+	buildingList = rest
+	TownSmashService._merged = mergedNames
 end
 
 function TownSmashService.init()
@@ -816,7 +858,7 @@ function TownSmashService._debug()
 		table.insert(list, string.format("%s hp=%d down=%s visuals=%d nights=%d colliders=%d guis=%d", id, b.hp, tostring(b.down), #b.visuals, #b.nights, #b.colliders, #b.guis))
 	end
 	table.sort(list)
-	return { buildings = list, roads = #roads, tracks = #tracks, planes = #planes }
+	return { buildings = list, merged = TownSmashService._merged, roads = #roads, tracks = #tracks, planes = #planes }
 end
 
 return TownSmashService
