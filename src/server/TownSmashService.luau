@@ -34,7 +34,7 @@ local TownSmashService = {}
 local state: Folder? = nil
 local buildings = {} -- [id] = { def, center: Vector3, visuals = { BasePart }, colliders = { BasePart }, hp, lastHit, down, saved }
 local buildingList = {}
-local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走るもの。{ index, line, vehicles }
+local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走るもの。{ index, line, vehicles, speed, delay }
 local tracks = {} -- 電車（線路ごと・クライアントと同じ並び）
 local planes = {} -- 飛行機
 local origin: Vector3? = nil
@@ -148,6 +148,76 @@ local function planeAt(pl, now: number): Vector3
 	return W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7, a[3] + (b[3] - a[3]) * u)
 end
 
+-- ---- 車とバスの待ち時間（サーバーが持つ・Codex P1） ----------------------------------------------------------------
+-- 車とバスは、前に人がいると、その道の車がみんな止まって待つ（TOWN-011）。前は画面ごとに待ち時間を数えていたので、車の位置が画面ごとにちがい、
+-- サーバーは「申し出た番号の車が、本当にそこにいるか」を確かめられなかった。そこでサーバーも全員の位置から同じ決まりで待ち時間を数え、
+-- Workspace の属性 TrafficDelay_<道の番号> で配る（クライアントの TownTraffic はこれに合わせる）。サーバーは、この待ち時間で出した
+-- 番号ごとの車の位置と、申し出た位置が近いときだけ消す
+local function vehicleLen(kind: string): (number, number)
+	if kind == "bus" then
+		return 4.4, 1.7
+	end
+	return 2.6, 1.4
+end
+
+-- 道の k 台目の今の位置と向き（クライアントの update と同じ式）
+local function roadVehicleCF(road, k: number, now: number): CFrame
+	local n = #road.vehicles
+	local s = (now - road.delay) * road.speed + road.line.length * (k - 1) / n
+	local len = vehicleLen(road.vehicles[k])
+	local half = len * 0.4
+	local fx, fz = pointAt(road.line, s + half)
+	local bx, bz = pointAt(road.line, s - half)
+	local mid = Vector3.new((fx + bx) / 2, (origin :: Vector3).Y + 0.1, (fz + bz) / 2)
+	local dir = Vector3.new(fx - bx, 0, fz - bz)
+	if dir.Magnitude < 1e-4 then
+		return CFrame.new(mid)
+	end
+	return CFrame.lookAt(mid, mid + dir)
+end
+
+local function updateRoadDelays(dt: number)
+	local roots = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			table.insert(roots, hrp.Position)
+		end
+	end
+	local TT = Config.FUKUOKA_TOWN.TRAFFIC
+	local ahead = TT.STOP_AHEAD or 4
+	local now = serverNow()
+	for _, road in ipairs(roads) do
+		local blocked = false
+		if #roots > 0 then
+			for k = 1, #road.vehicles do
+				local cf = roadVehicleCF(road, k, now)
+				local len, wid = vehicleLen(road.vehicles[k])
+				for _, pos in ipairs(roots) do
+					local rel = cf:PointToObjectSpace(pos)
+					local fwd = -rel.Z
+					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and math.abs(rel.Y) < 6 then
+						blocked = true
+						break
+					end
+				end
+				if blocked then
+					break
+				end
+			end
+		end
+		if blocked then
+			road.delay += dt
+		end
+		-- 配るのは変わったときだけ（止まっているあいだは 0.25 秒ごと）
+		if math.abs(road.delay - road.sent) >= 0.2 then
+			road.sent = road.delay
+			Workspace:SetAttribute("TrafficDelay_" .. road.index, road.delay)
+		end
+	end
+end
+
 local function loadTraffic()
 	local TT = Config.FUKUOKA_TOWN.TRAFFIC
 	local o = Workspace:GetAttribute("TrafficOrigin")
@@ -164,7 +234,7 @@ local function loadTraffic()
 	local mode = Workspace:GetAttribute("TrafficMode")
 	for i, road in ipairs(Layout.roads) do
 		if road.when == "always" or road.when == mode then
-			table.insert(roads, { index = i, line = makeLine(road.loop, true), vehicles = road.vehicles })
+			table.insert(roads, { index = i, line = makeLine(road.loop, true), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0 })
 		end
 	end
 	for _, rail in ipairs(Layout.rails) do
@@ -377,9 +447,14 @@ local function onClaim(player, n, kind, a, b, position)
 		if not road or k < 1 or k > #road.vehicles then
 			return
 		end
-		local half = road.vehicles[k] == "bus" and 2.2 or 1.3
+		local half = vehicleLen(road.vehicles[k]) / 2
 		if distToLine(road.line, position.X, position.Z) > S.ROAD_TOLERANCE then
 			return -- 道すじの上にない
+		end
+		-- その番号の車が、サーバーの時計と待ち時間で出した位置で、申し出た位置の近くにいるか（ほかの番号の車を消せないように・Codex P1）
+		local actual = roadVehicleCF(road, k, serverNow()).Position
+		if flat(actual - position).Magnitude > half + S.ROAD_VEHICLE_SLACK or flat(actual - me).Magnitude > reach + half + S.ROAD_VEHICLE_SLACK then
+			return
 		end
 		if flat(position - me).Magnitude > reach + half or math.abs(position.Y - me.Y) > C.VERTICAL then
 			return -- とどかない
@@ -493,7 +568,18 @@ function TownSmashService.init()
 	f.Name = "TownSmashState"
 	f.Parent = ReplicatedStorage
 	state = f
-	loadTraffic()
+	if loadTraffic() then
+		-- 車とバスの待ち時間を数える（クライアントの TownTraffic と同じ 0.1 秒ごと）
+		task.spawn(function()
+			local last = os.clock()
+			while true do
+				task.wait(0.1)
+				local t = os.clock()
+				updateRoadDelays(t - last)
+				last = t
+			end
+		end)
+	end
 	loadBuildings(town)
 	f:SetAttribute("Buildings", #buildingList)
 	SmashCombatService.onSwing(onSwing)

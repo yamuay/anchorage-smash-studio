@@ -259,7 +259,9 @@ local function build()
 	for ri, road in ipairs(Layout.roads) do
 		if road.when == "always" or road.when == mode then
 			local line = makeLine(road.loop, true)
-			local item = { line = line, speed = road.speed, vehicles = {}, delay = 0, blocked = false }
+			-- TOWN-015: 待ち時間はサーバーが数えて配る（TrafficDelay_<道の番号>）。はじめはその値から
+			local sd = Workspace:GetAttribute("TrafficDelay_" .. ri)
+			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri }
 			local n = #road.vehicles
 			for i, kind in ipairs(road.vehicles) do
 				local rig
@@ -542,6 +544,18 @@ function TownTraffic.init()
 		for _, road in ipairs(roads) do
 			if road.blocked then
 				road.delay += dt
+			end
+			-- TOWN-015: サーバーの待ち時間に合わせる（全員の画面で同じ所を走る。サーバーは、この位置で「車に当たった」を確かめる・Codex P1）。
+			-- 自分の画面で止めた分が多ければ、少し速く走って追いつく。サーバーのほうが多ければ、止まって待つ。大きくずれたら合わせ直す
+			local sd = Workspace:GetAttribute("TrafficDelay_" .. road.index)
+			if typeof(sd) == "number" then
+				if math.abs(road.delay - sd) > 3 then
+					road.delay = sd
+				elseif not road.blocked and road.delay < sd - 0.3 then
+					road.delay = math.min(sd, road.delay + dt)
+				elseif not road.blocked and road.delay > sd + 0.6 then
+					road.delay = math.max(sd, road.delay - dt * 0.25)
+				end
 			end
 		end
 		blockAcc += dt

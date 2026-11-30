@@ -15,6 +15,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 
 local TownTraffic = require(script.Parent.TownTraffic)
+local ClientState = require(script.Parent.ClientState)
 
 local S = Config.FUKUOKA_TOWN.SMASH
 local C = Config.SMASH.COMBAT
@@ -55,6 +56,10 @@ end
 
 -- ---- 点滅と「あと○回」 --------------------------------------------------------------------------------------
 local function flash(parts)
+	-- 「遊び方」の「光の演出：OFF」・ロッカーの画面のときは点滅させない（あと何回・消える・もどるは出す。HitFeel.flash と同じ決まり・Codex P2）
+	if not ClientState.lightFx or ClientState.mode ~= "lobby" then
+		return
+	end
 	-- 1 けんの部品は 1〜3 つ（メッシュの街は 1 つ）。部品ごとに Highlight（全部で上限 31 をこえないよう、4 つまで）
 	local hls = {}
 	for i, p in ipairs(parts) do
@@ -195,6 +200,10 @@ local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean
 		Workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 		if k >= 1 then
 			conn:Disconnect()
+			model:Destroy()
+			if not ClientState.lightFx then
+				return -- 「光の演出：OFF」のときは、最後の光（キラーン）を出さない
+			end
 			-- キラーン（小さな星が光って消える）
 			local star = Instance.new("Part")
 			star.Shape = Enum.PartType.Ball
@@ -210,7 +219,6 @@ local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean
 				star:Destroy()
 			end)
 			tw:Play()
-			model:Destroy()
 		end
 	end)
 end
