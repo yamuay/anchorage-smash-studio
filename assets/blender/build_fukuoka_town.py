@@ -991,6 +991,9 @@ def plaza_details(m):
         for (z0, z1) in ((0, tz - 1.75), (tz + 1.75, 29.1)):
             tplane(m, a, b, z0, z1, 0.06, "stone", 2, (236, 230, 216))
             tplane(m, c, d, z0, z1, 0.06, "sand", 3)
+        # 植えこみ（石のふちまでで x = ±39.75）の外側に残る細い石の帯。ここまで切ると、すき間ができる（Codex PR #122 P2）
+        outer = (-40, -39.75) if a < 0 else (39.75, 40)
+        tplane(m, outer[0], outer[1], tz - 1.75, tz + 1.75, 0.06, "stone", 2, (236, 230, 216))
 
 
 def build_ground(m, g):
