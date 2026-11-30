@@ -711,7 +711,7 @@
       "id": "AST-TOWN-001-ground",
       "feature_id": "TOWN-003",
       "path": "meshes/town/town_ground.fbx",
-      "tri_count": 6117,
+      "tri_count": 6790,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender で作った。天神・博多駅・百道の道路の面の形・高さは国土交通省 PLATEAU の 3D 都市モデルを加工。ほかは自作。ロゴ・商標・実在の看板・写真の質感なし）",
@@ -723,7 +723,8 @@
       "upload_history_town007": "2026-11-25 TOWN-007: 丸い形を細かく・なめらかにした版をアップロード（place r168）。前の版: rbxassetid://120999485431227",
       "upload_history_town009": "2026-11-26 TOWN-009 天神 1（オーナー 07:39 JST「この要素を含めて始めてください」）: 天神の車道・歩道・縁石・中央の線・横断歩道を足した版。place r190。 前の版: rbxassetid://114450990006214",
       "upload_history_town011": "2026-11-30 TOWN-011（オーナー「止まっている車と飛行機はなくしてください。アップロードまですすめて」）: 止まっている車とバス 9 台を外した版をアップロード（審査 Approved・place は未保存）。前の版: rbxassetid://87589817464291",
-      "roblox_asset_id": "rbxassetid://96859240864613",
+      "upload_history_town017": "2026-11-30 TOWN-017 段階 1（オーナー「OK」22:32 JST）: 広場の床を縮尺に合うしき石に変え、植えこみ・ふちの石と砂・足もとの陰を足した版をアップロード（審査 Approved・place は未保存・SHA-256 933b4482…）。前の版: rbxassetid://96859240864613",
+      "roblox_asset_id": "rbxassetid://100503597725076",
       "roblox_asset_type": "Model",
       "origin": "街の原点（Origin_Marker の箱。扉の前の広場の基準点）",
       "notes": "道・横断歩道・広場のしき石・川の橋・車と街灯。色は頂点カラー（テクスチャなし）。1 unit = 1 stud で書き出し。2026-11-23 アップロード（オーナーの指示「Blender で再現してから Studio に取り込む」・審査 Approved）。save_place version 108。v2（天神の中は PLATEAU の道路の面・質感つき）。v1: rbxassetid://97909099794365。2026-11-23 アップロード（オーナー「アップロードして進めてよいです」17:49 JST・審査 Approved）。save_place version 128。v3（天神・博多駅・百道は PLATEAU の道路の面）。v2: rbxassetid://137957947827169。2026-11-23 アップロード（オーナー「進めてよいです」18:13 JST・審査 Approved）。save_place version 132"

@@ -956,6 +956,41 @@ def in_plateau(x, z, margin=0.0):
     return any(w[0] - margin < x < w[1] + margin and w[2] - margin < z < w[3] + margin for w in PLATEAU_WINDOWS)
 
 
+# TOWN-017: 広場の床の細部（見た目だけ・高さ 0.06 まで＝道しるべの帯〔0.13〕より下・当たりは変えない）。
+PLAZA_MARKET = (20.9, 35.1, 5.9, 14.1)  # 魚の市場の足もと（x0, x1, z0, z1）
+PLAZA_YATAI = [(-26.6, -21.4, 23.0, 27.0), (-19.6, -14.4, 23.0, 27.0), (-12.6, -7.4, 23.0, 27.0)]  # 屋台の下
+PLAZA_TOWER = (-32, 12, 3.6)  # 港のタワーの台（x, z, 半径）
+PLAZA_TREES = [(-38, 24), (38, 22), (8, 27)]
+
+
+def _frame(m, x0, x1, z0, z1, w, y, tile, cell, col):
+    """四角のまわり（外がわへ幅 w）を、絵つきの帯でかこむ"""
+    tplane(m, x0 - w, x1 + w, z0 - w, z0, y, tile, cell, col)
+    tplane(m, x0 - w, x1 + w, z1, z1 + w, y, tile, cell, col)
+    tplane(m, x0 - w, x0, z0, z1, y, tile, cell, col)
+    tplane(m, x1, x1 + w, z0, z1, y, tile, cell, col)
+
+
+def plaza_details(m):
+    # 墨入れ: 建物の足もとのしき石を暗く（地面から生えているように見える）。屋台は下ぜんぶ（輪だけだと、空の四角に見える）
+    x0, x1, z0, z1 = PLAZA_MARKET
+    _frame(m, x0, x1, z0, z1, 0.5, 0.06, "paving", 4, (150, 142, 128))
+    for (x0, x1, z0, z1) in PLAZA_YATAI:
+        tplane(m, x0, x1, z0, z1, 0.06, "paving", 4, (186, 176, 160))
+    tx, tz, tr = PLAZA_TOWER
+    frustum(m, tx, tz, 0.04, 0.06, tr, tr, (138, 130, 116), seg=24)
+    # 木の植えこみ: 植毛の草と、石のふち
+    for (x, z) in PLAZA_TREES:
+        tplane(m, x - 1.5, x + 1.5, z - 1.5, z + 1.5, 0.06, "grass", 3)
+        _frame(m, x - 1.5, x + 1.5, z - 1.5, z + 1.5, 0.25, 0.06, "stone", 2, (236, 230, 216))
+    # 広場のふち: 石の帯と、その内がわの細かい砂（道・海とのさかいをつなぐ）
+    tplane(m, -40, 40, 29.4, 30, 0.06, "stone", 2, (236, 230, 216))
+    tplane(m, -40, 40, 29.1, 29.4, 0.06, "sand", 3)
+    for (a, b, c, d) in ((-40, -39.4, -39.4, -39.1), (39.4, 40, 39.1, 39.4)):
+        tplane(m, a, b, 0, 29.1, 0.06, "stone", 2, (236, 230, 216))
+        tplane(m, c, d, 0, 29.1, 0.06, "sand", 3)
+
+
 def build_ground(m, g):
     m.ao = False
     # TOWN-003: 天神・博多駅のまわりの道は PLATEAU の道路の面（build_plateau_roads）を使うので、自分の道は範囲の外だけ
@@ -1003,8 +1038,10 @@ def build_ground(m, g):
     # 扉の前の広場のしき石（市松）と、まるい目印
     for i in range(-5, 5):
         for j in range(0, 4):
-            c = (232, 226, 212) if (i + j) % 2 == 0 else (220, 212, 196)
-            plane(m, i * 8, i * 8 + 8, j * 7.5, j * 7.5 + 7.5, 0.04, c)
+            # TOWN-017: 大きな白います目をやめて、縮尺に合う細かいしき石の絵に（ます目の色のちがいは、うすく残す）
+            c = (236, 228, 212) if (i + j) % 2 == 0 else (222, 212, 194)
+            tplane(m, i * 8, i * 8 + 8, j * 7.5, j * 7.5 + 7.5, 0.04, "paving", 4, c)
+    plaza_details(m)
     frustum(m, 0, 14, 0.04, 0.07, 6.5, 6.5, (120, 170, 200), seg=24)
     frustum(m, 0, 14, 0.07, 0.09, 5.2, 5.2, (240, 236, 224), seg=24)
     frustum(m, 0, 14, 0.09, 0.11, 1.6, 1.6, (232, 110, 90), seg=16)
