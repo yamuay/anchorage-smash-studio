@@ -25,6 +25,7 @@ local PARAPET = rgb(226, 224, 218)
 local BALLAST = rgb(122, 112, 104)
 local PILLAR = rgb(180, 178, 172)
 local FENCE = rgb(150, 156, 162)
+local ROOF_GAP = 7.2 -- 駅のホームの上の面から屋根の下まで（キャラは帽子や髪もふくめて約 6.4。gen-town-traffic.py の ROOF_GAP と同じ）
 
 -- 使う道すじ（駐車中の車と飛行機が見た目にあるか）。meshMode = Blender の見た目を使っているか
 function TownTraffic.modeFor(meshMode: boolean): string
@@ -191,13 +192,14 @@ local function buildRail(K, parent, rail)
 				post.CanTouch = false
 				post.CastShadow = false
 				post.Color = rgb(120, 126, 136)
-				post.Size = Vector3.new(0.3, 3.2, 0.3)
-				post.CFrame = CFrame.new(K.w(q[1], top + 0.35 + 1.6, q[2]))
+				post.Size = Vector3.new(0.3, ROOF_GAP, 0.3)
+				post.CFrame = CFrame.new(K.w(q[1], top + 0.35 + ROOF_GAP / 2, q[2]))
 				post.Parent = folder
 			end
 			n += 3
 		end
-		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 3.55, top + 3.8, rgb(232, 236, 240), { extend = 1 }) -- 屋根は当たりなし（ホームの上から屋根の下まで 3.2 しかなく、当たりがあると坂からホームへ入れない・Studio の確認）
+		-- 屋根はホームの上 ROOF_GAP（頭が屋根から出ない高さ。前は 3.2 で、立つと頭が屋根をつきぬけて見えた）。当たりなし
+		segment(K, folder, "PlatformRoof", a, b, rail.deckW + 3.2, top + 0.35 + ROOF_GAP, top + 0.6 + ROOF_GAP, rgb(232, 236, 240), { extend = 1 })
 		n += 1
 		local mid = atDist(center, (st.s0 + st.s1) / 2)
 		local yaw = math.abs(d[1]) > math.abs(d[2]) and 0 or 90
@@ -205,7 +207,7 @@ local function buildRail(K, parent, rail)
 		if st.sign ~= false then
 			local text = T.TEXT[st.text .. "Station"] or ""
 			local at = st.signS and atDist(center, st.signS) or mid -- signS = 板の場所（天神駅は 2 つのホームの間）
-			K.sign(folder, "StationSign", at[1], top + 4.6, at[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
+			K.sign(folder, "StationSign", at[1], top + 1.4 + ROOF_GAP, at[2], 7, 1.4, text, { yaw = yaw, bg = rgb(40, 60, 110), fg = rgb(255, 255, 255) })
 			n += 1
 		end
 	end

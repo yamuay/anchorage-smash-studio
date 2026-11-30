@@ -80,6 +80,7 @@ RAILS = [
      "cars": 3, "carLen": 10.0, "gap": 0.4, "vmax": 11.0, "acc": 2.5, "wait": 8.0,
      "stops": ["start", 42.75, "end"]},  # 西がわの線路（x -167.1）
 ]
+ROOF_GAP = 7.2  # 駅のホームの上の面から屋根の下まで（src/server/TownTraffic.luau と同じ）
 RAMP_W = 2.0  # 駅ののぼり坂（高架の駅に歩いてのぼる）のはば
 TRAIN_H = 2.5  # 電車の高さ（橋げたの上から）
 TRAIN_W = 2.4
@@ -825,6 +826,15 @@ def check(data):
                 if o[6] > y0 and o[5] < y1 and hit_box(x, z, half, o[1:5]):
                     hits.add(o[0])
             s += 0.5
+        # 駅の屋根と名前の板（ホームの上 ROOF_GAP の屋根・その上の板）。屋根のはばは deckW + 3.2
+        for st in rail.get("stations", []):
+            s = st["s0"] - 0.5
+            while s <= st["s1"] + 0.5:
+                (x, z), _ = at_dist(center, s)
+                for o in obs:
+                    if o[6] > rail["deckTop"] and o[5] < rail["deckTop"] + 0.35 + ROOF_GAP + 1.9 and hit_box(x, z, rail["deckW"] / 2 + 1.6, o[1:5]):
+                        hits.add("屋根:" + o[0])
+                s += 0.5
         if hits:
             errors.append("高架 %s: ぶつかる物がある %s" % (rail["id"], sorted(hits)[:8]))
         for (x, z) in rail["pillars"]:
