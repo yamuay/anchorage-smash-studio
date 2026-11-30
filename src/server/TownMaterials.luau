@@ -9,6 +9,14 @@ local Config = require(Shared.Config)
 
 local TownMaterials = {}
 
+-- 材質だけを変える。すべり・はね方は変える前のまま（当たりのある自販機・バス停・木の幹もあるため・Codex PR #119 P2。
+-- GymProps の applyMaterial と同じ）
+local function setMaterial(part: BasePart, material: Enum.Material)
+	local physics = part.CustomPhysicalProperties or PhysicalProperties.new(part.Material)
+	part.Material = material
+	part.CustomPhysicalProperties = physics
+end
+
 -- model: FukuokaTown の Model。戻り値: 変えた部品の数
 function TownMaterials.apply(model: Instance): number
 	local LOOK = Config.FUKUOKA_TOWN.LOOK
@@ -22,10 +30,10 @@ function TownMaterials.apply(model: Instance): number
 		for _, d in ipairs(visual:GetDescendants()) do
 			if d:IsA("MeshPart") and not string.find(d.Name, "_Glass_") and not string.find(d.Name, "^Night_") then
 				if string.find(d.Name, "^Season_") then
-					d.Material = M.LEAVES -- けばのある木（季節の色は WorldClockService がかける）
+					setMaterial(d, M.LEAVES) -- けばのある木（季節の色は WorldClockService がかける）
 					n += 1
 				elseif d.TextureID ~= "" then
-					d.Material = M.PAINT -- つや消しの塗装（色は頂点カラー × 質感の画像）
+					setMaterial(d, M.PAINT) -- つや消しの塗装（色は頂点カラー × 質感の画像）
 					n += 1
 				end
 			end
@@ -36,7 +44,7 @@ function TownMaterials.apply(model: Instance): number
 	local ground = model:FindFirstChild("Ground")
 	local water = ground and ground:FindFirstChild("Water")
 	if water and water:IsA("BasePart") then
-		water.Material = M.WATER
+		setMaterial(water, M.WATER)
 		water.Reflectance = M.WATER_REFLECTANCE
 		n += 1
 	end
