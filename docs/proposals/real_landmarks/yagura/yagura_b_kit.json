@@ -1,0 +1,28 @@
+{
+ "yagura_b": {
+  "set": "station",
+  "triangles": 1084,
+  "min_studs": [
+   -6.758,
+   -9.643,
+   0.0
+  ],
+  "max_studs": [
+   6.758,
+   7.17,
+   4.72
+  ],
+  "bounds_studs": [
+   13.516,
+   16.813,
+   4.72
+  ],
+  "top_m": 17.18,
+  "uv_in_0_1": true,
+  "sha256": "0f411fcbe1225b24e20b7fd79710c80345cb3284bf8d368e532e66f4c92e045b",
+  "shells": 48,
+  "open_edges": 0,
+  "mixed_edges": 0,
+  "inside_out_shells": 0
+ }
+}
