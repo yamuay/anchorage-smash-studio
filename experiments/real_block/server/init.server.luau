@@ -1,5 +1,6 @@
 --!strict
 -- TOWN-018: Workspace の属性 RealBlockStage が "A" なら段階 A の「測る台」（床・縁石・箱・窓のくり返し）、"C" なら段階 C の約 50 m の通り（StageC）、
+-- "J" なら段階 J の、1/13 のビルを飛び回る街（StageJ）、
 -- ほかは段階 B（建物 1 棟・1 階の店・屋上のふち・歩道と車道・車）を組み立てる。当たりは、どちらも単純な箱だけ。
 -- 動くのは、属性 RealBlockTest = true で、次のどちらかのときだけ:
 --   (1) Studio で開いた、保存していないローカルのファイル（PlaceId = 0）
@@ -68,7 +69,7 @@ local assets = ReplicatedStorage:FindFirstChild("RealBlockAssets")
 
 local missing: { [string]: boolean } = {} -- 同じ部品の知らせは 1 回だけ
 
-local function put(name: string, cf: CFrame): boolean
+local function put(name: string, cf: CFrame, scale: number?): boolean
 	local template = assets and assets:FindFirstChild(name)
 	if not template or not template:IsA("MeshPart") then
 		if not missing[name] then
@@ -78,6 +79,10 @@ local function put(name: string, cf: CFrame): boolean
 		return false
 	end
 	local part = template:Clone()
+	if scale then -- 大きさを変えるときは、基準点も同じ割合で動かす
+		part.Size *= scale
+		part.PivotOffset = part.PivotOffset.Rotation + part.PivotOffset.Position * scale
+	end
 	part:PivotTo(cf)
 	part.Parent = visual
 	placed += 1
@@ -91,14 +96,14 @@ local function shape(name: string, size: Vector3, center: Vector3, color: Color3
 end
 
 -- 出る場所を作り、数と境界を書いて、Workspace に出す（どの段階でも最後に 1 回）
-local function finish(label: string, bounds: { min: Vector3, max: Vector3 })
+local function finish(label: string, bounds: { min: Vector3, max: Vector3 }, spawnCFrame: CFrame?)
 	-- 歩道に出る場所
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "RealBlockSpawn"
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Size = Vector3.new(6, 0.2, 6)
-	spawn.CFrame = CFrame.lookAt(Vector3.new(0, curb + 0.1, road / 2 + walk / 2), Vector3.new(0, curb + 0.1, 0))
+	spawn.CFrame = spawnCFrame or CFrame.lookAt(Vector3.new(0, curb + 0.1, road / 2 + walk / 2), Vector3.new(0, curb + 0.1, 0))
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.Parent = root
@@ -114,6 +119,13 @@ if Workspace:GetAttribute("RealBlockStage") == "C" then
 	local StageC = require(script:WaitForChild("StageC")) :: any
 	StageC.build({ spec = Spec, box = box, put = put, shape = shape, colliders = colliders })
 	finish("C", Spec.STAGE_C.BOUNDS)
+	return
+end
+
+if Workspace:GetAttribute("RealBlockStage") == "J" then
+	local StageJ = require(script:WaitForChild("StageJ")) :: any
+	local bounds, spawnCFrame = StageJ.build({ spec = Spec, box = box, put = put, shape = shape, colliders = colliders })
+	finish("J", bounds, spawnCFrame)
 	return
 end
 

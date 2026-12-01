@@ -3,6 +3,7 @@
 -- 試作の街（Workspace.RealTenjinBlock）ができたときだけ出る。サーバーが止まる place では、何も出ない。
 -- 数え方: 1 コマの時間を 0.1 ms ごとの箱に分けて数える（ならべかえをしないので、計測そのものが軽い）。
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 local Workspace = game:GetService("Workspace")
@@ -10,6 +11,12 @@ local Workspace = game:GetService("Workspace")
 local block = Workspace:WaitForChild("RealTenjinBlock", 60)
 if not block then
 	return
+end
+
+if Workspace:GetAttribute("RealBlockStage") == "J" then -- 1/13 の街だけ、今のゲームと同じ 3 段ジャンプを使う
+	local Spec = require(ReplicatedStorage:WaitForChild("RealBlock"):WaitForChild("RealBlockSpec")) :: any
+	local AirJump = require(script:WaitForChild("AirJump")) :: any
+	AirJump.init(Spec.AIR_JUMP)
 end
 
 local WARMUP = 30 -- 始めの 30 秒（読みこみ）は数えない。30 秒の境目をまたぐコマも数えず、その次のコマから時計を始める（Codex PR #131 P2）
