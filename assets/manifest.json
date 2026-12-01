@@ -1982,6 +1982,296 @@
       "roblox_asset_type": "Model",
       "sha256": "a3ee21652dd6db7077ee37f046465e7f661e181bf9592692f5ae359dda3b1537",
       "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな家（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_dazaifu.fbx",
+      "tri_count": 20968,
+      "mesh_count": 2,
+      "size_studs": [
+        447.84,
+        51.7,
+        203.48
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://87624431971225",
+      "roblox_asset_type": "Model",
+      "sha256": "d3c28edf8f6439f834444926a1cb91ef149076e634fa90df41a85630f989cced",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 21284）。画像: town_atlas（上げ済み）＋頂点カラー"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu-landmark",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_dazaifu_landmark.fbx",
+      "tri_count": 2054,
+      "mesh_count": 1,
+      "size_studs": [
+        39.4,
+        12.4,
+        46.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://136563088370459",
+      "roblox_asset_type": "Model",
+      "sha256": "f9a9d88c7ae1ef6520b7dae25e9e4a08070d32a61ff85ee7a00ff66795e197f1",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 2062）。画像: LandmarksV4（上げ済み・SurfaceAppearance）"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu-season",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_dazaifu_season.fbx",
+      "tri_count": 8064,
+      "mesh_count": 2,
+      "size_studs": [
+        135.54,
+        37.28,
+        69.84
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://93052795945499",
+      "roblox_asset_type": "Model",
+      "sha256": "944a8833eaf78a0d4b3eddf94f65b08286c45eccf950597180aafdadea43619f",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 8064）。画像: 画像なし（季節の色は WorldClockService が MeshPart.Color で付ける）"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu-breakables",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_dazaifu_breakables.fbx",
+      "tri_count": 1818,
+      "mesh_count": 14,
+      "size_studs": [
+        38.0,
+        9.65,
+        76.67
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://85033792650654",
+      "roblox_asset_type": "Model",
+      "sha256": "aaf89841e5b23b616b753e0be5cdf77debf0d340720d2e34a69a3a01ffa7ca58",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 2098）。画像: town_atlas（上げ済み）＋頂点カラー"
+    },
+    {
+      "id": "AST-TOWN-020-ohori",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_ohori.fbx",
+      "tri_count": 11728,
+      "mesh_count": 2,
+      "size_studs": [
+        82.29,
+        8.52,
+        71.15
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ohori_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://111873790352920",
+      "roblox_asset_type": "Model",
+      "sha256": "010b0c6cb1f638c5188fafa1c6751bb844b9cad79f3b9d9f5ebac9142fc52ca6",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の大濠の池。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 11728）。画像: town_atlas（上げ済み）＋頂点カラー"
+    },
+    {
+      "id": "AST-TOWN-020-ohori-season",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_ohori_season.fbx",
+      "tri_count": 576,
+      "mesh_count": 1,
+      "size_studs": [
+        3.5,
+        2.67,
+        3.32
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ohori_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://106675482733643",
+      "roblox_asset_type": "Model",
+      "sha256": "e64c2ea892e8141b356bc5b5064aa0071f0f6f7842caf4c6201f8902623568d3",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の大濠の池。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 576）。画像: 画像なし（季節の色は WorldClockService が MeshPart.Color で付ける）"
+    },
+    {
+      "id": "AST-TOWN-020-ohori-breakables",
+      "feature_id": "TOWN-020",
+      "path": "meshes/town13/town13_ohori_breakables.fbx",
+      "tri_count": 1090,
+      "mesh_count": 17,
+      "size_studs": [
+        84.2,
+        5.3,
+        89.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ohori_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://72168900569151",
+      "roblox_asset_type": "Model",
+      "sha256": "18b310f2fc64661ce1c3676b4bd4abd87c9108d313d4e982130d5d4332f4945f",
+      "notes": "2026-12-01 アップロード（PR #176・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の大濠の池。基準点 = 街の基準点（目印 Origin_Marker）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。三角形は FBX から数え直した数（目印の 12 はのぞく。PR の表は 1124）。画像: town_atlas（上げ済み）＋頂点カラー"
+    },
+    {
+      "id": "AST-TOWN-021-shrine",
+      "feature_id": "TOWN-021",
+      "path": "meshes/town13/t13h_shrine.fbx",
+      "tri_count": 444,
+      "mesh_count": 1,
+      "size_studs": [
+        13.0,
+        8.639,
+        17.23
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://88049401935097",
+      "roblox_asset_type": "Model",
+      "sha256": "74acb4278d2fc9b8191726f977d1829a1248cfe747c0127496c4d1ee6028eca6",
+      "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町のお祭りの神社。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-021-torii-big",
+      "feature_id": "TOWN-021",
+      "path": "meshes/town13/t13h_torii_big.fbx",
+      "tri_count": 276,
+      "mesh_count": 1,
+      "size_studs": [
+        13.512,
+        7.81,
+        0.824
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://102844094583668",
+      "roblox_asset_type": "Model",
+      "sha256": "46f2495c8dd55e8abc98e11c25613b82d0b32b1fdba59ccb66414d9843882cdf",
+      "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町の大きな鳥居。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-021-torii-gate",
+      "feature_id": "TOWN-021",
+      "path": "meshes/town13/t13h_torii_gate.fbx",
+      "tri_count": 276,
+      "mesh_count": 1,
+      "size_studs": [
+        8.656,
+        7.14,
+        0.754
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://123637260506568",
+      "roblox_asset_type": "Model",
+      "sha256": "8c148640ece4a5a42999c23135846e5797a2c316340556612ded8820f62f979b",
+      "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町の北の門の鳥居。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-021-arcade",
+      "feature_id": "TOWN-021",
+      "path": "meshes/town13/t13h_arcade.fbx",
+      "tri_count": 608,
+      "mesh_count": 1,
+      "size_studs": [
+        29.6,
+        7.1,
+        15.0
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://135131205904539",
+      "roblox_asset_type": "Model",
+      "sha256": "fcf369206c99ca4c6d8a2391a2dee29874c21738552306d40401fc9dcd214de0",
+      "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町の商店街のアーケード。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-021-machiya-a",
+      "feature_id": "TOWN-021",
+      "path": "meshes/town13/t13h_machiya_a.fbx",
+      "tri_count": 100,
+      "mesh_count": 2,
+      "size_studs": [
+        8.8,
+        5.6,
+        9.15
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://94257927007050",
+      "roblox_asset_type": "Model",
+      "sha256": "32ae6193bfefcacf0dbfa24cb68a558a1f86208788a9c1a6802238d514238071",
+      "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町の町家（低い）。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）・夜の窓（Night_t13h_machiya_a）は画像なし"
+    },
+    {
+      "id": "AST-TOWN-021-machiya-b",
+      "feature_id": "TOWN-021",
+      "path": "meshes/town13/t13h_machiya_b.fbx",
+      "tri_count": 100,
+      "mesh_count": 2,
+      "size_studs": [
+        8.8,
+        6.4,
+        9.15
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://125733395020932",
+      "roblox_asset_type": "Model",
+      "sha256": "4ffde56b48f6caf6bd4be71cb7c947556456f97dffcd2768e41f6dbc03c8f894",
+      "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町の町家（高い）。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）・夜の窓（Night_t13h_machiya_b）は画像なし"
     }
   ],
   "studio_models": [
