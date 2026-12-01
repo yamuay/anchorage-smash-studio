@@ -98,6 +98,24 @@ local function put(library: Instance?, kit: string, id: string, base: CFrame, pa
 	return true
 end
 
+-- 夜の窓（Night_<kit>）を、建物と同じ場所に置く。昼は見えない（夕方と夜に WorldClockService が光らせる）。
+-- 部品が無い種類（家など）は何もしない。名前 Night_Brk_<id> で、TownSmashService が建物といっしょに消す
+local function putNight(library: Instance?, kit: string, id: string, base: CFrame, parent: Instance)
+	local template = library and library:FindFirstChild("Night_" .. kit)
+	if not (template and template:IsA("BasePart")) then
+		return
+	end
+	local part = template:Clone()
+	part.Name = "Night_Brk_" .. id
+	part:SetAttribute("TownId", id)
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.CastShadow = false
+	part.Transparency = 1
+	part:PivotTo(base)
+	part.Parent = parent
+end
+
 -- 道の面・横の道・大通りの線と横断歩道（どれも見た目だけの薄い板）
 local function buildRoads(K, parent: Instance)
 	local flat = { collide = false, keep = true, mat = Enum.Material.Asphalt }
@@ -183,6 +201,9 @@ function Town13.build(K, model: Instance)
 	local function single(f, color: Color3): boolean
 		local base = CFrame.new(K.w(f.x, 0, f.z)) * CFrame.Angles(0, math.rad(f.turn), 0)
 		local shown = put(library, f.kit, f.id, base, visual)
+		if shown then
+			putNight(library, f.kit, f.id, base, visual)
+		end
 		-- 当たりは、屋上の面までの箱 1 つ（屋上のふちの低い壁・機械・ひさし・看板は見た目だけ。三角屋根は、屋根の半分の高さまで）
 		local r = f.rect
 		local size = Vector3.new(r[2] - r[1], f.top, r[4] - r[3])
