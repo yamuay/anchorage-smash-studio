@@ -104,7 +104,7 @@ def market():
 
 # ---- 作り直した部品（real_tower_kit.py・real_dome_kit.py・real_station_kit.py）。m で書き、最後に 1/13 の studs にする。x・z は Blender の x・y ----
 KIT = (1 / 13) / 0.28
-KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx", "porttower_b": "porttower_b.fbx"}
+KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx", "porttower_b": "porttower_b.fbx", "one_b": "one_b.fbx"}
 
 
 def to_studs(shapes):
@@ -159,6 +159,13 @@ def dome_b():
     for s in (-1, 1):
         out += [box(s * 17.6 - 0.7, s * 17.6 + 0.7, 0, 9, -132, -120), box(s * 17.6 - 0.7, s * 17.6 + 0.7, 0, 4.6, -143.7, -131.9)]
     return out
+
+
+def one_b():
+    """作り直した天神の大きなビル。格子は、太い柱の面まで（0.85 m）。ロビーの白い柱・入口・緑には、当たりを作らない"""
+    return [box(-50, 50, 0, 10.4, 0, 70), box(-50.85, 50.85, 10.4, 27.2, -0.85, 70.85), box(-48.4, 48.4, 27.2, 38.8, 7, 68.4),
+            box(-50.85, 50.85, 38.8, 84.3, -0.85, 70.85), box(-45.5, 45.5, 84.3, 92, 4.5, 65.5), box(-51.6, 51.6, 92, 92.9, -1.6, 71.6),
+            box(-24, 24, 92.8, 97, 20, 50)]
 
 
 def porttower_b():
@@ -219,6 +226,7 @@ SHAPES = {
     "dome_b": to_studs(dome_b()),
     "station_b": to_studs(station_b()),
     "porttower_b": to_studs(porttower_b()),
+    "one_b": to_studs(one_b()),
 }
 PARTS = {"porttower": ["tower"], "one": ["tl_OneBldg"], "twin": ["tl_DaimyoGC_A", "tl_DaimyoGC_B"], "canal": ["canal1", "canal2", "canal3", "canal4"]}
 
