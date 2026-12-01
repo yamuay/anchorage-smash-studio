@@ -2272,6 +2272,28 @@
       "roblox_asset_type": "Model",
       "sha256": "4ffde56b48f6caf6bd4be71cb7c947556456f97dffcd2768e41f6dbc03c8f894",
       "notes": "2026-12-01 アップロード（PR #180・オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。新しい街の博多の町の町家（高い）。基準点 = 足もとのまん中・正面 = -Y。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: hakata（新しい画像なし）・夜の窓（Night_t13h_machiya_b）は画像なし"
+    },
+    {
+      "id": "AST-TOWN-023-night",
+      "feature_id": "TOWN-023",
+      "path": "../docs/proposals/town13_night/town13_night.fbx",
+      "tri_count": 1124,
+      "mesh_count": 10,
+      "size_studs": [
+        11.158,
+        12.984,
+        7.202
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_night_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://117395710616374",
+      "roblox_asset_type": "Model",
+      "sha256": "49743239597d1c535a4467e0915d5a19f78bef5b1d872fc44657323984a3c99f",
+      "notes": "2026-12-02 アップロード（PR #175・オーナー「studioアップロードは承認する」20:02 JST と、許可フォルダの「追加しました」0:05 JST・審査 Approved）。新しい街の間のビル（lite_a〜j）の夜の窓の板 10 個。どれも外向きの開いた板・画像なし。大きさは 10 個全部を重ねた外わく。基準点 = lite_* と同じ底のまん中。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。FBX は上げたときの場所（docs/proposals/town13_night）のまま"
     }
   ],
   "studio_models": [

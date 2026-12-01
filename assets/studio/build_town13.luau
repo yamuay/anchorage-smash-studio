@@ -60,6 +60,17 @@ local MODULES = {
 	t13h_machiya_b = { model = 125733395020932, set = "hakata", mesh = "t13h_machiya_b", min = Vector3.new(-4.4, -4.75, 0), max = Vector3.new(4.4, 4.4, 6.4) },
 	Night_t13h_machiya_a = { model = 94257927007050, plain = true, mesh = "Night_t13h_machiya_a", min = Vector3.new(-1.6, -4.07, 2.5), max = Vector3.new(1.6, -4, 3.3) },
 	Night_t13h_machiya_b = { model = 125733395020932, plain = true, mesh = "Night_t13h_machiya_b", min = Vector3.new(-1.6, -4.07, 3.3), max = Vector3.new(1.6, -4, 4.1) },
+	-- 間のビルの夜の窓（TOWN-023・docs/proposals/town13_night）。1 つの FBX に 10 個。lite_* と同じ基準点
+	Night_lite_a = { model = 117395710616374, plain = true, mesh = "Night_lite_a", min = Vector3.new(-2.721, -3.601, 0.173), max = Vector3.new(2.721, 3.601, 3.816) },
+	Night_lite_b = { model = 117395710616374, plain = true, mesh = "Night_lite_b", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 5.684) },
+	Night_lite_c = { model = 117395710616374, plain = true, mesh = "Night_lite_c", min = Vector3.new(-2.721, -3.601, 0.173), max = Vector3.new(2.721, 3.601, 7.552) },
+	Night_lite_d = { model = 117395710616374, plain = true, mesh = "Night_lite_d", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 9.42) },
+	Night_lite_e = { model = 117395710616374, plain = true, mesh = "Night_lite_e", min = Vector3.new(-4.864, -3.601, 0.173), max = Vector3.new(4.864, 3.601, 4.75) },
+	Night_lite_f = { model = 117395710616374, plain = true, mesh = "Night_lite_f", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 6.618) },
+	Night_lite_g = { model = 117395710616374, plain = true, mesh = "Night_lite_g", min = Vector3.new(-3.436, -3.601, 0.173), max = Vector3.new(3.436, 3.601, 13.157) },
+	Night_lite_h = { model = 117395710616374, plain = true, mesh = "Night_lite_h", min = Vector3.new(-4.15, -3.601, 0.173), max = Vector3.new(4.15, 3.601, 5.684) },
+	Night_lite_i = { model = 117395710616374, plain = true, mesh = "Night_lite_i", min = Vector3.new(-5.579, -3.601, 0.173), max = Vector3.new(5.579, 3.601, 7.552) },
+	Night_lite_j = { model = 117395710616374, plain = true, mesh = "Night_lite_j", min = Vector3.new(-3, -3.601, 0.173), max = Vector3.new(3.436, 3.601, 3.816) },
 }
 
 -- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = "atlas"（頂点カラー × 質感の画像）・
