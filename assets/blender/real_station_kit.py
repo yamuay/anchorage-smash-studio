@@ -2,7 +2,7 @@
 
 使い方（街の .blend は使わない・保存しない・アップロードしない）:
     blender --background --factory-startup --python assets/blender/real_station_kit.py -- <出力フォルダ> [size]
-出力: station_b.fbx・car_b.fbx・one_b.fbx・station_color/_normal/_roughness/_metalness.png・station_kit.json・preview_*.png。size = 0 なら形だけを調べる。
+出力: station_b.fbx・car_b.fbx・one_b.fbx・bus_b.fbx・station_color/_normal/_roughness/_metalness.png・station_kit.json・preview_*.png。size = 0 なら形だけを調べる。
 
 数字のもと（Wikipedia 日本語版「JR博多シティ」・2026-12-01 に読んだ。文章だけ）:
 - 高さ約 60 m・軒の高さ 53.8 m・地上 10 階と塔屋 1 階・南北の長さ 約 240 m
@@ -15,6 +15,8 @@
 向き: 正面（博多口・西）= -Y、南 = +X、東（線路）= +Y。今の街の座標は左右が反対（plateau_town.py）だが、この部品は実物と同じ向き
 軽い車 car_b: 長さ 4.0・はば 1.68（ミラーをのぞく）・高さ 1.48 m の、会社のない形（正面 +X）。1 台 5,112 三角形の car_a のかわり。
   画像を駅と同じ組にして、組の数をふやさない
+軽いバス bus_b: 長さ 10.5・はば 2.5・高さ 3.05 m の、会社のない形（白と赤だけ・正面 +X・乗り口は左がわ = +Y）。1 台 2,544 三角形の bus_a のかわり。
+  画像を駅と同じ組にするので、段階 J では、バスだけの画像の組（bus）がいらなくなる
 天神の大きなビル one_b（2026-12-01 に、公式サイトの「About」・スカイロビーのページと、Wikipedia 日本語版を読んだ。文章だけ）:
 - 高さ約 97 m・幅約 100 m・奥行約 70 m・地上 19 階と塔屋 1 階（公式）・1〜5 階は店、6〜7 階はスカイロビー、8〜17 階はオフィス、18〜19 階はホテル
 - 外の壁は、日本の格子をもとにした格子のわくと、金属のような材料（公式。色は書かれていない）・6 階に緑のあるテラス
@@ -324,6 +326,49 @@ def make_car():
     return m.done()
 
 
+BUS_L, BUS_W = 5.25, 1.25  # 長さとはばの半分
+
+
+def make_bus():
+    """軽いバス。窓は 1 枚の暗いガラスの帯に、白い柱を通す。ホイールは、車の横の絵の、タイヤの所をはる"""
+    m = Mesh("bus_b")
+    pane = [(0.05, 0.06), (0.17, 0.06), (0.17, 0.2), (0.05, 0.2)]  # ガラスの絵の、1 枚の中だけ（白いわくを入れない）
+
+    def solid_box(x0, x1, y0, y1, z0, z1, cell, uv=None):
+        m.cache = {}
+        c = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
+        for f in ((0, 1, 5, 4), (1, 3, 7, 5), (3, 2, 6, 7), (2, 0, 4, 6), (4, 5, 7, 6), (2, 3, 1, 0)):
+            m.poly([c[k] for k in f], cell, uv or m.QUAD)
+
+    solid_box(-BUS_L, BUS_L, -BUS_W, BUS_W, 0.38, 1.02, "ledge")
+    solid_box(-BUS_L - 0.03, BUS_L + 0.03, -BUS_W - 0.03, BUS_W + 0.03, 1.0, 1.28, "red")
+    solid_box(-BUS_L + 0.04, BUS_L - 0.04, -BUS_W + 0.05, BUS_W - 0.05, 1.26, 2.46, "glass", pane)
+    solid_box(-BUS_L, BUS_L, -BUS_W, BUS_W, 2.44, 2.86, "ledge")
+    solid_box(-2.6, 0.8, -0.8, 0.8, 2.84, 3.05, "ledge")
+    for x in (-5.0, -3.5, -2.0, -0.5, 1.0, 2.5, 4.0):  # 窓の間の柱（左右まで 1 本で通す）
+        solid_box(x - 0.09, x + 0.09, -BUS_W + 0.01, BUS_W - 0.01, 1.27, 2.45, "ledge")
+    solid_box(BUS_L - 0.1, BUS_L + 0.03, -0.85, 0.85, 2.52, 2.78, "tyre")  # 前の、何も書いていない板
+    solid_box(-BUS_L - 0.06, BUS_L + 0.06, -BUS_W + 0.1, BUS_W - 0.1, 0.3, 0.52, "fin")
+    for y in (-0.95, 0.95):
+        solid_box(-BUS_L - 0.04, -BUS_L + 0.05, y - 0.16, y + 0.16, 0.66, 0.92, "red")
+        solid_box(BUS_L - 0.05, BUS_L + 0.04, y - 0.2, y + 0.2, 0.62, 0.8, "fin")
+    for x0, x1 in ((4.2, 5.0), (-0.3, 0.8)):  # 左がわの乗り口
+        solid_box(x0, x1, BUS_W - 0.1, BUS_W + 0.05, 0.5, 2.4, "glass", pane)
+    for x in (-3.1, 3.2):
+        for y0, y1 in ((-BUS_W - 0.02, -0.9), (0.9, BUS_W + 0.02)):
+            m.cache = {}
+            r, n = 0.48, 10
+            ring = [(x + r * math.cos(2 * math.pi * k / n), r + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+            uv = [(0.5 + (-1.24 + (u - x) / r * 0.31) / CAR_L, (0.31 + (v - r) / r * 0.31) / CAR_H) for u, v in ring]
+            a, b = [(u, y0, v) for u, v in ring], [(u, y1, v) for u, v in ring]
+            m.poly(a, "carside", uv)
+            m.poly(list(reversed(b)), "carside", list(reversed(uv)))
+            for k in range(n):
+                j = (k + 1) % n
+                m.poly([a[j], a[k], b[k], b[j]], "tyre", m.QUAD)
+    return m.done()
+
+
 ONE_W, ONE_D, ONE_TOP = 50.0, 70.0, 97.0
 ONE_LOW, ONE_LOBBY, ONE_OFFICE, ONE_HOTEL = 27.0, 39.0, 84.0, 92.0
 
@@ -422,6 +467,10 @@ car = make_car()
 car_solid = check_solid(car)
 car.data.calc_loop_triangles()
 print("CAR TRI", len(car.data.loop_triangles))
+bus = make_bus()
+bus_solid = check_solid(bus)
+bus.data.calc_loop_triangles()
+print("BUS TRI", len(bus.data.loop_triangles))
 one = make_one()
 one_solid = check_solid(one)
 one.data.calc_loop_triangles()
@@ -656,7 +705,7 @@ nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
 
 # ---- 書き出し（1/13 の studs・基準点 = 正面の壁のまん中の下・正面 -Y・南 +X） ----
 report = {}
-for ob, facts, extra in ((station, solid, {"eave_studs": round(EAVE * K, 3), "clock_studs": round(2 * CLOCK_R * K, 3)}), (car, car_solid, {}), (one, one_solid, {})):
+for ob, facts, extra in ((station, solid, {"eave_studs": round(EAVE * K, 3), "clock_studs": round(2 * CLOCK_R * K, 3)}), (car, car_solid, {}), (one, one_solid, {}), (bus, bus_solid, {})):
     me = ob.data
     me.materials.append(pbr)
     me.transform(Matrix.Scale(K, 4))
@@ -700,6 +749,10 @@ def kid(x, y, z):
 
 block(-150, 250, -150, 150, -1, 0, (150, 152, 150))
 car.location = (2.6, -7.2, 0.0)
+bus.location = (16.0, -7.4, 0.0)
+bus2 = bus.copy()  # 反対がわを見せる 1 台。絵のためだけ
+bus2.location, bus2.rotation_euler = (19.0, -9.4, 0.0), (0, 0, math.radians(165))
+scene.collection.objects.link(bus2)
 one.location = (100, 0, 0)  # 絵のためだけ（書き出した後に置く）
 twin = car.copy()  # 同じ車をもう 1 台（うしろ向き）。絵のためだけ
 twin.location, twin.rotation_euler = (4.4, -8.4, 0.0), (0, 0, math.radians(200))
@@ -738,6 +791,8 @@ for fn, loc, look, fov in (
     ("preview_one.png", (126, -44, 24), (99, 4, 12), 56),
     ("preview_one_street.png", (84, -15, 4.5), (100, 0, 9), 72),
     ("preview_one_lobby.png", (110, -16, 13), (102, 0, 9.5), 52),
+    ("preview_bus.png", (20.2, -12.6, 2.2), (17.6, -8.2, 0.3), 56),
+    ("preview_bus_street.png", (12.6, -11.4, 1.8), (17.0, -7.9, 0.3), 56),
     ("preview_back.png", (58, 66, 30), (6, 14, 6), 56),
 ):
     cam.angle = math.radians(fov)
