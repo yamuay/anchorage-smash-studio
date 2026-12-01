@@ -3,7 +3,8 @@
 計画: [docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md](../../docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md)
 
 - ここのコードは **`default.project.json` に入っていない**。今のゲーム（place 99163873058291）には入らない
-- 動くのは、`RunService:IsStudio()` **と** Workspace の属性 `RealBlockTest = true` の両方がそろったときだけ
+- 動くのは、Workspace の属性 `RealBlockTest = true` で、**(1)** Studio で開いた PlaceId 0 のローカルのファイル、または **(2)** オーナーが認めた非公開の実機テスト用の place（その番号を属性 `RealBlockPhonePlaceId` に書く・**Git には書かない**）のときだけ。今のゲームの place では、必ず止まる（計画の 16 章）
+- `client/` は、その place で重さを画面に出す（保存も送信もしない）。体験を作る・公開のボタンを押すのは、OK のあとにオーナーがする
 - 今の街のモジュール・属性（`Town*`・`Hall*`・`Traffic*`）・保存・Remote は使わない
 
 - 2026-12-01 に、試作のファイルを開いただけで Rojo のプラグインが今のゲームのサーバー（ポート 34872）へ自動でつながり、**ゲームのコードがこの place に入った**（Play はしていない・`src/` は変わっていない）。次の 3 つで防ぐ:

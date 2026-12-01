@@ -251,4 +251,29 @@ draw call・三角形・メモリ・fps は、条件を 1 つずつ変えて比�
 - 車道の部品のつなぎ目に、うすい線が見える（原因は調べていない）。
 - 店の中は平らな絵・どの間口も同じ品物・建物のわきは箱だけ・車の座席は四角い影。
 
-**見た目の合格は、オーナーが画像を見て決める。** 段階 C へ進むには、その答えと、スマホの実機で 4 章の目標に入ることの両方が要る。
+**見た目: 合格。** 画像を見たオーナーの答え（2026-12-01 11:41 JST）は「実物らしいと感じるので、これで進めてください」。段階 C へ進むには、スマホの実機で 4 章の目標に入ることも要る（16 章）。
+
+## 16. スマホの実機の準備（2026-12-01・体験はまだ作っていない）
+
+**調べたこと（Roblox の公式の文書）**
+- [公開のページ](https://create.roblox.com/docs/production/publishing/publish-experiences-and-places): 新しい体験は最初は **Private**。Private で遊べるのは持ち主と **Edit** の権限がある人だけ（Audience の説明）。同じページの始めの文には Playtest の権限の人も入れるとあり、書き方がそろっていないので、**Edit や Playtest の権限をほかの人に付けない**。Limited は Public と同じ条件が要るので使わない
+- [実機のページ](https://create.roblox.com/docs/performance-optimization/test-on-hardware): エミュレーターはメモリの確認には正確でない。実機で 10〜15 分続けて遊び、fps が下がり続けないかを見る。MicroProfiler と Developer Console は実機でも使える
+
+**手順（オーナーの「実機テスト OK」をもらってから）**
+1. 体験を作る・公開のボタンを押すのは、オーナー（「Publish to Roblox」で、**新しい体験**を作る。今のゲームに上書きしない）。Claude は手順を送る
+2. オーナーが、Creator Dashboard で Audience が **Private** かを確かめる
+3. その place の番号を、place の中の属性 `RealBlockPhonePlaceId` に書く（**まだ公開していない番号なので、Git・PR・Grok には書かない**）。オーナーが同じ体験にもう一度 Publish する
+4. オーナーが、スマホの Roblox アプリで 10〜15 分歩き、画面の数を写真で送る
+5. 終わったあと、体験をどうするかをオーナーに聞く
+
+**用意したもの**
+- `experiments/real_block/server/`: 属性 `RealBlockTest` が true で、(1) Studio で開いた PlaceId 0 のファイル、または (2) `RealBlockPhonePlaceId` と PlaceId が同じ place のときだけ動く。今のゲームの place（99163873058291）は、番号が書いてあっても断る。ゲームのコードがあるときも、前と同じように止まる
+- `experiments/real_block/client/`: p95・前の 1 分の p95・平均 fps・いちばん長いコマ・メモリ・1 分ごとの fps を画面に出す。始めの 30 秒は数えない。保存も送信もしない。コマの時間は 0.5 ms ごとの箱で数えるので、p95 は本当の値より最大 0.5 ms 大きく出る（200 ms より長いコマは、最後の箱に入れる）
+
+| 確認（PC の Studio・試作の place） | 結果 |
+|---|---|
+| 重さの表示（A06 の画面・705 × 338） | PASS（読めて、動くボタンと重ならない。**数は PC のものなので、実機の合格には使わない**） |
+| 動く place の判定（判定だけを取り出し、9 通り） | PASS |
+| 試験スイッチを切った Play | PASS（65 秒待っても、街も表示も出ない） |
+| 読みこみ（8 部品の大きさ） | PASS |
+| 本物の別の place での判定・実機での計測・15 分の計測・iPhone 16 の表示 | NOT RUN |
