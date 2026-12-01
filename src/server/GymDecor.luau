@@ -369,13 +369,14 @@ local function buildReception(ctx, folder)
 		deco(folder, "Globe_" .. i, Vector3.new(d, d, d), CFrame.new(ctx.pos(x, g.h, g.y)), Color3.fromRGB(255, 244, 220), Enum.Material.Neon, Enum.PartType.Ball)
 	end
 	local w = R.greenWall
-	local width, height = w.x1 - w.x0, w.h1 - w.h0
-	deco(folder, "GreenWall", Vector3.new(width, height, 0.05) / MPS, CFrame.new(ctx.pos((w.x0 + w.x1) / 2, (w.h0 + w.h1) / 2, w.y - 0.025)), Color3.fromRGB(58, 104, 62), Enum.Material.Fabric)
+	local width, height = w.y1 - w.y0, w.h1 - w.h0
+	deco(folder, "GreenWall", Vector3.new(0.05, height, width) / MPS, CFrame.new(ctx.pos(w.x - 0.025, (w.h0 + w.h1) / 2, (w.y0 + w.y1) / 2)), Color3.fromRGB(58, 104, 62), Enum.Material.Fabric)
 	for i = 0, 9 do
 		local col, row = i % 5, math.floor(i / 5)
 		local d = (0.24 + (i % 3) * 0.03) / MPS
-		local pos = ctx.pos(w.x0 + width * (col + 0.5) / 5, w.h0 + height * (row + 0.5) / 2, w.y - 0.05)
-		deco(folder, "GreenWall_Leaf_" .. i, Vector3.new(d, d, d * 0.6), CFrame.new(pos), Color3.fromRGB(66 + (i % 3) * 14, 124 + (i % 2) * 16, 70), Enum.Material.Fabric)
+		-- 葉は壁にそってうすく（0.02m）。厚いと、となりの看板の文字にかかる
+		local pos = ctx.pos(w.x - 0.06, w.h0 + height * (row + 0.5) / 2, w.y0 + width * (col + 0.5) / 5)
+		deco(folder, "GreenWall_Leaf_" .. i, Vector3.new(0.02 / MPS, d, d), CFrame.new(pos), Color3.fromRGB(66 + (i % 3) * 14, 124 + (i % 2) * 16, 70), Enum.Material.Fabric)
 	end
 end
 
