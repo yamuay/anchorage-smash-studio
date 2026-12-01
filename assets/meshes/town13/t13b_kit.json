@@ -1,0 +1,294 @@
+{
+ "_comment": "TOWN-027 百道の浜（town13_beach_kit.py が書く）。1 つの FBX = 1 つのメッシュ。基準点 = Blender の原点 = base（街の座標・高さ 0）。min_studs / max_studs = 基準点から見た外わく（Blender の向き: X = 街の x・Y = 街の z・Z = 高さ）。set = station（上げ済み）",
+ "parts": {
+  "t13b_seahouse": {
+   "base_town_xz": [
+    166.0,
+    -7.4
+   ],
+   "triangles": 230,
+   "min_studs": [
+    -3.8,
+    -2.4,
+    0.45
+   ],
+   "max_studs": [
+    3.8,
+    3.36,
+    6.7
+   ],
+   "bounds_studs": [
+    7.6,
+    5.76,
+    6.25
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 20332,
+   "sha256": "e43c9fed6f321098ba5e0851f77f0e23491f4536de48737ce2bbb42f3839d7eb",
+   "solid": {
+    "shells": 19,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_deck": {
+   "base_town_xz": [
+    166.0,
+    -4.6
+   ],
+   "triangles": 468,
+   "min_studs": [
+    -8.049,
+    -5.849,
+    -2.2
+   ],
+   "max_studs": [
+    8.049,
+    5.8,
+    1.42
+   ],
+   "bounds_studs": [
+    16.098,
+    11.649,
+    3.62
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 23484,
+   "sha256": "c373a89624c2000c46f7fa97129bbb61a996c08c0e73a8ac82d80b6d9dea8773",
+   "solid": {
+    "shells": 37,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_boardwalk": {
+   "base_town_xz": [
+    136.0,
+    12.7
+   ],
+   "triangles": 108,
+   "min_studs": [
+    -52.0,
+    -1.3,
+    -0.1
+   ],
+   "max_studs": [
+    52.0,
+    1.3,
+    0.12
+   ],
+   "bounds_studs": [
+    104.0,
+    2.6,
+    0.22
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 17500,
+   "sha256": "e6ac5ac3b9ba52ae9e9e2596f2caa22c0e09348f6487c36b28a64814733302d3",
+   "solid": {
+    "shells": 1,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_lounger": {
+   "base_town_xz": [
+    0.0,
+    0.0
+   ],
+   "triangles": 94,
+   "min_studs": [
+    -0.75,
+    -1.299,
+    0.07
+   ],
+   "max_studs": [
+    2.25,
+    1.299,
+    2.85
+   ],
+   "bounds_studs": [
+    3.0,
+    2.598,
+    2.78
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 18268,
+   "sha256": "426cd8493d16a37b00f16bcda62e7fdd63e29b488f44ed1d4278bb226af87f51",
+   "solid": {
+    "shells": 7,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_palm_55": {
+   "base_town_xz": [
+    0.0,
+    0.0
+   ],
+   "triangles": 84,
+   "min_studs": [
+    -2.4,
+    -2.198,
+    -0.05
+   ],
+   "max_studs": [
+    3.0,
+    2.478,
+    6.3
+   ],
+   "bounds_studs": [
+    5.4,
+    4.676,
+    6.35
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 20860,
+   "sha256": "dda7078802f111c830325205bbd8688deaaaef7f1d8b35c18ed0af738f01ff84",
+   "solid": {
+    "shells": 3,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_palm_61": {
+   "base_town_xz": [
+    0.0,
+    0.0
+   ],
+   "triangles": 84,
+   "min_studs": [
+    -2.4,
+    -2.198,
+    -0.05
+   ],
+   "max_studs": [
+    3.0,
+    2.478,
+    6.9
+   ],
+   "bounds_studs": [
+    5.4,
+    4.676,
+    6.95
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 20876,
+   "sha256": "983a42f4ed6567b9aa7b17430933f1ed3ae4124634a1402c7fbcbe4919772de5",
+   "solid": {
+    "shells": 3,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_palm_67": {
+   "base_town_xz": [
+    0.0,
+    0.0
+   ],
+   "triangles": 84,
+   "min_studs": [
+    -2.4,
+    -2.198,
+    -0.05
+   ],
+   "max_studs": [
+    3.0,
+    2.478,
+    7.5
+   ],
+   "bounds_studs": [
+    5.4,
+    4.676,
+    7.55
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 20876,
+   "sha256": "903bd4ace15d2bfefae4c7b5d65c28320244cfda4517dbabddb108fe29071dbd",
+   "solid": {
+    "shells": 3,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_torii": {
+   "base_town_xz": [
+    0.0,
+    0.0
+   ],
+   "triangles": 132,
+   "min_studs": [
+    -0.438,
+    -3.55,
+    0.0
+   ],
+   "max_studs": [
+    0.438,
+    3.55,
+    6.86
+   ],
+   "bounds_studs": [
+    0.876,
+    7.1,
+    6.86
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 19756,
+   "sha256": "0771c6e3410622b9c449905b15df5d4d787fe61b5b29b3964d7720092d030993",
+   "solid": {
+    "shells": 7,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13b_stand": {
+   "base_town_xz": [
+    0.0,
+    0.0
+   ],
+   "triangles": 152,
+   "min_studs": [
+    -1.8,
+    -1.712,
+    0.0
+   ],
+   "max_studs": [
+    1.8,
+    1.712,
+    0.26
+   ],
+   "bounds_studs": [
+    3.6,
+    3.424,
+    0.26
+   ],
+   "set": "station",
+   "uv_in_0_1": true,
+   "bytes": 20652,
+   "sha256": "99a6fd71c846bf92f5abcb156f368808e2652a8dff40bf5d7f898183faee5587",
+   "solid": {
+    "shells": 3,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  }
+ },
+ "placed_tris": 1980
+}

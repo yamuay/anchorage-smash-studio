@@ -8,6 +8,9 @@
 -- 呼ぶのは TOWN-019 の組み立て（Town13.luau）で、Town13Layout.ENABLED が true のときだけ。false のときは何も作らない＝今の街のまま。
 -- 見た目: ReplicatedStorage.Assets.Town13 に Town13Ohori・Town13OhoriSeason・Town13OhoriBreakables の 3 つの Model
 --   （assets/blender/town13_ohori_kit.py の FBX。基準点 = 街の基準点）がそろっていれば置いて、ここの部品は当たりだけにする。
+-- TOWN-027（v2・docs/proposals/town13_ohori_v2）: FBX を作り直した（名前・基準点・当たりは同じ）。画像は頂点カラー × town_atlas から、
+--   上げてある組の SurfaceAppearance に変わる（Town13Ohori = station・Town13OhoriBreakables = lite・Season は今と同じ画像なし）。
+--   家は三角屋根から、当たりの箱と同じ高さの平らな屋上の低いマンションになった（見た目を当たりに合わせた）。桟橋もメッシュに入った。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -166,10 +169,12 @@ local function pond(K, parent)
 	end
 	-- ボートの桟橋（北の岸から池へ。上を歩ける）
 	local pierWood = rgb(168, 128, 92)
-	K.box(parent, "Pier_Deck", 148.5, 151.5, -0.3, 0.05, 121, 128.5, pierWood, { keep = true, mat = Enum.Material.WoodPlanks })
+	-- TOWN-027: メッシュ（town13_ohori.fbx v2）に桟橋が入ったので、メッシュがあるときは当たりだけ（見えない板）にする。無いときは今と同じ
+	local pierKeep = not K.meshMode
+	K.box(parent, "Pier_Deck", 148.5, 151.5, -0.3, 0.05, 121, 128.5, pierWood, { keep = pierKeep, mat = Enum.Material.WoodPlanks })
 	for _, z in ipairs({ 121.4, 124.4, 127.4 }) do
 		for _, x in ipairs({ 148.7, 151.3 }) do
-			K.cyl(parent, "Pier_Post", x, z, -2.2, 0.7, 0.3, rgb(120, 90, 64), { collide = false, keep = true })
+			K.cyl(parent, "Pier_Post", x, z, -2.2, 0.7, 0.3, rgb(120, 90, 64), { collide = false, keep = pierKeep })
 		end
 	end
 	for _, p in ipairs({ { 100, 68 }, { 116, 67 }, { 148, 67 }, { 164, 68 }, { 172, 84 }, { 172, 116 }, { 160, 133 }, { 142, 134 }, { 120, 134 }, { 102, 133 } }) do

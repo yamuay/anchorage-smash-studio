@@ -9,6 +9,7 @@
 --   ・座標は「街の座標」（TownKit・Town13Layout と同じ）: x = 扉を出て右が＋（西）・z = 扉から前へが＋（南）・y = 高さ。
 --   ・地区の四角はサーバーだけが使う（このファイルは src/server。どの地区がどの技かは今までどおり TownDistricts だけ）。
 --   ・浜の部品は今の街（FukuokaAreas.ohoriMomochi の浜と momochiSeaside）と同じ場所・同じ形。コードの部品だけ（アップロードなし）。
+--   ・TOWN-027: 浜の見た目のメッシュ（BEACH_MESHES）がそろったら、それを置いて、部品は見えない当たりだけにする（下の build）。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -91,6 +92,49 @@ Town13Play.SMASH = {
 		Ground = true, Barriers = true, Roads = true, Bridges = true, Traffic = true,
 	},
 }
+
+-- ---- 浜の見た目のメッシュ（TOWN-027・assets/blender/town13_beach_kit.py・docs/proposals/town13_ohori_v2） --------------------
+-- ReplicatedStorage.Assets.Town13 に、下の kit が全部そろっているときだけ使う（TOWN-019 が上げて build_town13.luau の MODULES に足す。set = station）。
+-- そろっていないときは、今と同じ色つきの部品のまま。そろっているときは、当たりのある部品は見えない当たりだけにし、飾りの部品は作らず、メッシュを置く。
+-- 当たり・こわせる四角（seahouse）・写真の場所・数は変えない。x, y, z = 部品の基準点の街の座標・turn = 度（0 = 台本の向きのまま）
+type BeachMesh = { kit: string, x: number, y: number, z: number, turn: number, id: string? }
+Town13Play.BEACH_MESHES = {
+	{ kit = "t13b_boardwalk", x = 136, y = 0, z = 12.7, turn = 0 },
+	{ kit = "t13b_deck", x = 166, y = 0, z = -4.6, turn = 0 },
+	{ kit = "t13b_seahouse", x = 166, y = 0, z = -7.4, turn = 0, id = "seahouse" }, -- こわせる（属性 TownId）
+	{ kit = "t13b_lounger", x = 101.9, y = 0, z = 4.4, turn = 0 },
+	{ kit = "t13b_lounger", x = 117.9, y = 0, z = 5.4, turn = 0 },
+	{ kit = "t13b_lounger", x = 143.9, y = 0, z = 4.4, turn = 0 },
+	{ kit = "t13b_lounger", x = 161.9, y = 0, z = 5.4, turn = 0 },
+	{ kit = "t13b_lounger", x = 177.9, y = 0, z = 4.4, turn = 0 },
+	{ kit = "t13b_palm_61", x = 92, y = 0, z = 8, turn = 0 }, -- ヤシの高さは下の palm と同じ（5.5 + (i % 3) × 0.6）
+	{ kit = "t13b_palm_67", x = 108, y = 0, z = 8, turn = 72 },
+	{ kit = "t13b_palm_55", x = 150, y = 0, z = 8, turn = 144 },
+	{ kit = "t13b_palm_61", x = 168, y = 0, z = 8, turn = 216 },
+	{ kit = "t13b_palm_67", x = 184, y = 0, z = 8, turn = 288 },
+} :: { BeachMesh }
+-- 写真の台と浜の鳥居のメッシュ（TownPhotoSpot.luau の物。この ID のファイルではないので、ここでは置かない）。
+-- 置くときは、台 = SPOT の (x, 0, z)・turn 0、鳥居 = PHOTO.TORII の (x, 0, z)・turn 0（柱は z にならぶ＝今の along "x" の形）。TOWN-019 に頼む
+Town13Play.PHOTO_MESHES = { stand = "t13b_stand", torii = "t13b_torii" }
+-- メッシュの街でも色つきのまま見せる部品（砂・海へ下る砂の坂・百道の看板）
+local BEACH_KEEP = { Beach_Sand = true, Beach_Slope = true }
+
+local function beachKits(): { [string]: PVInstance }?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local lib = assets and assets:FindFirstChild("Town13")
+	if not lib then
+		return nil
+	end
+	local out: { [string]: PVInstance } = {}
+	for _, row in ipairs(Town13Play.BEACH_MESHES) do
+		local m = lib:FindFirstChild(row.kit)
+		if not (m and (m:IsA("Model") or m:IsA("BasePart"))) then
+			return nil -- 1 つでも無ければ、今の色つきの部品のまま
+		end
+		out[row.kit] = m :: PVInstance
+	end
+	return out
+end
 
 -- ---- 浜の部品（区画 beach: x 84〜190・z −11〜30） ---------------------------------------------------------------
 local function rgb(r: number, g: number, b: number): Color3
@@ -177,6 +221,38 @@ function Town13Play.build(K: any, parent: Folder): number
 		K.signPost(parent, "Sign_Momochi", 118, 15, 9, 1.8, 5.5, text.momochi)
 	end
 	seaside(K, parent)
+	local kits = beachKits()
+	if kits then
+		-- TOWN-027: 当たりのある部品は見えない当たりだけにし、飾りは消す（メッシュが見た目）。砂・坂・看板はそのまま
+		for _, d in ipairs(parent:GetDescendants()) do
+			if d:IsA("BasePart") and not BEACH_KEEP[d.Name] and string.sub(d.Name, 1, 5) ~= "Sign_" then
+				if d.CanCollide then
+					d.Transparency = 1
+					d.CastShadow = false
+				else
+					d:Destroy()
+				end
+			end
+		end
+		for _, row in ipairs(Town13Play.BEACH_MESHES) do
+			local m = kits[row.kit]:Clone()
+			m:PivotTo(CFrame.new(K.w(row.x, row.y, row.z)) * CFrame.Angles(0, math.rad(row.turn), 0))
+			local all = m:GetDescendants()
+			table.insert(all, m)
+			for _, p in ipairs(all) do
+				if p:IsA("BasePart") then
+					p.Anchored = true
+					p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+					if row.id then
+						p:SetAttribute("TownId", row.id) -- こわせる建物の見た目（TownSmashService が TownId で集める）
+					end
+				end
+			end
+			m.Name = row.kit
+			m.Parent = parent
+		end
+		parent:SetAttribute("MeshMode", true)
+	end
 	parent:SetAttribute("PartCount", #parent:GetDescendants() - before)
 	return #parent:GetDescendants() - before
 end
