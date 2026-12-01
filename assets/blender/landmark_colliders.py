@@ -104,7 +104,7 @@ def market():
 
 # ---- 作り直した部品（real_tower_kit.py・real_dome_kit.py・real_station_kit.py）。m で書き、最後に 1/13 の studs にする。x・z は Blender の x・y ----
 KIT = (1 / 13) / 0.28
-KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx"}
+KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx", "porttower_b": "porttower_b.fbx"}
 
 
 def to_studs(shapes):
@@ -160,6 +160,16 @@ def dome_b():
     return out
 
 
+def porttower_b():
+    """作り直した港のタワー。鉄骨 1 本ずつではなく、太さに合わせた 4 段の円柱。アンテナと入口のひさしには、当たりを作らない"""
+    out = [box(-14, 14, 0, 0.8, -13, 13), box(-11, 11, 0.8, 6.6, -10, 10), box(-12.4, 12.4, 6.6, 7.8, -11.4, 11.4)]
+    z0, z1, n = 7.8, 65.4, 4
+    for k in range(n):
+        a = (k + 0.5) / n
+        out.append(cyl(0, 0, z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n, 2 * 0.95 * (4.1 + 5.1 * (1 - a) ** 1.5)))
+    return out + [cyl(0, 0, 65.4, 69, 13), cyl(0, 0, 68.9, 75, 17.8), cyl(0, 0, 75, 78.7, 13.2), cyl(0, 0, 78.7, 80.2, 7.6)]
+
+
 def station_b():
     """作り直した駅。柱・手すり・木・鳥居・屋上のふちには、当たりを作らない。数字は real_station_kit.py と同じ"""
     eave, row = 53.8, 53.8 / 5
@@ -207,6 +217,7 @@ SHAPES = {
     "seatower_b": to_studs(tower_b()),
     "dome_b": to_studs(dome_b()),
     "station_b": to_studs(station_b()),
+    "porttower_b": to_studs(porttower_b()),
 }
 PARTS = {"porttower": ["tower"], "one": ["tl_OneBldg"], "twin": ["tl_DaimyoGC_A", "tl_DaimyoGC_B"], "canal": ["canal1", "canal2", "canal3", "canal4"]}
 

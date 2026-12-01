@@ -67,6 +67,8 @@ local MODULES = {
 	-- 博多駅と軽い車（計画の 26・27 章）。同じ画像の組を使う
 	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
 	car_b = { model = 115295222751670, set = "station", min = Vector3.new(-0.549, -0.261, 0.004), max = Vector3.new(0.549, 0.261, 0.407) },
+	-- 港のタワー（計画の 30・31 章）。画像は海のタワーと同じ組
+	porttower_b = { model = 112208752150484, set = "tower", min = Vector3.new(-3.846, -3.626, 0), max = Vector3.new(3.846, 3.571, 27.473) },
 }
 
 local folder = Instance.new("Folder")
