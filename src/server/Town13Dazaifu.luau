@@ -5,7 +5,8 @@
 -- 呼ぶのは TOWN-019 の組み立て（Town13.luau）で、Town13Layout.ENABLED が true のときだけ。false のとき、このモジュールは何も作らない＝今の街のまま。
 -- 見た目: ReplicatedStorage.Assets.Town13 に、Town13Dazaifu・Town13DazaifuLandmark・Town13DazaifuSeason・Town13DazaifuBreakables の 4 つの Model
 --   （assets/blender/town13_dazaifu_kit.py の FBX。基準点 = 街の基準点）がそろっていれば、それを置いて、ここで作る部品は当たりだけにする。
---   TOWN-026（docs/proposals/town13_dazaifu_v2）で、見た目を実物らしく作り直した（画像の組 dazaifu・参道の店もメッシュに入れた）。当たりと数字は変えていない。
+--   TOWN-026（docs/proposals/town13_dazaifu_v2）で、見た目を実物らしく作り直した（画像の組 dazaifu）。当たりと数字は変えていない。
+--   参道の店 6 けんは、今までどおり TownProps のくり返し部品（shop_a・shop_b）が 1 けんずつ置く（こわせる店の登録 PROP_BUILDINGS のため）。
 --   そろっていなければ、今のメッシュのない街と同じ箱と円柱の見た目を出す。
 -- こわせる建物: dh01〜dh12（古い町なみの家）・dzmuseum（青い屋根の博物館）＝ Town13Dazaifu.BREAKABLES。見た目は Brk_<id>、当たりの箱は Town13_<id>、
 --   どちらも属性 TownId = id（TOWN-019 の Town13.luau と同じ決まり）。
@@ -61,17 +62,12 @@ end
 table.insert(Town13Dazaifu.BREAKABLES, { id = "dzmuseum", label = "だざいふの博物館" })
 
 -- くり返し部品（TOWN-019 の TownProps が置く）の、新しい街での場所。TownPropsLayout.json の dazaifu・homan を MOVE だけ動かした写し
--- 参道の店（shop_*）は、TOWN-026 から太宰府のメッシュ（Town13Dazaifu）に入れたので返さない（二重に置かない）。
--- 店の当たりは、今までどおり下の shops() が同じ場所に作る。メッシュがないときは shops() の箱が見える
 -- 戻り値: { dazaifu = { [種類, x, z, 向き, 大きさ, 高さ?] ... }, homan = { ... } }
 function Town13Dazaifu.props(): { [string]: { any } }
 	local out = {}
 	for _, area in ipairs({ "dazaifu", "homan" }) do
 		local rows = {}
 		for _, row in ipairs(PropsLayout[area] or {}) do
-			if type(row[1]) == "string" and string.find(row[1], "^shop_") then
-				continue
-			end
 			local r = table.clone(row)
 			r[2] = row[2] + MOVE.x
 			r[3] = row[3] + MOVE.z
