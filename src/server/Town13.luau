@@ -181,6 +181,18 @@ function Town13.build(K, model: Instance)
 	local colliders = K.folder(model, "Colliders")
 	local report = { landmarks = 0, fillers = 0, houses = 0, colliders = 0 }
 
+	-- 夜の窓の見本（今の街の Visual.Night の代わり）。こわれない小さな部品を、海の底より下に置く。WorldClockService が夜だけ光らせ、
+	-- TownSmashService が、こわれた建物をもどすときに、窓を今の時間の見え方に合わせるのに使う（Codex PR #186 の P2）
+	local ref = Instance.new("Part")
+	ref.Name = "Night_Reference"
+	ref.Size = Vector3.new(0.1, 0.1, 0.1)
+	ref.CFrame = CFrame.new(K.w(0, -20, 0))
+	ref.Anchored = true
+	ref.CanCollide, ref.CanTouch, ref.CanQuery = false, false, false
+	ref.CastShadow = false
+	ref.Transparency = 1
+	ref.Parent = K.folder(visual, "Night")
+
 	buildRoads(K, K.folder(model, "Roads"))
 	buildBridges(K, K.folder(model, "Bridges"))
 
