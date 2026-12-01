@@ -1261,7 +1261,7 @@
       "id": "AST-TOWN-018-lite-a",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_a.fbx",
-      "tri_count": 614,
+      "tri_count": 296,
       "mesh_count": 1,
       "size_studs": [
         5.78,
@@ -1274,16 +1274,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://89774501012910",
+      "roblox_asset_id": "rbxassetid://124661991280015",
       "roblox_asset_type": "Model",
-      "sha256": "d6cf4ba501cf44d49ec9391c273c2a3056c1be36feb6f049c067c308f4dd9809",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "5a05d430fb58efd2d4adef89f7ab1eb315d0b62906896ea56d4d5c8178229b86",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://89774501012910）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-b",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_b.fbx",
-      "tri_count": 804,
+      "tri_count": 360,
       "mesh_count": 1,
       "size_studs": [
         6.494,
@@ -1296,16 +1296,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://85719827563572",
+      "roblox_asset_id": "rbxassetid://137302198880062",
       "roblox_asset_type": "Model",
-      "sha256": "b7d87a792f253fd25e0712e6e6fb422f0cc3ce41fd73c430b3eb53a7cce98011",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "b5b11d3c1009b1415b66fcdeaef92af6723e39440abbc7882a1bbe5196387877",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://85719827563572）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-c",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_c.fbx",
-      "tri_count": 1238,
+      "tri_count": 704,
       "mesh_count": 1,
       "size_studs": [
         5.78,
@@ -1318,16 +1318,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://72110378976103",
+      "roblox_asset_id": "rbxassetid://86554177363750",
       "roblox_asset_type": "Model",
-      "sha256": "d26c720290196e31ae91d5ddc4567fb0d2300fdb9c15f964dd12ffe8337c9afc",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "3be0fba61e0753c50bc7e8254d5c3c1f78aca6fb815c5a43106d83d48a3a7ccd",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://72110378976103）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-d",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_d.fbx",
-      "tri_count": 1108,
+      "tri_count": 440,
       "mesh_count": 1,
       "size_studs": [
         6.494,
@@ -1340,16 +1340,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://125469653034808",
+      "roblox_asset_id": "rbxassetid://90092665209901",
       "roblox_asset_type": "Model",
-      "sha256": "d13fcd70ce0b74a6a140055a4eacbb4c2d2d3bf84e118affed8d34d73db795fb",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "0fa400440d23fc9af1e5051f47ca80dfc68da903e348547ec7c46f5e778b39ca",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://125469653034808）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-e",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_e.fbx",
-      "tri_count": 950,
+      "tri_count": 380,
       "mesh_count": 1,
       "size_studs": [
         10.066,
@@ -1362,16 +1362,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://124418384269998",
+      "roblox_asset_id": "rbxassetid://137973589415651",
       "roblox_asset_type": "Model",
-      "sha256": "1c63d556e61e262eed341a27ef51cad60cc334000347e6df858b789c4355ca96",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "c97ea1daf7426101987c8d15cb056f0c635d872d26666489145194b74fb0c3bd",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://124418384269998）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-f",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_f.fbx",
-      "tri_count": 880,
+      "tri_count": 360,
       "mesh_count": 1,
       "size_studs": [
         6.494,
@@ -1384,16 +1384,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://111701997361121",
+      "roblox_asset_id": "rbxassetid://70541966250218",
       "roblox_asset_type": "Model",
-      "sha256": "f537fd822d6a6991ac807034dbaa791ff95b51badf4e7c443ce5ce9df090856c",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "7fef9c1f74cf8b19f840c980dc6e03c46752927753a64e54a7787d32b4acbef2",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://111701997361121）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-g",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_g.fbx",
-      "tri_count": 1490,
+      "tri_count": 520,
       "mesh_count": 1,
       "size_studs": [
         7.208,
@@ -1406,16 +1406,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://137357551163149",
+      "roblox_asset_id": "rbxassetid://120068175819623",
       "roblox_asset_type": "Model",
-      "sha256": "9ca7756774f8653e3559c56da5e3d835099d8f94753f4ad1a86a1398f1b7d7cc",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "d1d736085904f0c33a5996dbabbfd69e9156c8eb3d94fad7e5838d946a43905f",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://137357551163149）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-h",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_h.fbx",
-      "tri_count": 1194,
+      "tri_count": 640,
       "mesh_count": 1,
       "size_studs": [
         8.638,
@@ -1428,16 +1428,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://102826996960460",
+      "roblox_asset_id": "rbxassetid://125173525607315",
       "roblox_asset_type": "Model",
-      "sha256": "6f2104291c6e516808d5920977f177f811057bd351b988e60e767f797ca95474",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "55e5e0713856318e0c35842344147bd3630d404d1764fae915602c3abc2dc0c9",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://102826996960460）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-i",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_i.fbx",
-      "tri_count": 1346,
+      "tri_count": 508,
       "mesh_count": 1,
       "size_studs": [
         11.494,
@@ -1450,16 +1450,16 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://90807339435345",
+      "roblox_asset_id": "rbxassetid://112447564495338",
       "roblox_asset_type": "Model",
-      "sha256": "18a613d5f8bbdea43b54a8a3065e43d50ecfb0f42aaa3c06666e368af1f19e51",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "0869cf0b8c1b4154df8a66294f8790defb239a09ff5ff6c3287fd50f155c774e",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://90807339435345）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-j",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/lite_j.fbx",
-      "tri_count": 690,
+      "tri_count": 320,
       "mesh_count": 1,
       "size_studs": [
         7.208,
@@ -1472,10 +1472,10 @@
         "generator": "blender/real_lite_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://135343989696429",
+      "roblox_asset_id": "rbxassetid://115384712015105",
       "roblox_asset_type": "Model",
-      "sha256": "833bf9627110230e1133dd98e5d6e5e923aec1cbfc16a8c5640d9af0a6cf2ff6",
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+      "sha256": "de55f54cb0a5724a5e2309387fb0683713d6accb6880ae5ecf3efeda1a20a0a8",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://135343989696429）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-seatower-b",
@@ -1494,10 +1494,10 @@
         "generator": "blender/real_tower_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://132227705979331",
+      "roblox_asset_id": "rbxassetid://126667322035730",
       "roblox_asset_type": "Model",
-      "sha256": "a61505816d2cb4a2794962e88e833c2eda725df8cb03bb36a61444b5a9c4e8f7",
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower"
+      "sha256": "c83bf0593a154192d2c894adbdee4027aacb6324530237e6642981e21df524cd",
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 132227705979331）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower"
     },
     {
       "id": "AST-TOWN-018-dome-b",
@@ -1516,10 +1516,362 @@
         "generator": "blender/real_dome_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://90868194367301",
+      "roblox_asset_id": "rbxassetid://73244259571096",
       "roblox_asset_type": "Model",
-      "sha256": "d519aabfe2fa7a9bc981d1daa2557b6ae3fb0d9f0efb5162fd1266548ce3b4cd",
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
+      "sha256": "922b5180b5ef166fdee65f0cbbd197b91244e9bbac91e197b90f7e16ab928979",
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。屋根の絵をつなげてはった版。FBX と変わった画像は、いっしょに入れかえる（前の番号 95896565325151）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
+    },
+    {
+      "id": "AST-TOWN-018-station-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/station_b.fbx",
+      "tri_count": 3294,
+      "mesh_count": 1,
+      "size_studs": [
+        66.264,
+        16.484,
+        33.983
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://96597161862233",
+      "roblox_asset_type": "Model",
+      "sha256": "f30516bd217b91224b78f3b78126df8cda845ac4ca73684759f7a68d58efd1ba",
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。時計を直した版。FBX と変わった画像は、いっしょに入れかえる（前の番号 86282484090700）。1/13 の試作だけで使う。今のゲームの place には入れていない。奥行きは、3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省 の形から読んだ、およその数。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: station"
+    },
+    {
+      "id": "AST-TOWN-018-car-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/car_b.fbx",
+      "tri_count": 220,
+      "mesh_count": 1,
+      "size_studs": [
+        1.098,
+        0.403,
+        0.522
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://115295222751670",
+      "roblox_asset_type": "Model",
+      "sha256": "2bd4ec60a39f54b5234c9f26bc8fda223e23a54083d690eba83bfd1f0395a597",
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。会社のない形。画像の組: station"
+    },
+    {
+      "id": "AST-TOWN-018-porttower-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/porttower_b.fbx",
+      "tri_count": 2220,
+      "mesh_count": 1,
+      "size_studs": [
+        7.692,
+        27.473,
+        7.197
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://112208752150484",
+      "roblox_asset_type": "Model",
+      "sha256": "07b2e8b18fd010395334dc25c13301bc173ec64ba524cf0fe6565bef3a7a1d75",
+      "notes": "2026-12-01 アップロード（オーナー「港のタワー アップロード OK」18:15 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower（海のタワーと同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-one-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/one_b.fbx",
+      "tri_count": 3072,
+      "mesh_count": 1,
+      "size_studs": [
+        28.352,
+        26.648,
+        20.274
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://132304844476243",
+      "roblox_asset_type": "Model",
+      "sha256": "2c7adf4c1dfa827e9f0cdf17c7783b8245807037f75820abe418469562062bf9",
+      "notes": "2026-12-01 アップロード（オーナー「点線の直し アップロード OK」19:30 JST・審査 Approved）。格子の横の帯の、上と下の面の絵を暗くした版（前の番号 81400362483303）。1/13 の試作だけで使う。今のゲームの place には入れていない。外のデザイナーの名前が公開されている新しいビルで、形を使ってよいかは確かめていない（一般公開の前に、かならず見直す）。画像の組: station（駅と同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-bus-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/bus_b.fbx",
+      "tri_count": 384,
+      "mesh_count": 1,
+      "size_studs": [
+        2.918,
+        0.832,
+        0.709
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://102875047335127",
+      "roblox_asset_type": "Model",
+      "sha256": "8d2916c1d78863ad2ca557686baa802f0c89311af92abe6ed1a42604b7728e1c",
+      "notes": "2026-12-01 アップロード（オーナー「バス アップロード OK」19:47 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。会社のない形。画像の組: station（駅と同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-twin-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/twin_b.fbx",
+      "tri_count": 2704,
+      "mesh_count": 1,
+      "size_studs": [
+        21.758,
+        30.522,
+        26.813
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://82030773428431",
+      "roblox_asset_type": "Model",
+      "sha256": "9318b9a5778021c8a946ef7f3f486f36f07df12eb20d812eb53aec6c6e42b55a",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（駅と同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-mall-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/mall_b.fbx",
+      "tri_count": 2634,
+      "mesh_count": 1,
+      "size_studs": [
+        49.505,
+        7.308,
+        31.318
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_mall_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://125121436114031",
+      "roblox_asset_type": "Model",
+      "sha256": "1b24684434dd894e3e6f76033c8213bcd1eb8c3c46a67a65d57d3dcffcfceade",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（駅と同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-museum-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/museum_b.fbx",
+      "tri_count": 2118,
+      "mesh_count": 1,
+      "size_studs": [
+        33.626,
+        7.967,
+        33.517
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_museum_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://93934343025389",
+      "roblox_asset_type": "Model",
+      "sha256": "627a4631381a5f215798e77985d778823bbbf00caf18338dd009ab0eeac29b9a",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #159）"
+    },
+    {
+      "id": "AST-TOWN-018-market-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/market_b.fbx",
+      "tri_count": 1020,
+      "mesh_count": 1,
+      "size_studs": [
+        36.017,
+        16.374,
+        18.049
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_market_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://93062379114744",
+      "roblox_asset_type": "Model",
+      "sha256": "1542b602c7afa98f476894847a25f1f85747cedcab7fb114210f361461125067",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #164）"
+    },
+    {
+      "id": "AST-TOWN-018-yagura-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/yagura_b.fbx",
+      "tri_count": 1084,
+      "mesh_count": 1,
+      "size_studs": [
+        13.516,
+        4.72,
+        16.813
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_yagura_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://112560696908004",
+      "roblox_asset_type": "Model",
+      "sha256": "0f411fcbe1225b24e20b7fd79710c80345cb3284bf8d368e532e66f4c92e045b",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #160）"
+    },
+    {
+      "id": "AST-TOWN-018-canal-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/canal_b.fbx",
+      "tri_count": 1664,
+      "mesh_count": 1,
+      "size_studs": [
+        28.572,
+        14.011,
+        59.726
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://92596860698862",
+      "roblox_asset_type": "Model",
+      "sha256": "2e88ede7e066568375ea2caa1390df11269e7279140f3cae861e72f64ff1fdf9",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: hakata（PR #166）"
+    },
+    {
+      "id": "AST-TOWN-018-pagoda-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/pagoda_b.fbx",
+      "tri_count": 1116,
+      "mesh_count": 1,
+      "size_studs": [
+        2.912,
+        7.115,
+        3.201
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://71983774117832",
+      "roblox_asset_type": "Model",
+      "sha256": "8bf71c2153d0044dcf95e4b429dc77143129862caa92729c5ea30b7f6c7b3ca4",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: hakata（PR #161）"
+    },
+    {
+      "id": "AST-TOWN-018-terminal-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/terminal_b.fbx",
+      "tri_count": 844,
+      "mesh_count": 1,
+      "size_studs": [
+        43.406,
+        6.291,
+        23.077
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://87182768491457",
+      "roblox_asset_type": "Model",
+      "sha256": "2637aa08a6508eb901108c6990d21c3c0bd4b67b2777a1e88108348b69f0ef2f",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: tower（PR #161）"
+    },
+    {
+      "id": "AST-TOWN-018-ctower-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/ctower_b.fbx",
+      "tri_count": 428,
+      "mesh_count": 1,
+      "size_studs": [
+        8.242,
+        26.802,
+        6.044
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://91071110763735",
+      "roblox_asset_type": "Model",
+      "sha256": "6cf4f1d146c3fbda9b37299181ea4bc06ee6fbf2a14ada6fe4d709330f1d75fb",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: tower（PR #161）"
+    },
+    {
+      "id": "AST-TOWN-018-ukimido-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/ukimido_b.fbx",
+      "tri_count": 1276,
+      "mesh_count": 1,
+      "size_studs": [
+        7.732,
+        2.473,
+        16.203
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_ukimido_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://134824566488652",
+      "roblox_asset_type": "Model",
+      "sha256": "c6b3a8f381838f6fb62f6b1ad0aa2100abb3750521ee92aaa90959ec39d22635",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #165）"
+    },
+    {
+      "id": "AST-TOWN-018-redbrick-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/redbrick_b.fbx",
+      "tri_count": 1248,
+      "mesh_count": 1,
+      "size_studs": [
+        6.291,
+        5.082,
+        3.833
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_redbrick_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://117227481728474",
+      "roblox_asset_type": "Model",
+      "sha256": "beac46af01d2af15f4299b8314c1169c2843c1786c272de90954ec633fc2a88c",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #167）"
     }
   ],
   "studio_models": [
@@ -2137,15 +2489,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://99010294821525",
+      "roblox_asset_id": "rbxassetid://127969527026403",
       "roblox_asset_type": "Image",
-      "sha256": "0f207a65e74d6544106a1813fd1805551a71270b59f6151a21e32c7de5f108aa",
+      "sha256": "7388f450e3bed18bc792f9a24ab22f193dc112f6fa8073dd63e2e19df8011269",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_lite_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://99010294821525）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-normal",
@@ -2155,15 +2507,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://85938590278837",
+      "roblox_asset_id": "rbxassetid://94271109045678",
       "roblox_asset_type": "Image",
-      "sha256": "907a9f2f91052feba0e2501cfdbdeb560f38279be580ac3b65b320c947860c77",
+      "sha256": "304680ff564c9e3b1a9fe5f781f56131c975c57f4f202f2c46e852f05ab5ea45",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_lite_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://85938590278837）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-roughness",
@@ -2173,15 +2525,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://72368089955139",
+      "roblox_asset_id": "rbxassetid://101444965874892",
       "roblox_asset_type": "Image",
-      "sha256": "54ed51c5b7a974096ff2a0f9c7924820b94765e6a85bdd601e68a410757129e3",
+      "sha256": "e737a360e251db29ae97fb39cda1ad8f7ae1e15aceb30546e39a318116d7cb9e",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_lite_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://72368089955139）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-lite-metalness",
@@ -2191,15 +2543,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://79109640277794",
+      "roblox_asset_id": "rbxassetid://105795080490186",
       "roblox_asset_type": "Image",
-      "sha256": "28efcfd0c1a6c768192c89599e4e6b3260e888ab5c1bb0b119d49dfd8f6a5cf5",
+      "sha256": "3faf5426b2a0fd9db7fad70c406a9b6ea74787ede7c7925bb39aca394b708e28",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_lite_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。窓 2 × 2 つを 1 枚の面にした軽い版（前は rbxassetid://79109640277794）。lite の FBX 10 個と画像 4 枚は、いっしょに入れかえる。1/13 の試作だけで使う。今のゲームの place には入れていない"
     },
     {
       "id": "AST-TOWN-018-tower-color",
@@ -2209,15 +2561,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://110192537549958",
+      "roblox_asset_id": "rbxassetid://72919124668209",
       "roblox_asset_type": "Image",
-      "sha256": "149fd60bf17fb41af97f16784f6b2b18a5c40dd21043b4904c57ced533abf010",
+      "sha256": "32498962481bf0cd1ed157ca94d159e543b5115f9cc3eac25ece01631fff3081",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 110192537549958）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-tower-normal",
@@ -2227,15 +2579,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://117691356143763",
+      "roblox_asset_id": "rbxassetid://103474747076347",
       "roblox_asset_type": "Image",
-      "sha256": "556b6f1b59653d80df6c9690c25486d955a6c491919fcc544e773347f92eb230",
+      "sha256": "f6e8d3818bf5964e87e0fe5917e59eb12bfb65d29ca14cb42fed15599320afde",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 117691356143763）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-tower-roughness",
@@ -2245,15 +2597,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://102774983196602",
+      "roblox_asset_id": "rbxassetid://85497035250968",
       "roblox_asset_type": "Image",
-      "sha256": "ac572ebf6978f081f3288dfb54c9fa7a8d4866e2d777e5dcd39d5a137e4e8e77",
+      "sha256": "d4c22d5e9c7c2ffa225a1639ebdd4aacfdfe4110679e26533bd94d2cbd0b4a6e",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 102774983196602）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-tower-metalness",
@@ -2263,15 +2615,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://114234179960299",
+      "roblox_asset_id": "rbxassetid://133460882109120",
       "roblox_asset_type": "Image",
-      "sha256": "08c1e001e69549bfe30c9e7286fb04da561585933ae0214d2769cc4d994f39eb",
+      "sha256": "33944c1a586973c2a2b499b74a49e59a2dee84eddcd997ce417ed1aac569af31",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 114234179960299）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-color",
@@ -2281,15 +2633,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://136892850386392",
+      "roblox_asset_id": "rbxassetid://123328939258697",
       "roblox_asset_type": "Image",
-      "sha256": "ed22cc9a157898daa3e55855a634d7dbde8a43592bb3d70a5de8a72bcc2b5ec7",
+      "sha256": "76d37b7b12f4d9e0c96e9d76b0c24ff3862260371b3b5374ec7a3b0277ad21bf",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。屋根の絵をつなげてはった版。FBX と変わった画像は、いっしょに入れかえる（前の番号 98779694338307）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-normal",
@@ -2299,15 +2651,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://136476546532282",
+      "roblox_asset_id": "rbxassetid://111570219298333",
       "roblox_asset_type": "Image",
-      "sha256": "2ca4663c7a48cae3690a9cb631faff38b8c1d51e2e8468881a5dd95e9aa452b7",
+      "sha256": "9d635534e475c7dc60f869767dbd9b0f37a94ddd7aa9a7b98642a6bd4febe8bc",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。屋根の絵をつなげてはった版。FBX と変わった画像は、いっしょに入れかえる（前の番号 95024474115519）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-roughness",
@@ -2317,15 +2669,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://78334243918901",
+      "roblox_asset_id": "rbxassetid://82838319159248",
       "roblox_asset_type": "Image",
-      "sha256": "ddee7bb3b7774ff44e158733c0f354652174f64660a86943263889a3e6479f27",
+      "sha256": "083a4512339c612f180fc8ceceb6392cbcb5db657b7d9c233b57ce92329d17d7",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 78334243918901）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-metalness",
@@ -2335,15 +2687,159 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://120837596275748",
+      "roblox_asset_id": "rbxassetid://98037602371370",
       "roblox_asset_type": "Image",
-      "sha256": "a0f8fa77366b3f243d1822f7b6d58a5b631db07395c1fb56e6be37c7d2db7eaa",
+      "sha256": "e3d8f64953d750f111995dd7133d26d4b1f2fdb9349a833f97427fd117bf7b64",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 120837596275748）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-station-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://86965142406715",
+      "roblox_asset_type": "Image",
+      "sha256": "79a3e962aab34251e06b9265645888596657101758fb75ce9ff8604c4a85f8aa",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。時計を直した版。FBX と変わった画像は、いっしょに入れかえる（前の番号 79055114885176）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う（車の絵の場所は同じ）。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-station-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://78320982999187",
+      "roblox_asset_type": "Image",
+      "sha256": "90056ba77288bb62e66840bc399b9f3dfe2a27169e3e1721b8ee2bb40b57bc9d",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-station-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://114756669435083",
+      "roblox_asset_type": "Image",
+      "sha256": "959e85fe8d16c456b3fa199884d7bf68e36f9df4e4abd02a109e3f319efd41a1",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-station-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://84000153293314",
+      "roblox_asset_type": "Image",
+      "sha256": "9fe5e248b0239d5ac1cfe58f4589f56a195796fdf9064e30234b07fffeb53368",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-hakata-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/hakata_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://111577978522513",
+      "roblox_asset_type": "Image",
+      "sha256": "5db0c7ac048868b592fe100edc2eb61e89d93e407f00b10dca8fb518825bd2ca",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。運河のまちと五重の塔で使う（PR #161）。1 回目（94146279258045）は、Studio の SurfaceAppearance で灰色のまま出なかったので、同じ中身を上げ直した（1 回目は使わない）"
+    },
+    {
+      "id": "AST-TOWN-018-hakata-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/hakata_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://86635767728492",
+      "roblox_asset_type": "Image",
+      "sha256": "5fd1e3454dee45414252f261b54a1bbb5cb652abbb6e24f33f89dabaf8f5b4ff",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。運河のまちと五重の塔で使う（PR #161）。1 回目（122079129410316）は、Studio の SurfaceAppearance で灰色のまま出なかったので、同じ中身を上げ直した（1 回目は使わない）"
+    },
+    {
+      "id": "AST-TOWN-018-hakata-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/hakata_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://113414879640455",
+      "roblox_asset_type": "Image",
+      "sha256": "32e665a404603493ffe8ae6ef0744220cedd51c7c0bc4a096a0d423b7240df29",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。運河のまちと五重の塔で使う（PR #161）"
+    },
+    {
+      "id": "AST-TOWN-018-hakata-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/hakata_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://104169210404711",
+      "roblox_asset_type": "Image",
+      "sha256": "389a8d9be2234100e23bfe2c15d69bd8cc7ade2ca9ca7e8222db056d92e2cf3b",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_hakata_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。運河のまちと五重の塔で使う（PR #161）"
     }
   ],
   "audio": [

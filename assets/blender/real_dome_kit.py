@@ -38,7 +38,7 @@ bpy.context.window.scene = scene
 # 2 回目の版まで、まわりは 8 画素だけだった。Studio では、小さく見えるとき、となりの色がまざったような線が面のさかい目に出た
 # （2026-12-01・計画の 25 章）。32 画素にして、くり返してはる絵（TILED）は、反対がわの続きでうめる
 GUTTER = 32
-TILED = {"titan", "wall", "front", "deckside", "paving"}
+TILED = {"wall", "front", "deckside", "paving"}
 CELLS = {
     "titan": (32, 32, 352, 352), "wall": (448, 32, 230, 440), "front": (742, 32, 250, 190), "deckside": (742, 286, 250, 130),
     "paving": (32, 448, 352, 260), "ledge": (742, 480, 100, 100), "fin": (906, 480, 86, 100), "seam": (448, 536, 100, 100), "step": (448, 700, 200, 100),
@@ -182,12 +182,15 @@ def roof_panel(m, start, level):
     m.cache = {}
     ang = [start + 120.0 * i / NA for i in range(NA + 1)]
     P = [[roof_at(j / NR, a, level) for a in ang] for j in range(NR + 1)]
+    # 1 枚の絵を、板 1 枚（120 度）の全体につなげてはる。前は小さな面ごとに絵を 1 枚ずつはっていたので、面のさかい目が
+    # どれも絵のはしになり、余白を 32 画素にしても、遠くで細い線が残った（2026-12-01・計画の 28 章）。はしの 6% は使わない
+    uv = lambda i, j: (0.06 + 0.88 * i / NA, 0.06 + 0.88 * (1 - j / NR))
     for j in range(NR):
         for i in range(NA):
             if j == 0:
-                m.poly([P[0][0], P[1][i], P[1][i + 1]], "titan", [(0.5, 1), (0, 0), (1, 0)])
+                m.poly([P[0][0], P[1][i], P[1][i + 1]], "titan", [uv(i + 0.5, 0), uv(i, 1), uv(i + 1, 1)])
             else:
-                m.poly([P[j + 1][i], P[j + 1][i + 1], P[j][i + 1], P[j][i]], "titan", m.QUAD)
+                m.poly([P[j + 1][i], P[j + 1][i + 1], P[j][i + 1], P[j][i]], "titan", [uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j), uv(i, j)])
     edge = [P[0][0]] + [P[j][0] for j in range(1, NR + 1)] + [P[NR][i] for i in range(1, NA + 1)] + [P[j][NA] for j in range(NR - 1, 0, -1)]
     down = [(p[0], p[1], low) for p in edge]
     n = len(edge)
@@ -328,15 +331,12 @@ cells = {
     "paving": base("paving", (176, 172, 162), 0.85, 0, 0.05), "ledge": base("ledge", (222, 216, 204), 0.6, 0, 0.04),
     "fin": base("fin", (206, 194, 176), 0.7, 0, 0.05), "seam": base("seam", (74, 58, 50), 0.6, 0.2, 0.05), "step": base("step", (198, 194, 184), 0.85, 0, 0.06),
 }
-# 屋根: 大きなチタンの板。中心へ向かう細いつぎ目を 1 面に 2 本と、横のつぎ目を 1 本。板ごとの色は変えない（変えると、しま模様に見えた）
+# 屋根: 120 度分の 1 枚。中心へ向かう、うすいつぎ目を 15 本（絵のはしには引かない）。板ごとの色は変えない（変えると、しま模様に見えた）
 c = cells["titan"]
 h, w = c["color"].shape[:2]
-for i in range(2):
-    x0, t = round(i * w / 2), max(1, round(3 * PX))
-    c["color"][:, x0:x0 + t] *= 0.80
-    c["normal"][:, x0:x0 + t] = (0.40, 0.5, 0.99)
-    c["normal"][:, x0 + t:x0 + 2 * t] = (0.60, 0.5, 0.99)
-c["color"][: max(1, round(2 * PX))] *= 0.90
+for i in range(1, 16):
+    x0 = round((0.06 + 0.88 * i / 16) * w)
+    c["color"][:, x0:x0 + max(1, round(PX))] *= 0.93
 # 壁（1 面 = 1 枚）: 大きな板のつぎ目と、上の窓の列
 c = cells["wall"]
 for k in range(1, 6):

@@ -67,7 +67,7 @@ local Spec = {
 		LANE = 3.2, -- うらの道（歩ける）
 		GAP = 1, -- となりのビルとのすき間（体より細い）
 		WALK = 1.04, -- 歩道のはば
-		DASH = 1.4, -- 大通りの線の長さ
+		DASH = 1.65, -- 大通りの線の長さ（実物の約 6 m。置く数をへらすために、1.4 からのばした）
 		CROSSING_LENGTH = 1.1, -- 横断歩道のはば（大通りの向き）
 		STRIPE = 0.3, -- 横断歩道の白い線の太さ（すき間も同じ）
 		DEPTH_BAYS = 10, -- おくゆき（窓の数）
@@ -84,7 +84,7 @@ local Spec = {
 			i = { w = 16, floors = 8, color = Color3.fromRGB(96, 120, 146) },
 			j = { w = 10, floors = 4, color = Color3.fromRGB(184, 160, 134) },
 		},
-		GROUND = { x0 = -160, x1 = 168, z0 = -82, z1 = 34 }, -- 床の大きさ。北 = -Z・西 = -X
+		GROUND = { x0 = -186, x1 = 186, z0 = -82, z1 = 41 }, -- 床の大きさ。北 = -Z・西 = -X
 		SPAWN_X = -25, -- 大通りの、出る場所
 		TALLEST = 64.3, -- いちばん高い物（海のタワー）
 		-- 間をうめるビルの区画（どの区画も 1 行が窓 26 個分 = はば約 20 studs）。高い g を、海のタワー・大きなビル・2 つの塔の側に置く
@@ -103,37 +103,45 @@ local Spec = {
 		ROOFTOPS = { { x = -46.2, z = -9.6, floors = 14, size = Vector3.new(3.4, 2, 4.6) } },
 		-- 今の街の、福岡市内のランドマーク（太宰府は市の外なので入れない）。turn = 上から見て左回りの度・scale = 部品を何倍にするか
 		-- kit = true は、作り直した部品（RealBlockAssets・はじめから 1/13・計画の 22 章）。ほかは、今の街の部品
-		-- scale は、実物の高さの 1/13 に合わせた（港のタワー 100 m）。ほかは、今の街の大きさのまま
+		-- kit でない物の scale = 1 は、今の街の大きさのまま
 		LANDMARKS = {
 			{ id = "dome_b", x = -115.8, z = -46, turn = 0, scale = 1, kit = true },
+			{ id = "ukimido_b", x = -72.4, z = -18.8, turn = 0, scale = 1, kit = true, water = { x = -72.4, z = -15.4, size = Vector3.new(9.4, 0.06, 17.4) } }, -- 浮見堂と橋。水は見た目だけの板
 			{ id = "seatower_b", x = -59.5, z = -14.1, turn = 0, scale = 1, kit = true },
-			{ id = "one", x = -9.6, z = -17.7, turn = 180, scale = 1 },
-			{ id = "canal", x = 46.7, z = -22.1, turn = 0, scale = 1 },
-			{ id = "station", x = 96.6, z = -24.7, turn = -90, scale = 1 }, -- 時計の面を大通りへ向ける
-			{ id = "museum", x = -139, z = 13.6, turn = 180, scale = 1 },
-			{ id = "mall", x = -110, z = 15.3, turn = 180, scale = 1 },
-			{ id = "yagura", x = -52, z = 15, turn = 0, scale = 1, base = Vector3.new(12, 5, 13) },
-			{ id = "twin", x = -8, z = 13.6, turn = 0, scale = 1 },
-			{ id = "pagoda", x = 38, z = 14, turn = 0, scale = 1 },
-			{ id = "terminal", x = 94, z = 15, turn = 180, scale = 1 },
-			{ id = "ctower", x = 122, z = 13, turn = 180, scale = 1 },
-			{ id = "porttower", x = 134, z = 13, turn = 0, scale = 1.15 },
-			{ id = "market", x = 151, z = 14, turn = 180, scale = 1 },
+			{ id = "one_b", x = -9.55, z = -7, turn = 0, scale = 1, kit = true }, -- 作り直した天神の大きなビル。基準点 = 正面の壁のまん中（計画の 33 章）
+			{ id = "canal_b", x = 46.7, z = -6.5, turn = 0, scale = 1, kit = true }, -- ここから下の b は、作り直した部品（計画の 40 章）
+			{ id = "station_b", x = 97.4, z = -11.7, turn = 0, scale = 1, kit = true }, -- 作り直した駅。基準点 = 正面の壁のまん中（計画の 26 章）
+			{ id = "museum_b", x = -162.4, z = 15.6, turn = 180, scale = 1, kit = true },
+			{ id = "mall_b", x = -117.7, z = 12.8, turn = 180, scale = 1, kit = true }, -- 作り直した商業施設。大きな階段を大通りへ向ける（計画の 39 章）
+			{ id = "yagura_b", x = -54, z = 16, turn = 180, scale = 1, kit = true }, -- 石段を大通りへ向ける。石垣は部品の中にある
+			{ id = "twin_b", x = -7.5, z = 6.9, turn = 180, scale = 1, kit = true }, -- 作り直した 2 つならんだ塔。大通り（北）が正面で、広場は南（計画の 39 章）
+			{ id = "redbrick_b", x = 35.2, z = 9, turn = 180, scale = 1, kit = true }, -- 赤れんがの館
+			{ id = "pagoda_b", x = 41.8, z = 14, turn = 180, scale = 1, kit = true },
+			{ id = "terminal_b", x = 95, z = 9.2, turn = 180, scale = 1, kit = true },
+			{ id = "ctower_b", x = 123.5, z = 10, turn = 180, scale = 1, kit = true },
+			{ id = "porttower_b", x = 135.5, z = 13, turn = 180, scale = 1, kit = true }, -- 作り直した港のタワー（計画の 30 章）。正面を大通りへ向ける
+			{ id = "market_b", x = 164.6, z = 10.6, turn = 180, scale = 1, kit = true }, -- 市場会館は西の側
 		},
 		-- 横の道（side = -1 は北）と、横断歩道
 		STREETS = {
-			{ x = -78.9, side = -1 }, { x = -50.9, side = -1 }, { x = -25.1, side = -1 }, { x = 6, side = -1 }, { x = 31.8, side = -1 }, { x = 61.6, side = -1 },
-			{ x = -126, side = 1 }, { x = -91.4, side = 1 }, { x = -62, side = 1 }, { x = -44.2, side = 1 }, { x = -19.1, side = 1 }, { x = 3.7, side = 1 }, { x = 30.6, side = 1 }, { x = 45, side = 1 }, { x = 71.2, side = 1 },
+			{ x = -78.9, side = -1 }, { x = -50.9, side = -1 }, { x = -25.5, side = -1 }, { x = 6.4, side = -1 }, { x = 30.8, side = -1 }, { x = 62.6, side = -1 },
+			{ x = -143, side = 1 }, { x = -88.6, side = 1 }, { x = -63.2, side = 1 }, { x = -44.8, side = 1 }, { x = -20.2, side = 1 }, { x = 5.2, side = 1 }, { x = 29.4, side = 1 }, { x = 45.9, side = 1 }, { x = 70.8, side = 1 }, { x = 141.7, side = 1 },
 		},
 		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
-		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_a = Vector3.new(14.1, 5.2, 6) }, -- 縮める前の当たりの大きさ
-		-- car_a は実物大の部品を縮めた物で、1 台 5,112 三角形と重い。軽い車を作るまで、2 台だけ置く（5 台だと、乗り物だけで約 3 万だった）
+		VEHICLE_HIT = { bus_b = Vector3.new(2.9, 0.82, 0.7), car_b = Vector3.new(1.1, 0.4, 0.46) }, -- 当たりの大きさ（どちらも 1/13）
+		-- kit = true は、はじめから 1/13 の部品。車は 1 台 220 三角形、バスは 1 台 384 三角形（前は、実物大の car_a・bus_a を縮めて使っていた）
 		VEHICLES = {
-			{ name = "bus_a", x = -70, side = -1 },
-			{ name = "car_a", x = 15, side = -1 },
-			{ name = "bus_a", x = 44, side = 1 },
-			{ name = "car_a", x = -8, side = 1 },
+			{ name = "bus_b", x = -70, side = -1, kit = true },
+			{ name = "car_b", x = -35, side = -1, kit = true },
+			{ name = "car_b", x = 15, side = -1, kit = true },
+			{ name = "car_b", x = 30, side = -1, kit = true },
+			{ name = "car_b", x = 90, side = -1, kit = true },
+			{ name = "bus_b", x = 44, side = 1, kit = true },
+			{ name = "car_b", x = -110, side = 1, kit = true },
+			{ name = "car_b", x = -8, side = 1, kit = true },
+			{ name = "car_b", x = 14, side = 1, kit = true },
+			{ name = "car_b", x = 84, side = 1, kit = true },
 		},
 	},
 	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）

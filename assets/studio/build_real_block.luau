@@ -28,9 +28,11 @@ local SETS = {
 	car = { color = "rbxassetid://74252125927966", normal = "rbxassetid://108870219462953", roughness = "rbxassetid://98836253502672", metalness = "rbxassetid://128937667837532" },
 	bus = { color = "rbxassetid://126472586950915", normal = "rbxassetid://83453595207240", roughness = "rbxassetid://106060756055878", metalness = "rbxassetid://123009036643831" },
 	block = { color = "rbxassetid://74984218598786", normal = "rbxassetid://87253369323161", roughness = "rbxassetid://139786723255998", metalness = "rbxassetid://119243586665989" },
-	lite = { color = "rbxassetid://99010294821525", normal = "rbxassetid://85938590278837", roughness = "rbxassetid://72368089955139", metalness = "rbxassetid://79109640277794" },
-	tower = { color = "rbxassetid://110192537549958", normal = "rbxassetid://117691356143763", roughness = "rbxassetid://102774983196602", metalness = "rbxassetid://114234179960299" },
-	dome = { color = "rbxassetid://136892850386392", normal = "rbxassetid://136476546532282", roughness = "rbxassetid://78334243918901", metalness = "rbxassetid://120837596275748" },
+	lite = { color = "rbxassetid://127969527026403", normal = "rbxassetid://94271109045678", roughness = "rbxassetid://101444965874892", metalness = "rbxassetid://105795080490186" },
+	hakata = { color = "rbxassetid://111577978522513", normal = "rbxassetid://86635767728492", roughness = "rbxassetid://113414879640455", metalness = "rbxassetid://104169210404711" },
+	tower = { color = "rbxassetid://72919124668209", normal = "rbxassetid://103474747076347", roughness = "rbxassetid://85497035250968", metalness = "rbxassetid://133460882109120" },
+	dome = { color = "rbxassetid://123328939258697", normal = "rbxassetid://111570219298333", roughness = "rbxassetid://82838319159248", metalness = "rbxassetid://98037602371370" },
+	station = { color = "rbxassetid://86965142406715", normal = "rbxassetid://78320982999187", roughness = "rbxassetid://114756669435083", metalness = "rbxassetid://84000153293314" },
 }
 
 -- min・max = 部品の基準点から見た外わく（studs・Blender の向き: x = 横、y = おく、z = 上。FBX から測った値）
@@ -51,18 +53,41 @@ local MODULES = {
 	tree_a = { model = 106417048431075, set = "block", min = Vector3.new(-7.683, -7.603, -0.022), max = Vector3.new(7.209, 7.506, 22.121) },
 	lamp_a = { model = 100756474640812, set = "block", min = Vector3.new(-0.786, -8.393, 0), max = Vector3.new(0.786, 0.786, 28.286) },
 	-- 段階 J（2026-12-01）。1 棟 = 1 つの部品。はじめから 1/13 の大きさ
-	lite_a = { model = 89774501012910, set = "lite", min = Vector3.new(-2.890, -3.777, 0), max = Vector3.new(2.890, 3.604, 4.245) },
-	lite_b = { model = 85719827563572, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 6.113) },
-	lite_c = { model = 72110378976103, set = "lite", min = Vector3.new(-2.890, -3.887, 0), max = Vector3.new(2.890, 3.604, 7.981) },
-	lite_d = { model = 125469653034808, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 9.849) },
-	lite_e = { model = 124418384269998, set = "lite", min = Vector3.new(-5.033, -3.777, 0), max = Vector3.new(5.033, 3.604, 5.179) },
-	lite_f = { model = 111701997361121, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 7.047) },
-	lite_g = { model = 137357551163149, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 13.585) },
-	lite_h = { model = 102826996960460, set = "lite", min = Vector3.new(-4.319, -3.887, 0), max = Vector3.new(4.319, 3.604, 6.113) },
-	lite_i = { model = 90807339435345, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
-	lite_j = { model = 135343989696429, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
-	seatower_b = { model = 132227705979331, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
-	dome_b = { model = 90868194367301, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
+	lite_a = { model = 124661991280015, set = "lite", min = Vector3.new(-2.890, -3.777, 0), max = Vector3.new(2.890, 3.604, 4.245) },
+	lite_b = { model = 137302198880062, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 6.113) },
+	lite_c = { model = 86554177363750, set = "lite", min = Vector3.new(-2.890, -3.887, 0), max = Vector3.new(2.890, 3.604, 7.981) },
+	lite_d = { model = 90092665209901, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 9.849) },
+	lite_e = { model = 137973589415651, set = "lite", min = Vector3.new(-5.033, -3.777, 0), max = Vector3.new(5.033, 3.604, 5.179) },
+	lite_f = { model = 70541966250218, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 7.047) },
+	lite_g = { model = 120068175819623, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 13.585) },
+	lite_h = { model = 125173525607315, set = "lite", min = Vector3.new(-4.319, -3.887, 0), max = Vector3.new(4.319, 3.604, 6.113) },
+	lite_i = { model = 112447564495338, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
+	lite_j = { model = 115384712015105, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
+	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
+	dome_b = { model = 73244259571096, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
+	-- 博多駅と軽い車（計画の 26・27 章）。同じ画像の組を使う
+	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
+	car_b = { model = 115295222751670, set = "station", min = Vector3.new(-0.549, -0.261, 0.004), max = Vector3.new(0.549, 0.261, 0.407) },
+	-- 港のタワー（計画の 30・31 章）。画像は海のタワーと同じ組
+	porttower_b = { model = 112208752150484, set = "tower", min = Vector3.new(-3.846, -3.626, 0), max = Vector3.new(3.846, 3.571, 27.473) },
+	-- 天神の大きなビル（計画の 33・34 章）。画像は駅と同じ組
+	one_b = { model = 132304844476243, set = "station", min = Vector3.new(-14.176, -0.604, 0), max = Vector3.new(14.176, 19.670, 26.648) },
+	-- 軽いバス（計画の 37・38 章）。画像は駅と同じ組
+	bus_b = { model = 102875047335127, set = "station", min = Vector3.new(-1.459, -0.352, 0.006), max = Vector3.new(1.459, 0.357, 0.838) },
+	-- 2 つならんだ塔（計画の 39 章）。画像は駅と同じ組
+	twin_b = { model = 82030773428431, set = "station", min = Vector3.new(-10.879, -0.165, -0.082), max = Vector3.new(10.879, 26.648, 30.440) },
+	-- ドームのとなりの商業施設（PR #158・計画の 39 章）。画像は駅と同じ組
+	mall_b = { model = 125121436114031, set = "station", min = Vector3.new(-26.648, -6.593, -0.110), max = Vector3.new(22.857, 24.725, 7.198) },
+	-- クラウドのスレッドが作ったランドマーク（計画の 40 章）
+	museum_b = { model = 93934343025389, set = "station", min = Vector3.new(-16.813, -9.341, 0), max = Vector3.new(16.813, 24.176, 7.967) },
+	market_b = { model = 93062379114744, set = "station", min = Vector3.new(-15.522, -4.313, 0), max = Vector3.new(20.495, 13.736, 16.374) },
+	yagura_b = { model = 112560696908004, set = "station", min = Vector3.new(-6.758, -9.643, 0), max = Vector3.new(6.758, 7.170, 4.720) },
+	canal_b = { model = 92596860698862, set = "hakata", min = Vector3.new(-14.286, -0.385, 0), max = Vector3.new(14.286, 59.341, 14.011) },
+	pagoda_b = { model = 71983774117832, set = "hakata", min = Vector3.new(-1.456, -1.745, 0), max = Vector3.new(1.456, 1.456, 7.115) },
+	terminal_b = { model = 87182768491457, set = "tower", min = Vector3.new(-21.703, -2.747, 0), max = Vector3.new(21.703, 20.330, 6.291) },
+	ctower_b = { model = 91071110763735, set = "tower", min = Vector3.new(-4.121, -3.022, 0), max = Vector3.new(4.121, 3.022, 26.802) },
+	ukimido_b = { model = 134824566488652, set = "station", min = Vector3.new(-3.741, -12.088, -0.165), max = Vector3.new(3.991, 4.115, 2.308) },
+	redbrick_b = { model = 117227481728474, set = "station", min = Vector3.new(-3.159, -1.937, 0), max = Vector3.new(3.132, 1.896, 5.082) },
 }
 
 local folder = Instance.new("Folder")
