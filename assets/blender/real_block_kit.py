@@ -1659,7 +1659,9 @@ for (a, b, c, d, col) in ((-1, 1, 2, 4, (214, 64, 56)), (-1, -0.04, 0, 2, (38, 5
 if "office_a" in made and "shop_a" in made:  # 高さのそろった、オリジナルのビル 3 棟（となりに置く）と屋台
     x = bw / 2 + 0.6
     plaza = None
-    for part, n, floors, col in (("stone_a", 6, 6, (196, 186, 168)), ("plaza", 4, 0, None), ("balcony_a", 3, 6, (206, 204, 196)), ("office_a", 6, 6, (70, 78, 86))):
+    # back = うしろの箱の正面（部品の厚みより 0.01 手前）。窓の面と同じ所に置くと、重なってちらつく（Codex PR #128 P2）
+    for part, n, floors, col, back in (("stone_a", 6, 6, (196, 186, 168), 0.39), ("plaza", 4, 0, None, 0), ("balcony_a", 3, 6, (206, 204, 196), 0.39),
+                                       ("office_a", 6, 6, (70, 78, 86), 0.29)):
         wide = n * W
         if part == "plaza":  # 屋台の広場（歩道と点字ブロックの外）
             plaza = (x, x + wide)
@@ -1673,7 +1675,7 @@ if "office_a" in made and "shop_a" in made:  # 高さのそろった、オリジ
             for q in range(floors):
                 put(part, (px, front, CURB + GH + q * H))
         up = CURB + GH + floors * H
-        block(x + 0.002, x + wide - 0.002, front + 0.28, front + 9, 0, up, col)
+        block(x + 0.002, x + wide - 0.002, front + back, front + 9, 0, up, col)
         block(x, x + wide, front - 0.02, front + 9, up, up + 0.9, col)
         block(x + wide * 0.3, x + wide * 0.7, front + 3, front + 7, up + 0.9, up + 3.0, (150, 148, 142))
         x += wide + 0.5
