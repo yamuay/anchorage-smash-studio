@@ -1,0 +1,28 @@
+{
+ "ukimido_b": {
+  "set": "station",
+  "triangles": 1276,
+  "min_studs": [
+   -3.741,
+   -12.088,
+   -0.165
+  ],
+  "max_studs": [
+   3.991,
+   4.115,
+   2.308
+  ],
+  "bounds_studs": [
+   7.732,
+   16.203,
+   2.473
+  ],
+  "top_m": 8.4,
+  "uv_in_0_1": true,
+  "sha256": "c6b3a8f381838f6fb62f6b1ad0aa2100abb3750521ee92aaa90959ec39d22635",
+  "shells": 79,
+  "open_edges": 0,
+  "mixed_edges": 0,
+  "inside_out_shells": 0
+ }
+}
