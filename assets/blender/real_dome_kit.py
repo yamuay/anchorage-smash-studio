@@ -35,13 +35,16 @@ scene = bpy.data.scenes.new("RealDomeKit")
 bpy.context.window.scene = scene
 
 # ---- 画像の置き場所（1024 のときの画素・左下が 0）。まわりを GUTTER だけのばす ----
-GUTTER = 8
+# 2 回目の版まで、まわりは 8 画素だけだった。Studio では、小さく見えるとき、となりの色がまざったような線が面のさかい目に出た
+# （2026-12-01・計画の 25 章）。32 画素にして、くり返してはる絵（TILED）は、反対がわの続きでうめる
+GUTTER = 32
+TILED = {"titan", "wall", "front", "deckside", "paving"}
 CELLS = {
-    "titan": (8, 8, 400, 400), "wall": (424, 8, 250, 500), "front": (690, 8, 326, 244), "deckside": (690, 268, 326, 160),
-    "paving": (8, 424, 400, 300), "ledge": (690, 444, 150, 120), "fin": (856, 444, 160, 120), "seam": (424, 524, 120, 120), "step": (560, 580, 200, 120),
+    "titan": (32, 32, 352, 352), "wall": (448, 32, 230, 440), "front": (742, 32, 250, 190), "deckside": (742, 286, 250, 130),
+    "paving": (32, 448, 352, 260), "ledge": (742, 480, 100, 100), "fin": (906, 480, 86, 100), "seam": (448, 536, 100, 100), "step": (448, 700, 200, 100),
 }
 for n, (x, y, w, h) in CELLS.items():
-    assert x + w + GUTTER <= 1024 and y + h + GUTTER <= 1024, n
+    assert x >= GUTTER and y >= GUTTER and x + w + GUTTER <= 1024 and y + h + GUTTER <= 1024, n
 names = list(CELLS)
 for i, a in enumerate(names):
     for b in names[i + 1:]:
@@ -325,11 +328,10 @@ cells = {
     "paving": base("paving", (176, 172, 162), 0.85, 0, 0.05), "ledge": base("ledge", (222, 216, 204), 0.6, 0, 0.04),
     "fin": base("fin", (206, 194, 176), 0.7, 0, 0.05), "seam": base("seam", (74, 58, 50), 0.6, 0.2, 0.05), "step": base("step", (198, 194, 184), 0.85, 0, 0.06),
 }
-# 屋根: 大きなチタンの板。中心へ向かう細いつぎ目を 1 面に 2 本と、横のつぎ目を 1 本。板の色は、ほとんど変えない
+# 屋根: 大きなチタンの板。中心へ向かう細いつぎ目を 1 面に 2 本と、横のつぎ目を 1 本。板ごとの色は変えない（変えると、しま模様に見えた）
 c = cells["titan"]
 h, w = c["color"].shape[:2]
 for i in range(2):
-    c["color"][:, round(i * w / 2):round((i + 1) * w / 2)] *= 1 + (rng.random() - 0.5) * 0.04
     x0, t = round(i * w / 2), max(1, round(3 * PX))
     c["color"][:, x0:x0 + t] *= 0.80
     c["normal"][:, x0:x0 + t] = (0.40, 0.5, 0.99)
@@ -373,7 +375,7 @@ for kind, fill in (("color", 0.6), ("normal", None), ("roughness", 0.8), ("metal
     a[..., :3] = FLAT if fill is None else fill
     for name, (x, y, _, _) in CELLS.items():
         g = round(GUTTER * PX)
-        src = np.pad(cells[name][kind], ((g, g), (g, g), (0, 0)), mode="edge")
+        src = np.pad(cells[name][kind], ((g, g), (g, g), (0, 0)), mode="wrap" if name in TILED else "edge")
         x0, y0 = round(x * PX) - g, round(y * PX) - g
         a[y0:y0 + src.shape[0], x0:x0 + src.shape[1], :3] = src
     img = bpy.data.images.new("dome_" + kind, SIZE, SIZE, alpha=False)

@@ -30,14 +30,22 @@ scene = bpy.data.scenes.new("RealTowerKit")
 bpy.context.window.scene = scene
 
 # ---- 画像の置き場所（1024 のときの画素・左下が 0）。まわりを GUTTER だけのばす ----
-GUTTER = 8
+# 2 回目の版まで、まわりは 8 画素だけだった。Studio では、小さく見えるとき、となりの色がまざったような線が面のさかい目に出た
+# （2026-12-01・計画の 25 章）。32 画素にして、くり返してはる絵（TILED）は、反対がわの続きでうめる
+GUTTER = 32
+TILED = {"mirror", "deck", "hall"}
 CELLS = {
-    "mirror": (8, 8, 560, 560), "deck": (592, 8, 424, 200), "hall": (592, 232, 424, 200),
-    "white": (592, 456, 120, 112), "steel": (736, 456, 120, 112), "stone": (880, 456, 120, 112),
-    "roof": (8, 592, 250, 250), "red": (282, 592, 120, 112), "louver": (426, 592, 300, 160),
+    "mirror": (32, 32, 440, 440), "deck": (536, 32, 440, 180), "hall": (536, 276, 440, 180),
+    "white": (32, 536, 100, 100), "steel": (196, 536, 100, 100), "stone": (360, 536, 100, 100), "red": (524, 536, 100, 100),
+    "roof": (688, 536, 200, 200), "louver": (32, 700, 300, 140),
 }
 for n, (x, y, w, h) in CELLS.items():
-    assert x + w + GUTTER <= 1024 and y + h + GUTTER <= 1024, n
+    assert x >= GUTTER and y >= GUTTER and x + w + GUTTER <= 1024 and y + h + GUTTER <= 1024, n
+for a in CELLS:
+    for b in CELLS:
+        (ax, ay, aw, ah), (bx, by, bw, bh) = CELLS[a], CELLS[b]
+        g = 2 * GUTTER
+        assert a >= b or ax + aw + g <= bx or bx + bw + g <= ax or ay + ah + g <= by or by + bh + g <= ay, (a, b)
 
 
 class Mesh:
@@ -285,7 +293,7 @@ for kind, fill in (("color", 0.6), ("normal", None), ("roughness", 0.8), ("metal
     a[..., :3] = FLAT if fill is None else fill
     for name, (x, y, _, _) in CELLS.items():
         g = round(GUTTER * PX)
-        src = np.pad(cells[name][kind], ((g, g), (g, g), (0, 0)), mode="edge")
+        src = np.pad(cells[name][kind], ((g, g), (g, g), (0, 0)), mode="wrap" if name in TILED else "edge")
         x0, y0 = round(x * PX) - g, round(y * PX) - g
         a[y0:y0 + src.shape[0], x0:x0 + src.shape[1], :3] = src
     img = bpy.data.images.new("tower_" + kind, SIZE, SIZE, alpha=False)
