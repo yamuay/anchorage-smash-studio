@@ -71,6 +71,8 @@ local MODULES = {
 	porttower_b = { model = 112208752150484, set = "tower", min = Vector3.new(-3.846, -3.626, 0), max = Vector3.new(3.846, 3.571, 27.473) },
 	-- 天神の大きなビル（計画の 33・34 章）。画像は駅と同じ組
 	one_b = { model = 132304844476243, set = "station", min = Vector3.new(-14.176, -0.604, 0), max = Vector3.new(14.176, 19.670, 26.648) },
+	-- 軽いバス（計画の 37・38 章）。画像は駅と同じ組
+	bus_b = { model = 102875047335127, set = "station", min = Vector3.new(-1.459, -0.352, 0.006), max = Vector3.new(1.459, 0.357, 0.838) },
 }
 
 local folder = Instance.new("Folder")

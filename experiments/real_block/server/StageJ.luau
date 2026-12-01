@@ -168,7 +168,7 @@ function StageJ.build(tools: Tools): ({ min: Vector3, max: Vector3 }, CFrame)
 	end
 	print(("[RealBlock] ランドマーク %d / %d"):format(landmarks, #J.LANDMARKS))
 
-	-- 乗り物。バスは、実物大の部品を 1/13 に縮める。車（kit）は、はじめから 1/13。当たりは、簡単な箱 1 つ（左側通行: 北の車線は +X、南の車線は -X へ進む）
+	-- 乗り物。車とバス（kit）は、はじめから 1/13（kit でない物は、1/13 に縮める）。当たりは、簡単な箱 1 つ（左側通行: 北の車線は +X、南の車線は -X へ進む）
 	for _, v in J.VEHICLES do
 		local z = v.side * J.VEHICLE_Z
 		local turn = if v.side > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity

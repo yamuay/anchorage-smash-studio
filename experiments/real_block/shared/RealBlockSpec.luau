@@ -127,15 +127,15 @@ local Spec = {
 		},
 		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
-		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_b = Vector3.new(1.1, 0.4, 0.46) }, -- 当たりの大きさ（bus_a は縮める前・car_b は 1/13）
-		-- kit = true は、はじめから 1/13 の部品。車は、1 台 220 三角形の軽い車（前は 1 台 5,112 三角形の car_a を縮めて 2 台）
+		VEHICLE_HIT = { bus_b = Vector3.new(2.9, 0.82, 0.7), car_b = Vector3.new(1.1, 0.4, 0.46) }, -- 当たりの大きさ（どちらも 1/13）
+		-- kit = true は、はじめから 1/13 の部品。車は 1 台 220 三角形、バスは 1 台 384 三角形（前は、実物大の car_a・bus_a を縮めて使っていた）
 		VEHICLES = {
-			{ name = "bus_a", x = -70, side = -1 },
+			{ name = "bus_b", x = -70, side = -1, kit = true },
 			{ name = "car_b", x = -35, side = -1, kit = true },
 			{ name = "car_b", x = 15, side = -1, kit = true },
 			{ name = "car_b", x = 30, side = -1, kit = true },
 			{ name = "car_b", x = 90, side = -1, kit = true },
-			{ name = "bus_a", x = 44, side = 1 },
+			{ name = "bus_b", x = 44, side = 1, kit = true },
 			{ name = "car_b", x = -110, side = 1, kit = true },
 			{ name = "car_b", x = -8, side = 1, kit = true },
 			{ name = "car_b", x = 14, side = 1, kit = true },
