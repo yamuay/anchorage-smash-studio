@@ -54,6 +54,9 @@ jobs:
       - name: Town smash buildings (TOWN-015; layout JSON up to date, ids unique, no overlaps)
         run: python scripts/gen-town-smash.py --check
 
+      - name: 1/13 の街の置く場所（ランドマーク・間のビル・区画が重ならない・TOWN-019）
+        run: python scripts/gen-town13-town.py --check
+
       - name: Luau bracket balance and leftover merge markers (rojo build does not parse Luau)
         run: |
           python scripts/check-luau-brackets.py --self-test

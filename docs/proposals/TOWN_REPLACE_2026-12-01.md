@@ -20,21 +20,24 @@
 
 - 座標は今の街と同じ（`TownKit`）。扉を出て、**左＝博多、まっすぐ＝天神、右＝大濠と百道、おく＝太宰府**。今の案内と同じ向きで、左右は反対にしない
 - 試作の街を 180 度回して置く。大通りは z = 115。試作の場所から動かすのは、次の 3 つだけ
-  - 西の物を 8 studs 西へ（天神の高架の通り道を作る）
+  - 西の物を 8.5 studs 西へ（天神の高架の通り道を作る。はじめは 8 だったが、スクリプトの計算で天神の大きなビルと 0.03 studs 重なったので直した）
   - 東の物を 18 studs 東へ（那珂川を通す）
   - 港のタワーと魚市場を、ジムの近くの港へ（今の街と同じ方角）
-- 下の外わくは、試作の Play で測った数から計算した。**ランドマーク・間のビルの区画・約束の区画が重なる所は 0**（四角で比べた。新しい街での Studio の確認は NOT RUN）
+- **置く場所の正しい表は `src/shared/Town13Town.json`**（ランドマーク 16・間のビル 48・屋上の台 1。`id`・部品・基準点・向き・外わく・高さ）。`scripts/gen-town13-town.py` が、試作の並びと部品の大きさから作る。**ランドマーク・ビル・区画が重ならないこと**、魚市場と港のタワーが港の区画の中にあること、大通りに出ないこと、陸の中にあることも確かめる（CI でも `--check` を流す）。四角で比べただけで、Studio の確認は NOT RUN
+- ほかの ID の計算（乗り物・走る舁き山・こわせる建物）も、この表を読む。こわせる建物の `id` は、表の `id` を使う（見た目 `Brk_<id>`）。**公開したあとは `id` を変えない**
+- 当たりの形は `src/shared/Town13Colliders.json`（同じスクリプトが作る）。水と橋の場所は `Town13Layout.WATER`・`BRIDGES`（作るのは TOWN-019）
+- 今の大濠の池を移すときのずれは、`Town13Layout.MOVE.ohori`（x +102・z +3）
 
 | 物 | x | z | 物 | x | z |
 |---|---|---|---|---|---|
 | 博多駅 | −148.5〜−82.3 | 72.9〜106.9 | 天神の大きなビル | −4.6〜23.7 | 88.3〜108.6 |
-| 運河のまち | −79〜−50.4 | 49.2〜108.9 | 2 つならんだ塔 | −3.4〜18.4 | 121.7〜148.5 |
-| 空港のターミナル | −134.7〜−91.3 | 121.5〜144.5 | お城のやぐら | 55.2〜68.8 | 121.4〜138.2 |
-| 管制塔 | −145.6〜−137.4 | 122〜128 | 海のタワー | 60.6〜74.4 | 94.9〜106.9 |
-| 五重の塔 | −61.3〜−58.3 | 127.3〜130.5 | 浮見堂 | 76.4〜84.1 | 92.1〜108.3 |
-| 赤れんがの館 | −56.4〜−50.1 | 122.1〜125.9 | ドーム | 89.5〜158.1 | 34.7〜108.5 |
-| 魚市場（港へ移す） | 24〜60.1 | 8〜26.1 | 商業施設 | 99.1〜148.6 | 121.2〜152.5 |
-| 港のタワー（港へ移す） | 64〜72 | 14〜22 | 博物館 | 153.6〜187.2 | 121.3〜154.8 |
+| 運河のまち | −79.0〜−50.4 | 49.2〜108.9 | 2 つならんだ塔 | −3.4〜18.4 | 121.7〜148.5 |
+| 空港のターミナル | −134.7〜−91.3 | 121.5〜144.5 | お城のやぐら | 55.7〜69.3 | 121.4〜138.2 |
+| 管制塔 | −145.6〜−137.4 | 122.0〜128.0 | 海のタワー | 61.1〜74.9 | 94.9〜106.9 |
+| 五重の塔 | −61.3〜−58.3 | 127.3〜130.5 | 浮見堂 | 76.9〜84.6 | 92.1〜108.3 |
+| 赤れんがの館 | −56.4〜−50.1 | 122.1〜125.9 | ドーム | 90.0〜158.6 | 34.7〜108.5 |
+| 魚市場（港へ移す） | 24.1〜60.1 | 7.7〜25.7 | 商業施設 | 99.6〜149.1 | 121.2〜152.5 |
+| 港のタワー（港へ移す） | 64.2〜71.8 | 14.4〜21.6 | 博物館 | 154.1〜187.7 | 121.3〜154.8 |
 
 間のビル（9 区画・48 棟）も、同じ決まりで動かす。それぞれのスレッドが使う区画は、`Town13Layout.LOTS`。**自分の区画の外に物を置かない。** 道と高架は区画の外も通るので、TOWN-022 がほかの物とぶつからないことを計算で確かめる。
 
@@ -42,7 +45,7 @@
 
 | ID | 作る物 | 直してよいファイル |
 |---|---|---|
-| **TOWN-019 土台と組みこみ**（PC のスレッド） | 地面・海・那珂川・橋・広場・港・外の壁・扉・ランドマーク 16 か所・間のビル・「街の中」の範囲・材質と街の色（TownLook）・道の並木などのくり返し部品。アップロード、試作とゲームの Studio への組みこみ、重さとスマホ表示の確認、最後の切りかえと片づけ | `Town13Layout.luau`・`FukuokaTown.luau`・`FukuokaAreas.luau`・`TownKit.luau`・`TownMaterials.luau`・`TownProps.luau`・`TownLook.luau`・`Arena.luau`・`WorldBuilder.luau`・`Config.luau`・`Remotes.luau`・両方の `Main`・新しい `Town13*.luau`（下で割り当てた物をのぞく）・`assets/studio/*`・`assets/manifest.json`・`progress.md`・`docs/SPEC.md`・`feature_list.json`・`.github/workflows/ci.yml`（ほかのスレッドの `gen-town13-*.py --check` を足す）・この計画 |
+| **TOWN-019 土台と組みこみ**（PC のスレッド） | 地面・海・那珂川・橋・広場・港・外の壁・扉・ランドマーク 16 か所・間のビル・「街の中」の範囲・材質と街の色（TownLook）・道の並木などのくり返し部品。アップロード、試作とゲームの Studio への組みこみ、重さとスマホ表示の確認、最後の切りかえと片づけ | `Town13Layout.luau`・`FukuokaTown.luau`・`FukuokaAreas.luau`・`TownKit.luau`・`TownMaterials.luau`・`TownProps.luau`・`TownLook.luau`・`Arena.luau`・`WorldBuilder.luau`・`Config.luau`・`Remotes.luau`・両方の `Main`・新しい `Town13*.luau`（下で割り当てた物をのぞく）・`Town13Town.json`・`Town13Colliders.json`・`scripts/gen-town13-town.py`・`assets/studio/*`・`assets/manifest.json`・`progress.md`・`docs/SPEC.md`・`feature_list.json`・`.github/workflows/ci.yml`（ほかのスレッドの `gen-town13-*.py --check` を足す）・この計画 |
 | **TOWN-020 太宰府・宝満山・大濠** | 太宰府（参道と店・楼門・本殿・回廊・池と 3 つの橋・うしの像・博物館・古い町なみ）、登れる宝満山（9 段・石段・お社・札・てっぺん・遠くの山）、大濠の池（島・橋・散歩道・ジョギングのコース・桟橋・ボート。浮見堂は池の島へ移す案も出す） | 新しい `src/server/Town13Dazaifu.luau`・`Town13Ohori.luau`・`assets/blender/town13_dazaifu_kit.py`・`town13_ohori_kit.py`。`HomanShape.json` は読むだけ |
 | **TOWN-021 博多の町・走る舁き山・季節の行事** | お祭りの神社と清道旗、走る舁き山（行列・かけ声・勢い水・人の前で止まる）、飾り山、アーケード、中洲の川ぞいの屋台と柳、季節の行事 15 くらい（今の一覧を全部）の新しい場所 | `src/client/TownYamakasa.luau`・`src/server/TownEvents.luau`・新しい `src/shared/Town13YamakasaLayout.json`・`scripts/gen-town13-yamakasa.py`・新しい `src/server/Town13Hakata.luau`・`assets/blender/town13_hakata_kit.py`・新しい `src/shared/Town13Events.luau` |
 | **TOWN-022 乗り物** | 車とバス（人の前で止まる）、天神の高架の電車 2 路線と駅（坂・乗れる線路・人がいると止まる）、海ぞいの JR ふうの高架、博多駅のうしろの JR ふう・新幹線ふう、空港の離着陸とさく | `src/client/TownTraffic.luau`・`src/server/TownTraffic.luau`・新しい `src/shared/Town13TrafficLayout.json`・`scripts/gen-town13-traffic.py`・必要なら `assets/blender/town13_traffic_kit.py` |
