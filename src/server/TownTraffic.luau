@@ -32,6 +32,21 @@ local PILLAR = rgb(180, 178, 172)
 local FENCE = rgb(150, 156, 162)
 local ROOF_GAP = 7.2 -- 駅のホームの上の面から屋根の下まで（キャラは帽子や髪もふくめて約 6.4。gen-town-traffic.py の ROOF_GAP と同じ）
 
+-- TOWN-024: 新しい街（NEW_TOWN）だけの、高架と駅の見た目（どれも当たりなし・影なし・レイに当たらない）。
+-- 線路・当たり・坂・ホーム・屋根の高さ・時刻は変えない。今の街（ENABLED = false）では作らない
+local GIRDER = rgb(170, 168, 162) -- 橋げたの下の腹（箱げたに見せる）
+local PARAPET_CAP = rgb(238, 236, 230) -- 手すりの上のふち
+local FOOTING = rgb(160, 158, 152) -- 柱の根もと
+local MAST = rgb(118, 124, 132) -- 架線の柱と腕
+local WIRE = rgb(58, 60, 64) -- 架線
+local TACTILE = rgb(236, 196, 40) -- ホームの黄色い点字ブロックの帯
+local EDGE_LINE = rgb(246, 246, 240) -- ホームのふちの白い線
+local FASCIA = rgb(84, 94, 110) -- 屋根のふちの帯
+local MAST_STEP = 18 -- 架線の柱の間（studs）
+local WIRE_Y = 2.85 -- 架線の高さ（橋げたの上の面から。電車の屋根 2.5 より上・ホームの屋根より下）
+local ARM_Y = 3.4 -- 架線の腕の高さ
+local MAST_TOP = 3.6
+
 -- 使う道すじ（駐車中の車と飛行機が見た目にあるか）。meshMode = Blender の見た目を使っているか
 function TownTraffic.modeFor(meshMode: boolean?): string
 	if NEW_TOWN then
@@ -115,6 +130,122 @@ local function atDist(pts, s)
 		s -= L
 	end
 	return pts[#pts], { 1, 0 }
+end
+
+-- TOWN-024: 見た目だけの柱（当たりなし）
+local function post(K, parent, name, x, z, y0, y1, w, color)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Color = color
+	part.Size = Vector3.new(w, y1 - y0, w)
+	part.CFrame = CFrame.new(K.w(x, (y0 + y1) / 2, z))
+	part.Parent = parent
+	return part
+end
+
+local function polyLength(pts)
+	local total = 0
+	for i = 1, #pts - 1 do
+		total += math.sqrt((pts[i + 1][1] - pts[i][1]) ^ 2 + (pts[i + 1][2] - pts[i][2]) ^ 2)
+	end
+	return total
+end
+
+-- TOWN-024: 架線（線路ごとに 1 本）と、架線の柱（橋げたの片がわ・MAST_STEP ごと・駅のホームの所はよける）
+local function buildCatenary(K, folder, rail, center, half, top, tracks, withMasts)
+	local n = 0
+	for _, tr in ipairs(tracks) do
+		local pts = tr.pts
+		for i = 1, #pts - 1 do
+			segment(K, folder, "ContactWire", pts[i], pts[i + 1], 0.05, top + WIRE_Y, top + WIRE_Y + 0.05, WIRE, { extend = 0.2 })
+			n += 1
+		end
+	end
+	if not withMasts then
+		return n
+	end
+	local total = polyLength(center)
+	local s = MAST_STEP / 2
+	while s < total do
+		local skip = false
+		for _, st in ipairs(rail.stations or {}) do
+			if s >= st.s0 - 1.5 and s <= st.s1 + 1.5 then
+				skip = true
+			end
+		end
+		if not skip then
+			local p, d = atDist(center, s)
+			local lx, lz = -d[2], d[1]
+			local off = -(half + 0.25) -- 左がわ（進む向きの左）に柱
+			local far = half - 0.9 -- 腕は、反対がわの線路の上まで
+			post(K, folder, "CatenaryMast", p[1] + lx * off, p[2] + lz * off, top - 1.0, top + MAST_TOP, 0.25, MAST)
+			segment(K, folder, "CatenaryArm", { p[1] + lx * off, p[2] + lz * off }, { p[1] + lx * far, p[2] + lz * far }, 0.12, top + ARM_Y, top + ARM_Y + 0.1, MAST)
+			n += 2
+		end
+		s += MAST_STEP
+	end
+	return n
+end
+
+-- TOWN-024: 橋げたの下の腹・手すりの上のふち・柱の根もと・架線・駅のホームの線と屋根のふち・屋根の中の柱
+local function buildDetails(K, folder, rail)
+	local top = rail.deckTop
+	local center = rail.center
+	local half = rail.deckW / 2
+	local n = 0
+	for i = 1, #center - 1 do
+		segment(K, folder, "DeckGirder", center[i], center[i + 1], rail.deckW - 1.6, top - 1.6, top - 0.8, GIRDER, { extend = 0.6, mat = Enum.Material.Concrete })
+		n += 1
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		-- 外がわへ少し出す（内がわは、手すりの内の面より電車に近づけない）
+		local edge = offsetLine(center, side * (half - 0.04))
+		for i = 1, #edge - 1 do
+			segment(K, folder, "ParapetCap", edge[i], edge[i + 1], 0.28, top + 0.6, top + 0.68, PARAPET_CAP, { extend = 0.3 })
+			n += 1
+		end
+	end
+	if rail.pillarFrom >= 0 then -- 海の柱は水の中なので、根もとは作らない
+		for _, p in ipairs(rail.pillars) do
+			post(K, folder, "PillarFooting", p[1], p[2], rail.pillarFrom, rail.pillarFrom + 0.3, 1.9, FOOTING)
+			n += 1
+		end
+	end
+	n += buildCatenary(K, folder, rail, center, half, top, rail.tracks, true)
+	for _, st in ipairs(rail.stations or {}) do
+		local a = atDist(center, st.s0)
+		local b = atDist(center, st.s1)
+		local _, d = atDist(center, (st.s0 + st.s1) / 2)
+		local lx, lz = -d[2], d[1]
+		for _, side in ipairs({ -1, 1 }) do
+			-- ホームの線路がわのふちに白い線、その内がわに黄色い帯（ホームの上の面に、うすく重ねる）
+			for _, line in ipairs({ { half + 0.08, 0.1, EDGE_LINE, "PlatformEdgeLine" }, { half + 0.36, 0.26, TACTILE, "PlatformTactile" } }) do
+				local off = side * line[1]
+				segment(K, folder, line[4], { a[1] + lx * off, a[2] + lz * off }, { b[1] + lx * off, b[2] + lz * off }, line[2], top + 0.35, top + 0.37, line[3])
+				n += 1
+			end
+			-- 屋根の中の柱（両はしの柱の間に 2 本。ホームの外がわのふち）
+			local off = side * (half + 0.7)
+			for _, t in ipairs({ 1 / 3, 2 / 3 }) do
+				local q = atDist(center, st.s0 + (st.s1 - st.s0) * t)
+				post(K, folder, "PlatformPost", q[1] + lx * off, q[2] + lz * off, top + 0.35, top + 0.35 + ROOF_GAP, 0.3, rgb(120, 126, 136))
+				n += 1
+			end
+			-- 屋根のふちの帯
+			local roofOff = side * (half + 1.6)
+			segment(K, folder, "RoofFascia", { a[1] + lx * roofOff, a[2] + lz * roofOff }, { b[1] + lx * roofOff, b[2] + lz * roofOff }, 0.2, top + 0.15 + ROOF_GAP, top + 0.75 + ROOF_GAP, FASCIA, { extend = 1 })
+			n += 1
+		end
+	end
+	return n
 end
 
 local function buildRail(K, parent, rail)
@@ -305,6 +436,9 @@ local function buildRail(K, parent, rail)
 			n += 2
 		end
 	end
+	if NEW_TOWN then
+		n += buildDetails(K, folder, rail)
+	end
 	return n
 end
 
@@ -385,6 +519,9 @@ function TownTraffic.build(K, parent, meshMode: boolean?)
 					segment(K, folder, "RailR", w[1], w[2], 0.14, top + 0.14, top + 0.24, rgb(96, 92, 90))
 					n += 3
 				end
+			end
+			if NEW_TOWN then -- TOWN-024: 同じ高架の上の線にも架線（柱と腕は、橋げたを作った線が立てる）
+				n += buildCatenary(K, folder, rail, rail.center, rail.deckW / 2, top, rail.tracks, false)
 			end
 		end
 	end
