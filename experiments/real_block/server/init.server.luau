@@ -124,7 +124,7 @@ end
 
 if Workspace:GetAttribute("RealBlockStage") == "J" then
 	local StageJ = require(script:WaitForChild("StageJ")) :: any
-	local bounds, spawnCFrame = StageJ.build({ spec = Spec, box = box, put = put, shape = shape, colliders = colliders })
+	local bounds, spawnCFrame = StageJ.build({ spec = Spec, box = box, put = put, shape = shape, colliders = colliders, visual = visual })
 	finish("J", bounds, spawnCFrame)
 	return
 end

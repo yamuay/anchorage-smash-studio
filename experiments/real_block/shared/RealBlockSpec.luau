@@ -57,7 +57,8 @@ local Spec = {
 		CARS = { { x = m(-12), side = -1, fromCurb = m(1.75) }, { x = m(-3), side = 1, fromCurb = m(1.85) } },
 		BOUNDS = { min = Vector3.new(-110, -20, -90), max = Vector3.new(110, 140, 90) }, -- 段階 C だけ、通りの向きを広げる
 	},
-	-- 段階 J（1/13 の、ビルを飛び回る街・計画の 20 章）。オーナー 2026-12-01 14:33 JST「1/13：ビルを飛び回る感じが出るようにして」
+	-- 段階 J（1/13 の、ランドマークとビルを飛び回る街・計画の 20・21 章）。オーナー 2026-12-01 14:33 JST「1/13：ビルを飛び回る感じが出るようにして」・
+	-- 14:59 JST「福岡市内のランドマークの建物に見えません。これまで設計してきたランドマークを再現してください。」
 	-- 歩く速さ 16・ジャンプ 7.2 studs なら、1 回で水平に約 8.7 studs（計算）。これに合わせて、道のはばを決める（道は実物の写しではない）
 	STAGE_J = {
 		SCALE = 1 / 13,
@@ -68,9 +69,7 @@ local Spec = {
 		WALK = 1.04, -- 歩道のはば
 		DASH = 1.4, -- 大通りの線の長さ
 		CROSSING_LENGTH = 1.1, -- 横断歩道のはば（大通りの向き）
-		CROSSING_OFFSET = 0.85, -- 横の道の車道のはしから、横断歩道のまん中まで
 		STRIPE = 0.3, -- 横断歩道の白い線の太さ（すき間も同じ）
-		EDGE = 8, -- 街のまわりに残す床
 		DEPTH_BAYS = 10, -- おくゆき（窓の数）
 		-- w = 間口の窓の数・floors = 階の数・color = 部品がまだないときの箱の色
 		TYPES = {
@@ -85,21 +84,54 @@ local Spec = {
 			i = { w = 16, floors = 8, color = Color3.fromRGB(96, 120, 146) },
 			j = { w = 10, floors = 4, color = Color3.fromRGB(184, 160, 134) },
 		},
-		-- 北のうら・北の大通り側・南の大通り側・南のうら。1 行 = 3 つの区画（どの区画も窓 26 個分）
-		ROWS = {
-			{ { "c", "b", "d" }, { "g", "a", "c" }, { "e", "h" } },
-			{ { "a", "f", "d" }, { "e", "h" }, { "a", "b", "f" } },
-			{ { "i", "j" }, { "g", "a", "c" }, { "c", "b", "f" } },
-			{ { "e", "h" }, { "a", "b", "d" }, { "j", "i" } },
+		GROUND = { x0 = -160, x1 = 168, z0 = -82, z1 = 34 }, -- 床の大きさ。北 = -Z・西 = -X
+		SPAWN_X = -25, -- 大通りの、出る場所
+		-- 間をうめるビルの区画（どの区画も 1 行が窓 26 個分 = はば約 20 studs）。高い g を、となりのランドマークの側に置く
+		BLOCKS = {
+			{ x = -38, z = 6, side = -1, front = { "a", "c", "g" }, back = { "c", "b", "d" } },
+			{ x = 18.9, z = 6, side = -1, front = { "g", "a", "c" }, back = { "e", "h" } },
+			{ x = -38, z = 33, side = -1, front = { "e", "h" }, back = { "a", "b", "f" } },
+			{ x = -9.6, z = 33, side = -1, front = { "a", "f", "d" }, back = { "i", "j" } },
+			{ x = 18.9, z = 33, side = -1, front = { "c", "b", "f" }, back = { "a", "b", "d" } },
+			{ x = -76, z = 6, side = 1, front = { "e", "h" }, back = { "a", "f", "d" } },
+			{ x = -32, z = 6, side = 1, front = { "c", "a", "g" }, back = { "j", "i" } },
+			{ x = 17, z = 6, side = 1, front = { "g", "a", "c" }, back = { "c", "b", "f" } },
+			{ x = 58, z = 6, side = 1, front = { "a", "b", "d" }, back = { "e", "h" } },
 		},
+		-- 今の街の、福岡市内のランドマーク（太宰府は市の外なので入れない）。turn = 上から見て左回りの度・scale = 部品を何倍にするか
+		-- scale は、実物の高さの 1/13 に合わせた（タワー 234 m・ドーム 84.8 m・港のタワー 100 m）。ほかは、今の街の大きさのまま
+		LANDMARKS = {
+			{ id = "dome", x = -115.8, z = -38.6, turn = 0, scale = 1.6 },
+			{ id = "seatower", x = -64.9, z = -18.6, turn = 0, scale = 1.632 },
+			{ id = "one", x = -9.6, z = -17.7, turn = 180, scale = 1 },
+			{ id = "canal", x = 46.7, z = -22.1, turn = 0, scale = 1 },
+			{ id = "station", x = 96.6, z = -24.7, turn = -90, scale = 1 }, -- 時計の面を大通りへ向ける
+			{ id = "museum", x = -139, z = 13.6, turn = 180, scale = 1 },
+			{ id = "mall", x = -110, z = 15.3, turn = 180, scale = 1 },
+			{ id = "yagura", x = -52, z = 15, turn = 0, scale = 1, base = Vector3.new(12, 5, 13) },
+			{ id = "twin", x = -8, z = 13.6, turn = 0, scale = 1 },
+			{ id = "pagoda", x = 38, z = 14, turn = 0, scale = 1 },
+			{ id = "terminal", x = 94, z = 15, turn = 180, scale = 1 },
+			{ id = "ctower", x = 122, z = 13, turn = 180, scale = 1 },
+			{ id = "porttower", x = 134, z = 13, turn = 0, scale = 1.15 },
+			{ id = "market", x = 151, z = 14, turn = 180, scale = 1 },
+		},
+		-- 横の道（side = -1 は北）と、横断歩道
+		STREETS = {
+			{ x = -78.9, side = -1 }, { x = -50.9, side = -1 }, { x = -25.1, side = -1 }, { x = 6, side = -1 }, { x = 31.8, side = -1 }, { x = 61.6, side = -1 },
+			{ x = -126, side = 1 }, { x = -91.4, side = 1 }, { x = -62, side = 1 }, { x = -44.2, side = 1 }, { x = -19.1, side = 1 }, { x = 3.7, side = 1 }, { x = 30.6, side = 1 }, { x = 45, side = 1 }, { x = 71.2, side = 1 },
+		},
+		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
 		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_a = Vector3.new(14.1, 5.2, 6) }, -- 縮める前の当たりの大きさ
 		VEHICLES = {
-			{ name = "bus_a", x = -22, side = -1 },
-			{ name = "car_a", x = 4, side = -1 },
-			{ name = "car_a", x = 24, side = -1 },
-			{ name = "bus_a", x = 20, side = 1 },
-			{ name = "car_a", x = -6, side = 1 },
+			{ name = "bus_a", x = -70, side = -1 },
+			{ name = "car_a", x = -35, side = -1 },
+			{ name = "car_a", x = 15, side = -1 },
+			{ name = "car_a", x = 90, side = -1 },
+			{ name = "bus_a", x = 44, side = 1 },
+			{ name = "car_a", x = -8, side = 1 },
+			{ name = "car_a", x = -110, side = 1 },
 		},
 	},
 	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）
