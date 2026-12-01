@@ -8,6 +8,7 @@
 -- 呼び方: TOWN-019 の組み立て（Town13.luau）が、Town13Layout.ENABLED = true のときだけ Town13Hakata.build(K, parent) を呼ぶ。
 --   K = TownKit.new(...)（街の座標）・parent = この区画の Folder。戻り値 = 作った部品の数。ほかの区画の物は探さない・消さない。
 --
+-- 見た目（メッシュ・ちょうちん・柳の葉）は街の直下の Visual.Town13Hakata、町家は Visual.Breakables.Brk_<id> に置く（WorldClock・TownSmash が探す所）。
 -- 見た目のメッシュ（assets/blender/town13_hakata_kit.py の FBX。TOWN-019 が上げて ReplicatedStorage.Assets.Town13Hakata に、
 -- kit の名前の Model で置く・基準点 = 足もとのまん中・正面 = 街の -z（北）を向いた向き）があれば、それを置き、
 -- そのメッシュがおおう部品は当たりだけ（透明）にする。無ければ、ここの箱と円柱で見た目も作る（今の街と同じやり方）。
@@ -165,22 +166,30 @@ function BUILD.signpost(K, parent, it)
 	K.signPost(parent, it.name, it.x, it.z, it.w, it.h, it.y, text, { yaw = it.yaw })
 end
 
-function BUILD.house(K, parent, it)
-	-- 町家: 白い壁・こい色の切妻の屋根・格子（茶の帯）。当たりは体の箱だけ。名前は Brk_<id>（こわせる建物。TOWN-023 がまとめる）
-	local name = "Brk_" .. it.id
+function BUILD.house(K, parent, it, ctx)
+	-- 町家: 白い壁・こい色の切妻の屋根・格子（茶の帯）。当たりは体の箱だけ（区画のフォルダ・名前 Town13_<id>・属性 TownId）。
+	-- 見た目（メッシュか、メッシュが無いときの屋根・格子・夜の窓）は、街の Visual.Breakables の Model「Brk_<id>」の中に、
+	-- 部品の名前 Brk_<id>・夜の窓 Night_Brk_<id>（属性 TownId）で置く。TownSmashService と WorldClockService はそこだけを探す（PR #176 の P2 と同じ）
 	local cx, cz = (it.x0 + it.x1) / 2, (it.z0 + it.z1) / 2
-	-- メッシュがあるとき（K.meshMode）は、この箱は当たりだけ → 名前は Town13_<id>（見た目の Brk_<id> とまぎれないように。Town13.luau と同じ）
-	local body = K.box(parent, K.meshMode and ("Town13_" .. it.id) or name, it.x0, it.x1, 0, it.h, it.z0, it.z1, rgb(it.c))
+	local model = ctx.houseModel :: Model
+	local body = K.box(parent, "Town13_" .. it.id, it.x0, it.x1, 0, it.h, it.z0, it.z1, rgb(it.c))
 	if body then
-		body:SetAttribute("TownId", it.id) -- TOWN-023 のこわせる街が id で探す（見た目は Brk_<id>）
+		body:SetAttribute("TownId", it.id) -- メッシュが無いときは、この箱が体の見た目も兼ねる（こわれたら TownSmashService が四角の中の当たりの箱を消す）
 	end
-	K.gable(parent, name, cx, cz, it.h, it.x1 - it.x0 + 0.8, it.z1 - it.z0 + 0.8, 1.8, rgb(it.roof), "z")
-	K.box(parent, name, it.x1, it.x1 + 0.06, 0.4, 2.2, it.z0 + 1, it.z1 - 1, Color3.fromRGB(122, 86, 58), { collide = false }) -- 1 階の格子（正面 = 西）
-	K.box(parent, name, it.x0 - 0.1, it.x1 + 0.1, 2.4, 2.6, it.z0 - 0.1, it.z1 + 0.1, rgb(it.roof), { collide = false }) -- 1 階の小さな屋根
+	K.gable(model, "Brk_" .. it.id, cx, cz, it.h, it.x1 - it.x0 + 0.8, it.z1 - it.z0 + 0.8, 1.8, rgb(it.roof), "z")
+	K.box(model, "Brk_" .. it.id, it.x1, it.x1 + 0.06, 0.4, 2.2, it.z0 + 1, it.z1 - 1, Color3.fromRGB(122, 86, 58), { collide = false }) -- 1 階の格子（正面 = 西）
+	K.box(model, "Brk_" .. it.id, it.x0 - 0.1, it.x1 + 0.1, 2.4, 2.6, it.z0 - 0.1, it.z1 + 0.1, rgb(it.roof), { collide = false }) -- 1 階の小さな屋根
 	-- 夜の窓（2 階の正面）。夕方と夜だけ光る（WorldClockService の Night_*）
-	local win = K.box(parent, "Night_" .. name, it.x1, it.x1 + 0.07, it.h - 1.3, it.h - 0.5, cz - 1.6, cz + 1.6, Color3.fromRGB(96, 90, 84), { collide = false })
+	local win = K.box(model, "Night_Brk_" .. it.id, it.x1, it.x1 + 0.07, it.h - 1.3, it.h - 0.5, cz - 1.6, cz + 1.6, Color3.fromRGB(96, 90, 84), { collide = false })
 	if win then
 		win.Transparency = 1
+	end
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			-- 切妻の屋根は名前のうしろに _a・_b が付くので、Brk_<id> にそろえる（TownSmashService が id を読めるように）
+			d.Name = string.find(d.Name, "^Night_") and ("Night_Brk_" .. it.id) or ("Brk_" .. it.id)
+			d:SetAttribute("TownId", it.id)
+		end
 	end
 end
 
@@ -207,7 +216,7 @@ function BUILD.yatai(K, parent, it, ctx)
 				d.CanTouch = false
 			end
 		end
-		m.Parent = parent
+		m.Parent = ctx.visual -- 街の Visual（ちょうちんの Night_* を WorldClockService が見る）
 		for _, d in ipairs(m:GetDescendants()) do
 			if d:IsA("BasePart") and string.find(d.Name, "^Night_") then
 				d:SetAttribute("NightLight", true) -- くり返し部品のちょうちん（build_town_props.luau の Night_*）
@@ -230,7 +239,7 @@ function BUILD.yatai(K, parent, it, ctx)
 		for _, dz in ipairs({ -1.3, 0, 1.3 }) do
 			K.cyl(parent, "Yatai_Stool", it.x - 1.7, it.z + dz, 0, 0.8, 0.6, Color3.fromRGB(196, 60, 50), { collide = false, keep = true })
 		end
-		local lamp = K.ball(parent, "Night_YataiLamp", it.x - 1.5, 3.2, it.z + 2.3, 0.9, Color3.fromRGB(232, 64, 50), { collide = false, keep = true })
+		local lamp = K.ball(ctx.visual, "Night_YataiLamp", it.x - 1.5, 3.2, it.z + 2.3, 0.9, Color3.fromRGB(232, 64, 50), { collide = false, keep = true })
 		if lamp then
 			lamp:SetAttribute("NightColor", LAMP)
 			lamp:SetAttribute("NightLight", true) -- TOWN-023: 夕方と夜に光らせる印
@@ -258,13 +267,13 @@ function BUILD.willow(K, parent, it, ctx)
 				d.CanTouch = false
 			end
 		end
-		m.Parent = parent
+		m.Parent = ctx.visual -- 街の Visual（葉の Season_Willow_* を WorldClockService が見る）
 		K.cyl(parent, "Willow_Trunk", it.x, it.z, 0, 3.0, 0.7, WOOD, { trans = 1, keep = true })
 	else
 		-- 箱の柳（幹と、たれた葉）。葉の名前は Season_Willow_*（季節の色）
 		K.cyl(parent, "Willow_Trunk", it.x, it.z, 0, 3.0, 0.7, Color3.fromRGB(122, 92, 66), { keep = true })
-		K.blob(parent, "Season_Willow_Leaf", it.x, 3.6, it.z, 3.2, 2.0, 3.2, Color3.fromRGB(150, 210, 110), { keep = true })
-		K.blob(parent, "Season_Willow_Hang", it.x, 2.4, it.z, 2.4, 2.6, 2.4, Color3.fromRGB(140, 200, 100), { keep = true })
+		K.blob(ctx.visual, "Season_Willow_Leaf", it.x, 3.6, it.z, 3.2, 2.0, 3.2, Color3.fromRGB(150, 210, 110), { keep = true })
+		K.blob(ctx.visual, "Season_Willow_Hang", it.x, 2.4, it.z, 2.4, 2.6, 2.4, Color3.fromRGB(140, 200, 100), { keep = true })
 	end
 end
 
@@ -302,7 +311,13 @@ function Town13Hakata.build(K, parent: Folder): number
 		yataiNames = (T and T.TEXT and (T.TEXT.yatai or { T.TEXT.ramen })) or { "ラーメン" },
 	}
 	local covered: { [string]: boolean } = {}
-	local visual = K.folder(parent, "Visual")
+	-- 見た目は街（FukuokaTown）の直下の Visual に置く（WorldClockService の Night_*・Season_* と、TownSmashService の Visual.Breakables は、
+	-- そこだけを探す。Codex PR #176 の P2・TOWN-020 の #178 と同じ形）。この区画のフォルダには当たりと看板だけ
+	local town = parent.Parent or parent
+	local townVisual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
+	local visual = K.folder(townVisual, "Town13Hakata")
+	local breakables = townVisual:FindFirstChild("Breakables") or K.folder(townVisual, "Breakables")
+	ctx.visual = visual
 	for _, m in ipairs(MESHES) do
 		local kit = meshKit(m.kit)
 		if kit then
@@ -322,14 +337,23 @@ function Town13Hakata.build(K, parent: Folder): number
 		if fn then
 			local meshed = covered[it.name or ""] == true or (it.k == "shop" and covered["@shop"] == true)
 			if it.k == "house" then
+				local model = Instance.new("Model")
+				model.Name = "Brk_" .. it.id
+				model.Parent = breakables
+				ctx.houseModel = model
 				local kit = houseKits[it.kit]
 				if kit then
 					-- 町家のメッシュは 8 × 8 の大きさで作ってある（基準点 = 足もとのまん中・正面 = 西を向ける turn 90）
 					local cx, cz = (it.x0 + it.x1) / 2, (it.z0 + it.z1) / 2
-					placeMesh(K, visual, kit, "Brk_" .. it.id, cx, cz, 90, "Brk_" .. it.id)
+					placeMesh(K, model, kit, "Brk_" .. it.id, cx, cz, 90, "Brk_" .. it.id)
 					local night = nightKits[it.kit]
 					if night then -- 夜の窓が別の MeshPart のとき（Assets.Town13 の 1 部品 = 1 MeshPart）
-						placeMesh(K, visual, night, "Night_Brk_" .. it.id, cx, cz, 90, "Brk_" .. it.id)
+						placeMesh(K, model, night, "Night_Brk_" .. it.id, cx, cz, 90, "Brk_" .. it.id)
+					end
+					for _, d in ipairs(model:GetDescendants()) do
+						if d:IsA("BasePart") then
+							d:SetAttribute("TownId", it.id)
+						end
 					end
 					meshed = true
 				end
@@ -341,6 +365,7 @@ function Town13Hakata.build(K, parent: Folder): number
 	end
 	K.meshMode = saved
 	parent:SetAttribute("ItemCount", count)
+	parent:SetAttribute("VisualCount", countParts(visual)) -- 町家の見た目（Visual.Breakables）はほかの区画と同じフォルダなので数えない
 	local parts = countParts(parent)
 	parent:SetAttribute("PartCount", parts)
 	return parts

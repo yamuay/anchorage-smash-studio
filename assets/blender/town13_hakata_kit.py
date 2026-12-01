@@ -228,8 +228,8 @@ def make_arcade():
     # 屋根: 半円に近いアーチの、すけた板（metal）を 6 枚の帯で。厚み 0.15
     x0, x1 = X(-86.0), X(-56.4)
     arch = []
-    for k in range(7):
-        a = math.pi * k / 6
+    for k in range(5):  # 軽くするため 4 枚の帯（2026-12-01 街の三角形が上限をこえたため）
+        a = math.pi * k / 4
         arch.append((3.4 * math.cos(a), 6.0 + 1.1 * math.sin(a)))
     loop = arch + [(y * 0.95, z - 0.15) for y, z in reversed(arch)]
     area = sum(loop[i][0] * loop[(i + 1) % len(loop)][1] - loop[(i + 1) % len(loop)][0] * loop[i][1] for i in range(len(loop)))
@@ -237,10 +237,8 @@ def make_arcade():
     # 柱と、アーチの骨（柱の上の弓の形は、棒 6 本）
     for px in POSTS:
         for y in (-3.2, 3.2):
-            m.cyl(X(px), y, 0.2, 0.0, 6.0, "steel", "steel", 8)
-        for k in range(6):
-            a0, a1 = arch[k], arch[k + 1]
-            m.bar((X(px), a0[0] * 0.97, a0[1] - 0.05), (X(px), a1[0] * 0.97, a1[1] - 0.05), 0.22, 0.22, "steel")
+            m.cyl(X(px), y, 0.2, 0.0, 6.0, "steel", "steel", 6)
+        m.bar((X(px), -3.2, 5.9), (X(px), 3.2, 5.9), 0.22, 0.22, "steel")  # 柱の上の梁 1 本（アーチの骨は作らない・軽くする）
     # 入口の門（両はし）: 太い梁（字の看板は Luau の看板。ここは形だけ）
     for gx in (X(-58.6), X(-83.8)):
         m.box(gx - 0.35, gx + 0.35, -3.4, 3.4, 4.8, 6.0, "eave", "eave")
@@ -271,10 +269,7 @@ def make_machiya(name, h):
                       [(-4.4 * k / 3, h + 1.8 * (1 - k / 3) - 0.15 * math.sin(math.pi * (1 - k / 3))) for k in range(1, 4)], 0.25)
     m.extrude_x(prof, -4.4, 4.4, "tile", "eave")
     m.box(-4.1, 4.1, -4.75, -4.0, 2.4, 2.6, "tile", "tile")  # 1 階の小さな屋根（正面）
-    for k in range(9):  # 格子（茶 = steel の帯で代用せず、朱でない eave の上の部分は使わない → steel）
-        x = -3.2 + 0.8 * k
-        m.box(x - 0.07, x + 0.07, -4.08, -4.0, 0.4, 2.2, "steel")
-    m.box(-0.8, 0.8, -4.06, -4.0, 0.0, 2.2, "steel")  # 戸口
+    m.box(-3.4, 3.4, -4.06, -4.0, 0.3, 2.2, "steel")  # 1 階の格子と戸口（1 枚の板・軽くする）
     ob = m.done()
     # 夜の窓（2 階の正面）は、別の部品 Night_<name>（夕方と夜に光る。昼は見せない）
     w = Mesh("Night_" + name)
@@ -319,6 +314,9 @@ for fbx, names in groups.items():
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, fbx + ".fbx"), use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
                              global_scale=0.01, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", mesh_smooth_type="FACE",
                              use_tspace=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+# こわせる町家の一覧（TOWN-023 が読む・TOWN-020 の kit.json と同じ形）。正本は src/shared/Town13YamakasaLayout.json（gen-town13-yamakasa.py）
+_layout = json.load(open(os.path.join(HERE, "..", "..", "src", "shared", "Town13YamakasaLayout.json"), encoding="utf-8"))
+report["breakables"] = _layout["breakables"]
 json.dump(report, open(os.path.join(OUT, "town13_hakata_kit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("WROTE", OUT)
 

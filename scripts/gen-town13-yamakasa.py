@@ -425,7 +425,8 @@ def build():
     breakables = []
     for it in items:
         if it["k"] == "house":
-            breakables.append({"id": it["id"], "label": it["label"], "rect": [it["x0"], it["x1"], it["z0"], it["z1"]], "top": round(it["h"] + 1.8, 2)})
+            # TOWN-023 と同じ形（TOWN-020 の kit.json と同じ）: 街の座標・studs
+            breakables.append({"id": it["id"], "label": it["label"], "x0": it["x0"], "x1": it["x1"], "z0": it["z0"], "z1": it["z1"], "y0": 0, "y1": round(it["h"] + 1.8, 2)})
     return {
         "_comment": "TOWN-021 1/13 の新しい街の博多の町と舁き山の道すじ。scripts/gen-town13-yamakasa.py が作る（手で直さない）",
         "course": [[x, z] for x, z in pts],

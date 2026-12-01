@@ -50,13 +50,14 @@ FBX は画像なしの素材で書き出した（画像の場所・PC の名前�
 | t13h_shrine | 444 | 13.0 × 17.2 × 8.6 | (-117.5, 26)・90（正面 = 西） | Shrine_Haiden・Shrine_Honden |
 | t13h_torii_big | 276 | 13.5 × 0.8 × 7.8 | (-89, 26)・90 | Shrine_Torii |
 | t13h_torii_gate | 276 | 8.7 × 0.8 × 7.1 | (-97, 9.2)・0 | Shrine_NorthGate |
-| t13h_arcade | 1,004 | 29.6 × 15.0 × 7.2 | (-71.2, 26)・0 | Arcade と店 8 けん |
-| t13h_machiya_a（+ Night_） | 196 + 12 | 8.8 × 9.2 × 5.6 | 町家 hk01・03・05・07 の中心・90 | 町家の体 |
-| t13h_machiya_b（+ Night_） | 196 + 12 | 8.8 × 9.2 × 6.4 | 町家 hk02・04・06・08 の中心・90 | 町家の体 |
+| t13h_arcade | 608 | 29.6 × 15.0 × 7.1 | (-71.2, 26)・0 | Arcade と店 8 けん |
+| t13h_machiya_a（+ Night_） | 88 + 12 | 8.8 × 9.2 × 5.6 | 町家 hk01・03・05・07 の中心・90 | 町家の体 |
+| t13h_machiya_b（+ Night_） | 88 + 12 | 8.8 × 9.2 × 6.4 | 町家 hk02・04・06・08 の中心・90 | 町家の体 |
 
 - turn: 0 = 正面が街の北（-z）。Roblox の `CFrame.Angles(0, rad(turn), 0)`。90 = 正面が西（+x）
 - SHA-256: [upload_sha256.json](upload_sha256.json)（FBX は書き出すたびに時刻が入るので、同じ台本でも SHA は変わる）。三角形・外わく: [town13_hakata_kit.json](town13_hakata_kit.json)
 - 閉じた形か: 全部 open 0・mixed 0
+- 街に置いたときの三角形の合計: **2,404**（神社 444・鳥居 2 つ 552・アーケード 608・町家 8 けん 800）。新しい街の三角形が仮の上限をこえたので、アーケードの骨と町家の格子を減らした（前は 3,664）
 - 置き場所: `ReplicatedStorage.Assets.Town13` か `Assets.Town13Hakata` に、FBX の名前で（MeshPart か Model）。無ければ、Luau の箱と円柱で見た目も作る
 - 屋台と柳は、上げてあるくり返し部品（`Assets.TownProps` の yatai_a・yatai_b・willow）を使い回す（新しいアップロードなし）
 
@@ -68,7 +69,8 @@ FBX は画像なしの素材で書き出した（画像の場所・PC の名前�
 
 ## 5. こわせる建物の一覧（TOWN-023 がまとめる）
 
-見た目 = `Brk_<id>`（夜の窓 = `Night_Brk_<id>`）、当たり = 属性 `TownId = <id>`（メッシュがあるときの名前は `Town13_<id>`）。
+見た目 = 街の直下の `Visual/Breakables/Brk_<id>`（Model）の中の部品 `Brk_<id>` と夜の窓 `Night_Brk_<id>`（どちらも属性 `TownId`）。
+当たり = 区画のフォルダの `Town13_<id>`（属性 `TownId`）。機械で読める一覧は `town13_hakata_kit.json` と `Town13YamakasaLayout.json` の `breakables`（`{id, label, x0, x1, z0, z1, y0, y1}`・TOWN-020 の kit.json と同じ形）。
 神社・鳥居・アーケードの店・屋台・舁き山はこわれない（店の当たりには属性 `Arcade = true`）。
 
 | id | label | 四角 x0, x1, z0, z1 | 高さ |
@@ -88,8 +90,7 @@ FBX は画像なしの素材で書き出した（画像の場所・PC の名前�
 
 - **TOWN-019**: `.github/workflows/ci.yml` に `python scripts/gen-town13-yamakasa.py --check` を足す。FBX 6 つのアップロードと `Assets.Town13` への組みこみ。
   屋台のちょうちんの光の場所（`Config.WORLD_CLOCK.LANTERNS.points` に足す案）は `Town13Hakata.LANTERN_POINTS`（4 つ）
-- **TOWN-023**: 夜の窓・ちょうちん（`Night_*`・属性 `NightLight = true`・`NightColor`）と柳の葉（`Season_Willow_*`）は、`Town13Hakata` フォルダの中（`Visual` と `Parts`）にある。
-  今の `WorldClockService` は `FukuokaTown.Visual` だけを見るので、新しい街ではこのフォルダも見てほしい。夏の花火の `NightOnly` は今と同じ `Events` の中
+- **TOWN-023**: 見た目は TOWN-020 の #178 と同じ形で、街の直下の `Visual` に置く（メッシュ・屋台のちょうちん `Night_*`（属性 `NightLight = true`・`NightColor`）・柳の葉 `Season_Willow_*` = `Visual/Town13Hakata`、町家 = `Visual/Breakables/Brk_<id>`）。WorldClockService は直さなくてよい。夏の花火の `NightOnly` は今と同じ `Events` の中
 - **TOWN-022**: 区画 hakataOld と nakasu には車の道を通さない（舁き山が走る）。z 26 の橋から東は、歩く人の商店街
 
 ## 7. 確かめたこと
