@@ -104,7 +104,8 @@ def market():
 
 # ---- 作り直した部品（real_tower_kit.py・real_dome_kit.py・real_station_kit.py）。m で書き、最後に 1/13 の studs にする。x・z は Blender の x・y ----
 KIT = (1 / 13) / 0.28
-KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx", "porttower_b": "porttower_b.fbx", "one_b": "one_b.fbx"}
+KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx", "porttower_b": "porttower_b.fbx", "one_b": "one_b.fbx",
+           "twin_b": "twin_b.fbx", "mall_b": "mall_b.fbx"}
 
 
 def to_studs(shapes):
@@ -168,6 +169,28 @@ def one_b():
             box(-24, 24, 92.8, 97, 20, 50)]
 
 
+def mall_b():
+    """作り直した商業施設。大きな階段と車の坂は、坂の板にする（歩いて屋上まで上がれる）。屋上のふち・木・車・手すりには、当たりを作らない"""
+    return [box(-75, 75, 0, 11, 0, 90), box(-75, 75, 11, 16.5, 14, 90), box(-59, 75, 16.5, 22, 28, 90),
+            box(-12, 12, 0, 22, -2, 30), ramp((0, 22.6, -2), (0, 26, 30), 24, 1.0),
+            ramp((-66, 0, -24), (-66, 11, 0), 18, 1.5), ramp((79, 0, 8), (79, 11, 49), 8, 1.5), ramp((79, 11, 49), (79, 22, 90), 8, 1.5),
+            box(-97, -75, 5, 5.5, 30, 44)]
+
+
+def twin_b():
+    """作り直した 2 つならんだ塔。ななめの壁は、塔 1 つを 4 段の箱にする（壁との差は、計算で 0.21 studs まで）。柱・フィン・木・広場には、当たりを作らない"""
+    low, eave, top, n, out = 14.0, 110.6, 110.8, 4, []
+    for side, a0, b0, a1, b1 in ((-1, 4.0, 44.0, 1.0, 38.0), (1, 8.0, 48.0, 14.0, 51.0)):  # real_station_kit.py の TWINS と同じ
+        x0, x1 = (3.0, 39.0) if side > 0 else (-39.0, -3.0)
+        for k in range(n):
+            f = (k + 0.5) / n
+            z0, z1 = low + (eave - low) * k / n, low + (eave - low) * (k + 1) / n
+            out.append(box(x0, x1, z0, z1, a0 + (a1 - a0) * f, b0 + (b1 - b0) * f))
+        out += [box(x0, x1, 0, low, a0 + 4, b0 - 4), box(x0 - 0.6, x1 + 0.6, top - 0.9, top, a1 - 0.6, b1 + 0.6)]
+    return out + [box(-3.4, 3.4, 0, 106, 18, 34), box(4.4, 37.6, 0, 9.2, -0.6, 13),
+                  box(-36, -8, 0, 3.6, 40.5, 50), box(-36, -8, 0, 7.2, 40.4, 46), box(8, 36, 0, 3.6, 44.5, 54)]
+
+
 def porttower_b():
     """作り直した港のタワー。鉄骨 1 本ずつではなく、太さに合わせた 4 段の円柱。アンテナと入口のひさしには、当たりを作らない"""
     out = [box(-14, 14, 0, 0.8, -13, 13), box(-11, 11, 0.8, 6.6, -10, 10), box(-12.4, 12.4, 6.6, 7.8, -11.4, 11.4)]
@@ -227,6 +250,8 @@ SHAPES = {
     "station_b": to_studs(station_b()),
     "porttower_b": to_studs(porttower_b()),
     "one_b": to_studs(one_b()),
+    "twin_b": to_studs(twin_b()),
+    "mall_b": to_studs(mall_b()),
 }
 PARTS = {"porttower": ["tower"], "one": ["tl_OneBldg"], "twin": ["tl_DaimyoGC_A", "tl_DaimyoGC_B"], "canal": ["canal1", "canal2", "canal3", "canal4"]}
 
