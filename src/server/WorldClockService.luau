@@ -13,6 +13,9 @@ local GymPlan = require(Shared.GymPlan)
 local WorldClock = require(Shared.WorldClock)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local GymEvents = require(script.Parent.GymEvents) -- P2-THAIDAY-001
+-- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、窓・夜の窓・季節の葉を街の Model 全体から探し、
+-- 屋台のちょうちんの光は属性 NightLight = true の部品に付ける（今の Config の点は今の街の場所なので使わない）。false なら今と同じ
+local Town13Play = require(script.Parent.Town13Play)
 
 local WorldClockService = {}
 
@@ -22,6 +25,16 @@ local lanterns = nil -- 夜だけつける光源（屋台のちょうちん）
 
 local function world()
 	return Workspace:FindFirstChild(Config.WORLD_CLOCK.WORLD_NAME or "SmashWorld")
+end
+
+-- 窓・夜の窓・季節の葉を探す所。今の街は見た目のフォルダ Visual だけ。新しい街は、ほかのスレッドの Luau の部品
+-- （TOWN-020・021 の家や屋台）も Visual の外にあるので、街の Model 全体
+local function lookRoot(root)
+	local town = root and root:FindFirstChild("FukuokaTown")
+	if Town13Play.enabled() then
+		return town
+	end
+	return town and town:FindFirstChild("Visual")
 end
 
 -- 空と光（Config.LIGHTING の昼の値に、時間帯の値を重ねる）
@@ -61,8 +74,7 @@ end
 
 -- 街の窓（見た目のメッシュのうち *_Glass_*）に灯りをつける・消す。色と材質を変えるだけ（光源は足さない）
 local function applyTownWindows(phase, root)
-	local town = root and root:FindFirstChild("FukuokaTown")
-	local visual = town and town:FindFirstChild("Visual")
+	local visual = lookRoot(root)
 	if not visual then
 		return 0
 	end
@@ -93,8 +105,7 @@ end
 
 -- 夜の窓の灯り（見た目のメッシュのうち Night_*）。昼と朝は見せない。夕方と夜だけ、光って見える色にする（光源は足さない）
 local function applyNightMeshes(phase, root)
-	local town = root and root:FindFirstChild("FukuokaTown")
-	local visual = town and town:FindFirstChild("Visual")
+	local visual = lookRoot(root)
 	if not visual then
 		return 0
 	end
@@ -141,8 +152,7 @@ end
 
 -- 季節の木の色（見た目のメッシュのうち Season_<なまえ>_*）。色を変えるだけ
 local function applySeason(season, root)
-	local town = root and root:FindFirstChild("FukuokaTown")
-	local visual = town and town:FindFirstChild("Visual")
+	local visual = lookRoot(root)
 	local tints = Config.WORLD_CLOCK.SEASON_TINTS and Config.WORLD_CLOCK.SEASON_TINTS[season]
 	if not (visual and tints) then
 		return 0
@@ -176,7 +186,20 @@ local function applyLanterns(phase, root)
 		end
 		local folder = Instance.new("Folder")
 		folder.Name = "NightLights"
-		for i, p in ipairs(C.points) do
+		local points = C.points
+		if Town13Play.enabled() then
+			-- 新しい街: 属性 NightLight = true の部品の位置（街の座標に直す）。数は今の点の数まで（重さを今と同じに）
+			points = {}
+			for _, d in ipairs(town:GetDescendants()) do
+				if #points >= #C.points then
+					break
+				end
+				if d:IsA("BasePart") and d:GetAttribute("NightLight") == true then
+					table.insert(points, { d.Position.X - ox, d.Position.Y, oz - d.Position.Z })
+				end
+			end
+		end
+		for i, p in ipairs(points) do
 			local holder = Instance.new("Part")
 			holder.Name = "Lantern_" .. i
 			holder.Anchored = true

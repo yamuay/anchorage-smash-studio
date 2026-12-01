@@ -1,0 +1,227 @@
+{
+ "fbx": "town13_night.fbx",
+ "bytes": 49004,
+ "triangles_total": 1124,
+ "parts": {
+  "Night_lite_a": {
+   "for": "lite_a",
+   "panels": 22,
+   "triangles": 44,
+   "min_studs": [
+    -2.721,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    2.721,
+    3.601,
+    3.816
+   ],
+   "building_studs": [
+    5.714,
+    7.143,
+    3.956
+   ],
+   "pivot": "底のまん中（lite_a と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_b": {
+   "for": "lite_b",
+   "panels": 42,
+   "triangles": 84,
+   "min_studs": [
+    -3.079,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    3.079,
+    3.601,
+    5.684
+   ],
+   "building_studs": [
+    6.429,
+    7.143,
+    5.824
+   ],
+   "pivot": "底のまん中（lite_b と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_c": {
+   "for": "lite_c",
+   "panels": 49,
+   "triangles": 98,
+   "min_studs": [
+    -2.721,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    2.721,
+    3.601,
+    7.552
+   ],
+   "building_studs": [
+    5.714,
+    7.143,
+    7.692
+   ],
+   "pivot": "底のまん中（lite_c と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_d": {
+   "for": "lite_d",
+   "panels": 67,
+   "triangles": 134,
+   "min_studs": [
+    -3.079,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    3.079,
+    3.601,
+    9.42
+   ],
+   "building_studs": [
+    6.429,
+    7.143,
+    9.56
+   ],
+   "pivot": "底のまん中（lite_d と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_e": {
+   "for": "lite_e",
+   "panels": 50,
+   "triangles": 100,
+   "min_studs": [
+    -4.864,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    4.864,
+    3.601,
+    4.75
+   ],
+   "building_studs": [
+    10.0,
+    7.143,
+    4.89
+   ],
+   "pivot": "底のまん中（lite_e と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_f": {
+   "for": "lite_f",
+   "panels": 49,
+   "triangles": 98,
+   "min_studs": [
+    -3.079,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    3.079,
+    3.601,
+    6.618
+   ],
+   "building_studs": [
+    6.429,
+    7.143,
+    6.758
+   ],
+   "pivot": "底のまん中（lite_f と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_g": {
+   "for": "lite_g",
+   "panels": 115,
+   "triangles": 230,
+   "min_studs": [
+    -3.436,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    3.436,
+    3.601,
+    13.157
+   ],
+   "building_studs": [
+    7.143,
+    7.143,
+    13.297
+   ],
+   "pivot": "底のまん中（lite_g と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_h": {
+   "for": "lite_h",
+   "panels": 52,
+   "triangles": 104,
+   "min_studs": [
+    -4.15,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    4.15,
+    3.601,
+    5.684
+   ],
+   "building_studs": [
+    8.571,
+    7.143,
+    5.824
+   ],
+   "pivot": "底のまん中（lite_h と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_i": {
+   "for": "lite_i",
+   "panels": 97,
+   "triangles": 194,
+   "min_studs": [
+    -5.579,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    5.579,
+    3.601,
+    7.552
+   ],
+   "building_studs": [
+    11.429,
+    7.143,
+    7.692
+   ],
+   "pivot": "底のまん中（lite_i と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  },
+  "Night_lite_j": {
+   "for": "lite_j",
+   "panels": 19,
+   "triangles": 38,
+   "min_studs": [
+    -3.0,
+    -3.601,
+    0.173
+   ],
+   "max_studs": [
+    3.436,
+    3.601,
+    3.816
+   ],
+   "building_studs": [
+    7.143,
+    7.143,
+    3.956
+   ],
+   "pivot": "底のまん中（lite_j と同じ）",
+   "front": "-Y（Roblox の +Z）"
+  }
+ }
+}
