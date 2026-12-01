@@ -1,7 +1,7 @@
 --!strict
 -- TOWN-018: 実機の重さを、その場で読むための表示（試作だけ）。どこにも保存せず、送らない。
 -- 試作の街（Workspace.RealTenjinBlock）ができたときだけ出る。サーバーが止まる place では、何も出ない。
--- 数え方: 1 コマの時間を 0.5 ms ごとの箱に分けて数える（ならべかえをしないので、計測そのものが軽い）。
+-- 数え方: 1 コマの時間を 0.1 ms ごとの箱に分けて数える（ならべかえをしないので、計測そのものが軽い）。
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
@@ -12,9 +12,10 @@ if not block then
 	return
 end
 
-local WARMUP = 30 -- 始めの 30 秒（読みこみ）は、全体の数に入れない
-local BIN_MS = 0.5
-local BINS = 400 -- 200 ms まで。それより長いコマは、最後の箱に入れる
+local WARMUP = 30 -- 始めの 30 秒（読みこみ）は数えない。30 秒の境目をまたぐコマも数えず、その次のコマから時計を始める（Codex PR #131 P2）
+local BIN_MS = 0.1 -- 目標（33.3 ms）の近くを見分けられる細かさ
+local BINS = 2000 -- 最後の箱は「199.9 ms 以上」。この中の順位は分からないので、値ではなく「以上」と出す（Codex PR #131 P2）
+local OVER_MS = (BINS - 1) * BIN_MS
 local KEEP_MINUTES = 15
 
 type Histogram = { count: number, total: number, worst: number, bins: { number } }
@@ -31,19 +32,19 @@ local function add(h: Histogram, ms: number)
 	h.bins[index] += 1
 end
 
--- 95% のコマが、この時間より短い（箱の上のはしなので、本当の値より最大 0.5 ms 大きい）
-local function p95(h: Histogram): number
+-- 95% のコマが、この時間以下（箱の上のはしなので、本当の値より最大 0.1 ms 大きい）。最後の箱に入ったら「199.9 以上」
+local function p95(h: Histogram): string
 	if h.count == 0 then
-		return 0
+		return "まだ"
 	end
 	local need, seen = math.ceil(h.count * 0.95), 0
-	for index, n in h.bins do
-		seen += n
+	for index = 1, BINS - 1 do
+		seen += h.bins[index]
 		if seen >= need then
-			return if index == BINS then h.worst else index * BIN_MS
+			return ("%.1f ms"):format(index * BIN_MS)
 		end
 	end
-	return h.worst
+	return ("%.1f ms 以上"):format(OVER_MS)
 end
 
 local function fps(h: Histogram): number
@@ -73,24 +74,26 @@ gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local all, minute = newHistogram(), newHistogram()
 local lastMinute: Histogram? = nil
 local history: { string } = {}
-local elapsed, untilMinute, untilText = 0, 60, 1
+local warmup = 0 -- 始めの時間（これが WARMUP をこえるまで数えない）
+local measured, untilMinute, untilText = 0, 60, 1 -- measured = 数えたコマの時間の合計
 local peakMemory = 0
 
 RunService.RenderStepped:Connect(function(dt: number)
-	elapsed += dt
-	if elapsed < WARMUP then
-		if elapsed + dt >= WARMUP then
-			label.Text = "はかり始めます"
+	if warmup < WARMUP then
+		warmup += dt
+		if warmup >= WARMUP then
+			label.Text = "はかり始めます" -- 境目をまたいだこのコマは数えない
 		end
 		return
 	end
+	measured += dt
 	local ms = dt * 1000
 	add(all, ms)
 	add(minute, ms)
 	untilMinute -= dt
 	untilText -= dt
 	if untilMinute <= 0 then
-		untilMinute += 60
+		untilMinute = 60 -- 1 分より長く止まっても、次の 1 分を新しく始める（足すと、次の 1 コマだけで 1 分になる）
 		table.insert(history, ("%d"):format(math.round(fps(minute))))
 		if #history > KEEP_MINUTES then
 			table.remove(history, 1)
@@ -102,15 +105,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local memory = Stats:GetTotalMemoryUsageMb()
 		peakMemory = math.max(peakMemory, memory)
 		local recent = lastMinute or minute
-		label.Text = ("p95 %.1f ms（目ひょう 33.3 より小さい）\n前の1分の p95 %.1f ms\n平均 %.0f fps・いちばん長い %.0f ms\nメモリ %.0f MB（最大 %.0f）\n時間 %d:%02d\n1分ごとの fps: %s"):format(
+		label.Text = ("p95 %s（目ひょう 33.3 ms 以下）\n前の1分の p95 %s\n平均 %.0f fps・いちばん長い %.0f ms\nメモリ %.0f MB（最大 %.0f）\n時間 %d:%02d\n1分ごとの fps: %s"):format(
 			p95(all),
 			p95(recent),
 			fps(all),
 			all.worst,
 			memory,
 			peakMemory,
-			(elapsed - WARMUP) // 60,
-			(elapsed - WARMUP) % 60,
+			measured // 60,
+			measured % 60,
 			if #history > 0 then table.concat(history, " ") else "まだ"
 		)
 	end
