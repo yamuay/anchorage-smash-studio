@@ -30,8 +30,8 @@ local SETS = {
 	block = { color = "rbxassetid://74984218598786", normal = "rbxassetid://87253369323161", roughness = "rbxassetid://139786723255998", metalness = "rbxassetid://119243586665989" },
 	lite = { color = "rbxassetid://99010294821525", normal = "rbxassetid://85938590278837", roughness = "rbxassetid://72368089955139", metalness = "rbxassetid://79109640277794" },
 	tower = { color = "rbxassetid://72919124668209", normal = "rbxassetid://103474747076347", roughness = "rbxassetid://85497035250968", metalness = "rbxassetid://133460882109120" },
-	dome = { color = "rbxassetid://98779694338307", normal = "rbxassetid://95024474115519", roughness = "rbxassetid://82838319159248", metalness = "rbxassetid://98037602371370" },
-	station = { color = "rbxassetid://79055114885176", normal = "rbxassetid://78320982999187", roughness = "rbxassetid://114756669435083", metalness = "rbxassetid://84000153293314" },
+	dome = { color = "rbxassetid://123328939258697", normal = "rbxassetid://111570219298333", roughness = "rbxassetid://82838319159248", metalness = "rbxassetid://98037602371370" },
+	station = { color = "rbxassetid://86965142406715", normal = "rbxassetid://78320982999187", roughness = "rbxassetid://114756669435083", metalness = "rbxassetid://84000153293314" },
 }
 
 -- min・max = 部品の基準点から見た外わく（studs・Blender の向き: x = 横、y = おく、z = 上。FBX から測った値）
@@ -63,9 +63,9 @@ local MODULES = {
 	lite_i = { model = 90807339435345, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
 	lite_j = { model = 135343989696429, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
 	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
-	dome_b = { model = 95896565325151, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
+	dome_b = { model = 73244259571096, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
 	-- 博多駅と軽い車（計画の 26・27 章）。同じ画像の組を使う
-	station_b = { model = 86282484090700, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
+	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
 	car_b = { model = 115295222751670, set = "station", min = Vector3.new(-0.549, -0.261, 0.004), max = Vector3.new(0.549, 0.261, 0.407) },
 }
 
