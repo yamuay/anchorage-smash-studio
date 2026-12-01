@@ -84,7 +84,7 @@ local Spec = {
 			i = { w = 16, floors = 8, color = Color3.fromRGB(96, 120, 146) },
 			j = { w = 10, floors = 4, color = Color3.fromRGB(184, 160, 134) },
 		},
-		GROUND = { x0 = -172, x1 = 168, z0 = -82, z1 = 40 }, -- 床の大きさ。北 = -Z・西 = -X
+		GROUND = { x0 = -186, x1 = 186, z0 = -82, z1 = 41 }, -- 床の大きさ。北 = -Z・西 = -X
 		SPAWN_X = -25, -- 大通りの、出る場所
 		TALLEST = 64.3, -- いちばん高い物（海のタワー）
 		-- 間をうめるビルの区画（どの区画も 1 行が窓 26 個分 = はば約 20 studs）。高い g を、海のタワー・大きなビル・2 つの塔の側に置く
@@ -106,24 +106,26 @@ local Spec = {
 		-- kit でない物の scale = 1 は、今の街の大きさのまま
 		LANDMARKS = {
 			{ id = "dome_b", x = -115.8, z = -46, turn = 0, scale = 1, kit = true },
+			{ id = "ukimido_b", x = -72.4, z = -18.8, turn = 0, scale = 1, kit = true, water = { x = -72.4, z = -15.4, size = Vector3.new(9.4, 0.06, 17.4) } }, -- 浮見堂と橋。水は見た目だけの板
 			{ id = "seatower_b", x = -59.5, z = -14.1, turn = 0, scale = 1, kit = true },
 			{ id = "one_b", x = -9.55, z = -7, turn = 0, scale = 1, kit = true }, -- 作り直した天神の大きなビル。基準点 = 正面の壁のまん中（計画の 33 章）
-			{ id = "canal", x = 46.7, z = -22.1, turn = 0, scale = 1 },
+			{ id = "canal_b", x = 46.7, z = -6.5, turn = 0, scale = 1, kit = true }, -- ここから下の b は、作り直した部品（計画の 40 章）
 			{ id = "station_b", x = 97.4, z = -11.7, turn = 0, scale = 1, kit = true }, -- 作り直した駅。基準点 = 正面の壁のまん中（計画の 26 章）
-			{ id = "museum", x = -156, z = 13.6, turn = 180, scale = 1 },
+			{ id = "museum_b", x = -162.4, z = 15.6, turn = 180, scale = 1, kit = true },
 			{ id = "mall_b", x = -117.7, z = 12.8, turn = 180, scale = 1, kit = true }, -- 作り直した商業施設。大きな階段を大通りへ向ける（計画の 39 章）
-			{ id = "yagura", x = -52, z = 15, turn = 0, scale = 1, base = Vector3.new(12, 5, 13) },
+			{ id = "yagura_b", x = -54, z = 16, turn = 180, scale = 1, kit = true }, -- 石段を大通りへ向ける。石垣は部品の中にある
 			{ id = "twin_b", x = -7.5, z = 6.9, turn = 180, scale = 1, kit = true }, -- 作り直した 2 つならんだ塔。大通り（北）が正面で、広場は南（計画の 39 章）
-			{ id = "pagoda", x = 38, z = 14, turn = 0, scale = 1 },
-			{ id = "terminal", x = 94, z = 15, turn = 180, scale = 1 },
-			{ id = "ctower", x = 122, z = 13, turn = 180, scale = 1 },
-			{ id = "porttower_b", x = 134, z = 13, turn = 180, scale = 1, kit = true }, -- 作り直した港のタワー（計画の 30 章）。正面を大通りへ向ける
-			{ id = "market", x = 151, z = 14, turn = 180, scale = 1 },
+			{ id = "redbrick_b", x = 35.2, z = 9, turn = 180, scale = 1, kit = true }, -- 赤れんがの館
+			{ id = "pagoda_b", x = 41.8, z = 14, turn = 180, scale = 1, kit = true },
+			{ id = "terminal_b", x = 95, z = 9.2, turn = 180, scale = 1, kit = true },
+			{ id = "ctower_b", x = 123.5, z = 10, turn = 180, scale = 1, kit = true },
+			{ id = "porttower_b", x = 135.5, z = 13, turn = 180, scale = 1, kit = true }, -- 作り直した港のタワー（計画の 30 章）。正面を大通りへ向ける
+			{ id = "market_b", x = 164.6, z = 10.6, turn = 180, scale = 1, kit = true }, -- 市場会館は西の側
 		},
 		-- 横の道（side = -1 は北）と、横断歩道
 		STREETS = {
-			{ x = -78.9, side = -1 }, { x = -50.9, side = -1 }, { x = -25.5, side = -1 }, { x = 6.4, side = -1 }, { x = 31.8, side = -1 }, { x = 61.6, side = -1 },
-			{ x = -143, side = 1 }, { x = -88.6, side = 1 }, { x = -62, side = 1 }, { x = -44.2, side = 1 }, { x = -20.2, side = 1 }, { x = 5.2, side = 1 }, { x = 30.6, side = 1 }, { x = 45, side = 1 }, { x = 71.2, side = 1 },
+			{ x = -78.9, side = -1 }, { x = -50.9, side = -1 }, { x = -25.5, side = -1 }, { x = 6.4, side = -1 }, { x = 30.8, side = -1 }, { x = 62.6, side = -1 },
+			{ x = -143, side = 1 }, { x = -88.6, side = 1 }, { x = -63.2, side = 1 }, { x = -44.8, side = 1 }, { x = -20.2, side = 1 }, { x = 5.2, side = 1 }, { x = 29.4, side = 1 }, { x = 45.9, side = 1 }, { x = 70.8, side = 1 }, { x = 141.7, side = 1 },
 		},
 		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
