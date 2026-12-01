@@ -73,6 +73,10 @@ local MODULES = {
 	one_b = { model = 132304844476243, set = "station", min = Vector3.new(-14.176, -0.604, 0), max = Vector3.new(14.176, 19.670, 26.648) },
 	-- 軽いバス（計画の 37・38 章）。画像は駅と同じ組
 	bus_b = { model = 102875047335127, set = "station", min = Vector3.new(-1.459, -0.352, 0.006), max = Vector3.new(1.459, 0.357, 0.838) },
+	-- 2 つならんだ塔（計画の 39 章）。画像は駅と同じ組
+	twin_b = { model = 82030773428431, set = "station", min = Vector3.new(-10.879, -0.165, -0.082), max = Vector3.new(10.879, 26.648, 30.440) },
+	-- ドームのとなりの商業施設（PR #158・計画の 39 章）。画像は駅と同じ組
+	mall_b = { model = 125121436114031, set = "station", min = Vector3.new(-26.648, -6.593, -0.110), max = Vector3.new(22.857, 24.725, 7.198) },
 }
 
 local folder = Instance.new("Folder")
