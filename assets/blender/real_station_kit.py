@@ -1,8 +1,8 @@
-"""TOWN-018 段階 J: 博多駅の駅ビルを、公開されている数字をもとに作り直す。1/13 の 1 つの部品。軽い車と、天神の大きなビルも、同じ画像で作る。
+"""TOWN-018 段階 J: 博多駅の駅ビルを、公開されている数字をもとに作り直す。1/13 の 1 つの部品。軽い車・バスと、天神の大きなビル、2 つならんだ塔も、同じ画像で作る。
 
 使い方（街の .blend は使わない・保存しない・アップロードしない）:
     blender --background --factory-startup --python assets/blender/real_station_kit.py -- <出力フォルダ> [size]
-出力: station_b.fbx・car_b.fbx・one_b.fbx・bus_b.fbx・station_color/_normal/_roughness/_metalness.png・station_kit.json・preview_*.png。size = 0 なら形だけを調べる。
+出力: station_b.fbx・car_b.fbx・one_b.fbx・bus_b.fbx・twin_b.fbx・station_color/_normal/_roughness/_metalness.png・station_kit.json・preview_*.png。size = 0 なら形だけを調べる。
 
 数字のもと（Wikipedia 日本語版「JR博多シティ」・2026-12-01 に読んだ。文章だけ）:
 - 高さ約 60 m・軒の高さ 53.8 m・地上 10 階と塔屋 1 階・南北の長さ 約 240 m
@@ -22,7 +22,15 @@
 - 外の壁は、日本の格子をもとにした格子のわくと、金属のような材料（公式。色は書かれていない）・6 階に緑のあるテラス
 書かれていないので、自分で決めた数（設計値）: 階の高さ・格子の間隔と太さと色・へこみとテラスの大きさ・緑の置き方・上の張り出した屋根（前の部品に合わせた）・塔屋
   画像は駅と同じ組（station）を使い、新しい画像を作らない。正面 = -Y（基準点は、正面の壁のまん中の下）
-写真・文字・ロゴ・外の素材なし。駅と天神のビルの形を使ってよいかは確かめていない（一般に公開する前に見直す）
+2 つならんだ塔 twin_b（2026-12-01 に、設計した会社・日本建築家協会・CFT の賞・工事の新聞・資料のページなどを読んだ。文章だけ）:
+- 高さ 110.8 m・軒の高さ 110.6 m・地上 25 階。1 つの高い建物を、大通りと南の広場を結ぶ通路の所で 2 つに分け、前後にずらした形
+- 全面ガラスのかたまり。壁がななめで、まん中のすきまをはさんで、北西の面と南東の面は、上へ行くほど引く。低い所の柱もななめ
+- まん中は、左右よりすきとおった外の壁・階ごとのたてと横のフィン・低い階の緑のテラス（どれも 2019 年の設計競技のときの説明）
+- 北に低い建物・南に約 3,000 m2 の広場・いちばん上のまわりにフィン
+書かれていないので、自分で決めた数（設計値）: はば 78 m（塔 36 m ずつ・すきま 6 m）・奥行き・ずれの大きさと、どちらが前か・ななめの角度・
+  反対の面を少しせり出すこと・2 つを同じ高さにすること・階の高さ・柱とフィンの数と太さと色・低い建物とテラスと木の置き方
+  画像は駅と同じ組（station）を使い、新しい画像を作らない。正面 = -Y（大通り・北の側）、+X = 西。広場は +Y
+写真・文字・ロゴ・外の素材なし。駅・天神のビル・2 つならんだ塔の形を使ってよいかは確かめていない（一般に公開する前に見直す）
 """
 import json
 import math
@@ -425,6 +433,87 @@ def make_one():
     return m.done()
 
 
+TWIN_W, TWIN_GAP, TWIN_LOW, TWIN_EAVE, TWIN_TOP = 39.0, 3.0, 14.0, 110.6, 110.8
+# 2 つの塔: 左右の向き（-1 = 東・+1 = 西）・14 m の所の手前とおく・いちばん上の手前とおく。
+# 実物の資料にあるのは「西の塔の北の面と、東の塔の南の面は、上へ行くほど引く」まで。反対の面は少しせり出させた（設計値）
+TWINS = ((-1, 4.0, 44.0, 1.0, 38.0), (1, 8.0, 48.0, 14.0, 51.0))
+
+
+def leaning(m, x0, x1, levels, cell, top, step=12.0):
+    """前とおくの面がななめの塔。levels = (高さ, 手前の y, おくの y) の段。左右の面はまっすぐ"""
+    m.cache = {}
+    xs = split(x0, x1, step)
+    n = max(1, round((levels[0][2] - levels[0][1]) / step))
+    ys = [[a + (b - a) * k / n for k in range(n + 1)] for _, a, b in levels]
+    for k in range(len(levels) - 1):
+        z, w, p, q = levels[k][0], levels[k + 1][0], ys[k], ys[k + 1]
+        for a, b in zip(xs, xs[1:]):
+            m.poly([(a, p[0], z), (b, p[0], z), (b, q[0], w), (a, q[0], w)], cell, m.QUAD)
+            m.poly([(b, p[-1], z), (a, p[-1], z), (a, q[-1], w), (b, q[-1], w)], cell, m.QUAD)
+        for j in range(n):
+            m.poly([(x1, p[j], z), (x1, p[j + 1], z), (x1, q[j + 1], w), (x1, q[j], w)], cell, m.QUAD)
+            m.poly([(x0, p[j + 1], z), (x0, p[j], z), (x0, q[j], w), (x0, q[j + 1], w)], cell, m.QUAD)
+    z, q = levels[-1][0], ys[-1]
+    for a, b in zip(xs, xs[1:]):
+        for j in range(n):
+            m.poly([(a, q[j], z), (b, q[j], z), (b, q[j + 1], z), (a, q[j + 1], z)], top, m.QUAD)
+    z, p = levels[0][0], ys[0]
+    ring = [(x, p[0], z) for x in xs] + [(x1, y, z) for y in p[1:]] + [(x, p[-1], z) for x in reversed(xs[:-1])] + [(x0, y, z) for y in reversed(p[1:-1])]
+    m.poly(list(reversed(ring)), "ledge")
+
+
+def make_twin():
+    m = Mesh("twin_b")
+    same = lambda names: {k: names for k in "frbl"}
+    zs = split(TWIN_LOW, TWIN_EAVE, 8.8)  # 1 段 = 2 階分
+    for side, a0, b0, a1, b1 in TWINS:
+        x0, x1 = (TWIN_GAP, TWIN_W) if side > 0 else (-TWIN_W, -TWIN_GAP)
+        at = lambda z: (a0 + (a1 - a0) * (z - TWIN_LOW) / (TWIN_EAVE - TWIN_LOW), b0 + (b1 - b0) * (z - TWIN_LOW) / (TWIN_EAVE - TWIN_LOW))
+        leaning(m, x0, x1, [(z, *at(z)) for z in zs], "glass", "roof")
+        # 2 階分ごとの細い横の帯と、いちばん上のふち（屋上の床）。柱の面（0.45）と重ならない深さ
+        for z in zs[1:-1]:
+            a, b = at(z)
+            box(m, x0 - 0.3, x1 + 0.3, a - 0.3, b + 0.3, z - 0.25, z + 0.25, "fin")
+        box(m, x0 - 0.6, x1 + 0.6, a1 - 0.6, b1 + 0.6, TWIN_TOP - 0.9, TWIN_TOP, "fin", "roof", 12.0)
+        # たての細いフィン（ななめの面にそわせる）。上の 2 段は、間にもう 1 本ずつ
+        for k, x in enumerate(split(x0, x1, 3.0)[1:-1]):
+            low = TWIN_LOW - 0.2 if k % 2 else zs[-3]
+            for j in (0, 1):
+                m.bar((x, at(low)[j], low), (x, at(TWIN_TOP - 0.5)[j], TWIN_TOP - 0.5), 0.35, 0.9, "fin")
+        edge = x1 if side > 0 else x0
+        for y in split(max(a0, a1) + 3, min(b0, b1) - 3, 7.0):
+            box(m, edge - 0.45, edge + 0.45, y - 0.18, y + 0.18, TWIN_LOW - 0.2, TWIN_TOP - 0.5, "fin")
+        # 下の 3 階分は、少し引いたガラス。ななめの白い柱が、上の塔をささえる
+        out0, out1 = (x0, x1 - 1.0) if side > 0 else (x0 + 1.0, x1)
+        building(m, out0, out1, a0 + 4, b0 - 4, [0.0, 8.0, TWIN_LOW + 0.3], same(["shop", "glass"]))
+        for x in split(x0 + 2.0, x1 - 2.0, 8.0):
+            if side < 0:
+                m.bar((x, a0 + 3.0, -0.2), (x, a0 + 0.8, TWIN_LOW + 0.2), 0.9, 0.9, "ledge")
+            m.bar((x, b0 - 3.0, -0.2), (x, b0 - 0.8, TWIN_LOW + 0.2), 0.9, 0.9, "ledge")
+    # まん中の、すきとおった所（2 つの塔より引いて、少し低い）。下は、通りぬけ通路の入口の形（通れない）
+    building(m, -TWIN_GAP - 0.4, TWIN_GAP + 0.4, 18.0, 34.0, [0.0, 10.0] + split(TWIN_LOW, 106.0, 8.8), same(["shop"] + ["glass"] * (len(split(TWIN_LOW, 106.0, 8.8)))), step=8.0)
+    for y in (17.2, 34.8):
+        box(m, -TWIN_GAP + 0.1, TWIN_GAP - 0.1, y - 0.6, y + 0.6, 9.6, 10.6, "ledge")
+    # 大通りの側の、低い建物（屋上は緑のテラス）
+    building(m, 5.0, 37.0, 0.0, 13.0, [0.0, 8.8], same(["shop"]), top="stone")
+    box(m, 4.4, 37.6, -0.6, 11.4, 8.5, 9.2, "ledge", "stone", 12.0)
+    # 緑: 低い建物の上と、広場の側の 2 段のテラス
+    for x in (8.0, 22.0):
+        box(m, x, x + 12.0, 1.0, 3.6, 9.1, 10.3, "ledge", "grass", 12.0)
+        for k in range(3):
+            gem(m, x + 2 + 4 * k, 2.3, 10.0, 1.2, 2.8)
+    for x0, x1, y0, y1, z in ((-36.0, -8.0, 40.5, 50.0, 3.6), (-36.0, -8.0, 40.4, 46.0, 7.2), (8.0, 36.0, 44.5, 54.0, 3.6)):
+        box(m, x0 + z / 10, x1 - z / 10, y0, y1, -0.1, z, "stone", "grass", 12.0)
+        for k in range(4):
+            gem(m, x0 + (x1 - x0) * (k + 0.5) / 4, y1 - 1.6, z - 0.3, 1.4, 3.4)
+    # 南の広場（しばふ。72 × 41 m = 約 3,000 m2。街の床からはみ出さない形）と、まわりの木
+    box(m, -36.0, 36.0, 56.0, 97.0, -0.3, 0.25, "stone", "grass", 11.0)
+    for x in split(-32.0, 32.0, 12.0):
+        for y in (58.5, 94.5):
+            gem(m, x, y, 0.1, 1.8, 6.0)
+    return m.done()
+
+
 def check_solid(ob):
     """つながった形ごとに、閉じていること・面の向きがそろっていること・外を向いていることを確かめる（だめなら止める）"""
     b = bmesh.new()
@@ -475,6 +564,10 @@ one = make_one()
 one_solid = check_solid(one)
 one.data.calc_loop_triangles()
 print("ONE TRI", len(one.data.loop_triangles), "top %.2f m" % max(v.co.z for v in one.data.vertices))
+towers = make_twin()
+towers_solid = check_solid(towers)
+towers.data.calc_loop_triangles()
+print("TWIN TRI", len(towers.data.loop_triangles), "top %.2f m" % max(v.co.z for v in towers.data.vertices))
 if SIZE == 0:
     print("SHAPES OK")
     sys.exit(0)
@@ -705,7 +798,7 @@ nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
 
 # ---- 書き出し（1/13 の studs・基準点 = 正面の壁のまん中の下・正面 -Y・南 +X） ----
 report = {}
-for ob, facts, extra in ((station, solid, {"eave_studs": round(EAVE * K, 3), "clock_studs": round(2 * CLOCK_R * K, 3)}), (car, car_solid, {}), (one, one_solid, {}), (bus, bus_solid, {})):
+for ob, facts, extra in ((station, solid, {"eave_studs": round(EAVE * K, 3), "clock_studs": round(2 * CLOCK_R * K, 3)}), (car, car_solid, {}), (one, one_solid, {}), (bus, bus_solid, {}), (towers, towers_solid, {})):
     me = ob.data
     me.materials.append(pbr)
     me.transform(Matrix.Scale(K, 4))
@@ -754,11 +847,14 @@ bus2 = bus.copy()  # 反対がわを見せる 1 台。絵のためだけ
 bus2.location, bus2.rotation_euler = (19.0, -9.4, 0.0), (0, 0, math.radians(165))
 scene.collection.objects.link(bus2)
 one.location = (100, 0, 0)  # 絵のためだけ（書き出した後に置く）
+towers.location = (160, 0, 0)
 twin = car.copy()  # 同じ車をもう 1 台（うしろ向き）。絵のためだけ
 twin.location, twin.rotation_euler = (4.4, -8.4, 0.0), (0, 0, math.radians(200))
 scene.collection.objects.link(twin)
 kid(6.0, -8.0, 0.0)
 kid(108.0, -5.0, 0.0)
+kid(154.0, -3.0, 0.0)
+kid(166.0, 22.0, 0.0)
 kid(-16.0, -2.0, 0.0)
 kid(-12.0, 3.4, EAVE * K)
 world = bpy.data.worlds.new("W")
@@ -793,6 +889,11 @@ for fn, loc, look, fov in (
     ("preview_one_lobby.png", (110, -16, 13), (102, 0, 9.5), 52),
     ("preview_bus.png", (20.2, -12.6, 2.2), (17.6, -8.2, 0.3), 56),
     ("preview_bus_street.png", (12.6, -11.4, 1.8), (17.0, -7.9, 0.3), 56),
+    ("preview_twin.png", (190, -38, 20), (160, 5, 14), 56),
+    ("preview_twin_front.png", (160, -50, 14), (160, 5, 14.5), 52),
+    ("preview_twin_street.png", (146, -14, 4.5), (162, 2, 11), 76),
+    ("preview_twin_plaza.png", (138, 52, 18), (160, 10, 12), 56),
+    ("preview_twin_roof.png", (184, -18, 42), (160, 7, 24), 56),
     ("preview_back.png", (58, 66, 30), (6, 14, 6), 56),
 ):
     cam.angle = math.radians(fov)

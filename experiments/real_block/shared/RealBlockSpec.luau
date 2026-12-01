@@ -84,7 +84,7 @@ local Spec = {
 			i = { w = 16, floors = 8, color = Color3.fromRGB(96, 120, 146) },
 			j = { w = 10, floors = 4, color = Color3.fromRGB(184, 160, 134) },
 		},
-		GROUND = { x0 = -160, x1 = 168, z0 = -82, z1 = 34 }, -- 床の大きさ。北 = -Z・西 = -X
+		GROUND = { x0 = -172, x1 = 168, z0 = -82, z1 = 40 }, -- 床の大きさ。北 = -Z・西 = -X
 		SPAWN_X = -25, -- 大通りの、出る場所
 		TALLEST = 64.3, -- いちばん高い物（海のタワー）
 		-- 間をうめるビルの区画（どの区画も 1 行が窓 26 個分 = はば約 20 studs）。高い g を、海のタワー・大きなビル・2 つの塔の側に置く
@@ -110,10 +110,10 @@ local Spec = {
 			{ id = "one_b", x = -9.55, z = -7, turn = 0, scale = 1, kit = true }, -- 作り直した天神の大きなビル。基準点 = 正面の壁のまん中（計画の 33 章）
 			{ id = "canal", x = 46.7, z = -22.1, turn = 0, scale = 1 },
 			{ id = "station_b", x = 97.4, z = -11.7, turn = 0, scale = 1, kit = true }, -- 作り直した駅。基準点 = 正面の壁のまん中（計画の 26 章）
-			{ id = "museum", x = -139, z = 13.6, turn = 180, scale = 1 },
-			{ id = "mall", x = -110, z = 15.3, turn = 180, scale = 1 },
+			{ id = "museum", x = -156, z = 13.6, turn = 180, scale = 1 },
+			{ id = "mall_b", x = -117.7, z = 12.8, turn = 180, scale = 1, kit = true }, -- 作り直した商業施設。大きな階段を大通りへ向ける（計画の 39 章）
 			{ id = "yagura", x = -52, z = 15, turn = 0, scale = 1, base = Vector3.new(12, 5, 13) },
-			{ id = "twin", x = -8, z = 13.6, turn = 0, scale = 1 },
+			{ id = "twin_b", x = -7.5, z = 6.9, turn = 180, scale = 1, kit = true }, -- 作り直した 2 つならんだ塔。大通り（北）が正面で、広場は南（計画の 39 章）
 			{ id = "pagoda", x = 38, z = 14, turn = 0, scale = 1 },
 			{ id = "terminal", x = 94, z = 15, turn = 180, scale = 1 },
 			{ id = "ctower", x = 122, z = 13, turn = 180, scale = 1 },
@@ -123,7 +123,7 @@ local Spec = {
 		-- 横の道（side = -1 は北）と、横断歩道
 		STREETS = {
 			{ x = -78.9, side = -1 }, { x = -50.9, side = -1 }, { x = -25.5, side = -1 }, { x = 6.4, side = -1 }, { x = 31.8, side = -1 }, { x = 61.6, side = -1 },
-			{ x = -126, side = 1 }, { x = -91.4, side = 1 }, { x = -62, side = 1 }, { x = -44.2, side = 1 }, { x = -19.1, side = 1 }, { x = 3.7, side = 1 }, { x = 30.6, side = 1 }, { x = 45, side = 1 }, { x = 71.2, side = 1 },
+			{ x = -143, side = 1 }, { x = -88.6, side = 1 }, { x = -62, side = 1 }, { x = -44.2, side = 1 }, { x = -20.2, side = 1 }, { x = 5.2, side = 1 }, { x = 30.6, side = 1 }, { x = 45, side = 1 }, { x = 71.2, side = 1 },
 		},
 		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで

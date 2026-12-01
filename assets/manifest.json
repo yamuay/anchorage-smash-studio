@@ -1630,6 +1630,50 @@
       "roblox_asset_type": "Model",
       "sha256": "8d2916c1d78863ad2ca557686baa802f0c89311af92abe6ed1a42604b7728e1c",
       "notes": "2026-12-01 アップロード（オーナー「バス アップロード OK」19:47 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。会社のない形。画像の組: station（駅と同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-twin-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/twin_b.fbx",
+      "tri_count": 2704,
+      "mesh_count": 1,
+      "size_studs": [
+        21.758,
+        30.522,
+        26.813
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://82030773428431",
+      "roblox_asset_type": "Model",
+      "sha256": "9318b9a5778021c8a946ef7f3f486f36f07df12eb20d812eb53aec6c6e42b55a",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（駅と同じ。新しい画像なし）"
+    },
+    {
+      "id": "AST-TOWN-018-mall-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/mall_b.fbx",
+      "tri_count": 2634,
+      "mesh_count": 1,
+      "size_studs": [
+        49.505,
+        7.308,
+        31.318
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_mall_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://125121436114031",
+      "roblox_asset_type": "Model",
+      "sha256": "1b24684434dd894e3e6f76033c8213bcd1eb8c3c46a67a65d57d3dcffcfceade",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（駅と同じ。新しい画像なし）"
     }
   ],
   "studio_models": [
