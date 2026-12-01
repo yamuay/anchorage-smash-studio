@@ -1,5 +1,6 @@
 -- TOWN-013: 博多の町を駆け巡る舁き山（かきやま）。博多祇園山笠の「追い山」の形をまねる（クライアントだけ・通信なし・当たりなし）。
 -- 道すじと時刻表は src/shared/TownYamakasaLayout.json（scripts/gen-town-yamakasa.py が作り、建物・木・車の道とぶつからないことを確かめる）。
+-- TOWN-021: 1/13 の新しい街（Town13Layout.ENABLED = true）では Town13YamakasaLayout.json（scripts/gen-town13-yamakasa.py）。形は同じ。
 -- 街の基準点は TownTraffic と同じ Workspace の属性 TrafficOrigin。位置は Workspace:GetServerTimeNow() で決まる（だれの画面でもだいたい同じ）。
 --
 -- 1 つの山の行列（山笠ナビ「舁き棒」「山笠台」「後押し」「先走り」「勢い水」「役割を示すたすき」などで調べた形）:
@@ -525,11 +526,20 @@ function TownYamakasa.init()
 	if not YR or YR.ENABLED ~= true then
 		return
 	end
+	-- TOWN-021: 1/13 の新しい街（Town13Layout.ENABLED = true）では、新しい博多の町のコース（Town13YamakasaLayout.json・
+	-- scripts/gen-town13-yamakasa.py）を使う。false のときは、今までどおり TownYamakasaLayout.json（今の街と同じ）
+	local layoutName = "TownYamakasaLayout"
+	local okT, T13 = pcall(function()
+		return require(Shared:WaitForChild("Town13Layout", 10)) :: any
+	end)
+	if okT and type(T13) == "table" and T13.ENABLED == true then
+		layoutName = "Town13YamakasaLayout"
+	end
 	local ok, layout = pcall(function()
-		return require(Shared:WaitForChild("TownYamakasaLayout", 10))
+		return require(Shared:WaitForChild(layoutName, 10))
 	end)
 	if not ok or type(layout) ~= "table" then
-		warn("[TownYamakasa] TownYamakasaLayout を読めない。舁き山は出さない")
+		warn("[TownYamakasa] " .. layoutName .. " を読めない。舁き山は出さない")
 		return
 	end
 	Layout = layout
