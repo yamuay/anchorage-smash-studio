@@ -602,6 +602,46 @@
       "notes": "オーナー 2026-12-01 22:08 JST「Bで進めてください。なくなる機能は、同じクオリティで複数のスレッドで再実装して再現してください。」。SPEC FR-2C.7・計画 docs/proposals/TOWN_REPLACE_2026-12-01.md。クラウドのスレッド。区画 beach と、街の全体。Studio の Play・スマホ・2 人以上は未確認"
     },
     {
+      "id": "TOWN-024",
+      "title": "1/13の街_電車と新幹線と高架と駅の見た目を実物らしく磨く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019", "TOWN-022"],
+      "notes": "オーナー 2026-12-02 07:15 JST「town13_view.rbxl 見た目オッケーです。乗り物やその他のランドマークも実物と同じクオリティにブラッシュアップして」。計画 docs/proposals/TOWN_REPLACE_2026-12-01.md の 7 章。見た目だけ（当たり・動き・数字は変えない）。アップロードと組みこみは TOWN-019。Studio の Play・スマホ・実機・2 人以上は未確認"
+    },
+    {
+      "id": "TOWN-025",
+      "title": "1/13の街_車とバスと飛行機の見た目を実物らしく磨く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019", "TOWN-022"],
+      "notes": "オーナー 2026-12-02 07:15 JST「town13_view.rbxl 見た目オッケーです。乗り物やその他のランドマークも実物と同じクオリティにブラッシュアップして」。計画 docs/proposals/TOWN_REPLACE_2026-12-01.md の 7 章。見た目だけ（当たり・動き・数字は変えない）。アップロードと組みこみは TOWN-019。Studio の Play・スマホ・実機・2 人以上は未確認"
+    },
+    {
+      "id": "TOWN-026",
+      "title": "1/13の街_太宰府と宝満山の見た目を実物らしく磨く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019", "TOWN-020"],
+      "notes": "オーナー 2026-12-02 07:15 JST「town13_view.rbxl 見た目オッケーです。乗り物やその他のランドマークも実物と同じクオリティにブラッシュアップして」。計画 docs/proposals/TOWN_REPLACE_2026-12-01.md の 7 章。見た目だけ（当たり・動き・数字は変えない）。アップロードと組みこみは TOWN-019。Studio の Play・スマホ・実機・2 人以上は未確認"
+    },
+    {
+      "id": "TOWN-027",
+      "title": "1/13の街_大濠の池と百道の浜の見た目を実物らしく磨く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019", "TOWN-020", "TOWN-023"],
+      "notes": "オーナー 2026-12-02 07:15 JST「town13_view.rbxl 見た目オッケーです。乗り物やその他のランドマークも実物と同じクオリティにブラッシュアップして」。計画 docs/proposals/TOWN_REPLACE_2026-12-01.md の 7 章。見た目だけ（当たり・動き・数字は変えない）。アップロードと組みこみは TOWN-019。Studio の Play・スマホ・実機・2 人以上は未確認"
+    },
+    {
+      "id": "TOWN-028",
+      "title": "1/13の街_博多の町と屋台と舁き山の見た目を実物らしく磨く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019", "TOWN-021"],
+      "notes": "オーナー 2026-12-02 07:15 JST「town13_view.rbxl 見た目オッケーです。乗り物やその他のランドマークも実物と同じクオリティにブラッシュアップして」。計画 docs/proposals/TOWN_REPLACE_2026-12-01.md の 7 章。見た目だけ（当たり・動き・数字は変えない）。アップロードと組みこみは TOWN-019。Studio の Play・スマホ・実機・2 人以上は未確認"
+    },
+    {
       "id": "TOWN-013",
       "title": "博多の町を駆け巡る舁き山_舁き手と台上がりと鼻取りと後押しと先走りと勢い水",
       "passes": false,
