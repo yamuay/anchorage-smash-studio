@@ -1,0 +1,28 @@
+{
+ "redbrick_b": {
+  "set": "station",
+  "triangles": 1248,
+  "min_studs": [
+   -3.159,
+   -1.937,
+   0.0
+  ],
+  "max_studs": [
+   3.132,
+   1.896,
+   5.082
+  ],
+  "bounds_studs": [
+   6.291,
+   3.833,
+   5.082
+  ],
+  "top_m": 18.5,
+  "uv_in_0_1": true,
+  "sha256": "beac46af01d2af15f4299b8314c1169c2843c1786c272de90954ec633fc2a88c",
+  "shells": 96,
+  "open_edges": 0,
+  "mixed_edges": 0,
+  "inside_out_shells": 0
+ }
+}
