@@ -380,6 +380,78 @@ local function buildReception(ctx, folder)
 	end
 end
 
+-- GYM-105: 写真の小物（入口わきのいすとロッカー・サボテン・ダンベルの棚・壁の扇風機・更衣室の文字。見た目だけ）
+local function buildPhotoItems(ctx, folder)
+	local P = D.photo
+	local white, steel, wood = Color3.fromRGB(240, 238, 232), Color3.fromRGB(176, 180, 186), Color3.fromRGB(132, 104, 76)
+	local function block(name, b, h0, h1, color, material)
+		local size = Vector3.new(b.x1 - b.x0, h1 - h0, b.y1 - b.y0) / MPS
+		return deco(folder, name, size, CFrame.new(ctx.pos((b.x0 + b.x1) / 2, (h0 + h1) / 2, (b.y0 + b.y1) / 2)), color, material)
+	end
+	local function round(name, x, y, h0, h1, dia, color)
+		return deco(folder, name, Vector3.new(h1 - h0, dia, dia) / MPS, upright(ctx.pos(x, (h0 + h1) / 2, y)), color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	end
+	-- 入口わき
+	local bench = P.stand.bench
+	block("EntranceBench_Top", bench, bench.h - 0.05, bench.h, wood, Enum.Material.Wood)
+	for i, x in ipairs({ bench.x0, bench.x1 - 0.05 }) do
+		block("EntranceBench_Leg_" .. i, { x0 = x, x1 = x + 0.05, y0 = bench.y0, y1 = bench.y1 }, 0, bench.h - 0.05, wood, Enum.Material.Wood)
+	end
+	local locker = P.stand.locker
+	block("EntranceLocker", locker, 0, locker.h, white, Enum.Material.Metal)
+	for i = 1, 3 do
+		local h = locker.h * i / 4
+		block("EntranceLocker_Line_" .. i, { x0 = locker.x0 - 0.015, x1 = locker.x0, y0 = locker.y0, y1 = locker.y1 }, h - 0.01, h + 0.01, steel)
+	end
+	-- サボテン（鉢・幹・うで 2 つ）
+	local c = P.cactus
+	local green = Color3.fromRGB(74, 112, 84)
+	round("Cactus_Pot", c.x, c.y, 0, 0.3, 0.32, steel)
+	round("Cactus_Trunk", c.x, c.y, 0.3, c.h, 0.13, green)
+	round("Cactus_ArmW", c.x - 0.11, c.y, 0.5, c.h * 0.7, 0.09, green)
+	round("Cactus_ArmE", c.x + 0.11, c.y, 0.6, c.h * 0.55, 0.09, green)
+	-- ダンベルの棚
+	local w = P.wire
+	for i, h in ipairs({ 0.15, 0.5, w.h }) do
+		block("WireRack_Shelf_" .. i, w, h - 0.015, h, white, Enum.Material.Metal)
+	end
+	for i, corner in ipairs({ { w.x0, w.y0 }, { w.x1, w.y0 }, { w.x0, w.y1 }, { w.x1, w.y1 } }) do
+		round("WireRack_Post_" .. i, corner[1], corner[2], 0, w.h, 0.025, white)
+	end
+	local colors = { { 110, 200, 70 }, { 232, 70, 130 }, { 240, 120, 50 }, { 60, 64, 110 } }
+	for i, color in ipairs(colors) do
+		local x = w.x0 + (w.x1 - w.x0) * (i - 0.5) / #colors
+		local d = 0.12 / MPS
+		deco(folder, "WireRack_Item_" .. i, Vector3.new(d, d, d), CFrame.new(ctx.pos(x, w.h + 0.06, (w.y0 + w.y1) / 2)), rgb(color), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	end
+	-- 壁の扇風機（回らない）
+	for i, f in ipairs(P.fans) do
+		local face = CFrame.new(ctx.pos(f.x, f.h, f.y + f.out * 0.14)) * CFrame.Angles(0, math.rad(90), 0)
+		deco(folder, "WallFan_Cage_" .. i, Vector3.new(0.08, 0.4, 0.4) / MPS, face, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		deco(folder, "WallFan_Hub_" .. i, Vector3.new(0.1, 0.1, 0.1) / MPS, face, Color3.fromRGB(70, 74, 80), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		deco(folder, "WallFan_Arm_" .. i, Vector3.new(0.05, 0.05, 0.1) / MPS, CFrame.new(ctx.pos(f.x, f.h, f.y + f.out * 0.05)), steel, Enum.Material.Metal)
+	end
+	-- 更衣室の文字（壁に白い文字だけ）
+	for i, l in ipairs(P.labels) do
+		local size = if l.face == "Left" then Vector3.new(0.02, l.height, l.width) else Vector3.new(l.width, l.height, 0.02)
+		local plate = deco(folder, "RoomLabel_" .. i, size / MPS, CFrame.new(ctx.pos(l.x, l.h, l.y)), rgb(GymPlan.COLORS.wall))
+		plate.Transparency = 1
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId[l.face]
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 60
+		gui.Parent = plate
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = l.text
+		label.TextColor3 = Color3.fromRGB(250, 250, 246)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.Parent = gui
+	end
+end
+
 -- parent: SmashWorld・props: GymProps.build の戻り値（無くてもよい）。戻り値: GymDecor の Folder
 function GymDecor.build(parent, props)
 	local origin = Config.GYM_PLAN.ORIGIN
@@ -402,6 +474,7 @@ function GymDecor.build(parent, props)
 	buildDoors(ctx, folder)
 	buildFixtures(ctx, folder)
 	buildReception(ctx, folder)
+	buildPhotoItems(ctx, folder)
 	if props then
 		buildMatEdge(folder, props)
 		buildRackGear(ctx, folder)

@@ -46,6 +46,13 @@ local function applyMaterial(part)
 			part.Material = rule.material
 			part.MaterialVariant = rule.variant or ""
 			part.CustomPhysicalProperties = physics
+			-- GYM-105: 画像の色で、上書きの色が見えない部品は、置いた物からだけ画像を外す（テンプレートはそのまま）
+			if rule.dropSurface then
+				local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+				if surface then
+					surface:Destroy()
+				end
+			end
 			-- GYM-104: 色・つや・すけ具合の上書き（見た目だけ）
 			if rule.color then
 				part.Color = Color3.fromRGB(rule.color[1], rule.color[2], rule.color[3])

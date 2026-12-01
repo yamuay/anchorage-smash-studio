@@ -50,7 +50,7 @@ Config.WORLD_CLOCK = {
 	PHASES = {
 		morning = { CLOCK_TIME = 7.3, BRIGHTNESS = 2.3, OUTDOOR_AMBIENT = Color3.fromRGB(170, 168, 172), TINT = Color3.fromRGB(255, 246, 236) },
 		day = { CLOCK_TIME = 14 },
-		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 1.15, LANTERNS = true, NIGHT_WINDOWS = Color3.fromRGB(255, 206, 140) },
+		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 2, LANTERNS = true, NIGHT_WINDOWS = Color3.fromRGB(255, 206, 140) },
 		night = {
 			CLOCK_TIME = 20.5,
 			BRIGHTNESS = 1.8,
@@ -58,7 +58,7 @@ Config.WORLD_CLOCK = {
 			OUTDOOR_AMBIENT = Color3.fromRGB(136, 146, 180), -- 外も、子どもが見やすい明るさ（まっ暗にしない）
 			EXPOSURE = -0.15,
 			TINT = Color3.fromRGB(246, 246, 250),
-			GYM_LIGHT_SCALE = 1.12, -- 夜はジムの照明を明るく（オーナーの指示）。1.35・露出 +0.2 だと床が白く飛んだ（Studio の Edit で確認 2026-11-25）
+			GYM_LIGHT_SCALE = 2, -- 夜はジムの照明を明るく（オーナーの指示）。GYM-105: もとの明るさを 0.65 に下げたので 1.12 → 2（0.65 × 2 = 1.3）。1.12 では暗く青く見え、1.3 では床が白く飛ばなかった（夜の Play で確認 2026-12-01）
 			WINDOWS = Color3.fromRGB(255, 214, 140), -- 街の夜景（窓の灯り）
 			NIGHT_WINDOWS = Color3.fromRGB(255, 220, 150), -- ビルの窓の灯りの重ね板（Night_*）の色
 			LANTERNS = true,
