@@ -1494,10 +1494,10 @@
         "generator": "blender/real_tower_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://132227705979331",
+      "roblox_asset_id": "rbxassetid://126667322035730",
       "roblox_asset_type": "Model",
-      "sha256": "a61505816d2cb4a2794962e88e833c2eda725df8cb03bb36a61444b5a9c4e8f7",
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower"
+      "sha256": "c83bf0593a154192d2c894adbdee4027aacb6324530237e6642981e21df524cd",
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 132227705979331）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower"
     },
     {
       "id": "AST-TOWN-018-dome-b",
@@ -1516,10 +1516,54 @@
         "generator": "blender/real_dome_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://90868194367301",
+      "roblox_asset_id": "rbxassetid://95896565325151",
       "roblox_asset_type": "Model",
-      "sha256": "d519aabfe2fa7a9bc981d1daa2557b6ae3fb0d9f0efb5162fd1266548ce3b4cd",
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
+      "sha256": "44e0009f560ebbc907c637a0bfe7e681456823ddd387fcc87ba787190ae21df8",
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 90868194367301）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
+    },
+    {
+      "id": "AST-TOWN-018-station-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/station_b.fbx",
+      "tri_count": 3162,
+      "mesh_count": 1,
+      "size_studs": [
+        66.264,
+        16.484,
+        33.983
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://86282484090700",
+      "roblox_asset_type": "Model",
+      "sha256": "98509d95476784f0e7cc463b732f6a9d0263d97c4e8b93739f2d6aa2cb40ff08",
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。奥行きは、3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省 の形から読んだ、およその数。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: station"
+    },
+    {
+      "id": "AST-TOWN-018-car-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/car_b.fbx",
+      "tri_count": 220,
+      "mesh_count": 1,
+      "size_studs": [
+        1.098,
+        0.403,
+        0.522
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://115295222751670",
+      "roblox_asset_type": "Model",
+      "sha256": "2bd4ec60a39f54b5234c9f26bc8fda223e23a54083d690eba83bfd1f0395a597",
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。会社のない形。画像の組: station"
     }
   ],
   "studio_models": [
@@ -2209,15 +2253,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://110192537549958",
+      "roblox_asset_id": "rbxassetid://72919124668209",
       "roblox_asset_type": "Image",
-      "sha256": "149fd60bf17fb41af97f16784f6b2b18a5c40dd21043b4904c57ced533abf010",
+      "sha256": "32498962481bf0cd1ed157ca94d159e543b5115f9cc3eac25ece01631fff3081",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 110192537549958）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-tower-normal",
@@ -2227,15 +2271,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://117691356143763",
+      "roblox_asset_id": "rbxassetid://103474747076347",
       "roblox_asset_type": "Image",
-      "sha256": "556b6f1b59653d80df6c9690c25486d955a6c491919fcc544e773347f92eb230",
+      "sha256": "f6e8d3818bf5964e87e0fe5917e59eb12bfb65d29ca14cb42fed15599320afde",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 117691356143763）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-tower-roughness",
@@ -2245,15 +2289,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://102774983196602",
+      "roblox_asset_id": "rbxassetid://85497035250968",
       "roblox_asset_type": "Image",
-      "sha256": "ac572ebf6978f081f3288dfb54c9fa7a8d4866e2d777e5dcd39d5a137e4e8e77",
+      "sha256": "d4c22d5e9c7c2ffa225a1639ebdd4aacfdfe4110679e26533bd94d2cbd0b4a6e",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 102774983196602）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-tower-metalness",
@@ -2263,15 +2307,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://114234179960299",
+      "roblox_asset_id": "rbxassetid://133460882109120",
       "roblox_asset_type": "Image",
-      "sha256": "08c1e001e69549bfe30c9e7286fb04da561585933ae0214d2769cc4d994f39eb",
+      "sha256": "33944c1a586973c2a2b499b74a49e59a2dee84eddcd997ce417ed1aac569af31",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_tower_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 114234179960299）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-color",
@@ -2281,15 +2325,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://136892850386392",
+      "roblox_asset_id": "rbxassetid://98779694338307",
       "roblox_asset_type": "Image",
-      "sha256": "ed22cc9a157898daa3e55855a634d7dbde8a43592bb3d70a5de8a72bcc2b5ec7",
+      "sha256": "bbddcc9b21803650f08a0848d2123568eb35bdef3030124e8b5ed760b019ddf3",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 136892850386392）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-normal",
@@ -2299,15 +2343,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://136476546532282",
+      "roblox_asset_id": "rbxassetid://95024474115519",
       "roblox_asset_type": "Image",
-      "sha256": "2ca4663c7a48cae3690a9cb631faff38b8c1d51e2e8468881a5dd95e9aa452b7",
+      "sha256": "008dab9c25b793f106e91959fa09342b733ff09c66bbcea426bdc43a33d39be7",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 136476546532282）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-roughness",
@@ -2317,15 +2361,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://78334243918901",
+      "roblox_asset_id": "rbxassetid://82838319159248",
       "roblox_asset_type": "Image",
-      "sha256": "ddee7bb3b7774ff44e158733c0f354652174f64660a86943263889a3e6479f27",
+      "sha256": "083a4512339c612f180fc8ceceb6392cbcb5db657b7d9c233b57ce92329d17d7",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 78334243918901）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-metalness",
@@ -2335,15 +2379,87 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://120837596275748",
+      "roblox_asset_id": "rbxassetid://98037602371370",
       "roblox_asset_type": "Image",
-      "sha256": "a0f8fa77366b3f243d1822f7b6d58a5b631db07395c1fb56e6be37c7d2db7eaa",
+      "sha256": "e3d8f64953d750f111995dd7133d26d4b1f2fdb9349a833f97427fd117bf7b64",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 120837596275748）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-station-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://79055114885176",
+      "roblox_asset_type": "Image",
+      "sha256": "c42454118a805b61859f71d4ed00d78e216c99d5aff17991cf4be4741d041be1",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-station-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://78320982999187",
+      "roblox_asset_type": "Image",
+      "sha256": "90056ba77288bb62e66840bc399b9f3dfe2a27169e3e1721b8ee2bb40b57bc9d",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-station-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://114756669435083",
+      "roblox_asset_type": "Image",
+      "sha256": "959e85fe8d16c456b3fa199884d7bf68e36f9df4e4abd02a109e3f319efd41a1",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-018-station-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/station_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://84000153293314",
+      "roblox_asset_type": "Image",
+      "sha256": "9fe5e248b0239d5ac1cfe58f4589f56a195796fdf9064e30234b07fffeb53368",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_station_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
     }
   ],
   "audio": [

@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 博多駅・軽い車・線を直したタワーとドームを、試作の街に入れる — Claude 2026-12-01
+
+> ブランチ `claude/project-thread-lk61mr`。オーナーの「駅と車 アップロード OK」「線の直し アップロード OK」（16:57 JST）で 16 個を上げた（全部 Approved）。1/13 の試作だけ。今のゲームのコードと place は変えていない。試作の place は保存していない。
+
+- **やったこと**: 番号・読みこみ・並びを直し、駅の当たり（箱 12・ななめの板 8）を作った。車を、重い 2 台から軽い 8 台にした。置く部品が 613 個で仮の上限 600 をこえたので、589 個にへらした。
+- **変更ファイル**: `assets/meshes/real_block/`（FBX 4）・`assets/textures/real_block/stage_j/`（PNG 12）・`assets/manifest.json`・`assets/studio/build_real_block.luau`・`assets/blender/landmark_colliders.py`・`experiments/real_block/`（`StageJ.luau`・`RealBlockSpec.luau`・`LandmarkColliders.json`）・計画の 27 章・`progress.md`
+- **PASS（PC の Studio）**: 大きさ、14 / 14 の組み立て、駅の当たりの高さ、駅の屋上（3 回中 3 回）・大屋根・塔屋・展望テラスへのとび移り（スクリプト）、大屋根の下を歩く、Galaxy A06 と iPhone 16 の表示、かっこ、試作の rojo build。タワーの大きな線は、くらべた向きでは見えない。4 つの見え方で 39,736〜87,728 三角形。
+- **残ったこと**: ドームの屋根の線は細くなったが、うすく残る。遠くやスマホ表示では、時計の絵がかけて見える。影の数は安定しない。
+- **NOT RUN**: 本物のキー入力でのとび移り、車の当たり、戦い、実機、低めの機種、2 人以上、夕と夜。
+- **人間が見る 5 項目**: (1) 駅が博多駅らしく見えるか (2) タワーとドームの線が気になるか (3) 大屋根・屋上・塔屋へとび移って楽しいか (4) 車の数と大きさ (5) スマホで動きが重くないか
+
 ## TOWN-018 博多駅の作り直しと、軽い車（Blender だけ）— Claude 2026-12-01
 
 > ブランチ `claude/project-thread-lk61mr`。**新しい 6 個（`real_station_5`）は上げていない**（オーナーの「駅と車 アップロード OK」待ち）。今の試作・ゲームのコードと place は変えていない。
