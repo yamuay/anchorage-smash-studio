@@ -2294,6 +2294,468 @@
       "roblox_asset_type": "Model",
       "sha256": "49743239597d1c535a4467e0915d5a19f78bef5b1d872fc44657323984a3c99f",
       "notes": "2026-12-02 アップロード（PR #175・オーナー「studioアップロードは承認する」20:02 JST と、許可フォルダの「追加しました」0:05 JST・審査 Approved）。新しい街の間のビル（lite_a〜j）の夜の窓の板 10 個。どれも外向きの開いた板・画像なし。大きさは 10 個全部を重ねた外わく。基準点 = lite_* と同じ底のまん中。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。FBX は上げたときの場所（docs/proposals/town13_night）のまま"
+    },
+    {
+      "id": "AST-TOWN-024-jr-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_head.fbx",
+      "tri_count": 364,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.453,
+        8.14
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://117738749346122",
+      "roblox_asset_type": "Model",
+      "sha256": "0b9da077469152581c83d1926c951356a027dcae95a03bead0db06d6732e01e5",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-jr-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_head_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://83060567049991",
+      "roblox_asset_type": "Model",
+      "sha256": "b9b78dc4598af4d7231557f7e14359a3a847134c4f6c89391d175ffd4674f730",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-jr-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_mid.fbx",
+      "tri_count": 328,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.473,
+        8.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://85599274010420",
+      "roblox_asset_type": "Model",
+      "sha256": "d61860c900c77bbda5ca6a14f4ab5978b20da09ce59ec92084c4717717ec301a",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-jr-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_mid_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://77158133200077",
+      "roblox_asset_type": "Model",
+      "sha256": "9c583bb37ff637c0db2d6249e5f781394920ee9674deb643c3ebfe44793668bb",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_head.fbx",
+      "tri_count": 388,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.453,
+        8.14
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://124747546054068",
+      "roblox_asset_type": "Model",
+      "sha256": "374a06d84dbd8c6e69497e65331d989d6649547d3943f3d19c780d3f6dc03b6d",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_head_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://75498697984481",
+      "roblox_asset_type": "Model",
+      "sha256": "e8f5d3aee09910194ec956904297c618dedb6378c2f592d054b777b8e047bde4",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_mid.fbx",
+      "tri_count": 344,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.473,
+        8.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://78912119321366",
+      "roblox_asset_type": "Model",
+      "sha256": "ec94e38b6225ac700d6dfe506edd8d7341ef27738423dda8795b861d391cf4a1",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_mid_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://72946924766382",
+      "roblox_asset_type": "Model",
+      "sha256": "21ee2bed98673aa29f5b1d709141452a0baf4f5ae3499070b3c5e0c4247bcd57",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_head.fbx",
+      "tri_count": 388,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.453,
+        8.14
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://92133250240170",
+      "roblox_asset_type": "Model",
+      "sha256": "f9187f0810780ad5f95aa42278bec12c3ffa9435e0f10534062ebb6455157a57",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_head_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://80893763718218",
+      "roblox_asset_type": "Model",
+      "sha256": "2b8898eb03e75bd55d7a32cd5669a89dc4401dc9749fd1a3e8fb354ed5f8ff35",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_mid.fbx",
+      "tri_count": 344,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.473,
+        8.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://90832896869245",
+      "roblox_asset_type": "Model",
+      "sha256": "05a677101262ccbced76feaf318f65efb4eb23a3bccff5379e52600797b45e12",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_mid_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://134615304888702",
+      "roblox_asset_type": "Model",
+      "sha256": "2e9323a8618c2a16cac039c74df69fd73f72f0c779207607bc5898c87fb5ecaf",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_head.fbx",
+      "tri_count": 432,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.36,
+        10.1
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://109567019685076",
+      "roblox_asset_type": "Model",
+      "sha256": "c880e188f6a36599fc01d0ed44c9a673fe91f211e0f58e1c50a4e4ddac34c0b6",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_head_Window.fbx",
+      "tri_count": 28,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.4,
+        5.41
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://128301120697822",
+      "roblox_asset_type": "Model",
+      "sha256": "cfe9bbf5746d119903f8fb78c742693f6a007fbdd8c52e3d1cb7fe8a62d9ce09",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_mid.fbx",
+      "tri_count": 216,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.44,
+        10.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://135052188246842",
+      "roblox_asset_type": "Model",
+      "sha256": "1d82676025054e3998cac472c0bdaf06401d64416436ebf405fd2929061ac98c",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_mid_Window.fbx",
+      "tri_count": 40,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.4,
+        8.81
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://73340628793227",
+      "roblox_asset_type": "Model",
+      "sha256": "2807eccff04b6b6f778521a5ac6dd43ff9eaca3d4f3081949ae292b0461e5931",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-car-a",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_car_a.fbx",
+      "tri_count": 340,
+      "mesh_count": 3,
+      "size_studs": [
+        1.46,
+        1.205,
+        2.605
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://115073670484938",
+      "roblox_asset_type": "Model",
+      "sha256": "738025ef31eb0156aa271921578b1bd0a6c597a0993f555658ed9c0db22f50b4",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の小さなハッチバックの車。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-car-b",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_car_b.fbx",
+      "tri_count": 340,
+      "mesh_count": 3,
+      "size_studs": [
+        1.46,
+        1.095,
+        2.605
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://74556660930886",
+      "roblox_asset_type": "Model",
+      "sha256": "30b3c5663736250c06ed5a2c971959609f34e84c80a31f4d06c9be0c0e4505b4",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街のセダンの車。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-car-c",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_car_c.fbx",
+      "tri_count": 340,
+      "mesh_count": 3,
+      "size_studs": [
+        1.46,
+        1.445,
+        2.605
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://74065993838588",
+      "roblox_asset_type": "Model",
+      "sha256": "51770f4a9b8a746baa02bbb205e61668f8632f8708eb7cba95c14c857fbf7808",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街のミニバンの車。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-bus",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_bus.fbx",
+      "tri_count": 532,
+      "mesh_count": 2,
+      "size_studs": [
+        1.79,
+        2.18,
+        4.395
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://86825176162293",
+      "roblox_asset_type": "Model",
+      "sha256": "44ea214cf6bc54cae81fac2fe16181f2bc146f5a248d687367d4cad84b41af89",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の路線バス（白に自作の赤い波）。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-plane",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_plane.fbx",
+      "tri_count": 792,
+      "mesh_count": 3,
+      "size_studs": [
+        18.142,
+        6.3,
+        20.0
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://126162952897164",
+      "roblox_asset_type": "Model",
+      "sha256": "8672d3fc696ae9b83d7ee4f4c9548bcf44ea629b6e92dc4abdf519836dc0b908",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の旅客機。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 胴体のまん中（地面は 1.7 下）。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
     }
   ],
   "studio_models": [
@@ -3262,6 +3724,78 @@
         "generator": "blender/real_hakata_kit.py"
       },
       "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。運河のまちと五重の塔で使う（PR #161）"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-color",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://75099512898420",
+      "roblox_asset_type": "Image",
+      "sha256": "8b7dcdaadaa6b49edf0b3076f266ed4fb965478e4c20c42aff50292fa9e3bdc2",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-normal",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://130747841910103",
+      "roblox_asset_type": "Image",
+      "sha256": "055551f1acd87f48ad4aea609d129aab47785e85da0463c2aa220ccef9502b75",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-roughness",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://136940478992801",
+      "roblox_asset_type": "Image",
+      "sha256": "a29549008b435213433b8f9115ca6a2fd58786ec21201c071c763bbb979b5bd8",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-metalness",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://74752617597987",
+      "roblox_asset_type": "Image",
+      "sha256": "36fb61d25efb16cf1bbf20fb5169402f5063156619e55c19857c7f45bc8a2ad4",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
     }
   ],
   "audio": [

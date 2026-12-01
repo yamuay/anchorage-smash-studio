@@ -13,6 +13,7 @@ local SETS = {
 	hakata = { color = "rbxassetid://111577978522513", normal = "rbxassetid://86635767728492", roughness = "rbxassetid://113414879640455", metalness = "rbxassetid://104169210404711" },
 	lite = { color = "rbxassetid://127969527026403", normal = "rbxassetid://94271109045678", roughness = "rbxassetid://101444965874892", metalness = "rbxassetid://105795080490186" },
 	station = { color = "rbxassetid://86965142406715", normal = "rbxassetid://78320982999187", roughness = "rbxassetid://114756669435083", metalness = "rbxassetid://84000153293314" },
+	vehicle = { color = "rbxassetid://75099512898420", normal = "rbxassetid://130747841910103", roughness = "rbxassetid://136940478992801", metalness = "rbxassetid://74752617597987" },
 	tower = { color = "rbxassetid://72919124668209", normal = "rbxassetid://103474747076347", roughness = "rbxassetid://85497035250968", metalness = "rbxassetid://133460882109120" },
 }
 
@@ -71,6 +72,39 @@ local MODULES = {
 	Night_lite_h = { model = 117395710616374, plain = true, mesh = "Night_lite_h", min = Vector3.new(-4.15, -3.601, 0.173), max = Vector3.new(4.15, 3.601, 5.684) },
 	Night_lite_i = { model = 117395710616374, plain = true, mesh = "Night_lite_i", min = Vector3.new(-5.579, -3.601, 0.173), max = Vector3.new(5.579, 3.601, 7.552) },
 	Night_lite_j = { model = 117395710616374, plain = true, mesh = "Night_lite_j", min = Vector3.new(-3, -3.601, 0.173), max = Vector3.new(3.436, 3.601, 3.816) },
+	-- 電車・新幹線（TOWN-024・assets/blender/town13_train_kit.py）。src/client/TownTraffic.luau の addMesh が使う。
+	-- bare = 画像を付けず、見えたままにする（_Window は乗り物の窓、_Paint は色を付ける所。どちらもクライアントが色を付ける）
+	veh_jr_head = { model = 117738749346122, set = "vehicle", min = Vector3.new(-1.225, -4.04, 0.027), max = Vector3.new(1.225, 4.1, 2.48) },
+	veh_jr_head_Window = { model = 83060567049991, bare = true, min = Vector3.new(-1.24, -3.45, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_jr_mid = { model = 85599274010420, set = "vehicle", min = Vector3.new(-1.225, -4.1, 0.027), max = Vector3.new(1.225, 4.1, 2.5) },
+	veh_jr_mid_Window = { model = 77158133200077, bare = true, min = Vector3.new(-1.24, -3.75, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_nishitetsu_head = { model = 124747546054068, set = "vehicle", min = Vector3.new(-1.225, -4.04, 0.027), max = Vector3.new(1.225, 4.1, 2.48) },
+	veh_nishitetsu_head_Window = { model = 75498697984481, bare = true, min = Vector3.new(-1.24, -3.45, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_nishitetsu_mid = { model = 78912119321366, set = "vehicle", min = Vector3.new(-1.225, -4.1, 0.027), max = Vector3.new(1.225, 4.1, 2.5) },
+	veh_nishitetsu_mid_Window = { model = 72946924766382, bare = true, min = Vector3.new(-1.24, -3.75, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_omuta_head = { model = 92133250240170, set = "vehicle", min = Vector3.new(-1.225, -4.04, 0.027), max = Vector3.new(1.225, 4.1, 2.48) },
+	veh_omuta_head_Window = { model = 80893763718218, bare = true, min = Vector3.new(-1.24, -3.45, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_omuta_mid = { model = 90832896869245, set = "vehicle", min = Vector3.new(-1.225, -4.1, 0.027), max = Vector3.new(1.225, 4.1, 2.5) },
+	veh_omuta_mid_Window = { model = 134615304888702, bare = true, min = Vector3.new(-1.24, -3.75, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_shinkansen_head = { model = 109567019685076, set = "vehicle", min = Vector3.new(-1.225, -5, 0.06), max = Vector3.new(1.225, 5.1, 2.42) },
+	veh_shinkansen_head_Window = { model = 128301120697822, bare = true, min = Vector3.new(-1.24, -1.005, 1.3), max = Vector3.new(1.24, 4.405, 1.7) },
+	veh_shinkansen_mid = { model = 135052188246842, set = "vehicle", min = Vector3.new(-1.225, -5.1, 0.06), max = Vector3.new(1.225, 5.1, 2.5) },
+	veh_shinkansen_mid_Window = { model = 73340628793227, bare = true, min = Vector3.new(-1.24, -4.405, 1.3), max = Vector3.new(1.24, 4.405, 1.7) },
+	-- 車・バス・飛行機（TOWN-025・assets/blender/town13_vehicle_kit.py）。1 つの FBX に 2〜3 個。_Paint の色はクライアントが付ける
+	veh_car_a = { model = 115073670484938, set = "vehicle", mesh = "veh_car_a", min = Vector3.new(-0.73, -1.305, 0), max = Vector3.new(0.73, 1.3, 0.8) },
+	veh_car_a_Paint = { model = 115073670484938, bare = true, mesh = "veh_car_a_Paint", min = Vector3.new(-0.67, -1.26, 0.16), max = Vector3.new(0.67, 1.26, 1.205) },
+	veh_car_a_Window = { model = 115073670484938, bare = true, mesh = "veh_car_a_Window", min = Vector3.new(-0.6, -0.601, 0.65), max = Vector3.new(0.6, 1.202, 1.17) },
+	veh_car_b = { model = 74556660930886, set = "vehicle", mesh = "veh_car_b", min = Vector3.new(-0.73, -1.305, 0), max = Vector3.new(0.73, 1.3, 0.74) },
+	veh_car_b_Paint = { model = 74556660930886, bare = true, mesh = "veh_car_b_Paint", min = Vector3.new(-0.67, -1.26, 0.16), max = Vector3.new(0.67, 1.26, 1.095) },
+	veh_car_b_Window = { model = 74556660930886, bare = true, mesh = "veh_car_b_Window", min = Vector3.new(-0.6, -0.465, 0.59), max = Vector3.new(0.6, 0.814, 1.06) },
+	veh_car_c = { model = 74065993838588, set = "vehicle", mesh = "veh_car_c", min = Vector3.new(-0.73, -1.305, 0), max = Vector3.new(0.73, 1.3, 0.84) },
+	veh_car_c_Paint = { model = 74065993838588, bare = true, mesh = "veh_car_c_Paint", min = Vector3.new(-0.672, -1.26, 0.16), max = Vector3.new(0.672, 1.289, 1.445) },
+	veh_car_c_Window = { model = 74065993838588, bare = true, mesh = "veh_car_c_Window", min = Vector3.new(-0.63, -0.969, 0.69), max = Vector3.new(0.63, 1.231, 1.41) },
+	veh_bus = { model = 86825176162293, set = "vehicle", mesh = "veh_bus", min = Vector3.new(-0.895, -2.205, -0), max = Vector3.new(0.895, 2.19, 2.18) },
+	veh_bus_Window = { model = 86825176162293, bare = true, mesh = "veh_bus_Window", min = Vector3.new(-0.862, -2.155, 0.74), max = Vector3.new(0.862, 2.142, 1.78) },
+	veh_plane = { model = 126162952897164, set = "vehicle", mesh = "veh_plane", min = Vector3.new(-9.071, -10, -1.7), max = Vector3.new(9.071, 10, 1.209) },
+	veh_plane_Paint = { model = 126162952897164, bare = true, mesh = "veh_plane_Paint", min = Vector3.new(-0.14, 6, 0.9), max = Vector3.new(0.14, 9.95, 4.6) },
+	veh_plane_Window = { model = 126162952897164, bare = true, mesh = "veh_plane_Window", min = Vector3.new(-1.025, -9.02, 0.269), max = Vector3.new(1.025, 5.6, 0.98) },
 }
 
 -- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = "atlas"（頂点カラー × 質感の画像）・
@@ -116,11 +150,11 @@ for name, info in MODULES do
 	part.Material = Enum.Material.SmoothPlastic
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false -- 見た目だけ（当たりは Town13.luau が作る）
-	part.CastShadow = not info.plain
+	part.CastShadow = not (info.plain or info.bare)
 	part.Transparency = if info.plain then 1 else 0 -- 夜の窓は、夕方と夜だけ WorldClockService が見せる
 	part.RenderFidelity = Enum.RenderFidelity.Automatic
 	part.CollisionFidelity = Enum.CollisionFidelity.Box
-	if not info.plain then
+	if not (info.plain or info.bare) then
 		local appearance = Instance.new("SurfaceAppearance")
 		local maps = SETS[info.set]
 		appearance.ColorMap, appearance.NormalMap, appearance.RoughnessMap, appearance.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness
