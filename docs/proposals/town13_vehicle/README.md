@@ -36,13 +36,19 @@
 
 電車の色の組み合わせの例（024 が決める）: JR ふう = `silver` ＋ `red`、西鉄ふう = `silver` ＋ `navy` ＋ `red`、大牟田線ふう = `green` ＋ `red` ＋ `white`、新幹線ふう = `white` ＋ `blue`。会社ならではの模様にはしない。
 
-### SHA-256（1 回目の版）
+### SHA-256（2 回目の版・2026-12-02）
+
+PR #189 の Codex の指摘（P2）で、みぞの法線の向きを直した。前の版は、行（y）の向きの傾きを赤（X）に、列（x）の向きの傾きを緑（Y）に入れていて逆だった（光と色の絵が合わない）。
+今は、行の傾き → 緑・列の傾き → 赤で、へこみの向き（OpenGL の向き・Roblox と同じ）。どの向きのみぞも両方を入れる。
+同じ時に、置き場所は動かさずに、中の絵を 3 つ直した: `headlamp`（両はしに 1 つずつの明かり・まん中は黒いあみ）・`taillamp`（両はしに赤い明かりと白いバックの明かり）・`plane_skin` と `wing`（つぎ目を少なく。遠くで灰色に見えないように）。
 
 | ファイル | SHA-256 |
 |---|---|
-| vehicle_color.png | 3f47a863c983eb3c2ab60b26736e46846ec0b65cd8704b2dcde57717885adcd2 |
-| vehicle_normal.png | 55cbf9af01698fb06c5cad699a43a666c45023eaa064f8656d76fa2a57e855d2 |
-| vehicle_roughness.png | 02325bdcfb1accccf213728596a50788380f95f1c2845aaa7e739bd2d69719c8 |
-| vehicle_metalness.png | f9fff46aac1e812ef80bbb3f642d90c614087114f35e73711816ae93a6a8d175 |
+| vehicle_color.png | 8b7dcdaadaa6b49edf0b3076f266ed4fb965478e4c20c42aff50292fa9e3bdc2 |
+| vehicle_normal.png | 055551f1acd87f48ad4aea609d129aab47785e85da0463c2aa220ccef9502b75 |
+| vehicle_roughness.png | a29549008b435213433b8f9115ca6a2fd58786ec21201c071c763bbb979b5bd8 |
+| vehicle_metalness.png | 36fb61d25efb16cf1bbf20fb5169402f5063156619e55c19857c7f45bc8a2ad4 |
+
+1 回目の版（PR #189）: color 3f47a863…・normal 55cbf9af…・roughness 02325bdc…・metalness f9fff46a…（上げてあったら、4 枚とも入れかえる）
 
 台本の乱数は固定（`default_rng(1313)`）なので、同じ bpy なら同じ画像になる。置き場所（`CELLS`）を動かすときは、024 と 019 に知らせる（置き場所の中の絵だけを直すときは、UV は変わらない）。
