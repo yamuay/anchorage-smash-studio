@@ -1124,6 +1124,138 @@
       "roblox_asset_type": "Model",
       "sha256": "aac281712a21af1c405b4977224b99ec0321445d85493881d172b5a19cef66e2",
       "notes": "2026-12-01 アップロード（オーナー「段階 B アップロード OK」11:20 JST・審査 Approved）。今のゲームの place には入れていない。画像の組: car"
+    },
+    {
+      "id": "AST-TOWN-018-bus-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/bus_a.fbx",
+      "tri_count": 2544,
+      "mesh_count": 1,
+      "size_studs": [
+        37.571,
+        10.714,
+        10.214
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://140388325179227",
+      "roblox_asset_type": "Model",
+      "sha256": "d44c36d289461b583f5b52a7b9cd2721dbffd7491ae157b9146f5cef1c3934e6",
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: bus"
+    },
+    {
+      "id": "AST-TOWN-018-office-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/office_a.fbx",
+      "tri_count": 92,
+      "mesh_count": 1,
+      "size_studs": [
+        9.286,
+        12.143,
+        1.286
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://119973945198397",
+      "roblox_asset_type": "Model",
+      "sha256": "09b483a489941685f57c979a50e4e1f08bcddd4c4a4300bd4e05e99dd475704c",
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: block"
+    },
+    {
+      "id": "AST-TOWN-018-stone-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/stone_a.fbx",
+      "tri_count": 92,
+      "mesh_count": 1,
+      "size_studs": [
+        9.286,
+        12.143,
+        1.607
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://71065088632670",
+      "roblox_asset_type": "Model",
+      "sha256": "cf3f5cb01a548b2fb6f8cfb8c5ee96182ab6adb96ba8bf5b82c52c87e8041ebb",
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: block"
+    },
+    {
+      "id": "AST-TOWN-018-balcony-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/balcony_a.fbx",
+      "tri_count": 256,
+      "mesh_count": 1,
+      "size_studs": [
+        9.286,
+        12.5,
+        5.607
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://117513823085972",
+      "roblox_asset_type": "Model",
+      "sha256": "c441f95e8defcd30c9a5290779aff911f55342485082a85690eae3491a86a02e",
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: block"
+    },
+    {
+      "id": "AST-TOWN-018-tree-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/tree_a.fbx",
+      "tri_count": 5912,
+      "mesh_count": 1,
+      "size_studs": [
+        14.892,
+        22.143,
+        15.109
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://106417048431075",
+      "roblox_asset_type": "Model",
+      "sha256": "f15b17b1274a1776b84049e6d28ede9b3353add75d8903b6e04c6785c7462e0c",
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: block"
+    },
+    {
+      "id": "AST-TOWN-018-lamp-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lamp_a.fbx",
+      "tri_count": 172,
+      "mesh_count": 1,
+      "size_studs": [
+        1.571,
+        28.286,
+        9.179
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://100756474640812",
+      "roblox_asset_type": "Model",
+      "sha256": "e1f32a1f981cdfb65027dfd967b9aebd688247ccc6ea08157a7ca6ed88d44b53",
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: block"
     }
   ],
   "studio_models": [
@@ -1588,6 +1720,150 @@
         "generator": "blender/real_block_kit.py"
       },
       "notes": "2026-12-01 アップロード（オーナー「段階 B アップロード OK」11:20 JST・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-bus-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/bus_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://126472586950915",
+      "roblox_asset_type": "Image",
+      "sha256": "2677059da3026e3bb75fdff559a8f99321cab89b25ae3df01762ada08ca35bf8",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-bus-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/bus_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://83453595207240",
+      "roblox_asset_type": "Image",
+      "sha256": "1fb904bcf7b0a51fd67adbca051566678254fcc21c376b9d987b6068f0346dbe",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-bus-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/bus_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://106060756055878",
+      "roblox_asset_type": "Image",
+      "sha256": "bb4c2f4fac2f11e99f878171a1cba43609c62cbb2940a90106ade7703ef15987",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-bus-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/bus_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://123009036643831",
+      "roblox_asset_type": "Image",
+      "sha256": "d5fccadd85607f8fcd0ab35fb1a9e91e459e03134f7d16f4d7c79a10eeaff94b",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-block-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/block_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://74984218598786",
+      "roblox_asset_type": "Image",
+      "sha256": "68737dd16b67f455e4d97ca7b93eda50770a1f9de363ac99f1ec146448d169f8",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-block-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/block_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://87253369323161",
+      "roblox_asset_type": "Image",
+      "sha256": "76130b6a098c3449dcc2920173b475770125d09069888b97ee810681df3726f1",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-block-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/block_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://139786723255998",
+      "roblox_asset_type": "Image",
+      "sha256": "7ffba60ad6bdaf59b1184084fd612e50ecda3ad6fad9db521b4540117523e40a",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-block-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_c/block_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://119243586665989",
+      "roblox_asset_type": "Image",
+      "sha256": "15715ea2c847346fb2312de432ca6c7bbd62cd84aa9384bd3afe5ff0053290b3",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_block_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
     }
   ],
   "audio": [

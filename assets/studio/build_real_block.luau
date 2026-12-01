@@ -1,5 +1,5 @@
 --!nocheck
--- TOWN-018 段階 A・B: 実物大の街の部品を読みこみ、ReplicatedStorage.RealBlockAssets を作る（Edit モード・Studio 用）。
+-- TOWN-018 段階 A〜C: 実物大の街の部品を読みこみ、ReplicatedStorage.RealBlockAssets を作る（Edit モード・Studio 用）。
 -- 今のゲームの place では動かない: RealBlockTest = true の属性があり、place が保存されていないローカルのファイル（PlaceId = 0）のときだけ。
 -- 前提: assets/meshes/real_block/*.fbx と assets/textures/real_block/ の画像がアップロード済み（番号は assets/manifest.json と同じ）。
 local InsertService = game:GetService("InsertService")
@@ -26,6 +26,8 @@ local SETS = {
 	shop = { color = "rbxassetid://120269121385612", normal = "rbxassetid://76765455372445", roughness = "rbxassetid://110027723016185", metalness = "rbxassetid://80035502673240" },
 	ground = { color = "rbxassetid://73408408767765", normal = "rbxassetid://128467891528244", roughness = "rbxassetid://117045979590242" },
 	car = { color = "rbxassetid://74252125927966", normal = "rbxassetid://108870219462953", roughness = "rbxassetid://98836253502672", metalness = "rbxassetid://128937667837532" },
+	bus = { color = "rbxassetid://126472586950915", normal = "rbxassetid://83453595207240", roughness = "rbxassetid://106060756055878", metalness = "rbxassetid://123009036643831" },
+	block = { color = "rbxassetid://74984218598786", normal = "rbxassetid://87253369323161", roughness = "rbxassetid://139786723255998", metalness = "rbxassetid://119243586665989" },
 }
 
 -- min・max = 部品の基準点から見た外わく（studs・Blender の向き: x = 横、y = おく、z = 上。FBX から測った値）
@@ -38,6 +40,13 @@ local MODULES = {
 	sidewalk_a = { model = 84888154107333, set = "ground", min = Vector3.new(-5.357, -6.786, 0), max = Vector3.new(5.357, 6.786, 0.571) },
 	road_a = { model = 106067247244811, set = "ground", min = Vector3.new(-5.357, -10, -0.357), max = Vector3.new(5.357, 10, 0) },
 	car_a = { model = 115119340620486, set = "car", min = Vector3.new(-7.097, -3.464, 0), max = Vector3.new(7.093, 3.464, 5.314) },
+	-- 段階 C（2026-12-01）。bus = バス、block = ビルの壁・街路樹・街灯
+	bus_a = { model = 140388325179227, set = "bus", min = Vector3.new(-18.750, -5.107, 0), max = Vector3.new(18.821, 5.107, 10.714) },
+	office_a = { model = 119973945198397, set = "block", min = Vector3.new(-4.643, -0.214, 0), max = Vector3.new(4.643, 1.071, 12.143) },
+	stone_a = { model = 71065088632670, set = "block", min = Vector3.new(-4.643, -0.179, 0), max = Vector3.new(4.643, 1.429, 12.143) },
+	balcony_a = { model = 117513823085972, set = "block", min = Vector3.new(-4.643, -4.179, -0.357), max = Vector3.new(4.643, 1.429, 12.143) },
+	tree_a = { model = 106417048431075, set = "block", min = Vector3.new(-7.683, -7.603, -0.022), max = Vector3.new(7.209, 7.506, 22.121) },
+	lamp_a = { model = 100756474640812, set = "block", min = Vector3.new(-0.786, -8.393, 0), max = Vector3.new(0.786, 0.786, 28.286) },
 }
 
 local folder = Instance.new("Folder")
