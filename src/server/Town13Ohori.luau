@@ -26,6 +26,9 @@ local Town13Ohori = {}
 local MOVE = Town13Layout.MOVE.ohori
 Town13Ohori.MOVE = MOVE
 Town13Ohori.MESHES = { "Town13Ohori", "Town13OhoriSeason", "Town13OhoriBreakables" }
+-- v2 のしるし（TOWN-027）: Town13Ohori の Model の中にこの名前の部品があれば v2（桟橋もメッシュ）。build のたびに _v2 に入れる
+local V2_MARK = "Town13_Ohori_V2_Main"
+Town13Ohori._v2 = false
 
 local RED = rgb(214, 62, 52)
 local WALLS = { rgb(244, 226, 196), rgb(214, 228, 240), rgb(248, 214, 200), rgb(222, 236, 214), rgb(236, 222, 240), rgb(250, 240, 214), rgb(204, 220, 226) }
@@ -169,8 +172,9 @@ local function pond(K, parent)
 	end
 	-- ボートの桟橋（北の岸から池へ。上を歩ける）
 	local pierWood = rgb(168, 128, 92)
-	-- TOWN-027: メッシュ（town13_ohori.fbx v2）に桟橋が入ったので、メッシュがあるときは当たりだけ（見えない板）にする。無いときは今と同じ
-	local pierKeep = not K.meshMode
+	-- TOWN-027: v2 のメッシュ（town13_ohori.fbx・中に Town13_Ohori_V2_Main がある）には桟橋が入ったので、そのときだけ当たりだけ（見えない板）にする。
+	-- v1 のメッシュ（桟橋なし）や、メッシュが無いときは、今と同じ見える板と柱（Codex PR #194 P2）
+	local pierKeep = not Town13Ohori._v2
 	K.box(parent, "Pier_Deck", 148.5, 151.5, -0.3, 0.05, 121, 128.5, pierWood, { keep = pierKeep, mat = Enum.Material.WoodPlanks })
 	for _, z in ipairs({ 121.4, 124.4, 127.4 }) do
 		for _, x in ipairs({ 148.7, 151.3 }) do
@@ -202,6 +206,7 @@ function Town13Ohori.build(K: any, parent: Folder): number
 	end
 	local text = Config.FUKUOKA_TOWN.TEXT
 	local templates = meshTemplates()
+	Town13Ohori._v2 = templates ~= nil and templates[1]:FindFirstChild(V2_MARK, true) ~= nil
 	local w0, mesh0 = K.w, K.meshMode
 	K.meshMode = templates ~= nil
 	local ok, err = pcall(function()

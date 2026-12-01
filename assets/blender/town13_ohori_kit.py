@@ -331,7 +331,8 @@ def N(x, z):
     return x + DX, z + DZ
 
 
-main = Mesh("Town13_Ohori_Main_1", STATION)
+# 名前 Town13_Ohori_V2_Main = v2 のしるし（Town13Ohori.luau は、これがあるときだけ Luau の桟橋を当たりだけにする。v1 には桟橋のメッシュが無い）
+main = Mesh("Town13_Ohori_V2_Main", STATION)
 season = Mesh("Season_Sakura_1", SETS["plain"])
 
 # ---- 散歩道（明るい石のしき石）とジョギングのコース（赤い走る帯・白い線・スタートの線） ----

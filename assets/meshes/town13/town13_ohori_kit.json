@@ -9,11 +9,11 @@
    "file": "town13_ohori.fbx",
    "model": "Town13Ohori",
    "meshes": [
-    "Town13_Ohori_Main_1"
+    "Town13_Ohori_V2_Main"
    ],
    "tris": 6406,
    "bytes": 241612,
-   "sha256": "ecf035b7d7c812fac196e86c5e4f7bc8a046e25b3d34ee1ee086d7633da600cc",
+   "sha256": "344fe68673ed5adb2ef7734b1ccf3c719ab2f56eb508a3124f902c152b050f26",
    "set": "station",
    "uv_in_0_1": true,
    "bounds": {
@@ -39,7 +39,7 @@
    ],
    "tris": 252,
    "bytes": 37436,
-   "sha256": "61cf2e07490eca9dd5f03392f82869a51e27220101a0cca30075f9b7dd9eb75f",
+   "sha256": "8a05449fb5d0b0f1b9286027aaa74401ac0c54962b7efbe787587bead156bbc4",
    "set": "plain",
    "uv_in_0_1": true,
    "bounds": {
@@ -81,7 +81,7 @@
    ],
    "tris": 3760,
    "bytes": 138540,
-   "sha256": "53cf6c9a65d28dc0d8e17a87fa8e6f8a718c6226bac3a4651f0f6732bfdfd07e",
+   "sha256": "1424250007e8b62ed548e03aecc7428dd18977833dc4ddea9dca17f998c5f3cc",
    "set": "lite",
    "uv_in_0_1": true,
    "bounds": {
