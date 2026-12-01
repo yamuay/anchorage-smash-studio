@@ -1476,6 +1476,50 @@
       "roblox_asset_type": "Model",
       "sha256": "833bf9627110230e1133dd98e5d6e5e923aec1cbfc16a8c5640d9af0a6cf2ff6",
       "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-seatower-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/seatower_b.fbx",
+      "tri_count": 1800,
+      "mesh_count": 1,
+      "size_studs": [
+        13.736,
+        64.286,
+        12.088
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://132227705979331",
+      "roblox_asset_type": "Model",
+      "sha256": "a61505816d2cb4a2794962e88e833c2eda725df8cb03bb36a61444b5a9c4e8f7",
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower"
+    },
+    {
+      "id": "AST-TOWN-018-dome-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/dome_b.fbx",
+      "tri_count": 7194,
+      "mesh_count": 1,
+      "size_studs": [
+        68.572,
+        23.066,
+        73.764
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_dome_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://90868194367301",
+      "roblox_asset_type": "Model",
+      "sha256": "d519aabfe2fa7a9bc981d1daa2557b6ae3fb0d9f0efb5162fd1266548ce3b4cd",
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
     }
   ],
   "studio_models": [
@@ -2156,6 +2200,150 @@
         "generator": "blender/real_lite_kit.py"
       },
       "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-tower-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/tower_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://110192537549958",
+      "roblox_asset_type": "Image",
+      "sha256": "149fd60bf17fb41af97f16784f6b2b18a5c40dd21043b4904c57ced533abf010",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-tower-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/tower_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://117691356143763",
+      "roblox_asset_type": "Image",
+      "sha256": "556b6f1b59653d80df6c9690c25486d955a6c491919fcc544e773347f92eb230",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-tower-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/tower_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://102774983196602",
+      "roblox_asset_type": "Image",
+      "sha256": "ac572ebf6978f081f3288dfb54c9fa7a8d4866e2d777e5dcd39d5a137e4e8e77",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-tower-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/tower_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://114234179960299",
+      "roblox_asset_type": "Image",
+      "sha256": "08c1e001e69549bfe30c9e7286fb04da561585933ae0214d2769cc4d994f39eb",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-dome-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/dome_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://136892850386392",
+      "roblox_asset_type": "Image",
+      "sha256": "ed22cc9a157898daa3e55855a634d7dbde8a43592bb3d70a5de8a72bcc2b5ec7",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_dome_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-dome-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/dome_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://136476546532282",
+      "roblox_asset_type": "Image",
+      "sha256": "2ca4663c7a48cae3690a9cb631faff38b8c1d51e2e8468881a5dd95e9aa452b7",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_dome_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-dome-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/dome_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://78334243918901",
+      "roblox_asset_type": "Image",
+      "sha256": "ddee7bb3b7774ff44e158733c0f354652174f64660a86943263889a3e6479f27",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_dome_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+    },
+    {
+      "id": "AST-TOWN-018-dome-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/dome_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://120837596275748",
+      "roblox_asset_type": "Image",
+      "sha256": "a0f8fa77366b3f243d1822f7b6d58a5b631db07395c1fb56e6be37c7d2db7eaa",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_dome_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「タワーとドーム アップロード OK」16:04 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     }
   ],
   "audio": [

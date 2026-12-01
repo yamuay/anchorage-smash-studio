@@ -44,8 +44,10 @@ local function addColliders(name: string, shapes: { any }, base: CFrame, townX: 
 			solid(part, Vector3.new(s.y[2] - s.y[1], s.d, s.d) * scale, CFrame.new(at(s.at[1], (s.y[1] + s.y[2]) / 2, s.at[2])) * CFrame.Angles(0, 0, math.pi / 2))
 		elseif s.k == "prism" then -- 三角柱 = くさび 2 つ（FukuokaAreas の triPrism と同じ向き）
 			for _, side in { 1, -1 } do
-				local middle = at(s.at[1] + side * s.half / 2, (s.y[1] + s.y[2]) / 2, s.at[2])
-				local cf = CFrame.fromMatrix(middle, Vector3.new(0, side, 0), Vector3.new(side, 0, 0), Vector3.new(0, 0, -1))
+				-- yaw = 180 なら、とがった先が反対を向く
+				local middle = CFrame.new(at(s.at[1], (s.y[1] + s.y[2]) / 2, s.at[2])) * CFrame.Angles(0, math.rad(s.yaw or 0), 0)
+				local offset = Vector3.new(side * s.half / 2 * scale, 0, 0)
+				local cf = middle * CFrame.fromMatrix(offset, Vector3.new(0, side, 0), Vector3.new(side, 0, 0), Vector3.new(0, 0, -1))
 				solid(Instance.new("WedgePart"), Vector3.new(s.y[2] - s.y[1], s.half, s.depth) * scale, cf)
 			end
 		elseif s.k == "ramp" then
@@ -129,13 +131,25 @@ function StageJ.build(tools: Tools): ({ min: Vector3, max: Vector3 }, CFrame)
 		row(b.back, b.x, b.side * (b.z + depth + J.LANE + depth / 2), b.side > 0)
 	end
 
+	for _, p in J.ROOFTOPS do
+		local y = curb + heightOf(p.floors) + p.size.Y / 2
+		box("Rooftop", p.size, Vector3.new(p.x, y, p.z), Color3.fromRGB(170, 172, 170), Enum.Material.Concrete, colliders)
+	end
+
 	-- ランドマーク。base = 下に置く石の台の大きさ（お城のやぐら。部品は高さ 5 から始まる）
 	local Shapes = require(ReplicatedStorage:WaitForChild("RealBlock"):WaitForChild("LandmarkColliders")) :: any
 	local library = ReplicatedStorage:FindFirstChild("RealBlockLandmarks")
 	local landmarks = 0
 	for _, l in J.LANDMARKS do
 		local template = library and library:FindFirstChild(l.id)
-		if template and template:IsA("Model") then
+		if l.kit then -- 作り直した部品。置けたときだけ、当たりを作る（当たりの数字は、部品の基準点から見た studs）
+			local base = CFrame.new(l.x, curb, l.z) * CFrame.Angles(0, math.rad(l.turn), 0)
+			if put(l.id, base) then
+				addColliders(l.id, Shapes[l.id], base, 0, 0, 1, colliders)
+				landmarks += 1
+				top = math.max(top, curb + J.TALLEST)
+			end
+		elseif template and template:IsA("Model") then
 			local model = template:Clone()
 			model:ScaleTo(l.scale)
 			local base = CFrame.new(l.x, curb, l.z) * CFrame.Angles(0, math.rad(l.turn), 0)
