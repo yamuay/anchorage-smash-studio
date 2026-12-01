@@ -41,6 +41,7 @@ FORBIDDEN_WORDS = ["神社", "寺", "鳥居", "社殿", "楼門", "本殿", "五
 PARTNER_LISTS = [
     ("assets/meshes/town13/town13_dazaifu_kit.json", "breakables"),  # TOWN-020 太宰府（PR #176・dh01〜12・dzmuseum）
     ("assets/meshes/town13/town13_ohori_kit.json", "breakables"),  # TOWN-020 大濠（PR #176・oh01〜16・ohboat）
+    ("src/shared/Town13YamakasaLayout.json", "breakables"),  # TOWN-021 博多の町の町家（PR #180・hk01〜08）
 ]
 
 ID_RE = re.compile(r"^[A-Za-z0-9_]+$")
