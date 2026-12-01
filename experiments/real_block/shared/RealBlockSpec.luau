@@ -57,6 +57,52 @@ local Spec = {
 		CARS = { { x = m(-12), side = -1, fromCurb = m(1.75) }, { x = m(-3), side = 1, fromCurb = m(1.85) } },
 		BOUNDS = { min = Vector3.new(-110, -20, -90), max = Vector3.new(110, 140, 90) }, -- 段階 C だけ、通りの向きを広げる
 	},
+	-- 段階 J（1/13 の、ビルを飛び回る街・計画の 20 章）。オーナー 2026-12-01 14:33 JST「1/13：ビルを飛び回る感じが出るようにして」
+	-- 歩く速さ 16・ジャンプ 7.2 studs なら、1 回で水平に約 8.7 studs（計算）。これに合わせて、道のはばを決める（道は実物の写しではない）
+	STAGE_J = {
+		SCALE = 1 / 13,
+		AVENUE = 12, -- 大通りの、ビルの面から面まで（空中のジャンプがいる）
+		CROSS = 5.2, -- 横の道（1 回のジャンプでこえられる）
+		LANE = 3.2, -- うらの道（歩ける）
+		GAP = 1, -- となりのビルとのすき間（体より細い）
+		WALK = 1.04, -- 歩道のはば
+		DASH = 1.4, -- 大通りの線の長さ
+		CROSSING_LENGTH = 1.1, -- 横断歩道のはば（大通りの向き）
+		CROSSING_OFFSET = 0.85, -- 横の道の車道のはしから、横断歩道のまん中まで
+		STRIPE = 0.3, -- 横断歩道の白い線の太さ（すき間も同じ）
+		EDGE = 8, -- 街のまわりに残す床
+		DEPTH_BAYS = 10, -- おくゆき（窓の数）
+		-- w = 間口の窓の数・floors = 階の数・color = 部品がまだないときの箱の色
+		TYPES = {
+			a = { w = 8, floors = 4, color = Color3.fromRGB(176, 150, 122) },
+			b = { w = 9, floors = 6, color = Color3.fromRGB(206, 200, 186) },
+			c = { w = 8, floors = 8, color = Color3.fromRGB(222, 222, 216) },
+			d = { w = 9, floors = 10, color = Color3.fromRGB(84, 108, 138) },
+			e = { w = 14, floors = 5, color = Color3.fromRGB(196, 188, 170) },
+			f = { w = 9, floors = 7, color = Color3.fromRGB(164, 136, 112) },
+			g = { w = 10, floors = 14, color = Color3.fromRGB(70, 92, 120) },
+			h = { w = 12, floors = 6, color = Color3.fromRGB(214, 214, 206) },
+			i = { w = 16, floors = 8, color = Color3.fromRGB(96, 120, 146) },
+			j = { w = 10, floors = 4, color = Color3.fromRGB(184, 160, 134) },
+		},
+		-- 北のうら・北の大通り側・南の大通り側・南のうら。1 行 = 3 つの区画（どの区画も窓 26 個分）
+		ROWS = {
+			{ { "c", "b", "d" }, { "g", "a", "c" }, { "e", "h" } },
+			{ { "a", "f", "d" }, { "e", "h" }, { "a", "b", "f" } },
+			{ { "i", "j" }, { "g", "a", "c" }, { "c", "b", "f" } },
+			{ { "e", "h" }, { "a", "b", "d" }, { "j", "i" } },
+		},
+		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
+		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_a = Vector3.new(14.1, 5.2, 6) }, -- 縮める前の当たりの大きさ
+		VEHICLES = {
+			{ name = "bus_a", x = -22, side = -1 },
+			{ name = "car_a", x = 4, side = -1 },
+			{ name = "car_a", x = 24, side = -1 },
+			{ name = "bus_a", x = 20, side = 1 },
+			{ name = "car_a", x = -6, side = 1 },
+		},
+	},
+	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）
 	-- 試作だけの境界（XYZ）。今の街の属性や Arena.inTown は使わない
 	BOUNDS = { min = Vector3.new(-90, -20, -90), max = Vector3.new(90, 140, 90) },
 	DEFAULT_COLUMNS = 10,

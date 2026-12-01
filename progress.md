@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 段階 J: 1/13 の、ビルを飛び回る街（試作だけ）— Claude 2026-12-01
+
+> ブランチ `claude/project-thread-lk61mr`。オーナー 14:33 JST「1/13：ビルを飛び回る感じが出るようにして」。今の街も変えるかは書いていないので、試作だけ。**新しい 14 個は上げていない**。今のゲームのコード・place と、公開ずみの「実機テスト」は変えていない。
+
+- **やったこと**: `RealBlockStage = "J"` で、1/13 の街（31 棟・道のはばをジャンプに合わせた）を組み立てる `StageJ.luau` と、今のゲームと同じ決まりの 3 段ジャンプ。1 棟を 1 つの軽い部品にしたビル 10 種類を作る `real_lite_kit.py`。
+- **変更ファイル**: `experiments/real_block/`（`server/StageJ.luau`・`server/init.server.luau`・`client/AirJump.luau`・`client/init.client.luau`・`shared/RealBlockSpec.luau`・`real_block.project.json`・`README.md`）・`assets/blender/real_lite_kit.py`・`docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md`（19・20 章）・`progress.md`
+- **PASS（PC の Studio・ローカルの試作の place・保存していない・ビルは箱だけ）**: 31 棟の組み立て、本物のキー入力で 3 段ジャンプ、スクリプトで動かしたビルからビルへの移動 16 回中 16 回、横断歩道と乗り物の位置、段階 A〜C の組み立て（24・77・246 個）。**Blender**: 10 個の形の検査（開いた辺・裏返しなし）、31 棟で 30,686 三角形・画像 1 組。
+- **NOT RUN**: 軽いビルの Studio での見た目・重さ・影、人の手での遊びやすさ、カメラ、戦いとふっとび、スマホ表示・実機、2 人以上・夕と夜。
+- **次**: オーナーの「段階 J アップロード OK」を待つ。そのあと 14 個を上げ、試作で確かめる。軽い街路樹と街灯を作る。
+
 ## TOWN-018 段階 C のアップロードと Studio の結果・街の大きさの見直し — Claude 2026-12-01
 
 > ブランチ `claude/project-thread-lk61mr`。オーナー 14:08 JST「段階 C アップロード OK」（画像の組は 6 組）・14:18 JST「建物を飛び回りながら戦うので、スケールサイズは実物の50分の1にしてください。」。今のゲームのコード・place と、公開ずみの「実機テスト」は変えていない。
