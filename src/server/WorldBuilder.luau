@@ -83,25 +83,35 @@ end
 -- 保護者向けの看板（FR-1.3）と通報の案内（FR-4.3）。ジムの入口の近くに置く（法務の確定は人間の公開前タスク）
 local function buildClusterBoards(root, plan)
 	if plan then
-		-- 図面ベースのジム: 出現場所（リングの南）のそば。受付の手前の開けた帯（X 6.6〜8.6）の更衣室の仕切り壁（Y=10.19）の北向きの面に、
+		-- 図面ベースのジム: 出現場所（リングの南）のそば。受付の奥（X 6.64〜8.595）の更衣室の仕切り壁の北向きの面に、
 		-- 2 枚を上下に重ねる（東側 X 8.72 より先は事務所の中で、誰も見に行けない）。出現時の視野の外（スポーンの南東）なので、
 		-- FightReadyService の最初の案内の 3 通目で場所を教える。位置・大きさは Play で見て調整してよい
 		local GymPlan = require(Shared.GymPlan)
 		local mps = GymPlan.METERS_PER_STUD
+		-- GYM-105: 壁の面は GymPlan の仕切り（lockerNorth）から計算する。数字で書くと、壁を動かしたときに看板が壁に埋まる（Codex PR #141 P2）
+		local wallFace
+		for _, p in ipairs(GymPlan.PARTITIONS) do
+			if p.id == "lockerNorth" then
+				wallFace = p.at - (p.thickness or GymPlan.THICKNESS.partition) / 2
+			end
+		end
+		assert(wallFace, "[WorldBuilder] お知らせの板を付ける仕切り lockerNorth が GymPlan にない")
+		local BOARD_THICKNESS, BOARD_GAP = 0.05, 0.01 -- m。看板の裏と壁の面のすき間
+		local boardY = wallFace - BOARD_GAP - BOARD_THICKNESS / 2
 		local function board(name, xCenter, hCenter, width, height, text, textColor, pixelsPerStud)
-			local center = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(xCenter, hCenter, 10.17) -- GYM-101: 水平は √2 倍（仕切りの面に合わせる）
+			local center = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(xCenter, hCenter, boardY)
 			local part = mk(
 				root,
 				name,
-				Vector3.new(width, height, 0.05) / mps,
+				Vector3.new(width, height, BOARD_THICKNESS) / mps,
 				CFrame.new(center), -- Front が北（-Z）向き＝ジムの中から見える面
 				Color3.fromRGB(250, 245, 230)
 			)
 			part.CanCollide = false
 			signText(part, Enum.NormalId.Front, text, textColor, pixelsPerStud)
 		end
-		board("ParentBoard", 7.6, 2.4, 2.0, 1.2, Config.PARENT_SIGN_TEXT, Color3.fromRGB(50, 50, 70), 45) -- 高さ 1.8〜3.0m
-		board("ReportBoard", 7.6, 1.15, 2.0, 1.2, Config.REPORT_SIGN_TEXT, Color3.fromRGB(70, 50, 50), 45) -- 高さ 0.55〜1.75m
+		board("ParentBoard", 7.595, 2.4, 1.84, 1.2, Config.PARENT_SIGN_TEXT, Color3.fromRGB(50, 50, 70), 45) -- 高さ 1.8〜3.0m
+		board("ReportBoard", 7.595, 1.15, 1.84, 1.2, Config.REPORT_SIGN_TEXT, Color3.fromRGB(70, 50, 50), 45) -- 高さ 0.55〜1.75m
 		-- P2-MONTHLY-001: 今月の技のボード（正面の壁の内側・リングの北・モニターの上）。文字は南向き（Back 面＝ジムの中）。
 		-- 中身（技の名前）は MonthlyMoveService が書く。位置・大きさは Config.MONTHLY_MOVE.BOARD（Play で見て調整してよい）
 		local mm = Config.MONTHLY_MOVE
