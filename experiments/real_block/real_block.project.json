@@ -56,8 +56,9 @@
     "Workspace": {
       "$attributes": {
         "RealBlockTest": true,
-        "RealBlockColumns": 10,
-        "RealBlockRows": 5
+        "RealBlockStage": "B",
+        "RealBlockColumns": 6,
+        "RealBlockRows": 4
       }
     }
   }

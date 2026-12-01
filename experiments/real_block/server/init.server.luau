@@ -1,5 +1,6 @@
 --!strict
--- TOWN-018 段階 A: 実物大の「測る台」を組み立てる（床・縁石・建物の当たりの箱と、窓の部品のくり返し）。
+-- TOWN-018: Workspace の属性 RealBlockStage が "A" なら段階 A の「測る台」（床・縁石・箱・窓のくり返し）、
+-- ほかは段階 B（建物 1 棟・1 階の店・屋上のふち・歩道と車道・車）を組み立てる。当たりは、どちらも単純な箱だけ。
 -- Studio で、Workspace の属性 RealBlockTest = true のときだけ動く。今のゲームの place には入れない（default.project.json に入っていない）。
 -- 保存・Remote・戦い・公開なし。光は今のゲームの昼（Config.LIGHTING・雲はなし）と同じ値を、real_block.project.json の Lighting に書いてある（計画 6 章）。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,18 +57,32 @@ local function countAttribute(name: string, default: number): number
 	end
 	return math.floor(math.clamp(value, 1, Spec.MAX_MODULES))
 end
-local maxWidth = (Spec.BOUNDS.max.X - Spec.BOUNDS.min.X) - 2 * Spec.END_MARGIN
+local stageB = Workspace:GetAttribute("RealBlockStage") ~= "A"
+local maxLength = Spec.BOUNDS.max.X - Spec.BOUNDS.min.X
+if stageB then -- 床は、歩道と車道の部品の長さの倍数
+	maxLength = math.floor(maxLength / Spec.GROUND_MODULE) * Spec.GROUND_MODULE
+end
+local maxWidth = maxLength - 2 * Spec.END_MARGIN
 local maxColumns = math.max(1, math.floor(maxWidth / Spec.BAY))
 local wantedColumns = countAttribute("RealBlockColumns", Spec.DEFAULT_COLUMNS)
 local wantedRows = countAttribute("RealBlockRows", Spec.DEFAULT_ROWS)
 local columns = math.min(wantedColumns, maxColumns)
-local rows = math.min(wantedRows, Spec.MAX_ROWS, math.floor(Spec.MAX_MODULES / columns))
+local L = math.max(Spec.LENGTH, columns * Spec.BAY + 2 * Spec.END_MARGIN)
+local groundCount = 0
+if stageB then
+	groundCount = math.ceil(L / Spec.GROUND_MODULE - 1e-6)
+	L = groundCount * Spec.GROUND_MODULE
+end
+-- 段階 B は、窓のほかに、店・屋上のふち（1 列に 1 つずつ）・歩道と車道（1 か所に 4 つ）・車も数える
+local others = if stageB then 2 * columns + 4 * groundCount + 1 else 0
+local roof = if stageB then Spec.PARAPET else 0
+local fitRows = math.floor((Spec.BOUNDS.max.Y - curb - Spec.GROUND_FLOOR - roof) / Spec.FLOOR)
+local rows = math.max(1, math.min(wantedRows, Spec.MAX_ROWS, fitRows, math.floor((Spec.MAX_MODULES - others) / columns)))
 if columns ~= wantedColumns or rows ~= wantedRows then
 	warn(("[RealBlock] 境界と置く数の上限に合わせて、%d 列 × %d 行を %d 列 × %d 行にへらした"):format(wantedColumns, wantedRows, columns, rows))
 end
 local width = columns * Spec.BAY
 local height = Spec.GROUND_FLOOR + rows * Spec.FLOOR
-local L = math.max(Spec.LENGTH, width + 2 * Spec.END_MARGIN)
 local THICK = 4
 -- 車道（上の面 = 0）。まん中が Z = 0
 box("Road", Vector3.new(L, THICK, road), Vector3.new(0, -THICK / 2, 0), Color3.fromRGB(70, 70, 72), Enum.Material.Asphalt, colliders)
@@ -88,26 +103,86 @@ shell.Transparency = 1 -- 当たりだけ。見えると、窓のくぼみ（箱
 local visual = Instance.new("Folder")
 visual.Name = "Visual"
 visual.Parent = root
--- 1 階は、段階 A では見た目だけの箱（当たりは上の shell）
-local base = box("GroundFloor", Vector3.new(width, Spec.GROUND_FLOOR, Spec.BUILDING_DEPTH), Vector3.new(0, curb + Spec.GROUND_FLOOR / 2, frontZ - Spec.BUILDING_DEPTH / 2), Color3.fromRGB(120, 112, 102), Enum.Material.Concrete, visual)
-base.CanCollide, base.CanTouch, base.CanQuery = false, false, false
 local placed = 0
 local assets = ReplicatedStorage:FindFirstChild("RealBlockAssets")
-local template = assets and assets:FindFirstChild("window_a")
-if template and template:IsA("MeshPart") then
-	-- 部品の基準点 = 正面の下のまん中（正面は +Z を向く）。当たりの箱より 0.05 手前に出して、箱の面と重ならないようにする
+
+local function put(name: string, cf: CFrame): boolean
+	local template = assets and assets:FindFirstChild(name)
+	if not template or not template:IsA("MeshPart") then
+		warn(("[RealBlock] ReplicatedStorage.RealBlockAssets.%s がない（Edit で assets/studio/build_real_block.luau を流す）"):format(name))
+		return false
+	end
+	local part = template:Clone()
+	part:PivotTo(cf)
+	part.Parent = visual
+	placed += 1
+	return true
+end
+
+-- 見た目だけの箱（当たりなし）
+local function shape(name: string, size: Vector3, center: Vector3, color: Color3)
+	local p = box(name, size, center, color, Enum.Material.Concrete, visual)
+	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+end
+
+-- 部品の基準点 = 正面の下のまん中（正面は +Z を向く）。当たりの箱より少し手前に出して、箱の面と重ならないようにする
+local faceZ = frontZ + Spec.MODULE_FRONT
+local function grid(name: string)
 	for row = 0, rows - 1 do
 		for column = 0, columns - 1 do
-			local part = template:Clone()
 			local x = (column + 0.5) * Spec.BAY - width / 2
-			local y = curb + Spec.GROUND_FLOOR + row * Spec.FLOOR
-			part:PivotTo(CFrame.new(x, y, frontZ + Spec.MODULE_FRONT))
-			part.Parent = visual
-			placed += 1
+			if not put(name, CFrame.new(x, curb + Spec.GROUND_FLOOR + row * Spec.FLOOR, faceZ)) then
+				return
+			end
+		end
+	end
+end
+
+if stageB then
+	-- 歩道と車道の見た目は部品。床の箱は当たりだけにする
+	for _, name in { "Road", "Sidewalk_North", "Sidewalk_South" } do
+		local floorPart = colliders:FindFirstChild(name) :: BasePart
+		floorPart.Transparency = 1
+		floorPart.CastShadow = false
+	end
+	local turn = CFrame.Angles(0, math.pi, 0)
+	for k = 0, groundCount - 1 do
+		local x = (k + 0.5) * Spec.GROUND_MODULE - L / 2
+		-- 車道の部品は 1 車線。歩道の側（部品の -Z）を外に、歩道の部品は縁石の側（部品の +Z）を車道に向ける
+		put("road_a", CFrame.new(x, 0, -road / 4))
+		put("road_a", CFrame.new(x, 0, road / 4) * turn)
+		put("sidewalk_a", CFrame.new(x, 0, -(road / 2 + walk / 2)))
+		put("sidewalk_a", CFrame.new(x, 0, road / 2 + walk / 2) * turn)
+	end
+	local doorColumn = columns // 2
+	for column = 0, columns - 1 do
+		local x = (column + 0.5) * Spec.BAY - width / 2
+		put(if column == doorColumn then "door_a" else "shop_a", CFrame.new(x, curb, faceZ))
+		put("parapet_a", CFrame.new(x, curb + height, faceZ))
+	end
+	grid("window_b")
+	-- 部品のうしろの箱（窓の面より奥から始める）
+	local coreFront = faceZ - Spec.CORE_BACK
+	local coreBack = frontZ - Spec.BUILDING_DEPTH
+	shape("Core", Vector3.new(width - 0.02, height, coreFront - coreBack), Vector3.new(0, curb + height / 2, (coreFront + coreBack) / 2), Color3.fromRGB(158, 142, 120))
+	-- 歩道の部品がない、建物の両わきと下の地面
+	shape("Lot", Vector3.new(L, curb, Spec.BUILDING_DEPTH), Vector3.new(0, curb / 2 - 0.02, frontZ - Spec.BUILDING_DEPTH / 2), Color3.fromRGB(150, 146, 138))
+	-- 車（前 = +X）。左側通行なので、建物の側の車線では +X へ進む（左がわが縁石）
+	local carZ = -(road / 2 - Spec.CAR_FROM_CURB)
+	if put("car_a", CFrame.new(Spec.CAR_X, 0, carZ)) then
+		for _, b in {
+			{ "CarBody", Vector3.new(14.1, 2.9, 6.0), Vector3.new(0, 1.95, 0) },
+			{ "CarCabin", Vector3.new(8.6, 1.9, 4.8), Vector3.new(-1.6, 4.35, 0) },
+		} do
+			local hit = box(b[1] :: string, b[2] :: Vector3, Vector3.new(Spec.CAR_X, 0, carZ) + (b[3] :: Vector3), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, colliders)
+			hit.Transparency = 1
+			hit.CastShadow = false
 		end
 	end
 else
-	warn("[RealBlock] ReplicatedStorage.RealBlockAssets.window_a がない（Edit で assets/studio/build_real_block.luau を流す）")
+	-- 段階 A: 1 階は見た目だけの箱（当たりは上の shell）
+	shape("GroundFloor", Vector3.new(width, Spec.GROUND_FLOOR, Spec.BUILDING_DEPTH), Vector3.new(0, curb + Spec.GROUND_FLOOR / 2, frontZ - Spec.BUILDING_DEPTH / 2), Color3.fromRGB(120, 112, 102))
+	grid("window_a")
 end
 
 -- 歩道に出る場所
@@ -125,4 +200,4 @@ root:SetAttribute("ModuleCount", placed)
 root:SetAttribute("BoundsMin", Spec.BOUNDS.min)
 root:SetAttribute("BoundsMax", Spec.BOUNDS.max)
 root.Parent = Workspace
-print(("[RealBlock] 窓の部品 %d 個（%d 列 × %d 行）"):format(placed, columns, rows))
+print(("[RealBlock] 段階 %s: 部品 %d 個（窓は %d 列 × %d 行）"):format(if stageB then "B" else "A", placed, columns, rows))
