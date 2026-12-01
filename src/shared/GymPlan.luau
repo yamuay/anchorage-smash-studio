@@ -45,7 +45,9 @@ GymPlan.COLORS = {
 	gymFloor = { 140, 137, 124 }, -- ターポリン（写真の灰色がかったベージュ。ライトと VARIANT_TINT_LIFT で明るく見えるので、こい目の値。Studio の Edit で確認 2026-12-01）
 	vinylFloor = { 190, 192, 190 }, -- 塩化ビニル繊維シート
 	concrete = { 170, 170, 166 }, -- 倉庫の RC・柱・ホールの床
-	frame = { 28, 28, 32 }, -- ガラスのサッシ（黒）
+	frame = { 28, 28, 32 }, -- 東のガラスの壁のサッシ（黒）
+	facadeFrame = { 240, 238, 232 }, -- 正面の扉とガラスの枠（写真の白）
+	lockerFloor = { 178, 150, 116 }, -- 更衣室と、その前の上げ床（写真の木の板）
 	baseboard = { 190, 160, 120 }, -- 木質系の巾木
 }
 
@@ -75,7 +77,7 @@ GymPlan.PROP_MATERIALS = {
 	{ pattern = "^Ring_Mat$", material = Enum.Material.Fabric, variant = "GymRingCanvas" }, -- リングのキャンバス（布・3b の写真素材）
 	{ pattern = "^Ring_Platform$", material = Enum.Material.Leather, variant = "GymLeather" }, -- 台座のカバー（ビニールレザー）
 	{ pattern = "^Ring_Pad", material = Enum.Material.Leather, variant = "GymLeather" }, -- コーナーパッド
-	{ pattern = "^Bag$", material = Enum.Material.Leather, variant = "GymLeather" }, -- サンドバッグ（革）
+	{ pattern = "^Bag$", material = Enum.Material.Leather, variant = "GymLeather", color = { 34, 44, 98 }, dropSurface = true }, -- サンドバッグ（写真の紺）。dropSurface = 黒い画像（SurfaceAppearance）を、置いた物から外す（外さないと色が変わらない）
 	{ pattern = "^Seat$", material = Enum.Material.Leather, variant = "GymLeather" }, -- マシンの座面
 	{ pattern = "^Back$", material = Enum.Material.Leather, variant = "GymLeather" }, -- マシンの背もたれ
 	{ pattern = "^Ring_Rope", material = Enum.Material.Rubber, color = { 98, 100, 78 } }, -- ロープ（写真のオリーブ色）
@@ -164,12 +166,24 @@ GymPlan.DECOR = {
 	timer = { x = 1.3, y = 0.80, h = 2.35 }, -- ラウンドタイマー（時計の下）
 	-- 窓ぎわの床の明るい帯（ガラスごしの外の明るさを、うすい色の板で表す。光源は足さない）。length = 壁から部屋の中へ（m）
 	sunBands = { length = 2.4, inset = 0.07, color = { 255, 250, 232 }, transparency = 0.82 },
-	plants = { { 9.45, 7.0, 1.0 }, { 8.95, 1.25, 0.9 } }, -- {X, Y, 大きさ}。受付のそばの柱の前・主扉の東のすみ
+	plants = { { 9.45, 7.0, 1.0 } }, -- {X, Y, 大きさ}。受付のそばの柱の前（主扉の東のすみには、写真のいすとロッカーを置いた）
 	water = { x = 10.02, y = 7.42 }, -- 水素水サーバー（A-23: X 9.50〜10.54・Y 7.23〜7.61）
-	-- ストレッチ・シャドーコーナーの床のマット（GYM-105: 観戦席 (3.4, 9.4) が東のマットに少しかかる）
-	mats = {
-		{ x0 = 0.9, x1 = 1.9, y0 = 8.5, y1 = 9.8, color = { 86, 128, 176 } },
-		{ x0 = 2.0, x1 = 3.0, y0 = 8.5, y1 = 9.8, color = { 112, 152, 134 } },
+	-- ストレッチ・シャドーコーナーの床のマット（写真にはないので、GYM-105 で出さなくした）
+	mats = {},
+	-- GYM-105: 写真の小物（見た目だけ・当たりなし）。位置・大きさ・数は写真から決めた仮の値。扇風機の X は A-23 の「壁掛扇」のあたり。
+	-- stand = 入口わきの木のいすと白いロッカー、wire = 南の鏡の前の白い棚とダンベル（保護者向けの看板・通報の案内の前には置かない）
+	photo = {
+		stand = {
+			bench = { x0 = 8.45, x1 = 9.1, y0 = 0.85, y1 = 1.2, h = 0.42 },
+			locker = { x0 = 9.18, x1 = 9.58, y0 = 1.65, y1 = 2.55, h = 1.8 },
+		},
+		cactus = { x = 10.35, y = 6.6, h = 1.7 }, -- 写真は受付の柱のそば。そこだと出てすぐの画面の手前に映るので、窓ぎわに置く
+		wire = { x0 = 1.65, x1 = 2.35, y0 = 9.6, y1 = 9.95, h = 0.9 },
+		fans = { { x = 3.72, y = 0.80, h = 2.9, out = 1 }, { x = 4.0, y = 10.135, h = 2.9, out = -1 } },
+		labels = {
+			{ text = "#男子\n#남자\n#men's", x = 4.56, y = 10.125, h = 1.55, width = 0.22, height = 0.34, face = "Front" },
+			{ text = "#女子\n#여자\n#woman", x = 6.5175, y = 9.7, h = 1.55, width = 0.45, height = 0.45, face = "Left" },
+		},
 	},
 	-- リングのエプロン（台座の南と東の面）の帯。文字は正面の看板と同じ（ロゴ・商標の画像は使わない）
 	apron = { color = { 120, 196, 212 }, text = "ANCHORAGE", textColor = { 24, 52, 66 } }, -- 色は写真（水色）。文字は水色の上で読めるように濃くした
@@ -234,10 +248,10 @@ GymPlan.PARTITIONS = {
 
 -- 部屋（床の仕上げ・天井高）
 GymPlan.ROOMS = {
-	lockerMen = { x0 = 1.295, x1 = 5.5875, y0 = 10.25, y1 = 12.10, floor = "vinylFloor", raise = true },
-	lockerWomen = { x0 = 5.5875, x1 = 10.52, y0 = 10.25, y1 = 12.10, floor = "vinylFloor", raise = true },
+	lockerMen = { x0 = 1.295, x1 = 5.5875, y0 = 10.25, y1 = 12.10, floor = "lockerFloor", wood = true, raise = true },
+	lockerWomen = { x0 = 5.5875, x1 = 10.52, y0 = 10.25, y1 = 12.10, floor = "lockerFloor", wood = true, raise = true },
 	storage = { x0 = 0.50, x1 = 1.18, y0 = 10.25, y1 = 12.10, floor = "concrete", raise = false },
-	alcove = { x0 = 4.55, x1 = 6.5275, y0 = 9.225, y1 = 10.25, floor = "vinylFloor", raise = true }, -- 更衣室の前の上げ床（A-23 の赤い線・FL+200）
+	alcove = { x0 = 4.55, x1 = 6.5275, y0 = 9.225, y1 = 10.25, floor = "lockerFloor", wood = true, raise = true }, -- 更衣室の前の上げ床（A-23 の赤い線・FL+200）
 	office = { x0 = 6.64, x1 = 8.595, y0 = 7.72, y1 = 10.135, floor = "vinylFloor", raise = false }, -- 受付の中
 	-- 奥の事務所の上げ床は A-23・A-25 による（仕上表 A-10 は ±0。現場の高さは未確認）
 	officeBack = { x0 = 8.71, x1 = 10.79, y0 = 8.39, y1 = 10.135, floor = "vinylFloor", raise = true },
@@ -344,6 +358,6 @@ GymPlan.SPAWN_SIZE_M = 1.1 -- スポーンの板（一辺）
 GymPlan.RING_CENTER = { 3.06, 3.65 } -- リング中心（FightReady の範囲・ふっとび判定の基準）
 GymPlan.STAND = { 3.9, 6.4 } -- モンコン台（リングの南の角・出現場所の左前）。仮置き（図面にない）
 -- 観戦席（P1-SMASH-003）。リングが見える南東の空き床（ロッカー・事務所・出現場所・モンコン台と重ならない）。仮置き（図面にない）
-GymPlan.SPECTATOR = { 3.4, 9.4 } -- GYM-105: (3.7, 8.9) から移した（出てすぐのカメラと自分の間にあり、スマホで「観戦席」の文字が緑のボタンにかかった）。南の鏡（Y 10.11）・更衣室の前の上げ床（X 4.55〜）・出現場所（4.6,7.3）・モンコン台（3.9,6.4）と重ならない。東のストレッチのマット（X 2.0〜3.0）の上に少しかかる
+GymPlan.SPECTATOR = { 3.4, 9.4 } -- GYM-105: (3.7, 8.9) から移した（出てすぐのカメラと自分の間にあり、スマホで「観戦席」の文字が緑のボタンにかかった）。南の鏡（Y 10.11）・更衣室の前の上げ床（X 4.55〜）・出現場所（4.6,7.3）・モンコン台（3.9,6.4）と重ならない
 
 return GymPlan
