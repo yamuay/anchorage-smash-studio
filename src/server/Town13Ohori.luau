@@ -76,11 +76,18 @@ local function tag(part: Instance?, id: string)
 	end
 end
 
--- 見た目のメッシュを置く（Model でも MeshPart でもよい・基準点 = 街の基準点）。Brk_<id>・Night_Brk_<id> の部品に属性 TownId を付ける
+-- 見た目のメッシュを街の Visual に置く（Model でも MeshPart でもよい・基準点 = 街の基準点）。こわせる建物の Model は Visual.Breakables へ。Brk_<id>・Night_Brk_<id> の部品に属性 TownId を付ける
 local function placeVisual(K, parent: Instance, templates)
-	local visual = K.folder(parent, "Visual")
+	-- 置き場所は街（FukuokaTown）の直下の Visual。WorldClockService（季節の葉 Season_*・夜の窓 Night_*）と
+	-- TownSmashService（Visual.Breakables の Brk_*）は、そこだけを探す（Codex PR #176 P2）。区画のフォルダの中には置かない
+	local town = parent.Parent or parent
+	local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
 	local origin = CFrame.new(K.w(0, 0, 0))
 	for _, t in ipairs(templates) do
+		local dest = visual
+		if string.find(t.Name, "Breakables$") then
+			dest = visual:FindFirstChild("Breakables") or K.folder(visual, "Breakables")
+		end
 		local m = t:Clone()
 		m:PivotTo(origin)
 		local list = m:GetDescendants()
@@ -91,7 +98,7 @@ local function placeVisual(K, parent: Instance, templates)
 				d:SetAttribute("TownId", id)
 			end
 		end
-		m.Parent = visual
+		m.Parent = dest
 	end
 end
 
@@ -183,7 +190,7 @@ local function around(K, parent, text)
 	end
 end
 
--- K = TownKit（TOWN-019 の組み立てが作る）・parent = この区画の Folder。戻り値 = 作った部品の数（見た目のメッシュもふくむ）
+-- K = TownKit（TOWN-019 の組み立てが作る）・parent = この区画の Folder。戻り値 = この区画のフォルダに作った部品の数（当たり・看板・メッシュのないときの見た目。見た目のメッシュは街の Visual に置くので入れない）
 function Town13Ohori.build(K: any, parent: Folder): number
 	if Town13Layout.ENABLED ~= true then
 		return 0
