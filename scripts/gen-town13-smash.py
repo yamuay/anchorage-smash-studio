@@ -31,6 +31,7 @@ TOWN = ROOT / "src/shared/Town13Town.json"
 LAYOUT = ROOT / "src/shared/Town13Layout.luau"
 PLAY = ROOT / "src/server/Town13Play.luau"
 OUT = ROOT / "src/shared/Town13SmashLayout.json"
+SERVICE = ROOT / "src/server/TownSmashService.luau"
 
 MIN_BUILDINGS = 196  # 今の街（TownSmashLayout.json）の数。計画の 5 章「今の 196 より少なくならないように」
 MAX_BUILDINGS = 320  # 1 けん 1 メッシュなので、スマホの重さを考えた上限（今の街の上限 260 に、広くなった分を足した仮の数）
@@ -147,6 +148,16 @@ def check(items):
     return enabled
 
 
+def check_service():
+    """Town13Play の Luau だけの建物は、この一覧に入れてある。TownSmashService が新しい街でもう一度足すと、同じ id が 2 つになり、
+    見た目なしの方が外れるときに id ごと消える（2026-12-01 に TOWN-019 の Studio の Play で seahouse が見つかった）。足していないことを確かめる"""
+    text = SERVICE.read_text(encoding="utf-8")
+    if "Town13Play.SMASH.EXTRA_BUILDINGS else" in text or "then Town13Play.SMASH.EXTRA_BUILDINGS" in text:
+        fail("TownSmashService が新しい街で Town13Play.SMASH.EXTRA_BUILDINGS を足している（一覧と 2 重になる）")
+    if "if new then {} else S.EXTRA_BUILDINGS" not in text:
+        fail("TownSmashService の EXTRA_BUILDINGS の読み方が変わった（新しい街では一覧だけを読むこと）")
+
+
 def render(items):
     lines = [
         "{",
@@ -169,6 +180,7 @@ def render(items):
 def main():
     items, sources = build()
     enabled = check(items)
+    check_service()
     text = render(items)
     detail = "・".join("%s %d" % (k, v) for k, v in sources.items())
     if "--check" in sys.argv:

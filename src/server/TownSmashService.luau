@@ -17,7 +17,7 @@
 -- 演出: CombatEvent "townHit"（建物の点滅と、あと何回）・"townDown"（吹っ飛ぶ動き）。どの子がたたいたかは送らない。
 -- こわれない物: 神社・お寺・山・橋・高架・アーケード・舁き山・ジム・人。
 -- TOWN-023（新しい街・Town13Layout.ENABLED = true のときだけ）: 一覧は Town13SmashLayout.json（scripts/gen-town13-smash.py）、
---   Luau だけの建物は Town13Play.SMASH.EXTRA_BUILDINGS、乗り物の表は Town13TrafficLayout.json（TOWN-022・key の作り方は今と同じ）。
+--   Luau だけの建物（Town13Play.SMASH.EXTRA_BUILDINGS）は gen-town13-smash.py が一覧に入れてあるので、ここでは足さない。乗り物の表は Town13TrafficLayout.json（TOWN-022・key の作り方は今と同じ）。
 --   見た目の Brk_<id> は Visual の中のどこにあってもよい。当たりは、属性 TownId = id の部品（TOWN-019 の Colliders）をまずその建物に、
 --   ほかは今と同じく四角にすっぽり入る部品を割り当てる。決め方（サーバーが当たりを決める・10 発・5 分・中に人がいれば待つ）は同じ
 local Players = game:GetService("Players")
@@ -662,10 +662,19 @@ local function loadBuildings(town: Model)
 
 	-- ② 建物の四角（Roblox の位置）。街の座標 z は Roblox の -Z
 	local defs = table.clone(Layout.buildings)
-	for _, d in ipairs((if new then Town13Play.SMASH.EXTRA_BUILDINGS else S.EXTRA_BUILDINGS) or {}) do
+	-- 新しい街では、Luau だけの建物（海の家）は Town13SmashLayout.json に入っている（gen-town13-smash.py が Town13Play から入れる）ので足さない。
+	-- 前は 2 回足して、後の見た目なしの方が ④ で外れ、id ごと消えていた（TOWN-019 の Studio の Play で見つけた 2026-12-01）
+	for _, d in ipairs((if new then {} else S.EXTRA_BUILDINGS) or {}) do
 		table.insert(defs, d)
 	end
+	local seenIds = {}
 	for _, d in ipairs(defs) do
+		-- 同じ id が 2 つあれば、あとの方は使わない（見た目と当たりが 2 つに分かれて、片方が外れるときに id ごと消えるため）
+		if seenIds[d.id] then
+			warn("[TownSmashService] 同じ id の建物が 2 つある（あとの方を使わない）: " .. tostring(d.id))
+			continue
+		end
+		seenIds[d.id] = true
 		local hx, hz = (d.x1 - d.x0) / 2, (d.z1 - d.z0) / 2
 		local center = Vector3.new(ox + (d.x0 + d.x1) / 2, d.y0, oz - (d.z0 + d.z1) / 2)
 		local b = {
