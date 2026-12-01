@@ -4,7 +4,7 @@ docs/proposals/TOWN_REPLACE_2026-12-01.md の 7 章（乗り物のメッシュ�
 使い方（街の .blend は使わない・保存しない・アップロードしない。アップロードと組みこみは TOWN-019 の PC のスレッド）:
     blender --background --factory-startup --python assets/blender/town13_vehicle_kit.py -- <出力フォルダ> [size] [what]
     （クラウドでは pip の bpy でも同じ: python -c "import bpy, runpy, sys; sys.argv=['x','--','out']; runpy.run_path('assets/blender/town13_vehicle_kit.py')"）
-    size = 画像の大きさ（ふつう 1024。0 なら画像を作らない）。what = all（ふつう）/ tex（画像だけ）/ mesh（形だけ）
+    size = 画像の大きさ（ふつう 1024。0 なら画像を作らない）。what = all（ふつう）/ tex（画像だけ）/ mesh（形・FBX・vehicle_kit.json まで。画像と絵は作らない）/ check（形を確かめるだけ・何も書き出さない）
 出力: vehicle_color/_normal/_roughness/_metalness.png・veh_<名前>.fbx（1 台 = 本体・_Paint・_Window の最大 3 つ）・vehicle_kit.json
 
 画像の組 vehicle:
@@ -727,7 +727,7 @@ for key, fn in BUILD.items():
     made[key] = {"objects": obs, "triangles": tri, "width": round(wid, 3), "length": round(length, 3),
                  "height": [round(min(v.z for v in allv), 3), round(max(v.z for v in allv), 3)], "meshes": facts}
 
-if WHAT == "mesh":
+if WHAT == "check":  # PR #192 の Codex P2: mesh は書き出しまで進む。確かめるだけのときは check
     print("SHAPES OK", {k: v["triangles"] for k, v in made.items()})
     sys.exit(0)
 
