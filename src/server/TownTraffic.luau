@@ -9,7 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-local Layout = require(Shared:WaitForChild("TownTrafficLayout"))
+local Town13Layout = require(Shared.Town13Layout)
+-- TOWN-022: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、新しい街の道すじ（scripts/gen-town13-traffic.py）を読む。
+-- false のときは今の街の道すじのまま（今と同じ動き）。JSON の形と乗り物の番号の作り方は同じ
+local NEW_TOWN = Town13Layout.ENABLED == true
+local LAYOUT_NAME = if NEW_TOWN then "Town13TrafficLayout" else "TownTrafficLayout"
+local Layout = require(Shared:WaitForChild(LAYOUT_NAME))
 
 local T = Config.FUKUOKA_TOWN
 local TT = T.TRAFFIC
@@ -28,7 +33,10 @@ local FENCE = rgb(150, 156, 162)
 local ROOF_GAP = 7.2 -- 駅のホームの上の面から屋根の下まで（キャラは帽子や髪もふくめて約 6.4。gen-town-traffic.py の ROOF_GAP と同じ）
 
 -- 使う道すじ（駐車中の車と飛行機が見た目にあるか）。meshMode = Blender の見た目を使っているか
-function TownTraffic.modeFor(meshMode: boolean): string
+function TownTraffic.modeFor(meshMode: boolean?): string
+	if NEW_TOWN then
+		return "clear" -- 新しい街の見た目には、駐車中の車も滑走路の飛行機もない
+	end
 	if meshMode and TT.PARKED_IN_MESH == true then
 		return "parked"
 	end
@@ -137,6 +145,13 @@ local function buildRail(K, parent, rail)
 		for i = 1, #pts - 1 do
 			segment(K, folder, "Ballast", pts[i], pts[i + 1], 1.9, top, top + 0.12, BALLAST, { extend = 0.4, collide = solid })
 			n += 1
+			if NEW_TOWN then -- TOWN-022: 新しい街は、同じ高架の上の新幹線ふう（shared）と同じく、2 本のレールも見せる
+				local e = offsetLine({ pts[i], pts[i + 1] }, 0.6)
+				local w = offsetLine({ pts[i], pts[i + 1] }, -0.6)
+				segment(K, folder, "RailL", e[1], e[2], 0.14, top + 0.12, top + 0.22, rgb(96, 92, 90))
+				segment(K, folder, "RailR", w[1], w[2], 0.14, top + 0.12, top + 0.22, rgb(96, 92, 90))
+				n += 2
+			end
 		end
 	end
 	-- 柱（陸の柱だけ当たりあり。海の柱は見えない壁の外なので当たりなし）
@@ -168,7 +183,32 @@ local function buildRail(K, parent, rail)
 			end
 		end
 		local lx, lz = -bestD[2], bestD[1]
-		segment(K, folder, "PillarCap", { p[1] - lx * half, p[2] - lz * half }, { p[1] + lx * half, p[2] + lz * half }, 1.4, top - 1.4, top - 0.8, PILLAR)
+		-- TOWN-022: 新しい街では、道の上に立てられない柱を、橋げたの横（道のわき）に立てる。
+		-- 横げたは、橋げたのまん中の線の上の点 q から、橋げたのはば ＋ 柱の所まで
+		local qx, qz = p[1], p[2]
+		local lo, hi = -half, half
+		if NEW_TOWN then
+			local bestQ, bestQD = nil, math.huge
+			for i = 1, #center - 1 do
+				local a, b = center[i], center[i + 1]
+				local dx, dz = b[1] - a[1], b[2] - a[2]
+				local L2 = dx * dx + dz * dz
+				local t = L2 > 0 and math.clamp(((p[1] - a[1]) * dx + (p[2] - a[2]) * dz) / L2, 0, 1) or 0
+				local cx, cz = a[1] + dx * t, a[2] + dz * t
+				local dd = (p[1] - cx) ^ 2 + (p[2] - cz) ^ 2
+				if dd < bestQD then
+					local L = math.sqrt(L2)
+					bestQ, bestQD = { cx, cz }, dd
+					lx, lz = -dz / L, dx / L
+				end
+			end
+			if bestQ then
+				qx, qz = bestQ[1], bestQ[2]
+				local side = (p[1] - qx) * lx + (p[2] - qz) * lz
+				lo, hi = math.min(-half, side - 0.6), math.max(half, side + 0.6)
+			end
+		end
+		segment(K, folder, "PillarCap", { qx + lx * lo, qz + lz * lo }, { qx + lx * hi, qz + lz * hi }, 1.4, top - 1.4, top - 0.8, PILLAR)
 		n += 2
 	end
 	-- 駅（ホームと屋根と名前の板）。ホームは線路の外がわ（乗れない・見た目だけ）
@@ -239,6 +279,18 @@ local function buildRail(K, parent, rail)
 			n += 1
 		end
 	end
+	-- TOWN-022: のりかえの通路（二日市駅: となりの線のホームと、ホームの高さでつなぐ。当たりあり・低い手すり）
+	for _, st in ipairs(rail.stations or {}) do
+		local lk = st.link
+		if lk then
+			local zc = (lk.z0 + lk.z1) / 2
+			segment(K, folder, "LinkWalk", { lk.x0, zc }, { lk.x1, zc }, lk.z1 - lk.z0, lk.top - 0.8, lk.top, rgb(214, 210, 200), { mat = Enum.Material.Concrete, collide = true })
+			for _, z in ipairs({ lk.z0 + 0.1, lk.z1 - 0.1 }) do
+				segment(K, folder, "LinkRail", { lk.x0, z }, { lk.x1, z }, 0.2, lk.top, lk.top + 0.8, PARAPET, { collide = true })
+			end
+			n += 3
+		end
+	end
 	-- 車止め（駅のある線の両はし・黄色と黒の台。電車はその手前で止まる）
 	if rail.stations then
 		for _, e in ipairs({ { 1, 2 }, { #center, #center - 1 } }) do
@@ -265,6 +317,11 @@ local function buildFence(K, parent, f)
 		{ { f.x0, f.z1 }, { f.x1, f.z1 } },
 		{ { f.x1, f.z0 }, { f.x1, f.z1 } },
 	}
+	-- TOWN-022: 新しい街では、さくの海側（x0）を街の見えない壁がふさがないので、見えない壁だけ足す（飛行機はこの上を低く通る）
+	if f.west == true then
+		segment(K, folder, "FenceBarrier_West", { f.x0, f.z0 }, { f.x0, f.z1 }, 1.0, 0, 12, FENCE, { collide = true, trans = 1, extend = 1 })
+		n += 1
+	end
 	for i, s in ipairs(sides) do
 		local a, b = s[1], s[2]
 		-- 金あみ（すけて見える）と、上のてすり
@@ -297,10 +354,12 @@ local function buildFence(K, parent, f)
 end
 
 -- parent: 街の Model の中のフォルダ。meshMode: Blender の見た目を使っているか
-function TownTraffic.build(K, parent, meshMode: boolean)
+-- 新しい街では、Town13 の組み立て（FukuokaTown）が同じ関数を呼ぶ（meshMode は使わない）
+function TownTraffic.build(K, parent, meshMode: boolean?)
 	if not TT or TT.ENABLED ~= true then
 		Workspace:SetAttribute("TrafficOrigin", nil)
 		Workspace:SetAttribute("TrafficMode", nil)
+		Workspace:SetAttribute("TrafficLayout", nil)
 		return 0
 	end
 	local n = 0
@@ -310,9 +369,10 @@ function TownTraffic.build(K, parent, meshMode: boolean)
 		if rail.flag ~= nil and TT[rail.flag] ~= true then
 			continue
 		end
-		if not rail.mesh then
+		if not rail.mesh and not rail.shared then
 			n += buildRail(K, parent, rail)
 		else
+			-- shared（TOWN-022・新しい街）= 同じ高架（hakata_jr）の上を走る線。橋げたと柱は、その線が作ったので、線路だけ足す
 			local folder = K.folder(parent, "Rail_" .. rail.id)
 			local top = rail.deckTop
 			for _, tr in ipairs(rail.tracks) do
@@ -331,6 +391,8 @@ function TownTraffic.build(K, parent, meshMode: boolean)
 	n += buildFence(K, parent, Layout.airport.fence)
 	parent:SetAttribute("PartCount", n)
 	local origin = K.w(0, 0, 0)
+	-- TOWN-022: どちらの道すじを使っているか（こわせる街など、ほかのコードも同じ JSON を読むため）
+	Workspace:SetAttribute("TrafficLayout", LAYOUT_NAME)
 	Workspace:SetAttribute("TrafficMode", TownTraffic.modeFor(meshMode))
 	Workspace:SetAttribute("TrafficOrigin", origin) -- クライアントはこれを見て乗り物を作る（最後に書く）
 	return n

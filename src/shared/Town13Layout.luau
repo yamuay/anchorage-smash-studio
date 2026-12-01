@@ -28,8 +28,8 @@ Town13Layout.SEA_FRONT = 11
 -- 区画（街の座標）。owner = その区画に物を置く機能 ID。重ならないことは、計画の表で確かめてある
 Town13Layout.LOTS = {
 	plaza = { owner = "TOWN-019", rect = { x0 = -22, x1 = 22, z0 = 0, z1 = 30 } }, -- 扉の前の広場（絵地図は TOWN-023）
-	harbor = { owner = "TOWN-019", rect = { x0 = 23, x1 = 84, z0 = 2, z1 = 32 } }, -- 魚市場と港のタワー
-	river = { owner = "TOWN-019", rect = { x0 = -43.5, x1 = -31.5, z0 = -11, z1 = 160 } }, -- 那珂川（水と、大通りの橋）
+	harbor = { owner = "TOWN-019", rect = { x0 = 23, x1 = 84, z0 = 2, z1 = 30 } }, -- 魚市場と港のタワー（広場の前の道〔z 30.2〜〕の手前まで）
+	river = { owner = "TOWN-019", rect = { x0 = -43.5, x1 = -31.5, z0 = -11, z1 = 155.5 } }, -- 那珂川（水と橋。南の道〔z 156〜〕の手前で終わる）
 	beach = { owner = "TOWN-023", rect = { x0 = 84, x1 = 190, z0 = -11, z1 = 30 } }, -- 百道の浜（ラリー・波・写真・海の家。場所は今の街と同じ）
 	hakataOld = { owner = "TOWN-021", rect = { x0 = -150, x1 = -52, z0 = 4, z1 = 48 } }, -- 博多の町（お祭りの神社・走る舁き山・アーケード）
 	nakasu = { owner = "TOWN-021", rect = { x0 = -50, x1 = -43.5, z0 = 4, z1 = 108 } }, -- 那珂川の東の岸（屋台）
@@ -43,7 +43,7 @@ Town13Layout.LOTS = {
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
 Town13Layout.WATER = {
-	river = { x0 = -43.5, x1 = -31.5, z0 = 0, z1 = 160 },
+	river = { x0 = -43.5, x1 = -31.5, z0 = 0, z1 = 155.5 },
 	ohori = { x0 = 198, x1 = 270, z0 = 75, z1 = 131 },
 	dazaifu = { x0 = 4, x1 = 36, z0 = 196, z1 = 212 },
 } :: { [string]: Rect }
