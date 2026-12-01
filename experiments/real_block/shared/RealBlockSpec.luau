@@ -19,6 +19,13 @@ local Spec = {
 	BAY = m(2.6), -- 窓の部品の間口
 	MODULE_FRONT = 0.05, -- 窓の部品の正面を、当たりの箱の面より少し手前に（重なってちらつかないように）
 	BUILDING_DEPTH = m(9), -- 当たりの箱のおくゆき
+	-- 段階 B（建物 1 棟・歩道と車道・車）
+	GROUND_MODULE = m(3), -- 歩道と車道の部品の長さ（床の長さは、この倍数にする）
+	MODULE_DEPTH = m(0.40), -- 窓・店の部品の厚み
+	CORE_BACK = m(0.39), -- うしろの箱の正面（部品の正面から。窓の面より奥・Codex PR #128 P2 と同じ考え方）
+	PARAPET = m(1.05), -- 屋上のふちの高さ（境界の高さに入れて数える）
+	CAR_FROM_CURB = m(1.75), -- 車のまん中と縁石の間
+	CAR_X = 18,
 	-- 試作だけの境界（XYZ）。今の街の属性や Arena.inTown は使わない
 	BOUNDS = { min = Vector3.new(-90, -20, -90), max = Vector3.new(90, 140, 90) },
 	DEFAULT_COLUMNS = 10,

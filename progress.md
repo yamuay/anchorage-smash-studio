@@ -3,6 +3,18 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 段階 B のアップロードと、試作の place での確認 — Claude 2026-12-01
+
+> オーナーの「段階 B アップロード OK」（11:20 JST）。ブランチ `claude/project-thread-lk61mr`。**今のゲームのコード・place は変えていない。試作の place は保存していない。**
+
+- **アップロード**: 直した版（`real_block_b4`）のメッシュ 7 つと画像 15 枚だけ。22 個とも審査 Approved。上げる前に、22 個の SHA-256 が見せた版と同じことを確かめた。番号と SHA-256 は `assets/manifest.json`（TOWN-018 の 27 個を、ファイルと照らし合わせて全部同じ）。`ground` の金属の画像は全部 0 なので上げていない。
+- **やったこと**: 部品を読みこむスクリプトを 8 部品・5 組の画像にし、基準点は FBX から測った外わくで決めた。試作のサーバーに段階 B の組み立て（建物 1 棟・店・屋上のふち・歩道・車道・車）を足し、`RealBlockStage = "A"` で段階 A にもどせる。数の上限に、屋上のふちの高さと、店・歩道・車道・車の数も入れた。
+- **変更ファイル**: `assets/manifest.json`・`assets/meshes/real_block/`（7 つ）・`assets/textures/real_block/stage_b/`（15 枚）・`assets/studio/build_real_block.luau`・`experiments/real_block/`・`docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md`（13・15 章）・`progress.md`
+- **PASS・計測の数・NOT RUN**: 計画の 15 章の表。影をのぞいて、三角形は約 21,400〜21,700、draw call は 15〜16（空をふくむ）。
+- **読みこみのスクリプト**: Studio では、説明のコメントを外し、部品の数を数える行を足した同じ内容を流した。
+- **NOT RUN**: スマホ実機・影の重さ（計測に出なかった）・MicroProfiler・動画でのちらつき・2 人以上・夕と夜・3 段ジャンプ。
+- **次**: オーナーが画像を見て「実物らしい」かを決める。実機は、非公開のテスト用の体験の公式の入り方を調べ、OK をもらってから。
+
 ## TOWN-018 見本のビルの箱と窓の重なりの直し（Codex PR #128 P2）— Claude 2026-12-01
 
 > ブランチ `claude/project-thread-lk61mr`。確かめる絵の置き方だけの直し。**アップロードはしていない。** ゲームのコード・place は変えていない。
