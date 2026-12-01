@@ -178,6 +178,18 @@ def disc(m, r, y0, y1, face, seg=32):
         m.poly([front[j], front[k], back[k], back[j]], "fin", m.QUAD)
 
 
+def hoop(m, r0, r1, y0, y1, cell, seg=32):
+    """正面を向いた輪（内がわの半径 r0・外がわの半径 r1・y0 = 前・y1 = うしろ）"""
+    m.cache = {}
+    p = lambda r, y, k: (r * math.cos(2 * math.pi * k / seg), y, CLOCK_Z + r * math.sin(2 * math.pi * k / seg))
+    for k in range(seg):
+        j = (k + 1) % seg
+        m.poly([p(r0, y0, k), p(r1, y0, k), p(r1, y0, j), p(r0, y0, j)], cell, m.QUAD)
+        m.poly([p(r1, y0, k), p(r1, y1, k), p(r1, y1, j), p(r1, y0, j)], cell, m.QUAD)
+        m.poly([p(r1, y1, k), p(r0, y1, k), p(r0, y1, j), p(r1, y1, j)], cell, m.QUAD)
+        m.poly([p(r0, y1, k), p(r0, y0, k), p(r0, y0, j), p(r0, y1, j)], cell, m.QUAD)
+
+
 def gem(m, x, y, z0, r, h):
     """葉のかたまり（6 角の双すい・12 面）"""
     m.cache = {}
@@ -223,8 +235,9 @@ def make_station():
     box(m, 96.9, 107.1, -2.5, 0.2, ROWS[4] - 0.2, ROWS[4] + 0.6, "ledge")
     # 大時計（白い板の上・黒いふち）
     box(m, -5.5, 5.5, 0.7, 2.2, CLOCK_Z - 5.5, CLOCK_Z + 5.5, "ledge")
-    disc(m, CLOCK_R + 0.35, 0.3, 0.9, "fin")
-    disc(m, CLOCK_R, 0.1, 0.5, "clock")
+    # ふちは面より前に出す。前は、白い面がふちより前に出ていたので、ななめから見ると、ふちの片側がかくれて「C」に見えた（計画の 28 章）
+    disc(m, CLOCK_R, 0.4, 0.9, "clock")
+    hoop(m, CLOCK_R - 0.1, CLOCK_R + 0.4, 0.15, 0.8, "fin")
     # 波の大屋根（時計の前はあける）と、その柱
     for s in (-1, 1):
         a, b = (12.0, 112.0) if s > 0 else (-112.0, -12.0)
@@ -521,11 +534,11 @@ def hand(deg, r0, r1, wide):
     c["color"][(along > r0) & (along < r1) & (np.abs(side) < wide)] = (0.11, 0.12, 0.14)
 
 
-for k in range(60):
-    hand(6 * k, 0.78 if k % 5 == 0 else 0.87, 0.93, 0.035 if k % 5 == 0 else 0.010)
-hand(305, -0.12, 0.50, 0.050)
-hand(60, -0.14, 0.76, 0.034)
-c["color"][gx * gx + gy * gy < 0.07 ** 2] = (0.11, 0.12, 0.14)
+for k in range(12):  # 分の目もりは、遠くではつぶれるので、描かない
+    hand(30 * k, 0.70 if k % 3 == 0 else 0.76, 0.90, 0.060 if k % 3 == 0 else 0.040)
+hand(305, -0.14, 0.52, 0.085)
+hand(60, -0.16, 0.74, 0.060)
+c["color"][gx * gx + gy * gy < 0.11 ** 2] = (0.11, 0.12, 0.14)
 for name, n, rgb in (("soffit", 8, (170, 160, 142)), ("roof", 5, (140, 138, 132)), ("wood", 10, (104, 76, 52))):
     for k in range(n):
         rect(cells[name], k / n, k / n + 0.012, 0, 1, rgb, None, None, -1.0)
