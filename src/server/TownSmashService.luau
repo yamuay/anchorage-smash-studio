@@ -632,6 +632,22 @@ local function loadBuildings(town: Model)
 					n = string.gsub(n, "_Glass$", "")
 					n = string.gsub(n, "_L[mk]$", "")
 					local id = string.match(n, "^Brk_(.+)$")
+					if not id and new then
+						-- 新しい街: こわせる建物が Model（Visual/Breakables/Brk_<id> など・TOWN-020 PR #178）で、中の部品の名前がちがうとき。
+						-- 上へたどって、いちばん近い Brk_<id> / Night_Brk_<id> の名前の入れ物の id にする
+						local up = p.Parent
+						while up and up ~= f do
+							local un = string.gsub(up.Name, "_%d+$", "")
+							local unight = string.find(un, "^Night_Brk_") ~= nil
+							local uid = string.match((string.gsub(un, "^Night_", "")), "^Brk_(.+)$")
+							if uid then
+								id = uid
+								night = night or unight or string.find(p.Name, "^Night_") ~= nil
+								break
+							end
+							up = up.Parent
+						end
+					end
 					if id then
 						meshesOf[id] = meshesOf[id] or { main = {}, glass = {}, night = {} }
 						local list = if night then meshesOf[id].night elseif string.find(p.Name, "_Glass_") then meshesOf[id].glass else meshesOf[id].main
