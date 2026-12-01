@@ -16,6 +16,10 @@
 -- 状態: ReplicatedStorage.TownSmashState の属性（"b_<id>" / "v_<乗り物の key>" = もどる時刻（GetServerTimeNow））。あとから入った子にも同じに見える。
 -- 演出: CombatEvent "townHit"（建物の点滅と、あと何回）・"townDown"（吹っ飛ぶ動き）。どの子がたたいたかは送らない。
 -- こわれない物: 神社・お寺・山・橋・高架・アーケード・舁き山・ジム・人。
+-- TOWN-023（新しい街・Town13Layout.ENABLED = true のときだけ）: 一覧は Town13SmashLayout.json（scripts/gen-town13-smash.py）、
+--   Luau だけの建物は Town13Play.SMASH.EXTRA_BUILDINGS、乗り物の表は Town13TrafficLayout.json（TOWN-022・key の作り方は今と同じ）。
+--   見た目の Brk_<id> は Visual の中のどこにあってもよい。当たりは、属性 TownId = id の部品（TOWN-019 の Colliders）をまずその建物に、
+--   ほかは今と同じく四角にすっぽり入る部品を割り当てる。決め方（サーバーが当たりを決める・10 発・5 分・中に人がいれば待つ）は同じ
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -27,6 +31,8 @@ local Arena = require(Shared.Arena)
 
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
+-- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、一覧・当たりの探し方・乗り物の表を新しい物にする。false なら今と同じ
+local Town13Play = require(script.Parent.Town13Play)
 
 local C = Config.SMASH.COMBAT
 local S = Config.FUKUOKA_TOWN.SMASH
@@ -294,7 +300,12 @@ local function loadTraffic()
 		return false
 	end
 	local ok, Layout = pcall(function()
-		return require(Shared:WaitForChild("TownTrafficLayout", 10)) :: any
+		-- 乗り物の表: サーバーの TownTraffic が Workspace の属性 TrafficLayout に書いた名前（知っている 2 つだけ）。無ければ ENABLED で選ぶ（TOWN-022 PR #177）
+		local named = Workspace:GetAttribute("TrafficLayout")
+		local name = if named == "TownTrafficLayout" or named == "Town13TrafficLayout" then named
+			elseif Town13Play.enabled() then "Town13TrafficLayout"
+			else "TownTrafficLayout"
+		return require(Shared:WaitForChild(name, 10)) :: any
 	end)
 	if not ok or type(Layout) ~= "table" then
 		return false
@@ -586,11 +597,13 @@ end
 
 -- ---- 建物を見つける -----------------------------------------------------------------------------------------
 local function loadBuildings(town: Model)
+	local new = Town13Play.enabled()
+	local layoutName = if new then "Town13SmashLayout" else "TownSmashLayout"
 	local ok, Layout = pcall(function()
-		return require(Shared:WaitForChild("TownSmashLayout", 10)) :: any
+		return require(Shared:WaitForChild(layoutName, 10)) :: any
 	end)
 	if not ok or type(Layout) ~= "table" then
-		warn("[TownSmashService] TownSmashLayout を読めない。建物はこわれない")
+		warn("[TownSmashService] " .. layoutName .. " を読めない。建物はこわれない")
 		return
 	end
 	local ox, oz = town:GetAttribute("OriginX"), town:GetAttribute("OriginZ")
@@ -600,14 +613,16 @@ local function loadBuildings(town: Model)
 	local meshMode = town:GetAttribute("MeshMode") == true
 	local visual = town:FindFirstChild("Visual")
 	local brk = visual and visual:FindFirstChild("Breakables")
-	if meshMode and not brk then
+	if meshMode and not brk and not new then
 		-- 古い見た目（建物がエリアの大きなメッシュの中にある）。1 けんだけ消せないので、メッシュの建物はこわれない（④ で外す。海の家・お店・屋台・乗り物はこわれる）
 		warn("[TownSmashService] Assets.FukuokaTown.Breakables が無い（assets/studio/build_fukuoka_town.luau を流し直す）。メッシュの建物はこわれない")
 	end
 	-- ① 見た目のメッシュ（Brk_<id>・Brk_<id>_Glass・Brk_<id>_Lm/_Lk・Night_Brk_<id>）を id ごとに分ける
 	local meshesOf = {}
-	for _, folderName in ipairs({ "Breakables", "BreakablesBaked" }) do
-		local f = visual and visual:FindFirstChild(folderName)
+	-- 新しい街では、Visual の中のどこにあってもよい（TOWN-019 の組み立てがフォルダを決める）
+	local meshFolders = if new then { "" } else { "Breakables", "BreakablesBaked" }
+	for _, folderName in ipairs(meshFolders) do
+		local f = if folderName == "" then visual else visual and visual:FindFirstChild(folderName)
 		if f then
 			for _, p in ipairs(f:GetDescendants()) do
 				if p:IsA("BasePart") then
@@ -617,6 +632,22 @@ local function loadBuildings(town: Model)
 					n = string.gsub(n, "_Glass$", "")
 					n = string.gsub(n, "_L[mk]$", "")
 					local id = string.match(n, "^Brk_(.+)$")
+					if not id and new then
+						-- 新しい街: こわせる建物が Model（Visual/Breakables/Brk_<id> など・TOWN-020 PR #178）で、中の部品の名前がちがうとき。
+						-- 上へたどって、いちばん近い Brk_<id> / Night_Brk_<id> の名前の入れ物の id にする
+						local up = p.Parent
+						while up and up ~= f do
+							local un = string.gsub(up.Name, "_%d+$", "")
+							local unight = string.find(un, "^Night_Brk_") ~= nil
+							local uid = string.match((string.gsub(un, "^Night_", "")), "^Brk_(.+)$")
+							if uid then
+								id = uid
+								night = night or unight or string.find(p.Name, "^Night_") ~= nil
+								break
+							end
+							up = up.Parent
+						end
+					end
 					if id then
 						meshesOf[id] = meshesOf[id] or { main = {}, glass = {}, night = {} }
 						local list = if night then meshesOf[id].night elseif string.find(p.Name, "_Glass_") then meshesOf[id].glass else meshesOf[id].main
@@ -631,7 +662,7 @@ local function loadBuildings(town: Model)
 
 	-- ② 建物の四角（Roblox の位置）。街の座標 z は Roblox の -Z
 	local defs = table.clone(Layout.buildings)
-	for _, d in ipairs(S.EXTRA_BUILDINGS or {}) do
+	for _, d in ipairs((if new then Town13Play.SMASH.EXTRA_BUILDINGS else S.EXTRA_BUILDINGS) or {}) do
 		table.insert(defs, d)
 	end
 	for _, d in ipairs(defs) do
@@ -698,14 +729,42 @@ local function loadBuildings(town: Model)
 	--    当たりあり → 消えているあいだ当たりなし。見えている部品（メッシュの街の看板・メッシュの無い街の箱）→ 消す。
 	--    地面に近いうすい板（床・歩道）は割り当てない（消すと足もとが抜ける）
 	local MARGIN_CENTER, MARGIN_FIT = 0.8, 1.6
-	for _, areaName in ipairs({ "Plaza", "Tenjin", "Hakata", "OhoriMomochi", "DazaifuHoman" }) do
-		local area = town:FindFirstChild(areaName)
-		if not area then
-			continue
+	local areas = {}
+	if new then
+		-- 新しい街: Town13Play.SMASH.AREAS（nil なら、見た目・行事・絵地図・景色・浜の遊びのほかの、全部の子フォルダ）
+		local names = Town13Play.SMASH.AREAS
+		for _, child in ipairs(town:GetChildren()) do
+			local pick = if names then table.find(names, child.Name) ~= nil else not Town13Play.SMASH.SKIP[child.Name]
+			if pick and (child:IsA("Folder") or child:IsA("Model")) then
+				table.insert(areas, child)
+			end
 		end
+	else
+		for _, areaName in ipairs({ "Plaza", "Tenjin", "Hakata", "OhoriMomochi", "DazaifuHoman" }) do
+			local area = town:FindFirstChild(areaName)
+			if area then
+				table.insert(areas, area)
+			end
+		end
+	end
+	for _, area in ipairs(areas) do
 		for _, p in ipairs(area:GetDescendants()) do
 			if not p:IsA("BasePart") then
 				continue
+			end
+			-- 新しい街: 当たりの部品に属性 TownId があれば、その id の建物に入れる（四角の計算より先・TOWN-019 の Colliders）
+			local townId = if new then p:GetAttribute("TownId") else nil
+			if typeof(townId) == "string" then
+				local owner = buildings[townId]
+				if owner then
+					if p.CanCollide then
+						table.insert(owner.colliders, p)
+					end
+					if p.Transparency < 1 then
+						table.insert(owner.visuals, p)
+					end
+				end
+				continue -- id の建物がこわれない物（五重の塔など）なら、どこにも入れない
 			end
 			local cf, size = p.CFrame, p.Size
 			-- 回った部品の、水平の半分の大きさ（AABB）
@@ -754,7 +813,8 @@ local function loadBuildings(town: Model)
 	local kept, missing = {}, {}
 	for _, b in ipairs(buildingList) do
 		local hasLook = #b.visuals > 0
-		if meshMode and not b.prop and b.def.luau ~= true and meshesOf[b.def.id] == nil then
+		-- 新しい街では、メッシュがまだ無い建物も、TOWN-019 が色つきで見せる当たり（TownId）が見た目なので、こわせる（見た目が何も無いときだけ外す）
+		if meshMode and not new and not b.prop and b.def.luau ~= true and meshesOf[b.def.id] == nil then
 			hasLook = false
 		end
 		if hasLook then

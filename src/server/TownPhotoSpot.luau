@@ -10,6 +10,23 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local P = Config.FUKUOKA_TOWN.PHOTO
+local Town13Play = require(script.Parent.Town13Play)
+
+-- TOWN-023: 新しい街（Town13Layout.ENABLED = true）では、カメラ・1 枚に入れる点・鳥居の場所だけ Town13Play.PHOTO にする
+-- （新しい海のタワーが台のうしろに入る向き）。台・看板・文・半径は今のまま。false なら今と同じ
+local function settings()
+	if not Town13Play.enabled() then
+		return P
+	end
+	local N = Town13Play.PHOTO
+	local out = table.clone(P)
+	out.CAMERA = N.CAMERA
+	out.FRAME = N.FRAME
+	local torii = table.clone(P.TORII)
+	torii.x, torii.z = N.TORII.x, N.TORII.z
+	out.TORII = torii
+	return out
+end
 
 local TownPhotoSpot = {}
 
@@ -18,6 +35,7 @@ local function rgb(t)
 end
 
 function TownPhotoSpot.build(K, parent)
+	local P = if P then settings() else nil
 	if not P or P.ENABLED ~= true then
 		Workspace:SetAttribute("PhotoSpot", nil)
 		return nil

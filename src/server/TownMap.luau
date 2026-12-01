@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local TownDistricts = require(script.Parent.TownDistricts)
+local Town13Play = require(script.Parent.Town13Play) -- TOWN-023: 新しい街では、陸・川・海と縮める割合を Town13Play.MAP にする
 
 local T = Config.FUKUOKA_TOWN
 local M = T.MAP
@@ -39,6 +40,11 @@ function TownMap.build(K, parent, world)
 		return nil
 	end
 	local s = M.SCALE
+	if Town13Play.enabled() then
+		-- 新しい街（Town13Layout.ENABLED = true）: 呼ぶ側が何を渡しても、新しい街の陸・川・海で描く（絵地図と地区のますがずれないように）
+		s = Town13Play.MAP.SCALE
+		world = Town13Play.MAP.WORLD
+	end
 	local land = world.land
 	-- 街の座標 → 絵地図の街の座標（扉の点 = DOOR_X, DOOR_Z）
 	local function mx(x)

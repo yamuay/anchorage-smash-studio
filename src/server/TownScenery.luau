@@ -14,6 +14,7 @@ local TownKit = require(script.Parent.TownKit)
 
 local rgb = TownKit.rgb
 local SC = Config.FUKUOKA_TOWN.SCENERY
+local Town13Play = require(script.Parent.Town13Play)
 
 local TownScenery = {}
 
@@ -41,8 +42,9 @@ function TownScenery.build(K, parent, water)
 
 	-- 1. 水の色分け: 水面のすぐ上に、うすい色の板を重ねる（穴の内側だけ）
 	local top = water.top
+	local holes = if Town13Play.enabled() then Town13Play.SCENERY.WATER_HOLES else water.holes -- TOWN-023: 新しい街の池と川
 	for i, key in ipairs({ "river", "ohori", "dazaifu" }) do
-		local h = water.holes[i]
+		local h = holes[i]
 		local w = SC.WATER[key]
 		if h and w then
 			count(plate(K, parent, "WaterTint_" .. key, h.x0, h.x1, top + 0.02, top + 0.06, h.z0, h.z1, color(w.color), w.trans))
@@ -67,7 +69,11 @@ function TownScenery.build(K, parent, water)
 	end
 
 	-- 5. 大濠の池をまわるジョギングのコース（TOWN-009 大濠）: 散歩道の 4 辺に赤茶色の板、まん中に白い線（すみは板どうしが重なる）
+	-- TOWN-023: 新しい街では、大濠のジョギングのコースは TOWN-020 が作るので、ここでは作らない（Town13Play.SCENERY.JOG = false）
 	local J = SC.JOG
+	if Town13Play.enabled() and Town13Play.SCENERY.JOG == false then
+		J = nil
+	end
 	if J then
 		local r, w, y = J.ring, J.w, J.y
 		local sides = {
