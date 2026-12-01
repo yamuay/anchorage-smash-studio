@@ -103,7 +103,7 @@ local Spec = {
 		ROOFTOPS = { { x = -46.2, z = -9.6, floors = 14, size = Vector3.new(3.4, 2, 4.6) } },
 		-- 今の街の、福岡市内のランドマーク（太宰府は市の外なので入れない）。turn = 上から見て左回りの度・scale = 部品を何倍にするか
 		-- kit = true は、作り直した部品（RealBlockAssets・はじめから 1/13・計画の 22 章）。ほかは、今の街の部品
-		-- scale は、実物の高さの 1/13 に合わせた（港のタワー 100 m）。ほかは、今の街の大きさのまま
+		-- kit でない物の scale = 1 は、今の街の大きさのまま
 		LANDMARKS = {
 			{ id = "dome_b", x = -115.8, z = -46, turn = 0, scale = 1, kit = true },
 			{ id = "seatower_b", x = -59.5, z = -14.1, turn = 0, scale = 1, kit = true },
@@ -117,7 +117,7 @@ local Spec = {
 			{ id = "pagoda", x = 38, z = 14, turn = 0, scale = 1 },
 			{ id = "terminal", x = 94, z = 15, turn = 180, scale = 1 },
 			{ id = "ctower", x = 122, z = 13, turn = 180, scale = 1 },
-			{ id = "porttower", x = 134, z = 13, turn = 0, scale = 1.15 },
+			{ id = "porttower_b", x = 134, z = 13, turn = 180, scale = 1, kit = true }, -- 作り直した港のタワー（計画の 30 章）。正面を大通りへ向ける
 			{ id = "market", x = 151, z = 14, turn = 180, scale = 1 },
 		},
 		-- 横の道（side = -1 は北）と、横断歩道

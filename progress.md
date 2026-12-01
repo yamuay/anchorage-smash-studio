@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 作り直した港のタワーを、試作の街に入れる — Claude 2026-12-01
+
+> ブランチ `claude/project-thread-lk61mr`。オーナーの「港のタワー アップロード OK」（18:15 JST）で 1 個を上げた（Approved）。画像は海のタワーの物を使う。1/13 の試作だけ。今のゲームのコードと place は変えていない。試作の place は保存していない。
+
+- **やったこと**: 港のタワーを `porttower_b` に入れかえ、入口を大通りへ向けた。当たり（箱 3・円柱 8）を作り、番号を書いた。
+- **変更ファイル**: `assets/meshes/real_block/porttower_b.fbx`・`assets/manifest.json`・`assets/studio/build_real_block.luau`・`assets/blender/landmark_colliders.py`・`experiments/real_block/shared/`（`RealBlockSpec.luau`・`LandmarkColliders.json`）・計画の 31 章・`progress.md`
+- **PASS（PC の Studio）**: 大きさ、当たりの高さ、14 / 14 の組み立て（593 個）、重なり 0、下の建物の屋上（1 回）と展望室の屋根（管制塔から 3 回中 3 回・下の建物の所から 3 回中 3 回）へのとび移り（スクリプト）、かっこ、試作の rojo build。4 つの見え方で 41,200〜89,192 三角形・61〜62 fps（空だけも 61）。
+- **一部 PASS**: 見た目と窓のつなぎ目（Claude が画像で）、Galaxy A06 と iPhone 16 の表示（大通りからは、タワーの上が画面の外。試作の重さの表示が、タワーに重なる）。影の数は安定しない。
+- **NOT RUN**: 細い鉄骨のちらつき（動かして見る）、本物のキー入力、戦い、実機、低めの機種、2 人以上、夕と夜。
+- **人間が見る 5 項目**: (1) 港のタワーらしく見えるか (2) 動くときに鉄骨がちらつかないか (3) 展望室の屋根へとび移って楽しいか (4) 鉄骨のすき間に入れないことが気にならないか (5) スマホでタワーの上まで見られるか
+
 ## TOWN-018 fps の調べと、港のタワーの作り直し（Blender だけ）— Claude 2026-12-01
 
 > ブランチ `claude/project-thread-lk61mr`。**新しい 1 個（`real_tower_4` の `porttower_b.fbx`）は上げていない**（オーナーの「港のタワー アップロード OK」待ち）。今の試作・番号・ゲームのコードと place は変えていない。

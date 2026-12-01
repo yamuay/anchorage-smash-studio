@@ -1564,6 +1564,28 @@
       "roblox_asset_type": "Model",
       "sha256": "2bd4ec60a39f54b5234c9f26bc8fda223e23a54083d690eba83bfd1f0395a597",
       "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。会社のない形。画像の組: station"
+    },
+    {
+      "id": "AST-TOWN-018-porttower-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/porttower_b.fbx",
+      "tri_count": 2220,
+      "mesh_count": 1,
+      "size_studs": [
+        7.692,
+        27.473,
+        7.197
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_tower_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://112208752150484",
+      "roblox_asset_type": "Model",
+      "sha256": "07b2e8b18fd010395334dc25c13301bc173ec64ba524cf0fe6565bef3a7a1d75",
+      "notes": "2026-12-01 アップロード（オーナー「港のタワー アップロード OK」18:15 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: tower（海のタワーと同じ。新しい画像なし）"
     }
   ],
   "studio_models": [
