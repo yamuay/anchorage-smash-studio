@@ -148,6 +148,9 @@ function StageJ.build(tools: Tools): ({ min: Vector3, max: Vector3 }, CFrame)
 				addColliders(l.id, Shapes[l.id], base, 0, 0, 1, colliders)
 				landmarks += 1
 				top = math.max(top, curb + J.TALLEST)
+				if l.water then -- 浮見堂のまわりの水（見た目だけ。上の面は、地面より少し高い）
+					shape("Water", l.water.size, Vector3.new(l.water.x, curb + l.water.size.Y / 2, l.water.z), Color3.fromRGB(58, 120, 138))
+				end
 			end
 		elseif template and template:IsA("Model") then
 			local model = template:Clone()

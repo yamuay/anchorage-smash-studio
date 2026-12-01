@@ -7,7 +7,7 @@ size = 0 なら、形だけを調べて終わる。
 
 決まり（docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md の 20 章）:
 - 絵のもとは、オーナーが見て上げた自作の部品（window_b・stone_a・balcony_a・office_a・shop_a・door_a）だけ。写真・文字・ロゴ・外の素材なし
-- 窓 1 つ分（間口 2.6 m × 1 階分）を、平らな 1 枚の面にする。でこぼこは、部品から焼いた画像で見せる。
+- 窓 2 × 2 つ分（間口 5.2 m × 2 階分）を、平らな 1 枚の面にする（前は窓 1 つ = 1 枚。三角形をへらすため）。でこぼこは、部品から焼いた画像で見せる。
   ベランダ・ひさし・屋上のふち・屋上の機械だけを、本当の形にする
 - 大きさは、書き出すときに 1/13 にする（1 stud = 0.28 m）。基準点 = 底のまん中・正面は -Y（Roblox では +Z）
 - 屋上の面の高さ = 1 階 4.2 m + (階の数 - 1) × 3.4 m（StageJ.luau の当たりの箱と同じ）。種類は RealBlockSpec.STAGE_J.TYPES と同じにする
@@ -56,8 +56,11 @@ scene = bpy.data.scenes.new("RealLiteKit")
 bpy.context.window.scene = scene
 
 # ---- 1 枚の画像の中の置き場所（SIZE = 1024 のときの画素。左下が 0）。となりの色がまざらないよう、まわりを GUTTER だけのばす ----
-GUTTER = 8
-CW, CH, CG = 234, 306, 378  # 窓・1 階分・店（1 m = 90 画素）
+# 壁の 1 枚 = 窓 2 × 2 つ・店の 1 枚 = 間口 2 つ × 1 階分。となりに続く絵（TILED）は、はしをのばさず、絵の反対のはしをつなげる
+GUTTER = 24
+CW, CH, CG = 208, 320, 220
+CAP, SIGN_W = 98, 104
+TILED = {"brick", "stone", "balcony", "office", "shop", "roof", "plaster"}
 CELLS = {}
 for k, name in enumerate(("brick", "stone", "balcony", "office")):
     CELLS[name] = (GUTTER + k * (CW + 2 * GUTTER), GUTTER, CW, CH)
@@ -65,16 +68,20 @@ row2 = CH + 3 * GUTTER
 for k, name in enumerate(("shop", "door")):
     CELLS[name] = (GUTTER + k * (CW + 2 * GUTTER), row2, CW, CG)
 CELLS["roof"] = (GUTTER + 2 * (CW + 2 * GUTTER), row2, CW, CW)
-CELLS["plaster"] = (GUTTER + 3 * (CW + 2 * GUTTER), row2, CW, CH)
+CELLS["plaster"] = (GUTTER + 3 * (CW + 2 * GUTTER), row2, CW, CG)
 row3 = row2 + CG + 2 * GUTTER
 for k, name in enumerate(("cap_brick", "cap_stone", "cap_balcony", "cap_office", "concrete", "metal", "unit")):
-    CELLS[name] = (GUTTER + k * (120 + 2 * GUTTER), row3, 120, 120)
-row4 = row3 + 120 + 2 * GUTTER
+    CELLS[name] = (GUTTER + k * (CAP + 2 * GUTTER), row3, CAP, CAP)
+row4 = row3 + CAP + 2 * GUTTER
 CELLS["rail"] = (GUTTER, row4, CW, 80)
 for k, name in enumerate(SIGNS):
-    CELLS["sign_" + name] = (GUTTER + CW + 2 * GUTTER + k * (120 + 2 * GUTTER), row4, 120, 60)
+    CELLS["sign_" + name] = (GUTTER + CW + 2 * GUTTER + k * (SIGN_W + 2 * GUTTER), row4, SIGN_W, 60)
 for name, (x, y, w, h) in CELLS.items():
-    assert x + w + GUTTER <= 1024 and y + h + GUTTER <= 1024, name
+    assert x >= GUTTER and y >= GUTTER and x + w + GUTTER <= 1024 and y + h + GUTTER <= 1024, name
+for name, (x, y, w, h) in CELLS.items():  # まわりのすき間もふくめて、重ならない
+    for other, (x2, y2, w2, h2) in CELLS.items():
+        g = 2 * GUTTER
+        assert name == other or x + w + g <= x2 or x2 + w2 + g <= x or y + h + g <= y2 or y2 + h2 + g <= y, (name, other)
 PX = SIZE / 1024 if SIZE else 1
 
 
@@ -131,32 +138,33 @@ def make_building(key):
     X, Y = bays * W / 2, DEPTH_BAYS * W / 2
     zs = [0.0, GH] + [GH + k * H for k in range(1, floors)]
     top = zs[-1]
-    # 4 つの面: 左下の角・右へ進む向き・窓の数・正面か・横か
+    # 2 つずつまとめる（あまりは 1 つ。絵の半分を使う）。(始まり, 数) の並び
+    pairs = lambda n: [(k, min(2, n - k)) for k in range(0, n, 2)]
+    px, py, pf = pairs(bays), pairs(DEPTH_BAYS), pairs(floors - 1)
+    # 4 つの面: 左下の角・右へ進む向き・窓のまとまり・正面か・横か（うしろは、屋上と点が合うように逆の順）
+    flip = lambda parts, n: [(n - k - c, c) for k, c in reversed(parts)]
     sides = (
-        ((-X, -Y), (1, 0), bays, "front"), ((X, -Y), (0, 1), DEPTH_BAYS, "side"),
-        ((X, Y), (-1, 0), bays, "back"), ((-X, Y), (0, -1), DEPTH_BAYS, "side"),
+        ((-X, -Y), (1, 0), px, "front"), ((X, -Y), (0, 1), py, "side"),
+        ((X, Y), (-1, 0), flip(px, bays), "back"), ((-X, Y), (0, -1), flip(py, DEPTH_BAYS), "side"),
     )
-    for (sx, sy), (dx, dy), count, kind in sides:
-        for c in range(count):
-            a = (sx + dx * c * W, sy + dy * c * W)
-            b = (sx + dx * (c + 1) * W, sy + dy * (c + 1) * W)
-            for f in range(floors):
-                if f == 0:
-                    cell = "door" if kind == "front" and c == bays // 2 else "shop"
-                elif wall == "balcony" and kind == "side":
-                    cell = "plaster"  # マンションの横は、窓のない壁
-                else:
-                    cell = wall
-                m.quad(((*a, zs[f]), (*b, zs[f]), (*b, zs[f + 1]), (*a, zs[f + 1])), cell)
-    # 屋上（2 × 2 の面で、画像 1 枚分）
-    for i in range(bays):
-        for j in range(DEPTH_BAYS):
-            x0, y0 = -X + i * W, -Y + j * W
-            r = ((i % 2) / 2, (j % 2) / 2, (i % 2) / 2 + 0.5, (j % 2) / 2 + 0.5)
-            m.quad(((x0, y0, top), (x0 + W, y0, top), (x0 + W, y0 + W, top), (x0, y0 + W, top)), "roof", r)
+    for (sx, sy), (dx, dy), parts, kind in sides:
+        for k, c in parts:
+            a = (sx + dx * k * W, sy + dy * k * W)
+            b = (sx + dx * (k + c) * W, sy + dy * (k + c) * W)
+            cell = "door" if kind == "front" and c == 2 and k <= bays // 2 < k + 2 else "shop"
+            m.quad(((*a, zs[0]), (*b, zs[0]), (*b, zs[1]), (*a, zs[1])), cell, (0.0, 0.0, c / 2, 1.0))
+            cell = "plaster" if wall == "balcony" and kind == "side" else wall  # マンションの横は、窓のない壁
+            for f, n in pf:
+                z0, z1 = zs[1 + f], zs[1 + f + n]
+                m.quad(((*a, z0), (*b, z0), (*b, z1), (*a, z1)), cell, (0.0, 0.0, c / 2, n / 2))
+    # 屋上（1 枚 = 画像 1 枚分 = 2 × 2）
+    for i, ci in px:
+        for j, cj in py:
+            x0, y0, x1, y1 = -X + i * W, -Y + j * W, -X + (i + ci) * W, -Y + (j + cj) * W
+            m.quad(((x0, y0, top), (x1, y0, top), (x1, y1, top), (x0, y1, top)), "roof", (0.0, 0.0, ci / 2, cj / 2))
     # 底（見えない）は 1 枚。まわりの点を全部使って、閉じた形にする
-    ring = [(-X + i * W, -Y, 0.0) for i in range(bays)] + [(X, -Y + j * W, 0.0) for j in range(DEPTH_BAYS)]
-    ring += [(X - i * W, Y, 0.0) for i in range(bays)] + [(-X, Y - j * W, 0.0) for j in range(DEPTH_BAYS)]
+    ring = [(-X + i * W, -Y, 0.0) for i, _ in px] + [(X, -Y + j * W, 0.0) for j, _ in py]
+    ring += [(-X + (i + c) * W, Y, 0.0) for i, c in reversed(px)] + [(-X, -Y + (j + c) * W, 0.0) for j, c in reversed(py)]
     f = m.bm.faces.new([m.vert(p) for p in reversed(ring)])
     for lp in f.loops:
         lp[m.uv].uv = uv_of("concrete", 0.5, 0.5)
@@ -350,8 +358,23 @@ def bake_cell(name):
     return result
 
 
-for name in SOURCES:
-    baked[name] = bake_cell(name)
+def shrink(a, tall, normal):
+    """横（tall なら、たても）を半分にする。normal は長さを 1 にもどす"""
+    a = (a[:, 0::2] + a[:, 1::2]) / 2
+    if tall:
+        a = (a[0::2] + a[1::2]) / 2
+    if normal:
+        v = a * 2 - 1
+        a = v / np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6) * 0.5 + 0.5
+    return a
+
+
+# 窓 1 つ・店 1 つを、置き場所と同じ大きさに焼いてから半分にちぢめ、ならべて 1 枚にする
+single = {name: bake_cell(name) for name in SOURCES}
+for name in ("brick", "stone", "balcony", "office"):
+    baked[name] = {k: np.tile(shrink(single[name][k], True, k == "normal"), (2, 2, 1)) for k in KINDS}
+for name in ("shop", "door"):  # door = 入口 1 つと、店 1 つ
+    baked[name] = {k: np.concatenate([shrink(single[q][k], False, k == "normal") for q in (name, "shop")], axis=1) for k in KINDS}
 
 # ---- 平らな所（屋上・ふち・手すりなど）は、計算で作る。色は sRGB の 0〜255 ----
 rng = np.random.default_rng(18)
@@ -387,7 +410,9 @@ for k in (0, 1):  # 防水のシートの継ぎ目（2.6 m ごと）
     r[round(k * h / 2):round(k * h / 2) + line, :] *= 0.80
 baked["plaster"] = flat("plaster", (216, 214, 207), 0.85, amount=0.04)
 p = baked["plaster"]["color"]
-p[:max(1, round(2 * PX)), :] *= 0.82  # 階の継ぎ目
+for k in (0, 1):  # 階の継ぎ目（1 枚に 2 階分）
+    y0 = round(k * p.shape[0] / 2)
+    p[y0:y0 + max(1, round(2 * PX)), :] *= 0.82
 for name in ("brick", "stone", "office"):  # ふちは、壁の平均の色を少し明るくしたもの
     mean = baked[name]["color"].mean(axis=(0, 1)) * 255
     baked["cap_" + name] = flat("cap_" + name, [min(235, v * 1.15 + 8) for v in mean], 0.75)
@@ -424,7 +449,9 @@ for kind in KINDS:
     a[..., 3] = 1.0
     for name, (x, y, _, _) in CELLS.items():
         g = round(GUTTER * PX)
-        src = np.pad(baked[name][kind], ((g, g), (g, g), (0, 0)), mode="edge")
+        src = np.pad(baked[name][kind], ((g, g), (g, g), (0, 0)), mode="wrap" if name in TILED and name != "shop" else "edge")
+        if name == "shop":  # 店は、横だけ続く（上は看板・下は地面なので、はしをのばす）
+            src = np.pad(np.pad(baked[name][kind], ((0, 0), (g, g), (0, 0)), mode="wrap"), ((g, g), (0, 0), (0, 0)), mode="edge")
         x0, y0 = round(x * PX) - g, round(y * PX) - g
         a[y0:y0 + src.shape[0], x0:x0 + src.shape[1], :3] = src
     img = bpy.data.images.new("lite_" + kind, SIZE, SIZE, alpha=False)
