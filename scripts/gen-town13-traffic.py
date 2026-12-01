@@ -21,6 +21,7 @@ src/shared/Town13Layout.luau（区画・水・橋・道の面 ROADS）を読む�
   3) 高架: 橋げた・電車・駅のホームと屋根が、ビル・ランドマーク・ほかの区画・宝満山とぶつからないか（高さもくらべる）。
      柱が道・水・ほかの区画に立っていないか。柱の間が広すぎないか。駅ののぼり坂を置けるか。高架どうしがかさならないか
   4) 飛行機: さくの中だけを地面で走り、2 機がいつでも十分はなれ、陸の上を低く飛ばないか。JR の高架の上を低く通らないか
+  ※ 2)〜4) では、TOWN-019 のこわせる小さな店と家（Town13Town.json の houses）ともぶつからないかを見る（道すじを作る計算には使わない）
   5) 人がいたら止まる: サーバーの TownSmashService と同じ決まり（車 = 前 STOP_AHEAD studs・電車 = 前 5 studs・0.1 秒ごと）で、
      道と線路のいろいろな所に人を立たせて動かし、乗り物が人にかさならずに止まるかを計算する
 
@@ -107,9 +108,9 @@ ROADS = [
     # 西の通り: 浮見堂とドームの間の横の道（広場の前の道 → 大通り）
     {"id": "west", "lane": 0.78, "speed": 5.0, "vehicles": ["car", "car"],
      "pts": [[87.328, 39.0], [87.328, 106.8]]},
-    # 太宰府への道: 南の道（太宰府・宝満山・大濠へ行く道）。上を大濠公園ふうの線の高架が通る
+    # 太宰府への道: 南の道（太宰府・宝満山・大濠へ行く道。那珂川の南のはしの先で、川の東と西をつなぐ）。上を大濠公園ふうの線の高架が通る
     {"id": "dazaifu", "lane": 2.0, "speed": 6.0, "vehicles": ["car", "car", "bus"],
-     "pts": [[WATER["river"][1] + 5.5, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2], [ROAD_RECTS["south"][1] - 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2]]},
+     "pts": [[ROAD_RECTS["south"][0] + 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2], [ROAD_RECTS["south"][1] - 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2]]},
 ]
 CAR = base.CAR  # 長さ・はば（今の街と同じ大きさ。サーバーの TownSmashService も同じ数で当たりと止まるを決める）
 
@@ -177,6 +178,9 @@ def obstacles():
 
 
 OBS = obstacles()
+# こわせる小さな店と家（TOWN-019 の Town13Town.json の houses）。道すじを作る計算には使わず、確かめるときだけ使う
+# （家の場所は、道すじを見て TOWN-019 が決めるため）
+HOUSES = [["house:" + h["id"], h["rect"][0], h["rect"][1], h["rect"][2], h["rect"][3], 0.0, h["top"] + 0.3] for h in TOWN.get("houses", [])]
 
 
 def homan_r(x, z):
@@ -213,7 +217,8 @@ def drivable(x, z):
     return any(c[1] <= x <= c[2] and c[3] <= z <= c[4] for c in CARRIAGE)
 
 
-def pillar_problems(rail, x, z, others=()):
+def pillar_problems(rail, x, z, obs=None):
+    obs = OBS if obs is None else obs
     out = []
     if rail["pillarFrom"] >= 0:
         if any(drivable(x + dx, z + dz) for dx, dz in ((0, 0), (0.9, 0), (-0.9, 0), (0, 0.9), (0, -0.9))):
@@ -224,7 +229,7 @@ def pillar_problems(rail, x, z, others=()):
             out.append("が宝満山とぶつかる")
         if not in_rect(x, z, LAND, -0.9):
             out.append("が陸の外にある")
-        for o in OBS:
+        for o in obs:
             if o[5] < rail["deckTop"] and o[1] - 0.9 < x < o[2] + 0.9 and o[3] - 0.9 < z < o[4] + 0.9:
                 out.append("が %s とぶつかる" % o[0])
     elif in_rect(x, z, (LAND[0] - 1.5, LAND[1] + 1.5, -11.5, LAND[3] + 1.5)):
@@ -256,7 +261,8 @@ def deck_boxes(exclude_id):
     return out
 
 
-def ramp_problems(rail, pts, pillars=()):
+def ramp_problems(rail, pts, pillars=(), obs=None):
+    obs = OBS if obs is None else obs
     xs, zs = [p[0] for p in pts], [p[1] for p in pts]
     out = []
     n = 12
@@ -275,7 +281,7 @@ def ramp_problems(rail, pts, pillars=()):
             if not in_rect(x, z, LAND, -0.3):
                 out.append("陸の外")
     pil = [("pillar", px - 0.6, px + 0.6, pz - 0.6, pz + 0.6, 0.0, rail["deckTop"]) for px, pz in pillars]
-    for o in OBS + deck_boxes(rail["id"]) + pil:
+    for o in obs + deck_boxes(rail["id"]) + pil:
         if o[5] < rail["deckTop"] + 3 and o[6] - o[5] > 0.3 and o[1] < max(xs) + 0.4 and o[2] > min(xs) - 0.4 and o[3] < max(zs) + 0.4 and o[4] > min(zs) - 0.4:
             out.append(o[0])
     return sorted(set(out))
@@ -405,6 +411,7 @@ def hit_box(x, z, r, b):
 
 def check(data):
     errors = []
+    CHK = OBS + HOUSES
     pillar_pts = [(p[0], p[1]) for rail in data["rails"] if rail["pillarFrom"] >= 0 for p in rail["pillars"]]
 
     # 1) 車とバス
@@ -424,7 +431,7 @@ def check(data):
                 if in_water(x + lx * k, z + lz * k):
                     bad_obs.append(("water", round(x, 1), round(z, 1)))
             on_road = drivable(x, z)
-            for o in OBS:
+            for o in CHK:
                 # TOWN-019 の区画（港など）に道の面がかかっている所は、道の面のほうを使う（区画の物は道の面に置かない約束）
                 if o[0].startswith("lot:") and LOTS[o[0][4:]]["owner"] == "TOWN-019" and on_road:
                     continue
@@ -470,7 +477,7 @@ def check(data):
             (x, z), _ = at_dist(center, s)
             if rail["pillarFrom"] >= 0 and in_homan(x, z, half + 1.0):
                 hits.add("homan")
-            for o in OBS:
+            for o in CHK:
                 if o[6] > y0 and o[5] < y1 and hit_box(x, z, half, o[1:5]):
                     hits.add(o[0])
             if rail["pillarFrom"] >= 0 and not in_rect(x, z, LAND, -half):
@@ -482,7 +489,7 @@ def check(data):
             s = st["s0"] - 0.5
             while s <= st["s1"] + 0.5:
                 (x, z), _ = at_dist(center, s)
-                for o in OBS:
+                for o in CHK:
                     # ホーム（橋げたの外 1.4）
                     if o[6] > y0 and o[5] < rail["deckTop"] + 0.35 and hit_box(x, z, half + 1.4, o[1:5]):
                         hits.add("ホーム:" + o[0])
@@ -495,15 +502,21 @@ def check(data):
         if hits:
             errors.append("高架 %s: ぶつかる物がある %s" % (rail["id"], sorted(hits)[:8]))
         for (x, z) in rail["pillars"]:
-            for e in pillar_problems(rail, x, z):
+            for e in pillar_problems(rail, x, z, CHK):
                 errors.append("高架 %s: 柱 (%s, %s) %s" % (rail["id"], x, z, e))
         for st in rail.get("stations", []):
+            rp = st.get("ramp")
+            if rp:
+                bad = [e for e in ramp_problems(rail, ramp_rect(rail, center, rp["low"], rp["high"], rp["side"]),
+                                                [tuple(p) for p in rail["pillars"]], CHK) if e.startswith("house:")]
+                if bad:
+                    errors.append("高架 %s: 駅 %s の坂が %s とぶつかる" % (rail["id"], st["text"], bad))
             lk = st.get("link")
             if "link" in st and not lk:
                 errors.append("高架 %s: 駅 %s ののりかえの通路を置ける所がない" % (rail["id"], st["text"]))
                 continue
             if lk:
-                for o in OBS:
+                for o in CHK:
                     if o[6] > lk["top"] - 1.2 and o[5] < lk["top"] + ROOF_GAP and o[1] < lk["x1"] and o[2] > lk["x0"] and o[3] < lk["z1"] and o[4] > lk["z0"]:
                         errors.append("高架 %s: のりかえの通路が %s とぶつかる" % (rail["id"], o[0]))
                 if lk["x1"] - lk["x0"] > 16:
@@ -560,7 +573,7 @@ def check(data):
             # 陸の上（滑走路のさくの中はのぞく）を低く飛ばない。宝満山・ターミナル・管制塔より十分高い
             if y < 12.0 and in_rect(x, z, LAND) and not (f["z0"] < z < f["z1"] and f["x0"] - 20 < x < f["x1"]):
                 errors.append("飛行機 %s: 陸の上を低く飛ぶ（%.1f, %.1f, 高さ %.1f）" % (mode, x, z, y))
-            for o in OBS:
+            for o in CHK:
                 if o[6] > y - 3 and hit_box(x, z, half_span, o[1:5]) and not o[0].startswith("lot:"):
                     errors.append("飛行機 %s: %s にぶつかる（%.1f, %.1f, 高さ %.1f）" % (mode, o[0], x, z, y))
                     break
