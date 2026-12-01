@@ -10,6 +10,7 @@
 - id は、こわせる建物（Brk_<id>）でも使う。**公開したあとは変えない**
 """
 import json
+import math
 import os
 import re
 import sys
@@ -21,6 +22,7 @@ SPEC = os.path.join(ROOT, "experiments", "real_block", "shared", "RealBlockSpec.
 KITS = os.path.join(ROOT, "assets", "studio", "build_real_block.luau")
 HITS = os.path.join(ROOT, "experiments", "real_block", "shared", "LandmarkColliders.json")
 LAYOUT = os.path.join(ROOT, "src", "shared", "Town13Layout.luau")
+TRAFFIC = os.path.join(ROOT, "src", "shared", "Town13TrafficLayout.json")  # TOWN-022（読むだけ。こちらは Town13Town.json の houses を読まない）
 OUT_TOWN = os.path.join(ROOT, "src", "shared", "Town13Town.json")
 OUT_HITS = os.path.join(ROOT, "src", "shared", "Town13Colliders.json")
 
@@ -29,6 +31,19 @@ BAY, GROUND_FLOOR, FLOOR, DEPTH_BAYS = 2.6 * K, 4.2 * K, 3.4 * K, 10
 GAP, LANE = 1.0, 3.2
 # 港へ移す 2 つ（街の座標の、部品の基準点。正面は北 = 海の側）。ほかは試作の場所から計算する
 MOVED = {"market_b": (39.6, 12.0), "porttower_b": (68.0, 18.0)}
+# こわせる小さな店と家（assets/blender/real_house_kit.py の house_kit.json と同じ数）: 部品 → (はば, 奥行き, 当たりの高さ, 呼び名)
+HOUSE_KITS = {
+    "house_a": (2.143, 2.857, 3.022, "店"), "house_b": (2.857, 2.857, 3.956, "店"), "house_c": (2.857, 2.857, 5.824, "店"),
+    "house_d": (2.857, 2.143, 3.242, "家"), "house_e": (2.143, 2.857, 3.242, "家"),
+}
+# 置く所（x0, x1, z0, z1, 数の上限, 部品の並び）。この中の、空いた所だけに置く
+HOUSE_ZONES = (
+    ("天神と港の間", -30, 88, 36, 63.5, 46, "adbeaced"),
+    ("百道（ドームの西）", 160, 283, 34.5, 54, 24, "dedeadeb"),
+    ("博多駅の西", -183, -151, 74, 148, 14, "adebde"),
+    ("大濠の南", 164, 283, 152, 282, 24, "deadebde"),
+)
+HOUSE_PITCH_X, HOUSE_PITCH_Z = 4.2, 7.0  # 横どなりのすき間は体（2）より細い・前後の列の間は約 4（歩ける）
 LABELS = {
     "dome_b": "ドーム", "ukimido_b": "浮見堂", "seatower_b": "海のタワー", "one_b": "天神の大きなビル", "canal_b": "運河のまち", "station_b": "博多駅",
     "museum_b": "百道の博物館", "mall_b": "商業施設", "yagura_b": "お城のやぐら", "twin_b": "2 つならんだ塔", "redbrick_b": "赤れんがの館",
@@ -196,6 +211,67 @@ for side, limit in ((-1, roads["bay"][3]), (1, roads["south"][2])):
                     stop = min(stop, r[2] - 0.5)
         if abs(stop - edge) >= 8:
             streets.append({"x": r3(x), "w": r3(w), "z0": r3(min(stop, edge)), "z1": r3(max(stop, edge))})
+# ---- こわせる小さな店と家（h001〜）。置く順番で id が決まるので、公開したあとは、上の表や間かくを変えない ----
+def along(points, step=0.5):
+    """折れ線の上の点を step ごとに"""
+    for (ax, az), (bx, bz) in zip(points, points[1:]):
+        n = max(1, int(math.hypot(bx - ax, bz - az) / step))
+        for k in range(n + 1):
+            yield ax + (bx - ax) * k / n, az + (bz - az) * k / n
+
+
+def near(rect, p, gap):
+    """点 p から四角までのきょりが gap より近い"""
+    return math.hypot(max(rect[0] - p[0], 0, p[0] - rect[1]), max(rect[2] - p[1], 0, p[1] - rect[3])) < gap
+
+
+# 車の道すじ・高架（床と駅の坂の分もふくめて広め）・柱。家と店は、この近くに置かない
+traffic = json.load(open(TRAFFIC, encoding="utf-8"))
+spots = []
+for q in traffic["roads"]:
+    spots += [(p, 2.2) for p in along(q["loop"])]
+for q in traffic["rails"]:
+    # 高架の床の半分 + 駅の坂（はば 2）と、ホームの出っぱりの分。低い高架（床 4 studs まで）も同じに数える
+    side = q["deckW"] / 2 + (4.5 if q.get("stations") else 1.0)
+    spots += [(p, side) for p in along(q["center"])]
+    spots += [((p[0], p[1]) if isinstance(p, list) else (p["x"], p["z"]), 2.5) for p in (q.get("pillars") or [])]
+assert len(spots) > 500, "Town13TrafficLayout.json が読めない"
+
+
+def clear_of_traffic(rect):
+    return not any(near(rect, p, g) for p, g in spots)
+
+
+houses = []
+blocked = [(r, 2.3) for _, r in things] + [(r, 0.6) for r in LOTS.values()] + [(r, 0.4) for r in roads.values()]
+blocked += [((q["x"] - q["w"] / 2, q["x"] + q["w"] / 2, q["z0"], q["z1"]), 0.4) for q in streets]
+for zone, x0, x1, z0, z1, most, order in HOUSE_ZONES:
+    count, row = 0, 0
+    z = z0 + 2.0
+    while z <= z1 - 2.0 and count < most:
+        x = x0 + 2.0
+        col = 0
+        while x <= x1 - 2.0 and count < most:
+            kit = "house_" + order[(col + row * 3) % len(order)]
+            w, d, top, label = HOUSE_KITS[kit]
+            rect = (x - w / 2, x + w / 2, z - d / 2, z + d / 2)
+            inside = LAND[0] + 2 <= rect[0] and rect[1] <= LAND[1] - 2 and rect[2] >= LAND[2] + 2 and rect[3] <= LAND[3] - 2
+            if inside and not any(hit(rect, r, g) for r, g in blocked) and clear_of_traffic(rect):
+                count += 1
+                houses.append({"id": "h%03d" % (len(houses) + 1), "kit": kit, "label": label, "x": r3(x), "z": r3(z), "turn": 180 if row % 2 else 0,
+                               "rect": [r3(v) for v in rect], "top": top})
+            x += HOUSE_PITCH_X
+            col += 1
+        z += HOUSE_PITCH_Z
+        row += 1
+    print("家と店: %s %d" % (zone, count))
+for i, a in enumerate(houses):
+    for b in houses[i + 1:]:
+        if hit(a["rect"], b["rect"], 0.9):
+            problems.append("%s と %s が近すぎる" % (a["id"], b["id"]))
+if len(houses) < 100:
+    problems.append("家と店が 100 より少ない: %d" % len(houses))
+
 crossings = []
 for x in sorted({q["x"] for q in streets}):  # 近すぎる横断歩道は、1 つにする
     if not crossings or x - crossings[-1] > 8:
@@ -207,7 +283,7 @@ if problems:
 hits = json.load(open(HITS, encoding="utf-8"))
 town_json = {
     "_comment": "TOWN-019: 1/13 の街のランドマークと間のビルの置く場所（街の座標・studs）。scripts/gen-town13-town.py が書く。手で直さない。x・z = 部品の基準点、turn = 向き（度）、rect = 外わく { x0, x1, z0, z1 }、top = 高さ。streets = 横の道（x = まん中・w = はば・z0〜z1）、crossings = 大通りの横断歩道の x",
-    "landmarks": landmarks, "fillers": fillers, "rooftops": rooftops, "streets": streets, "crossings": crossings,
+    "landmarks": landmarks, "fillers": fillers, "houses": houses, "rooftops": rooftops, "streets": streets, "crossings": crossings,
 }
 text_town = json.dumps(town_json, ensure_ascii=False, indent=1) + "\n"
 text_hits = json.dumps({q["kit"]: hits[q["kit"]] for q in landmarks}, separators=(",", ":")) + "\n"
@@ -219,4 +295,4 @@ if "--check" in sys.argv:
 else:
     for path, text in ((OUT_TOWN, text_town), (OUT_HITS, text_hits)):
         open(path, "w", encoding="utf-8", newline="\n").write(text)
-print("OK: ランドマーク %d・間のビル %d・区画 %d・横の道 %d・横断歩道 %d。重なりなし" % (len(landmarks), len(fillers), len(LOTS), len(streets), len(crossings)))
+print("OK: ランドマーク %d・間のビル %d・家と店 %d・区画 %d・横の道 %d・横断歩道 %d。重なりなし" % (len(landmarks), len(fillers), len(houses), len(LOTS), len(streets), len(crossings)))
