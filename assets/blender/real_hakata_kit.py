@@ -166,7 +166,8 @@ def ngon(r, n, spin=0.0, cx=0.0, cy=0.0):
 
 
 # ======================= 運河のまち canal_b =======================
-CANAL_LEN, CANAL_W, SITE_W, SITE_D = 180.0, 12.0, 100.0, 200.0
+CANAL_LEN, CANAL_W, SITE_W, SITE_D = 180.0, 12.0, 100.0, 216.0
+HOTEL_X, HOTEL_Y0, HOTEL_DIP = 52.0, 196.0, 8.0  # ホテルの正面: はし y = 196 m・まん中は 8 m おく（運河をかこむ、へこんだ面）
 LAYER = 5.5  # 1 段の高さ（設計値）
 CANAL_Y0 = 10.0  # 正面から運河のはじまりまで
 
@@ -176,6 +177,10 @@ def inner_x(y, side, k):
     t = min(1.0, max(0.0, (y - CANAL_Y0) / CANAL_LEN))
     bulge = 9.0 * math.sin(math.pi * t) * (1 if side < 0 else 0.7) + 3.0 * math.sin(3 * math.pi * t + (0 if side < 0 else 1.2))
     return side * (CANAL_W / 2 + 3.0 + bulge + 2.2 * k)
+
+
+def hotel_front(x):
+    return HOTEL_Y0 + HOTEL_DIP * (1 - (x / HOTEL_X) ** 2)
 
 
 def make_canal():
@@ -215,16 +220,18 @@ def make_canal():
             x = s * (SITE_W / 2 - 12.0)
             m.box(x - 5, x + 5, y - 4, y + 4, heights[s] * LAYER, heights[s] * LAYER + 2.2, "metal", "white")
     # 奥のホテル（13 階・設計値 48 m）: 運河の終わりを、曲がった面でかこむ
-    arc = [(55.0 * math.cos(math.radians(a)), CANAL_Y0 + CANAL_LEN + 2.0 - 14.0 * math.sin(math.radians(a))) for a in range(200, 341, 10)]
-    hotel = [(x, y) for x, y in arc] + [(arc[-1][0], SITE_D), (arc[0][0], SITE_D)]
-    hotel = list(reversed(hotel))
+    # 前の版は、弧が裏の辺（200 m）より後ろまで出て、外形が自分と交差していた（PR #161 の Codex P2）。
+    # 正面は、はしからまん中へ、おくへ下がる 1 本の線（x が左から右へ・どの点も裏の辺より前）
+    front = [(x, hotel_front(x)) for x in (-HOTEL_X + 2 * HOTEL_X * q / 14 for q in range(15))]
+    assert all(y < SITE_D - 8.0 for _, y in front)
+    hotel = front + [(HOTEL_X, SITE_D), (-HOTEL_X, SITE_D)]  # 上から見て左まわり
     rings, cells = [], []
     for k, (z, cell) in enumerate(((0.0, "shop"), (5.5, "band_ochre"), (16.5, "band_ochre"), (27.5, "band_ochre"), (38.5, "band_ochre"), (48.0, None))):
         rings.append([(x, y, z) for x, y in hotel])
         if cell:
             cells.append(cell)
     m.loft(rings, cells, ("paving", "metal"), tile=12.0)
-    m.box(-20, 20, CANAL_Y0 + CANAL_LEN + 4, CANAL_Y0 + CANAL_LEN + 16, 48.0, 51.0, "white", "metal")
+    m.box(-20, 20, HOTEL_Y0 + HOTEL_DIP + 1.0, SITE_D - 1.0, 48.0, 51.0, "white", "metal")
     # まん中の円い舞台（運河の中・設計値）と、2 本の橋
     sy = CANAL_Y0 + CANAL_LEN * 0.48
     m.cyl(0, sy, 8.0, 8.0, 0.0, 0.8, "white", "paving", 20)
@@ -641,7 +648,7 @@ for s_ in (-1, 1):
         near = max(abs(inner_x(y, s_, k1 - 1)) for y in ysamp)  # いちばん下がった所に合わせる
         x0, x1 = sorted((s_ * near, s_ * SITE_W / 2))
         col_canal.append(bx(x0, x1, CANAL_Y0 - 6.0, CANAL_Y0 + CANAL_LEN + 6.0, 0.0, k1 * LAYER))
-col_canal.append(bx(-55.0, 55.0, CANAL_Y0 + CANAL_LEN + 2.0, SITE_D, 0.0, 48.0))
+col_canal.append(bx(-HOTEL_X, HOTEL_X, HOTEL_Y0 + HOTEL_DIP, SITE_D, 0.0, 48.0))  # 正面のいちばんおくから後ろだけ（外にはみ出さない）
 report["canal_b"]["colliders"] = col_canal
 report["pagoda_b"]["colliders"] = [bx(-5.0, 5.0, -5.0, 5.0, 0.0, BASE_H)]  # お寺なので足場にしない（今と同じ考え）
 report["terminal_b"]["colliders"] = [bx(-TERM_L / 2, TERM_L / 2, 0.0, TERM_D, 0.0, FL[3]),
