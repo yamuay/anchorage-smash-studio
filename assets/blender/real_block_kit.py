@@ -686,6 +686,39 @@ def stall_back_fn(c):
     return dict(base=c.mix(shelf, col, (92, 58, 34)), rough=0.6)
 
 
+# ---- 街路樹と電柱（段階 C の準備。画像の組は、オーナーの答えのあとに決める） ----
+def bark_fn(c):
+    ridge = ((c.x * 46.0 + c.noise(3, 6) * 7.0).sin() * (c.y * 46.0 + c.noise(4, 6) * 7.0).sin()) * 0.5 + 0.5
+    n = c.noise(12, 8)
+    col = c.mix((ridge * 0.6 + n * 0.5).clamp(), (78, 66, 54), (136, 122, 104))
+    return dict(base=col, rough=0.92, height=ridge * 0.8 + n * 0.3, dist=0.012)
+
+
+def leaf_core_fn(c):
+    """葉の奥の暗いしん（葉のすき間から空が見えすぎないように）"""
+    n = c.noise(9, 6)
+    return dict(base=c.mix(n, (26, 42, 22), (48, 72, 34)), rough=0.95, height=n, dist=0.03)
+
+
+def leaf_fn(c):
+    """葉 1 枚: 下ほど暗い緑、上ほど明るい黄緑"""
+    up = ((c.z - 3.0) * 0.30).clamp()
+    n = c.noise(3.3, 4)
+    dark = c.mix(n, (66, 104, 46), (90, 128, 56))
+    light = c.mix(n, (116, 156, 66), (164, 190, 92))
+    return dict(base=c.mix((up * 0.8 + n * 0.25).clamp(), dark, light), rough=0.62)
+
+
+def pole_fn(c):
+    """コンクリートの電柱: うすい縦のよごれと、足もとの黒ずみ"""
+    n = c.noise(24, 6)
+    streak = ((c.noise(1.4, 8) - 0.5) * 2.2).clamp() * 0.35
+    foot = ((c.z * -1.4) + 1.0).clamp() * 0.45
+    col = c.mix(n, (146, 143, 136), (178, 175, 168))
+    col = c.mix((streak + foot).clamp(), col, (92, 88, 82))
+    return dict(base=col, rough=0.9, height=n * 0.4, dist=0.003)
+
+
 mat("tile", tile_fn)
 plain("concrete", (164, 160, 152), 0.88, noise=0.22, scale=5)
 plain("alu", (84, 84, 87), 0.38, 0.85)
@@ -718,6 +751,13 @@ plain("panel", (58, 64, 70), 0.35, 0.6)
 plain("rail_glass", (150, 172, 176), 0.12)
 plain("acunit", (222, 220, 212), 0.55)
 plain("tarp", (168, 52, 44), 0.85, noise=0.15, scale=5)
+mat("bark", bark_fn)
+mat("leaf_core", leaf_core_fn)
+mat("leaf", leaf_fn)
+mat("pole", pole_fn)
+plain("insulator", (226, 224, 216), 0.25)
+plain("lamp_post", (112, 118, 120), 0.45, 0.35, noise=0.08, scale=10)
+plain("lamp_light", (250, 246, 228), 0.4)
 plain("rail_roof", (150, 148, 146), 0.75, noise=0.12, scale=4)
 plain("roof", (232, 232, 228), 0.6)
 plain("paint", PAINT, 0.2)
@@ -1289,8 +1329,105 @@ def make_shin():
     return obs
 
 
+def make_street():
+    """街路樹（葉は閉じた小さな形・不透明）と電柱。基準点 = 地面のまん中"""
+    import random
+    rnd = random.Random(18)  # いつも同じ形になるように
+
+    def limb(m, a, b, ra, rb, name, seg=8):
+        """a から b への、先が細い閉じた棒"""
+        m.new()
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized()
+        u = d.cross(Vector((0, 0, 1) if abs(d.z) < 0.9 else (1, 0, 0))).normalized()
+        v = d.cross(u)
+        rings = []
+        for c0, rad in ((a, ra), (b, rb)):
+            rings.append([tuple(c0 + (u * math.cos(2 * math.pi * k / seg) + v * math.sin(2 * math.pi * k / seg)) * rad) for k in range(seg)])
+        for k in range(seg):
+            j = (k + 1) % seg
+            m.face([rings[0][k], rings[0][j], rings[1][j], rings[1][k]], name)
+        m.face(list(reversed(rings[0])), name)
+        m.face(rings[1], name)
+
+    def ball(m, centre, size, name, sub, rough):
+        n0 = len(m.bm.faces)
+        for v in bmesh.ops.create_icosphere(m.bm, subdivisions=sub, radius=1.0)["verts"]:
+            k = 1.0 + rnd.uniform(-rough, rough)
+            v.co = Vector((centre[0] + v.co.x * size[0] * k, centre[1] + v.co.y * size[1] * k, centre[2] + v.co.z * size[2] * k))
+        m.bm.faces.ensure_lookup_table()
+        for f in m.bm.faces[n0:]:
+            f.material_index = ORDER.index(name)
+            f.smooth = True
+
+    t = Mesh("tree_a")  # 高さ 約 6.4 m・葉の下 約 2.6 m（頭より上は広く、足もとはすっきり）
+    limb(t, (0, 0, 0), (0.05, 0.02, 1.5), 0.17, 0.13, "bark", 10)
+    limb(t, (0.05, 0.02, 1.42), (0.0, 0.0, 3.4), 0.13, 0.075, "bark", 10)
+    for a, rise in ((0.3, 4.6), (1.7, 4.9), (2.9, 4.4), (4.1, 5.0), (5.3, 4.6)):
+        limb(t, (0.02, 0.0, 2.2 + 0.18 * a), (math.cos(a) * 1.15, math.sin(a) * 1.15, rise), 0.06, 0.02, "bark", 6)
+    clumps = [((0, 0, 5.15), (1.15, 1.15, 0.95))]
+    for k in range(6):
+        a = k * math.pi / 3 + 0.2
+        clumps.append(((math.cos(a) * 1.05, math.sin(a) * 1.05, 4.05 + 0.35 * (k % 2)), (0.95, 0.95, 0.80)))
+    for centre, size in clumps:
+        ball(t, centre, tuple(q * 0.62 for q in size), "leaf_core", 1, 0.18)
+    for _ in range(1400):  # 葉（うすく閉じた 4 面体）。しんの外がわに、厚みを持たせて散らす
+        centre, size = rnd.choice(clumps)
+        w = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1) + 0.15)).normalized()
+        depth = rnd.uniform(0.62, 1.12)
+        at = Vector((centre[0] + w.x * size[0] * depth, centre[1] + w.y * size[1] * depth, centre[2] + w.z * size[2] * depth))
+        # 葉の面はだいたい外を向き、先は外と下へたれる
+        face_to = (w + Vector((rnd.gauss(0, 0.45), rnd.gauss(0, 0.45), rnd.gauss(0.35, 0.45)))).normalized()
+        axis = (w * 0.5 + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.9, 0.2))))
+        axis = (axis - face_to * axis.dot(face_to)).normalized()
+        side = face_to.cross(axis).normalized()
+        lg, wd = rnd.uniform(0.20, 0.34), rnd.uniform(0.065, 0.11)
+        tip, l, q = at + axis * lg, at + side * wd, at - side * wd
+        back = at - axis * lg * 0.45 - face_to * 0.035
+        t.new()
+        for tri in ((tip, l, q), (tip, back, l), (tip, q, back), (l, back, q)):
+            t.face([tuple(x) for x in tri], "leaf")
+    o = Mesh("pole_a")  # 電柱（高さ 9.0 m）。腕木は X の向き
+    limb(o, (0, 0, 0), (0, 0, 9.0), 0.165, 0.105, "pole", 16)
+    for z in (8.55, 7.75):
+        o.box(-0.95, 0.95, 0.11, 0.19, z - 0.04, z + 0.04, "steel")
+        for x in (-0.85, -0.35, 0.35, 0.85):
+            o.drum(x, 0.15, z + 0.04, z + 0.20, 0.035, "insulator", 8)
+    o.drum(0.0, -0.42, 6.15, 7.05, 0.24, "acunit", 14)  # 変圧器
+    o.box(-0.16, 0.16, -0.22, -0.10, 6.30, 6.40, "steel")
+    o.box(-0.16, 0.16, -0.22, -0.10, 6.80, 6.90, "steel")
+    for k in range(8):  # 足場のボルト（子どもの手がとどかない高さから）
+        z, sx = 2.6 + k * 0.45, (1 if k % 2 else -1)
+        a, b = sorted((sx * 0.12, sx * 0.30))
+        o.box(a, b, -0.012, 0.012, z, z + 0.024, "steel")
+    return [t.done(), o.done((6, 0, 0))]
+
+
+def make_block():
+    """段階 C で足す 1 組: ビルの壁 3 種類・街路樹・街灯。
+    市の景観計画の 2 枚の写真（明治通り・渡辺通り・とった日は不明）では、電柱と電線が見えず、街灯が見えたので、大通りには街灯を使う
+    （写真は見るだけ。形は自作）。電柱と屋台は、この組に入れない"""
+    keep = []
+    for ob in make_city() + make_street():
+        if ob.name.startswith(("yatai", "pole")):
+            bpy.data.objects.remove(ob)
+        else:
+            keep.append(ob)
+    for k, ob in enumerate(keep):  # 陰（AO）がまざらないように離す
+        ob.location = (k * 12.0, 0, 0)
+    m = Mesh("lamp_a")  # 高さ 8.0 m。腕と明かりは車道の側（-Y）へ出る
+    m.drum(0, 0, 0.0, 0.10, 0.22, "lamp_post", 12)
+    m.drum(0, 0, 0.10, 1.10, 0.115, "lamp_post", 12)
+    m.drum(0, 0, 1.10, 7.90, 0.070, "lamp_post", 10)
+    m.box(-0.035, 0.035, -1.75, 0.05, 7.82, 7.90, "lamp_post")
+    m.box(-0.14, 0.14, -2.35, -1.65, 7.80, 7.92, "lamp_post")
+    m.box(-0.11, 0.11, -2.30, -1.72, 7.775, 7.805, "lamp_light")
+    m.box(-0.10, 0.10, -0.135, -0.105, 0.35, 0.85, "steel")  # 点検口のふた
+    return keep + [m.done((len(keep) * 12.0, 0, 0))]
+
+
 SETS = {"window": make_window, "shop": make_shop, "ground": make_ground, "car": make_car}
-EXTRA = {"bus": make_bus, "train": make_train, "city": make_city, "shin": make_shin}  # 名前を書いたときだけ作る（段階 B の 4 組は変えない）
+EXTRA = {"bus": make_bus, "train": make_train, "city": make_city, "shin": make_shin, "street": make_street, "block": make_block}  # 名前を書いたときだけ作る（段階 B の 4 組は変えない）
 SETS.update({k: v for k, v in EXTRA.items() if ONLY and k in ONLY})
 
 
@@ -1353,11 +1490,61 @@ def unwrap(obs):
     bpy.ops.object.mode_set(mode="OBJECT")
     for ob in obs:
         shrink_hidden(ob)
+        share_leaves(ob)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=0.005 if obs[0].name.startswith(("car", "bus")) else 0.008)
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", merge_overlap=any(q.name.startswith("tree") for q in obs), margin=0.005 if obs[0].name.startswith(("car", "bus")) else 0.008)
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def share_leaves(ob):
+    """木の葉は 1,000 枚をこえるので、高さ 6 段 × 6 種の 36 か所を分け合う（1 枚ずつだと、どれも数画素になる）"""
+    if not ob.name.startswith("tree"):
+        return
+    b = bmesh.new()
+    b.from_mesh(ob.data)
+    uvl = b.loops.layers.uv["Bake"]
+    b.faces.ensure_lookup_table()
+    leaf = ORDER.index("leaf")
+    lo = min(v.co.z for f in b.faces if f.material_index == leaf for v in f.verts)
+    hi = max(v.co.z for f in b.faces if f.material_index == leaf for v in f.verts)
+    uv_area = real_area = 0.0
+    bark = ORDER.index("bark")
+    for f in b.faces:  # 幹（LESS で縮めたあと）の、1 m あたりの UV の長さ
+        if f.material_index == bark and f.calc_area() > 1e-3 and abs(f.normal.z) < 0.9:
+            q = [lp[uvl].uv for lp in f.loops]
+            uv_area += abs(sum(q[k].x * q[(k + 1) % len(q)].y - q[(k + 1) % len(q)].x * q[k].y for k in range(len(q)))) / 2
+            real_area += f.calc_area()
+    w = math.sqrt(uv_area / real_area) / LESS["bark"] * 0.22  # 葉 1 枚は 20 画素くらいでよい（色の差だけ）
+    seen, count = set(), 0
+    for f0 in b.faces:
+        if f0.material_index != leaf or f0.index in seen:
+            continue
+        one, todo = [], [f0]
+        seen.add(f0.index)
+        while todo:
+            f = todo.pop()
+            one.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        todo.append(g)
+        mid = sum(f.calc_center_median().z for f in one) / len(one)
+        row = min(5, int((mid - lo) / max(hi - lo, 1e-6) * 6))
+        x, y = (count % 6) * w * 1.5 + 2.0, row * w * 1.5  # ほかの島から離れた所に置く（このあと、まとめて並べる）
+        for f in one:
+            for lp, (u, v) in zip(f.loops, ((0.0, 0.0), (1.0, 0.0), (0.5, 1.0))):
+                lp[uvl].uv = (x + u * w, y + v * w)
+        count += 1
+    b.to_mesh(ob.data)
+    b.free()
+    print("LEAVES", ob.name, count)
+
+
+# 木と街灯で、細かくなくてよい所（葉の奥のしん・幹・柱）。その分を、近くで見るビルの壁に回す
+LESS = {"leaf_core": 0.22, "bark": 0.42, "lamp_post": 0.5}
 
 
 def shrink_hidden(ob):
@@ -1377,6 +1564,8 @@ def shrink_hidden(ob):
         if ob.name.startswith("shin"):
             end = abs(n.x) > 0.9 and (abs(c.x - lo[0]) < 1e-3 or (ob.name in ("shin_bay_a", "shin_door_a") and abs(c.x - hi[0]) < 1e-3))
             return not ob.name.startswith("shin_bogie") and (n.z < -0.6 and c.z < 0.75 or end)
+        if ob.name.startswith(("tree", "pole", "lamp")):
+            return n.z < -0.9 and c.z < 0.05
         if ob.name.startswith("yatai"):
             return n.z < -0.9 and c.z < 0.05
         if ob.name.startswith("balcony"):
@@ -1412,11 +1601,12 @@ def shrink_hidden(ob):
                     if (lp[uvl].uv - o.link_loop_next[uvl].uv).length < 1e-5 and (lp.link_loop_next[uvl].uv - o[uvl].uv).length < 1e-5:
                         seen.add(o.face.index)
                         todo.append(o.face)
-        if all(hidden(f) for f in isl):
+        small = 0.1 if all(hidden(f) for f in isl) else (LESS.get(ORDER[isl[0].material_index], 1.0) if ob.name.startswith(("tree", "lamp")) else 1.0)
+        if small < 1.0:
             pts = [lp[uvl] for f in isl for lp in f.loops]
             cen = sum((q.uv for q in pts), Vector((0, 0))) / len(pts)
             for q in pts:
-                q.uv = cen + (q.uv - cen) * 0.1
+                q.uv = cen + (q.uv - cen) * small
     b.to_mesh(me)
     b.free()
 
@@ -1519,7 +1709,7 @@ def bake_set(key, obs):
     for kind, img in imgs.items():
         a = pixels(img)
         if kind == "color":
-            low = 0.72 if key == "city" else 0.45  # 街なみは陰を弱く（屋台の中が暗くなりすぎる）
+            low = 0.72 if key in ("city", "street", "block") else 0.45  # 街なみは陰を弱く（屋台の中が暗くなりすぎる）
             a[..., :3] *= low + (1 - low) * shade
         a = fill_empty(a, mask)
         a[..., 3] = 1.0
@@ -1567,6 +1757,14 @@ def export(ob, key, coverage):
     me.calc_loop_triangles()
     uvs = [tuple(d.uv) for d in me.uv_layers["Bake"].data]
     area = sum(p.area for p in me.polygons)
+    ul = me.uv_layers["Bake"].data
+    big = sorted(me.polygons, key=lambda q: -q.area)[:40]
+    dens = []
+    for q in big:
+        c = [ul[i].uv for i in q.loop_indices]
+        a = abs(sum(c[k].x * c[(k + 1) % len(c)].y - c[(k + 1) % len(c)].x * c[k].y for k in range(len(c)))) / 2
+        dens.append(math.sqrt(a / q.area) * SIZE)
+    density = round(max(dens))
     ob.location = (0, 0, 0)
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
@@ -1574,7 +1772,7 @@ def export(ob, key, coverage):
     ob.scale = (1 / STUD,) * 3
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
     report[ob.name] = {"set": key, "triangles": len(me.loop_triangles), "bounds_studs": [round(v, 3) for v in ob.dimensions], "area_m2": round(area, 2),
-                       "uv_in_0_1": all(-1e-4 <= u <= 1.0001 and -1e-4 <= v <= 1.0001 for u, v in uvs), "atlas_used": round(coverage, 3)}
+                       "uv_in_0_1": all(-1e-4 <= u <= 1.0001 and -1e-4 <= v <= 1.0001 for u, v in uvs), "atlas_used": round(coverage, 3), "px_per_metre": density}
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, ob.name + ".fbx"), use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
                              global_scale=0.01, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", mesh_smooth_type="FACE",
                              use_tspace=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
@@ -1611,9 +1809,13 @@ for o in list(scene.objects):
     o.hide_render = True
 
 
+SHOWN = {}
+
+
 def put(name, loc, rot=0.0):
     if name not in made:
         return
+    SHOWN[name] = SHOWN.get(name, 0) + 1
     o = bpy.data.objects.new("show", made[name].data)
     o.location, o.rotation_euler = loc, (0, 0, rot)
     scene.collection.objects.link(o)
@@ -1687,6 +1889,57 @@ if "office_a" in made and "shop_a" in made:  # 高さのそろった、オリジ
     for yx in (plaza[0] + 1.9, plaza[0] + 5.3, plaza[0] + 8.7):
         put("yatai_a", (yx, front + 2.6, CURB))
 
+if all(k in made for k in ("window_b", "shop_a", "sidewalk_a", "bus_a", "car_a", "lamp_a")):  # 段階 C の通り（約 50 m）
+    SHOWN.clear()
+    oy, cfront = 200.0, LANE + WALK
+    cx = -24.9
+    for part, n, floors, back, col in (("window_b", 6, 6, 0.39, (158, 142, 120)), ("stone_a", 5, 6, 0.39, (196, 186, 168)),
+                                       ("balcony_a", 3, 6, 0.39, (206, 204, 196)), ("office_a", 5, 6, 0.29, (70, 78, 86))):
+        wide = n * W
+        for k in range(n):
+            px = cx + (k + 0.5) * W
+            put("door_a" if k == n // 2 else "shop_a", (px, oy + cfront, CURB))
+            for q in range(floors):
+                put(part, (px, oy + cfront, CURB + GH + q * H))
+            put("parapet_a", (px, oy + cfront, CURB + GH + floors * H))
+        ctop = CURB + GH + floors * H
+        block(cx + 0.002, cx + wide - 0.002, oy + cfront + back, oy + cfront + 9, 0, ctop, col)
+        block(cx + wide * 0.3, cx + wide * 0.7, oy + cfront + 3, oy + cfront + 7, ctop, ctop + 2.0, (150, 148, 142))
+        cx += wide + 0.2
+    for k in range(18):
+        gx = (k - 8.5) * LEN
+        put("sidewalk_a", (gx, oy + LANE + WALK / 2, 0))
+        put("road_a", (gx, oy + LANE / 2, 0))
+        put("road_a", (gx, oy - LANE / 2, 0), math.pi)
+        put("sidewalk_a", (gx, oy - LANE - WALK / 2, 0), math.pi)
+    # 木と街灯は、縁石の側（点字ブロックと通り道の外）に置く
+    curb_y = oy + LANE + 0.75
+    for k in range(8):
+        put("tree_a", (-22.5 + k * 6.4, curb_y, CURB), k * 1.9)
+    for lx in (-19.3, -0.1, 19.1):
+        put("lamp_a", (lx, curb_y, CURB))
+    put("bus_a", (8.0, oy + LANE - 1.85, 0.0))
+    put("car_a", (-12.0, oy + LANE - 1.75, 0.0))
+    put("car_a", (-3.0, oy - LANE + 1.85, 0.0), math.pi)
+    for k, (w0, h0, col) in enumerate(((14, 24, (170, 160, 146)), (11, 22, (148, 156, 162)), (13, 25, (184, 176, 164)), (12, 23, (160, 150, 142)))):
+        x0 = -25.0 + sum((14, 11, 13, 12)[:k])
+        block(x0, x0 + w0 - 0.3, oy - LANE - WALK - 9, oy - LANE - WALK, 0, h0, col)  # 向かい側は簡単な箱
+    total = sum(report[n]["triangles"] * q for n, q in SHOWN.items())
+    print("STREET C", dict(SHOWN), "parts", sum(SHOWN.values()), "triangles", total)
+    json.dump({"parts": dict(SHOWN), "triangles": total}, open(os.path.join(OUT, "street_c.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for (a, b, c0, d0, col) in ((-1, 1, 2, 4, (214, 64, 56)), (-1, -0.04, 0, 2, (38, 52, 92)), (0.04, 1, 0, 2, (38, 52, 92)), (-0.6, 0.6, 4.02, 5.0, (234, 190, 150))):
+        block(-6.6 + a * STUD, -6.6 + b * STUD, oy + 8.5 - 0.5 * STUD, oy + 8.5 + 0.5 * STUD, CURB + c0 * STUD, CURB + d0 * STUD, col)
+
+if "pole_a" in made:  # 街路樹 3 本と電柱 2 本を、人の大きさとくらべる
+    gy = -110.0
+    block(-14, 14, gy - 5, gy + 5, -0.4, 0.0, (150, 146, 138))
+    for k, tx in enumerate((-6.0, 0.0, 6.0)):
+        put("tree_a", (tx, gy, 0.0), k * 2.1)
+    for tx in (-9.0, 9.0):
+        put("pole_a", (tx, gy + 1.0, 0.0))
+    for (a, b, c0, d0, col) in ((-1, 1, 2, 4, (214, 64, 56)), (-1, -0.04, 0, 2, (38, 52, 92)), (0.04, 1, 0, 2, (38, 52, 92)), (-0.6, 0.6, 4.02, 5.0, (234, 190, 150))):
+        block(2.6 + a * STUD, 2.6 + b * STUD, gy - 1.5 - 0.5 * STUD, gy - 1.5 + 0.5 * STUD, c0 * STUD, d0 * STUD, col)
+
 if "shin_bay_a" in made:  # 先頭車と中間車（どちらも 25 m）を、簡単な高架に置く
     sy, top = -75.0, 0.0
     put("shin_nose_a", (15.0, sy, 0.0))
@@ -1754,8 +2007,15 @@ shots = [("preview_street.png", (-9.5, -6.5, 1.7), (1.5, 8.5, 4.6), 66), ("previ
          ("preview_train.png", (29.0, -43.0, 2.2), (12.0, -34.0, 2.0), 50), ("preview_train_side.png", (9.0, -45.5, 2.4), (9.0, -34.0, 2.1), 72),
          ("preview_city.png", (15.0, -13.5, 1.8), (32.0, 9.4, 7.6), 78), ("preview_city_yatai.png", (25.4, 5.4, 1.75), (30.4, 12.0, 1.45), 66),
          ("preview_city_walls.png", (36.5, -7.5, 6.5), (42.0, 9.4, 11.0), 62),
-         ("preview_shin.png", (37.0, -85.5, 2.6), (15.0, -75.0, 1.5), 50), ("preview_shin_side.png", (8.0, -93.0, 2.6), (8.0, -75.0, 1.8), 80)]
+         ("preview_shin.png", (37.0, -85.5, 2.6), (15.0, -75.0, 1.5), 50), ("preview_shin_side.png", (8.0, -93.0, 2.6), (8.0, -75.0, 1.8), 80),
+         ("preview_trees.png", (3.0, -126.0, 2.0), (0.5, -110.0, 3.9), 62), ("preview_trees_close.png", (3.4, -116.2, 1.9), (0.2, -110.0, 3.7), 60),
+         ("preview_streetc.png", (-25.0, 195.2, 1.9), (6.0, 208.5, 7.2), 74), ("preview_streetc_walk.png", (-15.5, 207.4, 1.7), (6.0, 207.0, 2.9), 72),
+         ("preview_streetc_high.png", (-30.0, 194.0, 15.0), (3.0, 207.0, 6.0), 66)]
 for fn, loc, look, fov in shots:
+    if "streetc" in fn and not os.path.exists(os.path.join(OUT, "street_c.json")):
+        continue
+    if "trees" in fn and "pole_a" not in made:
+        continue
     if "shin" in fn and "shin_bay_a" not in made:
         continue
     if "city" in fn and not ("office_a" in made and "shop_a" in made):
@@ -1764,7 +2024,7 @@ for fn, loc, look, fov in shots:
         continue
     if "bus" in fn and "bus_a" not in made:
         continue
-    if ONLY and not (("shin" in fn and "shin" in ONLY) or ("city" in fn and "city" in ONLY) or ("train" in fn and "train" in ONLY) or ("bus" in fn and "bus" in ONLY) or ("car" in fn and "car" in ONLY) or ("shop" in fn and "shop" in ONLY)):
+    if ONLY and not (("streetc" in fn and "block" in ONLY) or ("trees" in fn and "street" in ONLY) or ("shin" in fn and "shin" in ONLY) or ("city" in fn and "city" in ONLY) or ("train" in fn and "train" in ONLY) or ("bus" in fn and "bus" in ONLY) or ("car" in fn and "car" in ONLY) or ("shop" in fn and "shop" in ONLY)):
         continue
     cam.angle = math.radians(fov)
     co.location = loc
