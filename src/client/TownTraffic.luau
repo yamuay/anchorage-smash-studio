@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Town13Layout = require(Shared.Town13Layout)
 
 local ClientState = require(script.Parent.ClientState)
 
@@ -540,7 +541,9 @@ function TownTraffic.init()
 		return
 	end
 	local ok, layout = pcall(function()
-		return require(Shared:WaitForChild("TownTrafficLayout", 10))
+		-- TOWN-022: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、新しい街の道すじ。false なら今の街のまま（サーバーと同じ決まり）
+		local name = if Town13Layout.ENABLED == true then "Town13TrafficLayout" else "TownTrafficLayout"
+		return require(Shared:WaitForChild(name, 10))
 	end)
 	if not ok or type(layout) ~= "table" then
 		warn("[TownTraffic] TownTrafficLayout を読めない。乗り物は出さない")
