@@ -38,7 +38,10 @@ MAX_BUILDINGS = 320  # 1 けん 1 メッシュなので、スマホの重さを�
 UNBREAKABLE_LANDMARKS = {"pagoda", "ukimido"}
 FORBIDDEN_WORDS = ["神社", "寺", "鳥居", "社殿", "楼門", "本殿", "五重", "浮見堂", "山", "橋", "高架", "アーケード", "舁き山", "shrine", "temple", "torii", "pagoda", "bridge"]
 # TOWN-020・021 の一覧（マージされたら、ファイルと読み方をここに足す。例: ("src/shared/Town13HakataSmash.json", "buildings")）
-PARTNER_LISTS = []
+PARTNER_LISTS = [
+    ("assets/meshes/town13/town13_dazaifu_kit.json", "breakables"),  # TOWN-020 太宰府（PR #176・dh01〜12・dzmuseum）
+    ("assets/meshes/town13/town13_ohori_kit.json", "breakables"),  # TOWN-020 大濠（PR #176・oh01〜16・ohboat）
+]
 
 ID_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
