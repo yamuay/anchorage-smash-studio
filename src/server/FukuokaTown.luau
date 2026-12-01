@@ -186,8 +186,8 @@ local function openGymDoor(root)
 		return false
 	end
 	local half = door.Size.X / 2
-	local hinge = door.CFrame * CFrame.new(half, 0, 0) -- 東のふち（サッシの縦材）
-	door.CFrame = hinge * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(-half, 0, 0)
+	local hinge = door.CFrame * CFrame.new(-half, 0, 0) -- GYM-105: 西のふち（A-23 の扉の弧。ジムの中＝南へ開く）
+	door.CFrame = hinge * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(half, 0, 0)
 	door.CanCollide = false
 	door.Name = "GlassDoor_Open"
 	return true

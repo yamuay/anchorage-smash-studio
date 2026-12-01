@@ -195,9 +195,9 @@ local function buildOuterWalls(ctx, root)
 	local bb = rgb(COLORS.baseboard)
 	box(ctx, f, "Baseboard_west", 0.50, 0.52, 0, H.baseboard, 0.82, 10.25, bb, Enum.Material.Wood, false)
 	box(ctx, f, "Baseboard_eastLower", 10.77, 10.79, 0, H.baseboard, 7.60, 10.25, bb, Enum.Material.Wood, false)
-	-- 柱（0.6m 角）
+	-- 柱（0.5m 角）
 	for i, col in ipairs(GymPlan.COLUMNS) do
-		local column = box(ctx, f, "Column_" .. i, col[1] - 0.3, col[1] + 0.3, 0, H.gym, col[2] - 0.3, col[2] + 0.3, rgb(COLORS.concrete), Enum.Material.Concrete, true)
+		local column = box(ctx, f, "Column_" .. i, col[1] - 0.25, col[1] + 0.25, 0, H.gym, col[2] - 0.25, col[2] + 0.25, rgb(COLORS.concrete), Enum.Material.Concrete, true)
 		column.MaterialVariant = M.columnVariant -- 打ち放しのコンクリート（AST-MAT-001 の PBR。place に無ければ素の Concrete）
 	end
 end
@@ -259,8 +259,8 @@ local function buildPartitions(ctx, root)
 	local f = folder(root, "Partitions")
 	local wallColor = rgb(COLORS.wall)
 	local doorTop = H.interiorDoor
-	local t = T.partition / 2
 	for _, p in ipairs(GymPlan.PARTITIONS) do
+		local t = (p.thickness or T.partition) / 2
 		local top = H[p.height]
 		local function seg(a, b, h0, h1, label)
 			if b - a < 0.001 then
