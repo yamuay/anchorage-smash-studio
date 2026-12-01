@@ -339,6 +339,44 @@ local function buildMatEdge(folder, props)
 	}) do
 		deco(folder, "MatEdge_" .. i, e[1], CFrame.new(center.X + e[2], y, center.Z + e[3]), rgb(E.color), Enum.Material.Fabric)
 	end
+	-- 北と南の帯の両はしの黄色（帯の上に、ほんの少し重ねる）
+	local a = E.accentLength / MPS
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			deco(folder, "MatAccent", Vector3.new(a, 0.03, w), CFrame.new(center.X + sx * (size.X - a) / 2, y + 0.01, center.Z + sz * oz), rgb(E.accent), Enum.Material.Fabric)
+		end
+	end
+end
+
+-- GYM-105: 受付まわりのいす・丸い照明・緑の壁（写真。見た目だけ・光源は足さない）
+local function buildReception(ctx, folder)
+	local R = D.reception
+	local white, steel = Color3.fromRGB(240, 238, 232), Color3.fromRGB(190, 194, 198)
+	local function round(name, height, dia, pos, color, material)
+		return deco(folder, name, Vector3.new(height, dia, dia) / MPS, upright(pos), color, material, Enum.PartType.Cylinder)
+	end
+	for i, x in ipairs(R.stools.xs) do
+		local s = R.stools
+		round("Stool_Base_" .. i, 0.03, 0.4, ctx.pos(x, 0.015, s.y), white)
+		round("Stool_Pole_" .. i, s.h - 0.05, 0.05, ctx.pos(x, s.h / 2, s.y), steel, Enum.Material.Metal)
+		round("Stool_Seat_" .. i, 0.08, 0.38, ctx.pos(x, s.h, s.y), white)
+	end
+	for i, x in ipairs(R.globes.xs) do
+		local g = R.globes
+		local bottom = g.h + g.size / 2
+		round("Globe_Cord_" .. i, H.gym - bottom, 0.015, ctx.pos(x, (H.gym + bottom) / 2, g.y), Color3.fromRGB(60, 60, 64))
+		local d = g.size / MPS
+		deco(folder, "Globe_" .. i, Vector3.new(d, d, d), CFrame.new(ctx.pos(x, g.h, g.y)), Color3.fromRGB(255, 244, 220), Enum.Material.Neon, Enum.PartType.Ball)
+	end
+	local w = R.greenWall
+	local width, height = w.x1 - w.x0, w.h1 - w.h0
+	deco(folder, "GreenWall", Vector3.new(width, height, 0.05) / MPS, CFrame.new(ctx.pos((w.x0 + w.x1) / 2, (w.h0 + w.h1) / 2, w.y - 0.025)), Color3.fromRGB(58, 104, 62), Enum.Material.Fabric)
+	for i = 0, 9 do
+		local col, row = i % 5, math.floor(i / 5)
+		local d = (0.24 + (i % 3) * 0.03) / MPS
+		local pos = ctx.pos(w.x0 + width * (col + 0.5) / 5, w.h0 + height * (row + 0.5) / 2, w.y - 0.05)
+		deco(folder, "GreenWall_Leaf_" .. i, Vector3.new(d, d, d * 0.6), CFrame.new(pos), Color3.fromRGB(66 + (i % 3) * 14, 124 + (i % 2) * 16, 70), Enum.Material.Fabric)
+	end
 end
 
 -- parent: SmashWorld・props: GymProps.build の戻り値（無くてもよい）。戻り値: GymDecor の Folder
@@ -362,6 +400,7 @@ function GymDecor.build(parent, props)
 	buildUpperBand(ctx, folder)
 	buildDoors(ctx, folder)
 	buildFixtures(ctx, folder)
+	buildReception(ctx, folder)
 	if props then
 		buildMatEdge(folder, props)
 		buildRackGear(ctx, folder)
