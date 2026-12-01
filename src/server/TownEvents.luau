@@ -6,6 +6,9 @@
 -- 座標は街の座標（TownKit）。E.spot = { x, z }（行事の場所のまん中）。看板は場所の前（z + 4.7）に立てる。
 -- TOWN-021: Town13Layout.ENABLED = true（1/13 の新しい街）のときだけ、場所を src/shared/Town13Events.luau の表で上書きする
 --   （期間・文・形・数の上限は Config のまま）。false のときは今と同じ（Config の場所・今の街のメッシュの山笠）。
+-- TOWN-028: 新しい街で、ReplicatedStorage.Assets.Town13 に飾り山（t13h_kazariyama）と舁き山（t13h_kakiyama・t13h_kakiyama_Paint）の
+--   メッシュ（assets/blender/town13_yamakasa_kit.py）があれば、見た目はメッシュ（正面 = 西・神社と同じ向き）。当たりの箱・場所・看板は変えない。
+--   無いときは今までどおりコードの部品。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -61,11 +64,58 @@ local function carryBase(K, parent, name, cx, cz, half, poleLen, count)
 	K.box(parent, name .. "_Base", cx - half, cx + half, 1.0, 1.6, cz - half, cz + half, WOOD, V)
 end
 
+-- TOWN-028: 新しい街の山笠のメッシュ（Assets.Town13 の MeshPart・基準点 = 足もとのまん中）。スイッチが false か、無ければ nil
+local function town13Mesh(name: string): BasePart?
+	if Town13Layout.ENABLED ~= true then
+		return nil
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local kits = assets and assets:FindFirstChild("Town13")
+	local m = kits and kits:FindFirstChild(name)
+	if m and m:IsA("BasePart") then
+		return m
+	end
+	return nil
+end
+
+-- メッシュを街の座標 (cx, cz) に置く（turn = 度。90 = 正面が西）。scale で大きさをかえる。color があれば画像なしの色の所（_Paint）
+local function placeTown13(K, parent, src: BasePart, name: string, cx: number, cz: number, turn: number, scale: number, color: Color3?)
+	local p = src:Clone()
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	if scale ~= 1 then
+		local offset = p.PivotOffset
+		p.Size *= scale
+		p.PivotOffset = offset.Rotation + offset.Position * scale
+	end
+	if color then
+		for _, c in ipairs(p:GetChildren()) do
+			if c:IsA("SurfaceAppearance") then
+				c:Destroy()
+			end
+		end
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = color
+		p.Transparency = 0
+	end
+	p:PivotTo(CFrame.new(K.w(cx, 0, cz)) * CFrame.Angles(0, math.rad(turn), 0))
+	p.Parent = parent
+	return p
+end
+
 -- 飾り山（かざりやま）: 高い山。段ごとに色を変え、雲と波（白と水色の玉）・松（緑の玉）・金の玉で飾る
 local function kazariyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kazariyama", cx, cz, 2.7, 15)
 	if meshed then
 		return -- 見た目は Blender のメッシュ（Landmark）にある。当たりだけ
+	end
+	local kit = town13Mesh("t13h_kazariyama")
+	if kit then
+		placeTown13(K, parent, kit, "Kazariyama_Mesh", cx, cz, 90, 1) -- 5.2 × 5.4・高さ 14.2（当たりの箱 5.4 × 5.4 × 15 の中）
+		return
 	end
 	for _, sx in ipairs({ -2.1, 2.1 }) do
 		for _, sz in ipairs({ -2.1, 2.1 }) do
@@ -97,6 +147,16 @@ end
 local function kakiyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kakiyama", cx, cz, 1.7, 5.4)
 	if meshed then
+		return
+	end
+	local kit = town13Mesh("t13h_kakiyama")
+	if kit then
+		-- 走る舁き山と同じメッシュを 1.15 倍（高さ 約 5.3）。舁き棒の先は、今の部品の丸太（7.5）と同じく当たりの外へ少し出る（見た目だけ）
+		placeTown13(K, parent, kit, "Kakiyama_Mesh", cx, cz, 90, 1.15)
+		local paint = town13Mesh("t13h_kakiyama_Paint")
+		if paint then
+			placeTown13(K, parent, paint, "Kakiyama_Paint", cx, cz, 90, 1.15, RED)
+		end
 		return
 	end
 	carryBase(K, parent, "Kakiyama", cx, cz, 1.6, 7.5, 6)

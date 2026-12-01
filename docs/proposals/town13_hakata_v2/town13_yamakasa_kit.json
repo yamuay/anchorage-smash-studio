@@ -1,0 +1,74 @@
+{
+ "t13h_kazariyama": {
+  "set": "hakata",
+  "triangles": 2124,
+  "min_studs": [
+   -2.64,
+   -2.68,
+   0.0
+  ],
+  "max_studs": [
+   2.575,
+   2.68,
+   14.15
+  ],
+  "bounds_studs": [
+   5.215,
+   5.36,
+   14.15
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_kakiyama": {
+  "set": "hakata",
+  "triangles": 762,
+  "min_studs": [
+   -1.07,
+   -1.9,
+   1.14
+  ],
+  "max_studs": [
+   1.07,
+   1.9,
+   4.621
+  ],
+  "bounds_studs": [
+   2.14,
+   3.8,
+   3.481
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_kakiyama_Paint": {
+  "set": null,
+  "triangles": 24,
+  "min_studs": [
+   -0.6,
+   -0.33,
+   1.55
+  ],
+  "max_studs": [
+   0.6,
+   0.43,
+   1.85
+  ],
+  "bounds_studs": [
+   1.2,
+   0.76,
+   0.3
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ }
+}
