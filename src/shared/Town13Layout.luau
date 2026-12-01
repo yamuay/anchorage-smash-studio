@@ -8,6 +8,8 @@
 --   ずらす数: 試作の X が -24 より小さい物は -WEST_SHIFT（高架の通り道を空ける）・30 より大きい物は +EAST_SHIFT（那珂川を通す）・ほかは 0。
 --   例外: 港のタワーと魚市場は、ジムの近くの港（LOTS.harbor）へ移す。
 --
+-- ランドマークと間のビルの場所は src/shared/Town13Town.json（scripts/gen-town13-town.py が作り、重ならないことも確かめる）。
+--
 -- 決まり: このファイルと LOTS の数字は、TOWN-019 のスレッドだけが直す。ほかのスレッドは、自分の区画の中だけに物を置く。
 --   数字を変えたいときは、自分で直さずに TOWN-019 のスレッドに知らせる。
 local Town13Layout = {}
@@ -15,7 +17,7 @@ local Town13Layout = {}
 export type Rect = { x0: number, x1: number, z0: number, z1: number }
 
 Town13Layout.CENTER_Z = 115 -- 大通りのまん中（街の z）
-Town13Layout.WEST_SHIFT = 8
+Town13Layout.WEST_SHIFT = 8.5
 Town13Layout.EAST_SHIFT = 18
 Town13Layout.AVENUE = 12 -- 大通りの、ビルの面から面まで
 
@@ -35,13 +37,24 @@ Town13Layout.LOTS = {
 	homan = { owner = "TOWN-020", rect = { x0 = 42, x1 = 160, z0 = 164, z1 = 284 } }, -- 宝満山（中心 x 100・z 224）
 	ohori = { owner = "TOWN-020", rect = { x0 = 192, x1 = 280, z0 = 56, z1 = 150 } }, -- 大濠の池
 	jr = { owner = "TOWN-022", rect = { x0 = -178, x1 = -84, z0 = 60, z1 = 72 } }, -- 博多駅のうしろの JR ふう・新幹線ふう
-	tenjinRail = { owner = "TOWN-022", rect = { x0 = 23.7, x1 = 29.7, z0 = 34, z1 = 160 } }, -- 天神の高架（大通りの上も通る）
+	tenjinRail = { owner = "TOWN-022", rect = { x0 = 23.8, x1 = 30.2, z0 = 34, z1 = 160 } }, -- 天神の高架（大通りの上も通る）
 	airport = { owner = "TOWN-022", rect = { x0 = -175, x1 = -72, z0 = 150, z1 = 212 } }, -- 滑走路とさく（今の街の場所 x -171〜-76・z 184〜206 は、この中に入る）
 } :: { [string]: { owner: string, rect: Rect } }
+
+-- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
+Town13Layout.WATER = {
+	river = { x0 = -43.5, x1 = -31.5, z0 = 0, z1 = 160 },
+	ohori = { x0 = 198, x1 = 270, z0 = 75, z1 = 131 },
+	dazaifu = { x0 = 4, x1 = 36, z0 = 196, z1 = 212 },
+} :: { [string]: Rect }
+
+-- 那珂川の橋（z のまん中・はば）。上の面は地面と同じ高さ 0
+Town13Layout.BRIDGES = { { z = 26, w = 8 }, { z = 115, w = 14 }, { z = 149, w = 8 } } :: { { z: number, w: number } }
 
 -- 今の街と同じ形で置きなおすときに使うずれ（今の街の座標に足す）
 Town13Layout.MOVE = {
 	dazaifu = { x = 0, z = 24 }, -- 太宰府と宝満山（今の z 150〜244 → 174〜268・宝満山の中心 z 200 → 224）
+	ohori = { x = 102, z = 3 }, -- 大濠の池（今の池 x 96〜168・z 72〜128 → x 198〜270・z 75〜131）
 } :: { [string]: { x: number, z: number } }
 
 -- 新しい街で遊ぶか。作っているあいだは false（今の街のまま）。全部の再現と確認が終わったら true にして、最後に古い街を消す
