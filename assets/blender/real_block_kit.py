@@ -22,7 +22,7 @@ from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(ARGS[0])
-SIZE = int(ARGS[1]) if len(ARGS) > 1 else 1024
+SIZE = int(ARGS[1]) if len(ARGS) > 1 else 1024  # 0 = 形だけを調べて終わる（焼かない）
 ONLY = set(ARGS[2].split(",")) if len(ARGS) > 2 else None
 os.makedirs(OUT, exist_ok=True)
 STUD = 0.28
@@ -363,6 +363,181 @@ def cabin_fn(c):
     return dict(base=col, rough=0.06)
 
 
+# ---- オリジナルの路線バス（会社のロゴ・車体の模様は写さない。模様は自作の波） ----
+BL, BW, BH = 10.5, 2.49, 2.86  # 長さ・はば・屋根の高さ（m）。屋根の上の箱をふくむ高さは 3.0
+BUS_AXLES = (3.12, -2.18)
+BUS_DOORS = ((3.82, 4.82), (-0.45, 0.95))  # 歩道の側（+Y = 左）の前と中の扉
+
+
+def bus_fn(c):
+    ay = c.y.abs()
+    side, front, rear = ay.gt(1.15), c.x.gt(BL / 2 - 0.30), c.x.lt(-BL / 2 + 0.22)
+    left = c.y.gt(1.15)
+    col = c.mix(c.z * 0.0, (242, 242, 238), (242, 242, 238))
+
+    def put(mask, colour):
+        nonlocal col
+        col = c.mix(mask.clamp(), col, colour)
+
+    # 自作の波: 白い車体に赤い波 2 本（色だけオーナーの指定・2026-12-01。実在の会社の帯の形は写さない）
+    wave = (c.x * 0.95).sin() * 0.16 + (c.x * 1.9 + 0.8).sin() * 0.05
+    edge = c.z - wave
+    put(edge.band(0.74, 0.95), (198, 30, 46))
+    put(edge.band(0.99, 1.04), (198, 30, 46))
+
+    put(c.z.lt(0.36), (38, 38, 42))
+    glass = c.z * 0.0
+    # 横の窓（黒いわくでつながって見える帯と、1 枚ずつのガラス）
+    body_x = c.x.band(-4.75, 4.90)
+    put(side * body_x * c.z.band(1.22, 2.38), (16, 17, 19))
+    pane = (c.x * (1 / 1.42) + 0.12).frac().band(0.035, 0.965)
+    gl = side * body_x * pane * c.z.band(1.27, 2.33)
+    glass = glass + gl
+    up = ((c.z - 1.25) * 0.9).clamp()
+    inside = c.mix(up, (42, 50, 54), (84, 98, 104))
+    col = c.mix(gl.clamp(), col, inside)
+    seat = (c.x * (1 / 0.78)).frac() - 0.5  # 座席の背もたれと、上の手すり
+    put(gl * c.x.lt(3.2) * seat.abs().lt(0.20) * c.z.lt(1.66), (40, 92, 98))
+    put(gl * c.z.band(2.14, 2.165), (206, 176, 84))
+    put(gl * c.z.band(1.90, 1.915), (22, 24, 26))  # 上だけ開く窓のさん
+    # 扉（左だけ）: ガラスが下まである 2 枚の扉
+    for a, b in BUS_DOORS:
+        mid = (a + b) / 2
+        put(left * c.x.band(a, b) * c.z.band(0.36, 2.36), (28, 29, 32))
+        g = left * (c.x.band(a + 0.07, mid - 0.04) + c.x.band(mid + 0.04, b - 0.07)) * c.z.band(0.50, 2.28)
+        glass = glass + g
+        col = c.mix(g.clamp(), col, c.mix(((c.z - 0.5) * 0.55).clamp(), (34, 38, 42), (78, 90, 96)))
+        put(left * (c.x - mid).abs().band(0.055, 0.080) * c.z.band(0.95, 1.65), (226, 186, 70))
+    # 前: 大きなガラス・上の表示（字なし・自作の波）・ライト・ワイパー
+    put(front * ay.lt(1.16) * c.z.band(1.06, 2.74), (16, 17, 19))
+    ws = front * ay.lt(1.10) * c.z.band(1.12, 2.30)
+    glass = glass + ws
+    col = c.mix(ws.clamp(), col, c.mix(((c.z - 1.1) * 0.85).clamp(), (30, 35, 39), (92, 108, 116)))
+    put(ws * (c.y + 0.62).abs().lt(0.20) * c.z.band(1.42, 1.86), (36, 60, 66))  # 運転席の背もたれ（右ハンドル = -Y）
+    wy, wz = c.y + 0.62, c.z - 1.32
+    rr = (wy * wy + wz * wz * 2.2).op("SQRT")
+    put(ws * rr.band(0.215, 0.245), (8, 8, 9))
+    for oy in (-0.95, 0.10):
+        put(ws * (c.z - 1.14 - (c.y - oy) * 0.12).abs().lt(0.010) * c.y.band(oy, oy + 0.85), (6, 6, 7))
+    disp = front * ay.lt(0.82) * c.z.band(2.40, 2.68)
+    put(disp, (24, 22, 20))
+    put(disp * ay.lt(0.62) * (c.z - 2.54 - (c.y * 9.0).sin() * 0.05).abs().lt(0.016), (250, 164, 60))
+    put(front * ay.band(0.66, 1.14) * c.z.band(0.60, 0.86), (30, 31, 34))
+    for oy, rad in ((0.80, 0.0090), (1.01, 0.0065)):
+        q = (ay - oy) * (ay - oy) + (c.z - 0.73) * (c.z - 0.73)
+        put(front * q.lt(rad * 1.25), (150, 156, 162))
+        put(front * q.lt(rad * 0.8), (238, 243, 247))
+    put(front * ay.band(0.66, 1.14) * c.z.band(0.545, 0.59), (232, 140, 44))
+    put(front * ay.lt(0.17) * c.z.band(0.46, 0.57), (232, 232, 226))  # ナンバーの板（字なし）
+    # 後ろ: 窓・たてのランプ・エンジンのふた
+    rg = rear * ay.lt(0.92) * c.z.band(1.62, 2.32)
+    put(rear * ay.lt(0.98) * c.z.band(1.56, 2.38), (16, 17, 19))
+    glass = glass + rg
+    put(rg, (40, 48, 53))
+    put(rear * ay.band(0.98, 1.14) * c.z.band(0.70, 1.00), (200, 24, 28))
+    put(rear * ay.band(0.98, 1.14) * c.z.band(1.02, 1.14), (232, 140, 44))
+    put(rear * ay.band(0.98, 1.14) * c.z.band(0.58, 0.68), (226, 228, 226))
+    vent = rear * ay.lt(0.80) * c.z.band(0.95, 1.34)
+    put(vent * (c.z * 22.0).frac().gt(0.5), (60, 56, 48))
+    put(rear * ay.lt(0.17) * c.z.band(0.62, 0.73), (232, 232, 226))
+    # パネルの線
+    line = side * c.z.band(0.36, 1.22) * ((c.x * (1 / 1.42) + 0.12).frac() - 0.5).abs().gt(0.496)
+    put(line + side * (c.z - 2.50).abs().lt(0.006), (150, 150, 148))
+    return dict(base=col, rough=glass.clamp() * -0.27 + 0.34)
+
+
+# ---- オリジナルの通勤電車（会社のロゴ・車体の模様・先頭の形は写さない。模様は自作の山なみ） ----
+TW, TZ0, TZ1 = 2.78, 0.95, 3.62  # 車体のはば・下・屋根（m）。レールの上 = 0
+TBAY, TCAB = 6.0, 1.5  # 扉 1 つ分の長さ・運転室。1 両 = 運転室 1.5 + 6.0 × 3 = 19.5 m
+IVORY, VIOLET, GOLD = (236, 230, 214), (88, 60, 116), (226, 168, 64)
+
+
+def train_paint(c, put):
+    """すその紫と、金色の山なみの線（6 m ごとにつながる）"""
+    k = 2 * math.pi / TBAY
+    hill = (c.x * k).cos() * 0.10 + (c.x * (2 * k) + 0.9).sin() * 0.05 + (c.x * (3 * k) + 2.0).sin() * 0.03
+    e = c.z - hill
+    put(e.lt(1.62), VIOLET)
+    put(e.band(1.64, 1.70), GOLD)
+    put(c.z.band(3.18, 3.24), VIOLET)
+
+
+def train_fn(c):
+    ay = c.y.abs()
+    side = ay.gt(TW / 2 - 0.12)
+    col = c.mix(c.z * 0.0, IVORY, IVORY)
+
+    def put(mask, colour):
+        nonlocal col
+        col = c.mix(mask.clamp(), col, colour)
+
+    train_paint(c, put)
+    ax = c.x.abs()
+    # 横の窓（扉の両がわ）
+    put(side * ax.band(0.98, 2.74) * c.z.band(1.92, 2.98), (18, 19, 21))
+    gl = side * (ax.band(1.03, 1.83) + ax.band(1.88, 2.69)) * c.z.band(1.97, 2.93)
+    glass = gl
+    col = c.mix(gl.clamp(), col, c.mix(((c.z - 1.95) * 1.0).clamp(), (46, 54, 58), (96, 110, 116)))
+    put(gl * c.z.lt(2.16), (128, 52, 62))  # 長いすの背もたれ
+    put(gl * c.z.band(2.80, 2.82), (190, 192, 196))  # つり革の棒
+    strap = (ax * (1 / 0.22)).frac() - 0.5
+    sr = (strap * 0.22) * (strap * 0.22) + (c.z - 2.66) * (c.z - 2.66)
+    put(gl * sr.band(0.0010, 0.0022), (232, 226, 208))
+    put(gl * strap.abs().lt(0.05) * c.z.band(2.70, 2.80), (190, 186, 172))
+    # 両開きの扉
+    door = side * ax.lt(0.68) * c.z.band(1.08, 3.02)
+    put(side * ax.lt(0.72) * c.z.band(1.06, 3.06), (40, 40, 44))
+    put(door, (186, 188, 192))
+    put(door * ax.lt(0.012), (30, 30, 32))
+    dg = door * ax.band(0.10, 0.56) * c.z.band(1.95, 2.88)
+    put(door * ax.band(0.08, 0.58) * c.z.band(1.93, 2.90), (26, 27, 30))
+    glass = glass + dg
+    col = c.mix(dg.clamp(), col, c.mix(((c.z - 1.95) * 1.0).clamp(), (46, 54, 58), (96, 110, 116)))
+    put(door * c.z.band(1.08, 1.13), (214, 176, 64))
+    put(side * ax.band(2.985, 3.01), (150, 144, 130))  # 板のつなぎ目
+    return dict(base=col, rough=glass.clamp() * -0.28 + 0.36)
+
+
+def train_cab_fn(c):
+    """運転室。x = 0 が客室の側、x = TCAB が前"""
+    ay = c.y.abs()
+    side, front = ay.gt(TW / 2 - 0.12) * c.x.lt(1.12), c.x.gt(1.18)
+    col = c.mix(c.z * 0.0, IVORY, IVORY)
+
+    def put(mask, colour):
+        nonlocal col
+        col = c.mix(mask.clamp(), col, colour)
+
+    # 客室の模様とつながる高さ（x = 3 の所）から始める
+    k = 2 * math.pi / TBAY
+    h0 = math.cos(3 * k) * 0.10 + math.sin(6 * k + 0.9) * 0.05 + math.sin(9 * k + 2.0) * 0.03
+    e = c.z - h0 - c.x * 0.10
+    put(e.lt(1.62), VIOLET)
+    put(e.band(1.64, 1.70), GOLD)
+    put(c.z.band(3.18, 3.24), VIOLET)
+    # 乗務員の扉
+    put(side * c.x.band(0.28, 0.94) * c.z.band(1.08, 2.98), (64, 58, 66))
+    put(side * c.x.band(0.30, 0.92) * c.z.band(1.10, 2.96), IVORY)
+    sg = side * c.x.band(0.40, 0.82) * c.z.band(1.98, 2.82)
+    put(side * c.x.band(0.37, 0.85) * c.z.band(1.95, 2.85), (20, 21, 23))
+    put(side * c.x.band(0.22, 0.25) * c.z.band(1.30, 2.40), (200, 202, 206))
+    # 前: 1 枚のように見える黒い面・左右の窓・まん中の細い柱
+    put(front * ay.lt(1.24) * c.z.band(1.92, 3.40), (15, 16, 18))
+    fg = front * (ay.band(0.05, 1.16)) * c.z.band(2.00, 2.98)
+    glass = (sg + fg).clamp()
+    col = c.mix(glass, col, c.mix(((c.z - 1.95) * 0.95).clamp(), (34, 40, 44), (94, 110, 118)))
+    put(fg * (c.y - 0.60).abs().lt(0.19) * c.z.lt(2.50), (34, 36, 40))  # 運転席（左がわ = +Y）
+    for oy in (-0.98, 0.20):
+        put(fg * (c.z - 2.03 - (c.y - oy) * 0.30).abs().lt(0.010) * c.y.band(oy, oy + 0.62), (6, 6, 7))
+    put(front * ay.lt(0.58) * c.z.band(3.06, 3.32), (28, 24, 22))
+    put(front * ay.lt(0.46) * (c.z - 3.19 - (c.y * 12.0).cos() * 0.045).abs().lt(0.016), (250, 170, 66))
+    # 横長のライト（白）と、その外がわの赤
+    put(front * ay.band(0.46, 1.06) * c.z.band(1.70, 1.86), (18, 18, 20))
+    put(front * ay.band(0.50, 0.82) * c.z.band(1.735, 1.825), (240, 245, 248))
+    put(front * ay.band(0.86, 1.02) * c.z.band(1.735, 1.825), (206, 26, 30))
+    return dict(base=col, rough=glass * -0.28 + 0.36)
+
+
 mat("tile", tile_fn)
 plain("concrete", (164, 160, 152), 0.88, noise=0.22, scale=5)
 plain("alu", (84, 84, 87), 0.38, 0.85)
@@ -377,6 +552,12 @@ mat("road", road_fn)
 mat("curb", curb_fn)
 mat("body", body_fn)
 mat("cabin", cabin_fn)
+mat("bus", bus_fn)
+mat("train", train_fn)
+mat("train_cab", train_cab_fn)
+plain("frame", (62, 62, 66), 0.7, noise=0.2, scale=8)
+plain("rail_roof", (150, 148, 146), 0.75, noise=0.12, scale=4)
+plain("roof", (232, 232, 228), 0.6)
 plain("paint", PAINT, 0.2)
 plain("rubber", (26, 26, 27), 0.85)
 plain("alloy", (206, 208, 212), 0.35, 0.25)
@@ -391,9 +572,21 @@ class Mesh:
         self.bm = bmesh.new()
         self.metres = self.bm.loops.layers.uv.new("Metres")
         self.bm.loops.layers.uv.new("Bake")
+        self.cache = {}
 
-    def face(self, pts, m, shift=0.0):
-        f = self.bm.faces.new([self.bm.verts.new(p) for p in pts])
+    def new(self):
+        """次の立体を始める（前の立体とは点を共有しない）"""
+        self.cache = {}
+
+    def vert(self, p):
+        key = tuple(round(v, 5) for v in p)
+        if key not in self.cache:
+            self.cache[key] = self.bm.verts.new(p)
+        return self.cache[key]
+
+    def face(self, pts, m):
+        """同じ立体の面は点を共有する。共有しないと面の向きを決められず、裏返る（Roblox では裏の面が見えない）"""
+        f = self.bm.faces.new([self.vert(p) for p in pts])
         f.material_index = ORDER.index(m)
         f.normal_update()
         n = f.normal
@@ -403,12 +596,14 @@ class Mesh:
         return f
 
     def box(self, x0, x1, y0, y1, z0, z1, m, top=None):
+        self.new()
         p = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         for k, q in enumerate(((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0))):
             self.face([p[i] for i in q], top if (top and k == 4) else m)
 
     def cyl(self, x, z, y0, y1, r, m, seg=20, r1=None):
         """Y の向きの円柱（両はしを閉じる）"""
+        self.new()
         r1 = r if r1 is None else r1
         a = [2 * math.pi * k / seg for k in range(seg)]
         p0 = [(x + math.cos(t) * r, y0, z + math.sin(t) * r) for t in a]
@@ -421,6 +616,7 @@ class Mesh:
 
     def recess(self, hgt, depth, rect, rim, wall, inner, pane, backing="concrete"):
         """1 か所をくぼませた、閉じた壁"""
+        self.new()
         wx, z0, z1 = rect
         X = W / 2
         xs, zs = (-X, -wx, wx, X), (0.0, z0, z1, hgt)
@@ -600,6 +796,7 @@ def make_car():
             for k in range(5):  # 5 本のスポーク（箱を回した形）
                 t = 2 * math.pi * k / 5 + 0.3
                 cx, cz, ux, uz = sx, 0.30, math.cos(t), math.sin(t)
+                p.new()
                 q = []
                 for (l, wd) in ((0.02, -0.036), (0.20, -0.022), (0.20, 0.022), (0.02, 0.036)):
                     q.append((cx + ux * l - uz * wd, cz + uz * l + ux * wd))
@@ -647,7 +844,193 @@ def make_car():
     return [parts]
 
 
+def make_bus():
+    """長さ 10.5・はば 2.49・高さ 3.0 m のオリジナルの路線バス。前が +X・扉は +Y（左）"""
+    def ring(x, inset, drop):
+        """角の丸い断面"""
+        hw, z0, z1, rb, rt = BW / 2 - inset, 0.28 + drop * 0.35, BH - drop, 0.07, 0.20
+        pts = []
+        for cy, cz, rad, a0 in ((hw - rb, z0 + rb, rb, -90), (hw - rt, z1 - rt, rt, 0), (-hw + rt, z1 - rt, rt, 90), (-hw + rb, z0 + rb, rb, 180)):
+            for k in range(5):
+                t = math.radians(a0 + 90 * k / 4)
+                pts.append((x, cy + math.cos(t) * rad, cz + math.sin(t) * rad))
+        return pts
+
+    e = BL / 2
+    prof = ((-e, 0.12, 0.12), (-e + 0.03, 0.06, 0.06), (-e + 0.12, 0.015, 0.015), (-e + 0.28, 0, 0), (-2.0, 0, 0), (0.6, 0, 0), (3.0, 0, 0),
+            (e - 0.40, 0, 0), (e - 0.18, 0.02, 0.03), (e - 0.05, 0.08, 0.09), (e, 0.16, 0.18))
+    rings = [ring(*q) for q in prof]
+    b = Mesh("bus_body")
+    n = len(rings[0])
+    for i in range(len(rings) - 1):
+        for k in range(n):
+            j = (k + 1) % n
+            q = [rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]]
+            b.face(q, "roof" if min(v[2] for v in q) > BH - 0.10 else "bus")
+    b.face(list(reversed(rings[0])), "bus")
+    b.face(rings[-1], "bus")
+    bmesh.ops.remove_doubles(b.bm, verts=b.bm.verts, dist=1e-5)
+    body = b.done()
+    cut = Mesh("cut")
+    for ax in BUS_AXLES:
+        for y0, y1 in ((0.80, 1.5), (-1.5, -0.80)):
+            cut.cyl(ax, 0.48, y0, y1, 0.56, "dark", 28)
+    bmesh.ops.remove_doubles(cut.bm, verts=cut.bm.verts, dist=1e-5)
+    co = cut.done()
+    bo = body.modifiers.new("b", "BOOLEAN")
+    bo.operation, bo.object, bo.solver = "DIFFERENCE", co, "EXACT"
+    apply_mods(body)
+    bpy.data.objects.remove(co)
+    chk = bmesh.new()
+    chk.from_mesh(body.data)
+    vol, opened = chk.calc_volume(signed=True), sum(1 for q in chk.edges if len(q.link_faces) != 2)
+    chk.free()
+    print("BUS BODY volume %.1f open %d" % (vol, opened))
+    assert vol > 50 and opened == 0, "車体のくりぬきに失敗"
+    p = Mesh("bus_parts")
+    for ax in BUS_AXLES:
+        for sd in (1, -1):
+            y0, y1 = sorted((sd * 0.90, sd * 1.20))
+            p.cyl(ax, 0.48, y0, y1, 0.48, "rubber", 28)
+            o = sd * 1.20
+            p.cyl(ax, 0.48, *sorted((o, o + sd * 0.006)), 0.29, "alloy", 24)
+            p.cyl(ax, 0.48, *sorted((o, o + sd * 0.030)), 0.12, "steel", 16)
+            for k in range(8):
+                t = 2 * math.pi * k / 8
+                p.cyl(ax + math.cos(t) * 0.19, 0.48 + math.sin(t) * 0.19, *sorted((o, o + sd * 0.018)), 0.020, "dark", 6)
+    p.box(-2.6, 0.2, -0.85, 0.85, BH - 0.04, 3.0, "roof")  # 屋根の上の冷房
+    for sd in (1, -1):  # ミラー（前の角から腕でつるす）
+        a, c2 = sorted((sd * 1.10, sd * 1.36))
+        p.box(e - 0.12, e + 0.02, a, c2, 2.34, 2.38, "dark")
+        a, c2 = sorted((sd * 1.25, sd * 1.43))
+        p.box(e - 0.10, e + 0.02, a, c2, 1.92, 2.34, "dark")
+        a, c2 = sorted((sd * 1.27, sd * 1.41))
+        p.box(e - 0.104, e - 0.10, a, c2, 1.95, 2.31, "steel")
+    parts = p.done()
+    body.data.polygons.foreach_set("use_smooth", [True] * len(body.data.polygons))
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in (body, parts):
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = parts
+    bpy.ops.object.join()
+    parts.name = parts.data.name = "bus_a"
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))
+    apply_mods(parts)
+    tri = bmesh.new()
+    tri.from_mesh(parts.data)
+    bmesh.ops.triangulate(tri, faces=[f for f in tri.faces if len(f.verts) > 4])
+    tri.to_mesh(parts.data)
+    tri.free()
+    print("BUS size (m)", [round(v, 3) for v in parts.dimensions])
+    return [parts]
+
+
+def make_train():
+    """オリジナルの通勤電車の部品: 扉 1 つ分の客室・運転室・台車。車体の進む向き = X"""
+    def ring(x, hw, z0, z1, rb=0.06, rt=0.42):
+        pts = []
+        for cy, cz, rad, a0 in ((hw - rb, z0 + rb, rb, -90), (hw - rt, z1 - rt, rt, 0), (-hw + rt, z1 - rt, rt, 90), (-hw + rb, z0 + rb, rb, 180)):
+            for k in range(6):
+                t = math.radians(a0 + 90 * k / 5)
+                pts.append((x, cy + math.cos(t) * rad, cz + math.sin(t) * rad))
+        return pts
+
+    def shell(m, rings, skin, ends):
+        n = len(rings[0])
+        for i in range(len(rings) - 1):
+            for k in range(n):
+                j = (k + 1) % n
+                q = [rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]]
+                m.face(q, "rail_roof" if min(v[2] for v in q) > TZ1 - 0.20 else skin)
+        m.face(list(reversed(rings[0])), ends[0])
+        m.face(rings[-1], ends[1])
+        bmesh.ops.remove_doubles(m.bm, verts=m.bm.verts, dist=1e-5)
+        print("TRAIN shell open", sum(1 for e in m.bm.edges if len(e.link_faces) != 2))
+
+    h = TW / 2
+    bay = Mesh("train_bay_a")
+    shell(bay, [ring(-TBAY / 2, h, TZ0, TZ1), ring(TBAY / 2, h, TZ0, TZ1)], "train", ("frame", "frame"))
+    bay.box(-1.5, 1.5, -0.85, 0.85, TZ1 - 0.06, 4.02, "rail_roof")  # 屋根の冷房
+    for a, b in ((-1.1, -0.1), (0.1, 1.1)):
+        bay.box(a, b, -0.60, 0.60, 4.02, 4.05, "frame")
+    cab = Mesh("train_cab_a")
+    shell(cab, [ring(0.0, h, TZ0, TZ1), ring(0.95, h, TZ0, TZ1), ring(1.20, h - 0.03, TZ0, TZ1 - 0.03), ring(1.38, h - 0.10, TZ0, TZ1 - 0.10),
+                ring(TCAB, h - 0.22, TZ0 + 0.02, TZ1 - 0.22)], "train_cab", ("frame", "train_cab"))
+    cab.box(0.30, 1.30, -1.15, 1.15, 0.28, TZ0 + 0.02, "frame")  # 前の下のおおい
+    cab.box(1.30, 1.42, -1.00, 1.00, 0.28, 0.62, "frame")
+    cab.box(1.30, 1.72, -0.12, 0.12, 0.72, 0.94, "dark")  # 連結器
+    bog = Mesh("train_bogie_a")
+    for ax in (-1.05, 1.05):
+        for sd in (1, -1):
+            bog.cyl(ax, 0.43, *sorted((sd * 0.66, sd * 0.79)), 0.43, "frame", 24)
+            bog.cyl(ax, 0.43, *sorted((sd * 0.98, sd * 1.14)), 0.15, "steel", 12)
+        bog.cyl(ax, 0.43, -0.66, 0.66, 0.08, "frame", 10)
+    for sd in (1, -1):
+        a, b = sorted((sd * 0.86, sd * 1.02))
+        bog.box(-1.45, 1.45, a, b, 0.42, 0.62, "frame")
+        a, b = sorted((sd * 0.88, sd * 1.16))
+        bog.box(-0.28, 0.28, a, b, 0.62, 0.96, "rubber")
+    bog.box(-0.35, 0.35, -0.90, 0.90, 0.50, 0.74, "frame")
+    eq = Mesh("train_under_a")  # 床の下の機械
+    for a, b, z in ((-1.7, -0.5, 0.40), (-0.4, 0.5, 0.48), (0.6, 1.7, 0.36)):
+        eq.box(a, b, -1.18, 1.18, z, TZ0 + 0.01, "frame")
+        for sd in (1, -1):
+            c0, c1 = sorted((sd * 1.18, sd * 1.195))
+            eq.box(a + 0.08, b - 0.08, c0, c1, z + 0.08, TZ0 - 0.10, "steel")
+    obs = [bay.done(), cab.done((8, 0, 0)), bog.done((14, 0, 0)), eq.done((20, 0, 0))]
+    for ob in obs[:2]:
+        ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+        bpy.ops.object.select_all(action="DESELECT")
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))
+        loc = ob.location.copy()
+        apply_mods(ob)
+        ob.location = loc
+    for ob in obs:
+        t = bmesh.new()
+        t.from_mesh(ob.data)
+        bmesh.ops.triangulate(t, faces=[f for f in t.faces if len(f.verts) > 4])
+        t.to_mesh(ob.data)
+        t.free()
+    return obs
+
+
 SETS = {"window": make_window, "shop": make_shop, "ground": make_ground, "car": make_car}
+EXTRA = {"bus": make_bus, "train": make_train}  # 名前を書いたときだけ作る（段階 B の 4 組は変えない）
+SETS.update({k: v for k, v in EXTRA.items() if ONLY and k in ONLY})
+
+
+def check_solid(ob):
+    """つながった形ごとに、閉じていること・面の向きがそろっていること・外を向いていることを確かめる（だめなら止める）"""
+    b = bmesh.new()
+    b.from_mesh(ob.data)
+    b.faces.ensure_lookup_table()
+    opened = sum(1 for e in b.edges if len(e.link_faces) != 2)
+    mixed = sum(1 for e in b.edges if len(e.link_faces) == 2 and not e.is_contiguous)
+    seen, shells, inside = set(), 0, 0
+    for f0 in b.faces:
+        if f0.index in seen:
+            continue
+        shells += 1
+        seen.add(f0.index)
+        todo, vol = [f0], 0.0
+        org = f0.verts[0].co.copy()
+        while todo:
+            f = todo.pop()
+            q = [v.co - org for v in f.verts]
+            for k in range(1, len(q) - 1):
+                vol += q[0].dot(q[k].cross(q[k + 1])) / 6
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        todo.append(g)
+        inside += vol <= 0
+    b.free()
+    print("SOLID", ob.name, "shells", shells, "open", opened, "mixed", mixed, "inside-out", inside)
+    assert opened == 0 and mixed == 0 and inside == 0, ob.name + " に、開いた形か裏返しの面がある"
+    return {"shells": shells, "open_edges": opened, "mixed_edges": mixed, "inside_out_shells": inside}
 
 
 # ---- UV と焼き ----
@@ -660,7 +1043,7 @@ def unwrap(obs):
     bpy.context.view_layer.objects.active = obs[0]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(76 if obs[0].name.startswith("car") else 60), island_margin=0.004, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(76 if obs[0].name.startswith(("car", "bus")) else 60), island_margin=0.004, correct_aspect=True, scale_to_bounds=False)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -669,13 +1052,13 @@ def unwrap(obs):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=0.005 if obs[0].name.startswith("car") else 0.008)
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=0.005 if obs[0].name.startswith(("car", "bus")) else 0.008)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
 def shrink_hidden(ob):
     """となりとくっつく横・上・下と、うら・床の下の島を縮めて、見える面に画素を回す（車は、下とタイヤのおく）"""
-    car = ob.name.startswith("car")
+    car = ob.name.startswith(("car", "bus"))
     me = ob.data
     lo = [min(v.co[k] for v in me.vertices) for k in range(3)]
     hi = [max(v.co[k] for v in me.vertices) for k in range(3)]
@@ -687,8 +1070,13 @@ def shrink_hidden(ob):
 
     def hidden(f):
         c, n = f.calc_center_median(), f.normal
+        if ob.name.startswith("train"):
+            if n.z < -0.6:
+                return True
+            at_end = abs(n.x) > 0.9 and abs(c.x - lo[0]) < 1e-3 or (ob.name == "train_bay_a" and n.x > 0.9 and abs(c.x - hi[0]) < 1e-3)
+            return at_end and not ob.name.startswith(("train_bogie", "train_under"))
         if car:
-            return f.material_index == ORDER.index("dark") or (n.z < -0.6 and (c.z < 0.32 or c.z > 0.75)) or (f.material_index == ORDER.index("rubber") and c.y * n.y < -0.1)
+            return f.material_index == ORDER.index("dark") or (n.z < -0.6 and (c.z < (0.40 if ob.name.startswith("bus") else 0.32) or (c.z > 0.75 and not ob.name.startswith("bus")))) or (f.material_index == ORDER.index("rubber") and c.y * n.y < -0.1)
         if abs(n.x) > 0.9 and min(abs(c.x - lo[0]), abs(c.x - hi[0])) < 1e-3:
             return True
         if n.z < -0.9 and c.z < lo[2] + 1e-3:
@@ -806,7 +1194,7 @@ def bake_set(key, obs):
     ao = target("ao", False)
     # 車の下の陰のために、床を一時に置く（焼くのは部品だけ）
     floor = None
-    if key == "car":
+    if key in ("car", "bus"):
         fm = bpy.data.meshes.new("floor")
         fm.from_pydata([(-6, -6, 0), (6, -6, 0), (6, 6, 0), (-6, 6, 0)], [], [(0, 1, 2, 3)])
         floor = bpy.data.objects.new("floor", fm)
@@ -890,11 +1278,18 @@ for key, make in SETS.items():
     for o in scene.objects:  # 前の組の部品が、陰（AO）に入らないように
         o.hide_render = True
     obs = make()
+    solid = {ob.name: check_solid(ob) for ob in obs}
+    if SIZE == 0:
+        continue
     unwrap(obs)
     cover = bake_set(key, obs)
     for ob in obs:
         export(ob, key, cover)
+        report[ob.name].update(solid[ob.name])
         made[ob.name] = ob
+if SIZE == 0:
+    print("SHAPES OK")
+    sys.exit(0)
 json.dump(report, open(os.path.join(OUT, "kit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 # ---- 確かめる絵 ----
@@ -940,11 +1335,28 @@ for k in range(-5, 6):
     put("sidewalk_a", (k * LEN, -LANE - WALK / 2, 0), math.pi)
 block(-60, 60, -60, 70, -0.6, -0.11, (120, 118, 112))
 put("car_a", (3.2, LANE - 1.75, 0), math.pi)
+put("bus_a", (3.0, LANE - 1.90, 0))  # 左の扉（+Y）を歩道の側に
 # 5 studs = 1.4 m の子（大きさの目安）
 kx, ky = -1.4, LANE + 1.6
 for (a, b, c, d, col) in ((-1, 1, 2, 4, (214, 64, 56)), (-1, -0.04, 0, 2, (38, 52, 92)), (0.04, 1, 0, 2, (38, 52, 92)), (-2, -1.04, 2, 4, (234, 190, 150)),
                           (1.04, 2, 2, 4, (234, 190, 150)), (-0.6, 0.6, 4.02, 5.0, (234, 190, 150))):
     block(kx + a * STUD, kx + b * STUD, ky - 0.5 * STUD, ky + 0.5 * STUD, CURB + c * STUD, CURB + d * STUD, col)
+
+if "train_bay_a" in made:  # 2 両の電車（1 両 = 19.5 m）を、簡単なレールに置く
+    ty = -34.0
+    for k, (x0, turn) in enumerate(((18.0, 0.0), (-18.5, math.pi))):
+        d = 1 if not turn else -1  # x0 = 運転室と客室のさかい目
+        put("train_cab_a", (x0, ty, 0.0), turn)
+        for q in range(3):
+            put("train_bay_a", (x0 - d * (TBAY * (q + 0.5)), ty, 0.0), turn)
+        for q in (2.3, 15.2):
+            put("train_bogie_a", (x0 - d * q, ty, 0.0), turn)
+        for q in (6.6, 10.9):
+            put("train_under_a", (x0 - d * q, ty, 0.0), turn)
+    block(-0.56, 0.06, ty - 0.5, ty + 0.5, 1.10, 3.10, (48, 48, 52))  # 車両の間のほろ
+    for oy in (-0.72, 0.72):
+        block(-40, 40, ty + oy - 0.035, ty + oy + 0.035, -0.06, 0.0, (120, 108, 98))
+    block(-40, 40, ty - 1.9, ty + 1.9, -0.35, -0.06, (128, 122, 114))
 
 world = bpy.data.worlds.new("W")
 scene.world = world
@@ -976,9 +1388,16 @@ scene.cycles.use_denoising = True
 scene.render.resolution_x, scene.render.resolution_y = 1400, 880
 scene.view_settings.view_transform = "AgX"
 shots = [("preview_street.png", (-9.5, -6.5, 1.7), (1.5, 8.5, 4.6), 66), ("preview_shop.png", (-3.6, 4.6, 1.7), (-0.6, 9.4, 1.9), 62),
-         ("preview_car.png", (-0.6, 0.2, 1.5), (3.0, 3.8, 0.65), 52), ("preview_car_rear.png", (7.6, 0.6, 1.5), (3.3, 3.8, 0.65), 48)]
+         ("preview_car.png", (-0.6, 0.2, 1.5), (3.0, 3.8, 0.65), 52), ("preview_car_rear.png", (7.6, 0.6, 1.5), (3.3, 3.8, 0.65), 48),
+         ("preview_bus.png", (15.0, 8.2, 2.3), (4.2, 3.9, 1.35), 50), ("preview_bus_right.png", (13.8, -4.6, 2.0), (4.2, 3.9, 1.35), 52),
+         ("preview_bus_rear.png", (-7.5, -3.6, 2.2), (2.0, 3.9, 1.35), 54),
+         ("preview_train.png", (29.0, -43.0, 2.2), (12.0, -34.0, 2.0), 50), ("preview_train_side.png", (9.0, -45.5, 2.4), (9.0, -34.0, 2.1), 72)]
 for fn, loc, look, fov in shots:
-    if ONLY and not (("car" in fn and "car" in ONLY) or ("shop" in fn and "shop" in ONLY)):
+    if "train" in fn and "train_bay_a" not in made:
+        continue
+    if "bus" in fn and "bus_a" not in made:
+        continue
+    if ONLY and not (("train" in fn and "train" in ONLY) or ("bus" in fn and "bus" in ONLY) or ("car" in fn and "car" in ONLY) or ("shop" in fn and "shop" in ONLY)):
         continue
     cam.angle = math.radians(fov)
     co.location = loc
