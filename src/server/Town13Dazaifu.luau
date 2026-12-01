@@ -5,6 +5,8 @@
 -- 呼ぶのは TOWN-019 の組み立て（Town13.luau）で、Town13Layout.ENABLED が true のときだけ。false のとき、このモジュールは何も作らない＝今の街のまま。
 -- 見た目: ReplicatedStorage.Assets.Town13 に、Town13Dazaifu・Town13DazaifuLandmark・Town13DazaifuSeason・Town13DazaifuBreakables の 4 つの Model
 --   （assets/blender/town13_dazaifu_kit.py の FBX。基準点 = 街の基準点）がそろっていれば、それを置いて、ここで作る部品は当たりだけにする。
+--   TOWN-026（docs/proposals/town13_dazaifu_v2）で、見た目を実物らしく作り直した（画像の組 dazaifu）。当たりと数字は変えていない。
+--   参道の店 6 けんは、今までどおり TownProps のくり返し部品（shop_a・shop_b）が 1 けんずつ置く（こわせる店の登録 PROP_BUILDINGS のため）。
 --   そろっていなければ、今のメッシュのない街と同じ箱と円柱の見た目を出す。
 -- こわせる建物: dh01〜dh12（古い町なみの家）・dzmuseum（青い屋根の博物館）＝ Town13Dazaifu.BREAKABLES。見た目は Brk_<id>、当たりの箱は Town13_<id>、
 --   どちらも属性 TownId = id（TOWN-019 の Town13.luau と同じ決まり）。
