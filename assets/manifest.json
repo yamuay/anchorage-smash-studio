@@ -1872,6 +1872,116 @@
       "roblox_asset_type": "Model",
       "sha256": "beac46af01d2af15f4299b8314c1169c2843c1786c272de90954ec633fc2a88c",
       "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #167）"
+    },
+    {
+      "id": "AST-TOWN-019-house-a",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_a.fbx",
+      "tri_count": 94,
+      "mesh_count": 1,
+      "size_studs": [
+        2.198,
+        3.352,
+        3.05
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://81498672851487",
+      "roblox_asset_type": "Model",
+      "sha256": "95262b40fc3bbe8a51cbfccb667f69347357ec44ce0986367de62e3c46346f55",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな店（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-b",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_b.fbx",
+      "tri_count": 110,
+      "mesh_count": 1,
+      "size_studs": [
+        2.912,
+        4.286,
+        3.05
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://123907398713110",
+      "roblox_asset_type": "Model",
+      "sha256": "35fa03f41ccf2aae4041663e100087f59f646061a36b057d253f227fbd0f2f44",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな店（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-c",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_c.fbx",
+      "tri_count": 126,
+      "mesh_count": 1,
+      "size_studs": [
+        2.912,
+        6.154,
+        3.05
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://86568740355617",
+      "roblox_asset_type": "Model",
+      "sha256": "a622ace41a7fd87aeeb093f42ed6790e1047b4d4ddd4e9b5bc809af701d755d4",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな店（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-d",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_d.fbx",
+      "tri_count": 78,
+      "mesh_count": 1,
+      "size_studs": [
+        3.132,
+        3.681,
+        2.528
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://77060139845623",
+      "roblox_asset_type": "Model",
+      "sha256": "3c29abae89e87e7619f05b0d10698937ccf64f5c43999a93fcbc3a2145432661",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな家（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-e",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_e.fbx",
+      "tri_count": 78,
+      "mesh_count": 1,
+      "size_studs": [
+        2.418,
+        3.681,
+        3.242
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://138244214501355",
+      "roblox_asset_type": "Model",
+      "sha256": "a3ee21652dd6db7077ee37f046465e7f661e181bf9592692f5ae359dda3b1537",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな家（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
     }
   ],
   "studio_models": [

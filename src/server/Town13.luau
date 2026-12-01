@@ -19,12 +19,12 @@ local rgb = TownKit.rgb
 local Town13 = {}
 
 -- ほかの ID が作る場所（あれば呼ぶ）
-Town13.AREAS = { "Town13Dazaifu", "Town13Ohori", "Town13Hakata" }
+Town13.AREAS = { "Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play" }
 
 local ROAD = rgb(96, 99, 106)
 local STREET = rgb(112, 115, 121)
 local PAINT = rgb(236, 236, 230)
-local FALLBACK = { landmark = rgb(206, 212, 216), filler = rgb(190, 186, 176) } -- 部品が無いときの色
+local FALLBACK = { landmark = rgb(206, 212, 216), filler = rgb(190, 186, 176), house = rgb(200, 180, 160) } -- 部品が無いときの色
 local DASH, GAP_Z = 1.65, 0.3 -- 大通りの線の長さ・横断歩道の白い線の太さ（すき間も同じ）
 local FILLER_ROOF = rgb(170, 172, 170)
 
@@ -155,13 +155,13 @@ local function buildBridges(K, parent: Instance)
 	end
 end
 
--- K: TownKit・model: 街の Model。戻り値: { landmarks = 見た目を置けたランドマーク, fillers = 見た目を置けたビル, colliders = 当たりの数 }
+-- K: TownKit・model: 街の Model。戻り値: { landmarks = 見た目を置けたランドマーク, fillers = 見た目を置けたビル, houses = 見た目を置けた店と家, colliders = 当たりの数 }
 function Town13.build(K, model: Instance)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local library = assets and assets:FindFirstChild("Town13")
 	local visual = K.folder(model, "Visual")
 	local colliders = K.folder(model, "Colliders")
-	local report = { landmarks = 0, fillers = 0, colliders = 0 }
+	local report = { landmarks = 0, fillers = 0, houses = 0, colliders = 0 }
 
 	buildRoads(K, K.folder(model, "Roads"))
 	buildBridges(K, K.folder(model, "Bridges"))
@@ -179,18 +179,27 @@ function Town13.build(K, model: Instance)
 			K.box(visual, "Water_" .. l.id, w.x - w.w / 2, w.x + w.w / 2, 0, 0.06, w.z - w.d / 2, w.z + w.d / 2, rgb(58, 120, 138), { collide = false, keep = true })
 		end
 	end
-	for _, f in ipairs(Town.fillers) do
+	-- 間のビルと、こわせる小さな店・家（どちらも、当たりは箱 1 つ）
+	local function single(f, color: Color3): boolean
 		local base = CFrame.new(K.w(f.x, 0, f.z)) * CFrame.Angles(0, math.rad(f.turn), 0)
 		local shown = put(library, f.kit, f.id, base, visual)
-		if shown then
-			report.fillers += 1
-		end
-		-- 当たりは、屋上の面までの箱 1 つ（屋上のふちの低い壁・機械・ひさしは見た目だけ）
+		-- 当たりは、屋上の面までの箱 1 つ（屋上のふちの低い壁・機械・ひさし・看板は見た目だけ。三角屋根は、屋根の半分の高さまで）
 		local r = f.rect
 		local size = Vector3.new(r[2] - r[1], f.top, r[4] - r[3])
-		solid(Instance.new("Part"), size, CFrame.new(K.w((r[1] + r[2]) / 2, f.top / 2, (r[3] + r[4]) / 2)), f.id, colliders, if shown then nil else FALLBACK.filler)
+		solid(Instance.new("Part"), size, CFrame.new(K.w((r[1] + r[2]) / 2, f.top / 2, (r[3] + r[4]) / 2)), f.id, colliders, if shown then nil else color)
 		report.colliders += 1
 		tall[f.id] = f.top
+		return shown
+	end
+	for _, f in ipairs(Town.fillers) do
+		if single(f, FALLBACK.filler) then
+			report.fillers += 1
+		end
+	end
+	for _, h in ipairs(Town.houses) do
+		if single(h, FALLBACK.house) then
+			report.houses += 1
+		end
 	end
 	for _, p in ipairs(Town.rooftops) do -- 屋上の台（ビルといっしょに消えるように、同じ id を付ける）
 		local y = tall[p.on] + p.h / 2
@@ -208,9 +217,10 @@ function Town13.build(K, model: Instance)
 	end
 	model:SetAttribute("Landmarks", report.landmarks)
 	model:SetAttribute("Fillers", report.fillers)
-	if report.landmarks < #Town.landmarks or report.fillers < #Town.fillers then
-		warn(("[Town13] 見た目の部品が足りない（ランドマーク %d / %d・ビル %d / %d）。足りない物は、当たりの形をそのまま見せる。Edit で assets/studio/build_town13.luau を流す"):format(
-			report.landmarks, #Town.landmarks, report.fillers, #Town.fillers))
+	model:SetAttribute("Houses", report.houses)
+	if report.landmarks < #Town.landmarks or report.fillers < #Town.fillers or report.houses < #Town.houses then
+		warn(("[Town13] 見た目の部品が足りない（ランドマーク %d / %d・ビル %d / %d・店と家 %d / %d）。足りない物は、当たりの形をそのまま見せる。Edit で assets/studio/build_town13.luau を流す"):format(
+			report.landmarks, #Town.landmarks, report.fillers, #Town.fillers, report.houses, #Town.houses))
 	end
 	return report
 end
