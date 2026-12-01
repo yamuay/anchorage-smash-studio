@@ -13,6 +13,9 @@
 -- kit の名前の Model で置く・基準点 = 足もとのまん中・正面 = 街の -z（北）を向いた向き）があれば、それを置き、
 -- そのメッシュがおおう部品は当たりだけ（透明）にする。無ければ、ここの箱と円柱で見た目も作る（今の街と同じやり方）。
 -- 名前・ロゴ・写真は使わない。店の看板は一般の言葉だけ。
+-- TOWN-028（2026-12-02）: 見た目を実物らしく作り直した（town13_hakata_kit.py の 2 回目）。新しく、中洲の屋台（t13h_yatai_a・b と夜の灯り
+-- Night_t13h_yatai_a・b）と、神社の石の灯ろう（t13h_toro）のメッシュがあれば使う。無ければ今までどおり（屋台は TownProps の部品・灯ろうは箱）。
+-- 当たり・置く場所・数・名前（Brk_・Night_・TownId・NightLight）は変えない。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -117,7 +120,11 @@ function BUILD.shrine(K, parent, it)
 	K.box(parent, it.name .. "_Front", fx, fx + 0.08, 0.6 + it.h * 0.75, 0.6 + it.h, it.z - it.d / 2, it.z + it.d / 2, RED, { collide = false })
 end
 
-function BUILD.lantern(K, parent, it)
+function BUILD.lantern(K, parent, it, ctx)
+	-- TOWN-028: 石の灯ろうのメッシュがあれば見た目はメッシュ（K.meshMode = true なので、ここの箱は柱の当たりだけになる）
+	if ctx.toro then
+		placeMesh(K, ctx.visual, ctx.toro, "Toro", it.x, it.z, 0)
+	end
 	K.lantern(parent, it.x, it.z)
 end
 
@@ -204,7 +211,30 @@ function BUILD.yatai(K, parent, it, ctx)
 	local template = props and props:FindFirstChild(it.kind)
 	local names = ctx.yataiNames
 	local label = names[(it.n - 1) % #names + 1]
-	if template and template:IsA("Model") then
+	local kitName = (it.kind == "yatai_b") and "t13h_yatai_b" or "t13h_yatai_a"
+	local yataiKit = meshKit(kitName)
+	if yataiKit then
+		-- TOWN-028: 新しい街だけの屋台のメッシュ（前 = 客の側 = くり返し部品と同じ向き・基準点 = 足もとのまん中）。
+		-- 夜の灯り（ちょうちんと台のおくの明かり）は別の MeshPart（Night_）。光源の印 NightLight は、この 1 つだけ（屋台 10 台で 10 こ）
+		placeMesh(K, ctx.visual, yataiKit, "Yatai_" .. it.n, it.x, it.z, yaw)
+		local nightKit = meshKit("Night_" .. kitName)
+		if nightKit then
+			local lamp = placeMesh(K, ctx.visual, nightKit, "Night_YataiLamp_" .. it.n, it.x, it.z, yaw)
+			local all = lamp:GetDescendants()
+			table.insert(all, lamp)
+			for _, d in ipairs(all) do
+				if d:IsA("BasePart") then
+					d.Name = "Night_YataiLamp"
+					d:SetAttribute("NightColor", LAMP)
+					d:SetAttribute("NightLight", true)
+				end
+			end
+		end
+		local counter = K.box(parent, "Yatai_Counter", cx - 2.1, cx + 2.1, 0, 1.4, cz - 0.9, cz + 0.9, WOOD, { yaw = yaw, keep = true })
+		if counter then
+			counter.Transparency = 1
+		end
+	elseif template and template:IsA("Model") then
 		local m = template:Clone()
 		m.Name = "Yatai_" .. it.n
 		m:PivotTo(CFrame.new(K.w(it.x, 0, it.z)) * CFrame.Angles(0, math.rad(yaw), 0))
@@ -318,6 +348,7 @@ function Town13Hakata.build(K, parent: Folder): number
 	local visual = K.folder(townVisual, "Town13Hakata")
 	local breakables = townVisual:FindFirstChild("Breakables") or K.folder(townVisual, "Breakables")
 	ctx.visual = visual
+	ctx.toro = meshKit("t13h_toro")
 	for _, m in ipairs(MESHES) do
 		local kit = meshKit(m.kit)
 		if kit then
@@ -335,7 +366,7 @@ function Town13Hakata.build(K, parent: Folder): number
 	for _, it in ipairs(layout.hakata) do
 		local fn = BUILD[it.k]
 		if fn then
-			local meshed = covered[it.name or ""] == true or (it.k == "shop" and covered["@shop"] == true)
+			local meshed = covered[it.name or ""] == true or (it.k == "shop" and covered["@shop"] == true) or (it.k == "lantern" and ctx.toro ~= nil)
 			if it.k == "house" then
 				local model = Instance.new("Model")
 				model.Name = "Brk_" .. it.id

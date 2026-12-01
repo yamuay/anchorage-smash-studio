@@ -13,6 +13,9 @@
 --   清道旗: お祭りの神社の東。山はこのまわりを回る（櫛田入りふう）
 -- 着るもの: 水法被（山ごとの色）と締め込み（白か紺）。法被で上半身をおおう（小学生向けに品よく）。実在の流の名前・柄は使わない。
 -- 重さ: 山 1 つ 190 部品ほど × 2。カメラが博多から遠いとかくして動かさない。1 秒に RATE 回だけまとめて動かす（BulkMoveTo）。
+-- TOWN-028: 1/13 の新しい街（Town13Layout.ENABLED = true）で、ReplicatedStorage.Assets.Town13 に舁き山のメッシュ（t13h_kakiyama と、
+-- 山ごとの色の t13h_kakiyama_Paint。assets/blender/town13_yamakasa_kit.py）があれば、舁き棒・山台・山（人形）の部品の代わりにメッシュを使う。
+-- 人（舁き手・台上がり・鼻取り・後押し・先走り・水係）・清道旗・かけ声・動き・止まる判定は変えない。無いときと false のときは今のまま。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,6 +43,8 @@ local allCFrames: { CFrame } = {}
 local waitTime = 0 -- 前に人がいて止まっていた時間の合計（自分の画面の中だけ）
 local blocked = false
 local centerXZ = Vector3.zero
+local kakiKit: BasePart? = nil -- TOWN-028: 新しい街の舁き山のメッシュ（無ければ nil = 今の部品）
+local kakiPaint: BasePart? = nil
 
 local GROUND_Y = 0.06
 local SKIN = Color3.fromRGB(232, 190, 150)
@@ -140,28 +145,61 @@ local function makeYama(team, index: number)
 		table.insert(y.fixed, { p, cf })
 		return p
 	end
-	-- 舁き棒 6 本と棒鼻の口金（表と見送りの一番棒）
-	for _, side in ipairs({ -1, 1 }) do
-		for i, bx in ipairs(BAR_X) do
-			local up = (i == 1) and 0.012 or 0 -- 一番棒は二番棒より少し高い（本物は 1 cm）
-			fixed(Vector3.new(0.12, 0.12, BAR_LEN), CFrame.new(side * bx, BAR_Y + up, 0), WOOD_BAR, nil, Enum.Material.Wood)
+	local kit = kakiKit
+	if kit then
+		-- TOWN-028: メッシュの舁き山。メッシュの正面（Blender の -Y）は、部品の中で +Z を向くので、行列の前（-Z）へ 180 度まわす。
+		-- 基準点（PivotOffset）= 足もとのまん中 = 行列の基準（base）と同じ
+		local turn = CFrame.Angles(0, math.pi, 0)
+		local function meshFixed(src: BasePart, color: Color3?)
+			local p = src:Clone()
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Locked = true
+			if color then
+				for _, c in ipairs(p:GetChildren()) do
+					if c:IsA("SurfaceAppearance") then
+						c:Destroy() -- 山ごとの色の所は画像なし
+					end
+				end
+				p.Material = Enum.Material.SmoothPlastic
+				p.Color = color
+				p.Transparency = 0
+			end
+			p.CFrame = CFrame.new(0, -500, 0)
+			p.Parent = folder
+			table.insert(y.fixed, { p, turn * p.PivotOffset:Inverse() })
 		end
-		for _, e in ipairs({ -1, 1 }) do
-			fixed(Vector3.new(0.14, 0.14, 0.12), CFrame.new(side * BAR_X[1], BAR_Y + 0.012, e * (BAR_LEN / 2 + 0.04)), BRASS, nil, Enum.Material.Metal)
+		meshFixed(kit, nil)
+		if kakiPaint then
+			meshFixed(kakiPaint, rgb(team.skirt))
 		end
+	else
+		-- 舁き棒 6 本と棒鼻の口金（表と見送りの一番棒）
+		for _, side in ipairs({ -1, 1 }) do
+			for i, bx in ipairs(BAR_X) do
+				local up = (i == 1) and 0.012 or 0 -- 一番棒は二番棒より少し高い（本物は 1 cm）
+				fixed(Vector3.new(0.12, 0.12, BAR_LEN), CFrame.new(side * bx, BAR_Y + up, 0), WOOD_BAR, nil, Enum.Material.Wood)
+			end
+			for _, e in ipairs({ -1, 1 }) do
+				fixed(Vector3.new(0.14, 0.14, 0.12), CFrame.new(side * BAR_X[1], BAR_Y + 0.012, e * (BAR_LEN / 2 + 0.04)), BRASS, nil, Enum.Material.Metal)
+			end
+		end
+		-- 山台と、山（水引の幕・段・波・武者人形・のぼり・松）。本物の山の題材はまねない（この街だけの形）
+		fixed(Vector3.new(1.45, 0.28, 1.45), CFrame.new(0, BAR_Y + 0.2, 0), WOOD_DAI, nil, Enum.Material.Wood)
+		fixed(Vector3.new(1.2, 0.32, 0.66), CFrame.new(0, 1.66, 0.05), rgb(team.skirt))
+		fixed(Vector3.new(0.86, 0.5, 0.6), CFrame.new(0, 2.07, 0.08), rgb(team.tier))
+		fixed(Vector3.new(0.55, 0.42, 0.5), CFrame.new(-0.36, 2.45, -0.02), Color3.fromRGB(236, 246, 252), BALL) -- 波（白）
+		fixed(Vector3.new(0.5, 0.38, 0.46), CFrame.new(0.38, 2.42, 0.0), Color3.fromRGB(120, 190, 230), BALL) -- 波（水色）
+		fixed(Vector3.new(0.9, 0.95, 0.6), CFrame.new(0, 3.05, 0.3), rgb(team.pine), BALL) -- 松（うしろ）
+		fixed(Vector3.new(0.44, 0.6, 0.32), CFrame.new(0, 2.88, -0.08), rgb(team.armor)) -- 武者人形のよろい
+		fixed(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 3.35, -0.08), SKIN, BALL)
+		fixed(Vector3.new(0.38, 0.13, 0.38), CFrame.new(0, 3.53, -0.08), rgb(team.tier), nil, Enum.Material.Metal) -- かぶと
+		fixed(Vector3.new(0.06, 1.55, 0.06), CFrame.new(0.32, 3.5, -0.08), Color3.fromRGB(70, 56, 44)) -- のぼりの竿
+		fixed(Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.32, 4.3, -0.08), BRASS, BALL, Enum.Material.Metal)
 	end
-	-- 山台と、山（水引の幕・段・波・武者人形・のぼり・松）。本物の山の題材はまねない（この街だけの形）
-	fixed(Vector3.new(1.45, 0.28, 1.45), CFrame.new(0, BAR_Y + 0.2, 0), WOOD_DAI, nil, Enum.Material.Wood)
-	fixed(Vector3.new(1.2, 0.32, 0.66), CFrame.new(0, 1.66, 0.05), rgb(team.skirt))
-	fixed(Vector3.new(0.86, 0.5, 0.6), CFrame.new(0, 2.07, 0.08), rgb(team.tier))
-	fixed(Vector3.new(0.55, 0.42, 0.5), CFrame.new(-0.36, 2.45, -0.02), Color3.fromRGB(236, 246, 252), BALL) -- 波（白）
-	fixed(Vector3.new(0.5, 0.38, 0.46), CFrame.new(0.38, 2.42, 0.0), Color3.fromRGB(120, 190, 230), BALL) -- 波（水色）
-	fixed(Vector3.new(0.9, 0.95, 0.6), CFrame.new(0, 3.05, 0.3), rgb(team.pine), BALL) -- 松（うしろ）
-	fixed(Vector3.new(0.44, 0.6, 0.32), CFrame.new(0, 2.88, -0.08), rgb(team.armor)) -- 武者人形のよろい
-	fixed(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 3.35, -0.08), SKIN, BALL)
-	fixed(Vector3.new(0.38, 0.13, 0.38), CFrame.new(0, 3.53, -0.08), rgb(team.tier), nil, Enum.Material.Metal) -- かぶと
-	fixed(Vector3.new(0.06, 1.55, 0.06), CFrame.new(0.32, 3.5, -0.08), Color3.fromRGB(70, 56, 44)) -- のぼりの竿
-	fixed(Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.32, 4.3, -0.08), BRASS, BALL, Enum.Material.Metal)
 
 	-- 鼻取り（表と見送りの、左右の棒鼻）
 	for _, e in ipairs({ -1, 1 }) do
@@ -534,6 +572,13 @@ function TownYamakasa.init()
 	end)
 	if okT and type(T13) == "table" and T13.ENABLED == true then
 		layoutName = "Town13YamakasaLayout"
+		-- TOWN-028: 舁き山のメッシュ（TOWN-019 が Assets.Town13 に入れる）。無ければ今の部品
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local kits = assets and assets:FindFirstChild("Town13")
+		local body = kits and kits:FindFirstChild("t13h_kakiyama")
+		local paint = kits and kits:FindFirstChild("t13h_kakiyama_Paint")
+		kakiKit = (body and body:IsA("BasePart")) and body or nil
+		kakiPaint = (kakiKit and paint and paint:IsA("BasePart")) and paint or nil
 	end
 	local ok, layout = pcall(function()
 		return require(Shared:WaitForChild(layoutName, 10))
