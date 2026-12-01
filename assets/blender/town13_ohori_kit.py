@@ -671,14 +671,23 @@ report["files"].append(export_group("Town13Ohori", objs_main, "town13_ohori.fbx"
 report["files"].append(export_group("Town13OhoriSeason", objs_season, "town13_ohori_season.fbx", "plain"))
 report["files"].append(export_group("Town13OhoriBreakables", objs_brk, "town13_ohori_breakables.fbx", "lite"))
 labels = {"ohboat": "ボートの家"}
+# こわせる四角（x0..y1）は v1 と同じ数のまま（当たりの箱を横に 0.5・上に 0.5 広げた物）。scripts/gen-town13-smash.py が読んで
+# Town13SmashLayout.json に書くので、見た目を作り直しても、こわせる四角（数字）は変えない。メッシュの外わくは mesh_bounds に書き、四角から
+# 1.0 より外に出ないことを確かめる（TownSmashService の MARGIN_FIT 1.6 より内側。見た目は属性 TownId でも集まる）
+RECTS = {hid: (x - w / 2 - 0.5, x + w / 2 + 0.5, z - d / 2 - 0.5, z + d / 2 + 0.5, h + 0.5) for (hid, x, z, w, d, h, wi, ri) in HOUSES}
+RECTS["ohboat"] = (BX0 - 0.5, BX1 + 0.5, BZ0 - 0.5, BZ1 + 0.5, BH + 0.5)
 for ob in objs_brk:
     bid = ob.name[4:-2]
     xs = [v.co.x for v in ob.data.vertices]
     ys = [v.co.y for v in ob.data.vertices]
     zs = [v.co.z for v in ob.data.vertices]
     ob.data.calc_loop_triangles()
+    rx0, rx1, rz0, rz1, ry1 = RECTS[bid]
+    assert min(xs) >= rx0 - 1.0 and max(xs) <= rx1 + 1.0 and min(ys) >= rz0 - 1.0 and max(ys) <= rz1 + 1.0 and max(zs) <= ry1 + 1e-6, bid + ": 見た目がこわせる四角から出た"
     report["breakables"].append({"id": bid, "label": labels.get(bid, "家"), "tris": len(ob.data.loop_triangles),
-                                 "x0": round(min(xs), 2), "x1": round(max(xs), 2), "z0": round(min(ys), 2), "z1": round(max(ys), 2), "y0": round(min(zs), 2), "y1": round(max(zs), 2)})
+                                 "x0": round(rx0, 2), "x1": round(rx1, 2), "z0": round(rz0, 2), "z1": round(rz1, 2), "y0": 0.0, "y1": round(ry1, 2),
+                                 "mesh_bounds": {"x0": round(min(xs), 2), "x1": round(max(xs), 2), "z0": round(min(ys), 2), "z1": round(max(ys), 2),
+                                                 "y0": round(min(zs), 2), "y1": round(max(zs), 2)}})
 report["total_tris"] = sum(f["tris"] for f in report["files"])
 assert report["total_tris"] <= 11000, "大濠の上限 11,000 三角形をこえた: %d" % report["total_tris"]
 with open(os.path.join(OUT, "town13_ohori_kit.json"), "w", encoding="utf-8", newline="\n") as fh:
