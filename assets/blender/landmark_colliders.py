@@ -135,7 +135,8 @@ def dome_b():
     out = [cyl(0, 0, 0, 8, 249.6), cyl(0, 0, 8, eave - 2, 2 * wall), cyl(0, 0, eave - 2.1, eave + 0.8, 216.4), cyl(0, 0, eave + 0.8, eave + 2, 213.6),
            cyl(0, 0, 60, height(0, 1), 4)]  # 最後は、板が集まるまん中の小さなすき間をうめる
     # 屋根: 輪ごとに、中心から外へ向かうななめの板をならべる（上の面 = 見た目の面）。つなぎ目の曲がりは、輪ごとに板を回して合わせる
-    edges, chunks = (0.0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.82, 0.91, 1.0), (3, 3, 4, 4, 5, 6, 6, 6)
+    # 置く部品をへらすために、8 つの輪（111 枚）→ 7 つの輪（90 枚）にした。22 通りをくらべて、見た目との差があまりふえない分け方を選んだ（計画の 32 章）
+    edges, chunks = (0.0, 0.18, 0.35, 0.51, 0.66, 0.79, 0.9, 1.0), (3, 3, 4, 4, 5, 5, 6)
     for level in range(3):
         start = front + 60.0 + 120.0 * level
         for k, n in enumerate(chunks):
@@ -148,10 +149,10 @@ def dome_b():
                 slope = (height(t1, level) - height(t0, level)) / (t1 - t0)
                 q = lambda t: (r * t * math.cos(a), height(t1, level) - slope * (t1 - t), r * t * math.sin(a))
                 out.append(ramp(q(inner), q(t1), 2 * r * t1 * math.tan(math.radians(60.0 / n)), 8.0))
-    for b in range(10):  # 正面の 3 階のガラスと、いちばん上の床
-        deg = front - 30 + 60.0 * (b + 0.5) / 10
+    for b in range(5):  # 正面の 3 階のガラスと、いちばん上の床
+        deg = front - 30 + 60.0 * (b + 0.5) / 5
         for r0, r1, y0, y1 in ((102.5, 107.7, 8, 28), (102.5, 110.5, 28, 29)):
-            rm, half, side = (r0 + r1) / 2, (r1 - r0) / 2, r1 * math.tan(math.radians(3.1))
+            rm, half, side = (r0 + r1) / 2, (r1 - r0) / 2, r1 * math.tan(math.radians(6.1))
             x, z = rm * math.cos(math.radians(deg)), rm * math.sin(math.radians(deg))
             out.append(box(x - half, x + half, y0, y1, z - side, z + side, deg))
     out.append(ramp((0, 0, -143.5), (0, 7.8, -124.5), 34, 3.0))
