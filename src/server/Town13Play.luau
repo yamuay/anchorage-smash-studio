@@ -83,9 +83,13 @@ Town13Play.SMASH = {
 		{ id = "seahouse", label = "海の家", luau = true, x0 = 162.3, x1 = 169.7, z0 = -9.6, z1 = -5.2, y0 = 0.45, y1 = 6.8 },
 	},
 	-- 新しい街の Luau の当たり・看板を、こわせる建物に割り当てるときに見るフォルダ（街の Model の子）。
-	-- nil = Visual・Events・NightLights・TownMap・Scenery 以外の、全部の子フォルダ（TOWN-019 の組み立てがフォルダ名を決めるため）
+	-- nil = 下の SKIP 以外の、全部の子フォルダ（Colliders・Plaza・Town13Dazaifu などの区画・浜の Town13Play。TOWN-019 の組み立てがフォルダ名を決めるため）
 	AREAS = nil :: { string }?,
-	SKIP = { Visual = true, Events = true, NightLights = true, TownMap = true, Scenery = true, PhotoSpot = true, Rally = true, Waves = true },
+	-- 地面・外の壁・道・橋・乗り物の線路（建物ではない大きな部品）も見ない（今の街でも、エリアのフォルダだけを見ていた）
+	SKIP = {
+		Visual = true, Events = true, NightLights = true, TownMap = true, Scenery = true, PhotoSpot = true, Rally = true, Waves = true,
+		Ground = true, Barriers = true, Roads = true, Bridges = true, Traffic = true,
+	},
 }
 
 -- ---- 浜の部品（区画 beach: x 84〜190・z −11〜30） ---------------------------------------------------------------
