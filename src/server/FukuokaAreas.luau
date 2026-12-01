@@ -295,28 +295,33 @@ local function triPrism(K, parent, name, x, z, y0, y1, half, depth, color, o)
 end
 
 -- 扉の前の広場（長浜）: ようこその門・道しるべ・屋台・魚の市場・港のタワー・船 ---------------------------------
-function FukuokaAreas.plaza(K, parent, text, rng)
+-- small = true: 1/13 の街（TOWN-019）。港のタワーと魚市場は、作り直した部品（Town13）を使うので作らない
+function FukuokaAreas.plaza(K, parent, text, rng, small)
 	K.signPost(parent, "WelcomeGate", 0, 3, 18, 1.8, 10.6, text.welcome, { fg = rgb(30, 110, 150) }) -- TOWN-005: 細く・高く（扉を出たときに、門の下から街の目印が見えるように）
 	K.signPost(parent, "GuideBoard", 15, 17, 13, 5.2, 7.2, text.guide, { pps = 30, gymSideOnly = true })
 	K.signPost(parent, "BackToGym", -14, 6, 9, 1.8, 5, text.toGym, { fg = rgb(190, 60, 50) })
-	-- 港の赤いタワー
-	K.cyl(parent, "PortTower_Base", -32, 12, 0, 1, 6, STONE)
-	K.cyl(parent, "PortTower_Shaft1", -32, 12, 1, 7, 3.4, RED, { shadow = true })
-	K.cyl(parent, "PortTower_Shaft2", -32, 12, 7, 12, 2.7, RED, { collide = false })
-	K.cyl(parent, "PortTower_Shaft3", -32, 12, 12, 16, 2.1, RED, { collide = false })
-	K.cyl(parent, "PortTower_Deck", -32, 12, 16, 18.4, 5, rgb(250, 246, 240), { collide = false })
-	K.cyl(parent, "PortTower_Cap", -32, 12, 18.4, 19.2, 3.2, RED, { collide = false })
-	K.cyl(parent, "PortTower_Antenna", -32, 12, 19.2, 23.5, 0.4, rgb(230, 230, 230), { collide = false })
-	-- 魚の市場（青い屋根）
-	K.box(parent, "FishMarket", 21, 35, 0, 4, 6, 14, rgb(240, 240, 236), { shadow = true })
-	K.gable(parent, "FishMarket_Roof", 28, 10, 4, 15.5, 9.5, 2.2, rgb(70, 130, 200), "x")
-	K.sign(parent, "FishMarket_Sign", 28, 2.9, 14.25, 9, 1.4, text.market, { fg = rgb(40, 100, 170) })
+	if not small then
+		-- 港の赤いタワー
+		K.cyl(parent, "PortTower_Base", -32, 12, 0, 1, 6, STONE)
+		K.cyl(parent, "PortTower_Shaft1", -32, 12, 1, 7, 3.4, RED, { shadow = true })
+		K.cyl(parent, "PortTower_Shaft2", -32, 12, 7, 12, 2.7, RED, { collide = false })
+		K.cyl(parent, "PortTower_Shaft3", -32, 12, 12, 16, 2.1, RED, { collide = false })
+		K.cyl(parent, "PortTower_Deck", -32, 12, 16, 18.4, 5, rgb(250, 246, 240), { collide = false })
+		K.cyl(parent, "PortTower_Cap", -32, 12, 18.4, 19.2, 3.2, RED, { collide = false })
+		K.cyl(parent, "PortTower_Antenna", -32, 12, 19.2, 23.5, 0.4, rgb(230, 230, 230), { collide = false })
+		-- 魚の市場（青い屋根）
+		K.box(parent, "FishMarket", 21, 35, 0, 4, 6, 14, rgb(240, 240, 236), { shadow = true })
+		K.gable(parent, "FishMarket_Roof", 28, 10, 4, 15.5, 9.5, 2.2, rgb(70, 130, 200), "x")
+		K.sign(parent, "FishMarket_Sign", 28, 2.9, 14.25, 9, 1.4, text.market, { fg = rgb(40, 100, 170) })
+	end
 	-- 屋台
 	for i, x in ipairs({ -24, -17, -10 }) do
 		yatai(K, parent, x, 25, text.ramen)
 	end
-	K.tree(parent, -38, 24, "round")
-	K.tree(parent, 38, 22, "round")
+	if not small then -- 1/13 の街では、川と魚市場に当たる
+		K.tree(parent, -38, 24, "round")
+		K.tree(parent, 38, 22, "round")
+	end
 	K.tree(parent, 8, 27, "round", 0.9)
 	-- 湾の船（見た目だけ・壁の外）
 	K.box(parent, "Ferry_Hull", 62, 78, -1.2, 1, -48, -42, rgb(250, 250, 250), { collide = false })
