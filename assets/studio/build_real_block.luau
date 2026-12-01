@@ -1,5 +1,5 @@
 --!nocheck
--- TOWN-018 段階 A〜C: 実物大の街の部品を読みこみ、ReplicatedStorage.RealBlockAssets を作る（Edit モード・Studio 用）。
+-- TOWN-018 段階 A〜C・J: 試作の街の部品を読みこみ、ReplicatedStorage.RealBlockAssets を作る（Edit モード・Studio 用）。
 -- 今のゲームの place では動かない: RealBlockTest = true の属性があり、place が保存されていないローカルのファイル（PlaceId = 0）のときだけ。
 -- 前提: assets/meshes/real_block/*.fbx と assets/textures/real_block/ の画像がアップロード済み（番号は assets/manifest.json と同じ）。
 local InsertService = game:GetService("InsertService")
@@ -28,6 +28,7 @@ local SETS = {
 	car = { color = "rbxassetid://74252125927966", normal = "rbxassetid://108870219462953", roughness = "rbxassetid://98836253502672", metalness = "rbxassetid://128937667837532" },
 	bus = { color = "rbxassetid://126472586950915", normal = "rbxassetid://83453595207240", roughness = "rbxassetid://106060756055878", metalness = "rbxassetid://123009036643831" },
 	block = { color = "rbxassetid://74984218598786", normal = "rbxassetid://87253369323161", roughness = "rbxassetid://139786723255998", metalness = "rbxassetid://119243586665989" },
+	lite = { color = "rbxassetid://99010294821525", normal = "rbxassetid://85938590278837", roughness = "rbxassetid://72368089955139", metalness = "rbxassetid://79109640277794" },
 }
 
 -- min・max = 部品の基準点から見た外わく（studs・Blender の向き: x = 横、y = おく、z = 上。FBX から測った値）
@@ -47,6 +48,17 @@ local MODULES = {
 	balcony_a = { model = 117513823085972, set = "block", min = Vector3.new(-4.643, -4.179, -0.357), max = Vector3.new(4.643, 1.429, 12.143) },
 	tree_a = { model = 106417048431075, set = "block", min = Vector3.new(-7.683, -7.603, -0.022), max = Vector3.new(7.209, 7.506, 22.121) },
 	lamp_a = { model = 100756474640812, set = "block", min = Vector3.new(-0.786, -8.393, 0), max = Vector3.new(0.786, 0.786, 28.286) },
+	-- 段階 J（2026-12-01）。1 棟 = 1 つの部品。はじめから 1/13 の大きさ
+	lite_a = { model = 89774501012910, set = "lite", min = Vector3.new(-2.890, -3.777, 0), max = Vector3.new(2.890, 3.604, 4.245) },
+	lite_b = { model = 85719827563572, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 6.113) },
+	lite_c = { model = 72110378976103, set = "lite", min = Vector3.new(-2.890, -3.887, 0), max = Vector3.new(2.890, 3.604, 7.981) },
+	lite_d = { model = 125469653034808, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 9.849) },
+	lite_e = { model = 124418384269998, set = "lite", min = Vector3.new(-5.033, -3.777, 0), max = Vector3.new(5.033, 3.604, 5.179) },
+	lite_f = { model = 111701997361121, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 7.047) },
+	lite_g = { model = 137357551163149, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 13.585) },
+	lite_h = { model = 102826996960460, set = "lite", min = Vector3.new(-4.319, -3.887, 0), max = Vector3.new(4.319, 3.604, 6.113) },
+	lite_i = { model = 90807339435345, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
+	lite_j = { model = 135343989696429, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
 }
 
 local folder = Instance.new("Folder")

@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 段階 J の間のビル 14 個のアップロードと Studio の結果 — Claude 2026-12-01
+
+> ブランチ `claude/project-thread-lk61mr`。オーナー 15:29 JST「段階 J アップロード OK」（原文は、前にかぎかっこが 1 つ）。**タワーとドームは上げていない**（OK 待ち）。今のゲームのコード・place と、公開ずみの「実機テスト」は変えていない。
+
+- **やったこと**: 見せた版と同じ 14 個を上げ（全部 Approved）、番号の一覧と読みこみのスクリプトに足した。試作の街の 48 棟を、色の箱から軽いビルに入れかえた。
+- **変更ファイル**: `assets/manifest.json`・`assets/studio/build_real_block.luau`・`assets/meshes/real_block/lite_*.fbx`（10 個）・`assets/textures/real_block/stage_j/`（4 枚）・`docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md`（23 章）・`progress.md`
+- **PASS（PC の Studio・ローカルの試作の place・保存していない）**: 10 種類の大きさ、48 棟の入れかえ、見た目と当たりのずれ 0、Galaxy A06 と iPhone 16 の表示（Studio）。
+- **記録だけ**: 77,203〜86,837 三角形・47〜50 draw call（前の部品のタワーとドームで測った）。
+- **NOT RUN**: 入れかえたあとの、のぼる・とび移る、影の重さ、人の手での遊びやすさ、戦い、実機、2 人以上・夕と夜。
+- **次**: タワーとドームの OK を待つ。入れかえたあとに、もう一度重さを測る。
+
 ## TOWN-018 海のタワーとドームの作り直し（Blender だけ）— Claude 2026-12-01
 
 > ブランチ `claude/project-thread-lk61mr`。**10 個は上げていない**（オーナーの「タワーとドーム アップロード OK」待ち）。今のゲーム・試作のコードと place は変えていない。

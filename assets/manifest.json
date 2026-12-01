@@ -1256,6 +1256,226 @@
       "roblox_asset_type": "Model",
       "sha256": "e1f32a1f981cdfb65027dfd967b9aebd688247ccc6ea08157a7ca6ed88d44b53",
       "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない。画像の組: block"
+    },
+    {
+      "id": "AST-TOWN-018-lite-a",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_a.fbx",
+      "tri_count": 614,
+      "mesh_count": 1,
+      "size_studs": [
+        5.78,
+        4.245,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://89774501012910",
+      "roblox_asset_type": "Model",
+      "sha256": "d6cf4ba501cf44d49ec9391c273c2a3056c1be36feb6f049c067c308f4dd9809",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-b",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_b.fbx",
+      "tri_count": 804,
+      "mesh_count": 1,
+      "size_studs": [
+        6.494,
+        6.113,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://85719827563572",
+      "roblox_asset_type": "Model",
+      "sha256": "b7d87a792f253fd25e0712e6e6fb422f0cc3ce41fd73c430b3eb53a7cce98011",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-c",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_c.fbx",
+      "tri_count": 1238,
+      "mesh_count": 1,
+      "size_studs": [
+        5.78,
+        7.981,
+        7.491
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://72110378976103",
+      "roblox_asset_type": "Model",
+      "sha256": "d26c720290196e31ae91d5ddc4567fb0d2300fdb9c15f964dd12ffe8337c9afc",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-d",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_d.fbx",
+      "tri_count": 1108,
+      "mesh_count": 1,
+      "size_studs": [
+        6.494,
+        9.849,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://125469653034808",
+      "roblox_asset_type": "Model",
+      "sha256": "d13fcd70ce0b74a6a140055a4eacbb4c2d2d3bf84e118affed8d34d73db795fb",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-e",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_e.fbx",
+      "tri_count": 950,
+      "mesh_count": 1,
+      "size_studs": [
+        10.066,
+        5.179,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://124418384269998",
+      "roblox_asset_type": "Model",
+      "sha256": "1c63d556e61e262eed341a27ef51cad60cc334000347e6df858b789c4355ca96",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-f",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_f.fbx",
+      "tri_count": 880,
+      "mesh_count": 1,
+      "size_studs": [
+        6.494,
+        7.047,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://111701997361121",
+      "roblox_asset_type": "Model",
+      "sha256": "f537fd822d6a6991ac807034dbaa791ff95b51badf4e7c443ce5ce9df090856c",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-g",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_g.fbx",
+      "tri_count": 1490,
+      "mesh_count": 1,
+      "size_studs": [
+        7.208,
+        13.585,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://137357551163149",
+      "roblox_asset_type": "Model",
+      "sha256": "9ca7756774f8653e3559c56da5e3d835099d8f94753f4ad1a86a1398f1b7d7cc",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-h",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_h.fbx",
+      "tri_count": 1194,
+      "mesh_count": 1,
+      "size_studs": [
+        8.638,
+        6.113,
+        7.491
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://102826996960460",
+      "roblox_asset_type": "Model",
+      "sha256": "6f2104291c6e516808d5920977f177f811057bd351b988e60e767f797ca95474",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-i",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_i.fbx",
+      "tri_count": 1346,
+      "mesh_count": 1,
+      "size_studs": [
+        11.494,
+        7.981,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://90807339435345",
+      "roblox_asset_type": "Model",
+      "sha256": "18a613d5f8bbdea43b54a8a3065e43d50ecfb0f42aaa3c06666e368af1f19e51",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
+    },
+    {
+      "id": "AST-TOWN-018-lite-j",
+      "feature_id": "TOWN-018",
+      "path": "meshes/real_block/lite_j.fbx",
+      "tri_count": 690,
+      "mesh_count": 1,
+      "size_studs": [
+        7.208,
+        4.245,
+        7.381
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://135343989696429",
+      "roblox_asset_type": "Model",
+      "sha256": "833bf9627110230e1133dd98e5d6e5e923aec1cbfc16a8c5640d9af0a6cf2ff6",
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。画像の組: lite"
     }
   ],
   "studio_models": [
@@ -1864,6 +2084,78 @@
         "generator": "blender/real_block_kit.py"
       },
       "notes": "2026-12-01 アップロード（オーナー「段階 C アップロード OK」14:08 JST = 画像の組 6 組もふくむ・審査 Approved）。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-lite-color",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/lite_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://99010294821525",
+      "roblox_asset_type": "Image",
+      "sha256": "0f207a65e74d6544106a1813fd1805551a71270b59f6151a21e32c7de5f108aa",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-lite-normal",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/lite_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://85938590278837",
+      "roblox_asset_type": "Image",
+      "sha256": "907a9f2f91052feba0e2501cfdbdeb560f38279be580ac3b65b320c947860c77",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-lite-roughness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/lite_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://72368089955139",
+      "roblox_asset_type": "Image",
+      "sha256": "54ed51c5b7a974096ff2a0f9c7924820b94765e6a85bdd601e68a410757129e3",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
+    },
+    {
+      "id": "AST-TOWN-018-lite-metalness",
+      "feature_id": "TOWN-018",
+      "path": "textures/real_block/stage_j/lite_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://79109640277794",
+      "roblox_asset_type": "Image",
+      "sha256": "28efcfd0c1a6c768192c89599e4e6b3260e888ab5c1bb0b119d49dfd8f6a5cf5",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_lite_kit.py"
+      },
+      "notes": "2026-12-01 アップロード（オーナー「段階 J アップロード OK」15:29 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない"
     }
   ],
   "audio": [
