@@ -127,7 +127,7 @@ def split(a, b, step):
     return [a + (b - a) * k / n for k in range(n + 1)]
 
 
-def building(m, x0, x1, y0, y1, zs, cells, top="roof", step=12.0):
+def building(m, x0, x1, y0, y1, zs, cells, top="roof", step=12.0, under="ledge"):
     """四角いビル。zs = 段の高さ・cells = {"f","r","b","l": 段ごとの絵の名前}（f = 正面 -Y・r = +X・b = +Y・l = -X）。1 面に絵を 1 枚"""
     m.cache = {}
     xs, ys = split(x0, x1, step), split(y0, y1, step)
@@ -142,11 +142,11 @@ def building(m, x0, x1, y0, y1, zs, cells, top="roof", step=12.0):
     for i in range(len(xs) - 1):  # 上の面は格子（1 枚に大きくのばすと、絵がぼやける）
         for j in range(len(ys) - 1):
             m.poly([(xs[i], ys[j], zs[-1]), (xs[i + 1], ys[j], zs[-1]), (xs[i + 1], ys[j + 1], zs[-1]), (xs[i], ys[j + 1], zs[-1])], top, m.QUAD)
-    m.poly([(*p, zs[0]) for p in reversed(ring)], "ledge")
+    m.poly([(*p, zs[0]) for p in reversed(ring)], under)
 
 
-def box(m, x0, x1, y0, y1, z0, z1, side, top=None, step=1e9):
-    building(m, x0, x1, y0, y1, [z0, z1], {k: [side] for k in "frbl"}, top or side, step)
+def box(m, x0, x1, y0, y1, z0, z1, side, top=None, step=1e9, under="ledge"):
+    building(m, x0, x1, y0, y1, [z0, z1], {k: [side] for k in "frbl"}, top or side, step, under)
 
 
 def canopy_z(x):
@@ -341,7 +341,11 @@ def lattice(m, z0, z1, nx, ny, levels):
             post(x, y, 0.65 if k % 2 else 0.35)
     for k, z in enumerate(levels):
         out = 0.72 if k % 2 == 0 else 0.46  # 柱の面（0.55・0.85）と重ならない深さ
-        box(m, -ONE_W - out, ONE_W + out, -out, ONE_D + out, z - 0.35, z + 0.35, "fin", "roof", 12.0 if z == levels[-1] else 1e9)
+        # 帯の上と下の面は、格子と同じ暗い絵。前は、上が明るい屋上・下が白い絵で、遠くから白い点線に見えた（計画の 35 章）。
+        # いちばん上の帯の上（テラスの床）は屋上の絵、オフィスのいちばん下の帯の下（テラスの天井）は白い絵のまま
+        floor = z == levels[-1]
+        box(m, -ONE_W - out, ONE_W + out, -out, ONE_D + out, z - 0.35, z + 0.35, "fin", "roof" if floor else "fin", 12.0 if floor else 1e9,
+            "ledge" if z == ONE_LOBBY else "fin")
 
 
 def make_one():
