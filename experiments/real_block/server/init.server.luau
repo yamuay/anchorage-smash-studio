@@ -1,5 +1,5 @@
 --!strict
--- TOWN-018: Workspace の属性 RealBlockStage が "A" なら段階 A の「測る台」（床・縁石・箱・窓のくり返し）、
+-- TOWN-018: Workspace の属性 RealBlockStage が "A" なら段階 A の「測る台」（床・縁石・箱・窓のくり返し）、"C" なら段階 C の約 50 m の通り（StageC）、
 -- ほかは段階 B（建物 1 棟・1 階の店・屋上のふち・歩道と車道・車）を組み立てる。当たりは、どちらも単純な箱だけ。
 -- 動くのは、属性 RealBlockTest = true で、次のどちらかのときだけ:
 --   (1) Studio で開いた、保存していないローカルのファイル（PlaceId = 0）
@@ -60,6 +60,63 @@ colliders.Name = "Colliders"
 colliders.Parent = root
 
 local road, walk, curb = Spec.ROAD_WIDTH, Spec.SIDEWALK_WIDTH, Spec.CURB_HEIGHT
+local visual = Instance.new("Folder")
+visual.Name = "Visual"
+visual.Parent = root
+local placed = 0
+local assets = ReplicatedStorage:FindFirstChild("RealBlockAssets")
+
+local missing: { [string]: boolean } = {} -- 同じ部品の知らせは 1 回だけ
+
+local function put(name: string, cf: CFrame): boolean
+	local template = assets and assets:FindFirstChild(name)
+	if not template or not template:IsA("MeshPart") then
+		if not missing[name] then
+			missing[name] = true
+			warn(("[RealBlock] ReplicatedStorage.RealBlockAssets.%s がない（Edit で assets/studio/build_real_block.luau を流す）"):format(name))
+		end
+		return false
+	end
+	local part = template:Clone()
+	part:PivotTo(cf)
+	part.Parent = visual
+	placed += 1
+	return true
+end
+
+-- 見た目だけの箱（当たりなし）
+local function shape(name: string, size: Vector3, center: Vector3, color: Color3)
+	local p = box(name, size, center, color, Enum.Material.Concrete, visual)
+	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+end
+
+-- 出る場所を作り、数と境界を書いて、Workspace に出す（どの段階でも最後に 1 回）
+local function finish(label: string, bounds: { min: Vector3, max: Vector3 })
+	-- 歩道に出る場所
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "RealBlockSpawn"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Size = Vector3.new(6, 0.2, 6)
+	spawn.CFrame = CFrame.lookAt(Vector3.new(0, curb + 0.1, road / 2 + walk / 2), Vector3.new(0, curb + 0.1, 0))
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Parent = root
+
+	root:SetAttribute("ModuleCount", placed)
+	root:SetAttribute("BoundsMin", bounds.min)
+	root:SetAttribute("BoundsMax", bounds.max)
+	root.Parent = Workspace
+	print(("[RealBlock] 段階 %s: 部品 %d 個"):format(label, placed))
+end
+
+if Workspace:GetAttribute("RealBlockStage") == "C" then
+	local StageC = require(script:WaitForChild("StageC")) :: any
+	StageC.build({ spec = Spec, box = box, put = put, shape = shape, colliders = colliders })
+	finish("C", Spec.STAGE_C.BOUNDS)
+	return
+end
+
 -- 窓の列と行を先に決め、床を建物に合わせる（床より建物が長いと、はしで落ちる・Codex PR #123 P2）。境界（BOUNDS）に入る数までにする
 local function countAttribute(name: string, default: number): number
 	local value = Workspace:GetAttribute(name)
@@ -110,31 +167,6 @@ local frontZ = -(road / 2 + walk)
 local shell = box("Building", Vector3.new(width, height, Spec.BUILDING_DEPTH), Vector3.new(0, curb + height / 2, frontZ - Spec.BUILDING_DEPTH / 2), Color3.fromRGB(176, 160, 138), Enum.Material.Concrete, colliders)
 shell.CastShadow = false
 shell.Transparency = 1 -- 当たりだけ。見えると、窓のくぼみ（箱の面より奥）がかくれる
-
-local visual = Instance.new("Folder")
-visual.Name = "Visual"
-visual.Parent = root
-local placed = 0
-local assets = ReplicatedStorage:FindFirstChild("RealBlockAssets")
-
-local function put(name: string, cf: CFrame): boolean
-	local template = assets and assets:FindFirstChild(name)
-	if not template or not template:IsA("MeshPart") then
-		warn(("[RealBlock] ReplicatedStorage.RealBlockAssets.%s がない（Edit で assets/studio/build_real_block.luau を流す）"):format(name))
-		return false
-	end
-	local part = template:Clone()
-	part:PivotTo(cf)
-	part.Parent = visual
-	placed += 1
-	return true
-end
-
--- 見た目だけの箱（当たりなし）
-local function shape(name: string, size: Vector3, center: Vector3, color: Color3)
-	local p = box(name, size, center, color, Enum.Material.Concrete, visual)
-	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
-end
 
 -- 部品の基準点 = 正面の下のまん中（正面は +Z を向く）。当たりの箱より少し手前に出して、箱の面と重ならないようにする
 local faceZ = frontZ + Spec.MODULE_FRONT
@@ -196,19 +228,4 @@ else
 	grid("window_a")
 end
 
--- 歩道に出る場所
-local spawn = Instance.new("SpawnLocation")
-spawn.Name = "RealBlockSpawn"
-spawn.Anchored = true
-spawn.Neutral = true
-spawn.Size = Vector3.new(6, 0.2, 6)
-spawn.CFrame = CFrame.lookAt(Vector3.new(0, curb + 0.1, road / 2 + walk / 2), Vector3.new(0, curb + 0.1, 0))
-spawn.Transparency = 1
-spawn.CanCollide = false
-spawn.Parent = root
-
-root:SetAttribute("ModuleCount", placed)
-root:SetAttribute("BoundsMin", Spec.BOUNDS.min)
-root:SetAttribute("BoundsMax", Spec.BOUNDS.max)
-root.Parent = Workspace
-print(("[RealBlock] 段階 %s: 部品 %d 個（窓は %d 列 × %d 行）"):format(if stageB then "B" else "A", placed, columns, rows))
+finish(("%s（窓は %d 列 × %d 行）"):format(if stageB then "B" else "A", columns, rows), Spec.BOUNDS)

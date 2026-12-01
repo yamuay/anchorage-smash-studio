@@ -77,6 +77,7 @@ local history: { string } = {}
 local warmup = 0 -- 始めの時間（これが WARMUP をこえるまで数えない）
 local measured, untilMinute, untilText = 0, 60, 1 -- measured = 数えたコマの時間の合計
 local peakMemory = 0
+local memoryHistory: { string } = {} -- 1 分ごとのメモリ（MB）。ふえ続けていないかを見る
 
 RunService.RenderStepped:Connect(function(dt: number)
 	if warmup < WARMUP then
@@ -95,8 +96,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if untilMinute <= 0 then
 		untilMinute = 60 -- 1 分より長く止まっても、次の 1 分を新しく始める（足すと、次の 1 コマだけで 1 分になる）
 		table.insert(history, ("%d"):format(math.round(fps(minute))))
+		table.insert(memoryHistory, ("%d"):format(math.round(Stats:GetTotalMemoryUsageMb())))
 		if #history > KEEP_MINUTES then
 			table.remove(history, 1)
+			table.remove(memoryHistory, 1)
 		end
 		lastMinute, minute = minute, newHistogram()
 	end
@@ -105,7 +108,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local memory = Stats:GetTotalMemoryUsageMb()
 		peakMemory = math.max(peakMemory, memory)
 		local recent = lastMinute or minute
-		label.Text = ("p95 %s（目ひょう 33.3 ms 以下）\n前の1分の p95 %s\n平均 %.0f fps・いちばん長い %.0f ms\nメモリ %.0f MB（最大 %.0f）\n時間 %d:%02d\n1分ごとの fps: %s"):format(
+		label.Text = ("p95 %s（目ひょう 33.3 ms 以下）\n前の1分の p95 %s\n平均 %.0f fps・いちばん長い %.0f ms\nメモリ %.0f MB（最大 %.0f）\n時間 %d:%02d\n1分ごとの fps: %s\n1分ごとの MB: %s"):format(
 			p95(all),
 			p95(recent),
 			fps(all),
@@ -114,7 +117,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 			peakMemory,
 			measured // 60,
 			measured % 60,
-			if #history > 0 then table.concat(history, " ") else "まだ"
+			if #history > 0 then table.concat(history, " ") else "まだ",
+			if #memoryHistory > 0 then table.concat(memoryHistory, " ") else "まだ"
 		)
 	end
 end)
