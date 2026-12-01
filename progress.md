@@ -3,6 +3,18 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-018 作り直したタワーとドームを、試作の街に入れる — Claude 2026-12-01
+
+> ブランチ `claude/project-thread-lk61mr`。オーナー 16:04 JST「タワーとドーム アップロード OK」。今のゲームのコード・place と、公開ずみの「実機テスト」は変えていない。
+
+- **やったこと**: 見せた版と同じ 10 個を上げ（全部 Approved）、番号の一覧と読みこみのスクリプトに足した。試作のタワーとドームを入れかえ、新しい当たりを作って、見た目のメッシュとくらべた（深い穴を直した）。展望室の屋根に行けるように、となりのビルに機械室を足した。重い車を 5 台から 2 台に減らした。
+- **変更ファイル**: `assets/manifest.json`・`assets/studio/build_real_block.luau`・`assets/blender/landmark_colliders.py`・`assets/meshes/real_block/`（`seatower_b.fbx`・`dome_b.fbx`）・`assets/textures/real_block/stage_j/`（8 枚）・`experiments/real_block/`（`server/StageJ.luau`・`shared/RealBlockSpec.luau`・`shared/LandmarkColliders.json`）・`docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md`（24 章）・`progress.md`
+- **PASS（PC の Studio・ローカルの試作の place・保存していない）**: 大きさ、組み立て（14 / 14・580 個）、ドームの上、大階段、機械室から展望室の屋根のまん中（3 回中 3 回）、そこから鏡の面の上（2 回中 2 回）、車を減らしたあとの三角形（4 つの見え方で 50,949〜96,898・60 fps）。
+- **FAIL**: 展望室の屋根の角（3 回中 0 回）。入れかえたすぐあとの三角形（最大 112,234。車を減らして直した）。
+- **見つけたこと**: ドームの屋根に細い白い線、タワーの鏡の面にうすい大きな線（原因は未確認）。ドームの屋根のつなぎ目のそばなどに、見た目より約 1〜3 studs 高い当たりが残る。
+- **NOT RUN**: ドームの正面のガラスの上へ行くこと、本物のキー入力でのとび移り、人の手での遊びやすさ、戦い、影の重さの合格、実機、2 人以上・夕と夜。
+- **次**: 線の原因を調べる。博多駅の作り直しと、軽い車。
+
 ## TOWN-018 段階 J の間のビル 14 個のアップロードと Studio の結果 — Claude 2026-12-01
 
 > ブランチ `claude/project-thread-lk61mr`。オーナー 15:29 JST「段階 J アップロード OK」（原文は、前にかぎかっこが 1 つ）。**タワーとドームは上げていない**（OK 待ち）。今のゲームのコード・place と、公開ずみの「実機テスト」は変えていない。

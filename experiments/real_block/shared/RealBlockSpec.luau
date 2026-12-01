@@ -86,9 +86,10 @@ local Spec = {
 		},
 		GROUND = { x0 = -160, x1 = 168, z0 = -82, z1 = 34 }, -- 床の大きさ。北 = -Z・西 = -X
 		SPAWN_X = -25, -- 大通りの、出る場所
-		-- 間をうめるビルの区画（どの区画も 1 行が窓 26 個分 = はば約 20 studs）。高い g を、となりのランドマークの側に置く
+		TALLEST = 64.3, -- いちばん高い物（海のタワー）
+		-- 間をうめるビルの区画（どの区画も 1 行が窓 26 個分 = はば約 20 studs）。高い g を、海のタワー・大きなビル・2 つの塔の側に置く
 		BLOCKS = {
-			{ x = -38, z = 6, side = -1, front = { "a", "c", "g" }, back = { "c", "b", "d" } },
+			{ x = -38, z = 6, side = -1, front = { "g", "c", "a" }, back = { "c", "b", "d" } },
 			{ x = 18.9, z = 6, side = -1, front = { "g", "a", "c" }, back = { "e", "h" } },
 			{ x = -38, z = 33, side = -1, front = { "e", "h" }, back = { "a", "b", "f" } },
 			{ x = -9.6, z = 33, side = -1, front = { "a", "f", "d" }, back = { "i", "j" } },
@@ -98,11 +99,14 @@ local Spec = {
 			{ x = 17, z = 6, side = 1, front = { "g", "a", "c" }, back = { "c", "b", "f" } },
 			{ x = 58, z = 6, side = 1, front = { "a", "b", "d" }, back = { "e", "h" } },
 		},
+		-- 屋上の機械室（立てる台）。海のタワーの展望室の屋根（34.8）は、13.3 のビルからだと 3 段ジャンプでぎりぎりなので、2 studs 高くする
+		ROOFTOPS = { { x = -46.2, z = -9.6, floors = 14, size = Vector3.new(3.4, 2, 4.6) } },
 		-- 今の街の、福岡市内のランドマーク（太宰府は市の外なので入れない）。turn = 上から見て左回りの度・scale = 部品を何倍にするか
-		-- scale は、実物の高さの 1/13 に合わせた（タワー 234 m・ドーム 84.8 m・港のタワー 100 m）。ほかは、今の街の大きさのまま
+		-- kit = true は、作り直した部品（RealBlockAssets・はじめから 1/13・計画の 22 章）。ほかは、今の街の部品
+		-- scale は、実物の高さの 1/13 に合わせた（港のタワー 100 m）。ほかは、今の街の大きさのまま
 		LANDMARKS = {
-			{ id = "dome", x = -115.8, z = -38.6, turn = 0, scale = 1.6 },
-			{ id = "seatower", x = -64.9, z = -18.6, turn = 0, scale = 1.632 },
+			{ id = "dome_b", x = -115.8, z = -46, turn = 0, scale = 1, kit = true },
+			{ id = "seatower_b", x = -59.5, z = -14.1, turn = 0, scale = 1, kit = true },
 			{ id = "one", x = -9.6, z = -17.7, turn = 180, scale = 1 },
 			{ id = "canal", x = 46.7, z = -22.1, turn = 0, scale = 1 },
 			{ id = "station", x = 96.6, z = -24.7, turn = -90, scale = 1 }, -- 時計の面を大通りへ向ける
@@ -124,14 +128,12 @@ local Spec = {
 		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
 		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_a = Vector3.new(14.1, 5.2, 6) }, -- 縮める前の当たりの大きさ
+		-- car_a は実物大の部品を縮めた物で、1 台 5,112 三角形と重い。軽い車を作るまで、2 台だけ置く（5 台だと、乗り物だけで約 3 万だった）
 		VEHICLES = {
 			{ name = "bus_a", x = -70, side = -1 },
-			{ name = "car_a", x = -35, side = -1 },
 			{ name = "car_a", x = 15, side = -1 },
-			{ name = "car_a", x = 90, side = -1 },
 			{ name = "bus_a", x = 44, side = 1 },
 			{ name = "car_a", x = -8, side = 1 },
-			{ name = "car_a", x = -110, side = 1 },
 		},
 	},
 	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）
