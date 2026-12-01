@@ -42,7 +42,7 @@ GymPlan.COLORS = {
 	doorFrame = { 244, 242, 236 }, -- 扉の枠（写真の白）
 	panel = { 44, 186, 180 }, -- 非常用進入口・脱着式パネル（壁より少し明るい）
 	ceiling = { 238, 236, 228 }, -- オフホワイト（写真）
-	gymFloor = { 184, 180, 164 }, -- ターポリン（写真の灰色がかったベージュ）
+	gymFloor = { 140, 137, 124 }, -- ターポリン（写真の灰色がかったベージュ。ライトと VARIANT_TINT_LIFT で明るく見えるので、こい目の値。Studio の Edit で確認 2026-12-01）
 	vinylFloor = { 190, 192, 190 }, -- 塩化ビニル繊維シート
 	concrete = { 170, 170, 166 }, -- 倉庫の RC・柱・ホールの床
 	frame = { 28, 28, 32 }, -- ガラスのサッシ（黒）
@@ -54,7 +54,7 @@ GymPlan.COLORS = {
 GymPlan.MATERIALS = {
 	floor = Enum.Material.Plastic, -- ジョイントマット＋ターポリン。GYM-102（3b）で MaterialVariant GymFloorTarp（細かい織り目のシート）を重ねる。色は gymFloor のクリーム
 	roomFloor = Enum.Material.Plastic, -- 更衣室・事務所の塩ビシート
-	ceiling = Enum.Material.Concrete, -- 濃いグレーの天井（スラブの質感）
+	ceiling = Enum.Material.Plaster, -- 写真のオフホワイトの天井（GYM-105。Concrete だと黒っぽく見えた）
 	frame = Enum.Material.Metal, -- 黒いサッシ・マリオン（金属の反射）
 	columnVariant = "GymConcreteWall", -- 柱（打ち放しコンクリート）
 }
@@ -66,7 +66,7 @@ GymPlan.MATERIALS = {
 GymPlan.VARIANT_TINT_LIFT = 0.28
 GymPlan.SHELL_VARIANTS = {
 	{ pattern = "^GymFloor_", variant = "GymFloorTarp" }, -- ジムの床（Plastic）
-	{ pattern = "^Ceiling_", variant = "GymCeiling" }, -- 天井（Concrete）
+	{ pattern = "^Ceiling_", variant = "GymPaintedWall" }, -- 天井（Plaster・塗装）
 	{ material = Enum.Material.Plaster, variant = "GymPaintedWall" }, -- 壁・仕切り・正面（塗装の壁）
 }
 
@@ -83,7 +83,7 @@ GymPlan.PROP_MATERIALS = {
 	{ pattern = "^Monitor_Screen$", material = Enum.Material.Glass }, -- 画面（つやのあるガラス）
 	{ pattern = "^Monitor_Bezel$", material = Enum.Material.Plastic },
 	{ pattern = "^Counter_Body$", material = Enum.Material.Plaster, color = { 246, 208, 44 } }, -- 受付カウンターの腰（写真の黄色）
-	{ pattern = "^Counter_Top$", material = Enum.Material.Metal, color = { 196, 200, 202 } }, -- 天板（写真のステンレス）
+	{ pattern = "^Counter_Top$", material = Enum.Material.SmoothPlastic, color = { 204, 208, 210 }, reflectance = 0.15 }, -- 天板（写真のステンレス。Metal だと黒っぽく見えた）
 	{ pattern = "^Rack_", material = Enum.Material.Metal, color = { 238, 238, 234 } }, -- 西の壁の棚（写真の白い鉄の棚）
 	-- GYM-104: color（RGB）・reflectance・transparency があれば、テンプレートの値を上書きする（見た目だけ）
 	{ pattern = "^Base$", material = Enum.Material.Metal, color = { 196, 200, 206 } }, -- マシンの土台（明るい灰色の鉄。黒いかたまりに見えないように）
@@ -319,7 +319,7 @@ GymPlan.LIGHTING = {
 	},
 	range = 28, -- studs
 	angle = 120,
-	brightness = 1.35, -- 2.2 だと床が白飛びして目が痛い（GYM-005 の Play で確認）。GYM-104: 1.6 → 1.35（床がまだ白く飛ぶ・人と床の明るさの差をつける。Studio の Edit で確認 2026-11-25）
+	brightness = 0.65, -- GYM-105: 1.35 → 0.65（部屋がせまく天井が低くなり、光が重なって床が白く飛んだ。Edit で、主な光の値を昼の Play に合わせて確認 2026-12-01）。前の説明: 2.2 だと床が白飛びして目が痛い（GYM-005 の Play で確認）。GYM-104: 1.6 → 1.35（床がまだ白く飛ぶ・人と床の明るさの差をつける。Studio の Edit で確認 2026-11-25）
 }
 
 -- 当たりありにするパーツ名（solid = true のプロップの中の箱形のメッシュ）。ほかは見た目だけ
