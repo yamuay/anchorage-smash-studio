@@ -1,12 +1,17 @@
-"""TOWN-018 段階 J: 海のタワー（百道）を、公開されている数字をもとに作り直す。1/13 の 1 つの部品。
+"""TOWN-018 段階 J: 海のタワー（百道）と港のタワー（博多ふ頭）を、公開されている数字をもとに作り直す。1/13 で、1 つずつの部品。
 
 使い方（街の .blend は使わない・保存しない・アップロードしない）:
     blender --background --factory-startup --python assets/blender/real_tower_kit.py -- <出力フォルダ> [size]
-出力: seatower_b.fbx・tower_color/_normal/_roughness/_metalness.png・tower_kit.json・preview_*.png。size = 0 なら形だけを調べる。
+出力: seatower_b.fbx・porttower_b.fbx・tower_color/_normal/_roughness/_metalness.png・tower_kit.json・preview_*.png。size = 0 なら形だけを調べる。
 
 数字のもと（Wikipedia 日本語版・英語版・2026-12-01 に読んだ。文章だけ）:
 - 高さ 234 m・正三角柱・ハーフミラー 8,000 枚・展望室 116 / 120 / 123 m・いちばん上の展望室からアンテナの先まで 111 m（英語版）
 書かれていないので、自分で決めた数（設計値）: 三角形の 1 辺 26 m・鏡の面の上のはし 146 m・下の建物の大きさと形・アンテナの鉄骨の形
+港のタワー porttower_b（2026-12-01 に、Wikipedia 日本語版・英語版と、福岡市のページを読んだ。文章だけ）:
+- 高さ 100 m・展望室 70 m（日本語版と福岡市のページ）・鉄骨造。英語版は 103 m・73.5 m とちがうので、福岡市のページの数字を使う
+- 展望室の上の階に、船との無線の部屋・1 階に展示室（どちらも大きさと見た目は書かれていない）
+書かれていないので、自分で決めた数（設計値）: 6 本の柱の鉄骨の形と太さ・まん中の白い筒・展望室と上の階の形と大きさ・屋根・アンテナ・下の建物・
+  赤と白の色（前に作った部品に合わせた）。画像は海のタワーと同じ組（tower）を使い、新しい画像を作らない
 写真・文字・ロゴ・外の素材なし（面のもようは、全部このスクリプトの計算）。形を使ってよいかは確かめていない（一般に公開する前に見直す）
 """
 import json
@@ -187,6 +192,56 @@ def make_tower():
     return m.done()
 
 
+def ngon(r, n=6, spin=30.0):
+    """正 n 角形（まん中が 0・左まわり）"""
+    return [(r * math.cos(math.radians(360.0 * k / n + spin)), r * math.sin(math.radians(360.0 * k / n + spin))) for k in range(n)]
+
+
+PORT_TOP, PORT_DECK = 100.0, 70.0
+
+
+def make_port():
+    m = Mesh("porttower_b")
+    # 下の建物（設計値）: 石の段・ガラスの 1 階・白い屋根・入口のひさし（正面 = -Y）
+    m.box(-14, 14, -13, 13, 0, 0.8, "stone", "stone")
+    m.box(-11, 11, -10, 10, 0.8, 6.6, "hall", "roof", 2)
+    m.box(-12.4, 12.4, -11.4, 11.4, 6.6, 7.8, "white", "roof")
+    m.box(-4, 4, -13.2, -9.9, 4.2, 4.7, "white", "white")
+    for x in (-3.5, 3.5):
+        m.box(x - 0.2, x + 0.2, -12.9, -12.5, 0.8, 4.2, "steel", "steel")
+    # まん中の白い筒（エレベーターの通り道。設計値）
+    m.prism(ngon(1.9), ngon(1.9), 7.6, PORT_DECK - 3.0, "white", "white")
+    # 赤い鉄骨: 6 本の柱が、上へ細くなる。段ごとに横の輪と、1 面に 1 本ずつのすじかい（段ごとに向きを変える）
+    z0, z1, levels = 7.6, PORT_DECK - 4.6, 8
+    wide = lambda a: 4.1 + 5.1 * (1 - a) ** 1.5
+    for k in range(levels):
+        a, b = k / levels, (k + 1) / levels
+        za, zb = z0 + (z1 - z0) * a, z0 + (z1 - z0) * b
+        pa, pb = ngon(wide(a)), ngon(wide(b))
+        for i in range(6):
+            j = (i + 1) % 6
+            m.bar((*pa[i], za), (*pb[i], zb), 0.75, "red")
+            m.bar((*pb[i], zb), (*pb[j], zb), 0.45, "red")
+            m.bar(*(((*pa[i], za), (*pb[j], zb)) if (i + k) % 2 else ((*pa[j], za), (*pb[i], zb))), 0.40, "red")
+    # 展望室（床が 70 m）: 下の白い受け・窓の帯・白いふち。その上に、ひとまわり小さい階
+    n, spin = 12, 15.0
+    ring = lambda r: ngon(r, n, spin)
+    m.prism(ring(4.4), ring(8.2), PORT_DECK - 5.0, PORT_DECK - 1.0, "white", "white")
+    m.prism(ring(8.8), ring(8.8), PORT_DECK - 1.1, PORT_DECK + 0.2, "white", "roof")
+    m.prism(ring(8.3), ring(8.7), PORT_DECK + 0.1, PORT_DECK + 4.2, "deck", "roof", 1, 1, fit=5)
+    m.prism(ring(9.1), ring(9.1), PORT_DECK + 4.1, PORT_DECK + 5.0, "white", "roof")
+    m.prism(ring(6.2), ring(6.2), PORT_DECK + 4.9, PORT_DECK + 8.0, "deck", "roof", 1, 1, fit=4)
+    m.prism(ring(6.8), ring(6.8), PORT_DECK + 7.9, PORT_DECK + 8.7, "white", "roof")
+    m.prism(ring(6.4), ring(1.2), PORT_DECK + 8.6, PORT_DECK + 11.4, "red", "red")
+    # アンテナ（設計値）: 白と赤の段・点検の輪
+    m.bar((0, 0, PORT_DECK + 11.2), (0, 0, 88.0), 1.1, "white")
+    m.bar((0, 0, 88.0), (0, 0, 94.0), 0.8, "red")
+    m.bar((0, 0, 94.0), (0, 0, PORT_TOP), 0.5, "white")
+    for z in (84.5, 88.0):
+        m.prism(ngon(1.5), ngon(1.5), z - 0.15, z + 0.15, "steel", "steel")
+    return m.done()
+
+
 def check_solid(ob):
     """つながった形ごとに、閉じていること・面の向きがそろっていること・外を向いていることを確かめる（だめなら止める）"""
     b = bmesh.new()
@@ -224,6 +279,10 @@ tower = make_tower()
 solid = check_solid(tower)
 tower.data.calc_loop_triangles()
 print("TRI", len(tower.data.loop_triangles))
+port = make_port()
+port_solid = check_solid(port)
+port.data.calc_loop_triangles()
+print("PORT TRI", len(port.data.loop_triangles), "top %.2f m" % max(v.co.z for v in port.data.vertices))
 if SIZE == 0:
     print("SHAPES OK")
     sys.exit(0)
@@ -324,22 +383,24 @@ nt.links.new(tex("normal"), nm.inputs["Color"])
 nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
 
 # ---- 書き出し（1/13 の studs・基準点 = 底のまん中・正面 -Y） ----
-me = tower.data
-me.materials.append(pbr)
-me.transform(Matrix.Scale(K, 4))
-me.update()
-me.calc_loop_triangles()
-lo = [round(min(v.co[k] for v in me.vertices), 3) for k in range(3)]
-hi = [round(max(v.co[k] for v in me.vertices), 3) for k in range(3)]
-uvs = [tuple(q.uv) for q in me.uv_layers["UVMap"].data]
-report = {"seatower_b": {"set": "tower", "triangles": len(me.loop_triangles), "min_studs": lo, "max_studs": hi,
-                         "bounds_studs": [round(hi[k] - lo[k], 3) for k in range(3)], "uv_in_0_1": all(0 <= a <= 1 and 0 <= b <= 1 for a, b in uvs), **solid}}
-bpy.ops.object.select_all(action="DESELECT")
-tower.select_set(True)
-bpy.context.view_layer.objects.active = tower
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "seatower_b.fbx"), use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
-                         global_scale=0.01, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", mesh_smooth_type="FACE",
-                         use_tspace=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+report = {}
+for ob, facts in ((tower, solid), (port, port_solid)):
+    me = ob.data
+    me.materials.append(pbr)
+    me.transform(Matrix.Scale(K, 4))
+    me.update()
+    me.calc_loop_triangles()
+    lo = [round(min(v.co[k] for v in me.vertices), 3) for k in range(3)]
+    hi = [round(max(v.co[k] for v in me.vertices), 3) for k in range(3)]
+    uvs = [tuple(q.uv) for q in me.uv_layers["UVMap"].data]
+    report[ob.name] = {"set": "tower", "triangles": len(me.loop_triangles), "min_studs": lo, "max_studs": hi,
+                       "bounds_studs": [round(hi[k] - lo[k], 3) for k in range(3)], "uv_in_0_1": all(0 <= a <= 1 and 0 <= b <= 1 for a, b in uvs), **facts}
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, ob.name + ".fbx"), use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
+                             global_scale=0.01, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", mesh_smooth_type="FACE",
+                             use_tspace=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
 json.dump(report, open(os.path.join(OUT, "tower_kit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("PART", report)
 
@@ -362,6 +423,8 @@ block(-120, 120, -90, 160, -1, 0, (150, 152, 150))
 for (a, b, c0, d0, col) in ((-1, 1, 2, 4, (214, 64, 56)), (-1, -0.04, 0, 2, (38, 52, 92)), (0.04, 1, 0, 2, (38, 52, 92)),
                             (-2, -1.04, 2, 4, (234, 190, 150)), (1.04, 2, 2, 4, (234, 190, 150)), (-0.6, 0.6, 4.02, 5.0, (234, 190, 150))):
     block(9 + a, 9 + b, -9.5, -8.5, c0, d0, col)  # 5 studs の子（大きさの目安）
+    block(57 + a, 57 + b, -6.5, -5.5, c0, d0, col)
+port.location = (50, 0, 0)  # 絵のためだけ（書き出した後に置く）
 world = bpy.data.worlds.new("W")
 scene.world = world
 world.use_nodes = True
@@ -395,6 +458,9 @@ for fn, loc, look, fov, size in (
     ("preview_tower.png", (34, -66, 12), (0, 0, 31), 56, (900, 1300)),
     ("preview_deck.png", (17, -24, 38), (0, 0, 35.5), 50, (1300, 850)),
     ("preview_base.png", (17, -23, 6.5), (0, 0, 4.5), 60, (1300, 850)),
+    ("preview_port.png", (66, -29, 7), (50.5, 0, 12.5), 56, (900, 1300)),
+    ("preview_port_deck.png", (60, -13, 23), (50, 0, 20.3), 50, (1300, 850)),
+    ("preview_port_base.png", (60, -13, 4), (50.5, 0, 4), 62, (1300, 850)),
 ):
     scene.render.resolution_x, scene.render.resolution_y = size
     cam.angle = math.radians(fov)
