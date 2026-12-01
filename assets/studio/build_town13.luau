@@ -1,7 +1,7 @@
 --!nocheck
 -- TOWN-019: ReplicatedStorage.Assets.Town13（1/13 の街のランドマークと間のビルの見た目）を組み立てる Studio 用スクリプト。
 -- 実行場所: Roblox Studio の Edit モード。ゲーム実行時には使わない（Rojo 管理外。結果は rbxl に保存される）。何度流しても Town13 を作り直す。
--- 番号・画像の組・min・max は assets/studio/build_real_block.luau と同じ（assets/manifest.json が正しい一覧）。ほかの FBX を足すときは、ここにも足す。
+-- 番号・画像の組・min・max は、house_ のほかは assets/studio/build_real_block.luau と同じ（assets/manifest.json が正しい一覧）。ほかの FBX を足すときは、ここにも足す。
 -- 向き: 取りこんだ FBX は上下の軸で 180 度回っているので戻す。Blender の (x, y, z) は、この部品の中で Roblox の (x, z, -y)。
 -- 基準点 = Blender の原点（PivotOffset）。実行時は src/server/Town13.luau が PivotTo で置く。
 -- **ENABLED = true にする前に、この Studio スクリプトを流して place を保存する**（流さないと、色つきの箱の街になる）。
@@ -44,6 +44,12 @@ local MODULES = {
 	lite_h = { model = 125173525607315, set = "lite", min = Vector3.new(-4.319, -3.887, 0), max = Vector3.new(4.319, 3.604, 6.113) },
 	lite_i = { model = 112447564495338, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
 	lite_j = { model = 115384712015105, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
+	-- こわせる小さな店と家（assets/blender/real_house_kit.py）
+	house_a = { model = 81498672851487, set = "lite", min = Vector3.new(-1.099, -1.621, 0), max = Vector3.new(1.099, 1.429, 3.352) },
+	house_b = { model = 123907398713110, set = "lite", min = Vector3.new(-1.456, -1.621, 0), max = Vector3.new(1.456, 1.429, 4.286) },
+	house_c = { model = 86568740355617, set = "lite", min = Vector3.new(-1.456, -1.621, 0), max = Vector3.new(1.456, 1.429, 6.154) },
+	house_d = { model = 77060139845623, set = "lite", min = Vector3.new(-1.566, -1.319, 0), max = Vector3.new(1.566, 1.209, 3.681) },
+	house_e = { model = 138244214501355, set = "lite", min = Vector3.new(-1.209, -1.676, 0), max = Vector3.new(1.209, 1.566, 3.681) },
 }
 
 local folder = Instance.new("Folder")

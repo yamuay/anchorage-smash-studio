@@ -90,7 +90,13 @@
 - `Town13Dazaifu`・`Town13Ohori`・`Town13Hakata` があれば、それぞれのフォルダを作って `build(K, folder)` を呼ぶ。ほかの区画の物は、今ある `TownTraffic.build`・`TownRally.build` などの中で、担当の ID が作る
 - 道の面は `Town13Layout.ROADS`（大通り・広場の前・南）と `Town13Town.json` の `streets`。`crossings` は横断歩道の x。どれも見た目だけの板で、その上を車が通る（TOWN-022）
 - 見た目の部品は `ReplicatedStorage.Assets.Town13`（`assets/studio/build_town13.luau` が作る）。**ENABLED を true にする前に、ゲームの place でこのスクリプトを流し、オーナーが place を保存する**
-- こわせる家と店は、`Town13Town.json` に `houses`（id は `h001` から）として足す。**こわせる数が 196 より少ないあいだは、ENABLED を true にしない**（TOWN-023 のスクリプトが数える）
+- こわせる小さな家と店は、`Town13Town.json` の `houses`（**`h001`〜`h108`・店 40・家 68**）。形は `fillers` と同じで、見た目は `Brk_<id>`、当たりは箱 1 つ。部品は `house_a`〜`house_e`（`assets/blender/real_house_kit.py`・1 けん 78〜126 三角形・画像は `lite`）。場所は `gen-town13-town.py` が、建物・区画・道と、`Town13TrafficLayout.json` の車の道すじ・高架・柱をよけて決める。**022 が道すじを変えたら、019 がこのスクリプトを流し直す。公開したあとは、`id` と場所を変えない**
+- **こわせる数が 196 より少ないあいだは、ENABLED を true にしない**（TOWN-023 のスクリプトが数える）
+
+### 約束を直したこと（2026-12-01・TOWN-022 が見つけた）
+
+- 南の道（z 156〜163）が、橋なしで那珂川（z 160 まで）をまたいでいた。川の南のはしを **z 155.5** にして、道は陸の上を通す
+- 広場の前の道（z 30.2〜）が、港の区画（z 32 まで）にかかっていた。港の区画を **z 30 まで**にした（魚市場は z 25.7 まで）
 
 ## 6. 入れる順番と確認
 
