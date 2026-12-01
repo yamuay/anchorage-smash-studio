@@ -48,6 +48,13 @@ Town13Layout.WATER = {
 	dazaifu = { x0 = 4, x1 = 36, z0 = 196, z1 = 212 },
 } :: { [string]: Rect }
 
+-- 道の面（見た目だけの薄い板。TOWN-019 が作る）。車の道すじ（TOWN-022）は、この上か、Town13Town.json の streets の上を通る
+Town13Layout.ROADS = {
+	avenue = { x0 = -185, x1 = 190, z0 = 109, z1 = 121 }, -- 大通り
+	bay = { x0 = -30, x1 = 190, z0 = 30.2, z1 = 34.2 }, -- 広場の前の道（海の側）
+	south = { x0 = -72, x1 = 190, z0 = 156, z1 = 163 }, -- 太宰府・宝満山・大濠へ行く道
+} :: { [string]: Rect }
+
 -- 那珂川の橋（z のまん中・はば）。上の面は地面と同じ高さ 0
 Town13Layout.BRIDGES = { { z = 26, w = 8 }, { z = 115, w = 14 }, { z = 149, w = 8 } } :: { { z: number, w: number } }
 

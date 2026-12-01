@@ -166,14 +166,48 @@ road = (-1e9, 1e9, CENTER_Z - half + 0.05, CENTER_Z + half - 0.05)
 for n, r in things:
     if hit(r, road):
         problems.append("%s が大通りに出る: %s" % (n, r))
+# ---- 道の面・横の道・横断歩道（見た目だけ） ----
+roads = {}
+for m in re.finditer(r"^\t(\w+) = \{ x0 = (-?[\d.]+), x1 = (-?[\d.]+), z0 = (-?[\d.]+), z1 = (-?[\d.]+) \},",
+                     layout[layout.index("Town13Layout.ROADS"):layout.index("Town13Layout.BRIDGES")], re.M):
+    roads[m.group(1)] = tuple(float(v) for v in m.groups()[1:])
+assert set(roads) == {"avenue", "bay", "south"}, roads
+for n, r in roads.items():
+    for a, ra in things:
+        if hit(ra, r, -0.05):
+            problems.append("%s が道 %s に出る" % (a, n))
+# 横の道: 大通りに面した物のすき間（3〜16）のまん中を、bay か south の道まで。じゃまな物があれば、その手前で止める
+streets = []
+for side, limit in ((-1, roads["bay"][3]), (1, roads["south"][2])):
+    edge = roads["avenue"][2] if side < 0 else roads["avenue"][3]
+    row = sorted(r for _, r in things if (edge - 3.2 < r[3] <= edge + 0.01 if side < 0 else edge - 0.01 <= r[2] < edge + 3.2))
+    for a, b in zip(row, row[1:]):
+        gap = b[0] - a[1]
+        if not 3.0 <= gap <= 16.0 or hit((a[1], b[0], edge - 1, edge + 1), LOTS["river"]):
+            continue
+        w = min(gap - 0.4, 3.12)
+        x = (a[1] + b[0]) / 2
+        stop = limit
+        for _, r in things:
+            if r[0] < x + w / 2 and x - w / 2 < r[1]:
+                if side < 0 and r[3] < edge - 0.5:
+                    stop = max(stop, r[3] + 0.5)
+                elif side > 0 and r[2] > edge + 0.5:
+                    stop = min(stop, r[2] - 0.5)
+        if abs(stop - edge) >= 8:
+            streets.append({"x": r3(x), "w": r3(w), "z0": r3(min(stop, edge)), "z1": r3(max(stop, edge))})
+crossings = []
+for x in sorted({q["x"] for q in streets}):  # 近すぎる横断歩道は、1 つにする
+    if not crossings or x - crossings[-1] > 8:
+        crossings.append(x)
 if problems:
     print("\n".join("NG: " + p for p in problems))
     sys.exit(1)
 
 hits = json.load(open(HITS, encoding="utf-8"))
 town_json = {
-    "_comment": "TOWN-019: 1/13 の街のランドマークと間のビルの置く場所（街の座標・studs）。scripts/gen-town13-town.py が書く。手で直さない。x・z = 部品の基準点、turn = 向き（度）、rect = 外わく { x0, x1, z0, z1 }、top = 高さ",
-    "landmarks": landmarks, "fillers": fillers, "rooftops": rooftops,
+    "_comment": "TOWN-019: 1/13 の街のランドマークと間のビルの置く場所（街の座標・studs）。scripts/gen-town13-town.py が書く。手で直さない。x・z = 部品の基準点、turn = 向き（度）、rect = 外わく { x0, x1, z0, z1 }、top = 高さ。streets = 横の道（x = まん中・w = はば・z0〜z1）、crossings = 大通りの横断歩道の x",
+    "landmarks": landmarks, "fillers": fillers, "rooftops": rooftops, "streets": streets, "crossings": crossings,
 }
 text_town = json.dumps(town_json, ensure_ascii=False, indent=1) + "\n"
 text_hits = json.dumps({q["kit"]: hits[q["kit"]] for q in landmarks}, separators=(",", ":")) + "\n"
@@ -185,4 +219,4 @@ if "--check" in sys.argv:
 else:
     for path, text in ((OUT_TOWN, text_town), (OUT_HITS, text_hits)):
         open(path, "w", encoding="utf-8", newline="\n").write(text)
-print("OK: ランドマーク %d・間のビル %d・区画 %d。重なりなし" % (len(landmarks), len(fillers), len(LOTS)))
+print("OK: ランドマーク %d・間のビル %d・区画 %d・横の道 %d・横断歩道 %d。重なりなし" % (len(landmarks), len(fillers), len(LOTS), len(streets), len(crossings)))

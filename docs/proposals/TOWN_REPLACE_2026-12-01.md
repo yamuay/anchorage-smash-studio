@@ -83,6 +83,15 @@
 | くり返し部品・材質・街の色（TOWN-009・017） | 019 | 今の種類（並木・自販機・自転車・バス停・ガードレールなど）を、新しい道に置く。種類 24・数 800・三角形 6 万の上限を守る |
 | コーチの「歩く」など、ほかの機能 | 019 | 街の場所を使う物が、ほかにないか探し、今と同じに動くことを確かめる |
 
+### 組み立てのコードの約束（TOWN-019・`src/server/Town13.luau`）
+
+- スイッチが true のときだけ、`FukuokaTown.build` が `Town13.build(K, model)` を呼ぶ。Model の名前（`SmashWorld.FukuokaTown`）、属性 `OriginX`・`OriginZ`・`MeshMode`、`Visual` フォルダ、Workspace の `TownMinX` などは今と同じ
+- 見た目は `Visual` の中の `Brk_<id>`、当たりは `Colliders` の中の `Town13_<id>`。どちらも、属性 `TownId` = id
+- `Town13Dazaifu`・`Town13Ohori`・`Town13Hakata` があれば、それぞれのフォルダを作って `build(K, folder)` を呼ぶ。ほかの区画の物は、今ある `TownTraffic.build`・`TownRally.build` などの中で、担当の ID が作る
+- 道の面は `Town13Layout.ROADS`（大通り・広場の前・南）と `Town13Town.json` の `streets`。`crossings` は横断歩道の x。どれも見た目だけの板で、その上を車が通る（TOWN-022）
+- 見た目の部品は `ReplicatedStorage.Assets.Town13`（`assets/studio/build_town13.luau` が作る）。**ENABLED を true にする前に、ゲームの place でこのスクリプトを流し、オーナーが place を保存する**
+- こわせる家と店は、`Town13Town.json` に `houses`（id は `h001` から）として足す。**こわせる数が 196 より少ないあいだは、ENABLED を true にしない**（TOWN-023 のスクリプトが数える）
+
 ## 6. 入れる順番と確認
 
 1. この PR（約束・計画・SPEC）。**ここがマージされてから**、ほかのスレッドはコードを始める
