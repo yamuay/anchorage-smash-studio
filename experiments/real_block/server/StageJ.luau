@@ -168,12 +168,13 @@ function StageJ.build(tools: Tools): ({ min: Vector3, max: Vector3 }, CFrame)
 	end
 	print(("[RealBlock] ランドマーク %d / %d"):format(landmarks, #J.LANDMARKS))
 
-	-- 乗り物は、上げてある部品を 1/13 に縮めて使う。当たりは、簡単な箱 1 つ（左側通行: 北の車線は +X、南の車線は -X へ進む）
+	-- 乗り物。バスは、実物大の部品を 1/13 に縮める。車（kit）は、はじめから 1/13。当たりは、簡単な箱 1 つ（左側通行: 北の車線は +X、南の車線は -X へ進む）
 	for _, v in J.VEHICLES do
 		local z = v.side * J.VEHICLE_Z
 		local turn = if v.side > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
-		if put(v.name, CFrame.new(v.x, 0, z) * turn, J.SCALE) then
-			local size = J.VEHICLE_HIT[v.name] * J.SCALE
+		local scale = if v.kit then 1 else J.SCALE
+		if put(v.name, CFrame.new(v.x, 0, z) * turn, scale) then
+			local size = J.VEHICLE_HIT[v.name] * scale
 			local hit = box("Vehicle", size, Vector3.new(v.x, size.Y / 2, z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, colliders)
 			hit.Transparency = 1
 			hit.CastShadow = false

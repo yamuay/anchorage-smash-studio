@@ -67,7 +67,7 @@ local Spec = {
 		LANE = 3.2, -- うらの道（歩ける）
 		GAP = 1, -- となりのビルとのすき間（体より細い）
 		WALK = 1.04, -- 歩道のはば
-		DASH = 1.4, -- 大通りの線の長さ
+		DASH = 1.65, -- 大通りの線の長さ（実物の約 6 m。置く数をへらすために、1.4 からのばした）
 		CROSSING_LENGTH = 1.1, -- 横断歩道のはば（大通りの向き）
 		STRIPE = 0.3, -- 横断歩道の白い線の太さ（すき間も同じ）
 		DEPTH_BAYS = 10, -- おくゆき（窓の数）
@@ -109,7 +109,7 @@ local Spec = {
 			{ id = "seatower_b", x = -59.5, z = -14.1, turn = 0, scale = 1, kit = true },
 			{ id = "one", x = -9.6, z = -17.7, turn = 180, scale = 1 },
 			{ id = "canal", x = 46.7, z = -22.1, turn = 0, scale = 1 },
-			{ id = "station", x = 96.6, z = -24.7, turn = -90, scale = 1 }, -- 時計の面を大通りへ向ける
+			{ id = "station_b", x = 97.4, z = -11.7, turn = 0, scale = 1, kit = true }, -- 作り直した駅。基準点 = 正面の壁のまん中（計画の 26 章）
 			{ id = "museum", x = -139, z = 13.6, turn = 180, scale = 1 },
 			{ id = "mall", x = -110, z = 15.3, turn = 180, scale = 1 },
 			{ id = "yagura", x = -52, z = 15, turn = 0, scale = 1, base = Vector3.new(12, 5, 13) },
@@ -127,13 +127,19 @@ local Spec = {
 		},
 		CROSSINGS = { -94, -54, -22, 5, 31, 66 },
 		VEHICLE_Z = 2.4, -- 大通りのまん中から、乗り物のまん中まで
-		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_a = Vector3.new(14.1, 5.2, 6) }, -- 縮める前の当たりの大きさ
-		-- car_a は実物大の部品を縮めた物で、1 台 5,112 三角形と重い。軽い車を作るまで、2 台だけ置く（5 台だと、乗り物だけで約 3 万だった）
+		VEHICLE_HIT = { bus_a = Vector3.new(37.5, 10.6, 8.9), car_b = Vector3.new(1.1, 0.4, 0.46) }, -- 当たりの大きさ（bus_a は縮める前・car_b は 1/13）
+		-- kit = true は、はじめから 1/13 の部品。車は、1 台 220 三角形の軽い車（前は 1 台 5,112 三角形の car_a を縮めて 2 台）
 		VEHICLES = {
 			{ name = "bus_a", x = -70, side = -1 },
-			{ name = "car_a", x = 15, side = -1 },
+			{ name = "car_b", x = -35, side = -1, kit = true },
+			{ name = "car_b", x = 15, side = -1, kit = true },
+			{ name = "car_b", x = 30, side = -1, kit = true },
+			{ name = "car_b", x = 90, side = -1, kit = true },
 			{ name = "bus_a", x = 44, side = 1 },
-			{ name = "car_a", x = -8, side = 1 },
+			{ name = "car_b", x = -110, side = 1, kit = true },
+			{ name = "car_b", x = -8, side = 1, kit = true },
+			{ name = "car_b", x = 14, side = 1, kit = true },
+			{ name = "car_b", x = 84, side = 1, kit = true },
 		},
 	},
 	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）

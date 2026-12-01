@@ -102,9 +102,9 @@ def market():
     return out
 
 
-# ---- 作り直した部品（real_tower_kit.py・real_dome_kit.py）。m で書き、最後に 1/13 の studs にする。x・z は Blender の x・y ----
+# ---- 作り直した部品（real_tower_kit.py・real_dome_kit.py・real_station_kit.py）。m で書き、最後に 1/13 の studs にする。x・z は Blender の x・y ----
 KIT = (1 / 13) / 0.28
-KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx"}
+KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx", "station_b": "station_b.fbx"}
 
 
 def to_studs(shapes):
@@ -160,6 +160,22 @@ def dome_b():
     return out
 
 
+def station_b():
+    """作り直した駅。柱・手すり・木・鳥居・屋上のふちには、当たりを作らない。数字は real_station_kit.py と同じ"""
+    eave, row = 53.8, 53.8 / 5
+    out = [box(-120, -22, 0, eave, 0, 50), box(-22, 22, 0, eave, 2, 50), box(22, 120, 0, eave, 0, 50), box(16, 119.4, 0, eave, 50, 110),
+           box(-23.4, -20.8, 0, eave + 1.2, -2.6, 2.4), box(20.8, 23.4, 0, eave + 1.2, -2.6, 2.4), box(-21, 21, eave - 2.4, eave + 1.0, -2.4, 2.3),
+           box(96.1, 107.9, row - 0.4, 4 * row + 0.8, -2.7, 0.3), box(-5.5, 5.5, 19.5, 30.5, 0.1, 2.2),
+           box(-20, 20, eave - 0.1, eave + 1.2, 8, 42), box(36, 84, eave - 0.1, 60, 14, 40), box(92, 108, eave - 0.1, eave + 3.1, 16, 34)]
+    # 波の大屋根: 低い所と高い所を結ぶ、片側 4 枚のななめの板（波とのちがいは、計算で 0.06 studs より小さい）
+    top = lambda x: 20.5 + 1.0 - math.cos(2 * math.pi * (abs(x) - 12.0) / 50.0) + 0.9
+    for side in (-1, 1):
+        for k in range(4):
+            a, b = side * (12.0 + 25.0 * k), side * (37.0 + 25.0 * k)
+            out.append(ramp((a, top(a), -6.3), (b, top(b), -6.3), 13.4, 0.9))
+    return out
+
+
 def canal():
     out = []
     for x0, x1, z0, z1, h in ((-136, -126, 46, 56, 8), (-126, -114, 47, 55, 6), (-138, -128, 65, 74, 7), (-126, -114, 65, 73, 5)):
@@ -190,6 +206,7 @@ SHAPES = {
     "pagoda": [box(-86.5, -81.5, 0, 2.2, 83.5, 88.5)],
     "seatower_b": to_studs(tower_b()),
     "dome_b": to_studs(dome_b()),
+    "station_b": to_studs(station_b()),
 }
 PARTS = {"porttower": ["tower"], "one": ["tl_OneBldg"], "twin": ["tl_DaimyoGC_A", "tl_DaimyoGC_B"], "canal": ["canal1", "canal2", "canal3", "canal4"]}
 
