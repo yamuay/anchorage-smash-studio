@@ -29,6 +29,8 @@ local SETS = {
 	bus = { color = "rbxassetid://126472586950915", normal = "rbxassetid://83453595207240", roughness = "rbxassetid://106060756055878", metalness = "rbxassetid://123009036643831" },
 	block = { color = "rbxassetid://74984218598786", normal = "rbxassetid://87253369323161", roughness = "rbxassetid://139786723255998", metalness = "rbxassetid://119243586665989" },
 	lite = { color = "rbxassetid://99010294821525", normal = "rbxassetid://85938590278837", roughness = "rbxassetid://72368089955139", metalness = "rbxassetid://79109640277794" },
+	tower = { color = "rbxassetid://110192537549958", normal = "rbxassetid://117691356143763", roughness = "rbxassetid://102774983196602", metalness = "rbxassetid://114234179960299" },
+	dome = { color = "rbxassetid://136892850386392", normal = "rbxassetid://136476546532282", roughness = "rbxassetid://78334243918901", metalness = "rbxassetid://120837596275748" },
 }
 
 -- min・max = 部品の基準点から見た外わく（studs・Blender の向き: x = 横、y = おく、z = 上。FBX から測った値）
@@ -59,6 +61,8 @@ local MODULES = {
 	lite_h = { model = 102826996960460, set = "lite", min = Vector3.new(-4.319, -3.887, 0), max = Vector3.new(4.319, 3.604, 6.113) },
 	lite_i = { model = 90807339435345, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
 	lite_j = { model = 135343989696429, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
+	seatower_b = { model = 132227705979331, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
+	dome_b = { model = 90868194367301, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
 }
 
 local folder = Instance.new("Folder")

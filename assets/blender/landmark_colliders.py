@@ -3,7 +3,7 @@
 使い方（.blend は開かない・保存しない・アップロードしない）:
     blender --background --factory-startup --python assets/blender/landmark_colliders.py
 出力: experiments/real_block/shared/LandmarkColliders.json（StageJ.luau が読む）
-くらべ方: 1 stud ごとに、上から見た見た目の面の高さと、当たりの面の高さの差を出す（大きさを変える前の studs）。
+くらべ方: 1 stud ごとに、上から見た見た目の面の高さと、当たりの面の高さの差を出す（大きさを変える前の studs。作り直した部品は、はじめから 1/13）。
 
 数字のもと: src/server/FukuokaAreas.luau（今の街の当たり）と、assets/blender/build_fukuoka_town.py（見た目の形）。
 座標は街の座標（x = 扉を出て右・z = 扉から前・y = 高さ）。今の街の形を変えたら、ここも変える。
@@ -30,9 +30,9 @@ def cyl(x, z, y0, y1, d):
     return {"k": "cyl", "at": [x, z], "y": [y0, y1], "d": d}
 
 
-def prism(x, z, y0, y1, half, depth):
-    """上から見て二等辺三角形。とがった先は z の小さい側"""
-    return {"k": "prism", "at": [x, z], "y": [y0, y1], "half": half, "depth": depth}
+def prism(x, z, y0, y1, half, depth, yaw=0):
+    """上から見て二等辺三角形。とがった先は z の小さい側（yaw = 180 なら大きい側）"""
+    return {"k": "prism", "at": [x, z], "y": [y0, y1], "half": half, "depth": depth, "yaw": yaw}
 
 
 def ramp(a, b, width, thick):
@@ -102,6 +102,64 @@ def market():
     return out
 
 
+# ---- 作り直した部品（real_tower_kit.py・real_dome_kit.py）。m で書き、最後に 1/13 の studs にする。x・z は Blender の x・y ----
+KIT = (1 / 13) / 0.28
+KIT_FBX = {"seatower_b": "seatower_b.fbx", "dome_b": "dome_b.fbx"}
+
+
+def to_studs(shapes):
+    def scale(v):
+        return [scale(q) for q in v] if isinstance(v, list) else round(v * KIT, 4)
+
+    return [{k: (v if k in ("k", "yaw") else scale(v)) for k, v in s.items()} for s in shapes]
+
+
+def tower_b():
+    def tri(side, y0, y1):  # 正三角形（とがった角の 1 つが z の大きい側）
+        r = side / math.sqrt(3)
+        return prism(0, r / 4, y0, y1, side / 2, r * 1.5, 180)
+
+    return [box(-25, 25, 0, 1.2, -22, 22), box(-20, 20, 1.2, 8.6, -17, 17), box(-22, 22, 8.6, 10, -19, 19), box(-7, 7, 5, 5.6, -21.5, -16.9),
+            tri(26.0, 9.8, 114), tri(31.0, 113.9, 126.6), tri(22.0, 126.5, 136), tri(20.0, 136, 146.7), tri(10.5, 146.6, 150.5)]
+
+
+def dome_b():
+    r, top, eave, panel, wall, front = 106.0, 83.96, 45.0, 4.0, 103.5, -90.0
+    rise = top - 0.7 - (eave + 1.5 + 2 * panel)
+    ball = (r * r + rise * rise) / (2 * rise)
+
+    def height(t, level):  # real_dome_kit.py の roof_at と同じ高さ
+        q = r * t
+        return eave + 1.5 + level * panel + rise - (ball - math.sqrt(ball * ball - q * q))
+
+    out = [cyl(0, 0, 0, 8, 249.6), cyl(0, 0, 8, eave - 2, 2 * wall), cyl(0, 0, eave - 2.1, eave + 0.8, 216.4), cyl(0, 0, eave + 0.8, eave + 2, 213.6),
+           cyl(0, 0, 60, height(0, 1), 4)]  # 最後は、板が集まるまん中の小さなすき間をうめる
+    # 屋根: 輪ごとに、中心から外へ向かうななめの板をならべる（上の面 = 見た目の面）。つなぎ目の曲がりは、輪ごとに板を回して合わせる
+    edges, chunks = (0.0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.82, 0.91, 1.0), (3, 3, 4, 4, 5, 6, 6, 6)
+    for level in range(3):
+        start = front + 60.0 + 120.0 * level
+        for k, n in enumerate(chunks):
+            t0, t1 = max(edges[k], 0.005), edges[k + 1]
+            turn = 30.0 * math.sin(math.pi * (t0 + t1) / 2)
+            for m in range(n):
+                a = math.radians(start + turn + 120.0 * (m + 0.5) / n)
+                # 板の内がわのはしはまっすぐなので、角が内がわの輪にとどくまで、同じかたむきでのばす（のばさないと、輪の間に穴があく）
+                inner = t0 * math.cos(math.radians(60.0 / n))
+                slope = (height(t1, level) - height(t0, level)) / (t1 - t0)
+                q = lambda t: (r * t * math.cos(a), height(t1, level) - slope * (t1 - t), r * t * math.sin(a))
+                out.append(ramp(q(inner), q(t1), 2 * r * t1 * math.tan(math.radians(60.0 / n)), 8.0))
+    for b in range(10):  # 正面の 3 階のガラスと、いちばん上の床
+        deg = front - 30 + 60.0 * (b + 0.5) / 10
+        for r0, r1, y0, y1 in ((102.5, 107.7, 8, 28), (102.5, 110.5, 28, 29)):
+            rm, half, side = (r0 + r1) / 2, (r1 - r0) / 2, r1 * math.tan(math.radians(3.1))
+            x, z = rm * math.cos(math.radians(deg)), rm * math.sin(math.radians(deg))
+            out.append(box(x - half, x + half, y0, y1, z - side, z + side, deg))
+    out.append(ramp((0, 0, -143.5), (0, 7.8, -124.5), 34, 3.0))
+    for s in (-1, 1):
+        out += [box(s * 17.6 - 0.7, s * 17.6 + 0.7, 0, 9, -132, -120), box(s * 17.6 - 0.7, s * 17.6 + 0.7, 0, 4.6, -143.7, -131.9)]
+    return out
+
+
 def canal():
     out = []
     for x0, x1, z0, z1, h in ((-136, -126, 46, 56, 8), (-126, -114, 47, 55, 6), (-138, -128, 65, 74, 7), (-126, -114, 65, 73, 5)):
@@ -130,6 +188,8 @@ SHAPES = {
     "ctower": [cyl(-104, 216, 0, 12, 2.6), cyl(-104, 216, 12, 14, 4.4), cyl(-104, 216, 14, 14.4, 5.2)],
     # お寺の塔は、戦いの足場にしない。今の街と同じで、下の箱だけぶつかる
     "pagoda": [box(-86.5, -81.5, 0, 2.2, 83.5, 88.5)],
+    "seatower_b": to_studs(tower_b()),
+    "dome_b": to_studs(dome_b()),
 }
 PARTS = {"porttower": ["tower"], "one": ["tl_OneBldg"], "twin": ["tl_DaimyoGC_A", "tl_DaimyoGC_B"], "canal": ["canal1", "canal2", "canal3", "canal4"]}
 
@@ -150,7 +210,8 @@ def top_of(shapes, x, z):
             if math.hypot(x - s["at"][0], z - s["at"][1]) <= s["d"] / 2:
                 y = s["y"][1]
         elif s["k"] == "prism":
-            t = (z - s["at"][1]) / s["depth"] + 0.5
+            sign = -1 if s.get("yaw") == 180 else 1
+            t = sign * (z - s["at"][1]) / s["depth"] + 0.5
             if 0 <= t <= 1 and abs(x - s["at"][0]) <= s["half"] * t:
                 y = s["y"][1]
         else:
@@ -168,7 +229,7 @@ def top_of(shapes, x, z):
 
 groups = {}
 for group in SHAPES:
-    if group != "pagoda":
+    if group != "pagoda" and group not in KIT_FBX:
         for part in PARTS.get(group, [group]):
             groups["Brk_" + part] = group
 triangles = {g: ([], []) for g in SHAPES}
@@ -194,6 +255,12 @@ for fbx in ("town_breakables.fbx", "town_breakablesbaked.fbx", "town_landmarks.f
         verts += [(o.matrix_world @ v.co - origin) * scale for v in o.data.vertices]
         faces += [tuple(n + i for i in p.vertices) for p in o.data.polygons]
     print("FBX", fbx, "scale %.4f" % scale)
+
+for group, fbx in KIT_FBX.items():  # 作り直した部品（基準点が原点・目印なし。座標は Blender のまま）
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, "assets", "meshes", "real_block", fbx))
+    o = next(q for q in bpy.data.objects if q not in before and q.type == "MESH")
+    triangles[group] = ([(o.matrix_world @ v.co) * 100 for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons])
 
 # Blender の向き → 街の座標。どの向きでも、当たりの外わくといちばん合うものを使う
 SIGNS = [(sx, sy) for sx in (1, -1) for sy in (1, -1)]
@@ -246,7 +313,8 @@ SHAPES["station"] = station()
 json.dump(SHAPES, open(OUT, "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
 for group, shapes in SHAPES.items():
     verts, faces = triangles[group]
-    verts = [Vector((sx * v.x, sy * v.y, v.z)) for v in verts]
+    if group not in KIT_FBX:
+        verts = [Vector((sx * v.x, sy * v.y, v.z)) for v in verts]
     tree = BVHTree.FromPolygons(verts, faces)
     x0, x1 = min(v.x for v in verts), max(v.x for v in verts)
     z0, z1 = min(v.y for v in verts), max(v.y for v in verts)
@@ -273,6 +341,9 @@ for group, shapes in SHAPES.items():
     print("CHECK %-9s shapes %2d points %4d near %4d | 当たりが高い %3d | 当たりが低い %3d | 見た目だけ %3d | 当たりだけ %3d" % (
         group, len(shapes), total, near, len(high), len(low), len(only_look), len(only_hit)))
     fmt = lambda d: "(%.1f,%.1f look %.1f hit %.1f)" % (d[1], d[2], d[3], d[4])
+    if group in KIT_FBX:
+        print("   差の内わけ（当たり - 見た目・studs）:", {lab: sum(1 for d in diffs if lo_ <= d[0] < hi_) for lab, lo_, hi_ in (
+            ("-3 より低い", -99, -3), ("-3〜-1", -3, -1), ("-1〜-0.6", -1, -0.6), ("0.6〜1.2", 0.6, 1.2), ("1.2〜3", 1.2, 3), ("3 より高い", 3, 99))})
     if high:
         print("   高い:", " ".join(fmt(d) for d in high[:4]))
     if low:
