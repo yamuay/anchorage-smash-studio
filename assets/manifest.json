@@ -1516,16 +1516,16 @@
         "generator": "blender/real_dome_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://95896565325151",
+      "roblox_asset_id": "rbxassetid://73244259571096",
       "roblox_asset_type": "Model",
-      "sha256": "44e0009f560ebbc907c637a0bfe7e681456823ddd387fcc87ba787190ae21df8",
-      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 90868194367301）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
+      "sha256": "922b5180b5ef166fdee65f0cbbd197b91244e9bbac91e197b90f7e16ab928979",
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。屋根の絵をつなげてはった版。FBX と変わった画像は、いっしょに入れかえる（前の番号 95896565325151）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: dome"
     },
     {
       "id": "AST-TOWN-018-station-b",
       "feature_id": "TOWN-018",
       "path": "meshes/real_block/station_b.fbx",
-      "tri_count": 3162,
+      "tri_count": 3294,
       "mesh_count": 1,
       "size_studs": [
         66.264,
@@ -1538,10 +1538,10 @@
         "generator": "blender/real_station_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://86282484090700",
+      "roblox_asset_id": "rbxassetid://96597161862233",
       "roblox_asset_type": "Model",
-      "sha256": "98509d95476784f0e7cc463b732f6a9d0263d97c4e8b93739f2d6aa2cb40ff08",
-      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。奥行きは、3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省 の形から読んだ、およその数。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: station"
+      "sha256": "f30516bd217b91224b78f3b78126df8cda845ac4ca73684759f7a68d58efd1ba",
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。時計を直した版。FBX と変わった画像は、いっしょに入れかえる（前の番号 86282484090700）。1/13 の試作だけで使う。今のゲームの place には入れていない。奥行きは、3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省 の形から読んだ、およその数。形を使ってよいかは確かめていない（一般公開の前に見直す）。画像の組: station"
     },
     {
       "id": "AST-TOWN-018-car-b",
@@ -2325,15 +2325,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://98779694338307",
+      "roblox_asset_id": "rbxassetid://123328939258697",
       "roblox_asset_type": "Image",
-      "sha256": "bbddcc9b21803650f08a0848d2123568eb35bdef3030124e8b5ed760b019ddf3",
+      "sha256": "76d37b7b12f4d9e0c96e9d76b0c24ff3862260371b3b5374ec7a3b0277ad21bf",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 136892850386392）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。屋根の絵をつなげてはった版。FBX と変わった画像は、いっしょに入れかえる（前の番号 98779694338307）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-normal",
@@ -2343,15 +2343,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://95024474115519",
+      "roblox_asset_id": "rbxassetid://111570219298333",
       "roblox_asset_type": "Image",
-      "sha256": "008dab9c25b793f106e91959fa09342b733ff09c66bbcea426bdc43a33d39be7",
+      "sha256": "9d635534e475c7dc60f869767dbd9b0f37a94ddd7aa9a7b98642a6bd4febe8bc",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_dome_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「線の直し アップロード OK」16:57 JST・審査 Approved）。線を直した版。FBX と画像は、いっしょに入れかえる（前の番号 136476546532282）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。屋根の絵をつなげてはった版。FBX と変わった画像は、いっしょに入れかえる（前の番号 95024474115519）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般公開の前に見直す）"
     },
     {
       "id": "AST-TOWN-018-dome-roughness",
@@ -2397,15 +2397,15 @@
         1024,
         1024
       ],
-      "roblox_asset_id": "rbxassetid://79055114885176",
+      "roblox_asset_id": "rbxassetid://86965142406715",
       "roblox_asset_type": "Image",
-      "sha256": "c42454118a805b61859f71d4ed00d78e216c99d5aff17991cf4be4741d041be1",
+      "sha256": "79a3e962aab34251e06b9265645888596657101758fb75ce9ff8604c4a85f8aa",
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/real_station_kit.py"
       },
-      "notes": "2026-12-01 アップロード（オーナー「駅と車 アップロード OK」16:57 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う。文字・ロゴなし"
+      "notes": "2026-12-01 アップロード（オーナー「時計とドーム アップロード OK」17:45 JST・審査 Approved）。時計を直した版。FBX と変わった画像は、いっしょに入れかえる（前の番号 79055114885176）。1/13 の試作だけで使う。今のゲームの place には入れていない。駅と車で使う（車の絵の場所は同じ）。文字・ロゴなし"
     },
     {
       "id": "AST-TOWN-018-station-normal",
