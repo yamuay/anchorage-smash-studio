@@ -257,6 +257,90 @@ local function buildApron(ctx, folder, props)
 	end
 end
 
+-- GYM-105: 壁の上のオフホワイトの帯（写真）
+local function buildUpperBand(ctx, folder)
+	local B = D.upperBand
+	local color = rgb(GymPlan.COLORS.wallUpper)
+	local h0, h1 = B.from0, H.gym
+	for i, run in ipairs(B.runs) do
+		local mid, len = (run.from + run.to) / 2, (run.to - run.from) * S
+		local off = run.out * B.depth / 2 / MPS
+		if run.axis == "x" then
+			deco(folder, "UpperBand_" .. i, Vector3.new(B.depth, h1 - h0, len) / MPS, CFrame.new(ctx.pos(run.at, (h0 + h1) / 2, mid) + Vector3.new(off, 0, 0)), color)
+		else
+			deco(folder, "UpperBand_" .. i, Vector3.new(len, h1 - h0, B.depth) / MPS, CFrame.new(ctx.pos(mid, (h0 + h1) / 2, run.at) + Vector3.new(0, 0, off)), color)
+		end
+	end
+end
+
+-- GYM-105: 開いたままの木の扉と白い枠（見た目だけ。通るじゃまをしない）
+local function buildDoors(ctx, folder)
+	local wallY, half = 10.1925, GymPlan.THICKNESS.partition / 2
+	local frame, leaf = rgb(GymPlan.COLORS.doorFrame), rgb(GymPlan.COLORS.door)
+	local top = H.interiorDoor
+	for i, d in ipairs(D.doors) do
+		local width = d.span[2] - d.span[1]
+		local y = wallY + d.swing * (half + width / 2)
+		deco(folder, "Door_" .. i, Vector3.new(0.035, top - d.base, width) / MPS, CFrame.new(ctx.pos(d.hinge, (d.base + top) / 2, y)), leaf, Enum.Material.Wood)
+		for j, x in ipairs(d.span) do
+			deco(folder, ("DoorJamb_%d_%d"):format(i, j), Vector3.new(0.04, top, half * 2 + 0.03) / MPS, CFrame.new(ctx.pos(x, top / 2, wallY)), frame)
+		end
+		deco(folder, "DoorHead_" .. i, Vector3.new(width + 0.04, 0.04, half * 2 + 0.03) / MPS, CFrame.new(ctx.pos((d.span[1] + d.span[2]) / 2, top, wallY)), frame)
+	end
+end
+
+-- GYM-105: 図面の手洗い・ハンガーラック・棚・シャワー（外形は図面。見た目だけ）
+local function buildFixtures(ctx, folder)
+	local white, steel, wood = Color3.fromRGB(242, 242, 238), Color3.fromRGB(150, 154, 160), rgb(GymPlan.COLORS.door)
+	for i, f in ipairs(D.fixtures) do
+		local base = f.base or 0
+		local cx, cy = (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2
+		local w, d = f.x1 - f.x0, f.y1 - f.y0
+		local function part(name, sx, sh, sy, x, h, y, color, material)
+			return deco(folder, ("%s_%d"):format(name, i), Vector3.new(sx, sh, sy) / MPS, CFrame.new(ctx.pos(x, base + h, y)), color, material)
+		end
+		if f.kind == "basin" then
+			part("Basin_Body", w, f.h, d, cx, f.h / 2, cy, white)
+			part("Basin_Bowl", w * 0.6, 0.02, d * 0.6, cx, f.h + 0.01, cy, steel, Enum.Material.Metal)
+		elseif f.kind == "shelf" then
+			part("Shelf_Top", w, 0.03, d, cx, f.h, cy, wood, Enum.Material.Wood)
+			part("Shelf_Mid", w, 0.03, d, cx, f.h / 2, cy, wood, Enum.Material.Wood)
+			part("Shelf_SideW", 0.03, f.h, d, f.x0 + 0.015, f.h / 2, cy, wood, Enum.Material.Wood)
+			part("Shelf_SideE", 0.03, f.h, d, f.x1 - 0.015, f.h / 2, cy, wood, Enum.Material.Wood)
+		elseif f.kind == "hanger" then
+			part("Hanger_Bar", 0.03, 0.03, d, cx, f.h, cy, steel, Enum.Material.Metal)
+			part("Hanger_PostN", 0.03, f.h, 0.03, cx, f.h / 2, f.y0 + 0.015, steel, Enum.Material.Metal)
+			part("Hanger_PostS", 0.03, f.h, 0.03, cx, f.h / 2, f.y1 - 0.015, steel, Enum.Material.Metal)
+		elseif f.kind == "shower" then
+			part("Shower_Tray", w, 0.06, d, cx, 0.03, cy, white)
+			part("Shower_Pole", 0.03, f.h, 0.03, f.x1 - 0.1, f.h / 2, cy, steel, Enum.Material.Metal)
+			part("Shower_Head", 0.18, 0.04, 0.14, f.x1 - 0.18, f.h, cy, steel, Enum.Material.Metal)
+		end
+	end
+end
+
+-- GYM-105: リングのマットのふちの水色の帯（見た目だけ。マットの面のすぐ上の、うすい板）
+local function buildMatEdge(folder, props)
+	local ring = props:FindFirstChild("ring_01")
+	local mat = ring and ring:FindFirstChild("Ring_Mat", true)
+	if not mat then
+		return
+	end
+	local E = D.matEdge
+	local w = E.width / MPS
+	local size, center = mat.Size, mat.Position
+	local y = center.Y + size.Y / 2 + 0.02
+	local ox, oz = size.X / 2 - w / 2, size.Z / 2 - w / 2
+	for i, e in ipairs({
+		{ Vector3.new(size.X, 0.03, w), 0, oz },
+		{ Vector3.new(size.X, 0.03, w), 0, -oz },
+		{ Vector3.new(w, 0.03, size.Z - w * 2), ox, 0 },
+		{ Vector3.new(w, 0.03, size.Z - w * 2), -ox, 0 },
+	}) do
+		deco(folder, "MatEdge_" .. i, e[1], CFrame.new(center.X + e[2], y, center.Z + e[3]), rgb(E.color), Enum.Material.Fabric)
+	end
+end
+
 -- parent: SmashWorld・props: GymProps.build の戻り値（無くてもよい）。戻り値: GymDecor の Folder
 function GymDecor.build(parent, props)
 	local origin = Config.GYM_PLAN.ORIGIN
@@ -275,7 +359,11 @@ function GymDecor.build(parent, props)
 	buildWater(ctx, folder)
 	buildMats(ctx, folder)
 	buildSunBands(ctx, folder)
+	buildUpperBand(ctx, folder)
+	buildDoors(ctx, folder)
+	buildFixtures(ctx, folder)
 	if props then
+		buildMatEdge(folder, props)
 		buildRackGear(ctx, folder)
 		buildApron(ctx, folder, props)
 	end

@@ -376,7 +376,9 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	local dir = flat(victimPos - attackerPos)
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
 	-- 凍結: KB * (1 + gauge/100)。ゲージは今回のダメージを足したあとの値（凍結仕様はヒット前後を書いていない。人間が決めたらここだけ直す）
-	local power = C.KB[technique] * C.KB_SCALE * (1 + s.gauge / 100)
+	-- GYM-105: 街のモンコンの人には街の倍率を使う（ジムのリングを図面の広さに戻しても、街は変わらない）
+	local scale = if street and street.isActive(victim) then C.KB_SCALE_TOWN else C.KB_SCALE
+	local power = C.KB[technique] * scale * (1 + s.gauge / 100)
 	launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
 	-- TOWN-002: 街のモンコンの人は、強くふっとばされた回数を数える（リングアウトの代わり）
 	if street and street.isActive(victim) then

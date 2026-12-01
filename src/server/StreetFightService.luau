@@ -142,7 +142,7 @@ local function onLaunched(victim, power)
 	if not street[victim] then
 		return
 	end
-	if power < C.KB.smashKick * C.KB_SCALE * ST.LAUNCH_POWER_RATIO then
+	if power < C.KB.smashKick * C.KB_SCALE_TOWN * ST.LAUNCH_POWER_RATIO then
 		return -- 小さなふっとび（数えない）
 	end
 	outs[victim] = (outs[victim] or 0) + 1
