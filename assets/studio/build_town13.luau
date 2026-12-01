@@ -63,7 +63,7 @@ local MODULES = {
 }
 
 -- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = "atlas"（頂点カラー × 質感の画像）・
--- "baked"（目立つ物の焼いた画像）・"plain"（画像なし。季節の葉は WorldClockService が色をかける）。small = 1 けんずつの小さなメッシュ（遠くで自動に粗くする）
+-- "baked"（目立つ物の焼いた画像）・"plain"（画像なし。季節の葉は WorldClockService が色をかける）。どのメッシュも、遠くで自動に粗くする
 -- 画像は assets/studio/build_fukuoka_town.luau と同じ番号にそろえる
 local ATLAS_ID = "rbxassetid://95426242852773"
 local BAKED = { "rbxassetid://80126162381558", "rbxassetid://139656413772622", "rbxassetid://92740794798803" } -- 色・でこぼこ・つや
@@ -71,10 +71,10 @@ local AREAS = {
 	Town13Dazaifu = { model = 87624431971225, look = "atlas" },
 	Town13DazaifuLandmark = { model = 136563088370459, look = "baked" },
 	Town13DazaifuSeason = { model = 93052795945499, look = "plain" },
-	Town13DazaifuBreakables = { model = 85033792650654, look = "atlas", small = true },
+	Town13DazaifuBreakables = { model = 85033792650654, look = "atlas" },
 	Town13Ohori = { model = 111873790352920, look = "atlas" },
 	Town13OhoriSeason = { model = 106675482733643, look = "plain" },
-	Town13OhoriBreakables = { model = 72168900569151, look = "atlas", small = true },
+	Town13OhoriBreakables = { model = 72168900569151, look = "atlas" },
 }
 
 local folder = Instance.new("Folder")
@@ -160,7 +160,7 @@ for name, info in AREAS do
 			if p:IsA("MeshPart") then
 				p.TextureID = if info.look == "atlas" then ATLAS_ID else ""
 				p.CollisionFidelity = Enum.CollisionFidelity.Box
-				p.RenderFidelity = if info.small then Enum.RenderFidelity.Automatic else Enum.RenderFidelity.Precise
+				p.RenderFidelity = Enum.RenderFidelity.Automatic -- 大きなメッシュも、遠くで自動に粗くする（2026-12-01 Studio で確認: 最大 243,141 → 205,800 三角形）
 				if info.look == "baked" then
 					local sa = Instance.new("SurfaceAppearance")
 					sa.ColorMap, sa.NormalMap, sa.RoughnessMap = BAKED[1], BAKED[2], BAKED[3]
