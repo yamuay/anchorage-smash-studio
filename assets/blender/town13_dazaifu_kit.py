@@ -182,10 +182,10 @@ class Mesh:
         for pts in [[q0[k], q0[(k + 1) % 4], q1[(k + 1) % 4], q1[k]] for k in range(4)] + [list(reversed(q0)), q1]:
             self.poly(pts, cell, [(0.05, 0.05), (0.95, 0.05), (0.95, 0.95), (0.05, 0.95)][:len(pts)], sub)
 
-    def ell(self, cx, cy, cz, rx, ry, rz, cell, seg=8, rings=4, jitter=0.0, seed=0, sub=FULL, flat=0.0):
-        """だ円の玉（上と下は小さな平らな面で閉じる）。flat > 0 なら下を切る（-1〜1 の高さから）"""
+    def ell(self, cx, cy, cz, rx, ry, rz, cell, seg=8, rings=4, jitter=0.0, seed=0, sub=FULL, flat=None):
+        """だ円の玉（上と下は小さな平らな面で閉じる）。flat（-0.95〜0）を渡すと、その高さから下を切る（0 = 半分の玉）"""
         rr = random.Random(seed)
-        lat0 = math.asin(max(-0.95, min(0.0, flat))) if flat else math.radians(-78)
+        lat0 = math.asin(max(-0.95, min(0.0, flat))) if flat is not None else math.radians(-78)
         lats = [lat0 + (math.radians(78) - lat0) * q / rings for q in range(rings + 1)]
         noise = [[1 + jitter * (rr.random() - 0.5) * 2 for _ in range(seg)] for _ in lats]
         out = []
@@ -692,7 +692,7 @@ def round_tree(trunks, crowns, x, y, z0, crown, trunk_h, seed, lumps=4, sx=1.0):
 def far_hills(m):
     """遠くの山なみ（奥の壁の外・見た目だけ・遠くの森の絵）。場所は Luau の FarHill と同じ"""
     for i, (x, z, sx, sy, sz) in enumerate(((-140, 285, 130, 62, 76), (-40, 292, 150, 72, 84), (45, 290, 110, 54, 70), (176, 282, 130, 66, 76))):
-        m.ell(x, Y(z + FAR_EXTRA), -4.0, sx / 2, sz / 2, sy / 2, "forest", 16, 5, 0.06, 80 + i, (0.0, 0.25, 0.0, 1.0), flat=0.0)
+        m.ell(x, Y(z + FAR_EXTRA), -4.0, sx / 2, sz / 2, sy / 2, "forest", 16, 4, 0.06, 80 + i, (0.0, 0.25, 0.0, 1.0), flat=0.0)
 
 
 def mini_shrine(m, x, y, z0, w, d, h, ridge, wall="wood", base=True):

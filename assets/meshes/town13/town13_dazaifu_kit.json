@@ -137,21 +137,21 @@
     "Town13_Dazaifu_Main_3",
     "Town13_Dazaifu_Main_4"
    ],
-   "tris": 16520,
+   "tris": 16392,
    "tris_each": {
     "Town13_Dazaifu_Main_1": 5306,
     "Town13_Dazaifu_Main_2": 7126,
-    "Town13_Dazaifu_Main_3": 752,
+    "Town13_Dazaifu_Main_3": 624,
     "Town13_Dazaifu_Main_4": 3336
    },
-   "bytes": 1225852,
-   "sha256": "4dc6059188fb91a3c5fb3da1529cea0887c15d6011f1c7bd856d9eb205547d49",
+   "bytes": 1207836,
+   "sha256": "88b151250e1d98140a28c0af43dd92fb03530ff8c359e1ce8b0a42c8686e2c48",
    "bounds": {
-    "x0": -204.69,
-    "x1": 241.69,
+    "x0": -207.66,
+    "x1": 240.97,
     "z0": 172.47,
-    "z1": 375.52,
-    "y0": -39.21,
+    "z1": 377.69,
+    "y0": -4.0,
     "y1": 48.45
    },
    "texture": "dazaifu",
@@ -193,7 +193,7 @@
     "Town13_DazaifuLandmark_1": 1868
    },
    "bytes": 80972,
-   "sha256": "8f1117124e3760fc3ccee733e9e16f137b00f9da3ade91f73386a553de7b19b2",
+   "sha256": "e02056250b1224f7cddbfdb62e4d1817991e34426c7aeb0e9b673bc4d931e01f",
    "bounds": {
     "x0": 0.3,
     "x1": 39.7,
@@ -225,7 +225,7 @@
     "Season_Maple_1": 2496
    },
    "bytes": 392508,
-   "sha256": "f96ef67a17d5c5b0f31a1abcaed9a96a8a3521bf9556f9985d0d7ef7b0199eb2",
+   "sha256": "0c8a84a36ee276d65b3d8e1bc8e4882b25855dcad81deed141d8ceb872ac78cf",
    "bounds": {
     "x0": 6.76,
     "x1": 141.51,
@@ -287,7 +287,7 @@
     "Brk_dzmuseum_Glass_1": 100
    },
    "bytes": 189212,
-   "sha256": "fe39c5b3d3db9576410b64665f65a5bd4ad9904a83dd85a437481f39d1261ac6",
+   "sha256": "2b56ad1e8b2e0ca9a352f29526124d7add88b90f2c309a6da3941b4372a4d61d",
    "bounds": {
     "x0": -45.0,
     "x1": -7.0,
@@ -517,7 +517,7 @@
    "y1": 9.65
   }
  ],
- "total_tris": 24168,
+ "total_tris": 24040,
  "breakables_visual": [
   {
    "id": "dh01",
