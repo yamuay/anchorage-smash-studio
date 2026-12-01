@@ -300,7 +300,12 @@ local function loadTraffic()
 		return false
 	end
 	local ok, Layout = pcall(function()
-		return require(Shared:WaitForChild(if Town13Play.enabled() then "Town13TrafficLayout" else "TownTrafficLayout", 10)) :: any
+		-- 乗り物の表: サーバーの TownTraffic が Workspace の属性 TrafficLayout に書いた名前（知っている 2 つだけ）。無ければ ENABLED で選ぶ（TOWN-022 PR #177）
+		local named = Workspace:GetAttribute("TrafficLayout")
+		local name = if named == "TownTrafficLayout" or named == "Town13TrafficLayout" then named
+			elseif Town13Play.enabled() then "Town13TrafficLayout"
+			else "TownTrafficLayout"
+		return require(Shared:WaitForChild(name, 10)) :: any
 	end)
 	if not ok or type(Layout) ~= "table" then
 		return false
