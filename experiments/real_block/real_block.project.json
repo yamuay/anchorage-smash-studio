@@ -12,6 +12,13 @@
         "$path": "server"
       }
     },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "RealBlockClient": {
+          "$path": "client"
+        }
+      }
+    },
     "Lighting": {
       "$properties": {
         "ClockTime": 14,

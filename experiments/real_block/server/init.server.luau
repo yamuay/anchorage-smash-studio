@@ -1,13 +1,25 @@
 --!strict
 -- TOWN-018: Workspace の属性 RealBlockStage が "A" なら段階 A の「測る台」（床・縁石・箱・窓のくり返し）、
 -- ほかは段階 B（建物 1 棟・1 階の店・屋上のふち・歩道と車道・車）を組み立てる。当たりは、どちらも単純な箱だけ。
--- Studio で、Workspace の属性 RealBlockTest = true のときだけ動く。今のゲームの place には入れない（default.project.json に入っていない）。
+-- 動くのは、属性 RealBlockTest = true で、次のどちらかのときだけ:
+--   (1) Studio で開いた、保存していないローカルのファイル（PlaceId = 0）
+--   (2) オーナーが認めた、非公開の実機テスト用の place。その PlaceId を、place の中の属性 RealBlockPhonePlaceId に書く
+--       （まだ公開していない place の番号なので、Git には書かない）。今のゲームの place の番号は、書いてあっても断る
+-- 今のゲームの place には入れない（default.project.json に入っていない）。
 -- 保存・Remote・戦い・公開なし。光は今のゲームの昼（Config.LIGHTING・雲はなし）と同じ値を、real_block.project.json の Lighting に書いてある（計画 6 章）。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-if not RunService:IsStudio() or Workspace:GetAttribute("RealBlockTest") ~= true then
+local GAME_PLACE_ID = 99163873058291 -- 今のゲーム（ここでは、決して動かさない）
+if Workspace:GetAttribute("RealBlockTest") ~= true or game.PlaceId == GAME_PLACE_ID then
+	return
+end
+local phonePlaceId = Workspace:GetAttribute("RealBlockPhonePlaceId")
+local isLocalFile = RunService:IsStudio() and game.PlaceId == 0
+local isPhonePlace = type(phonePlaceId) == "number" and phonePlaceId > 0 and game.PlaceId == phonePlaceId
+if not isLocalFile and not isPhonePlace then
+	warn("[RealBlock] 認められた place ではないので、試作を作らない")
 	return
 end
 
@@ -16,12 +28,11 @@ end
 local ServerScriptService = game:GetService("ServerScriptService")
 local StarterPlayer = game:GetService("StarterPlayer")
 if
-	game.PlaceId ~= 0
-	or ServerScriptService:FindFirstChild("Server")
+	ServerScriptService:FindFirstChild("Server")
 	or ReplicatedStorage:FindFirstChild("Shared")
 	or StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
 then
-	warn("[RealBlock] 今のゲームの place か、ゲームのコードが入った place なので、試作を作らない（Play を止めて、Rojo の接続を切ってから開き直す）")
+	warn("[RealBlock] ゲームのコードが入った place なので、試作を作らない（Play を止めて、Rojo の接続を切ってから開き直す）")
 	return
 end
 
