@@ -1,8 +1,8 @@
-"""TOWN-018 段階 J: 博多駅の駅ビルを、公開されている数字をもとに作り直す。1/13 の 1 つの部品。軽い車も、同じ画像で作る。
+"""TOWN-018 段階 J: 博多駅の駅ビルを、公開されている数字をもとに作り直す。1/13 の 1 つの部品。軽い車と、天神の大きなビルも、同じ画像で作る。
 
 使い方（街の .blend は使わない・保存しない・アップロードしない）:
     blender --background --factory-startup --python assets/blender/real_station_kit.py -- <出力フォルダ> [size]
-出力: station_b.fbx・car_b.fbx・station_color/_normal/_roughness/_metalness.png・station_kit.json・preview_*.png。size = 0 なら形だけを調べる。
+出力: station_b.fbx・car_b.fbx・one_b.fbx・station_color/_normal/_roughness/_metalness.png・station_kit.json・preview_*.png。size = 0 なら形だけを調べる。
 
 数字のもと（Wikipedia 日本語版「JR博多シティ」・2026-12-01 に読んだ。文章だけ）:
 - 高さ約 60 m・軒の高さ 53.8 m・地上 10 階と塔屋 1 階・南北の長さ 約 240 m
@@ -15,7 +15,12 @@
 向き: 正面（博多口・西）= -Y、南 = +X、東（線路）= +Y。今の街の座標は左右が反対（plateau_town.py）だが、この部品は実物と同じ向き
 軽い車 car_b: 長さ 4.0・はば 1.68（ミラーをのぞく）・高さ 1.48 m の、会社のない形（正面 +X）。1 台 5,112 三角形の car_a のかわり。
   画像を駅と同じ組にして、組の数をふやさない
-写真・文字・ロゴ・外の素材なし。駅の形を使ってよいかは確かめていない（一般に公開する前に見直す）
+天神の大きなビル one_b（2026-12-01 に、公式サイトの「About」・スカイロビーのページと、Wikipedia 日本語版を読んだ。文章だけ）:
+- 高さ約 97 m・幅約 100 m・奥行約 70 m・地上 19 階と塔屋 1 階（公式）・1〜5 階は店、6〜7 階はスカイロビー、8〜17 階はオフィス、18〜19 階はホテル
+- 外の壁は、日本の格子をもとにした格子のわくと、金属のような材料（公式。色は書かれていない）・6 階に緑のあるテラス
+書かれていないので、自分で決めた数（設計値）: 階の高さ・格子の間隔と太さと色・へこみとテラスの大きさ・緑の置き方・上の張り出した屋根（前の部品に合わせた）・塔屋
+  画像は駅と同じ組（station）を使い、新しい画像を作らない。正面 = -Y（基準点は、正面の壁のまん中の下）
+写真・文字・ロゴ・外の素材なし。駅と天神のビルの形を使ってよいかは確かめていない（一般に公開する前に見直す）
 """
 import json
 import math
@@ -319,6 +324,58 @@ def make_car():
     return m.done()
 
 
+ONE_W, ONE_D, ONE_TOP = 50.0, 70.0, 97.0
+ONE_LOW, ONE_LOBBY, ONE_OFFICE, ONE_HOTEL = 27.0, 39.0, 84.0, 92.0
+
+
+def lattice(m, z0, z1, nx, ny, levels):
+    """外の壁の格子: たての細い柱（1 本おきに太い）と、ぐるっと回る横の帯"""
+    def post(x, y, wide):
+        box(m, x - wide, x + wide, y - wide, y + wide, z0, z1, "fin")
+
+    for k, x in enumerate(split(-ONE_W, ONE_W, 2 * ONE_W / nx)):
+        for y in (-0.2, ONE_D + 0.2):
+            post(x, y, 0.65 if k % 2 == 0 else 0.35)
+    for k, y in enumerate(split(0, ONE_D, ONE_D / ny)[1:-1]):
+        for x in (-ONE_W - 0.2, ONE_W + 0.2):
+            post(x, y, 0.65 if k % 2 else 0.35)
+    for k, z in enumerate(levels):
+        out = 0.72 if k % 2 == 0 else 0.46  # 柱の面（0.55・0.85）と重ならない深さ
+        box(m, -ONE_W - out, ONE_W + out, -out, ONE_D + out, z - 0.35, z + 0.35, "fin", "roof", 12.0 if z == levels[-1] else 1e9)
+
+
+def make_one():
+    m = Mesh("one_b")
+    same = lambda names: {k: names for k in "frbl"}
+    # 1〜5 階（店）・6〜7 階（少しおくのスカイロビー。正面にテラス）・8〜17 階（オフィス）・18〜19 階（おくに引いたホテル）・塔屋
+    low = [0.0, 10.8, 18.9, ONE_LOW]
+    building(m, -ONE_W, ONE_W, 0, ONE_D, low, same(["shop", "glass", "glass"]), step=12.5)
+    building(m, -ONE_W + 1.6, ONE_W - 1.6, 7.0, ONE_D - 1.6, [ONE_LOW - 0.1, ONE_LOBBY + 0.1], same(["glass"]), step=12.5)
+    office = split(ONE_LOBBY, ONE_OFFICE, 9.0)
+    building(m, -ONE_W, ONE_W, 0, ONE_D, office, same(["glass"] * (len(office) - 1)), step=12.5)
+    building(m, -ONE_W + 4.5, ONE_W - 4.5, 4.5, ONE_D - 4.5, [ONE_OFFICE - 0.1, ONE_HOTEL + 0.1], same(["panel"]), step=12.5)
+    box(m, -ONE_W - 1.6, ONE_W + 1.6, -1.6, ONE_D + 1.6, ONE_HOTEL, ONE_HOTEL + 0.9, "fin", "roof", 12.5)
+    building(m, -24, 24, 20, 50, [ONE_HOTEL + 0.8, ONE_TOP], same(["panel"]), step=12.0)
+    # 格子（上と下）と、正面のロビーの柱
+    lattice(m, 10.4, ONE_LOW + 0.2, 12, 8, [10.8, 18.9, ONE_LOW])
+    lattice(m, ONE_LOBBY - 0.2, ONE_OFFICE + 0.2, 12, 8, office)
+    for x in split(-ONE_W + 2, ONE_W - 2, 16.0):
+        box(m, x - 0.45, x + 0.45, 0.6, 1.5, ONE_LOW, ONE_LOBBY, "ledge")
+    # 正面の入口: 白いわくと、小さなひさし
+    for x in (-9.0, 9.0):
+        box(m, x - 0.6, x + 0.6, -1.5, 0.4, 0.0, 10.2, "ledge")
+    box(m, -9.8, 9.8, -2.2, 0.3, 9.4, 10.1, "ledge")
+    # 緑: 6 階のテラスと、18 階のまわり
+    for x0, x1 in ((-44.0, -18.0), (-12.0, 12.0), (18.0, 44.0)):
+        box(m, x0, x1, 2.6, 4.6, ONE_LOW - 0.1, ONE_LOW + 1.3, "ledge", "grass", 13.0)
+        box(m, x0, x1, 1.0, 3.0, ONE_OFFICE - 0.1, ONE_OFFICE + 1.2, "ledge", "grass", 13.0)
+        for k in range(3):
+            x = x0 + (x1 - x0) * (k + 0.5) / 3
+            gem(m, x, 3.6, ONE_LOW + 1.0, 1.5, 3.2)
+            gem(m, x, 2.0, ONE_OFFICE + 0.9, 1.1, 2.4)
+    return m.done()
+
+
 def check_solid(ob):
     """つながった形ごとに、閉じていること・面の向きがそろっていること・外を向いていることを確かめる（だめなら止める）"""
     b = bmesh.new()
@@ -361,6 +418,10 @@ car = make_car()
 car_solid = check_solid(car)
 car.data.calc_loop_triangles()
 print("CAR TRI", len(car.data.loop_triangles))
+one = make_one()
+one_solid = check_solid(one)
+one.data.calc_loop_triangles()
+print("ONE TRI", len(one.data.loop_triangles), "top %.2f m" % max(v.co.z for v in one.data.vertices))
 if SIZE == 0:
     print("SHAPES OK")
     sys.exit(0)
@@ -591,7 +652,7 @@ nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
 
 # ---- 書き出し（1/13 の studs・基準点 = 正面の壁のまん中の下・正面 -Y・南 +X） ----
 report = {}
-for ob, facts, extra in ((station, solid, {"eave_studs": round(EAVE * K, 3), "clock_studs": round(2 * CLOCK_R * K, 3)}), (car, car_solid, {})):
+for ob, facts, extra in ((station, solid, {"eave_studs": round(EAVE * K, 3), "clock_studs": round(2 * CLOCK_R * K, 3)}), (car, car_solid, {}), (one, one_solid, {})):
     me = ob.data
     me.materials.append(pbr)
     me.transform(Matrix.Scale(K, 4))
@@ -633,12 +694,14 @@ def kid(x, y, z):
         block(x + a, x + b, y - 0.5, y + 0.5, z + c0, z + d0, col)
 
 
-block(-150, 150, -150, 150, -1, 0, (150, 152, 150))
+block(-150, 250, -150, 150, -1, 0, (150, 152, 150))
 car.location = (2.6, -7.2, 0.0)
+one.location = (100, 0, 0)  # 絵のためだけ（書き出した後に置く）
 twin = car.copy()  # 同じ車をもう 1 台（うしろ向き）。絵のためだけ
 twin.location, twin.rotation_euler = (4.4, -8.4, 0.0), (0, 0, math.radians(200))
 scene.collection.objects.link(twin)
 kid(6.0, -8.0, 0.0)
+kid(108.0, -5.0, 0.0)
 kid(-16.0, -2.0, 0.0)
 kid(-12.0, 3.4, EAVE * K)
 world = bpy.data.worlds.new("W")
@@ -668,6 +731,9 @@ for fn, loc, look, fov in (
     ("preview_street.png", (-30, -13, 5.5), (-6, 0, 7), 68),
     ("preview_roof.png", (-34, -30, 44), (4, 14, 12), 56),
     ("preview_car.png", (4.6, -10.6, 1.3), (3.4, -7.8, 0.2), 42),
+    ("preview_one.png", (126, -44, 24), (99, 4, 12), 56),
+    ("preview_one_street.png", (84, -15, 4.5), (100, 0, 9), 72),
+    ("preview_one_lobby.png", (110, -16, 13), (102, 0, 9.5), 52),
     ("preview_back.png", (58, 66, 30), (6, 14, 6), 56),
 ):
     cam.angle = math.radians(fov)
