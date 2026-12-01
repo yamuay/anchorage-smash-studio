@@ -136,7 +136,7 @@ local function buildFloors(ctx, root)
 	for name, room in pairs(GymPlan.ROOMS) do
 		local color = rgb(COLORS[room.floor])
 		if room.raise then
-			box(ctx, f, "RaisedFloor_" .. name, room.x0, room.x1, 0, H.lockerFloor, room.y0, room.y1, color, M.roomFloor, true)
+			box(ctx, f, "RaisedFloor_" .. name, room.x0, room.x1, 0, H.lockerFloor, room.y0, room.y1, color, if room.wood then Enum.Material.WoodPlanks else M.roomFloor, true)
 		else
 			box(ctx, f, "FloorFinish_" .. name, room.x0, room.x1, 0, 0.01, room.y0, room.y1, color, M.roomFloor, false)
 		end
@@ -247,7 +247,7 @@ local function buildFacade(ctx, root)
 		pane.Transparency = 0.6
 		pane.Reflectance = 0.05
 	end
-	local frameColor = rgb(COLORS.frame)
+	local frameColor = rgb(COLORS.facadeFrame)
 	for i, x in ipairs(F.frames) do
 		box(ctx, f, "FrameV_" .. i, x - 0.03, x + 0.03, 0, H.opening, yMid - 0.05, yMid + 0.05, frameColor, M.frame, false)
 	end
