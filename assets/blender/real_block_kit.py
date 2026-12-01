@@ -1,0 +1,988 @@
+"""TOWN-018 段階 B: 実物大の建物 1 棟・歩道・車道・車 1 台の部品を作り、PBR の画像を焼いて FBX に書き出す。
+
+使い方（街の .blend は使わない・保存しない・アップロードしない）:
+    blender --background --factory-startup --python assets/blender/real_block_kit.py -- <出力フォルダ> [size] [組の名前,...]
+出力: <部品>.fbx・<組>_color/_normal/_roughness/_metalness.png・kit.json（寸法と三角形）・preview_*.png（全部の組を作ったとき）
+
+決まり（docs/proposals/REAL_TENJIN_BLOCK_2026-12-01.md）:
+- 1 stud = 0.28 m。画像は 1024px × 4 組まで（window・shop・ground・car）。1 メッシュ 1 材質・UV 0〜1
+- 画像の使わない所は、いちばん近い画素の色でうめる（段階 A は黒のままで、つやの画像では黒 = 鏡だった）
+- 文字・実在のロゴ・読めるナンバーなし。絵や写真の取りこみなし（すべて Blender の計算もよう）
+- 建物の部品の基準点 = 正面の下のまん中（街の側が -Y）。歩道・車道 = 上から見たまん中。車 = 床のまん中（前が +X）
+"""
+import json
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+OUT = os.path.abspath(ARGS[0])
+SIZE = int(ARGS[1]) if len(ARGS) > 1 else 1024
+ONLY = set(ARGS[2].split(",")) if len(ARGS) > 2 else None
+os.makedirs(OUT, exist_ok=True)
+STUD = 0.28
+W, H = 2.6, 3.4  # 窓の部品（間口・階の高さ）
+GH = 4.2  # 1 階の高さ
+LEN = 3.0  # 歩道と車道の部品の長さ（0.3 m の板 10 枚）
+WALK, LANE, CURB = 3.8, 5.6, 0.16
+
+scene = bpy.data.scenes.new("RealBlockKit")
+bpy.context.window.scene = scene
+
+
+# ---- 計算もようを短く書くための道具 ----
+class V:
+    """Math ノードを式で書く"""
+
+    def __init__(self, nt, sock):
+        self.nt, self.s = nt, sock
+
+    def op(self, name, *others, clamp=False):
+        n = self.nt.nodes.new("ShaderNodeMath")
+        n.operation, n.use_clamp = name, clamp
+        for k, v in enumerate((self,) + others):
+            if isinstance(v, V):
+                self.nt.links.new(v.s, n.inputs[k])
+            else:
+                n.inputs[k].default_value = v
+        return V(self.nt, n.outputs[0])
+
+    def __add__(self, o): return self.op("ADD", o)
+    def __sub__(self, o): return self.op("SUBTRACT", o)
+    def __mul__(self, o): return self.op("MULTIPLY", o)
+    def abs(self): return self.op("ABSOLUTE")
+    def gt(self, o): return self.op("GREATER_THAN", o)
+    def lt(self, o): return self.op("LESS_THAN", o)
+    def frac(self): return self.op("FRACT")
+    def floor(self): return self.op("FLOOR")
+    def sin(self): return self.op("SINE")
+    def cos(self): return self.op("COSINE")
+    def clamp(self): return self.op("ADD", 0.0, clamp=True)
+    def max(self, o): return self.op("MAXIMUM", o)
+
+    def band(self, a, b):
+        """a < 値 < b の所だけ 1"""
+        return self.gt(a) * self.lt(b)
+
+
+def lin(c):
+    return tuple((v / 255.0) ** 2.2 for v in c) + (1.0,)
+
+
+class Ctx:
+    def __init__(self, nt):
+        self.nt = nt
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sp = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sp.inputs[0])
+        self.x, self.y, self.z = (V(nt, sp.outputs[k]) for k in "XYZ")
+        uv = nt.nodes.new("ShaderNodeUVMap")
+        uv.uv_map = "Metres"
+        self.uv = uv.outputs[0]
+
+    def mix(self, fac, a, b):
+        n = self.nt.nodes.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        self.nt.links.new(fac.s, n.inputs[0])
+        for k, v in ((6, a), (7, b)):
+            if isinstance(v, tuple):
+                n.inputs[k].default_value = lin(v)
+            else:
+                self.nt.links.new(v, n.inputs[k])
+        return n.outputs[2]
+
+    def vec(self, x, y, z):
+        n = self.nt.nodes.new("ShaderNodeCombineXYZ")
+        for k, v in enumerate((x, y, z)):
+            if isinstance(v, V):
+                self.nt.links.new(v.s, n.inputs[k])
+            else:
+                n.inputs[k].default_value = v
+        return n.outputs[0]
+
+    def noise(self, scale, detail=6, length=None):
+        """length を入れると、X の向きに length ごとにつながる"""
+        n = self.nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Detail"].default_value = detail
+        if length:
+            n.noise_dimensions = "4D"
+            n.inputs["Scale"].default_value = 1.0
+            ang = self.x * (2 * math.pi / length)
+            r = scale * length / (2 * math.pi)
+            self.nt.links.new(self.vec(ang.cos() * r, ang.sin() * r, self.y * scale), n.inputs["Vector"])
+            self.nt.links.new((self.z * scale).s, n.inputs["W"])
+        else:
+            n.inputs["Scale"].default_value = scale
+            self.nt.links.new(self.vec(self.x, self.y, self.z), n.inputs["Vector"])
+        return V(self.nt, n.outputs[0])
+
+    def cell(self, a, b):
+        """2 つの整数から決まる 0〜1 の数（品物の色など）"""
+        n = self.nt.nodes.new("ShaderNodeTexWhiteNoise")
+        n.noise_dimensions = "2D"
+        self.nt.links.new(self.vec(a, b, 0.0), n.inputs["Vector"])
+        return V(self.nt, n.outputs["Value"]), n.outputs["Color"]
+
+    def brick(self, w, h, c1, c2, mortar, size):
+        br = self.nt.nodes.new("ShaderNodeTexBrick")
+        for k, c in (("Color1", c1), ("Color2", c2), ("Mortar", mortar)):
+            br.inputs[k].default_value = lin(c)
+        br.inputs["Scale"].default_value = 1.0
+        br.inputs["Brick Width"].default_value, br.inputs["Row Height"].default_value = w, h
+        br.offset, br.squash = 0.0, 1.0
+        br.inputs["Mortar Size"].default_value = size
+        br.inputs["Mortar Smooth"].default_value = 0.2
+        self.nt.links.new(self.uv, br.inputs["Vector"])
+        return br.outputs["Color"], V(self.nt, br.outputs["Fac"])
+
+
+MATS = {}
+
+
+def mat(name, fn):
+    """fn(ctx) -> dict(base, rough, metal, height, dist)。base は色か出口、rough などは数か V"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    r = fn(Ctx(nt))
+    if isinstance(r["base"], tuple):
+        b.inputs["Base Color"].default_value = lin(r["base"])
+    else:
+        nt.links.new(r["base"], b.inputs["Base Color"])
+    for key, sock in (("rough", "Roughness"), ("metal", "Metallic")):
+        v = r.get(key, 0.8 if key == "rough" else 0.0)
+        if isinstance(v, V):
+            nt.links.new(v.s, b.inputs[sock])
+        else:
+            b.inputs[sock].default_value = v
+    if "height" in r:
+        bp = nt.nodes.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value = 1.0
+        bp.inputs["Distance"].default_value = r.get("dist", 0.003)
+        nt.links.new(r["height"].s, bp.inputs["Height"])
+        nt.links.new(bp.outputs[0], b.inputs["Normal"])
+    MATS[name] = m
+    return m
+
+
+def plain(name, col, rough=0.8, metal=0.0, noise=0.0, scale=6.0):
+    def fn(c):
+        if not noise:
+            return dict(base=col, rough=rough, metal=metal)
+        dark = tuple(v * (1 - noise) for v in col)
+        n = ((c.noise(scale) - 0.35) * 3.0).clamp()
+        return dict(base=c.mix(n, dark, col), rough=rough, metal=metal, height=c.noise(scale * 8), dist=0.002)
+    return mat(name, fn)
+
+
+def tile_fn(c):
+    col, fac = c.brick(0.10, 0.05, (196, 174, 146), (174, 150, 122), (140, 131, 118), 0.005)
+    # 雨だれのよごれ（弱く）
+    dirt = ((c.noise(2.2, 8) - 0.45) * 1.2).clamp() * 0.35
+    return dict(base=c.mix(dirt, col, (132, 118, 100)), rough=fac * 0.42 + 0.48, height=fac * -1.0, dist=0.004)
+
+
+def curtain_fn(c):
+    up = ((c.z - 0.85) * 0.53).clamp()
+    room = c.mix(up, (70, 74, 74), (24, 32, 38))
+    fold = (c.x * 118.0).sin() * 0.5 + 0.5
+    cloth = c.mix(fold, (150, 148, 140), (206, 203, 194))
+    cover = (c.x.lt(-0.42) + c.x.gt(0.56)).clamp() * 0.80
+    return dict(base=c.mix(cover, room, cloth), rough=0.08)
+
+
+def shop_glass_fn(c):
+    """店の中を色で焼く（たな・品物・あたたかい明かり）。文字・ロゴなし"""
+    up = ((c.z - 0.2) * 0.36).clamp()
+    back = c.mix(up, (120, 84, 54), (250, 212, 150))
+    lx = (c.x * 1.15 + 0.5).frac() - 0.5  # 天井の丸い明かり
+    lz = c.z - 2.62
+    lamp = (lx * lx * 0.75 + lz * lz).lt(0.0075)
+    glow = (((lx * lx * 0.75 + lz * lz) * -3.5) + 1.0).clamp() * 0.55
+    col = c.mix(glow, back, (255, 214, 150))
+    shelf_z = (c.z * 2.4).frac()
+    region = c.z.band(0.42, 1.67)
+    item_h, _ = c.cell((c.x * 8.5).floor(), (c.z * 2.4).floor())
+    _, item_c = c.cell((c.x * 8.5).floor(), (c.z * 2.4).floor() + 17.0)
+    inx = (c.x * 8.5).frac().band(0.12, 0.88)
+    item = region * inx * shelf_z.gt(0.10) * (shelf_z - item_h * 0.45).lt(0.38)
+    n = c.nt.nodes.new("ShaderNodeMix")  # 品物の色を、店の明かりの色に寄せる
+    n.data_type = "RGBA"
+    n.inputs[0].default_value = 0.5
+    c.nt.links.new(item_c, n.inputs[6])
+    n.inputs[7].default_value = lin((206, 150, 92))
+    col = c.mix(item, col, n.outputs[2])
+    col = c.mix(region * shelf_z.lt(0.10), col, (84, 56, 36))
+    col = c.mix(lamp, col, (255, 252, 240))
+    low = (c.z * -1.4 + 0.75).clamp() * 0.6  # 足もとは暗く
+    return dict(base=c.mix(low, col, (38, 32, 28)), rough=0.08)
+
+
+def sign_fn(c, icon=True):
+    """店の看板: 横のしまと、ドアの上だけ字のない絵（ドーナツの輪）"""
+    dx, dz = c.x, c.z - 3.60
+    d = (dx * dx + dz * dz).op("SQRT")
+    ring = d.band(0.12, 0.29)
+    glaze = d.band(0.14, 0.27) * ((c.x * 22.0).sin() * 0.018 + d).gt(0.145)
+    stripe = (c.z - 3.60).abs().band(0.355, 0.385)
+    col = c.mix(stripe, (46, 92, 88), (236, 226, 204))
+    if not icon:
+        return dict(base=col, rough=0.45)
+    col = c.mix(d.lt(0.36), col, (240, 232, 212))
+    col = c.mix(ring, col, (206, 148, 84))
+    return dict(base=c.mix(glaze, col, (232, 132, 146)), rough=0.45)
+
+
+def paving_fn(c):
+    """0.3 m の歩道の板と、点字ブロックの色と点"""
+    px, py = (c.x * (1 / 0.3)).frac(), (c.y * (1 / 0.3) + 0.5).frac()
+    joint = (px.lt(0.02) + px.gt(0.98) + py.lt(0.02) + py.gt(0.98)).clamp()
+    val, _ = c.cell((c.x * (1 / 0.3) + 0.0001).floor() + 40.0, (c.y * (1 / 0.3) + 0.5).floor() + 40.0)
+    # となりの部品とつながるように、ざらざらも長さ LEN でくり返す
+    grain = c.noise(60, 4, LEN)
+    stone = c.mix((val * 0.6 + grain * 0.5).clamp(), (126, 121, 114), (170, 165, 156))
+    tact = c.y.band(0.15, 0.45)
+    bx, by = (c.x * (1 / 0.06)).frac() - 0.5, ((c.y - 0.15) * (1 / 0.06)).frac() - 0.5
+    r2 = bx * bx + by * by
+    dot = tact * r2.lt(0.085)
+    col = c.mix(tact, stone, (214, 172, 62))
+    col = c.mix(dot, col, (228, 190, 84))
+    dirt = ((c.noise(2.0, 8, LEN) - 0.48) * 2.2).clamp() * 0.35
+    col = c.mix(dirt, col, (92, 88, 82))
+    col = c.mix(joint, col, (84, 80, 75))
+    return dict(base=col, rough=0.86, height=dot * 1.0 - joint * 0.8 + grain * 0.15, dist=0.005)
+
+
+def road_fn(c):
+    """アスファルト・外がわの線・まん中の線（半分の幅）・コンクリートのみぞ。歩道の側が +Y"""
+    half = LANE / 2
+    stones = c.noise(150, 2, LEN)
+    patch = ((c.noise(1.1, 8, LEN) - 0.4) * 2.5).clamp()
+    asp = c.mix((stones * 1.3 - 0.2).clamp(), (46, 46, 48), (100, 99, 97))
+    asp = c.mix(patch * 0.45, asp, (58, 58, 60))
+    wear = ((c.noise(26, 8, LEN) - 0.56) * 6.0).clamp() * 0.75  # すりへった白線
+    line = (c.y.band(half - 0.75, half - 0.60) + c.y.lt(-half + 0.075)).clamp()
+    col = c.mix((line - wear).clamp(), asp, (214, 213, 206))
+    tyre = (((c.y + 0.75).abs() - 0.16).abs() * -6 + 1.0).clamp() * 0.0 + ((c.y - 0.45).abs().lt(0.22) + (c.y + 1.05).abs().lt(0.22)).clamp() * 0.18
+    col = c.mix(tyre, col, (40, 40, 42))
+    gut = c.y.gt(half - 0.45)
+    col = c.mix(gut, col, c.mix(stones, (128, 125, 118), (158, 155, 148)))
+    seam = c.y.band(half - 0.462, half - 0.45)
+    col = c.mix(seam, col, (40, 40, 40))
+    return dict(base=col, rough=(line * -0.25 + 0.92).clamp(), height=stones * (line * -0.6 + 1.0), dist=0.004)
+
+
+def curb_fn(c):
+    j = (c.x * (1 / 0.6)).frac()
+    joint = (j.lt(0.012) + j.gt(0.988)).clamp()
+    g = c.noise(70, 4, LEN)
+    return dict(base=c.mix(joint, c.mix(g, (138, 135, 128), (182, 179, 171)), (70, 68, 64)), rough=0.85, height=g * 0.2 - joint, dist=0.004)
+
+
+PAINT = (168, 34, 38)
+
+
+def body_fn(c):
+    """車体: 色・ドアの線・ライト・グリル・ナンバーの板（字なし）を、体の面に合わせて色で焼く"""
+    ay = c.y.abs()
+    side = ay.gt(0.70)
+    col = c.mix(side * 0.0, PAINT, PAINT)
+
+    def put(mask, colour):
+        nonlocal col
+        col = c.mix(mask.clamp(), col, colour)
+
+    # ドアと、ボンネット・後ろの扉の線
+    seams = side * c.z.band(0.30, 0.93) * ((c.x + 1.00).abs().lt(0.006) + (c.x - 0.00).abs().lt(0.006) + (c.x - 0.96).abs().lt(0.006))
+    seams = seams + side * c.x.band(-1.0, 0.96) * (c.z - 0.30).abs().lt(0.006)
+    seams = seams + c.z.gt(0.62) * ay.lt(0.72) * (c.x - 1.22).abs().lt(0.006) + c.x.gt(1.22) * (ay - 0.71).abs().lt(0.006) * c.z.gt(0.6)
+    seams = seams + c.x.lt(-1.86) * ((c.z - 0.50).abs().lt(0.006) + (ay - 0.60).abs().lt(0.006) * c.z.band(0.50, 0.96))
+    put(seams, (26, 8, 10))
+    sill = c.z.lt(0.27)  # 下のふち
+    put(sill, (24, 24, 26))
+    handle = side * c.z.band(0.775, 0.805) * (c.x.band(-0.92, -0.74) + c.x.band(0.08, 0.26))
+    put(handle, (214, 214, 216))
+    # 前: ライト（丸いレンズ・黒いふち・オレンジの小さな灯）・グリル・下の空気の口
+    slope = c.z - (c.x - 1.80) * -0.10
+    head = c.x.gt(1.60) * ay.band(0.38, 0.80) * slope.band(0.545, 0.675)
+    rim = c.x.gt(1.585) * ay.band(0.365, 0.82) * slope.band(0.532, 0.688)
+    put(rim, (18, 18, 20))
+    put(head, (196, 204, 210))
+    d = (ay - 0.52) * (ay - 0.52) + (slope - 0.61) * (slope - 0.61)
+    put(head * d.lt(0.0034), (60, 66, 72))
+    put(head * d.lt(0.0024), (240, 246, 250))
+    put(head * ay.gt(0.70), (226, 132, 44))
+    front = c.x.gt(1.86)
+    put(front * ay.lt(0.34) * c.z.band(0.545, 0.60), (16, 16, 18))
+    grille = front * ay.lt(0.56) * c.z.band(0.29, 0.40)
+    put(grille, (16, 16, 18))
+    put(grille * (c.z * 40.0).frac().gt(0.72), (62, 62, 66))
+    put(front * ay.lt(0.165) * c.z.band(0.415, 0.515), (232, 232, 226))
+    # 後ろ: ライト・ナンバーの板・バンパー
+    rear = c.x.lt(-1.72)
+    tail = rear * ay.band(0.56, 0.90) * c.z.band(0.70, 0.88)
+    put(rear * ay.band(0.545, 0.92) * c.z.band(0.688, 0.892), (40, 6, 8))
+    put(tail, (206, 22, 26))
+    put(tail * c.z.band(0.775, 0.800), (238, 190, 176))
+    put(c.x.lt(-1.90) * ay.lt(0.165) * c.z.band(0.56, 0.66), (232, 232, 226))
+    put(c.x.lt(-1.84) * c.z.band(0.27, 0.38), (30, 30, 32))
+    matte = (sill + grille).clamp()
+    return dict(base=col, rough=matte * 0.45 + 0.2, metal=0.0)
+
+
+def cabin_fn(c):
+    """窓: 不透明なつやのある面に、座席・ハンドル・反対側の明るさを色で焼く"""
+    ay = c.y.abs()
+    up = ((c.z - 0.9) * 1.9).clamp()
+    col = c.mix(up, (30, 36, 40), (70, 84, 92))
+
+    def put(mask, colour):
+        nonlocal col
+        col = c.mix(mask.clamp(), col, colour)
+
+    side = ay.gt(0.60)
+    for sx in (-0.72, 0.28):  # 横から見た座席と、頭の所
+        lean = c.x - sx + (c.z - 1.0) * 0.28
+        put(side * lean.band(-0.10, 0.10) * c.z.lt(1.19), (20, 20, 22))
+        put(side * lean.band(-0.065, 0.065) * c.z.band(1.215, 1.34), (24, 24, 26))
+    glass_f = c.x.gt(0.45) * ay.lt(0.62)
+    glass_r = c.x.lt(-1.50) * ay.lt(0.60)
+    for g in (glass_f, glass_r):  # 前と後ろから見た、頭の所 2 つ
+        put(g * (ay - 0.36).abs().lt(0.16) * c.z.lt(1.13), (22, 22, 24))
+        put(g * (ay - 0.36).abs().lt(0.10) * c.z.band(1.14, 1.23), (26, 26, 28))
+    wy, wz = c.y - 0.36, c.z - 1.03  # ハンドル（右ハンドル = 車の前を +X として -Y の側）
+    wy = c.y + 0.36
+    rr = (wy * wy + wz * wz * 1.6).op("SQRT")
+    put(glass_f * rr.band(0.115, 0.14), (8, 8, 9))
+    return dict(base=col, rough=0.06)
+
+
+mat("tile", tile_fn)
+plain("concrete", (164, 160, 152), 0.88, noise=0.22, scale=5)
+plain("alu", (84, 84, 87), 0.38, 0.85)
+mat("glass", curtain_fn)
+plain("stone", (92, 90, 88), 0.35, noise=0.25, scale=30)
+mat("shop", shop_glass_fn)
+mat("sign", sign_fn)
+mat("sign_plain", lambda c: sign_fn(c, False))
+plain("steel", (176, 176, 178), 0.3, 0.9)
+mat("paving", paving_fn)
+mat("road", road_fn)
+mat("curb", curb_fn)
+mat("body", body_fn)
+mat("cabin", cabin_fn)
+plain("paint", PAINT, 0.2)
+plain("rubber", (26, 26, 27), 0.85)
+plain("alloy", (206, 208, 212), 0.35, 0.25)
+plain("dark", (10, 10, 11), 0.9)
+ORDER = list(MATS)
+
+
+# ---- 形 ----
+class Mesh:
+    def __init__(self, name):
+        self.name = name
+        self.bm = bmesh.new()
+        self.metres = self.bm.loops.layers.uv.new("Metres")
+        self.bm.loops.layers.uv.new("Bake")
+
+    def face(self, pts, m, shift=0.0):
+        f = self.bm.faces.new([self.bm.verts.new(p) for p in pts])
+        f.material_index = ORDER.index(m)
+        f.normal_update()
+        n = f.normal
+        for lp in f.loops:
+            c = lp.vert.co
+            lp[self.metres].uv = (c.x + W / 2, c.z) if abs(n.y) > 0.5 else ((c.y + W / 2, c.z) if abs(n.x) > 0.5 else (c.x + W / 2, c.y))
+        return f
+
+    def box(self, x0, x1, y0, y1, z0, z1, m, top=None):
+        p = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+        for k, q in enumerate(((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0))):
+            self.face([p[i] for i in q], top if (top and k == 4) else m)
+
+    def cyl(self, x, z, y0, y1, r, m, seg=20, r1=None):
+        """Y の向きの円柱（両はしを閉じる）"""
+        r1 = r if r1 is None else r1
+        a = [2 * math.pi * k / seg for k in range(seg)]
+        p0 = [(x + math.cos(t) * r, y0, z + math.sin(t) * r) for t in a]
+        p1 = [(x + math.cos(t) * r1, y1, z + math.sin(t) * r1) for t in a]
+        for k in range(seg):
+            j = (k + 1) % seg
+            self.face([p0[k], p0[j], p1[j], p1[k]], m)
+        self.face(list(reversed(p0)), m)
+        self.face(p1, m)
+
+    def recess(self, hgt, depth, rect, rim, wall, inner, pane, backing="concrete"):
+        """1 か所をくぼませた、閉じた壁"""
+        wx, z0, z1 = rect
+        X = W / 2
+        xs, zs = (-X, -wx, wx, X), (0.0, z0, z1, hgt)
+        for i in range(3):
+            for j in range(3):
+                if not (i == 1 and j == 1):
+                    self.face([(xs[i], 0, zs[j]), (xs[i + 1], 0, zs[j]), (xs[i + 1], 0, zs[j + 1]), (xs[i], 0, zs[j + 1])], wall[j])
+                self.face([(xs[i], depth, zs[j]), (xs[i + 1], depth, zs[j]), (xs[i + 1], depth, zs[j + 1]), (xs[i], depth, zs[j + 1])], backing)
+        r = rim
+        self.face([(-wx, 0, z0), (-wx, r, z0), (wx, r, z0), (wx, 0, z0)], "concrete")
+        self.face([(-wx, 0, z1), (wx, 0, z1), (wx, r, z1), (-wx, r, z1)], inner)
+        self.face([(-wx, 0, z0), (-wx, 0, z1), (-wx, r, z1), (-wx, r, z0)], inner)
+        self.face([(wx, 0, z0), (wx, r, z0), (wx, r, z1), (wx, 0, z1)], inner)
+        self.face([(-wx, r, z0), (-wx, r, z1), (wx, r, z1), (wx, r, z0)], pane)
+        for s in (-X, X):
+            for j in range(3):
+                self.face([(s, 0, zs[j]), (s, depth, zs[j]), (s, depth, zs[j + 1]), (s, 0, zs[j + 1])], backing)
+        for z in (0.0, hgt):
+            for i in range(3):
+                self.face([(xs[i], 0, z), (xs[i + 1], 0, z), (xs[i + 1], depth, z), (xs[i], depth, z)], backing)
+        bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
+        self.open_edges = sum(1 for e in self.bm.edges if len(e.link_faces) != 2)
+
+    def done(self, loc=(0, 0, 0)):
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for k in ORDER:
+            me.materials.append(MATS[k])
+        ob = bpy.data.objects.new(self.name, me)
+        ob.location = loc
+        scene.collection.objects.link(ob)
+        return ob
+
+
+def make_window():
+    m = Mesh("window_b")
+    wx, z0, z1, r = 0.85, 0.85, 2.75, 0.22
+    m.recess(H, 0.40, (wx, z0, z1), r, ("tile",) * 3, "tile", "glass")
+    t, a, b = 0.05, r - 0.09, r + 0.01
+    for q in ((-wx, wx, z0, z0 + t), (-wx, wx, z1 - t, z1), (-wx, -wx + t, z0 + t, z1 - t), (wx - t, wx, z0 + t, z1 - t)):
+        m.box(q[0], q[1], a, b, q[2], q[3], "alu")
+    m.box(-0.03, 0.04, r - 0.075, b, z0 + t, z1 - t, "alu")
+    m.box(-wx - 0.09, wx + 0.09, -0.07, 0.04, z0 - 0.10, z0 + 0.004, "concrete")
+    m.box(-wx - 0.04, wx + 0.04, -0.04, 0.03, z1 + 0.01, z1 + 0.05, "alu")
+    return [m.done()]
+
+
+def shop_base(name, z0, sign):
+    m = Mesh(name)
+    wx, z1, r = 1.18, 3.0, 0.25
+    m.recess(GH, 0.40, (wx, z0, z1), r, ("stone", "stone", "tile"), "stone", "shop")
+    t = 0.05
+    m.box(-wx, wx, r - 0.08, r + 0.01, z1 - t, z1, "alu")
+    m.box(-wx, -wx + t, r - 0.08, r + 0.01, z0, z1 - t, "alu")
+    m.box(wx - t, wx, r - 0.08, r + 0.01, z0, z1 - t, "alu")
+    m.box(-wx + t, wx - t, r - 0.07, r + 0.01, 2.10, 2.16, "alu")
+    # 看板（はしからはしまで）と、上のひさし
+    m.box(-W / 2, W / 2, -0.10, 0.02, 3.14, 4.04, sign)
+    m.box(-W / 2, W / 2, -0.55, 0.02, 3.04, 3.12, "alu")
+    return m, wx, r, t
+
+
+def make_shop():
+    m, wx, r, t = shop_base("shop_a", 0.30, "sign_plain")
+    m.box(-wx, wx, r - 0.08, r + 0.01, 0.30, 0.35, "alu")
+    m.box(-0.025, 0.025, r - 0.07, r + 0.01, 0.35, 2.10, "alu")
+    m.box(-wx - 0.02, wx + 0.02, -0.05, 0.03, 0.26, 0.304, "stone")
+    d, wx, r, t = shop_base("door_a", 0.02, "sign")
+    for a, b in ((-0.03, 0.03), (-wx + 0.05, -0.80), (0.80, wx - 0.05)):  # まん中の合わせ目と、動かないわき
+        d.box(a, a + 0.05 if a < -0.5 else b, r - 0.06, r + 0.01, 0.02, 2.10, "alu")
+    d.box(0.80, 0.85, r - 0.062, r + 0.01, 0.02, 2.10, "alu")
+    for sx in (-0.12, 0.09):
+        d.box(sx, sx + 0.03, r - 0.13, r - 0.10, 0.80, 1.35, "steel")
+        for z in (0.84, 1.28):
+            d.box(sx + 0.005, sx + 0.025, r - 0.11, r + 0.005, z, z + 0.03, "steel")
+    d.box(-0.25, 0.25, r - 0.12, r - 0.02, 2.17, 2.25, "dark")  # 自動ドアのセンサー
+    p = Mesh("parapet_a")
+    p.box(-W / 2, W / 2, 0.0, 0.30, 0.0, 0.95, "tile")
+    p.box(-W / 2, W / 2, -0.05, 0.35, 0.95, 1.05, "concrete")
+    return [m.done(), d.done((4, 0, 0)), p.done((8, 0, 0))]
+
+
+def make_ground():
+    m = Mesh("sidewalk_a")  # -Y が車道の側（縁石）。上の面 = CURB
+    m.box(-LEN / 2, LEN / 2, -WALK / 2 + 0.15, WALK / 2, 0.0, CURB, "curb", "paving")
+    m.box(-LEN / 2, LEN / 2, -WALK / 2, -WALK / 2 + 0.15, 0.0, CURB, "curb")
+    r = Mesh("road_a")  # +Y が歩道の側。上の面 = 0
+    r.box(-LEN / 2, LEN / 2, -LANE / 2, LANE / 2, -0.10, 0.0, "curb", "road")
+    return [m.done(), r.done((0, 8, 0))]
+
+
+def loft(name, secs, sub, pick):
+    """断面（右半分・下から上）を前後につないだ、左右対称の閉じた形。材質は pick(i, j) で決める"""
+    n = len(secs[0][1])
+    v, f, mi = [], [], []
+    for x, prof in secs:
+        v += [(x, y, z) for (y, z) in prof]
+        v += [(x, -y, z) for (y, z) in reversed(prof[:-1])]
+    r = 2 * n - 1
+    for i in range(len(secs) - 1):
+        for j in range(r):
+            k = (j + 1) % r
+            f.append((i * r + j, i * r + k, (i + 1) * r + k, (i + 1) * r + j))
+            mi.append(pick(i, j))
+    f += [tuple(range(r)), tuple((len(secs) - 1) * r + k for k in reversed(range(r)))]
+    mi += [pick(0, -1), pick(len(secs) - 2, -1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(v, [], f)
+    for k in ORDER:
+        me.materials.append(MATS[k])
+    me.polygons.foreach_set("material_index", [ORDER.index(q) for q in mi])
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(ob)
+    md = ob.modifiers.new("s", "SUBSURF")
+    md.levels = md.render_levels = sub
+    return ob
+
+
+def apply_mods(ob):
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.clear()
+    ob.data = me
+
+
+def make_car():
+    """小さめのハッチバック（長さ 4.0・はば 1.68・高さ 1.5 m）。タイヤの所は本当にくりぬく"""
+    def sec(x, hw, zb, zt):
+        return (x, [(hw * 0.86, zb), (hw * 0.98, zb + 0.12), (hw, (zb + zt) / 2), (hw * 0.97, zt - 0.06), (hw * 0.88, zt), (0.0, zt + 0.03)])
+    body = loft("car_body", [sec(-1.99, 0.70, 0.34, 0.86), sec(-1.93, 0.79, 0.24, 0.95), sec(-1.5, 0.84, 0.2, 0.98), sec(-0.6, 0.84, 0.19, 0.96),
+                             sec(0.5, 0.84, 0.19, 0.94), sec(1.1, 0.83, 0.2, 0.90), sec(1.65, 0.80, 0.22, 0.80), sec(1.9, 0.73, 0.26, 0.70),
+                             sec(1.99, 0.62, 0.34, 0.60)], 2, lambda i, j: "body")
+    apply_mods(body)
+    cut = Mesh("cut")
+    for sx in (-1.24, 1.22):
+        for y0, y1 in ((0.60, 1.0), (-1.0, -0.60)):
+            cut.cyl(sx, 0.31, y0, y1, 0.365, "dark", 24)
+    bmesh.ops.remove_doubles(cut.bm, verts=cut.bm.verts, dist=1e-5)  # 点をつなげないと閉じた形にならず、くりぬきで車体が消える
+    co = cut.done()
+    bo = body.modifiers.new("b", "BOOLEAN")
+    bo.operation, bo.object, bo.solver = "DIFFERENCE", co, "EXACT"
+    apply_mods(body)
+    bpy.data.objects.remove(co)
+    chk = bmesh.new()
+    chk.from_mesh(body.data)
+    vol, opened = chk.calc_volume(signed=True), sum(1 for e in chk.edges if len(e.link_faces) != 2)
+    chk.free()
+    print("CAR BODY volume %.2f open %d" % (vol, opened))
+    assert vol > 3.0 and opened == 0, "車体のくりぬきに失敗"
+
+    def g(x, w0, w1, z0, z1):
+        z0 -= 0.07  # 下を車体に差しこむ（すき間を作らない）
+        return (x, [(w0, z0), (w0 * 0.985, z0 + (z1 - z0) * 0.3), (w1 * 1.02, z0 + (z1 - z0) * 0.8), (w1 * 0.94, z1 - 0.01), (w1 * 0.7, z1), (0.0, z1 + 0.01)])
+
+    def pick(i, j):
+        roof = j in (2, 7) or (2 <= i <= 4 and 3 <= j <= 6) or (i <= 1 and j in (0, 1, 8, 9))
+        return "paint" if roof else "cabin"
+    cabin = loft("car_cabin", [g(-1.86, 0.70, 0.64, 0.80, 0.90), g(-1.66, 0.76, 0.66, 0.92, 1.34), g(-1.35, 0.77, 0.64, 0.92, 1.45),
+                               g(-0.8, 0.77, 0.63, 0.92, 1.48), g(-0.2, 0.77, 0.63, 0.91, 1.485), g(0.3, 0.77, 0.63, 0.90, 1.45),
+                               g(0.62, 0.765, 0.65, 0.89, 1.30), g(0.95, 0.755, 0.69, 0.87, 1.08), g(1.25, 0.74, 0.72, 0.85, 0.90)], 1, pick)
+    apply_mods(cabin)
+    p = Mesh("car_parts")
+    for sx in (-1.24, 1.22):
+        for sd in (1, -1):
+            a, b = sorted((sd * 0.625, sd * 0.815))
+            p.cyl(sx, 0.30, a, b, 0.30, "rubber", 24)
+            o = sd * 0.815
+            p.cyl(sx, 0.30, *sorted((o, o + sd * 0.004)), 0.20, "dark", 20)
+            for k in range(5):  # 5 本のスポーク（箱を回した形）
+                t = 2 * math.pi * k / 5 + 0.3
+                cx, cz, ux, uz = sx, 0.30, math.cos(t), math.sin(t)
+                q = []
+                for (l, wd) in ((0.02, -0.036), (0.20, -0.022), (0.20, 0.022), (0.02, 0.036)):
+                    q.append((cx + ux * l - uz * wd, cz + uz * l + ux * wd))
+                y0, y1 = o, o + sd * 0.018
+                fr = [(x, y1, z) for x, z in q]
+                bk = [(x, y0, z) for x, z in q]
+                p.face(fr, "alloy")
+                p.face(list(reversed(bk)), "alloy")
+                for e in range(4):
+                    n2 = (e + 1) % 4
+                    p.face([fr[e], bk[e], bk[n2], fr[n2]], "alloy")
+            p.cyl(sx, 0.30, *sorted((o, o + sd * 0.022)), 0.05, "alloy", 10)
+    for sd in (1, -1):  # ミラー
+        a, b = sorted((sd * 0.78, sd * 0.96))
+        n0 = len(p.bm.faces)
+        new = bmesh.ops.create_icosphere(p.bm, subdivisions=2, radius=1.0)["verts"]
+        for v in new:
+            v.co = Vector((0.71 + v.co.x * 0.075, (a + b) / 2 + v.co.y * 0.10, 1.0 + v.co.z * 0.07))
+            if v.co.x < 0.69:
+                v.co.x = 0.69  # 鏡の面は平ら
+        p.bm.faces.ensure_lookup_table()
+        for f in p.bm.faces[n0:]:
+            flat = all(v.co.x < 0.6901 for v in f.verts)
+            f.material_index = ORDER.index("steel" if flat else "paint")
+    parts = p.done()
+    for ob in (body, cabin):
+        for k in ("Metres", "Bake"):
+            if k not in ob.data.uv_layers:
+                ob.data.uv_layers.new(name=k)
+        ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in (body, cabin, parts):
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = parts
+    bpy.ops.object.join()
+    parts.name = parts.data.name = "car_a"
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
+    apply_mods(parts)
+    tri = bmesh.new()  # 5 角より多い面があると、接線を書き出せない
+    tri.from_mesh(parts.data)
+    bmesh.ops.triangulate(tri, faces=[f for f in tri.faces if len(f.verts) > 4])
+    tri.to_mesh(parts.data)
+    tri.free()
+    print("CAR size (m)", [round(v, 3) for v in parts.dimensions])
+    return [parts]
+
+
+SETS = {"window": make_window, "shop": make_shop, "ground": make_ground, "car": make_car}
+
+
+# ---- UV と焼き ----
+def unwrap(obs):
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in obs:
+        ob.select_set(True)
+        ob.data.uv_layers.active = ob.data.uv_layers["Bake"]
+        ob.data.uv_layers["Bake"].active_render = True
+    bpy.context.view_layer.objects.active = obs[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(76 if obs[0].name.startswith("car") else 60), island_margin=0.004, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for ob in obs:
+        shrink_hidden(ob)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=0.005 if obs[0].name.startswith("car") else 0.008)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def shrink_hidden(ob):
+    """となりとくっつく横・上・下と、うら・床の下の島を縮めて、見える面に画素を回す（車は、下とタイヤのおく）"""
+    car = ob.name.startswith("car")
+    me = ob.data
+    lo = [min(v.co[k] for v in me.vertices) for k in range(3)]
+    hi = [max(v.co[k] for v in me.vertices) for k in range(3)]
+    flat = ob.name.startswith(("sidewalk", "road"))
+    b = bmesh.new()
+    b.from_mesh(me)
+    uvl = b.loops.layers.uv["Bake"]
+    b.faces.ensure_lookup_table()
+
+    def hidden(f):
+        c, n = f.calc_center_median(), f.normal
+        if car:
+            return f.material_index == ORDER.index("dark") or (n.z < -0.6 and (c.z < 0.32 or c.z > 0.75)) or (f.material_index == ORDER.index("rubber") and c.y * n.y < -0.1)
+        if abs(n.x) > 0.9 and min(abs(c.x - lo[0]), abs(c.x - hi[0])) < 1e-3:
+            return True
+        if n.z < -0.9 and c.z < lo[2] + 1e-3:
+            return True
+        if flat:
+            return n.y > 0.9 or (ob.name.startswith("road") and abs(n.y) > 0.9)
+        return (n.y > 0.9 and c.y > 0.05) or (n.z > 0.9 and c.z > hi[2] - 1e-3 and not ob.name.startswith("parapet"))
+
+    seen = set()
+    for f0 in b.faces:
+        if f0.index in seen:
+            continue
+        isl, todo = [], [f0]
+        seen.add(f0.index)
+        while todo:
+            f = todo.pop()
+            isl.append(f)
+            for lp in f.loops:
+                for o in lp.edge.link_loops:
+                    if o.face.index in seen:
+                        continue
+                    if (lp[uvl].uv - o.link_loop_next[uvl].uv).length < 1e-5 and (lp.link_loop_next[uvl].uv - o[uvl].uv).length < 1e-5:
+                        seen.add(o.face.index)
+                        todo.append(o.face)
+        if all(hidden(f) for f in isl):
+            pts = [lp[uvl] for f in isl for lp in f.loops]
+            cen = sum((q.uv for q in pts), Vector((0, 0))) / len(pts)
+            for q in pts:
+                q.uv = cen + (q.uv - cen) * 0.1
+    b.to_mesh(me)
+    b.free()
+
+
+def pixels(img):
+    a = np.empty(SIZE * SIZE * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(SIZE, SIZE, 4)
+
+
+def fill_empty(a, mask):
+    """mask が False の画素を、近くの画素の色で順にうめる（全部うまるまで）"""
+    a, m = a.copy(), mask.copy()
+    while not m.all():
+        tot, cnt = np.zeros_like(a), np.zeros(m.shape, dtype=np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            ys, yd = (slice(0, SIZE - dy), slice(dy, SIZE)) if dy >= 0 else (slice(-dy, SIZE), slice(0, SIZE + dy))
+            xs, xd = (slice(0, SIZE - dx), slice(dx, SIZE)) if dx >= 0 else (slice(-dx, SIZE), slice(0, SIZE + dx))
+            mm = m[ys, xs]
+            tot[yd, xd] += a[ys, xs] * mm[..., None]
+            cnt[yd, xd] += mm
+        new = (~m) & (cnt > 0)
+        a[new] = tot[new] / cnt[new][:, None]
+        m |= new
+    return a
+
+
+def bake_set(key, obs):
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    bk = scene.render.bake
+    bk.margin = 0
+    bk.use_clear = True
+    bk.use_pass_direct = bk.use_pass_indirect = False
+    bk.use_pass_color = True
+    bk.normal_space = "TANGENT"
+    bk.normal_r, bk.normal_g, bk.normal_b = "POS_X", "POS_Y", "POS_Z"
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in obs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+
+    def target(kind, srgb):
+        img = bpy.data.images.new("%s_%s" % (key, kind), SIZE, SIZE, alpha=False, float_buffer=kind in ("ao", "mask"))
+        img.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
+        for mt in MATS.values():
+            nt = mt.node_tree
+            nd = nt.nodes.get("BakeTarget") or nt.nodes.new("ShaderNodeTexImage")
+            nd.name = "BakeTarget"
+            nd.image = img
+            for n in nt.nodes:
+                n.select = False
+            nd.select = True
+            nt.nodes.active = nd
+        return img
+
+    def emit(kind, socket):
+        img = target(kind, socket == "Base Color")
+        undo = []
+        for mt in MATS.values():
+            nt = mt.node_tree
+            out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+            b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+            em = nt.nodes.new("ShaderNodeEmission")
+            if socket is None:
+                em.inputs["Color"].default_value = (1, 1, 1, 1)
+            elif b.inputs[socket].is_linked:
+                nt.links.new(b.inputs[socket].links[0].from_socket, em.inputs["Color"])
+            else:
+                v = b.inputs[socket].default_value
+                em.inputs["Color"].default_value = tuple(v) if hasattr(v, "__len__") else (v, v, v, 1)
+            nt.links.new(em.outputs[0], out.inputs["Surface"])
+            undo.append((nt, out, b, em))
+        bpy.ops.object.bake(type="EMIT")
+        for nt, out, b, em in undo:
+            nt.links.new(b.outputs[0], out.inputs["Surface"])
+            nt.nodes.remove(em)
+        return img
+
+    scene.cycles.samples = 1
+    mask = pixels(emit("mask", None))[..., 0] > 0.5
+    scene.cycles.samples = 24
+    imgs = {"color": emit("color", "Base Color"), "metalness": emit("metalness", "Metallic"), "roughness": emit("roughness", "Roughness")}
+    imgs["normal"] = target("normal", False)
+    bpy.ops.object.bake(type="NORMAL")
+    ao = target("ao", False)
+    # 車の下の陰のために、床を一時に置く（焼くのは部品だけ）
+    floor = None
+    if key == "car":
+        fm = bpy.data.meshes.new("floor")
+        fm.from_pydata([(-6, -6, 0), (6, -6, 0), (6, 6, 0), (-6, 6, 0)], [], [(0, 1, 2, 3)])
+        floor = bpy.data.objects.new("floor", fm)
+        scene.collection.objects.link(floor)
+    scene.cycles.samples = 64
+    bpy.ops.object.bake(type="AO")
+    if floor:
+        bpy.data.objects.remove(floor)
+    shade = pixels(ao)[..., :1]
+    used = {}
+    for kind, img in imgs.items():
+        a = pixels(img)
+        if kind == "color":
+            a[..., :3] *= 0.45 + 0.55 * shade
+        a = fill_empty(a, mask)
+        a[..., 3] = 1.0
+        img.pixels.foreach_set(a.reshape(-1))
+        img.update()
+        img.filepath_raw = os.path.join(OUT, "%s_%s.png" % (key, kind))
+        img.file_format = "PNG"
+        img.save()
+        used[kind] = a
+    print("SET", key, "used pixels %.0f%%" % (100 * mask.mean()), "rough min %.2f" % float(used["roughness"][..., 0].min()))
+
+    # 焼いた画像だけの材質（Roblox の SurfaceAppearance と同じ組み合わせ）
+    pbr = bpy.data.materials.new("pbr_" + key)
+    pbr.use_nodes = True
+    nt = pbr.node_tree
+    b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
+
+    def tex(img):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = img
+        return t.outputs["Color"]
+
+    nt.links.new(tex(imgs["color"]), b.inputs["Base Color"])
+    nt.links.new(tex(imgs["roughness"]), b.inputs["Roughness"])
+    nt.links.new(tex(imgs["metalness"]), b.inputs["Metallic"])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.uv_map = "Bake"
+    nt.links.new(tex(imgs["normal"]), nm.inputs["Color"])
+    nt.links.new(nm.outputs[0], b.inputs["Normal"])
+    for ob in obs:
+        me = ob.data
+        me.materials.clear()
+        me.materials.append(pbr)
+        me.polygons.foreach_set("material_index", [0] * len(me.polygons))
+        me.uv_layers.remove(me.uv_layers["Metres"])
+        me.update()
+    return float(mask.mean())
+
+
+report = {}
+
+
+def export(ob, key, coverage):
+    me = ob.data
+    me.calc_loop_triangles()
+    uvs = [tuple(d.uv) for d in me.uv_layers["Bake"].data]
+    area = sum(p.area for p in me.polygons)
+    ob.location = (0, 0, 0)
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    ob.scale = (1 / STUD,) * 3
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
+    report[ob.name] = {"set": key, "triangles": len(me.loop_triangles), "bounds_studs": [round(v, 3) for v in ob.dimensions], "area_m2": round(area, 2),
+                       "uv_in_0_1": all(-1e-4 <= u <= 1.0001 and -1e-4 <= v <= 1.0001 for u, v in uvs), "atlas_used": round(coverage, 3)}
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, ob.name + ".fbx"), use_selection=True, object_types={"MESH"}, axis_forward="-Y", axis_up="Z",
+                             global_scale=0.01, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", mesh_smooth_type="FACE",
+                             use_tspace=True, add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+    ob.scale = (STUD,) * 3
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    print("PART", ob.name, report[ob.name])
+
+
+made = {}
+for key, make in SETS.items():
+    if ONLY and key not in ONLY:
+        continue
+    for o in scene.objects:  # 前の組の部品が、陰（AO）に入らないように
+        o.hide_render = True
+    obs = make()
+    unwrap(obs)
+    cover = bake_set(key, obs)
+    for ob in obs:
+        export(ob, key, cover)
+        made[ob.name] = ob
+json.dump(report, open(os.path.join(OUT, "kit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+# ---- 確かめる絵 ----
+for o in list(scene.objects):
+    o.hide_render = True
+
+
+def put(name, loc, rot=0.0):
+    if name not in made:
+        return
+    o = bpy.data.objects.new("show", made[name].data)
+    o.location, o.rotation_euler = loc, (0, 0, rot)
+    scene.collection.objects.link(o)
+
+
+def block(x0, x1, y0, y1, z0, z1, col, rough=0.85):
+    m = bpy.data.materials.new("show")
+    m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = lin(col), rough
+    me = bpy.data.meshes.new("show")
+    v = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
+    me.from_pydata(v, [], [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
+    me.materials.append(m)
+    scene.collection.objects.link(bpy.data.objects.new("show", me))
+
+
+COLS, ROWS = 6, 4
+bw = COLS * W
+front = LANE + WALK  # 建物の正面の Y（車道のまん中 = 0）
+for c in range(COLS):
+    x = (c + 0.5) * W - bw / 2
+    put("door_a" if c == 2 else "shop_a", (x, front, CURB))
+    for r in range(ROWS):
+        put("window_b", (x, front, CURB + GH + r * H))
+    put("parapet_a", (x, front, CURB + GH + ROWS * H))
+top = CURB + GH + ROWS * H
+block(-bw / 2 + 0.002, bw / 2 - 0.002, front + 0.39, front + 9, 0, top, (158, 142, 120))
+for k in range(-5, 6):
+    put("sidewalk_a", (k * LEN, LANE + WALK / 2, 0))
+    put("road_a", (k * LEN, LANE / 2, 0))
+    put("road_a", (k * LEN, -LANE / 2, 0), math.pi)
+    put("sidewalk_a", (k * LEN, -LANE - WALK / 2, 0), math.pi)
+block(-60, 60, -60, 70, -0.6, -0.11, (120, 118, 112))
+put("car_a", (3.2, LANE - 1.75, 0), math.pi)
+# 5 studs = 1.4 m の子（大きさの目安）
+kx, ky = -1.4, LANE + 1.6
+for (a, b, c, d, col) in ((-1, 1, 2, 4, (214, 64, 56)), (-1, -0.04, 0, 2, (38, 52, 92)), (0.04, 1, 0, 2, (38, 52, 92)), (-2, -1.04, 2, 4, (234, 190, 150)),
+                          (1.04, 2, 2, 4, (234, 190, 150)), (-0.6, 0.6, 4.02, 5.0, (234, 190, 150))):
+    block(kx + a * STUD, kx + b * STUD, ky - 0.5 * STUD, ky + 0.5 * STUD, CURB + c * STUD, CURB + d * STUD, col)
+
+world = bpy.data.worlds.new("W")
+scene.world = world
+world.use_nodes = True
+wn = world.node_tree
+bg = next(x for x in wn.nodes if x.type == "BACKGROUND")
+tc, sp, mr, rp = (wn.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeMapRange", "ShaderNodeValToRGB"))
+mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = -1, 1
+rp.color_ramp.elements[0].position, rp.color_ramp.elements[0].color = 0.47, (0.30, 0.29, 0.27, 1)
+rp.color_ramp.elements[1].position, rp.color_ramp.elements[1].color = 0.95, (0.16, 0.34, 0.66, 1)
+el = rp.color_ramp.elements.new(0.52)
+el.color = (0.82, 0.88, 0.94, 1)
+wn.links.new(tc.outputs["Generated"], sp.inputs[0])
+wn.links.new(sp.outputs["Z"], mr.inputs["Value"])
+wn.links.new(mr.outputs["Result"], rp.inputs[0])
+wn.links.new(rp.outputs[0], bg.inputs[0])
+bg.inputs[1].default_value = 0.9
+sun = bpy.data.lights.new("Sun", "SUN")
+sun.energy, sun.angle, sun.color = 3.8, math.radians(0.8), (1.0, 0.94, 0.84)
+so = bpy.data.objects.new("Sun", sun)
+so.rotation_euler = (math.radians(48), 0, math.radians(-34))
+scene.collection.objects.link(so)
+cam = bpy.data.cameras.new("C")
+co = bpy.data.objects.new("C", cam)
+scene.collection.objects.link(co)
+scene.camera = co
+scene.cycles.samples = 40
+scene.cycles.use_denoising = True
+scene.render.resolution_x, scene.render.resolution_y = 1400, 880
+scene.view_settings.view_transform = "AgX"
+shots = [("preview_street.png", (-9.5, -6.5, 1.7), (1.5, 8.5, 4.6), 66), ("preview_shop.png", (-3.6, 4.6, 1.7), (-0.6, 9.4, 1.9), 62),
+         ("preview_car.png", (-0.6, 0.2, 1.5), (3.0, 3.8, 0.65), 52), ("preview_car_rear.png", (7.6, 0.6, 1.5), (3.3, 3.8, 0.65), 48)]
+for fn, loc, look, fov in shots:
+    if ONLY and not (("car" in fn and "car" in ONLY) or ("shop" in fn and "shop" in ONLY)):
+        continue
+    cam.angle = math.radians(fov)
+    co.location = loc
+    co.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = os.path.join(OUT, fn)
+    bpy.ops.render.render(write_still=True, scene=scene.name)
+    print("saved", fn)
