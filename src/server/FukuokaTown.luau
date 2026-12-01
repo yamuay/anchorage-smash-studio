@@ -344,8 +344,12 @@ function FukuokaTown.build(parent)
 		model:SetAttribute("PropCount", TownProps.build(visual, ox, oz))
 		model:SetAttribute("MeshCount", count)
 	end
-	if NEW then -- TOWN-019: 1/13 の街の見た目は Town13 が置いた。くり返し部品（並木など）は、新しい道の表ができてから足す
+	if NEW then -- TOWN-019: 1/13 の街の見た目は Town13 が置いた。くり返し部品（並木・参道の店など）を、同じ Visual に足す
 		model:SetAttribute("YamakasaVisible", false)
+		local visual = model:FindFirstChild("Visual")
+		if visual then
+			model:SetAttribute("PropCount", TownProps.build(visual, ox, oz))
+		end
 	end
 	TownMaterials.apply(model) -- TOWN-017: 模型らしい材質（見た目だけ・見た目のメッシュと水を置いたあと）
 	model:SetAttribute("MeshMode", meshes ~= nil or NEW)

@@ -50,6 +50,31 @@ local MODULES = {
 	house_c = { model = 86568740355617, set = "lite", min = Vector3.new(-1.456, -1.621, 0), max = Vector3.new(1.456, 1.429, 6.154) },
 	house_d = { model = 77060139845623, set = "lite", min = Vector3.new(-1.566, -1.319, 0), max = Vector3.new(1.566, 1.209, 3.681) },
 	house_e = { model = 138244214501355, set = "lite", min = Vector3.new(-1.209, -1.676, 0), max = Vector3.new(1.209, 1.566, 3.681) },
+	-- 博多の町（TOWN-021・assets/blender/town13_hakata_kit.py）。mesh = FBX の中のメッシュの名前（町家は 2 つ入っている）。
+	-- plain = 画像を付けない（夜の窓。色と光は WorldClockService が付ける）
+	t13h_shrine = { model = 88049401935097, set = "hakata", mesh = "t13h_shrine", min = Vector3.new(-6.5, -8.33, 0), max = Vector3.new(6.5, 8.9, 8.639) },
+	t13h_torii_big = { model = 102844094583668, set = "hakata", mesh = "t13h_torii_big", min = Vector3.new(-6.756, -0.412, 0), max = Vector3.new(6.756, 0.412, 7.81) },
+	t13h_torii_gate = { model = 123637260506568, set = "hakata", mesh = "t13h_torii_gate", min = Vector3.new(-4.328, -0.377, 0), max = Vector3.new(4.328, 0.377, 7.14) },
+	t13h_arcade = { model = 135131205904539, set = "hakata", mesh = "t13h_arcade", min = Vector3.new(-14.8, -7.5, 0), max = Vector3.new(14.8, 7.5, 7.1) },
+	t13h_machiya_a = { model = 94257927007050, set = "hakata", mesh = "t13h_machiya_a", min = Vector3.new(-4.4, -4.75, 0), max = Vector3.new(4.4, 4.4, 5.6) },
+	t13h_machiya_b = { model = 125733395020932, set = "hakata", mesh = "t13h_machiya_b", min = Vector3.new(-4.4, -4.75, 0), max = Vector3.new(4.4, 4.4, 6.4) },
+	Night_t13h_machiya_a = { model = 94257927007050, plain = true, mesh = "Night_t13h_machiya_a", min = Vector3.new(-1.6, -4.07, 2.5), max = Vector3.new(1.6, -4, 3.3) },
+	Night_t13h_machiya_b = { model = 125733395020932, plain = true, mesh = "Night_t13h_machiya_b", min = Vector3.new(-1.6, -4.07, 3.3), max = Vector3.new(1.6, -4, 4.1) },
+}
+
+-- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = "atlas"（頂点カラー × 質感の画像）・
+-- "baked"（目立つ物の焼いた画像）・"plain"（画像なし。季節の葉は WorldClockService が色をかける）。small = 1 けんずつの小さなメッシュ（遠くで自動に粗くする）
+-- 画像は assets/studio/build_fukuoka_town.luau と同じ番号にそろえる
+local ATLAS_ID = "rbxassetid://95426242852773"
+local BAKED = { "rbxassetid://80126162381558", "rbxassetid://139656413772622", "rbxassetid://92740794798803" } -- 色・でこぼこ・つや
+local AREAS = {
+	Town13Dazaifu = { model = 87624431971225, look = "atlas" },
+	Town13DazaifuLandmark = { model = 136563088370459, look = "baked" },
+	Town13DazaifuSeason = { model = 93052795945499, look = "plain" },
+	Town13DazaifuBreakables = { model = 85033792650654, look = "atlas", small = true },
+	Town13Ohori = { model = 111873790352920, look = "atlas" },
+	Town13OhoriSeason = { model = 106675482733643, look = "plain" },
+	Town13OhoriBreakables = { model = 72168900569151, look = "atlas", small = true },
 }
 
 local folder = Instance.new("Folder")
@@ -57,7 +82,18 @@ folder.Name = "Town13"
 local report, bad = {}, 0
 for name, info in MODULES do
 	local container = InsertService:LoadAsset(info.model)
-	local source = container:FindFirstChildWhichIsA("MeshPart", true)
+	local source, meshes = nil, 0
+	for _, d in container:GetDescendants() do
+		if d:IsA("MeshPart") then
+			meshes += 1
+			if info.mesh == nil or d.Name == info.mesh then
+				source = source or d
+			end
+		end
+	end
+	if source == nil and meshes == 1 then -- メッシュが 1 つの FBX は、取りこむと名前が変わることがある
+		source = container:FindFirstChildWhichIsA("MeshPart", true)
+	end
 	assert(source, name .. ": MeshPart が無い")
 	local part = source:Clone()
 	for _, child in part:GetChildren() do
@@ -69,13 +105,16 @@ for name, info in MODULES do
 	part.Material = Enum.Material.SmoothPlastic
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false -- 見た目だけ（当たりは Town13.luau が作る）
-	part.CastShadow = true
+	part.CastShadow = not info.plain
+	part.Transparency = if info.plain then 1 else 0 -- 夜の窓は、夕方と夜だけ WorldClockService が見せる
 	part.RenderFidelity = Enum.RenderFidelity.Automatic
 	part.CollisionFidelity = Enum.CollisionFidelity.Box
-	local appearance = Instance.new("SurfaceAppearance")
-	local maps = SETS[info.set]
-	appearance.ColorMap, appearance.NormalMap, appearance.RoughnessMap, appearance.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness
-	appearance.Parent = part
+	if not info.plain then
+		local appearance = Instance.new("SurfaceAppearance")
+		local maps = SETS[info.set]
+		appearance.ColorMap, appearance.NormalMap, appearance.RoughnessMap, appearance.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness
+		appearance.Parent = part
+	end
 	local size = part.Size
 	local extent, middle = info.max - info.min, (info.min + info.max) / 2
 	local want = Vector3.new(extent.X, extent.Z, extent.Y)
@@ -92,6 +131,50 @@ end
 if bad > 0 then -- 1 つでも大きさがちがえば、今の Town13 を残す
 	folder:Destroy()
 	error("大きさが合わない部品がある: " .. table.concat(report, " / "), 0)
+end
+for name, info in AREAS do
+	local container = InsertService:LoadAsset(info.model)
+	local source = container:FindFirstChildWhichIsA("Model") or container
+	local marker
+	for _, d in source:GetDescendants() do
+		if d:IsA("BasePart") and string.find(d.Name, "^Origin_Marker") then
+			marker = d
+		end
+	end
+	assert(marker, name .. ": 原点の目印（Origin_Marker）が無い")
+	local model = Instance.new("Model")
+	model.Name = name
+	local count = 0
+	for _, d in source:GetDescendants() do
+		if d:IsA("BasePart") and d ~= marker then
+			local p = d:Clone()
+			p.Name = string.gsub(p.Name, "%.%d+$", "")
+			p.CFrame = CFrame.Angles(0, math.pi, 0) * (d.CFrame - marker.Position) -- 取りこんだ FBX は 180 度回っている（今の街と同じ）
+			p.Anchored = true
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false -- 見た目だけ
+			p.Color = Color3.new(1, 1, 1)
+			local glass = string.find(p.Name, "_Glass") ~= nil
+			p.Material = if glass then Enum.Material.SmoothPlastic else Enum.Material.Concrete
+			p.Reflectance = if glass then 0.18 else 0
+			p.CastShadow = not glass
+			if p:IsA("MeshPart") then
+				p.TextureID = if info.look == "atlas" then ATLAS_ID else ""
+				p.CollisionFidelity = Enum.CollisionFidelity.Box
+				p.RenderFidelity = if info.small then Enum.RenderFidelity.Automatic else Enum.RenderFidelity.Precise
+				if info.look == "baked" then
+					local sa = Instance.new("SurfaceAppearance")
+					sa.ColorMap, sa.NormalMap, sa.RoughnessMap = BAKED[1], BAKED[2], BAKED[3]
+					sa.Parent = p
+				end
+			end
+			p.Parent = model
+			count += 1
+		end
+	end
+	model.WorldPivot = CFrame.new(0, 0, 0)
+	model.Parent = folder
+	container:Destroy()
+	table.insert(report, ("%s parts=%d"):format(name, count))
 end
 local assets = ReplicatedStorage:FindFirstChild("Assets") or Instance.new("Folder")
 assets.Name = "Assets"
