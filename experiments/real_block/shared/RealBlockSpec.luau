@@ -26,6 +26,37 @@ local Spec = {
 	PARAPET = m(1.05), -- 屋上のふちの高さ（境界の高さに入れて数える）
 	CAR_FROM_CURB = m(1.75), -- 車のまん中と縁石の間
 	CAR_X = 18,
+	-- 段階 C（約 50 m の通り・計画の 18 章の案 A）。置き場所は Blender の絵と同じ
+	STAGE_C = {
+		GROUND_COUNT = 20, -- 歩道と車道の部品（20 枚 = 60 m。建物の両はしの先に、約 5 m ずつ床を残す）
+		FLOORS = 6, -- 1 階（店）の上の階。どのビルも 7 階
+		GAP = m(0.2), -- となりのビルとのすき間（見た目だけ。当たりは 1 つの箱）
+		-- wall = 2 階から上の部品・coreBack = うしろの箱の正面（部品の厚みより 0.01 m 手前）
+		BUILDINGS = {
+			{ wall = "window_b", bays = 6, coreBack = m(0.39), color = Color3.fromRGB(158, 142, 120) },
+			{ wall = "stone_a", bays = 5, coreBack = m(0.39), color = Color3.fromRGB(196, 186, 168) },
+			{ wall = "balcony_a", bays = 3, coreBack = m(0.39), color = Color3.fromRGB(206, 204, 196) },
+			{ wall = "office_a", bays = 5, coreBack = m(0.29), color = Color3.fromRGB(70, 78, 86) },
+		},
+		OPPOSITE_LENGTH = m(50), -- 向かい側の箱の長さの合計
+		OPPOSITE_GAP = m(0.3),
+		OPPOSITE = {
+			{ width = m(14), height = m(24), color = Color3.fromRGB(170, 160, 146) },
+			{ width = m(11), height = m(22), color = Color3.fromRGB(148, 156, 162) },
+			{ width = m(13), height = m(25), color = Color3.fromRGB(184, 176, 164) },
+			{ width = m(12), height = m(23), color = Color3.fromRGB(160, 150, 142) },
+		},
+		FROM_CURB = m(0.75), -- 木と街灯の、縁石のはしからの長さ（点字ブロックは 2.05〜2.35 m の所）
+		TREES = 8,
+		TREE_START = m(-22.5),
+		TREE_STEP = m(6.4),
+		LAMPS = { m(-19.3), m(-0.1), m(19.1) },
+		BUS_X = m(8),
+		BUS_FROM_CURB = m(1.85),
+		-- side = -1 は建物の側の車線（+X へ進む）、1 は向かい側の車線（-X へ進む）
+		CARS = { { x = m(-12), side = -1, fromCurb = m(1.75) }, { x = m(-3), side = 1, fromCurb = m(1.85) } },
+		BOUNDS = { min = Vector3.new(-110, -20, -90), max = Vector3.new(110, 140, 90) }, -- 段階 C だけ、通りの向きを広げる
+	},
 	-- 試作だけの境界（XYZ）。今の街の属性や Arena.inTown は使わない
 	BOUNDS = { min = Vector3.new(-90, -20, -90), max = Vector3.new(90, 140, 90) },
 	DEFAULT_COLUMNS = 10,
