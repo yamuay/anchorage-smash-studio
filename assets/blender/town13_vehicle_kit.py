@@ -111,12 +111,14 @@ def make_textures():
                 "metalness": np.full((h, w, 3), metal, dtype=np.float32)}
 
     def groove(c, mask, depth=0.55, axis=0, rough=None):
-        """mask の所を、みぞ（暗い線と、へこみの normal）にする。axis = 0: 横の線（y の向きに傾く）・1: たての線"""
+        """mask の所を、みぞ（暗い線と、へこみの normal）にする。axis は前の版の名残（使わない）"""
         c["color"][mask] *= depth
-        g = np.gradient(mask.astype(np.float32), axis=axis)
-        k = 1 if axis == 1 else 0
+        # 行（y）の向きの傾き → 緑（Y）・列（x）の向きの傾き → 赤（X）。どちらの向きのみぞも、両方を入れる（ます目のみぞもある）。
+        # みぞ = へこみ（高さ = -mask）なので、法線は mask がふえる向きへ傾く（OpenGL の向き・Roblox と同じ）。PR #189 の Codex P2 で直した
+        gy, gx = np.gradient(mask.astype(np.float32))
         n = c["normal"]
-        n[..., k] = np.clip(0.5 - g * 0.8, 0, 1)
+        n[..., 0] = np.clip(n[..., 0] + gx * 0.8, 0, 1)
+        n[..., 1] = np.clip(n[..., 1] + gy * 0.8, 0, 1)
         if rough is not None:
             c["roughness"][mask] = rough
 
@@ -162,15 +164,15 @@ def make_textures():
     # 飛行機の胴体: 白に板のつぎ目（たて 4・横 2）
     c = base("plane_skin", (243, 244, 246), 0.3, 0.0, 0.015)
     (yy, xx), h, w = yx(c)
-    m = (np.abs((xx % (w / 4)) - 1) < 1.0 * PX) | (np.abs((yy % (h / 2)) - 1) < 1.0 * PX)
-    groove(c, m, 0.9, axis=1)
+    m = (np.abs(xx - w * 0.5) < 0.8 * PX) | (np.abs(yy - h * 0.5) < 0.8 * PX)  # 1 枚の面に、たて 1 本・横 1 本だけ（多いと、遠くで灰色になる）
+    groove(c, m, 0.95)
     cells["plane_skin"] = c
 
     # つばさ: うすい灰色。つばさの長さの向き（横）のつぎ目と、前のふちの銀
     c = base("wing", (204, 207, 212), 0.4, 0.2, 0.02)
     (yy, xx), h, w = yx(c)
-    m = (np.abs((yy % (h / 5)) - 1) < 1.0 * PX) | (np.abs((xx % (w / 3)) - 1) < 1.0 * PX)
-    groove(c, m, 0.88)
+    m = (np.abs((yy % (h / 3)) - 1) < 0.8 * PX) | (np.abs(xx - w * 0.5) < 0.8 * PX)
+    groove(c, m, 0.94)
     cells["wing"] = c
 
     # 前のあみ: 黒に横の板 5 本
@@ -244,19 +246,33 @@ def make_textures():
     groove(c, (np.abs(yy - h * 0.3) < 1.5 * PX) | (np.abs(yy - h * 0.75) < 1.5 * PX), 0.8)
     cells["engine"] = c
 
-    # 前の明かり: うすい青白のレンズ・丸い反射板 2 つ
-    c = base("headlamp", (226, 232, 238), 0.08, 0.6, 0.02)
+    # 前の明かり: 両はしに 1 つずつ（0.03〜0.37・0.63〜0.97）。青白のレンズと丸い反射板・まわりは黒い樹脂。
+    # 1 つの帯の部品を顔の横いっぱいにはると、左右の明かりに見える（車・バス・電車で同じ）
+    c = base("headlamp", (30, 30, 34), 0.5, 0.0, 0.02)
     (yy, xx), h, w = yx(c)
-    for cx in (0.3, 0.7):
-        r = np.hypot(xx - w * cx, yy - h / 2) / (w * 0.18)
-        c["color"][r < 1] *= (0.78 + 0.22 * r[r < 1])[..., None]
-        c["color"][r < 0.35] = np.array((255, 255, 250), dtype=np.float32) / 255
+    for x0 in (0.03, 0.63):
+        lens = (xx > w * x0) & (xx < w * (x0 + 0.34)) & (yy > h * 0.14) & (yy < h * 0.86)
+        c["color"][lens] = np.array((222, 228, 236), dtype=np.float32) / 255
+        c["metalness"][lens] = 0.7
+        c["roughness"][lens] = 0.08
+        for cx in (x0 + 0.1, x0 + 0.24):
+            r = np.hypot(xx - w * cx, yy - h * 0.5) / (w * 0.07)
+            m = lens & (r < 1)
+            c["color"][m] *= (0.72 + 0.28 * r[m])[..., None]
+            c["color"][lens & (r < 0.4)] = np.array((255, 255, 250), dtype=np.float32) / 255
+    mid = (xx > w * 0.41) & (xx < w * 0.59) & (yy > h * 0.2) & (yy < h * 0.8)  # まん中: 黒い横の板（車の前のあみに見える）
+    c["color"][mid & ((yy % (h / 6)) < h / 12)] = np.array((70, 72, 76), dtype=np.float32) / 255
     cells["headlamp"] = c
 
-    # うしろの明かり: 赤いレンズに横のすじ
-    c = base("taillamp", (190, 22, 26), 0.18, 0.1, 0.02)
+    # うしろの明かり: 両はしに赤いレンズ（横のすじ・内がわに白いバックの明かり）・まん中は暗い赤
+    c = base("taillamp", (70, 12, 14), 0.2, 0.1, 0.02)
     (yy, xx), h, w = yx(c)
-    groove(c, (yy % (h / 6)) < 2 * PX, 0.75)
+    for x0 in (0.02, 0.66):
+        lens = (xx > w * x0) & (xx < w * (x0 + 0.32)) & (yy > h * 0.1) & (yy < h * 0.9)
+        c["color"][lens] = np.array((200, 24, 28), dtype=np.float32) / 255
+        back = lens & (np.abs(xx - w * (x0 + (0.26 if x0 < 0.5 else 0.06))) < w * 0.04)
+        c["color"][back] = np.array((236, 236, 232), dtype=np.float32) / 255
+    groove(c, (yy % (h / 6)) < 2 * PX, 0.8)
     cells["taillamp"] = c
 
     cells["glass_dark"] = base("glass_dark", (22, 28, 36), 0.08, 0.3, 0.02)
@@ -302,3 +318,4 @@ if WHAT == "tex":
     json.dump(REPORT, open(os.path.join(OUT, "vehicle_kit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("TEX", REPORT["textures"])
     sys.exit(0)
+
