@@ -3086,6 +3086,28 @@
       "roblox_asset_type": "Model",
       "sha256": "46ec60c93968d0eec549b789e9c48ccc9914b0b81f1c97c8160b19993343ddc6",
       "notes": "2026-12-02 アップロード（PR #199 の FBX・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。直径 1・80 三角形・画像なし。新しい街で、走る舁き山の玉とクリスマスの Tree_Bulb を、Ball の Part（約 430 三角形）の代わりにする。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-029-terminal",
+      "feature_id": "TOWN-029",
+      "path": "meshes/town13/t13_terminal.fbx",
+      "tri_count": 2360,
+      "mesh_count": 2,
+      "size_studs": [
+        43.186,
+        7.582,
+        26.978
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_airport_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://105915997664531",
+      "roblox_asset_type": "Model",
+      "sha256": "9a9efaf69535158c2acc80ffc2df673287cadfaaaf806d743919a431ff826c8a",
+      "notes": "2026-12-02 アップロード（PR #204・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。作り直した空港ターミナル（本体 t13_terminal 2,300 三角形・画像の組 tower、夜の窓 Night_t13_terminal 60 三角形・画像なし）。build_town13.luau のキーは terminal_b のまま。当たりは town13_airport_kit.json の 8 個（gen-town13-town.py の REMADE）。前の番号 87182768491457 は試作の place 用に残す。形の権利は、公開の前に見直す"
     }
   ],
   "studio_models": [

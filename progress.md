@@ -3,6 +3,18 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-019 作り直した空港ターミナル（TOWN-029）を組みこむ — Claude 2026-12-02
+
+> ブランチ `claude/project-thread-lk61mr`（PR #204 のマージ 0ae2bb5 のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。
+
+- **やったこと**: `t13_terminal.fbx` を上げて（105915997664531・Approved）、`build_town13.luau` の `terminal_b` を差しかえ、夜の窓 `Night_terminal_b` を足した（キーは前のまま。前の 87182768491457 は試作の place 用に残す）。`gen-town13-town.py` に作り直した名所の表（REMADE）を足し、外わくと当たり 8 個を `town13_airport_kit.json` から読むようにした。`Town13Town.json`・`Town13Colliders.json`・`Town13SmashLayout.json`・`Town13Props.json` を作り直した。手元の確かめで、名所には夜の窓が置かれていなかったので、`Town13.luau` の名所の所でも `putNight` を呼ぶようにした（夜の窓がある名所は、今は空港だけ）。
+- **変更ファイル**: `assets/manifest.json`・`assets/studio/build_town13.luau`・`scripts/gen-town13-town.py`・`src/server/Town13.luau`・`src/shared/Town13Town.json`・`src/shared/Town13Colliders.json`・`src/shared/Town13SmashLayout.json`・`src/shared/Town13Props.json`・`progress.md`
+- **PASS**: `rojo build`・かっこ（`build_town13.luau` も check_text で）・漢字・mcp-sync・3 つの台本の `--check`（こわせる建物 209・くり返し部品 126・三角形 24,261）。
+- **PASS（手元の試しの place・ENABLED = true・Studio の 1 人 Play・ゲームの place は使っていない）**: 昼の見た目、夜は窓が光り昼は見えない（Night_Brk_terminal）、地面から 1 回のジャンプで日よけの屋根に立てる（y 4.11）、坂の上から 1 回のジャンプで屋根にのれる、屋根の前の地面を歩いて通れる、Galaxy A06 と iPhone 16 の横持ちで建物が分かり、iPhone 16 で屋根の上に立てた。
+- **わかったこと**: 遊ぶ人の背の高さ（約 6 studs）に対して、日よけの屋根の下は 2.4 studs しかないので、出発の車の道（高さ 1.65）は坂をのぼったところで屋根につかえ、その上を歩くことはできない。坂の上で止まってもジャンプで屋根へ出られるので、とじこめられはしない。
+- **NOT RUN**: 重さの測り直し（前の terminal_b 844 → 2,360 三角形で +1,516）、スマホ実機、2 人以上、夕方。
+- **人間が見る 5 項目**: (1) 空港の形が実物らしく見えるか (2) 夜の窓 (3) 日よけの屋根にのる遊び (4) 坂をのぼると屋根につかえるのが気にならないか (5) スマホの横持ち
+
 ## GYM-105 奥の事務所の床の高さを、確認ずみに書き直す — Claude 2026-12-02
 
 > ブランチ `claude/project-thread-6310n9`（worktree・PR #201 のマージ d9bd28c のあと）。オーナー 11:26 JST「奥の事務所の床の実際の高さ+20cmです。」
