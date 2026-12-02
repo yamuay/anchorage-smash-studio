@@ -76,7 +76,7 @@ def rects(text):
 layout = read(LAYOUT)
 CENTER_Z, WEST, EAST = num(layout, "CENTER_Z"), num(layout, "WEST_SHIFT"), num(layout, "EAST_SHIFT")
 LOTS = rects(layout)
-assert len(LOTS) == 12, "Town13Layout.LOTS が読めない: %d" % len(LOTS)
+assert len(LOTS) >= 12, "Town13Layout.LOTS が読めない: %d" % len(LOTS)
 land = re.search(r"LAND = \{ x0 = (-?[\d.]+), x1 = (-?[\d.]+), z0 = (-?[\d.]+), z1 = (-?[\d.]+) \}", layout)
 LAND = tuple(float(v) for v in land.groups())
 

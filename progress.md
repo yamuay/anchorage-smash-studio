@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-019 博多の寺社（TOWN-033）を組みこむ — Claude 2026-12-02
+
+> ブランチ `claude/project-thread-lk61mr`（PR #211 のマージ 78a7dae のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。
+
+- **やったこと**: `t13j_*.fbx` を 10 個上げた（全部 Approved・番号は manifest）。`build_town13.luau` の `t13h_shrine` を作り直した櫛田神社 `t13j_kushida` に差しかえ（キーはそのまま・前の 106886302276543 は残す）、新しい 8 行と木の葉 `t13j_crown`（bare）を足した。`Town13.AREAS` に `Town13Shrines` を足した。`Town13Layout.LOTS` に筥崎宮・住吉と楽水園・東長寺を足した。東長寺は README の範囲（x -87〜-50.5・z 131〜155）だと、北の間のビル f47・f48 と空港の区画に重なったので、本堂の所（x -71.5〜-50.5・z 139〜155）と参道（x -87〜-71.5・z 139〜150）の 2 つに分けた（置く物はどれもこの中）。`gen-town13-town.py` の区画の数を 16 にした。
+- **変更ファイル**: `assets/manifest.json`・`assets/studio/build_town13.luau`・`scripts/gen-town13-town.py`・`src/server/Town13.luau`・`src/shared/Town13Layout.luau`・`progress.md`
+- **PASS**: `rojo build`・かっこ（`build_town13.luau` も）・漢字・mcp-sync・3 つの台本の `--check`（区画 16・こわせる建物 209・くり返し部品 126）。
+- **PASS（手元の試しの place・ENABLED = true・昼・Studio の 1 人 Play・ゲームの place は使っていない）**: 部品 114 個の大きさ FAIL 0、寺社の部品 85（メッシュ 21・当たり 25）、新しいエラーなし。向き（筥崎宮は海へ・住吉と楽水園は大通りへ・東長寺の山門は参道へ）、門のまん中を歩いて通れる（筥崎宮の参道を海から社殿の前まで・住吉の鳥居・楽水園の門・東長寺の山門）、楽水園の茶室の当たりは茶室と同じ奥の西のすみ。櫛田神社の新しい形。Galaxy A06（筥崎宮）と iPhone 16（東長寺）の横持ち。
+- **NOT RUN**: 重さの測り直し（寺社は合わせて約 4,700 三角形）、夜、スマホ実機、2 人以上。
+- **人間が見る 5 項目**: (1) 4 つの寺社が実物らしく見えるか (2) 向き (3) 門を通れるか (4) 櫛田神社の新しい形 (5) スマホの横持ち
+
 ## TOWN-019 作り直した空港ターミナル（TOWN-029）を組みこむ — Claude 2026-12-02
 
 > ブランチ `claude/project-thread-lk61mr`（PR #204 のマージ 0ae2bb5 のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。

@@ -3108,6 +3108,176 @@
       "roblox_asset_type": "Model",
       "sha256": "9a9efaf69535158c2acc80ffc2df673287cadfaaaf806d743919a431ff826c8a",
       "notes": "2026-12-02 アップロード（PR #204・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。作り直した空港ターミナル（本体 t13_terminal 2,300 三角形・画像の組 tower、夜の窓 Night_t13_terminal 60 三角形・画像なし）。build_town13.luau のキーは terminal_b のまま。当たりは town13_airport_kit.json の 8 個（gen-town13-town.py の REMADE）。前の番号 87182768491457 は試作の place 用に残す。形の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-033-kushida",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_kushida.fbx",
+      "tri_count": 1288,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://117042759659773",
+      "roblox_asset_type": "Model",
+      "sha256": "3814d2a8235cf4b5d22399d9d4a3ef49c377e8861d02077397655193d3dafccc",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。build_town13.luau のキー t13h_shrine に入れる（前の 106886302276543 は残す）。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-hako-torii",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_hako_torii.fbx",
+      "tri_count": 204,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://81356123793688",
+      "roblox_asset_type": "Model",
+      "sha256": "f702c38cbbdbfcc12c18cc649ca650a8282a522d3e8bbf38eb4e01c5a8280314",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-hako-romon",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_hako_romon.fbx",
+      "tri_count": 484,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://105218466362375",
+      "roblox_asset_type": "Model",
+      "sha256": "c76f5f27b4013d8e3b10ab3cad32aa2d31d5646fcced86b3a739f62ad640bca2",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-hako-shaden",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_hako_shaden.fbx",
+      "tri_count": 348,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://132050189562733",
+      "roblox_asset_type": "Model",
+      "sha256": "6baee0b8fdd3c2b8816c09dddfd39f4219ece4ea6737fa9c7036950c9a8eb1f9",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-sumi-shaden",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_sumi_shaden.fbx",
+      "tri_count": 544,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://94782635956573",
+      "roblox_asset_type": "Model",
+      "sha256": "b1a2acadd8277645f861593498fcd477a57073bab8fa8e0ae6dd19485d898131",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-sumi-torii",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_sumi_torii.fbx",
+      "tri_count": 132,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://117113161595745",
+      "roblox_asset_type": "Model",
+      "sha256": "a9d95e135fb36cd6d2cc5d59f4cfe34acd0d56978064b0b96f5f15a6d98afbba",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-rakusui",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_rakusui.fbx",
+      "tri_count": 544,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://71697211762865",
+      "roblox_asset_type": "Model",
+      "sha256": "683f6c30d50cf956d795c0b3826b95a53428a1c4acc38c362d1746cf46e1fee9",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-tocho-hondo",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_tocho_hondo.fbx",
+      "tri_count": 504,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://138847366624264",
+      "roblox_asset_type": "Model",
+      "sha256": "41b1b73b65015558b742ece5c459afc42242e2a528f55a1ae1d49f7570a6f6db",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-tocho-sanmon",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_tocho_sanmon.fbx",
+      "tri_count": 260,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://92489735199866",
+      "roblox_asset_type": "Model",
+      "sha256": "7e41c50d59fb77c04df21e4a564b00049335f5b15baa4efeca26f703c2a1083c",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像は今の hakata の組。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-033-crown",
+      "feature_id": "TOWN-033",
+      "path": "meshes/town13/t13j_crown.fbx",
+      "tri_count": 42,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_shrines_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://95469313732195",
+      "roblox_asset_type": "Model",
+      "sha256": "63aa89b6a716f070c93020869af20dff1566de6f57062dc88d5508f6c1fb7ca6",
+      "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像なしの木の葉（bare・色と大きさはコードが付ける）。名前・紋・字は入れていない"
     }
   ],
   "studio_models": [

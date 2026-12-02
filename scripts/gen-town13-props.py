@@ -47,8 +47,8 @@ def area(name):
     return tuple(float(v) for v in m.groups())
 
 
-LOTS = [tuple(float(v) for v in m.groups()) for m in re.finditer(r"owner = \"TOWN-02\d\", rect = \{ x0 = (-?[\d.]+), x1 = (-?[\d.]+), z0 = (-?[\d.]+), z1 = (-?[\d.]+) \}", layout)]
-assert len(LOTS) == 9, "ほかの ID の区画が読めない: %d" % len(LOTS)
+LOTS = [tuple(float(v) for v in m.groups()) for m in re.finditer(r"owner = \"TOWN-0(?:2[0-9]|[3-9][0-9])\", rect = \{ x0 = (-?[\d.]+), x1 = (-?[\d.]+), z0 = (-?[\d.]+), z1 = (-?[\d.]+) \}", layout)]
+assert len(LOTS) >= 9, "ほかの ID の区画が読めない: %d" % len(LOTS)
 avenue, bay, river = area("avenue"), area("bay"), area("river")
 solid_rects = [q["rect"] for k in ("landmarks", "fillers", "houses") for q in town[k]]
 

@@ -56,7 +56,8 @@ local MODULES = {
 	house_e = { model = 138244214501355, set = "lite", min = Vector3.new(-1.209, -1.676, 0), max = Vector3.new(1.209, 1.566, 3.681) },
 	-- 博多の町（TOWN-021・assets/blender/town13_hakata_kit.py）。mesh = FBX の中のメッシュの名前（町家は 2 つ入っている）。
 	-- plain = 画像を付けない（夜の窓。色と光は WorldClockService が付ける）
-	t13h_shrine = { model = 106886302276543, set = "hakata", mesh = "t13h_shrine", min = Vector3.new(-6.4, -8.33, 0), max = Vector3.new(6.4, 8.8, 7.771) },
+	-- 櫛田神社は作り直した形（TOWN-033・PR #205・assets/blender/town13_shrines_kit.py）。キーは t13h_shrine のまま（前の番号 106886302276543 は manifest に残す）
+	t13h_shrine = { model = 117042759659773, set = "hakata", mesh = "t13j_kushida", min = Vector3.new(-5.8, -8.33, 0), max = Vector3.new(5.8, 8.1, 5.7) },
 	t13h_torii_big = { model = 105293427385730, set = "hakata", mesh = "t13h_torii_big", min = Vector3.new(-7.143, -0.537, 0), max = Vector3.new(7.143, 0.537, 7.978) },
 	t13h_torii_gate = { model = 88144899803199, set = "hakata", mesh = "t13h_torii_gate", min = Vector3.new(-4.599, -0.491, 0), max = Vector3.new(4.599, 0.491, 7.282) },
 	t13h_arcade = { model = 86431345212875, set = "hakata", mesh = "t13h_arcade", min = Vector3.new(-14.8, -7.56, 0), max = Vector3.new(14.8, 7.56, 7.45) },
@@ -72,6 +73,16 @@ local MODULES = {
 	Night_t13h_yatai_b = { model = 133402012437760, plain = true, mesh = "Night_t13h_yatai_b", min = Vector3.new(-1.85, -1.544, 2.05), max = Vector3.new(2.54, 0.54, 3.66) },
 	t13h_kazariyama = { model = 102542483002739, set = "hakata", mesh = "t13h_kazariyama", min = Vector3.new(-2.64, -2.68, 0), max = Vector3.new(2.575, 2.68, 14.15) },
 	t13h_kakiyama = { model = 79226254474604, set = "hakata", mesh = "t13h_kakiyama", min = Vector3.new(-1.07, -1.9, 1.14), max = Vector3.new(1.07, 1.9, 4.621) },
+	-- 博多の寺社（TOWN-033・PR #205）。Town13Shrines.luau が置く。t13j_crown は画像なしの木の葉（色と大きさはコードが付ける）
+	t13j_hako_torii = { model = 81356123793688, set = "hakata", mesh = "t13j_hako_torii", min = Vector3.new(-3.75, -0.6, 0), max = Vector3.new(3.75, 0.6, 6.5) },
+	t13j_hako_romon = { model = 105218466362375, set = "hakata", mesh = "t13j_hako_romon", min = Vector3.new(-5.5, -3.7, 0), max = Vector3.new(5.5, 3.7, 7.9) },
+	t13j_hako_shaden = { model = 132050189562733, set = "hakata", mesh = "t13j_hako_shaden", min = Vector3.new(-5.9, -5.3, 0), max = Vector3.new(5.9, 4.9, 4.75) },
+	t13j_sumi_shaden = { model = 94782635956573, set = "hakata", mesh = "t13j_sumi_shaden", min = Vector3.new(-4, -6.5, 0), max = Vector3.new(4, 7.75, 6.127) },
+	t13j_sumi_torii = { model = 117113161595745, set = "hakata", mesh = "t13j_sumi_torii", min = Vector3.new(-3.316, -0.42, 0), max = Vector3.new(3.316, 0.42, 5.219) },
+	t13j_rakusui = { model = 71697211762865, set = "hakata", mesh = "t13j_rakusui", min = Vector3.new(-7.15, -10.95, -0.165), max = Vector3.new(7.15, 10.55, 3.9) },
+	t13j_tocho_hondo = { model = 138847366624264, set = "hakata", mesh = "t13j_tocho_hondo", min = Vector3.new(-7, -7.05, 0), max = Vector3.new(7, 5.6, 8.5) },
+	t13j_tocho_sanmon = { model = 92489735199866, set = "hakata", mesh = "t13j_tocho_sanmon", min = Vector3.new(-4.25, -1.85, 0), max = Vector3.new(4.25, 1.85, 5.2) },
+	t13j_crown = { model = 95469313732195, bare = true, mesh = "t13j_crown", min = Vector3.new(-0.901, -0.975, -0.8), max = Vector3.new(1, 0.975, 0.8) },
 	t13h_kakiyama_Paint = { model = 79226254474604, bare = true, mesh = "t13h_kakiyama_Paint", min = Vector3.new(-0.6, -0.33, 1.55), max = Vector3.new(0.6, 0.43, 1.85) },
 	-- 軽い玉（TOWN-028・PR #199・80 三角形）。走る舁き山の頭などとクリスマスの Tree_Bulb が、あれば Ball の Part の代わりに使う。色と大きさはコードが付ける
 	t13_ball = { model = 71870668332004, bare = true, mesh = "t13_ball", min = Vector3.new(-0.5, -0.5, -0.5), max = Vector3.new(0.5, 0.5, 0.5) },

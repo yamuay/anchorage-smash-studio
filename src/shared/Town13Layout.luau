@@ -39,6 +39,10 @@ Town13Layout.LOTS = {
 	jr = { owner = "TOWN-022", rect = { x0 = -178, x1 = -84, z0 = 60, z1 = 72 } }, -- 博多駅のうしろの JR ふう・新幹線ふう
 	tenjinRail = { owner = "TOWN-022", rect = { x0 = 23.8, x1 = 30.2, z0 = 34, z1 = 160 } }, -- 天神の高架（大通りの上も通る）
 	airport = { owner = "TOWN-022", rect = { x0 = -175, x1 = -72, z0 = 150, z1 = 212 } }, -- 滑走路とさく（今の街の場所 x -171〜-76・z 184〜206 は、この中に入る）
+	hakozaki = { owner = "TOWN-033", rect = { x0 = -184, x1 = -152, z0 = 0.5, z1 = 58 } }, -- 筥崎宮（参道が海へ向く）
+	sumiyoshi = { owner = "TOWN-033", rect = { x0 = -184, x1 = -151, z0 = 86, z1 = 107.6 } }, -- 住吉神社と楽水園
+	tochoji = { owner = "TOWN-033", rect = { x0 = -71.5, x1 = -50.5, z0 = 139, z1 = 155 } }, -- 東長寺（五重の塔の南。北の間のビル f47・f48〔z 〜138.5〕をよける）
+	tochojiPath = { owner = "TOWN-033", rect = { x0 = -87, x1 = -71.5, z0 = 139, z1 = 150 } }, -- 東長寺の参道（空港の区画〔z 150〜〕の手前まで）
 } :: { [string]: { owner: string, rect: Rect } }
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
