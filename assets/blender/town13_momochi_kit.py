@@ -593,36 +593,52 @@ def dome_colliders():
     out = [cyl_(0, 0, 0, 8, 249.6), cyl_(0, 0, 8, EAVE - 2, 2 * wall), cyl_(0, 0, EAVE - 2.1, EAVE + 0.8, 216.4), cyl_(0, 0, EAVE + 0.8, EAVE + 2, 213.6),
            cyl_(0, 0, 60, roof_z(0, 0, 1), 4)]
 
-    def level_at(x, y):
-        psi = math.degrees(math.atan2(x - PIVOT[0], -(y - PIVOT[1])))
-        return 1 if abs(psi) < 30 else 0
+    def in_top(x, y):  # まん中の固定の板（いちばん上）の扇の中か（かなめから見て ±30 度）
+        return abs(math.degrees(math.atan2(x - PIVOT[0], -(y - PIVOT[1])))) <= 30.0
 
-    # 輪ごとに、同じ板の続く角度をまとめ、40 度より大きければ分ける。板は中心から外へ向かうななめの板（上の面 = 屋根の面）
+    def plate(t0, t1, a0, a1, level):
+        """輪 t0〜t1・角度 a0〜a1 の、中心から外へ向かうななめの板（dome_b と同じ作り）。四すみ（上から見た点）もいっしょに返す"""
+        half = (a1 - a0) / 2
+        a = math.radians((a0 + a1) / 2)
+        inner = t0 * math.cos(math.radians(half))
+        h0, h1 = roof_z(r * t0, 0, level), roof_z(r * t1, 0, level)
+        slope = (h1 - h0) / (t1 - t0)
+        qq = lambda t: (r * t * math.cos(a), h1 - slope * (t1 - t), r * t * math.sin(a))
+        w = 2 * r * t1 * math.tan(math.radians(half))
+        ux, uy, px, py = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
+        corners = [(r * t * ux + s_ * px * w / 2, r * t * uy + s_ * py * w / 2) for t in (inner, t1) for s_ in (-1, 1)]
+        return ramp_(qq(inner), qq(t1), w, 8.0), corners
+
+    # 屋根の当たり（Codex PR #212 P2 で作り直した）:
+    #   1) 下の 2 枚の高さの板を、輪ごとに 1 周すべてにならべる（上の板の下にもぐる所は、上の板にかくれるので、浮かない）
+    #   2) 上の 1 枚（固定）の高さの板は、四すみが全部、扇の中に入る物だけを置く（つなぎ目をこえて、下の板の上へはみ出さない）。
+    #      細かい角度の板から始め、扇の中に入るあいだは、となりとまとめて大きくする（数をへらす）
+    #   見た目より高い所（浮く所）が出ないことは、下の check_roof で 1 m ごとに確かめる。上の板のふちの細い所だけ、少ししずむ（最大 4 m = 1.1 studs）
     edges = (0.0, 0.18, 0.35, 0.51, 0.66, 0.79, 0.9, 1.0)
+    roof = []
+    spans = (40.0, 40.0, 30.0, 24.0, 20.0, 15.0, 10.0)  # 外の輪ほど細かく（板のすみが外の輪の上へ出て、浮くのを小さくする）
     for k in range(len(edges) - 1):
         t0, t1 = max(edges[k], 0.005), edges[k + 1]
-        q = r * (t0 + t1) / 2
-        lv = [level_at(q * math.cos(math.radians(d)), q * math.sin(math.radians(d))) for d in range(360)]
-        start = next(d for d in range(360) if lv[d] != lv[d - 1]) if len(set(lv)) > 1 else 0
-        runs, cur = [], [start]
-        for s in range(1, 361):
-            d = (start + s) % 360
-            if s == 360 or lv[d] != lv[cur[0] % 360]:
-                runs.append((cur[0], start + s, lv[cur[0] % 360]))
-                cur = [start + s]
-        maxspan = 40.0 if t1 > 0.4 else 60.0
-        for d0, d1, level in runs:
-            pieces = max(1, math.ceil((d1 - d0) / maxspan))
-            for p in range(pieces):
-                a0, a1 = d0 + (d1 - d0) * p / pieces, d0 + (d1 - d0) * (p + 1) / pieces
-                half = (a1 - a0) / 2
-                a = math.radians((a0 + a1) / 2)
-                inner = t0 * math.cos(math.radians(half))
-                h0 = roof_z(r * t0, 0, level)
-                h1 = roof_z(r * t1, 0, level)
-                slope = (h1 - h0) / (t1 - t0)
-                qq = lambda t: (r * t * math.cos(a), h1 - slope * (t1 - t), r * t * math.sin(a))
-                out.append(ramp_(qq(inner), qq(t1), 2 * r * t1 * math.tan(math.radians(half)), 8.0))
+        maxspan = spans[k]
+        n = math.ceil(360.0 / maxspan)
+        for p in range(n):
+            q, corners = plate(t0, t1, 360.0 * p / n, 360.0 * (p + 1) / n, 0)
+            if not all(in_top(x, y) for x, y in corners):  # 全部が上の板の扇の中なら、上の板がおおうので置かない
+                roof.append(q)
+        step = 2.0
+        d, start = 0.0, None
+        while d < 360.0:
+            ok = all(in_top(x, y) for x, y in plate(t0, t1, d, d + step, 1)[1])
+            if ok and start is None:
+                start = d
+            if start is not None and (not ok or d + step >= 360.0 or d + step - start > maxspan
+                                      or not all(in_top(x, y) for x, y in plate(t0, t1, start, d + step, 1)[1])):
+                end = d if not ok or not all(in_top(x, y) for x, y in plate(t0, t1, start, d + step, 1)[1]) else d + step
+                if end > start:
+                    roof.append(plate(t0, t1, start, end, 1)[0])
+                start = d if ok and end == d else None
+            d += step
+    out += roof
     for b in range(5):
         deg = front - 30 + 60.0 * (b + 0.5) / 5
         for r0, r1, y0, y1 in ((102.5, 107.7, 8, 28), (102.5, 110.5, 28, 29)):
@@ -643,10 +659,46 @@ def ezo_colliders():
             box_(hw - 7.6, hw - 4.0, EZO_H + 1.4, EZO_H + 10.4, -10, 10), box_(-13, 13, 5.6, 6.4, -hd - 6.0, -hd - 1.2)]
 
 
-cols = {"t13m_dome": studs(dome_colliders()), "t13m_ezo": studs(ezo_colliders()),
+def check_roof(shapes):
+    """屋根の上を 1 m ごとに見て、当たりの上の面が、見た目の屋根より高い（浮く）所がないか確かめる。m のまま"""
+    ramps = [q for q in shapes if q["k"] == "ramp" and q["a"][1] > EAVE]
+    worst_float, worst_sink, n, where, holes = 0.0, 0.0, 0, None, 0
+    for ix in range(-104, 105):
+        for iy in range(-104, 105):
+            x, y = ix + 0.5, iy + 0.5
+            if math.hypot(x, y) > R - 2.5:
+                continue
+            seen = roof_z(x, y, 1 if abs(math.degrees(math.atan2(x - PIVOT[0], -(y - PIVOT[1])))) <= 30.0 else 0)
+            best = -1e9
+            for q in ramps:
+                ax, ay, az = q["a"]
+                bx, by, bz = q["b"]
+                dx, dz = bx - ax, bz - az
+                L = math.hypot(dx, dz)
+                t = ((x - ax) * dx + (y - az) * dz) / (L * L)
+                off = abs((x - ax) * (-dz) + (y - az) * dx) / L
+                if 0 <= t <= 1 and off <= q["w"] / 2:
+                    best = max(best, ay + (by - ay) * t)
+            if best < -1e8:
+                holes += 1
+                continue
+            n += 1
+            if best - seen > worst_float:
+                where = (x, y, round(best - seen, 2), round(math.hypot(x, y), 1))
+            worst_float = max(worst_float, best - seen)
+            worst_sink = max(worst_sink, seen - best)
+    return {"points": n, "max_float_m": round(worst_float, 2), "max_sink_m": round(worst_sink, 2), "worst_float_at": where, "holes": holes}
+
+
+_dome_m = dome_colliders()
+ROOF_CHECK = check_roof(_dome_m)
+print("ROOF CHECK", ROOF_CHECK)
+assert ROOF_CHECK["max_float_m"] <= 1.0 and ROOF_CHECK["holes"] == 0, ROOF_CHECK  # 浮くのは 1 m（0.27 studs）まで（板は平らなので、丸い屋根とは少しずれる）
+cols = {"t13m_dome": studs(_dome_m), "t13m_ezo": studs(ezo_colliders()),
         "_comment": "TOWN-035 の当たりの案。src/shared/Town13Colliders.json に足すのは TOWN-019（scripts と src/shared はこの ID では直さない）。"
                     "t13m_dome は dome_b と同じ作りで、屋根の板だけ扇形の 3 枚の高さにした。福岡タワーは seatower_b の当たりのまま。海の中道は当たりなし（行けない）"}
 report["colliders"] = {k: len(v) for k, v in cols.items() if not k.startswith("_")}
+report["colliders"]["t13m_dome_roof_check"] = ROOF_CHECK
 report["colliders"]["dome_b_before"] = len(json.load(open(os.path.join(REPO, "src", "shared", "Town13Colliders.json"), encoding="utf-8"))["dome_b"])
 json.dump(cols, open(os.path.join(OUT, "t13m_colliders.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump(report, open(os.path.join(OUT, "t13m_kit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

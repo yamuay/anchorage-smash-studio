@@ -158,8 +158,20 @@
   "note": "t13m_dome が dome_b と入れかわる。Night_t13m_tower は夕方と夜だけ見える。t13m_uminaka・t13m_marine は遠景"
  },
  "colliders": {
-  "t13m_dome": 85,
+  "t13m_dome": 158,
   "t13m_ezo": 6,
+  "t13m_dome_roof_check": {
+   "points": 33612,
+   "max_float_m": 0.79,
+   "max_sink_m": 4.2,
+   "worst_float_at": [
+    45.5,
+    -54.5,
+    0.79,
+    71.0
+   ],
+   "holes": 0
+  },
   "dome_b_before": 110
  }
 }
