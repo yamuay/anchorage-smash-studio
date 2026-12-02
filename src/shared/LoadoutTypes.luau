@@ -60,7 +60,7 @@ LoadoutTypes.CATEGORIES = {
 		pattern = "kickPants",
 		colors = {
 			c("plain", "無地", 200, 200, 210),
-			c("side", "サイドライン", 240, 190, 50),
+			c("side", "ライン", 240, 190, 50), -- スマホで「サイドライン」が 2 行に折れたので短くした（GEAR-REAL-001 の Studio 確認）
 			c("star", "星", 255, 206, 60, 1),
 			c("wave", "波", 90, 190, 240, 3),
 			c("flame", "ほのお", 250, 120, 30, 5),
