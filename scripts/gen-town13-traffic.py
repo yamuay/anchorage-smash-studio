@@ -101,7 +101,7 @@ ROADS = [
      "pts": [[AVE_X[0] + 5.0, CENTER_Z], [AVE_X[1] - 6.0, CENTER_Z]]},
     # 博多: 空港のターミナルの東の横の道（大通り → 空港の前）
     {"id": "hakata", "lane": 0.78, "speed": 5.0, "vehicles": ["car", "car"],
-     "pts": [[-88.791, 123.3], [-88.791, 152.6]]},
+     "pts": [[-128.791, 123.3], [-128.791, 146.1]]},  # TOWN-038: 博多の側を 40 だけ左へ・滑走路のさく〔z 151〜〕の手前で止める
     # 昭和通りふう: 扉の前の広場の前の道（海の側。那珂川の西の岸から百道まで。今の街の showa と同じ、広場の先の道）
     {"id": "showa", "lane": 0.95, "speed": 7.0, "vehicles": ["car", "bus", "car", "car", "bus"],
      "pts": [[ROAD_RECTS["bay"][0] + 4.0, (ROAD_RECTS["bay"][2] + ROAD_RECTS["bay"][3]) / 2], [ROAD_RECTS["bay"][1] - 4.0, (ROAD_RECTS["bay"][2] + ROAD_RECTS["bay"][3]) / 2]]},
@@ -120,7 +120,8 @@ RAILS = [
     # 前は陸の外の海の上（柱は海の底 -2.2 から）だったが、陸を宗像・福津まで広げた（TOWN-037）ので、陸の上の高架にした
     # （柱は地面 0 から・北のはしを陸の中の z 4 へ。博多駅の横の止まる所は前と同じ z 89.9）
     {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 12,
-     "center": [[-193.0, 4.0], [-193.0, 140.0]], "r": 0, "tracks": [-1.6, 1.6],
+     "center": [[-233.0, 4.0], [-233.0, 140.0]],  # TOWN-038: 40 だけ左へ（博多の側といっしょ）
+     "r": 0, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 14.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", 85.9, "end"]},
     # 大濠公園 → 天神ふうの線（銀色に紺と赤）。大濠の池の南の駅から、太宰府と宝満山の北を通って、二日市駅（大牟田線ふうの南のはし）で乗りかえ
@@ -137,11 +138,11 @@ RAILS = [
      "stations": [{"text": "tenjin", "at": "start"}, {"text": "futsukaichi", "at": "end"}]},
     # 博多駅のうしろの JR ふう・新幹線ふう（区画 jr。今の街は Blender の高架だったので、新しい街ではサーバーが高架を作る）
     {"id": "hakata_jr", "look": "jr", "flag": "HAKATA_TRAINS", "deckTop": 3.0, "deckW": 7.0, "pillarFrom": 0.0, "pillarStep": 12,
-     "center": [[-177.4, 66.0], [-84.6, 66.0]], "r": 0, "tracks": [-1.6], "phase0": 0.0,
+     "center": [[-217.4, 66.0], [-124.6, 66.0]], "r": 0, "tracks": [-1.6], "phase0": 0.0,
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 9.0, "acc": 2.5, "wait": 6.0,
      "stops": ["start", 62.0, "end"]},
     {"id": "shinkansen", "look": "shinkansen", "flag": "HAKATA_TRAINS", "deckTop": 3.0, "deckW": 7.0, "pillarFrom": 0.0, "pillarStep": 0,
-     "center": [[-177.4, 66.0], [-84.6, 66.0]], "r": 0, "tracks": [1.6], "phase0": 9.0,
+     "center": [[-217.4, 66.0], [-124.6, 66.0]], "r": 0, "tracks": [1.6], "phase0": 9.0,
      "cars": 3, "carLen": 10.0, "gap": 0.4, "vmax": 11.0, "acc": 2.5, "wait": 8.0,
      "stops": ["start", 62.0, "end"]},
 ]
@@ -149,9 +150,23 @@ ROOF_GAP, RAMP_W, RAMP_LEN = base.ROOF_GAP, base.RAMP_W, base.RAMP_LEN
 TRAIN_H, TRAIN_W = base.TRAIN_H, base.TRAIN_W
 
 # 飛行機: 今の街と同じ滑走路（区画 airport の中）と、同じ 1 周（gen-town-traffic.py の build_plane("clear")）
-FENCE = dict(base.FENCE)
+# TOWN-038: 滑走路を、空港のターミナル〔z 121.5〜148.5〕のすぐうしろへ動かした（オーナー「ターミナルビルと滑走路が遠いので近づけて」）。
+# 形と 1 周の動きは今の街と同じで、全部を (AIRPORT_DX, AIRPORT_DZ) だけずらす（さく x −208〜−113・z 151〜173・滑走路のまん中 z 162）
+AIRPORT_DX, AIRPORT_DZ = -37.0, -33.0
+FENCE = {"x0": base.FENCE["x0"] + AIRPORT_DX, "x1": base.FENCE["x1"] + AIRPORT_DX, "z0": base.FENCE["z0"] + AIRPORT_DZ, "z1": base.FENCE["z1"] + AIRPORT_DZ}
 FENCE["west"] = True
-RUNWAY_Z = base.RUNWAY_Z
+RUNWAY_Z = base.RUNWAY_Z + AIRPORT_DZ
+
+
+def build_plane_moved(mode):
+    """今の街の build_plane の 1 周を、そのまま (AIRPORT_DX, AIRPORT_DZ) だけずらす（向き・高さ・時間は同じ）"""
+    pl = build_plane(mode)
+    for sm in pl["samples"]:
+        sm[0] = round(sm[0] + AIRPORT_DX, 2)
+        sm[2] = round(sm[2] + AIRPORT_DZ, 2)
+    for k in ("touch", "stop", "lift"):  # 地面を走る所の x（クライアントが使う）
+        pl["ground"][k] = round(pl["ground"][k] + AIRPORT_DX, 2)
+    return pl
 
 STOP_AHEAD = 4.0  # Config.FUKUOKA_TOWN.TRAFFIC.STOP_AHEAD（読むだけ）
 TRAIN_AHEAD = 5.0  # TownSmashService の TRAIN_AHEAD
@@ -393,7 +408,7 @@ def build():
             item["stations"] = sts
         rails.append(item)
     airport = {"fence": FENCE, "runwayZ": RUNWAY_Z, "plane": {"len": base.PLANE["len"], "span": base.PLANE["span"], "count": base.PLANE["count"]},
-               "modes": {"clear": build_plane("clear")}}
+               "modes": {"clear": build_plane_moved("clear")}}
     return {
         "_comment": "TOWN-022: 1/13 の新しい街の乗り物の道すじ（scripts/gen-town13-traffic.py が書く・手で直さない）。Town13Layout.ENABLED = true のときだけ使う。"
                     "形と乗り物の番号の作り方は TownTrafficLayout.json と同じ（roads・rails・airport）。足した項目: rails[].pillars はまん中の線から外れてもよい（道のわきの柱）・"

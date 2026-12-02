@@ -35,7 +35,7 @@ local LAMP = Color3.fromRGB(255, 170, 90)
 
 -- 屋台のちょうちんの、夕方と夜の光の場所（Config.WORLD_CLOCK.LANTERNS.points に足す案。街の座標 {x, 高さ, z}）。
 -- Config は TOWN-019 だけが直すので、ここに書いて PR で知らせる。光源は少しだけ（4 つ）
-Town13Hakata.LANTERN_POINTS = { { -48.4, 3.6, 11.2 }, { -48.4, 3.6, 39.2 }, { -48.4, 3.6, 87.2 }, { -48.4, 3.6, 100.2 } }
+Town13Hakata.LANTERN_POINTS = { { -88.4, 3.6, 11.2 }, { -88.4, 3.6, 39.2 }, { -88.4, 3.6, 87.2 }, { -88.4, 3.6, 100.2 } } -- TOWN-038: 40 だけ左へ
 
 local function countParts(root: Instance): number
 	local n = 0
@@ -320,10 +320,10 @@ end
 
 -- 見た目のメッシュ（kit）と、それがおおう部品の名前
 local MESHES = {
-	{ kit = "t13h_shrine", name = "Shrine_Mesh", x = -117.5, z = 26, turn = 90, covers = { "Shrine_Haiden", "Shrine_Honden" } },
-	{ kit = "t13h_torii_big", name = "Shrine_ToriiMesh", x = -89, z = 26, turn = 90, covers = { "Shrine_Torii" } },
-	{ kit = "t13h_torii_gate", name = "Shrine_NorthGateMesh", x = -97, z = 9.2, turn = 0, covers = { "Shrine_NorthGate" } },
-	{ kit = "t13h_arcade", name = "Arcade_Mesh", x = -71.2, z = 26, turn = 0, covers = { "Arcade", "@shop" } },
+	{ kit = "t13h_shrine", name = "Shrine_Mesh", x = -157.5, z = 26, turn = 90, covers = { "Shrine_Haiden", "Shrine_Honden" } },
+	{ kit = "t13h_torii_big", name = "Shrine_ToriiMesh", x = -129, z = 26, turn = 90, covers = { "Shrine_Torii" } },
+	{ kit = "t13h_torii_gate", name = "Shrine_NorthGateMesh", x = -137, z = 9.2, turn = 0, covers = { "Shrine_NorthGate" } },
+	{ kit = "t13h_arcade", name = "Arcade_Mesh", x = -111.2, z = 26, turn = 0, covers = { "Arcade", "@shop" } },
 }
 
 function Town13Hakata.build(K, parent: Folder): number

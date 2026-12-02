@@ -1,7 +1,7 @@
 -- TOWN-032: 1/13 の新しい街の「柳橋の市場」と「中洲の川ぞいの道」（2026-12-02）。資料 docs/proposals/town13_river/README.md。
--- 柳橋の市場: 那珂川の西の岸（天神がわ）・外わく x -31〜-9・z 55〜63.5（コーディネーターと決めた空き地。道・車の道すじ・こわせる家・くり返し部品と重ならない）。
+-- 柳橋の市場: 那珂川の西の岸（天神がわ）・外わく x -71〜-49・z 55〜63.5（TOWN-038: 那珂川といっしょに 40 だけ左へ）（コーディネーターと決めた空き地。道・車の道すじ・こわせる家・くり返し部品と重ならない）。
 --   両側に店 8 けんずつ・まん中にはば 4 の通り（歩ける）・低いアーケードの屋根（下 5.6）。当たりは店の列 2 つと屋根の板 1 つ（町家と同じく箱だけ）。
--- 中洲の川ぞいの道: 区画 nakasu（x -50〜-43.5・z 4〜108）の石だたみ・古い形の街灯 6 本・ベンチ 4 つ。見た目だけ（当たりなし・屋台と柳と手すりは Town13Hakata のまま）。
+-- 中洲の川ぞいの道: 区画 nakasu（x -90〜-83.5・z 4〜108）の石だたみ・古い形の街灯 6 本・ベンチ 4 つ。見た目だけ（当たりなし・屋台と柳と手すりは Town13Hakata のまま）。
 --
 -- 呼び方: TOWN-019 の組み立て（Town13.luau）が、Town13Layout.ENABLED = true のときだけ Town13River.build(K, parent) を呼ぶ
 --   （Town13.AREAS に "Town13River" を足す）。K = TownKit.new(...)（街の座標）・parent = この区画の Folder。戻り値 = 作った部品の数。
@@ -15,8 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town13River = {}
 
 -- 置く場所（街の座標・studs）。town13_river_kit.py の COLLIDERS・PLACEMENT と同じ数
-Town13River.MARKET = { x = -20.0, z = 59.25, turn = 0, x0 = -31.0, x1 = -9.0, z0 = 55.0, z1 = 63.5, alley = 4.0, shopH = 3.6, roofY = 5.6, roofT = 0.3 }
-Town13River.WALK = { x = -46.75, z = 56.0, turn = 0 }
+Town13River.MARKET = { x = -60.0, z = 59.25, turn = 0, x0 = -71.0, x1 = -49.0, z0 = 55.0, z1 = 63.5, alley = 4.0, shopH = 3.6, roofY = 5.6, roofT = 0.3 }
+Town13River.WALK = { x = -86.75, z = 56.0, turn = 0 }
 
 local SHOP_WALL = Color3.fromRGB(236, 228, 214)
 local ROOF = Color3.fromRGB(150, 156, 162)

@@ -20,9 +20,9 @@ local Town13Coast = {}
 
 type Rect = { x0: number, x1: number, z0: number, z1: number }
 
--- 地区の四角（街の座標）。019 に頼む区画 LOTS.itoshima・LOTS.munakata と同じ数。x −197〜−189 は JR ふうの高架（TOWN-022）なので物を置かない
+-- 地区の四角（街の座標）。019 に頼む区画 LOTS.itoshima・LOTS.munakata と同じ数。x −237〜−229 は JR ふうの高架（TOWN-022）なので物を置かない（TOWN-038 で 40 だけ左へ）
 Town13Coast.WEST = { x0 = 285, x1 = 340, z0 = 0, z1 = 292 } :: Rect -- 糸島（二見ヶ浦・芥屋の大門・白糸の滝）
-Town13Coast.EAST = { x0 = -245, x1 = -185, z0 = 0, z1 = 292 } :: Rect -- 宗像・福津（宮地嶽神社・宗像大社）
+Town13Coast.EAST = { x0 = -285, x1 = -225, z0 = 0, z1 = 292 } :: Rect -- 宗像・福津（宮地嶽神社・宗像大社）
 
 -- 見た目のメッシュ（基準点 = 街の座標・高さ 0。town13_coast_kit.py の BASE と同じ）
 type CoastMesh = { kit: string, x: number, z: number }
@@ -31,8 +31,8 @@ Town13Coast.MESHES = {
 	{ kit = "t13c_keya", x = 326, z = 0 },
 	{ kit = "t13c_shiraito", x = 330, z = 190 },
 	{ kit = "t13c_shiraito_Water", x = 330, z = 190 },
-	{ kit = "t13c_miyajidake", x = -222, z = 0 },
-	{ kit = "t13c_munakata", x = -222, z = 104 },
+	{ kit = "t13c_miyajidake", x = -262, z = 0 },
+	{ kit = "t13c_munakata", x = -262, z = 175 }, -- TOWN-038: 博多の側といっしょに 40 だけ左へ・宗像大社は飛行機の着陸の通り道（z 151〜173）の南へ 71
 } :: { CoastMesh }
 
 local function rgb(r: number, g: number, b: number): Color3
@@ -108,29 +108,29 @@ local function colliders(K: any, parent: Instance, mesh: boolean)
 	box("Shiraito_Step2", 316, 320, 0, 4, 199.6, 206, ROCK)
 	box("Shiraito_Step3", 320, 322, 0, 6, 200.2, 206, ROCK)
 	-- 4. 宮地嶽神社: 浜の鳥居・123 段の石段（坂）と左右の坂・山の上の境内（高さ 6）・上の鳥居・拝殿・本殿
-	pillar("Miyajidake_ToriiL", -224.4, 4, 0, 5, 0.66, STONE)
-	pillar("Miyajidake_ToriiR", -219.6, 4, 0, 5, 0.66, STONE)
-	ramp("Miyajidake_Steps", { -222, 0, 40 }, { -222, 6, 54 }, 4.4, STONE)
-	ramp("Miyajidake_SlopeE", { -212.7, 0, 44 }, { -212.7, 6, 54 }, 13.4, GRASS)
-	ramp("Miyajidake_SlopeW", { -231.3, 0, 44 }, { -231.3, 6, 54 }, 13.4, GRASS)
-	box("Miyajidake_Hill", -238, -206, SEABED, 6, 54, 92, GRASS)
-	pillar("Miyajidake_TopToriiL", -224, 56.5, 6, 10.2, 0.56, STONE)
-	pillar("Miyajidake_TopToriiR", -220, 56.5, 6, 10.2, 0.56, STONE)
-	box("Miyajidake_Haiden", -228, -216, 6, 10, 64, 70, WOOD)
-	box("Miyajidake_Honden", -226.2, -217.8, 6, 10.5, 74, 82, WOOD)
+	pillar("Miyajidake_ToriiL", -264.4, 4, 0, 5, 0.66, STONE)
+	pillar("Miyajidake_ToriiR", -259.6, 4, 0, 5, 0.66, STONE)
+	ramp("Miyajidake_Steps", { -262, 0, 40 }, { -262, 6, 54 }, 4.4, STONE)
+	ramp("Miyajidake_SlopeE", { -252.7, 0, 44 }, { -252.7, 6, 54 }, 13.4, GRASS)
+	ramp("Miyajidake_SlopeW", { -271.3, 0, 44 }, { -271.3, 6, 54 }, 13.4, GRASS)
+	box("Miyajidake_Hill", -278, -246, SEABED, 6, 54, 92, GRASS)
+	pillar("Miyajidake_TopToriiL", -264, 56.5, 6, 10.2, 0.56, STONE)
+	pillar("Miyajidake_TopToriiR", -260, 56.5, 6, 10.2, 0.56, STONE)
+	box("Miyajidake_Haiden", -268, -256, 6, 10, 64, 70, WOOD)
+	box("Miyajidake_Honden", -266.2, -257.8, 6, 10.5, 74, 82, WOOD)
 	-- 5. 宗像大社 辺津宮: 鳥居・太鼓橋（てっぺん 1.1）・玉垣（高さ 1.1・ジャンプでこえられる）・拝殿・本殿・高宮祭場の大きな木
-	pillar("Munakata_ToriiL", -224.6, 106, 0, 5, 0.66, WOOD)
-	pillar("Munakata_ToriiR", -219.4, 106, 0, 5, 0.66, WOOD)
-	ramp("Munakata_BridgeUp", { -222, 0, 115 }, { -222, 1.1, 119 }, 3.2, WOOD)
-	ramp("Munakata_BridgeDown", { -222, 1.1, 119 }, { -222, 0, 123 }, 3.2, WOOD)
-	box("Munakata_FenceFrontW", -234, -224.8, 0, 1.1, 130.3, 130.7, WOOD)
-	box("Munakata_FenceFrontE", -219.2, -210, 0, 1.1, 130.3, 130.7, WOOD)
-	box("Munakata_FenceW", -234, -233.6, 0, 1.1, 130.7, 160, WOOD)
-	box("Munakata_FenceE", -210.4, -210, 0, 1.1, 130.7, 160, WOOD)
-	box("Munakata_FenceBack", -233.6, -210.4, 0, 1.1, 159.6, 160, WOOD)
-	box("Munakata_Haiden", -227, -217, 0, 3.6, 138, 144, ROOF)
-	box("Munakata_Honden", -227.2, -216.8, 0, 4.2, 148, 156, ROOF)
-	pillar("Munakata_SacredTree", -222, 166, 0, 2.6, 0.7, WOOD)
+	pillar("Munakata_ToriiL", -264.6, 177, 0, 5, 0.66, WOOD)
+	pillar("Munakata_ToriiR", -259.4, 177, 0, 5, 0.66, WOOD)
+	ramp("Munakata_BridgeUp", { -262, 0, 186 }, { -262, 1.1, 190 }, 3.2, WOOD)
+	ramp("Munakata_BridgeDown", { -262, 1.1, 190 }, { -262, 0, 194 }, 3.2, WOOD)
+	box("Munakata_FenceFrontW", -274, -264.8, 0, 1.1, 201.3, 201.7, WOOD)
+	box("Munakata_FenceFrontE", -259.2, -250, 0, 1.1, 201.3, 201.7, WOOD)
+	box("Munakata_FenceW", -274, -273.6, 0, 1.1, 201.7, 231, WOOD)
+	box("Munakata_FenceE", -250.4, -250, 0, 1.1, 201.7, 231, WOOD)
+	box("Munakata_FenceBack", -273.6, -250.4, 0, 1.1, 230.6, 231, WOOD)
+	box("Munakata_Haiden", -267, -257, 0, 3.6, 209, 215, ROOF)
+	box("Munakata_Honden", -267.2, -256.8, 0, 4.2, 219, 227, ROOF)
+	pillar("Munakata_SacredTree", -262, 237, 0, 2.6, 0.7, WOOD)
 end
 
 -- 地面の色の板（見た目だけ）。陸を広げていないときは、地区の陸の板も作る（当たりあり・海の底から 0 まで）
@@ -151,9 +151,9 @@ local function ground(K: any, parent: Instance)
 	K.box(parent, "Coast_GrassWestShore", 285, 287, 0, 0.04, 0, 12, GRASS, { collide = false, keep = true, mat = Enum.Material.Grass })
 	K.box(parent, "Coast_Pool", 315, 324, 0.04, 0.09, 184, 196, POND, flat)
 	-- 宗像・福津: 宮地嶽の浜・草（JR ふうの高架の柱をよけて x −197 まで）・心字池
-	K.box(parent, "Coast_SandMiyajidake", -245, -197, 0, 0.07, 0, 6, SAND, flat)
-	K.box(parent, "Coast_GrassEast", -245, -197, 0, 0.04, 6, 292, GRASS, { collide = false, keep = true, mat = Enum.Material.Grass })
-	K.box(parent, "Coast_Pond", -232, -212, 0.04, 0.09, 116, 122, POND, flat)
+	K.box(parent, "Coast_SandMiyajidake", -285, -237, 0, 0.07, 0, 6, SAND, flat)
+	K.box(parent, "Coast_GrassEast", -285, -237, 0, 0.04, 6, 292, GRASS, { collide = false, keep = true, mat = Enum.Material.Grass })
+	K.box(parent, "Coast_Pond", -272, -252, 0.04, 0.09, 187, 193, POND, flat)
 end
 
 -- K = TownKit。戻り値は作った部品の数

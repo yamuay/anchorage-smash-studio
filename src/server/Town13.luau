@@ -165,6 +165,32 @@ local function buildRoads(K, parent: Instance)
 	end
 end
 
+-- TOWN-038: 滑走路の面（見た目だけの薄い板）。空港のさくの中（Town13TrafficLayout.json の airport・TOWN-022）に、
+-- 灰色の滑走路・まん中の白い線・両はしの白いしま。飛行機が走る線（runwayZ）がまん中。当たりなし（飛行機と人の動きは今のまま）
+local function buildRunway(K, parent: Instance)
+	local ok, traffic = pcall(function()
+		return require(Shared:WaitForChild("Town13TrafficLayout", 10)) :: any
+	end)
+	local ap = ok and type(traffic) == "table" and traffic.airport or nil
+	if not (ap and ap.fence and ap.runwayZ) then
+		return
+	end
+	local f, z = ap.fence, ap.runwayZ
+	local flat = { collide = false, keep = true, mat = Enum.Material.Asphalt }
+	local paint = { collide = false, keep = true }
+	local x0, x1 = f.x0 + 2, f.x1 - 2
+	K.box(parent, "Runway", x0, x1, 0, 0.05, z - 5, z + 5, ROAD, flat)
+	for x = x0 + 8, x1 - 8 - 2.4, 6 do -- まん中の白い線（2.4 の線と 3.6 のすき間）
+		K.box(parent, "RunwayLine", x, x + 2.4, 0.05, 0.065, z - 0.15, z + 0.15, PAINT, paint)
+	end
+	for _, edge in ipairs({ x0 + 1, x1 - 4 }) do -- 両はしの白いしま
+		for k = -3, 3 do
+			local zz = z + k * 1.3
+			K.box(parent, "RunwayThreshold", edge, edge + 3, 0.05, 0.065, zz - 0.4, zz + 0.4, PAINT, paint)
+		end
+	end
+end
+
 -- 那珂川の橋（平らな板。上の面は地面と同じ高さ 0）と赤い手すり（今の街と同じ形）
 local function buildBridges(K, parent: Instance)
 	local r = Layout.WATER.river
@@ -204,6 +230,7 @@ function Town13.build(K, model: Instance)
 	ref.Parent = K.folder(visual, "Night")
 
 	buildRoads(K, K.folder(model, "Roads"))
+	buildRunway(K, K.folder(model, "Roads")) -- TOWN-038
 	buildBridges(K, K.folder(model, "Bridges"))
 
 	local tall = {} -- id → ビルの屋上の高さ（屋上の台を置くため）
