@@ -355,6 +355,21 @@ def col(model, name, x0, x1, z0, z1, y0, y1):
                       "y0": round(y0, 2), "y1": round(y1, 2)})
 
 
+HEAD_ROOM = 5.6  # 人（5 studs）が歩ける所の、床から屋根・はりの下までの高さ（Codex PR #209 P2: 神楽殿の舞台で頭がめりこんだ）
+
+
+def mark(m):
+    """今までに作った頂点の数（lift で、このあとに作った形だけを上げる）"""
+    return len(m.bm.verts)
+
+
+def lift(m, n0, dz):
+    """n0 のあとに作った形（new_solid で頂点は別）を dz だけ上げる"""
+    m.bm.verts.ensure_lookup_table()
+    for v in m.bm.verts[n0:]:
+        v.co.z += dz
+
+
 def post(m, x, y, z0, z1, r=0.26, cell="verm", seg=4):
     """柱（seg = 4 は角柱・正面の目立つ柱だけ 6 か 8）"""
     m.cyl(x, y, r, r, z0, z1, cell, seg=seg, spin=math.pi / seg)
@@ -373,31 +388,35 @@ def rail(m, pts, z0, h=0.75, cell="verm", every=0.0):
 def kusu(m, x, y, z0, s, seed):
     """楠の大木（太い幹・大きく広がる丸い葉のかたまり）"""
     rr = random.Random(seed)
-    m.cyl(x, y, 0.8 * s, 0.38 * s, z0 - 0.2, z0 + 3.6 * s, "wood", seg=6)
+    m.cyl(x, y, 0.8 * s, 0.38 * s, z0 - 0.2, z0 + 5.2 * s, "wood", seg=6)
     tips = []
     for q in range(2):
         ang = math.pi * q + rr.random() * 0.8
-        tip = (x + math.cos(ang) * 1.9 * s, y + math.sin(ang) * 1.9 * s, z0 + 5.2 * s)
-        m.bar((x, y, z0 + 2.9 * s), tip, 0.36 * s, 0.36 * s, "wood")
+        tip = (x + math.cos(ang) * 1.9 * s, y + math.sin(ang) * 1.9 * s, z0 + 6.4 * s)
+        m.bar((x, y, z0 + 4.2 * s), tip, 0.36 * s, 0.36 * s, "wood")  # 枝は頭より上から出す
         tips.append(tip)
-    m.ell(x, y, z0 + 6.6 * s, 3.1 * s, 3.1 * s, 2.4 * s, "foliage", 6, 3, 0.18, seed)
+    m.ell(x, y, z0 + 8.0 * s, 3.1 * s, 3.1 * s, 2.4 * s, "foliage", 6, 3, 0.18, seed)
     for q, (tx, ty, tz) in enumerate(tips):
         m.ell(tx + (tx - x) * 0.45, ty + (ty - y) * 0.45, tz + 0.7 * s, 2.4 * s, 2.4 * s, 1.7 * s, "foliage", 6, 2, 0.2, seed * 7 + q)
 
 
 # =============================== 太宰府天満宮（Town13Tenmangu・今の街の z で書く） ===============================
+R_LIFT = HEAD_ROOM - 4.6  # 楼門の 1 階のはりの下を、くぐる道の上 5.6 にする（当たりの箱は今のまま 5）
+
+
 def romon(m):
     """楼門: 当たり = 左右の箱（x 12.5〜16.5・23.5〜27.5・z 192.5〜195.5・高さ 5）と、まん中のくぐれる道（はば 7）。
     1 階は朱の柱と白いかべ・2 階は縁と高欄のまわる白いかべ・正面だけ下の屋根（正面から 2 重・うしろから 1 重に見える）"""
     y0, y1 = Y(192.5), Y(195.5)
     for (x0, x1) in ((12.5, 16.5), (23.5, 27.5)):
         m.box(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, 0.0, 0.45, "stone", tile=2.0)
-        m.box(x0 + 0.25, x1 - 0.25, y0 + 0.25, y1 - 0.25, 0.45, 4.6, "honden", "verm")
+        m.box(x0 + 0.25, x1 - 0.25, y0 + 0.25, y1 - 0.25, 0.45, 4.6 + R_LIFT, "honden", "verm")
     for xx in (12.65, 16.35, 23.65, 27.35):  # 1 階の柱（かべの角と、通り道の両がわ）
-        post(m, xx, y0 + 0.2, 0.45, 4.75, 0.24, seg=6)  # 正面だけ（うしろは上の屋根の軒がかくす）
+        post(m, xx, y0 + 0.2, 0.45, 4.75 + R_LIFT, 0.24, seg=6)  # 正面だけ（うしろは上の屋根の軒がかくす）
+    n0 = mark(m)  # ここから上（はり・2 階・屋根）は、くぐる道の上に頭の高さをあけるため R_LIFT だけ上げる
     m.box(12.4, 27.6, y0 + 0.05, y1 - 0.05, 4.6, 5.25, "verm", "wood")  # 頭貫と組物の帯
     m.box(12.2, 27.8, y0 - 0.15, y1 + 0.15, 5.25, 5.75, "wood")  # 組物
-    m.box(17.6, 22.4, y0 - 0.1, y0 + 0.08, 3.7, 4.5, "white")  # 通り道の上の額のかわりの板（字なし）
+    m.box(17.6, 22.4, y0 - 0.1, y0 + 0.08, 4.7, 5.2, "white")  # 通り道の上の額のかわりの板（字なし）
     # 正面の下の屋根（ひわだ・前へ 2.2 出る・軒は厚い）
     prof = [(y0 + 0.2, 6.75), (y0 - 1.0, 6.2), (y0 - 2.2, 5.8), (y0 - 2.2, 5.45), (y0 + 0.2, 6.35)]
     m.extrude(prof, [10.6, 29.4], "x", ["hiwada", "hiwada", "wood", "wood", "wood"], "wood")
@@ -415,6 +434,7 @@ def romon(m):
     m.box(14.0, 26.0, (y0 + y1) / 2 - 0.3, (y0 + y1) / 2 + 0.3, 11.72, 12.15, "hiwada")  # 棟
     for xx in (14.0, 26.0):
         m.box(xx - 0.18, xx + 0.18, (y0 + y1) / 2 - 0.28, (y0 + y1) / 2 + 0.28, 11.7, 12.35, "gold")  # 棟のはしの飾り（字・紋なし）
+    lift(m, n0, R_LIFT)
 
 
 def honden(m):
@@ -476,6 +496,8 @@ def honden(m):
         post(m, xx, Y(220.6), 0.3, 4.3, 0.28, seg=8)
     m.bar((16.5, Y(220.6), 3.95), (23.5, Y(220.6), 3.95), 0.3, 0.3, "verm")
     m.box(18.9, 21.1, Y(222.1), Y(223.1), 0.6, 1.4, "wood")  # さい銭箱（字なし）
+    # 向拝と前の屋根の下（石段の上）は、屋根が低い（4〜5.5）ので入れない見えない箱（頭がめりこむため・Codex PR #209 P2 と同じ理由）
+    col("Town13Tenmangu", "Honden_Front", 9.4, 30.6, Y(220.0), Y(224.0), 0.3, 5.6)
 
 
 def corridor(m, x0, x1, z0, z1, along, inner):
@@ -522,22 +544,30 @@ def shigasha(m):
     col("Town13Tenmangu", "Shigasha", -5.0, -0.5, Y(172.5), Y(177.0), 0.0, 2.6)
 
 
+T_LIFT = HEAD_ROOM + 0.18 - 2.95  # 手水舎のはりの下 = 床（0.18）+ 5.6
+
+
 def temizuya(m):
     """手水舎: 4 本の柱とひわだの屋根・まん中に大きな石の水ばち（水は白い石のくぼみで表す）。x -5.5〜0・今の z 182〜188"""
     cx, cy = -2.75, Y(185.0)
     m.box(cx - 2.6, cx + 2.6, cy - 2.8, cy + 2.8, 0.0, 0.18, "stone", tile=2.6)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            post(m, cx + sx * 2.1, cy + sy * 2.3, 0.18, 3.0, 0.2, "verm")
-    m.box(cx - 2.25, cx + 2.25, cy - 2.45, cy + 2.45, 2.95, 3.25, "verm", "wood")
+            post(m, cx + sx * 2.1, cy + sy * 2.3, 0.18, 3.0 + T_LIFT, 0.2, "verm")
     m.box(cx - 1.25, cx + 1.25, cy - 0.75, cy + 0.75, 0.18, 1.0, "white", "stone")  # 水ばち（ひとつの石）
     m.box(cx - 1.05, cx + 1.05, cy - 0.55, cy + 0.55, 1.0, 1.06, "glass", sub=(0.3, 0.45, 0.6, 0.95))  # 水の面（ガラスの絵の、枠のない所）
+    n0 = mark(m)  # はりと屋根は、水ばちのまわりを歩く人の頭より上へ上げる
+    m.box(cx - 2.25, cx + 2.25, cy - 2.45, cy + 2.45, 2.95, 3.25, "verm", "wood")
     hip_roof(m, cx, cy, 3.2, 2.2, 2.4, 0.9, 1.7, 0.9, 0.12, 0.35, 0.22, "hiwada", "wood", "wood", 3)
     m.box(cx - 0.95, cx + 0.95, cy - 0.12, cy + 0.12, 4.85, 5.05, "hiwada")
+    lift(m, n0, T_LIFT)
     col("Town13Tenmangu", "Temizu_Basin", cx - 1.25, cx + 1.25, cy - 0.75, cy + 0.75, 0.0, 1.0)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            col("Town13Tenmangu", "Temizu_Post", cx + sx * 2.1 - 0.2, cx + sx * 2.1 + 0.2, cy + sy * 2.3 - 0.2, cy + sy * 2.3 + 0.2, 0.0, 3.0)
+            col("Town13Tenmangu", "Temizu_Post", cx + sx * 2.1 - 0.2, cx + sx * 2.1 + 0.2, cy + sy * 2.3 - 0.2, cy + sy * 2.3 + 0.2, 0.0, 3.0 + T_LIFT)
+
+
+E_LIFT = HEAD_ROOM + 0.35 - 2.0  # 絵馬堂のいちばん低い板の下 = 床（0.35）+ 5.6
 
 
 def emado(m):
@@ -547,16 +577,18 @@ def emado(m):
     m.box(x0, x1, y0, y1, 0.0, 0.35, "stone", "white", tile=2.0)
     for xx in (x0 + 0.35, x1 - 0.35):
         for k in range(3):
-            post(m, xx, y0 + 0.35 + (y1 - y0 - 0.7) * k / 2, 0.35, 3.1, 0.22, "wood")
+            post(m, xx, y0 + 0.35 + (y1 - y0 - 0.7) * k / 2, 0.35, 3.1 + E_LIFT, 0.22, "wood")
+    n0 = mark(m)  # はり・板・屋根は、床の上を歩く人の頭より上へ
     m.box(x0 + 0.15, x1 - 0.15, y0 + 0.15, y1 - 0.15, 3.05, 3.4, "wood")
     m.box(x0 + 0.5, x0 + 0.62, (y0 + y1) / 2 - 1.6, (y0 + y1) / 2 + 1.6, 2.0, 2.95, "wood")  # はりの上の大きな絵の板（字も絵もない、古い板の色）
     hip_roof(m, (x0 + x1) / 2, (y0 + y1) / 2, 3.35, (x1 - x0) / 2 - 0.15, (y1 - y0) / 2 - 0.15, 0.6, 1.6, 0.35, 2.4, 0.15, 0.26,
              "kawara", "wood", "wood", 3)
+    lift(m, n0, E_LIFT)
     col("Town13Tenmangu", "Emado_Floor", x0, x1, y0, y1, 0.0, 0.35)
     for xx in (x0 + 0.35, x1 - 0.35):
         for k in range(3):
             yy = y0 + 0.35 + (y1 - y0 - 0.7) * k / 2
-            col("Town13Tenmangu", "Emado_Post", xx - 0.22, xx + 0.22, yy - 0.22, yy + 0.22, 0.35, 3.1)
+            col("Town13Tenmangu", "Emado_Post", xx - 0.22, xx + 0.22, yy - 0.22, yy + 0.22, 0.35, 3.1 + E_LIFT)
 
 
 def build_tenmangu(m, trees):
@@ -577,6 +609,7 @@ def build_tenmangu(m, trees):
 # =============================== 春日神社（Town13Kasuga・新しい街の z をそのまま書く） ===============================
 KX = -59.0  # 参道のまん中
 KASUGA_LOT = (-72.0, -46.5, 163.0, 268.0)
+H_LIFT = 2.2  # 拝殿のかべ・屋根を上げる数（軒と向拝の庇の下を、上の段から 5.2 より上にする）
 TERRACE = (-71.0, -47.5, 218.0, 266.0, 1.5)  # 上の段（石がき）x0, x1, z0, z1, 高さ
 
 
@@ -649,9 +682,10 @@ def build_kasuga(m, trees):
     m.box(gx0 + 0.3, gx1 - 0.3, gz0 + 0.3, gz1 - 0.3, 0.5, 1.4, "wood")  # 舞台の床（高い）
     for sx in (-1, 1):
         for k in range(2):
-            post(m, gcx + sx * (gx1 - gx0 - 1.0) / 2, gz0 + 0.5 + (gz1 - gz0 - 1.0) * k, 1.4, 4.0, 0.18)
-    m.box(gx0 + 0.3, gx1 - 0.3, gz0 + 0.3, gz1 - 0.3, 3.95, 4.25, "verm", "wood")
-    hip_roof(m, gcx, gcy, 4.2, (gx1 - gx0) / 2 - 0.3, (gz1 - gz0) / 2 - 0.3, 0.9, 1.9, 0.5, 2.0, 0.3, 0.26, "hiwada", "wood", "wood", 3)
+            post(m, gcx + sx * (gx1 - gx0 - 1.0) / 2, gz0 + 0.5 + (gz1 - gz0 - 1.0) * k, 1.4, 1.4 + HEAD_ROOM + 0.05, 0.18)
+    kz = 1.4 + HEAD_ROOM  # 天井の板の下 = 舞台（1.4）+ 5.6（Codex PR #209 P2）
+    m.box(gx0 + 0.3, gx1 - 0.3, gz0 + 0.3, gz1 - 0.3, kz, kz + 0.3, "verm", "wood")
+    hip_roof(m, gcx, gcy, kz + 0.25, (gx1 - gx0) / 2 - 0.3, (gz1 - gz0) / 2 - 0.3, 0.9, 1.9, 0.5, 2.0, 0.3, 0.26, "hiwada", "wood", "wood", 3)
     col("Town13Kasuga", "Kagura_Stage", gx0, gx1, gz0, gz1, 0.0, 1.4)
     m.box(gx0 - 1.4, gx0 + 0.3, gcy - 1.0, gcy + 1.0, 0.0, 0.5, "stone")  # 参道の側の上り段
     m.box(gx0 - 0.7, gx0 + 0.3, gcy - 1.0, gcy + 1.0, 0.5, 0.95, "stone")
@@ -667,25 +701,28 @@ def build_kasuga(m, trees):
     m.slab(KX - 1.6, KX + 1.6, z0 + 0.02, 223.0, th - 0.02, th + 0.06, "stone", 5.0)  # 上の段の石だたみ
     k_lantern(m, KX - 4.2, 221.0, 1.1, th)
     k_lantern(m, KX + 4.2, 221.0, 1.1, th)
-    # 拝殿（入母屋・瓦・朱の柱と白いかべ・正面に向拝）
+    # 拝殿（入母屋・瓦・朱の柱と白いかべ・正面に向拝）。庇のいちばん低い所 = 上の段 + 5.25
     hx0, hx1, hz0, hz1 = -65.0, -53.0, 224.0, 231.0
     hcx, hcy = (hx0 + hx1) / 2, (hz0 + hz1) / 2
     m.box(hx0, hx1, hz0, hz1, th, th + 0.45, "white", "stone", tile=6.0)
-    m.box(hx0 + 0.6, hx1 - 0.6, hz0 + 0.8, hz1 - 0.6, th + 0.45, th + 3.4, "honden", "wood", tile=3.6)
+    m.box(hx0 + 0.6, hx1 - 0.6, hz0 + 0.8, hz1 - 0.6, th + 0.45, th + 3.4 + H_LIFT, "honden", "wood", tile=3.6)
     for k in range(4):
         xx = hx0 + 0.6 + (hx1 - hx0 - 1.2) * k / 3
-        post(m, xx, hz0 + 0.8, th + 0.45, th + 3.5, 0.22)
+        post(m, xx, hz0 + 0.8, th + 0.45, th + 3.5 + H_LIFT, 0.22)
+    for sx in (-1, 1):  # 向拝の柱
+        post(m, hcx + sx * 2.4, hz0 - 1.2, th, th + 3.2 + H_LIFT, 0.2)
+    n0 = mark(m)  # はり・屋根・向拝の庇は、拝殿のまわりを歩く人の頭より上へ
     m.box(hx0 + 0.4, hx1 - 0.4, hz0 + 0.6, hz1 - 0.4, th + 3.35, th + 3.75, "verm", "wood")
     hip_roof(m, hcx, hcy + 0.1, th + 3.7, (hx1 - hx0) / 2 - 0.4, (hz1 - hz0) / 2 - 0.5, 1.3, 2.9, 3.6, 0.35, 0.45, 0.3, "kawara", "wood", "wood", 4)
     m.box(hcx - 3.7, hcx + 3.7, hcy - 0.25, hcy + 0.25, th + 6.55, th + 6.95, "kawara")  # 棟
     for sx in (-1, 1):
         m.box(hcx + sx * 3.7 - 0.3, hcx + sx * 3.7 + 0.3, hcy - 0.35, hcy + 0.35, th + 6.5, th + 7.25, "kawara")  # 鬼瓦のかわり（紋なし）
-    for sx in (-1, 1):  # 向拝の柱と、そりのある庇
-        post(m, hcx + sx * 2.4, hz0 - 1.2, th, th + 3.2, 0.2)
+    # 向拝のそりのある庇（柱は上で作った）
     prof = [(hz0 + 0.9, th + 4.0), (hz0 - 0.4, th + 3.45), (hz0 - 1.75, th + 3.3), (hz0 - 1.75, th + 3.05), (hz0 + 0.9, th + 3.7)]
     m.extrude(prof, [hcx - 3.2, hcx + 3.2], "x", ["kawara", "kawara", "wood", "wood", "wood"], "wood")
+    lift(m, n0, H_LIFT)
     m.box(hcx - 0.9, hcx + 0.9, hz0 - 0.2, hz0 + 0.6, th + 0.45, th + 1.15, "wood")  # さい銭箱（字なし）
-    col("Town13Kasuga", "Haiden", hx0 + 0.6, hx1 - 0.6, hz0 + 0.8, hz1 - 0.6, th, th + 3.4)
+    col("Town13Kasuga", "Haiden", hx0 + 0.6, hx1 - 0.6, hz0 + 0.8, hz1 - 0.6, th, th + 3.4 + H_LIFT)
     col("Town13Kasuga", "Haiden_Base", hx0, hx1, hz0, hz1, th, th + 0.45)
     # 本殿（春日造）と、まわりの朱の瑞垣（低いさく）
     fx0, fx1, fz0, fz1 = -64.0, -54.0, 234.5, 246.5
@@ -698,7 +735,7 @@ def build_kasuga(m, trees):
     m.box(KX - 3.0, KX + 3.0, 237.0, 245.0, th, th + 0.6, "white", "stone", tile=2.0)  # 本殿の石の台
     kasuga_honden(m, KX, 237.6, th + 0.6, 1.0)
     col("Town13Kasuga", "Honden_Base", KX - 3.0, KX + 3.0, 237.0, 245.0, th, th + 0.6)
-    col("Town13Kasuga", "Honden", KX - 2.0, KX + 2.0, 239.2, 242.4, th + 0.6, th + 3.4)
+    col("Town13Kasuga", "Honden", KX - 2.0, KX + 2.0, 237.3, 242.4, th + 0.6, th + 3.4)  # 前の庇の下にも入れない（頭がめりこむため）
     # 若宮社（小さな春日造）
     m.box(-70.2, -66.4, 236.0, 241.6, th, th + 0.4, "white", "stone")
     kasuga_honden(m, -68.3, 236.4, th + 0.4, 0.62, small=True)
