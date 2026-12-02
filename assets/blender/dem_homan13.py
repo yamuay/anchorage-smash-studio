@@ -48,7 +48,7 @@ RINGS = [0.0, 0.09, 0.2, 0.32, 0.45, 0.58, 0.71, 0.84, 1.0]  # てっぺんの�
 SUMMIT_R = 6.5  # てっぺんの平らの半径
 S = 50.0  # 1 stud = 実物 50 m（よこ）
 E0 = 160.0  # この標高を高さ 0 にする（下宮のあたりの高さ）
-SHIMO = {"x": 50.62, "z": 182.03, "r": 8.0, "y": 5.0}  # 下宮の台（前のふもとのお社 MountainShrine と同じ場所・高さ）
+SHIMO = {"x": 50.62, "z": 182.03, "r": 8.6, "y": 5.0}  # 下宮の台（前のふもとのお社 MountainShrine と同じ場所・高さ）
 SHIMO_ANGLE = 200.0  # 街での、山の中心 → 下宮の角度
 STAIR_END = 250.0  # 石段がてっぺんに着く角度（前の石段と同じ・-z の側）
 FACE_LIMIT = 54.0  # 当たりの三角形のいちばん急な角度（度）
@@ -238,11 +238,30 @@ def main():
         for j in range(1, len(RINGS)):
             for i in range(DIRS):
                 (x, z) = pts[j][i]
-                if math.hypot(x - SHIMO["x"], z - SHIMO["z"]) < SHIMO["r"] + 5.0:
+                if math.hypot(x - SHIMO["x"], z - SHIMO["z"]) < SHIMO["r"] + 6.5:
                     hs[j][i] = min(hs[j][i], SHIMO["y"] - 0.6)
     surf = Surface(edge, heights)
     carve(heights, [[p[0] for p in row] for row in surf.P])
     surf = Surface(edge, [[round(v, 2) for v in row] for row in heights]).finish()
+    # 台のふちまで（半径 + 0.2）、三角形が台の上に出る所があれば、その三角形の点を下げる（遠い点をふくむ大きな三角形のため）
+    pts2 = [[p[0] for p in row] for row in surf.P]
+    for _ in range(40):
+        bad = set()
+        for k in range(720):
+            a = 2 * math.pi * k / 720
+            for rr in (SHIMO["r"] + 0.2, SHIMO["r"] * 0.75, SHIMO["r"] * 0.4):
+                x, z = SHIMO["x"] + rr * math.cos(a), SHIMO["z"] + rr * math.sin(a)
+                h = surf.height(x, z)
+                if h is not None and h > SHIMO["y"] - 0.02:
+                    for j in range(len(RINGS)):
+                        for i in range(DIRS):
+                            if math.hypot(pts2[j][i][0] - x, pts2[j][i][1] - z) < 16 and heights[j][i] > SHIMO["y"] - 0.6 and j > 0:
+                                bad.add((j, i))
+        if not bad:
+            break
+        for (j, i) in bad:
+            heights[j][i] = max(0.0, heights[j][i] - 0.8)
+        surf = Surface(edge, [[round(v, 2) for v in row] for row in heights]).finish()
 
     # 下宮の台の中は、当たりの面が台の上の面（5）より上に出ないこと
     worst = 0.0

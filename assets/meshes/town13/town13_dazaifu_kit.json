@@ -137,22 +137,22 @@
     "Town13_Dazaifu_Main_3",
     "Town13_Dazaifu_Main_4"
    ],
-   "tris": 17772,
+   "tris": 16966,
    "tris_each": {
     "Town13_Dazaifu_Main_1": 4610,
-    "Town13_Dazaifu_Main_2": 8186,
+    "Town13_Dazaifu_Main_2": 7380,
     "Town13_Dazaifu_Main_3": 624,
     "Town13_Dazaifu_Main_4": 4352
    },
-   "bytes": 1386796,
-   "sha256": "60bfb14da3fc2efc877b1d786768d2dc5a0385edafbbc0d1391af0b4bd4bc81e",
+   "bytes": 1387868,
+   "sha256": "93fb63a9e2536023a610ffdc8c816cef655f3bd2785ad662d4221635e283ffe7",
    "bounds": {
     "x0": -207.66,
     "x1": 240.97,
     "z0": 173.5,
     "z1": 377.69,
     "y0": -4.0,
-    "y1": 48.45
+    "y1": 45.0
    },
    "texture": "dazaifu",
    "solid": {
@@ -163,7 +163,7 @@
      "inside_out_shells": 0
     },
     "Town13_Dazaifu_Main_2": {
-     "shells": 83,
+     "shells": 51,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
@@ -224,8 +224,8 @@
     "Season_Plum_1": 624,
     "Season_Maple_1": 1664
    },
-   "bytes": 290636,
-   "sha256": "eb6a308fb00215efc7d4d3e8249429b1aea93e26d573d401cb8a8cbc3b9f43e6",
+   "bytes": 290668,
+   "sha256": "9546281e7afce1b19166bf785f4cc9d153d9ad09f9d289da4dcedcec8064ce4a",
    "bounds": {
     "x0": 6.76,
     "x1": 135.4,
@@ -517,7 +517,7 @@
    "y1": 9.65
   }
  ],
- "total_tris": 24588,
+ "total_tris": 23782,
  "breakables_visual": [
   {
    "id": "dh01",

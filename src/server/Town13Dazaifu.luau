@@ -281,9 +281,8 @@ local function homan(K, parent, text)
 	local e = H.entry
 	K.plank(parent, "Homan_EntryRamp", { e.a.x, e.a.y, e.a.z }, { e.b.x, e.b.y, e.b.z }, 6, 0.6, stone)
 	K.signPost(parent, "Sign_Homan", 50, 152, 12, 1.8, 5.5, text.homan)
-	K.torii(parent, "Homan_Torii", sh.x, sh.z - sh.r + 1.6, 4.5, 4.5, RED, "z", sh.y)
-	-- 今の小さなお社（下宮ができるまでの代わり。名前は前と同じ）
-	K.shrine(parent, "MountainShrine", sh.x - 1.2, sh.z + 0.5, 6, 5, 2.6, sh.y, WHITE_WALL, DARK_ROOF, "z")
+	-- 鳥居は登り口の坂の下（地面）。台の上（中心から 8.35 まで）は竈門神社の下宮（TOWN-031）が使う
+	K.torii(parent, "Homan_Torii", e.a.x, e.a.z + 1.5, 4.5, 4.5, RED, "z", 0)
 	-- 石段（下宮の台のうしろ → 南西の尾根 → てっぺんの -z の側）
 	local ST = H.stair
 	for k = 1, #ST - 1 do
@@ -306,12 +305,16 @@ local function homan(K, parent, text)
 		K.blob(parent, "Homan_Tree", tr.x, tr.y + s * 0.36 + 1, tr.z, s, s * 0.9, s, c)
 		K.cyl(parent, "Homan_TreeTrunk", tr.x, tr.z, tr.y - 0.5, tr.y + 2, 0.7, rgb(110, 84, 60))
 	end
-	-- てっぺん（岩・小さなお社・札。お社と鳥居は、竈門神社のスレッドの上宮ができたら外す）
-	K.ball(parent, "Summit_Rock1", cx + 3, TOP + 0.5, cz + 2.5, 3.2, rgb(150, 150, 146))
-	K.ball(parent, "Summit_Rock2", cx - 3.4, TOP + 0.3, cz + 3, 2.2, rgb(164, 162, 156))
-	K.box(parent, "Summit_Shrine", cx - 0.9, cx + 0.9, TOP, TOP + 1.6, cz + 3.4, cz + 5, RED, { collide = false })
-	K.gable(parent, "Summit_ShrineRoof", cx, cz + 4.2, TOP + 1.6, 2.8, 2.6, 0.9, DARK_ROOF, "x")
-	K.signPost(parent, "Sign_Summit", cx, cz + 1.2, 9, 1.6, TOP + 5.2, text.summit, { fg = rgb(190, 60, 50) })
+	-- てっぺんの札（石段が着く所の横）。てっぺんのお社と岩は、竈門神社の上宮（TOWN-031）が自分の当たりつきで作る
+	do
+		local a, b = ST[#ST - 1], ST[#ST]
+		local dx, dz = b.x - a.x, b.z - a.z
+		local l = math.max(1e-6, math.sqrt(dx * dx + dz * dz))
+		local w = 4.4
+		local off = 5 -- 石段の横・てっぺんのふちに 1 studs 入った所（新しい街でおよそ x 103・z 218）
+		local px, pz = b.x + dx / l * 1 + dz / l * off, b.z + dz / l * 1 - dx / l * off
+		K.signPost(parent, "Sign_Summit", px, pz, w, 1.6, TOP + 5.2, text.summit, { fg = rgb(190, 60, 50) })
+	end
 	-- 遠くの山なみ（奥の壁の外・見た目だけ。奥の壁が 42 動いたので、FAR_EXTRA だけ足す）
 	local far = { { -140, 285, 130, 62, 76 }, { -40, 292, 150, 72, 84 }, { 45, 290, 110, 54, 70 }, { 176, 282, 130, 66, 76 } }
 	for i, f in ipairs(far) do

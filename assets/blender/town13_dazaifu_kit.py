@@ -620,6 +620,8 @@ def build_homan(m):
         """ゆっくり変わるもよう（-1〜1）。面ごとの乱数だと市松もようになるので、場所の関数で、まとまった形にする"""
         return (math.sin(x * 0.21 + seed) * math.cos(z * 0.17 - seed * 1.7) + math.sin((x + z) * 0.11 + seed * 2.3) * 0.6) / 1.6
 
+    TILE_M = 6.0
+    rr_uv = random.Random(3030)
     for k in range(nr - 1):
         for q in range(nd):
             q1 = (q + 1) % nd
@@ -633,8 +635,13 @@ def build_homan(m):
             else:
                 cell, sub = "forest", FULL  # 山はだの森
             # 三角形 2 つ（当たりと同じ向きの対角線）
-            m.poly([quad[0], quad[1], quad[2]], cell, [(0, 0), (1, 0), (1, 1)], sub)
-            m.poly([quad[0], quad[2], quad[3]], cell, [(0, 0), (1, 1), (0, 1)], sub)
+            # 絵は 1 マス = TILE_M studs の大きさ（小さな面に 1 マスまるごとをはると、うろこのもようになるので）。面ごとに場所をずらす
+            su = min(1.0, math.dist(quad[0], quad[1]) / TILE_M)
+            sv = min(1.0, math.dist(quad[0], quad[3]) / TILE_M)
+            ou, ov = rr_uv.random() * (1 - su), rr_uv.random() * (1 - sv)
+            uv = [(ou, ov), (ou + su, ov), (ou + su, ov + sv), (ou, ov + sv)]
+            m.poly([quad[0], quad[1], quad[2]], cell, [uv[0], uv[1], uv[2]], sub)
+            m.poly([quad[0], quad[2], quad[3]], cell, [uv[0], uv[2], uv[3]], sub)
     # てっぺんの平ら（輪 0）
     m.poly(list(V[0]), "rock", None, (0.0, 1.0, 0.0, 0.7))
     # すそ（ふち → 地面の下 0.5）と底
@@ -763,11 +770,8 @@ def build_homan_props(m, trunks, crowns):
                 px, pz = a["x"] - s_ * dz / ln, a["z"] + s_ * dx / ln
                 z0 = surf_h(px, pz)
                 trunks.cyl(px, Y(pz), 0.14, 0.12, z0 - 0.3, max(z0, a["y"]) + 1.3, "wood", seg=5)
-    # 登り口の鳥居・下宮の代わりのお社（当たり = Homan_Torii・MountainShrine）
-    red_torii(m, SH["x"], SH["z"] - SH["r"] + 1.6, 4.5, 4.5, SH["y"])
-    mini_shrine(m, SH["x"] - 1.2, Y(SH["z"] + 0.5), SH["y"], 6, 5, 2.6, "z", "wood")
-    lantern(m, SH["x"] - 3.5, SH["z"] - 4.4, 0.8, SH["y"])
-    lantern(m, SH["x"] + 2.5, SH["z"] - 4.4, 0.8, SH["y"])
+    # 登り口の鳥居（坂の下の地面・当たり = Homan_Torii）。下宮の台の上と、てっぺんのお社・岩は、竈門神社（TOWN-031）が作る
+    red_torii(m, e["a"]["x"], e["a"]["z"] + 1.5, 4.5, 4.5, 0.0)
     # 山の木（Luau の Homan_Tree・Homan_TreeTrunk と同じ場所。緑は針葉樹、もみじは季節の色）
     for i, t in enumerate(HS["trees"]):
         if t["maple"]:
@@ -809,15 +813,6 @@ def build_homan_props(m, trunks, crowns):
         s_ = rr.uniform(0.9, 1.6)
         trunks.ell(x, Y(z), h - 0.1, s_ * 1.3, s_, rr.uniform(0.55, 0.85), "foliage", 6, 2, 0.25, 900 + placed, flat=-0.2)
         placed += 1
-    # てっぺん（大きな岩・小さなお社・鳥居）。岩の当たり = Summit_Rock1（直径 3.2）・Summit_Rock2（直径 2.2）
-    top = TOP
-    m.ell(CX + 3, Y(CZ + 2.5), top + 0.5, 1.75, 1.6, 1.65, "rock", 9, 4, 0.16, 1, (0.0, 1.0, 0.0, 0.7))
-    m.ell(CX + 3.9, Y(CZ + 1.4), top + 1.6, 1.0, 0.9, 0.9, "rock", 7, 3, 0.18, 4, (0.0, 1.0, 0.0, 0.7))
-    m.ell(CX - 3.4, Y(CZ + 3), top + 0.3, 1.2, 1.1, 1.2, "rock", 8, 4, 0.16, 2, (0.0, 1.0, 0.0, 0.7))
-    m.ell(CX - 4.4, Y(CZ - 2.2), top + 0.15, 0.9, 0.8, 0.7, "rock", 7, 3, 0.16, 3, (0.0, 1.0, 0.0, 0.7), flat=-0.4)
-    mini_shrine(m, CX, Y(CZ + 4.2), top, 1.8, 1.6, 1.1, "x", "verm", base=False)
-    m.box(CX - 1.4, CX + 1.4, Y(CZ + 4.2) - 1.3, Y(CZ + 4.2) + 1.3, top - 0.1, top + 0.6, "stone", "stone")
-    red_torii(m, CX, CZ - 1.6, 2.4, 2.6, top)
 
 
 def build_season_dazaifu(trunks, crowns):
