@@ -202,6 +202,7 @@ function Town13.build(K, model: Instance)
 		local shown = put(library, l.kit, l.id, base, visual)
 		if shown then
 			report.landmarks += 1
+			putNight(library, l.kit, l.id, base, visual) -- 夜の窓がある名所（今は空港ターミナル Night_terminal_b だけ・TOWN-029）
 		end
 		report.colliders += addColliders(l.id, Shapes[l.kit], base, colliders, if shown then nil else FALLBACK.landmark)
 		if l.water then -- 浮見堂のまわりの水（見た目だけの板）
