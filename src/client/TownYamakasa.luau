@@ -45,6 +45,7 @@ local blocked = false
 local centerXZ = Vector3.zero
 local kakiKit: BasePart? = nil -- TOWN-028: 新しい街の舁き山のメッシュ（無ければ nil = 今の部品）
 local kakiPaint: BasePart? = nil
+local ballKit: BasePart? = nil -- TOWN-028（重さ）: 新しい街の軽い玉 t13_ball（直径 1・80 三角形）。無ければ nil = Roblox の Ball の Part（約 430 三角形）
 
 local GROUND_Y = 0.06
 local SKIN = Color3.fromRGB(232, 190, 150)
@@ -66,7 +67,28 @@ local function W(x: number, y: number, z: number): Vector3
 	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
 end
 
-local function newPart(size: Vector3, color: Color3, shape: Enum.PartType?, mat: Enum.Material?): Part
+local function newPart(size: Vector3, color: Color3, shape: Enum.PartType?, mat: Enum.Material?): BasePart
+	local ball = ballKit
+	if shape == BALL and ball then
+		-- TOWN-028（重さ）: 玉は軽いメッシュの写しにする（大きさ・色・材質・当たりなし・影なしは同じ）
+		local m = ball:Clone()
+		for _, c in ipairs(m:GetChildren()) do
+			c:Destroy() -- 画像（SurfaceAppearance）などは付けない
+		end
+		m.Anchored = true
+		m.CanCollide = false
+		m.CanQuery = false
+		m.CanTouch = false
+		m.CastShadow = false
+		m.Locked = true
+		m.Transparency = 0
+		m.Material = mat or Enum.Material.SmoothPlastic
+		m.Color = color
+		m.Size = size
+		m.CFrame = CFrame.new(0, -500, 0)
+		m.Parent = folder
+		return m
+	end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -579,6 +601,8 @@ function TownYamakasa.init()
 		local paint = kits and kits:FindFirstChild("t13h_kakiyama_Paint")
 		kakiKit = (body and body:IsA("BasePart")) and body or nil
 		kakiPaint = (kakiKit and paint and paint:IsA("BasePart")) and paint or nil
+		local ball = kits and kits:FindFirstChild("t13_ball")
+		ballKit = (ball and ball:IsA("MeshPart")) and ball or nil
 	end
 	local ok, layout = pcall(function()
 		return require(Shared:WaitForChild(layoutName, 10))
