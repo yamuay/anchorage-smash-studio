@@ -1,0 +1,218 @@
+{
+ "canal_b": {
+  "set": "hakata",
+  "triangles": 2248,
+  "limit": 2600,
+  "min_studs": [
+   -14.286,
+   -0.385,
+   0.0
+  ],
+  "max_studs": [
+   14.286,
+   59.341,
+   14.011
+  ],
+  "bounds_studs": [
+   28.572,
+   59.726,
+   14.011
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "shells": 50,
+  "open_edges": 0,
+  "mixed_edges": 0,
+  "inside_out_shells": 0
+ },
+ "Night_canal_b": {
+  "set": "なし（夜の板・画像なし）",
+  "triangles": 126,
+  "limit": 260,
+  "min_studs": [
+   -14.319,
+   1.066,
+   0.0
+  ],
+  "max_studs": [
+   14.319,
+   59.374,
+   7.94
+  ],
+  "bounds_studs": [
+   28.638,
+   58.308,
+   7.94
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true
+ },
+ "Night_station_b": {
+  "set": "なし（夜の板・画像なし）",
+  "triangles": 334,
+  "limit": 360,
+  "min_studs": [
+   -32.997,
+   -0.634,
+   0.0
+  ],
+  "max_studs": [
+   32.997,
+   30.25,
+   14.78
+  ],
+  "bounds_studs": [
+   65.994,
+   30.884,
+   14.78
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true
+ },
+ "t13y_market": {
+  "set": "hakata",
+  "triangles": 1132,
+  "limit": 1500,
+  "min_studs": [
+   -11.3,
+   -4.25,
+   0.0
+  ],
+  "max_studs": [
+   11.3,
+   4.25,
+   6.22
+  ],
+  "bounds_studs": [
+   22.6,
+   8.5,
+   6.22
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "shells": 73,
+  "open_edges": 0,
+  "mixed_edges": 0,
+  "inside_out_shells": 0
+ },
+ "Night_t13y_market": {
+  "set": "なし（夜の板・画像なし）",
+  "triangles": 120,
+  "limit": 120,
+  "min_studs": [
+   -11.31,
+   -1.875,
+   4.18
+  ],
+  "max_studs": [
+   11.31,
+   1.875,
+   5.76
+  ],
+  "bounds_studs": [
+   22.62,
+   3.75,
+   1.58
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true
+ },
+ "t13n_walk": {
+  "set": "hakata",
+  "triangles": 660,
+  "limit": 700,
+  "min_studs": [
+   -3.25,
+   -52.0,
+   0.0
+  ],
+  "max_studs": [
+   2.85,
+   52.0,
+   5.95
+  ],
+  "bounds_studs": [
+   6.1,
+   104.0,
+   5.95
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "shells": 51,
+  "open_edges": 0,
+  "mixed_edges": 0,
+  "inside_out_shells": 0
+ },
+ "Night_t13n_walk": {
+  "set": "なし（夜の板・画像なし）",
+  "triangles": 48,
+  "limit": 60,
+  "min_studs": [
+   -2.98,
+   -37.28,
+   5.0
+  ],
+  "max_studs": [
+   -2.42,
+   51.28,
+   5.45
+  ],
+  "bounds_studs": [
+   0.56,
+   88.56,
+   0.45
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true
+ },
+ "_total": {
+  "triangles_new": 4668,
+  "triangles_replaced": 1664,
+  "net_added": 3004
+ },
+ "colliders": {
+  "t13y_market": [
+   {
+    "name": "Market_RowN",
+    "x0": -31.0,
+    "x1": -9.0,
+    "y0": 0.0,
+    "y1": 3.6,
+    "z0": 55.15,
+    "z1": 57.25
+   },
+   {
+    "name": "Market_RowS",
+    "x0": -31.0,
+    "x1": -9.0,
+    "y0": 0.0,
+    "y1": 3.6,
+    "z0": 61.25,
+    "z1": 63.35
+   },
+   {
+    "name": "Market_Roof",
+    "x0": -31.2,
+    "x1": -8.8,
+    "y0": 5.6,
+    "y1": 5.9,
+    "z0": 55.0,
+    "z1": 63.5
+   }
+  ]
+ },
+ "placement": {
+  "canal_b": "今の Town13Town.json の canal（x -64.7・z 108.5・turn 180）のまま。FBX を入れかえるだけ",
+  "Night_canal_b": "canal_b と同じ場所・向き（Town13.luau のランドマークの所で putNight を呼ぶ）",
+  "Night_station_b": "station_b と同じ場所・向き（Town13Town.json の station: x -115.4・z 103.3・turn 180）",
+  "t13y_market": "x -20・z 59.25・turn 0（Town13River.luau）",
+  "t13n_walk": "x -46.75・z 56・turn 0（Town13River.luau）"
+ }
+}
