@@ -3,6 +3,24 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-019 残りの名所 6 つ（TOWN-030・031・032・034・035・036）を組みこむ — Claude 2026-12-02
+
+> ブランチ `claude/project-thread-lk61mr`（PR #216 のマージ 38b6455 のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。
+
+- **やったこと**: PR #206・#207・#209・#210・#212・#213 の FBX 20 個（全部 Approved・SHA-256 は各 README と一致）を `build_town13.luau` と `assets/manifest.json` に入れた。
+  - 宝満山（#206）: `Town13Dazaifu`・`Town13DazaifuSeason` を新しい番号に。竈門神社（#207）: `Town13KamadoGegu`・`Jogu`・`Season` を足した。
+  - 太宰府天満宮と春日神社（#209）: `Town13DazaifuLandmark` を新しい番号に、`Town13Kasuga` を足した。
+  - 天神（#210）: `Town13Tenjin`・`Green`・`Season` を足し、`redbrick_b` を作り直した形（画像の組 hakata）に。
+  - 百道（#212）: `t13m_dome`・`t13m_ezo`・`Night_seatower_b`（海のタワーの夜の灯り。`putNight` が名前で見つける）・`t13m_uminaka`・`t13m_marine` を足した。
+  - 博多駅とキャナル（#213）: `canal_b` を新しい番号に、`Night_canal_b`・`Night_station_b`・柳橋の市場・中洲の川ぞいの道（と夜の灯り）を足した。
+- `Town13.AREAS` に `Town13Kamado`・`Town13Kasuga`・`Town13Tenjin`・`Town13River`。`Town13.FAR` を作り、海の中道とマリンワールドを見えない壁の外 (-85, -177) に当たりなし・影なしで置く。
+- `Town13Layout.LOTS` に `kasuga`・`castle`・`museum`・`garden`・`market` を足した（区画 23）。地下街の入口 3 つは歩道の上の小さな物なので区画にしていない。
+- `gen-town13-town.py`: `SWAP`（`dome_b` → `t13m_dome`・場所と x z の外わくは同じ・高さ 22.874）と `EXTRA`（遊びのビル `ezo`・建物の外わく 164.2〜182.8 × 50.0〜64.9）を足し、当たり（ドーム 158・ezo 6）は `t13m_colliders.json` から読む。家と店・間のビルの場所は変わらない。こわせる建物は 209 → 210（ezo）。
+- **PASS**: `rojo build`・かっこ（`build_town13.luau` も）・漢字・mcp-sync・5 つの台本の `--check`。
+- **PASS（手元の試しの place・ENABLED = true・Studio の 1 人 Play・ゲームの place は使っていない）**: 部品 138 個の大きさ FAIL 0・新しいエラーなし・名所 17。竈門神社 20・春日 52・天神 27・市場 3 の部品。下宮の台へ地面から石段で上がり拝殿の前まで、上宮の石段、春日の石段（上の段 1.5）と神楽殿の舞台（1.4）、城跡の天守台の石段（4.6）、柳橋の市場の通りを端から端まで歩けた。ドームの屋根（まん中 22.87・わきの板）と遊びのビルの屋上に立てた。夜は海のタワー・博多駅・キャナル・市場・中洲の灯りが光る。Galaxy A06（下宮）と iPhone 16（遊びのビルの屋上）の横持ち。
+- **NOT RUN**: 重さの測り直し（足した分は README の正味で合わせて約 +1.6 万三角形）、季節の色の切りかえ、スマホ実機、2 人以上、古い `dome_b` などを外すこと（新しい形をオーナーが見てから）。
+- **人間が見る 5 項目**: (1) 宝満山と竈門神社 (2) 天満宮と春日神社 (3) 城跡・美術館・友泉亭・赤れんが (4) ドーム・遊びのビル・夜の海のタワー・海の中道 (5) キャナル・市場・中洲の夜
+
 ## TOWN-019 糸島と宗像（TOWN-037）を組みこみ、陸を広げる・空港の屋根の新しい部品 — Claude 2026-12-02
 
 > ブランチ `claude/project-thread-lk61mr`（PR #215 のマージ e47fa52 のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。

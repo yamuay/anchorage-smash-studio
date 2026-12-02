@@ -20,7 +20,8 @@ local SETS = {
 
 -- min・max = 部品の基準点から見た外わく（studs・Blender の向き）
 local MODULES = {
-	canal_b = { model = 92596860698862, set = "hakata", min = Vector3.new(-14.286, -0.385, 0), max = Vector3.new(14.286, 59.341, 14.011) },
+	-- 運河のまちは作り直した形（TOWN-032・PR #213・assets/blender/town13_river_kit.py）。前の番号 92596860698862 は試作の place 用に manifest に残す
+	canal_b = { model = 103227598515897, set = "hakata", min = Vector3.new(-14.286, -0.385, 0), max = Vector3.new(14.286, 59.341, 14.011) },
 	ctower_b = { model = 91071110763735, set = "tower", min = Vector3.new(-4.121, -3.022, 0), max = Vector3.new(4.121, 3.022, 26.802) },
 	dome_b = { model = 73244259571096, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
 	mall_b = { model = 125121436114031, set = "station", min = Vector3.new(-26.648, -6.593, -0.110), max = Vector3.new(22.857, 24.725, 7.198) },
@@ -29,9 +30,25 @@ local MODULES = {
 	one_b = { model = 132304844476243, set = "station", min = Vector3.new(-14.176, -0.604, 0), max = Vector3.new(14.176, 19.670, 26.648) },
 	pagoda_b = { model = 71983774117832, set = "hakata", min = Vector3.new(-1.456, -1.745, 0), max = Vector3.new(1.456, 1.456, 7.115) },
 	porttower_b = { model = 112208752150484, set = "tower", min = Vector3.new(-3.846, -3.626, 0), max = Vector3.new(3.846, 3.571, 27.473) },
-	redbrick_b = { model = 117227481728474, set = "station", min = Vector3.new(-3.159, -1.937, 0), max = Vector3.new(3.132, 1.896, 5.082) },
+	-- 赤れんがの館は作り直した形（TOWN-034・PR #210・t13t_redbrick.fbx）。前の番号 117227481728474（画像の組 station）は試作の place 用に manifest に残す
+	redbrick_b = { model = 76685571041475, set = "hakata", min = Vector3.new(-3.132, -1.94, 0), max = Vector3.new(3.132, 1.896, 5.082) },
 	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
 	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
+	-- 名所の夜の灯り（Town13.luau の putNight が Night_<kit> を同じ場所に置く）。博多駅と運河のまちは TOWN-032（PR #213）、海のタワーは TOWN-035（PR #212）
+	Night_station_b = { model = 111436886255229, plain = true, min = Vector3.new(-32.997, -0.634, 0), max = Vector3.new(32.997, 30.25, 14.78) },
+	Night_canal_b = { model = 138378155151381, plain = true, min = Vector3.new(-14.319, 1.066, 0), max = Vector3.new(14.319, 59.374, 7.94) },
+	Night_seatower_b = { model = 115192304655352, plain = true, mesh = "Night_t13m_tower", min = Vector3.new(-4.148, -2.585, 2.912), max = Vector3.new(4.148, 4.6, 40.412) },
+	-- 百道（TOWN-035・PR #212・assets/blender/town13_momochi_kit.py）。ドームは屋根を扇形の 3 枚にした形（前の dome_b は、新しい形を確かめるまで残す）・ezo はドームのとなりの遊びのビル
+	t13m_dome = { model = 129223687516215, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 22.874) },
+	t13m_ezo = { model = 126587745891138, set = "tower", min = Vector3.new(-16.139, -7.967, 0), max = Vector3.new(13.359, 6.868, 16.25) },
+	-- 海の中道とマリンワールド（見えない壁の外の遠景・当たりなし）。Town13.luau の FAR が置く
+	t13m_uminaka = { model = 131565493329437, set = "station", mesh = "t13m_uminaka", min = Vector3.new(-100, -9.407, -2.6), max = Vector3.new(100, 13.394, 4.15) },
+	t13m_marine = { model = 131565493329437, set = "tower", mesh = "t13m_marine", min = Vector3.new(-37.341, -4.923, 0), max = Vector3.new(85.892, 14.033, 10.989) },
+	-- 柳橋の市場と中洲の川ぞいの道（TOWN-032・PR #213）。Town13River.luau が置く
+	t13y_market = { model = 119416461765960, set = "hakata", mesh = "t13y_market", min = Vector3.new(-11.3, -4.25, 0), max = Vector3.new(11.3, 4.25, 6.22) },
+	Night_t13y_market = { model = 119416461765960, plain = true, mesh = "Night_t13y_market", min = Vector3.new(-11.31, -1.875, 4.18), max = Vector3.new(11.31, 1.875, 5.76) },
+	t13n_walk = { model = 124055644517336, set = "hakata", mesh = "t13n_walk", min = Vector3.new(-3.25, -52, 0), max = Vector3.new(2.85, 52, 5.95) },
+	Night_t13n_walk = { model = 124055644517336, plain = true, mesh = "Night_t13n_walk", min = Vector3.new(-2.98, -37.28, 5), max = Vector3.new(-2.42, 51.28, 5.45) },
 	-- 作り直した空港ターミナル（TOWN-029・PR #204、日よけの屋根を上げた版は PR #214・assets/blender/town13_airport_kit.py）。キーは terminal_b のまま（前の番号 87182768491457 は試作の place 用・105915997664531 は #204 の版）
 	terminal_b = { model = 105106713052925, set = "tower", mesh = "t13_terminal", min = Vector3.new(-21.593, -2.692, 0), max = Vector3.new(21.593, 24.286, 8.791) },
 	Night_terminal_b = { model = 105106713052925, plain = true, mesh = "Night_t13_terminal", min = Vector3.new(-21.154, -0.027, 0.22), max = Vector3.new(21.154, 16.511, 7.473) },
@@ -152,13 +169,25 @@ local MODULES = {
 -- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = 上の SETS の名前（画像の組）か、
 -- "plain"（画像なし。季節の葉は WorldClockService が色をかける）。どのメッシュも、遠くで自動に粗くする
 local AREAS = {
-	Town13Dazaifu = { model = 116368621755183, look = "dazaifu" },
-	Town13DazaifuLandmark = { model = 131541008741576, look = "dazaifu" },
-	Town13DazaifuSeason = { model = 112321697008749, look = "plain" },
+	-- 宝満山を標高から作り直した形（TOWN-030・PR #206）。前の番号は 116368621755183・112321697008749
+	Town13Dazaifu = { model = 92628362484447, look = "dazaifu" },
+	-- 太宰府天満宮の作り直し（TOWN-036・PR #209・t13d_tenmangu.fbx）。前の番号は 131541008741576
+	Town13DazaifuLandmark = { model = 102681911070880, look = "dazaifu" },
+	Town13DazaifuSeason = { model = 94692371707728, look = "plain" },
 	Town13DazaifuBreakables = { model = 111983717551699, look = "dazaifu" },
 	Town13Ohori = { model = 84679921884535, look = "station" },
 	Town13OhoriSeason = { model = 124700540772449, look = "plain" },
 	Town13OhoriBreakables = { model = 114192730499855, look = "lite" },
+	-- 竈門神社の下宮と上宮（TOWN-031・PR #207）。Town13Kamado.luau が置く
+	Town13KamadoGegu = { model = 72714601842714, look = "dazaifu" },
+	Town13KamadoJogu = { model = 134051385427577, look = "dazaifu" },
+	Town13KamadoSeason = { model = 140079696502010, look = "plain" },
+	-- 春日神社（TOWN-036・PR #209）。Town13Kasuga.luau が置く
+	Town13Kasuga = { model = 78229263398203, look = "dazaifu" },
+	-- 城跡・美術館・友泉亭・地下街の入口（TOWN-034・PR #210）。Town13Tenjin.luau が置く
+	Town13Tenjin = { model = 99391492985747, look = "hakata" },
+	Town13TenjinGreen = { model = 109217560960963, look = "station" },
+	Town13TenjinSeason = { model = 122563247442607, look = "plain" },
 }
 
 local folder = Instance.new("Folder")
