@@ -53,7 +53,11 @@ function TownScenery.build(K, parent, water)
 
 	-- 2. 浜の白い波の帯（砂の坂と水面が交わるあたり）
 	local F = SC.FOAM
-	count(plate(K, parent, "BeachFoam", F.x0, F.x1, top + 0.03, top + 0.08, F.z0, F.z1, color(F.color), F.trans))
+	local fx, fz = 0, 0
+	if Town13Play.enabled() then -- TOWN-039: 新しい街では、浜といっしょに Town13Play.BEACH_MOVE だけずらす
+		fx, fz = Town13Play.BEACH_MOVE.x, Town13Play.BEACH_MOVE.z
+	end
+	count(plate(K, parent, "BeachFoam", F.x0 + fx, F.x1 + fx, top + 0.03, top + 0.08, F.z0 + fz, F.z1 + fz, color(F.color), F.trans))
 
 	-- 3. 広場の床の道しるべの帯（だんだん短くなる 3 つの板＝向きが分かる）
 	for _, g in ipairs(SC.GUIDES) do

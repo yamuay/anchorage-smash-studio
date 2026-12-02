@@ -315,6 +315,10 @@ _m = re.search(r"ohori\s*=\s*\{\s*x\s*=\s*(-?[\d.]+)\s*,\s*z\s*=\s*(-?[\d.]+)\s*
 assert _m and float(_m.group(1)) == DX and float(_m.group(2)) == DZ, "Town13Layout.MOVE.ohori とずれの数がちがう"
 _w = re.search(r"\n\s*ohori\s*=\s*\{\s*x0\s*=\s*([-\d.]+),\s*x1\s*=\s*([-\d.]+),\s*z0\s*=\s*([-\d.]+),\s*z1\s*=\s*([-\d.]+)\s*\}", _layout)
 PX0, PX1, PZ0, PZ1 = (float(v) for v in _w.groups())  # 池の水の穴（TOWN-019 の WATER.ohori）
+# TOWN-039: Luau は池ごと REALMAP.ohori だけずらして置く（FBX はずらす前の場所で作る）。水の穴もずらす前にもどしてくらべる
+_r = re.search(r"REALMAP = \{\s*ohori = \{ x = (-?[\d.]+), z = (-?[\d.]+) \}", _layout)
+RX, RZ = (float(_r.group(1)), float(_r.group(2))) if _r else (0.0, 0.0)
+PX0, PX1, PZ0, PZ1 = PX0 - RX, PX1 - RX, PZ0 - RZ, PZ1 - RZ
 assert (PX0, PX1, PZ0, PZ1) == (198.0, 270.0, 75.0, 131.0), "池の水の穴の場所が変わった"
 
 _lua = open(os.path.join(REPO, "src", "server", "Town13Ohori.luau"), encoding="utf-8").read()

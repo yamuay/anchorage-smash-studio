@@ -4,7 +4,9 @@
 -- 足した物（新しい遊びはない。見た目と、歩ける所と、こわせる建物だけ）:
 --   ジョギングのコース（散歩道の外がわの赤茶の帯・白い線・スタートの線・きょりの柱）・ボートの家（ohboat）・池のまわりの家 16 けん（oh01〜oh16）。
 --   こわせる建物の見た目は Brk_<id>、当たりの箱は Town13_<id>、どちらも属性 TownId = id。メッシュがあるときだけ、作るあいだ K.meshMode を true にする（太宰府と同じ）。
--- 池の水と底は TOWN-019（Town13Layout.WATER.ohori = x 198〜270・z 75〜131）。浜・お城・博物館・ドーム・浮見堂の大きな部品（ukimido_b）は、ほかの ID。
+-- TOWN-039: 池ごと Town13Layout.REALMAP.ohori（x −97）だけ扉の側へ動かす（ジムからの距離が百道より近い）。この中の数字（HOUSES・BOATHOUSE・pond() の数）と
+--   FBX は前の場所のまま。作るあいだ K.w を REALMAP だけずらし、メッシュも同じだけずらして置く（FBX は作り直さない）。
+-- 池の水と底は TOWN-019（Town13Layout.WATER.ohori = x 101〜173・z 75〜131。TOWN-039 の前は x 198〜270）。浜・お城・博物館・ドーム・浮見堂の大きな部品（ukimido_b）は、ほかの ID。
 -- 呼ぶのは TOWN-019 の組み立て（Town13.luau）で、Town13Layout.ENABLED が true のときだけ。false のときは何も作らない＝今の街のまま。
 -- 見た目: ReplicatedStorage.Assets.Town13 に Town13Ohori・Town13OhoriSeason・Town13OhoriBreakables の 3 つの Model
 --   （assets/blender/town13_ohori_kit.py の FBX。基準点 = 街の基準点）がそろっていれば置いて、ここの部品は当たりだけにする。
@@ -25,6 +27,9 @@ local Town13Ohori = {}
 
 local MOVE = Town13Layout.MOVE.ohori
 Town13Ohori.MOVE = MOVE
+-- TOWN-039: 置くときのずれ（下の表と FBX の数字に足す）
+local SHIFT = Town13Layout.REALMAP.ohori
+Town13Ohori.SHIFT = SHIFT
 Town13Ohori.MESHES = { "Town13Ohori", "Town13OhoriSeason", "Town13OhoriBreakables" }
 -- v2 のしるし（TOWN-027）: Town13Ohori の Model の中にこの名前の部品があれば v2（桟橋もメッシュ）。build のたびに _v2 に入れる
 local V2_MARK = "Town13_Ohori_V2_Main"
@@ -34,7 +39,7 @@ local RED = rgb(214, 62, 52)
 local WALLS = { rgb(244, 226, 196), rgb(214, 228, 240), rgb(248, 214, 200), rgb(222, 236, 214), rgb(236, 222, 240), rgb(250, 240, 214), rgb(204, 220, 226) }
 local ROOFS = { rgb(120, 130, 146), rgb(190, 96, 84), rgb(96, 140, 120), rgb(150, 150, 156), rgb(84, 110, 160) }
 
--- 池のまわりの家（新しい街の座標）。{ id, x, z, はば, おく, 高さ, 壁の色の番号, 屋根の色の番号 }。
+-- 池のまわりの家（FBX を作ったときの座標。置くときは SHIFT だけずれる）。{ id, x, z, はば, おく, 高さ, 壁の色の番号, 屋根の色の番号 }。
 -- town13_ohori_kit.py がこの表を読んで同じ形を作る（ちがうと止まる）。家と家の間は 3.5 以上あけてある（通れる）
 Town13Ohori.HOUSES = {
 	{ "oh01", 198, 61.5, 5.6, 5.8, 4.2, 1, 2 },
@@ -54,22 +59,22 @@ Town13Ohori.HOUSES = {
 	{ "oh15", 266, 143.5, 6.0, 5.6, 4.4, 1, 5 },
 	{ "oh16", 275.5, 143.5, 5.4, 5.8, 3.6, 3, 2 },
 }
--- ボートの家（新しい街の座標・桟橋の前の岸）。h = 屋根の下のはしまでの高さの目安（当たりの箱の高さ）
+-- ボートの家（FBX を作ったときの座標・桟橋の前の岸。置くときは SHIFT だけずれる）。h = 屋根の下のはしまでの高さの目安（当たりの箱の高さ）
 Town13Ohori.BOATHOUSE = { x0 = 247, x1 = 257, z0 = 138.5, z1 = 143.5, h = 3.6 }
 Town13Ohori.BREAKABLES = { { id = "ohboat", label = "ボートの家" } }
 for _, h in ipairs(Town13Ohori.HOUSES) do
 	table.insert(Town13Ohori.BREAKABLES, { id = h[1], label = "家" })
 end
 -- 浮見堂の大きな部品（ukimido_b）を池に移すときの案: 島 1（いちばん北の島）のまん中・水の面。今は TOWN-019 の Town13Town.json の場所のまま
-Town13Ohori.UKIMIDO_SPOT = { x = 132 + MOVE.x, z = 86 + MOVE.z }
+Town13Ohori.UKIMIDO_SPOT = { x = 132 + MOVE.x + SHIFT.x, z = 86 + MOVE.z + SHIFT.z }
 
--- くり返し部品（TOWN-019 の TownProps が置く）の新しい場所。TownPropsLayout.json の ohori（柳 12・手こぎのボート 5）を MOVE だけ動かした写し
+-- くり返し部品（TOWN-019 の TownProps が置く）の新しい場所。TownPropsLayout.json の ohori（柳 12・手こぎのボート 5）を MOVE と SHIFT だけ動かした写し
 function Town13Ohori.props(): { any }
 	local rows = {}
 	for _, row in ipairs(PropsLayout.ohori or {}) do
 		local r = table.clone(row)
-		r[2] = row[2] + MOVE.x
-		r[3] = row[3] + MOVE.z
+		r[2] = row[2] + MOVE.x + SHIFT.x
+		r[3] = row[3] + MOVE.z + SHIFT.z
 		table.insert(rows, r)
 	end
 	return rows
@@ -88,7 +93,7 @@ local function placeVisual(K, parent: Instance, templates)
 	-- TownSmashService（Visual.Breakables の Brk_*）は、そこだけを探す（Codex PR #176 P2）。区画のフォルダの中には置かない
 	local town = parent.Parent or parent
 	local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
-	local origin = CFrame.new(K.w(0, 0, 0))
+	local origin = CFrame.new(K.w(SHIFT.x, 0, SHIFT.z)) -- TOWN-039: FBX は前の場所で作ってあるので、SHIFT だけずらして置く
 	for _, t in ipairs(templates) do
 		local dest = visual
 		if string.find(t.Name, "Breakables$") then
@@ -186,7 +191,7 @@ local function pond(K, parent)
 	end
 end
 
--- 新しい街の座標で置く物（看板・ボートの家・家）
+-- FBX を作ったときの新しい街の座標で置く物（看板・ボートの家・家）。K.w が SHIFT だけずらす
 local function around(K, parent, text)
 	-- 看板（今の街では池の外の (86, 68)。新しい区画の中に入るように、散歩道の角の手前へ。柱は当たりなし）
 	K.signPost(parent, "Sign_Ohori", 198, 67.6, 11, 1.8, 5.5, text.ohori) -- はば・高さは今と同じ（x 192.5〜203.5）
@@ -211,10 +216,12 @@ function Town13Ohori.build(K: any, parent: Folder): number
 	K.meshMode = templates ~= nil
 	local ok, err = pcall(function()
 		K.w = function(x: number, y: number, z: number): Vector3
-			return w0(x + MOVE.x, y, z + MOVE.z)
+			return w0(x + MOVE.x + SHIFT.x, y, z + MOVE.z + SHIFT.z)
 		end
 		pond(K, K.folder(parent, "Pond"))
-		K.w = w0
+		K.w = function(x: number, y: number, z: number): Vector3
+			return w0(x + SHIFT.x, y, z + SHIFT.z)
+		end
 		around(K, K.folder(parent, "Around"), text)
 	end)
 	K.w, K.meshMode = w0, mesh0
