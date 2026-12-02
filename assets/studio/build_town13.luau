@@ -9,6 +9,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SETS = {
+	dazaifu = { color = "rbxassetid://131191717966397", normal = "rbxassetid://76237267956810", roughness = "rbxassetid://96113239982854", metalness = "rbxassetid://94998318777680" },
 	dome = { color = "rbxassetid://123328939258697", normal = "rbxassetid://111570219298333", roughness = "rbxassetid://82838319159248", metalness = "rbxassetid://98037602371370" },
 	hakata = { color = "rbxassetid://111577978522513", normal = "rbxassetid://86635767728492", roughness = "rbxassetid://113414879640455", metalness = "rbxassetid://104169210404711" },
 	lite = { color = "rbxassetid://127969527026403", normal = "rbxassetid://94271109045678", roughness = "rbxassetid://101444965874892", metalness = "rbxassetid://105795080490186" },
@@ -53,14 +54,25 @@ local MODULES = {
 	house_e = { model = 138244214501355, set = "lite", min = Vector3.new(-1.209, -1.676, 0), max = Vector3.new(1.209, 1.566, 3.681) },
 	-- 博多の町（TOWN-021・assets/blender/town13_hakata_kit.py）。mesh = FBX の中のメッシュの名前（町家は 2 つ入っている）。
 	-- plain = 画像を付けない（夜の窓。色と光は WorldClockService が付ける）
-	t13h_shrine = { model = 88049401935097, set = "hakata", mesh = "t13h_shrine", min = Vector3.new(-6.5, -8.33, 0), max = Vector3.new(6.5, 8.9, 8.639) },
-	t13h_torii_big = { model = 102844094583668, set = "hakata", mesh = "t13h_torii_big", min = Vector3.new(-6.756, -0.412, 0), max = Vector3.new(6.756, 0.412, 7.81) },
-	t13h_torii_gate = { model = 123637260506568, set = "hakata", mesh = "t13h_torii_gate", min = Vector3.new(-4.328, -0.377, 0), max = Vector3.new(4.328, 0.377, 7.14) },
-	t13h_arcade = { model = 135131205904539, set = "hakata", mesh = "t13h_arcade", min = Vector3.new(-14.8, -7.5, 0), max = Vector3.new(14.8, 7.5, 7.1) },
-	t13h_machiya_a = { model = 94257927007050, set = "hakata", mesh = "t13h_machiya_a", min = Vector3.new(-4.4, -4.75, 0), max = Vector3.new(4.4, 4.4, 5.6) },
-	t13h_machiya_b = { model = 125733395020932, set = "hakata", mesh = "t13h_machiya_b", min = Vector3.new(-4.4, -4.75, 0), max = Vector3.new(4.4, 4.4, 6.4) },
-	Night_t13h_machiya_a = { model = 94257927007050, plain = true, mesh = "Night_t13h_machiya_a", min = Vector3.new(-1.6, -4.07, 2.5), max = Vector3.new(1.6, -4, 3.3) },
-	Night_t13h_machiya_b = { model = 125733395020932, plain = true, mesh = "Night_t13h_machiya_b", min = Vector3.new(-1.6, -4.07, 3.3), max = Vector3.new(1.6, -4, 4.1) },
+	t13h_shrine = { model = 106886302276543, set = "hakata", mesh = "t13h_shrine", min = Vector3.new(-6.4, -8.33, 0), max = Vector3.new(6.4, 8.8, 7.771) },
+	t13h_torii_big = { model = 105293427385730, set = "hakata", mesh = "t13h_torii_big", min = Vector3.new(-7.143, -0.537, 0), max = Vector3.new(7.143, 0.537, 7.978) },
+	t13h_torii_gate = { model = 88144899803199, set = "hakata", mesh = "t13h_torii_gate", min = Vector3.new(-4.599, -0.491, 0), max = Vector3.new(4.599, 0.491, 7.282) },
+	t13h_arcade = { model = 86431345212875, set = "hakata", mesh = "t13h_arcade", min = Vector3.new(-14.8, -7.56, 0), max = Vector3.new(14.8, 7.56, 7.45) },
+	t13h_machiya_a = { model = 105590234839266, set = "hakata", mesh = "t13h_machiya_a", min = Vector3.new(-4.4, -4.8, 0), max = Vector3.new(4.4, 4.45, 5.8) },
+	t13h_machiya_b = { model = 80839101782833, set = "hakata", mesh = "t13h_machiya_b", min = Vector3.new(-4.4, -4.8, 0), max = Vector3.new(4.4, 4.45, 6.6) },
+	Night_t13h_machiya_a = { model = 105590234839266, plain = true, mesh = "Night_t13h_machiya_a", min = Vector3.new(-3, -3.99, 2.55), max = Vector3.new(3, -3.975, 3.15) },
+	Night_t13h_machiya_b = { model = 80839101782833, plain = true, mesh = "Night_t13h_machiya_b", min = Vector3.new(-3, -3.99, 3.35), max = Vector3.new(3, -3.975, 3.95) },
+	-- TOWN-028 の新しい部品（石の灯ろう・屋台・飾り山・走る舁き山）。t13h_kakiyama_Paint の色はコードが付ける
+	t13h_toro = { model = 86795391844141, set = "hakata", mesh = "t13h_toro", min = Vector3.new(-0.55, -0.55, 0), max = Vector3.new(0.55, 0.55, 2.68) },
+	t13h_yatai_a = { model = 107632907377635, set = "hakata", mesh = "t13h_yatai_a", min = Vector3.new(-2.3, -1.658, 0), max = Vector3.new(2.52, 1.15, 4.97) },
+	Night_t13h_yatai_a = { model = 107632907377635, plain = true, mesh = "Night_t13h_yatai_a", min = Vector3.new(-1.85, -1.544, 2.05), max = Vector3.new(2.54, 0.54, 3.66) },
+	t13h_yatai_b = { model = 133402012437760, set = "hakata", mesh = "t13h_yatai_b", min = Vector3.new(-2.3, -1.658, 0), max = Vector3.new(2.52, 1.15, 4.97) },
+	Night_t13h_yatai_b = { model = 133402012437760, plain = true, mesh = "Night_t13h_yatai_b", min = Vector3.new(-1.85, -1.544, 2.05), max = Vector3.new(2.54, 0.54, 3.66) },
+	t13h_kazariyama = { model = 102542483002739, set = "hakata", mesh = "t13h_kazariyama", min = Vector3.new(-2.64, -2.68, 0), max = Vector3.new(2.575, 2.68, 14.15) },
+	t13h_kakiyama = { model = 79226254474604, set = "hakata", mesh = "t13h_kakiyama", min = Vector3.new(-1.07, -1.9, 1.14), max = Vector3.new(1.07, 1.9, 4.621) },
+	t13h_kakiyama_Paint = { model = 79226254474604, bare = true, mesh = "t13h_kakiyama_Paint", min = Vector3.new(-0.6, -0.33, 1.55), max = Vector3.new(0.6, 0.43, 1.85) },
+	-- 軽い玉（TOWN-028・PR #199・80 三角形）。走る舁き山の頭などとクリスマスの Tree_Bulb が、あれば Ball の Part の代わりに使う。色と大きさはコードが付ける
+	t13_ball = { model = 71870668332004, bare = true, mesh = "t13_ball", min = Vector3.new(-0.5, -0.5, -0.5), max = Vector3.new(0.5, 0.5, 0.5) },
 	-- 間のビルの夜の窓（TOWN-023・docs/proposals/town13_night）。1 つの FBX に 10 個。lite_* と同じ基準点
 	Night_lite_a = { model = 117395710616374, plain = true, mesh = "Night_lite_a", min = Vector3.new(-2.721, -3.601, 0.173), max = Vector3.new(2.721, 3.601, 3.816) },
 	Night_lite_b = { model = 117395710616374, plain = true, mesh = "Night_lite_b", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 5.684) },
@@ -105,21 +117,28 @@ local MODULES = {
 	veh_plane = { model = 126162952897164, set = "vehicle", mesh = "veh_plane", min = Vector3.new(-9.071, -10, -1.7), max = Vector3.new(9.071, 10, 1.209) },
 	veh_plane_Paint = { model = 126162952897164, bare = true, mesh = "veh_plane_Paint", min = Vector3.new(-0.14, 6, 0.9), max = Vector3.new(0.14, 9.95, 4.6) },
 	veh_plane_Window = { model = 126162952897164, bare = true, mesh = "veh_plane_Window", min = Vector3.new(-1.025, -9.02, 0.269), max = Vector3.new(1.025, 5.6, 0.98) },
+	-- 百道の浜（TOWN-027・assets/blender/town13_beach_kit.py）。Town13Play.BEACH_MESHES が使う（t13b_torii と t13b_stand は、まだ使っていない）
+	t13b_seahouse = { model = 78542015299998, set = "station", min = Vector3.new(-3.8, -2.4, 0.45), max = Vector3.new(3.8, 3.36, 6.7) },
+	t13b_deck = { model = 102234072625461, set = "station", min = Vector3.new(-8.049, -5.849, -2.2), max = Vector3.new(8.049, 5.8, 1.42) },
+	t13b_boardwalk = { model = 136012830330500, set = "station", min = Vector3.new(-52, -1.3, -0.1), max = Vector3.new(52, 1.3, 0.12) },
+	t13b_lounger = { model = 114792618046507, set = "station", min = Vector3.new(-0.75, -1.299, 0.07), max = Vector3.new(2.25, 1.299, 2.85) },
+	t13b_palm_55 = { model = 107760139220027, set = "station", min = Vector3.new(-2.4, -2.198, -0.05), max = Vector3.new(3, 2.478, 6.3) },
+	t13b_palm_61 = { model = 120603889339816, set = "station", min = Vector3.new(-2.4, -2.198, -0.05), max = Vector3.new(3, 2.478, 6.9) },
+	t13b_palm_67 = { model = 118822096741618, set = "station", min = Vector3.new(-2.4, -2.198, -0.05), max = Vector3.new(3, 2.478, 7.5) },
+	t13b_torii = { model = 97781451283759, set = "station", min = Vector3.new(-0.438, -3.55, 0), max = Vector3.new(0.438, 3.55, 6.86) },
+	t13b_stand = { model = 129312650266396, set = "station", min = Vector3.new(-1.8, -1.712, 0), max = Vector3.new(1.8, 1.712, 0.26) },
 }
 
--- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = "atlas"（頂点カラー × 質感の画像）・
--- "baked"（目立つ物の焼いた画像）・"plain"（画像なし。季節の葉は WorldClockService が色をかける）。どのメッシュも、遠くで自動に粗くする
--- 画像は assets/studio/build_fukuoka_town.luau と同じ番号にそろえる
-local ATLAS_ID = "rbxassetid://95426242852773"
-local BAKED = { "rbxassetid://80126162381558", "rbxassetid://139656413772622", "rbxassetid://92740794798803" } -- 色・でこぼこ・つや
+-- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = 上の SETS の名前（画像の組）か、
+-- "plain"（画像なし。季節の葉は WorldClockService が色をかける）。どのメッシュも、遠くで自動に粗くする
 local AREAS = {
-	Town13Dazaifu = { model = 87624431971225, look = "atlas" },
-	Town13DazaifuLandmark = { model = 136563088370459, look = "baked" },
-	Town13DazaifuSeason = { model = 93052795945499, look = "plain" },
-	Town13DazaifuBreakables = { model = 85033792650654, look = "atlas" },
-	Town13Ohori = { model = 111873790352920, look = "atlas" },
-	Town13OhoriSeason = { model = 106675482733643, look = "plain" },
-	Town13OhoriBreakables = { model = 72168900569151, look = "atlas" },
+	Town13Dazaifu = { model = 116368621755183, look = "dazaifu" },
+	Town13DazaifuLandmark = { model = 131541008741576, look = "dazaifu" },
+	Town13DazaifuSeason = { model = 112321697008749, look = "plain" },
+	Town13DazaifuBreakables = { model = 111983717551699, look = "dazaifu" },
+	Town13Ohori = { model = 84679921884535, look = "station" },
+	Town13OhoriSeason = { model = 124700540772449, look = "plain" },
+	Town13OhoriBreakables = { model = 114192730499855, look = "lite" },
 }
 
 local folder = Instance.new("Folder")
@@ -203,12 +222,15 @@ for name, info in AREAS do
 			p.Reflectance = if glass then 0.18 else 0
 			p.CastShadow = not glass
 			if p:IsA("MeshPart") then
-				p.TextureID = if info.look == "atlas" then ATLAS_ID else ""
+				p.TextureID = ""
 				p.CollisionFidelity = Enum.CollisionFidelity.Box
-				p.RenderFidelity = Enum.RenderFidelity.Automatic -- 大きなメッシュも、遠くで自動に粗くする（2026-12-01 Studio で確認: 最大 243,141 → 205,800 三角形）
-				if info.look == "baked" then
+				p.RenderFidelity = Enum.RenderFidelity.Automatic -- 大きなメッシュも、遠くで自動に粗くする（減る数は、まだ確かめられていない）
+				local maps = SETS[info.look]
+				assert(maps or info.look == "plain", name .. ": 画像の組が無い（" .. info.look .. "）")
+				if maps then
+					p.Material = Enum.Material.SmoothPlastic
 					local sa = Instance.new("SurfaceAppearance")
-					sa.ColorMap, sa.NormalMap, sa.RoughnessMap = BAKED[1], BAKED[2], BAKED[3]
+					sa.ColorMap, sa.NormalMap, sa.RoughnessMap, sa.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness
 					sa.Parent = p
 				end
 			end
