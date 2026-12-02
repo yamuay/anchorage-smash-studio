@@ -76,19 +76,21 @@ local function showPage()
 end
 
 -- 置き方（オーナー 2026-12-02 18:55「パネルが大きくて画面移動しにくい。下に添えるように」）:
---   画面の下のまん中に、低い帯で出す。スマホの横向きは、移動のスティック（左下）と技・ジャンプのボタン（右下）の間
---   （コーチのひとこと LoreLine の試合中の場所と同じ）。たての画面は、ボタンの上。
+--   画面の下のまん中に、低い帯で出す。ただし、いちばん下のまん中は「モンコンを着ける」ボタン（SmashHud・下から 14〜84）の場所なので、
+--   その上（下から ABOVE_HUD）に出す（Studio のスマホ表示で、ボタンが板の下にかくれたため。PR #224 の確認）。
+--   スマホの横向きは、移動のスティック（左下）と技・ジャンプのボタン（右下）の間の横はばにする。
 --   板そのものはタッチを止めない（Active = false）ので、板の上からでもカメラを回せる。止めるのは「つぎへ」「とじる」だけ。
+local ABOVE_HUD = 92
 local function place()
 	local phone, wide = UI.phone()
 	if phone and wide then
-		frame.Position = UDim2.new(0.5, -62, 1, -8)
-		frame.Size = UDim2.new(1, -370, 0, 66)
+		frame.Position = UDim2.new(0.5, -62, 1, -ABOVE_HUD)
+		frame.Size = UDim2.new(1, -370, 0, 70)
 	elseif phone then
 		frame.Position = UDim2.new(0.5, 0, 1, -170)
 		frame.Size = UDim2.new(1, -24, 0, 70)
 	else
-		frame.Position = UDim2.new(0.5, 0, 1, -14)
+		frame.Position = UDim2.new(0.5, 0, 1, -ABOVE_HUD)
 		frame.Size = UDim2.new(0.5, 0, 0, 72)
 	end
 end
