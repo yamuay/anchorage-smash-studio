@@ -1,5 +1,8 @@
 """TOWN-026: 1/13 の新しい街の「太宰府・宝満山」を、作り直した 16 か所（博多駅・ドームなど）と同じ作り方で、実物らしく作り直す。
 
+TOWN-030（2026-12-02）: 宝満山の山そのものを、9 段の段々から、標高データどおりの続いた山はだに作り直した
+（表 = src/shared/HomanShape13.json と assets/blender/homan13_fine.json・作り方 = assets/blender/dem_homan13.py・当たりも Luau で作り直し）。
+
 TOWN-020 の版（今の街の build_fukuoka_town.py を読みこんで動かしただけ・頂点カラー＋町の画像）を置きかえる。
 今度は、このスクリプトだけで形と画像を作る（今の街のスクリプトは読まない）。新しい画像の組は 1 つ: dazaifu（1024 の 4 枚）。
 
@@ -51,7 +54,7 @@ _layout = open(os.path.join(REPO, "src", "shared", "Town13Layout.luau"), encodin
 _m = re.search(r"dazaifu\s*=\s*\{\s*x\s*=\s*(-?[\d.]+)\s*,\s*z\s*=\s*(-?[\d.]+)\s*\}", _layout)
 assert _m and float(_m.group(1)) == DX and float(_m.group(2)) == DZ, "Town13Layout.MOVE.dazaifu とずれの数がちがう"
 FAR_EXTRA = 42.0 - DZ  # 遠くの山なみだけ、奥の壁のずれ（250 → 292）に合わせてさらに動かす（Luau の FAR_EXTRA と同じ）
-HS = json.load(open(os.path.join(REPO, "src", "shared", "HomanShape.json"), encoding="utf-8"))  # 読むだけ
+HS = json.load(open(os.path.join(REPO, "src", "shared", "HomanShape13.json"), encoding="utf-8"))  # 読むだけ（TOWN-030 宝満山の山はだの表）
 PROPS = json.load(open(os.path.join(REPO, "src", "shared", "TownPropsLayout.json"), encoding="utf-8"))  # 読むだけ（参道の店の場所）
 
 for ob in list(bpy.data.objects):  # pip の bpy の、はじめの箱などを消す
@@ -566,9 +569,10 @@ def build_landmark(m):
     corridor(m, 27.5, 39, 193.2, 194.8, "x")
 
 
-# =============================== 宝満山（Town13Dazaifu の中・当たりは HomanShape.json の段） ===============================
-CX, CZ, STEP, DIRS, TIERS = HS["cx"], HS["cz"], HS["step"], HS["dirs"], HS["tiers"]
-BULGE = 0.85  # 岩はだが、当たりのかべより外へ出る最大の長さ（体がめりこんで見えにくいように 1 より小さく。TOWN-009 と同じ）
+# =============================== 宝満山（TOWN-030: 標高どおりの続いた山はだ・当たりは HomanShape13.json の三角形） ===============================
+CX, CZ, TOP = HS["cx"], HS["cz"], HS["top"]
+SH = HS["shimogu"]
+FINE = json.load(open(os.path.join(HERE, "homan13_fine.json"), encoding="utf-8"))  # 見た目の細かい高さ（当たりの面から -0.35〜+0.6）
 
 
 def polar(r, deg):
@@ -576,69 +580,77 @@ def polar(r, deg):
     return CX + r * math.cos(a), CZ + r * math.sin(a)
 
 
-def r_at(k, deg):
-    """段 k（0 から）の、角度 deg の半径（多角形の辺の上。Luau の rAt と同じ）"""
-    row = TIERS[k]
-    t = (deg % 360) / (360.0 / DIRS)
-    i = int(t) % DIRS
-    a0, a1 = math.radians(360.0 * i / DIRS), math.radians(360.0 * (i + 1) / DIRS)
-    r0, r1 = row[i], row[(i + 1) % DIRS]
-    p0 = (r0 * math.cos(a0), r0 * math.sin(a0))
-    ex, ez = r1 * math.cos(a1) - p0[0], r1 * math.sin(a1) - p0[1]
-    d = (math.cos(math.radians(deg)), math.sin(math.radians(deg)))
-    den = d[0] * ez - d[1] * ex
-    if abs(den) < 1e-9:
-        return (r0 + r1) / 2
-    return (p0[0] * ez - p0[1] * ex) / den
+def _homan_tris():
+    P, n = HS["points"], HS["dirs"]
+    out = []
+    for j in range(len(P) - 1):
+        for i in range(n):
+            i1 = (i + 1) % n
+            a, b, c, d = P[j][i], P[j][i1], P[j + 1][i1], P[j + 1][i]
+            out += [(a, b, c), (a, c, d)]
+    return out
+
+
+HOMAN_TRIS = _homan_tris()
+
+
+def surf_h(x, z):
+    """(x, z)（今の街の座標）の当たりの面の高さ（Luau の三角形と同じ。山の外なら 0）"""
+    if math.hypot(x - CX, z - CZ) <= HS["summit_r"]:
+        return TOP
+    for (a, b, c) in HOMAN_TRIS:
+        den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(den) < 1e-12:
+            continue
+        u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (z - c[1])) / den
+        v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (z - c[1])) / den
+        w = 1 - u - v
+        if u >= -1e-6 and v >= -1e-6 and w >= -1e-6:
+            return u * a[2] + v * b[2] + w * c[2]
+    return TOP if math.hypot(x - CX, z - CZ) < HS["summit_r"] + 0.5 else 0.0
 
 
 def build_homan(m):
-    """山は 1 つのつながった形: 段 k の岩はだ → 段 k の上の草 → 段 k+1 の岩はだ …… → てっぺんの平ら。下は 1 枚の底でとじる。
-    岩はだの上のふちは当たりのかべと同じ所、足もとほど外へ出る（最大 BULGE）。段の上の面は当たりの板の上の面と同じ高さ"""
+    """山はだ = 細かい格子（72 方向 × 25 輪）の 1 つの閉じた形。上の面 → ふちのすそ → 下の底。
+    面の絵: ふつうは森（宝満山は山頂の岩のほかは森）、すその低い所は草、急な所とてっぺんのまわりは花こう岩の岩はだ"""
     m.new_solid()
-    nT = len(TIERS)
-    rows_all = []  # 段ごとに、まわりの点の列（下から上への 4 段の点）
-    for k in range(nT):
-        cols = 3 if k < 3 else 2
-        y0, y1 = k * STEP, (k + 1) * STEP
-        pts_on = []
-        for i in range(DIRS):
-            a0, a1 = math.radians(360.0 * i / DIRS), math.radians(360.0 * (i + 1) / DIRS)
-            p0 = (CX + TIERS[k][i] * math.cos(a0), CZ + TIERS[k][i] * math.sin(a0))
-            p1 = (CX + TIERS[k][(i + 1) % DIRS] * math.cos(a1), CZ + TIERS[k][(i + 1) % DIRS] * math.sin(a1))
-            for c in range(cols):
-                pts_on.append((i, p0[0] + (p1[0] - p0[0]) * c / cols, p0[1] + (p1[1] - p0[1]) * c / cols))
-        col_rows = []
-        for j, (i, px, pz) in enumerate(pts_on):
-            rr = random.Random(9000 + k * 500 + j)
-            dx, dz = px - CX, pz - CZ
-            dl = math.hypot(dx, dz)
-            dx, dz = dx / dl, dz / dl
-            foot = rr.uniform(0.45, BULGE)
-            levels = ((y0, foot), (y0 + rr.uniform(1.0, 2.2), foot * rr.uniform(0.55, 0.95)), (y1 - rr.uniform(0.6, 1.5), rr.uniform(0.05, 0.25)), (y1, 0.0))
-            col_rows.append((i, [(px + dx * o, Y(pz + dz * o), y) for (y, o) in levels]))
-        rows_all.append(col_rows)
-    # 岩はだ（v は高さに合わせる＝絵の上のふちの草が、段の上のふちに来る）
-    for k, col_rows in enumerate(rows_all):
-        y0 = k * STEP
-        n = len(col_rows)
-        for j in range(n):
-            a, b = col_rows[j][1], col_rows[(j + 1) % n][1]
-            for q in range(3):
-                va, vb = (a[q][2] - y0) / STEP, (a[q + 1][2] - y0) / STEP
-                m.poly([a[q], b[q], b[q + 1], a[q + 1]], "rock", [(0, va), (1, va), (1, vb), (0, vb)])
-    # 段の上の草（段 k の上のふち → 段 k+1 の足もと）。方向 i ごとの多角形
-    for k in range(nT - 1):
-        outer, inner = rows_all[k], rows_all[k + 1]
-        for i in range(DIRS):
-            o = [r[3] for (d, r) in outer if d == i] + [next(r[3] for (d, r) in outer if d == (i + 1) % DIRS)]
-            inn = [r[0] for (d, r) in inner if d == i] + [next(r[0] for (d, r) in inner if d == (i + 1) % DIRS)]
-            pts = o + list(reversed(inn))
-            m.poly([(p[0], p[1], (k + 1) * STEP) for p in pts], "grass")
-    # てっぺんの平ら（岩の色に近い草）と、下の底
-    m.poly([r[3] for (d, r) in rows_all[-1]], "grass")
-    m.poly([r[0] for (d, r) in reversed(rows_all[0])], "soil")
-    return rows_all
+    F, nd, nr = FINE["fine"], FINE["dirs"], FINE["rings"]
+    V = [[(p[0], Y(p[1]), p[2]) for p in row] for row in F]
+    def blobs(x, z, seed):
+        """ゆっくり変わるもよう（-1〜1）。面ごとの乱数だと市松もようになるので、場所の関数で、まとまった形にする"""
+        return (math.sin(x * 0.21 + seed) * math.cos(z * 0.17 - seed * 1.7) + math.sin((x + z) * 0.11 + seed * 2.3) * 0.6) / 1.6
+
+    TILE_M = 6.0
+    rr_uv = random.Random(3030)
+    for k in range(nr - 1):
+        for q in range(nd):
+            q1 = (q + 1) % nd
+            quad = [V[k][q], V[k][q1], V[k + 1][q1], V[k + 1][q]]
+            hmid = sum(p[2] for p in quad) / 4
+            xm, zm = sum(p[0] for p in quad) / 4, sum(p[1] for p in quad) / 4
+            if hmid > TOP - 5.5 + 2.0 * blobs(xm, zm, 1.0) or (hmid > 24 and blobs(xm, zm, 4.0) > 0.62):
+                cell, sub = "rock", (0.0, 1.0, 0.0, 0.7)  # てっぺんのまわりと、ところどころの花こう岩（上のふちの草の帯は使わない）
+            elif hmid < 4.0 + 3.0 * blobs(xm, zm, 7.0):
+                cell, sub = "grass", FULL  # すその草
+            else:
+                cell, sub = "forest", FULL  # 山はだの森
+            # 三角形 2 つ（当たりと同じ向きの対角線）
+            # 絵は 1 マス = TILE_M studs の大きさ（小さな面に 1 マスまるごとをはると、うろこのもようになるので）。面ごとに場所をずらす
+            su = min(1.0, math.dist(quad[0], quad[1]) / TILE_M)
+            sv = min(1.0, math.dist(quad[0], quad[3]) / TILE_M)
+            ou, ov = rr_uv.random() * (1 - su), rr_uv.random() * (1 - sv)
+            uv = [(ou, ov), (ou + su, ov), (ou + su, ov + sv), (ou, ov + sv)]
+            m.poly([quad[0], quad[1], quad[2]], cell, [uv[0], uv[1], uv[2]], sub)
+            m.poly([quad[0], quad[2], quad[3]], cell, [uv[0], uv[2], uv[3]], sub)
+    # てっぺんの平ら（輪 0）
+    m.poly(list(V[0]), "rock", None, (0.0, 1.0, 0.0, 0.7))
+    # すそ（ふち → 地面の下 0.5）と底
+    rim = V[nr - 1]
+    low = [(p[0], p[1], -0.5) for p in rim]
+    for q in range(nd):
+        q1 = (q + 1) % nd
+        m.poly([rim[q1], rim[q], low[q], low[q1]], "soil", [(0, 1), (1, 1), (1, 0), (0, 0)])
+    m.poly(list(reversed(low)), "soil")
 
 
 def stairs(m, a, b, width, n, base_z):
@@ -737,92 +749,70 @@ def boulder(m, x, z, z0, r, seed, k=1.0):
 
 
 def build_homan_props(m, trunks, crowns):
-    rows_all = build_homan(m)
-    ENTRY, STAIR = HS["entry"], HS["stair"]
-    r1e = r_at(0, ENTRY)
-    ax, az = polar(r1e + 13, ENTRY)
-    bx, bz = polar(r1e - 0.4, ENTRY)
-    stairs(m, (ax, Y(az), 0.0), (bx, Y(bz), STEP), 6, 20, -0.5)  # 登り口の坂（当たり = Homan_EntryRamp）
-    start_r = r_at(1, STAIR) + 4.2
-    for k in range(1, len(TIERS)):  # てっぺんまでの石段（当たり = Homan_Stair1〜8）
-        end_r = r_at(k, STAIR) - 0.1
-        x0, z0 = polar(start_r, STAIR)
-        x1, z1 = polar(end_r, STAIR)
-        stairs(m, (x0, Y(z0), k * STEP), (x1, Y(z1), (k + 1) * STEP), 5, 20, k * STEP - 0.5)
-        sa = math.radians(STAIR)
-        for s in (-2.75, 2.75):  # 石段の両わきの木のくい
-            px, pz = x0 - s * math.sin(sa), z0 + s * math.cos(sa)
-            trunks.cyl(px, Y(pz), 0.14, 0.12, k * STEP - 0.2, k * STEP + 1.3, "wood", seg=5)
-        start_r = end_r
-    # 山道（1 段目の上・坂の上 → 鳥居 → 石段の始まり。区切った薄い板）
-    trail_start = r_at(1, STAIR) + 4.2
-    gate, turn, goal = polar(r1e - 5, ENTRY), polar(r1e - 9, ENTRY), polar(trail_start + 0.3, STAIR)
-    edge = [polar(r1e - 0.4, ENTRY), polar(r1e - 2.7, ENTRY)]
-    for i in range(9):
-        u = i / 8
-        edge.append(tuple((1 - u) ** 2 * gate[n] + 2 * u * (1 - u) * turn[n] + u * u * goal[n] for n in (0, 1)))
-    for i in range(len(edge) - 1):
-        (pa, pb) = edge[i], edge[i + 1]
-        dx, dz = pb[0] - pa[0], pb[1] - pa[1]
-        ln = math.hypot(dx, dz)
-        nx, nz = -dz / ln * 2.0, dx / ln * 2.0
-        quad = [(pa[0] - nx, Y(pa[1] - nz)), (pa[0] + nx, Y(pa[1] + nz)), (pb[0] + nx, Y(pb[1] + nz)), (pb[0] - nx, Y(pb[1] - nz))]
-        m.prism(quad, STEP - 0.05, STEP + 0.05 + 0.002 * i, "soil")
-    # 登り口の鳥居・ふもとのお社（当たり = Homan_Torii・MountainShrine）
-    tx, tz = polar(r1e - 5, ENTRY)
-    red_torii(m, tx, tz, 4.5, 4.5, STEP)
-    sx, sz = polar(HS["shrine_r"], HS["shrine"])
-    mini_shrine(m, sx, Y(sz), STEP, 6, 5, 2.6, "z", "wood")
-    lantern(m, sx - 1.5, sz - 4.4, 0.8, STEP)
-    lantern(m, sx + 2.5, sz - 4.0, 0.8, STEP)
-    # ふもとのもみじ 5 本（当たり = Luau の K.tree の幹）
-    for i, deg in enumerate((184, 190, 207, 213, 178)):
-        ri, ro = r_at(1, deg), r_at(0, deg)
-        mx, mz = polar(ri + (ro - ri) * (0.3 + ((i + 1) % 3) * 0.2), deg)
-        size = 3.4 if (i + 1) % 2 == 0 else 3.6
-        round_tree(trunks, crowns["Maple"], mx, Y(mz), STEP, size, 2.0, 60 + i)
-    # 山の木（Luau の Homan_Tree と同じ場所。緑は針葉樹、もみじは季節の色）
+    build_homan(m)
+    # 下宮の台（石がきの丸い台・上は白い砂利。当たり = Luau の Homan_ShimoguPad）
+    m.cyl(SH["x"], Y(SH["z"]), SH["r"], SH["r"], -0.5, SH["y"], "stone", "gravel", seg=20)
+    # 登り口の石段（当たり = Homan_EntryRamp）
+    e = HS["entry"]
+    stairs(m, (e["a"]["x"], Y(e["a"]["z"]), e["a"]["y"]), (e["b"]["x"], Y(e["b"]["z"]), e["b"]["y"]), 6, 16, -0.5)
+    # てっぺんまでの石段（当たり = Homan_Stair1〜）。段の高さ およそ 0.45
+    ST = HS["stair"]
+    for k in range(len(ST) - 1):
+        a, b = ST[k], ST[k + 1]
+        rise = abs(b["y"] - a["y"])
+        n = max(3, round(rise / 0.45))
+        base = min(a["y"], b["y"], surf_h(a["x"], a["z"]), surf_h(b["x"], b["z"])) - 1.2
+        stairs(m, (a["x"], Y(a["z"]), a["y"]), (b["x"], Y(b["z"]), b["y"]), HS["stair_width"], n, base)
+        if k % 2 == 0:  # 石段の両わきの木のくい
+            dx, dz = b["x"] - a["x"], b["z"] - a["z"]
+            ln = max(1e-6, math.hypot(dx, dz))
+            for s_ in (-2.75, 2.75):
+                px, pz = a["x"] - s_ * dz / ln, a["z"] + s_ * dx / ln
+                z0 = surf_h(px, pz)
+                trunks.cyl(px, Y(pz), 0.14, 0.12, z0 - 0.3, max(z0, a["y"]) + 1.3, "wood", seg=5)
+    # 登り口の鳥居（坂の下の地面・当たり = Homan_Torii）。下宮の台の上と、てっぺんのお社・岩は、竈門神社（TOWN-031）が作る
+    red_torii(m, e["a"]["x"], e["a"]["z"] + 1.5, 4.5, 4.5, 0.0)
+    # 山の木（Luau の Homan_Tree・Homan_TreeTrunk と同じ場所。緑は針葉樹、もみじは季節の色）
     for i, t in enumerate(HS["trees"]):
-        z0 = t["k"] * STEP
         if t["maple"]:
-            round_tree(trunks, crowns["Maple"], t["x"], Y(t["z"]), z0, t["s"], 2.0, 70 + i)
+            round_tree(trunks, crowns["Maple"], t["x"], Y(t["z"]), t["y"], t["s"], 2.0, 70 + i)
         else:
-            conifer(trunks, t["x"], Y(t["z"]), z0, t["s"])
-    # 段の上の岩（花こう岩の大きな岩・低くして通り道をふさがない＝当たりなしでも、ひざより低い）
+            conifer(trunks, t["x"], Y(t["z"]), t["y"], t["s"])
+
+    def clear(x, z, m_):
+        for a, b in zip(ST, ST[1:]):
+            L2 = (b["x"] - a["x"]) ** 2 + (b["z"] - a["z"]) ** 2
+            u = max(0.0, min(1.0, ((x - a["x"]) * (b["x"] - a["x"]) + (z - a["z"]) * (b["z"] - a["z"])) / L2)) if L2 else 0.0
+            if math.hypot(x - a["x"] - (b["x"] - a["x"]) * u, z - a["z"] - (b["z"] - a["z"]) * u) < m_:
+                return False
+        return math.hypot(x - SH["x"], z - SH["z"]) > SH["r"] + m_ and math.hypot(x - CX, z - CZ) > HS["summit_r"] + 1.0
+
+    # 花こう岩の大きな岩（てっぺんに近いほど多い・低くして通り道をふさがない＝当たりなしでも、ひざより低い）
     rr = random.Random(77)
-    placed = 0
-    for k in range(1, len(TIERS) - 1):
-        for q in range(2):
-            deg = rr.uniform(0, 360)
-            if abs(((deg - STAIR + 180) % 360) - 180) < 25 or abs(((deg - ENTRY + 180) % 360) - 180) < 25:
-                continue
-            ro, ri = r_at(k, deg), r_at(k + 1, deg)
-            r = ri + (ro - ri) * rr.uniform(0.45, 0.7)
-            x, z = polar(r, deg)
-            boulder(m, x, z, (k + 1) * STEP, rr.uniform(0.45, 0.7), 300 + placed)
-            placed += 1
-    # 段の上の低いやぶ（ささ・こけのかたまり。ひざより低い 0.9 まで＝当たりがなくても、ぶつかって見えない高さ）。
-    # 石段と登り口のまわりはあける。TownProps の bush（当たりなしのくり返し部品）とは別
-    for k in range(0, len(TIERS) - 1):
-        for q in range(5 if k < 4 else 3):
-            deg = rr.uniform(0, 360)
-            if abs(((deg - STAIR + 180) % 360) - 180) < 18 or abs(((deg - ENTRY + 180) % 360) - 180) < 30:
-                continue
-            ro, ri = r_at(k, deg), r_at(k + 1, deg)
-            r = ri + 1.2 + (ro - ri - 1.8) * rr.uniform(0.0, 1.0)
-            x, z = polar(r, deg)
-            s_ = rr.uniform(0.9, 1.6)
-            trunks.ell(x, Y(z), (k + 1) * STEP, s_ * 1.3, s_, rr.uniform(0.55, 0.85), "foliage", 6, 2, 0.25, 900 + k * 10 + q, flat=-0.2)
-    # てっぺん（大きな岩・小さなお社・鳥居）。岩の当たり = Summit_Rock1（直径 3.2）・Summit_Rock2（直径 2.2）
-    top = len(TIERS) * STEP
-    m.ell(CX + 3, Y(CZ + 2.5), top + 0.5, 1.75, 1.6, 1.65, "rock", 9, 4, 0.16, 1, (0.0, 1.0, 0.0, 0.7))
-    m.ell(CX + 3.9, Y(CZ + 1.4), top + 1.6, 1.0, 0.9, 0.9, "rock", 7, 3, 0.18, 4, (0.0, 1.0, 0.0, 0.7))
-    m.ell(CX - 3.4, Y(CZ + 3), top + 0.3, 1.2, 1.1, 1.2, "rock", 8, 4, 0.16, 2, (0.0, 1.0, 0.0, 0.7))
-    m.ell(CX - 4.4, Y(CZ - 2.2), top + 0.15, 0.9, 0.8, 0.7, "rock", 7, 3, 0.16, 3, (0.0, 1.0, 0.0, 0.7), flat=-0.4)
-    mini_shrine(m, CX, Y(CZ + 4.2), top, 1.8, 1.6, 1.1, "x", "verm", base=False)
-    m.box(CX - 1.4, CX + 1.4, Y(CZ + 4.2) - 1.3, Y(CZ + 4.2) + 1.3, top - 0.1, top + 0.6, "stone", "stone")
-    red_torii(m, CX, CZ - 1.6, 2.4, 2.6, top)
-    return rows_all
+    placed, tries = 0, 0
+    while placed < 26 and tries < 2000:
+        tries += 1
+        deg = rr.uniform(0, 360)
+        r = HS["summit_r"] + abs(rr.gauss(0, 12))
+        x, z = polar(r, deg)
+        h = surf_h(x, z)
+        if h < 6 or not clear(x, z, 3.5):
+            continue
+        boulder(m, x, z, h - 0.35, rr.uniform(0.45, 0.75), 300 + placed)
+        placed += 1
+    # 山はだの低いやぶ（ささ・こけのかたまり。ひざより低い 0.9 まで）
+    placed, tries = 0, 0
+    while placed < 30 and tries < 3000:
+        tries += 1
+        deg = rr.uniform(0, 360)
+        r = rr.uniform(HS["summit_r"] + 3, HS["edge"][int(deg / 15) % 24] - 1.5)
+        x, z = polar(r, deg)
+        h = surf_h(x, z)
+        if h < 0.5 or not clear(x, z, 2.5):
+            continue
+        s_ = rr.uniform(0.9, 1.6)
+        trunks.ell(x, Y(z), h - 0.1, s_ * 1.3, s_, rr.uniform(0.55, 0.85), "foliage", 6, 2, 0.25, 900 + placed, flat=-0.2)
+        placed += 1
 
 
 def build_season_dazaifu(trunks, crowns):

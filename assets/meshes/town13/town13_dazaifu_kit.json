@@ -1,5 +1,5 @@
 {
- "_comment": "TOWN-026 太宰府・宝満山（town13_dazaifu_kit.py が書く）。座標 = 新しい街の座標（studs・x と z と高さ）。基準点 = 街の基準点（Origin_Marker）。正面 = -Y（FBX）＝街の -z（扉の側）。当たりは src/server/Town13Dazaifu.luau のまま（変えていない）",
+ "_comment": "TOWN-026 太宰府・宝満山（town13_dazaifu_kit.py が書く）。座標 = 新しい街の座標（studs・x と z と高さ）。基準点 = 街の基準点（Origin_Marker）。正面 = -Y（FBX）＝街の -z（扉の側）。当たりは src/server/Town13Dazaifu.luau（TOWN-030 で宝満山の当たりを作り直した）",
  "move": {
   "x": 0.0,
   "z": 24.0
@@ -137,22 +137,22 @@
     "Town13_Dazaifu_Main_3",
     "Town13_Dazaifu_Main_4"
    ],
-   "tris": 15696,
+   "tris": 16966,
    "tris_each": {
     "Town13_Dazaifu_Main_1": 4610,
-    "Town13_Dazaifu_Main_2": 7126,
+    "Town13_Dazaifu_Main_2": 7380,
     "Town13_Dazaifu_Main_3": 624,
-    "Town13_Dazaifu_Main_4": 3336
+    "Town13_Dazaifu_Main_4": 4352
    },
-   "bytes": 1183724,
-   "sha256": "49672dfac9076e38f953ac9814ab7c71a078b858b6ea140a6b8a51db5afa7d29",
+   "bytes": 1387868,
+   "sha256": "93fb63a9e2536023a610ffdc8c816cef655f3bd2785ad662d4221635e283ffe7",
    "bounds": {
     "x0": -207.66,
     "x1": 240.97,
-    "z0": 172.47,
+    "z0": 173.5,
     "z1": 377.69,
     "y0": -4.0,
-    "y1": 48.45
+    "y1": 45.0
    },
    "texture": "dazaifu",
    "solid": {
@@ -163,7 +163,7 @@
      "inside_out_shells": 0
     },
     "Town13_Dazaifu_Main_2": {
-     "shells": 68,
+     "shells": 51,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
@@ -175,7 +175,7 @@
      "inside_out_shells": 0
     },
     "Town13_Dazaifu_Main_4": {
-     "shells": 200,
+     "shells": 270,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
@@ -219,20 +219,20 @@
     "Season_Plum_1",
     "Season_Maple_1"
    ],
-   "tris": 3120,
+   "tris": 2288,
    "tris_each": {
     "Season_Plum_1": 624,
-    "Season_Maple_1": 2496
+    "Season_Maple_1": 1664
    },
-   "bytes": 392508,
-   "sha256": "35e1f75c3c172aee599f666296085b3c7d41fd4583b2f21eeceb79835ec310fd",
+   "bytes": 290668,
+   "sha256": "9546281e7afce1b19166bf785f4cc9d153d9ad09f9d289da4dcedcec8064ce4a",
    "bounds": {
     "x0": 6.76,
-    "x1": 141.51,
-    "z0": 180.78,
-    "z1": 250.8,
+    "x1": 135.4,
+    "z0": 189.66,
+    "z1": 254.89,
     "y0": 2.59,
-    "y1": 39.38
+    "y1": 25.45
    },
    "texture": "なし（季節の色は WorldClockService が MeshPart.Color で付ける）",
    "solid": {
@@ -243,7 +243,7 @@
      "inside_out_shells": 0
     },
     "Season_Maple_1": {
-     "shells": 48,
+     "shells": 32,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
@@ -517,7 +517,7 @@
    "y1": 9.65
   }
  ],
- "total_tris": 23344,
+ "total_tris": 23782,
  "breakables_visual": [
   {
    "id": "dh01",
