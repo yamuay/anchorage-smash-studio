@@ -32,9 +32,9 @@ local MODULES = {
 	redbrick_b = { model = 117227481728474, set = "station", min = Vector3.new(-3.159, -1.937, 0), max = Vector3.new(3.132, 1.896, 5.082) },
 	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
 	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
-	-- 作り直した空港ターミナル（TOWN-029・PR #204・assets/blender/town13_airport_kit.py）。キーは terminal_b のまま（前の番号 87182768491457 は試作の place 用）
-	terminal_b = { model = 105915997664531, set = "tower", mesh = "t13_terminal", min = Vector3.new(-21.593, -2.692, 0), max = Vector3.new(21.593, 24.286, 7.582) },
-	Night_terminal_b = { model = 105915997664531, plain = true, mesh = "Night_t13_terminal", min = Vector3.new(-21.154, -0.027, 0.22), max = Vector3.new(21.154, 16.511, 6.264) },
+	-- 作り直した空港ターミナル（TOWN-029・PR #204、日よけの屋根を上げた版は PR #214・assets/blender/town13_airport_kit.py）。キーは terminal_b のまま（前の番号 87182768491457 は試作の place 用・105915997664531 は #204 の版）
+	terminal_b = { model = 105106713052925, set = "tower", mesh = "t13_terminal", min = Vector3.new(-21.593, -2.692, 0), max = Vector3.new(21.593, 24.286, 8.791) },
+	Night_terminal_b = { model = 105106713052925, plain = true, mesh = "Night_t13_terminal", min = Vector3.new(-21.154, -0.027, 0.22), max = Vector3.new(21.154, 16.511, 7.473) },
 	twin_b = { model = 82030773428431, set = "station", min = Vector3.new(-10.879, -0.165, -0.082), max = Vector3.new(10.879, 26.648, 30.440) },
 	ukimido_b = { model = 134824566488652, set = "station", min = Vector3.new(-3.741, -12.088, -0.165), max = Vector3.new(3.991, 4.115, 2.308) },
 	yagura_b = { model = 112560696908004, set = "station", min = Vector3.new(-6.758, -9.643, 0), max = Vector3.new(6.758, 7.170, 4.720) },
@@ -83,6 +83,13 @@ local MODULES = {
 	t13j_tocho_hondo = { model = 138847366624264, set = "hakata", mesh = "t13j_tocho_hondo", min = Vector3.new(-7, -7.05, 0), max = Vector3.new(7, 5.6, 8.5) },
 	t13j_tocho_sanmon = { model = 92489735199866, set = "hakata", mesh = "t13j_tocho_sanmon", min = Vector3.new(-4.25, -1.85, 0), max = Vector3.new(4.25, 1.85, 5.2) },
 	t13j_crown = { model = 95469313732195, bare = true, mesh = "t13j_crown", min = Vector3.new(-0.901, -0.975, -0.8), max = Vector3.new(1, 0.975, 0.8) },
+	-- 糸島と宗像の名所（TOWN-037・PR #208・assets/blender/town13_coast_kit.py）。t13c_shiraito_Water は画像なし（色と透明は Town13Coast が付ける）
+	t13c_futami = { model = 119091964488215, set = "dazaifu", mesh = "t13c_futami", min = Vector3.new(-5.075, -19.244, -2.2), max = Vector3.new(4.753, 0.304, 6.2) },
+	t13c_keya = { model = 122244237399500, set = "dazaifu", mesh = "t13c_keya", min = Vector3.new(-13.47, -9.7, -2.2), max = Vector3.new(13.47, 19.997, 14.0) },
+	t13c_shiraito = { model = 121035132488823, set = "dazaifu", mesh = "t13c_shiraito", min = Vector3.new(-18.366, -18.0, -0.1), max = Vector3.new(10.0, 18.0, 16.2) },
+	t13c_shiraito_Water = { model = 103512424626426, bare = true, mesh = "t13c_shiraito_Water", min = Vector3.new(-9.2, -2.8, 0.06), max = Vector3.new(-5.2, 2.8, 10.08) },
+	t13c_miyajidake = { model = 96141557517745, set = "dazaifu", mesh = "t13c_miyajidake", min = Vector3.new(-16.0, 2.0, 0.0), max = Vector3.new(16.0, 92.0, 12.0) },
+	t13c_munakata = { model = 130000449461249, set = "dazaifu", mesh = "t13c_munakata", min = Vector3.new(-16.3, 0.5, -0.25), max = Vector3.new(16.3, 66.0, 6.5) },
 	t13h_kakiyama_Paint = { model = 79226254474604, bare = true, mesh = "t13h_kakiyama_Paint", min = Vector3.new(-0.6, -0.33, 1.55), max = Vector3.new(0.6, 0.43, 1.85) },
 	-- 軽い玉（TOWN-028・PR #199・80 三角形）。走る舁き山の頭などとクリスマスの Tree_Bulb が、あれば Ball の Part の代わりに使う。色と大きさはコードが付ける
 	t13_ball = { model = 71870668332004, bare = true, mesh = "t13_ball", min = Vector3.new(-0.5, -0.5, -0.5), max = Vector3.new(0.5, 0.5, 0.5) },
