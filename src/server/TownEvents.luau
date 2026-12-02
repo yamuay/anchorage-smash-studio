@@ -367,7 +367,21 @@ function BUILDERS.christmas(K, parent, E)
 		local count = 7 - i
 		for j = 1, count do
 			local a = (j / count) * math.pi * 2 + i * 0.7
-			K.ball(parent, "Tree_Bulb", cx + math.cos(a) * dia / 2, y0 + 0.5 + (j % 2) * 0.6, cz + math.sin(a) * dia / 2, 0.6, bulbs[(i + j) % #bulbs + 1], GLOW)
+			local bx, by, bz = cx + math.cos(a) * dia / 2, y0 + 0.5 + (j % 2) * 0.6, cz + math.sin(a) * dia / 2
+			local ball = town13Mesh("t13_ball")
+			if ball and ball:IsA("MeshPart") then
+				-- TOWN-028（重さ）: 新しい街では軽い玉の写し（80 三角形）。光る材質・当たりなしは同じ（K.finish が GLOW を当てる）
+				local m = ball:Clone()
+				for _, c in ipairs(m:GetChildren()) do
+					c:Destroy()
+				end
+				m.Transparency = 0
+				m.Size = Vector3.new(0.6, 0.6, 0.6)
+				m.CFrame = CFrame.new(K.w(bx, by, bz))
+				K.finish(m, parent, "Tree_Bulb", bulbs[(i + j) % #bulbs + 1], GLOW)
+			else
+				K.ball(parent, "Tree_Bulb", bx, by, bz, 0.6, bulbs[(i + j) % #bulbs + 1], GLOW)
+			end
 		end
 	end
 	K.ball(parent, "Tree_Top", cx, 12.6, cz, 1.1, GOLD, GLOW)
