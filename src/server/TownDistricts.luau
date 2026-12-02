@@ -140,11 +140,11 @@ function TownDistricts.atTown(x: number, z: number): District?
 	return nil
 end
 
--- Roblox の位置の地区。街の外（ホール・ジム）・街を作っていない place では nil。
--- position はサーバーが見たキャラクターの位置だけを渡す（クライアントから「地区」は受け取らない）
-function TownDistricts.at(position: Vector3): District?
+-- Roblox の位置 → 街の座標 (x, z)。街の外（ホール・ジム）・街を作っていない place では nil
+-- TOWN-010（コーチのランドマーク案内）も使う
+function TownDistricts.townXZ(position: Vector3): (number?, number?)
 	if not Arena.inTown(position) then
-		return nil
+		return nil, nil
 	end
 	local x, z = FukuokaTown.toTown(position)
 	if (x == nil or z == nil) and Town13Play.enabled() then
@@ -156,6 +156,13 @@ function TownDistricts.at(position: Vector3): District?
 			x, z = position.X - ox, oz - position.Z
 		end
 	end
+	return x, z
+end
+
+-- Roblox の位置の地区。街の外（ホール・ジム）・街を作っていない place では nil。
+-- position はサーバーが見たキャラクターの位置だけを渡す（クライアントから「地区」は受け取らない）
+function TownDistricts.at(position: Vector3): District?
+	local x, z = TownDistricts.townXZ(position)
 	if x == nil or z == nil then
 		return nil
 	end

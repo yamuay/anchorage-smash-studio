@@ -77,6 +77,12 @@ require(script.Parent.LoreService).init({ -- P2-LORE-001。コーチのひとこ
 	end,
 })
 
+require(script.Parent.LandmarkGuideService).init({ -- TOWN-010。ランドマークに近づくと、コーチがその歴史と「なるほど」の話（id だけ送る・1 回の遊びで 1 回）
+	isFighting = function(player)
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
+	end,
+})
+
 Remotes.RequestAction.OnServerEvent:Connect(function(player, action)
 	if typeof(action) ~= "string" or not ACTIONS[action] then
 		return
