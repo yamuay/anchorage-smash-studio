@@ -1,0 +1,242 @@
+{
+ "t13j_kushida": {
+  "set": "hakata",
+  "triangles": 1288,
+  "min_studs": [
+   -5.8,
+   -8.33,
+   0.0
+  ],
+  "max_studs": [
+   5.8,
+   8.1,
+   5.7
+  ],
+  "bounds_studs": [
+   11.6,
+   16.43,
+   5.7
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_hako_torii": {
+  "set": "hakata",
+  "triangles": 204,
+  "min_studs": [
+   -3.75,
+   -0.6,
+   0.0
+  ],
+  "max_studs": [
+   3.75,
+   0.6,
+   6.5
+  ],
+  "bounds_studs": [
+   7.5,
+   1.2,
+   6.5
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_hako_romon": {
+  "set": "hakata",
+  "triangles": 484,
+  "min_studs": [
+   -5.5,
+   -3.7,
+   0.0
+  ],
+  "max_studs": [
+   5.5,
+   3.7,
+   7.9
+  ],
+  "bounds_studs": [
+   11.0,
+   7.4,
+   7.9
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_hako_shaden": {
+  "set": "hakata",
+  "triangles": 348,
+  "min_studs": [
+   -5.9,
+   -5.3,
+   0.0
+  ],
+  "max_studs": [
+   5.9,
+   4.9,
+   4.75
+  ],
+  "bounds_studs": [
+   11.8,
+   10.2,
+   4.75
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_sumi_shaden": {
+  "set": "hakata",
+  "triangles": 544,
+  "min_studs": [
+   -4.0,
+   -6.5,
+   0.0
+  ],
+  "max_studs": [
+   4.0,
+   7.75,
+   6.127
+  ],
+  "bounds_studs": [
+   8.0,
+   14.25,
+   6.127
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_sumi_torii": {
+  "set": "hakata",
+  "triangles": 132,
+  "min_studs": [
+   -3.316,
+   -0.42,
+   0.0
+  ],
+  "max_studs": [
+   3.316,
+   0.42,
+   5.219
+  ],
+  "bounds_studs": [
+   6.632,
+   0.84,
+   5.219
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_rakusui": {
+  "set": "hakata",
+  "triangles": 544,
+  "min_studs": [
+   -7.15,
+   -10.95,
+   -0.165
+  ],
+  "max_studs": [
+   7.15,
+   10.55,
+   3.9
+  ],
+  "bounds_studs": [
+   14.3,
+   21.5,
+   4.065
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_tocho_hondo": {
+  "set": "hakata",
+  "triangles": 504,
+  "min_studs": [
+   -7.0,
+   -7.05,
+   0.0
+  ],
+  "max_studs": [
+   7.0,
+   5.6,
+   8.5
+  ],
+  "bounds_studs": [
+   14.0,
+   12.65,
+   8.5
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_tocho_sanmon": {
+  "set": "hakata",
+  "triangles": 260,
+  "min_studs": [
+   -4.25,
+   -1.85,
+   0.0
+  ],
+  "max_studs": [
+   4.25,
+   1.85,
+   5.2
+  ],
+  "bounds_studs": [
+   8.5,
+   3.7,
+   5.2
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13j_crown": {
+  "set": "なし（bare・色はコード）",
+  "triangles": 42,
+  "min_studs": [
+   -0.901,
+   -0.975,
+   -0.8
+  ],
+  "max_studs": [
+   1.0,
+   0.975,
+   0.8
+  ],
+  "bounds_studs": [
+   1.901,
+   1.95,
+   1.6
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ }
+}
