@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local R = Config.SMASH.RALLY
+local Town13Play = require(script.Parent.Town13Play)
 
 local TownRally = {}
 
@@ -22,6 +23,9 @@ function TownRally.build(K, parent)
 	end
 	local deco = { keep = true, collide = false } -- メッシュの街でも見える・ぶつからない
 	local s = R.SPOT
+	if Town13Play.enabled() then -- TOWN-039: 新しい街では、浜といっしょに Town13Play.BEACH_MOVE だけずらす
+		s = { x = s.x + Town13Play.BEACH_MOVE.x, z = s.z + Town13Play.BEACH_MOVE.z }
+	end
 	local d = R.COURT_RADIUS * 2
 	-- 砂の上の輪（外の色の輪・内の砂の色で、ふちだけ見える）
 	K.cyl(parent, "Rally_Ring", s.x, s.z, 0.02, 0.08, d, rgb(R.COLOR), deco)

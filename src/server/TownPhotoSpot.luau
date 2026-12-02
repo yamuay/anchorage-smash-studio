@@ -13,7 +13,7 @@ local P = Config.FUKUOKA_TOWN.PHOTO
 local Town13Play = require(script.Parent.Town13Play)
 
 -- TOWN-023: 新しい街（Town13Layout.ENABLED = true）では、カメラ・1 枚に入れる点・鳥居の場所だけ Town13Play.PHOTO にする
--- （新しい海のタワーが台のうしろに入る向き）。台・看板・文・半径は今のまま。false なら今と同じ
+-- （新しい海のタワーが台のうしろに入る向き）。TOWN-039: 台と看板の場所も Town13Play.PHOTO（浜といっしょに x +95）。文・半径・大きさは今のまま。false なら今と同じ
 local function settings()
 	if not Town13Play.enabled() then
 		return P
@@ -25,6 +25,10 @@ local function settings()
 	local torii = table.clone(P.TORII)
 	torii.x, torii.z = N.TORII.x, N.TORII.z
 	out.TORII = torii
+	out.SPOT = { x = N.SPOT.x, z = N.SPOT.z }
+	local sign = table.clone(P.SIGN)
+	sign.x, sign.z = N.SIGN.x, N.SIGN.z
+	out.SIGN = sign
 	return out
 end
 

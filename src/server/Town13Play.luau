@@ -8,7 +8,9 @@
 --   ・Config.luau・Town13Layout.luau・Town13Town.json は直さない（TOWN-019 の物）。速さ・回数・文・色は今の Config をそのまま読む。
 --   ・座標は「街の座標」（TownKit・Town13Layout と同じ）: x = 扉を出て右が＋（西）・z = 扉から前へが＋（南）・y = 高さ。
 --   ・地区の四角はサーバーだけが使う（このファイルは src/server。どの地区がどの技かは今までどおり TownDistricts だけ）。
---   ・浜の部品は今の街（FukuokaAreas.ohoriMomochi の浜と momochiSeaside）と同じ場所・同じ形。コードの部品だけ（アップロードなし）。
+--   ・浜の部品は今の街（FukuokaAreas.ohoriMomochi の浜と momochiSeaside）と同じ形。コードの部品だけ（アップロードなし）。
+--   ・TOWN-039: 浜の場所は、今の街の場所から Town13Layout.REALMAP.momochi（x +95）だけ先（扉の右で、大濠の池より遠く）。下の浜の部品・BEACH_MESHES の数字は
+--     今の街の場所のまま書き、置くときに BEACH_MOVE を足す。PHOTO・SMASH（海の家）は、足したあとの数字で書いてある。
 --   ・TOWN-027: 浜の見た目のメッシュ（BEACH_MESHES）がそろったら、それを置いて、部品は見えない当たりだけにする（下の build）。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +25,9 @@ local LAND = Town13Layout.LAND
 local LOTS = Town13Layout.LOTS
 local RIVER = Town13Layout.WATER.river
 local SEA = -Town13Layout.SEA_FRONT
+-- TOWN-039: 浜を置くときのずれ（TownRally・TownWaves・TownScenery も、新しい街ではこれを足す）
+local BEACH = Town13Layout.REALMAP.momochi
+Town13Play.BEACH_MOVE = BEACH
 
 -- 新しい街で遊ぶか（Town13Layout のスイッチをそのまま見る。ほかのモジュールはこれを通して見る）
 function Town13Play.enabled(): boolean
@@ -34,7 +39,7 @@ end
 --   天神: 那珂川の西の岸（x −71.5。TOWN-038 で那珂川を 40 だけ左へ動かした）から x 54 まで（天神の大きなビル・2 つならんだ塔・間のビル）。扉の前の広場と港（z 0〜30）と、
 --         太宰府への道（z 160〜164）は地区の間
 --   博多: 陸の東のはしから那珂川の東の岸（x −83.5）まで。博多の町（z 4〜48）・中洲の屋台・駅・運河のまち・空港をふくむ
---   大濠・百道: x 54 から陸の西のはしまで。今の街と同じく、海のタワー・浮見堂・お城のやぐら・ドーム・博物館・浜と浅い海（z −11 まで）・池
+--   大濠・百道: x 54 から陸の西のはしまで。お城のやぐら・浮見堂・大濠の池（TOWN-039 で扉の側へ）・ドーム・博物館・海のタワー・浜と浅い海（z −11 まで）
 --   太宰府・宝満山: x −83.5 から西のはしまでの、z 164 より奥（宝満山の区画のはじまり。太宰府の区画は 168 から）
 -- 4 つは重ならない（接するだけ・PR の計算で確かめた）。扉の右の海ぞい（x 54〜84・z 30 まで）は大濠・百道に入る（海ぞいなので）。
 -- 扉の左の魚市場と港のタワー（区画 harbor・x −71〜−28・z 30 まで）は、広場と同じく地区の間（TOWN-038）
@@ -53,19 +58,22 @@ Town13Play.MAP = {
 	WORLD = { land = LAND, river = { x0 = RIVER.x0, x1 = RIVER.x1, z0 = RIVER.z0, z1 = RIVER.z1 }, seaFront = Town13Layout.SEA_FRONT },
 }
 
--- ---- 写真の場所（INTL-001）。台・看板の場所は今と同じ。新しい海のタワー（x 61〜75・z 95〜107・高さ 64.3）が台のうしろに入る向きにする ---
+-- ---- 写真の場所（INTL-001）。新しい海のタワー（x 262〜276・z 95〜107・高さ 64.3）が台のうしろに入る向きにする ---
+-- TOWN-039: 浜といっしょに台・看板を x +95（台 x 121 → 216）。タワーは台の右うしろになった（前は左うしろ）ので、前の形を左右に返した:
 -- カメラは「タワー → 台」の線を、台から 12 studs だけ海の側へのばした所（浅い海の上・見えない壁 z −11 の内側）。
--- タワーの上は、ドーム（高さ 23）の上に出る（カメラから見た角度: タワーの上 約 26 度・ドームの上 約 20 度・計算）。
--- 浜の鳥居は、カメラと台の間に入らないように、台の左（博多の側）へ動かす。Studio で見た確認は NOT RUN
+-- タワーの上は、ドーム（高さ 23）の上に出る（ドームの上を通る所の線の高さ 約 26.7・計算）。
+-- 浜の鳥居は、カメラと台の間に入らないように、台の右（前は左）へ。Studio で見た確認は NOT RUN
 Town13Play.PHOTO = {
-	CAMERA = { x = 127, y = 5, z = -3.4 },
+	CAMERA = { x = 210.1, y = 5, z = -3.4 },
 	FRAME = {
-		{ x = 121, y = 0, z = 7 }, -- 台の上の足もと
-		{ x = 121, y = 5.5, z = 7 }, -- 台の上の頭
-		{ x = 114, y = 6.6, z = 4 }, -- 浜の鳥居の上
-		{ x = 68, y = 64.3, z = 100.9 }, -- 新しい海のタワーの上（Town13Town.json の seatower の基準点と高さ）
+		{ x = 216, y = 0, z = 7 }, -- 台の上の足もと
+		{ x = 216, y = 5.5, z = 7 }, -- 台の上の頭
+		{ x = 223, y = 6.6, z = 4 }, -- 浜の鳥居の上
+		{ x = 269, y = 64.3, z = 100.9 }, -- 新しい海のタワーの上（Town13Town.json の seatower の基準点と高さ）
 	},
-	TORII = { x = 114, z = 4 }, -- 幅・高さ・色は今の Config のまま
+	TORII = { x = 223, z = 4 }, -- 幅・高さ・色は今の Config のまま
+	SPOT = { x = 216, z = 7 }, -- TOWN-039: 台（今の Config の SPOT x 121 + 95）。半径は Config のまま
+	SIGN = { x = 216, z = 9.6 }, -- TOWN-039: 台の後ろの看板（今の Config の SIGN x 121 + 95）。大きさは Config のまま
 }
 
 -- ---- 景色（TOWN-005）。水の色の穴は Town13Layout.WATER（水そのものは TOWN-019）。浜の波の帯・広場の道しるべ・島の影は今の場所のまま ---
@@ -81,7 +89,7 @@ Town13Play.SCENERY = {
 -- ここは「Luau の部品だけでできている、こわせる建物」（四角の中の部品を消す）。海の家は今の街と同じ場所・同じ id
 Town13Play.SMASH = {
 	EXTRA_BUILDINGS = {
-		{ id = "seahouse", label = "海の家", luau = true, x0 = 162.3, x1 = 169.7, z0 = -9.6, z1 = -5.2, y0 = 0.45, y1 = 6.8 },
+		{ id = "seahouse", label = "海の家", luau = true, x0 = 257.3, x1 = 264.7, z0 = -9.6, z1 = -5.2, y0 = 0.45, y1 = 6.8 }, -- TOWN-039: 浜といっしょに x +95
 	},
 	-- 新しい街の Luau の当たり・看板を、こわせる建物に割り当てるときに見るフォルダ（街の Model の子）。
 	-- nil = 下の SKIP 以外の、全部の子フォルダ（Colliders・Plaza・Town13Dazaifu などの区画・浜の Town13Play。TOWN-019 の組み立てがフォルダ名を決めるため）
@@ -97,6 +105,7 @@ Town13Play.SMASH = {
 -- ReplicatedStorage.Assets.Town13 に、下の kit が全部そろっているときだけ使う（TOWN-019 が上げて build_town13.luau の MODULES に足す。set = station）。
 -- そろっていないときは、今と同じ色つきの部品のまま。そろっているときは、当たりのある部品は見えない当たりだけにし、飾りの部品は作らず、メッシュを置く。
 -- 当たり・こわせる四角（seahouse）・写真の場所・数は変えない。x, y, z = 部品の基準点の街の座標・turn = 度（0 = 台本の向きのまま）
+-- TOWN-039: x, z は今の街の場所（浜 x 84〜190）のまま。build が BEACH_MOVE（x +95）を足して置く
 type BeachMesh = { kit: string, x: number, y: number, z: number, turn: number, id: string? }
 Town13Play.BEACH_MESHES = {
 	{ kit = "t13b_boardwalk", x = 136, y = 0, z = 12.7, turn = 0 },
@@ -136,7 +145,7 @@ local function beachKits(): { [string]: PVInstance }?
 	return out
 end
 
--- ---- 浜の部品（区画 beach: x 84〜190・z −11〜30） ---------------------------------------------------------------
+-- ---- 浜の部品（今の街の場所 x 84〜190・z −11〜30 で書く。build が BEACH_MOVE だけずらして置く → 区画 beach x 179〜285） ------------
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
@@ -205,8 +214,26 @@ end
 -- 浜の区画の部品を作る（砂・海へ下る砂の坂・ヤシ・百道の看板・板の道・ねいす・海の上の台・海の家）。
 -- ラリーのコート・波・写真の台は、今と同じ TownRally / TownWaves / TownPhotoSpot の build を組み立てが呼ぶ（ここでは作らない）。
 -- K = TownKit。戻り値は作った部品の数。ほかの区画の物は探さない・消さない
+local buildBeach: (K: any, parent: Folder) -> ()
+
 function Town13Play.build(K: any, parent: Folder): number
 	local before = #parent:GetDescendants()
+	-- TOWN-039: 作るあいだだけ K.w を BEACH_MOVE だけずらす（下の数字は今の街の場所のまま）
+	local w0 = K.w
+	K.w = function(x: number, y: number, z: number): Vector3
+		return w0(x + BEACH.x, y, z + BEACH.z)
+	end
+	local ok, err = pcall(buildBeach, K, parent)
+	K.w = w0
+	if not ok then
+		error(err, 0)
+	end
+	parent:SetAttribute("PartCount", #parent:GetDescendants() - before)
+	return #parent:GetDescendants() - before
+end
+
+-- 浜の部品とメッシュ（数字は今の街の場所。Town13Play.build が K.w をずらしてから呼ぶ）
+buildBeach = function(K: any, parent: Folder)
 	K.box(parent, "Beach_Sand", 84, 188, 0, 0.07, 0, 14, rgb(238, 222, 172), { collide = false, keep = true })
 	K.plank(parent, "Beach_Slope", { 136, 0, 0.3 }, { 136, -2.4, -10 }, 104, 0.8, rgb(238, 222, 172), { keep = true })
 	-- ヤシの高さは今の街では乱数（5.5〜7）。新しい街では毎回同じに見えるように、決まった高さにする
@@ -253,8 +280,6 @@ function Town13Play.build(K: any, parent: Folder): number
 		end
 		parent:SetAttribute("MeshMode", true)
 	end
-	parent:SetAttribute("PartCount", #parent:GetDescendants() - before)
-	return #parent:GetDescendants() - before
 end
 
 return Town13Play

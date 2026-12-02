@@ -41,9 +41,12 @@ FORBIDDEN_WORDS = ["神社", "寺", "鳥居", "社殿", "楼門", "本殿", "五
 # TOWN-020・021 の一覧（マージされたら、ファイルと読み方をここに足す。例: ("src/shared/Town13HakataSmash.json", "buildings")）
 PARTNER_LISTS = [
     ("assets/meshes/town13/town13_dazaifu_kit.json", "breakables"),  # TOWN-020 太宰府（PR #176・dh01〜12・dzmuseum）
-    ("assets/meshes/town13/town13_ohori_kit.json", "breakables"),  # TOWN-020 大濠（PR #176・oh01〜16・ohboat）
+    ("assets/meshes/town13/town13_ohori_kit.json", "breakables"),  # TOWN-020 大濠（PR #176・oh01〜16・ohboat）。TOWN-039: REALMAP.ohori だけずらして置く
     ("src/shared/Town13YamakasaLayout.json", "breakables"),  # TOWN-021 博多の町の町家（PR #180・hk01〜08）
 ]
+
+# TOWN-039: FBX を作ったときの場所から、置くときにずらす一覧（ファイル → Town13Layout.REALMAP の名前）。Town13Ohori.luau が同じだけずらして置く
+SHIFTED_LISTS = {"assets/meshes/town13/town13_ohori_kit.json": "ohori"}
 
 ID_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
@@ -83,6 +86,15 @@ def play_extras():
     return out
 
 
+def realmap(name):
+    text = LAYOUT.read_text(encoding="utf-8")
+    m = re.search(r"REALMAP = \{(.*?)\n\}", text, re.S)
+    row = m and re.search(r"\b%s = \{ x = (-?[\d.]+), z = (-?[\d.]+) \}" % name, m.group(1))
+    if not row:
+        fail("Town13Layout.REALMAP.%s が読めない" % name)
+    return float(row.group(1)), float(row.group(2))
+
+
 def from_town(entry):
     r = entry["rect"]
     return {"id": entry["id"], "label": entry["label"], "x0": r[0], "x1": r[1], "z0": r[2], "z1": r[3], "y0": 0.0, "y1": entry["top"]}
@@ -108,6 +120,9 @@ def build():
     for path, key in PARTNER_LISTS:
         data = json.loads((ROOT / path).read_text(encoding="utf-8"))
         rows = data[key]
+        if path in SHIFTED_LISTS:
+            dx, dz = realmap(SHIFTED_LISTS[path])
+            rows = [dict(r, x0=r["x0"] + dx, x1=r["x1"] + dx, z0=r["z0"] + dz, z1=r["z1"] + dz) for r in rows]
         items.extend(rows)
         sources[path] = len(rows)
     extras = play_extras()

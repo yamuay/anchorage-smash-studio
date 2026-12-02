@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local W = Config.FUKUOKA_TOWN.WAVES
+local Town13Play = require(script.Parent.Town13Play)
 
 local TownWaves = {}
 
@@ -18,6 +19,10 @@ function TownWaves.build(K, parent)
 		return
 	end
 	local z = W.ZONE
+	if Town13Play.enabled() then -- TOWN-039: 新しい街では、浜といっしょに Town13Play.BEACH_MOVE だけずらす
+		local m = Town13Play.BEACH_MOVE
+		z = { x1 = z.x1 + m.x, x2 = z.x2 + m.x, z1 = z.z1 + m.z, z2 = z.z2 + m.z }
+	end
 	local sea = K.w((z.x1 + z.x2) / 2, 0.1, z.z1)
 	local land = K.w((z.x1 + z.x2) / 2, 0.1, z.z2)
 	local center = (sea + land) / 2

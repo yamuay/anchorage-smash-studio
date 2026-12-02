@@ -95,7 +95,7 @@ CARRIAGE += [("street%d" % i, st["x"] - st["w"] / 2, st["x"] + st["w"] / 2, st["
 # ---- 道すじの設計 -------------------------------------------------------------------------------------------------
 # 今の街と同じ 5 本・同じ台数（21 台）。when はみんな always（新しい街の見た目には、駐車中の車も滑走路の飛行機もない）。
 ROADS = [
-    # 天神の大通り（博多 ↔ 天神 ↔ 百道。陸の東のはしから大濠の池の手前まで・那珂川は大通りの橋）
+    # 天神の大通り（博多 ↔ 天神 ↔ 大濠。陸の東のはしから大濠の池の手前まで・那珂川は大通りの橋。TOWN-039: 池が扉の側へ来たので x 95 の手前まで）
     {"id": "avenue", "lane": 2.4, "speed": 8.0,
      "vehicles": ["car", "bus", "car", "car", "car", "bus", "car", "car", "bus", "car"],
      "pts": [[AVE_X[0] + 5.0, CENTER_Z], [AVE_X[1] - 6.0, CENTER_Z]]},
@@ -105,9 +105,9 @@ ROADS = [
     # 昭和通りふう: 扉の前の広場の前の道（海の側。那珂川の西の岸から百道まで。今の街の showa と同じ、広場の先の道）
     {"id": "showa", "lane": 0.95, "speed": 7.0, "vehicles": ["car", "bus", "car", "car", "bus"],
      "pts": [[ROAD_RECTS["bay"][0] + 4.0, (ROAD_RECTS["bay"][2] + ROAD_RECTS["bay"][3]) / 2], [ROAD_RECTS["bay"][1] - 4.0, (ROAD_RECTS["bay"][2] + ROAD_RECTS["bay"][3]) / 2]]},
-    # 西の通り: 浮見堂とドームの間の横の道（広場の前の道 → 大通り）
+    # 西の通り: 浮見堂と大濠の池の間の横の道（広場の前の道 → 大通り。TOWN-039 の前は、浮見堂とドームの間）
     {"id": "west", "lane": 0.78, "speed": 5.0, "vehicles": ["car", "car"],
-     "pts": [[87.328, 39.0], [87.328, 106.8]]},
+     "pts": [[89.821, 39.0], [89.821, 106.8]]},  # TOWN-039: 横の道が浮見堂と池の区画〔x 95〕の間に動いた（前は x 87.328）
     # 太宰府への道: 南の道（太宰府・宝満山・大濠へ行く道。那珂川の南のはしの先で、川の東と西をつなぐ）。上を大濠公園ふうの線の高架が通る
     {"id": "dazaifu", "lane": 2.0, "speed": 6.0, "vehicles": ["car", "car", "bus"],
      "pts": [[ROAD_RECTS["south"][0] + 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2], [ROAD_RECTS["south"][1] - 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2]]},
@@ -126,7 +126,7 @@ RAILS = [
      "stops": ["start", 85.9, "end"]},
     # 大濠公園 → 天神ふうの線（銀色に紺と赤）。大濠の池の南の駅から、太宰府と宝満山の北を通って、二日市駅（大牟田線ふうの南のはし）で乗りかえ
     {"id": "nishitetsu", "look": "nishitetsu", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
-     "center": [[217.0, 159.3], [41.0, 159.3]], "r": 0, "tracks": [-1.6, 1.6],
+     "center": [[175.0, 159.3], [41.0, 159.3]], "r": 0, "tracks": [-1.6, 1.6],  # TOWN-039: 大濠の池が扉の側へ来たので、大濠の駅を x 217 → 175（駅のホームが池の南 x 149〜175。165 では坂が道のわきの柱と宝満山にぶつかる）
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
      "stations": [{"text": "ohori", "at": "start"}, {"text": "futsukaichi", "at": "end", "sign": False, "link": "omuta"}]},

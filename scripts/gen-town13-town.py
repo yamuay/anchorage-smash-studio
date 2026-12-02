@@ -34,7 +34,8 @@ REMADE = {
 SWAP = {"dome_b": "t13m_dome"}  # TOWN-035（PR #212）。前の dome_b は build_town13.luau に残す
 # STAGE_J に無い、あとから足した名所（街の座標）。rect = 建物の外わく（ezo はレールの先とすべり台が、高い所と建物のすぐ横で外に出る）
 EXTRA = [
-    {"id": "ezo", "kit": "t13m_ezo", "label": "ドームのとなりの遊びのビル", "x": 173.5, "z": 58.0, "turn": 0, "rect": [164.2, 182.8, 50.0, 64.9]},  # TOWN-035（PR #212）
+    # TOWN-035（PR #212）。TOWN-039: ドームといっしょに x +95（前は x 173.5・外わく x 164.2〜182.8）
+    {"id": "ezo", "kit": "t13m_ezo", "label": "ドームのとなりの遊びのビル", "x": 268.5, "z": 58.0, "turn": 0, "rect": [259.2, 277.8, 50.0, 64.9]},
 ]
 NEW_KIT, NEW_HITS = "assets/meshes/town13/t13m_kit.json", "assets/meshes/town13/t13m_colliders.json"  # SWAP と EXTRA の部品の外わく（min・max）と当たり（TOWN-035）
 
@@ -44,7 +45,12 @@ GAP, LANE = 1.0, 3.2
 # 港へ移す 2 つ（街の座標の、部品の基準点。正面は北 = 海の側）。ほかは試作の場所から計算する
 # TOWN-038: 扉を出て左（長浜の鮮魚市場は、実物でもジムの左の海ぞい）へ。魚市場は那珂川の西の岸と広場の屋台の間、港のタワーは魚市場の前の川の口
 # （前は扉の右 x 24〜72 だった）。那珂川からの橋〔z 22〜30〕の着く所は、魚市場と川の間〔x −70.5〜−66〕をあけてある
-MOVED = {"market_b": (-50.5, 14.0), "porttower_b": (-62.0, 6.0)}
+HARBOR = {"market_b": (-50.5, 14.0), "porttower_b": (-62.0, 6.0)}
+# TOWN-039: 扉の右は、ジムからの実際の距離の順（大濠公園 約 1.4 km → 百道 約 2.7〜3.5 km）。大濠の池を扉の側へ（Town13Layout.REALMAP.ohori）、
+# 百道のドーム・博物館・商業施設は、池の先へ x +95（REALMAP.momochi と同じ）。海のタワーは百道の西のはし（ドームのとなりのビルの南・博物館の北）。
+# 浮見堂（ukimido_b）とお城のやぐらは動かさない（池の東の岸と、そのとなりの城跡になる）
+MOMOCHI = {"dome_b": (219.3, 69.0), "museum_b": (265.9, 130.6), "mall_b": (221.2, 127.8), "seatower_b": (269.0, 100.9)}
+MOVED = dict(HARBOR, **MOMOCHI)
 # こわせる小さな店と家（assets/blender/real_house_kit.py の house_kit.json と同じ数）: 部品 → (はば, 奥行き, 当たりの高さ, 呼び名)
 HOUSE_KITS = {
     "house_a": (2.143, 2.857, 3.022, "店"), "house_b": (2.857, 2.857, 3.956, "店"), "house_c": (2.857, 2.857, 5.824, "店"),
@@ -53,7 +59,7 @@ HOUSE_KITS = {
 # 置く所（x0, x1, z0, z1, 数の上限, 部品の並び）。この中の、空いた所だけに置く
 HOUSE_ZONES = (
     ("天神と港の間", -30, 88, 36, 63.5, 46, "adbeaced"),
-    ("百道（ドームの西）", 160, 283, 34.5, 54, 24, "dedeadeb"),
+    ("大濠の北", 92, 183, 34.5, 54, 24, "dedeadeb"),  # TOWN-039: 前は「百道（ドームの西）」x 160〜283。池が扉の側へ来たので、池と海の道の間
     ("博多駅の西", -223, -191, 74, 148, 14, "adebde"),  # TOWN-038: 博多の側を 40 だけ左へ動かしたので、いっしょに動かす
     ("大濠の南", 164, 283, 152, 282, 24, "deadebde"),
     ("那珂川の西の岸", -70, -31, 64, 155, 20, "edabdcea"),  # TOWN-038: 那珂川を動かして空いた所（天神の東どなり）
@@ -202,7 +208,7 @@ for i, (a, ra) in enumerate(things):
             problems.append("%s が区画 %s に入る" % (a, lot))
 harbor = LOTS["harbor"]
 for q in landmarks:
-    if q["kit"] in MOVED and not (harbor[0] <= q["rect"][0] and q["rect"][1] <= harbor[1] and harbor[2] <= q["rect"][2] and q["rect"][3] <= harbor[3]):
+    if q["kit"] in HARBOR and not (harbor[0] <= q["rect"][0] and q["rect"][1] <= harbor[1] and harbor[2] <= q["rect"][2] and q["rect"][3] <= harbor[3]):
         problems.append("%s が港の区画から出る: %s" % (q["id"], q["rect"]))
 names = list(LOTS)
 for i, a in enumerate(names):
@@ -229,9 +235,11 @@ streets = []
 for side, limit in ((-1, roads["bay"][3]), (1, roads["south"][2])):
     edge = roads["avenue"][2] if side < 0 else roads["avenue"][3]
     row = sorted(r for _, r in things if (edge - 3.2 < r[3] <= edge + 0.01 if side < 0 else edge - 0.01 <= r[2] < edge + 3.2))
+    if side < 0:  # TOWN-039: 大通りは大濠の池の区画の手前で終わる。浮見堂と池の間の横の道（西の通り）を作るため、池の区画の東のはしも、ならびに入れる
+        row = sorted(row + [[LOTS["ohori"][0], LOTS["ohori"][1], LOTS["ohori"][2], edge]])
     for a, b in zip(row, row[1:]):
         gap = b[0] - a[1]
-        if not 3.0 <= gap <= 16.0 or hit((a[1], b[0], edge - 1, edge + 1), LOTS["river"]):
+        if not 3.0 <= gap <= 16.0 or hit((a[1], b[0], edge - 1, edge + 1), LOTS["river"]) or not roads["avenue"][0] < (a[1] + b[0]) / 2 < roads["avenue"][1]:  # TOWN-039: 大通りのない所（池の先の百道）には作らない
             continue
         w = min(gap - 0.4, 3.12)
         x = (a[1] + b[0]) / 2
