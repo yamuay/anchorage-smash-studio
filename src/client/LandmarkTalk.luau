@@ -38,6 +38,8 @@ local function hide()
 	end
 end
 
+local placeBody -- 下で決める（本文の場所）
+
 local function showPage()
 	if not current then
 		return
@@ -56,6 +58,7 @@ local function showPage()
 	local showEn = Intl.on() and type(enText) == "string"
 	en.Text = showEn and enText or ""
 	en.Visible = showEn
+	placeBody(showEn)
 	pageLabel.Text = page .. " / 2"
 	nextBtn.Visible = page == 1
 	frame.Visible = true
@@ -72,57 +75,100 @@ local function showPage()
 	end)
 end
 
+-- 置き方（オーナー 2026-12-02 18:55「パネルが大きくて画面移動しにくい。下に添えるように」）:
+--   画面の下のまん中に、低い帯で出す。スマホの横向きは、移動のスティック（左下）と技・ジャンプのボタン（右下）の間
+--   （コーチのひとこと LoreLine の試合中の場所と同じ）。たての画面は、ボタンの上。
+--   板そのものはタッチを止めない（Active = false）ので、板の上からでもカメラを回せる。止めるのは「つぎへ」「とじる」だけ。
+local function place()
+	local phone, wide = UI.phone()
+	if phone and wide then
+		frame.Position = UDim2.new(0.5, -62, 1, -8)
+		frame.Size = UDim2.new(1, -370, 0, 66)
+	elseif phone then
+		frame.Position = UDim2.new(0.5, 0, 1, -170)
+		frame.Size = UDim2.new(1, -24, 0, 70)
+	else
+		frame.Position = UDim2.new(0.5, 0, 1, -14)
+		frame.Size = UDim2.new(0.5, 0, 0, 72)
+	end
+end
+
+local faceW = 0 -- 左のコーチの顔の場所（顔が無ければ 0）
+
+-- 本文の場所（英語の行を出すときは、本文を 1 行ぶん低くする）
+function placeBody(showEn)
+	local left = 8 + faceW
+	body.Position = UDim2.new(0, left, 0, 21)
+	body.Size = UDim2.new(1, -left - 8, 1, showEn and -37 or -24)
+	en.Position = UDim2.new(0, left, 1, -15)
+	en.Size = UDim2.new(1, -left - 8, 0, 12)
+end
+
 local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "LandmarkTalk"
 	frame.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
-	frame.BackgroundTransparency = 0.04
+	frame.BackgroundTransparency = 0.12
 	frame.BorderSizePixel = 0
-	frame.Active = true -- 板の空白のクリックを、下の世界へ通さない
+	frame.Active = false -- 板の上のタッチ・ドラッグはカメラへ通す（ボタンだけが止める）
 	frame.Visible = false
-	frame.AnchorPoint = Vector2.new(0.5, 0)
+	frame.AnchorPoint = Vector2.new(0.5, 1)
 	frame.Parent = UI.gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(620, 132)
+	limit.MaxSize = Vector2.new(560, 72)
 	limit.Parent = frame
-	-- お知らせ（y=100〜134）の下。スマホの横向きは画面が低いので、少し上につめて、高さをおさえる
-	UI.onLayout(function()
-		local phone = UI.phone()
-		frame.Position = UDim2.new(0.5, 0, 0, phone and 112 or 140)
-		frame.Size = UDim2.new(phone and 0.9 or 0.82, 0, 0, phone and 118 or 132)
-	end)
-	UI.round(frame, 12)
+	UI.onLayout(place)
+	UI.round(frame, 10)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(250, 200, 40)
-	stroke.Thickness = 2
+	stroke.Thickness = 1.5
 	stroke.Parent = frame
 
-	title = UI.label(frame, "", UDim2.new(1, -185, 0, 20), UDim2.new(0, 10, 0, 4), { color = Color3.fromRGB(200, 120, 20), maxSize = 17 })
+	-- 左にコーチの顔（Config.COACH_LOOK.PORTRAIT がある place だけ。COACH-LOOK-001 の画像。無ければ文字だけ）
+	local look = Config.COACH_LOOK
+	if look and look.ENABLED == true and look.PORTRAIT then
+		local face = Instance.new("ImageLabel")
+		face.Name = "CoachFace"
+		face.BackgroundColor3 = Color3.fromRGB(255, 236, 190)
+		face.BorderSizePixel = 0
+		face.Image = "rbxassetid://" .. tostring(look.PORTRAIT)
+		face.ScaleType = Enum.ScaleType.Fit
+		face.Size = UDim2.fromOffset(40, 40)
+		face.Position = UDim2.new(0, 6, 0.5, 0)
+		face.AnchorPoint = Vector2.new(0, 0.5)
+		face.Parent = frame
+		UI.round(face, 8)
+		faceW = 48
+	end
+
+	-- 上の行: 「コーチ：博多駅」・1 / 2・つぎへ・とじる（小さく）
+	title = UI.label(frame, "", UDim2.new(1, -150 - faceW, 0, 16), UDim2.new(0, 8 + faceW, 0, 3), { color = Color3.fromRGB(200, 120, 20), maxSize = 14 })
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	pageLabel = UI.label(frame, "", UDim2.new(0, 40, 0, 16), UDim2.new(1, -170, 0, 6), { color = Color3.fromRGB(150, 140, 120), maxSize = 13 })
-	-- 本文（3 行まで。文字は小さい画面でも 12 より小さくしない）
-	body = UI.label(frame, "", UDim2.new(1, -20, 1, -48), UDim2.new(0, 10, 0, 26), { color = Color3.fromRGB(30, 40, 70), maxSize = 18 })
+	pageLabel = UI.label(frame, "", UDim2.new(0, 30, 0, 14), UDim2.new(1, -140, 0, 4), { color = Color3.fromRGB(150, 140, 120), maxSize = 11 })
+	-- 本文（2〜3 行。文字は小さい画面でも 11 より小さくしない）
+	body = UI.label(frame, "", UDim2.new(1, -16, 1, -24), UDim2.new(0, 8, 0, 21), { color = Color3.fromRGB(30, 40, 70), maxSize = 15 })
 	body.TextXAlignment = Enum.TextXAlignment.Left
 	body.TextYAlignment = Enum.TextYAlignment.Top
 	local minSize = body:FindFirstChildOfClass("UITextSizeConstraint")
 	if minSize then
-		minSize.MinTextSize = 12
+		minSize.MinTextSize = 11
 	end
-	en = UI.label(frame, "", UDim2.new(1, -20, 0, 14), UDim2.new(0, 10, 1, -18), { color = Color3.fromRGB(90, 100, 120), maxSize = 12 })
+	en = UI.label(frame, "", UDim2.new(1, -16, 0, 12), UDim2.new(0, 8, 1, -15), { color = Color3.fromRGB(90, 100, 120), maxSize = 11 })
 	en.TextXAlignment = Enum.TextXAlignment.Left
+	placeBody(false)
 
-	-- ボタン（右上。指で押せる大きさ）
-	nextBtn = UI.button(frame, T.next, UDim2.new(0, 56, 0, 24), UDim2.new(1, -124, 0, 3), UI.colors.orange, function()
+	-- ボタン（右上・小さめ。押したときだけタッチを止める）
+	nextBtn = UI.button(frame, T.next, UDim2.new(0, 50, 0, 20), UDim2.new(1, -108, 0, 3), UI.colors.orange, function()
 		if current and page == 1 then
 			page = 2
 			showPage()
 		end
-	end, { maxSize = 14, radius = 10 })
-	closeBtn = UI.button(frame, T.close, UDim2.new(0, 56, 0, 24), UDim2.new(1, -62, 0, 3), UI.colors.blue, hide, { maxSize = 14, radius = 10 })
+	end, { maxSize = 12, radius = 8 })
+	closeBtn = UI.button(frame, T.close, UDim2.new(0, 50, 0, 20), UDim2.new(1, -55, 0, 3), UI.colors.blue, hide, { maxSize = 12, radius = 8 })
 	for _, b in ipairs({ nextBtn, closeBtn }) do
-		local s = b:FindFirstChildOfClass("UIStroke")
-		if s then
-			s.Thickness = 2
+		local st = b:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Thickness = 1.5
 		end
 	end
 end
