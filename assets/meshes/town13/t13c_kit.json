@@ -1,0 +1,198 @@
+{
+ "_comment": "TOWN-037 糸島と宗像の名所（town13_coast_kit.py が書く）。1 つの FBX = 1 つのメッシュ。基準点 = Blender の原点 = base（街の座標・高さ 0）。min_studs / max_studs = 基準点から見た外わく（Blender の向き: X = 街の x・Y = 街の z・Z = 高さ）。set = dazaifu（上げ済み）か plain（画像なし）",
+ "parts": {
+  "t13c_futami": {
+   "base_town_xz": [
+    300.0,
+    -4.0
+   ],
+   "triangles": 420,
+   "min_studs": [
+    -5.075,
+    -19.244,
+    -2.2
+   ],
+   "max_studs": [
+    4.753,
+    0.304,
+    6.2
+   ],
+   "bounds_studs": [
+    9.828,
+    19.548,
+    8.4
+   ],
+   "set": "dazaifu",
+   "uv_in_0_1": true,
+   "bytes": 33260,
+   "sha256": "209b739e3023b7cb15d1a6d5846fa08b9dea8299820c14a738bc2b7e8a4d0079",
+   "solid": {
+    "shells": 19,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13c_keya": {
+   "base_town_xz": [
+    326.0,
+    0.0
+   ],
+   "triangles": 688,
+   "min_studs": [
+    -13.47,
+    -9.7,
+    -2.2
+   ],
+   "max_studs": [
+    13.47,
+    19.997,
+    14.0
+   ],
+   "bounds_studs": [
+    26.94,
+    29.697,
+    16.2
+   ],
+   "set": "dazaifu",
+   "uv_in_0_1": true,
+   "bytes": 38860,
+   "sha256": "ed40220b1ffdc8d46591f8e5d9910e96a2c9360824c80aac625e857741c807a7",
+   "solid": {
+    "shells": 36,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13c_shiraito": {
+   "base_town_xz": [
+    330.0,
+    190.0
+   ],
+   "triangles": 566,
+   "min_studs": [
+    -18.366,
+    -18.0,
+    -0.1
+   ],
+   "max_studs": [
+    10.0,
+    18.0,
+    16.2
+   ],
+   "bounds_studs": [
+    28.366,
+    36.0,
+    16.3
+   ],
+   "set": "dazaifu",
+   "uv_in_0_1": true,
+   "bytes": 45468,
+   "sha256": "385d2377a46419451829f80de321969e0d0db03ca03027b082042925b22fb359",
+   "solid": {
+    "shells": 21,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13c_shiraito_Water": {
+   "base_town_xz": [
+    330.0,
+    190.0
+   ],
+   "triangles": 36,
+   "min_studs": [
+    -9.2,
+    -2.8,
+    0.06
+   ],
+   "max_studs": [
+    -5.2,
+    2.8,
+    10.08
+   ],
+   "bounds_studs": [
+    4.0,
+    5.6,
+    10.02
+   ],
+   "set": "plain",
+   "uv_in_0_1": true,
+   "bytes": 16620,
+   "sha256": "80a75a99b74d166f272190dece85760676021103dd2602434e2a94e28074cc5f",
+   "solid": {
+    "shells": 3,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13c_miyajidake": {
+   "base_town_xz": [
+    -222.0,
+    0.0
+   ],
+   "triangles": 1192,
+   "min_studs": [
+    -16.0,
+    2.0,
+    0.0
+   ],
+   "max_studs": [
+    16.0,
+    92.0,
+    12.0
+   ],
+   "bounds_studs": [
+    32.0,
+    90.0,
+    12.0
+   ],
+   "set": "dazaifu",
+   "uv_in_0_1": true,
+   "bytes": 42860,
+   "sha256": "ad16210525aa52a96778e443cdd08e13c7fea07cd4094a5ad1e3e48c28c23903",
+   "solid": {
+    "shells": 84,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  },
+  "t13c_munakata": {
+   "base_town_xz": [
+    -222.0,
+    104.0
+   ],
+   "triangles": 860,
+   "min_studs": [
+    -16.3,
+    0.5,
+    -0.25
+   ],
+   "max_studs": [
+    16.3,
+    66.0,
+    6.5
+   ],
+   "bounds_studs": [
+    32.6,
+    65.5,
+    6.75
+   ],
+   "set": "dazaifu",
+   "uv_in_0_1": true,
+   "bytes": 40940,
+   "sha256": "5c6f2c7c11c7c912247aefdfbf4f686e1a17d84185ae1330b7cc0f78161ac1d6",
+   "solid": {
+    "shells": 55,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   }
+  }
+ },
+ "placed_tris": 3762
+}
