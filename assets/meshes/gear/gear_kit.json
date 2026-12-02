@@ -5,6 +5,7 @@
   "meshes": {
     "Gear_Glove_R": {
       "tris": 1120,
+      "islands_outward": 2,
       "min": [
         -0.7684,
         -0.7784,
@@ -28,6 +29,7 @@
     },
     "Gear_Glove_L": {
       "tris": 1120,
+      "islands_outward": 2,
       "min": [
         -0.7684,
         -0.7784,
@@ -51,6 +53,7 @@
     },
     "Gear_TrunksWaist": {
       "tris": 532,
+      "islands_outward": 1,
       "min": [
         -1.1984,
         -0.6634,
@@ -74,6 +77,7 @@
     },
     "Gear_TrunksLeg_R": {
       "tris": 616,
+      "islands_outward": 1,
       "min": [
         -0.828,
         -0.828,
@@ -97,6 +101,7 @@
     },
     "Gear_TrunksLeg_L": {
       "tris": 616,
+      "islands_outward": 1,
       "min": [
         -0.828,
         -0.828,
@@ -120,6 +125,7 @@
     },
     "Gear_Mongkol": {
       "tris": 1192,
+      "islands_outward": 2,
       "min": [
         -0.745,
         -1.285,
@@ -143,6 +149,7 @@
     },
     "Gear_PraJiad_R": {
       "tris": 744,
+      "islands_outward": 4,
       "min": [
         -0.645,
         -0.645,
@@ -166,6 +173,7 @@
     },
     "Gear_PraJiad_L": {
       "tris": 744,
+      "islands_outward": 4,
       "min": [
         -0.7439,
         -0.645,
@@ -234,7 +242,7 @@
   },
   "alpha_mode": "Overlay（透明 = MeshPart.Color）",
   "sha256": {
-    "gear_kit.fbx": "ed1c91eb01cfb6954ebcf3d5971fb333a134eb3b24ead845ccfabd8b8f9a3f85",
+    "gear_kit.fbx": "a39c382c10dbeffb46a9581f6774675f9d658e17bff8b24e73d0e465715188bf",
     "glove_normal.png": "5912b49d020115c666f6837f613eb494a3ffe8c51744e2b73c19f2e18b1830fa",
     "trunks_normal.png": "a1993e3554df384fd4465ad97c15ff6932d337adec70ae5fea522758b9544c0e",
     "mongkol_normal.png": "579756e92dbcabc816e19b68912e30e8b0c80b2abe44f4d50618d034e8651bed",

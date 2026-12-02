@@ -218,9 +218,75 @@ def to_object(name, buf, mirror_x=False):
         p.use_smooth = True
     me.validate()
     me.update()
+    orient_outward(me)
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+def orient_outward(me):
+    """面の表を外へそろえる（Codex PR #229 P2: 格子の作り方で、グローブなどの面が内向きだった。
+    Roblox は片面だけ描くので、裏向きだと中が見える）。つながった形（島）ごとに、
+    面の向き × （面の中心 − 島の中心）を面積で足し、負なら島ごと裏返す。UV は頂点についてくる"""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    flipped = 0
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        island, stack = [], [f0]
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        area = sum(f.calc_area() for f in island)
+        c = sum((f.calc_center_median() * f.calc_area() for f in island), island[0].normal * 0) / max(area, 1e-9)
+        score = sum(f.normal.dot(f.calc_center_median() - c) * f.calc_area() for f in island)
+        if score < 0:
+            bmesh.ops.reverse_faces(bm, faces=island, flip_multires=False)
+            flipped += 1
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    ORIENT_LOG.append((me.name, flipped))
+
+
+ORIENT_LOG = []
+
+
+def check_outward(ob):
+    """書き出す前の検査: 島ごとの外向きの点数がすべて正"""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    seen, scores = set(), []
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        island, stack = [], [f0]
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        area = sum(f.calc_area() for f in island)
+        c = sum((f.calc_center_median() * f.calc_area() for f in island), island[0].normal * 0) / max(area, 1e-9)
+        scores.append(sum(f.normal.dot(f.calc_center_median() - c) * f.calc_area() for f in island))
+    bm.free()
+    assert all(x > 0 for x in scores), "%s の面が内向き: %r" % (ob.name, scores)
+    return len(scores)
 
 
 def build_glove():
@@ -901,6 +967,7 @@ def export(objs):
     total = 0
     for name in MESH_NAMES:
         ob = objs[name]
+        islands = check_outward(ob)
         me = ob.data
         tris = sum(len(p.vertices) - 2 for p in me.polygons)
         total += tris
@@ -910,6 +977,7 @@ def export(objs):
         mn, mx = (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))
         info[name] = {
             "tris": tris,
+            "islands_outward": islands,
             "min": [round(x, 4) for x in mn], "max": [round(x, 4) for x in mx],
             # Roblox の向き（x, z, -y）での中心と大きさ（原点からのずれ）
             "roblox_center": [round((mn[0] + mx[0]) / 2, 4), round((mn[2] + mx[2]) / 2, 4), round(-(mn[1] + mx[1]) / 2, 4)],
@@ -1053,6 +1121,7 @@ def main():
         json.dump(kit, fh, ensure_ascii=False, indent=2)
     print(json.dumps({k: (v["tris"], v["roblox_size"]) for k, v in info.items()}, ensure_ascii=False))
     print("tris total", total)
+    print("flipped islands", ORIENT_LOG)
     if PREVIEW:
         preview(objs, tex)
 
