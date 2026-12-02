@@ -92,7 +92,8 @@ local function place()
 	elseif phone and wide then
 		-- 細いスマホ横（568×320 など）: スティックとジャンプの間では 200 ぐらいしかなく、長い話が入らない（Codex PR #224 P2）。
 		-- ボタンの上（スティックとジャンプより上）に、横いっぱい・少し高めで出す
-		frame.Position = UDim2.new(0.5, 0, 1, -ABOVE_HUD)
+		-- ジャンプのボタン（ふつうの置き方で 下から 20〜90 ぐらい）とのすき間が 2 px ほどしかなかったので、10 だけ上げる（iPhone 7 横の確認）
+		frame.Position = UDim2.new(0.5, 0, 1, -(ABOVE_HUD + 10))
 		frame.Size = UDim2.new(1, -24, 0, 84)
 	elseif phone then
 		frame.Position = UDim2.new(0.5, 0, 1, -170)
