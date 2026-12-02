@@ -32,7 +32,9 @@ local MODULES = {
 	redbrick_b = { model = 117227481728474, set = "station", min = Vector3.new(-3.159, -1.937, 0), max = Vector3.new(3.132, 1.896, 5.082) },
 	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
 	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
-	terminal_b = { model = 87182768491457, set = "tower", min = Vector3.new(-21.703, -2.747, 0), max = Vector3.new(21.703, 20.330, 6.291) },
+	-- 作り直した空港ターミナル（TOWN-029・PR #204・assets/blender/town13_airport_kit.py）。キーは terminal_b のまま（前の番号 87182768491457 は試作の place 用）
+	terminal_b = { model = 105915997664531, set = "tower", mesh = "t13_terminal", min = Vector3.new(-21.593, -2.692, 0), max = Vector3.new(21.593, 24.286, 7.582) },
+	Night_terminal_b = { model = 105915997664531, plain = true, mesh = "Night_t13_terminal", min = Vector3.new(-21.154, -0.027, 0.22), max = Vector3.new(21.154, 16.511, 6.264) },
 	twin_b = { model = 82030773428431, set = "station", min = Vector3.new(-10.879, -0.165, -0.082), max = Vector3.new(10.879, 26.648, 30.440) },
 	ukimido_b = { model = 134824566488652, set = "station", min = Vector3.new(-3.741, -12.088, -0.165), max = Vector3.new(3.991, 4.115, 2.308) },
 	yagura_b = { model = 112560696908004, set = "station", min = Vector3.new(-6.758, -9.643, 0), max = Vector3.new(6.758, 7.170, 4.720) },

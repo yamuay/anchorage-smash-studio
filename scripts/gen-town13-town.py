@@ -25,6 +25,11 @@ LAYOUT = os.path.join(ROOT, "src", "shared", "Town13Layout.luau")
 TRAFFIC = os.path.join(ROOT, "src", "shared", "Town13TrafficLayout.json")  # TOWN-022（読むだけ。こちらは Town13Town.json の houses を読まない）
 OUT_TOWN = os.path.join(ROOT, "src", "shared", "Town13Town.json")
 OUT_HITS = os.path.join(ROOT, "src", "shared", "Town13Colliders.json")
+# 作り直したランドマーク（TOWN-029〜）: 部品 → (台本の kit JSON, その中のメッシュの名前)。外わくと当たりは、build_real_block.luau と
+# LandmarkColliders.json の代わりに、この JSON の min_studs・max_studs・colliders を使う（置く場所・向き・id は変えない）
+REMADE = {
+    "terminal_b": ("docs/proposals/town13_airport/town13_airport_kit.json", "t13_terminal"),  # TOWN-029（PR #204）
+}
 
 K = (1 / 13) / 0.28  # m → 1/13 の studs
 BAY, GROUND_FLOOR, FLOOR, DEPTH_BAYS = 2.6 * K, 4.2 * K, 3.4 * K, 10
@@ -96,6 +101,12 @@ assert len(TYPES) == 10
 kits = {}
 for m in re.finditer(r"^\t(\w+) = \{ model = (\d+), set = \"(\w+)\", min = Vector3\.new\(([^)]*)\), max = Vector3\.new\(([^)]*)\) \}", read(KITS), re.M):
     kits[m.group(1)] = tuple([float(q) for q in m.group(k).split(",")] for k in (4, 5))
+remade = {}
+for name, (path, mesh) in REMADE.items():
+    info = json.load(open(os.path.join(ROOT, path), encoding="utf-8"))[mesh]
+    assert name in kits and len(info["colliders"]) > 0, name
+    kits[name] = (list(info["min_studs"]), list(info["max_studs"]))
+    remade[name] = info["colliders"]
 
 
 def frame(x, z, turn, lo, hi):
@@ -281,6 +292,7 @@ if problems:
     sys.exit(1)
 
 hits = json.load(open(HITS, encoding="utf-8"))
+hits.update(remade)
 town_json = {
     "_comment": "TOWN-019: 1/13 の街のランドマークと間のビルの置く場所（街の座標・studs）。scripts/gen-town13-town.py が書く。手で直さない。x・z = 部品の基準点、turn = 向き（度）、rect = 外わく { x0, x1, z0, z1 }、top = 高さ。streets = 横の道（x = まん中・w = はば・z0〜z1）、crossings = 大通りの横断歩道の x",
     "landmarks": landmarks, "fillers": fillers, "houses": houses, "rooftops": rooftops, "streets": streets, "crossings": crossings,
