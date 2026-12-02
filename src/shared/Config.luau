@@ -232,8 +232,8 @@ Config.LANDMARK_GUIDE = {
 	TEXT = {
 		coach = "コーチ",
 		naruhodo = "なるほど！",
-		next = "つぎへ",
-		close = "とじる",
+		next = "つぎ", -- 左上の小さな板に合わせて短く（2026-12-02）
+		close = "✕",
 	},
 }
 
