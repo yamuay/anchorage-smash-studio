@@ -4,6 +4,7 @@
 -- 「つぎへ」「とじる」で進める。さわらなくても PAGE_SECONDS で次へ進み、2 ページ目のあとで消える。
 -- 表に無い id は出さない（サーバーから自由な文は来ない）。日本語でない人には、短い英語を下に小さく足す（Config.INTL の決まり）。
 -- ロッカーの画面のとき・街のモンコンを着けたとき・試合が始まったとき（"lore_hide"）は閉じる。音は鳴らさない。
+-- 左にコーチ（ガネーシャ）の顔を出す（COACH-LOOK-001・Config.COACH_LOOK.PORTRAIT）。
 -- 出ているあいだは、コーチのひとこと（LoreLine）を出さない（同じ所に重ならないように。ClientState.landmarkOpen）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -110,6 +111,30 @@ local function build()
 	end
 	en = UI.label(frame, "", UDim2.new(1, -20, 0, 14), UDim2.new(0, 10, 1, -18), { color = Color3.fromRGB(90, 100, 120), maxSize = 12 })
 	en.TextXAlignment = Enum.TextXAlignment.Left
+
+	-- COACH-LOOK-001: 左にコーチ（ガネーシャ）の顔。番号が無ければ出さず、文字は今までの位置のまま
+	local look = Config.COACH_LOOK
+	if look and look.ENABLED == true and look.PORTRAIT then
+		local face = Instance.new("ImageLabel")
+		face.Name = "CoachFace"
+		face.BackgroundColor3 = Color3.fromRGB(255, 236, 190)
+		face.BorderSizePixel = 0
+		face.Image = "rbxassetid://" .. tostring(look.PORTRAIT)
+		face.ScaleType = Enum.ScaleType.Fit
+		face.Parent = frame
+		UI.round(face, 10)
+		UI.onLayout(function()
+			local s = UI.phone() and 40 or 52 -- スマホは板が低いので小さく
+			local shift = s + 8
+			face.Size = UDim2.fromOffset(s, s)
+			face.Position = UDim2.fromOffset(8, 28)
+			title.Position = UDim2.new(0, 10, 0, 4)
+			body.Position = UDim2.new(0, 10 + shift, 0, 26)
+			body.Size = UDim2.new(1, -20 - shift, 1, -48)
+			en.Position = UDim2.new(0, 10 + shift, 1, -18)
+			en.Size = UDim2.new(1, -20 - shift, 0, 14)
+		end)
+	end
 
 	-- ボタン（右上。指で押せる大きさ）
 	nextBtn = UI.button(frame, T.next, UDim2.new(0, 56, 0, 24), UDim2.new(1, -124, 0, 3), UI.colors.orange, function()
