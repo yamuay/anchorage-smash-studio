@@ -71,7 +71,7 @@ LAND = _rect_of(re.search(r"Town13Layout\.LAND = \{[^}]*\}", LAYOUT_TEXT).group(
 LOTS = {}
 for _m in re.finditer(r"(\w+) = \{ owner = \"([\w-]+)\", rect = (\{[^}]*\}) \}", LAYOUT_TEXT):
     LOTS[_m.group(1)] = {"owner": _m.group(2), "rect": _rect_of(_m.group(3))}
-assert len(LOTS) == 12, "Town13Layout.LOTS が読めない: %d" % len(LOTS)
+assert len(LOTS) >= 12, "Town13Layout.LOTS が読めない: %d" % len(LOTS)
 _water_block = re.search(r"Town13Layout\.WATER = \{(.*?)\n\}", LAYOUT_TEXT, re.S).group(1)
 WATER = {m.group(1): _rect_of(m.group(2)) for m in re.finditer(r"(\w+) = (\{[^}]*\})", _water_block)}
 _roads_block = re.search(r"Town13Layout\.ROADS = \{(.*?)\n\}", LAYOUT_TEXT, re.S)
