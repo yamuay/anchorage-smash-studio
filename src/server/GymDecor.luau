@@ -142,11 +142,23 @@ local function buildClock(ctx, folder)
 
 	local T = D.timer
 	local tpos = ctx.pos(T.x, T.h, T.y) + Vector3.new(0, 0, 0.14)
-	deco(folder, "Timer_Box", Vector3.new(1.5, 0.75, 0.26), CFrame.new(tpos), Color3.fromRGB(40, 42, 46), Enum.Material.Metal)
-	local lamps = { { -0.45, { 232, 70, 60 } }, { 0, { 244, 200, 70 } }, { 0.45, { 80, 200, 110 } } }
-	for i, l in ipairs(lamps) do
-		deco(folder, "Timer_Lamp_" .. i, Vector3.new(0.06, 0.34, 0.34), CFrame.new(tpos + Vector3.new(l[1], 0, 0.14)) * CFrame.Angles(0, math.rad(90), 0), rgb(l[2]), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-	end
+	-- GYM-105（写真 2 回目）: 写真のタイマーは、黒い箱に白い数字のデジタル表示（数字は止まったまま）
+	local timer = deco(folder, "Timer_Box", Vector3.new(1.5, 0.6, 0.26), CFrame.new(tpos), Color3.fromRGB(26, 26, 30), Enum.Material.SmoothPlastic)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back -- +Z＝ジムの中から見える面
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
+	gui.LightInfluence = 0
+	gui.Parent = timer
+	local digits = Instance.new("TextLabel")
+	digits.Size = UDim2.fromScale(0.8, 0.8)
+	digits.Position = UDim2.fromScale(0.1, 0.1)
+	digits.BackgroundTransparency = 1
+	digits.Text = "3:00"
+	digits.TextColor3 = Color3.fromRGB(244, 244, 240)
+	digits.Font = Enum.Font.Code
+	digits.TextScaled = true
+	digits.Parent = gui
 end
 
 -- 観葉植物（鉢・幹・葉 3 つ）
@@ -391,6 +403,26 @@ local function buildPhotoItems(ctx, folder)
 	local function round(name, x, y, h0, h1, dia, color)
 		return deco(folder, name, Vector3.new(h1 - h0, dia, dia) / MPS, upright(ctx.pos(x, (h0 + h1) / 2, y)), color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 	end
+	-- 受付の黄色い下がり壁と天井
+	local RY = P.receptionYellow
+	local yellow = rgb(RY.color)
+	local so = RY.soffit
+	block("ReceptionSoffit", { x0 = so.x0, x1 = so.x1, y0 = so.y - so.thickness / 2, y1 = so.y + so.thickness / 2 }, so.h0, H.gym, yellow)
+	block("ReceptionCeiling", RY.ceiling, H.gym - 0.01, H.gym, yellow)
+	-- 主扉の西の白い靴箱（格子の線は少し濃い白）
+	local sb = P.shoe
+	block("ShoeShelf", sb, 0, sb.h, white)
+	for i = 1, sb.cols - 1 do
+		local x = sb.x0 + (sb.x1 - sb.x0) * i / sb.cols
+		block("ShoeShelf_V_" .. i, { x0 = x - 0.01, x1 = x + 0.01, y0 = sb.y1, y1 = sb.y1 + 0.01 }, 0, sb.h, steel)
+	end
+	for i = 1, sb.rows - 1 do
+		local h = sb.h * i / sb.rows
+		block("ShoeShelf_H_" .. i, { x0 = sb.x0, x1 = sb.x1, y0 = sb.y1, y1 = sb.y1 + 0.01 }, h - 0.01, h + 0.01, steel)
+	end
+	-- 非常口の表示（緑の板・文字なし）
+	local ex = P.exitSign
+	block("ExitSign", { x0 = ex.x - ex.width / 2, x1 = ex.x + ex.width / 2, y0 = ex.y, y1 = ex.y + 0.03 }, ex.h - ex.height / 2, ex.h + ex.height / 2, Color3.fromRGB(40, 170, 90), Enum.Material.Neon)
 	-- 入口わき
 	local bench = P.stand.bench
 	block("EntranceBench_Top", bench, bench.h - 0.05, bench.h, wood, Enum.Material.Wood)
