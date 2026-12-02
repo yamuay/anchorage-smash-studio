@@ -33,7 +33,7 @@ Studio の自動の R15 セットアップ（auto_setup_avatar）も試したが
 - `src/server/CoachLook.luau`（新）: Model を `InsertService:LoadAsset` で 1 回だけ読み、関節（Motor6D）でつないだ R15 の人形の見本を作って、出すたびに Clone する。読めないとき・部品が足りないときは nil（その回のサーバーではくり返さない）。
 - `src/server/CoachDummy.luau`: まず CoachLook、だめならマネキン、それもだめなら四角い人形（今までどおり）。
 - `src/shared/Config.luau`: `Config.COACH_LOOK`（`ENABLED = false` で今までのマネキンにもどる）。
-- `src/client/LandmarkTalk.luau`: 板の左に顔（PC 52px・スマホ 40px）。番号が無ければ出さない。
+- `src/client/LandmarkTalk.luau`: この PR では変えない。#224（話の板を画面の下へ・99e0482）が `Config.COACH_LOOK.PORTRAIT` を読んで、左に 40×40 の顔を出す（最初はこの PR で顔を足していたが、#224 のマージのあと main の版にそろえた）。
 
 ## 確かめたこと（2026-12-02・ゲームの Studio・Rojo 34872 でブランチのコードを同期）
 
@@ -44,13 +44,13 @@ Studio の自動の R15 セットアップ（auto_setup_avatar）も試したが
 | 構え・ジャブ・強く当たったとき・ミドルキックの動き（関節の切れ目なし） | PASS（`anim_skinned.jpg`） |
 | コーチに技が当たる（必殺のゲージが増える）・ハイキックで 10 studs ふっとんで、立ち位置へ戻る | PASS |
 | コーチのうでの輪（パープラチアット）・名前札「コーチ」 | PASS（見た目で確認） |
-| 名所の話の板の顔（PC） | PASS（`landmark_pc.jpg`） |
-| スマホ表示（iPhone 16 のエミュレーター・横）: 板の顔・練習のコーチ | PASS（`landmark_phone.jpg`・`practice_phone.jpg`） |
+| 名所の話の板の顔（PC・#224 の前の板で確認） | PASS（`landmark_pc.jpg`） |
+| スマホ表示（iPhone 16 のエミュレーター・横）: 板の顔（#224 の前の板）・練習のコーチ | PASS（`landmark_phone.jpg`・`practice_phone.jpg`） |
+| #224 の下の板での顔の見え方 | NOT RUN（#224 のスレッドの確認にまかせる） |
 | 出力にエラーなし（CoachLook の warn なし） | PASS |
 | 公開の環境で `InsertService:LoadAsset` が通るか | NOT RUN（Model の作成者＝体験のオーナーなので通るはず。通らなければマネキンで出る） |
 | 実機・2 人以上・コーチが場外に落ちたあとの立ち直り | NOT RUN |
 
 ## 残り・気になる点
 
-- スマホの横向きでは、名所の話の板が右上の「メニュー」ボタンに少し重なる（#221 からの置き方で、この変更の前から）。
 - place の保存・公開はしていない（Studio にはこのブランチのコードが入っている。保存の前に main と照らし合わせる）。
