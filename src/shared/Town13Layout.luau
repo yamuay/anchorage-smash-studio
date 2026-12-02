@@ -65,6 +65,6 @@ Town13Layout.MOVE = {
 } :: { [string]: { x: number, z: number } }
 
 -- 新しい街で遊ぶか。作っているあいだは false（今の街のまま）。全部の再現と確認が終わったら true にして、最後に古い街を消す
-Town13Layout.ENABLED = false
+Town13Layout.ENABLED = true
 
 return Town13Layout
