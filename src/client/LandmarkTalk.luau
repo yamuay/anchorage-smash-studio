@@ -80,16 +80,27 @@ end
 --   モンコンを着けたときの「やめる」ボタン（SmashHud・左上 x 10・y 64）と同じ場所。話は街でモンコンを着けていないときだけ出るので、重ならない。
 --   画面のまん中と下（歩く・スティック・ボタン）はあける。板そのものはタッチを止めない（Active = false）。止めるのは「つぎ」「✕」だけ。
 --   前の形（下のまん中・PR #224〜#226）は、まん中で歩きにくかったのでやめた。
+--   細い画面でも文が入るように、幅は 300 より細くしない（Codex PR #227 P2: 568×320 で幅 250 だと、英語の行と顔があるときに
+--   74 字の文が 11 の字で入らなかった）。英語の行を出すときは、その 1 行ぶん（14）板を高くする。
+local enShown = false
 local function place()
 	local phone = UI.phone()
+	local camera = workspace.CurrentCamera
+	local viewW = camera and camera.ViewportSize.X or 800
+	local w = math.clamp(math.floor(viewW * (phone and 0.44 or 0.3)), 300, 340)
+	w = math.min(w, viewW - 20) -- とても細い画面では、はみ出さない
 	frame.Position = UDim2.new(0, 10, 0, 64)
-	frame.Size = UDim2.new(phone and 0.44 or 0.3, 0, 0, phone and 82 or 78)
+	frame.Size = UDim2.new(0, w, 0, (phone and 82 or 78) + (enShown and 14 or 0))
 end
 
 local faceW = 0 -- 左のコーチの顔の場所（顔が無ければ 0）
 
 -- 本文の場所（英語の行を出すときは、本文を 1 行ぶん低くする）
 function placeBody(showEn)
+	if enShown ~= showEn then
+		enShown = showEn
+		place()
+	end
 	local left = 8 + faceW
 	body.Position = UDim2.new(0, left, 0, 21)
 	body.Size = UDim2.new(1, -left - 8, 1, showEn and -37 or -24)
@@ -108,7 +119,7 @@ local function build()
 	frame.AnchorPoint = Vector2.new(0, 0)
 	frame.Parent = UI.gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(340, 82)
+	limit.MaxSize = Vector2.new(340, 96)
 	limit.Parent = frame
 	UI.onLayout(place)
 	UI.round(frame, 10)
