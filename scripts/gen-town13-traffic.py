@@ -116,11 +116,13 @@ CAR = base.CAR  # 長さ・はば（今の街と同じ大きさ。サーバー�
 
 # 電車。center = 高架のまん中の線。tracks = まん中から線路までのずれ。stations = 駅（start / end のはし）
 RAILS = [
-    # 海ぞいの JR ふう: 博多の西のはしの海の上（陸の見えない壁 x = LAND.x0 - 1 の外）。北のはし → 博多駅の横 → 南のはし（空港の手前）
-    {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": -2.2, "pillarStep": 12,
-     "center": [[-193.0, -4.0], [-193.0, 140.0]], "r": 0, "tracks": [-1.6, 1.6],
+    # 海ぞいの JR ふう: 博多の西のはし。北のはし → 博多駅の横 → 南のはし（空港の手前）。
+    # 前は陸の外の海の上（柱は海の底 -2.2 から）だったが、陸を宗像・福津まで広げた（TOWN-037）ので、陸の上の高架にした
+    # （柱は地面 0 から・北のはしを陸の中の z 4 へ。博多駅の横の止まる所は前と同じ z 89.9）
+    {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 12,
+     "center": [[-193.0, 4.0], [-193.0, 140.0]], "r": 0, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 14.0, "acc": 3.0, "wait": 6.0,
-     "stops": ["start", 93.9, "end"]},
+     "stops": ["start", 85.9, "end"]},
     # 大濠公園 → 天神ふうの線（銀色に紺と赤）。大濠の池の南の駅から、太宰府と宝満山の北を通って、二日市駅（大牟田線ふうの南のはし）で乗りかえ
     {"id": "nishitetsu", "look": "nishitetsu", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
      "center": [[217.0, 159.3], [41.0, 159.3]], "r": 0, "tracks": [-1.6, 1.6],
@@ -570,8 +572,10 @@ def check(data):
                 if min(xs) - 6 < x < max(xs) + 6 and min(zs) - 12 < z < max(zs) + 12 and y < r["deckTop"] + r["carH"] + 4:
                     errors.append("飛行機 %s: JR の高架の上を低く通る（%.1f, %.1f, 高さ %.1f）" % (mode, x, z, y))
                     break
-            # 陸の上（滑走路のさくの中はのぞく）を低く飛ばない。宝満山・ターミナル・管制塔より十分高い
-            if y < 12.0 and in_rect(x, z, LAND) and not (f["z0"] < z < f["z1"] and f["x0"] - 20 < x < f["x1"]):
+            # 陸の上（滑走路のさくの中と、その西の着陸の通り道〔さくと同じ z のはば・陸の西のはしまで〕はのぞく）を低く飛ばない。
+            # 宝満山・ターミナル・管制塔より十分高い。陸を宗像・福津まで広げたので（TOWN-037）、通り道は宗像の地区の中を通る。
+            # その通り道（x LAND.x0〜さく・z さくの z0〜z1）には物を置かない（Town13Layout の munakata の決まり）
+            if y < 12.0 and in_rect(x, z, LAND) and not (f["z0"] < z < f["z1"] and LAND[0] - 1 < x < f["x1"]):
                 errors.append("飛行機 %s: 陸の上を低く飛ぶ（%.1f, %.1f, 高さ %.1f）" % (mode, x, z, y))
             for o in CHK:
                 if o[6] > y - 3 and hit_box(x, z, half_span, o[1:5]) and not o[0].startswith("lot:"):

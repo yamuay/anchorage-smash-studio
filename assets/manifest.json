@@ -3095,7 +3095,7 @@
       "mesh_count": 2,
       "size_studs": [
         43.186,
-        7.582,
+        8.791,
         26.978
       ],
       "source": {
@@ -3104,10 +3104,10 @@
         "generator": "blender/town13_airport_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://105915997664531",
+      "roblox_asset_id": "rbxassetid://105106713052925",
       "roblox_asset_type": "Model",
-      "sha256": "9a9efaf69535158c2acc80ffc2df673287cadfaaaf806d743919a431ff826c8a",
-      "notes": "2026-12-02 アップロード（PR #204・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。作り直した空港ターミナル（本体 t13_terminal 2,300 三角形・画像の組 tower、夜の窓 Night_t13_terminal 60 三角形・画像なし）。build_town13.luau のキーは terminal_b のまま。当たりは town13_airport_kit.json の 8 個（gen-town13-town.py の REMADE）。前の番号 87182768491457 は試作の place 用に残す。形の権利は、公開の前に見直す"
+      "sha256": "5d3488c641e93921ac0cbd84e378e5c74e8302e87f33d4601c60b1846a727d88",
+      "notes": "2026-12-02 アップロード（PR #204・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。作り直した空港ターミナル（本体 t13_terminal 2,300 三角形・画像の組 tower、夜の窓 Night_t13_terminal 60 三角形・画像なし）。build_town13.luau のキーは terminal_b のまま。当たりは town13_airport_kit.json の 8 個（gen-town13-town.py の REMADE）。前の番号 87182768491457 は試作の place 用に残す。形の権利は、公開の前に見直す。2026-12-02 日よけの屋根を上げた版（PR #214・SHA 5d3488c6…）を上げ直した（105106713052925・Approved）。#204 の版 105915997664531 は使わない"
     },
     {
       "id": "AST-TOWN-033-kushida",
@@ -3278,6 +3278,108 @@
       "roblox_asset_type": "Model",
       "sha256": "63aa89b6a716f070c93020869af20dff1566de6f57062dc88d5508f6c1fb7ca6",
       "notes": "2026-12-02 アップロード（PR #205・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の寺社（TOWN-033）。画像なしの木の葉（bare・色と大きさはコードが付ける）。名前・紋・字は入れていない"
+    },
+    {
+      "id": "AST-TOWN-037-futami",
+      "feature_id": "TOWN-037",
+      "path": "meshes/town13/t13c_futami.fbx",
+      "tri_count": 420,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_coast_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://119091964488215",
+      "roblox_asset_type": "Model",
+      "sha256": "209b739e3023b7cb15d1a6d5846fa08b9dea8299820c14a738bc2b7e8a4d0079",
+      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-037-keya",
+      "feature_id": "TOWN-037",
+      "path": "meshes/town13/t13c_keya.fbx",
+      "tri_count": 688,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_coast_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://122244237399500",
+      "roblox_asset_type": "Model",
+      "sha256": "ed40220b1ffdc8d46591f8e5d9910e96a2c9360824c80aac625e857741c807a7",
+      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-037-shiraito",
+      "feature_id": "TOWN-037",
+      "path": "meshes/town13/t13c_shiraito.fbx",
+      "tri_count": 566,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_coast_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://121035132488823",
+      "roblox_asset_type": "Model",
+      "sha256": "385d2377a46419451829f80de321969e0d0db03ca03027b082042925b22fb359",
+      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-037-shiraito-water",
+      "feature_id": "TOWN-037",
+      "path": "meshes/town13/t13c_shiraito_Water.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_coast_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://103512424626426",
+      "roblox_asset_type": "Model",
+      "sha256": "80a75a99b74d166f272190dece85760676021103dd2602434e2a94e28074cc5f",
+      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像なし（bare・色と透明は Town13Coast が付ける）。形と並び方の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-037-miyajidake",
+      "feature_id": "TOWN-037",
+      "path": "meshes/town13/t13c_miyajidake.fbx",
+      "tri_count": 1192,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_coast_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://96141557517745",
+      "roblox_asset_type": "Model",
+      "sha256": "ad16210525aa52a96778e443cdd08e13c7fea07cd4094a5ad1e3e48c28c23903",
+      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-037-munakata",
+      "feature_id": "TOWN-037",
+      "path": "meshes/town13/t13c_munakata.fbx",
+      "tri_count": 860,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_coast_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://130000449461249",
+      "roblox_asset_type": "Model",
+      "sha256": "5c6f2c7c11c7c912247aefdfbf4f686e1a17d84185ae1330b7cc0f78161ac1d6",
+      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
     }
   ],
   "studio_models": [

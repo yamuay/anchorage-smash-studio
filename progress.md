@@ -3,6 +3,19 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-019 糸島と宗像（TOWN-037）を組みこみ、陸を広げる・空港の屋根の新しい部品 — Claude 2026-12-02
+
+> ブランチ `claude/project-thread-lk61mr`（PR #215 のマージ e47fa52 のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。
+
+- **やったこと**: `t13c_*.fbx` を 6 個上げた（全部 Approved）。`Town13Layout.LAND` を x -245〜340 に広げ、`LOTS` に `itoshima` と `munakata` を足した。`munakata` は README の x 〜-185 だと JR ふうの高架と柱に重なるので、中の物（x 〜-205.7）に合わせて x 〜-199 にした。`Town13.AREAS` に `Town13Coast`、`build_town13.luau` に 6 行を足した。
+- **陸を広げたことによる直し（gen-town13-traffic.py）**: 海ぞいの JR ふうは陸の外の海の上の高架（柱は海の底から）だったが、陸の中になったので、陸の上の高架にした（柱は地面から・北のはしを z -4 → 4・博多駅の横で止まる所は同じ z 89.9）。飛行機の着陸の通り道（滑走路の西・z 184〜206）が宗像の地区の中を通るので、確かめの対象から外し、そこに物を置かない決まりを `Town13Layout` に書いた。`Town13TrafficLayout.json` を書き出し直した。
+- **空港**: PR #214 の日よけの屋根を上げた `t13_terminal.fbx` を上げ直し（105106713052925）、`terminal_b` と `Night_terminal_b` の番号と高さ（8.791・7.473）を直した。
+- **変更ファイル**: `assets/manifest.json`・`assets/studio/build_town13.luau`・`scripts/gen-town13-traffic.py`・`src/server/Town13.luau`・`src/shared/Town13Layout.luau`・`src/shared/Town13TrafficLayout.json`・`progress.md`
+- **PASS**: `rojo build`・かっこ（`build_town13.luau` も）・漢字・mcp-sync・5 つの台本の `--check`（区画 18・こわせる建物 209・くり返し部品 126・乗り物 OK・山笠 OK）。
+- **PASS（手元の試しの place・ENABLED = true・昼・Studio の 1 人 Play・ゲームの place は使っていない）**: 部品 120 個の大きさ FAIL 0。海辺の部品 52（メッシュ 6・当たり 39）・新しいエラーなし。陸の地面は新しいはしまであり、見えない壁で x -245 と 340 で止まる。前の西のはし（x -185）をこえて歩ける。JR ふうは柱 11 本と根もとがあり、横切れる。宮地嶽神社の石段を上まで歩ける。空港は出発の車の道を端から端まで歩け、地面のジャンプと空中のジャンプ 1 回で日よけの屋根（y 7.44）に立てる。Galaxy A06（宮地嶽）と iPhone 16（二見ヶ浦）の横持ち。
+- **NOT RUN**: 重さの測り直し（海辺は 3,762 三角形）、夜、スマホ実機、2 人以上、広場の絵地図と地区の四角に糸島・宗像を入れるか（TOWN-023）。
+- **人間が見る 5 項目**: (1) 糸島と宗像の名所の見た目 (2) 陸が広くなって迷わないか (3) JR ふうの高架が陸の上になった見た目 (4) 宮地嶽の石段 (5) 空港の日よけの屋根と車の道
+
 ## TOWN-019 博多の寺社（TOWN-033）を組みこむ — Claude 2026-12-02
 
 > ブランチ `claude/project-thread-lk61mr`（PR #211 のマージ 78a7dae のあと）。オーナー 12/1 20:02 JST「studioアップロードは承認する」・12/2 13:12 JST のランドマークの並列追加の依頼。Claude は place を保存・公開していない。

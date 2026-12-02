@@ -22,7 +22,7 @@ Town13Layout.EAST_SHIFT = 18
 Town13Layout.AVENUE = 12 -- 大通りの、ビルの面から面まで
 
 -- 陸の広さ。海は z < 0。外には見えない壁を置く（海側の壁は、今の街と同じ z = -11）
-Town13Layout.LAND = { x0 = -185, x1 = 285, z0 = 0, z1 = 292 } :: Rect
+Town13Layout.LAND = { x0 = -245, x1 = 340, z0 = 0, z1 = 292 } :: Rect -- 糸島（東）と宗像・福津（西）の地区まで広げた（TOWN-037・PR #208）
 Town13Layout.SEA_FRONT = 11
 
 -- 区画（街の座標）。owner = その区画に物を置く機能 ID。重ならないことは、計画の表で確かめてある
@@ -43,6 +43,8 @@ Town13Layout.LOTS = {
 	sumiyoshi = { owner = "TOWN-033", rect = { x0 = -184, x1 = -151, z0 = 86, z1 = 107.6 } }, -- 住吉神社と楽水園
 	tochoji = { owner = "TOWN-033", rect = { x0 = -71.5, x1 = -50.5, z0 = 139, z1 = 155 } }, -- 東長寺（五重の塔の南。北の間のビル f47・f48〔z 〜138.5〕をよける）
 	tochojiPath = { owner = "TOWN-033", rect = { x0 = -87, x1 = -71.5, z0 = 139, z1 = 150 } }, -- 東長寺の参道（空港の区画〔z 150〜〕の手前まで）
+	itoshima = { owner = "TOWN-037", rect = { x0 = 285, x1 = 340, z0 = -11, z1 = 292 } }, -- 糸島（二見ヶ浦・芥屋の大門・白糸の滝）
+	munakata = { owner = "TOWN-037", rect = { x0 = -245, x1 = -199, z0 = -11, z1 = 292 } }, -- 宗像・福津（宮地嶽神社・宗像大社〔x 〜-205.7〕）。東どなりの x -199〜-185 は JR ふうの高架と柱（区画に入れない）。z 184〜206 は飛行機の着陸の通り道なので物を置かない
 } :: { [string]: { owner: string, rect: Rect } }
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
