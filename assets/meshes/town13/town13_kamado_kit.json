@@ -1,0 +1,192 @@
+{
+ "_comment": "TOWN-031 竈門神社の下宮・上宮（town13_kamado_kit.py が書く）。座標 = その神社の (横 x, 奥 y, 高さ z)・studs。基準点 = 神社の地面の真ん中（Origin_Marker）。正面 = -Y（FBX）。街に置く場所と向きは spots（Luau の Town13Kamado.SPOTS と同じ）。当たりは src/server/Town13Kamado.luau",
+ "texture_set": "dazaifu（TOWN-026 で上げ済み・新しい画像なし）",
+ "spots": {
+  "gegu": {
+   "x": 50.6,
+   "z": 206.0,
+   "y": 5.0,
+   "yaw": -90.0
+  },
+  "jogu": {
+   "x": 100.0,
+   "z": 224.0,
+   "y": 45.0,
+   "yaw": -20.0
+  }
+ },
+ "files": [
+  {
+   "file": "town13_kamado_gegu.fbx",
+   "model": "Town13KamadoGegu",
+   "spot": "gegu",
+   "meshes": [
+    "KamadoGegu",
+    "KamadoGegu_Trees"
+   ],
+   "tris": 1770,
+   "tris_each": {
+    "KamadoGegu": 1474,
+    "KamadoGegu_Trees": 296
+   },
+   "bytes": 117564,
+   "sha256": "c430874455ee1828f3bb05289fe28591c9345859ea67cd2212a1183a24b6665e",
+   "bounds": {
+    "x0": -6.36,
+    "x1": 6.42,
+    "y0": -6.05,
+    "y1": 5.85,
+    "z0": -0.3,
+    "z1": 6.12
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "KamadoGegu": {
+     "shells": 70,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "KamadoGegu_Trees": {
+     "shells": 21,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  },
+  {
+   "file": "town13_kamado_jogu.fbx",
+   "model": "Town13KamadoJogu",
+   "spot": "jogu",
+   "meshes": [
+    "KamadoJogu"
+   ],
+   "tris": 1084,
+   "tris_each": {
+    "KamadoJogu": 1084
+   },
+   "bytes": 86588,
+   "sha256": "b0898a4ad7e401e6d39a89a5b540812ae8e4549b129653fddb1d6949e90b2382",
+   "bounds": {
+    "x0": -4.49,
+    "x1": 4.46,
+    "y0": -3.17,
+    "y1": 4.83,
+    "z0": -0.43,
+    "z1": 3.18
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "KamadoJogu": {
+     "shells": 54,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  },
+  {
+   "file": "town13_kamado_season.fbx",
+   "model": "Town13KamadoSeason",
+   "spot": "gegu",
+   "meshes": [
+    "Season_Maple_KamadoGegu"
+   ],
+   "tris": 832,
+   "tris_each": {
+    "Season_Maple_KamadoGegu": 832
+   },
+   "bytes": 106588,
+   "sha256": "896d178ac6fd9dfef505bc22eb168bd0bcfe7affc0956d00b8c811058467fc8e",
+   "bounds": {
+    "x0": -6.8,
+    "x1": 6.66,
+    "y0": -4.63,
+    "y1": 5.18,
+    "z0": 1.33,
+    "z1": 4.07
+   },
+   "texture": "なし（季節の色は WorldClockService が MeshPart.Color で付ける）",
+   "solid": {
+    "Season_Maple_KamadoGegu": {
+     "shells": 16,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  }
+ ],
+ "total_tris": 3686,
+ "colliders": {
+  "gegu": {
+   "Terrace": [
+    -5.6,
+    5.6,
+    -2.4,
+    5.6,
+    0.0,
+    0.9
+   ],
+   "HaidenBase": [
+    -3.15,
+    3.15,
+    -1.65,
+    2.05,
+    0.9,
+    1.27
+   ],
+   "Haiden": [
+    -2.65,
+    2.65,
+    -1.05,
+    1.55,
+    1.27,
+    5.3
+   ],
+   "Honden": [
+    -2.2,
+    2.2,
+    2.2,
+    5.2,
+    0.9,
+    4.0
+   ],
+   "Temizuya": [
+    -4.65,
+    -3.35,
+    -4.75,
+    -4.05,
+    0.0,
+    0.6
+   ],
+   "Shamusho": [
+    2.8,
+    5.4,
+    -5.6,
+    -3.4,
+    0.0,
+    2.9
+   ]
+  },
+  "jogu": {
+   "Rock": [
+    -2.4,
+    2.4,
+    -0.6,
+    3.6,
+    0.0,
+    1.0
+   ],
+   "Hokora": [
+    -0.95,
+    0.95,
+    1.05,
+    2.55,
+    1.0,
+    3.1
+   ]
+  }
+ }
+}

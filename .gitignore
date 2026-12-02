@@ -28,3 +28,5 @@ Thumbs.db
 *.blend1
 
 scripts/__pycache__/
+__pycache__/
+*.pyc
