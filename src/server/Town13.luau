@@ -19,7 +19,7 @@ local rgb = TownKit.rgb
 local Town13 = {}
 
 -- ほかの ID が作る場所（あれば呼ぶ）
-Town13.AREAS = { "Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play" }
+Town13.AREAS = { "Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play", "Town13Shrines" }
 
 local ROAD = rgb(96, 99, 106)
 local STREET = rgb(112, 115, 121)
