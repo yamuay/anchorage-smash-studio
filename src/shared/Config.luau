@@ -247,6 +247,47 @@ Config.COACH_LOOK = {
 	PORTRAIT = 83623060289903, -- 名所の話の板の顔（256・Decal 95781215944073 の中身）
 }
 
+-- GEAR-REAL-001（オーナー 2026-12-02「グローブ、モンコン、パープラチアット、トランクスも実物のような質感を。バリエーションも増やして」）:
+-- 装備のメッシュと画像（assets/blender/gear_kit.py・assets/meshes/gear/gear_kit.fbx・assets/textures/gear/）。見た目だけで、当たり・ふっとび・保存の形は変えない。
+-- 見本は ReplicatedStorage.Assets.Gear（assets/studio/build_gear.luau が作る）: メッシュ 8 つ（MeshPart・SurfaceAppearance なし）と、
+-- Looks.<物>.<柄> の SurfaceAppearance（AlphaMode Overlay = 画像の透明な所はプレイヤーがえらんだ色）。
+-- 見本が無い・足りないとき（アップロード前・ENABLED = false）は、今までより作りこんだ部品（球・筒・Leather/Fabric）で出す（GearService・MongkolService）。
+-- 向き: 取りこんだメッシュの中では Blender の (x, y, z) = Roblox の (x, z, -y)。Studio で親指が前・モンコンのしっぽが後ろに見えなければ TURN を true に、
+-- 左右の手でグローブの親指が外がわに出ていれば SWAP_LR を true にする（PC のスレッドが Studio で確かめる）。
+Config.GEAR_REAL = {
+	ENABLED = true,
+	TURN = false, -- true: メッシュを上下の軸で 180 度回して付ける
+	SWAP_LR = false, -- true: 左右のメッシュを入れかえる（グローブ・トランクスの足・パープラチアット）
+	-- メッシュの名前（FBX の中の名前と同じ）。center = 原点から見た中心（studs・Roblox の向き。gear_kit.json の roblox_center）
+	MESHES = {
+		Gear_Glove_R = { center = Vector3.new(0, -0.3, -0.1086) },
+		Gear_Glove_L = { center = Vector3.new(0, -0.3, -0.1086) },
+		Gear_TrunksWaist = { center = Vector3.new(0, 0.15, 0) },
+		Gear_TrunksLeg_R = { center = Vector3.new(0, 0.18, 0) },
+		Gear_TrunksLeg_L = { center = Vector3.new(0, 0.18, 0) },
+		Gear_Mongkol = { center = Vector3.new(0, -0.025, 0.27) },
+		Gear_PraJiad_R = { center = Vector3.new(0.0495, -0.1983, 0) },
+		Gear_PraJiad_L = { center = Vector3.new(-0.0495, -0.1983, 0) },
+	},
+	-- メッシュを作ったときの体の大きさ（R15 の標準の体）。実際の体とくらべて、のばす
+	NOMINAL = {
+		lowerTorso = Vector3.new(2, 0.4, 1),
+		upperLeg = Vector3.new(1, 1.217, 1),
+		mongkolRadius = 0.66, -- 頭の輪のまん中の半径
+		praJiadRadius = 0.585, -- うでの輪のまん中の半径（うでの半分 0.5 ＋ 0.085）
+		praJiadArmPad = 0.085,
+	},
+	GLOVE_SCALE = 1, -- グローブの大きさ（前の球 1.45 とほぼ同じ）
+	-- 柄の名前（画像の名前 <物>_<柄>.png と同じ）。モンコンは着けるたびに、この中から 1 つと PALETTE から 1 色をえらぶ
+	MONGKOL_PATTERNS = { "white", "gold", "black" },
+	COACH_PRAJIAD = { color = "white", pattern = "plain" }, -- コーチの人形のうでの輪
+	FALLBACK = {
+		GLOVE_MATERIAL = Enum.Material.Leather,
+		TRUNKS_MATERIAL = Enum.Material.Fabric,
+		TRIM = Color3.fromRGB(250, 248, 240), -- 部品で出すときの白いふち
+	},
+}
+
 -- P2-MONTHLY-001: 今月の技（フェーズ2の設計 4-1・オーナーの選択 2026-11-24「オススメで」）。
 -- 月ごとに 1 つの技を、ジムのかべのボードと見せる技パネルに出し、1 人の練習ではコーチがお題に出す。表示が変わるだけで、
 -- その月だけのごほうびは無い（どの技も、いつでも同じように使える）。今月がどの技かは、サーバーの時計（日本の時間）と下の表で
@@ -826,7 +867,7 @@ Config.SMASH = {
 			HAIR_MAX = 0.35, -- 髪・ぼうしに合わせて、頭より外へ広げるいちばん大きい分（studs）
 		},
 		ARM = {
-			COLOR = { 200, 40, 44 }, -- うでの輪の色（赤）。自分ではえらばない（ゲームの色が本物の意味に見えないように・Grok の講評 2026-11-29）
+			COLOR = { 200, 40, 44 }, -- うでの輪の色（赤）。GEAR-REAL-001（オーナー 2026-12-02「バリエーションも増やして」）からはロッカーでえらぶ（LoadoutTypes praJiad）。これはデータがまだ無いときの色
 			STRIPE = { 250, 248, 240 }, -- 白い細い線
 			COACH = { 250, 248, 240 }, -- コーチの人形のうでの輪（白）
 			HEIGHT = 0.26,

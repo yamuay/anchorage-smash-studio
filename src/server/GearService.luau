@@ -5,7 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadoutTypes = require(Shared.LoadoutTypes)
+local Config = require(Shared.Config)
 local PlayerData = require(script.Parent.PlayerData)
+local GearLook = require(script.Parent.GearLook)
 
 local GearService = {}
 
@@ -57,21 +59,64 @@ end
 
 local builders = {}
 
-function builders.gloves(char, folder, color)
-	for _, names in ipairs({ { "LeftHand", "Left Arm" }, { "RightHand", "Right Arm" } }) do
-		local base = findPart(char, names)
+local G = Config.GEAR_REAL
+local FB = G and G.FALLBACK or {}
+
+-- GEAR-REAL-001: えらんだ色と、もようのカテゴリ（pattern = of）でえらんだもよう
+local function lookOf(loadout, categoryId)
+	local entry = LoadoutTypes.pick(loadout, categoryId)
+	local color = entry and entry.color or Color3.new(1, 1, 1)
+	local pattern = "plain"
+	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
+		if cat.pattern == categoryId then
+			local p = LoadoutTypes.pick(loadout, cat.id)
+			pattern = p and p.id or pattern
+		end
+	end
+	return color, pattern
+end
+
+-- メッシュが無いときのグローブ（前の球より作りこんだ部品: 革のこぶし・手首の筒・親指・白いふち）
+local function fallbackGlove(folder, base, color, side)
+	local material = FB.GLOVE_MATERIAL or Enum.Material.SmoothPlastic
+	local fist = newPart("Glove", Vector3.new(1.45, 1.45, 1.45), color, Enum.PartType.Ball)
+	fist.Material = material
+	attach(folder, base, fist, CFrame.new(0, -base.Size.Y / 2 + 0.05, -0.05))
+	local cuff = newPart("GloveCuff", Vector3.new(0.75, 1.1, 1.1), color, Enum.PartType.Cylinder)
+	cuff.Material = material
+	attach(folder, base, cuff, CFrame.new(0, -base.Size.Y / 2 + 0.75, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	local trim = newPart("GloveTrim", Vector3.new(0.12, 1.16, 1.16), FB.TRIM or Color3.new(1, 1, 1), Enum.PartType.Cylinder)
+	trim.Material = Enum.Material.SmoothPlastic
+	attach(folder, base, trim, CFrame.new(0, -base.Size.Y / 2 + 1.1, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	local thumb = newPart("GloveThumb", Vector3.new(0.45, 0.45, 0.45), color, Enum.PartType.Ball)
+	thumb.Material = material
+	attach(folder, base, thumb, CFrame.new(-side * 0.42, -base.Size.Y / 2 + 0.2, -0.55))
+end
+
+function builders.gloves(char, folder, loadout)
+	local color, pattern = lookOf(loadout, "gloves")
+	for _, info in ipairs({ { { "LeftHand", "Left Arm" }, "Gear_Glove_L", -1 }, { { "RightHand", "Right Arm" }, "Gear_Glove_R", 1 } }) do
+		local base = findPart(char, info[1])
 		if base then
-			local g = newPart("Glove", Vector3.new(1.45, 1.45, 1.45), color, Enum.PartType.Ball)
-			attach(folder, base, g, CFrame.new(0, -base.Size.Y / 2 + 0.05, 0))
+			local s = G and G.GLOVE_SCALE or 1
+			local mesh = string.find(base.Name, "Hand") and GearLook.put(folder, base, info[2], "glove", pattern, color, CFrame.new(), Vector3.new(s, s, s))
+			if not mesh then
+				fallbackGlove(folder, base, color, info[3])
+			end
 		end
 	end
 end
 
-function builders.kickPants(char, folder, color)
+-- メッシュが無いときのトランクス（布の材質・ウエストの白いふち）
+local function fallbackTrunks(char, folder, color)
+	local material = FB.TRUNKS_MATERIAL or Enum.Material.SmoothPlastic
 	local waist = findPart(char, { "LowerTorso" })
 	if waist then
 		local band = newPart("Waistband", waist.Size + Vector3.new(0.12, 0.15, 0.12), color)
+		band.Material = material
 		attach(folder, waist, band, CFrame.new())
+		local trim = newPart("WaistTrim", Vector3.new(waist.Size.X + 0.16, 0.08, waist.Size.Z + 0.16), FB.TRIM or Color3.new(1, 1, 1))
+		attach(folder, waist, trim, CFrame.new(0, waist.Size.Y / 2 + 0.02, 0))
 	end
 	for _, names in ipairs({ { "LeftUpperLeg", "Left Leg" }, { "RightUpperLeg", "Right Leg" } }) do
 		local base = findPart(char, names)
@@ -80,12 +125,35 @@ function builders.kickPants(char, folder, color)
 			local h = isUpper and base.Size.Y * 0.95 or base.Size.Y * 0.55
 			local y = isUpper and 0 or (base.Size.Y / 2 - h / 2)
 			local shorts = newPart("Shorts", Vector3.new(base.Size.X + 0.12, h, base.Size.Z + 0.12), color)
+			shorts.Material = material
 			attach(folder, base, shorts, CFrame.new(0, y, 0))
 		end
 	end
 end
 
-function builders.anklePads(char, folder, color)
+function builders.kickPants(char, folder, loadout)
+	local color, pattern = lookOf(loadout, "kickPants")
+	local waist = findPart(char, { "LowerTorso" })
+	local legs = { findPart(char, { "LeftUpperLeg" }), findPart(char, { "RightUpperLeg" }) }
+	local N = G and G.NOMINAL
+	-- メッシュはウエストと両足がそろうときだけ（R15）。足りなければ部品で出す
+	if waist and legs[1] and legs[2] and N and GearLook.has("Gear_TrunksWaist", "trunks", pattern) then
+		local lt = N.lowerTorso
+		local sx, sz = waist.Size.X / lt.X, waist.Size.Z / lt.Z
+		GearLook.put(folder, waist, "Gear_TrunksWaist", "trunks", pattern, color, CFrame.new(), Vector3.new(sx, (sx + sz) / 2, sz))
+		for i, name in ipairs({ "Gear_TrunksLeg_L", "Gear_TrunksLeg_R" }) do
+			local leg = legs[i]
+			local ul = N.upperLeg
+			local s = Vector3.new(leg.Size.X / ul.X, leg.Size.Y / ul.Y, leg.Size.Z / ul.Z)
+			GearLook.put(folder, leg, name, "trunks", pattern, color, CFrame.new(), s)
+		end
+		return
+	end
+	fallbackTrunks(char, folder, color)
+end
+
+function builders.anklePads(char, folder, loadout)
+	local color = lookOf(loadout, "anklePads")
 	for _, names in ipairs({ { "LeftLowerLeg", "Left Leg" }, { "RightLowerLeg", "Right Leg" } }) do
 		local base = findPart(char, names)
 		if base then
@@ -95,7 +163,8 @@ function builders.anklePads(char, folder, color)
 	end
 end
 
-function builders.mouthguard(char, folder, color)
+function builders.mouthguard(char, folder, loadout)
+	local color = lookOf(loadout, "mouthguard")
 	local head = findPart(char, { "Head" })
 	if head then
 		local m = newPart("Mouthguard", Vector3.new(0.55, 0.14, 0.14), color)
@@ -103,12 +172,8 @@ function builders.mouthguard(char, folder, color)
 	end
 end
 
-local function categoryColor(loadout, categoryId)
-	local entry = LoadoutTypes.getColor(categoryId, loadout[categoryId])
-	return entry and entry.color or Color3.new(1, 1, 1)
-end
-
--- 戦闘装備（グローブ・キックパンツ・アンクル・マウスピース）を体に付け直す。見た目だけ。モンコンとパープラチアットは MongkolService
+-- 戦闘装備（グローブ・トランクス・アンクル・マウスピース）を体に付け直す。見た目だけ。モンコンとパープラチアットは MongkolService
+-- （パープラチアットの色ともようは、ここではなく MongkolService がロッカーの選択を読んで付ける）
 function GearService.apply(player)
 	local char = player.Character
 	local data = PlayerData.get(player)
@@ -124,7 +189,7 @@ function GearService.apply(player)
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
 		local build = builders[cat.id]
 		if build then
-			build(char, folder, categoryColor(data.loadout, cat.id))
+			build(char, folder, data.loadout)
 		end
 	end
 	folder.Parent = char

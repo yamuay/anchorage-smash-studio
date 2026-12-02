@@ -8,6 +8,8 @@
 --   モンコンを外した（やめる・リングアウト・試合が終わった・街で 3 回ふっとばされた） → 頭のモンコンがふわっと上がって消える
 --   うでの輪は前と同じく、試合や練習に出ているあいだ（SmashMatchService.isInMatch・リングアウト・観戦席でも）は残る
 --   モンコンを着けるたびに、頭の輪の色が変わる（MG.HEAD.PALETTE から、前とちがう色。白いひもと交互によったように見せる）
+-- GEAR-REAL-001（オーナー 2026-12-02）: 頭の輪とうでの輪を、実物らしい布のメッシュ（Config.GEAR_REAL・GearLook）にした（見本が無ければ前の部品）。
+--   頭の輪は着けるたびに色とよりの柄（白・金の糸・黒）が変わる。うでの輪の色ともようはロッカーでえらぶ（初めは今までの赤）。
 -- 当たり・ふっとび・時間（§8-SMASH）・カメラ（S5）・保存・通信（Remote）は変えない。部品は当たりなし（CanCollide/CanTouch/CanQuery = false）。
 -- モンコンは床に落ちる・ふまれる見た目にしない（設計 3 章 M4）: 外れるときは上へ上がって消える。
 -- Config.SMASH.MONGKOL.ENABLED = false で何もしない（前と同じ）。
@@ -18,6 +20,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local LoadoutTypes = require(Shared.LoadoutTypes)
+local GearLook = require(script.Parent.GearLook)
+local PlayerData = require(script.Parent.PlayerData)
 
 local MongkolService = {}
 
@@ -179,7 +184,9 @@ local function armKey(char)
 end
 
 -- 頭のモンコン（輪＋後ろにたれる 2 本のひも）。colorIndex は MG.HEAD.PALETTE の番号
-local function buildHead(folder, char, colorIndex)
+-- GEAR-REAL-001: メッシュ（布を巻いてよった輪と後ろのしっぽ・Config.GEAR_REAL）があれば、それを頭の大きさにのばして付ける。
+-- pattern = よりの 1 本目の色（white・gold・black）。2 本目がえらんだ色。メッシュが無ければ前と同じ部品の輪
+local function buildHead(folder, char, colorIndex, pattern)
 	local head = findPart(char, { "Head" })
 	if not head then
 		return
@@ -194,13 +201,20 @@ local function buildHead(folder, char, colorIndex)
 	local center = head.CFrame * CFrame.new(cx, y, cz)
 	local colors, main = headColors(colorIndex)
 	model:SetAttribute("ColorIndex", colorIndex)
-	MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz, colors)
-	-- 後ろ（頭の +Z）にたれる短いひも 2 本（白と、えらんだ色を 1 本ずつ）
-	for i, dx in ipairs({ -0.08, 0.08 }) do
-		local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), i == 1 and colors[1] or main)
-		tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, rz + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
-		weld(head, tail)
-		tail.Parent = model
+	model:SetAttribute("Pattern", pattern)
+	local N = Config.GEAR_REAL and Config.GEAR_REAL.NOMINAL
+	local R = N and N.mongkolRadius or 0.66
+	local mesh = GearLook.put(model, head, "Gear_Mongkol", "mongkol", pattern or "white", main, CFrame.new(cx, y, cz),
+		Vector3.new(rx / R, (rx + rz) / 2 / R, rz / R))
+	if not mesh then
+		MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz, colors)
+		-- 後ろ（頭の +Z）にたれる短いひも 2 本（白と、えらんだ色を 1 本ずつ）
+		for i, dx in ipairs({ -0.08, 0.08 }) do
+			local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), i == 1 and colors[1] or main)
+			tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, rz + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
+			weld(head, tail)
+			tail.Parent = model
+		end
 	end
 	model.Parent = folder
 end
@@ -221,13 +235,17 @@ local function armPiece(parent, base, name, x, height, z, y, color, boxy)
 	end
 end
 
--- 両うでのパープラチアット（上のうでの細い輪。赤に白い細い線。ゲームの色が本物の意味に見えないよう、自分で色はえらばない＝Grok の講評 2026-11-29）
-local function buildArms(folder, char, color)
+-- 両うでのパープラチアット（上のうでの細い輪）。
+-- GEAR-REAL-001（オーナー 2026-12-02「バリエーションも増やして」）: 色ともようをロッカーでえらぶ（前は赤に白い線だけ）。初めは今までと同じ赤。
+-- メッシュ（布をよった輪・外がわの結び目・たれる 2 本のはし）があれば、上のうで（R15）の大きさにのばして付ける。無ければ前と同じ部品の輪
+local ARM_MESH = { "Gear_PraJiad_L", "Gear_PraJiad_R" }
+local function buildArms(folder, char, color, pattern)
 	local A = MG.ARM
 	local model = Instance.new("Model")
 	model.Name = "PraJiad"
 	model:SetAttribute(FIT, armKey(char))
-	for _, names in ipairs(ARM_NAMES) do
+	local N = Config.GEAR_REAL and Config.GEAR_REAL.NOMINAL
+	for i, names in ipairs(ARM_NAMES) do
 		local base = findPart(char, names)
 		if base then
 			local isUpper = string.find(base.Name, "Upper") ~= nil
@@ -236,11 +254,35 @@ local function buildArms(folder, char, color)
 			local boxy = not isUpper or math.min(s.X, s.Z) >= s.Y * A.BOXY
 			local fit = boxy and 1 or A.SLIM_FIT
 			local x, z = s.X * fit + A.PAD, s.Z * fit + A.PAD
-			armPiece(model, base, "Band", x, A.HEIGHT, z, y, color, boxy)
-			armPiece(model, base, "Stripe", x + 0.02, A.HEIGHT * 0.3, z + 0.02, y + A.HEIGHT * 0.2, rgb(A.STRIPE), boxy)
+			local mesh = nil
+			if isUpper and N then
+				local R, pad = N.praJiadRadius, N.praJiadArmPad
+				local hx, hz = s.X * fit / 2 + pad, s.Z * fit / 2 + pad
+				mesh = GearLook.put(model, base, ARM_MESH[i], "prajiad", pattern or "plain", color, CFrame.new(0, y, 0),
+					Vector3.new(hx / R, (hx + hz) / 2 / R, hz / R))
+			end
+			if not mesh then
+				armPiece(model, base, "Band", x, A.HEIGHT, z, y, color, boxy)
+				armPiece(model, base, "Stripe", x + 0.02, A.HEIGHT * 0.3, z + 0.02, y + A.HEIGHT * 0.2, rgb(A.STRIPE), boxy)
+			end
 		end
 	end
 	model.Parent = folder
+end
+
+-- ロッカーでえらんだうでの輪の色ともよう（データがまだ無ければ初めの赤・無地）
+local function armLook(player)
+	local data = PlayerData.get(player)
+	local loadout = data and data.loadout
+	local c = LoadoutTypes.pick(loadout, "praJiad")
+	local p = LoadoutTypes.pick(loadout, "praJiadPattern")
+	return c and c.color or rgb(MG.ARM.COLOR), p and p.id or "plain", (c and c.id or "red") .. "/" .. (p and p.id or "plain")
+end
+
+-- モンコンのよりの柄（着けるたびに 1 つえらぶ）
+local function nextPattern()
+	local list = Config.GEAR_REAL and Config.GEAR_REAL.MONGKOL_PATTERNS or { "white" }
+	return list[math.random(1, #list)]
 end
 
 -- 頭のモンコンを外す。ふわっと上がりながら、モンコン台のほうへ動いて消える（だれのモンコンかは出さない）
@@ -290,9 +332,18 @@ end
 -- 試合や練習に出ているかは見ない（「やめる」を押したあと、練習が ABANDON_SECONDS 続くあいだも頭の輪が残っていた。PR #115 の Studio 確認）。
 -- リングアウトしたときは FightReady が外れる（FR-2C.2）ので、頭の輪もふわっと外れ、台で着け直すと新しい色になる。
 -- うでの輪は前と同じく、試合のあいだ（リングアウト・観戦席でも）も残す
+-- GEAR-REAL-001: ロッカーでうでの輪をえらんだときは、少しのあいだ、うでの輪を見せる（えらんだ色ともようが分かるように）
+local previewUntil = {} -- [player] = os.clock() の時刻
+local PREVIEW_SECONDS = 8
+
 local function wanted(player)
 	local head = player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true
-	return head, head or isInMatch(player)
+	return head, head or isInMatch(player) or (previewUntil[player] or 0) > os.clock()
+end
+
+-- ロッカーでうでの輪の色・もようを変えたとき（Main の SetLoadout から）
+function MongkolService.previewArms(player)
+	previewUntil[player] = os.clock() + PREVIEW_SECONDS
 end
 
 local function update(player)
@@ -319,6 +370,7 @@ local function update(player)
 	local on, arms = wanted(player)
 	if on and not st.on then
 		st.color = nextColor(st.color) -- 着けるたびに、前とちがう色
+		st.pattern = nextPattern() -- GEAR-REAL-001: よりの柄も、着けるたびにえらぶ
 	end
 	st.on = on
 	local folder = char:FindFirstChild(FOLDER_NAME)
@@ -334,17 +386,22 @@ local function update(player)
 		headModel:Destroy()
 		headModel = nil
 	end
-	if arms and armModel and armModel:GetAttribute(FIT) ~= armKey(char) then
+	local armColor, armPattern, armId = armLook(player)
+	if arms and armModel and (armModel:GetAttribute(FIT) ~= armKey(char) or armModel:GetAttribute("Look") ~= armId) then
 		armModel:Destroy()
 		armModel = nil
 	end
 	if on and not headModel then
-		buildHead(folder, char, st.color)
+		buildHead(folder, char, st.color, st.pattern)
 	elseif not on and headModel then
 		liftOff(headModel) -- 戦うのをやめた: ふわっと上がって消える（床に落とさない・M4）
 	end
 	if arms and not armModel then
-		buildArms(folder, char, rgb(MG.ARM.COLOR))
+		buildArms(folder, char, armColor, armPattern)
+		local built = folder:FindFirstChild("PraJiad")
+		if built then
+			built:SetAttribute("Look", armId)
+		end
 	elseif not arms and armModel then
 		armModel:Destroy()
 	end
@@ -356,7 +413,9 @@ local function updateCoach()
 	if typeof(char) == "Instance" and char.Parent and not char:FindFirstChild(FOLDER_NAME) then
 		local folder = Instance.new("Folder")
 		folder.Name = FOLDER_NAME
-		buildArms(folder, char, rgb(MG.ARM.COACH))
+		local look = Config.GEAR_REAL and Config.GEAR_REAL.COACH_PRAJIAD
+		local entry = look and LoadoutTypes.getColor("praJiad", look.color)
+		buildArms(folder, char, entry and entry.color or rgb(MG.ARM.COACH), look and look.pattern or "plain")
 		folder.Parent = char
 	end
 end
@@ -372,6 +431,7 @@ function MongkolService.init(deps)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		state[player] = nil
+		previewUntil[player] = nil
 	end)
 	task.spawn(function()
 		while true do

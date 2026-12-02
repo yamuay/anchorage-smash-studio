@@ -403,7 +403,9 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 		if clears then
 			local names = LoadoutTypes.newlyUnlocked(clears)
 			if #names > 0 then
-				task.delay(2.5, notice, player, T.unlocked .. table.concat(names, "・"))
+				-- GEAR-REAL-001: 一度に多く解禁されるときは、スマホの画面に収まるように 2 つと数だけ出す
+				local text = #names > 3 and (names[1] .. "・" .. names[2] .. " など " .. #names .. "こ") or table.concat(names, "・")
+				task.delay(2.5, notice, player, T.unlocked .. text)
 			end
 		end
 	end

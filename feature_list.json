@@ -848,6 +848,17 @@
       "owner": "claude",
       "depends_on": ["P1-SMASH-004", "TOWN-010"],
       "notes": "オーナーの依頼 2026-12-02（アップロードは承認ずみ）。練習のコーチ人形（CoachDummy → CoachLook・R15 の 15 部品・骨つき）と名所の話の板の顔。Config.COACH_LOOK.ENABLED = false で今までのマネキン。人間の Play 待ち"
+    },
+    {
+      "id": "GEAR-REAL-001",
+      "title": "プレイヤーの装備（グローブ・モンコン・パープラチアット・トランクス）を実物らしい質感にし、色ともようを増やす",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "P0-GEAR-001",
+        "P2-MONGKOL-002"
+      ],
+      "notes": "オーナーの依頼 2026-12-02（アップロードは承認ずみ 12/1 20:02）。メッシュと画像は assets/blender/gear_kit.py、見本は assets/studio/build_gear.luau（PC のスレッドがアップロードと組み立て）。見本が無いあいだは部品で出す。Config.GEAR_REAL.ENABLED = false で部品だけ。人間の Play とスマホの確認待ち"
     }
   ]
 }

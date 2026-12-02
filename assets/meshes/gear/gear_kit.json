@@ -1,0 +1,264 @@
+{
+  "id": "GEAR-REAL-001",
+  "fbx": "gear_kit.fbx",
+  "axes": "Blender (x, y, z) = Roblox (x, z, -y)。原点 = 体の部品につける点",
+  "meshes": {
+    "Gear_Glove_R": {
+      "tris": 1120,
+      "min": [
+        -0.7684,
+        -0.7784,
+        -1.1
+      ],
+      "max": [
+        0.7684,
+        0.9955,
+        0.5
+      ],
+      "roblox_center": [
+        0.0,
+        -0.3,
+        -0.1086
+      ],
+      "roblox_size": [
+        1.5368,
+        1.6,
+        1.7739
+      ]
+    },
+    "Gear_Glove_L": {
+      "tris": 1120,
+      "min": [
+        -0.7684,
+        -0.7784,
+        -1.1
+      ],
+      "max": [
+        0.7684,
+        0.9955,
+        0.5
+      ],
+      "roblox_center": [
+        0.0,
+        -0.3,
+        -0.1086
+      ],
+      "roblox_size": [
+        1.5368,
+        1.6,
+        1.7739
+      ]
+    },
+    "Gear_TrunksWaist": {
+      "tris": 532,
+      "min": [
+        -1.1984,
+        -0.6634,
+        -0.32
+      ],
+      "max": [
+        1.1984,
+        0.6634,
+        0.62
+      ],
+      "roblox_center": [
+        0.0,
+        0.15,
+        -0.0
+      ],
+      "roblox_size": [
+        2.3968,
+        0.94,
+        1.3268
+      ]
+    },
+    "Gear_TrunksLeg_R": {
+      "tris": 616,
+      "min": [
+        -0.828,
+        -0.828,
+        -0.3
+      ],
+      "max": [
+        0.828,
+        0.828,
+        0.66
+      ],
+      "roblox_center": [
+        0.0,
+        0.18,
+        -0.0
+      ],
+      "roblox_size": [
+        1.656,
+        0.96,
+        1.656
+      ]
+    },
+    "Gear_TrunksLeg_L": {
+      "tris": 616,
+      "min": [
+        -0.828,
+        -0.828,
+        -0.3
+      ],
+      "max": [
+        0.828,
+        0.828,
+        0.66
+      ],
+      "roblox_center": [
+        0.0,
+        0.18,
+        -0.0
+      ],
+      "roblox_size": [
+        1.656,
+        0.96,
+        1.656
+      ]
+    },
+    "Gear_Mongkol": {
+      "tris": 1192,
+      "min": [
+        -0.745,
+        -1.285,
+        -0.135
+      ],
+      "max": [
+        0.745,
+        0.745,
+        0.085
+      ],
+      "roblox_center": [
+        0.0,
+        -0.025,
+        0.27
+      ],
+      "roblox_size": [
+        1.49,
+        0.22,
+        2.03
+      ]
+    },
+    "Gear_PraJiad_R": {
+      "tris": 744,
+      "min": [
+        -0.645,
+        -0.645,
+        -0.4967
+      ],
+      "max": [
+        0.7439,
+        0.645,
+        0.1
+      ],
+      "roblox_center": [
+        0.0495,
+        -0.1983,
+        -0.0
+      ],
+      "roblox_size": [
+        1.3889,
+        0.5967,
+        1.29
+      ]
+    },
+    "Gear_PraJiad_L": {
+      "tris": 744,
+      "min": [
+        -0.7439,
+        -0.645,
+        -0.4967
+      ],
+      "max": [
+        0.645,
+        0.645,
+        0.1
+      ],
+      "roblox_center": [
+        -0.0495,
+        -0.1983,
+        -0.0
+      ],
+      "roblox_size": [
+        1.3889,
+        0.5967,
+        1.29
+      ]
+    }
+  },
+  "tris_total_one_player": 6684,
+  "images": {
+    "glove": {
+      "normal": "glove_normal.png",
+      "rough": "glove_rough.png",
+      "patterns": {
+        "plain": "glove_plain.png",
+        "star": "glove_star.png",
+        "bolt": "glove_bolt.png",
+        "wave": "glove_wave.png",
+        "twotone": "glove_twotone.png"
+      }
+    },
+    "trunks": {
+      "normal": "trunks_normal.png",
+      "rough": "trunks_rough.png",
+      "patterns": {
+        "plain": "trunks_plain.png",
+        "side": "trunks_side.png",
+        "star": "trunks_star.png",
+        "wave": "trunks_wave.png",
+        "flame": "trunks_flame.png"
+      }
+    },
+    "mongkol": {
+      "normal": "mongkol_normal.png",
+      "rough": "mongkol_rough.png",
+      "patterns": {
+        "white": "mongkol_white.png",
+        "gold": "mongkol_gold.png",
+        "black": "mongkol_black.png"
+      }
+    },
+    "prajiad": {
+      "normal": "prajiad_normal.png",
+      "rough": "prajiad_rough.png",
+      "patterns": {
+        "plain": "prajiad_plain.png",
+        "stripes": "prajiad_stripes.png",
+        "checker": "prajiad_checker.png",
+        "gold": "prajiad_gold.png"
+      }
+    }
+  },
+  "alpha_mode": "Overlay（透明 = MeshPart.Color）",
+  "sha256": {
+    "gear_kit.fbx": "ed1c91eb01cfb6954ebcf3d5971fb333a134eb3b24ead845ccfabd8b8f9a3f85",
+    "glove_normal.png": "5912b49d020115c666f6837f613eb494a3ffe8c51744e2b73c19f2e18b1830fa",
+    "trunks_normal.png": "a1993e3554df384fd4465ad97c15ff6932d337adec70ae5fea522758b9544c0e",
+    "mongkol_normal.png": "579756e92dbcabc816e19b68912e30e8b0c80b2abe44f4d50618d034e8651bed",
+    "prajiad_normal.png": "09ac2f3a6f33a39c554c1f40af6d9101403714339c47e1373ca5eb34a2ef3767",
+    "glove_rough.png": "e29f2532b8f11763a929dc654070bd8405b7329b11287f1522bd5e9d971454ec",
+    "trunks_rough.png": "9bfbb268a90f9d9160f5d9e00b632daee589d1a695667e7126c197dfdb856f8f",
+    "mongkol_rough.png": "d61e5a168b8f77bb7e9c9e618fc79456a8a52d6f1b4041b105cc389bdc701b23",
+    "prajiad_rough.png": "7f0c3cd7a1707baea937fc3d0cc3cfa714f8d2332a9a3567d3ac05b3beb9e92b",
+    "glove_plain.png": "6bb676a3a06244f6ddc3dd8b852678a48f9f80e928eaf477fb037526cd15b50c",
+    "glove_star.png": "a6a8c7f354617b5cf08f4e0cf1ff378b0ca51abd98f5f80ec70f846f656edf67",
+    "glove_bolt.png": "bffc69ef46c67b84e3868e4d06f7f7ad0439cc4b470421ba364fb1ab6346cb0e",
+    "glove_wave.png": "28a693951da836514f11d6eb509a548755d308cae51bb8af7954182ad8f3037c",
+    "glove_twotone.png": "d182e809ec7995e9fa441e1a305430b84fd07460eb2b2424a273378ffecf5bc4",
+    "trunks_plain.png": "a202822c8b50397dad55a98f22560799389466ca25872b87fc18b7ad911644f8",
+    "trunks_side.png": "0a5dce5fbc22ff87ce8cc527fa846cf5ddbff2da7f0092fa6c3b3c5e11b3da27",
+    "trunks_star.png": "5fc10c17697c2c43b8ab9f79ad53a311fba3c9a079df380826693c710670b4c6",
+    "trunks_wave.png": "a6a5c26643a8536c56b71da36c31bfec8b3613ed78c13266c1d979f4a33794d3",
+    "trunks_flame.png": "bf1b32c5a0b2afe36d8a3f526362491803a55267ca097efcc92a414957dbea76",
+    "mongkol_white.png": "8a0d1d6aaa6cbbef92baa9980e051d730a1ae586640b151589bb6bbbff6b28ed",
+    "mongkol_gold.png": "0404895b7f5a68c4e1b399540648ed9851c9021edd22726bc6daa23b54a4f913",
+    "mongkol_black.png": "491595ada4d703db5df024deb249778b1cf24ab73835399af2bf54b15aee5a16",
+    "prajiad_plain.png": "9b04f10d403456a5dc17495d1e558b3c412862e34be805faae06e263a2668920",
+    "prajiad_stripes.png": "27445d52307ab282c666628136844df5fb14c119f333f03d67d29760d59d1890",
+    "prajiad_checker.png": "e861f243c6c94566d4001cfcc0d673b4c12289bb560ce15db211b6586325915e",
+    "prajiad_gold.png": "1cdaef53eb4d387e2927d98bbacae97d4c3e610e967b8b50972f0a359c1dd84c"
+  }
+}
