@@ -14,13 +14,42 @@
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MODEL = 0 -- gear_kit.fbx の Model の番号
+local MODEL = 118087256198049 -- gear_kit.fbx の Model の番号（2026-12-02 アップロード・審査 Approved）
 local IMAGES = {
-	-- 物ごとに normal・rough と、柄の画像。画像の名前 = <物>_<名前>.png
-	glove = { normal = 0, rough = 0, plain = 0, star = 0, twotone = 0, wave = 0, bolt = 0 },
-	trunks = { normal = 0, rough = 0, plain = 0, side = 0, star = 0, wave = 0, flame = 0 },
-	mongkol = { normal = 0, rough = 0, white = 0, gold = 0, black = 0 },
-	prajiad = { normal = 0, rough = 0, plain = 0, stripes = 0, checker = 0, gold = 0 },
+	-- 物ごとに normal・rough と、柄の画像。画像の名前 = <物>_<名前>.png（2026-12-02 アップロード・26 枚とも審査 Approved）
+	glove = {
+		normal = 74069969226216,
+		rough = 74329588926939,
+		plain = 122847850788905,
+		star = 99988638202970,
+		twotone = 104973282021265,
+		wave = 126290386703082,
+		bolt = 102362743671730,
+	},
+	trunks = {
+		normal = 127377334254264,
+		rough = 89900191889495,
+		plain = 121962183270864,
+		side = 79725164772749,
+		star = 98212774930712,
+		wave = 73381879576890,
+		flame = 124141832805925,
+	},
+	mongkol = {
+		normal = 108288426276902,
+		rough = 139705451099959,
+		white = 89640864090823,
+		gold = 90706297770607,
+		black = 76121668842255,
+	},
+	prajiad = {
+		normal = 118193256717321,
+		rough = 94907453994633,
+		plain = 86282545890088,
+		stripes = 76562976672927,
+		checker = 87316184792862,
+		gold = 96707040450588,
+	},
 }
 -- メッシュの大きさ（studs・Roblox の向き。assets/meshes/gear/gear_kit.json の roblox_size）。2% まで合えば PASS
 local SIZES = {

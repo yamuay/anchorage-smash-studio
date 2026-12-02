@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "anchorage-smash-studio",
-  "updated_at": "2026-11-23",
+  "updated_at": "2026-12-02",
   "material_variants": [
     {
       "id": "AST-MAT-001-rubber-floor",
@@ -3720,6 +3720,23 @@
       "roblox_asset_type": "Model",
       "sha256": "5c6f2c7c11c7c912247aefdfbf4f686e1a17d84185ae1330b7cc0f78161ac1d6",
       "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-gear-kit",
+      "feature_id": "GEAR-REAL-001",
+      "path": "meshes/gear/gear_kit.fbx",
+      "tri_count": 6684,
+      "mesh_count": 8,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "collision": "none（見た目だけ・CanCollide/CanQuery/CanTouch false）",
+      "roblox_asset_id": "rbxassetid://118087256198049",
+      "roblox_asset_type": "Model",
+      "sha256": "a39c382c10dbeffb46a9581f6774675f9d658e17bff8b24e73d0e465715188bf",
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。プレイヤーの装備のメッシュ 8 つ（Gear_Glove_R/L・Gear_TrunksWaist・Gear_TrunksLeg_R/L・Gear_Mongkol・Gear_PraJiad_R/L）。assets/studio/build_gear.luau で ReplicatedStorage.Assets.Gear に組み立てる（8 つとも大きさ PASS）。FBX と画像 26 枚はいっしょに入れかえる"
     }
   ],
   "studio_models": [
@@ -4832,6 +4849,456 @@
         "generator": "blender/town13_dazaifu_kit.py"
       },
       "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。太宰府と宝満山の画像の組 dazaifu。置き場所（cells）を変えたら、FBX と画像 4 枚をいっしょに入れかえる。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-normal",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_normal.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://74069969226216",
+      "roblox_asset_type": "Image",
+      "sha256": "5912b49d020115c666f6837f613eb494a3ffe8c51744e2b73c19f2e18b1830fa",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の法線の画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-rough",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_rough.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://74329588926939",
+      "roblox_asset_type": "Image",
+      "sha256": "e29f2532b8f11763a929dc654070bd8405b7329b11287f1522bd5e9d971454ec",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の粗さの画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-plain",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_plain.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://122847850788905",
+      "roblox_asset_type": "Image",
+      "sha256": "6bb676a3a06244f6ddc3dd8b852678a48f9f80e928eaf477fb037526cd15b50c",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の柄 plain の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-star",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_star.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://99988638202970",
+      "roblox_asset_type": "Image",
+      "sha256": "a6a8c7f354617b5cf08f4e0cf1ff378b0ca51abd98f5f80ec70f846f656edf67",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の柄 star の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-twotone",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_twotone.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://104973282021265",
+      "roblox_asset_type": "Image",
+      "sha256": "d182e809ec7995e9fa441e1a305430b84fd07460eb2b2424a273378ffecf5bc4",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の柄 twotone の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-wave",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_wave.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://126290386703082",
+      "roblox_asset_type": "Image",
+      "sha256": "28a693951da836514f11d6eb509a548755d308cae51bb8af7954182ad8f3037c",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の柄 wave の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-glove-bolt",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/glove_bolt.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://102362743671730",
+      "roblox_asset_type": "Image",
+      "sha256": "bffc69ef46c67b84e3868e4d06f7f7ad0439cc4b470421ba364fb1ab6346cb0e",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。glove の柄 bolt の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-normal",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_normal.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://127377334254264",
+      "roblox_asset_type": "Image",
+      "sha256": "a1993e3554df384fd4465ad97c15ff6932d337adec70ae5fea522758b9544c0e",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の法線の画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-rough",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_rough.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://89900191889495",
+      "roblox_asset_type": "Image",
+      "sha256": "9bfbb268a90f9d9160f5d9e00b632daee589d1a695667e7126c197dfdb856f8f",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の粗さの画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-plain",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_plain.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://121962183270864",
+      "roblox_asset_type": "Image",
+      "sha256": "a202822c8b50397dad55a98f22560799389466ca25872b87fc18b7ad911644f8",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の柄 plain の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-side",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_side.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://79725164772749",
+      "roblox_asset_type": "Image",
+      "sha256": "0a5dce5fbc22ff87ce8cc527fa846cf5ddbff2da7f0092fa6c3b3c5e11b3da27",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の柄 side の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-star",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_star.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://98212774930712",
+      "roblox_asset_type": "Image",
+      "sha256": "5fc10c17697c2c43b8ab9f79ad53a311fba3c9a079df380826693c710670b4c6",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の柄 star の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-wave",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_wave.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://73381879576890",
+      "roblox_asset_type": "Image",
+      "sha256": "a6a5c26643a8536c56b71da36c31bfec8b3613ed78c13266c1d979f4a33794d3",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の柄 wave の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-trunks-flame",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/trunks_flame.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://124141832805925",
+      "roblox_asset_type": "Image",
+      "sha256": "bf1b32c5a0b2afe36d8a3f526362491803a55267ca097efcc92a414957dbea76",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。trunks の柄 flame の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-mongkol-normal",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/mongkol_normal.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://108288426276902",
+      "roblox_asset_type": "Image",
+      "sha256": "579756e92dbcabc816e19b68912e30e8b0c80b2abe44f4d50618d034e8651bed",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。mongkol の法線の画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-mongkol-rough",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/mongkol_rough.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://139705451099959",
+      "roblox_asset_type": "Image",
+      "sha256": "d61e5a168b8f77bb7e9c9e618fc79456a8a52d6f1b4041b105cc389bdc701b23",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。mongkol の粗さの画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-mongkol-white",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/mongkol_white.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://89640864090823",
+      "roblox_asset_type": "Image",
+      "sha256": "8a0d1d6aaa6cbbef92baa9980e051d730a1ae586640b151589bb6bbbff6b28ed",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。mongkol の柄 white の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-mongkol-gold",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/mongkol_gold.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://90706297770607",
+      "roblox_asset_type": "Image",
+      "sha256": "0404895b7f5a68c4e1b399540648ed9851c9021edd22726bc6daa23b54a4f913",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。mongkol の柄 gold の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-mongkol-black",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/mongkol_black.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://76121668842255",
+      "roblox_asset_type": "Image",
+      "sha256": "491595ada4d703db5df024deb249778b1cf24ab73835399af2bf54b15aee5a16",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。mongkol の柄 black の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-prajiad-normal",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/prajiad_normal.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://118193256717321",
+      "roblox_asset_type": "Image",
+      "sha256": "09ac2f3a6f33a39c554c1f40af6d9101403714339c47e1373ca5eb34a2ef3767",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の法線の画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-prajiad-rough",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/prajiad_rough.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://94907453994633",
+      "roblox_asset_type": "Image",
+      "sha256": "7f0c3cd7a1707baea937fc3d0cc3cfa714f8d2332a9a3567d3ac05b3beb9e92b",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の粗さの画像。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-prajiad-plain",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/prajiad_plain.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://86282545890088",
+      "roblox_asset_type": "Image",
+      "sha256": "9b04f10d403456a5dc17495d1e558b3c412862e34be805faae06e263a2668920",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の柄 plain の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-prajiad-stripes",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/prajiad_stripes.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://76562976672927",
+      "roblox_asset_type": "Image",
+      "sha256": "27445d52307ab282c666628136844df5fb14c119f333f03d67d29760d59d1890",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の柄 stripes の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-prajiad-checker",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/prajiad_checker.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://87316184792862",
+      "roblox_asset_type": "Image",
+      "sha256": "e861f243c6c94566d4001cfcc0d673b4c12289bb560ce15db211b6586325915e",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の柄 checker の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-GEAR-REAL-001-prajiad-gold",
+      "feature_id": "GEAR-REAL-001",
+      "path": "textures/gear/prajiad_gold.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://96707040450588",
+      "roblox_asset_type": "Image",
+      "sha256": "1cdaef53eb4d387e2927d98bbacae97d4c3e610e967b8b50972f0a359c1dd84c",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/gear_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の柄 gold の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
     }
   ],
   "audio": [
