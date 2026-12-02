@@ -263,6 +263,346 @@
       },
       "studs_per_tile": 10,
       "studio_applied": "2026-11-23 MaterialService（MCP・Edit）。オーナー承認「おすすめで進めて」。save_place version 75"
+    },
+    {
+      "id": "AST-TOWN-030-dazaifu",
+      "feature_id": "TOWN-030",
+      "path": "meshes/town13/town13_dazaifu.fbx",
+      "tri_count": 16966,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_dazaifu_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://92628362484447",
+      "roblox_asset_type": "Model",
+      "sha256": "93fb63a9e2536023a610ffdc8c816cef655f3bd2785ad662d4221635e283ffe7",
+      "notes": "2026-12-02 アップロード（PR #206・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。宝満山を標高から作り直した太宰府と宝満山の地形（AREAS Town13Dazaifu）。前の番号 116368621755183"
+    },
+    {
+      "id": "AST-TOWN-030-dazaifu-season",
+      "feature_id": "TOWN-030",
+      "path": "meshes/town13/town13_dazaifu_season.fbx",
+      "tri_count": 2288,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_dazaifu_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://94692371707728",
+      "roblox_asset_type": "Model",
+      "sha256": "9546281e7afce1b19166bf785f4cc9d153d9ad09f9d289da4dcedcec8064ce4a",
+      "notes": "2026-12-02 アップロード（PR #206・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。季節の葉（AREAS Town13DazaifuSeason・画像なし）。前の番号 112321697008749"
+    },
+    {
+      "id": "AST-TOWN-031-gegu",
+      "feature_id": "TOWN-031",
+      "path": "meshes/town13/town13_kamado_gegu.fbx",
+      "tri_count": 1770,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_kamado_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://72714601842714",
+      "roblox_asset_type": "Model",
+      "sha256": "c430874455ee1828f3bb05289fe28591c9345859ea67cd2212a1183a24b6665e",
+      "notes": "2026-12-02 アップロード（PR #207・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。竈門神社の下宮（画像は dazaifu の組）。紋・字なし"
+    },
+    {
+      "id": "AST-TOWN-031-jogu",
+      "feature_id": "TOWN-031",
+      "path": "meshes/town13/town13_kamado_jogu.fbx",
+      "tri_count": 1084,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_kamado_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://134051385427577",
+      "roblox_asset_type": "Model",
+      "sha256": "b0898a4ad7e401e6d39a89a5b540812ae8e4549b129653fddb1d6949e90b2382",
+      "notes": "2026-12-02 アップロード（PR #207・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。竈門神社の上宮（画像は dazaifu の組）。紋・字なし"
+    },
+    {
+      "id": "AST-TOWN-031-season",
+      "feature_id": "TOWN-031",
+      "path": "meshes/town13/town13_kamado_season.fbx",
+      "tri_count": 832,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_kamado_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://140079696502010",
+      "roblox_asset_type": "Model",
+      "sha256": "896d178ac6fd9dfef505bc22eb168bd0bcfe7affc0956d00b8c811058467fc8e",
+      "notes": "2026-12-02 アップロード（PR #207・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。竈門神社のもみじの葉（画像なし）"
+    },
+    {
+      "id": "AST-TOWN-036-tenmangu",
+      "feature_id": "TOWN-036",
+      "path": "meshes/town13/t13d_tenmangu.fbx",
+      "tri_count": 3380,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_tenmangu_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://102681911070880",
+      "roblox_asset_type": "Model",
+      "sha256": "5a32967cff9d50b6c47207f12e1aa221e1aa42d97f24ac6e55e43ad73a0f930f",
+      "notes": "2026-12-02 アップロード（PR #209・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。太宰府天満宮の作り直し（AREAS Town13DazaifuLandmark）。前の番号 131541008741576。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-036-kasuga",
+      "feature_id": "TOWN-036",
+      "path": "meshes/town13/t13k_kasuga.fbx",
+      "tri_count": 2340,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_tenmangu_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://78229263398203",
+      "roblox_asset_type": "Model",
+      "sha256": "03aaa39a7e81bb7f6c696ad7e49d27530526a1f040b455b97027474ffa23995c",
+      "notes": "2026-12-02 アップロード（PR #209・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。春日神社（AREAS Town13Kasuga）。本殿・拝殿・神楽殿の形はふつうの神社の形からの推測。公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-034-tenjin",
+      "feature_id": "TOWN-034",
+      "path": "meshes/town13/town13_tenjin.fbx",
+      "tri_count": 1692,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_tenjin_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://99391492985747",
+      "roblox_asset_type": "Model",
+      "sha256": "821eac0b8a3169cdc4f7efa9379af941125601a1161eb9a316945f9b990c39f2",
+      "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。城跡・美術館・友泉亭・地下街の入口（画像は hakata の組）。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-034-tenjin-green",
+      "feature_id": "TOWN-034",
+      "path": "meshes/town13/town13_tenjin_green.fbx",
+      "tri_count": 664,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_tenjin_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://109217560960963",
+      "roblox_asset_type": "Model",
+      "sha256": "193065c844ccab634627cb654b411ae1b083de184ab8d0731a68e9dbfe1342cf",
+      "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。天神の場所の芝と木（画像は station の組）"
+    },
+    {
+      "id": "AST-TOWN-034-tenjin-season",
+      "feature_id": "TOWN-034",
+      "path": "meshes/town13/town13_tenjin_season.fbx",
+      "tri_count": 288,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_tenjin_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://122563247442607",
+      "roblox_asset_type": "Model",
+      "sha256": "01989f0d519bf61547a61026535544ef8c6d33c81f98c87fec75ef53b74fcfc0",
+      "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。さくらともみじの葉（画像なし）"
+    },
+    {
+      "id": "AST-TOWN-034-redbrick",
+      "feature_id": "TOWN-034",
+      "path": "meshes/town13/t13t_redbrick.fbx",
+      "tri_count": 1066,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_tenjin_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://76685571041475",
+      "roblox_asset_type": "Model",
+      "sha256": "78a81120921d7be29151d09c25b7654cc6f0f53e9103fdd8a53f8a918e6f55a7",
+      "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。赤れんがの館の作り直し（キー redbrick_b・画像は hakata の組）。前の番号 117227481728474。100 年以上前の建物で、形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-035-dome",
+      "feature_id": "TOWN-035",
+      "path": "meshes/town13/t13m_dome.fbx",
+      "tri_count": 6374,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_momochi_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://129223687516215",
+      "roblox_asset_type": "Model",
+      "sha256": "c14c8a1af042d196077223eacdf7ce4f09375bbeeb6c638eecd348c01f8c8999",
+      "notes": "2026-12-02 アップロード（PR #212・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。屋根を扇形の 3 枚にしたドーム（画像は dome の組）。前の dome_b は残す。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-035-tower-night",
+      "feature_id": "TOWN-035",
+      "path": "meshes/town13/t13m_tower_night.fbx",
+      "tri_count": 432,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_momochi_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://115192304655352",
+      "roblox_asset_type": "Model",
+      "sha256": "23a78ca91dfa277c0ac0d7b7b383fb9f3f4015b2298468585b300c441e1957a2",
+      "notes": "2026-12-02 アップロード（PR #212・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。海のタワーの夜のライトアップ（キー Night_seatower_b・画像なし）"
+    },
+    {
+      "id": "AST-TOWN-035-ezo",
+      "feature_id": "TOWN-035",
+      "path": "meshes/town13/t13m_ezo.fbx",
+      "tri_count": 1188,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_momochi_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://126587745891138",
+      "roblox_asset_type": "Model",
+      "sha256": "5d94c1c0f8cf02061a8c19c2b95780f4633c750fc115fa6ced71b9d235dd0986",
+      "notes": "2026-12-02 アップロード（PR #212・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。ドームのとなりの遊びのビル（画像は tower の組）。名前・ロゴなし"
+    },
+    {
+      "id": "AST-TOWN-035-uminaka",
+      "feature_id": "TOWN-035",
+      "path": "meshes/town13/t13m_uminaka.fbx",
+      "tri_count": 1320,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_momochi_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://131565493329437",
+      "roblox_asset_type": "Model",
+      "sha256": "16e8e5969c4b5fd2265d418bc43c30a99f49fa18f62b170f570eb2f647998fa4",
+      "notes": "2026-12-02 アップロード（PR #212・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。海の中道（t13m_uminaka・station）とマリンワールド（t13m_marine・tower）の遠景。当たりなし"
+    },
+    {
+      "id": "AST-TOWN-032-canal",
+      "feature_id": "TOWN-032",
+      "path": "meshes/real_block/canal_b.fbx",
+      "tri_count": 2248,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_river_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://103227598515897",
+      "roblox_asset_type": "Model",
+      "sha256": "c87a58798f43b5a6935aacf58f3bbf3b8380dfdfca1f23cc71e61ed82de72019",
+      "notes": "2026-12-02 アップロード（PR #213・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。運河のまちの作り直し（画像は hakata の組）。前の番号 92596860698862。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-032-canal-night",
+      "feature_id": "TOWN-032",
+      "path": "meshes/real_block/Night_canal_b.fbx",
+      "tri_count": 126,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_river_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://138378155151381",
+      "roblox_asset_type": "Model",
+      "sha256": "489b8b3b6dc0a7f93ee2223f488649d26438105ea3797f7cc4e8f151e438789c",
+      "notes": "2026-12-02 アップロード（PR #213・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。運河のまちの夜の灯り（画像なし）"
+    },
+    {
+      "id": "AST-TOWN-032-station-night",
+      "feature_id": "TOWN-032",
+      "path": "meshes/real_block/Night_station_b.fbx",
+      "tri_count": 334,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_river_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://111436886255229",
+      "roblox_asset_type": "Model",
+      "sha256": "8fc1e28a0cf21abc537dcdd665af2545260fd2baf119a3442bf9d2dfcc240b76",
+      "notes": "2026-12-02 アップロード（PR #213・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多駅の夜の灯り（画像なし）"
+    },
+    {
+      "id": "AST-TOWN-032-market",
+      "feature_id": "TOWN-032",
+      "path": "meshes/town13/t13y_market.fbx",
+      "tri_count": 1252,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_river_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://119416461765960",
+      "roblox_asset_type": "Model",
+      "sha256": "ff644a51717004958a8f5238182349f1a4b6957d299fe0a3b5bd848917667548",
+      "notes": "2026-12-02 アップロード（PR #213・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。柳橋の市場（t13y_market・hakata）と夜の灯り（Night_t13y_market）。店の名前・字なし"
+    },
+    {
+      "id": "AST-TOWN-032-walk",
+      "feature_id": "TOWN-032",
+      "path": "meshes/town13/t13n_walk.fbx",
+      "tri_count": 708,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_river_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://124055644517336",
+      "roblox_asset_type": "Model",
+      "sha256": "b013f79d0105ed73e32e3a2dbecfdc18821c061d6920a1d736b6d26a36bd2de6",
+      "notes": "2026-12-02 アップロード（PR #213・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。中洲の川ぞいの道（t13n_walk・hakata）と夜の街灯（Night_t13n_walk）"
     }
   ],
   "meshes": [

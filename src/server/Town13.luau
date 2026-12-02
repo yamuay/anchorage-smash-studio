@@ -19,7 +19,17 @@ local rgb = TownKit.rgb
 local Town13 = {}
 
 -- ほかの ID が作る場所（あれば呼ぶ）
-Town13.AREAS = { "Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play", "Town13Shrines", "Town13Coast" }
+Town13.AREAS = {
+	"Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play", "Town13Shrines", "Town13Coast",
+	"Town13Kamado", "Town13Kasuga", "Town13Tenjin", "Town13River",
+}
+
+-- 見えない壁の外の遠景（行けない所。見た目だけで当たりなし・影なし）。kit = Assets.Town13 の部品・x, z = 街の座標・turn = 向き（度）
+-- 海の中道とマリンワールド（TOWN-035・PR #212）: 百道の浜から北を見たとき、湾の向こうに見える細長い砂州
+Town13.FAR = {
+	{ kit = "t13m_uminaka", x = -85, z = -177, turn = 0 },
+	{ kit = "t13m_marine", x = -85, z = -177, turn = 0 },
+}
 
 local ROAD = rgb(96, 99, 106)
 local STREET = rgb(112, 115, 121)
@@ -202,7 +212,7 @@ function Town13.build(K, model: Instance)
 		local shown = put(library, l.kit, l.id, base, visual)
 		if shown then
 			report.landmarks += 1
-			putNight(library, l.kit, l.id, base, visual) -- 夜の窓がある名所（今は空港ターミナル Night_terminal_b だけ・TOWN-029）
+			putNight(library, l.kit, l.id, base, visual) -- 夜の窓がある名所（空港ターミナル・博多駅・運河のまち・海のタワー）
 		end
 		report.colliders += addColliders(l.id, Shapes[l.kit], base, colliders, if shown then nil else FALLBACK.landmark)
 		if l.water then -- 浮見堂のまわりの水（見た目だけの板）
@@ -239,6 +249,21 @@ function Town13.build(K, model: Instance)
 		local y = tall[p.on] + p.h / 2
 		solid(Instance.new("Part"), Vector3.new(p.w, p.h, p.d), CFrame.new(K.w(p.x, y, p.z)), p.on, colliders, FILLER_ROOF)
 		report.colliders += 1
+	end
+
+	-- 遠景（部品が無ければ何もしない）
+	local far = K.folder(visual, "Far")
+	for _, f in ipairs(Town13.FAR) do
+		local template = library and library:FindFirstChild(f.kit)
+		if template and template:IsA("BasePart") then
+			local part = template:Clone()
+			part.Name = "Far_" .. f.kit
+			part.Anchored = true
+			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+			part.CastShadow = false
+			part:PivotTo(CFrame.new(K.w(f.x, 0, f.z)) * CFrame.Angles(0, math.rad(f.turn), 0))
+			part.Parent = far
+		end
 	end
 
 	-- ほかの ID の場所

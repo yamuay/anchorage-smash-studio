@@ -30,6 +30,13 @@ OUT_HITS = os.path.join(ROOT, "src", "shared", "Town13Colliders.json")
 REMADE = {
     "terminal_b": ("docs/proposals/town13_airport/town13_airport_kit.json", "t13_terminal"),  # TOWN-029（PR #204）
 }
+# 別の名前の部品に入れかえる名所（id・場所・向き・外わくの x と z は同じ。高さと当たりは新しい部品から）
+SWAP = {"dome_b": "t13m_dome"}  # TOWN-035（PR #212）。前の dome_b は build_town13.luau に残す
+# STAGE_J に無い、あとから足した名所（街の座標）。rect = 建物の外わく（ezo はレールの先とすべり台が、高い所と建物のすぐ横で外に出る）
+EXTRA = [
+    {"id": "ezo", "kit": "t13m_ezo", "label": "ドームのとなりの遊びのビル", "x": 173.5, "z": 58.0, "turn": 0, "rect": [164.2, 182.8, 50.0, 64.9]},  # TOWN-035（PR #212）
+]
+NEW_KIT, NEW_HITS = "assets/meshes/town13/t13m_kit.json", "assets/meshes/town13/t13m_colliders.json"  # SWAP と EXTRA の部品の外わく（min・max）と当たり（TOWN-035）
 
 K = (1 / 13) / 0.28  # m → 1/13 の studs
 BAY, GROUND_FLOOR, FLOOR, DEPTH_BAYS = 2.6 * K, 4.2 * K, 3.4 * K, 10
@@ -134,6 +141,18 @@ for m in re.finditer(r"\{ id = \"(\w+)\", x = (-?[\d.]+), z = (-?[\d.]+), turn =
         row["water"] = {"x": r3(-(wx + sx)), "z": r3(wz + CENTER_Z), "w": size[0], "d": size[2]}
     landmarks.append(row)
 assert len(landmarks) == 16 and set(LABELS) == {q["kit"] for q in landmarks}, [q["kit"] for q in landmarks]
+new_hits = json.load(open(os.path.join(ROOT, NEW_HITS), encoding="utf-8"))
+kits.update({k: (v["min"], v["max"]) for k, v in json.load(open(os.path.join(ROOT, NEW_KIT), encoding="utf-8"))["parts"].items()})
+for q in landmarks:
+    if q["kit"] in SWAP:
+        old, new = kits[q["kit"]], kits[SWAP[q["kit"]]]
+        assert old[0][:2] == new[0][:2] and old[1][:2] == new[1][:2], "入れかえる部品の外わくがちがう: " + q["kit"]
+        q["kit"], q["top"] = SWAP[q["kit"]], r3(new[1][2])
+        remade[q["kit"]] = new_hits[q["kit"]]
+for e in EXTRA:
+    lo, hi = kits[e["kit"]]
+    landmarks.append(dict(e, x=r3(e["x"]), z=r3(e["z"]), rect=[r3(v) for v in e["rect"]], top=r3(hi[2])))
+    remade[e["kit"]] = new_hits[e["kit"]]
 
 fillers = []
 depth = DEPTH_BAYS * BAY
