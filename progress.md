@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GEAR-REAL-001 装備（グローブ・モンコン・パープラチアット・トランクス）を実物らしい質感にし、色ともようを増やす — Claude 2026-12-02
+
+> ブランチ `claude/gear-real-001`（main 952ffb9 から）。オーナー 2026-12-02 22:10 JST「プレイヤーが装着するグローブ、モンコン、パープラチアット、トランクスも実物のような質感を出してください。バリエーションも増やして。」。クラウドで作った。place の保存・公開はしていない。
+
+- **メッシュと画像**（`assets/blender/gear_kit.py` が 0 から作る・pip の bpy 5.3）: `assets/meshes/gear/gear_kit.fbx`（8 メッシュ・1 人あたり約 6,700 三角形）・`assets/textures/gear/`（512 の画像 26 枚＋見本の絵 2 枚）。色は MeshPart.Color、もようは SurfaceAppearance（AlphaMode Overlay）。ロゴ・文字・実在の商品の写しなし。
+- **コード**: `GearLook`（新）・`GearService`（グローブとトランクスをメッシュに。見本が無ければ作りこんだ部品）・`MongkolService`（頭の輪とうでの輪をメッシュに・うでの輪の色ともようはロッカー・えらぶと 8 秒見せる）・`LoadoutTypes`（色を増やし、もようのカテゴリ 3 つとパープラチアットを足した・解禁 1/3/5 回）・`LockerUI`（ボタンを折り返す・もようのボタンは今の色の上に）・`SmashMatchService`（解禁が多いときは短く知らせる）・`Config.GEAR_REAL`。
+- **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK・LoadoutTypes の sanitize（前の保存データ）を luau で確かめた・Blender（Cycles）の見本の絵 `assets/textures/gear/preview_all.jpg`。
+- **NOT RUN**: アップロードと `assets/studio/build_gear.luau`（PC のスレッド）・Studio Play・向き（TURN・SWAP_LR）・スマホの見た目と重さ・2 人以上。
+
 ## TOWN-019 名所を全部入れたあとの重さの測り直しと、ゲームの place の組み直し — Claude 2026-12-02
 
 > main 8e5bf18（PR #217 のマージのあと）。Ryota さんの「34872 を起動して」（14:49 JST）で Claude が Rojo を起動し、Ryota さんが Connect。保存は Ryota さん（15:05 JST）。公開はしていない。

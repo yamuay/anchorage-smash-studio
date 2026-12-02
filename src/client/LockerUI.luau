@@ -1,5 +1,6 @@
 -- ロッカールーム（FR-5.5）。タブで「たたかうそうび／にゅうじょうそうび」を切り替え、
 -- 色のボタンを 1 回おせば着せ替え完了（タブ切替＋色で 2 タップ以内）。
+-- GEAR-REAL-001: グローブ・トランクス・パープラチアットに「もよう」の行を足し、色も増やした（ボタンは折り返して並べる）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -56,14 +57,23 @@ local function refresh()
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
 		if cat.group == currentGroup then
 			order += 1
-			local row = UI.frame(list, UDim2.new(1, -8, 0, 128), nil, Color3.fromRGB(235, 238, 250), { radius = 12 })
+			-- GEAR-REAL-001: 色ともようが増えたので、ボタンを折り返して並べる（行の高さは中身に合わせる。スマホでも横にはみ出さない）
+			local row = UI.frame(list, UDim2.new(1, -8, 0, 0), nil, Color3.fromRGB(235, 238, 250), { radius = 12 })
+			row.AutomaticSize = Enum.AutomaticSize.Y
 			row.LayoutOrder = order
 			UI.label(row, cat.label, UDim2.new(1, -16, 0, 34), UDim2.fromOffset(8, 4), { maxSize = 26 })
-			local swatches = UI.frame(row, UDim2.new(1, -16, 0, 80), UDim2.fromOffset(8, 40), nil)
-			local layout = Instance.new("UIListLayout")
-			layout.FillDirection = Enum.FillDirection.Horizontal
-			layout.Padding = UDim.new(0, 8)
+			local swatches = UI.frame(row, UDim2.new(1, -16, 0, 0), UDim2.fromOffset(8, 40), nil)
+			swatches.AutomaticSize = Enum.AutomaticSize.Y
+			local pad = Instance.new("UIPadding")
+			pad.PaddingBottom = UDim.new(0, 8)
+			pad.Parent = swatches
+			local layout = Instance.new("UIGridLayout")
+			layout.CellSize = UDim2.fromOffset(84, 80)
+			layout.CellPadding = UDim2.fromOffset(8, 8)
+			layout.SortOrder = Enum.SortOrder.LayoutOrder
 			layout.Parent = swatches
+			-- もようのボタンは、いまえらんでいる色の上にもようの名前を出す（どの色に付くかが分かる）
+			local baseEntry = cat.pattern and LoadoutTypes.pick(profile.loadout, cat.pattern) or nil
 
 			for _, entry in ipairs(cat.colors) do
 				local unlocked = LoadoutTypes.isUnlocked(entry, profile.clears)
@@ -72,23 +82,29 @@ local function refresh()
 				if selected then
 					label = "✓ " .. label
 				elseif not unlocked then
-					label = "ロック\n試合で\n解放"
+					label = "ロック\n試合" .. entry.unlockClears .. "回\nで解放" -- GEAR-REAL-001: 解禁が 1・3・5 回になったので回数を出す
 				end
+				local face = baseEntry and baseEntry.color or entry.color
 				local swatch = UI.button(
 					swatches,
 					label,
 					UDim2.fromOffset(84, 80),
 					nil,
-					unlocked and entry.color or Color3.fromRGB(120, 124, 140),
+					unlocked and face or Color3.fromRGB(120, 124, 140),
 					function()
 						if unlocked then
 							Remotes.SetLoadout:FireServer(cat.id, entry.id)
 						else
-							notifyFn("試合を終えると使えるよ")
+							notifyFn("試合を" .. entry.unlockClears .. "回終えると使えるよ")
 						end
 					end,
-					{ color = unlocked and textColorFor(entry.color) or UI.colors.white, maxSize = 22, radius = 10 }
+					{ color = unlocked and textColorFor(face) or UI.colors.white, maxSize = 22, radius = 10 }
 				)
+				if baseEntry and unlocked and entry.id ~= "plain" then
+					-- もようの色を、ボタンの下に細い帯で見せる
+					local strip = UI.frame(swatch, UDim2.new(1, -16, 0, 8), UDim2.new(0, 8, 1, -14), entry.color, { radius = 4 })
+					strip.Active = false
+				end
 				local stroke = swatch:FindFirstChildOfClass("UIStroke")
 				if stroke then
 					stroke.Thickness = selected and 6 or 2

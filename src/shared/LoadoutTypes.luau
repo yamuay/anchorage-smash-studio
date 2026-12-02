@@ -5,7 +5,10 @@ local function c(id, name, r, g, b, unlockClears)
 	return { id = id, name = name, color = Color3.fromRGB(r, g, b), unlockClears = unlockClears or 0 }
 end
 
--- 先頭の色が初期装備。unlockClears が 1 以上の色は、試合（コーチとの練習も）を 1 回終えると無料解禁（FR-5.8）。回数は PlayerData.addClear が数える
+-- 先頭の色が初期装備。unlockClears が 1 以上の色は、試合（コーチとの練習も）をその回数終えると無料解禁（FR-5.8）。回数は PlayerData.addClear が数える
+-- GEAR-REAL-001（オーナー 2026-12-02「バリエーションも増やして」）: 色を増やし、グローブ・トランクス・パープラチアットに「もよう」を足した。
+-- もようのカテゴリは pattern = of（どの装備のもようか）。もようの id は画像の名前（assets/textures/gear/<物>_<id>.png）と同じ。
+-- 解禁は 1・3・5 回（5 年生がめざしやすいように、少しずつ増える）。id は保存データに入るので、今までの id は変えない
 LoadoutTypes.CATEGORIES = {
 	{
 		id = "gloves",
@@ -15,18 +18,52 @@ LoadoutTypes.CATEGORIES = {
 			c("red", "赤", 230, 60, 60),
 			c("blue", "青", 40, 110, 230),
 			c("yellow", "黄色", 250, 200, 40),
+			c("black", "黒", 34, 34, 40),
 			c("pink", "ピンク", 255, 120, 190, 1),
+			c("white", "白", 240, 240, 236, 1),
+			c("green", "緑", 50, 160, 80, 3),
+			c("gold", "金", 214, 168, 58, 5),
 		},
 	},
 	{
-		id = "kickPants",
-		label = "キックパンツ",
+		id = "glovesPattern",
+		label = "グローブのもよう",
+		group = "fight",
+		pattern = "gloves",
+		colors = {
+			c("plain", "無地", 200, 200, 210),
+			c("star", "星", 255, 206, 60),
+			c("twotone", "ツートン", 246, 246, 244, 1),
+			c("wave", "波", 90, 190, 240, 3),
+			c("bolt", "いなずま", 255, 228, 70, 5),
+		},
+	},
+	{
+		id = "kickPants", -- id は保存データに入っているので変えない
+		label = "トランクス", -- GEAR-REAL-001: ムエタイのパンツの名前に合わせた（前は「キックパンツ」）
 		group = "fight",
 		colors = {
 			c("green", "緑", 60, 180, 90),
 			c("purple", "むらさき", 150, 90, 220),
 			c("orange", "オレンジ", 255, 140, 30),
+			c("red", "赤", 210, 40, 50),
+			c("blue", "青", 30, 60, 160),
 			c("white", "白", 240, 240, 240, 1),
+			c("black", "黒", 30, 30, 36, 3),
+			c("pink", "ピンク", 255, 130, 190, 5),
+		},
+	},
+	{
+		id = "kickPantsPattern",
+		label = "トランクスのもよう",
+		group = "fight",
+		pattern = "kickPants",
+		colors = {
+			c("plain", "無地", 200, 200, 210),
+			c("side", "サイドライン", 240, 190, 50),
+			c("star", "星", 255, 206, 60, 1),
+			c("wave", "波", 90, 190, 240, 3),
+			c("flame", "ほのお", 250, 120, 30, 5),
 		},
 	},
 	{
@@ -36,7 +73,33 @@ LoadoutTypes.CATEGORIES = {
 		colors = {
 			c("white", "白", 240, 240, 240),
 			c("red", "赤", 230, 60, 60),
+			c("black", "黒", 34, 34, 40),
 			c("gold", "金", 240, 190, 60, 1),
+		},
+	},
+	{
+		id = "praJiad",
+		label = "パープラチアット（うでの輪）",
+		group = "fight",
+		colors = {
+			c("red", "赤", 200, 40, 44),
+			c("blue", "青", 30, 90, 200),
+			c("white", "白", 245, 243, 236, 1),
+			c("black", "黒", 40, 40, 48, 3),
+			c("green", "緑", 40, 150, 70, 3),
+			c("gold", "金", 214, 168, 58, 5),
+		},
+	},
+	{
+		id = "praJiadPattern",
+		label = "うでの輪のもよう",
+		group = "fight",
+		pattern = "praJiad",
+		colors = {
+			c("plain", "無地", 200, 200, 210),
+			c("stripes", "しま", 250, 248, 240),
+			c("checker", "格子", 230, 230, 236, 1),
+			c("gold", "金の糸", 238, 192, 64, 3),
 		},
 	},
 	{
@@ -68,6 +131,16 @@ end
 function LoadoutTypes.getColor(categoryId, colorId)
 	local e = byId[categoryId]
 	return e and e.colors[colorId] or nil
+end
+
+-- 今えらんでいる色・もようの entry（無ければ初めの物）
+function LoadoutTypes.pick(loadout, categoryId)
+	local e = byId[categoryId]
+	if not e then
+		return nil
+	end
+	local entry = type(loadout) == "table" and e.colors[loadout[categoryId]] or nil
+	return entry or e.category.colors[1]
 end
 
 function LoadoutTypes.isUnlocked(entry, clears)

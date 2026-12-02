@@ -67,7 +67,8 @@ require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、�
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
 require(script.Parent.RallyService).init() -- P2-RALLY-001。百道の浜のラリーのボール（退場なしの協力）
-require(script.Parent.MongkolService).init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモンコンのあいだ、頭にモンコン（着けるたびに色が変わる）・うでにパープラチアット（見た目だけ）
+local MongkolService = require(script.Parent.MongkolService)
+MongkolService.init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモンコンのあいだ、頭にモンコン（着けるたびに色が変わる）・うでにパープラチアット（見た目だけ）
 	isInMatch = SmashMatchService.isInMatch,
 	coachCharacter = SmashMatchService.coachCharacter,
 })
@@ -102,6 +103,9 @@ Remotes.SetLoadout.OnServerEvent:Connect(function(player, categoryId, colorId)
 	end
 	if PlayerData.setPick(player, categoryId, colorId) then
 		GearService.apply(player)
+		if string.sub(categoryId, 1, 7) == "praJiad" then
+			MongkolService.previewArms(player) -- GEAR-REAL-001: えらんだうでの輪を少し見せる
+		end
 		PlayerData.sync(player)
 	else
 		PlayerData.sync(player) -- 受け付けなかったときは、画面を正しい状態に戻す
