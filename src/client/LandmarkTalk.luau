@@ -81,11 +81,19 @@ end
 --   スマホの横向きは、移動のスティック（左下）と技・ジャンプのボタン（右下）の間の横はばにする。
 --   板そのものはタッチを止めない（Active = false）ので、板の上からでもカメラを回せる。止めるのは「つぎへ」「とじる」だけ。
 local ABOVE_HUD = 92
+local NARROW = 360 -- スマホ横で、スティックとジャンプの間の横はばがこれより細いときは、横いっぱいの形にする
 local function place()
 	local phone, wide = UI.phone()
-	if phone and wide then
+	local camera = workspace.CurrentCamera
+	local viewW = camera and camera.ViewportSize.X or 800
+	if phone and wide and viewW - 370 >= NARROW then
 		frame.Position = UDim2.new(0.5, -62, 1, -ABOVE_HUD)
 		frame.Size = UDim2.new(1, -370, 0, 76)
+	elseif phone and wide then
+		-- 細いスマホ横（568×320 など）: スティックとジャンプの間では 200 ぐらいしかなく、長い話が入らない（Codex PR #224 P2）。
+		-- ボタンの上（スティックとジャンプより上）に、横いっぱい・少し高めで出す
+		frame.Position = UDim2.new(0.5, 0, 1, -ABOVE_HUD)
+		frame.Size = UDim2.new(1, -24, 0, 84)
 	elseif phone then
 		frame.Position = UDim2.new(0.5, 0, 1, -170)
 		frame.Size = UDim2.new(1, -24, 0, 70)
@@ -117,7 +125,7 @@ local function build()
 	frame.AnchorPoint = Vector2.new(0.5, 1)
 	frame.Parent = UI.gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(560, 76)
+	limit.MaxSize = Vector2.new(560, 84)
 	limit.Parent = frame
 	UI.onLayout(place)
 	UI.round(frame, 10)
