@@ -262,7 +262,7 @@ GymPlan.ROOMS = {
 	storage = { x0 = 0.50, x1 = 1.18, y0 = 10.25, y1 = 12.10, floor = "concrete", raise = false },
 	alcove = { x0 = 4.55, x1 = 6.5275, y0 = 9.225, y1 = 10.25, floor = "lockerFloor", wood = true, raise = true }, -- 更衣室の前の上げ床（A-23 の赤い線・FL+200）
 	office = { x0 = 6.64, x1 = 8.595, y0 = 7.72, y1 = 10.135, floor = "vinylFloor", raise = false }, -- 受付の中
-	-- 奥の事務所の上げ床は A-23・A-25 による（仕上表 A-10 は ±0。現場の高さは未確認）
+	-- 奥の事務所の上げ床は +0.2m（A-23・A-25 による。仕上表 A-10 の ±0 とは合わないが、オーナーが 2026-12-02 に実際の高さは +20cm と確認）
 	officeBack = { x0 = 8.71, x1 = 10.79, y0 = 8.39, y1 = 10.135, floor = "vinylFloor", raise = true },
 	officeBackNorth = { x0 = 9.375, x1 = 10.79, y0 = 7.725, y1 = 8.39, floor = "vinylFloor", raise = true },
 }
