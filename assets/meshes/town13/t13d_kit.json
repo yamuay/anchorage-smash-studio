@@ -1,0 +1,605 @@
+{
+ "_comment": "TOWN-036 太宰府天満宮と春日神社（town13_tenmangu_kit.py が書く）。座標 = 新しい街の座標（studs・x と z と高さ）。基準点 = 街の基準点（Origin_Marker）。正面 = -Y（FBX）＝街の -z（扉の側）。画像の組 = dazaifu（上げ済み・TOWN-026 と同じ）。Town13Tenmangu は Town13DazaifuLandmark の代わり（楼門・本殿・回廊の当たりは Town13Dazaifu.luau のまま）。colliders = 新しく足す当たりの箱（y = 高さ）",
+ "texture_set": "dazaifu",
+ "replaces": {
+  "Town13DazaifuLandmark": 1868
+ },
+ "files": [
+  {
+   "file": "t13d_tenmangu.fbx",
+   "model": "Town13Tenmangu",
+   "meshes": [
+    "Town13_Tenmangu_1",
+    "Town13_Tenmangu_Trees_1"
+   ],
+   "tris": 3380,
+   "tris_each": {
+    "Town13_Tenmangu_1": 2924,
+    "Town13_Tenmangu_Trees_1": 456
+   },
+   "bytes": 179580,
+   "sha256": "afa719dc33d4003f7bc97a8bf6824a5e315a3e55e3f9d6bed335876f0f27ae24",
+   "bounds": {
+    "x0": -5.85,
+    "x1": 41.75,
+    "z0": 195.55,
+    "z1": 271.58,
+    "y0": -0.2,
+    "y1": 12.53
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "Town13_Tenmangu_1": {
+     "shells": 157,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13_Tenmangu_Trees_1": {
+     "shells": 18,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  },
+  {
+   "file": "t13k_kasuga.fbx",
+   "model": "Town13Kasuga",
+   "meshes": [
+    "Town13_Kasuga_1",
+    "Town13_Kasuga_Trees_1"
+   ],
+   "tris": 2340,
+   "tris_each": {
+    "Town13_Kasuga_1": 1884,
+    "Town13_Kasuga_Trees_1": 456
+   },
+   "bytes": 142012,
+   "sha256": "993f93a5e6ea091bb5c446dcc991fae7172af877111d6a561dc6f8baf22a7cb2",
+   "bounds": {
+    "x0": -71.0,
+    "x1": -47.5,
+    "z0": 163.2,
+    "z1": 266.0,
+    "y0": -0.6,
+    "y1": 11.34
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "Town13_Kasuga_1": {
+     "shells": 106,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13_Kasuga_Trees_1": {
+     "shells": 18,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  }
+ ],
+ "total_tris": 5720,
+ "net_tris": 3852,
+ "kasuga_lot": {
+  "x0": -72.0,
+  "x1": -46.5,
+  "z0": 163.0,
+  "z1": 268.0
+ },
+ "colliders": [
+  {
+   "model": "Town13Tenmangu",
+   "name": "Shigasha",
+   "x0": -5.0,
+   "x1": -0.5,
+   "z0": 196.5,
+   "z1": 201.0,
+   "y0": 0.0,
+   "y1": 2.6
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Temizu_Basin",
+   "x0": -4.0,
+   "x1": -1.5,
+   "z0": 208.25,
+   "z1": 209.75,
+   "y0": 0.0,
+   "y1": 1.0
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Temizu_Post",
+   "x0": -5.05,
+   "x1": -4.65,
+   "z0": 206.5,
+   "z1": 206.9,
+   "y0": 0.0,
+   "y1": 3.0
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Temizu_Post",
+   "x0": -5.05,
+   "x1": -4.65,
+   "z0": 211.1,
+   "z1": 211.5,
+   "y0": 0.0,
+   "y1": 3.0
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Temizu_Post",
+   "x0": -0.85,
+   "x1": -0.45,
+   "z0": 206.5,
+   "z1": 206.9,
+   "y0": 0.0,
+   "y1": 3.0
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Temizu_Post",
+   "x0": -0.85,
+   "x1": -0.45,
+   "z0": 211.1,
+   "z1": 211.5,
+   "y0": 0.0,
+   "y1": 3.0
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Floor",
+   "x0": 37.0,
+   "x1": 41.3,
+   "z0": 196.0,
+   "z1": 204.0,
+   "y0": 0.0,
+   "y1": 0.35
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Post",
+   "x0": 37.13,
+   "x1": 37.57,
+   "z0": 196.13,
+   "z1": 196.57,
+   "y0": 0.35,
+   "y1": 3.1
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Post",
+   "x0": 37.13,
+   "x1": 37.57,
+   "z0": 199.78,
+   "z1": 200.22,
+   "y0": 0.35,
+   "y1": 3.1
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Post",
+   "x0": 37.13,
+   "x1": 37.57,
+   "z0": 203.43,
+   "z1": 203.87,
+   "y0": 0.35,
+   "y1": 3.1
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Post",
+   "x0": 40.73,
+   "x1": 41.17,
+   "z0": 196.13,
+   "z1": 196.57,
+   "y0": 0.35,
+   "y1": 3.1
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Post",
+   "x0": 40.73,
+   "x1": 41.17,
+   "z0": 199.78,
+   "z1": 200.22,
+   "y0": 0.35,
+   "y1": 3.1
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Emado_Post",
+   "x0": 40.73,
+   "x1": 41.17,
+   "z0": 203.43,
+   "z1": 203.87,
+   "y0": 0.35,
+   "y1": 3.1
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Kusu_Trunk",
+   "x0": 6.72,
+   "x1": 8.28,
+   "z0": 263.72,
+   "z1": 265.28,
+   "y0": 0.0,
+   "y1": 4.68
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Kusu_Trunk",
+   "x0": 19.66,
+   "x1": 21.34,
+   "z0": 266.16,
+   "z1": 267.84,
+   "y0": 0.0,
+   "y1": 5.04
+  },
+  {
+   "model": "Town13Tenmangu",
+   "name": "Kusu_Trunk",
+   "x0": 32.25,
+   "x1": 33.75,
+   "z0": 263.75,
+   "z1": 265.25,
+   "y0": 0.0,
+   "y1": 4.5
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Torii_Pillar",
+   "x0": -62.36,
+   "x1": -61.64,
+   "z0": 166.64,
+   "z1": 167.36,
+   "y0": 0.0,
+   "y1": 6.6
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Torii_Pillar",
+   "x0": -56.36,
+   "x1": -55.64,
+   "z0": 166.64,
+   "z1": 167.36,
+   "y0": 0.0,
+   "y1": 6.6
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Lantern",
+   "x0": -62.7,
+   "x1": -62.1,
+   "z0": 173.7,
+   "z1": 174.3,
+   "y0": 0.0,
+   "y1": 2.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Lantern",
+   "x0": -55.9,
+   "x1": -55.3,
+   "z0": 173.7,
+   "z1": 174.3,
+   "y0": 0.0,
+   "y1": 2.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Lantern",
+   "x0": -62.7,
+   "x1": -62.1,
+   "z0": 185.7,
+   "z1": 186.3,
+   "y0": 0.0,
+   "y1": 2.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Lantern",
+   "x0": -55.9,
+   "x1": -55.3,
+   "z0": 185.7,
+   "z1": 186.3,
+   "y0": 0.0,
+   "y1": 2.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Pond_Rim",
+   "x0": -70.0,
+   "x1": -63.2,
+   "z0": 189.0,
+   "z1": 189.6,
+   "y0": 0.0,
+   "y1": 0.4
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Pond_Rim",
+   "x0": -70.0,
+   "x1": -63.2,
+   "z0": 203.4,
+   "z1": 204.0,
+   "y0": 0.0,
+   "y1": 0.4
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Pond_Rim",
+   "x0": -70.0,
+   "x1": -69.4,
+   "z0": 189.6,
+   "z1": 203.4,
+   "y0": 0.0,
+   "y1": 0.4
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Pond_Rim",
+   "x0": -63.8,
+   "x1": -63.2,
+   "z0": 189.6,
+   "z1": 203.4,
+   "y0": 0.0,
+   "y1": 0.4
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Pond_Water",
+   "x0": -69.4,
+   "x1": -63.8,
+   "z0": 189.6,
+   "z1": 203.4,
+   "y0": -0.6,
+   "y1": 0.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Kagura_Stage",
+   "x0": -55.2,
+   "x1": -48.6,
+   "z0": 191.5,
+   "z1": 199.5,
+   "y0": 0.0,
+   "y1": 1.4
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Kagura_Step1",
+   "x0": -56.6,
+   "x1": -55.2,
+   "z0": 194.5,
+   "z1": 196.5,
+   "y0": 0.0,
+   "y1": 0.5
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Kagura_Step2",
+   "x0": -55.9,
+   "x1": -55.2,
+   "z0": 194.5,
+   "z1": 196.5,
+   "y0": 0.0,
+   "y1": 0.95
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Terrace",
+   "x0": -71.0,
+   "x1": -47.5,
+   "z0": 218.0,
+   "z1": 266.0,
+   "y0": 0.0,
+   "y1": 1.5
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Steps_1",
+   "x0": -61.6,
+   "x1": -56.4,
+   "z0": 213.0,
+   "z1": 218.0,
+   "y0": 0.0,
+   "y1": 0.3
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Steps_2",
+   "x0": -61.6,
+   "x1": -56.4,
+   "z0": 214.0,
+   "z1": 218.0,
+   "y0": 0.0,
+   "y1": 0.6
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Steps_3",
+   "x0": -61.6,
+   "x1": -56.4,
+   "z0": 215.0,
+   "z1": 218.0,
+   "y0": 0.0,
+   "y1": 0.9
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Steps_4",
+   "x0": -61.6,
+   "x1": -56.4,
+   "z0": 216.0,
+   "z1": 218.0,
+   "y0": 0.0,
+   "y1": 1.2
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Steps_5",
+   "x0": -61.6,
+   "x1": -56.4,
+   "z0": 217.0,
+   "z1": 218.0,
+   "y0": 0.0,
+   "y1": 1.5
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Lantern",
+   "x0": -63.53,
+   "x1": -62.87,
+   "z0": 220.67,
+   "z1": 221.33,
+   "y0": 1.5,
+   "y1": 3.81
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Lantern",
+   "x0": -55.13,
+   "x1": -54.47,
+   "z0": 220.67,
+   "z1": 221.33,
+   "y0": 1.5,
+   "y1": 3.81
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Haiden",
+   "x0": -64.4,
+   "x1": -53.6,
+   "z0": 224.8,
+   "z1": 230.4,
+   "y0": 1.5,
+   "y1": 4.9
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Haiden_Base",
+   "x0": -65.0,
+   "x1": -53.0,
+   "z0": 224.0,
+   "z1": 231.0,
+   "y0": 1.5,
+   "y1": 1.95
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Mizugaki",
+   "x0": -64.0,
+   "x1": -54.0,
+   "z0": 246.25,
+   "z1": 246.5,
+   "y0": 1.5,
+   "y1": 2.65
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Mizugaki",
+   "x0": -64.0,
+   "x1": -63.75,
+   "z0": 234.5,
+   "z1": 246.5,
+   "y0": 1.5,
+   "y1": 2.65
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Mizugaki",
+   "x0": -54.25,
+   "x1": -54.0,
+   "z0": 234.5,
+   "z1": 246.5,
+   "y0": 1.5,
+   "y1": 2.65
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Mizugaki",
+   "x0": -64.0,
+   "x1": -60.4,
+   "z0": 234.5,
+   "z1": 234.75,
+   "y0": 1.5,
+   "y1": 2.65
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Mizugaki",
+   "x0": -57.6,
+   "x1": -54.0,
+   "z0": 234.5,
+   "z1": 234.75,
+   "y0": 1.5,
+   "y1": 2.65
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Honden_Base",
+   "x0": -62.0,
+   "x1": -56.0,
+   "z0": 237.0,
+   "z1": 245.0,
+   "y0": 1.5,
+   "y1": 2.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Honden",
+   "x0": -61.0,
+   "x1": -57.0,
+   "z0": 239.2,
+   "z1": 242.4,
+   "y0": 2.1,
+   "y1": 4.9
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Wakamiya",
+   "x0": -70.2,
+   "x1": -66.4,
+   "z0": 236.0,
+   "z1": 241.6,
+   "y0": 1.5,
+   "y1": 3.9
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Kusu_Trunk",
+   "x0": -66.26,
+   "x1": -64.94,
+   "z0": 254.34,
+   "z1": 255.66,
+   "y0": 1.5,
+   "y1": 5.46
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Kusu_Trunk",
+   "x0": -53.0,
+   "x1": -51.8,
+   "z0": 251.4,
+   "z1": 252.6,
+   "y0": 1.5,
+   "y1": 5.1
+  },
+  {
+   "model": "Town13Kasuga",
+   "name": "Kusu_Trunk",
+   "x0": -59.57,
+   "x1": -58.43,
+   "z0": 260.43,
+   "z1": 261.57,
+   "y0": 1.5,
+   "y1": 4.92
+  }
+ ]
+}
