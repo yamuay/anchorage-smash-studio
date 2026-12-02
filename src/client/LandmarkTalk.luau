@@ -85,7 +85,7 @@ local function place()
 	local phone, wide = UI.phone()
 	if phone and wide then
 		frame.Position = UDim2.new(0.5, -62, 1, -ABOVE_HUD)
-		frame.Size = UDim2.new(1, -370, 0, 70)
+		frame.Size = UDim2.new(1, -370, 0, 76)
 	elseif phone then
 		frame.Position = UDim2.new(0.5, 0, 1, -170)
 		frame.Size = UDim2.new(1, -24, 0, 70)
@@ -117,7 +117,7 @@ local function build()
 	frame.AnchorPoint = Vector2.new(0.5, 1)
 	frame.Parent = UI.gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(560, 72)
+	limit.MaxSize = Vector2.new(560, 76)
 	limit.Parent = frame
 	UI.onLayout(place)
 	UI.round(frame, 10)
