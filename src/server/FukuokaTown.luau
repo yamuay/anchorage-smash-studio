@@ -20,6 +20,7 @@ local TownRally = require(script.Parent.TownRally) -- P2-RALLY-001
 local TownWaves = require(script.Parent.TownWaves) -- P2-WAVE-001
 local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
+local Town13Layout = require(Shared.Town13Layout) -- TOWN-019: 1/13 の街（ENABLED = true のときだけ使う）
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -27,9 +28,11 @@ local T = Config.FUKUOKA_TOWN
 local FukuokaTown = {}
 
 -- 街の広さ（街の座標・studs）。x = 左右・z = 扉から前へ
-local LAND = { x0 = -170, x1 = 190, z0 = 0, z1 = 250 }
+-- TOWN-019: Town13Layout.ENABLED = true なら 1/13 の街の広さと水を使う（false なら今までと同じ）
+local NEW = Town13Layout.ENABLED == true
+local LAND = if NEW then Town13Layout.LAND else { x0 = -170, x1 = 190, z0 = 0, z1 = 250 }
 -- 水（陸に開ける穴）。那珂川・大濠の池・太宰府の心字池
-local WATER_HOLES = {
+local WATER_HOLES = if NEW then { Town13Layout.WATER.river, Town13Layout.WATER.ohori, Town13Layout.WATER.dazaifu } else {
 	{ x0 = -62, x1 = -50, z0 = 0, z1 = 250 },
 	{ x0 = 96, x1 = 168, z0 = 72, z1 = 128 },
 	{ x0 = 4, x1 = 36, z0 = 172, z1 = 188 },
@@ -242,7 +245,8 @@ function FukuokaTown.build(parent)
 	-- Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown・assets/studio/build_fukuoka_town.luau）があれば、
 	-- ここで作る部品は当たりだけにする。無ければ、今までどおり箱と円柱の街をそのまま見せる
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local meshes = T.USE_MESHES and assets and assets:FindFirstChild("FukuokaTown") or nil
+	local meshes = T.USE_MESHES and not NEW and assets and assets:FindFirstChild("FukuokaTown") or nil
+	-- 1/13 の街: 見た目の部品（Assets.Town13）は Town13 が 1 つずつ置く。コードで作る物は見せる（足りない物が見えなくならないように）
 	K.meshMode = meshes ~= nil
 	-- ホールの床の範囲（街の座標）。gymWest = ジムの西の壁の外の面
 	local hall = {
@@ -272,16 +276,22 @@ function FukuokaTown.build(parent)
 	local ground = K.folder(model, "Ground")
 	buildLand(K, ground)
 	buildWater(K, ground, hall)
-	buildRoads(K, ground)
+	if not NEW then
+		buildRoads(K, ground)
+	end
 	buildBarriers(K, K.folder(model, "Barriers"), hall)
 
 	local rng = Random.new(T.SEED)
-	FukuokaAreas.plaza(K, K.folder(model, "Plaza"), T.TEXT, rng)
-	FukuokaAreas.tenjin(K, K.folder(model, "Tenjin"), T.TEXT, rng)
-	FukuokaAreas.hakata(K, K.folder(model, "Hakata"), T.TEXT, rng)
-	FukuokaAreas.ohoriMomochi(K, K.folder(model, "OhoriMomochi"), T.TEXT, rng)
-	FukuokaAreas.dazaifuHoman(K, K.folder(model, "DazaifuHoman"), T.TEXT, rng)
-	FukuokaAreas.streetColliders(K, K.folder(model, "StreetColliders"))
+	FukuokaAreas.plaza(K, K.folder(model, "Plaza"), T.TEXT, rng, NEW)
+	if NEW then
+		require(script.Parent.Town13).build(K, model) -- TOWN-019: 道・橋・ランドマーク・間のビルと、ほかの ID の場所
+	else
+		FukuokaAreas.tenjin(K, K.folder(model, "Tenjin"), T.TEXT, rng)
+		FukuokaAreas.hakata(K, K.folder(model, "Hakata"), T.TEXT, rng)
+		FukuokaAreas.ohoriMomochi(K, K.folder(model, "OhoriMomochi"), T.TEXT, rng)
+		FukuokaAreas.dazaifuHoman(K, K.folder(model, "DazaifuHoman"), T.TEXT, rng)
+		FukuokaAreas.streetColliders(K, K.folder(model, "StreetColliders"))
+	end
 
 	local n = 0
 	for _, d in ipairs(model:GetDescendants()) do
@@ -304,7 +314,7 @@ function FukuokaTown.build(parent)
 	TownPhotoSpot.build(K, K.folder(model, "PhotoSpot"))
 	TownRally.build(K, K.folder(model, "Rally")) -- P2-RALLY-001: 百道の浜のラリーのコート（ボールは RallyService）
 	TownWaves.build(K, K.folder(model, "Waves")) -- P2-WAVE-001: 百道の浜の波の場所と看板（波そのものはクライアント）
-	TownTraffic.build(K, K.folder(model, "Traffic"), meshes ~= nil) -- TOWN-011: 高架・駅・空港のさく（乗り物はクライアント）
+	TownTraffic.build(K, K.folder(model, "Traffic"), meshes ~= nil or NEW) -- TOWN-011: 高架・駅・空港のさく（乗り物はクライアント）
 	if meshes then
 		-- 見た目のメッシュ（エリアごとの Model。基準点は街の原点に合わせてある）を、街の基準点に置く
 		local visual = meshes:Clone()
@@ -334,8 +344,15 @@ function FukuokaTown.build(parent)
 		model:SetAttribute("PropCount", TownProps.build(visual, ox, oz))
 		model:SetAttribute("MeshCount", count)
 	end
+	if NEW then -- TOWN-019: 1/13 の街の見た目は Town13 が置いた。くり返し部品（並木・参道の店など）を、同じ Visual に足す
+		model:SetAttribute("YamakasaVisible", false)
+		local visual = model:FindFirstChild("Visual")
+		if visual then
+			model:SetAttribute("PropCount", TownProps.build(visual, ox, oz))
+		end
+	end
 	TownMaterials.apply(model) -- TOWN-017: 模型らしい材質（見た目だけ・見た目のメッシュと水を置いたあと）
-	model:SetAttribute("MeshMode", meshes ~= nil)
+	model:SetAttribute("MeshMode", meshes ~= nil or NEW)
 	model.Parent = parent
 
 	model:SetAttribute("DoorOpen", openGymDoor(parent))

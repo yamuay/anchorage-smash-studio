@@ -1,0 +1,276 @@
+{
+ "t13h_shrine": {
+  "set": "hakata",
+  "triangles": 444,
+  "min_studs": [
+   -6.5,
+   -8.33,
+   0.0
+  ],
+  "max_studs": [
+   6.5,
+   8.9,
+   8.639
+  ],
+  "bounds_studs": [
+   13.0,
+   17.23,
+   8.639
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_torii_big": {
+  "set": "hakata",
+  "triangles": 276,
+  "min_studs": [
+   -6.756,
+   -0.412,
+   0.0
+  ],
+  "max_studs": [
+   6.756,
+   0.412,
+   7.81
+  ],
+  "bounds_studs": [
+   13.512,
+   0.824,
+   7.81
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_torii_gate": {
+  "set": "hakata",
+  "triangles": 276,
+  "min_studs": [
+   -4.328,
+   -0.377,
+   0.0
+  ],
+  "max_studs": [
+   4.328,
+   0.377,
+   7.14
+  ],
+  "bounds_studs": [
+   8.656,
+   0.754,
+   7.14
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_arcade": {
+  "set": "hakata",
+  "triangles": 608,
+  "min_studs": [
+   -14.8,
+   -7.5,
+   0.0
+  ],
+  "max_studs": [
+   14.8,
+   7.5,
+   7.1
+  ],
+  "bounds_studs": [
+   29.6,
+   15.0,
+   7.1
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_machiya_a": {
+  "set": "hakata",
+  "triangles": 88,
+  "min_studs": [
+   -4.4,
+   -4.75,
+   0.0
+  ],
+  "max_studs": [
+   4.4,
+   4.4,
+   5.6
+  ],
+  "bounds_studs": [
+   8.8,
+   9.15,
+   5.6
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "Night_t13h_machiya_a": {
+  "set": "hakata",
+  "triangles": 12,
+  "min_studs": [
+   -1.6,
+   -4.07,
+   2.5
+  ],
+  "max_studs": [
+   1.6,
+   -4.0,
+   3.3
+  ],
+  "bounds_studs": [
+   3.2,
+   0.07,
+   0.8
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "t13h_machiya_b": {
+  "set": "hakata",
+  "triangles": 88,
+  "min_studs": [
+   -4.4,
+   -4.75,
+   0.0
+  ],
+  "max_studs": [
+   4.4,
+   4.4,
+   6.4
+  ],
+  "bounds_studs": [
+   8.8,
+   9.15,
+   6.4
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "Night_t13h_machiya_b": {
+  "set": "hakata",
+  "triangles": 12,
+  "min_studs": [
+   -1.6,
+   -4.07,
+   3.3
+  ],
+  "max_studs": [
+   1.6,
+   -4.0,
+   4.1
+  ],
+  "bounds_studs": [
+   3.2,
+   0.07,
+   0.8
+  ],
+  "pivot": "足もとのまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "breakables": [
+  {
+   "id": "hk01",
+   "label": "町家",
+   "x0": -149.0,
+   "x1": -141.0,
+   "z0": 5.0,
+   "z1": 13.0,
+   "y0": 0,
+   "y1": 5.6
+  },
+  {
+   "id": "hk02",
+   "label": "町家",
+   "x0": -149.0,
+   "x1": -141.0,
+   "z0": 15.0,
+   "z1": 23.0,
+   "y0": 0,
+   "y1": 6.4
+  },
+  {
+   "id": "hk03",
+   "label": "町家",
+   "x0": -149.0,
+   "x1": -141.0,
+   "z0": 29.0,
+   "z1": 37.0,
+   "y0": 0,
+   "y1": 5.6
+  },
+  {
+   "id": "hk04",
+   "label": "町家",
+   "x0": -149.0,
+   "x1": -141.0,
+   "z0": 39.0,
+   "z1": 47.0,
+   "y0": 0,
+   "y1": 6.4
+  },
+  {
+   "id": "hk05",
+   "label": "町家",
+   "x0": -139.5,
+   "x1": -131.5,
+   "z0": 5.0,
+   "z1": 13.0,
+   "y0": 0,
+   "y1": 5.6
+  },
+  {
+   "id": "hk06",
+   "label": "町家",
+   "x0": -139.5,
+   "x1": -131.5,
+   "z0": 15.0,
+   "z1": 23.0,
+   "y0": 0,
+   "y1": 6.4
+  },
+  {
+   "id": "hk07",
+   "label": "町家",
+   "x0": -139.5,
+   "x1": -131.5,
+   "z0": 29.0,
+   "z1": 37.0,
+   "y0": 0,
+   "y1": 5.6
+  },
+  {
+   "id": "hk08",
+   "label": "町家",
+   "x0": -139.5,
+   "x1": -131.5,
+   "z0": 39.0,
+   "z1": 47.0,
+   "y0": 0,
+   "y1": 6.4
+  }
+ ]
+}

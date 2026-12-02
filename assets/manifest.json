@@ -1872,6 +1872,1220 @@
       "roblox_asset_type": "Model",
       "sha256": "beac46af01d2af15f4299b8314c1169c2843c1786c272de90954ec633fc2a88c",
       "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。形を使ってよいかは確かめていない（一般に公開する前に見直す）。画像の組: station（PR #167）"
+    },
+    {
+      "id": "AST-TOWN-019-house-a",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_a.fbx",
+      "tri_count": 94,
+      "mesh_count": 1,
+      "size_studs": [
+        2.198,
+        3.352,
+        3.05
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://81498672851487",
+      "roblox_asset_type": "Model",
+      "sha256": "95262b40fc3bbe8a51cbfccb667f69347357ec44ce0986367de62e3c46346f55",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな店（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-b",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_b.fbx",
+      "tri_count": 110,
+      "mesh_count": 1,
+      "size_studs": [
+        2.912,
+        4.286,
+        3.05
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://123907398713110",
+      "roblox_asset_type": "Model",
+      "sha256": "35fa03f41ccf2aae4041663e100087f59f646061a36b057d253f227fbd0f2f44",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな店（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-c",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_c.fbx",
+      "tri_count": 126,
+      "mesh_count": 1,
+      "size_studs": [
+        2.912,
+        6.154,
+        3.05
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://86568740355617",
+      "roblox_asset_type": "Model",
+      "sha256": "a622ace41a7fd87aeeb093f42ed6790e1047b4d4ddd4e9b5bc809af701d755d4",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな店（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-d",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_d.fbx",
+      "tri_count": 78,
+      "mesh_count": 1,
+      "size_studs": [
+        3.132,
+        3.681,
+        2.528
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://77060139845623",
+      "roblox_asset_type": "Model",
+      "sha256": "3c29abae89e87e7619f05b0d10698937ccf64f5c43999a93fcbc3a2145432661",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな家（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-019-house-e",
+      "feature_id": "TOWN-019",
+      "path": "meshes/real_block/house_e.fbx",
+      "tri_count": 78,
+      "mesh_count": 1,
+      "size_studs": [
+        2.418,
+        3.681,
+        3.242
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/real_house_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://138244214501355",
+      "roblox_asset_type": "Model",
+      "sha256": "a3ee21652dd6db7077ee37f046465e7f661e181bf9592692f5ae359dda3b1537",
+      "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の街のこわせる小さな家（自分で決めた一般的な形）。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。画像の組: lite（新しい画像なし。lite の置き場所を変えたら、いっしょに作り直す）"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu.fbx",
+      "tri_count": 15696,
+      "mesh_count": 4,
+      "size_studs": [
+        448.63,
+        52.45,
+        205.22
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://116368621755183",
+      "roblox_asset_type": "Model",
+      "sha256": "49672dfac9076e38f953ac9814ab7c71a078b858b6ea140a6b8a51db5afa7d29",
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://87624431971225）。画像: dazaifu。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu-landmark",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_landmark.fbx",
+      "tri_count": 1868,
+      "mesh_count": 1,
+      "size_studs": [
+        39.4,
+        12.35,
+        45.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://131541008741576",
+      "roblox_asset_type": "Model",
+      "sha256": "1ae21901848d407ae2dc5db65ff48704a5aa0448c4da21e74fb5e4ca621fade9",
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://136563088370459）。画像: dazaifu。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu-season",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_season.fbx",
+      "tri_count": 3120,
+      "mesh_count": 2,
+      "size_studs": [
+        134.75,
+        36.79,
+        70.02
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://112321697008749",
+      "roblox_asset_type": "Model",
+      "sha256": "35e1f75c3c172aee599f666296085b3c7d41fd4583b2f21eeceb79835ec310fd",
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://93052795945499）。画像: なし（季節の色はコード）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-020-dazaifu-breakables",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_breakables.fbx",
+      "tri_count": 2660,
+      "mesh_count": 14,
+      "size_studs": [
+        38.0,
+        9.47,
+        76.62
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender で自作した。第三者メッシュ・AI メッシュ・ロゴ・商標・実在の看板なし）",
+        "license": "CC0-1.0（自作）。宝満山の段の外形は国土地理院 標高タイル（DEM10B）の等高線を加工（国土地理院コンテンツ利用規約・出典を示す）",
+        "generator": "blender/town13_dazaifu_kit.py",
+        "attribution": "国土地理院 標高タイル（DEM10B）を加工して作成（宝満山の段の外形）"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://111983717551699",
+      "roblox_asset_type": "Model",
+      "sha256": "093156c8951e8891e69f80458e87d01c0fa8b4a866608d77204152da9248ea7e",
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の太宰府と宝満山。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://85033792650654）。画像: dazaifu。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-020-ohori",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/town13_ohori.fbx",
+      "tri_count": 6406,
+      "mesh_count": 1,
+      "size_studs": [
+        82.24,
+        8.4,
+        71.33
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ohori_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://84679921884535",
+      "roblox_asset_type": "Model",
+      "sha256": "344fe68673ed5adb2ef7734b1ccf3c719ab2f56eb508a3124f902c152b050f26",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の大濠の池。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://111873790352920）。画像: station。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-020-ohori-season",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/town13_ohori_season.fbx",
+      "tri_count": 252,
+      "mesh_count": 1,
+      "size_studs": [
+        10.63,
+        2.57,
+        5.83
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ohori_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://124700540772449",
+      "roblox_asset_type": "Model",
+      "sha256": "8a05449fb5d0b0f1b9286027aaa74401ac0c54962b7efbe787587bead156bbc4",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の大濠の池。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://106675482733643）。画像: なし（季節の色はコード）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-020-ohori-breakables",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/town13_ohori_breakables.fbx",
+      "tri_count": 3760,
+      "mesh_count": 17,
+      "size_studs": [
+        83.2,
+        5.22,
+        88.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ohori_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://114192730499855",
+      "roblox_asset_type": "Model",
+      "sha256": "1424250007e8b62ed548e03aecc7428dd18977833dc4ddea9dca17f998c5f3cc",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の大濠の池。基準点 = 街の基準点（目印 Origin_Marker）。作り直した版（前は rbxassetid://72168900569151）。画像: lite。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-021-shrine",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_shrine.fbx",
+      "tri_count": 1404,
+      "mesh_count": 1,
+      "size_studs": [
+        12.8,
+        7.771,
+        17.13
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://106886302276543",
+      "roblox_asset_type": "Model",
+      "sha256": "4c3e48a6d779c9c1058ef183c4503a039798053e7d1d305340b9b56af7e0bce2",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町のお祭りの神社。作り直した版（前は rbxassetid://88049401935097）。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-021-torii-big",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_torii_big.fbx",
+      "tri_count": 580,
+      "mesh_count": 1,
+      "size_studs": [
+        14.286,
+        7.978,
+        1.074
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://105293427385730",
+      "roblox_asset_type": "Model",
+      "sha256": "208fa4255a915f63169bb018baee4f2d08e37c6d3b3912fd9ec2e1d4d5ed1b7f",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の大きな鳥居。作り直した版（前は rbxassetid://102844094583668）。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-021-torii-gate",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_torii_gate.fbx",
+      "tri_count": 580,
+      "mesh_count": 1,
+      "size_studs": [
+        9.198,
+        7.282,
+        0.982
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://88144899803199",
+      "roblox_asset_type": "Model",
+      "sha256": "1409db82a305b3281951f8212b8bdc8e175a221b026b5bff53309f690df7bf21",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の北の門の鳥居。作り直した版（前は rbxassetid://123637260506568）。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-021-arcade",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_arcade.fbx",
+      "tri_count": 1476,
+      "mesh_count": 1,
+      "size_studs": [
+        29.6,
+        7.45,
+        15.12
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://86431345212875",
+      "roblox_asset_type": "Model",
+      "sha256": "1ef4068493df1bb0ff9185de325522348e073622d48f93048112fe60af452ef4",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の商店街のアーケード。作り直した版（前は rbxassetid://135131205904539）。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-021-machiya-a",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_machiya_a.fbx",
+      "tri_count": 300,
+      "mesh_count": 2,
+      "size_studs": [
+        8.8,
+        5.8,
+        9.25
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://105590234839266",
+      "roblox_asset_type": "Model",
+      "sha256": "615932d38ef80694c6fde0e668c4467e5945a837abc2471f08848391d0fdd307",
+      "notes": "2026-12-02 アップロード（PR #196・#197・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の町家（低い）。作り直した版（前は rbxassetid://94257927007050）。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-021-machiya-b",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_machiya_b.fbx",
+      "tri_count": 300,
+      "mesh_count": 2,
+      "size_studs": [
+        8.8,
+        6.6,
+        9.25
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://80839101782833",
+      "roblox_asset_type": "Model",
+      "sha256": "a86df86801e1f62ae7f87f3c79e259dd19f0c188b7b2018e8d09f0f5b864ca1e",
+      "notes": "2026-12-02 アップロード（PR #196・#197・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の町家（高い）。作り直した版（前は rbxassetid://125733395020932）。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-023-night",
+      "feature_id": "TOWN-023",
+      "path": "../docs/proposals/town13_night/town13_night.fbx",
+      "tri_count": 1124,
+      "mesh_count": 10,
+      "size_studs": [
+        11.158,
+        12.984,
+        7.202
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_night_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://117395710616374",
+      "roblox_asset_type": "Model",
+      "sha256": "49743239597d1c535a4467e0915d5a19f78bef5b1d872fc44657323984a3c99f",
+      "notes": "2026-12-02 アップロード（PR #175・オーナー「studioアップロードは承認する」20:02 JST と、許可フォルダの「追加しました」0:05 JST・審査 Approved）。新しい街の間のビル（lite_a〜j）の夜の窓の板 10 個。どれも外向きの開いた板・画像なし。大きさは 10 個全部を重ねた外わく。基準点 = lite_* と同じ底のまん中。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない。FBX は上げたときの場所（docs/proposals/town13_night）のまま"
+    },
+    {
+      "id": "AST-TOWN-024-jr-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_head.fbx",
+      "tri_count": 364,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.453,
+        8.14
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://117738749346122",
+      "roblox_asset_type": "Model",
+      "sha256": "0b9da077469152581c83d1926c951356a027dcae95a03bead0db06d6732e01e5",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-jr-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_head_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://83060567049991",
+      "roblox_asset_type": "Model",
+      "sha256": "b9b78dc4598af4d7231557f7e14359a3a847134c4f6c89391d175ffd4674f730",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-jr-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_mid.fbx",
+      "tri_count": 328,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.473,
+        8.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://85599274010420",
+      "roblox_asset_type": "Model",
+      "sha256": "d61860c900c77bbda5ca6a14f4ab5978b20da09ce59ec92084c4717717ec301a",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-jr-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_jr_mid_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://77158133200077",
+      "roblox_asset_type": "Model",
+      "sha256": "9c583bb37ff637c0db2d6249e5f781394920ee9674deb643c3ebfe44793668bb",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_head.fbx",
+      "tri_count": 388,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.453,
+        8.14
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://124747546054068",
+      "roblox_asset_type": "Model",
+      "sha256": "374a06d84dbd8c6e69497e65331d989d6649547d3943f3d19c780d3f6dc03b6d",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_head_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://75498697984481",
+      "roblox_asset_type": "Model",
+      "sha256": "e8f5d3aee09910194ec956904297c618dedb6378c2f592d054b777b8e047bde4",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_mid.fbx",
+      "tri_count": 344,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.473,
+        8.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://78912119321366",
+      "roblox_asset_type": "Model",
+      "sha256": "ec94e38b6225ac700d6dfe506edd8d7341ef27738423dda8795b861d391cf4a1",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-nishitetsu-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_nishitetsu_mid_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://72946924766382",
+      "roblox_asset_type": "Model",
+      "sha256": "21ee2bed98673aa29f5b1d709141452a0baf4f5ae3499070b3c5e0c4247bcd57",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_head.fbx",
+      "tri_count": 388,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.453,
+        8.14
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://92133250240170",
+      "roblox_asset_type": "Model",
+      "sha256": "f9187f0810780ad5f95aa42278bec12c3ffa9435e0f10534062ebb6455157a57",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_head_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://80893763718218",
+      "roblox_asset_type": "Model",
+      "sha256": "2b8898eb03e75bd55d7a32cd5669a89dc4401dc9749fd1a3e8fb354ed5f8ff35",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_mid.fbx",
+      "tri_count": 344,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.473,
+        8.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://90832896869245",
+      "roblox_asset_type": "Model",
+      "sha256": "05a677101262ccbced76feaf318f65efb4eb23a3bccff5379e52600797b45e12",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-omuta-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_omuta_mid_Window.fbx",
+      "tri_count": 36,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.52,
+        7.5
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://134615304888702",
+      "roblox_asset_type": "Model",
+      "sha256": "2e9323a8618c2a16cac039c74df69fd73f72f0c779207607bc5898c87fb5ecaf",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-head",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_head.fbx",
+      "tri_count": 432,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.36,
+        10.1
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://109567019685076",
+      "roblox_asset_type": "Model",
+      "sha256": "c880e188f6a36599fc01d0ed44c9a673fe91f211e0f58e1c50a4e4ddac34c0b6",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-head-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_head_Window.fbx",
+      "tri_count": 28,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.4,
+        5.41
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://128301120697822",
+      "roblox_asset_type": "Model",
+      "sha256": "cfe9bbf5746d119903f8fb78c742693f6a007fbdd8c52e3d1cb7fe8a62d9ce09",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-mid",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_mid.fbx",
+      "tri_count": 216,
+      "mesh_count": 1,
+      "size_studs": [
+        2.45,
+        2.44,
+        10.2
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://135052188246842",
+      "roblox_asset_type": "Model",
+      "sha256": "1d82676025054e3998cac472c0bdaf06401d64416436ebf405fd2929061ac98c",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の車体。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像の組: vehicle。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-024-shinkansen-mid-window",
+      "feature_id": "TOWN-024",
+      "path": "meshes/town13/veh_train_shinkansen_mid_Window.fbx",
+      "tri_count": 40,
+      "mesh_count": 1,
+      "size_studs": [
+        2.48,
+        0.4,
+        8.81
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_train_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://73340628793227",
+      "roblox_asset_type": "Model",
+      "sha256": "2807eccff04b6b6f778521a5ac6dd43ff9eaca3d4f3081949ae292b0461e5931",
+      "notes": "2026-12-02 アップロード（PR #190・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の電車の窓（夜に光る・外向きの開いた板）。正面 = -Y・基準点 = 車体の長さと横はばのまん中で、レールの上の高さ。画像なし。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-car-a",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_car_a.fbx",
+      "tri_count": 340,
+      "mesh_count": 3,
+      "size_studs": [
+        1.46,
+        1.205,
+        2.605
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://115073670484938",
+      "roblox_asset_type": "Model",
+      "sha256": "738025ef31eb0156aa271921578b1bd0a6c597a0993f555658ed9c0db22f50b4",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の小さなハッチバックの車。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-car-b",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_car_b.fbx",
+      "tri_count": 340,
+      "mesh_count": 3,
+      "size_studs": [
+        1.46,
+        1.095,
+        2.605
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://74556660930886",
+      "roblox_asset_type": "Model",
+      "sha256": "30b3c5663736250c06ed5a2c971959609f34e84c80a31f4d06c9be0c0e4505b4",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街のセダンの車。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-car-c",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_car_c.fbx",
+      "tri_count": 340,
+      "mesh_count": 3,
+      "size_studs": [
+        1.46,
+        1.445,
+        2.605
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://74065993838588",
+      "roblox_asset_type": "Model",
+      "sha256": "51770f4a9b8a746baa02bbb205e61668f8632f8708eb7cba95c14c857fbf7808",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街のミニバンの車。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-bus",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_bus.fbx",
+      "tri_count": 532,
+      "mesh_count": 2,
+      "size_studs": [
+        1.79,
+        2.18,
+        4.395
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://86825176162293",
+      "roblox_asset_type": "Model",
+      "sha256": "44ea214cf6bc54cae81fac2fe16181f2bc146f5a248d687367d4cad84b41af89",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の路線バス（白に自作の赤い波）。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 道に着く面のまん中。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-plane",
+      "feature_id": "TOWN-025",
+      "path": "meshes/town13/veh_road_plane.fbx",
+      "tri_count": 792,
+      "mesh_count": 3,
+      "size_studs": [
+        18.142,
+        6.3,
+        20.0
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "collision": "none",
+      "roblox_asset_id": "rbxassetid://126162952897164",
+      "roblox_asset_type": "Model",
+      "sha256": "8672d3fc696ae9b83d7ee4f4c9548bcf44ea629b6e92dc4abdf519836dc0b908",
+      "notes": "2026-12-02 アップロード（PR #192・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の旅客機。本体は画像の組 vehicle、_Paint と _Window は画像なし。正面 = -Y・基準点 = 胴体のまん中（地面は 1.7 下）。当たりなし（動かすのは src/client/TownTraffic.luau）。形の権利は、公開の前に見直す。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-seahouse",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_seahouse.fbx",
+      "tri_count": 230,
+      "mesh_count": 1,
+      "size_studs": [
+        7.6,
+        6.25,
+        5.76
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://78542015299998",
+      "roblox_asset_type": "Model",
+      "sha256": "e43c9fed6f321098ba5e0851f77f0e23491f4536de48737ce2bbb42f3839d7eb",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-deck",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_deck.fbx",
+      "tri_count": 468,
+      "mesh_count": 1,
+      "size_studs": [
+        16.098,
+        3.62,
+        11.649
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://102234072625461",
+      "roblox_asset_type": "Model",
+      "sha256": "c373a89624c2000c46f7fa97129bbb61a996c08c0e73a8ac82d80b6d9dea8773",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-boardwalk",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_boardwalk.fbx",
+      "tri_count": 108,
+      "mesh_count": 1,
+      "size_studs": [
+        104.0,
+        0.22,
+        2.6
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://136012830330500",
+      "roblox_asset_type": "Model",
+      "sha256": "e6ac5ac3b9ba52ae9e9e2596f2caa22c0e09348f6487c36b28a64814733302d3",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-lounger",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_lounger.fbx",
+      "tri_count": 94,
+      "mesh_count": 1,
+      "size_studs": [
+        3.0,
+        2.78,
+        2.598
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://114792618046507",
+      "roblox_asset_type": "Model",
+      "sha256": "426cd8493d16a37b00f16bcda62e7fdd63e29b488f44ed1d4278bb226af87f51",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-palm-55",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_palm_55.fbx",
+      "tri_count": 84,
+      "mesh_count": 1,
+      "size_studs": [
+        5.4,
+        6.35,
+        4.676
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://107760139220027",
+      "roblox_asset_type": "Model",
+      "sha256": "dda7078802f111c830325205bbd8688deaaaef7f1d8b35c18ed0af738f01ff84",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-palm-61",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_palm_61.fbx",
+      "tri_count": 84,
+      "mesh_count": 1,
+      "size_studs": [
+        5.4,
+        6.95,
+        4.676
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://120603889339816",
+      "roblox_asset_type": "Model",
+      "sha256": "983a42f4ed6567b9aa7b17430933f1ed3ae4124634a1402c7fbcbe4919772de5",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-palm-67",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_palm_67.fbx",
+      "tri_count": 84,
+      "mesh_count": 1,
+      "size_studs": [
+        5.4,
+        7.55,
+        4.676
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://118822096741618",
+      "roblox_asset_type": "Model",
+      "sha256": "903bd4ace15d2bfefae4c7b5d65c28320244cfda4517dbabddb108fe29071dbd",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-torii",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_torii.fbx",
+      "tri_count": 132,
+      "mesh_count": 1,
+      "size_studs": [
+        0.876,
+        6.86,
+        7.1
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://97781451283759",
+      "roblox_asset_type": "Model",
+      "sha256": "0771c6e3410622b9c449905b15df5d4d787fe61b5b29b3964d7720092d030993",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-027-t13b-stand",
+      "feature_id": "TOWN-027",
+      "path": "meshes/town13/t13b_stand.fbx",
+      "tri_count": 152,
+      "mesh_count": 1,
+      "size_studs": [
+        3.6,
+        0.26,
+        3.424
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_beach_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://129312650266396",
+      "roblox_asset_type": "Model",
+      "sha256": "99a6fd71c846bf92f5abcb156f368808e2652a8dff40bf5d7f898183faee5587",
+      "notes": "2026-12-02 アップロード（PR #194・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。百道の浜の部品。正面 = -Y・基準点 = 置く所の足もと。新しい部品。画像: station（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-028-toro",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_toro.fbx",
+      "tri_count": 140,
+      "mesh_count": 1,
+      "size_studs": [
+        1.1,
+        2.68,
+        1.1
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://86795391844141",
+      "roblox_asset_type": "Model",
+      "sha256": "4a7e3dbb0871a84202feb5fb5a03cd4cf84ece44683e70d98f73d8cad0bc1edd",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の石の灯ろう。新しい部品。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-028-yatai-a",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_yatai_a.fbx",
+      "tri_count": 448,
+      "mesh_count": 2,
+      "size_studs": [
+        4.84,
+        4.97,
+        2.808
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://107632907377635",
+      "roblox_asset_type": "Model",
+      "sha256": "8bc6bff1f10a7bdcf8331923b16865f874f2e44d9cac33a2ce119d92cd114e5e",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の屋台 a。新しい部品。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-028-yatai-b",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_yatai_b.fbx",
+      "tri_count": 448,
+      "mesh_count": 2,
+      "size_studs": [
+        4.84,
+        4.97,
+        2.808
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_hakata_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://133402012437760",
+      "roblox_asset_type": "Model",
+      "sha256": "4e0e5c328d951a709a6911f8742b504f329c4c6b9f63c80c9e3398cd592a1e77",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の屋台 b。新しい部品。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-028-kazariyama",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_kazariyama.fbx",
+      "tri_count": 2124,
+      "mesh_count": 1,
+      "size_studs": [
+        5.215,
+        14.15,
+        5.36
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_yamakasa_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://102542483002739",
+      "roblox_asset_type": "Model",
+      "sha256": "1feb08ab672e1bbac9b3f3d897e8a03d10d29ebe495e638efa257dbbb29c130f",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の飾り山。新しい部品。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-028-kakiyama",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13h_kakiyama.fbx",
+      "tri_count": 786,
+      "mesh_count": 2,
+      "size_studs": [
+        2.14,
+        3.481,
+        3.8
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_yamakasa_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://79226254474604",
+      "roblox_asset_type": "Model",
+      "sha256": "f099e267fa38723e55cf3b2ed8da79dfbe31800374997756c7c85bcb77cdedb3",
+      "notes": "2026-12-02 アップロード（PR #196・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。博多の町の走る舁き山。新しい部品。画像: hakata（上げ済みの組）。形の権利は、公開の前に見直す。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-028-ball",
+      "feature_id": "TOWN-028",
+      "path": "meshes/town13/t13_ball.fbx",
+      "tri_count": 80,
+      "mesh_count": 1,
+      "size_studs": [
+        1,
+        1,
+        1
+      ],
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_ball_kit.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://71870668332004",
+      "roblox_asset_type": "Model",
+      "sha256": "46ec60c93968d0eec549b789e9c48ccc9914b0b81f1c97c8160b19993343ddc6",
+      "notes": "2026-12-02 アップロード（PR #199 の FBX・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。直径 1・80 三角形・画像なし。新しい街で、走る舁き山の玉とクリスマスの Tree_Bulb を、Ball の Part（約 430 三角形）の代わりにする。スイッチが false のあいだは、ゲームに出ない"
     }
   ],
   "studio_models": [
@@ -2840,6 +4054,150 @@
         "generator": "blender/real_hakata_kit.py"
       },
       "notes": "2026-12-01 アップロード（オーナー「studioアップロードは承認する」20:02 JST・審査 Approved）。1/13 の試作だけで使う。今のゲームの place には入れていない。運河のまちと五重の塔で使う（PR #161）"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-color",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://75099512898420",
+      "roblox_asset_type": "Image",
+      "sha256": "8b7dcdaadaa6b49edf0b3076f266ed4fb965478e4c20c42aff50292fa9e3bdc2",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-normal",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://130747841910103",
+      "roblox_asset_type": "Image",
+      "sha256": "055551f1acd87f48ad4aea609d129aab47785e85da0463c2aa220ccef9502b75",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-roughness",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://136940478992801",
+      "roblox_asset_type": "Image",
+      "sha256": "a29549008b435213433b8f9115ca6a2fd58786ec21201c071c763bbb979b5bd8",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-025-vehicle-metalness",
+      "feature_id": "TOWN-025",
+      "path": "textures/town13/vehicle_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://74752617597987",
+      "roblox_asset_type": "Image",
+      "sha256": "36fb61d25efb16cf1bbf20fb5169402f5063156619e55c19857c7f45bc8a2ad4",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_vehicle_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #191 の 2 回目の版・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。新しい街の乗り物の画像の組（024 の電車と 025 の車などが使う）。置き場所（CELLS）を変えたら、乗り物の FBX と画像 4 枚をいっしょに入れかえる。スイッチ（Town13Layout.ENABLED）が false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-026-dazaifu-color",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://131191717966397",
+      "roblox_asset_type": "Image",
+      "sha256": "9c341034fdbb6f20bfb13408d3711d8ce050ee72484c001ffe3f2e250fce140e",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_dazaifu_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。太宰府と宝満山の画像の組 dazaifu。置き場所（cells）を変えたら、FBX と画像 4 枚をいっしょに入れかえる。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-026-dazaifu-normal",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://76237267956810",
+      "roblox_asset_type": "Image",
+      "sha256": "f7a84c6769312b92845e68b53e1bb62369ad8d037e50b92ad932d1d05f99e9b9",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_dazaifu_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。太宰府と宝満山の画像の組 dazaifu。置き場所（cells）を変えたら、FBX と画像 4 枚をいっしょに入れかえる。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-026-dazaifu-roughness",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://96113239982854",
+      "roblox_asset_type": "Image",
+      "sha256": "0190dafcd4adef3ece0c3d3f6e06656fabb1120571218a352037362392adf878",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_dazaifu_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。太宰府と宝満山の画像の組 dazaifu。置き場所（cells）を変えたら、FBX と画像 4 枚をいっしょに入れかえる。スイッチが false のあいだは、ゲームに出ない"
+    },
+    {
+      "id": "AST-TOWN-026-dazaifu-metalness",
+      "feature_id": "TOWN-026",
+      "path": "meshes/town13/town13_dazaifu_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://94998318777680",
+      "roblox_asset_type": "Image",
+      "sha256": "bc8fca38ea82e14daf4669bbae8307d052e5ab3c21210d2acd847481f6e9d04c",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/town13_dazaifu_kit.py"
+      },
+      "notes": "2026-12-02 アップロード（PR #195・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。太宰府と宝満山の画像の組 dazaifu。置き場所（cells）を変えたら、FBX と画像 4 枚をいっしょに入れかえる。スイッチが false のあいだは、ゲームに出ない"
     }
   ],
   "audio": [

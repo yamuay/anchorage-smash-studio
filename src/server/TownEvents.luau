@@ -4,11 +4,18 @@
 -- 決まり: 飾りは見た目だけ（光源は足さない）。すりぬけないように、まん中に見えない当たりの箱を 1 つだけ置く（期間中だけ当たりの部品が増える）。
 --   1 つの行事は部品 60 個まで（Config.WORLD_CLOCK.EVENT_PART_MAX。こえたら warn）。同じ日に出すのは EVENT_MAX 個まで。
 -- 座標は街の座標（TownKit）。E.spot = { x, z }（行事の場所のまん中）。看板は場所の前（z + 4.7）に立てる。
+-- TOWN-021: Town13Layout.ENABLED = true（1/13 の新しい街）のときだけ、場所を src/shared/Town13Events.luau の表で上書きする
+--   （期間・文・形・数の上限は Config のまま）。false のときは今と同じ（Config の場所・今の街のメッシュの山笠）。
+-- TOWN-028: 新しい街で、ReplicatedStorage.Assets.Town13 に飾り山（t13h_kazariyama）と舁き山（t13h_kakiyama・t13h_kakiyama_Paint）の
+--   メッシュ（assets/blender/town13_yamakasa_kit.py）があれば、見た目はメッシュ（正面 = 西・神社と同じ向き）。当たりの箱・場所・看板は変えない。
+--   無いときは今までどおりコードの部品。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local TownKit = require(script.Parent.TownKit)
+local Town13Layout = require(Shared:WaitForChild("Town13Layout")) :: any -- TOWN-021: 1/13 の新しい街のスイッチ
+local Town13Events = require(Shared:WaitForChild("Town13Events")) -- TOWN-021: 新しい街での行事の場所
 
 local rgb = TownKit.rgb
 
@@ -57,11 +64,58 @@ local function carryBase(K, parent, name, cx, cz, half, poleLen, count)
 	K.box(parent, name .. "_Base", cx - half, cx + half, 1.0, 1.6, cz - half, cz + half, WOOD, V)
 end
 
+-- TOWN-028: 新しい街の山笠のメッシュ（Assets.Town13 の MeshPart・基準点 = 足もとのまん中）。スイッチが false か、無ければ nil
+local function town13Mesh(name: string): BasePart?
+	if Town13Layout.ENABLED ~= true then
+		return nil
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local kits = assets and assets:FindFirstChild("Town13")
+	local m = kits and kits:FindFirstChild(name)
+	if m and m:IsA("BasePart") then
+		return m
+	end
+	return nil
+end
+
+-- メッシュを街の座標 (cx, cz) に置く（turn = 度。90 = 正面が西）。scale で大きさをかえる。color があれば画像なしの色の所（_Paint）
+local function placeTown13(K, parent, src: BasePart, name: string, cx: number, cz: number, turn: number, scale: number, color: Color3?)
+	local p = src:Clone()
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	if scale ~= 1 then
+		local offset = p.PivotOffset
+		p.Size *= scale
+		p.PivotOffset = offset.Rotation + offset.Position * scale
+	end
+	if color then
+		for _, c in ipairs(p:GetChildren()) do
+			if c:IsA("SurfaceAppearance") then
+				c:Destroy()
+			end
+		end
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = color
+		p.Transparency = 0
+	end
+	p:PivotTo(CFrame.new(K.w(cx, 0, cz)) * CFrame.Angles(0, math.rad(turn), 0))
+	p.Parent = parent
+	return p
+end
+
 -- 飾り山（かざりやま）: 高い山。段ごとに色を変え、雲と波（白と水色の玉）・松（緑の玉）・金の玉で飾る
 local function kazariyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kazariyama", cx, cz, 2.7, 15)
 	if meshed then
 		return -- 見た目は Blender のメッシュ（Landmark）にある。当たりだけ
+	end
+	local kit = town13Mesh("t13h_kazariyama")
+	if kit then
+		placeTown13(K, parent, kit, "Kazariyama_Mesh", cx, cz, 90, 1) -- 5.2 × 5.4・高さ 14.2（当たりの箱 5.4 × 5.4 × 15 の中）
+		return
 	end
 	for _, sx in ipairs({ -2.1, 2.1 }) do
 		for _, sz in ipairs({ -2.1, 2.1 }) do
@@ -93,6 +147,16 @@ end
 local function kakiyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kakiyama", cx, cz, 1.7, 5.4)
 	if meshed then
+		return
+	end
+	local kit = town13Mesh("t13h_kakiyama")
+	if kit then
+		-- 走る舁き山と同じメッシュを 1.15 倍（高さ 約 5.3）。舁き棒の先は、今の部品の丸太（7.5）と同じく当たりの外へ少し出る（見た目だけ）
+		placeTown13(K, parent, kit, "Kakiyama_Mesh", cx, cz, 90, 1.15)
+		local paint = town13Mesh("t13h_kakiyama_Paint")
+		if paint then
+			placeTown13(K, parent, paint, "Kakiyama_Paint", cx, cz, 90, 1.15, RED)
+		end
 		return
 	end
 	carryBase(K, parent, "Kakiyama", cx, cz, 1.6, 7.5, 6)
@@ -129,6 +193,9 @@ local BUILDERS = {}
 local function yamakasaMeshed(K)
 	if not K.meshMode then
 		return false
+	end
+	if Town13Layout.ENABLED == true then
+		return false -- 新しい街には、今の街の山笠のメッシュが無い（飾り山と舁き山はコードの部品で出す）
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local town = assets and assets:FindFirstChild("FukuokaTown")
@@ -300,7 +367,21 @@ function BUILDERS.christmas(K, parent, E)
 		local count = 7 - i
 		for j = 1, count do
 			local a = (j / count) * math.pi * 2 + i * 0.7
-			K.ball(parent, "Tree_Bulb", cx + math.cos(a) * dia / 2, y0 + 0.5 + (j % 2) * 0.6, cz + math.sin(a) * dia / 2, 0.6, bulbs[(i + j) % #bulbs + 1], GLOW)
+			local bx, by, bz = cx + math.cos(a) * dia / 2, y0 + 0.5 + (j % 2) * 0.6, cz + math.sin(a) * dia / 2
+			local ball = town13Mesh("t13_ball")
+			if ball and ball:IsA("MeshPart") then
+				-- TOWN-028（重さ）: 新しい街では軽い玉の写し（80 三角形）。光る材質・当たりなしは同じ（K.finish が GLOW を当てる）
+				local m = ball:Clone()
+				for _, c in ipairs(m:GetChildren()) do
+					c:Destroy()
+				end
+				m.Transparency = 0
+				m.Size = Vector3.new(0.6, 0.6, 0.6)
+				m.CFrame = CFrame.new(K.w(bx, by, bz))
+				K.finish(m, parent, "Tree_Bulb", bulbs[(i + j) % #bulbs + 1], GLOW)
+			else
+				K.ball(parent, "Tree_Bulb", bx, by, bz, 0.6, bulbs[(i + j) % #bulbs + 1], GLOW)
+			end
 		end
 	end
 	K.ball(parent, "Tree_Top", cx, 12.6, cz, 1.1, GOLD, GLOW)
@@ -352,10 +433,25 @@ function BUILDERS.tsukimi(K, parent, E)
 end
 
 -- 中洲のまつり: みこしと、ちょうちんの列
+-- TOWN-021: E.along = "z" のとき（新しい街の中洲の川ぞい・はばのせまい所）は、ちょうちんの列を z 方向（みこしの東・x - 2.4）にならべる
 function BUILDERS.nakasu(K, parent, E)
 	local cx, cz = E.spot[1], E.spot[2]
 	collider(K, parent, "Nakasu", cx, cz, 1.7, 5)
 	carryBase(K, parent, "NakasuMikoshi", cx, cz, 1.5, 7.0, 4)
+	if E.along == "z" then
+		K.box(parent, "NakasuMikoshi_Body", cx - 1.1, cx + 1.1, 1.6, 3.0, cz - 1.1, cz + 1.1, RED, V)
+		K.box(parent, "NakasuMikoshi_Roof", cx - 1.7, cx + 1.7, 3.0, 3.35, cz - 1.7, cz + 1.7, rgb(60, 50, 46), V)
+		K.box(parent, "NakasuMikoshi_Roof2", cx - 1.0, cx + 1.0, 3.35, 3.9, cz - 1.0, cz + 1.0, GOLD, V)
+		K.ball(parent, "NakasuMikoshi_Top", cx, 4.3, cz, 0.6, GOLD, V)
+		for _, sz in ipairs({ -5.4, 5.4 }) do
+			K.cyl(parent, "Nakasu_Post", cx - 2.4, cz + sz, 0, 4.6, 0.2, rgb(70, 60, 54), V)
+		end
+		K.rod(parent, "Nakasu_Line", { cx - 2.4, 4.5, cz - 5.4 }, { cx - 2.4, 4.5, cz + 5.4 }, 0.08, rgb(60, 50, 46), V)
+		for i = -4, 4 do
+			K.box(parent, "Nakasu_Lantern", cx - 2.65, cx - 2.15, 3.6, 4.4, cz + i * 1.2 - 0.3, cz + i * 1.2 + 0.3, (i % 2 == 0) and RED or WHITE, GLOW)
+		end
+		return
+	end
 	K.box(parent, "NakasuMikoshi_Body", cx - 1.1, cx + 1.1, 1.6, 3.0, cz - 1.1, cz + 1.1, RED, V)
 	K.box(parent, "NakasuMikoshi_Roof", cx - 1.7, cx + 1.7, 3.0, 3.35, cz - 1.7, cz + 1.7, rgb(60, 50, 46), V)
 	K.box(parent, "NakasuMikoshi_Roof2", cx - 1.0, cx + 1.0, 3.35, 3.9, cz - 1.0, cz + 1.0, GOLD, V)
@@ -408,11 +504,14 @@ function TownEvents.build(K, parent, ids)
 				E = e
 			end
 		end
+		if E and Town13Layout.ENABLED == true then
+			E = Town13Events.apply(E) -- TOWN-021: 新しい街の場所（コピー。Config の表は変えない）
+		end
 		if builder and E then
 			local folder = K.folder(parent, id)
 			builder(K, folder, E)
 			if E.sign and E.text then
-				K.signPost(folder, "EventSign", E.sign[1], E.sign[2], 6.5, 1.3, 3.4, E.text, { fg = rgb(190, 50, 44) })
+				K.signPost(folder, "EventSign", E.sign[1], E.sign[2], 6.5, 1.3, 3.4, E.text, { fg = rgb(190, 50, 44), yaw = E.signYaw })
 			end
 			local parts = 0
 			for _, d in ipairs(folder:GetDescendants()) do

@@ -1,0 +1,25 @@
+{
+ "t13_ball": {
+  "set": null,
+  "triangles": 80,
+  "min_studs": [
+   -0.5,
+   -0.5,
+   -0.5
+  ],
+  "max_studs": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "bounds_studs": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "pivot": "玉のまん中（0, 0, 0）",
+  "smooth": true,
+  "open_edges": 0,
+  "mixed_edges": 0
+ }
+}

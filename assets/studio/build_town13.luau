@@ -1,0 +1,255 @@
+--!nocheck
+-- TOWN-019: ReplicatedStorage.Assets.Town13（1/13 の街のランドマークと間のビルの見た目）を組み立てる Studio 用スクリプト。
+-- 実行場所: Roblox Studio の Edit モード。ゲーム実行時には使わない（Rojo 管理外。結果は rbxl に保存される）。何度流しても Town13 を作り直す。
+-- 番号・画像の組・min・max は、house_ のほかは assets/studio/build_real_block.luau と同じ（assets/manifest.json が正しい一覧）。ほかの FBX を足すときは、ここにも足す。
+-- 向き: 取りこんだ FBX は上下の軸で 180 度回っているので戻す。Blender の (x, y, z) は、この部品の中で Roblox の (x, z, -y)。
+-- 基準点 = Blender の原点（PivotOffset）。実行時は src/server/Town13.luau が PivotTo で置く。
+-- **ENABLED = true にする前に、この Studio スクリプトを流して place を保存する**（流さないと、色つきの箱の街になる）。
+local InsertService = game:GetService("InsertService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SETS = {
+	dazaifu = { color = "rbxassetid://131191717966397", normal = "rbxassetid://76237267956810", roughness = "rbxassetid://96113239982854", metalness = "rbxassetid://94998318777680" },
+	dome = { color = "rbxassetid://123328939258697", normal = "rbxassetid://111570219298333", roughness = "rbxassetid://82838319159248", metalness = "rbxassetid://98037602371370" },
+	hakata = { color = "rbxassetid://111577978522513", normal = "rbxassetid://86635767728492", roughness = "rbxassetid://113414879640455", metalness = "rbxassetid://104169210404711" },
+	lite = { color = "rbxassetid://127969527026403", normal = "rbxassetid://94271109045678", roughness = "rbxassetid://101444965874892", metalness = "rbxassetid://105795080490186" },
+	station = { color = "rbxassetid://86965142406715", normal = "rbxassetid://78320982999187", roughness = "rbxassetid://114756669435083", metalness = "rbxassetid://84000153293314" },
+	vehicle = { color = "rbxassetid://75099512898420", normal = "rbxassetid://130747841910103", roughness = "rbxassetid://136940478992801", metalness = "rbxassetid://74752617597987" },
+	tower = { color = "rbxassetid://72919124668209", normal = "rbxassetid://103474747076347", roughness = "rbxassetid://85497035250968", metalness = "rbxassetid://133460882109120" },
+}
+
+-- min・max = 部品の基準点から見た外わく（studs・Blender の向き）
+local MODULES = {
+	canal_b = { model = 92596860698862, set = "hakata", min = Vector3.new(-14.286, -0.385, 0), max = Vector3.new(14.286, 59.341, 14.011) },
+	ctower_b = { model = 91071110763735, set = "tower", min = Vector3.new(-4.121, -3.022, 0), max = Vector3.new(4.121, 3.022, 26.802) },
+	dome_b = { model = 73244259571096, set = "dome", min = Vector3.new(-34.286, -39.478, 0), max = Vector3.new(34.286, 34.286, 23.066) },
+	mall_b = { model = 125121436114031, set = "station", min = Vector3.new(-26.648, -6.593, -0.110), max = Vector3.new(22.857, 24.725, 7.198) },
+	market_b = { model = 93062379114744, set = "station", min = Vector3.new(-15.522, -4.313, 0), max = Vector3.new(20.495, 13.736, 16.374) },
+	museum_b = { model = 93934343025389, set = "station", min = Vector3.new(-16.813, -9.341, 0), max = Vector3.new(16.813, 24.176, 7.967) },
+	one_b = { model = 132304844476243, set = "station", min = Vector3.new(-14.176, -0.604, 0), max = Vector3.new(14.176, 19.670, 26.648) },
+	pagoda_b = { model = 71983774117832, set = "hakata", min = Vector3.new(-1.456, -1.745, 0), max = Vector3.new(1.456, 1.456, 7.115) },
+	porttower_b = { model = 112208752150484, set = "tower", min = Vector3.new(-3.846, -3.626, 0), max = Vector3.new(3.846, 3.571, 27.473) },
+	redbrick_b = { model = 117227481728474, set = "station", min = Vector3.new(-3.159, -1.937, 0), max = Vector3.new(3.132, 1.896, 5.082) },
+	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
+	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
+	terminal_b = { model = 87182768491457, set = "tower", min = Vector3.new(-21.703, -2.747, 0), max = Vector3.new(21.703, 20.330, 6.291) },
+	twin_b = { model = 82030773428431, set = "station", min = Vector3.new(-10.879, -0.165, -0.082), max = Vector3.new(10.879, 26.648, 30.440) },
+	ukimido_b = { model = 134824566488652, set = "station", min = Vector3.new(-3.741, -12.088, -0.165), max = Vector3.new(3.991, 4.115, 2.308) },
+	yagura_b = { model = 112560696908004, set = "station", min = Vector3.new(-6.758, -9.643, 0), max = Vector3.new(6.758, 7.170, 4.720) },
+	lite_a = { model = 124661991280015, set = "lite", min = Vector3.new(-2.890, -3.777, 0), max = Vector3.new(2.890, 3.604, 4.245) },
+	lite_b = { model = 137302198880062, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 6.113) },
+	lite_c = { model = 86554177363750, set = "lite", min = Vector3.new(-2.890, -3.887, 0), max = Vector3.new(2.890, 3.604, 7.981) },
+	lite_d = { model = 90092665209901, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 9.849) },
+	lite_e = { model = 137973589415651, set = "lite", min = Vector3.new(-5.033, -3.777, 0), max = Vector3.new(5.033, 3.604, 5.179) },
+	lite_f = { model = 70541966250218, set = "lite", min = Vector3.new(-3.247, -3.777, 0), max = Vector3.new(3.247, 3.604, 7.047) },
+	lite_g = { model = 120068175819623, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 13.585) },
+	lite_h = { model = 125173525607315, set = "lite", min = Vector3.new(-4.319, -3.887, 0), max = Vector3.new(4.319, 3.604, 6.113) },
+	lite_i = { model = 112447564495338, set = "lite", min = Vector3.new(-5.747, -3.777, 0), max = Vector3.new(5.747, 3.604, 7.981) },
+	lite_j = { model = 115384712015105, set = "lite", min = Vector3.new(-3.604, -3.777, 0), max = Vector3.new(3.604, 3.604, 4.245) },
+	-- こわせる小さな店と家（assets/blender/real_house_kit.py）
+	house_a = { model = 81498672851487, set = "lite", min = Vector3.new(-1.099, -1.621, 0), max = Vector3.new(1.099, 1.429, 3.352) },
+	house_b = { model = 123907398713110, set = "lite", min = Vector3.new(-1.456, -1.621, 0), max = Vector3.new(1.456, 1.429, 4.286) },
+	house_c = { model = 86568740355617, set = "lite", min = Vector3.new(-1.456, -1.621, 0), max = Vector3.new(1.456, 1.429, 6.154) },
+	house_d = { model = 77060139845623, set = "lite", min = Vector3.new(-1.566, -1.319, 0), max = Vector3.new(1.566, 1.209, 3.681) },
+	house_e = { model = 138244214501355, set = "lite", min = Vector3.new(-1.209, -1.676, 0), max = Vector3.new(1.209, 1.566, 3.681) },
+	-- 博多の町（TOWN-021・assets/blender/town13_hakata_kit.py）。mesh = FBX の中のメッシュの名前（町家は 2 つ入っている）。
+	-- plain = 画像を付けない（夜の窓。色と光は WorldClockService が付ける）
+	t13h_shrine = { model = 106886302276543, set = "hakata", mesh = "t13h_shrine", min = Vector3.new(-6.4, -8.33, 0), max = Vector3.new(6.4, 8.8, 7.771) },
+	t13h_torii_big = { model = 105293427385730, set = "hakata", mesh = "t13h_torii_big", min = Vector3.new(-7.143, -0.537, 0), max = Vector3.new(7.143, 0.537, 7.978) },
+	t13h_torii_gate = { model = 88144899803199, set = "hakata", mesh = "t13h_torii_gate", min = Vector3.new(-4.599, -0.491, 0), max = Vector3.new(4.599, 0.491, 7.282) },
+	t13h_arcade = { model = 86431345212875, set = "hakata", mesh = "t13h_arcade", min = Vector3.new(-14.8, -7.56, 0), max = Vector3.new(14.8, 7.56, 7.45) },
+	t13h_machiya_a = { model = 105590234839266, set = "hakata", mesh = "t13h_machiya_a", min = Vector3.new(-4.4, -4.8, 0), max = Vector3.new(4.4, 4.45, 5.8) },
+	t13h_machiya_b = { model = 80839101782833, set = "hakata", mesh = "t13h_machiya_b", min = Vector3.new(-4.4, -4.8, 0), max = Vector3.new(4.4, 4.45, 6.6) },
+	Night_t13h_machiya_a = { model = 105590234839266, plain = true, mesh = "Night_t13h_machiya_a", min = Vector3.new(-3, -3.99, 2.55), max = Vector3.new(3, -3.975, 3.15) },
+	Night_t13h_machiya_b = { model = 80839101782833, plain = true, mesh = "Night_t13h_machiya_b", min = Vector3.new(-3, -3.99, 3.35), max = Vector3.new(3, -3.975, 3.95) },
+	-- TOWN-028 の新しい部品（石の灯ろう・屋台・飾り山・走る舁き山）。t13h_kakiyama_Paint の色はコードが付ける
+	t13h_toro = { model = 86795391844141, set = "hakata", mesh = "t13h_toro", min = Vector3.new(-0.55, -0.55, 0), max = Vector3.new(0.55, 0.55, 2.68) },
+	t13h_yatai_a = { model = 107632907377635, set = "hakata", mesh = "t13h_yatai_a", min = Vector3.new(-2.3, -1.658, 0), max = Vector3.new(2.52, 1.15, 4.97) },
+	Night_t13h_yatai_a = { model = 107632907377635, plain = true, mesh = "Night_t13h_yatai_a", min = Vector3.new(-1.85, -1.544, 2.05), max = Vector3.new(2.54, 0.54, 3.66) },
+	t13h_yatai_b = { model = 133402012437760, set = "hakata", mesh = "t13h_yatai_b", min = Vector3.new(-2.3, -1.658, 0), max = Vector3.new(2.52, 1.15, 4.97) },
+	Night_t13h_yatai_b = { model = 133402012437760, plain = true, mesh = "Night_t13h_yatai_b", min = Vector3.new(-1.85, -1.544, 2.05), max = Vector3.new(2.54, 0.54, 3.66) },
+	t13h_kazariyama = { model = 102542483002739, set = "hakata", mesh = "t13h_kazariyama", min = Vector3.new(-2.64, -2.68, 0), max = Vector3.new(2.575, 2.68, 14.15) },
+	t13h_kakiyama = { model = 79226254474604, set = "hakata", mesh = "t13h_kakiyama", min = Vector3.new(-1.07, -1.9, 1.14), max = Vector3.new(1.07, 1.9, 4.621) },
+	t13h_kakiyama_Paint = { model = 79226254474604, bare = true, mesh = "t13h_kakiyama_Paint", min = Vector3.new(-0.6, -0.33, 1.55), max = Vector3.new(0.6, 0.43, 1.85) },
+	-- 軽い玉（TOWN-028・PR #199・80 三角形）。走る舁き山の頭などとクリスマスの Tree_Bulb が、あれば Ball の Part の代わりに使う。色と大きさはコードが付ける
+	t13_ball = { model = 71870668332004, bare = true, mesh = "t13_ball", min = Vector3.new(-0.5, -0.5, -0.5), max = Vector3.new(0.5, 0.5, 0.5) },
+	-- 間のビルの夜の窓（TOWN-023・docs/proposals/town13_night）。1 つの FBX に 10 個。lite_* と同じ基準点
+	Night_lite_a = { model = 117395710616374, plain = true, mesh = "Night_lite_a", min = Vector3.new(-2.721, -3.601, 0.173), max = Vector3.new(2.721, 3.601, 3.816) },
+	Night_lite_b = { model = 117395710616374, plain = true, mesh = "Night_lite_b", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 5.684) },
+	Night_lite_c = { model = 117395710616374, plain = true, mesh = "Night_lite_c", min = Vector3.new(-2.721, -3.601, 0.173), max = Vector3.new(2.721, 3.601, 7.552) },
+	Night_lite_d = { model = 117395710616374, plain = true, mesh = "Night_lite_d", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 9.42) },
+	Night_lite_e = { model = 117395710616374, plain = true, mesh = "Night_lite_e", min = Vector3.new(-4.864, -3.601, 0.173), max = Vector3.new(4.864, 3.601, 4.75) },
+	Night_lite_f = { model = 117395710616374, plain = true, mesh = "Night_lite_f", min = Vector3.new(-3.079, -3.601, 0.173), max = Vector3.new(3.079, 3.601, 6.618) },
+	Night_lite_g = { model = 117395710616374, plain = true, mesh = "Night_lite_g", min = Vector3.new(-3.436, -3.601, 0.173), max = Vector3.new(3.436, 3.601, 13.157) },
+	Night_lite_h = { model = 117395710616374, plain = true, mesh = "Night_lite_h", min = Vector3.new(-4.15, -3.601, 0.173), max = Vector3.new(4.15, 3.601, 5.684) },
+	Night_lite_i = { model = 117395710616374, plain = true, mesh = "Night_lite_i", min = Vector3.new(-5.579, -3.601, 0.173), max = Vector3.new(5.579, 3.601, 7.552) },
+	Night_lite_j = { model = 117395710616374, plain = true, mesh = "Night_lite_j", min = Vector3.new(-3, -3.601, 0.173), max = Vector3.new(3.436, 3.601, 3.816) },
+	-- 電車・新幹線（TOWN-024・assets/blender/town13_train_kit.py）。src/client/TownTraffic.luau の addMesh が使う。
+	-- bare = 画像を付けず、見えたままにする（_Window は乗り物の窓、_Paint は色を付ける所。どちらもクライアントが色を付ける）
+	veh_jr_head = { model = 117738749346122, set = "vehicle", min = Vector3.new(-1.225, -4.04, 0.027), max = Vector3.new(1.225, 4.1, 2.48) },
+	veh_jr_head_Window = { model = 83060567049991, bare = true, min = Vector3.new(-1.24, -3.45, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_jr_mid = { model = 85599274010420, set = "vehicle", min = Vector3.new(-1.225, -4.1, 0.027), max = Vector3.new(1.225, 4.1, 2.5) },
+	veh_jr_mid_Window = { model = 77158133200077, bare = true, min = Vector3.new(-1.24, -3.75, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_nishitetsu_head = { model = 124747546054068, set = "vehicle", min = Vector3.new(-1.225, -4.04, 0.027), max = Vector3.new(1.225, 4.1, 2.48) },
+	veh_nishitetsu_head_Window = { model = 75498697984481, bare = true, min = Vector3.new(-1.24, -3.45, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_nishitetsu_mid = { model = 78912119321366, set = "vehicle", min = Vector3.new(-1.225, -4.1, 0.027), max = Vector3.new(1.225, 4.1, 2.5) },
+	veh_nishitetsu_mid_Window = { model = 72946924766382, bare = true, min = Vector3.new(-1.24, -3.75, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_omuta_head = { model = 92133250240170, set = "vehicle", min = Vector3.new(-1.225, -4.04, 0.027), max = Vector3.new(1.225, 4.1, 2.48) },
+	veh_omuta_head_Window = { model = 80893763718218, bare = true, min = Vector3.new(-1.24, -3.45, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_omuta_mid = { model = 90832896869245, set = "vehicle", min = Vector3.new(-1.225, -4.1, 0.027), max = Vector3.new(1.225, 4.1, 2.5) },
+	veh_omuta_mid_Window = { model = 134615304888702, bare = true, min = Vector3.new(-1.24, -3.75, 1.36), max = Vector3.new(1.24, 3.75, 1.88) },
+	veh_shinkansen_head = { model = 109567019685076, set = "vehicle", min = Vector3.new(-1.225, -5, 0.06), max = Vector3.new(1.225, 5.1, 2.42) },
+	veh_shinkansen_head_Window = { model = 128301120697822, bare = true, min = Vector3.new(-1.24, -1.005, 1.3), max = Vector3.new(1.24, 4.405, 1.7) },
+	veh_shinkansen_mid = { model = 135052188246842, set = "vehicle", min = Vector3.new(-1.225, -5.1, 0.06), max = Vector3.new(1.225, 5.1, 2.5) },
+	veh_shinkansen_mid_Window = { model = 73340628793227, bare = true, min = Vector3.new(-1.24, -4.405, 1.3), max = Vector3.new(1.24, 4.405, 1.7) },
+	-- 車・バス・飛行機（TOWN-025・assets/blender/town13_vehicle_kit.py）。1 つの FBX に 2〜3 個。_Paint の色はクライアントが付ける
+	veh_car_a = { model = 115073670484938, set = "vehicle", mesh = "veh_car_a", min = Vector3.new(-0.73, -1.305, 0), max = Vector3.new(0.73, 1.3, 0.8) },
+	veh_car_a_Paint = { model = 115073670484938, bare = true, mesh = "veh_car_a_Paint", min = Vector3.new(-0.67, -1.26, 0.16), max = Vector3.new(0.67, 1.26, 1.205) },
+	veh_car_a_Window = { model = 115073670484938, bare = true, mesh = "veh_car_a_Window", min = Vector3.new(-0.6, -0.601, 0.65), max = Vector3.new(0.6, 1.202, 1.17) },
+	veh_car_b = { model = 74556660930886, set = "vehicle", mesh = "veh_car_b", min = Vector3.new(-0.73, -1.305, 0), max = Vector3.new(0.73, 1.3, 0.74) },
+	veh_car_b_Paint = { model = 74556660930886, bare = true, mesh = "veh_car_b_Paint", min = Vector3.new(-0.67, -1.26, 0.16), max = Vector3.new(0.67, 1.26, 1.095) },
+	veh_car_b_Window = { model = 74556660930886, bare = true, mesh = "veh_car_b_Window", min = Vector3.new(-0.6, -0.465, 0.59), max = Vector3.new(0.6, 0.814, 1.06) },
+	veh_car_c = { model = 74065993838588, set = "vehicle", mesh = "veh_car_c", min = Vector3.new(-0.73, -1.305, 0), max = Vector3.new(0.73, 1.3, 0.84) },
+	veh_car_c_Paint = { model = 74065993838588, bare = true, mesh = "veh_car_c_Paint", min = Vector3.new(-0.672, -1.26, 0.16), max = Vector3.new(0.672, 1.289, 1.445) },
+	veh_car_c_Window = { model = 74065993838588, bare = true, mesh = "veh_car_c_Window", min = Vector3.new(-0.63, -0.969, 0.69), max = Vector3.new(0.63, 1.231, 1.41) },
+	veh_bus = { model = 86825176162293, set = "vehicle", mesh = "veh_bus", min = Vector3.new(-0.895, -2.205, -0), max = Vector3.new(0.895, 2.19, 2.18) },
+	veh_bus_Window = { model = 86825176162293, bare = true, mesh = "veh_bus_Window", min = Vector3.new(-0.862, -2.155, 0.74), max = Vector3.new(0.862, 2.142, 1.78) },
+	veh_plane = { model = 126162952897164, set = "vehicle", mesh = "veh_plane", min = Vector3.new(-9.071, -10, -1.7), max = Vector3.new(9.071, 10, 1.209) },
+	veh_plane_Paint = { model = 126162952897164, bare = true, mesh = "veh_plane_Paint", min = Vector3.new(-0.14, 6, 0.9), max = Vector3.new(0.14, 9.95, 4.6) },
+	veh_plane_Window = { model = 126162952897164, bare = true, mesh = "veh_plane_Window", min = Vector3.new(-1.025, -9.02, 0.269), max = Vector3.new(1.025, 5.6, 0.98) },
+	-- 百道の浜（TOWN-027・assets/blender/town13_beach_kit.py）。Town13Play.BEACH_MESHES が使う（t13b_torii と t13b_stand は、まだ使っていない）
+	t13b_seahouse = { model = 78542015299998, set = "station", min = Vector3.new(-3.8, -2.4, 0.45), max = Vector3.new(3.8, 3.36, 6.7) },
+	t13b_deck = { model = 102234072625461, set = "station", min = Vector3.new(-8.049, -5.849, -2.2), max = Vector3.new(8.049, 5.8, 1.42) },
+	t13b_boardwalk = { model = 136012830330500, set = "station", min = Vector3.new(-52, -1.3, -0.1), max = Vector3.new(52, 1.3, 0.12) },
+	t13b_lounger = { model = 114792618046507, set = "station", min = Vector3.new(-0.75, -1.299, 0.07), max = Vector3.new(2.25, 1.299, 2.85) },
+	t13b_palm_55 = { model = 107760139220027, set = "station", min = Vector3.new(-2.4, -2.198, -0.05), max = Vector3.new(3, 2.478, 6.3) },
+	t13b_palm_61 = { model = 120603889339816, set = "station", min = Vector3.new(-2.4, -2.198, -0.05), max = Vector3.new(3, 2.478, 6.9) },
+	t13b_palm_67 = { model = 118822096741618, set = "station", min = Vector3.new(-2.4, -2.198, -0.05), max = Vector3.new(3, 2.478, 7.5) },
+	t13b_torii = { model = 97781451283759, set = "station", min = Vector3.new(-0.438, -3.55, 0), max = Vector3.new(0.438, 3.55, 6.86) },
+	t13b_stand = { model = 129312650266396, set = "station", min = Vector3.new(-1.8, -1.712, 0), max = Vector3.new(1.8, 1.712, 0.26) },
+}
+
+-- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = 上の SETS の名前（画像の組）か、
+-- "plain"（画像なし。季節の葉は WorldClockService が色をかける）。どのメッシュも、遠くで自動に粗くする
+local AREAS = {
+	Town13Dazaifu = { model = 116368621755183, look = "dazaifu" },
+	Town13DazaifuLandmark = { model = 131541008741576, look = "dazaifu" },
+	Town13DazaifuSeason = { model = 112321697008749, look = "plain" },
+	Town13DazaifuBreakables = { model = 111983717551699, look = "dazaifu" },
+	Town13Ohori = { model = 84679921884535, look = "station" },
+	Town13OhoriSeason = { model = 124700540772449, look = "plain" },
+	Town13OhoriBreakables = { model = 114192730499855, look = "lite" },
+}
+
+local folder = Instance.new("Folder")
+folder.Name = "Town13"
+local report, bad = {}, 0
+for name, info in MODULES do
+	local container = InsertService:LoadAsset(info.model)
+	local source, meshes = nil, 0
+	for _, d in container:GetDescendants() do
+		if d:IsA("MeshPart") then
+			meshes += 1
+			if info.mesh == nil or d.Name == info.mesh then
+				source = source or d
+			end
+		end
+	end
+	if source == nil and meshes == 1 then -- メッシュが 1 つの FBX は、取りこむと名前が変わることがある
+		source = container:FindFirstChildWhichIsA("MeshPart", true)
+	end
+	assert(source, name .. ": MeshPart が無い")
+	local part = source:Clone()
+	for _, child in part:GetChildren() do
+		child:Destroy()
+	end
+	part.Name = name
+	part.TextureID = ""
+	part.Color = Color3.new(1, 1, 1)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false -- 見た目だけ（当たりは Town13.luau が作る）
+	part.CastShadow = not (info.plain or info.bare)
+	part.Transparency = if info.plain then 1 else 0 -- 夜の窓は、夕方と夜だけ WorldClockService が見せる
+	part.RenderFidelity = Enum.RenderFidelity.Automatic
+	part.CollisionFidelity = Enum.CollisionFidelity.Box
+	if not (info.plain or info.bare) then
+		local appearance = Instance.new("SurfaceAppearance")
+		local maps = SETS[info.set]
+		appearance.ColorMap, appearance.NormalMap, appearance.RoughnessMap, appearance.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness
+		appearance.Parent = part
+	end
+	local size = part.Size
+	local extent, middle = info.max - info.min, (info.min + info.max) / 2
+	local want = Vector3.new(extent.X, extent.Z, extent.Y)
+	local ok = math.abs(size.X - want.X) <= want.X * 0.02 and math.abs(size.Y - want.Y) <= want.Y * 0.02 and math.abs(size.Z - want.Z) <= want.Z * 0.02
+	if not ok then
+		bad += 1
+	end
+	table.insert(report, ("%s %.3f, %.3f, %.3f → %s"):format(name, size.X, size.Y, size.Z, if ok then "PASS" else "FAIL"))
+	part.CFrame = CFrame.Angles(0, math.pi, 0) * source.CFrame.Rotation
+	part.PivotOffset = part.CFrame:ToObjectSpace(CFrame.new(-middle.X, -middle.Z, middle.Y))
+	part.Parent = folder
+	container:Destroy()
+end
+if bad > 0 then -- 1 つでも大きさがちがえば、今の Town13 を残す
+	folder:Destroy()
+	error("大きさが合わない部品がある: " .. table.concat(report, " / "), 0)
+end
+for name, info in AREAS do
+	local container = InsertService:LoadAsset(info.model)
+	local source = container:FindFirstChildWhichIsA("Model") or container
+	local marker
+	for _, d in source:GetDescendants() do
+		if d:IsA("BasePart") and string.find(d.Name, "^Origin_Marker") then
+			marker = d
+		end
+	end
+	assert(marker, name .. ": 原点の目印（Origin_Marker）が無い")
+	local model = Instance.new("Model")
+	model.Name = name
+	local count = 0
+	for _, d in source:GetDescendants() do
+		if d:IsA("BasePart") and d ~= marker then
+			local p = d:Clone()
+			p.Name = string.gsub(p.Name, "%.%d+$", "")
+			p.CFrame = CFrame.Angles(0, math.pi, 0) * (d.CFrame - marker.Position) -- 取りこんだ FBX は 180 度回っている（今の街と同じ）
+			p.Anchored = true
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false -- 見た目だけ
+			p.Color = Color3.new(1, 1, 1)
+			local glass = string.find(p.Name, "_Glass") ~= nil
+			p.Material = if glass then Enum.Material.SmoothPlastic else Enum.Material.Concrete
+			p.Reflectance = if glass then 0.18 else 0
+			p.CastShadow = not glass
+			if p:IsA("MeshPart") then
+				p.TextureID = ""
+				p.CollisionFidelity = Enum.CollisionFidelity.Box
+				p.RenderFidelity = Enum.RenderFidelity.Automatic -- 大きなメッシュも、遠くで自動に粗くする（減る数は、まだ確かめられていない）
+				local maps = SETS[info.look]
+				assert(maps or info.look == "plain", name .. ": 画像の組が無い（" .. info.look .. "）")
+				if maps then
+					p.Material = Enum.Material.SmoothPlastic
+					local sa = Instance.new("SurfaceAppearance")
+					sa.ColorMap, sa.NormalMap, sa.RoughnessMap, sa.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness
+					sa.Parent = p
+				end
+			end
+			p.Parent = model
+			count += 1
+		end
+	end
+	model.WorldPivot = CFrame.new(0, 0, 0)
+	model.Parent = folder
+	container:Destroy()
+	table.insert(report, ("%s parts=%d"):format(name, count))
+end
+local assets = ReplicatedStorage:FindFirstChild("Assets") or Instance.new("Folder")
+assets.Name = "Assets"
+assets.Parent = ReplicatedStorage
+local old = assets:FindFirstChild("Town13")
+if old then
+	old:Destroy()
+end
+folder.Parent = assets
+table.sort(report)
+return table.concat(report, "\n")

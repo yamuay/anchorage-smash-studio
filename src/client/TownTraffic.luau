@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Town13Layout = require(Shared.Town13Layout)
 
 local ClientState = require(script.Parent.ClientState)
 
@@ -81,12 +82,59 @@ local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
 	return p
 end
 
+-- TOWN-024・025: 新しい街（ENABLED = true）で、Assets.Town13 に veh_<名前> があれば、箱の代わりに見た目に使う（無い種類だけ、今の箱のまま）。
+-- veh_<名前> = 画像つきの本体、veh_<名前>_Paint = 色をコードで付ける所（車体・しっぽ。なくてもよい）、
+-- veh_<名前>_Window = 夜に光る窓（なくてもよい）。どれも基準点は乗り物の基準点と同じで、正面は Blender の -Y。
+-- 大きさの数字（len・wid）・動き・当たりの決まりは、箱のときと同じ。back = うしろの顔（同じメッシュを反対に向ける）
+local function addMesh(rig, name: string, paint: Color3?, back: boolean?): boolean
+	if Town13Layout.ENABLED ~= true then
+		return false
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local library = assets and assets:FindFirstChild("Town13")
+	local base = library and library:FindFirstChild("veh_" .. name)
+	if not (library and base and base:IsA("MeshPart")) then
+		return false
+	end
+	-- 部品は正面が +Z、乗り物は正面が -Z なので 180 度回す（うしろの顔は、そのまま）
+	local turn = if back then CFrame.new() else CFrame.Angles(0, math.pi, 0)
+	for _, suffix in ipairs({ "", "_Paint", "_Window" }) do
+		local template = if suffix == "" then base else library:FindFirstChild("veh_" .. name .. suffix)
+		if template and template:IsA("MeshPart") then
+			local p = template:Clone()
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Locked = true
+			p.Transparency = 0
+			if suffix == "_Paint" and paint then
+				p.Color = paint
+			elseif suffix == "_Window" then
+				p.Material = Enum.Material.SmoothPlastic
+				p.Color = GLASS_DAY
+				table.insert(windows, p)
+			end
+			p.CFrame = CFrame.new(0, -500, 0)
+			p.Parent = folder
+			table.insert(rig.parts, p)
+			table.insert(rig.offsets, turn * p.PivotOffset:Inverse())
+		end
+	end
+	return true
+end
+
 local CYL_Z = CFrame.Angles(0, math.pi / 2, 0) -- 円柱（X が軸）を前後（Z）に向ける
 
 -- 車（長さ 2.6・はば 1.4。Blender の駐車中の車と同じ大きさ）
-local function makeCar(color: Color3)
+local CAR_MESHES = { "car_a", "car_b", "car_c" } -- TOWN-025: 車の形 3 種類（順番に使う）
+local function makeCar(color: Color3, index: number)
 	local r = newRig()
 	r.len, r.wid = 2.6, 1.4
+	if addMesh(r, CAR_MESHES[(index - 1) % #CAR_MESHES + 1], color) then
+		return r
+	end
 	addPart(r, Vector3.new(1.4, 0.55, 2.6), CFrame.new(0, 0.5, 0), color)
 	addPart(r, Vector3.new(1.26, 0.5, 1.4), CFrame.new(0, 1.0, 0.15), color:Lerp(Color3.new(1, 1, 1), 0.25))
 	addPart(r, Vector3.new(1.46, 0.5, 0.5), CFrame.new(0, 0.3, -0.85), Color3.fromRGB(34, 34, 38), { shape = Enum.PartType.Cylinder })
@@ -103,6 +151,9 @@ local LED = Color3.fromRGB(255, 92, 0) -- Neon は明るく黄色っぽく見え
 local function makeBus()
 	local r = newRig()
 	r.len, r.wid = 4.4, 1.7
+	if addMesh(r, "bus") then
+		return r
+	end
 	local neon = { mat = Enum.Material.Neon }
 	addPart(r, Vector3.new(1.7, 1.65, 4.4), CFrame.new(0, 1.175, 0), IVORY) -- 車体（低い床）
 	addPart(r, Vector3.new(1.72, 0.32, 4.42), CFrame.new(0, 0.55, 0), BUS_RED) -- すその赤い帯
@@ -131,6 +182,9 @@ local function makeTrainCar(rail, look: string, front: boolean, back: boolean)
 	local r = newRig()
 	local L, Wd, H = rail.carLen, rail.carW, rail.carH
 	r.len, r.wid = L, Wd
+	if addMesh(r, look .. (if front or back then "_head" else "_mid"), nil, back and not front) then
+		return r
+	end
 	if look == "shinkansen" then
 		-- 2026-11-30 オーナー「JRの電車や新幹線も動くように」: 白い車体に青い帯・先頭は長い鼻（会社のマークや字は入れない）
 		local white = Color3.fromRGB(250, 250, 250)
@@ -204,6 +258,9 @@ end
 -- 飛行機（長さ 20・つばさのはば 18）。しっぽの色だけ 2 機でちがう（会社のマークなし）
 local function makePlane(plane, tail: Color3)
 	local r = newRig()
+	if addMesh(r, "plane", tail) then
+		return r
+	end
 	local L, S = plane.len, plane.span
 	local white = Color3.fromRGB(250, 250, 250)
 	addPart(r, Vector3.new(L - 2.6, 2.4, 2.4), CYL_Z, white, { shape = Enum.PartType.Cylinder })
@@ -299,7 +356,7 @@ local function build()
 					rig = makeBus()
 				else
 					colorIndex += 1
-					rig = makeCar(rgb(colors[(colorIndex - 1) % #colors + 1]))
+					rig = makeCar(rgb(colors[(colorIndex - 1) % #colors + 1]), colorIndex)
 				end
 				rig.offset = line.length * (i - 1) / n
 				rig.key, rig.kind, rig.a, rig.b = string.format("road_%d_%d", ri, i), "road", ri, i
@@ -540,7 +597,9 @@ function TownTraffic.init()
 		return
 	end
 	local ok, layout = pcall(function()
-		return require(Shared:WaitForChild("TownTrafficLayout", 10))
+		-- TOWN-022: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、新しい街の道すじ。false なら今の街のまま（サーバーと同じ決まり）
+		local name = if Town13Layout.ENABLED == true then "Town13TrafficLayout" else "TownTrafficLayout"
+		return require(Shared:WaitForChild(name, 10))
 	end)
 	if not ok or type(layout) ~= "table" then
 		warn("[TownTraffic] TownTrafficLayout を読めない。乗り物は出さない")

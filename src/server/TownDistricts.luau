@@ -21,6 +21,9 @@ local Arena = require(Shared.Arena)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
+-- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、地区の四角を Town13Play.DISTRICT_RECTS にする。
+-- id・名前・技・かけ声・光は下の表のまま（保存に残る id は変えない）。false なら今と同じ四角
+local Town13Play = require(script.Parent.Town13Play)
 
 export type District = {
 	id: string,
@@ -80,6 +83,17 @@ local LIST: { District } = {
 	},
 }
 
+if Town13Play.enabled() then
+	for _, d in ipairs(LIST) do
+		local r = Town13Play.DISTRICT_RECTS[d.id]
+		if r then
+			d.rect = { x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1 }
+		else
+			d.rect = { x0 = 0, x1 = 0, z0 = 0, z1 = 0 } -- 新しい街の四角が無い地区は、下で外す（古い街の四角を新しい街で使わない）
+		end
+	end
+end
+
 -- 正しい行だけを使う（id の重なり・知らない技・知らない光・こわれた四角は、表の書きまちがいとして外す）
 local byId: { [string]: District } = {}
 local ordered: { District } = {}
@@ -133,6 +147,15 @@ function TownDistricts.at(position: Vector3): District?
 		return nil
 	end
 	local x, z = FukuokaTown.toTown(position)
+	if (x == nil or z == nil) and Town13Play.enabled() then
+		-- TOWN-023: 新しい街は TOWN-019 の組み立て（Town13）が作るので、街の Model の属性 OriginX・OriginZ から直す（TownKit の K.w の逆）
+		local world = workspace:FindFirstChild("SmashWorld")
+		local town = world and world:FindFirstChild("FukuokaTown")
+		local ox, oz = town and town:GetAttribute("OriginX"), town and town:GetAttribute("OriginZ")
+		if typeof(ox) == "number" and typeof(oz) == "number" then
+			x, z = position.X - ox, oz - position.Z
+		end
+	end
 	if x == nil or z == nil then
 		return nil
 	end

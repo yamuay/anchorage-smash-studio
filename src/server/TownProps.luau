@@ -10,11 +10,51 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Layout = require(Shared:WaitForChild("TownPropsLayout")) :: any
+local Town13Layout = require(Shared:WaitForChild("Town13Layout")) -- TOWN-019: 1/13 の街（ENABLED = true のときだけ）
 
 local TownProps = {}
 
 -- 部品の足もとの高さ（歩道の上 = 0.14・車道の上 = 0.065。Blender の build_streets と同じ）。部品の形は高さ 0 を足もとに作ってある
 local BASE_Y = 0.0
+
+-- 1/13 の街で、行を返すモジュール（props() があるものだけ使う）。props() は { 行, ... } か { [地区] = { 行, ... } } を返す
+local MODULES = { Town13Dazaifu = "dazaifu", Town13Ohori = "ohori", Town13Hakata = "nakasu", Town13Play = "momochi" }
+
+-- 地区の名前 → 行の一覧。今の街は TownPropsLayout、1/13 の街は Town13Props（道のはし・scripts/gen-town13-props.py）とモジュールの行
+local function rowsByArea(): { [string]: { any } }
+	if not Town13Layout.ENABLED then
+		return Layout
+	end
+	local out: { [string]: { any } } = {}
+	local function add(area: string, rows: any)
+		if type(rows) ~= "table" then
+			return
+		end
+		local list = out[area] or {}
+		out[area] = list
+		for _, row in ipairs(rows) do
+			table.insert(list, row)
+		end
+	end
+	local street = require(Shared:WaitForChild("Town13Props")) :: any
+	add("tenjin", street.tenjin)
+	add("hakata", street.hakata)
+	for name, area in pairs(MODULES) do
+		local module = script.Parent:FindFirstChild(name)
+		local m = if module and module:IsA("ModuleScript") then (require(module) :: any) else nil
+		if m and type(m.props) == "function" then
+			local rows = m.props()
+			if type(rows) == "table" and rows[1] ~= nil then
+				add(area, rows)
+			elseif type(rows) == "table" then
+				for key, list in pairs(rows) do
+					add(key, list)
+				end
+			end
+		end
+	end
+	return out
+end
 
 -- visual: FukuokaTown.Visual（Folder）・ox, oz: 街の基準点（Roblox の座標）。戻り値: 置いた数
 function TownProps.build(visual: Instance, ox: number, oz: number): number
@@ -32,8 +72,9 @@ function TownProps.build(visual: Instance, ox: number, oz: number): number
 	folder.Name = "Props"
 	local count, missing = 0, {}
 	local max = P.MAX or 800
+	local layout = rowsByArea()
 	for _, area in ipairs(P.AREAS or {}) do
-		local rows = Layout[area]
+		local rows = layout[area]
 		if type(rows) == "table" then
 			for _, row in ipairs(rows) do
 				if count >= max then

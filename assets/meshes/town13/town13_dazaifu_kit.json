@@ -1,0 +1,658 @@
+{
+ "_comment": "TOWN-026 太宰府・宝満山（town13_dazaifu_kit.py が書く）。座標 = 新しい街の座標（studs・x と z と高さ）。基準点 = 街の基準点（Origin_Marker）。正面 = -Y（FBX）＝街の -z（扉の側）。当たりは src/server/Town13Dazaifu.luau のまま（変えていない）",
+ "move": {
+  "x": 0.0,
+  "z": 24.0
+ },
+ "texture_set": "dazaifu",
+ "cells": {
+  "rock": [
+   32,
+   32,
+   140,
+   140
+  ],
+  "grass": [
+   236,
+   32,
+   140,
+   140
+  ],
+  "soil": [
+   440,
+   32,
+   140,
+   140
+  ],
+  "stone": [
+   644,
+   32,
+   140,
+   140
+  ],
+  "gravel": [
+   848,
+   32,
+   140,
+   140
+  ],
+  "hiwada": [
+   32,
+   236,
+   140,
+   140
+  ],
+  "kawara": [
+   236,
+   236,
+   140,
+   140
+  ],
+  "verm": [
+   440,
+   236,
+   140,
+   140
+  ],
+  "gold": [
+   644,
+   236,
+   140,
+   140
+  ],
+  "bronze": [
+   848,
+   236,
+   140,
+   140
+  ],
+  "honden": [
+   32,
+   440,
+   140,
+   140
+  ],
+  "renji": [
+   236,
+   440,
+   140,
+   140
+  ],
+  "shopfront": [
+   440,
+   440,
+   140,
+   140
+  ],
+  "machiya": [
+   644,
+   440,
+   140,
+   140
+  ],
+  "wood": [
+   848,
+   440,
+   140,
+   140
+  ],
+  "glass": [
+   32,
+   644,
+   140,
+   140
+  ],
+  "metal": [
+   236,
+   644,
+   140,
+   140
+  ],
+  "foliage": [
+   440,
+   644,
+   140,
+   140
+  ],
+  "forest": [
+   644,
+   644,
+   140,
+   140
+  ],
+  "white": [
+   848,
+   644,
+   140,
+   140
+  ]
+ },
+ "files": [
+  {
+   "file": "town13_dazaifu.fbx",
+   "model": "Town13Dazaifu",
+   "meshes": [
+    "Town13_Dazaifu_Main_1",
+    "Town13_Dazaifu_Main_2",
+    "Town13_Dazaifu_Main_3",
+    "Town13_Dazaifu_Main_4"
+   ],
+   "tris": 15696,
+   "tris_each": {
+    "Town13_Dazaifu_Main_1": 4610,
+    "Town13_Dazaifu_Main_2": 7126,
+    "Town13_Dazaifu_Main_3": 624,
+    "Town13_Dazaifu_Main_4": 3336
+   },
+   "bytes": 1183724,
+   "sha256": "49672dfac9076e38f953ac9814ab7c71a078b858b6ea140a6b8a51db5afa7d29",
+   "bounds": {
+    "x0": -207.66,
+    "x1": 240.97,
+    "z0": 172.47,
+    "z1": 377.69,
+    "y0": -4.0,
+    "y1": 48.45
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "Town13_Dazaifu_Main_1": {
+     "shells": 205,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13_Dazaifu_Main_2": {
+     "shells": 68,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13_Dazaifu_Main_3": {
+     "shells": 4,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13_Dazaifu_Main_4": {
+     "shells": 200,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  },
+  {
+   "file": "town13_dazaifu_landmark.fbx",
+   "model": "Town13DazaifuLandmark",
+   "meshes": [
+    "Town13_DazaifuLandmark_1"
+   ],
+   "tris": 1868,
+   "tris_each": {
+    "Town13_DazaifuLandmark_1": 1868
+   },
+   "bytes": 80972,
+   "sha256": "1ae21901848d407ae2dc5db65ff48704a5aa0448c4da21e74fb5e4ca621fade9",
+   "bounds": {
+    "x0": 0.3,
+    "x1": 39.7,
+    "z0": 214.4,
+    "z1": 259.6,
+    "y0": 0.0,
+    "y1": 12.35
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "Town13_DazaifuLandmark_1": {
+     "shells": 58,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  },
+  {
+   "file": "town13_dazaifu_season.fbx",
+   "model": "Town13DazaifuSeason",
+   "meshes": [
+    "Season_Plum_1",
+    "Season_Maple_1"
+   ],
+   "tris": 3120,
+   "tris_each": {
+    "Season_Plum_1": 624,
+    "Season_Maple_1": 2496
+   },
+   "bytes": 392508,
+   "sha256": "35e1f75c3c172aee599f666296085b3c7d41fd4583b2f21eeceb79835ec310fd",
+   "bounds": {
+    "x0": 6.76,
+    "x1": 141.51,
+    "z0": 180.78,
+    "z1": 250.8,
+    "y0": 2.59,
+    "y1": 39.38
+   },
+   "texture": "なし（季節の色は WorldClockService が MeshPart.Color で付ける）",
+   "solid": {
+    "Season_Plum_1": {
+     "shells": 12,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Season_Maple_1": {
+     "shells": 48,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  },
+  {
+   "file": "town13_dazaifu_breakables.fbx",
+   "model": "Town13DazaifuBreakables",
+   "meshes": [
+    "Brk_dh01_1",
+    "Brk_dh02_1",
+    "Brk_dh03_1",
+    "Brk_dh04_1",
+    "Brk_dh05_1",
+    "Brk_dh06_1",
+    "Brk_dh07_1",
+    "Brk_dh08_1",
+    "Brk_dh09_1",
+    "Brk_dh10_1",
+    "Brk_dh11_1",
+    "Brk_dh12_1",
+    "Brk_dzmuseum_1",
+    "Brk_dzmuseum_Glass_1"
+   ],
+   "tris": 2660,
+   "tris_each": {
+    "Brk_dh01_1": 116,
+    "Brk_dh02_1": 116,
+    "Brk_dh03_1": 116,
+    "Brk_dh04_1": 116,
+    "Brk_dh05_1": 116,
+    "Brk_dh06_1": 116,
+    "Brk_dh07_1": 116,
+    "Brk_dh08_1": 116,
+    "Brk_dh09_1": 116,
+    "Brk_dh10_1": 116,
+    "Brk_dh11_1": 116,
+    "Brk_dh12_1": 116,
+    "Brk_dzmuseum_1": 1168,
+    "Brk_dzmuseum_Glass_1": 100
+   },
+   "bytes": 189212,
+   "sha256": "093156c8951e8891e69f80458e87d01c0fa8b4a866608d77204152da9248ea7e",
+   "bounds": {
+    "x0": -45.0,
+    "x1": -7.0,
+    "z0": 183.88,
+    "z1": 260.5,
+    "y0": 0.0,
+    "y1": 9.47
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "Brk_dh01_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh02_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh03_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh04_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh05_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh06_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh07_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh08_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh09_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh10_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh11_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dh12_1": {
+     "shells": 6,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dzmuseum_1": {
+     "shells": 21,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Brk_dzmuseum_Glass_1": {
+     "shells": 1,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  }
+ ],
+ "breakables": [
+  {
+   "id": "dh01",
+   "label": "家",
+   "x0": -41.16,
+   "x1": -34.18,
+   "z0": 184.62,
+   "z1": 190.38,
+   "y0": 0.0,
+   "y1": 4.65
+  },
+  {
+   "id": "dh02",
+   "label": "家",
+   "x0": -40.58,
+   "x1": -34.77,
+   "z0": 195.65,
+   "z1": 201.35,
+   "y0": 0.0,
+   "y1": 4.47
+  },
+  {
+   "id": "dh03",
+   "label": "家",
+   "x0": -40.54,
+   "x1": -34.8,
+   "z0": 206.06,
+   "z1": 212.94,
+   "y0": 0.0,
+   "y1": 4.66
+  },
+  {
+   "id": "dh04",
+   "label": "家",
+   "x0": -41.02,
+   "x1": -34.32,
+   "z0": 217.09,
+   "z1": 223.91,
+   "y0": 0.0,
+   "y1": 4.15
+  },
+  {
+   "id": "dh05",
+   "label": "家",
+   "x0": -28.67,
+   "x1": -21.33,
+   "z0": 184.06,
+   "z1": 190.94,
+   "y0": 0.0,
+   "y1": 3.65
+  },
+  {
+   "id": "dh06",
+   "label": "家",
+   "x0": -27.86,
+   "x1": -22.14,
+   "z0": 195.63,
+   "z1": 201.37,
+   "y0": 0.0,
+   "y1": 3.52
+  },
+  {
+   "id": "dh07",
+   "label": "家",
+   "x0": -28.32,
+   "x1": -21.68,
+   "z0": 206.26,
+   "z1": 212.74,
+   "y0": 0.0,
+   "y1": 4.98
+  },
+  {
+   "id": "dh08",
+   "label": "家",
+   "x0": -28.66,
+   "x1": -21.34,
+   "z0": 217.6,
+   "z1": 223.4,
+   "y0": 0.0,
+   "y1": 4.06
+  },
+  {
+   "id": "dh09",
+   "label": "家",
+   "x0": -16.05,
+   "x1": -8.61,
+   "z0": 183.83,
+   "z1": 191.17,
+   "y0": 0.0,
+   "y1": 4.29
+  },
+  {
+   "id": "dh10",
+   "label": "家",
+   "x0": -15.21,
+   "x1": -9.46,
+   "z0": 194.75,
+   "z1": 202.25,
+   "y0": 0.0,
+   "y1": 3.71
+  },
+  {
+   "id": "dh11",
+   "label": "家",
+   "x0": -15.48,
+   "x1": -9.18,
+   "z0": 205.77,
+   "z1": 213.23,
+   "y0": 0.0,
+   "y1": 4.44
+  },
+  {
+   "id": "dh12",
+   "label": "家",
+   "x0": -15.61,
+   "x1": -9.05,
+   "z0": 217.18,
+   "z1": 223.82,
+   "y0": 0.0,
+   "y1": 4.0
+  },
+  {
+   "id": "dzmuseum",
+   "label": "太宰府の博物館",
+   "x0": -45.0,
+   "x1": -7.0,
+   "z0": 235.5,
+   "z1": 260.5,
+   "y0": 0,
+   "y1": 9.65
+  }
+ ],
+ "total_tris": 23344,
+ "breakables_visual": [
+  {
+   "id": "dh01",
+   "x0": -41.01,
+   "x1": -33.97,
+   "z0": 184.67,
+   "z1": 190.33,
+   "y0": 0.0,
+   "y1": 4.57
+  },
+  {
+   "id": "dh02",
+   "x0": -40.42,
+   "x1": -34.56,
+   "z0": 195.7,
+   "z1": 201.3,
+   "y0": 0.0,
+   "y1": 4.39
+  },
+  {
+   "id": "dh03",
+   "x0": -40.49,
+   "x1": -34.6,
+   "z0": 206.21,
+   "z1": 212.79,
+   "y0": 0.0,
+   "y1": 4.58
+  },
+  {
+   "id": "dh04",
+   "x0": -40.97,
+   "x1": -34.12,
+   "z0": 217.24,
+   "z1": 223.76,
+   "y0": 0.0,
+   "y1": 4.07
+  },
+  {
+   "id": "dh05",
+   "x0": -28.52,
+   "x1": -21.13,
+   "z0": 184.12,
+   "z1": 190.88,
+   "y0": 0.0,
+   "y1": 3.57
+  },
+  {
+   "id": "dh06",
+   "x0": -27.81,
+   "x1": -21.94,
+   "z0": 195.79,
+   "z1": 201.21,
+   "y0": 0.0,
+   "y1": 3.44
+  },
+  {
+   "id": "dh07",
+   "x0": -28.17,
+   "x1": -21.49,
+   "z0": 206.31,
+   "z1": 212.69,
+   "y0": 0.0,
+   "y1": 4.9
+  },
+  {
+   "id": "dh08",
+   "x0": -28.51,
+   "x1": -21.14,
+   "z0": 217.65,
+   "z1": 223.35,
+   "y0": 0.0,
+   "y1": 3.98
+  },
+  {
+   "id": "dh09",
+   "x0": -15.9,
+   "x1": -8.4,
+   "z0": 183.88,
+   "z1": 191.12,
+   "y0": 0.0,
+   "y1": 4.21
+  },
+  {
+   "id": "dh10",
+   "x0": -15.15,
+   "x1": -9.26,
+   "z0": 194.9,
+   "z1": 202.1,
+   "y0": 0.0,
+   "y1": 3.63
+  },
+  {
+   "id": "dh11",
+   "x0": -15.44,
+   "x1": -8.98,
+   "z0": 205.92,
+   "z1": 213.08,
+   "y0": 0.0,
+   "y1": 4.36
+  },
+  {
+   "id": "dh12",
+   "x0": -15.56,
+   "x1": -8.85,
+   "z0": 217.32,
+   "z1": 223.68,
+   "y0": 0.0,
+   "y1": 3.92
+  },
+  {
+   "id": "dzmuseum",
+   "x0": -45.0,
+   "x1": -7.0,
+   "z0": 235.5,
+   "z1": 260.5,
+   "y0": 0.0,
+   "y1": 9.47
+  }
+ ],
+ "images": {
+  "town13_dazaifu_color.png": {
+   "sha256": "9c341034fdbb6f20bfb13408d3711d8ce050ee72484c001ffe3f2e250fce140e",
+   "size": 1024
+  },
+  "town13_dazaifu_normal.png": {
+   "sha256": "f7a84c6769312b92845e68b53e1bb62369ad8d037e50b92ad932d1d05f99e9b9",
+   "size": 1024
+  },
+  "town13_dazaifu_roughness.png": {
+   "sha256": "0190dafcd4adef3ece0c3d3f6e06656fabb1120571218a352037362392adf878",
+   "size": 1024
+  },
+  "town13_dazaifu_metalness.png": {
+   "sha256": "bc8fca38ea82e14daf4669bbae8307d052e5ab3c21210d2acd847481f6e9d04c",
+   "size": 1024
+  }
+ }
+}
