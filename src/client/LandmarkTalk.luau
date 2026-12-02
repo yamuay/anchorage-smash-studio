@@ -25,6 +25,7 @@ local LandmarkTalk = {}
 
 local frame, title, body, en, nextBtn, closeBtn, pageLabel
 local current = nil -- いま出しているカード
+local waiting = nil -- ロッカーの画面のあいだに届いた id（サーバーはもう「話した」にしているので、閉じたら出す。Codex PR #221 P2）
 local page = 1
 local token = 0
 
@@ -131,7 +132,8 @@ function LandmarkTalk.show(id)
 	if not card or not frame then
 		return
 	end
-	if ClientState.mode ~= "lobby" then -- ロッカーの画面のときは出さない
+	if ClientState.mode ~= "lobby" then -- ロッカーの画面のときは出さず、閉じたときに出す（最後に届いた 1 つだけ）
+		waiting = id
 		return
 	end
 	if Players.LocalPlayer:GetAttribute("StreetReady") == true then -- 街のモンコン中は出さない
@@ -165,6 +167,10 @@ function LandmarkTalk.init()
 	ClientState.ModeChanged:Connect(function(mode)
 		if mode ~= "lobby" then
 			hide()
+		elseif waiting then
+			local id = waiting
+			waiting = nil
+			LandmarkTalk.show(id)
 		end
 	end)
 end
