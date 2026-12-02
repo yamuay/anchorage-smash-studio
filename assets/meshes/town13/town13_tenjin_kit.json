@@ -1,0 +1,280 @@
+{
+ "_comment": "TOWN-034 天神・大濠・城跡（town13_tenjin_kit.py が書く）。座標 = 新しい街の座標（studs）。Town13Tenjin* は基準点 = 街の基準点（Origin_Marker）・Blender の x = 街の x・y = 街の z・z = 高さ。t13t_redbrick は redbrick_b と同じ（基準点 = 底のまん中・正面 -Y）",
+ "files": [
+  {
+   "file": "town13_tenjin.fbx",
+   "set": "hakata",
+   "meshes": [
+    {
+     "name": "Town13Tenjin_Main",
+     "tris": 1692,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 121,
+     "inside_out_shells": 0
+    }
+   ],
+   "tris": 1692,
+   "bytes": 54828,
+   "sha256": "821eac0b8a3169cdc4f7efa9379af941125601a1161eb9a316945f9b990c39f2",
+   "uv_in_0_1": true,
+   "bounds": {
+    "x0": -11.6,
+    "x1": 255.15,
+    "y0": 109.3,
+    "y1": 198.15,
+    "z0": -0.03,
+    "z1": 5.06
+   }
+  },
+  {
+   "file": "town13_tenjin_green.fbx",
+   "set": "station",
+   "meshes": [
+    {
+     "name": "Town13Tenjin_Green",
+     "tris": 664,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 38,
+     "inside_out_shells": 0
+    }
+   ],
+   "tris": 664,
+   "bytes": 41388,
+   "sha256": "193065c844ccab634627cb654b411ae1b083de184ab8d0731a68e9dbfe1342cf",
+   "uv_in_0_1": true,
+   "bounds": {
+    "x0": 56.02,
+    "x1": 254.6,
+    "y0": 138.72,
+    "y1": 197.6,
+    "z0": -0.018,
+    "z1": 2.92
+   }
+  },
+  {
+   "file": "town13_tenjin_season.fbx",
+   "set": "plain",
+   "meshes": [
+    {
+     "name": "Season_Sakura_t13t01",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Sakura_t13t02",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Sakura_t13t03",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Sakura_t13t04",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Sakura_t13t05",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Sakura_t13t06",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Sakura_t13t07",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Maple_t13t08",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Maple_t13t09",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Maple_t13t10",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Maple_t13t11",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Season_Maple_t13t12",
+     "tris": 24,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    }
+   ],
+   "tris": 288,
+   "bytes": 69036,
+   "sha256": "01989f0d519bf61547a61026535544ef8c6d33c81f98c87fec75ef53b74fcfc0",
+   "uv_in_0_1": true,
+   "bounds": {
+    "x0": 56.577,
+    "x1": 253.736,
+    "y0": 138.544,
+    "y1": 187.186,
+    "z0": 0.7,
+    "z1": 3.97
+   }
+  },
+  {
+   "file": "t13t_redbrick.fbx",
+   "set": "hakata",
+   "meshes": [
+    {
+     "name": "t13t_redbrick",
+     "tris": 1066,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 83,
+     "inside_out_shells": 0
+    }
+   ],
+   "tris": 1066,
+   "bytes": 35132,
+   "sha256": "78a81120921d7be29151d09c25b7654cc6f0f53e9103fdd8a53f8a918e6f55a7",
+   "uv_in_0_1": true,
+   "bounds": {
+    "x0": -3.132,
+    "x1": 3.132,
+    "y0": -1.94,
+    "y1": 1.896,
+    "z0": 0.0,
+    "z1": 5.082
+   }
+  }
+ ],
+ "models": {
+  "Town13Tenjin": "hakata",
+  "Town13TenjinGreen": "station",
+  "Town13TenjinSeason": "plain",
+  "t13t_redbrick": "hakata"
+ },
+ "sites": {
+  "castle": {
+   "rect": [
+    55.6,
+    69.4,
+    138.3,
+    153.4
+   ],
+   "hits": []
+  },
+  "museum": {
+   "rect": [
+    192.0,
+    218.0,
+    166.0,
+    184.0
+   ],
+   "hits": []
+  },
+  "garden": {
+   "rect": [
+    225.0,
+    255.0,
+    170.0,
+    198.0
+   ],
+   "hits": []
+  },
+  "entrance1": {
+   "rect": [
+    -11.600000000000001,
+    -9.0,
+    109.3,
+    110.60000000000001
+   ],
+   "hits": []
+  },
+  "entrance2": {
+   "rect": [
+    -4.2,
+    -1.5999999999999999,
+    109.3,
+    110.60000000000001
+   ],
+   "hits": []
+  },
+  "entrance3": {
+   "rect": [
+    -11.600000000000001,
+    -9.0,
+    119.39999999999999,
+    120.7
+   ],
+   "hits": []
+  }
+ },
+ "redbrick": {
+  "old_tris": 1248,
+  "new_tris": 1066,
+  "outside_collider_studs": 0.157,
+  "min": [
+   -3.132,
+   -1.94,
+   0.0
+  ],
+  "max": [
+   3.132,
+   1.896,
+   5.082
+  ]
+ },
+ "triangles": {
+  "added_areas": 2644,
+  "redbrick_delta": -182,
+  "net": 2462,
+  "limit_net": 4000
+ }
+}
