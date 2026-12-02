@@ -1,9 +1,11 @@
 -- P1-SMASH-004: コーチダミー（1 人で練習するときの相手）。常に FightReady・攻撃しない（SPEC S4）。
 -- 本物の Player ではない「代役」の表（Character・UserId・SetAttribute・Parent）として、FightReadyService・SmashCombatService にそのまま渡せる
--- （それらは Instance かどうかを見て、通信は本物の Player にだけ送る）。見た目は R15 のマネキン（取れなければ四角い人形）。
+-- （それらは Instance かどうかを見て、通信は本物の Player にだけ送る）。
+-- 見た目は COACH-LOOK-001 のガネーシャ（CoachLook）。読みこめなければ R15 のマネキン、それも取れなければ四角い人形。
 local Players = game:GetService("Players")
 
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config)
+local CoachLook = require(script.Parent.CoachLook)
 
 local CoachDummy = {}
 
@@ -66,6 +68,10 @@ local function blockyRig()
 end
 
 local function makeModel()
+	local look = CoachLook.create()
+	if look then
+		return look
+	end
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 	end)
