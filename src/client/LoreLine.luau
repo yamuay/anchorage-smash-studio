@@ -68,6 +68,9 @@ function LoreLine.show(id)
 	if Players.LocalPlayer:GetAttribute("StreetReady") == true then -- 街のモンコン中は出さない（届くあいだに着けたとき）
 		return
 	end
+	if ClientState.landmarkOpen == true then -- TOWN-010: ランドマークのコーチの話が出ているあいだは出さない（同じ所に重ならないように）
+		return
+	end
 	token += 1
 	local my = token
 	body.Text = card.text

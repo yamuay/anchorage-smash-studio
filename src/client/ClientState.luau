@@ -3,6 +3,7 @@ local ClientState = {}
 
 ClientState.mode = "lobby"
 ClientState.profile = nil -- { loadout, clears, introSeen }
+ClientState.landmarkOpen = false -- TOWN-010: ランドマークのコーチの話の板が出ているか（LoreLine が重ならないように見る）
 
 local modeChanged = Instance.new("BindableEvent")
 local profileChanged = Instance.new("BindableEvent")
