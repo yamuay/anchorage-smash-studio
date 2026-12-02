@@ -1,0 +1,165 @@
+{
+ "_comment": "TOWN-035 assets/blender/town13_momochi_kit.py の出力。三角形は書き出した FBX を読み直して数えた数（tris_fbx）。大きさは studs（Blender の X・Y・高さ Z）",
+ "parts": {
+  "t13m_dome": {
+   "file": "t13m_dome.fbx",
+   "set": "dome",
+   "tris": 6374,
+   "min": [
+    -34.286,
+    -39.478,
+    0.0
+   ],
+   "max": [
+    34.286,
+    34.286,
+    22.874
+   ],
+   "uv_in_0_1": true,
+   "solid": {
+    "shells": 223,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   },
+   "tris_fbx": 6374
+  },
+  "Night_t13m_tower": {
+   "file": "t13m_tower_night.fbx",
+   "set": "plain",
+   "tris": 432,
+   "min": [
+    -4.148,
+    -2.585,
+    2.912
+   ],
+   "max": [
+    4.148,
+    4.6,
+    40.412
+   ],
+   "uv_in_0_1": true,
+   "solid": {
+    "shells": 36,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   },
+   "tris_fbx": 432
+  },
+  "t13m_ezo": {
+   "file": "t13m_ezo.fbx",
+   "set": "tower",
+   "tris": 1188,
+   "min": [
+    -16.139,
+    -7.967,
+    0.0
+   ],
+   "max": [
+    13.359,
+    6.868,
+    16.25
+   ],
+   "uv_in_0_1": true,
+   "solid": {
+    "shells": 54,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   },
+   "tris_fbx": 1188
+  },
+  "t13m_uminaka": {
+   "file": "t13m_uminaka.fbx",
+   "set": "station",
+   "tris": 852,
+   "min": [
+    -100.0,
+    -9.407,
+    -2.6
+   ],
+   "max": [
+    100.0,
+    13.394,
+    4.15
+   ],
+   "uv_in_0_1": true,
+   "solid": {
+    "shells": 19,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   },
+   "tris_fbx": 852
+  },
+  "t13m_marine": {
+   "file": "t13m_uminaka.fbx",
+   "set": "tower",
+   "tris": 468,
+   "min": [
+    -37.341,
+    -4.923,
+    0.0
+   ],
+   "max": [
+    85.892,
+    14.033,
+    10.989
+   ],
+   "uv_in_0_1": true,
+   "solid": {
+    "shells": 23,
+    "open_edges": 0,
+    "mixed_edges": 0,
+    "inside_out_shells": 0
+   },
+   "tris_fbx": 468
+  }
+ },
+ "files": {
+  "t13m_dome.fbx": {
+   "bytes": 118524,
+   "sha256": "c14c8a1af042d196077223eacdf7ce4f09375bbeeb6c638eecd348c01f8c8999",
+   "meshes": [
+    "t13m_dome"
+   ]
+  },
+  "t13m_tower_night.fbx": {
+   "bytes": 28428,
+   "sha256": "23a78ca91dfa277c0ac0d7b7b383fb9f3f4015b2298468585b300c441e1957a2",
+   "meshes": [
+    "Night_t13m_tower"
+   ]
+  },
+  "t13m_ezo.fbx": {
+   "bytes": 35084,
+   "sha256": "5d94c1c0f8cf02061a8c19c2b95780f4633c750fc115fa6ced71b9d235dd0986",
+   "meshes": [
+    "t13m_ezo"
+   ]
+  },
+  "t13m_uminaka.fbx": {
+   "bytes": 75708,
+   "sha256": "16e8e5969c4b5fd2265d418bc43c30a99f49fa18f62b170f570eb2f647998fa4",
+   "meshes": [
+    "t13m_uminaka",
+    "t13m_marine"
+   ]
+  }
+ },
+ "budget": {
+  "new_tris": 9314,
+  "replaced": {
+   "dome_b": 7194
+  },
+  "net_added": 2120,
+  "limit_net_added": 4000,
+  "note": "t13m_dome が dome_b と入れかわる。Night_t13m_tower は夕方と夜だけ見える。t13m_uminaka・t13m_marine は遠景"
+ },
+ "colliders": {
+  "t13m_dome": 85,
+  "t13m_ezo": 6,
+  "dome_b_before": 110
+ }
+}
