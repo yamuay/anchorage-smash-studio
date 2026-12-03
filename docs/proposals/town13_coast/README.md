@@ -19,7 +19,8 @@
 
 - **なめらかな面**: 岩・丘・木の葉・屋根・水は、なめらかな影（FBX に点ごとの向きを入れた）。柱・箱・鳥居は今までどおり角のある影。
 - **岩はだの画像**: 新しい画像は作っていない（上げてある `dazaifu` の組のまま）。v1 は面ごとに画像の置き場所の全体を広げたので、四角い模様が面の数だけならんで見えた。v2 は、面の大きさ（studs）に合わせた広さだけを、面ごとにずらした所から取る（1 studs あたり 岩 3.5・割れ目の岩 8・葉と草 9 画素）。もようの細かさがそろい、つぎ目が目立たない。
-- 当たり（`src/server/Town13Coast.luau`）は**変えていない**。見た目を当たりに合わせた（崖 10・出っぱり 8.6 / 8・柱の段・境内 6 など）。宮地嶽の丘のすそ（x ±16〜20.5・z 92〜96.5）は見た目だけ（当たりは今までどおり ±16）。
+- **自然の物ほどなめらかに**（オーナー 2026-12-03 19:52 JST）: 丸い岩・木の葉は 9 × 6 の玉（前は 7 × 4）、夫婦岩は 16 角 9 段、すぎは 10 角 4 段、白糸の崖は 7 段。芥屋の大門は、陸の側と左右の箱の壁も柱で包んだ（柱は自然でも六角なので、柱だけは角のある影）
+- 当たり（`src/server/Town13Coast.luau`）は**変えていない**。見た目を当たりに合わせた。歩く上の面は、芥屋の大門 13・白糸の崖 10・宮地嶽の境内 6 のたいら（Codex P2: 芥屋の上の盛り上がりで足が埋まるのを直した）。宮地嶽の丘は、当たりの箱（x ±16・z 54〜92）のふちで丸く下がる。左右の坂は当たりの坂と同じまっすぐの坂
 
 ### 前と後の絵（Cycles CPU。スマホの横画面 844 × 390 をふくむ）
 
@@ -38,15 +39,15 @@
 
 | 名前 | v1 | v2 |
 |---|---|---|
-| t13c_futami | 420 | 796 |
-| t13c_keya | 688 | 1,200 |
-| t13c_shiraito | 566 | 1,220 |
-| t13c_shiraito_Water | 36 | 344 |
-| t13c_miyajidake | 1,192 | 1,788 |
-| t13c_munakata | 860 | 1,184 |
-| **合計** | **3,762** | **6,532**（+2,770） |
+| t13c_futami | 420 | 1,228 |
+| t13c_keya | 688 | 2,148 |
+| t13c_shiraito | 566 | 2,064 |
+| t13c_shiraito_Water | 36 | 380 |
+| t13c_miyajidake | 1,192 | 2,030 |
+| t13c_munakata | 860 | 1,518 |
+| **合計** | **3,762** | **9,368**（+5,606） |
 
-台本の検査の上限は 6,600。v1 の上限（正味 +4,000）をこえるので、コーディネーターに知らせた。
+台本の検査の上限は 9,600。最初は 6,532 にしたが、オーナーの「自然なものほど滑らかなランドマークにしてほしい」（2026-12-03 19:52 JST）で、岩・木・崖・丘の面を細かくした。v1 の上限（正味 +4,000）をこえるので、コーディネーターに知らせた。
 
 ### TOWN-019（PC のスレッド）へのお願い（v2）
 
@@ -54,12 +55,12 @@
 2. `assets/studio/build_town13.luau` の t13c_ の 6 行の `model` を新しい番号に、`min` / `max` を次にかえる:
 
 ```lua
-	t13c_futami = { model = 0, set = "dazaifu", mesh = "t13c_futami", min = Vector3.new(-6.415, -19.46, -2.2), max = Vector3.new(6.059, 0.304, 6.95) },
-	t13c_keya = { model = 0, set = "dazaifu", mesh = "t13c_keya", min = Vector3.new(-13.427, -11.482, -2.2), max = Vector3.new(13.427, 20.021, 16.7) },
-	t13c_shiraito = { model = 0, set = "dazaifu", mesh = "t13c_shiraito", min = Vector3.new(-21.063, -18.0, -0.1), max = Vector3.new(10.0, 18.0, 16.0) },
-	t13c_shiraito_Water = { model = 0, bare = true, mesh = "t13c_shiraito_Water", min = Vector3.new(-9.182, -2.218, 0.06), max = Vector3.new(-5.37, 2.688, 10.17) },
-	t13c_miyajidake = { model = 0, set = "dazaifu", mesh = "t13c_miyajidake", min = Vector3.new(-20.5, 2.0, -0.2), max = Vector3.new(20.5, 96.5, 12.4) },
-	t13c_munakata = { model = 0, set = "dazaifu", mesh = "t13c_munakata", min = Vector3.new(-17.324, 0.5, -0.25), max = Vector3.new(16.865, 66.0, 6.5) },
+	t13c_futami = { model = 0, set = "dazaifu", mesh = "t13c_futami", min = Vector3.new(-6.31, -19.542, -2.2), max = Vector3.new(6.08, 0.304, 6.95) },
+	t13c_keya = { model = 0, set = "dazaifu", mesh = "t13c_keya", min = Vector3.new(-13.427, -11.513, -2.2), max = Vector3.new(13.427, 20.021, 16.712) },
+	t13c_shiraito = { model = 0, set = "dazaifu", mesh = "t13c_shiraito", min = Vector3.new(-21.148, -18.0, -0.1), max = Vector3.new(10.0, 18.0, 16.0) },
+	t13c_shiraito_Water = { model = 0, bare = true, mesh = "t13c_shiraito_Water", min = Vector3.new(-8.989, -2.1, 0.06), max = Vector3.new(-5.331, 2.566, 10.17) },
+	t13c_miyajidake = { model = 0, set = "dazaifu", mesh = "t13c_miyajidake", min = Vector3.new(-17.0, 2.0, -0.2), max = Vector3.new(17.0, 93.0, 12.4) },
+	t13c_munakata = { model = 0, set = "dazaifu", mesh = "t13c_munakata", min = Vector3.new(-17.164, 0.5, -0.25), max = Vector3.new(16.885, 66.0, 6.5) },
 ```
 
 3. Studio で、なめらかな影が出ているか（MeshPart の影が角ばったままなら、上げるときの設定を見る）・岩はだのもよう・滝の水・スマホの横画面を確かめる
@@ -119,7 +120,7 @@
 
 ## 3. ファイル
 
-- `assets/blender/town13_coast_kit.py` — Blender の台本（pip の bpy 5.3 で流した）。道具は `town13_ohori_kit.py` の前半を読む。閉じた形の検査・FBX に PC の場所や画像の名前が入らない検査・**三角形の上限の検査**つき（v2 は 6,600）
+- `assets/blender/town13_coast_kit.py` — Blender の台本（pip の bpy 5.3 で流した）。道具は `town13_ohori_kit.py` の前半を読む。閉じた形の検査・FBX に PC の場所や画像の名前が入らない検査・**三角形の上限の検査**つき（v2 は 9,600）
 - `assets/meshes/town13/t13c_*.fbx`（6 個・1 つの FBX = 1 つのメッシュ・原点の目印なし）と `t13c_kit.json`
 - `src/server/Town13Coast.luau` — 新しい地区のモジュール（`build(K, parent): number`）。当たり 39 個（1 か所およそ 8 個）・地面の色の板・メッシュを置く
 - `docs/proposals/town13_coast/render_preview.py` と `after_*.jpg`・`compare_*.jpg`（見本の絵 12 枚と、前と後をならべた絵。v1 の `preview_*.jpg` は消した）
@@ -130,16 +131,16 @@
 
 | 名前 | 基準点 (x, z) | 三角形 | min | max | 画像 | 形の数 | SHA-256 |
 |---|---|---|---|---|---|---|---|
-| t13c_futami | 300, −4 | 796 | −6.415, −19.46, −2.2 | 6.059, 0.304, 6.95 | dazaifu | 17 | `dcd6ec93993d2e42c117b64299e88c9fffd3120bd26c7ee8da662d7c150d89be` |
-| t13c_keya | 326, 0 | 1,200 | −13.427, −11.482, −2.2 | 13.427, 20.021, 16.7 | dazaifu | 47 | `f826b104fee83a8415771792f8f32c49314e3c8d538024d7bae9704cbe4e5b73` |
-| t13c_shiraito | 330, 190 | 1,220 | −21.063, −18.0, −0.1 | 10.0, 18.0, 16.0 | dazaifu | 22 | `cd2a24c64c17f91b58dd647e150b9346fa3dd3d7dbf6fa813b0402851712bfbc` |
-| t13c_shiraito_Water | 330, 190 | 344 | −9.182, −2.218, 0.06 | −5.37, 2.688, 10.17 | なし（bare） | 7 | `e50ffdeb5e30ce7430b47f80f1db76a6213b715f838001838db08b37393162ea` |
-| t13c_miyajidake | −262, 0 | 1,788 | −20.5, 2.0, −0.2 | 20.5, 96.5, 12.4 | dazaifu | 85 | `445be1f012a83768c83d10ec26b1e1786df9e70a5d1b942845a1b421e3f4f791` |
-| t13c_munakata | −262, 175 | 1,184 | −17.324, 0.5, −0.25 | 16.865, 66.0, 6.5 | dazaifu | 58 | `de3d8661ad2fb6c808fb719e81c189458d5942c858e9db2695930c798a9ca626` |
-| **合計** | | **6,532** | | | | | |
+| t13c_futami | 300, −4 | 1,228 | −6.31, −19.542, −2.2 | 6.08, 0.304, 6.95 | dazaifu | 17 | `740eaf7377c276c7441a9b5409d85c4c569aeaf304a914852029b67fa17459b4` |
+| t13c_keya | 326, 0 | 2,148 | −13.427, −11.513, −2.2 | 13.427, 20.021, 16.712 | dazaifu | 67 | `da1f084c2a396fa788a0c4585598f784d9ce19694ce6505ee0407ec8c1a741be` |
+| t13c_shiraito | 330, 190 | 2,064 | −21.148, −18.0, −0.1 | 10.0, 18.0, 16.0 | dazaifu | 22 | `46a684032e0513b2b52346a0b0f67ec38a9789762f86b9735b7fdcecbf8f0631` |
+| t13c_shiraito_Water | 330, 190 | 380 | −8.989, −2.1, 0.06 | −5.331, 2.566, 10.17 | なし（bare） | 7 | `201e56a8fb360ac5c31fcc99fc454c642aa6986a8d4a3b864a17bce3c590f607` |
+| t13c_miyajidake | −262, 0 | 2,030 | −17.0, 2.0, −0.2 | 17.0, 93.0, 12.4 | dazaifu | 85 | `58c3371b806e5182213eb2bb41e7a118461cc6cf9a3da45083679ba2777c2929` |
+| t13c_munakata | −262, 175 | 1,518 | −17.164, 0.5, −0.25 | 16.885, 66.0, 6.5 | dazaifu | 58 | `a7bd808e7a49edd6dccd967d7a4f5a8ac8e09c2f47c0c8a71b3a734f42167aaa` |
+| **合計** | | **9,368** | | | | | |
 
 - 閉じた形: 全部の形で開いた辺 0・向きのちがう辺 0・裏返し 0（台本の検査）。UV は 0〜1 の中。
-- 重さ: メッシュ 6,532 ＋ 見える地面の色の板 9 枚（約 108）＝ **約 6,640 三角形**（v1 は約 3,870）。当たりは見えない部品。
+- 重さ: メッシュ 9,368 ＋ 見える地面の色の板 9 枚（約 108）＝ **約 9,476 三角形**（v1 は約 3,870）。当たりは見えない部品。
 - FBX は書き出すたびに SHA-256 が変わる。上げるときは、この表の SHA と同じファイルを使う。
 
 ## 4. TOWN-019（PC のスレッド）へのお願い
@@ -172,7 +173,7 @@
 | `Town13Coast.build` を luau CLI とまねの部品で動かす（メッシュなし: 48 部品・陸の板 2 つ／メッシュあり・陸を広げたあと: 46 部品・陸の板なし）| PASS |
 | `scripts/check-luau-brackets.py`・`check-kids-kanji.py`・`gen-town13-town/smash/props.py --check` | PASS（どれも変わらず） |
 | 見本の絵（Cycles CPU・12 枚。`*_phone_*.jpg` はスマホの横画面 844 × 390） | PASS（絵の中だけ） |
-| v2: 台本が最後まで流れる・閉じた形（開いた辺 0・向きのちがう辺 0・裏返し 0）・UV 0〜1・FBX に PC の場所なし・三角形 6,600 以下 | PASS（6,532） |
+| v2: 台本が最後まで流れる・閉じた形（開いた辺 0・向きのちがう辺 0・裏返し 0）・UV 0〜1・FBX に PC の場所なし・三角形 9,600 以下 | PASS（9,368） |
 | v2: 前と後の絵 12 組（スマホの横画面 2 組をふくむ） | PASS（絵の中だけ） |
 | Studio での見た目・当たり・重さ・夜・スマホ表示（Galaxy A06・iPhone 16） | NOT RUN（アップロードと組みこみは TOWN-019） |
 | 2〜4 人・実機 | NOT RUN（人の Play に頼む） |
