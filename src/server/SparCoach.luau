@@ -165,11 +165,12 @@ function SparCoach.start(o)
 					bang.Enabled = false
 				end
 				hl.OutlineTransparency = 1
-				if not o.alive() or humanoid.PlatformStand or humanoid.Health <= 0 then
+				-- 合図のあいだに相手が水・コートに入ったら打たない（Codex #235 P2）
+				local t2 = o.target()
+				if not o.alive() or humanoid.PlatformStand or humanoid.Health <= 0 or (o.canFight and not (t2 and o.canFight(t2))) then
 					nextAt = os.clock() + L.gap
 					continue
 				end
-				local t2 = o.target()
 				local t2hrp = t2 and t2.Character and t2.Character:FindFirstChild("HumanoidRootPart")
 				if t2hrp then
 					local q = root.Position
@@ -179,7 +180,8 @@ function SparCoach.start(o)
 				-- つよい: ときどき 2 発目（ジャブ → ストレート）。1 発目をガードしていれば、おしたままで 2 発目も止まる
 				if L.combo > 0 and math.random() < L.combo then
 					task.wait((C.COOLDOWN[technique] or 0.5) + 0.05)
-					if o.alive() and not humanoid.PlatformStand then
+					local t3 = o.target()
+					if o.alive() and not humanoid.PlatformStand and not (o.canFight and not (t3 and o.canFight(t3))) then
 						SmashCombatService.attack(o.coach, "jab", "straight")
 					end
 				end

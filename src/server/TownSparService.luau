@@ -192,6 +192,7 @@ local function finish(player, reason, done)
 	s.token = nil -- 古い頭・見張りを止める
 	SmashCombatService.clearTownPair(player)
 	if player.Parent and StreetFightService.isActive(player) then
+		StreetFightService.resetOuts(player) -- 本当の回数も 0 に（表示だけ 3 にもどして、あと 1 回で外れることがないように）
 		SmashCombatService.setStreetStats(player, 0, ST.OUTS) -- 街のモンコンは着けたまま。ゲージとのこりは、はじめから
 	end
 	recallAt[player] = os.clock() + TS.RECALL_WAIT
@@ -425,8 +426,15 @@ local function watch(player, s, token)
 				if hrp and not chum.PlatformStand then
 					local d = Vector3.new(hrp.Position.X - croot.Position.X, 0, hrp.Position.Z - croot.Position.Z).Magnitude
 					local moved = s.lastPos and (croot.Position - s.lastPos).Magnitude or 99
+					local dy = math.abs(hrp.Position.Y - croot.Position.Y)
 					if d > TS.REAPPEAR_DIST then
 						reappear(player, s)
+					elseif dy > C.VERTICAL then
+						-- 屋根の上など、上下にはなれて技がとどかない（Codex #235 P2）。3 秒で出直す
+						s.stuckFor += STEP
+						if s.stuckFor >= TS.STUCK_SECONDS then
+							reappear(player, s)
+						end
 					elseif d > C.REACH.jab + 2 and moved < 0.4 then
 						s.stuckFor += STEP
 						if s.stuckFor >= TS.STUCK_SECONDS then
