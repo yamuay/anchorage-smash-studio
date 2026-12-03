@@ -1,7 +1,7 @@
 -- P2-ZUKAN-001: 福岡ずかん（オーナー 2026-12-03「おすすめの案で進めてください」・提案 proposals-2026-12-03 の⑤。最初は 1 か所・その回だけ）。
 -- クライアントだけ。新しい通信・保存なし。
 --   ランドマークのコーチの話の板（TOWN-010・LandmarkTalk）に、表 Config.ZUKAN.IDS の名所だけ「パシャ」ボタンを出す。
---   押すと板が白く光って「ずかんに 1 まい！」。その回の遊びのあいだだけ覚える（出たら消える・数・順位・ごほうびなし）。
+--   押すと板が白く光って「ずかんに 1 まい！」（「光の演出：OFF」では光らず字だけ）。その回の遊びのあいだだけ覚える（出たら消える・数・順位・ごほうびなし）。
 --   ずかんの名所の話を 1 回でも見たら、右上の置き場（スマホは「メニュー」の中）に「ずかん」。開くと名所のカードがならぶ（まだの所は「？」の影）。
 --   話を見たのに「パシャ」を押さなかった名所は、ずかんの中のカードの「パシャ」で取れる（話の板が時間で閉じても取りのがさない。Codex PR #247 P2）。
 --   カードを押すと裏返って、名所の話（LandmarkBook の story・日本語でない人には短い英語）。表は名前だけ。
@@ -106,7 +106,8 @@ function Zukan.take(id, flashTarget)
 	end
 	taken[id] = true
 	count += 1
-	if typeof(flashTarget) == "Instance" and flashTarget:IsA("GuiObject") then
+	-- 「光の演出：OFF」（光に弱い子のための設定）では白い光は出さず、記録と字の合図だけ（Codex PR #247 P2）
+	if ClientState.lightFx and typeof(flashTarget) == "Instance" and flashTarget:IsA("GuiObject") then
 		local flash = Instance.new("Frame")
 		flash.Name = "ZukanFlash"
 		flash.BackgroundColor3 = Color3.new(1, 1, 1)

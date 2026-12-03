@@ -38,6 +38,7 @@ local LandmarkTalk = require(Client.LandmarkTalk) -- TOWN-010
 local Zukan = require(Client.Zukan) -- P2-ZUKAN-001
 local AirJump = require(Client.AirJump) -- P2-JUMP-001
 local LastThirty = require(Client.LastThirty) -- P2-LAST30-001
+local RefereeSign = require(Client.RefereeSign) -- P2-REFEREE-001
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -93,6 +94,7 @@ LoreLine.init() -- P2-LORE-001。コーチのひとことの板（サーバー�
 Zukan.init() -- P2-ZUKAN-001。福岡ずかん（名所の話の板の「パシャ」・右上の「ずかん」。その回だけ）
 LandmarkTalk.init() -- TOWN-010。ランドマークのコーチの話（歴史と「なるほど」の 2 ページ・サーバーは表の id だけ送る）
 AirJump.init() -- P2-JUMP-001。3 段ジャンプ（地面＋空中 2 回・リングでも街でも・スマホのジャンプボタンでも）
+RefereeSign.init() -- P2-REFEREE-001。レフェリーの合図（ジムの 2 人以上の試合の始まりと終わり）
 LastThirty.init() -- P2-LAST30-001。ラスト30秒の盛り上げ（字・ふちの帯・時計・BGM・ライト・太鼓。ジムの 2 人以上の試合だけ）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする

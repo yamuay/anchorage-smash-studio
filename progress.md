@@ -11,6 +11,14 @@
 - **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（Zukan・LandmarkTalk・Config・Main.client）・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
 - **NOT RUN**: Studio Play・スマホ。
 - **人間が Studio Play で見る 5 項目**: (1) 街の博多駅に近づくと話の板に「パシャ」が出て、押すと白く光って「ずかんに 1 まい！」 (2) 右上（スマホはメニューの中）に「ずかん」が出て、開くと博多駅のカード、押すと裏の話 (3) ほかの名所では「パシャ」が出ない (4) モンコンを着ける・ロッカーを開くと、ずかんが閉じて「ずかん」ボタンも消える (5) スマホ横画面で、ずかんの板・パシャのボタンが読めて押せる（話の板の「つぎ」「×」と押しまちがえない）。
+## P2-REFEREE-001 レフェリーの合図 — Claude 2026-12-03
+
+> ブランチ `claude/p2-referee-001`（main a241df1 から）。オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 `proposals-2026-12-03/KIDS_ADULTS_PROPOSAL_2026-12-03.md` 版2 の③）。クラウドで作った。
+
+- **変えたファイル**: `src/client/RefereeSign.luau`（新・SmashState の running の始まりで「ファイト！」、running → result で「ストップ！」）・`Main.client`・`Config.SMASH.REFEREE`・`Config.INTL.TEXT.fight/stop`・SPEC FR-2C.33・feature_list。
+- **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（RefereeSign・Config・Main.client）・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
+- **NOT RUN**: Studio Play・Local Server 2 人・スマホ。
+- **人間が Studio Play で見る 5 項目**: (1) 2 人の試合が始まると、時計の下に「ファイト！」が 1 秒 (2) 180 秒で「ストップ！」が 1 秒、そのあと礼と結果の画面 (3) 観戦席の子にも出る・試合に出ていない子には出ない (4) 1 人の練習・スパー・街では出ない (5) スマホ横画面で、時計・ストックの札・ラスト30秒の字とかぶらない。
 ## TOWN-019 糸島と宗像の名所 v2（PR #242）の上げ直しと組みこみ — Claude 2026-12-03
 
 > ブランチ `claude/project-thread-2th6pi`（main a241df1 の上）。オーナー 12/1 20:02 JST「studioアップロードは承認する」の範囲。place の保存・公開はしていない。
@@ -19,6 +27,15 @@
 - **確かめたこと（PC の試しの place・昼）**: 部品の組み立て 138 個・大きさ FAIL 0。二見ヶ浦・芥屋・白糸の滝・宮地嶽・宗像の前と後の写真（`.claude-shots/miniature/real/town13/coast_v2/`）。宗像の拝殿の屋根に立つと、見た目の屋根と足の高さが合う。宮地嶽の拝殿・本殿、宗像の拝殿・本殿の屋根の当たりの高さ 11.7 / 12.0 / 5.1 / 5.9。Galaxy A06（二見ヶ浦）・iPhone 16（宮地嶽）の横向き。
 - **NOT RUN**: 実機・2 人以上・重さの測り直し（README の正味 +5,600 三角形ほど）。
 - **人間が Play で見る 5 項目**: (1) 二見ヶ浦の 2 つの岩が丸みのある形に見える (2) 芥屋の大門の柱の岩が立ち並んで見え、横の段で上がれる (3) 白糸の滝の水が岩の切れこみから落ちる (4) 宮地嶽の石段を上がって拝殿の前まで行ける (5) 宗像の拝殿・本殿の屋根に乗っても、体が屋根にめりこまない。
+
+## P2-TOMETA-001 ガードで止めた本人に「とめた！」— Claude 2026-12-03
+
+> ブランチ `claude/p2-tometa-001`（main a241df1 から）。オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 `proposals-2026-12-03/KIDS_ADULTS_PROPOSAL_2026-12-03.md` 版2 の推奨①③⑤。①の最小）。クラウドで作った。
+
+- **変えたファイル**: `src/client/GuardFx.luau`（guardBlock の体が自分・はじかれていない → 本人の画面に「とめた！」0.5 秒）・`Config.SMASH.GUARD.TOMETA`・`GUARD.TEXT.stopped`・`Config.INTL.TEXT.tometa`・SPEC FR-2C.32・feature_list。
+- **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（GuardFx・Config）・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
+- **NOT RUN**: Studio Play・Local Server 2 人・スマホ。
+- **人間が Studio Play で見る 5 項目**: (1) スパー（ふつう）でコーチの技をガードすると「とめた！」が 0.5 秒 (2) ハイキックではじかれたときは出ない (3) 2 人の試合で、止められた側（当てた子）には「ガード！」だけ・「とめた！」は出ない (4) 「光の演出：OFF」で出ない (5) スマホ横画面で字がボタンや時計にかぶらず、ガードを続けて押せる。
 
 ## TOWN-SPAR-001 街のスパー（街でコーチをよぶ）— Claude 2026-12-03
 
