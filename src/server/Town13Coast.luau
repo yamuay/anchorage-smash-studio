@@ -87,6 +87,11 @@ local function colliders(K: any, parent: Instance, mesh: boolean)
 	local function ramp(name: string, a: { number }, b: { number }, w: number, color: Color3)
 		hit(K.plank(parent, name, a, b, w, 0.5, color, o), color)
 	end
+	-- 切妻の屋根の当たり（棟は x の向き）。前の軒 zf・棟 zr・後ろの軒 zb、軒の高さ y0・棟の高さ y1
+	local function roof(name: string, x: number, w: number, zf: number, zr: number, zb: number, y0: number, y1: number)
+		ramp(name .. "F", { x, y0, zf }, { x, y1, zr }, w, ROOF)
+		ramp(name .. "B", { x, y0, zb }, { x, y1, zr }, w, ROOF)
+	end
 
 	-- 1. 桜井二見ヶ浦: 白い鳥居の柱（海の中）。夫婦岩は見えない壁（z −11）の外なので当たりなし
 	pillar("Futami_ToriiL", 297.7, -4, SEABED, 4.8, 0.62, WHITE)
@@ -116,8 +121,11 @@ local function colliders(K: any, parent: Instance, mesh: boolean)
 	box("Miyajidake_Hill", -278, -246, SEABED, 6, 54, 92, GRASS)
 	pillar("Miyajidake_TopToriiL", -264, 56.5, 6, 10.2, 0.56, STONE)
 	pillar("Miyajidake_TopToriiR", -260, 56.5, 6, 10.2, 0.56, STONE)
-	box("Miyajidake_Haiden", -268, -256, 6, 10, 64, 70, WOOD)
-	box("Miyajidake_Honden", -266.2, -257.8, 6, 10.5, 74, 82, WOOD)
+	-- 拝殿・本殿は、軒の高さまでの箱と、反りのある屋根に合わせた 2 枚の坂の板（屋根の上に立っても、見た目と足の高さがずれない）
+	box("Miyajidake_Haiden", -268, -256, 6, 8.9, 64, 70, WOOD)
+	roof("Miyajidake_HaidenRoof", -262, 13.6, 63, 67, 71, 8.9, 11.3)
+	box("Miyajidake_Honden", -266.2, -257.8, 6, 9, 74, 82, WOOD)
+	roof("Miyajidake_HondenRoof", -262, 9.6, 73, 78, 83, 9, 11.6)
 	-- 5. 宗像大社 辺津宮: 鳥居・太鼓橋（てっぺん 1.1）・玉垣（高さ 1.1・ジャンプでこえられる）・拝殿・本殿・高宮祭場の大きな木
 	pillar("Munakata_ToriiL", -264.6, 177, 0, 5, 0.66, WOOD)
 	pillar("Munakata_ToriiR", -259.4, 177, 0, 5, 0.66, WOOD)
@@ -128,8 +136,10 @@ local function colliders(K: any, parent: Instance, mesh: boolean)
 	box("Munakata_FenceW", -274, -273.6, 0, 1.1, 201.7, 231, WOOD)
 	box("Munakata_FenceE", -250.4, -250, 0, 1.1, 201.7, 231, WOOD)
 	box("Munakata_FenceBack", -273.6, -250.4, 0, 1.1, 230.6, 231, WOOD)
-	box("Munakata_Haiden", -267, -257, 0, 3.6, 209, 215, ROOF)
-	box("Munakata_Honden", -267.2, -256.8, 0, 4.2, 219, 227, ROOF)
+	box("Munakata_Haiden", -267, -257, 0, 2.6, 209, 215, ROOF)
+	roof("Munakata_HaidenRoof", -262, 12.2, 208.3, 212, 215.7, 2.6, 4.7)
+	box("Munakata_Honden", -267.2, -256.8, 0, 3.2, 219, 227, ROOF) -- 流造: 棟は奥へ寄る（前の屋根が長い）
+	roof("Munakata_HondenRoof", -262, 11.4, 217.2, 224.13, 227.7, 3.2, 5.6)
 	pillar("Munakata_SacredTree", -262, 237, 0, 2.6, 0.7, WOOD)
 end
 

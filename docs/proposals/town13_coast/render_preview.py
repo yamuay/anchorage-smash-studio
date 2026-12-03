@@ -2,7 +2,7 @@
 絵のためだけに足して、Cycles の CPU でかく（FBX には入らない）。座標 = Blender の (x, y, z) = 新しい街の (x, z, 高さ)。
 
 使い方: python docs/proposals/town13_coast/render_preview.py   （COAST_SAMPLES=24・COAST_SHOTS=futami,keya で一部だけ）
-出力: docs/proposals/town13_coast/preview_<名前>.jpg。FBX は一時フォルダへ書く（assets/ は変えない）。
+出力: docs/proposals/town13_coast/<COAST_TAG>_<名前>.jpg（前 = before・後 = after）。FBX は一時フォルダへ書く（assets/ は変えない）。
 """
 import math
 import os
@@ -13,7 +13,10 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.argv = [sys.argv[0], "--", tempfile.mkdtemp()]
-runpy.run_path(os.path.join(REPO, "assets", "blender", "town13_coast_kit.py"), run_name="__coast__")
+KIT = os.environ.get("COAST_KIT") or os.path.join(REPO, "assets", "blender", "town13_coast_kit.py")  # 前の絵は、前の台本の写しを assets/blender/ に置いて指す
+TAG = os.environ.get("COAST_TAG", "preview")  # 出力の名前の頭（before / after）
+os.environ.setdefault("COAST_LIMIT", "99999")
+runpy.run_path(KIT, run_name="__coast__")
 
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
@@ -25,16 +28,16 @@ SHOTS = (  # (名前, カメラ, 見る所, 画角, 大きさ)
     ("keya", (322, -34, 7), (326, 0, 6), 60, (1300, 860)),  # 海から: 柱状節理とほら穴
     ("keya_climb", (300, 34, 12), (330, 10, 6), 60, (1300, 860)),  # 陸から: 登れる柱の段
     ("shiraito", (298, 184, 6), (326, 190, 5), 60, (1300, 860)),  # 白糸の滝
-    ("miyajidake_top", (-222, 70, 17), (-222, 0, 0.5), 48, (1300, 860)),  # 石段の上から海までまっすぐの参道
-    ("miyajidake_up", (-222, 22, 4), (-222, 64, 7), 62, (1300, 860)),  # 参道から 123 段の石段
-    ("munakata", (-206, 94, 12), (-222, 140, 2), 60, (1300, 860)),  # 宗像大社の辺津宮
-    ("munakata_honden", (-214, 30 + 104, 4), (-222, 46 + 104, 3), 62, (1300, 860)),  # 拝殿と流造の本殿
-    ("east_far", (-150, 40, 60), (-222, 90, 0), 58, (1400, 860)),  # 遠く: 宗像・福津と JR ふうの高架
+    ("miyajidake_top", (-262, 70, 17), (-262, 0, 0.5), 48, (1300, 860)),  # 石段の上から海までまっすぐの参道
+    ("miyajidake_up", (-262, 22, 4), (-262, 64, 7), 62, (1300, 860)),  # 参道から 123 段の石段
+    ("munakata", (-246, 165, 12), (-262, 211, 2), 60, (1300, 860)),  # 宗像大社の辺津宮
+    ("munakata_honden", (-254, 30 + 175, 4), (-262, 46 + 175, 3), 62, (1300, 860)),  # 拝殿と流造の本殿
+    ("east_far", (-190, 60, 70), (-262, 120, 0), 58, (1400, 860)),  # 遠く: 宗像・福津と JR ふうの高架
     ("phone_futami", (300, 15, 6.5), (300, -10, 2.5), 70, (844, 390)),  # スマホの横画面の大きさ（遊ぶときのカメラに近い高さ）
-    ("phone_miyajidake", (-222, 30, 7), (-222, 60, 5), 70, (844, 390)),
+    ("phone_miyajidake", (-262, 30, 7), (-262, 60, 5), 70, (844, 390)),
 )
 BASE = {"t13c_futami": (300.0, -4.0), "t13c_keya": (326.0, 0.0), "t13c_shiraito": (330.0, 190.0), "t13c_shiraito_Water": (330.0, 190.0),
-        "t13c_miyajidake": (-222.0, 0.0), "t13c_munakata": (-222.0, 104.0)}
+        "t13c_miyajidake": (-262.0, 0.0), "t13c_munakata": (-262.0, 175.0)}
 
 
 def mat(name, rgb, rough=0.85, alpha=1.0):
@@ -90,22 +93,22 @@ for name, (bx, bz) in BASE.items():
         ob.data.materials.append(falls)
 
 # 地面（今の陸と、広げる陸）・海・砂・池・JR ふうの高架
-land, sand = mat("land", (132, 138, 112), 0.95), mat("sand", (238, 222, 172), 0.95)
+land, sand = mat("land", (126, 168, 96), 0.95), mat("sand", (238, 222, 172), 0.95)
 sea, seabed = mat("sea", (58, 120, 150), 0.06, 0.82), mat("seabed", (70, 150, 196), 0.9)
 pond = mat("pond", (52, 92, 104), 0.08)
 box(240, 340, 0, 292, -3.0, 0.0, land)
-box(-245, -150, 0, 292, -3.0, 0.0, land)
+box(-285, -180, 0, 292, -3.0, 0.0, land)
 box(-430, 450, -230, 0, -3.2, -2.2, seabed)
 box(-430, 450, -230, 0, -2.2, -0.8, sea)
 box(287, 312, 0, 12, 0.0, 0.07, sand)  # 二見ヶ浦の浜
-box(-240, -204, 0, 6, 0.0, 0.07, sand)  # 宮地嶽の浜
+box(-285, -237, 0, 6, 0.0, 0.07, sand)  # 宮地嶽の浜
 box(315, 324, 184, 196, 0.0, 0.05, pond)  # 白糸の滝つぼ
-box(-232, -212, 116, 122, 0.0, 0.05, pond)  # 心字池（太鼓橋の下）
+box(-272, -252, 187, 193, 0.0, 0.05, pond)  # 心字池（太鼓橋の下）
 viaduct = mat("viaduct", (196, 196, 190), 0.8)
-box(-196, -190, -4, 140, 2.6, 3.4, viaduct)
-for z in range(2, 140, 12):
-    box(-193.6, -192.4, z - 0.6, z + 0.6, -2.2, 2.6, viaduct)
-for (x, y, z) in ((304.5, 1.5, 0), (331, 24, 0), (326, 13.6, 11.0), (316, 181, 0), (-224.5, 36, 0), (-218.5, 58, 6), (-219, 128, 0), (-227, 137, 0)):
+box(-236, -230, 4, 140, 2.6, 3.4, viaduct)
+for z in range(10, 140, 12):
+    box(-233.6, -232.4, z - 0.6, z + 0.6, 0.0, 2.6, viaduct)
+for (x, y, z) in ((304.5, 1.5, 0), (331, 24, 0), (326, 13.6, 11.0), (316, 181, 0), (-264.5, 36, 0), (-258.5, 58, 6), (-259, 199, 0), (-267, 208, 0)):
     kid(x, y, z)
 
 world = bpy.data.worlds.new("W")
@@ -140,6 +143,6 @@ for name, loc, look, fov, size in SHOTS:
     cam.angle = math.radians(fov)
     co.location = loc
     co.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-    scene.render.filepath = os.path.join(HERE, "preview_%s.jpg" % name)
+    scene.render.filepath = os.path.join(HERE, "%s_%s.jpg" % (TAG, name))
     bpy.ops.render.render(write_still=True, scene=scene.name)
     print("saved", scene.render.filepath)
