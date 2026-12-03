@@ -30,7 +30,7 @@ enabled_tools = [
 ]
 
 [mcp_servers.blender]
-command = 'C:\Users\aston\AppData\Local\Programs\Python\Python312\Scripts\mcp-for-blender.exe'
+command = 'C:\Users\aston\tools\blender-mcp-venv\Scripts\mcp-for-blender.exe'
 args = []
 enabled_tools = ["get_addon_status", "get_scene_info", "look"]
 
