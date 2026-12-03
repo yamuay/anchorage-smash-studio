@@ -7,7 +7,7 @@ args = [
 enabled = true
 
 [mcp_servers.blender]
-command = 'C:\Users\aston\AppData\Local\Programs\Python\Python312\Scripts\mcp-for-blender.exe'
+command = 'C:\Users\aston\tools\blender-mcp-venv\Scripts\mcp-for-blender.exe'
 args = []
 enabled = true
 
