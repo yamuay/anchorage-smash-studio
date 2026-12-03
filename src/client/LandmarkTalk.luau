@@ -82,14 +82,30 @@ end
 --   前の形（下のまん中・PR #224〜#226）は、まん中で歩きにくかったのでやめた。
 --   細い画面でも文が入るように、幅は 300 より細くしない（Codex PR #227 P2: 568×320 で幅 250 だと、英語の行と顔があるときに
 --   74 字の文が 11 の字で入らなかった）。英語の行を出すときは、その 1 行ぶん（14）板を高くする。
+--   LOCKER-FIT-001（オーナー 2026-12-03「メッセージパネルも画面が大きいときは小さくなってしまうので、画面サイズに合わせて比率で調整してください。」）:
+--   中身は今までの大きさ（幅 300〜340・高さ 78〜96）で作り、UIScale で画面に合わせて大きくする。
+--   ものさしは画面の短いほうの辺（スマホの横向き ≒ 390 で 1 倍）。板の幅は画面の横幅の MAX_WIDTH_FRACTION まで（タブレットで横に広がりすぎない）。
+--   小さい画面では 1 倍より小さくしない（文字が 11 より小さくならない・Codex PR #227 P2 の決まりをそのまま守る）。
+local BASE_SHORT_SIDE = 400 -- この短い辺の画面で 1 倍
+local MAX_SCALE = 2.2
+local MAX_WIDTH_FRACTION = 0.42
 local enShown = false
+local talkScale
 local function place()
 	local phone = UI.phone()
 	local camera = workspace.CurrentCamera
-	local viewW = camera and camera.ViewportSize.X or 800
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local viewW = view.X
 	local w = math.clamp(math.floor(viewW * (phone and 0.44 or 0.3)), 300, 340)
 	w = math.min(w, viewW - 20) -- とても細い画面では、はみ出さない
-	frame.Position = UDim2.new(0, 10, 0, 64)
+	local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE)
+	k = math.max(1, math.min(k, viewW * MAX_WIDTH_FRACTION / w))
+	if talkScale then
+		talkScale.Scale = k
+		UI.scaleText(frame, k) -- 文字も同じ割合で大きくする（しないと板だけ大きくなる。Studio の確認で分かった）
+	end
+	-- 左上のすきま（10・64）も同じ割合で広げる（やめるボタンの場所はスマホの大きさのまま。大きい画面では板が上の帯にかからないように少し下げる）
+	frame.Position = UDim2.new(0, math.floor(10 * k), 0, 64 + math.floor(8 * (k - 1)))
 	frame.Size = UDim2.new(0, w, 0, (phone and 82 or 78) + (enShown and 14 or 0))
 end
 
@@ -118,9 +134,9 @@ local function build()
 	frame.Visible = false
 	frame.AnchorPoint = Vector2.new(0, 0)
 	frame.Parent = UI.gui
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(340, 96)
-	limit.Parent = frame
+	-- 前は UISizeConstraint（最大 340×96）で止めていたが、それだと大きい画面で小さいままなので、UIScale で比率に合わせる（大きさは place で決める）
+	talkScale = Instance.new("UIScale")
+	talkScale.Parent = frame
 	UI.onLayout(place)
 	UI.round(frame, 10)
 	local stroke = Instance.new("UIStroke")
@@ -175,6 +191,7 @@ local function build()
 			st.Thickness = 1.5
 		end
 	end
+	place() -- 文字の部品がそろってから、もう一度大きさを決める（文字の上限も倍率に合わせる）
 end
 
 function LandmarkTalk.show(id)
