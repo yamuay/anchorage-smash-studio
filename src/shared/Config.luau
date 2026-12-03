@@ -243,6 +243,22 @@ Config.LANDMARK_GUIDE = {
 	},
 }
 
+-- P2-ZUKAN-001: 福岡ずかん（オーナー 2026-12-03「おすすめの案で進めてください」・提案 proposals-2026-12-03 の⑤）。
+-- 名所のコーチの話（LANDMARK_GUIDE）の板に「パシャ」→ ずかんに 1 まい（その回の遊びのあいだだけ・保存しない・数や順位は出さない）。
+-- IDS = ずかんに入れる名所（LandmarkBook の id）。提案どおり最初は 1 か所（博多駅）で読みやすさを確かめる。広げるときはここに id を足すだけ。
+Config.ZUKAN = {
+	ENABLED = true,
+	IDS = { "lm_station" },
+	TEXT = {
+		pasha = "パシャ",
+		got = "ずかんに 1 まい！",
+		button = "ずかん",
+		title = "福岡ずかん",
+		back = "もどる",
+		close = "×",
+	},
+}
+
 -- COACH-LOOK-001: コーチの見た目（オーナーの別のゲーム「アンカレッジの神々のキック」のガネーシャ・オーナーのキャラクター）。
 -- 2026-12-02 アップロード（オーナーのアカウント・審査 Approved・元データ assets/meshes/coach/ と assets/textures/coach/）。
 -- PARTS_MODEL（15 個の R15 の部品）と TEXTURE はいっしょに入れかえる（UV がその画像に合わせてある）。ENABLED = false で今までのマネキンにもどる。
