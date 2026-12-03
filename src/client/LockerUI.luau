@@ -308,6 +308,74 @@ local function fitPreview()
 	placePreviewCam() -- 窓の形が変わったら、きょりも決め直す
 end
 
+-- 写しを「まっすぐ立った形」にもどす。写しは作った瞬間のアニメの形のまま止まるので、頭が横を向いた瞬間だと
+--   髪で顔がかくれて後ろ姿のように見えた（Studio で確認）。HumanoidRootPart から関節をたどり、関節の決まった位置（アニメの動きを入れない）で並べ直す。
+--   Motor6D・Weld: 子 = 親 * C0 * C1:Inverse()。AnimationConstraint・RigidConstraint: 子 = 親 * A0 * A1:Inverse()。
+--   WeldConstraint: 動かす前の位置の関係をそのまま保つ。逆向きにたどるときは向きを入れかえる。
+local function resetPose(copy, root)
+	local orig = {}
+	local edges = {} -- part -> { {other, fn(fromCf) -> otherCf} }
+	local function add(a, b, ab, ba)
+		if not (a and b and a:IsA("BasePart") and b:IsA("BasePart")) then
+			return
+		end
+		edges[a] = edges[a] or {}
+		edges[b] = edges[b] or {}
+		table.insert(edges[a], { b, ab })
+		table.insert(edges[b], { a, ba })
+	end
+	for _, d in ipairs(copy:GetDescendants()) do
+		if d:IsA("BasePart") then
+			orig[d] = d.CFrame
+		end
+	end
+	for _, d in ipairs(copy:GetDescendants()) do
+		if d:IsA("JointInstance") then
+			local c0, c1 = d.C0, d.C1
+			add(d.Part0, d.Part1, function(cf)
+				return cf * c0 * c1:Inverse()
+			end, function(cf)
+				return cf * c1 * c0:Inverse()
+			end)
+		elseif d:IsA("AnimationConstraint") or d:IsA("RigidConstraint") then
+			local a0, a1 = d.Attachment0, d.Attachment1
+			if a0 and a1 then
+				local c0, c1 = a0.CFrame, a1.CFrame
+				add(a0.Parent, a1.Parent, function(cf)
+					return cf * c0 * c1:Inverse()
+				end, function(cf)
+					return cf * c1 * c0:Inverse()
+				end)
+			end
+		elseif d:IsA("WeldConstraint") then
+			local p0, p1 = d.Part0, d.Part1
+			if p0 and p1 and orig[p0] and orig[p1] then
+				local rel = orig[p0]:Inverse() * orig[p1]
+				add(p0, p1, function(cf)
+					return cf * rel
+				end, function(cf)
+					return cf * rel:Inverse()
+				end)
+			end
+		end
+	end
+	local seen = { [root] = true }
+	local queue = { root }
+	local head = 1
+	while head <= #queue do
+		local a = queue[head]
+		head += 1
+		for _, e in ipairs(edges[a] or {}) do
+			local b = e[1]
+			if not seen[b] then
+				seen[b] = true
+				b.CFrame = e[2](a.CFrame)
+				table.insert(queue, b)
+			end
+		end
+	end
+end
+
 -- 写しの全身が、窓のたて・よこの両方に入るきょりにカメラを置く（細い窓・たて向きの画面でも腕やグローブが切れない。Codex PR #241 P2）
 function placePreviewCam()
 	if not previewBox or not preview then
@@ -360,6 +428,9 @@ local function rebuildPreview()
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 	local root = copy:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		pcall(resetPose, copy, root) -- うまくいかなくても、写しはそのまま出す
+	end
 	local base = root and root.CFrame or copy:GetPivot()
 	-- 体の向きをそろえる（まっすぐ立った向き・原点）。写しの中だけで動かす
 	local flat = Vector3.new(base.LookVector.X, 0, base.LookVector.Z)
