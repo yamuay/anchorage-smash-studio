@@ -17,6 +17,7 @@ local Intl = require(script.Parent.Intl) -- P2-GOODPOINT-001: 日本語でない
 local player = Players.LocalPlayer
 local S = Config.SMASH
 local T = S.TEXT
+local TOP_CLEAR = 40 -- P2-GOODPOINT-001: 吹き出しの上のはしを、上の帯（SmashHud の時計・のこり）より下に
 
 local SmashResult = {}
 
@@ -80,6 +81,18 @@ local function show(data)
 			goodFrame.Visible = false
 		end
 	end
+	-- 低い横向きのスマホ（高さ 360px など）では、吹き出しが上の帯（時計・のこり。上から 8〜32px）にかかるので、板ごと下へずらす
+	local shift = 0
+	if goodFrame and goodFrame.Visible then
+		local h = UI.gui.AbsoluteSize.Y
+		local panelH = math.clamp(h * 0.62, 190, 280)
+		local bubbleTop = h * 0.5 - panelH / 2 - 8 - 48
+		local phone, wide = UI.phone()
+		local clear = (phone and not wide) and 72 or TOP_CLEAR -- せまい画面では、のこりの帯が時計の下（40〜68px）に来る
+		local room = h - (h * 0.5 + panelH / 2) - 4 -- 下にずらせる余り
+		shift = math.clamp(clear - bubbleTop, 0, math.max(0, room))
+	end
+	panel.Position = UDim2.new(0.5, 0, 0.5, shift)
 	panel.Visible = true
 	scale.Scale = 0.6
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
