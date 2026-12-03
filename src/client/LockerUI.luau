@@ -22,6 +22,7 @@ local TABS = {
 }
 
 local panel, list, tabButtons
+local camFrame -- 下で決める（ロッカーのカメラ）
 local currentGroup = "fight"
 local camConnection
 local modeConnection
@@ -115,19 +116,45 @@ local function refresh()
 	end
 end
 
+-- LOCKER-FIT-001（オーナー 2026-12-03「ロッカーのパネルを開くと大きすぎてプレイヤーが見えなくなりました。
+--   着せ替えが分かるように画面サイズに合わせてパネルの大きさを変更してください。」）:
+--   板の中身は 420 の幅で作り、UIScale で画面に合わせて大きさを変える（横幅の PANEL_FRACTION だけ。右によせる）。
+--   のこりの左側にプレイヤーが入るように、カメラを横にずらす（camFrame）。
+local BASE_W = 420 -- 中身を作った幅
+local PANEL_FRACTION = 0.36 -- 画面の横幅のうち、板に使う割合
+local PANEL_MIN_W, PANEL_MAX_W = 240, 560 -- 小さすぎて押せない・大きすぎて間のびしない
+local MARGIN = 12
+local panelScale
+local panelW = BASE_W -- いま画面に出ている板の幅（カメラのずらしに使う）
+
+local function fitPanel()
+	if not panel then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local w = math.clamp(math.floor(view.X * PANEL_FRACTION), PANEL_MIN_W, PANEL_MAX_W)
+	w = math.min(w, view.X - MARGIN * 2) -- とても細い画面では、はみ出さない
+	local k = w / BASE_W
+	panelScale.Scale = k
+	panelW = w
+	-- UIScale は Size を k 倍して見せるので、たては「画面の高さ − すきま」を k で割った値にする
+	panel.Size = UDim2.fromOffset(BASE_W, math.max(200, (view.Y - MARGIN * 2) / k))
+end
+
 local function build()
 	panel = UI.frame(
 		UI.gui,
-		UDim2.new(0, 420, 1, -24),
-		UDim2.new(1, -12, 0.5, 0),
+		UDim2.fromOffset(BASE_W, 400),
+		UDim2.new(1, -MARGIN, 0.5, 0),
 		UI.colors.panel,
 		{ anchor = Vector2.new(1, 0.5), radius = 16 }
 	)
 	panel.Visible = false
 	UI.stroke(panel, UI.colors.orange, 4)
-	local limit = Instance.new("UISizeConstraint") -- 小さい画面でも右側に収める
-	limit.MaxSize = Vector2.new(420, math.huge)
-	limit.Parent = panel
+	panelScale = Instance.new("UIScale")
+	panelScale.Parent = panel
+	UI.onLayout(fitPanel)
 
 	UI.label(panel, "ロッカールーム", UDim2.new(1, -20, 0, 36), UDim2.fromOffset(10, 6), { maxSize = 30 })
 
@@ -200,6 +227,25 @@ local function cleanup()
 	end
 end
 
+-- 前からプレイヤーを見るカメラ。板のない左側のまん中にプレイヤーが来るように、カメラを右へずらす。
+--   画面の横の位置 f（−1＝左はし・0＝まん中）にプレイヤーを出すには、カメラを tan(たての画角/2) × きょり × 横/たて × (−f) だけ右へ動かす。
+local CAM_DIST = 9
+function camFrame(camera, root)
+	local target = root.Position + Vector3.new(0, 0.6, 0)
+	local eye = root.Position + root.CFrame.LookVector * CAM_DIST + Vector3.new(0, 1.4, 0)
+	local look = CFrame.lookAt(eye, target)
+	local view = camera.ViewportSize
+	if view.X <= 0 or view.Y <= 0 then
+		return look
+	end
+	local freeCenter = (view.X - panelW - MARGIN) / 2 -- 板のない所のまん中（画面の左から）
+	local f = (freeCenter - view.X / 2) / (view.X / 2)
+	local tanHalf = math.tan(math.rad(camera.FieldOfView) / 2)
+	local shift = -f * tanHalf * (eye - target).Magnitude * (view.X / view.Y)
+	local offset = look.RightVector * shift
+	return CFrame.lookAt(eye + offset, target + offset)
+end
+
 function LockerUI.open()
 	if ClientState.mode ~= "lobby" then
 		return
@@ -222,8 +268,7 @@ function LockerUI.open()
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if root then
-			local eye = root.Position + root.CFrame.LookVector * 9 + Vector3.new(0, 1.4, 0)
-			camera.CFrame = CFrame.lookAt(eye, root.Position + Vector3.new(0, 0.6, 0))
+			camera.CFrame = camFrame(camera, root)
 		end
 	end)
 	modeConnection = ClientState.ModeChanged:Connect(function(mode)
