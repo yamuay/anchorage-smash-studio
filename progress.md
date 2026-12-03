@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-SPAR-001 街のスパー（街でコーチをよぶ）— Claude 2026-12-03
+
+> ブランチ `claude/town-spar-001`（`claude/p2-spar-001` の上に作った。#234 のマージのあとに main を入れる）。オーナー 2026-12-03「街並みに出ても相手してもらえるようにして」・同日 設計 版2 を承認。クラウドで作った。place の保存・公開はしていない。
+
+- **コード**: `TownSparService`（新・よぶ・着地・2 人だけの組・砂時計・水とコート・出直し・勝ち負け・帰る・空き 4）・`TownSparUI`（新・「コーチをよぶ」・強さの板・砂時計・結果の板）・`SmashCombatService`（`setTownPair` / `clearTownPair`・組の 2 人はおたがいにだけ当たる・ふっとびはスパーの数だけ）・`SparCoach`（`ready`・`hold`・home なしはその場で待つ）・`FukuokaTown.inWater`・Remote `TownSpar`・`Config.SPAR.TOWN`・当たりの組 `TownSparCoach` / `PlayerBodies`（コーチの体は人とぶつからない）。
+- **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（変えた 9 ファイル）・luau-analyze で Roblox の名前以外の未定義なし・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
+- **NOT RUN**: Studio Play・Local Server 2 人（ほかの子の技が当たらないこと）・スマホ・水の中の決め方（体の高さ）・コーチの着地と出直しの場所。
+- **人間が Play で見る 5 項目**: (1) 街でモンコンを着けると「コーチをよぶ」が出て、強さをえらんでよべる (2) コーチがとんできて「さあ、こい！」のあとに打ってくる (3) 3 回ふっとばすと「（地区）でスパー クリア！」、負けてもモンコンは着けたまま (4) 遠くへふっとばしたら、けむりで出直してくる (5) 2 人目の子が打ってもスパーの 2 人に当たらない。
+
 ## P2-SPAR-001 ジムのスパー（コーチが相手・3 段）— Claude 2026-12-03
 
 > ブランチ `claude/p2-spar-001`（main 137d885 から）。オーナー 2026-12-03 12:00 JST 設計 版2 をカードで承認「全部OK、1→2→3の順に作る」。クラウドで作った。place の保存・公開はしていない。

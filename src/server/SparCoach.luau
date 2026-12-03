@@ -66,18 +66,25 @@ end
 --   coach = 代役の表（CoachDummy）, level = "easy" | "normal" | "hard",
 --   target = function() -> Player?（打つ相手。いなければ home へもどる）,
 --   alive = function() -> boolean（false になったら止まる。スパーの番号・コーチが同じかを見る）,
---   home = Vector3（相手がいないときにもどる場所）,
+--   home = Vector3?（相手がいないときにもどる場所。nil ならその場で待つ＝街）,
 --   canFight = function(Player) -> boolean?（相手が打てる場所にいるか。省略は常に true）,
+--   ready = number?（はじめに打たない秒。省略は SP.READY）,
 -- }
--- 戻り値: { noteHit = function(gesture) }（相手がコーチに技を当てたときに呼ぶ。同じ技 2 回でガード）
+-- 戻り値: { noteHit = function(gesture), hold = function(seconds) }
+--   noteHit: 相手がコーチに技を当てたときに呼ぶ（同じ技 2 回でガード）。hold: この秒は打たない（街で出直したあと・TOWN-SPAR-001）
 function SparCoach.start(o)
 	local L = SP.LEVEL[o.level]
 	local self = {}
 	if not L then
 		self.noteHit = function() end
+		self.hold = function() end
 		return self
 	end
 	local lastGesture, guardUntil = nil, 0
+	local nextAt = os.clock() + (o.ready or SP.READY)
+	function self.hold(seconds)
+		nextAt = math.max(nextAt, os.clock() + seconds)
+	end
 	function self.noteHit(gesture)
 		if not L.guard or typeof(gesture) ~= "string" then
 			return
@@ -96,7 +103,6 @@ function SparCoach.start(o)
 	end
 
 	task.spawn(function()
-		local nextAt = os.clock() + SP.READY
 		while o.alive() do
 			task.wait(0.1)
 			if not o.alive() then
@@ -127,6 +133,8 @@ function SparCoach.start(o)
 			if not thrp or (o.canFight and not o.canFight(target)) then
 				if o.home and flat(root.Position - o.home).Magnitude > 2.5 then
 					humanoid:MoveTo(o.home)
+				elseif not o.home then
+					humanoid:MoveTo(root.Position) -- 街: その場で待つ
 				end
 				continue
 			end

@@ -173,8 +173,13 @@ end
 -- 街で着け外ししても、ジムのストック・受けたバンプ・リングアウト数（順位）は変わらない（Codex PR #35 P1）
 local streetStats = {} -- [player] = { gauge, stocks }
 
+-- TOWN-SPAR-001: 街のスパーの組（[子] = コーチ・[コーチ] = 子）。組の 2 人はおたがいにだけ当たる。コーチは街のモンコンと同じあつかい
+local townPair = {}
+local townLaunch = nil -- function(victim, power)（組の人が強くふっとばされたか数える。街のモンコンの数え方の代わり）
+local townHit = nil -- function(attacker, victim, gesture)（組の中で技が当たったとき）
+
 local function streetActive(player)
-	return street ~= nil and street.isActive(player)
+	return townPair[player] ~= nil or (street ~= nil and street.isActive(player))
 end
 
 -- いま使う成績: 街のモンコンなら街の成績、そうでなければジムの成績
@@ -211,6 +216,7 @@ end
 
 function SmashCombatService.forget(fighter)
 	stats[fighter], lastAttack[fighter], immuneUntil[fighter] = nil, nil, nil
+	streetStats[fighter] = nil -- TOWN-SPAR-001: 街のコーチの成績
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
 	comboBuf[fighter] = nil
 	charge[fighter], specialToken[fighter], specialRunning[fighter] = nil, nil, nil
@@ -377,11 +383,16 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
 	-- 凍結: KB * (1 + gauge/100)。ゲージは今回のダメージを足したあとの値（凍結仕様はヒット前後を書いていない。人間が決めたらここだけ直す）
 	-- GYM-105: 街のモンコンの人には街の倍率を使う（ジムのリングを図面の広さに戻しても、街は変わらない）
-	local scale = if street and street.isActive(victim) then C.KB_SCALE_TOWN else C.KB_SCALE
+	local scale = if streetActive(victim) then C.KB_SCALE_TOWN else C.KB_SCALE
 	local power = C.KB[technique] * scale * (1 + s.gauge / 100)
 	launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
 	-- TOWN-002: 街のモンコンの人は、強くふっとばされた回数を数える（リングアウトの代わり）
-	if street and street.isActive(victim) then
+	-- TOWN-SPAR-001: スパーの組の 2 人は、スパーの数だけを数える（街のモンコンの「3 回で外れる」には数えない）
+	if townPair[victim] ~= nil then
+		if townLaunch then
+			townLaunch(victim, power)
+		end
+	elseif street and street.isActive(victim) then
 		street.onLaunched(victim, power)
 	end
 
@@ -420,6 +431,9 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	local onAnyHit = SmashCombatService.onAnyHitHook
 	if onAnyHit then
 		onAnyHit(attacker, victim, gesture, special ~= nil)
+	end
+	if townHit and townPair[attacker] == victim then
+		townHit(attacker, victim, gesture) -- TOWN-SPAR-001: コーチのガード（同じ技 2 回）
 	end
 end
 
@@ -514,8 +528,19 @@ end
 
 -- 当たる相手の一覧。街のモンコンの人は街のモンコンの人どうしだけ（ジムの試合の人とは混ざらない）
 local function opponentsOf(attacker)
+	-- TOWN-SPAR-001: スパーの組の人は、相手 1 人だけ。ほかの街のモンコンの子は、組の 2 人に当てられない
+	local partner = townPair[attacker]
+	if partner then
+		return { partner }
+	end
 	if streetActive(attacker) then
-		return street.players()
+		local list = {}
+		for _, p in ipairs(street.players()) do
+			if townPair[p] == nil then
+				table.insert(list, p)
+			end
+		end
+		return list
 	end
 	return FightReadyService.readyPlayers()
 end
@@ -788,6 +813,42 @@ function SmashCombatService.clearStreetStats(player)
 	resetCharge(player) -- P2-JOB-001: 街のモンコンを外したら必殺ゲージも 0
 	endGuard(player) -- P2-GUARD-001
 	sendStats(player)
+end
+
+-- TOWN-SPAR-001: 街のスパーの組を作る・解く。コーチは本物の Player でない代役だけ
+function SmashCombatService.setTownPair(kid, coach)
+	if not isRealPlayer(kid) or isRealPlayer(coach) then
+		return
+	end
+	townPair[kid], townPair[coach] = coach, kid
+	streetStats[coach] = { gauge = 0, stocks = C.STOCKS }
+	lastHitBy[kid], lastHitBy[coach] = nil, nil
+	clearCombo(kid)
+end
+
+function SmashCombatService.clearTownPair(kid)
+	local coach = townPair[kid]
+	townPair[kid] = nil
+	if coach ~= nil and townPair[coach] == kid then
+		townPair[coach] = nil
+	end
+	if isRealPlayer(kid) then
+		lastHitBy[kid] = nil
+		endGuard(kid)
+	end
+end
+
+function SmashCombatService.townPartner(fighter)
+	return townPair[fighter]
+end
+
+function SmashCombatService.setTownHooks(onLaunch, onHit)
+	townLaunch, townHit = onLaunch, onHit
+end
+
+-- TOWN-SPAR-001: 街のラリーのコートの近くか（コーチと砂時計を止める）
+function SmashCombatService.inRallyArea(position)
+	return inRallyArea(position)
 end
 
 function SmashCombatService.setHooks(h)

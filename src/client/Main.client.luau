@@ -24,6 +24,7 @@ local DistrictCall = require(Client.DistrictCall)
 local DistrictMap = require(Client.DistrictMap) -- TOWN-008
 local JobUI = require(Client.JobUI) -- P2-JOB-001
 local TrainUI = require(Client.TrainUI) -- P2-TRAIN-001
+local TownSparUI = require(Client.TownSparUI) -- TOWN-SPAR-001
 local GuardFx = require(Client.GuardFx) -- P2-GUARD-001
 local CheerUI = require(Client.CheerUI) -- P2-CHEER-001
 local RallyUI = require(Client.RallyUI) -- P2-RALLY-001
@@ -77,6 +78,7 @@ DistrictCall.init() -- TOWN-004。街の地区のかけ声（字と地区ごと�
 DistrictMap.init() -- TOWN-008。広場の絵地図の明かりと、地区に入ったときの画面のふちの色
 JobUI.init() -- P2-JOB-001。ジョブをえらぶ画面（モンコンを外しているときだけ）
 TrainUI.init() -- P2-TRAIN-001。1 人でコーチと練習しているときの設定の板
+TownSparUI.init() -- TOWN-SPAR-001。街でコーチをよぶボタン・砂時計・結果の板（本人だけ）
 GuardFx.init() -- P2-GUARD-001。ガードしている子の体のふち（全員に見える）
 CheerUI.init() -- P2-CHEER-001。試合を見ている子の「おうえん」ボタンと、リングの上のきらきら
 RallyUI.init() -- P2-RALLY-001。百道の浜のラリーの回数（コートの近くの子だけ）
