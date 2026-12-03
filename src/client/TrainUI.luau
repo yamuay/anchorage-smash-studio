@@ -226,16 +226,26 @@ function TrainUI.init()
 		note.Visible = not phone or ringsOn -- スマホでは、円の説明は円を出しているときだけ（板を低くする）
 		if height < TR.SHORT_SCREEN then
 			local w, h, gap = (#buttons > 5) and 92 or ((#buttons > 3) and 104 or 118), 36, 6
+			-- P2-SPAR-001（Codex #234 P2）: 画面の横はばに入りきらないときは、ボタンを細くし、それでも入らなければ 2 段に折り返す
+			local avail = (camera and camera.ViewportSize.X or 800) - 20
+			local n = math.max(1, #buttons)
+			if w * n + gap * (n + 1) > avail then
+				w = math.max(76, math.floor((avail - gap * (n + 1)) / n))
+			end
+			local perRow = math.clamp(math.floor((avail - gap) / (w + gap)), 1, n)
+			local rows = math.ceil(n / perRow)
+			local cols = math.min(n, perRow)
 			panel.AnchorPoint = Vector2.new(0.5, 0)
 			panel.Position = UDim2.new(0.5, 0, 0, wide and 40 or 100)
-			panel.Size = UDim2.fromOffset(w * #buttons + gap * (#buttons + 1), h + (note.Visible and 30 or 8))
+			panel.Size = UDim2.fromOffset(w * cols + gap * (cols + 1), rows * (h + gap) - gap + (note.Visible and 30 or 8))
 			title.Visible = false -- 場所を取らないよう、題は出さない（ボタンの字で分かる）
 			for i, b in ipairs(buttons) do
+				local r, c = (i - 1) // perRow, (i - 1) % perRow
 				b.Size = UDim2.fromOffset(w, h)
-				b.Position = UDim2.fromOffset(gap + (i - 1) * (w + gap), 4)
+				b.Position = UDim2.fromOffset(gap + c * (w + gap), 4 + r * (h + gap))
 			end
 			note.Size = UDim2.new(1, -12, 0, 20)
-			note.Position = UDim2.fromOffset(6, h + 7)
+			note.Position = UDim2.fromOffset(6, rows * (h + gap) - gap + 7)
 		else
 			local rowH, gap = 40, 6
 			panel.AnchorPoint = Vector2.new(1, 0.5)
