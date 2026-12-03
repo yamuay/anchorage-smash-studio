@@ -102,6 +102,7 @@ local function place()
 	k = math.max(1, math.min(k, viewW * MAX_WIDTH_FRACTION / w))
 	if talkScale then
 		talkScale.Scale = k
+		UI.scaleText(frame, k) -- 文字も同じ割合で大きくする（しないと板だけ大きくなる。Studio の確認で分かった）
 	end
 	-- 左上のすきま（10・64）も同じ割合で広げる（やめるボタンの場所はスマホの大きさのまま。大きい画面では板が上の帯にかからないように少し下げる）
 	frame.Position = UDim2.new(0, math.floor(10 * k), 0, 64 + math.floor(8 * (k - 1)))
@@ -190,6 +191,7 @@ local function build()
 			st.Thickness = 1.5
 		end
 	end
+	place() -- 文字の部品がそろってから、もう一度大きさを決める（文字の上限も倍率に合わせる）
 end
 
 function LandmarkTalk.show(id)

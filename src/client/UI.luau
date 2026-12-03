@@ -48,6 +48,28 @@ function UI.onLayout(fn)
 	end
 end
 
+-- LOCKER-FIT-001: UIScale をかけた板の中の文字の上限・下限（UITextSizeConstraint）を k 倍する。
+--   UITextSizeConstraint は UIScale をかけたあとの画面の大きさで効くので、そのままだと板だけ大きくなり、文字は大きくならない。
+--   元の値は属性 BaseMaxText・BaseMinText に覚えておき、何回呼んでも「元の値 × k」になる。
+function UI.scaleText(root, k)
+	for _, c in ipairs(root:GetDescendants()) do
+		if c:IsA("UITextSizeConstraint") then
+			local baseMax = c:GetAttribute("BaseMaxText")
+			if baseMax == nil then
+				baseMax = c.MaxTextSize
+				c:SetAttribute("BaseMaxText", baseMax)
+			end
+			local baseMin = c:GetAttribute("BaseMinText")
+			if baseMin == nil then
+				baseMin = c.MinTextSize
+				c:SetAttribute("BaseMinText", baseMin)
+			end
+			c.MaxTextSize = math.clamp(math.floor(baseMax * k + 0.5), 1, 100)
+			c.MinTextSize = math.clamp(math.floor(baseMin * k + 0.5), 1, c.MaxTextSize)
+		end
+	end
+end
+
 function UI.round(inst, radius)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 12)

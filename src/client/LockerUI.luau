@@ -23,6 +23,9 @@ local TABS = {
 
 local panel, list, tabButtons
 local camFrame -- 下で決める（ロッカーのカメラ）
+local TOUCH_MIN = 44 -- 指で押しやすい高さ（画面のピクセル）
+local textK = 1 -- 文字の上限にかける倍率（refresh で作り直した色のボタンにもかける）
+local closeButton
 local currentGroup = "fight"
 local camConnection
 local modeConnection
@@ -114,6 +117,7 @@ local function refresh()
 			end
 		end
 	end
+	UI.scaleText(list, textK) -- 作り直したボタンの文字も、板の倍率に合わせる
 end
 
 -- LOCKER-FIT-001（オーナー 2026-12-03「ロッカーのパネルを開くと大きすぎてプレイヤーが見えなくなりました。
@@ -140,6 +144,20 @@ local function fitPanel()
 	panelW = w
 	-- UIScale は Size を k 倍して見せるので、たては「画面の高さ − すきま」を k で割った値にする
 	panel.Size = UDim2.fromOffset(BASE_W, math.max(200, (view.Y - MARGIN * 2) / k))
+	-- スマホで小さくしたときも「戦うそうび」「とじる」は指で押しやすい高さ（画面で 44 以上）にする
+	local tabH = math.max(46, math.ceil(TOUCH_MIN / k))
+	local closeH = math.max(52, math.ceil(TOUCH_MIN / k))
+	for _, b in pairs(tabButtons) do
+		b.Size = UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, tabH)
+	end
+	local listTop = 46 + tabH + 6
+	list.Position = UDim2.fromOffset(10, listTop)
+	list.Size = UDim2.new(1, -20, 1, -(listTop + closeH + 14))
+	closeButton.Size = UDim2.new(1, -20, 0, closeH)
+	closeButton.Position = UDim2.new(0, 10, 1, -(closeH + 6))
+	-- 大きい画面では文字も同じ割合で大きくする（UITextSizeConstraint は UIScale のあとで効くため）。小さい画面は今までどおり文字の大きさにまかせる
+	textK = math.max(1, k)
+	UI.scaleText(panel, textK)
 end
 
 local function build()
@@ -154,7 +172,6 @@ local function build()
 	UI.stroke(panel, UI.colors.orange, 4)
 	panelScale = Instance.new("UIScale")
 	panelScale.Parent = panel
-	UI.onLayout(fitPanel)
 
 	UI.label(panel, "ロッカールーム", UDim2.new(1, -20, 0, 36), UDim2.fromOffset(10, 6), { maxSize = 30 })
 
@@ -188,7 +205,7 @@ local function build()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 
-	UI.button(
+	closeButton = UI.button(
 		panel,
 		"とじる",
 		UDim2.new(1, -20, 0, 52),
@@ -201,6 +218,7 @@ local function build()
 	)
 
 	ClientState.ProfileChanged:Connect(refresh)
+	UI.onLayout(fitPanel) -- 部品がそろってから大きさを決める（画面の大きさが変わるたびにも）
 end
 
 -- 画面とカメラを片づける。モードが locker でなくなったとき（閉じた・別の体験が始まった）に必ず通る
