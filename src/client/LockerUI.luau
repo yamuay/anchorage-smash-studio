@@ -227,6 +227,18 @@ local function cleanup()
 		modeConnection = nil
 	end
 	stopPreview()
+	-- ロッカーは世界のカメラを動かさないが、写真の台（PhotoSpot）で開いて台から離れたときは、写真のカメラ（Scriptable）が残る。
+	-- PhotoSpot はロッカーへ移るときカメラを返さないので、閉じるときにふつうのカメラへ戻す（Codex PR #241 P2）
+	do
+		local camera = Workspace.CurrentCamera
+		if camera and camera.CameraType == Enum.CameraType.Scriptable then
+			camera.CameraType = Enum.CameraType.Custom
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if hum then
+				camera.CameraSubject = hum
+			end
+		end
+	end
 	if panel then
 		panel.Visible = false
 	end
@@ -242,6 +254,8 @@ local PREVIEW_FOV = 40
 local PREVIEW_TOP = 54 -- 上のまん中のお知らせの帯（y 12〜46）にかぶらない
 local PREVIEW_YAW = 20 -- 少しななめから見せる（度）
 local preview, previewWorld, previewCam
+local previewBox -- 写しの大きさ（center・size）
+local placePreviewCam -- 下で決める
 local previewConns = {}
 local rebuildToken = 0
 
@@ -291,6 +305,25 @@ local function fitPreview()
 	preview.Position = UDim2.fromOffset(MARGIN, PREVIEW_TOP)
 	preview.Size = UDim2.fromOffset(w, math.max(120, bottomY - PREVIEW_TOP))
 	previewCam.FieldOfView = PREVIEW_FOV
+	placePreviewCam() -- 窓の形が変わったら、きょりも決め直す
+end
+
+-- 写しの全身が、窓のたて・よこの両方に入るきょりにカメラを置く（細い窓・たて向きの画面でも腕やグローブが切れない。Codex PR #241 P2）
+function placePreviewCam()
+	if not previewBox or not preview then
+		return
+	end
+	local center, size = previewBox.center, previewBox.size
+	local sz = preview.Size -- fitPreview がピクセルで決めた大きさ（AbsoluteSize は次のフレームまで古いことがある）
+	local aspect = (sz.Y.Offset > 0 and sz.X.Offset > 0) and (sz.X.Offset / sz.Y.Offset) or 1
+	local tanV = math.tan(math.rad(PREVIEW_FOV / 2))
+	local tanH = tanV * aspect
+	local halfV = size.Y / 2 + 0.5 -- +0.5 で大きく見せる（+0.35 だと頭が上に近すぎた）
+	local halfW = math.max(size.X, size.Z) / 2 + 0.5 -- ななめから見るので、はばとおくゆきの大きいほう
+	local dist = math.max(halfV / tanV, halfW / tanH)
+	-- 写しは原点で -Z の向きを見ている。カメラはその前（-Z の側）から少しななめに置く
+	local dir = CFrame.Angles(0, math.rad(PREVIEW_YAW), 0) * Vector3.new(0, 0, -1)
+	previewCam.CFrame = CFrame.lookAt(center + dir * dist + Vector3.new(0, 0.6, 0), center)
 end
 
 -- 自分のキャラの写しを作って、正面（少しななめ）から全身が入るようにカメラを置く
@@ -337,12 +370,8 @@ local function rebuildPreview()
 	copy:PivotTo(upright:Inverse() * copy:GetPivot())
 	copy.Parent = previewWorld
 	local boxCf, size = copy:GetBoundingBox()
-	local center = boxCf.Position
-	local half = math.max(size.Y / 2, size.X * 0.6) + 0.5 -- +0.5 で大きく見せる（+0.35 だと頭が上に近すぎた）
-	local dist = half / math.tan(math.rad(PREVIEW_FOV / 2))
-	-- 写しは原点で -Z の向きを見ている。カメラはその前（-Z の側）から少しななめに置く
-	local dir = CFrame.Angles(0, math.rad(PREVIEW_YAW), 0) * Vector3.new(0, 0, -1)
-	previewCam.CFrame = CFrame.lookAt(center + dir * dist + Vector3.new(0, 0.6, 0), center)
+	previewBox = { center = boxCf.Position, size = size }
+	placePreviewCam()
 end
 
 -- 着せ替えのあとは、サーバーが体に部品を足す・外すので、少し待ってまとめて作り直す
@@ -379,6 +408,7 @@ function stopPreview()
 	if preview then
 		preview.Visible = false
 		previewWorld:ClearAllChildren()
+		previewBox = nil
 	end
 end
 
