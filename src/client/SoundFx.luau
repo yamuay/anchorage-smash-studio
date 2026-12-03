@@ -183,6 +183,22 @@ function SoundFx.setMusic(name)
 	applyMusic()
 end
 
+-- P2-LAST30-001: BGM の速さ（1.0 がふつう）。観戦席ではジムの曲が流れているので、どちらの曲にも同じ速さをかける
+function SoundFx.setMusicSpeed(speed)
+	if typeof(speed) ~= "number" then
+		return
+	end
+	for _, sound in pairs(music) do
+		sound.PlaybackSpeed = math.clamp(speed, 0.5, 2)
+	end
+end
+
+-- P2-LAST30-001: その画面の音が入っているか（番号が空なら false）
+function SoundFx.has(name)
+	local pool = pools[name]
+	return pool ~= nil and #pool > 0
+end
+
 function SoundFx.isEnabled()
 	return enabled
 end

@@ -117,10 +117,38 @@ function SmashMatchService.coachCharacter()
 	return type(coach) == "table" and coach.Character or nil
 end
 
+-- P2-LAST30-001: 試合に出ていて観戦席に行っていない子が 2 人以上いて、全員のストックが 1 か（ジムの 2 人以上の試合だけ）。
+-- 一度なったら、その試合のあいだは true のまま（クライアントは試合の番号ごとに 1 回だけ字を出す）
+local lastStandRound = nil
+local function lastStand()
+	if not (Config.SMASH.LAST30 and Config.SMASH.LAST30.ENABLED) or phase ~= "running" or practiceMode then
+		return false
+	end
+	if lastStandRound == runToken then
+		return true
+	end
+	local alive = 0
+	for player in pairs(participants) do
+		if not CoachDummy.isCoach(player) and not eliminated[player.UserId] then
+			if SmashCombatService.stats(player).stocks ~= 1 then
+				return false
+			end
+			alive += 1
+		end
+	end
+	if alive >= 2 then
+		lastStandRound = runToken
+		return true
+	end
+	return false
+end
+
 -- SmashState に足す項目
 local function provide()
 	return {
 		phase = phase,
+		round = runToken, -- P2-LAST30-001: 試合の番号（クライアントが 1 試合に 1 回だけ出すため）
+		lastStand = lastStand(), -- P2-LAST30-001: 「さいごの勝負！」
 		endsAt = endsAt,
 		duration = M.DURATION,
 		fighters = count(participants),
