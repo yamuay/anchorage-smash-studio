@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
@@ -50,7 +51,13 @@ local function involved()
 		return false
 	end
 	local inMatch = typeof(state.participants) == "table" and state.participants[myKey()] == true
-	return inMatch and ClientState.mode == "lobby"
+	if not (inMatch and ClientState.mode == "lobby") then
+		return false
+	end
+	-- 試合の途中で街へ出た子には出さない（参加者の一覧には試合の終わりまで残るため、いる場所で見る）
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+	return not (hrp and Arena.inTown(hrp.Position))
 end
 
 local function spectating()

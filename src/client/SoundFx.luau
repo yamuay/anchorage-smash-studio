@@ -183,10 +183,12 @@ function SoundFx.setMusic(name)
 	applyMusic()
 end
 
--- P2-LAST30-001: 試合の BGM の速さ（1.0 がふつう）。音量の入れかえとは別に、その曲だけ速さを変える
+-- P2-LAST30-001: BGM の速さ（1.0 がふつう）。観戦席ではジムの曲が流れているので、どちらの曲にも同じ速さをかける
 function SoundFx.setMusicSpeed(speed)
-	local sound = music.bgm_match
-	if sound and typeof(speed) == "number" then
+	if typeof(speed) ~= "number" then
+		return
+	end
+	for _, sound in pairs(music) do
 		sound.PlaybackSpeed = math.clamp(speed, 0.5, 2)
 	end
 end
