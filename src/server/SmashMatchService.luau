@@ -127,11 +127,19 @@ end
 -- 一度なったら、その試合のあいだは true のまま（クライアントは試合の番号ごとに 1 回だけ字を出す）
 local lastStandRound = nil
 local function lastStand()
-	if not (Config.SMASH.LAST30 and Config.SMASH.LAST30.ENABLED) or phase ~= "running" or practiceMode then
+	if not (Config.SMASH.LAST30 and Config.SMASH.LAST30.ENABLED) or phase ~= "running" then
 		return false
 	end
 	if lastStandRound == runToken then
 		return true
+	end
+	-- P2-SPAR-001: スパーは、子とコーチのどちらも のこり 1 のとき（ふつうの 1 人の練習には出さない）
+	if practiceMode then
+		if spar and spar.token == runToken and spar.coachStocks == 1 and SmashCombatService.stats(spar.player).stocks == 1 then
+			lastStandRound = runToken
+			return true
+		end
+		return false
 	end
 	local alive = 0
 	for player in pairs(participants) do

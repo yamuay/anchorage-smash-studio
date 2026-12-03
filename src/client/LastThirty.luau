@@ -47,7 +47,8 @@ end
 
 -- この子に出すか（ジムの 2 人以上の試合に出ている・観戦席をふくむ）
 local function involved()
-	if state == nil or state.phase ~= "running" or state.practice == true then
+	-- P2-SPAR-001: 1 人の練習には出さないが、スパーには出す
+	if state == nil or state.phase ~= "running" or (state.practice == true and state.spar ~= true) then
 		return false
 	end
 	local inMatch = typeof(state.participants) == "table" and state.participants[myKey()] == true
