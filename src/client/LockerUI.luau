@@ -3,6 +3,7 @@
 -- GEAR-REAL-001: グローブ・トランクス・パープラチアットに「もよう」の行を足し、色も増やした（ボタンは折り返して並べる）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -238,6 +239,7 @@ end
 --   どこで開いても同じに見える。着せ替えたら写しを作り直す。下のほう（スティックの所）はあける。
 local PREVIEW_BOTTOM = 0.2 -- 画面の下のこの割合はあける（左下のスティックにかぶらない）
 local PREVIEW_FOV = 40
+local PREVIEW_TOP = 54 -- 上のまん中のお知らせの帯（y 12〜46）にかぶらない
 local PREVIEW_YAW = 20 -- 少しななめから見せる（度）
 local preview, previewWorld, previewCam
 local previewConns = {}
@@ -253,8 +255,9 @@ end
 local function buildPreviewFrame()
 	preview = Instance.new("ViewportFrame")
 	preview.Name = "LockerPreview"
-	preview.BackgroundColor3 = Color3.fromRGB(40, 48, 70)
-	preview.BackgroundTransparency = 0.15
+	-- 明るい不透明の背景（うしろの景色や本物のキャラが透けない・紺の服と見分けやすい。Studio でためして一番見やすかった）
+	preview.BackgroundColor3 = Color3.fromRGB(226, 232, 246)
+	preview.BackgroundTransparency = 0
 	preview.BorderSizePixel = 0
 	preview.Ambient = Color3.fromRGB(170, 170, 180)
 	preview.LightColor = Color3.fromRGB(255, 250, 240)
@@ -263,6 +266,10 @@ local function buildPreviewFrame()
 	preview.ZIndex = 0
 	preview.Parent = UI.gui
 	UI.round(preview, 16)
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 200, 225))
+	grad.Parent = preview
 	previewWorld = Instance.new("WorldModel")
 	previewWorld.Parent = preview
 	previewCam = Instance.new("Camera")
@@ -278,8 +285,11 @@ local function fitPreview()
 	local camera = Workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
 	local w = math.max(120, view.X - panelW - MARGIN * 3)
-	preview.Position = UDim2.fromOffset(MARGIN, MARGIN)
-	preview.Size = UDim2.fromOffset(w, math.max(120, view.Y * (1 - PREVIEW_BOTTOM) - MARGIN))
+	-- 下: タッチの画面だけ、左下のスティックの所をあける。上: お知らせの帯（y 12〜46）の下から始める
+	local bottom = UserInputService.TouchEnabled and PREVIEW_BOTTOM or 0
+	local bottomY = view.Y * (1 - bottom) - MARGIN
+	preview.Position = UDim2.fromOffset(MARGIN, PREVIEW_TOP)
+	preview.Size = UDim2.fromOffset(w, math.max(120, bottomY - PREVIEW_TOP))
 	previewCam.FieldOfView = PREVIEW_FOV
 end
 
@@ -328,7 +338,7 @@ local function rebuildPreview()
 	copy.Parent = previewWorld
 	local boxCf, size = copy:GetBoundingBox()
 	local center = boxCf.Position
-	local half = math.max(size.Y / 2, size.X * 0.6) + 0.8
+	local half = math.max(size.Y / 2, size.X * 0.6) + 0.5 -- +0.5 で大きく見せる（+0.35 だと頭が上に近すぎた）
 	local dist = half / math.tan(math.rad(PREVIEW_FOV / 2))
 	-- 写しは原点で -Z の向きを見ている。カメラはその前（-Z の側）から少しななめに置く
 	local dir = CFrame.Angles(0, math.rad(PREVIEW_YAW), 0) * Vector3.new(0, 0, -1)
