@@ -247,21 +247,102 @@ end
 
 -- 前からプレイヤーを見るカメラ。板のない左側のまん中にプレイヤーが来るように、カメラを右へずらす。
 --   画面の横の位置 f（−1＝左はし・0＝まん中）にプレイヤーを出すには、カメラを tan(たての画角/2) × きょり × 横/たて × (−f) だけ右へ動かす。
+-- LOCKER-FIT-002（オーナー 2026-12-03「まだスマホでロッカーのパネルを開くとプレイヤーが見えなくなります」）:
+--   ジムは図面どおりの 1 倍なので、前 9 スタッドにカメラを置くと、かべ・ロッカー・リングのロープの向こうに入ることがある。
+--   開いたときに、プレイヤーのまわりの向き（正面・ななめ・横・うしろ）から、さえぎる物がいちばん遠い向きをえらび、
+--   毎フレーム、カメラとプレイヤー（とずらした先）の間に物があれば、その手前までカメラを寄せる。
 local CAM_DIST = 9
+local CAM_MIN_DIST = 4.5
+local CAM_HEIGHT = 1.4
+local CAM_ANGLES = { 0, 35, -35, 70, -70, 110, -110, 180 } -- 正面からの向き（度）。前のほうを先に見る
+local camAngle = 0
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = false
+
+-- from から to へ、見える物（ほぼ透明でない物）に当たるまでのきょり。当たらなければ nil
+local function blockedAt(from, to)
+	local dir = to - from
+	local len = dir.Magnitude
+	if len < 0.01 then
+		return nil
+	end
+	local unit = dir / len
+	local ignore = { player.Character }
+	local start = from
+	local walked = 0
+	for _ = 1, 6 do
+		rayParams.FilterDescendantsInstances = ignore
+		local hit = Workspace:Raycast(start, unit * (len - walked), rayParams)
+		if not hit then
+			return nil
+		end
+		local part = hit.Instance
+		if part:IsA("BasePart") and part.Transparency < 0.8 then
+			return walked + (hit.Position - start).Magnitude
+		end
+		table.insert(ignore, part) -- すきとおった物（ガラスの当たりなど）はとばして、その先を見る
+		walked += (hit.Position - start).Magnitude
+		start = hit.Position
+	end
+	return nil
+end
+
+local function eyeDir(root, angle)
+	local look = root.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.01 then
+		flat = Vector3.new(0, 0, -1)
+	end
+	return (CFrame.Angles(0, math.rad(angle), 0) * flat.Unit).Unit
+end
+
+-- 開いたときに 1 回: さえぎる物がいちばん遠い向きをえらぶ（全部 9 スタッドあいていれば正面）
+local function pickAngle(root)
+	local target = root.Position + Vector3.new(0, 0.6, 0)
+	local best, bestDist = 0, -1
+	for _, a in ipairs(CAM_ANGLES) do
+		local eye = root.Position + eyeDir(root, a) * CAM_DIST + Vector3.new(0, CAM_HEIGHT, 0)
+		local d = blockedAt(target, eye) or CAM_DIST
+		if d >= CAM_DIST - 0.01 then
+			return a
+		end
+		if d > bestDist then
+			best, bestDist = a, d
+		end
+	end
+	return best
+end
+
 function camFrame(camera, root)
 	local target = root.Position + Vector3.new(0, 0.6, 0)
-	local eye = root.Position + root.CFrame.LookVector * CAM_DIST + Vector3.new(0, 1.4, 0)
-	local look = CFrame.lookAt(eye, target)
-	local view = camera.ViewportSize
-	if view.X <= 0 or view.Y <= 0 then
-		return look
+	local dir = eyeDir(root, camAngle)
+	local dist = CAM_DIST
+	local function build(d)
+		local eye = root.Position + dir * d + Vector3.new(0, CAM_HEIGHT * d / CAM_DIST, 0)
+		local look = CFrame.lookAt(eye, target)
+		local view = camera.ViewportSize
+		if view.X <= 0 or view.Y <= 0 then
+			return look, eye, target
+		end
+		local freeCenter = (view.X - panelW - MARGIN) / 2 -- 板のない所のまん中（画面の左から）
+		local f = (freeCenter - view.X / 2) / (view.X / 2)
+		local tanHalf = math.tan(math.rad(camera.FieldOfView) / 2)
+		local shift = -f * tanHalf * (eye - target).Magnitude * (view.X / view.Y)
+		local offset = look.RightVector * shift
+		return CFrame.lookAt(eye + offset, target + offset), eye + offset, target + offset
 	end
-	local freeCenter = (view.X - panelW - MARGIN) / 2 -- 板のない所のまん中（画面の左から）
-	local f = (freeCenter - view.X / 2) / (view.X / 2)
-	local tanHalf = math.tan(math.rad(camera.FieldOfView) / 2)
-	local shift = -f * tanHalf * (eye - target).Magnitude * (view.X / view.Y)
-	local offset = look.RightVector * shift
-	return CFrame.lookAt(eye + offset, target + offset)
+	local cf, eye, aim = build(dist)
+	-- プレイヤーからカメラまで、と、ずらした先からカメラまでの両方を見て、物があれば手前へ寄せる
+	local hit = blockedAt(target, eye)
+	local hit2 = blockedAt(aim, eye)
+	local near = math.min(hit or math.huge, hit2 or math.huge)
+	if near < math.huge then
+		dist = math.max(CAM_MIN_DIST, dist * math.max(0, near - 0.6) / (eye - target).Magnitude)
+		cf = build(dist)
+	end
+	return cf
 end
 
 function LockerUI.open()
@@ -282,6 +363,11 @@ function LockerUI.open()
 
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
+	do
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		camAngle = root and pickAngle(root) or 0
+	end
 	camConnection = RunService.RenderStepped:Connect(function()
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
