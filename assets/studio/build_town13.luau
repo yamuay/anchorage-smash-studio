@@ -100,13 +100,13 @@ local MODULES = {
 	t13j_tocho_hondo = { model = 138847366624264, set = "hakata", mesh = "t13j_tocho_hondo", min = Vector3.new(-7, -7.05, 0), max = Vector3.new(7, 5.6, 8.5) },
 	t13j_tocho_sanmon = { model = 92489735199866, set = "hakata", mesh = "t13j_tocho_sanmon", min = Vector3.new(-4.25, -1.85, 0), max = Vector3.new(4.25, 1.85, 5.2) },
 	t13j_crown = { model = 95469313732195, bare = true, mesh = "t13j_crown", min = Vector3.new(-0.901, -0.975, -0.8), max = Vector3.new(1, 0.975, 0.8) },
-	-- 糸島と宗像の名所（TOWN-037・PR #208・assets/blender/town13_coast_kit.py）。t13c_shiraito_Water は画像なし（色と透明は Town13Coast が付ける）
-	t13c_futami = { model = 119091964488215, set = "dazaifu", mesh = "t13c_futami", min = Vector3.new(-5.075, -19.244, -2.2), max = Vector3.new(4.753, 0.304, 6.2) },
-	t13c_keya = { model = 122244237399500, set = "dazaifu", mesh = "t13c_keya", min = Vector3.new(-13.47, -9.7, -2.2), max = Vector3.new(13.47, 19.997, 14.0) },
-	t13c_shiraito = { model = 121035132488823, set = "dazaifu", mesh = "t13c_shiraito", min = Vector3.new(-18.366, -18.0, -0.1), max = Vector3.new(10.0, 18.0, 16.2) },
-	t13c_shiraito_Water = { model = 103512424626426, bare = true, mesh = "t13c_shiraito_Water", min = Vector3.new(-9.2, -2.8, 0.06), max = Vector3.new(-5.2, 2.8, 10.08) },
-	t13c_miyajidake = { model = 96141557517745, set = "dazaifu", mesh = "t13c_miyajidake", min = Vector3.new(-16.0, 2.0, 0.0), max = Vector3.new(16.0, 92.0, 12.0) },
-	t13c_munakata = { model = 130000449461249, set = "dazaifu", mesh = "t13c_munakata", min = Vector3.new(-16.3, 0.5, -0.25), max = Vector3.new(16.3, 66.0, 6.5) },
+	-- 糸島と宗像の名所（TOWN-037・PR #208、角ばらない形に作り直した v2 は PR #242・assets/blender/town13_coast_kit.py）。v1 の番号は manifest の notes に残す。t13c_shiraito_Water は画像なし（色と透明は Town13Coast が付ける）
+	t13c_futami = { model = 129455504243598, set = "dazaifu", mesh = "t13c_futami", min = Vector3.new(-6.31, -19.542, -2.2), max = Vector3.new(6.08, 0.304, 6.95) },
+	t13c_keya = { model = 136108582118148, set = "dazaifu", mesh = "t13c_keya", min = Vector3.new(-13.788, -11.513, -2.2), max = Vector3.new(13.788, 20.092, 16.712) },
+	t13c_shiraito = { model = 89376829445134, set = "dazaifu", mesh = "t13c_shiraito", min = Vector3.new(-21.148, -18.0, -0.1), max = Vector3.new(10.0, 18.0, 16.0) },
+	t13c_shiraito_Water = { model = 138669204730580, bare = true, mesh = "t13c_shiraito_Water", min = Vector3.new(-8.989, -2.1, 0.06), max = Vector3.new(-5.331, 2.566, 10.17) },
+	t13c_miyajidake = { model = 78795028638149, set = "dazaifu", mesh = "t13c_miyajidake", min = Vector3.new(-17.0, 2.0, -0.2), max = Vector3.new(17.0, 93.0, 12.4) },
+	t13c_munakata = { model = 132837942514779, set = "dazaifu", mesh = "t13c_munakata", min = Vector3.new(-17.164, 0.5, -0.25), max = Vector3.new(16.885, 66.0, 6.5) },
 	t13h_kakiyama_Paint = { model = 79226254474604, bare = true, mesh = "t13h_kakiyama_Paint", min = Vector3.new(-0.6, -0.33, 1.55), max = Vector3.new(0.6, 0.43, 1.85) },
 	-- 軽い玉（TOWN-028・PR #199・80 三角形）。走る舁き山の頭などとクリスマスの Tree_Bulb が、あれば Ball の Part の代わりに使う。色と大きさはコードが付ける
 	t13_ball = { model = 71870668332004, bare = true, mesh = "t13_ball", min = Vector3.new(-0.5, -0.5, -0.5), max = Vector3.new(0.5, 0.5, 0.5) },
