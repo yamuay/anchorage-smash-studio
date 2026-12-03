@@ -8,9 +8,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
 
 local UI = require(script.Parent.UI)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
+local Intl = require(script.Parent.Intl) -- P2-GOODPOINT-001: 日本語でない人には短い英語も
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -19,6 +21,7 @@ local T = S.TEXT
 local SmashResult = {}
 
 local panel, rankLabel, ringoutLabel, recordLabel, scale
+local goodFrame, goodLabel -- P2-GOODPOINT-001: 結果の板の上の、コーチの「よかった1つ」
 local state = nil
 local showToken = 0
 local pressedAgain = false -- 「もう一度」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
@@ -66,6 +69,17 @@ local function show(data)
 			recordLabel.Text = ""
 		end
 	end
+	-- P2-GOODPOINT-001: コーチの「よかった1つ」（サーバーが選んだ id だけ・文は表から。知らない id は出さない）
+	local good = typeof(data.goodPoint) == "string" and GoodPointBook.BY_ID[data.goodPoint] or nil
+	if goodFrame then
+		if good then
+			local en = Intl.on() and good.en or nil
+			goodLabel.Text = en and (good.text .. "\n" .. en) or good.text
+			goodFrame.Visible = true
+		else
+			goodFrame.Visible = false
+		end
+	end
 	panel.Visible = true
 	scale.Scale = 0.6
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -106,6 +120,33 @@ function SmashResult.init()
 		Remotes.Rematch:FireServer(roundId, "leave") -- さんぽ: 外す（着けていなくても「待たなくていい」と伝える）
 		hide()
 	end, { maxSize = 24 })
+
+	-- P2-GOODPOINT-001: 結果の板のすぐ上に、コーチの顔と 1 行の吹き出し（板といっしょに出て、板を閉じるまで残る・押せない）
+	if Config.GOODPOINT and Config.GOODPOINT.ENABLED then
+		goodFrame = UI.frame(panel, UDim2.new(1, 0, 0, 48), UDim2.new(0, 0, 0, -8), Color3.fromRGB(255, 250, 235), { anchor = Vector2.new(0, 1), radius = 14, transparency = 0.02 })
+		goodFrame.Name = "GoodPoint"
+		goodFrame.Active = false
+		goodFrame.Visible = false
+		UI.stroke(goodFrame, UI.colors.gold, 2)
+		local faceW = 8
+		local look = Config.COACH_LOOK
+		if look and look.ENABLED == true and look.PORTRAIT then
+			local face = Instance.new("ImageLabel")
+			face.Name = "CoachFace"
+			face.BackgroundColor3 = Color3.fromRGB(255, 236, 190)
+			face.BorderSizePixel = 0
+			face.Image = "rbxassetid://" .. tostring(look.PORTRAIT)
+			face.ScaleType = Enum.ScaleType.Fit
+			face.Size = UDim2.fromOffset(36, 36)
+			face.Position = UDim2.new(0, 6, 0.5, 0)
+			face.AnchorPoint = Vector2.new(0, 0.5)
+			face.Parent = goodFrame
+			UI.round(face, 8)
+			faceW = 48
+		end
+		goodLabel = UI.label(goodFrame, "", UDim2.new(1, -faceW - 8, 1, -6), UDim2.fromOffset(faceW, 3), { color = UI.colors.ink, maxSize = 20 })
+		goodLabel.TextXAlignment = Enum.TextXAlignment.Left
+	end
 
 	Remotes.SmashState.OnClientEvent:Connect(function(newState)
 		if typeof(newState) == "table" then
