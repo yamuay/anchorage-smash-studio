@@ -2,7 +2,8 @@
 -- クライアントだけ。新しい通信・保存なし。
 --   ランドマークのコーチの話の板（TOWN-010・LandmarkTalk）に、表 Config.ZUKAN.IDS の名所だけ「パシャ」ボタンを出す。
 --   押すと板が白く光って「ずかんに 1 まい！」。その回の遊びのあいだだけ覚える（出たら消える・数・順位・ごほうびなし）。
---   1 まい以上あると、右上の置き場（スマホは「メニュー」の中）に「ずかん」。開くと名所のカードがならぶ（まだの所は「？」の影）。
+--   ずかんの名所の話を 1 回でも見たら、右上の置き場（スマホは「メニュー」の中）に「ずかん」。開くと名所のカードがならぶ（まだの所は「？」の影）。
+--   話を見たのに「パシャ」を押さなかった名所は、ずかんの中のカードの「パシャ」で取れる（話の板が時間で閉じても取りのがさない。Codex PR #247 P2）。
 --   カードを押すと裏返って、名所の話（LandmarkBook の story・日本語でない人には短い英語）。表は名前だけ。
 -- 開けるのは、ふつうの画面（ロッカーではない）で、モンコン（ジム・街）を着けていないときだけ。着けた・試合が始まった・ロッカーを開いたら閉じる。
 -- 名所の話の板とは同時に開かない（ずかんを開くと話の板は閉じる）。行事の時期の別カード・取りのがし・期限は作らない。
@@ -27,6 +28,8 @@ local player = Players.LocalPlayer
 local Zukan = {}
 
 local taken = {} -- [id] = true（この回の遊びのあいだだけ）
+local seen = {} -- [id] = true（話を見た名所。この回の遊びのあいだだけ）
+local seenCount = 0
 local count = 0
 local openButton = nil
 local panel, grid, back, backTitle, backBody, backEn, toast
@@ -52,7 +55,7 @@ end
 
 local function refreshButton()
 	if openButton then
-		SideMenu.setWanted(openButton, count > 0 and ClientState.mode == "lobby" and not fighting())
+		SideMenu.setWanted(openButton, (count > 0 or seenCount > 0) and ClientState.mode == "lobby" and not fighting())
 	end
 end
 
@@ -84,6 +87,17 @@ local function showToast()
 		end
 	end)
 end
+
+-- 名所の話の板が出た（LandmarkTalk から）。ずかんの名所なら覚えて、「ずかん」ボタンを出す
+function Zukan.seen(id)
+	if enabled() and typeof(id) == "string" and listed(id) and not seen[id] then
+		seen[id] = true
+		seenCount += 1
+		refreshButton()
+	end
+end
+
+local fillGrid -- 下で決める
 
 -- 「パシャ」: 取って、板（flashTarget）を白く光らせる
 function Zukan.take(id, flashTarget)
@@ -180,7 +194,7 @@ local function build()
 	backEn.ZIndex = 41
 end
 
-local function fillGrid()
+function fillGrid()
 	for _, child in ipairs(grid:GetChildren()) do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -190,9 +204,16 @@ local function fillGrid()
 		local card = LandmarkBook.get(id)
 		if card then
 			local have = taken[id] == true
-			local cell = UI.button(grid, have and card.name or "？", UDim2.fromOffset(92, 72), UDim2.new(), have and UI.colors.orange or Color3.fromRGB(150, 150, 160), function()
+			local canTake = not have and seen[id] == true -- 話は見たが、まだ「パシャ」していない
+			local text = have and card.name or (canTake and (card.name .. "\n" .. T.pasha) or "？")
+			local color = have and UI.colors.orange or (canTake and Color3.fromRGB(200, 120, 20) or Color3.fromRGB(150, 150, 160))
+			local cell
+			cell = UI.button(grid, text, UDim2.fromOffset(92, 72), UDim2.new(), color, function()
 				if taken[id] then
 					showBack(card)
+				elseif seen[id] then
+					Zukan.take(id, panel)
+					fillGrid()
 				end
 			end, { maxSize = 16, radius = 10 })
 			cell.LayoutOrder = i

@@ -225,6 +225,7 @@ function LandmarkTalk.show(id)
 	end
 	LoreLine.hide() -- 出ているコーチのひとことは閉じる（同じ所に重ならないように）
 	Zukan.close() -- P2-ZUKAN-001: ずかんとは同時に開かない
+	Zukan.seen(id) -- P2-ZUKAN-001: 話を見た名所は、あとからずかんの中で取れる
 	current = card
 	page = 1
 	ClientState.landmarkOpen = true
