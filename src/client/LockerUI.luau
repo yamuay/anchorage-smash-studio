@@ -3,7 +3,6 @@
 -- GEAR-REAL-001: グローブ・トランクス・パープラチアットに「もよう」の行を足し、色も増やした（ボタンは折り返して並べる）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,12 +21,10 @@ local TABS = {
 }
 
 local panel, list, tabButtons
-local camFrame -- 下で決める（ロッカーのカメラ）
 local TOUCH_MIN = 44 -- 指で押しやすい高さ（画面のピクセル）
 local textK = 1 -- 文字の上限にかける倍率（refresh で作り直した色のボタンにもかける）
 local closeButton
 local currentGroup = "fight"
-local camConnection
 local modeConnection
 local notifyFn = function() end
 
@@ -123,7 +120,7 @@ end
 -- LOCKER-FIT-001（オーナー 2026-12-03「ロッカーのパネルを開くと大きすぎてプレイヤーが見えなくなりました。
 --   着せ替えが分かるように画面サイズに合わせてパネルの大きさを変更してください。」）:
 --   板の中身は 420 の幅で作り、UIScale で画面に合わせて大きさを変える（横幅の PANEL_FRACTION だけ。右によせる）。
---   のこりの左側にプレイヤーが入るように、カメラを横にずらす（camFrame）。
+--   のこりの左側に、自分のキャラの写しを映す（LOCKER-FIT-002・ViewportFrame）。
 local BASE_W = 420 -- 中身を作った幅
 local PANEL_FRACTION = 0.36 -- 画面の横幅のうち、板に使う割合
 local PANEL_MIN_W, PANEL_MAX_W = 240, 560 -- 小さすぎて押せない・大きすぎて間のびしない
@@ -223,126 +220,155 @@ end
 
 -- 画面とカメラを片づける。モードが locker でなくなったとき（閉じた・別の体験が始まった）に必ず通る
 local function cleanup()
-	if camConnection then
-		camConnection:Disconnect()
-		camConnection = nil
-	end
 	if modeConnection then
 		modeConnection:Disconnect()
 		modeConnection = nil
 	end
-	do
-		local camera = Workspace.CurrentCamera
-		camera.CameraType = Enum.CameraType.Custom
-		local char = player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if hum then
-			camera.CameraSubject = hum
-		end
-	end
+	stopPreview()
 	if panel then
 		panel.Visible = false
 	end
 end
 
--- 前からプレイヤーを見るカメラ。板のない左側のまん中にプレイヤーが来るように、カメラを右へずらす。
---   画面の横の位置 f（−1＝左はし・0＝まん中）にプレイヤーを出すには、カメラを tan(たての画角/2) × きょり × 横/たて × (−f) だけ右へ動かす。
--- LOCKER-FIT-002（オーナー 2026-12-03「まだスマホでロッカーのパネルを開くとプレイヤーが見えなくなります」）:
---   ジムは図面どおりの 1 倍なので、前 9 スタッドにカメラを置くと、かべ・ロッカー・リングのロープの向こうに入ることがある。
---   開いたときに、プレイヤーのまわりの向き（正面・ななめ・横・うしろ）から、さえぎる物がいちばん遠い向きをえらび、
---   毎フレーム、カメラとプレイヤー（とずらした先）の間に物があれば、その手前までカメラを寄せる。
-local CAM_DIST = 9
-local CAM_MIN_DIST = 4.5
-local CAM_HEIGHT = 1.4
-local CAM_ANGLES = { 0, 35, -35, 70, -70, 110, -110, 180 } -- 正面からの向き（度）。前のほうを先に見る
-local camAngle = 0
+-- LOCKER-FIT-002（オーナー 2026-12-03「まだスマホでロッカーのパネルを開くとプレイヤーが見えなくなります。プレビューしながら調整してください」）:
+--   前は世界のカメラをプレイヤーの前へ動かしていたが、ジム（図面どおり 1 倍）ではリングのロープ・モンコン台・ロッカー、
+--   街では建物の見た目のメッシュがカメラとの間に入り、かくれた。リングのロープや街のメッシュは CanQuery=false なので、光線でもよけられない。
+--   そこで、世界のカメラは動かさず、板の左の空いた所に ViewportFrame を置き、自分のキャラの写しを正面から映す。
+--   どこで開いても同じに見える。着せ替えたら写しを作り直す。下のほう（スティックの所）はあける。
+local PREVIEW_BOTTOM = 0.2 -- 画面の下のこの割合はあける（左下のスティックにかぶらない）
+local PREVIEW_FOV = 40
+local PREVIEW_YAW = 20 -- 少しななめから見せる（度）
+local preview, previewWorld, previewCam
+local previewConns = {}
+local rebuildToken = 0
 
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-rayParams.RespectCanCollide = false
-
--- from から to へ、見える物（ほぼ透明でない物）に当たるまでのきょり。当たらなければ nil
-local function blockedAt(from, to)
-	local dir = to - from
-	local len = dir.Magnitude
-	if len < 0.01 then
-		return nil
+local function clearConns()
+	for _, c in ipairs(previewConns) do
+		c:Disconnect()
 	end
-	local unit = dir / len
-	local ignore = { player.Character }
-	local start = from
-	local walked = 0
-	for _ = 1, 6 do
-		rayParams.FilterDescendantsInstances = ignore
-		local hit = Workspace:Raycast(start, unit * (len - walked), rayParams)
-		if not hit then
-			return nil
-		end
-		local part = hit.Instance
-		if part:IsA("BasePart") and part.Transparency < 0.8 then
-			return walked + (hit.Position - start).Magnitude
-		end
-		table.insert(ignore, part) -- すきとおった物（ガラスの当たりなど）はとばして、その先を見る
-		walked += (hit.Position - start).Magnitude
-		start = hit.Position
-	end
-	return nil
+	table.clear(previewConns)
 end
 
-local function eyeDir(root, angle)
-	local look = root.CFrame.LookVector
-	local flat = Vector3.new(look.X, 0, look.Z)
+local function buildPreviewFrame()
+	preview = Instance.new("ViewportFrame")
+	preview.Name = "LockerPreview"
+	preview.BackgroundColor3 = Color3.fromRGB(40, 48, 70)
+	preview.BackgroundTransparency = 0.15
+	preview.BorderSizePixel = 0
+	preview.Ambient = Color3.fromRGB(170, 170, 180)
+	preview.LightColor = Color3.fromRGB(255, 250, 240)
+	preview.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	preview.Visible = false
+	preview.ZIndex = 0
+	preview.Parent = UI.gui
+	UI.round(preview, 16)
+	previewWorld = Instance.new("WorldModel")
+	previewWorld.Parent = preview
+	previewCam = Instance.new("Camera")
+	previewCam.FieldOfView = PREVIEW_FOV
+	previewCam.Parent = preview
+	preview.CurrentCamera = previewCam
+end
+
+local function fitPreview()
+	if not preview then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local w = math.max(120, view.X - panelW - MARGIN * 3)
+	preview.Position = UDim2.fromOffset(MARGIN, MARGIN)
+	preview.Size = UDim2.fromOffset(w, math.max(120, view.Y * (1 - PREVIEW_BOTTOM) - MARGIN))
+	previewCam.FieldOfView = PREVIEW_FOV
+end
+
+-- 自分のキャラの写しを作って、正面（少しななめ）から全身が入るようにカメラを置く
+local function rebuildPreview()
+	if not preview then
+		return
+	end
+	previewWorld:ClearAllChildren()
+	local char = player.Character
+	if not char then
+		return
+	end
+	local was = char.Archivable
+	char.Archivable = true
+	local ok, copy = pcall(function()
+		return char:Clone()
+	end)
+	char.Archivable = was
+	if not ok or not copy then
+		return
+	end
+	for _, d in ipairs(copy:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("ForceField") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	local hum = copy:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local root = copy:FindFirstChild("HumanoidRootPart")
+	local base = root and root.CFrame or copy:GetPivot()
+	-- 体の向きをそろえる（まっすぐ立った向き・原点）。写しの中だけで動かす
+	local flat = Vector3.new(base.LookVector.X, 0, base.LookVector.Z)
 	if flat.Magnitude < 0.01 then
 		flat = Vector3.new(0, 0, -1)
 	end
-	return (CFrame.Angles(0, math.rad(angle), 0) * flat.Unit).Unit
+	local upright = CFrame.lookAt(base.Position, base.Position + flat.Unit)
+	copy:PivotTo(upright:Inverse() * copy:GetPivot())
+	copy.Parent = previewWorld
+	local boxCf, size = copy:GetBoundingBox()
+	local center = boxCf.Position
+	local half = math.max(size.Y / 2, size.X * 0.6) + 0.8
+	local dist = half / math.tan(math.rad(PREVIEW_FOV / 2))
+	-- 写しは原点で -Z の向きを見ている。カメラはその前（-Z の側）から少しななめに置く
+	local dir = CFrame.Angles(0, math.rad(PREVIEW_YAW), 0) * Vector3.new(0, 0, -1)
+	previewCam.CFrame = CFrame.lookAt(center + dir * dist + Vector3.new(0, 0.6, 0), center)
 end
 
--- 開いたときに 1 回: さえぎる物がいちばん遠い向きをえらぶ（全部 9 スタッドあいていれば正面）
-local function pickAngle(root)
-	local target = root.Position + Vector3.new(0, 0.6, 0)
-	local best, bestDist = 0, -1
-	for _, a in ipairs(CAM_ANGLES) do
-		local eye = root.Position + eyeDir(root, a) * CAM_DIST + Vector3.new(0, CAM_HEIGHT, 0)
-		local d = blockedAt(target, eye) or CAM_DIST
-		if d >= CAM_DIST - 0.01 then
-			return a
+-- 着せ替えのあとは、サーバーが体に部品を足す・外すので、少し待ってまとめて作り直す
+local function scheduleRebuild()
+	rebuildToken += 1
+	local my = rebuildToken
+	task.delay(0.25, function()
+		if my == rebuildToken and preview and preview.Visible then
+			rebuildPreview()
 		end
-		if d > bestDist then
-			best, bestDist = a, d
-		end
-	end
-	return best
+	end)
 end
 
-function camFrame(camera, root)
-	local target = root.Position + Vector3.new(0, 0.6, 0)
-	local dir = eyeDir(root, camAngle)
-	local dist = CAM_DIST
-	local function build(d)
-		local eye = root.Position + dir * d + Vector3.new(0, CAM_HEIGHT * d / CAM_DIST, 0)
-		local look = CFrame.lookAt(eye, target)
-		local view = camera.ViewportSize
-		if view.X <= 0 or view.Y <= 0 then
-			return look, eye, target
-		end
-		local freeCenter = (view.X - panelW - MARGIN) / 2 -- 板のない所のまん中（画面の左から）
-		local f = (freeCenter - view.X / 2) / (view.X / 2)
-		local tanHalf = math.tan(math.rad(camera.FieldOfView) / 2)
-		local shift = -f * tanHalf * (eye - target).Magnitude * (view.X / view.Y)
-		local offset = look.RightVector * shift
-		return CFrame.lookAt(eye + offset, target + offset), eye + offset, target + offset
+local function startPreview()
+	if not preview then
+		buildPreviewFrame()
+		UI.onLayout(fitPreview)
 	end
-	local cf, eye, aim = build(dist)
-	-- プレイヤーからカメラまで、と、ずらした先からカメラまでの両方を見て、物があれば手前へ寄せる
-	local hit = blockedAt(target, eye)
-	local hit2 = blockedAt(aim, eye)
-	local near = math.min(hit or math.huge, hit2 or math.huge)
-	if near < math.huge then
-		dist = math.max(CAM_MIN_DIST, dist * math.max(0, near - 0.6) / (eye - target).Magnitude)
-		cf = build(dist)
+	fitPreview()
+	preview.Visible = true
+	rebuildPreview()
+	clearConns()
+	local char = player.Character
+	if char then
+		table.insert(previewConns, char.DescendantAdded:Connect(scheduleRebuild))
+		table.insert(previewConns, char.DescendantRemoving:Connect(scheduleRebuild))
 	end
-	return cf
+	table.insert(previewConns, ClientState.ProfileChanged:Connect(scheduleRebuild))
+end
+
+local function stopPreview()
+	clearConns()
+	rebuildToken += 1
+	if preview then
+		preview.Visible = false
+		previewWorld:ClearAllChildren()
+	end
 end
 
 function LockerUI.open()
@@ -361,20 +387,7 @@ function LockerUI.open()
 	panel.Visible = true
 	refresh()
 
-	local camera = Workspace.CurrentCamera
-	camera.CameraType = Enum.CameraType.Scriptable
-	do
-		local char = player.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		camAngle = root and pickAngle(root) or 0
-	end
-	camConnection = RunService.RenderStepped:Connect(function()
-		local char = player.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root then
-			camera.CFrame = camFrame(camera, root)
-		end
-	end)
+	startPreview() -- 世界のカメラは動かさない（板の左に自分の写しを映す）
 	modeConnection = ClientState.ModeChanged:Connect(function(mode)
 		if mode ~= "locker" then
 			cleanup()
