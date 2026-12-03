@@ -36,6 +36,7 @@ local TownSmash = require(Client.TownSmash) -- TOWN-015
 local LoreLine = require(Client.LoreLine) -- P2-LORE-001
 local LandmarkTalk = require(Client.LandmarkTalk) -- TOWN-010
 local AirJump = require(Client.AirJump) -- P2-JUMP-001
+local LastThirty = require(Client.LastThirty) -- P2-LAST30-001
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -90,6 +91,7 @@ TownSmash.init() -- TOWN-015。街のモンコンで乗り物・建物を吹っ�
 LoreLine.init() -- P2-LORE-001。コーチのひとことの板（サーバーは表の id だけ送る）
 LandmarkTalk.init() -- TOWN-010。ランドマークのコーチの話（歴史と「なるほど」の 2 ページ・サーバーは表の id だけ送る）
 AirJump.init() -- P2-JUMP-001。3 段ジャンプ（地面＋空中 2 回・リングでも街でも・スマホのジャンプボタンでも）
+LastThirty.init() -- P2-LAST30-001。ラスト30秒の盛り上げ（字・ふちの帯・時計・BGM・ライト・太鼓。ジムの 2 人以上の試合だけ）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

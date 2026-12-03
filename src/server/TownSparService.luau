@@ -24,6 +24,7 @@ local SparCoach = require(script.Parent.SparCoach)
 local PlayerData = require(script.Parent.PlayerData)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local TownDistricts = require(script.Parent.TownDistricts)
+local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
 
 local SP = Config.SPAR
 local TS = SP and SP.TOWN
@@ -41,6 +42,7 @@ local lastRequest = {} -- [player] = os.clock()
 local recallAt = {} -- [player] = この時刻まではよび直せない
 local reserved = 0 -- 来ている・来るとちゅう・帰るとちゅうのコーチの数
 local tokenSeq = 0
+local goodRecent = {} -- [player] = { id, id }（街のスパーの「よかった1つ」のさっきまでの 2 回・保存しない）
 
 local function notice(player, text)
 	if typeof(player) == "Instance" and player.Parent then
@@ -256,10 +258,24 @@ local function decide(player, outcome)
 	if outcome == "win" then
 		PlayerData.addSpar(player, s.level)
 	end
+	-- P2-GOODPOINT-001: コーチの「よかった1つ」（このスパーで数えた事実の印から 1 つ・id だけ送る）
+	local goodPoint = nil
+	local GP = Config.GOODPOINT
+	if GP and GP.ENABLED then
+		local flags = SmashCombatService.townGood(player)
+		flags.both = flags.punch == true and flags.kick == true
+		local recent = goodRecent[player] or {}
+		goodPoint = GoodPointBook.pick(flags, recent)
+		table.insert(recent, 1, goodPoint)
+		while #recent > 2 do
+			table.remove(recent)
+		end
+		goodRecent[player] = recent
+	end
 	-- 結果の板（本人だけ）。コーチはその場に残り、「もういちど」か「おわる」を待つ（AWAY_LEAVE 秒で帰る）
 	s.brainStop = true
 	s.doneAt = os.clock()
-	sendState(player, { outcome = outcome, text = text })
+	sendState(player, { outcome = outcome, text = text, goodPoint = goodPoint })
 end
 
 -- コーチが強くふっとばされた・子が強くふっとばされた（SmashCombatService から。組の 2 人だけ）
@@ -569,7 +585,7 @@ function TownSparService.init()
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		finish(player, "gone")
-		lastLevel[player], lastRequest[player], recallAt[player] = nil, nil, nil
+		lastLevel[player], lastRequest[player], recallAt[player], goodRecent[player] = nil, nil, nil, nil
 	end)
 end
 

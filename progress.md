@@ -7,10 +7,25 @@
 
 > ブランチ `claude/town-spar-001`（`claude/p2-spar-001` の上に作った。#234 のマージのあとに main を入れる）。オーナー 2026-12-03「街並みに出ても相手してもらえるようにして」・同日 設計 版2 を承認。クラウドで作った。place の保存・公開はしていない。
 
-- **コード**: `TownSparService`（新・よぶ・着地・2 人だけの組・砂時計・水とコート・出直し・勝ち負け・帰る・空き 4）・`TownSparUI`（新・「コーチをよぶ」・強さの板・砂時計・結果の板）・`SmashCombatService`（`setTownPair` / `clearTownPair`・組の 2 人はおたがいにだけ当たる・ふっとびはスパーの数だけ）・`SparCoach`（`ready`・`hold`・home なしはその場で待つ）・`FukuokaTown.inWater`・Remote `TownSpar`・`Config.SPAR.TOWN`・当たりの組 `TownSparCoach` / `PlayerBodies`（コーチの体は人とぶつからない）。
+- **コード**: `TownSparService`（新・よぶ・着地・2 人だけの組・砂時計・水とコート・出直し・勝ち負け・帰る・空き 4）・`TownSparUI`（新・「コーチをよぶ」・強さの板・砂時計・結果の板）・`SmashCombatService`（`setTownPair` / `clearTownPair`・組の 2 人はおたがいにだけ当たる・ふっとびはスパーの数だけ）・`SparCoach`（`ready`・`hold`・home なしはその場で待つ）・`FukuokaTown.inWater`・Remote `TownSpar`・`Config.SPAR.TOWN`・結果の板に「よかった1つ」（`SmashCombatService.townGood`・GoodPointBook）・当たりの組 `TownSparCoach` / `PlayerBodies`（コーチの体は人とぶつからない）。
 - **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（変えた 9 ファイル）・luau-analyze で Roblox の名前以外の未定義なし・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
 - **NOT RUN**: Studio Play・Local Server 2 人（ほかの子の技が当たらないこと）・スマホ・水の中の決め方（体の高さ）・コーチの着地と出直しの場所。
 - **人間が Play で見る 5 項目**: (1) 街でモンコンを着けると「コーチをよぶ」が出て、強さをえらんでよべる (2) コーチがとんできて「さあ、こい！」のあとに打ってくる (3) 3 回ふっとばすと「（地区）でスパー クリア！」、負けてもモンコンは着けたまま (4) 遠くへふっとばしたら、けむりで出直してくる (5) 2 人目の子が打ってもスパーの 2 人に当たらない。
+## P2-LAST30-001 ラスト30秒の盛り上げ — Claude 2026-12-03
+
+> ブランチ `claude/p2-last30-001`（main 137d885 から）。オーナー 2026-12-03 12:00 JST のカード「1〜3をこの設計（版2）で作ってよいですか」に「全部OK、1→2→3の順に作る」。設計 `docs/proposals/BATTLE_FUN_1to3_2026-12-03.md` 1 章（ブランチ `claude/battle-fun-design-1to3`）。クラウドで作った。
+
+- **変えたファイル**: `src/client/LastThirty.luau`（新）・`SmashHud`（時計を大きく赤く）・`SoundFx`（`setMusicSpeed`・`has`）・`Main.client`・`SmashMatchService`（SmashState に `round`・`lastStand`）・`Config.SMASH.LAST30`・`Config.SOUND.IDS.drum`（空）・`Config.INTL.TEXT`・SPEC FR-2C.28・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 2 人の試合で残り 30 秒に「ラスト30秒！」・ふちの赤い帯・赤く大きい時計・速い BGM (2) ジムのライトがゆっくり赤 ↔ 白・残り 10 秒から合図の音（5 秒から速く） (3) 2 人ともストック 1 で「さいごの勝負！」が 1 回 (4) 観戦席の子には大きな字が出ない・1 人の練習では何も出ない (5) 「光の演出：OFF」でライトが変わらない・スマホで字がボタンにかぶらない。
+- **NOT RUN**: Studio Play・Local Server 2 人・スマホ。太鼓の音（Pro Sound Effects の番号を PC で選ぶ。それまでは click）。
+
+## P2-GOODPOINT-001 試合のあとのコーチの「よかった1つ」 — Claude 2026-12-03
+
+> ブランチ `claude/p2-goodpoint-001`（main 137d885 から）。オーナー 2026-12-03 12:00 JST のカード「全部OK、1→2→3の順に作る」。設計 `docs/proposals/BATTLE_FUN_1to3_2026-12-03.md` 2 章。クラウドで作った。
+
+- **変えたファイル**: `src/shared/GoodPointBook.luau`（新・文の表と選び方）・`SmashCombatService`（markGood: 空中・コンビ・もどって当てた・今月の技・ガードで止めた・必殺技・パンチ／キック）・`SmashMatchService`（matchEnd に goodPoint・結果のひとことを出さない・今月の技のフック）・`SmashResult`（板の上の吹き出し）・`Config.GOODPOINT`・SPEC FR-2C.29・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 1 人の練習を終えると結果の板の上にコーチの顔と 1 行 (2) ガードだけ・空中で当てた、などで文が変わる (3) 何もしないと決まった文 (4) 結果の画面のあとにひとことの板が出ない (5) スマホで吹き出しが上の時計などにかぶらない。
+- **NOT RUN**: Studio Play・Local Server 2 人・スマホ。
 
 ## P2-SPAR-001 ジムのスパー（コーチが相手・3 段）— Claude 2026-12-03
 

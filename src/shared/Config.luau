@@ -755,6 +755,9 @@ Config.INTL = {
 	},
 	TEXT = {
 		ringout = "Ring out!",
+		last30 = "Last 30 seconds!", -- P2-LAST30-001
+		last_stand = "Final round!", -- P2-LAST30-001
+		last_watch = "Watch till the end!", -- P2-LAST30-001
 		found = "New town call!",
 		photo = "Photo spot! Pick a pose from 「技」 (Moves)",
 	},
@@ -796,9 +799,10 @@ Config.SOUND = {
 		click = { 9119717529 }, -- ボタン（Switch Click）
 		bgm_lobby = { 1843599021 }, -- ジムと街の BGM（APM「Fun Arcade」）
 		bgm_match = { 1841067508 }, -- 試合中の BGM（APM「Starburst」）
+		drum = {}, -- P2-LAST30-001: 残り 10 秒からの太鼓の合図（Pro Sound Effects の太鼓を PC で選んで番号を入れる。空のあいだは click で代わりに鳴らす）
 	},
-	VOLUME = { swing = 0.4, hit_light = 0.7, hit_heavy = 0.85, ringout = 0.55, bell = 0.6, fanfare = 0.6, cheer = 0.3, clear = 0.5, click = 0.25, bgm_lobby = 0.4, bgm_match = 0.45 },
-	SCREEN = { "swing", "hit_light", "hit_heavy", "ringout", "bell", "fanfare", "cheer", "clear", "click" }, -- 画面の音として先に用意しておくもの
+	VOLUME = { swing = 0.4, hit_light = 0.7, hit_heavy = 0.85, ringout = 0.55, bell = 0.6, fanfare = 0.6, cheer = 0.3, clear = 0.5, click = 0.25, bgm_lobby = 0.4, bgm_match = 0.45, drum = 0.5 },
+	SCREEN = { "swing", "hit_light", "hit_heavy", "ringout", "bell", "fanfare", "cheer", "clear", "click", "drum" }, -- 画面の音として先に用意しておくもの
 	PITCH_SPREAD = 0.06, -- 技と当たりの音は、鳴らすたびに速さを ±6% ゆらす（自然に聞こえる）
 	PITCHED = { swing = true, hit_light = true, hit_heavy = true },
 	MIN_GAP = 0.08, -- 同じ音を重ねない間隔（秒）
@@ -879,6 +883,14 @@ Config.SPAR = {
 			left = "のこり",
 		},
 	},
+}
+
+-- P2-GOODPOINT-001: 試合のあとのコーチの「よかった1つ」（オーナー 2026-12-03「全部OK、1→2→3の順に作る」・設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 2 章）。
+-- 結果の画面の上に、コーチの顔と 1 行（本人の画面だけ・結果の画面を閉じるまで）。文は Shared/GoodPointBook（事実どおり・比べない・数を言わない）。
+-- サーバーが試合のあいだに数えた印（空中で当てた・コンビ・もどって当てた・今月の技・ガードで止めた・必殺技・パンチとキック・最後まで）から 1 つ。
+-- 出す回は、結果の画面の 3 秒後のコーチのひとこと（FR-2C.23）を出さない。保存しない。強さ（§8-SMASH）は変えない。false で前と同じ
+Config.GOODPOINT = {
+	ENABLED = true,
 }
 
 -- SMASH KICK RING（G1b 凍結・SPEC §8-SMASH）。今回 P1-SMASH-001（モンコン・FightReady）の分だけ。
@@ -1016,6 +1028,32 @@ Config.SMASH = {
 		CAMERA_BACK = 19, -- リング中心から南へ離れる距離（studs。GYM-105: 27→19。見下ろす角度はほぼ同じ）
 		PHONE_FOV = 56, -- P2-MOBILE-001: 横向きのスマホで、自分がリングの近くにいるときの画角（度）。位置・きょりは上の 2 つのまま（S5）。0 で前と同じ 70 度
 		TICK = 0.25,
+	},
+	-- P2-LAST30-001: ラスト30秒の盛り上げ（オーナー 2026-12-03「全部OK、1→2→3の順に作る」・設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 1 章）。
+	-- ジムの 2 人以上の試合だけ（ふつうの 1 人の練習・街では出さない）。クライアントだけの見た目と音。時間・ダメージ・ふっとび（§8-SMASH）は変えない。
+	-- 残り AT 秒: まん中に「ラスト30秒！」・画面のふちに細い赤い帯（試合が終わるまで）・上の時計を大きく赤く・試合の BGM を少し速く・ジムのライトをゆっくり赤 ↔ 白。
+	-- 残り BEAT_AT 秒から太鼓の合図（FAST_AT 秒からは 2 倍の速さ）。大きな数字のカウントダウンは出さない（有名な格闘ゲームの実況に近いので）。
+	-- 試合に出ている子が全員ストック 1（サーバーが SmashState.lastStand で教える）: 「さいごの勝負！」（1 試合に 1 回）。観戦席の子には大きな字を出さない。
+	-- 「光の演出：OFF」: ライトの色と帯の明るさの動きを止める（字と音と、動かない帯は出す）
+	LAST30 = {
+		ENABLED = true, -- false で前と同じ
+		AT = 30, -- 残りこの秒で始まる
+		BEAT_AT = 10, -- 残りこの秒から太鼓の合図
+		FAST_AT = 5, -- 残りこの秒から合図を 2 倍の速さに
+		BANNER_SECONDS = 1.5, -- まん中の字を出している秒
+		MUSIC_SPEED = 1.1, -- 試合の BGM の速さ（終わったら 1.0 にもどす）
+		EDGE_COLOR = { 230, 60, 60 }, -- 画面のふちの帯の色
+		EDGE_WIDTH = 6, -- 帯の太さ（ピクセル）
+		LIGHT_COLOR = { 255, 120, 110 }, -- ジムのライトが近づく色（白とのあいだを行き来する）
+		LIGHT_PERIOD = 2, -- ライトの色が 1 往復する秒（点めつしない）
+		TIMER_SCALE = 1.25, -- 上の時計の大きさ
+		BEAT_SOUND = "drum", -- 合図の音（Config.SOUND.IDS の名前）
+		BEAT_FALLBACK = "click", -- drum の番号が空のあいだの代わりの音
+		TEXT = {
+			banner = "ラスト30秒！",
+			last_stand = "さいごの勝負！",
+			watch = "最後までみててね", -- 観戦席の子（小さく）
+		},
 	},
 	-- P2-TRAIN-001: れんしゅう部屋の設定（次のフェーズ案 C・オーナー 2026-11-28「おすすめで進めてください」）。
 	-- 1 人でコーチと練習しているときだけ、画面の右に小さな板が出る: コーチの動き（立つ・歩く・ジャンプ）、コーチのゲージ（0・50・100%）、

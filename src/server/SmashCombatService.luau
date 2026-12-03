@@ -175,6 +175,7 @@ local streetStats = {} -- [player] = { gauge, stocks }
 
 -- TOWN-SPAR-001: 街のスパーの組（[子] = コーチ・[コーチ] = 子）。組の 2 人はおたがいにだけ当たる。コーチは街のモンコンと同じあつかい
 local townPair = {}
+local townGp = {} -- [子] = { [印] = true }（街のスパーの「よかった1つ」の印。P2-GOODPOINT-001 と同じ印の名前）
 local townLaunch = nil -- function(victim, power)（組の人が強くふっとばされたか数える。街のモンコンの数え方の代わり）
 local townHit = nil -- function(attacker, victim, gesture)（組の中で技が当たったとき）
 
@@ -193,6 +194,30 @@ local function liveStats(player)
 		return s
 	end
 	return statsOf(player)
+end
+
+-- P2-GOODPOINT-001: 試合のあいだの「よかった1つ」の印（その試合の stats に持つ。試合の始まりに stats ごと作り直される・保存しない）。
+-- 数えるのは、ジムの試合・練習に出ている本物のプレイヤーだけ（街・結果の画面のあいだの打ち合いは数えない）
+local function markGood(player, key)
+	if not isRealPlayer(player) then
+		return
+	end
+	-- TOWN-SPAR-001: 街のスパーの子は、スパーの印にだけ数える（ジムの試合の印には入れない）
+	if townPair[player] ~= nil then
+		townGp[player] = townGp[player] or {}
+		townGp[player][key] = true
+		return
+	end
+	if streetActive(player) then
+		return
+	end
+	local canCount = SmashCombatService.canCountComboHook
+	if not (canCount and canCount(player)) then
+		return
+	end
+	local s = statsOf(player)
+	s.gp = s.gp or {}
+	s.gp[key] = true
 end
 
 local function sendStats(player)
@@ -341,6 +366,7 @@ local function comboLanded(attacker, combo, gesture)
 	-- はじめて当てたコンビは、すぐにノート（メモリ）へのせる。DataStore への書き込みは今ある保存の流れ（自動保存・退出時）に乗る。
 	-- 保存データを読めなかった回は、のせない（isNew = false ＝「のったよ」「発見！」を出さない）
 	local isNew = PlayerData.addCombo(attacker, combo.id)
+	markGood(attacker, "combo") -- P2-GOODPOINT-001: この試合でコンビがつながった（はじめてかどうかは問わない）
 	if isNew then
 		local s = statsOf(attacker)
 		s.newCombo = s.newCombo or combo.id -- この試合ではじめて当てたコンビ（結果の画面の 1 行に使う。1 つ目だけ）
@@ -375,6 +401,26 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	-- TOWN-002: 街で当てた技は、ジムの試合の記録に入れない（Codex PR #36 P2）
 	if gesture and not special and isRealPlayer(attacker) and not streetActive(attacker) then
 		statsOf(attacker).landed[gesture] = true
+	end
+	-- P2-GOODPOINT-001: 当てた事実の印（手で当てた技だけ。区分・空中・今月の技・リングアウトのあと）
+	if gesture and not special and isRealPlayer(attacker) then
+		local class = CombatMotionConfig.CLASS_OF[gesture]
+		markGood(attacker, "hit")
+		markGood(attacker, class == "jab" and "punch" or "kick")
+		local monthly = SmashCombatService.monthlyMoveHook and SmashCombatService.monthlyMoveHook()
+		if monthly and monthly == gesture then
+			markGood(attacker, "monthly")
+		end
+		local ahrp, ahum = rootOf(attacker)
+		local st = ahum and ahum:GetState()
+		if ahum and ahum.FloorMaterial == Enum.Material.Air and not ahum.PlatformStand
+			and st ~= Enum.HumanoidStateType.Swimming and st ~= Enum.HumanoidStateType.Climbing and ahrp then
+			markGood(attacker, "air")
+		end
+		local as = stats[attacker]
+		if as and as.gp and as.gp.wasOut then
+			markGood(attacker, "comeback")
+		end
 	end
 	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
 	s.bumps = (s.bumps or 0) + 1
@@ -473,6 +519,7 @@ local function blockHit(attacker, victim, technique, victimPos)
 	if not isRealPlayer(victim) then
 		endGuard(victim) -- P2-SPAR-001: スパーのコーチのガードは「次の 1 発を止める」だけ
 	end
+	markGood(victim, "guard") -- P2-GOODPOINT-001: 止めた側の印（はじかれても、止めた 1 発は数える）
 	Remotes.CombatEvent:FireAllClients("guardBlock", { position = victimPos, target = victim.Character, broken = broken })
 	fireEvent(attacker, "blocked", { broken = broken })
 end
@@ -738,6 +785,7 @@ function SmashCombatService.special(attacker)
 	charge[attacker] = 0
 	sendCharge(attacker)
 	endGuard(attacker) -- P2-GUARD-001: 必殺技を出すとガードはとける
+	markGood(attacker, "special") -- P2-GOODPOINT-001: 必殺技を出せた（当たったかどうかは問わない＝文も「出せたね」）
 	stopSpecial(attacker) -- 古い続きが残っていたら止める（番号を進める）
 	local token = specialToken[attacker]
 	local tag = { job = job, token = token } -- 各発に付ける印（どの必殺技の発か）
@@ -821,6 +869,7 @@ function SmashCombatService.setTownPair(kid, coach)
 		return
 	end
 	townPair[kid], townPair[coach] = coach, kid
+	townGp[kid] = {}
 	streetStats[coach] = { gauge = 0, stocks = C.STOCKS }
 	lastHitBy[kid], lastHitBy[coach] = nil, nil
 	clearCombo(kid)
@@ -829,6 +878,7 @@ end
 function SmashCombatService.clearTownPair(kid)
 	local coach = townPair[kid]
 	townPair[kid] = nil
+	townGp[kid] = nil
 	if coach ~= nil and townPair[coach] == kid then
 		townPair[coach] = nil
 	end
@@ -836,6 +886,11 @@ function SmashCombatService.clearTownPair(kid)
 		lastHitBy[kid] = nil
 		endGuard(kid)
 	end
+end
+
+-- TOWN-SPAR-001: このスパーで数えた「よかった1つ」の印の写し
+function SmashCombatService.townGood(kid)
+	return table.clone(townGp[kid] or {})
 end
 
 function SmashCombatService.townPartner(fighter)
@@ -887,6 +942,7 @@ end
 local function ringOut(victim)
 	local s = statsOf(victim)
 	s.stocks -= 1
+	markGood(victim, "wasOut") -- P2-GOODPOINT-001: このあと当てたら「もどって、また打てた」
 	s.gauge = 0
 	local credit = lastHitBy[victim]
 	lastHitBy[victim] = nil

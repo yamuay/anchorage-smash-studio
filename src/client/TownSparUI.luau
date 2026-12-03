@@ -9,8 +9,10 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
+local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
 
 local UI = require(script.Parent.UI)
+local Intl = require(script.Parent.Intl)
 local ClientState = require(script.Parent.ClientState)
 
 local SP = Config.SPAR
@@ -26,7 +28,7 @@ local picked = nil
 local pickerOpen = false
 local callButton, picker, levelButtons, goButton, closeButton = nil, nil, {}, nil, nil
 local timerPill, timerLabel, stopButton = nil, nil, nil
-local resultPanel, resultLabel, againButton, endButton = nil, nil, nil, nil
+local resultPanel, resultLabel, goodLabel, againButton, endButton = nil, nil, nil, nil, nil
 local done = nil
 
 local function streetOn()
@@ -58,6 +60,9 @@ local function refresh()
 	resultPanel.Visible = on and done ~= nil
 	if done then
 		resultLabel.Text = done.text or ""
+		local good = done.goodPoint and GoodPointBook.BY_ID[done.goodPoint] or nil
+		local en = good and Intl.on() and good.en or nil
+		goodLabel.Text = good and ("コーチ：" .. good.text .. (en and ("\n" .. en) or "")) or ""
 	end
 end
 
@@ -137,10 +142,11 @@ function TownSparUI.init()
 	stopButton.Visible = false
 
 	-- 結果の板（本人だけ）
-	resultPanel = UI.frame(UI.gui, UDim2.fromOffset(260, 130), UDim2.new(0.5, 0, 0.32, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 16, transparency = 0.05 })
+	resultPanel = UI.frame(UI.gui, UDim2.fromOffset(280, 164), UDim2.new(0.5, 0, 0.36, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 16, transparency = 0.05 })
 	resultPanel.Name = "TownSparResult"
 	resultPanel.Visible = false
-	resultLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 54), UDim2.fromOffset(10, 8), { maxSize = 26 })
+	resultLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 46), UDim2.fromOffset(10, 6), { maxSize = 26 })
+	goodLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, 54), { maxSize = 18, color = UI.colors.green })
 	againButton = UI.button(resultPanel, TS.TEXT.again, UDim2.new(0.5, -14, 0, 46), UDim2.new(0, 10, 1, -56), UI.colors.red, function()
 		done = nil
 		Remotes.TownSpar:FireServer("again")
@@ -170,7 +176,7 @@ function TownSparUI.init()
 			leftAt, leftFrozen = nil, left
 		end
 		if typeof(data.done) == "table" and typeof(data.done.text) == "string" then
-			done = { text = data.done.text, outcome = data.done.outcome }
+			done = { text = data.done.text, outcome = data.done.outcome, goodPoint = typeof(data.done.goodPoint) == "string" and data.done.goodPoint or nil }
 		elseif state.running or state.coming then
 			done = nil
 		elseif data.done == nil and not state.running and not state.coming then
