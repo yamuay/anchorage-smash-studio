@@ -5,6 +5,7 @@
 -- 表に無い id は出さない（サーバーから自由な文は来ない）。日本語でない人には、短い英語を下に小さく足す（Config.INTL の決まり）。
 -- ロッカーの画面のとき・街のモンコンを着けたとき・試合が始まったとき（"lore_hide"）は閉じる。音は鳴らさない。
 -- 出ているあいだは、コーチのひとこと（LoreLine）を出さない（同じ所に重ならないように。ClientState.landmarkOpen）。
+-- P2-ZUKAN-001: 福岡ずかん（Config.ZUKAN.IDS）の名所では「パシャ」ボタンも出す（押すとずかんに 1 まい・その回だけ）。ずかんを開くとこの板は閉じる。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,13 +18,14 @@ local ClientState = require(script.Parent.ClientState)
 local UI = require(script.Parent.UI)
 local Intl = require(script.Parent.Intl)
 local LoreLine = require(script.Parent.LoreLine)
+local Zukan = require(script.Parent.Zukan)
 
 local G = Config.LANDMARK_GUIDE
 local T = G and G.TEXT or {}
 
 local LandmarkTalk = {}
 
-local frame, title, body, en, nextBtn, closeBtn, pageLabel
+local frame, title, body, en, nextBtn, closeBtn, pageLabel, pashaBtn
 local current = nil -- いま出しているカード
 local waiting = nil -- ロッカーの画面のあいだに届いた id（サーバーはもう「話した」にしているので、閉じたら出す。Codex PR #221 P2）
 local page = 1
@@ -61,6 +63,9 @@ local function showPage()
 	placeBody(showEn)
 	pageLabel.Text = page .. " / 2"
 	nextBtn.Visible = page == 1
+	if pashaBtn then
+		pashaBtn.Visible = Zukan.canTake(card.id) -- P2-ZUKAN-001
+	end
 	frame.Visible = true
 	task.delay(G.PAGE_SECONDS, function()
 		if token ~= my then
@@ -162,7 +167,7 @@ local function build()
 	end
 
 	-- 上の行: 「コーチ：博多駅」・1 / 2・つぎ・×（小さく）
-	title = UI.label(frame, "", UDim2.new(1, -106 - faceW, 0, 16), UDim2.new(0, 8 + faceW, 0, 3), { color = Color3.fromRGB(200, 120, 20), maxSize = 13 })
+	title = UI.label(frame, "", UDim2.new(1, -152 - faceW, 0, 16), UDim2.new(0, 8 + faceW, 0, 3), { color = Color3.fromRGB(200, 120, 20), maxSize = 13 })
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	pageLabel = UI.label(frame, "", UDim2.new(0, 24, 0, 14), UDim2.new(1, -98, 0, 4), { color = Color3.fromRGB(150, 140, 120), maxSize = 11 })
 	-- 本文（2〜3 行。文字は小さい画面でも 11 より小さくしない）
@@ -184,8 +189,20 @@ local function build()
 			showPage()
 		end
 	end, { maxSize = 12, radius = 8 })
+	-- P2-ZUKAN-001: 「パシャ」（ずかんの名所だけ・取ったら消える）
+	if Config.ZUKAN and Config.ZUKAN.ENABLED == true then
+		pashaBtn = UI.button(frame, Config.ZUKAN.TEXT.pasha, UDim2.new(0, 44, 0, 20), UDim2.new(1, -144, 0, 3), Color3.fromRGB(200, 120, 20), function()
+			if current then
+				Zukan.take(current.id, frame)
+				pashaBtn.Visible = false
+			end
+		end, { maxSize = 12, radius = 8 })
+		pashaBtn.Name = "Pasha"
+		pashaBtn.Visible = false
+		Zukan.onOpen(hide)
+	end
 	closeBtn = UI.button(frame, T.close, UDim2.new(0, 24, 0, 20), UDim2.new(1, -28, 0, 3), UI.colors.blue, hide, { maxSize = 12, radius = 8 })
-	for _, b in ipairs({ nextBtn, closeBtn }) do
+	for _, b in ipairs({ nextBtn, closeBtn, pashaBtn }) do
 		local st = b:FindFirstChildOfClass("UIStroke")
 		if st then
 			st.Thickness = 1.5
@@ -207,6 +224,8 @@ function LandmarkTalk.show(id)
 		return
 	end
 	LoreLine.hide() -- 出ているコーチのひとことは閉じる（同じ所に重ならないように）
+	Zukan.close() -- P2-ZUKAN-001: ずかんとは同時に開かない
+	Zukan.seen(id) -- P2-ZUKAN-001: 話を見た名所は、あとからずかんの中で取れる
 	current = card
 	page = 1
 	ClientState.landmarkOpen = true

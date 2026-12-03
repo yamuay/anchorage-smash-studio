@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-ZUKAN-001 福岡ずかん（最初は 1 か所）— Claude 2026-12-03
+
+> ブランチ `claude/p2-zukan-001`（main a241df1 から）。オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 `proposals-2026-12-03/KIDS_ADULTS_PROPOSAL_2026-12-03.md` 版2 の⑤）。クラウドで作った。
+
+- **変えたファイル**: `src/client/Zukan.luau`（新・パシャ・その回だけのずかん・カードと裏の話）・`LandmarkTalk`（パシャのボタン・ずかんと同時に開かない）・`Main.client`・`Config.ZUKAN`（IDS = 博多駅だけ）・SPEC FR-2C.34・feature_list。
+- **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（Zukan・LandmarkTalk・Config・Main.client）・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
+- **NOT RUN**: Studio Play・スマホ。
+- **人間が Studio Play で見る 5 項目**: (1) 街の博多駅に近づくと話の板に「パシャ」が出て、押すと白く光って「ずかんに 1 まい！」 (2) 右上（スマホはメニューの中）に「ずかん」が出て、開くと博多駅のカード、押すと裏の話 (3) ほかの名所では「パシャ」が出ない (4) モンコンを着ける・ロッカーを開くと、ずかんが閉じて「ずかん」ボタンも消える (5) スマホ横画面で、ずかんの板・パシャのボタンが読めて押せる（話の板の「つぎ」「×」と押しまちがえない）。
 ## P2-REFEREE-001 レフェリーの合図 — Claude 2026-12-03
 
 > ブランチ `claude/p2-referee-001`（main a241df1 から）。オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 `proposals-2026-12-03/KIDS_ADULTS_PROPOSAL_2026-12-03.md` 版2 の③）。クラウドで作った。

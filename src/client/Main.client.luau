@@ -35,6 +35,7 @@ local TownYamakasa = require(Client.TownYamakasa) -- TOWN-013
 local TownSmash = require(Client.TownSmash) -- TOWN-015
 local LoreLine = require(Client.LoreLine) -- P2-LORE-001
 local LandmarkTalk = require(Client.LandmarkTalk) -- TOWN-010
+local Zukan = require(Client.Zukan) -- P2-ZUKAN-001
 local AirJump = require(Client.AirJump) -- P2-JUMP-001
 local LastThirty = require(Client.LastThirty) -- P2-LAST30-001
 local RefereeSign = require(Client.RefereeSign) -- P2-REFEREE-001
@@ -90,6 +91,7 @@ TownTraffic.init() -- TOWN-011。街の車・バス・高架の電車・飛行�
 TownYamakasa.init() -- TOWN-013。博多の町を駆け巡る舁き山（追い山ふう・全員ほぼ同じ時刻・当たりなし）
 TownSmash.init() -- TOWN-015。街のモンコンで乗り物・建物を吹っ飛ばす見た目（決めるのはサーバー）
 LoreLine.init() -- P2-LORE-001。コーチのひとことの板（サーバーは表の id だけ送る）
+Zukan.init() -- P2-ZUKAN-001。福岡ずかん（名所の話の板の「パシャ」・右上の「ずかん」。その回だけ）
 LandmarkTalk.init() -- TOWN-010。ランドマークのコーチの話（歴史と「なるほど」の 2 ページ・サーバーは表の id だけ送る）
 AirJump.init() -- P2-JUMP-001。3 段ジャンプ（地面＋空中 2 回・リングでも街でも・スマホのジャンプボタンでも）
 RefereeSign.init() -- P2-REFEREE-001。レフェリーの合図（ジムの 2 人以上の試合の始まりと終わり）
