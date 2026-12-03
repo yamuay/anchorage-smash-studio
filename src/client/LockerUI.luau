@@ -26,6 +26,7 @@ local textK = 1 -- 文字の上限にかける倍率（refresh で作り直し�
 local closeButton
 local currentGroup = "fight"
 local modeConnection
+local stopPreview -- 下で決める（閉じたときに写しを消す。cleanup より下にあるので先に名前だけ）
 local notifyFn = function() end
 
 function LockerUI.setNotify(fn)
@@ -362,7 +363,7 @@ local function startPreview()
 	table.insert(previewConns, ClientState.ProfileChanged:Connect(scheduleRebuild))
 end
 
-local function stopPreview()
+function stopPreview()
 	clearConns()
 	rebuildToken += 1
 	if preview then
