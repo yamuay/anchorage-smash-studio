@@ -16,6 +16,7 @@ local SmashCombatService = require(Server.SmashCombatService)
 local SmashMatchService = require(Server.SmashMatchService)
 local ShowMoveService = require(Server.ShowMoveService)
 local StreetFightService = require(Server.StreetFightService)
+local TownSparService = require(Server.TownSparService) -- TOWN-SPAR-001
 local ReportNotifyService = require(Server.ReportNotifyService)
 local BadgeAwards = require(Server.BadgeAwards) -- BADGE-001
 local MonthlyMoveService = require(Server.MonthlyMoveService) -- P2-MONTHLY-001
@@ -63,6 +64,7 @@ ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」�
 ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た目だけ）
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
+TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー（その子とコーチの 2 人だけ）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）

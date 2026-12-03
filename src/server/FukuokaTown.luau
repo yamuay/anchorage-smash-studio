@@ -382,6 +382,27 @@ function FukuokaTown.refreshEvents(ids: { string }): boolean
 	return true
 end
 
+-- TOWN-SPAR-001: その体（HumanoidRootPart の位置）が水の中か。水は当たりのない見た目の箱なので、水の穴か陸の外（海）にいて、
+-- 体が陸の上より低いときを水の中とする（橋の上・浜の上は陸より高いので入らない）
+function FukuokaTown.inWater(rootPosition: Vector3): boolean
+	local x, z = FukuokaTown.toTown(rootPosition)
+	if x == nil or z == nil then
+		return false
+	end
+	if rootPosition.Y > LAND_TOP + 1.8 then
+		return false
+	end
+	if x < LAND.x0 or x > LAND.x1 or z < LAND.z0 or z > LAND.z1 then
+		return true
+	end
+	for _, h in ipairs(WATER_HOLES) do
+		if x > h.x0 and x < h.x1 and z > h.z0 and z < h.z1 then
+			return true
+		end
+	end
+	return false
+end
+
 function FukuokaTown.toTown(position: Vector3): (number?, number?)
 	if not builtOrigin then
 		return nil, nil

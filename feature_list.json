@@ -866,6 +866,14 @@
       "notes": "オーナー 2026-12-03 設計 版2 承認（S4 の例外・保存 spars）。FR-2C.30。SparCoach（新）・SmashMatchService・SmashCombatService・PlayerData・TrainUI・Config.SPAR。人間の Play 待ち"
     },
     {
+      "id": "TOWN-SPAR-001",
+      "title": "街のスパー（街でコーチをよぶ・その子とコーチの 2 人だけ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-SPAR-001", "TOWN-002"],
+      "notes": "オーナー 2026-12-03 設計 版2 3-3 承認。FR-2C.31。TownSparService（新）・TownSparUI（新）・SmashCombatService（組）・SparCoach（hold・待つ）・FukuokaTown.inWater・Remote TownSpar・Config.SPAR.TOWN。人間の Play（2 人以上）待ち"
+    },
+    {
       "id": "COACH-LOOK-001",
       "title": "コーチの見た目をガネーシャ（オーナーの別のゲームのキャラクター）にする",
       "passes": false,

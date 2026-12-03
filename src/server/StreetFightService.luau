@@ -87,6 +87,13 @@ function StreetFightService.isActive(player)
 	return street[player] == true
 end
 
+-- TOWN-SPAR-001: 街のスパーが終わったとき、「3 回で外れる」の回数を 0 にもどす（HUD ののこりを OUTS にもどすのと合わせる・Codex #235 P2）
+function StreetFightService.resetOuts(player)
+	if street[player] then
+		outs[player] = 0
+	end
+end
+
 function StreetFightService.players()
 	local list = {}
 	for player in pairs(street) do
