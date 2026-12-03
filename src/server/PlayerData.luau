@@ -3,6 +3,7 @@
 -- TOWN-004（2026-11-24）: 版を 4 にして、聞いたことのある街のかけ声の印（calls・[地区の id] = true）を足した（重ね方は同じ「合わせた集合」）。
 -- P2-JOB-001（2026-11-26）: 版を 5 にして、えらんだジョブ（job・JobBook の id 1 つ）を足した（重ね方は装備と同じ「この回の選択」）。
 -- P2-TRIAL-001（2026-11-28）: 版を 6 にして、できたチャレンジ戦の印（trials・[チャレンジの id] = true）を足した（重ね方は calls と同じ「合わせた集合」）。
+-- P2-SPAR-001（2026-12-03）: 版を 7 にして、クリアしたスパーの強さの印（spars・[強さの id] = true）を足した（重ね方は trials と同じ「合わせた集合」）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -27,7 +28,7 @@ local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 6 -- 6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
+local VERSION = 7 -- 7: spars（クリアしたスパーの強さ・P2-SPAR-001）を足した。6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -77,6 +78,7 @@ local function defaults()
 		combos = {}, -- [コンビの id] = true（当てたことのあるコンビ。ComboBook の id だけ。P2-COMBO-001）
 		calls = {}, -- [地区の id] = true（聞いたことのある街のかけ声。TownDistricts の id だけ。TOWN-004）
 		trials = {}, -- [チャレンジの id] = true（できたチャレンジ戦。Config.SMASH.TRIAL.LIST の id だけ。P2-TRIAL-001）
+		spars = {}, -- [強さの id] = true（クリアしたスパーの強さ。Config.SPAR.LEVELS の id だけ。P2-SPAR-001）
 		job = JobBook.DEFAULT, -- えらんだジョブ（JobBook の id だけ。P2-JOB-001）
 		jobAt = 0, -- ジョブをえらんだ時刻（os.time・秒）。保存のとき、これより古い選択では上書きしない（Codex PR #81 P2）
 	}
@@ -119,6 +121,24 @@ end
 local function isTrial(id)
 	local T = Config.SMASH.TRIAL
 	return type(id) == "string" and id ~= "none" and T ~= nil and table.find(T.LIST, id) ~= nil
+end
+
+-- P2-SPAR-001: スパーの強さの id か
+local function isSpar(id)
+	local SP = Config.SPAR
+	return type(id) == "string" and SP ~= nil and table.find(SP.LEVELS, id) ~= nil
+end
+
+local function cleanSpars(value)
+	local out = {}
+	if type(value) == "table" and Config.SPAR then
+		for _, id in ipairs(Config.SPAR.LEVELS) do
+			if value[id] == true then
+				out[id] = true
+			end
+		end
+	end
+	return out
 end
 
 local function cleanTrials(value)
@@ -197,6 +217,7 @@ local function load(player)
 			profile.combos = ComboBook.clean(data.combos)
 			profile.calls = TownDistricts.clean(data.calls)
 			profile.trials = cleanTrials(data.trials) -- P2-TRIAL-001
+			profile.spars = cleanSpars(data.spars) -- P2-SPAR-001
 			profile.job = JobBook.clean(data.job) -- P2-JOB-001: 知らない値・こわれた値は はじめのジョブ
 			profile.jobAt = cleanJobAt(data.jobAt)
 		end
@@ -323,6 +344,30 @@ function PlayerData.trials(player)
 	local out = {}
 	if p then
 		for id in pairs(p.trials) do
+			out[id] = true
+		end
+	end
+	return out
+end
+
+-- P2-SPAR-001: クリアしたスパーの強さの印をつける（呼ぶのは SmashMatchService。id は Config.SPAR.LEVELS にあるものだけ）。
+-- 戻り値: はじめてついたら true。保存データを読めなかった回はつけない
+function PlayerData.addSpar(player, id)
+	local p = profiles[player]
+	if not p or not canSave[player] or unavailable or not isSpar(id) or p.spars[id] == true then
+		return false
+	end
+	p.spars[id] = true
+	touch(player)
+	return true
+end
+
+-- P2-SPAR-001: クリアしたスパーの強さの写し（本人の練習の板に ✓ を出すため）
+function PlayerData.spars(player)
+	local p = profiles[player]
+	local out = {}
+	if p then
+		for id in pairs(p.spars) do
 			out[id] = true
 		end
 	end
@@ -461,10 +506,15 @@ local function copyForSave(p)
 	for id in pairs(p.trials) do
 		trials[id] = true
 	end
+	local spars = {}
+	for id in pairs(p.spars) do
+		spars[id] = true
+	end
 	return {
 		combos = combos,
 		calls = calls,
 		trials = trials, -- P2-TRIAL-001
+		spars = spars, -- P2-SPAR-001
 		clears = p.clears,
 		introSeen = p.introSeen,
 		loadout = loadout,
@@ -535,6 +585,19 @@ local function merge(old, snap)
 		trials[id] = true
 	end
 	out.trials = trials
+	-- P2-SPAR-001: スパーの印も「合わせた集合」（同じ考え。この版の表に無い id も残す）
+	local spars = {}
+	if type(out.spars) == "table" then
+		for id, v in pairs(out.spars) do
+			if type(id) == "string" and #id <= 40 and v == true then
+				spars[id] = true
+			end
+		end
+	end
+	for id in pairs(snap.spars or {}) do
+		spars[id] = true
+	end
+	out.spars = spars
 	-- P2-JOB-001: ジョブは、この回でえらび直したときだけ書く（えらび直していない回は、保存の表の値を残す）。
 	-- 書くのは表にある id だけ（setJob で確かめ済み）
 	-- 保存の表に、もっと新しい時刻の選択（ほかのサーバーで入り直してえらんだ物）があれば、古い選択では上書きしない

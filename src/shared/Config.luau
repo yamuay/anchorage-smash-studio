@@ -810,6 +810,42 @@ Config.SOUND = {
 	TEXT = { on = "音：ON", off = "音：OFF" },
 }
 
+-- P2-SPAR-001: コーチとのスパー（ジムのリング）。オーナー 2026-12-03 のカード「全部OK、1→2→3の順に作る」（設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 3 章・
+-- 5 章の S4 の例外をふくむ承認）。1 人の練習の板で強さをえらんで「はじめる」を押したときだけ、コーチが打ってくる（初めは今までどおり打たない）。
+-- 強さの差は「打つ前の合図の長さ（tell）」「打ったあとのすき（recover）」「攻める間かく（gap）」だけ。1 発のダメージ・ふっとび・届く距離・発生・間かくは
+-- その技の §8-SMASH の凍結値のまま（コーチはハイキック・ひざ・必殺技を使わない）。コーチのガードは「同じ技を 2 回続けて当てると、次の 1 発を止める」（ふつう・つよい）。
+-- 勝ち負け: コーチを COACH_STOCKS 回リングアウト＝クリア・自分のストック 0＝おしい・時間切れはのこりのストック比べ（同じなら引き分け）。クリアは強さごとに ✓（保存・本人だけ）。
+-- 2 人目がモンコンを着けたら、今までどおり練習をやめて 2 人の試合へ（スパーも止まる）。false で前と同じ（板にスパーが出ない）
+Config.SPAR = {
+	ENABLED = true,
+	LEVELS = { "easy", "normal", "hard" }, -- 板のボタンを押すたびに「なし → やさしい → ふつう → つよい」
+	READY = 3, -- 「よーい」の秒（このあいだコーチは打たない）
+	COACH_STOCKS = 3, -- スパーのときだけのコーチのストック
+	APPROACH = 0.85, -- この割合 × ジャブの届く距離まで近づいたら止まる
+	TELL_COLOR = { 255, 220, 80 }, -- 合図の光の色（体のふち）
+	GUARD_COLOR = { 90, 170, 255 }, -- コーチがガードしているときの体のふち
+	GUARD_SECONDS = 2.5, -- 同じ技 2 回で手を上げてから、この秒たっても次が来なければ下ろす
+	LEVEL = {
+		easy = { tell = 1.0, recover = 1.2, gap = 2.6, guard = false, combo = 0, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
+		normal = { tell = 0.75, recover = 0.8, gap = 1.8, guard = true, combo = 0, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
+		hard = { tell = 0.55, recover = 0.5, gap = 1.3, guard = true, combo = 0.4, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
+	},
+	TEXT = {
+		level = { none = "スパー：なし", easy = "スパー：やさしい", normal = "スパー：ふつう", hard = "スパー：つよい" },
+		name = { easy = "やさしい", normal = "ふつう", hard = "つよい" },
+		start = "スパーをはじめる",
+		running = "スパー中",
+		done_mark = " ✓",
+		ready = "よーい…",
+		go = "はじめ！ コーチの体が光ったら、来るよ！",
+		win = "スパー クリア！",
+		lose = "おしい！ もう1回？",
+		draw = "引き分け！",
+		next = "つぎは「%s」にちょう戦！",
+		guard_up = "コーチ：同じ技ばかりだと、止めるよ！",
+	},
+}
+
 -- SMASH KICK RING（G1b 凍結・SPEC §8-SMASH）。今回 P1-SMASH-001（モンコン・FightReady）の分だけ。
 -- ジャブ・キックの数値・180 秒・ストック 3 などは P1-SMASH-002/003 で足す。
 Config.SMASH = {

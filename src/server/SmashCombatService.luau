@@ -456,6 +456,9 @@ local function blockHit(attacker, victim, technique, victimPos)
 	if victim.Character then
 		BodyMotion.play(victim.Character, "hitLight") -- 小さくのけぞる（見た目だけ）
 	end
+	if not isRealPlayer(victim) then
+		endGuard(victim) -- P2-SPAR-001: スパーのコーチのガードは「次の 1 発を止める」だけ
+	end
 	Remotes.CombatEvent:FireAllClients("guardBlock", { position = victimPos, target = victim.Character, broken = broken })
 	fireEvent(attacker, "blocked", { broken = broken })
 end
@@ -486,6 +489,18 @@ function SmashCombatService.setGuard(player, on)
 	guarding[player] = humanoid.WalkSpeed
 	humanoid.WalkSpeed = humanoid.WalkSpeed * G.WALK_RATIO
 	player:SetAttribute("Guarding", true) -- クライアントの見た目（体のふちの色）用。真実はサーバーの guarding
+end
+
+-- P2-SPAR-001: スパーのコーチ（本物の Player でない代役）のガード。前から来た技を止める（guardStops と同じ決まり）。歩く速さは変えない
+function SmashCombatService.setCoachGuard(fighter, on)
+	if isRealPlayer(fighter) or not G.ENABLED then
+		return
+	end
+	if on then
+		guarding[fighter] = 0
+	else
+		guarding[fighter] = nil
+	end
 end
 
 function SmashCombatService.isGuarding(player)
@@ -881,7 +896,14 @@ local function ringOut(victim)
 		if not hooks.onEliminated then
 			s.stocks = C.STOCKS -- 試合が無いとき（単独）は、はじめから
 		end
-		notice(victim, hooks.onEliminated and T.eliminated_wait or T.notice_eliminated) -- 試合中は、終わるまで観戦席で待つ
+		-- P2-SPAR-001: スパーで負けたときは観戦席の案内を出さない（eliminatedText が "" を返す）
+		local text = hooks.eliminatedText and hooks.eliminatedText(victim) or nil
+		if text == nil then
+			text = hooks.onEliminated and T.eliminated_wait or T.notice_eliminated -- 試合中は、終わるまで観戦席で待つ
+		end
+		if text ~= "" then
+			notice(victim, text)
+		end
 	else
 		notice(victim, T.notice_ringout)
 		fireEvent(victim, "ringout", { stocks = s.stocks })

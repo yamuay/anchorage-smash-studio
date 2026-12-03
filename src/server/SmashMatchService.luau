@@ -66,6 +66,12 @@ local lastRematch = {} -- [player] = { again = os.clock(), leave = os.clock() }�
 -- 「だれもモンコンを着けていない」待ちの番号。人間がモンコンを着けるたびに進む（古い待ちを無効にする）
 local abandonToken = 0
 local abandonPending = nil -- いま待っている番号（待っていなければ nil）
+-- P2-SPAR-001: コーチとのスパー（1 人の練習の中だけ）。{ level, player, token = runToken, coachStocks, outcome, brain }
+local SP = Config.SPAR
+local SparCoach = require(script.Parent.SparCoach)
+local spar = nil
+local pendingSpar = nil -- { level, player }（「はじめる」を押した。次の _start(true) で使う）
+local sparChoice = setmetatable({}, { __mode = "k" }) -- [player] = えらんだ強さ（この回の遊びのあいだ・保存しない）
 
 local function count(set)
 	local n = 0
@@ -129,6 +135,7 @@ local function provide()
 			return map
 		end)(),
 		practice = practiceMode, -- P2-CHEER-001: 練習のあいだは「おうえん」ボタンを出さない
+		spar = spar ~= nil or nil, -- P2-SPAR-001: 練習のうち、コーチとのスパー
 		tourney = tourney and { round = tourney.round, rounds = TO.ROUNDS } or nil, -- P2-TOURNEY-001: 何試合目か（名前・勝ち数は送らない）
 		eliminated = (function()
 			local map = {}
@@ -199,7 +206,18 @@ local function sendTrain(player, on)
 			-- P2-TRIAL-001: えらんでいるチャレンジと、できた印（本人の保存の印だけ）も送る
 			local trial = TL and TL.ENABLED and train.trial or nil
 			local done = trial and PlayerData.trials(player) or nil
-			Remotes.CombatEvent:FireClient(player, "train", { on = true, move = train.move, gauge = train.gauge, trial = trial, done = done })
+			-- P2-SPAR-001: えらんでいるスパーの強さ・スパー中か・クリアした強さ（本人の保存の印だけ）
+			local sparOn = SP and SP.ENABLED
+			Remotes.CombatEvent:FireClient(player, "train", {
+				on = true,
+				move = train.move,
+				gauge = train.gauge,
+				trial = trial,
+				done = done,
+				spar = sparOn and (sparChoice[player] or "none") or nil,
+				sparRunning = sparOn and spar ~= nil and spar.player == player or nil,
+				sparDone = sparOn and PlayerData.spars(player) or nil,
+			})
 		else
 			Remotes.CombatEvent:FireClient(player, "train", { on = false })
 		end
@@ -238,6 +256,30 @@ local function spawnCoach(token)
 		train = { player = trainee, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", used = {}, cleared = {} }
 		sendTrain(trainee, true)
 	end
+	-- P2-SPAR-001: スパーなら、コーチの頭（SparCoach）を動かす。「よーい」の READY 秒のあいだは打たない
+	if spar and spar.token == token then
+		local mySpar = spar
+		local myFighter = coach
+		mySpar.brain = SparCoach.start({
+			coach = myFighter,
+			level = mySpar.level,
+			home = spot,
+			target = function()
+				return mySpar.player
+			end,
+			alive = function()
+				return spar == mySpar and coach == myFighter and phase == "running" and token == runToken
+			end,
+			canFight = function(p)
+				return typeof(p) == "Instance" and p.Parent ~= nil and p:GetAttribute("FightReady") == true
+			end,
+		})
+		task.delay(SP.READY, function()
+			if spar == mySpar and token == runToken and phase == "running" then
+				notice(mySpar.player, SP.TEXT.go)
+			end
+		end)
+	end
 	-- 立ち位置へ戻る・いちばん近い人のほうを向く（動かすのはふっとんでいないときだけ）
 	local myCoach = coach
 	local walkSign, walkAt, jumpAt = 1, 0, 0 -- P2-TRAIN-001: 歩く向き・向きを変えた時刻・とんだ時刻
@@ -245,7 +287,8 @@ local function spawnCoach(token)
 		while coach == myCoach and phase == "running" do
 			task.wait(M.COACH_CHECK_INTERVAL)
 			local humanoid = myCoach.Character and myCoach.Character:FindFirstChildOfClass("Humanoid")
-			if humanoid and root.Parent and not humanoid.PlatformStand then
+			local sparring = spar ~= nil and spar.token == token -- P2-SPAR-001: スパー中は SparCoach が動かす
+			if humanoid and root.Parent and not humanoid.PlatformStand and not sparring then
 				-- 先に向きを変えてから MoveTo を呼ぶ。MoveTo のあとに root.CFrame を書くと、移動が取り消される（2026-11-29 Play で確認）
 				local nearest, best = nil, math.huge
 				for _, p in ipairs(humansReady()) do
@@ -360,7 +403,7 @@ local function endTourney()
 	FightReadyService.refresh()
 end
 
-local function announceResult(entry, total, roundId, wasPractice, lastRingout)
+local function announceResult(entry, total, roundId, wasPractice, lastRingout, sparDone)
 	local player = entry.player
 	-- P2-RECORD-001: じぶんのきろく（本人にだけ送る。サーバーが数えた ふっとばした数・当てた技だけ）
 	local record = nil
@@ -388,7 +431,20 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 				and { gesture = lastRingout.gesture, mine = player == lastRingout.attacker }
 			or nil,
 	})
-	notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
+	-- P2-SPAR-001: スパーなら、勝ち負けの 1 行（本人だけ）。クリアなら強さの ✓ と、次の強さのすすめ（本人の画面だけ）
+	if sparDone and sparDone.player == player then
+		notice(player, SP.TEXT[sparDone.outcome] or T.result_solo)
+		if sparDone.outcome == "win" and typeof(player) == "Instance" then
+			PlayerData.addSpar(player, sparDone.level)
+			local i = table.find(SP.LEVELS, sparDone.level)
+			local nextLevel = i and SP.LEVELS[i + 1]
+			if nextLevel and not PlayerData.spars(player)[nextLevel] then
+				task.delay(4.5, notice, player, string.format(SP.TEXT.next, SP.TEXT.name[nextLevel]))
+			end
+		end
+	else
+		notice(player, total <= 1 and T.result_solo or string.format(T.notice_rank, entry.rank))
+	end
 	-- 試合を終えると、ロッカーの色が解禁される（コーチとの練習も 1 回に数える）
 	if typeof(player) == "Instance" then
 		local clears = PlayerData.addClear(player)
@@ -539,6 +595,16 @@ local function finish(token)
 	phase = "result"
 	resetCheer() -- P2-CHEER-001
 	local wasPractice = practiceMode
+	-- P2-SPAR-001: スパーの結果（コーチを出しきった＝win・自分のストック 0＝lose・時間切れはのこりのストック比べ）。片づけの前に決める
+	local sparDone = nil
+	if spar and spar.token == token then
+		sparDone = { level = spar.level, player = spar.player, outcome = spar.outcome }
+		if not sparDone.outcome then
+			local mine = typeof(spar.player) == "Instance" and SmashCombatService.stats(spar.player).stocks or 0
+			sparDone.outcome = mine > spar.coachStocks and "win" or (mine < spar.coachStocks and "lose" or "draw")
+		end
+	end
+	spar = nil
 	local lastRingout = finisher
 	finisher = nil
 	challenge = nil
@@ -566,7 +632,7 @@ local function finish(token)
 		if typeof(entry.player) == "Instance" then
 			rematchEligible[entry.player] = true
 		end
-		local ok, err = pcall(announceResult, entry, total, token, wasPractice, lastRingout)
+		local ok, err = pcall(announceResult, entry, total, token, wasPractice, lastRingout, sparDone)
 		if not ok then
 			warn("[SmashMatchService] 結果の出し方に失敗: " .. tostring(err))
 		end
@@ -748,6 +814,17 @@ function SmashMatchService._start(practice)
 	phase = "running"
 	practiceMode = practice == true
 	endsAt = Workspace:GetServerTimeNow() + M.DURATION
+	-- P2-SPAR-001: 「はじめる」を押した 1 人の練習ならスパー（2 人目が来て対戦になったら、スパーはやめ）
+	local wantSpar = pendingSpar
+	pendingSpar = nil
+	spar = nil
+	if practiceMode and wantSpar and SP and SP.ENABLED then
+		local ready = humansReady()
+		if #ready == 1 and ready[1] == wantSpar.player then
+			spar = { level = wantSpar.level, player = wantSpar.player, token = token, coachStocks = SP.COACH_STOCKS }
+			endsAt += SP.READY -- 「よーい」のぶん
+		end
+	end
 	removeCoach() -- 練習から 2 人の試合へ切り替わるとき、コーチは去る（180 秒も全員の成績も、はじめから）
 	participants, eliminated = {}, {}
 	finisher = nil
@@ -766,7 +843,7 @@ function SmashMatchService._start(practice)
 		end
 		SmashCombatService.resetFighter(player)
 		-- 少し遅らせる（直後に FightReadyService が「モンコンを つけたよ」を出すので、上書きされないように）
-		task.delay(0.5, notice, player, practice and T.practice_start or T.match_start)
+		task.delay(0.5, notice, player, spar and SP.TEXT.ready or (practice and T.practice_start or T.match_start))
 	end
 	-- P2-TOURNEY-001: 大会のあいだの対戦は、1 試合ずつ数える（練習は数えない）
 	if tourney and not practiceMode then
@@ -798,10 +875,13 @@ function SmashMatchService._start(practice)
 		end
 	end)
 	if practice then
-		-- P2-WAZA-001: 少しあとに、コーチがお題を 1 つ出す。
+		-- P2-WAZA-001: 少しあとに、コーチがお題を 1 つ出す（P2-SPAR-001: スパーのときは出さない）。
 		-- P2-MONTHLY-001: 最初のお題は今月の技（コーチが「今月の技は ◯◯！」と 1 回言う）。それをクリアしたら、
 		-- 次は今までどおり「まだ当てたことのない技」から 1 つ（全部当てていたら、どれか 1 つ）。どれも、できなくても何も起きない
 		task.delay(M.CHALLENGE_DELAY, function()
+			if spar then
+				return -- P2-SPAR-001
+			end
 			-- コーチのモデルを取るのに時間がかかったときは、コーチが出るまで待ってから言わせる（Codex PR #54 P2。
 			-- 先にお題を出すと、コーチの頭が無くて「今月の技は ◯◯！」の 1 行が出ないまま終わる）。待つのは長くても COACH_WAIT 秒
 			local waited = 0
@@ -839,6 +919,7 @@ local function cancelRunning(token)
 	end
 	runToken += 1 -- 時間の見張りを止める
 	practiceToken += 1
+	spar = nil -- P2-SPAR-001
 	removeCoach()
 	for player in pairs(participants) do
 		SmashCombatService.resetFighter(player) -- ストック・ゲージをはじめから
@@ -944,6 +1025,15 @@ local function onReadyChanged(player, isOn)
 	if CoachDummy.isCoach(player) then
 		-- コーチはリングアウトで外れる。常に FightReady なので、すぐ立ち直らせる
 		if not isOn and coach == player and phase == "running" then
+			-- P2-SPAR-001: スパーではコーチのストックを減らす。0 ならクリアで終わる（立ち直らせない）
+			if spar and spar.token == runToken then
+				spar.coachStocks -= 1
+				if spar.coachStocks <= 0 then
+					spar.outcome = "win"
+					task.defer(finish, runToken)
+					return
+				end
+			end
 			task.delay(Config.SMASH.COMBAT.RESPAWN_INVULN + 0.2, function()
 				if coach == player and phase == "running" then
 					SmashCombatService.resetFighter(player)
@@ -1031,7 +1121,20 @@ function SmashMatchService.init()
 				finisher = { attacker = attacker, victim = victim, gesture = gesture }
 			end
 		end,
+		-- P2-SPAR-001: スパーで負けたときは観戦席の案内を出さない
+		eliminatedText = function(victim)
+			if spar and spar.player == victim and phase == "running" then
+				return ""
+			end
+			return nil
+		end,
 		onEliminated = function(victim)
+			-- P2-SPAR-001: スパーで自分のストックが 0 → 「おしい！」で結果へ（観戦席へは行かない）
+			if spar and spar.player == victim and phase == "running" then
+				spar.outcome = "lose"
+				task.defer(finish, runToken)
+				return nil
+			end
 			if phase ~= "running" or CoachDummy.isCoach(victim) then
 				if CoachDummy.isCoach(victim) then
 					SmashCombatService.resetFighter(victim) -- コーチは何度でも立ち直る（ストックはなくならない）
@@ -1112,7 +1215,7 @@ function SmashMatchService.init()
 	end)
 
 	Remotes.TrainSet.OnServerEvent:Connect(function(player, key)
-		if not TR.ENABLED or (key ~= "move" and key ~= "gauge" and key ~= "trial") then
+		if not TR.ENABLED or (key ~= "move" and key ~= "gauge" and key ~= "trial" and key ~= "spar" and key ~= "sparStart") then
 			return
 		end
 		local t = train
@@ -1124,6 +1227,31 @@ function SmashMatchService.init()
 			return
 		end
 		lastTrainSet[player] = now
+		-- P2-SPAR-001: スパーの強さをえらぶ（なし → やさしい → ふつう → つよい）・はじめる。スパー中は、ほかの設定を受けない
+		if key == "spar" or key == "sparStart" then
+			if not (SP and SP.ENABLED) or spar then
+				return
+			end
+			if key == "spar" then
+				local list = { "none" }
+				for _, id in ipairs(SP.LEVELS) do
+					table.insert(list, id)
+				end
+				local current = sparChoice[player] or "none"
+				sparChoice[player] = list[((table.find(list, current) or 0) % #list) + 1]
+				sendTrain(player, true)
+				return
+			end
+			local level = sparChoice[player]
+			if level and level ~= "none" and SP.LEVEL[level] then
+				pendingSpar = { level = level, player = player }
+				SmashMatchService._start(true) -- 180 秒も成績もはじめから。コーチが出直してスパーになる
+			end
+			return
+		end
+		if spar then
+			return
+		end
 		-- P2-TRIAL-001: チャレンジを 1 つ進める。「とぶコーチ」になったらコーチの動きもジャンプにする
 		if key == "trial" then
 			if not (TL and TL.ENABLED) then
@@ -1162,6 +1290,11 @@ function SmashMatchService.init()
 	-- P2-TRIAL-001: 練習の子がコーチに当てた技の区分を覚える（コーチがリングアウトするまで。「キックだけ」「パンチだけ」の判定）。
 	-- 必殺技の発もふくめて数える（必殺技を 1 回でも当てたら「だけ」にはならない。Codex PR #91 P2）
 	SmashCombatService.onAnyHitHook = function(attacker, victim, gesture, isSpecial)
+		-- P2-SPAR-001: スパーの子がコーチに当てた技（同じ技 2 回でコーチがガード）
+		local sp = spar
+		if sp and sp.brain and attacker == sp.player and CoachDummy.isCoach(victim) and not isSpecial then
+			sp.brain.noteHit(gesture)
+		end
 		local tt = train
 		if tt and practiceMode and phase == "running" and attacker == tt.player and CoachDummy.isCoach(victim) then
 			local class = CombatMotionConfig.CLASS_OF[gesture]
