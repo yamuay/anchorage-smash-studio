@@ -458,6 +458,18 @@ local function scheduleRebuild()
 	end)
 end
 
+local charConns = {} -- いまの体につないだ合図（リスポーンでつなぎ直す）
+local function bindChar(char)
+	for _, c in ipairs(charConns) do
+		c:Disconnect()
+	end
+	table.clear(charConns)
+	if char then
+		table.insert(charConns, char.DescendantAdded:Connect(scheduleRebuild))
+		table.insert(charConns, char.DescendantRemoving:Connect(scheduleRebuild))
+	end
+end
+
 local function startPreview()
 	if not preview then
 		buildPreviewFrame() -- 画面の大きさが変わったときは fitPanel の最後から fitPreview を呼ぶ（新しい板の幅で決めるため）
@@ -466,16 +478,19 @@ local function startPreview()
 	preview.Visible = true
 	rebuildPreview()
 	clearConns()
-	local char = player.Character
-	if char then
-		table.insert(previewConns, char.DescendantAdded:Connect(scheduleRebuild))
-		table.insert(previewConns, char.DescendantRemoving:Connect(scheduleRebuild))
-	end
+	-- 体の部品が足された／外されたら作り直す。リセットしてリスポーンしたら、新しい体につなぎ直す
+	--   （前の体を見たままで、窓のキャラが新しくならなかった。Codex PR #241 P2）
+	bindChar(player.Character)
+	table.insert(previewConns, player.CharacterAdded:Connect(function(char)
+		bindChar(char)
+		scheduleRebuild()
+	end))
 	table.insert(previewConns, ClientState.ProfileChanged:Connect(scheduleRebuild))
 end
 
 function stopPreview()
 	clearConns()
+	bindChar(nil)
 	rebuildToken += 1
 	if preview then
 		preview.Visible = false
