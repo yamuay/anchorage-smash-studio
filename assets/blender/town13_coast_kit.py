@@ -399,6 +399,28 @@ def curved_roof(m, x0, x1, y0, y1, z0, h, cell="hiwada", ridge_at=0.5, n=5, sori
     m.poly([hub0, L[-1], R[-1], hub1], cell)
 
 
+def rblock(m, x0, x1, y0, y1, h, seed=0.0, rc=0.7, n=4):
+    """登れる岩の段。上は当たりと同じ高さ h のたいら（こけ）、横とかどは丸い岩はだ。下は少し外へふくらむ"""
+    def ring_(grow, z, sd):
+        pts = []
+        cs = ((x1 - rc, y0 + rc, -math.pi / 2), (x1 - rc, y1 - rc, 0.0), (x0 + rc, y1 - rc, math.pi / 2), (x0 + rc, y0 + rc, math.pi))
+        for (cx, cy, a0) in cs:
+            for i in range(n):
+                a = a0 + (math.pi / 2) * i / (n - 1)
+                g = grow + 0.12 * nz(math.cos(a) * 2 + cx, math.sin(a) * 2 + cy, sd) if grow > 0 else grow
+                pts.append((cx + (rc + g) * math.cos(a), cy + (rc + g) * math.sin(a), z))
+        return pts
+    rs = [ring_(0.25, -0.1, seed), ring_(0.18, h * 0.45, seed + 1), ring_(0.0, h - 0.3, seed + 2), ring_(-0.15, h - 0.06, seed), ring_(-0.32, h, seed)]
+    m.new_shell()
+    with Smooth(m):
+        for k in range(len(rs) - 1):
+            for i in range(len(rs[0])):
+                j = (i + 1) % len(rs[0])
+                m.poly([rs[k][i], rs[k][j], rs[k + 1][j], rs[k + 1][i]], "rock" if k < 2 else "grass", QUAD)
+    m.poly(list(rs[-1]), "grass")
+    m.poly(list(reversed(rs[0])), "rock")
+
+
 def broadleaf(m, x, y, z0, h, r, seed=0.0):
     """広葉樹（幹と、でこぼこの丸い葉）"""
     post(m, x, y, z0, z0 + h * 0.45, r * 0.13, "wood", n=5)
@@ -409,7 +431,7 @@ def sugi(m, x, y, z0, h, r=1.0, seed=0.0):
     """すぎ（細い幹と、なめらかな 2 段のとがった葉）"""
     post(m, x, y, z0, z0 + h * 0.28, 0.13, "wood", n=5)
     m.new_shell()
-    n = 10
+    n = 9
     rs = [ring(r, n, z0 + h * 0.2, x, y, seed), ring(r * 0.8, n, z0 + h * 0.4, x, y, seed + 0.3),
           ring(r * 0.55, n, z0 + h * 0.6, x, y, seed + 0.6), ring(r * 0.28, n, z0 + h * 0.8, x, y, seed + 0.9)]
     apex = (x, y, z0 + h)
@@ -476,8 +498,8 @@ def twisted_rope(m, xa, xb, y, za, zb, sag, thick, n=8):
 m = part("t13c_futami")
 torii(m, 0.0, 0.0, SEABED, 7.0, 4.6, "white", foot=(1.2, "white"))
 FY = -16.0  # 夫婦岩（街の z −20）
-roundrock(m, -2.9, FY, SEABED, 6.3, 2.1, n=16, levels=9, seed=1, top="foliage", lean=(-0.25, 0.15), waist=0.92)  # 男岩
-roundrock(m, 2.9, FY, SEABED, 5.6, 1.9, n=16, levels=9, seed=2, top="grass", lean=(0.25, 0.1), waist=0.95)  # 女岩
+roundrock(m, -2.9, FY, SEABED, 6.3, 2.1, n=14, levels=8, seed=1, top="foliage", lean=(-0.25, 0.15), waist=0.92)  # 男岩
+roundrock(m, 2.9, FY, SEABED, 5.6, 1.9, n=14, levels=8, seed=2, top="grass", lean=(0.25, 0.1), waist=0.95)  # 女岩
 blob(m, -3.1, FY + 0.25, 6.15, 1.2, 1.05, 0.8, nu=9, nv=6, cell="foliage", seed=3, amp=0.22)  # 男岩の上の木
 for (x, y, r, h, sd) in ((0.4, FY - 2.6, 1.1, 0.9, 4), (-5.6, FY + 1.4, 0.8, 0.6, 5), (5.2, FY - 1.2, 0.9, 0.7, 6)):  # 波の間の低い岩
     blob(m, x, y, SEABED + 1.0, r, r * 0.85, h + 1.0, nu=9, nv=6, cell="rock", seed=sd, zmin=SEABED)
@@ -514,24 +536,24 @@ for s in (-1, 1):
     column(m, s * (CAVE_W + 0.72), -8.85, SEABED, TOP + 1.2, 0.78, spin=0.5, tilt=0.3, tdir=-math.pi / 2)
 for s in (-1, 1):
     for k, y in enumerate((-6.0, -1.6, 2.8, 7.2)):
-        column(m, s * 12.5, y, SEABED, TOP - 1.3 * k - 0.6, 0.9, spin=0.4 * k, tilt=0.3, tdir=0 if s > 0 else math.pi)
+        column(m, s * 12.5, y, SEABED, TOP - 1.3 * k - 0.6, 1.25, spin=0.4 * k, tilt=0.3, tdir=0 if s > 0 else math.pi)
 # 陸の側と左右も柱で包む（箱の壁を見せない）。頭は歩く上の面（13）より上に出さない
 for s in (-1, 1):
     for k, y in enumerate((-3.8, 0.6, 5.0, 9.4)):
-        column(m, s * 12.35, y, SEABED, TOP - 0.3 - 0.5 * (k % 2), 0.85, spin=0.7 * k, tilt=0.2, tdir=0 if s > 0 else math.pi)
-for i, x in enumerate((-11.2, -9.6, -8.0, -6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.1, 9.9, 11.3)):
-    column(m, x, 11.6 + 0.12 * math.sin(i * 1.9), 0.0, TOP - 0.25 - 0.45 * abs(math.sin(i * 2.1)), 0.84, spin=0.4 * i, tilt=0.2, tdir=math.pi / 2)
+        column(m, s * 12.35, y, SEABED, TOP - 0.06 - 0.08 * (k % 2), 1.25, spin=0.7 * k, tilt=0.2, tdir=0 if s > 0 else math.pi)
+for i, x in enumerate((-11.2, -9.6, -8.0, -6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.1, 4.7, 6.3, 7.9, 9.9, 11.3)):
+    column(m, x, 11.6 + 0.12 * math.sin(i * 1.9), 0.0, TOP - 0.06 - 0.1 * abs(math.sin(i * 2.1)), 0.95, spin=0.4 * i, tilt=0.2, tdir=math.pi / 2)
 STEP_H = [2.2, 4.4, 6.6, 8.8, 11.0]
 for k, h in enumerate(STEP_H):
     y = 12.0 + 1.6 * (len(STEP_H) - k) - 0.8
-    for x in (4.6, 7.8):
-        column(m, x + (k % 2) * 0.8, y, 0.0, h, 0.92, spin=0.2 * k, tilt=0.12, tdir=math.pi / 2)
+    for i, x in enumerate((4.3, 5.5, 6.7, 7.9, 9.1)):  # 当たり（Keya_Step: x 3.7〜9.5・奥行き 1.6）を、すき間なく柱の頭でおおう
+        column(m, x, y, 0.0, h, 1.0, spin=0.0, tilt=0.08, tdir=math.pi / 2)
 # 上の森（もり上がった地面と、丸い木のかたまり）
 # 上は歩く所なので、当たり（Keya_West / East / Roof / Back の上 13）と同じ高さのたいら。ふちだけ丸く下げる（Codex P2）
-terrain(m, [-12.6, -12.0, -7.5, -2.5, 2.5, 7.5, 12.0, 12.6], [-8.6, -8.0, -4, 1, 6, 12.0, 12.4],
-        lambda x, y: TOP - 0.03 - (0.45 if (abs(x) > 12.3 or y < -8.3 or y > 12.2) else 0.0),
-        TOP - 1.6, top="forest", side="forest")
-for (x, y, r, h, sd) in ((-8.0, -4.5, 3.4, 2.2, 1), (-1.5, -5.5, 2.6, 1.8, 9), (6.5, -4.0, 3.6, 2.4, 2), (-4.0, 4.5, 3.4, 2.0, 3), (5.0, 6.0, 3.0, 2.1, 4), (10.0, 2.0, 2.2, 1.6, 10)):
+terrain(m, [-13.6, -13.2, -7.5, -2.5, 2.5, 7.5, 13.2, 13.6], [-9.6, -9.2, -4, 1, 6, 11.6, 12.0],
+        lambda x, y: TOP - 0.03 - (0.25 if (abs(x) > 13.4 or y < -9.4 or y > 11.8) else 0.0),
+        TOP - 1.6, top="forest", side="basalt")
+for (x, y, r, h, sd) in ((-8.0, -4.5, 3.4, 2.2, 1), (-1.5, -5.5, 2.6, 1.8, 9), (6.5, -4.0, 3.6, 2.4, 2), (-4.0, 4.5, 3.4, 2.0, 3), (5.0, 6.0, 3.0, 2.1, 4)):
     blob(m, x, y, TOP + 1.3, r, r * 0.9, h, nu=9, nv=6, cell="foliage", top="forest", seed=sd, amp=0.22, zmin=TOP + 0.3)
 for (x, y, r, sd) in ((-6.0, -10.4, 1.3, 5), (5.4, -10.6, 1.1, 6), (11.8, -9.6, 1.2, 7), (-12.2, -9.2, 1.0, 8)):  # すその丸い岩
     blob(m, x, y, SEABED + 1.2, r, r * 0.8, 1.5, nu=9, nv=6, cell="rock", seed=sd, zmin=SEABED)
@@ -547,25 +569,24 @@ YS = [-18.0, -15.0, -12.0, -9.0, -6.0, -4.2, -2.4, 0.0, 2.4, 4.2, 6.0, 9.0, 12.0
 def sh_front(y):
     if abs(y) < 3.0:
         return (-6.0 - 0.35 * math.cos(y / 3.0 * math.pi / 2), 10.0)  # 滝のくぼみ（後ろへ下がる）
-    return (-8.0 + 0.4 * nz(y * 0.3, 1.0, 2), 8.6 if y < 0 else 8.0)
+    return (-8.2 + 0.2 * nz(y * 0.3, 1.0, 2), 8.6 if y < 0 else 8.0)  # 上は lean で x −8（当たりの出っぱりのふち）
 
 
 def sh_caps(y):
     if abs(y) < 3.0:
-        return [(-4.8, 10.1), (-1.0, 10.3)]
-    zf = 8.6 if y < 0 else 8.0
-    return [(-6.6, zf + 0.15), (-5.4, 10.1)]
+        return [(-4.8, 10.03), (-1.0, 10.03)]
+    zf = 8.6 if y < 0 else 8.0  # 出っぱり（x −8〜−6）は zf のたいら、x −6 から崖の上 10（当たりと同じ段）
+    return [(-6.1, zf + 0.02), (-5.9, 10.03)]
 
 
-cliff(m, YS, sh_front, 10.0, 7, sh_caps, seed=3, cell="basalt", top="grass", lean=0.5, amp=1.4)
+cliff(m, YS, sh_front, 10.0, 6, sh_caps, seed=3, cell="basalt", top="grass", lean=0.2, amp=1.4)
 terrain(m, [-5.6, -2, 2, 6, 10], [-18, -12, -6, 0, 6, 12, 18],
         lambda x, y: 10.03, 9.9, top="forest", side="rock")  # 崖の上は歩く所。当たり（Shiraito_Cliff の上 10）と同じ高さ
 for (x, y, r, h, sd) in ((-15.4, -5.0, 1.0, 0.9, 10), (-16.0, 3.6, 1.1, 1.1, 11), (-9.8, 6.4, 1.2, 1.3, 12), (-12.4, -7.0, 1.0, 1.0, 13), (-9.6, -4.4, 0.8, 0.8, 14)):
     blob(m, x, y, 0.1, r, r * 0.85, h, nu=9, nv=6, cell="rock", top="grass", seed=sd, zmin=-0.1)  # 滝つぼのまわりの、こけの岩
 for k, (x0, x1, h) in enumerate(((-18.0, -14.0, 2.0), (-14.0, -10.0, 4.0), (-10.0, -8.0, 6.0))):  # 登れる岩の段（上は当たりの高さ）
     y0 = 9.0 + k * 0.6
-    blob(m, (x0 + x1) / 2, (y0 + 16.0) / 2, h * 0.5, (x1 - x0) / 2 + 0.35, (16.0 - y0) / 2 + 0.3, h * 0.5 + 0.12, nu=12, nv=6,
-         cell="rock", top="grass", seed=20 + k, amp=0.08, zmin=-0.1, flat_top=0.25)
+    rblock(m, x0, x1, y0, 16.0, h, seed=20 + k)
 for (x, y, h, r, sd) in ((1.5, -12.0, 5.5, 1.1, 1), (6.0, 3.0, 6.0, 1.2, 2)):
     sugi(m, x, y, 10.0, h, r, seed=sd)
 for (x, y, h, r, sd) in ((-1.0, 8.5, 4.6, 2.0, 3), (2.0, -4.0, 4.2, 1.9, 4), (-19.0, -11.0, 4.0, 1.7, 5), (-19.5, 10.0, 3.8, 1.6, 6)):
