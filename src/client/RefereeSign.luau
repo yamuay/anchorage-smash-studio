@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -48,6 +49,15 @@ local function involved(state)
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart")
 	return not (hrp and Arena.inTown(hrp.Position))
+end
+
+-- 試合が始まってすぐか（endsAt と duration から。分からないときは出す）
+local function justStarted(state)
+	if typeof(state.endsAt) ~= "number" or typeof(state.duration) ~= "number" then
+		return true
+	end
+	local elapsed = state.duration - (state.endsAt - Workspace:GetServerTimeNow())
+	return elapsed <= R.FRESH
 end
 
 local function build()
@@ -112,7 +122,9 @@ local function onState(state)
 	local round = state.round
 	if phase == "running" then
 		runningRound = round
-		if lastPhase ~= "running" and round ~= nil and startedRound ~= round and involved(state) then
+		-- 新しい試合は round で見分ける（1 人の練習の途中で 2 人目が来ると、phase は running のまま round だけ変わる。Codex PR #246 P2）。
+		-- 途中から「出る子」になった場合に試合の半ばで出さないよう、始まって FRESH 秒のうちだけ
+		if round ~= nil and startedRound ~= round and justStarted(state) and involved(state) then
 			startedRound = round
 			show(R.TEXT.fight, Intl.text("fight"), Color3.fromRGB(R.FIGHT_COLOR[1], R.FIGHT_COLOR[2], R.FIGHT_COLOR[3]))
 		end

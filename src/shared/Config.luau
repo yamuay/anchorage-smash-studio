@@ -1051,6 +1051,7 @@ Config.SMASH = {
 		ENABLED = true,
 		TOP = 104,
 		SECONDS = 1,
+		FRESH = 3, -- 試合が始まってこの秒のうちだけ「ファイト！」（途中から出る子になったときに出さない）
 		FIGHT_COLOR = { 255, 214, 90 },
 		STOP_COLOR = { 255, 120, 110 },
 		TEXT = { fight = "ファイト！", stop = "ストップ！" },
