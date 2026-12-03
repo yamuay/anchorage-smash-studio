@@ -769,6 +769,8 @@ Config.INTL = {
 	},
 	TEXT = {
 		ringout = "Ring out!",
+		fight = "Fight!", -- P2-REFEREE-001
+		stop = "Stop!", -- P2-REFEREE-001
 		last30 = "Last 30 seconds!", -- P2-LAST30-001
 		last_stand = "Final round!", -- P2-LAST30-001
 		last_watch = "Watch till the end!", -- P2-LAST30-001
@@ -1042,6 +1044,16 @@ Config.SMASH = {
 		CAMERA_BACK = 19, -- リング中心から南へ離れる距離（studs。GYM-105: 27→19。見下ろす角度はほぼ同じ）
 		PHONE_FOV = 56, -- P2-MOBILE-001: 横向きのスマホで、自分がリングの近くにいるときの画角（度）。位置・きょりは上の 2 つのまま（S5）。0 で前と同じ 70 度
 		TICK = 0.25,
+	},
+	-- P2-REFEREE-001: レフェリーの合図（オーナー 2026-12-03「おすすめの案で進めてください」・提案 proposals-2026-12-03 の③）。
+	-- ジムの 2 人以上の試合だけ。始まりに「ファイト！」・時間で終わったら「ストップ！」を画面の上に SECONDS 秒。TOP = 画面の上からの位置（時計とストックの札の下）
+	REFEREE = {
+		ENABLED = true,
+		TOP = 104,
+		SECONDS = 1,
+		FIGHT_COLOR = { 255, 214, 90 },
+		STOP_COLOR = { 255, 120, 110 },
+		TEXT = { fight = "ファイト！", stop = "ストップ！" },
 	},
 	-- P2-LAST30-001: ラスト30秒の盛り上げ（オーナー 2026-12-03「全部OK、1→2→3の順に作る」・設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 1 章）。
 	-- ジムの 2 人以上の試合だけ（ふつうの 1 人の練習・街では出さない）。クライアントだけの見た目と音。時間・ダメージ・ふっとび（§8-SMASH）は変えない。
