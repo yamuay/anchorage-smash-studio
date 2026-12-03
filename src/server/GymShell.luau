@@ -52,6 +52,25 @@ local function box(ctx, parent, name, x0, x1, h0, h1, y0, y1, color, material, c
 	return finish(part, parent, color, material, collide)
 end
 
+-- LOOK-REAL-001: 壁の縦の 4 面に、パネルの目地の画像を貼る（見た目だけ）
+local SEAM = Config.GYM_PLAN.WALL_SEAM
+local SEAM_FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
+local function addSeams(part)
+	if not (SEAM and SEAM.ENABLED and part) then
+		return part
+	end
+	for _, face in ipairs(SEAM_FACES) do
+		local t = Instance.new("Texture")
+		t.Name = "PanelSeam_" .. face.Name
+		t.Texture = SEAM.TEXTURE
+		t.Face = face
+		t.StudsPerTileU = SEAM.PANEL_M * S / MPS -- 水平の倍率に合わせる
+		t.StudsPerTileV = 40 -- 縦は線だけなので、どの長さでも同じに見える
+		t.Parent = part
+	end
+	return part
+end
+
 -- 直角三角形の板（WedgePart）。tri.p が直角の頂点・a/b が 2 辺の単位ベクトル（図面の X, Y）と長さ。高さは h0〜h1
 -- WedgePart は Y=高さ・Z=奥行きの直角三角形を X 方向に押し出した形（垂直な面が +Z 側）。それを横に寝かせる
 local function triSlab(ctx, parent, name, tri, h0, h1, color, material, collide)
@@ -184,11 +203,11 @@ local function buildOuterWalls(ctx, root)
 	local top = H.gym + H.slab
 	for _, w in ipairs(GymPlan.WALLS) do
 		if w.kind == "box" then
-			box(ctx, f, "Wall_" .. w.id, w.x[1], w.x[2], -0.2, top, w.y[1], w.y[2], wallColor, Enum.Material.Plaster, true)
+			addSeams(box(ctx, f, "Wall_" .. w.id, w.x[1], w.x[2], -0.2, top, w.y[1], w.y[2], wallColor, Enum.Material.Plaster, true))
 		elseif w.kind == "glassCurtain" then
 			glassCurtain(ctx, f, w, 0, H.gym)
 		else
-			slantedWall(ctx, f, "Wall_" .. w.id, w.from, w.to, w.thickness, -0.2, top, wallColor, Enum.Material.Plaster)
+			addSeams(slantedWall(ctx, f, "Wall_" .. w.id, w.from, w.to, w.thickness, -0.2, top, wallColor, Enum.Material.Plaster))
 		end
 	end
 	-- 巾木（ジム側の壁の足もと・高さ 0.1m・木色）。見た目だけ
@@ -208,7 +227,7 @@ local function buildFacade(ctx, root)
 	local wallColor = rgb(COLORS.wall)
 	local top = H.gym + H.slab
 	for i, seg in ipairs(F.walls) do
-		box(ctx, f, "FacadeWall_" .. i, seg[1], seg[2], -0.2, top, F.y0, F.y1, wallColor, Enum.Material.Plaster, true)
+		addSeams(box(ctx, f, "FacadeWall_" .. i, seg[1], seg[2], -0.2, top, F.y0, F.y1, wallColor, Enum.Material.Plaster, true))
 	end
 	for i, seg in ipairs(F.panels) do
 		box(ctx, f, "EmergencyPanel_" .. i, seg[1], seg[2], -0.2, top, F.y0, F.y1, rgb(COLORS.panel), Enum.Material.Plaster, true)
