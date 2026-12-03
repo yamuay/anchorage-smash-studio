@@ -3623,7 +3623,7 @@
       "id": "AST-TOWN-037-futami",
       "feature_id": "TOWN-037",
       "path": "meshes/town13/t13c_futami.fbx",
-      "tri_count": 420,
+      "tri_count": 1100,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
@@ -3631,16 +3631,16 @@
         "generator": "blender/town13_coast_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://119091964488215",
+      "roblox_asset_id": "rbxassetid://129455504243598",
       "roblox_asset_type": "Model",
-      "sha256": "209b739e3023b7cb15d1a6d5846fa08b9dea8299820c14a738bc2b7e8a4d0079",
-      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+      "sha256": "58e0166c6b9e8fb3265b35824b765d91ab722d6cfd0d5c9dc5b3501c1e6a0c20",
+      "notes": "2026-12-03 v2 を上げ直し（PR #242・角ばらない形・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。前の v1 の番号は 119091964488215（PR #208）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
     },
     {
       "id": "AST-TOWN-037-keya",
       "feature_id": "TOWN-037",
       "path": "meshes/town13/t13c_keya.fbx",
-      "tri_count": 688,
+      "tri_count": 2418,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
@@ -3648,16 +3648,16 @@
         "generator": "blender/town13_coast_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://122244237399500",
+      "roblox_asset_id": "rbxassetid://136108582118148",
       "roblox_asset_type": "Model",
-      "sha256": "ed40220b1ffdc8d46591f8e5d9910e96a2c9360824c80aac625e857741c807a7",
-      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+      "sha256": "eeda8f4d9c49f61ed0361312ae6466dd7dcbd74cd34af06253a3ba6368af6185",
+      "notes": "2026-12-03 v2 を上げ直し（PR #242・角ばらない形・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。前の v1 の番号は 122244237399500（PR #208）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
     },
     {
       "id": "AST-TOWN-037-shiraito",
       "feature_id": "TOWN-037",
       "path": "meshes/town13/t13c_shiraito.fbx",
-      "tri_count": 566,
+      "tri_count": 2096,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
@@ -3665,16 +3665,16 @@
         "generator": "blender/town13_coast_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://121035132488823",
+      "roblox_asset_id": "rbxassetid://89376829445134",
       "roblox_asset_type": "Model",
-      "sha256": "385d2377a46419451829f80de321969e0d0db03ca03027b082042925b22fb359",
-      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+      "sha256": "fb513bd3ea60534368a5092a695afd364f75208e5f29e25510cb1aef0ab8f9d4",
+      "notes": "2026-12-03 v2 を上げ直し（PR #242・角ばらない形・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。前の v1 の番号は 121035132488823（PR #208）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
     },
     {
       "id": "AST-TOWN-037-shiraito-water",
       "feature_id": "TOWN-037",
       "path": "meshes/town13/t13c_shiraito_Water.fbx",
-      "tri_count": 36,
+      "tri_count": 380,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
@@ -3682,16 +3682,16 @@
         "generator": "blender/town13_coast_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://103512424626426",
+      "roblox_asset_id": "rbxassetid://138669204730580",
       "roblox_asset_type": "Model",
-      "sha256": "80a75a99b74d166f272190dece85760676021103dd2602434e2a94e28074cc5f",
-      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像なし（bare・色と透明は Town13Coast が付ける）。形と並び方の権利は、公開の前に見直す"
+      "sha256": "5c7d092355599a7516a3d2cd07772122a0e80dd9c72a84df5b42df07ffd43f47",
+      "notes": "2026-12-03 v2 を上げ直し（PR #242・角ばらない形・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。前の v1 の番号は 103512424626426（PR #208）。糸島と宗像の名所（TOWN-037）。画像なし（bare・色と透明は Town13Coast が付ける）。形と並び方の権利は、公開の前に見直す"
     },
     {
       "id": "AST-TOWN-037-miyajidake",
       "feature_id": "TOWN-037",
       "path": "meshes/town13/t13c_miyajidake.fbx",
-      "tri_count": 1192,
+      "tri_count": 1998,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
@@ -3699,16 +3699,16 @@
         "generator": "blender/town13_coast_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://96141557517745",
+      "roblox_asset_id": "rbxassetid://78795028638149",
       "roblox_asset_type": "Model",
-      "sha256": "ad16210525aa52a96778e443cdd08e13c7fea07cd4094a5ad1e3e48c28c23903",
-      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+      "sha256": "ad396b9102d0eae0790bb53a8ac3008b149a324846835958a9fb03a62add7b7e",
+      "notes": "2026-12-03 v2 を上げ直し（PR #242・角ばらない形・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。前の v1 の番号は 96141557517745（PR #208）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
     },
     {
       "id": "AST-TOWN-037-munakata",
       "feature_id": "TOWN-037",
       "path": "meshes/town13/t13c_munakata.fbx",
-      "tri_count": 860,
+      "tri_count": 1494,
       "mesh_count": 1,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
@@ -3716,10 +3716,10 @@
         "generator": "blender/town13_coast_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://130000449461249",
+      "roblox_asset_id": "rbxassetid://132837942514779",
       "roblox_asset_type": "Model",
-      "sha256": "5c6f2c7c11c7c912247aefdfbf4f686e1a17d84185ae1330b7cc0f78161ac1d6",
-      "notes": "2026-12-02 アップロード（PR #208・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
+      "sha256": "c8351636ec3944b9d3cd9b2de21c4e989665258b0644eca6edd472a36d5b5fdc",
+      "notes": "2026-12-03 v2 を上げ直し（PR #242・角ばらない形・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。前の v1 の番号は 130000449461249（PR #208）。糸島と宗像の名所（TOWN-037）。画像は今の dazaifu の組。形と並び方の権利は、公開の前に見直す"
     },
     {
       "id": "AST-GEAR-REAL-001-gear-kit",
