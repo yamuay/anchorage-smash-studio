@@ -769,6 +769,7 @@ Config.INTL = {
 	},
 	TEXT = {
 		ringout = "Ring out!",
+		tometa = "Blocked it!", -- P2-TOMETA-001
 		fight = "Fight!", -- P2-REFEREE-001
 		stop = "Stop!", -- P2-REFEREE-001
 		last30 = "Last 30 seconds!", -- P2-LAST30-001
@@ -1019,9 +1020,13 @@ Config.SMASH = {
 		TIP_INTERVAL = 30, -- コーチの 1 行を、同じ子に出す間かく（秒）
 		TIP_DELAY = 2.4, -- リングアウトしてから 1 行を出すまでの秒（出直して落ち着いてから）
 		OUTLINE = { 120, 200, 255 }, -- ガード中の体のふちの色（クライアント・全員に見える）
+		-- P2-TOMETA-001（オーナー 2026-12-03「おすすめの案で進めてください」・提案 proposals-2026-12-03 の①の最小）:
+		-- 自分のガードが技を止めたとき、本人の画面にだけ「とめた！」。Y = 画面の高さの割合（「ガード！」0.32 より下）。SECONDS = 出ている時間
+		TOMETA = { ENABLED = true, Y = 0.42, SECONDS = 0.5 },
 		TEXT = {
 			button = "ガード",
 			blocked = "ガード！",
+			stopped = "とめた！", -- P2-TOMETA-001: 自分のガードが技を止めたとき（本人の画面だけ）
 			broken = "ハイキックでガードがはじかれた！",
 			coach_tip = "コーチ：今のは%s！ ガードでふせげるよ",
 		},
