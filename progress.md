@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-REFEREE-001 レフェリーの合図 — Claude 2026-12-03
+
+> ブランチ `claude/p2-referee-001`（main a241df1 から）。オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 `proposals-2026-12-03/KIDS_ADULTS_PROPOSAL_2026-12-03.md` 版2 の③）。クラウドで作った。
+
+- **変えたファイル**: `src/client/RefereeSign.luau`（新・SmashState の running の始まりで「ファイト！」、running → result で「ストップ！」）・`Main.client`・`Config.SMASH.REFEREE`・`Config.INTL.TEXT.fight/stop`・SPEC FR-2C.33・feature_list。
+- **確かめたこと（クラウド）**: `rojo build` OK・luau-compile OK（RefereeSign・Config・Main.client）・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。
+- **NOT RUN**: Studio Play・Local Server 2 人・スマホ。
+- **人間が Studio Play で見る 5 項目**: (1) 2 人の試合が始まると、時計の下に「ファイト！」が 1 秒 (2) 180 秒で「ストップ！」が 1 秒、そのあと礼と結果の画面 (3) 観戦席の子にも出る・試合に出ていない子には出ない (4) 1 人の練習・スパー・街では出ない (5) スマホ横画面で、時計・ストックの札・ラスト30秒の字とかぶらない。
 ## TOWN-019 糸島と宗像の名所 v2（PR #242）の上げ直しと組みこみ — Claude 2026-12-03
 
 > ブランチ `claude/project-thread-2th6pi`（main a241df1 の上）。オーナー 12/1 20:02 JST「studioアップロードは承認する」の範囲。place の保存・公開はしていない。
