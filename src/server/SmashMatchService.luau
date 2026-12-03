@@ -21,6 +21,9 @@ local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local CoachDummy = require(script.Parent.CoachDummy)
 local LoreService = require(script.Parent.LoreService) -- P2-LORE-001
+local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
+local GP = Config.GOODPOINT
+local goodRecent = setmetatable({}, { __mode = "k" }) -- [player] = { id, id }（さっきまでの 2 回・保存しない）
 local BodyMotion = require(script.Parent.BodyMotion) -- P2-BOW-001: 始まりのグローブタッチと終わりの礼（見た目だけ）
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
@@ -376,7 +379,23 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout)
 			end
 		end
 	end
+	-- P2-GOODPOINT-001: コーチの「よかった1つ」。サーバーが数えた事実の印から 1 つ選び、id だけを本人に送る
+	local goodPoint = nil
+	if GP and GP.ENABLED and typeof(player) == "Instance" then
+		local s = SmashCombatService.stats(player)
+		local flags = table.clone(s.gp or {})
+		flags.both = flags.punch == true and flags.kick == true
+		flags.stayed = (flags.hit == true or flags.special == true) and (s.stocks or 0) > 0 and not eliminated[player.UserId]
+		local recent = goodRecent[player] or {}
+		goodPoint = GoodPointBook.pick(flags, recent)
+		table.insert(recent, 1, goodPoint)
+		while #recent > 2 do
+			table.remove(recent)
+		end
+		goodRecent[player] = recent
+	end
 	fire(player, "matchEnd", {
+		goodPoint = goodPoint, -- P2-GOODPOINT-001: GoodPointBook の id（文はクライアントが出す）
 		rank = entry.rank,
 		total = total,
 		ringouts = entry.ringouts,
@@ -591,7 +610,8 @@ local function finish(token)
 		end
 	end
 	-- P2-LORE-001: 結果の画面に、コーチのひとことを 1 つ（出ていた本物のプレイヤーだけ・90 秒に 1 つまで）
-	if Config.LORE and Config.LORE.ENABLED == true then
+	-- P2-GOODPOINT-001: 「よかった1つ」を出すときは、結果の画面のひとことは出さない（字が続きすぎないように。FR-2C.23 の変更・オーナー承認 2026-12-03）
+	if Config.LORE and Config.LORE.ENABLED == true and not (GP and GP.ENABLED) then
 		for _, entry in ipairs(list) do
 			if typeof(entry.player) == "Instance" then
 				task.delay(Config.LORE.RESULT_DELAY, LoreService.say, entry.player, "gym")
@@ -1158,6 +1178,10 @@ function SmashMatchService.init()
 	-- （結果の画面で「もういちど」をえらんだ子どうしの打ち合いは数えない。Codex PR #55 P2）
 	SmashCombatService.canCountComboHook = function(attacker)
 		return phase == "running" and participants[attacker] == true
+	end
+	-- P2-GOODPOINT-001: この試合の今月の技（試合の始まりに決めた値。「今月の技が当たった」の印に使う）
+	SmashCombatService.monthlyMoveHook = function()
+		return MonthlyMoveService.current()
 	end
 	-- P2-TRIAL-001: 練習の子がコーチに当てた技の区分を覚える（コーチがリングアウトするまで。「キックだけ」「パンチだけ」の判定）。
 	-- 必殺技の発もふくめて数える（必殺技を 1 回でも当てたら「だけ」にはならない。Codex PR #91 P2）

@@ -842,6 +842,14 @@
       "notes": "オーナー 2026-11-30。FR-2C.27。MongkolService だけ（見た目・サーバー）。頭の輪は 10 色から前とちがう色。人間の Play 待ち"
     },
     {
+      "id": "P2-GOODPOINT-001",
+      "title": "試合のあとのコーチの「よかった1つ」（事実どおりの 1 行・本人だけ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-SMASH-004"],
+      "notes": "オーナー 2026-12-03（カード「全部OK、1→2→3の順に作る」）。FR-2C.29（FR-2C.23 の結果のひとことを出さない変更をふくむ）。設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 2 章。SmashCombatService の印・SmashMatchService の matchEnd・SmashResult・Shared/GoodPointBook。文はオーナーとコーチの確定待ち。人間の Play 待ち"
+    },
+    {
       "id": "COACH-LOOK-001",
       "title": "コーチの見た目をガネーシャ（オーナーの別のゲームのキャラクター）にする",
       "passes": false,

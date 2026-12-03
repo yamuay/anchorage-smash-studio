@@ -810,6 +810,14 @@ Config.SOUND = {
 	TEXT = { on = "音：ON", off = "音：OFF" },
 }
 
+-- P2-GOODPOINT-001: 試合のあとのコーチの「よかった1つ」（オーナー 2026-12-03「全部OK、1→2→3の順に作る」・設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 2 章）。
+-- 結果の画面の上に、コーチの顔と 1 行（本人の画面だけ・結果の画面を閉じるまで）。文は Shared/GoodPointBook（事実どおり・比べない・数を言わない）。
+-- サーバーが試合のあいだに数えた印（空中で当てた・コンビ・もどって当てた・今月の技・ガードで止めた・必殺技・パンチとキック・最後まで）から 1 つ。
+-- 出す回は、結果の画面の 3 秒後のコーチのひとこと（FR-2C.23）を出さない。保存しない。強さ（§8-SMASH）は変えない。false で前と同じ
+Config.GOODPOINT = {
+	ENABLED = true,
+}
+
 -- SMASH KICK RING（G1b 凍結・SPEC §8-SMASH）。今回 P1-SMASH-001（モンコン・FightReady）の分だけ。
 -- ジャブ・キックの数値・180 秒・ストック 3 などは P1-SMASH-002/003 で足す。
 Config.SMASH = {
