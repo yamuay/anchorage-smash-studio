@@ -82,7 +82,9 @@ function SparCoach.start(o)
 	end
 	local lastGesture, guardUntil = nil, 0
 	local nextAt = os.clock() + (o.ready or SP.READY)
+	local holdNo = 0 -- hold() のたびに 1 上げる。合図のあと・2 発目の前に変わっていたら、その攻撃は出さない（Codex #235 P2）
 	function self.hold(seconds)
+		holdNo += 1
 		nextAt = math.max(nextAt, os.clock() + seconds)
 	end
 	function self.noteHit(gesture)
@@ -151,6 +153,7 @@ function SparCoach.start(o)
 				humanoid:MoveTo(p)
 			end
 			if os.clock() >= nextAt and dist <= reach + 1.5 then
+				local myHold = holdNo
 				local move = L.moves[math.random(1, #L.moves)]
 				local technique, gesture = move[1], move[2]
 				-- 合図（体のふちが黄色・頭の上に「！」）
@@ -167,6 +170,9 @@ function SparCoach.start(o)
 				hl.OutlineTransparency = 1
 				-- 合図のあいだに相手が水・コートに入ったら打たない（Codex #235 P2）
 				local t2 = o.target()
+				if holdNo ~= myHold then
+					continue -- 合図のあいだに出直した（「さあ、こい！」の 1 秒は打たない。nextAt は hold() が決めた）
+				end
 				if not o.alive() or humanoid.PlatformStand or humanoid.Health <= 0 or (o.canFight and not (t2 and o.canFight(t2))) then
 					nextAt = os.clock() + L.gap
 					continue
@@ -181,13 +187,13 @@ function SparCoach.start(o)
 				if L.combo > 0 and math.random() < L.combo then
 					task.wait((C.COOLDOWN[technique] or 0.5) + 0.05)
 					local t3 = o.target()
-					if o.alive() and not humanoid.PlatformStand and not (o.canFight and not (t3 and o.canFight(t3))) then
+					if holdNo == myHold and o.alive() and not humanoid.PlatformStand and not (o.canFight and not (t3 and o.canFight(t3))) then
 						SmashCombatService.attack(o.coach, "jab", "straight")
 					end
 				end
 				humanoid:MoveTo(root.Position)
 				task.wait(L.recover) -- すき（止まっている。子が打ち返せる時間）
-				nextAt = os.clock() + L.gap * (0.85 + 0.3 * math.random())
+				nextAt = math.max(nextAt, os.clock() + L.gap * (0.85 + 0.3 * math.random())) -- すきのあいだに hold() された分は残す
 			end
 		end
 		-- 片づけ（コーチが残っていれば、印を消す）
