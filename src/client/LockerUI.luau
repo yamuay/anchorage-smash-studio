@@ -27,6 +27,7 @@ local textK = 1 -- 文字の上限にかける倍率（refresh で作り直し�
 local closeButton
 local currentGroup = "fight"
 local modeConnection
+local fitPreview -- 下で決める（fitPanel から呼ぶ）
 local stopPreview -- 下で決める（閉じたときに写しを消す。cleanup より下にあるので先に名前だけ）
 local notifyFn = function() end
 
@@ -157,6 +158,7 @@ local function fitPanel()
 	-- 大きい画面では文字も同じ割合で大きくする（UITextSizeConstraint は UIScale のあとで効くため）。小さい画面は今までどおり文字の大きさにまかせる
 	textK = math.max(1, k)
 	UI.scaleText(panel, textK)
+	fitPreview() -- 写しの窓は、新しい板の幅で決め直す（別々につなぐと古い幅で決まり、板にかぶった。Studio で確認）
 end
 
 local function build()
@@ -292,7 +294,7 @@ local function buildPreviewFrame()
 	preview.CurrentCamera = previewCam
 end
 
-local function fitPreview()
+function fitPreview()
 	if not preview then
 		return
 	end
@@ -458,8 +460,7 @@ end
 
 local function startPreview()
 	if not preview then
-		buildPreviewFrame()
-		UI.onLayout(fitPreview)
+		buildPreviewFrame() -- 画面の大きさが変わったときは fitPanel の最後から fitPreview を呼ぶ（新しい板の幅で決めるため）
 	end
 	fitPreview()
 	preview.Visible = true
