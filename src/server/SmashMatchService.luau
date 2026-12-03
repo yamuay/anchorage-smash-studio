@@ -224,13 +224,20 @@ local function sendTrain(player, on)
 	end
 end
 
+local removingCoach = false -- コーチを片づけている最中（そのときの準備解除はリングアウトではない）
 local function removeCoach()
 	if train then
 		sendTrain(train.player, false)
 		train = nil
 	end
 	if coach then
-		FightReadyService.setReady(coach, false)
+		-- P2-SPAR-001（Codex #234 P1）: 片づけの準備解除をリングアウトと数えない（新しいスパーのコーチのストックを減らさない）
+		removingCoach = true
+		local ok, err = pcall(FightReadyService.setReady, coach, false)
+		removingCoach = false
+		if not ok then
+			warn("[SmashMatchService] コーチの片づけ: " .. tostring(err))
+		end
 		if coach.Character then
 			coach.Character:Destroy()
 		end
@@ -1024,7 +1031,7 @@ end
 local function onReadyChanged(player, isOn)
 	if CoachDummy.isCoach(player) then
 		-- コーチはリングアウトで外れる。常に FightReady なので、すぐ立ち直らせる
-		if not isOn and coach == player and phase == "running" then
+		if not isOn and coach == player and phase == "running" and not removingCoach then
 			-- P2-SPAR-001: スパーではコーチのストックを減らす。0 ならクリアで終わる（立ち直らせない）
 			if spar and spar.token == runToken then
 				spar.coachStocks -= 1
