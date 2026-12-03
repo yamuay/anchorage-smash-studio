@@ -32,7 +32,7 @@ function EnvironmentLighting.apply()
 		atmosphere.Parent = Lighting
 	end
 	atmosphere.Density = L.ATMOSPHERE_DENSITY
-	atmosphere.Offset = 0
+	atmosphere.Offset = L.ATMOSPHERE_OFFSET or 0
 	atmosphere.Color = L.ATMOSPHERE_COLOR
 	atmosphere.Decay = L.ATMOSPHERE_DECAY
 	atmosphere.Glare = L.ATMOSPHERE_GLARE
@@ -56,6 +56,12 @@ function EnvironmentLighting.apply()
 	cc.Contrast = L.COLOR_CORRECTION.CONTRAST
 	cc.Saturation = L.COLOR_CORRECTION.SATURATION
 	cc.TintColor = L.COLOR_CORRECTION.TINT
+	-- LOOK-REAL-001: place にある太陽の光の筋を使う（無ければ作らない・重さを増やさない）
+	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect")
+	if rays and L.SUN_RAYS then
+		rays.Intensity = L.SUN_RAYS.INTENSITY
+		rays.Spread = L.SUN_RAYS.SPREAD
+	end
 	local bloom = effect("BloomEffect", "GymBloom")
 	bloom.Intensity = L.BLOOM.INTENSITY
 	bloom.Size = L.BLOOM.SIZE

@@ -15,21 +15,27 @@ Config.COLORS = {
 Config.LIGHTING = {
 	STYLE = "Realistic", -- Enum.LightingStyle.Realistic
 	CLOCK_TIME = 14,
-	BRIGHTNESS = 2.5,
-	AMBIENT = Color3.fromRGB(140, 145, 155),
-	OUTDOOR_AMBIENT = Color3.fromRGB(160, 165, 175),
+	-- LOOK-REAL-001（2026-12-03・オーナー「実物らしく」）: 環境光（Ambient）を少し下げ、日の光を少し強く。光の当たる面と陰の差が出て、のっぺりしない。
+	-- 前: BRIGHTNESS 2.5・AMBIENT (140, 145, 155)・OUTDOOR_AMBIENT (160, 165, 175)・ENV_SPECULAR_SCALE 1
+	BRIGHTNESS = 3.2,
+	AMBIENT = Color3.fromRGB(122, 124, 132),
+	OUTDOOR_AMBIENT = Color3.fromRGB(132, 138, 150),
 	ENV_DIFFUSE_SCALE = 1,
-	ENV_SPECULAR_SCALE = 1,
-	-- Atmosphere（薄い・明るい）
-	ATMOSPHERE_DENSITY = 0.25,
-	ATMOSPHERE_COLOR = Color3.fromRGB(199, 210, 220),
-	ATMOSPHERE_DECAY = Color3.fromRGB(120, 130, 145),
-	ATMOSPHERE_GLARE = 0,
-	ATMOSPHERE_HAZE = 0.5,
+	ENV_SPECULAR_SCALE = 0.8,
+	-- Atmosphere。LOOK-REAL-001: 遠くの山とビルがうすく青くかすむ（実際の街の見え方）ように、もや（Haze）を強く。近くの見やすさは変えない。
+	-- 前: DENSITY 0.25・COLOR (199, 210, 220)・DECAY (120, 130, 145)・GLARE 0・HAZE 0.5・OFFSET 0
+	ATMOSPHERE_DENSITY = 0.36,
+	ATMOSPHERE_OFFSET = 0.1,
+	ATMOSPHERE_COLOR = Color3.fromRGB(200, 214, 228),
+	ATMOSPHERE_DECAY = Color3.fromRGB(110, 124, 146),
+	ATMOSPHERE_GLARE = 0.25,
+	ATMOSPHERE_HAZE = 1.6,
+	-- LOOK-REAL-001: 太陽の光の筋（place にある SunRaysEffect を使う。無ければ作らない）。前: place のまま（0.01・0.1）
+	SUN_RAYS = { INTENSITY = 0.05, SPREAD = 0.5 },
 	-- GYM-102: 室内の写真のような仕上げ（明るさは保つ。子どもが見やすいことを優先し、強い効果はかけない）
-	SHADOW_SOFTNESS = 0.35, -- 影のふちを少しやわらかく
+	SHADOW_SOFTNESS = 0.18, -- 影のふちを少しやわらかく（LOOK-REAL-001: 0.35 → 0.18。日の光の影をくっきり）
 	EXPOSURE = -0.15, -- GYM-104: 0.1 → -0.15。クリーム色の床と街の地面が白く飛ばないように（Studio の Edit で確認 2026-11-25。Play・スマホは人）
-	COLOR_CORRECTION = { BRIGHTNESS = 0.02, CONTRAST = 0.14, SATURATION = 0.12, TINT = Color3.fromRGB(255, 252, 246) }, -- わずかに暖かい室内灯（GYM-104: コントラスト 0.1 → 0.14・あざやかさ 0.08 → 0.12）
+	COLOR_CORRECTION = { BRIGHTNESS = 0.02, CONTRAST = 0.18, SATURATION = 0.1, TINT = Color3.fromRGB(255, 252, 246) }, -- わずかに暖かい室内灯（GYM-104: コントラスト 0.1 → 0.14・あざやかさ 0.08 → 0.12。LOOK-REAL-001: コントラスト 0.18・あざやかさ 0.1）
 	BLOOM = { INTENSITY = 0.35, SIZE = 24, THRESHOLD = 1.6 }, -- 照明の器具だけが少し光る（白い床が白飛びしない）
 	-- TOWN-005: 空の雲（Roblox の標準の雲・Terrain の下に 1 つ。アップロードなし）。ENABLED = false で出さない。画質の低い端末では Roblox が自動で消す
 	CLOUDS = { ENABLED = true, COVER = 0.52, DENSITY = 0.3, COLOR = Color3.fromRGB(255, 255, 255) },
@@ -450,14 +456,15 @@ Config.FUKUOKA_TOWN = {
 		-- 光と色（src/client/TownLook.luau・カメラが街にあるときだけ。ジムの中は変えない）。WorldClockService の時間帯の光の上に重ねる。
 		-- 落ちつかせても暗くしない（明るさは変えない）。屋台と塔の赤・市場の屋根の青は明るいまま（Grok の講評・仮説）
 		GRADE = {
-			morning = { saturation = -0.18, contrast = -0.03, tint = Color3.fromRGB(255, 249, 238) },
-			day = { saturation = -0.2, contrast = -0.04, tint = Color3.fromRGB(255, 248, 234) },
-			evening = { saturation = -0.12, contrast = -0.03, tint = Color3.fromRGB(255, 250, 242) },
-			night = { saturation = -0.1, contrast = -0.02, tint = Color3.fromRGB(255, 251, 244) },
+			-- LOOK-REAL-001（2026-12-03）: 「模型」から「実物の街」へ。色を落とすのを半分以下にし、コントラストは少し足す。前: 朝 -0.18／-0.03・昼 -0.2／-0.04・夕 -0.12／-0.03・夜 -0.1／-0.02
+			morning = { saturation = -0.08, contrast = 0.02, tint = Color3.fromRGB(255, 249, 238) },
+			day = { saturation = -0.08, contrast = 0.03, tint = Color3.fromRGB(255, 248, 234) },
+			evening = { saturation = -0.06, contrast = 0.02, tint = Color3.fromRGB(255, 250, 242) },
+			night = { saturation = -0.06, contrast = 0, tint = Color3.fromRGB(255, 251, 244) },
 		},
 		FADE_SECONDS = 0.8, -- ジムと街を行き来したときに、色がなめらかに変わる秒
-		SHADOW_SOFTNESS = 0.8, -- 撮影スタジオのような、ふちのやわらかい影（ジムの中は Config.LIGHTING の値のまま）
-		ENV_SPECULAR_SCALE = 0.35, -- 空の写りこみをひかえめに（つや消しに見せる）
+		SHADOW_SOFTNESS = 0.4, -- 外の日の光の影（ジムの中は Config.LIGHTING の値のまま）。LOOK-REAL-001: 0.8（撮影スタジオのやわらかい影）→ 0.4
+		ENV_SPECULAR_SCALE = 0.55, -- 空の写りこみ（ガラスのビルが空を映す）。LOOK-REAL-001: 0.35 → 0.55
 		-- きめポーズの写真の台だけ、遠くを少しぼかす（戦う画面には入れない）。MIN_SCREEN = 画面の短い辺がこれより小さいと（スマホ）ぼかさない（px）
 		PHOTO_BLUR = { FAR = 0.3, NEAR = 0.1, RADIUS = 16, MIN_SCREEN = 500 },
 	},
@@ -468,7 +475,7 @@ Config.FUKUOKA_TOWN = {
 		-- TOWN-017: レジン（つやのある深い色の樹脂）のように、少し緑がかった深い色に。前: color { 44, 112, 168 }・trans 0.2・seabed { 36, 88, 136 }
 		SEA = { color = { 28, 84, 104 }, trans = 0.12, seabed = { 24, 60, 78 } },
 		-- 街の地面（建物や道の無い所の石の色）。今までの (214, 212, 200) は屋外で白く飛んで見えたので、落ち着いた灰色に
-		LAND = { 178, 174, 160 }, -- TOWN-017: 影が青く見えないように、少しあたたかく。前: { 178, 176, 166 }
+		LAND = { 138, 136, 128 }, -- LOOK-REAL-001: 実際の街の地面（アスファルトとコンクリート）に近い、暗めの灰色に。ビルが地面から浮いて見えない。前: { 178, 174, 160 }（TOWN-017）
 		-- 水面に重ねるうすい色の板（那珂川・大濠の池・太宰府の池）
 		WATER = {
 			river = { color = { 38, 104, 118 }, trans = 0.25 }, -- TOWN-017 の前: { 96, 176, 210 }・0.3

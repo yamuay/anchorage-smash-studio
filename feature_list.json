@@ -891,6 +891,14 @@
         "P2-MONGKOL-002"
       ],
       "notes": "オーナーの依頼 2026-12-02（アップロードは承認ずみ 12/1 20:02）。メッシュと画像は assets/blender/gear_kit.py、見本は assets/studio/build_gear.luau（PC のスレッドがアップロードと組み立て）。見本が無いあいだは部品で出す。Config.GEAR_REAL.ENABLED = false で部品だけ。人間の Play とスマホの確認待ち"
+    },
+    {
+      "id": "LOOK-REAL-001",
+      "title": "ジムと福岡の街を実物らしく見せる（段階 1: 光・空気・街の地面と道の色・街の色の仕上げ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-017", "GYM-104"],
+      "notes": "オーナーの依頼 2026-12-03（コーディネーター経由「おすすめですすめて」）。docs/proposals/LOOK_REAL_2026-12-03.md。見た目だけ（Config と色）。PLATEAU の高さのくらべは scripts/plateau/。人間の Play とスマホ実機の確認待ち"
     }
   ]
 }

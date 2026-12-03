@@ -31,8 +31,8 @@ Town13.FAR = {
 	{ kit = "t13m_marine", x = -85, z = -177, turn = 0 },
 }
 
-local ROAD = rgb(96, 99, 106)
-local STREET = rgb(112, 115, 121)
+local ROAD = rgb(72, 74, 80) -- LOOK-REAL-001: 実際のアスファルトに近い色（地面より暗く）。前: (96, 99, 106)
+local STREET = rgb(88, 90, 96) -- 前: (112, 115, 121)
 local PAINT = rgb(236, 236, 230)
 local FALLBACK = { landmark = rgb(206, 212, 216), filler = rgb(190, 186, 176), house = rgb(200, 180, 160) } -- 部品が無いときの色
 local DASH, GAP_Z = 1.65, 0.3 -- 大通りの線の長さ・横断歩道の白い線の太さ（すき間も同じ）
