@@ -858,6 +858,14 @@
       "notes": "オーナー 2026-12-03（カード「全部OK、1→2→3の順に作る」）。FR-2C.29（FR-2C.23 の結果のひとことを出さない変更をふくむ）。設計 docs/proposals/BATTLE_FUN_1to3_2026-12-03.md 2 章。SmashCombatService の印・SmashMatchService の matchEnd・SmashResult・Shared/GoodPointBook。文はオーナーとコーチの確定待ち。人間の Play 待ち"
     },
     {
+      "id": "P2-SPAR-001",
+      "title": "ジムのスパー（コーチが相手・やさしい・ふつう・つよい）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-SMASH-004"],
+      "notes": "オーナー 2026-12-03 設計 版2 承認（S4 の例外・保存 spars）。FR-2C.30。SparCoach（新）・SmashMatchService・SmashCombatService・PlayerData・TrainUI・Config.SPAR。人間の Play 待ち"
+    },
+    {
       "id": "COACH-LOOK-001",
       "title": "コーチの見た目をガネーシャ（オーナーの別のゲームのキャラクター）にする",
       "passes": false,

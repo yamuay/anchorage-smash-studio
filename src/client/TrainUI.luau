@@ -17,6 +17,8 @@ local ClientState = require(script.Parent.ClientState)
 local TR = Config.SMASH.TRAIN
 local TL = Config.SMASH.TRIAL -- P2-TRIAL-001
 local TRIAL_ON = TL ~= nil and TL.ENABLED == true
+local SP = Config.SPAR -- P2-SPAR-001
+local SPAR_ON = SP ~= nil and SP.ENABLED == true
 local REACH = Config.SMASH.COMBAT.REACH
 
 local TrainUI = {}
@@ -26,7 +28,8 @@ local openButton = nil -- P2-MOBILE-001: スマホだけ。板を開く・閉じ
 local opened = false
 local relayout = nil
 local panel, moveButton, gaugeButton, ringButton, trialButton = nil, nil, nil, nil, nil
-local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", done = {} }
+local sparButton, sparStartButton = nil, nil -- P2-SPAR-001
+local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", done = {}, spar = "none", sparRunning = false, sparDone = {} }
 local ringsOn = false
 local rings = {} -- CylinderHandleAdornment（区分ごと）
 
@@ -92,6 +95,13 @@ local function refresh()
 		local label = TL.TEXT.label[state.trial] or TL.TEXT.label.none
 		trialButton.Text = label .. ((state.trial ~= "none" and state.done[state.trial]) and TL.TEXT.done_mark or "")
 	end
+	-- P2-SPAR-001: スパーの強さ（クリアした強さに ✓）と「はじめる」。スパー中は「スパー中」で、ほかの設定のボタンは出さない
+	if sparButton then
+		sparButton.Text = (SP.TEXT.level[state.spar] or SP.TEXT.level.none) .. ((state.spar ~= "none" and state.sparDone[state.spar]) and SP.TEXT.done_mark or "")
+		sparStartButton.Text = state.sparRunning and SP.TEXT.running or SP.TEXT.start
+		sparStartButton.AutoButtonColor = not state.sparRunning
+		sparStartButton.BackgroundTransparency = (state.sparRunning or state.spar == "none") and 0.5 or 0
+	end
 	if show and ringsOn then
 		if #rings == 0 or not rings[1].Adornee or not rings[1].Adornee.Parent then
 			buildRings()
@@ -116,6 +126,22 @@ function TrainUI.set(data)
 	-- P2-TRIAL-001: えらんでいるチャレンジ（表にある id だけ）と、できた印（表にある id だけ）
 	if TRIAL_ON and typeof(data.trial) == "string" and table.find(TL.LIST, data.trial) then
 		state.trial = data.trial
+	end
+	-- P2-SPAR-001: えらんでいる強さ（表にある id だけ）・スパー中か・クリアした強さ
+	if SPAR_ON then
+		if typeof(data.spar) == "string" and (data.spar == "none" or SP.LEVEL[data.spar]) then
+			state.spar = data.spar
+		end
+		state.sparRunning = data.sparRunning == true
+		local sd = {}
+		if typeof(data.sparDone) == "table" then
+			for _, id in ipairs(SP.LEVELS) do
+				if data.sparDone[id] == true then
+					sd[id] = true
+				end
+			end
+		end
+		state.sparDone = sd
 	end
 	if TRIAL_ON and typeof(data.done) == "table" then
 		local done = {}
@@ -165,17 +191,41 @@ function TrainUI.init()
 		end, { maxSize = 16, color = UI.colors.ink })
 		table.insert(buttons, trialButton)
 	end
+	-- P2-SPAR-001: スパー（強さをえらぶ・はじめる）。意図だけを送る（強さの値はサーバーの表）
+	if SPAR_ON then
+		sparButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.red, function()
+			Remotes.TrainSet:FireServer("spar")
+		end, { maxSize = 16 })
+		sparStartButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.ink, function()
+			if not state.sparRunning and state.spar ~= "none" then
+				Remotes.TrainSet:FireServer("sparStart")
+			end
+		end, { maxSize = 16 })
+		table.insert(buttons, sparButton)
+		table.insert(buttons, sparStartButton)
+	end
 
 	-- 画面の高さで置き方を変える（Codex PR #83 P2: 横向きのスマホ〔高さ 375px など〕で、右の板が必殺のボタンに重なる）。
 	-- 高い画面: 右のまん中に縦の板（技のボタン・必殺のボタンより上で終わる）。
 	-- 低い画面: 上のまん中（技の名前の帯の下）に横 1 列。右下の技・必殺・ガードのボタン、左下の移動、右上・左上のボタンと重ならない
 	local function layout()
+		-- P2-SPAR-001: スパー中は、コーチの動き・ゲージ・チャレンジのボタンを出さない（スパーのあいだは使わない）
+		local all = buttons
+		local list = {}
+		for _, b in ipairs(all) do
+			local hide = state.sparRunning and (b == moveButton or b == gaugeButton or b == trialButton)
+			b.Visible = not hide
+			if not hide then
+				table.insert(list, b)
+			end
+		end
+		local buttons = list
 		local camera = Workspace.CurrentCamera
 		local height = camera and camera.ViewportSize.Y or 600
 		local phone, wide = UI.phone()
 		note.Visible = not phone or ringsOn -- スマホでは、円の説明は円を出しているときだけ（板を低くする）
 		if height < TR.SHORT_SCREEN then
-			local w, h, gap = (#buttons > 3) and 104 or 118, 36, 6
+			local w, h, gap = (#buttons > 5) and 92 or ((#buttons > 3) and 104 or 118), 36, 6
 			panel.AnchorPoint = Vector2.new(0.5, 0)
 			panel.Position = UDim2.new(0.5, 0, 0, wide and 40 or 100)
 			panel.Size = UDim2.fromOffset(w * #buttons + gap * (#buttons + 1), h + (note.Visible and 30 or 8))
