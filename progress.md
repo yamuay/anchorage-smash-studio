@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-LAST30-001 ラスト30秒の盛り上げ — Claude 2026-12-03
+
+> ブランチ `claude/p2-last30-001`（main 137d885 から）。オーナー 2026-12-03 12:00 JST のカード「1〜3をこの設計（版2）で作ってよいですか」に「全部OK、1→2→3の順に作る」。設計 `docs/proposals/BATTLE_FUN_1to3_2026-12-03.md` 1 章（ブランチ `claude/battle-fun-design-1to3`）。クラウドで作った。
+
+- **変えたファイル**: `src/client/LastThirty.luau`（新）・`SmashHud`（時計を大きく赤く）・`SoundFx`（`setMusicSpeed`・`has`）・`Main.client`・`SmashMatchService`（SmashState に `round`・`lastStand`）・`Config.SMASH.LAST30`・`Config.SOUND.IDS.drum`（空）・`Config.INTL.TEXT`・SPEC FR-2C.28・feature_list。
+- **人間が Studio Play で見る 5 項目**: (1) 2 人の試合で残り 30 秒に「ラスト30秒！」・ふちの赤い帯・赤く大きい時計・速い BGM (2) ジムのライトがゆっくり赤 ↔ 白・残り 10 秒から合図の音（5 秒から速く） (3) 2 人ともストック 1 で「さいごの勝負！」が 1 回 (4) 観戦席の子には大きな字が出ない・1 人の練習では何も出ない (5) 「光の演出：OFF」でライトが変わらない・スマホで字がボタンにかぶらない。
+- **NOT RUN**: Studio Play・Local Server 2 人・スマホ。太鼓の音（Pro Sound Effects の番号を PC で選ぶ。それまでは click）。
+
 ## GEAR-REAL-001 装備（グローブ・モンコン・パープラチアット・トランクス）を実物らしい質感にし、色ともようを増やす — Claude 2026-12-02
 
 > ブランチ `claude/gear-real-001`（main 952ffb9 から）。オーナー 2026-12-02 22:10 JST「プレイヤーが装着するグローブ、モンコン、パープラチアット、トランクスも実物のような質感を出してください。バリエーションも増やして。」。クラウドで作った。place の保存・公開はしていない。
