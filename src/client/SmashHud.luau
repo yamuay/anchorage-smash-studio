@@ -19,6 +19,7 @@ local DistrictMap = require(script.Parent.DistrictMap) -- TOWN-008
 local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
+local LastThirty = require(script.Parent.LastThirty) -- P2-LAST30-001
 local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
@@ -41,7 +42,7 @@ local SmashHud = {}
 local state = nil -- 最新の SmashState（まだ届いていなければ nil）
 local panel, countLabel, button
 local fightPanel, statsPill, gaugeLabel, stocksLabel -- P1-SMASH-002: たたかいのパネル（モンコン ON のときだけ）
-local timerPill, timerLabel -- P1-SMASH-003: 試合の残り時間（試合中、ロビーにいる人みんなに）
+local timerPill, timerLabel, timerScale -- P1-SMASH-003: 試合の残り時間（試合中、ロビーにいる人みんなに）
 local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS }
 local lastPress = -math.huge
 local lastAttackAt = -math.huge -- 最後に技を出した時刻（どの区分でも 1 つ。サーバーと同じ数え方: 最後の攻撃から COOLDOWN[区分] あける）
@@ -126,6 +127,10 @@ local function refreshCombat()
 	if text then
 		timerLabel.Text = text
 	end
+	-- P2-LAST30-001: ラスト30秒のあいだは、時計を大きく赤く（出る子の試合だけ・LastThirty が決める）
+	local hot = LastThirty.active()
+	timerScale.Scale = hot and Config.SMASH.LAST30.TIMER_SCALE or 1
+	timerLabel.TextColor3 = hot and UI.colors.red or UI.colors.ink
 	-- モンコン台の吹き出しは、モンコンを着けている間・試合中は消す（リングの手前に重なって見えにくい）。自分の画面だけ
 	local hint = standHint()
 	if hint then
@@ -340,6 +345,8 @@ local function buildTimerPill()
 	timerPill.Visible = false
 	timerPill.Name = "SmashTimer"
 	timerLabel = UI.label(timerPill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
+	timerScale = Instance.new("UIScale") -- P2-LAST30-001: ラスト30秒のあいだ、時計を少し大きく
+	timerScale.Parent = timerPill
 
 	-- ふっとび（ゲージ）と のこり（ストック）。モンコンを着けている間だけ
 	statsPill = UI.frame(UI.gui, UDim2.fromOffset(170, 24), UDim2.new(0.5, 0, 0, 40), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 12, transparency = 0.2 })

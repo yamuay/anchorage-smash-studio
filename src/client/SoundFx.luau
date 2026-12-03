@@ -183,6 +183,20 @@ function SoundFx.setMusic(name)
 	applyMusic()
 end
 
+-- P2-LAST30-001: 試合の BGM の速さ（1.0 がふつう）。音量の入れかえとは別に、その曲だけ速さを変える
+function SoundFx.setMusicSpeed(speed)
+	local sound = music.bgm_match
+	if sound and typeof(speed) == "number" then
+		sound.PlaybackSpeed = math.clamp(speed, 0.5, 2)
+	end
+end
+
+-- P2-LAST30-001: その画面の音が入っているか（番号が空なら false）
+function SoundFx.has(name)
+	local pool = pools[name]
+	return pool ~= nil and #pool > 0
+end
+
 function SoundFx.isEnabled()
 	return enabled
 end
