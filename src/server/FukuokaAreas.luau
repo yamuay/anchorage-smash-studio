@@ -80,7 +80,9 @@ local function yatai(K, parent, x, z, label, keepLook)
 	K.box(parent, "Yatai_PostL", x - 2.1, x - 1.9, 1.5, 3.4, z + 0.8, z + 1, WOOD, deco)
 	K.box(parent, "Yatai_PostR", x + 1.9, x + 2.1, 1.5, 3.4, z + 0.8, z + 1, WOOD, deco)
 	K.sign(parent, "Yatai_Noren", x, 2.9, z - 1.5, 4.4, 1, label, { bg = rgb(250, 246, 236), fg = rgb(190, 50, 44) })
-	K.ball(parent, "Yatai_Lantern", x + 2.9, 2.6, z - 1.4, 1, rgb(232, 64, 50), deco)
+	-- FIX-NATURAL-001: ちょうちんは屋根のはし（x + 2.5 まで・下の面 3.4）からひもでつるす（前は屋根の外の宙に浮いていた）
+	K.box(parent, "Yatai_LanternCord", x + 2.42, x + 2.48, 3.1, 3.42, z - 1.58, z - 1.52, rgb(60, 50, 44), deco)
+	K.ball(parent, "Yatai_Lantern", x + 2.45, 2.72, z - 1.55, 0.8, rgb(232, 64, 50), deco)
 end
 
 -- TOWN-009 中洲: 川ぞいの屋台の列の、当たりの台（高さ 1.4・ジャンプでこえられる）とのれんの字（客の側）。

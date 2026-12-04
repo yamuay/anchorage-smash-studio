@@ -81,32 +81,39 @@ function GymLights.build(parent)
 				continue
 			end
 			seen[key] = true
+			-- FIX-NATURAL-001: 円柱の上の面をレールの下の面（h - 0.02）にくっつける（前は 1.5cm すき間があいて浮いていた）
+			local spotY = h - 0.02 - 0.06
 			local can = fixture(
 				folder,
 				"Spot",
 				Vector3.new(0.12, 0.09, 0.09) / MPS, -- Roblox の円柱は軸が X 方向（長さ 0.12・直径 0.09）
-				CFrame.new(pos(X, h - 0.08, Y)),
+				CFrame.new(pos(X, spotY, Y)),
 				lightColor,
 				Enum.Material.Neon
 			)
 			can.Shape = Enum.PartType.Cylinder
-			can.CFrame = CFrame.new(pos(X, h - 0.08, Y)) * CFrame.Angles(0, 0, math.rad(90)) -- 円柱の軸を鉛直に
+			can.CFrame = CFrame.new(pos(X, spotY, Y)) * CFrame.Angles(0, 0, math.rad(90)) -- 円柱の軸を鉛直に
 			spots += 1
 		end
 	end
 
-	-- 実光源（SpotLight・真下向き）。器具の Part に付ける。影つきは Config.GYM_PLAN.LIGHT_SHADOWS_MAX 灯まで
+	-- 実光源（SpotLight・真下向き）。影つきは Config.GYM_PLAN.LIGHT_SHADOWS_MAX 灯まで
+	-- FIX-NATURAL-001（オーナー 2026-12-04「照明が多かったり、浮いているところが散見」）: 前は光る四角い器具（0.18m）を
+	-- 天井から約 0.1m 下に置いていたので、レールにもつかず宙に浮いて見え、スポットとは別の照明が 8 つ増えて見えた。
+	-- 光源は見えない小さな入れ物にして天井にくっつける（光はスポットの列から出ているように見える）
 	local shadowed = 0
 	for i, l in ipairs(L.lights) do
-		local h = ceilingY(l.ceiling) - L.railDrop - 0.12
+		local holderH = 0.04 -- 入れ物の高さ（m）
+		local h = ceilingY(l.ceiling) - holderH / 2
 		local lamp = fixture(
 			folder,
 			"LightSource_" .. i,
-			Vector3.new(0.18, 0.06, 0.18) / MPS,
+			Vector3.new(0.1, holderH, 0.1) / MPS,
 			CFrame.new(pos(l.x, h, l.y)),
 			lightColor,
-			Enum.Material.Neon
+			Enum.Material.SmoothPlastic
 		)
+		lamp.Transparency = 1
 		local light = Instance.new("SpotLight")
 		light.Face = Enum.NormalId.Bottom
 		light.Angle = L.angle
