@@ -315,7 +315,7 @@ local function buildPreviewFrame()
 	preview.CurrentCamera = previewCam
 	preview.Active = true -- 窓の上でなぞっても、世界のカメラが回らない・打撃のクリックにならない
 
-	-- なぞり方の案内（1 回回したら消える）
+	-- なぞり方の案内（回したら消える。開くたびにまた出す）
 	spinHint = UI.label(
 		preview,
 		UserInputService.TouchEnabled and "指でなぞると回るよ" or "ドラッグで回るよ",
@@ -520,13 +520,20 @@ function placePreviewCam()
 	local aspect = (sz.Y.Offset > 0 and sz.X.Offset > 0) and (sz.X.Offset / sz.Y.Offset) or 1
 	local tanV = math.tan(math.rad(PREVIEW_FOV / 2))
 	local tanH = tanV * aspect
+	-- LOCKER-SPIN-001: 窓の下の ◀ ▶ と案内の帯（SPIN_BUTTON + 16）にキャラの足がかからないよう、
+	--   キャラはその上の部分に入れる（帯の分だけ たての見える広さをへらし、カメラを下へずらす。Studio で案内が足に重なった）
+	local h = math.max(1, sz.Y.Offset)
+	local reserve = math.min(h * 0.4, SPIN_BUTTON + 16)
+	local useV = (h - reserve) / h
 	local halfV = size.Y / 2 + 0.5 -- +0.5 で大きく見せる（+0.35 だと頭が上に近すぎた）
 	-- LOCKER-SPIN-001: どの向きに回しても横からはみ出さないよう、はばとおくゆきのななめの長さで決める
 	local halfW = math.sqrt(size.X * size.X + size.Z * size.Z) / 2 + 0.5
-	local dist = math.max(halfV / tanV, halfW / tanH)
+	local dist = math.max(halfV / (tanV * useV), halfW / tanH)
+	local drop = reserve / h * tanV * dist -- 帯の半分だけ、見る所を下げる（キャラが上の部分のまん中に来る）
 	-- 写しは原点で -Z の向きを見ている。カメラはその前（-Z の側）から少しななめに置く
 	local dir = CFrame.Angles(0, math.rad(PREVIEW_YAW), 0) * Vector3.new(0, 0, -1)
-	previewCam.CFrame = CFrame.lookAt(center + dir * dist + Vector3.new(0, 0.6, 0), center)
+	local look = center - Vector3.new(0, drop, 0)
+	previewCam.CFrame = CFrame.lookAt(look + dir * dist + Vector3.new(0, 0.6, 0), look)
 end
 
 -- 自分のキャラの写しを作って、正面（少しななめ）から全身が入るようにカメラを置く
@@ -625,6 +632,7 @@ local function startPreview()
 	preview.Visible = true
 	-- 開くたびに正面から（回した向きは、閉じたら忘れる）
 	spin, spinVel, spinTarget, dragInput = 0, 0, nil, nil
+	spinHint.Visible = true -- 開くたびに案内を出す（回したら消える）
 	rebuildPreview()
 	clearConns()
 	table.insert(previewConns, UserInputService.InputChanged:Connect(onSpinMove))
