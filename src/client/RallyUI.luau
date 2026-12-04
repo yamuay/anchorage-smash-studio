@@ -13,7 +13,7 @@ local R = Config.SMASH.RALLY
 
 local RallyUI = {}
 
-local pill, label, bestLabel = nil, nil, nil
+local pill, label, bestLabel, pillScale = nil, nil, nil, nil
 local token = 0
 
 local function show(text, best, seconds)
@@ -22,6 +22,7 @@ local function show(text, best, seconds)
 	end
 	label.Text = text
 	bestLabel.Text = best > 0 and string.format(R.TEXT.best, best) or ""
+	pillScale.Scale = UI.placeBanner(pill) -- HUD-CLEAR-001: 上の帯のすぐ下。横向きのスマホは小さく（前は y=100 で、スマホでは頭にかかった）
 	pill.Visible = true
 	token += 1
 	local my = token
@@ -42,6 +43,8 @@ function RallyUI.init()
 	pill.Visible = false
 	label = UI.label(pill, "", UDim2.new(1, -12, 0, 30), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 24 })
 	bestLabel = UI.label(pill, "", UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 32), { color = UI.colors.ink, maxSize = 14 })
+	pillScale = Instance.new("UIScale")
+	pillScale.Parent = pill
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if typeof(data) ~= "table" then
 			return

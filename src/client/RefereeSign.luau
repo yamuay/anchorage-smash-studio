@@ -64,7 +64,7 @@ local function build()
 	plate = Instance.new("Frame")
 	plate.Name = "RefereeSign"
 	plate.AnchorPoint = Vector2.new(0.5, 0)
-	plate.Position = UDim2.new(0.5, 0, 0, R.TOP) -- 時計とストックの札（上から 94 ほど）の下
+	plate.Position = UDim2.new(0.5, 0, 0, R.TOP) -- 出すときに UI.placeBanner が置き直す（HUD-CLEAR-001）
 	plate.Size = UDim2.fromOffset(220, 58)
 	plate.BackgroundColor3 = UI.colors.ink
 	plate.BackgroundTransparency = 0.15
@@ -103,8 +103,9 @@ local function show(text, en, color)
 	sub.Text = en or ""
 	sub.Visible = en ~= nil
 	plate.Visible = true
-	scale.Scale = 0.6
-	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local k = UI.placeBanner(plate) -- HUD-CLEAR-001: 上の帯のすぐ下。横向きのスマホは小さく（前は y=104 で、スマホでは戦う 2 人にかかった）
+	scale.Scale = 0.6 * k
+	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = k }):Play()
 	token += 1
 	local my = token
 	task.delay(R.SECONDS, function()

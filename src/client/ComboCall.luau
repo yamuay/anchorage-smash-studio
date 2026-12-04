@@ -38,7 +38,7 @@ local function outline(label)
 end
 
 local function build()
-	-- きめ技フラッシュ（FinishFlash）と同じ場所: 上の帯とお知らせの下・右下の技のボタンの上。押せない（下のクリック＝ジャブをじゃましない）
+	-- きめ技フラッシュ（FinishFlash）と同じ場所: 上の帯のすぐ下（場所は出すときに UI.placeBanner が決める・HUD-CLEAR-001）。押せない（下のクリック＝ジャブをじゃましない）
 	holder = UI.frame(UI.gui, UDim2.new(0.86, 0, 0, 84), UDim2.new(0.5, 0, 0.2, 70), nil, { anchor = Vector2.new(0.5, 0) })
 	holder.Name = "ComboCall"
 	holder.Visible = false
@@ -94,9 +94,10 @@ local function showText(call, name, gold)
 	nameLabel.TextColor3 = gold and UI.colors.gold or UI.colors.white
 	setFade(0)
 	holder.Visible = true
+	local k = UI.placeBanner(holder) -- HUD-CLEAR-001: 上の帯のすぐ下（キャラをかくさない）。横向きのスマホは小さく
 	-- 少し大きいところから、すっと元の大きさへ（1 回だけ。点めつしない）
-	scale.Scale = 1.4
-	TweenService:Create(scale, TweenInfo.new(K.POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	scale.Scale = 1.4 * k
+	TweenService:Create(scale, TweenInfo.new(K.POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = k }):Play()
 	local seconds = gold and K.CALL_SECONDS * 1.6 or K.CALL_SECONDS -- 「発見！」は字が多いので、少し長く
 	task.delay(math.max(seconds - K.FADE_SECONDS, K.POP_SECONDS), function()
 		if mine ~= token then

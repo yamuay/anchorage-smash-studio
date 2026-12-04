@@ -13,11 +13,19 @@ local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
 local UI = require(script.Parent.UI)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local Intl = require(script.Parent.Intl) -- P2-GOODPOINT-001: 日本語でない人には短い英語も
+local ClientState = require(script.Parent.ClientState) -- HUD-CLEAR-001
+local LoreLine = require(script.Parent.LoreLine) -- HUD-CLEAR-001: 結果の板が左にあるあいだ、コーチのひとことは下の帯へ
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
 local T = S.TEXT
-local TOP_CLEAR = 40 -- P2-GOODPOINT-001: 吹き出しの上のはしを、上の帯（SmashHud の時計・のこり）より下に
+-- HUD-CLEAR-001（オーナー 2026-12-04「パネルやメッセージでプレイヤーが隠れないようにしてください」）:
+--   前は画面のまん中（最大 420×280）で、試合のあとカメラがふつうに戻ると自分のキャラにかぶっていた。
+--   いまは画面の左がわ（ランドマークの話の板と同じ側）。左上の「やめる」（y=64〜100）の下から。
+--   中身は BASE_W × BASE_H で作り、UIScale で画面に合わせる（上の吹き出しのぶんも高さに入れる）。
+local BASE_W, BASE_H = 260, 220
+local BUBBLE_H = 56 -- 吹き出し 48 ＋ すきま 8
+local TOP_Y = 108
 
 local SmashResult = {}
 
@@ -32,12 +40,29 @@ local function isReady()
 	return state ~= nil and typeof(state.ready) == "table" and state.ready[tostring(player.UserId)] == true
 end
 
+local function setOpen(open)
+	if ClientState.resultOpen ~= open then
+		ClientState.resultOpen = open
+		LoreLine.relayout()
+	end
+end
+
 local function hide()
 	showToken += 1
 	pressedAgain = false
 	if panel then
 		panel.Visible = false
 	end
+	setOpen(false)
+end
+
+-- 左がわに置く（倍率を返す）
+local function place()
+	local bubble = goodFrame ~= nil and goodFrame.Visible
+	local k = UI.leftColumnScale(BASE_W, BASE_H + (bubble and BUBBLE_H or 0), TOP_Y, 0.42, 1.6)
+	panel.Position = UDim2.new(0, 10, 0, TOP_Y + (bubble and math.floor(BUBBLE_H * k) or 0))
+	UI.scaleText(panel, k)
+	return k
 end
 
 local function show(data)
@@ -81,21 +106,11 @@ local function show(data)
 			goodFrame.Visible = false
 		end
 	end
-	-- 低い横向きのスマホ（高さ 360px など）では、吹き出しが上の帯（時計・のこり。上から 8〜32px）にかかるので、板ごと下へずらす
-	local shift = 0
-	if goodFrame and goodFrame.Visible then
-		local h = UI.gui.AbsoluteSize.Y
-		local panelH = math.clamp(h * 0.62, 190, 280)
-		local bubbleTop = h * 0.5 - panelH / 2 - 8 - 48
-		local phone, wide = UI.phone()
-		local clear = (phone and not wide) and 72 or TOP_CLEAR -- せまい画面では、のこりの帯が時計の下（40〜68px）に来る
-		local room = h - (h * 0.5 + panelH / 2) - 4 -- 下にずらせる余り
-		shift = math.clamp(clear - bubbleTop, 0, math.max(0, room))
-	end
-	panel.Position = UDim2.new(0.5, 0, 0.5, shift)
+	local k = place()
 	panel.Visible = true
-	scale.Scale = 0.6
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	setOpen(true)
+	scale.Scale = 0.6 * k
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = k }):Play()
 	task.delay(S.MATCH.RESULT_SECONDS + 10, function()
 		if token == showToken then
 			hide() -- ほうっておいても消える
@@ -104,12 +119,8 @@ local function show(data)
 end
 
 function SmashResult.init()
-	-- 画面の中央。小さな画面でも収まる大きさ（上限つき）
-	panel = UI.frame(UI.gui, UDim2.new(0.5, 0, 0.62, 0), UDim2.new(0.5, 0, 0.5, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 22, transparency = 0.02 })
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(420, 280)
-	limit.MinSize = Vector2.new(240, 190) -- 幅の半分まで。右の「遊び方」「通報」にかぶらない
-	limit.Parent = panel
+	-- 画面の左がわ（HUD-CLEAR-001。大きさは place で決める）
+	panel = UI.frame(UI.gui, UDim2.fromOffset(BASE_W, BASE_H), UDim2.new(0, 10, 0, TOP_Y), UI.colors.panel, { radius = 22, transparency = 0.02 })
 	scale = Instance.new("UIScale")
 	scale.Parent = panel
 	UI.stroke(panel, UI.colors.gold, 4)
@@ -160,6 +171,12 @@ function SmashResult.init()
 		goodLabel = UI.label(goodFrame, "", UDim2.new(1, -faceW - 8, 1, -6), UDim2.fromOffset(faceW, 3), { color = UI.colors.ink, maxSize = 20 })
 		goodLabel.TextXAlignment = Enum.TextXAlignment.Left
 	end
+
+	UI.onLayout(function()
+		if panel.Visible then
+			scale.Scale = place()
+		end
+	end)
 
 	Remotes.SmashState.OnClientEvent:Connect(function(newState)
 		if typeof(newState) == "table" then

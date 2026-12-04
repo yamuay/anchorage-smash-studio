@@ -84,11 +84,18 @@ function TourneyUI.init()
 	button.Name = "TourneyButton"
 	button.Visible = false
 
-	pill = UI.frame(UI.gui, UDim2.fromOffset(200, 30), UDim2.new(0.5, 0, 0, 140), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 12, transparency = 0.15 })
+	pill = UI.frame(UI.gui, UDim2.fromOffset(200, 30), UDim2.new(0.5, 0, 0, 140), UI.colors.panel, { anchor = Vector2.new(0, 0), radius = 12, transparency = 0.15 })
 	pill.Name = "TourneyRound"
 	pill.Active = false
 	pill.Visible = false
 	pillLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 18 })
+	-- HUD-CLEAR-001: 上の帯のいちばん上の段の、時計（とふっとび）の右どなり（前は y=140 のまん中で、横向きのスマホでは自分の頭にかかった）。
+	--   パソコン・タブレット: 時計（幅 170）の右。横向きのスマホ: 時計とふっとびを横にならべた帯（まん中から ±153）の右
+	UI.onLayout(function()
+		local _, wide = UI.phone()
+		pill.Position = UDim2.new(0.5, wide and 160 or 92, 0, 8)
+		pill.Size = UDim2.fromOffset(wide and 130 or 160, wide and 24 or 28)
+	end)
 
 	Remotes.SmashState.OnClientEvent:Connect(function(st)
 		if typeof(st) == "table" then

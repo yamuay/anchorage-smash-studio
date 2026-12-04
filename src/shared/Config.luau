@@ -1051,7 +1051,7 @@ Config.SMASH = {
 		OUTLINE = { 120, 200, 255 }, -- ガード中の体のふちの色（クライアント・全員に見える）
 		-- P2-TOMETA-001（オーナー 2026-12-03「おすすめの案で進めてください」・提案 proposals-2026-12-03 の①の最小）:
 		-- 自分のガードが技を止めたとき、本人の画面にだけ「とめた！」。Y = 画面の高さの割合（「ガード！」0.32 より下）。SECONDS = 出ている時間
-		TOMETA = { ENABLED = true, Y = 0.42, SECONDS = 0.5 },
+		TOMETA = { ENABLED = true, SECONDS = 0.5 }, -- 字の場所は上の帯のすぐ下（UI.placeBanner・HUD-CLEAR-001。前の Y = 0.42 はキャラにかかった）
 		TEXT = {
 			button = "ガード",
 			blocked = "ガード！",

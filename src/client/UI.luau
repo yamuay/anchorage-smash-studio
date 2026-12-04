@@ -70,6 +70,44 @@ function UI.scaleText(root, k)
 	end
 end
 
+-- HUD-CLEAR-001: 画面のまん中（自分のキャラ）をかくさないための置き場の決まり（オーナー 2026-12-04
+--   「パネルやメッセージでプレイヤーが隠れないようにしてください。全体的に確認して修正して」）。
+--   ・ひとりでに出る大きな字（号令・きめ技・地区のかけ声・ラスト30秒・ファイト！・止めた！など）は、上の帯の下（UI.bandY）から下へ、
+--     短く出す。横向きのスマホは UI.bannerScale で小さくする（下のはしが画面の高さの 1/3 ほどまで）。
+--   ・読む板（コーチのひとこと・結果・ずかんなど）は、ランドマークの話の板（PR #252）と同じく画面の左がわに置く（UI.leftColumn）。
+--   ・画面のまん中から下（キャラのいる所）には、ひとりでに出る字や板を置かない。
+function UI.bandY()
+	local _, wide = UI.phone()
+	return wide and 66 or 100 -- 横向きのスマホは上の帯が 1 段（y=8〜64）。ほかは 3 段（y=8〜94）
+end
+
+function UI.bannerScale()
+	local phone = UI.phone()
+	return phone and 0.72 or 1
+end
+
+-- 上の帯の下・まん中に置き直して、その画面での倍率を返す（出すたびに呼ぶ。画面の向きが変わっても合う）
+function UI.placeBanner(holder)
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, 0, UI.bandY())
+	return UI.bannerScale()
+end
+
+-- 左がわの板の倍率。中身は baseW × baseH で作り、UIScale にこの値を入れる（LOCKER-FIT-001 の決まり）。
+--   短い辺 400 で 1 倍（最大 maxScale）。ただし上 top・下 10 をのこした高さと、画面の横幅の widthFraction からははみ出さない。
+function UI.leftColumnScale(baseW, baseH, top, widthFraction, maxScale)
+	local camera = Workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local k = math.clamp(math.min(view.X, view.Y) / 400, 1, maxScale or 2.2)
+	if view.X < view.Y then
+		-- たて持ち（細い画面）: 横はほぼいっぱいにして、高さを画面の上の 45% までにする（キャラは画面のまん中より下）
+		k = math.min(k, (view.X - 20) / baseW, (view.Y * 0.45 - top) / baseH)
+	else
+		k = math.min(k, (view.Y - top - 10) / baseH, view.X * (widthFraction or 0.4) / baseW)
+	end
+	return math.max(0.6, k)
+end
+
 function UI.round(inst, radius)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 12)
