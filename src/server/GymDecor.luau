@@ -17,6 +17,8 @@ local D = GymPlan.DECOR
 
 local GymDecor = {}
 
+local buildTimer -- 下で定める（buildClock から呼ぶ）
+
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
@@ -51,6 +53,88 @@ end
 -- 円柱を鉛直に立てる（Roblox の円柱は軸が X）
 local function upright(pos)
 	return CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+end
+
+-- GYM-REAL-001: 実物らしい小物のメッシュ（ReplicatedStorage.Assets.GymKit・assets/studio/build_gym_kit.luau が作る）。
+-- 見本の原点 = 置く所の底の中心（壁の物は壁の面の中心）・前 = +Z。見本が無ければ nil を返し、呼ぶ側が今までの部品で出す
+local function kitTemplate(name)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local kit = assets and assets:FindFirstChild("GymKit")
+	local t = kit and kit:FindFirstChild(name)
+	return if t and t:IsA("Model") then t else nil
+end
+
+-- 見本を複製して cf に置く。scale = 大きさの倍率・colors = { [部品の名前] = Color3 }。見た目だけ（当たりなし・レイに当たらない・影なし）
+local function placeKit(folder, name, cf, scale, colors)
+	local template = kitTemplate(name)
+	if not template then
+		return nil
+	end
+	local m = template:Clone()
+	m.Name = name
+	if scale and math.abs(scale - 1) > 1e-3 then
+		m:ScaleTo(scale)
+	end
+	m:PivotTo(cf)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.Massless = true
+			if colors and colors[d.Name] then
+				d.Color = colors[d.Name] -- 質感の絵（Overlay）の透明な所に出る色
+			end
+		end
+	end
+	m.Parent = folder
+	return m
+end
+
+-- 棚のグローブ: 装備のグローブのメッシュ（Assets.Gear・GEAR-REAL-001）を小さくして、手首を下・こぶしを上に立て、親指を部屋の中（東）へ向ける
+local GLOVE_SCALE = 0.62 -- 装備のグローブ（キャラの手の大きさ）→ 実物の大きさ（長さ約 30cm）
+local function placeGlove(folder, side, color, at, lean)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local gear = assets and assets:FindFirstChild("Gear")
+	local mesh = gear and gear:FindFirstChild("Gear_Glove_" .. side)
+	local looks = gear and gear:FindFirstChild("Looks")
+	local set = looks and looks:FindFirstChild("glove")
+	local look = set and set:FindFirstChild("plain")
+	if not (mesh and mesh:IsA("MeshPart") and look and look:IsA("SurfaceAppearance")) then
+		return nil
+	end
+	local p = mesh:Clone()
+	for _, child in ipairs(p:GetChildren()) do
+		child:Destroy()
+	end
+	p.Name = "Glove_" .. side
+	p.Size = mesh.Size * GLOVE_SCALE
+	p.Color = color
+	p.Material = Enum.Material.Leather
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Massless = true
+	look:Clone().Parent = p
+	p.CFrame = CFrame.new(at + Vector3.new(0, p.Size.Y / 2, 0)) * CFrame.Angles(lean, math.pi / 2, 0) * CFrame.Angles(math.pi, 0, 0)
+	p.Parent = folder
+	return p
+end
+
+-- 部品の面のうち、dir（ワールドの向き）にいちばん近い面（SurfaceGui をはる面）
+local function faceToward(part, dir)
+	local best, bestDot = Enum.NormalId.Front, -2
+	for _, n in ipairs(Enum.NormalId:GetEnumItems()) do
+		local dot = part.CFrame:VectorToWorldSpace(Vector3.FromNormalId(n)):Dot(dir)
+		if dot > bestDot then
+			best, bestDot = n, dot
+		end
+	end
+	return best
 end
 
 -- 壁の縦の目地（図面のパースの壁の縦線）。壁の面から 6mm だけ出る細い板を、実物の寸法で等間隔に並べる
@@ -114,14 +198,41 @@ local function buildRackGear(ctx, folder)
 			local zc = z0 + R.length / R.bays / 2
 			k += 1
 			local kind = R.pattern[((row - 1) * R.bays + bay - 1) % #R.pattern + 1]
+			local at = base + Vector3.new(0, top, zc) -- 棚の板の上の、区切りのまん中
 			if kind == "gloves" then
 				local c = rgb(colors[k % #colors + 1])
-				for _, dz in ipairs({ -0.46, 0.46 }) do
-					deco(folder, "Glove", Vector3.new(0.78, 0.78, 0.78), CFrame.new(base + Vector3.new(0, top + 0.39, zc + dz)), c, Enum.Material.Leather, Enum.PartType.Ball)
+				-- GYM-REAL-001: 装備のグローブのメッシュ（無ければ今までの玉）
+				local placed = placeGlove(folder, "L", c, at + Vector3.new(0, 0, -0.5), -0.1)
+				if placed then
+					placeGlove(folder, "R", c, at + Vector3.new(0, 0, 0.5), 0.1)
+				else
+					for _, dz in ipairs({ -0.46, 0.46 }) do
+						deco(folder, "Glove", Vector3.new(0.78, 0.78, 0.78), CFrame.new(at + Vector3.new(0, 0.39, dz)), c, Enum.Material.Leather, Enum.PartType.Ball)
+					end
 				end
-			elseif kind == "mitt" then
+			elseif kind == "mitt" or kind == "shin" or kind == "focus" then
 				local c = rgb(colors[(k + 2) % #colors + 1])
-				deco(folder, "KickMitt", Vector3.new(0.6, 0.95, 1.7), CFrame.new(base + Vector3.new(0, top + 0.475, zc)), c, Enum.Material.Leather)
+				-- GYM-REAL-001: キックミット 2 枚を重ねる・すね当て 2 つを重ねる・パンチングミット 2 つをならべる（無ければ今までの箱）
+				local placed
+				if kind == "mitt" then
+					placed = placeKit(folder, "ThaiPad", CFrame.new(at), 1, { Pad = c })
+					if placed then
+						placeKit(folder, "ThaiPad", CFrame.new(at + Vector3.new(0, 0.087 / MPS, 0)) * CFrame.Angles(0, 0.07, 0), 1, { Pad = c })
+					end
+				elseif kind == "shin" then
+					placed = placeKit(folder, "ShinGuard", CFrame.new(at), 1, { Shell = c })
+					if placed then
+						placeKit(folder, "ShinGuard", CFrame.new(at + Vector3.new(0, 0.06 / MPS, 0)) * CFrame.Angles(0, -0.12, 0), 1, { Shell = c })
+					end
+				else
+					placed = placeKit(folder, "FocusMitt", CFrame.new(at + Vector3.new(0, 0, -0.5)) * CFrame.Angles(0, 0.3, 0), 1, { Pad = c })
+					if placed then
+						placeKit(folder, "FocusMitt", CFrame.new(at + Vector3.new(0, 0, 0.5)) * CFrame.Angles(0, -0.2, 0), 1, { Pad = c })
+					end
+				end
+				if not placed then
+					deco(folder, "KickMitt", Vector3.new(0.6, 0.95, 1.7), CFrame.new(at + Vector3.new(0, 0.475, 0)), c, Enum.Material.Leather)
+				end
 			end
 			-- "empty" は空ける（全部うまっていると、のっぺりして見える）
 		end
@@ -131,6 +242,12 @@ end
 -- 壁の時計（正面の壁の内側）とラウンドタイマー。針は止まっている（動かす処理は足さない）
 local function buildClock(ctx, folder)
 	local C = D.clock
+	-- GYM-REAL-001: 実物らしい時計（ふち・目もり・針）。直径は今と同じ（文字盤 C.size studs ＋ふち）
+	local clock = placeKit(folder, "Clock", CFrame.new(ctx.pos(C.x, C.h, C.y) + Vector3.new(0, 0, 0.05)), (C.size + 0.22) * MPS / 0.428)
+	if clock then
+		buildTimer(ctx, folder)
+		return
+	end
 	local center = ctx.pos(C.x, C.h, C.y) + Vector3.new(0, 0, 0.12)
 	local face = CFrame.new(center) * CFrame.Angles(0, math.rad(90), 0) -- 円柱の軸（X）を南北に
 	deco(folder, "Clock_Rim", Vector3.new(0.14, C.size + 0.22, C.size + 0.22), face, Color3.fromRGB(36, 38, 42), Enum.Material.Metal, Enum.PartType.Cylinder)
@@ -140,7 +257,33 @@ local function buildClock(ctx, folder)
 	deco(folder, "Clock_HandShort", Vector3.new(0.09, C.size * 0.28, 0.04), CFrame.new(front) * CFrame.Angles(0, 0, math.rad(-60)) * CFrame.new(0, C.size * 0.14, 0), Color3.fromRGB(30, 30, 34))
 	deco(folder, "Clock_HandLong", Vector3.new(0.07, C.size * 0.4, 0.04), CFrame.new(front) * CFrame.Angles(0, 0, math.rad(60)) * CFrame.new(0, C.size * 0.2, 0), Color3.fromRGB(30, 30, 34))
 
+	buildTimer(ctx, folder)
+end
+
+-- ラウンドタイマー（時計の下）。数字は止まったまま
+buildTimer = function(ctx, folder)
 	local T = D.timer
+	-- GYM-REAL-001: 角の丸い黒い箱とランプ（実物らしいメッシュ）。数字は画面の部品の SurfaceGui
+	local kit = placeKit(folder, "Timer", CFrame.new(ctx.pos(T.x, T.h, T.y) + Vector3.new(0, 0, 0.01)), 1)
+	local screen = kit and kit:FindFirstChild("Screen")
+	if screen then
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = faceToward(screen, Vector3.zAxis) -- ジムの中（南）を向く面
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 60
+		gui.LightInfluence = 0
+		gui.Parent = screen
+		local digits = Instance.new("TextLabel")
+		digits.Size = UDim2.fromScale(0.9, 0.86)
+		digits.Position = UDim2.fromScale(0.05, 0.07)
+		digits.BackgroundTransparency = 1
+		digits.Text = "3:00"
+		digits.TextColor3 = Color3.fromRGB(244, 244, 240) -- 写真のタイマーは白い数字
+		digits.Font = Enum.Font.Code
+		digits.TextScaled = true
+		digits.Parent = gui
+		return
+	end
 	local tpos = ctx.pos(T.x, T.h, T.y) + Vector3.new(0, 0, 0.14)
 	-- GYM-105（写真 2 回目）: 写真のタイマーは、黒い箱に白い数字のデジタル表示（数字は止まったまま）
 	local timer = deco(folder, "Timer_Box", Vector3.new(1.5, 0.6, 0.26), CFrame.new(tpos), Color3.fromRGB(26, 26, 30), Enum.Material.SmoothPlastic)
@@ -166,6 +309,10 @@ local function buildPlants(ctx, folder)
 	for i, pl in ipairs(D.plants) do
 		local base = ctx.pos(pl[1], 0, pl[2])
 		local s = pl[3] or 1
+		-- GYM-REAL-001: 大きな葉の観葉植物（白い鉢・高さ約 1.4m × s）
+		if placeKit(folder, "Plant", CFrame.new(base) * CFrame.Angles(0, i * 1.3, 0), s) then
+			continue
+		end
 		deco(folder, "Plant_Pot_" .. i, Vector3.new(1.3 * s, 1.5 * s, 1.5 * s), upright(base + Vector3.new(0, 0.65 * s, 0)), Color3.fromRGB(232, 228, 218), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 		deco(folder, "Plant_Trunk_" .. i, Vector3.new(2.2 * s, 0.22 * s, 0.22 * s), upright(base + Vector3.new(0, 2.3 * s, 0)), Color3.fromRGB(120, 92, 64), Enum.Material.Wood, Enum.PartType.Cylinder)
 		local leaves = { { 0, 3.9, 0, 2.3 }, { 0.75, 3.2, 0.35, 1.6 }, { -0.6, 3.3, -0.45, 1.7 } }
@@ -180,6 +327,10 @@ end
 local function buildWater(ctx, folder)
 	local W = D.water
 	local base = ctx.pos(W.x, 0, W.y)
+	-- GYM-REAL-001: ウォーターサーバー（前 = 北・受付の側）
+	if placeKit(folder, "WaterServer", CFrame.new(base) * CFrame.Angles(0, math.pi, 0), 1) then
+		return
+	end
 	deco(folder, "Water_Body", Vector3.new(1.15, 3.4, 1.15), CFrame.new(base + Vector3.new(0, 1.7, 0)), Color3.fromRGB(240, 240, 238), Enum.Material.SmoothPlastic)
 	local bottle = deco(folder, "Water_Bottle", Vector3.new(1.3, 0.95, 0.95), upright(base + Vector3.new(0, 4.05, 0)), Color3.fromRGB(120, 190, 235), Enum.Material.Glass, Enum.PartType.Cylinder)
 	bottle.Transparency = 0.35
@@ -369,6 +520,10 @@ local function buildReception(ctx, folder)
 	end
 	for i, x in ipairs(R.stools.xs) do
 		local s = R.stools
+		-- GYM-REAL-001: 丸いす（台・柱・足のせの輪・クッション）
+		if placeKit(folder, "Stool", CFrame.new(ctx.pos(x, 0, s.y)) * CFrame.Angles(0, i * 0.9, 0), s.h / 0.726) then
+			continue
+		end
 		round("Stool_Base_" .. i, 0.03, 0.4, ctx.pos(x, 0.015, s.y), white)
 		round("Stool_Pole_" .. i, s.h - 0.05, 0.05, ctx.pos(x, s.h / 2, s.y), steel, Enum.Material.Metal)
 		round("Stool_Seat_" .. i, 0.08, 0.38, ctx.pos(x, s.h, s.y), white)
@@ -438,10 +593,13 @@ local function buildPhotoItems(ctx, folder)
 	-- サボテン（鉢・幹・うで 2 つ）
 	local c = P.cactus
 	local green = Color3.fromRGB(74, 112, 84)
-	round("Cactus_Pot", c.x, c.y, 0, 0.3, 0.32, steel)
-	round("Cactus_Trunk", c.x, c.y, 0.3, c.h, 0.13, green)
-	round("Cactus_ArmW", c.x - 0.11, c.y, 0.5, c.h * 0.7, 0.09, green)
-	round("Cactus_ArmE", c.x + 0.11, c.y, 0.6, c.h * 0.55, 0.09, green)
+	-- GYM-REAL-001: うねのある柱サボテン（うで 2 本・鉄の鉢）
+	if not placeKit(folder, "Cactus", CFrame.new(ctx.pos(c.x, 0, c.y)), c.h / 1.70) then
+		round("Cactus_Pot", c.x, c.y, 0, 0.3, 0.32, steel)
+		round("Cactus_Trunk", c.x, c.y, 0.3, c.h, 0.13, green)
+		round("Cactus_ArmW", c.x - 0.11, c.y, 0.5, c.h * 0.7, 0.09, green)
+		round("Cactus_ArmE", c.x + 0.11, c.y, 0.6, c.h * 0.55, 0.09, green)
+	end
 	-- ダンベルの棚
 	local w = P.wire
 	for i, h in ipairs({ 0.15, 0.5, w.h }) do
@@ -453,11 +611,21 @@ local function buildPhotoItems(ctx, folder)
 	local colors = { { 110, 200, 70 }, { 232, 70, 130 }, { 240, 120, 50 }, { 60, 64, 110 } }
 	for i, color in ipairs(colors) do
 		local x = w.x0 + (w.x1 - w.x0) * (i - 0.5) / #colors
+		-- GYM-REAL-001: 六角のダンベル（上の段と中の段に 1 つずつ・棚の奥行きの向きに寝かせる）
+		local placed = placeKit(folder, "Dumbbell", CFrame.new(ctx.pos(x, w.h, (w.y0 + w.y1) / 2)) * CFrame.Angles(0, math.pi / 2, 0), 1, { Heads = rgb(color) })
+		if placed then
+			placeKit(folder, "Dumbbell", CFrame.new(ctx.pos(x, 0.5, (w.y0 + w.y1) / 2)) * CFrame.Angles(0, math.pi / 2, 0), 1, { Heads = rgb(color) })
+			continue
+		end
 		local d = 0.12 / MPS
 		deco(folder, "WireRack_Item_" .. i, Vector3.new(d, d, d), CFrame.new(ctx.pos(x, w.h + 0.06, (w.y0 + w.y1) / 2)), rgb(color), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	end
 	-- 壁の扇風機（回らない）
 	for i, f in ipairs(P.fans) do
+		-- GYM-REAL-001: かごと羽の見える壁の扇風機（前 = 部屋の中）
+		if placeKit(folder, "WallFan", CFrame.new(ctx.pos(f.x, f.h, f.y)) * (if f.out == 1 then CFrame.identity else CFrame.Angles(0, math.pi, 0)), 1) then
+			continue
+		end
 		local face = CFrame.new(ctx.pos(f.x, f.h, f.y + f.out * 0.14)) * CFrame.Angles(0, math.rad(90), 0)
 		deco(folder, "WallFan_Cage_" .. i, Vector3.new(0.08, 0.4, 0.4) / MPS, face, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
 		deco(folder, "WallFan_Hub_" .. i, Vector3.new(0.1, 0.1, 0.1) / MPS, face, Color3.fromRGB(70, 74, 80), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)

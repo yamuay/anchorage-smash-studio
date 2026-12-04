@@ -39,6 +39,10 @@ end
 
 -- GYM-102: パーツ名で材質を上書き（GymPlan.PROP_MATERIALS。最初に一致したもの）。色はテンプレートのまま
 local function applyMaterial(part)
+	-- GYM-REAL-001: 実物らしいメッシュと質感（assets/studio/build_gym_kit.luau）の部品は、見本の見た目のまま（上書きしない）
+	if part:GetAttribute("KeepLook") == true then
+		return
+	end
 	for _, rule in ipairs(GymPlan.PROP_MATERIALS) do
 		if string.find(part.Name, rule.pattern) then
 			-- 見た目だけ変える。すべり・はね方はテンプレートのまま（リングのマットの上のふっとびを変えない・Codex GYM-101 A1）
@@ -101,7 +105,8 @@ function GymProps.build(parent)
 				-- 等倍の設備（フレーム）に付くもの: 中心だけ倍率をかけ、中心からの間隔は図面どおり（倍率なし）
 				pos = origin + GymPlan.planVector(pl.around[1], pl.h or 0, pl.around[2]) + Vector3.new(pl.x - pl.around[1], 0, pl.y - pl.around[2]) / MPS
 			end
-			if pl.scaleXZ then
+			-- GYM-REAL-001: 図面の大きさで作り直した見本（属性 FinalSize = true）は伸ばさない
+			if pl.scaleXZ and template:GetAttribute("FinalSize") ~= true then
 				stretchXZ(clone, pl.scaleXZ == true and GymPlan.PLAN_SCALE or pl.scaleXZ) -- テンプレートの Pivot（底の中心）のまま伸ばしてから置く
 			end
 			-- 上から見て東向きの軸が南へ回る向きを正にする。Roblox の Angles(0, r, 0) は東向きを北へ回すので符号を逆にする
