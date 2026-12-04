@@ -54,9 +54,9 @@ GIRDER = 0.8  # 板の下の箱げた（見た目だけ）
 UNDER = DECK_TOP - SLAB - GIRDER  # 7.6 = 橋げたのいちばん下
 HEADROOM = 6.6  # 高架の上を歩く人の頭の上に、これだけ空ける（キャラの背 6.5）
 # 大牟田線ふうの高架（面 10・架線の柱の上 13.6）と交わる所は、高架の上をまたぐ（Studio 確認: 下をくぐると高架の上の人の頭がつかえた）
-HUMP_TOP = 15.4  # またぐ所の道の面（箱げたの下 14.0 > 架線の柱の上 13.6）
+HUMP_TOP = 18.5  # またぐ所の道の面（箱げたの下 17.1 > 下の高架の線路の上 10.4 + 歩く人の頭 6.6。架線の柱の上 13.6 より高い）
 HUMP_FLAT = 7.0  # 交わる所から前後に、高さそのままの長さ
-HUMP_RISE = 36.0  # のぼり・くだりの長さ（6.4 上がる・約 10 度）
+HUMP_RISE = 46.0  # のぼり・くだりの長さ（9.5 上がる・約 11.7 度）
 PARAPET_H = 0.55  # 手すりの高さ
 LANE = 1.55  # まん中から車線のまん中まで（左側通行）
 CORNER_R = 10.0  # 角の丸み
@@ -262,7 +262,7 @@ def rail_boxes():
             (x, z), d = at_dist(c, s)
             h = r["deckW"] / 2 + 0.3
             ex, ez = abs(d[1]) * h + abs(d[0]) * 0.8, abs(d[0]) * h + abs(d[1]) * 0.8  # 横は橋げたの半分・前後は 0.8（はしの extend をふくむ）
-            out.append(("rail:" + r["id"], x - ex, x + ex, z - ez, z + ez, r["deckTop"] - 1.6, r["deckTop"] + 3.8))  # 架線の柱の上まで
+            out.append(("rail:" + r["id"], x - ex, x + ex, z - ez, z + ez, r["deckTop"] - 1.6, max(r["deckTop"] + 3.8, r["deckTop"] + 0.4 + HEADROOM)))  # 架線の柱の上と、線路の上を歩く人の頭（砂利とレールの上 +0.4・背 HEADROOM）の高い方まで
             s += 1.0
     data = json.loads((ROOT / "src/shared/Town13TrafficLayout.json").read_text(encoding="utf-8"))
     for r in data["rails"]:
