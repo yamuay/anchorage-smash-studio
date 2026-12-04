@@ -43,6 +43,21 @@ function TownRally.build(K, parent)
 	sign.Material = Enum.Material.SmoothPlastic
 	sign.CFrame = CFrame.new(center + Vector3.new(0, 2.2, R.COURT_RADIUS + 0.8)) * CFrame.Angles(0, math.pi, 0)
 	sign.Parent = parent
+	-- FIX-NATURAL-001: 板の下に柱を 2 本（前は柱がなく、板が砂の上の宙に浮いていた）。浜は海へ下がる坂なので、柱は砂の中まで長めにのばす
+	for _, side in ipairs({ -1, 1 }) do
+		local post = Instance.new("Part")
+		post.Name = "Rally_SignPost"
+		post.Anchored = true
+		post.CanCollide = false
+		post.CanQuery = false
+		post.CanTouch = false
+		post.Size = Vector3.new(0.18, 3.6, 0.18)
+		post.Color = Color3.fromRGB(150, 110, 76)
+		post.Material = Enum.Material.Wood
+		-- 板の下のふち（中心の高さ - 0.7）から下へ 3.6
+		post.CFrame = sign.CFrame * CFrame.new(side * 2.1, -0.7 - 1.8, 0.15)
+		post.Parent = parent
+	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.CanvasSize = Vector2.new(500, 140)
