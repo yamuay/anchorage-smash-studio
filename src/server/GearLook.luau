@@ -82,7 +82,9 @@ function GearLook.put(parent, base, meshName, kind, pattern, color, attach, scal
 	part.CastShadow = false
 	part.Size = template.Size * scale
 	look:Clone().Parent = part
-	local turn = G.TURN and CFrame.Angles(0, math.pi, 0) or CFrame.identity
+	-- MONGKOL-FIT-001: メッシュごとの turn（モンコンは取りこんだ向きが前後逆）と、全体の TURN の両方が true なら回さない
+	local turnOn = (G.TURN == true) ~= (info ~= nil and info.turn == true)
+	local turn = turnOn and CFrame.Angles(0, math.pi, 0) or CFrame.identity
 	part.CFrame = base.CFrame * attach * turn * CFrame.new(center * scale)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = base
