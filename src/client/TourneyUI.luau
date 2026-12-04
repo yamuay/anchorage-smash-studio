@@ -91,10 +91,14 @@ function TourneyUI.init()
 	pillLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.orange, maxSize = 18 })
 	-- HUD-CLEAR-001: 上の帯のいちばん上の段の、時計（とふっとび）の右どなり（前は y=140 のまん中で、横向きのスマホでは自分の頭にかかった）。
 	--   パソコン・タブレット: 時計（幅 170）の右。横向きのスマホ: 時計とふっとびを横にならべた帯（まん中から ±153）の右
+	--   せまい画面（たて持ちのスマホなど）は、右のはし（10 あける）からはみ出さない幅にちぢめる（Codex PR #255 P2: はば 504 未満で右がはみ出した）
 	UI.onLayout(function()
 		local _, wide = UI.phone()
-		pill.Position = UDim2.new(0.5, wide and 160 or 92, 0, 8)
-		pill.Size = UDim2.fromOffset(wide and 130 or 160, wide and 24 or 28)
+		local left = wide and 160 or 92
+		local viewX = UI.gui.AbsoluteSize.X
+		local w = math.min(wide and 130 or 160, math.floor(viewX / 2 - left - 10))
+		pill.Position = UDim2.new(0.5, left, 0, 8)
+		pill.Size = UDim2.fromOffset(math.max(70, w), wide and 24 or 28)
 	end)
 
 	Remotes.SmashState.OnClientEvent:Connect(function(st)

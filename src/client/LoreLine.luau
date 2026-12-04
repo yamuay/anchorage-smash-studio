@@ -50,8 +50,17 @@ local function place()
 		UI.scaleText(frame, 1)
 		limit.MaxSize = Vector2.new(560, 74)
 		frame.AnchorPoint = Vector2.new(0.5, 1)
-		frame.Position = UDim2.new(0.5, -62, 1, -10)
-		frame.Size = UDim2.new(1, -370, 0, 74)
+		local camera = workspace.CurrentCamera
+		local viewX = camera and camera.ViewportSize.X or 800
+		if viewX - 370 >= 300 then
+			frame.Position = UDim2.new(0.5, -62, 1, -10)
+			frame.Size = UDim2.new(1, -370, 0, 74)
+		else
+			-- せまい画面（たて持ちのスマホなど）: 移動と技のボタンの間に入らないので、技のボタン（下から 240 ほど）の上に横いっぱい
+			--   （Codex PR #255 P2: はば 390 では帯が 20px しか残らなかった）
+			frame.Position = UDim2.new(0.5, 0, 1, -250)
+			frame.Size = UDim2.new(1, -20, 0, 74)
+		end
 		title.Size = UDim2.new(1, -16, 0, 18)
 		body.Position = UDim2.new(0, 8, 0, 21)
 		body.Size = UDim2.new(1, -16, 0, 36)
