@@ -209,7 +209,14 @@ local function buildHead(folder, char, colorIndex, pattern)
 	local R = N and N.mongkolRadius or 0.66
 	local scale = Vector3.new(rx / R, (rx + rz) / 2 / R, rz / R)
 	-- MONGKOL-FIT-001: 新しい形（Gear_Mongkol2）があればそれ、無ければ前の形（向きと中心は直した）
-	local mesh = GearLook.put(model, head, "Gear_Mongkol2", "mongkol", pattern or "white", main, CFrame.new(cx, y, cz), scale)
+	-- MONGKOL-FIT-002（Studio で、前が低い形と髪に合わせた広げ方が重なり、前の布が目にかかった）:
+	--   新しい形は tiltFix だけ前を上げて付け（12 → 6 度に見せる）、前のひものまん中が FRONT_Y（おでこ）の高さに来るよう、輪のまん中の高さを決める
+	local info2 = Config.GEAR_REAL and Config.GEAR_REAL.MESHES and Config.GEAR_REAL.MESHES.Gear_Mongkol2
+	local fix = info2 and info2.tiltFix or 0
+	local eff = math.rad((info2 and info2.tilt or 0) - fix)
+	local y2 = head.Size.Y * (H.FRONT_Y or H.LIFT) + R * math.sin(eff) * scale.Y
+	local attach2 = CFrame.new(cx, y2, cz) * CFrame.Angles(math.rad(fix), 0, 0) -- X の軸で + に回すと前（-Z）が上がる
+	local mesh = GearLook.put(model, head, "Gear_Mongkol2", "mongkol", pattern or "white", main, attach2, scale)
 		or GearLook.put(model, head, "Gear_Mongkol", "mongkol", pattern or "white", main, CFrame.new(cx, y, cz), scale)
 	if not mesh then
 		MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz, colors)

@@ -39,7 +39,8 @@ local FAR_AWAY = CFrame.new(0, -500, 0)
 
 local ROAD_Y = 0.1 -- 道の板の上
 local GLASS_DAY = Color3.fromRGB(58, 70, 86)
-local GLASS_NIGHT = Color3.fromRGB(255, 226, 160)
+-- FIX-NATURAL-001: 255, 226, 160 は Neon で白く飛んで、夜の電車が光る白い帯に見えた。少し暗いあたたかい色にする
+local GLASS_NIGHT = Color3.fromRGB(226, 182, 112)
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -86,7 +87,8 @@ end
 -- veh_<名前> = 画像つきの本体、veh_<名前>_Paint = 色をコードで付ける所（車体・しっぽ。なくてもよい）、
 -- veh_<名前>_Window = 夜に光る窓（なくてもよい）。どれも基準点は乗り物の基準点と同じで、正面は Blender の -Y。
 -- 大きさの数字（len・wid）・動き・当たりの決まりは、箱のときと同じ。back = うしろの顔（同じメッシュを反対に向ける）
-local function addMesh(rig, name: string, paint: Color3?, back: boolean?): boolean
+-- dark = true: 夜も窓を光らせない（FIX-NATURAL-001: 乗用車。車の中は夜に明るくないので、光るのは電車・バス・飛行機だけ）
+local function addMesh(rig, name: string, paint: Color3?, back: boolean?, dark: boolean?): boolean
 	if Town13Layout.ENABLED ~= true then
 		return false
 	end
@@ -114,7 +116,9 @@ local function addMesh(rig, name: string, paint: Color3?, back: boolean?): boole
 			elseif suffix == "_Window" then
 				p.Material = Enum.Material.SmoothPlastic
 				p.Color = GLASS_DAY
-				table.insert(windows, p)
+				if not dark then
+					table.insert(windows, p)
+				end
 			end
 			p.CFrame = CFrame.new(0, -500, 0)
 			p.Parent = folder
@@ -132,7 +136,7 @@ local CAR_MESHES = { "car_a", "car_b", "car_c" } -- TOWN-025: 車の形 3 種類
 local function makeCar(color: Color3, index: number)
 	local r = newRig()
 	r.len, r.wid = 2.6, 1.4
-	if addMesh(r, CAR_MESHES[(index - 1) % #CAR_MESHES + 1], color) then
+	if addMesh(r, CAR_MESHES[(index - 1) % #CAR_MESHES + 1], color, nil, true) then
 		return r
 	end
 	addPart(r, Vector3.new(1.4, 0.55, 2.6), CFrame.new(0, 0.5, 0), color)

@@ -14,7 +14,7 @@
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MODEL = 118087256198049 -- gear_kit.fbx の Model の番号（2026-12-02 アップロード・審査 Approved）
+local MODEL = 91218429646434 -- gear_kit.fbx の Model の番号（MONGKOL-FIT-001: モンコンを Gear_Mongkol2 に作り直した版・2026-12-04 アップロード・審査 Approved。前は 118087256198049）
 local IMAGES = {
 	-- 物ごとに normal・rough と、柄の画像。画像の名前 = <物>_<名前>.png（2026-12-02 アップロード・26 枚とも審査 Approved）
 	glove = {

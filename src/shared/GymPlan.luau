@@ -159,7 +159,8 @@ GymPlan.DECOR = {
 		length = 16.29,
 		bays = 6,
 		shelfTops = { 1.74, 3.0, 4.28, 5.56 },
-		pattern = { "gloves", "mitt", "gloves", "gloves", "empty", "gloves", "mitt" },
+		-- GYM-REAL-001: すね当て（shin）とパンチングミット（focus）を足した（Assets.GymKit が無ければ、どちらも今までのミットの箱）
+		pattern = { "gloves", "mitt", "gloves", "shin", "empty", "gloves", "focus", "gloves", "mitt" },
 		colors = { { 200, 48, 44 }, { 40, 84, 190 }, { 34, 34, 38 }, { 236, 234, 228 }, { 226, 170, 60 } }, -- 赤・青・黒・白・金
 	},
 	clock = { x = 1.3, y = 0.80, h = 2.95, size = 1.5 }, -- 正面の壁の内側（モニターの西・リングの北西のすみの上）。size は studs。「ANCHORAGE」の文字（X 4.0〜6.0）と重ねない
@@ -321,8 +322,8 @@ GymPlan.PROPS = {
 GymPlan.LIGHTING = {
 	color = { 255, 244, 226 },
 	railColor = { 240, 240, 236 }, -- 写真の白いレール
-	railDrop = 0.04, -- 天井から下がる（レールの中心の高さ = 天井 - drop）
-	spotSpacing = 1.2,
+	railDrop = 0.02, -- 天井から下がる（レールの中心の高さ = 天井 - drop）。FIX-NATURAL-001: 0.04 → 0.02（レールの厚み 0.04 の半分。天井にくっつける・前は 2cm 浮いていた）
+	spotSpacing = 1.7, -- FIX-NATURAL-001: 1.2 → 1.7（オーナー 2026-12-04「照明が多かったり」。スポットの数を 3 割ほど減らす。実物の約 40 個より少し少なめ）
 	-- レール: 始点・終点（図面座標 m）と天井高の種類（"gym" / "locker"）
 	rails = {
 		{ x0 = 1.83, y0 = 1.50, x1 = 1.83, y1 = 6.91, ceiling = "gym" },

@@ -1,0 +1,1131 @@
+{
+  "id": "GYM-REAL-001",
+  "fbx": "gym_kit.fbx",
+  "axes": "Blender (x, y, z) = Roblox (x, z, -y)。中心・大きさは Roblox の向きの studs。原点 = 各組の底の中心",
+  "templates": {
+    "sandbag": "GymProps（全部を置きかえる）",
+    "sandbag_frame": "GymProps（全部を置きかえる・図面の大きさ）",
+    "ring": "GymProps（ポスト・パッド・ロープだけ置きかえる。マット・台座・ふちは今のまま）",
+    "locker_block": "GymProps（全部を置きかえる）",
+    "bench": "GymProps（全部を置きかえる）",
+    "monitor": "GymProps（全部を置きかえる）",
+    "ThaiPad": "GymKit",
+    "FocusMitt": "GymKit",
+    "ShinGuard": "GymKit",
+    "Dumbbell": "GymKit",
+    "Stool": "GymKit",
+    "Plant": "GymKit",
+    "Cactus": "GymKit",
+    "WallFan": "GymKit",
+    "Clock": "GymKit",
+    "Timer": "GymKit",
+    "WaterServer": "GymKit"
+  },
+  "parts": {
+    "sandbag__Bag": {
+      "template": "sandbag",
+      "part": "Bag",
+      "surface": "bag",
+      "tris": 1532,
+      "center": [
+        0.0,
+        4.1071,
+        -0.0
+      ],
+      "size": [
+        1.2845,
+        5.3571,
+        1.2845
+      ]
+    },
+    "sandbag__Bag_Straps": {
+      "template": "sandbag",
+      "part": "Bag_Straps",
+      "surface": "webbing",
+      "tris": 304,
+      "center": [
+        0.0,
+        6.7857,
+        -0.0
+      ],
+      "size": [
+        1.2714,
+        0.7197,
+        1.2714
+      ]
+    },
+    "sandbag__Chain": {
+      "template": "sandbag",
+      "part": "Chain",
+      "surface": null,
+      "tris": 4160,
+      "center": [
+        0.0,
+        8.1085,
+        0.0015
+      ],
+      "size": [
+        0.6973,
+        1.9262,
+        0.6958
+      ]
+    },
+    "sandbag_frame__Frame_Post_0": {
+      "template": "sandbag_frame",
+      "part": "Frame_Post_0",
+      "surface": "steel",
+      "tris": 108,
+      "center": [
+        6.4821,
+        4.6429,
+        -0.0
+      ],
+      "size": [
+        0.2857,
+        9.2857,
+        0.2857
+      ]
+    },
+    "sandbag_frame__Frame_Post_1": {
+      "template": "sandbag_frame",
+      "part": "Frame_Post_1",
+      "surface": "steel",
+      "tris": 108,
+      "center": [
+        -6.4821,
+        4.6429,
+        -0.0
+      ],
+      "size": [
+        0.2857,
+        9.2857,
+        0.2857
+      ]
+    },
+    "sandbag_frame__Frame_Rest": {
+      "template": "sandbag_frame",
+      "part": "Frame_Rest",
+      "surface": "steel",
+      "tris": 756,
+      "center": [
+        0.0,
+        4.8214,
+        -0.0
+      ],
+      "size": [
+        13.4643,
+        9.6429,
+        3.9286
+      ]
+    },
+    "sandbag_frame__Frame_Plates": {
+      "template": "sandbag_frame",
+      "part": "Frame_Plates",
+      "surface": "steel",
+      "tris": 1256,
+      "center": [
+        0.0,
+        4.8357,
+        -0.0
+      ],
+      "size": [
+        13.5357,
+        9.6714,
+        3.9857
+      ]
+    },
+    "ring__Ring_Post_NE": {
+      "template": "ring",
+      "part": "Ring_Post_NE",
+      "surface": "steel",
+      "tris": 520,
+      "center": [
+        10.9261,
+        3.7196,
+        -10.9261
+      ],
+      "size": [
+        0.6979,
+        4.0821,
+        0.6979
+      ]
+    },
+    "ring__Ring_Pad_White_1": {
+      "template": "ring",
+      "part": "Ring_Pad_White_1",
+      "surface": "leather",
+      "tris": 676,
+      "center": [
+        10.5948,
+        4.0357,
+        -10.5948
+      ],
+      "size": [
+        0.8474,
+        3.0714,
+        0.8474
+      ]
+    },
+    "ring__Ring_Post_NW": {
+      "template": "ring",
+      "part": "Ring_Post_NW",
+      "surface": "steel",
+      "tris": 520,
+      "center": [
+        -10.9261,
+        3.7196,
+        -10.9261
+      ],
+      "size": [
+        0.6979,
+        4.0821,
+        0.6979
+      ]
+    },
+    "ring__Ring_Pad_Red": {
+      "template": "ring",
+      "part": "Ring_Pad_Red",
+      "surface": "leather",
+      "tris": 676,
+      "center": [
+        -10.5948,
+        4.0357,
+        -10.5948
+      ],
+      "size": [
+        0.8474,
+        3.0714,
+        0.8474
+      ]
+    },
+    "ring__Ring_Post_SE": {
+      "template": "ring",
+      "part": "Ring_Post_SE",
+      "surface": "steel",
+      "tris": 520,
+      "center": [
+        10.9261,
+        3.7196,
+        10.9261
+      ],
+      "size": [
+        0.6979,
+        4.0821,
+        0.6979
+      ]
+    },
+    "ring__Ring_Pad_Blue": {
+      "template": "ring",
+      "part": "Ring_Pad_Blue",
+      "surface": "leather",
+      "tris": 676,
+      "center": [
+        10.5948,
+        4.0357,
+        10.5948
+      ],
+      "size": [
+        0.8474,
+        3.0714,
+        0.8474
+      ]
+    },
+    "ring__Ring_Post_SW": {
+      "template": "ring",
+      "part": "Ring_Post_SW",
+      "surface": "steel",
+      "tris": 520,
+      "center": [
+        -10.9261,
+        3.7196,
+        10.9261
+      ],
+      "size": [
+        0.6979,
+        4.0821,
+        0.6979
+      ]
+    },
+    "ring__Ring_Pad_White_2": {
+      "template": "ring",
+      "part": "Ring_Pad_White_2",
+      "surface": "leather",
+      "tris": 676,
+      "center": [
+        -10.5948,
+        4.0357,
+        10.5948
+      ],
+      "size": [
+        0.8474,
+        3.0714,
+        0.8474
+      ]
+    },
+    "ring__Ring_Rope_N": {
+      "template": "ring",
+      "part": "Ring_Rope_N",
+      "surface": "rope",
+      "tris": 636,
+      "center": [
+        0.0,
+        4.0268,
+        -10.9357
+      ],
+      "size": [
+        20.4298,
+        2.4607,
+        0.1571
+      ]
+    },
+    "ring__Ring_Spacer_N": {
+      "template": "ring",
+      "part": "Ring_Spacer_N",
+      "surface": "webbing",
+      "tris": 216,
+      "center": [
+        0.0,
+        4.0107,
+        -10.9357
+      ],
+      "size": [
+        7.4643,
+        2.5,
+        0.2
+      ]
+    },
+    "ring__Ring_Rope_S": {
+      "template": "ring",
+      "part": "Ring_Rope_S",
+      "surface": "rope",
+      "tris": 636,
+      "center": [
+        0.0,
+        4.0268,
+        10.9357
+      ],
+      "size": [
+        20.4298,
+        2.4607,
+        0.1571
+      ]
+    },
+    "ring__Ring_Spacer_S": {
+      "template": "ring",
+      "part": "Ring_Spacer_S",
+      "surface": "webbing",
+      "tris": 216,
+      "center": [
+        0.0,
+        4.0107,
+        10.9357
+      ],
+      "size": [
+        7.4643,
+        2.5,
+        0.2
+      ]
+    },
+    "ring__Ring_Rope_E": {
+      "template": "ring",
+      "part": "Ring_Rope_E",
+      "surface": "rope",
+      "tris": 636,
+      "center": [
+        10.9357,
+        4.0268,
+        -0.0
+      ],
+      "size": [
+        0.1571,
+        2.4607,
+        20.4298
+      ]
+    },
+    "ring__Ring_Spacer_E": {
+      "template": "ring",
+      "part": "Ring_Spacer_E",
+      "surface": "webbing",
+      "tris": 216,
+      "center": [
+        10.9357,
+        4.0107,
+        -0.0
+      ],
+      "size": [
+        0.2,
+        2.5,
+        7.4643
+      ]
+    },
+    "ring__Ring_Rope_W": {
+      "template": "ring",
+      "part": "Ring_Rope_W",
+      "surface": "rope",
+      "tris": 636,
+      "center": [
+        -10.9357,
+        4.0268,
+        -0.0
+      ],
+      "size": [
+        0.1571,
+        2.4607,
+        20.4298
+      ]
+    },
+    "ring__Ring_Spacer_W": {
+      "template": "ring",
+      "part": "Ring_Spacer_W",
+      "surface": "webbing",
+      "tris": 216,
+      "center": [
+        -10.9357,
+        4.0107,
+        -0.0
+      ],
+      "size": [
+        0.2,
+        2.5,
+        7.4643
+      ]
+    },
+    "locker_block__Locker_0_0": {
+      "template": "locker_block",
+      "part": "Locker_0_0",
+      "surface": "locker",
+      "tris": 44,
+      "center": [
+        0.0,
+        1.6,
+        1.1
+      ],
+      "size": [
+        1.6,
+        3.1857,
+        1.0
+      ]
+    },
+    "locker_block__Locker_0_1": {
+      "template": "locker_block",
+      "part": "Locker_0_1",
+      "surface": "locker",
+      "tris": 44,
+      "center": [
+        0.0,
+        4.8,
+        1.1
+      ],
+      "size": [
+        1.6,
+        3.1857,
+        1.0
+      ]
+    },
+    "locker_block__Locker_1_0": {
+      "template": "locker_block",
+      "part": "Locker_1_0",
+      "surface": "locker",
+      "tris": 44,
+      "center": [
+        0.0,
+        1.6,
+        -0.0
+      ],
+      "size": [
+        1.6,
+        3.1857,
+        1.0
+      ]
+    },
+    "locker_block__Locker_1_1": {
+      "template": "locker_block",
+      "part": "Locker_1_1",
+      "surface": "locker",
+      "tris": 44,
+      "center": [
+        0.0,
+        4.8,
+        -0.0
+      ],
+      "size": [
+        1.6,
+        3.1857,
+        1.0
+      ]
+    },
+    "locker_block__Locker_2_0": {
+      "template": "locker_block",
+      "part": "Locker_2_0",
+      "surface": "locker",
+      "tris": 44,
+      "center": [
+        0.0,
+        1.6,
+        -1.1
+      ],
+      "size": [
+        1.6,
+        3.1857,
+        1.0
+      ]
+    },
+    "locker_block__Locker_2_1": {
+      "template": "locker_block",
+      "part": "Locker_2_1",
+      "surface": "locker",
+      "tris": 44,
+      "center": [
+        0.0,
+        4.8,
+        -1.1
+      ],
+      "size": [
+        1.6,
+        3.1857,
+        1.0
+      ]
+    },
+    "locker_block__LockerTrim": {
+      "template": "locker_block",
+      "part": "LockerTrim",
+      "surface": null,
+      "tris": 1328,
+      "center": [
+        0.0232,
+        3.2268,
+        -0.0
+      ],
+      "size": [
+        1.6821,
+        6.4607,
+        3.2429
+      ]
+    },
+    "bench__Bench_Top": {
+      "template": "bench",
+      "part": "Bench_Top",
+      "surface": "wood",
+      "tris": 324,
+      "center": [
+        0.0,
+        1.5143,
+        -0.0
+      ],
+      "size": [
+        1.1786,
+        0.1571,
+        4.2
+      ]
+    },
+    "bench__Bench_Leg_0": {
+      "template": "bench",
+      "part": "Bench_Leg_0",
+      "surface": "steel",
+      "tris": 520,
+      "center": [
+        0.0,
+        0.7161,
+        1.7857
+      ],
+      "size": [
+        1.0893,
+        1.4321,
+        0.1786
+      ]
+    },
+    "bench__Bench_Leg_1": {
+      "template": "bench",
+      "part": "Bench_Leg_1",
+      "surface": "steel",
+      "tris": 520,
+      "center": [
+        0.0,
+        0.7161,
+        -1.7857
+      ],
+      "size": [
+        1.0893,
+        1.4321,
+        0.1786
+      ]
+    },
+    "monitor__Monitor_Bezel": {
+      "template": "monitor",
+      "part": "Monitor_Bezel",
+      "surface": null,
+      "tris": 276,
+      "center": [
+        0.0,
+        1.0536,
+        -0.0929
+      ],
+      "size": [
+        3.5714,
+        2.1071,
+        0.3143
+      ]
+    },
+    "monitor__Monitor_Screen": {
+      "template": "monitor",
+      "part": "Monitor_Screen",
+      "surface": null,
+      "tris": 12,
+      "center": [
+        0.0,
+        1.0607,
+        0.0661
+      ],
+      "size": [
+        3.4821,
+        1.9821,
+        0.0071
+      ]
+    },
+    "ThaiPad__Pad": {
+      "template": "ThaiPad",
+      "part": "Pad",
+      "surface": "leather",
+      "tris": 380,
+      "center": [
+        0.0,
+        0.1676,
+        -0.0
+      ],
+      "size": [
+        0.746,
+        0.3353,
+        1.4209
+      ]
+    },
+    "ThaiPad__Piping": {
+      "template": "ThaiPad",
+      "part": "Piping",
+      "surface": "leather",
+      "tris": 288,
+      "center": [
+        0.0,
+        0.1607,
+        -0.0
+      ],
+      "size": [
+        0.7818,
+        0.034,
+        1.4535
+      ]
+    },
+    "ThaiPad__Straps": {
+      "template": "ThaiPad",
+      "part": "Straps",
+      "surface": "webbing",
+      "tris": 196,
+      "center": [
+        0.0,
+        -0.0393,
+        -0.1116
+      ],
+      "size": [
+        0.72,
+        0.0786,
+        0.9554
+      ]
+    },
+    "FocusMitt__Pad": {
+      "template": "FocusMitt",
+      "part": "Pad",
+      "surface": "leather",
+      "tris": 396,
+      "center": [
+        0.0,
+        0.1696,
+        -0.0
+      ],
+      "size": [
+        0.8214,
+        0.3393,
+        0.9643
+      ]
+    },
+    "FocusMitt__Target": {
+      "template": "FocusMitt",
+      "part": "Target",
+      "surface": "leather",
+      "tris": 156,
+      "center": [
+        0.0,
+        0.3375,
+        -0.0
+      ],
+      "size": [
+        0.3214,
+        0.0107,
+        0.3214
+      ]
+    },
+    "ShinGuard__Shell": {
+      "template": "ShinGuard",
+      "part": "Shell",
+      "surface": "leather",
+      "tris": 764,
+      "center": [
+        0.0,
+        0.1317,
+        -0.0
+      ],
+      "size": [
+        0.8413,
+        0.1776,
+        1.4286
+      ]
+    },
+    "ShinGuard__Straps": {
+      "template": "ShinGuard",
+      "part": "Straps",
+      "surface": "webbing",
+      "tris": 88,
+      "center": [
+        0.0,
+        0.0214,
+        0.0357
+      ],
+      "size": [
+        0.8929,
+        0.0429,
+        0.7857
+      ]
+    },
+    "Dumbbell__Heads": {
+      "template": "Dumbbell",
+      "part": "Heads",
+      "surface": null,
+      "tris": 88,
+      "center": [
+        0.0,
+        0.15,
+        -0.0
+      ],
+      "size": [
+        0.7143,
+        0.3,
+        0.2598
+      ]
+    },
+    "Dumbbell__Grip": {
+      "template": "Dumbbell",
+      "part": "Grip",
+      "surface": null,
+      "tris": 36,
+      "center": [
+        0.0,
+        0.15,
+        -0.0
+      ],
+      "size": [
+        0.3571,
+        0.1,
+        0.0951
+      ]
+    },
+    "Stool__Frame": {
+      "template": "Stool",
+      "part": "Frame",
+      "surface": "steel",
+      "tris": 848,
+      "center": [
+        0.0,
+        1.1786,
+        -0.0
+      ],
+      "size": [
+        1.4286,
+        2.3571,
+        1.4286
+      ]
+    },
+    "Stool__Seat": {
+      "template": "Stool",
+      "part": "Seat",
+      "surface": "leather",
+      "tris": 444,
+      "center": [
+        0.0,
+        2.475,
+        -0.0
+      ],
+      "size": [
+        1.3571,
+        0.2357,
+        1.3571
+      ]
+    },
+    "Plant__Pot": {
+      "template": "Plant",
+      "part": "Pot",
+      "surface": null,
+      "tris": 500,
+      "center": [
+        0.0,
+        0.6786,
+        -0.0
+      ],
+      "size": [
+        1.5357,
+        1.3571,
+        1.5357
+      ]
+    },
+    "Plant__Soil": {
+      "template": "Plant",
+      "part": "Soil",
+      "surface": null,
+      "tris": 156,
+      "center": [
+        0.0,
+        1.2054,
+        -0.0
+      ],
+      "size": [
+        1.2857,
+        0.0536,
+        1.2857
+      ]
+    },
+    "Plant__Stem": {
+      "template": "Plant",
+      "part": "Stem",
+      "surface": null,
+      "tris": 60,
+      "center": [
+        0.0353,
+        2.9284,
+        -0.0357
+      ],
+      "size": [
+        1.541,
+        3.4302,
+        0.6915
+      ]
+    },
+    "Plant__Leaves": {
+      "template": "Plant",
+      "part": "Leaves",
+      "surface": null,
+      "tris": 3536,
+      "center": [
+        -0.0338,
+        3.38,
+        -0.1631
+      ],
+      "size": [
+        2.2287,
+        2.9695,
+        1.9094
+      ]
+    },
+    "Cactus__Pot": {
+      "template": "Cactus",
+      "part": "Pot",
+      "surface": "steel",
+      "tris": 236,
+      "center": [
+        0.0,
+        0.5536,
+        -0.0
+      ],
+      "size": [
+        1.2143,
+        1.1071,
+        1.2143
+      ]
+    },
+    "Cactus__Body": {
+      "template": "Cactus",
+      "part": "Body",
+      "surface": null,
+      "tris": 1004,
+      "center": [
+        -0.0244,
+        3.5357,
+        -0.0
+      ],
+      "size": [
+        1.2843,
+        5.0714,
+        0.5357
+      ]
+    },
+    "WallFan__Body": {
+      "template": "WallFan",
+      "part": "Body",
+      "surface": null,
+      "tris": 308,
+      "center": [
+        0.0,
+        -0.0446,
+        0.3839
+      ],
+      "size": [
+        0.4643,
+        0.5893,
+        0.7679
+      ]
+    },
+    "WallFan__Cage": {
+      "template": "WallFan",
+      "part": "Cage",
+      "surface": null,
+      "tris": 1516,
+      "center": [
+        0.0,
+        -0.1071,
+        0.9872
+      ],
+      "size": [
+        1.5571,
+        1.5571,
+        0.4899
+      ]
+    },
+    "WallFan__Blades": {
+      "template": "WallFan",
+      "part": "Blades",
+      "surface": null,
+      "tris": 236,
+      "center": [
+        0.1403,
+        -0.1071,
+        0.9643
+      ],
+      "size": [
+        1.0051,
+        1.1585,
+        0.1429
+      ]
+    },
+    "Clock__Rim": {
+      "template": "Clock",
+      "part": "Rim",
+      "surface": null,
+      "tris": 636,
+      "center": [
+        0.0,
+        0.0,
+        0.0893
+      ],
+      "size": [
+        1.5286,
+        1.5286,
+        0.1786
+      ]
+    },
+    "Clock__Face": {
+      "template": "Clock",
+      "part": "Face",
+      "surface": null,
+      "tris": 316,
+      "center": [
+        0.0,
+        0.0,
+        0.025
+      ],
+      "size": [
+        1.3857,
+        1.3857,
+        0.0071
+      ]
+    },
+    "Clock__Marks": {
+      "template": "Clock",
+      "part": "Marks",
+      "surface": null,
+      "tris": 780,
+      "center": [
+        0.0,
+        0.0,
+        0.0438
+      ],
+      "size": [
+        1.2857,
+        1.2857,
+        0.0268
+      ]
+    },
+    "Timer__Box": {
+      "template": "Timer",
+      "part": "Box",
+      "surface": null,
+      "tris": 264,
+      "center": [
+        0.0,
+        0.0,
+        0.1357
+      ],
+      "size": [
+        1.5,
+        0.6071,
+        0.2714
+      ]
+    },
+    "Timer__Screen": {
+      "template": "Timer",
+      "part": "Screen",
+      "surface": null,
+      "tris": 12,
+      "center": [
+        -0.0893,
+        0.0,
+        0.2518
+      ],
+      "size": [
+        1.0357,
+        0.4286,
+        0.0071
+      ]
+    },
+    "WaterServer__Body": {
+      "template": "WaterServer",
+      "part": "Body",
+      "surface": null,
+      "tris": 264,
+      "center": [
+        0.0,
+        1.7857,
+        0.0268
+      ],
+      "size": [
+        1.1429,
+        3.5714,
+        1.2321
+      ]
+    },
+    "WaterServer__Recess": {
+      "template": "WaterServer",
+      "part": "Recess",
+      "surface": null,
+      "tris": 152,
+      "center": [
+        0.0,
+        2.0714,
+        0.5625
+      ],
+      "size": [
+        0.7857,
+        0.7857,
+        0.2679
+      ]
+    },
+    "WaterServer__Taps": {
+      "template": "WaterServer",
+      "part": "Taps",
+      "surface": null,
+      "tris": 272,
+      "center": [
+        0.0,
+        2.6027,
+        0.6071
+      ],
+      "size": [
+        0.4821,
+        0.2054,
+        0.1429
+      ]
+    },
+    "WaterServer__Bottle": {
+      "template": "WaterServer",
+      "part": "Bottle",
+      "surface": null,
+      "tris": 620,
+      "center": [
+        0.0,
+        4.125,
+        -0.0
+      ],
+      "size": [
+        0.9643,
+        1.1071,
+        0.9643
+      ]
+    }
+  },
+  "tris_per_template": {
+    "sandbag": 5996,
+    "sandbag_frame": 2228,
+    "ring": 8192,
+    "locker_block": 1592,
+    "bench": 1364,
+    "monitor": 288,
+    "ThaiPad": 864,
+    "FocusMitt": 552,
+    "ShinGuard": 852,
+    "Dumbbell": 124,
+    "Stool": 1292,
+    "Plant": 4252,
+    "Cactus": 1240,
+    "WallFan": 2060,
+    "Clock": 1732,
+    "Timer": 276,
+    "WaterServer": 1308
+  },
+  "tris_total": 34212,
+  "images": {
+    "leather": {
+      "color": "leather_color.png",
+      "normal": "leather_normal.png",
+      "rough": "leather_rough.png"
+    },
+    "bag": {
+      "color": "bag_color.png",
+      "normal": "bag_normal.png",
+      "rough": "bag_rough.png"
+    },
+    "steel": {
+      "color": "steel_color.png",
+      "normal": "steel_normal.png",
+      "rough": "steel_rough.png"
+    },
+    "webbing": {
+      "color": "webbing_color.png",
+      "normal": "webbing_normal.png",
+      "rough": "webbing_rough.png"
+    },
+    "rope": {
+      "color": "rope_color.png",
+      "normal": "rope_normal.png",
+      "rough": "rope_rough.png"
+    },
+    "wood": {
+      "color": "wood_color.png",
+      "normal": "wood_normal.png",
+      "rough": "wood_rough.png"
+    },
+    "locker": {
+      "color": "locker_color.png",
+      "normal": "locker_normal.png",
+      "rough": "locker_rough.png"
+    }
+  },
+  "sha256": {
+    "gym_kit.fbx": "0dc232cc8e428406783a49dd50c829690e80594063d38e06b529a6a72e2685fe",
+    "leather_color.png": "b47550e25748177c18592310b61c3b4e49ebc497c5d165c5fbcba39f06bca21b",
+    "leather_normal.png": "37e914985d953ceb5ec2c7792fa7ec62f56032d030a417abe7c1d586670ead36",
+    "leather_rough.png": "d1a84fd7f7d2c168f4ee909aec9442afa738b05cd5d599c46605a46b89239b1e",
+    "bag_color.png": "54ce8f23e528764eeb19f4407e051a8bef8475d440d1a9764d7e529361d1f15e",
+    "bag_normal.png": "2dbe764c2e7d89fe97f989e296884f8023dfee4c92ad801158a3c228ee0eb27c",
+    "bag_rough.png": "41ae3c9ff7e222cc3a68377dcb68c6cd271fbcc7ca9ccd8fb8d2da81d53247cc",
+    "steel_color.png": "f67be3afb2e9e4a3a181725f091ed1a2bbe4ba38b6df346bf71c8d91ac100e91",
+    "steel_normal.png": "8bc71eee7e5eb184202c3a56102e623c0ce0933afbebf8d08edbdf4ba958257d",
+    "steel_rough.png": "5497141a1088245795282782f8eec69c07ad96f15bef9c396ee71f6eb0ba0927",
+    "webbing_color.png": "caf5624845d5dd55b4d6cf0e1601e8ee9e6b928494b43831caca73ab5d1b37a1",
+    "webbing_normal.png": "a561af6f1287b4e50925443ab4eb56147c3b9567b04f56af5d2a63c4df11689e",
+    "webbing_rough.png": "fc92fc0eb4268635960fe62e6668ef761e4912fbbf7ffe3575eebf23b82e6922",
+    "rope_color.png": "5aee96052c4058e67b948d7f2e04708f77ca4d989b99c1e252df0d8bc0555f2a",
+    "rope_normal.png": "12cb20f0c4717a824f2a8a343448cb1f1f4d1d3048b3414967abd0857196e260",
+    "rope_rough.png": "66758ebadaa4d9c7b6293906b792c2bb0888f249323d1f8caff5b6cfe37d95ef",
+    "wood_color.png": "8700409eae7e83f1019ccc2f886e2e7fc4345aacdfcdfd07edf08c519fecc2bd",
+    "wood_normal.png": "a145e29b446c691a5e5c63ae8ac8a75ff2980401dd5e757d9f63e3e41c6c0ce4",
+    "wood_rough.png": "bd788c4bcc50d16b99ba31bcf5c378e25bb2d8cc057455fdd8c23c0d45bea021",
+    "locker_color.png": "dbd7f7a149ae43f84c9c99b996aac30860eb54df44e56d4539ffde66daba3581",
+    "locker_normal.png": "1c3043db800ea43968a8ee0a9533191061d84eef34af1f95a8009aeec77b80ec",
+    "locker_rough.png": "30ff05fbdc433f6de5d7bd9e6eb03505985fe77404c30acbae86f171576a5d22"
+  }
+}

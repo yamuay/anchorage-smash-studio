@@ -118,29 +118,33 @@ HIGHWAY_VEHICLES = ["car", "car", "bus", "car", "car", "car", "bus", "car"]
 CAR = base.CAR  # 長さ・はば（今の街と同じ大きさ。サーバーの TownSmashService も同じ数で当たりと止まるを決める）
 
 # 電車。center = 高架のまん中の線。tracks = まん中から線路までのずれ。stations = 駅（start / end のはし）
+END_PILLAR_GAP = 4.0  # FIX-NATURAL-001: 橋げたのはしから、いちばん近い柱までがこれより遠いと、はしに柱を足す（endPillars の線だけ）
+END_PILLAR_MIN = 3.0  # 足す柱は、今までの柱からこれより近くには置かない
+END_PILLAR_IN = 1.2  # はしの柱は、橋げたのはしからこれだけ内がわ（柱のはば 1.2・横げたのはば 1.4 が、はしからはみ出ないように）
+
 RAILS = [
     # 海ぞいの JR ふう: 博多の西のはし。北のはし → 博多駅の横 → 南のはし（空港の手前）。
     # 前は陸の外の海の上（柱は海の底 -2.2 から）だったが、陸を宗像・福津まで広げた（TOWN-037）ので、陸の上の高架にした
     # （柱は地面 0 から・北のはしを陸の中の z 4 へ。博多駅の横の止まる所は前と同じ z 89.9）
-    {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 12,
+    {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 12, "endPillars": True,
      "center": [[-233.0, 4.0], [-233.0, 140.0]],  # TOWN-038: 40 だけ左へ（博多の側といっしょ）
      "r": 0, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 14.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", 85.9, "end"]},
     # 大濠公園 → 天神ふうの線（銀色に紺と赤）。大濠の池の南の駅から、太宰府と宝満山の北を通って、二日市駅（大牟田線ふうの南のはし）で乗りかえ
-    {"id": "nishitetsu", "look": "nishitetsu", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
+    {"id": "nishitetsu", "look": "nishitetsu", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11, "endPillars": True,
      "center": [[175.0, 159.3], [41.0, 159.3]], "r": 0, "tracks": [-1.6, 1.6],  # TOWN-039: 大濠の池が扉の側へ来たので、大濠の駅を x 217 → 175（駅のホームが池の南 x 149〜175。165 では坂が道のわきの柱と宝満山にぶつかる）
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
      "stations": [{"text": "ohori", "at": "start"}, {"text": "futsukaichi", "at": "end", "sign": False, "link": "omuta"}]},
     # 大牟田線ふう（薄いグリーン）: 天神の高架。広場の先の天神駅 → 大通りの上をこえて → 太宰府の前の二日市駅
-    {"id": "omuta", "look": "omuta", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11,
+    {"id": "omuta", "look": "omuta", "deckTop": 10.0, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 11, "endPillars": True,
      "center": [[27.0, 37.5], [27.0, 159.9]], "r": 0, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 12.0, "acc": 3.0, "wait": 6.0,
      "stops": ["start", "end"],
      "stations": [{"text": "tenjin", "at": "start"}, {"text": "futsukaichi", "at": "end"}]},
     # 博多駅のうしろの JR ふう・新幹線ふう（区画 jr。今の街は Blender の高架だったので、新しい街ではサーバーが高架を作る）
-    {"id": "hakata_jr", "look": "jr", "flag": "HAKATA_TRAINS", "deckTop": 3.0, "deckW": 7.0, "pillarFrom": 0.0, "pillarStep": 12,
+    {"id": "hakata_jr", "look": "jr", "flag": "HAKATA_TRAINS", "deckTop": 3.0, "deckW": 7.0, "pillarFrom": 0.0, "pillarStep": 12, "endPillars": True,
      "center": [[-217.4, 66.0], [-124.6, 66.0]], "r": 0, "tracks": [-1.6], "phase0": 0.0,
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 9.0, "acc": 2.5, "wait": 6.0,
      "stops": ["start", 62.0, "end"]},
@@ -396,6 +400,34 @@ def build():
                 if found:
                     break
             s += r["pillarStep"]
+        # FIX-NATURAL-001: 橋げたのはしが、いちばんはしの柱より END_PILLAR_GAP 以上先へ出ているときは、はしの近くに柱を足す
+        # （前は JR ふうの南のはし〔空港の手前〕が柱から 10 先まで、柱なしで宙に出ていた）。endPillars = True の線だけ
+        if r.get("endPillars") and r["pillarStep"] > 0:
+            for s_end, inward in ((END_PILLAR_IN, 1), (L - END_PILLAR_IN, -1)):
+                (ex, ez), _ = at_dist(center, 0.0 if inward == 1 else L)  # 橋げたのほんとうのはし
+                gap0 = min(math.dist((ex, ez), p) for p in pillars) if pillars else 0.0
+                if not pillars or gap0 <= END_PILLAR_GAP:
+                    continue
+                done = False
+                for ds in [k * 0.5 * inward for k in range(0, 9)]:  # はしに近い所から。まん中の下がだめなら道のわき（橋げたの横・ほかの柱と同じ）
+                    for side in sides:
+                        (x, z), d = at_dist(center, s_end + ds)
+                        lx, lz = left_of(*d)
+                        px, pz = x + lx * side, z + lz * side
+                        if min(math.dist((px, pz), q) for q in pillars) < END_PILLAR_MIN:
+                            continue  # 今までの柱のすぐ横に足しても、はしは宙に出たまま
+                        if math.dist((ex, ez), (px, pz)) > gap0 - 2.0:
+                            continue  # はしが 2 以上近くならないなら足さない（大牟田線ふうの北のはしは車道の上で、柱を立てられない）
+                        if not pillar_problems(r, px, pz):
+                            p = [round(px, 2), round(pz, 2)]
+                            if inward == 1:
+                                pillars.insert(0, p)
+                            else:
+                                pillars.append(p)
+                            done = True
+                            break
+                    if done:
+                        break
         item = {"id": r["id"], "look": r["look"], "deckTop": r["deckTop"], "deckW": r["deckW"], "pillarFrom": r["pillarFrom"],
                 "center": [list(p) for p in center], "pillars": pillars, "tracks": tracks,
                 "cars": r["cars"], "carLen": r["carLen"], "gap": r["gap"], "carW": TRAIN_W, "carH": TRAIN_H}

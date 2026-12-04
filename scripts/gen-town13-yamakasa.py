@@ -46,7 +46,7 @@ CONFIG = ROOT / "src/shared/Config.luau"
 MY_LOTS = ("hakataOld", "nakasu")
 
 # ---- 行列の形（今の街と同じ。クライアントの TownYamakasa.luau と同じ数字）------------------------------------------
-RIG = {"front": -2.35, "back": 3.05, "half": 1.45, "core": 0.75, "top": 4.4, "span": 1.8}
+RIG = {"front": -2.85, "back": 3.25, "half": 1.55, "core": 0.75, "top": 4.4, "span": 1.8}
 LEAD = {"ahead": 5.6, "wave": 2.0, "half": 0.75}
 V_RUN = 3.6
 V_TURN = 2.4          # 清道旗のまわりはゆっくり、勢いよく回る

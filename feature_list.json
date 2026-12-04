@@ -925,6 +925,17 @@
       "notes": "オーナーの依頼 2026-12-02（アップロードは承認ずみ 12/1 20:02）。メッシュと画像は assets/blender/gear_kit.py、見本は assets/studio/build_gear.luau（PC のスレッドがアップロードと組み立て）。見本が無いあいだは部品で出す。Config.GEAR_REAL.ENABLED = false で部品だけ。人間の Play とスマホの確認待ち"
     },
     {
+      "id": "GYM-REAL-001",
+      "title": "ジムの用具と設備（サンドバッグ・フレーム・リング・ロッカー・ベンチ・テレビ・棚の用具・小物）を実物らしい形と質感にする",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "GYM-105",
+        "GEAR-REAL-001"
+      ],
+      "notes": "オーナーの依頼 2026-12-04「ジム内の用具や設備のクオリティが低いので実物のようにブラッシュアップしてください」（アップロードは承認ずみ 12/1 20:02）。メッシュと画像は assets/blender/gym_kit.py、見本は assets/studio/build_gym_kit.luau（PC のスレッドがアップロードと組み立て）。見本が無いあいだは今までの部品で出す。試合の床（Ring_Mat・Ring_Platform）と当たりの大きさ・ダメージは変えない。人間の Play とスマホの確認待ち"
+    },
+    {
       "id": "LOOK-REAL-001",
       "title": "ジムと福岡の街を実物らしく見せる（段階 1: 光・空気・街の地面と道の色・街の色の仕上げ）",
       "passes": false,

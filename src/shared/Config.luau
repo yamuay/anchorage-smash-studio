@@ -56,7 +56,9 @@ Config.WORLD_CLOCK = {
 	PHASES = {
 		morning = { CLOCK_TIME = 7.3, BRIGHTNESS = 2.3, OUTDOOR_AMBIENT = Color3.fromRGB(170, 168, 172), TINT = Color3.fromRGB(255, 246, 236) },
 		day = { CLOCK_TIME = 14 },
-		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 2, LANTERNS = true, NIGHT_WINDOWS = Color3.fromRGB(255, 206, 140) },
+		-- NIGHT_SHARE（FIX-NATURAL-001・オーナー 2026-12-04「照明が多かったり」）: 間のビル（Night_Brk_f*）のうち、窓の灯りをつける割合。
+		-- 前は全部のビルの全部の窓が同時に光り、まだ明るい夕方でも街じゅうが光って見えた。夕方は少し・夜は半分強（ランドマークは今までどおり全部）
+		evening = { CLOCK_TIME = 17.7, BRIGHTNESS = 2.2, OUTDOOR_AMBIENT = Color3.fromRGB(178, 152, 142), TINT = Color3.fromRGB(255, 236, 216), EXPOSURE = -0.1, GYM_LIGHT_SCALE = 2, LANTERNS = true, NIGHT_WINDOWS = Color3.fromRGB(255, 206, 140), NIGHT_SHARE = 0.3 },
 		night = {
 			CLOCK_TIME = 20.5,
 			BRIGHTNESS = 1.8,
@@ -67,6 +69,7 @@ Config.WORLD_CLOCK = {
 			GYM_LIGHT_SCALE = 2, -- 夜はジムの照明を明るく（オーナーの指示）。GYM-105: もとの明るさを 0.65 に下げたので 1.12 → 2（0.65 × 2 = 1.3）。1.12 では暗く青く見え、1.3 では床が白く飛ばなかった（夜の Play で確認 2026-12-01）
 			WINDOWS = Color3.fromRGB(255, 214, 140), -- 街の夜景（窓の灯り）
 			NIGHT_WINDOWS = Color3.fromRGB(255, 220, 150), -- ビルの窓の灯りの重ね板（Night_*）の色
+			NIGHT_SHARE = 0.6, -- 間のビルのうち窓が光る割合（FIX-NATURAL-001）
 			LANTERNS = true,
 		},
 	},
@@ -304,7 +307,8 @@ Config.GEAR_REAL = {
 		--   取りこんだモンコンのメッシュは しっぽが -Z（前）にあり、上の「向き」の見こみと前後が逆だった（輪のまん中が 0.7 ほど後ろへずれ、しっぽが顔の前に出ていた）。
 		--   そこでモンコンだけ turn = true（上下の軸で 180 度回して付ける）にし、center はメッシュの中の向き（しっぽ = -Z）で書く
 		--   Gear_Mongkol2 = 作り直した形（前が低く後ろが高い輪・前の布の巻き・後ろへ長い尾）。Gear_Mongkol = 前の形（place に新しい見本が入るまでの代わり）
-		Gear_Mongkol2 = { center = Vector3.new(0, 0.0527, -0.4267), turn = true },
+		-- MONGKOL-FIT-002: tilt = メッシュに入れた輪のかたむき（度）、tiltFix = 付けるときに前を上げてもどす角度（Studio で前の布が目にかかったので 12 → 6 度に見せる）
+		Gear_Mongkol2 = { center = Vector3.new(0, 0.0527, -0.4267), turn = true, tilt = 12, tiltFix = 6 },
 		Gear_Mongkol = { center = Vector3.new(0, -0.025, -0.27), turn = true },
 		Gear_PraJiad_R = { center = Vector3.new(0.0495, -0.1983, 0) },
 		Gear_PraJiad_L = { center = Vector3.new(-0.0495, -0.1983, 0) },
@@ -624,6 +628,12 @@ Config.FUKUOKA_TOWN = {
 		STOP_AHEAD = 2.5, -- 先走りの子どもの前（この studs 以内）に人がいたら、山がみんな止まって待つ
 		SHOUT_EVERY = 1.4, -- 台上がりの「オイサ！」の出る間かく（秒・走っているときだけ）
 		WATER_RANGE = 3.6, -- 山がこの距離まで来たら、水係が勢い水をかける
+		-- YAMAKASA-SWAP: 走りながらの舁き手の交代（src/client/TownYamakasa.luau の先頭の説明）
+		SWAP_EVERY = 0.9, -- 次の交代を始めるまでの秒（山 1 つ・走っているときだけ数える）
+		SWAP_TIME = 2.4, -- 1 回の交代の長さ（秒）。合図 → 肩をたたく → ぬける → 肩を入れる → ぬけた人がうしろへ下がる
+		SWAP_MAX = 2, -- 山 1 つで同時に動く交代の数
+		SWAP_EMPTY_EVERY = 5, -- この回数に 1 回、入る人がおくれて棒があき、台上がりが「付け！付け！」と呼ぶ
+		OSHI_EVERY = 4, -- この回数に 1 回は後押しの入れかわり
 		-- 山ごとの色（本物の流（ながれ）の柄や名前は使わない・色だけ）。happi = 水法被・shime = 締め込み（白か紺）・tenugui = 台上がりの手ぬぐい
 		TEAMS = {
 			{ happi = { 36, 58, 128 }, shime = { 248, 248, 244 }, tenugui = { 250, 250, 250 }, skirt = { 196, 32, 40 }, tier = { 232, 188, 76 }, armor = { 186, 40, 40 }, pine = { 70, 132, 74 } },
@@ -687,6 +697,7 @@ Config.FUKUOKA_TOWN = {
 		ohoriStation = "大濠公園駅",
 		futsukaichiStation = "二日市駅", -- 大牟田線ふうの線の南のはし
 		kakiyamaShout = "オイサ！", -- TOWN-013: 走る舁き山の台上がりのかけ声（本物の追い山のかけ声）
+		kakiyamaCall = "付け！付け！", -- YAMAKASA-SWAP: 棒があいたとき台上がりが舁き手をよぶ声（山笠ナビ「棒に付く」の「付け！付け！」）
 		market = "魚市場",
 		ramen = "ラーメン",
 		-- TOWN-009 中洲: 川ぞいの屋台ののれん（ふつうの食べ物の名前だけ・店の名前なし）
@@ -1001,7 +1012,8 @@ Config.SMASH = {
 			HAIR_MAX = 0.35, -- 髪・ぼうしに合わせて、頭より外へ広げるいちばん大きい分（studs）
 			-- MONGKOL-FIT-001（オーナー 2026-12-04「額に巻くように」）: 前（額）だけは髪で広げず、頭の前の面からこれだけ前に輪のひものまん中を置く
 			--   （大きな髪で前に 0.36 も浮いていた）。横と後ろは今までどおり髪の外がわに出す
-			FRONT_PAD = 0.07,
+			FRONT_PAD = 0.02, -- MONGKOL-FIT-002: 0.07 だと太いひもが額から 0.2 ほど前へ浮いた（Studio）。ひものまん中を額の面のすぐ前に
+			FRONT_Y = 0.3, -- MONGKOL-FIT-002: 新しい形（Gear_Mongkol2）の前のひものまん中の高さ（頭の中心から、頭の高さのこの割合だけ上＝おでこ。目にかからない）
 			TILT = 12, -- 輪のかたむき（度）。前（額）が低く、後ろが高い（本物は額から後頭部の上へななめにかかる）。部品の輪のとき使う（メッシュは形に入っている）
 			TAIL_BACK = 0.95, -- 部品の輪のときの、後ろへのびる尾の長さ（メッシュがないとき）
 		},

@@ -106,6 +106,29 @@ local function placeTown13(K, parent, src: BasePart, name: string, cx: number, c
 	return p
 end
 
+-- 舁き棒 6 本（YAMAKASA-SWAP・オーナー 2026-12-04「飾り山に6本の棒がないので、表と見送りが分かるように棒を見えるようにして」）。
+-- 山笠ナビ「舁き棒」: 6 本を水平・等間かくに付け、並びは外から一番棒・二番棒・三番棒（一番・二番・三番・三番・二番・一番）。
+-- 一番棒は二番棒より、二番棒は三番棒より 1 cm 高い。棒の両はし（棒鼻）に真ちゅうの鼻環。舁き山の棒は 約 5.5 m・上川端の走る飾り山は 約 7.2 m。
+-- メッシュは turn 90 なので、棒は街の x 方向（西と東）にのびる。飾り山は表 = 西、置物の舁き山は人形が東を向くので表 = 東。見た目だけ（当たりは今の箱のまま）。
+-- xs = 外から一番棒・二番棒・三番棒の横の位置（z のずれ）・y = 三番棒の高さ・len = 棒の長さ・dia = 太さ
+local BAR_WOOD = rgb(176, 122, 70) -- 杉の棒（人のはだの色とまざらない、こい木の色）
+local BRASS = rgb(214, 170, 70)
+local ROPE = rgb(232, 220, 186) -- 棒締めの麻なわ
+
+local function yamaBars(K, parent, name, cx, cz, xs, y, len, dia, step)
+	for _, side in ipairs({ -1, 1 }) do
+		for i, off in ipairs(xs) do
+			local by = y + (3 - i) * step -- 一番棒がいちばん高い
+			local z = cz + side * off
+			K.rod(parent, name .. "_Bar" .. i, { cx - len / 2, by, z }, { cx + len / 2, by, z }, dia, BAR_WOOD, { collide = false, keep = true, mat = Enum.Material.Wood })
+			for _, e in ipairs({ -1, 1 }) do -- 棒鼻の鼻環（表と見送り）
+				local x = cx + e * (len / 2 + dia * 0.25)
+				K.rod(parent, name .. "_Hanakan", { x - dia * 0.3, by, z }, { x + dia * 0.3, by, z }, dia * 1.2, BRASS, { collide = false, keep = true, mat = Enum.Material.Metal })
+			end
+		end
+	end
+end
+
 -- 飾り山（かざりやま）: 高い山。段ごとに色を変え、雲と波（白と水色の玉）・松（緑の玉）・金の玉で飾る
 local function kazariyama(K, parent, cx, cz, meshed)
 	collider(K, parent, "Kazariyama", cx, cz, 2.7, 15)
@@ -115,6 +138,8 @@ local function kazariyama(K, parent, cx, cz, meshed)
 	local kit = town13Mesh("t13h_kazariyama")
 	if kit then
 		placeTown13(K, parent, kit, "Kazariyama_Mesh", cx, cz, 90, 1) -- 5.2 × 5.4・高さ 14.2（当たりの箱 5.4 × 5.4 × 15 の中）
+		-- 台（4.8 角）の下を通る 6 本の舁き棒。上川端の走る飾り山の棒（約 7.2 m）にならって長さ 7.8。前後に 1.5 ずつ出て、表と見送りが分かる
+		yamaBars(K, parent, "Kazariyama", cx, cz, { 2.0, 1.35, 0.7 }, 0.74, 7.8, 0.3, 0.02)
 		return
 	end
 	for _, sx in ipairs({ -2.1, 2.1 }) do
@@ -156,6 +181,16 @@ local function kakiyama(K, parent, cx, cz, meshed)
 		local paint = town13Mesh("t13h_kakiyama_Paint")
 		if paint then
 			placeTown13(K, parent, paint, "Kakiyama_Paint", cx, cz, 90, 1.15, RED)
+		end
+		-- 舁き棒 6 本を、走る舁き山（TownYamakasa）と同じ長さ 4.8（本物 約 5.5 m）× 1.15 に。メッシュの短い棒の上にかぶせて、表と見送りへ出す
+		-- 置物の舁き山は、メッシュの人形が東を向くので表 = 東・見送り = 西（PR #259 の Studio 確認）。棒は前後同じ形
+		yamaBars(K, parent, "Kakiyama", cx, cz, { 1.15, 0.75, 0.345 }, 1.38, 4.8 * 1.15, 0.17, 0.014)
+		-- 据えてあるので、山笠台の足 4 本を地面まで（棒が宙にういて見えないように）
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				local x, z = cx + sx * 0.62 * 1.15, cz + sz * 0.62 * 1.15
+				K.box(parent, "Kakiyama_Leg", x - 0.08, x + 0.08, 0, 1.45, z - 0.08, z + 0.08, BAR_WOOD, { collide = false, keep = true, mat = Enum.Material.Wood })
+			end
 		end
 		return
 	end
