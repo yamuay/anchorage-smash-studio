@@ -92,11 +92,21 @@ function UI.leftPanelRight()
 	local right = 0
 	for _, name in ipairs(LEFT_PANELS) do
 		local p = gui:FindFirstChild(name)
-		if p and p:IsA("GuiObject") and p.Visible and p.AbsolutePosition.X < gui.AbsoluteSize.X * 0.3 then
-			right = math.max(right, p.AbsolutePosition.X + p.AbsoluteSize.X)
+		local x = p and p:IsA("GuiObject") and p.Visible and (p.AbsolutePosition.X - gui.AbsolutePosition.X) or nil
+		if x and x < gui.AbsoluteSize.X * 0.3 then
+			right = math.max(right, x + p.AbsoluteSize.X)
 		end
 	end
 	return right
+end
+
+-- 左の板をよけた、まん中に置くものの幅の上限（板が無ければ want のまま）。k はその部品の UIScale
+function UI.widthBesideLeft(want, k)
+	local right = UI.leftPanelRight()
+	if right <= 0 then
+		return want
+	end
+	return math.min(want, (gui.AbsoluteSize.X - 2 * (right + 8)) / (k or 1))
 end
 
 -- 上の帯の下・まん中に置き直して、その画面での倍率を返す（出すたびに呼ぶ。画面の向きが変わっても合う）
@@ -107,7 +117,8 @@ function UI.placeBanner(holder)
 	local y = UI.bandY()
 	local notice = gui:FindFirstChild("Notice")
 	if notice and notice:IsA("GuiObject") and notice.Visible and notice ~= holder then
-		y = math.max(y, notice.AbsolutePosition.Y + notice.AbsoluteSize.Y + 4)
+		-- AbsolutePosition は画面の上のはし（IgnoreGuiInset の SmashGui では gui.AbsolutePosition.Y が −58 など）からなので、gui の中の y に直す
+		y = math.max(y, notice.AbsolutePosition.Y - gui.AbsolutePosition.Y + notice.AbsoluteSize.Y + 4)
 		k *= 0.85
 	end
 	holder.AnchorPoint = Vector2.new(0.5, 0)
@@ -124,10 +135,7 @@ function UI.placeBanner(holder)
 	if limit then
 		w = math.min(w, limit.MaxSize.X)
 	end
-	local right = UI.leftPanelRight()
-	if right > 0 then
-		w = math.min(w, (viewX - 2 * (right + 8)) / k)
-	end
+	w = UI.widthBesideLeft(w, k)
 	holder.Size = UDim2.new(0, math.max(120, math.floor(w)), base.Y.Scale, base.Y.Offset)
 	return k
 end

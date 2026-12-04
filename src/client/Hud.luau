@@ -33,11 +33,28 @@ local notePage, noteList, noteEmpty, noteHint -- P2-COMBO-001: コンビノー�
 local toastToken = 0
 local tutorialShown = false
 
+-- HUD-CLEAR-001: お知らせの帯の幅。左に板（コーチのひとこと・ランドマークの話など）が出ているときは、その板にかからない幅にちぢめる
+local function fitToast()
+	local viewX = UI.gui.AbsoluteSize.X
+	local w = UI.widthBesideLeft(math.min(viewX * 0.62, 400), 1)
+	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
+end
+
 function Hud.notice(text)
 	toastToken += 1
 	local my = toastToken
 	toast.Text = text
+	fitToast()
 	toast.Visible = true
+	-- 出ているあいだに左の板が出る・消えることもあるので、0.25 秒ごとに幅を見直す（出ているのは 2.6 秒だけ）
+	task.spawn(function()
+		while toastToken == my and toast.Visible do
+			task.wait(0.25)
+			if toastToken == my and toast.Visible then
+				fitToast()
+			end
+		end
+	end)
 	task.delay(2.6, function()
 		if toastToken == my then
 			toast.Visible = false
