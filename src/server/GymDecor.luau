@@ -195,6 +195,7 @@ local function buildRackGear(ctx, folder)
 	local base = ctx.pos(R.x, 0, R.y)
 	local colors = R.colors
 	local k = 0
+	local shinCount = 0
 	for row, top in ipairs(R.shelfTops) do
 		for bay = 1, R.bays do
 			local z0 = -R.length / 2 + (bay - 1) * (R.length / R.bays)
@@ -226,7 +227,9 @@ local function buildRackGear(ctx, folder)
 					end
 				elseif kind == "shin" then
 					-- 重ねると白い板 2 枚に見えた（PC の確認）。こい色（赤・青・金）で、左右にならべ、外がわへ少しかたむけて丸みを見せる
-					local shell = rgb(SHIN_COLORS[k % #SHIN_COLORS + 1])
+					-- すね当てだけで数える（棚の区切りの番号 k だと、並び 9 個のくり返しで 4・13・22 番 = 3 で割って全部 1 余り、3 組とも青になった）
+					shinCount += 1
+					local shell = rgb(SHIN_COLORS[(shinCount - 1) % #SHIN_COLORS + 1])
 					placed = placeKit(folder, "ShinGuard", CFrame.new(at + Vector3.new(0, 0.12, -0.48)) * CFrame.Angles(0, 0.08, 0.28), 1, { Shell = shell })
 					if placed then
 						placeKit(folder, "ShinGuard", CFrame.new(at + Vector3.new(0, 0.12, 0.48)) * CFrame.Angles(0, -0.08, -0.28), 1, { Shell = shell })
