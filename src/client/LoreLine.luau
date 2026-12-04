@@ -51,12 +51,14 @@ local function place()
 		limit.MaxSize = Vector2.new(560, 74)
 		frame.AnchorPoint = Vector2.new(0.5, 1)
 		local camera = workspace.CurrentCamera
-		local viewX = camera and camera.ViewportSize.X or 800
-		if viewX - 370 >= 300 then
+		local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+		if view.X >= view.Y then
+			-- 横向き（パソコン・タブレット・スマホ）: 移動と技のボタンの間。高さの低い横向きのスマホ（640×360・568×320 など）でも
+			-- 上の帯（時計・技の名前・お知らせ）にはかけない（Codex PR #256 P2）。はばはボタンの間に入るだけ（最小 200）
 			frame.Position = UDim2.new(0.5, -62, 1, -10)
-			frame.Size = UDim2.new(1, -370, 0, 74)
+			frame.Size = UDim2.new(0, math.max(200, math.floor(view.X - 370)), 0, 74)
 		else
-			-- せまい画面（たて持ちのスマホなど）: 移動と技のボタンの間に入らないので、技のボタン（下から 240 ほど）の上に横いっぱい
+			-- たて持ち（高さ > はば）: 移動と技のボタンの間に入らないので、技のボタン（下から 240 ほど）の上に横いっぱい
 			--   （Codex PR #255 P2: はば 390 では帯が 20px しか残らなかった）
 			frame.Position = UDim2.new(0.5, 0, 1, -250)
 			frame.Size = UDim2.new(1, -20, 0, 74)
