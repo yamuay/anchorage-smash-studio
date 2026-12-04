@@ -2,6 +2,7 @@
 -- 色のボタンを 1 回おせば着せ替え完了（タブ切替＋色で 2 タップ以内）。
 -- GEAR-REAL-001: グローブ・トランクス・パープラチアットに「もよう」の行を足し、色も増やした（ボタンは折り返して並べる）。
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -261,6 +262,26 @@ local placePreviewCam -- 下で決める
 local previewConns = {}
 local rebuildToken = 0
 
+-- LOCKER-SPIN-001（オーナー 2026-12-04「ロッカールームではキャラクターを回転しながら360度確認できるようにして」）:
+--   写しの窓をマウスでドラッグ／指でなぞると、写しがその場で回る（窓の横はば 1 つぶん動かすと 1 回転）。
+--   はなすと少しだけ回りつづけて止まる。窓の下の左右のボタン（◀ ▶）でも 45 度ずつ回る（なぞるのに気づかない子のため）。
+--   回すのは写しの中だけ。世界のカメラ・本物のキャラ・サーバーには何も送らない。
+--   カメラではなく写しを回すので、光の当たり方は前から見たときと同じ（うしろを向けても暗くならない）。
+local SPIN_PER_WIDTH = math.pi * 2 -- 窓の横はば 1 つぶんで 1 回転
+local SPIN_STEP = math.rad(45) -- ボタン 1 回で回る角度
+local SPIN_FRICTION = 4 -- はなしたあとの回転がへる速さ（大きいほど早く止まる）
+local SPIN_MAX_VEL = math.pi * 3 -- はなしたあとの回転の速さの上限（1 秒に 1.5 回転）
+local SPIN_BUTTON = 48 -- ◀ ▶ の大きさ（画面のピクセル。指で押しやすい 44 以上）
+local spin = 0 -- いまの回転（ラジアン。開くたびに 0 = 正面）
+local spinVel = 0 -- はなしたあとの回転の速さ（ラジアン／秒）
+local spinTarget = nil -- ボタンで回すときの行き先
+local dragInput = nil -- いまなぞっている入力（指は 1 本ずつ・マウスは MouseButton1）
+local dragLastX = 0
+local dragLastT = 0
+local spinHint
+local previewCopy -- 窓の中の写し
+local copyPivot0 -- 回す前の写しの位置
+
 local function clearConns()
 	for _, c in ipairs(previewConns) do
 		c:Disconnect()
@@ -292,6 +313,117 @@ local function buildPreviewFrame()
 	previewCam.FieldOfView = PREVIEW_FOV
 	previewCam.Parent = preview
 	preview.CurrentCamera = previewCam
+	preview.Active = true -- 窓の上でなぞっても、世界のカメラが回らない・打撃のクリックにならない
+
+	-- なぞり方の案内（1 回回したら消える）
+	spinHint = UI.label(
+		preview,
+		UserInputService.TouchEnabled and "指でなぞると回るよ" or "ドラッグで回るよ",
+		UDim2.new(1, -(SPIN_BUTTON * 2 + 32), 0, 30),
+		UDim2.new(0.5, 0, 1, -(8 + SPIN_BUTTON / 2)),
+		{ anchor = Vector2.new(0.5, 0.5), maxSize = 22 }
+	)
+	spinHint.ZIndex = 2
+	local function spinButton(text, dir, xScale, xOffset, anchorX)
+		local b = UI.button(
+			preview,
+			text,
+			UDim2.fromOffset(SPIN_BUTTON, SPIN_BUTTON),
+			UDim2.new(xScale, xOffset, 1, -8),
+			UI.colors.orange,
+			function()
+				spinVel = 0
+				spinTarget = (spinTarget or spin) + dir * SPIN_STEP
+				spinHint.Visible = false
+			end,
+			{ anchor = Vector2.new(anchorX, 1), maxSize = 26, radius = SPIN_BUTTON / 2 }
+		)
+		b.ZIndex = 2
+		return b
+	end
+	-- ◀ を押すと左へ、▶ を押すと右へ回る（なぞる向きと同じ）
+	spinButton("◀", -1, 0, 8, 0)
+	spinButton("▶", 1, 1, -8, 1)
+
+	preview.InputBegan:Connect(function(input)
+		local t = input.UserInputType
+		if dragInput == nil and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
+			dragInput = input
+			dragLastX = input.Position.X
+			dragLastT = os.clock()
+			spinVel = 0
+			spinTarget = nil
+		end
+	end)
+end
+
+local applySpin -- 下で決める
+
+-- なぞった・ドラッグした分だけ回す（窓の外へ出ても、はなすまで回せる）
+local function onSpinMove(input)
+	if dragInput == nil then
+		return
+	end
+	local same = input == dragInput
+		or (
+			dragInput.UserInputType == Enum.UserInputType.MouseButton1
+			and input.UserInputType == Enum.UserInputType.MouseMovement
+		)
+	if not same then
+		return
+	end
+	local x = input.Position.X
+	local dx = x - dragLastX
+	if dx == 0 then
+		return
+	end
+	local w = math.max(120, preview.AbsoluteSize.X)
+	local d = dx / w * SPIN_PER_WIDTH
+	local now = os.clock()
+	local dt = math.max(1 / 240, now - dragLastT)
+	spin += d
+	spinVel = math.clamp(d / dt, -SPIN_MAX_VEL, SPIN_MAX_VEL)
+	dragLastX = x
+	dragLastT = now
+	spinHint.Visible = false
+	applySpin()
+end
+
+local function onSpinEnd(input)
+	if dragInput == nil then
+		return
+	end
+	local mouse = dragInput.UserInputType == Enum.UserInputType.MouseButton1
+	if input == dragInput or (mouse and input.UserInputType == Enum.UserInputType.MouseButton1) then
+		dragInput = nil
+		if os.clock() - dragLastT > 0.1 then
+			spinVel = 0 -- 止めてからはなしたときは、回りつづけない
+		end
+	end
+end
+
+-- 毎フレーム: ボタンで回すときはなめらかに行き先へ、はなしたあとは少しずつ止める
+local function onSpinStep(dt)
+	if dragInput then
+		return
+	end
+	if spinTarget then
+		local diff = spinTarget - spin
+		if math.abs(diff) < 0.002 then
+			spin = spinTarget
+			spinTarget = nil
+		else
+			spin += diff * math.min(1, dt * 10)
+		end
+		applySpin()
+	elseif spinVel ~= 0 then
+		spin += spinVel * dt
+		spinVel *= math.max(0, 1 - SPIN_FRICTION * dt)
+		if math.abs(spinVel) < 0.05 then
+			spinVel = 0
+		end
+		applySpin()
+	end
 end
 
 function fitPreview()
@@ -389,7 +521,8 @@ function placePreviewCam()
 	local tanV = math.tan(math.rad(PREVIEW_FOV / 2))
 	local tanH = tanV * aspect
 	local halfV = size.Y / 2 + 0.5 -- +0.5 で大きく見せる（+0.35 だと頭が上に近すぎた）
-	local halfW = math.max(size.X, size.Z) / 2 + 0.5 -- ななめから見るので、はばとおくゆきの大きいほう
+	-- LOCKER-SPIN-001: どの向きに回しても横からはみ出さないよう、はばとおくゆきのななめの長さで決める
+	local halfW = math.sqrt(size.X * size.X + size.Z * size.Z) / 2 + 0.5
 	local dist = math.max(halfV / tanV, halfW / tanH)
 	-- 写しは原点で -Z の向きを見ている。カメラはその前（-Z の側）から少しななめに置く
 	local dir = CFrame.Angles(0, math.rad(PREVIEW_YAW), 0) * Vector3.new(0, 0, -1)
@@ -402,6 +535,7 @@ local function rebuildPreview()
 		return
 	end
 	previewWorld:ClearAllChildren()
+	previewCopy = nil
 	local char = player.Character
 	if not char then
 		return
@@ -444,7 +578,20 @@ local function rebuildPreview()
 	copy.Parent = previewWorld
 	local boxCf, size = copy:GetBoundingBox()
 	previewBox = { center = boxCf.Position, size = size }
+	previewCopy = copy
+	copyPivot0 = copy:GetPivot()
+	applySpin() -- 着せ替えで作り直しても、回した向きのまま
 	placePreviewCam()
+end
+
+-- 写しを、体のまん中のたての線を軸に spin だけ回す
+function applySpin()
+	if not (previewCopy and previewBox and copyPivot0) then
+		return
+	end
+	local c = previewBox.center
+	local axis = Vector3.new(c.X, 0, c.Z)
+	previewCopy:PivotTo(CFrame.new(axis) * CFrame.Angles(0, spin, 0) * CFrame.new(-axis) * copyPivot0)
 end
 
 -- 着せ替えのあとは、サーバーが体に部品を足す・外すので、少し待ってまとめて作り直す
@@ -476,8 +623,13 @@ local function startPreview()
 	end
 	fitPreview()
 	preview.Visible = true
+	-- 開くたびに正面から（回した向きは、閉じたら忘れる）
+	spin, spinVel, spinTarget, dragInput = 0, 0, nil, nil
 	rebuildPreview()
 	clearConns()
+	table.insert(previewConns, UserInputService.InputChanged:Connect(onSpinMove))
+	table.insert(previewConns, UserInputService.InputEnded:Connect(onSpinEnd))
+	table.insert(previewConns, RunService.RenderStepped:Connect(onSpinStep))
 	-- 体の部品が足された／外されたら作り直す。リセットしてリスポーンしたら、新しい体につなぎ直す
 	--   （前の体を見たままで、窓のキャラが新しくならなかった。Codex PR #241 P2）
 	bindChar(player.Character)
@@ -497,6 +649,7 @@ function stopPreview()
 		previewWorld:ClearAllChildren()
 		previewBox = nil
 	end
+	previewCopy, copyPivot0, dragInput = nil, nil, nil
 end
 
 function LockerUI.open()

@@ -51,12 +51,6 @@ local function attach(folder, base, part, offset)
 	part.Parent = folder
 end
 
-local function faceOffset(head, dy)
-	local att = head:FindFirstChild("FaceFrontAttachment")
-	local pos = att and att.Position or Vector3.new(0, 0, -head.Size.Z / 2)
-	return CFrame.new(pos + Vector3.new(0, dy, 0))
-end
-
 local builders = {}
 
 local G = Config.GEAR_REAL
@@ -163,16 +157,10 @@ function builders.anklePads(char, folder, loadout)
 	end
 end
 
-function builders.mouthguard(char, folder, loadout)
-	local color = lookOf(loadout, "mouthguard")
-	local head = findPart(char, { "Head" })
-	if head then
-		local m = newPart("Mouthguard", Vector3.new(0.55, 0.14, 0.14), color)
-		attach(folder, head, m, faceOffset(head, -0.27) * CFrame.new(0, 0, -0.02))
-	end
-end
+-- LOCKER-SPIN-001（オーナー 2026-12-04）: マウスピースは口の中で見えないので外した（部品も作らない）。
+--   apply は毎回フォルダごと作り直すので、前に付いていたマウスピースの部品も次の apply で消える。
 
--- 戦闘装備（グローブ・トランクス・アンクル・マウスピース）を体に付け直す。見た目だけ。モンコンとパープラチアットは MongkolService
+-- 戦闘装備（グローブ・トランクス・アンクル）を体に付け直す。見た目だけ。モンコンとパープラチアットは MongkolService
 -- （パープラチアットの色ともようは、ここではなく MongkolService がロッカーの選択を読んで付ける）
 function GearService.apply(player)
 	local char = player.Character
