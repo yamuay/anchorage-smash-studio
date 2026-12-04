@@ -45,6 +45,10 @@ GAP, LANE = 1.0, 3.2
 # 港へ移す 2 つ（街の座標の、部品の基準点。正面は北 = 海の側）。ほかは試作の場所から計算する
 # TOWN-038: 扉を出て左（長浜の鮮魚市場は、実物でもジムの左の海ぞい）へ。魚市場は那珂川の西の岸と広場の屋台の間、港のタワーは魚市場の前の川の口
 # （前は扉の右 x 24〜72 だった）。那珂川からの橋〔z 22〜30〕の着く所は、魚市場と川の間〔x −70.5〜−66〕をあけてある
+# 博多駅まわりの区画（試作の x = 58）の間のビルを、実物の高さに寄せる（PLATEAU の博多駅 ±300 m: 中央 31.6 m・75% 41.1 m・90% 51.0 m。
+# docs/proposals/LOOK_REAL_2026-12-03.md 3・5 章、オーナー 2026-12-04「博多駅まわりを直して」）。前は a・b・d / e・h（14〜35 m）。
+# 今ある部品の型だけを使う（新しいアップロードなし）。1 行の間口は前と同じ窓 26 個分（d 9 + c 8 + d 9・g 10 + i 16）なので、区画の外わくは変わらない
+BLOCK_KEYS = {(58.0, 6.0, 1): (["d", "c", "d"], ["g", "i"])}
 HARBOR = {"market_b": (-50.5, 14.0), "porttower_b": (-62.0, 6.0)}
 # TOWN-039: 扉の右は、ジムからの実際の距離の順（大濠公園 約 1.4 km → 百道 約 2.7〜3.5 km）。大濠の池を扉の側へ（Town13Layout.REALMAP.ohori）、
 # 百道のドーム・博物館・商業施設は、池の先へ x +95（REALMAP.momochi と同じ）。海のタワーは百道の西のはし（ドームのとなりのビルの南・博物館の北）。
@@ -169,6 +173,8 @@ for m in re.finditer(r"\{ x = (-?[\d.]+), z = (-?[\d.]+), side = (-?1), front = 
     bx, bz, side = float(m.group(1)), float(m.group(2)), int(m.group(3))
     for keys, z, south in ((m.group(4), side * (bz + depth / 2), side < 0), (m.group(5), side * (bz + depth + LANE + depth / 2), side > 0)):
         keys = re.findall(r"\"(\w)\"", keys)
+        if (bx, bz, side) in BLOCK_KEYS:
+            keys = BLOCK_KEYS[(bx, bz, side)][0 if keys == re.findall(r"\"(\w)\"", m.group(4)) else 1]
         left = bx - ((len(keys) - 1) * GAP + sum(TYPES[k][0] * BAY for k in keys)) / 2
         for k in keys:
             w, floors = TYPES[k][0] * BAY, TYPES[k][1]
