@@ -102,16 +102,9 @@ LoadoutTypes.CATEGORIES = {
 			c("gold", "金の糸", 238, 192, 64, 3),
 		},
 	},
-	{
-		id = "mouthguard", -- id は保存データに入っているので変えない
-		label = "マウスピース", -- P2-MONGKOL-001: 口の前の形なので、名前を本物に合わせた（モンコンは頭にかける輪。設計 3 章 M1）
-		group = "fight",
-		colors = {
-			c("mint", "ミント", 120, 230, 200),
-			c("pink", "ピンク", 255, 150, 200),
-			c("sky", "空色", 80, 170, 255, 1),
-		},
-	},
+	-- LOCKER-SPIN-001（オーナー 2026-12-04「マウスピースは口の中で見えないので不要です」）: マウスピース（id mouthguard）を外した。
+	--   保存データに mouthguard が残っていても、読みこみの sanitize は今のカテゴリだけを残すので、自然に消える（壊れない）。
+	--   クライアントから mouthguard を送られても、setPick が getColor で nil になり受け付けない。
 }
 
 local byId = {}
