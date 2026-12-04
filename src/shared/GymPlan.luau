@@ -159,7 +159,8 @@ GymPlan.DECOR = {
 		length = 16.29,
 		bays = 6,
 		shelfTops = { 1.74, 3.0, 4.28, 5.56 },
-		pattern = { "gloves", "mitt", "gloves", "gloves", "empty", "gloves", "mitt" },
+		-- GYM-REAL-001: すね当て（shin）とパンチングミット（focus）を足した（Assets.GymKit が無ければ、どちらも今までのミットの箱）
+		pattern = { "gloves", "mitt", "gloves", "shin", "empty", "gloves", "focus", "gloves", "mitt" },
 		colors = { { 200, 48, 44 }, { 40, 84, 190 }, { 34, 34, 38 }, { 236, 234, 228 }, { 226, 170, 60 } }, -- 赤・青・黒・白・金
 	},
 	clock = { x = 1.3, y = 0.80, h = 2.95, size = 1.5 }, -- 正面の壁の内側（モニターの西・リングの北西のすみの上）。size は studs。「ANCHORAGE」の文字（X 4.0〜6.0）と重ねない
