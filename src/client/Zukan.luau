@@ -4,7 +4,11 @@
 --   押すと板が白く光って「ずかんに 1 まい！」（「光の演出：OFF」では光らず字だけ）。その回の遊びのあいだだけ覚える（出たら消える・数・順位・ごほうびなし）。
 --   ずかんの名所の話を 1 回でも見たら、右上の置き場（スマホは「メニュー」の中）に「ずかん」。開くと名所のカードがならぶ（まだの所は「？」の影）。
 --   話を見たのに「パシャ」を押さなかった名所は、ずかんの中のカードの「パシャ」で取れる（話の板が時間で閉じても取りのがさない。Codex PR #247 P2）。
---   カードを押すと裏返って、名所の話（LandmarkBook の story・日本語でない人には短い英語）。表は名前だけ。
+--   P2-ZUKAN-002（オーナー 2026-12-04「図鑑カードも広げて」）: 名所は LandmarkBook の 35 か所ぜんぶ（Config.ZUKAN.IDS）。
+--   取ったカードを押すと大きく出て、表は名前と子ども向けのひとこと（ZukanCards.kid）。「うらを見る」で裏返ると、
+--   大人向けの歴史（ZukanCards.hist）と「行き方」（ZukanCards.go）と、日本語でない人には短い英語（LandmarkBook の en）。
+--   ZukanCards に文が無い名所は、表は名前だけ・裏は LandmarkBook の story（前と同じ）。
+--   板は UIScale で画面に合わせる（短い辺 400 で 1 倍・大きい画面では大きく・小さい画面でははみ出さないように小さく）。
 -- 開けるのは、ふつうの画面（ロッカーではない）で、モンコン（ジム・街）を着けていないときだけ。着けた・試合が始まった・ロッカーを開いたら閉じる。
 -- 名所の話の板とは同時に開かない（ずかんを開くと話の板は閉じる）。行事の時期の別カード・取りのがし・期限は作らない。
 local Players = game:GetService("Players")
@@ -15,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local LandmarkBook = require(Shared.LandmarkBook)
+local ZukanCards = require(Shared.ZukanCards)
 
 local ClientState = require(script.Parent.ClientState)
 local UI = require(script.Parent.UI)
@@ -32,7 +37,12 @@ local seen = {} -- [id] = true（話を見た名所。この回の遊びのあ�
 local seenCount = 0
 local count = 0
 local openButton = nil
-local panel, grid, back, backTitle, backBody, backEn, toast
+local panel, grid, back, backTitle, backKid, backBody, backGo, backEn, flipBtn, toast
+local panelScale
+local shownCard = nil -- いま大きく出しているカード（LandmarkBook の Card）
+local shownSide = "front" -- "front" = 表（ひとこと）・"back" = 裏（歴史と行き方）
+local PANEL_W, PANEL_H = 340, 240
+local CELL_W, CELL_H = 98, 60
 local toastToken = 0
 local onOpenHooks = {} -- ずかんを開くときに呼ぶ（名所の話の板を閉じる）
 
@@ -135,17 +145,44 @@ local function closePanel()
 	end
 end
 
-local function showBack(card)
+-- 取ったカードを大きく出す。side = "front"（表: 名前とひとこと）か "back"（裏: 歴史・行き方・英語）
+local function showCard(card, side)
+	shownCard = card
+	shownSide = side
+	local face = ZukanCards.get(card.id)
 	backTitle.Text = card.name
-	backBody.Text = card.story
-	local showEn = Intl.on() and type(card.en) == "string"
+	local front = side == "front"
+	backKid.Visible = front
+	backKid.Text = front and (face and face.kid or card.name) or ""
+	backBody.Visible = not front
+	backBody.Text = (face and face.hist) or card.story
+	local hasGo = face ~= nil and type(face.go) == "string"
+	backGo.Visible = not front and hasGo
+	backGo.Text = hasGo and (T.go .. face.go) or ""
+	local showEn = not front and Intl.on() and type(card.en) == "string"
 	backEn.Text = showEn and card.en or ""
 	backEn.Visible = showEn
+	flipBtn.Text = front and T.flip or T.front
 	back.Visible = true
 end
 
+-- 画面の大きさに合わせる（LandmarkTalk と同じ考え方。短い辺 400 の画面で 1 倍）
+local function place()
+	if not panelScale then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local k = math.clamp(math.min(view.X, view.Y) / 400, 1, 2.2)
+	-- 画面からはみ出さない（細いスマホの横向き 568×320 など。上下左右に 12 ずつあける）
+	k = math.min(k, (view.X - 24) / PANEL_W, (view.Y - 24) / PANEL_H)
+	k = math.max(k, 0.7)
+	panelScale.Scale = k
+	UI.scaleText(panel, k)
+end
+
 local function build()
-	panel = UI.frame(UI.gui, UDim2.fromOffset(320, 210), UDim2.new(0.5, 0, 0.5, 0), Color3.fromRGB(255, 250, 240), {
+	panel = UI.frame(UI.gui, UDim2.fromOffset(PANEL_W, PANEL_H), UDim2.new(0.5, 0, 0.5, 0), Color3.fromRGB(255, 250, 240), {
 		anchor = Vector2.new(0.5, 0.5),
 		radius = 12,
 		transparency = 0.05,
@@ -170,11 +207,11 @@ local function build()
 	grid.ZIndex = 31
 	grid.Parent = panel
 	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.fromOffset(92, 72)
+	layout.CellSize = UDim2.fromOffset(CELL_W, CELL_H)
 	layout.CellPadding = UDim2.fromOffset(6, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	-- 裏（名所の話）
+	-- 大きく出したカード（表 = 名前とひとこと・裏 = 歴史と行き方）
 	back = UI.frame(panel, UDim2.new(1, -20, 1, -46), UDim2.new(0, 10, 0, 38), Color3.fromRGB(255, 255, 255), { radius = 10 })
 	back.Name = "Back"
 	back.Visible = false
@@ -184,15 +221,36 @@ local function build()
 	backTitle.ZIndex = 41
 	local backBtn = UI.button(back, T.back, UDim2.fromOffset(60, 24), UDim2.new(1, -66, 0, 6), UI.colors.orange, function()
 		back.Visible = false
+		shownCard = nil
 	end, { maxSize = 14, radius = 8 })
 	backBtn.ZIndex = 41
-	backBody = UI.label(back, "", UDim2.new(1, -20, 1, -54), UDim2.new(0, 10, 0, 32), { color = Color3.fromRGB(30, 40, 70), maxSize = 14 })
+	-- 表: 子ども向けのひとこと（大きな字でまん中）
+	backKid = UI.label(back, "", UDim2.new(1, -30, 1, -76), UDim2.new(0, 15, 0, 34), { color = Color3.fromRGB(200, 120, 20), maxSize = 24 })
+	backKid.ZIndex = 41
+	-- 裏: 大人向けの歴史
+	backBody = UI.label(back, "", UDim2.new(1, -20, 1, -96), UDim2.new(0, 10, 0, 32), { color = Color3.fromRGB(30, 40, 70), maxSize = 14 })
 	backBody.TextXAlignment = Enum.TextXAlignment.Left
 	backBody.TextYAlignment = Enum.TextYAlignment.Top
 	backBody.ZIndex = 41
-	backEn = UI.label(back, "", UDim2.new(1, -20, 0, 14), UDim2.new(0, 10, 1, -18), { color = Color3.fromRGB(90, 100, 120), maxSize = 11 })
+	-- 裏: 行き方
+	backGo = UI.label(back, "", UDim2.new(1, -20, 0, 28), UDim2.new(0, 10, 1, -62), { color = Color3.fromRGB(40, 90, 170), maxSize = 12 })
+	backGo.TextXAlignment = Enum.TextXAlignment.Left
+	backGo.TextYAlignment = Enum.TextYAlignment.Top
+	backGo.ZIndex = 41
+	-- 裏: 短い英語（日本語でない人だけ）
+	backEn = UI.label(back, "", UDim2.new(1, -120, 0, 24), UDim2.new(0, 10, 1, -30), { color = Color3.fromRGB(90, 100, 120), maxSize = 11 })
 	backEn.TextXAlignment = Enum.TextXAlignment.Left
+	backEn.TextYAlignment = Enum.TextYAlignment.Top
 	backEn.ZIndex = 41
+	flipBtn = UI.button(back, T.flip, UDim2.fromOffset(100, 26), UDim2.new(1, -106, 1, -32), Color3.fromRGB(200, 120, 20), function()
+		if shownCard then
+			showCard(shownCard, shownSide == "front" and "back" or "front")
+		end
+	end, { maxSize = 14, radius = 8 })
+	flipBtn.ZIndex = 41
+	panelScale = Instance.new("UIScale")
+	panelScale.Parent = panel
+	UI.onLayout(place)
 end
 
 function fillGrid()
@@ -209,9 +267,9 @@ function fillGrid()
 			local text = have and card.name or (canTake and (card.name .. "\n" .. T.pasha) or "？")
 			local color = have and UI.colors.orange or (canTake and Color3.fromRGB(200, 120, 20) or Color3.fromRGB(150, 150, 160))
 			local cell
-			cell = UI.button(grid, text, UDim2.fromOffset(92, 72), UDim2.new(), color, function()
+			cell = UI.button(grid, text, UDim2.fromOffset(CELL_W, CELL_H), UDim2.new(), color, function()
 				if taken[id] then
-					showBack(card)
+					showCard(card, "front")
 				elseif seen[id] then
 					Zukan.take(id, panel)
 					fillGrid()
@@ -221,6 +279,7 @@ function fillGrid()
 			cell.ZIndex = 32
 		end
 	end
+	place() -- 作り直したカードの字の大きさも画面に合わせる（UI.scaleText は元の値 × k なので何回呼んでもよい）
 end
 
 function Zukan.open()
@@ -235,7 +294,9 @@ function Zukan.open()
 	end
 	fillGrid()
 	back.Visible = false
+	shownCard = nil
 	panel.Visible = true
+	place()
 end
 
 -- 名所の話の板が、ずかんを開くときに閉じられるように

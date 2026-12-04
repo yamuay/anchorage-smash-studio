@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## P2-ZUKAN-002 福岡ずかんのカードを名所 35 か所に広げる — Claude 2026-12-04
+
+> ブランチ `claude/p2-zukan-002`（main 63522c1 から）。オーナー 2026-12-04 09:18 JST「博多駅まわりを直して、図鑑カードも広げて」のうちカード（博多駅まわりは別スレッド）。クラウドで作った。
+
+- **変えたファイル**: `Config.ZUKAN`（IDS = 35 か所・TEXT に flip/front/go）・新 `src/shared/ZukanCards.luau`（表 kid・裏 hist・行き方 go）・`src/client/Zukan.luau`（カードを大きく出して表↔裏・UIScale）・SPEC FR-2C.34 追記・`feature_list.json` P2-ZUKAN-002・資料 `docs/proposals/p2_zukan_002/README.md`（行き方の出典）。
+- **確かめたこと（クラウド）**: `rojo build` OK・`check-kids-kanji.py` OK・`check-luau-brackets.py` OK。スマホ横 844×390 で文が入るかをブラウザではかった（表 24・歴史 14 のまま、行き方は 9 か所で 11）。NOT RUN: luau-compile・Studio の Play・エミュレーター。
+- **人間が Studio Play で見る 4 項目**: (1) 博多駅以外の名所（例: くしだ神社・天神）でも話の板に「パシャ」 (2) ずかんに 35 まいのカード（まだは「？」）がならびスクロールできる (3) 取ったカードを押すと表＝ひとこと、「うらを見る」で歴史と行き方 (4) スマホのエミュレーターで板が画面に入り、字が読める。
+
 ## P2-ZUKAN-001 福岡ずかん（最初は 1 か所）— Claude 2026-12-03
 
 > ブランチ `claude/p2-zukan-001`（main a241df1 から）。オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 `proposals-2026-12-03/KIDS_ADULTS_PROPOSAL_2026-12-03.md` 版2 の⑤）。クラウドで作った。

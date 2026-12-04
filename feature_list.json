@@ -426,6 +426,14 @@
       "notes": "オーナー 2026-12-03 20:40 JST「おすすめの案で進めてください」（提案 proposals-2026-12-03 の推奨⑤・最初は 1 か所・その回だけ）。SPEC FR-2C.34。TOWN-010（LandmarkGuideService / LandmarkTalk）の上に作った。クライアントだけ・新しい通信なし・保存なし。広げるときは Config.ZUKAN.IDS に id を足す（保存する形にするなら来訪判定をサーバーに置く・Codex の提案レビュー）。カメラを名所へ向ける構図は今回はなし。Studio の Play・スマホ実機は未確認"
     },
     {
+      "id": "P2-ZUKAN-002",
+      "title": "福岡ずかんのカードを名所 35 か所に広げる_表は子ども向けのひとこと・裏は大人向けの歴史と行き方",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-ZUKAN-001"],
+      "notes": "オーナー 2026-12-04 09:18 JST「図鑑カードも広げて」。SPEC FR-2C.34 の追記。Config.ZUKAN.IDS を LandmarkBook の 35 か所に・文は src/shared/ZukanCards.luau（行き方の出典は docs/proposals/p2_zukan_002/README.md）。クライアントだけ・新しい通信なし・保存なし。Studio の Play・スマホ実機は未確認"
+    },
+    {
       "id": "P2-HILITE-001",
       "title": "みえるいちげき_結果の決まり手の定型1行",
       "passes": false,

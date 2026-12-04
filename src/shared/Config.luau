@@ -245,10 +245,18 @@ Config.LANDMARK_GUIDE = {
 
 -- P2-ZUKAN-001: 福岡ずかん（オーナー 2026-12-03「おすすめの案で進めてください」・提案 proposals-2026-12-03 の⑤）。
 -- 名所のコーチの話（LANDMARK_GUIDE）の板に「パシャ」→ ずかんに 1 まい（その回の遊びのあいだだけ・保存しない・数や順位は出さない）。
--- IDS = ずかんに入れる名所（LandmarkBook の id）。提案どおり最初は 1 か所（博多駅）で読みやすさを確かめる。広げるときはここに id を足すだけ。
+-- IDS = ずかんに入れる名所（LandmarkBook の id・カードはこの順にならぶ）。最初は博多駅だけ（P2-ZUKAN-001）、
+-- P2-ZUKAN-002（オーナー 2026-12-04「図鑑カードも広げて」）で LandmarkBook の 35 か所ぜんぶに広げた。
+-- カードの表（子ども向けのひとこと）と裏（大人向けの歴史・行き方）の文は src/shared/ZukanCards.luau。
 Config.ZUKAN = {
 	ENABLED = true,
-	IDS = { "lm_station" },
+	IDS = {
+		"lm_station", "lm_canal", "lm_yatai", "lm_kushida", "lm_sumiyoshi", "lm_rakusui", "lm_tochoji",
+		"lm_redbrick", "lm_hakozaki", "lm_airport", "lm_fishmarket", "lm_porttower", "lm_yanagibashi", "lm_tenjin",
+		"lm_chikagai", "lm_castle", "lm_ohori", "lm_artmuseum", "lm_yusentei", "lm_tower", "lm_dome", "lm_ezo",
+		"lm_citymuseum", "lm_beach", "lm_uminaka", "lm_tenmangu", "lm_kamado_ge", "lm_homan", "lm_kamado_jo",
+		"lm_kasuga", "lm_futami", "lm_keya", "lm_shiraito", "lm_munakata", "lm_miyajidake",
+	},
 	TEXT = {
 		pasha = "パシャ",
 		got = "ずかんに 1 まい！",
@@ -256,6 +264,9 @@ Config.ZUKAN = {
 		title = "福岡ずかん",
 		back = "もどる",
 		close = "×",
+		flip = "うらを見る", -- カードの表 → 裏（歴史と行き方）
+		front = "おもてを見る",
+		go = "行き方：",
 	},
 }
 
