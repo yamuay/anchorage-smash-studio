@@ -12,7 +12,8 @@
 --
 -- やること:
 --   ReplicatedStorage.Assets.GymProps:
---     sandbag・sandbag_frame・locker_block・bench・monitor = 新しい Model に置きかえる（部品の名前は今と同じ。当たりの部品の外わくも今と同じ）。
+--     sandbag・sandbag_frame・locker_block・bench・monitor = 新しい Model に置きかえる。当たりのある名前（Locker_*・Bench_Top・Frame_Post_*）の
+--       見た目の部品は Look_ を頭につけて当たりなしにし、今までの見本の当たりの部品を同じ大きさ・置き場所の見えない部品として残す（当たりは 1 つも変わらない）。
 --       sandbag_frame は図面の大きさで作ってあるので、属性 FinalSize = true（GymProps.luau が伸ばさない）
 --     ring = Ring_Posts・Ring_Ropes・Ring_Pad_* を外して、新しいポスト 4・パッド 4・ロープ 4・ベルト 4 を足す。
 --       Ring_Mat・Ring_Platform・Ring_Trim（試合の床と当たり）はそのまま。Pivot の回転は外す（コーナーの赤 = 北西・青 = 南東になる）
@@ -163,6 +164,16 @@ local LOOKS = {
 local SHADOW = { ["sandbag/Bag"] = true, sandbag_frame = true, ring = true, locker_block = true, bench = true }
 local REPLACE = { "sandbag", "sandbag_frame", "locker_block", "bench", "monitor" }
 local GYMPROPS = { sandbag = true, sandbag_frame = true, locker_block = true, bench = true, monitor = true, ring = true }
+-- 当たりのある部品の名前（GymPlan.SOLID_PARTS と ALWAYS_SOLID_PARTS と同じ。変えたら両方そろえる）
+local SOLID_NAMES = { "^Locker_", "^Bench_Top$", "^Counter_Body$", "^Base$", "^Seat$", "^Back$", "^Frame_Post_", "^Ring_Platform$", "^Ring_Mat$" }
+local function isSolidName(name)
+	for _, pattern in SOLID_NAMES do
+		if string.find(name, pattern) then
+			return true
+		end
+	end
+	return false
+end
 
 local function lookFor(template, name)
 	for _, l in LOOKS do
@@ -272,6 +283,11 @@ local function run()
 			sa.Parent = part
 		end
 		part:SetAttribute("KeepLook", true)
+		-- 見た目と当たりを分ける（Codex PR #260 P2）: 当たりのある名前の見た目の部品は名前の頭に Look_ をつけ、GymProps が当たりなしにする。
+		-- 当たりは、今までの部品の大きさ・置き場所のまま、見えない部品として残す（下の keepHits）
+		if GYMPROPS[p[1]] and isSolidName(part.Name) then -- GymProps の見本だけ（小物は GymDecor が当たりなしで置く）
+			part.Name = "Look_" .. part.Name
+		end
 		-- 組の原点を (0, 0, 0) として置く。回っていた取りこみなら、部品も回して設計の向きにもどす
 		part.CFrame = CFrame.new(p[4]) * turn
 		return part
@@ -285,14 +301,57 @@ local function run()
 		table.insert(groups[t], name)
 	end
 	local counts = {}
+	-- 今までの見本の当たりの部品（Locker_*・Bench_Top・Frame_Post_* など）を、同じ大きさ・同じ置き場所の見えない部品にして新しい Model へ写す。
+	-- 試合や移動の当たり（柱の太さ・高さ、ベンチやロッカーの外わく）が今までと 1 つも変わらないようにする
+	local function keepHits(old, model, t, visual)
+		if not old then
+			return 0
+		end
+		local pivot = old:GetPivot()
+		local n = 0
+		for _, d in old:GetDescendants() do
+			if d:IsA("BasePart") and isSolidName(d.Name) then
+				local hit = d:Clone()
+				for _, child in hit:GetChildren() do
+					child:Destroy()
+				end
+				local rel = pivot:ToObjectSpace(d.CFrame)
+				-- フレームは新しい見本だけ伸ばさない（FinalSize）。今までの見本は GymProps が横に伸ばしていたので、
+				-- 柱の横の置き場所は、同じ側の新しい柱（図面の大きさで作った = 伸ばしたあとの場所）にそろえる。太さ・高さ・上下は今までのまま
+				if t == "sandbag_frame" and old:GetAttribute("FinalSize") ~= true then
+					for _, v in visual do
+						if string.find(v.Name, "^Look_Frame_Post_") and math.sign(v.Position.X) == math.sign(rel.Position.X) and math.abs(rel.Position.X) > 0.01 then
+							rel = CFrame.new(v.Position.X, rel.Position.Y, v.Position.Z) * rel.Rotation
+							break
+						end
+					end
+				end
+				hit.CFrame = rel
+				hit.Anchored = true
+				hit.Transparency = 1
+				hit.CastShadow = false
+				hit.Massless = true
+				hit:SetAttribute("KeepLook", true) -- GymProps が色・すけ具合を上書きしない（見えないまま）
+				hit:SetAttribute("GymKitHit", true)
+				hit.Parent = model
+				n += 1
+			end
+		end
+		return n
+	end
+	local hits = {}
 	-- 1) GymProps の置きかえ
 	for _, t in REPLACE do
 		local old = props:FindFirstChild(t)
 		local model = Instance.new("Model")
 		model.Name = t
+		local visual = {}
 		for _, name in groups[t] or {} do
-			make(name).Parent = model
+			local part = make(name)
+			part.Parent = model
+			table.insert(visual, part)
 		end
+		hits[t] = keepHits(old, model, t, visual)
 		model.WorldPivot = CFrame.identity
 		model:SetAttribute("GymKit", "GYM-REAL-001")
 		if t == "sandbag_frame" then
@@ -349,7 +408,7 @@ local function run()
 	container:Destroy()
 	local lines = {}
 	for t, n in counts do
-		table.insert(lines, ("%s=%d"):format(t, n))
+		table.insert(lines, hits[t] and ("%s=%d（当たり %d）"):format(t, n, hits[t]) or ("%s=%d"):format(t, n))
 	end
 	table.sort(lines)
 	local mode = turn == CFrame.identity and "そのまま" or "180 度回っていた（直して置いた）"
