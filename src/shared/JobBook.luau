@@ -18,7 +18,7 @@ JobBook.LIST = {
 		thai = "ムエマッ", -- P2-LORE-001: タイでの選手の型のよび方（設計 3 章 M12・言い方はコーチの確認待ち）
 		name = "ボクサー",
 		special = "ラッシュストーム",
-		desc = "パンチの名人。速いれんだで追いこむ",
+		desc = "パンチの名人。速い連打で追いこむ",
 		steps = { "jab", "straight", "hook", "uppercut" },
 		fills = { jab = true, straight = true, hook = true, uppercut = true }, -- パンチでためる
 		charge = 6,
@@ -41,7 +41,7 @@ JobBook.LIST = {
 		id = "muaythai",
 		thai = "ムエカオ", -- P2-LORE-001: タイでの選手の型のよび方（設計 3 章 M12・言い方はコーチの確認待ち）
 		name = "ひざ名人",
-		special = "ひざ三れんだ",
+		special = "ひざ三連打",
 		desc = "近くで強い。ひざでおしこむ",
 		steps = { "knee", "knee", "teep" },
 		fills = { knee = true, teep = true }, -- ひざと前げりでためる
@@ -54,7 +54,7 @@ JobBook.LIST = {
 		thai = "ムエフィームー", -- P2-LORE-001: タイでの選手の型のよび方（設計 3 章 M12・言い方はコーチの確認待ち）
 		name = "オールラウンダー",
 		special = "ワンツー・ハイ",
-		desc = "パンチもキックも。まよったらこれ",
+		desc = "パンチもキックも。迷ったらこれ",
 		steps = { "jab", "straight", "highKick" },
 		fills = nil, -- どの技でもためられる。そのかわり 8 回
 		charge = 8,

@@ -32,6 +32,10 @@ GRADE_1_TO_5 = set(
     "評講謝識護豊財貧責貸貿賀資賛質輸述迷逆造過適酸鉱銅防限険際雑非領額飼茨媛岡潟岐熊香佐埼崎滋鹿縄井沖栃奈梨阪阜城"
 )
 
+# 小 5 までではないが、オーナーの指示で使ってよい字（字と、決めた日・ことば）
+#   鑑: 「図鑑」だけ（オーナー 2026-12-04「パシャは「図鑑へ」に変更して」。子どもがよく知っていることば）
+OWNER_ALLOWED = {"鑑": "図鑑"}
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXEMPT_FILES = {"src/server/PlayerData.luau", "src/server/ReportNotifyService.luau"}
 EXEMPT_PREFIXES = ("【おうちの方へ】",)
@@ -43,6 +47,8 @@ KANJI = re.compile(r"[一-鿿]")
 
 def check_text(text):
     """text の中の、使えない漢字を並べて返す。"""
+    for c, word in OWNER_ALLOWED.items():
+        text = text.replace(word, "")  # 決めたことばの中の字だけ通す（ほかのことばに使ったら止める）
     return sorted({c for c in KANJI.findall(text) if c not in GRADE_1_TO_5})
 
 
