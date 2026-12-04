@@ -86,11 +86,50 @@ function UI.bannerScale()
 	return phone and 0.72 or 1
 end
 
+-- 左がわに出ている板（コーチの話・結果・ずかん）の右のはし（画面の x）。出ていなければ 0
+local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan" }
+function UI.leftPanelRight()
+	local right = 0
+	for _, name in ipairs(LEFT_PANELS) do
+		local p = gui:FindFirstChild(name)
+		if p and p:IsA("GuiObject") and p.Visible and p.AbsolutePosition.X < gui.AbsoluteSize.X * 0.3 then
+			right = math.max(right, p.AbsolutePosition.X + p.AbsoluteSize.X)
+		end
+	end
+	return right
+end
+
 -- 上の帯の下・まん中に置き直して、その画面での倍率を返す（出すたびに呼ぶ。画面の向きが変わっても合う）
+--   ・お知らせの帯（Hud の "Notice"。コーチのお題など）が出ているときは、その下に少し小さく出す（字どうしを重ねない）
+--   ・左に板が出ているときは、その板にかからない幅にちぢめる（まん中に置いたまま。左右に同じだけあける）
 function UI.placeBanner(holder)
+	local k = UI.bannerScale()
+	local y = UI.bandY()
+	local notice = gui:FindFirstChild("Notice")
+	if notice and notice:IsA("GuiObject") and notice.Visible and notice ~= holder then
+		y = math.max(y, notice.AbsolutePosition.Y + notice.AbsoluteSize.Y + 4)
+		k *= 0.85
+	end
 	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.new(0.5, 0, 0, UI.bandY())
-	return UI.bannerScale()
+	holder.Position = UDim2.new(0.5, 0, 0, y)
+	-- 幅: 元の大きさ（はじめて呼んだときに覚える）と、左の板をよけた幅の小さいほう
+	local base = holder:GetAttribute("BannerBaseSize")
+	if typeof(base) ~= "UDim2" then
+		base = holder.Size
+		holder:SetAttribute("BannerBaseSize", base)
+	end
+	local viewX = gui.AbsoluteSize.X
+	local w = base.X.Scale * viewX + base.X.Offset
+	local limit = holder:FindFirstChildOfClass("UISizeConstraint")
+	if limit then
+		w = math.min(w, limit.MaxSize.X)
+	end
+	local right = UI.leftPanelRight()
+	if right > 0 then
+		w = math.min(w, (viewX - 2 * (right + 8)) / k)
+	end
+	holder.Size = UDim2.new(0, math.max(120, math.floor(w)), base.Y.Scale, base.Y.Offset)
+	return k
 end
 
 -- 左がわの板の倍率。中身は baseW × baseH で作り、UIScale にこの値を入れる（LOCKER-FIT-001 の決まり）。

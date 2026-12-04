@@ -178,7 +178,9 @@ local function place()
 	-- 画面からはみ出さない（細いスマホの横向き 568×320 など。上下左右に 12 ずつあける）
 	k = math.min(k, (view.X - 24) / PANEL_W, (view.Y - 24) / PANEL_H)
 	-- HUD-CLEAR-001: 画面の左がわに置き、横幅の 45% までにする（まん中の自分のキャラが見えるように。前は画面のまん中）
-	k = math.min(k, view.X * 0.45 / PANEL_W)
+	--   横向きのスマホは 34% まで（45% だと板の右はしが自分のキャラの左かたにかかった。PR #255 の Studio 確認）
+	local phone = UI.phone()
+	k = math.min(k, view.X * (phone and 0.34 or 0.45) / PANEL_W)
 	k = math.max(k, 0.7)
 	panelScale.Scale = k
 	panel.Position = UDim2.new(0, 12, 0.5, 0)

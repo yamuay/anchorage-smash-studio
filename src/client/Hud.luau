@@ -338,6 +338,7 @@ local function build()
 	toast.BackgroundTransparency = 0.3
 	toast.BackgroundColor3 = UI.colors.dim
 	toast.Visible = false
+	toast.Name = "Notice" -- HUD-CLEAR-001: 上の帯の下の大きな字（UI.placeBanner）が、この帯と重ならないように見つける
 	UI.round(toast, 12)
 	UI.onLayout(function()
 		local _, wide = UI.phone()
