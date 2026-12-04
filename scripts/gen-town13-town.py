@@ -276,6 +276,8 @@ def near(rect, p, gap):
 traffic = json.load(open(TRAFFIC, encoding="utf-8"))
 spots = []
 for q in traffic["roads"]:
+    if q.get("y"):
+        continue  # TOWN-040: 都市高速の車（高架の上）は家と店の場所に関係ない（柱は gen-town13-highway.py が家をよけて立てる）
     spots += [(p, 2.2) for p in along(q["loop"])]
 for q in traffic["rails"]:
     # 高架の床の半分 + 駅の坂（はば 2）と、ホームの出っぱりの分。低い高架（床 4 studs まで）も同じに数える

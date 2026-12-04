@@ -62,7 +62,7 @@ def along(points, step=0.5):
             yield ax + (bx - ax) * k / n, az + (bz - az) * k / n
 
 
-cars = [p for q in traffic["roads"] for p in along(list(q["loop"]) + [q["loop"][0]])]
+cars = [p for q in traffic["roads"] if not q.get("y") for p in along(list(q["loop"]) + [q["loop"][0]])]  # TOWN-040: 高架の上の都市高速の車はのぞく
 pillars = [tuple(p[:2]) for q in traffic["rails"] for p in (q.get("pillars") or [])]
 low, stations = [], []
 for q in traffic["rails"]:

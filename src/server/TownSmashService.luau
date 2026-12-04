@@ -75,21 +75,29 @@ local function W(x: number, y: number, z: number): Vector3
 	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
 end
 
-local function makeLine(pts, closed: boolean)
+-- ys（無くてよい）= 点ごとの高さ（TOWN-040: 都市高速が大牟田線ふうの高架をまたぐ所で高くなる）
+local function makeLine(pts, closed: boolean, ys: { number }?)
 	local xs, zs, cum = {}, {}, { 0 }
 	for i, p in ipairs(pts) do
 		local v = W(p[1], 0, p[2])
 		xs[i], zs[i] = v.X, v.Z
 	end
+	local hs = nil
+	if ys and #ys == #pts then
+		hs = table.clone(ys)
+	end
 	if closed then
 		table.insert(xs, xs[1])
 		table.insert(zs, zs[1])
+		if hs then
+			table.insert(hs, hs[1])
+		end
 	end
 	for i = 2, #xs do
 		local dx, dz = xs[i] - xs[i - 1], zs[i] - zs[i - 1]
 		cum[i] = cum[i - 1] + math.sqrt(dx * dx + dz * dz)
 	end
-	return { xs = xs, zs = zs, cum = cum, length = cum[#cum], closed = closed }
+	return { xs = xs, zs = zs, ys = hs, cum = cum, length = cum[#cum], closed = closed }
 end
 
 local function pointAt(line, s: number): (number, number)
@@ -111,6 +119,32 @@ local function pointAt(line, s: number): (number, number)
 	local seg = cum[hi] - cum[lo]
 	local t = seg > 0 and (s - cum[lo]) / seg or 0
 	return line.xs[lo] + (line.xs[hi] - line.xs[lo]) * t, line.zs[lo] + (line.zs[hi] - line.zs[lo]) * t
+end
+
+-- 線の上の距離 s の高さ（line.ys がある線だけ。無ければ nil）
+local function heightAt(line, s: number): number?
+	local ys = line.ys
+	if not ys then
+		return nil
+	end
+	local cum = line.cum
+	if line.closed then
+		s %= line.length
+	else
+		s = math.clamp(s, 0, line.length)
+	end
+	local lo, hi = 1, #cum
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if cum[mid] <= s then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local seg = cum[hi] - cum[lo]
+	local t = seg > 0 and (s - cum[lo]) / seg or 0
+	return ys[lo] + (ys[hi] - ys[lo]) * t
 end
 
 -- 点（X, Z）から折れ線までの水平の距離
@@ -177,8 +211,14 @@ local function roadVehicleCF(road, k: number, now: number): CFrame
 	local half = len * 0.4
 	local fx, fz = pointAt(road.line, s + half)
 	local bx, bz = pointAt(road.line, s - half)
-	local mid = Vector3.new((fx + bx) / 2, (origin :: Vector3).Y + 0.1, (fz + bz) / 2)
+	local mid = Vector3.new((fx + bx) / 2, (origin :: Vector3).Y + (road.y or 0.1), (fz + bz) / 2)
 	local dir = Vector3.new(fx - bx, 0, fz - bz)
+	-- TOWN-040: 点ごとの高さがある道（都市高速）は、クライアントの placeBetween と同じに上下とかたむきを決める
+	local fy, by = heightAt(road.line, s + half), heightAt(road.line, s - half)
+	if fy and by then
+		mid = Vector3.new(mid.X, (origin :: Vector3).Y + (fy + by) / 2, mid.Z)
+		dir = Vector3.new(dir.X, fy - by, dir.Z)
+	end
 	if dir.Magnitude < 1e-4 then
 		return CFrame.new(mid)
 	end
@@ -210,7 +250,8 @@ local function updateRoadDelays(dt: number)
 				for _, pos in ipairs(roots) do
 					local rel = cf:PointToObjectSpace(pos)
 					local fwd = -rel.Z
-					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and math.abs(rel.Y) < 6 then
+					-- 都市高速（high）は橋げたの上の人だけで止まる（下の大通りの人では止まらない・クライアントと同じ・TOWN-040）
+					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and math.abs(rel.Y) < (if road.high then 3.5 else 6) then
 						blocked = true
 						break
 					end
@@ -314,7 +355,9 @@ local function loadTraffic()
 	local mode = Workspace:GetAttribute("TrafficMode")
 	for i, road in ipairs(Layout.roads) do
 		if road.when == "always" or road.when == mode then
-			table.insert(roads, { index = i, line = makeLine(road.loop, true), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0 })
+			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上 0.1）
+			local y = if typeof(road.y) == "number" then road.y else 0.1
+			table.insert(roads, { index = i, line = makeLine(road.loop, true, road.ys), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0, y = y, high = y > 1 })
 		end
 	end
 	for _, rail in ipairs(Layout.rails) do

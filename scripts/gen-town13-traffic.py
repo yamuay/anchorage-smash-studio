@@ -112,6 +112,9 @@ ROADS = [
     {"id": "dazaifu", "lane": 2.0, "speed": 6.0, "vehicles": ["car", "car", "bus"],
      "pts": [[ROAD_RECTS["south"][0] + 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2], [ROAD_RECTS["south"][1] - 4.0, (ROAD_RECTS["south"][2] + ROAD_RECTS["south"][3]) / 2]]},
 ]
+HIGHWAY_FILE = ROOT / "src/shared/Town13HighwayLayout.json"  # TOWN-040
+HIGHWAY_SPEED = 10.0  # 都市高速の車は、大通り（8）より少し速い
+HIGHWAY_VEHICLES = ["car", "car", "bus", "car", "car", "car", "bus", "car"]
 CAR = base.CAR  # 長さ・はば（今の街と同じ大きさ。サーバーの TownSmashService も同じ数で当たりと止まるを決める）
 
 # 電車。center = 高架のまん中の線。tracks = まん中から線路までのずれ。stations = 駅（start / end のはし）
@@ -360,6 +363,14 @@ def build():
         item = {"id": r["id"], "when": "always", "speed": r["speed"], "vehicles": r["vehicles"],
                 "loop": [list(p) for p in loop], "length": round(length(loop + [loop[0]]), 3)}
         roads.append(item)
+    # TOWN-040: 都市高速（環状線ふう）の車。形は scripts/gen-town13-highway.py の Town13HighwayLayout.json（読むだけ）。
+    # y = 車の下の高さ（橋げたの道の面の上）。今の 5 本のうしろに足すので、今の道の番号（TrafficDelay_1〜5・road_1_1 など）は変わらない
+    if HIGHWAY_FILE.exists():
+        hw = json.loads(HIGHWAY_FILE.read_text(encoding="utf-8"))
+        for ln in hw["lanes"]:
+            roads.append({"id": ln["id"], "when": "always", "speed": HIGHWAY_SPEED, "vehicles": HIGHWAY_VEHICLES,
+                          "loop": [list(p) for p in ln["pts"]], "length": ln["length"], "y": round(hw["deckTop"] + 0.1, 3),
+                          "ys": ln["ys"]})  # 点ごとの高さ（大牟田線ふうの高架をまたぐ所で高くなる）
     rails = []
     for r in RAILS:
         center = fillet(r["center"], r["r"])
@@ -468,6 +479,11 @@ def check(data):
         loop = [tuple(p) for p in road["loop"]]
         total = road["length"]
         half = max(CAR[v][1] for v in road["vehicles"]) / 2
+        gap = total / len(road["vehicles"]) - max(CAR[v][0] for v in road["vehicles"])
+        if gap < STOP_AHEAD + 2.0:
+            errors.append("道 %s: 車の間がせまい（%.1f studs）" % (road["id"], gap))
+        if road.get("y"):
+            continue  # TOWN-040: 高架の上の道（都市高速）は、gen-town13-highway.py --check が橋げたの上を走るかを見る
         bad_drive, bad_obs = [], []
         s = 0.0
         while s < total:
@@ -496,12 +512,17 @@ def check(data):
             errors.append("道 %s: 道の外を走る所がある %s" % (road["id"], sorted(set(bad_drive))[:6]))
         if bad_obs:
             errors.append("道 %s: ぶつかる物がある %s" % (road["id"], sorted(set(bad_obs))[:6]))
-        # 同じ道の車の間（1 周を等間かくに並べる・止まるときは道ぜんぶが止まるので、間は変わらない）
-        gap = total / len(road["vehicles"]) - max(CAR[v][0] for v in road["vehicles"])
-        if gap < STOP_AHEAD + 2.0:
-            errors.append("道 %s: 車の間がせまい（%.1f studs）" % (road["id"], gap))
+        # 同じ道の車の間（1 周を等間かくに並べる・止まるときは道ぜんぶが止まるので、間は変わらない）は上で見た
     for i, a in enumerate(data["roads"]):
         for b in data["roads"][i + 1:]:
+            if a.get("y") != b.get("y"):
+                continue  # 高さのちがう道（地面と都市高速）は、上から見てかさなってよい
+            if a.get("y") and b.get("y"):
+                # 都市高速の内回りと外回り: まん中の分かれ目をはさむ（バスのはば 1.7 ＋ すき間 0.5 より広いか）
+                worst = min(math.dist(p, q) for p in a["loop"][::4] for q in b["loop"][::4])
+                if worst < CAR["bus"][1] + 0.5:
+                    errors.append("道 %s と %s が近すぎる（%.2f）" % (a["id"], b["id"], worst))
+                continue
             near = None
             for p in a["loop"]:
                 for q in b["loop"]:
