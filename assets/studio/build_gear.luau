@@ -58,7 +58,7 @@ local SIZES = {
 	Gear_TrunksWaist = Vector3.new(2.3968, 0.94, 1.3268),
 	Gear_TrunksLeg_R = Vector3.new(1.656, 0.96, 1.656),
 	Gear_TrunksLeg_L = Vector3.new(1.656, 0.96, 1.656),
-	Gear_Mongkol = Vector3.new(1.49, 0.22, 2.03),
+	Gear_Mongkol2 = Vector3.new(1.52, 0.6343, 2.399), -- MONGKOL-FIT-001: 額に巻く・前が低く後ろが高い輪と長い尾に作り直した（前の Gear_Mongkol の代わり）
 	Gear_PraJiad_R = Vector3.new(1.3889, 0.5967, 1.29),
 	Gear_PraJiad_L = Vector3.new(1.3889, 0.5967, 1.29),
 }

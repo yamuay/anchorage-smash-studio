@@ -300,7 +300,12 @@ Config.GEAR_REAL = {
 		Gear_TrunksWaist = { center = Vector3.new(0, 0.15, 0) },
 		Gear_TrunksLeg_R = { center = Vector3.new(0, 0.18, 0) },
 		Gear_TrunksLeg_L = { center = Vector3.new(0, 0.18, 0) },
-		Gear_Mongkol = { center = Vector3.new(0, -0.025, 0.27) },
+		-- MONGKOL-FIT-001（オーナー 2026-12-04「モンコンを着けるとプレイヤーの頭の後ろにズレている」）: Studio で調べると、
+		--   取りこんだモンコンのメッシュは しっぽが -Z（前）にあり、上の「向き」の見こみと前後が逆だった（輪のまん中が 0.7 ほど後ろへずれ、しっぽが顔の前に出ていた）。
+		--   そこでモンコンだけ turn = true（上下の軸で 180 度回して付ける）にし、center はメッシュの中の向き（しっぽ = -Z）で書く
+		--   Gear_Mongkol2 = 作り直した形（前が低く後ろが高い輪・前の布の巻き・後ろへ長い尾）。Gear_Mongkol = 前の形（place に新しい見本が入るまでの代わり）
+		Gear_Mongkol2 = { center = Vector3.new(0, 0.0527, -0.4267), turn = true },
+		Gear_Mongkol = { center = Vector3.new(0, -0.025, -0.27), turn = true },
 		Gear_PraJiad_R = { center = Vector3.new(0.0495, -0.1983, 0) },
 		Gear_PraJiad_L = { center = Vector3.new(-0.0495, -0.1983, 0) },
 	},
@@ -991,9 +996,14 @@ Config.SMASH = {
 			THICK = 0.16, -- ひもの太さ（studs）
 			PAD = 0.04, -- 頭のはしから外へ出す分
 			LIFT = 0.3, -- 頭の中心から、頭の高さのこの割合だけ上（おでこの高さ）
-			TAIL = 0.45, -- 後ろにたれるひもの長さ
+			TAIL = 0.45, -- （使っていない。MONGKOL-FIT-001 で尾は TAIL_BACK の後ろへのびる形にした）
 			HAIR_ATTACHMENTS = { "HairAttachment", "HatAttachment" }, -- この Attachment で付く髪・ぼうしの外がわに輪を出す
 			HAIR_MAX = 0.35, -- 髪・ぼうしに合わせて、頭より外へ広げるいちばん大きい分（studs）
+			-- MONGKOL-FIT-001（オーナー 2026-12-04「額に巻くように」）: 前（額）だけは髪で広げず、頭の前の面からこれだけ前に輪のひものまん中を置く
+			--   （大きな髪で前に 0.36 も浮いていた）。横と後ろは今までどおり髪の外がわに出す
+			FRONT_PAD = 0.07,
+			TILT = 12, -- 輪のかたむき（度）。前（額）が低く、後ろが高い（本物は額から後頭部の上へななめにかかる）。部品の輪のとき使う（メッシュは形に入っている）
+			TAIL_BACK = 0.95, -- 部品の輪のときの、後ろへのびる尾の長さ（メッシュがないとき）
 		},
 		ARM = {
 			COLOR = { 200, 40, 44 }, -- うでの輪の色（赤）。GEAR-REAL-001（オーナー 2026-12-02「バリエーションも増やして」）からはロッカーでえらぶ（LoadoutTypes praJiad）。これはデータがまだ無いときの色

@@ -152,7 +152,9 @@ local function headFit(char, head, y)
 	end
 	local m = H.HAIR_MAX
 	x1, x2 = math.max(x1, -hx - m), math.min(x2, hx + m)
-	z1, z2 = math.max(z1, -hz - m), math.min(z2, hz + m)
+	z2 = math.min(z2, hz + m)
+	-- MONGKOL-FIT-001: 前（-Z・額）は髪で広げない。輪のひものまん中を、頭の前の面から FRONT_PAD だけ前に置く（PAD は buildHead で足すので引いておく）
+	z1 = -hz - (H.FRONT_PAD or 0.07) + H.PAD
 	return (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2, (z2 - z1) / 2
 end
 
@@ -198,23 +200,38 @@ local function buildHead(folder, char, colorIndex, pattern)
 	local y = head.Size.Y * H.LIFT
 	local cx, cz, rx, rz = headFit(char, head, y)
 	rx, rz = rx + H.PAD, rz + H.PAD
-	local center = head.CFrame * CFrame.new(cx, y, cz)
+	-- MONGKOL-FIT-001: 部品の輪のときも、前（額）が低く後ろが高いようにかたむける（Roblox は -Z が前。X の軸で -TILT 回すと後ろが上がる）
+	local center = head.CFrame * CFrame.new(cx, y, cz) * CFrame.Angles(math.rad(-(H.TILT or 0)), 0, 0)
 	local colors, main = headColors(colorIndex)
 	model:SetAttribute("ColorIndex", colorIndex)
 	model:SetAttribute("Pattern", pattern)
 	local N = Config.GEAR_REAL and Config.GEAR_REAL.NOMINAL
 	local R = N and N.mongkolRadius or 0.66
-	local mesh = GearLook.put(model, head, "Gear_Mongkol", "mongkol", pattern or "white", main, CFrame.new(cx, y, cz),
-		Vector3.new(rx / R, (rx + rz) / 2 / R, rz / R))
+	local scale = Vector3.new(rx / R, (rx + rz) / 2 / R, rz / R)
+	-- MONGKOL-FIT-001: 新しい形（Gear_Mongkol2）があればそれ、無ければ前の形（向きと中心は直した）
+	local mesh = GearLook.put(model, head, "Gear_Mongkol2", "mongkol", pattern or "white", main, CFrame.new(cx, y, cz), scale)
+		or GearLook.put(model, head, "Gear_Mongkol", "mongkol", pattern or "white", main, CFrame.new(cx, y, cz), scale)
 	if not mesh then
 		MongkolService.buildRing(model, center, rx, H.THICK, H.SEGMENTS, head, rz, colors)
-		-- 後ろ（頭の +Z）にたれる短いひも 2 本（白と、えらんだ色を 1 本ずつ）
-		for i, dx in ipairs({ -0.08, 0.08 }) do
-			local tail = newPart("Tail", Vector3.new(H.THICK * 0.8, H.TAIL, H.THICK * 0.8), i == 1 and colors[1] or main)
-			tail.CFrame = center * CFrame.new(dx, -H.TAIL / 2, rz + H.THICK * 0.3) * CFrame.Angles(math.rad(-12), 0, 0)
-			weld(head, tail)
-			tail.Parent = model
+		-- MONGKOL-FIT-001: 後ろ（頭の +Z）へ長くのびて少し上へそる尾 1 本（本物のモンコンの尾）。根元が太く、先が細い。先は白い布
+		local L = H.TAIL_BACK or 0.95
+		local pieces = 3
+		for i = 1, pieces do
+			local t0, t1 = (i - 1) / pieces, i / pieces
+			local function at(t)
+				return Vector3.new(0, 0.2 * t * t, rz - 0.02 + L * t)
+			end
+			local a, b = at(t0), at(t1)
+			local w = H.THICK * (1.2 - 0.6 * t1)
+			local piece = newPart("Tail", Vector3.new(w, w, (b - a).Magnitude + 0.04), i % 2 == 1 and main or colors[1])
+			piece.CFrame = center * CFrame.lookAt((a + b) / 2, b)
+			weld(head, piece)
+			piece.Parent = model
 		end
+		local tip = newPart("TailTip", Vector3.new(H.THICK * 0.7, H.THICK * 0.7, 0.12), colors[1])
+		tip.CFrame = center * CFrame.new(0, 0.2, rz - 0.02 + L)
+		weld(head, tip)
+		tip.Parent = model
 	end
 	model.Parent = folder
 end

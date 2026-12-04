@@ -123,28 +123,28 @@
         1.656
       ]
     },
-    "Gear_Mongkol": {
-      "tris": 1192,
+    "Gear_Mongkol2": {
+      "tris": 1256,
       "islands_outward": 2,
       "min": [
-        -0.745,
-        -1.285,
-        -0.135
+        -0.76,
+        -1.6262,
+        -0.2644
       ],
       "max": [
-        0.745,
-        0.745,
-        0.085
+        0.76,
+        0.7727,
+        0.3699
       ],
       "roblox_center": [
         0.0,
-        -0.025,
-        0.27
+        0.0527,
+        0.4267
       ],
       "roblox_size": [
-        1.49,
-        0.22,
-        2.03
+        1.52,
+        0.6343,
+        2.399
       ]
     },
     "Gear_PraJiad_R": {
@@ -196,7 +196,7 @@
       ]
     }
   },
-  "tris_total_one_player": 6684,
+  "tris_total_one_player": 6748,
   "images": {
     "glove": {
       "normal": "glove_normal.png",
@@ -242,7 +242,7 @@
   },
   "alpha_mode": "Overlay（透明 = MeshPart.Color）",
   "sha256": {
-    "gear_kit.fbx": "a39c382c10dbeffb46a9581f6774675f9d658e17bff8b24e73d0e465715188bf",
+    "gear_kit.fbx": "40b63b68bd8aeeb7c4c369569b1f91f2aa71c45599052edf6323dbe5b0dc3ba1",
     "glove_normal.png": "5912b49d020115c666f6837f613eb494a3ffe8c51744e2b73c19f2e18b1830fa",
     "trunks_normal.png": "a1993e3554df384fd4465ad97c15ff6932d337adec70ae5fea522758b9544c0e",
     "mongkol_normal.png": "579756e92dbcabc816e19b68912e30e8b0c80b2abe44f4d50618d034e8651bed",
