@@ -155,6 +155,13 @@ def slit(theta):
 
 # ---- モンコン（頭の輪）。原点 = 輪の中心。半径 0.66・ひもの太さ 0.085（実行時に頭に合わせてのばす）
 MONGKOL = {"R": 0.66, "r": 0.085, "along": 64, "around": 8, "tail_len": 0.62, "tail_seg": 10}
+# MONGKOL-FIT-001（オーナー 2026-12-04「モンコンを着けるとプレイヤーの頭の後ろにズレているので額に巻くように修正して。
+#   モンコンも実物のような形にして前後ろが分かるようにして」）: 形だけ作り直す（画像は R・r・UV が同じなので作り直さない＝上げ直し不要）。
+#   - 輪は前（額）が低く、後ろが高いように tilt だけかたむける（本物は額から後頭部の上へななめにかかる）
+#   - ひもを太く（rope_r）。前の まん中（額）は布を巻いて少し太い（front_bulge）＝前の目じるし
+#   - しっぽは後ろへ長く（tail_len2）、根元が太く先が細い。少し上へそりながら後ろへのびる（本物のモンコンの尾）。先は白い布（画像の V > 0.93）
+MONGKOL.update({"tilt": math.radians(12), "rope_r": 0.1, "front_bulge": 0.3, "front_width": 0.34,
+                "tail_len2": 0.98, "tail_rise": 0.2, "tail_r0": 1.25, "tail_r1": 0.42, "tail_seg2": 14})
 RING_V = (0.0, 0.74)
 TAIL_V = (0.78, 1.0)
 
@@ -404,43 +411,50 @@ def tube_along(buf, path, radius, around, u_range, v_range, closed=False):
 
 
 def build_mongkol():
+    """MONGKOL-FIT-001: 額に巻く輪（前が低く後ろが高い）＋ 前の布の巻き ＋ 後ろへ長くのびる尾。
+    原点 = 輪の中心。+Y = 前（Roblox の -Z）。UV のわり当て（RING_V・TAIL_V）は前と同じなので、画像はそのまま使える"""
     M = MONGKOL
     buf = MeshBuf()
     N = M["along"]
-    path = []
-    for k in range(N):
-        a = k / N * TAU
-        p = np.array([M["R"] * math.cos(a), M["R"] * math.sin(a), 0.0])
-        t = np.array([-math.sin(a), math.cos(a), 0.0])
-        path.append((p, t))
-    # 輪: u と v を入れかえて（画像の横 = 輪にそって、たて = ひものまわり）
-    nb = len(buf.v)
+    c, s = math.cos(M["tilt"]), math.sin(M["tilt"])
+
+    def tilt(v):
+        # X の軸のまわりに回す: 後ろ（y < 0）が上がる
+        return np.array([v[0], c * v[1] + s * v[2], -s * v[1] + c * v[2]])
+
+    normal = tilt(np.array([0, 0, 1.0]))
     around = M["around"]
     pts = []
-    for (p, t) in path:
-        a = np.cross(t, np.array([0, 0, 1.0]))
-        a /= np.linalg.norm(a)
-        b = np.array([0, 0, 1.0])
-        pts.append((p, a, b))
+    for k in range(N):
+        a = k / N * TAU
+        p = tilt(np.array([M["R"] * math.cos(a), M["R"] * math.sin(a), 0.0]))
+        radial = tilt(np.array([math.cos(a), math.sin(a), 0.0]))
+        # 前（a = 90 度 = +Y）からの角度。前のまん中だけ、布を巻いて太い
+        d = math.atan2(math.sin(a - math.pi / 2), math.cos(a - math.pi / 2))
+        r = M["rope_r"] * (1 + M["front_bulge"] * math.exp(-(d / M["front_width"]) ** 2))
+        pts.append((p, radial, normal, r))
 
     def rpos(i, j):
-        p, a, b = pts[j % N]
+        p, a, b, r = pts[j % N]
         ang = (i % around) / around * TAU
-        return tuple(p + (a * math.cos(ang) + b * math.sin(ang)) * M["r"])
+        return tuple(p + (a * math.cos(ang) + b * math.sin(ang)) * r)
 
     buf.grid(lambda i, j: rpos(j, i), lambda i, j: (i / N, RING_V[0] + (RING_V[1] - RING_V[0]) * j / around), N, around)
-    # しっぽ: 後ろ（Roblox の +Z = Blender の -Y）から、うしろへ少し下がりながら細くなる
-    S = M["tail_seg"]
+    # 尾: 輪の後ろ（Roblox の +Z = Blender の -Y）の少し内から、後ろへのびて少し上へそる。根元は太く、先は細い
+    S = M["tail_seg2"]
+    L, rise = M["tail_len2"], M["tail_rise"]
+    root = tilt(np.array([0.0, -M["R"] + 0.03, 0.0]))
     tpath = []
     for k in range(S + 1):
-        s = k / S
-        p = np.array([0.0, -M["R"] + 0.02 - s * M["tail_len"], -0.10 * s * s - 0.01])
-        t = np.array([0.0, -1.0, -0.2 * s])
-        tpath.append((p, t))
-    tube_along(buf, tpath, lambda j: M["r"] * (1.05 - 0.75 * (j / S) ** 1.4), 8, (0.0, 1.0), TAU_V(TAIL_V))
-    # しっぽの先のふた
+        t = k / S
+        p = root + np.array([0.0, -L * t, rise * t * t])
+        tang = np.array([0.0, -L, 2 * rise * t])
+        tpath.append((p, tang))
+    tube_along(buf, tpath, lambda j: M["rope_r"] * (M["tail_r0"] - (M["tail_r0"] - M["tail_r1"]) * (j / S) ** 1.2), 8,
+               (0.0, 1.0), TAU_V(TAIL_V))
+    # 尾の先のふた
     last = list(range(len(buf.v) - 9, len(buf.v)))
-    tip = tpath[-1][0] + np.array([0, -0.025, -0.005])
+    tip = tpath[-1][0] + np.array([0, -0.03, 0.006])
     buf.fan(tuple(tip), last, (1.0, TAIL_V[1]), [(1.0, TAIL_V[0] + (TAIL_V[1] - TAIL_V[0]) * i / 8) for i in range(9)])
     return buf
 
@@ -496,7 +510,7 @@ def build_prajiad():
 
 
 MESH_NAMES = ["Gear_Glove_R", "Gear_Glove_L", "Gear_TrunksWaist", "Gear_TrunksLeg_R", "Gear_TrunksLeg_L",
-              "Gear_Mongkol", "Gear_PraJiad_R", "Gear_PraJiad_L"]
+              "Gear_Mongkol2", "Gear_PraJiad_R", "Gear_PraJiad_L"]
 
 
 def build_all():
@@ -509,7 +523,7 @@ def build_all():
         "Gear_TrunksWaist": to_object("Gear_TrunksWaist", build_waist()),
         "Gear_TrunksLeg_R": to_object("Gear_TrunksLeg_R", leg),
         "Gear_TrunksLeg_L": to_object("Gear_TrunksLeg_L", leg, mirror_x=True),
-        "Gear_Mongkol": to_object("Gear_Mongkol", build_mongkol()),
+        "Gear_Mongkol2": to_object("Gear_Mongkol2", build_mongkol()),  # MONGKOL-FIT-001: 新しい形は名前を変えた（前の見本と取りちがえない）
         "Gear_PraJiad_R": to_object("Gear_PraJiad_R", pj),
         "Gear_PraJiad_L": to_object("Gear_PraJiad_L", pj, mirror_x=True),
     }
@@ -1061,7 +1075,7 @@ def preview(objs, tex):
         place(objs["Gear_TrunksLeg_L"], (x - 0.31, 0, 1.55 - 0.50), math.radians(200), col, "trunks", pat, (0.62, 0.62, 0.62))
     mg = [("white", (200, 40, 44)), ("gold", (30, 90, 200)), ("black", (240, 190, 30))]
     for k, (pat, col) in enumerate(mg):
-        place(objs["Gear_Mongkol"], (-5.6 + k * 2.2, 0, -1.2), math.radians(160), col, "mongkol", pat, (1.3, 1.3, 1.3))
+        place(objs["Gear_Mongkol2"], (-5.6 + k * 2.2, 0, -1.2), math.radians(160), col, "mongkol", pat, (1.3, 1.3, 1.3))
     pj = [("plain", (200, 40, 44)), ("stripes", (30, 90, 200)), ("checker", (200, 40, 44)), ("gold", (40, 40, 48))]
     for k, (pat, col) in enumerate(pj):
         place(objs["Gear_PraJiad_R"], (1.2 + k * 1.6, 0, -1.2), math.radians(200), col, "prajiad", pat, (1.2, 1.2, 1.2))

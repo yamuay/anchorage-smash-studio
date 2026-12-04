@@ -109,15 +109,24 @@ local function applyNightMeshes(phase, root)
 	if not visual then
 		return 0
 	end
-	local color = (Config.WORLD_CLOCK.PHASES[phase] or {}).NIGHT_WINDOWS
+	local P = Config.WORLD_CLOCK.PHASES[phase] or {}
+	local color = P.NIGHT_WINDOWS
+	local share = P.NIGHT_SHARE
 	local n = 0
 	for _, d in ipairs(visual:GetDescendants()) do
 		if d:IsA("BasePart") and string.find(d.Name, "^Night_") then
+			-- FIX-NATURAL-001: 間のビル（Night_Brk_f<番号>）は、NIGHT_SHARE の割合だけ灯りをつける（全部のビルが同時に光らないように）。
+			-- 消すビルは属性 NightOff = true（TownSmashService が、こわれた建物をもどすときにも消したままにする）
+			local num = string.match(d.Name, "^Night_Brk_f(%d+)")
+			local off = color ~= nil and share ~= nil and num ~= nil and ((tonumber(num) :: number) * 37 % 100) / 100 >= share
+			d:SetAttribute("NightOff", if off then true else nil)
 			if d:GetAttribute("Smashed") == true then
 				continue -- TOWN-015: 吹っ飛んで消えている建物の窓は光らせない（もどるとき TownSmashService が今の見え方に合わせる）
 			end
 			d.CastShadow = false
-			if color then
+			if off then
+				d.Transparency = 1
+			elseif color then
 				d.Material = Enum.Material.Neon
 				-- TOWN-009 中洲: 屋台のちょうちん・川面の灯りは、部品の属性 NightColor の色（assets/studio/build_town_props.luau が付ける）
 				local own = d:GetAttribute("NightColor")

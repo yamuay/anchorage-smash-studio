@@ -419,6 +419,9 @@ local function showBuilding(b, on: boolean)
 					p.Color = if typeof(own) == "Color3" then own else ref.Color
 					p.Transparency = ref.Transparency
 				end
+				if p:GetAttribute("NightOff") == true then
+					p.Transparency = 1 -- FIX-NATURAL-001: 今の時間帯に灯りをつけないビル（WorldClockService の NIGHT_SHARE）
+				end
 			else
 				p:SetAttribute("Smashed", true)
 				p.Transparency = 1
