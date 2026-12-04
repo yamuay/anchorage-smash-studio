@@ -186,6 +186,9 @@ local function buildBaseboards(ctx, folder)
 	end
 end
 
+-- すね当ての色（白・黒だと平らな板に見えるので、こい色だけ）
+local SHIN_COLORS = { { 200, 48, 44 }, { 40, 84, 190 }, { 226, 170, 60 } }
+
 -- 西壁の棚（wall_rack）にグローブ（玉 2 つで 1 組）とキックミット（四角）を並べる。棚の段の高さはモデルの値（studs）
 local function buildRackGear(ctx, folder)
 	local R = D.rack
@@ -215,14 +218,18 @@ local function buildRackGear(ctx, folder)
 				-- GYM-REAL-001: キックミット 2 枚を重ねる・すね当て 2 つを重ねる・パンチングミット 2 つをならべる（無ければ今までの箱）
 				local placed
 				if kind == "mitt" then
-					placed = placeKit(folder, "ThaiPad", CFrame.new(at), 1, { Pad = c })
+					-- 裏のベルトが見本の底より 0.08 studs 下に出ているので、その分だけ上げる（棚板にめりこんで黒い線に見えないように）
+					local lift = Vector3.new(0, 0.08, 0)
+					placed = placeKit(folder, "ThaiPad", CFrame.new(at + lift), 1, { Pad = c })
 					if placed then
-						placeKit(folder, "ThaiPad", CFrame.new(at + Vector3.new(0, 0.087 / MPS, 0)) * CFrame.Angles(0, 0.07, 0), 1, { Pad = c })
+						placeKit(folder, "ThaiPad", CFrame.new(at + lift + Vector3.new(0, 0.087 / MPS, 0)) * CFrame.Angles(0, 0.07, 0), 1, { Pad = c })
 					end
 				elseif kind == "shin" then
-					placed = placeKit(folder, "ShinGuard", CFrame.new(at), 1, { Shell = c })
+					-- 重ねると白い板 2 枚に見えた（PC の確認）。こい色（赤・青・金）で、左右にならべ、外がわへ少しかたむけて丸みを見せる
+					local shell = rgb(SHIN_COLORS[k % #SHIN_COLORS + 1])
+					placed = placeKit(folder, "ShinGuard", CFrame.new(at + Vector3.new(0, 0.12, -0.48)) * CFrame.Angles(0, 0.08, 0.28), 1, { Shell = shell })
 					if placed then
-						placeKit(folder, "ShinGuard", CFrame.new(at + Vector3.new(0, 0.06 / MPS, 0)) * CFrame.Angles(0, -0.12, 0), 1, { Shell = c })
+						placeKit(folder, "ShinGuard", CFrame.new(at + Vector3.new(0, 0.12, 0.48)) * CFrame.Angles(0, -0.08, -0.28), 1, { Shell = shell })
 					end
 				else
 					placed = placeKit(folder, "FocusMitt", CFrame.new(at + Vector3.new(0, 0, -0.5)) * CFrame.Angles(0, 0.3, 0), 1, { Pad = c })
@@ -327,8 +334,8 @@ end
 local function buildWater(ctx, folder)
 	local W = D.water
 	local base = ctx.pos(W.x, 0, W.y)
-	-- GYM-REAL-001: ウォーターサーバー（前 = 北・受付の側）
-	if placeKit(folder, "WaterServer", CFrame.new(base) * CFrame.Angles(0, math.pi, 0), 1) then
+	-- GYM-REAL-001: ウォーターサーバー（前 = 西・部屋の側）。北に向けると、蛇口が窓と受付の箱のあいだにはさまって見えなかった（PC の確認）
+	if placeKit(folder, "WaterServer", CFrame.new(base) * CFrame.Angles(0, -math.pi / 2, 0), 1) then
 		return
 	end
 	deco(folder, "Water_Body", Vector3.new(1.15, 3.4, 1.15), CFrame.new(base + Vector3.new(0, 1.7, 0)), Color3.fromRGB(240, 240, 238), Enum.Material.SmoothPlastic)

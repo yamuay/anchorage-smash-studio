@@ -24,16 +24,16 @@
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MODEL = 0 -- gym_kit.fbx の Model の番号
+local MODEL = 128965167265009 -- gym_kit.fbx の Model の番号
 local IMAGES = {
 	-- 質感ごとに color（AlphaMode Overlay の絵。透明な所 = MeshPart.Color）・normal・rough。画像の名前 = <質感>_<種類>.png
-	leather = { color = 0, normal = 0, rough = 0 },
-	bag = { color = 0, normal = 0, rough = 0 },
-	steel = { color = 0, normal = 0, rough = 0 },
-	webbing = { color = 0, normal = 0, rough = 0 },
-	rope = { color = 0, normal = 0, rough = 0 },
-	wood = { color = 0, normal = 0, rough = 0 },
-	locker = { color = 0, normal = 0, rough = 0 },
+	leather = { color = 72801438995622, normal = 108487793148779, rough = 93882796761941 },
+	bag = { color = 71777273921836, normal = 91291037218498, rough = 135100137946529 },
+	steel = { color = 104551502430615, normal = 98323657060884, rough = 135619897174119 },
+	webbing = { color = 94293664654808, normal = 138439470605618, rough = 77157745234627 },
+	rope = { color = 88498227166387, normal = 133012203658435, rough = 100510175839390 },
+	wood = { color = 107301704741346, normal = 96167871127796, rough = 91200028965636 },
+	locker = { color = 100811652162478, normal = 138657094514249, rough = 93317564451227 },
 }
 
 -- 部品（gym_kit.py が書く。手で直さない）: FBX の名前 = { 組, 部品の名前, 質感, 中心（studs・Roblox の向き・組の原点から）, 大きさ }
