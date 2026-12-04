@@ -257,6 +257,13 @@ local function makeYama(team, index: number)
 		end
 	end
 
+	-- 山笠台の足 4 本（山笠ナビ「きゅうり舁き」: きゅうり = 一番棒のまん中・台の足と足のあいだ）。舁いているので地面から少しうく
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			fixed(Vector3.new(0.12, BAR_Y + 0.06 - 0.25, 0.12), CFrame.new(sx * 0.62, (BAR_Y + 0.06 + 0.25) / 2, sz * 0.62), WOOD_DAI, nil, Enum.Material.Wood)
+		end
+	end
+
 	-- 鼻取り（表と見送りの、左右の一番棒の棒鼻の先。鼻縄を持つ）
 	for _, e in ipairs({ -1, 1 }) do
 		for _, side in ipairs({ -1, 1 }) do
@@ -691,9 +698,13 @@ local function stepSwap(y, sw, du: number)
 	return nil
 end
 
-local function stepSwaps(y, dt: number)
-	y.swapClock += dt
-	if y.swapClock >= y.nextSwap and #y.swaps < (YR.SWAP_MAX or 2) and #y.pool > 0 then
+local function stepSwaps(y, dt: number, canStart: boolean)
+	-- 止まって待つあいだ（canStart = false）は新しい交代を始めない。始まっている交代は最後まで進める
+	-- （とちゅうで止めると、半分すけた人が残る・PR #259 の Studio 確認）
+	if canStart then
+		y.swapClock += dt
+	end
+	if canStart and y.swapClock >= y.nextSwap and #y.swaps < (YR.SWAP_MAX or 2) and #y.pool > 0 then
 		y.nextSwap = y.swapClock + (YR.SWAP_EVERY or 0.9) * (0.7 + math.random() * 0.6)
 		y.swapCount += 1
 		if y.swapCount % (YR.OSHI_EVERY or 4) == 0 then
@@ -783,9 +794,9 @@ local function update(now: number)
 			table.insert(allParts, e[1])
 			table.insert(allCFrames, base * e[2])
 		end
-		-- 交代（走っているときだけ進める。止まって待つあいだは、そのままの形で止まる）
-		if moving and y.swaps then
-			stepSwaps(y, stepDt)
+		-- 交代（走っているときだけ新しく始める。止まっても、始まった交代は最後まで進める）
+		if y.swaps then
+			stepSwaps(y, stepDt, moving)
 		end
 		for _, fig in ipairs(y.figs) do
 			pushFigure(fig, base, dist, now, moving)

@@ -109,7 +109,7 @@ end
 -- 舁き棒 6 本（YAMAKASA-SWAP・オーナー 2026-12-04「飾り山に6本の棒がないので、表と見送りが分かるように棒を見えるようにして」）。
 -- 山笠ナビ「舁き棒」: 6 本を水平・等間かくに付け、並びは外から一番棒・二番棒・三番棒（一番・二番・三番・三番・二番・一番）。
 -- 一番棒は二番棒より、二番棒は三番棒より 1 cm 高い。棒の両はし（棒鼻）に真ちゅうの鼻環。舁き山の棒は 約 5.5 m・上川端の走る飾り山は 約 7.2 m。
--- メッシュは正面（表）が西（turn 90）なので、棒は街の x 方向（西 = 表・東 = 見送り）にのびる。見た目だけ（当たりは今の箱のまま）。
+-- メッシュは turn 90 なので、棒は街の x 方向（西と東）にのびる。飾り山は表 = 西、置物の舁き山は人形が東を向くので表 = 東。見た目だけ（当たりは今の箱のまま）。
 -- xs = 外から一番棒・二番棒・三番棒の横の位置（z のずれ）・y = 三番棒の高さ・len = 棒の長さ・dia = 太さ
 local BAR_WOOD = rgb(176, 122, 70) -- 杉の棒（人のはだの色とまざらない、こい木の色）
 local BRASS = rgb(214, 170, 70)
@@ -183,7 +183,15 @@ local function kakiyama(K, parent, cx, cz, meshed)
 			placeTown13(K, parent, paint, "Kakiyama_Paint", cx, cz, 90, 1.15, RED)
 		end
 		-- 舁き棒 6 本を、走る舁き山（TownYamakasa）と同じ長さ 4.8（本物 約 5.5 m）× 1.15 に。メッシュの短い棒の上にかぶせて、表と見送りへ出す
+		-- 置物の舁き山は、メッシュの人形が東を向くので表 = 東・見送り = 西（PR #259 の Studio 確認）。棒は前後同じ形
 		yamaBars(K, parent, "Kakiyama", cx, cz, { 1.15, 0.75, 0.345 }, 1.38, 4.8 * 1.15, 0.17, 0.014)
+		-- 据えてあるので、山笠台の足 4 本を地面まで（棒が宙にういて見えないように）
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				local x, z = cx + sx * 0.62 * 1.15, cz + sz * 0.62 * 1.15
+				K.box(parent, "Kakiyama_Leg", x - 0.08, x + 0.08, 0, 1.45, z - 0.08, z + 0.08, BAR_WOOD, { collide = false, keep = true, mat = Enum.Material.Wood })
+			end
+		end
 		return
 	end
 	carryBase(K, parent, "Kakiyama", cx, cz, 1.6, 7.5, 6)
