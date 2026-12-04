@@ -16,6 +16,18 @@
 -- TOWN-028: 1/13 の新しい街（Town13Layout.ENABLED = true）で、ReplicatedStorage.Assets.Town13 に舁き山のメッシュ（t13h_kakiyama と、
 -- 山ごとの色の t13h_kakiyama_Paint。assets/blender/town13_yamakasa_kit.py）があれば、舁き棒・山台・山（人形）の部品の代わりにメッシュを使う。
 -- 人（舁き手・台上がり・鼻取り・後押し・先走り・水係）・清道旗・かけ声・動き・止まる判定は変えない。無いときと false のときは今のまま。
+-- YAMAKASA-SWAP（オーナー 2026-12-04「舁き手が表や見送りから変わる様子も入れて」「表と見送りが分かるように棒を見えるようにして」）:
+--   舁き棒 6 本はメッシュの有無にかかわらずコードの部品で長さ 4.8（本物 約 5.5 m）にし、こい木の色と 12 の鼻環で表と見送りへはっきり出す。
+--   舁き手は本物と同じ 28 の場所（山笠ナビ「舁き手」: 6 本の棒の表と見送りに 2 人ずつ = 24・きゅうり舁き 4）。
+--   走りながら交代する（山笠ナビ「舁き手」「棒に付く」・古ノ一「山廻り」・ameblo の追い山の見物記）:
+--     1) 次の舁き手が山のわきを走ってきて、片手を挙げて「入るよ」と合図する
+--     2) 棒についている舁き手の後ろから肩をたたく（表の三番棒の台下だけは前から入る）
+--     3) たたかれた人はすぐ棒をはなれ、表は前か横へ、見送りは横へぬけて、山のうしろへ下がっていく
+--     4) 次の人が肩を入れる（舁き縄をかけた手を棒へ）。一番棒は入りやすいので交代が多い
+--     5) ときどき入る人がおくれて棒があく → その側の台上がりが鉄砲で棒をたたき「付け！付け！」と呼ぶ
+--   後押しも順々に入れかわる（前の列の 1 人が横へぬけ、うしろの列の人が前へ、新しい人がうしろの列へ）。
+--   交代を待つ人は山のまわりを並走しない（古ノ一「山の周りに無意味に並走」は危ない）→ 入る直前に、外の道すじ（はば 1.33）だけを走る。
+--   子ども向け: ころぶ・ぶつかる・下じきの表現はしない。人と人は当たりなし。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -49,7 +61,8 @@ local ballKit: BasePart? = nil -- TOWN-028（重さ）: 新しい街の軽い玉
 
 local GROUND_Y = 0.06
 local SKIN = Color3.fromRGB(232, 190, 150)
-local WOOD_BAR = Color3.fromRGB(226, 200, 150)
+local WOOD_BAR = Color3.fromRGB(176, 122, 70) -- YAMAKASA-SWAP: 杉の棒を、こい木の色に（前は人のはだの色に近くて棒が見えなかった）
+local ROPE = Color3.fromRGB(200, 170, 110) -- 鼻縄（わら・麻）
 local WOOD_DAI = Color3.fromRGB(140, 96, 60)
 local BRASS = Color3.fromRGB(214, 170, 70)
 local TEPPO = Color3.fromRGB(214, 36, 40)
@@ -138,6 +151,13 @@ local function makeFigure(team, root: CFrame, kind: string, o)
 		-- 手ぬぐい（はちまき）。頭の玉より少し大きい円柱を、頭のまん中の高さに横向きに置く＝頭のまわりの輪に見える
 		add(Vector3.new(0.06, 0.315, 0.315), CFrame.new(0, 1.37, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(o.tenugui), CYL)
 	end
+	if o.arm then
+		-- YAMAKASA-SWAP: 右うで（肩を中心に前へ回す。fig.armA = 0 は下・1.5 は前・2.2 は棒をにぎる・3.0 は上＝合図）
+		fig.armA = o.arm
+		fig.armTo = o.arm
+		add(Vector3.new(0.1, 0.42, 0.1), CFrame.new(0.26, 0.96, 0), happi)
+		fig.parts[#fig.parts][3] = "arm"
+	end
 	if o.teppo then
 		-- 鉄砲（赤い指揮の棒）。右の肩から上へ。ふる（swing = "wave"）
 		fig.teppo = add(Vector3.new(0.07, 0.75, 0.07), CFrame.new(0.27, 1.5, 0), TEPPO)
@@ -158,7 +178,13 @@ end
 -- ---- 山 1 つ ------------------------------------------------------------------------------------------------------
 local BAR_X = { 1.0, 0.65, 0.3 } -- 一番棒・二番棒・三番棒（左右）
 local BAR_Y = 1.2
-local BAR_LEN = 3.6
+local BAR_LEN = 4.8 -- YAMAKASA-SWAP: 本物の舁き棒 約 5.5 m（山笠ナビ「舁き棒」）。人の高さ 1.5 = 約 1.7 m なので 4.8 studs
+local BAR_DIA = 0.15 -- メッシュの棒（0.12）より少し太くして上にかぶせる
+local LANE = 1.33 -- 交代で出入りする人が走る外の道すじ（行列のはば RIG.half 1.55 の中・gen-town13-yamakasa.py が確かめる）
+local Z_HANA, Z_DAI, Z_KYURI = 1.95, 1.0, 0.3 -- 棒鼻・台下・きゅうり（一番棒のまん中・山の足と足のあいだ）の前後の位置
+local KAKI_X = { 1.2, 0.83, 0.47 } -- 一番棒・二番棒・三番棒にとりつく人の横の位置（一番棒は外の肩）
+local OSHI_Z = { 2.68, 3.0 } -- 後押しの列（前の列は見送りの棒鼻に手をかける）
+local ARM_HOLD, ARM_UP, ARM_TAP, ARM_PUSH, ARM_DOWN = 2.2, 3.0, 1.5, 1.45, 0.25
 
 local function makeYama(team, index: number)
 	local y = { fixed = {}, figs = {}, lead = {}, index = index }
@@ -199,16 +225,6 @@ local function makeYama(team, index: number)
 			meshFixed(kakiPaint, rgb(team.skirt))
 		end
 	else
-		-- 舁き棒 6 本と棒鼻の口金（表と見送りの一番棒）
-		for _, side in ipairs({ -1, 1 }) do
-			for i, bx in ipairs(BAR_X) do
-				local up = (i == 1) and 0.012 or 0 -- 一番棒は二番棒より少し高い（本物は 1 cm）
-				fixed(Vector3.new(0.12, 0.12, BAR_LEN), CFrame.new(side * bx, BAR_Y + up, 0), WOOD_BAR, nil, Enum.Material.Wood)
-			end
-			for _, e in ipairs({ -1, 1 }) do
-				fixed(Vector3.new(0.14, 0.14, 0.12), CFrame.new(side * BAR_X[1], BAR_Y + 0.012, e * (BAR_LEN / 2 + 0.04)), BRASS, nil, Enum.Material.Metal)
-			end
-		end
 		-- 山台と、山（水引の幕・段・波・武者人形・のぼり・松）。本物の山の題材はまねない（この街だけの形）
 		fixed(Vector3.new(1.45, 0.28, 1.45), CFrame.new(0, BAR_Y + 0.2, 0), WOOD_DAI, nil, Enum.Material.Wood)
 		fixed(Vector3.new(1.2, 0.32, 0.66), CFrame.new(0, 1.66, 0.05), rgb(team.skirt))
@@ -223,30 +239,77 @@ local function makeYama(team, index: number)
 		fixed(Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.32, 4.3, -0.08), BRASS, BALL, Enum.Material.Metal)
 	end
 
-	-- 鼻取り（表と見送りの、左右の棒鼻）
+	-- YAMAKASA-SWAP: 舁き棒 6 本（メッシュがあってもコードの部品をかぶせる）。左右 3 本ずつ・外から一番棒・二番棒・三番棒。
+	-- 一番棒は二番棒より、二番棒は三番棒より 1 cm 高い（山笠ナビ「舁き棒」）。両はしの棒鼻に真ちゅうの鼻環（12）
+	for _, side in ipairs({ -1, 1 }) do
+		for i, bx in ipairs(BAR_X) do
+			local by = BAR_Y + (3 - i) * 0.012
+			fixed(Vector3.new(BAR_DIA, BAR_DIA, BAR_LEN), CFrame.new(side * bx, by, 0), WOOD_BAR, nil, Enum.Material.Wood)
+			for _, e in ipairs({ -1, 1 }) do
+				fixed(Vector3.new(0.18, 0.18, 0.1), CFrame.new(side * bx, by, e * (BAR_LEN / 2 + 0.03)), BRASS, nil, Enum.Material.Metal)
+			end
+		end
+		-- 鼻縄（左右の一番棒の棒鼻から、鼻取りの手へ）
+		for _, e in ipairs({ -1, 1 }) do
+			local a = Vector3.new(side * BAR_X[1], BAR_Y + 0.024, e * (BAR_LEN / 2 + 0.05))
+			local b = Vector3.new(side * 1.12, 1.0, e * 2.5)
+			fixed(Vector3.new(0.04, 0.04, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), ROPE)
+		end
+	end
+
+	-- 山笠台の足 4 本（山笠ナビ「きゅうり舁き」: きゅうり = 一番棒のまん中・台の足と足のあいだ）。舁いているので地面から少しうく
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			fixed(Vector3.new(0.12, BAR_Y + 0.06 - 0.25, 0.12), CFrame.new(sx * 0.62, (BAR_Y + 0.06 + 0.25) / 2, sz * 0.62), WOOD_DAI, nil, Enum.Material.Wood)
+		end
+	end
+
+	-- 鼻取り（表と見送りの、左右の一番棒の棒鼻の先。鼻縄を持つ）
 	for _, e in ipairs({ -1, 1 }) do
 		for _, side in ipairs({ -1, 1 }) do
-			table.insert(y.figs, makeFigure(team, CFrame.new(side * BAR_X[1], 0, e * 2.12), "run", { legs = 2, phase = math.random() * 6 }))
+			table.insert(y.figs, makeFigure(team, CFrame.new(side * 1.12, 0, e * 2.62), "run", { legs = 2, arm = 1.2, phase = math.random() * 6 }))
 		end
 	end
-	-- 舁き手（外の一番棒は棒の外がわの肩・二番と三番は台の前とうしろ）
+	-- 舁き手 28 の場所（山笠ナビ「舁き手」）: 6 本の棒の表と見送りに 2 人ずつ（棒鼻と台下）= 24 と、一番棒のまん中のきゅうり舁き 4。
+	-- y.slots[k] = { pos, fig, side, bar, omote, at（"hana" / "dai" / "kyuri" / "oshi"）, busy }
+	y.slots = {}
+	local function slot(x: number, z: number, info)
+		info.pos = Vector3.new(x, 0, z)
+		info.fig = makeFigure(team, CFrame.new(x, 0, z), "run", { arm = info.at == "oshi" and ARM_PUSH or ARM_HOLD, lean = info.at == "oshi" and 0.35 or 0, phase = math.random() * 6 })
+		table.insert(y.slots, info) -- 棒の人は y.figs に入れない（update が slot ごとに動かす・交代中は交代の側で動かす）
+	end
 	for _, side in ipairs({ -1, 1 }) do
-		for _, z in ipairs({ -1.45, -0.5, 0.45, 1.4 }) do
-			table.insert(y.figs, makeFigure(team, CFrame.new(side * 1.2, 0, z), "run", { phase = math.random() * 6 }))
+		for bar, kx in ipairs(KAKI_X) do
+			local stagger = (bar - 2) * 0.12 -- となりの棒の人と前後に少しずらす（かさならない）
+			for _, e in ipairs({ -1, 1 }) do
+				slot(side * kx, e * (Z_HANA + stagger), { side = side, bar = bar, omote = e < 0, at = "hana" })
+				slot(side * kx, e * (Z_DAI + math.abs(stagger)), { side = side, bar = bar, omote = e < 0, at = "dai" })
+			end
 		end
-		for _, z in ipairs({ -1.6, -1.12, 1.12, 1.6 }) do
-			table.insert(y.figs, makeFigure(team, CFrame.new(side * 0.82, 0, z), "run", { phase = math.random() * 6 }))
-		end
-		for _, z in ipairs({ -1.36, 1.36 }) do
-			table.insert(y.figs, makeFigure(team, CFrame.new(side * 0.46, 0, z), "run", { phase = math.random() * 6 }))
-		end
-	end
-	-- 後押し（見送りのうしろ・前の人の腰を押す 2 列）
-	for row, z in ipairs({ 2.3, 2.78 }) do
-		for _, x in ipairs({ -0.45, 0, 0.45 }) do
-			table.insert(y.figs, makeFigure(team, CFrame.new(x + (row - 1) * 0.1, 0, z), "run", { lean = 0.35, phase = math.random() * 6 }))
+		for _, e in ipairs({ -1, 1 }) do
+			slot(side * KAKI_X[1], e * Z_KYURI, { side = side, bar = 1, omote = e < 0, at = "kyuri" })
 		end
 	end
+	-- 後押し（見送りのうしろ・2 列 × 3 人。前の列は見送りの棒鼻に、うしろの列は前の人の腰に手をかける）
+	y.oshi = {}
+	for row, z in ipairs(OSHI_Z) do
+		y.oshi[row] = {}
+		for col, x in ipairs({ -0.4, 0, 0.4 }) do
+			slot(x + (row - 1) * 0.08, z, { side = (x < 0) and -1 or 1, bar = 0, omote = false, at = "oshi", row = row })
+			y.oshi[row][col] = y.slots[#y.slots]
+		end
+	end
+	-- 交代を待つ人（ふだんはかくしておく）。交代で入り、ぬけた人がここへもどる
+	y.pool = {}
+	for _ = 1, 3 do
+		local fig = makeFigure(team, CFrame.new(), "run", { arm = ARM_DOWN, phase = math.random() * 6 })
+		fig.hidden = true
+		table.insert(y.pool, fig)
+	end
+	y.swaps = {}
+	y.swapClock = 0
+	y.nextSwap = 0.6 + index * 0.4
+	y.swapCount = 0
 	-- 台上がり（表は前を向き、見送りはうしろを向いてすわる）。鉄砲をふる
 	local daiTop = BAR_Y + 0.34
 	for _, e in ipairs({ -1, 1 }) do
@@ -254,8 +317,12 @@ local function makeYama(team, index: number)
 			local yaw = (e == -1) and 0 or math.pi
 			local fig = makeFigure(team, CFrame.new(x, daiTop - 0.6, e * 0.58) * CFrame.Angles(0, yaw, 0), "sit", { tenugui = team.tenugui, teppo = true, phase = math.random() * 6 })
 			table.insert(y.figs, fig)
-			if e == -1 and x == 0 then
-				y.caller = fig
+			if x == 0 then
+				if e == -1 then
+					y.caller = fig -- 表のまん中（棒さばき）
+				else
+					y.callerBack = fig -- 見送りのまん中（棒さばき）
+				end
 			end
 		end
 	end
@@ -263,9 +330,8 @@ local function makeYama(team, index: number)
 	for _, x in ipairs({ -0.45, 0.45 }) do
 		table.insert(y.lead, makeFigure(team, CFrame.new(x, 0, 0), "run", { legs = 2, scale = 0.78, board = true, phase = math.random() * 6 }))
 	end
-	-- 台上がりのかけ声「オイサ！」（近くの人だけに見える）
-	local text = T.TEXT and T.TEXT.kakiyamaShout
-	if y.caller and type(text) == "string" then
+	-- 台上がりのかけ声「オイサ！」（近くの人だけに見える）と、棒があいたときの「付け！付け！」（表と見送りの棒さばき）
+	local function shout(fig, text, stroke: Color3)
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Shout"
 		gui.Size = UDim2.fromScale(2.6, 0.9)
@@ -280,12 +346,26 @@ local function makeYama(team, index: number)
 		label.TextScaled = true
 		label.Font = Enum.Font.GothamBlack
 		label.TextColor3 = Color3.fromRGB(255, 255, 255)
-		label.TextStrokeColor3 = Color3.fromRGB(150, 20, 24)
+		label.TextStrokeColor3 = stroke
 		label.TextStrokeTransparency = 0
 		label.Parent = gui
-		gui.Adornee = y.caller.head
-		gui.Parent = y.caller.head
-		y.shout = gui
+		gui.Adornee = fig.head
+		gui.Parent = fig.head
+		return gui
+	end
+	local text = T.TEXT and T.TEXT.kakiyamaShout
+	if y.caller and type(text) == "string" then
+		y.shout = shout(y.caller, text, Color3.fromRGB(150, 20, 24))
+	end
+	local call = T.TEXT and T.TEXT.kakiyamaCall
+	if type(call) == "string" then
+		y.call = {}
+		if y.caller then
+			y.call[true] = shout(y.caller, call, Color3.fromRGB(30, 60, 140))
+		end
+		if y.callerBack then
+			y.call[false] = shout(y.callerBack, call, Color3.fromRGB(30, 60, 140))
+		end
 	end
 	return y
 end
@@ -427,6 +507,229 @@ local function build()
 	f.Parent = Workspace
 end
 
+
+-- ---- 舁き手の交代（YAMAKASA-SWAP）----------------------------------------------------------------------------------
+local function smooth(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- 時間 u（0〜1）の a〜b の区間で p から q へ
+local function seg(u: number, a: number, b: number, p: Vector3, q: Vector3): Vector3
+	return p:Lerp(q, smooth((u - a) / (b - a)))
+end
+
+local function setFade(fig, alpha: number)
+	-- 出てくる・消えるときだけ使う（LocalTransparencyModifier は部品ごと・自分の画面だけ）
+	alpha = math.clamp(alpha, 0, 1)
+	if fig.fade == alpha then
+		return
+	end
+	fig.fade = alpha
+	for _, e in ipairs(fig.parts) do
+		e[1].LocalTransparencyModifier = alpha
+	end
+end
+
+local function takePool(y)
+	local fig = table.remove(y.pool)
+	if fig then
+		fig.hidden = false
+		fig.parked = false
+		setFade(fig, 1)
+	end
+	return fig
+end
+
+local function toPool(y, fig)
+	fig.hidden = true
+	fig.parked = false
+	fig.lean = 0
+	fig.armA = ARM_DOWN
+	table.insert(y.pool, fig)
+end
+
+-- 舁き手の交代を 1 つ始める（棒の場所をえらぶ。一番棒は入りやすいので交代が多い・古ノ一「山廻り」）
+local function startKaki(y, empty: boolean)
+	local pick, total = {}, 0
+	for _, sl in ipairs(y.slots) do
+		if not sl.busy and sl.at ~= "oshi" then
+			local w = (sl.bar == 1) and 3 or ((sl.bar == 2) and 1.5 or 1)
+			total += w
+			table.insert(pick, { sl, total })
+		end
+	end
+	if total <= 0 then
+		return false
+	end
+	local r = math.random() * total
+	local sl = pick[#pick][1]
+	for _, e in ipairs(pick) do
+		if r <= e[2] then
+			sl = e[1]
+			break
+		end
+	end
+	local nf = takePool(y)
+	if not nf then
+		return false
+	end
+	local P = sl.pos
+	local L = sl.side * LANE
+	local fromFront = sl.omote and sl.bar == 3 and sl.at == "dai" -- 表の三番棒の台下だけは前から入り、前へ出る
+	local tz = fromFront and (P.Z - 0.34) or (P.Z + 0.32) -- 肩をたたく所（ふつうは舁き手の後ろ）
+	local startZ = sl.omote and math.max(-2.7, P.Z - 1.0) or math.min(3.1, P.Z + 1.4) -- 表は前で待って入る・見送りはうしろから追いつく
+	sl.busy = true
+	table.insert(y.swaps, {
+		kind = "kaki",
+		slot = sl,
+		new = nf,
+		old = sl.fig,
+		u = 0,
+		empty = empty,
+		S = Vector3.new(L, 0, startZ),
+		A = Vector3.new(L, 0, tz),
+		T = Vector3.new(P.X, 0, tz),
+		P = P,
+		X1 = Vector3.new(L, 0, (sl.omote or fromFront) and (P.Z - 0.25) or P.Z), -- 表は前か横へ・見送りは横へぬける
+		X2 = Vector3.new(L, 0, 3.1), -- そのまま山のうしろへ下がる
+	})
+	return true
+end
+
+-- 後押しの入れかわり（前の列の 1 人が横へぬけ、うしろの列の人が前へ、新しい人がうしろの列へ・山笠ナビ「後押し」）
+local function startOshi(y)
+	local col = math.random(1, 3)
+	local front, back = y.oshi[1][col], y.oshi[2][col]
+	if front.busy or back.busy then
+		return false
+	end
+	local nf = takePool(y)
+	if not nf then
+		return false
+	end
+	front.busy, back.busy = true, true
+	local side = (col == 1) and -1 or 1
+	table.insert(y.swaps, {
+		kind = "oshi",
+		front = front,
+		back = back,
+		new = nf,
+		old = front.fig,
+		mover = back.fig,
+		u = 0,
+		X1 = Vector3.new(side * LANE, 0, front.pos.Z),
+		X2 = Vector3.new(side * LANE, 0, 3.1),
+		N0 = back.pos + Vector3.new(side * 0.5, 0, 0.15),
+	})
+	return true
+end
+
+-- 交代の 1 こまぶん。返すのは「その側の棒があいている」か（台上がりが呼ぶ）
+local function stepSwap(y, sw, du: number)
+	sw.u = math.min(1, sw.u + du)
+	local u = sw.u
+	local nf, of = sw.new, sw.old
+	if sw.kind == "oshi" then
+		local mv = sw.mover
+		of.root = CFrame.new(u < 0.35 and seg(u, 0, 0.35, sw.front.pos, sw.X1) or seg(u, 0.35, 1, sw.X1, sw.X2))
+		of.lean = (u < 0.2) and 0.35 or 0
+		of.armA = u < 0.2 and ARM_PUSH or ARM_DOWN
+		setFade(of, (u - 0.88) / 0.12)
+		mv.root = CFrame.new(seg(u, 0.3, 0.6, sw.back.pos, sw.front.pos))
+		nf.root = CFrame.new(seg(u, 0.35, 0.7, sw.N0, sw.back.pos))
+		nf.lean = 0.35
+		nf.armA = ARM_PUSH
+		setFade(nf, 1 - (u - 0.35) / 0.12)
+		if u >= 1 then
+			sw.front.fig, sw.back.fig = mv, nf
+			mv.root = CFrame.new(sw.front.pos)
+			nf.root = CFrame.new(sw.back.pos)
+			setFade(nf, 0)
+			sw.front.busy, sw.back.busy = false, false
+			toPool(y, of)
+			sw.done = true
+		end
+		return nil
+	end
+	-- 舁き手: 0〜0.3 合図しながら近づく → 0.3〜0.42 後ろから肩をたたく → 0.42〜0.58 入れかわる → 0.58〜1 ぬけた人が下がる
+	local leaveA, leaveB = 0.42, 0.58
+	local inA = 0.42
+	if sw.empty then
+		leaveA, leaveB = 0.18, 0.32 -- 入る人がおくれて、先に棒があく
+	end
+	if u < 0.3 then
+		nf.root = CFrame.new(seg(u, 0, 0.3, sw.S, sw.A))
+		nf.armA = ARM_UP -- 片手を挙げて「入るよ」の合図
+	elseif u < inA then
+		nf.root = CFrame.new(seg(u, 0.3, inA, sw.A, sw.T))
+		nf.armA = sw.empty and ARM_UP or ARM_TAP -- 後ろから肩をたたく
+	else
+		nf.root = CFrame.new(seg(u, inA, 0.58, sw.T, sw.P))
+		nf.armA = ARM_HOLD -- 肩を入れ、舁き縄をかけた手で棒をにぎる
+	end
+	setFade(nf, 1 - u / 0.08)
+	if u < leaveA then
+		of.root = CFrame.new(sw.P)
+		of.armA = ARM_HOLD
+	elseif u < leaveB then
+		of.root = CFrame.new(seg(u, leaveA, leaveB, sw.P, sw.X1))
+		of.armA = ARM_DOWN
+	else
+		of.root = CFrame.new(seg(u, leaveB, 1, sw.X1, sw.X2))
+		of.armA = ARM_DOWN
+	end
+	setFade(of, (u - 0.88) / 0.12)
+	if not sw.handed and u >= 0.58 then
+		sw.handed = true
+		sw.slot.fig = nf
+	end
+	if u >= 1 then
+		nf.root = CFrame.new(sw.P)
+		setFade(nf, 0)
+		sw.slot.busy = false
+		toPool(y, of)
+		sw.done = true
+		return nil
+	end
+	if sw.empty and u > leaveB - 0.04 and u < 0.58 then
+		return sw.slot.omote
+	end
+	return nil
+end
+
+local function stepSwaps(y, dt: number, canStart: boolean)
+	-- 止まって待つあいだ（canStart = false）は新しい交代を始めない。始まっている交代は最後まで進める
+	-- （とちゅうで止めると、半分すけた人が残る・PR #259 の Studio 確認）
+	if canStart then
+		y.swapClock += dt
+	end
+	if canStart and y.swapClock >= y.nextSwap and #y.swaps < (YR.SWAP_MAX or 2) and #y.pool > 0 then
+		y.nextSwap = y.swapClock + (YR.SWAP_EVERY or 0.9) * (0.7 + math.random() * 0.6)
+		y.swapCount += 1
+		if y.swapCount % (YR.OSHI_EVERY or 4) == 0 then
+			startOshi(y)
+		else
+			startKaki(y, y.swapCount % (YR.SWAP_EMPTY_EVERY or 5) == 0)
+		end
+	end
+	local du = dt / (YR.SWAP_TIME or 2.4)
+	local callOmote, callBack = false, false
+	for i = #y.swaps, 1, -1 do
+		local sw = y.swaps[i]
+		local side = stepSwap(y, sw, du)
+		if side == true then
+			callOmote = true
+		elseif side == false then
+			callBack = true
+		end
+		if sw.done then
+			table.remove(y.swaps, i)
+		end
+	end
+	y.calling = { [true] = callOmote, [false] = callBack }
+end
+
 -- ---- 動かす --------------------------------------------------------------------------------------------------------
 local function pushFigure(fig, base: CFrame, dist: number, now: number, moving: boolean)
 	local ph = dist / STRIDE * math.pi + fig.phase
@@ -439,9 +742,15 @@ local function pushFigure(fig, base: CFrame, dist: number, now: number, moving: 
 	for _, e in ipairs(fig.parts) do
 		local part, local_, swing = e[1], e[2], e[3]
 		local cf
-		if swing == "wave" then
-			-- 鉄砲: 肩を中心に前後にふる（走っているときは大きく）
+		if swing == "arm" then
+			local pivot = CFrame.new(local_.Position.X, 1.17 * fig.scale, 0)
+			cf = root * pivot * CFrame.Angles(fig.armA or 0, 0, 0) * CFrame.new(0, -0.21 * fig.scale, 0)
+		elseif swing == "wave" then
+			-- 鉄砲: 肩を中心に前後にふる（走っているときは大きく）。棒があいたとき（fig.bang）は前の棒を何度もたたく
 			local a = math.sin(now * 5 + fig.phase) * (moving and 0.7 or 0.25)
+			if fig.bang then
+				a = 0.9 + math.abs(math.sin(now * 12)) * 0.9
+			end
 			local pivot = CFrame.new(local_.Position.X, 1.15 * fig.scale, 0)
 			cf = root * pivot * CFrame.Angles(a - 0.3, 0, 0) * CFrame.new(0, local_.Position.Y - 1.15 * fig.scale, 0)
 		elseif swing == "board" then
@@ -463,9 +772,14 @@ local function pushFigure(fig, base: CFrame, dist: number, now: number, moving: 
 	end
 end
 
+local lastNow: number? = nil
+local PARK = CFrame.new(0, -500, 0)
+
 local function update(now: number)
 	table.clear(allParts)
 	table.clear(allCFrames)
+	local stepDt = lastNow and math.clamp(now - lastNow, 0, 0.25) or 0
+	lastNow = now
 	local t = now - waitTime
 	local y0 = (origin :: Vector3).Y + GROUND_Y
 	local span = Layout.span
@@ -480,8 +794,50 @@ local function update(now: number)
 			table.insert(allParts, e[1])
 			table.insert(allCFrames, base * e[2])
 		end
+		-- 交代（走っているときだけ新しく始める。止まっても、始まった交代は最後まで進める）
+		if y.swaps then
+			stepSwaps(y, stepDt, moving)
+		end
 		for _, fig in ipairs(y.figs) do
 			pushFigure(fig, base, dist, now, moving)
+		end
+		if y.pool then
+			for _, sl in ipairs(y.slots) do
+				if not sl.busy then
+					sl.fig.root = CFrame.new(sl.pos)
+					pushFigure(sl.fig, base, dist, now, moving)
+				end
+			end
+			for _, sw in ipairs(y.swaps) do
+				-- 交代で動いている人（入る人・ぬける人・後押しで前へ出る人）
+				pushFigure(sw.new, base, dist, now, moving)
+				pushFigure(sw.old, base, dist, now, moving)
+				if sw.mover then
+					pushFigure(sw.mover, base, dist, now, moving)
+				end
+			end
+			for _, fig in ipairs(y.pool) do
+				if not fig.parked then
+					fig.parked = true
+					for _, e in ipairs(fig.parts) do
+						table.insert(allParts, e[1])
+						table.insert(allCFrames, PARK)
+					end
+				end
+			end
+			-- 台上がり: その側の棒があいていたら、鉄砲で棒をたたき「付け！付け！」と呼ぶ
+			local calling = y.calling or {}
+			if y.caller then
+				y.caller.bang = calling[true] == true
+			end
+			if y.callerBack then
+				y.callerBack.bang = calling[false] == true
+			end
+			if y.call then
+				for k, gui in pairs(y.call) do
+					gui.Enabled = calling[k] == true
+				end
+			end
 		end
 		-- 先走り: 4 秒のうち 1.6 秒はふり返って招き板をふりながら下がり、残りは前へ走ってもどる
 		local cyc = ((t + y.offset) % 4) / 4
@@ -505,7 +861,8 @@ local function update(now: number)
 		y.leadCF = lcf
 		-- かけ声（走っているときだけ・山ごとに少しずらす）
 		if y.shout then
-			y.shout.Enabled = moving and ((now + y.index * 0.5) % YR.SHOUT_EVERY) < YR.SHOUT_EVERY * 0.5
+			local callingOmote = y.calling ~= nil and y.calling[true] == true
+			y.shout.Enabled = moving and not callingOmote and ((now + y.index * 0.5) % YR.SHOUT_EVERY) < YR.SHOUT_EVERY * 0.5
 		end
 	end
 	for _, st in ipairs(stations) do
