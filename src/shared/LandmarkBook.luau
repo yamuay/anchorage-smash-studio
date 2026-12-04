@@ -48,7 +48,7 @@ LandmarkBook.LIST = {
 		en3 = "Like footwork: step to a rhythm and you move lighter.",
 	},
 	{
-		id = "lm_yatai", name = "なかすの屋台", at = { { -86.6, 14 }, { -86.6, 46 }, { -86.6, 94 } }, r = 9,
+		id = "lm_yatai", name = "中洲の屋台", at = { { -86.6, 14 }, { -86.6, 46 }, { -86.6, 94 } }, r = 9,
 		story = "福岡には、夜だけ出る屋台がおよそ100けん。2013年、福岡市は全国で初めて、屋台のための決まり（条例）を作ったよ。",
 		naruhodo = "屋台は毎日、夕方に道に組み立てて、お店が終わると全部かたづけるよ。1970年代には、400けんより多くあったんだ。",
 		en = "About 100 night food stalls. In 2013 Fukuoka made Japan's first city rules for them.",
@@ -57,16 +57,16 @@ LandmarkBook.LIST = {
 		en3 = "Like warming up and stretching every day: that's where strength comes from.",
 	},
 	{
-		id = "lm_kushida", name = "くしだ神社", at = { { -150, 26 } }, r = 18,
-		story = "博多の人に「おくしださん」とよばれる神社。757年にできたと伝わるよ。7月の博多ぎおん山かさは、この神社のお祭りなんだ。",
-		naruhodo = "山かさは1241年、おぼうさんが台に乗って水をまき、病気をはらったのが始まりと伝わるよ。だから今も、走る山に水をかけるんだ。",
+		id = "lm_kushida", name = "櫛田神社", at = { { -150, 26 } }, r = 18,
+		story = "博多の人に「お櫛田さん」とよばれる神社。757年にできたと伝わるよ。7月の博多祇園山笠は、この神社のお祭りなんだ。",
+		naruhodo = "山笠は1241年、おぼうさんが台に乗って水をまき、病気をはらったのが始まりと伝わるよ。だから今も、走る山に水をかけるんだ。",
 		en = "Kushida Shrine, said to date from 757, holds the Hakata Gion Yamakasa festival.",
 		en2 = "Legend says the festival began in 1241 when a monk sprinkled water to drive away illness.",
 		kick = "重い山を、みんなで声をかけ合ってかついで走るよ。キックボクシングのジムも、仲間と声をかけ合うから、きつい練習もがんばれるんだ。",
 		en3 = "Like gym teammates cheering each other through hard training.",
 	},
 	{
-		id = "lm_sumiyoshi", name = "すみよし神社", at = { { -215.5, 98 } }, r = 10,
+		id = "lm_sumiyoshi", name = "住吉神社", at = { { -215.5, 98 } }, r = 10,
 		story = "とても古い、海と旅の神さまの神社。今の本でんは1623年に、福岡のとの様が建て直したもので、国の大切な文化財だよ。",
 		naruhodo = "昔は、このすぐ前まで海だったよ。船で出かける人が、ここで海の安全をいのったんだ。",
 		en = "An ancient shrine to the gods of the sea; the main hall was rebuilt in 1623.",
@@ -102,7 +102,7 @@ LandmarkBook.LIST = {
 		en3 = "Like copying a skilled fighter's moves until they become yours.",
 	},
 	{
-		id = "lm_hakozaki", name = "はこざき宮", at = { { -208, 35 } }, r = 20,
+		id = "lm_hakozaki", name = "筥崎宮", at = { { -208, 35 } }, r = 20,
 		story = "日本の三大八まん宮の一つといわれる神社。1100年ほど前にできたよ。9月の「放生会」のお祭りには、出店がたくさんならぶよ。",
 		naruhodo = "モンゴルの大軍がせめてきたあと、昔の天のうの字「てき国こうふく」を大きく写した額が、門にかけられたよ。参道は海まで真っすぐなんだ。",
 		en = "One of Japan's three great Hachiman shrines, about 1,100 years old.",
@@ -121,9 +121,9 @@ LandmarkBook.LIST = {
 	},
 	-- ---- ジムのそば・那珂川の西 ----
 	{
-		id = "lm_fishmarket", name = "ながはまの魚市場", at = { { -48, 18 } }, r = 14,
-		story = "ジムのすぐとなりにある、福岡の魚市場。朝早くから、げんかいなだなどで取れた魚が集まって、せりが行われるよ。",
-		naruhodo = "ながはまのラーメンのめんが細いのは、いそがしい市場の人を待たせないように、すぐゆであがるようにしたから。「かえ玉」もながはまで生まれたといわれるよ。",
+		id = "lm_fishmarket", name = "長浜の魚市場", at = { { -48, 18 } }, r = 14,
+		story = "ジムのすぐとなりにある、福岡の魚市場。朝早くから、玄界灘などで取れた魚が集まって、せりが行われるよ。",
+		naruhodo = "長浜のラーメンのめんが細いのは、いそがしい市場の人を待たせないように、すぐゆであがるようにしたから。「かえ玉」も長浜で生まれたといわれるよ。",
 		en = "Fukuoka's fish market, right next to the gym.",
 		en2 = "Nagahama ramen has thin noodles so busy market workers could eat fast.",
 		kick = "市場の人は、すばやく動くよ。キックボクシングでも、打ったらすぐ手を顔の前にもどして、ガードするのが大切なんだ。",
@@ -139,9 +139,9 @@ LandmarkBook.LIST = {
 		en3 = "Like seeing the whole ring, not just your opponent.",
 	},
 	{
-		id = "lm_yanagibashi", name = "やなぎばしの市場", at = { { -60, 59.25 } }, r = 9,
+		id = "lm_yanagibashi", name = "柳橋の市場", at = { { -60, 59.25 } }, r = 9,
 		story = "100年近く前から続く「博多の台所」。魚・野菜・おかずの店が、細い通りにならんでいるよ。",
-		naruhodo = "朝早くから、プロの料理人もげんかいなだの魚を買いに来るよ。町の人とプロが、同じ店で買い物をする市場なんだ。",
+		naruhodo = "朝早くから、プロの料理人も玄界灘の魚を買いに来るよ。町の人とプロが、同じ店で買い物をする市場なんだ。",
 		en = "'Hakata's kitchen', a market almost 100 years old.",
 		en2 = "Professional chefs and local families shop at the same stalls.",
 		kick = "プロも町の人も、同じ店で買い物をするよ。キックボクシングのジムでも、プロも子どもも、同じミットで練習するんだ。",
@@ -176,7 +176,7 @@ LandmarkBook.LIST = {
 		en3 = "Like a solid guard: strong defense lets you attack boldly.",
 	},
 	{
-		id = "lm_ohori", name = "おおほり公園", at = { { 130, 103 } }, r = 40,
+		id = "lm_ohori", name = "大濠公園", at = { { 130, 103 } }, r = 40,
 		story = "福岡城のほりだった入りえを使って作った、大きな池の公園。1929年に開かれたよ。池の周りは、およそ2キロ。",
 		naruhodo = "この公園は、中国の西湖という湖をお手本にしているよ。池の中の島を、橋でつないで歩けるようにしたんだ。",
 		en = "A park opened in 1929 around the old castle moat; the pond is about 2 km around.",
@@ -194,7 +194,7 @@ LandmarkBook.LIST = {
 		en3 = "Like art: every fighter builds their own style.",
 	},
 	{
-		id = "lm_yusentei", name = "ゆうせんてい公園", at = { { 240, 184 } }, r = 15,
+		id = "lm_yusentei", name = "友泉亭公園", at = { { 240, 184 } }, r = 15,
 		story = "1754年に、福岡のとの様が作った別そう。池の周りを歩いて楽しむ日本の庭だよ。",
 		naruhodo = "大広間にすわって、たたみから庭をながめながら、お茶をいただけるよ。との様と同じながめが楽しめるんだ。",
 		en = "A villa garden made by a Fukuoka lord in 1754.",
@@ -233,14 +233,14 @@ LandmarkBook.LIST = {
 	{
 		id = "lm_citymuseum", name = "福岡市博物館", at = { { 265.9, 138 } }, r = 16,
 		story = "福岡の歴史がわかる博物館。一番のたからは、国ほうの「金印」。王さまに送られた印だよ。",
-		naruhodo = "金印は1784年、しかのしまの田んぼで農民が見つけたよ。一辺わずか2.3センチほどなのに、およそ2000年前の物なんだ。",
+		naruhodo = "金印は1784年、志賀島の田んぼで農民が見つけたよ。一辺わずか2.3センチほどなのに、およそ2000年前の物なんだ。",
 		en = "Fukuoka's history museum, home to the national treasure Gold Seal.",
 		en2 = "A farmer found the 2.3 cm Gold Seal in 1784; it is about 2,000 years old.",
 		kick = "金印は小さいのに、とても大切なたから。キックボクシングでも、小さなフェイント一つが、試合を大きく変えることがあるんだ。",
 		en3 = "Like a small feint that can change a whole fight.",
 	},
 	{
-		id = "lm_beach", name = "ももちのはま", at = { { 232, 10 } }, r = 40,
+		id = "lm_beach", name = "百道浜", at = { { 232, 10 } }, r = 40,
 		story = "1980年代に、海をうめ立てて作ったすなはま。夏は海水浴、ふだんは海ぞいの散歩でにぎわうよ。",
 		naruhodo = "およそ750年前、このあたりの「百道原」で、さむらいがモンゴルの大軍と戦ったよ。近くには、戦いの2年後に作った石のかべが残っているんだ。",
 		en = "A man-made beach built in the 1980s.",
@@ -250,7 +250,7 @@ LandmarkBook.LIST = {
 	},
 	{
 		id = "lm_uminaka", name = "海の中道", at = { { 200, -7 }, { 232, -7 }, { 264, -7 } }, r = 6,
-		story = "海の向こうに細長く見えるのが海の中道。九州と、しかのしまをつなぐ、およそ8キロのすなの道だよ。水族館もあるよ。",
+		story = "海の向こうに細長く見えるのが海の中道。九州と、志賀島をつなぐ、およそ8キロのすなの道だよ。水族館もあるよ。",
 		naruhodo = "このすなの道は、波と風が運んだすなが、長い時間をかけて積もってできたもの。人が作った道ではないんだ。",
 		en = "Across the bay: Uminonakamichi, an 8 km sand bar to Shikanoshima, with an aquarium.",
 		en2 = "Waves and wind piled up the sand over a very long time.",
@@ -259,8 +259,8 @@ LandmarkBook.LIST = {
 	},
 	-- ---- 太宰府・宝満山・春日 ----
 	{
-		id = "lm_tenmangu", name = "だざいふ天満宮", at = { { 20, 205 } }, r = 22,
-		story = "学問の神さま、すがわらの道真を祭る神社。道真のお墓の上に建てられたよ。受験の前に、たくさんの人がおまいりに来るんだ。",
+		id = "lm_tenmangu", name = "太宰府天満宮", at = { { 20, 205 } }, r = 22,
+		story = "学問の神さま、菅原道真を祭る神社。道真のお墓の上に建てられたよ。受験の前に、たくさんの人がおまいりに来るんだ。",
 		naruhodo = "道真のなきがらを運ぶ牛車の牛が、とちゅうで動かなくなったので、そこにお墓を作ったと伝わるよ。だから牛の像がたくさんあるんだ。",
 		en = "The shrine of Sugawara no Michizane, god of learning, built over his grave.",
 		en2 = "Legend says the ox carrying his body stopped here, so there are many ox statues.",
@@ -268,16 +268,16 @@ LandmarkBook.LIST = {
 		en3 = "Like a thinking sport: watch your opponent and make a plan.",
 	},
 	{
-		id = "lm_kamado_ge", name = "かまど神社（下宮）", at = { { 50.6, 206 } }, r = 9,
-		story = "ほうまんざんのふもとにある神社。昔のだざいふの役所を、北東の悪い方角から守るために、山でお祭りをしたのが始まりと伝わるよ。",
-		naruhodo = "ほうまんざんは、昔「かまど山」とよばれていたよ。山にかかる雲が、かまどから上るけむりのように見えたから、という説があるんだ。",
+		id = "lm_kamado_ge", name = "竈門神社（下宮）", at = { { 50.6, 206 } }, r = 9,
+		story = "宝満山のふもとにある神社。昔の太宰府の役所を、北東の悪い方角から守るために、山でお祭りをしたのが始まりと伝わるよ。",
+		naruhodo = "宝満山は、昔「竈門山」とよばれていたよ。山にかかる雲が、かまどから上るけむりのように見えたから、という説があるんだ。",
 		en = "A shrine at the foot of Mt. Homan, said to guard the old government office.",
 		en2 = "It was once called 'Kamado-yama'; one theory says its clouds looked like smoke from a stove.",
 		kick = "神社は、悪い方角から役所を守ったよ。キックボクシングでも、相手がせめてくる方に、先にガードを置いておくんだ。",
 		en3 = "Like putting your guard where the attack will come.",
 	},
 	{
-		id = "lm_homan", name = "ほうまんざん", at = { { 100, 224 } }, r = 42,
+		id = "lm_homan", name = "宝満山", at = { { 100, 224 } }, r = 42,
 		story = "高さ829メートル。昔から、山ぶしが修行をした山だよ。今も多くの人が、石だんを登ってちょう上を目指すんだ。",
 		naruhodo = "昔は山の中に、山ぶしがとまる「ぼう」が370もあったといわれるよ。山全体が、修行の町のようだったんだ。",
 		en = "Mt. Homan, 829 m, where mountain monks once trained.",
@@ -286,8 +286,8 @@ LandmarkBook.LIST = {
 		en3 = "Like fighters training body and mind with running and jump rope.",
 	},
 	{
-		id = "lm_kamado_jo", name = "かまど神社（上宮）", at = { { 100, 224 } }, r = 7,
-		story = "ほうまんざんのちょう上の、大きな岩の上にある神社。ここまで登ってきた人だけが、おまいりできるよ。",
+		id = "lm_kamado_jo", name = "竈門神社（上宮）", at = { { 100, 224 } }, r = 7,
+		story = "宝満山のちょう上の、大きな岩の上にある神社。ここまで登ってきた人だけが、おまいりできるよ。",
 		naruhodo = "上宮は683年、おぼうさんがこの山で女神のすがたを見たことから始まったと伝わるよ。晴れた日は、遠くの海まで見えるんだ。",
 		en = "The upper shrine on the summit rock of Mt. Homan.",
 		en2 = "Said to have begun in 683 when a monk saw a goddess here.",
@@ -305,7 +305,7 @@ LandmarkBook.LIST = {
 	},
 	-- ---- 糸島 ----
 	{
-		id = "lm_futami", name = "ふたみがうら", at = { { 300, -4 } }, r = 14,
+		id = "lm_futami", name = "二見ヶ浦", at = { { 300, -4 } }, r = 14,
 		story = "海の中に二つの岩がならび、大きなしめなわでつながれているよ。手前には、白い鳥居が立っているんだ。",
 		naruhodo = "夏のころ、二つの岩の間に夕日がしずむよ。しめなわは長さおよそ30メートル。毎年、みんなでかけかえるんだ。",
 		en = "Two sacred rocks in the sea joined by a huge rope, with a white torii.",
@@ -314,7 +314,7 @@ LandmarkBook.LIST = {
 		en3 = "Like training partners who make each other stronger.",
 	},
 	{
-		id = "lm_keya", name = "けやの大門", at = { { 326, 0 } }, r = 12,
+		id = "lm_keya", name = "芥屋の大門", at = { { 326, 0 } }, r = 12,
 		story = "海にむかって口を開けた、大きなほらあな。六角形の柱のような岩が、たくさんならんでいるよ。国の天然記念物なんだ。",
 		naruhodo = "この柱の形は、火山のマグマが冷えて固まるときに、ちぢんでわれてできたもの。自然がつくった形なんだ。",
 		en = "A huge sea cave of hexagonal rock columns, a natural monument.",
@@ -323,7 +323,7 @@ LandmarkBook.LIST = {
 		en3 = "Like repeating the same move until your form is clean.",
 	},
 	{
-		id = "lm_shiraito", name = "白糸のたき", at = { { 330, 190 } }, r = 14,
+		id = "lm_shiraito", name = "白糸の滝", at = { { 330, 190 } }, r = 14,
 		story = "山の中にある、高さ24メートルのたき。白い糸のように水が落ちるので、この名前がついたよ。",
 		naruhodo = "夏は、すずしいたきのそばで「そうめん流し」が楽しめるよ。あじさいの花の名所でもあるんだ。",
 		en = "A 24 m waterfall that falls like white threads.",
@@ -333,7 +333,7 @@ LandmarkBook.LIST = {
 	},
 	-- ---- 宗像・福津 ----
 	{
-		id = "lm_munakata", name = "むなかた大社", at = { { -262, 175 } }, r = 18,
+		id = "lm_munakata", name = "宗像大社", at = { { -262, 175 } }, r = 18,
 		story = "海の神さまの3人の女神を祭る神社。陸と大島と、遠い海の沖ノ島に、それぞれお宮があるよ。2017年に世界いさんになったよ。",
 		naruhodo = "沖ノ島からは、昔のおそなえ物がおよそ8万点も見つかったよ。それで「海の正倉院」とよばれているんだ。",
 		en = "A shrine to three sea goddesses, part of a World Heritage site since 2017.",
@@ -342,7 +342,7 @@ LandmarkBook.LIST = {
 		en3 = "Like jab, straight, kick: linked together they make a strong combo.",
 	},
 	{
-		id = "lm_miyajidake", name = "みやじだけ神社", at = { { -262, 10 } }, r = 18,
+		id = "lm_miyajidake", name = "宮地嶽神社", at = { { -262, 10 } }, r = 18,
 		story = "長い石だんの上にある神社。重さおよそ3トンの大しめなわ・大だいこ・大すずの、三つの「日本一」があるといわれているよ。",
 		naruhodo = "2月と10月の数日だけ、夕日が参道の先の海に、真っすぐしずむよ。光が一本の道のように見えるので「光の道」とよばれるんだ。",
 		en = "A shrine atop long stone steps, with a giant rope, drum and bell.",

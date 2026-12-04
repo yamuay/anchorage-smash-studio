@@ -67,7 +67,7 @@ local LIST: { District } = {
 	},
 	{
 		id = "d_west",
-		name = "おおほり・ももち",
+		name = "大濠・百道",
 		move = "teep",
 		call = "百道 前げり、すごかー！",
 		light = "splash", -- 水しぶき
@@ -75,9 +75,9 @@ local LIST: { District } = {
 	},
 	{
 		id = "d_dazaifu",
-		name = "だざいふ・ほうまんざん",
+		name = "太宰府・宝満山",
 		move = "highKick",
-		call = "ほうまんざん ハイキック、高かー！",
+		call = "宝満山 ハイキック、高かー！",
 		light = "plum", -- うめの花びら
 		rect = { x0 = RIVER.x1, x1 = LAND.x1, z0 = DAZAIFU_START, z1 = LAND.z1 }, -- 天神よりおく（参道・本殿・山）。天神 → 太宰府の道は入れない
 	},
