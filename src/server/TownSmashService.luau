@@ -177,7 +177,7 @@ local function roadVehicleCF(road, k: number, now: number): CFrame
 	local half = len * 0.4
 	local fx, fz = pointAt(road.line, s + half)
 	local bx, bz = pointAt(road.line, s - half)
-	local mid = Vector3.new((fx + bx) / 2, (origin :: Vector3).Y + 0.1, (fz + bz) / 2)
+	local mid = Vector3.new((fx + bx) / 2, (origin :: Vector3).Y + (road.y or 0.1), (fz + bz) / 2)
 	local dir = Vector3.new(fx - bx, 0, fz - bz)
 	if dir.Magnitude < 1e-4 then
 		return CFrame.new(mid)
@@ -210,7 +210,8 @@ local function updateRoadDelays(dt: number)
 				for _, pos in ipairs(roots) do
 					local rel = cf:PointToObjectSpace(pos)
 					local fwd = -rel.Z
-					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and math.abs(rel.Y) < 6 then
+					-- 都市高速（high）は橋げたの上の人だけで止まる（下の大通りの人では止まらない・クライアントと同じ・TOWN-040）
+					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and math.abs(rel.Y) < (if road.high then 3.5 else 6) then
 						blocked = true
 						break
 					end
@@ -314,7 +315,9 @@ local function loadTraffic()
 	local mode = Workspace:GetAttribute("TrafficMode")
 	for i, road in ipairs(Layout.roads) do
 		if road.when == "always" or road.when == mode then
-			table.insert(roads, { index = i, line = makeLine(road.loop, true), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0 })
+			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上 0.1）
+			local y = if typeof(road.y) == "number" then road.y else 0.1
+			table.insert(roads, { index = i, line = makeLine(road.loop, true), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0, y = y, high = y > 1 })
 		end
 	end
 	for _, rail in ipairs(Layout.rails) do

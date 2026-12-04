@@ -60,6 +60,9 @@ jobs:
       - name: 1/13 の街の乗り物（道すじが新しい・ぶつからない・人の前で止まる・TOWN-022）
         run: python scripts/gen-town13-traffic.py --check
 
+      - name: 1/13 の街の都市高速（環状線ふう・橋げたと柱と坂がぶつからない・TOWN-040）
+        run: python scripts/gen-town13-highway.py --check
+
       - name: 1/13 の街のくり返し部品（道のはしの並木など・ぶつからない・TOWN-019）
         run: python scripts/gen-town13-props.py --check
 

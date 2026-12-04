@@ -348,7 +348,9 @@ local function build()
 			local line = makeLine(road.loop, true)
 			-- TOWN-015: 待ち時間はサーバーが数えて配る（TrafficDelay_<道の番号>）。はじめはその値から
 			local sd = Workspace:GetAttribute("TrafficDelay_" .. ri)
-			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri }
+			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上）
+			local y = if typeof(road.y) == "number" then road.y else ROAD_Y
+			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri, y = y, high = y > 1 }
 			local n = #road.vehicles
 			for i, kind in ipairs(road.vehicles) do
 				local rig
@@ -427,7 +429,7 @@ local function update(now: number)
 		for _, rig in ipairs(road.vehicles) do
 			local s = base + rig.offset
 			local half = rig.len * 0.4
-			push(rig, placeBetween(road.line, s + half, s - half, (origin :: Vector3).Y + ROAD_Y))
+			push(rig, placeBetween(road.line, s + half, s - half, (origin :: Vector3).Y + road.y))
 		end
 	end
 	-- 電車（前のはしの位置 p の時刻表から、1 両ずつ）
@@ -473,7 +475,8 @@ local function checkBlocked()
 			for _, pos in ipairs(roots) do
 				local rel = rig.cf:PointToObjectSpace(pos)
 				local fwd = -rel.Z
-				if fwd > -rig.len / 2 - 0.5 and fwd < rig.len / 2 + ahead and math.abs(rel.X) < rig.wid / 2 + 1.4 and math.abs(rel.Y) < 6 then
+				-- 高さ: 地面の道は上下 6 まで。都市高速（high）は橋げたの上の人だけ（下の大通りの人では止まらない・TOWN-040）
+				if fwd > -rig.len / 2 - 0.5 and fwd < rig.len / 2 + ahead and math.abs(rel.X) < rig.wid / 2 + 1.4 and math.abs(rel.Y) < (if road.high then 3.5 else 6) then
 					blocked = true
 					break
 				end
