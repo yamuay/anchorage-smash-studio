@@ -115,11 +115,14 @@ ROADS = [
 CAR = base.CAR  # 長さ・はば（今の街と同じ大きさ。サーバーの TownSmashService も同じ数で当たりと止まるを決める）
 
 # 電車。center = 高架のまん中の線。tracks = まん中から線路までのずれ。stations = 駅（start / end のはし）
+END_PILLAR_GAP = 4.0  # FIX-NATURAL-001: 橋げたのはしから、いちばん近い柱までがこれより遠いと、はしに柱を足す（endPillars の線だけ）
+END_PILLAR_IN = 1.2  # はしの柱は、橋げたのはしからこれだけ内がわ（柱のはば 1.2・横げたのはば 1.4 が、はしからはみ出ないように）
+
 RAILS = [
     # 海ぞいの JR ふう: 博多の西のはし。北のはし → 博多駅の横 → 南のはし（空港の手前）。
     # 前は陸の外の海の上（柱は海の底 -2.2 から）だったが、陸を宗像・福津まで広げた（TOWN-037）ので、陸の上の高架にした
     # （柱は地面 0 から・北のはしを陸の中の z 4 へ。博多駅の横の止まる所は前と同じ z 89.9）
-    {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 12,
+    {"id": "jr", "look": "jr", "deckTop": 3.4, "deckW": 6.0, "pillarFrom": 0.0, "pillarStep": 12, "endPillars": True,
      "center": [[-233.0, 4.0], [-233.0, 140.0]],  # TOWN-038: 40 だけ左へ（博多の側といっしょ）
      "r": 0, "tracks": [-1.6, 1.6],
      "cars": 3, "carLen": 8.0, "gap": 0.5, "vmax": 14.0, "acc": 3.0, "wait": 6.0,
@@ -385,6 +388,22 @@ def build():
                 if found:
                     break
             s += r["pillarStep"]
+        # FIX-NATURAL-001: 橋げたのはしが、いちばんはしの柱より END_PILLAR_GAP 以上先へ出ているときは、はしの近くに柱を足す
+        # （前は JR ふうの南のはし〔空港の手前〕が柱から 10 先まで、柱なしで宙に出ていた）。endPillars = True の線だけ
+        if r.get("endPillars") and r["pillarStep"] > 0:
+            for s_end, inward in ((END_PILLAR_IN, 1), (L - END_PILLAR_IN, -1)):
+                (ex, ez), _ = at_dist(center, s_end)
+                if pillars and min(math.dist((ex, ez), p) for p in pillars) <= END_PILLAR_GAP:
+                    continue
+                for ds in [k * 0.5 * inward for k in range(0, 9)]:
+                    (x, z), d = at_dist(center, s_end + ds)
+                    if not pillar_problems(r, x, z):
+                        p = [round(x, 2), round(z, 2)]
+                        if inward == 1:
+                            pillars.insert(0, p)
+                        else:
+                            pillars.append(p)
+                        break
         item = {"id": r["id"], "look": r["look"], "deckTop": r["deckTop"], "deckW": r["deckW"], "pillarFrom": r["pillarFrom"],
                 "center": [list(p) for p in center], "pillars": pillars, "tracks": tracks,
                 "cars": r["cars"], "carLen": r["carLen"], "gap": r["gap"], "carW": TRAIN_W, "carH": TRAIN_H}
