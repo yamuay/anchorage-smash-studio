@@ -365,7 +365,8 @@ def build():
         hw = json.loads(HIGHWAY_FILE.read_text(encoding="utf-8"))
         for ln in hw["lanes"]:
             roads.append({"id": ln["id"], "when": "always", "speed": HIGHWAY_SPEED, "vehicles": HIGHWAY_VEHICLES,
-                          "loop": [list(p) for p in ln["pts"]], "length": ln["length"], "y": round(hw["deckTop"] + 0.1, 3)})
+                          "loop": [list(p) for p in ln["pts"]], "length": ln["length"], "y": round(hw["deckTop"] + 0.1, 3),
+                          "ys": ln["ys"]})  # 点ごとの高さ（大牟田線ふうの高架をまたぐ所で高くなる）
     rails = []
     for r in RAILS:
         center = fillet(r["center"], r["r"])

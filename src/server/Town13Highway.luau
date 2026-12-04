@@ -100,18 +100,18 @@ end
 
 local function ringParts(K, parent: Instance)
 	local L = Layout
-	local ring = L.ring
-	local top = L.deckTop
+	local ring = L.ring -- { x, z, 道の面の高さ }（大牟田線ふうの高架をまたぐ所は高い）
 	for i = 1, #ring do
 		local a, b = at(ring, i), at(ring, i + 1)
-		deck(K, parent, a, b, L.deckW, top, top, true)
+		deck(K, parent, a, b, L.deckW, a[3], b[3], true)
 		-- まん中の分かれ目（低いかべ・当たりあり）
-		seg(K, parent, "HwyMedian", a, b, 0.32, 0, 0.45, SLAB_SIDE, { collide = true, mat = Enum.Material.Concrete }, top, top, 0.1)
+		seg(K, parent, "HwyMedian", a, b, 0.32, 0, 0.45, SLAB_SIDE, { collide = true, mat = Enum.Material.Concrete }, a[3], b[3], 0.1)
 	end
 	-- 道の白い線（左右のはし）
 	for _, line in ipairs(L.lines) do
 		for i = 1, #line do
-			seg(K, parent, "HwyLine", at(line, i), at(line, i + 1), 0.14, 0, 0.02, LINE, nil, top, top, 0.05)
+			local a, b = at(line, i), at(line, i + 1)
+			seg(K, parent, "HwyLine", a, b, 0.14, 0, 0.02, LINE, nil, a[3], b[3], 0.05)
 		end
 	end
 end
@@ -125,14 +125,14 @@ local function parapets(K, parent: Instance)
 	end
 end
 
--- 柱: 丸い 1 本柱と、橋げたの下の横げた（逆 T の頭）。dx, dz = 道の向き
-local function pillar(K, parent: Instance, p, top: number, width: number)
+-- 柱: 丸い 1 本柱と、橋げたの下の横げた（逆 T の頭）。dx, dz = 道の向き・cx, cz = 道のまん中（柱が道のわきに立つときも、横げたは道のはばいっぱい）
+local function pillar(K, parent: Instance, p, width: number)
 	local L = Layout
-	local under = top - L.slab - L.girder
+	local under = p.top - L.slab - L.girder
 	column(K, parent, "HwyPillar", p.x, p.z, p.base, under - 0.55, 1.3, PILLAR, { collide = true, mat = Enum.Material.Concrete })
 	local lx, lz = -p.dz, p.dx -- 道の左
 	local h = width / 2 - 0.35
-	seg(K, parent, "HwyPillarCap", { p.x - lx * h, p.z - lz * h }, { p.x + lx * h, p.z + lz * h }, 1.5, under - 0.75, under + 0.05, PILLAR, { mat = Enum.Material.Concrete })
+	seg(K, parent, "HwyPillarCap", { p.cx - lx * h, p.cz - lz * h }, { p.cx + lx * h, p.cz + lz * h }, 1.5, under - 0.75, under + 0.05, PILLAR, { mat = Enum.Material.Concrete })
 end
 
 local function ramps(K, parent: Instance)
@@ -153,7 +153,7 @@ local function ramps(K, parent: Instance)
 			deck(K, parent, pts[i], pts[i + 1], L.deckW, top, top, true, 0.02)
 		end
 		for _, p in ipairs(sp.pillars) do
-			pillar(K, parent, p, top, L.deckW)
+			pillar(K, parent, p, L.deckW)
 		end
 		-- 先のはしの止めのかべ（黄色と黒のしま・当たりあり）
 		local e, f = pts[#pts], pts[#pts - 1]
@@ -174,9 +174,8 @@ end
 -- 道の灯り（まん中の分かれ目の上・両がわへ腕）。光る所は Night_（WorldClockService が夕方と夜だけ光らせる・光源は足さない）
 local function lamps(K, parent: Instance)
 	local L = Layout
-	local top = L.deckTop
 	for _, lp in ipairs(L.lamps) do
-		local x, z, dx, dz = lp[1], lp[2], lp[3], lp[4]
+		local x, z, dx, dz, top = lp[1], lp[2], lp[3], lp[4], lp[5]
 		local lx, lz = -dz, dx
 		column(K, parent, "HwyLampPole", x, z, top + 0.45, top + 3.6, 0.22, POLE)
 		seg(K, parent, "HwyLampArm", { x - lx * 1.6, z - lz * 1.6 }, { x + lx * 1.6, z + lz * 1.6 }, 0.32, 3.45, 3.62, POLE, nil, top, top)
@@ -193,7 +192,7 @@ function Town13Highway.build(K, parent: Instance): number
 	ringParts(K, parent)
 	parapets(K, parent)
 	for _, p in ipairs(L.pillars) do
-		pillar(K, parent, p, L.deckTop, L.deckW)
+		pillar(K, parent, p, L.deckW)
 	end
 	ramps(K, parent)
 	lamps(K, parent)

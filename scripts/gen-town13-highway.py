@@ -38,6 +38,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/shared/Town13HighwayLayout.json"
+STUDIO_CHECK = ROOT / "assets/studio/check_town13_highway_play.luau"  # Studio の Play 中だけで高架を置いて重なりを数える台本（JSON とモジュールの写し）
 
 _spec = importlib.util.spec_from_file_location("gen_town13_traffic", ROOT / "scripts/gen-town13-traffic.py")
 tr = importlib.util.module_from_spec(_spec)
@@ -46,11 +47,16 @@ base = tr.base
 fillet, length, at_dist, left_of, norm = tr.fillet, tr.length, tr.at_dist, tr.left_of, tr.norm
 
 # ---- 寸法（studs）---------------------------------------------------------------------------------------------------
-DECK_TOP = 7.5  # 道の面の高さ（大通りのビル 4〜13 の間。大牟田線ふうの高架〔面 10・下 8.4〕の下をくぐる）
+DECK_TOP = 9.0  # 道の面の高さ（大通りのビル 4〜13 の間。箱げたの下 7.6 = 背 6.5 のキャラが下の道を歩いても頭が入らない）
 DECK_W = 6.4  # 橋げたのはば（手すりの外から外。片がわ 1 車線ずつ）
 SLAB = 0.6  # 道の板の厚さ（当たりあり）
 GIRDER = 0.8  # 板の下の箱げた（見た目だけ）
-UNDER = DECK_TOP - SLAB - GIRDER  # 6.1 = 橋げたのいちばん下
+UNDER = DECK_TOP - SLAB - GIRDER  # 7.6 = 橋げたのいちばん下
+HEADROOM = 6.6  # 高架の上を歩く人の頭の上に、これだけ空ける（キャラの背 6.5）
+# 大牟田線ふうの高架（面 10・架線の柱の上 13.6）と交わる所は、高架の上をまたぐ（Studio 確認: 下をくぐると高架の上の人の頭がつかえた）
+HUMP_TOP = 15.4  # またぐ所の道の面（箱げたの下 14.0 > 架線の柱の上 13.6）
+HUMP_FLAT = 7.0  # 交わる所から前後に、高さそのままの長さ
+HUMP_RISE = 36.0  # のぼり・くだりの長さ（6.4 上がる・約 10 度）
 PARAPET_H = 0.55  # 手すりの高さ
 LANE = 1.55  # まん中から車線のまん中まで（左側通行）
 CORNER_R = 10.0  # 角の丸み
@@ -58,7 +64,7 @@ PILLAR_STEP = 14.0  # 柱の間の目安
 PILLAR_MAX_GAP = 22.0  # これより広いと問題
 PILLAR_D = 1.3  # 柱の太さ
 RAMP_W = 4.2  # 坂のはば（1 車線＋手すり）
-RAMP_FALL = 32.0  # 坂がおりる長さ（7.5 → 0）
+RAMP_FALL = 38.0  # 坂がおりる長さ（9.0 → 0・約 13 度）
 SEA_FLOOR = -4.0  # 海と川の柱は、ここから立てる
 LAMP_STEP = 40.0  # 道の灯りの間
 CLEAR_CAR = 3.0  # 車の走る所の上は、坂の下がこれより高いこと
@@ -92,6 +98,69 @@ def ring_center():
     return [(round(x, 3), round(z, 3)) for x, z in out]
 
 
+def humps(ring):
+    """環状線が、ほかの高架（電車）の橋げたの下を通ってしまう所の、1 周の上の距離 s の列"""
+    out = []
+    L = closed_len(ring)
+    acc = 0.0
+    n = len(ring)
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        seg = math.dist(a, b)
+        for r in tr.RAILS:
+            if r["pillarFrom"] < 0 or r["deckTop"] - 0.8 > DECK_TOP + HEADROOM or r["deckTop"] + 3.8 < UNDER:
+                continue
+            c = fillet(r["center"], r["r"])
+            for j in range(len(c) - 1):
+                p, q = c[j], c[j + 1]
+                # 2 本の線分の交わり
+                d1 = (b[0] - a[0], b[1] - a[1])
+                d2 = (q[0] - p[0], q[1] - p[1])
+                den = d1[0] * d2[1] - d1[1] * d2[0]
+                if abs(den) < 1e-9:
+                    continue
+                u = ((p[0] - a[0]) * d2[1] - (p[1] - a[1]) * d2[0]) / den
+                v = ((p[0] - a[0]) * d1[1] - (p[1] - a[1]) * d1[0]) / den
+                if 0 <= u <= 1 and 0 <= v <= 1:
+                    out.append(round((acc + u * seg) % L, 3))
+        acc += seg
+    return sorted(out)
+
+
+def height_at(s, hs, L):
+    h = DECK_TOP
+    for c in hs:
+        d = abs(s - c) % L
+        d = min(d, L - d)
+        if d <= HUMP_FLAT:
+            h = max(h, HUMP_TOP)
+        elif d <= HUMP_FLAT + HUMP_RISE:
+            h = max(h, HUMP_TOP - (HUMP_TOP - DECK_TOP) * (d - HUMP_FLAT) / HUMP_RISE)
+    return h
+
+
+def with_breaks(ring, hs):
+    """のぼり・くだりの折れ目に点を足した 1 周と、1 周の上の距離の列"""
+    L = closed_len(ring)
+    ss, acc = [], 0.0
+    for i in range(len(ring)):
+        ss.append(acc)
+        acc += math.dist(ring[i], ring[(i + 1) % len(ring)])
+    for c in hs:
+        for k in (-HUMP_FLAT - HUMP_RISE, -HUMP_FLAT, HUMP_FLAT, HUMP_FLAT + HUMP_RISE):
+            ss.append((c + k) % L)
+    ss = sorted(set(round(s, 3) for s in ss))
+    pts = []
+    out_s = []
+    for s in ss:
+        (x, z), _ = at_dist(ring, s, closed=True)
+        if pts and math.dist(pts[-1], (x, z)) < 0.05:
+            continue
+        pts.append((round(x, 3), round(z, 3)))
+        out_s.append(s)
+    return pts, out_s
+
+
 def closed_offset(pts, off):
     """閉じた 1 周を左へ off ずらす（角は 2 本の線の交わる所）"""
     n = len(pts)
@@ -115,8 +184,9 @@ def closed_len(pts):
 # a = 橋げたの上の始まり（角の丸めの始まり）・dir = 進む向き・flat = 高さそのままの長さ・fall = おりる長さ・off = まん中の線からの横ずれ
 RAMPS = [
     {"id": "momochi", "label": "百道ランプ", "a": (169.0, 31.6), "dir": (1.0, 0.0), "flat": 14.0, "fall": RAMP_FALL, "off": -0.7},
-    {"id": "ohori", "label": "大濠ランプ", "a": (179.0, 140.5), "dir": (0.0, 1.0), "flat": 14.0, "fall": 40.0, "off": 0.0},  # 南の道の向こうの家 h107・h108〔上 3.24〕の上を通る,
-    {"id": "airport", "label": "空港ランプ", "a": (-226.5, 105.0), "dir": (0.0, 1.0), "flat": 14.0, "fall": 30.5, "off": 0.0},
+    # 空港ランプ: 環状線の板の外へ出てからおり（z 117〜）、飛行機の着陸の通り道〔z 151〜〕の手前（z 149）で地面に着く
+    {"id": "airport", "label": "空港ランプ", "a": (-226.5, 105.0), "dir": (0.0, 1.0), "flat": 12.0, "fall": 32.0, "off": 0.0},
+    # 大濠ランプは、Studio 確認で坂の下が道でない空き地におり、家 h108 にかかったので、やめた（2026-12-04）
 ]
 # そのまま先へのびる高架（坂なし・先のはしに止めのかべ）。香椎線ふう: 海の上を東の見えない壁の手前まで
 SPURS = [
@@ -189,9 +259,10 @@ def rail_boxes():
         L = length(c)
         s = 0.0
         while s <= L:
-            (x, z), _ = at_dist(c, s)
+            (x, z), d = at_dist(c, s)
             h = r["deckW"] / 2 + 0.3
-            out.append(("rail:" + r["id"], x - h, x + h, z - h, z + h, r["deckTop"] - 1.6, r["deckTop"] + 0.7))
+            ex, ez = abs(d[1]) * h + abs(d[0]) * 0.8, abs(d[0]) * h + abs(d[1]) * 0.8  # 横は橋げたの半分・前後は 0.8（はしの extend をふくむ）
+            out.append(("rail:" + r["id"], x - ex, x + ex, z - ez, z + ez, r["deckTop"] - 1.6, r["deckTop"] + 3.8))  # 架線の柱の上まで
             s += 1.0
     data = json.loads((ROOT / "src/shared/Town13TrafficLayout.json").read_text(encoding="utf-8"))
     for r in data["rails"]:
@@ -201,9 +272,10 @@ def rail_boxes():
             c = [tuple(p) for p in r["center"]]
             s = st["s0"]
             while s <= st["s1"]:
-                (x, z), _ = at_dist(c, s)
+                (x, z), d = at_dist(c, s)
                 h = r["deckW"] / 2 + 1.6
-                out.append(("station:" + r["id"], x - h, x + h, z - h, z + h, r["deckTop"] - 0.8, r["deckTop"] + 8.0))
+                ex, ez = abs(d[1]) * h + abs(d[0]) * 0.8, abs(d[0]) * h + abs(d[1]) * 0.8
+                out.append(("station:" + r["id"], x - ex, x + ex, z - ez, z + ez, r["deckTop"] - 0.8, r["deckTop"] + 8.0))
                 s += 1.0
             if st.get("link"):
                 lk = st["link"]
@@ -337,7 +409,7 @@ def ring_dist(ring, x, z):
     return min(seg_dist(x, z, ring[i], ring[(i + 1) % len(ring)]) for i in range(len(ring)))
 
 
-def edges(ring, ramps, spurs):
+def edges(ring, H, ramps, spurs):
     """手すり（[[x, z, 高さ], [x, z, 高さ]] の列）と、道の白い線（閉じた 2 本）。
     坂とのびる高架の分かれ目では、環状線の外がわの手すりを切り（入れるように）、坂の手すりは環状線の板の上には置かない"""
     off = DECK_W / 2 - 0.15
@@ -371,12 +443,12 @@ def edges(ring, ramps, spurs):
                 u = k / steps
                 x, z = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
                 ok = not in_fork(x, z)
+                h = H[i] + (H[(i + 1) % n] - H[i]) * u
                 if ok and run is None:
-                    run = (x, z)
+                    run = (x, z, h)
                 if (not ok or k == steps) and run is not None:
-                    end = (x, z)
-                    if math.dist(run, end) > 0.2:
-                        out.append([[round(run[0], 3), round(run[1], 3), DECK_TOP], [round(end[0], 3), round(end[1], 3), DECK_TOP]])
+                    if math.dist(run[:2], (x, z)) > 0.2:
+                        out.append([[round(run[0], 3), round(run[1], 3), round(run[2], 3)], [round(x, 3), round(z, 3), round(h, 3)]])
                     run = None
     # 坂とのびる高架の手すり（環状線の板の外だけ）
     pieces = []
@@ -403,18 +475,24 @@ def edges(ring, ramps, spurs):
                     if math.dist(run[:2], (x, z)) > 0.2:
                         out.append([[round(run[0], 3), round(run[1], 3), round(run[2], 3)], [round(x, 3), round(z, 3), round(h, 3)]])
                     run = None
-    lines = [[list(p) for p in closed_offset(ring, sgn * (DECK_W / 2 - 0.6))] for sgn in (1, -1)]
+    lines = [[[p[0], p[1], h] for p, h in zip(closed_offset(ring, sgn * (DECK_W / 2 - 0.6)), H)] for sgn in (1, -1)]
     return out, lines
 
 
 def build():
-    ring = ring_center()
+    ring0 = ring_center()
+    hs = humps(ring0)
+    ring, ring_s = with_breaks(ring0, hs)
     L = closed_len(ring)
-    pillars = [{"x": p[0], "z": p[1], "dx": p[2], "dz": p[3], "base": SEA_FLOOR if over_water(p[0], p[1]) else 0.0}
-               for p in place_pillars(ring, True)]
+    H = [round(height_at(s, hs, L), 3) for s in ring_s]
+    pillars = []
+    for p in place_pillars(ring, True):
+        (cx, cz), _ = at_dist(ring, p[5], closed=True)
+        pillars.append({"x": p[0], "z": p[1], "dx": p[2], "dz": p[3], "cx": round(cx, 2), "cz": round(cz, 2),
+                        "top": round(height_at(p[5], hs, L), 3), "base": SEA_FLOOR if over_water(p[0], p[1]) else 0.0})
     lanes = [
-        {"id": "hwy_out", "pts": closed_offset(ring, LANE)},
-        {"id": "hwy_in", "pts": closed_offset(list(reversed(ring)), LANE)},
+        {"id": "hwy_out", "pts": closed_offset(ring, LANE), "ys": [round(h + 0.1, 3) for h in H]},
+        {"id": "hwy_in", "pts": closed_offset(list(reversed(ring)), LANE), "ys": [round(h + 0.1, 3) for h in reversed(H)]},
     ]
     ramps = []
     for rp in RAMPS:
@@ -436,25 +514,28 @@ def build():
     spurs = []
     for sp in SPURS:
         pts = [tuple(p) for p in sp["pts"]]
-        spil = [{"x": p[0], "z": p[1], "dx": p[2], "dz": p[3], "base": SEA_FLOOR if over_water(p[0], p[1]) else 0.0}
-                for p in place_pillars(pts, False, start_s=6.0, end_trim=1.0)]
+        spil = []
+        for p in place_pillars(pts, False, start_s=6.0, end_trim=1.0):
+            (cx, cz), _ = at_dist(pts, p[5])
+            spil.append({"x": p[0], "z": p[1], "dx": p[2], "dz": p[3], "cx": round(cx, 2), "cz": round(cz, 2), "top": DECK_TOP,
+                         "base": SEA_FLOOR if over_water(p[0], p[1]) else 0.0})
         spurs.append({"id": sp["id"], "pts": [list(p) for p in pts], "pillars": spil})
-    parapets, lines = edges(ring, ramps, spurs)
+    parapets, lines = edges(ring, H, ramps, spurs)
     lamps = []
     s = LAMP_STEP / 2
     while s < L:
         (x, z), d = at_dist(ring, s, closed=True)
-        lamps.append([round(x, 2), round(z, 2), round(d[0], 4), round(d[1], 4)])
+        lamps.append([round(x, 2), round(z, 2), round(d[0], 4), round(d[1], 4), round(height_at(s, hs, L), 3)])
         s += LAMP_STEP
     return {
         "_comment": "TOWN-040: 1/13 の新しい街の都市高速（環状線ふう）の高架の形。scripts/gen-town13-highway.py が書く（手で直さない）。"
-                    "ring = 1 周のまん中の線（閉じている）・pillars = 柱（dx, dz = 道の向き・base = 柱の下のはしの高さ）・ramps = 出入りの坂"
+                    "ring = 1 周のまん中の線 [x, z, 道の面の高さ]（閉じている。大牟田線ふうの高架をまたぐ所 humps で高くなる）・pillars = 柱（dx, dz = 道の向き・cx, cz = 道のまん中・top = 道の面・base = 柱の下のはしの高さ）・ramps = 出入りの坂"
                     "（a → b は高さそのまま・b → c でおりる）・spurs = そのまま先へのびる高架（先のはしに止めのかべ）・lamps = 道の灯り（まん中の分かれ目）・"
                     "lanes = 車の道すじ（gen-town13-traffic.py が roads に足す）。街の座標（x = 西が＋・z = 南が＋）",
         "deckTop": DECK_TOP, "deckW": DECK_W, "slab": SLAB, "girder": GIRDER, "parapetH": PARAPET_H, "lane": LANE,
-        "ring": [list(p) for p in ring], "length": round(L, 2),
+        "ring": [[p[0], p[1], h] for p, h in zip(ring, H)], "length": round(L, 2), "humps": hs, "humpTop": HUMP_TOP,
         "pillars": pillars, "ramps": ramps, "spurs": spurs, "lamps": lamps, "parapets": parapets, "lines": lines,
-        "lanes": [{"id": ln["id"], "pts": [list(p) for p in ln["pts"]], "length": round(closed_len(ln["pts"]), 3)} for ln in lanes],
+        "lanes": [{"id": ln["id"], "pts": [list(p) for p in ln["pts"]], "ys": ln["ys"], "length": round(closed_len(ln["pts"]), 3)} for ln in lanes],
     }
 
 
@@ -471,19 +552,21 @@ def deck_hits(x, z, half, y0, y1, extra=()):
 
 def check(data):
     errors = []
-    ring = [tuple(p) for p in data["ring"]]
+    ring = [(p[0], p[1]) for p in data["ring"]]
     L = closed_len(ring)
+    hs = data["humps"]
     half = DECK_W / 2
-    # 2) 橋げた（下 UNDER 〜 手すりの上 + 人の頭 5.5）。区画の中の物（高さ不明）は Studio で見る
+    # 2) 橋げた（箱げたの下 〜 手すりの上）。電車の高架と駅は、高架の上を歩く人の頭（HEADROOM）まで見る。区画の中の物（高さ不明）は Studio で見る
     hits = set()
     rail_hits = set()
     s = 0.0
     while s < L:
         (x, z), _ = at_dist(ring, s, closed=True)
-        hits |= deck_hits(x, z, half, UNDER, DECK_TOP + PARAPET_H)
+        h = height_at(s, hs, L)
+        hits |= deck_hits(x, z, half, h - SLAB - GIRDER, h + PARAPET_H)
         for b in RAIL_BOXES:
-            if b[6] > UNDER and b[5] < DECK_TOP + PARAPET_H + 0.3 and b[1] - half < x < b[2] + half and b[3] - half < z < b[4] + half:
-                rail_hits.add(b[0])
+            if b[6] > h - SLAB - GIRDER and b[5] < h + HEADROOM and b[1] - half < x < b[2] + half and b[3] - half < z < b[4] + half:
+                rail_hits.add("%s (%.0f, %.0f)" % (b[0], x, z))
         if tr.in_homan(x, z, half):
             hits.add("homan")
         s += 0.5
@@ -578,6 +661,101 @@ def check(data):
     return errors
 
 
+STUDIO_TEMPLATE = r"""-- TOWN-040: Studio の Play 中（サーバー）にだけ流す確かめの台本。編集モードでは流さない（place を変えないため）。
+-- Rojo やフォルダの中身を変えずに、都市高速の高架（PR #262 の Town13Highway.luau と Town13HighwayLayout.json の写し）を
+-- Play 中の街に置いて、ほかの部品と重ならないか（上から見た四角と高さ）を数える。Play を止めると消える。
+-- 作り方: scripts/gen-town13-highway.py が、JSON と src/server/Town13Highway.luau から書く（手で直さない・--check で古いと止まる）。
+local RunService = game:GetService("RunService")
+assert(RunService:IsRunning() and RunService:IsServer(), "Play 中のサーバーで流す")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local town = workspace:FindFirstChild("FukuokaTown", true)
+assert(town, "FukuokaTown が無い（街に入ってから流す）")
+local old = town:FindFirstChild("Town13Highway")
+if old then old:Destroy() end
+if not Shared:FindFirstChild("Town13HighwayLayout") then
+	local m = Instance.new("ModuleScript")
+	m.Name = "Town13HighwayLayout"
+	m.Source = 'return game:GetService("HttpService"):JSONDecode([==[' .. [===[@@LAYOUT@@]===] .. ']==])'
+	m.Parent = Shared
+end
+local hm = Instance.new("ModuleScript")
+hm.Name = "Town13Highway_Test"
+hm.Source = [===[@@MODULE@@]===]
+hm.Parent = ServerScriptService:WaitForChild("Server")
+local TownKit = require(ServerScriptService.Server.TownKit)
+local K = TownKit.new(town:GetAttribute("OriginX"), town:GetAttribute("OriginZ"))
+local folder = K.folder(town, "Town13Highway")
+local t0 = os.clock()
+local n = require(hm).build(K, folder)
+local buildMs = (os.clock() - t0) * 1000
+
+-- 重なりを数える（上から見た四角と高さ・向きのある部品は外わくの四角）。地面と道の板（上 0.3 より低い）・見えない壁・水はのぞく
+local function box(p)
+	local cf, s = p.CFrame, p.Size / 2
+	local ax = math.abs(cf.RightVector.X) * s.X + math.abs(cf.UpVector.X) * s.Y + math.abs(cf.LookVector.X) * s.Z
+	local ay = math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z
+	local az = math.abs(cf.RightVector.Z) * s.X + math.abs(cf.UpVector.Z) * s.Y + math.abs(cf.LookVector.Z) * s.Z
+	local c = cf.Position
+	return c.X - ax, c.X + ax, c.Y - ay, c.Y + ay, c.Z - az, c.Z + az
+end
+local CELL = 16
+local grid = {}
+local others = 0
+for _, d in ipairs(town:GetDescendants()) do
+	if d:IsA("BasePart") and not d:IsDescendantOf(folder) and d.Transparency < 0.95 or (d:IsA("BasePart") and d.CanCollide and not d:IsDescendantOf(folder)) then
+		local x0, x1, y0, y1, z0, z1 = box(d)
+		local nm = d.Name:lower()
+		if y1 > 0.3 and (x1 - x0) < 120 and (z1 - z0) < 120 and not nm:find("barrier") and not nm:find("water") and not nm:find("sea") then
+			others += 1
+			for gx = math.floor(x0 / CELL), math.floor(x1 / CELL) do
+				for gz = math.floor(z0 / CELL), math.floor(z1 / CELL) do
+					local k = gx .. "," .. gz
+					grid[k] = grid[k] or {}
+					table.insert(grid[k], d)
+				end
+			end
+		end
+	end
+end
+local hits, seen = {}, {}
+local ox, oz = town:GetAttribute("OriginX"), town:GetAttribute("OriginZ")
+for _, p in ipairs(folder:GetDescendants()) do
+	if p:IsA("BasePart") then
+		local x0, x1, y0, y1, z0, z1 = box(p)
+		local m = 0.05
+		for gx = math.floor(x0 / CELL), math.floor(x1 / CELL) do
+			for gz = math.floor(z0 / CELL), math.floor(z1 / CELL) do
+				for _, q in ipairs(grid[gx .. "," .. gz] or {}) do
+					local a0, a1, b0, b1, c0, c1 = box(q)
+					if a1 > x0 + m and a0 < x1 - m and b1 > y0 + m and b0 < y1 - m and c1 > z0 + m and c0 < z1 - m then
+						local key = p.Name .. "|" .. q:GetFullName()
+						if not seen[key] then
+							seen[key] = true
+							local c = p.Position
+							table.insert(hits, string.format("%s @街(%.1f, %.1f, %.1f) × %s 上%.1f", p.Name, c.X - ox, c.Y, oz - c.Z, (q:GetFullName():gsub("^Workspace%.", "")), b1))
+						end
+					end
+				end
+			end
+		end
+	end
+end
+print(string.format("[TOWN-040] 部品 %d・作る時間 %.0f ms・くらべた街の部品 %d・重なり %d", n, buildMs, others, #hits))
+for i = 1, math.min(#hits, 120) do
+	print("  " .. hits[i])
+end
+return #hits
+"""
+
+
+def studio_check_text(layout_text):
+    mod = (ROOT / "src/server/Town13Highway.luau").read_text(encoding="utf-8")
+    assert "]===]" not in mod and "]===]" not in layout_text
+    return STUDIO_TEMPLATE.replace("@@LAYOUT@@", layout_text).replace("@@MODULE@@", mod)
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -589,11 +767,15 @@ def main():
     for ln in data["lanes"]:
         print("  車の道すじ %-8s 1 周 %.1f studs" % (ln["id"], ln["length"]))
     errors = check(data)
+    studio = studio_check_text(text)
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text(encoding="utf-8").strip() != text:
             errors.append("%s が台本と合っていない。python scripts/gen-town13-highway.py で書き出し直す" % OUT.relative_to(ROOT))
+        if not STUDIO_CHECK.exists() or STUDIO_CHECK.read_text(encoding="utf-8") != studio:
+            errors.append("%s が古い。python scripts/gen-town13-highway.py で書き出し直す" % STUDIO_CHECK.relative_to(ROOT))
     else:
         OUT.write_text(text + "\n", encoding="utf-8")
+        STUDIO_CHECK.write_text(studio, encoding="utf-8")
         print("書き出した: %s（%d バイト）" % (OUT.relative_to(ROOT), len(text)))
     if errors:
         print("問題:")

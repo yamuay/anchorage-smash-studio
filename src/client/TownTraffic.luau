@@ -275,21 +275,29 @@ local function makePlane(plane, tail: Color3)
 end
 
 -- 折れ線（街の座標）を Roblox の座標の表にする。closed = 1 周する道
-local function makeLine(pts, closed: boolean)
+-- ys（無くてよい）= 点ごとの高さ（TOWN-040: 都市高速が大牟田線ふうの高架をまたぐ所で高くなる）
+local function makeLine(pts, closed: boolean, ys: { number }?)
 	local xs, zs, cum = {}, {}, { 0 }
 	for i, p in ipairs(pts) do
 		local v = W(p[1], 0, p[2])
 		xs[i], zs[i] = v.X, v.Z
 	end
+	local hs = nil
+	if ys and #ys == #pts then
+		hs = table.clone(ys)
+	end
 	if closed then
 		table.insert(xs, xs[1])
 		table.insert(zs, zs[1])
+		if hs then
+			table.insert(hs, hs[1])
+		end
 	end
 	for i = 2, #xs do
 		local dx, dz = xs[i] - xs[i - 1], zs[i] - zs[i - 1]
 		cum[i] = cum[i - 1] + math.sqrt(dx * dx + dz * dz)
 	end
-	return { xs = xs, zs = zs, cum = cum, length = cum[#cum], closed = closed }
+	return { xs = xs, zs = zs, ys = hs, cum = cum, length = cum[#cum], closed = closed }
 end
 
 -- 線の上の距離 s の点（X, Z）
@@ -314,12 +322,44 @@ local function pointAt(line, s: number): (number, number)
 	return line.xs[lo] + (line.xs[hi] - line.xs[lo]) * t, line.zs[lo] + (line.zs[hi] - line.zs[lo]) * t
 end
 
+-- 線の上の距離 s の高さ（line.ys がある線だけ。無ければ nil）
+local function heightAt(line, s: number): number?
+	local ys = line.ys
+	if not ys then
+		return nil
+	end
+	local cum = line.cum
+	if line.closed then
+		s %= line.length
+	else
+		s = math.clamp(s, 0, line.length)
+	end
+	local lo, hi = 1, #cum
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if cum[mid] <= s then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local seg = cum[hi] - cum[lo]
+	local t = seg > 0 and (s - cum[lo]) / seg or 0
+	return ys[lo] + (ys[hi] - ys[lo]) * t
+end
+
 -- 前のはし・後ろのはしの点から、乗り物のまん中と向き（曲がり角でもなめらか）
 local function placeBetween(line, sFront: number, sBack: number, y: number): CFrame
 	local fx, fz = pointAt(line, sFront)
 	local bx, bz = pointAt(line, sBack)
 	local mid = Vector3.new((fx + bx) / 2, y, (fz + bz) / 2)
 	local dir = Vector3.new(fx - bx, 0, fz - bz)
+	-- TOWN-040: 点ごとの高さがある線（都市高速）は、前と後ろの高さで上下とかたむきを決める（y は街の基準の高さ）
+	local fy, by = heightAt(line, sFront), heightAt(line, sBack)
+	if fy and by then
+		mid = Vector3.new(mid.X, y + (fy + by) / 2, mid.Z)
+		dir = Vector3.new(dir.X, fy - by, dir.Z)
+	end
 	if dir.Magnitude < 1e-4 then
 		return CFrame.new(mid)
 	end
@@ -345,7 +385,7 @@ local function build()
 	local colorIndex = 0
 	for ri, road in ipairs(Layout.roads) do
 		if road.when == "always" or road.when == mode then
-			local line = makeLine(road.loop, true)
+			local line = makeLine(road.loop, true, road.ys)
 			-- TOWN-015: 待ち時間はサーバーが数えて配る（TrafficDelay_<道の番号>）。はじめはその値から
 			local sd = Workspace:GetAttribute("TrafficDelay_" .. ri)
 			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上）
@@ -429,7 +469,8 @@ local function update(now: number)
 		for _, rig in ipairs(road.vehicles) do
 			local s = base + rig.offset
 			local half = rig.len * 0.4
-			push(rig, placeBetween(road.line, s + half, s - half, (origin :: Vector3).Y + road.y))
+			-- 点ごとの高さ（ys）がある道は、placeBetween が街の基準の高さに足す
+			push(rig, placeBetween(road.line, s + half, s - half, (origin :: Vector3).Y + (if road.line.ys then 0 else road.y)))
 		end
 	end
 	-- 電車（前のはしの位置 p の時刻表から、1 両ずつ）
