@@ -89,8 +89,9 @@ local function showBanner(text, small)
 	bannerSub.Text = en or ""
 	bannerSub.Visible = en ~= nil
 	banner.Visible = true
-	bannerScale.Scale = 0.6
-	TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local k = UI.placeBanner(banner) -- HUD-CLEAR-001: 上の帯のすぐ下（前は画面の高さの 0.3 で、スマホでは戦う 2 人にかかった）
+	bannerScale.Scale = 0.6 * k
+	TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = k }):Play()
 	task.delay(L.BANNER_SECONDS, function()
 		if token == bannerToken then
 			banner.Visible = false
@@ -232,7 +233,7 @@ function LastThirty.init()
 	edgeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edgeStroke.Parent = edge
 
-	-- まん中の字（押せない）。上の帯とお知らせの下・技のボタンの上
+	-- 大きな字（押せない）。上の帯のすぐ下（場所は出すときに UI.placeBanner が決める）
 	banner = UI.frame(UI.gui, UDim2.new(0.86, 0, 0, 92), UDim2.new(0.5, 0, 0.3, 0), nil, { anchor = Vector2.new(0.5, 0) })
 	banner.Name = "Last30Banner"
 	banner.Active = false

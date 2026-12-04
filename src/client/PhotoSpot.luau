@@ -32,7 +32,7 @@ local CHECK = 0.2 -- 台の上にいるかを見る間かく（秒）
 local accumulator = 0
 
 local function build()
-	-- 上の帯の下・まん中（キャラと景色をかくさない小さな札）
+	-- 上の帯の下・まん中（キャラと景色をかくさない小さな札。場所と倍率は下の UI.onLayout で決める）
 	panel = UI.frame(UI.gui, UDim2.new(0.5, 0, 0, 76), UDim2.new(0.5, 0, 0, 140), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 12, transparency = 0.1 })
 	panel.Name = "PhotoSpot"
 	panel.Visible = false
@@ -42,6 +42,12 @@ local function build()
 	titleLabel = UI.label(panel, P.TEXT.title, UDim2.new(1, -16, 0, 30), UDim2.fromOffset(8, 4), { maxSize = 26 })
 	hintLabel = UI.label(panel, P.TEXT.hint, UDim2.new(1, -16, 0, 22), UDim2.fromOffset(8, 34), { maxSize = 20, color = UI.colors.blue })
 	enLabel = UI.label(panel, "", UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 56), { maxSize = 15 })
+	-- HUD-CLEAR-001: 上の帯のすぐ下。横向きのスマホは小さく（前は y=140 で、横向きのスマホでは自分のキャラの頭にかかった）
+	local panelScale = Instance.new("UIScale")
+	panelScale.Parent = panel
+	UI.onLayout(function()
+		panelScale.Scale = UI.placeBanner(panel)
+	end)
 end
 
 local function onSpot(): boolean

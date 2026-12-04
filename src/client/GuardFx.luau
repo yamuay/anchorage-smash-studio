@@ -99,8 +99,8 @@ local function showStopped()
 		return
 	end
 	if not stopped then
-		stopped = UI.label(UI.gui, "", UDim2.fromOffset(280, 64), UDim2.new(0.5, 0, T.Y or 0.4, 0), {
-			anchor = Vector2.new(0.5, 0.5),
+		stopped = UI.label(UI.gui, "", UDim2.fromOffset(280, 64), UDim2.new(0.5, 0, 0, UI.bandY()), {
+			anchor = Vector2.new(0.5, 0),
 			color = outlineColor,
 			maxSize = 44,
 		})
@@ -116,8 +116,9 @@ local function showStopped()
 	stopped.Text = G.TEXT.stopped .. (en and ("\n" .. en) or "")
 	stopped.TextTransparency = 0
 	stopped.Visible = true
-	stoppedScale.Scale = 0.6
-	TweenService:Create(stoppedScale, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local k = UI.placeBanner(stopped) -- HUD-CLEAR-001: 上の帯のすぐ下（前は画面の高さの 0.42 = 自分のキャラの上だった）
+	stoppedScale.Scale = 0.6 * k
+	TweenService:Create(stoppedScale, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = k }):Play()
 	stoppedToken += 1
 	local token = stoppedToken
 	task.delay(T.SECONDS or 0.5, function()
@@ -177,14 +178,14 @@ function GuardFx.block(data)
 	tween:Play()
 end
 
--- 自分の技がガードで止められた: 本人の画面に「ガード！」を短く（画面のまん中より少し上。1 秒ほどで消える）
+-- 自分の技がガードで止められた: 本人の画面に「ガード！」を短く（上の帯のすぐ下。1 秒ほどで消える）
 function GuardFx.blockedByOther(broken)
 	if not G.ENABLED or ClientState.mode ~= "lobby" then
 		return
 	end
 	if not feedback then
-		feedback = UI.label(UI.gui, "", UDim2.fromOffset(220, 40), UDim2.new(0.5, 0, 0.32, 0), {
-			anchor = Vector2.new(0.5, 0.5),
+		feedback = UI.label(UI.gui, "", UDim2.fromOffset(220, 40), UDim2.new(0.5, 0, 0, UI.bandY()), {
+			anchor = Vector2.new(0.5, 0),
 			color = outlineColor,
 			maxSize = 30,
 		})
@@ -198,6 +199,7 @@ function GuardFx.blockedByOther(broken)
 	feedback.Text = G.TEXT.blocked
 	feedback.TextColor3 = broken and UI.colors.gold or outlineColor
 	feedback.TextTransparency = 0
+	UI.placeBanner(feedback) -- HUD-CLEAR-001: 上の帯のすぐ下（前は画面の高さの 0.32）
 	feedback.Visible = true
 	feedbackToken += 1
 	local token = feedbackToken

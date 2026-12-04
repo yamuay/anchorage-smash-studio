@@ -48,7 +48,7 @@ local function outline(label)
 end
 
 local function build()
-	-- 上の帯 3 段とお知らせ（y=8〜134）の下・右下の技のボタンの上。押せない（下のクリック＝ジャブをじゃましない）
+	-- 上の帯のすぐ下（場所は出すときに UI.placeBanner が決める・HUD-CLEAR-001。前は 0.2+70 で、横向きのスマホでは戦う 2 人にかかった）。押せない（下のクリック＝ジャブをじゃましない）
 	holder = UI.frame(UI.gui, UDim2.new(0.86, 0, 0, 92), UDim2.new(0.5, 0, 0.2, 70), nil, { anchor = Vector2.new(0.5, 0) })
 	holder.Name = "FinishFlash"
 	holder.Visible = false
@@ -91,9 +91,10 @@ local function showText(name, gesture, seconds, sub)
 	end
 	setFade(0)
 	holder.Visible = true
+	local k = UI.placeBanner(holder) -- HUD-CLEAR-001: 上の帯のすぐ下（キャラをかくさない）。横向きのスマホは小さく
 	-- 少し大きいところから、すっと元の大きさへ（1 回だけ。点めつしない）
-	scale.Scale = 1.5
-	TweenService:Create(scale, TweenInfo.new(F.POP_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	scale.Scale = 1.5 * k
+	TweenService:Create(scale, TweenInfo.new(F.POP_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = k }):Play()
 	task.delay(math.max(seconds - F.FADE_SECONDS, F.POP_SECONDS), function()
 		if mine ~= token then
 			return

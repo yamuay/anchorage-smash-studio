@@ -1,5 +1,5 @@
 -- P2-LORE-001: コーチのひとことの板（クライアント・見た目だけ）。
--- サーバーの知らせ Remotes.Ui "lore"（表の id だけ）を受けて、Shared/LoreBook の文を画面の上のまん中に 2 行ほどで出す。
+-- サーバーの知らせ Remotes.Ui "lore"（表の id だけ）を受けて、Shared/LoreBook の文を画面の左がわの縦長の板に出す（HUD-CLEAR-001）。
 -- 表に無い id は出さない（サーバーから自由な文は来ない）。日本語でない人には、短い英語を下に小さく足す（Config.INTL の決まり）。
 -- ロッカーの画面のときは出さない。音は鳴らさない。
 local Players = game:GetService("Players")
@@ -22,28 +22,76 @@ local LoreLine = {}
 local frame, title, body, en
 local token = 0
 
+-- 置き方（HUD-CLEAR-001・オーナー 2026-12-04「パネルやメッセージでプレイヤーが隠れないようにしてください」）:
+--   ふだん（街・ジムを歩いているとき）: ランドマークの話の板（PR #252）と同じ、画面の左がわの縦長の板。左上 x 10・y 64 から下へ。
+--     前は上のまん中（y=140・横幅 82%）で、横向きのスマホでは自分のキャラの頭と体にかかっていた。
+--     ランドマークの話の板とは同時に出ない（ClientState.landmarkOpen）ので、同じ場所を使う。
+--   モンコンを着けているとき（練習・試合）と、試合の結果の板が左に出ているとき: 下のまん中の細い帯（移動と技のボタンの間）。
+--     左上には「やめる」、左には結果の板があるので、そこには重ねない。
+--   大きさ: 縦長の板は中身を BASE_W × (BASE_H か BASE_H_EN) で作り、UIScale で画面に合わせる（ランドマークの板と同じ倍率の決め方）。
+local BASE_W, BASE_H, BASE_H_EN = 184, 112, 184
+local TOP_Y = 64
+local MAX_WIDTH_FRACTION = 0.3
+local TEXT_SCALE = (Config.LANDMARK_GUIDE and Config.LANDMARK_GUIDE.TEXT_SCALE) or 1
+local loreScale, limit
+local showingEn = false
+
+local function low()
+	return Players.LocalPlayer:GetAttribute("FightReady") == true or ClientState.resultOpen == true
+end
+
+local function place()
+	if not frame then
+		return
+	end
+	if low() then
+		-- 下のまん中の細い帯（前の形のまま。字の大きさは今までどおり）
+		loreScale.Scale = 1
+		UI.scaleText(frame, 1)
+		limit.MaxSize = Vector2.new(560, 74)
+		frame.AnchorPoint = Vector2.new(0.5, 1)
+		frame.Position = UDim2.new(0.5, -62, 1, -10)
+		frame.Size = UDim2.new(1, -370, 0, 74)
+		title.Size = UDim2.new(1, -16, 0, 18)
+		body.Position = UDim2.new(0, 8, 0, 21)
+		body.Size = UDim2.new(1, -16, 0, 36)
+		en.Position = UDim2.new(0, 8, 1, -16)
+		en.Size = UDim2.new(1, -16, 0, 14)
+		return
+	end
+	local baseH = showingEn and BASE_H_EN or BASE_H
+	local camera = workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local k = math.clamp(math.min(view.X, view.Y) / 400, 1, 2.2) * TEXT_SCALE
+	k = math.min(k, (view.Y - TOP_Y - 10) / BASE_H_EN, view.X * MAX_WIDTH_FRACTION / BASE_W)
+	k = math.max(0.8, k)
+	loreScale.Scale = k
+	UI.scaleText(frame, k)
+	limit.MaxSize = Vector2.new(10000, 10000)
+	frame.AnchorPoint = Vector2.new(0, 0)
+	frame.Position = UDim2.new(0, math.floor(10 * k), 0, TOP_Y)
+	frame.Size = UDim2.fromOffset(BASE_W, baseH)
+	title.Size = UDim2.new(1, -16, 0, 18)
+	body.Position = UDim2.new(0, 8, 0, 24)
+	body.Size = UDim2.new(1, -16, 0, 82)
+	en.Position = UDim2.new(0, 8, 0, 110)
+	en.Size = UDim2.new(1, -16, 0, 68)
+end
+
 local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "LoreLine"
 	frame.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 	frame.BackgroundTransparency = 0.08
 	frame.BorderSizePixel = 0
+	frame.Active = false -- 板の上のタッチ・ドラッグはカメラと移動へ通す（ボタンは無い）
 	frame.Visible = false
 	frame.Parent = UI.gui
-	local limit = Instance.new("UISizeConstraint")
+	limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(560, 74)
 	limit.Parent = frame
-	-- P2-MOBILE-001: 横向きのスマホで練習・試合中は、戦う 2 人をかくさないよう下のまん中（移動と技のボタンの間）に出す
-	local lp = Players.LocalPlayer
-	local function place()
-		local _, wide = UI.phone()
-		local low = wide and lp:GetAttribute("FightReady") == true
-		frame.AnchorPoint = Vector2.new(0.5, low and 1 or 0)
-		frame.Position = low and UDim2.new(0.5, -62, 1, -10) or UDim2.new(0.5, 0, 0, 140) -- お知らせ（y=100〜134）の下
-		frame.Size = low and UDim2.new(1, -370, 0, 74) or UDim2.new(0.82, 0, 0, 74)
-	end
-	UI.onLayout(place)
-	lp:GetAttributeChangedSignal("FightReady"):Connect(place)
+	loreScale = Instance.new("UIScale")
+	loreScale.Parent = frame
 	UI.round(frame, 12)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(250, 200, 40)
@@ -53,8 +101,17 @@ local function build()
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	body = UI.label(frame, "", UDim2.new(1, -16, 0, 36), UDim2.new(0, 8, 0, 21), { color = Color3.fromRGB(30, 40, 70), maxSize = 18 })
 	body.TextXAlignment = Enum.TextXAlignment.Left
+	body.TextYAlignment = Enum.TextYAlignment.Top
 	en = UI.label(frame, "", UDim2.new(1, -16, 0, 14), UDim2.new(0, 8, 1, -16), { color = Color3.fromRGB(90, 100, 120), maxSize = 12 })
 	en.TextXAlignment = Enum.TextXAlignment.Left
+	en.TextYAlignment = Enum.TextYAlignment.Top
+	UI.onLayout(place)
+	Players.LocalPlayer:GetAttributeChangedSignal("FightReady"):Connect(place)
+end
+
+-- 結果の板が開いた・閉じたとき（SmashResult が呼ぶ）
+function LoreLine.relayout()
+	place()
 end
 
 function LoreLine.show(id)
@@ -77,6 +134,8 @@ function LoreLine.show(id)
 	local showEn = Intl.on() and type(card.en) == "string"
 	en.Text = showEn and card.en or ""
 	en.Visible = showEn
+	showingEn = showEn
+	place() -- HUD-CLEAR-001: そのときの場面（歩いている・モンコン・結果）に合わせて置く
 	frame.BackgroundTransparency = 0.08
 	frame.Visible = true
 	task.delay(L.SECONDS, function()

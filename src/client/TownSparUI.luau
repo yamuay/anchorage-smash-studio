@@ -29,6 +29,7 @@ local pickerOpen = false
 local callButton, picker, levelButtons, goButton, closeButton = nil, nil, {}, nil, nil
 local timerPill, timerLabel, stopButton = nil, nil, nil
 local resultPanel, resultLabel, goodLabel, againButton, endButton = nil, nil, nil, nil, nil
+local resultScale = nil -- HUD-CLEAR-001
 local done = nil
 
 local function streetOn()
@@ -101,6 +102,14 @@ function TownSparUI.init()
 		local jumpSpace = touch and (phone and 104 or 190) or 14
 		callButton.Position = UDim2.new(1, -(jumpSpace + 60 * 3 + 8 * 2 + 10), 1, -18)
 		picker.Position = UDim2.new(1, -(jumpSpace + 60 * 3 + 8 * 2 + 10), 1, -72)
+		-- HUD-CLEAR-001: 砂時計と「おわる」は上の帯のすぐ下（前は y=112 で、横向きのスマホでは自分の頭にかかった）
+		local top = UI.bandY()
+		timerPill.Position = UDim2.new(0.5, 0, 0, top)
+		stopButton.Position = UDim2.new(0.5, 100, 0, top)
+		-- 結果の板は画面の左がわ（前は画面のまん中より少し上で、自分のキャラにかぶった）。左上の「やめる」の下から
+		local k = UI.leftColumnScale(280, 164, 108, 0.42, 1.6)
+		resultScale.Scale = k
+		UI.scaleText(resultPanel, k)
 	end
 	callButton = UI.button(UI.gui, TS.TEXT.call, UDim2.fromOffset(84, 50), UDim2.new(), UI.colors.red, function()
 		pickerOpen = not pickerOpen
@@ -142,7 +151,9 @@ function TownSparUI.init()
 	stopButton.Visible = false
 
 	-- 結果の板（本人だけ）
-	resultPanel = UI.frame(UI.gui, UDim2.fromOffset(280, 164), UDim2.new(0.5, 0, 0.36, 0), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 16, transparency = 0.05 })
+	resultPanel = UI.frame(UI.gui, UDim2.fromOffset(280, 164), UDim2.new(0, 10, 0, 108), UI.colors.panel, { radius = 16, transparency = 0.05 })
+	resultScale = Instance.new("UIScale")
+	resultScale.Parent = resultPanel
 	resultPanel.Name = "TownSparResult"
 	resultPanel.Visible = false
 	resultLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 46), UDim2.fromOffset(10, 6), { maxSize = 26 })

@@ -70,6 +70,91 @@ function UI.scaleText(root, k)
 	end
 end
 
+-- HUD-CLEAR-001: 画面のまん中（自分のキャラ）をかくさないための置き場の決まり（オーナー 2026-12-04
+--   「パネルやメッセージでプレイヤーが隠れないようにしてください。全体的に確認して修正して」）。
+--   ・ひとりでに出る大きな字（号令・きめ技・地区のかけ声・ラスト30秒・ファイト！・止めた！など）は、上の帯の下（UI.bandY）から下へ、
+--     短く出す。横向きのスマホは UI.bannerScale で小さくする（下のはしが画面の高さの 1/3 ほどまで）。
+--   ・読む板（コーチのひとこと・結果・ずかんなど）は、ランドマークの話の板（PR #252）と同じく画面の左がわに置く（UI.leftColumn）。
+--   ・画面のまん中から下（キャラのいる所）には、ひとりでに出る字や板を置かない。
+function UI.bandY()
+	local _, wide = UI.phone()
+	return wide and 66 or 100 -- 横向きのスマホは上の帯が 1 段（y=8〜64）。ほかは 3 段（y=8〜94）
+end
+
+function UI.bannerScale()
+	local phone = UI.phone()
+	return phone and 0.72 or 1
+end
+
+-- 左がわに出ている板（コーチの話・結果・ずかん）の右のはし（画面の x）。出ていなければ 0
+local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan" }
+function UI.leftPanelRight()
+	local right = 0
+	for _, name in ipairs(LEFT_PANELS) do
+		local p = gui:FindFirstChild(name)
+		local x = p and p:IsA("GuiObject") and p.Visible and (p.AbsolutePosition.X - gui.AbsolutePosition.X) or nil
+		if x and x < gui.AbsoluteSize.X * 0.3 then
+			right = math.max(right, x + p.AbsoluteSize.X)
+		end
+	end
+	return right
+end
+
+-- 左の板をよけた、まん中に置くものの幅の上限（板が無ければ want のまま）。k はその部品の UIScale
+function UI.widthBesideLeft(want, k)
+	local right = UI.leftPanelRight()
+	if right <= 0 then
+		return want
+	end
+	return math.min(want, (gui.AbsoluteSize.X - 2 * (right + 8)) / (k or 1))
+end
+
+-- 上の帯の下・まん中に置き直して、その画面での倍率を返す（出すたびに呼ぶ。画面の向きが変わっても合う）
+--   ・お知らせの帯（Hud の "Notice"。コーチのお題など）が出ているときは、その下に少し小さく出す（字どうしを重ねない）
+--   ・左に板が出ているときは、その板にかからない幅にちぢめる（まん中に置いたまま。左右に同じだけあける）
+function UI.placeBanner(holder)
+	local k = UI.bannerScale()
+	local y = UI.bandY()
+	local notice = gui:FindFirstChild("Notice")
+	if notice and notice:IsA("GuiObject") and notice.Visible and notice ~= holder then
+		-- AbsolutePosition は画面の上のはし（IgnoreGuiInset の SmashGui では gui.AbsolutePosition.Y が −58 など）からなので、gui の中の y に直す
+		y = math.max(y, notice.AbsolutePosition.Y - gui.AbsolutePosition.Y + notice.AbsoluteSize.Y + 4)
+		k *= 0.85
+	end
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, 0, y)
+	-- 幅: 元の大きさ（はじめて呼んだときに覚える）と、左の板をよけた幅の小さいほう
+	local base = holder:GetAttribute("BannerBaseSize")
+	if typeof(base) ~= "UDim2" then
+		base = holder.Size
+		holder:SetAttribute("BannerBaseSize", base)
+	end
+	local viewX = gui.AbsoluteSize.X
+	local w = base.X.Scale * viewX + base.X.Offset
+	local limit = holder:FindFirstChildOfClass("UISizeConstraint")
+	if limit then
+		w = math.min(w, limit.MaxSize.X)
+	end
+	w = UI.widthBesideLeft(w, k)
+	holder.Size = UDim2.new(0, math.max(120, math.floor(w)), base.Y.Scale, base.Y.Offset)
+	return k
+end
+
+-- 左がわの板の倍率。中身は baseW × baseH で作り、UIScale にこの値を入れる（LOCKER-FIT-001 の決まり）。
+--   短い辺 400 で 1 倍（最大 maxScale）。ただし上 top・下 10 をのこした高さと、画面の横幅の widthFraction からははみ出さない。
+function UI.leftColumnScale(baseW, baseH, top, widthFraction, maxScale)
+	local camera = Workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local k = math.clamp(math.min(view.X, view.Y) / 400, 1, maxScale or 2.2)
+	if view.X < view.Y then
+		-- たて持ち（細い画面）: 横はほぼいっぱいにして、高さを画面の上の 45% までにする（キャラは画面のまん中より下）
+		k = math.min(k, (view.X - 20) / baseW, (view.Y * 0.45 - top) / baseH)
+	else
+		k = math.min(k, (view.Y - top - 10) / baseH, view.X * (widthFraction or 0.4) / baseW)
+	end
+	return math.max(0.6, k)
+end
+
 function UI.round(inst, radius)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 12)

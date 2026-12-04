@@ -4,6 +4,7 @@ local ClientState = {}
 ClientState.mode = "lobby"
 ClientState.profile = nil -- { loadout, clears, introSeen }
 ClientState.landmarkOpen = false -- TOWN-010: ランドマークのコーチの話の板が出ているか（LoreLine が重ならないように見る）
+ClientState.resultOpen = false -- HUD-CLEAR-001: 試合の結果の板が（左がわに）出ているか（LoreLine が下の帯へよける）
 
 local modeChanged = Instance.new("BindableEvent")
 local profileChanged = Instance.new("BindableEvent")
