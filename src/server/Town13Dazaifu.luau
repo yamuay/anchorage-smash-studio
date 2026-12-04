@@ -61,7 +61,7 @@ Town13Dazaifu.BREAKABLES = {}
 for _, h in ipairs(Town13Dazaifu.HOUSES) do
 	table.insert(Town13Dazaifu.BREAKABLES, { id = h[1], label = "家" })
 end
-table.insert(Town13Dazaifu.BREAKABLES, { id = "dzmuseum", label = "だざいふの博物館" })
+table.insert(Town13Dazaifu.BREAKABLES, { id = "dzmuseum", label = "太宰府の博物館" })
 
 -- くり返し部品（TOWN-019 の TownProps が置く）の、新しい街での場所。TownPropsLayout.json の dazaifu・homan を MOVE だけ動かした写し
 -- 戻り値: { dazaifu = { [種類, x, z, 向き, 大きさ, 高さ?] ... }, homan = { ... } }

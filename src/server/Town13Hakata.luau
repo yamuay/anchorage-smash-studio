@@ -168,7 +168,7 @@ function BUILD.signpost(K, parent, it)
 	local text = it.text
 	if text == "@hakata" then
 		local T = Config.FUKUOKA_TOWN
-		text = (T and T.TEXT and T.TEXT.hakata) or "はかた"
+		text = (T and T.TEXT and T.TEXT.hakata) or "博多"
 	end
 	K.signPost(parent, it.name, it.x, it.z, it.w, it.h, it.y, text, { yaw = it.yaw })
 end
