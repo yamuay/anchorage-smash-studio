@@ -95,7 +95,9 @@ function TourneyUI.init()
 	UI.onLayout(function()
 		local _, wide = UI.phone()
 		local left = wide and 160 or 92
-		local viewX = UI.gui.AbsoluteSize.X
+		-- 画面の大きさが変わった瞬間は UI.gui.AbsoluteSize がまだ古いので、カメラの ViewportSize を使う（PR #256 の Studio 確認）
+		local camera = workspace.CurrentCamera
+		local viewX = camera and camera.ViewportSize.X or 800
 		local w = math.min(wide and 130 or 160, math.floor(viewX / 2 - left - 10))
 		pill.Position = UDim2.new(0.5, left, 0, 8)
 		pill.Size = UDim2.fromOffset(math.max(70, w), wide and 24 or 28)
