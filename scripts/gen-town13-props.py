@@ -50,6 +50,8 @@ def area(name):
 LOTS = [tuple(float(v) for v in m.groups()) for m in re.finditer(r"owner = \"TOWN-0(?:2[0-9]|[3-9][0-9])\", rect = \{ x0 = (-?[\d.]+), x1 = (-?[\d.]+), z0 = (-?[\d.]+), z1 = (-?[\d.]+) \}", layout)]
 assert len(LOTS) >= 9, "ほかの ID の区画が読めない: %d" % len(LOTS)
 avenue, bay, river = area("avenue"), area("bay"), area("river")
+# 大通りの歩道の上の面（Town13Layout.SIDEWALK.top）。大通りの列の部品は、この高さに足もとを置く（6 番目の値・TownProps.luau の row[6]）
+WALK_W, WALK_TOP = (float(v) for v in re.search(r"SIDEWALK = \{ w = ([\d.]+), top = ([\d.]+),", layout).groups())
 solid_rects = [q["rect"] for k in ("landmarks", "fillers", "houses") for q in town[k]]
 
 
@@ -116,7 +118,7 @@ for li, (road, inset, side) in enumerate(lines):
 # 道の全体に広がるように、5 つおきに回って置く
 slots.sort()
 slots = [s for start in range(3) for s in slots[start::3]]
-for _, _, x, z, yaw in slots:
+for _, li, x, z, yaw in slots:
     for _ in range(len(ORDER)):
         kind = ORDER[turn % len(ORDER)]
         turn += 1
@@ -132,7 +134,8 @@ for _, _, x, z, yaw in slots:
         turn -= 1  # 同じ種類を、次の場所で試す
         continue
     left[kind] -= 1
-    rows.append((kind, rect, [kind, r3(x), r3(z), yaw, scale]))
+    on_walk = lines[li][0] is avenue and (z - avenue[2] < WALK_W or avenue[3] - z < WALK_W)
+    rows.append((kind, rect, [kind, r3(x), r3(z), yaw, scale] + ([WALK_TOP] if on_walk else [])))
 
 problems = []
 for i, (a, ra, _) in enumerate(rows):
@@ -148,7 +151,7 @@ if problems:
     print("\n".join("NG: " + p for p in problems[:20]), skipped)
     sys.exit(1)
 
-data = {"_comment": "TOWN-019: 1/13 の街の道のはしのくり返し部品。[種類, x, z, 向き（度）, 大きさ（倍）]・街の座標。scripts/gen-town13-props.py が書く。手で直さない",
+data = {"_comment": "TOWN-019: 1/13 の街の道のはしのくり返し部品。[種類, x, z, 向き（度）, 大きさ（倍）, 足もとの高さ（大通りの歩道の上だけ）]・街の座標。scripts/gen-town13-props.py が書く。手で直さない",
         "tenjin": [r for _, _, r in rows if r[1] > river[1]], "hakata": [r for _, _, r in rows if r[1] <= river[1]]}
 if "--check" in sys.argv:
     if not os.path.exists(OUT) or json.load(open(OUT, encoding="utf-8")) != data:

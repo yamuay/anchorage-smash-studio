@@ -37,6 +37,8 @@ local PAINT = rgb(236, 236, 230)
 local FALLBACK = { landmark = rgb(206, 212, 216), filler = rgb(190, 186, 176), house = rgb(200, 180, 160) } -- 部品が無いときの色
 local DASH, GAP_Z = 1.65, 0.3 -- 大通りの線の長さ・横断歩道の白い線の太さ（すき間も同じ）
 local FILLER_ROOF = rgb(170, 172, 170)
+local WALKWAY = rgb(150, 142, 132) -- LOOK-REAL-001 段階 2: 歩道の敷石（福岡の大通りの、灰色がかった茶色のブロック）
+local CURB = rgb(198, 198, 192) -- 縁石（白っぽいコンクリート）
 
 -- 見えない当たり（visible = true なら、部品が無いときの代わりに見せる）
 local function solid(part: BasePart, size: Vector3, cf: CFrame, id: string, parent: Instance, color: Color3?)
@@ -153,7 +155,46 @@ local function buildRoads(K, parent: Instance)
 			K.box(parent, "Line", x - DASH / 2, x + DASH / 2, 0.06, 0.075, z - 0.06, z + 0.06, PAINT, paint)
 		end
 	end
-	local half = (a.z1 - a.z0) / 2 - 1.04 -- 歩道の分をのぞく
+	-- 歩道と縁石（大通りの両がわ）。横の道の口・横断歩道・那珂川（橋の上）では切る
+	local W = Layout.SIDEWALK
+	local walk = { collide = false, keep = true, mat = Enum.Material.Pavement }
+	local curb = { collide = false, keep = true, mat = Enum.Material.Concrete }
+	for _, side in ipairs({ -1, 1 }) do
+		local edge = (if side < 0 then a.z0 else a.z1) + side * 0.005 -- 建物がわのはし（大通りの面の横の面と重ならないように、少し外へ）
+		local inner = (if side < 0 then a.z0 else a.z1) - side * W.w -- 車道がわのはし
+		local cuts = { { river.x0 - 1, river.x1 + 1 } }
+		for _, c in ipairs(Town.crossings) do
+			table.insert(cuts, { c - 0.55 - W.gap, c + 0.55 + W.gap })
+		end
+		for _, s in ipairs(Town.streets) do
+			if (side < 0 and math.abs(s.z1 - a.z0) < 0.01) or (side > 0 and math.abs(s.z0 - a.z1) < 0.01) then
+				table.insert(cuts, { s.x - s.w / 2, s.x + s.w / 2 })
+			end
+		end
+		table.sort(cuts, function(p, q)
+			return p[1] < q[1]
+		end)
+		local runs, x = {}, a.x0
+		for _, c in ipairs(cuts) do
+			if c[1] > x then
+				table.insert(runs, { x, c[1] })
+			end
+			x = math.max(x, c[2])
+		end
+		if x < a.x1 then
+			table.insert(runs, { x, a.x1 })
+		end
+		local stone = inner + side * W.curb -- 縁石と敷石のさかい（縁石は車道がわのはしに、敷石と重ねずに置く）
+		local z0, z1 = math.min(edge, stone), math.max(edge, stone)
+		local c0, c1 = math.min(stone, inner), math.max(stone, inner)
+		for _, r in ipairs(runs) do
+			if r[2] - r[1] > 0.3 then
+				K.box(parent, "Sidewalk", r[1], r[2], 0, W.top, z0, z1, WALKWAY, walk)
+				K.box(parent, "Curb", r[1], r[2], 0, W.curbTop, c0, c1, CURB, curb)
+			end
+		end
+	end
+	local half = (a.z1 - a.z0) / 2 - W.w -- 歩道の分をのぞく
 	local stripes = math.floor(half / GAP_Z)
 	for _, c in ipairs(Town.crossings) do
 		if c < river.x0 - 1 or c > river.x1 + 1 then
