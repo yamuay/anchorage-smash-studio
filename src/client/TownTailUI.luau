@@ -60,6 +60,32 @@ local function refresh()
 	updateTimer()
 end
 
+-- 小さな紙ふぶき（取った所・コーチが出る所）。場所と色はサーバーの知らせ。この画面だけに作り、すぐ消える
+local function burst(position, color)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.CFrame = CFrame.new(position)
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(color)
+	e.Transparency = NumberSequence.new(0, 1)
+	e.Size = NumberSequence.new(0.35, 0.15)
+	e.Lifetime = NumberRange.new(0.5, 0.9)
+	e.Speed = NumberRange.new(6, 11)
+	e.Acceleration = Vector3.new(0, -24, 0)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-200, 200)
+	e.Rate = 0
+	e.Parent = p
+	p.Parent = workspace
+	e:Emit(14)
+	task.delay(1.2, function()
+		p:Destroy()
+	end)
+end
+
 function TownTailUI.init()
 	if not (T and T.ENABLED) then
 		return
@@ -111,7 +137,14 @@ function TownTailUI.init()
 		UI.scaleText(resultPanel, k)
 	end)
 
-	Remotes.TownTail.OnClientEvent:Connect(function(event, data)
+	Remotes.TownTail.OnClientEvent:Connect(function(event, data, color)
+		if event == "burst" then
+			-- 「光の演出：OFF」の子には出さない
+			if ClientState.lightFx and typeof(data) == "Vector3" and typeof(color) == "Color3" then
+				burst(data, color)
+			end
+			return
+		end
 		if event ~= "state" or typeof(data) ~= "table" then
 			return
 		end

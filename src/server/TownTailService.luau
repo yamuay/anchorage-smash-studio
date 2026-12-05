@@ -134,30 +134,16 @@ local function attachTail(character, color, long)
 	model.Parent = character
 end
 
--- 取った所に、しっぽの色の小さな紙ふぶき（見た目だけ・すぐ消える）
+-- 取った所・コーチが出る所の小さな紙ふぶき。サーバーは場所と色を近くの子へ知らせるだけで、粒はクライアント（TownTailUI）が
+-- 「光の演出：ON」のときだけ作る（OFF の子には出さない・Codex #265 P2）。見た目だけで、決まりには関係しない
+local BURST_NEAR = 160
 local function burst(position, color)
-	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.Transparency = 1
-	p.Size = Vector3.new(1, 1, 1)
-	p.CFrame = CFrame.new(position)
-	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new(color)
-	e.Transparency = NumberSequence.new(0, 1)
-	e.Size = NumberSequence.new(0.35, 0.15)
-	e.Lifetime = NumberRange.new(0.5, 0.9)
-	e.Speed = NumberRange.new(6, 11)
-	e.Acceleration = Vector3.new(0, -24, 0)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-200, 200)
-	e.Rate = 0
-	e.Parent = p
-	p.Parent = Workspace
-	e:Emit(14)
-	task.delay(1.2, function()
-		p:Destroy()
-	end)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local hrp = rootOf(player)
+		if hrp and (hrp.Position - position).Magnitude <= BURST_NEAR then
+			Remotes.TownTail:FireClient(player, "burst", position, color)
+		end
+	end
 end
 
 -- ---- 知らせ ----------------------------------------------------------------------------------------------
