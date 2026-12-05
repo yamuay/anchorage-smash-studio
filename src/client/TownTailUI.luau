@@ -1,0 +1,133 @@
+-- TOWN-TAIL-001: 街のしっぽ取りの砂時計・自分の数・「やめる」・結果の板（本人の画面だけ）。
+-- 入るのは広場の台の ProximityPrompt（サーバーが受ける）。ここから送るのは TownTail の意図（"leave"・"again"・"sync"）だけ。
+-- 入っているか・のこりの秒・自分の数・結果はサーバーの知らせ "state" で来る。相手の数・名前・順位は来ない（出さない）。
+-- 置き場所は HUD-CLEAR-001 の決まり: 砂時計は上の帯のすぐ下・結果の板は画面の左がわ（自分のキャラをかくさない）。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local UI = require(script.Parent.UI)
+
+local T = Config.TOWN_TAIL
+
+local TownTailUI = {}
+
+local state = { playing = false, count = 0, canAgain = false }
+local leftAt = nil -- 砂時計が 0 になる os.clock()
+local done = nil -- { mine, all? }
+local doneAt = 0
+local timerPill, timerLabel, quitButton = nil, nil, nil
+local resultPanel, resultScale, titleLabel, mineLabel, allLabel, againButton, endButton = nil, nil, nil, nil, nil, nil, nil
+
+local function fmt(seconds)
+	seconds = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function updateTimer()
+	if not timerPill or not timerPill.Visible then
+		return
+	end
+	local left = leftAt and (leftAt - os.clock()) or 0
+	timerLabel.Text = "⏳ " .. fmt(left) .. "  " .. string.format(T.TEXT.count, state.count)
+end
+
+local function refresh()
+	if not timerPill then
+		return
+	end
+	timerPill.Visible = state.playing
+	quitButton.Visible = state.playing
+	resultPanel.Visible = (not state.playing) and done ~= nil
+	if done then
+		titleLabel.Text = T.TEXT.done
+		mineLabel.Text = string.format(T.TEXT.mine, done.mine)
+		allLabel.Text = done.all and string.format(T.TEXT.all, done.all) or ""
+		againButton.Visible = state.canAgain
+	end
+	updateTimer()
+end
+
+function TownTailUI.init()
+	if not (T and T.ENABLED) then
+		return
+	end
+	-- 砂時計と自分の数（画面の上のまん中・小さく）と「やめる」
+	timerPill = UI.frame(UI.gui, UDim2.fromOffset(230, 34), UDim2.new(0.5, 0, 0, 112), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 12, transparency = 0.1 })
+	timerPill.Name = "TownTailTimer"
+	timerPill.Visible = false
+	timerLabel = UI.label(timerPill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { maxSize = 20 })
+	quitButton = UI.button(UI.gui, T.TEXT.quit, UDim2.fromOffset(72, 34), UDim2.new(0.5, 120, 0, 112), UI.colors.ink, function()
+		Remotes.TownTail:FireServer("leave")
+	end, { maxSize = 16 })
+	quitButton.Name = "TownTailQuit"
+	quitButton.Visible = false
+
+	-- 結果の板（本人だけ・左がわ）。「もう一度」と「終わる」は同じ大きさ
+	resultPanel = UI.frame(UI.gui, UDim2.fromOffset(280, 172), UDim2.new(0, 10, 0, 108), UI.colors.panel, { radius = 16, transparency = 0.05 })
+	resultPanel.Name = "TownTailResult"
+	resultPanel.Visible = false
+	resultScale = Instance.new("UIScale")
+	resultScale.Parent = resultPanel
+	titleLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 34), UDim2.fromOffset(10, 6), { maxSize = 24 })
+	mineLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, 40), { maxSize = 30, color = UI.colors.red })
+	allLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 26), UDim2.fromOffset(10, 82), { maxSize = 18 })
+	againButton = UI.button(resultPanel, T.TEXT.again, UDim2.new(0.5, -14, 0, 46), UDim2.new(0, 10, 1, -56), UI.colors.red, function()
+		done = nil
+		Remotes.TownTail:FireServer("again")
+		refresh()
+	end, { maxSize = 20 })
+	endButton = UI.button(resultPanel, T.TEXT.stop, UDim2.new(0.5, -14, 0, 46), UDim2.new(0.5, 4, 1, -56), UI.colors.ink, function()
+		done = nil
+		Remotes.TownTail:FireServer("leave")
+		refresh()
+	end, { maxSize = 20 })
+
+	UI.onLayout(function()
+		local top = UI.bandY()
+		timerPill.Position = UDim2.new(0.5, 0, 0, top)
+		quitButton.Position = UDim2.new(0.5, 120, 0, top)
+		local k = UI.leftColumnScale(280, 172, 108, 0.42, 1.6)
+		resultScale.Scale = k
+		UI.scaleText(resultPanel, k)
+	end)
+
+	Remotes.TownTail.OnClientEvent:Connect(function(event, data)
+		if event ~= "state" or typeof(data) ~= "table" then
+			return
+		end
+		state.playing = data.playing == true
+		state.count = typeof(data.count) == "number" and data.count or 0
+		state.canAgain = data.canAgain == true
+		local left = typeof(data.left) == "number" and data.left or nil
+		leftAt = (state.playing and left) and (os.clock() + left) or nil
+		if typeof(data.done) == "table" and typeof(data.done.mine) == "number" then
+			done = { mine = data.done.mine, all = typeof(data.done.all) == "number" and data.done.all or nil }
+			doneAt = os.clock()
+		elseif state.playing or not state.canAgain then
+			done = nil -- 入り直した・「もう一度」の時間がすぎた
+		end
+		refresh()
+	end)
+
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc >= 0.25 then
+			acc = 0
+			updateTimer()
+			-- 「もう一度」は、サーバーが受けてくれるあいだだけ出す
+			if done and state.canAgain and os.clock() - doneAt > T.AGAIN_WINDOW - 1 then
+				state.canAgain = false
+				refresh()
+			end
+		end
+	end)
+	Remotes.TownTail:FireServer("sync")
+	refresh()
+end
+
+return TownTailUI
