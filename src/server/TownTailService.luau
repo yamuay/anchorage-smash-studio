@@ -69,6 +69,14 @@ local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- 足の高さ（体の中心ではなく）。コーチ（足が短い）と子では、同じ床に立っても体の中心の高さが約 2.2 ちがうので、
+-- 高さの差は足どうしでくらべる（Studio 確認 2026-12-05: 中心でくらべると、子が少し高い所にいるだけで取れない・コーチがはねつづける）
+local function footY(root)
+	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	local hip = humanoid and humanoid.HipHeight or 0
+	return root.Position.Y - root.Size.Y / 2 - hip
+end
+
 local function inZone(pos, margin)
 	return center ~= nil and flat(pos - center).Magnitude <= T.RADIUS - (margin or 0)
 end
@@ -114,12 +122,14 @@ local function attachTail(character, color, long)
 		p.Parent = model
 		return p
 	end
-	-- 結び目と、ななめ後ろへたれる帯
-	piece("Knot", Vector3.new(0.5, 0.3, 0.3), CFrame.new(0, 0.1, 0.62))
+	-- 結び目と、ななめ後ろへたれる帯。こしの部品の厚みに合わせて背中の外に付ける
+	-- （Studio 確認 2026-12-05: コーチのこしは厚さ 2.3 あり、決まった 0.62 では帯が体の中にかくれて見えなかった）
+	local back = (hip.Size.Z / 2) + 0.12
+	piece("Knot", Vector3.new(0.5, 0.3, 0.3), CFrame.new(0, 0.1, back))
 	if long then -- 取ったあとの長いしっぽ（取られやすい）
-		piece("Ribbon", Vector3.new(0.5, 3.1, 0.1), CFrame.new(0, -1.3, 1.05) * CFrame.Angles(math.rad(-18), 0, 0))
+		piece("Ribbon", Vector3.new(0.5, 3.1, 0.1), CFrame.new(0, -1.3, back + 0.43) * CFrame.Angles(math.rad(-18), 0, 0))
 	else
-		piece("Ribbon", Vector3.new(0.42, 1.9, 0.1), CFrame.new(0, -0.75, 0.86) * CFrame.Angles(math.rad(-16), 0, 0))
+		piece("Ribbon", Vector3.new(0.42, 1.9, 0.1), CFrame.new(0, -0.75, back + 0.24) * CFrame.Angles(math.rad(-16), 0, 0))
 	end
 	model.Parent = character
 end
@@ -237,14 +247,29 @@ local function spotNear(player, dist)
 		table.insert(ignore, coach.model)
 	end
 	params.FilterDescendantsInstances = ignore
-	for _, d in ipairs({ dist, dist * 0.5, 2.5 }) do
-		local base = hrp.Position + look * d
-		local hit = Workspace:Raycast(base + Vector3.new(0, 12, 0), Vector3.new(0, -30, 0), params)
-		if hit and hit.Position.Y <= hrp.Position.Y + 6 and inZone(hit.Position, 2) and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 3, 0)) then
-			return hit.Position
+	params.RespectCanCollide = true -- 通りぬける飾り（看板の字・床のしるし）の上には立たない
+	local side = Vector3.new(-look.Z, 0, look.X)
+	local foot = footY(hrp)
+	local function ok(hit, strict)
+		if not (hit and hit.Position.Y <= hrp.Position.Y + 6 and inZone(hit.Position, 2) and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 3, 0))) then
+			return false
+		end
+		-- 1 回目は子と同じ高さの床だけ（高架や屋根の上の子の、下の地面に出ない・Studio 確認 2026-12-05）
+		return not strict or math.abs(hit.Position.Y - foot) <= T.REACH_Y
+	end
+	for _, strict in ipairs({ true, false }) do
+		for _, dir in ipairs({ look, side, -side, -look }) do
+			for _, d in ipairs({ dist, dist * 0.5, 2.5 }) do
+				local base = hrp.Position + dir * d
+				local hit = Workspace:Raycast(base + Vector3.new(0, 12, 0), Vector3.new(0, -30, 0), params)
+				if ok(hit, strict) then
+					return hit.Position
+				end
+			end
 		end
 	end
-	return hrp.Position
+	-- 立てる場所が広さの中にない（子が広さの外にいる など）。子の上に重ねて出さない（Studio 確認 2026-12-05: 外までついて来ていた）
+	return nil
 end
 
 local function dismissCoach(wave)
@@ -336,15 +361,38 @@ local function coachBrain(c, token)
 		if now >= c.modeUntil then
 			setCoachMode(c, c.mode == "chase" and "flee" or "chase", now)
 		end
+		if not inZone(hrp.Position) then
+			-- 子が広さの外にいるあいだは、ついて行かずに台のほうで待つ（子は「もどってね」のあと 5 秒でぬける）
+			c.humanoid:MoveTo(center or c.root.Position)
+			c.stuckFor = 0
+			c.lastPos = c.root.Position
+			continue
+		end
 		local toKid = flat(hrp.Position - c.root.Position)
 		local dist = toKid.Magnitude
-		local dy = hrp.Position.Y - c.root.Position.Y
+		local dy = footY(hrp) - footY(c.root)
 		local goal
 		if c.mode == "chase" then
 			-- 子の背中の少し後ろをめざす（正面からは取れないので、回りこむ）
-			local back = flat(hrp.CFrame.LookVector)
-			back = back.Magnitude > 0.01 and -back.Unit or Vector3.zAxis
+			local look = flat(hrp.CFrame.LookVector)
+			look = look.Magnitude > 0.01 and look.Unit or -Vector3.zAxis
+			local back = -look
 			goal = hrp.Position + back * 2.2
+			local m = members[player]
+			if m and (not m.hasTail or now < (m.safeUntil or 0) or (c.lastVictim == m and now < (c.lastVictimUntil or 0))) then
+				-- 今は取れない（生えかわり中・同じ相手は 6 秒待つ）。背中にはりつかず、少しはなれて追う（Studio 確認 2026-12-05: 真うしろで止まって待っていた）
+				goal = hrp.Position + back * 7
+			end
+			-- 子の前がわの近くにいるときは、子の体をつきぬけずに横から回りこむ
+			-- （Studio 確認 2026-12-05: まっすぐ背中へ向かうと子の体を通りぬけ、その瞬間に子がコーチのうしろになって、立っているだけで取れていた）
+			local fromKid = flat(c.root.Position - hrp.Position)
+			if dist < 10 and fromKid.Magnitude > 0.1 and look:Dot(fromKid.Unit) > -0.3 then
+				local side = Vector3.new(-look.Z, 0, look.X)
+				if side:Dot(fromKid) < 0 then
+					side = -side
+				end
+				goal = hrp.Position + side * 3 + back * 3 -- ななめ後ろ（ここまで来ると、上の「背中の後ろ」へ切りかわる）
+			end
 		else
 			local away = dist > 0.1 and -toKid.Unit or Vector3.xAxis
 			goal = c.root.Position + away * 16
@@ -389,7 +437,7 @@ local function callCoach(player)
 	local token = tokenSeq
 	local c = { token = token, hasTail = false, regrowAt = 0, grabReadyAt = 0, stuckFor = 0, mode = "flee", modeUntil = 0, pending = true }
 	coach = c
-	local spot = spotNear(player, CO.LAND_DIST) or (center or Vector3.zero)
+	local spot = spotNear(player, CO.LAND_DIST) or (center and center + Vector3.new(0, 0, 4)) or Vector3.zero -- 台の柱の上には下りない
 	local _, model = CoachDummy.create(spot + Vector3.new(0, CO.DROP_HEIGHT, 0), Workspace) -- 読みこむあいだ待つことがある
 	if coach ~= c or c.token ~= token or soloPlayer() ~= player then
 		model:Destroy()
@@ -617,7 +665,7 @@ local function canTake(a, b, now, list)
 		return false
 	end
 	local d = a.root.Position - b.root.Position
-	if math.abs(d.Y) > T.REACH_Y then
+	if math.abs(footY(a.root) - footY(b.root)) > T.REACH_Y then -- 足どうしの高さの差（コーチは足が短い）
 		return false
 	end
 	local f = flat(d)
@@ -671,6 +719,8 @@ local function take(a, b, now)
 	if c and c.humanoid then
 		if a.isCoach then
 			setCoachMode(c, "flee", now)
+			-- 取った直後のコーチは少しのあいだ取られない（取ったすぐ横で背中を向けるので、0.1 秒で取り返されていた・Studio 確認 2026-12-05）
+			c.safeUntil = now + T.SAFE_AFTER_REGROW
 		elseif b.isCoach then
 			c.mode = "chase"
 			c.modeUntil = now + T.REGROW + CO.CHASE_SECONDS

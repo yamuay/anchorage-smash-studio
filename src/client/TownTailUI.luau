@@ -4,6 +4,7 @@
 -- 置き場所は HUD-CLEAR-001 の決まり: 砂時計は上の帯のすぐ下・結果の板は画面の左がわ（自分のキャラをかくさない）。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -86,10 +87,18 @@ function TownTailUI.init()
 	end, { maxSize = 20 })
 
 	UI.onLayout(function()
-		local top = UI.bandY()
+		-- お知らせの帯（Hud の Notice・高さ 34）が上の帯のすぐ下（UI.bandY）に出るので、その下に置く。
+		-- Studio 確認 2026-12-05: 同じ高さに置くと「取った！」「取られた！」が砂時計にかくれて読めなかった
+		local top = UI.bandY() + 40
 		timerPill.Position = UDim2.new(0.5, 0, 0, top)
 		quitButton.Position = UDim2.new(0.5, 120, 0, top)
 		local k = UI.leftColumnScale(280, 172, 108, 0.42, 1.6)
+		-- タッチの画面では、左下の歩くスティックの上（下から 112）までにおさめる
+		-- （Studio 確認 2026-12-05: Galaxy A06 の横 705×338 で「もう一度」がスティックの輪にかぶっていた）
+		local camera = workspace.CurrentCamera
+		if UserInputService.TouchEnabled and camera then
+			k = math.min(k, math.max(0.6, (camera.ViewportSize.Y - 112 - 108) / 172))
+		end
 		resultScale.Scale = k
 		UI.scaleText(resultPanel, k)
 	end)

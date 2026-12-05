@@ -46,8 +46,8 @@ function TownTail.build(K, parent)
 			ribbon.Material = Enum.Material.Fabric
 		end
 	end
-	-- 小さな看板（遊び方を 1 行）
-	K.signPost(parent, "Tail_Sign", s.x - 4.2, s.z + 1.5, 6, 1.6, 4.4, T.TEXT.sign, { fg = rgb(T.COLORS[1]) })
+	-- 小さな看板（遊び方を 1 行）。台の右（道しるべ・案内板から遠いがわ）に置き、扉から見て案内板にかからないようにする
+	K.signPost(parent, "Tail_Sign", s.x + 4.2, s.z + 1.5, 6, 1.6, 4.4, T.TEXT.sign, { fg = rgb(T.COLORS[1]) })
 	-- 押す所（柱に付ける）
 	if post then
 		local prompt = Instance.new("ProximityPrompt")
@@ -63,7 +63,7 @@ function TownTail.build(K, parent)
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "TailBasketCount"
 		gui.Size = UDim2.fromOffset(130, 36)
-		gui.StudsOffset = Vector3.new(0, 3.6, 0)
+		gui.StudsOffset = Vector3.new(0, 6, 0) -- 子の頭より上（3.6 では台のそばに立つ子の頭にかさなった・Studio 確認 2026-12-05）
 		gui.MaxDistance = 90
 		gui.Enabled = false
 		local label = Instance.new("TextLabel")
