@@ -65,6 +65,7 @@ ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た�
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー（その子とコーチの 2 人だけ）
+require(Server.TownTailService).init() -- TOWN-TAIL-001。街のしっぽ取り（広場の台を押した子だけ・1 人のときはコーチが相手・保存なし）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
@@ -76,13 +77,13 @@ MongkolService.init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモ�
 })
 require(script.Parent.LoreService).init({ -- P2-LORE-001。コーチのひとこと（戦いの外の場面だけ・id だけ送る）
 	isFighting = function(player)
-		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true or player:GetAttribute("TailPlaying") == true -- TOWN-TAIL-001: しっぽ取りのあいだも出さない
 	end,
 })
 
 require(script.Parent.LandmarkGuideService).init({ -- TOWN-010。ランドマークに近づくと、コーチがその歴史と「なるほど」の話（id だけ送る・1 回の遊びで 1 回）
 	isFighting = function(player)
-		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true or player:GetAttribute("TailPlaying") == true -- TOWN-TAIL-001: しっぽ取りのあいだも出さない
 	end,
 })
 
