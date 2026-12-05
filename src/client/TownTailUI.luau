@@ -15,12 +15,12 @@ local T = Config.TOWN_TAIL
 
 local TownTailUI = {}
 
-local state = { playing = false, count = 0, canAgain = false }
+local state = { playing = false, basket = 0, canAgain = false }
 local leftAt = nil -- 砂時計が 0 になる os.clock()
-local done = nil -- { mine, all? }
+local done = nil -- { basket, solo }
 local doneAt = 0
 local timerPill, timerLabel, quitButton = nil, nil, nil
-local resultPanel, resultScale, titleLabel, mineLabel, allLabel, againButton, endButton = nil, nil, nil, nil, nil, nil, nil
+local resultPanel, resultScale, titleLabel, mineLabel, againButton, endButton = nil, nil, nil, nil, nil, nil
 
 local function fmt(seconds)
 	seconds = math.max(0, math.ceil(seconds))
@@ -32,7 +32,7 @@ local function updateTimer()
 		return
 	end
 	local left = leftAt and (leftAt - os.clock()) or 0
-	timerLabel.Text = "⏳ " .. fmt(left) .. "  " .. string.format(T.TEXT.count, state.count)
+	timerLabel.Text = "⏳ " .. fmt(left) .. "  " .. string.format(T.TEXT.basket, state.basket)
 end
 
 local function refresh()
@@ -44,8 +44,8 @@ local function refresh()
 	resultPanel.Visible = (not state.playing) and done ~= nil
 	if done then
 		titleLabel.Text = T.TEXT.done
-		mineLabel.Text = string.format(T.TEXT.mine, done.mine)
-		allLabel.Text = done.all and string.format(T.TEXT.all, done.all) or ""
+		-- 1 人（コーチと）の回は自分の数。2 人以上の回は、みんなのかごの数だけ
+		mineLabel.Text = string.format(done.solo and T.TEXT.mine or T.TEXT.all, done.basket)
 		againButton.Visible = state.canAgain
 	end
 	updateTimer()
@@ -73,8 +73,7 @@ function TownTailUI.init()
 	resultScale = Instance.new("UIScale")
 	resultScale.Parent = resultPanel
 	titleLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 34), UDim2.fromOffset(10, 6), { maxSize = 24 })
-	mineLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, 40), { maxSize = 30, color = UI.colors.red })
-	allLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 26), UDim2.fromOffset(10, 82), { maxSize = 18 })
+	mineLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 62), UDim2.fromOffset(10, 42), { maxSize = 30, color = UI.colors.red })
 	againButton = UI.button(resultPanel, T.TEXT.again, UDim2.new(0.5, -14, 0, 46), UDim2.new(0, 10, 1, -56), UI.colors.red, function()
 		done = nil
 		Remotes.TownTail:FireServer("again")
@@ -100,12 +99,12 @@ function TownTailUI.init()
 			return
 		end
 		state.playing = data.playing == true
-		state.count = typeof(data.count) == "number" and data.count or 0
+		state.basket = typeof(data.basket) == "number" and data.basket or 0
 		state.canAgain = data.canAgain == true
 		local left = typeof(data.left) == "number" and data.left or nil
 		leftAt = (state.playing and left) and (os.clock() + left) or nil
-		if typeof(data.done) == "table" and typeof(data.done.mine) == "number" then
-			done = { mine = data.done.mine, all = typeof(data.done.all) == "number" and data.done.all or nil }
+		if typeof(data.done) == "table" and typeof(data.done.basket) == "number" then
+			done = { basket = data.done.basket, solo = data.done.solo == true }
 			doneAt = os.clock()
 		elseif state.playing or not state.canAgain then
 			done = nil -- 入り直した・「もう一度」の時間がすぎた

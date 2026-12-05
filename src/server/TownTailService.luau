@@ -1,7 +1,10 @@
 -- TOWN-TAIL-001: 街のしっぽ取り（docs/proposals/NEXT_PHASE_KIDS_TRENDS_2026-12-05.md）。
 -- 広場の台（TownTail）の「しっぽ取り」を押した子だけが入る。こしにしっぽ（布の帯）が付き、相手のうしろ半分から近づくと自動で取れる。
 -- ・取られても REGROW 秒で生えかわる（退場なし）。取ったあと GRAB_COOLDOWN 秒は次を取れない。
--- ・砂時計 DURATION 秒で「おしまい！」。本人だけに自分の数（と、2 人以上のときはみんなの合計）。順位・名前・相手の数・保存なし。
+-- ・取ったしっぽは、広場のかごにその回だけたまる（かごの上の数・入っている子の画面）。砂時計 DURATION 秒で「おしまい！」。
+--   2 人以上の回は「みんなで ○本」だけ（1 人ずつの数は出さない）。1 人の回は自分の数。順位・名前・保存なし。
+-- ・ねらいうちを防ぐ: 同じ相手から続けて取れない（SAME_TARGET_WAIT）・取った子のしっぽは少しのあいだ長くなって取られやすい・
+--   生えかわってすぐは取られない。壁ごし・広さの外・水の中では取れない。コーチが取るのは「追う」番だけ。
 -- ・1 人のときはコーチが空からとんで来て相手になる（追う／にげるを交代・子より少しおそい）。2 人目が入ったらコーチは帰る。
 -- ・台から RADIUS の中だけ。モンコン（街・ジム）を着けた・街を出た・たおれた・外に OUT_LEAVE 秒 → ぬける。
 -- クライアントから来るのは TownTail の "leave"・"again"・"sync" だけ（入るのは台の ProximityPrompt をサーバーが受ける）。
@@ -83,7 +86,7 @@ local function removeTail(character)
 	end
 end
 
-local function attachTail(character, color)
+local function attachTail(character, color, long)
 	if not character then
 		return
 	end
@@ -113,7 +116,11 @@ local function attachTail(character, color)
 	end
 	-- 結び目と、ななめ後ろへたれる帯
 	piece("Knot", Vector3.new(0.5, 0.3, 0.3), CFrame.new(0, 0.1, 0.62))
-	piece("Ribbon", Vector3.new(0.42, 1.9, 0.1), CFrame.new(0, -0.75, 0.86) * CFrame.Angles(math.rad(-16), 0, 0))
+	if long then -- 取ったあとの長いしっぽ（取られやすい）
+		piece("Ribbon", Vector3.new(0.5, 3.1, 0.1), CFrame.new(0, -1.3, 1.05) * CFrame.Angles(math.rad(-18), 0, 0))
+	else
+		piece("Ribbon", Vector3.new(0.42, 1.9, 0.1), CFrame.new(0, -0.75, 0.86) * CFrame.Angles(math.rad(-16), 0, 0))
+	end
 	model.Parent = character
 end
 
@@ -154,10 +161,26 @@ local function sendState(player, done)
 	Remotes.TownTail:FireClient(player, "state", {
 		playing = m ~= nil,
 		left = (m and round) and math.max(0, math.ceil(round.endsAt - os.clock())) or nil,
-		count = m and m.count or nil,
-		done = done, -- { mine, all? }（結果の板・本人だけ）
+		basket = (m and round) and round.total or nil, -- みんなのかご（その回）
+		done = done, -- { basket, solo }（結果の板）
 		canAgain = canAgain,
 	})
+end
+
+-- かごの上の数（みんなに見える）と、入っている子の画面
+local function showBasket()
+	local label = TownTail.basketLabel
+	local gui = label and label.Parent
+	if label and gui and gui:IsA("BillboardGui") then
+		gui.Enabled = round ~= nil
+		label.Text = round and string.format(T.TEXT.basket, round.total) or ""
+	end
+end
+
+local function sendAll()
+	for player in pairs(members) do
+		sendState(player)
+	end
 end
 
 -- ---- コーチ（1 人のときの相手） --------------------------------------------------------------------------
@@ -469,6 +492,7 @@ local function endRound(showResult)
 		return
 	end
 	round = nil
+	showBasket()
 	local now = os.clock()
 	local list = {}
 	for player in pairs(members) do
@@ -478,7 +502,7 @@ local function endRound(showResult)
 		local m = members[player]
 		local done = nil
 		if showResult then
-			done = { mine = m.count, all = r.peak >= 2 and r.total or nil }
+			done = { basket = r.total, solo = r.peak < 2 }
 			lastResult[player] = now
 		end
 		remove(player, nil, done)
@@ -501,6 +525,7 @@ end
 local function startRound()
 	tokenSeq += 1
 	round = { endsAt = os.clock() + T.DURATION, total = 0, token = tokenSeq, peak = 0 }
+	showBasket()
 end
 
 local function join(player, viaPrompt)
@@ -553,25 +578,42 @@ local function runners(now)
 	local list = {}
 	for player, m in pairs(members) do
 		local hrp = aliveRoot(player)
-		if hrp then
+		if hrp and not hasMongkol(player) and inZone(hrp.Position) then -- 広さの外・モンコンを着けた子は、取れない・取られない
 			table.insert(list, { player = player, state = m, root = hrp, character = player.Character, color = rgb(T.COLORS[m.slot]) })
 		end
 	end
 	local c = coach
-	if c and c.root and c.model and c.model.Parent and not c.pending and soloPlayer() then
+	if c and c.root and c.model and c.model.Parent and not c.pending and soloPlayer() and inZone(c.root.Position) then
 		table.insert(list, { state = c, root = c.root, character = c.model, color = rgb(T.COACH_COLOR), isCoach = true })
 	end
 	return list
 end
 
-local function canTake(a, b, now)
+-- 2 人の間に壁や床がないか（体の中心どうしを結ぶ線。走っている子とコーチの体は数えない）
+local function clearBetween(a, b, list)
+	local ignore = {}
+	for _, r in ipairs(list) do
+		table.insert(ignore, r.character)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	return Workspace:Raycast(a.root.Position, b.root.Position - a.root.Position, params) == nil
+end
+
+local function canTake(a, b, now, list)
 	if a == b or not b.state.hasTail then
 		return false
 	end
 	if now < (a.state.grabReadyAt or 0) or now < (b.state.safeUntil or 0) then
 		return false
 	end
-	if a.isCoach and now < (a.state.holdUntil or 0) then
+	if a.isCoach and (a.state.mode ~= "chase" or now < (a.state.holdUntil or 0)) then
+		return false -- コーチが取るのは「追う」番だけ
+	end
+	-- 同じ相手から続けては取れない（次の的が移るように）
+	if a.state.lastVictim == b.state and now < (a.state.lastVictimUntil or 0) then
 		return false
 	end
 	local d = a.root.Position - b.root.Position
@@ -580,13 +622,11 @@ local function canTake(a, b, now)
 	end
 	local f = flat(d)
 	local dist = f.Magnitude
-	if dist > T.REACH then
+	local reach = T.REACH + ((b.state.longUntil or 0) > now and T.LONG_BONUS or 0)
+	if dist > reach or dist < 0.05 then
 		return false
 	end
 	if FukuokaTown.inWater(a.root.Position) or FukuokaTown.inWater(b.root.Position) then
-		return false
-	end
-	if dist < 0.05 then
 		return false
 	end
 	local look = flat(b.root.CFrame.LookVector)
@@ -594,7 +634,10 @@ local function canTake(a, b, now)
 		return false
 	end
 	-- 取る子が、取られる子のうしろ半分にいる
-	return look.Unit:Dot(f.Unit) <= T.BEHIND_DOT
+	if look.Unit:Dot(f.Unit) > T.BEHIND_DOT then
+		return false
+	end
+	return clearBetween(a, b, list)
 end
 
 local function take(a, b, now)
@@ -603,13 +646,22 @@ local function take(a, b, now)
 	a.state.grabReadyAt = now + T.GRAB_COOLDOWN
 	removeTail(b.character)
 	burst(b.root.Position - Vector3.new(0, 0.6, 0), b.color)
-	if round then
-		round.total += 1
-	end
+	a.state.lastVictim = b.state
+	a.state.lastVictimUntil = now + T.SAME_TARGET_WAIT
 	if a.player then
 		a.state.count += 1
+		if round then
+			round.total += 1 -- かごにたまるのは、子が取った分だけ（コーチが取った分は数えない）
+		end
 		notice(a.player, T.TEXT.got)
-		sendState(a.player)
+		-- 取った子のしっぽは、少しのあいだ長くなる（取られやすい。強さは変わらない）
+		a.state.longUntil = now + T.LONG_SECONDS
+		if a.state.hasTail then
+			attachTail(a.character, a.color, true)
+			a.state.longShown = true
+		end
+		showBasket()
+		sendAll()
 	end
 	if b.player then
 		notice(b.player, T.TEXT.lost)
@@ -638,14 +690,18 @@ local function tick()
 	for player, m in pairs(members) do
 		if not m.hasTail and now >= m.regrowAt then
 			m.hasTail = true
-			m.safeUntil = now + 0.5
-			attachTail(player.Character, rgb(T.COLORS[m.slot]))
+			m.safeUntil = now + T.SAFE_AFTER_REGROW
+			m.longShown = (m.longUntil or 0) > now
+			attachTail(player.Character, rgb(T.COLORS[m.slot]), m.longShown)
+		elseif m.hasTail and m.longShown and now >= (m.longUntil or 0) then
+			m.longShown = false
+			attachTail(player.Character, rgb(T.COLORS[m.slot])) -- 長いしっぽを元の長さにもどす
 		end
 	end
 	local c = coach
 	if c and c.model and not c.pending and not c.hasTail and now >= c.regrowAt and c.grabReadyAt > 0 then
 		c.hasTail = true
-		c.safeUntil = now + 0.5
+		c.safeUntil = now + T.SAFE_AFTER_REGROW
 		attachTail(c.model, rgb(T.COACH_COLOR))
 	end
 	-- ぬける条件
@@ -690,7 +746,7 @@ local function tick()
 	local took, lost = {}, {}
 	for _, a in ipairs(list) do
 		for _, b in ipairs(list) do
-			if not took[a] and not lost[b] and not lost[a] and canTake(a, b, now) then
+			if not took[a] and not lost[b] and not lost[a] and canTake(a, b, now, list) then
 				took[a], lost[b] = true, true
 				take(a, b, now)
 			end

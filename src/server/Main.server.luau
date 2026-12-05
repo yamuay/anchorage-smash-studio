@@ -77,13 +77,13 @@ MongkolService.init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモ�
 })
 require(script.Parent.LoreService).init({ -- P2-LORE-001。コーチのひとこと（戦いの外の場面だけ・id だけ送る）
 	isFighting = function(player)
-		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true or player:GetAttribute("TailPlaying") == true -- TOWN-TAIL-001: しっぽ取りのあいだも出さない
 	end,
 })
 
 require(script.Parent.LandmarkGuideService).init({ -- TOWN-010。ランドマークに近づくと、コーチがその歴史と「なるほど」の話（id だけ送る・1 回の遊びで 1 回）
 	isFighting = function(player)
-		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true or player:GetAttribute("TailPlaying") == true -- TOWN-TAIL-001: しっぽ取りのあいだも出さない
 	end,
 })
 

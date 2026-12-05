@@ -13,6 +13,7 @@ local T = Config.TOWN_TAIL
 local TownTail = {}
 
 TownTail.prompt = nil :: ProximityPrompt? -- TownTailService が Triggered をつなぐ
+TownTail.basketLabel = nil :: TextLabel? -- かごの上の「かご ○本」（TownTailService が書く・遊んでいないときはかくす）
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -20,6 +21,7 @@ end
 
 function TownTail.build(K, parent)
 	TownTail.prompt = nil
+	TownTail.basketLabel = nil
 	if not T or T.ENABLED ~= true then
 		Workspace:SetAttribute("TailCenter", nil)
 		return nil
@@ -57,6 +59,25 @@ function TownTail.build(K, parent)
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = post
 		TownTail.prompt = prompt
+		-- かごの上の数（その回にみんなが取った分。保存しない）
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "TailBasketCount"
+		gui.Size = UDim2.fromOffset(130, 36)
+		gui.StudsOffset = Vector3.new(0, 3.6, 0)
+		gui.MaxDistance = 90
+		gui.Enabled = false
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
+		label.BackgroundTransparency = 0.05
+		label.TextColor3 = Color3.fromRGB(30, 40, 70)
+		label.Font = Enum.Font.SourceSansBold
+		label.TextScaled = true
+		label.Text = ""
+		label.Parent = gui
+		Instance.new("UICorner", label).CornerRadius = UDim.new(0, 10)
+		gui.Parent = post
+		TownTail.basketLabel = label
 	end
 	local center = K.w(s.x, 0.1, s.z)
 	Workspace:SetAttribute("TailCenter", center)
