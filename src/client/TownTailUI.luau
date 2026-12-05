@@ -2,6 +2,7 @@
 -- 入るのは広場の台の ProximityPrompt（サーバーが受ける）。ここから送るのは TownTail の意図（"leave"・"again"・"sync"）だけ。
 -- 入っているか・のこりの秒・自分の数・結果はサーバーの知らせ "state" で来る。相手の数・名前・順位は来ない（出さない）。
 -- 置き場所は HUD-CLEAR-001 の決まり: 砂時計は上の帯のすぐ下・結果の板は画面の左がわ（自分のキャラをかくさない）。
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,10 +12,13 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 
 local UI = require(script.Parent.UI)
+local ClientState = require(script.Parent.ClientState)
 
 local T = Config.TOWN_TAIL
 
 local TownTailUI = {}
+
+local player = Players.LocalPlayer
 
 local state = { playing = false, basket = 0, canAgain = false }
 local leftAt = nil -- 砂時計が 0 になる os.clock()
@@ -46,7 +50,11 @@ local function refresh()
 	if done then
 		titleLabel.Text = T.TEXT.done
 		-- 1 人（コーチと）の回は自分の数。2 人以上の回は、みんなのかごの数だけ
-		mineLabel.Text = string.format(done.solo and T.TEXT.mine or T.TEXT.all, done.basket)
+		if done.basket <= 0 then
+			mineLabel.Text = T.TEXT.zero -- 「0本」とは出さない
+		else
+			mineLabel.Text = string.format(done.solo and T.TEXT.mine or T.TEXT.all, done.basket)
+		end
 		againButton.Visible = state.canAgain
 	end
 	updateTimer()
@@ -128,12 +136,25 @@ function TownTailUI.init()
 			acc = 0
 			updateTimer()
 			-- 「もう一度」は、サーバーが受けてくれるあいだだけ出す
-			if done and state.canAgain and os.clock() - doneAt > T.AGAIN_WINDOW - 1 then
+			-- その時間がすぎたら、結果の板も消す（出しっぱなしにしない・Codex #265 P2）
+			if done and os.clock() - doneAt > T.AGAIN_WINDOW - 1 then
+				done = nil
 				state.canAgain = false
 				refresh()
 			end
 		end
 	end)
+	-- ほかの遊びに移ったら、結果の板を消す（街のスパーの結果の板と同じ場所なので、のこすと重なる・Codex #265 P2）:
+	-- モンコン（街・ジム）を着けた・画面がふつうの画面でなくなった（試合・ロッカーなど）
+	local function dismiss()
+		if done and (player:GetAttribute("StreetReady") == true or player:GetAttribute("FightReady") == true or ClientState.mode ~= "lobby") then
+			done = nil
+			refresh()
+		end
+	end
+	player:GetAttributeChangedSignal("StreetReady"):Connect(dismiss)
+	player:GetAttributeChangedSignal("FightReady"):Connect(dismiss)
+	ClientState.ModeChanged:Connect(dismiss)
 	Remotes.TownTail:FireServer("sync")
 	refresh()
 end
