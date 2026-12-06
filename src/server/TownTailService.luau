@@ -582,6 +582,10 @@ local function join(player, viaPrompt)
 		notice(player, T.TEXT.busy)
 		return
 	end
+	if player:GetAttribute("SignalPlaying") == true then -- TOWN-SIGNAL-001: タオルとどけとは同時にしない
+		notice(player, T.TEXT.signal)
+		return
+	end
 	if memberCount >= T.MAX_PLAYERS then
 		notice(player, T.TEXT.full)
 		return

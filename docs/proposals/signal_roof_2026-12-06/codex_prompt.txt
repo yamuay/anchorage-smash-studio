@@ -1,0 +1,13 @@
+あなたはこのリポジトリ（Roblox・Rojo・Luau）の設計レビュアーです。コードは変更しないでください（読み取りだけ）。日本語で答えてください。
+
+下は次の案「タオルとどけ（TOWN-SIGNAL-001）」です。docs/proposals/SIGNAL_ROOF_2026-12-06.md、docs/SPEC.md の FR-2C と §8-SMASH、docs/SAFETY_MATRIX.md、src/server/TownTail.luau・TownTailService.luau・TownSparService.luau・CoachDummy.luau・RallyService.luau・FukuokaTown.luau・TownKit.luau・Town13Play.luau・MongkolService.luau・LandmarkGuideService.luau、src/shared/Config.luau（TOWN_TAIL）・Remotes.luau・Arena.luau・Town13Colliders.json、src/client/TownTailUI.luau・UI.luau・Hud.luau を読んで答えてください:
+(a) 今のコードでの作りやすさ（手間 小/中/大、さわるファイル、TownTailService から使い回せる形）。小・中・大のどれから作るべきか
+(b) 凍結仕様（S1〜S8）と FR-2C.1〜35・SAFETY_MATRIX のどれかにふれるか。ふれるなら、ふれない形
+(c) 屋根の上の旗 8 本の置き方。案: 広場の台から 25〜50 の輪の上の決まった (x, z) で、サーバーが上から Raycast して一番上の面（屋根か地面）に立てる。これで確かに立つか・メッシュの街の当たり（Town13Colliders）で屋根に当たるか・もっと確かな作り方。3 段ジャンプで届かない高さをさける方法
+(d) サーバー権威: 合図の係の体の向き（HumanoidRootPart の向き）をサーバーが 10Hz で読んで地面の矢印（サーバーの部品 1 つ）を回す形の、重さ・通信・不正のリスク。行き先の印を合図の係にだけ見せる方法（その子にだけ Remote で旗の番号を送る）で、走る係の不正なクライアントに知られないか
+(e) とどいた判定（旗から水平 5・高さの差 6 以内など）の数字のおすすめと、壁ごし・下の道からとどいてしまう問題
+(f) すでにある機能（しっぽ取り・街のスパー・街の戦い・ラリー・名所の話・ずかん・HUD-CLEAR-001）とぶつかる所と、同時にしない決まりの作り方。台と合図の台を置く場所（しっぽ取りの台 x 24・z 12 の近くで、じゃまにならない所）
+(g) 1 人のとき、コーチを合図の台に立たせる一番かんたんな作り方（CoachDummy の使い回し）
+(h) 見落としている危険（P0 / P1 / P2 で）
+
+箇条書きで、短く具体的に。ファイル名と関数名を書いてください。
