@@ -311,10 +311,22 @@ local function spawnCoach(token)
 	if spar and spar.token == token then
 		local mySpar = spar
 		local myFighter = coach
+		-- SPAR-LEVEL-002: リングのまん中と、コーチが入っていたい半径（ふつう・つよいの corner・edge 用）
+		local ringCenter, ringRadius = nil, nil
+		local world = Workspace:FindFirstChild("SmashWorld")
+		for _, d in ipairs(world and world:GetDescendants() or {}) do
+			if d:IsA("BasePart") and d:GetAttribute("FightFloor") == true then
+				ringCenter = Vector3.new(d.Position.X, spot.Y, d.Position.Z)
+				ringRadius = math.max(2, math.min(d.Size.X, d.Size.Z) / 2 - SP.RING_MARGIN)
+				break
+			end
+		end
 		mySpar.brain = SparCoach.start({
 			coach = myFighter,
 			level = mySpar.level,
 			home = spot,
+			center = ringCenter,
+			radius = ringRadius,
 			target = function()
 				return mySpar.player
 			end,

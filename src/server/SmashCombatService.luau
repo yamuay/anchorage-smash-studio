@@ -257,6 +257,11 @@ function SmashCombatService.stats(player)
 	return statsOf(player)
 end
 
+-- SPAR-LEVEL-002: いまのゲージ（%）。ジムはジムの成績・街のモンコン（スパーの組をふくむ）は街の成績。スパーのコーチが「しめの前げり」をえらぶのに使うだけ
+function SmashCombatService.gaugeOf(fighter)
+	return liveStats(fighter).gauge or 0
+end
+
 local function rootOf(player)
 	local char = player.Character
 	return char and char:FindFirstChild("HumanoidRootPart"), char and char:FindFirstChildOfClass("Humanoid")

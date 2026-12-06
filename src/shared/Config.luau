@@ -891,11 +891,28 @@ Config.SPAR = {
 	TELL_COLOR = { 255, 220, 80 }, -- 合図の光の色（体のふち）
 	GUARD_COLOR = { 90, 170, 255 }, -- コーチがガードしているときの体のふち
 	GUARD_SECONDS = 2.5, -- 同じ技 2 回で手を上げてから、この秒たっても次が来なければ下ろす
+	-- SPAR-LEVEL-002（オーナー 2026-12-07「コーチのレベルがつよいでも弱いです。いまのつよいをよわいにして、ふつう、つよいのレベルをもっと上げてください」）:
+	-- easy は前の hard とまったく同じ数。normal・hard は合図・すき・間かくを短くし、頭のよさ（読みのガード・打ち返し・3 発の続け・追いかけ・
+	-- まん中がわへの回りこみ・ふちをさける・ガードの横へ回る・しめの前げり）を足す。1 発のダメージ・ふっとび・届く距離・発生・技の間かく（S8）は変えない。
+	-- 合図（黄色いふちと「！」）はどの強さでも必ず出す。意味は SparCoach.luau の上の説明
 	LEVEL = {
-		easy = { tell = 1.0, recover = 1.2, gap = 2.6, guard = false, combo = 0, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
-		normal = { tell = 0.75, recover = 0.8, gap = 1.8, guard = true, combo = 0, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
-		hard = { tell = 0.55, recover = 0.5, gap = 1.3, guard = true, combo = 0.4, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
+		easy = { tell = 0.55, recover = 0.5, gap = 1.3, guard = true, combo = 0.4, chain = 1, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
+		normal = {
+			tell = 0.4, punishTell = 0.3, recover = 0.35, gap = 0.9, guard = true, combo = 0.6, chain = 2,
+			react = 0.3, reactHold = 0.5, punish = 0.45, chase = true, corner = true, edge = true, guardWait = 1.0,
+			finisher = 90, speed = 16.5, tick = 0.07,
+			moves = { { "jab", "jab" }, { "jab", "straight" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } },
+		},
+		hard = {
+			tell = 0.3, punishTell = 0.22, recover = 0.22, gap = 0.6, guard = true, combo = 0.85, chain = 2,
+			react = 0.55, reactHold = 0.6, recoverGuard = true, punish = 0.85, chase = true, corner = true, edge = true, flank = true,
+			finisher = 70, speed = 18, tick = 0.05,
+			moves = { { "jab", "jab" }, { "jab", "straight" }, { "jab", "hook" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } },
+		},
 	},
+	-- 続けて打つときの 2 発目・3 発目（easy は 2 発目だけ＝前の hard と同じ ジャブ → ストレート）
+	CHAIN = { { "jab", "straight" }, { "frontKick", "middleKick" } },
+	RING_MARGIN = 3, -- edge: コーチはリングのふちからこの studs より内がわにいる（ジムだけ）
 	TEXT = {
 		level = { none = "スパー：なし", easy = "スパー：易しい", normal = "スパー：ふつう", hard = "スパー：強い" },
 		name = { easy = "易しい", normal = "ふつう", hard = "強い" },
