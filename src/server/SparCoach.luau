@@ -134,6 +134,7 @@ function SparCoach.start(o)
 	end
 	local lastGesture, guardUntil = nil, 0
 	local nextAt = os.clock() + (o.ready or SP.READY)
+	local floorAt = nextAt -- 「よーい」と hold() の、かならず待つ時刻。打ち返し・追いかけで nextAt を早めても、これより前にはしない（Codex #275 P2）
 	local holdNo = 0 -- hold() のたびに 1 上げる。合図のあと・2 発目の前に変わっていたら、その攻撃は出さない（Codex #235 P2）
 	local state = "idle" -- "tell"（合図）| "swing"（打っている）| "recover"（すき）| "idle"
 	local kidSwingAt, punishedAt = -math.huge, -math.huge -- 子が最後に技を出した時刻・打ち返しを決めた（決めなかった）子の技の時刻
@@ -143,7 +144,8 @@ function SparCoach.start(o)
 	local watched = nil -- いま知らせを受けている子
 	function self.hold(seconds)
 		holdNo += 1
-		nextAt = math.max(nextAt, os.clock() + seconds)
+		floorAt = math.max(floorAt, os.clock() + seconds)
+		nextAt = math.max(nextAt, floorAt)
 	end
 	function self.noteHit(gesture)
 		if not L.guard or typeof(gesture) ~= "string" then
@@ -276,7 +278,7 @@ function SparCoach.start(o)
 				local toMe = flat(p - land)
 				local stop = land + (toMe.Magnitude > 0.01 and toMe.Unit or Vector3.zero) * reach * 0.6
 				humanoid:MoveTo(keepIn(stop, p.Y))
-				nextAt = math.min(nextAt, now + C.KB_STUN * 0.5)
+				nextAt = math.max(floorAt, math.min(nextAt, now + C.KB_STUN * 0.5))
 				continue
 			end
 			-- 子のガードを読む
@@ -321,11 +323,11 @@ function SparCoach.start(o)
 			end
 			-- 打ち返し: 子が技を出した直後（子の次の技はまだ出せない）。1 回の技につき 1 回だけ確率を見る
 			local punishing = false
-			if (L.punish or 0) > 0 and kidSwingAt > punishedAt and now - kidSwingAt <= C.COOLDOWN.jab and dist <= reach + 1.5 then
+			if (L.punish or 0) > 0 and now >= floorAt and kidSwingAt > punishedAt and now - kidSwingAt <= C.COOLDOWN.jab and dist <= reach + 1.5 then
 				punishedAt = kidSwingAt
 				if math.random() < L.punish then
 					punishing = true
-					nextAt = math.min(nextAt, now)
+					nextAt = math.max(floorAt, math.min(nextAt, now))
 				end
 			end
 			if os.clock() < nextAt or dist > reach + 1.5 then
@@ -383,14 +385,17 @@ function SparCoach.start(o)
 			face()
 			state = "swing"
 			SmashCombatService.attack(o.coach, technique, gesture)
-			-- 続けて打つ（combo の確率で、chain 回まで）。間は前の技の COOLDOWN＝手でいちばん速く押したときと同じ。
+			-- 続けて打つ（combo の確率で、chain 回まで）。間は前と次の技の COOLDOWN の長いほう（手で押せる間かく）。
 			-- 1 発目をガードされていれば、子はおしたままで続きも止められる
 			local prev = technique
 			for i = 1, (L.chain or 0) do
 				if math.random() >= (L.combo or 0) then
 					break
 				end
-				task.wait((C.COOLDOWN[prev] or 0.5) + 0.05)
+				local nx = SP.CHAIN[i] or SP.CHAIN[#SP.CHAIN]
+				-- 前の技と次の技の COOLDOWN の長いほうを待つ（SmashCombatService.attack は「次の技」の COOLDOWN で受け付けを見る。Codex #275 P2。
+				-- 前の技の分も待つのは、やさしい＝前のつよいの 2 発目の間を変えないため）
+				task.wait(math.max(C.COOLDOWN[prev] or 0.5, C.COOLDOWN[nx[1]] or 0.5) + 0.05)
 				local ok2
 				ok2, t2 = stillOn(humanoid)
 				if holdNo ~= myHold or not ok2 then
@@ -400,7 +405,6 @@ function SparCoach.start(o)
 				if not hrp or flat(hrp.Position - root.Position).Magnitude > C.REACH.frontKick + 0.5 then
 					break -- とどかない（ふっとんで遠い）なら空ぶりしない。追いかけるほうにまかせる
 				end
-				local nx = SP.CHAIN[i] or SP.CHAIN[#SP.CHAIN]
 				SmashCombatService.attack(o.coach, nx[1], nx[2])
 				prev = nx[1]
 			end
