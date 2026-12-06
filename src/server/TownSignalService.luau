@@ -114,12 +114,35 @@ end
 
 -- ---- 旗と矢印（みんなに見える・形と色だけ・点めつなし） --------------------------------------------------
 
+-- 旗を立てた家がこわされている（TownSmashService が当たりを消している）か。当たりの部品は 1 回さがして覚える
+local houseParts = {}
+local function houseDown(f)
+	if not f.house then
+		return false
+	end
+	local part = houseParts[f.house]
+	if not part or not part.Parent then
+		local town = f.cloth.Parent and f.cloth:FindFirstAncestor("FukuokaTown")
+		local colliders = town and town:FindFirstChild("Colliders")
+		part = colliders and colliders:FindFirstChild("Town13_" .. f.house)
+		houseParts[f.house] = part
+	end
+	return part ~= nil and part:IsA("BasePart") and not part.CanCollide
+end
+
 local function showTarget()
 	local target = round and round.target
 	for i, f in ipairs(TownSignal.flags) do
 		local on = i == target
+		local down = houseDown(f)
 		f.cloth.Color = on and rgb(S.TOWEL_COLOR) or rgb(S.FLAG_COLOR)
-		f.mark.Enabled = on
+		f.mark.Enabled = on and not down
+		-- 家がこわされている間は、柱と旗をかくす（空中にうかばせない・Studio 確認 2026-12-06）
+		local t = down and 1 or 0
+		f.cloth.Transparency = t
+		if f.pole then
+			f.pole.Transparency = t
+		end
 	end
 	local arrow, at = TownSignal.arrow, TownSignal.arrowAt
 	local f = target and TownSignal.flags[target]
@@ -141,14 +164,48 @@ local function showCount()
 end
 
 -- 次の行き先（今の旗とはちがう旗。順番は毎回変わるが、ごほうびではない）
+-- 家がこわされている旗は行き先にしない（全部こわされていたら、どれでもよい）
 local function nextTarget()
 	local n = #TownSignal.flags
-	local pick = rng:NextInteger(1, n)
-	if round.target and n > 1 and pick == round.target then
-		pick = pick % n + 1
+	local choices = {}
+	for i, f in ipairs(TownSignal.flags) do
+		if i ~= round.target and not houseDown(f) then
+			table.insert(choices, i)
+		end
+	end
+	local pick
+	if #choices > 0 then
+		pick = choices[rng:NextInteger(1, #choices)]
+	else
+		pick = rng:NextInteger(1, n)
+		if round.target and n > 1 and pick == round.target then
+			pick = pick % n + 1
+		end
 	end
 	round.target = pick
 	showTarget()
+end
+
+-- 旗の見え方を、家がこわされた・もどったのに合わせる（0.1 秒ごと・変わったときだけ書く）
+local lastDown = {}
+local function watchHouses()
+	local changed = false
+	for i, f in ipairs(TownSignal.flags) do
+		local down = houseDown(f)
+		if lastDown[i] ~= down then
+			lastDown[i] = down
+			changed = true
+		end
+	end
+	if not changed then
+		return
+	end
+	local f = round and round.target and TownSignal.flags[round.target]
+	if f and houseDown(f) then
+		nextTarget() -- 行き先の家がこわされたら、次の旗へ（数はふやさない）
+	else
+		showTarget()
+	end
 end
 
 -- ---- 知らせ ----------------------------------------------------------------------------------------------
@@ -230,7 +287,10 @@ local function join(player, viaPrompt)
 		return
 	end
 	local hrp = aliveRoot(player)
-	local near = hrp and center and flat(hrp.Position - center).Magnitude <= S.JOIN_DISTANCE
+	-- 「もう一度」は遊ぶ範囲（RADIUS）の中ならどこでも入れる。回は屋根の上（台から 26〜52 studs）で終わることが多く、
+	-- 台の近く（JOIN_DISTANCE）に限ると、ほとんど毎回はじかれた（Studio 確認 2026-12-06）
+	local limit = viaPrompt and S.JOIN_DISTANCE or S.RADIUS
+	local near = hrp and center and flat(hrp.Position - center).Magnitude <= limit
 	if not hrp or not Arena.inTown(hrp.Position) or not near then
 		-- 「もう一度」を台から遠い所でおした子には、わけを知らせる（だまって何も起きないと、こわれたように見える）
 		if hrp and not viaPrompt and lastResult[player] and os.clock() - lastResult[player] <= S.AGAIN_WINDOW then
@@ -277,6 +337,7 @@ end
 -- ---- とどいたかの判定（サーバー・0.1 秒ごと） ------------------------------------------------------------
 
 local function tick()
+	watchHouses()
 	local r = round
 	if not r then
 		return

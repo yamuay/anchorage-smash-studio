@@ -16,7 +16,7 @@ TownSignal.prompt = nil :: ProximityPrompt? -- TownSignalService が Triggered �
 TownSignal.countLabel = nil :: TextLabel? -- かごの上の「とどけた ○か所」（遊んでいないときはかくす）
 TownSignal.arrow = nil :: Model? -- 合図の台の矢印（TownSignalService が行き先の旗の方へ回す）
 TownSignal.arrowAt = nil :: Vector3? -- 矢印のまん中（Roblox の位置）
-TownSignal.flags = {} -- { { base = Vector3（屋根の上・旗の根元）, cloth = Part, mark = BillboardGui } }
+TownSignal.flags = {} -- { { base = Vector3（屋根の上・旗の根元）, cloth = Part, mark = BillboardGui, pole = Part, house = "h005" など（Config の FLAGS） } }
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -125,7 +125,7 @@ function TownSignal.build(K, parent)
 			local mark = billboard(pole, 96, 40, S.POLE_HEIGHT / 2 + 1.6, S.TEXT.mark, 400)
 			mark.Name = "SignalMark"
 			mark.AlwaysOnTop = true -- 屋根や家のかげでも見える（スマホで行き先を見失わない・Grok の講評 2026-12-06）
-			table.insert(TownSignal.flags, { base = K.w(f.x, top, f.z), cloth = cloth, mark = mark })
+			table.insert(TownSignal.flags, { base = K.w(f.x, top, f.z), cloth = cloth, mark = mark, pole = pole, house = f.house })
 		end
 	end
 
