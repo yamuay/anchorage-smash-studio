@@ -958,6 +958,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-019", "TOWN-TAIL-001"],
       "notes": "オーナー 2026-12-05「…改善ループを回してください」の 2 周目。docs/proposals/SIGNAL_ROOF_2026-12-06.md（Grok・Codex とも「小から」）。FR-2C.36。TownSignal（台・矢印・旗・新）・TownSignalService（新）・TownSignalUI（新）・Remote TownSignal・Config.TOWN_SIGNAL。保存なし・順位なし・名前なし。役を分ける形は次の回。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
+    },
+    {
+      "id": "ANCHOR-P-001",
+      "title": "アンカレP（段1）（試合を終えた 10P・はじめての技・来た日スタンプ〔通算〕・ロッカーで色と交換）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-RECORD-001", "GEAR-REAL-001"],
+      "notes": "オーナー 2026-12-06「…アンカレPを提案して」→ 提案 docs/proposals/ANCHORAGE_P_2026-12-07.md 版2 → 2026-12-07 カード「版2のおすすめで段1から作る」。FR-3.4。AnchorPLedger（新・帳面）・AnchorPService（新）・AnchorPHud（新）・PlayerData 版 8（ap）・Remote AnchorP・Config.ANCHOR_P・LoadoutTypes の price。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
     }
   ]
 }

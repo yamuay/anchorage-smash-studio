@@ -27,6 +27,7 @@ local goodRecent = setmetatable({}, { __mode = "k" }) -- [player] = { id, id }�
 local BodyMotion = require(script.Parent.BodyMotion) -- P2-BOW-001: 始まりのグローブタッチと終わりの礼（見た目だけ）
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
+local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-001
 
 local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
 
@@ -35,6 +36,7 @@ local SmashMatchService = {}
 local phase = "idle" -- "idle" | "running" | "result"
 local endsAt = nil -- Workspace:GetServerTimeNow() の時刻（クライアントも同じ時計で残りを出せる）
 local participants = {} -- [player] = true（この試合に出ている人）
+local joinedAt = {} -- [player] = os.clock()（ANCHOR-P-001: その子がこの試合に入った時。とちゅう参加は入った時から数える）
 local eliminated = {} -- [userId] = true（ストック 0・観戦中。退出して入り直しても、試合が終わるまで再参加できない）
 local runToken = 0
 local practiceToken = 0 -- 「1 人で待つ」あいだの取り消し用
@@ -480,7 +482,24 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 		end
 		goodRecent[player] = recent
 	end
+	-- ANCHOR-P-001: アンカレP（試合を終えた 10P・はじめて当てた技）。勝ち負け・順位・ふっとばした数では変えない。
+	-- 足すのはここ 1 か所だけ（対戦・コーチ練習・ミニ大会の各試合・ジムのスパーはみんなここを通る）。
+	-- その子がこの試合に 30 秒以上いて、サーバーで確かめた当たりが 1 回以上あるときだけ（入力だけ・放置ではもらえない）
+	local apGain = 0
+	if typeof(player) == "Instance" then
+		local s = SmashCombatService.stats(player)
+		local hit = (type(s.landed) == "table" and next(s.landed) ~= nil) or (type(s.gp) == "table" and (s.gp.hit == true or s.gp.special == true))
+		local seconds = joinedAt[player] and (os.clock() - joinedAt[player]) or 0
+		local tag = (game.JobId ~= "" and string.sub(game.JobId, 1, 12) or "local") .. ":" .. tostring(roundId)
+		local okAp, gain = pcall(AnchorPService.matchFinished, player, tag, seconds, hit, s.landed)
+		if okAp then
+			apGain = gain
+		else
+			warn("[SmashMatchService] アンカレPに失敗: " .. tostring(gain))
+		end
+	end
 	fire(player, "matchEnd", {
+		ap = apGain > 0 and apGain or nil, -- ANCHOR-P-001: この試合で増えたアンカレP（本人だけ・0 なら送らない）
 		goodPoint = goodPoint, -- P2-GOODPOINT-001: GoodPointBook の id（文はクライアントが出す）
 		rank = entry.rank,
 		total = total,
@@ -550,6 +569,7 @@ local function leaveResult(token, immediate)
 		SmashCombatService.resetFighter(player) -- 観戦だった人の「のこり ○○○」を戻す
 	end
 	participants = {}
+	joinedAt = {}
 	FightReadyService.refresh()
 	-- 結果のあいだに「もういちど」を押した人たちで、すぐ次の試合へ
 	local ready = humansReady()
@@ -899,8 +919,10 @@ function SmashMatchService._start(practice)
 	if not okMonthly then
 		warn("[SmashMatchService] 今月の技を決められない: " .. tostring(errMonthly))
 	end
+	joinedAt = {}
 	for _, player in ipairs(humansReady()) do
 		participants[player] = true
+		joinedAt[player] = os.clock() -- ANCHOR-P-001
 		if not practice then
 			Remotes.Ui:FireClient(player, "lore_hide") -- P2-LORE-001: 対戦が始まったら、出ているひとことの板を閉じる
 		end
@@ -1133,6 +1155,7 @@ local function onReadyChanged(player, isOn)
 			SmashMatchService._start(#humansReady() == 1) -- 1 人なら練習・2 人以上なら対戦
 		else
 			participants[player] = true -- とちゅうから参加（ストック 3 ではじめる）
+			joinedAt[player] = os.clock() -- ANCHOR-P-001: とちゅう参加は、ここから 30 秒
 			Remotes.Ui:FireClient(player, "lore_hide") -- P2-LORE-001: 戦い始めたら、ひとことの板を閉じる
 			if tourney and tourney.round >= 1 then
 				tourney.played[player] = true -- P2-TOURNEY-001: とちゅうから出た子もメダルをもらえる
@@ -1391,6 +1414,7 @@ function SmashMatchService.init()
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		joinedAt[player] = nil -- ANCHOR-P-001
 		participants[player] = nil -- eliminated は userId のまま残す（入り直しても観戦。試合が終わると消える）
 		rematchEligible[player], rematchDeclined[player], lastRematch[player] = nil, nil, nil
 		lastTrainSet[player] = nil -- P2-TRAIN-001

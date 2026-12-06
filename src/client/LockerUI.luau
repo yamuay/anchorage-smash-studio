@@ -10,6 +10,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadoutTypes = require(Shared.LoadoutTypes)
 local Remotes = require(Shared.Remotes)
+local Config = require(Shared.Config) -- ANCHOR-P-001
+local AP = Config.ANCHOR_P
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
@@ -58,7 +60,29 @@ local function refresh()
 		return
 	end
 
+	-- ANCHOR-P-001: 自分のアンカレP と来た日スタンプ（本人だけ・サーバーが送った数をそのまま出す）。
+	-- ap が無い（Config.ANCHOR_P.ENABLED = false・保存できない回）ときは、この行も交換できる色も出さない
+	local ap = typeof(profile.ap) == "table" and profile.ap or nil
+	local balance = ap and typeof(ap.balance) == "number" and ap.balance or 0
+	local owned = {}
+	if ap and typeof(ap.owned) == "table" then
+		for _, key in ipairs(ap.owned) do
+			if typeof(key) == "string" then
+				owned[key] = true
+			end
+		end
+	end
 	local order = 0
+	if ap then
+		local line = UI.label(
+			list,
+			string.format(AP.TEXT.locker, balance, typeof(ap.stamps) == "number" and ap.stamps or 0),
+			UDim2.new(1, -8, 0, 34),
+			nil,
+			{ color = UI.colors.ink, maxSize = 24 }
+		)
+		line.LayoutOrder = 0
+	end
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
 		if cat.group == currentGroup then
 			order += 1
@@ -81,29 +105,43 @@ local function refresh()
 			local baseEntry = cat.pattern and LoadoutTypes.pick(profile.loadout, cat.pattern) or nil
 
 			for _, entry in ipairs(cat.colors) do
-				local unlocked = LoadoutTypes.isUnlocked(entry, profile.clears)
+				if entry.price ~= nil and not ap then
+					continue -- ANCHOR-P-001: アンカレP が使えない回は、交換する色を出さない
+				end
+				local unlocked = LoadoutTypes.isUnlocked(entry, profile.clears, owned)
 				local selected = profile.loadout[cat.id] == entry.id
 				local label = entry.name
 				if selected then
 					label = "✓ " .. label
+				elseif not unlocked and entry.price ~= nil then
+					label = entry.name .. "\n" .. string.format(AP.TEXT.price, entry.price) -- ANCHOR-P-001: 交換できる色
 				elseif not unlocked then
 					label = "ロック\n試合" .. entry.unlockClears .. "回\nで解放" -- GEAR-REAL-001: 解禁が 1・3・5 回になったので回数を出す
 				end
+				local forTrade = not unlocked and entry.price ~= nil
 				local face = baseEntry and baseEntry.color or entry.color
 				local swatch = UI.button(
 					swatches,
 					label,
 					UDim2.fromOffset(84, 80),
 					nil,
-					unlocked and face or Color3.fromRGB(120, 124, 140),
+					(unlocked or forTrade) and face or Color3.fromRGB(120, 124, 140),
 					function()
 						if unlocked then
 							Remotes.SetLoadout:FireServer(cat.id, entry.id)
+						elseif forTrade then
+							-- ANCHOR-P-001: 交換したい意図だけ送る（足りるか・持っているかはサーバーが保存の中で決める）。
+							-- 足りないのが分かっているときは送らずに、あといくつかだけ出す（ロッカーの中だけ）
+							if balance < entry.price then
+								notifyFn(string.format(AP.TEXT.short, entry.price - balance))
+							else
+								Remotes.AnchorP:FireServer("buy", entry.key)
+							end
 						else
 							notifyFn("試合を" .. entry.unlockClears .. "回終えると使えるよ")
 						end
 					end,
-					{ color = unlocked and textColorFor(face) or UI.colors.white, maxSize = 22, radius = 10 }
+					{ color = (unlocked or forTrade) and textColorFor(face) or UI.colors.white, maxSize = 22, radius = 10 }
 				)
 				if baseEntry and unlocked and entry.id ~= "plain" then
 					-- もようの色を、ボタンの下に細い帯で見せる

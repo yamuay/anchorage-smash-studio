@@ -1,14 +1,17 @@
 -- Gear Loadout の型と許可リスト（FR-5）。見た目だけで、能力値・スコアには関係しない。
 local LoadoutTypes = {}
 
-local function c(id, name, r, g, b, unlockClears)
-	return { id = id, name = name, color = Color3.fromRGB(r, g, b), unlockClears = unlockClears or 0 }
+local function c(id, name, r, g, b, unlockClears, price)
+	return { id = id, name = name, color = Color3.fromRGB(r, g, b), unlockClears = unlockClears or 0, price = price }
 end
 
 -- 先頭の色が初期装備。unlockClears が 1 以上の色は、試合（コーチとの練習も）をその回数終えると無料解禁（FR-5.8）。回数は PlayerData.addClear が数える
 -- GEAR-REAL-001（オーナー 2026-12-02「バリエーションも増やして」）: 色を増やし、グローブ・トランクス・パープラチアットに「もよう」を足した。
 -- もようのカテゴリは pattern = of（どの装備のもようか）。もようの id は画像の名前（assets/textures/gear/<物>_<id>.png）と同じ。
 -- 解禁は 1・3・5 回（5 年生がめざしやすいように、少しずつ増える）。id は保存データに入るので、今までの id は変えない
+-- ANCHOR-P-001（オーナー 2026-12-07「版2のおすすめで段1から作る」）: 7 番目の値 price がある色は、試合の回数ではなく
+-- アンカレP と交換して使えるようになる（見た目だけ・強さは変わらない・1 回交換すればずっと使える）。交換したかは
+-- PlayerData の ap.owned（key は「カテゴリの id:色の id」）。値段は出したあと変えない（変えても交換ずみの子の のこりはずれない）
 LoadoutTypes.CATEGORIES = {
 	{
 		id = "gloves",
@@ -23,6 +26,8 @@ LoadoutTypes.CATEGORIES = {
 			c("white", "白", 240, 240, 236, 1),
 			c("green", "緑", 50, 160, 80, 3),
 			c("gold", "金", 214, 168, 58, 5),
+			c("sky", "水色", 120, 200, 240, 0, 100), -- ANCHOR-P-001: アンカレP 100
+			c("purple", "むらさき", 140, 80, 200, 0, 100), -- ANCHOR-P-001: アンカレP 100
 		},
 	},
 	{
@@ -51,6 +56,7 @@ LoadoutTypes.CATEGORIES = {
 			c("white", "白", 240, 240, 240, 1),
 			c("black", "黒", 30, 30, 36, 3),
 			c("pink", "ピンク", 255, 130, 190, 5),
+			c("gold", "金", 214, 168, 58, 0, 100), -- ANCHOR-P-001: アンカレP 100
 		},
 	},
 	{
@@ -112,6 +118,7 @@ for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
 	local colors = {}
 	for _, entry in ipairs(cat.colors) do
 		colors[entry.id] = entry
+		entry.key = cat.id .. ":" .. entry.id -- ANCHOR-P-001: 交換の印の key
 	end
 	byId[cat.id] = { category = cat, colors = colors }
 end
@@ -136,8 +143,22 @@ function LoadoutTypes.pick(loadout, categoryId)
 	return entry or e.category.colors[1]
 end
 
-function LoadoutTypes.isUnlocked(entry, clears)
+-- owned: 交換した品の印（{ [key] = 値段 }・無ければ nil）。値段のある色は、交換したときだけ使える
+function LoadoutTypes.isUnlocked(entry, clears, owned)
+	if entry.price ~= nil then
+		return type(owned) == "table" and owned[entry.key] ~= nil
+	end
 	return clears >= entry.unlockClears
+end
+
+-- ANCHOR-P-001: 交換できる品の値段（key は「カテゴリの id:色の id」。交換できない品は nil）
+function LoadoutTypes.priceOf(key)
+	if type(key) ~= "string" then
+		return nil
+	end
+	local catId, colorId = string.match(key, "^([%w]+):([%w]+)$")
+	local entry = catId and LoadoutTypes.getColor(catId, colorId) or nil
+	return entry and entry.price or nil
 end
 
 function LoadoutTypes.default()
@@ -149,14 +170,14 @@ function LoadoutTypes.default()
 end
 
 -- 保存データやクライアントの値を、許可リストにある解禁済みの色だけに直す
-function LoadoutTypes.sanitize(loadout, clears)
+function LoadoutTypes.sanitize(loadout, clears, owned)
 	local result = LoadoutTypes.default()
 	if type(loadout) ~= "table" then
 		return result
 	end
 	for _, cat in ipairs(LoadoutTypes.CATEGORIES) do
 		local entry = LoadoutTypes.getColor(cat.id, loadout[cat.id])
-		if entry and LoadoutTypes.isUnlocked(entry, clears) then
+		if entry and LoadoutTypes.isUnlocked(entry, clears, owned) then
 			result[cat.id] = entry.id
 		end
 	end

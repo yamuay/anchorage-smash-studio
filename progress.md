@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## ANCHOR-P-001 アンカレP（段1）— Claude 2026-12-07
+
+> ブランチ `claude/anchor-p-001`（main ea6b7f8 の上）。オーナー 2026-12-06「…アンカレPを提案して」→ 提案 `docs/proposals/ANCHORAGE_P_2026-12-07.md`（版2・Grok と Codex の全文は `anchorage_p_2026-12-07/`）→ 2026-12-07 06:35 JST カード「版2のおすすめで段1から作る」。凍結仕様（S1〜S8）は変えない。アップロードなし。
+- **新しいファイル**: `src/server/AnchorPLedger.luau`（帳面の計算だけ・id で二重に足さない・交換は足りるときだけ）、`src/server/AnchorPService.luau`（来た日スタンプ・はじめての技・交換の受け付け）、`src/client/AnchorPHud.luau`（右上の自分の P）、`scripts/test-anchorp-ledger.luau`（帳面の確かめ・luau CLI）。
+- **変えたファイル**: `PlayerData.luau`（版 8・`ap`・`addAp`・`buy`・保存の書きこみの中で交換）、`SmashMatchService.luau`（結果 1 か所で 10P・その子の入った時刻）、`LoadoutTypes.luau`（値段 `price`・色 3 つ）、`LockerUI.luau`（P の行・交換のボタン）、`SmashResult.luau`（「+10P」の札）、`SideMenu.luau`（開いているか・置き方の知らせ）、`Config.luau`（`Config.ANCHOR_P`）、`Remotes.luau`（`AnchorP`）、`Main.server/client`、`docs/SPEC.md`（FR-3.4）、`docs/SAFETY_MATRIX.md`、`feature_list.json`。
+- **確かめたこと（クラウド）**: `rojo build`（7.7.1 linux）OK・`check-luau-brackets.py`・`check-kids-kanji.py` OK・`luau-compile` で変えた .luau の文法 OK・`luau scripts/test-anchorp-ledger.luau` 15 件 PASS（同じ id を 2 回・やり直し・1 日 200P・日をまたぐ・7 こごと・2 つのサーバーの同時交換でマイナスにならない・こわれた値）。Studio の Play とスマホ表示は PC のスレッドで。
+- **人間が Play で見る 5 項目**: (1) 来て 1 分で「来た日スタンプ！ アンカレP +20」と右上の数 (2) コーチ練習を 30 秒以上して 1 回当てて終えると結果の板のすみに「+10P」（はじめての技があればその分も） (3) ロッカーの上に「アンカレP ○　来た日スタンプ ○こ」・水色／むらさき／金に「100P 交かん」 (4) 100P あるとき押すと「交かんしたよ！」でその色を着る・足りないときは「あと ○P」 (5) スマホでメニューを開くと右上の P がかくれる・モンコン中は出ない
+
 ## TOWN-SIGNAL-002 タオルとどけ・しっぽ取り：もう一方の遊びに入ったら結果の板を消す — Claude 2026-12-06
 
 > ブランチ `claude/town-signal-result-fix`（main 1e13a25 の上）。PR #270 の Codex P2 の直し。
