@@ -663,6 +663,12 @@ local function canTake(a, b, now, list)
 	if FukuokaTown.inWater(a.root.Position) or FukuokaTown.inWater(b.root.Position) then
 		return false
 	end
+	-- 取る子は、相手のほうへ動いていること（立っているだけ・はなれながらでは取れない）。
+	-- place での確認 2026-12-06（r369）: コーチが回りこむあいだに、立っているだけの子がコーチの「うしろ半分」に入って 7〜18 本取れていた
+	local v = flat(a.root.AssemblyLinearVelocity)
+	if v.Magnitude < T.TAKE_MIN_SPEED or v.Unit:Dot(-f.Unit) < T.TAKE_TOWARD_DOT then
+		return false
+	end
 	local look = flat(b.root.CFrame.LookVector)
 	if look.Magnitude < 0.01 then
 		return false
