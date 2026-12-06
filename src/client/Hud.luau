@@ -236,11 +236,13 @@ local function build()
 	)
 	UI.stroke(reportPanel, UI.colors.gold, 4)
 	reportPanel.Visible = false
+	reportPanel.ZIndex = 10 -- あとから作られる小さな帯（しっぽ取りの砂時計など）より手前に出す
 	UI.label(reportPanel, reportUi.title, UDim2.new(1, -20, 0, 44), UDim2.fromOffset(10, 10), { maxSize = 32 })
-	UI.label(reportPanel, reportUi.sub, UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 52), { maxSize = 22, color = UI.colors.white })
+	-- 字は濃い色（板はクリーム色なので、白い字は読めなかった・TOWN-TAIL-003 の Studio 確認 2026-12-06）
+	UI.label(reportPanel, reportUi.sub, UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 52), { maxSize = 22, color = UI.colors.ink })
 	local y = 88
 	for _, line in ipairs(reportUi.steps) do
-		UI.label(reportPanel, line, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, y), { maxSize = 22, color = UI.colors.white })
+		UI.label(reportPanel, line, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, y), { maxSize = 22, color = UI.colors.ink })
 		y += 28
 	end
 	UI.label(reportPanel, reportUi.note, UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, y + 4), { maxSize = 20, color = UI.colors.gold })
@@ -291,6 +293,8 @@ local function build()
 	helpLimit.Parent = helpPanel
 	UI.stroke(helpPanel, UI.colors.gold, 4)
 	helpPanel.Visible = false
+	-- あとから作られる小さな帯より手前に出す（r369 の確認: しっぽ取りの砂時計が「遊び方」の字に重なっていた）
+	helpPanel.ZIndex = 10
 	UI.label(helpPanel, helpUi.title, UDim2.new(1, -20, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
 	local pitch = math.min(0.125, 0.63 / #helpUi.lines) -- 行が増えても、下の注意書き（0.745〜）に重ならない
 	for i, line in ipairs(helpUi.lines) do

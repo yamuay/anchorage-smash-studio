@@ -568,6 +568,10 @@ local function join(player, viaPrompt)
 	end
 	local hrp = aliveRoot(player)
 	if not hrp or not Arena.inTown(hrp.Position) or not inZone(hrp.Position) then
+		-- 「もう一度」を台から遠い所でおした子には、わけを知らせる（だまって何も起きないと、こわれたように見える・r369 の確認）
+		if hrp and not viaPrompt and lastResult[player] and os.clock() - lastResult[player] <= T.AGAIN_WINDOW then
+			notice(player, T.TEXT.back)
+		end
 		return
 	end
 	if hasMongkol(player) then
@@ -810,6 +814,9 @@ local function onRequest(player, intent)
 		sendState(player)
 	elseif intent == "again" then
 		join(player, false)
+		if not members[player] then
+			sendState(player) -- 入れなかったときも今の状態を返す（結果の板と「もう一度」を出したままにできる）
+		end
 	elseif intent == "sync" then
 		sendState(player)
 	end
