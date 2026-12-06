@@ -966,6 +966,14 @@
       "owner": "claude",
       "depends_on": ["P2-SPAR-001", "TOWN-SPAR-001"],
       "notes": "オーナー 2026-12-07「コーチのレベルがつよいでも弱いです。…いまのつよいをよわいにして、ふつう、つよいのレベルをもっと上げてください」。FR-2C.30 の強さの差の書きかえ。SparCoach（読みのガード・打ち返し・3 発・追いかけ・回りこみ・ふちをさける・ガードの横へ・しめの前げり）・Config.SPAR.LEVEL/CHAIN/RING_MARGIN・SmashCombatService.gaugeOf・SmashMatchService（リングのまん中と半径）。ダメージ・ふっとび・届く距離・発生・技の間かく（S8）は変えない。人間の Play 待ち"
+    },
+    {
+      "id": "ANCHOR-P-001",
+      "title": "アンカレP（段1）（試合を終えた 10P・はじめての技・来た日スタンプ〔通算〕・ロッカーで色と交換）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-RECORD-001", "GEAR-REAL-001"],
+      "notes": "オーナー 2026-12-06「…アンカレPを提案して」→ 提案 docs/proposals/ANCHORAGE_P_2026-12-07.md 版2 → 2026-12-07 カード「版2のおすすめで段1から作る」。FR-3.4。AnchorPLedger（新・帳面）・AnchorPService（新）・AnchorPHud（新）・PlayerData 版 8（ap）・Remote AnchorP・Config.ANCHOR_P・LoadoutTypes の price。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
     }
   ]
 }

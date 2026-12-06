@@ -14,6 +14,7 @@ local WIDTH, HEIGHT, GAP, TOP, RIGHT = 92, 36, 6, 64, 10
 local items = {} -- { button, row, wanted }（row は 2 から。1 は「通報」）
 local menuButton = nil
 local open = false
+local listeners = {} -- ANCHOR-P-001: 置き方が変わったら知らせる（右上のアンカレP がスマホのメニューと重ならないように）
 
 local function layout()
 	local phone, wide = UI.phone()
@@ -38,7 +39,23 @@ local function layout()
 		item.button.Position = UDim2.new(1, -RIGHT - col * (WIDTH + GAP), 0, TOP + row * (HEIGHT + GAP))
 		item.button.Visible = item.wanted and (not phone or open)
 	end
+	for _, fn in ipairs(listeners) do
+		task.spawn(fn)
+	end
 end
+
+-- ANCHOR-P-001: スマホでメニューを開いているか（開いた間は、右上のアンカレP をかくす）
+function SideMenu.isOpen()
+	return open
+end
+
+-- ANCHOR-P-001: 置き方が変わるたびに呼ぶ
+function SideMenu.onChanged(fn)
+	table.insert(listeners, fn)
+end
+
+-- ANCHOR-P-001: 右上の置き場の左はし（たて 1 列のとき）。アンカレP をこの左どなりに置く
+SideMenu.WIDTH, SideMenu.GAP, SideMenu.TOP, SideMenu.RIGHT, SideMenu.HEIGHT = WIDTH, GAP, TOP, RIGHT, HEIGHT
 
 local function makeButton(text, position, color, onClick)
 	local button = UI.button(UI.gui, text, UDim2.fromOffset(WIDTH, HEIGHT), position, color, onClick, { anchor = Vector2.new(1, 0), maxSize = 18 })

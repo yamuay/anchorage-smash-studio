@@ -30,6 +30,7 @@ local TOP_Y = 108
 local SmashResult = {}
 
 local panel, rankLabel, ringoutLabel, recordLabel, scale
+local apBadge -- ANCHOR-P-001: 板の右上のすみの「+10P」（本人だけ・増えなかった回は出さない）
 local goodFrame, goodLabel -- P2-GOODPOINT-001: 結果の板の上の、コーチの「よかった1つ」
 local state = nil
 local showToken = 0
@@ -95,6 +96,12 @@ local function show(data)
 			recordLabel.Text = ""
 		end
 	end
+	-- ANCHOR-P-001: この試合で増えたアンカレP（サーバーが数えた数だけ）
+	if apBadge then
+		local gain = typeof(data.ap) == "number" and data.ap == data.ap and math.floor(data.ap) or 0
+		apBadge.Visible = gain > 0 and gain < 10000
+		apBadge.Text = string.format(Config.ANCHOR_P.TEXT.result, gain)
+	end
 	-- P2-GOODPOINT-001: コーチの「よかった1つ」（サーバーが選んだ id だけ・文は表から。知らない id は出さない）
 	local good = typeof(data.goodPoint) == "string" and GoodPointBook.BY_ID[data.goodPoint] or nil
 	if goodFrame then
@@ -132,6 +139,17 @@ function SmashResult.init()
 	rankLabel = UI.label(panel, "", UDim2.new(1, -24, 0.1, 0), UDim2.new(0, 12, 0.24, 0), { color = UI.colors.blue, maxSize = 22 })
 	ringoutLabel = UI.label(panel, "", UDim2.new(1, -24, 0.1, 0), UDim2.new(0, 12, 0.34, 0), { color = UI.colors.ink, maxSize = 22 })
 	recordLabel = UI.label(panel, "", UDim2.new(1, -24, 0.11, 0), UDim2.new(0, 12, 0.45, 0), { color = UI.colors.green, maxSize = 22 })
+	-- ANCHOR-P-001: 右上のふちに半分かかる小さな札（行は増やさない。上のコーチの吹き出し〔下はし −8〕にはかからない）
+	if Config.ANCHOR_P and Config.ANCHOR_P.ENABLED then
+		apBadge = UI.label(panel, "", UDim2.new(0, 76, 0, 26), UDim2.new(1, -8, 0, 0), { anchor = Vector2.new(1, 0.3), color = UI.colors.ink, maxSize = 22 })
+		apBadge.Name = "AnchorPGain"
+		apBadge.BackgroundTransparency = 0
+		apBadge.BackgroundColor3 = Color3.fromRGB(255, 236, 160)
+		apBadge.ZIndex = 3
+		UI.round(apBadge, 10)
+		UI.stroke(apBadge, UI.colors.gold, 2)
+		apBadge.Visible = false
+	end
 	UI.button(panel, T.result_again, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.58, 0), UI.colors.green, function()
 		if isReady() then
 			hide()

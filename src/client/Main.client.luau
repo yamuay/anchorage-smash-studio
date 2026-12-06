@@ -41,6 +41,7 @@ local Zukan = require(Client.Zukan) -- P2-ZUKAN-001
 local AirJump = require(Client.AirJump) -- P2-JUMP-001
 local LastThirty = require(Client.LastThirty) -- P2-LAST30-001
 local RefereeSign = require(Client.RefereeSign) -- P2-REFEREE-001
+local AnchorPHud = require(Client.AnchorPHud) -- ANCHOR-P-001
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -71,6 +72,7 @@ end)
 
 SoundFx.init() -- SOUND-001。効果音と BGM（番号が 0 のあいだは無音）
 Hud.init()
+AnchorPHud.init() -- ANCHOR-P-001。右上の自分のアンカレP（本人だけ・ふつうの画面のときだけ）
 SmashHud.init() -- P1-SMASH-001。サーバーが SmashState を送らない間（既定）は何も出ない
 SmashCamera.init() -- P1-SMASH-004。試合中だけ俯瞰カメラ
 TownLook.init() -- TOWN-017。街の「本物の模型」の色と影（カメラが街にあるときだけ）

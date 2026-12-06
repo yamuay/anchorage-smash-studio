@@ -4,6 +4,8 @@
 -- P2-JOB-001（2026-11-26）: 版を 5 にして、えらんだジョブ（job・JobBook の id 1 つ）を足した（重ね方は装備と同じ「この回の選択」）。
 -- P2-TRIAL-001（2026-11-28）: 版を 6 にして、できたチャレンジ戦の印（trials・[チャレンジの id] = true）を足した（重ね方は calls と同じ「合わせた集合」）。
 -- P2-SPAR-001（2026-12-03）: 版を 7 にして、クリアしたスパーの強さの印（spars・[強さの id] = true）を足した（重ね方は trials と同じ「合わせた集合」）。
+-- ANCHOR-P-001（2026-12-07）: 版を 8 にして、アンカレP の帳面（ap・形は AnchorPLedger）を足した。重ね方は「いまの表に、まだ保存していない P を
+--   id つきで重ねる」（同じ id は 2 回足さない・UpdateAsync をやり直しても二重にならない）。交換も同じ書きこみの中で、足りるときだけ書く。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -23,12 +25,13 @@ local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local JobBook = require(Shared.JobBook) -- P2-JOB-001
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001（コンビの表。サーバーだけ）
 local TownDistricts = require(script.Parent.TownDistricts) -- TOWN-004（地区とかけ声の表。サーバーだけ）
+local AnchorPLedger = require(script.Parent.AnchorPLedger) -- ANCHOR-P-001（アンカレP の帳面。サーバーだけ）
 
 local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 7 -- 7: spars（クリアしたスパーの強さ・P2-SPAR-001）を足した。6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
+local VERSION = 8 -- 8: ap（アンカレP・ANCHOR-P-001）を足した。7: spars（クリアしたスパーの強さ・P2-SPAR-001）を足した。6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -63,6 +66,9 @@ local generation = {} -- [player] = 変更のたびに 1 増える番号（保�
 local saving = {} -- [player] = true（書き込み中。1 人につき 1 本）
 local saveAgain = {} -- [player] = true（書き込み中に保存を頼まれた。終わったらもう 1 回）
 local leaving = {} -- [player] = true（退出した。書き込みが終わったら片づける）
+local apPending = {} -- [player] = { { seq, id, kind, p, day } }（ANCHOR-P-001: まだ保存していない P。保存できたら、その分だけ外す）
+local apSeq = {} -- [player] = 番号（pending に付ける通し番号）
+local AP = Config.ANCHOR_P
 
 local loadedEvent = Instance.new("BindableEvent")
 PlayerData.Loaded = loadedEvent.Event
@@ -81,6 +87,7 @@ local function defaults()
 		spars = {}, -- [強さの id] = true（クリアしたスパーの強さ。Config.SPAR.LEVELS の id だけ。P2-SPAR-001）
 		job = JobBook.DEFAULT, -- えらんだジョブ（JobBook の id だけ。P2-JOB-001）
 		jobAt = 0, -- ジョブをえらんだ時刻（os.time・秒）。保存のとき、これより古い選択では上書きしない（Codex PR #81 P2）
+		ap = AnchorPLedger.clean(nil), -- ANCHOR-P-001: 保存されているアンカレP の帳面（保存できた分だけ。まだの分は apPending）
 	}
 end
 
@@ -211,7 +218,8 @@ local function load(player)
 			if type(data.introSeen) == "boolean" then
 				profile.introSeen = data.introSeen
 			end
-			profile.loadout = LoadoutTypes.sanitize(data.loadout, profile.clears)
+			profile.ap = AnchorPLedger.clean(data.ap) -- ANCHOR-P-001（装備の前に読む: 交換した色を使えるかに使う）
+			profile.loadout = LoadoutTypes.sanitize(data.loadout, profile.clears, profile.ap.owned)
 			profile.best = cleanBest(data.best)
 			profile.landed = cleanLanded(data.landed)
 			profile.combos = ComboBook.clean(data.combos)
@@ -259,6 +267,7 @@ function PlayerData.snapshot(player)
 		-- TOWN-004: ノートの「街のかけ声」（聞いたことのあるかけ声だけ・地区の名前と文。本人にだけ送る。まだの地区は送らない）
 		calls = TownDistricts.noteEntries(p.calls),
 		job = p.job, -- P2-JOB-001: えらんでいるジョブ（本人にだけ送る）
+		ap = PlayerData.apView(player), -- ANCHOR-P-001: 自分のアンカレP（本人にだけ送る。ほかの子の数は送らない）
 	}
 end
 
@@ -476,7 +485,7 @@ function PlayerData.setPick(player, categoryId, colorId)
 		return false
 	end
 	local entry = LoadoutTypes.getColor(categoryId, colorId)
-	if not entry or not LoadoutTypes.isUnlocked(entry, p.clears) then
+	if not entry or not LoadoutTypes.isUnlocked(entry, p.clears, p.ap.owned) then
 		return false
 	end
 	p.loadout[categoryId] = colorId
@@ -522,6 +531,9 @@ local function copyForSave(p)
 		landed = landed,
 		job = (p.jobPicked or 0) > 0 and p.job or nil, -- P2-JOB-001: この回でえらび直したときだけ（nil なら保存の表のまま）
 		jobAt = p.jobAt,
+		apPending = nil, -- ANCHOR-P-001: まだ保存していない P の写し（save が入れる。nil なら ap にさわらない）
+		apSeq = 0, -- この写しに入れた pending のいちばん大きい番号
+		buy = nil, -- 交換したい品の key（PlayerData.buy のときだけ）
 	}
 end
 
@@ -606,9 +618,17 @@ local function merge(old, snap)
 		out.job = snap.job
 		out.jobAt = snap.jobAt
 	end
+	-- ANCHOR-P-001: アンカレP。いまの表に、まだ保存していない P を id つきで重ね、交換はここで足りるときだけ書く（AnchorPLedger.apply）。
+	-- apPending が nil の写し（古いテストなど）では ap にさわらない（知らない項目と同じく残す）
+	local buyResult = nil
+	if snap.apPending ~= nil then
+		local ap
+		ap, buyResult = AnchorPLedger.apply(AnchorPLedger.clean(out.ap), snap.apPending, AP, snap.buy, LoadoutTypes.priceOf)
+		out.ap = ap
+	end
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
-	return out
+	return out, buyResult
 end
 
 local function forget(player)
@@ -618,10 +638,13 @@ local function forget(player)
 	generation[player] = nil
 	saveAgain[player] = nil
 	leaving[player] = nil
+	apPending[player] = nil
+	apSeq[player] = nil
 end
 
 -- 保存。戻り値: 書けたら true。書き込み中に呼ばれたら、終わったあとにもう 1 回書く予約だけして false を返す
-function PlayerData.save(player, attempts)
+-- ANCHOR-P-001: buyKey を渡すと、同じ書きこみの中で交換も決める（2 つ目の戻り値が AnchorPLedger.apply の結果。書けなかったら nil）
+function PlayerData.save(player, attempts, buyKey)
 	local p = profiles[player]
 	if not p or not canSave[player] or unavailable or store == nil then
 		return false
@@ -634,17 +657,27 @@ function PlayerData.save(player, attempts)
 	attempts = attempts or SAVE_ATTEMPTS
 	local key = keyOf(player)
 	local wrote = false
+	local bought = nil
 	local leavePassDone = false -- 退出した人の「最後の 1 回」を済ませたか
 	local again
 	repeat
 		saveAgain[player] = nil
 		local startedAt = generation[player] or 0
 		local snap = copyForSave(p)
+		-- ANCHOR-P-001: まだ保存していない P の写し（id つき。やり直しても二重に足さない）と、交換したい品（最初の 1 回だけ）
+		local pending = apPending[player] or {}
+		snap.apPending = table.clone(pending)
+		snap.apSeq = #pending > 0 and pending[#pending].seq or 0
+		snap.buy = buyKey
 		local ok, err
+		local newValue
+		local lastBuy
 		for attempt = 1, attempts do
 			ok, err = pcall(function()
-				store:UpdateAsync(key, function(old)
-					return merge(old, snap)
+				newValue = store:UpdateAsync(key, function(old)
+					local out, r = merge(old, snap)
+					lastBuy = r -- いちばん最後に呼ばれた回（＝書けた中身）の結果が残る
+					return out
 				end)
 			end)
 			if ok then
@@ -662,6 +695,21 @@ function PlayerData.save(player, attempts)
 		if ok then
 			if (generation[player] or 0) == startedAt then
 				dirty[player] = nil -- 書いているあいだに変わっていなければ、変更の印を消す
+			end
+			-- ANCHOR-P-001: 書けた表を「保存されている帳面」にし、書けた分の pending だけ外す（書いているあいだに増えた分は残す）
+			if type(newValue) == "table" and profiles[player] == p then
+				p.ap = AnchorPLedger.clean(newValue.ap)
+				local rest = {}
+				for _, item in ipairs(apPending[player] or {}) do
+					if item.seq > snap.apSeq then
+						table.insert(rest, item)
+					end
+				end
+				apPending[player] = rest
+			end
+			if buyKey ~= nil then
+				bought = lastBuy
+				buyKey = nil -- 2 回目からは交換しない（もう決まった）
 			end
 		else
 			warn("[PlayerData] 保存に失敗: " .. tostring(err))
@@ -682,7 +730,89 @@ function PlayerData.save(player, attempts)
 	if leaving[player] then
 		forget(player)
 	end
-	return wrote
+	return wrote, bought
+end
+
+-- ===== ANCHOR-P-001: アンカレP =====
+
+local function apOn(player)
+	return AP ~= nil and AP.ENABLED == true and profiles[player] ~= nil and canSave[player] == true and not unavailable and store ~= nil
+end
+
+-- 保存されている帳面に、まだ保存していない P を重ねた「いまの見こみ」（写し。もとの帳面は変えない）
+function PlayerData.apProjected(player)
+	local p = profiles[player]
+	if not p then
+		return nil
+	end
+	local ap = AnchorPLedger.apply(AnchorPLedger.copy(p.ap), apPending[player] or {}, AP or { DAILY_CAP = 0 })
+	return ap
+end
+
+-- 本人の画面に送る形（のこり・スタンプの数・交換した品の key・きょうは満タンか）。使えないときは nil
+function PlayerData.apView(player)
+	if not apOn(player) then
+		return nil
+	end
+	local ap = PlayerData.apProjected(player)
+	local owned = {}
+	for key in pairs(ap.owned) do
+		table.insert(owned, key)
+	end
+	table.sort(owned)
+	local today = AnchorPLedger.dayKey(os.time())
+	return {
+		balance = AnchorPLedger.balance(ap),
+		stamps = AnchorPLedger.stamps(ap),
+		owned = owned,
+		full = ap.today.day == today and ap.today.got >= AP.DAILY_CAP,
+	}
+end
+
+-- P を足す（呼ぶのはサーバーの出来事だけ）。kind: "once" | "visit" | "play"（AnchorPLedger.apply の説明）。
+-- 保存できない回（Studio の API OFF・読みこみ失敗）は足さない。戻り値: 見こみで増えた P（上限で 0 のこともある）と、増えたあとの見こみ
+function PlayerData.addAp(player, kind, id, amount, day)
+	if not apOn(player) then
+		return 0, nil
+	end
+	local before = PlayerData.apProjected(player)
+	local seq = (apSeq[player] or 0) + 1
+	apSeq[player] = seq
+	local list = apPending[player]
+	if not list then
+		list = {}
+		apPending[player] = list
+	end
+	table.insert(list, { seq = seq, id = id, kind = kind, p = amount, day = day })
+	local after = PlayerData.apProjected(player)
+	local gained = after.earned - before.earned
+	if gained > 0 then
+		touch(player)
+		PlayerData.sync(player)
+	end
+	return gained, after, before
+end
+
+-- 交換。同じ書きこみの中で「足りる・まだ持っていない」を最新の保存で確かめる（AnchorPLedger.apply）。
+-- 戻り値: "bought" | "owned" | "short" | "bad" | "fail"（保存できない・書けなかった）
+function PlayerData.buy(player, key)
+	if not apOn(player) or LoadoutTypes.priceOf(key) == nil then
+		return apOn(player) and "bad" or "fail"
+	end
+	-- ほかの書きこみ中なら終わるまで待つ（1 人 1 本。最大 10 秒）
+	local deadline = os.clock() + 10
+	while saving[player] and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	if saving[player] or profiles[player] == nil or leaving[player] then
+		return "fail"
+	end
+	local wrote, result = PlayerData.save(player, SAVE_ATTEMPTS, key)
+	if not wrote or result == nil then
+		return "fail"
+	end
+	PlayerData.sync(player)
+	return result
 end
 
 local function onAdded(player)
