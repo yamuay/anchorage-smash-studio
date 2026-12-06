@@ -238,10 +238,11 @@ local function build()
 	reportPanel.Visible = false
 	reportPanel.ZIndex = 10 -- あとから作られる小さな帯（しっぽ取りの砂時計など）より手前に出す
 	UI.label(reportPanel, reportUi.title, UDim2.new(1, -20, 0, 44), UDim2.fromOffset(10, 10), { maxSize = 32 })
-	UI.label(reportPanel, reportUi.sub, UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 52), { maxSize = 22, color = UI.colors.white })
+	-- 字は濃い色（板はクリーム色なので、白い字は読めなかった・TOWN-TAIL-003 の Studio 確認 2026-12-06）
+	UI.label(reportPanel, reportUi.sub, UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 52), { maxSize = 22, color = UI.colors.ink })
 	local y = 88
 	for _, line in ipairs(reportUi.steps) do
-		UI.label(reportPanel, line, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, y), { maxSize = 22, color = UI.colors.white })
+		UI.label(reportPanel, line, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, y), { maxSize = 22, color = UI.colors.ink })
 		y += 28
 	end
 	UI.label(reportPanel, reportUi.note, UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, y + 4), { maxSize = 20, color = UI.colors.gold })
