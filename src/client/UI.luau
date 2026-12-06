@@ -87,7 +87,7 @@ function UI.bannerScale()
 end
 
 -- 左がわに出ている板（コーチの話・結果・ずかん）の右のはし（画面の x）。出ていなければ 0
-local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "TownTailResult", "Zukan" }
+local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "TownTailResult", "TownSignalResult", "Zukan" }
 function UI.leftPanelRight()
 	local right = 0
 	for _, name in ipairs(LEFT_PANELS) do

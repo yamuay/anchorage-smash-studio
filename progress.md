@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-SIGNAL-001 タオルとどけ（小）（次のフェーズ 2 周目「合図と屋根」）— Claude 2026-12-06
+
+> ブランチ `claude/town-signal-001`（main d0cca1b の上）。オーナー 2026-12-05「…設計し実装・レビューして改善ループを回してください」の 2 周目。凍結仕様（S1〜S8）は変えない。アップロードなし。
+- **企画の案と講評**: `docs/proposals/SIGNAL_ROOF_2026-12-06.md`（小・中・大。Grok と Codex の全文は `signal_roof_2026-12-06/`）。二人とも「小から」→ 小を作った。役を分ける形（合図の係）は次の回。
+- **新しいファイル**: `src/server/TownSignal.luau`（台・合図の台の矢印・屋根の旗 8 本）、`src/server/TownSignalService.luau`（入る／ぬける・行き先・とどいたかの判定・砂時計）、`src/client/TownSignalUI.luau`（砂時計とみんなの数・やめる・結果の板）。
+- **変えたファイル**: `Config.luau`（`Config.TOWN_SIGNAL`・しっぽ取りの言葉 1 つ）、`Remotes.luau`（`TownSignal`）、`FukuokaTown.luau`、`Main.server.luau`・`Main.client.luau`、`UI.luau`（左の板の名前）、`TownTailService.luau`（タオルとどけの間はしっぽ取りに入れない）、`docs/SPEC.md`（FR-2C.36）、`feature_list.json`。
+- **確かめたこと（クラウド）**: `check-luau-brackets.py`・`check-kids-kanji.py` OK。`rojo build` は CI、Studio の Play とスマホ表示は PC のスレッドで（下に追記）。
+- **人間が Play で見る 5 項目**: (1) 台を押すと肩にタオルが付き、1 本の旗が赤くなって「ここ！」が出る (2) 合図の台の矢印がその旗の方をさす (3) 屋根の旗にさわると「とどいた！」で次の旗へ (4) 2 分で「おしまい！」と「○か所 とどけた！」 (5) スマホで屋根の上から「ここ！」が見える
+
 ## TOWN-TAIL-003 しっぽ取り：「もう一度」がきかないときの直しと、遊び方の板を手前に — Claude 2026-12-06
 
 > ブランチ `claude/town-tail-polish`（main fbd187b の上）。オーナー 2026-12-05「…改善ループを回してください」。r369 の 1 人 Play で見つけた小さい 2 点の直し。凍結仕様（S1〜S8）・SPEC は変えない。新しい言葉・通信なし。

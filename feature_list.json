@@ -950,6 +950,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-019", "TOWN-SPAR-001"],
       "notes": "オーナー 2026-12-05「小学5年生がハマっているゲームをリサーチして、次期フェーズを…設計し実装」。docs/proposals/NEXT_PHASE_KIDS_TRENDS_2026-12-05.md の中の案。FR-2C.35。TownTail（台・新）・TownTailService（新）・TownTailUI（新）・Remote TownTail・Config.TOWN_TAIL。保存なし・順位なし・名前なし。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
+    },
+    {
+      "id": "TOWN-SIGNAL-001",
+      "title": "タオルとどけ（小）（広場の台を押した子だけ・行き先の屋根の旗まで走る・みんなで届けた数）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019", "TOWN-TAIL-001"],
+      "notes": "オーナー 2026-12-05「…改善ループを回してください」の 2 周目。docs/proposals/SIGNAL_ROOF_2026-12-06.md（Grok・Codex とも「小から」）。FR-2C.36。TownSignal（台・矢印・旗・新）・TownSignalService（新）・TownSignalUI（新）・Remote TownSignal・Config.TOWN_SIGNAL。保存なし・順位なし・名前なし。役を分ける形は次の回。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
     }
   ]
 }
