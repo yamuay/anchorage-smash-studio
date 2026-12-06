@@ -110,9 +110,9 @@ function TownTailUI.init()
 	titleLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 34), UDim2.fromOffset(10, 6), { maxSize = 24 })
 	mineLabel = UI.label(resultPanel, "", UDim2.new(1, -20, 0, 62), UDim2.fromOffset(10, 42), { maxSize = 30, color = UI.colors.red })
 	againButton = UI.button(resultPanel, T.TEXT.again, UDim2.new(0.5, -14, 0, 46), UDim2.new(0, 10, 1, -56), UI.colors.red, function()
-		done = nil
+		-- 板はここでは消さない。入れたらサーバーの知らせ（playing）で消える。
+		-- 入れなかったとき（台から遠い・送る間かくが短い）に板が消えると、もう一度おせなくなる（r369 の確認）
 		Remotes.TownTail:FireServer("again")
-		refresh()
 	end, { maxSize = 20 })
 	endButton = UI.button(resultPanel, T.TEXT.stop, UDim2.new(0.5, -14, 0, 46), UDim2.new(0.5, 4, 1, -56), UI.colors.ink, function()
 		done = nil
