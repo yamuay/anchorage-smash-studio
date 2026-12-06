@@ -1,9 +1,19 @@
 -- P2-SPAR-001: スパーのコーチの動き（近づく・合図・打つ・すき・ガード）。ジムと街で同じ頭を使う（街は TOWN-SPAR-001 で足す）。
 -- 打つのは、子と同じ技の通り道（SmashCombatService.attack）に、コーチの代役を通すだけ。1 発のダメージ・ふっとび・届く距離・発生・間かくは
--- §8-SMASH の凍結値のまま。強さの差は Config.SPAR.LEVEL の tell（合図の長さ）・recover（すき）・gap（間かく）だけ。
--- 合図: 打つ前に、コーチの体のふちが黄色く光り、頭の上に「！」（全員に見える・光の演出 OFF でも出す＝ガードの合図なので）。
--- ガード: 同じ技を 2 回続けて当てられると、コーチが体のふちを青くして、次の 1 発を止める（ふつう・つよい）。
+-- §8-SMASH の凍結値のまま（コーチはハイキック・ひざ・必殺技を使わない）。
+-- SPAR-LEVEL-002（オーナー 2026-12-07「いまのつよいをよわいにして、ふつう・つよいをもっと上げて」）: 強さの差は
+-- 合図の長さ（tell）・すき（recover）・間かく（gap）に加えて、コーチの「頭のよさ」だけで出す（Config.SPAR.LEVEL の表）:
+--   react  … 子が技を出した瞬間に、前でガードする確率（読み）。recoverGuard ならすきの間もガードできる
+--   punish … 子が技を出した直後（子の次の技が出せないあいだ）に、すぐ打ち返す確率（打ち終わりをねらう）
+--   combo / chain … 2 発目・3 発目を続ける確率と最大の数（間は手でいちばん速く押したときと同じ COOLDOWN）
+--   chase  … 子をふっとばしたら、落ちる所へ追いかけて、立ったところを打つ
+--   corner … リングのまん中がわへ回りこみ、子をふちへ向けて打つ（ジムだけ）。edge … 自分はふちに近づかない
+--   guardWait / flank … 子がガードしていたら、待つ（ふつう）か、横へ回りこんで横から打つ（つよい。ガードは前だけ止める）
+--   finisher … 子のゲージがこの % 以上なら、よくとぶ前げりをえらぶ。speed … 歩く速さ。tick … 考える間かく
+-- 合図: 打つ前に、コーチの体のふちが黄色く光り、頭の上に「！」（全員に見える・光の演出 OFF でも出す＝ガードの合図なので）。どの強さでも必ず出す。
+-- ガード: 同じ技を 2 回続けて当てられると、コーチが体のふちを青くして、次の 1 発を止める（どの強さでも）。
 -- 物理はサーバーが持つ（CoachDummy が SetNetworkOwner(nil) 済み）。歩く道は MoveTo だけ（道さがしはしない）。
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -62,11 +72,53 @@ local function marks(model)
 	return hl, bang
 end
 
+-- 子が技を出した瞬間を、その子と戦っているコーチの頭へ知らせる（SmashCombatService.onAttack は本物のプレイヤーだけ・当たりの確かめより前に呼ばれる）
+local watchers = {} -- [Player] = { [頭] = function() }
+SmashCombatService.onAttack(function(attacker)
+	local list = watchers[attacker]
+	if not list then
+		return
+	end
+	for _, fn in pairs(list) do
+		fn()
+	end
+end)
+Players.PlayerRemoving:Connect(function(player)
+	watchers[player] = nil
+end)
+
+local function watch(player, key, fn)
+	if typeof(player) ~= "Instance" or not player:IsA("Player") then
+		return
+	end
+	local list = watchers[player]
+	if not list then
+		list = {}
+		watchers[player] = list
+	end
+	list[key] = fn
+end
+
+local function unwatch(player, key)
+	local list = player and watchers[player]
+	if list then
+		list[key] = nil
+		if next(list) == nil then
+			watchers[player] = nil
+		end
+	end
+end
+
+local function pick(list)
+	return list[math.random(1, #list)]
+end
+
 -- o = {
 --   coach = 代役の表（CoachDummy）, level = "easy" | "normal" | "hard",
 --   target = function() -> Player?（打つ相手。いなければ home へもどる）,
 --   alive = function() -> boolean（false になったら止まる。スパーの番号・コーチが同じかを見る）,
 --   home = Vector3?（相手がいないときにもどる場所。nil ならその場で待つ＝街）,
+--   center = Vector3?, radius = number?（リングのまん中と、コーチが入っていたい半径。ジムだけ。nil なら corner・edge は使わない＝街）,
 --   canFight = function(Player) -> boolean?（相手が打てる場所にいるか。省略は常に true）,
 --   ready = number?（はじめに打たない秒。省略は SP.READY）,
 -- }
@@ -83,6 +135,12 @@ function SparCoach.start(o)
 	local lastGesture, guardUntil = nil, 0
 	local nextAt = os.clock() + (o.ready or SP.READY)
 	local holdNo = 0 -- hold() のたびに 1 上げる。合図のあと・2 発目の前に変わっていたら、その攻撃は出さない（Codex #235 P2）
+	local state = "idle" -- "tell"（合図）| "swing"（打っている）| "recover"（すき）| "idle"
+	local kidSwingAt, punishedAt = -math.huge, -math.huge -- 子が最後に技を出した時刻・打ち返しを決めた（決めなかった）子の技の時刻
+	local guardSince = nil -- 子がガードを始めたのを見た時刻（guardWait 用）
+	local flankSign = 1
+	local key = {} -- この頭のしるし（watchers の鍵）
+	local watched = nil -- いま知らせを受けている子
 	function self.hold(seconds)
 		holdNo += 1
 		nextAt = math.max(nextAt, os.clock() + seconds)
@@ -104,9 +162,64 @@ function SparCoach.start(o)
 		end
 	end
 
+	-- 子が技を出した瞬間（当たりの確かめは WINDUP 秒あと）。react の確率で、前でガードする（止めるのは次の 1 発だけ・SmashCombatService.blockHit）
+	local function onKidSwing()
+		local now = os.clock()
+		kidSwingAt = now
+		if (L.react or 0) <= 0 or not o.alive() then
+			return
+		end
+		if state == "tell" or state == "swing" or (state == "recover" and not L.recoverGuard) then
+			return -- 合図・打っている最中はガードできない。すきの間は recoverGuard の強さだけ
+		end
+		if SmashCombatService.isGuarding(o.coach) then
+			return
+		end
+		local model = o.coach.Character
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+		if not (root and humanoid and humanoid.Health > 0) or humanoid.PlatformStand then
+			return
+		end
+		local target = o.target()
+		local thrp = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+		if not thrp or flat(thrp.Position - root.Position).Magnitude > C.REACH.frontKick + 1 then
+			return -- とどかない所の空ぶりにはガードしない
+		end
+		if math.random() >= L.react then
+			return
+		end
+		local p = root.Position
+		root.CFrame = CFrame.lookAt(p, Vector3.new(thrp.Position.X, p.Y, thrp.Position.Z)) -- 前で受ける
+		SmashCombatService.setCoachGuard(o.coach, true)
+		guardUntil = math.max(guardUntil, now + (L.reactHold or 0.6))
+		local hl = model:FindFirstChild("SparMark")
+		if hl then
+			hl.OutlineColor = rgb(SP.GUARD_COLOR)
+			hl.OutlineTransparency = 0
+		end
+	end
+
+	-- ジム: まん中から radius より外の点は、半径の上へもどす（edge の強さだけ）
+	local function keepIn(v, y)
+		if L.edge and o.center and o.radius then
+			local off = flat(v - o.center)
+			if off.Magnitude > o.radius then
+				v = o.center + off.Unit * o.radius
+			end
+		end
+		return Vector3.new(v.X, y, v.Z)
+	end
+
+	-- 打つまえに、相手がまだ打てる所にいるか
+	local function stillOn(humanoid)
+		local t = o.target()
+		return o.alive() and not humanoid.PlatformStand and humanoid.Health > 0 and not (o.canFight and not (t and o.canFight(t))), t
+	end
+
 	task.spawn(function()
 		while o.alive() do
-			task.wait(0.1)
+			task.wait(L.tick or 0.1)
 			if not o.alive() then
 				break
 			end
@@ -115,6 +228,9 @@ function SparCoach.start(o)
 			local humanoid = model and model:FindFirstChildOfClass("Humanoid")
 			if not (root and humanoid and humanoid.Health > 0) then
 				continue
+			end
+			if L.speed and humanoid.WalkSpeed ~= L.speed then
+				humanoid.WalkSpeed = L.speed
 			end
 			local hl, bang = marks(model)
 			-- ガードの見た目（真実はサーバーの guarding。止めたら SmashCombatService が外す）
@@ -131,6 +247,11 @@ function SparCoach.start(o)
 				continue -- ふっとんでいる最中は動かない
 			end
 			local target = o.target()
+			if target ~= watched then
+				unwatch(watched, key)
+				watched = target
+				watch(target, key, onKidSwing)
+			end
 			local thrp = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
 			if not thrp or (o.canFight and not o.canFight(target)) then
 				if o.home and flat(root.Position - o.home).Magnitude > 2.5 then
@@ -140,63 +261,158 @@ function SparCoach.start(o)
 				end
 				continue
 			end
-			-- 先に向きを変えてから MoveTo（MoveTo のあとに CFrame を書くと移動が取り消される）
+			local now = os.clock()
+			local thum = target.Character:FindFirstChildOfClass("Humanoid")
 			local p = root.Position
+			-- 先に向きを変えてから MoveTo（MoveTo のあとに CFrame を書くと移動が取り消される）
 			root.CFrame = CFrame.lookAt(p, Vector3.new(thrp.Position.X, p.Y, thrp.Position.Z))
 			local d = flat(thrp.Position - p)
 			local dist = d.Magnitude
 			local reach = C.REACH.jab
-			if dist > reach * SP.APPROACH then
-				local stop = thrp.Position - (dist > 0.01 and d.Unit or Vector3.zero) * reach * 0.6
-				humanoid:MoveTo(Vector3.new(stop.X, p.Y, stop.Z))
+			-- 追いかける: 子がふっとんでいる間は、落ちる所へ走り、立ったらすぐ打てるようにする
+			if L.chase and thum and thum.PlatformStand then
+				local v = flat(thrp.AssemblyLinearVelocity)
+				local land = thrp.Position + v * 0.25
+				local toMe = flat(p - land)
+				local stop = land + (toMe.Magnitude > 0.01 and toMe.Unit or Vector3.zero) * reach * 0.6
+				humanoid:MoveTo(keepIn(stop, p.Y))
+				nextAt = math.min(nextAt, now + C.KB_STUN * 0.5)
+				continue
+			end
+			-- 子のガードを読む
+			local kidGuard = SmashCombatService.isGuarding(target)
+			if kidGuard then
+				guardSince = guardSince or now
+			else
+				guardSince = nil
+			end
+			local kidLook = flat(thrp.CFrame.LookVector)
+			local inFront = kidLook.Magnitude > 0.01 and dist > 0.01 and kidLook.Unit:Dot(-d.Unit) >= (Config.SMASH.GUARD.FRONT_DOT - 0.1)
+			local flanking = kidGuard and inFront and L.flank
+			-- 立つ場所を決める
+			local stop
+			if flanking then
+				-- 横へ回りこむ（ガードは前から来た技だけ止める）
+				local right = flat(thrp.CFrame.RightVector)
+				right = right.Magnitude > 0.01 and right.Unit or Vector3.xAxis
+				if right:Dot(-d) < 0 then
+					flankSign = -1
+				elseif right:Dot(-d) > 0 then
+					flankSign = 1
+				end
+				stop = thrp.Position + right * flankSign * reach * 0.7
+			elseif dist > reach * SP.APPROACH or (L.corner and o.center) then
+				local toMe = dist > 0.01 and -d.Unit or Vector3.xAxis
+				local dir = toMe
+				if L.corner and o.center then
+					-- リングのまん中がわから打つ（ふっとぶ向き＝コーチ → 子なので、子はふちへとぶ）
+					local toC = flat(o.center - thrp.Position)
+					if toC.Magnitude > 2 then
+						local mix = toMe + toC.Unit * 1.5
+						dir = mix.Magnitude > 0.01 and mix.Unit or toMe
+					end
+				end
+				stop = thrp.Position + dir * reach * 0.6
+			end
+			if stop then
+				humanoid:MoveTo(keepIn(stop, p.Y))
 			else
 				humanoid:MoveTo(p)
 			end
-			if os.clock() >= nextAt and dist <= reach + 1.5 then
-				local myHold = holdNo
-				local move = L.moves[math.random(1, #L.moves)]
-				local technique, gesture = move[1], move[2]
-				-- 合図（体のふちが黄色・頭の上に「！」）
-				humanoid:MoveTo(root.Position)
-				hl.OutlineColor = rgb(SP.TELL_COLOR)
-				hl.OutlineTransparency = 0
-				if bang then
-					bang.Enabled = true
+			-- 打ち返し: 子が技を出した直後（子の次の技はまだ出せない）。1 回の技につき 1 回だけ確率を見る
+			local punishing = false
+			if (L.punish or 0) > 0 and kidSwingAt > punishedAt and now - kidSwingAt <= C.COOLDOWN.jab and dist <= reach + 1.5 then
+				punishedAt = kidSwingAt
+				if math.random() < L.punish then
+					punishing = true
+					nextAt = math.min(nextAt, now)
 				end
-				task.wait(L.tell)
-				if bang then
-					bang.Enabled = false
-				end
-				hl.OutlineTransparency = 1
-				-- 合図のあいだに相手が水・コートに入ったら打たない（Codex #235 P2）
-				local t2 = o.target()
-				if holdNo ~= myHold then
-					continue -- 合図のあいだに出直した（「さあ、こい！」の 1 秒は打たない。nextAt は hold() が決めた）
-				end
-				if not o.alive() or humanoid.PlatformStand or humanoid.Health <= 0 or (o.canFight and not (t2 and o.canFight(t2))) then
-					nextAt = os.clock() + L.gap
+			end
+			if os.clock() < nextAt or dist > reach + 1.5 then
+				continue
+			end
+			-- 子がガード中で、前にいる: ふつうは少し待つ・つよいは回りこむまで打たない
+			if kidGuard and inFront and not punishing then
+				if flanking then
 					continue
 				end
-				local t2hrp = t2 and t2.Character and t2.Character:FindFirstChild("HumanoidRootPart")
-				if t2hrp then
-					local q = root.Position
-					root.CFrame = CFrame.lookAt(q, Vector3.new(t2hrp.Position.X, q.Y, t2hrp.Position.Z))
+				if L.guardWait and guardSince and now - guardSince < L.guardWait then
+					continue
 				end
-				SmashCombatService.attack(o.coach, technique, gesture)
-				-- つよい: ときどき 2 発目（ジャブ → ストレート）。1 発目をガードしていれば、おしたままで 2 発目も止まる
-				if L.combo > 0 and math.random() < L.combo then
-					task.wait((C.COOLDOWN[technique] or 0.5) + 0.05)
-					local t3 = o.target()
-					if holdNo == myHold and o.alive() and not humanoid.PlatformStand and not (o.canFight and not (t3 and o.canFight(t3))) then
-						SmashCombatService.attack(o.coach, "jab", "straight")
-					end
-				end
-				humanoid:MoveTo(root.Position)
-				task.wait(L.recover) -- すき（止まっている。子が打ち返せる時間）
-				nextAt = math.max(nextAt, os.clock() + L.gap * (0.85 + 0.3 * math.random())) -- すきのあいだに hold() された分は残す
 			end
+			local myHold = holdNo
+			local move
+			if L.finisher and SmashCombatService.gaugeOf(target) >= L.finisher then
+				move = { "frontKick", "middleKick" } -- よくとぶ前げりでしめる
+			else
+				move = pick(L.moves)
+			end
+			local technique, gesture = move[1], move[2]
+			-- 合図（体のふちが黄色・頭の上に「！」）。どの強さでも出す
+			state = "tell"
+			humanoid:MoveTo(root.Position)
+			hl.OutlineColor = rgb(SP.TELL_COLOR)
+			hl.OutlineTransparency = 0
+			if bang then
+				bang.Enabled = true
+			end
+			task.wait(punishing and (L.punishTell or L.tell) or L.tell)
+			if bang then
+				bang.Enabled = false
+			end
+			hl.OutlineTransparency = 1
+			-- 合図のあいだに相手が水・コートに入ったら打たない（Codex #235 P2）
+			local ok, t2 = stillOn(humanoid)
+			if holdNo ~= myHold then
+				state = "idle"
+				continue -- 合図のあいだに出直した（「さあ、こい！」の 1 秒は打たない。nextAt は hold() が決めた）
+			end
+			if not ok then
+				state = "idle"
+				nextAt = os.clock() + L.gap
+				continue
+			end
+			local function face()
+				local hrp = t2 and t2.Character and t2.Character:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					local q = root.Position
+					root.CFrame = CFrame.lookAt(q, Vector3.new(hrp.Position.X, q.Y, hrp.Position.Z))
+				end
+				return hrp
+			end
+			face()
+			state = "swing"
+			SmashCombatService.attack(o.coach, technique, gesture)
+			-- 続けて打つ（combo の確率で、chain 回まで）。間は前の技の COOLDOWN＝手でいちばん速く押したときと同じ。
+			-- 1 発目をガードされていれば、子はおしたままで続きも止められる
+			local prev = technique
+			for i = 1, (L.chain or 0) do
+				if math.random() >= (L.combo or 0) then
+					break
+				end
+				task.wait((C.COOLDOWN[prev] or 0.5) + 0.05)
+				local ok2
+				ok2, t2 = stillOn(humanoid)
+				if holdNo ~= myHold or not ok2 then
+					break
+				end
+				local hrp = face()
+				if not hrp or flat(hrp.Position - root.Position).Magnitude > C.REACH.frontKick + 0.5 then
+					break -- とどかない（ふっとんで遠い）なら空ぶりしない。追いかけるほうにまかせる
+				end
+				local nx = SP.CHAIN[i] or SP.CHAIN[#SP.CHAIN]
+				SmashCombatService.attack(o.coach, nx[1], nx[2])
+				prev = nx[1]
+			end
+			state = "recover"
+			humanoid:MoveTo(root.Position)
+			task.wait(L.recover) -- すき（止まっている。子が打ち返せる時間）
+			state = "idle"
+			nextAt = math.max(nextAt, os.clock() + L.gap * (0.85 + 0.3 * math.random())) -- すきのあいだに hold() された分は残す
 		end
 		-- 片づけ（コーチが残っていれば、印を消す）
+		unwatch(watched, key)
+		watched = nil
 		local model = o.coach.Character
 		if model and model.Parent then
 			local hl = model:FindFirstChild("SparMark")

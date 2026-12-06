@@ -958,6 +958,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-019", "TOWN-TAIL-001"],
       "notes": "オーナー 2026-12-05「…改善ループを回してください」の 2 周目。docs/proposals/SIGNAL_ROOF_2026-12-06.md（Grok・Codex とも「小から」）。FR-2C.36。TownSignal（台・矢印・旗・新）・TownSignalService（新）・TownSignalUI（新）・Remote TownSignal・Config.TOWN_SIGNAL。保存なし・順位なし・名前なし。役を分ける形は次の回。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
+    },
+    {
+      "id": "SPAR-LEVEL-002",
+      "title": "スパーのコーチを強くする（今のつよい＝新しいやさしい・ふつうとつよいは頭のよさで強く）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-SPAR-001", "TOWN-SPAR-001"],
+      "notes": "オーナー 2026-12-07「コーチのレベルがつよいでも弱いです。…いまのつよいをよわいにして、ふつう、つよいのレベルをもっと上げてください」。FR-2C.30 の強さの差の書きかえ。SparCoach（読みのガード・打ち返し・3 発・追いかけ・回りこみ・ふちをさける・ガードの横へ・しめの前げり）・Config.SPAR.LEVEL/CHAIN/RING_MARGIN・SmashCombatService.gaugeOf・SmashMatchService（リングのまん中と半径）。ダメージ・ふっとび・届く距離・発生・技の間かく（S8）は変えない。人間の Play 待ち"
     }
   ]
 }
