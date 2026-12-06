@@ -41,10 +41,25 @@ local function updateTimer()
 	timerLabel.Text = "⏳ " .. fmt(left) .. "  " .. string.format(T.TEXT.count, state.basket)
 end
 
+-- かごの上の「とどけた ○か所」の札（みんなに見える）。遊んでいる子の画面では、上の砂時計に同じ数があり、
+-- 台から旗の方を向くと札が「ここ！」の方向に重なるので、自分の画面だけで字をかくす（サーバーは Visible をさわらない・Studio 確認 2026-12-06）
+local function hideCountWhilePlaying()
+	local world = workspace:FindFirstChild("SmashWorld")
+	local town = world and world:FindFirstChild("FukuokaTown")
+	local signal = town and town:FindFirstChild("Signal")
+	local post = signal and signal:FindFirstChild("Signal_Post")
+	local gui = post and post:FindFirstChild("SignalCount")
+	local label = gui and gui:FindFirstChildWhichIsA("TextLabel")
+	if label then
+		label.Visible = not state.playing
+	end
+end
+
 local function refresh()
 	if not timerPill then
 		return
 	end
+	hideCountWhilePlaying()
 	timerPill.Visible = state.playing
 	quitButton.Visible = state.playing
 	resultPanel.Visible = (not state.playing) and done ~= nil
