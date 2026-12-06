@@ -162,13 +162,15 @@ function TownSignalUI.init()
 	-- ほかの遊びに移ったら、結果の板を消す（街のスパーの結果の板と同じ場所なので、のこすと重なる・Codex #265 P2）:
 	-- モンコン（街・ジム）を着けた・画面がふつうの画面でなくなった（試合・ロッカーなど）
 	local function dismiss()
-		if done and (player:GetAttribute("StreetReady") == true or player:GetAttribute("FightReady") == true or ClientState.mode ~= "lobby") then
+		-- しっぽ取りに入ったときも消す（同じ場所に結果の板が出るので、のこすと 2 枚が重なる・Codex #270 P2）
+		if done and (player:GetAttribute("StreetReady") == true or player:GetAttribute("FightReady") == true or player:GetAttribute("TailPlaying") == true or ClientState.mode ~= "lobby") then
 			done = nil
 			refresh()
 		end
 	end
 	player:GetAttributeChangedSignal("StreetReady"):Connect(dismiss)
 	player:GetAttributeChangedSignal("FightReady"):Connect(dismiss)
+	player:GetAttributeChangedSignal("TailPlaying"):Connect(dismiss)
 	ClientState.ModeChanged:Connect(dismiss)
 	Remotes.TownSignal:FireServer("sync")
 	refresh()
