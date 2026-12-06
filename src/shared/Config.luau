@@ -1574,18 +1574,21 @@ Config.TOWN_SIGNAL = {
 	POLE_HEIGHT = 3.4, -- 旗の柱（屋根から上）
 	TOWEL_COLOR = { 232, 76, 61 }, -- 行き先の旗・矢印・タオルの線
 	FLAG_COLOR = { 245, 245, 240 }, -- 行き先でない旗
-	-- 旗を立てる屋根（z 38 の家の列。x・z・top は src/shared/Town13Town.json の houses h005・h007・h009・h011・h012・h014・h016・h018）
+	-- 旗を立てる屋根（z 38 と z 45 の家の 2 列・低い家と高い家をまぜる。x・z・top は src/shared/Town13Town.json の houses）。
+	-- Studio 確認 2026-12-06: z 38 の列だけ・となりどうしだと 1 か所 約 2 秒で届き、やさしすぎた。2 列に広げ、高い家（top 5.8）を入れ、
+	-- 次の行き先は今の旗から MIN_HOP 以上はなれた旗にした
 	-- house: その家の当たり（Colliders の Town13_<house>）。家がこわされている間は、旗をかくし、行き先にしない（Studio 確認 2026-12-06: 旗が空中にうかんでいた）
 	FLAGS = {
 		{ x = -11.2, z = 38, top = 3.022, house = "h005" },
-		{ x = 1.4, z = 38, top = 3.242, house = "h007" },
-		{ x = 9.8, z = 38, top = 3.242, house = "h009" },
+		{ x = 1.4, z = 45, top = 3.956, house = "h030" },
+		{ x = 14.0, z = 45, top = 5.824, house = "h033" },
 		{ x = 18.2, z = 38, top = 3.242, house = "h011" },
 		{ x = 39.2, z = 38, top = 3.022, house = "h012" },
-		{ x = 47.6, z = 38, top = 3.956, house = "h014" },
-		{ x = 56.0, z = 38, top = 3.022, house = "h016" },
-		{ x = 64.4, z = 38, top = 3.242, house = "h018" },
+		{ x = 47.6, z = 45, top = 5.824, house = "h037" },
+		{ x = 60.2, z = 38, top = 5.824, house = "h017" },
+		{ x = 72.8, z = 45, top = 3.242, house = "h043" },
 	},
+	MIN_HOP = 28, -- 次の行き先は、今の旗からこの studs 以上はなれた旗（となりの家へ行くだけにしない）
 	TEXT = {
 		prompt_action = "タオルとどけ",
 		prompt_object = "タオルのかご",

@@ -167,11 +167,20 @@ end
 -- 家がこわされている旗は行き先にしない（全部こわされていたら、どれでもよい）
 local function nextTarget()
 	local n = #TownSignal.flags
-	local choices = {}
+	local choices, near = {}, {}
+	local from = round.target and TownSignal.flags[round.target]
 	for i, f in ipairs(TownSignal.flags) do
 		if i ~= round.target and not houseDown(f) then
-			table.insert(choices, i)
+			-- 今の旗から MIN_HOP 以上はなれた旗を先にえらぶ（となりへ行くだけだと、すぐ終わってしまう・Studio 確認 2026-12-06）
+			if not from or flat(f.base - from.base).Magnitude >= S.MIN_HOP then
+				table.insert(choices, i)
+			else
+				table.insert(near, i)
+			end
 		end
+	end
+	if #choices == 0 then
+		choices = near -- 遠い旗の家が全部こわされているときは、近い旗でもよい
 	end
 	local pick
 	if #choices > 0 then
