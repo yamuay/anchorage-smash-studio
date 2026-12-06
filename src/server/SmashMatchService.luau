@@ -36,6 +36,9 @@ local SmashMatchService = {}
 local phase = "idle" -- "idle" | "running" | "result"
 local endsAt = nil -- Workspace:GetServerTimeNow() の時刻（クライアントも同じ時計で残りを出せる）
 local participants = {} -- [player] = true（この試合に出ている人）
+-- ANCHOR-P-001: 試合の印の頭（サーバーごとにちがう）。Studio は JobId が空なので、Play を始め直すと試合の番号が 1 にもどり、
+-- 同じ日の前の Play の印と同じになって 10P が入らなかった（Studio 確認で 2 回）→ JobId が空のときはサーバーごとの乱数
+local SERVER_TAG = game.JobId ~= "" and string.sub(game.JobId, 1, 12) or ("s" .. os.time() .. "_" .. Random.new():NextInteger(0, 999999)) -- HttpService は使わない（SAFETY_MATRIX の外部通信）
 local joinedAt = {} -- [player] = os.clock()（ANCHOR-P-001: その子がこの試合に入った時。とちゅう参加は入った時から数える）
 local eliminated = {} -- [userId] = true（ストック 0・観戦中。退出して入り直しても、試合が終わるまで再参加できない）
 local runToken = 0
@@ -490,7 +493,7 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 		local s = SmashCombatService.stats(player)
 		local hit = (type(s.landed) == "table" and next(s.landed) ~= nil) or (type(s.gp) == "table" and (s.gp.hit == true or s.gp.special == true))
 		local seconds = joinedAt[player] and (os.clock() - joinedAt[player]) or 0
-		local tag = (game.JobId ~= "" and string.sub(game.JobId, 1, 12) or "local") .. ":" .. tostring(roundId)
+		local tag = SERVER_TAG .. ":" .. tostring(roundId)
 		local okAp, gain = pcall(AnchorPService.matchFinished, player, tag, seconds, hit, s.landed)
 		if okAp then
 			apGain = gain
