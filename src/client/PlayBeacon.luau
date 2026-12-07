@@ -1,7 +1,7 @@
 -- BRUSH-MARKER-001: 街の遊びの台（しっぽ取り・タオルとどけ・ラリー・写真の台）の上に、遠くから見える小さな目印を出す。
 -- 本人の画面だけの見た目（サーバーへは何も送らない・新しい Remote なし・保存なし）。台の場所はサーバーが書いた
 -- Workspace の属性（Config.PLAY_BEACON.LIST の attr）を読むだけ。属性がない（台を作っていない・止めている）ときは出さない。
--- 出すのは「街にいて、モンコンを着けていない（戦っていない）」とき、台から NEAR〜FAR studs のあいだだけ。
+-- 出すのは「街にいて、モンコンを着けていない（FightReady・街のモンコンの StreetReady のどちらでもない）」とき、台から NEAR〜FAR studs のあいだだけ。
 -- 色だけに頼らないよう、字（遊びの名前）と下向きの矢印を出す。日本語でない人には短い英語も（Intl）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -77,7 +77,7 @@ local function refresh()
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	local pos = hrp and hrp:IsA("BasePart") and hrp.Position or nil
-	local ok = pos ~= nil and Arena.inTown(pos) and player:GetAttribute("FightReady") ~= true
+	local ok = pos ~= nil and Arena.inTown(pos) and player:GetAttribute("FightReady") ~= true and player:GetAttribute("StreetReady") ~= true
 	local intl = Intl.on()
 	for _, item in ipairs(items) do
 		local center = Workspace:GetAttribute(item.row.attr)
