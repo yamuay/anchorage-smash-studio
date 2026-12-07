@@ -1315,8 +1315,28 @@ function SmashMatchService.init()
 		end)
 	end)
 
-	Remotes.TrainSet.OnServerEvent:Connect(function(player, key)
-		if not TR.ENABLED or (key ~= "move" and key ~= "gauge" and key ~= "trial" and key ~= "spar" and key ~= "sparStart") then
+	-- BRUSH-COACH-001: 板のボタンを「回す」から「えらぶ」に変えた。"sparGo"（value = 強さの id）は、その強さですぐスパーを始める。
+	-- "trialSet"（value = TL.LIST の id）は、そのチャレンジにする。value は表にある id だけ受ける（それ以外は何もしない）。
+	-- 前の "spar" / "sparStart" / "trial"（回す）も、そのまま受ける（古いクライアントのため）
+	Remotes.TrainSet.OnServerEvent:Connect(function(player, key, value)
+		if
+			not TR.ENABLED
+			or (
+				key ~= "move"
+				and key ~= "gauge"
+				and key ~= "trial"
+				and key ~= "spar"
+				and key ~= "sparStart"
+				and key ~= "sparGo"
+				and key ~= "trialSet"
+			)
+		then
+			return
+		end
+		if key == "sparGo" and not (SP and SP.ENABLED and typeof(value) == "string" and SP.LEVEL[value]) then
+			return
+		end
+		if key == "trialSet" and not (TL and TL.ENABLED and typeof(value) == "string" and table.find(TL.LIST, value)) then
 			return
 		end
 		local t = train
@@ -1329,8 +1349,14 @@ function SmashMatchService.init()
 		end
 		lastTrainSet[player] = now
 		-- P2-SPAR-001: スパーの強さをえらぶ（なし → やさしい → ふつう → つよい）・はじめる。スパー中は、ほかの設定を受けない
-		if key == "spar" or key == "sparStart" then
+		if key == "spar" or key == "sparStart" or key == "sparGo" then
 			if not (SP and SP.ENABLED) or spar then
+				return
+			end
+			if key == "sparGo" then
+				sparChoice[player] = value -- 上で表にある強さだけにしぼった
+				pendingSpar = { level = value, player = player }
+				SmashMatchService._start(true) -- 「スパーを始める」と同じ道（180 秒も成績もはじめから）
 				return
 			end
 			if key == "spar" then
@@ -1354,12 +1380,16 @@ function SmashMatchService.init()
 			return
 		end
 		-- P2-TRIAL-001: チャレンジを 1 つ進める。「とぶコーチ」になったらコーチの動きもジャンプにする
-		if key == "trial" then
+		if key == "trial" or key == "trialSet" then
 			if not (TL and TL.ENABLED) then
 				return
 			end
 			local list = TL.LIST
-			t.trial = list[((table.find(list, t.trial) or 0) % #list) + 1]
+			if key == "trialSet" then
+				t.trial = value -- 上で TL.LIST にある id だけにしぼった
+			else
+				t.trial = list[((table.find(list, t.trial) or 0) % #list) + 1]
+			end
 			-- 当てた記録（used）は消さない。コーチがリングアウトするまで持つ（目標を一周させて、まざった技の記録を消せないように。Codex PR #91 P2）
 			if t.trial == "jump" then
 				t.move = "jump"

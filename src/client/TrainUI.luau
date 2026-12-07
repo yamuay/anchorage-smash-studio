@@ -1,7 +1,9 @@
 -- P2-TRAIN-001: れんしゅうの設定の板（1 人でコーチと練習しているときだけ）。
 -- サーバーの知らせ "train"（{ on, move, gauge }・本人にしか来ない）を SmashHud が受けて set を呼ぶ。
 -- ボタンは「次の値へ」という意図（"move" / "gauge"）だけをサーバーへ送る。値はサーバーの表で決まる。
--- P2-TRIAL-001: 「チャレンジ」のボタン（"trial" を送るだけ）。えらんでいる目標と、できた印（✓）はサーバーの知らせで来る。
+-- P2-TRIAL-001: チャレンジ。えらんでいる目標と、できた印（✓）はサーバーの知らせで来る。
+-- BRUSH-COACH-001: 押すたびに中身が回るボタンをやめ、「スパー（3 つの強さ・押すとすぐ始まる）」「チャレンジ（4 つ・もう一度おすとやめる）」を
+-- 全部ならべる（"sparGo" / "trialSet" と表の id を送る）。コーチの動き・ゲージ・とどく円は「こまかい設定」の中。1 人の練習が始まったら、スマホでも開いて出す。
 -- 「とどく円」はクライアントだけ（自分の足もとに、技の区分ごとの当たる範囲の細い輪）。保存しない。点数・順位は出さない。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,9 +28,15 @@ local TrainUI = {}
 local player = Players.LocalPlayer
 local openButton = nil -- P2-MOBILE-001: スマホだけ。板を開く・閉じるボタン
 local opened = false
+local wasShown = false -- BRUSH-COACH-001: 板が出はじめた瞬間に、スマホでも開いた形で出すため
 local relayout = nil
-local panel, moveButton, gaugeButton, ringButton, trialButton = nil, nil, nil, nil, nil
-local sparButton, sparStartButton = nil, nil -- P2-SPAR-001
+local panel, moveButton, gaugeButton, ringButton = nil, nil, nil, nil
+local moreButton = nil -- BRUSH-COACH-001: 「こまかい設定」（コーチの動き・ゲージ・とどく円を出す・しまう）
+local moreOpen = false
+local sparLabel, trialLabel = nil, nil -- BRUSH-COACH-001: 段の名前
+local sparButtons = {} -- BRUSH-COACH-001: [強さの id] = ボタン（押すと、その強さですぐ始まる）
+local trialButtons = {} -- BRUSH-COACH-001: [チャレンジの id] = ボタン（えらんでいる物は金色・もう一度おすとやめる）
+local sparRunningLabel = nil -- BRUSH-COACH-001: スパー中は、強さのボタンの代わりに「スパー中」
 local state = { on = false, move = TR.MOVES[1], gauge = TR.GAUGES[1], trial = "none", done = {}, spar = "none", sparRunning = false, sparDone = {} }
 local ringsOn = false
 local rings = {} -- CylinderHandleAdornment（区分ごと）
@@ -77,30 +85,34 @@ local function refresh()
 		return
 	end
 	local show = TR.ENABLED and state.on and ClientState.mode == "lobby" and player:GetAttribute("FightReady") == true
-	-- P2-MOBILE-001: スマホでは板が戦う 2 人をかくすので、ふだんは閉じておき、左上のボタンで開く
 	local phone = UI.phone()
 	if not show then
 		opened = false
+	elseif not wasShown and not state.sparRunning then
+		-- BRUSH-COACH-001: 1 人の練習が始まったら、スマホでも板を開いて出す（スパー・チャレンジがあることが見えるように）。
+		-- スパーを始めた・チャレンジをえらんだら、スマホでは閉じる（戦う 2 人が見えるように）。
+		-- スパーを始めると練習が出直し（板が一度消えてまた出る）になるが、そのときはスパー中なので開かない
+		opened = true
 	end
+	wasShown = show
 	openButton.Visible = show and phone
 	openButton.Text = opened and Config.MOBILE.TEXT.train_close or Config.MOBILE.TEXT.train_open
 	panel.Visible = show and (not phone or opened)
-	if relayout then
-		relayout()
-	end
 	moveButton.Text = TR.TEXT.move[state.move] or TR.TEXT.move.stand
 	gaugeButton.Text = string.format(TR.TEXT.gauge, state.gauge)
 	ringButton.Text = ringsOn and TR.TEXT.ring_on or TR.TEXT.ring_off
-	if trialButton then
-		local label = TL.TEXT.label[state.trial] or TL.TEXT.label.none
-		trialButton.Text = label .. ((state.trial ~= "none" and state.done[state.trial]) and TL.TEXT.done_mark or "")
+	moreButton.Text = moreOpen and TR.TEXT.more_close or TR.TEXT.more
+	for id, b in pairs(sparButtons) do
+		b.Text = (SP.TEXT.name[id] or id) .. (state.sparDone[id] and SP.TEXT.done_mark or "")
 	end
-	-- P2-SPAR-001: スパーの強さ（クリアした強さに ✓）と「はじめる」。スパー中は「スパー中」で、ほかの設定のボタンは出さない
-	if sparButton then
-		sparButton.Text = (SP.TEXT.level[state.spar] or SP.TEXT.level.none) .. ((state.spar ~= "none" and state.sparDone[state.spar]) and SP.TEXT.done_mark or "")
-		sparStartButton.Text = state.sparRunning and SP.TEXT.running or SP.TEXT.start
-		sparStartButton.AutoButtonColor = not state.sparRunning
-		sparStartButton.BackgroundTransparency = (state.sparRunning or state.spar == "none") and 0.5 or 0
+	for id, b in pairs(trialButtons) do
+		local picked = state.trial == id
+		b.Text = (TL.TEXT.short[id] or id) .. (state.done[id] and TL.TEXT.done_mark or "")
+		b.BackgroundColor3 = picked and UI.colors.gold or UI.colors.blue
+		b.TextColor3 = picked and UI.colors.ink or UI.colors.white
+	end
+	if relayout then
+		relayout()
 	end
 	if show and ringsOn then
 		if #rings == 0 or not rings[1].Adornee or not rings[1].Adornee.Parent then
@@ -108,6 +120,14 @@ local function refresh()
 		end
 	else
 		clearRings()
+	end
+end
+
+-- BRUSH-COACH-001: スマホでは、えらんだら板を閉じる（戦う 2 人を見せる）
+local function closeOnPhone()
+	if UI.phone() then
+		opened = false
+		refresh()
 	end
 end
 
@@ -162,7 +182,7 @@ function TrainUI.init()
 	if not TR.ENABLED then
 		return
 	end
-	panel = UI.frame(UI.gui, UDim2.fromOffset(210, 214), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
+	panel = UI.frame(UI.gui, UDim2.fromOffset(250, 300), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
 	panel.Name = "TrainPanel"
 	panel.Visible = false
 	openButton = UI.button(UI.gui, "", UDim2.fromOffset(92, 36), UDim2.new(0, 10, 0, 106), UI.colors.ink, function()
@@ -172,94 +192,176 @@ function TrainUI.init()
 	openButton.BackgroundTransparency = 0.2
 	openButton.Name = "TrainOpenButton"
 	openButton.Visible = false
-	local title = UI.label(panel, TR.TEXT.title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
-	moveButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.blue, function()
-		Remotes.TrainSet:FireServer("move")
-	end, { maxSize = 18 })
-	gaugeButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.orange, function()
-		Remotes.TrainSet:FireServer("gauge")
-	end, { maxSize = 18 })
-	ringButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.green, function()
-		ringsOn = not ringsOn
-		refresh()
-	end, { maxSize = 18 })
-	local note = UI.label(panel, TR.TEXT.ring_note, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 13 })
-	local buttons = { moveButton, gaugeButton, ringButton }
-	if TRIAL_ON then
-		trialButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.gold, function()
-			Remotes.TrainSet:FireServer("trial")
-		end, { maxSize = 16, color = UI.colors.ink })
-		table.insert(buttons, trialButton)
-	end
-	-- P2-SPAR-001: スパー（強さをえらぶ・はじめる）。意図だけを送る（強さの値はサーバーの表）
-	if SPAR_ON then
-		sparButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.red, function()
-			Remotes.TrainSet:FireServer("spar")
-		end, { maxSize = 16 })
-		sparStartButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.ink, function()
-			if not state.sparRunning and state.spar ~= "none" then
-				Remotes.TrainSet:FireServer("sparStart")
-			end
-		end, { maxSize = 16 })
-		table.insert(buttons, sparButton)
-		table.insert(buttons, sparStartButton)
-	end
+	local title = UI.label(panel, TR.TEXT.coach_title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
 
-	-- 画面の高さで置き方を変える（Codex PR #83 P2: 横向きのスマホ〔高さ 375px など〕で、右の板が必殺のボタンに重なる）。
-	-- 高い画面: 右のまん中に縦の板（技のボタン・必殺のボタンより上で終わる）。
-	-- 低い画面: 上のまん中（技の名前の帯の下）に横 1 列。右下の技・必殺・ガードのボタン、左下の移動、右上・左上のボタンと重ならない
-	local function layout()
-		-- P2-SPAR-001: スパー中は、コーチの動き・ゲージ・チャレンジのボタンを出さない（スパーのあいだは使わない）
-		local all = buttons
+	-- BRUSH-COACH-001: 段は上から「スパー（3 つの強さ）」「チャレンジ（4 つ）」「こまかい設定」。
+	-- 押すたびに中身が回るボタンはやめ、えらべる物を全部ならべる。送るのは表の id だけ（値はサーバーの表で決まる）
+	local rows = {} -- { label = TextLabel?, buttons = { TextButton }, kind = "spar" | "trial" | "more" | "detail" }
+	if SPAR_ON then
+		sparLabel = UI.label(panel, SP.TEXT.section, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 15, color = UI.colors.red })
+		sparRunningLabel = UI.label(panel, SP.TEXT.running, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 20, color = UI.colors.red })
 		local list = {}
-		for _, b in ipairs(all) do
-			local hide = state.sparRunning and (b == moveButton or b == gaugeButton or b == trialButton)
-			b.Visible = not hide
-			if not hide then
+		for _, id in ipairs(SP.LEVELS) do
+			local b = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.red, function()
+				if not state.sparRunning then
+					Remotes.TrainSet:FireServer("sparGo", id)
+					closeOnPhone()
+				end
+			end, { maxSize = 18 })
+			b.Name = "Spar_" .. id
+			sparButtons[id] = b
+			table.insert(list, b)
+		end
+		table.insert(rows, { label = sparLabel, buttons = list, kind = "spar", long = SP.TEXT.section, short = SP.TEXT.section_short })
+	end
+	if TRIAL_ON then
+		trialLabel = UI.label(panel, TL.TEXT.section, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 15, color = UI.colors.blue })
+		local list = {}
+		for _, id in ipairs(TL.LIST) do
+			if id ~= "none" then
+				local b = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.blue, function()
+					local pick = state.trial == id and "none" or id
+					Remotes.TrainSet:FireServer("trialSet", pick)
+					if pick ~= "none" then
+						closeOnPhone()
+					end
+				end, { maxSize = 16 })
+				b.Name = "Trial_" .. id
+				trialButtons[id] = b
 				table.insert(list, b)
 			end
 		end
-		local buttons = list
+		table.insert(rows, { label = trialLabel, buttons = list, kind = "trial", long = TL.TEXT.section, short = TL.TEXT.section_short })
+	end
+	moreButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.ink, function()
+		moreOpen = not moreOpen
+		refresh()
+	end, { maxSize = 15 })
+	moreButton.Name = "TrainMore"
+	table.insert(rows, { buttons = { moreButton }, kind = "more" })
+	moveButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.dim, function()
+		Remotes.TrainSet:FireServer("move")
+	end, { maxSize = 16 })
+	gaugeButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.orange, function()
+		Remotes.TrainSet:FireServer("gauge")
+	end, { maxSize = 16 })
+	ringButton = UI.button(panel, "", UDim2.fromOffset(10, 10), UDim2.new(), UI.colors.green, function()
+		ringsOn = not ringsOn
+		refresh()
+	end, { maxSize = 16 })
+	table.insert(rows, { buttons = { moveButton, gaugeButton, ringButton }, kind = "detail" })
+	local note = UI.label(panel, TR.TEXT.ring_note, UDim2.fromOffset(10, 10), UDim2.new(), { maxSize = 13 })
+
+	-- 画面の高さで置き方を変える（Codex PR #83 P2: 横向きのスマホ〔高さ 375px など〕で、右の板が必殺のボタンに重なる）。
+	-- 高い画面: 右のまん中に縦の板（段ごとに、名前の行とボタンの行）。
+	-- 低い画面: 上のまん中に、1 段を 1 行（左に段の名前・右にボタン）。右下の技・必殺・ガードのボタンと重ならない
+	local function layout()
 		local camera = Workspace.CurrentCamera
 		local height = camera and camera.ViewportSize.Y or 600
-		local phone, wide = UI.phone()
-		note.Visible = not phone or ringsOn -- スマホでは、円の説明は円を出しているときだけ（板を低くする）
-		if height < TR.SHORT_SCREEN then
-			local w, h, gap = (#buttons > 5) and 92 or ((#buttons > 3) and 104 or 118), 36, 6
-			-- P2-SPAR-001（Codex #234 P2）: 画面の横はばに入りきらないときは、ボタンを細くし、それでも入らなければ 2 段に折り返す
-			local avail = (camera and camera.ViewportSize.X or 800) - 20
-			local n = math.max(1, #buttons)
-			if w * n + gap * (n + 1) > avail then
-				w = math.max(76, math.floor((avail - gap * (n + 1)) / n))
+		local _, wide = UI.phone()
+		local short = height < TR.SHORT_SCREEN
+		-- スパー中: スパーの段は「スパー中」の字だけ。チャレンジ・こまかい設定は出さない（スパーのあいだは使わない）
+		local visible = {}
+		for _, row in ipairs(rows) do
+			local on = true
+			if row.kind == "trial" or row.kind == "more" then
+				on = not state.sparRunning
+			elseif row.kind == "detail" then
+				on = moreOpen and not state.sparRunning
 			end
-			local perRow = math.clamp(math.floor((avail - gap) / (w + gap)), 1, n)
-			local rows = math.ceil(n / perRow)
-			local cols = math.min(n, perRow)
+			if row.label then
+				row.label.Visible = on
+				row.label.Text = short and row.short or row.long -- 低い画面では段の名前を短く（左の細い場所に入るように）
+			end
+			for _, b in ipairs(row.buttons) do
+				b.Visible = on and not (row.kind == "spar" and state.sparRunning)
+			end
+			if on then
+				table.insert(visible, row)
+			end
+		end
+		if sparRunningLabel then
+			sparRunningLabel.Visible = state.sparRunning
+		end
+		local showNote = moreOpen and ringsOn and not state.sparRunning
+		note.Visible = showNote
+		local gap = 6
+		if short then
+			local h, labelW = 34, 92
+			local avail = (camera and camera.ViewportSize.X or 800) - 20
+			local maxN = 1
+			for _, row in ipairs(visible) do
+				maxN = math.max(maxN, #row.buttons)
+			end
+			local w = math.clamp(math.floor((avail - labelW - gap * (maxN + 2)) / maxN), 70, 104)
+			local panelW = labelW + gap * (maxN + 2) + w * maxN
+			local y = 4
+			for _, row in ipairs(visible) do
+				if row.label then
+					row.label.Size = UDim2.fromOffset(labelW, h)
+					row.label.Position = UDim2.fromOffset(gap, y)
+				end
+				if row.kind == "spar" and state.sparRunning then
+					sparRunningLabel.Size = UDim2.fromOffset(panelW - labelW - gap * 3, h)
+					sparRunningLabel.Position = UDim2.fromOffset(labelW + gap * 2, y)
+				end
+				local n = #row.buttons
+				local bw = (row.kind == "more" or row.kind == "detail") and math.floor((panelW - gap * (n + 1)) / n) or w
+				local x0 = (row.kind == "more" or row.kind == "detail") and gap or (labelW + gap * 2)
+				for i, b in ipairs(row.buttons) do
+					b.Size = UDim2.fromOffset(bw, h)
+					b.Position = UDim2.fromOffset(x0 + (i - 1) * (bw + gap), y)
+				end
+				y += h + gap
+			end
+			if showNote then
+				note.Size = UDim2.new(1, -12, 0, 20)
+				note.Position = UDim2.fromOffset(6, y)
+				y += 22
+			end
 			panel.AnchorPoint = Vector2.new(0.5, 0)
 			panel.Position = UDim2.new(0.5, 0, 0, wide and 40 or 100)
-			panel.Size = UDim2.fromOffset(w * cols + gap * (cols + 1), rows * (h + gap) - gap + (note.Visible and 30 or 8))
-			title.Visible = false -- 場所を取らないよう、題は出さない（ボタンの字で分かる）
-			for i, b in ipairs(buttons) do
-				local r, c = (i - 1) // perRow, (i - 1) % perRow
-				b.Size = UDim2.fromOffset(w, h)
-				b.Position = UDim2.fromOffset(gap + c * (w + gap), 4 + r * (h + gap))
-			end
-			note.Size = UDim2.new(1, -12, 0, 20)
-			note.Position = UDim2.fromOffset(6, rows * (h + gap) - gap + 7)
+			panel.Size = UDim2.fromOffset(panelW, y + 2)
+			title.Visible = false -- 場所を取らないよう、題は出さない（段の名前で分かる）
 		else
-			local rowH, gap = 40, 6
+			local panelW, labelH, rowH = 250, 20, 38
+			local inner = panelW - 16
+			local y = 30
+			for _, row in ipairs(visible) do
+				if row.label then
+					row.label.Size = UDim2.fromOffset(inner, labelH)
+					row.label.Position = UDim2.fromOffset(8, y)
+					y += labelH + 2
+				end
+				if row.kind == "spar" and state.sparRunning then
+					sparRunningLabel.Size = UDim2.fromOffset(inner, rowH)
+					sparRunningLabel.Position = UDim2.fromOffset(8, y)
+					y += rowH + gap
+				else
+					-- 1 行に 3 つまで（チャレンジの 4 つは 2 つずつ 2 行）
+					local n = #row.buttons
+					local perRow = (n == 4) and 2 or math.min(n, 3)
+					local bw = math.floor((inner - gap * (perRow - 1)) / perRow)
+					if row.kind == "detail" then
+						perRow, bw = 1, inner
+					end
+					for i, b in ipairs(row.buttons) do
+						local r, c = (i - 1) // perRow, (i - 1) % perRow
+						b.Size = UDim2.fromOffset(bw, rowH)
+						b.Position = UDim2.fromOffset(8 + c * (bw + gap), y + r * (rowH + gap))
+					end
+					y += math.ceil(n / perRow) * (rowH + gap)
+				end
+			end
+			if showNote then
+				note.Size = UDim2.fromOffset(inner, 40)
+				note.Position = UDim2.fromOffset(8, y)
+				y += 42
+			end
 			panel.AnchorPoint = Vector2.new(1, 0.5)
 			panel.Position = UDim2.new(1, -10, 0.42, 0)
-			panel.Size = UDim2.fromOffset(210, 30 + (rowH + gap) * #buttons + 46)
+			panel.Size = UDim2.fromOffset(panelW, y + 4)
 			title.Visible = true
-			local y = 30
-			for _, b in ipairs(buttons) do
-				b.Size = UDim2.new(1, -16, 0, rowH)
-				b.Position = UDim2.fromOffset(8, y)
-				y += rowH + gap
-			end
-			note.Size = UDim2.new(1, -16, 0, 40)
-			note.Position = UDim2.fromOffset(8, y)
 		end
 	end
 	relayout = layout
