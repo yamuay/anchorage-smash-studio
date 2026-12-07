@@ -18,6 +18,52 @@ for pb in arm.pose.bones:
 arm.data.pose_position='POSE'
 bpy.context.view_layer.update()
 AW=arm.matrix_world
+# 武器を外す（2026-12-07・凍結仕様 SPEC §NG「武器」・Codex #280 P1）。T ポーズのまま、高さ H に対する割合で選ぶ。
+# 環境変数 GOD_REMOVE に「color:<彩度の上限>:<明るさの下限>:<|x| の下限>」「box:<x0>:<x1>:<z0>:<z1>」
+# 「seg:<x>:<y>:<z>:<半径>:<x>:<y>:<z>:<半径>:...」（折れ線のまわり）を ; で並べる（x は右が +・y は前が -・z は足もとが 0）。
+# 外したあとの穴は、外した所のふちだけふさぐ
+import os, colorsys
+REMOVE=os.environ.get("GOD_REMOVE","").strip()
+if REMOVE:
+    dg=bpy.context.evaluated_depsgraph_get(); ev=me.evaluated_get(dg); em=ev.to_mesh()
+    pos=[me.matrix_world@v.co for v in em.vertices]
+    zmin=min(v.z for v in pos); Hh=max(v.z for v in pos)-zmin
+    img0=None
+    for mat in bpy.data.materials:
+        if not mat.node_tree: continue
+        for n in mat.node_tree.nodes:
+            if n.type=='BSDF_PRINCIPLED':
+                for l in n.inputs[0].links:
+                    if l.from_node.type=='TEX_IMAGE': img0=l.from_node.image
+    W0,H0=img0.size; px0=img0.pixels[:]
+    uvd=me.data.uv_layers.active.data
+    rules=[r.split(":") for r in REMOVE.split(";") if r]
+    kill=set()
+    for p in me.data.polygons:
+        c=sum((pos[i] for i in p.vertices),mathutils.Vector())/len(p.vertices)
+        x=c.x/Hh; z=(c.z-zmin)/Hh
+        for r in rules:
+            if r[0]=="box" and float(r[1])<=x<=float(r[2]) and float(r[3])<=z<=float(r[4]): kill.add(p.index)
+            elif r[0]=="seg":
+                q=mathutils.Vector((x,c.y/Hh,z)); nums=[float(t) for t in r[1:]]
+                P=[(mathutils.Vector(nums[i:i+3]),nums[i+3]) for i in range(0,len(nums),4)]
+                for k in range(len(P)-1):
+                    (A,ra),(Bv,rb)=P[k],P[k+1]
+                    t=max(0,min(1,(q-A).dot(Bv-A)/(Bv-A).length_squared))
+                    if (q-(A+(Bv-A)*t)).length<=ra+(rb-ra)*t: kill.add(p.index); break
+            elif r[0]=="color" and abs(x)>=float(r[3]):
+                u=sum(uvd[l].uv.x for l in p.loop_indices)/p.loop_total; v=sum(uvd[l].uv.y for l in p.loop_indices)/p.loop_total
+                k=(int((v%1)*H0)*W0+int((u%1)*W0))*4; h,sat,val=colorsys.rgb_to_hsv(*px0[k:k+3])
+                if sat<=float(r[1]) and val>=float(r[2]): kill.add(p.index)
+    ev.to_mesh_clear()
+    bm=bmesh.new(); bm.from_mesh(me.data); bm.faces.ensure_lookup_table()
+    edge_v=set(v for i in kill for v in bm.faces[i].verts)
+    bmesh.ops.delete(bm,geom=[bm.faces[i] for i in kill],context='FACES')
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+    rim=[e for e in bm.edges if e.is_boundary and all(v in edge_v for v in e.verts)]
+    if rim: bmesh.ops.holes_fill(bm,edges=rim,sides=0)
+    bm.to_mesh(me.data); bm.free(); me.data.update()
+    print("REMOVED",len(kill))
 # lower arms: hang straight down, slightly outward
 for side,sx in (("Left",1),("Right",-1)):
     pb=arm.pose.bones["mixamorig:%sArm"%side]
@@ -101,10 +147,14 @@ for pn in R15:
     if counts.get(pn,0)>0: continue
     a_,b_=SEG.get(pn,(None,None))
     mid=(joints[a_]+joints[b_])/2 if a_ else joints[{"LeftHand":"LeftWrist","RightHand":"RightWrist","LeftFoot":"LeftAnkle","RightFoot":"RightAnkle","Head":"Neck"}.get(pn,"Root")]
-    cand=sorted((p for p in me.data.polygons if counts[fpart[p.index]]>8),key=lambda p:(p.center-mid).length)[:4]
-    for p in cand:
-        counts[fpart[p.index]]-=1; fpart[p.index]=pn; counts[pn]+=1
-    print("FILL",pn,len(cand))
+    moved=0
+    for p in sorted(me.data.polygons,key=lambda p:(p.center-mid).length):
+        if moved>=4: break
+        donor=fpart[p.index]
+        if donor==pn or counts[donor]<=8: continue  # 回す側の部品を空にしない（受け入れるたびに数え直す・Codex #280 P2）
+        counts[donor]-=1; fpart[p.index]=pn; counts[pn]+=1; moved+=1
+    print("FILL",pn,moved)
+    if moved==0: raise SystemExit("FILL できない部品: "+pn)
 # armature
 JP={"LowerTorso":"Root","UpperTorso":"Waist","Head":"Neck","LeftUpperArm":"LeftShoulder","LeftLowerArm":"LeftElbow","LeftHand":"LeftWrist","RightUpperArm":"RightShoulder","RightLowerArm":"RightElbow","RightHand":"RightWrist","LeftUpperLeg":"LeftHip","LeftLowerLeg":"LeftKnee","LeftFoot":"LeftAnkle","RightUpperLeg":"RightHip","RightLowerLeg":"RightKnee","RightFoot":"RightAnkle"}
 PARENT={"LowerTorso":"HumanoidRootNode","UpperTorso":"LowerTorso","Head":"UpperTorso","LeftUpperArm":"UpperTorso","LeftLowerArm":"LeftUpperArm","LeftHand":"LeftLowerArm","RightUpperArm":"UpperTorso","RightLowerArm":"RightUpperArm","RightHand":"RightLowerArm","LeftUpperLeg":"LowerTorso","LeftLowerLeg":"LeftUpperLeg","LeftFoot":"LeftLowerLeg","RightUpperLeg":"LowerTorso","RightLowerLeg":"RightUpperLeg","RightFoot":"RightLowerLeg"}

@@ -1000,7 +1000,7 @@ Config.TOWN_GODS = {
 		},
 		{
 			id = "susanoo", name = "スサノオ", district = "d_west", level = "hard",
-			model = 100694590984083, -- Model「TownGod_Susanoo_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			model = 93745700438849, -- Model「TownGod_Susanoo_R15_4k_noblade」（4,000 三角形・腰の刀を外した。凍結仕様の「武器」NG・Codex #280 P1）
 			texture = 137179756724021, -- Decal 75216970648780 の中身
 		},
 		-- 2026-12-07 オーナー「すべての神々が出現するようにしてください」: 神々のキックの残りの 7 体（同じ作り方・4,000 三角形）
@@ -1016,7 +1016,7 @@ Config.TOWN_GODS = {
 		},
 		{
 			id = "kali", name = "カーリー", district = "d_hakata", level = "hard",
-			model = 126580372498568, -- Model「TownGod_Kali_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			model = 104680270246268, -- Model「TownGod_Kali_R15_4k_noblade」（4,000 三角形・手の小刀 10 本を外した。凍結仕様の「武器」NG・Codex #280 P1）
 			texture = 71103859046073, -- Decal 106972730594655 の中身
 		},
 		{
