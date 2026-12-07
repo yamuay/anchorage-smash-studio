@@ -225,7 +225,9 @@ Config.LORE = {
 	COOLDOWN = 90, -- 1 人に、この秒に 1 つまで
 	CHECK_SECONDS = 1, -- 街の地区の見回りの間かく
 	DISTRICT_DELAY = 4.5, -- 地区に入ってから出すまでの秒（地区の色のふち・街の案内のあと）
-	PRACTICE_DELAY = 7, -- 1 人の練習で、今月の技の 1 行のあとに出すまでの秒（お題の文を読むあいだを空ける）
+	-- BRUSH-TEXT-001: 1 人の練習の始まりには出さない（字が重なってコーチの体がかくれていた）。true で前と同じ（7 秒後に出す）
+	PRACTICE = false,
+	PRACTICE_DELAY = 7, -- PRACTICE = true のとき、今月の技の 1 行のあとに出すまでの秒
 	RESULT_DELAY = 3, -- 結果の画面が出てから出すまでの秒
 	SECONDS = 7, -- 画面に出している秒
 	TEXT = {
@@ -1601,6 +1603,7 @@ Config.SMASH = {
 		match_start = "試合開始！ リングに上がろう",
 		practice_start = "コーチと練習！ リングに上がろう",
 		challenge = "コーチのお題：%s を当ててみよう", -- P2-WAZA-001（%s は技の名前）。できなくても何も起きない
+		challenge_monthly = "今月の技：%s をコーチに当ててみよう", -- BRUSH-TEXT-001: 練習の最初のお題（今月の技）。帯はこの 1 つだけ
 		challenge_clear = "お題クリア！ ナイス %s！",
 		result_title = "ナイスファイト！",
 		result_rank = "%d 人中 %d 位",
