@@ -1,6 +1,7 @@
 -- TOWN-008: 街を「集める場所」に（磨きこみ案の 5 番）。クライアントだけ・見た目だけ。強さ・当たり・カメラは変えない。
 --   1. 広場の床の絵地図（サーバーの TownMap が作る・タグ "TownMapTile"・属性 District）の地区のますに、
 --      その子が「その地区のかけ声」を聞いたことがあれば、その子の画面だけ明かりをつける（ほかの子の画面は変わらない）。
+--      BRUSH-CUT-001: かけ声（CALLS）を止めているあいだは、全部の地区を点ける。
 --      聞いたことがあるかは、サーバーが送る保存データの写し（ClientState.profile.calls・TOWN-004）だけで決める。順位や数は出さない。
 --      はじめて明かりがついたときだけ、ふわっと明るくなる（1 回だけ・点めつしない）。
 --   2. 地区に入ると、画面のふちがその地区の色になる（入ったときに少しこく、中にいるあいだはうすく残る・出たら消える）。
@@ -64,6 +65,15 @@ end
 
 local function foundIds(profile)
 	local out = {}
+	-- BRUSH-CUT-001: 地区のかけ声を止めているあいだは、地区を全部点ける（新しい子の地図が全部暗いままにならないように。
+	-- Codex BRUSH-DESIGN A1 P1）。保存の印は読むだけで変えない
+	local calls = T.CALLS
+	if not (calls and calls.ENABLED) then
+		for id in pairs(T.DISTRICT_COLORS) do
+			out[id] = true
+		end
+		return out
+	end
 	if typeof(profile) == "table" and typeof(profile.calls) == "table" then
 		for _, entry in ipairs(profile.calls) do
 			if typeof(entry) == "table" and typeof(entry.id) == "string" then
