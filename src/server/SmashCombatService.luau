@@ -175,6 +175,9 @@ local streetStats = {} -- [player] = { gauge, stocks }
 
 -- TOWN-SPAR-001: 街のスパーの組（[子] = コーチ・[コーチ] = 子）。組の 2 人はおたがいにだけ当たる。コーチは街のモンコンと同じあつかい
 local townPair = {}
+-- TOWN-GODS-001（総攻撃）: 1 人の子に、神さまが何体も組になる。[子] = { [神さま] = true }。townPair[神さま] = 子・townPair[子] = 最初の神さま（印）
+local townGroup = {}
+local townWaiting = {} -- [神さま] = true（総攻撃で順番を待っている。技を出していても当たりの確かめで当てない）
 local townGp = {} -- [子] = { [印] = true }（街のスパーの「よかった1つ」の印。P2-GOODPOINT-001 と同じ印の名前）
 -- TOWN-GODS-001: 組の数え方を知らせる先（街のスパーと街の神さまの 2 つ）。どちらも自分の組だけを見て数える
 local townLaunchers = {} -- { function(victim, power) }（組の人が強くふっとばされたか数える。街のモンコンの数え方の代わり）
@@ -465,7 +468,8 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	end
 	-- TOWN-004: 街の戦いで当てた技が「その地区の技」なら、かけ声と光（見た目と記録だけ。強さは変えない）。
 	-- gesture は受け付けのときに許可リストで確かめた id。地区はサーバーが当てた子の位置から決める
-	if gesture and not special and isRealPlayer(attacker) and streetActive(attacker) then
+	-- TOWN-GODS-001（総攻撃）: 神さまとの総攻撃のあいだは数えない（かけ声の記録は保存されるので。総攻撃は何も保存しない・Codex #281 P2）
+	if gesture and not special and isRealPlayer(attacker) and streetActive(attacker) and townGroup[attacker] == nil then
 		DistrictCallService.onMove(attacker, gesture)
 	end
 	immuneUntil[victim] = now + C.HIT_IMMUNE
@@ -490,7 +494,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	if onAnyHit then
 		onAnyHit(attacker, victim, gesture, special ~= nil)
 	end
-	if townPair[attacker] == victim then
+	if townPair[attacker] == victim or (townGroup[attacker] ~= nil and townGroup[attacker][victim] == true) then
 		for _, fn in ipairs(townHitters) do
 			fn(attacker, victim, gesture) -- TOWN-SPAR-001: コーチのガード（同じ技 2 回）
 		end
@@ -591,6 +595,33 @@ end
 
 -- 当たる相手の一覧。街のモンコンの人は街のモンコンの人どうしだけ（ジムの試合の人とは混ざらない）
 local function opponentsOf(attacker)
+	-- TOWN-GODS-001（総攻撃）: 神さまの組の子は、組の神さまだけ（近い順）。ほかの子・組でない神さまには当たらない
+	local group = townGroup[attacker]
+	if group then
+		local list = {}
+		for god in pairs(group) do
+			if townPair[god] == attacker then
+				table.insert(list, god)
+			end
+		end
+		local ahrp = rootOf(attacker)
+		local function distOf(god)
+			local g = rootOf(god)
+			return (ahrp and g) and (g.Position - ahrp.Position).Magnitude or math.huge
+		end
+		table.sort(list, function(x, y)
+			local dx, dy = distOf(x), distOf(y)
+			if dx ~= dy then
+				return dx < dy
+			end
+			return x.Name < y.Name
+		end)
+		return list
+	end
+	-- TOWN-GODS-001（総攻撃）: 順番待ちの神さまは、だれにも当てない（合図・技を出したあとに順番待ちへ回ったときも・Codex #281 P2）
+	if townWaiting[attacker] then
+		return {}
+	end
 	-- TOWN-SPAR-001: スパーの組の人は、相手 1 人だけ。ほかの街のモンコンの子は、組の 2 人に当てられない
 	local partner = townPair[attacker]
 	if partner then
@@ -933,10 +964,77 @@ function SmashCombatService.clearTownPair(kid)
 	if coach ~= nil and townPair[coach] == kid then
 		townPair[coach] = nil
 	end
+	local group = townGroup[kid]
+	townGroup[kid] = nil
+	if group then
+		for god in pairs(group) do
+			townWaiting[god] = nil
+			if townPair[god] == kid then
+				townPair[god] = nil
+			end
+		end
+	end
 	if isRealPlayer(kid) then
 		lastHitBy[kid] = nil
 		endGuard(kid)
 	end
+end
+
+-- TOWN-GODS-001（総攻撃）: 神さまの組に 1 体足す。はじめの 1 体で組を作る（子がほかの組に入っていたら何もしない）
+function SmashCombatService.addTownGroup(kid, god)
+	if not isRealPlayer(kid) or isRealPlayer(god) then
+		return false
+	end
+	local group = townGroup[kid]
+	if not group then
+		if townPair[kid] ~= nil then
+			return false -- 街のスパーなど、ほかの組の最中
+		end
+		group = {}
+		townGroup[kid] = group
+		townPair[kid] = god
+		townGp[kid] = {}
+		lastHitBy[kid] = nil
+		clearCombo(kid)
+	end
+	if townPair[god] ~= nil and townPair[god] ~= kid then
+		return false -- ほかの子の組の神さま
+	end
+	group[god] = true
+	townPair[god] = kid
+	streetStats[god] = { gauge = 0, stocks = C.STOCKS }
+	lastHitBy[god] = nil
+	return true
+end
+
+-- 組から 1 体だけ外す（その神さまは「まいった」で休む）。子の印は、組が残っていれば残りの 1 体へ移す
+function SmashCombatService.removeTownGroup(kid, god)
+	local group = townGroup[kid]
+	if not group or not group[god] then
+		return
+	end
+	group[god] = nil
+	townWaiting[god] = nil
+	if townPair[god] == kid then
+		townPair[god] = nil
+	end
+	if townPair[kid] == god then
+		local other = next(group)
+		townPair[kid] = other or god -- 最後の 1 体なら印は残す（組の終わりは clearTownPair）
+	end
+end
+
+-- 総攻撃の順番待ち（true のあいだ、その神さまの技は当たらない）。組の神さまだけ
+function SmashCombatService.setTownWaiting(god, on)
+	if isRealPlayer(god) or townPair[god] == nil then
+		townWaiting[god] = nil
+		return
+	end
+	townWaiting[god] = if on then true else nil
+end
+
+function SmashCombatService.inTownGroup(kid)
+	return townGroup[kid] ~= nil
 end
 
 -- TOWN-SPAR-001: このスパーで数えた「よかった1つ」の印の写し
