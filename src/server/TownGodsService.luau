@@ -5,7 +5,7 @@
 -- ・組は SmashCombatService.addTownGroup（子と組の神さまだけが当たる・ほかの子の技は当たらない）。打つのは子に近い ACTIVE 体だけ、ほかは輪で待つ。
 -- ・打つのはジム・街のスパーと同じ SparCoach（合図の黄色いふちと「！」・すき・ガード）。1 発の強さは §8-SMASH のまま。
 -- ・神さまは GOD_OUTS 回 強くふっとばされたら「まいった！」でぬける。全員ぬけたら子の勝ち。子が KID_OUTS 回ふっとばされたら神さまたちの勝ち。
---   DURATION 秒で「時間切れ」（勝った数を知らせる）。負けてもモンコンは外れない。保存するのは、全員に勝ったときのアンカレPだけ（AnchorPService・ANCHOR-P-GODS-001）。
+--   DURATION 秒で「時間切れ」（勝った数を知らせる）。負けてもモンコンは外れない。保存するのはアンカレPだけ（倒すたびと、全員に勝ったボーナス・AnchorPService・ANCHOR-P-GODS-001）。
 -- ・おしまい: 勝ち負け・時間切れ・子がモンコンを外した・街を出た・たおれた・はなれた・屋根の上・水やラリーのコートへ入った。
 --   神さまはおじぎ（ワイ）をして REST 秒休み、また歩きだす（ほかの地区から来た神さまは、白いけむりで自分の地区へ帰る）。
 -- クライアントから来る新しい通信はない（技は今までの CombatAttack だけ）。だれと勝負するか・勝ち負けはサーバーが決める。
@@ -28,9 +28,10 @@ local SparCoach = require(script.Parent.SparCoach)
 local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local Town13Play = require(script.Parent.Town13Play)
-local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-001（全員に勝ったらアンカレP）
+local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-001（倒すたびと、全員に勝ったボーナスのアンカレP）
 
 local G = Config.TOWN_GODS
+local G_AP_TEXT = Config.ANCHOR_P and Config.ANCHOR_P.TEXT or {} -- ANCHOR-P-GODS-001
 local SP = Config.SPAR
 local C = Config.SMASH.COMBAT
 local ST = Config.FUKUOKA_TOWN.STREET
@@ -455,9 +456,10 @@ local function sendHome(god)
 	god.target = nil
 end
 
--- 総攻撃（1 体をたたくと、ほかの神さまも集まってくる）。1 人の子に 1 つ。保存するのは全員に勝ったときのアンカレPだけ
+-- 総攻撃（1 体をたたくと、ほかの神さまも集まってくる）。1 人の子に 1 つ。保存するのはアンカレPだけ（倒すたびと全員のボーナス）
 -- raid = { kid, members = { god }, queue = { god }, beaten, kidOuts, endsAt, nextArrive, farFor, stuckFor, awayFor, paused, kidFlewAt }
 local raids = {} -- [kid] = raid
+local raidSeq = 0 -- 総攻撃の番号（このサーバーの中で 1 回ずつ・アンカレP の id に使う・ANCHOR-P-GODS-001）
 local raidWait = {} -- [kid] = この時刻まで、新しい総攻撃を始めない（終わってすぐ、また全員が来ないように）
 
 -- 名前札を出す・かくす（総攻撃で順番を待つ神さまはかくす＝スマホの画面で名前札が重ならない）
@@ -552,12 +554,21 @@ local function endRaid(raid, outcome)
 	if outcome == "win" then
 		-- 来られなかった神さまがいたら「全員に勝った」とは言わない（Codex #281 P2）
 		notice(kid, if raid.missed > 0 then string.format(T.win_some, raid.beaten) else T.win)
-		-- ANCHOR-P-GODS-001: 勝った神さま 1 体ごとにアンカレP（サーバーが数えた raid.beaten だけ・保存は PlayerData）
+		-- ANCHOR-P-GODS-001: 全員に勝ったボーナス（来られなかった神さまがいない回だけ・AnchorPService が決める）。最後の 1 体の分（pendingP）と合わせて 1 回知らせる
+		local bonus = 0
 		if kid.Parent == Players then
-			local ok, err = pcall(AnchorPService.godsBeaten, kid, raid.beaten)
-			if not ok then
-				warn("[TownGodsService] アンカレPに失敗: " .. tostring(err))
+			local ok, got = pcall(AnchorPService.godsAllClear, kid, raid.seq, raid.beaten, raid.missed)
+			if ok then
+				bonus = got
+			else
+				warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
 			end
+		end
+		local pend = raid.pendingP or 0
+		if bonus > 0 then
+			task.delay(3, notice, kid, string.format(G_AP_TEXT.gods, bonus + pend))
+		elseif pend > 0 then
+			task.delay(3, notice, kid, string.format(G_AP_TEXT.gods_end, pend))
 		end
 	elseif outcome == "off" then
 		-- モンコンを外した: お知らせは「モンコンを外したよ」の 1 つだけ（上書きで消えないように・Codex #281 P3）
@@ -684,10 +695,21 @@ local function onLaunch(victim, power)
 		if god.godOuts >= G.GOD_OUTS then
 			SmashCombatService.removeTownGroup(raid.kid, god.fighter)
 			raid.beaten += 1
+			-- ANCHOR-P-GODS-001: 倒すたびにアンカレP（その場で入る。負け・時間切れになっても、倒した分はそのまま）
+			local gained = 0
+			local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.def.id)
+			if okP then
+				gained = got
+			else
+				warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
+			end
 			restGod(god, G.TEXT.out_say)
 			local left = remaining(raid)
 			if left <= 0 then
+				raid.pendingP += gained -- 最後の 1 体の分は、「全員に勝った！」のあとのお知らせでいっしょに言う
 				endRaid(raid, "win")
+			elseif gained > 0 then
+				notice(raid.kid, string.format(G.TEXT.out_p, god.def.name, left, gained))
 			else
 				notice(raid.kid, string.format(G.TEXT.out, god.def.name, left))
 			end
@@ -912,12 +934,15 @@ local function onStruck(attacker, fighter, _gesture)
 	end
 	local first = byFighter[fighter]
 	local hrp = rootOf(attacker)
+	raidSeq += 1
 	local raid = {
+		seq = raidSeq, -- ANCHOR-P-GODS-001: アンカレP の id
 		kid = attacker,
 		members = {},
 		queue = {},
 		beaten = 0,
 		kidOuts = 0,
+		pendingP = 0, -- ANCHOR-P-GODS-001: 入ったけれど、まだ知らせていない P（最後の 1 体の分）
 		endsAt = os.clock() + G.DURATION,
 		nextArrive = os.clock() + G.ARRIVE_GAP,
 		farFor = 0,
