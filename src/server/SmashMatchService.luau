@@ -873,11 +873,14 @@ function SmashMatchService._issueChallenge(token, player, monthlyFirst)
 	challenge = { player = player, gesture = gesture, done = false, monthly = isMonthly, token = token }
 	local name = CombatMotionConfig.NAMES[gesture] or gesture
 	if isMonthly then
-		local line = string.format(Config.MONTHLY_MOVE.coach_line, name)
-		pcall(coachSay, line, 5)
-		notice(player, line)
-		-- P2-LORE-001: 少しあとに、コーチのひとこと（ムエタイの本当の話）を 1 つ。コーチの頭の上にも出す
-		if Config.LORE and Config.LORE.ENABLED == true then
+		-- BRUSH-TEXT-001（Ryota「…このゲームを批評してブラッシュアップしてください」の批評・問題 1）: 練習の始まりの字を 1 つにした。
+		-- 前は「今月の技は ◯◯！」の帯・2.5 秒後のお題の帯・7 秒後のコーチのひとこと（大きな板と頭の上の「コーチの一言」）が重なり、
+		-- スマホではコーチの体が字にかくれていた。今は、コーチの頭の上の 1 行（今月の技）と、画面の帯 1 つ（今月の技のお題）だけ。
+		-- お題の判定・クリアのあとの次のお題・45 秒後の思い出させは今のまま（Codex BRUSH-DESIGN A1 P1）。
+		-- コーチのひとこと（LORE）は練習の始まりには出さない（Config.LORE.PRACTICE）。街の地区・結果の画面の決まりは今のまま
+		pcall(coachSay, string.format(Config.MONTHLY_MOVE.coach_line, name), 5)
+		notice(player, string.format(T.challenge_monthly or T.challenge, name))
+		if Config.LORE and Config.LORE.ENABLED == true and Config.LORE.PRACTICE == true then
 			task.delay(Config.LORE.PRACTICE_DELAY, function()
 				if token == runToken and phase == "running" and practiceMode and player.Parent then
 					local card = LoreService.pick(player, "gym", true)
@@ -888,11 +891,6 @@ function SmashMatchService._issueChallenge(token, player, monthlyFirst)
 				end
 			end)
 		end
-		task.delay(2.5, function() -- コーチの 1 行を読むあいだを空けてから、お題の文を出す
-			if token == runToken and phase == "running" and challenge and challenge.player == player and not challenge.done then
-				notice(player, string.format(T.challenge, name))
-			end
-		end)
 	else
 		notice(player, string.format(T.challenge, name))
 	end

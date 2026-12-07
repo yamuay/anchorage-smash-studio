@@ -982,6 +982,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-SPAR-001", "COACH-LOOK-001", "SPAR-LEVEL-002"],
       "notes": "オーナー 2026-12-07 の依頼（神々のキックの神さまを 1/13 の街にうろつかせ、攻撃したら追いかけて戦う）。docs/proposals/town_gods_001/README.md。TownGodsService（新）・CoachLook.createLook・CoachDummy の opts・SmashCombatService（歩く神さまを当たる相手に・組の知らせ先を 2 つに）・SparCoach の guardText・FukuokaTown.toWorld・Config.TOWN_GODS。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない。2〜4 人・スマホ実機は人間の確認待ち"
+    },
+    {
+      "id": "BRUSH-TEXT-001",
+      "title": "1 人の練習の始まりの字を 1 つにする（今月の技のお題の帯だけ・コーチのひとことは出さない）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-MONTHLY-001", "P2-WAZA-001", "P2-LORE-001"],
+      "notes": "オーナー 2026-12-07「任天堂とスクウェア・エニックスのゲームプロデューサーとして、このゲームを批評してブラッシュアップしてください」の批評（問題 1）。SmashMatchService._issueChallenge の帯を 1 つに・Config.LORE.PRACTICE=false。お題の判定・街の地区のひとこと・結果の画面は変えない。Studio 1 人 Play・スマホ表示は PC で"
     }
   ]
 }
