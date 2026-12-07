@@ -3,7 +3,7 @@
 -- ボタンは「次の値へ」という意図（"move" / "gauge"）だけをサーバーへ送る。値はサーバーの表で決まる。
 -- P2-TRIAL-001: チャレンジ。えらんでいる目標と、できた印（✓）はサーバーの知らせで来る。
 -- BRUSH-COACH-001: 押すたびに中身が回るボタンをやめ、「スパー（3 つの強さ・押すとすぐ始まる）」「チャレンジ（4 つ・もう一度おすとやめる）」を
--- 全部ならべる（"sparGo" / "trialSet" と表の id を送る）。コーチの動き・ゲージ・とどく円は「こまかい設定」の中。1 人の練習が始まったら、スマホでも開いて出す。
+-- 全部ならべる（"sparGo" / "trialSet" と表の id を送る）。コーチの動き・ゲージ・とどく円は「こまかい設定」の中。スマホの開くボタンは金色。
 -- 「とどく円」はクライアントだけ（自分の足もとに、技の区分ごとの当たる範囲の細い輪）。保存しない。点数・順位は出さない。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,7 +28,6 @@ local TrainUI = {}
 local player = Players.LocalPlayer
 local openButton = nil -- P2-MOBILE-001: スマホだけ。板を開く・閉じるボタン
 local opened = false
-local wasShown = false -- BRUSH-COACH-001: 板が出はじめた瞬間に、スマホでも開いた形で出すため
 local relayout = nil
 local panel, moveButton, gaugeButton, ringButton = nil, nil, nil, nil
 local moreButton = nil -- BRUSH-COACH-001: 「こまかい設定」（コーチの動き・ゲージ・とどく円を出す・しまう）
@@ -86,15 +85,12 @@ local function refresh()
 	end
 	local show = TR.ENABLED and state.on and ClientState.mode == "lobby" and player:GetAttribute("FightReady") == true
 	local phone = UI.phone()
+	-- P2-MOBILE-001: スマホでは板が戦う 2 人をかくすので、ふだんは閉じておき、左上の金色のボタンで開く。
+	-- BRUSH-COACH-001: 勝手に開くのはやめた（Codex BRUSH-DESIGN A1 P1: コーチの出直しのたびに開き直す・上の帯と重なる。
+	-- Grok: 着けると開くのは見えない決まり）。代わりに開くボタンを金色にして目立たせる。えらんだらスマホでは閉じる
 	if not show then
 		opened = false
-	elseif not wasShown and not state.sparRunning then
-		-- BRUSH-COACH-001: 1 人の練習が始まったら、スマホでも板を開いて出す（スパー・チャレンジがあることが見えるように）。
-		-- スパーを始めた・チャレンジをえらんだら、スマホでは閉じる（戦う 2 人が見えるように）。
-		-- スパーを始めると練習が出直し（板が一度消えてまた出る）になるが、そのときはスパー中なので開かない
-		opened = true
 	end
-	wasShown = show
 	openButton.Visible = show and phone
 	openButton.Text = opened and Config.MOBILE.TEXT.train_close or Config.MOBILE.TEXT.train_open
 	panel.Visible = show and (not phone or opened)
@@ -185,11 +181,10 @@ function TrainUI.init()
 	panel = UI.frame(UI.gui, UDim2.fromOffset(250, 300), UDim2.new(1, -10, 0.42, 0), UI.colors.panel, { anchor = Vector2.new(1, 0.5), radius = 14, transparency = 0.1 })
 	panel.Name = "TrainPanel"
 	panel.Visible = false
-	openButton = UI.button(UI.gui, "", UDim2.fromOffset(92, 36), UDim2.new(0, 10, 0, 106), UI.colors.ink, function()
+	openButton = UI.button(UI.gui, "", UDim2.fromOffset(92, 36), UDim2.new(0, 10, 0, 106), UI.colors.gold, function()
 		opened = not opened
 		refresh()
-	end, { maxSize = 18 }) -- 「やめる」のすぐ下
-	openButton.BackgroundTransparency = 0.2
+	end, { maxSize = 18, color = UI.colors.ink }) -- 「やめる」のすぐ下。BRUSH-COACH-001: 金色（スパーとチャレンジの入り口だと分かるように）
 	openButton.Name = "TrainOpenButton"
 	openButton.Visible = false
 	local title = UI.label(panel, TR.TEXT.coach_title, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 4), { maxSize = 18 })
