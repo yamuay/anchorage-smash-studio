@@ -967,7 +967,7 @@ Config.SPAR = {
 }
 
 -- TOWN-GODS-001（2026-12-07・オーナーの依頼「神々のキックの神さまを街にうろつかせて、攻撃したら追いかけて戦ってくる」）:
--- オーナーの別のゲーム「アンカレッジの神々のキック」の神さまが、1/13 の街の 3 つの地区を歩く。街のモンコンの子が技を当てると
+-- オーナーの別のゲーム「アンカレッジの神々のキック」の神さまが、1/13 の街の 4 つの地区を歩く（2026-12-07 に 10 体へ）。街のモンコンの子が技を当てると
 -- 「勝負だ！」とその子だけを相手に戦い（街のスパーと同じ SparCoach の頭・合図の「！」あり）、OUTS 回ふっとばした方の勝ち。
 -- 1 発のダメージ・ふっとび・届く距離・発生・間かく（§8-SMASH）は変えない。負けてもモンコンは外れない・何も保存しない。
 -- 勝負が終わると、神さまはおじぎ（手を合わせる）をして、また歩きだす。ほかの子の技は、勝負中の 2 人に当たらない。
@@ -990,18 +990,54 @@ Config.TOWN_GODS = {
 		-- id は内部の名前だけ（保存しない）。district は Town13Play.DISTRICT_RECTS の id。level は SPAR.LEVEL の id
 		{
 			id = "krishna", name = "クリシュナ", district = "d_tenjin", level = "easy",
-			model = 106572848979829, -- Model「TownGod_Krishna_R15_skin」（15 部品・骨つき・6,000 三角形・高さ 5.0）
+			model = 136597308082538, -- Model「TownGod_Krishna_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
 			texture = 131253332862953, -- 色の画像（Decal 132279288354304 の中身）
 		},
 		{
 			id = "garuda", name = "ガルーダ", district = "d_hakata", level = "normal",
-			model = 96787864619491, -- Model「TownGod_Garuda_R15_skin」（高さ 5.6）
+			model = 127172935902626, -- Model「TownGod_Garuda_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
 			texture = 124182282564152, -- Decal 74585111599759 の中身
 		},
 		{
 			id = "susanoo", name = "スサノオ", district = "d_west", level = "hard",
-			model = 134603995720851, -- Model「TownGod_Susanoo_R15_skin」（高さ 5.8）
+			model = 93745700438849, -- Model「TownGod_Susanoo_R15_4k_noblade」（4,000 三角形・腰の刀を外した。凍結仕様の「武器」NG・Codex #280 P1）
 			texture = 137179756724021, -- Decal 75216970648780 の中身
+		},
+		-- 2026-12-07 オーナー「すべての神々が出現するようにしてください」: 神々のキックの残りの 7 体（同じ作り方・4,000 三角形）
+		{
+			id = "lakshmi", name = "ラクシュミー", district = "d_tenjin", level = "easy",
+			model = 73629679844722, -- Model「TownGod_Lakshmi_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			texture = 110896846204046, -- Decal 73256168231227 の中身
+		},
+		{
+			id = "ganesha", name = "ガネーシャ", district = "d_tenjin", level = "easy",
+			model = 133515335752816, -- Model「TownGod_Ganesha_R15_4k」（ジムのコーチ〔1.2 万三角形〕と同じ元の FBX から、4,000 三角形で作り直した）
+			texture = 104893387984112, -- コーチと同じ色の画像（Config.COACH_LOOK.TEXTURE・同じ元の FBX なので同じ並び）
+		},
+		{
+			id = "kali", name = "カーリー", district = "d_hakata", level = "hard",
+			model = 104680270246268, -- Model「TownGod_Kali_R15_4k_noblade」（4,000 三角形・手の小刀 10 本を外した。凍結仕様の「武器」NG・Codex #280 P1）
+			texture = 71103859046073, -- Decal 106972730594655 の中身
+		},
+		{
+			id = "amaterasu", name = "アマテラス", district = "d_west", level = "normal",
+			model = 125746265904533, -- Model「TownGod_Amaterasu_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			texture = 101580346025965, -- Decal 110039839843540 の中身
+		},
+		{
+			id = "shiva", name = "シヴァ", district = "d_dazaifu", level = "hard",
+			model = 134938693036140, -- Model「TownGod_Shiva_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			texture = 137773042833874, -- Decal 102730153009941 の中身
+		},
+		{
+			id = "vishnu", name = "ヴィシュヌ", district = "d_dazaifu", level = "normal",
+			model = 120801361105366, -- Model「TownGod_Vishnu_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			texture = 125738135336792, -- Decal 101710860313456 の中身
+		},
+		{
+			id = "brahma", name = "ブラフマー", district = "d_dazaifu", level = "normal",
+			model = 74943659612540, -- Model「TownGod_Brahma_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
+			texture = 136815386450231, -- Decal 139594341035241 の中身
 		},
 	},
 	TEXT = {

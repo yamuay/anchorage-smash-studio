@@ -611,10 +611,27 @@ local function opponentsOf(attacker)
 		end
 		-- TOWN-GODS-001: 組になっていない神さまにも当たる（たたくのは本物の子だけ。神さまどうしは当てない）
 		if isRealPlayer(attacker) and wandererCanHit then
+			-- 1 発で勝負が始まるのは 1 体だけなので、近い神さまから順に（同じ地区に 2〜3 体いるとき、向いている神さまと勝負する・Codex #280 P2）
+			local gods = {}
 			for god in pairs(wanderers) do
 				if townPair[god] == nil and wandererCanHit(attacker, god) then
-					table.insert(list, god)
+					table.insert(gods, god)
 				end
+			end
+			local ahrp = rootOf(attacker)
+			local function distOf(god)
+				local g = rootOf(god)
+				return (ahrp and g) and (g.Position - ahrp.Position).Magnitude or math.huge
+			end
+			table.sort(gods, function(x, y)
+				local dx, dy = distOf(x), distOf(y)
+				if dx ~= dy then
+					return dx < dy
+				end
+				return x.Name < y.Name
+			end)
+			for _, god in ipairs(gods) do
+				table.insert(list, god)
 			end
 		end
 		return list
