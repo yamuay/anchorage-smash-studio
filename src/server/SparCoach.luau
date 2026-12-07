@@ -123,11 +123,20 @@ end
 --   ready = number?（はじめに打たない秒。省略は SP.READY）,
 --   guardText = string?（同じ技 2 回でガードしたときのお知らせ。省略は SP.TEXT.guard_up。TOWN-GODS-001 の神さまは自分の名前で言う）,
 --   waitDist = function() -> number?（TOWN-GODS-001 の総攻撃: 数を返すあいだは、子からその距離に立って待ち、打たない＝順番待ち。省略は待たない）,
+--   pace = number?（TOWN-GODS-002: すき（recover）と攻める間かく（gap）にかける倍率。1 より小さいほど速く打ってくる。合図（tell）・技の COOLDOWN・
+--          1 発の強さは変えない。省略は 1＝ジムと街のスパーは今までどおり）,
 -- }
 -- 戻り値: { noteHit = function(gesture), hold = function(seconds) }
 --   noteHit: 相手がコーチに技を当てたときに呼ぶ（同じ技 2 回でガード）。hold: この秒は打たない（街で出直したあと・TOWN-SPAR-001）
 function SparCoach.start(o)
 	local L = SP.LEVEL[o.level]
+	local pace = tonumber(o.pace)
+	if L and pace and pace > 0 and pace ~= 1 then
+		-- 表（Config.SPAR.LEVEL）はジムのスパーと分け合っているので、写しの数だけ変える
+		L = table.clone(L)
+		L.recover = L.recover * pace
+		L.gap = L.gap * pace
+	end
 	local self = {}
 	if not L then
 		self.noteHit = function() end

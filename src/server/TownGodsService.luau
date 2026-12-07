@@ -629,6 +629,7 @@ local function joinRaid(raid, god, spot, first)
 	god.brain = SparCoach.start({
 		coach = god.fighter,
 		level = god.def.level,
+		pace = G.ATTACK_PACE,
 		ready = G.HELLO,
 		target = function()
 			return raid.kid
