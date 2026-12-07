@@ -99,11 +99,12 @@ local function refresh()
 	end
 end
 
--- 画面の上で重なる札をずらす。近い台の札から順に、もとの位置 → 1 枚分上 → 1 枚分右 → 左 → 右上 → 左上 → 2 枚分右・左 → 2 枚分上 … の順に（SLOTS）、
--- 置いた札と重ならず、画面の上のはし（TOP_SAFE）より下に入る所へ置く（全部だめなら もとの位置）。
+-- 画面の上で重なる札をずらす。近い台の札から順に、もとの位置 → 1 枚分上 → 1 枚分右 → 左 → 右上 → 左上 → 2 枚分右・左 → 2 枚分上 … → 1 枚分下 の順に（SLOTS）、
+-- 置いた札と重ならず、画面の上のはし（TOP_SAFE）より下で、画面の中（左右と下のはしから出ない）に入る所へ置く（全部だめなら もとの位置）。
+-- 画面のはしの近くで、ずらした札が画面の外に出て見えなくなるのをふせぐ（Codex #294 P2）
 -- ずらしは SizeOffset（札の大きさを 1 とした画面の上のずれ・右と上が +）で出す
 local TOP_SAFE = 40 -- 上の帯にかからないように（ピクセル）
-local SLOTS = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 1, 1 }, { -1, 1 }, { 2, 0 }, { -2, 0 }, { 0, 2 }, { 1, 2 }, { -1, 2 }, { 2, 1 }, { -2, 1 } }
+local SLOTS = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 1, 1 }, { -1, 1 }, { 2, 0 }, { -2, 0 }, { 0, 2 }, { 1, 2 }, { -1, 2 }, { 2, 1 }, { -2, 1 }, { 0, -1 }, { 1, -1 }, { -1, -1 } }
 local function layout()
 	local cam = Workspace.CurrentCamera
 	if not cam then
@@ -126,11 +127,13 @@ local function layout()
 	end)
 	local placed = {} -- { x, y }（ずらしたあとの札の まん中）
 	local dx, dy = W + GAP, H + GAP
+	local view = cam.ViewportSize
 	for _, s in ipairs(shown) do
 		local pick = SLOTS[1]
 		for _, slot in ipairs(SLOTS) do
 			local x, y = s.x + slot[1] * dx, s.y - slot[2] * dy
-			local free = y - H / 2 >= TOP_SAFE or slot == SLOTS[1]
+			local free = slot == SLOTS[1]
+				or (y - H / 2 >= TOP_SAFE and y + H / 2 <= view.Y and x - W / 2 >= 0 and x + W / 2 <= view.X)
 			if free then
 				for _, p in ipairs(placed) do
 					if math.abs(p.x - x) < dx and math.abs(p.y - y) < dy then
