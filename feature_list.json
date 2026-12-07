@@ -982,6 +982,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-SPAR-001", "COACH-LOOK-001", "SPAR-LEVEL-002"],
       "notes": "オーナー 2026-12-07 の依頼（神々のキックの神さまを 1/13 の街にうろつかせ、攻撃したら追いかけて戦う）。docs/proposals/town_gods_001/README.md。TownGodsService（新）・CoachLook.createLook・CoachDummy の opts・SmashCombatService（歩く神さまを当たる相手に・組の知らせ先を 2 つに）・SparCoach の guardText・FukuokaTown.toWorld・Config.TOWN_GODS。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない。2〜4 人・スマホ実機は人間の確認待ち"
+    },
+    {
+      "id": "BRUSH-CUT-001",
+      "title": "地区のかけ声を止める（絵地図の地区は全部点ける）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-004", "TOWN-008"],
+      "notes": "オーナー 2026-12-07「…このゲームを批評してブラッシュアップしてください。不要な機能は削除して構いません」の批評（問題 6）。Config.FUKUOKA_TOWN.CALLS.ENABLED=false・DistrictMap は止めているあいだ全部点ける。コード・保存の印・地区の表は残す。古い街のデータの削除は Codex P0 のため別の作業。Studio は PC で"
     }
   ]
 }
