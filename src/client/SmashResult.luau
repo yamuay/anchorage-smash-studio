@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
+local LoreBook = require(Shared.LoreBook) -- BRUSH-LORE-001
 
 local UI = require(script.Parent.UI)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
@@ -25,6 +26,8 @@ local T = S.TEXT
 --   中身は BASE_W × BASE_H で作り、UIScale で画面に合わせる（上の吹き出しのぶんも高さに入れる）。
 local BASE_W, BASE_H = 260, 220
 local BUBBLE_H = 56 -- 吹き出し 48 ＋ すきま 8
+local LORE_BUBBLE = 84 -- BRUSH-LORE-001: ムエタイの話を出すときの吹き出しの高さ（2〜4 行）
+local bubbleH = 48 -- いまの吹き出しの高さ
 local TOP_Y = 108
 
 local SmashResult = {}
@@ -60,8 +63,9 @@ end
 -- 左がわに置く（倍率を返す）
 local function place()
 	local bubble = goodFrame ~= nil and goodFrame.Visible
-	local k = UI.leftColumnScale(BASE_W, BASE_H + (bubble and BUBBLE_H or 0), TOP_Y, 0.42, 1.6)
-	panel.Position = UDim2.new(0, 10, 0, TOP_Y + (bubble and math.floor(BUBBLE_H * k) or 0))
+	local extra = bubble and (BUBBLE_H - 48 + bubbleH) or 0
+	local k = UI.leftColumnScale(BASE_W, BASE_H + extra, TOP_Y, 0.42, 1.6)
+	panel.Position = UDim2.new(0, 10, 0, TOP_Y + math.floor(extra * k))
 	UI.scaleText(panel, k)
 	return k
 end
@@ -104,7 +108,14 @@ local function show(data)
 	end
 	-- P2-GOODPOINT-001: コーチの「よかった1つ」（サーバーが選んだ id だけ・文は表から。知らない id は出さない）
 	local good = typeof(data.goodPoint) == "string" and GoodPointBook.BY_ID[data.goodPoint] or nil
+	-- BRUSH-LORE-001: 決まった文の回は、サーバーがえらんだムエタイの話（LoreBook の id）を同じ吹き出しに出す（知らない id は使わない）
+	local lore = good and good.key == nil and LoreBook.get(data.lore) or nil
+	if lore then
+		good = lore
+	end
+	bubbleH = lore and LORE_BUBBLE or 48
 	if goodFrame then
+		goodFrame.Size = UDim2.new(1, 0, 0, bubbleH)
 		if good then
 			local en = Intl.on() and good.en or nil
 			goodLabel.Text = en and (good.text .. "\n" .. en) or good.text
