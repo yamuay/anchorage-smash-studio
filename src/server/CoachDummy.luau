@@ -67,8 +67,8 @@ local function blockyRig()
 	return model
 end
 
-local function makeModel()
-	local look = CoachLook.create()
+local function makeModel(godLook)
+	local look = if godLook then CoachLook.createLook(godLook) else CoachLook.create()
 	if look then
 		return look
 	end
@@ -83,8 +83,10 @@ local function makeModel()
 end
 
 -- position: 立たせる場所（足もとの少し上）。parent: Workspace など。戻り値: 代役の表（fighter）・モデル
-function CoachDummy.create(position, parent)
-	local model = makeModel()
+-- opts（TOWN-GODS-001・なくてよい）: { look = 神さまの見た目（CoachLook.createLook の表）, tag = 名前札の言葉 }
+function CoachDummy.create(position, parent, opts)
+	opts = opts or {}
+	local model = makeModel(opts.look)
 	model.Name = "CoachDummy"
 	local root = model:FindFirstChild("HumanoidRootPart")
 	model:PivotTo(CFrame.new(position))
@@ -115,7 +117,7 @@ function CoachDummy.create(position, parent)
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 		label.BackgroundTransparency = 0.05
-		label.Text = "コーチ"
+		label.Text = opts.tag or "コーチ"
 		label.TextColor3 = Color3.fromRGB(30, 40, 70)
 		label.Font = Enum.Font.SourceSansBold
 		label.TextScaled = true

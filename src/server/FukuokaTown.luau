@@ -42,6 +42,7 @@ local WATER_HOLES = if NEW then { Town13Layout.WATER.river, Town13Layout.WATER.o
 local LAND_TOP, LAND_BOTTOM = 0, -3
 -- TOWN-004: 地区の区切り（TownDistricts）が、街の広さと川の位置を同じ数字から作る（ずれないように）
 FukuokaTown.LAND = LAND
+FukuokaTown.LAND_TOP = LAND_TOP -- TOWN-GODS-001: 地面の高さ（世界の Y）
 FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
 FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
 local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
@@ -405,6 +406,14 @@ function FukuokaTown.inWater(rootPosition: Vector3): boolean
 		end
 	end
 	return false
+end
+
+-- TOWN-GODS-001: 街の座標（x, z）→ 世界の位置（Y は地面の高さ LAND_TOP）。街を作る前は nil
+function FukuokaTown.toWorld(x: number, z: number): Vector3?
+	if not builtOrigin then
+		return nil
+	end
+	return Vector3.new(builtOrigin.x + x, LAND_TOP, builtOrigin.z - z)
 end
 
 function FukuokaTown.toTown(position: Vector3): (number?, number?)

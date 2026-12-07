@@ -458,6 +458,9 @@ local function call(player, level)
 	if spars[player] or not StreetFightService.isActive(player) or not inTown(player) or away(player) then
 		return
 	end
+	if SmashCombatService.townPartner(player) ~= nil then
+		return -- TOWN-GODS-001: 街の神さまと勝負しているあいだは、コーチをよばない（相手は 1 人だけ）
+	end
 	if (recallAt[player] or 0) > os.clock() then
 		notice(player, TS.TEXT.wait)
 		return
@@ -477,7 +480,7 @@ local function call(player, level)
 	local spot = spotNear(player, TS.LAND_DIST) or Vector3.zero
 	local fighter, model = CoachDummy.create(spot + Vector3.new(0, TS.DROP_HEIGHT, 0), Workspace) -- 読みこむあいだ待つことがある
 	-- 読みこんだあとに、もう一度たしかめる
-	if spars[player] ~= s or s.token ~= token or not StreetFightService.isActive(player) or not inTown(player) then
+	if spars[player] ~= s or s.token ~= token or not StreetFightService.isActive(player) or not inTown(player) or SmashCombatService.townPartner(player) ~= nil then
 		model:Destroy()
 		if spars[player] == s then
 			spars[player] = nil
