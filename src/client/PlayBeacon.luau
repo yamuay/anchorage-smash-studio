@@ -3,7 +3,10 @@
 -- Workspace の属性（Config.PLAY_BEACON.LIST の attr）を読むだけ。属性がない（台を作っていない・止めている）ときは出さない。
 -- 出すのは「街にいて、モンコンを着けていない（FightReady・街のモンコンの StreetReady のどちらでもない）」とき、台から NEAR〜FAR studs のあいだだけ。
 -- 色だけに頼らないよう、字（遊びの名前）と下向きの矢印を出す。日本語でない人には短い英語も（Intl）。
+-- BRUSH-MARKER-001 直し: 見る向きによっては札どうしが画面の上で重なる（扉を出たところのしっぽ取りとタオルとどけ・
+-- 浜のラリーと写真の台）。毎フレーム、画面の上の位置を比べて、重なる札を札 1 枚分 上か横へずらして並べる（近い台の札は動かさない）。
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -19,6 +22,8 @@ local player = Players.LocalPlayer
 local PlayBeacon = {}
 
 local items = {} -- { { row, anchor = Attachment, gui = BillboardGui, label = TextLabel } }
+local W, H = 120, 46 -- 札の大きさ（ピクセル・字の板 30 ＋ 矢印 16）
+local GAP = 4 -- ずらした札のあいだ（ピクセル）
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -29,7 +34,7 @@ local function make(row)
 	anchor.Name = "PlayBeacon_" .. row.attr
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "PlayBeacon"
-	gui.Size = UDim2.fromOffset(120, 46)
+	gui.Size = UDim2.fromOffset(W, H)
 	gui.AlwaysOnTop = true -- ビルの向こうでも見つけられるように（字は小さく・近くでは消す）
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
@@ -94,6 +99,56 @@ local function refresh()
 	end
 end
 
+-- 画面の上で重なる札をずらす。近い台の札から順に、もとの位置 → 1 枚分上 → 1 枚分右 → 左 → 右上 → 左上 → 2 枚分右・左 → 2 枚分上 … の順に（SLOTS）、
+-- 置いた札と重ならず、画面の上のはし（TOP_SAFE）より下に入る所へ置く（全部だめなら もとの位置）。
+-- ずらしは SizeOffset（札の大きさを 1 とした画面の上のずれ・右と上が +）で出す
+local TOP_SAFE = 40 -- 上の帯にかからないように（ピクセル）
+local SLOTS = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 1, 1 }, { -1, 1 }, { 2, 0 }, { -2, 0 }, { 0, 2 }, { 1, 2 }, { -1, 2 }, { 2, 1 }, { -2, 1 } }
+local function layout()
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local shown = {}
+	for _, item in ipairs(items) do
+		local sp, onScreen = nil, false
+		if item.gui.Enabled then
+			sp, onScreen = cam:WorldToViewportPoint(item.anchor.WorldPosition)
+		end
+		if onScreen then
+			table.insert(shown, { item = item, x = sp.X, y = sp.Y, z = sp.Z })
+		else
+			item.gui.SizeOffset = Vector2.zero
+		end
+	end
+	table.sort(shown, function(a, b)
+		return a.z < b.z
+	end)
+	local placed = {} -- { x, y }（ずらしたあとの札の まん中）
+	local dx, dy = W + GAP, H + GAP
+	for _, s in ipairs(shown) do
+		local pick = SLOTS[1]
+		for _, slot in ipairs(SLOTS) do
+			local x, y = s.x + slot[1] * dx, s.y - slot[2] * dy
+			local free = y - H / 2 >= TOP_SAFE or slot == SLOTS[1]
+			if free then
+				for _, p in ipairs(placed) do
+					if math.abs(p.x - x) < dx and math.abs(p.y - y) < dy then
+						free = false
+						break
+					end
+				end
+			end
+			if free then
+				pick = slot
+				break
+			end
+		end
+		table.insert(placed, { x = s.x + pick[1] * dx, y = s.y - pick[2] * dy })
+		s.item.gui.SizeOffset = Vector2.new(pick[1] * dx / W, pick[2] * dy / H)
+	end
+end
+
 function PlayBeacon.init()
 	if not B or B.ENABLED ~= true then
 		return
@@ -101,6 +156,12 @@ function PlayBeacon.init()
 	for _, row in ipairs(B.LIST) do
 		table.insert(items, make(row))
 	end
+	RunService.RenderStepped:Connect(function()
+		local okL, err = pcall(layout)
+		if not okL then
+			warn("[PlayBeacon] " .. tostring(err))
+		end
+	end)
 	task.spawn(function()
 		while true do
 			local okR, err = pcall(refresh)
