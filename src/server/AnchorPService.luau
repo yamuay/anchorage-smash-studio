@@ -96,12 +96,14 @@ local function godsOk(player, raidSeq)
 	return enabled() and typeof(player) == "Instance" and player.Parent == Players and type(raidSeq) == "number"
 end
 
-function AnchorPService.godBeaten(player, raidSeq, godId)
+-- last: 総攻撃の最後の 1 体か。最後の 1 体の P は、TownGodsService が「全員に勝った！」の 3 秒後にお知らせするので、
+-- 満タンのお知らせはそのあと（6.5 秒）に出す（同じときに出して上書きされないように・Codex #284 P2）
+function AnchorPService.godBeaten(player, raidSeq, godId, last)
 	if not godsOk(player, raidSeq) or type(godId) ~= "string" or #godId > 20 or (AP.GODS_P_EACH or 0) <= 0 then
 		return 0
 	end
 	local gained, after = PlayerData.addAp(player, "play", "g:" .. godsServerTag .. ":" .. raidSeq .. ":" .. godId, AP.GODS_P_EACH, today())
-	maybeFull(player, after, 3)
+	maybeFull(player, after, if last == true then 6.5 else 3)
 	return gained
 end
 

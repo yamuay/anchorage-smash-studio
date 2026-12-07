@@ -697,7 +697,8 @@ local function onLaunch(victim, power)
 			raid.beaten += 1
 			-- ANCHOR-P-GODS-001: 倒すたびにアンカレP（その場で入る。負け・時間切れになっても、倒した分はそのまま）
 			local gained = 0
-			local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.def.id)
+			local last = remaining(raid) <= 1 -- この神さまがまだ数に入っているうちに、最後の 1 体かを見る（満タンのお知らせの順番・Codex #284 P2）
+			local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.def.id, last)
 			if okP then
 				gained = got
 			else
