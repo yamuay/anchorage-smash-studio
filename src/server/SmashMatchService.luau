@@ -497,6 +497,17 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 		end
 		goodRecent[player] = recent
 	end
+	-- BRUSH-LORE-001: 「よかった1つ」が決まった文（当てはまる印なし）になった回だけ、その吹き出しを
+	-- ムエタイの本当の話（LoreBook の "gym"）に入れかえる。コーチの吹き出しは 1 つのまま（FR-2C.29 の「ひとことを足さない」は守る）。
+	-- 90 秒の間かく・この回でまだ出していない物を先に、は LoreService の決まりのまま。送るのは表の id だけ
+	local loreId = nil
+	local spareRow = goodPoint and GoodPointBook.BY_ID[goodPoint] or nil
+	if spareRow and spareRow.key == nil and Config.LORE and Config.LORE.IN_GOODPOINT == true then
+		local okL, card = pcall(LoreService.pick, player, "gym", true)
+		if okL and card then
+			loreId = card.id
+		end
+	end
 	-- ANCHOR-P-001: アンカレP（試合を終えた 10P・はじめて当てた技）。勝ち負け・順位・ふっとばした数では変えない。
 	-- 足すのはここ 1 か所だけ（対戦・コーチ練習・ミニ大会の各試合・ジムのスパーはみんなここを通る）。
 	-- その子がこの試合に 30 秒以上いて、サーバーで確かめた当たりが 1 回以上あるときだけ（入力だけ・放置ではもらえない）
@@ -516,6 +527,7 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 	fire(player, "matchEnd", {
 		ap = apGain > 0 and apGain or nil, -- ANCHOR-P-001: この試合で増えたアンカレP（本人だけ・0 なら送らない）
 		goodPoint = goodPoint, -- P2-GOODPOINT-001: GoodPointBook の id（文はクライアントが出す）
+		lore = loreId, -- BRUSH-LORE-001: LoreBook の id（あるときは吹き出しの文をこちらに。文はクライアントが出す）
 		rank = entry.rank,
 		total = total,
 		ringouts = entry.ringouts,
