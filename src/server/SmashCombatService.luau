@@ -184,6 +184,7 @@ local townHitters = {} -- { function(attacker, victim, gesture) }（組の中で
 -- 当たったら wandererStruck で知らせる（勝負を受けるかは TownGodsService が決める）
 local wanderers = {} -- [代役] = true
 local wandererStruck = nil -- function(attacker, god, gesture)
+local wandererCanHit = nil -- function(attacker, god) -> boolean（勝負を受けられる神さまだけを当たる相手にする。休み・待ちの神さまには当たらない）
 
 local function streetActive(player)
 	return townPair[player] ~= nil or wanderers[player] == true or (street ~= nil and street.isActive(player))
@@ -595,6 +596,10 @@ local function opponentsOf(attacker)
 	if partner then
 		return { partner }
 	end
+	-- TOWN-GODS-001: 組になっていない神さまは、だれにも当てない（勝負が終わったあとに残った技が、ほかの子に当たらないように。Codex #279 P1）
+	if wanderers[attacker] then
+		return {}
+	end
 	if streetActive(attacker) then
 		local list = {}
 		if street then
@@ -605,9 +610,9 @@ local function opponentsOf(attacker)
 			end
 		end
 		-- TOWN-GODS-001: 組になっていない神さまにも当たる（たたくのは本物の子だけ。神さまどうしは当てない）
-		if isRealPlayer(attacker) then
+		if isRealPlayer(attacker) and wandererCanHit then
 			for god in pairs(wanderers) do
-				if townPair[god] == nil then
+				if townPair[god] == nil and wandererCanHit(attacker, god) then
 					table.insert(list, god)
 				end
 			end
@@ -661,9 +666,13 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 						if guardStops(victim, hrp.Position, vhrp.Position) then
 							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）
 						else
+							local pairBefore = townPair[attacker]
 							applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
 							combo = nil -- P2-COMBO-001: 1 回の攻撃で 2 人に当たっても、コンビは 1 回だけ
 							landedAny = true
+							if townPair[attacker] ~= pairBefore then
+								break -- TOWN-GODS-001: この 1 発で神さまとの勝負が始まった。同じ技で、ほかの相手には当てない（Codex #279 P1）
+							end
 						end
 					end
 				end
@@ -936,8 +945,9 @@ function SmashCombatService.setWanderer(fighter, on)
 	wanderers[fighter] = if on then true else nil
 end
 
-function SmashCombatService.setWandererHook(fn)
+function SmashCombatService.setWandererHook(fn, canHit)
 	wandererStruck = fn
+	wandererCanHit = canHit
 end
 
 -- TOWN-SPAR-001: 街のラリーのコートの近くか（コーチと砂時計を止める）

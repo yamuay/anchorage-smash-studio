@@ -344,6 +344,7 @@ local function endFight(god, outcome)
 	god.state = "rest"
 	god.kid = nil
 	god.token = nil -- 古い頭・見張りを止める
+	god.brain = nil -- 子をつかんだままにしない（Codex #279 P2）
 	SmashCombatService.clearTownPair(kid)
 	-- forget は使わない（ふっとんでいる最中に呼ぶと、起き上がりの戻しが止まり、ねたままになる）。成績だけ はじめから
 	SmashCombatService.resetFighter(god.fighter)
@@ -463,8 +464,7 @@ local function watchFight(god, token)
 			endFight(god, nil)
 			break
 		end
-		god.left -= STEP
-		if god.left <= 0 then
+		if os.clock() >= god.endsAt then
 			endFight(god, if god.godOuts > god.kidOuts then "win" elseif god.godOuts < god.kidOuts then "lose" else "draw")
 			break
 		end
@@ -520,33 +520,39 @@ local function watchFight(god, token)
 	end
 end
 
--- 歩いている神さまに技が当たった（SmashCombatService から。当てたのは本物の子・神さまは組になっていない）
-local function onStruck(attacker, fighter, _gesture)
+-- この子がこの神さまと勝負を始められるか（技が当たる前に SmashCombatService が聞く。休み・待ち・ほかの遊びの最中の神さまには当たらない）
+local function canChallenge(attacker, fighter)
 	local god = byFighter[fighter]
 	if not god or god.state ~= "calm" then
-		return
+		return false
 	end
-	if not StreetFightService.isActive(attacker) or TownSparService.isSparring(attacker) then
-		return
+	if typeof(attacker) ~= "Instance" or not StreetFightService.isActive(attacker) or TownSparService.isSparring(attacker) then
+		return false
 	end
 	if SmashCombatService.townPartner(attacker) ~= nil then
-		return
+		return false
 	end
 	local wait = rematchAt[attacker] and rematchAt[attacker][god.def.id]
 	if wait and wait > os.clock() then
-		return
+		return false
 	end
 	local hrp = rootOf(attacker)
-	if not hrp or not Arena.inTown(hrp.Position) then
+	return hrp ~= nil and Arena.inTown(hrp.Position)
+end
+
+-- 歩いている神さまに技が当たった（SmashCombatService から。当てたのは本物の子・神さまは組になっていない）
+local function onStruck(attacker, fighter, _gesture)
+	if not canChallenge(attacker, fighter) then
 		return
 	end
+	local god = byFighter[fighter]
 	tokenSeq += 1
 	local token = tokenSeq
 	god.state = "fight"
 	god.kid = attacker
 	god.token = token
 	god.kidOuts, god.godOuts = 0, 0
-	god.left = G.DURATION
+	god.endsAt = os.clock() + G.DURATION
 	god.stuckFor = 0
 	god.blockedFor = 0
 	god.farFor = 0
@@ -713,7 +719,7 @@ function TownGodsService.init()
 		end)
 	end
 	SmashCombatService.setTownHooks(onLaunch, onHit)
-	SmashCombatService.setWandererHook(onStruck)
+	SmashCombatService.setWandererHook(onStruck, canChallenge)
 	Players.PlayerRemoving:Connect(function(player)
 		for _, god in ipairs(gods) do
 			if god.kid == player then
