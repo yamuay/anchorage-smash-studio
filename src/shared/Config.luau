@@ -374,7 +374,7 @@ Config.MOBILE = {
 	TEXT = {
 		menu = "メニュー",
 		menu_close = "とじる",
-		train_open = "練習の設定",
+		train_open = "コーチと練習", -- BRUSH-COACH-001: 板の題に合わせた
 		train_close = "とじる",
 	},
 }
@@ -892,7 +892,7 @@ Config.SOUND = {
 -- 2 人目がモンコンを着けたら、今までどおり練習をやめて 2 人の試合へ（スパーも止まる）。false で前と同じ（板にスパーが出ない）
 Config.SPAR = {
 	ENABLED = true,
-	LEVELS = { "easy", "normal", "hard" }, -- 板のボタンを押すたびに「なし → やさしい → ふつう → つよい」
+	LEVELS = { "easy", "normal", "hard" }, -- 板に 3 つならべる（押すと、その強さですぐ始まる・BRUSH-COACH-001）
 	READY = 3, -- 「よーい」の秒（このあいだコーチは打たない）
 	COACH_STOCKS = 3, -- スパーのときだけのコーチのストック
 	APPROACH = 0.85, -- この割合 × ジャブの届く距離まで近づいたら止まる
@@ -926,6 +926,8 @@ Config.SPAR = {
 		name = { easy = "易しい", normal = "ふつう", hard = "強い" },
 		start = "スパーを始める",
 		running = "スパー中",
+		section = "スパー（コーチが打ってくる）", -- BRUSH-COACH-001: 板の段の名前。強さのボタンを押すと、すぐ始まる
+		section_short = "スパー", -- BRUSH-COACH-001: 低い画面（横向きのスマホ）の段の名前
 		done_mark = " ✓",
 		ready = "よーい…",
 		go = "始め！ コーチの体が光ったら、来るよ！",
@@ -1301,6 +1303,10 @@ Config.SMASH = {
 			ring_off = "とどく円：OFF",
 			ring_note = "円はゲームの中で当たる所（青＝パンチ・緑＝キック・だいだい＝ハイキック）",
 			title = "練習の設定",
+			-- BRUSH-COACH-001: 板を「えらぶボタン」に。スパー・チャレンジは全部ならべて見せ、コーチの動き・ゲージ・円は「こまかい設定」の中
+			coach_title = "コーチと練習", -- 板の題
+			more = "こまかい設定", -- 押すとコーチの動き・ゲージ・とどく円が出る
+			more_close = "こまかい設定をとじる",
 		},
 		SHORT_SCREEN = 520, -- 画面の高さがこれより低いときは、板を上の真ん中に横 1 列で出す（右下の必殺のボタンと重ならないように）
 	},
@@ -1328,6 +1334,9 @@ Config.SMASH = {
 			},
 			done_mark = " ✓",
 			clear = "チャレンジクリア！",
+			section = "チャレンジ（もう一度おすと やめる）", -- BRUSH-COACH-001: 板の段の名前
+			section_short = "チャレンジ", -- BRUSH-COACH-001: 低い画面の段の名前
+			short = { kick = "キックだけ", punch = "パンチだけ", special = "必殺技", jump = "飛ぶコーチ" }, -- BRUSH-COACH-001: 板のボタン
 		},
 	},
 	-- P2-RINGNAME-001: リングアウトの技の名前（オーナー 2026-11-28「リングアウトのときは技の名前を出してよいです。11月24日の決まりは変更してよいです」）。
