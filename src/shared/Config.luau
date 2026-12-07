@@ -1807,4 +1807,21 @@ Config.ANCHOR_P = {
 	},
 }
 
+-- BRUSH-MARKER-001: 街の遊びの台の上に、遠くから見える目印（本人の画面だけ・クライアントの見た目だけ。決めごとは変えない）。
+-- オーナー 2026-12-07「…このゲームを批評してブラッシュアップしてください」の批評（問題 4: 遊びの台が見つからない）。
+-- 台の場所はサーバーが書いた Workspace の属性（TailCenter など）をそのまま使う。近く（NEAR より内）では消す（台の看板が見えるので）。
+-- 街のモンコン中（戦っているあいだ）は出さない。ENABLED = false で出さない
+Config.PLAY_BEACON = {
+	ENABLED = true,
+	NEAR = 26, -- この studs より近いと消す
+	FAR = 450, -- この studs より遠いと消す
+	CHECK = 0.5, -- 見回りの秒
+	LIST = {
+		{ attr = "TailCenter", text = "しっぽ取り", en = "Tail Tag", color = { 232, 76, 61 }, height = 10 },
+		{ attr = "SignalCenter", text = "タオルとどけ", en = "Towel Run", color = { 52, 152, 219 }, height = 15 },
+		{ attr = "RallyCenter", text = "ラリー", en = "Rally", color = { 255, 176, 72 }, height = 10 },
+		{ attr = "PhotoSpot", text = "写真の台", en = "Photo", color = { 214, 64, 52 }, height = 13 },
+	},
+}
+
 return Config
