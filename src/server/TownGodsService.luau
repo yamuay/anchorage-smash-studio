@@ -549,7 +549,10 @@ local function endRaid(raid, outcome)
 	end
 	raidWait[kid] = os.clock() + G.REMATCH_WAIT
 	if outcome == "win" then
-		notice(kid, T.win)
+		-- 来られなかった神さまがいたら「全員に勝った」とは言わない（Codex #281 P2）
+		notice(kid, if raid.missed > 0 then string.format(T.win_some, raid.beaten) else T.win)
+	elseif outcome == "off" then
+		-- モンコンを外した: お知らせは「モンコンを外したよ」の 1 つだけ（上書きで消えないように・Codex #281 P3）
 	elseif outcome == "lose" then
 		notice(kid, string.format(T.lose, raid.beaten))
 	elseif outcome == "time" then
@@ -722,6 +725,7 @@ local function callNext(raid)
 				god.popTries = (god.popTries or 0) + 1
 				if god.popTries >= G.POP_TRIES then
 					release(god)
+					raid.missed += 1 -- 来られなかった（勝った数には入れない）
 				else
 					table.insert(raid.queue, god) -- 子のまわりに立てる所がない（せまい所）: 後ろへ回して、あとでもう一度
 				end
@@ -793,6 +797,7 @@ local function watchRaid(raid)
 			local wasWaiting = god.waiting
 			god.waiting = i > G.ACTIVE
 			showTag(god, not god.waiting)
+			SmashCombatService.setTownWaiting(god.fighter, god.waiting) -- 順番待ちの神さまの技は、出したあとでも当たらない（Codex #281 P2）
 			if wasWaiting ~= god.waiting and god.brain then
 				-- 順番が来ても、すぐには打たない。順番待ちに回ったら、合図の途中の技も取り消す（hold は合図・連打の続きを止める・Codex #281 P2）
 				god.brain.hold(0.6)
@@ -817,7 +822,7 @@ local function watchRaid(raid)
 			else
 				god.lostFor = 0
 			end
-			if god.lostFor >= G.STUCK_SECONDS and not humanoid.PlatformStand then
+			if god.lostFor >= G.STUCK_SECONDS and not humanoid.PlatformStand and now >= (god.retryAt or 0) then
 				local spot = spotNear(kid, if god.waiting then G.RING else 4)
 				if spot then
 					god.lostFor = 0
@@ -827,15 +832,19 @@ local function watchRaid(raid)
 						god.brain.hold(G.HELLO) -- 手をふって少し待つ（不意打ちにしない）
 					end
 				else
-					god.lostFor = G.STUCK_SECONDS - 1.5 -- 立てる所がない: 1.5 秒あけてもう一度（レイを毎回投げない・Codex #281 P3）
+					god.retryAt = now + 1.5 -- 立てる所がない: 1.5 秒あけてもう一度（水の中・落ちたときも。レイを毎回投げない・Codex #281 P3）
 				end
 			end
 			god.lastPos = root.Position
 		end
 		-- 子がはなれた（全員から遠い・屋根の上など）: RUN_SECONDS / STUCK_SECONDS×2 続いたら「またね」でおしまい（ふっとばされてすぐは数えない）
-		if #live > 0 and not kidFlying and not kidJustFlew then
+		if #live == 0 then
+			raid.farFor, raid.stuckFor = 0, 0 -- 戦っている神さまがいない（最後の 1 体に勝った）: にげる数え方は 0 から（次の神さまを止めない・Codex #281 P2）
+		elseif not kidFlying and not kidJustFlew then
 			local nearestRoot = live[1].root
-			if nearest > G.GIVE_UP_DIST then
+			if nearest == math.huge then
+				-- 全員ふっとんでいる最中: 数えない
+			elseif nearest > G.GIVE_UP_DIST then
 				raid.farFor += STEP
 			else
 				raid.farFor = 0
@@ -851,7 +860,7 @@ local function watchRaid(raid)
 			end
 		end
 		-- 次の神さまを呼ぶ。子が走ってはなれているあいだは呼ばない（子の近くにけむりで出ると、にげられなくなる・Codex #281 P2）
-		if #raid.queue > 0 and now >= raid.nextArrive and raid.farFor == 0 then
+		if #raid.queue > 0 and now >= raid.nextArrive and raid.farFor == 0 and raid.stuckFor == 0 then
 			raid.nextArrive = now + G.ARRIVE_GAP
 			callNext(raid)
 			if remaining(raid) <= 0 then
@@ -900,6 +909,7 @@ local function onStruck(attacker, fighter, _gesture)
 		farFor = 0,
 		stuckFor = 0,
 		awayFor = 0,
+		missed = 0,
 	}
 	if not joinRaid(raid, first, nil, true) then
 		return
@@ -1083,7 +1093,7 @@ function TownGodsService.init()
 	StreetFightService.onOff(function(player)
 		local raid = raids[player]
 		if raid then
-			endRaid(raid, nil)
+			endRaid(raid, "off")
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
