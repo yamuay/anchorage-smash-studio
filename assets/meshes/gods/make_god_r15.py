@@ -92,6 +92,19 @@ import collections
 fpart={}
 for p in me.data.polygons:
     c=collections.Counter(vpart[i] for i in p.vertices); fpart[p.index]=c.most_common(1)[0][0]
+# 面が 1 枚もない部品（そでの中にうでがかくれる・うでが多い神さま）は、Roblox が部品をなくして人形が作れない。
+# その関節の間の真ん中にいちばん近い面を 4 枚だけ、その部品に回す（2026-12-07・アマテラスとカーリー）
+SEG={"LeftUpperArm":("LeftShoulder","LeftElbow"),"LeftLowerArm":("LeftElbow","LeftWrist"),"RightUpperArm":("RightShoulder","RightElbow"),"RightLowerArm":("RightElbow","RightWrist"),
+ "LeftUpperLeg":("LeftHip","LeftKnee"),"LeftLowerLeg":("LeftKnee","LeftAnkle"),"RightUpperLeg":("RightHip","RightKnee"),"RightLowerLeg":("RightKnee","RightAnkle")}
+counts=collections.Counter(fpart.values())
+for pn in R15:
+    if counts.get(pn,0)>0: continue
+    a_,b_=SEG.get(pn,(None,None))
+    mid=(joints[a_]+joints[b_])/2 if a_ else joints[{"LeftHand":"LeftWrist","RightHand":"RightWrist","LeftFoot":"LeftAnkle","RightFoot":"RightAnkle","Head":"Neck"}.get(pn,"Root")]
+    cand=sorted((p for p in me.data.polygons if counts[fpart[p.index]]>8),key=lambda p:(p.center-mid).length)[:4]
+    for p in cand:
+        counts[fpart[p.index]]-=1; fpart[p.index]=pn; counts[pn]+=1
+    print("FILL",pn,len(cand))
 # armature
 JP={"LowerTorso":"Root","UpperTorso":"Waist","Head":"Neck","LeftUpperArm":"LeftShoulder","LeftLowerArm":"LeftElbow","LeftHand":"LeftWrist","RightUpperArm":"RightShoulder","RightLowerArm":"RightElbow","RightHand":"RightWrist","LeftUpperLeg":"LeftHip","LeftLowerLeg":"LeftKnee","LeftFoot":"LeftAnkle","RightUpperLeg":"RightHip","RightLowerLeg":"RightKnee","RightFoot":"RightAnkle"}
 PARENT={"LowerTorso":"HumanoidRootNode","UpperTorso":"LowerTorso","Head":"UpperTorso","LeftUpperArm":"UpperTorso","LeftLowerArm":"LeftUpperArm","LeftHand":"LeftLowerArm","RightUpperArm":"UpperTorso","RightLowerArm":"RightUpperArm","RightHand":"RightLowerArm","LeftUpperLeg":"LowerTorso","LeftLowerLeg":"LeftUpperLeg","LeftFoot":"LeftLowerLeg","RightUpperLeg":"LowerTorso","RightLowerLeg":"RightUpperLeg","RightFoot":"RightLowerLeg"}
