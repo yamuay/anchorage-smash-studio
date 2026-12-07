@@ -249,7 +249,7 @@ function TrainUI.init()
 
 	-- 画面の高さで置き方を変える（Codex PR #83 P2: 横向きのスマホ〔高さ 375px など〕で、右の板が必殺のボタンに重なる）。
 	-- 高い画面: 右のまん中に縦の板（段ごとに、名前の行とボタンの行）。
-	-- 低い画面: 上のまん中に、1 段を 1 行（左に段の名前・右にボタン）。右下の技・必殺・ガードのボタンと重ならない
+	-- 低い画面: 左の列の右から、右の戦うボタンの場所の手前まで（1 段 = 左に段の名前・右にボタン）。右の技・必殺・ガードのボタンと重ならない
 	local function layout()
 		local camera = Workspace.CurrentCamera
 		local height = camera and camera.ViewportSize.Y or 600
@@ -282,14 +282,15 @@ function TrainUI.init()
 		note.Visible = showNote
 		local gap = 6
 		if short then
-			local h, labelW = 34, 92
-			local avail = (camera and camera.ViewportSize.X or 800) - 20
-			local maxN = 1
-			for _, row in ipairs(visible) do
-				maxN = math.max(maxN, #row.buttons)
-			end
-			local w = math.clamp(math.floor((avail - labelW - gap * (maxN + 2)) / maxN), 70, 104)
-			local panelW = labelW + gap * (maxN + 2) + w * maxN
+			-- Codex #288 P2: 横向きのスマホ（568×320 など）で、上のまん中の横長の板が右の必殺のボタン（右から 96〜160px・上から 90px より下）・
+			-- 必殺のゲージの帯と重なった。今は左の「やめる」「コーチと練習」の列（x 10〜102）の右から、右の戦うボタンの場所
+			-- （右から 250px。ガード・ハイ・必殺・ゲージの帯が全部入る）の手前までに入れる。1 段 = 左に段の名前・右にボタン。
+			-- チャレンジは横が足りなければ 2 つずつ 2 行。こまかい設定の 3 つは 1 行。
+			local view = camera and camera.ViewportSize or Vector2.new(800, 400)
+			local left, rightReserve = 108, 250
+			local panelW = math.clamp(math.floor(view.X - rightReserve - left), 200, 360)
+			local h, labelW = 32, 64
+			local inner = panelW - labelW - gap * 3 -- ボタンを置ける横はば（段の名前の右）
 			local y = 4
 			for _, row in ipairs(visible) do
 				if row.label then
@@ -297,25 +298,34 @@ function TrainUI.init()
 					row.label.Position = UDim2.fromOffset(gap, y)
 				end
 				if row.kind == "spar" and state.sparRunning then
-					sparRunningLabel.Size = UDim2.fromOffset(panelW - labelW - gap * 3, h)
+					sparRunningLabel.Size = UDim2.fromOffset(inner, h)
 					sparRunningLabel.Position = UDim2.fromOffset(labelW + gap * 2, y)
+					y += h + gap
+				else
+					local n = #row.buttons
+					local full = row.kind == "more" or row.kind == "detail" -- 段の名前がない行は、板の横はばいっぱい
+					local width = full and (panelW - gap * 2) or inner
+					local x0 = full and gap or (labelW + gap * 2)
+					local perRow = n
+					if row.kind == "trial" and n == 4 and (width - gap * 3) / 4 < 70 then
+						perRow = 2
+					end
+					local bw = math.floor((width - gap * (perRow - 1)) / perRow)
+					for i, b in ipairs(row.buttons) do
+						local r, c = (i - 1) // perRow, (i - 1) % perRow
+						b.Size = UDim2.fromOffset(bw, h)
+						b.Position = UDim2.fromOffset(x0 + c * (bw + gap), y + r * (h + gap))
+					end
+					y += math.ceil(n / perRow) * (h + gap)
 				end
-				local n = #row.buttons
-				local bw = (row.kind == "more" or row.kind == "detail") and math.floor((panelW - gap * (n + 1)) / n) or w
-				local x0 = (row.kind == "more" or row.kind == "detail") and gap or (labelW + gap * 2)
-				for i, b in ipairs(row.buttons) do
-					b.Size = UDim2.fromOffset(bw, h)
-					b.Position = UDim2.fromOffset(x0 + (i - 1) * (bw + gap), y)
-				end
-				y += h + gap
 			end
 			if showNote then
 				note.Size = UDim2.new(1, -12, 0, 20)
 				note.Position = UDim2.fromOffset(6, y)
 				y += 22
 			end
-			panel.AnchorPoint = Vector2.new(0.5, 0)
-			panel.Position = UDim2.new(0.5, 0, 0, wide and 40 or 100)
+			panel.AnchorPoint = Vector2.new(0, 0)
+			panel.Position = UDim2.fromOffset(left, wide and 40 or 100)
 			panel.Size = UDim2.fromOffset(panelW, y + 2)
 			title.Visible = false -- 場所を取らないよう、題は出さない（段の名前で分かる）
 		else
