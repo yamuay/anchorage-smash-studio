@@ -607,6 +607,7 @@ local function joinRaid(raid, god, spot, first)
 	god.state = "fight"
 	god.raid = raid
 	god.godOuts = 0
+	god.popTries = 0
 	god.waiting = not first -- 2 体目からは、まず輪に立つ（打つ順番は watchRaid が決める）
 	god.blockedFor = 0
 	god.lostFor = 0
@@ -631,7 +632,7 @@ local function joinRaid(raid, god, spot, first)
 		end,
 		home = nil,
 		canFight = function()
-			return not raid.paused
+			return not raid.paused and not raid.over and StreetFightService.isActive(raid.kid)
 		end,
 		guardText = string.format(G.TEXT.guard_up, god.def.name),
 		waitDist = function()
@@ -686,29 +687,45 @@ local function onHit(attacker, victim, gesture)
 	end
 end
 
--- 次の神さまを呼ぶ（近い順・歩いて来るか、けむりで出る）
+-- 呼んだ神さまを呼ぶのをやめる（その場でまた歩きだす）
+local function release(god)
+	god.raid = nil
+	god.state = "calm"
+	god.nextWalk = 0
+	setHint(god, true)
+end
+
+-- 次の神さまを呼ぶ（近い順・歩いて来るか、けむりで出る）。けむりで出る所がない神さまは列の後ろへ回し、
+-- POP_TRIES 回だめなら呼ぶのをやめる（1 体がつかえて、後ろの神さまが来られなくならないように・Codex #281 P2）
 local function callNext(raid)
 	local hrp = rootOf(raid.kid)
-	while #raid.queue > 0 and hrp do
+	local tries = #raid.queue
+	while tries > 0 and #raid.queue > 0 and hrp do
+		tries -= 1
 		local god = table.remove(raid.queue, 1)
 		if god.raid == raid and god.state == "called" then
 			local root = god.model and god.model:FindFirstChild("HumanoidRootPart")
 			local spot = nil
+			local ok = true
 			if not root or flat(root.Position - hrp.Position).Magnitude > G.WALK_JOIN or math.abs(root.Position.Y - hrp.Position.Y) > C.VERTICAL then
 				spot = spotNear(raid.kid, G.ARRIVE_DIST)
-				if not spot then
-					-- 子のまわりに立てる所がない（せまい所）: あとでもう一度
-					table.insert(raid.queue, 1, god)
+				ok = spot ~= nil
+			end
+			if ok then
+				god.state = "calm" -- joinRaid の前に戻す（入れなかったら歩きだす）
+				god.raid = nil
+				if joinRaid(raid, god, spot, false) then
 					return
 				end
+				release(god)
+			else
+				god.popTries = (god.popTries or 0) + 1
+				if god.popTries >= G.POP_TRIES then
+					release(god)
+				else
+					table.insert(raid.queue, god) -- 子のまわりに立てる所がない（せまい所）: 後ろへ回して、あとでもう一度
+				end
 			end
-			god.state = "calm" -- joinRaid の前に戻す（入れなかったら歩きだす）
-			god.raid = nil
-			if joinRaid(raid, god, spot, false) then
-				return
-			end
-			god.nextWalk = 0
-			setHint(god, true)
 		end
 	end
 end
@@ -753,10 +770,6 @@ local function watchRaid(raid)
 			endRaid(raid, "time")
 			break
 		end
-		if #raid.queue > 0 and now >= raid.nextArrive then
-			raid.nextArrive = now + G.ARRIVE_GAP
-			callNext(raid)
-		end
 		-- 打つ順番: 子に近い ACTIVE 体だけが打つ。ほかは輪で待つ
 		local live = {}
 		for _, god in ipairs(raid.members) do
@@ -780,8 +793,9 @@ local function watchRaid(raid)
 			local wasWaiting = god.waiting
 			god.waiting = i > G.ACTIVE
 			showTag(god, not god.waiting)
-			if wasWaiting and not god.waiting and god.brain then
-				god.brain.hold(0.6) -- 順番が来ても、すぐには打たない
+			if wasWaiting ~= god.waiting and god.brain then
+				-- 順番が来ても、すぐには打たない。順番待ちに回ったら、合図の途中の技も取り消す（hold は合図・連打の続きを止める・Codex #281 P2）
+				god.brain.hold(0.6)
 			end
 			local chum = humanoidOf(god)
 			local flying = chum and chum.PlatformStand
@@ -812,6 +826,8 @@ local function watchRaid(raid)
 					if god.brain then
 						god.brain.hold(G.HELLO) -- 手をふって少し待つ（不意打ちにしない）
 					end
+				else
+					god.lostFor = G.STUCK_SECONDS - 1.5 -- 立てる所がない: 1.5 秒あけてもう一度（レイを毎回投げない・Codex #281 P3）
 				end
 			end
 			god.lastPos = root.Position
@@ -831,6 +847,15 @@ local function watchRaid(raid)
 			end
 			if raid.farFor >= G.RUN_SECONDS or raid.stuckFor >= G.STUCK_SECONDS * 2 then
 				endRaid(raid, nil)
+				break
+			end
+		end
+		-- 次の神さまを呼ぶ。子が走ってはなれているあいだは呼ばない（子の近くにけむりで出ると、にげられなくなる・Codex #281 P2）
+		if #raid.queue > 0 and now >= raid.nextArrive and raid.farFor == 0 then
+			raid.nextArrive = now + G.ARRIVE_GAP
+			callNext(raid)
+			if remaining(raid) <= 0 then
+				endRaid(raid, "win") -- 呼べなかった神さまをのぞいて、全員に勝っていた
 				break
 			end
 		end
@@ -895,6 +920,7 @@ local function onStruck(attacker, fighter, _gesture)
 		local god = e.god
 		god.state = "called" -- その場で止まって待つ（ほかの子の技は当たらない）
 		god.raid = raid
+		god.popTries = 0
 		god.target = nil
 		setHint(god, false)
 		local humanoid = humanoidOf(god)
@@ -906,6 +932,12 @@ local function onStruck(attacker, fighter, _gesture)
 	end
 	SmashCombatService.setStreetStats(attacker, 0, G.KID_OUTS)
 	notice(attacker, string.format(G.TEXT.start, G.KID_OUTS))
+	-- やめ方も知らせる（囲まれても、自分で終われる・Codex #281 P3）
+	task.delay(G.STOP_HINT_DELAY, function()
+		if raids[attacker] == raid and not raid.over then
+			notice(attacker, G.TEXT.stop_hint)
+		end
+	end)
 	task.spawn(watchRaid, raid)
 end
 
@@ -1047,6 +1079,13 @@ function TownGodsService.init()
 	end
 	SmashCombatService.setTownHooks(onLaunch, onHit)
 	SmashCombatService.setWandererHook(onStruck, canChallenge)
+	-- モンコンを外したら、すぐおしまい（0.5 秒の見張りを待たない）
+	StreetFightService.onOff(function(player)
+		local raid = raids[player]
+		if raid then
+			endRaid(raid, nil)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local raid = raids[player]
 		if raid then

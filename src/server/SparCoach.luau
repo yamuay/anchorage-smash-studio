@@ -219,7 +219,8 @@ function SparCoach.start(o)
 	-- 打つまえに、相手がまだ打てる所にいるか
 	local function stillOn(humanoid)
 		local t = o.target()
-		return o.alive() and not humanoid.PlatformStand and humanoid.Health > 0 and not (o.canFight and not (t and o.canFight(t))), t
+		return o.alive() and not humanoid.PlatformStand and humanoid.Health > 0 and not (o.canFight and not (t and o.canFight(t)))
+			and not (o.waitDist and o.waitDist()), t -- 順番待ちになったら、合図のあと・連打の続きも打たない（Codex #281 P2）
 	end
 
 	task.spawn(function()

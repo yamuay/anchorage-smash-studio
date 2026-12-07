@@ -102,6 +102,12 @@ function StreetFightService.players()
 	return list
 end
 
+-- TOWN-GODS-001: 外したときに知らせる先（総攻撃をすぐ終わらせる。0.5 秒の見張りを待つあいだに神さまの技が当たらないように・Codex #281 P2）
+local offHooks = {}
+function StreetFightService.onOff(fn)
+	table.insert(offHooks, fn)
+end
+
 -- 着ける・外す。text は外したときに知らせる言葉（nil なら知らせない）
 function StreetFightService.set(player, value, text)
 	local newValue = value and true or nil
@@ -119,6 +125,9 @@ function StreetFightService.set(player, value, text)
 		SmashCombatService.setStreetStats(player, 0, ST.OUTS)
 	else
 		SmashCombatService.clearStreetStats(player)
+		for _, fn in ipairs(offHooks) do
+			task.spawn(fn, player)
+		end
 	end
 	if text then
 		notice(player, text)
