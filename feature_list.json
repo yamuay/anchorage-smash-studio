@@ -990,6 +990,14 @@
       "owner": "claude",
       "depends_on": ["P2-MONTHLY-001", "P2-WAZA-001", "P2-LORE-001"],
       "notes": "オーナー 2026-12-07「任天堂とスクウェア・エニックスのゲームプロデューサーとして、このゲームを批評してブラッシュアップしてください」の批評（問題 1）。SmashMatchService._issueChallenge の帯を 1 つに・Config.LORE.PRACTICE=false。お題の判定・街の地区のひとこと・結果の画面は変えない。Studio 1 人 Play・スマホ表示は PC で"
+    },
+    {
+      "id": "BRUSH-CUT-001",
+      "title": "地区のかけ声を止める（絵地図の地区は全部点ける）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-004", "TOWN-008"],
+      "notes": "オーナー 2026-12-07「…このゲームを批評してブラッシュアップしてください。不要な機能は削除して構いません」の批評（問題 6）。Config.FUKUOKA_TOWN.CALLS.ENABLED=false・DistrictMap は止めているあいだ全部点ける。コード・保存の印・地区の表は残す。古い街のデータの削除は Codex P0 のため別の作業。Studio は PC で"
     }
   ]
 }
