@@ -1,11 +1,13 @@
 -- TOWN-GODS-001: 街を歩く神さま（Config.TOWN_GODS の説明を見る）。
 -- 「アンカレッジの神々のキック」（オーナーの別のゲーム）の神さまが、1/13 の街の地区の中を歩く。
--- 街のモンコンの子が技を当てると（SmashCombatService が wandererStruck で知らせる）、その子だけを相手に勝負する:
--- ・勝負の組は街のスパーと同じ SmashCombatService.setTownPair（2 人だけが当たる・ほかの子の技は当たらない）。
+-- 街のモンコンの子が 1 体に技を当てると（SmashCombatService が wandererStruck で知らせる）、手のあいている神さまが全員、その子と勝負する（総攻撃）:
+-- ・当てた神さまはすぐ。ほかは近い順に ARRIVE_GAP 秒ごとに 1 体ずつ。近い神さまは歩いて、遠い地区の神さまは白いけむりで子の近くに出る。
+-- ・組は SmashCombatService.addTownGroup（子と組の神さまだけが当たる・ほかの子の技は当たらない）。打つのは子に近い ACTIVE 体だけ、ほかは輪で待つ。
 -- ・打つのはジム・街のスパーと同じ SparCoach（合図の黄色いふちと「！」・すき・ガード）。1 発の強さは §8-SMASH のまま。
--- ・OUTS 回 強くふっとばした方の勝ち。DURATION 秒で回数を比べる。負けてもモンコンは外れない。何も保存しない。
--- ・おしまい: 勝ち負け・時間切れ・子がモンコンを外した・街を出た・たおれた・はなれた・近づけない・水やラリーのコートへ入った。
---   神さまはおじぎ（ワイ）をして REST 秒休み、また歩きだす。
+-- ・神さまは GOD_OUTS 回 強くふっとばされたら「まいった！」でぬける。全員ぬけたら子の勝ち。子が KID_OUTS 回ふっとばされたら神さまたちの勝ち。
+--   DURATION 秒で「時間切れ」（勝った数を知らせる）。負けてもモンコンは外れない。何も保存しない。
+-- ・おしまい: 勝ち負け・時間切れ・子がモンコンを外した・街を出た・たおれた・はなれた・屋根の上・水やラリーのコートへ入った。
+--   神さまはおじぎ（ワイ）をして REST 秒休み、また歩きだす（ほかの地区から来た神さまは、白いけむりで自分の地区へ帰る）。
 -- クライアントから来る新しい通信はない（技は今までの CombatAttack だけ）。だれと勝負するか・勝ち負けはサーバーが決める。
 -- 神さまの物理はサーバーが持つ（CoachDummy が SetNetworkOwner(nil)）。体は人とぶつからない（当たりの組 TownSparCoach）。
 local Players = game:GetService("Players")
@@ -214,10 +216,8 @@ local WALK_ANIM = "rbxassetid://507777826"
 
 local TownGodsService = {}
 
-local gods = {} -- { { def, fighter, model, home, rect, state = "calm"|"fight"|"rest", kid, token, ... } }
+local gods = {} -- { { def, fighter, model, home, rect, state = "calm"|"called"|"fight"|"rest", raid, brain, waiting, ... } }
 local byFighter = {} -- [fighter] = god
-local rematchAt = {} -- [player] = { [god id] = この時刻まで勝負しない }
-local tokenSeq = 0
 
 local function notice(player, text)
 	if typeof(player) == "Instance" and player.Parent then
@@ -454,42 +454,31 @@ local function sendHome(god)
 	god.target = nil
 end
 
--- 勝負のおしまい（outcome: "win" = 子の勝ち・"lose"・"draw"・nil = 結果なしで「またね」）
-local function endFight(god, outcome)
-	if god.state ~= "fight" then
-		return
+-- 総攻撃（1 体をたたくと、ほかの神さまも集まってくる）。1 人の子に 1 つ。何も保存しない
+-- raid = { kid, members = { god }, queue = { god }, beaten, kidOuts, endsAt, nextArrive, farFor, stuckFor, awayFor, paused, kidFlewAt }
+local raids = {} -- [kid] = raid
+local raidWait = {} -- [kid] = この時刻まで、新しい総攻撃を始めない（終わってすぐ、また全員が来ないように）
+
+-- 名前札を出す・かくす（総攻撃で順番を待つ神さまはかくす＝スマホの画面で名前札が重ならない）
+local function showTag(god, on)
+	local head = god.model and god.model:FindFirstChild("Head")
+	local tag = head and head:FindFirstChild("CoachTag")
+	if tag and tag.Enabled ~= on then
+		tag.Enabled = on
 	end
-	local kid = god.kid
+end
+
+local function restGod(god, line)
+	showTag(god, true)
 	god.state = "rest"
-	god.kid = nil
-	god.token = nil -- 古い頭・見張りを止める
+	god.raid = nil
 	god.brain = nil -- 子をつかんだままにしない（Codex #279 P2）
-	SmashCombatService.clearTownPair(kid)
+	god.waiting = nil
 	-- forget は使わない（ふっとんでいる最中に呼ぶと、起き上がりの戻しが止まり、ねたままになる）。成績だけ はじめから
 	SmashCombatService.resetFighter(god.fighter)
 	SmashCombatService.setWanderer(god.fighter, true)
-	if kid and kid.Parent and StreetFightService.isActive(kid) then
-		StreetFightService.resetOuts(kid) -- 街のモンコンは着けたまま。のこりは はじめから
-		SmashCombatService.setStreetStats(kid, 0, ST.OUTS)
-	end
-	if kid then
-		rematchAt[kid] = rematchAt[kid] or {}
-		rematchAt[kid][god.def.id] = os.clock() + G.REMATCH_WAIT
-	end
-	local T = G.TEXT
-	local name = god.def.name
-	if outcome == "win" then
-		say(god.model, T.win_say, 2.5)
-		notice(kid, string.format(T.win, name))
-	elseif outcome == "lose" then
-		say(god.model, T.lose_say, 2.5)
-		notice(kid, string.format(T.lose, name))
-	elseif outcome == "draw" then
-		say(god.model, T.draw_say, 2.5)
-		notice(kid, string.format(T.draw, name))
-	else
-		say(god.model, T.bye_say, 2)
-		notice(kid, string.format(T.bye, name))
+	if line then
+		say(god.model, line, 2.5)
 	end
 	local humanoid = humanoidOf(god)
 	if humanoid then
@@ -499,14 +488,16 @@ local function endFight(god, outcome)
 			humanoid:MoveTo(root.Position)
 		end
 	end
-	-- おじぎ（手を合わせる）をして休み、また歩きだす
+	local key = {}
+	god.restKey = key
+	-- おじぎ（手を合わせる）をして休み、また歩きだす（遠くから来た神さまは、歩きだすときに白いけむりで自分の地区へ帰る＝wander）
 	task.delay(0.6, function()
-		if god.state == "rest" and god.model.Parent then
+		if god.state == "rest" and god.restKey == key and god.model.Parent then
 			BodyMotion.play(god.model, "wai")
 		end
 	end)
 	task.delay(G.REST, function()
-		if god.state == "rest" then
+		if god.state == "rest" and god.restKey == key then
 			god.state = "calm"
 			god.nextWalk = 0
 			setHint(god, true)
@@ -514,39 +505,62 @@ local function endFight(god, outcome)
 	end)
 end
 
-local function onLaunch(victim, power)
-	if power < C.KB.smashKick * C.KB_SCALE_TOWN * ST.LAUNCH_POWER_RATIO then
-		return
-	end
-	for _, god in ipairs(gods) do
-		if god.state == "fight" then
-			if victim == god.kid then
-				god.kidOuts += 1
-				SmashCombatService.setStreetStats(victim, nil, math.max(0, G.OUTS - god.kidOuts))
-				if god.kidOuts >= G.OUTS then
-					endFight(god, "lose")
-				end
-				return
-			elseif victim == god.fighter then
-				god.godOuts += 1
-				if god.godOuts >= G.OUTS then
-					endFight(god, "win")
-				end
-				return
-			end
+local function remaining(raid)
+	local n = #raid.queue
+	for _, god in ipairs(raid.members) do
+		if god.raid == raid and god.state == "fight" then
+			n += 1
 		end
 	end
+	return n
 end
 
-local function onHit(attacker, victim, gesture)
-	local god = byFighter[victim]
-	if god and god.state == "fight" and god.kid == attacker and god.brain then
-		god.brain.noteHit(gesture)
+-- 総攻撃のおしまい（outcome: "win" = 全員に勝った・"lose" = 子が KID_OUTS 回ふっとばされた・"time" = 時間切れ・nil = 結果なしで「またね」）
+local function endRaid(raid, outcome)
+	if raid.over then
+		return
+	end
+	raid.over = true
+	local kid = raid.kid
+	if raids[kid] == raid then
+		raids[kid] = nil
+	end
+	SmashCombatService.clearTownPair(kid)
+	-- まだ来ていない神さまは、その場でまた歩きだす
+	for _, god in ipairs(raid.queue) do
+		if god.raid == raid and god.state == "called" then
+			god.raid = nil
+			god.state = "calm"
+			god.nextWalk = 0
+			setHint(god, true)
+		end
+	end
+	raid.queue = {}
+	local T = G.TEXT
+	local line = if outcome == "win" then T.win_say elseif outcome == "lose" then T.lose_say elseif outcome == "time" then T.time_say else T.bye_say
+	for _, god in ipairs(raid.members) do
+		if god.raid == raid and god.state == "fight" then
+			restGod(god, line)
+		end
+	end
+	if kid.Parent and StreetFightService.isActive(kid) then
+		StreetFightService.resetOuts(kid) -- 街のモンコンは着けたまま。のこりは はじめから
+		SmashCombatService.setStreetStats(kid, 0, ST.OUTS)
+	end
+	raidWait[kid] = os.clock() + G.REMATCH_WAIT
+	if outcome == "win" then
+		notice(kid, T.win)
+	elseif outcome == "lose" then
+		notice(kid, string.format(T.lose, raid.beaten))
+	elseif outcome == "time" then
+		notice(kid, string.format(T.time, raid.beaten))
+	else
+		notice(kid, T.bye)
 	end
 end
 
--- 子の前の、立てる所（下へ光を当てて、子の足もとと同じくらいの高さ）。なければ nil
-local function spotNear(kid)
+-- 子のまわりの、立てる所（下へ光を当てて、子の足もとと同じくらいの高さ・水でない）。dist の輪の上を 8 方向さがす。なければ nil
+local function spotNear(kid, dist)
 	local hrp = rootOf(kid)
 	if not hrp then
 		return nil
@@ -554,92 +568,276 @@ local function spotNear(kid)
 	refreshIgnore()
 	local look = flat(hrp.CFrame.LookVector)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
-	for _, dir in ipairs({ look, -look, flat(hrp.CFrame.RightVector), -flat(hrp.CFrame.RightVector) }) do
-		local base = hrp.Position + dir * 4
+	local a0 = math.random() * math.pi * 2
+	local dirs = { look }
+	for i = 0, 7 do
+		local a = a0 + i * math.pi / 4
+		table.insert(dirs, Vector3.new(math.cos(a), 0, math.sin(a)))
+	end
+	for _, dir in ipairs(dirs) do
+		local base = hrp.Position + dir * dist
 		local hit = Workspace:Raycast(base + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), rayParams)
-		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0)) then
+		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
+			and Arena.inTown(hit.Position) and not SmashCombatService.inRallyArea(hit.Position) then
 			return hit.Position
 		end
 	end
 	return nil
 end
 
--- 勝負のあいだの見張り（0.5 秒ごと）
-local STEP = 0.5
-local function watchFight(god, token)
-	while god.token == token and god.state == "fight" do
-		task.wait(STEP)
-		if god.token ~= token or god.state ~= "fight" then
-			break
+-- 白いけむりで、子の近くの spot へ出る（向きは子のほう）
+local function popTo(god, spot, kid)
+	local root = god.model:FindFirstChild("HumanoidRootPart")
+	local hrp = rootOf(kid)
+	if not (root and hrp) then
+		return
+	end
+	puff(root.Position)
+	root.AssemblyLinearVelocity = Vector3.zero
+	god.model:PivotTo(CFrame.lookAt(spot + Vector3.new(0, 3.5, 0), Vector3.new(hrp.Position.X, spot.Y + 3.5, hrp.Position.Z)))
+	puff(spot + Vector3.new(0, 2, 0))
+	god.lastPos = nil
+end
+
+-- 神さま 1 体を総攻撃に入れる（spot があれば、けむりでそこへ出る）。入れなければ false
+local function joinRaid(raid, god, spot, first)
+	if raid.over or not SmashCombatService.addTownGroup(raid.kid, god.fighter) then
+		return false
+	end
+	god.state = "fight"
+	god.raid = raid
+	god.godOuts = 0
+	god.waiting = not first -- 2 体目からは、まず輪に立つ（打つ順番は watchRaid が決める）
+	god.blockedFor = 0
+	god.lostFor = 0
+	god.lastPos = nil
+	god.target = nil
+	setHint(god, false)
+	SmashCombatService.resetFighter(god.fighter)
+	if spot then
+		popTo(god, spot, raid.kid)
+	end
+	say(god.model, if first then G.TEXT.challenge else G.TEXT.join_say, G.HELLO + 0.8)
+	table.insert(raid.members, god)
+	god.brain = SparCoach.start({
+		coach = god.fighter,
+		level = god.def.level,
+		ready = G.HELLO,
+		target = function()
+			return raid.kid
+		end,
+		alive = function()
+			return god.raid == raid and god.state == "fight" and not raid.over
+		end,
+		home = nil,
+		canFight = function()
+			return not raid.paused
+		end,
+		guardText = string.format(G.TEXT.guard_up, god.def.name),
+		waitDist = function()
+			return if god.waiting then G.RING else nil
+		end,
+	})
+	return true
+end
+
+local function onLaunch(victim, power)
+	if power < C.KB.smashKick * C.KB_SCALE_TOWN * ST.LAUNCH_POWER_RATIO then
+		return
+	end
+	local raid = raids[victim]
+	if raid and not raid.over then
+		raid.kidOuts += 1
+		SmashCombatService.setStreetStats(victim, nil, math.max(0, G.KID_OUTS - raid.kidOuts))
+		if raid.kidOuts >= G.KID_OUTS then
+			endRaid(raid, "lose")
+			return
 		end
-		local kid = god.kid
-		local char = kid and kid.Parent and kid.Character
-		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		local croot = god.model:FindFirstChild("HumanoidRootPart")
-		if not (kid and kid.Parent == Players and humanoid and humanoid.Health > 0 and hrp and croot)
-			or not StreetFightService.isActive(kid) or not Arena.inTown(hrp.Position)
-			or FukuokaTown.inWater(hrp.Position) or SmashCombatService.inRallyArea(hrp.Position) then
-			endFight(god, nil)
-			break
-		end
-		if os.clock() >= god.endsAt then
-			endFight(god, if god.godOuts > god.kidOuts then "win" elseif god.godOuts < god.kidOuts then "lose" else "draw")
-			break
-		end
-		local d = flat(hrp.Position - croot.Position).Magnitude
-		local chum = humanoidOf(god)
-		-- はなれた: ふっとんでいる最中（どちらか）は数えず、GIVE_UP_SECONDS 続いたらおしまい（強いハイキックで遠くへとんでも、すぐには終わらない）
-		local flying = (chum and chum.PlatformStand) or humanoid.PlatformStand
-		if d > G.GIVE_UP_DIST and not flying then
-			god.farFor += STEP
-			if god.farFor >= G.GIVE_UP_SECONDS then
-				endFight(god, nil)
-				break
+		-- 起き上がるまで、全員が少し待つ（ふっとんだ所を何体もで打たない）
+		for _, god in ipairs(raid.members) do
+			if god.raid == raid and god.state == "fight" and god.brain then
+				god.brain.hold(G.BREATHER)
 			end
-		else
-			god.farFor = 0
 		end
-		if chum and not chum.PlatformStand and not humanoid.PlatformStand then
-			local moved = god.lastPos and (croot.Position - god.lastPos).Magnitude or 99
-			if math.abs(hrp.Position.Y - croot.Position.Y) > C.VERTICAL then
-				-- 屋根の上など、上下にはなれて技がとどかない: STUCK_SECONDS で「またね」（屋根の上へは追いかけない）
-				god.stuckFor += STEP
-				if god.stuckFor >= G.STUCK_SECONDS then
-					endFight(god, nil)
-					break
-				end
-			elseif d > C.REACH.jab + 0.5 and moved < 0.4 then
-				-- 木・さく・車などで前へ進めない: 白いけむりで子の前へ出直す（手をふって少し待つ＝不意打ちにしない）
-				god.blockedFor = (god.blockedFor or 0) + STEP
-				if god.blockedFor >= G.STUCK_SECONDS then
-					god.blockedFor = 0
-					local spot = spotNear(kid)
-					if spot then
-						puff(croot.Position)
-						croot.AssemblyLinearVelocity = Vector3.zero
-						god.model:PivotTo(CFrame.lookAt(spot + Vector3.new(0, 3.5, 0), Vector3.new(hrp.Position.X, spot.Y + 3.5, hrp.Position.Z)))
-						puff(spot + Vector3.new(0, 2, 0))
-						say(god.model, G.TEXT.challenge, G.HELLO)
-						if god.brain then
-							god.brain.hold(G.HELLO)
-						end
-					else
-						endFight(god, nil)
-						break
-					end
-				end
-				god.stuckFor = 0
+		return
+	end
+	local god = byFighter[victim]
+	raid = god and god.raid
+	if raid and not raid.over and god.state == "fight" then
+		god.godOuts += 1
+		if god.godOuts >= G.GOD_OUTS then
+			SmashCombatService.removeTownGroup(raid.kid, god.fighter)
+			raid.beaten += 1
+			restGod(god, G.TEXT.out_say)
+			local left = remaining(raid)
+			if left <= 0 then
+				endRaid(raid, "win")
 			else
-				god.stuckFor = 0
-				god.blockedFor = 0
+				notice(raid.kid, string.format(G.TEXT.out, god.def.name, left))
 			end
 		end
-		god.lastPos = croot.Position
 	end
 end
 
--- この子がこの神さまと勝負を始められるか（技が当たる前に SmashCombatService が聞く。休み・待ち・ほかの遊びの最中の神さまには当たらない）
+local function onHit(attacker, victim, gesture)
+	local god = byFighter[victim]
+	if god and god.state == "fight" and god.raid and god.raid.kid == attacker and god.brain then
+		god.brain.noteHit(gesture)
+	end
+end
+
+-- 次の神さまを呼ぶ（近い順・歩いて来るか、けむりで出る）
+local function callNext(raid)
+	local hrp = rootOf(raid.kid)
+	while #raid.queue > 0 and hrp do
+		local god = table.remove(raid.queue, 1)
+		if god.raid == raid and god.state == "called" then
+			local root = god.model and god.model:FindFirstChild("HumanoidRootPart")
+			local spot = nil
+			if not root or flat(root.Position - hrp.Position).Magnitude > G.WALK_JOIN or math.abs(root.Position.Y - hrp.Position.Y) > C.VERTICAL then
+				spot = spotNear(raid.kid, G.ARRIVE_DIST)
+				if not spot then
+					-- 子のまわりに立てる所がない（せまい所）: あとでもう一度
+					table.insert(raid.queue, 1, god)
+					return
+				end
+			end
+			god.state = "calm" -- joinRaid の前に戻す（入れなかったら歩きだす）
+			god.raid = nil
+			if joinRaid(raid, god, spot, false) then
+				return
+			end
+			god.nextWalk = 0
+			setHint(god, true)
+		end
+	end
+end
+
+-- 総攻撃のあいだの見張り（0.5 秒ごと）: 時間・子がはなれた・神さまを呼ぶ・打つ順番・はぐれた神さま
+local STEP = 0.5
+local function watchRaid(raid)
+	while not raid.over do
+		task.wait(STEP)
+		if raid.over then
+			break
+		end
+		local kid = raid.kid
+		local char = kid.Parent and kid.Character
+		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not (kid.Parent == Players and humanoid and humanoid.Health > 0 and hrp)
+			or not StreetFightService.isActive(kid) or not Arena.inTown(hrp.Position) then
+			endRaid(raid, nil)
+			break
+		end
+		local now = os.clock()
+		-- 水の中（ふっとばされて海・川へ落ちた）・ラリーのコートの近く: 神さまは打たずに待ち、時間も止まる（街のスパーと同じ）。
+		-- AWAY_SECONDS 続いたら「またね」でおしまい
+		local away = FukuokaTown.inWater(hrp.Position) or SmashCombatService.inRallyArea(hrp.Position)
+		raid.paused = away
+		if away then
+			raid.endsAt += STEP
+			raid.nextArrive += STEP
+			raid.awayFor += STEP
+			if raid.awayFor >= G.AWAY_SECONDS then
+				endRaid(raid, nil)
+				break
+			end
+			continue
+		end
+		if raid.awayFor > 0 then
+			raid.kidFlewAt = now -- 水から上がった: 遠くにいる神さまは、けむりで子の近くへ出直す（FLY_GRACE と同じあつかい）
+		end
+		raid.awayFor = 0
+		if now >= raid.endsAt then
+			endRaid(raid, "time")
+			break
+		end
+		if #raid.queue > 0 and now >= raid.nextArrive then
+			raid.nextArrive = now + G.ARRIVE_GAP
+			callNext(raid)
+		end
+		-- 打つ順番: 子に近い ACTIVE 体だけが打つ。ほかは輪で待つ
+		local live = {}
+		for _, god in ipairs(raid.members) do
+			local root = god.raid == raid and god.state == "fight" and god.model:FindFirstChild("HumanoidRootPart")
+			if root then
+				table.insert(live, { god = god, root = root, d = flat(root.Position - hrp.Position).Magnitude })
+			end
+		end
+		table.sort(live, function(a, b)
+			return a.d < b.d
+		end)
+		local nearest = math.huge
+		local kidFlying = humanoid.PlatformStand
+		if kidFlying then
+			raid.kidFlewAt = now
+		end
+		-- 子がふっとばされてすぐ（FLY_GRACE 秒）は、遠くへとんだ子のところへ神さまが出直す。子が自分で走ってはなれたときは出直さない（にげられる）
+		local kidJustFlew = now - (raid.kidFlewAt or -math.huge) < G.FLY_GRACE
+		for i, e in ipairs(live) do
+			local god, root = e.god, e.root
+			local wasWaiting = god.waiting
+			god.waiting = i > G.ACTIVE
+			showTag(god, not god.waiting)
+			if wasWaiting and not god.waiting and god.brain then
+				god.brain.hold(0.6) -- 順番が来ても、すぐには打たない
+			end
+			local chum = humanoidOf(god)
+			local flying = chum and chum.PlatformStand
+			if flying then
+				god.flewAt = now
+			else
+				nearest = math.min(nearest, e.d)
+			end
+			local justFlew = kidJustFlew or now - (god.flewAt or -math.huge) < G.FLY_GRACE
+			-- はぐれた（ふっとんで遠く・落ちた・水の中・木などで前へ進めない）: けむりで子の近くへ出直す
+			local moved = god.lastPos and (root.Position - god.lastPos).Magnitude or 99
+			local stuck = not flying and not kidFlying and not god.waiting and e.d > C.REACH.jab + 0.5 and moved < 0.4
+			local lost = not flying and justFlew and (e.d > G.GIVE_UP_DIST or math.abs(root.Position.Y - hrp.Position.Y) > C.VERTICAL)
+			if root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
+				lost, god.lostFor = true, G.STUCK_SECONDS
+			end
+			if stuck or lost then
+				god.lostFor = (god.lostFor or 0) + STEP
+			else
+				god.lostFor = 0
+			end
+			if god.lostFor >= G.STUCK_SECONDS and not humanoid.PlatformStand then
+				local spot = spotNear(kid, if god.waiting then G.RING else 4)
+				if spot then
+					god.lostFor = 0
+					popTo(god, spot, kid)
+					say(god.model, G.TEXT.challenge, G.HELLO)
+					if god.brain then
+						god.brain.hold(G.HELLO) -- 手をふって少し待つ（不意打ちにしない）
+					end
+				end
+			end
+			god.lastPos = root.Position
+		end
+		-- 子がはなれた（全員から遠い・屋根の上など）: RUN_SECONDS / STUCK_SECONDS×2 続いたら「またね」でおしまい（ふっとばされてすぐは数えない）
+		if #live > 0 and not kidFlying and not kidJustFlew then
+			local nearestRoot = live[1].root
+			if nearest > G.GIVE_UP_DIST then
+				raid.farFor += STEP
+			else
+				raid.farFor = 0
+			end
+			if math.abs(hrp.Position.Y - nearestRoot.Position.Y) > C.VERTICAL then
+				raid.stuckFor += STEP
+			else
+				raid.stuckFor = 0
+			end
+			if raid.farFor >= G.RUN_SECONDS or raid.stuckFor >= G.STUCK_SECONDS * 2 then
+				endRaid(raid, nil)
+				break
+			end
+		end
+	end
+end
+
+-- この子が総攻撃を始められるか（技が当たる前に SmashCombatService が聞く。休み・呼ばれている・ほかの遊びの最中の神さまには当たらない）
 local function canChallenge(attacker, fighter)
 	local god = byFighter[fighter]
 	if not god or god.state ~= "calm" then
@@ -648,10 +846,10 @@ local function canChallenge(attacker, fighter)
 	if typeof(attacker) ~= "Instance" or not StreetFightService.isActive(attacker) or TownSparService.isSparring(attacker) then
 		return false
 	end
-	if SmashCombatService.townPartner(attacker) ~= nil then
+	if SmashCombatService.townPartner(attacker) ~= nil or raids[attacker] then
 		return false
 	end
-	local wait = rematchAt[attacker] and rematchAt[attacker][god.def.id]
+	local wait = raidWait[attacker]
 	if wait and wait > os.clock() then
 		return false
 	end
@@ -659,46 +857,56 @@ local function canChallenge(attacker, fighter)
 	return hrp ~= nil and Arena.inTown(hrp.Position)
 end
 
--- 歩いている神さまに技が当たった（SmashCombatService から。当てたのは本物の子・神さまは組になっていない）
+-- 歩いている神さまに技が当たった（SmashCombatService から。当てたのは本物の子・神さまは組になっていない）→ 総攻撃が始まる
 local function onStruck(attacker, fighter, _gesture)
 	if not canChallenge(attacker, fighter) then
 		return
 	end
-	local god = byFighter[fighter]
-	tokenSeq += 1
-	local token = tokenSeq
-	god.state = "fight"
-	god.kid = attacker
-	god.token = token
-	god.kidOuts, god.godOuts = 0, 0
-	god.endsAt = os.clock() + G.DURATION
-	god.stuckFor = 0
-	god.blockedFor = 0
-	god.farFor = 0
-	god.lastPos = nil
-	setHint(god, false)
-	SmashCombatService.resetFighter(fighter)
-	SmashCombatService.setTownPair(attacker, fighter)
-	SmashCombatService.setStreetStats(attacker, 0, G.OUTS)
-	say(god.model, G.TEXT.challenge, G.HELLO + 0.8)
-	notice(attacker, string.format(G.TEXT.start, god.def.name, G.OUTS))
-	god.brain = SparCoach.start({
-		coach = fighter,
-		level = god.def.level,
-		ready = G.HELLO,
-		target = function()
-			return attacker
-		end,
-		alive = function()
-			return god.token == token and god.state == "fight"
-		end,
-		home = nil,
-		canFight = function()
-			return true
-		end,
-		guardText = string.format(G.TEXT.guard_up, god.def.name),
-	})
-	task.spawn(watchFight, god, token)
+	local first = byFighter[fighter]
+	local hrp = rootOf(attacker)
+	local raid = {
+		kid = attacker,
+		members = {},
+		queue = {},
+		beaten = 0,
+		kidOuts = 0,
+		endsAt = os.clock() + G.DURATION,
+		nextArrive = os.clock() + G.ARRIVE_GAP,
+		farFor = 0,
+		stuckFor = 0,
+		awayFor = 0,
+	}
+	if not joinRaid(raid, first, nil, true) then
+		return
+	end
+	raids[attacker] = raid
+	-- ほかの、手のあいている神さまを全員呼ぶ（子に近い順）。休み・ほかの子と勝負中の神さまは来ない
+	local others = {}
+	for _, god in ipairs(gods) do
+		if god ~= first and god.state == "calm" then
+			local root = god.model and god.model:FindFirstChild("HumanoidRootPart")
+			table.insert(others, { god = god, d = (root and hrp) and flat(root.Position - hrp.Position).Magnitude or math.huge })
+		end
+	end
+	table.sort(others, function(a, b)
+		return a.d < b.d
+	end)
+	for _, e in ipairs(others) do
+		local god = e.god
+		god.state = "called" -- その場で止まって待つ（ほかの子の技は当たらない）
+		god.raid = raid
+		god.target = nil
+		setHint(god, false)
+		local humanoid = humanoidOf(god)
+		local root = god.model:FindFirstChild("HumanoidRootPart")
+		if humanoid and root then
+			humanoid:MoveTo(root.Position)
+		end
+		table.insert(raid.queue, god)
+	end
+	SmashCombatService.setStreetStats(attacker, 0, G.KID_OUTS)
+	notice(attacker, string.format(G.TEXT.start, G.KID_OUTS))
+	task.spawn(watchRaid, raid)
 end
 
 -- 歩く（勝負していないとき）。1 つの神さまにつき 1 本
@@ -711,14 +919,14 @@ local function wander(god)
 		if not (humanoid and root) then
 			break
 		end
-		-- ふっとんで遠くへ・落ちた・水の中（勝負中もふくむ。勝負中なら勝負はおしまい）
-		local far = flat(root.Position - god.home).Magnitude > G.HOME_LEASH + (if god.state == "fight" then G.GIVE_UP_DIST else 0)
-		if far or root.Position.Y < FukuokaTown.LAND_TOP - 30 or (god.state ~= "fight" and FukuokaTown.inWater(root.Position)) then
-			if god.state == "fight" then
-				endFight(god, nil)
+		-- ふっとんで遠くへ・落ちた・水の中: 白いけむりで生まれた所へ。総攻撃の最中は watchRaid が子の近くへ出直させる。
+		-- 休みのあいだは待つ（ほかの地区から来た神さまは、おじぎのあとで帰る）
+		if god.state == "calm" or god.state == "called" then
+			local far = flat(root.Position - god.home).Magnitude > G.HOME_LEASH
+			if far or root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
+				sendHome(god)
+				continue
 			end
-			sendHome(god)
-			continue
 		end
 		-- 念のため: 勝負していないのに長くねたまま（ふっとびの戻しが来なかった）なら起こす
 		if god.state ~= "fight" and humanoid.PlatformStand then
@@ -817,7 +1025,7 @@ function TownGodsService.debugState()
 	local out = {}
 	for _, g in ipairs(gods) do
 		local root = g.model and g.model:FindFirstChild("HumanoidRootPart")
-		table.insert(out, { id = g.def.id, state = g.state, pos = root and root.Position, kid = g.kid and g.kid.Name, kidOuts = g.kidOuts, godOuts = g.godOuts })
+		table.insert(out, { id = g.def.id, state = g.state, pos = root and root.Position, kid = g.raid and g.raid.kid.Name, waiting = g.waiting, godOuts = g.godOuts })
 	end
 	return out
 end
@@ -840,12 +1048,11 @@ function TownGodsService.init()
 	SmashCombatService.setTownHooks(onLaunch, onHit)
 	SmashCombatService.setWandererHook(onStruck, canChallenge)
 	Players.PlayerRemoving:Connect(function(player)
-		for _, god in ipairs(gods) do
-			if god.kid == player then
-				endFight(god, nil)
-			end
+		local raid = raids[player]
+		if raid then
+			endRaid(raid, nil)
 		end
-		rematchAt[player] = nil
+		raidWait[player] = nil
 	end)
 	-- 街ができて、地面に光が当たるようになってから出す（読みこみで待つことがあるので、別の流れで）
 	task.spawn(function()

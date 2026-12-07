@@ -122,6 +122,7 @@ end
 --   canFight = function(Player) -> boolean?（相手が打てる場所にいるか。省略は常に true）,
 --   ready = number?（はじめに打たない秒。省略は SP.READY）,
 --   guardText = string?（同じ技 2 回でガードしたときのお知らせ。省略は SP.TEXT.guard_up。TOWN-GODS-001 の神さまは自分の名前で言う）,
+--   waitDist = function() -> number?（TOWN-GODS-001 の総攻撃: 数を返すあいだは、子からその距離に立って待ち、打たない＝順番待ち。省略は待たない）,
 -- }
 -- 戻り値: { noteHit = function(gesture), hold = function(seconds) }
 --   noteHit: 相手がコーチに技を当てたときに呼ぶ（同じ技 2 回でガード）。hold: この秒は打たない（街で出直したあと・TOWN-SPAR-001）
@@ -273,6 +274,18 @@ function SparCoach.start(o)
 			local d = flat(thrp.Position - p)
 			local dist = d.Magnitude
 			local reach = C.REACH.jab
+			-- 順番待ち（総攻撃で、打つ神さまの数をしぼる）: 子のまわりの輪に立ち、打たない。順番が来ても、すぐには打たない（合図より前に少し間）
+			local waitDist = o.waitDist and o.waitDist()
+			if waitDist then
+				local toMe = dist > 0.01 and -d.Unit or Vector3.xAxis
+				if math.abs(dist - waitDist) > 1.5 then
+					humanoid:MoveTo(thrp.Position + toMe * waitDist)
+				else
+					humanoid:MoveTo(p)
+				end
+				nextAt = math.max(nextAt, now + 0.8)
+				continue
+			end
 			-- 追いかける: 子がふっとんでいる間は、落ちる所へ走り、立ったらすぐ打てるようにする
 			if L.chase and thum and thum.PlatformStand then
 				local v = flat(thrp.AssemblyLinearVelocity)
