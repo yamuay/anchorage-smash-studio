@@ -85,6 +85,38 @@ function AnchorPService.matchFinished(player, roundTag, seconds, hit, landed)
 	return gain
 end
 
+-- ANCHOR-P-GODS-001: 街の神さまの総攻撃（TownGodsService）のアンカレP。呼ぶのは TownGodsService（サーバー）だけで、数はサーバーが数えた物だけ。
+-- オーナー 2026-12-07「神様を倒すたびにアンカレPが付与され、全員倒したらボーナスのアンカレPが付与されるようにしてください。」
+-- ・godBeaten: 神さまを 1 体倒すたびに GODS_P_EACH（負け・時間切れでも、倒した分は入る）。id は「その総攻撃の番号:神さまの id」で、同じ総攻撃で同じ神さまは 1 回だけ。
+-- ・godsAllClear: 総攻撃で全員に勝ったら（来られなかった神さまがいない・GODS_BONUS_MIN 体以上に勝った）GODS_BONUS。id は総攻撃ごとに 1 回。
+-- どちらも遊びの P（"play"）なので 1 日の上限 DAILY_CAP に数える。保存できない回は足さない（PlayerData.addAp）。戻り値: 増えた P
+local godsServerTag = game.JobId ~= "" and string.sub(game.JobId, 1, 12) or ("s" .. os.time() .. "_" .. Random.new():NextInteger(0, 999999))
+
+local function godsOk(player, raidSeq)
+	return enabled() and typeof(player) == "Instance" and player.Parent == Players and type(raidSeq) == "number"
+end
+
+function AnchorPService.godBeaten(player, raidSeq, godId)
+	if not godsOk(player, raidSeq) or type(godId) ~= "string" or #godId > 20 or (AP.GODS_P_EACH or 0) <= 0 then
+		return 0
+	end
+	local gained, after = PlayerData.addAp(player, "play", "g:" .. godsServerTag .. ":" .. raidSeq .. ":" .. godId, AP.GODS_P_EACH, today())
+	maybeFull(player, after, 3)
+	return gained
+end
+
+function AnchorPService.godsAllClear(player, raidSeq, beaten, missed)
+	if not godsOk(player, raidSeq) or (AP.GODS_BONUS or 0) <= 0 then
+		return 0
+	end
+	if type(beaten) ~= "number" or beaten < (AP.GODS_BONUS_MIN or 1) or missed ~= 0 then
+		return 0
+	end
+	local gained, after = PlayerData.addAp(player, "play", "gb:" .. godsServerTag .. ":" .. raidSeq, AP.GODS_BONUS, today())
+	maybeFull(player, after, 6)
+	return gained
+end
+
 -- 来た日スタンプ（日本の時間の 1 日に 1 回）。来て VISIT_AFTER 秒たったら。日をまたいで遊び続けたら、次の日の分も
 local function checkVisit(player)
 	if not joinedAt[player] or os.clock() - joinedAt[player] < AP.VISIT_AFTER then
