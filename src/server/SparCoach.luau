@@ -121,6 +121,7 @@ end
 --   center = Vector3?, radius = number?（リングのまん中と、コーチが入っていたい半径。ジムだけ。nil なら corner・edge は使わない＝街）,
 --   canFight = function(Player) -> boolean?（相手が打てる場所にいるか。省略は常に true）,
 --   ready = number?（はじめに打たない秒。省略は SP.READY）,
+--   guardText = string?（同じ技 2 回でガードしたときのお知らせ。省略は SP.TEXT.guard_up。TOWN-GODS-001 の神さまは自分の名前で言う）,
 -- }
 -- 戻り値: { noteHit = function(gesture), hold = function(seconds) }
 --   noteHit: 相手がコーチに技を当てたときに呼ぶ（同じ技 2 回でガード）。hold: この秒は打たない（街で出直したあと・TOWN-SPAR-001）
@@ -156,8 +157,9 @@ function SparCoach.start(o)
 			guardUntil = os.clock() + SP.GUARD_SECONDS
 			SmashCombatService.setCoachGuard(o.coach, true)
 			local target = o.target()
-			if target and typeof(target) == "Instance" and SP.TEXT.guard_up then
-				Remotes.Ui:FireClient(target, "notice", SP.TEXT.guard_up)
+			local text = o.guardText or SP.TEXT.guard_up
+			if target and typeof(target) == "Instance" and text then
+				Remotes.Ui:FireClient(target, "notice", text)
 			end
 		else
 			lastGesture = gesture

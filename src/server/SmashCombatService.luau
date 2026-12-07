@@ -176,11 +176,17 @@ local streetStats = {} -- [player] = { gauge, stocks }
 -- TOWN-SPAR-001: 街のスパーの組（[子] = コーチ・[コーチ] = 子）。組の 2 人はおたがいにだけ当たる。コーチは街のモンコンと同じあつかい
 local townPair = {}
 local townGp = {} -- [子] = { [印] = true }（街のスパーの「よかった1つ」の印。P2-GOODPOINT-001 と同じ印の名前）
-local townLaunch = nil -- function(victim, power)（組の人が強くふっとばされたか数える。街のモンコンの数え方の代わり）
-local townHit = nil -- function(attacker, victim, gesture)（組の中で技が当たったとき）
+-- TOWN-GODS-001: 組の数え方を知らせる先（街のスパーと街の神さまの 2 つ）。どちらも自分の組だけを見て数える
+local townLaunchers = {} -- { function(victim, power) }（組の人が強くふっとばされたか数える。街のモンコンの数え方の代わり）
+local townHitters = {} -- { function(attacker, victim, gesture) }（組の中で技が当たったとき）
+
+-- TOWN-GODS-001: 街を歩いている神さま（本物の Player でない代役）。組になっていない神さまには、街のモンコンの子の技が当たる。
+-- 当たったら wandererStruck で知らせる（勝負を受けるかは TownGodsService が決める）
+local wanderers = {} -- [代役] = true
+local wandererStruck = nil -- function(attacker, god, gesture)
 
 local function streetActive(player)
-	return townPair[player] ~= nil or (street ~= nil and street.isActive(player))
+	return townPair[player] ~= nil or wanderers[player] == true or (street ~= nil and street.isActive(player))
 end
 
 -- いま使う成績: 街のモンコンなら街の成績、そうでなければジムの成績
@@ -440,8 +446,8 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	-- TOWN-002: 街のモンコンの人は、強くふっとばされた回数を数える（リングアウトの代わり）
 	-- TOWN-SPAR-001: スパーの組の 2 人は、スパーの数だけを数える（街のモンコンの「3 回で外れる」には数えない）
 	if townPair[victim] ~= nil then
-		if townLaunch then
-			townLaunch(victim, power)
+		for _, fn in ipairs(townLaunchers) do
+			fn(victim, power)
 		end
 	elseif street and street.isActive(victim) then
 		street.onLaunched(victim, power)
@@ -483,8 +489,12 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	if onAnyHit then
 		onAnyHit(attacker, victim, gesture, special ~= nil)
 	end
-	if townHit and townPair[attacker] == victim then
-		townHit(attacker, victim, gesture) -- TOWN-SPAR-001: コーチのガード（同じ技 2 回）
+	if townPair[attacker] == victim then
+		for _, fn in ipairs(townHitters) do
+			fn(attacker, victim, gesture) -- TOWN-SPAR-001: コーチのガード（同じ技 2 回）
+		end
+	elseif wanderers[victim] and townPair[victim] == nil and wandererStruck and isRealPlayer(attacker) then
+		wandererStruck(attacker, victim, gesture) -- TOWN-GODS-001: 歩いている神さまをたたいた
 	end
 end
 
@@ -587,9 +597,19 @@ local function opponentsOf(attacker)
 	end
 	if streetActive(attacker) then
 		local list = {}
-		for _, p in ipairs(street.players()) do
-			if townPair[p] == nil then
-				table.insert(list, p)
+		if street then
+			for _, p in ipairs(street.players()) do
+				if townPair[p] == nil then
+					table.insert(list, p)
+				end
+			end
+		end
+		-- TOWN-GODS-001: 組になっていない神さまにも当たる（たたくのは本物の子だけ。神さまどうしは当てない）
+		if isRealPlayer(attacker) then
+			for god in pairs(wanderers) do
+				if townPair[god] == nil then
+					table.insert(list, god)
+				end
 			end
 		end
 		return list
@@ -902,8 +922,22 @@ function SmashCombatService.townPartner(fighter)
 	return townPair[fighter]
 end
 
+-- 組の数え方の知らせ先を足す（TOWN-SPAR-001 と TOWN-GODS-001 がそれぞれ 1 回ずつ呼ぶ）
 function SmashCombatService.setTownHooks(onLaunch, onHit)
-	townLaunch, townHit = onLaunch, onHit
+	table.insert(townLaunchers, onLaunch)
+	table.insert(townHitters, onHit)
+end
+
+-- TOWN-GODS-001: 歩いている神さまを登録する・消す（本物の Player でない代役だけ）
+function SmashCombatService.setWanderer(fighter, on)
+	if isRealPlayer(fighter) then
+		return
+	end
+	wanderers[fighter] = if on then true else nil
+end
+
+function SmashCombatService.setWandererHook(fn)
+	wandererStruck = fn
 end
 
 -- TOWN-SPAR-001: 街のラリーのコートの近くか（コーチと砂時計を止める）

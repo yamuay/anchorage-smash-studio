@@ -974,6 +974,14 @@
       "owner": "claude",
       "depends_on": ["P2-RECORD-001", "GEAR-REAL-001"],
       "notes": "オーナー 2026-12-06「…アンカレPを提案して」→ 提案 docs/proposals/ANCHORAGE_P_2026-12-07.md 版2 → 2026-12-07 カード「版2のおすすめで段1から作る」。FR-3.4。AnchorPLedger（新・帳面）・AnchorPService（新）・AnchorPHud（新）・PlayerData 版 8（ap）・Remote AnchorP・Config.ANCHOR_P・LoadoutTypes の price。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
+    },
+    {
+      "id": "TOWN-GODS-001",
+      "title": "街を歩く神さま（たたくと、その子と勝負・神々のキックのガルーダ・クリシュナ・スサノオ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-SPAR-001", "COACH-LOOK-001", "SPAR-LEVEL-002"],
+      "notes": "オーナー 2026-12-07 の依頼（神々のキックの神さまを 1/13 の街にうろつかせ、攻撃したら追いかけて戦う）。docs/proposals/town_gods_001/README.md。TownGodsService（新）・CoachLook.createLook・CoachDummy の opts・SmashCombatService（歩く神さまを当たる相手に・組の知らせ先を 2 つに）・SparCoach の guardText・FukuokaTown.toWorld・Config.TOWN_GODS。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない。2〜4 人・スマホ実機は人間の確認待ち"
     }
   ]
 }

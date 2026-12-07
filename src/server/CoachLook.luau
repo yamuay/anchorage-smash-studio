@@ -34,12 +34,13 @@ local ROOT_SIZE = Vector3.new(2, 2, 1)
 -- ぶつかる部品（ほかは CanCollide を切る。R15 のマネキンと同じく、体のまん中と頭だけ）
 local SOLID = { LowerTorso = true, UpperTorso = true, Head = true }
 
-local template = nil -- 作った人形の見本（ServerStorage には置かず、ここで持つ）
-local tried = false
+local templates = {} -- [PARTS_MODEL] = 作った人形の見本（ServerStorage には置かず、ここで持つ）
+local tried = {} -- [PARTS_MODEL] = true（一度ためした）
 
-local function loadParts()
+-- TOWN-GODS-001: 街を歩く神さま（TownGodsService）も同じ作り方で作る。look = { PARTS_MODEL, TEXTURE, JOINTS? }（JOINTS が無ければガネーシャの関節）
+local function loadParts(look)
 	local ok, container = pcall(function()
-		return InsertService:LoadAsset(L.PARTS_MODEL)
+		return InsertService:LoadAsset(look.PARTS_MODEL)
 	end)
 	if not ok or not container then
 		warn("[CoachLook] コーチの部品を読みこめない（マネキンで出す）: " .. tostring(container))
@@ -59,12 +60,13 @@ local function loadParts()
 	return parts, container
 end
 
-local function build()
-	local parts, container = loadParts()
+local function build(look)
+	local joints = look.JOINTS or JOINTS
+	local parts, container = loadParts(look)
 	if not parts then
 		return nil
 	end
-	for _, info in pairs(JOINTS) do
+	for _, info in pairs(joints) do
 		if not parts[info[2]] then
 			warn("[CoachLook] 部品が足りない: " .. info[2])
 			container:Destroy()
@@ -79,13 +81,13 @@ local function build()
 	root.Transparency = 1
 	root.CanCollide = false
 	root.TopSurface, root.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	root.CFrame = CFrame.new(JOINTS.Root[3])
+	root.CFrame = CFrame.new(joints.Root[3])
 	root.Parent = model
 	model.PrimaryPart = root
 	local byName = { HumanoidRootPart = root }
 	for name, part in pairs(parts) do
 		part.Anchored = false
-		part.TextureID = "rbxassetid://" .. tostring(L.TEXTURE)
+		part.TextureID = "rbxassetid://" .. tostring(look.TEXTURE)
 		part.CanCollide = SOLID[name] == true
 		part.CanTouch = true
 		part.CanQuery = true
@@ -94,7 +96,7 @@ local function build()
 		part.Parent = model
 		byName[name] = part
 	end
-	for jointName, info in pairs(JOINTS) do
+	for jointName, info in pairs(joints) do
 		local p0, p1 = byName[info[1]], byName[info[2]]
 		local at = CFrame.new(info[3])
 		local m = Instance.new("Motor6D")
@@ -108,31 +110,54 @@ local function build()
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType = Enum.HumanoidRigType.R15
 	humanoid.AutomaticScalingEnabled = false
-	humanoid.HipHeight = JOINTS.Root[3].Y - ROOT_SIZE.Y / 2 -- 根の箱の下から足のうら（y=0）まで
+	humanoid.HipHeight = joints.Root[3].Y - ROOT_SIZE.Y / 2 -- 根の箱の下から足のうら（y=0）まで
 	Instance.new("Animator").Parent = humanoid
 	humanoid.Parent = model
 	container:Destroy()
 	return model
 end
 
--- 新しいコーチの人形（R15）を返す。作れないときは nil
+-- look の人形（R15）を返す。作れないときは nil（一度失敗した look は、その回のサーバーではくり返さない＝待たせない）
+local function createFrom(look)
+	local key = look.PARTS_MODEL
+	if not templates[key] then
+		if tried[key] then
+			return nil
+		end
+		tried[key] = true
+		local ok, built = pcall(build, look)
+		if not ok then
+			warn("[CoachLook] 人形を作れない: " .. tostring(built))
+			return nil
+		end
+		templates[key] = built
+	end
+	return templates[key] and templates[key]:Clone() or nil
+end
+
+-- 新しいコーチの人形（R15）を返す。作れないときは nil（CoachDummy がマネキンを出す）
 function CoachLook.create()
 	if not L or L.ENABLED ~= true or not L.PARTS_MODEL then
 		return nil
 	end
-	if not template then
-		if tried then
-			return nil -- 一度失敗したら、その回のサーバーではくり返さない（練習が始まるたびに待たせない）
-		end
-		tried = true
-		local ok, built = pcall(build)
-		if not ok then
-			warn("[CoachLook] 人形を作れない（マネキンで出す）: " .. tostring(built))
+	return createFrom(L)
+end
+
+-- TOWN-GODS-001: 神さまの人形。look = { PARTS_MODEL, TEXTURE, JOINTS = { 名前 = Vector3 } }（足のうらが y=0・前は -Z）
+function CoachLook.createLook(look)
+	if type(look) ~= "table" or not look.PARTS_MODEL or not look.TEXTURE or type(look.JOINTS) ~= "table" then
+		return nil
+	end
+	local joints = {}
+	for name, info in pairs(JOINTS) do
+		local at = look.JOINTS[name]
+		if typeof(at) ~= "Vector3" then
+			warn("[CoachLook] 関節が足りない: " .. name)
 			return nil
 		end
-		template = built
+		joints[name] = { info[1], info[2], at }
 	end
-	return template and template:Clone() or nil
+	return createFrom({ PARTS_MODEL = look.PARTS_MODEL, TEXTURE = look.TEXTURE, JOINTS = joints })
 end
 
 return CoachLook
