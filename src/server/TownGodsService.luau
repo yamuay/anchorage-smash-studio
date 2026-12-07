@@ -5,7 +5,7 @@
 -- ・組は SmashCombatService.addTownGroup（子と組の神さまだけが当たる・ほかの子の技は当たらない）。打つのは子に近い ACTIVE 体だけ、ほかは輪で待つ。
 -- ・打つのはジム・街のスパーと同じ SparCoach（合図の黄色いふちと「！」・すき・ガード）。1 発の強さは §8-SMASH のまま。
 -- ・神さまは GOD_OUTS 回 強くふっとばされたら「まいった！」でぬける。全員ぬけたら子の勝ち。子が KID_OUTS 回ふっとばされたら神さまたちの勝ち。
---   DURATION 秒で「時間切れ」（勝った数を知らせる）。負けてもモンコンは外れない。何も保存しない。
+--   DURATION 秒で「時間切れ」（勝った数を知らせる）。負けてもモンコンは外れない。保存するのは、全員に勝ったときのアンカレPだけ（AnchorPService・ANCHOR-P-GODS-001）。
 -- ・おしまい: 勝ち負け・時間切れ・子がモンコンを外した・街を出た・たおれた・はなれた・屋根の上・水やラリーのコートへ入った。
 --   神さまはおじぎ（ワイ）をして REST 秒休み、また歩きだす（ほかの地区から来た神さまは、白いけむりで自分の地区へ帰る）。
 -- クライアントから来る新しい通信はない（技は今までの CombatAttack だけ）。だれと勝負するか・勝ち負けはサーバーが決める。
@@ -28,6 +28,7 @@ local SparCoach = require(script.Parent.SparCoach)
 local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local Town13Play = require(script.Parent.Town13Play)
+local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-001（全員に勝ったらアンカレP）
 
 local G = Config.TOWN_GODS
 local SP = Config.SPAR
@@ -454,7 +455,7 @@ local function sendHome(god)
 	god.target = nil
 end
 
--- 総攻撃（1 体をたたくと、ほかの神さまも集まってくる）。1 人の子に 1 つ。何も保存しない
+-- 総攻撃（1 体をたたくと、ほかの神さまも集まってくる）。1 人の子に 1 つ。保存するのは全員に勝ったときのアンカレPだけ
 -- raid = { kid, members = { god }, queue = { god }, beaten, kidOuts, endsAt, nextArrive, farFor, stuckFor, awayFor, paused, kidFlewAt }
 local raids = {} -- [kid] = raid
 local raidWait = {} -- [kid] = この時刻まで、新しい総攻撃を始めない（終わってすぐ、また全員が来ないように）
@@ -551,6 +552,13 @@ local function endRaid(raid, outcome)
 	if outcome == "win" then
 		-- 来られなかった神さまがいたら「全員に勝った」とは言わない（Codex #281 P2）
 		notice(kid, if raid.missed > 0 then string.format(T.win_some, raid.beaten) else T.win)
+		-- ANCHOR-P-GODS-001: 勝った神さま 1 体ごとにアンカレP（サーバーが数えた raid.beaten だけ・保存は PlayerData）
+		if kid.Parent == Players then
+			local ok, err = pcall(AnchorPService.godsBeaten, kid, raid.beaten)
+			if not ok then
+				warn("[TownGodsService] アンカレPに失敗: " .. tostring(err))
+			end
+		end
 	elseif outcome == "off" then
 		-- モンコンを外した: お知らせは「モンコンを外したよ」の 1 つだけ（上書きで消えないように・Codex #281 P3）
 	elseif outcome == "lose" then

@@ -85,6 +85,28 @@ function AnchorPService.matchFinished(player, roundTag, seconds, hit, landed)
 	return gain
 end
 
+-- ANCHOR-P-GODS-001: 街の神さまの総攻撃（TownGodsService）で、集まった神さまに全員勝った（outcome "win" のときだけ・TownGodsService.endRaid から 1 回）。
+-- 勝った神さま 1 体ごとに GODS_P_EACH（10 体全員で 50P）。時間切れ・負け・とちゅうでやめたときは 0。遊びの P なので 1 日の上限に数える。
+-- beaten はサーバーが数えた勝った数（クライアントからは来ない）。id はこのサーバーの中で 1 回ずつ（二重にならない）。戻り値: 増えた P（0 なら知らせない）
+local godsServerTag = game.JobId ~= "" and string.sub(game.JobId, 1, 12) or ("s" .. os.time() .. "_" .. Random.new():NextInteger(0, 999999))
+local godsSeq = 0
+function AnchorPService.godsBeaten(player, beaten)
+	if not enabled() or typeof(player) ~= "Instance" or player.Parent ~= Players then
+		return 0
+	end
+	local n = math.clamp(math.floor(tonumber(beaten) or 0), 0, AP.GODS_MAX or 10)
+	if n <= 0 or (AP.GODS_P_EACH or 0) <= 0 then
+		return 0
+	end
+	godsSeq += 1
+	local gained, after = PlayerData.addAp(player, "play", "g:" .. godsServerTag .. ":" .. godsSeq, n * AP.GODS_P_EACH, today())
+	if gained > 0 then
+		task.delay(3, notice, player, string.format(TXT.gods, gained)) -- 「神さま全員に勝った！」のお知らせのあと（上書きで消えないように）
+	end
+	maybeFull(player, after, 6)
+	return gained
+end
+
 -- 来た日スタンプ（日本の時間の 1 日に 1 回）。来て VISIT_AFTER 秒たったら。日をまたいで遊び続けたら、次の日の分も
 local function checkVisit(player)
 	if not joinedAt[player] or os.clock() - joinedAt[player] < AP.VISIT_AFTER then
