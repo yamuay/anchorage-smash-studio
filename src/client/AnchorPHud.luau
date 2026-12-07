@@ -74,7 +74,12 @@ refresh = function()
 		if gainUntil and now >= gainUntil then
 			gain = 0
 			gainUntil = nil
-		elseif not blocked then
+		elseif blocked then
+			-- スマホで帯・メニューにかくれた: 出している最中でも期限と予約をやめ、消えてから 3 秒 出しなおす
+			-- （かくれている間に 3 秒が過ぎて出ないまま終わる・来た日スタンプの帯ですぐかくれる、をふせぐ・Codex #286 P2）
+			gainUntil = nil
+			gainKey = nil
+		else
 			showGain = true
 			if not gainUntil then
 				gainUntil = now + (AP.GAIN_SECONDS or 3)
