@@ -580,7 +580,10 @@ local function spotNear(kid, dist)
 	for _, dir in ipairs(dirs) do
 		local base = hrp.Position + dir * dist
 		local hit = Workspace:Raycast(base + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), rayParams)
-		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
+		-- 屋根・台・高架の上には出ない（standable と同じ高さの決まり）。子が屋根に上がったら、神さまは追いかけず、
+		-- 屋根の数え方（STUCK_SECONDS×2）で「またね」になる（Codex #281 P2）
+		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
+			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
 			and Arena.inTown(hit.Position) and not SmashCombatService.inRallyArea(hit.Position) then
 			return hit.Position
 		end
@@ -812,7 +815,9 @@ local function watchRaid(raid)
 			local justFlew = kidJustFlew or now - (god.flewAt or -math.huge) < G.FLY_GRACE
 			-- はぐれた（ふっとんで遠く・落ちた・水の中・木などで前へ進めない）: けむりで子の近くへ出直す
 			local moved = god.lastPos and (root.Position - god.lastPos).Magnitude or 99
+			-- 前へ進めない（木・さく）: 上下にはなれている（子が屋根の上）ときは数えない（屋根へは出直さない・Codex #281 P2）
 			local stuck = not flying and not kidFlying and not god.waiting and e.d > C.REACH.jab + 0.5 and moved < 0.4
+				and math.abs(root.Position.Y - hrp.Position.Y) <= C.VERTICAL
 			local lost = not flying and justFlew and (e.d > G.GIVE_UP_DIST or math.abs(root.Position.Y - hrp.Position.Y) > C.VERTICAL)
 			if root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
 				lost, god.lostFor = true, G.STUCK_SECONDS
