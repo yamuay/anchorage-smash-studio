@@ -24,6 +24,7 @@ local PlayerData = require(script.Parent.PlayerData) -- P2-COMBO-001: 当てた�
 local DistrictCallService = require(script.Parent.DistrictCallService) -- TOWN-004: 地区のかけ声（対戦のモジュールを読まない＝循環しない）
 
 local C = Config.SMASH.COMBAT
+local F = C.FLY -- P2-FLY-001
 local T = Config.SMASH.TEXT
 local K = Config.SMASH.COMBO -- P2-COMBO-001
 local J = Config.SMASH.JOB -- P2-JOB-001
@@ -38,6 +39,24 @@ local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
 local onMat = {} -- [player] = true（FightReady のままマットの上に乗った）
 local pendingOut = {} -- [player] = true（ふっとばされた直後にモンコンを外した人。CREDIT_WINDOW のあいだだけリングアウトを見張る）
 local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古いものに邪魔されないように）
+-- P2-FLY-001: 飛んでいる最中の人。[fighter] = { token, hrp, dir, speed, t0, lastSet, att, force }（サーバーが横の速さを持つ）
+local flights = {}
+
+-- P2-FLY-001: 飛ぶのをやめる（軽くした重力をもどす）。操作がもどるのは launch の stun 秒のあと（別）
+local function endFlight(fighter)
+	local f = flights[fighter]
+	if not f then
+		return
+	end
+	flights[fighter] = nil
+	if f.force then
+		f.force:Destroy()
+	end
+	if f.att then
+		f.att:Destroy()
+	end
+end
+
 local matPart = nil
 local matSearchedAt = -math.huge -- 見つからなかったとき、次に探すまでの待ち
 local lastNotice = {} -- [player] = os.clock()（許可リスト外・モンコン OFF での連打に案内を返しすぎない）
@@ -254,6 +273,7 @@ end
 function SmashCombatService.forget(fighter)
 	stats[fighter], lastAttack[fighter], immuneUntil[fighter] = nil, nil, nil
 	streetStats[fighter] = nil -- TOWN-SPAR-001: 街のコーチの成績
+	endFlight(fighter) -- P2-FLY-001
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
 	comboBuf[fighter] = nil
 	charge[fighter], specialToken[fighter], specialRunning[fighter] = nil, nil, nil
@@ -318,14 +338,48 @@ local function matBounds(pos, margin)
 	return inside, top
 end
 
--- ふっとばす。サーバーが一時的に動きを持つ（本人の操作は KB_STUN 秒のあいだ効かない）
-local function launch(victim, velocity)
+-- P2-FLY-001: 飛ぶ向きのすぐ前に、立っているかべ（横向きの面）があるか。床に落ちた・ころがった時の速さの落ちこみを、かべとまちがえない
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Exclude
+wallParams.RespectCanCollide = true
+local function wallAhead(fighter, hrp, dir)
+	wallParams.FilterDescendantsInstances = { fighter.Character or hrp }
+	local hit = Workspace:Raycast(hrp.Position, dir * F.WALL_PROBE, wallParams)
+	return hit ~= nil and math.abs(hit.Normal.Y) < 0.5
+end
+
+-- P2-FLY-001: 毎フレーム、飛んでいる人の横の速さをサーバーが決める（DECEL でへらす）。上下は物理のまま（重力は FLOAT の分だけ軽い）。
+-- かべに当たって横の速さが落ちたら、そこで持つのをやめる（かべにおしつけ続けない）
+local function steerFlights(now)
+	for fighter, f in pairs(flights) do
+		local hrp = rootOf(fighter)
+		if hrp ~= f.hrp or not hrp.Parent or knockToken[fighter] ~= f.token then -- 出直した（体がかわった）・あとの攻撃で上書き
+			endFlight(fighter)
+			continue
+		end
+		local t = now - f.t0
+		local speed = f.speed - F.DECEL * t
+		local v = hrp.AssemblyLinearVelocity
+		local along = v.X * f.dir.X + v.Z * f.dir.Z
+		if speed <= 0 or (t > F.WALL_GRACE and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir)) then
+			endFlight(fighter)
+			continue
+		end
+		hrp.AssemblyLinearVelocity = Vector3.new(f.dir.X * speed, v.Y, f.dir.Z * speed)
+		f.lastSet = speed
+	end
+end
+
+-- ふっとばす。サーバーが一時的に動きを持つ（本人の操作は stun 秒〔省略時 KB_STUN〕のあいだ効かない）
+-- fly: P2-FLY-001 のとき { dir = 横の向き（単位）, speed = 横の速さ }。あれば飛んでいるあいだ横の速さを持ち、重力を軽くする
+local function launch(victim, velocity, stun, fly)
 	local hrp, humanoid = rootOf(victim)
 	if not hrp or not humanoid then
 		return
 	end
 	knockToken[victim] = (knockToken[victim] or 0) + 1
 	local token = knockToken[victim]
+	endFlight(victim) -- 前のふっとびの続きは、ここで消す（あとの攻撃で上書き）
 	stopSpecial(victim) -- P2-JOB-001: ふっとばされたら、出している必殺技はそこで止める（ゲージは使ったまま）
 	endGuard(victim) -- P2-GUARD-001: ふっとばされたらガードはとける
 	if isRealPlayer(victim) then
@@ -335,10 +389,24 @@ local function launch(victim, velocity)
 	end
 	humanoid.PlatformStand = true
 	hrp.AssemblyLinearVelocity = velocity
-	task.delay(C.KB_STUN, function()
+	if fly then
+		local att = Instance.new("Attachment")
+		att.Name = "FlyFloat"
+		att.Parent = hrp
+		local force = Instance.new("VectorForce")
+		force.Name = "FlyFloat"
+		force.Attachment0 = att
+		force.RelativeTo = Enum.ActuatorRelativeTo.World
+		force.ApplyAtCenterOfMass = true
+		force.Force = Vector3.new(0, hrp.AssemblyMass * Workspace.Gravity * F.FLOAT, 0)
+		force.Parent = hrp
+		flights[victim] = { token = token, hrp = hrp, dir = fly.dir, speed = fly.speed, t0 = os.clock(), lastSet = fly.speed, att = att, force = force }
+	end
+	task.delay(stun or C.KB_STUN, function()
 		if knockToken[victim] ~= token then
 			return -- あとの攻撃で上書きされた。そちらが戻す
 		end
+		endFlight(victim)
 		if humanoid.Parent then
 			humanoid.PlatformStand = false
 		end
@@ -446,9 +514,21 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
 	-- 凍結: KB * (1 + gauge/100)。ゲージは今回のダメージを足したあとの値（凍結仕様はヒット前後を書いていない。人間が決めたらここだけ直す）
 	-- GYM-105: 街のモンコンの人には街の倍率を使う（ジムのリングを図面の広さに戻しても、街は変わらない）
-	local scale = if streetActive(victim) then C.KB_SCALE_TOWN else C.KB_SCALE
+	-- P2-FLY-001: power はこの式のまま、街の「強くふっとばされた」の数え方にだけ使う。実際に飛ぶ強さは下の FLY の式（ゲージで大きくのびる）
+	local town = streetActive(victim)
+	local scale = if town then C.KB_SCALE_TOWN else C.KB_SCALE
 	local power = C.KB[technique] * scale * (1 + s.gauge / 100)
-	launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
+	if F.ENABLED then
+		local g = s.gauge / 100
+		local dist = C.KB[technique] * F.DIST_PER_KB * (1 + g) * (1 + F.GROW * g) * (if town then F.TOWN_RATIO else 1)
+		dist = math.min(F.DIST_MAX, dist)
+		local speed = math.sqrt(2 * F.DECEL * dist) -- DECEL でへらして、ちょうど dist で止まる速さ
+		local stun = math.clamp(speed / F.DECEL + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX)
+		local up = math.min(if town then F.UP_MAX_TOWN else F.UP_MAX, F.UP_BASE + F.UP_RATIO * speed)
+		launch(victim, dir * speed + Vector3.new(0, up, 0), stun, { dir = dir, speed = speed })
+	else
+		launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
+	end
 	-- TOWN-002: 街のモンコンの人は、強くふっとばされた回数を数える（リングアウトの代わり）
 	-- TOWN-SPAR-001: スパーの組の 2 人は、スパーの数だけを数える（街のモンコンの「3 回で外れる」には数えない）
 	if townPair[victim] ~= nil then
@@ -1165,6 +1245,7 @@ local function ringOut(victim)
 			Remotes.CombatEvent:FireAllClients("ringoutPop", payload)
 		end
 		knockToken[victim] = (knockToken[victim] or 0) + 1
+		endFlight(victim) -- P2-FLY-001: 出直す前に、飛ぶのと軽い重力をやめる
 		humanoid.PlatformStand = false
 		hrp.AssemblyLinearVelocity = Vector3.zero
 		if isRealPlayer(victim) then
@@ -1312,6 +1393,9 @@ function SmashCombatService.init()
 
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
+		if next(flights) ~= nil then
+			steerFlights(os.clock()) -- P2-FLY-001
+		end
 		accumulator += dt
 		if accumulator >= C.CHECK_INTERVAL then
 			accumulator = 0
@@ -1324,6 +1408,7 @@ function SmashCombatService.init()
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(player)
+		endFlight(player) -- P2-FLY-001
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
 		pendingOut[player] = nil
