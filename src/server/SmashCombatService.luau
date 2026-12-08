@@ -1230,7 +1230,12 @@ local function ringOut(victim)
 			end)
 		end
 	end
-	FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
+	-- SPAR-KEEP-001: ジムのスパーの子は、ストックがのこっていればモンコンを着けたまま（外すとだれも着けていない扱いで 5 秒後にスパーが終わっていた）。
+	-- keepText はそのときの本人へのお知らせ（スパーでないときは nil ＝今までどおり外す）
+	local keepText = s.stocks > 0 and hooks.keepReady and hooks.keepReady(victim) or nil
+	if not keepText then
+		FightReadyService.setReady(victim, false) -- リングアウトでモンコン OFF（FR-2C.2）
+	end
 	local hrp, humanoid = rootOf(victim)
 	if hrp and humanoid then
 		-- P2-FALL-001: リングアウトした場所に、けむり（見た目だけ・水色のクッションは 2026-11-30 に消した）。場所だけを全員に送る（だれか・名前は送らない）
@@ -1273,7 +1278,7 @@ local function ringOut(victim)
 			notice(victim, text)
 		end
 	else
-		notice(victim, T.notice_ringout)
+		notice(victim, if keepText then string.format(keepText, s.stocks) else T.notice_ringout)
 		fireEvent(victim, "ringout", { stocks = s.stocks })
 	end
 	sendStats(victim)

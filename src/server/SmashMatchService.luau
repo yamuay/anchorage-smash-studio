@@ -1233,6 +1233,13 @@ function SmashMatchService.init()
 				finisher = { attacker = attacker, victim = victim, gesture = gesture }
 			end
 		end,
+		-- SPAR-KEEP-001: スパーの子は、リングアウトしてもストックがあればモンコンを着けたまま（決まった文を返す。ほかは nil で今までどおり外す）
+		keepReady = function(victim)
+			if spar and spar.token == runToken and spar.player == victim and phase == "running" then
+				return SP.TEXT.ringout_keep
+			end
+			return nil
+		end,
 		-- P2-SPAR-001: スパーで負けたときは観戦席の案内を出さない
 		eliminatedText = function(victim)
 			if spar and spar.player == victim and phase == "running" then

@@ -1054,6 +1054,14 @@
       "owner": "claude",
       "depends_on": ["P1-SMASH-002", "P2-SPAR-001", "P2-FLY-001"],
       "notes": "P2-FLY-001（#300）の Studio 確認で見つかった。マットの外で足がマットより 0.6 studs 以上低ければ OUT_MARGIN の中でもリングアウト（当てられて 2 秒のうち）。SparCoach の canFight に SmashCombatService.onRing。Studio は PC で"
+    },
+    {
+      "id": "SPAR-KEEP-001",
+      "title": "ジムのスパーでは、リングアウトしてもストックがあればモンコンを着けたまま続ける",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-SPAR-001"],
+      "notes": "#301 の Studio 確認で見つかった。1 回リングアウトするとモンコンが外れ、だれも着けていない扱い（ABANDON）で 5 秒後にスパーが終わっていた。hooks.keepReady（スパーの子だけ文を返す）。スパー以外の外れる決まりは変えない。Studio は PC で"
     }
   ]
 }
