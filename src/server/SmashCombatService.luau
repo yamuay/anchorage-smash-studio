@@ -1280,6 +1280,26 @@ local function ringOut(victim)
 end
 
 -- FightReady の人（と、ふっとばされた直後にモンコンを外した人）がマットから出たかを見張る
+-- RING-GAP-001: 足の高さがマットの上面より FEET_BELOW 以上低いか（リングのわきの床に立っている・落ちている）
+local function feetBelowMat(hrp, humanoid, top)
+	local feet = hrp.Position.Y - hrp.Size.Y / 2 - (humanoid and humanoid.HipHeight or 2)
+	return feet < top - C.FEET_BELOW
+end
+
+-- RING-GAP-001: マットの上（ふちから OUT_MARGIN まで）にいて、足がマットの高さにあるか。マットが無い place では true。
+-- スパーのコーチは、リングからおりた子を打たない（リングのわきでくり返し打たれない）
+function SmashCombatService.onRing(fighter)
+	local hrp, humanoid = rootOf(fighter)
+	if not hrp then
+		return false
+	end
+	local inside, top = matBounds(hrp.Position, C.OUT_MARGIN)
+	if inside == nil then
+		return true
+	end
+	return inside and not feetBelowMat(hrp, humanoid, top)
+end
+
 local function checkRingOut()
 	local now = os.clock()
 	local watched = FightReadyService.readyPlayers()
@@ -1295,7 +1315,7 @@ local function checkRingOut()
 		end
 	end
 	for _, player in ipairs(watched) do
-		local hrp = rootOf(player)
+		local hrp, humanoid = rootOf(player)
 		if hrp then
 			local inside, top = matBounds(hrp.Position, 0)
 			if inside ~= nil then
@@ -1303,7 +1323,10 @@ local function checkRingOut()
 					onMat[player] = true -- マットの上に立った
 				elseif onMat[player] then
 					local outside = matBounds(hrp.Position, C.OUT_MARGIN)
-					if not outside or hrp.Position.Y < top - 2 then
+					-- RING-GAP-001: マットの外で、足がマットの上面より下（リングのわきのジムの床）に立っていたら、ふちから 1.5 studs の中でもリングの外。
+					-- リングとジムのかべの間のせまいすき間に入ると、前は「ふちの近く」のままでリングアウトにならず、くり返し打たれた
+					local belowMat = feetBelowMat(hrp, humanoid, top)
+					if not outside or hrp.Position.Y < top - 2 or belowMat then
 						local hit = lastHitBy[player]
 						if hit and now - hit.t <= C.CREDIT_WINDOW then
 							ringOut(player)
