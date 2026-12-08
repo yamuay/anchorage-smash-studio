@@ -1030,6 +1030,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-GODS-001"],
       "notes": "Ryota 2026-12-08「公開したのでレビューして」→ 公開版の E2E で見つかった食いちがい（講評の 6〜8）。Config.TOWN_GODS.TEXT の stop_hint・hint・start だけ。動き・強さ・P は変えない。Studio は PC で"
+    },
+    {
+      "id": "GODS-KEIKO-001",
+      "title": "街の神さまとの戦いを「けいこ」の言葉にする（勝負・まいった・勝った → けいこ・いい技だ・技が決まった）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-GODS-001", "GODS-TEXT-001"],
+      "notes": "Ryota 2026-12-08 のカードで「「けいこ」の言葉に変える」を選択（公開版レビューの A: 本物の神さまを打つ形と、ずかん・ワイクルーの敬う話の矛盾）。字だけ。キャラ・強さ・P の数は変えない。Studio は PC で"
     }
   ]
 }
