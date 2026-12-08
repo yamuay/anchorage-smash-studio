@@ -1,0 +1,5142 @@
+[
+ {
+  "ja": "通報",
+  "en": "Report",
+  "ko": "신고",
+  "zh-cn": "举报",
+  "zh-tw": "檢舉",
+  "th": "รายงาน",
+  "id": "Lapor",
+  "vi": "Báo cáo"
+ },
+ {
+  "ja": "遊び方",
+  "en": "How to play",
+  "ko": "플레이 방법",
+  "zh-cn": "玩法",
+  "zh-tw": "玩法",
+  "th": "วิธีเล่น",
+  "id": "Cara main",
+  "vi": "Cách chơi"
+ },
+ {
+  "ja": "ロッカー",
+  "en": "Locker",
+  "ko": "라커",
+  "zh-cn": "更衣柜",
+  "zh-tw": "置物櫃",
+  "th": "ล็อกเกอร์",
+  "id": "Loker",
+  "vi": "Tủ đồ"
+ },
+ {
+  "ja": "とじる",
+  "en": "Close",
+  "ko": "닫기",
+  "zh-cn": "关闭",
+  "zh-tw": "關閉",
+  "th": "ปิด",
+  "id": "Tutup",
+  "vi": "Đóng"
+ },
+ {
+  "ja": "おかえり！ リングで遊ぼう",
+  "en": "Welcome back! Let's play in the ring",
+  "ko": "다시 왔구나! 링에서 놀자",
+  "zh-cn": "欢迎回来！来擂台上玩吧",
+  "zh-tw": "歡迎回來！來擂台上玩吧",
+  "th": "กลับมาแล้ว! ไปเล่นบนเวทีกัน",
+  "id": "Selamat datang kembali! Ayo main di ring",
+  "vi": "Chào mừng trở lại! Lên võ đài chơi nào"
+ },
+ {
+  "ja": "戦うそうび",
+  "en": "Fight gear",
+  "ko": "전투 장비",
+  "zh-cn": "战斗装备",
+  "zh-tw": "戰鬥裝備",
+  "th": "ชุดต่อสู้",
+  "id": "Perlengkapan tarung",
+  "vi": "Đồ thi đấu"
+ },
+ {
+  "ja": "ロッカールーム",
+  "en": "Locker room",
+  "ko": "라커룸",
+  "zh-cn": "更衣室",
+  "zh-tw": "更衣室",
+  "th": "ห้องล็อกเกอร์",
+  "id": "Ruang loker",
+  "vi": "Phòng thay đồ"
+ },
+ {
+  "ja": "指でなぞると回るよ",
+  "en": "Swipe with your finger to spin",
+  "ko": "손가락으로 밀면 돌아가요",
+  "zh-cn": "用手指滑动就能转",
+  "zh-tw": "用手指滑動就能轉",
+  "th": "ใช้นิ้วปัดเพื่อหมุน",
+  "id": "Geser dengan jari untuk memutar",
+  "vi": "Vuốt ngón tay để xoay"
+ },
+ {
+  "ja": "ドラッグで回るよ",
+  "en": "Drag to spin",
+  "ko": "드래그하면 돌아가요",
+  "zh-cn": "拖动就能转",
+  "zh-tw": "拖曳就能轉",
+  "th": "ลากเพื่อหมุน",
+  "id": "Seret untuk memutar",
+  "vi": "Kéo để xoay"
+ },
+ {
+  "ja": "モンコンを外してから、ロッカーを使おう",
+  "en": "Take off your Mongkol before using the locker",
+  "ko": "몽콘을 벗고 라커를 쓰자",
+  "zh-cn": "先摘下头箍，再用更衣柜吧",
+  "zh-tw": "先摘下頭箍，再用置物櫃吧",
+  "th": "ถอดมงคลก่อน แล้วค่อยใช้ล็อกเกอร์นะ",
+  "id": "Lepas Mongkol dulu, baru pakai loker",
+  "vi": "Hãy tháo Mongkol rồi mới dùng tủ đồ nhé"
+ },
+ {
+  "ja": "コーチ：",
+  "en": "Coach: ",
+  "ko": "코치: ",
+  "zh-cn": "教练：",
+  "zh-tw": "教練：",
+  "th": "โค้ช: ",
+  "id": "Pelatih: ",
+  "vi": "Thầy: "
+ },
+ {
+  "ja": "コーチ",
+  "en": "Coach",
+  "ko": "코치",
+  "zh-cn": "教练",
+  "zh-tw": "教練",
+  "th": "โค้ช",
+  "id": "Pelatih",
+  "vi": "Thầy"
+ },
+ {
+  "ja": "ワンツー",
+  "en": "One-two",
+  "ko": "원투",
+  "zh-cn": "一二拳",
+  "zh-tw": "一二拳",
+  "th": "หนึ่ง-สอง",
+  "id": "Satu-dua",
+  "vi": "Một-hai"
+ },
+ {
+  "ja": "ワン、ツー！",
+  "en": "One, two!",
+  "ko": "원, 투!",
+  "zh-cn": "一、二！",
+  "zh-tw": "一、二！",
+  "th": "หนึ่ง สอง!",
+  "id": "Satu, dua!",
+  "vi": "Một, hai!"
+ },
+ {
+  "ja": "ワンツー・フック",
+  "en": "One-two-hook",
+  "ko": "원투 훅",
+  "zh-cn": "一二拳·勾拳",
+  "zh-tw": "一二拳·勾拳",
+  "th": "หนึ่ง-สอง-ฮุก",
+  "id": "Satu-dua-hook",
+  "vi": "Một-hai-móc"
+ },
+ {
+  "ja": "ワン、ツー、フック！",
+  "en": "One, two, hook!",
+  "ko": "원, 투, 훅!",
+  "zh-cn": "一、二、勾拳！",
+  "zh-tw": "一、二、勾拳！",
+  "th": "หนึ่ง สอง ฮุก!",
+  "id": "Satu, dua, hook!",
+  "vi": "Một, hai, móc!"
+ },
+ {
+  "ja": "ワンツー・ロー",
+  "en": "One-two-low",
+  "ko": "원투 로",
+  "zh-cn": "一二拳·低踢",
+  "zh-tw": "一二拳·低踢",
+  "th": "หนึ่ง-สอง-เตะต่ำ",
+  "id": "Satu-dua-bawah",
+  "vi": "Một-hai-đá thấp"
+ },
+ {
+  "ja": "ワン、ツー、ロー！",
+  "en": "One, two, low!",
+  "ko": "원, 투, 로!",
+  "zh-cn": "一、二、低踢！",
+  "zh-tw": "一、二、低踢！",
+  "th": "หนึ่ง สอง เตะต่ำ!",
+  "id": "Satu, dua, bawah!",
+  "vi": "Một, hai, đá thấp!"
+ },
+ {
+  "ja": "ワンツー・ハイ",
+  "en": "One-two-high",
+  "ko": "원투 하이",
+  "zh-cn": "一二拳·高踢",
+  "zh-tw": "一二拳·高踢",
+  "th": "หนึ่ง-สอง-เตะสูง",
+  "id": "Satu-dua-atas",
+  "vi": "Một-hai-đá cao"
+ },
+ {
+  "ja": "ワン、ツー、ハイ！",
+  "en": "One, two, high!",
+  "ko": "원, 투, 하이!",
+  "zh-cn": "一、二、高踢！",
+  "zh-tw": "一、二、高踢！",
+  "th": "หนึ่ง สอง เตะสูง!",
+  "id": "Satu, dua, atas!",
+  "vi": "Một, hai, đá cao!"
+ },
+ {
+  "ja": "ワンツー・ひざ",
+  "en": "One-two-knee",
+  "ko": "원투 니",
+  "zh-cn": "一二拳·膝击",
+  "zh-tw": "一二拳·膝擊",
+  "th": "หนึ่ง-สอง-เข่า",
+  "id": "Satu-dua-lutut",
+  "vi": "Một-hai-gối"
+ },
+ {
+  "ja": "ワン、ツー、ひざ！",
+  "en": "One, two, knee!",
+  "ko": "원, 투, 니!",
+  "zh-cn": "一、二、膝击！",
+  "zh-tw": "一、二、膝擊！",
+  "th": "หนึ่ง สอง เข่า!",
+  "id": "Satu, dua, lutut!",
+  "vi": "Một, hai, gối!"
+ },
+ {
+  "ja": "フルコンビネーション",
+  "en": "Full combo",
+  "ko": "풀 콤비네이션",
+  "zh-cn": "全套连招",
+  "zh-tw": "全套連招",
+  "th": "คอมโบเต็มชุด",
+  "id": "Kombo penuh",
+  "vi": "Combo đầy đủ"
+ },
+ {
+  "ja": "ワン、ツー、フック、アッパー！",
+  "en": "One, two, hook, uppercut!",
+  "ko": "원, 투, 훅, 어퍼!",
+  "zh-cn": "一、二、勾拳、上勾拳！",
+  "zh-tw": "一、二、勾拳、上勾拳！",
+  "th": "หนึ่ง สอง ฮุก อัปเปอร์คัต!",
+  "id": "Satu, dua, hook, uppercut!",
+  "vi": "Một, hai, móc, móc lên!"
+ },
+ {
+  "ja": "キックコンビネーション",
+  "en": "Kick combo",
+  "ko": "킥 콤비네이션",
+  "zh-cn": "踢腿连招",
+  "zh-tw": "踢腿連招",
+  "th": "คอมโบเตะ",
+  "id": "Kombo tendangan",
+  "vi": "Combo đá"
+ },
+ {
+  "ja": "ロー、ミドル、前げり！",
+  "en": "Low, middle, teep!",
+  "ko": "로, 미들, 앞차기!",
+  "zh-cn": "低踢、中踢、前蹬！",
+  "zh-tw": "低踢、中踢、前蹬！",
+  "th": "เตะต่ำ เตะกลาง ถีบ!",
+  "id": "Bawah, tengah, teep!",
+  "vi": "Thấp, giữa, đạp!"
+ },
+ {
+  "ja": "ジャブ・ハイ",
+  "en": "Jab-high",
+  "ko": "잽 하이",
+  "zh-cn": "刺拳·高踢",
+  "zh-tw": "刺拳·高踢",
+  "th": "แย็บ-เตะสูง",
+  "id": "Jab-atas",
+  "vi": "Jab-đá cao"
+ },
+ {
+  "ja": "ジャブ、ハイ！",
+  "en": "Jab, high!",
+  "ko": "잽, 하이!",
+  "zh-cn": "刺拳、高踢！",
+  "zh-tw": "刺拳、高踢！",
+  "th": "แย็บ เตะสูง!",
+  "id": "Jab, atas!",
+  "vi": "Jab, đá cao!"
+ },
+ {
+  "ja": "フック・ロー",
+  "en": "Hook-low",
+  "ko": "훅 로",
+  "zh-cn": "勾拳·低踢",
+  "zh-tw": "勾拳·低踢",
+  "th": "ฮุก-เตะต่ำ",
+  "id": "Hook-bawah",
+  "vi": "Móc-đá thấp"
+ },
+ {
+  "ja": "フック、ロー！",
+  "en": "Hook, low!",
+  "ko": "훅, 로!",
+  "zh-cn": "勾拳、低踢！",
+  "zh-tw": "勾拳、低踢！",
+  "th": "ฮุก เตะต่ำ!",
+  "id": "Hook, bawah!",
+  "vi": "Móc, đá thấp!"
+ },
+ {
+  "ja": "ロー・ハイ",
+  "en": "Low-high",
+  "ko": "로 하이",
+  "zh-cn": "低踢·高踢",
+  "zh-tw": "低踢·高踢",
+  "th": "เตะต่ำ-เตะสูง",
+  "id": "Bawah-atas",
+  "vi": "Đá thấp-đá cao"
+ },
+ {
+  "ja": "ロー、ハイ！",
+  "en": "Low, high!",
+  "ko": "로, 하이!",
+  "zh-cn": "低踢、高踢！",
+  "zh-tw": "低踢、高踢！",
+  "th": "เตะต่ำ เตะสูง!",
+  "id": "Bawah, atas!",
+  "vi": "Thấp, cao!"
+ },
+ {
+  "ja": "ワンツー・フック・ロー",
+  "en": "One-two-hook-low",
+  "ko": "원투 훅 로",
+  "zh-cn": "一二拳·勾拳·低踢",
+  "zh-tw": "一二拳·勾拳·低踢",
+  "th": "หนึ่ง-สอง-ฮุก-เตะต่ำ",
+  "id": "Satu-dua-hook-bawah",
+  "vi": "Một-hai-móc-đá thấp"
+ },
+ {
+  "ja": "ワン、ツー、フック、ロー！",
+  "en": "One, two, hook, low!",
+  "ko": "원, 투, 훅, 로!",
+  "zh-cn": "一、二、勾拳、低踢！",
+  "zh-tw": "一、二、勾拳、低踢！",
+  "th": "หนึ่ง สอง ฮุก เตะต่ำ!",
+  "id": "Satu, dua, hook, bawah!",
+  "vi": "Một, hai, móc, đá thấp!"
+ },
+ {
+  "ja": "ロー・ワンツー",
+  "en": "Low-one-two",
+  "ko": "로 원투",
+  "zh-cn": "低踢·一二拳",
+  "zh-tw": "低踢·一二拳",
+  "th": "เตะต่ำ-หนึ่ง-สอง",
+  "id": "Bawah-satu-dua",
+  "vi": "Đá thấp-một-hai"
+ },
+ {
+  "ja": "ロー、ワン、ツー！",
+  "en": "Low, one, two!",
+  "ko": "로, 원, 투!",
+  "zh-cn": "低踢、一、二！",
+  "zh-tw": "低踢、一、二！",
+  "th": "เตะต่ำ หนึ่ง สอง!",
+  "id": "Bawah, satu, dua!",
+  "vi": "Đá thấp, một, hai!"
+ },
+ {
+  "ja": "ワンツー・ロー・ハイ",
+  "en": "One-two-low-high",
+  "ko": "원투 로 하이",
+  "zh-cn": "一二拳·低踢·高踢",
+  "zh-tw": "一二拳·低踢·高踢",
+  "th": "หนึ่ง-สอง-เตะต่ำ-เตะสูง",
+  "id": "Satu-dua-bawah-atas",
+  "vi": "Một-hai-đá thấp-đá cao"
+ },
+ {
+  "ja": "ワン、ツー、ロー、ハイ！",
+  "en": "One, two, low, high!",
+  "ko": "원, 투, 로, 하이!",
+  "zh-cn": "一、二、低踢、高踢！",
+  "zh-tw": "一、二、低踢、高踢！",
+  "th": "หนึ่ง สอง เตะต่ำ เตะสูง!",
+  "id": "Satu, dua, bawah, atas!",
+  "vi": "Một, hai, thấp, cao!"
+ },
+ {
+  "ja": "ロー・ミドル・ハイ",
+  "en": "Low-middle-high",
+  "ko": "로 미들 하이",
+  "zh-cn": "低踢·中踢·高踢",
+  "zh-tw": "低踢·中踢·高踢",
+  "th": "เตะต่ำ-กลาง-สูง",
+  "id": "Bawah-tengah-atas",
+  "vi": "Thấp-giữa-cao"
+ },
+ {
+  "ja": "ロー、ミドル、ハイ！",
+  "en": "Low, middle, high!",
+  "ko": "로, 미들, 하이!",
+  "zh-cn": "低踢、中踢、高踢！",
+  "zh-tw": "低踢、中踢、高踢！",
+  "th": "เตะต่ำ เตะกลาง เตะสูง!",
+  "id": "Bawah, tengah, atas!",
+  "vi": "Thấp, giữa, cao!"
+ },
+ {
+  "ja": "ワンツー・フック・ハイ",
+  "en": "One-two-hook-high",
+  "ko": "원투 훅 하이",
+  "zh-cn": "一二拳·勾拳·高踢",
+  "zh-tw": "一二拳·勾拳·高踢",
+  "th": "หนึ่ง-สอง-ฮุก-เตะสูง",
+  "id": "Satu-dua-hook-atas",
+  "vi": "Một-hai-móc-đá cao"
+ },
+ {
+  "ja": "ワン、ツー、フック、ハイ！",
+  "en": "One, two, hook, high!",
+  "ko": "원, 투, 훅, 하이!",
+  "zh-cn": "一、二、勾拳、高踢！",
+  "zh-tw": "一、二、勾拳、高踢！",
+  "th": "หนึ่ง สอง ฮุก เตะสูง!",
+  "id": "Satu, dua, hook, atas!",
+  "vi": "Một, hai, móc, đá cao!"
+ },
+ {
+  "ja": "ドン！",
+  "en": "Boom!",
+  "ko": "쾅!",
+  "zh-cn": "砰！",
+  "zh-tw": "砰！",
+  "th": "ปึ้ก!",
+  "id": "Duk!",
+  "vi": "Bùm!"
+ },
+ {
+  "ja": "パンチ！",
+  "en": "Punch!",
+  "ko": "펀치!",
+  "zh-cn": "出拳！",
+  "zh-tw": "出拳！",
+  "th": "ต่อย!",
+  "id": "Pukul!",
+  "vi": "Đấm!"
+ },
+ {
+  "ja": "いいね！",
+  "en": "Nice one!",
+  "ko": "좋아!",
+  "zh-cn": "不错！",
+  "zh-tw": "不錯！",
+  "th": "ดีมาก!",
+  "id": "Bagus!",
+  "vi": "Tốt lắm!"
+ },
+ {
+  "ja": "ナイス！",
+  "en": "Nice!",
+  "ko": "나이스!",
+  "zh-cn": "漂亮！",
+  "zh-tw": "漂亮！",
+  "th": "เยี่ยม!",
+  "id": "Mantap!",
+  "vi": "Hay!"
+ },
+ {
+  "ja": "すごい！",
+  "en": "Awesome!",
+  "ko": "대단해!",
+  "zh-cn": "好厉害！",
+  "zh-tw": "好厲害！",
+  "th": "สุดยอด!",
+  "id": "Hebat!",
+  "vi": "Giỏi quá!"
+ },
+ {
+  "ja": "モンコンを着けよう！",
+  "en": "Put on your Mongkol!",
+  "ko": "몽콘을 쓰자!",
+  "zh-cn": "戴上头箍吧！",
+  "zh-tw": "戴上頭箍吧！",
+  "th": "สวมมงคลกันเถอะ!",
+  "id": "Pakai Mongkol-mu!",
+  "vi": "Đội Mongkol vào nào!"
+ },
+ {
+  "ja": "たたく",
+  "en": "Hit",
+  "ko": "치기",
+  "zh-cn": "打",
+  "zh-tw": "打",
+  "th": "ต่อย",
+  "id": "Pukul",
+  "vi": "Đánh"
+ },
+ {
+  "ja": "サンドバッグ",
+  "en": "Punching bag",
+  "ko": "샌드백",
+  "zh-cn": "沙袋",
+  "zh-tw": "沙袋",
+  "th": "กระสอบทราย",
+  "id": "Samsak",
+  "vi": "Bao cát"
+ },
+ {
+  "ja": "モンコンを着ける",
+  "en": "Put on Mongkol",
+  "ko": "몽콘 쓰기",
+  "zh-cn": "戴上头箍",
+  "zh-tw": "戴上頭箍",
+  "th": "สวมมงคล",
+  "id": "Pakai Mongkol",
+  "vi": "Đội Mongkol"
+ },
+ {
+  "ja": "モンコン台",
+  "en": "Mongkol stand",
+  "ko": "몽콘 받침대",
+  "zh-cn": "头箍架",
+  "zh-tw": "頭箍架",
+  "th": "แท่นมงคล",
+  "id": "Rak Mongkol",
+  "vi": "Giá Mongkol"
+ },
+ {
+  "ja": "家",
+  "en": "House",
+  "ko": "집",
+  "zh-cn": "房子",
+  "zh-tw": "房子",
+  "th": "บ้าน",
+  "id": "Rumah",
+  "vi": "Nhà"
+ },
+ {
+  "ja": "太宰府の博物館",
+  "en": "Dazaifu Museum",
+  "ko": "다자이후 박물관",
+  "zh-cn": "太宰府博物馆",
+  "zh-tw": "太宰府博物館",
+  "th": "พิพิธภัณฑ์ดาไซฟุ",
+  "id": "Museum Dazaifu",
+  "vi": "Bảo tàng Dazaifu"
+ },
+ {
+  "ja": "博多",
+  "en": "Hakata",
+  "ko": "하카타",
+  "zh-cn": "博多",
+  "zh-tw": "博多",
+  "th": "ฮากาตะ",
+  "id": "Hakata",
+  "vi": "Hakata"
+ },
+ {
+  "ja": "ラーメン",
+  "en": "Ramen",
+  "ko": "라멘",
+  "zh-cn": "拉面",
+  "zh-tw": "拉麵",
+  "th": "ราเมง",
+  "id": "Ramen",
+  "vi": "Ramen"
+ },
+ {
+  "ja": "ボートの家",
+  "en": "Boathouse",
+  "ko": "보트 하우스",
+  "zh-cn": "游船屋",
+  "zh-tw": "遊船屋",
+  "th": "บ้านเรือ",
+  "id": "Rumah perahu",
+  "vi": "Nhà thuyền"
+ },
+ {
+  "ja": "海の家",
+  "en": "Beach house",
+  "ko": "바닷가 집",
+  "zh-cn": "海滨小屋",
+  "zh-tw": "海濱小屋",
+  "th": "บ้านริมทะเล",
+  "id": "Rumah pantai",
+  "vi": "Nhà ven biển"
+ },
+ {
+  "ja": "天神",
+  "en": "Tenjin",
+  "ko": "텐진",
+  "zh-cn": "天神",
+  "zh-tw": "天神",
+  "th": "เท็นจิน",
+  "id": "Tenjin",
+  "vi": "Tenjin"
+ },
+ {
+  "ja": "天神 ミドル、よかばい！",
+  "en": "Tenjin middle kick, yoka-bai! (Nice one!)",
+  "ko": "텐진 미들킥, 요카바이! (좋아!)",
+  "zh-cn": "天神中踢，yoka-bai！（真棒！）",
+  "zh-tw": "天神中踢，yoka-bai！（真棒！）",
+  "th": "เท็นจิน เตะกลาง โยกะไบ! (เยี่ยม!)",
+  "id": "Tenjin tendangan tengah, yoka-bai! (Bagus!)",
+  "vi": "Tenjin đá giữa, yoka-bai! (Hay lắm!)"
+ },
+ {
+  "ja": "博多 ストレート、よかね！",
+  "en": "Hakata straight, yoka-ne! (Good one!)",
+  "ko": "하카타 스트레이트, 요카네! (좋아!)",
+  "zh-cn": "博多直拳，yoka-ne！（好样的！）",
+  "zh-tw": "博多直拳，yoka-ne！（好樣的！）",
+  "th": "ฮากาตะ หมัดตรง โยกะเนะ! (ดีมาก!)",
+  "id": "Hakata straight, yoka-ne! (Mantap!)",
+  "vi": "Hakata đấm thẳng, yoka-ne! (Tốt lắm!)"
+ },
+ {
+  "ja": "大濠・百道",
+  "en": "Ohori · Momochi",
+  "ko": "오호리 · 모모치",
+  "zh-cn": "大濠·百道",
+  "zh-tw": "大濠·百道",
+  "th": "โอโฮริ · โมโมจิ",
+  "id": "Ohori · Momochi",
+  "vi": "Ohori · Momochi"
+ },
+ {
+  "ja": "百道 前げり、すごかー！",
+  "en": "Momochi teep, sugoka! (Awesome!)",
+  "ko": "모모치 앞차기, 스고카! (대단해!)",
+  "zh-cn": "百道前蹬，sugoka！（好厉害！）",
+  "zh-tw": "百道前蹬，sugoka！（好厲害！）",
+  "th": "โมโมจิ ถีบ สุโกกะ! (สุดยอด!)",
+  "id": "Momochi teep, sugoka! (Hebat!)",
+  "vi": "Momochi đạp, sugoka! (Giỏi quá!)"
+ },
+ {
+  "ja": "太宰府・宝満山",
+  "en": "Dazaifu · Mt. Homan",
+  "ko": "다자이후 · 호만산",
+  "zh-cn": "太宰府·宝满山",
+  "zh-tw": "太宰府·寶滿山",
+  "th": "ดาไซฟุ · ภูเขาโฮมัง",
+  "id": "Dazaifu · Gunung Homan",
+  "vi": "Dazaifu · Núi Homan"
+ },
+ {
+  "ja": "宝満山 ハイキック、高かー！",
+  "en": "Mt. Homan high kick, takaka! (So high!)",
+  "ko": "호만산 하이킥, 타카카! (높다!)",
+  "zh-cn": "宝满山高踢，takaka！（好高！）",
+  "zh-tw": "寶滿山高踢，takaka！（好高！）",
+  "th": "ภูเขาโฮมัง เตะสูง ทากากะ! (สูงมาก!)",
+  "id": "Gunung Homan tendangan atas, takaka! (Tinggi sekali!)",
+  "vi": "Núi Homan đá cao, takaka! (Cao quá!)"
+ },
+ {
+  "ja": "ジャブ",
+  "en": "Jab",
+  "ko": "잽",
+  "zh-cn": "刺拳",
+  "zh-tw": "刺拳",
+  "th": "หมัดแย็บ",
+  "id": "Jab",
+  "vi": "Jab"
+ },
+ {
+  "ja": "ストレート",
+  "en": "Straight",
+  "ko": "스트레이트",
+  "zh-cn": "直拳",
+  "zh-tw": "直拳",
+  "th": "หมัดตรง",
+  "id": "Straight",
+  "vi": "Đấm thẳng"
+ },
+ {
+  "ja": "フック",
+  "en": "Hook",
+  "ko": "훅",
+  "zh-cn": "勾拳",
+  "zh-tw": "勾拳",
+  "th": "หมัดฮุก",
+  "id": "Hook",
+  "vi": "Đấm móc"
+ },
+ {
+  "ja": "アッパー",
+  "en": "Uppercut",
+  "ko": "어퍼컷",
+  "zh-cn": "上勾拳",
+  "zh-tw": "上勾拳",
+  "th": "หมัดอัปเปอร์คัต",
+  "id": "Uppercut",
+  "vi": "Móc lên"
+ },
+ {
+  "ja": "ローキック",
+  "en": "Low kick",
+  "ko": "로킥",
+  "zh-cn": "低踢",
+  "zh-tw": "低踢",
+  "th": "เตะต่ำ",
+  "id": "Tendangan bawah",
+  "vi": "Đá thấp"
+ },
+ {
+  "ja": "ミドルキック",
+  "en": "Middle kick",
+  "ko": "미들킥",
+  "zh-cn": "中踢",
+  "zh-tw": "中踢",
+  "th": "เตะกลาง",
+  "id": "Tendangan tengah",
+  "vi": "Đá giữa"
+ },
+ {
+  "ja": "前げり",
+  "en": "Teep (front kick)",
+  "ko": "앞차기",
+  "zh-cn": "前蹬",
+  "zh-tw": "前蹬",
+  "th": "ถีบ",
+  "id": "Teep (tendangan dorong)",
+  "vi": "Đạp trước"
+ },
+ {
+  "ja": "ひざげり",
+  "en": "Knee",
+  "ko": "니킥",
+  "zh-cn": "膝击",
+  "zh-tw": "膝擊",
+  "th": "เข่า",
+  "id": "Lutut",
+  "vi": "Lên gối"
+ },
+ {
+  "ja": "ハイキック",
+  "en": "High kick",
+  "ko": "하이킥",
+  "zh-cn": "高踢",
+  "zh-tw": "高踢",
+  "th": "เตะสูง",
+  "id": "Tendangan atas",
+  "vi": "Đá cao"
+ },
+ {
+  "ja": "礼",
+  "en": "Bow",
+  "ko": "인사",
+  "zh-cn": "行礼",
+  "zh-tw": "行禮",
+  "th": "โค้งคำนับ",
+  "id": "Hormat",
+  "vi": "Cúi chào"
+ },
+ {
+  "ja": "ガッツポーズ",
+  "en": "Victory pose",
+  "ko": "승리 포즈",
+  "zh-cn": "胜利姿势",
+  "zh-tw": "勝利姿勢",
+  "th": "ท่าดีใจ",
+  "id": "Pose menang",
+  "vi": "Tư thế chiến thắng"
+ },
+ {
+  "ja": "はくしゅ",
+  "en": "Clap",
+  "ko": "박수",
+  "zh-cn": "鼓掌",
+  "zh-tw": "鼓掌",
+  "th": "ปรบมือ",
+  "id": "Tepuk tangan",
+  "vi": "Vỗ tay"
+ },
+ {
+  "ja": "ワイ",
+  "en": "Wai",
+  "ko": "와이",
+  "zh-cn": "合十礼",
+  "zh-tw": "合十禮",
+  "th": "ไหว้",
+  "id": "Wai",
+  "vi": "Wai"
+ },
+ {
+  "ja": "ワイクルー",
+  "en": "Wai Kru",
+  "ko": "와이크루",
+  "zh-cn": "拜师舞",
+  "zh-tw": "拜師舞",
+  "th": "ไหว้ครู",
+  "id": "Wai Kru",
+  "vi": "Wai Kru"
+ },
+ {
+  "ja": "フルコンビネーション！",
+  "en": "Full combo!",
+  "ko": "풀 콤비네이션!",
+  "zh-cn": "全套连招！",
+  "zh-tw": "全套連招！",
+  "th": "คอมโบเต็มชุด!",
+  "id": "Kombo penuh!",
+  "vi": "Combo đầy đủ!"
+ },
+ {
+  "ja": "ワンツー・フック！",
+  "en": "One-two-hook!",
+  "ko": "원투 훅!",
+  "zh-cn": "一二拳·勾拳！",
+  "zh-tw": "一二拳·勾拳！",
+  "th": "หนึ่ง-สอง-ฮุก!",
+  "id": "Satu-dua-hook!",
+  "vi": "Một-hai-móc!"
+ },
+ {
+  "ja": "ワンツー・ロー！",
+  "en": "One-two-low!",
+  "ko": "원투 로!",
+  "zh-cn": "一二拳·低踢！",
+  "zh-tw": "一二拳·低踢！",
+  "th": "หนึ่ง-สอง-เตะต่ำ!",
+  "id": "Satu-dua-bawah!",
+  "vi": "Một-hai-đá thấp!"
+ },
+ {
+  "ja": "ワンツー・ハイ！",
+  "en": "One-two-high!",
+  "ko": "원투 하이!",
+  "zh-cn": "一二拳·高踢！",
+  "zh-tw": "一二拳·高踢！",
+  "th": "หนึ่ง-สอง-เตะสูง!",
+  "id": "Satu-dua-atas!",
+  "vi": "Một-hai-đá cao!"
+ },
+ {
+  "ja": "ワンツー・ひざ！",
+  "en": "One-two-knee!",
+  "ko": "원투 니!",
+  "zh-cn": "一二拳·膝击！",
+  "zh-tw": "一二拳·膝擊！",
+  "th": "หนึ่ง-สอง-เข่า!",
+  "id": "Satu-dua-lutut!",
+  "vi": "Một-hai-gối!"
+ },
+ {
+  "ja": "キックコンビネーション！",
+  "en": "Kick combo!",
+  "ko": "킥 콤비네이션!",
+  "zh-cn": "踢腿连招！",
+  "zh-tw": "踢腿連招！",
+  "th": "คอมโบเตะ!",
+  "id": "Kombo tendangan!",
+  "vi": "Combo đá!"
+ },
+ {
+  "ja": "ワンツー！",
+  "en": "One-two!",
+  "ko": "원투!",
+  "zh-cn": "一二拳！",
+  "zh-tw": "一二拳！",
+  "th": "หนึ่ง-สอง!",
+  "id": "Satu-dua!",
+  "vi": "Một-hai!"
+ },
+ {
+  "ja": "ジャブ・ハイ！",
+  "en": "Jab-high!",
+  "ko": "잽 하이!",
+  "zh-cn": "刺拳·高踢！",
+  "zh-tw": "刺拳·高踢！",
+  "th": "แย็บ-เตะสูง!",
+  "id": "Jab-atas!",
+  "vi": "Jab-đá cao!"
+ },
+ {
+  "ja": "フック・ロー！",
+  "en": "Hook-low!",
+  "ko": "훅 로!",
+  "zh-cn": "勾拳·低踢！",
+  "zh-tw": "勾拳·低踢！",
+  "th": "ฮุก-เตะต่ำ!",
+  "id": "Hook-bawah!",
+  "vi": "Móc-đá thấp!"
+ },
+ {
+  "ja": "ロー・ハイ！",
+  "en": "Low-high!",
+  "ko": "로 하이!",
+  "zh-cn": "低踢·高踢！",
+  "zh-tw": "低踢·高踢！",
+  "th": "เตะต่ำ-เตะสูง!",
+  "id": "Bawah-atas!",
+  "vi": "Đá thấp-đá cao!"
+ },
+ {
+  "ja": "玉せせり",
+  "en": "Tamaseseri (ball festival)",
+  "ko": "다마세세리 (공 축제)",
+  "zh-cn": "玉竞（抢球祭）",
+  "zh-tw": "玉競（搶球祭）",
+  "th": "ทามะเซเซริ (เทศกาลแย่งลูกบอล)",
+  "id": "Tamaseseri (festival bola)",
+  "vi": "Tamaseseri (lễ hội giành bóng)"
+ },
+ {
+  "ja": "十日えびす",
+  "en": "Toka Ebisu (lucky festival)",
+  "ko": "도카 에비스 (복 축제)",
+  "zh-cn": "十日惠比寿（招福祭）",
+  "zh-tw": "十日惠比壽（招福祭）",
+  "th": "โทกะเอบิสุ (เทศกาลขอโชค)",
+  "id": "Toka Ebisu (festival keberuntungan)",
+  "vi": "Toka Ebisu (lễ hội cầu may)"
+ },
+ {
+  "ja": "節分",
+  "en": "Setsubun (bean throwing)",
+  "ko": "세쓰분 (콩 던지기)",
+  "zh-cn": "节分（撒豆）",
+  "zh-tw": "節分（撒豆）",
+  "th": "เซ็ตสึบุง (ปาถั่ว)",
+  "id": "Setsubun (lempar kacang)",
+  "vi": "Setsubun (ném đậu)"
+ },
+ {
+  "ja": "桜祭り",
+  "en": "Cherry blossom festival",
+  "ko": "벚꽃 축제",
+  "zh-cn": "樱花节",
+  "zh-tw": "櫻花節",
+  "th": "เทศกาลซากุระ",
+  "id": "Festival bunga sakura",
+  "vi": "Lễ hội hoa anh đào"
+ },
+ {
+  "ja": "どんたく",
+  "en": "Hakata Dontaku parade",
+  "ko": "하카타 돈타쿠 퍼레이드",
+  "zh-cn": "博多咚打鼓游行",
+  "zh-tw": "博多咚打鼓遊行",
+  "th": "ขบวนพาเหรดฮากาตะดนตาคุ",
+  "id": "Parade Hakata Dontaku",
+  "vi": "Diễu hành Hakata Dontaku"
+ },
+ {
+  "ja": "山笠 の かざり山",
+  "en": "Yamakasa display floats",
+  "ko": "야마카사 장식 가마",
+  "zh-cn": "山笠装饰山车",
+  "zh-tw": "山笠裝飾山車",
+  "th": "ขบวนแห่ยามากาสะแบบประดับ",
+  "id": "Kereta hias Yamakasa",
+  "vi": "Kiệu trang trí Yamakasa"
+ },
+ {
+  "ja": "夏の 花火",
+  "en": "Summer fireworks",
+  "ko": "여름 불꽃놀이",
+  "zh-cn": "夏日烟花",
+  "zh-tw": "夏日煙火",
+  "th": "ดอกไม้ไฟฤดูร้อน",
+  "id": "Kembang api musim panas",
+  "vi": "Pháo hoa mùa hè"
+ },
+ {
+  "ja": "放生会",
+  "en": "Hojoya festival",
+  "ko": "호조야 축제",
+  "zh-cn": "放生会",
+  "zh-tw": "放生會",
+  "th": "เทศกาลโฮโจยะ",
+  "id": "Festival Hojoya",
+  "vi": "Lễ hội Hojoya"
+ },
+ {
+  "ja": "お月見",
+  "en": "Moon viewing",
+  "ko": "달맞이",
+  "zh-cn": "赏月",
+  "zh-tw": "賞月",
+  "th": "ชมจันทร์",
+  "id": "Melihat bulan",
+  "vi": "Ngắm trăng"
+ },
+ {
+  "ja": "灯明",
+  "en": "Tomyo lantern festival",
+  "ko": "도묘 등불 축제",
+  "zh-cn": "灯明祭",
+  "zh-tw": "燈明祭",
+  "th": "เทศกาลโคมไฟโทเมียว",
+  "id": "Festival lentera Tomyo",
+  "vi": "Lễ hội đèn Tomyo"
+ },
+ {
+  "ja": "おくんち",
+  "en": "Okunchi festival",
+  "ko": "오쿤치 축제",
+  "zh-cn": "御九日祭",
+  "zh-tw": "御九日祭",
+  "th": "เทศกาลโอคุนจิ",
+  "id": "Festival Okunchi",
+  "vi": "Lễ hội Okunchi"
+ },
+ {
+  "ja": "中洲の 祭り",
+  "en": "Nakasu festival",
+  "ko": "나카스 축제",
+  "zh-cn": "中洲祭",
+  "zh-tw": "中洲祭",
+  "th": "เทศกาลนากาสุ",
+  "id": "Festival Nakasu",
+  "vi": "Lễ hội Nakasu"
+ },
+ {
+  "ja": "すもうの 九州場所",
+  "en": "Kyushu Sumo Tournament",
+  "ko": "스모 규슈 대회",
+  "zh-cn": "相扑九州场所",
+  "zh-tw": "相撲九州場所",
+  "th": "การแข่งซูโม่คิวชู",
+  "id": "Turnamen Sumo Kyushu",
+  "vi": "Giải Sumo Kyushu"
+ },
+ {
+  "ja": "クリスマス",
+  "en": "Christmas",
+  "ko": "크리스마스",
+  "zh-cn": "圣诞节",
+  "zh-tw": "聖誕節",
+  "th": "คริสต์มาส",
+  "id": "Natal",
+  "vi": "Giáng sinh"
+ },
+ {
+  "ja": "お正月",
+  "en": "New Year",
+  "ko": "설날",
+  "zh-cn": "新年",
+  "zh-tw": "新年",
+  "th": "ปีใหม่",
+  "id": "Tahun Baru",
+  "vi": "Năm mới"
+ },
+ {
+  "ja": "3月17日は ムエタイの日",
+  "en": "March 17 is Muay Thai Day",
+  "ko": "3월 17일은 무에타이의 날",
+  "zh-cn": "3月17日是泰拳日",
+  "zh-tw": "3月17日是泰拳日",
+  "th": "17 มีนาคม วันมวยไทย",
+  "id": "17 Maret adalah Hari Muay Thai",
+  "vi": "Ngày 17/3 là Ngày Muay Thai"
+ },
+ {
+  "ja": "【おうちの方へ】このゲームは無料です。チャット・課金・広告はありません。1回は数分で終わり、体を動かす楽しさを知っていただくための体験です。",
+  "en": "[For parents] This game is free. There is no chat, no purchases and no ads. Each round takes a few minutes. It is a taste of how fun it is to move your body.",
+  "ko": "[보호자분께] 이 게임은 무료입니다. 채팅·결제·광고가 없습니다. 한 판은 몇 분이면 끝나며, 몸을 움직이는 즐거움을 알려 드리기 위한 체험입니다.",
+  "zh-cn": "【致家长】本游戏免费。没有聊天、付费和广告。每局几分钟就结束，是让孩子体验运动乐趣的游戏。",
+  "zh-tw": "【致家長】本遊戲免費。沒有聊天、付費和廣告。每局幾分鐘就結束，是讓孩子體驗運動樂趣的遊戲。",
+  "th": "[ถึงผู้ปกครอง] เกมนี้เล่นฟรี ไม่มีแชท ไม่มีการซื้อ ไม่มีโฆษณา แต่ละรอบใช้เวลาไม่กี่นาที เป็นประสบการณ์ให้รู้จักความสนุกของการเคลื่อนไหวร่างกาย",
+  "id": "[Untuk orang tua] Game ini gratis. Tidak ada chat, pembelian, maupun iklan. Satu ronde selesai dalam beberapa menit. Ini pengalaman untuk mengenal serunya menggerakkan tubuh.",
+  "vi": "[Gửi phụ huynh] Trò chơi này miễn phí. Không có trò chuyện, mua hàng hay quảng cáo. Mỗi lượt chỉ vài phút. Đây là trải nghiệm giúp các em biết niềm vui khi vận động."
+ },
+ {
+  "ja": "【こまったとき】変な言葉やこわい遊びを見たら、Roblox の「Report（通報）」を使ってね。画面の左上のメニューのボタン → プレイヤーを選ぶ → Report。このスタジオからメールやリンクは出しません。",
+  "en": "[If something is wrong] If you see bad words or scary play, use Roblox \"Report\". Menu button at the top left of the screen → choose the player → Report. This studio never sends emails or links.",
+  "ko": "[곤란할 때] 이상한 말이나 무서운 놀이를 보면 Roblox의 \"Report(신고)\"를 사용해요. 화면 왼쪽 위 메뉴 버튼 → 플레이어 선택 → Report. 이 스튜디오는 메일이나 링크를 보내지 않아요.",
+  "zh-cn": "【遇到困难时】看到奇怪的话或可怕的玩法，请使用 Roblox 的\"Report（举报）\"。点屏幕左上角的菜单按钮 → 选择玩家 → Report。本工作室不会发送邮件或链接。",
+  "zh-tw": "【遇到困難時】看到奇怪的話或可怕的玩法，請使用 Roblox 的「Report（檢舉）」。點螢幕左上角的選單按鈕 → 選擇玩家 → Report。本工作室不會傳送郵件或連結。",
+  "th": "[เมื่อมีปัญหา] ถ้าเห็นคำพูดแปลกๆ หรือการเล่นที่น่ากลัว ให้ใช้ \"Report (รายงาน)\" ของ Roblox ปุ่มเมนูมุมซ้ายบนของจอ → เลือกผู้เล่น → Report สตูดิโอนี้ไม่ส่งอีเมลหรือลิงก์ใดๆ",
+  "id": "[Kalau ada masalah] Kalau melihat kata-kata aneh atau permainan yang menakutkan, pakai \"Report (Lapor)\" di Roblox. Tombol menu di kiri atas layar → pilih pemain → Report. Studio ini tidak pernah mengirim email atau tautan.",
+  "vi": "[Khi gặp chuyện] Nếu thấy lời nói lạ hay trò chơi đáng sợ, hãy dùng \"Report (Báo cáo)\" của Roblox. Nút menu góc trên bên trái màn hình → chọn người chơi → Report. Studio này không gửi email hay đường link nào."
+ },
+ {
+  "ja": "1. リングのそばの緑のボタンで、モンコンを着ける",
+  "en": "1. Press the green button by the ring to put on your Mongkol",
+  "ko": "1. 링 옆의 초록 버튼으로 몽콘을 써요",
+  "zh-cn": "1. 按擂台旁的绿色按钮，戴上头箍",
+  "zh-tw": "1. 按擂台旁的綠色按鈕，戴上頭箍",
+  "th": "1. กดปุ่มสีเขียวข้างเวทีเพื่อสวมมงคล",
+  "id": "1. Tekan tombol hijau di dekat ring untuk memakai Mongkol",
+  "vi": "1. Bấm nút xanh lá cạnh võ đài để đội Mongkol"
+ },
+ {
+  "ja": "2. リングに上がって、パンチ・キック・ハイキックで戦う。続けておすとコンビネーション！",
+  "en": "2. Get in the ring and fight with punches, kicks and high kicks. Press again and again for a combo!",
+  "ko": "2. 링에 올라가 펀치·킥·하이킥으로 싸워요. 계속 누르면 콤비네이션!",
+  "zh-cn": "2. 上擂台，用出拳、踢腿、高踢战斗。连续按就是连招！",
+  "zh-tw": "2. 上擂台，用出拳、踢腿、高踢戰鬥。連續按就是連招！",
+  "th": "2. ขึ้นเวที แล้วสู้ด้วยหมัด เตะ และเตะสูง กดต่อเนื่องเป็นคอมโบ!",
+  "id": "2. Naik ke ring dan bertarung dengan pukulan, tendangan, dan tendangan atas. Tekan terus untuk kombo!",
+  "vi": "2. Lên võ đài, chiến đấu bằng đấm, đá và đá cao. Bấm liên tục để ra combo!"
+ },
+ {
+  "ja": "3. 相手をリングの外へふっ飛ばそう！ ストックは 3 つ",
+  "en": "3. Knock your opponent out of the ring! You have 3 stocks",
+  "ko": "3. 상대를 링 밖으로 날려 보내요! 스톡은 3개",
+  "zh-cn": "3. 把对手打出擂台！你有 3 条命",
+  "zh-tw": "3. 把對手打出擂台！你有 3 條命",
+  "th": "3. ทำให้คู่ต่อสู้กระเด็นตกเวที! มี 3 ชีวิต",
+  "id": "3. Pentalkan lawan keluar ring! Kamu punya 3 nyawa",
+  "vi": "3. Đánh văng đối thủ ra khỏi võ đài! Bạn có 3 mạng"
+ },
+ {
+  "ja": "4. 一人ならコーチと練習。二人以上なら 3 分の試合",
+  "en": "4. Alone, you practice with Coach. With two or more, it's a 3-minute match",
+  "ko": "4. 혼자면 코치와 연습, 둘 이상이면 3분 시합",
+  "zh-cn": "4. 一个人就和教练练习。两人以上就是 3 分钟比赛",
+  "zh-tw": "4. 一個人就和教練練習。兩人以上就是 3 分鐘比賽",
+  "th": "4. ถ้าเล่นคนเดียวจะซ้อมกับโค้ช ถ้ามีสองคนขึ้นไปจะแข่ง 3 นาที",
+  "id": "4. Sendirian? Latihan dengan Pelatih. Berdua atau lebih? Tanding 3 menit",
+  "vi": "4. Một mình thì tập với Thầy. Từ hai người trở lên thì đấu trận 3 phút"
+ },
+ {
+  "ja": "5. 試合・来た日・神さまとのけいこでアンカレPがたまる。ロッカーで色と交かんしよう",
+  "en": "5. Matches, visit days and training with the gods earn ANCHORAGE P. Trade them for colors in the locker",
+  "ko": "5. 시합·방문한 날·신과의 수련으로 ANCHORAGE P가 쌓여요. 라커에서 색과 교환해요",
+  "zh-cn": "5. 比赛、来访日、和神明的修炼都能攒 ANCHORAGE P。在更衣柜里换颜色吧",
+  "zh-tw": "5. 比賽、來訪日、和神明的修練都能攢 ANCHORAGE P。在置物櫃裡換顏色吧",
+  "th": "5. แข่ง มาเล่น และฝึกกับเทพ จะได้ ANCHORAGE P ไปแลกสีที่ล็อกเกอร์ได้",
+  "id": "5. Tanding, datang berkunjung, dan latihan dengan para dewa memberi ANCHORAGE P. Tukar dengan warna di loker",
+  "vi": "5. Đấu trận, ghé chơi và tập với các vị thần để nhận ANCHORAGE P. Đổi lấy màu ở tủ đồ"
+ },
+ {
+  "ja": "6. みんなが「もう一度」をおすと、すぐ次の試合！",
+  "en": "6. When everyone presses \"Again\", the next match starts right away!",
+  "ko": "6. 모두가 \"한 번 더\"를 누르면 바로 다음 시합!",
+  "zh-cn": "6. 大家都按\"再来一次\"，马上开始下一场！",
+  "zh-tw": "6. 大家都按「再來一次」，馬上開始下一場！",
+  "th": "6. ถ้าทุกคนกด \"อีกครั้ง\" แมตช์ต่อไปจะเริ่มทันที!",
+  "id": "6. Kalau semua menekan \"Lagi\", pertandingan berikutnya langsung mulai!",
+  "vi": "6. Khi mọi người bấm \"Chơi lại\", trận tiếp theo bắt đầu ngay!"
+ },
+ {
+  "ja": "7. ガードのボタン（G）をおしている間は、前からの技を防げる。ハイキックはガードをはじく",
+  "en": "7. While you hold the Guard button (G), you block moves from the front. High kicks break the guard",
+  "ko": "7. 가드 버튼(G)을 누르고 있는 동안 앞에서 오는 기술을 막아요. 하이킥은 가드를 깨요",
+  "zh-cn": "7. 按住防守按钮（G）时，能挡住前方的招式。高踢能破防",
+  "zh-tw": "7. 按住防守按鈕（G）時，能擋住前方的招式。高踢能破防",
+  "th": "7. ขณะกดปุ่มการ์ด (G) ค้างไว้ จะกันท่าจากด้านหน้าได้ เตะสูงทำลายการ์ดได้",
+  "id": "7. Selama menahan tombol Guard (G), kamu menangkis jurus dari depan. Tendangan atas bisa menembus guard",
+  "vi": "7. Khi giữ nút Đỡ (G), bạn chặn được chiêu từ phía trước. Đá cao phá được thế đỡ"
+ },
+ {
+  "ja": "8. 「かんたん：ON」なら、連続ボタンを続けておすだけでワンツー・ミドル・ハイ",
+  "en": "8. With \"Easy: ON\", just keep pressing the combo button for one-two, middle, high",
+  "ko": "8. \"간단: ON\"이면 연속 버튼만 계속 눌러도 원투·미들·하이",
+  "zh-cn": "8. \"简单：ON\"时，只要连续按连击按钮，就能打出一二拳、中踢、高踢",
+  "zh-tw": "8. 「簡單：ON」時，只要連續按連擊按鈕，就能打出一二拳、中踢、高踢",
+  "th": "8. ถ้า \"ง่าย: ON\" แค่กดปุ่มต่อเนื่องไปเรื่อยๆ ก็ออก หนึ่ง-สอง เตะกลาง เตะสูง",
+  "id": "8. Dengan \"Mudah: ON\", cukup tekan terus tombol beruntun untuk satu-dua, tengah, atas",
+  "vi": "8. Khi \"Dễ: ON\", chỉ cần bấm liên tục nút combo là ra một-hai, đá giữa, đá cao"
+ },
+ {
+  "ja": "9. 技はゲームの中だけ。人に向けて使わない",
+  "en": "9. Moves are only for the game. Never use them on people",
+  "ko": "9. 기술은 게임 속에서만. 사람에게 쓰면 안 돼요",
+  "zh-cn": "9. 招式只在游戏里用。不要对人使用",
+  "zh-tw": "9. 招式只在遊戲裡用。不要對人使用",
+  "th": "9. ท่าต่างๆ ใช้แค่ในเกม ห้ามใช้กับคนจริง",
+  "id": "9. Jurus hanya untuk di game. Jangan dipakai ke orang",
+  "vi": "9. Chiêu thức chỉ dùng trong game. Đừng dùng với người khác"
+ },
+ {
+  "ja": "サンドバッグは「たたく」でたたけるよ！",
+  "en": "Hit the punching bag with \"Hit\"!",
+  "ko": "샌드백은 \"치기\"로 칠 수 있어요!",
+  "zh-cn": "用\"打\"就能打沙袋！",
+  "zh-tw": "用「打」就能打沙袋！",
+  "th": "ต่อยกระสอบทรายได้ด้วยปุ่ม \"ต่อย\"!",
+  "id": "Pukul samsak dengan \"Pukul\"!",
+  "vi": "Đánh bao cát bằng nút \"Đánh\"!"
+ },
+ {
+  "ja": "技",
+  "en": "Moves",
+  "ko": "기술",
+  "zh-cn": "招式",
+  "zh-tw": "招式",
+  "th": "ท่า",
+  "id": "Jurus",
+  "vi": "Chiêu"
+ },
+ {
+  "ja": "見せる技（当たらないよ）",
+  "en": "Show moves (they don't hit)",
+  "ko": "보여주는 기술 (맞지 않아요)",
+  "zh-cn": "展示招式（不会打中）",
+  "zh-tw": "展示招式（不會打中）",
+  "th": "ท่าโชว์ (ไม่โดนใคร)",
+  "id": "Jurus pamer (tidak mengenai)",
+  "vi": "Chiêu biểu diễn (không trúng ai)"
+ },
+ {
+  "ja": "シャドー",
+  "en": "Shadow",
+  "ko": "섀도",
+  "zh-cn": "空击",
+  "zh-tw": "空擊",
+  "th": "ชกลม",
+  "id": "Shadow",
+  "vi": "Đánh gió"
+ },
+ {
+  "ja": "★は試合で当てた技",
+  "en": "★ = moves you landed in a match",
+  "ko": "★는 시합에서 맞힌 기술",
+  "zh-cn": "★是比赛中打中过的招式",
+  "zh-tw": "★是比賽中打中過的招式",
+  "th": "★ คือท่าที่เคยออกโดนในแมตช์",
+  "id": "★ = jurus yang pernah kena saat tanding",
+  "vi": "★ là chiêu đã đánh trúng trong trận"
+ },
+ {
+  "ja": "ジャブ：前の手を真っすぐのばす",
+  "en": "Jab: shoot your front hand straight out",
+  "ko": "잽: 앞손을 곧게 뻗어요",
+  "zh-cn": "刺拳：前手笔直打出",
+  "zh-tw": "刺拳：前手筆直打出",
+  "th": "หมัดแย็บ: ยื่นมือหน้าออกไปตรงๆ",
+  "id": "Jab: luruskan tangan depan",
+  "vi": "Jab: duỗi thẳng tay trước"
+ },
+ {
+  "ja": "ストレート：後ろの手を真っすぐのばす",
+  "en": "Straight: shoot your back hand straight out",
+  "ko": "스트레이트: 뒷손을 곧게 뻗어요",
+  "zh-cn": "直拳：后手笔直打出",
+  "zh-tw": "直拳：後手筆直打出",
+  "th": "หมัดตรง: ยื่นมือหลังออกไปตรงๆ",
+  "id": "Straight: luruskan tangan belakang",
+  "vi": "Đấm thẳng: duỗi thẳng tay sau"
+ },
+ {
+  "ja": "フック：横から回すパンチ",
+  "en": "Hook: a punch that swings from the side",
+  "ko": "훅: 옆에서 돌려 치는 펀치",
+  "zh-cn": "勾拳：从侧面挥出的拳",
+  "zh-tw": "勾拳：從側面揮出的拳",
+  "th": "หมัดฮุก: หมัดที่เหวี่ยงมาจากด้านข้าง",
+  "id": "Hook: pukulan yang berayun dari samping",
+  "vi": "Đấm móc: cú đấm vung từ bên hông"
+ },
+ {
+  "ja": "アッパー：下から上へつき上げる",
+  "en": "Uppercut: drive up from below",
+  "ko": "어퍼컷: 아래에서 위로 쳐 올려요",
+  "zh-cn": "上勾拳：从下往上打",
+  "zh-tw": "上勾拳：從下往上打",
+  "th": "หมัดอัปเปอร์คัต: ต่อยจากล่างขึ้นบน",
+  "id": "Uppercut: pukul dari bawah ke atas",
+  "vi": "Móc lên: đấm từ dưới lên"
+ },
+ {
+  "ja": "ローキック：低いキック",
+  "en": "Low kick: a low kick",
+  "ko": "로킥: 낮은 킥",
+  "zh-cn": "低踢：踢低处",
+  "zh-tw": "低踢：踢低處",
+  "th": "เตะต่ำ: เตะระดับต่ำ",
+  "id": "Tendangan bawah: tendangan rendah",
+  "vi": "Đá thấp: cú đá ở tầm thấp"
+ },
+ {
+  "ja": "ミドルキック：横から回すキック",
+  "en": "Middle kick: a kick that swings from the side",
+  "ko": "미들킥: 옆에서 돌려 차는 킥",
+  "zh-cn": "中踢：从侧面扫出的踢",
+  "zh-tw": "中踢：從側面掃出的踢",
+  "th": "เตะกลาง: เตะเหวี่ยงจากด้านข้าง",
+  "id": "Tendangan tengah: tendangan berayun dari samping",
+  "vi": "Đá giữa: cú đá vung từ bên hông"
+ },
+ {
+  "ja": "前げり：足のうらで前へおす",
+  "en": "Teep: push forward with the sole of your foot",
+  "ko": "앞차기: 발바닥으로 앞으로 밀어요",
+  "zh-cn": "前蹬：用脚底向前推",
+  "zh-tw": "前蹬：用腳底向前推",
+  "th": "ถีบ: ใช้ฝ่าเท้าดันไปข้างหน้า",
+  "id": "Teep: dorong ke depan dengan telapak kaki",
+  "vi": "Đạp trước: dùng lòng bàn chân đẩy về trước"
+ },
+ {
+  "ja": "ひざげり：ひざを前に上げる",
+  "en": "Knee: lift your knee forward",
+  "ko": "니킥: 무릎을 앞으로 올려요",
+  "zh-cn": "膝击：把膝盖向前顶",
+  "zh-tw": "膝擊：把膝蓋向前頂",
+  "th": "เข่า: ยกเข่าขึ้นไปข้างหน้า",
+  "id": "Lutut: angkat lutut ke depan",
+  "vi": "Lên gối: nâng gối về phía trước"
+ },
+ {
+  "ja": "ハイキック：高く回すキック",
+  "en": "High kick: a high swinging kick",
+  "ko": "하이킥: 높게 돌려 차는 킥",
+  "zh-cn": "高踢：高高扫出的踢",
+  "zh-tw": "高踢：高高掃出的踢",
+  "th": "เตะสูง: เตะเหวี่ยงขึ้นสูง",
+  "id": "Tendangan atas: tendangan berayun tinggi",
+  "vi": "Đá cao: cú đá vung lên cao"
+ },
+ {
+  "ja": "ワンツー：ジャブとストレートを続ける",
+  "en": "One-two: jab then straight",
+  "ko": "원투: 잽과 스트레이트를 이어서",
+  "zh-cn": "一二拳：刺拳接直拳",
+  "zh-tw": "一二拳：刺拳接直拳",
+  "th": "หนึ่ง-สอง: แย็บต่อด้วยหมัดตรง",
+  "id": "Satu-dua: jab lalu straight",
+  "vi": "Một-hai: jab rồi đấm thẳng"
+ },
+ {
+  "ja": "ワンツー・フック：3 つ続ける",
+  "en": "One-two-hook: three in a row",
+  "ko": "원투 훅: 세 개를 이어서",
+  "zh-cn": "一二拳·勾拳：连打三下",
+  "zh-tw": "一二拳·勾拳：連打三下",
+  "th": "หนึ่ง-สอง-ฮุก: ต่อกัน 3 ท่า",
+  "id": "Satu-dua-hook: tiga beruntun",
+  "vi": "Một-hai-móc: ba đòn liên tiếp"
+ },
+ {
+  "ja": "シャドー：一人で技を続ける",
+  "en": "Shadow: chain moves on your own",
+  "ko": "섀도: 혼자서 기술을 이어서",
+  "zh-cn": "空击：一个人连续出招",
+  "zh-tw": "空擊：一個人連續出招",
+  "th": "ชกลม: ออกท่าต่อเนื่องคนเดียว",
+  "id": "Shadow: rangkai jurus sendirian",
+  "vi": "Đánh gió: tự ra chiêu liên tục"
+ },
+ {
+  "ja": "礼：始めと終わりのあいさつ",
+  "en": "Bow: the greeting at the start and the end",
+  "ko": "인사: 시작과 끝의 인사",
+  "zh-cn": "行礼：开始和结束时的问候",
+  "zh-tw": "行禮：開始和結束時的問候",
+  "th": "โค้งคำนับ: การทักทายตอนเริ่มและตอนจบ",
+  "id": "Hormat: salam di awal dan akhir",
+  "vi": "Cúi chào: lời chào lúc bắt đầu và kết thúc"
+ },
+ {
+  "ja": "ガッツポーズ：やったね！のポーズ",
+  "en": "Victory pose: the \"I did it!\" pose",
+  "ko": "승리 포즈: \"해냈다!\" 포즈",
+  "zh-cn": "胜利姿势：\"成功了！\"的姿势",
+  "zh-tw": "勝利姿勢：「成功了！」的姿勢",
+  "th": "ท่าดีใจ: ท่า \"ทำได้แล้ว!\"",
+  "id": "Pose menang: pose \"Berhasil!\"",
+  "vi": "Tư thế chiến thắng: tư thế \"Làm được rồi!\""
+ },
+ {
+  "ja": "はくしゅ：ナイス！を送ろう",
+  "en": "Clap: send a \"Nice!\"",
+  "ko": "박수: \"나이스!\"를 보내요",
+  "zh-cn": "鼓掌：送上一句\"漂亮！\"",
+  "zh-tw": "鼓掌：送上一句「漂亮！」",
+  "th": "ปรบมือ: ส่ง \"เยี่ยม!\" ให้กัน",
+  "id": "Tepuk tangan: kirim \"Mantap!\"",
+  "vi": "Vỗ tay: gửi lời \"Hay!\""
+ },
+ {
+  "ja": "ワイ：タイのあいさつ。むねの前で両手を合わせる",
+  "en": "Wai: the Thai greeting. Put your palms together in front of your chest",
+  "ko": "와이: 태국의 인사. 가슴 앞에서 두 손을 모아요",
+  "zh-cn": "合十礼：泰国的问候。在胸前双手合十",
+  "zh-tw": "合十禮：泰國的問候。在胸前雙手合十",
+  "th": "ไหว้: การทักทายแบบไทย พนมมือไว้ที่หน้าอก",
+  "id": "Wai: salam Thailand. Satukan kedua telapak tangan di depan dada",
+  "vi": "Wai: lời chào của Thái Lan. Chắp hai tay trước ngực"
+ },
+ {
+  "ja": "ワイクルー：試合の前に、先生と家族に感謝するおどり（ゲームの形は、かんたんにしたもの）",
+  "en": "Wai Kru: a dance before a fight to thank your teacher and family (simplified for the game)",
+  "ko": "와이크루: 시합 전에 선생님과 가족에게 감사하는 춤 (게임에서는 간단하게 했어요)",
+  "zh-cn": "拜师舞：比赛前感谢老师和家人的舞蹈（游戏里做了简化）",
+  "zh-tw": "拜師舞：比賽前感謝老師和家人的舞蹈（遊戲裡做了簡化）",
+  "th": "ไหว้ครู: การร่ายรำก่อนชกเพื่อขอบคุณครูและครอบครัว (ในเกมทำให้ง่ายขึ้น)",
+  "id": "Wai Kru: tarian sebelum bertanding untuk berterima kasih pada guru dan keluarga (versi sederhana di game)",
+  "vi": "Wai Kru: điệu múa trước trận để cảm ơn thầy và gia đình (trong game đã làm đơn giản)"
+ },
+ {
+  "ja": "コンビノート",
+  "en": "Combo Notebook",
+  "ko": "콤보 노트",
+  "zh-cn": "连招笔记",
+  "zh-tw": "連招筆記",
+  "th": "สมุดคอมโบ",
+  "id": "Catatan Kombo",
+  "vi": "Sổ combo"
+ },
+ {
+  "ja": "技にもどる",
+  "en": "Back to moves",
+  "ko": "기술로 돌아가기",
+  "zh-cn": "返回招式",
+  "zh-tw": "返回招式",
+  "th": "กลับไปที่ท่า",
+  "id": "Kembali ke jurus",
+  "vi": "Về chiêu"
+ },
+ {
+  "ja": "おすと、その動きを見せられるよ",
+  "en": "Press to show that move",
+  "ko": "누르면 그 동작을 보여줄 수 있어요",
+  "zh-cn": "按下就能展示那个动作",
+  "zh-tw": "按下就能展示那個動作",
+  "th": "กดเพื่อโชว์ท่านั้น",
+  "id": "Tekan untuk memamerkan gerakan itu",
+  "vi": "Bấm để biểu diễn động tác đó"
+ },
+ {
+  "ja": "試合で技を続けて当てると、ここにのるよ",
+  "en": "Land moves in a row in a match and they show up here",
+  "ko": "시합에서 기술을 이어서 맞히면 여기에 실려요",
+  "zh-cn": "在比赛中连续打中招式，就会记在这里",
+  "zh-tw": "在比賽中連續打中招式，就會記在這裡",
+  "th": "ออกท่าต่อเนื่องโดนในแมตช์ แล้วจะมาอยู่ที่นี่",
+  "id": "Kenakan jurus beruntun saat tanding, nanti muncul di sini",
+  "vi": "Đánh trúng liên tiếp trong trận thì sẽ ghi vào đây"
+ },
+ {
+  "ja": "ひみつ",
+  "en": "Secret",
+  "ko": "비밀",
+  "zh-cn": "秘密",
+  "zh-tw": "秘密",
+  "th": "ลับ",
+  "id": "Rahasia",
+  "vi": "Bí mật"
+ },
+ {
+  "ja": "コーチの一言",
+  "en": "Coach's tip",
+  "ko": "코치의 한마디",
+  "zh-cn": "教练的一句话",
+  "zh-tw": "教練的一句話",
+  "th": "คำแนะนำจากโค้ช",
+  "id": "Kata Pelatih",
+  "vi": "Lời Thầy dặn"
+ },
+ {
+  "ja": "なるほど！",
+  "en": "I see!",
+  "ko": "그렇구나!",
+  "zh-cn": "原来如此！",
+  "zh-tw": "原來如此！",
+  "th": "อ๋อ เข้าใจแล้ว!",
+  "id": "Oh, begitu!",
+  "vi": "Ra là vậy!"
+ },
+ {
+  "ja": "キックボクシングで例えると",
+  "en": "In kickboxing terms",
+  "ko": "킥복싱으로 비유하면",
+  "zh-cn": "用踢拳来比喻",
+  "zh-tw": "用踢拳來比喻",
+  "th": "ถ้าเปรียบกับคิกบ็อกซิ่ง",
+  "id": "Kalau diibaratkan kickboxing",
+  "vi": "Nếu so với kickboxing"
+ },
+ {
+  "ja": "次",
+  "en": "Next",
+  "ko": "다음",
+  "zh-cn": "下一页",
+  "zh-tw": "下一頁",
+  "th": "ถัดไป",
+  "id": "Lanjut",
+  "vi": "Tiếp"
+ },
+ {
+  "ja": "図鑑へ",
+  "en": "Add to book",
+  "ko": "도감에 넣기",
+  "zh-cn": "收进图鉴",
+  "zh-tw": "收進圖鑑",
+  "th": "เก็บลงสมุดภาพ",
+  "id": "Simpan ke buku",
+  "vi": "Cất vào sổ tay"
+ },
+ {
+  "ja": "図鑑に 1 まい！",
+  "en": "+1 card in your book!",
+  "ko": "도감에 1장!",
+  "zh-cn": "图鉴+1张！",
+  "zh-tw": "圖鑑+1張！",
+  "th": "ได้การ์ดลงสมุดภาพ 1 ใบ!",
+  "id": "+1 kartu di buku!",
+  "vi": "+1 thẻ vào sổ tay!"
+ },
+ {
+  "ja": "図鑑",
+  "en": "Book",
+  "ko": "도감",
+  "zh-cn": "图鉴",
+  "zh-tw": "圖鑑",
+  "th": "สมุดภาพ",
+  "id": "Buku",
+  "vi": "Sổ tay"
+ },
+ {
+  "ja": "福岡図鑑",
+  "en": "Fukuoka Book",
+  "ko": "후쿠오카 도감",
+  "zh-cn": "福冈图鉴",
+  "zh-tw": "福岡圖鑑",
+  "th": "สมุดภาพฟุกุโอกะ",
+  "id": "Buku Fukuoka",
+  "vi": "Sổ tay Fukuoka"
+ },
+ {
+  "ja": "もどる",
+  "en": "Back",
+  "ko": "돌아가기",
+  "zh-cn": "返回",
+  "zh-tw": "返回",
+  "th": "กลับ",
+  "id": "Kembali",
+  "vi": "Quay lại"
+ },
+ {
+  "ja": "うらを見る",
+  "en": "See the back",
+  "ko": "뒷면 보기",
+  "zh-cn": "看背面",
+  "zh-tw": "看背面",
+  "th": "ดูด้านหลัง",
+  "id": "Lihat belakang",
+  "vi": "Xem mặt sau"
+ },
+ {
+  "ja": "表を見る",
+  "en": "See the front",
+  "ko": "앞면 보기",
+  "zh-cn": "看正面",
+  "zh-tw": "看正面",
+  "th": "ดูด้านหน้า",
+  "id": "Lihat depan",
+  "vi": "Xem mặt trước"
+ },
+ {
+  "ja": "行き方：",
+  "en": "How to get there: ",
+  "ko": "가는 방법: ",
+  "zh-cn": "交通方式：",
+  "zh-tw": "交通方式：",
+  "th": "วิธีเดินทาง: ",
+  "id": "Cara ke sana: ",
+  "vi": "Cách đi: "
+ },
+ {
+  "ja": "今月の技",
+  "en": "Move of the month",
+  "ko": "이달의 기술",
+  "zh-cn": "本月招式",
+  "zh-tw": "本月招式",
+  "th": "ท่าประจำเดือน",
+  "id": "Jurus bulan ini",
+  "vi": "Chiêu của tháng"
+ },
+ {
+  "ja": "今月",
+  "en": "This month",
+  "ko": "이달",
+  "zh-cn": "本月",
+  "zh-tw": "本月",
+  "th": "เดือนนี้",
+  "id": "Bulan ini",
+  "vi": "Tháng này"
+ },
+ {
+  "ja": "今月の技は %s！",
+  "en": "This month's move is %s!",
+  "ko": "이달의 기술은 %s!",
+  "zh-cn": "本月招式是%s！",
+  "zh-tw": "本月招式是%s！",
+  "th": "ท่าประจำเดือนนี้คือ %s!",
+  "id": "Jurus bulan ini adalah %s!",
+  "vi": "Chiêu của tháng này là %s!"
+ },
+ {
+  "ja": "メニュー",
+  "en": "Menu",
+  "ko": "메뉴",
+  "zh-cn": "菜单",
+  "zh-tw": "選單",
+  "th": "เมนู",
+  "id": "Menu",
+  "vi": "Menu"
+ },
+ {
+  "ja": "コーチと練習",
+  "en": "Practice with Coach",
+  "ko": "코치와 연습",
+  "zh-cn": "和教练练习",
+  "zh-tw": "和教練練習",
+  "th": "ซ้อมกับโค้ช",
+  "id": "Latihan dengan Pelatih",
+  "vi": "Tập với Thầy"
+ },
+ {
+  "ja": "Roblox で通報",
+  "en": "Report on Roblox",
+  "ko": "Roblox에서 신고",
+  "zh-cn": "在 Roblox 举报",
+  "zh-tw": "在 Roblox 檢舉",
+  "th": "รายงานใน Roblox",
+  "id": "Lapor di Roblox",
+  "vi": "Báo cáo trên Roblox"
+ },
+ {
+  "ja": "変な人や言葉を見つけたとき",
+  "en": "When you see a strange person or bad words",
+  "ko": "이상한 사람이나 말을 봤을 때",
+  "zh-cn": "看到奇怪的人或话的时候",
+  "zh-tw": "看到奇怪的人或話的時候",
+  "th": "เมื่อเจอคนหรือคำพูดแปลกๆ",
+  "id": "Saat melihat orang atau kata-kata aneh",
+  "vi": "Khi thấy người lạ hoặc lời nói xấu"
+ },
+ {
+  "ja": "1. まず、おうちの人に言ってね",
+  "en": "1. First, tell a grown-up at home",
+  "ko": "1. 먼저 가족에게 말해요",
+  "zh-cn": "1. 先告诉家人",
+  "zh-tw": "1. 先告訴家人",
+  "th": "1. ก่อนอื่น บอกผู้ใหญ่ที่บ้านนะ",
+  "id": "1. Pertama, bilang ke orang tua di rumah",
+  "vi": "1. Trước hết, hãy nói với người lớn trong nhà"
+ },
+ {
+  "ja": "2. 画面の左上のメニューのボタンをおす",
+  "en": "2. Press the menu button at the top left of the screen",
+  "ko": "2. 화면 왼쪽 위의 메뉴 버튼을 눌러요",
+  "zh-cn": "2. 按屏幕左上角的菜单按钮",
+  "zh-tw": "2. 按螢幕左上角的選單按鈕",
+  "th": "2. กดปุ่มเมนูมุมซ้ายบนของจอ",
+  "id": "2. Tekan tombol menu di kiri atas layar",
+  "vi": "2. Bấm nút menu ở góc trên bên trái màn hình"
+ },
+ {
+  "ja": "3. Report（通報）を選ぶ",
+  "en": "3. Choose Report",
+  "ko": "3. Report(신고)를 골라요",
+  "zh-cn": "3. 选择 Report（举报）",
+  "zh-tw": "3. 選擇 Report（檢舉）",
+  "th": "3. เลือก Report (รายงาน)",
+  "id": "3. Pilih Report (Lapor)",
+  "vi": "3. Chọn Report (Báo cáo)"
+ },
+ {
+  "ja": "4. プレイヤー名と、悪かったことを選んで送る",
+  "en": "4. Pick the player's name and what was wrong, then send",
+  "ko": "4. 플레이어 이름과 잘못된 일을 골라 보내요",
+  "zh-cn": "4. 选择玩家名字和发生的坏事，然后发送",
+  "zh-tw": "4. 選擇玩家名字和發生的壞事，然後送出",
+  "th": "4. เลือกชื่อผู้เล่นและเรื่องที่ไม่ดี แล้วส่ง",
+  "id": "4. Pilih nama pemain dan apa yang salah, lalu kirim",
+  "vi": "4. Chọn tên người chơi và điều không tốt, rồi gửi"
+ },
+ {
+  "ja": "このゲームには、メールやリンクはありません。",
+  "en": "This game has no emails or links.",
+  "ko": "이 게임에는 메일이나 링크가 없어요.",
+  "zh-cn": "本游戏没有邮件或链接。",
+  "zh-tw": "本遊戲沒有郵件或連結。",
+  "th": "เกมนี้ไม่มีอีเมลหรือลิงก์",
+  "id": "Game ini tidak punya email atau tautan.",
+  "vi": "Trò chơi này không có email hay đường link."
+ },
+ {
+  "ja": "変な名前や言葉を見た",
+  "en": "I saw a strange name or bad words",
+  "ko": "이상한 이름이나 말을 봤어요",
+  "zh-cn": "看到了奇怪的名字或话",
+  "zh-tw": "看到了奇怪的名字或話",
+  "th": "เห็นชื่อหรือคำพูดแปลกๆ",
+  "id": "Aku melihat nama atau kata-kata aneh",
+  "vi": "Mình thấy tên hoặc lời nói lạ"
+ },
+ {
+  "ja": "しつこくねらわれた",
+  "en": "Someone kept picking on me",
+  "ko": "계속 괴롭힘을 당했어요",
+  "zh-cn": "一直被人针对",
+  "zh-tw": "一直被人針對",
+  "th": "มีคนตามแกล้งไม่เลิก",
+  "id": "Ada yang terus mengincarku",
+  "vi": "Có người cứ nhắm vào mình"
+ },
+ {
+  "ja": "こわい・いやなことがあった",
+  "en": "Something scary or mean happened",
+  "ko": "무섭거나 싫은 일이 있었어요",
+  "zh-cn": "发生了可怕或讨厌的事",
+  "zh-tw": "發生了可怕或討厭的事",
+  "th": "มีเรื่องน่ากลัวหรือไม่ดีเกิดขึ้น",
+  "id": "Ada hal yang menakutkan atau tidak enak",
+  "vi": "Có chuyện đáng sợ hoặc khó chịu"
+ },
+ {
+  "ja": "その他、こまった",
+  "en": "Some other problem",
+  "ko": "그 밖에 곤란한 일",
+  "zh-cn": "其他困扰",
+  "zh-tw": "其他困擾",
+  "th": "ปัญหาอื่นๆ",
+  "id": "Masalah lainnya",
+  "vi": "Chuyện khác làm mình khó xử"
+ },
+ {
+  "ja": "スタッフに知らせる",
+  "en": "Tell the staff",
+  "ko": "스태프에게 알리기",
+  "zh-cn": "告诉工作人员",
+  "zh-tw": "告訴工作人員",
+  "th": "แจ้งทีมงาน",
+  "id": "Beri tahu staf",
+  "vi": "Báo cho nhân viên"
+ },
+ {
+  "ja": "当てはまるものを 1 つ選んでね",
+  "en": "Choose one that fits",
+  "ko": "해당하는 것을 하나 골라요",
+  "zh-cn": "选一个符合的",
+  "zh-tw": "選一個符合的",
+  "th": "เลือกข้อที่ตรงที่สุด 1 ข้อ",
+  "id": "Pilih satu yang sesuai",
+  "vi": "Hãy chọn một mục phù hợp"
+ },
+ {
+  "ja": "名前は送らないよ。こまったら Roblox の通報も使ってね",
+  "en": "We don't send your name. If you're in trouble, also use Roblox Report",
+  "ko": "이름은 보내지 않아요. 곤란하면 Roblox 신고도 사용해요",
+  "zh-cn": "不会发送你的名字。遇到困难也请使用 Roblox 举报",
+  "zh-tw": "不會傳送你的名字。遇到困難也請使用 Roblox 檢舉",
+  "th": "เราไม่ส่งชื่อของเธอ ถ้ามีปัญหาให้ใช้การรายงานของ Roblox ด้วย",
+  "id": "Namamu tidak dikirim. Kalau ada masalah, pakai juga Report Roblox",
+  "vi": "Tên của bạn không được gửi đi. Nếu gặp chuyện, hãy dùng cả Báo cáo của Roblox"
+ },
+ {
+  "ja": "スタッフに送っているよ…",
+  "en": "Sending to the staff…",
+  "ko": "스태프에게 보내는 중…",
+  "zh-cn": "正在发送给工作人员…",
+  "zh-tw": "正在傳送給工作人員…",
+  "th": "กำลังส่งถึงทีมงาน…",
+  "id": "Sedang dikirim ke staf…",
+  "vi": "Đang gửi cho nhân viên…"
+ },
+ {
+  "ja": "スタッフに送ったよ。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね",
+  "en": "Sent to the staff. They may not see it right away, so also use Roblox Report. Tell a grown-up at home too",
+  "ko": "스태프에게 보냈어요. 바로 못 볼 수도 있으니 Roblox 신고도 사용해요. 가족에게도 말해요",
+  "zh-cn": "已发送给工作人员。他们可能不会马上看到，也请使用 Roblox 举报。也要告诉家人哦",
+  "zh-tw": "已傳送給工作人員。他們可能不會馬上看到，也請使用 Roblox 檢舉。也要告訴家人喔",
+  "th": "ส่งถึงทีมงานแล้ว อาจยังไม่เห็นทันที ให้ใช้การรายงานของ Roblox ด้วย และบอกผู้ใหญ่ที่บ้านด้วยนะ",
+  "id": "Sudah dikirim ke staf. Mungkin tidak langsung dilihat, jadi pakai juga Report Roblox. Bilang juga ke orang tua di rumah",
+  "vi": "Đã gửi cho nhân viên. Có thể họ chưa xem ngay, nên hãy dùng cả Báo cáo của Roblox. Nói với người lớn trong nhà nữa nhé"
+ },
+ {
+  "ja": "今は知らせられなかったよ。Roblox の通報（Report）を使ってね",
+  "en": "Couldn't send right now. Please use Roblox Report",
+  "ko": "지금은 알릴 수 없었어요. Roblox 신고(Report)를 사용해요",
+  "zh-cn": "现在无法通知。请使用 Roblox 的举报（Report）",
+  "zh-tw": "現在無法通知。請使用 Roblox 的檢舉（Report）",
+  "th": "ตอนนี้แจ้งไม่ได้ ให้ใช้การรายงาน (Report) ของ Roblox นะ",
+  "id": "Belum bisa dikirim sekarang. Pakai Report (Lapor) di Roblox ya",
+  "vi": "Bây giờ chưa gửi được. Hãy dùng Báo cáo (Report) của Roblox nhé"
+ },
+ {
+  "ja": "少し待ってから、もう一度おしてね",
+  "en": "Wait a little, then press again",
+  "ko": "조금 기다렸다가 다시 눌러요",
+  "zh-cn": "稍等一下再按",
+  "zh-tw": "稍等一下再按",
+  "th": "รอสักครู่แล้วกดอีกครั้งนะ",
+  "id": "Tunggu sebentar, lalu tekan lagi",
+  "vi": "Đợi một chút rồi bấm lại nhé"
+ },
+ {
+  "ja": "ここでは、もう知らせたよ。Roblox の通報（Report）を使ってね",
+  "en": "You already told us here. Please use Roblox Report",
+  "ko": "여기서는 이미 알렸어요. Roblox 신고(Report)를 사용해요",
+  "zh-cn": "这里已经通知过了。请使用 Roblox 的举报（Report）",
+  "zh-tw": "這裡已經通知過了。請使用 Roblox 的檢舉（Report）",
+  "th": "แจ้งที่นี่ไปแล้ว ให้ใช้การรายงาน (Report) ของ Roblox นะ",
+  "id": "Kamu sudah memberi tahu di sini. Pakai Report (Lapor) di Roblox ya",
+  "vi": "Bạn đã báo ở đây rồi. Hãy dùng Báo cáo (Report) của Roblox nhé"
+ },
+ {
+  "ja": "きめポーズ  PHOTO SPOT",
+  "en": "POSE  PHOTO SPOT",
+  "ko": "포즈  PHOTO SPOT",
+  "zh-cn": "摆姿势  PHOTO SPOT",
+  "zh-tw": "โพสท่า  PHOTO SPOT",
+  "th": "POSE  PHOTO SPOT",
+  "id": "TẠO DÁNG  PHOTO SPOT",
+  "vi": "POSE  PHOTO SPOT"
+ },
+ {
+  "ja": "きめポーズの場所",
+  "en": "Pose spot",
+  "ko": "포즈 장소",
+  "zh-cn": "摆姿势的地方",
+  "zh-tw": "擺姿勢的地方",
+  "th": "จุดโพสท่า",
+  "id": "Tempat berpose",
+  "vi": "Chỗ tạo dáng"
+ },
+ {
+  "ja": "「技」から ポーズを 選ぼう",
+  "en": "Pick a pose from \"Moves\"",
+  "ko": "\"기술\"에서 포즈를 골라요",
+  "zh-cn": "从\"招式\"里选个姿势",
+  "zh-tw": "從「招式」裡選個姿勢",
+  "th": "เลือกท่าโพสจาก \"ท่า\"",
+  "id": "Pilih pose dari \"Jurus\"",
+  "vi": "Chọn tư thế trong \"Chiêu\""
+ },
+ {
+  "ja": "ときどき 波が来るよ！",
+  "en": "Waves come sometimes!",
+  "ko": "가끔 파도가 와요!",
+  "zh-cn": "有时会有浪哦！",
+  "zh-tw": "有時會有浪喔！",
+  "th": "บางครั้งคลื่นจะมานะ!",
+  "id": "Kadang ombak datang!",
+  "vi": "Thỉnh thoảng có sóng đó!"
+ },
+ {
+  "ja": "お店",
+  "en": "Shop",
+  "ko": "가게",
+  "zh-cn": "商店",
+  "zh-tw": "商店",
+  "th": "ร้านค้า",
+  "id": "Toko",
+  "vi": "Cửa hàng"
+ },
+ {
+  "ja": "屋台",
+  "en": "Food stall",
+  "ko": "포장마차",
+  "zh-cn": "路边摊",
+  "zh-tw": "路邊攤",
+  "th": "แผงลอย",
+  "id": "Warung",
+  "vi": "Quầy ăn"
+ },
+ {
+  "ja": "あと%d回",
+  "en": "%d more hits",
+  "ko": "%d번 더",
+  "zh-cn": "还要%d下",
+  "zh-tw": "還要%d下",
+  "th": "อีก %d ครั้ง",
+  "id": "%d pukulan lagi",
+  "vi": "Còn %d lần"
+ },
+ {
+  "ja": "街へお出かけ",
+  "en": "Go to town",
+  "ko": "마을로 외출",
+  "zh-cn": "去城里逛逛",
+  "zh-tw": "去城裡逛逛",
+  "th": "ออกไปเที่ยวในเมือง",
+  "id": "Ke kota",
+  "vi": "Ra phố chơi"
+ },
+ {
+  "ja": "街へ\nお出かけ",
+  "en": "Go to\ntown",
+  "ko": "마을로\n외출",
+  "zh-cn": "去城里\n逛逛",
+  "zh-tw": "去城裡\n逛逛",
+  "th": "ไปเที่ยว\nในเมือง",
+  "id": "Ke\nkota",
+  "vi": "Ra phố\nchơi"
+ },
+ {
+  "ja": "福岡の街へ ようこそ",
+  "en": "Welcome to Fukuoka town",
+  "ko": "후쿠오카 마을에 어서 와",
+  "zh-cn": "欢迎来到福冈的街道",
+  "zh-tw": "歡迎來到福岡的街道",
+  "th": "ยินดีต้อนรับสู่เมืองฟุกุโอกะ",
+  "id": "Selamat datang di kota Fukuoka",
+  "vi": "Chào mừng đến phố Fukuoka"
+ },
+ {
+  "ja": "左 ＝ 博多\n真っすぐ ＝ 天神\n右 ＝ 大濠・百道\nずっとおく ＝ 太宰府・宝満山",
+  "en": "Left = Hakata\nStraight = Tenjin\nRight = Ohori · Momochi\nFar back = Dazaifu · Mt. Homan",
+  "ko": "왼쪽 = 하카타\n직진 = 텐진\n오른쪽 = 오호리 · 모모치\n맨 안쪽 = 다자이후 · 호만산",
+  "zh-cn": "左 = 博多\n直走 = 天神\n右 = 大濠·百道\n最里面 = 太宰府·宝满山",
+  "zh-tw": "左 = 博多\n直走 = 天神\n右 = 大濠·百道\n最裡面 = 太宰府·寶滿山",
+  "th": "ซ้าย = ฮากาตะ\nตรงไป = เท็นจิน\nขวา = โอโฮริ · โมโมจิ\nลึกสุด = ดาไซฟุ · ภูเขาโฮมัง",
+  "id": "Kiri = Hakata\nLurus = Tenjin\nKanan = Ohori · Momochi\nPaling ujung = Dazaifu · Gunung Homan",
+  "vi": "Trái = Hakata\nThẳng = Tenjin\nPhải = Ohori · Momochi\nTrong cùng = Dazaifu · Núi Homan"
+ },
+ {
+  "ja": "スタジオへもどる",
+  "en": "Back to the studio",
+  "ko": "스튜디오로 돌아가기",
+  "zh-cn": "返回工作室",
+  "zh-tw": "返回工作室",
+  "th": "กลับสตูดิโอ",
+  "id": "Kembali ke studio",
+  "vi": "Về studio"
+ },
+ {
+  "ja": "大濠公園",
+  "en": "Ohori Park",
+  "ko": "오호리 공원",
+  "zh-cn": "大濠公园",
+  "zh-tw": "大濠公園",
+  "th": "สวนโอโฮริ",
+  "id": "Taman Ohori",
+  "vi": "Công viên Ohori"
+ },
+ {
+  "ja": "百道浜",
+  "en": "Momochi Beach",
+  "ko": "모모치 해변",
+  "zh-cn": "百道海滨",
+  "zh-tw": "百道海濱",
+  "th": "ชายหาดโมโมจิ",
+  "id": "Pantai Momochi",
+  "vi": "Bãi biển Momochi"
+ },
+ {
+  "ja": "太宰府",
+  "en": "Dazaifu",
+  "ko": "다자이후",
+  "zh-cn": "太宰府",
+  "zh-tw": "太宰府",
+  "th": "ดาไซฟุ",
+  "id": "Dazaifu",
+  "vi": "Dazaifu"
+ },
+ {
+  "ja": "宝満山 登り口",
+  "en": "Mt. Homan trailhead",
+  "ko": "호만산 등산로 입구",
+  "zh-cn": "宝满山登山口",
+  "zh-tw": "寶滿山登山口",
+  "th": "ทางขึ้นภูเขาโฮมัง",
+  "id": "Jalur pendakian Gunung Homan",
+  "vi": "Lối lên núi Homan"
+ },
+ {
+  "ja": "宝満山のてっぺん！",
+  "en": "Top of Mt. Homan!",
+  "ko": "호만산 꼭대기!",
+  "zh-cn": "宝满山山顶！",
+  "zh-tw": "寶滿山山頂！",
+  "th": "ยอดภูเขาโฮมัง!",
+  "id": "Puncak Gunung Homan!",
+  "vi": "Đỉnh núi Homan!"
+ },
+ {
+  "ja": "登り道 ここから",
+  "en": "Trail starts here",
+  "ko": "등산로 여기부터",
+  "zh-cn": "登山道从这里开始",
+  "zh-tw": "登山道從這裡開始",
+  "th": "ทางขึ้นเริ่มตรงนี้",
+  "id": "Jalur mulai dari sini",
+  "vi": "Đường lên bắt đầu từ đây"
+ },
+ {
+  "ja": "中ほど",
+  "en": "Halfway",
+  "ko": "중간쯤",
+  "zh-cn": "半山腰",
+  "zh-tw": "半山腰",
+  "th": "ครึ่งทาง",
+  "id": "Setengah jalan",
+  "vi": "Lưng chừng"
+ },
+ {
+  "ja": "博多駅",
+  "en": "Hakata Station",
+  "ko": "하카타역",
+  "zh-cn": "博多站",
+  "zh-tw": "博多站",
+  "th": "สถานีฮากาตะ",
+  "id": "Stasiun Hakata",
+  "vi": "Ga Hakata"
+ },
+ {
+  "ja": "空港",
+  "en": "Airport",
+  "ko": "공항",
+  "zh-cn": "机场",
+  "zh-tw": "機場",
+  "th": "สนามบิน",
+  "id": "Bandara",
+  "vi": "Sân bay"
+ },
+ {
+  "ja": "天神駅",
+  "en": "Tenjin Station",
+  "ko": "텐진역",
+  "zh-cn": "天神站",
+  "zh-tw": "天神站",
+  "th": "สถานีเท็นจิน",
+  "id": "Stasiun Tenjin",
+  "vi": "Ga Tenjin"
+ },
+ {
+  "ja": "大濠公園駅",
+  "en": "Ohori Park Station",
+  "ko": "오호리공원역",
+  "zh-cn": "大濠公园站",
+  "zh-tw": "大濠公園站",
+  "th": "สถานีโอโฮริโคเอ็น",
+  "id": "Stasiun Ohori Park",
+  "vi": "Ga Công viên Ohori"
+ },
+ {
+  "ja": "二日市駅",
+  "en": "Futsukaichi Station",
+  "ko": "후쓰카이치역",
+  "zh-cn": "二日市站",
+  "zh-tw": "二日市站",
+  "th": "สถานีฟุตสึกะอิจิ",
+  "id": "Stasiun Futsukaichi",
+  "vi": "Ga Futsukaichi"
+ },
+ {
+  "ja": "オイサ！",
+  "en": "Oisa!",
+  "ko": "오이사!",
+  "zh-cn": "嘿咻！",
+  "zh-tw": "嘿咻！",
+  "th": "โออิสะ!",
+  "id": "Oisa!",
+  "vi": "Oisa!"
+ },
+ {
+  "ja": "付け！付け！",
+  "en": "Tsuke! Tsuke!",
+  "ko": "쓰케! 쓰케!",
+  "zh-cn": "跟上！跟上！",
+  "zh-tw": "跟上！跟上！",
+  "th": "สึเกะ! สึเกะ!",
+  "id": "Tsuke! Tsuke!",
+  "vi": "Tsuke! Tsuke!"
+ },
+ {
+  "ja": "魚市場",
+  "en": "Fish market",
+  "ko": "수산 시장",
+  "zh-cn": "鱼市场",
+  "zh-tw": "魚市場",
+  "th": "ตลาดปลา",
+  "id": "Pasar ikan",
+  "vi": "Chợ cá"
+ },
+ {
+  "ja": "おでん",
+  "en": "Oden",
+  "ko": "오뎅",
+  "zh-cn": "关东煮",
+  "zh-tw": "關東煮",
+  "th": "โอเด้ง",
+  "id": "Oden",
+  "vi": "Oden"
+ },
+ {
+  "ja": "焼き鳥",
+  "en": "Yakitori",
+  "ko": "야키토리",
+  "zh-cn": "烤鸡串",
+  "zh-tw": "烤雞串",
+  "th": "ไก่ย่างเสียบไม้",
+  "id": "Sate ayam",
+  "vi": "Gà xiên nướng"
+ },
+ {
+  "ja": "ぎょうざ",
+  "en": "Gyoza",
+  "ko": "교자",
+  "zh-cn": "饺子",
+  "zh-tw": "餃子",
+  "th": "เกี๊ยวซ่า",
+  "id": "Gyoza",
+  "vi": "Há cảo"
+ },
+ {
+  "ja": "モンコンをつけたよ！ %d回ふっとばされると外れるよ",
+  "en": "Mongkol on! It comes off after you get knocked away %d times",
+  "ko": "몽콘을 썼어요! %d번 날아가면 벗겨져요",
+  "zh-cn": "戴上头箍了！被击飞%d次就会掉",
+  "zh-tw": "戴上頭箍了！被擊飛%d次就會掉",
+  "th": "สวมมงคลแล้ว! ถ้ากระเด็น %d ครั้งจะหลุด",
+  "id": "Mongkol terpasang! Lepas kalau terpental %d kali",
+  "vi": "Đã đội Mongkol! Bị đánh văng %d lần thì sẽ rơi ra"
+ },
+ {
+  "ja": "ふっとばされた！ 残り%d回",
+  "en": "Knocked away! %d left",
+  "ko": "날아갔다! 남은 횟수 %d",
+  "zh-cn": "被击飞了！还剩%d次",
+  "zh-tw": "被擊飛了！還剩%d次",
+  "th": "กระเด็น! เหลือ %d ครั้ง",
+  "id": "Terpental! Sisa %d",
+  "vi": "Bị văng rồi! Còn %d lần"
+ },
+ {
+  "ja": "%d回ふっとばされたので、モンコンを外したよ",
+  "en": "You got knocked away %d times, so your Mongkol came off",
+  "ko": "%d번 날아가서 몽콘을 벗었어요",
+  "zh-cn": "被击飞了%d次，头箍摘下来了",
+  "zh-tw": "被擊飛了%d次，頭箍摘下來了",
+  "th": "กระเด็นไป %d ครั้ง เลยถอดมงคลออกแล้ว",
+  "id": "Terpental %d kali, jadi Mongkol dilepas",
+  "vi": "Bị văng %d lần nên đã tháo Mongkol"
+ },
+ {
+  "ja": "街を出たので、モンコンを外したよ",
+  "en": "You left town, so your Mongkol came off",
+  "ko": "마을을 나가서 몽콘을 벗었어요",
+  "zh-cn": "离开了城镇，头箍摘下来了",
+  "zh-tw": "離開了城鎮，頭箍摘下來了",
+  "th": "ออกจากเมืองแล้ว เลยถอดมงคลออก",
+  "id": "Kamu keluar kota, jadi Mongkol dilepas",
+  "vi": "Bạn rời phố nên đã tháo Mongkol"
+ },
+ {
+  "ja": "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンをつけよう",
+  "en": "In town you can fight even without a ring! Put on your Mongkol with the green button",
+  "ko": "마을에서는 링이 없어도 싸울 수 있어요! 초록 버튼으로 몽콘을 써요",
+  "zh-cn": "在城里没有擂台也能战斗！按绿色按钮戴上头箍吧",
+  "zh-tw": "在城裡沒有擂台也能戰鬥！按綠色按鈕戴上頭箍吧",
+  "th": "ในเมืองสู้ได้แม้ไม่มีเวที! กดปุ่มสีเขียวเพื่อสวมมงคล",
+  "id": "Di kota kamu bisa bertarung tanpa ring! Pakai Mongkol dengan tombol hijau",
+  "vi": "Ở phố có thể đánh dù không có võ đài! Bấm nút xanh lá để đội Mongkol"
+ },
+ {
+  "ja": "街では、リングなしで戦えるよ",
+  "en": "In town you can fight without a ring",
+  "ko": "마을에서는 링 없이 싸울 수 있어요",
+  "zh-cn": "在城里不用擂台也能战斗",
+  "zh-tw": "在城裡不用擂台也能戰鬥",
+  "th": "ในเมืองสู้ได้โดยไม่ต้องมีเวที",
+  "id": "Di kota bisa bertarung tanpa ring",
+  "vi": "Ở phố có thể đánh không cần võ đài"
+ },
+ {
+  "ja": "街からは、ジムの試合に入れないよ。ジムにもどってね",
+  "en": "You can't join a gym match from town. Go back to the gym",
+  "ko": "마을에서는 체육관 시합에 들어갈 수 없어요. 체육관으로 돌아가요",
+  "zh-cn": "在城里不能参加道馆的比赛。回道馆吧",
+  "zh-tw": "在城裡不能參加道館的比賽。回道館吧",
+  "th": "เข้าแมตช์ในยิมจากในเมืองไม่ได้ กลับไปที่ยิมนะ",
+  "id": "Dari kota tidak bisa ikut tanding di gym. Kembali ke gym ya",
+  "vi": "Ở phố không vào được trận ở phòng tập. Hãy về phòng tập nhé"
+ },
+ {
+  "ja": "街に出たので、ジムのモンコンを外したよ",
+  "en": "You went out to town, so your gym Mongkol came off",
+  "ko": "마을로 나가서 체육관 몽콘을 벗었어요",
+  "zh-cn": "出城了，道馆的头箍摘下来了",
+  "zh-tw": "出城了，道館的頭箍摘下來了",
+  "th": "ออกไปในเมือง เลยถอดมงคลของยิมออก",
+  "id": "Kamu keluar ke kota, jadi Mongkol gym dilepas",
+  "vi": "Bạn ra phố nên đã tháo Mongkol của phòng tập"
+ },
+ {
+  "ja": "街には、地区ごとの かけ声が あるよ",
+  "en": "Each area of town has its own chant",
+  "ko": "마을에는 지역마다 구호가 있어요",
+  "zh-cn": "城里每个地区都有自己的口号",
+  "zh-tw": "城裡每個地區都有自己的口號",
+  "th": "แต่ละย่านในเมืองมีเสียงเชียร์ของตัวเอง",
+  "id": "Setiap daerah di kota punya seruannya sendiri",
+  "vi": "Mỗi khu phố có khẩu hiệu riêng"
+ },
+ {
+  "ja": "街のかけ声 発見！",
+  "en": "Found a town chant!",
+  "ko": "마을 구호 발견!",
+  "zh-cn": "发现城镇口号！",
+  "zh-tw": "發現城鎮口號！",
+  "th": "เจอเสียงเชียร์ประจำเมือง!",
+  "id": "Seruan kota ditemukan!",
+  "vi": "Tìm thấy khẩu hiệu phố!"
+ },
+ {
+  "ja": "街のかけ声がノートにのったよ！ 「技」のボタンから見られるよ",
+  "en": "The town chant is in your notebook! Check it from the \"Moves\" button",
+  "ko": "마을 구호가 노트에 실렸어요! \"기술\" 버튼에서 볼 수 있어요",
+  "zh-cn": "城镇口号记进笔记了！可以从\"招式\"按钮查看",
+  "zh-tw": "城鎮口號記進筆記了！可以從「招式」按鈕查看",
+  "th": "เสียงเชียร์ประจำเมืองลงสมุดแล้ว! ดูได้จากปุ่ม \"ท่า\"",
+  "id": "Seruan kota masuk catatan! Lihat dari tombol \"Jurus\"",
+  "vi": "Khẩu hiệu phố đã vào sổ! Xem từ nút \"Chiêu\""
+ },
+ {
+  "ja": "街のかけ声",
+  "en": "Town chants",
+  "ko": "마을 구호",
+  "zh-cn": "城镇口号",
+  "zh-tw": "城鎮口號",
+  "th": "เสียงเชียร์ประจำเมือง",
+  "id": "Seruan kota",
+  "vi": "Khẩu hiệu phố"
+ },
+ {
+  "ja": "友達をよぶ",
+  "en": "Invite friends",
+  "ko": "친구 부르기",
+  "zh-cn": "邀请好友",
+  "zh-tw": "邀請好友",
+  "th": "ชวนเพื่อน",
+  "id": "Ajak teman",
+  "vi": "Mời bạn"
+ },
+ {
+  "ja": "今は友達をよべないよ",
+  "en": "You can't invite friends right now",
+  "ko": "지금은 친구를 부를 수 없어요",
+  "zh-cn": "现在不能邀请好友",
+  "zh-tw": "現在不能邀請好友",
+  "th": "ตอนนี้ชวนเพื่อนไม่ได้",
+  "id": "Sekarang belum bisa mengajak teman",
+  "vi": "Bây giờ chưa mời bạn được"
+ },
+ {
+  "ja": "音：ON",
+  "en": "Sound: ON",
+  "ko": "소리: ON",
+  "zh-cn": "声音：ON",
+  "zh-tw": "聲音：ON",
+  "th": "เสียง: ON",
+  "id": "Suara: ON",
+  "vi": "Âm thanh: ON"
+ },
+ {
+  "ja": "音：OFF",
+  "en": "Sound: OFF",
+  "ko": "소리: OFF",
+  "zh-cn": "声音：OFF",
+  "zh-tw": "聲音：OFF",
+  "th": "เสียง: OFF",
+  "id": "Suara: OFF",
+  "vi": "Âm thanh: OFF"
+ },
+ {
+  "ja": "スパー：なし",
+  "en": "Sparring: off",
+  "ko": "스파링: 없음",
+  "zh-cn": "对练：无",
+  "zh-tw": "對練：無",
+  "th": "สปาร์ริง: ปิด",
+  "id": "Sparring: tidak",
+  "vi": "Đấu tập: tắt"
+ },
+ {
+  "ja": "スパー：易しい",
+  "en": "Sparring: easy",
+  "ko": "스파링: 쉬움",
+  "zh-cn": "对练：简单",
+  "zh-tw": "對練：簡單",
+  "th": "สปาร์ริง: ง่าย",
+  "id": "Sparring: mudah",
+  "vi": "Đấu tập: dễ"
+ },
+ {
+  "ja": "スパー：ふつう",
+  "en": "Sparring: normal",
+  "ko": "스파링: 보통",
+  "zh-cn": "对练：普通",
+  "zh-tw": "對練：普通",
+  "th": "สปาร์ริง: ปกติ",
+  "id": "Sparring: biasa",
+  "vi": "Đấu tập: thường"
+ },
+ {
+  "ja": "スパー：強い",
+  "en": "Sparring: strong",
+  "ko": "스파링: 강함",
+  "zh-cn": "对练：强",
+  "zh-tw": "對練：強",
+  "th": "สปาร์ริง: ยาก",
+  "id": "Sparring: kuat",
+  "vi": "Đấu tập: mạnh"
+ },
+ {
+  "ja": "易しい",
+  "en": "Easy",
+  "ko": "쉬움",
+  "zh-cn": "简单",
+  "zh-tw": "簡單",
+  "th": "ง่าย",
+  "id": "Mudah",
+  "vi": "Dễ"
+ },
+ {
+  "ja": "ふつう",
+  "en": "Normal",
+  "ko": "보통",
+  "zh-cn": "普通",
+  "zh-tw": "普通",
+  "th": "ปกติ",
+  "id": "Biasa",
+  "vi": "Thường"
+ },
+ {
+  "ja": "強い",
+  "en": "Strong",
+  "ko": "강함",
+  "zh-cn": "强",
+  "zh-tw": "強",
+  "th": "ยาก",
+  "id": "Kuat",
+  "vi": "Mạnh"
+ },
+ {
+  "ja": "スパーを始める",
+  "en": "Start sparring",
+  "ko": "스파링 시작",
+  "zh-cn": "开始对练",
+  "zh-tw": "開始對練",
+  "th": "เริ่มสปาร์ริง",
+  "id": "Mulai sparring",
+  "vi": "Bắt đầu đấu tập"
+ },
+ {
+  "ja": "スパー中",
+  "en": "Sparring",
+  "ko": "스파링 중",
+  "zh-cn": "对练中",
+  "zh-tw": "對練中",
+  "th": "กำลังสปาร์ริง",
+  "id": "Sedang sparring",
+  "vi": "Đang đấu tập"
+ },
+ {
+  "ja": "スパー（コーチが打ってくる）",
+  "en": "Sparring (Coach hits back)",
+  "ko": "스파링 (코치가 공격해 와요)",
+  "zh-cn": "对练（教练会出手）",
+  "zh-tw": "對練（教練會出手）",
+  "th": "สปาร์ริง (โค้ชจะชกกลับ)",
+  "id": "Sparring (Pelatih balas memukul)",
+  "vi": "Đấu tập (Thầy sẽ đánh lại)"
+ },
+ {
+  "ja": "スパー",
+  "en": "Sparring",
+  "ko": "스파링",
+  "zh-cn": "对练",
+  "zh-tw": "對練",
+  "th": "สปาร์ริง",
+  "id": "Sparring",
+  "vi": "Đấu tập"
+ },
+ {
+  "ja": "よーい…",
+  "en": "Ready…",
+  "ko": "준비…",
+  "zh-cn": "预备…",
+  "zh-tw": "預備…",
+  "th": "เตรียม…",
+  "id": "Siap…",
+  "vi": "Chuẩn bị…"
+ },
+ {
+  "ja": "始め！ コーチの体が光ったら、来るよ！",
+  "en": "Go! When Coach's body glows, an attack is coming!",
+  "ko": "시작! 코치의 몸이 빛나면 공격이 와요!",
+  "zh-cn": "开始！教练身体发光时，就要出手了！",
+  "zh-tw": "開始！教練身體發光時，就要出手了！",
+  "th": "เริ่ม! ถ้าตัวโค้ชเรืองแสง แปลว่ากำลังจะชกมา!",
+  "id": "Mulai! Kalau badan Pelatih bersinar, serangan datang!",
+  "vi": "Bắt đầu! Khi người Thầy phát sáng là sắp đánh tới!"
+ },
+ {
+  "ja": "スパー クリア！",
+  "en": "Sparring clear!",
+  "ko": "스파링 클리어!",
+  "zh-cn": "对练过关！",
+  "zh-tw": "對練過關！",
+  "th": "ผ่านสปาร์ริงแล้ว!",
+  "id": "Sparring selesai!",
+  "vi": "Qua bài đấu tập!"
+ },
+ {
+  "ja": "おしい！ もう1回？",
+  "en": "So close! One more time?",
+  "ko": "아깝다! 한 번 더?",
+  "zh-cn": "好可惜！再来一次？",
+  "zh-tw": "好可惜！再來一次？",
+  "th": "เกือบแล้ว! อีกครั้งไหม?",
+  "id": "Hampir! Sekali lagi?",
+  "vi": "Tiếc quá! Thêm lần nữa?"
+ },
+ {
+  "ja": "リングの外へ！ のこり %d 回。そのままリングにもどろう",
+  "en": "Out of the ring! %d left. Get back in the ring",
+  "ko": "링 밖으로! 남은 횟수 %d. 그대로 링으로 돌아가요",
+  "zh-cn": "出擂台了！还剩%d次。直接回到擂台吧",
+  "zh-tw": "出擂台了！還剩%d次。直接回到擂台吧",
+  "th": "ออกนอกเวที! เหลือ %d ครั้ง กลับขึ้นเวทีได้เลย",
+  "id": "Keluar ring! Sisa %d. Kembali ke ring",
+  "vi": "Ra ngoài võ đài! Còn %d lần. Quay lại võ đài nào"
+ },
+ {
+  "ja": "引き分け！",
+  "en": "Draw!",
+  "ko": "무승부!",
+  "zh-cn": "平局！",
+  "zh-tw": "平手！",
+  "th": "เสมอ!",
+  "id": "Seri!",
+  "vi": "Hòa!"
+ },
+ {
+  "ja": "次は「%s」にちょう戦！",
+  "en": "Next, try \"%s\"!",
+  "ko": "다음은 \"%s\"에 도전!",
+  "zh-cn": "下一个挑战\"%s\"！",
+  "zh-tw": "下一個挑戰「%s」！",
+  "th": "ต่อไปลองท้า \"%s\"!",
+  "id": "Selanjutnya, tantang \"%s\"!",
+  "vi": "Tiếp theo, thử sức \"%s\"!"
+ },
+ {
+  "ja": "コーチ：同じ技ばかりだと、止めるよ！",
+  "en": "Coach: If you use the same move over and over, I'll block it!",
+  "ko": "코치: 같은 기술만 쓰면 막을 거야!",
+  "zh-cn": "教练：一直用同一招，我就挡住喽！",
+  "zh-tw": "教練：一直用同一招，我就擋住囉！",
+  "th": "โค้ช: ถ้าใช้แต่ท่าเดิม ฉันจะกันนะ!",
+  "id": "Pelatih: Kalau pakai jurus yang sama terus, aku tangkis!",
+  "vi": "Thầy: Cứ dùng mãi một chiêu là Thầy chặn đấy!"
+ },
+ {
+  "ja": "コーチを\nよぶ",
+  "en": "Call\nCoach",
+  "ko": "코치\n부르기",
+  "zh-cn": "叫来\n教练",
+  "zh-tw": "叫來\n教練",
+  "th": "เรียก\nโค้ช",
+  "id": "Panggil\nPelatih",
+  "vi": "Gọi\nThầy"
+ },
+ {
+  "ja": "よぶ",
+  "en": "Call",
+  "ko": "부르기",
+  "zh-cn": "叫来",
+  "zh-tw": "叫來",
+  "th": "เรียก",
+  "id": "Panggil",
+  "vi": "Gọi"
+ },
+ {
+  "ja": "さあ、こい！",
+  "en": "Come on, bring it!",
+  "ko": "자, 덤벼!",
+  "zh-cn": "来吧，放马过来！",
+  "zh-tw": "來吧，放馬過來！",
+  "th": "มาเลย เข้ามา!",
+  "id": "Ayo, maju!",
+  "vi": "Nào, tới đây!"
+ },
+ {
+  "ja": "そろそろおしまい",
+  "en": "Almost time to stop",
+  "ko": "슬슬 끝낼 시간",
+  "zh-cn": "差不多该结束了",
+  "zh-tw": "差不多該結束了",
+  "th": "ใกล้หมดเวลาแล้ว",
+  "id": "Sebentar lagi selesai",
+  "vi": "Sắp hết giờ rồi"
+ },
+ {
+  "ja": "%sでスパー クリア！",
+  "en": "Sparring clear on %s!",
+  "ko": "%s로 스파링 클리어!",
+  "zh-cn": "%s对练过关！",
+  "zh-tw": "%s對練過關！",
+  "th": "ผ่านสปาร์ริงระดับ %s!",
+  "id": "Sparring %s selesai!",
+  "vi": "Qua bài đấu tập mức %s!"
+ },
+ {
+  "ja": "もう一度",
+  "en": "Again",
+  "ko": "한 번 더",
+  "zh-cn": "再来一次",
+  "zh-tw": "再來一次",
+  "th": "อีกครั้ง",
+  "id": "Lagi",
+  "vi": "Chơi lại"
+ },
+ {
+  "ja": "終わる",
+  "en": "Finish",
+  "ko": "끝내기",
+  "zh-cn": "结束",
+  "zh-tw": "結束",
+  "th": "จบ",
+  "id": "Selesai",
+  "vi": "Kết thúc"
+ },
+ {
+  "ja": "今、コーチは他の子と練習中！ 少し待ってね",
+  "en": "Coach is practicing with another kid now! Wait a little",
+  "ko": "지금 코치는 다른 친구와 연습 중! 조금 기다려요",
+  "zh-cn": "教练正在和别的小朋友练习！稍等一下哦",
+  "zh-tw": "教練正在和別的小朋友練習！稍等一下喔",
+  "th": "ตอนนี้โค้ชกำลังซ้อมกับคนอื่นอยู่! รอสักครู่นะ",
+  "id": "Pelatih sedang latihan dengan anak lain! Tunggu sebentar ya",
+  "vi": "Thầy đang tập với bạn khác! Đợi một chút nhé"
+ },
+ {
+  "ja": "コーチは休けい中。少し待ってね",
+  "en": "Coach is taking a break. Wait a little",
+  "ko": "코치는 쉬는 중. 조금 기다려요",
+  "zh-cn": "教练在休息。稍等一下哦",
+  "zh-tw": "教練在休息。稍等一下喔",
+  "th": "โค้ชกำลังพัก รอสักครู่นะ",
+  "id": "Pelatih sedang istirahat. Tunggu sebentar ya",
+  "vi": "Thầy đang nghỉ. Đợi một chút nhé"
+ },
+ {
+  "ja": "またね！",
+  "en": "See you!",
+  "ko": "또 보자!",
+  "zh-cn": "再见！",
+  "zh-tw": "再見！",
+  "th": "แล้วเจอกันนะ!",
+  "id": "Sampai jumpa!",
+  "vi": "Hẹn gặp lại!"
+ },
+ {
+  "ja": "コーチは待っているよ",
+  "en": "Coach is waiting",
+  "ko": "코치가 기다리고 있어요",
+  "zh-cn": "教练在等你哦",
+  "zh-tw": "教練在等你喔",
+  "th": "โค้ชรออยู่นะ",
+  "id": "Pelatih sedang menunggu",
+  "vi": "Thầy đang đợi đó"
+ },
+ {
+  "ja": "残り",
+  "en": "Left",
+  "ko": "남음",
+  "zh-cn": "剩余",
+  "zh-tw": "剩餘",
+  "th": "เหลือ",
+  "id": "Sisa",
+  "vi": "Còn"
+ },
+ {
+  "ja": "クリシュナ",
+  "en": "Krishna",
+  "ko": "크리슈나",
+  "zh-cn": "克里希纳",
+  "zh-tw": "克里希納",
+  "th": "พระกฤษณะ",
+  "id": "Krishna",
+  "vi": "Krishna"
+ },
+ {
+  "ja": "ガルーダ",
+  "en": "Garuda",
+  "ko": "가루다",
+  "zh-cn": "迦楼罗",
+  "zh-tw": "迦樓羅",
+  "th": "พญาครุฑ",
+  "id": "Garuda",
+  "vi": "Garuda"
+ },
+ {
+  "ja": "スサノオ",
+  "en": "Susanoo",
+  "ko": "스사노오",
+  "zh-cn": "须佐之男",
+  "zh-tw": "須佐之男",
+  "th": "ซูซาโนโอะ",
+  "id": "Susanoo",
+  "vi": "Susanoo"
+ },
+ {
+  "ja": "ラクシュミー",
+  "en": "Lakshmi",
+  "ko": "락슈미",
+  "zh-cn": "拉克什米",
+  "zh-tw": "拉克什米",
+  "th": "พระลักษมี",
+  "id": "Laksmi",
+  "vi": "Lakshmi"
+ },
+ {
+  "ja": "ガネーシャ",
+  "en": "Ganesha",
+  "ko": "가네샤",
+  "zh-cn": "象头神",
+  "zh-tw": "象頭神",
+  "th": "พระพิฆเนศ",
+  "id": "Ganesha",
+  "vi": "Ganesha"
+ },
+ {
+  "ja": "カーリー",
+  "en": "Kali",
+  "ko": "칼리",
+  "zh-cn": "迦梨",
+  "zh-tw": "迦梨",
+  "th": "พระแม่กาลี",
+  "id": "Kali",
+  "vi": "Kali"
+ },
+ {
+  "ja": "アマテラス",
+  "en": "Amaterasu",
+  "ko": "아마테라스",
+  "zh-cn": "天照大神",
+  "zh-tw": "天照大神",
+  "th": "อามาเทราสึ",
+  "id": "Amaterasu",
+  "vi": "Amaterasu"
+ },
+ {
+  "ja": "シヴァ",
+  "en": "Shiva",
+  "ko": "시바",
+  "zh-cn": "湿婆",
+  "zh-tw": "濕婆",
+  "th": "พระศิวะ",
+  "id": "Siwa",
+  "vi": "Shiva"
+ },
+ {
+  "ja": "ヴィシュヌ",
+  "en": "Vishnu",
+  "ko": "비슈누",
+  "zh-cn": "毗湿奴",
+  "zh-tw": "毗濕奴",
+  "th": "พระวิษณุ",
+  "id": "Wisnu",
+  "vi": "Vishnu"
+ },
+ {
+  "ja": "ブラフマー",
+  "en": "Brahma",
+  "ko": "브라흐마",
+  "zh-cn": "梵天",
+  "zh-tw": "梵天",
+  "th": "พระพรหม",
+  "id": "Brahma",
+  "vi": "Brahma"
+ },
+ {
+  "ja": "当てると全員でけいこ！",
+  "en": "Hit one and train with them all!",
+  "ko": "맞히면 모두와 수련!",
+  "zh-cn": "打中就和大家一起修炼！",
+  "zh-tw": "打中就和大家一起修練！",
+  "th": "ต่อยโดนแล้วฝึกกับทุกองค์!",
+  "id": "Kenai satu, lalu latihan dengan semuanya!",
+  "vi": "Đánh trúng là tập với tất cả!"
+ },
+ {
+  "ja": "けいこをつけてやろう！",
+  "en": "I'll train you!",
+  "ko": "수련을 시켜 주마!",
+  "zh-cn": "我来陪你修炼！",
+  "zh-tw": "我來陪你修練！",
+  "th": "ข้าจะฝึกให้เจ้าเอง!",
+  "id": "Akan kulatih kamu!",
+  "vi": "Ta sẽ luyện cho ngươi!"
+ },
+ {
+  "ja": "神さま全員とけいこ！ %d回ふっとばされたら終わり",
+  "en": "Train with all the gods! It ends after you get knocked away %d times",
+  "ko": "모든 신과 수련! %d번 날아가면 끝",
+  "zh-cn": "和所有神明一起修炼！被击飞%d次就结束",
+  "zh-tw": "和所有神明一起修練！被擊飛%d次就結束",
+  "th": "ฝึกกับเทพทุกองค์! กระเด็น %d ครั้งก็จบ",
+  "id": "Latihan dengan semua dewa! Selesai kalau terpental %d kali",
+  "vi": "Tập với tất cả các vị thần! Bị văng %d lần là kết thúc"
+ },
+ {
+  "ja": "やめたいときは「やめる」ボタンをおしてね",
+  "en": "To stop, press the \"Quit\" button",
+  "ko": "그만하고 싶으면 \"그만하기\" 버튼을 눌러요",
+  "zh-cn": "想停下时，按\"退出\"按钮",
+  "zh-tw": "想停下時，按「退出」按鈕",
+  "th": "ถ้าอยากหยุด ให้กดปุ่ม \"เลิก\"",
+  "id": "Kalau mau berhenti, tekan tombol \"Berhenti\"",
+  "vi": "Muốn dừng thì bấm nút \"Dừng\""
+ },
+ {
+  "ja": "いくぞ！",
+  "en": "Here I come!",
+  "ko": "간다!",
+  "zh-cn": "来了！",
+  "zh-tw": "來了！",
+  "th": "มาแล้ว!",
+  "id": "Ini dia!",
+  "vi": "Tới đây!"
+ },
+ {
+  "ja": "いい技だ！",
+  "en": "Good move!",
+  "ko": "좋은 기술이다!",
+  "zh-cn": "好招！",
+  "zh-tw": "好招！",
+  "th": "ท่าดีมาก!",
+  "id": "Jurus bagus!",
+  "vi": "Chiêu hay!"
+ },
+ {
+  "ja": "%sに技が決まった！ のこり%d体",
+  "en": "Your move landed on %s! %d left",
+  "ko": "%s에게 기술이 들어갔다! 남은 수 %d",
+  "zh-cn": "对%s出招成功！还剩%d位",
+  "zh-tw": "對%s出招成功！還剩%d位",
+  "th": "ออกท่าโดน %s แล้ว! เหลือ %d องค์",
+  "id": "Jurusmu kena %s! Sisa %d",
+  "vi": "Đánh trúng %s rồi! Còn %d vị"
+ },
+ {
+  "ja": "%sに技が決まった！ のこり%d体　アンカレP +%d",
+  "en": "Your move landed on %s! %d left  ANCHORAGE P +%d",
+  "ko": "%s에게 기술이 들어갔다! 남은 수 %d  ANCHORAGE P +%d",
+  "zh-cn": "对%s出招成功！还剩%d位　ANCHORAGE P +%d",
+  "zh-tw": "對%s出招成功！還剩%d位　ANCHORAGE P +%d",
+  "th": "ออกท่าโดน %s แล้ว! เหลือ %d องค์  ANCHORAGE P +%d",
+  "id": "Jurusmu kena %s! Sisa %d  ANCHORAGE P +%d",
+  "vi": "Đánh trúng %s rồi! Còn %d vị  ANCHORAGE P +%d"
+ },
+ {
+  "ja": "つよいね！",
+  "en": "You're strong!",
+  "ko": "강하구나!",
+  "zh-cn": "真厉害！",
+  "zh-tw": "真厲害！",
+  "th": "เก่งมาก!",
+  "id": "Kamu kuat!",
+  "vi": "Mạnh đấy!"
+ },
+ {
+  "ja": "神さま全員に技が決まった！ すごい！",
+  "en": "Your moves landed on all the gods! Amazing!",
+  "ko": "모든 신에게 기술이 들어갔다! 대단해!",
+  "zh-cn": "对所有神明都出招成功！太厉害了！",
+  "zh-tw": "對所有神明都出招成功！太厲害了！",
+  "th": "ออกท่าโดนเทพครบทุกองค์! สุดยอด!",
+  "id": "Jurusmu kena semua dewa! Hebat!",
+  "vi": "Đánh trúng tất cả các vị thần! Tuyệt quá!"
+ },
+ {
+  "ja": "集まった神さま全員に技が決まった！ %d体に決めたよ",
+  "en": "Your moves landed on every god who came! You got %d",
+  "ko": "모인 모든 신에게 기술이 들어갔다! %d명에게 성공",
+  "zh-cn": "对来的所有神明都出招成功！成功了%d位",
+  "zh-tw": "對來的所有神明都出招成功！成功了%d位",
+  "th": "ออกท่าโดนเทพทุกองค์ที่มา! ทำได้ %d องค์",
+  "id": "Jurusmu kena semua dewa yang datang! Kena %d",
+  "vi": "Đánh trúng mọi vị thần có mặt! Trúng %d vị"
+ },
+ {
+  "ja": "まだまだ！ またおいで",
+  "en": "Not yet! Come again",
+  "ko": "아직 멀었다! 또 오렴",
+  "zh-cn": "还早呢！再来吧",
+  "zh-tw": "還早呢！再來吧",
+  "th": "ยังหรอก! มาใหม่นะ",
+  "id": "Belum! Datang lagi ya",
+  "vi": "Chưa đâu! Lại đến nhé"
+ },
+ {
+  "ja": "けいこはここまで！ %d体に技が決まったよ。またおいで",
+  "en": "Training is over! Your moves landed on %d. Come again",
+  "ko": "수련은 여기까지! %d명에게 기술이 들어갔어. 또 오렴",
+  "zh-cn": "修炼到此为止！对%d位出招成功。再来吧",
+  "zh-tw": "修練到此為止！對%d位出招成功。再來吧",
+  "th": "ฝึกแค่นี้ก่อน! ออกท่าโดน %d องค์ มาใหม่นะ",
+  "id": "Latihan selesai! Jurusmu kena %d. Datang lagi ya",
+  "vi": "Buổi tập kết thúc! Đánh trúng %d vị. Lại đến nhé"
+ },
+ {
+  "ja": "いいけいこだった！",
+  "en": "That was good training!",
+  "ko": "좋은 수련이었다!",
+  "zh-cn": "真是一场好修炼！",
+  "zh-tw": "真是一場好修練！",
+  "th": "ฝึกได้ดีมาก!",
+  "id": "Latihan yang bagus!",
+  "vi": "Buổi tập tốt lắm!"
+ },
+ {
+  "ja": "時間切れ！ %d体に技が決まった！",
+  "en": "Time's up! Your moves landed on %d!",
+  "ko": "시간 끝! %d명에게 기술이 들어갔다!",
+  "zh-cn": "时间到！对%d位出招成功！",
+  "zh-tw": "時間到！對%d位出招成功！",
+  "th": "หมดเวลา! ออกท่าโดน %d องค์!",
+  "id": "Waktu habis! Jurusmu kena %d!",
+  "vi": "Hết giờ! Đánh trúng %d vị!"
+ },
+ {
+  "ja": "神さまたちは帰っていった",
+  "en": "The gods went home",
+  "ko": "신들은 돌아갔어요",
+  "zh-cn": "神明们回去了",
+  "zh-tw": "神明們回去了",
+  "th": "เหล่าเทพกลับไปแล้ว",
+  "id": "Para dewa sudah pulang",
+  "vi": "Các vị thần đã về"
+ },
+ {
+  "ja": "%s：同じ技ばかりだと、止めるよ！",
+  "en": "%s: If you use the same move over and over, I'll block it!",
+  "ko": "%s: 같은 기술만 쓰면 막을 거야!",
+  "zh-cn": "%s：一直用同一招，我就挡住喽！",
+  "zh-tw": "%s：一直用同一招，我就擋住囉！",
+  "th": "%s: ถ้าใช้แต่ท่าเดิม ข้าจะกันนะ!",
+  "id": "%s: Kalau pakai jurus yang sama terus, aku tangkis!",
+  "vi": "%s: Cứ dùng mãi một chiêu là ta chặn đấy!"
+ },
+ {
+  "ja": "マッチ未開始　タイマー停止",
+  "en": "Match not started  Timer stopped",
+  "ko": "시합 시작 전  타이머 정지",
+  "zh-cn": "比赛未开始　计时停止",
+  "zh-tw": "比賽未開始　計時停止",
+  "th": "ยังไม่เริ่มแมตช์  หยุดเวลา",
+  "id": "Pertandingan belum mulai  Waktu berhenti",
+  "vi": "Trận chưa bắt đầu  Đồng hồ dừng"
+ },
+ {
+  "ja": "ガード",
+  "en": "Guard",
+  "ko": "가드",
+  "zh-cn": "防守",
+  "zh-tw": "防守",
+  "th": "การ์ด",
+  "id": "Guard",
+  "vi": "Đỡ"
+ },
+ {
+  "ja": "ガード！",
+  "en": "Guard!",
+  "ko": "가드!",
+  "zh-cn": "防守！",
+  "zh-tw": "防守！",
+  "th": "การ์ด!",
+  "id": "Guard!",
+  "vi": "Đỡ!"
+ },
+ {
+  "ja": "止めた！",
+  "en": "Blocked!",
+  "ko": "막았다!",
+  "zh-cn": "挡住了！",
+  "zh-tw": "擋住了！",
+  "th": "กันได้!",
+  "id": "Tertangkis!",
+  "vi": "Chặn được!"
+ },
+ {
+  "ja": "ハイキックでガードがはじかれた！",
+  "en": "The high kick broke through the guard!",
+  "ko": "하이킥에 가드가 깨졌다!",
+  "zh-cn": "高踢破防了！",
+  "zh-tw": "高踢破防了！",
+  "th": "เตะสูงทำลายการ์ดแล้ว!",
+  "id": "Tendangan atas menembus guard!",
+  "vi": "Cú đá cao phá thế đỡ!"
+ },
+ {
+  "ja": "コーチ：今のは%s！ ガードで防げるよ",
+  "en": "Coach: That was a %s! You can block it with Guard",
+  "ko": "코치: 방금 건 %s! 가드로 막을 수 있어",
+  "zh-cn": "教练：刚才是%s！用防守就能挡住",
+  "zh-tw": "教練：剛才是%s！用防守就能擋住",
+  "th": "โค้ช: เมื่อกี้คือ %s! กันได้ด้วยการ์ดนะ",
+  "id": "Pelatih: Tadi itu %s! Bisa ditangkis dengan Guard",
+  "vi": "Thầy: Vừa rồi là %s! Có thể chặn bằng Đỡ"
+ },
+ {
+  "ja": "ファイト！",
+  "en": "Fight!",
+  "ko": "파이트!",
+  "zh-cn": "开打！",
+  "zh-tw": "開打！",
+  "th": "ชก!",
+  "id": "Tarung!",
+  "vi": "Đấu!"
+ },
+ {
+  "ja": "ストップ！",
+  "en": "Stop!",
+  "ko": "스톱!",
+  "zh-cn": "停！",
+  "zh-tw": "停！",
+  "th": "หยุด!",
+  "id": "Stop!",
+  "vi": "Dừng!"
+ },
+ {
+  "ja": "ラスト30秒！",
+  "en": "Last 30 seconds!",
+  "ko": "마지막 30초!",
+  "zh-cn": "最后30秒！",
+  "zh-tw": "最後30秒！",
+  "th": "30 วินาทีสุดท้าย!",
+  "id": "30 detik terakhir!",
+  "vi": "30 giây cuối!"
+ },
+ {
+  "ja": "最後の勝負！",
+  "en": "Final showdown!",
+  "ko": "마지막 승부!",
+  "zh-cn": "最后的决战！",
+  "zh-tw": "最後的決戰！",
+  "th": "ศึกตัดสิน!",
+  "id": "Pertarungan terakhir!",
+  "vi": "Trận quyết định!"
+ },
+ {
+  "ja": "最後まで見ててね",
+  "en": "Watch till the end",
+  "ko": "끝까지 지켜봐요",
+  "zh-cn": "看到最后哦",
+  "zh-tw": "看到最後喔",
+  "th": "ดูให้จบนะ",
+  "id": "Tonton sampai akhir",
+  "vi": "Xem đến cuối nhé"
+ },
+ {
+  "ja": "コーチ：立つ",
+  "en": "Coach: stand",
+  "ko": "코치: 서기",
+  "zh-cn": "教练：站着",
+  "zh-tw": "教練：站著",
+  "th": "โค้ช: ยืน",
+  "id": "Pelatih: berdiri",
+  "vi": "Thầy: đứng"
+ },
+ {
+  "ja": "コーチ：歩く",
+  "en": "Coach: walk",
+  "ko": "코치: 걷기",
+  "zh-cn": "教练：走动",
+  "zh-tw": "教練：走動",
+  "th": "โค้ช: เดิน",
+  "id": "Pelatih: jalan",
+  "vi": "Thầy: đi"
+ },
+ {
+  "ja": "コーチ：ジャンプ",
+  "en": "Coach: jump",
+  "ko": "코치: 점프",
+  "zh-cn": "教练：跳跃",
+  "zh-tw": "教練：跳躍",
+  "th": "โค้ช: กระโดด",
+  "id": "Pelatih: lompat",
+  "vi": "Thầy: nhảy"
+ },
+ {
+  "ja": "コーチのゲージ：%d%%",
+  "en": "Coach's gauge: %d%%",
+  "ko": "코치 게이지: %d%%",
+  "zh-cn": "教练的槽：%d%%",
+  "zh-tw": "教練的槽：%d%%",
+  "th": "เกจโค้ช: %d%%",
+  "id": "Gauge Pelatih: %d%%",
+  "vi": "Thanh của Thầy: %d%%"
+ },
+ {
+  "ja": "とどく円：ON",
+  "en": "Reach circle: ON",
+  "ko": "닿는 원: ON",
+  "zh-cn": "攻击范围圈：ON",
+  "zh-tw": "攻擊範圍圈：ON",
+  "th": "วงระยะ: ON",
+  "id": "Lingkar jangkauan: ON",
+  "vi": "Vòng tầm đánh: ON"
+ },
+ {
+  "ja": "とどく円：OFF",
+  "en": "Reach circle: OFF",
+  "ko": "닿는 원: OFF",
+  "zh-cn": "攻击范围圈：OFF",
+  "zh-tw": "攻擊範圍圈：OFF",
+  "th": "วงระยะ: OFF",
+  "id": "Lingkar jangkauan: OFF",
+  "vi": "Vòng tầm đánh: OFF"
+ },
+ {
+  "ja": "円はゲームの中で当たる所（青＝パンチ・緑＝キック・だいだい＝ハイキック）",
+  "en": "The circles show where moves hit in the game (blue = punch, green = kick, orange = high kick)",
+  "ko": "원은 게임 속에서 맞는 범위 (파랑 = 펀치, 초록 = 킥, 주황 = 하이킥)",
+  "zh-cn": "圆圈是游戏中能打中的范围（蓝 = 出拳，绿 = 踢腿，橙 = 高踢）",
+  "zh-tw": "圓圈是遊戲中能打中的範圍（藍 = 出拳，綠 = 踢腿，橙 = 高踢）",
+  "th": "วงกลมคือระยะที่ท่าจะโดนในเกม (ฟ้า = หมัด, เขียว = เตะ, ส้ม = เตะสูง)",
+  "id": "Lingkaran menunjukkan jangkauan jurus di game (biru = pukulan, hijau = tendangan, oranye = tendangan atas)",
+  "vi": "Vòng tròn là tầm đánh trúng trong game (xanh dương = đấm, xanh lá = đá, cam = đá cao)"
+ },
+ {
+  "ja": "練習の設定",
+  "en": "Practice settings",
+  "ko": "연습 설정",
+  "zh-cn": "练习设置",
+  "zh-tw": "練習設定",
+  "th": "ตั้งค่าการซ้อม",
+  "id": "Pengaturan latihan",
+  "vi": "Cài đặt luyện tập"
+ },
+ {
+  "ja": "こまかい設定",
+  "en": "More settings",
+  "ko": "자세한 설정",
+  "zh-cn": "详细设置",
+  "zh-tw": "詳細設定",
+  "th": "ตั้งค่าเพิ่มเติม",
+  "id": "Pengaturan lain",
+  "vi": "Cài đặt thêm"
+ },
+ {
+  "ja": "こまかい設定をとじる",
+  "en": "Close more settings",
+  "ko": "자세한 설정 닫기",
+  "zh-cn": "关闭详细设置",
+  "zh-tw": "關閉詳細設定",
+  "th": "ปิดตั้งค่าเพิ่มเติม",
+  "id": "Tutup pengaturan lain",
+  "vi": "Đóng cài đặt thêm"
+ },
+ {
+  "ja": "チャレンジ：なし",
+  "en": "Challenge: off",
+  "ko": "챌린지: 없음",
+  "zh-cn": "挑战：无",
+  "zh-tw": "挑戰：無",
+  "th": "ชาเลนจ์: ปิด",
+  "id": "Tantangan: tidak",
+  "vi": "Thử thách: tắt"
+ },
+ {
+  "ja": "チャレンジ：キックだけ",
+  "en": "Challenge: kicks only",
+  "ko": "챌린지: 킥만",
+  "zh-cn": "挑战：只用踢",
+  "zh-tw": "挑戰：只用踢",
+  "th": "ชาเลนจ์: เตะเท่านั้น",
+  "id": "Tantangan: tendangan saja",
+  "vi": "Thử thách: chỉ đá"
+ },
+ {
+  "ja": "チャレンジ：パンチだけ",
+  "en": "Challenge: punches only",
+  "ko": "챌린지: 펀치만",
+  "zh-cn": "挑战：只用拳",
+  "zh-tw": "挑戰：只用拳",
+  "th": "ชาเลนจ์: หมัดเท่านั้น",
+  "id": "Tantangan: pukulan saja",
+  "vi": "Thử thách: chỉ đấm"
+ },
+ {
+  "ja": "チャレンジ：必殺技",
+  "en": "Challenge: special move",
+  "ko": "챌린지: 필살기",
+  "zh-cn": "挑战：必杀技",
+  "zh-tw": "挑戰：必殺技",
+  "th": "ชาเลนจ์: ท่าไม้ตาย",
+  "id": "Tantangan: jurus pamungkas",
+  "vi": "Thử thách: tuyệt chiêu"
+ },
+ {
+  "ja": "チャレンジ：飛ぶコーチ",
+  "en": "Challenge: flying Coach",
+  "ko": "챌린지: 나는 코치",
+  "zh-cn": "挑战：会飞的教练",
+  "zh-tw": "挑戰：會飛的教練",
+  "th": "ชาเลนจ์: โค้ชบินได้",
+  "id": "Tantangan: Pelatih terbang",
+  "vi": "Thử thách: Thầy bay"
+ },
+ {
+  "ja": "キックだけでコーチをリングアウトさせよう",
+  "en": "Knock Coach out of the ring with kicks only",
+  "ko": "킥만으로 코치를 링 밖으로 날려요",
+  "zh-cn": "只用踢把教练打出擂台吧",
+  "zh-tw": "只用踢把教練打出擂台吧",
+  "th": "ทำให้โค้ชตกเวทีด้วยการเตะเท่านั้น",
+  "id": "Pentalkan Pelatih keluar ring hanya dengan tendangan",
+  "vi": "Chỉ dùng đá để đánh Thầy văng khỏi võ đài"
+ },
+ {
+  "ja": "パンチだけでコーチをリングアウトさせよう",
+  "en": "Knock Coach out of the ring with punches only",
+  "ko": "펀치만으로 코치를 링 밖으로 날려요",
+  "zh-cn": "只用拳把教练打出擂台吧",
+  "zh-tw": "只用拳把教練打出擂台吧",
+  "th": "ทำให้โค้ชตกเวทีด้วยหมัดเท่านั้น",
+  "id": "Pentalkan Pelatih keluar ring hanya dengan pukulan",
+  "vi": "Chỉ dùng đấm để đánh Thầy văng khỏi võ đài"
+ },
+ {
+  "ja": "必殺技でコーチをリングアウトさせよう",
+  "en": "Knock Coach out of the ring with a special move",
+  "ko": "필살기로 코치를 링 밖으로 날려요",
+  "zh-cn": "用必杀技把教练打出擂台吧",
+  "zh-tw": "用必殺技把教練打出擂台吧",
+  "th": "ทำให้โค้ชตกเวทีด้วยท่าไม้ตาย",
+  "id": "Pentalkan Pelatih keluar ring dengan jurus pamungkas",
+  "vi": "Dùng tuyệt chiêu đánh Thầy văng khỏi võ đài"
+ },
+ {
+  "ja": "ジャンプするコーチをリングアウトさせよう",
+  "en": "Knock the jumping Coach out of the ring",
+  "ko": "점프하는 코치를 링 밖으로 날려요",
+  "zh-cn": "把跳来跳去的教练打出擂台吧",
+  "zh-tw": "把跳來跳去的教練打出擂台吧",
+  "th": "ทำให้โค้ชที่กระโดดอยู่ตกเวที",
+  "id": "Pentalkan Pelatih yang melompat keluar ring",
+  "vi": "Đánh văng Thầy đang nhảy khỏi võ đài"
+ },
+ {
+  "ja": "チャレンジクリア！",
+  "en": "Challenge clear!",
+  "ko": "챌린지 클리어!",
+  "zh-cn": "挑战成功！",
+  "zh-tw": "挑戰成功！",
+  "th": "ชาเลนจ์สำเร็จ!",
+  "id": "Tantangan selesai!",
+  "vi": "Hoàn thành thử thách!"
+ },
+ {
+  "ja": "チャレンジ（もう一度おすと やめる）",
+  "en": "Challenge (press again to stop)",
+  "ko": "챌린지 (한 번 더 누르면 그만)",
+  "zh-cn": "挑战（再按一次就停止）",
+  "zh-tw": "挑戰（再按一次就停止）",
+  "th": "ชาเลนจ์ (กดอีกครั้งเพื่อหยุด)",
+  "id": "Tantangan (tekan lagi untuk berhenti)",
+  "vi": "Thử thách (bấm lần nữa để dừng)"
+ },
+ {
+  "ja": "チャレンジ",
+  "en": "Challenge",
+  "ko": "챌린지",
+  "zh-cn": "挑战",
+  "zh-tw": "挑戰",
+  "th": "ชาเลนจ์",
+  "id": "Tantangan",
+  "vi": "Thử thách"
+ },
+ {
+  "ja": "キックだけ",
+  "en": "Kicks only",
+  "ko": "킥만",
+  "zh-cn": "只用踢",
+  "zh-tw": "只用踢",
+  "th": "เตะเท่านั้น",
+  "id": "Tendangan saja",
+  "vi": "Chỉ đá"
+ },
+ {
+  "ja": "パンチだけ",
+  "en": "Punches only",
+  "ko": "펀치만",
+  "zh-cn": "只用拳",
+  "zh-tw": "只用拳",
+  "th": "หมัดเท่านั้น",
+  "id": "Pukulan saja",
+  "vi": "Chỉ đấm"
+ },
+ {
+  "ja": "必殺技",
+  "en": "Special move",
+  "ko": "필살기",
+  "zh-cn": "必杀技",
+  "zh-tw": "必殺技",
+  "th": "ท่าไม้ตาย",
+  "id": "Jurus pamungkas",
+  "vi": "Tuyệt chiêu"
+ },
+ {
+  "ja": "飛ぶコーチ",
+  "en": "Flying Coach",
+  "ko": "나는 코치",
+  "zh-cn": "会飞的教练",
+  "zh-tw": "會飛的教練",
+  "th": "โค้ชบินได้",
+  "id": "Pelatih terbang",
+  "vi": "Thầy bay"
+ },
+ {
+  "ja": "%s！",
+  "en": "%s!",
+  "ko": "%s!",
+  "zh-cn": "%s！",
+  "zh-tw": "%s！",
+  "th": "%s!",
+  "id": "%s!",
+  "vi": "%s!"
+ },
+ {
+  "ja": "連続",
+  "en": "Combo",
+  "ko": "연속",
+  "zh-cn": "连击",
+  "zh-tw": "連擊",
+  "th": "ต่อเนื่อง",
+  "id": "Beruntun",
+  "vi": "Liên tục"
+ },
+ {
+  "ja": "かんたん：ON",
+  "en": "Easy: ON",
+  "ko": "간단: ON",
+  "zh-cn": "简单：ON",
+  "zh-tw": "簡單：ON",
+  "th": "ง่าย: ON",
+  "id": "Mudah: ON",
+  "vi": "Dễ: ON"
+ },
+ {
+  "ja": "かんたん：OFF",
+  "en": "Easy: OFF",
+  "ko": "간단: OFF",
+  "zh-cn": "简单：OFF",
+  "zh-tw": "簡單：OFF",
+  "th": "ง่าย: OFF",
+  "id": "Mudah: OFF",
+  "vi": "Dễ: OFF"
+ },
+ {
+  "ja": "おうえん",
+  "en": "Cheer",
+  "ko": "응원",
+  "zh-cn": "加油",
+  "zh-tw": "加油",
+  "th": "เชียร์",
+  "id": "Sorak",
+  "vi": "Cổ vũ"
+ },
+ {
+  "ja": "ラリー %d 回！",
+  "en": "Rally x%d!",
+  "ko": "랠리 %d번!",
+  "zh-cn": "传球%d次！",
+  "zh-tw": "傳球%d次！",
+  "th": "แรลลี่ %d ครั้ง!",
+  "id": "Reli %d kali!",
+  "vi": "Chuyền %d lần!"
+ },
+ {
+  "ja": "おしい！ %d 回続いたよ",
+  "en": "So close! You kept it going %d times",
+  "ko": "아깝다! %d번 이어졌어요",
+  "zh-cn": "好可惜！连续了%d次",
+  "zh-tw": "好可惜！連續了%d次",
+  "th": "เกือบแล้ว! ต่อได้ %d ครั้ง",
+  "id": "Hampir! Bertahan %d kali",
+  "vi": "Tiếc quá! Giữ được %d lần"
+ },
+ {
+  "ja": "今日の一番：%d 回",
+  "en": "Today's best: %d",
+  "ko": "오늘의 최고: %d번",
+  "zh-cn": "今天最佳：%d次",
+  "zh-tw": "今天最佳：%d次",
+  "th": "ดีที่สุดวันนี้: %d ครั้ง",
+  "id": "Terbaik hari ini: %d",
+  "vi": "Tốt nhất hôm nay: %d lần"
+ },
+ {
+  "ja": "ボールをつなごう！ ぶつかるか、技で打つ",
+  "en": "Keep the ball going! Bump it or hit it with a move",
+  "ko": "공을 이어 가자! 부딪히거나 기술로 쳐요",
+  "zh-cn": "别让球落地！用身体撞或用招式打",
+  "zh-tw": "別讓球落地！用身體撞或用招式打",
+  "th": "ส่งบอลต่อกัน! ชนหรือใช้ท่าตีก็ได้",
+  "id": "Jaga bolanya! Tabrak atau pukul dengan jurus",
+  "vi": "Giữ bóng bay tiếp! Va vào hoặc đánh bằng chiêu"
+ },
+ {
+  "ja": "大会",
+  "en": "Tournament",
+  "ko": "대회",
+  "zh-cn": "锦标赛",
+  "zh-tw": "錦標賽",
+  "th": "ทัวร์นาเมนต์",
+  "id": "Turnamen",
+  "vi": "Giải đấu"
+ },
+ {
+  "ja": "大会 %d/%d",
+  "en": "Tournament %d/%d",
+  "ko": "대회 %d/%d",
+  "zh-cn": "锦标赛 %d/%d",
+  "zh-tw": "錦標賽 %d/%d",
+  "th": "ทัวร์นาเมนต์ %d/%d",
+  "id": "Turnamen %d/%d",
+  "vi": "Giải đấu %d/%d"
+ },
+ {
+  "ja": "大会：モンコンを着けてね",
+  "en": "Tournament: put on your Mongkol",
+  "ko": "대회: 몽콘을 써요",
+  "zh-cn": "锦标赛：请戴上头箍",
+  "zh-tw": "錦標賽：請戴上頭箍",
+  "th": "ทัวร์นาเมนต์: สวมมงคลนะ",
+  "id": "Turnamen: pakai Mongkol-mu",
+  "vi": "Giải đấu: hãy đội Mongkol"
+ },
+ {
+  "ja": "大会を始めるよ！ %d 試合。モンコンを着けてね",
+  "en": "The tournament begins! %d matches. Put on your Mongkol",
+  "ko": "대회를 시작해요! %d시합. 몽콘을 써요",
+  "zh-cn": "锦标赛开始！共%d场。请戴上头箍",
+  "zh-tw": "錦標賽開始！共%d場。請戴上頭箍",
+  "th": "ทัวร์นาเมนต์เริ่มแล้ว! %d แมตช์ สวมมงคลนะ",
+  "id": "Turnamen dimulai! %d pertandingan. Pakai Mongkol-mu",
+  "vi": "Giải đấu bắt đầu! %d trận. Hãy đội Mongkol"
+ },
+ {
+  "ja": "大会：次の試合へ。「もう一度」をおしてね",
+  "en": "Tournament: on to the next match. Press \"Again\"",
+  "ko": "대회: 다음 시합으로. \"한 번 더\"를 눌러요",
+  "zh-cn": "锦标赛：进入下一场。请按\"再来一次\"",
+  "zh-tw": "錦標賽：進入下一場。請按「再來一次」",
+  "th": "ทัวร์นาเมนต์: ไปแมตช์ต่อไป กด \"อีกครั้ง\" นะ",
+  "id": "Turnamen: lanjut ke pertandingan berikutnya. Tekan \"Lagi\"",
+  "vi": "Giải đấu: sang trận tiếp. Bấm \"Chơi lại\""
+ },
+ {
+  "ja": "大会チャンピオン！ 金のメダル",
+  "en": "Tournament champion! Gold medal",
+  "ko": "대회 챔피언! 금메달",
+  "zh-cn": "锦标赛冠军！金牌",
+  "zh-tw": "錦標賽冠軍！金牌",
+  "th": "แชมป์ทัวร์นาเมนต์! เหรียญทอง",
+  "id": "Juara turnamen! Medali emas",
+  "vi": "Vô địch giải đấu! Huy chương vàng"
+ },
+ {
+  "ja": "大会おしまい！ メダルをどうぞ",
+  "en": "The tournament is over! Here's your medal",
+  "ko": "대회 끝! 메달을 받아요",
+  "zh-cn": "锦标赛结束！请收下奖牌",
+  "zh-tw": "錦標賽結束！請收下獎牌",
+  "th": "ทัวร์นาเมนต์จบแล้ว! รับเหรียญไปเลย",
+  "id": "Turnamen selesai! Ini medalimu",
+  "vi": "Giải đấu kết thúc! Nhận huy chương nào"
+ },
+ {
+  "ja": "大会はおしまい",
+  "en": "The tournament has ended",
+  "ko": "대회는 끝났어요",
+  "zh-cn": "锦标赛结束了",
+  "zh-tw": "錦標賽結束了",
+  "th": "ทัวร์นาเมนต์จบแล้ว",
+  "id": "Turnamen sudah berakhir",
+  "vi": "Giải đấu đã kết thúc"
+ },
+ {
+  "ja": "リングアウト！",
+  "en": "Ring out!",
+  "ko": "링 아웃!",
+  "zh-cn": "击出擂台！",
+  "zh-tw": "擊出擂台！",
+  "th": "ตกเวที!",
+  "id": "Keluar ring!",
+  "vi": "Văng khỏi võ đài!"
+ },
+ {
+  "ja": "光の演出：ON",
+  "en": "Light effects: ON",
+  "ko": "빛 연출: ON",
+  "zh-cn": "光效：ON",
+  "zh-tw": "光效：ON",
+  "th": "เอฟเฟกต์แสง: ON",
+  "id": "Efek cahaya: ON",
+  "vi": "Hiệu ứng ánh sáng: ON"
+ },
+ {
+  "ja": "光の演出：OFF",
+  "en": "Light effects: OFF",
+  "ko": "빛 연출: OFF",
+  "zh-cn": "光效：OFF",
+  "zh-tw": "光效：OFF",
+  "th": "เอฟเฟกต์แสง: OFF",
+  "id": "Efek cahaya: OFF",
+  "vi": "Hiệu ứng ánh sáng: OFF"
+ },
+ {
+  "ja": "ひみつのコンビ 発見！",
+  "en": "Secret combo found!",
+  "ko": "비밀 콤보 발견!",
+  "zh-cn": "发现秘密连招！",
+  "zh-tw": "發現秘密連招！",
+  "th": "เจอคอมโบลับ!",
+  "id": "Kombo rahasia ditemukan!",
+  "vi": "Tìm thấy combo bí mật!"
+ },
+ {
+  "ja": "コンビノートにのったよ！ 「技」のボタンから見られるよ",
+  "en": "It's in your Combo Notebook! Check it from the \"Moves\" button",
+  "ko": "콤보 노트에 실렸어요! \"기술\" 버튼에서 볼 수 있어요",
+  "zh-cn": "记进连招笔记了！可以从\"招式\"按钮查看",
+  "zh-tw": "記進連招筆記了！可以從「招式」按鈕查看",
+  "th": "ลงสมุดคอมโบแล้ว! ดูได้จากปุ่ม \"ท่า\"",
+  "id": "Masuk Catatan Kombo! Lihat dari tombol \"Jurus\"",
+  "vi": "Đã vào Sổ combo! Xem từ nút \"Chiêu\""
+ },
+ {
+  "ja": "初めて %s が当たった！",
+  "en": "First time landing %s!",
+  "ko": "처음으로 %s 적중!",
+  "zh-cn": "第一次打中%s！",
+  "zh-tw": "第一次打中%s！",
+  "th": "ออก %s โดนเป็นครั้งแรก!",
+  "id": "Pertama kali %s kena!",
+  "vi": "Lần đầu đánh trúng %s!"
+ },
+ {
+  "ja": "必殺",
+  "en": "Special",
+  "ko": "필살",
+  "zh-cn": "必杀",
+  "zh-tw": "必殺",
+  "th": "ไม้ตาย",
+  "id": "Pamungkas",
+  "vi": "Tuyệt chiêu"
+ },
+ {
+  "ja": "必殺 %s",
+  "en": "Special %s",
+  "ko": "필살 %s",
+  "zh-cn": "必杀 %s",
+  "zh-tw": "必殺 %s",
+  "th": "ไม้ตาย %s",
+  "id": "Pamungkas %s",
+  "vi": "Tuyệt chiêu %s"
+ },
+ {
+  "ja": "必殺 OK！",
+  "en": "Special OK!",
+  "ko": "필살 OK!",
+  "zh-cn": "必杀 OK！",
+  "zh-tw": "必殺 OK！",
+  "th": "ไม้ตาย OK!",
+  "id": "Pamungkas OK!",
+  "vi": "Tuyệt chiêu OK!"
+ },
+ {
+  "ja": "ジョブ",
+  "en": "Class",
+  "ko": "클래스",
+  "zh-cn": "职业",
+  "zh-tw": "職業",
+  "th": "คลาส",
+  "id": "Kelas",
+  "vi": "Lớp"
+ },
+ {
+  "ja": "ジョブを選ぼう",
+  "en": "Choose your class",
+  "ko": "클래스를 골라요",
+  "zh-cn": "选择职业",
+  "zh-tw": "選擇職業",
+  "th": "เลือกคลาส",
+  "id": "Pilih kelasmu",
+  "vi": "Chọn lớp của bạn"
+ },
+ {
+  "ja": "必殺技：%s",
+  "en": "Special move: %s",
+  "ko": "필살기: %s",
+  "zh-cn": "必杀技：%s",
+  "zh-tw": "必殺技：%s",
+  "th": "ท่าไม้ตาย: %s",
+  "id": "Jurus pamungkas: %s",
+  "vi": "Tuyệt chiêu: %s"
+ },
+ {
+  "ja": "タイでは「%s」",
+  "en": "In Thailand: \"%s\"",
+  "ko": "태국에서는 \"%s\"",
+  "zh-cn": "在泰国叫\"%s\"",
+  "zh-tw": "在泰國叫「%s」",
+  "th": "ในไทยเรียกว่า \"%s\"",
+  "id": "Di Thailand: \"%s\"",
+  "vi": "Ở Thái Lan gọi là \"%s\""
+ },
+ {
+  "ja": "今のジョブ",
+  "en": "Current class",
+  "ko": "지금 클래스",
+  "zh-cn": "当前职业",
+  "zh-tw": "目前職業",
+  "th": "คลาสตอนนี้",
+  "id": "Kelas sekarang",
+  "vi": "Lớp hiện tại"
+ },
+ {
+  "ja": "ジョブを %s にしたよ！",
+  "en": "Class changed to %s!",
+  "ko": "클래스를 %s(으)로 바꿨어요!",
+  "zh-cn": "职业换成%s了！",
+  "zh-tw": "職業換成%s了！",
+  "th": "เปลี่ยนคลาสเป็น %s แล้ว!",
+  "id": "Kelas diganti ke %s!",
+  "vi": "Đã đổi lớp thành %s!"
+ },
+ {
+  "ja": "モンコンを外すと、ジョブを変えられるよ",
+  "en": "Take off your Mongkol to change class",
+  "ko": "몽콘을 벗으면 클래스를 바꿀 수 있어요",
+  "zh-cn": "摘下头箍就能换职业",
+  "zh-tw": "摘下頭箍就能換職業",
+  "th": "ถอดมงคลแล้วจะเปลี่ยนคลาสได้",
+  "id": "Lepas Mongkol untuk ganti kelas",
+  "vi": "Tháo Mongkol thì đổi được lớp"
+ },
+ {
+  "ja": "技を当てて、必殺ゲージをためよう",
+  "en": "Land moves to fill your special gauge",
+  "ko": "기술을 맞혀서 필살 게이지를 모아요",
+  "zh-cn": "打中招式，攒满必杀槽吧",
+  "zh-tw": "打中招式，攢滿必殺槽吧",
+  "th": "ออกท่าให้โดน เพื่อสะสมเกจไม้ตาย",
+  "id": "Kenakan jurus untuk mengisi gauge pamungkas",
+  "vi": "Đánh trúng để nạp thanh tuyệt chiêu"
+ },
+ {
+  "ja": "準備できた！\n（モンコンを着ける）",
+  "en": "Ready!\n(Put on Mongkol)",
+  "ko": "준비 완료!\n(몽콘 쓰기)",
+  "zh-cn": "准备好了！\n（戴上头箍）",
+  "zh-tw": "準備好了！\n（戴上頭箍）",
+  "th": "พร้อมแล้ว!\n(สวมมงคล)",
+  "id": "Siap!\n(Pakai Mongkol)",
+  "vi": "Sẵn sàng!\n(Đội Mongkol)"
+ },
+ {
+  "ja": "準備をやめる\n（モンコンを外す）",
+  "en": "Not ready\n(Take off Mongkol)",
+  "ko": "준비 취소\n(몽콘 벗기)",
+  "zh-cn": "不准备了\n（摘下头箍）",
+  "zh-tw": "不準備了\n（摘下頭箍）",
+  "th": "ยังไม่พร้อม\n(ถอดมงคล)",
+  "id": "Batal siap\n(Lepas Mongkol)",
+  "vi": "Thôi sẵn sàng\n(Tháo Mongkol)"
+ },
+ {
+  "ja": "やめる",
+  "en": "Quit",
+  "ko": "그만하기",
+  "zh-cn": "退出",
+  "zh-tw": "退出",
+  "th": "เลิก",
+  "id": "Berhenti",
+  "vi": "Dừng"
+ },
+ {
+  "ja": "準備できた人：%d 人",
+  "en": "Ready: %d",
+  "ko": "준비된 사람: %d명",
+  "zh-cn": "准备好的人：%d 人",
+  "zh-tw": "準備好的人：%d 人",
+  "th": "พร้อมแล้ว: %d คน",
+  "id": "Siap: %d orang",
+  "vi": "Đã sẵn sàng: %d người"
+ },
+ {
+  "ja": "モンコンを着けたよ！ 準備 OK",
+  "en": "Mongkol on! Ready",
+  "ko": "몽콘을 썼어요! 준비 OK",
+  "zh-cn": "戴上头箍了！准备 OK",
+  "zh-tw": "戴上頭箍了！準備 OK",
+  "th": "สวมมงคลแล้ว! พร้อม",
+  "id": "Mongkol terpasang! Siap",
+  "vi": "Đã đội Mongkol! Sẵn sàng"
+ },
+ {
+  "ja": "モンコンを外したよ",
+  "en": "Mongkol off",
+  "ko": "몽콘을 벗었어요",
+  "zh-cn": "摘下头箍了",
+  "zh-tw": "摘下頭箍了",
+  "th": "ถอดมงคลแล้ว",
+  "id": "Mongkol dilepas",
+  "vi": "Đã tháo Mongkol"
+ },
+ {
+  "ja": "リングの近くでおしてね",
+  "en": "Press it near the ring",
+  "ko": "링 가까이에서 눌러요",
+  "zh-cn": "请在擂台附近按",
+  "zh-tw": "請在擂台附近按",
+  "th": "กดใกล้ๆ เวทีนะ",
+  "id": "Tekan di dekat ring",
+  "vi": "Bấm khi ở gần võ đài nhé"
+ },
+ {
+  "ja": "ジムへようこそ！ リングのそばの緑のボタンをおしてみよう",
+  "en": "Welcome to the gym! Try pressing the green button by the ring",
+  "ko": "체육관에 어서 와! 링 옆의 초록 버튼을 눌러 봐요",
+  "zh-cn": "欢迎来到道馆！按一下擂台旁的绿色按钮吧",
+  "zh-tw": "歡迎來到道館！按一下擂台旁的綠色按鈕吧",
+  "th": "ยินดีต้อนรับสู่ยิม! ลองกดปุ่มสีเขียวข้างเวทีดูสิ",
+  "id": "Selamat datang di gym! Coba tekan tombol hijau di dekat ring",
+  "vi": "Chào mừng đến phòng tập! Thử bấm nút xanh lá cạnh võ đài nào"
+ },
+ {
+  "ja": "ジムへようこそ！ モンコン台のそばで緑のボタンをおしてみよう",
+  "en": "Welcome to the gym! Try pressing the green button by the Mongkol stand",
+  "ko": "체육관에 어서 와! 몽콘 받침대 옆의 초록 버튼을 눌러 봐요",
+  "zh-cn": "欢迎来到道馆！按一下头箍架旁的绿色按钮吧",
+  "zh-tw": "歡迎來到道館！按一下頭箍架旁的綠色按鈕吧",
+  "th": "ยินดีต้อนรับสู่ยิม! ลองกดปุ่มสีเขียวข้างแท่นมงคลดูสิ",
+  "id": "Selamat datang di gym! Coba tekan tombol hijau di dekat rak Mongkol",
+  "vi": "Chào mừng đến phòng tập! Thử bấm nút xanh lá cạnh giá Mongkol nào"
+ },
+ {
+  "ja": "おうちの方へのお知らせは、後ろのかべにあるよ",
+  "en": "The notice for parents is on the back wall",
+  "ko": "보호자를 위한 안내는 뒤쪽 벽에 있어요",
+  "zh-cn": "给家长的通知在后面的墙上",
+  "zh-tw": "給家長的通知在後面的牆上",
+  "th": "ประกาศถึงผู้ปกครองอยู่ที่ผนังด้านหลัง",
+  "id": "Info untuk orang tua ada di dinding belakang",
+  "vi": "Thông báo cho phụ huynh ở bức tường phía sau"
+ },
+ {
+  "ja": "リングからはなれたので、モンコンを外したよ",
+  "en": "You moved away from the ring, so your Mongkol came off",
+  "ko": "링에서 떨어져서 몽콘을 벗었어요",
+  "zh-cn": "离开擂台了，头箍摘下来了",
+  "zh-tw": "離開擂台了，頭箍摘下來了",
+  "th": "ออกห่างจากเวที เลยถอดมงคลออก",
+  "id": "Kamu menjauh dari ring, jadi Mongkol dilepas",
+  "vi": "Bạn rời xa võ đài nên đã tháo Mongkol"
+ },
+ {
+  "ja": "今は使えないよ",
+  "en": "You can't use this now",
+  "ko": "지금은 쓸 수 없어요",
+  "zh-cn": "现在不能用",
+  "zh-tw": "現在不能用",
+  "th": "ตอนนี้ใช้ไม่ได้",
+  "id": "Sekarang belum bisa dipakai",
+  "vi": "Bây giờ chưa dùng được"
+ },
+ {
+  "ja": "ふっ飛び %d%%",
+  "en": "Knockback %d%%",
+  "ko": "날아감 %d%%",
+  "zh-cn": "击飞 %d%%",
+  "zh-tw": "擊飛 %d%%",
+  "th": "กระเด็น %d%%",
+  "id": "Terpental %d%%",
+  "vi": "Văng %d%%"
+ },
+ {
+  "ja": "パンチ",
+  "en": "Punch",
+  "ko": "펀치",
+  "zh-cn": "出拳",
+  "zh-tw": "出拳",
+  "th": "หมัด",
+  "id": "Pukul",
+  "vi": "Đấm"
+ },
+ {
+  "ja": "キック",
+  "en": "Kick",
+  "ko": "킥",
+  "zh-cn": "踢腿",
+  "zh-tw": "踢腿",
+  "th": "เตะ",
+  "id": "Tendang",
+  "vi": "Đá"
+ },
+ {
+  "ja": "ハイ",
+  "en": "High",
+  "ko": "하이",
+  "zh-cn": "高踢",
+  "zh-tw": "高踢",
+  "th": "สูง",
+  "id": "Atas",
+  "vi": "Cao"
+ },
+ {
+  "ja": "リングの外へふっ飛んだ！ モンコンを着けて、もう一度",
+  "en": "You flew out of the ring! Put on your Mongkol and try again",
+  "ko": "링 밖으로 날아갔다! 몽콘을 쓰고 한 번 더",
+  "zh-cn": "被打出擂台了！戴上头箍再来一次",
+  "zh-tw": "被打出擂台了！戴上頭箍再來一次",
+  "th": "กระเด็นตกเวที! สวมมงคลแล้วลองอีกครั้ง",
+  "id": "Kamu terpental keluar ring! Pakai Mongkol dan coba lagi",
+  "vi": "Bạn bị văng khỏi võ đài! Đội Mongkol rồi thử lại"
+ },
+ {
+  "ja": "ナイス！ リングの外へふっ飛ばしたよ",
+  "en": "Nice! You knocked them out of the ring",
+  "ko": "나이스! 링 밖으로 날려 보냈어요",
+  "zh-cn": "漂亮！把对手打出擂台了",
+  "zh-tw": "漂亮！把對手打出擂台了",
+  "th": "เยี่ยม! ทำให้กระเด็นตกเวทีได้แล้ว",
+  "id": "Mantap! Kamu memental lawan keluar ring",
+  "vi": "Hay! Bạn đã đánh văng đối thủ khỏi võ đài"
+ },
+ {
+  "ja": "全部ふっ飛んだ！ またチャレンジしよう",
+  "en": "All your stocks are gone! Let's try again",
+  "ko": "모두 날아갔다! 다시 도전하자",
+  "zh-cn": "命都用完了！再挑战一次吧",
+  "zh-tw": "命都用完了！再挑戰一次吧",
+  "th": "หมดชีวิตแล้ว! ลองใหม่อีกครั้งนะ",
+  "id": "Semua nyawa habis! Ayo coba lagi",
+  "vi": "Hết mạng rồi! Thử lại nào"
+ },
+ {
+  "ja": "モンコンを着けると戦えるよ",
+  "en": "Put on your Mongkol to fight",
+  "ko": "몽콘을 쓰면 싸울 수 있어요",
+  "zh-cn": "戴上头箍就能战斗",
+  "zh-tw": "戴上頭箍就能戰鬥",
+  "th": "สวมมงคลแล้วจะสู้ได้",
+  "id": "Pakai Mongkol untuk bertarung",
+  "vi": "Đội Mongkol để chiến đấu"
+ },
+ {
+  "ja": "残り %d:%02d",
+  "en": "%d:%02d left",
+  "ko": "남은 시간 %d:%02d",
+  "zh-cn": "剩余 %d:%02d",
+  "zh-tw": "剩餘 %d:%02d",
+  "th": "เหลือ %d:%02d",
+  "id": "Sisa %d:%02d",
+  "vi": "Còn %d:%02d"
+ },
+ {
+  "ja": "新しいそうび： ",
+  "en": "New gear: ",
+  "ko": "새 장비: ",
+  "zh-cn": "新装备：",
+  "zh-tw": "新裝備：",
+  "th": "อุปกรณ์ใหม่: ",
+  "id": "Perlengkapan baru: ",
+  "vi": "Đồ mới: "
+ },
+ {
+  "ja": "試合開始！ リングに上がろう",
+  "en": "Match start! Get in the ring",
+  "ko": "시합 시작! 링에 올라가요",
+  "zh-cn": "比赛开始！上擂台吧",
+  "zh-tw": "比賽開始！上擂台吧",
+  "th": "เริ่มแมตช์! ขึ้นเวทีเลย",
+  "id": "Pertandingan dimulai! Naik ke ring",
+  "vi": "Bắt đầu trận! Lên võ đài nào"
+ },
+ {
+  "ja": "コーチと練習！ リングに上がろう",
+  "en": "Practice with Coach! Get in the ring",
+  "ko": "코치와 연습! 링에 올라가요",
+  "zh-cn": "和教练练习！上擂台吧",
+  "zh-tw": "和教練練習！上擂台吧",
+  "th": "ซ้อมกับโค้ช! ขึ้นเวทีเลย",
+  "id": "Latihan dengan Pelatih! Naik ke ring",
+  "vi": "Tập với Thầy! Lên võ đài nào"
+ },
+ {
+  "ja": "コーチのお題：%s を当ててみよう",
+  "en": "Coach's task: try to land a %s",
+  "ko": "코치의 과제: %s를 맞혀 봐요",
+  "zh-cn": "教练的题目：试着打中%s",
+  "zh-tw": "教練的題目：試著打中%s",
+  "th": "โจทย์จากโค้ช: ลองออก %s ให้โดน",
+  "id": "Tugas dari Pelatih: coba kenakan %s",
+  "vi": "Bài của Thầy: thử đánh trúng %s"
+ },
+ {
+  "ja": "今月の技：%s をコーチに当ててみよう",
+  "en": "Move of the month: try to land a %s on Coach",
+  "ko": "이달의 기술: %s를 코치에게 맞혀 봐요",
+  "zh-cn": "本月招式：试着对教练打中%s",
+  "zh-tw": "本月招式：試著對教練打中%s",
+  "th": "ท่าประจำเดือน: ลองออก %s ใส่โค้ชให้โดน",
+  "id": "Jurus bulan ini: coba kenakan %s ke Pelatih",
+  "vi": "Chiêu của tháng: thử đánh trúng %s vào Thầy"
+ },
+ {
+  "ja": "お題クリア！ ナイス %s！",
+  "en": "Task clear! Nice %s!",
+  "ko": "과제 클리어! 나이스 %s!",
+  "zh-cn": "题目完成！漂亮的%s！",
+  "zh-tw": "題目完成！漂亮的%s！",
+  "th": "ผ่านโจทย์แล้ว! %s สวยมาก!",
+  "id": "Tugas selesai! %s yang bagus!",
+  "vi": "Hoàn thành bài! %s đẹp lắm!"
+ },
+ {
+  "ja": "ナイスファイト！",
+  "en": "Nice fight!",
+  "ko": "나이스 파이트!",
+  "zh-cn": "打得好！",
+  "zh-tw": "打得好！",
+  "th": "สู้ได้ดีมาก!",
+  "id": "Pertarungan bagus!",
+  "vi": "Đánh hay lắm!"
+ },
+ {
+  "ja": "%d 人中 %d 位",
+  "en": "Place {2} of {1}",
+  "ko": "{1}명 중 {2}위",
+  "zh-cn": "{1} 人中第 {2} 名",
+  "zh-tw": "{1} 人中第 {2} 名",
+  "th": "อันดับ {2} จาก {1} คน",
+  "id": "Peringkat {2} dari {1}",
+  "vi": "Hạng {2} trên {1}"
+ },
+ {
+  "ja": "ふっ飛ばした数：%d",
+  "en": "Knocked out: %d",
+  "ko": "날려 보낸 수: %d",
+  "zh-cn": "击飞数：%d",
+  "zh-tw": "擊飛數：%d",
+  "th": "ทำให้กระเด็น: %d",
+  "id": "Dipentalkan: %d",
+  "vi": "Số lần đánh văng: %d"
+ },
+ {
+  "ja": "自分の新記録！",
+  "en": "Your new record!",
+  "ko": "나의 새 기록!",
+  "zh-cn": "自己的新纪录！",
+  "zh-tw": "自己的新紀錄！",
+  "th": "สถิติใหม่ของเธอ!",
+  "id": "Rekor barumu!",
+  "vi": "Kỷ lục mới của bạn!"
+ },
+ {
+  "ja": "君の %s でリングの外へ！",
+  "en": "Out of the ring with your %s!",
+  "ko": "너의 %s로 링 밖으로!",
+  "zh-cn": "你的%s把对手打出擂台！",
+  "zh-tw": "你的%s把對手打出擂台！",
+  "th": "%s ของเธอทำให้ตกเวที!",
+  "id": "%s-mu membuat lawan keluar ring!",
+  "vi": "%s của bạn đánh văng khỏi võ đài!"
+ },
+ {
+  "ja": "最後は %s でリングの外へ！",
+  "en": "The finish: out of the ring with a %s!",
+  "ko": "마지막은 %s로 링 밖으로!",
+  "zh-cn": "最后用%s打出擂台！",
+  "zh-tw": "最後用%s打出擂台！",
+  "th": "ปิดท้ายด้วย %s ตกเวที!",
+  "id": "Penutup: keluar ring karena %s!",
+  "vi": "Kết thúc: văng khỏi võ đài bằng %s!"
+ },
+ {
+  "ja": "モンコンを外して散歩",
+  "en": "Take off Mongkol and go for a walk",
+  "ko": "몽콘을 벗고 산책",
+  "zh-cn": "摘下头箍去散步",
+  "zh-tw": "摘下頭箍去散步",
+  "th": "ถอดมงคลแล้วไปเดินเล่น",
+  "id": "Lepas Mongkol dan jalan-jalan",
+  "vi": "Tháo Mongkol đi dạo"
+ },
+ {
+  "ja": "みんながそろったら、すぐ始まるよ",
+  "en": "It starts as soon as everyone is here",
+  "ko": "모두 모이면 바로 시작해요",
+  "zh-cn": "大家到齐就马上开始",
+  "zh-tw": "大家到齊就馬上開始",
+  "th": "ทุกคนพร้อมเมื่อไรก็เริ่มทันที",
+  "id": "Langsung mulai begitu semua siap",
+  "vi": "Mọi người đủ là bắt đầu ngay"
+ },
+ {
+  "ja": "もう 4 人が戦っているよ。次の試合を待ってね",
+  "en": "4 people are already fighting. Wait for the next match",
+  "ko": "벌써 4명이 싸우고 있어요. 다음 시합을 기다려요",
+  "zh-cn": "已经有 4 个人在战斗了。等下一场吧",
+  "zh-tw": "已經有 4 個人在戰鬥了。等下一場吧",
+  "th": "มี 4 คนกำลังสู้อยู่แล้ว รอแมตช์ต่อไปนะ",
+  "id": "Sudah ada 4 orang yang bertarung. Tunggu pertandingan berikutnya",
+  "vi": "Đã có 4 người đang đấu. Hãy đợi trận sau nhé"
+ },
+ {
+  "ja": "試合の結果を見てね。少し待ってね",
+  "en": "Check the match results. Wait a little",
+  "ko": "시합 결과를 봐요. 조금 기다려요",
+  "zh-cn": "看看比赛结果。稍等一下哦",
+  "zh-tw": "看看比賽結果。稍等一下喔",
+  "th": "ดูผลการแข่งก่อน รอสักครู่นะ",
+  "id": "Lihat hasil pertandingan. Tunggu sebentar ya",
+  "vi": "Xem kết quả trận đấu. Đợi một chút nhé"
+ },
+ {
+  "ja": "試合が終わるまで、観戦席で待っていてね",
+  "en": "Wait in the audience seats until the match ends",
+  "ko": "시합이 끝날 때까지 관전석에서 기다려요",
+  "zh-cn": "比赛结束前，请在观众席等待",
+  "zh-tw": "比賽結束前，請在觀眾席等待",
+  "th": "รอที่ที่นั่งคนดูจนกว่าแมตช์จะจบนะ",
+  "id": "Tunggu di kursi penonton sampai pertandingan selesai",
+  "vi": "Đợi ở khán đài cho đến khi trận kết thúc"
+ },
+ {
+  "ja": "観戦席",
+  "en": "Audience seats",
+  "ko": "관전석",
+  "zh-cn": "观众席",
+  "zh-tw": "觀眾席",
+  "th": "ที่นั่งคนดู",
+  "id": "Kursi penonton",
+  "vi": "Khán đài"
+ },
+ {
+  "ja": "ナイスファイト！ %d 位だったよ",
+  "en": "Nice fight! You got place %d",
+  "ko": "나이스 파이트! %d위였어요",
+  "zh-cn": "打得好！你是第 %d 名",
+  "zh-tw": "打得好！你是第 %d 名",
+  "th": "สู้ได้ดีมาก! ได้อันดับ %d",
+  "id": "Pertarungan bagus! Kamu peringkat %d",
+  "vi": "Đánh hay lắm! Bạn hạng %d"
+ },
+ {
+  "ja": "モンコンを着ける／外す",
+  "en": "Put on / take off Mongkol",
+  "ko": "몽콘 쓰기 / 벗기",
+  "zh-cn": "戴上／摘下头箍",
+  "zh-tw": "戴上／摘下頭箍",
+  "th": "สวม / ถอดมงคล",
+  "id": "Pakai / lepas Mongkol",
+  "vi": "Đội / tháo Mongkol"
+ },
+ {
+  "ja": "しっぽ取り",
+  "en": "Tail Tag",
+  "ko": "꼬리잡기",
+  "zh-cn": "抓尾巴",
+  "zh-tw": "抓尾巴",
+  "th": "จับหาง",
+  "id": "Tangkap Ekor",
+  "vi": "Giật đuôi"
+ },
+ {
+  "ja": "しっぽのかご",
+  "en": "Tail basket",
+  "ko": "꼬리 바구니",
+  "zh-cn": "尾巴篮",
+  "zh-tw": "尾巴籃",
+  "th": "ตะกร้าหาง",
+  "id": "Keranjang ekor",
+  "vi": "Giỏ đuôi"
+ },
+ {
+  "ja": "しっぽ取り\nうしろから走って取ろう！",
+  "en": "Tail Tag\nRun up from behind and grab one!",
+  "ko": "꼬리잡기\n뒤에서 달려가 잡아요!",
+  "zh-cn": "抓尾巴\n从后面跑过去抓！",
+  "zh-tw": "抓尾巴\n從後面跑過去抓！",
+  "th": "จับหาง\nวิ่งไปจับจากข้างหลัง!",
+  "id": "Tangkap Ekor\nLari dari belakang dan ambil!",
+  "vi": "Giật đuôi\nChạy từ phía sau mà giật!"
+ },
+ {
+  "ja": "よーい、スタート！ うしろから走って取ろう",
+  "en": "Ready, go! Run up from behind and grab one",
+  "ko": "준비, 시작! 뒤에서 달려가 잡아요",
+  "zh-cn": "预备，开始！从后面跑过去抓",
+  "zh-tw": "預備，開始！從後面跑過去抓",
+  "th": "เตรียม เริ่ม! วิ่งไปจับจากข้างหลัง",
+  "id": "Siap, mulai! Lari dari belakang dan ambil",
+  "vi": "Chuẩn bị, bắt đầu! Chạy từ phía sau mà giật"
+ },
+ {
+  "ja": "しっぽ取りに入ったよ！",
+  "en": "You joined Tail Tag!",
+  "ko": "꼬리잡기에 들어왔어요!",
+  "zh-cn": "加入抓尾巴了！",
+  "zh-tw": "加入抓尾巴了！",
+  "th": "เข้าร่วมจับหางแล้ว!",
+  "id": "Kamu ikut Tangkap Ekor!",
+  "vi": "Đã tham gia Giật đuôi!"
+ },
+ {
+  "ja": "取った！",
+  "en": "Got it!",
+  "ko": "잡았다!",
+  "zh-cn": "抓到了！",
+  "zh-tw": "抓到了！",
+  "th": "ได้แล้ว!",
+  "id": "Dapat!",
+  "vi": "Giật được!"
+ },
+ {
+  "ja": "取られた！ すぐ生えるよ",
+  "en": "Yours was taken! It grows back right away",
+  "ko": "뺏겼다! 금방 다시 자라요",
+  "zh-cn": "被抓走了！马上会长出来",
+  "zh-tw": "被抓走了！馬上會長出來",
+  "th": "โดนจับไปแล้ว! เดี๋ยวงอกใหม่",
+  "id": "Ekormu diambil! Langsung tumbuh lagi",
+  "vi": "Bị giật mất rồi! Sẽ mọc lại ngay"
+ },
+ {
+  "ja": "台の近くにもどってね",
+  "en": "Come back near the stand",
+  "ko": "받침대 근처로 돌아와요",
+  "zh-cn": "回到台子附近吧",
+  "zh-tw": "回到台子附近吧",
+  "th": "กลับมาใกล้แท่นนะ",
+  "id": "Kembali ke dekat rak",
+  "vi": "Quay lại gần bệ nhé"
+ },
+ {
+  "ja": "しっぽ取りをぬけたよ",
+  "en": "You left Tail Tag",
+  "ko": "꼬리잡기에서 빠졌어요",
+  "zh-cn": "退出抓尾巴了",
+  "zh-tw": "退出抓尾巴了",
+  "th": "ออกจากจับหางแล้ว",
+  "id": "Kamu keluar dari Tangkap Ekor",
+  "vi": "Đã rời Giật đuôi"
+ },
+ {
+  "ja": "モンコンを外してから来てね",
+  "en": "Take off your Mongkol before you come",
+  "ko": "몽콘을 벗고 와요",
+  "zh-cn": "先摘下头箍再来哦",
+  "zh-tw": "先摘下頭箍再來喔",
+  "th": "ถอดมงคลก่อนแล้วค่อยมานะ",
+  "id": "Lepas Mongkol dulu, baru datang",
+  "vi": "Tháo Mongkol rồi hãy đến nhé"
+ },
+ {
+  "ja": "今はいっぱい。少し待ってね",
+  "en": "It's full now. Wait a little",
+  "ko": "지금은 꽉 찼어요. 조금 기다려요",
+  "zh-cn": "现在人满了。稍等一下哦",
+  "zh-tw": "現在人滿了。稍等一下喔",
+  "th": "ตอนนี้เต็มแล้ว รอสักครู่นะ",
+  "id": "Sedang penuh. Tunggu sebentar ya",
+  "vi": "Bây giờ đã đầy. Đợi một chút nhé"
+ },
+ {
+  "ja": "コーチと練習中は入れないよ",
+  "en": "You can't join while practicing with Coach",
+  "ko": "코치와 연습 중에는 들어갈 수 없어요",
+  "zh-cn": "和教练练习时不能加入",
+  "zh-tw": "和教練練習時不能加入",
+  "th": "ระหว่างซ้อมกับโค้ชเข้าร่วมไม่ได้",
+  "id": "Tidak bisa ikut saat latihan dengan Pelatih",
+  "vi": "Đang tập với Thầy thì không vào được"
+ },
+ {
+  "ja": "タオルとどけの間は入れないよ",
+  "en": "You can't join during Towel Run",
+  "ko": "수건 배달 중에는 들어갈 수 없어요",
+  "zh-cn": "送毛巾时不能加入",
+  "zh-tw": "送毛巾時不能加入",
+  "th": "ระหว่างส่งผ้าขนหนูเข้าร่วมไม่ได้",
+  "id": "Tidak bisa ikut saat Antar Handuk",
+  "vi": "Đang Đưa khăn thì không vào được"
+ },
+ {
+  "ja": "おしまい！",
+  "en": "All done!",
+  "ko": "끝!",
+  "zh-cn": "结束啦！",
+  "zh-tw": "結束啦！",
+  "th": "จบแล้ว!",
+  "id": "Selesai!",
+  "vi": "Xong rồi!"
+ },
+ {
+  "ja": "%d本 取った！",
+  "en": "You got %d tails!",
+  "ko": "%d개 잡았다!",
+  "zh-cn": "抓到%d条！",
+  "zh-tw": "抓到%d條！",
+  "th": "จับได้ %d หาง!",
+  "id": "Kamu dapat %d ekor!",
+  "vi": "Giật được %d đuôi!"
+ },
+ {
+  "ja": "みんなで %d本 集めた！",
+  "en": "Together we collected %d!",
+  "ko": "다 같이 %d개 모았다!",
+  "zh-cn": "大家一起收集了%d条！",
+  "zh-tw": "大家一起收集了%d條！",
+  "th": "ทุกคนช่วยกันเก็บได้ %d หาง!",
+  "id": "Bersama kita kumpulkan %d!",
+  "vi": "Cả nhóm gom được %d đuôi!"
+ },
+ {
+  "ja": "かご %d本",
+  "en": "Basket: %d",
+  "ko": "바구니 %d개",
+  "zh-cn": "篮子 %d条",
+  "zh-tw": "籃子 %d條",
+  "th": "ตะกร้า %d หาง",
+  "id": "Keranjang %d",
+  "vi": "Giỏ: %d"
+ },
+ {
+  "ja": "おしい！ 次はうしろからねらおう",
+  "en": "So close! Next time, aim from behind",
+  "ko": "아깝다! 다음엔 뒤에서 노려요",
+  "zh-cn": "好可惜！下次从后面瞄准吧",
+  "zh-tw": "好可惜！下次從後面瞄準吧",
+  "th": "เกือบแล้ว! ครั้งหน้าลองเล็งจากข้างหลังนะ",
+  "id": "Hampir! Lain kali incar dari belakang",
+  "vi": "Tiếc quá! Lần sau nhắm từ phía sau nhé"
+ },
+ {
+  "ja": "取ってみろ！",
+  "en": "Try and catch me!",
+  "ko": "잡아 봐라!",
+  "zh-cn": "来抓我呀！",
+  "zh-tw": "來抓我呀！",
+  "th": "จับให้ได้สิ!",
+  "id": "Ayo tangkap aku!",
+  "vi": "Bắt được thì bắt đi!"
+ },
+ {
+  "ja": "しっぽ取りだ！",
+  "en": "It's Tail Tag!",
+  "ko": "꼬리잡기다!",
+  "zh-cn": "抓尾巴来啦！",
+  "zh-tw": "抓尾巴來啦！",
+  "th": "จับหางกัน!",
+  "id": "Ayo Tangkap Ekor!",
+  "vi": "Giật đuôi nào!"
+ },
+ {
+  "ja": "見つけた！",
+  "en": "Found you!",
+  "ko": "찾았다!",
+  "zh-cn": "找到你了！",
+  "zh-tw": "找到你了！",
+  "th": "เจอแล้ว!",
+  "id": "Ketemu!",
+  "vi": "Tìm thấy rồi!"
+ },
+ {
+  "ja": "タオルとどけ",
+  "en": "Towel Run",
+  "ko": "수건 배달",
+  "zh-cn": "送毛巾",
+  "zh-tw": "送毛巾",
+  "th": "ส่งผ้าขนหนู",
+  "id": "Antar Handuk",
+  "vi": "Đưa khăn"
+ },
+ {
+  "ja": "タオルのかご",
+  "en": "Towel basket",
+  "ko": "수건 바구니",
+  "zh-cn": "毛巾篮",
+  "zh-tw": "毛巾籃",
+  "th": "ตะกร้าผ้าขนหนู",
+  "id": "Keranjang handuk",
+  "vi": "Giỏ khăn"
+ },
+ {
+  "ja": "タオルとどけ\n屋根の旗までとどけよう！",
+  "en": "Towel Run\nDeliver to the flag on the roof!",
+  "ko": "수건 배달\n지붕 위 깃발까지 배달해요!",
+  "zh-cn": "送毛巾\n送到屋顶的旗子那里！",
+  "zh-tw": "送毛巾\n送到屋頂的旗子那裡！",
+  "th": "ส่งผ้าขนหนู\nส่งไปถึงธงบนหลังคา!",
+  "id": "Antar Handuk\nAntar ke bendera di atap!",
+  "vi": "Đưa khăn\nĐưa tới lá cờ trên mái nhà!"
+ },
+ {
+  "ja": "ここ！",
+  "en": "Here!",
+  "ko": "여기!",
+  "zh-cn": "这里！",
+  "zh-tw": "這裡！",
+  "th": "ตรงนี้!",
+  "id": "Di sini!",
+  "vi": "Đây!"
+ },
+ {
+  "ja": "よーい、スタート！ 「ここ！」の旗へ走ろう",
+  "en": "Ready, go! Run to the \"Here!\" flag",
+  "ko": "준비, 시작! \"여기!\" 깃발로 달려요",
+  "zh-cn": "预备，开始！跑向\"这里！\"的旗子",
+  "zh-tw": "預備，開始！跑向「這裡！」的旗子",
+  "th": "เตรียม เริ่ม! วิ่งไปที่ธง \"ตรงนี้!\"",
+  "id": "Siap, mulai! Lari ke bendera \"Di sini!\"",
+  "vi": "Chuẩn bị, bắt đầu! Chạy tới cờ \"Đây!\""
+ },
+ {
+  "ja": "タオルとどけに入ったよ！",
+  "en": "You joined Towel Run!",
+  "ko": "수건 배달에 들어왔어요!",
+  "zh-cn": "加入送毛巾了！",
+  "zh-tw": "加入送毛巾了！",
+  "th": "เข้าร่วมส่งผ้าขนหนูแล้ว!",
+  "id": "Kamu ikut Antar Handuk!",
+  "vi": "Đã tham gia Đưa khăn!"
+ },
+ {
+  "ja": "とどいた！ 次の旗へ",
+  "en": "Delivered! On to the next flag",
+  "ko": "배달 완료! 다음 깃발로",
+  "zh-cn": "送到了！去下一面旗子",
+  "zh-tw": "送到了！去下一面旗子",
+  "th": "ส่งถึงแล้ว! ไปธงต่อไป",
+  "id": "Terantar! Lanjut ke bendera berikutnya",
+  "vi": "Đã đưa tới! Sang lá cờ tiếp theo"
+ },
+ {
+  "ja": "広場の近くにもどってね",
+  "en": "Come back near the plaza",
+  "ko": "광장 근처로 돌아와요",
+  "zh-cn": "回到广场附近吧",
+  "zh-tw": "回到廣場附近吧",
+  "th": "กลับมาใกล้ลานนะ",
+  "id": "Kembali ke dekat alun-alun",
+  "vi": "Quay lại gần quảng trường nhé"
+ },
+ {
+  "ja": "タオルとどけをぬけたよ",
+  "en": "You left Towel Run",
+  "ko": "수건 배달에서 빠졌어요",
+  "zh-cn": "退出送毛巾了",
+  "zh-tw": "退出送毛巾了",
+  "th": "ออกจากส่งผ้าขนหนูแล้ว",
+  "id": "Kamu keluar dari Antar Handuk",
+  "vi": "Đã rời Đưa khăn"
+ },
+ {
+  "ja": "しっぽ取りの間は入れないよ",
+  "en": "You can't join during Tail Tag",
+  "ko": "꼬리잡기 중에는 들어갈 수 없어요",
+  "zh-cn": "抓尾巴时不能加入",
+  "zh-tw": "抓尾巴時不能加入",
+  "th": "ระหว่างจับหางเข้าร่วมไม่ได้",
+  "id": "Tidak bisa ikut saat Tangkap Ekor",
+  "vi": "Đang Giật đuôi thì không vào được"
+ },
+ {
+  "ja": "%dか所 とどけた！",
+  "en": "Delivered to %d spots!",
+  "ko": "%d곳에 배달했다!",
+  "zh-cn": "送到了%d个地方！",
+  "zh-tw": "送到了%d個地方！",
+  "th": "ส่งได้ %d จุด!",
+  "id": "Terantar ke %d tempat!",
+  "vi": "Đã đưa tới %d nơi!"
+ },
+ {
+  "ja": "とどけた %dか所",
+  "en": "Delivered: %d",
+  "ko": "배달한 곳 %d",
+  "zh-cn": "已送 %d 处",
+  "zh-tw": "已送 %d 處",
+  "th": "ส่งแล้ว %d จุด",
+  "id": "Terantar: %d",
+  "vi": "Đã đưa: %d"
+ },
+ {
+  "ja": "おしい！ 次は屋根をとんで行こう",
+  "en": "So close! Next time, jump across the roofs",
+  "ko": "아깝다! 다음엔 지붕을 뛰어서 가요",
+  "zh-cn": "好可惜！下次跳过屋顶去吧",
+  "zh-tw": "好可惜！下次跳過屋頂去吧",
+  "th": "เกือบแล้ว! ครั้งหน้าลองกระโดดข้ามหลังคาไป",
+  "id": "Hampir! Lain kali lompati atap-atapnya",
+  "vi": "Tiếc quá! Lần sau nhảy qua các mái nhà nhé"
+ },
+ {
+  "ja": "アンカレP %d",
+  "en": "ANCHORAGE P %d",
+  "ko": "ANCHORAGE P %d",
+  "zh-cn": "ANCHORAGE P %d",
+  "zh-tw": "ANCHORAGE P %d",
+  "th": "ANCHORAGE P %d",
+  "id": "ANCHORAGE P %d",
+  "vi": "ANCHORAGE P %d"
+ },
+ {
+  "ja": "アンカレP %d　+%d",
+  "en": "ANCHORAGE P %d  +%d",
+  "ko": "ANCHORAGE P %d  +%d",
+  "zh-cn": "ANCHORAGE P %d　+%d",
+  "zh-tw": "ANCHORAGE P %d　+%d",
+  "th": "ANCHORAGE P %d  +%d",
+  "id": "ANCHORAGE P %d  +%d",
+  "vi": "ANCHORAGE P %d  +%d"
+ },
+ {
+  "ja": "来た日スタンプ！ アンカレP +%d",
+  "en": "Visit stamp! ANCHORAGE P +%d",
+  "ko": "방문 도장! ANCHORAGE P +%d",
+  "zh-cn": "来访印章！ANCHORAGE P +%d",
+  "zh-tw": "來訪印章！ANCHORAGE P +%d",
+  "th": "แสตมป์วันที่มา! ANCHORAGE P +%d",
+  "id": "Stempel kunjungan! ANCHORAGE P +%d",
+  "vi": "Tem ghé thăm! ANCHORAGE P +%d"
+ },
+ {
+  "ja": "スタンプ %dこ！ アンカレP +%d",
+  "en": "%d stamps! ANCHORAGE P +%d",
+  "ko": "도장 %d개! ANCHORAGE P +%d",
+  "zh-cn": "印章 %d 个！ANCHORAGE P +%d",
+  "zh-tw": "印章 %d 個！ANCHORAGE P +%d",
+  "th": "แสตมป์ %d ดวง! ANCHORAGE P +%d",
+  "id": "%d stempel! ANCHORAGE P +%d",
+  "vi": "%d tem! ANCHORAGE P +%d"
+ },
+ {
+  "ja": "今日のアンカレPは満タン！ 遊びはそのままどうぞ",
+  "en": "Today's ANCHORAGE P is full! Keep playing as you like",
+  "ko": "오늘의 ANCHORAGE P는 가득! 놀이는 그대로 즐겨요",
+  "zh-cn": "今天的 ANCHORAGE P 满了！请继续尽情玩吧",
+  "zh-tw": "今天的 ANCHORAGE P 滿了！請繼續盡情玩吧",
+  "th": "ANCHORAGE P วันนี้เต็มแล้ว! เล่นต่อได้ตามสบาย",
+  "id": "ANCHORAGE P hari ini sudah penuh! Silakan terus bermain",
+  "vi": "ANCHORAGE P hôm nay đã đầy! Cứ chơi tiếp nhé"
+ },
+ {
+  "ja": "アンカレP %d　来た日スタンプ %dこ",
+  "en": "ANCHORAGE P %d  Visit stamps %d",
+  "ko": "ANCHORAGE P %d  방문 도장 %d개",
+  "zh-cn": "ANCHORAGE P %d　来访印章 %d 个",
+  "zh-tw": "ANCHORAGE P %d　來訪印章 %d 個",
+  "th": "ANCHORAGE P %d  แสตมป์วันที่มา %d ดวง",
+  "id": "ANCHORAGE P %d  Stempel kunjungan %d",
+  "vi": "ANCHORAGE P %d  Tem ghé thăm %d"
+ },
+ {
+  "ja": "全員に技が決まった！ ボーナスもあわせて アンカレP +%d",
+  "en": "Your moves landed on everyone! With the bonus: ANCHORAGE P +%d",
+  "ko": "모두에게 기술이 들어갔다! 보너스 포함 ANCHORAGE P +%d",
+  "zh-cn": "对所有人出招成功！加上奖励 ANCHORAGE P +%d",
+  "zh-tw": "對所有人出招成功！加上獎勵 ANCHORAGE P +%d",
+  "th": "ออกท่าโดนครบทุกองค์! รวมโบนัส ANCHORAGE P +%d",
+  "id": "Jurusmu kena semuanya! Dengan bonus: ANCHORAGE P +%d",
+  "vi": "Đánh trúng tất cả! Cộng thưởng: ANCHORAGE P +%d"
+ },
+ {
+  "ja": "技が決まった神さまの分 アンカレP +%d",
+  "en": "For the gods your moves landed on: ANCHORAGE P +%d",
+  "ko": "기술이 들어간 신의 몫 ANCHORAGE P +%d",
+  "zh-cn": "出招成功的神明份 ANCHORAGE P +%d",
+  "zh-tw": "出招成功的神明份 ANCHORAGE P +%d",
+  "th": "สำหรับเทพที่ออกท่าโดน ANCHORAGE P +%d",
+  "id": "Untuk dewa yang terkena jurusmu: ANCHORAGE P +%d",
+  "vi": "Cho các vị thần đã đánh trúng: ANCHORAGE P +%d"
+ },
+ {
+  "ja": "%dP\n交かん",
+  "en": "%dP\nTrade",
+  "ko": "%dP\n교환",
+  "zh-cn": "%dP\n兑换",
+  "zh-tw": "%dP\n兌換",
+  "th": "%dP\nแลก",
+  "id": "%dP\nTukar",
+  "vi": "%dP\nĐổi"
+ },
+ {
+  "ja": "あと %dP で交かんできるよ",
+  "en": "You can trade with %dP more",
+  "ko": "%dP 더 있으면 교환할 수 있어요",
+  "zh-cn": "再攒 %dP 就能兑换",
+  "zh-tw": "再攢 %dP 就能兌換",
+  "th": "อีก %dP ก็แลกได้แล้ว",
+  "id": "Kurang %dP lagi untuk menukar",
+  "vi": "Thêm %dP nữa là đổi được"
+ },
+ {
+  "ja": "交かんしたよ！ %s",
+  "en": "Traded! %s",
+  "ko": "교환했어요! %s",
+  "zh-cn": "兑换成功！%s",
+  "zh-tw": "兌換成功！%s",
+  "th": "แลกแล้ว! %s",
+  "id": "Sudah ditukar! %s",
+  "vi": "Đã đổi! %s"
+ },
+ {
+  "ja": "いまは交かんできないよ。少しあとでためしてね",
+  "en": "You can't trade right now. Try again a little later",
+  "ko": "지금은 교환할 수 없어요. 조금 뒤에 다시 해 봐요",
+  "zh-cn": "现在不能兑换。稍后再试试吧",
+  "zh-tw": "現在不能兌換。稍後再試試吧",
+  "th": "ตอนนี้แลกไม่ได้ ลองใหม่อีกสักพักนะ",
+  "id": "Sekarang belum bisa ditukar. Coba lagi sebentar lagi",
+  "vi": "Bây giờ chưa đổi được. Lát nữa thử lại nhé"
+ },
+ {
+  "ja": "ラリー",
+  "en": "Rally",
+  "ko": "랠리",
+  "zh-cn": "传球",
+  "zh-tw": "傳球",
+  "th": "แรลลี่",
+  "id": "Reli",
+  "vi": "Chuyền bóng"
+ },
+ {
+  "ja": "写真の台",
+  "en": "Photo stand",
+  "ko": "사진 받침대",
+  "zh-cn": "拍照台",
+  "zh-tw": "拍照台",
+  "th": "แท่นถ่ายรูป",
+  "id": "Panggung foto",
+  "vi": "Bục chụp ảnh"
+ },
+ {
+  "ja": "空中から当てたね！ かっこいい！",
+  "en": "You landed one from the air! So cool!",
+  "ko": "공중에서 맞혔구나! 멋있다!",
+  "zh-cn": "从空中打中了！好帅！",
+  "zh-tw": "從空中打中了！好帥！",
+  "th": "ออกท่าโดนจากกลางอากาศ! เท่มาก!",
+  "id": "Kamu kena dari udara! Keren!",
+  "vi": "Đánh trúng từ trên không! Ngầu quá!"
+ },
+ {
+  "ja": "コンビがつながったね！",
+  "en": "Your combo connected!",
+  "ko": "콤보가 이어졌구나!",
+  "zh-cn": "连招连上了！",
+  "zh-tw": "連招連上了！",
+  "th": "คอมโบต่อติดแล้ว!",
+  "id": "Kombomu nyambung!",
+  "vi": "Combo của bạn đã nối được!"
+ },
+ {
+  "ja": "もどって、また打てたね！",
+  "en": "You came back and hit again!",
+  "ko": "돌아와서 다시 쳤구나!",
+  "zh-cn": "回来又打中了！",
+  "zh-tw": "回來又打中了！",
+  "th": "กลับมาแล้วออกท่าได้อีก!",
+  "id": "Kamu kembali dan memukul lagi!",
+  "vi": "Quay lại và đánh tiếp được rồi!"
+ },
+ {
+  "ja": "今月の技が当たったね！",
+  "en": "You landed the move of the month!",
+  "ko": "이달의 기술이 맞았구나!",
+  "zh-cn": "打中了本月招式！",
+  "zh-tw": "打中了本月招式！",
+  "th": "ออกท่าประจำเดือนโดนแล้ว!",
+  "id": "Jurus bulan ini kena!",
+  "vi": "Đánh trúng chiêu của tháng!"
+ },
+ {
+  "ja": "ガードで止められたね！",
+  "en": "You blocked with Guard!",
+  "ko": "가드로 막았구나!",
+  "zh-cn": "用防守挡住了！",
+  "zh-tw": "用防守擋住了！",
+  "th": "กันได้ด้วยการ์ด!",
+  "id": "Kamu menangkis dengan Guard!",
+  "vi": "Bạn đã chặn bằng Đỡ!"
+ },
+ {
+  "ja": "必殺技、出せたね！",
+  "en": "You used your special move!",
+  "ko": "필살기를 썼구나!",
+  "zh-cn": "使出必杀技了！",
+  "zh-tw": "使出必殺技了！",
+  "th": "ปล่อยท่าไม้ตายได้แล้ว!",
+  "id": "Kamu mengeluarkan jurus pamungkas!",
+  "vi": "Bạn đã tung tuyệt chiêu!"
+ },
+ {
+  "ja": "パンチもキックも当たったね！",
+  "en": "Both your punches and kicks landed!",
+  "ko": "펀치도 킥도 맞았구나!",
+  "zh-cn": "拳和踢都打中了！",
+  "zh-tw": "拳和踢都打中了！",
+  "th": "ทั้งหมัดและเตะโดนหมดเลย!",
+  "id": "Pukulan dan tendanganmu kena semua!",
+  "vi": "Cả đấm lẫn đá đều trúng!"
+ },
+ {
+  "ja": "最後までリングに立っていたね！",
+  "en": "You stayed in the ring till the end!",
+  "ko": "끝까지 링 위에 서 있었구나!",
+  "zh-cn": "一直站在擂台上到最后！",
+  "zh-tw": "一直站在擂台上到最後！",
+  "th": "อยู่บนเวทีได้จนจบ!",
+  "id": "Kamu bertahan di ring sampai akhir!",
+  "vi": "Bạn trụ trên võ đài đến cuối!"
+ },
+ {
+  "ja": "いいあせかいたね！ 水を飲んでもう1回！",
+  "en": "Good sweat! Drink some water and go again!",
+  "ko": "땀 흘렸구나! 물 마시고 한 번 더!",
+  "zh-cn": "出了好多汗！喝点水再来一次！",
+  "zh-tw": "出了好多汗！喝點水再來一次！",
+  "th": "เหงื่อออกเยอะเลย! ดื่มน้ำแล้วมาอีกรอบ!",
+  "id": "Keringatan nih! Minum air dan main lagi!",
+  "vi": "Ra mồ hôi rồi! Uống nước rồi chơi tiếp!"
+ },
+ {
+  "ja": "リングに来てくれてありがとう！",
+  "en": "Thanks for coming to the ring!",
+  "ko": "링에 와 줘서 고마워!",
+  "zh-cn": "谢谢你来到擂台！",
+  "zh-tw": "謝謝你來到擂台！",
+  "th": "ขอบคุณที่มาที่เวทีนะ!",
+  "id": "Terima kasih sudah datang ke ring!",
+  "vi": "Cảm ơn bạn đã đến võ đài!"
+ },
+ {
+  "ja": "次は空中から打ってみよう！",
+  "en": "Next time, try hitting from the air!",
+  "ko": "다음엔 공중에서 쳐 봐요!",
+  "zh-cn": "下次试试从空中出招！",
+  "zh-tw": "下次試試從空中出招！",
+  "th": "ครั้งหน้าลองออกท่าจากกลางอากาศดูสิ!",
+  "id": "Lain kali, coba pukul dari udara!",
+  "vi": "Lần sau thử đánh từ trên không nhé!"
+ },
+ {
+  "ja": "ムエマッ",
+  "en": "Muay Mat",
+  "ko": "무에 맛",
+  "zh-cn": "拳击型（Muay Mat）",
+  "zh-tw": "拳擊型（Muay Mat）",
+  "th": "มวยหมัด",
+  "id": "Muay Mat",
+  "vi": "Muay Mat"
+ },
+ {
+  "ja": "ボクサー",
+  "en": "Boxer",
+  "ko": "복서",
+  "zh-cn": "拳手",
+  "zh-tw": "拳手",
+  "th": "นักชก",
+  "id": "Petinju",
+  "vi": "Võ sĩ đấm"
+ },
+ {
+  "ja": "ラッシュストーム",
+  "en": "Rush Storm",
+  "ko": "러시 스톰",
+  "zh-cn": "疾风连打",
+  "zh-tw": "疾風連打",
+  "th": "พายุหมัด",
+  "id": "Badai Pukulan",
+  "vi": "Bão đấm"
+ },
+ {
+  "ja": "パンチの名人。速い連打で追いこむ",
+  "en": "A punch master. Pushes in with fast flurries",
+  "ko": "펀치의 달인. 빠른 연타로 몰아붙여요",
+  "zh-cn": "出拳高手。用快速连打压制对手",
+  "zh-tw": "出拳高手。用快速連打壓制對手",
+  "th": "เซียนหมัด รัวหมัดเร็วไล่ต้อน",
+  "id": "Ahli pukulan. Mendesak dengan pukulan cepat beruntun",
+  "vi": "Cao thủ đấm. Dồn ép bằng loạt đấm nhanh"
+ },
+ {
+  "ja": "パンチを当ててためる",
+  "en": "Land punches to charge",
+  "ko": "펀치를 맞혀서 모아요",
+  "zh-cn": "打中拳来积攒",
+  "zh-tw": "打中拳來積攢",
+  "th": "ออกหมัดให้โดนเพื่อสะสม",
+  "id": "Kenakan pukulan untuk mengisi",
+  "vi": "Đánh trúng đấm để nạp"
+ },
+ {
+  "ja": "ムエテー",
+  "en": "Muay Tae",
+  "ko": "무에 테",
+  "zh-cn": "踢击型（Muay Tae）",
+  "zh-tw": "踢擊型（Muay Tae）",
+  "th": "มวยเตะ",
+  "id": "Muay Tae",
+  "vi": "Muay Tae"
+ },
+ {
+  "ja": "キッカー",
+  "en": "Kicker",
+  "ko": "키커",
+  "zh-cn": "踢手",
+  "zh-tw": "踢手",
+  "th": "นักเตะ",
+  "id": "Penendang",
+  "vi": "Võ sĩ đá"
+ },
+ {
+  "ja": "ロー・ハイ・ブレイク",
+  "en": "Low-High Break",
+  "ko": "로 하이 브레이크",
+  "zh-cn": "低高破击",
+  "zh-tw": "低高破擊",
+  "th": "เตะต่ำ-สูงทลาย",
+  "id": "Pemecah Bawah-Atas",
+  "vi": "Phá thấp-cao"
+ },
+ {
+  "ja": "キックの名人。最後の一げきで遠くへ",
+  "en": "A kick master. The last blow sends them far",
+  "ko": "킥의 달인. 마지막 한 방으로 멀리",
+  "zh-cn": "踢腿高手。最后一击把对手踢远",
+  "zh-tw": "踢腿高手。最後一擊把對手踢遠",
+  "th": "เซียนเตะ ลูกสุดท้ายส่งไปไกล",
+  "id": "Ahli tendangan. Serangan terakhir mementalkan jauh",
+  "vi": "Cao thủ đá. Đòn cuối đá văng thật xa"
+ },
+ {
+  "ja": "キックを当ててためる",
+  "en": "Land kicks to charge",
+  "ko": "킥을 맞혀서 모아요",
+  "zh-cn": "打中踢来积攒",
+  "zh-tw": "打中踢來積攢",
+  "th": "เตะให้โดนเพื่อสะสม",
+  "id": "Kenakan tendangan untuk mengisi",
+  "vi": "Đá trúng để nạp"
+ },
+ {
+  "ja": "ムエカオ",
+  "en": "Muay Khao",
+  "ko": "무에 카오",
+  "zh-cn": "膝击型（Muay Khao）",
+  "zh-tw": "膝擊型（Muay Khao）",
+  "th": "มวยเข่า",
+  "id": "Muay Khao",
+  "vi": "Muay Khao"
+ },
+ {
+  "ja": "ひざ名人",
+  "en": "Knee master",
+  "ko": "니 마스터",
+  "zh-cn": "膝击高手",
+  "zh-tw": "膝擊高手",
+  "th": "เซียนเข่า",
+  "id": "Ahli lutut",
+  "vi": "Cao thủ gối"
+ },
+ {
+  "ja": "ひざ三連打",
+  "en": "Triple knee",
+  "ko": "무릎 3연타",
+  "zh-cn": "膝击三连",
+  "zh-tw": "膝擊三連",
+  "th": "เข่าสามลูก",
+  "id": "Tiga lutut beruntun",
+  "vi": "Ba cú gối"
+ },
+ {
+  "ja": "近くで強い。ひざでおしこむ",
+  "en": "Strong up close. Pushes in with knees",
+  "ko": "가까이에서 강해요. 무릎으로 밀어붙여요",
+  "zh-cn": "近身很强。用膝盖压制",
+  "zh-tw": "近身很強。用膝蓋壓制",
+  "th": "เก่งระยะประชิด ดันเข้าไปด้วยเข่า",
+  "id": "Kuat dari dekat. Mendesak dengan lutut",
+  "vi": "Mạnh ở cự ly gần. Dồn ép bằng gối"
+ },
+ {
+  "ja": "ひざと前げりを当ててためる",
+  "en": "Land knees and teeps to charge",
+  "ko": "니킥과 앞차기를 맞혀서 모아요",
+  "zh-cn": "打中膝击和前蹬来积攒",
+  "zh-tw": "打中膝擊和前蹬來積攢",
+  "th": "ออกเข่าและถีบให้โดนเพื่อสะสม",
+  "id": "Kenakan lutut dan teep untuk mengisi",
+  "vi": "Đánh trúng gối và đạp để nạp"
+ },
+ {
+  "ja": "ムエフィームー",
+  "en": "Muay Femur",
+  "ko": "무에 피무",
+  "zh-cn": "技巧型（Muay Femur）",
+  "zh-tw": "技巧型（Muay Femur）",
+  "th": "มวยฝีมือ",
+  "id": "Muay Femur",
+  "vi": "Muay Femur"
+ },
+ {
+  "ja": "オールラウンダー",
+  "en": "All-rounder",
+  "ko": "올라운더",
+  "zh-cn": "全能型",
+  "zh-tw": "全能型",
+  "th": "ออลราวด์",
+  "id": "Serba bisa",
+  "vi": "Toàn năng"
+ },
+ {
+  "ja": "パンチもキックも。迷ったらこれ",
+  "en": "Punches and kicks. Pick this if you're not sure",
+  "ko": "펀치도 킥도. 고민되면 이거",
+  "zh-cn": "拳和踢都会。拿不定主意就选它",
+  "zh-tw": "拳和踢都會。拿不定主意就選它",
+  "th": "ทั้งหมัดทั้งเตะ ถ้าลังเลก็เลือกอันนี้",
+  "id": "Pukulan dan tendangan. Pilih ini kalau ragu",
+  "vi": "Cả đấm lẫn đá. Phân vân thì chọn cái này"
+ },
+ {
+  "ja": "どの技でもためられる（8 回）",
+  "en": "Charge with any move (8 times)",
+  "ko": "어떤 기술로도 모을 수 있어요 (8번)",
+  "zh-cn": "任何招式都能积攒（8 次）",
+  "zh-tw": "任何招式都能積攢（8 次）",
+  "th": "สะสมได้ด้วยทุกท่า (8 ครั้ง)",
+  "id": "Isi dengan jurus apa saja (8 kali)",
+  "vi": "Nạp bằng bất kỳ chiêu nào (8 lần)"
+ },
+ {
+  "ja": "ロック\n試合%d回\nで解放",
+  "en": "Locked\n%d matches\nto unlock",
+  "ko": "잠김\n시합 %d번\n으로 해제",
+  "zh-cn": "未解锁\n比赛%d场\n后解锁",
+  "zh-tw": "未解鎖\n比賽%d場\n後解鎖",
+  "th": "ล็อก\nแข่ง %d ครั้ง\nเพื่อปลดล็อก",
+  "id": "Terkunci\n%d pertandingan\nuntuk membuka",
+  "vi": "Khóa\n%d trận\nđể mở"
+ },
+ {
+  "ja": "試合を%d回終えると使えるよ",
+  "en": "Finish %d matches to use this",
+  "ko": "시합을 %d번 끝내면 쓸 수 있어요",
+  "zh-cn": "完成%d场比赛后就能用",
+  "zh-tw": "完成%d場比賽後就能用",
+  "th": "แข่งให้ครบ %d ครั้งแล้วจะใช้ได้",
+  "id": "Selesaikan %d pertandingan untuk memakai ini",
+  "vi": "Hoàn thành %d trận để dùng"
+ },
+ {
+  "ja": "%s・%s など %dこ",
+  "en": "%s, %s and %d in all",
+  "ko": "%s·%s 등 %d개",
+  "zh-cn": "%s·%s 等 %d 个",
+  "zh-tw": "%s·%s 等 %d 個",
+  "th": "%s · %s รวม %d อย่าง",
+  "id": "%s, %s, dan lainnya (%d)",
+  "vi": "%s, %s... tổng %d món"
+ },
+ {
+  "ja": "グローブ",
+  "en": "Gloves",
+  "ko": "글러브",
+  "zh-cn": "拳套",
+  "zh-tw": "拳套",
+  "th": "นวม",
+  "id": "Sarung tinju",
+  "vi": "Găng"
+ },
+ {
+  "ja": "赤",
+  "en": "Red",
+  "ko": "빨강",
+  "zh-cn": "红",
+  "zh-tw": "紅",
+  "th": "แดง",
+  "id": "Merah",
+  "vi": "Đỏ"
+ },
+ {
+  "ja": "青",
+  "en": "Blue",
+  "ko": "파랑",
+  "zh-cn": "蓝",
+  "zh-tw": "藍",
+  "th": "น้ำเงิน",
+  "id": "Biru",
+  "vi": "Xanh dương"
+ },
+ {
+  "ja": "黄色",
+  "en": "Yellow",
+  "ko": "노랑",
+  "zh-cn": "黄",
+  "zh-tw": "黃",
+  "th": "เหลือง",
+  "id": "Kuning",
+  "vi": "Vàng"
+ },
+ {
+  "ja": "黒",
+  "en": "Black",
+  "ko": "검정",
+  "zh-cn": "黑",
+  "zh-tw": "黑",
+  "th": "ดำ",
+  "id": "Hitam",
+  "vi": "Đen"
+ },
+ {
+  "ja": "ピンク",
+  "en": "Pink",
+  "ko": "분홍",
+  "zh-cn": "粉红",
+  "zh-tw": "粉紅",
+  "th": "ชมพู",
+  "id": "Merah muda",
+  "vi": "Hồng"
+ },
+ {
+  "ja": "白",
+  "en": "White",
+  "ko": "하양",
+  "zh-cn": "白",
+  "zh-tw": "白",
+  "th": "ขาว",
+  "id": "Putih",
+  "vi": "Trắng"
+ },
+ {
+  "ja": "緑",
+  "en": "Green",
+  "ko": "초록",
+  "zh-cn": "绿",
+  "zh-tw": "綠",
+  "th": "เขียว",
+  "id": "Hijau",
+  "vi": "Xanh lá"
+ },
+ {
+  "ja": "金",
+  "en": "Gold",
+  "ko": "금색",
+  "zh-cn": "金",
+  "zh-tw": "金",
+  "th": "ทอง",
+  "id": "Emas",
+  "vi": "Vàng kim"
+ },
+ {
+  "ja": "水色",
+  "en": "Sky blue",
+  "ko": "하늘색",
+  "zh-cn": "天蓝",
+  "zh-tw": "天藍",
+  "th": "ฟ้า",
+  "id": "Biru muda",
+  "vi": "Xanh da trời"
+ },
+ {
+  "ja": "むらさき",
+  "en": "Purple",
+  "ko": "보라",
+  "zh-cn": "紫",
+  "zh-tw": "紫",
+  "th": "ม่วง",
+  "id": "Ungu",
+  "vi": "Tím"
+ },
+ {
+  "ja": "グローブのもよう",
+  "en": "Glove pattern",
+  "ko": "글러브 무늬",
+  "zh-cn": "拳套图案",
+  "zh-tw": "拳套圖案",
+  "th": "ลายนวม",
+  "id": "Motif sarung tinju",
+  "vi": "Họa tiết găng"
+ },
+ {
+  "ja": "無地",
+  "en": "Plain",
+  "ko": "무지",
+  "zh-cn": "素色",
+  "zh-tw": "素色",
+  "th": "สีพื้น",
+  "id": "Polos",
+  "vi": "Trơn"
+ },
+ {
+  "ja": "星",
+  "en": "Star",
+  "ko": "별",
+  "zh-cn": "星星",
+  "zh-tw": "星星",
+  "th": "ดาว",
+  "id": "Bintang",
+  "vi": "Ngôi sao"
+ },
+ {
+  "ja": "ツートン",
+  "en": "Two-tone",
+  "ko": "투톤",
+  "zh-cn": "双色",
+  "zh-tw": "雙色",
+  "th": "ทูโทน",
+  "id": "Dua warna",
+  "vi": "Hai màu"
+ },
+ {
+  "ja": "波",
+  "en": "Wave",
+  "ko": "파도",
+  "zh-cn": "波浪",
+  "zh-tw": "波浪",
+  "th": "คลื่น",
+  "id": "Ombak",
+  "vi": "Sóng"
+ },
+ {
+  "ja": "いなずま",
+  "en": "Lightning",
+  "ko": "번개",
+  "zh-cn": "闪电",
+  "zh-tw": "閃電",
+  "th": "สายฟ้า",
+  "id": "Petir",
+  "vi": "Tia chớp"
+ },
+ {
+  "ja": "トランクス",
+  "en": "Trunks",
+  "ko": "트렁크",
+  "zh-cn": "拳击短裤",
+  "zh-tw": "拳擊短褲",
+  "th": "กางเกงมวย",
+  "id": "Celana tinju",
+  "vi": "Quần võ"
+ },
+ {
+  "ja": "オレンジ",
+  "en": "Orange",
+  "ko": "주황",
+  "zh-cn": "橙",
+  "zh-tw": "橙",
+  "th": "ส้ม",
+  "id": "Oranye",
+  "vi": "Cam"
+ },
+ {
+  "ja": "トランクスのもよう",
+  "en": "Trunks pattern",
+  "ko": "트렁크 무늬",
+  "zh-cn": "短裤图案",
+  "zh-tw": "短褲圖案",
+  "th": "ลายกางเกงมวย",
+  "id": "Motif celana",
+  "vi": "Họa tiết quần"
+ },
+ {
+  "ja": "ライン",
+  "en": "Line",
+  "ko": "라인",
+  "zh-cn": "线条",
+  "zh-tw": "線條",
+  "th": "เส้น",
+  "id": "Garis",
+  "vi": "Sọc viền"
+ },
+ {
+  "ja": "ほのお",
+  "en": "Flame",
+  "ko": "불꽃",
+  "zh-cn": "火焰",
+  "zh-tw": "火焰",
+  "th": "เปลวไฟ",
+  "id": "Api",
+  "vi": "Lửa"
+ },
+ {
+  "ja": "アンクルサポーター",
+  "en": "Ankle supports",
+  "ko": "발목 보호대",
+  "zh-cn": "护踝",
+  "zh-tw": "護踝",
+  "th": "ผ้ารัดข้อเท้า",
+  "id": "Pelindung pergelangan kaki",
+  "vi": "Băng cổ chân"
+ },
+ {
+  "ja": "パープラチアット（うでの輪）",
+  "en": "Pra Jiad (armband)",
+  "ko": "프라찌앗 (팔찌)",
+  "zh-cn": "臂环（Pra Jiad）",
+  "zh-tw": "臂環（Pra Jiad）",
+  "th": "ประเจียด (ผ้าพันแขน)",
+  "id": "Pra Jiad (gelang lengan)",
+  "vi": "Pra Jiad (vòng tay)"
+ },
+ {
+  "ja": "うでの輪のもよう",
+  "en": "Armband pattern",
+  "ko": "팔찌 무늬",
+  "zh-cn": "臂环图案",
+  "zh-tw": "臂環圖案",
+  "th": "ลายประเจียด",
+  "id": "Motif gelang lengan",
+  "vi": "Họa tiết vòng tay"
+ },
+ {
+  "ja": "しま",
+  "en": "Stripes",
+  "ko": "줄무늬",
+  "zh-cn": "条纹",
+  "zh-tw": "條紋",
+  "th": "ลายทาง",
+  "id": "Garis-garis",
+  "vi": "Sọc"
+ },
+ {
+  "ja": "格子",
+  "en": "Check",
+  "ko": "격자",
+  "zh-cn": "格子",
+  "zh-tw": "格子",
+  "th": "ตาราง",
+  "id": "Kotak-kotak",
+  "vi": "Ca rô"
+ },
+ {
+  "ja": "金の糸",
+  "en": "Gold thread",
+  "ko": "금실",
+  "zh-cn": "金线",
+  "zh-tw": "金線",
+  "th": "ด้ายทอง",
+  "id": "Benang emas",
+  "vi": "Chỉ vàng"
+ },
+ {
+  "ja": "おかし",
+  "en": "Sweets",
+  "ko": "과자",
+  "zh-cn": "点心",
+  "zh-tw": "點心",
+  "th": "ขนม",
+  "id": "Jajanan",
+  "vi": "Bánh kẹo"
+ },
+ {
+  "ja": "ふく",
+  "en": "Clothes",
+  "ko": "옷",
+  "zh-cn": "服装",
+  "zh-tw": "服裝",
+  "th": "เสื้อผ้า",
+  "id": "Pakaian",
+  "vi": "Quần áo"
+ },
+ {
+  "ja": "おもちゃ",
+  "en": "Toys",
+  "ko": "장난감",
+  "zh-cn": "玩具",
+  "zh-tw": "玩具",
+  "th": "ของเล่น",
+  "id": "Mainan",
+  "vi": "Đồ chơi"
+ },
+ {
+  "ja": "ぶんぐ",
+  "en": "Stationery",
+  "ko": "문구",
+  "zh-cn": "文具",
+  "zh-tw": "文具",
+  "th": "เครื่องเขียน",
+  "id": "Alat tulis",
+  "vi": "Văn phòng phẩm"
+ },
+ {
+  "ja": "やおや",
+  "en": "Vegetables",
+  "ko": "채소 가게",
+  "zh-cn": "蔬菜店",
+  "zh-tw": "蔬菜店",
+  "th": "ร้านผัก",
+  "id": "Toko sayur",
+  "vi": "Rau củ"
+ },
+ {
+  "ja": "パン",
+  "en": "Bakery",
+  "ko": "빵",
+  "zh-cn": "面包",
+  "zh-tw": "麵包",
+  "th": "ขนมปัง",
+  "id": "Roti",
+  "vi": "Bánh mì"
+ },
+ {
+  "ja": "おちゃ",
+  "en": "Tea",
+  "ko": "차",
+  "zh-cn": "茶",
+  "zh-tw": "茶",
+  "th": "ชา",
+  "id": "Teh",
+  "vi": "Trà"
+ },
+ {
+  "ja": "くつ",
+  "en": "Shoes",
+  "ko": "신발",
+  "zh-cn": "鞋子",
+  "zh-tw": "鞋子",
+  "th": "รองเท้า",
+  "id": "Sepatu",
+  "vi": "Giày"
+ },
+ {
+  "ja": "しょうてんがい",
+  "en": "Shopping street",
+  "ko": "상점가",
+  "zh-cn": "商店街",
+  "zh-tw": "商店街",
+  "th": "ย่านร้านค้า",
+  "id": "Jalan belanja",
+  "vi": "Phố mua sắm"
+ },
+ {
+  "ja": "新しいそうび： %s",
+  "en": "New gear: %s",
+  "ko": "새 장비: %s",
+  "zh-cn": "新装备：%s",
+  "zh-tw": "新裝備：%s",
+  "th": "อุปกรณ์ใหม่: %s",
+  "id": "Perlengkapan baru: %s",
+  "vi": "Đồ mới: %s"
+ }
+]

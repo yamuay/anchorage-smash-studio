@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## I18N-001 7 つの言語で遊べるようにする — Claude 2026-12-08
+
+> ブランチ `claude/i18n-7lang`（main d915b61 の上）。Ryota 2026-12-08「以下言語に対応できるようにしてください。英語 / 韓国語 / 簡体字 / 繁體字 / タイ語 / インドネシア語 / ベトナム語」。
+- **しくみ**: 画面に出る日本語の文をそのままキーにして、表示するときに訳す（`client/Localizer.luau`・`shared/LangCore.luau`）。最初の言語は Roblox の言語設定（LocaleId）から自動で選び、ヘルプの板の「言語 / Language」ボタンで 8 言語から変えられる（その回だけ・保存しない・サーバーへ送らない）。日本語の人には何も変わらない。訳がない文は英語→日本語の順に出す。
+- **訳**: `i18n/ui.json`（ボタン・帯・技など 514 文）と `i18n/long.json`（ランドマークの話・コーチの一言・福岡ずかん 269 文）。`python scripts/i18n.py` で `src/shared/LangData/*.json` を作る。CI は `--check --strict`（新しい画面の文に 7 言語の訳がないと落ちる）。
+- **新しい文を足すとき**: `python scripts/i18n.py --missing` で訳のない文を出し、`i18n/ui.json` に 7 言語を足して `python scripts/i18n.py`。
+- **確かめたこと（クラウド）**: `rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict`・`scripts/test-lang.luau`（29 件）OK。Studio は PC で。
+- **人間が Play で見る 5 項目**: (1) Studio の言語を English にすると最初から英語 (2) 遊び方の「言語 / Language」で 8 言語を切りかえると、HUD・ロッカー・ずかん・コーチの話がその言語になる (3) タイ語・韓国語・中国語の字が□にならない (4) スマホ横で英語・インドネシア語・ベトナム語の長いボタンがはみ出さない (5) 日本語にもどすと今までと同じ
+
 ## SPAR-KEEP-001 スパーではリングアウトしてもモンコンを着けたまま — Claude 2026-12-08
 
 > ブランチ `claude/spar-keep-ready-001`（main 93c81c5 の上）。#301 の Studio 確認（PC・place 版 434）で、ジムのスパーで子が 1 回リングアウトするとモンコンが外れ、ストックが 2 つのこっているのに 5 秒後にスパーが終わった。

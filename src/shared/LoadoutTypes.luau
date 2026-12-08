@@ -12,6 +12,13 @@ end
 -- ANCHOR-P-001（オーナー 2026-12-07「版2のおすすめで段1から作る」）: 7 番目の値 price がある色は、試合の回数ではなく
 -- アンカレP と交換して使えるようになる（見た目だけ・強さは変わらない・1 回交換すればずっと使える）。交換したかは
 -- PlayerData の ap.owned（key は「カテゴリの id:色の id」）。値段は出したあと変えない（変えても交換ずみの子の のこりはずれない）
+-- I18N-001: 数の入る文（string.format の型。scripts/i18n.py の訳の表と同じ形のまま直す）
+LoadoutTypes.TEXT = {
+	locked = "ロック\n試合%d回\nで解放", -- GEAR-REAL-001: ロッカーの、まだ使えない色のボタン
+	locked_note = "試合を%d回終えると使えるよ",
+	unlocked_more = "%s・%s など %dこ", -- GEAR-REAL-001: 一度に多く解禁されたとき（2 つと数だけ）
+}
+
 LoadoutTypes.CATEGORIES = {
 	{
 		id = "gloves",

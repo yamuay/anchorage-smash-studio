@@ -43,7 +43,11 @@ OWNER_WORDS = [
 ]
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EXEMPT_FILES = {"src/server/PlayerData.luau", "src/server/ReportNotifyService.luau"}
+EXEMPT_FILES = {
+    "src/server/PlayerData.luau",
+    "src/server/ReportNotifyService.luau",
+    "src/shared/LangCore.luau",  # I18N-001: 言語の名前（简体中文・繁體中文）はその言語の字のまま
+}
 EXEMPT_PREFIXES = ("【おうちの方へ】",)
 LOG_CALL = re.compile(r"\b(warn|print|error)\(")
 STAFF = re.compile(r'staff\s*=\s*"[^"]*"')

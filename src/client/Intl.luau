@@ -7,12 +7,17 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local I = Config.INTL
+local Localizer = require(script.Parent.Localizer) -- I18N-001
 
 local Intl = {}
 
 -- 英語を足すか
 function Intl.on(): boolean
 	if not I or I.ENABLED ~= true or I.SHOW == "never" then
+		return false
+	end
+	-- I18N-001: 画面ぜんたいをその人の言語に置きかえているときは、英語のそえ字を出さない（同じ意味が 2 回出るため）
+	if Localizer.active() then
 		return false
 	end
 	if I.SHOW == "always" then

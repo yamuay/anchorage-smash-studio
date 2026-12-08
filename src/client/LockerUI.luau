@@ -116,7 +116,7 @@ local function refresh()
 				elseif not unlocked and entry.price ~= nil then
 					label = entry.name .. "\n" .. string.format(AP.TEXT.price, entry.price) -- ANCHOR-P-001: 交換できる色
 				elseif not unlocked then
-					label = "ロック\n試合" .. entry.unlockClears .. "回\nで解放" -- GEAR-REAL-001: 解禁が 1・3・5 回になったので回数を出す
+					label = string.format(LoadoutTypes.TEXT.locked, entry.unlockClears) -- GEAR-REAL-001: 解禁が 1・3・5 回になったので回数を出す
 				end
 				local forTrade = not unlocked and entry.price ~= nil
 				local face = baseEntry and baseEntry.color or entry.color
@@ -138,7 +138,7 @@ local function refresh()
 								Remotes.AnchorP:FireServer("buy", entry.key)
 							end
 						else
-							notifyFn("試合を" .. entry.unlockClears .. "回終えると使えるよ")
+							notifyFn(string.format(LoadoutTypes.TEXT.locked_note, entry.unlockClears)) -- I18N-001: 訳せるように型の文にした（日本語の見た目は同じ）
 						end
 					end,
 					{ color = (unlocked or forTrade) and textColorFor(face) or UI.colors.white, maxSize = 22, radius = 10 }

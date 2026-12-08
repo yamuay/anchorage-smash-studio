@@ -1062,6 +1062,14 @@
       "owner": "claude",
       "depends_on": ["P2-SPAR-001"],
       "notes": "#301 の Studio 確認で見つかった。1 回リングアウトするとモンコンが外れ、だれも着けていない扱い（ABANDON）で 5 秒後にスパーが終わっていた。hooks.keepReady（スパーの子だけ文を返す）。スパー以外の外れる決まりは変えない。Studio は PC で"
+    },
+    {
+      "id": "I18N-001",
+      "title": "7 つの言語（英語・韓国語・簡体字・繁體字・タイ語・インドネシア語・ベトナム語）で遊べる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["INTL-001"],
+      "notes": "Ryota 2026-12-08「以下言語に対応できるようにしてください。英語 / 韓国語 / 簡体字 / 繁體字 / タイ語 / インドネシア語 / ベトナム語」。Roblox の言語の設定で自動・「遊び方」の言語えらび（その回だけ）。クライアントだけで画面の字を置きかえる（client/Localizer・shared/LangCore）。訳の元 i18n/*.json → scripts/i18n.py → src/shared/LangData。足りない訳は英語、英語もなければ日本語。日本語の人は今までどおり。Studio（各言語・スマホの見た目）は PC で"
     }
   ]
 }
