@@ -85,7 +85,12 @@ local function build()
 	end, { anchor = Vector2.new(1, 0), maxSize = 18 })
 	reportButton.BackgroundTransparency = 0.2
 	helpButton = SideMenu.add("遊び方", 2, Color3.fromRGB(90, 95, 120), function()
-		Hud.tutorial()
+		-- E2E-FIX-003: もう一度おすと閉じる（「見せる技」と同じ。公開版の Player で、開いたまま閉じられなかった）
+		if helpPanel.Visible then
+			helpPanel.Visible = false
+		else
+			Hud.tutorial()
+		end
 		showPanel.Visible = false
 	end)
 	bottomBar = SideMenu.add("ロッカー", 3, UI.colors.blue, function()
@@ -297,6 +302,13 @@ local function build()
 	helpPanel.Visible = false
 	-- あとから作られる小さな帯より手前に出す（r369 の確認: しっぽ取りの砂時計が「遊び方」の字に重なっていた）
 	helpPanel.ZIndex = 10
+	-- E2E-FIX-003: パソコンの小さな窓では、右上のボタンの列（右から 102）と重なっていた。
+	-- パソコン・タブレットは、左右にボタンの列の幅だけあけて、まん中に置く（スマホはボタンが「メニュー」にまとまるので今までどおり）
+	UI.onLayout(function()
+		local phone = UI.phone()
+		local side = phone and 0 or (SideMenu.RIGHT + SideMenu.WIDTH + SideMenu.GAP + 4)
+		helpPanel.Size = phone and UDim2.new(0.82, 0, 0.9, 0) or UDim2.new(1, -2 * side, 0.9, 0)
+	end)
 	-- I18N-001: 題の右に言語えらびのボタン（題は左に寄せて 6 割の幅）
 	UI.label(helpPanel, helpUi.title, UDim2.new(Localizer.enabled() and 0.6 or 0.85, -10, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
 	LangPicker.attach(helpPanel, UDim2.new(0.36, 0, 0.08, 0), UDim2.new(0.62, 0, 0.02, 0))
