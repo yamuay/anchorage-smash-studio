@@ -32,6 +32,7 @@ local relayout = nil
 local panel, moveButton, gaugeButton, ringButton = nil, nil, nil, nil
 local moreButton = nil -- BRUSH-COACH-001: 「こまかい設定」（コーチの動き・ゲージ・とどく円を出す・しまう）
 local moreOpen = false
+local PC_LEFT, PC_TOP = 112, 60 -- E2E-FIX-001: PC の板の左上（左の「やめる」「コーチと練習」の列 x 10〜102 の右・上の帯の下）
 local sparLabel, trialLabel = nil, nil -- BRUSH-COACH-001: 段の名前
 local sparButtons = {} -- BRUSH-COACH-001: [強さの id] = ボタン（押すと、その強さですぐ始まる）
 local trialButtons = {} -- BRUSH-COACH-001: [チャレンジの id] = ボタン（えらんでいる物は金色・もう一度おすとやめる）
@@ -363,9 +364,13 @@ function TrainUI.init()
 				note.Position = UDim2.fromOffset(8, y)
 				y += 42
 			end
-			panel.AnchorPoint = Vector2.new(1, 0.5)
-			panel.Position = UDim2.new(1, -10, 0.42, 0)
-			panel.Size = UDim2.fromOffset(panelW, y + 4)
+			-- E2E-FIX-001: 前は右のはしの高さ 0.42 を まん中にしていたので、右上の「通報」ボタンの下に重なり、下は右下のガードのボタンにふれた
+			-- （PC 1192×522 で 8px と 4px）。右がわは通報と戦うボタンの列なので、板は左の「やめる」「コーチと練習」の列の右に置く
+			-- （PC には左下のスティックがない。上のまん中のタイマーと知らせは x 400 より右）
+			local panelH = y + 4
+			panel.AnchorPoint = Vector2.new(0, 0)
+			panel.Position = UDim2.fromOffset(PC_LEFT, PC_TOP)
+			panel.Size = UDim2.fromOffset(panelW, panelH)
 			title.Visible = true
 		end
 	end

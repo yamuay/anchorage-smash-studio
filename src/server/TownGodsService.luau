@@ -527,6 +527,9 @@ local function endRaid(raid, outcome)
 	local kid = raid.kid
 	if raids[kid] == raid then
 		raids[kid] = nil
+		if kid.Parent then
+			kid:SetAttribute("GodRaid", nil) -- E2E-FIX-001: 総攻撃の印（画面の「コーチをよぶ」をかくすだけ・保存しない）
+		end
 	end
 	SmashCombatService.clearTownPair(kid)
 	-- まだ来ていない神さまは、その場でまた歩きだす
@@ -548,7 +551,7 @@ local function endRaid(raid, outcome)
 	end
 	if kid.Parent and StreetFightService.isActive(kid) then
 		StreetFightService.resetOuts(kid) -- 街のモンコンは着けたまま。のこりは はじめから
-		SmashCombatService.setStreetStats(kid, 0, ST.OUTS)
+		SmashCombatService.setStreetStats(kid, 0, ST.OUTS, ST.OUTS)
 	end
 	raidWait[kid] = os.clock() + G.REMATCH_WAIT
 	if outcome == "win" then
@@ -955,6 +958,7 @@ local function onStruck(attacker, fighter, _gesture)
 		return
 	end
 	raids[attacker] = raid
+	attacker:SetAttribute("GodRaid", true) -- E2E-FIX-001: 総攻撃のあいだは、画面の「コーチをよぶ」をかくす（サーバーはもともと、よばない）
 	-- ほかの、手のあいている神さまを全員呼ぶ（子に近い順）。休み・ほかの子と勝負中の神さまは来ない
 	local others = {}
 	for _, god in ipairs(gods) do
@@ -980,7 +984,7 @@ local function onStruck(attacker, fighter, _gesture)
 		end
 		table.insert(raid.queue, god)
 	end
-	SmashCombatService.setStreetStats(attacker, 0, G.KID_OUTS)
+	SmashCombatService.setStreetStats(attacker, 0, G.KID_OUTS, G.KID_OUTS)
 	notice(attacker, string.format(G.TEXT.start, G.KID_OUTS))
 	-- やめ方も知らせる（囲まれても、自分で終われる・Codex #281 P3）
 	task.delay(G.STOP_HINT_DELAY, function()
@@ -990,6 +994,8 @@ local function onStruck(attacker, fighter, _gesture)
 	end)
 	task.spawn(watchRaid, raid)
 end
+
+local spawnGod -- E2E-FIX-001: 体が消えた神さまを wander が作り直すので、先に名前だけ
 
 -- 歩く（勝負していないとき）。1 つの神さまにつき 1 本
 local function wander(god)
@@ -1065,9 +1071,28 @@ local function wander(god)
 			god.lastWalkPos = root.Position
 		end
 	end
+	-- E2E-FIX-001: ふっとんで地図の下へ落ちると、FallenPartsDestroyHeight で体の部品が消え、Humanoid だけが残る。
+	-- 前はここで歩くのをやめたままになり、その神さまは（サーバーが終わるまで）街からいなくなった（Studio の 1 人 Play で
+	-- クリシュナが総攻撃のあとに消えた）。総攻撃が終わるのを待ってから古い Model をかたづけ、生まれた地区に作り直す
+	if god.model and god.model.Parent and not god.replaced then
+		god.replaced = true
+		while god.raid and not god.raid.over do
+			task.wait(1)
+		end
+		local i = table.find(gods, god)
+		if i then
+			table.remove(gods, i)
+		end
+		byFighter[god.fighter] = nil
+		SmashCombatService.setWanderer(god.fighter, false)
+		SmashCombatService.forget(god.fighter)
+		god.model:Destroy() -- god.model は nil にしない（休みの task.delay が god.model.Parent を読む）
+		task.wait(G.REST)
+		spawnGod(god.def)
+	end
 end
 
-local function spawnGod(def)
+function spawnGod(def)
 	local rect = Town13Play.DISTRICT_RECTS[def.district]
 	local joints = JOINTS[def.id]
 	if not (rect and joints and SP.LEVEL[def.level]) then

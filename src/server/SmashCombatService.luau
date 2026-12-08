@@ -232,7 +232,9 @@ end
 
 local function sendStats(player)
 	local s = liveStats(player)
-	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = C.STOCKS })
+	-- E2E-FIX-001: 街の成績は、のこりの最大も持つ（神さまの総攻撃は 5・街のスパーと街のモンコンはそれぞれの数）。
+	-- 前は C.STOCKS（3）のままで、総攻撃の点が ●●●●● → ●●●● → ●●○ と途中で 3 つの枠に変わった
+	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = s.maxStocks or C.STOCKS })
 	if isRealPlayer(player) then
 		player:SetAttribute("SmashGauge", s.gauge) -- 確認用に読める（見た目だけ。保存しない）
 		player:SetAttribute("SmashStocks", s.stocks)
@@ -924,7 +926,8 @@ end
 
 -- TOWN-002: 街のモンコンのゲージとのこり（HUD の ●○）を書いて送る。gauge が nil ならそのまま。
 -- 街の成績だけを書く（ジムの stats には触らない）。街のモンコンを着けている間に呼ぶ
-function SmashCombatService.setStreetStats(player, gauge, stocks)
+-- maxStocks: のこりの点の枠の数（nil ならそのまま。はじめは C.STOCKS）
+function SmashCombatService.setStreetStats(player, gauge, stocks, maxStocks)
 	local s = streetStats[player]
 	if not s then
 		s = { gauge = 0, stocks = C.STOCKS }
@@ -932,6 +935,9 @@ function SmashCombatService.setStreetStats(player, gauge, stocks)
 	end
 	if gauge ~= nil then
 		s.gauge = gauge
+	end
+	if maxStocks ~= nil then
+		s.maxStocks = maxStocks
 	end
 	s.stocks = stocks
 	sendStats(player)

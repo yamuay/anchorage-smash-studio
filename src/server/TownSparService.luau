@@ -193,7 +193,7 @@ local function finish(player, reason, done)
 	SmashCombatService.clearTownPair(player)
 	if player.Parent and StreetFightService.isActive(player) then
 		StreetFightService.resetOuts(player) -- 本当の回数も 0 に（表示だけ 3 にもどして、あと 1 回で外れることがないように）
-		SmashCombatService.setStreetStats(player, 0, ST.OUTS) -- 街のモンコンは着けたまま。ゲージとのこりは、はじめから
+		SmashCombatService.setStreetStats(player, 0, ST.OUTS, ST.OUTS) -- 街のモンコンは着けたまま。ゲージとのこりは、はじめから
 	end
 	recallAt[player] = os.clock() + TS.RECALL_WAIT
 	if reason == "bye" then
@@ -344,7 +344,7 @@ local function startFight(player, s, token)
 	s.warned = false
 	s.brainStop = false
 	SmashCombatService.setTownPair(player, s.coach)
-	SmashCombatService.setStreetStats(player, 0, TS.OUTS)
+	SmashCombatService.setStreetStats(player, 0, TS.OUTS, TS.OUTS)
 	s.brain = SparCoach.start({
 		coach = s.coach,
 		level = s.level,

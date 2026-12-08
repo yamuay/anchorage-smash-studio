@@ -226,7 +226,7 @@ local function buildExitSign(root)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = T.TEXT.exit
+	label.Text = T.TEXT.exitSign or T.TEXT.exit
 	label.TextColor3 = rgb(40, 60, 90)
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
