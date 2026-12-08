@@ -17,6 +17,7 @@ local MonthlyMove = require(Shared.MonthlyMove) -- P2-MONTHLY-001
 local SoundFx = require(script.Parent.SoundFx)
 local Intl = require(script.Parent.Intl) -- INTL-001
 local SideMenu = require(script.Parent.SideMenu) -- P2-MOBILE-001
+local LangPicker = require(script.Parent.LangPicker) -- I18N-001
 
 local Hud = {}
 
@@ -295,7 +296,9 @@ local function build()
 	helpPanel.Visible = false
 	-- あとから作られる小さな帯より手前に出す（r369 の確認: しっぽ取りの砂時計が「遊び方」の字に重なっていた）
 	helpPanel.ZIndex = 10
-	UI.label(helpPanel, helpUi.title, UDim2.new(1, -20, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
+	-- I18N-001: 題の右に言語えらびのボタン（題は左に寄せて 6 割の幅）
+	UI.label(helpPanel, helpUi.title, UDim2.new(0.6, -10, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
+	LangPicker.attach(helpPanel, UDim2.new(0.36, 0, 0.08, 0), UDim2.new(0.62, 0, 0.02, 0))
 	local pitch = math.min(0.125, 0.63 / #helpUi.lines) -- 行が増えても、下の注意書き（0.745〜）に重ならない
 	for i, line in ipairs(helpUi.lines) do
 		UI.label(helpPanel, line, UDim2.new(1, -24, pitch, 0), UDim2.new(0, 12, 0.11 + (i - 1) * pitch, 0), { maxSize = 20, color = UI.colors.ink })

@@ -45,6 +45,9 @@ jobs:
       - name: Kids kanji check (in-game text uses kanji up to grade 5 only, NFR-3.1)
         run: python scripts/check-kids-kanji.py
 
+      - name: 7 つの言語の訳（I18N-001。表が新しい・画面の文に英語の訳がある・%s %d のずれがない）
+        run: python scripts/i18n.py --check
+
       - name: Town traffic routes (TOWN-011; layout JSON up to date, on roads, clear of buildings, planes apart)
         run: python scripts/gen-town-traffic.py --check
 
