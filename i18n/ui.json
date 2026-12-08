@@ -1081,13 +1081,13 @@
  },
  {
   "ja": "2. リングに上がって、パンチ・キック・ハイキックで戦う。続けておすとコンビネーション！",
-  "en": "2. Get in the ring and fight with punches, kicks and high kicks. Press again and again for a combo!",
+  "en": "2. In the ring, punch, kick and high kick. Keep pressing for combos!",
   "ko": "2. 링에 올라가 펀치·킥·하이킥으로 싸워요. 계속 누르면 콤비네이션!",
   "zh-cn": "2. 上擂台，用出拳、踢腿、高踢战斗。连续按就是连招！",
   "zh-tw": "2. 上擂台，用出拳、踢腿、高踢戰鬥。連續按就是連招！",
   "th": "2. ขึ้นเวที แล้วสู้ด้วยหมัด เตะ และเตะสูง กดต่อเนื่องเป็นคอมโบ!",
-  "id": "2. Naik ke ring dan bertarung dengan pukulan, tendangan, dan tendangan atas. Tekan terus untuk kombo!",
-  "vi": "2. Lên võ đài, chiến đấu bằng đấm, đá và đá cao. Bấm liên tục để ra combo!"
+  "id": "2. Di ring, pukul, tendang, tendang atas. Tekan terus untuk kombo!",
+  "vi": "2. Trên võ đài: đấm, đá, đá cao. Bấm liên tục để ra combo!"
  },
  {
   "ja": "3. 相手をリングの外へふっ飛ばそう！ ストックは 3 つ",
@@ -1111,13 +1111,13 @@
  },
  {
   "ja": "5. 試合・来た日・神さまとのけいこでアンカレPがたまる。ロッカーで色と交かんしよう",
-  "en": "5. Matches, visit days and training with the gods earn ANCHORAGE P. Trade them for colors in the locker",
+  "en": "5. Matches, visits and god training earn ANCHORAGE P. Trade for colors!",
   "ko": "5. 시합·방문한 날·신과의 수련으로 ANCHORAGE P가 쌓여요. 라커에서 색과 교환해요",
   "zh-cn": "5. 比赛、来访日、和神明的修炼都能攒 ANCHORAGE P。在更衣柜里换颜色吧",
   "zh-tw": "5. 比賽、來訪日、和神明的修練都能攢 ANCHORAGE P。在置物櫃裡換顏色吧",
   "th": "5. แข่ง มาเล่น และฝึกกับเทพ จะได้ ANCHORAGE P ไปแลกสีที่ล็อกเกอร์ได้",
-  "id": "5. Tanding, datang berkunjung, dan latihan dengan para dewa memberi ANCHORAGE P. Tukar dengan warna di loker",
-  "vi": "5. Đấu trận, ghé chơi và tập với các vị thần để nhận ANCHORAGE P. Đổi lấy màu ở tủ đồ"
+  "id": "5. Tanding, datang, latihan dewa = ANCHORAGE P. Tukar jadi warna!",
+  "vi": "5. Đấu, ghé chơi, tập với thần được ANCHORAGE P. Đổi lấy màu!"
  },
  {
   "ja": "6. みんなが「もう一度」をおすと、すぐ次の試合！",
@@ -1131,23 +1131,23 @@
  },
  {
   "ja": "7. ガードのボタン（G）をおしている間は、前からの技を防げる。ハイキックはガードをはじく",
-  "en": "7. While you hold the Guard button (G), you block moves from the front. High kicks break the guard",
+  "en": "7. Hold Guard (G) to block front attacks. High kicks break guard",
   "ko": "7. 가드 버튼(G)을 누르고 있는 동안 앞에서 오는 기술을 막아요. 하이킥은 가드를 깨요",
   "zh-cn": "7. 按住防守按钮（G）时，能挡住前方的招式。高踢能破防",
   "zh-tw": "7. 按住防守按鈕（G）時，能擋住前方的招式。高踢能破防",
   "th": "7. ขณะกดปุ่มการ์ด (G) ค้างไว้ จะกันท่าจากด้านหน้าได้ เตะสูงทำลายการ์ดได้",
-  "id": "7. Selama menahan tombol Guard (G), kamu menangkis jurus dari depan. Tendangan atas bisa menembus guard",
-  "vi": "7. Khi giữ nút Đỡ (G), bạn chặn được chiêu từ phía trước. Đá cao phá được thế đỡ"
+  "id": "7. Tahan Guard (G) untuk menangkis dari depan. Tendangan atas menembusnya",
+  "vi": "7. Giữ Đỡ (G) để chặn đòn phía trước. Đá cao phá thế đỡ"
  },
  {
   "ja": "8. 「かんたん：ON」なら、連続ボタンを続けておすだけでワンツー・ミドル・ハイ",
-  "en": "8. With \"Easy: ON\", just keep pressing the combo button for one-two, middle, high",
+  "en": "8. \"Easy: ON\": keep pressing combo for one-two, middle, high",
   "ko": "8. \"간단: ON\"이면 연속 버튼만 계속 눌러도 원투·미들·하이",
   "zh-cn": "8. \"简单：ON\"时，只要连续按连击按钮，就能打出一二拳、中踢、高踢",
   "zh-tw": "8. 「簡單：ON」時，只要連續按連擊按鈕，就能打出一二拳、中踢、高踢",
   "th": "8. ถ้า \"ง่าย: ON\" แค่กดปุ่มต่อเนื่องไปเรื่อยๆ ก็ออก หนึ่ง-สอง เตะกลาง เตะสูง",
-  "id": "8. Dengan \"Mudah: ON\", cukup tekan terus tombol beruntun untuk satu-dua, tengah, atas",
-  "vi": "8. Khi \"Dễ: ON\", chỉ cần bấm liên tục nút combo là ra một-hai, đá giữa, đá cao"
+  "id": "8. \"Mudah: ON\": tekan terus untuk satu-dua, tengah, atas",
+  "vi": "8. \"Dễ: ON\": bấm liên tục ra một-hai, đá giữa, đá cao"
  },
  {
   "ja": "9. 技はゲームの中だけ。人に向けて使わない",
@@ -3695,9 +3695,9 @@
   "ko": "하이",
   "zh-cn": "高踢",
   "zh-tw": "高踢",
-  "th": "สูง",
+  "th": "เตะสูง",
   "id": "Atas",
-  "vi": "Cao"
+  "vi": "Đá cao"
  },
  {
   "ja": "リングの外へふっ飛んだ！ モンコンを着けて、もう一度",
@@ -5138,5 +5138,55 @@
   "th": "อุปกรณ์ใหม่: %s",
   "id": "Perlengkapan baru: %s",
   "vi": "Đồ mới: %s"
+ },
+ {
+  "ja": "交かん",
+  "en": "Trade",
+  "ko": "교환",
+  "zh-cn": "兑换",
+  "zh-tw": "兌換",
+  "th": "แลก",
+  "id": "Tukar",
+  "vi": "Đổi"
+ },
+ {
+  "ja": "ロー",
+  "en": "Low",
+  "ko": "로우",
+  "zh-cn": "低踢",
+  "zh-tw": "低踢",
+  "th": "เตะต่ำ",
+  "id": "Bawah",
+  "vi": "Đá thấp"
+ },
+ {
+  "ja": "ミドル",
+  "en": "Middle",
+  "ko": "미들",
+  "zh-cn": "中踢",
+  "zh-tw": "中踢",
+  "th": "เตะกลาง",
+  "id": "Tengah",
+  "vi": "Đá giữa"
+ },
+ {
+  "ja": "？",
+  "en": "?",
+  "ko": "?",
+  "zh-cn": "？",
+  "zh-tw": "？",
+  "th": "?",
+  "id": "?",
+  "vi": "?"
+ },
+ {
+  "ja": "行き方：%s",
+  "en": "Getting there: %s",
+  "ko": "가는 방법: %s",
+  "zh-cn": "交通：%s",
+  "zh-tw": "交通：%s",
+  "th": "วิธีเดินทาง: %s",
+  "id": "Cara ke sana: %s",
+  "vi": "Cách đi: %s"
  }
 ]
