@@ -25,7 +25,9 @@ local function collect(cam)
 		if head and head:IsA("BasePart") then
 			for _, gui in ipairs(head:GetChildren()) do
 				if gui:IsA("BillboardGui") and TAG_NAMES[gui.Name] then
-					local world = head.Position + gui.StudsOffset
+					-- StudsOffset はカメラの向きを基準にしたずれ（世界の軸ではない）。カメラを上下に傾けても実際の札の位置で比べるよう、
+					-- カメラの向きで回してから足す（Codex #297 P2）
+					local world = head.Position + cam.CFrame:VectorToWorldSpace(gui.StudsOffset)
 					local show = gui.Enabled and (gui.MaxDistance <= 0 or (world - camPos).Magnitude <= gui.MaxDistance)
 					local sp, onScreen = nil, false
 					if show then
