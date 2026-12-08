@@ -655,6 +655,7 @@ local function buildPhotoItems(ctx, folder)
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
 		label.Text = l.text
+		label:SetAttribute("NoTranslate", true) -- I18N-001: 札は日本語・韓国語・英語が書いてある本物の札。訳すと同じ言語が 2 行になる
 		label.TextColor3 = Color3.fromRGB(250, 250, 246)
 		label.Font = Enum.Font.GothamBold
 		label.TextScaled = true
