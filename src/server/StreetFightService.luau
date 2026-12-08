@@ -122,7 +122,7 @@ function StreetFightService.set(player, value, text)
 	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。街の成績はジムの成績と別（外すと消して、HUD はジムの成績に戻る）
 	SmashCombatService.resetCharge(player) -- P2-JOB-001: 着けても外しても、必殺ゲージは 0 から（ジムでためた分を街へ持ちこまない）
 	if value then
-		SmashCombatService.setStreetStats(player, 0, ST.OUTS)
+		SmashCombatService.setStreetStats(player, 0, ST.OUTS, ST.OUTS)
 	else
 		SmashCombatService.clearStreetStats(player)
 		for _, fn in ipairs(offHooks) do

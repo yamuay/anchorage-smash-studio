@@ -43,6 +43,7 @@ local LastThirty = require(Client.LastThirty) -- P2-LAST30-001
 local RefereeSign = require(Client.RefereeSign) -- P2-REFEREE-001
 local AnchorPHud = require(Client.AnchorPHud) -- ANCHOR-P-001
 local PlayBeacon = require(Client.PlayBeacon) -- BRUSH-MARKER-001
+local GodTags = require(Client.GodTags) -- E2E-FIX-001
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -104,6 +105,7 @@ AirJump.init() -- P2-JUMP-001。3 段ジャンプ（地面＋空中 2 回・リ�
 RefereeSign.init() -- P2-REFEREE-001。レフェリーの合図（ジムの 2 人以上の試合の始まりと終わり）
 LastThirty.init() -- P2-LAST30-001。ラスト30秒の盛り上げ（字・ふちの帯・時計・BGM・ライト・太鼓。ジムの 2 人以上の試合だけ）
 PlayBeacon.init() -- BRUSH-MARKER-001。街の遊びの台の上の、遠くから見える目印（本人の画面だけ）
+GodTags.init() -- E2E-FIX-001。街の神さまの名札・吹き出しが画面の上で重なったら、ずらす（本人の画面だけ）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

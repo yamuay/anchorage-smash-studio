@@ -50,7 +50,9 @@ local function refresh()
 	end
 	local on = streetOn()
 	local busy = state.running or state.coming
-	callButton.Visible = on and not busy and done == nil
+	-- E2E-FIX-001: 神さまの総攻撃のあいだは出さない（サーバーは総攻撃の最中によばないので、押しても何も起きなかった）
+	local raid = player:GetAttribute("GodRaid") == true
+	callButton.Visible = on and not busy and not raid and done == nil
 	picker.Visible = callButton.Visible and pickerOpen
 	for id, b in pairs(levelButtons) do
 		b.Text = levelText(id)
@@ -198,6 +200,12 @@ function TownSparUI.init()
 	end)
 	player:GetAttributeChangedSignal("StreetReady"):Connect(function()
 		if not streetOn() then
+			pickerOpen = false
+		end
+		refresh()
+	end)
+	player:GetAttributeChangedSignal("GodRaid"):Connect(function()
+		if player:GetAttribute("GodRaid") == true then
 			pickerOpen = false
 		end
 		refresh()
