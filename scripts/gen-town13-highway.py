@@ -57,6 +57,12 @@ HEADROOM = 6.6  # 高架の上を歩く人の頭の上に、これだけ空け�
 HUMP_TOP = 18.5  # またぐ所の道の面（箱げたの下 17.1 > 下の高架の線路の上 10.4 + 歩く人の頭 6.6。架線の柱の上 13.6 より高い）
 HUMP_FLAT = 7.0  # 交わる所から前後に、高さそのままの長さ
 HUMP_RISE = 46.0  # のぼり・くだりの長さ（9.5 上がる・約 11.7 度）
+# E2E-FIX-002: ジムの「街へお出かけ」の扉（街の座標 x 28.0・z 3.1 = Roblox の (39.4, 781.8)）の前を通る所も高くする。
+# 低いまま（道の面 9・箱げたの下 7.6）だと、扉から出た目の高さに橋げたが横切り、柱が扉の正面に立って街が見えなかった（Roblox Player で確認・2026-12-08）
+GYM_DOORS = [(27.98, 3.05)]
+DOOR_PILLAR_HALF = 7.0  # 扉の正面の x ± これだけには柱を立てない（扉から見て正面に柱が来ないように）
+# 広場の木（Plaza.TreeCrown・街の座標の x, z と、柱をはなす半径）。柱をずらしたら当たった木（Studio の重なりの確かめで見つけた）
+PLAZA_TREES = [(8.0, 27.0, 2.6)]
 PARAPET_H = 0.55  # 手すりの高さ
 LANE = 1.55  # まん中から車線のまん中まで（左側通行）
 CORNER_R = 10.0  # 角の丸み
@@ -125,6 +131,23 @@ def humps(ring):
                     out.append(round((acc + u * seg) % L, 3))
         acc += seg
     return sorted(out)
+
+
+def door_humps(ring):
+    """ジムの扉からいちばん近い 1 周の上の距離 s（そこを高くする）"""
+    L = closed_len(ring)
+    out = []
+    for dx, dz in GYM_DOORS:
+        best, bs = 1e9, 0.0
+        s = 0.0
+        while s < L:
+            (x, z), _ = at_dist(ring, s, closed=True)
+            d = math.hypot(x - dx, z - dz)
+            if d < best:
+                best, bs = d, s
+            s += 0.25
+        out.append(round(bs, 3))
+    return out
 
 
 def height_at(s, hs, L):
@@ -353,6 +376,12 @@ def pillar_problems(x, z):
             out.append("池 %s の中に立っている" % name)
     if tr.in_homan(x, z, 1.0):
         out.append("宝満山とぶつかる")
+    for dx, dz in GYM_DOORS:
+        if abs(x - dx) < DOOR_PILLAR_HALF and dz < z < dz + 60.0:
+            out.append("ジムの扉の正面に立っている")
+    for tx, tz, tr_ in PLAZA_TREES:
+        if math.hypot(x - tx, z - tz) < tr_ + rad:
+            out.append("広場の木とぶつかる")
     if not in_rect(x, z, (tr.LAND[0], tr.LAND[1], -11.0, tr.LAND[3]), -rad):
         out.append("見えない壁の外にある")
     for o in OBS + PILLAR_NG + RAIL_PILLARS:
@@ -481,7 +510,7 @@ def edges(ring, H, ramps, spurs):
 
 def build():
     ring0 = ring_center()
-    hs = humps(ring0)
+    hs = sorted(humps(ring0) + door_humps(ring0))
     ring, ring_s = with_breaks(ring0, hs)
     L = closed_len(ring)
     H = [round(height_at(s, hs, L), 3) for s in ring_s]
