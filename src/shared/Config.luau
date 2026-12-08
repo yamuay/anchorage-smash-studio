@@ -1222,6 +1222,7 @@ Config.SMASH = {
 		HIT_IMMUNE = 0.2, -- 同じ人が続けて当たらない秒数
 		CREDIT_WINDOW = 2, -- 当てられてから、この秒数のうちにマットの外へ出たらリングアウト（手柄は当てた人）。自分でおりただけの人は減らさない
 		OUT_MARGIN = 1.5, -- マットのふちから、この studs より外へ出たらリングの外
+		FEET_BELOW = 0.6, -- RING-GAP-001: マットの外で、足がマットの上面よりこの studs 以上低ければ、ふちから OUT_MARGIN の中でもリングの外（リングとかべのすき間）
 		CHECK_INTERVAL = 0.1, -- リングアウトを見張る間隔（秒）
 		RESPAWN_OFFSET_X = 3, -- マットが無い place でのリスポーン先（出現場所）の東寄せ
 		RESPAWN_INVULN = 2, -- S3 凍結: リスポーン後の無敵（秒）

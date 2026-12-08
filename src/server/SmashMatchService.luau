@@ -334,7 +334,8 @@ local function spawnCoach(token)
 				return spar == mySpar and coach == myFighter and phase == "running" and token == runToken
 			end,
 			canFight = function(p)
-				return typeof(p) == "Instance" and p.Parent ~= nil and p:GetAttribute("FightReady") == true
+				-- RING-GAP-001: リングからおりた子（リングのわき・かべとのすき間）は打たない
+				return typeof(p) == "Instance" and p.Parent ~= nil and p:GetAttribute("FightReady") == true and SmashCombatService.onRing(p)
 			end,
 		})
 		task.delay(SP.READY, function()
