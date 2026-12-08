@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## I18N-001b 7 言語の直し（Codex P2 2 件）— Claude 2026-12-08
+
+> ブランチ `claude/i18n-fix-001`（main 9811931 の上）。#303 の Codex P2 から。
+- **★付きの技の名前**: 当てたことのある技のボタンが「★ジャブ」「今月・★ジャブ」になると、辞書にないので日本語にもどっていた → `LangCore` に「前後の印をはずして訳す」段（byAffix）を足し、★ や ✓ を残して技の名前だけ訳す。
+- **ENABLED=false**: `Config.I18N.ENABLED = false` でも言語ボタンが出て切りかえられた → false のときはボタンを作らず（遊び方の題はもとの幅）、`Localizer.set` も何もしない。
+- **確かめたこと（クラウド）**: `scripts/test-lang.luau` 34 件・`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict` OK。Studio は PC で。
+- **人間が Play で見る 2 項目**: (1) 英語で技を当てたあと、技のボタンが「★Jab」のまま英語 (2) `Config.I18N.ENABLED = false` にすると遊び方の板に言語ボタンが出ない
+
 ## I18N-001 7 つの言語で遊べるようにする — Claude 2026-12-08
 
 > ブランチ `claude/i18n-7lang`（main d915b61 の上）。Ryota 2026-12-08「以下言語に対応できるようにしてください。英語 / 韓国語 / 簡体字 / 繁體字 / タイ語 / インドネシア語 / ベトナム語」。

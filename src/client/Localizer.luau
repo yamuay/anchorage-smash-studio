@@ -75,6 +75,11 @@ function Localizer.code(): string
 	return code
 end
 
+-- 翻訳を使うか（Config.I18N.ENABLED = false なら、言語ボタンも出さず、ずっと日本語）
+function Localizer.enabled(): boolean
+	return C.ENABLED == true
+end
+
 -- 日本語以外で遊んでいるか（INTL-001 の英語のそえ字を出さないため）
 function Localizer.active(): boolean
 	return code ~= "ja"
@@ -173,7 +178,7 @@ end
 
 -- 言語を変える（言語えらびのボタンから）。覚えた日本語から訳し直す
 function Localizer.set(newCode: string)
-	if not LangCore.isKnown(newCode) or newCode == code then
+	if C.ENABLED ~= true or not LangCore.isKnown(newCode) or newCode == code then
 		return
 	end
 	code = newCode
@@ -205,7 +210,7 @@ function Localizer.misses()
 	return core.misses()
 end
 
-if code ~= "ja" then
+if C.ENABLED == true and code ~= "ja" then
 	start()
 end
 

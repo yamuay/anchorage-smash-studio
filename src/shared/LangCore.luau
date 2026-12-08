@@ -232,6 +232,29 @@ function LangCore.new(dicts: { [string]: { [string]: string } })
 		return any and table.concat(words, " ") or nil
 	end
 
+	-- 3.5（前後の印をはずして訳す）「★ジャブ」「ジャブ ✓」のように、日本語の前後に日本語でない印が付いた文は、
+	-- 印をそのまま残して、まん中の日本語だけを訳す
+	local function byAffix(code: string, text: string, depth: number): string?
+		local first, last
+		local ok = pcall(function()
+			for pos, c in utf8.codes(text) do
+				if (c >= 0x3000 and c <= 0x30FF) or (c >= 0x4E00 and c <= 0x9FFF) or (c >= 0xFF00 and c <= 0xFFEF) then
+					first = first or pos
+					last = pos + #utf8.char(c) - 1
+				end
+			end
+		end)
+		if not ok or not first or (first == 1 and last == #text) then
+			return nil
+		end
+		local body = string.sub(text, first, last)
+		local v = direct(code, body, depth) or byWords(code, body, depth)
+		if not v then
+			return nil
+		end
+		return string.sub(text, 1, first - 1) .. v .. string.sub(text, last + 1)
+	end
+
 	-- 4（区切りの字で分けて訳す）
 	local function bySegments(code: string, text: string, depth: number): string?
 		local map = DELIM_MAP[code]
@@ -262,7 +285,7 @@ function LangCore.new(dicts: { [string]: { [string]: string } })
 				table.insert(out, map and map[p[1]] or p[1])
 			else
 				local lead, body, trail = string.match(p[1], "^(%s*)(.-)(%s*)$")
-				local v = hasJapanese(body) and (direct(code, body, depth) or byWords(code, body, depth)) or nil
+				local v = hasJapanese(body) and (direct(code, body, depth) or byAffix(code, body, depth) or byWords(code, body, depth)) or nil
 				if v then
 					any = true
 					table.insert(out, lead .. v .. trail)
@@ -306,6 +329,9 @@ function LangCore.new(dicts: { [string]: { [string]: string } })
 				lines[i] = t
 			end
 			result = changed and table.concat(lines, "\n") or nil
+		end
+		if not result then
+			result = byAffix(code, text, d)
 		end
 		if not result then
 			result = bySegments(code, text, d)

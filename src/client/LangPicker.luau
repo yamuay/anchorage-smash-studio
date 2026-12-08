@@ -18,6 +18,9 @@ end
 
 -- parent（「遊び方」の板）の右上に、言語えらびのボタンを付ける
 function LangPicker.attach(parent: GuiObject, size: UDim2, position: UDim2)
+	if not Localizer.enabled() then
+		return -- Config.I18N.ENABLED = false のときは、ボタンを作らない
+	end
 	local panel
 	local buttons = {}
 	local function refresh()
