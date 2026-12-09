@@ -911,14 +911,14 @@ def genko():
     return {"parts": {"": a}, "col": col, "size": (W, D), "note": "石の塁の上 %.2f に乗れる" % (h + 0.45)}
 
 
-def shop_row(m, x0, x1, y_front, depth, face, n, seed, hmin=1.8, hmax=3.4):
-    """通りにならぶ店（face = −1 なら正面が −Y）。高さと色がばらばら・1 階は店・上は窓"""
+def shop_row(m, x0, x1, y_front, depth, face, n, seed, hmin=1.8, hmax=3.4, pattern=None):
+    """通りにならぶ店（face = −1 なら正面が −Y）。pattern（1 = 高い店・0 = 低い店）があれば高さは 2 つだけ（当たりを屋根にそろえるため）。色はばらばら・1 階は店・上は窓"""
     w = (x1 - x0) / n
     tops = []
     for k in range(n):
         a = x0 + w * k + 0.05
         b = x0 + w * (k + 1) - 0.05
-        h = hmin + (hmax - hmin) * rnd(seed + k)
+        h = (hmax if pattern[k] else hmin) if pattern else hmin + (hmax - hmin) * rnd(seed + k)
         wall = ("panel", "bay", "stone")[int(rnd(seed + k, 2) * 3)]
         if face < 0:
             y0, y1 = y_front, y_front + depth
@@ -941,8 +941,9 @@ def nishijin():
     W, D = 46.0, 18.0
     a.box(-W / 2, W / 2, -D / 2, D / 2, -0.3, 0.02, "stone", "stone")
     a.box(-W / 2, W / 2, -2.2, 2.2, 0.02, 0.05, "roof", "roof")  # 通り（明るい舗装）
-    north = shop_row(a, -W / 2 + 0.5, W / 2 - 0.5, 3.0, 5.5, -1, 10, 3)
-    south = shop_row(a, -W / 2 + 0.5, W / 2 - 0.5, -3.0, 5.5, 1, 10, 31)
+    # 店の高さは 2 つ（低い 2.0・高い 3.2）。当たり = 列の低い箱 1 つ＋高い店のつながりごとに 1 つ（北 3・南 4）で、どの店も屋根と当たりの上が同じ
+    north = shop_row(a, -W / 2 + 0.5, W / 2 - 0.5, 3.0, 5.5, -1, 10, 3, 2.0, 3.2, (0, 1, 1, 0, 0, 1, 0, 1, 1, 0))
+    south = shop_row(a, -W / 2 + 0.5, W / 2 - 0.5, -3.0, 5.5, 1, 10, 31, 2.0, 3.2, (1, 0, 0, 1, 1, 0, 1, 0, 0, 1))
     # 門（通りの両はし。柱 2 本と横のはり）
     for gx in (-W / 2 + 1.0, W / 2 - 1.0):
         for gy in (-2.4, 2.4):
@@ -969,10 +970,19 @@ def nishijin():
         y1 = max(t[3] for t in side)
         hm = min(t[4] for t in side)
         col.append(cbox(-W / 2 + 0.5, W / 2 - 0.5, y0, y1, 0.0, hm))
-    for side in (north, south):  # 高い店だけ上を足す
-        for (x0, x1, y0, y1, h) in sorted(side, key=lambda t: -t[4])[:3]:
-            col.append(cbox(x0, x1, y0, y1, 0.0, h))
-    return {"parts": {"": a}, "col": col, "size": (W, D), "note": "店の屋根に乗れる（低い店は低い当たり）"}
+        run = None
+        for (x0, x1, yy0, yy1, h) in side + [(None, None, None, None, hm)]:  # 高い店のつながりごとに 1 つの箱
+            if h > hm + 1e-6:
+                run = (run[0], x1, h) if run else (x0, x1, h)
+            elif run:
+                col.append(cbox(run[0], run[1], y0, y1, 0.0, run[2]))
+                run = None
+    for side in (north, south):  # どの店も、屋根の高さに当たりの上がある
+        for (x0, x1, yy0, yy1, h) in side:
+            cx = (x0 + x1) / 2
+            top = max(c["y"][1] for c in col if c["x"][0] <= cx <= c["x"][1] and c["z"][0] <= (yy0 + yy1) / 2 <= c["z"][1])
+            assert abs(top - h) < 1e-3, ("西新の当たりと屋根がずれる", cx, top, h)
+    return {"parts": {"": a}, "col": col, "size": (W, D), "note": "どの店の屋根にも乗れる（高さ 2.0 と 3.2 の 2 つ）"}
 
 
 @place
@@ -1406,7 +1416,8 @@ def ikinomatsubara():
     """生の松原: 海ぞいに長くつづく松林（黒松）と白い砂浜・林の中の元寇防塁のあと"""
     a = Mesh("lm_ikinomatsubara", "dazaifu")
     W, D = 62.0, 20.0
-    xs, ys, H = grid_from(W, D, 32, 11, lambda x, y: max(-1.5, 0.9 - max(0.0, (y + 3.0)) * 0.0 + (-(y + 4.0) * 0.32 if y < -4.0 else 0.0)) + 0.15 * math.sin(x * 0.4))
+    # 林は高さ 0.9 のたいら（当たりの箱と同じ）・y −2.5 から海（−Y）へ、当たりの坂と同じ割合で −1.2 まで下がる
+    xs, ys, H = grid_from(W, D, 32, 11, lambda x, y: 0.9 if y >= -2.5 else 0.9 + (y + 2.5) * (2.1 / (D / 2 - 2.5)))
     a.heightfield(xs, ys, H, -2.0, lambda i, j, z, s: "soil" if z < -0.2 else ("white" if ys[j] < -2.5 else "foliage"))
     # 松（くねった黒松を 2 列と少しずらして）
     k = 0

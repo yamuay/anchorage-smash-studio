@@ -369,8 +369,8 @@
      "file": "lm_ikinomatsubara.fbx",
      "set": "dazaifu",
      "tris": 3898,
-     "bytes": 227116,
-     "sha256": "81f8fbfb93854d2235b7cab35df4e7a03025256bd1d7e0ad4bea97bf51a4ba7c",
+     "bytes": 215916,
+     "sha256": "ca35786748f08ac113fca317270f0a59e5470a85eb8ca4c88422c6f77f5cd6af",
      "uv_in_0_1": true,
      "min_studs": [
       -31.0,
@@ -380,12 +380,12 @@
      "max_studs": [
       31.0,
       10.0,
-      5.059
+      5.009
      ],
      "bounds_studs": [
       62.0,
       20.0,
-      7.059
+      7.009
      ],
      "open_edges": 0,
      "mixed_edges": 0,
@@ -824,8 +824,8 @@
      "file": "lm_nishijin.fbx",
      "set": "station",
      "tris": 1716,
-     "bytes": 51676,
-     "sha256": "ed62a51744ef5dcbb7ff11db22b32f347514603e1839b8f22d0f17a70c05fe27",
+     "bytes": 51420,
+     "sha256": "decc8d65a8db7625962a1be520644aec378ac9a92d1d1ff2c83636d4f2e49222",
      "uv_in_0_1": true,
      "min_studs": [
       -23.0,
@@ -848,8 +848,8 @@
      "inside_out_shells": 0
     }
    },
-   "colliders": 8,
-   "note": "店の屋根に乗れる（低い店は低い当たり）"
+   "colliders": 9,
+   "note": "どの店の屋根にも乗れる（高さ 2.0 と 3.2 の 2 つ）"
   },
   "lm_nokonoshima": {
    "triangles": 3246,
