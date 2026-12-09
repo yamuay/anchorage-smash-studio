@@ -11,7 +11,8 @@ docs/proposals/town_lm100/PLAN.md 8 章の約束どおり:
   特ちょう的な建物の形のコピーもしない（例: 公園の体験学習しせつは、ふつうのガラスの温室にした）。
 - 閉じた形（開いた辺 0・向きのちがう辺 0・裏返し 0）。FBX に PC の場所や画像の場所を入れない。
 - 当たり: Town13Colliders.json と同じ形（box・cyl・ramp。x = 横・y = 高さ・z = おく = Blender の Y）で 1 か所 10 個まで。
-  山・丘は「当たりの坂の板の上の面」から地面の高さを作るので、見た目と当たりがずれない（ずれの最大を json に書く）。
+  丘の山はだだけは三角形 tri（宝満山 TOWN-030 と同じ考え・10 個に数えない）で、見た目の地面と同じ三角形から作るので、ずれない。
+  歩く面の見た目と当たりのずれは、書き出したメッシュに光線を当てて測り、json に書く（0.35 をこえると止める）。
   建物の屋根は坂の板 2 枚で、屋根に乗れる（1/13 でビルを飛び回る決まり）。
 
 使い方（pip の bpy 5.x か blender --background）:
@@ -85,6 +86,10 @@ class Cols:
         """a・b = 坂の板の上の面の中心線のはし（x, y, z）。上の面が a と b を通る"""
         self.s.append(("ramp", (a, b, w, t)))
 
+    def tri(self, a, b, c, t=2.0):
+        """丘の山はだの三角形（上の面 = a・b・c、下へ t のあつさの板）。組みこみでは、くさび 2 つ（Town13Dazaifu.luau の tri3 と同じ）"""
+        self.s.append(("tri", (a, b, c, t)))
+
     def top(self, x, y, only=None):
         """(x, y) の当たりのいちばん上の高さ（無ければ None）"""
         best = None
@@ -100,6 +105,15 @@ class Cols:
                 cx, cy, d, z0, z1 = p
                 if math.hypot(x - cx, y - cy) <= d / 2:
                     h = z1
+            elif k == "tri":
+                a, b, c, t = p
+                d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+                if abs(d) > 1e-9:
+                    l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d
+                    l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d
+                    l3 = 1 - l1 - l2
+                    if min(l1, l2, l3) >= -1e-6:
+                        h = l1 * a[2] + l2 * b[2] + l3 * c[2]
             else:
                 a, b, w, t = p
                 dx, dy = b[0] - a[0], b[1] - a[1]
@@ -122,6 +136,9 @@ class Cols:
             elif k == "cyl":
                 cx, cy, d, z0, z1 = p
                 res.append({"k": "cyl", "at": [r(cx), r(cy)], "y": [r(z0), r(z1)], "d": r(d)})
+            elif k == "tri":
+                a, b, c, t = p
+                res.append({"k": "tri", "a": [r(a[0]), r(a[2]), r(a[1])], "b": [r(b[0]), r(b[2]), r(b[1])], "c": [r(c[0]), r(c[2]), r(c[1])], "t": r(t)})
             else:
                 a, b, w, t = p
                 res.append({"k": "ramp", "a": [r(a[0]), r(a[2]), r(a[1])], "b": [r(b[0]), r(b[2]), r(b[1])], "w": r(w), "t": r(t)})
@@ -185,29 +202,61 @@ def grid(a, b, step):
     return [a + (b - a) * k / n for k in range(n + 1)]
 
 
-def hill(L, m, cx, cy, R0, R1, H, n=8, phase=0.0, step=2.0, topfn=None, noise=0.12, side="soil"):
-    """当たりの坂の板 n 枚＋てっぺんの円柱で丘を作り、見た目の地面をその上の面から作る（見た目と当たりがずれない）。
-    R0 = すその内接円の半径・R1 = てっぺんの内接円の半径・H = 高さ。戻り値 = 当たりの番号の組と、地面の高さの関数"""
+def hill(L, m, cx, cy, R0, R1, H, dirs=12, rings=5, phase=0.0, topfn=None, noise=0.12, wob=0.06, side="soil", slab=2.0):
+    """丸い丘。上から見て dirs 方向 × rings 輪の点の網（すそ R0 → てっぺん R1・高さ H・すそとてっぺんがなだらかな形）を作り、
+    **見た目の地面と当たりを同じ三角形から作る**（当たり = 三角形 tri の板 = 宝満山 TOWN-030 と同じ考え。見た目と当たりがずれない）。
+    三角形の対角線も同じにする（見た目のメッシュは三角形の面で書くので、書き出しや Roblox で分け方が変わらない）。
+    戻り値 = 当たりの番号の組と、地面の高さの関数"""
     first = len(L.col.s)
-    tn = math.tan(math.pi / n)
-    w = tn * (R0 + R1) * 1.04  # まん中の高さの辺のはば（となりと少し重ねる）
-    for k in range(n):
-        a = phase + 2 * math.pi * k / n
-        u = (math.cos(a), math.sin(a))
-        L.col.ramp((cx + u[0] * R0, cy + u[1] * R0, 0.0), (cx + u[0] * R1, cy + u[1] * R1, H), w, 1.2)
-    L.col.cyl(cx, cy, 2 * R1 / math.cos(math.pi / n), 0.0, H)
+
+    def prof(s_):  # s_ = 0（すそ）〜 1（てっぺん）の高さ
+        return H * (1 - math.cos(math.pi * s_)) / 2
+
+    pts = []  # pts[j][i]: j = 0 がてっぺんの輪
+    for j in range(rings + 1):
+        s_ = 1 - j / rings
+        r = R1 + (R0 - R1) * (j / rings)
+        ring_ = []
+        for i in range(dirs):
+            a = phase + 2 * math.pi * i / dirs
+            rr = r * (1 + wob * nz(math.cos(a) * 2.1, math.sin(a) * 2.1, cx + j * 0.37))
+            z = prof(s_) + (noise * nz(math.cos(a) * 3 + j, math.sin(a) * 3 - j, cy) if 0 < j < rings else 0.0)
+            ring_.append((cx + rr * math.cos(a), cy + rr * math.sin(a), max(z, 0.04)))
+        pts.append(ring_)
+    top_c = (cx, cy, H)
+    tris = []
+    for i in range(dirs):
+        i1 = (i + 1) % dirs
+        tris.append((top_c, pts[0][i], pts[0][i1]))
+        for j in range(rings):
+            a, b, c, d = pts[j][i], pts[j][i1], pts[j + 1][i1], pts[j + 1][i]
+            tris.append((a, d, c))
+            tris.append((a, c, b))
+    topfn = topfn or (lambda x, y, z: "grass")
+    m.new_shell()
+    m.smooth = True
+    for t in tris:
+        cxm = sum(p[0] for p in t) / 3
+        cym = sum(p[1] for p in t) / 3
+        czm = sum(p[2] for p in t) / 3
+        m.poly(list(t), topfn(cxm, cym, czm), [(0, 0), (1, 0), (0.5, 1)])
+    m.smooth = False
+    outer = pts[-1]
+    base = -0.3
+    for i in range(dirs):
+        i1 = (i + 1) % dirs
+        p, q = outer[i], outer[i1]
+        m.poly([(p[0], p[1], base), (q[0], q[1], base), q, p], side, QUAD)
+        m.poly([(cx, cy, base), (q[0], q[1], base), (p[0], p[1], base)], side)
+    for t in tris:
+        if min(p[2] for p in t) > 0.05 or max(p[2] for p in t) > 0.05:
+            L.col.tri(t[0], t[1], t[2], slab)
     ids = set(range(first, len(L.col.s)))
+    rr = R0 * (1 + wob) + 0.6
 
     def h(x, y):
-        t = L.col.top(x, y, ids)
-        if t is None or t < 0.04:
-            return 0.04
-        # すそ（下 0.3 から上）とてっぺんの近くだけ、少しでこぼこ（当たりからのずれは noise 以内）
-        return t + noise * nz(x * 0.31, y * 0.29, cx) * min(1.0, t / 1.0)
+        return L.col.top(x, y, ids) or 0.04
 
-    rr = R0 / math.cos(math.pi / n) + 0.6
-    xs, ys = grid(cx - rr, cx + rr, step), grid(cy - rr, cy + rr, step)
-    terrain2(m, xs, ys, h, -0.3, topfn or (lambda x, y, z: "grass"), side=side)
     L.ground.append((ids, h, (cx - rr, cx + rr, cy - rr, cy + rr)))
     return ids, h
 
@@ -477,7 +526,7 @@ def build_uminakapark():
         if z < 0.1:
             return "grass"
         return "metal"  # 春の青い花（色の帯を四角で分けると、ぎざぎざに見えるので 1 色）
-    hill(L, g, -15.0, 6.0, 13.0, 3.0, 3.8, n=6, phase=math.pi / 6, step=2.3, topfn=flowers, noise=0.1)
+    hill(L, g, -15.0, 6.0, 13.0, 3.0, 3.8, dirs=14, rings=4, topfn=flowers, noise=0.1)
     # 大観覧車（直径 15・てっぺん 17）。軸は Y の向き・正面から輪が見える
     WX, WY, HUB, R = 17.0, 12.0, 9.2, 7.4
     box(h, WX - 3.0, WX + 3.0, WY - 2.2, WY + 2.2, 0.0, 1.0, "white", top="paving")  # のり場
@@ -683,7 +732,7 @@ def build_shiomi():
         if 0 < t < 1 and abs(((a_ / (2 * math.pi) + t * 1.5) % 1.0) - 0.5) < 0.035:
             return "soil"
         return "grass" if z < 3.0 else "forest"
-    hill(L, g, 0.0, 0.0, 19.0, 4.0, H, n=8, phase=math.pi / 8, step=2.3, topfn=ground, noise=0.15)
+    hill_ids, _ = hill(L, g, 0.0, 0.0, 19.0, 4.0, H, dirs=16, rings=6, topfn=ground, noise=0.2)
     # 展望台（コンクリートの柱・らせんの階段・2 段の丸い床と手すり）
     rings(g, [ring(1.3, 12, H - 0.1), ring(1.3, 12, H + 3.6)], ["white"], "white", "white")
     rings(g, [ring(3.4, 16, H + 3.6), ring(3.4, 16, H + 4.0)], ["white"], "stone", "white")
@@ -701,14 +750,17 @@ def build_shiomi():
         a_ = 2 * math.pi * k / 12
         z = H + 3.6 * k / 16
         bar(g, (1.3 * math.cos(a_), 1.3 * math.sin(a_), z), (2.5 * math.cos(a_), 2.5 * math.sin(a_), z), 0.7, 0.12, "stone")
-    L.col.cyl(0.0, 0.0, 6.8, H, H + 4.0)
+    L.col.cyl(0.0, 0.0, 6.8 * math.cos(math.pi / 16), H, H + 4.0)  # 16 角の床の内側の円
+    L.col.cyl(0.0, 0.0, 4.6 * math.cos(math.pi / 14), H + 4.0, H + 5.95)  # 上の段の床（14 角の内側の円）（柱と床。下の段の上に立つ）
+    n_ = len(L.col.s)
+    L.ground.append(({n_ - 2, n_ - 1}, None, (-3.4, 3.4, -3.4, 3.4)))  # 2 つの床の上の面も、メッシュとのずれを数える
     # 山の木（くす・松）
     k = 0
     for i in range(24):
         a_ = i * 2.399
         r_ = 6.5 + 12.0 * ((i * 0.618) % 1.0)
         x, y = r_ * math.cos(a_), r_ * math.sin(a_)
-        z0 = L.col.top(x, y, set(range(len(L.col.s) - 1))) or 0.0
+        z0 = L.col.top(x, y, hill_ids) or 0.0
         tree(g, x, y, z0 - 0.1, 3.4 + 1.2 * ((i * 0.37) % 1.0), 1.6, seed=i, kind="broadlow" if i % 4 else "pine", cell="foliage" if i % 2 else "forest")
     return L
 
@@ -992,7 +1044,7 @@ def build_minato100():
     slab(h, 6, 32, -20, 12, -0.1, 0.08, "paving", step=4.0)  # 港の床
     rail(h, [(-32, 19.7), (32, 19.7)], 0.1, 0.8, "steel", 2.0, 0.07)
     # 芝生の丘（坂の板 6 枚）と、てっぺんの木
-    hill(L, g, -14.0, -2.0, 10.0, 2.5, 2.6, n=6, step=1.4, topfn=lambda x, y, z: "grass", noise=0.1)
+    hill(L, g, -14.0, -2.0, 10.0, 2.5, 2.6, dirs=12, rings=4, topfn=lambda x, y, z: "grass", noise=0.08)
     tree(g, -14.0, -2.0, 2.5, 4.4, 2.2, seed=1, kind="broad")
     # 木の板のテラス（海を向く）
     box(g, -26.0, -18.0, 13.0, 18.0, 0.0, 0.3, "wood")
@@ -1015,16 +1067,18 @@ def build_minato100():
         L.col.box(cx - 0.6, cx + 0.6, -2.0, 30.0, 14.4, 15.4)
     # コンテナの山（色ちがいの箱。字なし）
     cols = ("red_plain", "teal_plain", "ochre_plain", "purple_plain", "white", "teal_plain", "red_plain")
+    # 3 列。列ごとに同じ段の数（1・2・3 段 = 階段のように登れる）。列の中の 4 つの箱はすき間なくならべ、当たりは列ごとに 1 つの箱
     k = 0
-    for row in range(4):
-        for col in range(3):
-            n_ = 1 + (row + col) % 3
+    for col in range(3):
+        n_ = col + 1
+        x0 = 8.0 + col * 7.5
+        for row in range(4):
+            y0 = -18.0 + row * 2.2
             for lev in range(n_):
-                x0 = 8.0 + col * 7.5
-                y0 = -18.0 + row * 2.6
-                box(h, x0, x0 + 6.0, y0, y0 + 2.2, lev * 0.7, lev * 0.7 + 0.66, cols[k % len(cols)])
+                box(h, x0, x0 + 6.0, y0, y0 + 2.2, lev * 0.7, lev * 0.7 + 0.7 - (0.0 if lev == n_ - 1 else 0.04), cols[k % len(cols)])
                 k += 1
-    L.col.box(8.0, 29.0, -18.0, -8.0, 0.0, 0.7)
+        L.col.box(x0, x0 + 6.0, -18.0, -18.0 + 3 * 2.2 + 2.2, 0.0, n_ * 0.7)
+        L.ground.append(({len(L.col.s) - 1}, None, (x0 + 0.2, x0 + 5.8, -17.9, -18.0 + 3 * 2.2 + 2.1)))
     for i, (x, y) in enumerate(((-30, -18), (-22, -18), (-8, -18), (2, -18), (-30, -6), (-30, 8), (-4, 8), (2, 2), (-6, -10))):
         tree(g, x, y, 0.06, 3.6, 1.5, seed=i, kind="broad" if i % 2 else "pine")
     return L
@@ -1108,7 +1162,7 @@ def build_najima():
     L = Land("najima", "名島城あと", (-20, 20, -17, 17))
     g = L.m("dazaifu")
     H = 4.4
-    hill(L, g, 0.0, 3.0, 14.0, 5.0, H, n=6, phase=math.pi / 6, step=1.4,
+    hill(L, g, 0.0, 3.0, 14.0, 5.0, H, dirs=14, rings=4,
          topfn=lambda x, y, z: "gravel" if z > H - 0.2 else ("rock" if z < 0.6 else "grass"), noise=0.12)
     # 石垣の名残（てっぺんのふちに、ところどころ残る低い石の壁）
     for k in range(6):
@@ -1335,7 +1389,7 @@ def build_tachibana():
             if abs(x - xp) < 1.1:
                 return "soil"
         return "forest"  # 山はだは森の色 1 つ（四角の色ちがいは市松もように見えるため）。木のかたまりで変化をつける
-    hill(L, g, 0.0, 0.0, 30.0, 5.5, H, n=8, phase=math.pi / 8, step=2.5, topfn=ground, noise=0.25)
+    hill(L, g, 0.0, 0.0, 30.0, 5.5, H, dirs=18, rings=7, topfn=ground, noise=0.3)
     ids = set(range(len(L.col.s)))
     # 山頂: 石垣の名残（ふちの低い石の壁）と、見晴らしの手すり・小さな石の目じるし
     for k in range(8):
@@ -1367,15 +1421,32 @@ BUILDERS = [build_marineworld, build_uminakapark, build_kinin, build_shikaumi, b
 # 書き出しと検査
 # =====================================================================================================
 def ground_gap(L, objs):
-    """見た目と当たりのずれ: 「歩く面」（丘・波の屋根）の当たりの上の面と、見た目の地面の高さ関数の差（できた点で数える）"""
+    """見た目と当たりのずれ: 「歩く面」（丘・波の屋根）の当たりの上の面と、**書き出したメッシュの面**の差。
+    0.37 studs ごとの点で、上から下へ光線を当て、当たりの上の面にいちばん近い面との高さの差をとる（木などが上にあっても、下の地面まで数える）"""
+    from mathutils.bvhtree import BVHTree
+    verts, polys = [], []
+    for ob in objs:
+        off = len(verts)
+        verts += [v.co.copy() for v in ob.data.vertices]
+        polys += [[off + i for i in p.vertices] for p in ob.data.polygons]
+    bvh = BVHTree.FromPolygons(verts, polys)
     worst = 0.0
+    down = Vector((0, 0, -1))
     for ids, h, (x0, x1, y0, y1) in L.ground:
-        for x in grid(x0, x1, 0.7):
-            for y in grid(y0, y1, 0.7):
+        for x in grid(x0, x1, 0.37):
+            for y in grid(y0, y1, 0.37):
                 t = L.col.top(x, y, ids)
                 if t is None or t < 0.3:
                     continue
-                worst = max(worst, abs(h(x, y) - t))
+                o = Vector((x, y, t + 1.0))
+                best = 9.0
+                for _ in range(12):
+                    loc, nrm, idx, dist = bvh.ray_cast(o, down, 3.0)
+                    if loc is None:
+                        break
+                    best = min(best, abs(loc.z - t))
+                    o = loc + down * 1e-3
+                worst = max(worst, best)
     return round(worst, 3)
 
 
@@ -1393,10 +1464,12 @@ def main():
         multi = len(sets) > 1
         info = {"name": L.name, "site_studs": list(L.size), "meshes": {}, "colliders": L.col.out()}
         tris = 0
+        made = []
         for i, sname in enumerate(sets):
             mesh = L.meshes[sname]
             mesh.name = ("lm_%s_%s" % (L.id, "abc"[i])) if multi else "lm_%s" % L.id
             ob = mesh.done(scene.collection)
+            made.append(ob)
             solid = check_solid(ob)
             mat = bpy.data.materials.get("pbr_" + sname) or bpy.data.materials.new("pbr_" + sname)
             ob.data.materials.clear()
@@ -1421,13 +1494,17 @@ def main():
             tris += nt
             print(" ", ob.name, sname, nt, "tris", lo, hi)
         info["triangles"] = tris
-        info["ground_gap"] = ground_gap(L, None)
+        info["ground_gap"] = ground_gap(L, made) if L.ground else None
         report["landmarks"]["lm_" + L.id] = info
         total += tris
-        print("lm_%s %s: %d tris, colliders %d, gap %.3f" % (L.id, L.name, tris, len(info["colliders"]), info["ground_gap"]))
-        assert len(info["colliders"]) <= 10, "当たりが 10 個をこえた: %s %d" % (L.id, len(info["colliders"]))
+        print("lm_%s %s: %d tris, colliders %d + hill tri %d, gap %s" % (L.id, L.name, tris, sum(1 for c in info["colliders"] if c["k"] != "tri"),
+                                                                     sum(1 for c in info["colliders"] if c["k"] == "tri"), info["ground_gap"]))
+        n_main = sum(1 for c in info["colliders"] if c["k"] != "tri")
+        info["colliders_main"] = n_main
+        info["colliders_hill_tri"] = len(info["colliders"]) - n_main
+        assert n_main <= 10, "当たり（丘の三角形をのぞく）が 10 個をこえた: %s %d" % (L.id, n_main)
         assert tris <= 4000, "1 か所の三角形の目安（大 4,000）をこえた: %s %d" % (L.id, tris)
-        assert info["ground_gap"] <= 0.35, "丘・屋根の見た目と当たりがずれる: %s %.3f" % (L.id, info["ground_gap"])
+        assert (info["ground_gap"] or 0.0) <= 0.35, "丘・屋根の見た目と当たりがずれる: %s %.3f" % (L.id, info["ground_gap"])
     report["triangles_total"] = total
     print("TOTAL", total)
     with open(os.path.join(OUT, "lm100_east_kit.json"), "w", encoding="utf-8", newline="\n") as fh:

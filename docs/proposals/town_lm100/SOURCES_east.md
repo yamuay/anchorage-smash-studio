@@ -8,25 +8,26 @@
 
 | id | 名前 | 敷地（studs） | メッシュ（画像の組・三角形） | 三角形 | 当たり | 見た目と当たりのずれ |
 |---|---|---|---|---|---|---|
-| lm_marineworld | 海の水族館 | 54 × 36 | lm_marineworld_a（station・428）, _b（hakata・400）, _c（dazaifu・1446） | 2274 | 5 | 0.28 |
-| lm_uminakapark | 海の中道の公園 | 64 × 52 | lm_uminakapark_a（dazaifu・2118）, _b（hakata・1852） | 3970 | 9 | 0.10 |
+| lm_marineworld | 海の水族館 | 54 × 36 | lm_marineworld_a（station・428）, _b（hakata・400）, _c（dazaifu・1446） | 2274 | 5 | 0.15 |
+| lm_uminakapark | 海の中道の公園 | 64 × 52 | lm_uminakapark_a（dazaifu・1728）, _b（hakata・1852） | 3580 | 2 ＋丘の三角形 126 | 0.00 |
 | lm_kinin | 金印公園 | 24 × 20 | lm_kinin（dazaifu・1742） | 1742 | 5 | − |
 | lm_shikaumi | 志賀海神社 | 34 × 42 | lm_shikaumi（dazaifu・3180） | 3180 | 10 | − |
-| lm_shiomi | 志賀島の展望台 | 42 × 42 | lm_shiomi（dazaifu・3664） | 3664 | 10 | 0.14 |
+| lm_shiomi | 志賀島の展望台 | 42 × 42 | lm_shiomi（dazaifu・3058） | 3058 | 2 ＋丘の三角形 208 | 0.00 |
 | lm_ganosu | 雁の巣の運動公園 | 64 × 48 | lm_ganosu_a（dazaifu・2636）, _b（hakata・584） | 3220 | 2 | − |
 | lm_wajiro | 和白干潟 | 56 × 44 | lm_wajiro_a（dazaifu・3276）, _b（hakata・280） | 3556 | 5 | − |
 | lm_islandpark | アイランドシティ中央公園 | 60 × 50 | lm_islandpark_a（dazaifu・2308）, _b（hakata・678）, _c（station・908） | 3894 | 7 | − |
-| lm_minato100 | みなと100年公園 | 64 × 40（クレーンの腕は海へ +y 30 まで） | lm_minato100_a（dazaifu・1850）, _b（hakata・1256） | 3106 | 10 | 0.10 |
+| lm_minato100 | みなと100年公園 | 64 × 40（クレーンの腕は海へ +y 30 まで） | lm_minato100_a（dazaifu・1214）, _b（hakata・1256） | 2470 | 5 ＋丘の三角形 108 | 0.00 |
 | lm_kashiigu | 香椎宮 | 40 × 50 | lm_kashiigu（dazaifu・2590） | 2590 | 10 | − |
-| lm_najima | 名島城あと | 40 × 34 | lm_najima（dazaifu・2658） | 2658 | 9 | 0.11 |
+| lm_najima | 名島城あと | 40 × 34 | lm_najima（dazaifu・1388） | 1388 | 2 ＋丘の三角形 126 | 0.00 |
 | lm_najimabashi | 名島橋 | 62 × 16 | lm_najimabashi_a（dazaifu・1208）, _b（hakata・464） | 1672 | 5 | − |
 | lm_kaizuka | 蒸気機関車の公園 | 40 × 18 | lm_kaizuka_a（dazaifu・1976）, _b（hakata・1648） | 3624 | 3 | − |
-| lm_tachibana | 立花山 | 70 × 64 | lm_tachibana（dazaifu・3654） | 3654 | 9 | 0.25 |
-| **合計** | | | 25 メッシュ | **42,804** | | |
+| lm_tachibana | 立花山 | 70 × 64 | lm_tachibana（dazaifu・2280） | 2280 | 0 ＋丘の三角形 270 | 0.00 |
+| **合計** | | | 25 メッシュ | **38,528** | | |
 
 - 三角形は 1 か所 4,000 まで（台本が止める）。PLAN の見こみ（74 か所で +14〜20 万）の中。
 - 当たりは `lm100_east_kit.json` の `landmarks.<id>.colliders`（Town13Colliders.json と同じ形: box・cyl・ramp、x = 横・y = 高さ・z = おく = Blender の Y）。1 か所 10 個まで（台本が止める）。
-- 「ずれ」= 丘と波の屋根で、当たりの上の面と見た目の地面の高さの差の最大（studs。0.35 をこえると台本が止める）。丘は、当たりの坂の板の上の面から見た目の地面を作っている。「−」は丘・波の屋根がない所（建物の屋根は坂の板 2 枚で、反りのぶんだけ最大 0.4 ほどずれる）。
+- **丘の山はだだけは `tri`**（上の面 = a・b・c の三角形、下へ t = 2 のあつさの板。組みこみでは くさび 2 つ = 宝満山 TOWN-030 の tri3 と同じ）。見た目の地面と当たりを**同じ三角形・同じ対角線**から作るので、ずれない（Codex P2 の直し。前の版は坂の板 8 枚から見た目を作っていて、板のすき間とメッシュの格子の間で数 studs ずれていた）。`tri` は 10 個に数えない（丘 1 つで 108〜270 個。宝満山は 768 個）。`src/server/Town13.luau` の `addColliders` が `tri` を読めるようにした。
+- 「ずれ」= 歩く面（丘・波の屋根・展望台の 2 つの床・コンテナの上）で、当たりの上の面と**書き出したメッシュの面**の高さの差の最大（0.37 studs ごとの点で上から光線を当てて測る。0.35 をこえると台本が止める）。建物の反りのある屋根は坂の板 2 枚で、反りのぶんだけ最大 0.4 ほどずれる（測っていない）。
 - 閉じた形（開いた辺 0・向きのちがう辺 0・裏返し 0）は、書き出す前に台本が全部のメッシュで確かめる。FBX に PC の場所・画像の場所は入れていない。
 
 ## 2. 大きさを 1/13 から変えた所
@@ -40,7 +41,7 @@
 | 雁の巣の運動公園 | 大きな運動公園 | 数百 studs | 64 × 48（野球場 27・サッカー 29 × 19 は 1/13 どおり） | 同じ |
 | 立花山 | 標高 367 m | 高さ 100 studs | 高さ 16 | 街の中で大きすぎる |
 | 志賀島の展望台の山 | 約 170 m | 46 studs | 高さ 10 | 同じ |
-| 名島城あとの丘 | 低い丘 | − | 高さ 4.4 | 見ためで決めた |
+| 名島城あとの丘 | 低い丘 | − | 高さ 4.4 | 見た目で決めた |
 | 鳥（さぎ・シギ） | 約 0.9 m | 0.25 studs | 約 0.8 studs（約 3 倍） | 小さすぎて見えない |
 | 金印 | 2.3 cm 四方 | 見えない | 1.4 studs の模型（碑の前の台・字なし） | 遊びの目じるし。**実物の公園にこの大きな模型はない**（碑と広場はある） |
 | 蒸気機関車と寝台客車 | 約 17 m と 20 m | 4.6 と 5.5 studs | 1.5 倍 | 小さすぎる |
@@ -72,7 +73,7 @@
 
 1. `assets/meshes/lm100/east/*.fbx` を Studio にアップロード（25 個）。画像は上げてある組の `SurfaceAppearance` を使う: `_a/_b/_c` の組は `lm100_east_kit.json` の `set`（dazaifu = town13_dazaifu_*、hakata = real_block/stage_j/hakata_*、station = real_block/stage_j/station_*）。
 2. 置くときは、同じ id のメッシュを全部同じ基準点・同じ向きで置く（正面 −Y を道に向ける）。高さ 0 = 町の地面の上の面。
-3. 当たりは `colliders` を Town13.luau の `addColliders` と同じ読み方で作る（MeshPart は CanCollide を切る）。
+3. 当たりは `colliders` を Town13.luau の `addColliders` で作る（`tri` もこの PR で読めるようにした。MeshPart は CanCollide を切る）。
 4. 地面の板（芝生・石だたみ）は上の面が 0.05〜0.1 なので、町の地面（0）と重なってちらつかない。丘のすそは 0.04。
 5. 水族館のショーのプール・名島橋の川・干潟の水の筋は、町の海や川とつなげる場所に置くと自然（橋は川の上に）。
 
