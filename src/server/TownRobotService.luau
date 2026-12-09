@@ -435,6 +435,7 @@ local function toStatue()
 	if not (root and humanoid) then
 		return
 	end
+	SmashCombatService.stopFlight(robot.fighter) -- 飛んでいる途中の力・戻し処理を消してから固定する
 	root.AssemblyLinearVelocity = Vector3.zero
 	humanoid.PlatformStand = false
 	humanoid.WalkSpeed = 0
@@ -787,6 +788,7 @@ local function onStruck(attacker, fighter, _gesture)
 			endBout(bout, nil)
 			return
 		end
+		SmashCombatService.stopFlight(robot.fighter) -- 固定をとく前に、残った FlyFloat の力などを消す（Codex P1）
 		root.Anchored = false
 		pcall(function()
 			root:SetNetworkOwner(nil) -- 固定をとくと持ち主が自動にもどるので、物理をサーバーにもどす（ふっとび・MoveTo が効くように）
