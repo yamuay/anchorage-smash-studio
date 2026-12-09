@@ -205,8 +205,23 @@ local townHitters = {} -- { function(attacker, victim, gesture) }（組の中で
 -- TOWN-GODS-001: 街を歩いている神さま（本物の Player でない代役）。組になっていない神さまには、街のモンコンの子の技が当たる。
 -- 当たったら wandererStruck で知らせる（勝負を受けるかは TownGodsService が決める）
 local wanderers = {} -- [代役] = true
-local wandererStruck = nil -- function(attacker, god, gesture)
-local wandererCanHit = nil -- function(attacker, god) -> boolean（勝負を受けられる神さまだけを当たる相手にする。休み・待ちの神さまには当たらない）
+-- TOWN-ROBOT-001: 知らせ先は 1 つずつの組の表（街の神さまと、モールのロボ）。どちらも自分の代役だけを見る
+local wandererHooks = {} -- { { struck = function(attacker, god, gesture), canHit = function(attacker, god) -> boolean } }（canHit: 勝負を受けられる代役だけを当たる相手にする。休み・待ちの代役には当たらない）
+
+local function wandererStruck(attacker, god, gesture)
+	for _, h in ipairs(wandererHooks) do
+		h.struck(attacker, god, gesture)
+	end
+end
+
+local function wandererCanHit(attacker, god): boolean
+	for _, h in ipairs(wandererHooks) do
+		if h.canHit(attacker, god) then
+			return true
+		end
+	end
+	return false
+end
 
 local function streetActive(player)
 	return townPair[player] ~= nil or wanderers[player] == true or (street ~= nil and street.isActive(player))
@@ -376,6 +391,9 @@ local function launch(victim, velocity, stun, fly)
 	local hrp, humanoid = rootOf(victim)
 	if not hrp or not humanoid then
 		return
+	end
+	if hrp.Anchored then
+		return -- TOWN-ROBOT-001: 固定された体（目ざめる前のロボの像など）は飛ばさない。固定中は AssemblyMass が無限で、FlyFloat の力が無限になるため
 	end
 	knockToken[victim] = (knockToken[victim] or 0) + 1
 	local token = knockToken[victim]
@@ -580,7 +598,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 		for _, fn in ipairs(townHitters) do
 			fn(attacker, victim, gesture) -- TOWN-SPAR-001: コーチのガード（同じ技 2 回）
 		end
-	elseif wanderers[victim] and townPair[victim] == nil and wandererStruck and isRealPlayer(attacker) then
+	elseif wanderers[victim] and townPair[victim] == nil and #wandererHooks > 0 and isRealPlayer(attacker) then
 		wandererStruck(attacker, victim, gesture) -- TOWN-GODS-001: 歩いている神さまをたたいた
 	end
 end
@@ -723,7 +741,7 @@ local function opponentsOf(attacker)
 			end
 		end
 		-- TOWN-GODS-001: 組になっていない神さまにも当たる（たたくのは本物の子だけ。神さまどうしは当てない）
-		if isRealPlayer(attacker) and wandererCanHit then
+		if isRealPlayer(attacker) and #wandererHooks > 0 then
 			-- 1 発で勝負が始まるのは 1 体だけなので、近い神さまから順に（同じ地区に 2〜3 体いるとき、向いている神さまと勝負する・Codex #280 P2）
 			local gods = {}
 			for god in pairs(wanderers) do
@@ -1146,9 +1164,9 @@ function SmashCombatService.setWanderer(fighter, on)
 	wanderers[fighter] = if on then true else nil
 end
 
+-- TOWN-GODS-001 と TOWN-ROBOT-001 がそれぞれ 1 回ずつ呼ぶ（足していく）
 function SmashCombatService.setWandererHook(fn, canHit)
-	wandererStruck = fn
-	wandererCanHit = canHit
+	table.insert(wandererHooks, { struck = fn, canHit = canHit })
 end
 
 -- TOWN-SPAR-001: 街のラリーのコートの近くか（コーチと砂時計を止める）
@@ -1167,6 +1185,25 @@ function SmashCombatService.resetFighter(player)
 	clearCombo(player) -- P2-COMBO-001: 試合の切れ目
 	resetCharge(player) -- P2-JOB-001: 試合の切れ目は必殺ゲージも 0
 	sendStats(player)
+end
+
+-- TOWN-ROBOT-001: ふっとびの続き（FlyFloat の力・PlatformStand・あとで戻す処理）をここで止める。
+-- 体を固定する前・固定をとく前に呼ぶ（古い力が残ったまま物理にもどらないように）
+function SmashCombatService.stopFlight(fighter)
+	knockToken[fighter] = (knockToken[fighter] or 0) + 1 -- 動いている戻し処理を古くする
+	endFlight(fighter)
+	local hrp, humanoid = rootOf(fighter)
+	if hrp then
+		for _, child in ipairs(hrp:GetChildren()) do
+			if child.Name == "FlyFloat" then
+				child:Destroy()
+			end
+		end
+		hrp.AssemblyLinearVelocity = Vector3.zero
+	end
+	if humanoid then
+		humanoid.PlatformStand = false
+	end
 end
 
 -- P2-TRAIN-001: 練習のコーチのゲージを置く（れんしゅうの設定）。コーチ（本物の Player でない代役）だけ。

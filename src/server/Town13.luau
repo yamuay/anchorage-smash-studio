@@ -23,6 +23,7 @@ Town13.AREAS = {
 	"Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play", "Town13Shrines", "Town13Coast",
 	"Town13Kamado", "Town13Kasuga", "Town13Tenjin", "Town13River",
 	"Town13Highway", -- TOWN-040: 都市高速（環状線ふう）の高架
+	"Town13Mall", -- TOWN-MALL-001: 那珂（竹下駅の近く）のショッピングモールと、ロボ「ナカマル」の台のある広場
 }
 
 -- 見えない壁の外の遠景（行けない所。見た目だけで当たりなし・影なし）。kit = Assets.Town13 の部品・x, z = 街の座標・turn = 向き（度）

@@ -1078,6 +1078,22 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "Ryota 2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案（ID と名前と時刻だけ・見るのは Ryota だけ）に「それでお願いします」。server/PlayLogService・Config.PLAY_LOG・scripts/playlog/Code.gs（Apps Script）。Secrets PLAY_LOG_URL（script.google.com）の登録と Apps Script の公開はオーナーのアカウントで。Studio では送らない（IN_STUDIO）"
+    },
+    {
+      "id": "TOWN-MALL-001",
+      "title": "那珂（竹下駅の近く）のショッピングモール_5階の店の棟と立体駐車場と広場_Blenderの見た目",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-019"],
+      "notes": "Ryota 2026-12-09「ららぽーと福岡をジオラマに追加して」「すべてのランドマークは本物のようにクオリティの高いものをBlenderで再現して取り込むようにして」。FUKUOKA LANDMARKS の決まりどおり名前・ロゴ・特徴的な形はまねない。server/Town13Mall（当たり・広場の敷石・ロボの台・看板）・Town13Layout.LOTS.mall・assets/blender/town13_mall_kit.py → t13s_mall.fbx（7,324 三角形・画像の組 dazaifu）。アップロードと build_town13.luau の番号は PC で"
+    },
+    {
+      "id": "TOWN-ROBOT-001",
+      "title": "モールの広場のオリジナルのロボ「ナカマル」_1発当てると動きだして1対1の勝負",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-MALL-001", "TOWN-GODS-001"],
+      "notes": "Ryota 2026-12-09「ガンダムも配置して…1発攻撃したら動いてプレイヤーと対戦できるようにして」。実在のロボット作品は権利と規約のため作らず、オリジナルのロボにした（オレンジと灰色・丸いヘルメット・横1本の目・アンテナ1本）。server/TownRobotService（新）・SmashCombatService（歩く代役の知らせ先を表に）・CoachDummy の opts.model・Config.TOWN_ROBOT・i18n 15 文。assets/blender/town13_robot_kit.py → t13r_robot.fbx（6,024 三角形・画像なし）。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない"
     }
   ]
 }
