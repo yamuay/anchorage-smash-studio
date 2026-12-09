@@ -5188,5 +5188,155 @@
   "th": "วิธีเดินทาง: %s",
   "id": "Cara ke sana: %s",
   "vi": "Cách đi: %s"
+ },
+ {
+  "ja": "ショッピングモール",
+  "en": "Shopping Mall",
+  "ko": "쇼핑몰",
+  "zh-cn": "购物中心",
+  "zh-tw": "購物中心",
+  "th": "ห้างสรรพสินค้า",
+  "id": "Mal",
+  "vi": "Trung tâm mua sắm"
+ },
+ {
+  "ja": "ナカマル",
+  "en": "Nakamaru",
+  "ko": "나카마루",
+  "zh-cn": "中丸",
+  "zh-tw": "中丸",
+  "th": "นากามารุ",
+  "id": "Nakamaru",
+  "vi": "Nakamaru"
+ },
+ {
+  "ja": "ロボ ナカマル",
+  "en": "Robo Nakamaru",
+  "ko": "로보 나카마루",
+  "zh-cn": "机器人中丸",
+  "zh-tw": "機器人中丸",
+  "th": "หุ่นยนต์นากามารุ",
+  "id": "Robo Nakamaru",
+  "vi": "Robot Nakamaru"
+ },
+ {
+  "ja": "当てると動きだす！",
+  "en": "Hit it to wake it!",
+  "ko": "치면 움직여!",
+  "zh-cn": "打中就会动！",
+  "zh-tw": "打中就會動！",
+  "th": "ตีแล้วมันจะขยับ!",
+  "id": "Pukul, dia bergerak!",
+  "vi": "Đánh trúng là nó cử động!"
+ },
+ {
+  "ja": "ピピッ…起動！",
+  "en": "Beep... Power on!",
+  "ko": "삐빅… 기동!",
+  "zh-cn": "哔哔…启动！",
+  "zh-tw": "嗶嗶…啟動！",
+  "th": "ปี๊บๆ… เปิดเครื่อง!",
+  "id": "Bip... Menyala!",
+  "vi": "Bíp... Khởi động!"
+ },
+ {
+  "ja": "勝負だ！",
+  "en": "Let's battle!",
+  "ko": "승부다!",
+  "zh-cn": "来比一场！",
+  "zh-tw": "來比一場！",
+  "th": "มาสู้กัน!",
+  "id": "Ayo bertanding!",
+  "vi": "Đấu nào!"
+ },
+ {
+  "ja": "ロボ ナカマルと勝負！ %d回ふっとばしたら勝ち",
+  "en": "Battle Robo Nakamaru! Launch it %d times to win",
+  "ko": "로보 나카마루와 승부! %d번 날려 보내면 승리",
+  "zh-cn": "挑战机器人中丸！击飞%d次就赢",
+  "zh-tw": "挑戰機器人中丸！擊飛%d次就贏",
+  "th": "สู้กับหุ่นยนต์นากามารุ! กระเด็น %d ครั้งชนะ",
+  "id": "Lawan Robo Nakamaru! Lempar %d kali untuk menang",
+  "vi": "Đấu Robot Nakamaru! Hất văng %d lần là thắng"
+ },
+ {
+  "ja": "ロボに技が決まった！ あと%d回",
+  "en": "Your move hit the robot! %d more",
+  "ko": "로봇에게 기술 성공! 앞으로 %d번",
+  "zh-cn": "技能打中机器人！还差%d次",
+  "zh-tw": "技能打中機器人！還差%d次",
+  "th": "โดนหุ่นยนต์! อีก %d ครั้ง",
+  "id": "Jurus kena robot! %d lagi",
+  "vi": "Trúng robot rồi! Còn %d lần"
+ },
+ {
+  "ja": "ガガッ…まだまだ！",
+  "en": "Clank... Not yet!",
+  "ko": "끼긱… 아직이야!",
+  "zh-cn": "嘎嘎…还没完！",
+  "zh-tw": "嘎嘎…還沒完！",
+  "th": "แกร๊ก… ยังไม่จบ!",
+  "id": "Krak... Belum!",
+  "vi": "Kẹt kẹt... Chưa đâu!"
+ },
+ {
+  "ja": "まいった！ きみは強い！",
+  "en": "I give up! You're strong!",
+  "ko": "졌다! 너 강하구나!",
+  "zh-cn": "我认输！你真强！",
+  "zh-tw": "我認輸！你真強！",
+  "th": "ยอมแล้ว! เธอเก่งมาก!",
+  "id": "Aku menyerah! Kamu kuat!",
+  "vi": "Chịu thua! Bạn mạnh thật!"
+ },
+ {
+  "ja": "ロボ ナカマルに勝った！ すごい！",
+  "en": "You beat Robo Nakamaru! Amazing!",
+  "ko": "로보 나카마루를 이겼다! 대단해!",
+  "zh-cn": "赢了机器人中丸！太厉害了！",
+  "zh-tw": "贏了機器人中丸！太厲害了！",
+  "th": "ชนะหุ่นยนต์นากามารุแล้ว! สุดยอด!",
+  "id": "Kamu mengalahkan Robo Nakamaru! Hebat!",
+  "vi": "Thắng Robot Nakamaru rồi! Giỏi quá!"
+ },
+ {
+  "ja": "ロボの勝ち！ %d回ふっとばしたよ。またおいで",
+  "en": "The robot wins! You launched it %d times. Come again",
+  "ko": "로봇의 승리! %d번 날려 보냈어. 또 와",
+  "zh-cn": "机器人赢了！你击飞了%d次。再来哦",
+  "zh-tw": "機器人贏了！你擊飛了%d次。再來喔",
+  "th": "หุ่นยนต์ชนะ! เธอทำให้กระเด็น %d ครั้ง มาใหม่นะ",
+  "id": "Robot menang! Kamu melempar %d kali. Datang lagi ya",
+  "vi": "Robot thắng! Bạn đã hất văng %d lần. Lại đến nhé"
+ },
+ {
+  "ja": "いい勝負だった！",
+  "en": "Good battle!",
+  "ko": "좋은 승부였어!",
+  "zh-cn": "真是一场好比赛！",
+  "zh-tw": "真是一場好比賽！",
+  "th": "สู้กันได้ดีมาก!",
+  "id": "Pertandingan yang seru!",
+  "vi": "Trận đấu hay lắm!"
+ },
+ {
+  "ja": "時間切れ！ ロボを%d回ふっとばしたよ",
+  "en": "Time's up! You launched the robot %d times",
+  "ko": "시간 종료! 로봇을 %d번 날려 보냈어",
+  "zh-cn": "时间到！你击飞了机器人%d次",
+  "zh-tw": "時間到！你擊飛了機器人%d次",
+  "th": "หมดเวลา! ทำให้หุ่นยนต์กระเด็น %d ครั้ง",
+  "id": "Waktu habis! Kamu melempar robot %d kali",
+  "vi": "Hết giờ! Bạn đã hất văng robot %d lần"
+ },
+ {
+  "ja": "ロボ ナカマルは広場にもどった",
+  "en": "Robo Nakamaru went back to the plaza",
+  "ko": "로보 나카마루는 광장으로 돌아갔다",
+  "zh-cn": "机器人中丸回到了广场",
+  "zh-tw": "機器人中丸回到了廣場",
+  "th": "หุ่นยนต์นากามารุกลับไปที่ลานแล้ว",
+  "id": "Robo Nakamaru kembali ke alun-alun",
+  "vi": "Robot Nakamaru đã về quảng trường"
  }
 ]

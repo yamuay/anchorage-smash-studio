@@ -188,6 +188,9 @@ local AREAS = {
 	Town13Tenjin = { model = 99391492985747, look = "hakata" },
 	Town13TenjinGreen = { model = 109217560960963, look = "station" },
 	Town13TenjinSeason = { model = 122563247442607, look = "plain" },
+	-- ショッピングモール（TOWN-MALL-001・assets/meshes/town13/t13s_mall.fbx）。Town13Mall.luau が置く。
+	-- t13s_mall.fbx を Model として上げたら、番号を入れてこの行の -- を外す（番号が無いうちは、色つきの箱のモールのまま）
+	-- Town13Mall = { model = 0, look = "dazaifu" },
 }
 
 local folder = Instance.new("Folder")

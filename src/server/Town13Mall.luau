@@ -1,0 +1,127 @@
+-- TOWN-MALL-001: 1/13 の新しい街の「ショッピングモール」（博多区那珂・竹下駅の近くの大きな商業施設のふんいき）と、前の広場のロボの台。
+-- Ryota 2026-12-09「ららぽーと福岡をジオラマに追加して、ガンダムも配置して…」。
+-- プロジェクトの決まり（FUKUOKA LANDMARKS・2026-12-01）どおり、許可は取らず、ロゴ・看板の名前・特徴的な形はまねない。
+-- 公開された数字（店の棟 地上 5 階・立体駐車場 地上 7 階）から「5 階の横長の白い棟・まん中の大きなガラスの入口とひさし・木の色のたてルーバー・
+-- 西のかどのガラスの塔・屋上の駐車場・うしろの立体駐車場・前の広場とだ円の芝生」という形にした（Ryota 2026-12-09「すべてのランドマークは本物のように
+-- クオリティの高いものを Blender で再現して取り込むようにして」→ 見た目は Blender の assets/blender/town13_mall_kit.py・t13s_mall.fbx）。
+-- 見た目: ReplicatedStorage.Assets.Town13 の Model「Town13Mall」（t13s_mall.fbx・基準点 = 街の基準点・画像の組 dazaifu）があれば街の直下の Visual に置き、
+--   ここで作る建物の箱は当たりだけ（見えない）にする。無ければ、箱をそのまま色つきで見せる（メッシュのない街と同じやり方）。
+--   広場の敷石・ロボの台・入口の上の看板は、どちらのときも Luau の部品（当たりと見た目）。
+-- 広場の台に立つロボは TownRobotService（TOWN-ROBOT-001・オリジナルのロボ「ナカマル」）が置く。ここは台と広場だけ。
+-- 呼ぶのは TOWN-019 の Town13.luau（Town13.AREAS に "Town13Mall" を足すと build が呼ばれる）。Town13Layout.ENABLED が false なら何も作らない。
+-- 置き場所: 南の道（z 156〜163・x −110 まで）の先の空き地（x −111〜−74・z 164〜242）。那珂川〔z 〜155.5 で終わる〕の南のはしの先、空港の区画〔x 〜−112〕の西、
+--   春日神社〔x −72〜〕の東。博多駅の南で春日の手前という、実物（竹下駅の近く）と同じならび。ほかの区画・車の道すじ・高架・飛行機の通り道〔x −457〜−158〕とは重ならない。
+-- 部品はすべて Anchored・CanTouch なし。こわれない（TownSmashService の Brk_ ではない）。新しい Remote・保存はない。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Town13Layout = require(Shared:WaitForChild("Town13Layout"))
+local TownKit = require(script.Parent.TownKit)
+
+local rgb = TownKit.rgb
+
+local Town13Mall = {}
+
+-- 置き場所（街の座標・Town13Layout.LOTS.mall と同じ）。x0 が東（博多の側）・x1 が西（那珂川の側）・z0 が北（南の道の側）
+Town13Mall.LOT = { x0 = -111.0, x1 = -74.0, z0 = 164.0, z1 = 242.0 }
+
+-- ロボの台の上（TownRobotService が読む）。y = 台の上の面。ロボは北（南の道・ジムの側）を向いて立つ
+Town13Mall.ROBOT = { x = -92.5, z = 175.0, y = 0.35 }
+
+-- 当たりの箱 { 名前, x0, x1, y0, y1, z0, z1 }（y = 高さ）。assets/meshes/town13/t13s_kit.json の colliders と同じ（town13_mall_kit.py が確かめる）
+Town13Mall.COLLIDERS = {
+	{ "Mall_Body", -110.0, -75.0, 0.0, 9.0, 187.0, 226.0 },
+	{ "Mall_Tower", -78.5, -74.6, 0.0, 11.3, 186.4, 192.0 },
+	{ "Mall_Canopy", -101.0, -84.0, 3.5, 3.8, 183.4, 187.0 },
+	{ "Mall_Parapet", -110.0, -75.0, 9.0, 9.5, 187.0, 187.35 },
+	{ "Mall_Parapet", -110.0, -75.0, 9.0, 9.5, 225.65, 226.0 },
+	{ "Mall_Parapet", -110.0, -109.65, 9.0, 9.5, 187.35, 225.65 },
+	{ "Mall_Parapet", -75.35, -75.0, 9.0, 9.5, 187.35, 225.65 },
+	{ "Mall_Parking", -110.0, -88.0, 0.0, 11.79, 228.5, 241.0 },
+}
+
+-- メッシュが無いときの色（当たりの箱をそのまま見せる）
+local FALLBACK = {
+	Mall_Body = rgb(232, 226, 214),
+	Mall_Tower = rgb(120, 168, 196),
+	Mall_Canopy = rgb(240, 238, 232),
+	Mall_Parapet = rgb(240, 238, 232),
+	Mall_Parking = rgb(196, 196, 192),
+}
+
+local PAVE = rgb(196, 188, 174) -- 広場の敷石
+local PAVE2 = rgb(176, 168, 156)
+local PAD = rgb(170, 174, 178)
+local DARK = rgb(72, 76, 84)
+
+local function lib(): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	return assets and assets:FindFirstChild("Town13")
+end
+
+local function count(folder: Instance): number
+	local n = 0
+	for _, d in ipairs(folder:GetDescendants()) do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- 広場の敷石とロボの台（どちらのときも見せる・当たりあり）
+local function plaza(K, parent: Folder)
+	local L = Town13Mall.LOT
+	K.box(parent, "Plaza", L.x0, L.x1, 0, 0.06, L.z0, 186.9, PAVE, { keep = true, mat = Enum.Material.Slate })
+	for i = 0, 5 do
+		local z = 165.5 + i * 3.4
+		K.box(parent, "Plaza_Band", -98.5, L.x1 - 0.5, 0.06, 0.075, z, z + 0.5, PAVE2, { collide = false, keep = true })
+	end
+	local R = Town13Mall.ROBOT
+	K.cyl(parent, "RobotPad", R.x, R.z, 0, 0.2, 9, PAD, { keep = true, mat = Enum.Material.Concrete })
+	K.cyl(parent, "RobotPad_Top", R.x, R.z, 0.2, R.y, 7.4, DARK, { keep = true, mat = Enum.Material.Metal })
+	for i = 0, 7 do -- 台のまわりの小さな光（見た目だけ）
+		local a = i * math.pi / 4
+		K.cyl(parent, "RobotPad_Light", R.x + math.cos(a) * 4.1, R.z + math.sin(a) * 4.1, 0.2, 0.3, 0.4, rgb(255, 214, 120),
+			{ collide = false, keep = true, mat = Enum.Material.Neon })
+	end
+	-- 入口の上の看板（名前はなく「ショッピングモール」とだけ）
+	K.sign(parent, "Mall_Sign", -92.5, 7.75, 186.4, 7.0, 0.8, "ショッピングモール", { bg = rgb(250, 248, 242), fg = rgb(60, 80, 110) })
+end
+
+-- K = TownKit（TOWN-019 の組み立てが作る）・parent = この区画の Folder。戻り値 = このフォルダに作った部品の数
+function Town13Mall.build(K: any, parent: Folder): number
+	if Town13Layout.ENABLED ~= true then
+		return 0
+	end
+	local l = lib()
+	local mesh = l and l:FindFirstChild("Town13Mall")
+	if mesh and not (mesh:IsA("Model") or mesh:IsA("BasePart")) then
+		mesh = nil
+	end
+	local mesh0 = K.meshMode
+	local ok, err = pcall(function()
+		K.meshMode = false
+		plaza(K, K.folder(parent, "MallPlaza"))
+		K.meshMode = mesh ~= nil -- メッシュがあれば、建物の箱は当たりだけ（見えない）
+		local f = K.folder(parent, "MallBuilding")
+		for _, b in ipairs(Town13Mall.COLLIDERS) do
+			K.box(f, b[1], b[2], b[3], b[4], b[5], b[6], b[7], FALLBACK[b[1]] or FALLBACK.Mall_Body)
+		end
+	end)
+	K.meshMode = mesh0
+	if not ok then
+		error(err, 0)
+	end
+	if mesh then
+		-- 置き場所は街（FukuokaTown）の直下の Visual（Town13Kasuga と同じ）
+		local town = parent.Parent or parent
+		local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
+		local m = mesh:Clone()
+		m:PivotTo(CFrame.new(K.w(0, 0, 0)))
+		m.Parent = visual
+	end
+	return count(parent)
+end
+
+return Town13Mall

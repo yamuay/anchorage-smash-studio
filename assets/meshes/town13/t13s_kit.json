@@ -1,0 +1,133 @@
+{
+ "_comment": "TOWN-MALL-001 ショッピングモール（town13_mall_kit.py が書く）。座標 = 新しい街の座標（studs・x と z と高さ y）。基準点 = 街の基準点（Origin_Marker_Town13Mall）。正面 = -Y（FBX）＝街の -z（扉の側）。画像の組 = dazaifu（上げ済み）。colliders = 当たりの箱（Town13Mall.luau の COLLIDERS と同じ）",
+ "texture_set": "dazaifu",
+ "lot": {
+  "x0": -111.0,
+  "x1": -74.0,
+  "z0": 164.0,
+  "z1": 242.0
+ },
+ "files": [
+  {
+   "file": "t13s_mall.fbx",
+   "model": "Town13Mall",
+   "meshes": [
+    "Town13Mall_Building",
+    "Town13Mall_Parking",
+    "Town13Mall_Plaza"
+   ],
+   "tris": 7324,
+   "tris_each": {
+    "Town13Mall_Building": 3404,
+    "Town13Mall_Parking": 2492,
+    "Town13Mall_Plaza": 1428
+   },
+   "bytes": 269788,
+   "sha256": "35cdf112c1f19fc943a2185ca707c699b8d863234a7ce987452315d792ee071b",
+   "bounds": {
+    "x0": -110.506,
+    "x1": -74.6,
+    "z0": 164.438,
+    "z1": 241.0,
+    "y0": 0.0,
+    "y1": 11.57
+   },
+   "texture": "dazaifu",
+   "solid": {
+    "Town13Mall_Building": {
+     "shells": 175,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13Mall_Parking": {
+     "shells": 105,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    },
+    "Town13Mall_Plaza": {
+     "shells": 43,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "inside_out_shells": 0
+    }
+   }
+  }
+ ],
+ "total_tris": 7324,
+ "colliders": [
+  {
+   "name": "Mall_Body",
+   "x0": -110.0,
+   "x1": -75.0,
+   "y0": 0.0,
+   "y1": 9.0,
+   "z0": 187.0,
+   "z1": 226.0
+  },
+  {
+   "name": "Mall_Tower",
+   "x0": -78.5,
+   "x1": -74.6,
+   "y0": 0.0,
+   "y1": 11.3,
+   "z0": 186.4,
+   "z1": 192.0
+  },
+  {
+   "name": "Mall_Canopy",
+   "x0": -101.0,
+   "x1": -84.0,
+   "y0": 3.5,
+   "y1": 3.8,
+   "z0": 183.4,
+   "z1": 187.0
+  },
+  {
+   "name": "Mall_Parapet",
+   "x0": -110.0,
+   "x1": -75.0,
+   "y0": 9.0,
+   "y1": 9.5,
+   "z0": 187.0,
+   "z1": 187.35
+  },
+  {
+   "name": "Mall_Parapet",
+   "x0": -110.0,
+   "x1": -75.0,
+   "y0": 9.0,
+   "y1": 9.5,
+   "z0": 225.65,
+   "z1": 226.0
+  },
+  {
+   "name": "Mall_Parapet",
+   "x0": -110.0,
+   "x1": -109.65,
+   "y0": 9.0,
+   "y1": 9.5,
+   "z0": 187.35,
+   "z1": 225.65
+  },
+  {
+   "name": "Mall_Parapet",
+   "x0": -75.35,
+   "x1": -75.0,
+   "y0": 9.0,
+   "y1": 9.5,
+   "z0": 187.35,
+   "z1": 225.65
+  },
+  {
+   "name": "Mall_Parking",
+   "x0": -110.0,
+   "x1": -88.0,
+   "y0": 0.0,
+   "y1": 11.79,
+   "z0": 228.5,
+   "z1": 241.0
+  }
+ ]
+}

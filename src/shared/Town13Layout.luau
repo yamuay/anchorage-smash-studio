@@ -53,6 +53,7 @@ Town13Layout.LOTS = {
 	museum = { owner = "TOWN-034", rect = { x0 = 192, x1 = 218, z0 = 166, z1 = 184 } }, -- 美術館（大濠の池の南東のかどの外）
 	garden = { owner = "TOWN-034", rect = { x0 = 225, x1 = 255, z0 = 170, z1 = 198 } }, -- 友泉亭（大濠の南）
 	market = { owner = "TOWN-032", rect = { x0 = -71, x1 = -49, z0 = 55, z1 = 63.5 } }, -- 柳橋の市場（那珂川の西の岸。TOWN-038 で川といっしょに 40 だけ左へ）
+	mall = { owner = "TOWN-MALL-001", rect = { x0 = -111, x1 = -74, z0 = 164, z1 = 242 } }, -- ショッピングモールとロボの広場（Town13Mall・博多区那珂の竹下駅の近くのふんいき。南の道の先・那珂川の南のはしの先・空港の区画の西）
 } :: { [string]: { owner: string, rect: Rect } }
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
