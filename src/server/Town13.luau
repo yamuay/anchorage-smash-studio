@@ -61,6 +61,7 @@ local function solid(part: BasePart, size: Vector3, cf: CFrame, id: string, pare
 end
 
 -- 部品 1 つ分の当たり。shapes は Town13Colliders.json の 1 つ分（x = 横・y = 高さ・z = おく。Blender の向き）。
+-- 形 = box・cyl・prism・ramp・tri（tri は丘の山はだの三角形。TOWN-LM100 の lm100_*_kit.json の colliders で使う）。
 -- base = 部品の基準点と向き。戻り値: 作った数
 local function addColliders(id: string, shapes: { any }, base: CFrame, parent: Instance, color: Color3?): number
 	local n = 0
@@ -86,6 +87,25 @@ local function addColliders(id: string, shapes: { any }, base: CFrame, parent: I
 				local offset = Vector3.new(side * s.half / 2, 0, 0)
 				local cf = middle * CFrame.fromMatrix(offset, Vector3.new(0, side, 0), Vector3.new(side, 0, 0), Vector3.new(0, 0, -1))
 				add(Instance.new("WedgePart"), Vector3.new(s.y[2] - s.y[1], s.half, s.depth), cf)
+			end
+		elseif s.k == "tri" then -- 丘の山はだの三角形（上の面 = a・b・c、下へ t のあつさ）。くさび 2 つ（Town13Dazaifu.luau の tri3 と同じ考え）
+			local A, Bv, C = at(s.a[1], s.a[2], s.a[3]), at(s.b[1], s.b[2], s.b[3]), at(s.c[1], s.c[2], s.c[3])
+			local ab, ac, bc = Bv - A, C - A, C - Bv
+			local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+			if abd >= acd and abd >= bcd then
+				C, A = A, C
+			elseif acd >= bcd and acd >= abd then
+				A, Bv = Bv, A
+			end
+			ab, ac, bc = Bv - A, C - A, C - Bv
+			if ac:Cross(ab).Magnitude > 1e-6 then
+				local right = ac:Cross(ab).Unit
+				local up = bc:Cross(right).Unit
+				local back = bc.Unit
+				local height = math.abs(ab:Dot(up))
+				local down = (if right.Y > 0 then -right else right) * (s.t / 2)
+				add(Instance.new("WedgePart"), Vector3.new(s.t, height, math.abs(ab:Dot(back))), CFrame.fromMatrix((A + Bv) / 2 + down, right, up, back))
+				add(Instance.new("WedgePart"), Vector3.new(s.t, height, math.abs(ac:Dot(back))), CFrame.fromMatrix((A + C) / 2 + down, -right, up, -back))
 			end
 		elseif s.k == "ramp" then
 			local a, b = at(s.a[1], s.a[2], s.a[3]), at(s.b[1], s.b[2], s.b[3])
