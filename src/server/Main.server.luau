@@ -28,6 +28,7 @@ local AnchorPService = require(Server.AnchorPService) -- ANCHOR-P-001
 SafetyService.apply()
 MonthlyMoveService.refresh() -- P2-MONTHLY-001。今月の技（サーバーの時計・日本の時間）。ボードは WorldBuilder が作ったときに書く
 PlayerData.init()
+require(Server.PlayLogService).init() -- PLAY-LOG-001。早めに始める（入った時刻がずれないように）。だれが・いつ遊んだか（時刻・UserId・名前だけ）をオーナーのシートへ（Config.PLAY_LOG.ENABLED・Studio では送らない）
 GearService.init()
 AnchorPService.init() -- ANCHOR-P-001。アンカレP（来た日スタンプ・交換の受け付け。Config.ANCHOR_P.ENABLED = false なら何もしない）
 

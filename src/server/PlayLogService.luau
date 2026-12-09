@@ -1,0 +1,215 @@
+-- PLAY-LOG-001: だれが・いつ遊んだかの記録（運営用・オーナーだけが見る Google スプレッドシートへ）。
+-- オーナーの指示（2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案に「それでお願いします」）。
+-- ON/OFF は Config.PLAY_LOG.ENABLED。
+-- 子どもの安全と規約のための決まり:
+--   ・送るのは 1 回の遊びごとに「入った時刻・出た時刻（日本時間）・遊んだ時間・Roblox の UserId・ユーザー名（Name）」だけ。
+--     表示名・チャット・プロフィール・フレンド・端末・場所・IP・ゲームの中の行動は送らない（ほかのところでも集めない）。
+--   ・送り先はオーナーの Google スプレッドシートだけ（Apps Script の Web アプリ）。ほかのサービス・SNS・広告へは送らない。
+--     記録をほかの人に見せる道具は作らない（Roblox の「ユーザーのプライバシーと外部の連携」2026-06-02 の決まり）。
+--   ・URL はコードに書かない。Roblox の Secrets（Creator Hub）に置き、HttpService:GetSecret で使う（中身は表示されない）。
+--     ログには失敗の種類と HTTP の番号だけを出す（エラーの文面・名前・ID は出さない）。
+--   ・クライアントからは何も受け取らない（Remote なし）。サーバーが Players の出入りだけを見る。
+--   ・まとめて送る（FLUSH 秒ごと・1 回 MAX_BATCH 件まで）。送れなかった分は、間をあけて同じ束をもう一度送る
+--     （束の id が同じなので、シート側で 2 回書かない）。たまりすぎたら古いものから捨てる（MAX_QUEUE）。
+--   ・Studio では送らない（IN_STUDIO = true のときだけ。テストの行がまざらないように）。
+-- 使うには（オーナーの操作）: Allow HTTP Requests は ON（P0-SAFETY-003 で ON 済み）。
+--   scripts/playlog/Code.gs をシートの Apps Script に入れて Web アプリにし、
+--   Creator Hub の Secrets に SECRET_NAME の名前で「/macros/s/ より後ろ（…/exec?k=合いことば）」を登録（ドメイン script.google.com）。
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+
+local C = Config.PLAY_LOG
+
+local PlayLogService = {}
+
+local joined = {} -- [player] = { t = 入った os.time(), userId, name }
+local rows = {} -- まだ束にしていない行
+local batches = {} -- 送る束（送れなかった束は先頭に戻す）: { id, rows }
+local sending = false
+local failStreak = 0
+local nextTry = 0 -- os.clock()。この時刻までは送らない（失敗のあと）
+local lastWarn = -math.huge
+
+-- 日本時間の「2026-12-09 14:30:05」
+local function jst(t)
+	local d = os.date("!*t", t + 9 * 3600)
+	return string.format("%04d-%02d-%02d %02d:%02d:%02d", d.year, d.month, d.day, d.hour, d.min, d.sec)
+end
+
+local function logFailure(kind, status)
+	local now = os.clock()
+	if now - lastWarn < 300 then
+		return
+	end
+	lastWarn = now
+	warn(string.format("[PlayLogService] 記録を送れません: %s（HTTP %s）。HTTP の許可・Secret の登録・Apps Script の公開を確認", kind, tostring(status or "-")))
+end
+
+local function queuedCount()
+	local n = #rows
+	for _, b in ipairs(batches) do
+		n += #b.rows
+	end
+	return n
+end
+
+-- たまりすぎたら古い束・古い行から捨てる（サーバーのメモリを守る）
+local function trim()
+	while queuedCount() > C.MAX_QUEUE do
+		if #batches > 0 then
+			table.remove(batches, 1)
+		else
+			table.remove(rows, 1)
+		end
+	end
+end
+
+local function pack()
+	while #rows > 0 do
+		local b = { id = HttpService:GenerateGUID(false), rows = {} }
+		while #rows > 0 and #b.rows < C.MAX_BATCH do
+			table.insert(b.rows, table.remove(rows, 1))
+		end
+		table.insert(batches, b)
+	end
+end
+
+-- 1 つの束を送る。戻り値: true（届いた）| false
+local function post(b)
+	local ok, result = pcall(function()
+		local url = HttpService:GetSecret(C.SECRET_NAME):AddPrefix(C.URL_PREFIX)
+		return HttpService:RequestAsync({
+			Url = url,
+			Method = "POST",
+			Headers = { ["Content-Type"] = "application/json" },
+			Body = HttpService:JSONEncode({ v = 1, batch = b.id, rows = b.rows }),
+		})
+	end)
+	if not ok then
+		logFailure("よび出しの失敗", nil) -- エラーの文面（result）は出さない（URL が入るおそれ）
+		return false
+	end
+	if typeof(result) ~= "table" then
+		logFailure("応答なし", nil)
+		return false
+	end
+	local status = tonumber(result.StatusCode) or 0
+	if status < 200 or status >= 400 then
+		logFailure("応答の番号", status)
+		return false
+	end
+	-- Apps Script は書いたあと {"ok":true} を返す（合いことばがちがうと {"ok":false}）
+	local body = typeof(result.Body) == "string" and result.Body or ""
+	local okDecode, data = pcall(HttpService.JSONDecode, HttpService, body)
+	if okDecode and typeof(data) == "table" and data.ok == false then
+		local code = typeof(data.error) == "string" and #data.error <= 20 and string.match(data.error, "^[%a_]+$") or "?"
+		logFailure("シートの応答 " .. code, status)
+		return false
+	end
+	return true -- 本文が JSON でない（転送先のページなど）ときも、番号が 2xx/3xx なら届いたとみなす
+end
+
+-- たまった分を送る（1 つずつ順に）。force = true ならあとの待ちを無視する（閉じるとき）
+local function flush(force)
+	if sending then
+		return
+	end
+	if not force and os.clock() < nextTry then
+		return
+	end
+	pack()
+	if #batches == 0 then
+		return
+	end
+	sending = true
+	while #batches > 0 do
+		local b = table.remove(batches, 1)
+		if post(b) then
+			failStreak = 0
+		else
+			table.insert(batches, 1, b) -- 同じ id のまま、あとでもう一度
+			failStreak += 1
+			nextTry = os.clock() + math.min(C.FLUSH * 2 ^ failStreak, C.MAX_BACKOFF)
+			break
+		end
+	end
+	sending = false
+	trim()
+end
+
+local function onJoin(player)
+	joined[player] = { t = os.time(), userId = player.UserId, name = player.Name }
+end
+
+local function onLeave(player, now)
+	local j = joined[player]
+	joined[player] = nil
+	if not j then
+		return
+	end
+	local leftAt = now or os.time()
+	local seconds = math.max(0, leftAt - j.t)
+	table.insert(rows, {
+		joined = jst(j.t),
+		left = jst(leftAt),
+		seconds = seconds,
+		userId = tostring(j.userId), -- 文字で送る（シートで大きな数の丸めが起きないように）
+		name = j.name,
+	})
+	trim()
+end
+
+local function enabled()
+	if not C.ENABLED then
+		return false
+	end
+	if RunService:IsStudio() and not C.IN_STUDIO then
+		return false
+	end
+	return true
+end
+
+function PlayLogService.init()
+	if not enabled() then
+		return
+	end
+	Players.PlayerAdded:Connect(onJoin)
+	for _, player in ipairs(Players:GetPlayers()) do
+		onJoin(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		onLeave(player)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(C.FLUSH)
+			flush(false)
+		end
+	end)
+	game:BindToClose(function()
+		-- 閉じるときに残っている人は、いまの時刻で出たことにする
+		local now = os.time()
+		for player in pairs(joined) do
+			onLeave(player, now)
+		end
+		local deadline = os.clock() + C.CLOSE_WAIT
+		while sending and os.clock() < deadline do
+			task.wait(0.2)
+		end
+		flush(true)
+	end)
+end
+
+-- 確認用（Studio の確認・テスト）
+PlayLogService._jst = jst
+PlayLogService._rows = function()
+	return rows, batches
+end
+PlayLogService._flush = flush
+
+return PlayLogService
