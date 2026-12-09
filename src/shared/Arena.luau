@@ -48,6 +48,15 @@ function Arena.inTown(pos)
 	if not (pos.X >= x0 and pos.X <= x1 and pos.Z >= z0 and pos.Z <= z1) then
 		return false
 	end
+	-- TOWN-LM100: 湾の形に陸を広げたとき、海の壁（z −11）より奥のジムの下は街ではない
+	local seaZ = workspace:GetAttribute("TownSeaZ")
+	local gx0 = workspace:GetAttribute("GymMinX")
+	local gx1 = workspace:GetAttribute("GymMaxX")
+	if type(seaZ) == "number" and type(gx0) == "number" and type(gx1) == "number" then
+		if pos.Z > seaZ and pos.X >= gx0 and pos.X <= gx1 then
+			return false
+		end
+	end
 	-- ホール（扉の前の床）とジムは街ではない
 	local hx0 = workspace:GetAttribute("HallMinX")
 	local hx1 = workspace:GetAttribute("HallMaxX")

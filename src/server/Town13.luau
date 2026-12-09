@@ -24,6 +24,7 @@ Town13.AREAS = {
 	"Town13Kamado", "Town13Kasuga", "Town13Tenjin", "Town13River",
 	"Town13Highway", -- TOWN-040: 都市高速（環状線ふう）の高架
 	"Town13Mall", -- TOWN-MALL-001: 那珂（竹下駅の近く）のショッピングモールと、ロボ「ナカマル」の台のある広場
+	"Town13LM100", -- TOWN-LM100: 福岡市のランドマーク 100 の新しい 74 か所（ジムからの距離どおり）
 }
 
 -- 見えない壁の外の遠景（行けない所。見た目だけで当たりなし・影なし）。kit = Assets.Town13 の部品・x, z = 街の座標・turn = 向き（度）
@@ -322,8 +323,10 @@ function Town13.build(K, model: Instance)
 	end
 
 	-- 遠景（部品が無ければ何もしない）
+	-- TOWN-LM100: 湾の形の陸を広げたら、海の中道は本当の陸と名所（Town13LM100）になるので、遠景の砂州は出さない
 	local far = K.folder(visual, "Far")
-	for _, f in ipairs(Town13.FAR) do
+	local geo = require(Shared:WaitForChild("Town13Geo")) :: any
+	for _, f in ipairs(if geo.ENABLED == true then {} else Town13.FAR) do
 		local template = library and library:FindFirstChild(f.kit)
 		if template and template:IsA("BasePart") then
 			local part = template:Clone()
