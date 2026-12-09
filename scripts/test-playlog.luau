@@ -1,0 +1,161 @@
+-- PLAY-LOG-001: PlayLogService の確かめ（Roblox の外の luau CLI で、Roblox のサービスをまねて動かす。CI にはまだ入れていない）。
+-- 動かし方: リポのいちばん上で  python scripts/test-playlog.py（印の所に src/server/PlayLogService.luau を入れて luau で動かす）
+local function check(c, msg) if not c then error("FAIL: " .. msg) end print("ok  " .. msg) end
+
+local posts = {}
+local nextStatus = 200
+local nextBody = '{"ok":true}'
+local addedCb, removingCb, closeCb
+local playerList = {}
+local guid = 0
+local function encode(v)
+	-- 小さな JSON（テスト用）
+	local t = type(v)
+	if t == "table" then
+		if #v > 0 or next(v) == nil then
+			local parts = {}
+			for _, x in ipairs(v) do table.insert(parts, encode(x)) end
+			return "[" .. table.concat(parts, ",") .. "]"
+		end
+		local keys = {}
+		for k in pairs(v) do table.insert(keys, k) end
+		table.sort(keys)
+		local parts = {}
+		for _, k in ipairs(keys) do table.insert(parts, string.format("%q:%s", k, encode(v[k]))) end
+		return "{" .. table.concat(parts, ",") .. "}"
+	elseif t == "string" then
+		return string.format("%q", v)
+	else
+		return tostring(v)
+	end
+end
+local Http = {
+	GetSecret = function(_, name)
+		return { AddPrefix = function(_, p) return p .. "<" .. name .. ">" end }
+	end,
+	RequestAsync = function(_, req)
+		table.insert(posts, req)
+		return { StatusCode = nextStatus, Success = nextStatus < 300, Body = nextBody }
+	end,
+	JSONEncode = function(_, v) return encode(v) end,
+	JSONDecode = function(_, s)
+		if s == '{"ok":true}' then return { ok = true } end
+		if s == '{"ok":false,"error":"bad_key"}' then return { ok = false, error = "bad_key" } end
+		error("not json")
+	end,
+	GenerateGUID = function() guid += 1 return "g" .. guid end,
+}
+local Players = {
+	PlayerAdded = { Connect = function(_, f) addedCb = f end },
+	PlayerRemoving = { Connect = function(_, f) removingCb = f end },
+	GetPlayers = function() return playerList end,
+}
+local Config = { PLAY_LOG = { ENABLED = true, IN_STUDIO = false, SECRET_NAME = "PLAY_LOG_URL", URL_PREFIX = "https://script.google.com/macros/s/", FLUSH = 60, MAX_BATCH = 2, MAX_QUEUE = 5, MAX_BACKOFF = 600, CLOSE_WAIT = 0 } }
+local services = {
+	HttpService = Http,
+	Players = Players,
+	RunService = { IsStudio = function() return false end },
+	ReplicatedStorage = { WaitForChild = function() return { Config = "CFG" } end },
+}
+local clock = 0
+local now = 1765258205 -- 2025-12-09 05:30:05 UTC
+local fakeOs = setmetatable({
+	clock = function() return clock end,
+	time = function() return now end,
+}, { __index = os })
+local game = {
+	GetService = function(_, n) return services[n] end,
+	BindToClose = function(_, f) closeCb = f end,
+}
+local typeof = type
+local warn = function() end
+local task = { spawn = function() end, wait = function() end }
+local os = fakeOs
+local require = function(x) if x == "CFG" then return Config end error("require " .. tostring(x)) end
+local S = (function()
+--@@MODULE@@
+end)()
+
+check(S._jst(1765258205) == "2025-12-09 14:30:05", "日本時間の文字（UTC+9）")
+
+-- 入る・出る
+local a = { UserId = 111, Name = "kid_a" }
+local b = { UserId = 222, Name = "kid_b" }
+playerList = { a }
+S.init()
+check(addedCb ~= nil and removingCb ~= nil and closeCb ~= nil, "PlayerAdded・PlayerRemoving・BindToClose をつなぐ")
+addedCb(b)
+now += 600
+removingCb(a)
+local rows = S._rows()
+check(#rows == 1 and rows[1].seconds == 600 and rows[1].userId == "111" and rows[1].name == "kid_a", "出たときに 1 行（秒・ID は文字・名前）")
+check(rows[1].joined == "2025-12-09 14:30:05" and rows[1].left == "2025-12-09 14:40:05", "入った・出た時刻")
+local keys = 0
+for _ in pairs(rows[1]) do keys += 1 end
+check(keys == 5, "行の項目は 5 つだけ")
+
+-- 送る
+S._flush(false)
+check(#posts == 1, "1 回送った")
+check(posts[1].Url == "https://script.google.com/macros/s/<PLAY_LOG_URL>", "URL は Secret から")
+check(string.find(posts[1].Body, '"batch":"g1"', 1, true) ~= nil and string.find(posts[1].Body, "kid_a", 1, true) ~= nil, "束の id と行が本文に")
+local r2, bt = S._rows()
+check(#r2 == 0 and #bt == 0, "届いたら消える")
+
+-- 失敗したら同じ束をあとで
+removingCb(b)
+nextStatus = 500
+S._flush(false)
+check(#posts == 2, "失敗した 1 回")
+local _, bt2 = S._rows()
+check(#bt2 == 1 and bt2[1].id == "g2", "失敗した束は同じ id で残る")
+S._flush(false)
+check(#posts == 2, "待ちのあいだは送らない")
+clock += 10000
+nextStatus = 200
+S._flush(false)
+check(#posts == 3 and string.find(posts[3].Body, '"batch":"g2"', 1, true) ~= nil, "待ちのあと同じ id で送り直す")
+
+-- 合いことばちがい（ok:false）は失敗あつかい
+nextBody = '{"ok":false,"error":"bad_key"}'
+addedCb(a) removingCb(a)
+S._flush(false)
+local _, bt3 = S._rows()
+check(#bt3 == 1, "ok:false は失敗として残す")
+nextBody = "<html>error</html>"
+clock += 10000
+S._flush(false)
+local _, bt3b = S._rows()
+check(#bt3b == 1, "200 でも JSON でない応答（例外・ログインのページ）は失敗として残す")
+nextBody = '{"ok":true}'
+clock += 10000
+S._flush(false)
+local _, bt3c = S._rows()
+check(#bt3c == 0, "ok:true で消える")
+
+-- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
+for i = 1, 10 do
+	local p = { UserId = 1000 + i, Name = "p" .. i }
+	addedCb(p) removingCb(p)
+end
+local r4, bt4 = S._rows()
+local n = #r4
+for _, x in ipairs(bt4) do n += #x.rows end
+check(n == 5 and r4[#r4].name == "p10", "上限 5 行・新しいものを残す")
+
+-- 閉じるとき: 残っている人を出たことにして送る
+clock += 10000
+local c = { UserId = 333, Name = "kid_c" }
+addedCb(c)
+now += 30
+local before = #posts
+closeCb()
+local r5, bt5 = S._rows()
+check(#r5 == 0 and #bt5 == 0 and #posts > before, "閉じるときに全部送る")
+check(string.find(posts[#posts].Body, "kid_c", 1, true) ~= nil, "残っていた人の行も送る")
+-- 1 束は MAX_BATCH 行まで
+for i = before + 1, #posts do
+	local _, cnt = string.gsub(posts[i].Body, '"userId"', "")
+	check(cnt <= 2, "1 束 2 行まで（" .. i .. "）")
+end
+print("all ok")

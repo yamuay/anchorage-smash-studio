@@ -1070,6 +1070,14 @@
       "owner": "claude",
       "depends_on": ["INTL-001"],
       "notes": "Ryota 2026-12-08「以下言語に対応できるようにしてください。英語 / 韓国語 / 簡体字 / 繁體字 / タイ語 / インドネシア語 / ベトナム語」。Roblox の言語の設定で自動・「遊び方」の言語えらび（その回だけ）。クライアントだけで画面の字を置きかえる（client/Localizer・shared/LangCore）。訳の元 i18n/*.json → scripts/i18n.py → src/shared/LangData。足りない訳は英語、英語もなければ日本語。日本語の人は今までどおり。Studio（各言語・スマホの見た目）は PC で"
+    },
+    {
+      "id": "PLAY-LOG-001",
+      "title": "だれが・いつ遊んだかを記録する_時刻とUserIdと名前だけ_オーナーのシートへ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "Ryota 2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案（ID と名前と時刻だけ・見るのは Ryota だけ）に「それでお願いします」。server/PlayLogService・Config.PLAY_LOG・scripts/playlog/Code.gs（Apps Script）。Secrets PLAY_LOG_URL（script.google.com）の登録と Apps Script の公開はオーナーのアカウントで。Studio では送らない（IN_STUDIO）"
     }
   ]
 }

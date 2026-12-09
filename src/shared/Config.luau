@@ -1863,4 +1863,19 @@ Config.PLAY_BEACON = {
 	},
 }
 
+-- PLAY-LOG-001: だれが・いつ遊んだかの記録（運営用・オーナーの Google スプレッドシートの roblox_play_log へ）。
+-- オーナー 2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案（ID と名前と時刻だけ・見るのはオーナーだけ）に「それでお願いします」。
+-- 送るのは 入った時刻・出た時刻（日本時間）・遊んだ時間・UserId・ユーザー名 だけ。Secret が登録されるまでは警告が出るだけ（遊びは変わらない）
+Config.PLAY_LOG = {
+	ENABLED = true,
+	IN_STUDIO = false, -- Studio でも送る（確かめるときだけ true。Studio はローカルの Secrets が要る）
+	SECRET_NAME = "PLAY_LOG_URL", -- Creator Hub の Secrets の名前（中身は Web アプリの URL の「/macros/s/」より後ろ。…/exec?k=合いことば）
+	URL_PREFIX = "https://script.google.com/macros/s/",
+	FLUSH = 60, -- 秒。たまった記録を送る間隔
+	MAX_BATCH = 50, -- 1 回に送る行の数
+	MAX_QUEUE = 2000, -- 送れずにためておく行の上限（超えたら古いものから捨てる）
+	MAX_BACKOFF = 600, -- 秒。失敗が続いたときの最大の待ち
+	CLOSE_WAIT = 10, -- 秒。サーバーが閉じるとき、送っている途中の分を待つ上限
+}
+
 return Config
