@@ -1,0 +1,1219 @@
+{
+ "_comment": "TOWN-LM100 west 組（assets/blender/lm100_west_kit.py が書く）。1 つの FBX = 1 つの MeshPart。基準点 = 底のまん中（原点）・正面 −Y・高さ 0 = その場所の地面（島・海の物は海の面）。set = Studio ではる上げてある画像の組（plain は画像なし・color の色）。",
+ "places": {
+  "lm_aburayama": {
+   "triangles": 3594,
+   "size_studs": [
+    88.0,
+    84.0
+   ],
+   "parts": {
+    "lm_aburayama": {
+     "file": "lm_aburayama.fbx",
+     "set": "dazaifu",
+     "tris": 3594,
+     "bytes": 241260,
+     "sha256": "3a2a4f80a52d32cf45059396d00cbb8d4d361618ec0517bb64c8d47926323276",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -44.0,
+      -42.0,
+      -0.5
+     ],
+     "max_studs": [
+      44.0,
+      42.0,
+      28.837
+     ],
+     "bounds_studs": [
+      88.0,
+      84.0,
+      29.337
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 50,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 6,
+   "note": "標高 586 m（格子）→ 27.8 studs。展望台 (-0.7, -0.9, 25.8)"
+  },
+  "lm_atago": {
+   "triangles": 3502,
+   "size_studs": [
+    42.0,
+    40.0
+   ],
+   "parts": {
+    "lm_atago": {
+     "file": "lm_atago.fbx",
+     "set": "dazaifu",
+     "tris": 3502,
+     "bytes": 152364,
+     "sha256": "df4958acc9719ec045fdac1b2d19ef960666d363c2dadf74518d690aa0d13975",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -21.0,
+      -20.0,
+      -0.5
+     ],
+     "max_studs": [
+      21.0,
+      20.0,
+      12.5
+     ],
+     "bounds_studs": [
+      42.0,
+      40.0,
+      13.0
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 93,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 7,
+   "note": "てっぺん 9.0。石段は当たりの坂"
+  },
+  "lm_bokujo": {
+   "triangles": 3152,
+   "size_studs": [
+    46.0,
+    36.0
+   ],
+   "parts": {
+    "lm_bokujo": {
+     "file": "lm_bokujo.fbx",
+     "set": "dazaifu",
+     "tris": 3152,
+     "bytes": 171836,
+     "sha256": "d858bcc48f787816a8d2b8d18915d1938bc9ae52dc20acc7bae397a8d327b6f9",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -23.0,
+      -18.0,
+      -0.5
+     ],
+     "max_studs": [
+      23.0,
+      18.0,
+      8.55
+     ],
+     "bounds_studs": [
+      46.0,
+      36.0,
+      9.05
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 121,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 5,
+   "note": "丘は 1.6 の板を歩く所にした（見た目は 0.8〜4.4）"
+  },
+  "lm_genkaijima": {
+   "triangles": 3946,
+   "size_studs": [
+    52.8,
+    49.77
+   ],
+   "parts": {
+    "lm_genkaijima": {
+     "file": "lm_genkaijima.fbx",
+     "set": "dazaifu",
+     "tris": 3946,
+     "bytes": 166476,
+     "sha256": "6ea080434003ec6da2e71826763af1cbdd17ed666c17b19db1b3ff9bf0de4016",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -26.4,
+      -24.885,
+      -2.5
+     ],
+     "max_studs": [
+      26.4,
+      24.885,
+      16.184
+     ],
+     "bounds_studs": [
+      52.8,
+      49.77,
+      18.684
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 72,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 5,
+   "note": "島 53 × 50 studs・高さ 15.1（1 km = 30 studs・1 m = 0.07 studs）。高さ 0 = 海の面"
+  },
+  "lm_genko": {
+   "triangles": 3020,
+   "size_studs": [
+    28.0,
+    14.0
+   ],
+   "parts": {
+    "lm_genko": {
+     "file": "lm_genko.fbx",
+     "set": "dazaifu",
+     "tris": 3020,
+     "bytes": 167324,
+     "sha256": "b863e58d206b5882a2d0d978bc1c24aa7c2c6988cfe87b3f355a238c3fc3e0a5",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -14.0,
+      -7.0,
+      -0.4
+     ],
+     "max_studs": [
+      14.0,
+      7.0,
+      3.225
+     ],
+     "bounds_studs": [
+      28.0,
+      14.0,
+      3.625
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 165,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 1,
+   "note": "石の塁の上 1.48 に乗れる"
+  },
+  "lm_hanahata": {
+   "triangles": 2336,
+   "size_studs": [
+    40.0,
+    32.0
+   ],
+   "parts": {
+    "lm_hanahata_a": {
+     "file": "lm_hanahata_a.fbx",
+     "set": "dazaifu",
+     "tris": 2264,
+     "bytes": 106748,
+     "sha256": "bef89dca7ea3af64e8a13f0bf3854e0a4ab5cc5dbeaae4ffd277a38063965877",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -20.0,
+      -16.0,
+      -0.5
+     ],
+     "max_studs": [
+      20.0,
+      16.0,
+      4.726
+     ],
+     "bounds_studs": [
+      40.0,
+      32.0,
+      5.226
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 89,
+     "inside_out_shells": 0
+    },
+    "lm_hanahata_b": {
+     "file": "lm_hanahata_b.fbx",
+     "set": "plain",
+     "tris": 72,
+     "bytes": 17052,
+     "sha256": "fc5035ee68c63b93b2c575a05684820804e0ff93512081787d0bbd9303e83f91",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -16.9,
+      3.2,
+      1.064
+     ],
+     "max_studs": [
+      7.9,
+      12.7,
+      2.641
+     ],
+     "bounds_studs": [
+      24.8,
+      9.5,
+      1.577
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 6,
+     "inside_out_shells": 0,
+     "color": [
+      236,
+      120,
+      170
+     ]
+    }
+   },
+   "colliders": 4,
+   "note": "_b は花の色（ピンク・むらさき）。Luau で色を付ける"
+  },
+  "lm_hibaru": {
+   "triangles": 3472,
+   "size_studs": [
+    40.0,
+    28.0
+   ],
+   "parts": {
+    "lm_hibaru_a": {
+     "file": "lm_hibaru_a.fbx",
+     "set": "dazaifu",
+     "tris": 2146,
+     "bytes": 95276,
+     "sha256": "92a4ff20a3f78db413556678c75c93df4377a77b99372501b3b42671de7674ab",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -20.0,
+      -14.0,
+      -1.0
+     ],
+     "max_studs": [
+      20.0,
+      14.0,
+      3.096
+     ],
+     "bounds_studs": [
+      40.0,
+      28.0,
+      4.096
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 77,
+     "inside_out_shells": 0
+    },
+    "lm_hibaru_b": {
+     "file": "lm_hibaru_b.fbx",
+     "set": "hakata",
+     "tris": 72,
+     "bytes": 18940,
+     "sha256": "b88da37c25f617c9b5f098adc11c366934550c7f88ddb32a03cdd88f95e57f39",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -11.703,
+      -5.462,
+      -0.9
+     ],
+     "max_studs": [
+      16.297,
+      11.077,
+      -0.25
+     ],
+     "bounds_studs": [
+      28.0,
+      16.539,
+      0.65
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    },
+    "lm_hibaru_c": {
+     "file": "lm_hibaru_c.fbx",
+     "set": "plain",
+     "tris": 1254,
+     "bytes": 65900,
+     "sha256": "8ebe798b3348175a3ac5041889b474e81e72bb1852577973cc51b72edbd43b38",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -17.298,
+      -14.558,
+      0.935
+     ],
+     "max_studs": [
+      17.016,
+      13.419,
+      3.125
+     ],
+     "bounds_studs": [
+      34.314,
+      27.977,
+      2.19
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 38,
+     "inside_out_shells": 0,
+     "color": [
+      250,
+      190,
+      205
+     ]
+    }
+   },
+   "colliders": 4,
+   "note": "_b は池の水（hakata の water）。_c はさくらの花（plain・Season_Sakura と同じ色の付け方にするとよい）"
+  },
+  "lm_ikinomatsubara": {
+   "triangles": 3898,
+   "size_studs": [
+    62.0,
+    20.0
+   ],
+   "parts": {
+    "lm_ikinomatsubara": {
+     "file": "lm_ikinomatsubara.fbx",
+     "set": "dazaifu",
+     "tris": 3898,
+     "bytes": 215916,
+     "sha256": "ca35786748f08ac113fca317270f0a59e5470a85eb8ca4c88422c6f77f5cd6af",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -31.0,
+      -10.0,
+      -2.0
+     ],
+     "max_studs": [
+      31.0,
+      10.0,
+      5.009
+     ],
+     "bounds_studs": [
+      62.0,
+      20.0,
+      7.009
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 147,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 3,
+   "note": "−Y が海。松は見た目だけ（当たりなし）"
+  },
+  "lm_imazu": {
+   "triangles": 2536,
+   "size_studs": [
+    48.0,
+    36.0
+   ],
+   "parts": {
+    "lm_imazu_a": {
+     "file": "lm_imazu_a.fbx",
+     "set": "dazaifu",
+     "tris": 2464,
+     "bytes": 129100,
+     "sha256": "ba12a3bbd9200a14a5327f3afdb1e264507f87944365d4807c418a5a18998d00",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -24.0,
+      -18.0,
+      -1.6
+     ],
+     "max_studs": [
+      24.0,
+      18.0,
+      2.7
+     ],
+     "bounds_studs": [
+      48.0,
+      36.0,
+      4.3
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 83,
+     "inside_out_shells": 0
+    },
+    "lm_imazu_b": {
+     "file": "lm_imazu_b.fbx",
+     "set": "hakata",
+     "tris": 72,
+     "bytes": 18092,
+     "sha256": "318d2ea5f9c25b70bd0eab1bbe5b909a280c00869414c7ba65091b6509b10f69",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -24.0,
+      -18.0,
+      -1.3
+     ],
+     "max_studs": [
+      24.0,
+      2.936,
+      0.12
+     ],
+     "bounds_studs": [
+      48.0,
+      20.936,
+      1.42
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 6,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 4,
+   "note": "−Y が海。_b は水みちと海（引き潮のすがた）"
+  },
+  "lm_kyudai": {
+   "triangles": 2160,
+   "size_studs": [
+    62.0,
+    52.0
+   ],
+   "parts": {
+    "lm_kyudai": {
+     "file": "lm_kyudai.fbx",
+     "set": "station",
+     "tris": 2160,
+     "bytes": 77884,
+     "sha256": "4dd9c7faced200137eff4caf9d6c4c5f80b2c2031dfa9c708a5d359fd964c53b",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -31.0,
+      -26.0,
+      -0.3
+     ],
+     "max_studs": [
+      31.0,
+      26.0,
+      7.593
+     ],
+     "bounds_studs": [
+      62.0,
+      52.0,
+      7.893
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 89,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 6,
+   "note": "屋上に乗れる（研究の棟・図書館）"
+  },
+  "lm_magaribuchi": {
+   "triangles": 2338,
+   "size_studs": [
+    64.0,
+    56.0
+   ],
+   "parts": {
+    "lm_magaribuchi_a": {
+     "file": "lm_magaribuchi_a.fbx",
+     "set": "dazaifu",
+     "tris": 2314,
+     "bytes": 162252,
+     "sha256": "a29af6a59e09634665e939d3c906af0fe31b293ce2c0336f5cf4a3a022c1a060",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -32.0,
+      -28.0,
+      -1.5
+     ],
+     "max_studs": [
+      32.0,
+      28.0,
+      17.867
+     ],
+     "bounds_studs": [
+      64.0,
+      56.0,
+      19.367
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 42,
+     "inside_out_shells": 0
+    },
+    "lm_magaribuchi_b": {
+     "file": "lm_magaribuchi_b.fbx",
+     "set": "hakata",
+     "tris": 24,
+     "bytes": 16380,
+     "sha256": "857d17d42d8018556bc488fe7a6acc7ea0f600133189f684d97a76052bcd1c00",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -20.978,
+      -27.0,
+      -1.0
+     ],
+     "max_studs": [
+      20.978,
+      21.5,
+      11.463
+     ],
+     "bounds_studs": [
+      41.956,
+      48.5,
+      12.463
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 2,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 4,
+   "note": "堤の上の道（高さ 12.51）を歩ける。_b はダム湖と川"
+  },
+  "lm_marizon": {
+   "triangles": 1104,
+   "size_studs": [
+    30.0,
+    42.0
+   ],
+   "parts": {
+    "lm_marizon": {
+     "file": "lm_marizon.fbx",
+     "set": "hakata",
+     "tris": 1104,
+     "bytes": 40204,
+     "sha256": "796552512144a63b9a522d515964b145c8d0a7e46f96f64367563682881d2c2a",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -10.6,
+      -21.0,
+      -2.0
+     ],
+     "max_studs": [
+      10.6,
+      20.5,
+      9.0
+     ],
+     "bounds_studs": [
+      21.2,
+      41.5,
+      11.0
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 66,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 7,
+   "note": "高さ 0 = 海の面。−Y のはしが浜"
+  },
+  "lm_meinohama": {
+   "triangles": 552,
+   "size_studs": [
+    34.0,
+    32.0
+   ],
+   "parts": {
+    "lm_meinohama": {
+     "file": "lm_meinohama.fbx",
+     "set": "station",
+     "tris": 552,
+     "bytes": 27964,
+     "sha256": "bda95eacc04ac3db45aa3424707ba6102d6688fcd6dcd6723a785e36c63009b9",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -17.0,
+      -16.0,
+      -2.0
+     ],
+     "max_studs": [
+      17.0,
+      11.1,
+      6.2
+     ],
+     "bounds_studs": [
+      34.0,
+      27.1,
+      8.2
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 38,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 7,
+   "note": "高さ 0 = 岸壁（海の面 −1 のつもり）。−Y が陸・+Y が海"
+  },
+  "lm_momiji": {
+   "triangles": 3278,
+   "size_studs": [
+    34.0,
+    32.0
+   ],
+   "parts": {
+    "lm_momiji_a": {
+     "file": "lm_momiji_a.fbx",
+     "set": "dazaifu",
+     "tris": 2750,
+     "bytes": 113516,
+     "sha256": "a52927e96a64dcf77710b8cd301979eb98f10ebdbf3c519084569fb7e32d7630",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -17.0,
+      -16.0,
+      -0.5
+     ],
+     "max_studs": [
+      17.0,
+      16.0,
+      7.8
+     ],
+     "bounds_studs": [
+      34.0,
+      32.0,
+      8.3
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 87,
+     "inside_out_shells": 0
+    },
+    "lm_momiji_b": {
+     "file": "lm_momiji_b.fbx",
+     "set": "plain",
+     "tris": 528,
+     "bytes": 38188,
+     "sha256": "d4f2953de489d42c47f42e93f532576d55c2d751b5a42f61566e77377fac8672",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -10.036,
+      -11.565,
+      0.978
+     ],
+     "max_studs": [
+      10.15,
+      11.065,
+      5.475
+     ],
+     "bounds_studs": [
+      20.186,
+      22.63,
+      4.497
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 16,
+     "inside_out_shells": 0,
+     "color": [
+      214,
+      72,
+      40
+     ]
+    }
+   },
+   "colliders": 4,
+   "note": "_b はもみじの葉（plain・Season_Maple と同じ色の付け方にするとよい）"
+  },
+  "lm_muromi": {
+   "triangles": 1758,
+   "size_studs": [
+    32.0,
+    26.0
+   ],
+   "parts": {
+    "lm_muromi_a": {
+     "file": "lm_muromi_a.fbx",
+     "set": "dazaifu",
+     "tris": 1746,
+     "bytes": 77692,
+     "sha256": "4cafb0da830dfc1b4626a323006b7d2f95ae2b13bfec217c07a6a3323e102485",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -16.0,
+      -13.0,
+      -1.2
+     ],
+     "max_studs": [
+      16.0,
+      13.0,
+      4.26
+     ],
+     "bounds_studs": [
+      32.0,
+      26.0,
+      5.46
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 50,
+     "inside_out_shells": 0
+    },
+    "lm_muromi_b": {
+     "file": "lm_muromi_b.fbx",
+     "set": "hakata",
+     "tris": 12,
+     "bytes": 16236,
+     "sha256": "b5db3449a0c7a654dfeea91035d7347ef74612194643c1974250fd279fc54314",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -16.0,
+      -6.6,
+      -1.1
+     ],
+     "max_studs": [
+      16.0,
+      6.6,
+      -0.45
+     ],
+     "bounds_studs": [
+      32.0,
+      13.2,
+      0.65
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 3,
+   "note": "川は X の向き（上流 +X）。_b は水"
+  },
+  "lm_nagatare": {
+   "triangles": 2320,
+   "size_studs": [
+    46.0,
+    30.0
+   ],
+   "parts": {
+    "lm_nagatare": {
+     "file": "lm_nagatare.fbx",
+     "set": "dazaifu",
+     "tris": 2320,
+     "bytes": 159452,
+     "sha256": "497c16bee632d2ad1b3ea5730d46f1ec05243401682e8fc8fa81022a2cff4982",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -23.18,
+      -15.0,
+      -2.2
+     ],
+     "max_studs": [
+      23.0,
+      15.0,
+      8.878
+     ],
+     "bounds_studs": [
+      46.18,
+      30.0,
+      11.078
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 48,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 5,
+   "note": "−Y が海・西（−X）が岩の岬"
+  },
+  "lm_nishijin": {
+   "triangles": 1716,
+   "size_studs": [
+    46.0,
+    18.0
+   ],
+   "parts": {
+    "lm_nishijin": {
+     "file": "lm_nishijin.fbx",
+     "set": "station",
+     "tris": 1716,
+     "bytes": 51420,
+     "sha256": "decc8d65a8db7625962a1be520644aec378ac9a92d1d1ff2c83636d4f2e49222",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -23.0,
+      -9.0,
+      -0.3
+     ],
+     "max_studs": [
+      23.0,
+      9.0,
+      3.7
+     ],
+     "bounds_studs": [
+      46.0,
+      18.0,
+      4.0
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 123,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 9,
+   "note": "どの店の屋根にも乗れる（高さ 2.0 と 3.2 の 2 つ）"
+  },
+  "lm_nokonoshima": {
+   "triangles": 3246,
+   "size_studs": [
+    71.37,
+    109.47
+   ],
+   "parts": {
+    "lm_nokonoshima_a": {
+     "file": "lm_nokonoshima_a.fbx",
+     "set": "dazaifu",
+     "tris": 3210,
+     "bytes": 174668,
+     "sha256": "58540a8027b11853dd74e48cf7006ef7e53dca857d4164b30f903f28c629c2be",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -35.684,
+      -54.736,
+      -2.5
+     ],
+     "max_studs": [
+      35.684,
+      54.736,
+      12.496
+     ],
+     "bounds_studs": [
+      71.368,
+      109.472,
+      14.996
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 36,
+     "inside_out_shells": 0
+    },
+    "lm_nokonoshima_b": {
+     "file": "lm_nokonoshima_b.fbx",
+     "set": "plain",
+     "tris": 36,
+     "bytes": 16540,
+     "sha256": "2ce60a12a3fbb456aa642f3d9719c8fd410e5ae54dc55b76419c57526041ee2f",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -5.099,
+      13.686,
+      6.822
+     ],
+     "max_studs": [
+      5.667,
+      22.886,
+      7.272
+     ],
+     "bounds_studs": [
+      10.766,
+      9.2,
+      0.45
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 3,
+     "inside_out_shells": 0,
+     "color": [
+      240,
+      150,
+      190
+     ]
+    }
+   },
+   "colliders": 5,
+   "note": "島 71 × 109 studs・高さ 12.5（1 km = 22 studs・1 m = 0.07 studs）。高さ 0 = 海の面。_b は花の色（ピンク）"
+  },
+  "lm_odo": {
+   "triangles": 2638,
+   "size_studs": [
+    46.0,
+    38.0
+   ],
+   "parts": {
+    "lm_odo": {
+     "file": "lm_odo.fbx",
+     "set": "dazaifu",
+     "tris": 2638,
+     "bytes": 167612,
+     "sha256": "c3f52301758b6bc4066a62b43ba11ebb0cde76b9ed8ab0ce1c9f10388681b74d",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -23.0,
+      -19.0,
+      -2.5
+     ],
+     "max_studs": [
+      23.0,
+      19.0,
+      9.148
+     ],
+     "bounds_studs": [
+      46.0,
+      38.0,
+      11.648
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 77,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 5,
+   "note": "高さ 0 = 海の面のあたり。+Y と +X が海"
+  },
+  "lm_outlet": {
+   "triangles": 1830,
+   "size_studs": [
+    58.0,
+    46.0
+   ],
+   "parts": {
+    "lm_outlet": {
+     "file": "lm_outlet.fbx",
+     "set": "station",
+     "tris": 1830,
+     "bytes": 56684,
+     "sha256": "adfa61211f64efcefc138f033c9b22fcdbe907969f9c31212dfd964fac52b61c",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -29.0,
+      -23.0,
+      -2.0
+     ],
+     "max_studs": [
+      29.0,
+      23.0,
+      4.5
+     ],
+     "bounds_studs": [
+      58.0,
+      46.0,
+      6.5
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 126,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 7,
+   "note": "+Y が海。屋根に乗れる"
+  },
+  "lm_sawaralib": {
+   "triangles": 1256,
+   "size_studs": [
+    40.0,
+    30.0
+   ],
+   "parts": {
+    "lm_sawaralib": {
+     "file": "lm_sawaralib.fbx",
+     "set": "station",
+     "tris": 1256,
+     "bytes": 45276,
+     "sha256": "86f6c8218e12217a5faeef1ac5c01f4fccdbdca7fc4e4f212bb998a5ed48e521",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -20.0,
+      -15.0,
+      -0.3
+     ],
+     "max_studs": [
+      20.0,
+      15.0,
+      6.344
+     ],
+     "bounds_studs": [
+      40.0,
+      30.0,
+      6.644
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 78,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 4,
+   "note": "屋上（6.34）に乗れる"
+  },
+  "lm_sefuri": {
+   "triangles": 3746,
+   "size_studs": [
+    96.0,
+    80.0
+   ],
+   "parts": {
+    "lm_sefuri": {
+     "file": "lm_sefuri.fbx",
+     "set": "dazaifu",
+     "tris": 3746,
+     "bytes": 266796,
+     "sha256": "90cc56feaa19e9ca02989aea27e309d368907b6b8e9b53800334ae7ad555126c",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -48.0,
+      -40.0,
+      -0.5
+     ],
+     "max_studs": [
+      48.0,
+      40.0,
+      52.926
+     ],
+     "bounds_studs": [
+      96.0,
+      80.0,
+      53.426
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 54,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 6,
+   "note": "標高 1033 m（格子）→ 48.6 studs"
+  },
+  "lm_seinanmori": {
+   "triangles": 2446,
+   "size_studs": [
+    46.0,
+    38.0
+   ],
+   "parts": {
+    "lm_seinanmori_a": {
+     "file": "lm_seinanmori_a.fbx",
+     "set": "dazaifu",
+     "tris": 2374,
+     "bytes": 148316,
+     "sha256": "d7219f6c200acb6318d35c1b5bd14d7b0b6a1884aa20a0728f37a724cf12b089",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -23.0,
+      -19.0,
+      -1.2
+     ],
+     "max_studs": [
+      23.0,
+      19.0,
+      7.6
+     ],
+     "bounds_studs": [
+      46.0,
+      38.0,
+      8.8
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 70,
+     "inside_out_shells": 0
+    },
+    "lm_seinanmori_b": {
+     "file": "lm_seinanmori_b.fbx",
+     "set": "hakata",
+     "tris": 72,
+     "bytes": 18988,
+     "sha256": "6bb616256e5a7c015d608960bfb2d32584bbe418b83890a4366a3e5a95fa700b",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -19.449,
+      -3.671,
+      -1.0
+     ],
+     "max_studs": [
+      4.738,
+      14.261,
+      -0.3
+     ],
+     "bounds_studs": [
+      24.187,
+      17.932,
+      0.7
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 1,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 5,
+   "note": "_b は湖の水"
+  },
+  "lm_umizuri": {
+   "triangles": 1004,
+   "size_studs": [
+    36.0,
+    58.0
+   ],
+   "parts": {
+    "lm_umizuri": {
+     "file": "lm_umizuri.fbx",
+     "set": "station",
+     "tris": 1004,
+     "bytes": 35596,
+     "sha256": "3ebb2247e425dd423bbf01bc6f3568134d7a87c56a405a9fbf5f60f6068b3315",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -16.0,
+      -29.0,
+      -2.0
+     ],
+     "max_studs": [
+      16.0,
+      26.6,
+      4.3
+     ],
+     "bounds_studs": [
+      32.0,
+      55.6,
+      6.3
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 57,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 5,
+   "note": "高さ 0 = 海の面。−Y が岸。手すりの中を歩ける"
+  },
+  "lm_yoshitake": {
+   "triangles": 2588,
+   "size_studs": [
+    40.0,
+    30.0
+   ],
+   "parts": {
+    "lm_yoshitake": {
+     "file": "lm_yoshitake.fbx",
+     "set": "dazaifu",
+     "tris": 2588,
+     "bytes": 144732,
+     "sha256": "34812128eec0d7aaf966b641ad15a5bff3dae76edeacb38b72b7ebb8b4e73dd5",
+     "uv_in_0_1": true,
+     "min_studs": [
+      -20.0,
+      -15.0,
+      -0.5
+     ],
+     "max_studs": [
+      20.0,
+      15.0,
+      4.0
+     ],
+     "bounds_studs": [
+      40.0,
+      30.0,
+      4.5
+     ],
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 68,
+     "inside_out_shells": 0
+    }
+   },
+   "colliders": 3,
+   "note": "建物のあとの柱は見た目だけ（当たりなし）"
+  }
+ },
+ "total_triangles": 63436
+}
