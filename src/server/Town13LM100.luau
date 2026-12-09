@@ -2,7 +2,8 @@
 -- 置き場所: src/shared/Town13LM100.json（scripts/gen-town13-lm100.py が作る。ジムからの距離と方角〔案A〕で、空いている陸をさがした所）。
 -- 見た目: ReplicatedStorage.Assets.Town13 の MeshPart lm_<id>（本体）・lm_<id>_g（木や芝）・lm_<id>_s（西公園の社）。基準点 = 底のまん中・正面 = Blender の −Y。
 --   Blender の台本は assets/blender/lm100_<組>_kit.py、FBX は assets/meshes/lm100/。アップロードと Assets への組みこみは PC のスレッド。
--- 当たり: その組の kit.json の colliders（1 か所 10 こまで・Town13Colliders と同じ形 { k = "box", x, y = 高さ, z = おく }・{ k = "cyl", at, y, d }）。
+-- 当たり: その組の kit.json の colliders（Town13Colliders と同じ形: box・cyl・ramp・丘の山はだの tri。tri をのぞいて 1 か所 10 こまで）。
+--   作るのは Town13.addColliders（部品の名前は Town13_<id>・TownId 属性）。
 --   部品ごとのずれ（offsets）は、台本が当たりにも足してある。
 -- 部品がまだ無い名所: Studio だけ、外わくの薄い板と低い箱を色つきで見せる（置き場所の確かめ用）。本番のサーバーでは何も置かない
 --   （オーナー 2026-12-09「すべてのランドマークは本物のようにクオリティの高いものを Blender で再現して取り込むようにして」。箱の名所を見せない）。
@@ -20,7 +21,6 @@ local rgb = TownKit.rgb
 
 local Town13LM100 = {}
 
-local MAX_COLLIDERS = 10 -- 1 か所の当たりの箱の上限（PLAN.md 8 章）
 local MARK = { tenjin = rgb(217, 72, 15), port = rgb(25, 113, 194), east = rgb(47, 158, 68), west = rgb(156, 54, 181) }
 
 local function lib(): Instance?
@@ -33,29 +33,6 @@ local function prep(part: BasePart, collide: boolean)
 	part.CanTouch = false
 	part.CanCollide = collide
 	part.CanQuery = collide
-end
-
--- 当たりの箱 1 つ（s = { k = "box", x = { x0, x1 }, y = { 下, 上 }, z = { おく0, おく1 } }・base = 名所の基準点と向き）
--- 立った円柱は { k = "cyl", at = { x, おく }, y = { 下, 上 }, d = 直径 }
-local function collider(s: any, base: CFrame, parent: Instance, name: string)
-	local part = Instance.new("Part")
-	part.Name = name
-	if s.k == "box" then
-		part.Size = Vector3.new(s.x[2] - s.x[1], s.y[2] - s.y[1], s.z[2] - s.z[1])
-		-- Blender の y（おく）は Roblox の −Z（Town13.addColliders と同じ）
-		part.CFrame = base * CFrame.new((s.x[1] + s.x[2]) / 2, (s.y[1] + s.y[2]) / 2, -(s.z[1] + s.z[2]) / 2) * CFrame.Angles(0, math.rad(s.yaw or 0), 0)
-	elseif s.k == "cyl" then
-		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(s.y[2] - s.y[1], s.d, s.d)
-		part.CFrame = base * CFrame.new(s.at[1], (s.y[1] + s.y[2]) / 2, -s.at[2]) * CFrame.Angles(0, 0, math.pi / 2)
-	else
-		part:Destroy()
-		return
-	end
-	part.Transparency = 1
-	part.CastShadow = false
-	prep(part, true)
-	part.Parent = parent
 end
 
 -- 部品が無い名所の目じるし（Studio だけ）: 外わくの薄い板と、まん中の低い箱
@@ -97,13 +74,8 @@ function Town13LM100.build(K: any, parent: Folder): number
 			end
 			if shown > 0 then
 				placed += 1
-				for i, s in ipairs(r.colliders or {}) do
-					if i > MAX_COLLIDERS then
-						break
-					end
-					collider(s, base, hits, "LM100_" .. r.id)
-					n += 1
-				end
+				-- Town13.addColliders（box・cyl・ramp・丘の tri）。数の上限（tri をのぞいて 10）は台本が確かめる
+				n += require(script.Parent.Town13).addColliders(r.id, r.colliders or {}, base, hits, nil)
 			else
 				table.insert(missing, r.id)
 				if studio then

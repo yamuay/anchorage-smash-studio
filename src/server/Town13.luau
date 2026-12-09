@@ -116,6 +116,7 @@ local function addColliders(id: string, shapes: { any }, base: CFrame, parent: I
 	end
 	return n
 end
+Town13.addColliders = addColliders -- TOWN-LM100: Town13LM100 も同じ形（box・cyl・ramp・tri）の当たりを作る
 
 -- 見た目の部品を 1 つ置く。無ければ false
 local function put(library: Instance?, kit: string, id: string, base: CFrame, parent: Instance): boolean

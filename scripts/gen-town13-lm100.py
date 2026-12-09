@@ -72,7 +72,8 @@ SEA_PARTS = {"lm_cruise_b"}  # 海の上に置く部品（陸ではなく海に�
 def load_kits():
     """assets/meshes/lm100/ の下の kit.json を読む。2 つの形がある:
     - 天神組（lm100_tenjin_kit.json）: { "lm_<id>": {min_studs, max_studs}, "lm_<id>_g": ..., "_colliders": {"lm_<id>": [...]} }
-    - 港と博多組など（lm100_<組>_kit.json）: { "sites": { "lm_<id>": { "parts": [{meshpart, bounds}], "colliders": {meshpart: [...]} } } }"""
+    - 東区と島組（east/lm100_east_kit.json）: { "landmarks": { "lm_<id>": { "meshes": {...}, "colliders": [...] } } }（丘の山はだは tri）
+    - 港と博多組（port/lm100_port_kit.json）: { "sites": { "lm_<id>": { "parts": [{meshpart, bounds}], "colliders": {meshpart: [...]} } } }"""
     out = {}
     if not os.path.isdir(KITDIR):
         return out
@@ -81,7 +82,11 @@ def load_kits():
             if not f.endswith("_kit.json"):
                 continue
             d = json.load(open(os.path.join(root, f), encoding="utf-8"))
-            if "sites" in d:
+            if "landmarks" in d:  # 東区と島組: { "landmarks": { "lm_<id>": { "meshes": {名前: {min_studs, max_studs}}, "colliders": [...] } } }
+                for lid, site in d["landmarks"].items():
+                    parts = [(k, (v["min_studs"][0], v["max_studs"][0], v["min_studs"][1], v["max_studs"][1], v["max_studs"][2])) for k, v in site["meshes"].items()]
+                    out[lid] = combine(lid, parts, {lid: site.get("colliders", [])})
+            elif "sites" in d:
                 for lid, site in d["sites"].items():
                     parts = [(p["meshpart"], (p["bounds"]["x0"], p["bounds"]["x1"], p["bounds"]["y0"], p["bounds"]["y1"], p["bounds"]["z1"])) for p in site["parts"]]
                     cols = site.get("colliders", {})
@@ -108,8 +113,12 @@ def combine(lid, parts, cols):
             y0, y1 = y0 - o[2], y1 - o[2]  # おく（Roblox の Z）+ = Blender の −y
         (sea if name in SEA_PARTS else land).append((x0, x1, y0, y1, top))
     for name, boxes in cols.items():
-        o = OFFSETS.get(name, [0.0, 0.0, 0.0])
+        o = OFFSETS.get(name)
         for b in boxes:
+            if not o:  # ずれなし: そのまま（box・cyl・ramp・tri）
+                colliders.append(b)
+                continue
+            assert b["k"] in ("box", "cyl"), "ずれのある部品の当たりは box と cyl だけ: %s" % name
             q = dict(b)
             q["y"] = [round(b["y"][0] + o[1], 4), round(b["y"][1] + o[1], 4)]
             if b["k"] == "cyl":  # 立った円柱: at = [x, おく]
@@ -198,7 +207,7 @@ def land_cells(LAND, poly, spit, islands, bridges, box):
             on = inside(poly, cx, cz) or any(inside(p, cx, cz) for p in islands.values())
             # 小さな島（玄界島など）はます目の中心が入らないことがあるので、岸から 20 以内のますも陸に
             on = on or any(seg_dist(cx, cz, p[k], p[(k + 1) % len(p)]) < 20 for p in islands.values() for k in range(len(p)))
-            on = on or any(seg_dist(cx, cz, spit[k], spit[k + 1]) < GRID * 0.6 for k in range(len(spit) - 1))
+            on = on or any(seg_dist(cx, cz, spit[k], spit[k + 1]) < GRID * 1.3 for k in range(len(spit) - 1))  # 海の中道の帯（はば 2〜3 ます・東区組の公園 64×50 が乗る）
             if on:
                 cells.add((i, j))
     return cells
