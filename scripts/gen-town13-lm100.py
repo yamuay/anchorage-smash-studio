@@ -73,7 +73,8 @@ def load_kits():
     """assets/meshes/lm100/ の下の kit.json を読む。2 つの形がある:
     - 天神組（lm100_tenjin_kit.json）: { "lm_<id>": {min_studs, max_studs}, "lm_<id>_g": ..., "_colliders": {"lm_<id>": [...]} }
     - 東区と島組（east/lm100_east_kit.json）: { "landmarks": { "lm_<id>": { "meshes": {...}, "colliders": [...] } } }（丘の山はだは tri）
-    - 港と博多組（port/lm100_port_kit.json）: { "sites": { "lm_<id>": { "parts": [{meshpart, bounds}], "colliders": {meshpart: [...]} } } }"""
+    - 港と博多組（port/lm100_port_kit.json）: { "sites": { "lm_<id>": { "parts": [{meshpart, bounds}], "colliders": {meshpart: [...]} } } }
+    - 西組（lm100_west_kit.json）: { "places": { "lm_<id>": { "parts": {名前: {min_studs, max_studs}} } } }＋lm100_west_colliders.json"""
     out = {}
     if not os.path.isdir(KITDIR):
         return out
@@ -86,6 +87,12 @@ def load_kits():
                 for lid, site in d["landmarks"].items():
                     parts = [(k, (v["min_studs"][0], v["max_studs"][0], v["min_studs"][1], v["max_studs"][1], v["max_studs"][2])) for k, v in site["meshes"].items()]
                     out[lid] = combine(lid, parts, {lid: site.get("colliders", [])})
+            elif "places" in d:  # 西組（lm100_west_kit.json）: { "places": { "lm_<id>": { "parts": {名前: {min_studs, max_studs}} } } }・当たりは lm100_west_colliders.json
+                cpath = os.path.join(root, f.replace("_kit.json", "_colliders.json"))
+                allcols = json.load(open(cpath, encoding="utf-8")) if os.path.exists(cpath) else {}
+                for lid, site in d["places"].items():
+                    parts = [(k, (v["min_studs"][0], v["max_studs"][0], v["min_studs"][1], v["max_studs"][1], v["max_studs"][2])) for k, v in site["parts"].items()]
+                    out[lid] = combine(lid, parts, {lid: allcols.get(lid, [])})
             elif "sites" in d:
                 for lid, site in d["sites"].items():
                     parts = [(p["meshpart"], (p["bounds"]["x0"], p["bounds"]["x1"], p["bounds"]["y0"], p["bounds"]["y1"], p["bounds"]["z1"])) for p in site["parts"]]
