@@ -83,10 +83,10 @@ local function makeModel(godLook)
 end
 
 -- position: 立たせる場所（足もとの少し上）。parent: Workspace など。戻り値: 代役の表（fighter）・モデル
--- opts（TOWN-GODS-001・なくてよい）: { look = 神さまの見た目（CoachLook.createLook の表）, tag = 名前札の言葉 }
+-- opts（TOWN-GODS-001・なくてよい）: { look = 神さまの見た目（CoachLook.createLook の表）, tag = 名前札の言葉, model = できあがった R15 の人形（TOWN-ROBOT-001） }
 function CoachDummy.create(position, parent, opts)
 	opts = opts or {}
-	local model = makeModel(opts.look)
+	local model = opts.model or makeModel(opts.look) -- TOWN-ROBOT-001: できあがった人形（R15）をそのまま使うときは opts.model
 	model.Name = "CoachDummy"
 	local root = model:FindFirstChild("HumanoidRootPart")
 	model:PivotTo(CFrame.new(position))

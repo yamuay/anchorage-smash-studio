@@ -3,6 +3,16 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-MALL-001 / TOWN-ROBOT-001 ショッピングモールとロボ「ナカマル」 — Claude 2026-12-09
+
+> ブランチ `claude/town-robot-mall`（main 8ffe609 の上）。Ryota 2026-12-09「ららぽーと福岡をジオラマに追加して、ガンダムも配置してください。ガンダムも1発攻撃したら動いてプレイヤーと対戦できるようにして」、続けて「すべてのランドマークは本物のようにクオリティの高いものをBlenderで再現して取り込むようにして」。
+- **読み方**: 実在のロボット作品は形・名前・色をまねると権利と Roblox の規約にふれるので作らず、同じ場所にオリジナルのロボ「ナカマル」を立てた。モールも FUKUOKA LANDMARKS の決まりどおり、名前・ロゴ・特徴的な形はまねない。
+- **モール**（`server/Town13Mall.luau`・`assets/blender/town13_mall_kit.py`）: 南の道の先（x −111〜−74・z 164〜242・`Town13Layout.LOTS.mall`）。公開された数字（店の棟 地上 5 階・立体駐車場 地上 7 階）から、5 階の白い棟・まん中の大きなガラスの入口とひさし・木の色のたてルーバー・西のかどのガラスの塔・屋上の駐車場・立体駐車場・広場の木と街灯とだ円の芝生。t13s_mall.fbx 7,324 三角形・画像の組 dazaifu（上げ済み）。当たりは 8 箱（kit.json と Luau の表が同じかを台本が確かめる）。メッシュが無いうちは色つきの箱。
+- **ロボ**（`server/TownRobotService.luau`・`assets/blender/town13_robot_kit.py`）: 広場の台の上で止まっている（Anchored）。街のモンコンの子が 1 発当てると目が光って「ピピッ…起動！」、1.6 秒あとから 1 対 1（SparCoach・ふつう・すき 0.8 倍）。ロボを 3 回強くふっとばすと勝ち・子が 3 回で負け・120 秒で時間切れ。おわったら台へもどって 6 秒休む。体は R15 の箱を人の大きさで作って `ScaleTo(2)`（約 10 studs）。見た目は t13r_robot.fbx（42 部品・6,024 三角形・画像なし・色は Luau）で、`Config.TOWN_ROBOT.MODEL` が nil のあいだは箱と玉の同じ色の体。
+- **ほかの変更**: `SmashCombatService.setWandererHook` を足していく表に（神さまとロボの 2 つ）。`CoachDummy.create` に opts.model。i18n に 15 文（7 言語）。
+- **確かめたこと（クラウド）**: `check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict`・`gen-town13-*.py --check` 6 本 OK。Blender の 2 本の台本で FBX と絵（docs/proposals/town13_mall/・town13_robot/）。Luau の実行・Studio・スマホは PC で（NOT RUN）。
+- **PC でやること**: t13s_mall.fbx・t13r_robot.fbx を Model として上げる → `build_town13.luau` の Town13Mall の番号・`Config.TOWN_ROBOT.MODEL` を入れる → Edit で build_town13 を流して保存 → Play でロボの勝負・スマホ表示。
+
 ## PLAY-LOG-001 だれが・いつ遊んだかを記録する — Claude 2026-12-09
 
 > ブランチ `claude/play-log-001`（main 6520037 の上）。Ryota 2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案に「それでお願いします」。

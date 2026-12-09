@@ -1,0 +1,1620 @@
+{
+ "lm_kego": {
+  "set": "hakata",
+  "triangles": 1884,
+  "min_studs": [
+   -3.968,
+   -7.738,
+   0.0
+  ],
+  "max_studs": [
+   3.968,
+   5.456,
+   4.818
+  ],
+  "bounds_studs": [
+   7.936,
+   13.194,
+   4.818
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "ac4be97ed461006395b0fde94f8250a448acd9f746e56aaa2dc814a5d1a51137",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_kego_g": {
+  "set": "station",
+  "triangles": 528,
+  "min_studs": [
+   -6.461,
+   -8.6,
+   0.0
+  ],
+  "max_studs": [
+   6.7,
+   7.165,
+   4.19
+  ],
+  "bounds_studs": [
+   13.161,
+   15.765,
+   4.19
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "2c08ed3d76aa97624dc4f9a910da6c423027009a77d920e02002de4cdf28ddb6",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_kego": 2412,
+ "lm_suikyo": {
+  "set": "hakata",
+  "triangles": 1884,
+  "min_studs": [
+   -2.688,
+   -4.82,
+   0.0
+  ],
+  "max_studs": [
+   2.688,
+   3.696,
+   3.264
+  ],
+  "bounds_studs": [
+   5.376,
+   8.516,
+   3.264
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "17f0deb3c0bf0afaa78adea79918233a74fdcb1e40a8955b87f234be77a590ba",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_suikyo_g": {
+  "set": "station",
+  "triangles": 232,
+  "min_studs": [
+   -3.301,
+   -5.4,
+   0.0
+  ],
+  "max_studs": [
+   3.4,
+   4.175,
+   3.21
+  ],
+  "bounds_studs": [
+   6.701,
+   9.575,
+   3.21
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "2087a4d62c42942a17312a005f0fa3e746461b23aba8a316bf49b4de0ee9a4c7",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_suikyo": 2116,
+ "lm_kihinkan": {
+  "set": "station",
+  "triangles": 788,
+  "min_studs": [
+   -4.65,
+   -3.05,
+   0.0
+  ],
+  "max_studs": [
+   4.65,
+   2.15,
+   4.4
+  ],
+  "bounds_studs": [
+   9.3,
+   5.2,
+   4.4
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "3f7bcd9ee6e67ce5b3ce05610363880bad00f5cbb316727bcd9a1996de5057b0",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_kihinkan_g": {
+  "set": "station",
+  "triangles": 712,
+  "min_studs": [
+   -13.0,
+   -12.0,
+   0.0
+  ],
+  "max_studs": [
+   13.0,
+   8.0,
+   4.0
+  ],
+  "bounds_studs": [
+   26.0,
+   20.0,
+   4.0
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "f70304c91ee35592c54a25873a48b15e824a51ac4da1a09f1b754b26de2d0fa4",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_kihinkan": 1500,
+ "lm_stepgreen": {
+  "set": "station",
+  "triangles": 2196,
+  "min_studs": [
+   -9.1,
+   -12.05,
+   0.0
+  ],
+  "max_studs": [
+   9.35,
+   7.05,
+   16.9
+  ],
+  "bounds_studs": [
+   18.45,
+   19.1,
+   16.9
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "5a914b3d6f280860815d6a51487ba9f7a4627ddf68dfe6452d0a3fcd9197bcd4",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_stepgreen": 2196,
+ "lm_cityhall": {
+  "set": "station",
+  "triangles": 304,
+  "min_studs": [
+   -8.7,
+   -9.052,
+   0.0
+  ],
+  "max_studs": [
+   8.7,
+   10.7,
+   17.2
+  ],
+  "bounds_studs": [
+   17.4,
+   19.752,
+   17.2
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "5b326ea1f814998bb6a9c482aae5cab3c96de932f42612af1a0e841ee4eb2097",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_cityhall_g": {
+  "set": "station",
+  "triangles": 368,
+  "min_studs": [
+   -9.081,
+   -14.17,
+   0.0
+  ],
+  "max_studs": [
+   9.2,
+   -1.9,
+   3.51
+  ],
+  "bounds_studs": [
+   18.281,
+   12.27,
+   3.51
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "3464d85448ff95df45a65c7cbf6ca603f7732edf8bce964f44aca1cd5801f281",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_cityhall": 672,
+ "lm_shipgarden": {
+  "set": "station",
+  "triangles": 326,
+  "min_studs": [
+   -8.5,
+   -4.75,
+   0.0
+  ],
+  "max_studs": [
+   7.0,
+   2.75,
+   3.04
+  ],
+  "bounds_studs": [
+   15.5,
+   7.5,
+   3.04
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "18e2275dc121327d0d09df69b63525465a08e0002b91292516dbfc9846b103bf",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_shipgarden_g": {
+  "set": "station",
+  "triangles": 356,
+  "min_studs": [
+   -10.0,
+   -6.072,
+   0.0
+  ],
+  "max_studs": [
+   10.3,
+   6.072,
+   3.455
+  ],
+  "bounds_studs": [
+   20.3,
+   12.144,
+   3.455
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "7fc2fad987bb8f94c702d4f03ee46f9d1cda6b3ea1ddd9b1bcc037d47dd3fbaf",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_shipgarden": 682,
+ "lm_korokan": {
+  "set": "hakata",
+  "triangles": 528,
+  "min_studs": [
+   -6.1,
+   -7.9,
+   0.0
+  ],
+  "max_studs": [
+   6.1,
+   7.05,
+   3.8
+  ],
+  "bounds_studs": [
+   12.2,
+   14.95,
+   3.8
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "cd2b87f20f86e1ff45e7cd0232850507f261020291fe2ae46fefab38903c5b6e",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_korokan_g": {
+  "set": "station",
+  "triangles": 356,
+  "min_studs": [
+   -8.571,
+   -9.467,
+   0.0
+  ],
+  "max_studs": [
+   8.5,
+   9.267,
+   3.755
+  ],
+  "bounds_studs": [
+   17.071,
+   18.734,
+   3.755
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "11a31defdb5fa6bf0e4d5e2571a27f753be55076cddac1269266ad8f2288d4d6",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_korokan": 884,
+ "lm_heiwadai": {
+  "set": "station",
+  "triangles": 288,
+  "min_studs": [
+   -20.0,
+   -9.0,
+   0.0
+  ],
+  "max_studs": [
+   20.0,
+   14.4,
+   5.25
+  ],
+  "bounds_studs": [
+   40.0,
+   23.4,
+   5.25
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "03a3932c1ff8d1f74b4f4dd71f8fec82f2ad9ff127ae137d4af35fa60f6915a8",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_heiwadai_g": {
+  "set": "station",
+  "triangles": 670,
+  "min_studs": [
+   -22.761,
+   -12.865,
+   0.0
+  ],
+  "max_studs": [
+   22.9,
+   7.365,
+   4.0
+  ],
+  "bounds_studs": [
+   45.661,
+   20.23,
+   4.0
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "e59f860328e9c8e1e4c8583a0a12da471fabd23499fadc4c533bb594a7cb4896",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_heiwadai": 958,
+ "lm_zoo": {
+  "set": "hakata",
+  "triangles": 1178,
+  "min_studs": [
+   -13.06,
+   -11.2,
+   0.0
+  ],
+  "max_studs": [
+   13.06,
+   9.8,
+   4.4
+  ],
+  "bounds_studs": [
+   26.12,
+   21.0,
+   4.4
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "573cef4fa6d47929d7d712becc1a1949750a7009dbb919e48e9f71520f04df28",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_zoo_g": {
+  "set": "station",
+  "triangles": 712,
+  "min_studs": [
+   -14.351,
+   -12.0,
+   0.0
+  ],
+  "max_studs": [
+   14.5,
+   11.962,
+   4.245
+  ],
+  "bounds_studs": [
+   28.851,
+   23.962,
+   4.245
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "3f6e34b1355e5b9470af6dd1217abd3129a79beb27a6af73c580597955e0c59c",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_zoo": 1890,
+ "lm_botanical": {
+  "set": "station",
+  "triangles": 238,
+  "min_studs": [
+   -6.0,
+   -3.0,
+   0.0
+  ],
+  "max_studs": [
+   6.0,
+   2.8,
+   5.05
+  ],
+  "bounds_studs": [
+   12.0,
+   5.8,
+   5.05
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "e40d494bd99857d8683c81caa381dd44f36014fc686416aef3fbf0ee5229c3f9",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_botanical_g": {
+  "set": "station",
+  "triangles": 692,
+  "min_studs": [
+   -9.171,
+   -9.0,
+   0.0
+  ],
+  "max_studs": [
+   9.3,
+   5.267,
+   3.755
+  ],
+  "bounds_studs": [
+   18.471,
+   14.267,
+   3.755
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "d0eca87338f425898e0ccbd282a7715ea0267edad978feca32aeb79bfd9d5e58",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_botanical": 930,
+ "lm_minamikoen": {
+  "set": "station",
+  "triangles": 560,
+  "min_studs": [
+   -12.261,
+   -12.0,
+   0.0
+  ],
+  "max_studs": [
+   12.9,
+   10.365,
+   8.4
+  ],
+  "bounds_studs": [
+   25.161,
+   22.365,
+   8.4
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "5eb102a4156fcf22a894b220446de47435c054b1b42fb5a4179497a56bce077b",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_minamikoen_g": {
+  "set": "station",
+  "triangles": 372,
+  "min_studs": [
+   -7.671,
+   -6.267,
+   1.8
+  ],
+  "max_studs": [
+   7.7,
+   6.267,
+   6.9
+  ],
+  "bounds_studs": [
+   15.371,
+   12.534,
+   5.1
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "f9e954ae7d5afb06442c420e34b31019a2cc508f6b8775ba150ba7d8c94f67b0",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_minamikoen": 932,
+ "lm_science": {
+  "set": "station",
+  "triangles": 186,
+  "min_studs": [
+   -7.05,
+   -6.6,
+   0.0
+  ],
+  "max_studs": [
+   7.05,
+   5.6,
+   8.95
+  ],
+  "bounds_studs": [
+   14.1,
+   12.2,
+   8.95
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "27e1f8448d26379b9f7e8f2276a641e0001a2776704bedd1a32e288f8c730621",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_science": 186,
+ "lm_gokoku": {
+  "set": "hakata",
+  "triangles": 1684,
+  "min_studs": [
+   -5.76,
+   -2.495,
+   0.0
+  ],
+  "max_studs": [
+   5.76,
+   14.92,
+   6.993
+  ],
+  "bounds_studs": [
+   11.52,
+   17.415,
+   6.993
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "b04e59b7335c63cad11c911a5c3aaee2c205d99188630114c2141c635de1944a",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_gokoku_g": {
+  "set": "station",
+  "triangles": 1320,
+  "min_studs": [
+   -9.942,
+   -15.0,
+   0.0
+  ],
+  "max_studs": [
+   10.1,
+   15.0,
+   4.87
+  ],
+  "bounds_studs": [
+   20.042,
+   30.0,
+   4.87
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "a895acb46b81e9a1b44437f7b27b43c0c7ac871c9fc64175ae180c544216af9a",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_gokoku": 3004,
+ "lm_torikai": {
+  "set": "hakata",
+  "triangles": 2264,
+  "min_studs": [
+   -3.52,
+   -6.426,
+   0.0
+  ],
+  "max_studs": [
+   3.52,
+   4.84,
+   4.274
+  ],
+  "bounds_studs": [
+   7.04,
+   11.266,
+   4.274
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "2ee57ff4ef550403e0f7a266538e68818a7cdd959c78427f06b2e6a3e5637ddb",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_torikai_g": {
+  "set": "station",
+  "triangles": 356,
+  "min_studs": [
+   -5.481,
+   -7.0,
+   0.0
+  ],
+  "max_studs": [
+   5.6,
+   5.77,
+   3.7
+  ],
+  "bounds_studs": [
+   11.081,
+   12.77,
+   3.7
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "420fc91ffe7e1523191404a4363ba65ba46c5cbe363b1043a7c9c7c68b69ed2d",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_torikai": 2620,
+ "lm_nishikoen": {
+  "set": "station",
+  "triangles": 336,
+  "min_studs": [
+   -13.0,
+   -11.0,
+   0.0
+  ],
+  "max_studs": [
+   13.0,
+   10.0,
+   7.04
+  ],
+  "bounds_studs": [
+   26.0,
+   21.0,
+   7.04
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "c999f03153157af3e267f573e5c6b7bb9bc53f46695d3176f58c44d77070a860",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_nishikoen_g": {
+  "set": "station",
+  "triangles": 558,
+  "min_studs": [
+   -12.171,
+   -8.267,
+   0.0
+  ],
+  "max_studs": [
+   12.3,
+   8.267,
+   7.7
+  ],
+  "bounds_studs": [
+   24.471,
+   16.534,
+   7.7
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "fe8a96b3eb9ceef11f9739e659f34708a2c8b1ead01fc7d507a1c16306de0e56",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "lm_nishikoen_s": {
+  "set": "hakata",
+  "triangles": 1404,
+  "min_studs": [
+   -2.048,
+   0.734,
+   6.2
+  ],
+  "max_studs": [
+   2.048,
+   6.216,
+   8.687
+  ],
+  "bounds_studs": [
+   4.096,
+   5.482,
+   2.487
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "cc26024794387d2ea342fd63c550750e3ab1d55fa4397641c220e02ce712c46e",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_nishikoen": 2298,
+ "lm_nagahamayatai": {
+  "set": "hakata",
+  "triangles": 1236,
+  "min_studs": [
+   -7.1,
+   -1.658,
+   0.0
+  ],
+  "max_studs": [
+   7.32,
+   1.15,
+   4.97
+  ],
+  "bounds_studs": [
+   14.42,
+   2.808,
+   4.97
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "cbfcf9eca6e2bd7b2bae5925fa231565620112680e23f3e22c66092e147ae00c",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_nagahamayatai": 1236,
+ "lm_tojinmachi": {
+  "set": "hakata",
+  "triangles": 1476,
+  "min_studs": [
+   -14.8,
+   -7.56,
+   0.0
+  ],
+  "max_studs": [
+   14.8,
+   7.56,
+   7.45
+  ],
+  "bounds_studs": [
+   29.6,
+   15.12,
+   7.45
+  ],
+  "pivot": "底のまん中（0, 0, 0）",
+  "front": "-Y",
+  "uv_in_0_1": true,
+  "sha256": "bcd17b6033cc1826be055bd3eb05e5b19f9431dabb6594419a7f12c3fee6cdf1",
+  "open_edges": 0,
+  "mixed_edges": 0
+ },
+ "_total_lm_tojinmachi": 1476,
+ "_total": 25992,
+ "_colliders": {
+  "lm_kego": [
+   {
+    "k": "box",
+    "x": [
+     -3.3,
+     3.3
+    ],
+    "y": [
+     0.0,
+     3.3
+    ],
+    "z": [
+     -4.6,
+     0.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -3.5,
+     3.5
+    ],
+    "y": [
+     0.0,
+     4.4
+    ],
+    "z": [
+     0.3,
+     5.3
+    ]
+   }
+  ],
+  "lm_suikyo": [
+   {
+    "k": "box",
+    "x": [
+     -2.2,
+     2.2
+    ],
+    "y": [
+     0.0,
+     2.2
+    ],
+    "z": [
+     -3.1,
+     0.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -2.4,
+     2.4
+    ],
+    "y": [
+     0.0,
+     3.0
+    ],
+    "z": [
+     0.2,
+     3.6
+    ]
+   }
+  ],
+  "lm_kihinkan": [
+   {
+    "k": "box",
+    "x": [
+     -4.4,
+     4.4
+    ],
+    "y": [
+     0.0,
+     3.3
+    ],
+    "z": [
+     -1.9,
+     1.9
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -1.3,
+     1.3
+    ],
+    "y": [
+     0.0,
+     2.85
+    ],
+    "z": [
+     -2.9,
+     -1.9
+    ]
+   }
+  ],
+  "lm_stepgreen": [
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     16.0
+    ],
+    "z": [
+     -4.0,
+     7.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     1.3333333333333333
+    ],
+    "z": [
+     -12.0,
+     -4.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     4.0
+    ],
+    "z": [
+     -10.666666666666666,
+     -4.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     6.666666666666667
+    ],
+    "z": [
+     -9.333333333333334,
+     -4.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     9.333333333333334
+    ],
+    "z": [
+     -8.0,
+     -4.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     12.0
+    ],
+    "z": [
+     -6.666666666666667,
+     -4.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9,
+     9
+    ],
+    "y": [
+     0.0,
+     14.666666666666666
+    ],
+    "z": [
+     -5.333333333333333,
+     -4.0
+    ]
+   }
+  ],
+  "lm_cityhall": [
+   {
+    "k": "box",
+    "x": [
+     -8.6,
+     8.6
+    ],
+    "y": [
+     0.0,
+     3.3
+    ],
+    "z": [
+     -0.6,
+     10.6
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -6.5,
+     6.5
+    ],
+    "y": [
+     3.3,
+     16.0
+    ],
+    "z": [
+     1.0,
+     9.0
+    ]
+   }
+  ],
+  "lm_shipgarden": [
+   {
+    "k": "box",
+    "x": [
+     -7.0,
+     3.5
+    ],
+    "y": [
+     0.0,
+     2.3
+    ],
+    "z": [
+     -2.6,
+     2.6
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     3.5,
+     7.0
+    ],
+    "y": [
+     0.0,
+     2.3
+    ],
+    "z": [
+     -1.3,
+     1.3
+    ]
+   }
+  ],
+  "lm_korokan": [
+   {
+    "k": "box",
+    "x": [
+     -6,
+     6
+    ],
+    "y": [
+     0.0,
+     2.45
+    ],
+    "z": [
+     0,
+     7
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -2.9,
+     2.9
+    ],
+    "y": [
+     0.0,
+     2.3
+    ],
+    "z": [
+     -7.0,
+     -4.0
+    ]
+   }
+  ],
+  "lm_heiwadai": [
+   {
+    "k": "box",
+    "x": [
+     -11,
+     11
+    ],
+    "y": [
+     0.0,
+     2.6
+    ],
+    "z": [
+     9.6,
+     14.4
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -11.5,
+     11.5
+    ],
+    "y": [
+     5.0,
+     5.25
+    ],
+    "z": [
+     9.8,
+     14.4
+    ]
+   }
+  ],
+  "lm_zoo": [
+   {
+    "k": "box",
+    "x": [
+     -4.5,
+     -3.5
+    ],
+    "y": [
+     0,
+     3.2
+    ],
+    "z": [
+     -10.5,
+     -9.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     3.5,
+     4.5
+    ],
+    "y": [
+     0,
+     3.2
+    ],
+    "z": [
+     -10.5,
+     -9.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -5.2,
+     5.2
+    ],
+    "y": [
+     3.2,
+     3.6
+    ],
+    "z": [
+     -11.2,
+     -8.8
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -10.5,
+     -4.5
+    ],
+    "y": [
+     0,
+     2.4
+    ],
+    "z": [
+     6.5,
+     9.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     4.5,
+     10.5
+    ],
+    "y": [
+     0,
+     3.0
+    ],
+    "z": [
+     6.5,
+     9.5
+    ]
+   }
+  ],
+  "lm_botanical": [
+   {
+    "k": "box",
+    "x": [
+     -6,
+     6
+    ],
+    "y": [
+     0.0,
+     2.4
+    ],
+    "z": [
+     -2.8,
+     2.8
+    ]
+   },
+   {
+    "k": "cyl",
+    "at": [
+     0,
+     0
+    ],
+    "d": 5.2,
+    "y": [
+     0.0,
+     4.4
+    ]
+   }
+  ],
+  "lm_minamikoen": [
+   {
+    "k": "box",
+    "x": [
+     -12,
+     12
+    ],
+    "y": [
+     0.0,
+     1.8
+    ],
+    "z": [
+     -10,
+     10
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -8.5,
+     8.5
+    ],
+    "y": [
+     1.8,
+     3.6
+    ],
+    "z": [
+     -7,
+     7
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -5,
+     5
+    ],
+    "y": [
+     3.6,
+     5.25
+    ],
+    "z": [
+     -4.5,
+     4.5
+    ]
+   }
+  ],
+  "lm_science": [
+   {
+    "k": "box",
+    "x": [
+     -7,
+     7
+    ],
+    "y": [
+     0.0,
+     5.5
+    ],
+    "z": [
+     -5.5,
+     5.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -6.5,
+     -3.0
+    ],
+    "y": [
+     5.5,
+     6.4
+    ],
+    "z": [
+     -5.5,
+     5.5
+    ]
+   },
+   {
+    "k": "cyl",
+    "at": [
+     2.0,
+     1.0
+    ],
+    "d": 6.4,
+    "y": [
+     5.5,
+     8.2
+    ]
+   }
+  ],
+  "lm_gokoku": [
+   {
+    "k": "box",
+    "x": [
+     -4.3,
+     4.3
+    ],
+    "y": [
+     0.0,
+     4.4
+    ],
+    "z": [
+     2.5,
+     6.8
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -4.8,
+     4.8
+    ],
+    "y": [
+     0.0,
+     6.2
+    ],
+    "z": [
+     7.3,
+     13.8
+    ]
+   }
+  ],
+  "lm_torikai": [
+   {
+    "k": "box",
+    "x": [
+     -2.9,
+     2.9
+    ],
+    "y": [
+     0.0,
+     2.9
+    ],
+    "z": [
+     -4.1,
+     0.0
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -3.1,
+     3.1
+    ],
+    "y": [
+     0.0,
+     3.9
+    ],
+    "z": [
+     0.3,
+     4.7
+    ]
+   }
+  ],
+  "lm_nishikoen": [
+   {
+    "k": "box",
+    "x": [
+     -13,
+     13
+    ],
+    "y": [
+     0.0,
+     2.2
+    ],
+    "z": [
+     -10,
+     10
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -9.5,
+     9.5
+    ],
+    "y": [
+     2.2,
+     4.4
+    ],
+    "z": [
+     -7,
+     7
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -6,
+     6
+    ],
+    "y": [
+     4.4,
+     6.2
+    ],
+    "z": [
+     -4.5,
+     4.5
+    ]
+   }
+  ],
+  "lm_nagahamayatai": [
+   {
+    "k": "box",
+    "x": [
+     -6.9,
+     -2.7
+    ],
+    "y": [
+     0,
+     1.4
+    ],
+    "z": [
+     -0.9,
+     0.9
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -2.1,
+     2.1
+    ],
+    "y": [
+     0,
+     1.4
+    ],
+    "z": [
+     -0.9,
+     0.9
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     2.7,
+     6.9
+    ],
+    "y": [
+     0,
+     1.4
+    ],
+    "z": [
+     -0.9,
+     0.9
+    ]
+   }
+  ],
+  "lm_tojinmachi": [
+   {
+    "k": "box",
+    "x": [
+     -12.799999999999997,
+     -6.599999999999994
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     -7.5,
+     -3.4
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -6.3999999999999915,
+     -0.20000000000000284
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     -7.5,
+     -3.4
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     0.0,
+     6.200000000000003
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     -7.5,
+     -3.4
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     6.400000000000006,
+     11.600000000000001
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     -7.5,
+     -3.4
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -12.799999999999997,
+     -6.599999999999994
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     3.4,
+     7.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -6.3999999999999915,
+     -0.20000000000000284
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     3.4,
+     7.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     0.0,
+     6.200000000000003
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     3.4,
+     7.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     6.400000000000006,
+     11.600000000000001
+    ],
+    "y": [
+     0.0,
+     4.6
+    ],
+    "z": [
+     3.4,
+     7.5
+    ]
+   },
+   {
+    "k": "box",
+    "x": [
+     -14.8,
+     14.8
+    ],
+    "y": [
+     6.9,
+     7.2
+    ],
+    "z": [
+     -3.4,
+     3.4
+    ]
+   }
+  ]
+ }
+}

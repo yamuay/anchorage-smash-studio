@@ -23,6 +23,8 @@ Town13.AREAS = {
 	"Town13Dazaifu", "Town13Ohori", "Town13Hakata", "Town13Play", "Town13Shrines", "Town13Coast",
 	"Town13Kamado", "Town13Kasuga", "Town13Tenjin", "Town13River",
 	"Town13Highway", -- TOWN-040: 都市高速（環状線ふう）の高架
+	"Town13Mall", -- TOWN-MALL-001: 那珂（竹下駅の近く）のショッピングモールと、ロボ「ナカマル」の台のある広場
+	"Town13LM100", -- TOWN-LM100: 福岡市のランドマーク 100 の新しい 74 か所（ジムからの距離どおり）
 }
 
 -- 見えない壁の外の遠景（行けない所。見た目だけで当たりなし・影なし）。kit = Assets.Town13 の部品・x, z = 街の座標・turn = 向き（度）
@@ -59,6 +61,7 @@ local function solid(part: BasePart, size: Vector3, cf: CFrame, id: string, pare
 end
 
 -- 部品 1 つ分の当たり。shapes は Town13Colliders.json の 1 つ分（x = 横・y = 高さ・z = おく。Blender の向き）。
+-- 形 = box・cyl・prism・ramp・tri（tri は丘の山はだの三角形。TOWN-LM100 の lm100_*_kit.json の colliders で使う）。
 -- base = 部品の基準点と向き。戻り値: 作った数
 local function addColliders(id: string, shapes: { any }, base: CFrame, parent: Instance, color: Color3?): number
 	local n = 0
@@ -85,6 +88,25 @@ local function addColliders(id: string, shapes: { any }, base: CFrame, parent: I
 				local cf = middle * CFrame.fromMatrix(offset, Vector3.new(0, side, 0), Vector3.new(side, 0, 0), Vector3.new(0, 0, -1))
 				add(Instance.new("WedgePart"), Vector3.new(s.y[2] - s.y[1], s.half, s.depth), cf)
 			end
+		elseif s.k == "tri" then -- 丘の山はだの三角形（上の面 = a・b・c、下へ t のあつさ）。くさび 2 つ（Town13Dazaifu.luau の tri3 と同じ考え）
+			local A, Bv, C = at(s.a[1], s.a[2], s.a[3]), at(s.b[1], s.b[2], s.b[3]), at(s.c[1], s.c[2], s.c[3])
+			local ab, ac, bc = Bv - A, C - A, C - Bv
+			local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+			if abd >= acd and abd >= bcd then
+				C, A = A, C
+			elseif acd >= bcd and acd >= abd then
+				A, Bv = Bv, A
+			end
+			ab, ac, bc = Bv - A, C - A, C - Bv
+			if ac:Cross(ab).Magnitude > 1e-6 then
+				local right = ac:Cross(ab).Unit
+				local up = bc:Cross(right).Unit
+				local back = bc.Unit
+				local height = math.abs(ab:Dot(up))
+				local down = (if right.Y > 0 then -right else right) * (s.t / 2)
+				add(Instance.new("WedgePart"), Vector3.new(s.t, height, math.abs(ab:Dot(back))), CFrame.fromMatrix((A + Bv) / 2 + down, right, up, back))
+				add(Instance.new("WedgePart"), Vector3.new(s.t, height, math.abs(ac:Dot(back))), CFrame.fromMatrix((A + C) / 2 + down, -right, up, -back))
+			end
 		elseif s.k == "ramp" then
 			local a, b = at(s.a[1], s.a[2], s.a[3]), at(s.b[1], s.b[2], s.b[3])
 			add(Instance.new("Part"), Vector3.new(s.w, s.t, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -s.t / 2, 0))
@@ -94,6 +116,7 @@ local function addColliders(id: string, shapes: { any }, base: CFrame, parent: I
 	end
 	return n
 end
+Town13.addColliders = addColliders -- TOWN-LM100: Town13LM100 も同じ形（box・cyl・ramp・tri）の当たりを作る
 
 -- 見た目の部品を 1 つ置く。無ければ false
 local function put(library: Instance?, kit: string, id: string, base: CFrame, parent: Instance): boolean
@@ -321,8 +344,10 @@ function Town13.build(K, model: Instance)
 	end
 
 	-- 遠景（部品が無ければ何もしない）
+	-- TOWN-LM100: 湾の形の陸を広げたら、海の中道は本当の陸と名所（Town13LM100）になるので、遠景の砂州は出さない
 	local far = K.folder(visual, "Far")
-	for _, f in ipairs(Town13.FAR) do
+	local geo = require(Shared:WaitForChild("Town13Geo")) :: any
+	for _, f in ipairs(if geo.ENABLED == true then {} else Town13.FAR) do
 		local template = library and library:FindFirstChild(f.kit)
 		if template and template:IsA("BasePart") then
 			local part = template:Clone()

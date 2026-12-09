@@ -75,6 +75,9 @@ jobs:
       - name: 1/13 の街の博多の町と走る舁き山（表が新しい・ぶつからない・TOWN-021）
         run: python scripts/gen-town13-yamakasa.py --check
 
+      - name: ランドマーク100 の置き場所と湾の形の陸（表が新しい・重ならない・TOWN-LM100 段階 1）
+        run: python scripts/gen-town13-lm100.py --check
+
       - name: Luau bracket balance and leftover merge markers (rojo build does not parse Luau)
         run: |
           python scripts/check-luau-brackets.py --self-test
