@@ -3765,6 +3765,846 @@
       "roblox_asset_type": "Model",
       "sha256": "5baebf340716a5496c71d10315fa53421f1712e340d94113e38ade2d975da991",
       "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。部品名は <R15 の部品>__<色>。Config.TOWN_ROBOT.MODEL が読む（TownRobotService）"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_asiaart",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_asiaart.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://135965028515201",
+      "roblox_asset_type": "Model",
+      "sha256": "25e44411d38d24ea0a916b8922fb18c9ae8de76bf55ada651ed825b24822c2f0",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_asiaart に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_bayside_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_bayside_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://76752380053687",
+      "roblox_asset_type": "Model",
+      "sha256": "db6ce08d313c688fe963a525869e017fb12697f4b90fe6c42406104191a8a990",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_bayside_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_bayside_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_bayside_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://128235588222794",
+      "roblox_asset_type": "Model",
+      "sha256": "4afb7ba02668907beb5361948ddfd711fcabf78cbf234599884dcbe6da54f43f",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_bayside_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_botanical",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_botanical.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://103379328813207",
+      "roblox_asset_type": "Model",
+      "sha256": "e40d494bd99857d8683c81caa381dd44f36014fc686416aef3fbf0ee5229c3f9",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_botanical に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_botanical_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_botanical_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://120707547897297",
+      "roblox_asset_type": "Model",
+      "sha256": "d0eca87338f425898e0ccbd282a7715ea0267edad978feca32aeb79bfd9d5e58",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_botanical_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_cityhall",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_cityhall.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://78156502209150",
+      "roblox_asset_type": "Model",
+      "sha256": "5b326ea1f814998bb6a9c482aae5cab3c96de932f42612af1a0e841ee4eb2097",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_cityhall に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_cityhall_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_cityhall_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://117162370708024",
+      "roblox_asset_type": "Model",
+      "sha256": "3464d85448ff95df45a65c7cbf6ca603f7732edf8bce964f44aca1cd5801f281",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_cityhall_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_cruise_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_cruise_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://127431075971334",
+      "roblox_asset_type": "Model",
+      "sha256": "2dc88d93aa4f2a44509dc9758cb96d40cf148e8ef01da3be57fcb550364a011e",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_cruise_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_cruise_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_cruise_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://85857276416220",
+      "roblox_asset_type": "Model",
+      "sha256": "2343c08f986856d73673f865c4feeae1fe1aec111ec736250c291b7053334e00",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_cruise_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_deaibashi",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_deaibashi.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://109740827696345",
+      "roblox_asset_type": "Model",
+      "sha256": "bbf10b145788f23097b1d54437aff880641ab61c2244b2569f282da03f6ba639",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_deaibashi に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_gokoku",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_gokoku.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://105331368872487",
+      "roblox_asset_type": "Model",
+      "sha256": "b04e59b7335c63cad11c911a5c3aaee2c205d99188630114c2141c635de1944a",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_gokoku に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_gokoku_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_gokoku_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://81134803856455",
+      "roblox_asset_type": "Model",
+      "sha256": "a895acb46b81e9a1b44437f7b27b43c0c7ac871c9fc64175ae180c544216af9a",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_gokoku_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_heiwadai",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_heiwadai.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://125159946952832",
+      "roblox_asset_type": "Model",
+      "sha256": "03a3932c1ff8d1f74b4f4dd71f8fec82f2ad9ff127ae137d4af35fa60f6915a8",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_heiwadai に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_heiwadai_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_heiwadai_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://72356321985046",
+      "roblox_asset_type": "Model",
+      "sha256": "e59f860328e9c8e1e4c8583a0a12da471fabd23499fadc4c533bb594a7cb4896",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_heiwadai_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_higashikoen_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_higashikoen_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://121546848049318",
+      "roblox_asset_type": "Model",
+      "sha256": "9208e546cde89baf91bdee852a69858ad400c9a4de0979cb8bf3c31debc7b97d",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_higashikoen_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_higashikoen_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_higashikoen_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://124073353428179",
+      "roblox_asset_type": "Model",
+      "sha256": "6c0364f76ca27b3b55bda0ffbefbac5275573ebc9d59a3d768af90eb66194d26",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_higashikoen_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_itazuke_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_itazuke_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://92318039622349",
+      "roblox_asset_type": "Model",
+      "sha256": "45f53c7e048df48868a740d2f60ca909f2f0f23f7f37a7526a4c0bb7b9047085",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_itazuke_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_itazuke_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_itazuke_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://121075915601713",
+      "roblox_asset_type": "Model",
+      "sha256": "c2a34950831544a37402ee651bb50a43e67d90fffb7f28909f194ca89b208f72",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_itazuke_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_jotenji_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_jotenji_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://87939361177798",
+      "roblox_asset_type": "Model",
+      "sha256": "8bbd97a1e46cb09c837d9395f169a02d61117c75dd9ee1d711340dff0f5b3702",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_jotenji_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_jotenji_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_jotenji_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://79504740667674",
+      "roblox_asset_type": "Model",
+      "sha256": "488926ea505827b87f5c7cc718d1bd8d6de1f2016a6cf68d9216606ce398927e",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_jotenji_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_kawabata",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_kawabata.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://101395035867122",
+      "roblox_asset_type": "Model",
+      "sha256": "fef42b8222629aed500a4d2acc92e1a93221a142cec8b1adb0f2dc7b47160dfe",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_kawabata に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_kego",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_kego.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://90735264338985",
+      "roblox_asset_type": "Model",
+      "sha256": "ac4be97ed461006395b0fde94f8250a448acd9f746e56aaa2dc814a5d1a51137",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_kego に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_kego_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_kego_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://86098219075924",
+      "roblox_asset_type": "Model",
+      "sha256": "2c08ed3d76aa97624dc4f9a910da6c423027009a77d920e02002de4cdf28ddb6",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_kego_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_kihinkan",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_kihinkan.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://125454670265303",
+      "roblox_asset_type": "Model",
+      "sha256": "3f7bcd9ee6e67ce5b3ce05610363880bad00f5cbb316727bcd9a1996de5057b0",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_kihinkan に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_kihinkan_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_kihinkan_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://99554761971957",
+      "roblox_asset_type": "Model",
+      "sha256": "f70304c91ee35592c54a25873a48b15e824a51ac4da1a09f1b754b26de2d0fa4",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_kihinkan_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_kokusai",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_kokusai.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://79786473957883",
+      "roblox_asset_type": "Model",
+      "sha256": "3ac27e9e6d1163439dc11e08122818b86ac20454a3a18fb6595ee9817c0d1383",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_kokusai に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_korokan",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_korokan.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://85603207292027",
+      "roblox_asset_type": "Model",
+      "sha256": "cd2b87f20f86e1ff45e7cd0232850507f261020291fe2ae46fefab38903c5b6e",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_korokan に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_korokan_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_korokan_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://94859206445833",
+      "roblox_asset_type": "Model",
+      "sha256": "11a31defdb5fa6bf0e4d5e2571a27f753be55076cddac1269266ad8f2288d4d6",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_korokan_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_machiya_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_machiya_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://77280942155768",
+      "roblox_asset_type": "Model",
+      "sha256": "d14c74cb08d5564b232f51f1992889cbcef8c2342e9d6cec72e90a00ae9bb27a",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_machiya_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_machiya_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_machiya_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://83881976647165",
+      "roblox_asset_type": "Model",
+      "sha256": "69515531a48919c7c07e822272037f1f8b4f65fdc3e0af154ca5f313993746f1",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_machiya_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_marinemesse",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_marinemesse.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://109943256073541",
+      "roblox_asset_type": "Model",
+      "sha256": "4d2eea15396b7044e5419789ff69242f36c720af94bf8a912ba02f18b7c11c56",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_marinemesse に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_minamikoen",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_minamikoen.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://95916773050391",
+      "roblox_asset_type": "Model",
+      "sha256": "5eb102a4156fcf22a894b220446de47435c054b1b42fb5a4179497a56bce077b",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_minamikoen に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_minamikoen_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_minamikoen_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://117144694808682",
+      "roblox_asset_type": "Model",
+      "sha256": "f9e954ae7d5afb06442c420e34b31019a2cc508f6b8775ba150ba7d8c94f67b0",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_minamikoen_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_nagahamayatai",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_nagahamayatai.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://96753995994810",
+      "roblox_asset_type": "Model",
+      "sha256": "cbfcf9eca6e2bd7b2bae5925fa231565620112680e23f3e22c66092e147ae00c",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_nagahamayatai に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_nishikoen",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_nishikoen.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://73257483165128",
+      "roblox_asset_type": "Model",
+      "sha256": "c999f03153157af3e267f573e5c6b7bb9bc53f46695d3176f58c44d77070a860",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_nishikoen に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_nishikoen_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_nishikoen_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://97431936450577",
+      "roblox_asset_type": "Model",
+      "sha256": "fe8a96b3eb9ceef11f9739e659f34708a2c8b1ead01fc7d507a1c16306de0e56",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_nishikoen_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_nishikoen_s",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_nishikoen_s.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://83642048933407",
+      "roblox_asset_type": "Model",
+      "sha256": "cc26024794387d2ea342fd63c550750e3ab1d55fa4397641c220e02ce712c46e",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_nishikoen_s に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_science",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_science.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://133927376249575",
+      "roblox_asset_type": "Model",
+      "sha256": "27e1f8448d26379b9f7e8f2276a641e0001a2776704bedd1a32e288f8c730621",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_science に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_sennenmon_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_sennenmon_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://87714058181849",
+      "roblox_asset_type": "Model",
+      "sha256": "c006507a5c1274f693987b0bd271842ff231b19dbb32809604c4afc6163817dc",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_sennenmon_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_sennenmon_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_sennenmon_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://104995078202619",
+      "roblox_asset_type": "Model",
+      "sha256": "16fb73bf5f855adb5f2d8e0ecdf38d62a900ce5fd0fdac0162e8129c9295e65a",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_sennenmon_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_shipgarden",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_shipgarden.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://133113322704359",
+      "roblox_asset_type": "Model",
+      "sha256": "18e2275dc121327d0d09df69b63525465a08e0002b91292516dbfc9846b103bf",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_shipgarden に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_shipgarden_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_shipgarden_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://134293259464589",
+      "roblox_asset_type": "Model",
+      "sha256": "7fc2fad987bb8f94c702d4f03ee46f9d1cda6b3ea1ddd9b1bcc037d47dd3fbaf",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_shipgarden_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_shofukuji_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_shofukuji_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://87079250284207",
+      "roblox_asset_type": "Model",
+      "sha256": "89c3d0d31304b00cb25542e3961f6615c785e4d6be271af04ac1ee86b664a8b7",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_shofukuji_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_shofukuji_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_shofukuji_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://111106186645440",
+      "roblox_asset_type": "Model",
+      "sha256": "38cd543b28bf471fde5c272d3365199f533672dfe7b84e4be86c683a9ef3e473",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_shofukuji_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_sofukuji_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_sofukuji_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://101858486641579",
+      "roblox_asset_type": "Model",
+      "sha256": "a5a97537eef64f2a851816ec860400524ceb0d29d117803039d9128403e8075c",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_sofukuji_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_sofukuji_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_sofukuji_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://108461634446494",
+      "roblox_asset_type": "Model",
+      "sha256": "c2fca3f4f0ac99f3a3c404d561c10e35b0509c43b38c06a50e9b3d53d7cfebc6",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_sofukuji_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_stadium_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_stadium_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://110894888934157",
+      "roblox_asset_type": "Model",
+      "sha256": "61b46289681097875df35a66795cb4ea761269bf31239d40b2cb0077a243f564",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_stadium_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_stadium_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_stadium_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://123774469228144",
+      "roblox_asset_type": "Model",
+      "sha256": "99bf699804faee47fde8c2c80dd1d1e7798e241dfdbf172d99956f79f5e04f3c",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_stadium_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_stepgreen",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_stepgreen.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://123750227837674",
+      "roblox_asset_type": "Model",
+      "sha256": "5a914b3d6f280860815d6a51487ba9f7a4627ddf68dfe6452d0a3fcd9197bcd4",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_stepgreen に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_suikyo",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_suikyo.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://98229789457645",
+      "roblox_asset_type": "Model",
+      "sha256": "17f0deb3c0bf0afaa78adea79918233a74fdcb1e40a8955b87f234be77a590ba",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_suikyo に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_suikyo_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_suikyo_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://116592884786059",
+      "roblox_asset_type": "Model",
+      "sha256": "2087a4d62c42942a17312a005f0fa3e746461b23aba8a316bf49b4de0ee9a4c7",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_suikyo_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_sunpalace",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_sunpalace.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://107001890401611",
+      "roblox_asset_type": "Model",
+      "sha256": "6ef111dee629b43f8c489a220c5cd578966cf31564ae6bb04dab3149c8791e93",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_sunpalace に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_tojinmachi",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_tojinmachi.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://101813801778711",
+      "roblox_asset_type": "Model",
+      "sha256": "bcd17b6033cc1826be055bd3eb05e5b19f9431dabb6594419a7f12c3fee6cdf1",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_tojinmachi に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_toka_a",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_toka_a.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://95663080494268",
+      "roblox_asset_type": "Model",
+      "sha256": "ad4888df0ec54b46c18cb2491e1a6f9f9fe21cd2323c03b5a546e978eea96bb3",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_toka_a に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_toka_b",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_toka_b.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://114424635099558",
+      "roblox_asset_type": "Model",
+      "sha256": "2d116a5e08dcaf44ccf1e763e606b8189ef2e193e042260671783847d05cdada",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_toka_b に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_torikai",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_torikai.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://137112723165760",
+      "roblox_asset_type": "Model",
+      "sha256": "2ee57ff4ef550403e0f7a266538e68818a7cdd959c78427f06b2e6a3e5637ddb",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_torikai に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_torikai_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_torikai_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://115612451381096",
+      "roblox_asset_type": "Model",
+      "sha256": "420fc91ffe7e1523191404a4363ba65ba46c5cbe363b1043a7c9c7c68b69ed2d",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_torikai_g に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_yoshizuka",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/port/lm_yoshizuka.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_port_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://118821550485420",
+      "roblox_asset_type": "Model",
+      "sha256": "3f025071163f5e71ff718166cabf117d4bfd9746b5cd28db500d30c2917f6a1a",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_yoshizuka に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_zoo",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_zoo.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://121096164642272",
+      "roblox_asset_type": "Model",
+      "sha256": "573cef4fa6d47929d7d712becc1a1949750a7009dbb919e48e9f71520f04df28",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は hakata の組。assets/studio/build_town13.luau が Assets.Town13.lm_zoo に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-TOWN-LM100-lm_zoo_g",
+      "feature_id": "TOWN-LM100",
+      "path": "meshes/lm100/lm_zoo_g.fbx",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/lm100_tenjin_kit.py"
+      },
+      "roblox_asset_id": "rbxassetid://119465510412609",
+      "roblox_asset_type": "Model",
+      "sha256": "3f6e34b1355e5b9470af6dd1217abd3129a79beb27a6af73c580597955e0c59c",
+      "notes": "2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は station の組。assets/studio/build_town13.luau が Assets.Town13.lm_zoo_g に組み立てる。形の権利は公開の前に見直す"
     }
   ],
   "studio_models": [
