@@ -1,0 +1,1002 @@
+[
+ {
+  "id": "lm_nagahamayatai",
+  "name": "長浜の屋台",
+  "area": "中央",
+  "status": "new",
+  "km": 0.18,
+  "bearing": 308,
+  "x": 6.2,
+  "z": -15.7
+ },
+ {
+  "id": "lm_fishmarket",
+  "name": "長浜の魚市場",
+  "area": "中央",
+  "status": "have",
+  "km": 0.41,
+  "bearing": 340,
+  "x": -6.9,
+  "z": -38.4
+ },
+ {
+  "id": "lm_tenjin",
+  "name": "天神",
+  "area": "天神",
+  "status": "have",
+  "km": 0.94,
+  "bearing": 113,
+  "x": -53.6,
+  "z": 71.0
+ },
+ {
+  "id": "lm_kego",
+  "name": "警固神社",
+  "area": "天神",
+  "status": "new",
+  "km": 1.0,
+  "bearing": 124,
+  "x": -42.4,
+  "z": 85.1
+ },
+ {
+  "id": "lm_korokan",
+  "name": "鴻臚館あと",
+  "area": "中央",
+  "status": "new",
+  "km": 1.03,
+  "bearing": 216,
+  "x": 89.0,
+  "z": 39.6
+ },
+ {
+  "id": "lm_suikyo",
+  "name": "水鏡天満宮",
+  "area": "天神",
+  "status": "new",
+  "km": 1.11,
+  "bearing": 102,
+  "x": -78.8,
+  "z": 69.7
+ },
+ {
+  "id": "lm_chikagai",
+  "name": "天神の地下街",
+  "area": "天神",
+  "status": "have",
+  "km": 1.12,
+  "bearing": 120,
+  "x": -53.8,
+  "z": 91.7
+ },
+ {
+  "id": "lm_nishikoen",
+  "name": "西公園の展望台",
+  "area": "中央",
+  "status": "new",
+  "km": 1.15,
+  "bearing": 293,
+  "x": 66.7,
+  "z": -87.0
+ },
+ {
+  "id": "lm_shipgarden",
+  "name": "船の形の水上公園",
+  "area": "天神",
+  "status": "new",
+  "km": 1.21,
+  "bearing": 95,
+  "x": -93.9,
+  "z": 66.4
+ },
+ {
+  "id": "lm_cityhall",
+  "name": "市役所前の広場",
+  "area": "天神",
+  "status": "new",
+  "km": 1.23,
+  "bearing": 113,
+  "x": -70.5,
+  "z": 92.9
+ },
+ {
+  "id": "lm_castle",
+  "name": "福岡城あと",
+  "area": "中央",
+  "status": "have",
+  "km": 1.24,
+  "bearing": 207,
+  "x": 98.3,
+  "z": 64.5
+ },
+ {
+  "id": "lm_redbrick",
+  "name": "赤れんがの館",
+  "area": "天神",
+  "status": "have",
+  "km": 1.26,
+  "bearing": 95,
+  "x": -97.7,
+  "z": 68.6
+ },
+ {
+  "id": "lm_heiwadai",
+  "name": "平和台の競技場",
+  "area": "中央",
+  "status": "new",
+  "km": 1.26,
+  "bearing": 218,
+  "x": 110.6,
+  "z": 45.3
+ },
+ {
+  "id": "lm_stepgreen",
+  "name": "階段の緑のビル",
+  "area": "天神",
+  "status": "new",
+  "km": 1.3,
+  "bearing": 105,
+  "x": -87.2,
+  "z": 86.8
+ },
+ {
+  "id": "lm_deaibashi",
+  "name": "中洲の出会い橋",
+  "area": "博多",
+  "status": "new",
+  "km": 1.33,
+  "bearing": 102,
+  "x": -93.7,
+  "z": 84.4
+ },
+ {
+  "id": "lm_kihinkan",
+  "name": "天神中央公園と古い洋館",
+  "area": "天神",
+  "status": "new",
+  "km": 1.37,
+  "bearing": 93,
+  "x": -108.5,
+  "z": 71.1
+ },
+ {
+  "id": "lm_yatai",
+  "name": "中洲の屋台",
+  "area": "博多",
+  "status": "have",
+  "km": 1.5,
+  "bearing": 98,
+  "x": -111.6,
+  "z": 88.7
+ },
+ {
+  "id": "lm_gokoku",
+  "name": "護国神社",
+  "area": "中央",
+  "status": "new",
+  "km": 1.5,
+  "bearing": 216,
+  "x": 130.2,
+  "z": 58.2
+ },
+ {
+  "id": "lm_ohori",
+  "name": "大濠公園",
+  "area": "中央",
+  "status": "have",
+  "km": 1.53,
+  "bearing": 232,
+  "x": 143.8,
+  "z": 20.1
+ },
+ {
+  "id": "lm_asiaart",
+  "name": "アジア美術館",
+  "area": "博多",
+  "status": "new",
+  "km": 1.56,
+  "bearing": 85,
+  "x": -134.2,
+  "z": 61.7
+ },
+ {
+  "id": "lm_porttower",
+  "name": "博多港のタワー",
+  "area": "中央",
+  "status": "have",
+  "km": 1.57,
+  "bearing": 56,
+  "x": -148.8,
+  "z": -11.1
+ },
+ {
+  "id": "lm_artmuseum",
+  "name": "福岡市美術館",
+  "area": "中央",
+  "status": "have",
+  "km": 1.6,
+  "bearing": 217,
+  "x": 140.5,
+  "z": 58.4
+ },
+ {
+  "id": "lm_bayside",
+  "name": "港の商業しせつ",
+  "area": "博多",
+  "status": "new",
+  "km": 1.63,
+  "bearing": 50,
+  "x": -152.9,
+  "z": -27.0
+ },
+ {
+  "id": "lm_kawabata",
+  "name": "川端の商店街",
+  "area": "博多",
+  "status": "new",
+  "km": 1.64,
+  "bearing": 88,
+  "x": -137.7,
+  "z": 73.4
+ },
+ {
+  "id": "lm_kokusai",
+  "name": "国際センター",
+  "area": "博多",
+  "status": "new",
+  "km": 1.69,
+  "bearing": 69,
+  "x": -158.6,
+  "z": 24.8
+ },
+ {
+  "id": "lm_tojinmachi",
+  "name": "唐人町の商店街",
+  "area": "中央",
+  "status": "new",
+  "km": 1.73,
+  "bearing": 249,
+  "x": 162.4,
+  "z": -27.0
+ },
+ {
+  "id": "lm_sunpalace",
+  "name": "港のコンサートホール",
+  "area": "博多",
+  "status": "new",
+  "km": 1.77,
+  "bearing": 60,
+  "x": -167.9,
+  "z": -0.1
+ },
+ {
+  "id": "lm_science",
+  "name": "科学館",
+  "area": "中央",
+  "status": "new",
+  "km": 1.93,
+  "bearing": 214,
+  "x": 163.9,
+  "z": 81.3
+ },
+ {
+  "id": "lm_zoo",
+  "name": "動物園",
+  "area": "中央",
+  "status": "new",
+  "km": 1.94,
+  "bearing": 176,
+  "x": 80.5,
+  "z": 165.8
+ },
+ {
+  "id": "lm_kushida",
+  "name": "櫛田神社",
+  "area": "博多",
+  "status": "have",
+  "km": 1.95,
+  "bearing": 95,
+  "x": -152.3,
+  "z": 106.1
+ },
+ {
+  "id": "lm_yanagibashi",
+  "name": "柳橋の市場",
+  "area": "中央",
+  "status": "have",
+  "km": 1.95,
+  "bearing": 128,
+  "x": -68.1,
+  "z": 172.7
+ },
+ {
+  "id": "lm_machiya",
+  "name": "博多の町家",
+  "area": "博多",
+  "status": "new",
+  "km": 1.99,
+  "bearing": 92,
+  "x": -161.4,
+  "z": 99.2
+ },
+ {
+  "id": "lm_marinemesse",
+  "name": "港の大きなホール",
+  "area": "博多",
+  "status": "new",
+  "km": 2.03,
+  "bearing": 55,
+  "x": -192.5,
+  "z": -16.2
+ },
+ {
+  "id": "lm_canal",
+  "name": "運河のまち",
+  "area": "博多",
+  "status": "have",
+  "km": 2.07,
+  "bearing": 105,
+  "x": -137.8,
+  "z": 140.2
+ },
+ {
+  "id": "lm_botanical",
+  "name": "植物園",
+  "area": "中央",
+  "status": "new",
+  "km": 2.11,
+  "bearing": 184,
+  "x": 111.2,
+  "z": 166.2
+ },
+ {
+  "id": "lm_tochoji",
+  "name": "東長寺",
+  "area": "博多",
+  "status": "have",
+  "km": 2.14,
+  "bearing": 86,
+  "x": -183.3,
+  "z": 87.7
+ },
+ {
+  "id": "lm_jotenji",
+  "name": "承天寺",
+  "area": "博多",
+  "status": "new",
+  "km": 2.18,
+  "bearing": 91,
+  "x": -176.7,
+  "z": 108.1
+ },
+ {
+  "id": "lm_torikai",
+  "name": "鳥飼八幡宮",
+  "area": "中央",
+  "status": "new",
+  "km": 2.23,
+  "bearing": 243,
+  "x": 211.3,
+  "z": -12.8
+ },
+ {
+  "id": "lm_minamikoen",
+  "name": "南公園の展望台",
+  "area": "中央",
+  "status": "new",
+  "km": 2.24,
+  "bearing": 188,
+  "x": 131.7,
+  "z": 166.5
+ },
+ {
+  "id": "lm_sennenmon",
+  "name": "博多千年門",
+  "area": "博多",
+  "status": "new",
+  "km": 2.26,
+  "bearing": 93,
+  "x": -180.1,
+  "z": 116.1
+ },
+ {
+  "id": "lm_cruise",
+  "name": "クルーズ船の港",
+  "area": "博多",
+  "status": "new",
+  "km": 2.27,
+  "bearing": 36,
+  "x": -197.3,
+  "z": -86.2
+ },
+ {
+  "id": "lm_shofukuji",
+  "name": "聖福寺",
+  "area": "博多",
+  "status": "new",
+  "km": 2.28,
+  "bearing": 84,
+  "x": -197.4,
+  "z": 89.7
+ },
+ {
+  "id": "lm_sumiyoshi",
+  "name": "住吉神社",
+  "area": "博多",
+  "status": "have",
+  "km": 2.39,
+  "bearing": 112,
+  "x": -141.1,
+  "z": 178.5
+ },
+ {
+  "id": "lm_rakusui",
+  "name": "楽水園",
+  "area": "博多",
+  "status": "have",
+  "km": 2.48,
+  "bearing": 114,
+  "x": -139.6,
+  "z": 189.8
+ },
+ {
+  "id": "lm_sofukuji",
+  "name": "崇福寺",
+  "area": "博多",
+  "status": "new",
+  "km": 2.5,
+  "bearing": 61,
+  "x": -237.1,
+  "z": 3.4
+ },
+ {
+  "id": "lm_dome",
+  "name": "ドーム",
+  "area": "中央",
+  "status": "have",
+  "km": 2.53,
+  "bearing": 272,
+  "x": 204.1,
+  "z": -127.5
+ },
+ {
+  "id": "lm_ezo",
+  "name": "ドームのとなりの遊びのビル",
+  "area": "中央",
+  "status": "have",
+  "km": 2.65,
+  "bearing": 274,
+  "x": 209.5,
+  "z": -139.2
+ },
+ {
+  "id": "lm_higashikoen",
+  "name": "東公園と元寇の像",
+  "area": "博多",
+  "status": "new",
+  "km": 2.74,
+  "bearing": 69,
+  "x": -257.1,
+  "z": 39.3
+ },
+ {
+  "id": "lm_station",
+  "name": "博多駅",
+  "area": "博多",
+  "status": "have",
+  "km": 2.94,
+  "bearing": 100,
+  "x": -212.8,
+  "z": 181.1
+ },
+ {
+  "id": "lm_toka",
+  "name": "十日恵比須神社",
+  "area": "博多",
+  "status": "new",
+  "km": 2.99,
+  "bearing": 68,
+  "x": -281.4,
+  "z": 41.2
+ },
+ {
+  "id": "lm_nishijin",
+  "name": "西新の商店街",
+  "area": "早良",
+  "status": "new",
+  "km": 3.06,
+  "bearing": 243,
+  "x": 290.7,
+  "z": -16.2
+ },
+ {
+  "id": "lm_sawaralib",
+  "name": "総合図書館",
+  "area": "早良",
+  "status": "new",
+  "km": 3.1,
+  "bearing": 257,
+  "x": 282.1,
+  "z": -84.0
+ },
+ {
+  "id": "lm_genko",
+  "name": "元寇防塁",
+  "area": "早良",
+  "status": "new",
+  "km": 3.1,
+  "bearing": 250,
+  "x": 290.2,
+  "z": -52.3
+ },
+ {
+  "id": "lm_beach",
+  "name": "百道浜",
+  "area": "早良",
+  "status": "have",
+  "km": 3.39,
+  "bearing": 273,
+  "x": 270.6,
+  "z": -174.4
+ },
+ {
+  "id": "lm_citymuseum",
+  "name": "福岡市博物館",
+  "area": "早良",
+  "status": "have",
+  "km": 3.44,
+  "bearing": 260,
+  "x": 307.3,
+  "z": -110.7
+ },
+ {
+  "id": "lm_yusentei",
+  "name": "友泉亭公園",
+  "area": "城南",
+  "status": "have",
+  "km": 3.49,
+  "bearing": 218,
+  "x": 306.8,
+  "z": 126.1
+ },
+ {
+  "id": "lm_yoshizuka",
+  "name": "吉塚の市場",
+  "area": "博多",
+  "status": "new",
+  "km": 3.49,
+  "bearing": 71,
+  "x": -326.0,
+  "z": 60.8
+ },
+ {
+  "id": "lm_tower",
+  "name": "百道のタワー",
+  "area": "早良",
+  "status": "have",
+  "km": 3.53,
+  "bearing": 268,
+  "x": 296.2,
+  "z": -156.5
+ },
+ {
+  "id": "lm_marizon",
+  "name": "海の上の白い館",
+  "area": "早良",
+  "status": "new",
+  "km": 3.67,
+  "bearing": 273,
+  "x": 293.5,
+  "z": -187.6
+ },
+ {
+  "id": "lm_hakozaki",
+  "name": "筥崎宮",
+  "area": "東",
+  "status": "have",
+  "km": 3.88,
+  "bearing": 54,
+  "x": -367.0,
+  "z": -36.7
+ },
+ {
+  "id": "lm_momiji",
+  "name": "紅葉八幡宮",
+  "area": "早良",
+  "status": "new",
+  "km": 3.91,
+  "bearing": 246,
+  "x": 369.9,
+  "z": -37.7
+ },
+ {
+  "id": "lm_atago",
+  "name": "愛宕神社",
+  "area": "西",
+  "status": "new",
+  "km": 4.47,
+  "bearing": 260,
+  "x": 399.1,
+  "z": -145.5
+ },
+ {
+  "id": "lm_lalaport",
+  "name": "ららぽーと風の施設と巨大ロボ",
+  "area": "博多",
+  "status": "other",
+  "km": 4.56,
+  "bearing": 126,
+  "x": -172.7,
+  "z": 396.9
+ },
+ {
+  "id": "lm_najimabashi",
+  "name": "名島橋",
+  "area": "東",
+  "status": "new",
+  "km": 4.66,
+  "bearing": 37,
+  "x": -408.6,
+  "z": -170.4
+ },
+ {
+  "id": "lm_kaizuka",
+  "name": "蒸気機関車の公園",
+  "area": "東",
+  "status": "new",
+  "km": 4.79,
+  "bearing": 43,
+  "x": -436.3,
+  "z": -130.2
+ },
+ {
+  "id": "lm_muromi",
+  "name": "室見川のやな",
+  "area": "早良",
+  "status": "new",
+  "km": 4.83,
+  "bearing": 261,
+  "x": 427.0,
+  "z": -167.7
+ },
+ {
+  "id": "lm_najima",
+  "name": "名島城あと",
+  "area": "東",
+  "status": "new",
+  "km": 4.95,
+  "bearing": 38,
+  "x": -434.4,
+  "z": -179.8
+ },
+ {
+  "id": "lm_hibaru",
+  "name": "桧原桜",
+  "area": "南",
+  "status": "new",
+  "km": 5.2,
+  "bearing": 189,
+  "x": 309.1,
+  "z": 385.6
+ },
+ {
+  "id": "lm_seinanmori",
+  "name": "西南杜の湖畔公園",
+  "area": "城南",
+  "status": "new",
+  "km": 5.56,
+  "bearing": 216,
+  "x": 483.5,
+  "z": 212.1
+ },
+ {
+  "id": "lm_airport",
+  "name": "福岡空港",
+  "area": "博多",
+  "status": "have",
+  "km": 5.76,
+  "bearing": 99,
+  "x": -422.5,
+  "z": 348.2
+ },
+ {
+  "id": "lm_minato100",
+  "name": "みなと100年公園",
+  "area": "東",
+  "status": "new",
+  "km": 5.86,
+  "bearing": 21,
+  "x": -431.6,
+  "z": -351.2
+ },
+ {
+  "id": "lm_meinohama",
+  "name": "能古島へのわたし場",
+  "area": "西",
+  "status": "new",
+  "km": 6.08,
+  "bearing": 268,
+  "x": 507.6,
+  "z": -274.9
+ },
+ {
+  "id": "lm_outlet",
+  "name": "海ぞいのアウトレット",
+  "area": "西",
+  "status": "new",
+  "km": 6.08,
+  "bearing": 272,
+  "x": 491.8,
+  "z": -302.1
+ },
+ {
+  "id": "lm_itazuke",
+  "name": "板付遺跡",
+  "area": "博多",
+  "status": "new",
+  "km": 6.65,
+  "bearing": 119,
+  "x": -321.9,
+  "z": 543.6
+ },
+ {
+  "id": "lm_stadium",
+  "name": "博多の森の競技場",
+  "area": "博多",
+  "status": "new",
+  "km": 6.7,
+  "bearing": 98,
+  "x": -500.8,
+  "z": 392.2
+ },
+ {
+  "id": "lm_odo",
+  "name": "小戸公園",
+  "area": "西",
+  "status": "new",
+  "km": 6.91,
+  "bearing": 272,
+  "x": 557.8,
+  "z": -346.3
+ },
+ {
+  "id": "lm_uminaka",
+  "name": "海の中道",
+  "area": "東",
+  "status": "have",
+  "km": 7.42,
+  "bearing": 334,
+  "x": -54.6,
+  "z": -702.3
+ },
+ {
+  "id": "lm_marineworld",
+  "name": "海の水族館",
+  "area": "東",
+  "status": "new",
+  "km": 7.71,
+  "bearing": 340,
+  "x": -126.6,
+  "z": -721.4
+ },
+ {
+  "id": "lm_hanahata",
+  "name": "花畑園芸公園",
+  "area": "南",
+  "status": "new",
+  "km": 7.84,
+  "bearing": 174,
+  "x": 297.8,
+  "z": 683.2
+ },
+ {
+  "id": "lm_aburayama",
+  "name": "油山",
+  "area": "南",
+  "status": "new",
+  "km": 7.89,
+  "bearing": 193,
+  "x": 513.8,
+  "z": 546.3
+ },
+ {
+  "id": "lm_uminakapark",
+  "name": "海の中道の公園",
+  "area": "東",
+  "status": "new",
+  "km": 7.91,
+  "bearing": 350,
+  "x": -259.7,
+  "z": -705.2
+ },
+ {
+  "id": "lm_islandpark",
+  "name": "アイランドシティ中央公園",
+  "area": "東",
+  "status": "new",
+  "km": 8.05,
+  "bearing": 22,
+  "x": -602.5,
+  "z": -470.9
+ },
+ {
+  "id": "lm_yoshitake",
+  "name": "吉武高木遺跡",
+  "area": "西",
+  "status": "new",
+  "km": 8.22,
+  "bearing": 242,
+  "x": 780.1,
+  "z": -31.9
+ },
+ {
+  "id": "lm_bokujo",
+  "name": "油山の牧場",
+  "area": "南",
+  "status": "new",
+  "km": 8.53,
+  "bearing": 202,
+  "x": 638.7,
+  "z": 498.5
+ },
+ {
+  "id": "lm_kashiigu",
+  "name": "香椎宮",
+  "area": "東",
+  "status": "new",
+  "km": 8.83,
+  "bearing": 35,
+  "x": -759.8,
+  "z": -355.8
+ },
+ {
+  "id": "lm_nokonoshima",
+  "name": "能古島の花畑",
+  "area": "西",
+  "status": "new",
+  "km": 8.97,
+  "bearing": 295,
+  "x": 486.3,
+  "z": -699.2
+ },
+ {
+  "id": "lm_ganosu",
+  "name": "雁の巣の運動公園",
+  "area": "東",
+  "status": "new",
+  "km": 9.03,
+  "bearing": 3,
+  "x": -470.0,
+  "z": -717.2
+ },
+ {
+  "id": "lm_ikinomatsubara",
+  "name": "生の松原",
+  "area": "西",
+  "status": "new",
+  "km": 9.25,
+  "bearing": 266,
+  "x": 793.2,
+  "z": -379.1
+ },
+ {
+  "id": "lm_nagatare",
+  "name": "長垂の浜",
+  "area": "西",
+  "status": "new",
+  "km": 10.21,
+  "bearing": 264,
+  "x": 885.3,
+  "z": -395.9
+ },
+ {
+  "id": "lm_wajiro",
+  "name": "和白干潟",
+  "area": "東",
+  "status": "new",
+  "km": 10.51,
+  "bearing": 21,
+  "x": -781.4,
+  "z": -622.3
+ },
+ {
+  "id": "lm_shikaumi",
+  "name": "志賀海神社",
+  "area": "東",
+  "status": "new",
+  "km": 10.77,
+  "bearing": 315,
+  "x": 269.6,
+  "z": -986.5
+ },
+ {
+  "id": "lm_kinin",
+  "name": "金印公園",
+  "area": "東",
+  "status": "new",
+  "km": 10.89,
+  "bearing": 306,
+  "x": 413.7,
+  "z": -948.4
+ },
+ {
+  "id": "lm_shiomi",
+  "name": "志賀島の展望台",
+  "area": "東",
+  "status": "new",
+  "km": 11.9,
+  "bearing": 315,
+  "x": 301.5,
+  "z": -1089.8
+ },
+ {
+  "id": "lm_imazu",
+  "name": "今津の干潟",
+  "area": "西",
+  "status": "new",
+  "km": 12.01,
+  "bearing": 270,
+  "x": 985.3,
+  "z": -574.9
+ },
+ {
+  "id": "lm_tachibana",
+  "name": "立花山",
+  "area": "東",
+  "status": "new",
+  "km": 12.27,
+  "bearing": 42,
+  "x": -1108.4,
+  "z": -360.7
+ },
+ {
+  "id": "lm_umizuri",
+  "name": "海づり公園",
+  "area": "西",
+  "status": "new",
+  "km": 13.29,
+  "bearing": 276,
+  "x": 1021.5,
+  "z": -741.4
+ },
+ {
+  "id": "lm_magaribuchi",
+  "name": "曲渕ダム",
+  "area": "早良",
+  "status": "new",
+  "km": 14.42,
+  "bearing": 209,
+  "x": 1169.7,
+  "z": 713.5
+ },
+ {
+  "id": "lm_kyudai",
+  "name": "大学の新しいキャンパス",
+  "area": "西",
+  "status": "new",
+  "km": 16.0,
+  "bearing": 271,
+  "x": 1308.1,
+  "z": -773.4
+ },
+ {
+  "id": "lm_sefuri",
+  "name": "背振山",
+  "area": "早良",
+  "status": "new",
+  "km": 17.75,
+  "bearing": 186,
+  "x": 1001.7,
+  "z": 1356.3
+ },
+ {
+  "id": "lm_genkaijima",
+  "name": "玄界島",
+  "area": "西",
+  "status": "new",
+  "km": 17.82,
+  "bearing": 305,
+  "x": 702.8,
+  "z": -1539.9
+ }
+]
