@@ -69,6 +69,7 @@ SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコ
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー（その子とコーチの 2 人だけ）
 require(Server.TownGodsService).init() -- TOWN-GODS-001。街を歩く神さま（たたくと、その子と勝負・保存なし）
+require(Server.TownRobotService).init() -- TOWN-ROBOT-001。モールの広場のロボ「ナカマル」（1 発当てると動きだして勝負・保存なし）
 require(Server.TownTailService).init() -- TOWN-TAIL-001。街のしっぽ取り（広場の台を押した子だけ・1 人のときはコーチが相手・保存なし）
 require(Server.TownSignalService).init() -- TOWN-SIGNAL-001。「タオルとどけ」（広場の台を押した子だけ・屋根の旗まで走る・保存なし）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
