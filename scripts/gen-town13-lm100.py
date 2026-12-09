@@ -67,6 +67,9 @@ FIXED_SKIP = {"lm_deaibashi": ("lot_river", "water_river", "lot_nakasu")}  # 中
 # 船 lm_cruise_b: 見本どおり、岸壁の海側 36 m の外（船のまん中を正面から 56 m おく）・岸より 2.5 m 下の水面（SOURCES_port.md の最後の章）
 OFFSETS = {"lm_cruise_b": [0.0, round(-2.5 * K_M, 3), round(56 * K_M, 3)]}
 SEA_PARTS = {"lm_cruise_b"}  # 海の上に置く部品（陸ではなく海にかかるところをさがす）
+# 1 つのメッシュが岸と海にまたがる名所（西組）: Blender の y がこの値より +Y（海の側）を海の上に置き、それより −Y（岸）を陸に置く。
+# 小学 5 年生が思いうかべる形（海づり公園と海の上の白い館は海の上・わたし場は岸と桟橋）。コーディネーター経由 2026-12-10（オーナーの「おすすめがあるなら承認なしで進めて」）
+SEA_SPLIT = {"lm_umizuri": -21.0, "lm_marizon": -16.0, "lm_meinohama": -2.0}
 
 
 def load_kits():
@@ -118,6 +121,11 @@ def combine(lid, parts, cols):
             offsets[name] = o
             x0, x1, top = x0 + o[0], x1 + o[0], top + o[1]
             y0, y1 = y0 - o[2], y1 - o[2]  # おく（Roblox の Z）+ = Blender の −y
+        if name in SEA_SPLIT:
+            cut = SEA_SPLIT[name]
+            land.append((x0, x1, y0, cut - MARGIN, top))  # 陸の四角はまわりのあき MARGIN をとって調べるので、その分をひく
+            sea.append((x0, x1, cut + 2.5, y1, top))      # 岸の線が入る 4 studs ほどのすきま（浜・橋のたもと）
+            continue
         (sea if name in SEA_PARTS else land).append((x0, x1, y0, y1, top))
     for name, boxes in cols.items():
         o = OFFSETS.get(name)
