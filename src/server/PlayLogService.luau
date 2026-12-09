@@ -30,7 +30,7 @@ local PlayLogService = {}
 local joined = {} -- [player] = { t = 入った os.time(), userId, name }
 local rows = {} -- まだ束にしていない行
 local batches = {} -- 送る束（送れなかった束は先頭に戻す）: { id, rows }
-local sending = false
+local active = 0 -- いま送っている flush の数（閉じるときは、送っている途中でも残りを送る）
 local failStreak = 0
 local nextTry = 0 -- os.clock()。この時刻までは送らない（失敗のあと）
 local lastWarn = -math.huge
@@ -106,17 +106,24 @@ local function post(b)
 	-- Apps Script は書いたあと {"ok":true} を返す（合いことばがちがうと {"ok":false}）
 	local body = typeof(result.Body) == "string" and result.Body or ""
 	local okDecode, data = pcall(HttpService.JSONDecode, HttpService, body)
-	if okDecode and typeof(data) == "table" and data.ok == false then
-		local code = typeof(data.error) == "string" and #data.error <= 20 and string.match(data.error, "^[%a_]+$") or "?"
-		logFailure("シートの応答 " .. code, status)
-		return false
+	if okDecode and typeof(data) == "table" and data.ok == true then
+		return true -- シートに書いた（または同じ束がもう書いてあった）ときだけ届いたとみなす
 	end
-	return true -- 本文が JSON でない（転送先のページなど）ときも、番号が 2xx/3xx なら届いたとみなす
+	-- 合いことばちがい・例外のページ・ログインのページなど。束は残して、あとで送り直す（シート側は同じ束を 2 回書かない）
+	local code = "?"
+	if okDecode and typeof(data) == "table" and typeof(data.error) == "string" and #data.error <= 20 and string.match(data.error, "^[%a_]+$") then
+		code = data.error
+	elseif not okDecode then
+		code = "not_json"
+	end
+	logFailure("シートの応答 " .. code, status)
+	return false
 end
 
--- たまった分を送る（1 つずつ順に）。force = true ならあとの待ちを無視する（閉じるとき）
+-- たまった分を送る（1 つずつ順に）。force = true なら、失敗のあとの待ちと送っている途中の flush を無視する（閉じるとき）。
+-- 束は送る前にリストから外すので、2 つの flush が同時に動いても同じ束を 2 回送らない
 local function flush(force)
-	if sending then
+	if active > 0 and not force then
 		return
 	end
 	if not force and os.clock() < nextTry then
@@ -126,7 +133,7 @@ local function flush(force)
 	if #batches == 0 then
 		return
 	end
-	sending = true
+	active += 1
 	while #batches > 0 do
 		local b = table.remove(batches, 1)
 		if post(b) then
@@ -138,7 +145,7 @@ local function flush(force)
 			break
 		end
 	end
-	sending = false
+	active -= 1
 	trim()
 end
 
@@ -198,10 +205,10 @@ function PlayLogService.init()
 			onLeave(player, now)
 		end
 		local deadline = os.clock() + C.CLOSE_WAIT
-		while sending and os.clock() < deadline do
+		while active > 0 and os.clock() < deadline do
 			task.wait(0.2)
 		end
-		flush(true)
+		flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る
 	end)
 end
 

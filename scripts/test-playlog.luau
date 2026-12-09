@@ -122,7 +122,16 @@ addedCb(a) removingCb(a)
 S._flush(false)
 local _, bt3 = S._rows()
 check(#bt3 == 1, "ok:false は失敗として残す")
+nextBody = "<html>error</html>"
+clock += 10000
+S._flush(false)
+local _, bt3b = S._rows()
+check(#bt3b == 1, "200 でも JSON でない応答（例外・ログインのページ）は失敗として残す")
 nextBody = '{"ok":true}'
+clock += 10000
+S._flush(false)
+local _, bt3c = S._rows()
+check(#bt3c == 0, "ok:true で消える")
 
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do

@@ -9,7 +9,7 @@
 - **しくみ**: `server/PlayLogService.luau` が Players の出入りを見て、出たときに 1 行（入った時刻・出た時刻（日本時間）・秒・UserId・ユーザー名）を作る。60 秒ごとに 50 行までの束にして、Roblox の Secrets `PLAY_LOG_URL` の Apps Script の Web アプリへ POST。失敗した束は同じ id で間をあけて送り直す（シート側は同じ id を 2 回書かない）。サーバーが閉じるときは残っている人を「いま出た」として送る。Studio では送らない（`Config.PLAY_LOG.IN_STUDIO`）。
 - **シート側**: `scripts/playlog/Code.gs`（「神々のセコンド管理用」の Apps Script に貼る）。合いことば（Script Properties の TOKEN）を確かめ、形がちがう行（式になる名前など）を捨て、シート `roblox_play_log` に足す。180 日より古い行は 1 日 1 回消す。
 - **規約**: Roblox「A Reminder About User Privacy and Third-Party Integrations」（2026-06-02）の決まり（ほかの場所での追いかけ・業者や SNS への共有・ほかの人に見せる道具の禁止）に合わせ、見るのはオーナーだけ・ほかへ渡さない・会員の記録と照らし合わせない。SPEC・SAFETY_MATRIX・PUBLISH_CHECKLIST に外部通信の例外 2 として書いた。
-- **確かめたこと（クラウド）**: `python scripts/test-playlog.py`（Roblox のサービスをまねた 20 件）・Apps Script の doPost を node でまねた確認（合いことばちがい・送り直し・式の名前・古い行の消去）・`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict` OK。Studio と本物のシートへの書きこみは Secret 登録のあと。
+- **確かめたこと（クラウド）**: `python scripts/test-playlog.py`（Roblox のサービスをまねた 22 件）・Apps Script の doPost を node でまねた確認（合いことばちがい・送り直し・式の名前・古い行の消去）・`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict` OK。Studio と本物のシートへの書きこみは Secret 登録のあと。
 
 ## I18N-001c 7 言語の残りの直し（PC の Studio 確認から）— Claude 2026-12-08
 
