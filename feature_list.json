@@ -791,7 +791,8 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["TOWN-002"],
-      "notes": "次のフェーズ案 B を作り直した形。ジャンプで体でぶつかるか技で打つ。落ちても退場なし。回数はみんなの分だけ・保存しない。SPEC FR-2C.18。人間の Play 確認待ち。"
+      "deferred": "removed-2026-12-10",
+      "notes": "撤去 2026-12-10（オーナー「以下機能は削除してください。しっぽ取り、ラリー、タオルとどけ」・CUT-PLAY-001。コード・画面・Remote・Config・訳を削除。保存データは元から無し）。次のフェーズ案 B を作り直した形。ジャンプで体でぶつかるか技で打つ。落ちても退場なし。回数はみんなの分だけ・保存しない。SPEC FR-2C.18。人間の Play 確認待ち。"
     },
     {
       "id": "P2-TOURNEY-001",
@@ -949,7 +950,8 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["TOWN-019", "TOWN-SPAR-001"],
-      "notes": "オーナー 2026-12-05「小学5年生がハマっているゲームをリサーチして、次期フェーズを…設計し実装」。docs/proposals/NEXT_PHASE_KIDS_TRENDS_2026-12-05.md の中の案。FR-2C.35。TownTail（台・新）・TownTailService（新）・TownTailUI（新）・Remote TownTail・Config.TOWN_TAIL。保存なし・順位なし・名前なし。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
+      "deferred": "removed-2026-12-10",
+      "notes": "撤去 2026-12-10（オーナー「以下機能は削除してください。しっぽ取り、ラリー、タオルとどけ」・CUT-PLAY-001。コード・画面・Remote・Config・訳を削除。保存データは元から無し）。オーナー 2026-12-05「小学5年生がハマっているゲームをリサーチして、次期フェーズを…設計し実装」。docs/proposals/NEXT_PHASE_KIDS_TRENDS_2026-12-05.md の中の案。FR-2C.35。TownTail（台・新）・TownTailService（新）・TownTailUI（新）・Remote TownTail・Config.TOWN_TAIL。保存なし・順位なし・名前なし。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
     },
     {
       "id": "TOWN-SIGNAL-001",
@@ -957,7 +959,8 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["TOWN-019", "TOWN-TAIL-001"],
-      "notes": "オーナー 2026-12-05「…改善ループを回してください」の 2 周目。docs/proposals/SIGNAL_ROOF_2026-12-06.md（Grok・Codex とも「小から」）。FR-2C.36。TownSignal（台・矢印・旗・新）・TownSignalService（新）・TownSignalUI（新）・Remote TownSignal・Config.TOWN_SIGNAL。保存なし・順位なし・名前なし。役を分ける形は次の回。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
+      "deferred": "removed-2026-12-10",
+      "notes": "撤去 2026-12-10（オーナー「以下機能は削除してください。しっぽ取り、ラリー、タオルとどけ」・CUT-PLAY-001。コード・画面・Remote・Config・訳を削除。保存データは元から無し）。オーナー 2026-12-05「…改善ループを回してください」の 2 周目。docs/proposals/SIGNAL_ROOF_2026-12-06.md（Grok・Codex とも「小から」）。FR-2C.36。TownSignal（台・矢印・旗・新）・TownSignalService（新）・TownSignalUI（新）・Remote TownSignal・Config.TOWN_SIGNAL。保存なし・順位なし・名前なし。役を分ける形は次の回。Studio の Play・2〜4 人・スマホ実機は人間の確認待ち"
     },
     {
       "id": "SPAR-LEVEL-002",
@@ -1021,7 +1024,15 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["TOWN-TAIL-001", "TOWN-SIGNAL-001", "P2-RALLY-001", "INTL-001"],
-      "notes": "オーナー 2026-12-07「…このゲームを批評してブラッシュアップしてください」の批評（問題 4）。クライアントだけの BillboardGui（client/PlayBeacon）。台の場所は Workspace の属性を読むだけ。街にいてモンコンなし・26〜450 studs のあいだだけ。Config.PLAY_BEACON。Studio 1 人 Play・スマホ表示は PC で"
+      "notes": "2026-12-10 CUT-PLAY-001: しっぽ取り・タオルとどけ・ラリーの撤去で、目印は写真の台だけ。オーナー 2026-12-07「…このゲームを批評してブラッシュアップしてください」の批評（問題 4）。クライアントだけの BillboardGui（client/PlayBeacon）。台の場所は Workspace の属性を読むだけ。街にいてモンコンなし・26〜450 studs のあいだだけ。Config.PLAY_BEACON。Studio 1 人 Play・スマホ表示は PC で"
+    },
+    {
+      "id": "CUT-PLAY-001",
+      "title": "しっぽ取り・ラリー・タオルとどけを削除",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-TAIL-001", "TOWN-SIGNAL-001", "P2-RALLY-001", "BRUSH-MARKER-001"],
+      "notes": "オーナー 2026-12-10「以下機能は削除してください。しっぽ取り、ラリー、タオルとどけ」。サーバー・クライアントのコード 9 ファイル、Remote TownTail/TownSignal、Config.SMASH.RALLY・TOWN_TAIL・TOWN_SIGNAL、目印の 3 つ、i18n の 39 行を削除。ラリーのコートの『子どうしの技が当たらない円』もなくなる。3 つとも保存しない遊びだったので PlayerData は変えない。SPEC FR-2C.18/35/36 は番号を残して削除と書く"
     },
     {
       "id": "GODS-TEXT-001",

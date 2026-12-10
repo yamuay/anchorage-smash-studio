@@ -70,12 +70,9 @@ StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3
 TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー（その子とコーチの 2 人だけ）
 require(Server.TownGodsService).init() -- TOWN-GODS-001。街を歩く神さま（たたくと、その子と勝負・保存なし）
 require(Server.TownRobotService).init() -- TOWN-ROBOT-001。モールの広場のロボ「ナカマル」（1 発当てると動きだして勝負・保存なし）
-require(Server.TownTailService).init() -- TOWN-TAIL-001。街のしっぽ取り（広場の台を押した子だけ・1 人のときはコーチが相手・保存なし）
-require(Server.TownSignalService).init() -- TOWN-SIGNAL-001。「タオルとどけ」（広場の台を押した子だけ・屋根の旗まで走る・保存なし）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
-require(script.Parent.RallyService).init() -- P2-RALLY-001。百道の浜のラリーのボール（退場なしの協力）
 local MongkolService = require(script.Parent.MongkolService)
 MongkolService.init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモンコンのあいだ、頭にモンコン（着けるたびに色が変わる）・うでにパープラチアット（見た目だけ）
 	isInMatch = SmashMatchService.isInMatch,
@@ -83,13 +80,13 @@ MongkolService.init({ -- P2-MONGKOL-001/002。準備 OK・試合中・街のモ�
 })
 require(script.Parent.LoreService).init({ -- P2-LORE-001。コーチのひとこと（戦いの外の場面だけ・id だけ送る）
 	isFighting = function(player)
-		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true or player:GetAttribute("TailPlaying") == true or player:GetAttribute("SignalPlaying") == true -- TOWN-TAIL-001・TOWN-SIGNAL-001: しっぽ取り・タオルとどけのあいだも出さない
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
 	end,
 })
 
 require(script.Parent.LandmarkGuideService).init({ -- TOWN-010。ランドマークに近づくと、コーチがその歴史と「なるほど」の話（id だけ送る・1 回の遊びで 1 回）
 	isFighting = function(player)
-		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true or player:GetAttribute("TailPlaying") == true or player:GetAttribute("SignalPlaying") == true -- TOWN-TAIL-001・TOWN-SIGNAL-001: しっぽ取り・タオルとどけのあいだも出さない
+		return SmashMatchService.isInMatch(player) or player:GetAttribute("StreetReady") == true
 	end,
 })
 

@@ -19,8 +19,6 @@ local NAMES = {
 	"Tourney", -- () 「大会」を始めたい意図（値なし）。P2-TOURNEY-001
 	"TownSmash", -- (swingNo: number, kind: "road" | "rail" | "plane", index: number, vehicleNo: number?, position: Vector3) 目の前の乗り物に当たったと思う、という申し出。サーバーが確かめる。TOWN-015
 	"TownSpar", -- (intent: "call" | "stop" | "again", level?: string) 街でコーチをよぶ・おわる・もういちど。強さは Config.SPAR.LEVELS の id だけ。サーバー → 本人へ ("state", table) も同じ Remote。TOWN-SPAR-001
-	"TownTail", -- (intent: "leave" | "again" | "sync") 街のしっぽ取りをやめる・もう一度。入るのは台の ProximityPrompt（サーバーが受ける）。サーバー → 本人へ ("state", table)・近くの子へ ("burst", Vector3, Color3)〔紙ふぶきの場所と色。粒はクライアントが「光の演出：ON」のときだけ作る〕も同じ Remote。TOWN-TAIL-001
-	"TownSignal", -- (intent: "leave" | "again" | "sync") TOWN-SIGNAL-001「タオルとどけ」をやめる・もう一度。入るのは台の ProximityPrompt。サーバー → 本人: ("state", { playing, left, count, done, canAgain })
 	"AnchorP", -- (intent: "buy", key: string) ANCHOR-P-001 アンカレP で色と交換したい意図。key は「カテゴリの id:色の id」（LoadoutTypes の値段のある色だけ）。値段・のこり・持っているかはサーバーが保存の中で確かめる
 	-- サーバー → クライアント
 	"CombatEvent", -- (event: string, data: table) stats など。P1-SMASH-002
