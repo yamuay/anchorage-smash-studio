@@ -9,6 +9,7 @@ import json, math, os, sys, warnings
 warnings.filterwarnings("ignore")
 import logging
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+sys.stdout.reconfigure(encoding="utf-8")  # Windows の CI（cp1252）でも日本語を出せるように
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "town_lm100"))
 import project as P
