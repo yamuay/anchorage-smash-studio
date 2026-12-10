@@ -355,6 +355,8 @@ def main():
             points.append(shift_pt(p[0], p[1]) + (2.0,))
     paths = []  # 車の道すじ（線と半はば・動かしたあと）
     for r in traffic["roads"]:
+        if r.get("y"):
+            continue  # 高架の上の道（都市高速の車線）は、もう動かしたあとの座標。下で橋げたの線としてよける（Codex PR #323 P2）
         pts = r.get("loop") or r.get("pts") or []
         for k in range(len(pts) - 1):
             paths.append((shift_pt(*pts[k][:2]), shift_pt(*pts[k + 1][:2]), 2.5))
