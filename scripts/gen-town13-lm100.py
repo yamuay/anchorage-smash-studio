@@ -396,7 +396,8 @@ def main():
             a = math.radians(turn)
             rx, rz = tx * math.cos(a) - tz * math.sin(a), tx * math.sin(a) + tz * math.cos(a)
             out.append((x + rx, z + rz))
-        return (min(p[0] for p in out), max(p[0] for p in out), min(p[1] for p in out), max(p[1] for p in out))
+        # 小数 3 けたにそろえる（Windows と Linux の cos・sin の最後のけたのずれで、重なりの判定が変わらないように）
+        return tuple(round(v, 3) for v in (min(p[0] for p in out), max(p[0] for p in out), min(p[1] for p in out), max(p[1] for p in out)))
 
     targets = {r["id"]: r for r in data["landmarks"]}
     order = sorted((i for i, n, a, la, lo, st in L.L if st == "new"), key=lambda i: targets[i]["km"])
@@ -426,7 +427,7 @@ def main():
                 cands = []
                 for k in range(n):
                     a = 2 * math.pi * k / n
-                    x, z = t["x"] + r * math.cos(a), t["z"] + r * math.sin(a)
+                    x, z = round(t["x"] + r * math.cos(a), 3), round(t["z"] + r * math.sin(a), 3)  # OS ごとのずれをなくす
                     for turn in turns:
                         rr = rot_rect(fp, turn, x, z)
                         g = (rr[0] - MARGIN, rr[1] + MARGIN, rr[2] - MARGIN, rr[3] + MARGIN)
@@ -444,7 +445,7 @@ def main():
                         # 那珂川（x −77.5）の反対の岸へは渡らない（天神の名所が博多の側へ行かないように）
                         if in_land(t["x"], t["z"]) and (t["x"] < RIVER_X) != (x < RIVER_X):
                             out_pen += 80.0
-                        cands.append((math.hypot(x - t["x"], z - t["z"]) + out_pen, x, z, rr, turn))
+                        cands.append((round(math.hypot(x - t["x"], z - t["z"]) + out_pen, 6), x, z, rr, turn))
                 if cands and min(cands)[0] <= r + STEP:
                     best = min(cands)
                 elif cands:
