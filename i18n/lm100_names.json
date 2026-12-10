@@ -1,0 +1,742 @@
+[
+ {
+  "ja": "長浜の屋台",
+  "en": "Nagahama food stalls",
+  "ko": "나가하마 포장마차",
+  "zh-cn": "长滨屋台",
+  "zh-tw": "長濱屋台",
+  "th": "แผงลอยนางาฮามะ",
+  "id": "Kedai Nagahama",
+  "vi": "Quán Yatai Nagahama"
+ },
+ {
+  "ja": "警固神社",
+  "en": "Kego Shrine",
+  "ko": "게고 신사",
+  "zh-cn": "警固神社",
+  "zh-tw": "警固神社",
+  "th": "ศาลเจ้าเคโกะ",
+  "id": "Kuil Kego",
+  "vi": "Đền Kego"
+ },
+ {
+  "ja": "鴻臚館あと",
+  "en": "Korokan ruins",
+  "ko": "고로칸 터",
+  "zh-cn": "鸿胪馆遗址",
+  "zh-tw": "鴻臚館遺址",
+  "th": "ซากโคโรกัง",
+  "id": "Situs Korokan",
+  "vi": "Di tích Korokan"
+ },
+ {
+  "ja": "水鏡天満宮",
+  "en": "Suikyo Tenmangu",
+  "ko": "스이쿄 텐만구",
+  "zh-cn": "水镜天满宫",
+  "zh-tw": "水鏡天滿宮",
+  "th": "ศาลเจ้าซุยเคียวเท็มมังงู",
+  "id": "Kuil Suikyo Tenmangu",
+  "vi": "Đền Suikyo Tenmangu"
+ },
+ {
+  "ja": "西公園のてんぼう台",
+  "en": "Nishi Park lookout",
+  "ko": "니시 공원 전망대",
+  "zh-cn": "西公园观景台",
+  "zh-tw": "西公園觀景台",
+  "th": "จุดชมวิวสวนนิชิ",
+  "id": "Menara pandang Taman Nishi",
+  "vi": "Đài ngắm cảnh công viên Nishi"
+ },
+ {
+  "ja": "船の形の水上公園",
+  "en": "Ship-shaped water park",
+  "ko": "배 모양 수상 공원",
+  "zh-cn": "船形水上公园",
+  "zh-tw": "船形水上公園",
+  "th": "สวนริมน้ำรูปเรือ",
+  "id": "Taman air berbentuk kapal",
+  "vi": "Công viên trên nước hình con tàu"
+ },
+ {
+  "ja": "市役所前の広場",
+  "en": "City Hall plaza",
+  "ko": "시청 앞 광장",
+  "zh-cn": "市政府前广场",
+  "zh-tw": "市政府前廣場",
+  "th": "ลานหน้าศาลาว่าการเมือง",
+  "id": "Alun-alun Balai Kota",
+  "vi": "Quảng trường trước tòa thị chính"
+ },
+ {
+  "ja": "平和台の競技場",
+  "en": "Heiwadai stadium",
+  "ko": "헤이와다이 경기장",
+  "zh-cn": "平和台运动场",
+  "zh-tw": "平和台運動場",
+  "th": "สนามกีฬาเฮวะได",
+  "id": "Stadion Heiwadai",
+  "vi": "Sân vận động Heiwadai"
+ },
+ {
+  "ja": "かいだんの緑のビル",
+  "en": "Green stepped building",
+  "ko": "계단식 초록 빌딩",
+  "zh-cn": "阶梯绿色大楼",
+  "zh-tw": "階梯綠色大樓",
+  "th": "ตึกขั้นบันไดสีเขียว",
+  "id": "Gedung hijau bertingkat",
+  "vi": "Tòa nhà xanh bậc thang"
+ },
+ {
+  "ja": "中洲の出会い橋",
+  "en": "Deai Bridge, Nakasu",
+  "ko": "나카스 데아이 다리",
+  "zh-cn": "中洲相遇桥",
+  "zh-tw": "中洲相遇橋",
+  "th": "สะพานเดไอ นากาสุ",
+  "id": "Jembatan Deai Nakasu",
+  "vi": "Cầu Deai Nakasu"
+ },
+ {
+  "ja": "天神中央公園と古い洋館",
+  "en": "Tenjin Central Park and old mansion",
+  "ko": "텐진 중앙공원과 옛 양관",
+  "zh-cn": "天神中央公园和老洋馆",
+  "zh-tw": "天神中央公園與老洋館",
+  "th": "สวนกลางเท็นจินและคฤหาสน์เก่า",
+  "id": "Taman Pusat Tenjin dan rumah tua",
+  "vi": "Công viên trung tâm Tenjin và dinh thự cổ"
+ },
+ {
+  "ja": "護国神社",
+  "en": "Gokoku Shrine",
+  "ko": "고코쿠 신사",
+  "zh-cn": "护国神社",
+  "zh-tw": "護國神社",
+  "th": "ศาลเจ้าโกโกกุ",
+  "id": "Kuil Gokoku",
+  "vi": "Đền Gokoku"
+ },
+ {
+  "ja": "アジア美術館",
+  "en": "Asian Art Museum",
+  "ko": "아시아 미술관",
+  "zh-cn": "亚洲美术馆",
+  "zh-tw": "亞洲美術館",
+  "th": "พิพิธภัณฑ์ศิลปะเอเชีย",
+  "id": "Museum Seni Asia",
+  "vi": "Bảo tàng Mỹ thuật châu Á"
+ },
+ {
+  "ja": "港の商業しせつ",
+  "en": "Harbor shopping place",
+  "ko": "항구 쇼핑 시설",
+  "zh-cn": "港口商业设施",
+  "zh-tw": "港口商業設施",
+  "th": "ศูนย์การค้าริมท่าเรือ",
+  "id": "Pusat belanja pelabuhan",
+  "vi": "Khu mua sắm bến cảng"
+ },
+ {
+  "ja": "川端の商店街",
+  "en": "Kawabata shopping street",
+  "ko": "가와바타 상점가",
+  "zh-cn": "川端商店街",
+  "zh-tw": "川端商店街",
+  "th": "ถนนช้อปปิ้งคาวาบาตะ",
+  "id": "Jalan belanja Kawabata",
+  "vi": "Phố mua sắm Kawabata"
+ },
+ {
+  "ja": "国際センター",
+  "en": "International Center",
+  "ko": "국제 센터",
+  "zh-cn": "国际中心",
+  "zh-tw": "國際中心",
+  "th": "ศูนย์นานาชาติ",
+  "id": "Pusat Internasional",
+  "vi": "Trung tâm Quốc tế"
+ },
+ {
+  "ja": "唐人町の商店街",
+  "en": "Tojinmachi shopping street",
+  "ko": "도진마치 상점가",
+  "zh-cn": "唐人町商店街",
+  "zh-tw": "唐人町商店街",
+  "th": "ถนนช้อปปิ้งโทจินมาจิ",
+  "id": "Jalan belanja Tojinmachi",
+  "vi": "Phố mua sắm Tojinmachi"
+ },
+ {
+  "ja": "港のコンサートホール",
+  "en": "Harbor concert hall",
+  "ko": "항구 콘서트홀",
+  "zh-cn": "港口音乐厅",
+  "zh-tw": "港口音樂廳",
+  "th": "หอแสดงดนตรีริมท่าเรือ",
+  "id": "Gedung konser pelabuhan",
+  "vi": "Nhà hát hòa nhạc bến cảng"
+ },
+ {
+  "ja": "科学館",
+  "en": "Science museum",
+  "ko": "과학관",
+  "zh-cn": "科学馆",
+  "zh-tw": "科學館",
+  "th": "พิพิธภัณฑ์วิทยาศาสตร์",
+  "id": "Museum sains",
+  "vi": "Bảo tàng khoa học"
+ },
+ {
+  "ja": "動物園",
+  "en": "Zoo",
+  "ko": "동물원",
+  "zh-cn": "动物园",
+  "zh-tw": "動物園",
+  "th": "สวนสัตว์",
+  "id": "Kebun binatang",
+  "vi": "Sở thú"
+ },
+ {
+  "ja": "博多の町家",
+  "en": "Hakata townhouse",
+  "ko": "하카타 마치야",
+  "zh-cn": "博多町家",
+  "zh-tw": "博多町家",
+  "th": "บ้านมาจิยะฮากาตะ",
+  "id": "Rumah kota Hakata",
+  "vi": "Nhà phố Hakata"
+ },
+ {
+  "ja": "港の大きなホール",
+  "en": "Big harbor hall",
+  "ko": "항구의 큰 홀",
+  "zh-cn": "港口大展馆",
+  "zh-tw": "港口大展館",
+  "th": "ห้องโถงใหญ่ริมท่าเรือ",
+  "id": "Aula besar pelabuhan",
+  "vi": "Hội trường lớn bến cảng"
+ },
+ {
+  "ja": "植物園",
+  "en": "Botanical garden",
+  "ko": "식물원",
+  "zh-cn": "植物园",
+  "zh-tw": "植物園",
+  "th": "สวนพฤกษศาสตร์",
+  "id": "Kebun raya",
+  "vi": "Vườn bách thảo"
+ },
+ {
+  "ja": "承天寺",
+  "en": "Jotenji Temple",
+  "ko": "조텐지 절",
+  "zh-cn": "承天寺",
+  "zh-tw": "承天寺",
+  "th": "วัดโจเท็นจิ",
+  "id": "Kuil Jotenji",
+  "vi": "Chùa Jotenji"
+ },
+ {
+  "ja": "鳥飼八幡宮",
+  "en": "Torikai Hachimangu",
+  "ko": "도리카이 하치만구",
+  "zh-cn": "鸟饲八幡宫",
+  "zh-tw": "鳥飼八幡宮",
+  "th": "ศาลเจ้าโทริไคฮาจิมังงู",
+  "id": "Kuil Torikai Hachimangu",
+  "vi": "Đền Torikai Hachimangu"
+ },
+ {
+  "ja": "南公園のてんぼう台",
+  "en": "Minami Park lookout",
+  "ko": "미나미 공원 전망대",
+  "zh-cn": "南公园观景台",
+  "zh-tw": "南公園觀景台",
+  "th": "จุดชมวิวสวนมินามิ",
+  "id": "Menara pandang Taman Minami",
+  "vi": "Đài ngắm cảnh công viên Minami"
+ },
+ {
+  "ja": "博多千年門",
+  "en": "Hakata Sennenmon Gate",
+  "ko": "하카타 센넨몬",
+  "zh-cn": "博多千年门",
+  "zh-tw": "博多千年門",
+  "th": "ประตูเซ็นเน็นมงฮากาตะ",
+  "id": "Gerbang Sennenmon Hakata",
+  "vi": "Cổng Sennenmon Hakata"
+ },
+ {
+  "ja": "クルーズ船の港",
+  "en": "Cruise ship port",
+  "ko": "크루즈선 항구",
+  "zh-cn": "邮轮码头",
+  "zh-tw": "郵輪碼頭",
+  "th": "ท่าเรือสำราญ",
+  "id": "Pelabuhan kapal pesiar",
+  "vi": "Cảng tàu du lịch"
+ },
+ {
+  "ja": "聖福寺",
+  "en": "Shofukuji Temple",
+  "ko": "쇼후쿠지 절",
+  "zh-cn": "圣福寺",
+  "zh-tw": "聖福寺",
+  "th": "วัดโชฟุกุจิ",
+  "id": "Kuil Shofukuji",
+  "vi": "Chùa Shofukuji"
+ },
+ {
+  "ja": "崇福寺",
+  "en": "Sofukuji Temple",
+  "ko": "소후쿠지 절",
+  "zh-cn": "崇福寺",
+  "zh-tw": "崇福寺",
+  "th": "วัดโซฟุกุจิ",
+  "id": "Kuil Sofukuji",
+  "vi": "Chùa Sofukuji"
+ },
+ {
+  "ja": "東公園の大きな像",
+  "en": "Big statues, Higashi Park",
+  "ko": "히가시 공원의 큰 동상",
+  "zh-cn": "东公园的大雕像",
+  "zh-tw": "東公園的大雕像",
+  "th": "รูปปั้นใหญ่สวนฮิงาชิ",
+  "id": "Patung besar Taman Higashi",
+  "vi": "Tượng lớn công viên Higashi"
+ },
+ {
+  "ja": "十日恵比須神社",
+  "en": "Toka Ebisu Shrine",
+  "ko": "도카에비스 신사",
+  "zh-cn": "十日惠比须神社",
+  "zh-tw": "十日惠比須神社",
+  "th": "ศาลเจ้าโทกะเอบิสุ",
+  "id": "Kuil Toka Ebisu",
+  "vi": "Đền Toka Ebisu"
+ },
+ {
+  "ja": "西新の商店街",
+  "en": "Nishijin shopping street",
+  "ko": "니시진 상점가",
+  "zh-cn": "西新商店街",
+  "zh-tw": "西新商店街",
+  "th": "ถนนช้อปปิ้งนิชิจิน",
+  "id": "Jalan belanja Nishijin",
+  "vi": "Phố mua sắm Nishijin"
+ },
+ {
+  "ja": "総合図書館",
+  "en": "City library",
+  "ko": "종합 도서관",
+  "zh-cn": "综合图书馆",
+  "zh-tw": "綜合圖書館",
+  "th": "ห้องสมุดเมือง",
+  "id": "Perpustakaan kota",
+  "vi": "Thư viện tổng hợp"
+ },
+ {
+  "ja": "元寇防塁",
+  "en": "Genko Borui wall",
+  "ko": "원구 방루",
+  "zh-cn": "元寇防垒",
+  "zh-tw": "元寇防壘",
+  "th": "กำแพงเก็งโกโบรุย",
+  "id": "Tembok Genko Borui",
+  "vi": "Tường thành Genko"
+ },
+ {
+  "ja": "吉塚の市場",
+  "en": "Yoshizuka market",
+  "ko": "요시즈카 시장",
+  "zh-cn": "吉冢市场",
+  "zh-tw": "吉塚市場",
+  "th": "ตลาดโยชิซึกะ",
+  "id": "Pasar Yoshizuka",
+  "vi": "Chợ Yoshizuka"
+ },
+ {
+  "ja": "海の上の白い館",
+  "en": "White house on the sea",
+  "ko": "바다 위의 하얀 집",
+  "zh-cn": "海上的白色建筑",
+  "zh-tw": "海上的白色建築",
+  "th": "อาคารสีขาวกลางทะเล",
+  "id": "Gedung putih di atas laut",
+  "vi": "Tòa nhà trắng trên biển"
+ },
+ {
+  "ja": "紅葉八幡宮",
+  "en": "Momiji Hachimangu",
+  "ko": "모미지 하치만구",
+  "zh-cn": "红叶八幡宫",
+  "zh-tw": "紅葉八幡宮",
+  "th": "ศาลเจ้าโมมิจิฮาจิมังงู",
+  "id": "Kuil Momiji Hachimangu",
+  "vi": "Đền Momiji Hachimangu"
+ },
+ {
+  "ja": "愛宕神社",
+  "en": "Atago Shrine",
+  "ko": "아타고 신사",
+  "zh-cn": "爱宕神社",
+  "zh-tw": "愛宕神社",
+  "th": "ศาลเจ้าอาตาโกะ",
+  "id": "Kuil Atago",
+  "vi": "Đền Atago"
+ },
+ {
+  "ja": "名島橋",
+  "en": "Najima Bridge",
+  "ko": "나지마 다리",
+  "zh-cn": "名岛桥",
+  "zh-tw": "名島橋",
+  "th": "สะพานนาจิมะ",
+  "id": "Jembatan Najima",
+  "vi": "Cầu Najima"
+ },
+ {
+  "ja": "じょう気機関車の公園",
+  "en": "Steam train park",
+  "ko": "증기기관차 공원",
+  "zh-cn": "蒸汽机车公园",
+  "zh-tw": "蒸汽機車公園",
+  "th": "สวนรถจักรไอน้ำ",
+  "id": "Taman kereta uap",
+  "vi": "Công viên tàu hơi nước"
+ },
+ {
+  "ja": "室見川のやな",
+  "en": "Muromi River fish trap",
+  "ko": "무로미강 고기잡이 덫",
+  "zh-cn": "室见川的鱼梁",
+  "zh-tw": "室見川的魚梁",
+  "th": "ที่ดักปลาแม่น้ำมุโรมิ",
+  "id": "Perangkap ikan Sungai Muromi",
+  "vi": "Đập bắt cá sông Muromi"
+ },
+ {
+  "ja": "名島城あと",
+  "en": "Najima Castle ruins",
+  "ko": "나지마성 터",
+  "zh-cn": "名岛城遗址",
+  "zh-tw": "名島城遺址",
+  "th": "ซากปราสาทนาจิมะ",
+  "id": "Reruntuhan Kastil Najima",
+  "vi": "Di tích thành Najima"
+ },
+ {
+  "ja": "桧原桜",
+  "en": "Hibaru cherry tree",
+  "ko": "히바루 벚꽃",
+  "zh-cn": "桧原樱",
+  "zh-tw": "檜原櫻",
+  "th": "ซากุระฮิบารุ",
+  "id": "Sakura Hibaru",
+  "vi": "Cây anh đào Hibaru"
+ },
+ {
+  "ja": "西南杜の湖畔公園",
+  "en": "Seinan no Mori lakeside park",
+  "ko": "세이난노모리 호숫가 공원",
+  "zh-cn": "西南杜湖畔公园",
+  "zh-tw": "西南杜湖畔公園",
+  "th": "สวนริมทะเลสาบเซนันโนะโมริ",
+  "id": "Taman tepi danau Seinan no Mori",
+  "vi": "Công viên ven hồ Seinan no Mori"
+ },
+ {
+  "ja": "みなと100年公園",
+  "en": "Minato 100 Years Park",
+  "ko": "미나토 100년 공원",
+  "zh-cn": "港湾百年公园",
+  "zh-tw": "港灣百年公園",
+  "th": "สวนมินาโตะ 100 ปี",
+  "id": "Taman 100 Tahun Minato",
+  "vi": "Công viên 100 năm Minato"
+ },
+ {
+  "ja": "能古島へのわたし場",
+  "en": "Ferry to Nokonoshima",
+  "ko": "노코노시마행 선착장",
+  "zh-cn": "去能古岛的渡口",
+  "zh-tw": "往能古島的渡口",
+  "th": "ท่าเรือไปเกาะโนโคโนะ",
+  "id": "Dermaga ke Nokonoshima",
+  "vi": "Bến phà đi đảo Nokonoshima"
+ },
+ {
+  "ja": "海ぞいのアウトレット",
+  "en": "Seaside outlet",
+  "ko": "바닷가 아웃렛",
+  "zh-cn": "海边奥特莱斯",
+  "zh-tw": "海邊暢貨中心",
+  "th": "เอาต์เล็ตริมทะเล",
+  "id": "Outlet tepi laut",
+  "vi": "Khu outlet ven biển"
+ },
+ {
+  "ja": "板付いせき",
+  "en": "Itazuke ruins",
+  "ko": "이타즈케 유적",
+  "zh-cn": "板付遗址",
+  "zh-tw": "板付遺址",
+  "th": "โบราณสถานอิตาซึเกะ",
+  "id": "Situs Itazuke",
+  "vi": "Di tích Itazuke"
+ },
+ {
+  "ja": "博多の森の競技場",
+  "en": "Hakata no Mori stadium",
+  "ko": "하카타노모리 경기장",
+  "zh-cn": "博多之森运动场",
+  "zh-tw": "博多之森運動場",
+  "th": "สนามกีฬาฮากาตะโนะโมริ",
+  "id": "Stadion Hakata no Mori",
+  "vi": "Sân vận động Hakata no Mori"
+ },
+ {
+  "ja": "小戸公園",
+  "en": "Odo Park",
+  "ko": "오도 공원",
+  "zh-cn": "小户公园",
+  "zh-tw": "小戶公園",
+  "th": "สวนโอโดะ",
+  "id": "Taman Odo",
+  "vi": "Công viên Odo"
+ },
+ {
+  "ja": "海の水族館",
+  "en": "Sea aquarium",
+  "ko": "바다 수족관",
+  "zh-cn": "海洋水族馆",
+  "zh-tw": "海洋水族館",
+  "th": "พิพิธภัณฑ์สัตว์น้ำทะเล",
+  "id": "Akuarium laut",
+  "vi": "Thủy cung biển"
+ },
+ {
+  "ja": "花畑園芸公園",
+  "en": "Hanahata garden park",
+  "ko": "하나하타 원예 공원",
+  "zh-cn": "花畑园艺公园",
+  "zh-tw": "花畑園藝公園",
+  "th": "สวนพฤกษาฮานาฮาตะ",
+  "id": "Taman bunga Hanahata",
+  "vi": "Công viên làm vườn Hanahata"
+ },
+ {
+  "ja": "油山",
+  "en": "Mt. Aburayama",
+  "ko": "아부라야마",
+  "zh-cn": "油山",
+  "zh-tw": "油山",
+  "th": "ภูเขาอาบูรายามะ",
+  "id": "Gunung Aburayama",
+  "vi": "Núi Aburayama"
+ },
+ {
+  "ja": "海の中道の公園",
+  "en": "Uminonakamichi park",
+  "ko": "우미노나카미치 공원",
+  "zh-cn": "海之中道公园",
+  "zh-tw": "海之中道公園",
+  "th": "สวนอุมิโนนากามิจิ",
+  "id": "Taman Uminonakamichi",
+  "vi": "Công viên Uminonakamichi"
+ },
+ {
+  "ja": "アイランドシティ中央公園",
+  "en": "Island City Central Park",
+  "ko": "아일랜드시티 중앙공원",
+  "zh-cn": "人工岛中央公园",
+  "zh-tw": "人工島中央公園",
+  "th": "สวนกลางไอแลนด์ซิตี้",
+  "id": "Taman Pusat Island City",
+  "vi": "Công viên trung tâm Island City"
+ },
+ {
+  "ja": "吉武高木いせき",
+  "en": "Yoshitake Takagi ruins",
+  "ko": "요시타케타카기 유적",
+  "zh-cn": "吉武高木遗址",
+  "zh-tw": "吉武高木遺址",
+  "th": "โบราณสถานโยชิตาเกะทากากิ",
+  "id": "Situs Yoshitake Takagi",
+  "vi": "Di tích Yoshitake Takagi"
+ },
+ {
+  "ja": "油山の牧場",
+  "en": "Aburayama farm",
+  "ko": "아부라야마 목장",
+  "zh-cn": "油山牧场",
+  "zh-tw": "油山牧場",
+  "th": "ฟาร์มอาบูรายามะ",
+  "id": "Peternakan Aburayama",
+  "vi": "Nông trại Aburayama"
+ },
+ {
+  "ja": "香椎宮",
+  "en": "Kashii Shrine",
+  "ko": "가시이구",
+  "zh-cn": "香椎宫",
+  "zh-tw": "香椎宮",
+  "th": "ศาลเจ้าคาชิอิงู",
+  "id": "Kuil Kashii",
+  "vi": "Đền Kashii"
+ },
+ {
+  "ja": "能古島の花畑",
+  "en": "Nokonoshima flower fields",
+  "ko": "노코노시마 꽃밭",
+  "zh-cn": "能古岛花田",
+  "zh-tw": "能古島花田",
+  "th": "ทุ่งดอกไม้เกาะโนโคโนะ",
+  "id": "Ladang bunga Nokonoshima",
+  "vi": "Cánh đồng hoa Nokonoshima"
+ },
+ {
+  "ja": "雁の巣の運動公園",
+  "en": "Gannosu sports park",
+  "ko": "간노스 운동 공원",
+  "zh-cn": "雁之巢运动公园",
+  "zh-tw": "雁之巢運動公園",
+  "th": "สวนกีฬากันโนสุ",
+  "id": "Taman olahraga Gannosu",
+  "vi": "Công viên thể thao Gannosu"
+ },
+ {
+  "ja": "生の松原",
+  "en": "Iki no Matsubara pines",
+  "ko": "이키노마쓰바라",
+  "zh-cn": "生之松原",
+  "zh-tw": "生之松原",
+  "th": "ป่าสนอิกิโนะมัตสึบาระ",
+  "id": "Hutan pinus Iki no Matsubara",
+  "vi": "Rừng thông Iki no Matsubara"
+ },
+ {
+  "ja": "長垂の浜",
+  "en": "Nagatare beach",
+  "ko": "나가타레 해변",
+  "zh-cn": "长垂海滩",
+  "zh-tw": "長垂海灘",
+  "th": "ชายหาดนากาตาเระ",
+  "id": "Pantai Nagatare",
+  "vi": "Bãi biển Nagatare"
+ },
+ {
+  "ja": "和白ひがた",
+  "en": "Wajiro tidal flat",
+  "ko": "와지로 갯벌",
+  "zh-cn": "和白滩涂",
+  "zh-tw": "和白潮間帶",
+  "th": "หาดเลนวาจิโระ",
+  "id": "Dataran pasang surut Wajiro",
+  "vi": "Bãi triều Wajiro"
+ },
+ {
+  "ja": "志賀海神社",
+  "en": "Shikaumi Shrine",
+  "ko": "시카우미 신사",
+  "zh-cn": "志贺海神社",
+  "zh-tw": "志賀海神社",
+  "th": "ศาลเจ้าชิกาอุมิ",
+  "id": "Kuil Shikaumi",
+  "vi": "Đền Shikaumi"
+ },
+ {
+  "ja": "金印公園",
+  "en": "Gold Seal Park",
+  "ko": "금인 공원",
+  "zh-cn": "金印公园",
+  "zh-tw": "金印公園",
+  "th": "สวนตราทองคำ",
+  "id": "Taman Stempel Emas",
+  "vi": "Công viên Ấn Vàng"
+ },
+ {
+  "ja": "志賀島のてんぼう台",
+  "en": "Shikanoshima lookout",
+  "ko": "시카노시마 전망대",
+  "zh-cn": "志贺岛观景台",
+  "zh-tw": "志賀島觀景台",
+  "th": "จุดชมวิวเกาะชิกะ",
+  "id": "Menara pandang Shikanoshima",
+  "vi": "Đài ngắm cảnh đảo Shikanoshima"
+ },
+ {
+  "ja": "今津のひがた",
+  "en": "Imazu tidal flat",
+  "ko": "이마즈 갯벌",
+  "zh-cn": "今津滩涂",
+  "zh-tw": "今津潮間帶",
+  "th": "หาดเลนอิมาซุ",
+  "id": "Dataran pasang surut Imazu",
+  "vi": "Bãi triều Imazu"
+ },
+ {
+  "ja": "立花山",
+  "en": "Mt. Tachibana",
+  "ko": "다치바나산",
+  "zh-cn": "立花山",
+  "zh-tw": "立花山",
+  "th": "ภูเขาทาจิบานะ",
+  "id": "Gunung Tachibana",
+  "vi": "Núi Tachibana"
+ },
+ {
+  "ja": "海づり公園",
+  "en": "Sea fishing park",
+  "ko": "바다낚시 공원",
+  "zh-cn": "海钓公园",
+  "zh-tw": "海釣公園",
+  "th": "สวนตกปลาทะเล",
+  "id": "Taman memancing laut",
+  "vi": "Công viên câu cá biển"
+ },
+ {
+  "ja": "曲渕ダム",
+  "en": "Magaribuchi Dam",
+  "ko": "마가리부치 댐",
+  "zh-cn": "曲渊水坝",
+  "zh-tw": "曲淵水壩",
+  "th": "เขื่อนมางาริบูจิ",
+  "id": "Bendungan Magaribuchi",
+  "vi": "Đập Magaribuchi"
+ },
+ {
+  "ja": "大学の新しいキャンパス",
+  "en": "New university campus",
+  "ko": "대학의 새 캠퍼스",
+  "zh-cn": "大学新校区",
+  "zh-tw": "大學新校區",
+  "th": "วิทยาเขตใหม่ของมหาวิทยาลัย",
+  "id": "Kampus baru universitas",
+  "vi": "Khuôn viên đại học mới"
+ },
+ {
+  "ja": "背振山",
+  "en": "Mt. Sefuri",
+  "ko": "세후리산",
+  "zh-cn": "背振山",
+  "zh-tw": "背振山",
+  "th": "ภูเขาเซฟุริ",
+  "id": "Gunung Sefuri",
+  "vi": "Núi Sefuri"
+ },
+ {
+  "ja": "玄界島",
+  "en": "Genkaijima Island",
+  "ko": "겐카이섬",
+  "zh-cn": "玄界岛",
+  "zh-tw": "玄界島",
+  "th": "เกาะเก็งไก",
+  "id": "Pulau Genkai",
+  "vi": "Đảo Genkai"
+ }
+]
