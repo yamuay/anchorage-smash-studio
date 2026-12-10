@@ -368,6 +368,8 @@ function Town13.build(K, model: Instance)
 			folder:SetAttribute("PartCount", require(module).build(K, folder))
 		end
 	end
+	-- TOWN-LM100: 前からある名所にも名前の小さい板（街をぜんぶ作ったあとで高さを見る）
+	require(script.Parent.Town13LM100).bookLabels(K, model)
 	model:SetAttribute("Landmarks", report.landmarks)
 	model:SetAttribute("Fillers", report.fillers)
 	model:SetAttribute("Houses", report.houses)

@@ -1,19 +1,20 @@
 """TOWN-LM100 段階 1: 福岡市のランドマーク 100 の新しい 74 か所（＋ららぽーと風は場所だけ）の置き場所と、広げた陸の表を作る。
-docs/proposals/town_lm100/PLAN.md・warp.py（案A ＋ 今の街の中心はそのまま・なめらかなずらし。オーナー 2026-12-09「おすすめがあるなら承認なしで進めて」で案A）。
+docs/proposals/town_lm100/PLAN.md・warp.py（案C compact ＋ 今の街の中心はそのまま・なめらかなずらし）。
+オーナー 2026-12-10「プレースが広すぎるので空き地を限りなく減らして、ランドマークを福岡市内のマップ通りに再配置して、全体的にプレースをコンパクトに」。
 
 使い方:
     python scripts/gen-town13-lm100.py          # src/shared/Town13LM100.json と src/shared/Town13Land.json を書く
     python scripts/gen-town13-lm100.py --check  # 書かずに、今のファイルと同じか・重ならないかを確かめる
 
 - 座標は「街の座標」（x = 扉を出て右が＋・z = 扉から前へが＋）
-- 置き場所: warp.py の場所から、陸の上で、今の区画（Town13Layout.LOTS）・道・水・Town13Town.json の建物と家・電車と都市高速の柱・
+- 置き場所: warp.py の場所（2.5 km より遠い名所が今の街の四角の中に入るときは、扉からの向きのまま四角のすぐ外へ出す）から、陸の上で、今の区画（Town13Layout.LOTS）・道・水・Town13Town.json の建物と家・電車と都市高速の柱・
   車の道すじ・ほかの名所と重ならない、いちばん近い所をさがす（4 studs きざみのうずまき）。見つからなければ止まる
 - 外わく: その組の kit.json（assets/meshes/lm100/lm100_<組>_kit.json）があれば、lm_<id> と lm_<id>_g の外わくを合わせた大きさ。
   まだ無い組は SIZE の目安（作った組の kit.json が来たら、流し直す）
 - 向き: 正面（Blender の −Y）をジムの扉の方へ向ける（turn = 度・Town13 と同じ: 0 = 正面が街の北〔−z〕）。90 度きざみ
-- 陸: 博多湾の海岸線（目安の点を warp でずらした形）の内がわを 40 studs のます目で敷き、今の陸（Town13Layout.LAND）はそのまま。
-  島（能古島・志賀島・玄界島・アイランドシティ）は橋でつなぐ。海の見えない壁は、陸から 1 ます（40）より遠い海のます目に置く
-- 市の外の地区（太宰府・春日・糸島・宗像）を地区ごと動かすのは、段階 1 の次の PR（ここでは陸だけ広げておく）
+- 陸: 今の陸（Town13Layout.LAND）はそのまま。その外の名所には台（外わく＋PAD）を作り、台どうしと今の陸を、いちばん短い道（最小全域木）でつなぐ。島へは橋
+  （能古島・志賀島・玄界島・アイランドシティ）。空き地の陸は作らない。海の見えない壁は、陸から 1 ます（40）より遠い海のます目に置く
+- 市の外の地区（太宰府・春日・糸島・宗像）は今の街の中の場所のまま（動かさない）
 """
 import json
 import math
@@ -54,6 +55,13 @@ SIZE = {
 }
 DEFAULT_SIZE = (14, 14)
 GRID = 40.0
+PAD = 4.0  # 名所の台のふち（外わくのまわりの歩ける所）
+PATH_W, BRIDGE_W = 8.0, 6.0  # 台をつなぐ陸の道・島への橋のはば
+PUSH_KM = 2.5  # これより遠い名所は、今の街の四角の外に置く
+GYM_SEA = (-100.0, 100.0, -140.0, 0.0)  # ジムのうしろの海（名所の台を出さない）
+# 島の名所（島どうし・島と本土は橋でつなぐ）
+ISLAND_GROUP = {"lm_shikaumi": "shika", "lm_shiomi": "shika", "lm_kinin": "shika", "lm_nokonoshima": "noko",
+                "lm_genkaijima": "genkai", "lm_islandpark": "ic", "lm_minato100": "ic"}
 RIVER_X = -77.5  # 那珂川のまん中（Town13Layout.WATER.river）
 MARGIN = 1.5  # 名所のまわりのあき（歩ける）
 STEP, MAX_R = 4.0, 260.0
@@ -245,6 +253,22 @@ def runs(cells):
     return out
 
 
+def push_out(x, z, extra):
+    """扉（0, 0）から (x, z) への向きのまま、今の陸の四角（Town13Layout.LAND）の外へ extra だけ出した点"""
+    lots, LAND = lots_rects()
+    d = math.hypot(x, z)
+    ux, uz = x / d, z / d
+    ts = []
+    for lim, u in ((LAND[0], ux), (LAND[1], ux)):
+        if abs(u) > 1e-9 and lim / u > 0:
+            ts.append(lim / u)
+    for lim, u in ((LAND[2], uz), (LAND[3], uz)):
+        if abs(u) > 1e-9 and lim / u > 0:
+            ts.append(lim / u)
+    t = min(ts) + extra
+    return round(ux * t, 1), round(uz * t, 1)
+
+
 def minus(r, c):
     """四角 r から四角 c を引いた残り（0〜4 個）"""
     x0, x1, z0, z1 = r
@@ -296,68 +320,35 @@ def main():
         for k in range(len(c) - 1):
             paths.append((tuple(c[k][:2]), tuple(c[k + 1][:2]), r.get("deckW", 6.0) / 2 + 0.5))
 
-    poly, spit, islands = build_polys(LAND)
-    # 島への橋（はば 6・街の座標の線）: アイランドシティ ← 香椎の岸、能古島 ← 姪浜のわたし場、玄界島 ← 志賀島の南西
-    def isl_c(k):
-        p = islands[k]
-        return (sum(a for a, _ in p) / len(p), sum(b for _, b in p) / len(p))
-    near = lambda pt, poly_: min(poly_, key=lambda q: math.hypot(q[0] - pt[0], q[1] - pt[1]))
-    bridges = []
-    for k, frm in (("island", COAST_E[-3]), ("noko", wp([(33.596, 130.325)])[0]), ("genkai", near(isl_c("genkai"), islands["shika"]))):
-        bridges.append({"id": k, "a": list(frm), "b": list(near(frm, islands[k])), "w": 6.0})
-    # 島への橋の上と、そのまわり 2 studs には名所を置かない（わたし場の船と桟橋が能古島への橋に重なった・PC の Play で見つけた）
-    for b in bridges:
-        paths.append((tuple(b["a"]), tuple(b["b"]), b["w"] / 2 + 2.0))
     data = json.load(open(os.path.join(ROOT, "docs", "proposals", "town_lm100", "placement_a.json"), encoding="utf-8"))
-    pts = [(r["x"], r["z"]) for r in data["landmarks"]] + [(o["x"], o["z"]) for o in data["outer"].values()]
-    box = (min(p[0] for p in pts) - 80, max(p[0] for p in pts) + 80, min(p[1] for p in pts) - 80, max(p[1] for p in pts) + 80)
-    cells = land_cells(LAND, poly, spit, islands, bridges, box)
-    land_rects = [q for r in runs(cells) for q in minus(r, LAND)]
-    # 見えない壁のます: 足す陸のます（と橋の通り道）のまわり 1 ますより遠い海。今の陸の前の海（z −11 まで）とジムは FukuokaTown が切りぬく
-    gi0, gi1 = int(math.floor(box[0] / GRID)) - 1, int(math.floor(box[1] / GRID)) + 1
-    gj0, gj1 = int(math.floor(box[2] / GRID)) - 1, int(math.floor(box[3] / GRID)) + 1
-    near = set()
-    for (i, j) in cells:
-        for di in (-1, 0, 1):
-            for dj in (-1, 0, 1):
-                near.add((i + di, j + dj))
-    walls = set()
-    for i in range(gi0, gi1 + 1):
-        for j in range(gj0, gj1 + 1):
-            if (i, j) in near:
-                continue
-            x0, x1, z0, z1 = i * GRID, (i + 1) * GRID, j * GRID, (j + 1) * GRID
-            if LAND[0] <= x0 and x1 <= LAND[1] and LAND[2] <= z0 and z1 <= LAND[3]:
-                continue
-            cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-            if any(seg_dist(cx, cz, b["a"], b["b"]) < GRID for b in bridges):
-                continue  # 橋の通り道（橋から落ちても、まわりの浅い海を歩いて岸へもどれる）
-            walls.add((i, j))
-    wall_rects = runs(walls)
-    outer = [gi0 * GRID, (gi1 + 1) * GRID, gj0 * GRID, (gj1 + 1) * GRID]
 
     def in_land(x, z):
         return LAND[0] <= x <= LAND[1] and LAND[2] <= z <= LAND[3]
 
+    def in_gym_sea(x, z):
+        """ジムのうしろの海（扉から見て海の見えるところ）。ここには名所の台を出さない"""
+        return GYM_SEA[0] <= x <= GYM_SEA[1] and GYM_SEA[2] <= z <= GYM_SEA[3]
+
     def on_land(x0, x1, z0, z1):
+        """今の陸の中なら水の穴にかからない。今の陸の外は、名所のまわりに台（陸）を作るので、ジムのうしろの海でなければよい"""
         for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1), ((x0 + x1) / 2, (z0 + z1) / 2)):
             if LAND[0] <= x <= LAND[1] and LAND[2] <= z <= LAND[3]:
                 if any(k.startswith("water_") and r[0] < x < r[1] and r[2] < z < r[3] for k, r in lots.items()):
                     return False
                 continue
-            if (math.floor(x / GRID), math.floor(z / GRID)) not in cells:
+            if in_gym_sea(x, z):
                 return False
         return True
 
     def on_sea(x0, x1, z0, z1):
-        """四角がぜんぶ海（今の陸にも足す陸にもかからない）"""
+        """四角がぜんぶ今の陸の外（台は陸の部分だけに作るので、海の上の部品のまわりは海のまま）"""
         n = 4
         for a in range(n + 1):
             for b in range(n + 1):
                 x, z = x0 + (x1 - x0) * a / n, z0 + (z1 - z0) * b / n
                 if LAND[0] <= x <= LAND[1] and LAND[2] - 1 <= z <= LAND[3]:
                     return False
-                if (math.floor(x / GRID), math.floor(z / GRID)) in cells:
+                if in_gym_sea(x, z):
                     return False
         return True
 
@@ -405,14 +396,18 @@ def main():
             a = math.radians(turn)
             rx, rz = tx * math.cos(a) - tz * math.sin(a), tx * math.sin(a) + tz * math.cos(a)
             out.append((x + rx, z + rz))
-        return (min(p[0] for p in out), max(p[0] for p in out), min(p[1] for p in out), max(p[1] for p in out))
+        # 小数 3 けたにそろえる（Windows と Linux の cos・sin の最後のけたのずれで、重なりの判定が変わらないように）
+        return tuple(round(v, 3) for v in (min(p[0] for p in out), max(p[0] for p in out), min(p[1] for p in out), max(p[1] for p in out)))
 
     targets = {r["id"]: r for r in data["landmarks"]}
     order = sorted((i for i, n, a, la, lo, st in L.L if st == "new"), key=lambda i: targets[i]["km"])
-    placed_rects, rows, report = [], [], []
+    placed_rects, rows, report, sea_keep = [], [], [], []  # sea_keep = 海のままにする四角（船・桟橋の下）
     for lid in order:
-        t = targets[lid]
+        t = dict(targets[lid])
         fp, meshes, colliders, offsets, sea = footprint(lid)
+        # 遠い名所（PUSH_KM より遠い）の目安が今の街の四角の中に入ったら、扉からの向きはそのまま、街の四角のすぐ外へ出す（地図どおりの並び・空き地なし）
+        if t["km"] > PUSH_KM and in_land(t["x"], t["z"]):
+            t["x"], t["z"] = push_out(t["x"], t["z"], max(fp[1] - fp[0], fp[3] - fp[2]) / 2 + MARGIN + 2.0)
         if lid in FIXED:
             x, z, turn = FIXED[lid]
             rr = rot_rect(fp, turn, x, z)
@@ -432,7 +427,7 @@ def main():
                 cands = []
                 for k in range(n):
                     a = 2 * math.pi * k / n
-                    x, z = t["x"] + r * math.cos(a), t["z"] + r * math.sin(a)
+                    x, z = round(t["x"] + r * math.cos(a), 3), round(t["z"] + r * math.sin(a), 3)  # OS ごとのずれをなくす
                     for turn in turns:
                         rr = rot_rect(fp, turn, x, z)
                         g = (rr[0] - MARGIN, rr[1] + MARGIN, rr[2] - MARGIN, rr[3] + MARGIN)
@@ -444,10 +439,13 @@ def main():
                                 continue
                         # 今の街の中の名所は、なるべく今の陸の中に（港のふ頭や海のむこうへ飛ばさない）
                         out_pen = 60.0 if (in_land(t["x"], t["z"]) and not in_land(x, z)) else 0.0
+                        # 外に出した名所は、今の街の中へもどさない（台が街の外にあるように）
+                        if not in_land(t["x"], t["z"]) and (rr[0] < LAND[1] and LAND[0] < rr[1] and rr[2] < LAND[3] and LAND[2] < rr[3]):
+                            out_pen += 200.0
                         # 那珂川（x −77.5）の反対の岸へは渡らない（天神の名所が博多の側へ行かないように）
                         if in_land(t["x"], t["z"]) and (t["x"] < RIVER_X) != (x < RIVER_X):
                             out_pen += 80.0
-                        cands.append((math.hypot(x - t["x"], z - t["z"]) + out_pen, x, z, rr, turn))
+                        cands.append((round(math.hypot(x - t["x"], z - t["z"]) + out_pen, 6), x, z, rr, turn))
                 if cands and min(cands)[0] <= r + STEP:
                     best = min(cands)
                 elif cands:
@@ -463,33 +461,127 @@ def main():
             sr = rot_rect(sea, turn, x, z)
             placed_rects.append(sr)
             rr = (min(rr[0], sr[0]), max(rr[1], sr[1]), min(rr[2], sr[2]), max(rr[3], sr[3]))
+        pad = None if sea is None else rot_rect(fp, turn, x, z)
         row = {"id": lid, "label": t["name"], "group": GROUP.get(lid, "other"), "x": round(x, 1), "z": round(z, 1), "turn": turn,
                "rect": [round(v, 2) for v in rr], "top": round(fp[4], 2), "meshes": meshes, "colliders": colliders,
                "build": True, "km": t["km"], "moved": round(math.hypot(x - t["x"], z - t["z"]), 1)}
         if offsets:
             row["offsets"] = offsets
+        row["_pad"] = pad or rr  # 台を作る四角（海の上の部品はのぞく）
+        if sea is not None:
+            sea_keep.append(rot_rect(sea, turn, x, z))
         rows.append(row)
         report.append((lid, t["name"], round(math.hypot(x - t["x"], z - t["z"]), 1)))
+
+    # ---- 陸: 今の陸の外の名所に台（外わく＋PAD）を作り、台どうしと今の陸を、いちばん短い道（最小全域木）でつなぐ ----
+    pads = {}
+    for row in rows:
+        r = row.pop("_pad")
+        if r[0] >= LAND[0] and r[1] <= LAND[1] and r[2] >= LAND[2] and r[3] <= LAND[3]:
+            continue  # 今の陸の中
+        pads[row["id"]] = [round(r[0] - PAD, 1), round(r[1] + PAD, 1), round(r[2] - PAD, 1), round(r[3] + PAD, 1)]
+    nodes = [("town", list(LAND))] + sorted(pads.items())
+    def rect_gap(p, q):
+        """2 つの四角のいちばん近い点どうし（a, b）と、その間の長さ"""
+        ax = min(max(p[0], q[0]), p[1]); bx = min(max(ax, q[0]), q[1])
+        if p[1] < q[0]:
+            ax, bx = p[1], q[0]
+        elif q[1] < p[0]:
+            ax, bx = p[0], q[1]
+        else:
+            ax = bx = (max(p[0], q[0]) + min(p[1], q[1])) / 2
+        if p[3] < q[2]:
+            az, bz = p[3], q[2]
+        elif q[3] < p[2]:
+            az, bz = p[2], q[3]
+        else:
+            az = bz = (max(p[2], q[2]) + min(p[3], q[3])) / 2
+        return (ax, az), (bx, bz), math.hypot(bx - ax, bz - az)
+    edges = []
+    for i in range(len(nodes)):
+        for j in range(i + 1, len(nodes)):
+            a, b, d = rect_gap(nodes[i][1], nodes[j][1])
+            edges.append((d, i, j, a, b))
+    edges.sort()
+    parent = list(range(len(nodes)))
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    paths, bridges = [], []
+    for d, i, j, a, b in edges:
+        ri, rj = root(i), root(j)
+        if ri == rj:
+            continue
+        parent[ri] = rj
+        if d < 0.5:
+            continue  # くっついている
+        gi, gj = ISLAND_GROUP.get(nodes[i][0], ""), ISLAND_GROUP.get(nodes[j][0], "")
+        kind = "bridge" if gi != gj else "land"  # 島と島・島と本土は橋、同じ島・本土どうしは陸の道
+        # 道は両はしの台に PAD だけ入る（すき間が出ないように）
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        ux, uz = (b[0] - a[0]) / seg, (b[1] - a[1]) / seg
+        a2 = [round(a[0] - ux * PAD, 1), round(a[1] - uz * PAD, 1)]
+        b2 = [round(b[0] + ux * PAD, 1), round(b[1] + uz * PAD, 1)]
+        item = {"id": "%s__%s" % (nodes[i][0], nodes[j][0]), "a": a2, "b": b2, "w": BRIDGE_W if kind == "bridge" else PATH_W}
+        (bridges if kind == "bridge" else paths).append(item)
+    # 台どうしの重なりと今の陸との重なりを切る（同じ高さの面が重なると、ちらつく）
+    land_rects = []
+    for lid, r in sorted(pads.items()):
+        pieces = [r]
+        for c in [list(LAND)] + land_rects + [list(q) for q in sea_keep]:
+            pieces = [q for p in pieces for q in minus(p, c)]
+        land_rects.extend([[round(v, 1) for v in q] for q in pieces if q[1] - q[0] > 0.3 and q[3] - q[2] > 0.3])
+    allx = [LAND[0], LAND[1]] + [v for r in land_rects for v in r[:2]] + [p[k][0] for p in paths + bridges for k in ("a", "b")]
+    allz = [LAND[2], LAND[3]] + [v for r in land_rects for v in r[2:]] + [p[k][1] for p in paths + bridges for k in ("a", "b")]
+    bounds = [min(allx), max(allx), min(allz), max(allz)]
+    gi0, gi1 = int(math.floor(bounds[0] / GRID)) - 2, int(math.floor(bounds[1] / GRID)) + 2
+    gj0, gj1 = int(math.floor(bounds[2] / GRID)) - 2, int(math.floor(bounds[3] / GRID)) + 2
+    outer = [gi0 * GRID, (gi1 + 1) * GRID, gj0 * GRID, (gj1 + 1) * GRID]
+    def land_dist(x, z):
+        best = 1e9
+        for r in [list(LAND)] + land_rects:
+            dx = max(r[0] - x, 0, x - r[1]); dz = max(r[2] - z, 0, z - r[3])
+            best = min(best, math.hypot(dx, dz))
+        for p in paths + bridges:
+            best = min(best, seg_dist(x, z, p["a"], p["b"]) - p["w"] / 2)
+        return best
+    walls = set()
+    for i in range(gi0, gi1 + 1):
+        for j in range(gj0, gj1 + 1):
+            x0, x1, z0, z1 = i * GRID, (i + 1) * GRID, j * GRID, (j + 1) * GRID
+            if LAND[0] <= x0 and x1 <= LAND[1] and LAND[2] <= z0 and z1 <= LAND[3]:
+                continue
+            # 陸から 1 ます（40）より遠い海だけ壁（ますの 4 すみと中心が、どれも陸から 40 より遠い）
+            if min(land_dist(x, z) for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1), ((x0 + x1) / 2, (z0 + z1) / 2))) > GRID:
+                walls.add((i, j))
+    wall_rects = runs(walls)
 
     out = {"_comment": "TOWN-LM100 段階 1（scripts/gen-town13-lm100.py が作る・手で直さない）。新しい名所の置き場所。x, z = 街の座標・turn = 度（0 = 正面が北 −z）・rect = 外わく。"
                        "meshes = Assets.Town13 の MeshPart の名前（基準点 = 底のまん中）。colliders = Town13Colliders.json と同じ形（部品の基準点から）。build = false はほかの ID が作る（場所だけ）",
            "landmarks": rows}
-    land = {"_comment": "TOWN-LM100 段階 1（scripts/gen-town13-lm100.py が作る）。今の陸（Town13Layout.LAND）の外に足す陸の四角（街の座標 [x0, x1, z0, z1]）と島への橋。"
-                        "walls = 見えない壁の四角（足す陸から 1 ます〔%d studs〕より遠い海。今の陸の前の海〔z −11 まで〕とジムの下は FukuokaTown が切りぬく）・outer = いちばん外の壁の内がわ・"
-                        "bounds = 陸の広さ" % GRID,
-            "grid": GRID, "land": land_rects, "bridges": bridges, "walls": wall_rects, "outer": outer,
-            "bounds": [min(r[0] for r in land_rects + [list(LAND)]), max(r[1] for r in land_rects + [list(LAND)]),
-                       min(r[2] for r in land_rects + [list(LAND)]), max(r[3] for r in land_rects + [list(LAND)])]}
+    land = {"_comment": "TOWN-LM100（scripts/gen-town13-lm100.py が作る）。land = 今の陸（Town13Layout.LAND）の外の名所の台（街の座標 [x0, x1, z0, z1]）・"
+                        "paths = 台と台・今の陸をつなぐ陸の道（a → b・はば w・上の面は陸より 0.02 低い）・bridges = 島へわたる橋（上の面 0.35）・"
+                        "walls = 見えない壁の四角（陸から 1 ます〔%d studs〕より遠い海。今の陸の前の海〔z −11 まで〕とジムの下は FukuokaTown が切りぬく）・outer = いちばん外の壁の内がわ・bounds = 陸の広さ" % GRID,
+            "grid": GRID, "land": land_rects, "paths": paths, "bridges": bridges, "walls": wall_rects, "outer": outer, "bounds": bounds}
     text = json.dumps(out, ensure_ascii=False, indent=1) + "\n"
     text_land = json.dumps(land, ensure_ascii=False, indent=1) + "\n"
     if check:
         ok = os.path.exists(OUT) and read(OUT) == text and os.path.exists(OUT_LAND) and read(OUT_LAND) == text_land
         print("同じ" if ok else "ちがう（python scripts/gen-town13-lm100.py で書き直す）")
+        if not ok:  # どこがちがうかを少しだけ出す（OS ごとの小数のずれをさがすため）
+            import difflib
+            for path, want in ((OUT, text), (OUT_LAND, text_land)):
+                have = read(path) if os.path.exists(path) else ""
+                if have != want:
+                    d = list(difflib.unified_diff(have.splitlines(), want.splitlines(), path, "generated", n=1, lineterm=""))
+                    print("\n".join(d[:40]))
         sys.exit(0 if ok else 1)
     open(OUT, "w", encoding="utf-8").write(text)
     open(OUT_LAND, "w", encoding="utf-8").write(text_land)
     far = sorted(report, key=lambda r: -r[2])[:8]
-    print("名所 %d・陸の四角 %d・橋 %d・壁の四角 %d・広さ %s・外わく %s" % (len(rows), len(land_rects), len(bridges), len(wall_rects), land["bounds"], outer))
+    print("名所 %d・台 %d・道 %d・橋 %d・壁の四角 %d・広さ %s・外わく %s" % (len(rows), len(land_rects), len(paths), len(bridges), len(wall_rects), bounds, outer))
     print("さがして動いた量が大きい所:", far)
 
 

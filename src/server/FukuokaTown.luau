@@ -127,8 +127,9 @@ local function buildLand(K, parent)
 	end
 end
 
--- TOWN-LM100: 今の陸の外に足す陸（40 studs のます目を横につないだ四角）と、島への橋
+-- TOWN-LM100: 今の陸の外の名所の台（四角）と、台どうし・今の陸をつなぐ道と、島への橋（オーナー 2026-12-10「空き地を限りなく減らして」）
 local BRIDGE_TOP = 0.35 -- 橋の上の面（陸より少し高い・水の上を歩ける）
+local PATH_TOP = LAND_TOP - 0.02 -- 道の上の面（台と重なる両はしで面がちらつかないように、台より少し低い）
 local function buildBayLand(K, parent)
 	if not BAY then
 		return
@@ -136,12 +137,19 @@ local function buildBayLand(K, parent)
 	for i, r in ipairs(BAY.land) do
 		K.box(parent, "LandBay_" .. i, r[1], r[2], LAND_BOTTOM, LAND_TOP, r[3], r[4], COLORS.land, { mat = Enum.Material.Concrete, keep = true })
 	end
-	for _, b in ipairs(BAY.bridges) do
+	-- a → b の向きの長い箱（両はしは台に入っている）
+	local function strip(name, b, top, color)
 		local dx, dz = b.b[1] - b.a[1], b.b[2] - b.a[2]
-		local len = math.sqrt(dx * dx + dz * dz) + b.w -- 両はしを陸に乗せる
+		local len = math.sqrt(dx * dx + dz * dz)
 		local cx, cz = (b.a[1] + b.b[1]) / 2, (b.a[2] + b.b[2]) / 2
 		local yaw = math.deg(math.atan2(dz, dx)) -- 部品の x を a → b に向ける（Roblox の Z は街の −z）
-		K.box(parent, "BayBridge_" .. b.id, cx - len / 2, cx + len / 2, LAND_BOTTOM, BRIDGE_TOP, cz - b.w / 2, cz + b.w / 2, COLORS.quay, { mat = Enum.Material.Concrete, keep = true, yaw = yaw })
+		K.box(parent, name, cx - len / 2, cx + len / 2, LAND_BOTTOM, top, cz - b.w / 2, cz + b.w / 2, color, { mat = Enum.Material.Concrete, keep = true, yaw = yaw })
+	end
+	for _, b in ipairs(BAY.paths or {}) do
+		strip("BayPath_" .. b.id, b, PATH_TOP, COLORS.land)
+	end
+	for _, b in ipairs(BAY.bridges) do
+		strip("BayBridge_" .. b.id, b, BRIDGE_TOP, COLORS.quay)
 	end
 end
 
@@ -208,9 +216,17 @@ local function buildBayBarriers(unseen, hall)
 	end
 	-- 今の陸の前の海の壁（前と同じ z −12〜−11）。足す陸の上は切りぬく（港のふ頭・百道の先へ歩いて行ける）
 	local front = { { LAND.x0 - 2, hall.x0 - 1, -12, -11 }, { hall.x1 + 1, LAND.x1 + 2, -12, -11 } }
+	-- 切りぬく所: 台と、道・橋の外わく（ななめの道は外わくで切る）
+	local holes = table.clone(BAY.land)
+	for _, list in ipairs({ BAY.paths or {}, BAY.bridges }) do
+		for _, b in ipairs(list) do
+			local h = b.w / 2
+			table.insert(holes, { math.min(b.a[1], b.b[1]) - h, math.max(b.a[1], b.b[1]) + h, math.min(b.a[2], b.b[2]) - h, math.max(b.a[2], b.b[2]) + h })
+		end
+	end
 	for i, f in ipairs(front) do
 		local parts = { f }
-		for _, land in ipairs(BAY.land) do
+		for _, land in ipairs(holes) do
 			local nextParts = {}
 			for _, p in ipairs(parts) do
 				for _, q in ipairs(minusRect(p, land)) do
@@ -518,7 +534,7 @@ function FukuokaTown.inWater(rootPosition: Vector3): boolean
 	return false
 end
 
--- TOWN-LM100: 街の座標（x, z）が、今の陸の外に足した陸か島への橋の上か（湾の形の陸を使わないときは false）
+-- TOWN-LM100: 街の座標（x, z）が、今の陸の外の名所の台・道・島への橋の上か（湾の形の陸を使わないときは false）
 function FukuokaTown.onBayLand(x: number, z: number): boolean
 	if not BAY then
 		return false
@@ -528,7 +544,11 @@ function FukuokaTown.onBayLand(x: number, z: number): boolean
 			return true
 		end
 	end
-	for _, b in ipairs(BAY.bridges) do
+	local strips = table.clone(BAY.bridges)
+	for _, b in ipairs(BAY.paths or {}) do
+		table.insert(strips, b)
+	end
+	for _, b in ipairs(strips) do
 		local ax, az, bx, bz = b.a[1], b.a[2], b.b[1], b.b[2]
 		local vx, vz = bx - ax, bz - az
 		local t = math.clamp(((x - ax) * vx + (z - az) * vz) / math.max(vx * vx + vz * vz, 1e-6), 0, 1)

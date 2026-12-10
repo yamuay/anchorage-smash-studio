@@ -8,7 +8,8 @@ import json, math
 import landmarks100 as m
 import project as P
 
-FADE_IN, FADE_OUT = 330.0, 620.0
+MODE = "compact"  # 2026-12-10: 案A（sqrt）→ 案C（compact）。オーナー「全体的にプレースをコンパクトに」
+FADE_IN, FADE_OUT = 200.0, 380.0
 # 今の街の場所（LandmarkBook の at の 1 つ目）
 NOW = {"lm_station": (-155.4, 90), "lm_canal": (-104.7, 79), "lm_yatai": (-86.6, 14), "lm_kushida": (-150, 26), "lm_sumiyoshi": (-215.5, 98),
        "lm_rakusui": (-199, 96.75), "lm_tochoji": (-99.5, 140), "lm_redbrick": (-93.2, 124), "lm_hakozaki": (-208, 35), "lm_airport": (-153, 135),
@@ -28,7 +29,7 @@ OUTER = {
 }
 
 def proj(la, lo):
-    _, _, x, z = P.game(la, lo, "sqrt")
+    _, _, x, z = P.game(la, lo, MODE)
     return x, z
 
 LL = {i: (la, lo) for i, n, a, la, lo, s in m.L}
@@ -53,7 +54,7 @@ if __name__ == "__main__":
             x, z = proj(la, lo); f = 0.0
         else:
             x, z, f = place(la, lo)
-        d, b, _, _ = P.game(la, lo, "sqrt")
+        d, b, _, _ = P.game(la, lo, MODE)
         rows.append(dict(id=i, name=n, area=a, status=st, km=round(d, 2), x=round(x, 1), z=round(z, 1), fade=None if f is None else round(f, 2)))
     outer = {}
     for k, (n, la, lo, now) in OUTER.items():
