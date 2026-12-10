@@ -6,6 +6,9 @@
 --   当たりありの部品は透明にして残し、当たりなしの飾りは作らない。opts.keep = true の部品（地面・水・看板など）だけ、そのまま見せる。
 local TownKit = {}
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Map = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Town13Map"))
+
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
@@ -27,10 +30,16 @@ function TownKit.new(ox: number, oz: number)
 	local K = {}
 	K.meshMode = false
 
-	-- 街の座標 → Roblox の位置
+	-- 街の座標 → Roblox の位置。TOWN-RELAYOUT: 地区ごとに地図どおりの場所へ動かす（Shared/Town13Map。ジム・広場・港は動かさない）
 	function K.w(x: number, y: number, z: number): Vector3
+		local sx, sz = Map.shift(x, z)
+		return Vector3.new(ox + sx, y, oz - sz)
+	end
+	-- もう動かしたあとの座標（Town13Map.shiftLine の点）→ Roblox の位置
+	function K.wr(x: number, y: number, z: number): Vector3
 		return Vector3.new(ox + x, y, oz - z)
 	end
+	local baseW = K.w
 
 	function K.folder(parent: Instance, name: string): Folder
 		local f = Instance.new("Folder")
@@ -72,11 +81,25 @@ function TownKit.new(ox: number, oz: number)
 	end
 	K.finish = finish
 
-	-- 軸に平行な箱。o.yaw（度）で中心のまわりに回せる
+	-- 軸に平行な箱。o.yaw（度）で中心のまわりに回せる。o.raw = true なら、もう動かしたあとの座標（K.wr・切らない）
 	function K.box(parent, name, x0, x1, y0, y1, z0, z1, color, o)
+		-- TOWN-RELAYOUT: 地区のさかいをまたぐ箱（地面・道の板・川）は、地区ごとに切って別々に動かす。
+		-- 区画のモジュールが K.w をずらしているあいだ（太宰府・大濠）は切らない（その中だけの物なので）
+		local raw = o ~= nil and o.raw == true
+		if not raw and K.w == baseW and Map.ENABLED and not (o and o.yaw) then
+			local cells = Map.split(x0, x1, z0, z1)
+			if #cells > 1 then
+				local first = nil
+				for _, c in ipairs(cells) do
+					local p = K.box(parent, name, c[1], c[2], y0, y1, c[3], c[4], color, o)
+					first = first or p
+				end
+				return first
+			end
+		end
 		local part = Instance.new("Part")
 		part.Size = Vector3.new(math.abs(x1 - x0), math.abs(y1 - y0), math.abs(z1 - z0))
-		local cf = CFrame.new(K.w((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+		local cf = CFrame.new((if raw then K.wr else K.w)((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
 		if o and o.yaw then
 			cf *= CFrame.Angles(0, math.rad(o.yaw), 0)
 		end

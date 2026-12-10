@@ -23,6 +23,7 @@ local TownWaves = require(script.Parent.TownWaves) -- P2-WAVE-001
 local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
 local Town13Layout = require(Shared.Town13Layout) -- TOWN-019: 1/13 の街（ENABLED = true のときだけ使う）
+local Town13Map = require(Shared.Town13Map) -- TOWN-RELAYOUT: 地区ごとに地図どおりへ動かす
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -85,14 +86,23 @@ if SC and SC.ENABLED ~= false and SC.SEA then
 	end
 end
 
--- 陸の四角から、水の穴を引いた残りを箱で敷きつめる（行ごとに横へつなげて、部品の数を減らす）
-local function buildLand(K, parent)
-	local xs, zs = { LAND.x0, LAND.x1 }, { LAND.z0, LAND.z1 }
+-- 陸の四角から、水の穴を引いた残りを箱で敷きつめる（行ごとに横へつなげて、部品の数を減らす）。
+-- TOWN-RELAYOUT: 陸は Town13Map.landRects()（動かさない街の陸＋地区ごとに動かす陸。空き地は作らない）の 1 枚ずつ
+local function buildLandRect(K, parent, R, n0: number): number
+	local xs, zs = { R[1], R[2] }, { R[3], R[4] }
 	for _, h in ipairs(WATER_HOLES) do
-		table.insert(xs, h.x0)
-		table.insert(xs, h.x1)
-		table.insert(zs, h.z0)
-		table.insert(zs, h.z1)
+		if h.x0 > R[1] and h.x0 < R[2] then
+			table.insert(xs, h.x0)
+		end
+		if h.x1 > R[1] and h.x1 < R[2] then
+			table.insert(xs, h.x1)
+		end
+		if h.z0 > R[3] and h.z0 < R[4] then
+			table.insert(zs, h.z0)
+		end
+		if h.z1 > R[3] and h.z1 < R[4] then
+			table.insert(zs, h.z1)
+		end
 	end
 	table.sort(xs)
 	table.sort(zs)
@@ -104,7 +114,7 @@ local function buildLand(K, parent)
 		end
 		return false
 	end
-	local n = 0
+	local n = n0
 	for j = 1, #zs - 1 do
 		local z0, z1 = zs[j], zs[j + 1]
 		if z1 - z0 > 0.01 then
@@ -125,6 +135,14 @@ local function buildLand(K, parent)
 			end
 		end
 	end
+	return n
+end
+
+local function buildLand(K, parent)
+	local n = 0
+	for _, r in ipairs(if NEW then Town13Map.landRects() else { { LAND.x0, LAND.x1, LAND.z0, LAND.z1 } }) do
+		n = buildLandRect(K, parent, r, n)
+	end
 end
 
 -- TOWN-LM100: 今の陸の外の名所の台（四角）と、台どうし・今の陸をつなぐ道と、島への橋（オーナー 2026-12-10「空き地を限りなく減らして」）
@@ -135,7 +153,7 @@ local function buildBayLand(K, parent)
 		return
 	end
 	for i, r in ipairs(BAY.land) do
-		K.box(parent, "LandBay_" .. i, r[1], r[2], LAND_BOTTOM, LAND_TOP, r[3], r[4], COLORS.land, { mat = Enum.Material.Concrete, keep = true })
+		K.box(parent, "LandBay_" .. i, r[1], r[2], LAND_BOTTOM, LAND_TOP, r[3], r[4], COLORS.land, { mat = Enum.Material.Concrete, keep = true, raw = true })
 	end
 	-- a → b の向きの長い箱（両はしは台に入っている）
 	local function strip(name, b, top, color)
@@ -143,7 +161,7 @@ local function buildBayLand(K, parent)
 		local len = math.sqrt(dx * dx + dz * dz)
 		local cx, cz = (b.a[1] + b.b[1]) / 2, (b.a[2] + b.b[2]) / 2
 		local yaw = math.deg(math.atan2(dz, dx)) -- 部品の x を a → b に向ける（Roblox の Z は街の −z）
-		K.box(parent, name, cx - len / 2, cx + len / 2, LAND_BOTTOM, top, cz - b.w / 2, cz + b.w / 2, color, { mat = Enum.Material.Concrete, keep = true, yaw = yaw })
+		K.box(parent, name, cx - len / 2, cx + len / 2, LAND_BOTTOM, top, cz - b.w / 2, cz + b.w / 2, color, { mat = Enum.Material.Concrete, keep = true, yaw = yaw, raw = true })
 	end
 	for _, b in ipairs(BAY.paths or {}) do
 		strip("BayPath_" .. b.id, b, PATH_TOP, COLORS.land)
@@ -157,8 +175,8 @@ end
 local function buildWater(K, parent, hall)
 	-- TOWN-LM100: 湾の形に陸を広げたときは、いちばん外の壁（BAY.outer）の内がわぜんぶ（1 辺 2,048 studs まで）
 	local w = if BAY then BAY.outer else { -430, 450, -230, 480 }
-	K.box(parent, "Seabed", w[1], w[2], SEABED_TOP - 1, SEABED_TOP, w[3], w[4], COLORS.seabed, { keep = true })
-	K.box(parent, "Water", w[1], w[2], SEABED_TOP, WATER_TOP, w[3], w[4], COLORS.water, { collide = false, trans = WATER_TRANS, keep = true })
+	K.box(parent, "Seabed", w[1], w[2], SEABED_TOP - 1, SEABED_TOP, w[3], w[4], COLORS.seabed, { keep = true, raw = true })
+	K.box(parent, "Water", w[1], w[2], SEABED_TOP, WATER_TOP, w[3], w[4], COLORS.water, { collide = false, trans = WATER_TRANS, keep = true, raw = true })
 	-- ジムとホールの下（床の下 0.72 まで）。ジムが水の上に浮いて見えないように
 	K.box(parent, "GymQuay", hall.x0 - 2, 18, LAND_BOTTOM, -0.72, -82, 0, COLORS.quay, { mat = Enum.Material.Concrete, keep = true })
 end
@@ -189,14 +207,17 @@ end
 -- 遠い海のますからは、今の陸と前の浅い海（z −11 まで）とジムの下を切りぬく。z −11 の壁からは、足す陸（港のふ頭・百道の先）を切りぬく
 local function buildBayBarriers(unseen, hall)
 	local o = BAY.outer
+	local relayout = Town13Map.ENABLED
 	unseen("Barrier_OuterL", o[1] - 1, o[1], o[3] - 1, o[4] + 1)
 	unseen("Barrier_OuterR", o[2], o[2] + 1, o[3] - 1, o[4] + 1)
 	unseen("Barrier_OuterN", o[1], o[2], o[3] - 1, o[3])
 	unseen("Barrier_OuterS", o[1], o[2], o[4], o[4] + 1)
 	local cut = {
-		{ LAND.x0, LAND.x1, -FukuokaTown.SEA_FRONT, LAND.z1 }, -- 今の陸と前の浅い海
 		{ hall.x0 - 3, 19, -90, 0 }, -- ジムとホールの下（GymQuay と同じ広さ＋すき間）
 	}
+	if not relayout then
+		table.insert(cut, { LAND.x0, LAND.x1, -FukuokaTown.SEA_FRONT, LAND.z1 }) -- 今の陸と前の浅い海
+	end
 	local n = 0
 	for _, r in ipairs(BAY.walls) do
 		local parts = { r }
@@ -213,6 +234,10 @@ local function buildBayBarriers(unseen, hall)
 			n += 1
 			unseen("Barrier_Bay_" .. n, p[1], p[2], p[3], p[4])
 		end
+	end
+	-- TOWN-RELAYOUT: 地区を海の中へ動かしたので、陸の前の海の壁（z −11）は作らない（海の壁は陸から 1 ます〔40〕より遠い海だけ）
+	if relayout then
+		return
 	end
 	-- 今の陸の前の海の壁（前と同じ z −12〜−11）。足す陸の上は切りぬく（港のふ頭・百道の先へ歩いて行ける）
 	local front = { { LAND.x0 - 2, hall.x0 - 1, -12, -11 }, { hall.x1 + 1, LAND.x1 + 2, -12, -11 } }
@@ -246,7 +271,8 @@ local function buildBarriers(K, parent, hall)
 	local wall = rgb(206, 200, 184)
 	local top = 120
 	local function unseen(name, x0, x1, z0, z1)
-		K.box(parent, name, x0, x1, LAND_BOTTOM, top, z0, z1, wall, { trans = 1, keep = true })
+		-- 湾の形の陸の壁（Town13Land.json）は、もう動かしたあとの座標
+		K.box(parent, name, x0, x1, LAND_BOTTOM, top, z0, z1, wall, { trans = 1, keep = true, raw = BAY ~= nil })
 	end
 	-- ホールのふち（東・西・ジムの西の角）。見える低い壁＋見えない高い壁
 	local back = hall.z0 - 1.6 -- 正面の壁の厚みの中まで
@@ -523,9 +549,17 @@ function FukuokaTown.inWater(rootPosition: Vector3): boolean
 	if rootPosition.Y > LAND_TOP + 1.8 then
 		return false
 	end
-	if x < LAND.x0 or x > LAND.x1 or z < LAND.z0 or z > LAND.z1 then
-		return not FukuokaTown.onBayLand(x, z)
+	-- TOWN-RELAYOUT: 作った陸（動かしたあと）の上か。上なら、動かす前の点で水の穴を見る
+	local rx, rz = FukuokaTown.toTownRaw(rootPosition)
+	local on, ux, uz = Town13Map.onLand(rx :: number, rz :: number)
+	if not NEW then
+		on = not (x < LAND.x0 or x > LAND.x1 or z < LAND.z0 or z > LAND.z1)
+		ux, uz = x, z
 	end
+	if not on then
+		return not FukuokaTown.onBayLand(rx :: number, rz :: number)
+	end
+	x, z = ux, uz
 	for _, h in ipairs(WATER_HOLES) do
 		if x > h.x0 and x < h.x1 and z > h.z0 and z < h.z1 then
 			return true
@@ -534,7 +568,7 @@ function FukuokaTown.inWater(rootPosition: Vector3): boolean
 	return false
 end
 
--- TOWN-LM100: 街の座標（x, z）が、今の陸の外の名所の台・道・島への橋の上か（湾の形の陸を使わないときは false）
+-- TOWN-LM100: 街の座標（x, z・動かしたあと）が、今の陸の外の名所の台・道・島への橋の上か（湾の形の陸を使わないときは false）
 function FukuokaTown.onBayLand(x: number, z: number): boolean
 	if not BAY then
 		return false
@@ -560,19 +594,31 @@ function FukuokaTown.onBayLand(x: number, z: number): boolean
 	return false
 end
 
--- TOWN-GODS-001: 街の座標（x, z）→ 世界の位置（Y は地面の高さ LAND_TOP）。街を作る前は nil
+-- TOWN-GODS-001: 街の座標（x, z）→ 世界の位置（Y は地面の高さ LAND_TOP）。街を作る前は nil。
+-- TOWN-RELAYOUT: 街の座標は「動かす前」の数字（TownKit の K.w と同じ）。地区ごとのずれを足す
 function FukuokaTown.toWorld(x: number, z: number): Vector3?
 	if not builtOrigin then
 		return nil
 	end
-	return Vector3.new(builtOrigin.x + x, LAND_TOP, builtOrigin.z - z)
+	local sx, sz = Town13Map.shift(x, z)
+	return Vector3.new(builtOrigin.x + sx, LAND_TOP, builtOrigin.z - sz)
 end
 
-function FukuokaTown.toTown(position: Vector3): (number?, number?)
+-- 世界の位置 → 動かしたあとの街の座標（ずれを引かない・名所の台や Town13Land.json と同じ数字）
+function FukuokaTown.toTownRaw(position: Vector3): (number?, number?)
 	if not builtOrigin then
 		return nil, nil
 	end
 	return position.X - builtOrigin.x, builtOrigin.z - position.Z
+end
+
+-- 世界の位置 → 動かす前の街の座標（toWorld の逆）
+function FukuokaTown.toTown(position: Vector3): (number?, number?)
+	local x, z = FukuokaTown.toTownRaw(position)
+	if x == nil or z == nil then
+		return nil, nil
+	end
+	return Town13Map.unshift(x, z)
 end
 
 return FukuokaTown

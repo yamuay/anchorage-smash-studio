@@ -122,15 +122,15 @@ end
 local function marker(K, r: any, parent: Instance)
 	local c = MARK[r.group] or rgb(120, 120, 120)
 	local x0, x1, z0, z1 = r.rect[1], r.rect[2], r.rect[3], r.rect[4]
-	K.box(parent, "LM100Mark_" .. r.id, x0, x1, 0, 0.12, z0, z1, c, { keep = true, collide = false, trans = 0.35 })
+	K.box(parent, "LM100Mark_" .. r.id, x0, x1, 0, 0.12, z0, z1, c, { keep = true, collide = false, trans = 0.35, raw = true })
 	local w, d = (x1 - x0) * 0.5, (z1 - z0) * 0.5
-	K.box(parent, "LM100Mark_" .. r.id, r.x - w / 2, r.x + w / 2, 0, math.min(r.top or 6, 6), r.z - d / 2, r.z + d / 2, c, { keep = true, trans = 0.2 })
+	K.box(parent, "LM100Mark_" .. r.id, r.x - w / 2, r.x + w / 2, 0, math.min(r.top or 6, 6), r.z - d / 2, r.z + d / 2, c, { keep = true, trans = 0.2, raw = true })
 end
 
 local usedLabels: { Vector3 } = {} -- 出した札の位置（ずかんの札が重ならないように）
 
--- 名前の小さい板（BillboardGui）。見えない小さな部品に付ける
-local function label(K, parent: Instance, id: string, text: string, x: number, y: number, z: number)
+-- 名前の小さい板（BillboardGui）。見えない小さな部品に付ける。raw = true なら (x, z) はもう地区を動かしたあとの座標（Town13LM100.json）
+local function label(K, parent: Instance, id: string, text: string, x: number, y: number, z: number, raw: boolean?)
 	local anchor = Instance.new("Part")
 	anchor.Name = "LM100Label_" .. id
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
@@ -138,7 +138,7 @@ local function label(K, parent: Instance, id: string, text: string, x: number, y
 	anchor.Anchored = true
 	anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = false, false, false
 	anchor.CastShadow = false
-	anchor.Position = K.w(x, y, z)
+	anchor.Position = (if raw then K.wr else K.w)(x, y, z)
 	table.insert(usedLabels, anchor.Position)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
@@ -179,7 +179,8 @@ function Town13LM100.build(K: any, parent: Folder): number
 	local n, placed, missing = 0, 0, {}
 	for _, r in ipairs(Places.landmarks) do
 		if r.build then
-			local base = CFrame.new(K.w(r.x, 0, r.z)) * CFrame.Angles(0, math.rad(r.turn or 0), 0)
+			-- TOWN-RELAYOUT: Town13LM100.json の x, z は地区を動かしたあとの座標（K.wr）
+			local base = CFrame.new(K.wr(r.x, 0, r.z)) * CFrame.Angles(0, math.rad(r.turn or 0), 0)
 			local shown = 0
 			for i, name in ipairs(r.meshes or {}) do
 				local template = library and library:FindFirstChild(name)
@@ -202,7 +203,7 @@ function Town13LM100.build(K: any, parent: Folder): number
 				n += require(script.Parent.Town13).addColliders(r.id, r.colliders or {}, base, hits, nil)
 				local text = NAME[r.id]
 				if text then
-					label(K, visual, r.id, text, r.x, (r.top or 6) + LABEL_UP, r.z)
+					label(K, visual, r.id, text, r.x, (r.top or 6) + LABEL_UP, r.z, true)
 					n += 1
 				end
 			else

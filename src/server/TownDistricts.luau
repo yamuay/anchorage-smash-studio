@@ -16,6 +16,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 local Config = require(Shared.Config)
 local Arena = require(Shared.Arena)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
@@ -153,7 +154,7 @@ function TownDistricts.townXZ(position: Vector3): (number?, number?)
 		local town = world and world:FindFirstChild("FukuokaTown")
 		local ox, oz = town and town:GetAttribute("OriginX"), town and town:GetAttribute("OriginZ")
 		if typeof(ox) == "number" and typeof(oz) == "number" then
-			x, z = position.X - ox, oz - position.Z
+			x, z = Town13Map.unshift(position.X - ox, oz - position.Z) -- TOWN-RELAYOUT: 動かす前の街の座標にもどす
 		end
 	end
 	return x, z

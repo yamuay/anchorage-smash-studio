@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
@@ -722,7 +723,8 @@ local function loadBuildings(town: Model)
 		end
 		seenIds[d.id] = true
 		local hx, hz = (d.x1 - d.x0) / 2, (d.z1 - d.z0) / 2
-		local center = Vector3.new(ox + (d.x0 + d.x1) / 2, d.y0, oz - (d.z0 + d.z1) / 2)
+		local cx, cz = Town13Map.shift((d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2) -- TOWN-RELAYOUT: 地区ごとに動かした場所
+		local center = Vector3.new(ox + cx, d.y0, oz - cz)
 		local b = {
 			def = d, center = center, hx = hx, hz = hz, top = d.y1, area = hx * hz * 4,
 			visuals = {}, nights = {}, colliders = {}, guis = {}, hp = S.BUILDING_HITS, down = false, saved = {},
