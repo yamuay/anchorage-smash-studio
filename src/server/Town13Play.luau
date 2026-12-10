@@ -25,7 +25,7 @@ local LAND = Town13Layout.LAND
 local LOTS = Town13Layout.LOTS
 local RIVER = Town13Layout.WATER.river
 local SEA = -Town13Layout.SEA_FRONT
--- TOWN-039: 浜を置くときのずれ（TownRally・TownWaves・TownScenery も、新しい街ではこれを足す）
+-- TOWN-039: 浜を置くときのずれ（TownWaves・TownScenery も、新しい街ではこれを足す）
 local BEACH = Town13Layout.REALMAP.momochi
 Town13Play.BEACH_MOVE = BEACH
 
@@ -96,7 +96,7 @@ Town13Play.SMASH = {
 	AREAS = nil :: { string }?,
 	-- 地面・外の壁・道・橋・乗り物の線路（建物ではない大きな部品）も見ない（今の街でも、エリアのフォルダだけを見ていた）
 	SKIP = {
-		Visual = true, Events = true, NightLights = true, TownMap = true, Scenery = true, PhotoSpot = true, Rally = true, Waves = true,
+		Visual = true, Events = true, NightLights = true, TownMap = true, Scenery = true, PhotoSpot = true, Waves = true,
 		Ground = true, Barriers = true, Roads = true, Bridges = true, Traffic = true,
 	},
 }
@@ -212,7 +212,7 @@ local function palm(K: any, parent: Instance, x: number, z: number, height: numb
 end
 
 -- 浜の区画の部品を作る（砂・海へ下る砂の坂・ヤシ・百道の看板・板の道・ねいす・海の上の台・海の家）。
--- ラリーのコート・波・写真の台は、今と同じ TownRally / TownWaves / TownPhotoSpot の build を組み立てが呼ぶ（ここでは作らない）。
+-- 波・写真の台は、今と同じ TownWaves / TownPhotoSpot の build を組み立てが呼ぶ（ここでは作らない）。
 -- K = TownKit。戻り値は作った部品の数。ほかの区画の物は探さない・消さない
 local buildBeach: (K: any, parent: Folder) -> ()
 

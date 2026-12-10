@@ -6,7 +6,7 @@
 -- ・打つのはジム・街のスパーと同じ SparCoach（合図の黄色いふちと「！」・すき・ガード）。1 発の強さは §8-SMASH のまま。
 -- ・神さまは GOD_OUTS 回 強くふっとばされたら「まいった！」でぬける。全員ぬけたら子の勝ち。子が KID_OUTS 回ふっとばされたら神さまたちの勝ち。
 --   DURATION 秒で「時間切れ」（勝った数を知らせる）。負けてもモンコンは外れない。保存するのはアンカレPだけ（倒すたびと、全員に勝ったボーナス・AnchorPService・ANCHOR-P-GODS-001）。
--- ・おしまい: 勝ち負け・時間切れ・子がモンコンを外した・街を出た・たおれた・はなれた・屋根の上・水やラリーのコートへ入った。
+-- ・おしまい: 勝ち負け・時間切れ・子がモンコンを外した・街を出た・たおれた・はなれた・屋根の上・水へ入った。
 --   神さまはおじぎ（ワイ）をして REST 秒休み、また歩きだす（ほかの地区から来た神さまは、白いけむりで自分の地区へ帰る）。
 -- クライアントから来る新しい通信はない（技は今までの CombatAttack だけ）。だれと勝負するか・勝ち負けはサーバーが決める。
 -- 神さまの物理はサーバーが持つ（CoachDummy が SetNetworkOwner(nil)）。体は人とぶつからない（当たりの組 TownSparCoach）。
@@ -366,9 +366,6 @@ local function standable(world)
 	if FukuokaTown.inWater(pos + Vector3.new(0, 2, 0)) or not Arena.inTown(pos) then
 		return nil
 	end
-	if SmashCombatService.inRallyArea(pos) then
-		return nil
-	end
 	return pos
 end
 
@@ -606,7 +603,7 @@ local function spotNear(kid, dist)
 		-- 屋根の数え方（STUCK_SECONDS×2）で「またね」になる（Codex #281 P2）
 		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
 			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
-			and Arena.inTown(hit.Position) and not SmashCombatService.inRallyArea(hit.Position) then
+			and Arena.inTown(hit.Position) then
 			return hit.Position
 		end
 	end
@@ -790,9 +787,9 @@ local function watchRaid(raid)
 			break
 		end
 		local now = os.clock()
-		-- 水の中（ふっとばされて海・川へ落ちた）・ラリーのコートの近く: 神さまは打たずに待ち、時間も止まる（街のスパーと同じ）。
+		-- 水の中（ふっとばされて海・川へ落ちた）: 神さまは打たずに待ち、時間も止まる（街のスパーと同じ）。
 		-- AWAY_SECONDS 続いたら「またね」でおしまい
-		local away = FukuokaTown.inWater(hrp.Position) or SmashCombatService.inRallyArea(hrp.Position)
+		local away = FukuokaTown.inWater(hrp.Position)
 		raid.paused = away
 		if away then
 			raid.endsAt += STEP

@@ -16,9 +16,6 @@ local TownPhotoSpot = require(script.Parent.TownPhotoSpot) -- INTL-001
 local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
 local TownProps = require(script.Parent.TownProps) -- TOWN-009
 local TownMaterials = require(script.Parent.TownMaterials) -- TOWN-017
-local TownRally = require(script.Parent.TownRally) -- P2-RALLY-001
-local TownTail = require(script.Parent.TownTail) -- TOWN-TAIL-001
-local TownSignal = require(script.Parent.TownSignal) -- TOWN-SIGNAL-001
 local TownWaves = require(script.Parent.TownWaves) -- P2-WAVE-001
 local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
@@ -467,9 +464,6 @@ function FukuokaTown.build(parent)
 	end
 	-- INTL-001: 百道の浜のきめポーズ写真の場所（台・浜の鳥居・看板。カメラはクライアント）
 	TownPhotoSpot.build(K, K.folder(model, "PhotoSpot"))
-	TownRally.build(K, K.folder(model, "Rally")) -- P2-RALLY-001: 百道の浜のラリーのコート（ボールは RallyService）
-	TownTail.build(K, K.folder(model, "Tail")) -- TOWN-TAIL-001: 広場のしっぽ取りの台（決まりは TownTailService）
-	TownSignal.build(K, K.folder(model, "Signal")) -- TOWN-SIGNAL-001: 「タオルとどけ」の台・合図の台の矢印・屋根の旗（決まりは TownSignalService）
 	TownWaves.build(K, K.folder(model, "Waves")) -- P2-WAVE-001: 百道の浜の波の場所と看板（波そのものはクライアント）
 	TownTraffic.build(K, K.folder(model, "Traffic"), meshes ~= nil or NEW) -- TOWN-011: 高架・駅・空港のさく（乗り物はクライアント）
 	if meshes then

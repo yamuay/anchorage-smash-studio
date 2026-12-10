@@ -60,13 +60,13 @@ local function inTown(player)
 	return hrp ~= nil and Arena.inTown(hrp.Position)
 end
 
--- 水の中・ラリーのコートの近く（子どうしの技が当たらない所）。コーチは近くで待ち、砂時計も止まる
+-- 水の中。コーチは近くで待ち、砂時計も止まる
 local function away(player)
 	local hrp = rootOf(player)
 	if not hrp then
 		return true
 	end
-	return FukuokaTown.inWater(hrp.Position) or SmashCombatService.inRallyArea(hrp.Position)
+	return FukuokaTown.inWater(hrp.Position)
 end
 
 local function isLevel(id)
