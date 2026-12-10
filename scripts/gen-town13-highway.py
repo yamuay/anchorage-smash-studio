@@ -76,17 +76,71 @@ LAMP_STEP = 40.0  # 道の灯りの間
 CLEAR_CAR = 3.0  # 車の走る所の上は、坂の下がこれより高いこと
 
 # ---- 環状線の 1 周（角を丸める前の点・街の座標）。順番 = 実物の千鳥橋JCT → 築港 → … と同じ向きにそろえた ----------
+# TOWN-RELAYOUT（オーナー 2026-12-10「ランドマークもしくは都市高速を福岡市内のマップに合わせて再配置してください。例えば、アクロスは環状線の中にあります。」）:
+# 本物の環状線は、天神・博多・大濠だけでなく、南は野芥・堤・野多目、東は月隈・半道橋までの広い 1 周（docs/proposals/town_lm100/ring_real.py）。
+# 前の 1 周（大通り z 115・大濠の池の南 z 150.5 で折り返す小さい 1 周）では、福岡城・赤れんが・市役所・美術館・友泉亭・動物園など 31 か所が
+# 本物とちがって外になっていた。そこで、地区を動かしたあとの街（座標は動かしたあと・Town13Highway は K.wr で置く）の外まわりを 1 周する形にした:
+#   北（天神北〜西公園）は前のまま広場の前の道の上 z 31.6・那珂川の河口・博多港の海の上 z −5（築港）、
+#   東（千鳥橋〜博多駅東〜月隈）は JR ふうの高架（x −233）の外の海の上 x −247、南（金隈〜野多目〜堤〜野芥）は z 248、
+#   西（福重〜百道）は大濠の南の街のはしの外 x 288。東の辺は空港の飛行機の通り道（z 162・高さ 1〜10）の上を、高くしてまたぐ。
+# 名所の側（gen-town13-lm100.py）は、この 1 周の内か外かを本物とそろえて置く。
 RING = [
-    (179.0, 31.6),  # 北西の角（西公園〜百道のあたり）
+    (288.0, 31.6),  # 北西の角（西公園〜百道のあたり）
     (-77.5, 31.6),  # 那珂川の西の岸（天神北〜那の津）
     (-77.5, -5.0),  # 那珂川の河口
-    (-226.5, -5.0),  # 北東の角（千鳥橋JCT ふう）
-    (-226.5, 115.0),  # 南東の角（博多駅東〜呉服町ふう）
-    (92.0, 115.0),  # 大通りの西のはし
-    (92.0, 150.5),  # 大濠の池の南東
-    (179.0, 150.5),  # 大濠の池の南西
+    (-247.0, -5.0),  # 北東の角（千鳥橋JCT ふう）
+    (-247.0, 248.0),  # 南東の角（月隈JCT ふう）
+    (288.0, 248.0),  # 南西の角（野芥〜福重のあたり）
 ]
-NAMES = ["西公園", "天神北", "築港", "千鳥橋", "博多駅東", "大濠", "大濠南", "百道"]  # 角の近くの名前（README と確かめの文だけ）
+NAMES = ["西公園", "天神北", "築港", "千鳥橋", "月隈", "野芥"]  # 角の近くの名前（README と確かめの文だけ）
+
+# ---- 地区を動かしたあとの座標（TOWN-RELAYOUT）。区画・建物・水・宝満山は「動かす前」の数字なので、地区のずれを足してから比べる ----
+DIST = json.loads((ROOT / "src/shared/Town13Districts.json").read_text(encoding="utf-8"))
+
+
+def d_off(x, z):
+    """動かす前の点の地区のずれ（Shared/Town13Map.offset と同じ: part の中なら x0 <= x < x1）"""
+    for d in DIST["districts"]:
+        for r in d["part"]:
+            if r[0] <= x < r[1] and r[2] <= z < r[3]:
+                return d["dx"], d["dz"]
+    return 0.0, 0.0
+
+
+def d_key_off(key):
+    for d in DIST["districts"]:
+        if d["key"] == key:
+            return d["dx"], d["dz"]
+    return 0.0, 0.0
+
+
+def fin(o):
+    """[name, x0, x1, z0, z1, ...] の四角を、まん中の点の地区のずれで動かす"""
+    dx, dz = d_off((o[1] + o[2]) / 2, (o[3] + o[4]) / 2)
+    return [o[0], o[1] + dx, o[2] + dx, o[3] + dz, o[4] + dz] + list(o[5:])
+
+
+def fin_r(r):
+    dx, dz = d_off((r[0] + r[1]) / 2, (r[2] + r[3]) / 2)
+    return (r[0] + dx, r[1] + dx, r[2] + dz, r[3] + dz)
+
+
+# 陸（動かしたあと）: 動かさない陸 + 地区ごとの陸を動かした所。名所の台（Town13Land.json）は名所が都市高速をよけて置くので、ここでは海とみなす
+FIN_LAND = [tuple(r) for r in DIST["keep"]] + [(r[0] + d["dx"], r[1] + d["dx"], r[2] + d["dz"], r[3] + d["dz"]) for d in DIST["districts"] for r in d["land"]]
+FIN_WATER = {k: fin_r(r) for k, r in tr.WATER.items()}
+HOMAN_OFF = d_key_off("dazaifu")  # 宝満山は太宰府の地区といっしょに動いた
+WORLD = (-500.0, 500.0, -460.0, 460.0)  # 見えない壁のいちばん外（Town13Land.json の outer より内）
+# 空港の飛行機の通り道（Town13TrafficLayout.json の airport: 高さ 17 より低い所は x −304〜−158・z 162 の線。つばさ 18 の半分 + 2）
+PLANE_Z, PLANE_HALF, PLANE_X = 162.0, 11.0, (-310.0, -150.0)
+PILLAR_MAX_GAP_PLANE = 30.0  # 飛行機の通り道をまたぐ所だけ、柱の間をこれまで広げてよい
+
+
+def in_homan_f(x, z, m):
+    return tr.in_homan(x - HOMAN_OFF[0], z - HOMAN_OFF[1], m)
+
+
+def on_fin_land(x, z):
+    return any(r[0] <= x <= r[1] and r[2] <= z <= r[3] for r in FIN_LAND)
 
 
 def ring_center():
@@ -131,6 +185,24 @@ def humps(ring):
                     out.append(round((acc + u * seg) % L, 3))
         acc += seg
     return sorted(out)
+
+
+def plane_humps(ring):
+    """環状線が、空港の飛行機の低い通り道（z 162）を横切る所の 1 周の上の距離 s（そこを高くしてまたぐ）"""
+    out = []
+    L = closed_len(ring)
+    acc = 0.0
+    n = len(ring)
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        seg = math.dist(a, b)
+        if (a[1] - PLANE_Z) * (b[1] - PLANE_Z) < 0:
+            u = (PLANE_Z - a[1]) / (b[1] - a[1])
+            x = a[0] + (b[0] - a[0]) * u
+            if PLANE_X[0] < x < PLANE_X[1]:
+                out.append(round((acc + u * seg) % L, 3))
+        acc += seg
+    return out
 
 
 def door_humps(ring):
@@ -209,13 +281,15 @@ RAMPS = [
     # 百道ランプ（a 169, 31.6 → 西へおりてドームの前の道へ）は、TOWN-RELAYOUT（オーナー 2026-12-10「都市高速や既存の街並みの配置も見直して」）で
     # 百道の地区を地図どおりの海ぞい（扉の右うしろ）へ動かしたので、やめた（坂の先が海になる）。百道へは陸の道でわたる
     # 空港ランプ: 環状線の板の外へ出てからおり（z 117〜）、飛行機の着陸の通り道〔z 151〜〕の手前（z 149）で地面に着く
-    {"id": "airport", "label": "空港ランプ", "a": (-226.5, 105.0), "dir": (0.0, 1.0), "flat": 12.0, "fall": 32.0, "off": 0.0},
+    # TOWN-RELAYOUT: 空港ランプ（x −226.5 を南へ）は、環状線の東の辺を海の上 x −247 にしたので、やめた。
+    # 大濠南ランプ: 西の辺（x 288 を北へ）の内がわにそって橋げたの横からおり、大濠の南の街（陸 x 〜285・z 〜205）の東のはしに着く
+    {"id": "ohori_s", "label": "大濠南ランプ", "a": (288.0, 237.0), "dir": (0.0, -1.0), "flat": 8.0, "fall": 38.0, "off": -5.3},
     # 大濠ランプは、Studio 確認で坂の下が道でない空き地におり、家 h108 にかかったので、やめた（2026-12-04）
 ]
 # そのまま先へのびる高架（坂なし・先のはしに止めのかべ）。香椎線ふう: 海の上を東へ。
-# TOWN-RELAYOUT: 宗像・福津の地区（x −239 より東）を地図どおりの場所へ動かしたので、そのさかいの手前 x −236 まで（前は x −272）
+# TOWN-RELAYOUT: 環状線の北東の角（x −247）から、海の上を東へ x −262 まで（宗像・福津の地区は地図どおりの場所へ動かしたので、その前の海）
 SPURS = [
-    {"id": "kashii", "label": "香椎線ふう", "pts": [(-216.5, -5.0), (-236.0, -5.0)]},
+    {"id": "kashii", "label": "香椎線ふう", "pts": [(-237.0, -5.0), (-262.0, -5.0)]},
 ]
 
 # ---- ぶつかってはいけない物 ---------------------------------------------------------------------------------------------
@@ -271,9 +345,9 @@ def obstacles():
     return out + tr.HOUSES + ohori_extra() + props_extra()
 
 
-OBS = obstacles()
+OBS = [fin(o) for o in obstacles()]
 # 柱だけが気にする区画（橋げたは上を通ってよいが、柱は立てない）
-PILLAR_NG = [["lot:" + n, *tr.LOTS[n]["rect"], 0.0, tr.TALL] for n in sorted(DECK_OK_LOTS - PILLAR_OK_LOTS)]
+PILLAR_NG = [fin(["lot:" + n, *tr.LOTS[n]["rect"], 0.0, tr.TALL]) for n in sorted(DECK_OK_LOTS - PILLAR_OK_LOTS)]
 
 
 def rail_boxes():
@@ -309,13 +383,22 @@ def rail_boxes():
 
 
 RAIL_BOXES, RAIL_PILLARS = rail_boxes()
-CARRIAGE = tr.CARRIAGE
+RAIL_BOXES = [tuple(fin(list(b))) for b in RAIL_BOXES]
+RAIL_PILLARS = [tuple(fin(list(b))) for b in RAIL_PILLARS]
+CARRIAGE = [tuple(fin(list(c))) for c in tr.CARRIAGE]
 
 
 def car_paths():
     """今の道の車の道すじ（地面）。柱が車にかからないかを見る"""
     data = json.loads((ROOT / "src/shared/Town13TrafficLayout.json").read_text(encoding="utf-8"))
-    return [r for r in data["roads"] if not r.get("y")]
+    out = []
+    for r in data["roads"]:
+        if r.get("y"):
+            continue
+        r = dict(r)
+        r["loop"] = [[p[0] + d_off(p[0], p[1])[0], p[1] + d_off(p[0], p[1])[1]] for p in r["loop"]]
+        out.append(r)
+    return out
 
 
 CAR_PATHS = car_paths()
@@ -347,8 +430,8 @@ def in_rect(x, z, r, m=0.0):
 
 
 def over_water(x, z):
-    """海（陸の外の北）か那珂川の水の上（橋の上はのぞく）"""
-    if z < tr.LAND[2]:
+    """海（動かしたあとの陸の外）か那珂川の水の上（橋の上はのぞく）"""
+    if not on_fin_land(x, z):
         return True
     rv = tr.WATER["river"]
     return in_rect(x, z, rv) and not tr.on_bridge(z)
@@ -373,10 +456,12 @@ def pillar_problems(x, z):
         out.append("大通りのまん中の線から外れている")
     if in_rect(x, z, tr.WATER["river"], rad) and any(abs(z - bz) < bw / 2 + rad for bz, bw in tr.BRIDGES):
         out.append("那珂川の橋の上に立っている")
-    for name, r in tr.WATER.items():
+    for name, r in FIN_WATER.items():
         if name != "river" and in_rect(x, z, r, rad):
             out.append("池 %s の中に立っている" % name)
-    if tr.in_homan(x, z, 1.0):
+    if PLANE_X[0] < x < PLANE_X[1] and abs(z - PLANE_Z) < PLANE_HALF + rad:
+        out.append("空港の飛行機の通り道に立っている")
+    if in_homan_f(x, z, 1.0):
         out.append("宝満山とぶつかる")
     for dx, dz in GYM_DOORS:
         if abs(x - dx) < DOOR_PILLAR_HALF and dz < z < dz + 60.0:
@@ -384,7 +469,7 @@ def pillar_problems(x, z):
     for tx, tz, tr_ in PLAZA_TREES:
         if math.hypot(x - tx, z - tz) < tr_ + rad:
             out.append("広場の木とぶつかる")
-    if not in_rect(x, z, (tr.LAND[0], tr.LAND[1], -11.0, tr.LAND[3]), -rad):
+    if not in_rect(x, z, WORLD, -rad):
         out.append("見えない壁の外にある")
     for o in OBS + PILLAR_NG + RAIL_PILLARS:
         if o[1] - rad < x < o[2] + rad and o[3] - rad < z < o[4] + rad:
@@ -483,12 +568,14 @@ def edges(ring, H, ramps, spurs):
                     run = None
     # 坂とのびる高架の手すり（環状線の板の外だけ）
     pieces = []
+    # 環状線の横にそっておりる坂（off ≠ 0）は、環状線の側の手すりを置かない（分かれ目で橋げたとつながる・おりる所は環状線の手すりがある）
     for r in ramps:
-        pieces.append((tuple(r["a"]), tuple(r["b"]), DECK_TOP, DECK_TOP, r["w"] / 2 - 0.15))
-        pieces.append((tuple(r["b"]), tuple(r["c"]), DECK_TOP, 0.0, r["w"] / 2 - 0.15))
+        near = DECK_W / 2 + (0.6 if r.get("side") else 0.05)
+        pieces.append((tuple(r["a"]), tuple(r["b"]), DECK_TOP, DECK_TOP, r["w"] / 2 - 0.15, near))
+        pieces.append((tuple(r["b"]), tuple(r["c"]), DECK_TOP, 0.0, r["w"] / 2 - 0.15, near))
     for sp in spurs:
-        pieces.append((tuple(sp["pts"][0]), tuple(sp["pts"][1]), DECK_TOP, DECK_TOP, DECK_W / 2 - 0.15))
-    for a, b, ha, hb, o in pieces:
+        pieces.append((tuple(sp["pts"][0]), tuple(sp["pts"][1]), DECK_TOP, DECK_TOP, DECK_W / 2 - 0.15, DECK_W / 2 + 0.05))
+    for a, b, ha, hb, o, near in pieces:
         d = norm(b[0] - a[0], b[1] - a[1])
         lx, lz = left_of(*d)
         L = math.dist(a, b)
@@ -499,7 +586,7 @@ def edges(ring, H, ramps, spurs):
                 u = k / steps
                 x, z = a[0] + (b[0] - a[0]) * u + lx * o * sgn, a[1] + (b[1] - a[1]) * u + lz * o * sgn
                 h = ha + (hb - ha) * u
-                ok = ring_dist(ring, x, z) > DECK_W / 2 + 0.05
+                ok = ring_dist(ring, x, z) > near
                 if ok and run is None:
                     run = (x, z, h)
                 if (not ok or k == steps) and run is not None:
@@ -512,7 +599,7 @@ def edges(ring, H, ramps, spurs):
 
 def build():
     ring0 = ring_center()
-    hs = sorted(humps(ring0) + door_humps(ring0))
+    hs = sorted(humps(ring0) + door_humps(ring0) + plane_humps(ring0))
     ring, ring_s = with_breaks(ring0, hs)
     L = closed_len(ring)
     H = [round(height_at(s, hs, L), 3) for s in ring_s]
@@ -541,7 +628,7 @@ def build():
                     break
             s += 10.0
         ramps.append({"id": rp["id"], "a": [round(a[0], 3), round(a[1], 3)], "b": [round(b[0], 3), round(b[1], 3)], "c": [round(c[0], 3), round(c[1], 3)],
-                      "w": RAMP_W, "flat": rp["flat"], "fall": rp["fall"], "pillars": rpil})
+                      "w": RAMP_W, "flat": rp["flat"], "fall": rp["fall"], "pillars": rpil, **({"side": True} if rp["off"] else {})})
     spurs = []
     for sp in SPURS:
         pts = [tuple(p) for p in sp["pts"]]
@@ -598,7 +685,7 @@ def check(data):
         for b in RAIL_BOXES:
             if b[6] > h - SLAB - GIRDER and b[5] < h + HEADROOM and b[1] - half < x < b[2] + half and b[3] - half < z < b[4] + half:
                 rail_hits.add("%s (%.0f, %.0f)" % (b[0], x, z))
-        if tr.in_homan(x, z, half):
+        if in_homan_f(x, z, half):
             hits.add("homan")
         s += 0.5
     if hits:
@@ -625,6 +712,11 @@ def check(data):
         ss.append(bs)
     ss.sort()
     gaps = [(ss[(i + 1) % len(ss)] - ss[i]) % L for i in range(len(ss))]
+    # 飛行機の通り道をまたぐ所（柱を立てない）は PILLAR_MAX_GAP_PLANE まで
+    for i in range(len(ss)):
+        (x, z), _ = at_dist(ring, (ss[i] + gaps[i] / 2) % L, closed=True)
+        if PLANE_X[0] < x < PLANE_X[1] and abs(z - PLANE_Z) < PLANE_HALF + 4 and gaps[i] <= PILLAR_MAX_GAP_PLANE:
+            gaps[i] = 0.0
     if max(gaps) > PILLAR_MAX_GAP:
         k = gaps.index(max(gaps))
         (x, z), _ = at_dist(ring, ss[k], closed=True)
@@ -644,9 +736,9 @@ def check(data):
                 low = h - SLAB
                 if near_car_path(px, pz, 0.0) and low < CLEAR_CAR and h > 0.05:
                     rh.add("車の上で低い (%.1f, %.1f) 下 %.2f" % (px, pz, low))
-                if not in_rect(px, pz, tr.LAND, 0.0) and h < 2.0:
+                if not on_fin_land(px, pz) and h < 2.0:
                     rh.add("陸の外でおりる")
-                for name, r in tr.WATER.items():
+                for name, r in FIN_WATER.items():
                     if in_rect(px, pz, r) and h < 3.0:
                         rh.add("水の上でおりる")
             # 坂のおりる所は、箱げたなし（板の下 = h − SLAB）
