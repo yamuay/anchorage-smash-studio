@@ -56,6 +56,9 @@ Town13Play.DISTRICT_RECTS = {
 Town13Play.MAP = {
 	SCALE = 0.0225, -- 街 625 × 292 → 絵地図 約 14.1 × 6.6（TOWN-038: 陸が東へ 40 広がったので、絵地図の横の長さが前〔585 × 0.024 = 14.0〕と同じになるように縮めた）
 	WORLD = { land = LAND, river = { x0 = RIVER.x0, x1 = RIVER.x1, z0 = RIVER.z0, z1 = RIVER.z1 }, seaFront = Town13Layout.SEA_FRONT },
+	-- TOWN-RELAYOUT: 地区ごとに動かした街（Town13Map.ENABLED）の絵地図（TownMap.buildRelayout）。街 約 830 × 790 → 約 13.3 × 12.6。
+	-- 扉の点は広場の z 8.7（地図の海のふち〔扉のうしろ 395〕が z 2.4・前のふち〔426〕が z 15.5）
+	RELAYOUT = { SCALE = 0.016, DOOR_Z = 8.7, GYM = { 120, 120, 130 } },
 }
 
 -- ---- 写真の場所（INTL-001）。新しい海のタワー（x 262〜276・z 95〜107・高さ 64.3）が台のうしろに入る向きにする ---

@@ -12,6 +12,8 @@
 -- 車（内回り・外回り）はクライアントの TownTraffic が Town13TrafficLayout.json の roads（y つき）で走らせる（人がいると止まる）。
 -- 自分で作った形と色だけ（実在の会社のロゴ・標識・色の組み合わせ・看板の字は使わない）。影なし・Anchored・CanTouch なし。
 --
+-- 座標: 表の x, z は「地区を動かしたあと」の街の座標（TOWN-RELAYOUT・K.wr）。環状線は動かした地区のあいだの海の上もまわるので、地区ごとのずれは足さない。
+--
 -- 呼び方: TOWN-019 の組み立て（Town13.luau）が Town13.AREAS の "Town13Highway" を見て build(K, parent) を呼ぶ。戻り値 = 作った部品の数。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60,8 +62,8 @@ end
 -- a → b（街の座標 { x, z }）の向きに長い箱。y0〜y1 の高さ。ha, hb を足すと坂（a の高さ + ha、b の高さ + hb）
 local function seg(K, parent: Instance, name: string, a, b, width: number, y0: number, y1: number, color: Color3, o: Opt?, ha: number?, hb: number?, extend: number?)
 	local da, db = ha or 0, hb or 0
-	local A = K.w(a[1], (y0 + y1) / 2 + da, a[2])
-	local B = K.w(b[1], (y0 + y1) / 2 + db, b[2])
+	local A = K.wr(a[1], (y0 + y1) / 2 + da, a[2])
+	local B = K.wr(b[1], (y0 + y1) / 2 + db, b[2])
 	local len = (B - A).Magnitude
 	if len < 0.05 then
 		return nil
@@ -77,7 +79,7 @@ local function column(K, parent: Instance, name: string, x: number, z: number, y
 	local p = newPart(parent, name, color, o)
 	p.Shape = Enum.PartType.Cylinder
 	p.Size = Vector3.new(y1 - y0, dia, dia)
-	p.CFrame = CFrame.new(K.w(x, (y0 + y1) / 2, z)) * CFrame.Angles(0, 0, math.rad(90))
+	p.CFrame = CFrame.new(K.wr(x, (y0 + y1) / 2, z)) * CFrame.Angles(0, 0, math.rad(90))
 	return p
 end
 

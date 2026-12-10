@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, "docs", "proposals", "town_lm100"))
 import landmarks100 as L  # noqa: E402
 import warp as W  # noqa: E402
 import coast as D  # noqa: E402（海岸線の点）
+import ring_real as RR  # noqa: E402（本物の環状線の内と外）
 
 OUT = os.path.join(ROOT, "src", "shared", "Town13LM100.json")
 OUT_LAND = os.path.join(ROOT, "src", "shared", "Town13Land.json")
@@ -343,19 +344,30 @@ def main():
     # ららぽーと風のモール（PR #310・TOWN-MALL-001 の LOTS.mall。main にまだ入っていなくても、重ねないように）
     obstacles.setdefault("lot_mall", (-111.0, -74.0, 164.0, 242.0))
     points = []  # 柱（中心と半径・動かしたあと）
+    # 都市高速（Town13HighwayLayout.json）は、もう動かしたあとの座標（地区のずれを足さない）
     for p in hwy["pillars"]:
-        points.append(shift_pt(p["x"], p["z"]) + (2.0,))
+        points.append((p["x"], p["z"], 2.0))
     for r in hwy.get("ramps", []) + hwy.get("spurs", []):
         for p in r.get("pillars", []):
-            points.append(shift_pt(p["x"], p["z"]) + (2.0,))
+            points.append((p["x"], p["z"], 2.0))
     for r in traffic["rails"]:
         for p in r.get("pillars", []):
             points.append(shift_pt(p[0], p[1]) + (2.0,))
     paths = []  # 車の道すじ（線と半はば・動かしたあと）
     for r in traffic["roads"]:
+        if r.get("y"):
+            continue  # 高架の上の道（都市高速の車線）は、もう動かしたあとの座標。下で橋げたの線としてよける（Codex PR #323 P2）
         pts = r.get("loop") or r.get("pts") or []
         for k in range(len(pts) - 1):
             paths.append((shift_pt(*pts[k][:2]), shift_pt(*pts[k + 1][:2]), 2.5))
+    # 都市高速の橋げたの下には名所を置かない（高い名所が橋げたにささらないように・橋げたの半はば + 1.5）
+    ring = [tuple(p[:2]) for p in hwy["ring"]]
+    for k in range(len(ring)):
+        paths.append((ring[k], ring[(k + 1) % len(ring)], hwy["deckW"] / 2 + 1.5))
+    for r in hwy.get("ramps", []) + hwy.get("spurs", []):
+        pts = [tuple(p[:2]) for p in (r.get("pts") or [r[k] for k in ("a", "b", "c") if k in r])]
+        for k in range(len(pts) - 1):
+            paths.append((pts[k], pts[k + 1], hwy["deckW"] / 2 + 1.5))
     for r in traffic["rails"]:
         c = r.get("center") or []
         for k in range(len(c) - 1):
@@ -447,6 +459,11 @@ def main():
         # 小数 3 けたにそろえる（Windows と Linux の cos・sin の最後のけたのずれで、重なりの判定が変わらないように）
         return tuple(round(v, 3) for v in (min(p[0] for p in out), max(p[0] for p in out), min(p[1] for p in out), max(p[1] for p in out)))
 
+    # 都市高速の環状線（Town13HighwayLayout.json の ring・動かしたあとの座標）の内か外かを、本物の地図とそろえる
+    # （オーナー 2026-12-10「例えば、アクロスは環状線の中にあります」。本物の線に近い名所〔RR.SIDE_KM〕は決めない）
+    RINGP = [tuple(p[:2]) for p in hwy["ring"]]
+    LATLON = {i: (la, lo) for i, n, a, la, lo, st in L.L}
+
     targets = {r["id"]: r for r in data["landmarks"]}
     order = sorted((i for i, n, a, la, lo, st in L.L if st == "new"), key=lambda i: targets[i]["km"])
     placed_rects, rows, report, sea_keep = [], [], [], []  # sea_keep = 海のままにする四角（船・桟橋の下）
@@ -468,6 +485,7 @@ def main():
             ang = math.degrees(math.atan2(-t["x"], -t["z"]))  # 扉の方角（x 右・z 前）
             face = (round(((180 - ang) % 360) / 90) * 90) % 360
             turns = [face] if sea is None else [0, 90, 180, 270]
+            side = RR.want(*LATLON[lid])
             best = pending = None
             r = 0.0
             while r <= MAX_R and best is None:
@@ -476,6 +494,8 @@ def main():
                 for k in range(n):
                     a = 2 * math.pi * k / n
                     x, z = round(t["x"] + r * math.cos(a), 3), round(t["z"] + r * math.sin(a), 3)  # OS ごとのずれをなくす
+                    if side is not None and inside(RINGP, x, z) != side:
+                        continue
                     for turn in turns:
                         rr = rot_rect(fp, turn, x, z)
                         g = (rr[0] - MARGIN, rr[1] + MARGIN, rr[2] - MARGIN, rr[3] + MARGIN)
@@ -614,6 +634,22 @@ def main():
             if min(land_dist(x, z) for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1), ((x0 + x1) / 2, (z0 + z1) / 2))) > GRID:
                 walls.add((i, j))
     wall_rects = runs(walls)
+
+    # ---- 確かめ: 名所（新しい 74 か所と LandmarkBook の今の名所）が、環状線の内か外か本物とそろっているか ----
+    pos = {r["id"]: (r["x"], r["z"]) for r in rows}
+    book = read(os.path.join(ROOT, "src", "shared", "LandmarkBook.luau"))
+    for m in re.finditer(r'id = "(lm_\w+)", name = "[^"]+", at = \{ \{ (-?[\d.]+), (-?[\d.]+) \}', book):
+        pos.setdefault(m.group(1), shift_pt(float(m.group(2)), float(m.group(3))))
+    side_bad = []
+    for lid, (x, z) in sorted(pos.items()):
+        if lid not in LATLON or lid in RR.EXCEPT:
+            continue
+        w = RR.want(*LATLON[lid])
+        if w is not None and inside(RINGP, x, z) != w:
+            side_bad.append("%s（本物は環状線の%s）" % (lid, "内" if w else "外"))
+    if side_bad:
+        print("環状線の内と外が本物とちがう名所:", "、".join(side_bad))
+        sys.exit(1)
 
     out = {"_comment": "TOWN-LM100 段階 1（scripts/gen-town13-lm100.py が作る・手で直さない）。新しい名所の置き場所。x, z = 街の座標（TOWN-RELAYOUT の地区を動かしたあと）・turn = 度（0 = 正面が北 −z）・rect = 外わく。"
                        "meshes = Assets.Town13 の MeshPart の名前（基準点 = 底のまん中）。colliders = Town13Colliders.json と同じ形（部品の基準点から）。build = false はほかの ID が作る（場所だけ）",

@@ -50,6 +50,77 @@ OUTER = [  # 市の外（part・body・地図の目安の場所の名前）
     ("miyajidake", "宮地嶽神社", [(-285, -239, -11, 100)], [(-285, -239, -11, 60)], "miyajidake"),
 ]
 
+# 空き地へらし（2026-12-10 の残り・オーナー「プレースが広すぎるので空き地を限りなく減らして」）:
+# 市の外の地区（OUTER）の陸を、物がある所だけにする。occupancy.json = Studio の Play 中に、地区ごとの見える部品の外わくを
+# 4 studs のますに落とした表（docs/proposals/town_relayout/occupancy.json・草や砂の大きな平らな板はのぞく）。
+# 1 ます広げて（物のまわりに歩ける所）、かこまれた穴をうめ、つながっていれば行ごとの帯を重ねた四角にする。つながらなければ外わく 1 枚。
+# 動かす量 (dx, dz) は前と同じ（重なりは part の陸ぜんぶで調べる）ので、陸だけが小さくなる。百道は浜が板だけで切れるので、今のまま。
+OCC = json.load(open(os.path.join(HERE, "occupancy.json"), encoding="utf-8"))
+TRIM = {k for k, *_ in OUTER}
+
+def trimmed_land(key, part):
+    full = land_of(part)
+    o = OCC["districts"].get(key)
+    if key not in TRIM or not o:
+        return full
+    c, x0, z0, rows = OCC["cell"], o["x0"], o["z0"], o["rows"]
+    nz, nx = len(rows), len(rows[0])
+    on = [[rows[j][i] == "1" for i in range(nx)] for j in range(nz)]
+    grow = [[any(on[jj][ii] for jj in range(max(0, j - 1), min(nz, j + 2)) for ii in range(max(0, i - 1), min(nx, i + 2))) for i in range(nx)] for j in range(nz)]
+    # 外から届かない空き（かこまれた穴）をうめる
+    out = [[False] * nx for _ in range(nz)]
+    st = [(j, i) for j in range(nz) for i in range(nx) if (j in (0, nz - 1) or i in (0, nx - 1)) and not grow[j][i]]
+    for j, i in st:
+        out[j][i] = True
+    while st:
+        j, i = st.pop()
+        for jj, ii in ((j + 1, i), (j - 1, i), (j, i + 1), (j, i - 1)):
+            if 0 <= jj < nz and 0 <= ii < nx and not grow[jj][ii] and not out[jj][ii]:
+                out[jj][ii] = True
+                st.append((jj, ii))
+    fill = [[not out[j][i] for i in range(nx)] for j in range(nz)]
+    cells = [(j, i) for j in range(nz) for i in range(nx) if fill[j][i]]
+    if not cells:
+        return full
+    seen, st = {cells[0]}, [cells[0]]
+    while st:
+        j, i = st.pop()
+        for q in ((j + 1, i), (j - 1, i), (j, i + 1), (j, i - 1)):
+            if q not in seen and 0 <= q[0] < nz and 0 <= q[1] < nx and fill[q[0]][q[1]]:
+                seen.add(q)
+                st.append(q)
+    def rect(i0, i1, j0, j1):
+        return (x0 + i0 * c, x0 + i1 * c, z0 + j0 * c, z0 + j1 * c)
+    if len(seen) != len(cells):
+        js = [j for j, _ in cells]; is_ = [i for _, i in cells]
+        boxes = [rect(min(is_), max(is_) + 1, min(js), max(js) + 1)]
+    else:
+        boxes, cur = [], {}  # 行ごとの帯（左右の切れめ）を、同じ帯が続く行どうし重ねる
+        for j in range(nz + 1):
+            spans = set()
+            if j < nz:
+                i = 0
+                while i < nx:
+                    if fill[j][i]:
+                        k = i
+                        while k < nx and fill[j][k]:
+                            k += 1
+                        spans.add((i, k)); i = k
+                    else:
+                        i += 1
+            for sp in list(cur):
+                if sp not in spans:
+                    boxes.append(rect(sp[0], sp[1], cur.pop(sp), j))
+            for sp in spans:
+                cur.setdefault(sp, j)
+    res = []
+    for b in boxes:
+        for f in full:
+            q = clip(b, f)
+            if q:
+                res.append(tuple(round(v, 1) for v in q))
+    return sorted(res, key=lambda r: (r[2], r[0]))
+
 def proj(la, lo):
     return P.game(la, lo, MODE)[2:4]
 
@@ -105,7 +176,7 @@ def solve():
         assert best, key
         err, dx, dz = best
         placed += moved(land, dx, dz)
-        out.append({"key": key, "name": name, "dx": dx, "dz": dz, "part": part, "rects": rects, "land": land_of(part), "err": round(math.sqrt(err), 1), "ids": ids})
+        out.append({"key": key, "name": name, "dx": dx, "dz": dz, "part": part, "rects": rects, "land": trimmed_land(key, part), "err": round(math.sqrt(err), 1), "ids": ids})
     return out
 
 def draw(res, path):
