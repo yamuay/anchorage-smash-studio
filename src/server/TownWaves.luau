@@ -1,5 +1,5 @@
 -- P2-WAVE-001: 百道の浜の波の場所（見た目と押す動きはクライアントの TownWaves。サーバーは場所を決めて、看板を置くだけ）。
--- 座標は街の座標（TownKit）。FukuokaTown.build が、ラリーのコートのあとに呼ぶ。
+-- 座標は街の座標（TownKit）。FukuokaTown.build が、写真の場所のあとに呼ぶ。
 -- Workspace の属性: WaveZone（CFrame・まん中・陸のほうを向く）・WaveSize（Vector3・X が浜の横はば・Z が海から陸までの長さ）
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

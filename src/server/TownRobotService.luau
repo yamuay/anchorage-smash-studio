@@ -7,7 +7,7 @@
 --   ・組は SmashCombatService.addTownGroup（子とロボだけが当たる・ほかの子の技は当たらない・神さまの総攻撃や街のスパーとは同時にしない）。
 --   ・打つのは神さま・コーチと同じ SparCoach（合図の黄色いふちと「！」・すき・ガード）。1 発のダメージ・ふっとび・届く距離は §8-SMASH のまま。
 --   ・強くふっとばした回数（街の戦いと同じ強さの決まり）: ロボ ROBOT_OUTS 回で子の勝ち・子 KID_OUTS 回でロボの勝ち・DURATION 秒で時間切れ。
---   ・おしまい: 勝ち負け・時間切れ・モンコンを外した・街を出た・たおれた・遠くへにげた・屋根の上・水やラリーのコートに長くいた。
+--   ・おしまい: 勝ち負け・時間切れ・モンコンを外した・街を出た・たおれた・遠くへにげた・屋根の上・水に長くいた。
 --   おしまいのあと: ひとこと → 白いけむりで台へもどり、北を向いて止まる（REST 秒）→ また当てられる。
 -- 保存しない（アンカレP も入れない）。クライアントから来る新しい通信はない（技は今までの CombatAttack だけ）。だれと勝負するか・勝ち負けはサーバーが決める。
 -- 見た目: Config.TOWN_ROBOT.MODEL（Blender で作ったロボの部品の Model・assets/blender/town13_robot_kit.py）があれば、その部品を体の箱に付ける。
@@ -512,7 +512,7 @@ local function spotNear(kid: Player, dist: number): Vector3?
 		local hit = Workspace:Raycast(base + Vector3.new(0, 6, 0), Vector3.new(0, -14, 0), rayParams)
 		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
 			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
-			and Arena.inTown(hit.Position) and not SmashCombatService.inRallyArea(hit.Position) then
+			and Arena.inTown(hit.Position) then
 			return hit.Position
 		end
 	end
@@ -655,8 +655,8 @@ local function watch(bout)
 			break
 		end
 		local now = os.clock()
-		-- 水の中・ラリーのコートの近く: ロボは打たずに待ち、時間も止まる。AWAY_SECONDS 続いたら「またね」
-		local away = FukuokaTown.inWater(hrp.Position) or SmashCombatService.inRallyArea(hrp.Position)
+		-- 水の中: ロボは打たずに待ち、時間も止まる。AWAY_SECONDS 続いたら「またね」
+		local away = FukuokaTown.inWater(hrp.Position)
 		bout.paused = away
 		if away then
 			bout.endsAt += STEP
