@@ -117,7 +117,7 @@ function CoachDummy.create(position, parent, opts)
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 		label.BackgroundTransparency = 0.05
-		label.Text = opts.tag or "コーチ"
+		label.Text = opts.tag or "ガネーシャ"
 		label.TextColor3 = Color3.fromRGB(30, 40, 70)
 		label.Font = Enum.Font.SourceSansBold
 		label.TextScaled = true

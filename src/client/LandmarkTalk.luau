@@ -1,4 +1,5 @@
--- TOWN-010（コーチのランドマーク案内）: ランドマークに近づいたときの、コーチの話の板（クライアント・見た目だけ）。
+-- TOWN-010（ガネーシャのランドマーク案内）: ランドマークの話の板（クライアント・見た目だけ）。
+-- TOWN-LM100（オーナー 2026-12-10）: 近づいたら出すのをやめ、名前の札（LandmarkTags）をタップしたら LandmarkTalk.show で出す。
 -- サーバーの知らせ Remotes.Ui "landmark"（表の id だけ）を受けて、Shared/LandmarkBook の文を 3 ページで出す:
 --   1 ページ目 = そのランドマークの話（歴史）・2 ページ目 = 「なるほど！」の話・3 ページ目 = 「キックボクシングで例えると」
 --   （オーナー 2026-12-04「なるほど、のあとにキックボクシングで例えると、を追加するようにして」。カードに kick が無ければ 2 ページ）。
@@ -48,8 +49,10 @@ local faceW = 0 -- 左のコーチの顔の場所（顔が無ければ 0。showP
 local function pagesOf(card)
 	local pages = {
 		{ title = T.coach .. "：" .. card.name, text = card.story, en = card.en },
-		{ title = T.naruhodo, text = card.naruhodo, en = card.en2 },
 	}
+	if type(card.naruhodo) == "string" then -- 新しい 74 か所（LandmarkBook100）は一言だけ（1 ページ）
+		table.insert(pages, { title = T.naruhodo, text = card.naruhodo, en = card.en2 })
+	end
 	if type(card.kick) == "string" and T.kick then
 		table.insert(pages, { title = T.kick, text = card.kick, en = card.en3 })
 	end

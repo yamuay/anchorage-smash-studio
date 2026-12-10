@@ -10,6 +10,7 @@
 -- 1 人に GAP 秒に 1 つまで（話が重ならないように）。試合で戦っているあいだ・街のモンコンを着けているあいだは出さない。
 -- 送るのは表の id だけ（Remotes.Ui "landmark"）。文はクライアントが LandmarkBook から出す（サーバーから自由な文は送らない）。新しい Remote なし。
 -- Town13Layout.ENABLED = false（古い街）のときと、Config.LANDMARK_GUIDE.ENABLED = false のときは何もしない。
+-- TOWN-LM100（オーナー 2026-12-10）: 名前の札をタップしたときだけ出す形に変えたので、Config.LANDMARK_GUIDE.AUTO = false で止めている。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,7 +33,7 @@ local isFighting = function(_)
 end
 
 local function enabled()
-	return G ~= nil and G.ENABLED == true and Town13Layout.ENABLED == true
+	return G ~= nil and G.ENABLED == true and G.AUTO == true and Town13Layout.ENABLED == true
 end
 
 -- 街の座標 (x, z) で、まだ話していないランドマークのうち、円の小さい物を 1 つ（無ければ nil）
