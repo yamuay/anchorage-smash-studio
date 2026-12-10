@@ -305,6 +305,9 @@ def main():
     bridges = []
     for k, frm in (("island", COAST_E[-3]), ("noko", wp([(33.596, 130.325)])[0]), ("genkai", near(isl_c("genkai"), islands["shika"]))):
         bridges.append({"id": k, "a": list(frm), "b": list(near(frm, islands[k])), "w": 6.0})
+    # 島への橋の上と、そのまわり 2 studs には名所を置かない（わたし場の船と桟橋が能古島への橋に重なった・PC の Play で見つけた）
+    for b in bridges:
+        paths.append((tuple(b["a"]), tuple(b["b"]), b["w"] / 2 + 2.0))
     data = json.load(open(os.path.join(ROOT, "docs", "proposals", "town_lm100", "placement_a.json"), encoding="utf-8"))
     pts = [(r["x"], r["z"]) for r in data["landmarks"]] + [(o["x"], o["z"]) for o in data["outer"].values()]
     box = (min(p[0] for p in pts) - 80, max(p[0] for p in pts) + 80, min(p[1] for p in pts) - 80, max(p[1] for p in pts) + 80)
