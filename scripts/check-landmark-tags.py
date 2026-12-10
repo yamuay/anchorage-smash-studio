@@ -4,7 +4,8 @@
 根本原因（Studio で確かめた）: 札の BillboardGui が AlwaysOnTop = false だと、タップも 3D の物の奥に回り、手前に自分のキャラや建物があると届かない
 （友泉亭公園の札は高さ 2.5 で、うしろから見るカメラでは自分の体のかげになっていた。札 109 枚のうち 33 枚が足もとから 4 studs 未満）。
 確かめること:
-  1) src/client/LandmarkTags.luau が札を AlwaysOnTop = true で作る
+  1) src/client/LandmarkTags.luau が札を AlwaysOnTop = true で作り、押すと LandmarkTalk.show(id, true)。
+     LandmarkTalk.show は本人のタップなら街のモンコン中（StreetReady）でも出す
   2) 札を置く名所（Town13LM100 = LandmarkBook100 の 74 か所・LandmarkBook の at のある名所）が、どれも話の表にあり、一言（story）が空でない
 """
 import os
@@ -23,8 +24,12 @@ errors = []
 tags = read("src", "client", "LandmarkTags.luau")
 if not re.search(r"\bgui\.AlwaysOnTop\s*=\s*true\b", tags):
     errors.append("LandmarkTags.luau の札が AlwaysOnTop = true になっていない（手前の物にかくれた札が押せない）")
-if not re.search(r"Activated:Connect\(function\(\)\s*LandmarkTalk\.show\(id\)", tags):
-    errors.append("LandmarkTags.luau の札を押したときに LandmarkTalk.show(id) を呼んでいない")
+if not re.search(r"Activated:Connect\(function\(\)\s*LandmarkTalk\.show\(id, true\)", tags):
+    errors.append("LandmarkTags.luau の札を押したときに LandmarkTalk.show(id, true)（本人のタップ）を呼んでいない")
+talk = read("src", "client", "LandmarkTalk.luau")
+# 本人のタップは、街のモンコン中（StreetReady）でも出す（2026-12-10: モンコンを着けて街にいると、押しても何も出なかった）
+if not re.search(r'if not tapped and Players\.LocalPlayer:GetAttribute\("StreetReady"\) == true', talk):
+    errors.append("LandmarkTalk.show が、本人のタップでも街のモンコン中に止めている")
 
 ids = {}
 for name in ("LandmarkBook.luau", "LandmarkBook100.luau"):
