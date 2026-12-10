@@ -100,24 +100,14 @@
   "vi": "Hãy tháo Mongkol rồi mới dùng tủ đồ nhé"
  },
  {
-  "ja": "コーチ：",
-  "en": "Coach: ",
-  "ko": "코치: ",
-  "zh-cn": "教练：",
-  "zh-tw": "教練：",
-  "th": "โค้ช: ",
-  "id": "Pelatih: ",
-  "vi": "Thầy: "
- },
- {
-  "ja": "コーチ",
-  "en": "Coach",
-  "ko": "코치",
-  "zh-cn": "教练",
-  "zh-tw": "教練",
-  "th": "โค้ช",
-  "id": "Pelatih",
-  "vi": "Thầy"
+  "ja": "ガネーシャ：",
+  "en": "Ganesha: ",
+  "ko": "가네샤: ",
+  "zh-cn": "象头神：",
+  "zh-tw": "象頭神：",
+  "th": "พระพิฆเนศ: ",
+  "id": "Ganesha: ",
+  "vi": "Ganesha: "
  },
  {
   "ja": "ワンツー",
@@ -1100,14 +1090,14 @@
   "vi": "3. Đánh văng đối thủ ra khỏi võ đài! Bạn có 3 mạng"
  },
  {
-  "ja": "4. 一人ならコーチと練習。二人以上なら 3 分の試合",
-  "en": "4. Alone, you practice with Coach. With two or more, it's a 3-minute match",
-  "ko": "4. 혼자면 코치와 연습, 둘 이상이면 3분 시합",
-  "zh-cn": "4. 一个人就和教练练习。两人以上就是 3 分钟比赛",
-  "zh-tw": "4. 一個人就和教練練習。兩人以上就是 3 分鐘比賽",
-  "th": "4. ถ้าเล่นคนเดียวจะซ้อมกับโค้ช ถ้ามีสองคนขึ้นไปจะแข่ง 3 นาที",
-  "id": "4. Sendirian? Latihan dengan Pelatih. Berdua atau lebih? Tanding 3 menit",
-  "vi": "4. Một mình thì tập với Thầy. Từ hai người trở lên thì đấu trận 3 phút"
+  "ja": "4. 一人ならガネーシャと練習。二人以上なら 3 分の試合",
+  "en": "4. Alone, you practice with Ganesha. With two or more, it's a 3-minute match",
+  "ko": "4. 혼자면 가네샤와 연습, 둘 이상이면 3분 시합",
+  "zh-cn": "4. 一个人就和象头神练习。两人以上就是 3 分钟比赛",
+  "zh-tw": "4. 一個人就和象頭神練習。兩人以上就是 3 分鐘比賽",
+  "th": "4. ถ้าเล่นคนเดียวจะซ้อมกับพระพิฆเนศ ถ้ามีสองคนขึ้นไปจะแข่ง 3 นาที",
+  "id": "4. Sendirian? Latihan dengan Ganesha. Berdua atau lebih? Tanding 3 menit",
+  "vi": "4. Một mình thì tập với Ganesha. Từ hai người trở lên thì đấu trận 3 phút"
  },
  {
   "ja": "5. 試合・来た日・神さまとのけいこでアンカレPがたまる。ロッカーで色と交かんしよう",
@@ -1430,14 +1420,14 @@
   "vi": "Bí mật"
  },
  {
-  "ja": "コーチの一言",
-  "en": "Coach's tip",
-  "ko": "코치의 한마디",
-  "zh-cn": "教练的一句话",
-  "zh-tw": "教練的一句話",
-  "th": "คำแนะนำจากโค้ช",
-  "id": "Kata Pelatih",
-  "vi": "Lời Thầy dặn"
+  "ja": "ガネーシャの一言",
+  "en": "Ganesha's tip",
+  "ko": "가네샤의 한마디",
+  "zh-cn": "象头神的一句话",
+  "zh-tw": "象頭神的一句話",
+  "th": "คำแนะนำจากพระพิฆเนศ",
+  "id": "Kata Ganesha",
+  "vi": "Lời Ganesha dặn"
  },
  {
   "ja": "なるほど！",
@@ -1590,14 +1580,14 @@
   "vi": "Menu"
  },
  {
-  "ja": "コーチと練習",
-  "en": "Practice with Coach",
-  "ko": "코치와 연습",
-  "zh-cn": "和教练练习",
-  "zh-tw": "和教練練習",
-  "th": "ซ้อมกับโค้ช",
-  "id": "Latihan dengan Pelatih",
-  "vi": "Tập với Thầy"
+  "ja": "ガネーシャと練習",
+  "en": "Practice with Ganesha",
+  "ko": "가네샤와 연습",
+  "zh-cn": "和象头神练习",
+  "zh-tw": "和象頭神練習",
+  "th": "ซ้อมกับพระพิฆเนศ",
+  "id": "Latihan dengan Ganesha",
+  "vi": "Tập với Ganesha"
  },
  {
   "ja": "Roblox で通報",
@@ -2340,14 +2330,14 @@
   "vi": "Đang đấu tập"
  },
  {
-  "ja": "スパー（コーチが打ってくる）",
-  "en": "Sparring (Coach hits back)",
-  "ko": "스파링 (코치가 공격해 와요)",
-  "zh-cn": "对练（教练会出手）",
-  "zh-tw": "對練（教練會出手）",
-  "th": "สปาร์ริง (โค้ชจะชกกลับ)",
-  "id": "Sparring (Pelatih balas memukul)",
-  "vi": "Đấu tập (Thầy sẽ đánh lại)"
+  "ja": "スパー（ガネーシャが打ってくる）",
+  "en": "Sparring (Ganesha hits back)",
+  "ko": "스파링 (가네샤가 공격해 와요)",
+  "zh-cn": "对练（象头神会出手）",
+  "zh-tw": "對練（象頭神會出手）",
+  "th": "สปาร์ริง (พระพิฆเนศจะชกกลับ)",
+  "id": "Sparring (Ganesha balas memukul)",
+  "vi": "Đấu tập (Ganesha sẽ đánh lại)"
  },
  {
   "ja": "スパー",
@@ -2370,14 +2360,14 @@
   "vi": "Chuẩn bị…"
  },
  {
-  "ja": "始め！ コーチの体が光ったら、来るよ！",
-  "en": "Go! When Coach's body glows, an attack is coming!",
-  "ko": "시작! 코치의 몸이 빛나면 공격이 와요!",
-  "zh-cn": "开始！教练身体发光时，就要出手了！",
-  "zh-tw": "開始！教練身體發光時，就要出手了！",
-  "th": "เริ่ม! ถ้าตัวโค้ชเรืองแสง แปลว่ากำลังจะชกมา!",
-  "id": "Mulai! Kalau badan Pelatih bersinar, serangan datang!",
-  "vi": "Bắt đầu! Khi người Thầy phát sáng là sắp đánh tới!"
+  "ja": "始め！ ガネーシャの体が光ったら、来るよ！",
+  "en": "Go! When Ganesha's body glows, an attack is coming!",
+  "ko": "시작! 가네샤의 몸이 빛나면 공격이 와요!",
+  "zh-cn": "开始！象头神身体发光时，就要出手了！",
+  "zh-tw": "開始！象頭神身體發光時，就要出手了！",
+  "th": "เริ่ม! ถ้าตัวพระพิฆเนศเรืองแสง แปลว่ากำลังจะชกมา!",
+  "id": "Mulai! Kalau badan Ganesha bersinar, serangan datang!",
+  "vi": "Bắt đầu! Khi người Ganesha phát sáng là sắp đánh tới!"
  },
  {
   "ja": "スパー クリア！",
@@ -2430,24 +2420,24 @@
   "vi": "Tiếp theo, thử sức \"%s\"!"
  },
  {
-  "ja": "コーチ：同じ技ばかりだと、止めるよ！",
-  "en": "Coach: If you use the same move over and over, I'll block it!",
-  "ko": "코치: 같은 기술만 쓰면 막을 거야!",
-  "zh-cn": "教练：一直用同一招，我就挡住喽！",
-  "zh-tw": "教練：一直用同一招，我就擋住囉！",
-  "th": "โค้ช: ถ้าใช้แต่ท่าเดิม ฉันจะกันนะ!",
-  "id": "Pelatih: Kalau pakai jurus yang sama terus, aku tangkis!",
-  "vi": "Thầy: Cứ dùng mãi một chiêu là Thầy chặn đấy!"
+  "ja": "ガネーシャ：同じ技ばかりだと、止めるよ！",
+  "en": "Ganesha: If you use the same move over and over, I'll block it!",
+  "ko": "가네샤: 같은 기술만 쓰면 막을 거야!",
+  "zh-cn": "象头神：一直用同一招，我就挡住喽！",
+  "zh-tw": "象頭神：一直用同一招，我就擋住囉！",
+  "th": "พระพิฆเนศ: ถ้าใช้แต่ท่าเดิม ฉันจะกันนะ!",
+  "id": "Ganesha: Kalau pakai jurus yang sama terus, aku tangkis!",
+  "vi": "Ganesha: Cứ dùng mãi một chiêu là Ganesha chặn đấy!"
  },
  {
-  "ja": "コーチを\nよぶ",
-  "en": "Call\nCoach",
-  "ko": "코치\n부르기",
-  "zh-cn": "叫来\n教练",
-  "zh-tw": "叫來\n教練",
-  "th": "เรียก\nโค้ช",
-  "id": "Panggil\nPelatih",
-  "vi": "Gọi\nThầy"
+  "ja": "ガネーシャを\nよぶ",
+  "en": "Call\nGanesha",
+  "ko": "가네샤\n부르기",
+  "zh-cn": "叫来\n象头神",
+  "zh-tw": "叫來\n象頭神",
+  "th": "เรียก\nพระพิฆเนศ",
+  "id": "Panggil\nGanesha",
+  "vi": "Gọi\nGanesha"
  },
  {
   "ja": "よぶ",
@@ -2510,24 +2500,24 @@
   "vi": "Kết thúc"
  },
  {
-  "ja": "今、コーチは他の子と練習中！ 少し待ってね",
-  "en": "Coach is practicing with another kid now! Wait a little",
-  "ko": "지금 코치는 다른 친구와 연습 중! 조금 기다려요",
-  "zh-cn": "教练正在和别的小朋友练习！稍等一下哦",
-  "zh-tw": "教練正在和別的小朋友練習！稍等一下喔",
-  "th": "ตอนนี้โค้ชกำลังซ้อมกับคนอื่นอยู่! รอสักครู่นะ",
-  "id": "Pelatih sedang latihan dengan anak lain! Tunggu sebentar ya",
-  "vi": "Thầy đang tập với bạn khác! Đợi một chút nhé"
+  "ja": "今、ガネーシャは他の子と練習中！ 少し待ってね",
+  "en": "Ganesha is practicing with another kid now! Wait a little",
+  "ko": "지금 가네샤는 다른 친구와 연습 중! 조금 기다려요",
+  "zh-cn": "象头神正在和别的小朋友练习！稍等一下哦",
+  "zh-tw": "象頭神正在和別的小朋友練習！稍等一下喔",
+  "th": "ตอนนี้พระพิฆเนศกำลังซ้อมกับคนอื่นอยู่! รอสักครู่นะ",
+  "id": "Ganesha sedang latihan dengan anak lain! Tunggu sebentar ya",
+  "vi": "Ganesha đang tập với bạn khác! Đợi một chút nhé"
  },
  {
-  "ja": "コーチは休けい中。少し待ってね",
-  "en": "Coach is taking a break. Wait a little",
-  "ko": "코치는 쉬는 중. 조금 기다려요",
-  "zh-cn": "教练在休息。稍等一下哦",
-  "zh-tw": "教練在休息。稍等一下喔",
-  "th": "โค้ชกำลังพัก รอสักครู่นะ",
-  "id": "Pelatih sedang istirahat. Tunggu sebentar ya",
-  "vi": "Thầy đang nghỉ. Đợi một chút nhé"
+  "ja": "ガネーシャは休けい中。少し待ってね",
+  "en": "Ganesha is taking a break. Wait a little",
+  "ko": "가네샤는 쉬는 중. 조금 기다려요",
+  "zh-cn": "象头神在休息。稍等一下哦",
+  "zh-tw": "象頭神在休息。稍等一下喔",
+  "th": "พระพิฆเนศกำลังพัก รอสักครู่นะ",
+  "id": "Ganesha sedang istirahat. Tunggu sebentar ya",
+  "vi": "Ganesha đang nghỉ. Đợi một chút nhé"
  },
  {
   "ja": "またね！",
@@ -2540,14 +2530,14 @@
   "vi": "Hẹn gặp lại!"
  },
  {
-  "ja": "コーチは待っているよ",
-  "en": "Coach is waiting",
-  "ko": "코치가 기다리고 있어요",
-  "zh-cn": "教练在等你哦",
-  "zh-tw": "教練在等你喔",
-  "th": "โค้ชรออยู่นะ",
-  "id": "Pelatih sedang menunggu",
-  "vi": "Thầy đang đợi đó"
+  "ja": "ガネーシャは待っているよ",
+  "en": "Ganesha is waiting",
+  "ko": "가네샤가 기다리고 있어요",
+  "zh-cn": "象头神在等你哦",
+  "zh-tw": "象頭神在等你喔",
+  "th": "พระพิฆเนศรออยู่นะ",
+  "id": "Ganesha sedang menunggu",
+  "vi": "Ganesha đang đợi đó"
  },
  {
   "ja": "残り",
@@ -2880,14 +2870,14 @@
   "vi": "Cú đá cao phá thế đỡ!"
  },
  {
-  "ja": "コーチ：今のは%s！ ガードで防げるよ",
-  "en": "Coach: That was a %s! You can block it with Guard",
-  "ko": "코치: 방금 건 %s! 가드로 막을 수 있어",
-  "zh-cn": "教练：刚才是%s！用防守就能挡住",
-  "zh-tw": "教練：剛才是%s！用防守就能擋住",
-  "th": "โค้ช: เมื่อกี้คือ %s! กันได้ด้วยการ์ดนะ",
-  "id": "Pelatih: Tadi itu %s! Bisa ditangkis dengan Guard",
-  "vi": "Thầy: Vừa rồi là %s! Có thể chặn bằng Đỡ"
+  "ja": "ガネーシャ：今のは%s！ ガードで防げるよ",
+  "en": "Ganesha: That was a %s! You can block it with Guard",
+  "ko": "가네샤: 방금 건 %s! 가드로 막을 수 있어",
+  "zh-cn": "象头神：刚才是%s！用防守就能挡住",
+  "zh-tw": "象頭神：剛才是%s！用防守就能擋住",
+  "th": "พระพิฆเนศ: เมื่อกี้คือ %s! กันได้ด้วยการ์ดนะ",
+  "id": "Ganesha: Tadi itu %s! Bisa ditangkis dengan Guard",
+  "vi": "Ganesha: Vừa rồi là %s! Có thể chặn bằng Đỡ"
  },
  {
   "ja": "ファイト！",
@@ -2940,44 +2930,44 @@
   "vi": "Xem đến cuối nhé"
  },
  {
-  "ja": "コーチ：立つ",
-  "en": "Coach: stand",
-  "ko": "코치: 서기",
-  "zh-cn": "教练：站着",
-  "zh-tw": "教練：站著",
-  "th": "โค้ช: ยืน",
-  "id": "Pelatih: berdiri",
-  "vi": "Thầy: đứng"
+  "ja": "ガネーシャ：立つ",
+  "en": "Ganesha: stand",
+  "ko": "가네샤: 서기",
+  "zh-cn": "象头神：站着",
+  "zh-tw": "象頭神：站著",
+  "th": "พระพิฆเนศ: ยืน",
+  "id": "Ganesha: berdiri",
+  "vi": "Ganesha: đứng"
  },
  {
-  "ja": "コーチ：歩く",
-  "en": "Coach: walk",
-  "ko": "코치: 걷기",
-  "zh-cn": "教练：走动",
-  "zh-tw": "教練：走動",
-  "th": "โค้ช: เดิน",
-  "id": "Pelatih: jalan",
-  "vi": "Thầy: đi"
+  "ja": "ガネーシャ：歩く",
+  "en": "Ganesha: walk",
+  "ko": "가네샤: 걷기",
+  "zh-cn": "象头神：走动",
+  "zh-tw": "象頭神：走動",
+  "th": "พระพิฆเนศ: เดิน",
+  "id": "Ganesha: jalan",
+  "vi": "Ganesha: đi"
  },
  {
-  "ja": "コーチ：ジャンプ",
-  "en": "Coach: jump",
-  "ko": "코치: 점프",
-  "zh-cn": "教练：跳跃",
-  "zh-tw": "教練：跳躍",
-  "th": "โค้ช: กระโดด",
-  "id": "Pelatih: lompat",
-  "vi": "Thầy: nhảy"
+  "ja": "ガネーシャ：ジャンプ",
+  "en": "Ganesha: jump",
+  "ko": "가네샤: 점프",
+  "zh-cn": "象头神：跳跃",
+  "zh-tw": "象頭神：跳躍",
+  "th": "พระพิฆเนศ: กระโดด",
+  "id": "Ganesha: lompat",
+  "vi": "Ganesha: nhảy"
  },
  {
-  "ja": "コーチのゲージ：%d%%",
-  "en": "Coach's gauge: %d%%",
-  "ko": "코치 게이지: %d%%",
-  "zh-cn": "教练的槽：%d%%",
-  "zh-tw": "教練的槽：%d%%",
-  "th": "เกจโค้ช: %d%%",
-  "id": "Gauge Pelatih: %d%%",
-  "vi": "Thanh của Thầy: %d%%"
+  "ja": "ガネーシャのゲージ：%d%%",
+  "en": "Ganesha's gauge: %d%%",
+  "ko": "가네샤 게이지: %d%%",
+  "zh-cn": "象头神的槽：%d%%",
+  "zh-tw": "象頭神的槽：%d%%",
+  "th": "เกจพระพิฆเนศ: %d%%",
+  "id": "Gauge Ganesha: %d%%",
+  "vi": "Thanh của Ganesha: %d%%"
  },
  {
   "ja": "とどく円：ON",
@@ -3080,54 +3070,54 @@
   "vi": "Thử thách: tuyệt chiêu"
  },
  {
-  "ja": "チャレンジ：飛ぶコーチ",
-  "en": "Challenge: flying Coach",
-  "ko": "챌린지: 나는 코치",
-  "zh-cn": "挑战：会飞的教练",
-  "zh-tw": "挑戰：會飛的教練",
-  "th": "ชาเลนจ์: โค้ชบินได้",
-  "id": "Tantangan: Pelatih terbang",
-  "vi": "Thử thách: Thầy bay"
+  "ja": "チャレンジ：飛ぶガネーシャ",
+  "en": "Challenge: flying Ganesha",
+  "ko": "챌린지: 나는 가네샤",
+  "zh-cn": "挑战：会飞的象头神",
+  "zh-tw": "挑戰：會飛的象頭神",
+  "th": "ชาเลนจ์: พระพิฆเนศบินได้",
+  "id": "Tantangan: Ganesha terbang",
+  "vi": "Thử thách: Ganesha bay"
  },
  {
-  "ja": "キックだけでコーチをリングアウトさせよう",
-  "en": "Knock Coach out of the ring with kicks only",
-  "ko": "킥만으로 코치를 링 밖으로 날려요",
-  "zh-cn": "只用踢把教练打出擂台吧",
-  "zh-tw": "只用踢把教練打出擂台吧",
-  "th": "ทำให้โค้ชตกเวทีด้วยการเตะเท่านั้น",
-  "id": "Pentalkan Pelatih keluar ring hanya dengan tendangan",
-  "vi": "Chỉ dùng đá để đánh Thầy văng khỏi võ đài"
+  "ja": "キックだけでガネーシャをリングアウトさせよう",
+  "en": "Knock Ganesha out of the ring with kicks only",
+  "ko": "킥만으로 가네샤를 링 밖으로 날려요",
+  "zh-cn": "只用踢把象头神打出擂台吧",
+  "zh-tw": "只用踢把象頭神打出擂台吧",
+  "th": "ทำให้พระพิฆเนศตกเวทีด้วยการเตะเท่านั้น",
+  "id": "Pentalkan Ganesha keluar ring hanya dengan tendangan",
+  "vi": "Chỉ dùng đá để đánh Ganesha văng khỏi võ đài"
  },
  {
-  "ja": "パンチだけでコーチをリングアウトさせよう",
-  "en": "Knock Coach out of the ring with punches only",
-  "ko": "펀치만으로 코치를 링 밖으로 날려요",
-  "zh-cn": "只用拳把教练打出擂台吧",
-  "zh-tw": "只用拳把教練打出擂台吧",
-  "th": "ทำให้โค้ชตกเวทีด้วยหมัดเท่านั้น",
-  "id": "Pentalkan Pelatih keluar ring hanya dengan pukulan",
-  "vi": "Chỉ dùng đấm để đánh Thầy văng khỏi võ đài"
+  "ja": "パンチだけでガネーシャをリングアウトさせよう",
+  "en": "Knock Ganesha out of the ring with punches only",
+  "ko": "펀치만으로 가네샤를 링 밖으로 날려요",
+  "zh-cn": "只用拳把象头神打出擂台吧",
+  "zh-tw": "只用拳把象頭神打出擂台吧",
+  "th": "ทำให้พระพิฆเนศตกเวทีด้วยหมัดเท่านั้น",
+  "id": "Pentalkan Ganesha keluar ring hanya dengan pukulan",
+  "vi": "Chỉ dùng đấm để đánh Ganesha văng khỏi võ đài"
  },
  {
-  "ja": "必殺技でコーチをリングアウトさせよう",
-  "en": "Knock Coach out of the ring with a special move",
-  "ko": "필살기로 코치를 링 밖으로 날려요",
-  "zh-cn": "用必杀技把教练打出擂台吧",
-  "zh-tw": "用必殺技把教練打出擂台吧",
-  "th": "ทำให้โค้ชตกเวทีด้วยท่าไม้ตาย",
-  "id": "Pentalkan Pelatih keluar ring dengan jurus pamungkas",
-  "vi": "Dùng tuyệt chiêu đánh Thầy văng khỏi võ đài"
+  "ja": "必殺技でガネーシャをリングアウトさせよう",
+  "en": "Knock Ganesha out of the ring with a special move",
+  "ko": "필살기로 가네샤를 링 밖으로 날려요",
+  "zh-cn": "用必杀技把象头神打出擂台吧",
+  "zh-tw": "用必殺技把象頭神打出擂台吧",
+  "th": "ทำให้พระพิฆเนศตกเวทีด้วยท่าไม้ตาย",
+  "id": "Pentalkan Ganesha keluar ring dengan jurus pamungkas",
+  "vi": "Dùng tuyệt chiêu đánh Ganesha văng khỏi võ đài"
  },
  {
-  "ja": "ジャンプするコーチをリングアウトさせよう",
-  "en": "Knock the jumping Coach out of the ring",
-  "ko": "점프하는 코치를 링 밖으로 날려요",
-  "zh-cn": "把跳来跳去的教练打出擂台吧",
-  "zh-tw": "把跳來跳去的教練打出擂台吧",
-  "th": "ทำให้โค้ชที่กระโดดอยู่ตกเวที",
-  "id": "Pentalkan Pelatih yang melompat keluar ring",
-  "vi": "Đánh văng Thầy đang nhảy khỏi võ đài"
+  "ja": "ジャンプするガネーシャをリングアウトさせよう",
+  "en": "Knock the jumping Ganesha out of the ring",
+  "ko": "점프하는 가네샤를 링 밖으로 날려요",
+  "zh-cn": "把跳来跳去的象头神打出擂台吧",
+  "zh-tw": "把跳來跳去的象頭神打出擂台吧",
+  "th": "ทำให้พระพิฆเนศที่กระโดดอยู่ตกเวที",
+  "id": "Pentalkan Ganesha yang melompat keluar ring",
+  "vi": "Đánh văng Ganesha đang nhảy khỏi võ đài"
  },
  {
   "ja": "チャレンジクリア！",
@@ -3190,14 +3180,14 @@
   "vi": "Tuyệt chiêu"
  },
  {
-  "ja": "飛ぶコーチ",
-  "en": "Flying Coach",
-  "ko": "나는 코치",
-  "zh-cn": "会飞的教练",
-  "zh-tw": "會飛的教練",
-  "th": "โค้ชบินได้",
-  "id": "Pelatih terbang",
-  "vi": "Thầy bay"
+  "ja": "飛ぶガネーシャ",
+  "en": "Flying Ganesha",
+  "ko": "나는 가네샤",
+  "zh-cn": "会飞的象头神",
+  "zh-tw": "會飛的象頭神",
+  "th": "พระพิฆเนศบินได้",
+  "id": "Ganesha terbang",
+  "vi": "Ganesha bay"
  },
  {
   "ja": "%s！",
@@ -3770,34 +3760,34 @@
   "vi": "Bắt đầu trận! Lên võ đài nào"
  },
  {
-  "ja": "コーチと練習！ リングに上がろう",
-  "en": "Practice with Coach! Get in the ring",
-  "ko": "코치와 연습! 링에 올라가요",
-  "zh-cn": "和教练练习！上擂台吧",
-  "zh-tw": "和教練練習！上擂台吧",
-  "th": "ซ้อมกับโค้ช! ขึ้นเวทีเลย",
-  "id": "Latihan dengan Pelatih! Naik ke ring",
-  "vi": "Tập với Thầy! Lên võ đài nào"
+  "ja": "ガネーシャと練習！ リングに上がろう",
+  "en": "Practice with Ganesha! Get in the ring",
+  "ko": "가네샤와 연습! 링에 올라가요",
+  "zh-cn": "和象头神练习！上擂台吧",
+  "zh-tw": "和象頭神練習！上擂台吧",
+  "th": "ซ้อมกับพระพิฆเนศ! ขึ้นเวทีเลย",
+  "id": "Latihan dengan Ganesha! Naik ke ring",
+  "vi": "Tập với Ganesha! Lên võ đài nào"
  },
  {
-  "ja": "コーチのお題：%s を当ててみよう",
-  "en": "Coach's task: try to land a %s",
-  "ko": "코치의 과제: %s를 맞혀 봐요",
-  "zh-cn": "教练的题目：试着打中%s",
-  "zh-tw": "教練的題目：試著打中%s",
-  "th": "โจทย์จากโค้ช: ลองออก %s ให้โดน",
-  "id": "Tugas dari Pelatih: coba kenakan %s",
-  "vi": "Bài của Thầy: thử đánh trúng %s"
+  "ja": "ガネーシャのお題：%s を当ててみよう",
+  "en": "Ganesha's task: try to land a %s",
+  "ko": "가네샤의 과제: %s를 맞혀 봐요",
+  "zh-cn": "象头神的题目：试着打中%s",
+  "zh-tw": "象頭神的題目：試著打中%s",
+  "th": "โจทย์จากพระพิฆเนศ: ลองออก %s ให้โดน",
+  "id": "Tugas dari Ganesha: coba kenakan %s",
+  "vi": "Bài của Ganesha: thử đánh trúng %s"
  },
  {
-  "ja": "今月の技：%s をコーチに当ててみよう",
-  "en": "Move of the month: try to land a %s on Coach",
-  "ko": "이달의 기술: %s를 코치에게 맞혀 봐요",
-  "zh-cn": "本月招式：试着对教练打中%s",
-  "zh-tw": "本月招式：試著對教練打中%s",
-  "th": "ท่าประจำเดือน: ลองออก %s ใส่โค้ชให้โดน",
-  "id": "Jurus bulan ini: coba kenakan %s ke Pelatih",
-  "vi": "Chiêu của tháng: thử đánh trúng %s vào Thầy"
+  "ja": "今月の技：%s をガネーシャに当ててみよう",
+  "en": "Move of the month: try to land a %s on Ganesha",
+  "ko": "이달의 기술: %s를 가네샤에게 맞혀 봐요",
+  "zh-cn": "本月招式：试着对象头神打中%s",
+  "zh-tw": "本月招式：試著對象頭神打中%s",
+  "th": "ท่าประจำเดือน: ลองออก %s ใส่พระพิฆเนศให้โดน",
+  "id": "Jurus bulan ini: coba kenakan %s ke Ganesha",
+  "vi": "Chiêu của tháng: thử đánh trúng %s vào Ganesha"
  },
  {
   "ja": "お題クリア！ ナイス %s！",
@@ -4060,14 +4050,14 @@
   "vi": "Bây giờ đã đầy. Đợi một chút nhé"
  },
  {
-  "ja": "コーチと練習中は入れないよ",
-  "en": "You can't join while practicing with Coach",
-  "ko": "코치와 연습 중에는 들어갈 수 없어요",
-  "zh-cn": "和教练练习时不能加入",
-  "zh-tw": "和教練練習時不能加入",
-  "th": "ระหว่างซ้อมกับโค้ชเข้าร่วมไม่ได้",
-  "id": "Tidak bisa ikut saat latihan dengan Pelatih",
-  "vi": "Đang tập với Thầy thì không vào được"
+  "ja": "ガネーシャと練習中は入れないよ",
+  "en": "You can't join while practicing with Ganesha",
+  "ko": "가네샤와 연습 중에는 들어갈 수 없어요",
+  "zh-cn": "和象头神练习时不能加入",
+  "zh-tw": "和象頭神練習時不能加入",
+  "th": "ระหว่างซ้อมกับพระพิฆเนศเข้าร่วมไม่ได้",
+  "id": "Tidak bisa ikut saat latihan dengan Ganesha",
+  "vi": "Đang tập với Ganesha thì không vào được"
  },
  {
   "ja": "タオルとどけの間は入れないよ",

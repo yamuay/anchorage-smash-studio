@@ -18,7 +18,7 @@ export type Card = {
 	id: string,
 	name: string,
 	story: string,
-	naruhodo: string,
+	naruhodo: string?,
 	en: string?,
 	en2: string?,
 	kick: string?,
@@ -360,8 +360,14 @@ for _, card in ipairs(LandmarkBook.LIST) do
 	byId[card.id] = card
 end
 
+-- TOWN-LM100: 新しい 74 か所（LandmarkBook100）も同じ形で返す（at・r は無い。名前の札をタップしたときだけ出す）
+local Book100 = require(script.Parent.LandmarkBook100)
+
 function LandmarkBook.get(id: any): Card?
-	return type(id) == "string" and byId[id] or nil
+	if type(id) ~= "string" then
+		return nil
+	end
+	return byId[id] or (Book100.get(id) :: any)
 end
 
 return LandmarkBook

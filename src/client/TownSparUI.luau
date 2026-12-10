@@ -65,7 +65,7 @@ local function refresh()
 		resultLabel.Text = done.text or ""
 		local good = done.goodPoint and GoodPointBook.BY_ID[done.goodPoint] or nil
 		local en = good and Intl.on() and good.en or nil
-		goodLabel.Text = good and ("コーチ：" .. good.text .. (en and ("\n" .. en) or "")) or ""
+		goodLabel.Text = good and ("ガネーシャ：" .. good.text .. (en and ("\n" .. en) or "")) or ""
 	end
 end
 
