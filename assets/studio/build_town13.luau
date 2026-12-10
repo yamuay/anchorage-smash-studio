@@ -226,6 +226,66 @@ local MODULES = {
 	lm_yoshizuka = { model = 118821550485420, set = "hakata", mesh = "lm_yoshizuka", min = Vector3.new(-3.297, -6.291, 0), max = Vector3.new(3.297, 6.044, 2.308) },
 	lm_zoo = { model = 121096164642272, set = "hakata", mesh = "lm_zoo", min = Vector3.new(-13.06, -11.2, 0), max = Vector3.new(13.06, 9.8, 4.4) },
 	lm_zoo_g = { model = 119465510412609, set = "station", mesh = "lm_zoo_g", min = Vector3.new(-14.351, -12, 0), max = Vector3.new(14.5, 11.962, 4.245) },
+	-- TOWN-LM100 段階 1b: 名所 58 部品（east 組 24・west 組 34・2026-12-10 アップロード・審査 Approved）。外わくは east/lm100_east_kit.json と lm100_west_kit.json。
+	-- west 組の海べ（島・浜・港・桟橋）は高さ 0 = 海の面。color = 画像なしの色（west の plain の 4 部品・季節の花と葉）
+	lm_marineworld_a = { model = 93857895485152, set = "station", mesh = "lm_marineworld_a", min = Vector3.new(-20.6, -11.2, 0), max = Vector3.new(16.25, 9.6, 6.6) },
+	lm_marineworld_b = { model = 131310319621654, set = "hakata", mesh = "lm_marineworld_b", min = Vector3.new(-27, -18, -0.1), max = Vector3.new(27, 18, 3.55) },
+	lm_marineworld_c = { model = 73046506014281, set = "dazaifu", mesh = "lm_marineworld_c", min = Vector3.new(-25.762, -17.923, -0.05), max = Vector3.new(25.766, 16.741, 4.543) },
+	lm_uminakapark_a = { model = 70762628364647, set = "dazaifu", mesh = "lm_uminakapark_a", min = Vector3.new(-32, -26, -0.3), max = Vector3.new(32, 26.37, 4.51) },
+	lm_uminakapark_b = { model = 121872764725899, set = "hakata", mesh = "lm_uminakapark_b", min = Vector3.new(7.8, -17.2, -0.1), max = Vector3.new(24.79, 14.2, 16.616) },
+	lm_kinin = { model = 84436025378023, set = "dazaifu", mesh = "lm_kinin", min = Vector3.new(-12, -10, -0.1), max = Vector3.new(12, 9.421, 6.4) },
+	lm_shikaumi = { model = 106499929195891, set = "dazaifu", mesh = "lm_shikaumi", min = Vector3.new(-17, -21, -0.1), max = Vector3.new(17, 20, 10.6) },
+	lm_shiomi = { model = 109706363613460, set = "dazaifu", mesh = "lm_shiomi", min = Vector3.new(-19.16, -18.979, -0.3), max = Vector3.new(19.845, 18.877, 18.3) },
+	lm_ganosu_a = { model = 122541312474915, set = "dazaifu", mesh = "lm_ganosu_a", min = Vector3.new(-32, -24, -0.1), max = Vector3.new(32, 24.408, 4.796) },
+	lm_ganosu_b = { model = 119514381907979, set = "hakata", mesh = "lm_ganosu_b", min = Vector3.new(-30.5, -25.5, 0), max = Vector3.new(28.525, 22, 10.2) },
+	lm_wajiro_a = { model = 121916791513935, set = "dazaifu", mesh = "lm_wajiro_a", min = Vector3.new(-28, -22, -0.2), max = Vector3.new(28, 22, 3.9) },
+	lm_wajiro_b = { model = 102411145437978, set = "hakata", mesh = "lm_wajiro_b", min = Vector3.new(-12.986, -22, 0.02), max = Vector3.new(18.508, 12, 0.18) },
+	lm_islandpark_a = { model = 75025617125032, set = "dazaifu", mesh = "lm_islandpark_a", min = Vector3.new(-30, -25, -0.14), max = Vector3.new(30, 25, 9.3) },
+	lm_islandpark_b = { model = 126865324208565, set = "hakata", mesh = "lm_islandpark_b", min = Vector3.new(-17.622, -19.911, -0.05), max = Vector3.new(27.591, 20.604, 5.118) },
+	lm_islandpark_c = { model = 120779706083638, set = "station", mesh = "lm_islandpark_c", min = Vector3.new(-24, 6, 0), max = Vector3.new(-6, 16, 4.74) },
+	lm_minato100_a = { model = 130331588896177, set = "dazaifu", mesh = "lm_minato100_a", min = Vector3.new(-32, -20, -0.3), max = Vector3.new(6, 18, 6.9) },
+	lm_minato100_b = { model = 96441595763831, set = "hakata", mesh = "lm_minato100_b", min = Vector3.new(-32.03, -20, -0.1), max = Vector3.new(32.03, 30, 19.049) },
+	lm_kashiigu = { model = 83236399734984, set = "dazaifu", mesh = "lm_kashiigu", min = Vector3.new(-20, -25, -0.1), max = Vector3.new(20, 25, 11) },
+	lm_najima = { model = 83676826123170, set = "dazaifu", mesh = "lm_najima", min = Vector3.new(-15.5, -15.5, -0.3), max = Vector3.new(13.464, 16.53, 8.238) },
+	lm_najimabashi_a = { model = 122037989012524, set = "dazaifu", mesh = "lm_najimabashi_a", min = Vector3.new(-31, -8, 0), max = Vector3.new(31, 8, 3.7) },
+	lm_najimabashi_b = { model = 82042215195519, set = "hakata", mesh = "lm_najimabashi_b", min = Vector3.new(-28.5, -8, -0.2), max = Vector3.new(28.5, 8, 6.11) },
+	lm_kaizuka_a = { model = 114486153890387, set = "dazaifu", mesh = "lm_kaizuka_a", min = Vector3.new(-20.417, -9, -0.1), max = Vector3.new(20.476, 9, 3.86) },
+	lm_kaizuka_b = { model = 92784419002847, set = "hakata", mesh = "lm_kaizuka_b", min = Vector3.new(-18, -3, 0), max = Vector3.new(19, 3, 4.45) },
+	lm_tachibana = { model = 140682993269507, set = "dazaifu", mesh = "lm_tachibana", min = Vector3.new(-30.248, -30.48, -0.4), max = Vector3.new(32.256, 29.972, 19.687) },
+	lm_aburayama = { model = 110197153489666, set = "dazaifu", mesh = "lm_aburayama", min = Vector3.new(-44, -42, -0.5), max = Vector3.new(44, 42, 28.837) },
+	lm_atago = { model = 78859774391203, set = "dazaifu", mesh = "lm_atago", min = Vector3.new(-21, -20, -0.5), max = Vector3.new(21, 20, 12.5) },
+	lm_bokujo = { model = 84492975575591, set = "dazaifu", mesh = "lm_bokujo", min = Vector3.new(-23, -18, -0.5), max = Vector3.new(23, 18, 8.55) },
+	lm_genkaijima = { model = 117544057268222, set = "dazaifu", mesh = "lm_genkaijima", min = Vector3.new(-26.4, -24.885, -2.5), max = Vector3.new(26.4, 24.885, 16.184) },
+	lm_genko = { model = 84229621134167, set = "dazaifu", mesh = "lm_genko", min = Vector3.new(-14, -7, -0.4), max = Vector3.new(14, 7, 3.225) },
+	lm_hanahata_a = { model = 81535535195054, set = "dazaifu", mesh = "lm_hanahata_a", min = Vector3.new(-20, -16, -0.5), max = Vector3.new(20, 16, 4.726) },
+	lm_hanahata_b = { model = 112857916942658, color = Color3.fromRGB(236, 120, 170), mesh = "lm_hanahata_b", min = Vector3.new(-16.9, 3.2, 1.064), max = Vector3.new(7.9, 12.7, 2.641) },
+	lm_hibaru_a = { model = 96201113815202, set = "dazaifu", mesh = "lm_hibaru_a", min = Vector3.new(-20, -14, -1), max = Vector3.new(20, 14, 3.096) },
+	lm_hibaru_b = { model = 138653001785630, set = "hakata", mesh = "lm_hibaru_b", min = Vector3.new(-11.703, -5.462, -0.9), max = Vector3.new(16.297, 11.077, -0.25) },
+	lm_hibaru_c = { model = 84208947417242, color = Color3.fromRGB(250, 190, 205), mesh = "lm_hibaru_c", min = Vector3.new(-17.298, -14.558, 0.935), max = Vector3.new(17.016, 13.419, 3.125) },
+	lm_ikinomatsubara = { model = 71235373942758, set = "dazaifu", mesh = "lm_ikinomatsubara", min = Vector3.new(-31, -10, -2), max = Vector3.new(31, 10, 5.009) },
+	lm_imazu_a = { model = 132074532074243, set = "dazaifu", mesh = "lm_imazu_a", min = Vector3.new(-24, -18, -1.6), max = Vector3.new(24, 18, 2.7) },
+	lm_imazu_b = { model = 105009217458736, set = "hakata", mesh = "lm_imazu_b", min = Vector3.new(-24, -18, -1.3), max = Vector3.new(24, 2.936, 0.12) },
+	lm_kyudai = { model = 95043954904409, set = "station", mesh = "lm_kyudai", min = Vector3.new(-31, -26, -0.3), max = Vector3.new(31, 26, 7.593) },
+	lm_magaribuchi_a = { model = 113434609516776, set = "dazaifu", mesh = "lm_magaribuchi_a", min = Vector3.new(-32, -28, -1.5), max = Vector3.new(32, 28, 17.867) },
+	lm_magaribuchi_b = { model = 137377231432281, set = "hakata", mesh = "lm_magaribuchi_b", min = Vector3.new(-20.978, -27, -1), max = Vector3.new(20.978, 21.5, 11.463) },
+	lm_marizon = { model = 124710448763178, set = "hakata", mesh = "lm_marizon", min = Vector3.new(-10.6, -21, -2), max = Vector3.new(10.6, 20.5, 9) },
+	lm_meinohama = { model = 125853069753046, set = "station", mesh = "lm_meinohama", min = Vector3.new(-17, -16, -2), max = Vector3.new(17, 11.1, 6.2) },
+	lm_momiji_a = { model = 74127308270177, set = "dazaifu", mesh = "lm_momiji_a", min = Vector3.new(-17, -16, -0.5), max = Vector3.new(17, 16, 7.8) },
+	lm_momiji_b = { model = 80445509993921, color = Color3.fromRGB(214, 72, 40), mesh = "lm_momiji_b", min = Vector3.new(-10.036, -11.565, 0.978), max = Vector3.new(10.15, 11.065, 5.475) },
+	lm_muromi_a = { model = 76813799920090, set = "dazaifu", mesh = "lm_muromi_a", min = Vector3.new(-16, -13, -1.2), max = Vector3.new(16, 13, 4.26) },
+	lm_muromi_b = { model = 106737082286816, set = "hakata", mesh = "lm_muromi_b", min = Vector3.new(-16, -6.6, -1.1), max = Vector3.new(16, 6.6, -0.45) },
+	lm_nagatare = { model = 96140441350063, set = "dazaifu", mesh = "lm_nagatare", min = Vector3.new(-23.18, -15, -2.2), max = Vector3.new(23, 15, 8.878) },
+	lm_nishijin = { model = 110313505595369, set = "station", mesh = "lm_nishijin", min = Vector3.new(-23, -9, -0.3), max = Vector3.new(23, 9, 3.7) },
+	lm_nokonoshima_a = { model = 134284959323722, set = "dazaifu", mesh = "lm_nokonoshima_a", min = Vector3.new(-35.684, -54.736, -2.5), max = Vector3.new(35.684, 54.736, 12.496) },
+	lm_nokonoshima_b = { model = 101764641829721, color = Color3.fromRGB(240, 150, 190), mesh = "lm_nokonoshima_b", min = Vector3.new(-5.099, 13.686, 6.822), max = Vector3.new(5.667, 22.886, 7.272) },
+	lm_odo = { model = 118122561599366, set = "dazaifu", mesh = "lm_odo", min = Vector3.new(-23, -19, -2.5), max = Vector3.new(23, 19, 9.148) },
+	lm_outlet = { model = 75637782545000, set = "station", mesh = "lm_outlet", min = Vector3.new(-29, -23, -2), max = Vector3.new(29, 23, 4.5) },
+	lm_sawaralib = { model = 117734844155908, set = "station", mesh = "lm_sawaralib", min = Vector3.new(-20, -15, -0.3), max = Vector3.new(20, 15, 6.344) },
+	lm_sefuri = { model = 90572818026866, set = "dazaifu", mesh = "lm_sefuri", min = Vector3.new(-48, -40, -0.5), max = Vector3.new(48, 40, 52.926) },
+	lm_seinanmori_a = { model = 70556946524914, set = "dazaifu", mesh = "lm_seinanmori_a", min = Vector3.new(-23, -19, -1.2), max = Vector3.new(23, 19, 7.6) },
+	lm_seinanmori_b = { model = 122742050694697, set = "hakata", mesh = "lm_seinanmori_b", min = Vector3.new(-19.449, -3.671, -1), max = Vector3.new(4.738, 14.261, -0.3) },
+	lm_umizuri = { model = 106908034282299, set = "station", mesh = "lm_umizuri", min = Vector3.new(-16, -29, -2), max = Vector3.new(16, 26.6, 4.3) },
+	lm_yoshitake = { model = 118867395735296, set = "dazaifu", mesh = "lm_yoshitake", min = Vector3.new(-20, -15, -0.5), max = Vector3.new(20, 15, 4) },
 }
 
 -- エリアの見た目（1 つの FBX = 1 つの Model）。基準点 = 街の基準点（目印 Origin_Marker_*）。look = 上の SETS の名前（画像の組）か、
@@ -279,7 +339,7 @@ for name, info in MODULES do
 	end
 	part.Name = name
 	part.TextureID = ""
-	part.Color = Color3.new(1, 1, 1)
+	part.Color = info.color or Color3.new(1, 1, 1) -- color = 画像を付けない色の部品（TOWN-LM100 west の花と葉）
 	part.Material = Enum.Material.SmoothPlastic
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false -- 見た目だけ（当たりは Town13.luau が作る）
@@ -287,7 +347,7 @@ for name, info in MODULES do
 	part.Transparency = if info.plain then 1 else 0 -- 夜の窓は、夕方と夜だけ WorldClockService が見せる
 	part.RenderFidelity = Enum.RenderFidelity.Automatic
 	part.CollisionFidelity = Enum.CollisionFidelity.Box
-	if not (info.plain or info.bare) then
+	if not (info.plain or info.bare or info.color) then
 		local appearance = Instance.new("SurfaceAppearance")
 		local maps = SETS[info.set]
 		appearance.ColorMap, appearance.NormalMap, appearance.RoughnessMap, appearance.MetalnessMap = maps.color, maps.normal, maps.roughness, maps.metalness

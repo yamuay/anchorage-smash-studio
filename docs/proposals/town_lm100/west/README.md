@@ -21,6 +21,8 @@
   - `hakata`（hakata の 4 枚・上げ済み）: 海の上の白い館・池や川や湖の水（`_b`）
   - `plain`（画像なし・MeshPart.Color）: lm_hanahata_b (236,120,170)・lm_hibaru_c (250,190,205)・lm_momiji_b (214,72,40)・lm_nokonoshima_b (240,150,190)。
     さくら・もみじは、今の `Season_Sakura_*`・`Season_Maple_*` と同じしくみで季節の色にしてもよい。
+- 置き場所（`scripts/gen-town13-lm100.py` の `SEA_SPLIT`）: 海づり公園・海の上の白い館は、岸（−Y のはし）だけ陸に置き、橋から先は海の上。
+  わたし場は待合所と広場が陸、桟橋と船が海の上（Blender の y がしきいの値より +Y を海の上としてさがす。2026-12-10 決定）。
 - 新しい画像はない。FBX に画像の場所・PC の場所は入っていない。
 - `assets/manifest.json` には、アップロードしたときに入れる（ほかの組の PR とぶつからないよう、この PR では足していない）。
 
