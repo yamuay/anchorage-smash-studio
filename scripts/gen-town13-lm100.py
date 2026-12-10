@@ -171,6 +171,7 @@ def districts():
 
 
 DIST, KEEP = districts()
+NO_PATH = {(-111.0, -74.0, 180.0, 242.0)}  # 動かさない陸のうち、つなぐ道の口にしない四角（Town13Mall の区画）
 
 
 def offset(x, z):
@@ -530,6 +531,8 @@ def main():
     # 点（node）= 今の陸のかたまり（動かさない陸・地区ごと）と名所の台。かたまりは四角の一覧
     groups = {}
     for g, r in BASE:
+        if tuple(r) in NO_PATH:
+            continue  # 道の口にしない陸（ショッピングモールのまわりは駐車場などの当たりで、道の口がふさがる・PC 確認 2026-12-10）
         groups.setdefault(g, []).append(r)
     nodes = [(g, groups[g]) for g in ["town"] + [d[0] for d in DIST]] + [(k, [v]) for k, v in sorted(pads.items())]
     def rect_gap1(p, q):
