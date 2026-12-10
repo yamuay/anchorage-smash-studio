@@ -569,6 +569,13 @@ def main():
     if check:
         ok = os.path.exists(OUT) and read(OUT) == text and os.path.exists(OUT_LAND) and read(OUT_LAND) == text_land
         print("同じ" if ok else "ちがう（python scripts/gen-town13-lm100.py で書き直す）")
+        if not ok:  # どこがちがうかを少しだけ出す（OS ごとの小数のずれをさがすため）
+            import difflib
+            for path, want in ((OUT, text), (OUT_LAND, text_land)):
+                have = read(path) if os.path.exists(path) else ""
+                if have != want:
+                    d = list(difflib.unified_diff(have.splitlines(), want.splitlines(), path, "generated", n=1, lineterm=""))
+                    print("\n".join(d[:40]))
         sys.exit(0 if ok else 1)
     open(OUT, "w", encoding="utf-8").write(text)
     open(OUT_LAND, "w", encoding="utf-8").write(text_land)
