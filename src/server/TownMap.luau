@@ -68,7 +68,7 @@ local function buildRelayout(K, parent): Folder
 	end
 	local Land = if Town13Geo.ENABLED == true then require(Shared.Town13Land) :: any else nil
 	local B = if Land then Land.bounds else { -420, 420, -380, 410 }
-	local m = 16 -- 海のふち
+	local m = 24 -- 海のふち（名所の台が地図の海の板からはみ出さないように）
 	-- 海（地図ぜんぶ）
 	plate("Map_Sea", { B[1] - m, B[2] + m, B[3] - m, B[4] + m }, 0, rgb(M.SEA))
 	-- 陸（動かさない街 + 地区ごとの陸を動かした所）。地区の四角はあとで同じ陸の中だけに切る
