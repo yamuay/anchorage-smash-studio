@@ -110,18 +110,22 @@ local MAX_SCALE = 2.2
 local TEXT_SCALE = (G and G.TEXT_SCALE) or 1
 local MAX_WIDTH_FRACTION = 0.3
 local EN_H = 36 -- 英語の行（3 行まで）の高さ
+-- 街のモンコン中は、左上（x 10・y 64・92 × 36）に SmashHud の「やめる」が出るので、その下（y 64 + 36 + 8）から出す
+-- （モンコン中に札をタップしたとき、板が「やめる」にかぶって押せなかった。PC の Studio 確認 2026-12-10）
+local READY_TOP_Y = 108
 local talkScale
 local function place()
 	local camera = workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
 	local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
-	k = math.min(k, (view.Y - TOP_Y - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
+	k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
 	k = math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
 	if talkScale then
 		talkScale.Scale = k
 		UI.scaleText(frame, k) -- 文字も同じ割合で大きくする（しないと板だけ大きくなる。Studio の確認で分かった）
 	end
-	frame.Position = UDim2.new(0, math.floor(10 * k), 0, TOP_Y)
+	frame.Position = UDim2.new(0, math.floor(10 * k), 0, top)
 	frame.Size = UDim2.new(0, BASE_W, 0, BASE_H)
 end
 
@@ -240,6 +244,7 @@ function LandmarkTalk.show(id, tapped: boolean?)
 	current = card
 	page = 1
 	ClientState.landmarkOpen = true
+	place() -- モンコン中は「やめる」の下へ
 	showPage()
 end
 
@@ -259,6 +264,9 @@ function LandmarkTalk.init()
 	player:GetAttributeChangedSignal("StreetReady"):Connect(function()
 		if player:GetAttribute("StreetReady") == true then
 			hide()
+		end
+		if frame then
+			place() -- 「やめる」の出る・消えるに合わせて、板の上のはしを動かす
 		end
 	end)
 	ClientState.ModeChanged:Connect(function(mode)
