@@ -127,6 +127,8 @@ local function marker(K, r: any, parent: Instance)
 	K.box(parent, "LM100Mark_" .. r.id, r.x - w / 2, r.x + w / 2, 0, math.min(r.top or 6, 6), r.z - d / 2, r.z + d / 2, c, { keep = true, trans = 0.2 })
 end
 
+local usedLabels: { Vector3 } = {} -- 出した札の位置（ずかんの札が重ならないように）
+
 -- 名前の小さい板（BillboardGui）。見えない小さな部品に付ける
 local function label(K, parent: Instance, id: string, text: string, x: number, y: number, z: number)
 	local anchor = Instance.new("Part")
@@ -137,6 +139,7 @@ local function label(K, parent: Instance, id: string, text: string, x: number, y
 	anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = false, false, false
 	anchor.CastShadow = false
 	anchor.Position = K.w(x, y, z)
+	table.insert(usedLabels, anchor.Position)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
 	gui.Size = UDim2.fromOffset(240, 24)
@@ -168,6 +171,7 @@ function Town13LM100.build(K: any, parent: Folder): number
 	if Geo.ENABLED ~= true then
 		return 0
 	end
+	table.clear(usedLabels)
 	local library = lib()
 	local visual = K.folder(parent, "Visual")
 	local hits = K.folder(parent, "Colliders")
@@ -219,9 +223,10 @@ function Town13LM100.build(K: any, parent: Folder): number
 end
 
 -- 前からある街の名所（LandmarkBook）にも同じ名前の板を付ける。街をぜんぶ作ったあと Town13.build がよぶ。
--- 高さは、その場所の近く（半径 rad）の部品のてっぺん（大きな地面・水・壁はのぞく）。近くに無ければ、少し広く（r + 20）さがして
--- いちばん高い部品の上に出す（ずかんの場所が建物のまん中からずれている所: 天満宮・宗像大社など）。どちらにも無い所は出さない。
--- 同じ場所の札（宝満山と竈門神社の上宮）は、上へずらして重ねない。
+-- 札はいつもずかんの場所（at）の真上。高さは近く（半径 rad）の部品のてっぺん（大きな地面・水・壁はのぞく）。
+-- 近くに無ければ、少し広く（r + 20）さがした部品のてっぺん（6〜30 におさめる）。どちらにも無い所（今の街に無い地区）は出さない。
+-- 高さをさがすとき、ほかの名所（Town13LM100）・都市高速・モール・札そのものの部品は見ない（となりの建物の上に出ないように）。
+-- 近くにほかの札があるとき（宝満山と竈門神社の上宮・名所 100 の札）は、上へずらして重ねない。
 function Town13LM100.bookLabels(K, model: Instance): number
 	if Geo.ENABLED ~= true then
 		return 0
@@ -237,12 +242,28 @@ function Town13LM100.bookLabels(K, model: Instance): number
 				rad2 = card.r + 20,
 				top = nil :: number?,
 				top2 = nil :: number?,
-				at2 = nil :: Vector3?,
 			})
 		end
 	end
+	local skip = {}
+	for _, name in ipairs({ "Town13LM100", "Town13Highway", "Town13Mall", "LandmarkNames" }) do
+		local f = model:FindFirstChild(name)
+		if f then
+			skip[f] = true
+		end
+	end
+	local function skipped(d: Instance): boolean
+		local a = d.Parent
+		while a and a ~= model do
+			if skip[a] then
+				return true
+			end
+			a = a.Parent
+		end
+		return false
+	end
 	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") and d.Transparency < 1 then
+		if d:IsA("BasePart") and d.Transparency < 1 and not skipped(d) then
 			local size = d.Size
 			if math.max(size.X, size.Z) < 120 then
 				local pos = d.Position
@@ -254,7 +275,6 @@ function Town13LM100.bookLabels(K, model: Instance): number
 					end
 					if dx <= s.rad2 and dz <= s.rad2 and (s.top2 == nil or top > s.top2) then
 						s.top2 = top
-						s.at2 = pos
 					end
 				end
 			end
@@ -262,25 +282,23 @@ function Town13LM100.bookLabels(K, model: Instance): number
 	end
 	local folder = K.folder(model, "LandmarkNames")
 	local n = 0
-	local used = {} -- 出した札の位置（重なりをさけるため）
 	for _, s in ipairs(spots) do
-		local y: number?, pos: Vector3? = nil, nil
-		if s.top then
-			y, pos = s.top, s.c
-		elseif s.top2 and s.at2 then
-			y, pos = s.top2, s.at2
-		end
-		if y and pos then
+		local y: number? = s.top or (if s.top2 then math.clamp(s.top2, 6, 30) else nil)
+		if y then
+			local pos = s.c
 			local yy = y + LABEL_UP
-			for _, u in ipairs(used) do
-				if math.abs(u.X - pos.X) < 12 and math.abs(u.Z - pos.Z) < 12 and math.abs(u.Y - yy) < 4 then
-					yy = u.Y + 4 -- 近くの札の上に出す
+			local moved = true
+			while moved do -- 近くの札（12 studs 以内・高さの差 4 未満）があれば、その 4 上へ
+				moved = false
+				for _, u in ipairs(usedLabels) do
+					if math.abs(u.X - pos.X) < 12 and math.abs(u.Z - pos.Z) < 12 and math.abs(u.Y - yy) < 4 then
+						yy = u.Y + 4
+						moved = true
+					end
 				end
 			end
-			table.insert(used, Vector3.new(pos.X, yy, pos.Z))
-			-- K.w の逆: 街の座標 x = pos.X − ox、z = oz − pos.Z
-			local o = K.w(0, 0, 0)
-			label(K, folder, s.card.id, s.card.name, pos.X - o.X, yy, o.Z - pos.Z)
+			local p = s.card.at[1]
+			label(K, folder, s.card.id, s.card.name, p[1], yy, p[2])
 			n += 1
 		end
 	end
