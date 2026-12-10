@@ -30,6 +30,7 @@ local LandmarkTalk = {}
 local frame, title, body, en, nextBtn, closeBtn, pageLabel, pashaBtn
 local current = nil -- いま出しているカード
 local waiting = nil -- ロッカーの画面のあいだに届いた id（サーバーはもう「話した」にしているので、閉じたら出す。Codex PR #221 P2）
+local waitingTap = false -- waiting が札のタップから来たか
 local page = 1
 local token = 0
 
@@ -219,16 +220,18 @@ local function build()
 	place() -- 文字の部品がそろってから、もう一度大きさを決める（文字の上限も倍率に合わせる）
 end
 
-function LandmarkTalk.show(id)
+-- tapped = true: 名前の札を本人がタップした（街のモンコン中でも出す。オーナー 2026-12-10「テキストをタップしてもガネーシャの一言がでない」）
+function LandmarkTalk.show(id, tapped: boolean?)
 	local card = LandmarkBook.get(id)
 	if not card or not frame then
 		return
 	end
 	if ClientState.mode ~= "lobby" then -- ロッカーの画面のときは出さず、閉じたときに出す（最後に届いた 1 つだけ）
 		waiting = id
+		waitingTap = tapped == true
 		return
 	end
-	if Players.LocalPlayer:GetAttribute("StreetReady") == true then -- 街のモンコン中は出さない
+	if not tapped and Players.LocalPlayer:GetAttribute("StreetReady") == true then -- 自動で出す話は、街のモンコン中は出さない（タップは出す）
 		return
 	end
 	LoreLine.hide() -- 出ているコーチのひとことは閉じる（同じ所に重ならないように）
@@ -264,7 +267,7 @@ function LandmarkTalk.init()
 		elseif waiting then
 			local id = waiting
 			waiting = nil
-			LandmarkTalk.show(id)
+			LandmarkTalk.show(id, waitingTap)
 		end
 	end)
 end
