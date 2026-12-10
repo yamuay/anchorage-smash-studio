@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Town13Layout = require(Shared:WaitForChild("Town13Layout"))
+local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 local Homan13 = require(Shared:WaitForChild("HomanShape13")) :: any -- 読むだけ（TOWN-030 宝満山の山はだの表・標高タイルから dem_homan13.py が作った）
 local PropsLayout = require(Shared:WaitForChild("TownPropsLayout")) :: any -- 読むだけ（参道の店・うめ・山のやぶの場所）
 local TownKit = require(script.Parent.TownKit)
@@ -96,7 +97,9 @@ local function placeVisual(K, parent: Instance, templates)
 	-- TownSmashService（Visual.Breakables の Brk_*）は、そこだけを探す（Codex PR #176 P2）。区画のフォルダの中には置かない
 	local town = parent.Parent or parent
 	local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
-	local origin = CFrame.new(K.w(0, 0, 0))
+	-- TOWN-RELAYOUT: メッシュは街の基準点に作ってあるので、太宰府の地区のずれをまるごと足す（当たりは K.w がずらす・Codex PR #322 P1）
+	local dx, dz = Town13Map.offsetOf("dazaifu")
+	local origin = CFrame.new(K.wr(dx, 0, dz))
 	for _, t in ipairs(templates) do
 		local dest = visual
 		if string.find(t.Name, "Breakables$") then

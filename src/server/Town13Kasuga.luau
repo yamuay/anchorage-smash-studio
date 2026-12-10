@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Town13Layout = require(Shared:WaitForChild("Town13Layout"))
+local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 local TownKit = require(script.Parent.TownKit)
 
 local rgb = TownKit.rgb
@@ -123,7 +124,9 @@ function Town13Kasuga.build(K: any, parent: Folder): number
 		local town = parent.Parent or parent
 		local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
 		local m = mesh:Clone()
-		m:PivotTo(CFrame.new(K.w(0, 0, 0)))
+		-- TOWN-RELAYOUT: 街の基準点に作ってあるメッシュに、春日の地区のずれをまるごと足す（Codex PR #322 P1）
+		local dx, dz = Town13Map.offsetOf("kasuga")
+		m:PivotTo(CFrame.new(K.wr(dx, 0, dz)))
 		m.Parent = visual
 	end
 	local n = 0

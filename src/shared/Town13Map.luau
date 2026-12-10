@@ -50,6 +50,19 @@ function Town13Map.offset(x: number, z: number): (number, number)
 	return 0, 0
 end
 
+-- 地区の key（"dazaifu" など）のずれ。街の基準点に作ってある地区まるごとのメッシュ（太宰府・春日）を置くときに使う
+function Town13Map.offsetOf(key: string): (number, number)
+	if not Town13Map.ENABLED then
+		return 0, 0
+	end
+	for _, d in ipairs(DISTRICTS) do
+		if d.key == key then
+			return d.dx, d.dz
+		end
+	end
+	return 0, 0
+end
+
 function Town13Map.shift(x: number, z: number): (number, number)
 	local dx, dz = Town13Map.offset(x, z)
 	return x + dx, z + dz
