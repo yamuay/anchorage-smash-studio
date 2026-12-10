@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Town13Layout"))
+local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 
 local Town13Coast = {}
 
@@ -161,8 +162,10 @@ local function ground(K: any, parent: Instance)
 	K.box(parent, "Coast_GrassWestShore", 285, 287, 0, 0.04, 0, 12, GRASS, { collide = false, keep = true, mat = Enum.Material.Grass })
 	K.box(parent, "Coast_Pool", 315, 324, 0.04, 0.09, 184, 196, POND, flat)
 	-- 宗像・福津: 宮地嶽の浜・草（JR ふうの高架の柱をよけて x −197 まで）・心字池
-	K.box(parent, "Coast_SandMiyajidake", -285, -237, 0, 0.07, 0, 6, SAND, flat)
-	K.box(parent, "Coast_GrassEast", -285, -237, 0, 0.04, 6, 292, GRASS, { collide = false, keep = true, mat = Enum.Material.Grass })
+	-- TOWN-RELAYOUT: 宗像・福津の地区（x −239 まで）を動かしたときは、さかいの外の 2 studs が海の上に細く残らないように x −239 まで
+	local eastX = if Town13Map.ENABLED then -239 else -237
+	K.box(parent, "Coast_SandMiyajidake", -285, eastX, 0, 0.07, 0, 6, SAND, flat)
+	K.box(parent, "Coast_GrassEast", -285, eastX, 0, 0.04, 6, 292, GRASS, { collide = false, keep = true, mat = Enum.Material.Grass })
 	K.box(parent, "Coast_Pond", -272, -252, 0.04, 0.09, 187, 193, POND, flat)
 end
 

@@ -66,7 +66,7 @@ Town13Layout.WATER = {
 -- 道の面（見た目だけの薄い板。TOWN-019 が作る）。車の道すじ（TOWN-022）は、この上か、Town13Town.json の streets の上を通る
 Town13Layout.ROADS = {
 	avenue = { x0 = -225, x1 = 95, z0 = 109, z1 = 121 }, -- 大通り（TOWN-039: 大濠の池〔区画 x 95〜〕の手前で終わる。前は x 190 まで）
-	bay = { x0 = -70, x1 = 190, z0 = 30.2, z1 = 34.2 }, -- 広場の前の道（海の側）
+	bay = { x0 = -70, x1 = 182, z0 = 30.2, z1 = 34.2 }, -- 広場の前の道（海の側）。TOWN-RELAYOUT: 百道（x 184〜）を地区ごと動かしたので、都市高速の西の辺の下〔x 182〕まで。百道の地区は x 182.5〜（前は x 190）
 	south = { x0 = -110, x1 = 190, z0 = 156, z1 = 163 }, -- 太宰府・宝満山・大濠へ行く道（TOWN-038: 那珂川の南のはしの東まで、x -72 → -110 にのばした）
 } :: { [string]: Rect }
 
@@ -96,5 +96,9 @@ Town13Layout.REALMAP = {
 
 -- 新しい街で遊ぶか。作っているあいだは false（今の街のまま）。全部の再現と確認が終わったら true にして、最後に古い街を消す
 Town13Layout.ENABLED = true
+
+-- TOWN-RELAYOUT（オーナー 2026-12-10「都市高速や既存の街並みの配置も見直してすべてのランドマークを再配置してください」）:
+-- 前からある地区を地図どおりの場所へ地区ごと動かす（Shared/Town13Map・Town13Districts.json）。false で前の並び
+Town13Layout.RELAYOUT = true
 
 return Town13Layout

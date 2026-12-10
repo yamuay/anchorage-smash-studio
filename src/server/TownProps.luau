@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 local Config = require(Shared.Config)
 local Layout = require(Shared:WaitForChild("TownPropsLayout")) :: any
 local Town13Layout = require(Shared:WaitForChild("Town13Layout")) -- TOWN-019: 1/13 の街（ENABLED = true のときだけ）
@@ -90,7 +91,8 @@ function TownProps.build(visual: Instance, ox: number, oz: number): number
 						clone:ScaleTo(s)
 					end
 					-- 街の座標 (x, z) → Roblox (ox + x, y, oz - z)。向きは gen_props.py の yaw_facing（Roblox の Angles(0, yaw, 0) と同じ向き）
-					clone:PivotTo(CFrame.new(ox + x, y, oz - z) * CFrame.Angles(0, math.rad(yaw), 0))
+					local sx, sz = Town13Map.shift(x, z) -- TOWN-RELAYOUT: 地区ごとに動かした場所
+					clone:PivotTo(CFrame.new(ox + sx, y, oz - sz) * CFrame.Angles(0, math.rad(yaw), 0))
 					for _, d in ipairs(clone:GetDescendants()) do
 						if d:IsA("BasePart") then
 							local solid = false

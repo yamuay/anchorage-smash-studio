@@ -14,6 +14,7 @@ local TownKit = require(script.Parent.TownKit)
 
 local rgb = TownKit.rgb
 local SC = Config.FUKUOKA_TOWN.SCENERY
+local Town13Map = require(Shared.Town13Map) -- TOWN-RELAYOUT
 local Town13Play = require(script.Parent.Town13Play)
 
 local TownScenery = {}
@@ -99,8 +100,9 @@ function TownScenery.build(K, parent, water)
 		end
 	end
 
-	-- 4. 湾の向こうの島の影（つぶれた玉。街の外・見えない壁の向こうなので行けない）
-	for _, isl in ipairs(SC.ISLANDS) do
+	-- 4. 湾の向こうの島の影（つぶれた玉。街の外・見えない壁の向こうなので行けない）。
+	-- TOWN-RELAYOUT: 百道などを海の側へ動かし、島の名所（能古島・志賀島など）も本物を置いたので、影は出さない（地区や名所の台に重なる）
+	for _, isl in ipairs(if Town13Map.ENABLED then {} else SC.ISLANDS) do
 		count(K.blob(parent, "Island_" .. isl.id, isl.x, isl.y, isl.z, isl.sx, isl.sy, isl.sz, color(isl.color), { keep = true, mat = Enum.Material.Grass }))
 	end
 
