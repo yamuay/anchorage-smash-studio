@@ -200,7 +200,7 @@ def obstacles():
     box_re = re.compile(r'K\.box\(parent, "([^"]+)"[^,]*, ' + ", ".join([NUM] * 6) + r"(.*)")
     cyl_re = re.compile(r'K\.cyl\(parent, "([^"]+)"[^,]*, ' + ", ".join([NUM] * 5) + r"(.*)")
     sign_re = re.compile(r'K\.signPost\(parent, "([^"]+)", ' + ", ".join([NUM] * 5))
-    for f in ("src/server/FukuokaAreas.luau", "src/server/FukuokaTown.luau", "src/server/TownPhotoSpot.luau", "src/server/TownRally.luau"):
+    for f in ("src/server/FukuokaAreas.luau", "src/server/FukuokaTown.luau", "src/server/TownPhotoSpot.luau"):
         for line in open(ROOT / f, encoding="utf-8"):
             m = box_re.search(line)
             if m:

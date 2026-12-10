@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## CUT-PLAY-001 しっぽ取り・ラリー・タオルとどけを削除 — Claude 2026-12-10
+
+> ブランチ `claude/remove-tail-rally-signal`。Ryota 2026-12-10「以下機能は削除してください。しっぽ取り、ラリー、タオルとどけ」。
+- **消したファイル**: `server/TownTail.luau`・`TownTailService.luau`・`TownSignal.luau`・`TownSignalService.luau`・`TownRally.luau`・`RallyService.luau`、`client/TownTailUI.luau`・`TownSignalUI.luau`・`RallyUI.luau`。
+- **直したファイル**: `Main.server.luau`（init と TailPlaying/SignalPlaying の見方）・`Main.client.luau`・`FukuokaTown.luau`（台・コートを作らない）・`Remotes.luau`（TownTail・TownSignal）・`Config.luau`（SMASH.RALLY・TOWN_TAIL・TOWN_SIGNAL・PLAY_BEACON の 3 行）・`UI.luau`（左の板の表）・`SmashCombatService.luau`（ラリーのコートの「子どうしの技が当たらない円」と inRallyArea）・`TownGodsService`/`TownRobotService`/`TownSparService`（コートで待つ決まり → 水の中だけ）・`Town13Play.luau`（SKIP の Rally）・`scripts/gen-town-traffic.py`（よける物の読みこみ先）・`i18n/ui.json` 39 行と LangData。
+- **保存データ**: 3 つとも保存しない遊び（PlayerData・アンカレP・バッジに項目なし）なので、DataStore の形は変えない。
+- **確かめたこと（クラウド）**: `i18n.py --check --strict`・`check-kids-kanji.py`・`check-luau-brackets.py`・`check-mcp-sync.py`・`gen-town*.py --check` 10 本 OK。
+- **人間が Play で見る 5 項目**: (1) 扉を出た広場にしっぽ取り・タオルとどけの台がない (2) 百道の浜にラリーのボールとコートがない (3) 遠くの札は「写真の台」だけ (4) 街のスパー・神さま・ナカマルがふつうに始まり、終わる (5) 出力にエラーがない（PC・スマホ表示）
+
 ## TOWN-MALL-001 / TOWN-ROBOT-001 ショッピングモールとロボ「ナカマル」 — Claude 2026-12-09
 
 > ブランチ `claude/town-robot-mall`（main 8ffe609 の上）。Ryota 2026-12-09「ららぽーと福岡をジオラマに追加して、ガンダムも配置してください。ガンダムも1発攻撃したら動いてプレイヤーと対戦できるようにして」、続けて「すべてのランドマークは本物のようにクオリティの高いものをBlenderで再現して取り込むようにして」。
