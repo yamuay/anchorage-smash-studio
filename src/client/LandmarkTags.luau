@@ -39,6 +39,9 @@ local function add(part: Instance)
 	gui.Size = UDim2.fromOffset(260, 30)
 	gui.MaxDistance = (G and G.TAG_MAX) or 110
 	gui.LightInfluence = 0
+	-- 建物の向こうの札も見えて押せるように、いつも手前に描く（PC 確認 2026-12-10: AlwaysOnTop false だと建物にかくれた札が押せなかった）。
+	-- 見える遠さは MaxDistance（TAG_MAX）までなので、遠くの札まで重なって出ることはない
+	gui.AlwaysOnTop = true
 	gui.ResetOnSpawn = false
 	gui.Active = true
 	local b = Instance.new("TextButton")

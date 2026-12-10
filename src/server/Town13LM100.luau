@@ -193,7 +193,10 @@ function Town13LM100.bookLabels(K, model: Instance): number
 	local folder = K.folder(model, "LandmarkNames")
 	local n = 0
 	for _, s in ipairs(spots) do
-		local y: number? = s.top or (if s.top2 then math.clamp(s.top2, 6, 30) else nil)
+		-- まん中の部品が低い（地面・石だたみ・段など 6 未満）ときは、まわり（r + 20）のいちばん高い所を使う
+		-- （宮地嶽神社の札が高さ 3 で鳥居にかかっていた）
+		local around: number? = if s.top2 then math.clamp(s.top2, 6, 30) else nil
+		local y: number? = if s.top and (s.top >= 6 or around == nil) then s.top else around
 		if y then
 			local pos = s.c
 			local yy = y + LABEL_UP
