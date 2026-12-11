@@ -1,6 +1,6 @@
 -- GYM-005: 図面ベースのジムを「子どもが遊べる場所」にする仕掛け。見た目の躯体・設備（GymShell・GymProps・GymLights）の上に載せる。
 --   1) モンコン台（MongkhonStand）＋ Prompt ＋ 目立つ吹き出し（FightReadyService が Prompt を有効にする）
---   2) サンドバッグをたたくと揺れる遊び（ProximityPrompt「たたく」。点数・外部通信・自由テキストなし。効果音は使わない）
+--   2) サンドバッグが揺れる遊び（モンコンを着けた人の技が届いたときだけ。GYM-BAG-001 でタップの「たたく」は消した。点数・外部通信・自由テキストなし。効果音は使わない）
 --   3) リングの対戦床に印（FightFloor 属性。P1-SMASH-002 のリングアウト判定用）
 -- 座標: Roblox 位置 = Config.GYM_PLAN.ORIGIN + GymPlan.planVector(X, 高さ, Y)（水平は √2 倍）。Config.GYM_PLAN.ENABLED が true のとき WorldBuilder が呼ぶ。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -153,16 +153,8 @@ local function makeSwingable(model)
 	local vel = Vector3.zero
 	local conn = nil
 
-	-- 近づいて「たたく」
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "HitPrompt"
-	prompt.ActionText = "たたく"
-	prompt.ObjectText = "サンドバッグ"
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 8
-	prompt.RequiresLineOfSight = false
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.Parent = bag
+	-- GYM-BAG-001（オーナー 2026-12-11「サンドバッグはモンコン着けてのアクションで動かせるので、タップしてたたくは削除してください。」）:
+	-- 近づいて押す「たたく」（ProximityPrompt）は作らない。揺れるのは GymArena.strikeBags（モンコンを着けた人の技）からだけ
 
 	-- 星のきらきら（一瞬だけ・テクスチャは Roblox 標準）
 	local attachment = Instance.new("Attachment")
@@ -237,7 +229,7 @@ local function makeSwingable(model)
 		end)
 	end
 
-	-- たたかれた（「たたく」ボタン・モンコンを着けた人の技）。位置はサーバーが見ているキャラの位置。戻り値: 揺らしたか
+	-- たたかれた（モンコンを着けた人の技）。位置はサーバーが見ているキャラの位置。戻り値: 揺らしたか
 	local function hitBy(player)
 		local now = os.clock()
 		if lastHit[player] and now - lastHit[player] < HIT_COOLDOWN then
@@ -258,7 +250,6 @@ local function makeSwingable(model)
 		return true
 	end
 
-	prompt.Triggered:Connect(hitBy)
 	table.insert(bags, { position = base.Position, hitBy = hitBy })
 end
 

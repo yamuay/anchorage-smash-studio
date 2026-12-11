@@ -1150,14 +1150,14 @@
   "vi": "9. Chiêu thức chỉ dùng trong game. Đừng dùng với người khác"
  },
  {
-  "ja": "サンドバッグは「たたく」でたたけるよ！",
-  "en": "Hit the punching bag with \"Hit\"!",
-  "ko": "샌드백은 \"치기\"로 칠 수 있어요!",
-  "zh-cn": "用\"打\"就能打沙袋！",
-  "zh-tw": "用「打」就能打沙袋！",
-  "th": "ต่อยกระสอบทรายได้ด้วยปุ่ม \"ต่อย\"!",
-  "id": "Pukul samsak dengan \"Pukul\"!",
-  "vi": "Đánh bao cát bằng nút \"Đánh\"!"
+  "ja": "モンコンを着けて技を出すと、サンドバッグがゆれるよ！",
+  "en": "Put on your Mongkol and use a move to swing the punching bag!",
+  "ko": "몽콘을 쓰고 기술을 쓰면 샌드백이 흔들려요!",
+  "zh-cn": "戴上头箍出招，沙袋就会摇晃！",
+  "zh-tw": "戴上頭箍出招，沙袋就會搖晃！",
+  "th": "สวมมงคลแล้วออกท่า กระสอบทรายจะแกว่ง!",
+  "id": "Pakai Mongkol dan keluarkan jurus, samsak akan berayun!",
+  "vi": "Đội Mongkol rồi ra chiêu, bao cát sẽ đung đưa!"
  },
  {
   "ja": "技",
