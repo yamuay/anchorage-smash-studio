@@ -125,6 +125,7 @@ end
 --   waitDist = function() -> number?（TOWN-GODS-001 の総攻撃: 数を返すあいだは、子からその距離に立って待ち、打たない＝順番待ち。省略は待たない）,
 --   pace = number?（TOWN-GODS-002: すき（recover）と攻める間かく（gap）にかける倍率。1 より小さいほど速く打ってくる。合図（tell）・技の COOLDOWN・
 --          1 発の強さは変えない。省略は 1＝ジムと街のスパーは今までどおり）,
+--   speedMult = number?, baseSpeed = number?（TOWN-GODS-003: 動く速さ〔表の speed。無い強さは baseSpeed〕にかける倍率。省略は 1＝今までどおり）,
 -- }
 -- 戻り値: { noteHit = function(gesture), hold = function(seconds) }
 --   noteHit: 相手がコーチに技を当てたときに呼ぶ（同じ技 2 回でガード）。hold: この秒は打たない（街で出直したあと・TOWN-SPAR-001）
@@ -136,6 +137,14 @@ function SparCoach.start(o)
 		L = table.clone(L)
 		L.recover = L.recover * pace
 		L.gap = L.gap * pace
+	end
+	local speedMult = tonumber(o.speedMult)
+	if L and speedMult and speedMult > 0 and speedMult ~= 1 then
+		local base = L.speed or tonumber(o.baseSpeed)
+		if base then
+			L = table.clone(L)
+			L.speed = base * speedMult
+		end
 	end
 	local self = {}
 	if not L then

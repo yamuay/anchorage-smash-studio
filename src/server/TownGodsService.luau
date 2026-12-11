@@ -438,7 +438,7 @@ local function animateWalk(god)
 		track:Stop(0.2)
 	end
 	if moving then
-		track:AdjustSpeed(math.clamp(speed / 14, 0.5, 1.6))
+		track:AdjustSpeed(math.clamp(speed / 14, 0.5, 1.6 * (G.MOVE_MULT or 1))) -- TOWN-GODS-003: 速く動くぶん、足も速く
 	end
 end
 
@@ -482,7 +482,7 @@ local function restGod(god, line)
 	end
 	local humanoid = humanoidOf(god)
 	if humanoid then
-		humanoid.WalkSpeed = G.WALK_SPEED
+		humanoid.WalkSpeed = G.WALK_SPEED * (G.MOVE_MULT or 1)
 		local root = god.model:FindFirstChild("HumanoidRootPart")
 		if root then
 			humanoid:MoveTo(root.Position)
@@ -649,6 +649,8 @@ local function joinRaid(raid, god, spot, first)
 		coach = god.fighter,
 		level = god.def.level,
 		pace = G.ATTACK_PACE,
+		speedMult = G.MOVE_MULT,
+		baseSpeed = G.WALK_SPEED,
 		ready = G.HELLO,
 		target = function()
 			return raid.kid
@@ -1035,7 +1037,7 @@ local function wander(god)
 			god.highFor = 0
 		end
 		if god.state == "calm" then
-			humanoid.WalkSpeed = G.WALK_SPEED
+			humanoid.WalkSpeed = G.WALK_SPEED * (G.MOVE_MULT or 1)
 			local now = os.clock()
 			if god.target then
 				local d = flat(god.target - root.Position).Magnitude
@@ -1113,7 +1115,7 @@ function spawnGod(def)
 	setGroup(model, GOD_GROUP)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = G.WALK_SPEED
+		humanoid.WalkSpeed = G.WALK_SPEED * (G.MOVE_MULT or 1)
 	end
 	god.fighter, god.model = fighter, model
 	byFighter[fighter] = god
