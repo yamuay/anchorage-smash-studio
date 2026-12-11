@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Town13Layout = require(Shared:WaitForChild("Town13Layout"))
+local Config = require(Shared:WaitForChild("Config")) -- MALL-ROBOT-REAL-001: WORLD_CLOCK.PHASES（夜のライト）
 local TownKit = require(script.Parent.TownKit)
 
 local rgb = TownKit.rgb
@@ -85,8 +86,62 @@ local function plaza(K, parent: Folder)
 		K.cyl(parent, "RobotPad_Light", R.x + math.cos(a) * 4.1, R.z + math.sin(a) * 4.1, 0.2, 0.3, 0.4, rgb(255, 214, 120),
 			{ collide = false, keep = true, mat = Enum.Material.Neon })
 	end
+	-- MALL-ROBOT-REAL-001: 実物大のロボの像らしい台（Ryota 2026-12-11「2つとも進めて」）。
+	-- 台のまわりの低い石のふち（当たりなし・上に乗れる高さにしない）と、ななめ前の 4 つのライトの箱。
+	-- ライトの箱の SpotLight は、夕方と夜だけ（WorldPhase の LANTERNS と同じ）ロボを下から照らす。影なし・4 つだけ。
+	K.cyl(parent, "RobotPad_Rim", R.x, R.z, 0, 0.12, 10.4, PAVE2, { collide = false, keep = true, mat = Enum.Material.Slate })
+	for i = 0, 3 do
+		local a = math.pi / 4 + i * math.pi / 2
+		local lx, lz = R.x + math.cos(a) * 5.9, R.z + math.sin(a) * 5.9
+		local box = K.box(parent, "RobotPad_Uplight", lx - 0.35, lx + 0.35, 0, 0.35, lz - 0.35, lz + 0.35, DARK,
+			{ collide = false, keep = true, mat = Enum.Material.Metal })
+		if box then
+			-- 台のまん中の、ロボの胸くらいの高さ（約 6 studs）へ向ける
+			local target = K.w(R.x, 6, R.z)
+			box.CFrame = CFrame.lookAt(box.Position, target)
+			local light = Instance.new("SpotLight")
+			light.Name = "RobotUplight"
+			light.Face = Enum.NormalId.Front
+			light.Angle = 50
+			light.Range = 16
+			light.Brightness = 2.5
+			light.Color = Color3.fromRGB(255, 236, 210)
+			light.Shadows = false
+			light.Enabled = false
+			light.Parent = box
+		end
+	end
 	-- 入口の上の看板（名前はなく「ショッピングモール」とだけ）
 	K.sign(parent, "Mall_Sign", -92.5, 7.75, 186.4, 7.0, 0.8, "ショッピングモール", { bg = rgb(250, 248, 242), fg = rgb(60, 80, 110) })
+end
+
+-- MALL-ROBOT-REAL-001: ロボを照らす SpotLight を、夕方と夜（Config.WORLD_CLOCK.PHASES[今].LANTERNS）だけ点ける。
+-- 今の時間帯は WorldClockService が ReplicatedStorage の属性 WorldPhase に書く。区画を作り直したら、前のつなぎを切る
+local uplightConn: RBXScriptConnection? = nil
+function Town13Mall.watchUplights(parent: Instance)
+	if uplightConn then
+		uplightConn:Disconnect()
+		uplightConn = nil
+	end
+	local lights = {}
+	for _, d in ipairs(parent:GetDescendants()) do
+		if d:IsA("SpotLight") and d.Name == "RobotUplight" then
+			table.insert(lights, d)
+		end
+	end
+	if #lights == 0 then
+		return
+	end
+	local function apply()
+		local wc = Config.WORLD_CLOCK
+		local phase = ReplicatedStorage:GetAttribute("WorldPhase")
+		local on = wc ~= nil and wc.PHASES ~= nil and type(phase) == "string" and (wc.PHASES[phase] or {}).LANTERNS == true
+		for _, l in ipairs(lights) do
+			l.Enabled = on
+		end
+	end
+	apply()
+	uplightConn = ReplicatedStorage:GetAttributeChangedSignal("WorldPhase"):Connect(apply)
 end
 
 -- K = TownKit（TOWN-019 の組み立てが作る）・parent = この区画の Folder。戻り値 = このフォルダに作った部品の数
@@ -113,6 +168,7 @@ function Town13Mall.build(K: any, parent: Folder): number
 	if not ok then
 		error(err, 0)
 	end
+	Town13Mall.watchUplights(parent)
 	if mesh then
 		-- 置き場所は街（FukuokaTown）の直下の Visual（Town13Kasuga と同じ）
 		local town = parent.Parent or parent

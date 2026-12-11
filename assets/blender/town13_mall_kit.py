@@ -393,6 +393,61 @@ for (bx, by) in ((-98.0, 184.6), (-87.0, 184.6), (-80.5, 171.0)):
     for sx in (-0.85, 0.85):
         yard.box(bx + sx - 0.08, bx + sx + 0.08, by - 0.25, by + 0.25, 0.0, 0.32, "stone")
 
+# =============================== MALL-ROBOT-REAL-001: 本物の大きなモールらしい作りこみ ===============================
+# Ryota 2026-12-11「ららぽーと福岡…を本物と同じものにして」→ 名前・ロゴ・その建物だけの特ちょうのある形は写さない（FUKUOKA LANDMARKS の決まり）。
+# どの大きなモールにもある作りだけを足す: まどのたての枠・横の面のたてのひれ・入口の回転ドアと植えこみ・屋上の庭と太陽光パネルと設備のファン・
+# うらの荷物の入口・立体駐車場の階段の塔・広場の花だん・車止め・自転車置き場。当たりの箱（COLLIDERS）は変えない（足すのは当たりの中か、低い飾り）。
+# 2 階の横長のまどのたての枠
+for (a, b) in ((X0 + 0.4, AX0 - 0.3), (AX1 + 0.3, TX0 - 0.3)):
+    n = int((b - a) / 1.2)
+    for i in range(1, n):
+        fx = a + (b - a) * i / n
+        bld.box(fx - 0.05, fx + 0.05, Y0 - 0.12, Y0 - 0.06, FH + 0.35, 2 * FH - 0.35, "white")
+# 横の面（東と西）のたてのひれ（2〜5 階・3 studs ごと）
+for (xf, out, ya) in ((X0, -1, Y0 + 2.0), (X1, +1, Y0 + 6.0)):
+    y = ya + 1.5
+    while y < Y1 - 2.0:
+        xa, xb = sorted((xf, xf + out * 0.35))
+        bld.box(xa, xb, y - 0.08, y + 0.08, FH + 0.2, TOP - 0.1, "white")
+        y += 3.0
+# 入口: 回転ドアの丸いガラス（2 つ）・上のふた・入口の両わきの植えこみと低い木
+for cx in (AX0 + 3.5, AX1 - 3.5):
+    bld.cyl(cx, Y0 - 1.0, 0.95, 0.95, 0.0, 1.5, "glass", top="white", seg=14)
+    bld.cyl(cx, Y0 - 1.0, 1.05, 1.05, 1.5, 1.68, "white", seg=14)
+for i, cx in enumerate((AX0 - 1.0, AX1 + 1.0)):
+    yard.box(cx - 0.8, cx + 0.8, Y0 - 2.4, Y0 - 0.9, 0.0, 0.5, "stone", top="grass")
+    yard.ell(cx, Y0 - 1.65, 0.95, 0.75, 0.6, 0.5, "foliage", seg=7, rings=3, jitter=0.1, seed=40 + i)
+# 屋上: まん中の帯に庭（植えこみと低い木）・東のはしに太陽光パネル・設備の箱の上のファン
+for i in range(4):
+    gx0 = X0 + 1.2 + i * 5.6
+    bld.box(gx0, gx0 + 4.4, Y0 + 13.0, Y0 + 17.0, TOP, TOP + 0.4, "stone", top="grass")
+    bld.ell(gx0 + 2.2, Y0 + 15.0, TOP + 1.0, 1.0, 1.0, 0.75, "foliage", seg=7, rings=3, jitter=0.12, seed=60 + i)
+for j in range(5):
+    py = Y0 + 12.5 + j * 1.6
+    bld.box(-81.0, -76.0, py, py + 1.1, TOP + 0.35, TOP + 0.47, "glass")
+    for sx in (-80.5, -76.5):
+        bld.box(sx - 0.06, sx + 0.06, py + 0.4, py + 0.7, TOP, TOP + 0.35, "metal")
+for (fx, fy, fz) in ((-86.0, 216.0, TOP + 1.2), (-84.5, 220.0, TOP + 1.2), (-106.0, 220.5, TOP + 1.4)):
+    bld.cyl(fx, fy, 0.75, 0.75, fz, fz + 0.18, "metal", top="stone", seg=12)
+# うら（北の面）: 荷物の入口の大きな戸（3 つ）とひさし
+for dx in (-106.0, -96.0, -84.0):
+    bld.box(dx - 1.6, dx + 1.6, Y1, Y1 + 0.08, 0.0, 1.5, "metal")
+    bld.box(dx - 2.0, dx + 2.0, Y1, Y1 + 1.4, 1.62, 1.78, "white")
+# 立体駐車場: 西のかどの階段の塔（ガラスの帯）
+park.box(PX1 - 2.4, PX1 - 0.2, PY0 + 0.2, PY0 + 2.6, 0.0, PTOP + 0.8, "white", top="metal")
+park.box(PX1 - 2.46, PX1 - 0.14, PY0 + 0.9, PY0 + 1.9, 0.6, PTOP + 0.4, "glass")
+# 広場: 花だん（前のふち）・車止め・自転車置き場
+for i in range(5):
+    fx = -97.0 + i * 3.0
+    yard.box(fx - 1.0, fx + 1.0, 164.4, 165.4, 0.0, 0.32, "stone", top="grass")
+    yard.ell(fx, 164.9, 0.42, 0.8, 0.35, 0.22, "foliage", seg=6, rings=2, jitter=0.15, seed=80 + i)
+for i in range(6):
+    yard.cyl(-107.5 + i * 0.9, 186.2, 0.1, 0.1, 0.0, 0.5, "metal", seg=6)
+for i in range(5):
+    bx = -82.0 + i * 0.8
+    yard.bar((bx, 178.8, 0.0), (bx, 178.8, 0.45), 0.05, 0.05, "metal")
+    yard.bar((bx, 178.3, 0.45), (bx, 179.3, 0.45), 0.05, 0.05, "metal")
+
 # =============================== 当たりの箱（Luau の Town13Mall.COLLIDERS と同じ。y = 高さ） ===============================
 COLLIDERS = [
     {"name": "Mall_Body", "x0": X0, "x1": X1, "y0": 0.0, "y1": TOP, "z0": Y0, "z1": Y1},
@@ -415,7 +470,7 @@ for mm in (bld, park, yard):
     print("TRI", ob.name, len(ob.data.loop_triangles))
 TOTAL = sum(t for (_, _, t) in built)
 print("TOTAL", TOTAL)
-assert TOTAL <= 8000, "三角形が多すぎる: %d" % TOTAL
+assert TOTAL <= 14000, "三角形が多すぎる: %d" % TOTAL  # MALL-ROBOT-REAL-001: 作りこみで 8000 → 14000
 
 
 def bounds_of(obs):

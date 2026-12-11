@@ -1130,7 +1130,7 @@ Config.TOWN_ROBOT = {
 	ENABLED = true,
 	-- 見た目の部品の Model（assets/meshes/town13/t13r_robot.fbx を Roblox に上げた番号・assets/blender/town13_robot_kit.py が作る）。
 	-- nil・読みこめないときは、TownRobotService が箱と玉で作った同じ色の体で出す
-	MODEL = 72859648347881, -- 2026-12-09 に上げた（Approved）
+	MODEL = 103220322844942, -- MALL-ROBOT-REAL-001: 2026-12-11 に作りこんだ版を上げた（Approved）。前の 72859648347881 は使わない
 	SCALE = 2, -- 人の大きさで作った体を、この倍にする（約 10 studs。1/13 の街で、実物大のロボの像〔約 20 m〕と同じくらい）
 	LEVEL = "normal", -- 打ち方の強さ（SPAR.LEVEL の id）
 	ATTACK_PACE = 0.8, -- すき・攻める間かくを SPAR.LEVEL のこの倍に（大きいロボは神さま〔0.5〕より少しゆっくり）
