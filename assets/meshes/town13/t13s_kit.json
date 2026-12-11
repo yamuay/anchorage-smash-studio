@@ -16,38 +16,38 @@
     "Town13Mall_Parking",
     "Town13Mall_Plaza"
    ],
-   "tris": 7324,
+   "tris": 9180,
    "tris_each": {
-    "Town13Mall_Building": 3404,
-    "Town13Mall_Parking": 2492,
-    "Town13Mall_Plaza": 1428
+    "Town13Mall_Building": 4648,
+    "Town13Mall_Parking": 2516,
+    "Town13Mall_Plaza": 2016
    },
-   "bytes": 269788,
-   "sha256": "35cdf112c1f19fc943a2185ca707c699b8d863234a7ce987452315d792ee071b",
+   "bytes": 372700,
+   "sha256": "122163a6a69a16f3e9133d4f57bcc195f22105d9a6d77c982704a8ad62882870",
    "bounds": {
     "x0": -110.506,
     "x1": -74.6,
-    "z0": 164.438,
+    "z0": 164.4,
     "z1": 241.0,
     "y0": 0.0,
-    "y1": 11.57
+    "y1": 11.65
    },
    "texture": "dazaifu",
    "solid": {
     "Town13Mall_Building": {
-     "shells": 175,
+     "shells": 244,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
     },
     "Town13Mall_Parking": {
-     "shells": 105,
+     "shells": 107,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
     },
     "Town13Mall_Plaza": {
-     "shells": 43,
+     "shells": 73,
      "open_edges": 0,
      "mixed_edges": 0,
      "inside_out_shells": 0
@@ -55,7 +55,7 @@
    }
   }
  ],
- "total_tris": 7324,
+ "total_tris": 9180,
  "colliders": [
   {
    "name": "Mall_Body",
@@ -128,6 +128,24 @@
    "y1": 11.79,
    "z0": 228.5,
    "z1": 241.0
+  },
+  {
+   "name": "Mall_Door",
+   "x0": -96.55,
+   "x1": -94.45,
+   "y0": 0.0,
+   "y1": 1.68,
+   "z0": 184.95,
+   "z1": 187.0
+  },
+  {
+   "name": "Mall_Door",
+   "x0": -90.55,
+   "x1": -88.45,
+   "y0": 0.0,
+   "y1": 1.68,
+   "z0": 184.95,
+   "z1": 187.0
   }
  ]
 }

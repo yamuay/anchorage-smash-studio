@@ -312,7 +312,7 @@ local AREAS = {
 	Town13TenjinSeason = { model = 122563247442607, look = "plain" },
 	-- ショッピングモール（TOWN-MALL-001・assets/meshes/town13/t13s_mall.fbx）。Town13Mall.luau が置く。
 	-- t13s_mall.fbx を Model として上げた番号（2026-12-09・Approved）
-	Town13Mall = { model = 80312065786943, look = "dazaifu" },
+	Town13Mall = { model = 95128443114799, look = "dazaifu" }, -- MALL-ROBOT-REAL-001（2026-12-11・前の 80312065786943・133458487770052 は使わない）
 }
 
 local folder = Instance.new("Folder")

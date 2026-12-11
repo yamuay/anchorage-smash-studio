@@ -155,6 +155,76 @@ for side, s in (("Left", -1), ("Right", 1)):
     add(side + "Foot", "charcoal", rbox((0.84, 0.3, 1.2), 0.08), (lx, 0.15, -0.12))
     add(side + "Foot", "orange", rbox((0.86, 0.2, 0.34), 0.06), (lx, 0.12, -0.62))
 
+# =============================== MALL-ROBOT-REAL-001: 本物の巨大ロボの像らしい細かい部品 ===============================
+# Ryota 2026-12-11「ららぽーと福岡およびガンダムを本物と同じものにして」→ 実在の作品の形・色・名前はまねない（権利）ので、
+# 「実物大の像らしい作りこみ」だけを足す: 板の合わせ目（すじ）・ボルト・関節のつつ・肩のよろい・こしのよろい・ひざの板・
+# 背中とふくらはぎのノズル・くるぶしの関節・足のかかと。角（V 字のアンテナ）・顔の 2 つ目・胸の黄色い口などの、よく知られた形は入れない。
+def seam(owner, center, size):
+    """板の合わせ目（すじ）: 少しだけ出した細い濃い灰色の板"""
+    add(owner, "charcoal", rbox(size, 0.0), center)
+
+
+def bolt(owner, center, axis="z"):
+    add(owner, "steel", cyl(0.045, 0.05, axis, seg=6), center)
+
+
+# 頭: 目のまわりのわく・ほおの吸気口・うしろの板・耳のまるのライト
+add("Head", "steel", rbox((0.78, 0.2, 0.05), 0.02, 1), (0, 4.08, -0.5))
+for s in (-1, 1):
+    for k in range(3):
+        add("Head", "charcoal", rbox((0.05, 0.05, 0.16), 0.0), (s * 0.3, 3.9 - k * 0.07, -0.47))
+    add("Head", "amber", cyl(0.05, 0.04, "x", seg=10), (s * 0.71, 4.1, 0.0))
+add("Head", "charcoal", rbox((0.5, 0.32, 0.1), 0.04), (0, 4.2, 0.55))
+seam("Head", (0, 4.6, 0.0), (0.06, 0.04, 1.0))
+
+# 胸: 合わせ目・ボルト・わきの吸気口（たての板）・えりのわく・背中のノズル（中が光る）と取っ手
+for s in (-1, 1):
+    seam("UpperTorso", (s * 0.78, 3.08, -0.58), (0.04, 0.9, 0.04))
+    for yy in (3.5, 2.7):
+        bolt("UpperTorso", (s * 0.88, yy, -0.58))
+    for k in range(4):
+        add("UpperTorso", "steel", rbox((0.06, 0.3, 0.04), 0.0), (s * 1.07, 3.2 - k * 0.1, -0.1 + k * 0.0))
+    add("UpperTorso", "charcoal", cyl(0.18, 0.12, "y"), (s * 0.38, 2.42, 0.86))
+    add("UpperTorso", "amber", cyl(0.1, 0.03, "y", seg=12), (s * 0.38, 2.36, 0.86))
+    add("UpperTorso", "steel", rbox((0.06, 0.5, 0.06), 0.0), (s * 0.55, 3.25, 1.02))
+seam("UpperTorso", (0, 3.55, -0.59), (1.6, 0.04, 0.04))
+add("UpperTorso", "steel", rbox((1.1, 0.06, 0.9), 0.02, 1), (0, 3.73, 0))
+add("UpperTorso", "steel", rbox((0.7, 0.06, 0.06), 0.0), (0, 3.6, 1.0))
+
+# こし: わきのよろい（オレンジとクリーム色の線）・うしろのよろい・前のボルト
+for s in (-1, 1):
+    add("LowerTorso", "orange", rbox((0.16, 0.6, 0.72), 0.05), (s * 0.8, 2.08, 0))
+    add("LowerTorso", "cream", rbox((0.17, 0.1, 0.6), 0.02), (s * 0.8, 2.2, 0))
+    bolt("LowerTorso", (s * 0.12, 2.27, -0.53))
+add("LowerTorso", "orange", rbox((0.9, 0.5, 0.14), 0.05), (0, 2.08, 0.48))
+
+for side, s in (("Left", -1), ("Right", 1)):
+    x = s * 1.3
+    # 肩のよろい（上と前の板）・ふちの線・小さなライト
+    add(side + "UpperArm", "orange", rbox((0.82, 0.18, 0.86), 0.07), (s * 1.36, 3.86, 0))
+    add(side + "UpperArm", "cream", rbox((0.84, 0.06, 0.3), 0.02), (s * 1.36, 3.96, -0.1))
+    add(side + "UpperArm", "charcoal", rbox((0.12, 0.5, 0.88), 0.04), (s * 1.78, 3.5, 0))
+    add(side + "UpperArm", "amber", cyl(0.06, 0.04, "x", seg=10), (s * 1.85, 3.55, -0.2))
+    # ひじの関節のつつ・前うでの合わせ目と吸気口・こぶしのでっぱり
+    add(side + "LowerArm", "charcoal", cyl(0.24, 0.32, "x"), (x, 2.68, 0))
+    seam(side + "LowerArm", (x, 2.3, -0.33), (0.5, 0.04, 0.04))
+    for k in range(3):
+        add(side + "LowerArm", "charcoal", rbox((0.4, 0.05, 0.04), 0.0), (x, 2.15 - k * 0.08, 0.33))
+    for k in range(4):
+        add(side + "Hand", "steel", rbox((0.12, 0.12, 0.1), 0.02, 1), (x - 0.19 + k * 0.127, 1.62, -0.3))
+    # 足: もものよろい・ひざの関節・ふくらはぎのノズル・すねの合わせ目・くるぶし・かかと
+    lx = s * 0.45
+    add(side + "UpperLeg", "orange", rbox((0.5, 0.5, 0.12), 0.04), (lx, 1.5, -0.3))
+    add(side + "LowerLeg", "charcoal", cyl(0.2, 0.62, "x"), (lx, 1.22, 0.02))
+    add(side + "LowerLeg", "steel", cyl(0.12, 0.2, "z", r2=0.16), (lx, 0.62, 0.52))
+    add(side + "LowerLeg", "amber", cyl(0.07, 0.02, "z", seg=10), (lx, 0.62, 0.63))
+    seam(side + "LowerLeg", (lx, 0.6, -0.44), (0.6, 0.04, 0.04))
+    for yy in (0.82, 0.42):
+        bolt(side + "LowerLeg", (lx + s * 0.3, yy, -0.44))
+    add(side + "Foot", "steel", ball(0.2, seg=12, rings=6), (lx, 0.32, 0.0))
+    add(side + "Foot", "orange", rbox((0.7, 0.22, 0.3), 0.05), (lx, 0.16, 0.42))
+    seam(side + "Foot", (lx, 0.31, -0.3), (0.7, 0.03, 0.04))
+
 # =============================== まとめて書き出す ===============================
 missing = [p for p in R15 if not any(k[0] == p for k in groups)]
 assert not missing, "形のない部品: %s" % missing
