@@ -3747,10 +3747,10 @@
         "license": "CC0-1.0",
         "generator": "blender/town13_mall_kit.py"
       },
-      "roblox_asset_id": "rbxassetid://133458487770052",
+      "roblox_asset_id": "rbxassetid://95128443114799",
       "roblox_asset_type": "Model",
-      "sha256": "f5a5824b52fe83e4990907eee000728de7a0e82a1d8495e25d69c94516989fa9",
-      "notes": "2026-12-11 MALL-ROBOT-REAL-001 で作りこんだ版を上げ直した（Approved・前の 80312065786943 は使わない）。2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。部品は Building・Parking・Plaza と原点の目印。assets/studio/build_town13.luau が Assets.Town13.Town13Mall に組み立てる（画像は dazaifu の組）"
+      "sha256": "122163a6a69a16f3e9133d4f57bcc195f22105d9a6d77c982704a8ad62882870",
+      "notes": "2026-12-11 MALL-ROBOT-REAL-001 で作りこんだ版を上げ直した（Approved・前の 80312065786943 と、うらのひさしを短くする前の 133458487770052 は使わない）。2026-12-09 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。部品は Building・Parking・Plaza と原点の目印。assets/studio/build_town13.luau が Assets.Town13.Town13Mall に組み立てる（画像は dazaifu の組）"
     },
     {
       "id": "AST-TOWN-ROBOT-001-robot",

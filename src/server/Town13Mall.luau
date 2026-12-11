@@ -39,6 +39,8 @@ Town13Mall.COLLIDERS = {
 	{ "Mall_Parapet", -110.0, -109.65, 9.0, 9.5, 187.35, 225.65 },
 	{ "Mall_Parapet", -75.35, -75.0, 9.0, 9.5, 187.35, 225.65 },
 	{ "Mall_Parking", -110.0, -88.0, 0.0, 11.79, 228.5, 241.0 },
+	{ "Mall_Door", -96.55, -94.45, 0.0, 1.68, 184.95, 187.0 }, -- MALL-ROBOT-REAL-001: 入口の回転ドア（すりぬけないように）
+	{ "Mall_Door", -90.55, -88.45, 0.0, 1.68, 184.95, 187.0 },
 }
 
 -- メッシュが無いときの色（当たりの箱をそのまま見せる）
@@ -141,7 +143,15 @@ function Town13Mall.watchUplights(parent: Instance)
 		end
 	end
 	apply()
-	uplightConn = ReplicatedStorage:GetAttributeChangedSignal("WorldPhase"):Connect(apply)
+	local conn = ReplicatedStorage:GetAttributeChangedSignal("WorldPhase"):Connect(apply)
+	uplightConn = conn
+	-- 区画が消されたまま作り直されないときも、つなぎを残さない（Codex 指摘）
+	parent.Destroying:Connect(function()
+		conn:Disconnect()
+		if uplightConn == conn then
+			uplightConn = nil
+		end
+	end)
 end
 
 -- K = TownKit（TOWN-019 の組み立てが作る）・parent = この区画の Folder。戻り値 = このフォルダに作った部品の数
