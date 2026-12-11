@@ -35,6 +35,14 @@ local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- TOWN-GODS-005: 2 人の「中心どうしの水平の距離」から、大きくした体（Model:ScaleTo）で横にふえた分を引いた距離。
+-- ふつうの大きさどうしは、今までどおりの中心どうしの距離（届く距離・近づく所は、この距離で比べる）
+local function edgeDist(aModel, aPos, bModel, bPos)
+	local d = flat(bPos - aPos)
+	local extra = SmashCombatService.wideExtra(aModel, d) + SmashCombatService.wideExtra(bModel, -d)
+	return math.max(0, d.Magnitude - extra), extra
+end
+
 -- 体のふち（Highlight）と頭の上の「！」。1 つのコーチに 1 つずつ作って使い回す
 local function marks(model)
 	local hl = model:FindFirstChild("SparMark")
@@ -206,7 +214,7 @@ function SparCoach.start(o)
 		end
 		local target = o.target()
 		local thrp = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
-		if not thrp or flat(thrp.Position - root.Position).Magnitude > C.REACH.frontKick + 1 then
+		if not thrp or edgeDist(model, root.Position, target.Character, thrp.Position) > C.REACH.frontKick + 1 then
 			return -- とどかない所の空ぶりにはガードしない
 		end
 		if math.random() >= L.react then
@@ -291,14 +299,14 @@ function SparCoach.start(o)
 			-- 先に向きを変えてから MoveTo（MoveTo のあとに CFrame を書くと移動が取り消される）
 			root.CFrame = CFrame.lookAt(p, Vector3.new(thrp.Position.X, p.Y, thrp.Position.Z))
 			local d = flat(thrp.Position - p)
-			local dist = d.Magnitude
+			local dist, wide = edgeDist(model, p, target.Character, thrp.Position) -- TOWN-GODS-005: 大きい神さまは、体のはしから測る（wide = 横にふえた分）
 			local reach = C.REACH.jab
 			-- 順番待ち（総攻撃で、打つ神さまの数をしぼる）: 子のまわりの輪に立ち、打たない。順番が来ても、すぐには打たない（合図より前に少し間）
 			local waitDist = o.waitDist and o.waitDist()
 			if waitDist then
 				local toMe = dist > 0.01 and -d.Unit or Vector3.xAxis
 				if math.abs(dist - waitDist) > 1.5 then
-					humanoid:MoveTo(thrp.Position + toMe * waitDist)
+					humanoid:MoveTo(thrp.Position + toMe * (waitDist + wide))
 				else
 					humanoid:MoveTo(p)
 				end
@@ -310,7 +318,7 @@ function SparCoach.start(o)
 				local v = flat(thrp.AssemblyLinearVelocity)
 				local land = thrp.Position + v * 0.25
 				local toMe = flat(p - land)
-				local stop = land + (toMe.Magnitude > 0.01 and toMe.Unit or Vector3.zero) * reach * 0.6
+				local stop = land + (toMe.Magnitude > 0.01 and toMe.Unit or Vector3.zero) * (reach * 0.6 + wide)
 				humanoid:MoveTo(keepIn(stop, p.Y))
 				nextAt = math.max(floorAt, math.min(nextAt, now + C.KB_STUN * 0.5))
 				continue
@@ -336,7 +344,7 @@ function SparCoach.start(o)
 				elseif right:Dot(-d) > 0 then
 					flankSign = 1
 				end
-				stop = thrp.Position + right * flankSign * reach * 0.7
+				stop = thrp.Position + right * flankSign * (reach * 0.7 + wide)
 			elseif dist > reach * SP.APPROACH or (L.corner and o.center) then
 				local toMe = dist > 0.01 and -d.Unit or Vector3.xAxis
 				local dir = toMe
@@ -348,7 +356,7 @@ function SparCoach.start(o)
 						dir = mix.Magnitude > 0.01 and mix.Unit or toMe
 					end
 				end
-				stop = thrp.Position + dir * reach * 0.6
+				stop = thrp.Position + dir * (reach * 0.6 + wide)
 			end
 			if stop then
 				humanoid:MoveTo(keepIn(stop, p.Y))
@@ -436,7 +444,7 @@ function SparCoach.start(o)
 					break
 				end
 				local hrp = face()
-				if not hrp or flat(hrp.Position - root.Position).Magnitude > C.REACH.frontKick + 0.5 then
+				if not hrp or edgeDist(model, root.Position, t2.Character, hrp.Position) > C.REACH.frontKick + 0.5 then
 					break -- とどかない（ふっとんで遠い）なら空ぶりしない。追いかけるほうにまかせる
 				end
 				SmashCombatService.attack(o.coach, nx[1], nx[2])

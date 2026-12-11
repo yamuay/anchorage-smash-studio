@@ -876,12 +876,28 @@ local function watchRaid(raid)
 			endRaid(raid, "time")
 			break
 		end
+		-- TOWN-GODS-005: ふっとんで地図の下へ落ち、体の部品が消えた神さま（Humanoid だけ残る・wander が総攻撃のあとで作り直す）は、
+		-- 地図の外へふっとばした＝その神さまに勝ったことにする。前は「戦っている」の数に残ったままで、
+		-- wander は総攻撃が終わるのを待ち、総攻撃はその神さまを待つので、全員倒しても終わらなかった
+		for _, god in ipairs(table.clone(raid.members)) do
+			if raid.over then
+				break
+			end
+			if god.raid == raid and god.state == "fight" and not (god.model and god.model.Parent and god.model:FindFirstChild("HumanoidRootPart")) then
+				beatGod(god, raid)
+			end
+		end
+		if raid.over then
+			break
+		end
 		-- 打つ順番: 子に近い ACTIVE 体だけが打つ。ほかは輪で待つ
+		-- d は体のはしから測る（TOWN-GODS-005: 大きくなった神さまは、横にふえた分を引く。ふつうの大きさは中心どうし）
 		local live = {}
 		for _, god in ipairs(raid.members) do
 			local root = god.raid == raid and god.state == "fight" and god.model:FindFirstChild("HumanoidRootPart")
 			if root then
-				table.insert(live, { god = god, root = root, d = flat(root.Position - hrp.Position).Magnitude })
+				local wide = SmashCombatService.wideExtra(god.model, hrp.Position - root.Position)
+				table.insert(live, { god = god, root = root, wide = wide, d = math.max(0, flat(root.Position - hrp.Position).Magnitude - wide) })
 			end
 		end
 		table.sort(live, function(a, b)
@@ -927,7 +943,7 @@ local function watchRaid(raid)
 				god.lostFor = 0
 			end
 			if god.lostFor >= G.STUCK_SECONDS and not humanoid.PlatformStand and now >= (god.retryAt or 0) then
-				local spot = spotNear(kid, if god.waiting then G.RING else 4)
+				local spot = spotNear(kid, (if god.waiting then G.RING else 4) + e.wide)
 				if spot then
 					god.lostFor = 0
 					popTo(god, spot, kid)
@@ -1139,7 +1155,8 @@ local function wander(god)
 	-- E2E-FIX-001: ふっとんで地図の下へ落ちると、FallenPartsDestroyHeight で体の部品が消え、Humanoid だけが残る。
 	-- 前はここで歩くのをやめたままになり、その神さまは（サーバーが終わるまで）街からいなくなった（Studio の 1 人 Play で
 	-- クリシュナが総攻撃のあとに消えた）。総攻撃が終わるのを待ってから古い Model をかたづけ、生まれた地区に作り直す
-	if god.model and god.model.Parent and not god.replaced then
+	-- TOWN-GODS-005: 体がまるごと消えた（Model ごと親がなくなった）ときも作り直す（前は作り直さず、その神さまが街からいなくなった）
+	if god.model and not god.replaced then
 		god.replaced = true
 		while god.raid and not god.raid.over do
 			task.wait(1)
