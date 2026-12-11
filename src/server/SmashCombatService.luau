@@ -788,6 +788,32 @@ local function tallExtra(model)
 	return (humanoid.HipHeight + root.Size.Y / 2) * (1 - 1 / s)
 end
 
+-- TOWN-GODS-005: 大きくした体の、横にふえた分（studs）。toward（水平の向き）から見た体のはしまでの長さのうち、
+-- 大きくしたことでふえた分。届く距離（C.REACH・中心どうし）にこの分を足す。前は足さなかったので、子が 4 発目で 5 倍になった
+-- 神さまの、見えている体のはしに技を出しても中心まで遠くて当たらず、5 発目が決まらなかった（全員倒したのに終わらない）。ふつうの大きさの体は 0
+function SmashCombatService.wideExtra(model, toward)
+	if not model then
+		return 0
+	end
+	local s = model:GetScale()
+	if s <= 1.001 then
+		return 0
+	end
+	local cf, size = model:GetBoundingBox()
+	local a, b = size.X / 2, size.Z / 2
+	local u = toward and cf:VectorToObjectSpace(Vector3.new(toward.X, 0, toward.Z)) or Vector3.zero
+	local ux, uz = math.abs(u.X), math.abs(u.Z)
+	local edge
+	if ux + uz < 1e-3 then
+		edge = math.min(a, b)
+	else
+		local m = u.Magnitude
+		ux, uz = ux / m, uz / m
+		edge = math.min(if ux > 1e-3 then a / ux else math.huge, if uz > 1e-3 then b / uz else math.huge)
+	end
+	return edge * (1 - 1 / s)
+end
+
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
 local function resolveHit(attacker, technique, gesture, combo, special)
 	if not ready(attacker) then
@@ -811,7 +837,8 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
 				local dist = flat(d).Magnitude
-				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL + tallExtra(victim.Character) + tallExtra(attacker.Character) then
+				local wide = SmashCombatService.wideExtra(victim.Character, -d) + SmashCombatService.wideExtra(attacker.Character, d) -- TOWN-GODS-005
+				if dist <= C.REACH[technique] + wide and math.abs(d.Y) <= C.VERTICAL + tallExtra(victim.Character) + tallExtra(attacker.Character) then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
 						if guardStops(victim, hrp.Position, vhrp.Position) then
 							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）
@@ -852,7 +879,8 @@ local function aimAssist(attacker, technique)
 		if other ~= attacker then
 			local ohrp = rootOf(other)
 			if ohrp then
-				local dist = flat(ohrp.Position - hrp.Position).Magnitude
+				local d = ohrp.Position - hrp.Position
+				local dist = flat(d).Magnitude - SmashCombatService.wideExtra(other.Character, -d) -- TOWN-GODS-005: 大きい神さまは体のはしから
 				if dist < bestDist then
 					best, bestDist = ohrp, dist
 				end
