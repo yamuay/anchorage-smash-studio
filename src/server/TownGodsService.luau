@@ -400,6 +400,39 @@ local function humanoidOf(god)
 	return god.model and god.model:FindFirstChildOfClass("Humanoid")
 end
 
+-- TOWN-GODS-004: 体の大きさ（1 = もとの大きさ）
+local function scaleOf(god)
+	return god.scale or 1
+end
+
+-- TOWN-GODS-004: 体を s 倍にする（足のうらの高さは今のまま・まわりへのめりこみを少なく）。HipHeight もいっしょに直す
+local function setScale(god, s)
+	local model = god.model
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local humanoid = humanoidOf(god)
+	if not (root and humanoid and model.Parent) or math.abs(s - scaleOf(god)) < 1e-3 then
+		return
+	end
+	god.baseHip = god.baseHip or (humanoid.HipHeight / scaleOf(god))
+	local footY = root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
+	model:ScaleTo(s)
+	humanoid.HipHeight = god.baseHip * s
+	god.scale = s
+	local want = footY + humanoid.HipHeight + root.Size.Y / 2
+	model:PivotTo(model:GetPivot() + Vector3.new(0, want - root.Position.Y, 0))
+end
+
+-- TOWN-GODS-004: 上下の比べに使う「足もとから、ふつうの大きさの体の根までの高さ」に直した Y（大きい神さまでも子と比べられる）
+local function levelY(god, root)
+	local s = scaleOf(god)
+	if s <= 1 then
+		return root.Position.Y
+	end
+	local humanoid = humanoidOf(god)
+	local h = (humanoid and humanoid.HipHeight or 2 * s) + root.Size.Y / 2
+	return root.Position.Y - h * (1 - 1 / s)
+end
+
 local function walkTrack(god)
 	if god.walk then
 		return god.walk
@@ -470,6 +503,8 @@ end
 
 local function restGod(god, line)
 	showTag(god, true)
+	setScale(god, 1) -- TOWN-GODS-004: 勝負が終わったら、もとの大きさへ
+	god.hits = 0
 	god.state = "rest"
 	god.raid = nil
 	god.brain = nil -- 子をつかんだままにしない（Codex #279 P2）
@@ -619,7 +654,8 @@ local function popTo(god, spot, kid)
 	end
 	puff(root.Position)
 	root.AssemblyLinearVelocity = Vector3.zero
-	god.model:PivotTo(CFrame.lookAt(spot + Vector3.new(0, 3.5, 0), Vector3.new(hrp.Position.X, spot.Y + 3.5, hrp.Position.Z)))
+	local up = 3.5 * scaleOf(god) -- TOWN-GODS-004: 大きい体は根も高い
+	god.model:PivotTo(CFrame.lookAt(spot + Vector3.new(0, up, 0), Vector3.new(hrp.Position.X, spot.Y + up, hrp.Position.Z)))
 	puff(spot + Vector3.new(0, 2, 0))
 	god.lastPos = nil
 end
@@ -632,6 +668,7 @@ local function joinRaid(raid, god, spot, first)
 	god.state = "fight"
 	god.raid = raid
 	god.godOuts = 0
+	god.hits = 0 -- TOWN-GODS-004: 当たった数
 	god.popTries = 0
 	god.waiting = not first -- 2 体目からは、まず輪に立つ（打つ順番は watchRaid が決める）
 	god.blockedFor = 0
@@ -670,6 +707,8 @@ local function joinRaid(raid, god, spot, first)
 	return true
 end
 
+local beatGod -- 下で決める（onLaunch と onHit から呼ぶ）
+
 local function onLaunch(victim, power)
 	if power < C.KB.smashKick * C.KB_SCALE_TOWN * ST.LAUNCH_POWER_RATIO then
 		return
@@ -690,45 +729,71 @@ local function onLaunch(victim, power)
 		end
 		return
 	end
+	if G.HITS_TO_BEAT then
+		return -- TOWN-GODS-004: 神さまは当たった数でぬける（onHit）。強くふっとばした数は数えない
+	end
 	local god = byFighter[victim]
 	raid = god and god.raid
 	if raid and not raid.over and god.state == "fight" then
 		god.godOuts += 1
 		if god.godOuts >= G.GOD_OUTS then
-			SmashCombatService.removeTownGroup(raid.kid, god.fighter)
-			raid.beaten += 1
-			-- ANCHOR-P-GODS-001: 倒すたびにアンカレP（その場で入る。負け・時間切れになっても、倒した分はそのまま）
-			local gained = 0
-			local last = remaining(raid) <= 1 -- この神さまがまだ数に入っているうちに、最後の 1 体かを見る（満タンのお知らせの順番・Codex #284 P2）
-			local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.def.id, last)
-			if okP then
-				gained = got
-			else
-				warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
-			end
-			restGod(god, G.TEXT.out_say)
-			local left = remaining(raid)
-			if left <= 0 then
-				raid.pendingP += gained -- 最後の 1 体の分は、「全員に勝った！」のあとのお知らせでいっしょに言う
-				endRaid(raid, "win")
-			elseif gained > 0 then
-				notice(raid.kid, string.format(G.TEXT.out_p, god.def.name, left, gained))
-			else
-				notice(raid.kid, string.format(G.TEXT.out, god.def.name, left))
-			end
+			beatGod(god, raid)
 		end
 	end
+end
+
+-- 神さまが 1 体ぬける（「いい技だ！」・アンカレP・全員ぬけたら子の勝ち）
+function beatGod(god, raid)
+	SmashCombatService.removeTownGroup(raid.kid, god.fighter)
+	raid.beaten += 1
+	-- ANCHOR-P-GODS-001: 倒すたびにアンカレP（その場で入る。負け・時間切れになっても、倒した分はそのまま）
+	local gained = 0
+	local last = remaining(raid) <= 1 -- この神さまがまだ数に入っているうちに、最後の 1 体かを見る（満タンのお知らせの順番・Codex #284 P2）
+	local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.def.id, last)
+	if okP then
+		gained = got
+	else
+		warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
+	end
+	restGod(god, G.TEXT.out_say)
+	local left = remaining(raid)
+	if left <= 0 then
+		raid.pendingP += gained -- 最後の 1 体の分は、「全員に勝った！」のあとのお知らせでいっしょに言う
+		endRaid(raid, "win")
+	elseif gained > 0 then
+		notice(raid.kid, string.format(G.TEXT.out_p, god.def.name, left, gained))
+	else
+		notice(raid.kid, string.format(G.TEXT.out, god.def.name, left))
+	end
+end
+
+-- TOWN-GODS-004: 子の技が神さまに 1 発当たった（総攻撃を始めた 1 発目もふくむ）。GROW_PER_HIT 倍ずつ大きくなり、HITS_TO_BEAT 発目でぬける
+local function countHit(god)
+	local raid = god.raid
+	if not (G.HITS_TO_BEAT and raid and not raid.over and god.state == "fight") then
+		return
+	end
+	god.hits = (god.hits or 0) + 1
+	if god.hits >= G.HITS_TO_BEAT then
+		beatGod(god, raid)
+		return
+	end
+	setScale(god, (G.GROW_PER_HIT or 1) ^ god.hits)
+	say(god.model, string.format(G.TEXT.grow_say, G.HITS_TO_BEAT - god.hits), 1.5)
 end
 
 local function onHit(attacker, victim, gesture)
 	local god = byFighter[victim]
 	if god and god.state == "fight" and god.raid and god.raid.kid == attacker and god.brain then
 		god.brain.noteHit(gesture)
+		countHit(god)
 	end
 end
 
 -- 呼んだ神さまを呼ぶのをやめる（その場でまた歩きだす）
 local function release(god)
+	setScale(god, 1)
+	god.hits = 0
 	god.raid = nil
 	god.state = "calm"
 	god.nextWalk = 0
@@ -747,7 +812,7 @@ local function callNext(raid)
 			local root = god.model and god.model:FindFirstChild("HumanoidRootPart")
 			local spot = nil
 			local ok = true
-			if not root or flat(root.Position - hrp.Position).Magnitude > G.WALK_JOIN or math.abs(root.Position.Y - hrp.Position.Y) > C.VERTICAL then
+			if not root or flat(root.Position - hrp.Position).Magnitude > G.WALK_JOIN or math.abs(levelY(god, root) - hrp.Position.Y) > C.VERTICAL then
 				spot = spotNear(raid.kid, G.ARRIVE_DIST)
 				ok = spot ~= nil
 			end
@@ -851,8 +916,8 @@ local function watchRaid(raid)
 			local moved = god.lastPos and (root.Position - god.lastPos).Magnitude or 99
 			-- 前へ進めない（木・さく）: 上下にはなれている（子が屋根の上）ときは数えない（屋根へは出直さない・Codex #281 P2）
 			local stuck = not flying and not kidFlying and not god.waiting and e.d > C.REACH.jab + 0.5 and moved < 0.4
-				and math.abs(root.Position.Y - hrp.Position.Y) <= C.VERTICAL
-			local lost = not flying and justFlew and (e.d > G.GIVE_UP_DIST or math.abs(root.Position.Y - hrp.Position.Y) > C.VERTICAL)
+				and math.abs(levelY(god, root) - hrp.Position.Y) <= C.VERTICAL
+			local lost = not flying and justFlew and (e.d > G.GIVE_UP_DIST or math.abs(levelY(god, root) - hrp.Position.Y) > C.VERTICAL)
 			if root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
 				lost, god.lostFor = true, G.STUCK_SECONDS
 			end
@@ -888,7 +953,7 @@ local function watchRaid(raid)
 			else
 				raid.farFor = 0
 			end
-			if math.abs(hrp.Position.Y - nearestRoot.Position.Y) > C.VERTICAL then
+			if math.abs(hrp.Position.Y - levelY(live[1].god, nearestRoot)) > C.VERTICAL then
 				raid.stuckFor += STEP
 			else
 				raid.stuckFor = 0
@@ -957,6 +1022,7 @@ local function onStruck(attacker, fighter, _gesture)
 		return
 	end
 	raids[attacker] = raid
+	countHit(first) -- TOWN-GODS-004: 始めた 1 発目も数える
 	attacker:SetAttribute("GodRaid", true) -- E2E-FIX-001: 総攻撃のあいだは、画面の「コーチをよぶ」をかくす（サーバーはもともと、よばない）
 	-- ほかの、手のあいている神さまを全員呼ぶ（子に近い順）。休み・ほかの子と勝負中の神さまは来ない
 	local others = {}
