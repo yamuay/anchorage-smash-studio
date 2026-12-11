@@ -770,6 +770,24 @@ local function opponentsOf(attacker)
 	return FightReadyService.readyPlayers()
 end
 
+-- TOWN-GODS-004: 大きくした体（Model:ScaleTo で 1 より大きい・街の神さま）の根は、ふつうの体より高い。
+-- その高さの分だけ、当たる高さの差（C.VERTICAL）を広げる。ふつうの大きさの体は 0（今までどおり）
+local function tallExtra(model)
+	if not model then
+		return 0
+	end
+	local s = model:GetScale()
+	if s <= 1.001 then
+		return 0
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not (root and humanoid) then
+		return 0
+	end
+	return (humanoid.HipHeight + root.Size.Y / 2) * (1 - 1 / s)
+end
+
 -- 当たりを確かめる（動きに合わせた少しあと）。当たる相手は全員（1 回ずつ）
 local function resolveHit(attacker, technique, gesture, combo, special)
 	if not ready(attacker) then
@@ -793,7 +811,7 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
 				local dist = flat(d).Magnitude
-				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL then
+				if dist <= C.REACH[technique] and math.abs(d.Y) <= C.VERTICAL + tallExtra(victim.Character) + tallExtra(attacker.Character) then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
 						if guardStops(victim, hrp.Position, vhrp.Position) then
 							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）

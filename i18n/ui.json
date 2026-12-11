@@ -4938,5 +4938,15 @@
   "th": "หุ่นยนต์นากามารุกลับไปที่ลานแล้ว",
   "id": "Robo Nakamaru kembali ke alun-alun",
   "vi": "Robot Nakamaru đã về quảng trường"
+ },
+ {
+  "ja": "まだまだ！ あと%d発",
+  "en": "Not yet! %d more hits",
+  "ko": "아직이다! 앞으로 %d방",
+  "zh-cn": "还早呢！还差%d下",
+  "zh-tw": "還早呢！還差%d下",
+  "th": "ยังหรอก! อีก %d ครั้ง",
+  "id": "Belum! %d pukulan lagi",
+  "vi": "Chưa đâu! Còn %d đòn nữa"
  }
 ]
