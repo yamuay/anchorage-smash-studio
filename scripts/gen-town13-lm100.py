@@ -172,7 +172,7 @@ def districts():
 
 
 DIST, KEEP = districts()
-NO_PATH = {(-111.0, -74.0, 180.0, 242.0)}  # 動かさない陸のうち、つなぐ道の口にしない四角（Town13Mall の区画）
+NO_PATH = {(-103.0, -66.0, 256.0, 334.0)}  # 動かさない陸のうち、つなぐ道の口にしない四角（Town13Mall の区画・MALL-MOVE-SE-001 で南へ動かした）
 
 
 def offset(x, z):
@@ -342,7 +342,7 @@ def main():
     for s in town["streets"]:
         obstacles["street_%s_%s" % (s["x"], s["z0"])] = shift_rect((s["x"] - s["w"] / 2, s["x"] + s["w"] / 2, s["z0"], s["z1"]))
     # ららぽーと風のモール（PR #310・TOWN-MALL-001 の LOTS.mall。main にまだ入っていなくても、重ねないように）
-    obstacles.setdefault("lot_mall", (-111.0, -74.0, 164.0, 242.0))
+    obstacles.setdefault("lot_mall", (-103.0, -66.0, 256.0, 334.0))
     points = []  # 柱（中心と半径・動かしたあと）
     # 都市高速（Town13HighwayLayout.json）は、もう動かしたあとの座標（地区のずれを足さない）
     for p in hwy["pillars"]:

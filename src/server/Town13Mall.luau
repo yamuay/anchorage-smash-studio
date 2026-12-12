@@ -9,7 +9,7 @@
 --   広場の敷石・ロボの台・入口の上の看板は、どちらのときも Luau の部品（当たりと見た目）。
 -- 広場の台に立つロボは TownRobotService（TOWN-ROBOT-001・オリジナルのロボ「ナカマル」）が置く。ここは台と広場だけ。
 -- 呼ぶのは TOWN-019 の Town13.luau（Town13.AREAS に "Town13Mall" を足すと build が呼ばれる）。Town13Layout.ENABLED が false なら何も作らない。
--- 置き場所: 南の道（z 156〜163・x −110 まで）の先の空き地（x −111〜−74・z 164〜242）。那珂川〔z 〜155.5 で終わる〕の南のはしの先、空港の区画〔x 〜−112〕の西、
+-- 置き場所（MALL-MOVE-SE-001 の前）: 南の道（z 156〜163・x −110 まで）の先の空き地（x −111〜−74・z 164〜242）。今は MOVE の所。那珂川〔z 〜155.5 で終わる〕の南のはしの先、空港の区画〔x 〜−112〕の西、
 --   春日神社〔x −72〜〕の東。博多駅の南で春日の手前という、実物（竹下駅の近く）と同じならび。ほかの区画・車の道すじ・高架・飛行機の通り道〔x −457〜−158〕とは重ならない。
 -- 部品はすべて Anchored・CanTouch なし。こわれない（TownSmashService の Brk_ ではない）。新しい Remote・保存はない。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,8 +23,24 @@ local rgb = TownKit.rgb
 
 local Town13Mall = {}
 
--- 置き場所（街の座標・Town13Layout.LOTS.mall と同じ）。x0 が東（博多の側）・x1 が西（那珂川の側）・z0 が北（南の道の側）
+-- 置き場所（動かす前の街の座標）。x0 が東（博多の側）・x1 が西（那珂川の側）・z0 が北（南の道の側）。
+-- この下の LOT・ROBOT・COLLIDERS と見た目の FBX（t13s_mall.fbx）は、動かす前の場所の数字のまま。作ったあとで MOVE だけずらす。
 Town13Mall.LOT = { x0 = -111.0, x1 = -74.0, z0 = 164.0, z1 = 242.0 }
+
+-- MALL-MOVE-SE-001（Ryota 2026-12-12「モールごと南東へ移動させて」）: 博多駅のすぐ南に見えたので、本物（博多駅から南へ約 2.3 km）に近づけて
+-- 都市高速の環状線〔z 248〕の南へ。区画は Town13Layout.LOTS.mall（x −103〜−66・z 256〜334）。南の道からは歩道（LOTS.mallWalk）で高架の下をくぐる。
+-- 動かす前の数字が春日神社の地区（Town13Districts の part・x −72〜）に入らないよう、地区のずれ（K.w）は使わず、ここで同じ量だけずらす
+Town13Mall.MOVE = { dx = 8.0, dz = 92.0 }
+
+-- 動かす前の街の座標 → 動かしたあとの街の座標
+function Town13Mall.moved(x: number, z: number): (number, number)
+	return x + Town13Mall.MOVE.dx, z + Town13Mall.MOVE.dz
+end
+
+-- Roblox の位置で足す量（街の z は Roblox の −Z）
+function Town13Mall.offset(): Vector3
+	return Vector3.new(Town13Mall.MOVE.dx, 0, -Town13Mall.MOVE.dz)
+end
 
 -- ロボの台の上（TownRobotService が読む）。y = 台の上の面。ロボは北（南の道・ジムの側）を向いて立つ
 Town13Mall.ROBOT = { x = -92.5, z = 175.0, y = 0.35 }
@@ -178,13 +194,20 @@ function Town13Mall.build(K: any, parent: Folder): number
 	if not ok then
 		error(err, 0)
 	end
+	-- MALL-MOVE-SE-001: 動かす前の場所に作った部品を、MOVE だけずらす
+	local off = Town13Mall.offset()
+	for _, d in ipairs(parent:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CFrame += off
+		end
+	end
 	Town13Mall.watchUplights(parent)
 	if mesh then
 		-- 置き場所は街（FukuokaTown）の直下の Visual（Town13Kasuga と同じ）
 		local town = parent.Parent or parent
 		local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
 		local m = mesh:Clone()
-		m:PivotTo(CFrame.new(K.w(0, 0, 0)))
+		m:PivotTo(CFrame.new(K.w(0, 0, 0) + off))
 		m.Parent = visual
 	end
 	return count(parent)

@@ -30,7 +30,9 @@ GYM = [(-100, 100, -140, 0), (-103, 18, -82, 0)]
 KEEP = [
     (-239, 182.5, 0, 163),  # 博多・中洲・那珂川・扉の前の広場と港・天神・大濠の池・広場の前の道と都市高速の西の辺
     (-239, -71.5, 163, 180),  # 博多駅のうしろの空港の滑走路（〜z 180）
-    (-111, -74, 180, 242),  # ショッピングモール（TOWN-MALL-001）
+    (-90, -82, 180, 256),  # MALL-MOVE-SE-001: モールへの歩道（南の道から都市高速の下をくぐる・柱 x −92.75・−78.75 の間）
+    (-111, -90, 251, 256),  # MALL-MOVE-SE-001: 歩道のはしから東へ（太宰府への道の口。モールの広場を道が横切らないように）
+    (-103, -66, 256, 334),  # ショッピングモール（TOWN-MALL-001・MALL-MOVE-SE-001 で南へ 92・西へ 8 動かした。太宰府〔x 〜−112〕と 8 あける）
     (182.5, 285, 157, 205),  # 大濠の南（美術館・友泉亭・南の道ぞいの家）
     (160, 182.5, 163, 205),
 ]
@@ -143,6 +145,11 @@ def land_of(part, shore=False):
             out.append(q)
     return out
 
+# 決めた動かす量（地区の key → (dx, dz)）。さがさずにこの量で置く（ほかと重なれば止める）
+# MALL-MOVE-SE-001（Ryota 2026-12-12「モールごと南東へ移動させて」）: モールを南へ動かしたので、春日神社はモールのうしろ（さらに南）へ。
+# 本物も 博多駅 → ららぽーと（約 2.3 km）→ 春日（さらに南）の並び。x は前と同じ（−31）なので、太宰府とも重ならず、太宰府は前のまま
+FIX = {"kasuga": (-31, 179)}
+
 def solve():
     items = []
     for key, name, part, rects, ids in D:
@@ -159,6 +166,13 @@ def solve():
         mx = sum(t[0] - n[0] for n, t in pairs) / len(pairs)
         mz = sum(t[1] - n[1] for n, t in pairs) / len(pairs)
         land = land_of(part, True)
+        if key in FIX:
+            dx, dz = FIX[key]
+            assert not any(over(m, p, GAP) for m in moved(land, dx, dz) for p in placed), key
+            err = sum((n[0] + dx - t[0]) ** 2 + (n[1] + dz - t[1]) ** 2 for n, t in pairs) / len(pairs)
+            placed += moved(land, dx, dz)
+            out.append({"key": key, "name": name, "dx": dx, "dz": dz, "part": part, "rects": rects, "land": trimmed_land(key, part), "err": round(math.sqrt(err), 1), "ids": ids})
+            continue
         best = None
         r = 0.0
         while r <= MAXR and best is None:
@@ -184,7 +198,7 @@ def draw(res, path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle, Polygon
-    plt.rcParams["font.family"] = ["Noto Sans CJK JP", "WenQuanYi Zen Hei", "IPAGothic", "sans-serif"]
+    plt.rcParams["font.family"] = ["Noto Sans CJK JP", "WenQuanYi Zen Hei", "IPAGothic", "Yu Gothic", "sans-serif"]
     fig, ax = plt.subplots(figsize=(13, 13))
     ax.set_facecolor("#cfe6f3")
     for poly in (C.COAST, C.ISLAND, C.SHIKA, C.NOKO, C.GENKAI):

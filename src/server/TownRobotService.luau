@@ -823,6 +823,7 @@ local function spawnRobot(): boolean
 	if not ground then
 		return false
 	end
+	ground += Town13Mall.offset() -- MALL-MOVE-SE-001: モールといっしょに南へ（ROBOT は動かす前の数字）
 	local ok, model = pcall(buildModel)
 	if not ok then
 		warn("[TownRobotService] ロボを作れない: " .. tostring(model))
