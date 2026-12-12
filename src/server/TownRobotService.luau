@@ -487,9 +487,10 @@ local function animateWalk()
 end
 
 -- 子のまわりの、立てる所（子の足もとと同じくらいの高さ・屋根や台の上でない・水でない）。なければ nil
+-- lead: 探すまん中を子の位置からずらす分（ROBOT-CHASE-001: 走っている子の、ジャンプがおりるころの位置。省略は 0）
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
-local function spotNear(kid: Player, dist: number): Vector3?
+local function spotNear(kid: Player, dist: number, lead: Vector3?): Vector3?
 	local hrp = rootOf(kid)
 	if not hrp then
 		return nil
@@ -510,7 +511,7 @@ local function spotNear(kid: Player, dist: number): Vector3?
 		table.insert(dirs, Vector3.new(math.cos(a), 0, math.sin(a)))
 	end
 	for _, dir in ipairs(dirs) do
-		local base = hrp.Position + dir * dist
+		local base = hrp.Position + (lead or Vector3.zero) + dir * dist
 		local hit = Workspace:Raycast(base + Vector3.new(0, 6, 0), Vector3.new(0, -14, 0), rayParams)
 		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
 			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
@@ -540,7 +541,8 @@ end
 local function leapTo(bout, spot: Vector3, kid: Player)
 	local root = rootPart()
 	local humanoid = humanoidOf()
-	if not (root and humanoid) or humanoid.PlatformStand then
+	-- 勝負の最中（目が光って打ち始めたあと）だけ。起動の演出中・休み・像のときはとばない（Codex A1 P1）
+	if robot.bout ~= bout or bout.over or robot.state ~= "fight" or not (root and humanoid) or humanoid.PlatformStand or root.Anchored then
 		return
 	end
 	bout.leaping = true
@@ -548,8 +550,20 @@ local function leapTo(bout, spot: Vector3, kid: Player)
 		robot.brain.hold(R.LEAP_TIME + 0.8) -- おりてすぐは打たない（不意打ちにしない）
 	end
 	SmashCombatService.stopFlight(robot.fighter)
+	SmashCombatService.setUntouchable(robot.fighter, true) -- 固定している間は、ふっとばせないので技も当てない（Codex A1 P1）
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
+	-- おりた・やめた、どちらでも: このジャンプでかけた固定だけをとき、物理をサーバーにもどす（台にもどす固定は toStatue がする）
+	local function finish()
+		SmashCombatService.setUntouchable(robot.fighter, false)
+		if robot.state ~= "statue" and root.Parent and root.Anchored then
+			root.Anchored = false
+			pcall(function()
+				root:SetNetworkOwner(nil) -- 固定をとくと持ち主が自動にもどるので、サーバーにもどす（ふっとび・MoveTo が効くように）
+			end)
+		end
+		bout.leaping = false
+	end
 	local from = root.Position
 	local to = Vector3.new(spot.X, spot.Y + ROOT_Y * R.SCALE, spot.Z)
 	local height = math.clamp(flat(to - from).Magnitude * 0.25, R.LEAP_HEIGHT, R.LEAP_HEIGHT_MAX)
@@ -558,10 +572,7 @@ local function leapTo(bout, spot: Vector3, kid: Player)
 	local t0 = os.clock()
 	while true do
 		if robot.bout ~= bout or bout.over or not robot.model.Parent or robot.state ~= "fight" then
-			bout.leaping = false
-			if robot.state ~= "statue" and root.Parent then
-				root.Anchored = false -- 勝負が終わった（「またね」のあと、けむりで台へもどる）。空中で止めたままにしない
-			end
+			finish() -- 勝負が終わった（「またね」のあと、けむりで台へもどる）。空中で止めたままにしない
 			return
 		end
 		local a = math.min(1, (os.clock() - t0) / R.LEAP_TIME)
@@ -575,14 +586,10 @@ local function leapTo(bout, spot: Vector3, kid: Player)
 		end
 		RunService.Heartbeat:Wait()
 	end
-	root.Anchored = false
-	pcall(function()
-		root:SetNetworkOwner(nil) -- 固定をとくと持ち主が自動にもどるので、物理をサーバーにもどす（ふっとび・MoveTo が効くように）
-	end)
+	finish()
 	puff(spot + Vector3.new(0, 1, 0))
 	bout.lastPos = nil
 	bout.lostFor = 0
-	bout.leaping = false
 end
 
 -- 勝負のおしまい（outcome: "win" | "lose" | "time" | "off" | nil = 結果なしで「またね」）
@@ -749,8 +756,13 @@ local function watch(bout)
 		end
 		-- ROBOT-CHASE-001: 子が遠いまま（LEAP_AFTER 秒）なら、大ジャンプで子の近くへ（どこまでも追いかける）
 		bout.chaseFor = if not flying and not kidFlying and d > R.LEAP_DIST then (bout.chaseFor or 0) + STEP else 0
-		if bout.chaseFor >= R.LEAP_AFTER and now >= (bout.leapAt or 0) then
-			local spot = spotNear(kid, R.LEAP_NEAR)
+		if robot.state == "fight" and bout.chaseFor >= R.LEAP_AFTER and now >= (bout.leapAt or 0) then
+			-- 走っている子は、おりるころにいる所の近くへ（Codex A1 P1: 子は 0.9 秒で 70 studs ほど進む）。だめなら今いる所の近く
+			local lead = flat(hrp.AssemblyLinearVelocity) * R.LEAP_TIME
+			if lead.Magnitude > R.LEAP_LEAD_MAX then
+				lead = lead.Unit * R.LEAP_LEAD_MAX
+			end
+			local spot = spotNear(kid, R.LEAP_NEAR, lead) or spotNear(kid, R.LEAP_NEAR)
 			bout.leapAt = now + (if spot then R.LEAP_COOLDOWN else 1)
 			if spot then
 				bout.chaseFor = 0
