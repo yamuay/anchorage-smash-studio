@@ -140,6 +140,29 @@ function FightReadyService.setJoinGate(fn)
 	joinGate = fn
 end
 
+-- ONBOARD-30S-001: 試合の確認（joinGate）のあとに見る、もう 1 つの確認（OnboardService が使う）。nil で何もしない
+local extraGate = nil
+function FightReadyService.setExtraJoinGate(fn)
+	extraGate = fn
+end
+
+-- 着ける前の確認をまとめて見る。戻り値: ok, reason
+local function checkJoin(player)
+	if joinGate then
+		local ok, reason = joinGate(player)
+		if not ok then
+			return false, reason
+		end
+	end
+	if extraGate then
+		local ok, reason = extraGate(player)
+		if not ok then
+			return false, reason
+		end
+	end
+	return true
+end
+
 function FightReadyService.setStreetHandler(fn)
 	streetHandler = fn
 end
@@ -177,8 +200,8 @@ local function notice(player, text)
 	end
 end
 
--- Prompt・HUD の両方から呼ばれる
-local function toggle(player)
+-- Prompt・HUD の両方から呼ばれる。want: nil（入れかえ）| true（着ける）| false（外す）。今がもうそのとおりなら何もしない
+local function toggle(player, want)
 	if streetHandler and streetHandler(player) then
 		return -- TOWN-002: 街の中（リングなしで戦う）。StreetFightService が受けた
 	end
@@ -193,8 +216,11 @@ local function toggle(player)
 		return
 	end
 	local value = not ready[player]
-	if value and joinGate then
-		local ok, reason = joinGate(player)
+	if want ~= nil and value ~= want then
+		return -- ONBOARD-30S-001: もう着けている人の「着ける」・外している人の「外す」（押した時とサーバーの今がずれた）
+	end
+	if value then
+		local ok, reason = checkJoin(player)
 		if not ok then
 			if reason then
 				notice(player, reason)
@@ -232,8 +258,8 @@ function FightReadyService.request(player, value)
 		notice(player, S.TEXT.notice_far)
 		return false
 	end
-	if joinGate then
-		local ok, reason = joinGate(player)
+	do
+		local ok, reason = checkJoin(player)
 		if not ok then
 			if reason then
 				notice(player, reason)
@@ -268,20 +294,27 @@ local function watchPlayer(player)
 		if not welcomed[player] and Workspace:GetAttribute("SpawnInGym") == true then
 			welcomed[player] = true
 			local noProps = Workspace:GetAttribute("GymPropsMissing") == true -- リング・サンドバッグが無い place では、それを案内しない
+			-- ONBOARD-30S-001: モンコンを着けている（練習・試合へ向かっている）あいだは、緑のボタン・サンドバッグの案内は出さない
+			-- （はじめての人は出現して 2 秒で練習に入るので、目をそらさないように）。看板の案内は、モンコンを外してから出す
 			task.delay(3, function()
-				if player.Parent then
+				if player.Parent and not ready[player] then
 					notice(player, noProps and S.TEXT.welcome1_noprops or S.TEXT.welcome1)
 				end
 			end)
 			if not noProps then
 				task.delay(8, function()
-					if player.Parent then
+					if player.Parent and not ready[player] then
 						notice(player, S.TEXT.welcome2)
 					end
 				end)
 			end
 			task.delay(13, function()
-				if player.Parent then
+				local waited = 0
+				while player.Parent and ready[player] and waited < 900 do
+					task.wait(2)
+					waited += 2
+				end
+				if player.Parent and not ready[player] then
 					notice(player, S.TEXT.welcome3) -- 保護者向けの看板（FR-1.3）の場所。出現時の視野の外にあるので口頭で教える
 				end
 			end)
@@ -322,6 +355,10 @@ function FightReadyService.init()
 			Remotes.SmashState:FireClient(player, snapshot())
 		elseif intent == "toggle" then
 			toggle(player)
+		elseif intent == "on" then
+			toggle(player, true) -- ONBOARD-30S-001: HUD のボタン（見えている字のとおり）
+		elseif intent == "off" then
+			toggle(player, false)
 		end -- それ以外は捨てる
 	end)
 

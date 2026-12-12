@@ -4948,5 +4948,35 @@
   "th": "ยังหรอก! อีก %d ครั้ง",
   "id": "Belum! %d pukulan lagi",
   "vi": "Chưa đâu! Còn %d đòn nữa"
+ },
+ {
+  "ja": "たたかう！",
+  "en": "FIGHT!",
+  "ko": "싸우자!",
+  "zh-cn": "开打！",
+  "zh-tw": "開打！",
+  "th": "สู้!",
+  "id": "BERTARUNG!",
+  "vi": "CHIẾN NÀO!"
+ },
+ {
+  "ja": "ガネーシャと練習しよう！ やめるときは「やめる」をおしてね",
+  "en": "Practice with Ganesha! To stop, tap \"Quit\"",
+  "ko": "가네샤와 연습하자! 그만하려면 「그만하기」를 눌러요",
+  "zh-cn": "和象头神练习吧！想停下就按「退出」",
+  "zh-tw": "和象頭神練習吧！想停下就按「退出」",
+  "th": "มาซ้อมกับพระพิฆเนศกัน! ถ้าจะหยุด กด \"เลิก\"",
+  "id": "Ayo latihan dengan Ganesha! Untuk berhenti, tekan \"Berhenti\"",
+  "vi": "Cùng tập với Ganesha nào! Muốn dừng thì bấm \"Dừng\""
+ },
+ {
+  "ja": "はじめての子がガネーシャと練習中だよ。少し待ってね",
+  "en": "A new player is practicing with Ganesha. Please wait a little",
+  "ko": "처음 온 친구가 가네샤와 연습 중이야. 조금만 기다려 줘",
+  "zh-cn": "新来的小朋友正在和象头神练习。请稍等一下",
+  "zh-tw": "新來的小朋友正在和象頭神練習。請稍等一下",
+  "th": "เพื่อนใหม่กำลังซ้อมกับพระพิฆเนศอยู่ รอสักครู่นะ",
+  "id": "Pemain baru sedang latihan dengan Ganesha. Tunggu sebentar ya",
+  "vi": "Bạn mới đang tập với Ganesha. Đợi một chút nhé"
  }
 ]

@@ -390,6 +390,28 @@ function PlayerData.sync(player)
 	end
 end
 
+-- ONBOARD-30S-001: はじめての案内（自動の練習）をもう出したか。保存データが無い人・読めなかった人は nil
+-- （読めなかったときの表は「はじめての人」と同じ形なので、前から遊んでいる人を自動で練習へ入れないよう nil にする・Codex P1）
+function PlayerData.introSeen(player)
+	local p = profiles[player]
+	if not p or canSave[player] ~= true then
+		return nil
+	end
+	-- 前から遊んでいる人の保存には、使われていなかった introSeen = false が入っている。試合を 1 回でも終えた人（clears）は
+	-- 「はじめて」ではないとみなす（Codex P2）
+	return p.introSeen == true or (p.clears or 0) > 0
+end
+
+-- ONBOARD-30S-001: はじめての案内を出した（次からは自動で始めない）。保存する
+function PlayerData.setIntroSeen(player)
+	local p = profiles[player]
+	if not p or p.introSeen == true or canSave[player] ~= true then
+		return
+	end
+	p.introSeen = true
+	touch(player)
+end
+
 function PlayerData.markDirty(player)
 	touch(player)
 end

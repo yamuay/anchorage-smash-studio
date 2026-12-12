@@ -155,13 +155,38 @@ local function refreshCombat()
 	stocksLabel.Text = string.rep("●", math.max(combat.stocks, 0)) .. string.rep("○", math.max(combat.maxStocks - combat.stocks, 0))
 end
 
+-- ONBOARD-30S-001: 1 人でモンコンを着けてから、コーチとの練習が始まるまでの「3・2・1」（見た目だけ。数はサーバーの PRACTICE_DELAY）。
+-- 前は、着けたあとの 3 秒間に何も起きないように見えた。2 人目が着けた・試合が始まった・外した・街にいるときは消す
+local countLabel321 = nil
+local readySince = nil -- ジムのモンコンを着けた時刻（os.clock）
+local function refreshCountdown()
+	if not countLabel321 then
+		return
+	end
+	local on = Config.ONBOARD ~= nil and Config.ONBOARD.COUNTDOWN == true
+		and readySince ~= nil
+		and not isStreet()
+		and player:GetAttribute("FightReady") == true
+		and state ~= nil and state.phase == "idle" and state.readyCount == 1
+		and not inTown()
+	local left = on and (S.MATCH.PRACTICE_DELAY - (os.clock() - readySince)) or 0
+	if left > 0 then
+		countLabel321.Text = tostring(math.ceil(left))
+		countLabel321.Visible = true
+	else
+		countLabel321.Visible = false
+	end
+end
+
 local function refresh()
+	refreshCountdown()
 	if not panel then
 		return
 	end
 	refreshCombat()
 	local town = inTown()
-	local show = state ~= nil and ClientState.mode == "lobby" and (isNearRing() or town or isStreet())
+	-- ONBOARD-30S-001: 着けているあいだは、リングから少しはなれても「やめる」を出す（サーバーは 30 studs まで着けたまま・Codex P2）
+	local show = state ~= nil and ClientState.mode == "lobby" and (isNearRing() or town or isReady())
 	panel.Visible = show
 	if not show then
 		return
@@ -191,7 +216,9 @@ local function press()
 		return
 	end
 	lastPress = now
-	Remotes.ToggleFightReady:FireServer("toggle")
+	-- ONBOARD-30S-001: 見えているボタンのとおりに「着ける」「外す」をはっきり送る（サーバーが自動で着けた直後に押しても、
+	-- 「たたかう！」が「やめる」にならない・Codex P2）
+	Remotes.ToggleFightReady:FireServer(isReady() and "off" or "on")
 end
 
 -- すぐ近く（KNEE_RANGE 内）に、ほかのキャラ（プレイヤー・コーチ）がいるか。ひざ蹴りにするかどうか（見た目だけ）
@@ -613,6 +640,12 @@ function SmashHud.init()
 			if newState.phase == "running" and not wasRunning and player:GetAttribute("FightReady") == true then
 				SoundFx.play("bell")
 			end
+			-- ONBOARD-30S-001: 1 人で着けたまま「待ち」になったとき（結果の画面のあとなど）から「3・2・1」を数え直す（Codex P3）
+			local wasSoloWait = state ~= nil and state.phase == "idle" and state.readyCount == 1
+			local soloWait = newState.phase == "idle" and newState.readyCount == 1
+			if soloWait and not wasSoloWait and player:GetAttribute("FightReady") == true then
+				readySince = os.clock()
+			end
 			state = newState
 			refreshMusic()
 			refresh()
@@ -620,6 +653,27 @@ function SmashHud.init()
 	end)
 	ClientState.ModeChanged:Connect(refresh)
 	player:GetAttributeChangedSignal("FightReady"):Connect(refreshMusic) -- SOUND-001
+	-- ONBOARD-30S-001: 「3・2・1」（上のまん中・お知らせの帯〔Hud の Notice・上から 100、横向きのスマホは 70・高さ 34〕のすぐ下。
+	-- 帯と重ねない・戦う 2 人とリングをなるべくかくさない大きさ）
+	countLabel321 = UI.label(UI.gui, "", UDim2.fromOffset(80, 56), UDim2.new(0.5, 0, 0, 140), { anchor = Vector2.new(0.5, 0), maxSize = 56, color = UI.colors.white })
+	UI.onLayout(function()
+		local _, wide = UI.phone()
+		countLabel321.Position = UDim2.new(0.5, 0, 0, wide and 110 or 140)
+	end)
+	countLabel321.Name = "PracticeCountdown"
+	countLabel321.Visible = false
+	countLabel321:SetAttribute("NoTranslate", true) -- 数字だけ
+	local countStroke321 = Instance.new("UIStroke")
+	countStroke321.Color = UI.colors.ink
+	countStroke321.Thickness = 3
+	countStroke321.Parent = countLabel321
+	player:GetAttributeChangedSignal("FightReady"):Connect(function()
+		readySince = player:GetAttribute("FightReady") == true and os.clock() or nil
+		refreshCountdown()
+	end)
+	if player:GetAttribute("FightReady") == true then
+		readySince = os.clock()
+	end
 
 	-- リングに近づいた・離れたを見る（0.2 秒ごと）
 	RunService.Heartbeat:Connect(function(dt)

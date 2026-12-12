@@ -1113,6 +1113,14 @@
       "owner": "claude",
       "depends_on": ["PLAY-LOG-001"],
       "notes": "Ryota 2026-12-12「roblox_play_log に追加して」（roblox_access に国・地域の列を足したあと）。LocalizationService:GetCountryRegionForPlayerAsync の 2 文字の符号を H 列に。取れないときは空。Right to Erasure の Webhook（Creator Hub）で D 列の UserId の行を消す。Apps Script は同じデプロイの新しい版に"
+    },
+    {
+      "id": "ONBOARD-30S-001",
+      "title": "はじめての人を30秒以内にコーチとの1戦目に入れる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "Ryota 2026-12-12「中で」（3 案のうち中）。introSeen が false の人は、出現して 2 秒でサーバーがモンコンを着けてリングの中（コーチの正面）へ運ぶ。3 秒後にコーチと練習（S4・PRACTICE_DELAY は変えない）。緑のボタンを「たたかう！」に、着けたあとの「3・2・1」、着けている間はサンドバッグ・看板の案内を出さない。Config.ONBOARD.ENABLED = false で前と同じ"
     }
   ]
 }
