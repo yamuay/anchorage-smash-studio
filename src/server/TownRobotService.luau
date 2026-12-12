@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local PhysicsService = game:GetService("PhysicsService")
 local InsertService = game:GetService("InsertService")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -271,7 +272,8 @@ end
 
 -- ---- 状態 -----------------------------------------------------------------------------------------------
 -- robot = { fighter, model, home (足もとの世界の位置), state = "statue"|"wake"|"fight"|"rest", bout }
--- bout = { kid, kidOuts, robotOuts, endsAt, farFor, stuckFor, awayFor, lostFor, kidFlewAt, flewAt, over, brain, paused }
+-- bout = { kid, kidOuts, robotOuts, endsAt, farFor, stuckFor, awayFor, lostFor, kidFlewAt, flewAt, over, brain, paused,
+--          chaseFor, leapAt, leaping }（chaseFor・leapAt・leaping は ROBOT-CHASE-001 の大ジャンプ）
 local robot = nil
 local rematchAt = {} -- [kid] = この時刻まで、また勝負を始めない
 
@@ -533,6 +535,56 @@ local function popTo(spot: Vector3, kid: Player)
 	robot.lastPos = nil
 end
 
+-- ROBOT-CHASE-001: 大ジャンプで子の近くへ（spot は spotNear の足もと）。体を固定して山なりに動かし、おりたら固定をとく。
+-- とんでいる間（bout.leaping）は watch がはぐれ・にげたを数えず、brain は打たない。勝負が終わったら、その場で止める
+local function leapTo(bout, spot: Vector3, kid: Player)
+	local root = rootPart()
+	local humanoid = humanoidOf()
+	if not (root and humanoid) or humanoid.PlatformStand then
+		return
+	end
+	bout.leaping = true
+	if robot.brain then
+		robot.brain.hold(R.LEAP_TIME + 0.8) -- おりてすぐは打たない（不意打ちにしない）
+	end
+	SmashCombatService.stopFlight(robot.fighter)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.Anchored = true
+	local from = root.Position
+	local to = Vector3.new(spot.X, spot.Y + ROOT_Y * R.SCALE, spot.Z)
+	local height = math.clamp(flat(to - from).Magnitude * 0.25, R.LEAP_HEIGHT, R.LEAP_HEIGHT_MAX)
+	puff(from - Vector3.new(0, ROOT_Y * R.SCALE - 1, 0))
+	say(R.TEXT.chase_say, 1.2)
+	local t0 = os.clock()
+	while true do
+		if robot.bout ~= bout or bout.over or not robot.model.Parent or robot.state ~= "fight" then
+			bout.leaping = false
+			if robot.state ~= "statue" and root.Parent then
+				root.Anchored = false -- 勝負が終わった（「またね」のあと、けむりで台へもどる）。空中で止めたままにしない
+			end
+			return
+		end
+		local a = math.min(1, (os.clock() - t0) / R.LEAP_TIME)
+		local p = from:Lerp(to, a) + Vector3.new(0, 4 * height * a * (1 - a), 0)
+		local hrp = rootOf(kid)
+		local look = if hrp then hrp.Position else to
+		local face = flat(look - p)
+		robot.model:PivotTo(if face.Magnitude > 0.1 then CFrame.lookAt(p, p + face) else CFrame.new(p) * root.CFrame.Rotation)
+		if a >= 1 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	root.Anchored = false
+	pcall(function()
+		root:SetNetworkOwner(nil) -- 固定をとくと持ち主が自動にもどるので、物理をサーバーにもどす（ふっとび・MoveTo が効くように）
+	end)
+	puff(spot + Vector3.new(0, 1, 0))
+	bout.lastPos = nil
+	bout.lostFor = 0
+	bout.leaping = false
+end
+
 -- 勝負のおしまい（outcome: "win" | "lose" | "time" | "off" | nil = 結果なしで「またね」）
 local function endBout(bout, outcome: string?)
 	if bout.over then
@@ -692,6 +744,20 @@ local function watch(bout)
 		local justFlew = now - (bout.kidFlewAt or -math.huge) < R.FLY_GRACE or now - (bout.flewAt or -math.huge) < R.FLY_GRACE
 		local d = flat(root.Position - hrp.Position).Magnitude
 		local dy = math.abs(root.Position.Y - hrp.Position.Y)
+		if bout.leaping then
+			continue -- ROBOT-CHASE-001: とんでいる間は、はぐれ・にげたを数えない
+		end
+		-- ROBOT-CHASE-001: 子が遠いまま（LEAP_AFTER 秒）なら、大ジャンプで子の近くへ（どこまでも追いかける）
+		bout.chaseFor = if not flying and not kidFlying and d > R.LEAP_DIST then (bout.chaseFor or 0) + STEP else 0
+		if bout.chaseFor >= R.LEAP_AFTER and now >= (bout.leapAt or 0) then
+			local spot = spotNear(kid, R.LEAP_NEAR)
+			bout.leapAt = now + (if spot then R.LEAP_COOLDOWN else 1)
+			if spot then
+				bout.chaseFor = 0
+				task.spawn(leapTo, bout, spot, kid)
+				continue
+			end
+		end
 		-- はぐれた（ふっとんで遠く・落ちた・水の中・前へ進めない）: けむりで子の近くへ出直す
 		local moved = if bout.lastPos then (root.Position - bout.lastPos).Magnitude else 99
 		local stuck = not flying and not kidFlying and d > C.REACH.jab + 1 and moved < 0.4 and dy <= C.VERTICAL + 2
@@ -809,7 +875,10 @@ local function onStruck(attacker, fighter, _gesture)
 			end,
 			home = nil,
 			canFight = function()
-				return not bout.paused and not bout.over and StreetFightService.isActive(bout.kid)
+				return not bout.paused and not bout.over and not bout.leaping and StreetFightService.isActive(bout.kid)
+			end,
+			speedFor = function(dist)
+				return if dist > R.CHASE_FROM then R.CHASE_SPEED else nil -- ROBOT-CHASE-001: はなれたら走って追う
 			end,
 			guardText = string.format(R.TEXT.guard_up, R.TEXT.name),
 		})
