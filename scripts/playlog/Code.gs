@@ -9,6 +9,8 @@
 // 決まり: 受けとるのは 入った時刻・出た時刻・秒・UserId・ユーザー名・国と地域（2 文字の符号・H 列。PLAY-LOG-002）だけ。
 // 形がちがう行は捨てる（国の符号の形がちがうときは空にする）。
 // Roblox の「削除の権利（Right to Erasure）」の Webhook（同じ URL・同じ合いことば）が来たら、その UserId の行をすべて消す。
+// 消したあとで、ゲームのサーバーの送り直しの束が遅れて届いても、依頼より前の行は書かない
+// （UserId のハッシュと依頼の時刻だけを Script Properties の ERASED に KEEP_DAYS 日だけ残す）。
 // すでにあるシートに H 列の見出しが無ければ、次に書くときに足す。
 // 合いことばがちがう・同じ束が 2 回来たときは書かない（束の id を G 列に残してくらべる）。
 // KEEP_DAYS 日より古い行は毎日のトリガー（purgeOld）で消す（記録が来ない日も消える）。
@@ -106,6 +108,7 @@ function doPost(e) {
       return reply_({ ok: true, dup: true }); // 送り直しの束。もう書いてある
     }
     var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
+    var erased = loadErased_();
     var out = [];
     data.rows.forEach(function (r) {
       if (!r) return;
@@ -120,6 +123,8 @@ function doPost(e) {
       if (!isFinite(sec) || sec < 0 || sec > 86400 * 7) return;
       if (!/^-?\d{1,20}$/.test(uid)) return; // Studio のテストは負の ID
       if (!/^[A-Za-z0-9_]{1,20}$/.test(name)) return; // Roblox のユーザー名の形だけ（式としてよまれないように）
+      var erasedAt = erased[hashUid_(uid)];
+      if (erasedAt && joined <= erasedAt) return; // 削除の依頼より前に入った遊びの行は、遅れて届いても書かない
       out.push([joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country]);
     });
     if (out.length > 0) {
@@ -139,16 +144,38 @@ function seen_(sh, batchId) {
   return sh.getRange(2, 7, last - 1, 1).createTextFinder(batchId).matchEntireCell(true).findNext() !== null;
 }
 
+// 削除の依頼の控え（UserId の SHA-256 → 依頼の時刻）。UserId そのものは残さない
+function hashUid_(uid) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'playlog:' + uid);
+  return Utilities.base64EncodeWebSafe(bytes).slice(0, 22);
+}
+
+function loadErased_() {
+  try {
+    return JSON.parse(PropertiesService.getScriptProperties().getProperty('ERASED') || '{}') || {};
+  } catch (err) {
+    return {};
+  }
+}
+
+function saveErased_(erased) {
+  PropertiesService.getScriptProperties().setProperty('ERASED', JSON.stringify(erased));
+}
+
 // KEEP_DAYS 日より古い行を消す（毎日のトリガーから）。行はほぼ出た順に下へ足されるが、
 // サーバーごとの送りの遅れで前後するので、1 行ずつ見て古い行だけを下から消す
 function purgeOld() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
   try {
+    var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
+    // 削除の依頼の控えも KEEP_DAYS 日で消す（それより古い送り直しは来ない）
+    var erased = loadErased_();
+    Object.keys(erased).forEach(function (h) { if (erased[h] < limit) delete erased[h]; });
+    saveErased_(erased);
     var sh = getSheet_();
     var last = sh.getLastRow();
     if (last < 2) return;
-    var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
     var col = sh.getRange(2, 2, last - 1, 1).getDisplayValues(); // 出た時刻
     for (var i = col.length - 1; i >= 0; i--) {
       if (col[i][0] && col[i][0] < limit) {
@@ -183,6 +210,9 @@ function onRobloxWebhook_(data) {
   }
   try {
     var n = eraseUser_(uid);
+    var erased = loadErased_();
+    erased[hashUid_(uid)] = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
+    saveErased_(erased);
     return reply_({ ok: true, erased: n });
   } finally {
     lock.releaseLock();
