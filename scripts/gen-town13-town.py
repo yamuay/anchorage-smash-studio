@@ -230,6 +230,21 @@ def moved_lot(r):
     return r
 
 
+# MALL-MOVE-SE-001（Codex 指摘）: Town13Mall は動かす前の場所に作ってから MALL_MOVE だけずらす。動かす前の場所が地区の part にかかると、
+# K.w のずれで部品の一部だけ別の所へ行くので、かからないことを確かめる。動かしたあとの区画は、どの地区の陸（動かしたあと）とも重ならないこと
+mm = re.search(r"MALL_MOVE = \{ dx = (-?[\d.]+), dz = (-?[\d.]+) \}", layout)
+if mm and "mall" in LOTS:
+    mdx, mdz = float(mm.group(1)), float(mm.group(2))
+    m = LOTS["mall"]
+    old_mall = (m[0] - mdx, m[1] - mdx, m[2] - mdz, m[3] - mdz)
+    for d in DIST:
+        for q in d["part"]:
+            if hit(old_mall, q):
+                problems.append("モールの動かす前の場所 %s が地区 %s の part にかかる" % (old_mall, d["key"]))
+        for q in d["land"]:
+            if hit(m, (q[0] + d["dx"], q[1] + d["dx"], q[2] + d["dz"], q[3] + d["dz"])):
+                problems.append("モールの区画が地区 %s の陸（動かしたあと）と重なる" % d["key"])
+
 names = list(LOTS)
 for i, a in enumerate(names):
     for b in names[i + 1:]:

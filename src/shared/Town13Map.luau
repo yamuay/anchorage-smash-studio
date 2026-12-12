@@ -73,6 +73,12 @@ function Town13Map.unshift(x: number, z: number): (number, number)
 	if not Town13Map.ENABLED then
 		return x, z
 	end
+	-- MALL-MOVE-SE-001: 動かしたモールの区画の中は、モールの動かす前の場所にもどす（春日神社の part と数字が重なるため、先に見る）
+	local mall = Layout.LOTS.mall
+	local mv = Layout.MALL_MOVE
+	if mall and mv and x >= mall.rect.x0 and x <= mall.rect.x1 and z >= mall.rect.z0 and z <= mall.rect.z1 then
+		return x - mv.dx, z - mv.dz
+	end
 	for _, pass in ipairs({ "body", "part" }) do
 		for _, d in ipairs(DISTRICTS) do
 			local ux, uz = x - d.dx, z - d.dz

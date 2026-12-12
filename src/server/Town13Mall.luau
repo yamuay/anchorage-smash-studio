@@ -30,7 +30,7 @@ Town13Mall.LOT = { x0 = -111.0, x1 = -74.0, z0 = 164.0, z1 = 242.0 }
 -- MALL-MOVE-SE-001（Ryota 2026-12-12「モールごと南東へ移動させて」）: 博多駅のすぐ南に見えたので、本物（博多駅から南へ約 2.3 km）に近づけて
 -- 都市高速の環状線〔z 248〕の南へ。区画は Town13Layout.LOTS.mall（x −103〜−66・z 256〜334）。南の道からは歩道（LOTS.mallWalk）で高架の下をくぐる。
 -- 動かす前の数字が春日神社の地区（Town13Districts の part・x −72〜）に入らないよう、地区のずれ（K.w）は使わず、ここで同じ量だけずらす
-Town13Mall.MOVE = { dx = 8.0, dz = 92.0 }
+Town13Mall.MOVE = Town13Layout.MALL_MOVE
 
 -- 動かす前の街の座標 → 動かしたあとの街の座標
 function Town13Mall.moved(x: number, z: number): (number, number)

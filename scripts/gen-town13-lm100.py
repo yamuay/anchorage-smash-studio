@@ -603,6 +603,13 @@ def main():
         b2 = [round(b[0] + ux * PAD, 1), round(b[1] + uz * PAD, 1)]
         item = {"id": "%s__%s" % (nodes[i][0], nodes[j][0]), "a": a2, "b": b2, "w": BRIDGE_W if kind == "bridge" else PATH_W}
         (bridges if kind == "bridge" else paths).append(item)
+        # MALL-MOVE-SE-001（Codex 指摘）: 道・橋は、道はばも入れてモールの区画（広場と建物）を横切らない
+        mr = obstacles["lot_mall"]
+        for k in range(41):
+            t = k / 40
+            px, pz = a2[0] + (b2[0] - a2[0]) * t, a2[1] + (b2[1] - a2[1]) * t
+            hw = item["w"] / 2
+            assert not (mr[0] - hw < px < mr[1] + hw and mr[2] - hw < pz < mr[3] + hw), "道がモールの区画を横切る: %s" % item["id"]
     # 台どうしの重なりと今の陸との重なりを切る（同じ高さの面が重なると、ちらつく）
     land_rects = []
     for lid, r in sorted(pads.items()):

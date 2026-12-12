@@ -97,6 +97,11 @@ Town13Layout.REALMAP = {
 } :: { [string]: { x: number, z: number } }
 
 -- 新しい街で遊ぶか。作っているあいだは false（今の街のまま）。全部の再現と確認が終わったら true にして、最後に古い街を消す
+-- MALL-MOVE-SE-001（Ryota 2026-12-12「モールごと南東へ移動させて」）: ショッピングモール（Town13Mall）を、動かす前の場所
+-- （x −111〜−74・z 164〜242）からこの量だけずらして置く。LOTS.mall は動かしたあとの四角。Town13Map.unshift は、この四角の中の点を
+-- 動かす前の場所にもどす（地区のかけ声・名所の円などは、前と同じ地区のまま）
+Town13Layout.MALL_MOVE = { dx = 8, dz = 92 }
+
 Town13Layout.ENABLED = true
 
 -- TOWN-RELAYOUT（オーナー 2026-12-10「都市高速や既存の街並みの配置も見直してすべてのランドマークを再配置してください」）:

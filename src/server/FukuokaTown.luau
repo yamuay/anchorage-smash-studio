@@ -85,7 +85,7 @@ end
 
 -- 陸の四角から、水の穴を引いた残りを箱で敷きつめる（行ごとに横へつなげて、部品の数を減らす）。
 -- TOWN-RELAYOUT: 陸は Town13Map.landRects()（動かさない街の陸＋地区ごとに動かす陸。空き地は作らない）の 1 枚ずつ
-local function buildLandRect(K, parent, R, n0: number): number
+local function buildLandRect(K, parent, R, n0: number, raw: boolean?): number
 	local xs, zs = { R[1], R[2] }, { R[3], R[4] }
 	for _, h in ipairs(WATER_HOLES) do
 		if h.x0 > R[1] and h.x0 < R[2] then
@@ -126,7 +126,7 @@ local function buildLandRect(K, parent, R, n0: number): number
 				if runStart and (not solid or last) then
 					local runEnd = solid and x1 or x0
 					n += 1
-					K.box(parent, "Land_" .. n, runStart, runEnd, LAND_BOTTOM, LAND_TOP, z0, z1, COLORS.land, { mat = Enum.Material.Concrete, keep = true })
+					K.box(parent, "Land_" .. n, runStart, runEnd, LAND_BOTTOM, LAND_TOP, z0, z1, COLORS.land, { mat = Enum.Material.Concrete, keep = true, raw = raw })
 					runStart = nil
 				end
 			end
@@ -137,8 +137,16 @@ end
 
 local function buildLand(K, parent)
 	local n = 0
+	-- MALL-MOVE-SE-001（Codex 指摘）: 動かさない陸（KEEP）は、地区のずれで切って動かさない（raw）。
+	-- 南へ動かしたモールの陸が、春日神社の part（動かす前の数字）と数字の上で重なり、その所だけ春日神社といっしょに動いてしまうため
+	local keep = {}
+	if NEW and Town13Map.ENABLED then
+		for _, r in ipairs(Town13Map.KEEP) do
+			keep[r] = true
+		end
+	end
 	for _, r in ipairs(if NEW then Town13Map.landRects() else { { LAND.x0, LAND.x1, LAND.z0, LAND.z1 } }) do
-		n = buildLandRect(K, parent, r, n)
+		n = buildLandRect(K, parent, r, n, keep[r] == true)
 	end
 end
 
