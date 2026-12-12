@@ -1105,6 +1105,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-MALL-001", "TOWN-GODS-001"],
       "notes": "Ryota 2026-12-09「ガンダムも配置して…1発攻撃したら動いてプレイヤーと対戦できるようにして」。実在のロボット作品は権利と規約のため作らず、オリジナルのロボにした（オレンジと灰色・丸いヘルメット・横1本の目・アンテナ1本）。server/TownRobotService（新）・SmashCombatService（歩く代役の知らせ先を表に）・CoachDummy の opts.model・Config.TOWN_ROBOT・i18n 15 文。assets/blender/town13_robot_kit.py → t13r_robot.fbx（6,024 三角形・画像なし）。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない"
+    },
+    {
+      "id": "PLAY-LOG-002",
+      "title": "プレイ記録に国と地域を足す_削除の権利のWebhookでその人の行を消す",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["PLAY-LOG-001"],
+      "notes": "Ryota 2026-12-12「roblox_play_log に追加して」（roblox_access に国・地域の列を足したあと）。LocalizationService:GetCountryRegionForPlayerAsync の 2 文字の符号を H 列に。取れないときは空。Right to Erasure の Webhook（Creator Hub）で D 列の UserId の行を消す。Apps Script は同じデプロイの新しい版に"
     }
   ]
 }

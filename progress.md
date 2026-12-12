@@ -22,6 +22,14 @@
 - **確かめたこと（クラウド）**: `check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict`・`gen-town13-*.py --check` 6 本 OK。Blender の 2 本の台本で FBX と絵（docs/proposals/town13_mall/・town13_robot/）。Luau の実行・Studio・スマホは PC で（NOT RUN）。
 - **PC でやること**: t13s_mall.fbx・t13r_robot.fbx を Model として上げる → `build_town13.luau` の Town13Mall の番号・`Config.TOWN_ROBOT.MODEL` を入れる → Edit で build_town13 を流して保存 → Play でロボの勝負・スマホ表示。
 
+## PLAY-LOG-002 プレイ記録に国と地域を足す — Claude 2026-12-12
+
+> ブランチ `claude/play-log-country`（main 6ba1a05 の上）。Ryota 2026-12-12「roblox_play_log に追加して」（シート roblox_access に国・地域の列を足したあと）。
+- **ゲーム**: `PlayLogService` が入ったときに `LocalizationService:GetCountryRegionForPlayerAsync` を別に呼び（入った時刻はずらさない）、2 文字の大文字の符号だけを行の `country` に入れる。取れない・形がちがうときは空。
+- **シート**: `Code.gs` が H 列「国・地域」に書く（2 文字の大文字だけ・それ以外は空）。前の版のシートには、次に書くときに H 列の見出しを足す。
+- **削除の権利**: Roblox の Right to Erasure の Webhook（Creator Hub → Webhooks。URL は Secret と同じ「…/exec?k=合いことば」）が来たら、D 列がその UserId の行をすべて消す（Roblox「RTBF and creators」: 外に置いた記録も消す決まり）。SampleNotification は何もしない。
+- **確かめたこと（クラウド）**: `python scripts/test-playlog.py`（27 件。国の符号・形ちがいは空・取れないときは空を追加）・Apps Script を node でまねた確認（H 列の見出しを足す・US は残り式は空・Webhook の試し・合いことばちがい・削除で 2 行消える）・`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`。
+
 ## PLAY-LOG-001 だれが・いつ遊んだかを記録する — Claude 2026-12-09
 
 > ブランチ `claude/play-log-001`（main 6520037 の上）。Ryota 2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案に「それでお願いします」。

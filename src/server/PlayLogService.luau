@@ -2,8 +2,9 @@
 -- オーナーの指示（2026-12-09「いつ、だれが、まで分解してログを残すことはできないの？」→ 提案に「それでお願いします」）。
 -- ON/OFF は Config.PLAY_LOG.ENABLED。
 -- 子どもの安全と規約のための決まり:
---   ・送るのは 1 回の遊びごとに「入った時刻・出た時刻（日本時間）・遊んだ時間・Roblox の UserId・ユーザー名（Name）」だけ。
---     表示名・チャット・プロフィール・フレンド・端末・場所・IP・ゲームの中の行動は送らない（ほかのところでも集めない）。
+--   ・送るのは 1 回の遊びごとに「入った時刻・出た時刻（日本時間）・遊んだ時間・Roblox の UserId・ユーザー名（Name）・
+--     国・地域（2 文字の符号。LocalizationService:GetCountryRegionForPlayerAsync。PLAY-LOG-002・オーナー 2026-12-12）」だけ。
+--     表示名・チャット・プロフィール・フレンド・端末・市や町などの細かい場所・IP・ゲームの中の行動は送らない（ほかのところでも集めない）。
 --   ・送り先はオーナーの Google スプレッドシートだけ（Apps Script の Web アプリ）。ほかのサービス・SNS・広告へは送らない。
 --     記録をほかの人に見せる道具は作らない（Roblox の「ユーザーのプライバシーと外部の連携」2026-06-02 の決まり）。
 --   ・URL はコードに書かない。Roblox の Secrets（Creator Hub）に置き、HttpService:GetSecret で使う（中身は表示されない）。
@@ -19,6 +20,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local LocalizationService = game:GetService("LocalizationService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -149,8 +151,21 @@ local function flush(force)
 	trim()
 end
 
+-- 国・地域の 2 文字の符号（例 JP・US）。取れないとき・形がちがうときは ""（空のまま送る）
+local function countryOf(player)
+	local ok, code = pcall(LocalizationService.GetCountryRegionForPlayerAsync, LocalizationService, player)
+	if ok and typeof(code) == "string" and string.match(code, "^%u%u$") then
+		return code
+	end
+	return ""
+end
+
 local function onJoin(player)
-	joined[player] = { t = os.time(), userId = player.UserId, name = player.Name }
+	local entry = { t = os.time(), userId = player.UserId, name = player.Name, country = "" }
+	joined[player] = entry
+	task.spawn(function() -- 待つことがあるので別に（入った時刻はずらさない）
+		entry.country = countryOf(player)
+	end)
 end
 
 local function onLeave(player, now)
@@ -167,6 +182,7 @@ local function onLeave(player, now)
 		seconds = seconds,
 		userId = tostring(j.userId), -- 文字で送る（シートで大きな数の丸めが起きないように）
 		name = j.name,
+		country = j.country or "",
 	})
 	trim()
 end

@@ -55,6 +55,12 @@ local services = {
 	HttpService = Http,
 	Players = Players,
 	RunService = { IsStudio = function() return false end },
+	LocalizationService = {
+		GetCountryRegionForPlayerAsync = function(_, p)
+			if p.Name == "kid_err" then error("no region") end
+			return p.Country or "JP"
+		end,
+	},
 	ReplicatedStorage = { WaitForChild = function() return { Config = "CFG" } end },
 }
 local clock = 0
@@ -69,7 +75,8 @@ local game = {
 }
 local typeof = type
 local warn = function() end
-local task = { spawn = function() end, wait = function() end }
+local spawnRun = false -- init の送りのくり返し（while true）は動かさない。init のあとの task.spawn はすぐ動かす
+local task = { spawn = function(f) if spawnRun then f() end end, wait = function() end }
 local os = fakeOs
 local require = function(x) if x == "CFG" then return Config end error("require " .. tostring(x)) end
 local S = (function()
@@ -83,6 +90,7 @@ local a = { UserId = 111, Name = "kid_a" }
 local b = { UserId = 222, Name = "kid_b" }
 playerList = { a }
 S.init()
+spawnRun = true
 check(addedCb ~= nil and removingCb ~= nil and closeCb ~= nil, "PlayerAdded・PlayerRemoving・BindToClose をつなぐ")
 addedCb(b)
 now += 600
@@ -92,7 +100,19 @@ check(#rows == 1 and rows[1].seconds == 600 and rows[1].userId == "111" and rows
 check(rows[1].joined == "2025-12-09 14:30:05" and rows[1].left == "2025-12-09 14:40:05", "入った・出た時刻")
 local keys = 0
 for _ in pairs(rows[1]) do keys += 1 end
-check(keys == 5, "行の項目は 5 つだけ")
+check(keys == 6, "行の項目は 6 つだけ")
+check(rows[1].country == "", "init の前からいた人で国がまだ取れていないときは空")
+-- 国・地域（PLAY-LOG-002）
+local us = { UserId = 444, Name = "kid_us", Country = "US" }
+local bad = { UserId = 555, Name = "kid_bad", Country = "jp<b>" }
+local er = { UserId = 666, Name = "kid_err" }
+addedCb(us) addedCb(bad) addedCb(er)
+removingCb(us) removingCb(bad) removingCb(er)
+local rr = S._rows()
+check(rr[2].country == "US", "国の符号を送る")
+check(rr[3].country == "", "形がちがう符号は空")
+check(rr[4].country == "", "取れないときは空")
+table.remove(rr, 4) table.remove(rr, 3) table.remove(rr, 2)
 
 -- 送る
 S._flush(false)
@@ -104,6 +124,7 @@ check(#r2 == 0 and #bt == 0, "届いたら消える")
 
 -- 失敗したら同じ束をあとで
 removingCb(b)
+check(S._rows()[1].country == "JP", "あとから入った人は国 JP")
 nextStatus = 500
 S._flush(false)
 check(#posts == 2, "失敗した 1 回")
