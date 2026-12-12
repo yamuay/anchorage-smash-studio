@@ -6,14 +6,17 @@
 // 2. デプロイ → 新しいデプロイ → 種類「ウェブアプリ」・次のユーザーとして実行「自分」・アクセスできるユーザー「全員」→ デプロイ。
 //    出てきた URL の「/macros/s/」より後ろに「?k=合いことば」をつけたものを、Creator Hub の Secrets（PLAY_LOG_URL・ドメイン script.google.com）へ。
 //    （showSecret を実行すると、その形の文字がログに出る）
-// 決まり: 受けとるのは 入った時刻・出た時刻・秒・UserId・ユーザー名 だけ。形がちがう行は捨てる。
+// 決まり: 受けとるのは 入った時刻・出た時刻・秒・UserId・ユーザー名・国と地域（2 文字の符号・H 列。PLAY-LOG-002）だけ。
+// 形がちがう行は捨てる（国の符号の形がちがうときは空にする）。
+// Roblox の「削除の権利（Right to Erasure）」の Webhook（同じ URL・同じ合いことば）が来たら、その UserId の行をすべて消す。
+// すでにあるシートに H 列の見出しが無ければ、次に書くときに足す。
 // 合いことばがちがう・同じ束が 2 回来たときは書かない（束の id を G 列に残してくらべる）。
 // KEEP_DAYS 日より古い行は毎日のトリガー（purgeOld）で消す（記録が来ない日も消える）。
 // Web アプリの中では getActiveSpreadsheet が使えないので、setup で保存した ID で開く。
 
 var SHEET_NAME = 'roblox_play_log';
 var KEEP_DAYS = 180;
-var HEADER = ['入った時刻（日本時間）', '出た時刻（日本時間）', '遊んだ時間（分）', 'Roblox UserId', 'ユーザー名', '記録した時刻', '束の id'];
+var HEADER = ['入った時刻（日本時間）', '出た時刻（日本時間）', '遊んだ時間（分）', 'Roblox UserId', 'ユーザー名', '記録した時刻', '束の id', '国・地域'];
 var TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 function setup() {
@@ -57,7 +60,11 @@ function getSheet_() {
     sh.setFrozenRows(1);
     // 時刻・ID・名前は文字のまま（日付や数に変えられないように。古い行を消すときに文字でくらべる）
     sh.getRange('A:B').setNumberFormat('@');
-    sh.getRange('D:G').setNumberFormat('@');
+    sh.getRange('D:H').setNumberFormat('@');
+  } else if (sh.getLastColumn() < HEADER.length) {
+    // 前の版のシート（G 列まで）に H 列の見出しを足す
+    sh.getRange(1, HEADER.length).setValue(HEADER[HEADER.length - 1]);
+    sh.getRange('H:H').setNumberFormat('@');
   }
   return sh;
 }
@@ -80,6 +87,9 @@ function doPost(e) {
     data = JSON.parse(e.postData.contents);
   } catch (err) {
     return reply_({ ok: false, error: 'bad_json' });
+  }
+  if (data && typeof data.EventType === 'string') {
+    return onRobloxWebhook_(data);
   }
   if (!data || data.v !== 1 || typeof data.batch !== 'string' || !Array.isArray(data.rows) || data.rows.length > 100) {
     return reply_({ ok: false, error: 'bad_shape' });
@@ -104,11 +114,13 @@ function doPost(e) {
       var sec = Number(r.seconds);
       var uid = String(r.userId || '');
       var name = String(r.name || '');
+      var country = String(r.country || '');
+      if (!/^[A-Z]{2}$/.test(country)) country = ''; // 2 文字の大文字だけ（式としてよまれないように）
       if (!TIME_RE.test(joined) || !TIME_RE.test(left)) return;
       if (!isFinite(sec) || sec < 0 || sec > 86400 * 7) return;
       if (!/^-?\d{1,20}$/.test(uid)) return; // Studio のテストは負の ID
       if (!/^[A-Za-z0-9_]{1,20}$/.test(name)) return; // Roblox のユーザー名の形だけ（式としてよまれないように）
-      out.push([joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId]);
+      out.push([joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country]);
     });
     if (out.length > 0) {
       sh.getRange(sh.getLastRow() + 1, 1, out.length, HEADER.length).setValues(out);
@@ -150,4 +162,45 @@ function purgeOld() {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Roblox の Webhook（Creator Hub → Webhooks、URL は Secret と同じ「…/exec?k=合いことば」）。
+// RightToErasureRequest: その UserId の行をすべて消す（Roblox の決まりで、外に置いた記録も消す）。SampleNotification: 何もしない。
+function onRobloxWebhook_(data) {
+  if (data.EventType === 'SampleNotification') {
+    return reply_({ ok: true, sample: true });
+  }
+  if (data.EventType !== 'RightToErasureRequest') {
+    return reply_({ ok: true, ignored: true });
+  }
+  var uid = String((data.EventPayload && data.EventPayload.UserId) || '');
+  if (!/^\d{1,20}$/.test(uid)) {
+    return reply_({ ok: false, error: 'bad_user' });
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) {
+    return reply_({ ok: false, error: 'busy' });
+  }
+  try {
+    var n = eraseUser_(uid);
+    return reply_({ ok: true, erased: n });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// その UserId（D 列）の行をすべて下から消す。消した行の数を返す
+function eraseUser_(uid) {
+  var sh = getSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  var col = sh.getRange(2, 4, last - 1, 1).getDisplayValues();
+  var n = 0;
+  for (var i = col.length - 1; i >= 0; i--) {
+    if (col[i][0] === uid) {
+      sh.deleteRow(i + 2);
+      n++;
+    }
+  }
+  return n;
 }
