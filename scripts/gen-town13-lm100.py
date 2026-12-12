@@ -604,12 +604,21 @@ def main():
         item = {"id": "%s__%s" % (nodes[i][0], nodes[j][0]), "a": a2, "b": b2, "w": BRIDGE_W if kind == "bridge" else PATH_W}
         (bridges if kind == "bridge" else paths).append(item)
         # MALL-MOVE-SE-001（Codex 指摘）: 道・橋は、道はばも入れてモールの区画（広場と建物）を横切らない
+        # 区画の四角と、道の中心線の近さ（線分と四角の 4 辺・4 つのかど）で見る（点を取って見ると、かどを横切るのを見落とすため）
         mr = obstacles["lot_mall"]
-        for k in range(41):
-            t = k / 40
-            px, pz = a2[0] + (b2[0] - a2[0]) * t, a2[1] + (b2[1] - a2[1]) * t
-            hw = item["w"] / 2
-            assert not (mr[0] - hw < px < mr[1] + hw and mr[2] - hw < pz < mr[3] + hw), "道がモールの区画を横切る: %s" % item["id"]
+        hw = item["w"] / 2
+        inside_r = lambda x, z: mr[0] < x < mr[1] and mr[2] < z < mr[3]
+        corners = [(mr[0], mr[2]), (mr[1], mr[2]), (mr[1], mr[3]), (mr[0], mr[3])]
+        near = inside_r(*a2) or inside_r(*b2) or any(seg_dist(cx, cz, a2, b2) < hw for cx, cz in corners)
+        for e in range(4):
+            pp, qq = corners[e], corners[(e + 1) % 4]
+            near = near or seg_dist(a2[0], a2[1], pp, qq) < hw or seg_dist(b2[0], b2[1], pp, qq) < hw
+            d1 = (b2[0] - a2[0]) * (pp[1] - a2[1]) - (b2[1] - a2[1]) * (pp[0] - a2[0])
+            d2 = (b2[0] - a2[0]) * (qq[1] - a2[1]) - (b2[1] - a2[1]) * (qq[0] - a2[0])
+            d3 = (qq[0] - pp[0]) * (a2[1] - pp[1]) - (qq[1] - pp[1]) * (a2[0] - pp[0])
+            d4 = (qq[0] - pp[0]) * (b2[1] - pp[1]) - (qq[1] - pp[1]) * (b2[0] - pp[0])
+            near = near or (d1 * d2 < 0 and d3 * d4 < 0)
+        assert not near, "道がモールの区画を横切る: %s" % item["id"]
     # 台どうしの重なりと今の陸との重なりを切る（同じ高さの面が重なると、ちらつく）
     land_rects = []
     for lid, r in sorted(pads.items()):

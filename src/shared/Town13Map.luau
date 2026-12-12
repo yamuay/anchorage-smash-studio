@@ -68,16 +68,21 @@ function Town13Map.shift(x: number, z: number): (number, number)
 	return x + dx, z + dz
 end
 
+-- MALL-MOVE-SE-001: 動かしたあとの点 (x, z) が、南へ動かしたモールの区画（Town13Layout.LOTS.mall）の中か。
+-- 区画の数字が春日神社の part（動かす前の数字）と重なるので、地区の判定（TownDistricts）はこれを先に見て、モールぜんぶを 1 つの地区にする
+function Town13Map.inMall(x: number, z: number): boolean
+	local mall = Layout.LOTS.mall
+	if not (Town13Map.ENABLED and mall and Layout.MALL_MOVE) then
+		return false
+	end
+	local r = mall.rect
+	return x >= r.x0 and x <= r.x1 and z >= r.z0 and z <= r.z1
+end
+
 -- 動かしたあとの点 → 動かす前の点（どの地区の body にも入らなければ、part を見る。どれでもなければそのまま）
 function Town13Map.unshift(x: number, z: number): (number, number)
 	if not Town13Map.ENABLED then
 		return x, z
-	end
-	-- MALL-MOVE-SE-001: 動かしたモールの区画の中は、モールの動かす前の場所にもどす（春日神社の part と数字が重なるため、先に見る）
-	local mall = Layout.LOTS.mall
-	local mv = Layout.MALL_MOVE
-	if mall and mv and x >= mall.rect.x0 and x <= mall.rect.x1 and z >= mall.rect.z0 and z <= mall.rect.z1 then
-		return x - mv.dx, z - mv.dz
 	end
 	for _, pass in ipairs({ "body", "part" }) do
 		for _, d in ipairs(DISTRICTS) do
