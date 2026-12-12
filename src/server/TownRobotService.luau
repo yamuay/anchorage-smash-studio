@@ -271,7 +271,7 @@ local function buildModel(): Model
 end
 
 -- ---- 状態 -----------------------------------------------------------------------------------------------
--- robot = { fighter, model, home (足もとの世界の位置), state = "statue"|"wake"|"fight"|"rest", bout }
+-- robot = { fighter, model, home (足もとの世界の位置), state = "statue"|"wake"|"fight"|"rest", bout, leap（ROBOT-CHASE-001: とんでいるジャンプの印） }
 -- bout = { kid, kidOuts, robotOuts, endsAt, farFor, stuckFor, awayFor, lostFor, kidFlewAt, flewAt, over, brain, paused,
 --          chaseFor, leapAt, leaping }（chaseFor・leapAt・leaping は ROBOT-CHASE-001 の大ジャンプ）
 local robot = nil
@@ -438,6 +438,8 @@ local function toStatue()
 		return
 	end
 	SmashCombatService.stopFlight(robot.fighter) -- 飛んでいる途中の力・戻し処理を消してから固定する
+	robot.leap = nil -- ROBOT-CHASE-001: 古いジャンプが、台の固定をとかないように
+	SmashCombatService.setUntouchable(robot.fighter, false)
 	root.AssemblyLinearVelocity = Vector3.zero
 	humanoid.PlatformStand = false
 	humanoid.WalkSpeed = 0
@@ -538,6 +540,22 @@ end
 
 -- ROBOT-CHASE-001: 大ジャンプで子の近くへ（spot は spotNear の足もと）。体を固定して山なりに動かし、おりたら固定をとく。
 -- とんでいる間（bout.leaping）は watch がはぐれ・にげたを数えず、brain は打たない。勝負が終わったら、その場で止める
+-- 大ジャンプの固定をとく（leapTo の finish・endBout から。ジャンプ中でなければ何もしない）
+local function releaseLeap()
+	if not robot.leap then
+		return
+	end
+	robot.leap = nil
+	SmashCombatService.setUntouchable(robot.fighter, false)
+	local root = rootPart()
+	if root and root.Anchored then
+		root.Anchored = false
+		pcall(function()
+			root:SetNetworkOwner(nil) -- 固定をとくと持ち主が自動にもどるので、サーバーにもどす（ふっとび・MoveTo が効くように）
+		end)
+	end
+end
+
 local function leapTo(bout, spot: Vector3, kid: Player)
 	local root = rootPart()
 	local humanoid = humanoidOf()
@@ -553,16 +571,16 @@ local function leapTo(bout, spot: Vector3, kid: Player)
 	SmashCombatService.setUntouchable(robot.fighter, true) -- 固定している間は、ふっとばせないので技も当てない（Codex A1 P1）
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
+	-- このジャンプの印。endBout・toStatue が先に固定をといたら（robot.leap が変わったら）、古いジャンプは固定にさわらない（見直し 2 回目）
+	local token = {}
+	robot.leap = token
 	-- おりた・やめた、どちらでも: このジャンプでかけた固定だけをとき、物理をサーバーにもどす（台にもどす固定は toStatue がする）
 	local function finish()
-		SmashCombatService.setUntouchable(robot.fighter, false)
-		if robot.state ~= "statue" and root.Parent and root.Anchored then
-			root.Anchored = false
-			pcall(function()
-				root:SetNetworkOwner(nil) -- 固定をとくと持ち主が自動にもどるので、サーバーにもどす（ふっとび・MoveTo が効くように）
-			end)
-		end
 		bout.leaping = false
+		if robot.leap ~= token then
+			return
+		end
+		releaseLeap()
 	end
 	local from = root.Position
 	local to = Vector3.new(spot.X, spot.Y + ROOT_Y * R.SCALE, spot.Z)
@@ -598,6 +616,7 @@ local function endBout(bout, outcome: string?)
 		return
 	end
 	bout.over = true
+	releaseLeap() -- ROBOT-CHASE-001: とんでいる途中なら、ここで固定をとく（あとで再開した古いジャンプは、もう固定にさわらない）
 	local kid = bout.kid
 	SmashCombatService.clearTownPair(kid)
 	SmashCombatService.setTownWaiting(robot.fighter, false)
