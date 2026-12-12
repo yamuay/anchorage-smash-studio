@@ -51,7 +51,7 @@ local function pagesOf(card)
 	local pages = {
 		{ title = T.coach .. "：" .. card.name, text = card.story, en = card.en },
 	}
-	if type(card.naruhodo) == "string" then -- 新しい 74 か所（LandmarkBook100）は一言だけ（1 ページ）
+	if type(card.naruhodo) == "string" then -- LM100-TALK-002 で新しい 74 か所（LandmarkBook100）にも入れた（109 か所すべて 3 ページ）
 		table.insert(pages, { title = T.naruhodo, text = card.naruhodo, en = card.en2 })
 	end
 	if type(card.kick) == "string" and T.kick then
