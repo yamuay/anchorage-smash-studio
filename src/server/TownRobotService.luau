@@ -739,6 +739,7 @@ local function watch(bout)
 		if away then
 			bout.endsAt += STEP
 			bout.awayFor += STEP
+			bout.chaseFor = 0 -- ROBOT-CHASE-001: 水から上がってすぐはとばない（遠いのが続けて LEAP_AFTER 秒になってから）
 			if bout.awayFor >= R.AWAY_SECONDS then
 				endBout(bout, nil)
 				break
