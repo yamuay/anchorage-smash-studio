@@ -216,10 +216,40 @@ harbor = LOTS["harbor"]
 for q in landmarks:
     if q["kit"] in HARBOR and not (harbor[0] <= q["rect"][0] and q["rect"][1] <= harbor[1] and harbor[2] <= q["rect"][2] and q["rect"][3] <= harbor[3]):
         problems.append("%s が港の区画から出る: %s" % (q["id"], q["rect"]))
+# 区画どうしは、地区ごとに動かしたあと（Town13Districts.json の part のずれ・まん中の点で決める）でくらべる。
+# MALL-MOVE-SE-001: モール（動かない陸）を南へ動かし、春日神社の区画（動かす前の数字）と数字の上で重なるため
+DIST = json.load(open(os.path.join(ROOT, "src", "shared", "Town13Districts.json"), encoding="utf-8"))["districts"]
+
+
+def moved_lot(r):
+    cx, cz = (r[0] + r[1]) / 2, (r[2] + r[3]) / 2
+    for d in DIST:
+        for q in d["part"]:
+            if q[0] <= cx < q[1] and q[2] <= cz < q[3]:
+                return (r[0] + d["dx"], r[1] + d["dx"], r[2] + d["dz"], r[3] + d["dz"])
+    return r
+
+
+# MALL-MOVE-SE-001（Codex 指摘）: Town13Mall は動かす前の場所に作ってから MALL_MOVE だけずらす。動かす前の場所が地区の part にかかると、
+# K.w のずれで部品の一部だけ別の所へ行くので、かからないことを確かめる。動かしたあとの区画は、どの地区の陸（動かしたあと）とも重ならないこと
+mm = re.search(r"MALL_MOVE = \{ dx = (-?[\d.]+), dz = (-?[\d.]+) \}", layout)
+assert mm and "mall" in LOTS, "Town13Layout.MALL_MOVE と LOTS.mall が読めない"
+if True:
+    mdx, mdz = float(mm.group(1)), float(mm.group(2))
+    m = LOTS["mall"]
+    old_mall = (m[0] - mdx, m[1] - mdx, m[2] - mdz, m[3] - mdz)
+    for d in DIST:
+        for q in d["part"]:
+            if hit(old_mall, q):
+                problems.append("モールの動かす前の場所 %s が地区 %s の part にかかる" % (old_mall, d["key"]))
+        for q in d["land"]:
+            if hit(m, (q[0] + d["dx"], q[1] + d["dx"], q[2] + d["dz"], q[3] + d["dz"])):
+                problems.append("モールの区画が地区 %s の陸（動かしたあと）と重なる" % d["key"])
+
 names = list(LOTS)
 for i, a in enumerate(names):
     for b in names[i + 1:]:
-        if hit(LOTS[a], LOTS[b]):
+        if hit(moved_lot(LOTS[a]), moved_lot(LOTS[b])):
             problems.append("区画 %s と %s が重なる" % (a, b))
 half = num(layout, "AVENUE") / 2
 road = (-1e9, 1e9, CENTER_Z - half + 0.05, CENTER_Z + half - 0.05)

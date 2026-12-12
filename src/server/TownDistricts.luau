@@ -141,11 +141,26 @@ function TownDistricts.atTown(x: number, z: number): District?
 	return nil
 end
 
+local MALL_HOME = { x = -92.5, z = 175.0 } -- Town13Mall.ROBOT（動かす前のロボの台）と同じ
+
 -- Roblox の位置 → 街の座標 (x, z)。街の外（ホール・ジム）・街を作っていない place では nil
 -- TOWN-010（コーチのランドマーク案内）も使う
 function TownDistricts.townXZ(position: Vector3): (number?, number?)
 	if not Arena.inTown(position) then
 		return nil, nil
+	end
+	-- MALL-MOVE-SE-001（Codex 指摘）: 南へ動かしたモールの区画の中は、ぜんぶロボの台の前の場所（動かす前・博多）と同じにする
+	local rx, rz = FukuokaTown.toTownRaw(position)
+	if rx == nil or rz == nil then
+		local world = workspace:FindFirstChild("SmashWorld")
+		local town = world and world:FindFirstChild("FukuokaTown")
+		local ox, oz = town and town:GetAttribute("OriginX"), town and town:GetAttribute("OriginZ")
+		if typeof(ox) == "number" and typeof(oz) == "number" then
+			rx, rz = position.X - ox, oz - position.Z
+		end
+	end
+	if rx ~= nil and rz ~= nil and Town13Map.inMall(rx, rz) then
+		return MALL_HOME.x, MALL_HOME.z
 	end
 	local x, z = FukuokaTown.toTown(position)
 	if (x == nil or z == nil) and Town13Play.enabled() then

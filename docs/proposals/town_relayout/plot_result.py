@@ -13,7 +13,7 @@ S = os.path.join(ROOT, "src", "shared")
 D = json.load(open(os.path.join(S, "Town13Districts.json"), encoding="utf-8"))
 LM = json.load(open(os.path.join(S, "Town13LM100.json"), encoding="utf-8"))
 LA = json.load(open(os.path.join(S, "Town13Land.json"), encoding="utf-8"))
-plt.rcParams["font.family"] = ["WenQuanYi Zen Hei", "IPAGothic", "sans-serif"]
+plt.rcParams["font.family"] = ["WenQuanYi Zen Hei", "IPAGothic", "Yu Gothic", "sans-serif"]
 fig, ax = plt.subplots(figsize=(14, 14))
 ax.set_facecolor("#cfe6f3")
 for r in LA["walls"]:

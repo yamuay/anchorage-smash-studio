@@ -296,7 +296,7 @@ SPURS = [
 # 柱を立ててよい区画（広場のはし・港・浜・大濠の公園・川・海ぞいの宗像の海）。中の物は下の EXTRA で見る
 PILLAR_OK_LOTS = {"plaza", "harbor", "beach", "ohori", "river", "munakata"}
 # 橋げたが上を通ってよい区画（区画の物は低い）。高さは Studio で確かめる（README）
-DECK_OK_LOTS = PILLAR_OK_LOTS | {"hakozaki", "sumiyoshi", "nakasu", "jr"}
+DECK_OK_LOTS = PILLAR_OK_LOTS | {"hakozaki", "sumiyoshi", "nakasu", "jr", "mallWalk", "mallSide"}  # mallWalk・mallSide = モールへの歩道（MALL-MOVE-SE-001・橋げたの下をくぐる・柱は立てない）
 
 
 def ohori_extra():
