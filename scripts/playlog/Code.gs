@@ -10,7 +10,8 @@
 // 形がちがう行は捨てる（国の符号の形がちがうときは空にする）。
 // Roblox の「削除の権利（Right to Erasure）」の Webhook（同じ URL・同じ合いことば）が来たら、その UserId の行をすべて消す。
 // 消したあとで、ゲームのサーバーの送り直しの束が遅れて届いても、依頼より前の行は書かない
-// （UserId のハッシュと依頼の時刻だけを Script Properties の ERASED に KEEP_DAYS 日だけ残す）。
+// （UserId のハッシュと依頼の時刻だけを、1 人 1 つの Script Property「ER_ハッシュ」に KEEP_DAYS 日だけ残す。
+//  1 つのプロパティは 9KB までなので、まとめず 1 人ずつ分ける）。
 // すでにあるシートに H 列の見出しが無ければ、次に書くときに足す。
 // 合いことばがちがう・同じ束が 2 回来たときは書かない（束の id を G 列に残してくらべる）。
 // KEEP_DAYS 日より古い行は毎日のトリガー（purgeOld）で消す（記録が来ない日も消える）。
@@ -150,16 +151,20 @@ function hashUid_(uid) {
   return Utilities.base64EncodeWebSafe(bytes).slice(0, 22);
 }
 
+var ERASED_PREFIX = 'ER_';
+
+// 控えを { ハッシュ: 依頼の時刻 } の形で読む（1 人 1 つのプロパティ。9KB の上限にかからない）
 function loadErased_() {
-  try {
-    return JSON.parse(PropertiesService.getScriptProperties().getProperty('ERASED') || '{}') || {};
-  } catch (err) {
-    return {};
-  }
+  var all = PropertiesService.getScriptProperties().getProperties();
+  var out = {};
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf(ERASED_PREFIX) === 0) out[k.slice(ERASED_PREFIX.length)] = all[k];
+  });
+  return out;
 }
 
-function saveErased_(erased) {
-  PropertiesService.getScriptProperties().setProperty('ERASED', JSON.stringify(erased));
+function markErased_(uid, at) {
+  PropertiesService.getScriptProperties().setProperty(ERASED_PREFIX + hashUid_(uid), at);
 }
 
 // KEEP_DAYS 日より古い行を消す（毎日のトリガーから）。行はほぼ出た順に下へ足されるが、
@@ -170,9 +175,9 @@ function purgeOld() {
   try {
     var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
     // 削除の依頼の控えも KEEP_DAYS 日で消す（それより古い送り直しは来ない）
+    var props = PropertiesService.getScriptProperties();
     var erased = loadErased_();
-    Object.keys(erased).forEach(function (h) { if (erased[h] < limit) delete erased[h]; });
-    saveErased_(erased);
+    Object.keys(erased).forEach(function (h) { if (erased[h] < limit) props.deleteProperty(ERASED_PREFIX + h); });
     var sh = getSheet_();
     var last = sh.getLastRow();
     if (last < 2) return;
@@ -209,10 +214,9 @@ function onRobloxWebhook_(data) {
     return reply_({ ok: false, error: 'busy' });
   }
   try {
+    // 先に控えを残してから行を消す（控えが残らずに行だけ消えることがないように）
+    markErased_(uid, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss'));
     var n = eraseUser_(uid);
-    var erased = loadErased_();
-    erased[hashUid_(uid)] = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
-    saveErased_(erased);
     return reply_({ ok: true, erased: n });
   } finally {
     lock.releaseLock();
