@@ -49,7 +49,7 @@ local function onSwing(data)
 	end
 	local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
-	local kind, a, b, pos = TownTraffic.findHit(hrp.Position, look, data.reach, C.VERTICAL + 3)
+	local kind, a, b, pos = TownTraffic.findHit(hrp.Position, look, data.reach, (C.VERTICAL + 3) * (if hrp.Parent and hrp.Parent:IsA("Model") then hrp.Parent:GetScale() else 1)) -- TOWN-REAL1X-002: 13 倍の体は高さの差も大きさ倍
 	if kind then
 		Remotes.TownSmash:FireServer(data.n, kind, a, b, pos)
 	end

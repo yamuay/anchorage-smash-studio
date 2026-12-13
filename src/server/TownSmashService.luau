@@ -527,6 +527,22 @@ local function labelPoint(b, at: Vector3?): Vector3
 	return best or Vector3.new(b.center.X, b.top + 1.5, b.center.Z)
 end
 
+-- TOWN-REAL1X-002（Codex PR #341 P2）: 乗り物の高さのきょり（1/13 の数字）。実寸の街では、乗り物の上下のはば（まん中 ± 高さの半分）と y のきょり。
+-- 1/13 の街（TS = 1）は前と同じ（まん中とのきょり）
+local function vehicleGap(kind: string, centerY: number, y: number): number
+	if TS == 1 then
+		return math.abs(centerY - y)
+	end
+	local half = (S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT[kind]) or 0
+	return math.max(0, (centerY - half) - y, y - (centerY + half))
+end
+
+-- TOWN-REAL1X-002: 子の体の大きさ（1 倍か 13 倍。実寸の街の大きさの切りかえ）
+local function bodyScale(player): number
+	local char = player.Character
+	return if char then char:GetScale() else 1
+end
+
 local function hitBuilding(b, dir: Vector3, at: Vector3?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
@@ -552,7 +568,9 @@ local function findBuilding(hrp: BasePart, technique: string)
 	local pos = hrp.Position
 	local look = flat(hrp.CFrame.LookVector)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
-	local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO
+	-- TOWN-REAL1X-002: 13 倍の体は、技のとどく距離も体の大きさの分のびる（体のはしから壁まで）。高さの帯も体の高さに合わせる
+	local body = (hrp.Parent and hrp.Parent:IsA("Model")) and (hrp.Parent :: Model):GetScale() or 1
+	local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO * body
 	local best, bestDist = nil, math.huge
 	for _, b in ipairs(buildingList) do
 		if not b.down then
@@ -563,7 +581,7 @@ local function findBuilding(hrp: BasePart, technique: string)
 				local cz = math.clamp(rel.Z, -q.hz, q.hz)
 				local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
 				local dist = toWall.Magnitude
-				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 and pos.Y < q.top + 3 then
+				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 * body and pos.Y < q.top + 3 * body then
 					if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
 						best, bestDist = b, dist
 					end
@@ -594,7 +612,8 @@ local function onSwing(attacker, technique)
 	local n = (swingCount[attacker] or 0) + 1
 	swingCount[attacker] = n
 	swings[attacker] = { n = n, t = os.clock(), technique = technique }
-	Remotes.CombatEvent:FireClient(attacker, "townSwing", { n = n, reach = C.REACH[technique] + S.VEHICLE_REACH_EXTRA })
+	-- TOWN-REAL1X-002: 13 倍の体は、とどく距離も大きさ倍
+	Remotes.CombatEvent:FireClient(attacker, "townSwing", { n = n, reach = (C.REACH[technique] + S.VEHICLE_REACH_EXTRA) * bodyScale(attacker) })
 end
 
 local function finite(x: number): boolean
@@ -627,8 +646,8 @@ local function onClaim(player, n, kind, a, b, position)
 		return
 	end
 	-- TOWN-REAL1X-001: 乗り物の数字（1/13）でくらべる
-	local reach = (C.REACH[sw.technique] + S.VEHICLE_REACH_EXTRA) / TS
-	local VERTICAL = C.VERTICAL / TS
+	local reach = (C.REACH[sw.technique] + S.VEHICLE_REACH_EXTRA) * bodyScale(player) / TS -- TOWN-REAL1X-002: 13 倍の体は大きさ倍
+	local VERTICAL = C.VERTICAL * bodyScale(player) / TS
 	local me = toMini(hrp.Position)
 	position = toMini(position)
 	local dir = flat(position - me)
@@ -654,7 +673,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(actual - position).Magnitude > half + S.ROAD_VEHICLE_SLACK or flat(actual - me).Magnitude > reach + half + S.ROAD_VEHICLE_SLACK then
 			return
 		end
-		if flat(position - me).Magnitude > reach + half or math.abs(position.Y - me.Y) > VERTICAL then
+		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y) > VERTICAL then
 			return -- とどかない
 		end
 		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
@@ -665,7 +684,7 @@ local function onClaim(player, n, kind, a, b, position)
 		end
 		local near = math.huge
 		for _, c in ipairs(trainCars(item, serverNow())) do
-			near = math.min(near, flat(c - me).Magnitude + (math.abs(c.Y - me.Y) > VERTICAL + 3 / TS and 1e6 or 0))
+			near = math.min(near, flat(c - me).Magnitude + (vehicleGap("rail", c.Y, me.Y) > VERTICAL + 3 / TS and 1e6 or 0))
 		end
 		if near > reach + item.rail.carLen / 2 + S.MOVING_TOLERANCE then
 			return
@@ -677,7 +696,7 @@ local function onClaim(player, n, kind, a, b, position)
 			return
 		end
 		local p = planeAt(pl, serverNow())
-		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or math.abs(p.Y - me.Y) > VERTICAL + 3 / TS then
+		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or vehicleGap("plane", p.Y, me.Y) > VERTICAL + 3 / TS then
 			return
 		end
 		knockVehicle(string.format("plane_%d", a), position, dir)

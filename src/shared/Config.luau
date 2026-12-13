@@ -503,7 +503,86 @@ Config.FUKUOKA_TOWN = {
 	-- 1/13 の街をまるごと SCALE 倍に広げ、1 倍の体で歩ける実寸の街にする（中心はジムの扉＝街の原点・ジムは 1 倍のまま）。
 	-- ENABLED = false で今までの 1/13 の街とまったく同じ。TILE = 広げる前に、これより長い箱を切る長さ（広げたあと 2048 studs の上限をこえないように）
 	-- ATMOSPHERE = 13 倍の街のもや（遠くが 13 倍遠くなるので、1/13 の街の 0.36・1.6 のままだと、となりの地区まで白くかすむ）。見た目だけ
-	REAL1X = { ENABLED = true, SCALE = 13, TILE = 150, ATMOSPHERE = { DENSITY = 0.26, HAZE = 0.9 } },
+	REAL1X = {
+		ENABLED = true,
+		SCALE = 13,
+		TILE = 150,
+		ATMOSPHERE = { DENSITY = 0.26, HAZE = 0.9 },
+		-- TOWN-REAL1X-002（段階 2・設計書「実寸の福岡メタバース」3 章・6 章の 1）: 街の中だけ、1 倍と 13 倍を切りかえる。
+		-- 決めるのはサーバー（SizeService）。クライアントは TownSize へ "toggle" の 1 語だけ送る。ジムの中・スパーの間は 1 倍のまま（変えられない）。
+		-- ジムを出て街に入ったら、かならず 1 倍から（Ryota 2026-12-13「ジムを出ると、プレイヤーは1倍サイズから始まるようにして」）。
+		-- 数は試作（experiments/real_block の RealBlockSpec.SIZE）と同じ。ENABLED = false でボタンも出ず、今の街と同じ
+		SIZE = {
+			ENABLED = true,
+			GIANT = 13, -- 大きい方の倍率
+			GROW_TIME = 1.5, -- 大きくなるのにかける秒
+			SHRINK_TIME = 1, -- 小さくなるのにかける秒
+			REQUEST_GAP = 0.6, -- 同じ人の願いを受ける間かく（連打の制限・サーバー）
+			WALK_RATIO = 3.6, -- 13 倍の歩く速さ（1 倍の何倍か。√13 ≒ 3.6）
+			JUMP_RATIO = 13, -- 13 倍のジャンプの高さ（体に合わせて 13 倍）
+			FLOOR_SKIP = 1, -- あきを調べる箱の下のはしを、足もとからこれだけ上げる
+			FOOT_MARGIN = 1.3, -- あきを調べる四角 = かべに当たる部品のはば × これ
+			CAMERA_MIN = 0.5, -- カメラの近さの下限（1 倍のとき。大きさをかける）
+			CAMERA_MAX = 128, -- カメラの遠さの上限（1 倍のとき。大きさをかける。ただし CAMERA_CAP まで）
+			CAMERA_CAP = 800,
+			STEP_TIME = 0.62, -- 13 倍の足音の間かく（秒）
+			SHAKE = 2, -- 本人の画面のゆれ（studs・1 歩ごと。着地は 2 倍）
+			STEP_SOUND = "rbxasset://sounds/action_jump_land.mp3", -- Roblox に入っている音（アップロードなし）
+			STEP_HEAR = { near = 120, far = 900 }, -- 足音: near までは同じ大きさ、far で聞こえなくなる
+			STEP_MIN_SPEED = 8,
+			STEP_MAX_FALL = 15,
+			STEP_FLOOR_GAP = 0.5,
+			COLLISION_GROUP = "TownWalkers", -- 街を歩く体どうしは、すりぬける（13 倍の体が 1 倍の子を押しのけない）
+			TEXT = {
+				grow = "大きく",
+				shrink = "小さく",
+				narrow = "ここでは せまいよ",
+				wait = "いまは 大きく なれないよ",
+				locked = "いまは かえられないよ",
+			},
+		},
+		-- TOWN-REAL1X-002: 実寸の街だけの HP100 の戦い（設計書 6 章の 3）。今の街の「3 回ふっとばされると外れる」（FR-2C.8）の代わり（Ryota 承認）。
+		-- 技の数字・ふっとびの式は今のまま（Config.SMASH.COMBAT・凍結値 S1〜S8 は変えない）。リング・ジムの試合・街のスパー・神さまは今のまま
+		FIGHT = {
+			ENABLED = true,
+			HP = 100, -- 街のモンコンを着けたときの HP（Humanoid.Health ではなく、サーバーの別の値）
+			ATTACK = { [1] = 1.0, [13] = 1.9 }, -- 自分の攻め（大きさごと）
+			DEFENSE = { [1] = 1.0, [13] = 1.3 }, -- 相手の守り
+			RATIO_MAX = 1.3, -- ふっとびにかける「攻め ÷ 守り」の上限
+			BODY_HEIGHT = 5, -- 1 倍の体の高さ（studs・足もとねらいのひざの高さに使う）
+			GIANT_WINDUP = 0.45, -- 13 倍の技の出始めのおそさ（秒・足す）
+			GIANT_SECONDS = 25, -- 街のモンコンの間の 13 倍の上限（秒）
+			COOL_SECONDS = 40, -- そのあと 1 倍でいる秒
+			HIT_LOCK_SECONDS = 8, -- 当てられてから大きくなれない秒
+			KNEE = 0.3, -- ひざの高さ（体の高さに対する割合）
+			FOOT_HITS = 3, -- 1 倍の子が 13 倍のひざより下にこの回数を
+			FOOT_WINDOW = 6, -- この秒のうちに当てると
+			WOBBLE_SECONDS = 1, -- 相手はこの秒よろけて、1 倍にもどる
+			REST_SECONDS = 2, -- HP 0（ひと休み）からジムの前へもどるまで
+			RESPAWN_SAFE = 3, -- もどったあと当たらない秒
+			PROTECT_SECONDS = 180, -- ひと休みさせた子は、その相手にこの秒当てられない
+			FOE_SECONDS = 5, -- 最後に打ち合った相手の頭の上に HP を出す秒（自分の画面だけ）
+			TEXT = {
+				on = "モンコンを着けたよ！ HP が 0 になると ひと休み",
+				rest = "ひと休み！ ジムの前から また遊ぼう",
+				hp = "HP %d",
+			},
+		},
+		-- TOWN-REAL1X-002: 13 倍にすると大きすぎる、人の大きさの物（1/13 の街でも 1 倍の子に合わせて作った物）。
+		-- 13 倍にしたあと、名前が anchor に合う部品のまわり（with に合う部品）を、その足もとを中心に小さくもどす。
+		-- 大きさ = 1/13 の街の大きさ × FACTOR（屋台の屋根が 1 倍の子の頭より上になる高さ・長浜の屋台で約 8 studs）
+		PROPS = {
+			FACTOR = 1.6,
+			GROUPS = {
+				{ anchor = "^Yatai_%d+$", with = { "^Yatai_", "^Night_YataiLamp" } }, -- 中洲の屋台（Town13Hakata の見た目・当たり・のれん）
+				{ anchor = "^lm_nagahamayatai$", with = { "nagahamayatai" } }, -- 長浜の屋台（名所 100 の見た目・当たり・名前の札）
+				{ anchor = "^Yatai_Counter$", with = { "^Yatai_" } }, -- 広場の屋台（Luau の箱）
+			},
+		},
+		-- TOWN-REAL1X-002: 写真の台（台・鳥居・看板）は 1/13 の街と同じ大きさにもどし、カメラも台から同じ近さに置く（1 倍の体に合わせる）。
+		-- 1 枚に入れる点のうち、台から NEAR（1/13 の街の studs）より近い点（足もと・頭・浜の鳥居）は同じ近さ、遠い点（海のタワー・海）は 13 倍の位置
+		PHOTO = { KEEP = true, NEAR = 15 },
+	},
 	SEED = 2026, -- ふつうの建物と山の木の並び（毎回同じ並びになる。変えたら Blender 用の配置データも書き出し直す）
 	-- true: Blender で作った見た目（ReplicatedStorage.Assets.FukuokaTown）があれば使い、コードの箱は当たりだけにする。
 	-- false か、見た目が place に無いとき: コードの箱と円柱の街をそのまま見せる
@@ -680,6 +759,9 @@ Config.FUKUOKA_TOWN = {
 		BUILDING_REACH_RATIO = 0.6, -- 建物の壁までとどく距離 = 技の REACH × これ（ジャブ 3.3・前げり 3.9・スマッシュキック 4.5 studs）
 		FACING_DOT = 0.3, -- 建物のほうを向いているか（1 = 真正面）。壁のすぐそば（1.2 studs 以内）は向きを見ない
 		VEHICLE_REACH_EXTRA = 1.5, -- 乗り物までとどく距離 = 技の REACH ＋ これ ＋ 乗り物の長さの半分
+		-- TOWN-REAL1X-002（Codex PR #341 P2）: 実寸の街（REAL1X）だけ、乗り物の高さを、まん中ではなく上下のはばとのきょりで調べる（地上の飛行機のまん中は Y 22 で、横の子が高さの調べを通らなかった）。
+		-- 乗り物の高さの半分（1/13 の街の studs・Studio で測った見た目の高さ: 車とバス 28.3・電車 32.2・飛行機 48.1 studs〔13 倍〕）。REAL1X = false では使わない（前と同じ、まん中とのきょり）
+		VEHICLE_HALF_HEIGHT = { road = 1.1, rail = 1.25, plane = 1.9 },
 		ROAD_TOLERANCE = 1.8, -- 車とバス: 画面の位置が、道すじからこの studs 以内か
 		ROAD_VEHICLE_SLACK = 5, -- 車とバス: 申し出た番号の車の、サーバーで出した位置とのずれ（通信の遅れ・止まり始めのずれの分）
 		MOVING_TOLERANCE = 6, -- 電車と飛行機: サーバーの時計で出した位置とのずれ（通信の遅れの分）
