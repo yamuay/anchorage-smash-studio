@@ -106,6 +106,8 @@ local function finish(label: string, bounds: { min: Vector3, max: Vector3 }, spa
 	spawn.CFrame = spawnCFrame or CFrame.lookAt(Vector3.new(0, curb + 0.1, road / 2 + walk / 2), Vector3.new(0, curb + 0.1, 0))
 	spawn.Transparency = 1
 	spawn.CanCollide = false
+	-- METAVERSE-HP-001: 出たときの青い泡（ForceField・ふつうは 10 秒）を出さない。当たらない時間はサーバーが決める（ひと休みのあと 3 秒）
+	spawn.Duration = 0
 	spawn.Parent = root
 
 	-- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）のふちに、見えない当たりだけのかべを 4 まい立てる。
@@ -151,6 +153,9 @@ local function finish(label: string, bounds: { min: Vector3, max: Vector3 }, spa
 	if Workspace:GetAttribute("RealBlockStage") ~= "J" then
 		local SizeService = require(script:WaitForChild("SizeService")) :: any
 		SizeService.start(Spec)
+		-- METAVERSE-HP-001: HP と戦い・あんしん区画・ジムの出口（実寸の街だけ）
+		local FightService = require(script:WaitForChild("FightService")) :: any
+		FightService.start(Spec, SizeService, spawn.CFrame, root)
 	end
 end
 

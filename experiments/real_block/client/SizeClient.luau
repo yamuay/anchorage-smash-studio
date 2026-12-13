@@ -84,7 +84,47 @@ function SizeClient.init(spec: any)
 	place()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
 
+	-- METAVERSE-HP-001: ボタンのまわりの 12 この点の輪。たたかう中の 13 倍は「のこり」（へっていく）、
+	-- そのあと 1 倍でいる間は「もどるまで」（ふえていく）を見せる。数字は出さない（設計書 3 章）
+	local dots: { Frame } = {}
+	for i = 1, 12 do
+		local a = (i - 1) / 12 * 2 * math.pi
+		local dot = Instance.new("Frame")
+		dot.Name = "Dot" .. i
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Size = UDim2.fromOffset(9, 9)
+		dot.Position = UDim2.new(0.5 + 0.62 * math.sin(a), 0, 0.5 - 0.62 * math.cos(a), 0)
+		dot.BorderSizePixel = 0
+		dot.Visible = false
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = dot
+		dot.Parent = button
+		dots[i] = dot
+	end
+	local GIANT_SECONDS = spec.FIGHT and spec.FIGHT.GIANT_SECONDS or 25
+	local COOL_SECONDS = spec.FIGHT and spec.FIGHT.COOL_SECONDS or 40
+	RunService.Heartbeat:Connect(function()
+		local t = Workspace:GetServerTimeNow()
+		local giantEnd = player:GetAttribute("RealBlockGiantEnd")
+		local coolEnd = player:GetAttribute("RealBlockCoolEnd")
+		local lit, color = -1, Color3.new(1, 1, 1)
+		if type(giantEnd) == "number" then
+			lit = math.ceil(math.clamp((giantEnd - t) / GIANT_SECONDS, 0, 1) * 12) -- のこり
+			color = Color3.fromRGB(255, 200, 60)
+		elseif type(coolEnd) == "number" and coolEnd > t then
+			lit = math.floor(math.clamp(1 - (coolEnd - t) / COOL_SECONDS, 0, 1) * 12) -- もどるまで
+			color = Color3.fromRGB(150, 220, 255)
+		end
+		for i, dot in dots do
+			dot.Visible = lit >= 0
+			dot.BackgroundColor3 = if i <= lit then color else Color3.fromRGB(60, 60, 60)
+			dot.BackgroundTransparency = if i <= lit then 0 else 0.4
+		end
+	end)
+
 	local narrowUntil = 0 -- サーバーに断られたあと、灰色にしておく時間
+	local refusal = "narrow" -- 最後に断られた理由
 	local roomy = true -- 先に調べた「あき」（見た目だけ。決めるのはサーバー）
 
 	local function scale(): number
@@ -95,9 +135,11 @@ function SizeClient.init(spec: any)
 		return player:GetAttribute("RealBlockSizing") == true
 	end
 
+	-- METAVERSE-HP-001: 出現場所のまわり（あんしん区画）では大きくなれない（決めるのはサーバー。ここは先に灰色にするだけ）
+	local inSafe = false
 	local function refresh()
 		local giant = scale() > 1
-		local narrow = not giant and (os.clock() < narrowUntil or not roomy)
+		local narrow = not giant and (os.clock() < narrowUntil or not roomy or inSafe)
 		local locked = player:GetAttribute("RealBlockSizeLocked") == true
 		button.Text = if giant then "小さく" else "大きく"
 		local grey = narrow or locked or sizing()
@@ -108,7 +150,10 @@ function SizeClient.init(spec: any)
 		button.BackgroundTransparency = if grey then 0.35 else 0.1
 		button.TextTransparency = if grey then 0.35 else 0
 		note.Visible = narrow or locked
-		note.Text = if locked then "いまは かえられないよ" else "ここでは せまいよ"
+		note.Text = if locked then "いまは かえられないよ"
+			elseif inSafe or (os.clock() < narrowUntil and refusal == "safe") then "ここでは 大きく なれないよ"
+			elseif os.clock() < narrowUntil and refusal == "wait" then "いまは 大きく なれないよ"
+			else "ここでは せまいよ"
 	end
 
 	local function ask()
@@ -146,7 +191,8 @@ function SizeClient.init(spec: any)
 	end
 
 	remote.OnClientEvent:Connect(function(why: unknown)
-		if why == "narrow" then
+		if why == "narrow" or why == "safe" or why == "wait" then -- METAVERSE-HP-001: safe = あんしん区画・wait = 当てられた・相手が近い・1 倍でいる時間
+			refusal = why :: string
 			narrowUntil = os.clock() + 2
 			refresh()
 			task.delay(2.05, refresh)
@@ -163,12 +209,19 @@ function SizeClient.init(spec: any)
 	task.spawn(function()
 		while gui.Parent do
 			local character = player.Character
-			local was = roomy
+			local was, wasSafe = roomy, inSafe
 			roomy = true
+			inSafe = false
 			if character and scale() == 1 and not sizing() then
 				roomy = SizeRules.fits(character, S.GIANT, S)
+				local spawn = Workspace:FindFirstChild("RealBlockSpawn", true) :: BasePart?
+				local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if spec.FIGHT and spawn and root then
+					local d = root.Position - spawn.Position
+					inSafe = Vector2.new(d.X, d.Z).Magnitude <= spec.FIGHT.SAFE_RADIUS
+				end
 			end
-			if roomy ~= was then
+			if roomy ~= was or inSafe ~= wasSafe then
 				refresh()
 			end
 			task.wait(0.4)
@@ -198,7 +251,9 @@ function SizeClient.init(spec: any)
 				-- 頭からカメラまで（camera.Focus は、2026-12-13 の Play で頭から約 2.7 studs の所を返し、使えなかった）
 				local head = character:FindFirstChild("Head") :: BasePart?
 				local distance = if head then (camera.CFrame.Position - head.Position).Magnitude else 12.5 * now
-				perScale = math.max(distance, S.CAMERA_MIN * 4) / math.max(now, 1e-3)
+				-- METAVERSE-HP-001: 1 倍で 8 studs より近くならないようにする（13 倍でビルの間にいるとカメラが体の近くまでよっていて、
+				-- 足もとねらいや 25 秒で 1 倍にもどったとき、カメラが髪の中に入った・2026-12-13 の Play）
+				perScale = math.max(distance / math.max(now, 1e-3), S.CAMERA_MIN * 16)
 			end
 			local zoom = (perScale :: number) * now
 			setRange(zoom, zoom)
@@ -210,6 +265,14 @@ function SizeClient.init(spec: any)
 	player.CharacterAdded:Connect(function()
 		perScale = nil
 		rangeFor(1)
+	end)
+	-- METAVERSE-HP-001: ジムの出口では、変わる時間なしで、すぐ 1 倍になる（SizeService.resetNow）。カメラの遠さも、すぐ 1 倍の近さへ
+	player:GetAttributeChangedSignal("RealBlockScale"):Connect(function()
+		if not sizing() and not perScale then
+			local s = scale()
+			setRange(12.5 * s, 12.5 * s)
+			task.defer(rangeFor, s)
+		end
 	end)
 
 	------------------------------------------------------------------ 大きい体の動き（アニメーションの位置の直し）
@@ -236,6 +299,12 @@ function SizeClient.init(spec: any)
 		end
 		return list
 	end
+	-- Codex PR #337 P2: Animator が評価を省いたコマ（遠い人・見えていない人など）では、Transform は前のコマにこちらが書いた値のまま。
+	-- そこでまた割ると、大きさで 2 回割ることになる。前のコマに書いた値と同じなら、そのコマは割らない（評価されたコマだけ直す）
+	local written: { [AnimationConstraint]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+	local function same(a: CFrame, b: CFrame): boolean
+		return (a.Position - b.Position).Magnitude < 1e-5 and a.Rotation:FuzzyEq(b.Rotation, 1e-5)
+	end
 	RunService.PreSimulation:Connect(function()
 		for _, other in Players:GetPlayers() do
 			local character = other.Character
@@ -244,8 +313,16 @@ function SizeClient.init(spec: any)
 				if math.abs(s - 1) > 1e-3 then
 					for _, joint in jointsOf(character) do
 						local t = joint.Transform
+						local last = written[joint]
+						if last and same(t, last) then
+							continue -- このコマは Animator が評価していない（もう直してある）
+						end
 						if t.Position.Magnitude > 1e-4 then
-							joint.Transform = t.Rotation + t.Position / s
+							local fixed = t.Rotation + t.Position / s
+							joint.Transform = fixed
+							written[joint] = fixed
+						else
+							written[joint] = nil
 						end
 					end
 				end
@@ -305,6 +382,10 @@ function SizeClient.init(spec: any)
 		return f
 	end
 
+	local stepParams = RaycastParams.new()
+	stepParams.FilterType = Enum.RaycastFilterType.Exclude
+	stepParams.RespectCanCollide = true
+
 	local shake = 0 -- のこりのゆれ（studs）
 	local function thump(character: Model, strength: number)
 		local f = feetOf(character)
@@ -323,7 +404,17 @@ function SizeClient.init(spec: any)
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			local big = (other:GetAttribute("RealBlockScale") or 1) :: number > 1 and other:GetAttribute("RealBlockSizing") ~= true
 			if character and humanoid and big then
-				local walking = humanoid.MoveDirection.Magnitude > 0.1 and humanoid.FloorMaterial ~= Enum.Material.Air
+				-- Codex PR #337 P2: MoveDirection はほかの人の画面では 0 のままなので、根っこの水平の速さと、足の下に床があるかで決める
+				local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local walking = false
+				if root then
+					local v = root.AssemblyLinearVelocity
+					if Vector2.new(v.X, v.Z).Magnitude > S.STEP_MIN_SPEED and math.abs(v.Y) < S.STEP_MAX_FALL then
+						stepParams.FilterDescendantsInstances = { character }
+						local reach = humanoid.HipHeight + root.Size.Y / 2 + S.STEP_FLOOR_GAP * character:GetScale()
+						walking = Workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), stepParams) ~= nil
+					end
+				end
 				local f = feetOf(character)
 				if f then
 					if walking then
