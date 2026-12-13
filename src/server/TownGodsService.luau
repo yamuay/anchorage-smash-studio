@@ -17,6 +17,7 @@ local PhysicsService = game:GetService("PhysicsService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 
@@ -355,7 +356,7 @@ end
 
 -- 立てる所か（地面・道の上。屋根の上・水の中・街の外はだめ）
 local function standable(world)
-	local hit = Workspace:Raycast(world + Vector3.new(0, 120, 0), Vector3.new(0, -240, 0), rayParams)
+	local hit = Workspace:Raycast(world + Vector3.new(0, 120 * TownScale.S, 0), Vector3.new(0, -240 * TownScale.S, 0), rayParams) -- TOWN-REAL1X-001: S 倍のビルより上から
 	if not hit then
 		return nil
 	end

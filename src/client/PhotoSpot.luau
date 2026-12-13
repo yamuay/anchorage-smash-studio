@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
@@ -66,7 +67,7 @@ local function onSpot(): boolean
 		return false
 	end
 	local d = hrp.Position - spot
-	return Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 6
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 6 * TownScale.S -- TOWN-REAL1X-001: 台も S 倍
 end
 
 -- 1 枚に入れたい点（サーバーが Workspace の属性 PhotoFrame1〜N で教える）

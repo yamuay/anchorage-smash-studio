@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
+local TownScale = require(Shared:WaitForChild("TownScale")) -- TOWN-REAL1X-001
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
@@ -71,6 +72,24 @@ local function serverNow(): number
 end
 
 -- ---- 道すじの計算（クライアントの TownTraffic と同じ式） ------------------------------------------------------------
+-- TOWN-REAL1X-001: 乗り物は 1/13 の数字のまま動かす（クライアントの TownTraffic と同じ）。体の位置・申し出の位置は toMini で 1/13 にしてくらべ、
+-- みんなに送る位置は toWorld で S 倍にもどす。建物の四角は S 倍の世界の数字で持つ
+local TS = TownScale.S
+local function toMini(v: Vector3): Vector3
+	if TS == 1 or origin == nil then
+		return v
+	end
+	local o = origin :: Vector3
+	return o + (v - o) / TS
+end
+local function toWorld(v: Vector3): Vector3
+	if TS == 1 or origin == nil then
+		return v
+	end
+	local o = origin :: Vector3
+	return o + (v - o) * TS
+end
+
 local function W(x: number, y: number, z: number): Vector3
 	local o = origin :: Vector3
 	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
@@ -232,7 +251,7 @@ local function updateRoadDelays(dt: number)
 		local char = plr.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
-			table.insert(roots, hrp.Position)
+			table.insert(roots, toMini(hrp.Position))
 		end
 	end
 	local TT = Config.FUKUOKA_TOWN.TRAFFIC
@@ -400,7 +419,7 @@ local function knockVehicle(key: string, position: Vector3, dir: Vector3)
 	end
 	local back = serverNow() + S.RESPAWN
 	setState(attr, back)
-	downEvent({ key = attr, kind = "vehicle", position = position, dir = dir })
+	downEvent({ key = attr, kind = "vehicle", position = toWorld(position), dir = dir })
 	task.delay(S.RESPAWN, function()
 		if state and state:GetAttribute(attr) == back then
 			setState(attr, nil)
@@ -488,7 +507,27 @@ local function respawnBuilding(b, back: number)
 	end)
 end
 
-local function hitBuilding(b, dir: Vector3)
+-- Codex PR #340 P2（TOWN-REAL1X-001）: 「あと○回」を出す所。13 倍の街では屋上（博多駅で約 216 studs）に出すと、
+-- 地上でたたいている子から遠すぎて見えない（表示の MaxDistance 90）。たたいた子にいちばん近い壁の点の、頭の少し上に出す。
+-- 1/13 の街（TS = 1）は前と同じ（建物の上のまん中）
+local function labelPoint(b, at: Vector3?): Vector3
+	if TS == 1 or at == nil then
+		return Vector3.new(b.center.X, b.top + 1.5, b.center.Z)
+	end
+	-- まとめた建物は、もとの四角それぞれの壁の点のうち、いちばん近い所
+	local best, bestDist = nil, math.huge
+	for _, q in ipairs(b.boxes or { b }) do
+		local rel = at - q.center
+		local p = Vector3.new(q.center.X + math.clamp(rel.X, -q.hx, q.hx), math.min(at.Y + 6, q.top + 1.5), q.center.Z + math.clamp(rel.Z, -q.hz, q.hz))
+		local d = Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude
+		if d < bestDist then
+			best, bestDist = p, d
+		end
+	end
+	return best or Vector3.new(b.center.X, b.top + 1.5, b.center.Z)
+end
+
+local function hitBuilding(b, dir: Vector3, at: Vector3?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
@@ -496,7 +535,7 @@ local function hitBuilding(b, dir: Vector3)
 	b.lastHit = now
 	b.hp -= 1
 	if b.hp > 0 then
-		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = Vector3.new(b.center.X, b.top + 1.5, b.center.Z) })
+		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = labelPoint(b, at) })
 		return
 	end
 	b.down = true
@@ -545,7 +584,7 @@ local function onSwing(attacker, technique)
 	end
 	local b, look = findBuilding(hrp, technique)
 	if b then
-		hitBuilding(b, look)
+		hitBuilding(b, look, hrp.Position)
 		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
 		return
 	end
@@ -587,8 +626,11 @@ local function onClaim(player, n, kind, a, b, position)
 	if not hrp or not Arena.inTown(hrp.Position) then
 		return
 	end
-	local reach = C.REACH[sw.technique] + S.VEHICLE_REACH_EXTRA
-	local me = hrp.Position
+	-- TOWN-REAL1X-001: 乗り物の数字（1/13）でくらべる
+	local reach = (C.REACH[sw.technique] + S.VEHICLE_REACH_EXTRA) / TS
+	local VERTICAL = C.VERTICAL / TS
+	local me = toMini(hrp.Position)
+	position = toMini(position)
 	local dir = flat(position - me)
 	dir = dir.Magnitude > 0.01 and dir.Unit or flat(hrp.CFrame.LookVector)
 	a = math.floor(a)
@@ -612,7 +654,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(actual - position).Magnitude > half + S.ROAD_VEHICLE_SLACK or flat(actual - me).Magnitude > reach + half + S.ROAD_VEHICLE_SLACK then
 			return
 		end
-		if flat(position - me).Magnitude > reach + half or math.abs(position.Y - me.Y) > C.VERTICAL then
+		if flat(position - me).Magnitude > reach + half or math.abs(position.Y - me.Y) > VERTICAL then
 			return -- とどかない
 		end
 		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
@@ -623,7 +665,7 @@ local function onClaim(player, n, kind, a, b, position)
 		end
 		local near = math.huge
 		for _, c in ipairs(trainCars(item, serverNow())) do
-			near = math.min(near, flat(c - me).Magnitude + (math.abs(c.Y - me.Y) > C.VERTICAL + 3 and 1e6 or 0))
+			near = math.min(near, flat(c - me).Magnitude + (math.abs(c.Y - me.Y) > VERTICAL + 3 / TS and 1e6 or 0))
 		end
 		if near > reach + item.rail.carLen / 2 + S.MOVING_TOLERANCE then
 			return
@@ -635,7 +677,7 @@ local function onClaim(player, n, kind, a, b, position)
 			return
 		end
 		local p = planeAt(pl, serverNow())
-		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or math.abs(p.Y - me.Y) > C.VERTICAL + 3 then
+		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or math.abs(p.Y - me.Y) > VERTICAL + 3 / TS then
 			return
 		end
 		knockVehicle(string.format("plane_%d", a), position, dir)
@@ -724,9 +766,11 @@ local function loadBuildings(town: Model)
 		seenIds[d.id] = true
 		local hx, hz = (d.x1 - d.x0) / 2, (d.z1 - d.z0) / 2
 		local cx, cz = Town13Map.shift((d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2) -- TOWN-RELAYOUT: 地区ごとに動かした場所
-		local center = Vector3.new(ox + cx, d.y0, oz - cz)
+		-- TOWN-REAL1X-001: 建物の四角は世界の数字（S 倍）
+		hx, hz = hx * TS, hz * TS
+		local center = Vector3.new(ox + cx * TS, d.y0 * TS, oz - cz * TS)
 		local b = {
-			def = d, center = center, hx = hx, hz = hz, top = d.y1, area = hx * hz * 4,
+			def = d, center = center, hx = hx, hz = hz, top = d.y1 * TS, area = hx * hz * 4,
 			visuals = {}, nights = {}, colliders = {}, guis = {}, hp = S.BUILDING_HITS, down = false, saved = {},
 		}
 		local m = meshesOf[d.id]
@@ -785,7 +829,7 @@ local function loadBuildings(town: Model)
 	-- ③ Luau の部品（エリアのフォルダの中）を、それがすっぽり入るいちばん小さな四角の建物に割り当てる。
 	--    当たりあり → 消えているあいだ当たりなし。見えている部品（メッシュの街の看板・メッシュの無い街の箱）→ 消す。
 	--    地面に近いうすい板（床・歩道）は割り当てない（消すと足もとが抜ける）
-	local MARGIN_CENTER, MARGIN_FIT = 0.8, 1.6
+	local MARGIN_CENTER, MARGIN_FIT = 0.8 * TS, 1.6 * TS -- TOWN-REAL1X-001: 部品の割り当てのゆとりも S 倍
 	local areas = {}
 	if new then
 		-- 新しい街: Town13Play.SMASH.AREAS（nil なら、見た目・行事・絵地図・景色・浜の遊びのほかの、全部の子フォルダ）
@@ -838,7 +882,7 @@ local function loadBuildings(town: Model)
 			local best = nil
 			for _, b in ipairs(buildingList) do
 				local rel = pos - b.center
-				if pos.Y + ey <= b.center.Y + 0.35 or pos.Y < b.center.Y - 1 or pos.Y - ey > b.top + 2 then
+				if pos.Y + ey <= b.center.Y + 0.35 * TS or pos.Y < b.center.Y - 1 * TS or pos.Y - ey > b.top + 2 * TS then
 					continue
 				end
 				if math.abs(rel.X) <= b.hx + MARGIN_CENTER and math.abs(rel.Z) <= b.hz + MARGIN_CENTER
@@ -959,7 +1003,7 @@ function TownSmashService.init()
 				for _, plr in ipairs(Players:GetPlayers()) do
 					local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 					if hrp and hrp:IsA("BasePart") then
-						table.insert(roots, hrp.Position)
+						table.insert(roots, toMini(hrp.Position))
 					end
 				end
 				updateTrainDelays(t - last, roots)
