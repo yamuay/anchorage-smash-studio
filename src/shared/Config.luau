@@ -1268,6 +1268,39 @@ Config.TOWN_GODS = {
 			texture = 136815386450231, -- Decal 139594341035241 の中身
 		},
 	},
+	-- TOWN-GODS-MORE-001（オーナー 2026-12-13「神様たちがもっと多くいる世界にして」）: 実寸の広い街のどこでも神さまに出会えるように、
+	-- 同じ 10 体の神さまを、名所のまわり（lm = Town13LM100.json の id）と動かした地区（area = Town13Districts.json の key）にも出す。
+	-- 前からの 10 体（GODS）と合わせて 30 体（1 体の神さまが 3 か所）。見た目・強さ・1 発の強さ（§8-SMASH）は前と同じ。保存しない
+	MORE = {
+		-- 天神のまわり
+		{ id = "ganesha", lm = "lm_kego" }, -- 警固神社
+		{ id = "krishna", lm = "lm_cityhall" }, -- 市役所の前
+		{ id = "lakshmi", lm = "lm_zoo" }, -- 動植物園
+		{ id = "susanoo", lm = "lm_nishikoen" }, -- 西公園
+		-- 港・博多のまわり
+		{ id = "garuda", lm = "lm_bayside" }, -- ベイサイド
+		{ id = "kali", lm = "lm_marinemesse" }, -- マリンメッセ
+		{ id = "vishnu", lm = "lm_higashikoen" }, -- 東公園
+		{ id = "brahma", lm = "lm_machiya" }, -- 博多町家
+		-- 東区と島
+		{ id = "amaterasu", lm = "lm_marineworld" }, -- 海の中道の水族館
+		{ id = "shiva", lm = "lm_uminakapark" }, -- 海の中道の公園
+		{ id = "susanoo", lm = "lm_kashiigu" }, -- 香椎宮
+		{ id = "krishna", lm = "lm_islandpark" }, -- アイランドシティの公園
+		-- 早良・西
+		{ id = "lakshmi", lm = "lm_nishijin" }, -- 西新
+		{ id = "ganesha", lm = "lm_momiji" }, -- 紅葉八幡宮
+		{ id = "kali", lm = "lm_meinohama" }, -- 姪浜
+		{ id = "garuda", lm = "lm_outlet" }, -- アウトレット
+		-- 動かした地区（百道・糸島・宗像）
+		{ id = "amaterasu", area = "momochi" }, -- 百道の浜
+		{ id = "shiva", area = "futami" }, -- 二見ヶ浦
+		{ id = "vishnu", area = "munakata" }, -- 宗像大社
+		{ id = "brahma", area = "miyajidake" }, -- 宮地嶽神社
+	},
+	LM_RING = 14, -- 名所の外わくから、この（街の座標の）はばの輪の中を歩く
+	RAID_MAX = 10, -- 総攻撃に来るのは、当てた神さまと、子に近い順にこの数まで（前の 10 体と同じ勝負の長さ・アンカレPの数）
+	WAKE_DIST = 1500, -- だれもこの studs より近くにいない神さまは、その場で立って待つ（サーバーを軽く・見えない所で歩かない）
 	TEXT = {
 		tag = "%s", -- 名前札
 		hint = "当てると全員でけいこ！", -- 名前札の下の小さい字（幅 120 なので短く）。GODS-TEXT-001: 1 体に当てると全員の総攻撃になるので、そのとおりに（前は「技を当てるとスパー！」）

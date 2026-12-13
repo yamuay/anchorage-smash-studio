@@ -765,6 +765,14 @@ function FukuokaTown.toWorld(x: number, z: number): Vector3?
 
 end
 
+-- TOWN-GODS-MORE-001: 動かしたあとの街の座標（名所の台・Town13LM100.json と同じ数字）→ 世界の位置（toTownRaw の逆）。街を作る前は nil
+function FukuokaTown.rawToWorld(x: number, z: number): Vector3?
+	if not builtOrigin then
+		return nil
+	end
+	return Vector3.new(builtOrigin.x + x * S, LAND_TOP, builtOrigin.z - z * S)
+end
+
 -- 世界の位置 → 動かしたあとの街の座標（ずれを引かない・名所の台や Town13Land.json と同じ数字）
 function FukuokaTown.toTownRaw(position: Vector3): (number?, number?)
 	if not builtOrigin then
