@@ -2027,7 +2027,7 @@ Config.ONBOARD = {
 	SPAR_LEVEL = "intro",
 	-- ONBOARD-FIGHT-001: はじめて来た人が、どこまで進んだかを Roblox の解析の「ファネル」に出す（AnalyticsService。名前や ID は送らない）
 	FUNNEL = true,
-	FUNNEL_PLAYED_SECONDS = 300, -- この秒まで遊び続けたら最後の段を数える
+	FUNNEL_PLAYED_SECONDS = 300, -- この秒まで遊び続けたら、カスタムイベント OnboardPlayed5Min を 1 回送る（ファネルの段ではない）
 	TEXT = {
 		start = "ガネーシャと練習しよう！ やめるときは「やめる」をおしてね",
 		start_spar = "ガネーシャと対戦！ 2回ふっとばしたら勝ち。やめるときは「やめる」をおしてね",

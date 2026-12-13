@@ -38,7 +38,6 @@ local FUNNEL = {
 	{ step = 2, name = "FirstFightStarted" }, -- コーチとの 1 戦目が始まった
 	{ step = 3, name = "FirstFightEnded" }, -- 1 戦目の結果まで遊んだ
 	{ step = 4, name = "SecondRound" }, -- 2 回目の試合・練習を始めた
-	{ step = 5, name = "Played5Min" }, -- FUNNEL_PLAYED_SECONDS 秒まで遊び続けた
 }
 local funnelDone = {} -- [player] = { [step] = true }
 
@@ -52,7 +51,7 @@ local function funnel(player, index)
 		funnelDone[player] = done
 	end
 	-- 前の段を数えていない人は数えない（はじめての人だけを、順に数える）
-	if done[index] or (index > 1 and not done[index - 1] and index ~= 5) or (index == 5 and not done[1]) then
+	if done[index] or (index > 1 and not done[index - 1]) then
 		return
 	end
 	done[index] = true
@@ -62,6 +61,25 @@ local function funnel(player, index)
 	end)
 	if not ok then
 		warn("[OnboardService] ファネルを送れない: " .. tostring(err))
+	end
+end
+
+-- 5 分遊び続けたかは、ファネルの段にしない（とばした段が「済み」と数えられるため・Codex #355 P2）。
+-- ふつうのカスタムイベント OnboardPlayed5Min として 1 回だけ送る（はじめての人だけ）
+local function logPlayed5Min(player)
+	if not (O.FUNNEL == true) or player.Parent ~= Players then
+		return
+	end
+	local done = funnelDone[player]
+	if not done or not done[1] or done.played then
+		return
+	end
+	done.played = true
+	local ok, err = pcall(function()
+		AnalyticsService:LogCustomEvent(player, "OnboardPlayed5Min", 1)
+	end)
+	if not ok then
+		warn("[OnboardService] 5 分のイベントを送れない: " .. tostring(err))
 	end
 end
 
@@ -193,7 +211,7 @@ local function run(player)
 	if O.FUNNEL == true then
 		task.spawn(watchFunnel, player)
 	end
-	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), funnel, player, 5)
+	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), logPlayed5Min, player)
 	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - t0)))
 	if player.Parent ~= Players or player.Character ~= char then
 		return
