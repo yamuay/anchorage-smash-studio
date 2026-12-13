@@ -65,66 +65,39 @@ local function funnel(player, index)
 	end
 end
 
--- 1 戦目が終わるのを見て 3 段目、そのあと次の試合・練習に入ったら 4 段目
-local function watchAfterStart(player)
-	local deadline = os.clock() + 600
+-- ファネルに入れた人（はじめて来た人）を、自動で始めたかどうかに関係なく見る（Codex #355 P2）。
+-- 2 段目: 試合・練習に入った（自分で押した・ほかの子との対戦も数える）
+-- 3 段目: その回の結果の画面まで行った（「やめる」やぬけで取り消された回は数えず、次の回を待つ・Codex #355 P2）
+-- 4 段目: 結果のあと、もう 1 回 試合・練習に入った
+local function watchFunnel(player)
+	local deadline = os.clock() + 900
+	local state = "wait"
 	while player.Parent == Players and os.clock() < deadline do
-		if not SmashMatchService.isInMatch(player) or SmashMatchService.phase() == "result" then
-			break
+		local phase = SmashMatchService.phase()
+		if state == "wait" then
+			if SmashMatchService.isInMatch(player) then
+				funnel(player, 2)
+				state = "fight"
+			end
+		elseif state == "fight" then
+			if phase == "result" and SmashMatchService.blocksJobChange(player) then
+				funnel(player, 3) -- 結果の画面に、この子が出ている
+				state = "after"
+			elseif phase ~= "running" or not SmashMatchService.isInMatch(player) then
+				state = "wait" -- 取り消し・やめた・ぬけた。次の回を待つ
+			end
+		elseif state == "after" then
+			if phase ~= "result" then
+				state = "again"
+			end
+		elseif state == "again" then
+			if SmashMatchService.isInMatch(player) then
+				funnel(player, 4)
+				return
+			end
 		end
 		task.wait(0.5)
 	end
-	if player.Parent ~= Players or os.clock() >= deadline then
-		return
-	end
-	funnel(player, 3)
-	-- 結果の画面がおわるのを待ってから、次に試合へ入るのを見る
-	while player.Parent == Players and SmashMatchService.phase() == "result" and os.clock() < deadline do
-		task.wait(0.5)
-	end
-	while player.Parent == Players and os.clock() < deadline do
-		if SmashMatchService.isInMatch(player) and SmashMatchService.phase() == "running" then
-			funnel(player, 4)
-			return
-		end
-		task.wait(0.5)
-	end
-end
-
-local started = {} -- [player] = true（この回の遊びで 1 回だけ見る）
-local firstChar = {} -- [player] = { char = Model, at = os.clock() }（この回の遊びで最初に出たキャラ）
-local touched = {} -- [player] = true（自分でモンコンを着けた・外したことがある）
-local auto = {} -- [player] = os.clock()（自動で着けた時刻。外す・結果が出るまで、ほかの子は着けられない）
-
--- リングの床（FightFloor の印のある部品）。無ければ nil
-local function fightFloor()
-	local world = Workspace:FindFirstChild("SmashWorld")
-	for _, d in ipairs(world and world:GetDescendants() or {}) do
-		if d:IsA("BasePart") and d:GetAttribute("FightFloor") == true then
-			return d
-		end
-	end
-	return nil
-end
-
--- 今、自動で始めてよいか（だれも着けていない・試合がない・ジムのリングのそば）
-local function canStart(player, char)
-	if player.Parent ~= Players or player.Character ~= char or player:GetAttribute("StreetReady") == true then
-		return false
-	end
-	if Workspace:GetAttribute("SpawnInGym") ~= true or Workspace:GetAttribute("GymPropsMissing") == true then
-		return false
-	end
-	if SmashMatchService.phase() ~= "idle" or FightReadyService.readyCount() > 0 then
-		return false -- ほかの子が遊んでいる・待っている（自動で対戦に入れない）
-	end
-	local hrp = char:FindFirstChild("HumanoidRootPart")
-	local humanoid = char:FindFirstChildOfClass("Humanoid")
-	if not hrp or not humanoid or humanoid.Health <= 0 or Arena.inTown(hrp.Position) then
-		return false
-	end
-	local d = hrp.Position - Arena.ringCenter()
-	return Vector3.new(d.X, 0, d.Z).Magnitude <= Config.SMASH.READY_RADIUS_STUDS
 end
 
 -- リングの中、コーチの立ち位置の正面（西）へ運んで、東（コーチ）を向かせる（コーチの立ち位置と同じ式）
@@ -149,8 +122,6 @@ local function markWhenStarted(player, seconds)
 	while os.clock() < deadline and player.Parent == Players and FightReadyService.isReady(player) do
 		if SmashMatchService.isInMatch(player) and SmashMatchService.coachCharacter() ~= nil then
 			PlayerData.setIntroSeen(player)
-			funnel(player, 2)
-			task.spawn(watchAfterStart, player)
 			return
 		end
 		task.wait(0.25)
@@ -183,6 +154,9 @@ local function run(player)
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
 	funnel(player, 1)
+	if O.FUNNEL == true then
+		task.spawn(watchFunnel, player)
+	end
 	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), funnel, player, 5)
 	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - t0)))
 	if player.Parent ~= Players or player.Character ~= char then
