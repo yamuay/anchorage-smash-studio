@@ -123,7 +123,8 @@ TownSolidify.configKey = configKey
 TownSolidify.keyOf = keyOf
 
 -- 候補を名札の順にならべ、一覧の印（FNV-1a 32 ビット・16 進 8 文字 + 数）を出す。
--- 街の見た目の物が 1 つでも変わる（足す・消す・動かす・回す・メッシュを変える）か、COLLIDE の設定が変わると印が変わり、
+-- 街の見た目の物か、もともと当たりのある部品が 1 つでも変わる（足す・消す・動かす・回す・メッシュを変える）か、
+-- COLLIDE の設定が変わると印が変わり、
 -- 前もって作った当たりは使わない
 function TownSolidify.ordered(town: Instance, C: any): ({ BasePart }, string)
 	local parts, carriers = TownSolidify.candidates(town, C)
@@ -149,6 +150,21 @@ function TownSolidify.ordered(town: Instance, C: any): ({ BasePart }, string)
 	for i, it in items do
 		list[i] = it.p
 		mix(it.k .. "\n")
+	end
+	-- TOWN-COLLIDE-003（Codex PR #350 P2）: もともと当たりのある部品（見えないかべ・駅の当たりの箱など）も印に入れる。
+	-- 調べるときのレイはこれらに当たるので、1 つでも足す・消す・動かす・回す・形を変えると、どこに当たりを足すかが変わる。
+	-- 前は見た目の候補だけだったので、古い前もって作った当たりがそのまま使われた
+	local solids = {}
+	for _, d in town:GetDescendants() do
+		if d:IsA("BasePart") and solid(d) and not d:FindFirstAncestor("CollideFill") then
+			local shape = if d:IsA("Part") then tostring(d.Shape) else ""
+			table.insert(solids, keyOf(d) .. "|" .. shape)
+		end
+	end
+	table.sort(solids)
+	mix("solid " .. #solids .. "\n")
+	for _, k in solids do
+		mix(k .. "\n")
 	end
 	return list, string.format("%08x-%d", h, #list)
 end

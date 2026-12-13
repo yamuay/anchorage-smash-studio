@@ -2,7 +2,7 @@
 -- TOWN-COLLIDE-002: 街の当たり（TownSolidify が約 40 秒かけて調べて作る物）を前もって作り、place の
 -- ServerStorage.TownCollideBake に入れる Studio 用スクリプト。ゲームでは使わない（Rojo 管理外）。
 -- 起動時、TownSolidify は今の街の見た目の候補の一覧の印（Sig）がこの入れ物の Sig と同じなら、置くだけにする（1 秒もかからない）。
--- 街の形（建物・メッシュ・位置・Config の COLLIDE）を変えたら、作り直して place を保存する。作り直さないと、起動時に
+-- 街の形（建物・メッシュ・もともと当たりのある部品・位置・Config の COLLIDE）を変えたら、作り直して place を保存する。作り直さないと、起動時に
 -- 「前もって作った当たりが使えない」と warn が出て、前と同じ調べ方（約 40 秒）にもどる（こわれはしない）。
 --
 -- 使い方（Roblox Studio・MCP の execute_luau。3 回に分けて流す）:
