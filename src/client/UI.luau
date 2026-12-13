@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local TextService = game:GetService("TextService")
 
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001: ボタンの音
 
@@ -87,7 +88,8 @@ function UI.bannerScale()
 end
 
 -- 左がわに出ている板（コーチの話・結果・ずかん）の右のはし（画面の x）。出ていなければ 0
-local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan" }
+-- PLAY-REVIEW-001: コーチとの練習の板（TrainPanel）も入れた（左に出ている間は、お知らせの帯がその板にかからない幅にちぢむ）
+local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan", "TrainPanel" }
 function UI.leftPanelRight()
 	local right = 0
 	for _, name in ipairs(LEFT_PANELS) do
@@ -153,6 +155,47 @@ function UI.leftColumnScale(baseW, baseH, top, widthFraction, maxScale)
 		k = math.min(k, (view.Y - top - 10) / baseH, view.X * (widthFraction or 0.4) / baseW)
 	end
 	return math.max(0.6, k)
+end
+
+-- PLAY-REVIEW-001: 何行かならんだ字（TextScaled）の大きさを、いちばん長い行に合わせてそろえる。
+--   TextScaled は行ごとに入るいちばん大きな字にするので、「遊び方」の 9 行が 16〜20 の大きさにばらばらだった。
+--   どの行も入る大きさ（TextService で測る）の小さいほうを、全部の行の上限（UITextSizeConstraint.MaxTextSize）にする。
+--   板の大きさ・字（言語の置きかえ）が変わるたびに測り直す。maxSize: もとの上限
+function UI.sameTextSize(labels, maxSize)
+	local busy = false
+	local function fit()
+		if busy then
+			return
+		end
+		busy = true
+		local size = maxSize
+		for _, l in ipairs(labels) do
+			local w, h = l.AbsoluteSize.X, l.AbsoluteSize.Y
+			if w > 1 and h > 1 and l.Text ~= "" then
+				local best = 8
+				for s = maxSize, 8, -1 do
+					local ok, v = pcall(TextService.GetTextSize, TextService, l.Text, s, l.Font, Vector2.new(w, 1e5))
+					if ok and v.Y <= h and v.X <= w then
+						best = s
+						break
+					end
+				end
+				size = math.min(size, best)
+			end
+		end
+		for _, l in ipairs(labels) do
+			local c = l:FindFirstChildOfClass("UITextSizeConstraint")
+			if c then
+				c.MaxTextSize = math.max(size, c.MinTextSize)
+			end
+		end
+		busy = false
+	end
+	for _, l in ipairs(labels) do
+		l:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		l:GetPropertyChangedSignal("Text"):Connect(fit)
+	end
+	fit()
 end
 
 function UI.round(inst, radius)

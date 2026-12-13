@@ -1590,6 +1590,16 @@
   "vi": "Tập với Ganesha"
  },
  {
+  "ja": "ガネーシャと\n練習",
+  "en": "Practice\nwith Ganesha",
+  "ko": "가네샤와\n연습",
+  "zh-cn": "和象头神\n练习",
+  "zh-tw": "和象頭神\n練習",
+  "th": "ซ้อมกับ\nพระพิฆเนศ",
+  "id": "Latihan\ndengan Ganesha",
+  "vi": "Tập với\nGanesha"
+ },
+ {
   "ja": "Roblox で通報",
   "en": "Report on Roblox",
   "ko": "Roblox에서 신고",
@@ -1880,7 +1890,7 @@
   "vi": "Chào mừng đến phố Fukuoka"
  },
  {
-  "ja": "左 ＝ 博多\n真っすぐ ＝ 天神\n右 ＝ 大濠・百道\nずっとおく ＝ 太宰府・宝満山",
+  "ja": "左 ＝ 博多\n真っすぐ ＝ 天神\n右 ＝ 大濠・百道\nずっと先 ＝ 太宰府・宝満山",
   "en": "Left = Hakata\nStraight = Tenjin\nRight = Ohori · Momochi\nFar back = Dazaifu · Mt. Homan",
   "ko": "왼쪽 = 하카타\n직진 = 텐진\n오른쪽 = 오호리 · 모모치\n맨 안쪽 = 다자이후 · 호만산",
   "zh-cn": "左 = 博多\n直走 = 天神\n右 = 大濠·百道\n最里面 = 太宰府·宝满山",
@@ -2080,7 +2090,7 @@
   "vi": "Há cảo"
  },
  {
-  "ja": "モンコンをつけたよ！ %d回ふっとばされると外れるよ",
+  "ja": "モンコンを着けたよ！ %d回ふっとばされると外れるよ",
   "en": "Mongkol on! It comes off after you get knocked away %d times",
   "ko": "몽콘을 썼어요! %d번 날아가면 벗겨져요",
   "zh-cn": "戴上头箍了！被击飞%d次就会掉",
@@ -2120,7 +2130,7 @@
   "vi": "Bạn rời phố nên đã tháo Mongkol"
  },
  {
-  "ja": "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンをつけよう",
+  "ja": "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンを着けよう",
   "en": "In town you can fight even without a ring! Put on your Mongkol with the green button",
   "ko": "마을에서는 링이 없어도 싸울 수 있어요! 초록 버튼으로 몽콘을 써요",
   "zh-cn": "在城里没有擂台也能战斗！按绿色按钮戴上头箍吧",
@@ -4180,14 +4190,14 @@
   "vi": "Cao thủ đấm. Dồn ép bằng loạt đấm nhanh"
  },
  {
-  "ja": "パンチを当ててためる",
-  "en": "Land punches to charge",
-  "ko": "펀치를 맞혀서 모아요",
-  "zh-cn": "打中拳来积攒",
-  "zh-tw": "打中拳來積攢",
-  "th": "ออกหมัดให้โดนเพื่อสะสม",
-  "id": "Kenakan pukulan untuk mengisi",
-  "vi": "Đánh trúng đấm để nạp"
+  "ja": "パンチを 6 回当てると必殺技",
+  "en": "Land 6 punches for your special",
+  "ko": "펀치를 6번 맞히면 필살기",
+  "zh-cn": "打中 6 次拳就能用必杀技",
+  "zh-tw": "打中 6 次拳就能用必殺技",
+  "th": "ออกหมัดโดน 6 ครั้งได้ท่าไม้ตาย",
+  "id": "Kenakan 6 pukulan untuk jurus pamungkas",
+  "vi": "Đấm trúng 6 lần để có tuyệt chiêu"
  },
  {
   "ja": "ムエテー",
@@ -4230,14 +4240,14 @@
   "vi": "Cao thủ đá. Đòn cuối đá văng thật xa"
  },
  {
-  "ja": "キックを当ててためる",
-  "en": "Land kicks to charge",
-  "ko": "킥을 맞혀서 모아요",
-  "zh-cn": "打中踢来积攒",
-  "zh-tw": "打中踢來積攢",
-  "th": "เตะให้โดนเพื่อสะสม",
-  "id": "Kenakan tendangan untuk mengisi",
-  "vi": "Đá trúng để nạp"
+  "ja": "キックを 6 回当てると必殺技",
+  "en": "Land 6 kicks for your special",
+  "ko": "킥을 6번 맞히면 필살기",
+  "zh-cn": "打中 6 次踢就能用必杀技",
+  "zh-tw": "打中 6 次踢就能用必殺技",
+  "th": "เตะโดน 6 ครั้งได้ท่าไม้ตาย",
+  "id": "Kenakan 6 tendangan untuk jurus pamungkas",
+  "vi": "Đá trúng 6 lần để có tuyệt chiêu"
  },
  {
   "ja": "ムエカオ",
@@ -4280,14 +4290,14 @@
   "vi": "Mạnh ở cự ly gần. Dồn ép bằng gối"
  },
  {
-  "ja": "ひざと前げりを当ててためる",
-  "en": "Land knees and teeps to charge",
-  "ko": "니킥과 앞차기를 맞혀서 모아요",
-  "zh-cn": "打中膝击和前蹬来积攒",
-  "zh-tw": "打中膝擊和前蹬來積攢",
-  "th": "ออกเข่าและถีบให้โดนเพื่อสะสม",
-  "id": "Kenakan lutut dan teep untuk mengisi",
-  "vi": "Đánh trúng gối và đạp để nạp"
+  "ja": "ひざか前げりを 6 回当てると必殺技",
+  "en": "Land 6 knees or teeps for your special",
+  "ko": "니킥이나 앞차기를 6번 맞히면 필살기",
+  "zh-cn": "打中 6 次膝击或前蹬就能用必杀技",
+  "zh-tw": "打中 6 次膝擊或前蹬就能用必殺技",
+  "th": "เข่าหรือถีบโดน 6 ครั้งได้ท่าไม้ตาย",
+  "id": "Kenakan 6 lutut atau teep untuk jurus pamungkas",
+  "vi": "Trúng 6 lần gối hoặc đạp để có tuyệt chiêu"
  },
  {
   "ja": "ムエフィームー",
@@ -4320,14 +4330,14 @@
   "vi": "Cả đấm lẫn đá. Phân vân thì chọn cái này"
  },
  {
-  "ja": "どの技でもためられる（8 回）",
-  "en": "Charge with any move (8 times)",
-  "ko": "어떤 기술로도 모을 수 있어요 (8번)",
-  "zh-cn": "任何招式都能积攒（8 次）",
-  "zh-tw": "任何招式都能積攢（8 次）",
-  "th": "สะสมได้ด้วยทุกท่า (8 ครั้ง)",
-  "id": "Isi dengan jurus apa saja (8 kali)",
-  "vi": "Nạp bằng bất kỳ chiêu nào (8 lần)"
+  "ja": "どの技でも 8 回当てると必殺技",
+  "en": "Land any 8 moves for your special",
+  "ko": "어떤 기술이든 8번 맞히면 필살기",
+  "zh-cn": "任何招式打中 8 次就能用必杀技",
+  "zh-tw": "任何招式打中 8 次就能用必殺技",
+  "th": "ท่าไหนก็ได้โดน 8 ครั้งได้ท่าไม้ตาย",
+  "id": "Kenakan jurus apa saja 8 kali untuk jurus pamungkas",
+  "vi": "Trúng bất kỳ chiêu nào 8 lần để có tuyệt chiêu"
  },
  {
   "ja": "ロック\n試合%d回\nで解放",
