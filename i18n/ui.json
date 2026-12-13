@@ -4978,5 +4978,75 @@
   "th": "ยังหรอก! อีก %d ครั้ง",
   "id": "Belum! %d pukulan lagi",
   "vi": "Chưa đâu! Còn %d đòn nữa"
+ },
+ {
+  "ja": "大きく",
+  "en": "Grow",
+  "ko": "커지기",
+  "zh-cn": "变大",
+  "zh-tw": "變大",
+  "th": "ขยายตัว",
+  "id": "Membesar",
+  "vi": "Phóng to"
+ },
+ {
+  "ja": "小さく",
+  "en": "Shrink",
+  "ko": "작아지기",
+  "zh-cn": "变小",
+  "zh-tw": "變小",
+  "th": "ย่อตัว",
+  "id": "Mengecil",
+  "vi": "Thu nhỏ"
+ },
+ {
+  "ja": "ここではせまいよ",
+  "en": "Not enough room here",
+  "ko": "여기는 너무 좁아",
+  "zh-cn": "这里太窄了",
+  "zh-tw": "這裡太窄了",
+  "th": "ตรงนี้แคบเกินไป",
+  "id": "Di sini terlalu sempit",
+  "vi": "Chỗ này hẹp quá"
+ },
+ {
+  "ja": "今は大きくなれないよ",
+  "en": "You can't grow right now",
+  "ko": "지금은 커질 수 없어",
+  "zh-cn": "现在还不能变大",
+  "zh-tw": "現在還不能變大",
+  "th": "ตอนนี้ยังขยายตัวไม่ได้",
+  "id": "Sekarang belum bisa membesar",
+  "vi": "Bây giờ chưa phóng to được"
+ },
+ {
+  "ja": "今はかえられないよ",
+  "en": "You can't change size right now",
+  "ko": "지금은 크기를 바꿀 수 없어",
+  "zh-cn": "现在不能改变大小",
+  "zh-tw": "現在不能改變大小",
+  "th": "ตอนนี้เปลี่ยนขนาดไม่ได้",
+  "id": "Sekarang tidak bisa ganti ukuran",
+  "vi": "Bây giờ không đổi kích thước được"
+ },
+ {
+  "ja": "モンコンを着けたよ！HPが0になるとひと休み",
+  "en": "Mongkol on! If your HP reaches 0, you take a break",
+  "ko": "몽콘을 썼어! HP가 0이 되면 잠깐 쉬어",
+  "zh-cn": "戴上头箍了！HP变成0就休息一下",
+  "zh-tw": "戴上頭箍了！HP變成0就休息一下",
+  "th": "สวมมงคลแล้ว! ถ้า HP เหลือ 0 จะได้พักสักครู่",
+  "id": "Mongkol terpasang! Kalau HP jadi 0, kamu istirahat sebentar",
+  "vi": "Đã đội Mongkol! Khi HP về 0 thì nghỉ một chút"
+ },
+ {
+  "ja": "ひと休み！ジムの前からまた遊ぼう",
+  "en": "Take a break! Let's play again from in front of the gym",
+  "ko": "잠깐 쉬자! 체육관 앞에서 다시 놀자",
+  "zh-cn": "休息一下！从拳馆门口再来玩吧",
+  "zh-tw": "休息一下！從拳館門口再來玩吧",
+  "th": "พักสักครู่! มาเล่นกันใหม่จากหน้ายิมนะ",
+  "id": "Istirahat dulu! Ayo main lagi dari depan gym",
+  "vi": "Nghỉ một chút! Cùng chơi lại từ trước phòng tập nhé"
  }
 ]
