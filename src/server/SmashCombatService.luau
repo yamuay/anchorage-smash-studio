@@ -1303,6 +1303,27 @@ function SmashCombatService.stopFlight(fighter)
 	end
 end
 
+-- TOWN-VEHICLE-SIZE-001: 街の乗り物に当たった 1 倍の子を、dir（横の向き・単位）へ dist studs ほどふっとばす（上へ up studs/秒）。
+-- 決めるのは TownSmashService（サーバーが乗り物の位置で当たりを決める）。ゲージ・HP・回数には数えない（ふっとぶだけ）。
+-- 飛ぶ動きは技のふっとびと同じ launch（FLY の DECEL で止まる）。本物のプレイヤーだけ
+function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number)
+	if not isRealPlayer(victim) or dist <= 0 then
+		return
+	end
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	if flatDir.Magnitude < 0.01 then
+		return
+	end
+	flatDir = flatDir.Unit
+	if F.ENABLED then
+		local speed = math.sqrt(2 * F.DECEL * dist)
+		local stun = math.clamp(speed / F.DECEL + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX)
+		launch(victim, flatDir * speed + Vector3.new(0, up, 0), stun, { dir = flatDir, speed = speed })
+	else
+		launch(victim, flatDir * math.sqrt(2 * 44 * dist) + Vector3.new(0, up, 0))
+	end
+end
+
 -- P2-TRAIN-001: 練習のコーチのゲージを置く（れんしゅうの設定）。コーチ（本物の Player でない代役）だけ。
 -- 値はサーバーの表（Config.SMASH.TRAIN.GAUGES）から来たものだけ。ダメージ・ふっとびの数値（S8）は変えない
 function SmashCombatService.setCoachGauge(fighter, gauge)

@@ -539,7 +539,8 @@ local function checkBlocked()
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local char = plr.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
+		-- TOWN-VEHICLE-SIZE-001: 乗り物でふっとぶ 1 倍の子（サーバーが属性 TrafficBump をつける）の前では止まらない（サーバーと同じ）
+		if hrp and hrp:IsA("BasePart") and plr:GetAttribute("TrafficBump") ~= true then
 			table.insert(roots, toMini(hrp.Position))
 		end
 	end

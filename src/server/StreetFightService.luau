@@ -114,6 +114,11 @@ function StreetFightService.isActive(player)
 end
 
 -- TOWN-SPAR-001: 街のスパーが終わったとき、「3 回で外れる」の回数を 0 にもどす（HUD ののこりを OUTS にもどすのと合わせる・Codex #235 P2）
+-- TOWN-VEHICLE-SIZE-001: ひと休み中・もどった直後（RESPAWN_SAFE）の子か（街の乗り物でふっとばさない）
+function StreetFightService.isProtected(player)
+	return resting[player] == true or now() < (safeUntil[player] or 0)
+end
+
 function StreetFightService.resetOuts(player)
 	if street[player] then
 		outs[player] = 0

@@ -245,15 +245,8 @@ local function roadVehicleCF(road, k: number, now: number): CFrame
 	return CFrame.lookAt(mid, mid + dir)
 end
 
-local function updateRoadDelays(dt: number)
-	local roots = {}
-	for _, plr in ipairs(Players:GetPlayers()) do
-		local char = plr.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
-			table.insert(roots, toMini(hrp.Position))
-		end
-	end
+-- roots = 車を止める体の位置（1/13 の数字）。TOWN-VEHICLE-SIZE-001: 乗り物でふっとぶ 1 倍の子は入っていない（その子では止まらない）
+local function updateRoadDelays(dt: number, roots: { Vector3 })
 	local TT = Config.FUKUOKA_TOWN.TRAFFIC
 	local ahead = TT.STOP_AHEAD or 4
 	local now = serverNow()
@@ -281,6 +274,7 @@ local function updateRoadDelays(dt: number)
 				end
 			end
 		end
+		road.stopped = blocked -- TOWN-VEHICLE-SIZE-001: 止まっている道の車ではふっとばない
 		if blocked then
 			road.delay += dt
 		end
@@ -344,6 +338,7 @@ local function updateTrainDelays(dt: number, roots: { Vector3 })
 				end
 			end
 		end
+		item.stopped = blocked -- TOWN-VEHICLE-SIZE-001: 人の前で待っている電車ではふっとばない
 		if blocked then
 			item.delay += dt
 		end
@@ -426,6 +421,138 @@ local function knockVehicle(key: string, position: Vector3, dir: Vector3)
 		end
 	end)
 	return true
+end
+
+-- ---- TOWN-VEHICLE-SIZE-001: 走っている乗り物に当たった 1 倍の子をふっとばす（実寸の街だけ） ----------------------------
+-- 乗り物はクライアントだけで動いているが、位置はサーバーの時計と待ち時間で同じに出せる（roadVehicleCF・trainFrontPos）。
+-- サーバーがその位置で当たりを決める（クライアントの申し出は使わない）。0.1 秒ごと。
+local VB = TownScale.ENABLED and Config.FUKUOKA_TOWN.REAL1X and Config.FUKUOKA_TOWN.REAL1X.VEHICLE_BUMP or nil
+if VB and VB.ENABLED ~= true then
+	VB = nil
+end
+local bumpedAt = {} -- [player] = os.clock()（ふっとんだ時刻）
+
+-- 今、乗り物でふっとぶ子か（1 倍・街の中・勝負やひと休みでない・ふっとんでいない）
+local function canBump(plr: Player): boolean
+	if not VB then
+		return false
+	end
+	local char = plr.Character
+	local hrp = rootOf(plr)
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not humanoid or not char then
+		return false
+	end
+	if char:GetScale() > 1.5 or plr:GetAttribute("BodySizing") == true then
+		return false -- 13 倍（と大きさが変わっている最中）は前と同じ（止まる・ふっとばない）
+	end
+	if hrp.Anchored or humanoid.Sit or not Arena.inTown(hrp.Position) then
+		return false -- ジムの中・止められている体・すわっている
+	end
+	if SmashCombatService.inTownPair(plr) or SmashCombatService.inTownGroup(plr) or StreetFightService.isProtected(plr) then
+		return false -- スパー・神さま・ロボとの勝負の間・ひと休み中・もどった直後
+	end
+	return true
+end
+
+-- 電車の各車両の CFrame（まん中・進む向きを前）
+local function trainCarCFs(item, now: number): { CFrame }
+	local tr, rail = item.track, item.rail
+	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - (item.delay or 0))
+	local p = a + (b - a) * u
+	local y = (origin :: Vector3).Y + rail.deckTop + 0.12 + rail.carH / 2
+	local out = {}
+	for k = 1, rail.cars do
+		local front = p - (k - 1) * (rail.carLen + rail.gap)
+		local fx, fz = pointAt(item.line, front)
+		local bx, bz = pointAt(item.line, front - rail.carLen)
+		local mid = Vector3.new((fx + bx) / 2, y, (fz + bz) / 2)
+		local d = Vector3.new(fx - bx, 0, fz - bz)
+		table.insert(out, if d.Magnitude > 1e-4 then CFrame.lookAt(mid, mid + d) else CFrame.new(mid))
+	end
+	return out
+end
+
+-- pos（1/13 の数字）が、cf の箱（長さ len・はば wid・下から高さ h）にふれていれば、ふっとぶ向き（進む向き ＋ 道の外の横）。
+-- 横にもとばすのは、乗り物（1 倍の子より速い）が、飛んでいる子を後ろから追いこして、また当たらないように
+local function touches(cf: CFrame, len: number, wid: number, bottom: number, h: number, pos: Vector3): Vector3?
+	local rel = cf:PointToObjectSpace(pos)
+	local pad = VB.PAD
+	if math.abs(rel.X) < wid / 2 + pad and math.abs(rel.Z) < len / 2 + pad and rel.Y > bottom - 0.3 and rel.Y < bottom + h + 0.3 then
+		local side = if rel.X < 0 then -cf.RightVector else cf.RightVector
+		return (cf.LookVector + side).Unit
+	end
+	return nil
+end
+
+local function bumpPlayers(bumpable: { Player })
+	if #bumpable == 0 then
+		return
+	end
+	local now = serverNow()
+	local clock = os.clock()
+	local halfRoad = (S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT.road) or 1.1
+	for _, plr in ipairs(bumpable) do
+		if bumpedAt[plr] and clock - bumpedAt[plr] < VB.COOLDOWN then
+			continue
+		end
+		local hrp = rootOf(plr)
+		if not hrp then
+			continue
+		end
+		local pos = toMini(hrp.Position)
+		local hitDir: Vector3? = nil
+		-- 車とバス（止まっている道の車・消えている車はのぞく）
+		for _, road in ipairs(roads) do
+			if road.stopped or road.speed < VB.MIN_SPEED then
+				continue
+			end
+			for k = 1, #road.vehicles do
+				if isDown(string.format("v_road_%d_%d", road.index, k)) then
+					continue
+				end
+				local cf = roadVehicleCF(road, k, now)
+				local len, wid = vehicleLen(road.vehicles[k])
+				-- 車の CFrame は下の高さ（道の板の上）。高さは VEHICLE_HALF_HEIGHT（1/13 の街の studs）の 2 倍
+				hitDir = touches(cf, len, wid, 0, 2 * halfRoad, pos)
+				if hitDir then
+					break
+				end
+			end
+			if hitDir then
+				break
+			end
+		end
+		-- 電車（駅で止まっている・人の前で待っている・消えている電車はのぞく）
+		if not hitDir then
+			for _, item in ipairs(tracks) do
+				if isDown("v_rail_" .. item.index) then
+					continue
+				end
+				local p0 = trainFrontPos(item, now)
+				local step = trainFrontPos(item, now + 0.2) - p0
+				if item.stopped or math.abs(step) / 0.2 < VB.MIN_SPEED then
+					continue
+				end
+				local rail = item.rail
+				for _, cf in ipairs(trainCarCFs(item, now)) do
+					-- 後ろへ走っている（折り返し）電車は、向きを逆にした箱で見る
+					local box = if step > 0 then cf else cf * CFrame.Angles(0, math.pi, 0)
+					hitDir = touches(box, rail.carLen, rail.carW, -rail.carH / 2, rail.carH, pos)
+					if hitDir then
+						break
+					end
+				end
+				if hitDir then
+					break
+				end
+			end
+		end
+		if hitDir then
+			bumpedAt[plr] = clock
+			SmashCombatService.bump(plr, hitDir, VB.DIST, VB.UP)
+		end
+	end
 end
 
 local function someoneInside(b): boolean
@@ -1017,15 +1144,24 @@ function TownSmashService.init()
 			while true do
 				task.wait(0.1)
 				local t = os.clock()
-				updateRoadDelays(t - last)
-				local roots = {}
+				-- TOWN-VEHICLE-SIZE-001: 乗り物でふっとぶ 1 倍の子では、車も電車も止まらない（ほかの体では前と同じく止まる）。
+				-- 属性 TrafficBump はクライアントの TownTraffic が見る（自分の画面でも、その子の前で車を止めない）
+				local roots, bumpable = {}, {}
 				for _, plr in ipairs(Players:GetPlayers()) do
 					local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-					if hrp and hrp:IsA("BasePart") then
+					local bump = canBump(plr)
+					if plr:GetAttribute("TrafficBump") ~= (if bump then true else nil) then
+						plr:SetAttribute("TrafficBump", if bump then true else nil)
+					end
+					if bump then
+						table.insert(bumpable, plr)
+					elseif hrp and hrp:IsA("BasePart") then
 						table.insert(roots, toMini(hrp.Position))
 					end
 				end
+				updateRoadDelays(t - last, roots)
 				updateTrainDelays(t - last, roots)
+				bumpPlayers(bumpable)
 				last = t
 			end
 		end)
@@ -1035,7 +1171,7 @@ function TownSmashService.init()
 	SmashCombatService.onSwing(onSwing)
 	Remotes.TownSmash.OnServerEvent:Connect(onClaim)
 	Players.PlayerRemoving:Connect(function(player)
-		swings[player], swingCount[player], lastClaim[player] = nil, nil, nil
+		swings[player], swingCount[player], lastClaim[player], bumpedAt[player] = nil, nil, nil, nil
 	end)
 end
 
