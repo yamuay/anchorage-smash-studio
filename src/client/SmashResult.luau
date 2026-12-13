@@ -38,10 +38,18 @@ local goodFrame, goodLabel -- P2-GOODPOINT-001: 結果の板の上の、コー�
 local state = nil
 local showToken = 0
 local pressedAgain = false -- 「もう一度」を押した。サーバーが受け付けて ready になるまで画面は残す（断られたら、お知らせが見える）
+local walkButton -- PLAY-REVIEW-001: 「モンコンを外して散歩」（モンコンが外れているときは「散歩する」）
 local roundId = 0 -- P1-REMATCH-001: この結果の試合の番号（サーバーが matchEnd で教える。意図に添えて返すだけ）
 
 local function isReady()
 	return state ~= nil and typeof(state.ready) == "table" and state.ready[tostring(player.UserId)] == true
+end
+
+-- PLAY-REVIEW-001: スパーで負けたあとなど、モンコンがもう外れているのに「モンコンを外して散歩」と出ていた
+local function updateWalk()
+	if walkButton then
+		walkButton.Text = isReady() and T.result_walk or T.result_walk_off
+	end
 end
 
 local function setOpen(open)
@@ -124,6 +132,7 @@ local function show(data)
 			goodFrame.Visible = false
 		end
 	end
+	updateWalk()
 	local k = place()
 	panel.Visible = true
 	setOpen(true)
@@ -169,7 +178,7 @@ function SmashResult.init()
 			Remotes.Rematch:FireServer(roundId, "again") -- もういちど: モンコンを着ける（出ていた全員がそろえば、すぐ次の試合）。着いたら閉じる
 		end
 	end, { maxSize = 26 })
-	UI.button(panel, T.result_walk, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.79, 0), UI.colors.blue, function()
+	walkButton = UI.button(panel, T.result_walk, UDim2.new(1, -32, 0.18, 0), UDim2.new(0, 16, 0.79, 0), UI.colors.blue, function()
 		Remotes.Rematch:FireServer(roundId, "leave") -- さんぽ: 外す（着けていなくても「待たなくていい」と伝える）
 		hide()
 	end, { maxSize = 24 })
@@ -210,6 +219,7 @@ function SmashResult.init()
 	Remotes.SmashState.OnClientEvent:Connect(function(newState)
 		if typeof(newState) == "table" then
 			state = newState
+			updateWalk()
 			if newState.phase == "running" or (pressedAgain and isReady()) then
 				hide() -- つぎの試合が始まった・モンコンが着いたら閉じる
 			end

@@ -93,6 +93,10 @@ end
 local function timerText()
 	if state ~= nil and state.phase == "running" and typeof(state.endsAt) == "number" then
 		local left = math.max(0, math.ceil(state.endsAt - Workspace:GetServerTimeNow()))
+		-- PLAY-REVIEW-001: スパーは「よーい」のぶんだけ終わりがのびるので、始めに「残り 3:02」と 3 分より多く出ていた。試合の長さで止める
+		if typeof(state.duration) == "number" then
+			left = math.min(left, math.ceil(state.duration))
+		end
 		return string.format(S.TEXT.timer, left // 60, left % 60)
 	end
 	return nil

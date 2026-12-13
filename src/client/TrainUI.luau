@@ -266,7 +266,8 @@ function TrainUI.init()
 				on = moreOpen and not state.sparRunning
 			end
 			if row.label then
-				row.label.Visible = on
+				-- PLAY-REVIEW-001: 低い画面のスパー中は「スパー中」の字だけにする（段の名前「スパー」は出さない・板を小さく）
+				row.label.Visible = on and not (short and row.kind == "spar" and state.sparRunning)
 				row.label.Text = short and row.short or row.long -- 低い画面では段の名前を短く（左の細い場所に入るように）
 			end
 			for _, b in ipairs(row.buttons) do
@@ -291,6 +292,11 @@ function TrainUI.init()
 			local left, rightReserve = 108, 250
 			local panelW = math.clamp(math.floor(view.X - rightReserve - left), 200, 360)
 			local h, labelW = 32, 64
+			-- PLAY-REVIEW-001: スパー中は小さな札だけにする。前は横はば 360 の板のまま上の帯の下（y 100）に出て、
+			-- 同じ高さのお知らせの帯（「リングの外へ！ のこり 2 回…」など）の左のはしを、かくしていた（PC 1192×510 で 72px 重なる）
+			if state.sparRunning then
+				panelW, labelW = 112, 0
+			end
 			local inner = panelW - labelW - gap * 3 -- ボタンを置ける横はば（段の名前の右）
 			local y = 4
 			for _, row in ipairs(visible) do

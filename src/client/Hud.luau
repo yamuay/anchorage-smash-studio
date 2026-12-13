@@ -287,7 +287,7 @@ local function build()
 
 	-- 遊び方（Config.HELP_UI）
 	local helpUi = Config.HELP_UI
-	-- 画面の割合で組む（スマホの横向きでも各行が読める）。幅 520・高さ 360 まで
+	-- 画面の割合で組む（スマホの横向きでも各行が読める）。幅 680・高さ 360 まで
 	helpPanel = UI.frame(
 		UI.gui,
 		UDim2.new(0.82, 0, 0.9, 0),
@@ -296,7 +296,7 @@ local function build()
 		{ anchor = Vector2.new(0.5, 0.5), radius = 16 }
 	)
 	local helpLimit = Instance.new("UISizeConstraint")
-	helpLimit.MaxSize = Vector2.new(520, 360)
+	helpLimit.MaxSize = Vector2.new(680, 360) -- PLAY-REVIEW-001: 行の字の大きさをそろえたので、横を 520 → 680 に広げて、そろえた字を小さくしすぎない（PC の窓だけ広がる）
 	helpLimit.Parent = helpPanel
 	UI.stroke(helpPanel, UI.colors.gold, 4)
 	helpPanel.Visible = false
@@ -313,9 +313,11 @@ local function build()
 	UI.label(helpPanel, helpUi.title, UDim2.new(Localizer.enabled() and 0.6 or 0.85, -10, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
 	LangPicker.attach(helpPanel, UDim2.new(0.36, 0, 0.08, 0), UDim2.new(0.62, 0, 0.02, 0))
 	local pitch = math.min(0.125, 0.63 / #helpUi.lines) -- 行が増えても、下の注意書き（0.745〜）に重ならない
+	local helpLines = {}
 	for i, line in ipairs(helpUi.lines) do
-		UI.label(helpPanel, line, UDim2.new(1, -24, pitch, 0), UDim2.new(0, 12, 0.11 + (i - 1) * pitch, 0), { maxSize = 20, color = UI.colors.ink })
+		table.insert(helpLines, UI.label(helpPanel, line, UDim2.new(1, -24, pitch, 0), UDim2.new(0, 12, 0.11 + (i - 1) * pitch, 0), { maxSize = 20, color = UI.colors.ink }))
 	end
+	UI.sameTextSize(helpLines, 20) -- PLAY-REVIEW-001: 長い行だけ字が小さくなり、行ごとに大きさがばらばらだった
 	UI.label(helpPanel, helpUi.note, UDim2.new(1, -24, 0.09, 0), UDim2.new(0, 12, 0.745, 0), { maxSize = 20, color = UI.colors.blue })
 	-- SOUND-001: 「音：ON／OFF」（音が入っているときだけ出す。この回の遊びのあいだだけ覚える）
 	-- P2-FINISH-001: 「光の演出：ON／OFF」（同じ形・保存しない）。下の段にボタンを横にならべる（2 つか 3 つ）

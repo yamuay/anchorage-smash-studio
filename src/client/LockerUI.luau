@@ -229,6 +229,12 @@ local function build()
 			end,
 			{ maxSize = 24 }
 		)
+		-- PLAY-REVIEW-001: 段が 1 つだけのときは、押しても何も起きない大きなオレンジのボタンに見えた。見出しの帯にする（押せない）
+		if #TABS == 1 then
+			local b = tabButtons[tab.group]
+			b.Active = false
+			b.AutoButtonColor = false
+		end
 	end
 
 	list = Instance.new("ScrollingFrame")
