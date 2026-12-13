@@ -87,12 +87,44 @@ local function keyOf(p: BasePart): string
 		end
 	end
 	local c, z = p.Position, p.Size
-	return string.format("%s|%s|%s|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f", p.Name, p.ClassName, meshId, c.X, c.Y, c.Z, z.X, z.Y, z.Z)
+	-- 向き（Codex PR #350 P2）: 回したり裏返したりしても位置と大きさは同じなので、回転の 9 つの数も入れる。
+	-- 小数のゆれで印が変わらないよう 1/1000 で丸めた整数にする（-0 にならないよう floor）
+	local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = p.CFrame:GetComponents()
+	local rot = table.create(9)
+	for i, v in { r00, r01, r02, r10, r11, r12, r20, r21, r22 } do
+		rot[i] = tostring(math.floor(v * 1000 + 0.5))
+	end
+	return string.format("%s|%s|%s|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f|%s", p.Name, p.ClassName, meshId, c.X, c.Y, c.Z, z.X, z.Y, z.Z,
+		table.concat(rot, ","))
 end
+
+-- 当たりの作り方の設定（Config.FUKUOKA_TOWN.COLLIDE の全部）を、決まった順の 1 行にする（Codex PR #350 P2）。
+-- 印に入れるので、MIN_W・SINK・CELL・FIT_TOL・SKIP などを 1 つでも変えると、前もって作った当たりは使わない
+local function configKey(v: any): string
+	if type(v) == "table" then
+		local keys = {}
+		for k in v do
+			table.insert(keys, k)
+		end
+		table.sort(keys, function(a, b)
+			return tostring(a) < tostring(b)
+		end)
+		local out = table.create(#keys)
+		for i, k in keys do
+			out[i] = tostring(k) .. "=" .. configKey(v[k])
+		end
+		return "{" .. table.concat(out, ";") .. "}"
+	elseif type(v) == "number" then
+		return string.format("%.6g", v)
+	end
+	return tostring(v)
+end
+TownSolidify.configKey = configKey
 TownSolidify.keyOf = keyOf
 
 -- 候補を名札の順にならべ、一覧の印（FNV-1a 32 ビット・16 進 8 文字 + 数）を出す。
--- 街の見た目の物が 1 つでも変わる（足す・消す・動かす・メッシュを変える）と印が変わり、前もって作った当たりは使わない
+-- 街の見た目の物が 1 つでも変わる（足す・消す・動かす・回す・メッシュを変える）か、COLLIDE の設定が変わると印が変わり、
+-- 前もって作った当たりは使わない
 function TownSolidify.ordered(town: Instance, C: any): ({ BasePart }, string)
 	local parts, carriers = TownSolidify.candidates(town, C)
 	local items = {}
@@ -106,14 +138,17 @@ function TownSolidify.ordered(town: Instance, C: any): ({ BasePart }, string)
 		return a.k < b.k
 	end)
 	local h = 2166136261
-	local list = table.create(#items)
-	for i, it in items do
-		list[i] = it.p
-		local k = it.k .. "\n"
+	local function mix(k: string)
 		for j = 1, #k do
 			h = bit32.bxor(h, string.byte(k, j))
 			h = (bit32.lshift(h, 24) + h * 403) % 4294967296 -- h × 16777619（2^53 をこえないよう分けてかける）
 		end
+	end
+	mix(configKey(C) .. "\n") -- 作り方の設定が変わっても印が変わる
+	local list = table.create(#items)
+	for i, it in items do
+		list[i] = it.p
+		mix(it.k .. "\n")
 	end
 	return list, string.format("%08x-%d", h, #list)
 end
@@ -229,7 +264,7 @@ local function proxyOf(meshId: string): MeshPart?
 		return mp
 	end
 	proxyCache[meshId] = false
-	warn("[TownSolidify] メッシュの形を読めない（当たりを足さない）: " .. meshId .. " " .. tostring(mp))
+	warn("[TownSolidify] cannot read mesh shape (no collision added): " .. meshId .. " " .. tostring(mp))
 	return nil
 end
 -- 先にまとめて読む（1 つ 1 秒ほどかかるので、いくつも同時に）
@@ -1104,8 +1139,9 @@ function TownSolidify.apply(town: Model)
 		town:SetAttribute("CollideReadyAt", math.floor(Workspace.DistributedGameTime * 100) / 100) -- サーバーが始まってからの秒
 		return report
 	end
-	warn("[TownSolidify] 前もって作った当たりが使えないので、街を調べて作る（約 40 秒）: " .. why
-		.. "（直し方: assets/studio/bake_town_collide.luau）")
+	-- 出力の文は英語だけ（画面の文ではない・i18n の調べに入れない）
+	warn("[TownSolidify] baked collision not usable, scanning the town instead (about 40 s): " .. why
+		.. " (fix: rerun assets/studio/bake_town_collide.luau and save the place)")
 	folder.Parent = town
 	local parts, carriers = TownSolidify.candidates(town, C)
 	-- メッシュは同じメッシュの物を続けて見る（読んだメッシュを使い回す）
