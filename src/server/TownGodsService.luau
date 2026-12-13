@@ -30,6 +30,8 @@ local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local Town13Play = require(script.Parent.Town13Play)
 local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-001（倒すたびと、全員に勝ったボーナスのアンカレP）
+local Town13Map = require(Shared.Town13Map) -- TOWN-GODS-MORE-001: 動かした地区（百道・二見ヶ浦など）の陸
+local LM100 = require(Shared.Town13LM100) :: any -- TOWN-GODS-MORE-001: 名所の場所（動かしたあとの座標）
 
 local G = Config.TOWN_GODS
 local G_AP_TEXT = Config.ANCHOR_P and Config.ANCHOR_P.TEXT or {} -- ANCHOR-P-GODS-001
@@ -371,8 +373,42 @@ local function standable(world)
 end
 
 -- 地区の四角の中で、立てる所を探す（near があれば、その近くから）
+-- TOWN-GODS-MORE-001: 名所のまわり（kind = "ring"）は、名所の外わくの外の輪（動かしたあとの座標・rawToWorld）の中で探す
+local function pickRing(r, near)
+	for _ = 1, 20 do
+		local x, z
+		if near then
+			local nx, nz = FukuokaTown.toTownRaw(near)
+			if not nx then
+				return nil
+			end
+			local a = math.random() * math.pi * 2
+			local d = math.min(G.WANDER_STEP, r.r) * (0.4 + 0.6 * math.random())
+			x, z = nx + math.cos(a) * d, nz + math.sin(a) * d
+			local ox, oz = x - r.cx, z - r.cz
+			local m = math.sqrt(ox * ox + oz * oz)
+			if m > r.r then -- 輪の外へ出るなら、輪のふちまで
+				x, z = r.cx + ox / m * r.r, r.cz + oz / m * r.r
+			end
+		else
+			local a = math.random() * math.pi * 2
+			local d = r.r0 + (r.r - r.r0) * math.sqrt(math.random())
+			x, z = r.cx + math.cos(a) * d, r.cz + math.sin(a) * d
+		end
+		local world = FukuokaTown.rawToWorld(x, z)
+		local spot = world and standable(world)
+		if spot then
+			return spot
+		end
+	end
+	return nil
+end
+
 local function pickSpot(god, near)
 	local r = god.rect
+	if r.kind == "ring" then
+		return pickRing(r, near)
+	end
 	for _ = 1, 20 do
 		local x, z
 		if near then
@@ -750,7 +786,7 @@ function beatGod(god, raid)
 	-- ANCHOR-P-GODS-001: 倒すたびにアンカレP（その場で入る。負け・時間切れになっても、倒した分はそのまま）
 	local gained = 0
 	local last = remaining(raid) <= 1 -- この神さまがまだ数に入っているうちに、最後の 1 体かを見る（満タンのお知らせの順番・Codex #284 P2）
-	local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.def.id, last)
+	local okP, got = pcall(AnchorPService.godBeaten, raid.kid, raid.seq, god.key, last) -- TOWN-GODS-MORE-001: 同じ神さまが何か所にもいるので、1 体ずつの名前（krishna_2 など）
 	if okP then
 		gained = got
 	else
@@ -1052,7 +1088,12 @@ local function onStruck(attacker, fighter, _gesture)
 	table.sort(others, function(a, b)
 		return a.d < b.d
 	end)
-	for _, e in ipairs(others) do
+	-- TOWN-GODS-MORE-001: 神さまがふえても、来るのは近い順に RAID_MAX 体まで（当てた神さまをふくむ・前と同じ 10 体の勝負）。ほかはそのまま歩く
+	local cap = (G.RAID_MAX or math.huge) - 1
+	for i, e in ipairs(others) do
+		if i > cap then
+			break
+		end
 		local god = e.god
 		god.state = "called" -- その場で止まって待つ（ほかの子の技は当たらない）
 		god.raid = raid
@@ -1079,6 +1120,21 @@ end
 
 local spawnGod -- E2E-FIX-001: 体が消えた神さまを wander が作り直すので、先に名前だけ
 
+-- TOWN-GODS-MORE-001: WAKE_DIST（世界の studs）より近くに、街にいる人がいるか
+local function anyoneNear(pos)
+	local wake = G.WAKE_DIST
+	if not wake then
+		return true
+	end
+	for _, p in ipairs(Players:GetPlayers()) do
+		local hrp = rootOf(p)
+		if hrp and flat(hrp.Position - pos).Magnitude < wake then
+			return true
+		end
+	end
+	return false
+end
+
 -- 歩く（勝負していないとき）。1 つの神さまにつき 1 本
 local function wander(god)
 	while god.model and god.model.Parent do
@@ -1092,7 +1148,7 @@ local function wander(god)
 		-- ふっとんで遠くへ・落ちた・水の中: 白いけむりで生まれた所へ。総攻撃の最中は watchRaid が子の近くへ出直させる。
 		-- 休みのあいだは待つ（ほかの地区から来た神さまは、おじぎのあとで帰る）
 		if god.state == "calm" or god.state == "called" then
-			local far = flat(root.Position - god.home).Magnitude > G.HOME_LEASH
+			local far = flat(root.Position - god.home).Magnitude > (god.leash or G.HOME_LEASH) -- TOWN-GODS-MORE-001: ひもは歩く場所の大きさに合わせる（spawnGod）
 			if far or root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
 				sendHome(god)
 				continue
@@ -1118,6 +1174,15 @@ local function wander(god)
 			end
 		else
 			god.highFor = 0
+		end
+		-- TOWN-GODS-MORE-001: 近くにだれもいない神さまは、その場で立って待つ（サーバーの仕事をへらす）。人が近づくとまた歩く
+		if god.state == "calm" and not anyoneNear(root.Position) then
+			if god.target then
+				god.target = nil
+				humanoid:MoveTo(root.Position)
+			end
+			god.lastWalkPos = root.Position
+			continue
 		end
 		if god.state == "calm" then
 			humanoid.WalkSpeed = G.WALK_SPEED * (G.MOVE_MULT or 1)
@@ -1171,31 +1236,90 @@ local function wander(god)
 		SmashCombatService.forget(god.fighter)
 		god.model:Destroy() -- god.model は nil にしない（休みの task.delay が god.model.Parent を読む）
 		task.wait(G.REST)
-		spawnGod(god.def)
+		spawnGod(god.spawn)
 	end
 end
 
-function spawnGod(def)
-	local rect = Town13Play.DISTRICT_RECTS[def.district]
+-- TOWN-GODS-MORE-001: 神さまが歩く場所。district = 前からの 4 地区（Town13Play.DISTRICT_RECTS）・area = 動かした地区（Town13Map の key）の
+-- いちばん広い陸・lm = 名所（Town13LM100.json の id）のまわりの輪
+local LM_BY_ID = {}
+for _, place in ipairs(LM100.landmarks or {}) do
+	LM_BY_ID[place.id] = place
+end
+local function areaOf(spawn)
+	if spawn.lm then
+		local place = LM_BY_ID[spawn.lm]
+		if not place then
+			return nil
+		end
+		local rr = place.rect
+		local hx, hz = (rr[2] - rr[1]) / 2, (rr[4] - rr[3]) / 2
+		local inner = math.sqrt(hx * hx + hz * hz) + 1 -- 名所の外わくの外から
+		return { kind = "ring", cx = place.x, cz = place.z, r0 = inner, r = inner + (G.LM_RING or 14) }
+	elseif spawn.area then
+		for _, d in ipairs(Town13Map.DISTRICTS) do
+			if d.key == spawn.area then
+				local best, size = nil, 0
+				for _, l in ipairs(d.land) do
+					local a = (l[2] - l[1]) * (l[4] - l[3])
+					if a > size then
+						best, size = l, a
+					end
+				end
+				return best and { x0 = best[1], x1 = best[2], z0 = best[3], z1 = best[4] }
+			end
+		end
+		return nil
+	end
+	return Town13Play.DISTRICT_RECTS[spawn.district]
+end
+
+-- 出す神さまの表: 前からの GODS（1 体ずつ・地区）と、MORE（同じ神さまを名所や地区にも）。key は 1 体ずつの名前（20 字まで・保存しない）
+local function spawnList()
+	local byId, count, list = {}, {}, {}
+	for _, def in ipairs(G.GODS) do
+		byId[def.id] = def
+		count[def.id] = 1
+		table.insert(list, { def = def, district = def.district, key = def.id })
+	end
+	for _, m in ipairs(G.MORE or {}) do
+		local def = byId[m.id]
+		if def then
+			count[m.id] += 1
+			table.insert(list, { def = def, lm = m.lm, area = m.area, key = m.id .. "_" .. count[m.id] })
+		else
+			warn("[TownGodsService] MORE の神さまがいない: " .. tostring(m.id))
+		end
+	end
+	return list
+end
+
+function spawnGod(spawn)
+	local def = spawn.def
+	local rect = areaOf(spawn)
 	local joints = JOINTS[def.id]
 	if not (rect and joints and SP.LEVEL[def.level]) then
-		warn("[TownGodsService] 表が足りない: " .. tostring(def.id))
+		warn("[TownGodsService] 表が足りない: " .. tostring(spawn.key))
 		return
 	end
-	local god = { def = def, rect = rect, state = "calm" }
+	local god = { def = def, spawn = spawn, key = spawn.key, rect = rect, state = "calm" }
 	refreshIgnore()
 	local home = pickSpot(god, nil)
 	if not home then
-		warn("[TownGodsService] 立てる所が見つからない: " .. def.id)
+		warn("[TownGodsService] 立てる所が見つからない: " .. spawn.key)
 		return
 	end
 	god.home = home
+	-- TOWN-GODS-MORE-001: 家へのひも。実寸の街では歩く場所も S 倍なので S 倍（前は 1 歩ごとに家へもどされた）。
+	-- 百道・二見ヶ浦など、歩く場所がそれより広いときは、その端から端（対角）＋ HOME_LEASH まで（ふつうに歩いて家へもどされない）
+	local span = if rect.kind == "ring" then rect.r * 2 else math.sqrt((rect.x1 - rect.x0) ^ 2 + (rect.z1 - rect.z0) ^ 2)
+	god.leash = math.max(G.HOME_LEASH * TownScale.S, span * TownScale.S + G.HOME_LEASH)
 	local fighter, model = CoachDummy.create(home + Vector3.new(0, 3.5, 0), Workspace, {
 		look = { PARTS_MODEL = def.model, TEXTURE = def.texture, JOINTS = joints },
 		tag = string.format(G.TEXT.tag, def.name),
 	})
-	model.Name = "TownGod_" .. def.id
-	fighter.Name = def.id
+	model.Name = "TownGod_" .. spawn.key -- TOWN-GODS-MORE-001: 1 体ずつの名前（GodTags は TownGod_ で始まるかだけを見る）
+	fighter.Name = spawn.key
 	setGroup(model, GOD_GROUP)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -1215,7 +1339,7 @@ function TownGodsService.debugState()
 	local out = {}
 	for _, g in ipairs(gods) do
 		local root = g.model and g.model:FindFirstChild("HumanoidRootPart")
-		table.insert(out, { id = g.def.id, state = g.state, pos = root and root.Position, kid = g.raid and g.raid.kid.Name, waiting = g.waiting, godOuts = g.godOuts })
+		table.insert(out, { id = g.key, state = g.state, pos = root and root.Position, kid = g.raid and g.raid.kid.Name, waiting = g.waiting, godOuts = g.godOuts })
 	end
 	return out
 end
@@ -1258,8 +1382,9 @@ function TownGodsService.init()
 			task.wait(1)
 		end
 		task.wait(3)
-		for _, def in ipairs(G.GODS) do
-			spawnGod(def)
+		for _, spawn in ipairs(spawnList()) do
+			spawnGod(spawn)
+			task.wait() -- TOWN-GODS-MORE-001: 30 体を 1 コマで作らない
 		end
 	end)
 end
