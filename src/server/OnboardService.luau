@@ -8,7 +8,11 @@
 -- 自動の前に自分で着けた・外した子には、自動では何もしない（Codex P2）。
 -- introSeen は、コーチが出て練習が本当に始まったときに true にする（Codex P2）。
 -- クライアントからは何も受け取らない（新しい Remote はない）。
+-- ONBOARD-FIGHT-001（2026-12-14）: 1 戦目を、打ってこない練習から手かげんしたコーチとのスパー（Config.ONBOARD.SPAR_LEVEL）に変えた。
+-- あわせて、はじめて来た人がどこまで進んだかを Roblox の解析のファネル（AnalyticsService）に出す。
+-- 送るのは段の番号と名前だけ（Roblox が人数を数える。名前・ID・ほかの情報は送らない）。
 local Players = game:GetService("Players")
+local AnalyticsService = game:GetService("AnalyticsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -27,6 +31,65 @@ local M = Config.SMASH.MATCH
 local MARK_SECONDS = M.PRACTICE_DELAY + 20
 
 local OnboardService = {}
+
+-- ONBOARD-FIGHT-001: ファネルの段（1 人につき 1 回だけ数える）
+local FUNNEL = {
+	{ step = 1, name = "Spawned" }, -- はじめて来て、キャラが出た（保存で「はじめて」と分かった人だけ）
+	{ step = 2, name = "FirstFightStarted" }, -- コーチとの 1 戦目が始まった
+	{ step = 3, name = "FirstFightEnded" }, -- 1 戦目の結果まで遊んだ
+	{ step = 4, name = "SecondRound" }, -- 2 回目の試合・練習を始めた
+	{ step = 5, name = "Played5Min" }, -- FUNNEL_PLAYED_SECONDS 秒まで遊び続けた
+}
+local funnelDone = {} -- [player] = { [step] = true }
+
+local function funnel(player, index)
+	if not (O.FUNNEL == true) or player.Parent ~= Players then
+		return
+	end
+	local done = funnelDone[player]
+	if not done then
+		done = {}
+		funnelDone[player] = done
+	end
+	-- 前の段を数えていない人は数えない（はじめての人だけを、順に数える）
+	if done[index] or (index > 1 and not done[index - 1] and index ~= 5) or (index == 5 and not done[1]) then
+		return
+	end
+	done[index] = true
+	local row = FUNNEL[index]
+	local ok, err = pcall(function()
+		AnalyticsService:LogOnboardingFunnelStepEvent(player, row.step, row.name)
+	end)
+	if not ok then
+		warn("[OnboardService] ファネルを送れない: " .. tostring(err))
+	end
+end
+
+-- 1 戦目が終わるのを見て 3 段目、そのあと次の試合・練習に入ったら 4 段目
+local function watchAfterStart(player)
+	local deadline = os.clock() + 600
+	while player.Parent == Players and os.clock() < deadline do
+		if not SmashMatchService.isInMatch(player) or SmashMatchService.phase() == "result" then
+			break
+		end
+		task.wait(0.5)
+	end
+	if player.Parent ~= Players or os.clock() >= deadline then
+		return
+	end
+	funnel(player, 3)
+	-- 結果の画面がおわるのを待ってから、次に試合へ入るのを見る
+	while player.Parent == Players and SmashMatchService.phase() == "result" and os.clock() < deadline do
+		task.wait(0.5)
+	end
+	while player.Parent == Players and os.clock() < deadline do
+		if SmashMatchService.isInMatch(player) and SmashMatchService.phase() == "running" then
+			funnel(player, 4)
+			return
+		end
+		task.wait(0.5)
+	end
+end
 
 local started = {} -- [player] = true（この回の遊びで 1 回だけ見る）
 local firstChar = {} -- [player] = { char = Model, at = os.clock() }（この回の遊びで最初に出たキャラ）
@@ -86,6 +149,8 @@ local function markWhenStarted(player, seconds)
 	while os.clock() < deadline and player.Parent == Players and FightReadyService.isReady(player) do
 		if SmashMatchService.isInMatch(player) and SmashMatchService.coachCharacter() ~= nil then
 			PlayerData.setIntroSeen(player)
+			funnel(player, 2)
+			task.spawn(watchAfterStart, player)
 			return
 		end
 		task.wait(0.25)
@@ -117,6 +182,8 @@ local function run(player)
 	if seen ~= false or os.clock() - t0 > O.PROFILE_WAIT then
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
+	funnel(player, 1)
+	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), funnel, player, 5)
 	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - t0)))
 	if player.Parent ~= Players or player.Character ~= char then
 		return
@@ -136,9 +203,11 @@ local function run(player)
 		return
 	end
 	auto[player] = os.clock()
+	-- ONBOARD-FIGHT-001: 次に始まる 1 人の練習を、手かげんしたスパーにする（2 人目が来て対戦になったら、ふつうの対戦）
+	local sparQueued = type(O.SPAR_LEVEL) == "string" and SmashMatchService.queueSpar(player, O.SPAR_LEVEL)
 	task.delay(0.3, function()
 		if player.Parent == Players and FightReadyService.isReady(player) and FightReadyService.readyCount() == 1 then
-			Remotes.Ui:FireClient(player, "notice", O.TEXT.start)
+			Remotes.Ui:FireClient(player, "notice", sparQueued and O.TEXT.start_spar or O.TEXT.start)
 		end
 	end)
 	markWhenStarted(player, MARK_SECONDS)
@@ -201,6 +270,7 @@ function OnboardService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		started[player] = nil
+		funnelDone[player] = nil
 		firstChar[player] = nil
 		touched[player] = nil
 		auto[player] = nil

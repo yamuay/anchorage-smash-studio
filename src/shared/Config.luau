@@ -1096,6 +1096,9 @@ Config.SPAR = {
 	-- まん中がわへの回りこみ・ふちをさける・ガードの横へ回る・しめの前げり）を足す。1 発のダメージ・ふっとび・届く距離・発生・技の間かく（S8）は変えない。
 	-- 合図（黄色いふちと「！」）はどの強さでも必ず出す。意味は SparCoach.luau の上の説明
 	LEVEL = {
+		-- ONBOARD-FIGHT-001（2026-12-14・Ryota「原因を分析して対策して」）: はじめて来た人の 1 戦目だけのやさしいスパー。
+		-- LEVELS に入れないので、板には出ず・えらべず・クリアの印も保存しない。easy より合図と間かくを長く、コーチのストックを 2 にする
+		intro = { tell = 0.8, recover = 0.7, gap = 2.0, guard = false, combo = 0.2, chain = 1, coachStocks = 2, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
 		easy = { tell = 0.55, recover = 0.5, gap = 1.3, guard = true, combo = 0.4, chain = 1, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
 		normal = {
 			tell = 0.4, punishTell = 0.3, recover = 0.35, gap = 0.9, guard = true, combo = 0.6, chain = 2,
@@ -2017,8 +2020,16 @@ Config.ONBOARD = {
 	-- 自動で着けた子が練習しているあいだ（外す・ぬける・その回の結果が出るまで）は、ほかの子はモンコンを着けられない（Codex P1）。
 	-- ただし長くても PROTECT_SECONDS 秒まで。そのあとは、ふつうどおり着けて対戦に入れる（小5は 3 分は待てない・2026-12-12）
 	PROTECT_SECONDS = 30,
+	-- ONBOARD-FIGHT-001（2026-12-14）: 広告で来た人の 77% が 2 分以内にぬけていた（12/11〜12/14 の記録）。
+	-- 打ってこないコーチとの練習ではなく、手かげんしたコーチとのほんとうのスパー（Config.SPAR.LEVEL.intro）から始める。
+	-- nil にすると前と同じ練習
+	SPAR_LEVEL = "intro",
+	-- ONBOARD-FIGHT-001: はじめて来た人が、どこまで進んだかを Roblox の解析の「ファネル」に出す（AnalyticsService。名前や ID は送らない）
+	FUNNEL = true,
+	FUNNEL_PLAYED_SECONDS = 300, -- この秒まで遊び続けたら最後の段を数える
 	TEXT = {
 		start = "ガネーシャと練習しよう！ やめるときは「やめる」をおしてね",
+		start_spar = "ガネーシャと対戦！ 2回ふっとばしたら勝ち。やめるときは「やめる」をおしてね",
 		wait = "はじめての子がガネーシャと練習中だよ。少し待ってね", -- ほかの子が着けようとしたとき
 	},
 }
