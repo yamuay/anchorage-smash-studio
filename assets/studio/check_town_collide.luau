@@ -12,8 +12,9 @@
 --   当たりの箱と箱のつぎ目（はば 0 の線）にレイがちょうど当たらないだけの点は数えない: その点とまわり 4 方向に GAP（1 studs）ずらした
 --   5 点のどれでも当たりの面が低いときだけ、すりぬける点（体のはば 2 studs 以上の穴）。
 --   ふち（のき・ひさし・かべの外の面）の帯はのぞく: まわり 4 方向に EDGE ずらしても同じ見た目に当たる点だけ（大きな入れ物は写しで見る）。
---   2048 studs をこえる見た目（TownScaleMesh の入れ物の Part）は、元のメッシュ（ReplicatedStorage.Assets）を 1/S の大きさで
---   遠くに置いた写しにレイをうって測る。メッシュの面は CollisionFidelity（Default）の形でしか測れない（くぼみは少し埋まる）。
+--   メッシュ（MeshPart と 2048 studs をこえる TownScaleMesh の入れ物）は、TownSolidify と同じ測り方: 同じメッシュの細かい形
+--   （PreciseConvexDecomposition）の写しを遠くに置いて上と下からレイをうち、一番上の区間の上の面を見た目の面とする
+--   （TownSolidify.sampler / spans）。前の測り方（当たりの形 Default）より実物の面に近い。
 -- 「すりぬける物」の決まり（TOWN-COLLIDE-001 の基準・Config.FUKUOKA_TOWN.COLLIDE と同じ）:
 --   すりぬける点の広さ（点の数 × STEP²）が、13 倍の体の幅 MIN_W の四角（MIN_W²。1/13 の街では S / 13 倍）以上の部品。
 --   人の大きさの小物・木・水・光・くぐる門などは、すりぬけてよいので SKIP（名前の一部）と SKIP_FOLDERS で外す。
@@ -62,11 +63,12 @@ local function solid(d: BasePart): boolean
 end
 
 -- 見た目の部品を集める（CanQuery は調べる間だけ true にして、最後にもどす）
-local visuals, carriers, restore = {}, {}, {}
+local TS = require(game:GetService("ServerScriptService").Server.TownSolidify)
+local visuals, meshes, restore = {}, {}, {}
 for _, d in town:GetDescendants() do
 	if d:IsA("BasePart") and d.Transparency < 0.95 and not solid(d) and not skipName(d.Name) and not underSkipFolder(d) then
-		if d:GetAttribute("TownScaleMesh") then
-			table.insert(carriers, d)
+		if d:GetAttribute("TownScaleMesh") or d:IsA("MeshPart") then
+			table.insert(meshes, d)
 		else
 			table.insert(visuals, d)
 			if not d.CanQuery then
@@ -77,29 +79,35 @@ for _, d in town:GetDescendants() do
 	end
 end
 
--- 2048 をこえる見た目は、元のメッシュの写しを 1/S の大きさで遠くに置く（測ったら消す）
-local proxies = {} -- { carrier, proxy, k }
-local FAR = Vector3.new(0, -30000, 0)
-local assets = ReplicatedStorage:FindFirstChild("Assets")
-for i, c in carriers do
-	local src = assets and assets:FindFirstChild(c.Name, true)
-	local mesh = c:FindFirstChildOfClass("SpecialMesh")
-	if src and src:IsA("MeshPart") and mesh then
-		local k = S
-		local p = src:Clone()
-		for _, ch in p:GetChildren() do
-			ch:Destroy()
+-- メッシュは 1 つずつ細かい形の写しを遠くに置く（測ったら消す）
+local proxies = {} -- { carrier（見た目の部品）, s（TownSolidify の Sampler） }
+do
+	local ids, seen = {}, {}
+	for _, d in meshes do
+		local id = TS.meshIdOf(d)
+		if id and id ~= "" and not seen[id] then
+			seen[id] = true
+			table.insert(ids, id)
 		end
-		p.Size = src.MeshSize * mesh.Scale / k
-		p.CFrame = c.CFrame.Rotation + FAR + Vector3.new(i * 3000, 0, 0)
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, true, false, 1
-		p.Parent = workspace
+	end
+	TS.prefetch(ids)
+end
+for i, d in meshes do
+	local s = TS.sampler(d, i)
+	if s then
+		local c = s.proxy:Clone()
+		c.Parent = workspace
 		local ip = RaycastParams.new()
 		ip.FilterType = Enum.RaycastFilterType.Include
-		ip.FilterDescendantsInstances = { p }
-		table.insert(proxies, { carrier = c, proxy = p, k = k, params = ip })
+		ip.FilterDescendantsInstances = { c }
+		s.proxy, s.params = c, ip
+		table.insert(proxies, { carrier = d, s = s })
+	end
+	if i % 20 == 0 then
+		task.wait()
 	end
 end
+TS.release()
 
 local chars = {}
 for _, pl in Players:GetPlayers() do
@@ -117,27 +125,39 @@ pc.CollisionGroup = BODY
 pc.RespectCanCollide = true
 pc.IgnoreWater = true
 
--- 見た目の一番上の面（入れ物の写しもふくむ）
+-- メッシュを上から見た 512 studs の升に入れておく（点ごとに全部を見ないため）
+local BUCKET = 512
+local buckets = {}
+for _, e in proxies do
+	local s = e.s
+	for bx = math.floor((s.center.X - s.ext.X) / BUCKET), math.floor((s.center.X + s.ext.X) / BUCKET) do
+		for bz = math.floor((s.center.Z - s.ext.Z) / BUCKET), math.floor((s.center.Z + s.ext.Z) / BUCKET) do
+			local key = bx .. ":" .. bz
+			buckets[key] = buckets[key] or {}
+			table.insert(buckets[key], e)
+		end
+	end
+end
+local function meshTop(e, x, z)
+	local s = e.s
+	if math.abs(x - s.center.X) > s.ext.X or math.abs(z - s.center.Z) > s.ext.Z then
+		return nil
+	end
+	local sp = TS.spans(s, x, z)
+	return sp[1] and sp[1].hi or nil
+end
+
+-- 見た目の一番上の面（メッシュもふくむ）
 local function visualTop(x: number, z: number, top: number, bottom: number)
 	local best, inst = nil, nil
 	local r = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, bottom - top, 0), pv)
 	if r then
 		best, inst = r.Position.Y, r.Instance
 	end
-	for _, e in proxies do
-		local c, p, k = e.carrier, e.proxy, e.k
-		local lp = c.CFrame:PointToObjectSpace(Vector3.new(x, top, z)) / k
-		local half = p.Size / 2
-		if math.abs(lp.X) > half.X or math.abs(lp.Z) > half.Z then
-			continue -- 写しの四角の外（上から見て）
-		end
-		local from = p.CFrame:PointToWorldSpace(lp)
-		local h = workspace:Raycast(from, Vector3.new(0, (bottom - top) / k, 0), e.params)
-		if h then
-			local y = c.CFrame:PointToWorldSpace(p.CFrame:PointToObjectSpace(h.Position) * k).Y
-			if not best or y > best then
-				best, inst = y, c
-			end
+	for _, e in buckets[math.floor(x / BUCKET) .. ":" .. math.floor(z / BUCKET)] or {} do
+		local y = meshTop(e, x, z)
+		if y and (not best or y > best) then
+			best, inst = y, e.carrier
 		end
 	end
 	return best, inst
@@ -160,9 +180,8 @@ for _, v in visuals do
 	grow(v)
 end
 for _, e in proxies do
-	-- 入れ物の Size は 2048 で止まっているので、写しの大きさ × k（本当の大きさ）で広さを出す
-	local cf, size = e.carrier.CFrame, e.proxy.Size * e.k
-	grow({ CFrame = cf, Size = size })
+	mn = mn:Min(e.s.center - e.s.ext)
+	mx = mx:Max(e.s.center + e.s.ext)
 end
 local top, bottom = mx.Y + 5, mn.Y - 5
 
@@ -170,10 +189,9 @@ local top, bottom = mx.Y + 5, mn.Y - 5
 local edge = C.EDGE * S / 13
 local function interior(x, z, inst, top, bottom)
 	for _, e in proxies do
-		if e.carrier == inst then -- 大きな入れ物は写しで見る
+		if e.carrier == inst then -- メッシュは写しで見る
 			for _, d in { Vector3.new(edge, 0, 0), Vector3.new(-edge, 0, 0), Vector3.new(0, 0, edge), Vector3.new(0, 0, -edge) } do
-				local lp = inst.CFrame:PointToObjectSpace(Vector3.new(x, top, z) + d) / e.k
-				if not workspace:Raycast(e.proxy.CFrame:PointToWorldSpace(lp), Vector3.new(0, (bottom - top) / e.k, 0), e.params) then
+				if not meshTop(e, x + d.X, z + d.Z) then
 					return false
 				end
 			end
@@ -213,8 +231,28 @@ local n = 0
 local function gridFrom(lo)
 	return (math.floor(lo / step) + 0.5) * step
 end
-for x = gridFrom(mn.X), mx.X, step do
-	for z = gridFrom(mn.Z), mx.Z, step do
+-- 見た目の部品の上から見た四角の中の点だけ見る（同じ点は 1 回）
+local boxes = {}
+for _, v in visuals do
+	local half = v.Size / 2
+	local cf = v.CFrame
+	local ex = math.abs(cf.RightVector.X) * half.X + math.abs(cf.UpVector.X) * half.Y + math.abs(cf.LookVector.X) * half.Z
+	local ez = math.abs(cf.RightVector.Z) * half.X + math.abs(cf.UpVector.Z) * half.Y + math.abs(cf.LookVector.Z) * half.Z
+	table.insert(boxes, { cf.Position.X - ex, cf.Position.X + ex, cf.Position.Z - ez, cf.Position.Z + ez })
+end
+for _, e in proxies do
+	local s = e.s
+	table.insert(boxes, { s.center.X - s.ext.X, s.center.X + s.ext.X, s.center.Z - s.ext.Z, s.center.Z + s.ext.Z })
+end
+local done = {}
+for _, bx in boxes do
+for x = gridFrom(bx[1]), bx[2], step do
+	for z = gridFrom(bx[3]), bx[4], step do
+		local key = math.floor(x / step) * 1000003 + math.floor(z / step)
+		if done[key] then
+			continue
+		end
+		done[key] = true
 		local vy, inst = visualTop(x, z, top, bottom)
 		if vy then
 			samples += 1
@@ -240,12 +278,13 @@ for x = gridFrom(mn.X), mx.X, step do
 		end
 	end
 end
+end
 
 for d in restore do
 	d.CanQuery = false
 end
 for _, e in proxies do
-	e.proxy:Destroy()
+	e.s.proxy:Destroy()
 end
 
 local area = step * step

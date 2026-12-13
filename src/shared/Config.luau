@@ -503,12 +503,21 @@ Config.FUKUOKA_TOWN = {
 	-- 街を作ったあと（S 倍に広げたあと）、見えているのに体（PlayerBodies）と当たらない大きな物に当たりをつける（サーバーの TownSolidify）。
 	-- 上から STEP の格子で「見た目の面」と「体が立てる面」をくらべ、見た目が TOL より上にある点（すりぬける点）の広さが
 	-- MIN_W × MIN_W（13 倍の体の幅）以上の物だけ直す。数は実寸の街（studs）。1/13 の街では S / 13 倍にする（TOL だけは同じ・体は 1 倍）。
-	--   メッシュ（MeshPart）と箱（Part）: その部品の CanCollide を true にする（メッシュは CollisionFidelity の形）。
+	--   箱の部品（Part・WedgePart など）: 当たりの形と見た目が同じなので、その部品の CanCollide を true にする。
+	--   メッシュ（MeshPart と 2048 studs をこえる TownScaleMesh の入れ物）: CanCollide は付けない（Codex PR #349 P1: 当たりの形は
+	--     CollisionFidelity〔Box なら全体の外箱〕なので、くぐる門・通路・斜面が箱のかべになる）。かわりに同じメッシュの細かい形
+	--     （AssetService:CreateMeshPartAsync・PreciseConvexDecomposition。ゲームの中では EditableMesh が使えないため）の写しを遠くに置いて
+	--     上と下からレイをうち、列ごとの「中身のある高さの区間」を出して、区間の上の面に体の当たりが無い所にだけ見えない当たり（CollideFill）を足す。
+	--     区間のあいだ（門の下・ひさしの下・通路）は空けたまま。今ある通路・斜面の当たりは残す。
+	--     格子（マス）は上から見た広さで決める: BIG_AREA studs² 以上（山なみ）は CELL、MID_AREA 以上は CELL_FINE、ほか（門・社殿など）は CELL_SMALL。
+	--     斜面（マスの中の高さの差が FLAT_STEP をこえ、かたむきが MAX_SLOPE まで）は、上の面を斜面にそろえた板（歩いて登れる）。
+	--     それより急な所（がけ・かべ）は平らな箱。上の面は見た目より SINK 下。板の厚さは MIN_T 以上。
+	--     2048 までのメッシュ（MeshPart）は、細かい形（PreciseConvexDecomposition）の写しを見えない当たりとしてそのまま置く
+	--     （すりぬける広さが MIN_W の四角の SHAPE_FRAC 倍から・ふちもふくめて数える）。箱を立てるのは 2048 をこえる入れ物だけ。
+	--     山・丘（区間が 1 つで下に見た目がない所）は、平面からのずれが FIT_TOL までの大きな四角を 1 枚の板にする（板の数をおさえる）。
+	--     となりのマスと同じ面（高さの差が MERGE_TOL まで）で、下の高さも近ければつなぐ。どの箱も各辺 MAX_SIZE 以下（Codex PR #349 P2: 2048 の上限）。
 	--   ふち（のき・ひさし）の EDGE の帯だけがすりぬける物は直さない（建物の当たりの箱が、のきより少し小さいだけ）。
 	--   当たりの箱と箱のつぎ目（はば 0 の線）は、体が落ちないので数えない: すりぬける点は、まわり 4 方向に GAP ずらしても当たりの面が低い点だけ。
-	--   2048 studs をこえる見た目（TownScaleMesh の入れ物）: 部品に当たりをつけられないので、すりぬける所に見えない箱を立てる。
-	--   格子は、上から見た広さが BIG_AREA studs² 以上（山なみ・今は太宰府の山の見た目だけ）なら CELL、ほか（町並み）は CELL_FINE。1 マスの 3×3 点の見た目の一番高い面より
-	--   SINK 下まで（ななめでもどこも沈まない）。となりのマスと高さの差が MERGE_TOL までならつなぐ。
 	-- SKIP（名前の一部）と SKIP_FOLDERS の物は今のまま（木・草・水・光・線・旗・小物・人の大きさの物・くぐる門やアーケード・乗り物）。
 	-- ENABLED = false で前と同じ（見た目だけの物はすりぬける）。残りを数える台本は assets/studio/check_town_collide.luau（同じ決まり）
 	COLLIDE = {
@@ -520,9 +529,21 @@ Config.FUKUOKA_TOWN = {
 		GAP = 1,
 		CELL = 32,
 		CELL_FINE = 8,
+		CELL_SMALL = 4,
 		BIG_AREA = 5000000,
+		MID_AREA = 400000,
 		MERGE_TOL = 4,
 		SINK = 1,
+		MIN_T = 1,
+		FLAT_STEP = 1,
+		MAX_SLOPE = 1.5,
+		MAX_SIZE = 2000,
+		FIT_TOL = 3,
+		SHAPE_FRAC = 0.25,
+		-- 今ある斜面の板（宝満山）の上にのる山なみ（名前の一部）: 細かい形の写しを SLOPE_SINK 下げて置く（同じ高さで重なると斜面に段ができる）
+		SLOPE_MESHES = { "Dazaifu_Main_2", "Dazaifu_Main_4" },
+		SLOPE_SINK = 3,
+		EDGE_FILL = { "Dazaifu_Main" }, -- 山なみ（名前の一部）: はしのがけの上のふちの帯にも箱を足す
 		SKIP = {
 			"Water", "Wave", "Leaf", "Leaves", "Tree", "Grass", "Flower", "Bush", "Hedge", "Season", "Sakura", "Momiji", "Ginkgo",
 			"Light", "Lamp", "Neon", "Glass", "Window", "Night_", "Line", "Crossing", "Curb", "Sidewalk", "Road_", "Runway",
