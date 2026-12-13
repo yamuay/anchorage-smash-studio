@@ -116,7 +116,8 @@ jobs:
           rojo --version
           rojo build -o "$RUNNER_TEMP/ci.rbxl"
 
-  # PowerShell launcher tests: Windows PowerShell 5.1 only (billed 2x), so keep this job to the one step.
+  # Windows-only tests: guard regression (os.name == "nt" cases) and the PowerShell launcher tests
+  # (Windows PowerShell 5.1). Windows is billed 2x, so keep this job short.
   launchers:
     runs-on: windows-latest
     timeout-minutes: 5
@@ -126,6 +127,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # Windows 固有の回帰テスト（test_guard.py の os.name == "nt" 以下: 8.3 短縮パスの一時フォルダ）。
+      # Linux の checks ジョブではスキップされるので、ここで必ず走らせる。
+      - name: Guard regression tests (Windows-only cases)
+        run: python .claude/hooks/test_guard.py
 
       - name: Launcher helper tests (offline, never starts Codex or Grok)
         shell: powershell
