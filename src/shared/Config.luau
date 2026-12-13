@@ -1097,8 +1097,9 @@ Config.SPAR = {
 	-- 合図（黄色いふちと「！」）はどの強さでも必ず出す。意味は SparCoach.luau の上の説明
 	LEVEL = {
 		-- ONBOARD-FIGHT-001（2026-12-14・Ryota「原因を分析して対策して」）: はじめて来た人の 1 戦目だけのやさしいスパー。
-		-- LEVELS に入れないので、板には出ず・えらべず・クリアの印も保存しない。easy より合図と間かくを長く、コーチのストックを 2 にする
-		intro = { tell = 0.8, recover = 0.7, gap = 2.0, guard = false, combo = 0.2, chain = 1, coachStocks = 2, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
+		-- LEVELS に入れないので、板には出ず・えらべず・クリアの印も保存しない。easy より合図と間かくを長く、続けて打たず、コーチのストックを 2 にする
+		-- （Studio で何もしないと約 50 秒で負けたので、間かく 2.0 → 3.0・合図 0.8 → 1.0・続け打ちなしにした・2026-12-14）
+		intro = { tell = 1.0, recover = 0.9, gap = 3.0, guard = false, combo = 0, chain = 0, coachStocks = 2, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
 		easy = { tell = 0.55, recover = 0.5, gap = 1.3, guard = true, combo = 0.4, chain = 1, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
 		normal = {
 			tell = 0.4, punishTell = 0.3, recover = 0.35, gap = 0.9, guard = true, combo = 0.6, chain = 2,
