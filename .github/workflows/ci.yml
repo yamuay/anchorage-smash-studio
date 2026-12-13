@@ -14,9 +14,20 @@
 name: CI
 
 on:
+  # 文書だけ・レビュー記録だけの変更では CI を走らせない（Actions の無料枠 2,000 分/月を守る）。
+  # CI が読む表やスクリプト（docs/proposals/town_relayout など）は docs/ 以下でも対象に残すため、
+  # docs/ 全体は除外せず、Markdown と記録用フォルダだけを除く。
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "review_feedback/**"
+      - ".playwright-mcp/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "review_feedback/**"
+      - ".playwright-mcp/**"
 
 permissions:
   contents: read
