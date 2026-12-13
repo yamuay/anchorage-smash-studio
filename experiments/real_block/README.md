@@ -35,13 +35,38 @@
 - 地面のゆれは本人の画面だけ（`Humanoid.CameraOffset`）。足音は 13 倍の人ごとに Audio API（`AudioPlayer` → `AudioEmitter`）で、120 studs から 900 studs までで小さくなる。音は Roblox に入っている `rbxasset://sounds/action_jump_land.mp3`（アップロードなし）
 - 歩く体はみんな当たりの組 `RealBlockWalkers` で、おたがいにすりぬける
 - **アニメーションの直し**: ScaleTo で 13 倍にすると、関節（AnimationConstraint）のアニメーションの移動が 13 × 13 倍になり、足が床の下に沈んだ。どのクライアントも、大きさが 1 でない体の関節の移動だけを、毎コマ大きさで割っている（`client/SizeClient.luau`）。Roblox がこれを直したら外す
-- 戦いはまだない。`RealBlockSpec.SIZE.COMBAT`（攻め 1.9・守り 1.3・モンコン中の 13 倍 25 秒 → 1 倍 40 秒・当てられて 8 秒）は数の置き場だけで、どこからも読まない
+- 戦いは下の「HP と戦い」（METAVERSE-HP-001）
+- 足音は、根っこ（HumanoidRootPart）の水平の速さ（8 studs/秒より上）と、足の下の床（下向きのレイ）で決める。ほかの人の 13 倍でも鳴る（Codex PR #337 P2。前は MoveDirection で、ほかの人の画面では 0 のままだった）
+- アニメーションの直しは、Animator が評価したコマだけ。前のコマにこちらが書いた Transform と同じなら、そのコマは割らない（Codex PR #337 P2。評価を省いたコマで 2 回割っていた）
 - このとき 3 段ジャンプ（`client/AirJump.luau`）も段階 A・B・C で動く（前は段階 J だけ）
 - 街のふち（当たりの部品ぜんぶの外わくのすぐ外）に、見えない当たりだけのかべ（高さ 2000・`EdgeWall1〜4`・`server/init.server.luau` の `finish`）を立てる。13 倍で W を押したままジャンプしても、街の外へ落ちない。カメラのよけと 13 倍のあきの調べには入れない（CanQuery = false）。段階 J には立てない
 
+## HP と戦い（METAVERSE-HP-001・段階 A・B・C だけ）
+
+設計書の 6 章の 3（Ryota 2026-12-13 13:19「オッケーです。進めて。ジムを出ると、プレイヤーは1倍サイズから始まるようにして」）。決めるのはサーバー（`server/FightService.luau`）。数は `RealBlockSpec.FIGHT`。**本編の SmashCombatService・今の街・リングは使わない・変えない**。
+
+- 「たたかう」ボタン（パソコンは R）を着けた人どうしだけ当たる。着けた人の頭の上に赤い輪（本編のモンコンのかわり）。技は パンチ（Z）・キック（X）・ハイキック（C）。数字は本編の `Config.COMBAT` を写した値
+- HP 100 はサーバーの別の値（Player の属性 `RealBlockHP`）。`Humanoid.Health` はさわらない。自分の HP は左上の緑の帯（たたかう中だけ）、相手の HP は最後に打ち合った相手の頭の上に 5 秒（自分の画面だけ）
+- ダメージ = 技の数字 × 自分の攻め ÷ 相手の守り（1 倍 1.0 / 1.0・13 倍 攻め 1.9 / 守り 1.3）。ふっとびは本編の P2-FLY-001 の式（街の値）で、ゲージのかわりに 100 − HP、それに「攻め ÷ 守り」（1.3 まで）をかける
+- 技がとどく距離 = 本編の REACH × 打つ人の大きさ ＋ 1 ×（相手の大きさ − 1）。13 倍は技の出始めが 0.45 秒おそい
+- たたかう中の 13 倍は 25 秒まで → そのあと 40 秒は 1 倍。「大きく」ボタンのまわりの 12 この点で見せる（数字は出さない）。当てられて 8 秒と、相手が技のとどく所にいる間は大きくなれない（「いまは 大きく なれないよ」）
+- 足もとねらい: 1 倍の子が 13 倍のひざ（体の高さの 3 割）より下に 6 秒で 3 回当てると、相手は 1 秒よろけて 1 倍にもどる（そのあと 40 秒は 1 倍）。足のまわりの黄色い輪が 1・2・3 とふえる
+- HP 0（ひと休み）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒で出現場所へ（`LoadCharacter`・新しい体は 1 倍）、たたかうは外れ、3 秒は当たらない。ひと休みさせた子は、その相手に 180 秒当てられない。守られた子には「もう一回」のボタン（押すと解ける）
+- 回復: 街なかではしない。出現場所のまわり（半径 30 studs の「あんしん区画」・地面の緑の点線）でたたかうを外すと 3 秒で 100。あんしん区画では、だれも当たらず、大きくなれない
+- 命中のときにも、サーバーが あんしん区画・たたかう・守り・もどったあとの 3 秒 を確かめる。名前・数・順位は、だれにも送らない
+- **ジムの出口**: 出現場所の西 23 studs の門（「ジムの出口」の札）。中にいる間は 1 倍（13 倍でも、大きくなる途中でも、すぐ 1 倍）で、大きくなれない。試作の place にはジムがないので、ここを「ジムから街へ出た所」として確かめる
+- 2 人の確かめ: `tests/hp_test.server.luau` と `tests/hp_test.client.luau`（`real_block.project.json` には入らない）。使うときだけ place に入れ、Edit から `StudioTestService:ExecuteMultiplayerTestAsync(2, "hp-test")`。保存の前に消す
+
 ### 本編に入れるときのフック（本編のコードは、この段では変えていない）
 
-`SizeService.forceNormal(player)`（すぐ 1 倍へ）と `SizeService.setLocked(player, true/false)`（Player の属性 `RealBlockSizeLocked`。true の間は「いまは かえられないよ」で断る）を、次の所から呼ぶ:
+**ジムを出たら 1 倍から**（Ryota 2026-12-13）: `SizeService.resetNow(player)`（すぐ 1 倍・大きくなる途中も取り消す）を、本編の次の所から呼ぶ。
+
+| いつ | 本編の場所（2026-12-13 の main） |
+|---|---|
+| ジムの扉・ホールから街へ出た | `src/server/StreetFightService.luau` の 203 行目あたりの見回りで、`inTown(player)` が false → true に変わった時（`Arena.inTown`。ホールは `FukuokaTown.luau` の 412 行目の決まりで街に入らない） |
+| ひと休みでもどった・出直した | 出現場所はジムの前なので、体が新しくなる（`CharacterAdded`）時に 1 倍から。HP 0 では `Humanoid.Health` を 0 にせず `LoadCharacter` |
+
+ほかに、`SizeService.forceNormal(player)`（すぐ 1 倍へ）と `SizeService.setLocked(player, true/false)`（Player の属性 `RealBlockSizeLocked`。true の間は「いまは かえられないよ」で断る）を、次の所から呼ぶ:
 
 | いつ | 本編の場所（2026-12-13 の main） | 呼ぶもの |
 |---|---|---|

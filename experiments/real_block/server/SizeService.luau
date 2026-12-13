@@ -2,8 +2,8 @@
 -- METAVERSE-SIZE-001: 実寸の街の試作だけの、1 倍と 13 倍の切りかえ（設計書 3 章・6 章の 1）。決めるのはサーバー。
 -- クライアントは「切りかえたい」という意図（"toggle" の 1 語）だけを送る。大きさ・速さ・ジャンプはサーバーが決めて、体と属性に書く。
 --   Player の属性 RealBlockScale（1 か 13・今の大きさ）・RealBlockSizing（true = 変わっている最中）・RealBlockSizeLocked（true = 変えられない）
--- 戦い（HP・攻め守りの倍率・足もとねらい）はまだ入れない。歩く体はみんな、当たりの組 Spec.SIZE.COLLISION_GROUP ですりぬける。
--- 本編に入れるときのフック: SizeService.forceNormal(player) と SizeService.setLocked(player, bool)（README の「本編に入れるとき」）
+-- 戦い（HP・攻め守りの倍率・足もとねらい）は server/FightService（METAVERSE-HP-001）。歩く体はみんな、当たりの組 Spec.SIZE.COLLISION_GROUP ですりぬける。
+-- 本編に入れるときのフック: SizeService.resetNow(player)（ジムを出た所）・forceNormal(player)・setLocked(player, bool)（README の「本編に入れるとき」）
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +26,8 @@ local SizeService = {}
 local S: any = nil
 local remote: RemoteEvent? = nil
 local states: { [Player]: State } = {}
+-- METAVERSE-HP-001: 大きくなってよいかを、ほかのしくみ（FightService）がたずねる所。断る理由（クライアントへ送る 1 語）か nil を返す
+local growGuard: ((Player) -> string?)? = nil
 
 local function stateOf(player: Player): State
 	local s = states[player]
@@ -141,6 +143,11 @@ local function onAsk(player: Player, intent: unknown)
 		return
 	end
 	local target = if state.scale > 1 then 1 else S.GIANT
+	local why = if target > 1 and growGuard then growGuard(player) else nil
+	if why then
+		(remote :: RemoteEvent):FireClient(player, why)
+		return
+	end
 	if target > 1 and not SizeRules.fits(character, target, S) then
 		(remote :: RemoteEvent):FireClient(player, "narrow") -- ボタンを灰色にして「ここでは せまいよ」
 		return
@@ -175,6 +182,45 @@ function SizeService.forceNormal(player: Player)
 	state.token += 1 -- とちゅうの切りかえを止め、今の大きさから 1 倍へ
 	state.scale = character:GetScale()
 	task.spawn(change, player, state, 1)
+end
+
+-- METAVERSE-HP-001（Ryota 2026-12-13「ジムを出ると、プレイヤーは1倍サイズから始まるようにして」）:
+-- すぐ 1 倍にする（大きくなる・小さくなる途中なら、そこで取り消す）。ジムの出口・出現場所で呼ぶ。本編ではジムの扉・ホールから街へ出た所で呼ぶ
+function SizeService.resetNow(player: Player)
+	local state = states[player]
+	local character = player.Character
+	if not state or not character or (state.scale == 1 and not state.busy) then
+		return
+	end
+	state.token += 1 -- とちゅうの切りかえ（change のくり返し）を止める
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if root and humanoid and state.baseHip then
+		applyScale(character, state, 1)
+		setMotion(humanoid, state, 1)
+		root.Anchored = false
+		pcall(function()
+			root:SetNetworkOwner(player)
+		end)
+	end
+	state.scale = 1
+	state.busy = false
+	player:SetAttribute("RealBlockScale", 1)
+	player:SetAttribute("RealBlockSizing", false)
+end
+
+-- METAVERSE-HP-001: 大きくなる前にたずねる関数を置く（1 つだけ）
+function SizeService.setGrowGuard(fn: (Player) -> string?)
+	growGuard = fn
+end
+
+-- METAVERSE-HP-001: 今の大きさ（変わっている最中は、もとの大きさ）と、変わっている最中か
+function SizeService.scaleOf(player: Player): (number, boolean)
+	local state = states[player]
+	if not state then
+		return 1, false
+	end
+	return state.scale, state.busy
 end
 
 -- 本編に入れるときのフック: true の間は大きさを変えられない（ジムの中・スパーの間）

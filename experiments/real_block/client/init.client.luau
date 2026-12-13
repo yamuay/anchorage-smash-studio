@@ -23,6 +23,9 @@ else -- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）は、1 倍と 13 
 	AirJump.init(Spec.AIR_JUMP)
 	local SizeClient = require(script:WaitForChild("SizeClient")) :: any
 	task.spawn(SizeClient.init, Spec)
+	-- METAVERSE-HP-001: たたかう・技・HP（実寸の街だけ）
+	local FightClient = require(script:WaitForChild("FightClient")) :: any
+	task.spawn(FightClient.init, Spec)
 end
 
 local WARMUP = 30 -- 始めの 30 秒（読みこみ）は数えない。30 秒の境目をまたぐコマも数えず、その次のコマから時計を始める（Codex PR #131 P2）
