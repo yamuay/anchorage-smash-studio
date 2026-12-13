@@ -10,13 +10,27 @@
 #   - offline tests of the trusted launchers' helpers (scripts/test-launchers.ps1)
 #   - rojo build (the place file builds)
 # Studio Play, 2-4-player Local Server and phone tests are NOT covered (no Studio on runners);
-# they stay human checks. Windows runner = same OS as the development PC.
+# they stay human checks.
+# Runners (2026-12-13, Actions minutes): the main job runs on Linux (1x minutes). Windows runners are billed
+# at 2x, so only the PowerShell launcher tests (they need Windows PowerShell 5.1, same as the development PC)
+# stay on Windows, in their own short job.
 name: CI
 
 on:
+  # 文書だけ・レビュー記録だけの変更では CI を走らせない（Actions の無料枠 2,000 分/月を守る）。
+  # CI が読む表やスクリプト（docs/proposals/town_relayout など）は docs/ 以下でも対象に残すため、
+  # docs/ 全体は除外せず、Markdown と記録用フォルダだけを除く。
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "review_feedback/**"
+      - ".playwright-mcp/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "review_feedback/**"
+      - ".playwright-mcp/**"
 
 permissions:
   contents: read
@@ -27,7 +41,7 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -88,21 +102,37 @@ jobs:
           python scripts/check-luau-brackets.py --self-test
           python scripts/check-luau-brackets.py
 
-      - name: Launcher helper tests (offline, never starts Codex or Grok)
-        shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-launchers.ps1
-
       - name: Install Rojo 7.7.1 (version from rokit.toml)
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v7.7.1 -R rojo-rbx/rojo -p "rojo-7.7.1-windows-x86_64.zip" -D "$env:RUNNER_TEMP\rojo"
-          Expand-Archive "$env:RUNNER_TEMP\rojo\rojo-7.7.1-windows-x86_64.zip" -DestinationPath "$env:RUNNER_TEMP\rojo\bin"
-          "$env:RUNNER_TEMP\rojo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          gh release download v7.7.1 -R rojo-rbx/rojo -p "rojo-7.7.1-linux-x86_64.zip" -D "$RUNNER_TEMP/rojo"
+          unzip -q "$RUNNER_TEMP/rojo/rojo-7.7.1-linux-x86_64.zip" -d "$RUNNER_TEMP/rojo/bin"
+          chmod +x "$RUNNER_TEMP/rojo/bin/rojo"
+          echo "$RUNNER_TEMP/rojo/bin" >> "$GITHUB_PATH"
 
       - name: Rojo build
-        shell: pwsh
         run: |
           rojo --version
-          rojo build -o "$env:RUNNER_TEMP\ci.rbxl"
+          rojo build -o "$RUNNER_TEMP/ci.rbxl"
+
+  # Windows-only tests: guard regression (os.name == "nt" cases) and the PowerShell launcher tests
+  # (Windows PowerShell 5.1). Windows is billed 2x, so keep this job short.
+  launchers:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Windows 固有の回帰テスト（test_guard.py の os.name == "nt" 以下: 8.3 短縮パスの一時フォルダ）。
+      # Linux の checks ジョブではスキップされるので、ここで必ず走らせる。
+      - name: Guard regression tests (Windows-only cases)
+        run: python .claude/hooks/test_guard.py
+
+      - name: Launcher helper tests (offline, never starts Codex or Grok)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-launchers.ps1
