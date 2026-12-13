@@ -538,7 +538,12 @@ function Hud.init()
 	ClientState.ProfileChanged:Connect(function(profile)
 		if not tutorialShown and profile and ClientState.mode == "lobby" then
 			tutorialShown = true
-			Hud.notice("おかえり！ リングで遊ぼう")
+			-- ONBOARD-30S-001: はじめての人（introSeen が false）には「おかえり」と言わない。
+			-- もうモンコンを着けている（練習・試合へ向かっている）ときも出さない（Codex P3）
+			local returning = profile.introSeen == true or (typeof(profile.clears) == "number" and profile.clears > 0)
+			if returning and Players.LocalPlayer:GetAttribute("FightReady") ~= true then
+				Hud.notice("おかえり！ リングで遊ぼう")
+			end
 		end
 	end)
 
