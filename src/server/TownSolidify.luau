@@ -6,8 +6,13 @@
 -- 残りを数える台本 assets/studio/check_town_collide.luau も同じ決まり・同じ形の測り方（TownSolidify.sampler / spans）で数える。
 -- 呼ぶのは FukuokaTown.build（街を Workspace に入れたあと・別のスレッドで約 40 秒・終わると街に CollideSeconds が付く）。
 -- こわせる建物（Brk_<id>）のメッシュに足した箱は、TownSmashService がこわれている間は当たりを消す（TownSolidify.fillsOf）。
+-- TOWN-COLLIDE-002: 上の調べ方は約 40 秒かかる（形の読みこみ 約 19 秒・メッシュを調べる 約 12 秒・山の箱 約 8 秒）ので、
+--   調べた結果を place の ServerStorage.TownCollideBake に前もって入れておき（assets/studio/bake_town_collide.luau）、
+--   起動時は今の街と合っているか（見た目の候補の一覧の印 Sig）を見て、合えば置くだけにする（applyBaked・1 秒もかからない）。
+--   合わない・無いときは、前と同じ調べ方にもどる（CollideMode = "scan"・出力に warn）。
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -68,6 +73,52 @@ function TownSolidify.candidates(town: Instance, C: any): ({ BasePart }, { BaseP
 	end
 	return parts, carriers
 end
+
+-- ===== TOWN-COLLIDE-002: 前もって作った当たり（ServerStorage.TownCollideBake） =====
+-- 候補の 1 つ 1 つの名札（名前・メッシュ・位置・大きさ）。同じ街なら毎回同じになる
+local function keyOf(p: BasePart): string
+	local meshId = ""
+	if p:IsA("MeshPart") then
+		meshId = p.MeshId
+	else
+		local sm = p:FindFirstChildOfClass("SpecialMesh")
+		if sm then
+			meshId = sm.MeshId .. string.format("*%.2f,%.2f,%.2f", sm.Scale.X, sm.Scale.Y, sm.Scale.Z)
+		end
+	end
+	local c, z = p.Position, p.Size
+	return string.format("%s|%s|%s|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f", p.Name, p.ClassName, meshId, c.X, c.Y, c.Z, z.X, z.Y, z.Z)
+end
+TownSolidify.keyOf = keyOf
+
+-- 候補を名札の順にならべ、一覧の印（FNV-1a 32 ビット・16 進 8 文字 + 数）を出す。
+-- 街の見た目の物が 1 つでも変わる（足す・消す・動かす・メッシュを変える）と印が変わり、前もって作った当たりは使わない
+function TownSolidify.ordered(town: Instance, C: any): ({ BasePart }, string)
+	local parts, carriers = TownSolidify.candidates(town, C)
+	local items = {}
+	for _, p in parts do
+		table.insert(items, { p = p, k = keyOf(p) })
+	end
+	for _, p in carriers do
+		table.insert(items, { p = p, k = keyOf(p) })
+	end
+	table.sort(items, function(a, b)
+		return a.k < b.k
+	end)
+	local h = 2166136261
+	local list = table.create(#items)
+	for i, it in items do
+		list[i] = it.p
+		local k = it.k .. "\n"
+		for j = 1, #k do
+			h = bit32.bxor(h, string.byte(k, j))
+			h = (bit32.lshift(h, 24) + h * 403) % 4294967296 -- h × 16777619（2^53 をこえないよう分けてかける）
+		end
+	end
+	return list, string.format("%08x-%d", h, #list)
+end
+
+local ownerIdx: { [BasePart]: number } = {} -- 調べている間の、候補の番号（ordered の順）
 
 -- 体が立てる面の高さ（上から）。レイはいつも RAY_TOP から（街の外の見えないかべ Barriers の中から始めると、かべに当たらないため）
 local RAY_TOP = 5000
@@ -351,6 +402,7 @@ local function makeFill(r: any, sink: number, minT: number, maxSize: number, fol
 		b.Size = size
 		b.CFrame = cf
 		b:SetAttribute("TownCollide", tag)
+		b:SetAttribute("TownCollideOwner", ownerIdx[owner])
 		b.Parent = folder
 		table.insert(made, b)
 	end
@@ -449,6 +501,30 @@ local function mergeFlat(items: { any }, tol: number, maxLen: number): { any }
 end
 
 local fills: { [BasePart]: { BasePart } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- 細かい形の写し（proxy）を、見えない当たりとして部品 p と同じ場所に置く（調べる方式と、前もって作った当たりの方式で同じ）
+local function placeShape(proxy: MeshPart, p: BasePart, folder: Instance, S: number, C: any): MeshPart
+	local mp = proxy:Clone()
+	mp.Name = "CollideShape"
+	mp.Size = p.Size
+	mp.CFrame = p.CFrame
+	-- 今ある斜面の板（宝満山の Homan_Slope など）の上にのる山なみ（C.SLOPE_MESHES）は、写しを SLOPE_SINK 下げる。
+	-- 同じ高さで重なると、2 つの面の少しのずれが斜面の段になって登れない。下げると板のある所は板の上を歩き、
+	-- 板のない所だけ写しに立つ（見た目より少し下だが TOL の中）
+	if skipName(p.Name, C.SLOPE_MESHES or {}) then
+		mp.CFrame = p.CFrame - Vector3.new(0, (C.SLOPE_SINK or 0) * S / 13, 0)
+	end
+	mp.Transparency = 1
+	mp.CastShadow = false
+	local on = p.Transparency < 0.95
+	mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, on, on, false
+	mp:SetAttribute("MeshId", nil) -- 前もって作った写しの印は消す
+	mp:SetAttribute("TownCollide", p.Name)
+	mp:SetAttribute("TownCollideOwner", ownerIdx[p])
+	mp.Parent = folder
+	fills[p] = { mp }
+	return mp
+end
 -- こわせる建物（TownSmashService）が、こわれている間に消す当たり
 function TownSolidify.fillsOf(p: BasePart): { BasePart }
 	return fills[p] or {}
@@ -655,23 +731,7 @@ local function fillMesh(p: BasePart, s: Sampler, folder: Instance, S: number, C:
 	if shape then
 		-- 細かい形（PreciseConvexDecomposition）の写しを、見えない当たりとして同じ場所に置く。
 		-- 凸の小さな形の集まりなので、門の下・通路・ひさしの下は空き、斜面は斜面のまま（箱のかべにならない）
-		local mp = s.proxy:Clone()
-		mp.Name = "CollideShape"
-		mp.Size = p.Size
-		mp.CFrame = p.CFrame
-		-- 今ある斜面の板（宝満山の Homan_Slope など）の上にのる山なみ（C.SLOPE_MESHES）は、写しを SLOPE_SINK 下げる。
-		-- 同じ高さで重なると、2 つの面の少しのずれが斜面の段になって登れない。下げると板のある所は板の上を歩き、
-		-- 板のない所だけ写しに立つ（見た目より少し下だが TOL の中）
-		if skipName(p.Name, C.SLOPE_MESHES or {}) then
-			mp.CFrame = p.CFrame - Vector3.new(0, (C.SLOPE_SINK or 0) * S / 13, 0)
-		end
-		mp.Transparency = 1
-		mp.CastShadow = false
-		local on = p.Transparency < 0.95
-		mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, on, on, false
-		mp:SetAttribute("TownCollide", p.Name)
-		mp.Parent = folder
-		fills[p] = { mp }
+		local mp = placeShape(s.proxy, p, folder, S, C)
 		return 1, holeCells * cell * cell, math.max(mp.Size.X, mp.Size.Y, mp.Size.Z)
 	end
 	-- 山・丘（区間が 1 つで下に見た目がない列）は、大きな四角で平面に近い所を 1 枚の板にする（4 分木）。
@@ -899,6 +959,120 @@ local function fillMesh(p: BasePart, s: Sampler, folder: Instance, S: number, C:
 	return made, holeCells * cell * cell, longest
 end
 
+-- TOWN-COLLIDE-002: 前もって作った当たり（ServerStorage.TownCollideBake）の入れ物
+--   TownCollideBake/Shapes     … 細かい形（PreciseConvexDecomposition）の写しの MeshPart（属性 MeshId・1 メッシュに 1 つ）
+--   TownCollideBake/S<倍率>     … 属性 Sig（ordered の印）・Parts（CanCollide にする候補の番号「1,5,…」）・Shapes（写しを置く候補の番号）
+--     └ Boxes                  … 見えない箱・板（属性 TownCollideOwner = 候補の番号）
+local BAKE = "TownCollideBake"
+
+local function numbers(s: any): { number }
+	local out = {}
+	if type(s) == "string" then
+		for w in string.gmatch(s, "%d+") do
+			table.insert(out, tonumber(w) :: number)
+		end
+	end
+	return out
+end
+
+-- 前もって作った当たりを置く。今の街と合わない・無いときは何も変えずに false
+function TownSolidify.applyBaked(town: Model, list: { BasePart }, sig: string, S: number, C: any, folder: Instance): (boolean, string)
+	local root = ServerStorage:FindFirstChild(BAKE)
+	local b = root and root:FindFirstChild(string.format("S%g", S))
+	if not b then
+		return false, "no bake"
+	end
+	if b:GetAttribute("Sig") ~= sig then
+		return false, "sig " .. tostring(b:GetAttribute("Sig")) .. " ~= " .. sig
+	end
+	local lib: { [string]: MeshPart } = {}
+	local shapesFolder = root:FindFirstChild("Shapes")
+	if shapesFolder then
+		for _, m in shapesFolder:GetChildren() do
+			local id = m:GetAttribute("MeshId")
+			if m:IsA("MeshPart") and type(id) == "string" then
+				lib[id] = m
+			end
+		end
+	end
+	local partIdx, shapeIdx = numbers(b:GetAttribute("Parts")), numbers(b:GetAttribute("Shapes"))
+	-- 先に全部そろっているかを見る（足りなければ何も変えない）
+	for _, i in shapeIdx do
+		local p = list[i]
+		local id = p and meshIdOf(p)
+		if not (p and id and lib[id]) then
+			return false, "shape missing " .. tostring(i)
+		end
+	end
+	for _, i in partIdx do
+		if not list[i] then
+			return false, "part missing " .. tostring(i)
+		end
+	end
+	local boxes = b:FindFirstChild("Boxes")
+	if not boxes then
+		return false, "no boxes"
+	end
+	for _, i in partIdx do
+		local p = list[i]
+		p.CanCollide = true
+		p.CanQuery = true
+		p:SetAttribute("TownCollide", true)
+		p:SetAttribute("TownCollideIdx", i)
+	end
+	for _, i in shapeIdx do
+		local p = list[i]
+		placeShape(lib[meshIdOf(p) :: string], p, folder, S, C)
+	end
+	local n = 0
+	for _, src in boxes:GetChildren() do
+		local o = list[src:GetAttribute("TownCollideOwner") :: number]
+		if o and src:IsA("BasePart") then
+			local bx = src:Clone()
+			local on = o.Transparency < 0.95
+			bx.CanCollide, bx.CanQuery = on, on
+			bx:SetAttribute("TownCollide", o.Name)
+			bx.Parent = folder
+			local f = fills[o]
+			if not f then
+				f = {}
+				fills[o] = f
+			end
+			table.insert(f, bx)
+			n += 1
+		end
+	end
+	town:SetAttribute("CollideParts", #partIdx)
+	town:SetAttribute("CollideMeshes", #shapeIdx)
+	town:SetAttribute("CollideFill", #shapeIdx + n)
+	return true, "ok"
+end
+
+-- 調べ終わった街から、前もって作る当たりの中身を取り出す（bake_town_collide.luau が Play の中で呼ぶ。インスタンスだけを読む）。
+-- 戻り値: { S, sig, parts = {番号}, shapes = { {o = 番号, id = MeshId} }, boxes = { {o, size = {x,y,z}, cf = {12 の数}} } }
+function TownSolidify.collect(town: Model): any
+	local folder = town:FindFirstChild("CollideFill")
+	assert(folder, "まだ当たりができていない（CollideSeconds を待つ）")
+	assert(town:GetAttribute("CollideMode") == "scan", "調べる方式で作った街から取り出す（今は " .. tostring(town:GetAttribute("CollideMode")) .. "）")
+	local out = { S = town:GetAttribute("TownScale") or 1, sig = town:GetAttribute("CollideSig"), parts = {}, shapes = {}, boxes = {} }
+	for _, d in town:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("TownCollideIdx") then
+			table.insert(out.parts, d:GetAttribute("TownCollideIdx"))
+		end
+	end
+	for _, b in folder:GetChildren() do
+		local o = b:GetAttribute("TownCollideOwner")
+		assert(o, "番号のない当たり: " .. b:GetFullName())
+		if b:IsA("MeshPart") then
+			table.insert(out.shapes, { o = o, id = b.MeshId })
+		elseif b:IsA("BasePart") then
+			table.insert(out.boxes, { o = o, size = { b.Size.X, b.Size.Y, b.Size.Z }, cf = { b.CFrame:GetComponents() } })
+		end
+	end
+	table.sort(out.parts)
+	return out
+end
+
 -- 街（Workspace に入れたあと）に当たりをつける。
 -- 戻り値: { parts = 当たりをつけた箱の部品の数, meshes = 箱を足したメッシュの数, fill = 立てた箱の数, names = 直した物の名前 }
 function TownSolidify.apply(town: Model)
@@ -911,11 +1085,29 @@ function TownSolidify.apply(town: Model)
 	local step = C.STEP * S / 13
 	local minArea = (C.MIN_W * S / 13) ^ 2
 	local pc = bodyParams()
-	local parts, carriers = TownSolidify.candidates(town, C)
+	local list, sig = TownSolidify.ordered(town, C)
+	table.clear(ownerIdx)
+	for i, p in list do
+		ownerIdx[p] = i
+	end
+	town:SetAttribute("CollideSig", sig)
 	local report = { parts = 0, meshes = 0, fill = 0, unread = 0, longest = 0, names = {} :: { string } }
 	local folder = Instance.new("Folder")
 	folder.Name = "CollideFill"
+	-- TOWN-COLLIDE-002: 前もって作った当たりが今の街と合えば、置くだけ
+	local okBake, why = TownSolidify.applyBaked(town, list, sig, S, C, folder)
+	if okBake then
+		folder.Parent = town
+		table.clear(ownerIdx)
+		town:SetAttribute("CollideMode", "baked")
+		town:SetAttribute("CollideSeconds", math.floor((os.clock() - t0) * 100) / 100)
+		town:SetAttribute("CollideReadyAt", math.floor(Workspace.DistributedGameTime * 100) / 100) -- サーバーが始まってからの秒
+		return report
+	end
+	warn("[TownSolidify] 前もって作った当たりが使えないので、街を調べて作る（約 40 秒）: " .. why
+		.. "（直し方: assets/studio/bake_town_collide.luau）")
 	folder.Parent = town
+	local parts, carriers = TownSolidify.candidates(town, C)
 	-- メッシュは同じメッシュの物を続けて見る（読んだメッシュを使い回す）
 	local meshes: { BasePart } = {}
 	for _, p in carriers do
@@ -939,6 +1131,7 @@ function TownSolidify.apply(town: Model)
 			p.CanCollide = true
 			p.CanQuery = true
 			p:SetAttribute("TownCollide", true)
+			p:SetAttribute("TownCollideIdx", ownerIdx[p])
 			report.parts += 1
 			if #report.names < 200 then
 				table.insert(report.names, p.Name)
@@ -978,12 +1171,15 @@ function TownSolidify.apply(town: Model)
 		end
 	end
 	TownSolidify.release()
+	table.clear(ownerIdx)
+	town:SetAttribute("CollideMode", "scan")
 	town:SetAttribute("CollideParts", report.parts)
 	town:SetAttribute("CollideMeshes", report.meshes)
 	town:SetAttribute("CollideFill", report.fill)
 	town:SetAttribute("CollideUnread", report.unread)
 	town:SetAttribute("CollideFillLongest", math.floor(report.longest * 10) / 10)
 	town:SetAttribute("CollideSeconds", math.floor((os.clock() - t0) * 10) / 10)
+	town:SetAttribute("CollideReadyAt", math.floor(Workspace.DistributedGameTime * 100) / 100)
 	return report
 end
 

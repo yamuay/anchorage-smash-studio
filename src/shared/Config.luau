@@ -520,6 +520,9 @@ Config.FUKUOKA_TOWN = {
 	--   当たりの箱と箱のつぎ目（はば 0 の線）は、体が落ちないので数えない: すりぬける点は、まわり 4 方向に GAP ずらしても当たりの面が低い点だけ。
 	-- SKIP（名前の一部）と SKIP_FOLDERS の物は今のまま（木・草・水・光・線・旗・小物・人の大きさの物・くぐる門やアーケード・乗り物）。
 	-- ENABLED = false で前と同じ（見た目だけの物はすりぬける）。残りを数える台本は assets/studio/check_town_collide.luau（同じ決まり）
+	-- TOWN-COLLIDE-002: 上の調べ方は約 40 秒かかるので、結果を place の ServerStorage.TownCollideBake に前もって入れておき、起動時は置くだけ
+	-- （0.1 秒もかからない）。街の見た目・この COLLIDE の数を変えたら assets/studio/bake_town_collide.luau で作り直して place を保存する
+	-- （作り直さないと、起動時に warn が出て約 40 秒の調べ方にもどる）
 	COLLIDE = {
 		ENABLED = true,
 		STEP = 8,
