@@ -21,6 +21,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 local Town13Layout = require(Shared.Town13Layout)
@@ -625,7 +626,7 @@ local function endBout(bout, outcome: string?)
 	end
 	if kid.Parent and StreetFightService.isActive(kid) then
 		StreetFightService.resetOuts(kid) -- 街のモンコンは着けたまま。のこりは はじめから
-		SmashCombatService.setStreetStats(kid, 0, ST.OUTS, ST.OUTS)
+		-- TOWN-REAL1X-002: 表示（のこり ●○ か、実寸の街の HP）は resetOuts が送る
 	end
 	rematchAt[kid] = os.clock() + R.REMATCH_WAIT
 	local T = R.TEXT
@@ -924,13 +925,13 @@ local function spawnRobot(): boolean
 	if not ground then
 		return false
 	end
-	ground += Town13Mall.offset() -- MALL-MOVE-SE-001: モールといっしょに南へ（ROBOT は動かす前の数字）
+	ground += Town13Mall.offset() * TownScale.S -- MALL-MOVE-SE-001: モールといっしょに南へ（ROBOT は動かす前の数字）・TOWN-REAL1X-001: S 倍
 	local ok, model = pcall(buildModel)
 	if not ok then
 		warn("[TownRobotService] ロボを作れない: " .. tostring(model))
 		return false
 	end
-	robot = { home = ground + Vector3.new(0, spot.y, 0), state = "statue" }
+	robot = { home = ground + Vector3.new(0, spot.y * TownScale.S, 0), state = "statue" }
 	local fighter = CoachDummy.create(robot.home + Vector3.new(0, ROOT_Y * R.SCALE, 0), Workspace, { model = model, tag = R.TEXT.tag })
 	model.Name = "TownRobot_Nakamaru"
 	fighter.Name = "nakamaru"

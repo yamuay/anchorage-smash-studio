@@ -36,6 +36,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 
 local ClientState = require(script.Parent.ClientState)
 
@@ -75,6 +76,23 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
+-- TOWN-REAL1X-001: 山笠の動きは 1/13 の数字のまま計算し、部品を置くときだけ街の原点を中心に S 倍の位置・大きさにする
+local TS = TownScale.S
+local function toWorldCF(cf: CFrame): CFrame
+	if TS == 1 then
+		return cf
+	end
+	local o = origin :: Vector3
+	return cf.Rotation + (o + (cf.Position - o) * TS)
+end
+local function toMini(v: Vector3): Vector3
+	if TS == 1 then
+		return v
+	end
+	local o = origin :: Vector3
+	return o + (v - o) / TS
+end
+
 local function W(x: number, y: number, z: number): Vector3
 	local o = origin :: Vector3
 	return Vector3.new(o.X + x, o.Y + y, o.Z - z)
@@ -97,7 +115,7 @@ local function newPart(size: Vector3, color: Color3, shape: Enum.PartType?, mat:
 		m.Transparency = 0
 		m.Material = mat or Enum.Material.SmoothPlastic
 		m.Color = color
-		m.Size = size
+		m.Size = size * TS
 		m.CFrame = CFrame.new(0, -500, 0)
 		m.Parent = folder
 		return m
@@ -113,7 +131,7 @@ local function newPart(size: Vector3, color: Color3, shape: Enum.PartType?, mat:
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = mat or Enum.Material.SmoothPlastic
 	p.Color = color
-	p.Size = size
+	p.Size = size * TS
 	if shape then
 		p.Shape = shape
 	end
@@ -216,9 +234,11 @@ local function makeYama(team, index: number)
 				p.Color = color
 				p.Transparency = 0
 			end
+			local offset = turn * p.PivotOffset:Inverse()
+			p.Size *= TS -- TOWN-REAL1X-001（位置は動かすときに S 倍にする）
 			p.CFrame = CFrame.new(0, -500, 0)
 			p.Parent = folder
-			table.insert(y.fixed, { p, turn * p.PivotOffset:Inverse() })
+			table.insert(y.fixed, { p, offset })
 		end
 		meshFixed(kit, nil)
 		if kakiPaint then
@@ -335,8 +355,8 @@ local function makeYama(team, index: number)
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Shout"
 		gui.Size = UDim2.fromScale(2.6, 0.9)
-		gui.StudsOffset = Vector3.new(0, 1.1, 0)
-		gui.MaxDistance = 70
+		gui.StudsOffset = Vector3.new(0, 1.1 * TS, 0)
+		gui.MaxDistance = 70 * TS
 		gui.LightInfluence = 0
 		gui.Enabled = false
 		local label = Instance.new("TextLabel")
@@ -383,10 +403,10 @@ local function makeStation(w, team)
 	local em = Instance.new("ParticleEmitter")
 	em.Rate = 0
 	em.Lifetime = NumberRange.new(0.5, 0.8)
-	em.Speed = NumberRange.new(6, 8)
+	em.Speed = NumberRange.new(6 * TS, 8 * TS)
 	em.SpreadAngle = Vector2.new(18, 18)
-	em.Acceleration = Vector3.new(0, -28, 0)
-	em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.08) })
+	em.Acceleration = Vector3.new(0, -28 * TS, 0)
+	em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2 * TS), NumberSequenceKeypoint.new(1, 0.08 * TS) })
 	em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
 	em.Color = ColorSequence.new(Color3.fromRGB(200, 236, 255))
 	em.LightEmission = 0.3
@@ -401,15 +421,15 @@ end
 local function makeFlag(fx: number, fz: number)
 	local p = W(fx, 0, fz)
 	local pole = newPart(Vector3.new(0.16, 6.4, 0.16), Color3.fromRGB(88, 66, 48))
-	pole.CFrame = CFrame.new(p + Vector3.new(0, 3.2, 0))
+	pole.CFrame = toWorldCF(CFrame.new(p + Vector3.new(0, 3.2, 0)))
 	local banner = newPart(Vector3.new(0.05, 3.8, 0.85), Color3.fromRGB(250, 248, 240))
-	banner.CFrame = CFrame.new(p + Vector3.new(0, 4.1, 0.5))
+	banner.CFrame = toWorldCF(CFrame.new(p + Vector3.new(0, 4.1, 0.5)))
 	local band = newPart(Vector3.new(0.06, 0.4, 0.86), Color3.fromRGB(204, 34, 40))
-	band.CFrame = CFrame.new(p + Vector3.new(0, 5.8, 0.5))
+	band.CFrame = toWorldCF(CFrame.new(p + Vector3.new(0, 5.8, 0.5)))
 	local top = newPart(Vector3.new(0.34, 0.34, 0.34), BRASS, BALL, Enum.Material.Metal)
-	top.CFrame = CFrame.new(p + Vector3.new(0, 6.55, 0))
+	top.CFrame = toWorldCF(CFrame.new(p + Vector3.new(0, 6.55, 0)))
 	local stand = newPart(Vector3.new(1.0, 0.3, 1.0), Color3.fromRGB(170, 166, 158))
-	stand.CFrame = CFrame.new(p + Vector3.new(0, 0.15, 0))
+	stand.CFrame = toWorldCF(CFrame.new(p + Vector3.new(0, 0.15, 0)))
 end
 
 -- ---- コース --------------------------------------------------------------------------------------------------------
@@ -868,6 +888,11 @@ local function update(now: number)
 	for _, st in ipairs(stations) do
 		pushFigure(st.fig, st.base, 0, now, false)
 	end
+	if TS ~= 1 then
+		for i, cf in ipairs(allCFrames) do
+			allCFrames[i] = toWorldCF(cf)
+		end
+	end
 	Workspace:BulkMoveTo(allParts, allCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
@@ -906,7 +931,7 @@ local function checkBlocked()
 		local char = plr.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
-			table.insert(roots, hrp.Position)
+			table.insert(roots, toMini(hrp.Position))
 		end
 	end
 	local ahead = YR.STOP_AHEAD or 2.5
@@ -990,7 +1015,7 @@ function TownYamakasa.init()
 			return
 		end
 		local cam = Workspace.CurrentCamera
-		local near = cam ~= nil and (cam.CFrame.Position - centerXZ).Magnitude < (YR.FAR or 260)
+		local near = cam ~= nil and (toMini(cam.CFrame.Position) - centerXZ).Magnitude < (YR.FAR or 260)
 		if ClientState.mode ~= "lobby" or not near then
 			if folder.Parent then
 				folder.Parent = nil

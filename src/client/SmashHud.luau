@@ -43,7 +43,55 @@ local state = nil -- 最新の SmashState（まだ届いていなければ nil�
 local panel, countLabel, button
 local fightPanel, statsPill, gaugeLabel, stocksLabel -- P1-SMASH-002: たたかいのパネル（モンコン ON のときだけ）
 local timerPill, timerLabel, timerScale -- P1-SMASH-003: 試合の残り時間（試合中、ロビーにいる人みんなに）
-local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS }
+local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS, hp = nil :: number? }
+-- TOWN-REAL1X-002: 実寸の街の HP100 の戦い（無ければ nil = 今までどおり）
+local HPF = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownScale")) :: any).FIGHT
+local SizeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SizeRules")) -- TOWN-REAL1X-003
+
+-- TOWN-REAL1X-002: 最後に当てた相手の頭の上に、HP の帯を FOE_SECONDS 秒（自分の画面だけ・名前は出さない）
+local foeGui: BillboardGui? = nil
+local foeToken = 0
+local function showFoeHp(character: Instance, hp: number)
+	if not character:IsA("Model") then
+		return
+	end
+	local head = character:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return
+	end
+	if not foeGui then
+		local g = Instance.new("BillboardGui")
+		g.Name = "TownFoeHp"
+		g.Size = UDim2.fromOffset(90, 14)
+		g.AlwaysOnTop = true
+		local back = Instance.new("Frame")
+		back.Name = "Back"
+		back.Size = UDim2.fromScale(1, 1)
+		back.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+		back.BorderSizePixel = 0
+		back.Parent = g
+		local fill = Instance.new("Frame")
+		fill.Name = "Fill"
+		fill.BorderSizePixel = 0
+		fill.Parent = back
+		g.Parent = player:WaitForChild("PlayerGui")
+		foeGui = g
+	end
+	local g = foeGui :: BillboardGui
+	local fill = g.Back.Fill :: Frame
+	g.Adornee = head
+	g.StudsOffsetWorldSpace = Vector3.new(0, head.Size.Y * 1.6, 0)
+	fill.Size = UDim2.fromScale(math.clamp(hp / HPF.HP, 0, 1), 1)
+	fill.BackgroundColor3 = if hp <= 30 then Color3.fromRGB(235, 80, 70) else Color3.fromRGB(90, 200, 110)
+	g.Enabled = true
+	foeToken += 1
+	local token = foeToken
+	task.delay(HPF.FOE_SECONDS, function()
+		if foeToken == token and foeGui then
+			foeGui.Enabled = false
+		end
+	end)
+end
 local lastPress = -math.huge
 local lastAttackAt = -math.huge -- 最後に技を出した時刻（どの区分でも 1 つ。サーバーと同じ数え方: 最後の攻撃から COOLDOWN[区分] あける）
 -- P1-MOTION-002: コンビネーション。chainStep[technique] = 次に出す順番、recent = つながっている技の並び（古い順）
@@ -93,6 +141,10 @@ end
 local function timerText()
 	if state ~= nil and state.phase == "running" and typeof(state.endsAt) == "number" then
 		local left = math.max(0, math.ceil(state.endsAt - Workspace:GetServerTimeNow()))
+		-- PLAY-REVIEW-001: スパーは「よーい」のぶんだけ終わりがのびるので、始めに「残り 3:02」と 3 分より多く出ていた。試合の長さで止める
+		if typeof(state.duration) == "number" then
+			left = math.min(left, math.ceil(state.duration))
+		end
 		return string.format(S.TEXT.timer, left // 60, left % 60)
 	end
 	return nil
@@ -144,6 +196,13 @@ local function refreshCombat()
 	end
 	statsPill.Visible = fighting
 	gaugeLabel.Text = string.format(S.TEXT.gauge, combat.gauge)
+	-- TOWN-REAL1X-002: 実寸の街の街のモンコンは HP（「HP 80」と 5 こ の■□）。のこりの数（●○）は使わない
+	if combat.hp and HPF then
+		gaugeLabel.Text = string.format(HPF.TEXT.hp, math.ceil(combat.hp))
+		gaugeLabel.TextColor3 = if combat.hp <= 30 then UI.colors.red else Color3.fromRGB(90, 200, 110)
+	else
+		gaugeLabel.TextColor3 = UI.colors.red
+	end
 	-- P2-JOB-001: 満タンのときだけ必殺技のボタンを出す（字でも「必殺 OK！」）。ためている間は、同じ場所に点（●○）だけ。
 	-- 使えないボタンを置いておかない（Grok の講評: スマホで押しまちがいがふえる）
 	if specialButton then
@@ -153,6 +212,10 @@ local function refreshCombat()
 		chargeLabel.Text = string.format(J.TEXT.charge, string.rep("●", special.charge) .. string.rep("○", math.max(special.max - special.charge, 0)))
 	end
 	stocksLabel.Text = string.rep("●", math.max(combat.stocks, 0)) .. string.rep("○", math.max(combat.maxStocks - combat.stocks, 0))
+	if combat.hp and HPF then
+		local n = math.clamp(math.ceil(combat.hp / HPF.HP * 5), 0, 5) -- 5 こ（1 こ = HP 20・●○ の場所に入る長さ）
+		stocksLabel.Text = string.rep("■", n) .. string.rep("□", 5 - n)
+	end
 end
 
 -- ONBOARD-30S-001: 1 人でモンコンを着けてから、コーチとの練習が始まるまでの「3・2・1」（見た目だけ。数はサーバーの PRACTICE_DELAY）。
@@ -286,9 +349,19 @@ end
 
 -- 技を出す。送るのは区分（technique）と見た目の技（gesture）だけ（当たり・ゲージ・ふっとびはサーバーが決める）。
 -- 連打はサーバーと同じ数え方（どの区分でも最後の攻撃から COOLDOWN[区分]）に 1 回だけ。受け付けられない入力で動きやコンビネーションが進まないように（Codex A1 #6）
+-- TOWN-REAL1X-003（Codex PR #343 P2）: サーバーと同じ「次の技までの間」= COOLDOWN[区分] ＋ 13 倍の出始めのおそさ。
+-- 13 倍の足しはサーバーと同じく、街のモンコン（属性 StreetReady）を着けているときだけ（SizeRules.giantWindup が今の体の大きさで決める）
+local function attackGap(technique)
+	local gap = S.COMBAT.COOLDOWN[technique] or 0.25
+	if HPF and player:GetAttribute("StreetReady") == true then
+		gap += SizeRules.giantWindup(player.Character, HPF)
+	end
+	return gap
+end
+
 local function attack(technique)
 	local now = os.clock()
-	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	local cooldown = attackGap(technique)
 	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
 		return -- ロッカー・入場などの画面のときは出さない
 	end
@@ -313,7 +386,7 @@ local function easyAttack()
 	end
 	local step = E.SEQ[easyStep]
 	local technique, gesture = step[1], step[2]
-	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	local cooldown = attackGap(technique)
 	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
 		return
 	end
@@ -563,9 +636,13 @@ function SmashHud.init()
 			combat.gauge = typeof(data.gauge) == "number" and data.gauge or 0
 			combat.stocks = typeof(data.stocks) == "number" and data.stocks or combat.stocks
 			combat.maxStocks = typeof(data.maxStocks) == "number" and data.maxStocks or combat.maxStocks
+			combat.hp = typeof(data.hp) == "number" and data.hp or nil -- TOWN-REAL1X-002
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+			if HPF and typeof(data.foe) == "Instance" and typeof(data.foeHp) == "number" then
+				showFoeHp(data.foe, data.foeHp) -- TOWN-REAL1X-002: 相手の HP を相手の頭の上に 5 秒（自分の画面だけ）
+			end
 		elseif event == "hitFlash" then
 			HitFeel.flash(data) -- P2-HITFEEL-001: だれかの技が当たった場所の光（場所・体・強い技かだけ）
 		elseif event == "ringoutCredit" and typeof(data) == "table" then

@@ -66,7 +66,7 @@ local function onSpot(): boolean
 		return false
 	end
 	local d = hrp.Position - spot
-	return Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 6
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 6 -- TOWN-REAL1X-002: 写真の台は 1/13 の街と同じ大きさ（1 倍の体に合わせる）
 end
 
 -- 1 枚に入れたい点（サーバーが Workspace の属性 PhotoFrame1〜N で教える）

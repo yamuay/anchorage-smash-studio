@@ -14,13 +14,18 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
 
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-002
 local FightReadyService = require(script.Parent.FightReadyService)
+local SizeService = require(script.Parent.SizeService) -- TOWN-REAL1X-002: 1 倍と 13 倍
 local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
 
 local C = Config.SMASH.COMBAT
 local ST = Config.FUKUOKA_TOWN.STREET
 local TX = Config.FUKUOKA_TOWN.TEXT
+-- TOWN-REAL1X-002: 実寸の街だけ。SZ = 1 倍と 13 倍の切りかえ・FT = HP100 の戦い（「3 回で外れる」の代わり）。無ければ nil で今までどおり
+local SZ = TownScale.SIZE
+local FT = TownScale.FIGHT
 
 local StreetFightService = {}
 
@@ -29,10 +34,31 @@ local outs = {} -- [player] = 強くふっとばされた回数
 local lastToggle = {} -- [player] = os.clock()
 local welcomed = {} -- [player] = true（街に入ったときの案内は 1 回だけ）
 local baseSpeed = {} -- [player] = { humanoid, speed }（TOWN-015: 着ける前の歩く速さ。外したら戻す）
+-- TOWN-REAL1X-002: HP の戦いの状態（保存しない・だれにも送らない。HP は本人の HUD にだけ）
+local hp = {} -- [player] = 0〜100
+local resting = {} -- [player] = true（ひと休み中）
+local safeUntil = {} -- [player] = サーバーの時刻（もどったあと当たらない）
+local giantUsed = {} -- [player] = 街のモンコンの間に 13 倍でいた秒
+local coolUntil = {} -- [player] = この時刻まで 1 倍（大きくなれない）
+local footHits = {} -- [player] = { 時刻 }（足もとねらい）
+local wobbling = {} -- [player] = true
+local blocks = {} -- [打った子の UserId][守られた子の UserId] = 解ける時刻（UserId ごと。入り直しても消えない）
+local hitAtByUser = {} -- [UserId] = 最後に当てられた時刻（大きくなれない 8 秒）
+local wasInTown = {} -- [player] = 前の見回りで街にいたか（ジムから出た所で 1 倍にもどす）
+local walker = {} -- [player] = true（当たりの組 TownWalkers にした）
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
 
 -- TOWN-015: 街のモンコンのあいだは歩く速さを ST.SPEED_MULT 倍に。ガード（歩く速さを落として、とくと戻す）と重ならないよう、先にガードをとく
 local function applySpeed(player, on)
 	SmashCombatService.setGuard(player, false)
+	if SZ then
+		-- TOWN-REAL1X-002: 歩く速さは SizeService が「ふつう × 大きさ × 街のモンコン」で決める（13 倍のまま外しても 16 にもどらない）
+		SizeService.restoreMotion(player)
+		return
+	end
 	local char = player.Character
 	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 	local saved = baseSpeed[player]
@@ -92,6 +118,12 @@ function StreetFightService.resetOuts(player)
 	if street[player] then
 		outs[player] = 0
 	end
+	-- TOWN-REAL1X-002: 表示もここで送る（前は呼ぶ側が setStreetStats で ●○ をもどしていた）。実寸の街の街のモンコンは HP
+	if FT and street[player] then
+		SmashCombatService.setStreetHp(player, hp[player] or FT.HP)
+	else
+		SmashCombatService.setStreetStats(player, 0, ST.OUTS, ST.OUTS)
+	end
 end
 
 function StreetFightService.players()
@@ -121,7 +153,9 @@ function StreetFightService.set(player, value, text)
 	applySpeed(player, value)
 	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。街の成績はジムの成績と別（外すと消して、HUD はジムの成績に戻る）
 	SmashCombatService.resetCharge(player) -- P2-JOB-001: 着けても外しても、必殺ゲージは 0 から（ジムでためた分を街へ持ちこまない）
-	if value then
+	if value and FT then
+		SmashCombatService.setStreetHp(player, hp[player] or FT.HP) -- TOWN-REAL1X-002: HP は着け外しでもどらない（ジムにもどると 100）
+	elseif value then
 		SmashCombatService.setStreetStats(player, 0, ST.OUTS, ST.OUTS)
 	else
 		SmashCombatService.clearStreetStats(player)
@@ -148,14 +182,14 @@ local function toggle(player)
 		StreetFightService.set(player, false, Config.SMASH.TEXT.notice_off)
 	else
 		FightReadyService.setReady(player, false) -- ジムのモンコンとは同時に着けない
-		StreetFightService.set(player, true, string.format(TX.street_on, ST.OUTS))
+		StreetFightService.set(player, true, if FT then FT.TEXT.on else string.format(TX.street_on, ST.OUTS))
 	end
 	return true
 end
 
 -- SmashCombatService が、街のモンコンの人に技が当たったあとに呼ぶ。power = ふっとびの強さ（studs/秒）
 local function onLaunched(victim, power)
-	if not street[victim] then
+	if not street[victim] or FT then -- TOWN-REAL1X-002: HP の戦いでは数えない（SmashCombatService も呼ばない）
 		return
 	end
 	if power < C.KB.smashKick * C.KB_SCALE_TOWN * ST.LAUNCH_POWER_RATIO then
@@ -171,11 +205,282 @@ local function onLaunched(victim, power)
 	end
 end
 
+-- ================================================================================================
+-- TOWN-REAL1X-002: 実寸の街の HP100 の戦い（試作 experiments/real_block/server/FightService.luau の決まりを、今の街のモンコンに入れた）
+-- 技の数字・当たり・ふっとびの式は SmashCombatService のまま。ここは HP・ひと休み・守り・13 倍の時間・足もとねらいだけ
+
+local function giantOf(player)
+	local char = player.Character
+	return char ~= nil and char:GetScale() > 1.5
+end
+
+local function attackOf(player)
+	return if giantOf(player) then FT.ATTACK[13] else FT.ATTACK[1]
+end
+
+local function defenseOf(player)
+	return if giantOf(player) then FT.DEFENSE[13] else FT.DEFENSE[1]
+end
+
+-- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
+local function rest(victim, by)
+	if resting[victim] then
+		return
+	end
+	resting[victim] = true
+	footHits[victim], wobbling[victim] = nil, nil
+	victim:SetAttribute("TownWobble", nil)
+	if by then -- ひと休みさせた子は、その相手に 180 秒当てられない（守られた子だけを守る）
+		blocks[by.UserId] = blocks[by.UserId] or {}
+		blocks[by.UserId][victim.UserId] = now() + FT.PROTECT_SECONDS
+	end
+	StreetFightService.set(victim, false, nil)
+	notice(victim, FT.TEXT.rest)
+	local char = victim.Character
+	local root = rootOf(victim)
+	if char and root then
+		Remotes.CombatEvent:FireAllClients("ringoutPop", { position = root.Position }) -- けむりだけ（技の名前・だれかは送らない）
+		root.Anchored = true
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.Transparency = 1
+			end
+		end
+	end
+	task.delay(FT.REST_SECONDS, function()
+		if victim.Parent ~= Players then
+			return
+		end
+		hp[victim] = FT.HP
+		resting[victim] = nil
+		safeUntil[victim] = now() + FT.RESPAWN_SAFE
+		hitAtByUser[victim.UserId] = nil
+		victim:LoadCharacter() -- 出現場所（ジムの前）へ。新しい体は 1 倍から（SizeService）
+	end)
+end
+
+-- 足もとねらいで 3 回: 1 秒よろけて、1 倍にもどる（そのあと 40 秒は 1 倍）
+local function wobble(victim)
+	if wobbling[victim] then
+		return
+	end
+	wobbling[victim] = true
+	footHits[victim] = nil
+	local char = victim.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = 0
+	end
+	task.delay(FT.WOBBLE_SECONDS, function()
+		wobbling[victim] = nil
+		if victim.Parent ~= Players then
+			return
+		end
+		victim:SetAttribute("TownWobble", nil)
+		SizeService.restoreMotion(victim) -- いまの大きさのふつうの速さ（縮む途中は SizeService が終わりに入れる）
+		if not resting[victim] then
+			coolUntil[victim] = now() + FT.COOL_SECONDS
+			giantUsed[victim] = 0
+			victim:SetAttribute("BodyCoolEnd", coolUntil[victim])
+			victim:SetAttribute("BodyGiantEnd", nil)
+			SizeService.forceNormal(victim)
+		end
+	end)
+end
+
+-- SmashCombatService が、HP の戦いの子に技が当たったときに呼ぶ。戻り値: { hp, gauge, ratio, down, wobble }
+local function hpHit(attacker, victim, technique)
+	local atk, def = attackOf(attacker), defenseOf(victim)
+	local left = math.max(0, (hp[victim] or FT.HP) - C.DAMAGE[technique] * atk / def)
+	hp[victim] = left
+	hitAtByUser[victim.UserId] = now()
+	local res = { hp = left, gauge = FT.HP - left, ratio = math.min(atk / def, FT.RATIO_MAX), down = false, wobble = false }
+	if left <= 0 then
+		res.down = true
+		task.defer(rest, victim, attacker)
+		return res
+	end
+	-- 足もとねらい: 1 倍の子が 13 倍のひざより下に当てた（打つ子の体のまん中が、ひざより低い）
+	local aRoot, vRoot = rootOf(attacker), rootOf(victim)
+	local vChar = victim.Character
+	local vHum = vChar and vChar:FindFirstChildOfClass("Humanoid")
+	if aRoot and vRoot and vHum and not giantOf(attacker) and giantOf(victim) then
+		local vScale = vChar:GetScale()
+		local vFoot = vRoot.Position.Y - (vHum.HipHeight + vRoot.Size.Y / 2)
+		if aRoot.Position.Y < vFoot + FT.KNEE * FT.BODY_HEIGHT * vScale then
+			local t = os.clock()
+			local keep = {}
+			for _, at in ipairs(footHits[victim] or {}) do
+				if t - at <= FT.FOOT_WINDOW then
+					table.insert(keep, at)
+				end
+			end
+			table.insert(keep, t)
+			footHits[victim] = keep
+			victim:SetAttribute("TownWobble", #keep)
+			if #keep >= FT.FOOT_HITS then
+				res.wobble = true
+				wobble(victim)
+			end
+		end
+	end
+	return res
+end
+
+-- 当ててよいか: ひと休み中・もどった直後・守り（180 秒）の子には当てない
+local function canHit(attacker, victim)
+	if resting[victim] or now() < (safeUntil[victim] or 0) then
+		return false
+	end
+	local list = blocks[attacker.UserId]
+	local untilTime = list and list[victim.UserId]
+	return not (untilTime and now() < untilTime)
+end
+
+-- SizeService がたずねる: 大きくなってよいか。だめなら理由の 1 語
+local function growGuard(player)
+	if not inTown(player) or SmashCombatService.inTownPair(player) then
+		return "locked"
+	end
+	if not FT then
+		return nil
+	end
+	local t = now()
+	if t < (coolUntil[player] or 0) then
+		return "wait"
+	end
+	local at = hitAtByUser[player.UserId]
+	if at and t - at < FT.HIT_LOCK_SECONDS then
+		return "wait" -- 当てられて 8 秒（街のモンコンを外していても・入り直しても）
+	end
+	-- 街のモンコンの相手が、大きくなった自分に技がとどく所にいる
+	local root = rootOf(player)
+	if root then
+		for other in pairs(street) do
+			local oRoot = rootOf(other)
+			if other ~= player and oRoot and other.Character and not resting[other] then
+				local reach = C.REACH.smashKick * other.Character:GetScale() + (SizeService.GIANT - 1)
+				local d = oRoot.Position - root.Position
+				if Vector3.new(d.X, 0, d.Z).Magnitude <= reach then
+					return "wait"
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- 見回りのたびに（ST.CHECK_INTERVAL 秒ごと）: ジムと街の出入り・組の間・13 倍の時間・HP のもどり
+local function patrolSize(player, here, dt)
+	local root = rootOf(player)
+	if not root then
+		return
+	end
+	local scale, busy = SizeService.scaleOf(player)
+	local was = wasInTown[player]
+	wasInTown[player] = here
+	if not here then
+		-- ジム（ホール）の中: 1 倍・変えられない・すりぬけない。HP は 100 にもどる
+		if scale ~= 1 or busy then
+			SizeService.resetNow(player)
+		end
+		SizeService.setLocked(player, true)
+		SizeService.setTownJump(player, false) -- TOWN-JUMP-001: ジムの中は今までのジャンプ（天井・S1〜S8 はそのまま）
+		if walker[player] then
+			walker[player] = nil
+			SizeService.setWalker(player, false)
+		end
+		if FT and not resting[player] and (hp[player] or FT.HP) < FT.HP then
+			hp[player] = FT.HP
+		end
+		return
+	end
+	if was == false then
+		SizeService.resetNow(player) -- ジムを出て街に入った: かならず 1 倍から（Ryota 2026-12-13）
+	end
+	if SmashCombatService.inTownPair(player) then
+		-- 街のスパー・神さま・ロボとの勝負の間は 1 倍（勝負の決まりは 1 倍の体で作ってある）
+		if scale ~= 1 and not busy then
+			SizeService.forceNormal(player)
+		end
+		SizeService.setLocked(player, true)
+		SizeService.setTownJump(player, false) -- TOWN-JUMP-001: 勝負の決まりは今までのジャンプで作ってあるので、勝負の間は今のまま
+		return
+	end
+	SizeService.setLocked(player, false)
+	SizeService.setTownJump(player, true) -- TOWN-JUMP-001: 街を歩く間は、1 倍も 13 倍も体の高さに合わせたジャンプ
+	-- 街を歩く体どうしはすりぬける。毎回付け直す（あとから着けた物や、勝負のあとに PlayerBodies にもどった部品）
+	walker[player] = true
+	SizeService.setWalker(player, true)
+	if not FT then
+		return
+	end
+	local t = now()
+	-- 街のモンコンの間の 13 倍は 25 秒まで → 40 秒は 1 倍
+	if street[player] and scale > 1 and not busy then
+		giantUsed[player] = (giantUsed[player] or 0) + dt
+		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - giantUsed[player]))
+		if giantUsed[player] >= FT.GIANT_SECONDS then
+			giantUsed[player] = 0
+			coolUntil[player] = t + FT.COOL_SECONDS
+			player:SetAttribute("BodyCoolEnd", coolUntil[player])
+			player:SetAttribute("BodyGiantEnd", nil)
+			SizeService.forceNormal(player)
+		end
+	elseif player:GetAttribute("BodyGiantEnd") ~= nil then
+		player:SetAttribute("BodyGiantEnd", nil)
+	end
+	if coolUntil[player] and t >= coolUntil[player] then
+		coolUntil[player] = nil
+		player:SetAttribute("BodyCoolEnd", nil)
+	end
+	-- 足もとの回数: 6 秒より前の分を消す
+	local list = footHits[player]
+	if list and not wobbling[player] then
+		local keep = {}
+		for _, at in ipairs(list) do
+			if os.clock() - at <= FT.FOOT_WINDOW then
+				table.insert(keep, at)
+			end
+		end
+		if #keep ~= #list then
+			footHits[player] = if #keep > 0 then keep else nil
+			player:SetAttribute("TownWobble", if #keep > 0 then #keep else nil)
+		end
+	end
+end
+
+-- 守りと 8 秒の制限の時間ぎれ（UserId ごと。出ていった子の分も期限までは残す）
+local function expireGuards()
+	local t = now()
+	for attackerId, list in pairs(blocks) do
+		for victimId, untilTime in pairs(list) do
+			if t >= untilTime then
+				list[victimId] = nil
+			end
+		end
+		if next(list) == nil then
+			blocks[attackerId] = nil
+		end
+	end
+	if FT then
+		for userId, at in pairs(hitAtByUser) do
+			if t - at >= FT.HIT_LOCK_SECONDS then
+				hitAtByUser[userId] = nil
+			end
+		end
+	end
+end
+
 local function watchPlayer(player)
 	player.CharacterRemoving:Connect(function()
 		StreetFightService.set(player, false, nil)
 	end)
 	player.CharacterAdded:Connect(function(char)
+		-- TOWN-REAL1X-002: 新しい体は当たりの組を付け直す（見回りが、街にいれば TownWalkers にする）
+		walker[player] = nil
+		wobbling[player], footHits[player] = nil, nil
+		player:SetAttribute("TownWobble", nil)
 		local humanoid = char:WaitForChild("Humanoid", 5)
 		if humanoid then
 			humanoid.Died:Connect(function()
@@ -194,13 +499,36 @@ function StreetFightService.init()
 		isActive = StreetFightService.isActive,
 		players = StreetFightService.players,
 		onLaunched = onLaunched,
+		hpHit = if FT then hpHit else nil, -- TOWN-REAL1X-002
+		canHit = if FT then canHit else nil,
 	})
+	if SZ then
+		-- TOWN-REAL1X-002: 1 倍と 13 倍の切りかえ（サーバーが決める）
+		SizeService.init()
+		SizeService.setGrowGuard(growGuard)
+		SizeService.setSpeedMult(function(player)
+			return if street[player] then (ST.SPEED_MULT or 1) else 1
+		end)
+		SizeService.onBeforeChange(function(player)
+			SmashCombatService.setGuard(player, false) -- ガードの「もとの速さ」が古い大きさのまま残らないように
+		end)
+	end
 	-- 見張り: 街を出たら外す。はじめて街に入った人に、戦えることを 1 回だけ知らせる
 	task.spawn(function()
+		local last = os.clock()
 		while true do
 			task.wait(ST.CHECK_INTERVAL)
+			local clock = os.clock()
+			local dt = clock - last
+			last = clock
+			if SZ then
+				expireGuards()
+			end
 			for _, player in ipairs(Players:GetPlayers()) do
 				local here = inTown(player)
+				if SZ and not resting[player] then
+					patrolSize(player, here, dt) -- TOWN-REAL1X-002
+				end
 				-- ジムのモンコン（試合の準備・「もういちど」）のまま街に入ったら外す（街にいるまま試合に数えない・Codex PR #36 P2）
 				if here and FightReadyService.isReady(player) then
 					FightReadyService.setReady(player, false)
@@ -234,6 +562,9 @@ function StreetFightService.init()
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		street[player], outs[player], lastToggle[player], welcomed[player], baseSpeed[player] = nil, nil, nil, nil, nil
+		-- TOWN-REAL1X-002（守り blocks と 8 秒の hitAtByUser は UserId ごとなので、ここでは消さない・期限で消える）
+		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
+		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
 	end)
 end
 

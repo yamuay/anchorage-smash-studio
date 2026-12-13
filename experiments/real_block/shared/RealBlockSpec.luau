@@ -145,6 +145,80 @@ local Spec = {
 		},
 	},
 	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）
+	-- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）だけの、1 倍と 13 倍の切りかえ（設計書 3 章・Ryota 2026-12-13「1倍と13倍の2段階でよいです」）。
+	-- 段階 J（1/13 の街）では使わない。戦いはまだ入れない（COMBAT は次の段のための置き場だけで、どこからも読まない）
+	SIZE = {
+		GIANT = 13, -- 大きい方の倍率（1 倍の 1.4 m → 18 m）
+		GROW_TIME = 1.5, -- 大きくなるのにかける秒
+		SHRINK_TIME = 1, -- 小さくなるのにかける秒
+		REQUEST_GAP = 0.6, -- 同じ人の願いを受ける間かく（連打の制限・サーバー）
+		WALK_RATIO = 3.6, -- 13 倍の歩く速さ（世界で 1 倍の何倍か。√13 ≒ 3.6）
+		JUMP_RATIO = 13, -- 13 倍のジャンプの高さ（体に合わせて 13 倍 = 1 回で約 94 studs。3 段ジャンプも同じ高さずつ）
+		FLOOR_SKIP = 1, -- あきを調べる箱の下のはしを、足もとからこれだけ上げる（縁石 0.57 studs に当たらないように）
+		FOOT_MARGIN = 1.3, -- あきを調べる四角 = かべに当たる部品のはば × これ（SizeRules.baseBody）
+		CAMERA_MIN = 0.5, -- カメラの近さの下限（1 倍のとき。大きさをかける）
+		CAMERA_MAX = 128, -- カメラの遠さの上限（1 倍のとき。大きさをかける。ただし CAMERA_CAP まで）
+		CAMERA_CAP = 800,
+		STEP_TIME = 0.62, -- 13 倍の足音の間かく（秒・歩いているときだけ）
+		SHAKE = 2, -- 本人の画面のゆれの大きさ（studs・1 歩ごと。着地は 2 倍。0.9 では 13 倍のカメラ〔約 160 studs はなれる〕からほぼ見えなかった）
+		STEP_SOUND = "rbxasset://sounds/action_jump_land.mp3", -- Roblox に入っている音（アップロードなし）
+		STEP_HEAR = { near = 120, far = 900 }, -- 足音: near studs までは同じ大きさ、far studs で聞こえなくなる
+		STEP_MIN_SPEED = 8, -- 足音を出す、根っこの水平の速さ（studs/秒・ほかの人の 13 倍にも使う。Codex PR #337 P2）
+		STEP_MAX_FALL = 15, -- 上下の速さがこれより大きい間（ジャンプ・落ちる）は足音なし
+		STEP_FLOOR_GAP = 0.5, -- 足の下に床があるかを見る長さ（HipHeight ＋ 体の半分 ＋ これ × 大きさ）
+		COLLISION_GROUP = "RealBlockWalkers", -- 歩く体どうしは、みんなすりぬける
+	},
+	-- METAVERSE-HP-001: 実寸の街だけの HP と戦い（設計書 6 章の 3・Ryota 2026-12-13 13:19「オッケーです。進めて。ジムを出ると、プレイヤーは1倍サイズから始まるようにして」）。
+	-- 本編の SmashCombatService・今の街・リングは変えない。技の数字は本編の Config.COMBAT（S8 凍結）を写しただけ（ここで変えても本編は変わらない）
+	FIGHT = {
+		HP = 100, -- たたかうを着けたときの HP（Humanoid.Health ではなく、サーバーの別の値）
+		ATTACK = { [1] = 1.0, [13] = 1.9 }, -- 自分の攻め（大きさごと）
+		DEFENSE = { [1] = 1.0, [13] = 1.3 }, -- 相手の守り
+		RATIO_MAX = 1.3, -- ふっとびにかける「攻め ÷ 守り」の上限
+		-- 本編の Config.COMBAT から写した値（2026-12-13 の main）
+		DAMAGE = { jab = 6, frontKick = 10, smashKick = 18 },
+		KB = { jab = 8, frontKick = 14, smashKick = 28 },
+		COOLDOWN = { jab = 0.35, frontKick = 0.6, smashKick = 1.0 },
+		WINDUP = { jab = 0.08, frontKick = 0.15, smashKick = 0.3 },
+		REACH = { jab = 5.5, frontKick = 6.5, smashKick = 7.5 }, -- 1 倍どうしの、キャラの中心どうしの水平の距離。打つ人の大きさをかける
+		VERTICAL = 5,
+		CONE_DOT = -0.2,
+		HIT_IMMUNE = 0.2,
+		-- 本編の Config.COMBAT.FLY から写した値（街の値: TOWN_RATIO・UP_MAX_TOWN）
+		FLY = { DIST_PER_KB = 0.13, GROW = 2.0, TOWN_RATIO = 2.0, DIST_MAX = 80, DECEL = 44, UP_BASE = 6, UP_RATIO = 0.4, UP_MAX = 40, FLOAT = 0.55, STUN_MIN = 0.35, STUN_PAD = 0.1, STUN_MAX = 1.5 },
+		BODY_RADIUS = 1, -- 1 倍の体の半分のはば（studs）。大きい相手には、とどく距離をこれ ×（大きさ − 1）だけのばす
+		BODY_HEIGHT = 5, -- 1 倍の体の高さ（studs・当たる高さの帯に使う）
+		GIANT_WINDUP = 0.45, -- 13 倍の技の出始めのおそさ（秒・足す）
+		-- 大きさの決まり
+		GIANT_SECONDS = 25, -- たたかう中の 13 倍の上限（たたかうを外しても数えた分は残る）
+		COOL_SECONDS = 40, -- そのあと 1 倍でいる秒（足もとねらいで 1 倍にもどされたときも）
+		HIT_LOCK_SECONDS = 8, -- 当てられてから大きくなれない秒
+		-- 足もとねらい
+		KNEE = 0.3, -- ひざの高さ（体の高さに対する割合）
+		FOOT_HITS = 3, -- この回数を
+		FOOT_WINDOW = 6, -- この秒のうちに当てると
+		WOBBLE_SECONDS = 1, -- 相手はこの秒よろけて、1 倍にもどる
+		-- HP 0（ひと休み）
+		REST_SECONDS = 2, -- 出現場所へもどるまで
+		RESPAWN_SAFE = 3, -- もどったあと当たらない秒
+		PROTECT_SECONDS = 180, -- ひと休みさせた子は、その相手にこの秒当てられない（守られた側の「もう一回」で解ける）
+		HEAL_SECONDS = 3, -- あんしん区画でたたかうを外すと、この秒で HP が 100 にもどる
+		FOE_SECONDS = 5, -- 最後に打ち合った相手の頭の上に HP を出す秒
+		TOGGLE_GAP = 0.5, -- たたかうの入り切りを受ける間かく
+		-- 出現場所（ジムの前に当たる所）のまわり
+		SAFE_RADIUS = 30, -- あんしん区画（出現場所からの水平の距離）。だれも当たらない・大きくなれない
+		GYM_EXIT = { offset = Vector3.new(-23, 0, 0), size = Vector3.new(8, 14, 13) }, -- ジムの出口（出現場所から）。中にいる間は 1 倍・大きくなれない
+		TEXT = {
+			fight = "たたかう",
+			stop = "やめる",
+			jab = "パンチ",
+			frontKick = "キック",
+			smashKick = "ハイキック",
+			rest = "ひと休み！",
+			again = "もう一回",
+			exit = "ジムの出口",
+		},
+	},
 	-- 試作だけの境界（XYZ）。今の街の属性や Arena.inTown は使わない
 	BOUNDS = { min = Vector3.new(-90, -20, -90), max = Vector3.new(90, 140, 90) },
 	DEFAULT_COLUMNS = 10,

@@ -15,10 +15,12 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Town13Layout = require(Shared.Town13Layout)
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 
 local ClientState = require(script.Parent.ClientState)
 
 local TT = Config.FUKUOKA_TOWN.TRAFFIC
+local SM = Config.FUKUOKA_TOWN.SMASH -- TOWN-REAL1X-002: 乗り物の高さの半分
 
 local TownTraffic = {}
 
@@ -46,6 +48,31 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
+-- TOWN-REAL1X-001: 乗り物の動き（rig.cf・道すじ）は 1/13 の街の数字のまま計算し、部品を置くときだけ
+-- 街の原点を中心に S 倍の位置・大きさにする（サーバーの TownSmashService も 1/13 の数字で確かめる）
+local S = TownScale.S
+local function toWorldCF(cf: CFrame): CFrame
+	if S == 1 then
+		return cf
+	end
+	local o = origin :: Vector3
+	return cf.Rotation + (o + (cf.Position - o) * S)
+end
+local function toMini(v: Vector3): Vector3
+	if S == 1 then
+		return v
+	end
+	local o = origin :: Vector3
+	return o + (v - o) / S
+end
+local function scaleOffset(offset: CFrame): CFrame
+	if S == 1 then
+		return offset
+	end
+	return offset.Rotation + offset.Position * S
+end
+TownTraffic.toWorldCF = toWorldCF
+
 -- 街の座標 → Roblox の位置（TownKit の K.w と同じ）
 local function W(x: number, y: number, z: number): Vector3
 	local o = origin :: Vector3
@@ -69,7 +96,7 @@ local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = (o and o.mat) or Enum.Material.SmoothPlastic
 	p.Color = color
-	p.Size = size
+	p.Size = size * S
 	if o and o.shape and p:IsA("Part") then
 		p.Shape = o.shape
 	end
@@ -79,7 +106,7 @@ local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
 	p.CFrame = CFrame.new(0, -500, 0)
 	p.Parent = folder
 	table.insert(rig.parts, p)
-	table.insert(rig.offsets, offset)
+	table.insert(rig.offsets, scaleOffset(offset))
 	return p
 end
 
@@ -120,10 +147,12 @@ local function addMesh(rig, name: string, paint: Color3?, back: boolean?, dark: 
 					table.insert(windows, p)
 				end
 			end
+			local offset = turn * p.PivotOffset:Inverse()
+			p.Size *= S
 			p.CFrame = CFrame.new(0, -500, 0)
 			p.Parent = folder
 			table.insert(rig.parts, p)
-			table.insert(rig.offsets, turn * p.PivotOffset:Inverse())
+			table.insert(rig.offsets, scaleOffset(offset))
 		end
 	end
 	return true
@@ -448,9 +477,10 @@ local function push(rig, cf: CFrame)
 		cf = FAR_AWAY -- TOWN-015: 吹っ飛んで消えている（もどるまで地面の下へ）
 	end
 	rig.cf = cf
+	local world = toWorldCF(cf)
 	for i, p in ipairs(rig.parts) do
 		table.insert(allParts, p)
-		table.insert(allCFrames, cf * rig.offsets[i])
+		table.insert(allCFrames, world * rig.offsets[i])
 	end
 end
 
@@ -510,7 +540,7 @@ local function checkBlocked()
 		local char = plr.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
-			table.insert(roots, hrp.Position)
+			table.insert(roots, toMini(hrp.Position))
 		end
 	end
 	local ahead = TT.STOP_AHEAD or 4
@@ -558,9 +588,10 @@ local function rescueFromRunway()
 		return
 	end
 	local o = origin :: Vector3
-	local x, z = hrp.Position.X - o.X, o.Z - hrp.Position.Z
+	local at = toMini(hrp.Position)
+	local x, z = at.X - o.X, o.Z - at.Z
 	local f = Layout.airport.fence
-	if x <= f.x0 or x >= f.x1 or z <= f.z0 or z >= f.z1 or hrp.Position.Y > o.Y + 14 then
+	if x <= f.x0 or x >= f.x1 or z <= f.z0 or z >= f.z1 or at.Y > o.Y + 14 then
 		return
 	end
 	local options = {
@@ -572,7 +603,8 @@ local function rescueFromRunway()
 		return p[1] < q[1]
 	end)
 	local best = options[1]
-	char:PivotTo(CFrame.new(W(best[2], 3.5, best[3])) * (hrp.CFrame - hrp.CFrame.Position))
+	local spot = toWorldCF(CFrame.new(W(best[2], 0, best[3]))).Position + Vector3.new(0, 3.5, 0)
+	char:PivotTo(CFrame.new(spot) * (hrp.CFrame - hrp.CFrame.Position))
 end
 
 -- TOWN-015: すべての乗り物（消えているものはのぞく）
@@ -599,6 +631,10 @@ function TownTraffic.findHit(pos: Vector3, look: Vector3, reach: number, vertica
 		return nil
 	end
 	local best, bestDist = nil, math.huge
+	-- TOWN-REAL1X-001: 乗り物は 1/13 の数字で持っているので、体の位置ととどく距離も 1/13 にしてくらべる
+	pos = toMini(pos)
+	reach /= S
+	vertical /= S
 	eachRig(function(rig)
 		if hidden[rig.key] or not rig.len then
 			return
@@ -609,14 +645,20 @@ function TownTraffic.findHit(pos: Vector3, look: Vector3, reach: number, vertica
 		local dist = math.sqrt(dx * dx + dz * dz)
 		local to = Vector3.new(rig.cf.Position.X - pos.X, 0, rig.cf.Position.Z - pos.Z)
 		local facing = dist < 1 or to.Magnitude < 0.01 or to.Unit:Dot(look) >= -0.1
-		if dist <= reach and dist < bestDist and facing and math.abs(rig.cf.Position.Y - pos.Y) <= vertical then
+		-- TOWN-REAL1X-002（Codex PR #341 P2）: 実寸の街では、乗り物の上下のはば（まん中 ± 高さの半分）とのきょり。1/13 の街は前と同じ
+		local gap = math.abs(rig.cf.Position.Y - pos.Y)
+		if S ~= 1 then
+			local half = (SM.VEHICLE_HALF_HEIGHT and SM.VEHICLE_HALF_HEIGHT[rig.kind]) or 0
+			gap = math.max(0, (rig.cf.Position.Y - half) - pos.Y, pos.Y - (rig.cf.Position.Y + half))
+		end
+		if dist <= reach and dist < bestDist and facing and gap <= vertical then
 			best, bestDist = rig, dist
 		end
 	end)
 	if not best then
 		return nil
 	end
-	return best.kind, best.a, best.b, best.cf.Position
+	return best.kind, best.a, best.b, toWorldCF(best.cf).Position
 end
 
 -- TOWN-015: 消えている乗り物の一覧を入れかえる（key の集まり）。次に動かすとき、地面の下へ
@@ -637,7 +679,7 @@ function TownTraffic.snapshot(key: string): ({ BasePart }, CFrame?)
 			end
 		end
 	end)
-	return out, base
+	return out, if base then toWorldCF(base) else nil
 end
 
 function TownTraffic.init()

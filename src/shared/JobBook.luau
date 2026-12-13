@@ -22,7 +22,7 @@ JobBook.LIST = {
 		steps = { "jab", "straight", "hook", "uppercut" },
 		fills = { jab = true, straight = true, hook = true, uppercut = true }, -- パンチでためる
 		charge = 6,
-		hint = "パンチを当ててためる",
+		hint = "パンチを 6 回当てると必殺技", -- PLAY-REVIEW-001: 「ためる」だけでは何をためるか分からなかった（回数は charge と同じ）
 		color = Color3.fromRGB(235, 70, 70),
 	},
 	{
@@ -34,7 +34,7 @@ JobBook.LIST = {
 		steps = { "lowKick", "highKick" },
 		fills = { lowKick = true, middleKick = true, teep = true, highKick = true }, -- キックでためる（ひざは、ひざ名人）
 		charge = 6,
-		hint = "キックを当ててためる",
+		hint = "キックを 6 回当てると必殺技",
 		color = Color3.fromRGB(60, 130, 240),
 	},
 	{
@@ -46,7 +46,7 @@ JobBook.LIST = {
 		steps = { "knee", "knee", "teep" },
 		fills = { knee = true, teep = true }, -- ひざと前げりでためる
 		charge = 6,
-		hint = "ひざと前げりを当ててためる",
+		hint = "ひざか前げりを 6 回当てると必殺技",
 		color = Color3.fromRGB(255, 150, 40),
 	},
 	{
@@ -58,7 +58,7 @@ JobBook.LIST = {
 		steps = { "jab", "straight", "highKick" },
 		fills = nil, -- どの技でもためられる。そのかわり 8 回
 		charge = 8,
-		hint = "どの技でもためられる（8 回）",
+		hint = "どの技でも 8 回当てると必殺技",
 		color = Color3.fromRGB(70, 190, 100),
 	},
 }

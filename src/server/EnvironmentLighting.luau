@@ -37,6 +37,13 @@ function EnvironmentLighting.apply()
 	atmosphere.Decay = L.ATMOSPHERE_DECAY
 	atmosphere.Glare = L.ATMOSPHERE_GLARE
 	atmosphere.Haze = L.ATMOSPHERE_HAZE
+	-- TOWN-REAL1X-001: 実寸（S 倍）の街では、もやをうすく（遠くが S 倍遠いので）
+	local town = Config.FUKUOKA_TOWN
+	local real = town and town.ENABLED == true and town.REAL1X
+	if real and real.ENABLED == true and real.ATMOSPHERE then
+		atmosphere.Density = real.ATMOSPHERE.DENSITY or atmosphere.Density
+		atmosphere.Haze = real.ATMOSPHERE.HAZE or atmosphere.Haze
+	end
 
 	-- GYM-102: 影のやわらかさ・露出・色補正・ブルーム（1 つずつ。あれば使う）
 	Lighting.ShadowSoftness = L.SHADOW_SOFTNESS

@@ -33,6 +33,9 @@ local ST = Config.FUKUOKA_TOWN.STREET
 
 local COACH_GROUP = "TownSparCoach"
 local BODY_GROUP = "PlayerBodies"
+-- TOWN-REAL1X-003（Codex PR #343 P2）: 実寸の街で、街を歩く体どうしがすりぬける組（SizeService.setWalker が入れる）。実寸の街でなければ nil
+local SIZE = (require(Shared.TownScale) :: any).SIZE
+local WALKER_GROUP = SIZE and SIZE.COLLISION_GROUP
 
 local TownSparService = {}
 
@@ -193,7 +196,7 @@ local function finish(player, reason, done)
 	SmashCombatService.clearTownPair(player)
 	if player.Parent and StreetFightService.isActive(player) then
 		StreetFightService.resetOuts(player) -- 本当の回数も 0 に（表示だけ 3 にもどして、あと 1 回で外れることがないように）
-		SmashCombatService.setStreetStats(player, 0, ST.OUTS, ST.OUTS) -- 街のモンコンは着けたまま。ゲージとのこりは、はじめから
+		-- TOWN-REAL1X-002: 表示（のこり ●○ か、実寸の街の HP）は resetOuts が送る（前の説明: 街のモンコンは着けたまま。ゲージとのこりは、はじめから）
 	end
 	recallAt[player] = os.clock() + TS.RECALL_WAIT
 	if reason == "bye" then
@@ -555,7 +558,15 @@ local function bodyGroup(char)
 	setGroup(char, BODY_GROUP)
 	char.DescendantAdded:Connect(function(d)
 		if d:IsA("BasePart") then
-			d.CollisionGroup = BODY_GROUP
+			-- TOWN-REAL1X-003（Codex PR #343 P2）: 街を歩いている体（HumanoidRootPart が TownWalkers）に、あとから足された部品
+			-- （街で着けたモンコン・おそく読みこまれた髪など）は、PlayerBodies ではなく TownWalkers に入れる。
+			-- PlayerBodies に入れると、次の見回り（StreetFightService）までの間、ほかの子の体とぶつかる
+			local root = char:FindFirstChild("HumanoidRootPart")
+			if WALKER_GROUP and root and root:IsA("BasePart") and root.CollisionGroup == WALKER_GROUP then
+				d.CollisionGroup = WALKER_GROUP
+			else
+				d.CollisionGroup = BODY_GROUP
+			end
 		end
 	end)
 end

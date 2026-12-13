@@ -19,6 +19,7 @@ local LandmarkBook = require(Shared.LandmarkBook)
 local LandmarkTalk = require(script.Parent.LandmarkTalk)
 
 local G = Config.LANDMARK_GUIDE
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local TAG = "LandmarkTag"
 
 local LandmarkTags = {}
@@ -27,9 +28,11 @@ local folder: Folder? = nil
 local guis: { [Instance]: BillboardGui } = {}
 local shown: { [Instance]: boolean } = {}
 
-local NEAR = (G and G.TAG_NEAR) or 45
-local HYST = (G and G.TAG_HYST) or 8
-local RISE = 1.6 -- 出るとき、この studs だけ下から上がる
+-- TOWN-REAL1X-001: 街が S 倍なら、近さ・見える遠さ・浮かぶ高さも S 倍（名所の大きさに合わせる）
+local TS = TownScale.S
+local NEAR = ((G and G.TAG_NEAR) or 45) * TS
+local HYST = ((G and G.TAG_HYST) or 8) * TS
+local RISE = 1.6 * TS -- 出るとき、この studs だけ下から上がる
 local FADE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 -- 札を出す・しまう（近づいたら下からふわっと上がって出る。遠ざかったら下がって消える）
@@ -76,7 +79,7 @@ local function add(part: Instance)
 	gui.Name = "Tag_" .. id
 	gui.Adornee = part
 	gui.Size = UDim2.fromOffset(260, 30)
-	gui.MaxDistance = (G and G.TAG_MAX) or 110
+	gui.MaxDistance = ((G and G.TAG_MAX) or 110) * TS
 	gui.Enabled = false -- 近づいたら出す（下の見回り）
 	gui.LightInfluence = 0
 	-- 建物の向こうの札も見えて押せるように、いつも手前に描く（PC 確認 2026-12-10: AlwaysOnTop false だと建物にかくれた札が押せなかった）。

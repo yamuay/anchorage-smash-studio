@@ -1,0 +1,90 @@
+--!strict
+-- TOWN-REAL1X-002（試作 experiments/real_block/shared/SizeRules.luau〔METAVERSE-SIZE-001〕を本編へ）: 大きさの切りかえで、サーバーとクライアントが同じに使う計算（データと計算だけ。通信なし）。
+-- サーバーは「大きくなってよいか」を決めるのに使い、クライアントはボタンを先に灰色にするためだけに使う（決めるのはサーバー）。
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local SizeRules = {}
+
+-- 足もとの高さ（HumanoidRootPart のまん中から、HipHeight と体の半分を引く。TownGodsService の setScale と同じ考え方）
+function SizeRules.footY(root: BasePart, humanoid: Humanoid): number
+	return root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
+end
+
+local CORNERS = {
+	Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1),
+	Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1),
+}
+
+-- 1 倍のときの体の大きさ。HumanoidRootPart から見た向きで、部品の角を数え、今の大きさで割ってもどす。
+--   footprint = かべに当たる部品（CanCollide = true。R15 では HumanoidRootPart・UpperTorso・LowerTorso）のはばとおくゆきの大きい方
+--   height = 見える部品（帽子や髪もふくむ）の高さ
+-- （Model:GetBoundingBox は、2026-12-13 の Play で体の約 2 倍の高さ 11.5 を返したので使わない。
+--   見える部品の全部のはばは、腕までで約 3.5 studs。13 倍では 46 studs になり、実寸の車道〔約 40 studs〕にも街路樹にも入らない。
+--   腕や足は Roblox でもかべをすりぬけるので、かべに当たる部品のはばで決める）
+function SizeRules.baseBody(character: Model): (number, number)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return 2, 6
+	end
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	local wide = 0
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and (part.Transparency < 1 or part.CanCollide) then
+			local cLow, cHigh = Vector3.one * math.huge, -Vector3.one * math.huge
+			for _, corner in CORNERS do
+				local q = root.CFrame:PointToObjectSpace(part.CFrame:PointToWorldSpace(part.Size / 2 * corner))
+				cLow, cHigh = cLow:Min(q), cHigh:Max(q)
+			end
+			low, high = low:Min(cLow), high:Max(cHigh)
+			if part.CanCollide then
+				wide = math.max(wide, 2 * math.max(math.abs(cLow.X), math.abs(cHigh.X), math.abs(cLow.Z), math.abs(cHigh.Z)))
+			end
+		end
+	end
+	local scale = math.max(character:GetScale(), 1e-3)
+	return wide / scale, (high.Y - low.Y) / scale
+end
+
+-- 足もとを固定して target 倍の体になったときに、ぶつかる物があるか。ある → false
+-- 調べる箱: 足もとから FLOOR_SKIP 上から、体の高さまで。はばとおくゆきは、かべに当たる部品の大きい方 × FOOT_MARGIN の四角（向きを変えても同じ）
+function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: number, FOOT_MARGIN: number }): boolean
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		return false
+	end
+	local wide, tall = SizeRules.baseBody(character)
+	local side = wide * size.FOOT_MARGIN * target
+	local height = tall * target - size.FLOOR_SKIP
+	if height <= 0 then
+		return true
+	end
+	local bottom = SizeRules.footY(root, humanoid) + size.FLOOR_SKIP
+	local center = Vector3.new(root.Position.X, bottom + height / 2, root.Position.Z)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.RespectCanCollide = true -- 見た目だけの部品（当たりなし）は数えない
+	local ignore: { Instance } = {}
+	for _, player in Players:GetPlayers() do -- 人どうしはすりぬけるので、人の体は数えない
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	params.MaxParts = 1
+	local hits = Workspace:GetPartBoundsInBox(CFrame.new(center), Vector3.new(side, height, side), params)
+	return #hits == 0
+end
+
+-- TOWN-REAL1X-003（Codex PR #343 P2）: 13 倍の体の技の出始めのおそさ（秒・足す）。サーバーの SmashCombatService と、クライアントの SmashHud が同じ式を使う。
+-- サーバーは「当たりまでの遅れ」と「次の技を受けるまでの間」に足し、クライアントは「次の技を出せるまでの間」に足す（サーバーが受けない技で、動きやコンビ・かんたん操作の順が進まないように）。
+-- character の大きさ（Model:GetScale）が 1.5 より大きいときだけ fight.GIANT_WINDUP。fight が nil（実寸の街でない）なら 0
+function SizeRules.giantWindup(character: Model?, fight: { GIANT_WINDUP: number }?): number
+	if fight == nil or character == nil then
+		return 0
+	end
+	return if character:GetScale() > 1.5 then fight.GIANT_WINDUP else 0
+end
+
+return SizeRules
