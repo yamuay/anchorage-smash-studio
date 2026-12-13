@@ -188,6 +188,37 @@ function TownScaler.apply(model: Model, ox: number, oz: number)
 end
 
 -- 世界の位置（1/13 の街の数字で置いた位置）→ 広げたあとの位置
+-- Codex PR #340 P1: 高さだけを 1/13 の街の値にもどす（水と水の底など）。横の広さは S 倍のまま。
+-- 街は高さ 0 を中心に広げたので、高さと厚みを s で割れば、もとの高さになる（切った箱も、同じ名前のまま 1 つずつ直す）。
+-- exact = 名前が同じ物・prefix = 名前がこれで始まる物。戻り値: 直した部品の数
+function TownScaler.keepHeight(root: Instance, s: number, exact: { string }, prefix: { string }): number
+	local names: { [string]: boolean } = {}
+	for _, n in exact do
+		names[n] = true
+	end
+	local n = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			local hit = names[d.Name] == true
+			if not hit then
+				for _, p in prefix do
+					if string.sub(d.Name, 1, #p) == p then
+						hit = true
+						break
+					end
+				end
+			end
+			if hit then
+				local cf = d.CFrame
+				d.Size = Vector3.new(d.Size.X, d.Size.Y / s, d.Size.Z)
+				d.CFrame = cf + Vector3.new(0, cf.Position.Y / s - cf.Position.Y, 0)
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 function TownScaler.point(p: Vector3, ox: number, oz: number): Vector3
 	local s = TownScale.S
 	return Vector3.new(ox + (p.X - ox) * s, p.Y * s, oz + (p.Z - oz) * s)

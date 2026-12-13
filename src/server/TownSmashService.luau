@@ -507,7 +507,27 @@ local function respawnBuilding(b, back: number)
 	end)
 end
 
-local function hitBuilding(b, dir: Vector3)
+-- Codex PR #340 P2（TOWN-REAL1X-001）: 「あと○回」を出す所。13 倍の街では屋上（博多駅で約 216 studs）に出すと、
+-- 地上でたたいている子から遠すぎて見えない（表示の MaxDistance 90）。たたいた子にいちばん近い壁の点の、頭の少し上に出す。
+-- 1/13 の街（TS = 1）は前と同じ（建物の上のまん中）
+local function labelPoint(b, at: Vector3?): Vector3
+	if TS == 1 or at == nil then
+		return Vector3.new(b.center.X, b.top + 1.5, b.center.Z)
+	end
+	-- まとめた建物は、もとの四角それぞれの壁の点のうち、いちばん近い所
+	local best, bestDist = nil, math.huge
+	for _, q in ipairs(b.boxes or { b }) do
+		local rel = at - q.center
+		local p = Vector3.new(q.center.X + math.clamp(rel.X, -q.hx, q.hx), math.min(at.Y + 6, q.top + 1.5), q.center.Z + math.clamp(rel.Z, -q.hz, q.hz))
+		local d = Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude
+		if d < bestDist then
+			best, bestDist = p, d
+		end
+	end
+	return best or Vector3.new(b.center.X, b.top + 1.5, b.center.Z)
+end
+
+local function hitBuilding(b, dir: Vector3, at: Vector3?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
@@ -515,7 +535,7 @@ local function hitBuilding(b, dir: Vector3)
 	b.lastHit = now
 	b.hp -= 1
 	if b.hp > 0 then
-		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = Vector3.new(b.center.X, b.top + 1.5, b.center.Z) })
+		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = labelPoint(b, at) })
 		return
 	end
 	b.down = true
@@ -564,7 +584,7 @@ local function onSwing(attacker, technique)
 	end
 	local b, look = findBuilding(hrp, technique)
 	if b then
-		hitBuilding(b, look)
+		hitBuilding(b, look, hrp.Position)
 		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
 		return
 	end

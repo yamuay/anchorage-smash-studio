@@ -553,6 +553,9 @@ function FukuokaTown.build(parent)
 			model:SetAttribute("ScalePieces", report.pieces)
 		end
 		scaleWorkspaceSpots(ox, oz)
+		-- Codex PR #340 P1: 水と水の底は、深さを S 倍にしない（1/13 の街と同じ 1.4 の深さ・底は陸の 2.2 下）。
+		-- 前は底が Y −28.6 まで下がり、1 倍の体では川・池・海から陸へ上がれなかった。水の上の色の板と浜の白い波も水面にもどす
+		model:SetAttribute("ScaleKeepHeight", TownScaler.keepHeight(model, S, { "Seabed", "Water", "BeachFoam" }, { "WaterTint_" }))
 		-- ストリーミングの目標の遠さ（place の 1024 studs）は、1/13 の街ならほぼ全部が入ったが、S 倍の街では近くの数ブロックだけになり、
 		-- 遠くの名所が消える。街は今までどおり全部読みこむ（部品の数・メモリは 1/13 の街と同じ）
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -561,7 +564,72 @@ function FukuokaTown.build(parent)
 
 	model:SetAttribute("DoorOpen", openGymDoor(parent))
 	buildExitSign(parent)
+	if S ~= 1 then
+		task.spawn(FukuokaTown.runWaterRescue) -- Codex PR #340 P1: 水の中に長くいる子を、近くの陸へもどす
+	end
 	return model
+end
+
+-- Codex PR #340 P1（TOWN-REAL1X-001 だけ）: 水の中（FukuokaTown.inWater）に RESCUE_SECONDS より長くいる子を、近くの陸へもどす。
+-- 水は浅くしたのでふつうはジャンプで上がれるが、岸が高い所（岸壁・橋のたもと）でも、こまらないように。
+-- 陸 = 上から下へのレイが、地面の高さ（LAND_TOP）の近くで当たりのある部品に当たり、そこが水の中でない所。近い所から順に探す
+local RESCUE_SECONDS = 4
+local RESCUE_CHECK = 1
+local function landNear(position: Vector3, ignore: { Instance }): Vector3?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local ground = LAND_TOP * S
+	for r = 6, 900, 6 do
+		local n = math.clamp(math.floor(r / 3), 12, 48)
+		for i = 0, n - 1 do
+			local a = i / n * 2 * math.pi
+			local x, z = position.X + math.cos(a) * r, position.Z + math.sin(a) * r
+			local hit = Workspace:Raycast(Vector3.new(x, ground + 60, z), Vector3.new(0, -80, 0), params)
+			if hit and hit.Position.Y >= ground - 0.5 and hit.Position.Y <= ground + 4 then
+				if not FukuokaTown.inWater(hit.Position + Vector3.new(0, 3, 0)) then
+					return hit.Position
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function FukuokaTown.runWaterRescue()
+	local Players = game:GetService("Players")
+	local wet: { [Player]: number } = {}
+	Players.PlayerRemoving:Connect(function(player)
+		wet[player] = nil
+	end)
+	while builtOrigin do
+		task.wait(RESCUE_CHECK)
+		for _, player in ipairs(Players:GetPlayers()) do
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+			if root and humanoid and humanoid.Health > 0 and not root.Anchored and FukuokaTown.inWater(root.Position) then
+				wet[player] = (wet[player] or 0) + RESCUE_CHECK
+				if wet[player] >= RESCUE_SECONDS then
+					wet[player] = nil
+					local ignore = {}
+					for _, p in ipairs(Players:GetPlayers()) do
+						if p.Character then
+							table.insert(ignore, p.Character)
+						end
+					end
+					local stand = landNear(root.Position, ignore)
+					if stand then
+						root.AssemblyLinearVelocity = Vector3.zero
+						char:PivotTo(CFrame.new(stand + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2 + 0.3, 0)) * root.CFrame.Rotation)
+					end
+				end
+			else
+				wet[player] = nil
+			end
+		end
+	end
 end
 
 -- TOWN-004: Roblox の位置 → 街の座標（x = 扉を出て右が＋・z = 扉から前へが＋。TownKit の K.w の逆）。街を作っていなければ nil
