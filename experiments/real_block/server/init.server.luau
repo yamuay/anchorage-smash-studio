@@ -113,6 +113,11 @@ local function finish(label: string, bounds: { min: Vector3, max: Vector3 }, spa
 	root:SetAttribute("BoundsMax", bounds.max)
 	root.Parent = Workspace
 	print(("[RealBlock] 段階 %s: 部品 %d 個"):format(label, placed))
+	-- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）だけ、1 倍と 13 倍の切りかえを使う。1/13 の段階 J では使わない
+	if Workspace:GetAttribute("RealBlockStage") ~= "J" then
+		local SizeService = require(script:WaitForChild("SizeService")) :: any
+		SizeService.start(Spec)
+	end
 end
 
 if Workspace:GetAttribute("RealBlockStage") == "C" then
