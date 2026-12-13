@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local Remotes = require(Shared.Remotes)
 
 local TownTraffic = require(script.Parent.TownTraffic)
@@ -175,8 +176,10 @@ local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean
 	model.Parent = fx()
 	dir = Vector3.new(dir.X, 0, dir.Z)
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.xAxis
-	local speed = big and 26 or 42
-	local up = big and 46 or 52
+	-- TOWN-REAL1X-001: 街が S 倍なら、飛ぶ速さ・高さ・重さも S 倍（同じ形の飛び方を大きく）
+	local TS = TownScale.S
+	local speed = (big and 26 or 42) * TS
+	local up = (big and 46 or 52) * TS
 	local spinAxis = dir:Cross(Vector3.yAxis)
 	spinAxis = spinAxis.Magnitude > 0.01 and spinAxis.Unit or Vector3.xAxis
 	local t, total = 0, S.FLY_SECONDS
@@ -185,7 +188,7 @@ local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean
 	conn = RunService.Heartbeat:Connect(function(dt)
 		t += dt
 		local k = math.min(1, t / total)
-		local pos = base.Position + dir * speed * t + Vector3.new(0, up * t - 9 * t * t, 0)
+		local pos = base.Position + dir * speed * t + Vector3.new(0, up * t - 9 * TS * t * t, 0)
 		local rot = CFrame.fromAxisAngle(spinAxis, t * (big and 4 or 9)) * CFrame.Angles(0, t * 5, 0)
 		local cf = CFrame.new(pos) * rot * (base - base.Position)
 		table.clear(list)

@@ -21,6 +21,9 @@ local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
 local Town13Layout = require(Shared.Town13Layout) -- TOWN-019: 1/13 の街（ENABLED = true のときだけ使う）
 local Town13Map = require(Shared.Town13Map) -- TOWN-RELAYOUT: 地区ごとに地図どおりへ動かす
+local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001: 街を S 倍（実寸）にする
+local TownScaler = require(script.Parent.TownScaler)
+local S = TownScale.S -- 1 = 今までの 1/13 の街
 
 local rgb = TownKit.rgb
 local T = Config.FUKUOKA_TOWN
@@ -377,6 +380,33 @@ local function buildExitSign(root)
 	label.Parent = gui
 end
 
+-- TOWN-REAL1X-001: 作るときに Workspace に書いた位置（写真の場所・波の場所）を、街といっしょに S 倍の位置へ直す
+local function scaleWorkspaceSpots(ox: number, oz: number)
+	for _, name in ipairs({ "PhotoSpot", "PhotoCamera" }) do
+		local v = Workspace:GetAttribute(name)
+		if typeof(v) == "Vector3" then
+			Workspace:SetAttribute(name, TownScaler.point(v, ox, oz))
+		end
+	end
+	local i = 1
+	while typeof(Workspace:GetAttribute("PhotoFrame" .. i)) == "Vector3" do
+		Workspace:SetAttribute("PhotoFrame" .. i, TownScaler.point(Workspace:GetAttribute("PhotoFrame" .. i), ox, oz))
+		i += 1
+	end
+	local r = Workspace:GetAttribute("PhotoRadius")
+	if type(r) == "number" then
+		Workspace:SetAttribute("PhotoRadius", r * S)
+	end
+	local zone = Workspace:GetAttribute("WaveZone")
+	if typeof(zone) == "CFrame" then
+		Workspace:SetAttribute("WaveZone", zone.Rotation + TownScaler.point(zone.Position, ox, oz))
+	end
+	local size = Workspace:GetAttribute("WaveSize")
+	if typeof(size) == "Vector3" then
+		Workspace:SetAttribute("WaveSize", size * S)
+	end
+end
+
 -- parent: SmashWorld。戻り値: 街の Model（作らなかったら nil）
 function FukuokaTown.build(parent)
 	if not T.ENABLED then
@@ -407,6 +437,7 @@ function FukuokaTown.build(parent)
 	model.Name = "FukuokaTown"
 	model:SetAttribute("OriginX", ox)
 	model:SetAttribute("OriginZ", oz)
+	model:SetAttribute("TownScale", S) -- TOWN-REAL1X-001: 1 = 1/13 の街・13 = 実寸
 	builtOrigin = { x = ox, z = oz }
 	-- TOWN-002: 街の範囲（リングなしで戦える場所・Arena.inTown）。見えない壁の内側ぜんぶ（浜辺・海も）から、
 	-- ホール（扉の前の床）とジムを除く。ホールは x が HallMinX〜HallMaxX で、z が TownHallZ より手前（ジムの側）
@@ -414,18 +445,19 @@ function FukuokaTown.build(parent)
 	if BAY then
 		-- TOWN-LM100: いちばん外の壁の内がわぜんぶ。ジムの下は街に入れない（GymMinX〜GymMaxX で、海の壁 z −11 より奥）
 		local o = BAY.outer
-		Workspace:SetAttribute("TownMinX", ox + o[1])
-		Workspace:SetAttribute("TownMaxX", ox + o[2])
-		Workspace:SetAttribute("TownMinZ", oz - o[4])
-		Workspace:SetAttribute("TownMaxZ", oz - o[3])
-		Workspace:SetAttribute("TownSeaZ", oz + FukuokaTown.SEA_FRONT + 1)
-		Workspace:SetAttribute("GymMinX", ox + hall.x0 - 3)
-		Workspace:SetAttribute("GymMaxX", ox + 19)
+		-- TOWN-REAL1X-001: 街の範囲は S 倍（ホールとジムの範囲は 1 倍のまま）
+		Workspace:SetAttribute("TownMinX", ox + o[1] * S)
+		Workspace:SetAttribute("TownMaxX", ox + o[2] * S)
+		Workspace:SetAttribute("TownMinZ", oz - o[4] * S)
+		Workspace:SetAttribute("TownMaxZ", oz - o[3] * S)
+		Workspace:SetAttribute("TownSeaZ", oz + (FukuokaTown.SEA_FRONT + 1) * S)
+		Workspace:SetAttribute("GymMinX", ox + (hall.x0 - 3) * S)
+		Workspace:SetAttribute("GymMaxX", ox + 19 * S)
 	else
-		Workspace:SetAttribute("TownMinX", ox + LAND.x0 - 2)
-		Workspace:SetAttribute("TownMaxX", ox + LAND.x1 + 2)
-		Workspace:SetAttribute("TownMinZ", oz - LAND.z1 - 3)
-		Workspace:SetAttribute("TownMaxZ", oz + 12) -- 海側の見えない壁（街の座標 z = -11）まで
+		Workspace:SetAttribute("TownMinX", ox + (LAND.x0 - 2) * S)
+		Workspace:SetAttribute("TownMaxX", ox + (LAND.x1 + 2) * S)
+		Workspace:SetAttribute("TownMinZ", oz - (LAND.z1 + 3) * S)
+		Workspace:SetAttribute("TownMaxZ", oz + 12 * S) -- 海側の見えない壁（街の座標 z = -11）まで
 	end
 	Workspace:SetAttribute("HallMinX", ox + hall.x0 - 1)
 	local gymEast = origin.X + GymPlan.planVector(11.2, 0, 0).X - ox -- ジムの東のはし（斜めのガラス壁の外・図面 X 10.99）。ホールより東に出ている
@@ -512,6 +544,19 @@ function FukuokaTown.build(parent)
 	end
 	TownMaterials.apply(model) -- TOWN-017: 模型らしい材質（見た目だけ・見た目のメッシュと水を置いたあと）
 	model:SetAttribute("MeshMode", meshes ~= nil or NEW)
+	if S ~= 1 then
+		-- TOWN-REAL1X-001: できた街を、扉の中心（街の原点・高さ 0）から S 倍に広げる（長い箱は先に切る）。
+		-- 作るときの数字（K.w・表）は 1/13 のまま。世界の位置にするときだけ S をかける（toWorld・属性・クライアントの W）
+		local report = TownScaler.apply(model, ox, oz)
+		if report then
+			model:SetAttribute("ScaleSplit", report.split)
+			model:SetAttribute("ScalePieces", report.pieces)
+		end
+		scaleWorkspaceSpots(ox, oz)
+		-- ストリーミングの目標の遠さ（place の 1024 studs）は、1/13 の街ならほぼ全部が入ったが、S 倍の街では近くの数ブロックだけになり、
+		-- 遠くの名所が消える。街は今までどおり全部読みこむ（部品の数・メモリは 1/13 の街と同じ）
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end
 	model.Parent = parent
 
 	model:SetAttribute("DoorOpen", openGymDoor(parent))
@@ -532,6 +577,9 @@ function FukuokaTown.refreshEvents(ids: { string }): boolean
 	end
 	events.folder:ClearAllChildren()
 	TownEvents.build(events.K, events.folder, ids)
+	if S ~= 1 and builtOrigin then
+		TownScaler.scale(events.folder, builtOrigin.x, builtOrigin.z, S) -- TOWN-REAL1X-001: 作り直した飾りも S 倍
+	end
 	events.key = key
 	local town = events.folder.Parent
 	local on = applyYamakasaMeshes()
@@ -603,7 +651,8 @@ function FukuokaTown.toWorld(x: number, z: number): Vector3?
 		return nil
 	end
 	local sx, sz = Town13Map.shift(x, z)
-	return Vector3.new(builtOrigin.x + sx, LAND_TOP, builtOrigin.z - sz)
+	return Vector3.new(builtOrigin.x + sx * S, LAND_TOP, builtOrigin.z - sz * S) -- TOWN-REAL1X-001: S 倍
+
 end
 
 -- 世界の位置 → 動かしたあとの街の座標（ずれを引かない・名所の台や Town13Land.json と同じ数字）
@@ -611,7 +660,7 @@ function FukuokaTown.toTownRaw(position: Vector3): (number?, number?)
 	if not builtOrigin then
 		return nil, nil
 	end
-	return position.X - builtOrigin.x, builtOrigin.z - position.Z
+	return (position.X - builtOrigin.x) / S, (builtOrigin.z - position.Z) / S -- TOWN-REAL1X-001: S 倍の逆
 end
 
 -- 世界の位置 → 動かす前の街の座標（toWorld の逆）

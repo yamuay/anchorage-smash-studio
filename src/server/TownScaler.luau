@@ -1,0 +1,196 @@
+--!strict
+-- TOWN-REAL1X-001: できた 1/13 の街を、街の原点（ジムの扉の中心・高さ 0）を中心に TownScale.S 倍にする。
+-- 1. 広げると 1 辺が 2048 studs をこえる箱（陸・水・海の底・外のかべ・長い道など）を、先に TILE の長さのタイルに切る
+-- 2. Model:ScaleTo で、部品の大きさと位置・メッシュ・アタッチメント・溶接・光などをまとめて広げる
+-- メッシュ（MeshPart）は切れないので、こえる物は名前を Output に出す（広げたあと 2048 で止まる）
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TownScale = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownScale"))
+
+local TownScaler = {}
+
+local LIMIT = 2048
+
+-- 1 つの箱を、各辺が tile 以下になるように切る。切ったら元の部品は消す。戻り値: 切ってできた数（切らなければ 0）
+local function splitPart(part: BasePart, tile: number): number
+	local size = part.Size
+	local nx = math.max(1, math.ceil(size.X / tile))
+	local ny = math.max(1, math.ceil(size.Y / tile))
+	local nz = math.max(1, math.ceil(size.Z / tile))
+	if part:IsA("WedgePart") then
+		-- くさびは X（横）だけで切る（Y と Z で切ると坂の形が変わる）
+		ny, nz = 1, 1
+	end
+	if nx * ny * nz <= 1 then
+		return 0
+	end
+	local piece = Vector3.new(size.X / nx, size.Y / ny, size.Z / nz)
+	local parent = part.Parent
+	local made = 0
+	for ix = 1, nx do
+		for iy = 1, ny do
+			for iz = 1, nz do
+				local offset = Vector3.new(
+					(ix - 0.5) * piece.X - size.X / 2,
+					(iy - 0.5) * piece.Y - size.Y / 2,
+					(iz - 0.5) * piece.Z - size.Z / 2
+				)
+				local p = part:Clone()
+				p.Size = piece
+				p.CFrame = part.CFrame * CFrame.new(offset)
+				p.Parent = parent
+				made += 1
+			end
+		end
+	end
+	part:Destroy()
+	return made
+end
+
+-- root の中の、広げると上限をこえる部品を切る。戻り値: { split = 切った元の数, pieces = できた数, meshes = こえるメッシュの名前 }
+function TownScaler.splitBig(root: Instance, s: number, tile: number)
+	local report = { split = 0, pieces = 0, meshes = {} :: { string }, big = {} :: { any } }
+	local list = {}
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local m = math.max(d.Size.X, d.Size.Y, d.Size.Z)
+			if m * s > LIMIT then
+				table.insert(list, d)
+			end
+		end
+	end
+	for _, d in ipairs(list) do
+		local box = (d.ClassName == "Part" and (d :: Part).Shape == Enum.PartType.Block) or d:IsA("WedgePart")
+		if box then
+			local n = splitPart(d, tile)
+			if n > 0 then
+				report.split += 1
+				report.pieces += n
+			end
+		elseif d:IsA("MeshPart") and not d.CanCollide then
+			-- 見た目だけのメッシュ（地区の地面など）: 広げたあとに、SpecialMesh の Scale で大きさを出す（MeshPart は 2048 で止まるため）
+			table.insert(report.big, {
+				part = d,
+				name = d.Name,
+				parent = d.Parent,
+				cf = d.CFrame,
+				size = d.Size,
+			})
+		elseif #report.meshes < 40 then
+			table.insert(report.meshes, d:GetFullName() .. string.format(" (%.0f)", math.max(d.Size.X, d.Size.Y, d.Size.Z)))
+		end
+	end
+	return report
+end
+
+-- 見た目だけの MeshPart → 同じメッシュを SpecialMesh で target の大きさに出す Part（2048 studs をこえられる）。
+-- 色は SurfaceAppearance の ColorMap（なければ TextureID）を使う。法線などの画像は使えない（平らな地面なので見た目はほぼ同じ）
+local function bigMesh(src: MeshPart, target: Vector3): Part?
+	local native = src.MeshSize
+	if native.X <= 0 or native.Y <= 0 or native.Z <= 0 then
+		return nil
+	end
+	local part = Instance.new("Part")
+	part.Name = src.Name
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = src.CastShadow
+	part.Transparency = src.Transparency
+	part.Color = src.Color
+	part.Material = src.Material
+	part.Size = Vector3.new(math.min(target.X, LIMIT), math.min(target.Y, LIMIT), math.min(target.Z, LIMIT))
+	for name, value in pairs(src:GetAttributes()) do
+		part:SetAttribute(name, value)
+	end
+	part:SetAttribute("TownScaleMesh", true)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = src.MeshId
+	local function colorOf(sa: Instance?): string?
+		if not sa then
+			return nil
+		end
+		local ok, uri = pcall(function()
+			local c = (sa :: any).ColorMapContent
+			return if typeof(c) == "Content" then c.Uri else (sa :: any).ColorMap
+		end)
+		if ok and type(uri) == "string" and uri ~= "" then
+			return uri
+		end
+		return nil
+	end
+	local texture = colorOf(src:FindFirstChildOfClass("SurfaceAppearance"))
+	if not texture then
+		-- 街に置くときに画像が外れていたら、見本（ReplicatedStorage.Assets）の同じ名前のメッシュから読む
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local same = assets and assets:FindFirstChild(src.Name, true)
+		texture = colorOf(same and same:FindFirstChildOfClass("SurfaceAppearance"))
+	end
+	texture = texture or src.TextureID
+	mesh.TextureId = texture
+	mesh.Scale = Vector3.new(target.X / native.X, target.Y / native.Y, target.Z / native.Z)
+	mesh.Parent = part
+	return part
+end
+
+-- 子どもたちを、(ox, 0, oz) を中心に s 倍にする（root が Model なら root ごと・Folder なら一時の Model に入れて）
+function TownScaler.scale(root: Instance, ox: number, oz: number, s: number)
+	if s == 1 then
+		return
+	end
+	local pivot = CFrame.new(ox, 0, oz)
+	if root:IsA("Model") then
+		root.WorldPivot = pivot
+		root:ScaleTo(root:GetScale() * s)
+		return
+	end
+	local temp = Instance.new("Model")
+	temp.Name = "TownScaleTemp"
+	local kids = root:GetChildren()
+	for _, c in ipairs(kids) do
+		c.Parent = temp
+	end
+	temp.WorldPivot = pivot
+	temp:ScaleTo(s)
+	for _, c in ipairs(kids) do
+		c.Parent = root
+	end
+	temp:Destroy()
+end
+
+-- 街の Model をまるごと広げる（切ってから広げる）。戻り値: 切った数などの報告
+function TownScaler.apply(model: Model, ox: number, oz: number)
+	local s = TownScale.S
+	if s == 1 then
+		return nil
+	end
+	local report = TownScaler.splitBig(model, s, TownScale.TILE)
+	-- 大きすぎる見た目のメッシュは、いったん外して、広げたあとに作り直す
+	for _, b in ipairs(report.big) do
+		b.part.Parent = nil
+	end
+	TownScaler.scale(model, ox, oz, s)
+	for _, b in ipairs(report.big) do
+		local carrier = bigMesh(b.part, b.size * s)
+		if carrier then
+			local p = b.cf.Position
+			carrier.CFrame = b.cf.Rotation + Vector3.new(ox + (p.X - ox) * s, p.Y * s, oz + (p.Z - oz) * s)
+			carrier.Parent = b.parent
+		end
+		b.part:Destroy()
+	end
+	if #report.meshes > 0 then
+		warn(("[TownScaler] %d 個のメッシュは %d 倍で %d studs をこえる: %s"):format(#report.meshes, s, LIMIT, table.concat(report.meshes, ", ")))
+	end
+	return report
+end
+
+-- 世界の位置（1/13 の街の数字で置いた位置）→ 広げたあとの位置
+function TownScaler.point(p: Vector3, ox: number, oz: number): Vector3
+	local s = TownScale.S
+	return Vector3.new(ox + (p.X - ox) * s, p.Y * s, oz + (p.Z - oz) * s)
+end
+
+return TownScaler
