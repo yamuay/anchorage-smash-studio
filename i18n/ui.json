@@ -2830,14 +2830,14 @@
   "vi": "%s: Cứ dùng mãi một chiêu là ta chặn đấy!"
  },
  {
-  "ja": "マッチ未開始　タイマー停止",
-  "en": "Match not started  Timer stopped",
-  "ko": "시합 시작 전  타이머 정지",
-  "zh-cn": "比赛未开始　计时停止",
-  "zh-tw": "比賽未開始　計時停止",
-  "th": "ยังไม่เริ่มแมตช์  หยุดเวลา",
-  "id": "Pertandingan belum mulai  Waktu berhenti",
-  "vi": "Trận chưa bắt đầu  Đồng hồ dừng"
+  "ja": "まだ試合の前だよ",
+  "en": "No match yet",
+  "ko": "아직 시합 전이에요",
+  "zh-cn": "还没开始比赛哦",
+  "zh-tw": "還沒開始比賽喔",
+  "th": "ยังไม่เริ่มการแข่งนะ",
+  "id": "Pertandingan belum mulai",
+  "vi": "Trận đấu chưa bắt đầu"
  },
  {
   "ja": "ガード",
