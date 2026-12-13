@@ -1712,6 +1712,7 @@ Config.SMASH = {
 		hilite_other = "最後は %s でリングの外へ！",
 		result_again = "もう一度",
 		result_walk = "モンコンを外して散歩",
+		result_walk_off = "散歩する", -- PLAY-REVIEW-001: モンコンがもう外れているとき（スパーで負けたあとなど）
 		rematch_wait = "みんながそろったら、すぐ始まるよ", -- P1-REMATCH-001: 「もう一度」を押して、ほかの人を待っているとき
 		match_full = "もう 4 人が戦っているよ。次の試合を待ってね",
 		match_wait_result = "試合の結果を見てね。少し待ってね",

@@ -3840,6 +3840,16 @@
   "vi": "Tháo Mongkol đi dạo"
  },
  {
+  "ja": "散歩する",
+  "en": "Go for a walk",
+  "ko": "산책하기",
+  "zh-cn": "去散步",
+  "zh-tw": "去散步",
+  "th": "ไปเดินเล่น",
+  "id": "Jalan-jalan",
+  "vi": "Đi dạo"
+ },
+ {
   "ja": "みんながそろったら、すぐ始まるよ",
   "en": "It starts as soon as everyone is here",
   "ko": "모두 모이면 바로 시작해요",
