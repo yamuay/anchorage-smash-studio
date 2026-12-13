@@ -1,5 +1,5 @@
 # CI for ANCHORAGE SMASH STUDIO (added 2026-11-22, OPS-002).
-# Runs on every PR and on pushes to main. Checks only what a GitHub runner can check:
+# Runs on every PR (not on pushes to main since 2026-12-13; use Run workflow to check main by hand). Checks only what a GitHub runner can check:
 #   - guard regression tests (.claude/hooks/test_guard.py)
 #   - in-game text kanji level (scripts/check-kids-kanji.py)
 #   - town traffic routes (scripts/gen-town-traffic.py --check, TOWN-011)
@@ -25,12 +25,9 @@ on:
       - "**/*.md"
       - "review_feedback/**"
       - ".playwright-mcp/**"
-  push:
-    branches: [main]
-    paths-ignore:
-      - "**/*.md"
-      - "review_feedback/**"
-      - ".playwright-mcp/**"
+  # main への push では走らせない（PR で同じ内容が通っており、マージのたびの 2 回目を省く）。
+  # main の状態を確かめたいときは、Actions の画面から手で動かす（Run workflow）。
+  workflow_dispatch:
 
 permissions:
   contents: read
