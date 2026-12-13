@@ -23,6 +23,7 @@ type State = {
 	baseHip: number?,
 	baseWalk: number?,
 	baseJump: number?,
+	townJump: boolean, -- TOWN-JUMP-001: 街のジャンプ（体の高さに合わせた高さと重力）を使う所にいる
 }
 
 local SizeService = {}
@@ -38,7 +39,7 @@ local started = false
 local function stateOf(player: Player): State
 	local s = states[player]
 	if not s then
-		s = { scale = 1, busy = false, lastAsk = -math.huge, token = 0 }
+		s = { scale = 1, busy = false, lastAsk = -math.huge, token = 0, townJump = false }
 		states[player] = s
 	end
 	return s
@@ -66,12 +67,42 @@ local function applyScale(character: Model, state: State, s: number)
 	character:PivotTo(character:GetPivot() + Vector3.new(0, want - root.Position.Y, 0))
 end
 
+local JUMP: any = S and S.JUMP and S.JUMP.ENABLED == true and S.JUMP or nil
+
+-- TOWN-JUMP-001: 街のジャンプの上向きの速さ（s 倍の体）。高さ h = BODY_HEIGHT × BODIES × s、重力 g × s のとき
+-- v = √(2 × g·s × h·s) = s × √(2 g × BODY_HEIGHT × BODIES)。空中の時間 2v ÷ (g·s) は s によらず同じ
+function SizeService.townJumpPower(s: number): number
+	if not JUMP then
+		return 0
+	end
+	return s * math.sqrt(2 * workspace.Gravity * JUMP.BODY_HEIGHT * JUMP.BODIES)
+end
+
+-- ジャンプの高さ（と、街のジャンプなら空中の重力の倍率）だけを書く。歩く速さ（ガード中の遅さなど）はさわらない
+local function setJump(player: Player, humanoid: Humanoid, state: State, s: number)
+	local giant = s > 1
+	if JUMP and state.townJump then
+		-- 体の高さの BODIES 倍まで上がる速さ。重力の倍率はクライアントの BodyGravity が空中だけ足す（属性 BodyGravity = s）
+		humanoid.UseJumpPower = true
+		humanoid.JumpPower = SizeService.townJumpPower(s)
+		local g = if giant then s else nil
+		if player:GetAttribute("BodyGravity") ~= g then
+			player:SetAttribute("BodyGravity", g)
+		end
+		return
+	end
+	if player:GetAttribute("BodyGravity") ~= nil then
+		player:SetAttribute("BodyGravity", nil)
+	end
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = (state.baseJump or 7.2) * (if giant then S.JUMP_RATIO else 1)
+end
+
 local function setMotion(player: Player, humanoid: Humanoid, state: State, s: number)
 	local giant = s > 1
 	local mult = if speedMult then speedMult(player) else 1
 	humanoid.WalkSpeed = (state.baseWalk or 16) * (if giant then S.WALK_RATIO else 1) * mult
-	humanoid.UseJumpPower = false
-	humanoid.JumpHeight = (state.baseJump or 7.2) * (if giant then S.JUMP_RATIO else 1)
+	setJump(player, humanoid, state, s)
 end
 
 local function change(player: Player, state: State, target: number)
@@ -159,6 +190,8 @@ local function onCharacter(player: Player, character: Model)
 	state.busy = false
 	state.scale = 1
 	state.baseHip, state.baseWalk, state.baseJump = nil, nil, nil
+	state.townJump = false -- 新しい体は、見回り（StreetFightService）が街の中と分かってから街のジャンプにする
+	player:SetAttribute("BodyGravity", nil)
 	player:SetAttribute("BodyScale", 1)
 	player:SetAttribute("BodySizing", false)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -218,6 +251,24 @@ function SizeService.restoreMotion(player: Player)
 		return
 	end
 	setMotion(player, humanoid, state, state.scale)
+end
+
+-- TOWN-JUMP-001: 街のジャンプ（体の高さに合わせた高さと重力）を使うか。StreetFightService の見回りが、
+-- 街の中で勝負をしていない間は true、ジムの中・スパー・神さま・ロボとの勝負の間は false にする。変わったときだけ体に書く
+function SizeService.setTownJump(player: Player, on: boolean)
+	if not JUMP then
+		return
+	end
+	local state = states[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not state or not humanoid or state.townJump == on or state.baseWalk == nil then
+		return -- 体の値をまだ読んでいない（出た直後）なら、次の見回りで
+	end
+	state.townJump = on
+	if not state.busy then
+		setJump(player, humanoid, state, state.scale) -- 変わっている最中なら、終わりの setMotion で入る
+	end
 end
 
 function SizeService.setGrowGuard(fn: (Player) -> string?)
