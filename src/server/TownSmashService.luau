@@ -35,6 +35,7 @@ local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
 -- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、一覧・当たりの探し方・乗り物の表を新しい物にする。false なら今と同じ
 local Town13Play = require(script.Parent.Town13Play)
+local TownSolidify = require(script.Parent.TownSolidify) -- TOWN-COLLIDE-001: メッシュに足した見えない箱
 
 local C = Config.SMASH.COMBAT
 local S = Config.FUKUOKA_TOWN.SMASH
@@ -590,6 +591,15 @@ local function showBuilding(b, on: boolean)
 		if p.Parent then
 			p.CanCollide = on
 			p.CanQuery = on
+		end
+	end
+	-- TOWN-COLLIDE-001: 見た目のメッシュに足した見えない箱（TownSolidify・街ができたあとに作られる）も、こわれている間は当たりなし
+	for _, p in ipairs(b.visuals) do
+		for _, f in ipairs(TownSolidify.fillsOf(p)) do
+			if f.Parent then
+				f.CanCollide = on
+				f.CanQuery = on
+			end
 		end
 	end
 	for _, g in ipairs(b.guis) do

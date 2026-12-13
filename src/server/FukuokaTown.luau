@@ -595,6 +595,14 @@ function FukuokaTown.build(parent)
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	end
 	model.Parent = parent
+	-- TOWN-COLLIDE-001: 見えているのにすりぬける大きな物（山・名所・ビル）に当たりをつける（Workspace に入れたあと・レイで測る）。
+	-- メッシュの細かい形を読むのに時間がかかるので、サーバーの始まりを止めないよう別に動かす（終わると街の属性 CollideSeconds が付く）
+	task.spawn(function()
+		local ok, err = pcall(require(script.Parent.TownSolidify).apply, model)
+		if not ok then
+			warn("[TownSolidify] " .. tostring(err))
+		end
+	end)
 
 	model:SetAttribute("DoorOpen", openGymDoor(parent))
 	buildExitSign(parent)
