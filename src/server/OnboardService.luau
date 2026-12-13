@@ -100,6 +100,42 @@ local function watchFunnel(player)
 	end
 end
 
+local started = {} -- [player] = true（この回の遊びで 1 回だけ見る）
+local firstChar = {} -- [player] = { char = Model, at = os.clock() }（この回の遊びで最初に出たキャラ）
+local touched = {} -- [player] = true（自分でモンコンを着けた・外したことがある）
+local auto = {} -- [player] = os.clock()（自動で着けた時刻。外す・結果が出るまで、ほかの子は着けられない）
+
+-- リングの床（FightFloor の印のある部品）。無ければ nil
+local function fightFloor()
+	local world = Workspace:FindFirstChild("SmashWorld")
+	for _, d in ipairs(world and world:GetDescendants() or {}) do
+		if d:IsA("BasePart") and d:GetAttribute("FightFloor") == true then
+			return d
+		end
+	end
+	return nil
+end
+
+-- 今、自動で始めてよいか（だれも着けていない・試合がない・ジムのリングのそば）
+local function canStart(player, char)
+	if player.Parent ~= Players or player.Character ~= char or player:GetAttribute("StreetReady") == true then
+		return false
+	end
+	if Workspace:GetAttribute("SpawnInGym") ~= true or Workspace:GetAttribute("GymPropsMissing") == true then
+		return false
+	end
+	if SmashMatchService.phase() ~= "idle" or FightReadyService.readyCount() > 0 then
+		return false -- ほかの子が遊んでいる・待っている（自動で対戦に入れない）
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not humanoid or humanoid.Health <= 0 or Arena.inTown(hrp.Position) then
+		return false
+	end
+	local d = hrp.Position - Arena.ringCenter()
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= Config.SMASH.READY_RADIUS_STUDS
+end
+
 -- リングの中、コーチの立ち位置の正面（西）へ運んで、東（コーチ）を向かせる（コーチの立ち位置と同じ式）
 local function moveIntoRing(char)
 	local floor = fightFloor()
