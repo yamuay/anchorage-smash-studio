@@ -1148,7 +1148,7 @@ local function wander(god)
 		-- ふっとんで遠くへ・落ちた・水の中: 白いけむりで生まれた所へ。総攻撃の最中は watchRaid が子の近くへ出直させる。
 		-- 休みのあいだは待つ（ほかの地区から来た神さまは、おじぎのあとで帰る）
 		if god.state == "calm" or god.state == "called" then
-			local far = flat(root.Position - god.home).Magnitude > G.HOME_LEASH * TownScale.S -- TOWN-GODS-MORE-001: 実寸の街では歩く場所も S 倍なので、ひもも S 倍（前は 1 歩ごとに家へもどされた）
+			local far = flat(root.Position - god.home).Magnitude > (god.leash or G.HOME_LEASH) -- TOWN-GODS-MORE-001: ひもは歩く場所の大きさに合わせる（spawnGod）
 			if far or root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
 				sendHome(god)
 				continue
@@ -1310,6 +1310,10 @@ function spawnGod(spawn)
 		return
 	end
 	god.home = home
+	-- TOWN-GODS-MORE-001: 家へのひも。実寸の街では歩く場所も S 倍なので S 倍（前は 1 歩ごとに家へもどされた）。
+	-- 百道・二見ヶ浦など、歩く場所がそれより広いときは、その端から端（対角）＋ HOME_LEASH まで（ふつうに歩いて家へもどされない）
+	local span = if rect.kind == "ring" then rect.r * 2 else math.sqrt((rect.x1 - rect.x0) ^ 2 + (rect.z1 - rect.z0) ^ 2)
+	god.leash = math.max(G.HOME_LEASH * TownScale.S, span * TownScale.S + G.HOME_LEASH)
 	local fighter, model = CoachDummy.create(home + Vector3.new(0, 3.5, 0), Workspace, {
 		look = { PARTS_MODEL = def.model, TEXTURE = def.texture, JOINTS = joints },
 		tag = string.format(G.TEXT.tag, def.name),
