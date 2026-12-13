@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## LM100-TALK-002 名所の札をタップ →「どんな所か」「なるほど！」「キックボクシングで例えると」の 3 ページ — Claude 2026-12-12
+
+> ブランチ `claude/landmark-tag-3pages`（main e59ad03 の上）。Ryota 2026-12-12「ランドマークのテキストをタップすると、概要詳細、なるほど、キックボクシングに例えると、を記載してください。」
+- **読み方**: 札 109 か所のうち、もとの 35 か所（LandmarkBook）はもう 3 ページ（#221・#251）。新しい 74 か所（LandmarkBook100）は 1 ページだけだったので、naruhodo・kick（と英語 en2・en3）を足して 109 か所すべて 3 ページにした。板（LandmarkTalk）の形は変えない（カードに naruhodo・kick があれば 3 ページになるしくみ）。
+- **変更ファイル**: `shared/LandmarkBook100.luau`（74 か所 × 4 項目）・`client/LandmarkTalk.luau`（コメントだけ）・`i18n/lm100_more.json`（148 文 × 7 言語）・`shared/LangData/*.json`・`docs/proposals/lm100_talk_002/README.md`（事実の一覧と確かめ方）。
+- **文の長さ**: 日本語は 1 ページ 66 字まで（いままでの最長 70 字より短い・英語ありで 6 行に入る）。
+- **確かめたこと（クラウド）**: `i18n.py --check --strict`・`check-kids-kanji.py`・`check-landmark-tags.py`・`check-luau-brackets.py` OK。Studio・スマホは PC で。
+- **人間が Play で見る 5 項目**: (1) 新しい名所（例: 長浜の屋台・博多千年門）の札をタップすると 1 / 3 → 2 / 3「なるほど！」→ 3 / 3「キックボクシングで例えると」(2) 「次」「×」が効く (3) iPhone 横で本文がはみ出さない (4) 英語の表示で en2・en3 が出る (5) 出力にエラーがない
+
 ## CUT-PLAY-001 しっぽ取り・ラリー・タオルとどけを削除 — Claude 2026-12-10
 
 > ブランチ `claude/remove-tail-rally-signal`。Ryota 2026-12-10「以下機能は削除してください。しっぽ取り、ラリー、タオルとどけ」。

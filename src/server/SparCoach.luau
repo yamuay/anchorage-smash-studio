@@ -134,6 +134,7 @@ end
 --   pace = number?（TOWN-GODS-002: すき（recover）と攻める間かく（gap）にかける倍率。1 より小さいほど速く打ってくる。合図（tell）・技の COOLDOWN・
 --          1 発の強さは変えない。省略は 1＝ジムと街のスパーは今までどおり）,
 --   speedMult = number?, baseSpeed = number?（TOWN-GODS-003: 動く速さ〔表の speed。無い強さは baseSpeed〕にかける倍率。省略は 1＝今までどおり）,
+--   speedFor = function(dist: number) -> number?（ROBOT-CHASE-001: 相手との距離〔体のはしから〕に合わせた速さ。nil を返すと表の速さ。省略は表の速さ）,
 -- }
 -- 戻り値: { noteHit = function(gesture), hold = function(seconds) }
 --   noteHit: 相手がコーチに技を当てたときに呼ぶ（同じ技 2 回でガード）。hold: この秒は打たない（街で出直したあと・TOWN-SPAR-001）
@@ -261,8 +262,16 @@ function SparCoach.start(o)
 			if not (root and humanoid and humanoid.Health > 0) then
 				continue
 			end
-			if L.speed and humanoid.WalkSpeed ~= L.speed then
-				humanoid.WalkSpeed = L.speed
+			local wantSpeed = L.speed
+			if o.speedFor then
+				local t0 = o.target()
+				local thrp0 = t0 and t0.Character and t0.Character:FindFirstChild("HumanoidRootPart")
+				if thrp0 then
+					wantSpeed = tonumber(o.speedFor(edgeDist(model, root.Position, t0.Character, thrp0.Position))) or wantSpeed
+				end
+			end
+			if wantSpeed and humanoid.WalkSpeed ~= wantSpeed then
+				humanoid.WalkSpeed = wantSpeed
 			end
 			local hl, bang = marks(model)
 			-- ガードの見た目（真実はサーバーの guarding。止めたら SmashCombatService が外す）

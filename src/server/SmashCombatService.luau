@@ -196,6 +196,7 @@ local streetStats = {} -- [player] = { gauge, stocks }
 local townPair = {}
 -- TOWN-GODS-001（総攻撃）: 1 人の子に、神さまが何体も組になる。[子] = { [神さま] = true }。townPair[神さま] = 子・townPair[子] = 最初の神さま（印）
 local townGroup = {}
+local untouchable = {} -- [代役] = true（ROBOT-CHASE-001: 大ジャンプで体を固定している間のロボ。組の子の技を当てない）
 local townWaiting = {} -- [神さま] = true（総攻撃で順番を待っている。技を出していても当たりの確かめで当てない）
 local townGp = {} -- [子] = { [印] = true }（街のスパーの「よかった1つ」の印。P2-GOODPOINT-001 と同じ印の名前）
 -- TOWN-GODS-001: 組の数え方を知らせる先（街のスパーと街の神さまの 2 つ）。どちらも自分の組だけを見て数える
@@ -291,6 +292,7 @@ function SmashCombatService.forget(fighter)
 	endFlight(fighter) -- P2-FLY-001
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
 	comboBuf[fighter] = nil
+	untouchable[fighter] = nil -- ROBOT-CHASE-001
 	charge[fighter], specialToken[fighter], specialRunning[fighter] = nil, nil, nil
 	guarding[fighter], guardBrokenUntil[fighter], lastGuardToggle[fighter], lastTip[fighter] = nil, nil, nil, nil
 	for victim, hit in pairs(lastHitBy) do
@@ -700,7 +702,7 @@ local function opponentsOf(attacker)
 	if group then
 		local list = {}
 		for god in pairs(group) do
-			if townPair[god] == attacker then
+			if townPair[god] == attacker and not untouchable[god] then
 				table.insert(list, god)
 			end
 		end
@@ -1159,6 +1161,14 @@ function SmashCombatService.removeTownGroup(kid, god)
 end
 
 -- 総攻撃の順番待ち（true のあいだ、その神さまの技は当たらない）。組の神さまだけ
+-- ROBOT-CHASE-001: 組の代役（ロボ）を、この間だけ技が当たらないようにする（体を固定して大ジャンプしている間。固定中はふっとばせないので）
+function SmashCombatService.setUntouchable(fighter, on)
+	if isRealPlayer(fighter) then
+		return
+	end
+	untouchable[fighter] = if on then true else nil
+end
+
 function SmashCombatService.setTownWaiting(god, on)
 	if isRealPlayer(god) or townPair[god] == nil then
 		townWaiting[god] = nil
