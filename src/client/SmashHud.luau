@@ -46,6 +46,7 @@ local timerPill, timerLabel, timerScale -- P1-SMASH-003: 試合の残り時間�
 local combat = { gauge = 0, stocks = Config.SMASH.COMBAT.STOCKS, maxStocks = Config.SMASH.COMBAT.STOCKS, hp = nil :: number? }
 -- TOWN-REAL1X-002: 実寸の街の HP100 の戦い（無ければ nil = 今までどおり）
 local HPF = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownScale")) :: any).FIGHT
+local SizeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SizeRules")) -- TOWN-REAL1X-003
 
 -- TOWN-REAL1X-002: 最後に当てた相手の頭の上に、HP の帯を FOE_SECONDS 秒（自分の画面だけ・名前は出さない）
 local foeGui: BillboardGui? = nil
@@ -321,9 +322,19 @@ end
 
 -- 技を出す。送るのは区分（technique）と見た目の技（gesture）だけ（当たり・ゲージ・ふっとびはサーバーが決める）。
 -- 連打はサーバーと同じ数え方（どの区分でも最後の攻撃から COOLDOWN[区分]）に 1 回だけ。受け付けられない入力で動きやコンビネーションが進まないように（Codex A1 #6）
+-- TOWN-REAL1X-003（Codex PR #343 P2）: サーバーと同じ「次の技までの間」= COOLDOWN[区分] ＋ 13 倍の出始めのおそさ。
+-- 13 倍の足しはサーバーと同じく、街のモンコン（属性 StreetReady）を着けているときだけ（SizeRules.giantWindup が今の体の大きさで決める）
+local function attackGap(technique)
+	local gap = S.COMBAT.COOLDOWN[technique] or 0.25
+	if HPF and player:GetAttribute("StreetReady") == true then
+		gap += SizeRules.giantWindup(player.Character, HPF)
+	end
+	return gap
+end
+
 local function attack(technique)
 	local now = os.clock()
-	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	local cooldown = attackGap(technique)
 	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
 		return -- ロッカー・入場などの画面のときは出さない
 	end
@@ -348,7 +359,7 @@ local function easyAttack()
 	end
 	local step = E.SEQ[easyStep]
 	local technique, gesture = step[1], step[2]
-	local cooldown = S.COMBAT.COOLDOWN[technique] or 0.25
+	local cooldown = attackGap(technique)
 	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
 		return
 	end

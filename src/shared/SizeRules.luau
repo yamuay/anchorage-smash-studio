@@ -77,4 +77,14 @@ function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: nu
 	return #hits == 0
 end
 
+-- TOWN-REAL1X-003（Codex PR #343 P2）: 13 倍の体の技の出始めのおそさ（秒・足す）。サーバーの SmashCombatService と、クライアントの SmashHud が同じ式を使う。
+-- サーバーは「当たりまでの遅れ」と「次の技を受けるまでの間」に足し、クライアントは「次の技を出せるまでの間」に足す（サーバーが受けない技で、動きやコンビ・かんたん操作の順が進まないように）。
+-- character の大きさ（Model:GetScale）が 1.5 より大きいときだけ fight.GIANT_WINDUP。fight が nil（実寸の街でない）なら 0
+function SizeRules.giantWindup(character: Model?, fight: { GIANT_WINDUP: number }?): number
+	if fight == nil or character == nil then
+		return 0
+	end
+	return if character:GetScale() > 1.5 then fight.GIANT_WINDUP else 0
+end
+
 return SizeRules

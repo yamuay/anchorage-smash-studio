@@ -27,6 +27,7 @@ local C = Config.SMASH.COMBAT
 local F = C.FLY -- P2-FLY-001
 -- TOWN-REAL1X-002: 実寸の街の HP100 の戦い（無ければ nil = 今までどおり）。街のモンコンの子どうしだけ（スパー・神さま・リングは今まで）
 local HPF = (require(Shared.TownScale) :: any).FIGHT
+local SizeRules = require(Shared.SizeRules) -- TOWN-REAL1X-003: 13 倍の出始めのおそさ（クライアントと同じ式）
 local T = Config.SMASH.TEXT
 local K = Config.SMASH.COMBO -- P2-COMBO-001
 local J = Config.SMASH.JOB -- P2-JOB-001
@@ -254,8 +255,7 @@ local function giantWindup(attacker)
 	if HPF == nil or not isRealPlayer(attacker) or not streetActive(attacker) then
 		return 0
 	end
-	local char = attacker.Character
-	return if char and char:GetScale() > 1.5 then HPF.GIANT_WINDUP else 0
+	return SizeRules.giantWindup(attacker.Character, HPF) -- TOWN-REAL1X-003: クライアント（SmashHud）と同じ式
 end
 
 -- P2-GOODPOINT-001: 試合のあいだの「よかった1つ」の印（その試合の stats に持つ。試合の始まりに stats ごと作り直される・保存しない）。
