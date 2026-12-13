@@ -84,6 +84,18 @@ local function waitFor(fn: () -> boolean, seconds: number): boolean
 	end
 	return fn()
 end
+-- METAVERSE-HP-FIX-001: 1 倍のふつうの歩く速さで、ほんとうに歩けるか（サーバーから MoveTo で 1.2 秒歩かせ、進んだ長さを見る）
+local NORMAL_WALK = game:GetService("StarterPlayer").CharacterWalkSpeed
+local function walkCheck(p: Player, dir: Vector3): (number, number)
+	local hum = (p.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+	local speed = hum.WalkSpeed
+	local p0 = root(p).Position
+	hum:MoveTo(p0 + dir * 14)
+	task.wait(1.2)
+	local moved = ((root(p).Position - p0) * Vector3.new(1, 0, 1)).Magnitude
+	hum:Move(Vector3.zero)
+	return speed, moved
+end
 local function has(p: Player, text: string): boolean
 	for _, s in got[p] or {} do
 		if s == text then
@@ -176,6 +188,9 @@ local ok, err = pcall(function()
 	local back = waitFor(function() return scale(B) < 1.01 and B:GetAttribute("RealBlockSizing") == false end, 4)
 	local cool = B:GetAttribute("RealBlockCoolEnd")
 	result("足もとねらい 3 回で 1 倍へ", back and type(cool) == "number", ("大きさ %.2f・1 倍でいる時間 %s 秒"):format(scale(B), if type(cool) == "number" then ("%.0f"):format(cool - Workspace:GetServerTimeNow()) else "なし"))
+	task.wait(1.3) -- よろけ（1 秒）が終わるまで
+	local ws4, mv4 = walkCheck(B, Vector3.xAxis)
+	result("ふつうの足もと 3 発のあと 1 倍の速さで歩ける", ws4 == NORMAL_WALK and mv4 > 4, ("WalkSpeed %.1f（ふつう %.1f）・1.2 秒で %.1f studs"):format(ws4, NORMAL_WALK, mv4))
 
 	-- 5. ひと休み（HP 0）ともどり
 	local rested = false
@@ -296,6 +311,48 @@ local ok, err = pcall(function()
 	task.wait(0.8)
 	fire(B, "size")
 	waitFor(function() return scale(B) < 1.01 and B:GetAttribute("RealBlockSizing") == false end, 4)
+
+	-- 10-2. Codex P2（PR #338 の 2 回目）: ちぢむ とちゅうに足もとねらいの 3 発目を受けても、よろけのあと 1 倍のふつうの速さで歩ける
+	task.wait(0.8)
+	put(A, 40, 10, Vector3.new(44, 0, 10))
+	put(B, -40, 10, Vector3.new(-30, 0, 10)) -- たたかう中の A から 80 studs
+	task.wait(0.4)
+	got[B] = {}
+	fire(B, "size")
+	local grew2 = waitFor(function() return scale(B) > 12.9 and B:GetAttribute("RealBlockSizing") == false end, 4)
+	fightOn(B, true)
+	local foots, sizingAt3, scaleAt3 = {}, false, 0
+	for i = 1, 3 do
+		bPos = root(B).Position
+		put(A, bPos.X + 10, bPos.Z, bPos)
+		task.wait(0.25)
+		local b0 = hp(B)
+		if i == 3 then
+			fire(B, "size") -- 縮み始める（1 秒）。その間は WalkSpeed が一時 0
+			task.wait(0.1)
+		end
+		fire(A, "attack", "jab")
+		waitFor(function()
+			if hp(B) < b0 then
+				sizingAt3 = B:GetAttribute("RealBlockSizing") == true
+				scaleAt3 = scale(B)
+				return true
+			end
+			return false
+		end, 1.2)
+		foots[i] = ("%.2f"):format(b0 - hp(B))
+		if i < 3 then
+			task.wait(0.5)
+		end
+	end
+	waitFor(function() return scale(B) < 1.01 and B:GetAttribute("RealBlockSizing") == false end, 4)
+	task.wait(1.3) -- よろけ（1 秒）が終わるまで（よろけの合図がクライアントから返ってくるのも待つ）
+	result("ちぢむ とちゅうに足もとねらいの 3 発目", grew2 and sizingAt3 and scaleAt3 > 1.5 and has(B, "got:wobble"),
+		("へり %s・当たった時 ちぢむ とちゅう %s・大きさ %.2f・よろけの合図 %s"):format(table.concat(foots, "・"), tostring(sizingAt3), scaleAt3, tostring(has(B, "got:wobble"))))
+	local ws10, mv10 = walkCheck(B, Vector3.xAxis)
+	result("ちぢむ とちゅうの 3 発目のあと 1 倍の速さで歩ける", ws10 == NORMAL_WALK and mv10 > 4 and scale(B) < 1.01,
+		("WalkSpeed %.1f（ふつう %.1f）・1.2 秒で %.1f studs・大きさ %.2f"):format(ws10, NORMAL_WALK, mv10, scale(B)))
+	fightOn(B, false)
 
 	-- 11. Codex P2: 180 秒の守りは UserId ごと（出て入り直しても消えない）。B を A でひと休みさせ、守りをつくる
 	task.wait(0.8)
