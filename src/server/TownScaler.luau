@@ -219,6 +219,79 @@ function TownScaler.keepHeight(root: Instance, s: number, exact: { string }, pre
 	return n
 end
 
+-- TOWN-REAL1X-002: 部品のまとまりを、base（足もとの点）を中心に f 倍にする（大きさと、base からの位置）。
+-- SpecialMesh（大きなメッシュの代わりの入れ物）の Scale も f 倍
+local function shrinkAround(parts: { BasePart }, base: Vector3, f: number)
+	for _, p in parts do
+		local cf = p.CFrame
+		p.Size *= f
+		p.CFrame = cf.Rotation + (base + (cf.Position - base) * f)
+		local mesh = p:FindFirstChildOfClass("SpecialMesh")
+		if mesh then
+			mesh.Scale *= f
+		end
+	end
+end
+
+local function matches(name: string, patterns: { string }): boolean
+	for _, pat in patterns do
+		if string.find(name, pat) then
+			return true
+		end
+	end
+	return false
+end
+
+-- TOWN-REAL1X-002: 13 倍にすると大きすぎる人の大きさの物（屋台など）を、もとの大きさ × factor にもどす（Config REAL1X.PROPS）。
+-- groups の順に、anchor に名前が合う部品を 1 つずつ見て、その足もと（四角の下のまん中）を中心に、
+-- anchor の横の四角（1.4 倍に広げた中）にある with に合う部品といっしょに小さくする。1 つの部品は 1 回だけ。戻り値: 小さくしたまとまりの数
+function TownScaler.fitProps(root: Instance, s: number, factor: number, groups: { any }): number
+	local all: { BasePart } = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(all, d)
+		end
+	end
+	local done: { [BasePart]: boolean } = {}
+	local f = factor / s
+	local count = 0
+	for _, g in groups do
+		for _, a in all do
+			if done[a] or not string.find(a.Name, g.anchor) then
+				continue
+			end
+			local cf, size = a.CFrame, a.Size
+			local base = Vector3.new(cf.Position.X, cf.Position.Y - size.Y / 2, cf.Position.Z)
+			local half = Vector3.new(size.X, 0, size.Z) * 0.7 -- 1.4 倍の四角の半分
+			local list = { a }
+			done[a] = true
+			for _, p in all do
+				if not done[p] and matches(p.Name, g.with) and not string.find(p.Name, g.anchor) then -- となりの屋台の本体は入れない
+					local rel = cf:PointToObjectSpace(p.Position)
+					if math.abs(rel.X) <= half.X + 2 and math.abs(rel.Z) <= half.Z + 2 then
+						table.insert(list, p)
+						done[p] = true
+					end
+				end
+			end
+			shrinkAround(list, base, f)
+			count += 1
+		end
+	end
+	return count
+end
+
+-- TOWN-REAL1X-002: 入れ物の中の部品を全部、base を中心に f 倍にする（写真の台）
+function TownScaler.shrinkFolder(folder: Instance, base: Vector3, f: number)
+	local list: { BasePart } = {}
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d)
+		end
+	end
+	shrinkAround(list, base, f)
+end
+
 function TownScaler.point(p: Vector3, ox: number, oz: number): Vector3
 	local s = TownScale.S
 	return Vector3.new(ox + (p.X - ox) * s, p.Y * s, oz + (p.Z - oz) * s)

@@ -584,7 +584,7 @@ local function endRaid(raid, outcome)
 	end
 	if kid.Parent and StreetFightService.isActive(kid) then
 		StreetFightService.resetOuts(kid) -- 街のモンコンは着けたまま。のこりは はじめから
-		SmashCombatService.setStreetStats(kid, 0, ST.OUTS, ST.OUTS)
+		-- TOWN-REAL1X-002: 表示（のこり ●○ か、実寸の街の HP）は resetOuts が送る
 	end
 	raidWait[kid] = os.clock() + G.REMATCH_WAIT
 	if outcome == "win" then

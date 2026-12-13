@@ -193,7 +193,7 @@ local function finish(player, reason, done)
 	SmashCombatService.clearTownPair(player)
 	if player.Parent and StreetFightService.isActive(player) then
 		StreetFightService.resetOuts(player) -- 本当の回数も 0 に（表示だけ 3 にもどして、あと 1 回で外れることがないように）
-		SmashCombatService.setStreetStats(player, 0, ST.OUTS, ST.OUTS) -- 街のモンコンは着けたまま。ゲージとのこりは、はじめから
+		-- TOWN-REAL1X-002: 表示（のこり ●○ か、実寸の街の HP）は resetOuts が送る（前の説明: 街のモンコンは着けたまま。ゲージとのこりは、はじめから）
 	end
 	recallAt[player] = os.clock() + TS.RECALL_WAIT
 	if reason == "bye" then

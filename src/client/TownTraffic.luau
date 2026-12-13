@@ -20,6 +20,7 @@ local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local ClientState = require(script.Parent.ClientState)
 
 local TT = Config.FUKUOKA_TOWN.TRAFFIC
+local SM = Config.FUKUOKA_TOWN.SMASH -- TOWN-REAL1X-002: 乗り物の高さの半分
 
 local TownTraffic = {}
 
@@ -644,7 +645,13 @@ function TownTraffic.findHit(pos: Vector3, look: Vector3, reach: number, vertica
 		local dist = math.sqrt(dx * dx + dz * dz)
 		local to = Vector3.new(rig.cf.Position.X - pos.X, 0, rig.cf.Position.Z - pos.Z)
 		local facing = dist < 1 or to.Magnitude < 0.01 or to.Unit:Dot(look) >= -0.1
-		if dist <= reach and dist < bestDist and facing and math.abs(rig.cf.Position.Y - pos.Y) <= vertical then
+		-- TOWN-REAL1X-002（Codex PR #341 P2）: 実寸の街では、乗り物の上下のはば（まん中 ± 高さの半分）とのきょり。1/13 の街は前と同じ
+		local gap = math.abs(rig.cf.Position.Y - pos.Y)
+		if S ~= 1 then
+			local half = (SM.VEHICLE_HALF_HEIGHT and SM.VEHICLE_HALF_HEIGHT[rig.kind]) or 0
+			gap = math.max(0, (rig.cf.Position.Y - half) - pos.Y, pos.Y - (rig.cf.Position.Y + half))
+		end
+		if dist <= reach and dist < bestDist and facing and gap <= vertical then
 			best, bestDist = rig, dist
 		end
 	end)

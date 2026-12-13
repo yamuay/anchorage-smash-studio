@@ -12,6 +12,9 @@ local R = town and town.REAL1X
 TownScale.ENABLED = town ~= nil and town.ENABLED == true and R ~= nil and R.ENABLED == true
 TownScale.S = if TownScale.ENABLED then (R.SCALE :: number) else 1
 TownScale.TILE = (R and R.TILE or 150) :: number
+-- TOWN-REAL1X-002: 1 倍と 13 倍の切りかえ・HP100 の戦いが動くか（実寸の街のときだけ）
+TownScale.SIZE = if TownScale.ENABLED and R.SIZE and R.SIZE.ENABLED == true then R.SIZE else nil
+TownScale.FIGHT = if TownScale.SIZE and R.FIGHT and R.FIGHT.ENABLED == true then R.FIGHT else nil
 
 -- 街の原点からの横の差（studs・1/13 の数字）→ 世界の差
 function TownScale.len(v: number): number

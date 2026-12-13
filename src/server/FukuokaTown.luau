@@ -381,21 +381,50 @@ local function buildExitSign(root)
 end
 
 -- TOWN-REAL1X-001: 作るときに Workspace に書いた位置（写真の場所・波の場所）を、街といっしょに S 倍の位置へ直す
-local function scaleWorkspaceSpots(ox: number, oz: number)
-	for _, name in ipairs({ "PhotoSpot", "PhotoCamera" }) do
-		local v = Workspace:GetAttribute(name)
-		if typeof(v) == "Vector3" then
-			Workspace:SetAttribute(name, TownScaler.point(v, ox, oz))
+local function scaleWorkspaceSpots(ox: number, oz: number, model: Model)
+	-- TOWN-REAL1X-002: 写真の台は 1/13 の街と同じ大きさ（1 倍の体に合わせる）。カメラも台から同じ近さ。
+	-- 1 枚に入れる点は、台に近い点（足もと・頭・浜の鳥居）は同じ近さ、遠い点（海のタワー・海）は 13 倍の位置
+	local PH = T.REAL1X and T.REAL1X.PHOTO
+	local spot0 = Workspace:GetAttribute("PhotoSpot")
+	if PH and PH.KEEP and typeof(spot0) == "Vector3" then
+		local moved = TownScaler.point(spot0, ox, oz)
+		local spot1 = Vector3.new(moved.X, spot0.Y, moved.Z)
+		local function keep(v: Vector3): Vector3
+			return spot1 + (v - spot0)
 		end
-	end
-	local i = 1
-	while typeof(Workspace:GetAttribute("PhotoFrame" .. i)) == "Vector3" do
-		Workspace:SetAttribute("PhotoFrame" .. i, TownScaler.point(Workspace:GetAttribute("PhotoFrame" .. i), ox, oz))
-		i += 1
-	end
-	local r = Workspace:GetAttribute("PhotoRadius")
-	if type(r) == "number" then
-		Workspace:SetAttribute("PhotoRadius", r * S)
+		Workspace:SetAttribute("PhotoSpot", spot1)
+		local cam = Workspace:GetAttribute("PhotoCamera")
+		if typeof(cam) == "Vector3" then
+			Workspace:SetAttribute("PhotoCamera", keep(cam))
+		end
+		local i = 1
+		while typeof(Workspace:GetAttribute("PhotoFrame" .. i)) == "Vector3" do
+			local f = Workspace:GetAttribute("PhotoFrame" .. i)
+			local d = f - spot0
+			local near = Vector3.new(d.X, 0, d.Z).Magnitude <= PH.NEAR
+			Workspace:SetAttribute("PhotoFrame" .. i, if near then keep(f) else TownScaler.point(f, ox, oz))
+			i += 1
+		end
+		local folder = model:FindFirstChild("PhotoSpot", true)
+		if folder then
+			TownScaler.shrinkFolder(folder, Vector3.new(spot1.X, 0, spot1.Z), 1 / S) -- 台・鳥居・看板を、台の足もとを中心に 1/13 の街の大きさへ
+		end
+	else
+		for _, name in ipairs({ "PhotoSpot", "PhotoCamera" }) do
+			local v = Workspace:GetAttribute(name)
+			if typeof(v) == "Vector3" then
+				Workspace:SetAttribute(name, TownScaler.point(v, ox, oz))
+			end
+		end
+		local i = 1
+		while typeof(Workspace:GetAttribute("PhotoFrame" .. i)) == "Vector3" do
+			Workspace:SetAttribute("PhotoFrame" .. i, TownScaler.point(Workspace:GetAttribute("PhotoFrame" .. i), ox, oz))
+			i += 1
+		end
+		local r = Workspace:GetAttribute("PhotoRadius")
+		if type(r) == "number" then
+			Workspace:SetAttribute("PhotoRadius", r * S)
+		end
 	end
 	local zone = Workspace:GetAttribute("WaveZone")
 	if typeof(zone) == "CFrame" then
@@ -552,7 +581,12 @@ function FukuokaTown.build(parent)
 			model:SetAttribute("ScaleSplit", report.split)
 			model:SetAttribute("ScalePieces", report.pieces)
 		end
-		scaleWorkspaceSpots(ox, oz)
+		scaleWorkspaceSpots(ox, oz, model)
+		-- TOWN-REAL1X-002: 屋台など人の大きさの物を、1 倍の子に合う大きさへもどす（Config REAL1X.PROPS）
+		local PR = T.REAL1X and T.REAL1X.PROPS
+		if PR then
+			model:SetAttribute("ScaleFitProps", TownScaler.fitProps(model, S, PR.FACTOR, PR.GROUPS))
+		end
 		-- Codex PR #340 P1: 水と水の底は、深さを S 倍にしない（1/13 の街と同じ 1.4 の深さ・底は陸の 2.2 下）。
 		-- 前は底が Y −28.6 まで下がり、1 倍の体では川・池・海から陸へ上がれなかった。水の上の色の板と浜の白い波も水面にもどす
 		model:SetAttribute("ScaleKeepHeight", TownScaler.keepHeight(model, S, { "Seabed", "Water", "BeachFoam" }, { "WaterTint_" }))

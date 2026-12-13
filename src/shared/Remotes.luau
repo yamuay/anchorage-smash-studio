@@ -19,6 +19,7 @@ local NAMES = {
 	"Tourney", -- () 「大会」を始めたい意図（値なし）。P2-TOURNEY-001
 	"TownSmash", -- (swingNo: number, kind: "road" | "rail" | "plane", index: number, vehicleNo: number?, position: Vector3) 目の前の乗り物に当たったと思う、という申し出。サーバーが確かめる。TOWN-015
 	"TownSpar", -- (intent: "call" | "stop" | "again", level?: string) 街でコーチをよぶ・おわる・もういちど。強さは Config.SPAR.LEVELS の id だけ。サーバー → 本人へ ("state", table) も同じ Remote。TOWN-SPAR-001
+	"TownSize", -- (intent: "toggle") TOWN-REAL1X-002 実寸の街で 1 倍と 13 倍を切りかえたい意図。決めるのはサーバー。サーバー → 本人へ (why: "narrow" | "wait" | "locked") も同じ Remote
 	"AnchorP", -- (intent: "buy", key: string) ANCHOR-P-001 アンカレP で色と交換したい意図。key は「カテゴリの id:色の id」（LoadoutTypes の値段のある色だけ）。値段・のこり・持っているかはサーバーが保存の中で確かめる
 	-- サーバー → クライアント
 	"CombatEvent", -- (event: string, data: table) stats など。P1-SMASH-002

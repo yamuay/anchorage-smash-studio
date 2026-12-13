@@ -25,6 +25,8 @@ local DistrictCallService = require(script.Parent.DistrictCallService) -- TOWN-0
 
 local C = Config.SMASH.COMBAT
 local F = C.FLY -- P2-FLY-001
+-- TOWN-REAL1X-002: 実寸の街の HP100 の戦い（無ければ nil = 今までどおり）。街のモンコンの子どうしだけ（スパー・神さま・リングは今まで）
+local HPF = (require(Shared.TownScale) :: any).FIGHT
 local T = Config.SMASH.TEXT
 local K = Config.SMASH.COMBO -- P2-COMBO-001
 local J = Config.SMASH.JOB -- P2-JOB-001
@@ -241,6 +243,21 @@ local function liveStats(player)
 	return statsOf(player)
 end
 
+-- TOWN-REAL1X-002: 実寸の街の HP の戦いで受ける子か（街のモンコンの本物の子・スパーと神さまの組でない）
+local function hpVictim(victim)
+	return HPF ~= nil and street ~= nil and street.hpHit ~= nil and isRealPlayer(victim) and townPair[victim] == nil
+		and wanderers[victim] == nil and street.isActive(victim)
+end
+
+-- TOWN-REAL1X-002: 大きな体（13 倍）の技は出始めがおそい（街のモンコンの本物の子だけ）
+local function giantWindup(attacker)
+	if HPF == nil or not isRealPlayer(attacker) or not streetActive(attacker) then
+		return 0
+	end
+	local char = attacker.Character
+	return if char and char:GetScale() > 1.5 then HPF.GIANT_WINDUP else 0
+end
+
 -- P2-GOODPOINT-001: 試合のあいだの「よかった1つ」の印（その試合の stats に持つ。試合の始まりに stats ごと作り直される・保存しない）。
 -- 数えるのは、ジムの試合・練習に出ている本物のプレイヤーだけ（街・結果の画面のあいだの打ち合いは数えない）
 local function markGood(player, key)
@@ -269,7 +286,7 @@ local function sendStats(player)
 	local s = liveStats(player)
 	-- E2E-FIX-001: 街の成績は、のこりの最大も持つ（神さまの総攻撃は 5・街のスパーと街のモンコンはそれぞれの数）。
 	-- 前は C.STOCKS（3）のままで、総攻撃の点が ●●●●● → ●●●● → ●●○ と途中で 3 つの枠に変わった
-	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = s.maxStocks or C.STOCKS })
+	fireEvent(player, "stats", { gauge = s.gauge, stocks = s.stocks, maxStocks = s.maxStocks or C.STOCKS, hp = s.hp }) -- hp: TOWN-REAL1X-002（実寸の街のモンコンだけ）
 	if isRealPlayer(player) then
 		player:SetAttribute("SmashGauge", s.gauge) -- 確認用に読める（見た目だけ。保存しない）
 		player:SetAttribute("SmashStocks", s.stocks)
@@ -527,7 +544,17 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 			markGood(attacker, "comeback")
 		end
 	end
-	s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
+	-- TOWN-REAL1X-002: 実寸の街の街のモンコンの子どうしは HP（StreetFightService が数える）。ゲージのかわりに 100 − HP をふっとびに使う
+	local hpRes = nil
+	if hpVictim(victim) and isRealPlayer(attacker) then
+		hpRes = street.hpHit(attacker, victim, technique)
+	end
+	if hpRes then
+		s.hp = hpRes.hp
+		s.gauge = hpRes.gauge
+	else
+		s.gauge = math.min(C.MAX_GAUGE, s.gauge + C.DAMAGE[technique])
+	end
 	s.bumps = (s.bumps or 0) + 1
 
 	local dir = flat(victimPos - attackerPos)
@@ -541,11 +568,13 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 	if F.ENABLED then
 		local g = s.gauge / 100
 		local dist = C.KB[technique] * F.DIST_PER_KB * (1 + g) * (1 + F.GROW * g) * (if town then F.TOWN_RATIO else 1)
-		dist = math.min(F.DIST_MAX, dist)
+		dist = math.min(F.DIST_MAX, dist * (if hpRes then hpRes.ratio else 1)) -- TOWN-REAL1X-002: 攻め ÷ 守り（1.3 まで）
 		local speed = math.sqrt(2 * F.DECEL * dist) -- DECEL でへらして、ちょうど dist で止まる速さ
 		local stun = math.clamp(speed / F.DECEL + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX)
 		local up = math.min(if town then F.UP_MAX_TOWN else F.UP_MAX, F.UP_BASE + F.UP_RATIO * speed)
-		launch(victim, dir * speed + Vector3.new(0, up, 0), stun, { dir = dir, speed = speed })
+		if not (hpRes and (hpRes.down or hpRes.wobble)) then -- TOWN-REAL1X-002: ひと休み・よろけの子は飛ばさない
+			launch(victim, dir * speed + Vector3.new(0, up, 0), stun, { dir = dir, speed = speed })
+		end
 	else
 		launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
 	end
@@ -555,7 +584,7 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 		for _, fn in ipairs(townLaunchers) do
 			fn(victim, power)
 		end
-	elseif street and street.isActive(victim) then
+	elseif street and street.isActive(victim) and not hpRes then -- TOWN-REAL1X-002: HP の戦いでは「3 回で外れる」を数えない
 		street.onLaunched(victim, power)
 	end
 
@@ -581,7 +610,8 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 		BodyMotion.play(victim.Character, technique == "smashKick" and "hitHeavy" or "hitLight")
 	end
 	sendStats(victim)
-	fireEvent(attacker, "hit", { technique = technique })
+	-- TOWN-REAL1X-002: 相手の HP（自分の画面で相手の頭の上に 5 秒出す。名前は送らない）
+	fireEvent(attacker, "hit", { technique = technique, foe = if hpRes then victim.Character else nil, foeHp = if hpRes then hpRes.hp else nil })
 	-- P2-HITFEEL-001: 当たった場所と体を全員に知らせる（見た目だけ。だれが当てたか・名前・技の id は送らない）
 	if Config.SMASH.HITFEEL.ENABLED then
 		Remotes.CombatEvent:FireAllClients("hitFlash", { position = victimPos, target = victim.Character, heavy = technique == "smashKick" })
@@ -834,13 +864,20 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 	local now = os.clock()
 	local landedAny = false
 	for _, victim in ipairs(opponentsOf(attacker)) do
-		if victim ~= attacker and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
+		local hpOk = not hpVictim(victim) or street.canHit(attacker, victim) -- TOWN-REAL1X-002: ひと休み・もどった直後・守りの子には当てない
+		if victim ~= attacker and hpOk and (inStreet or onMat[victim]) and (immuneUntil[victim] or 0) <= now then
 			local vhrp = rootOf(victim)
 			if vhrp then
 				local d = vhrp.Position - hrp.Position
 				local dist = flat(d).Magnitude
 				local wide = SmashCombatService.wideExtra(victim.Character, -d) + SmashCombatService.wideExtra(attacker.Character, d) -- TOWN-GODS-005
-				if dist <= C.REACH[technique] + wide and math.abs(d.Y) <= C.VERTICAL + tallExtra(victim.Character) + tallExtra(attacker.Character) then
+				local reach = C.REACH[technique]
+				if hpVictim(victim) and attacker.Character then
+					-- TOWN-REAL1X-002: 技のとどく距離 = REACH × 打つ子の大きさ ＋ 相手の体のふえた分（試作 FightService と同じ考え）
+					reach = C.REACH[technique] * attacker.Character:GetScale()
+					wide = SmashCombatService.wideExtra(victim.Character, -d)
+				end
+				if dist <= reach + wide and math.abs(d.Y) <= C.VERTICAL + tallExtra(victim.Character) + tallExtra(attacker.Character) then
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
 						if guardStops(victim, hrp.Position, vhrp.Position) then
 							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）
@@ -929,7 +966,7 @@ local function perform(attacker, technique, shown, now, special, easy)
 	if attacker.Character then
 		BodyMotion.play(attacker.Character, shown)
 	end
-	task.delay(C.WINDUP[technique], function()
+	task.delay(C.WINDUP[technique] + giantWindup(attacker), function() -- TOWN-REAL1X-002: 13 倍は出始めがおそい
 		if special and specialToken[attacker] ~= special.token then
 			return -- P2-JOB-001: 当たりの確かめまでに、その必殺技が止められた（ふっとばされた・モンコン OFF など）。古い発は当てない
 		end
@@ -968,7 +1005,7 @@ function SmashCombatService.attack(attacker, technique, gesture, easy)
 		return false
 	end
 	local now = os.clock()
-	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] then
+	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] + giantWindup(attacker) then
 		return false
 	end
 	endGuard(attacker) -- P2-GUARD-001: 技を出すとガードはとける
@@ -1070,6 +1107,7 @@ function SmashCombatService.setStreetStats(player, gauge, stocks, maxStocks)
 		s.maxStocks = maxStocks
 	end
 	s.stocks = stocks
+	s.hp = nil -- TOWN-REAL1X-002: のこりの数で数える間（スパー・神さま）は HP を出さない
 	sendStats(player)
 end
 
@@ -1079,6 +1117,30 @@ function SmashCombatService.clearStreetStats(player)
 	resetCharge(player) -- P2-JOB-001: 街のモンコンを外したら必殺ゲージも 0
 	endGuard(player) -- P2-GUARD-001
 	sendStats(player)
+end
+
+-- TOWN-REAL1X-002: 実寸の街のモンコンの HP を書いて送る（HUD は「HP 100」と帯）。ふっとびのゲージは 100 − HP
+function SmashCombatService.setStreetHp(player, hp)
+	local s = streetStats[player]
+	if not s then
+		s = { gauge = 0, stocks = C.STOCKS }
+		streetStats[player] = s
+	end
+	s.hp = hp
+	s.gauge = if HPF then HPF.HP - hp else 0
+	s.stocks, s.maxStocks = 0, 0
+	sendStats(player)
+end
+
+-- TOWN-REAL1X-002: 実寸の街のモンコンの今の HP（HP の戦いでないときは nil）。確かめ（3 人の Local Server）でも読む
+function SmashCombatService.streetHpOf(player)
+	local s = streetStats[player]
+	return s and s.hp
+end
+
+-- TOWN-REAL1X-002: 街のスパー・神さまとの勝負の組に入っているか（その間は大きさを変えない）
+function SmashCombatService.inTownPair(player)
+	return townPair[player] ~= nil
 end
 
 -- TOWN-SPAR-001: 街のスパーの組を作る・解く。コーチは本物の Player でない代役だけ
