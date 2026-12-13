@@ -1132,6 +1132,12 @@ function SmashCombatService.setStreetHp(player, hp)
 	sendStats(player)
 end
 
+-- TOWN-REAL1X-002: 実寸の街のモンコンの今の HP（HP の戦いでないときは nil）。確かめ（3 人の Local Server）でも読む
+function SmashCombatService.streetHpOf(player)
+	local s = streetStats[player]
+	return s and s.hp
+end
+
 -- TOWN-REAL1X-002: 街のスパー・神さまとの勝負の組に入っているか（その間は大きさを変えない）
 function SmashCombatService.inTownPair(player)
 	return townPair[player] ~= nil

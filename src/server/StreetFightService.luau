@@ -397,10 +397,6 @@ local function patrolSize(player, here, dt)
 	if was == false then
 		SizeService.resetNow(player) -- ジムを出て街に入った: かならず 1 倍から（Ryota 2026-12-13）
 	end
-	if not walker[player] then
-		walker[player] = true
-		SizeService.setWalker(player, true)
-	end
 	if SmashCombatService.inTownPair(player) then
 		-- 街のスパー・神さま・ロボとの勝負の間は 1 倍（勝負の決まりは 1 倍の体で作ってある）
 		if scale ~= 1 and not busy then
@@ -410,6 +406,9 @@ local function patrolSize(player, here, dt)
 		return
 	end
 	SizeService.setLocked(player, false)
+	-- 街を歩く体どうしはすりぬける。毎回付け直す（あとから着けた物や、勝負のあとに PlayerBodies にもどった部品）
+	walker[player] = true
+	SizeService.setWalker(player, true)
 	if not FT then
 		return
 	end

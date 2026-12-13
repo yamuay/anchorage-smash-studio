@@ -249,17 +249,46 @@ function SizeService.setLocked(player: Player, locked: boolean)
 	end
 end
 
--- 街を歩く体どうしはすりぬける（当たりの組 TownWalkers）。ジムにもどったら Default（リングの中は今までどおり）。
--- ほかの組（街のスパーのコーチと子の組など）の部品はさわらない
+-- 街を歩く体どうしはすりぬける（当たりの組 TownWalkers）。ジムにもどったら PlayerBodies（リングの中は今までどおり）。
+-- 子の体は、ふだん PlayerBodies の組（TownSparService が入れる。コーチ・神さま・ロボとはすりぬける）。
+-- TownWalkers は、PlayerBodies とほかの組との当たりの決まりを写して、自分どうしだけすりぬけるようにする。
+-- 神さまやスパーの最中の組（PlayerBodies でも TownWalkers でもない組）の部品はさわらない
+local BODY = "PlayerBodies"
+local copied = false
+local function copyRules()
+	if copied or not S then
+		return
+	end
+	copied = true
+	pcall(function()
+		local hasBody = false
+		for _, g in PhysicsService:GetRegisteredCollisionGroups() do
+			if g.name == BODY then
+				hasBody = true
+			end
+		end
+		for _, g in PhysicsService:GetRegisteredCollisionGroups() do
+			if hasBody and g.name ~= S.COLLISION_GROUP then
+				PhysicsService:CollisionGroupSetCollidable(S.COLLISION_GROUP, g.name, PhysicsService:CollisionGroupsAreCollidable(BODY, g.name))
+			end
+		end
+		PhysicsService:CollisionGroupSetCollidable(S.COLLISION_GROUP, S.COLLISION_GROUP, false)
+	end)
+end
+
 function SizeService.setWalker(player: Player, on: boolean)
 	local character = player.Character
 	if not character or not S then
 		return
 	end
-	local from, to = if on then "Default" else S.COLLISION_GROUP, if on then S.COLLISION_GROUP else "Default"
+	copyRules()
 	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") and d.CollisionGroup == from then
-			d.CollisionGroup = to
+		if d:IsA("BasePart") then
+			if on and (d.CollisionGroup == "Default" or d.CollisionGroup == BODY) then
+				d.CollisionGroup = S.COLLISION_GROUP
+			elseif not on and d.CollisionGroup == S.COLLISION_GROUP then
+				d.CollisionGroup = BODY
+			end
 		end
 	end
 end
