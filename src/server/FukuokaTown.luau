@@ -571,7 +571,7 @@ function FukuokaTown.build(parent)
 end
 
 -- Codex PR #340 P1（TOWN-REAL1X-001 だけ）: 水の中（FukuokaTown.inWater）に RESCUE_SECONDS より長くいる子を、近くの陸へもどす。
--- 水は浅くしたのでふつうはジャンプで上がれるが、岸が高い所（岸壁・橋のたもと）でも、こまらないように。
+-- 水は浅くしたのでふつうはジャンプで上がれるが、岸が高い所（岸壁・橋のたもと）でも、こまらないように。4 秒は、ジャンプで上がる子をじゃましない長さ。
 -- 陸 = 上から下へのレイが、地面の高さ（LAND_TOP）の近くで当たりのある部品に当たり、そこが水の中でない所。近い所から順に探す
 local RESCUE_SECONDS = 4
 local RESCUE_CHECK = 1
