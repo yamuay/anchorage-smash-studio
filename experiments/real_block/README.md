@@ -23,3 +23,31 @@
 
 - 窓が灰色のまま（画像が出ない）で、Output に画像の読みこみの失敗が出ていたら、**保存せずに Studio を開き直して**、3 からやり直す（2026-12-01 は、これで出た。原因は、失敗した読みこみが残っていたことだと思われるが、確かめていない）
 - 重さを測るときは、`Lighting.GlobalShadows` が true（今のゲームと同じ）で、同じ視点で 8 秒以上待ってから、条件を交ごに 3 回くり返す。**影の数は、始めのうちふえ続ける**ので、1 回だけの値で比べない
+
+## 1 倍と 13 倍の切りかえ（METAVERSE-SIZE-001・段階 A・B・C だけ）
+
+設計書「実寸の福岡メタバース 設計案」の 3 章・6 章の 1（Ryota 2026-12-13「1倍と13倍の2段階でよいです」・「小から始めて中へ」）。結果は計画の 43 章。
+
+- ボタン「大きく／小さく」（スマホはジャンプのボタンの左上・パソコンは右下で Q）。大きくなるのは 1.5 秒、小さくなるのは 1 秒
+- **決めるのはサーバー**（`server/SizeService.luau`）。クライアントは `RealBlock.RealBlockSize` に `"toggle"` の 1 語だけを送る。連打は 0.6 秒に 1 回まで・変わっている間は受けない
+- 大きくなる前に、サーバーが足もとを固定して 13 倍の体のあきを調べる（`shared/SizeRules.luau`）。入らなければ断り、ボタンが灰色で「ここでは せまいよ」。調べる四角のはばは、かべに当たる部品（HumanoidRootPart・胴）のはば × 1.3。腕は数えない（13 倍の腕まではば 46 studs は、実寸の車道 40 studs に入らないため）
+- 13 倍: 歩く速さ 57.6（1 倍の 3.6 倍）・ジャンプ 93.6 studs（体に合わせて 13 倍。3 段ジャンプも同じ高さずつ）・カメラの遠さも 13 倍
+- 地面のゆれは本人の画面だけ（`Humanoid.CameraOffset`）。足音は 13 倍の人ごとに Audio API（`AudioPlayer` → `AudioEmitter`）で、120 studs から 900 studs までで小さくなる。音は Roblox に入っている `rbxasset://sounds/action_jump_land.mp3`（アップロードなし）
+- 歩く体はみんな当たりの組 `RealBlockWalkers` で、おたがいにすりぬける
+- **アニメーションの直し**: ScaleTo で 13 倍にすると、関節（AnimationConstraint）のアニメーションの移動が 13 × 13 倍になり、足が床の下に沈んだ。どのクライアントも、大きさが 1 でない体の関節の移動だけを、毎コマ大きさで割っている（`client/SizeClient.luau`）。Roblox がこれを直したら外す
+- 戦いはまだない。`RealBlockSpec.SIZE.COMBAT`（攻め 1.9・守り 1.3・モンコン中の 13 倍 25 秒 → 1 倍 40 秒・当てられて 8 秒）は数の置き場だけで、どこからも読まない
+- このとき 3 段ジャンプ（`client/AirJump.luau`）も段階 A・B・C で動く（前は段階 J だけ）
+- 街のふち（当たりの部品ぜんぶの外わくのすぐ外）に、見えない当たりだけのかべ（高さ 2000・`EdgeWall1〜4`・`server/init.server.luau` の `finish`）を立てる。13 倍で W を押したままジャンプしても、街の外へ落ちない。カメラのよけと 13 倍のあきの調べには入れない（CanQuery = false）。段階 J には立てない
+
+### 本編に入れるときのフック（本編のコードは、この段では変えていない）
+
+`SizeService.forceNormal(player)`（すぐ 1 倍へ）と `SizeService.setLocked(player, true/false)`（Player の属性 `RealBlockSizeLocked`。true の間は「いまは かえられないよ」で断る）を、次の所から呼ぶ:
+
+| いつ | 本編の場所（2026-12-13 の main） | 呼ぶもの |
+|---|---|---|
+| 街からジムに入った | `Arena.inTown(位置)` が false になった時。今は `src/server/StreetFightService.luau` の 203 行目あたりで、毎回の見回りで `inTown` を見ている | `forceNormal` → `setLocked(true)`。街にもどったら `setLocked(false)` |
+| ジムのコーチとのスパーを始める | `src/server/SmashMatchService.luau` の 324 行目 `SparCoach.start({...})` の直前 | `forceNormal` → `setLocked(true)`。スパーが終わったら `setLocked(false)` |
+| 街のスパーを始める | `src/server/TownSparService.luau` の 340 行目 `startFight` の始め | 同じ |
+| モンコンを着けた・外した（次の段） | `src/server/MongkolService.luau` | 25 秒・40 秒の時計（`SIZE.COMBAT`） |
+
+リングの凍結値 S1〜S8 と今の街の FR-2C.8 は変えない（設計書 4 章）。本編に入れるときは SPEC に実寸の街の行を足し、オーナーの承認をもらってから。

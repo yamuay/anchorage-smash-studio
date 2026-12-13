@@ -108,11 +108,50 @@ local function finish(label: string, bounds: { min: Vector3, max: Vector3 }, spa
 	spawn.CanCollide = false
 	spawn.Parent = root
 
+	-- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）のふちに、見えない当たりだけのかべを 4 まい立てる。
+	-- 13 倍で W を押したままジャンプすると、屋上（奥行き 32）を飛びこえて街の外へ落ちたため（2026-12-13 の 1 人 Play）。
+	-- 置く所は、当たりの部品ぜんぶの外わく（x・z）のすぐ外。高さは 13 倍の 3 段ジャンプでもこえない 2000。
+	-- CanQuery = false: カメラのよけと、13 倍になれるかの調べ（GetPartBoundsInBox）には入れない
+	if Workspace:GetAttribute("RealBlockStage") ~= "J" then
+		local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, part in colliders:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide then
+				local half = part.Size / 2
+				local c = part.Position
+				x0, x1 = math.min(x0, c.X - half.X), math.max(x1, c.X + half.X)
+				z0, z1 = math.min(z0, c.Z - half.Z), math.max(z1, c.Z + half.Z)
+			end
+		end
+		if x0 < x1 and z0 < z1 then
+			local HEIGHT, THICK, BOTTOM = 2000, 4, -20
+			local midY = BOTTOM + HEIGHT / 2
+			local width, depth = x1 - x0 + THICK * 2, z1 - z0 + THICK * 2
+			local walls = {
+				{ Vector3.new(width, HEIGHT, THICK), Vector3.new((x0 + x1) / 2, midY, z0 - THICK / 2) }, -- 北
+				{ Vector3.new(width, HEIGHT, THICK), Vector3.new((x0 + x1) / 2, midY, z1 + THICK / 2) }, -- 南
+				{ Vector3.new(THICK, HEIGHT, depth), Vector3.new(x0 - THICK / 2, midY, (z0 + z1) / 2) }, -- 西
+				{ Vector3.new(THICK, HEIGHT, depth), Vector3.new(x1 + THICK / 2, midY, (z0 + z1) / 2) }, -- 東
+			}
+			for i, w in walls do
+				local wall = box("EdgeWall" .. i, w[1], w[2], Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, colliders)
+				wall.Transparency = 1
+				wall.CastShadow = false
+				wall.CanTouch = false
+				wall.CanQuery = false
+			end
+		end
+	end
+
 	root:SetAttribute("ModuleCount", placed)
 	root:SetAttribute("BoundsMin", bounds.min)
 	root:SetAttribute("BoundsMax", bounds.max)
 	root.Parent = Workspace
 	print(("[RealBlock] 段階 %s: 部品 %d 個"):format(label, placed))
+	-- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）だけ、1 倍と 13 倍の切りかえを使う。1/13 の段階 J では使わない
+	if Workspace:GetAttribute("RealBlockStage") ~= "J" then
+		local SizeService = require(script:WaitForChild("SizeService")) :: any
+		SizeService.start(Spec)
+	end
 end
 
 if Workspace:GetAttribute("RealBlockStage") == "C" then

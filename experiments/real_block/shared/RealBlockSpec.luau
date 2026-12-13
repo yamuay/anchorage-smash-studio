@@ -145,6 +145,33 @@ local Spec = {
 		},
 	},
 	AIR_JUMP = { EXTRA = 2, POWER_RATIO = 1, GAP = 0.25 }, -- 段階 J の 3 段ジャンプ（今のゲームの Config.AIR_JUMP と同じ数）
+	-- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）だけの、1 倍と 13 倍の切りかえ（設計書 3 章・Ryota 2026-12-13「1倍と13倍の2段階でよいです」）。
+	-- 段階 J（1/13 の街）では使わない。戦いはまだ入れない（COMBAT は次の段のための置き場だけで、どこからも読まない）
+	SIZE = {
+		GIANT = 13, -- 大きい方の倍率（1 倍の 1.4 m → 18 m）
+		GROW_TIME = 1.5, -- 大きくなるのにかける秒
+		SHRINK_TIME = 1, -- 小さくなるのにかける秒
+		REQUEST_GAP = 0.6, -- 同じ人の願いを受ける間かく（連打の制限・サーバー）
+		WALK_RATIO = 3.6, -- 13 倍の歩く速さ（世界で 1 倍の何倍か。√13 ≒ 3.6）
+		JUMP_RATIO = 13, -- 13 倍のジャンプの高さ（体に合わせて 13 倍 = 1 回で約 94 studs。3 段ジャンプも同じ高さずつ）
+		FLOOR_SKIP = 1, -- あきを調べる箱の下のはしを、足もとからこれだけ上げる（縁石 0.57 studs に当たらないように）
+		FOOT_MARGIN = 1.3, -- あきを調べる四角 = かべに当たる部品のはば × これ（SizeRules.baseBody）
+		CAMERA_MIN = 0.5, -- カメラの近さの下限（1 倍のとき。大きさをかける）
+		CAMERA_MAX = 128, -- カメラの遠さの上限（1 倍のとき。大きさをかける。ただし CAMERA_CAP まで）
+		CAMERA_CAP = 800,
+		STEP_TIME = 0.62, -- 13 倍の足音の間かく（秒・歩いているときだけ）
+		SHAKE = 2, -- 本人の画面のゆれの大きさ（studs・1 歩ごと。着地は 2 倍。0.9 では 13 倍のカメラ〔約 160 studs はなれる〕からほぼ見えなかった）
+		STEP_SOUND = "rbxasset://sounds/action_jump_land.mp3", -- Roblox に入っている音（アップロードなし）
+		STEP_HEAR = { near = 120, far = 900 }, -- 足音: near studs までは同じ大きさ、far studs で聞こえなくなる
+		COLLISION_GROUP = "RealBlockWalkers", -- 歩く体どうしは、みんなすりぬける
+		COMBAT = { -- 次の段（HP と戦い）のための数の置き場。この段ではどこからも読まない（設計書 3 章）
+			ATTACK = 1.9,
+			DEFENSE = 1.3,
+			MONGKOL_GIANT_SECONDS = 25, -- モンコン中の 13 倍の上限
+			MONGKOL_COOLDOWN_SECONDS = 40, -- そのあと 1 倍でいる秒
+			HIT_LOCK_SECONDS = 8, -- 当てられてから大きくなれない秒
+		},
+	},
 	-- 試作だけの境界（XYZ）。今の街の属性や Arena.inTown は使わない
 	BOUNDS = { min = Vector3.new(-90, -20, -90), max = Vector3.new(90, 140, 90) },
 	DEFAULT_COLUMNS = 10,

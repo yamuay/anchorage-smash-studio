@@ -17,6 +17,12 @@ if Workspace:GetAttribute("RealBlockStage") == "J" then -- 1/13 の街だけ、�
 	local Spec = require(ReplicatedStorage:WaitForChild("RealBlock"):WaitForChild("RealBlockSpec")) :: any
 	local AirJump = require(script:WaitForChild("AirJump")) :: any
 	AirJump.init(Spec.AIR_JUMP)
+else -- METAVERSE-SIZE-001: 実寸の街（段階 A・B・C）は、1 倍と 13 倍の切りかえ。3 段ジャンプも使う（13 倍は、ジャンプの高さが体に合わせて上がる）
+	local Spec = require(ReplicatedStorage:WaitForChild("RealBlock"):WaitForChild("RealBlockSpec")) :: any
+	local AirJump = require(script:WaitForChild("AirJump")) :: any
+	AirJump.init(Spec.AIR_JUMP)
+	local SizeClient = require(script:WaitForChild("SizeClient")) :: any
+	task.spawn(SizeClient.init, Spec)
 end
 
 local WARMUP = 30 -- 始めの 30 秒（読みこみ）は数えない。30 秒の境目をまたぐコマも数えず、その次のコマから時計を始める（Codex PR #131 P2）
