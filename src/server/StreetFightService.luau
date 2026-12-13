@@ -385,6 +385,7 @@ local function patrolSize(player, here, dt)
 			SizeService.resetNow(player)
 		end
 		SizeService.setLocked(player, true)
+		SizeService.setTownJump(player, false) -- TOWN-JUMP-001: ジムの中は今までのジャンプ（天井・S1〜S8 はそのまま）
 		if walker[player] then
 			walker[player] = nil
 			SizeService.setWalker(player, false)
@@ -403,9 +404,11 @@ local function patrolSize(player, here, dt)
 			SizeService.forceNormal(player)
 		end
 		SizeService.setLocked(player, true)
+		SizeService.setTownJump(player, false) -- TOWN-JUMP-001: 勝負の決まりは今までのジャンプで作ってあるので、勝負の間は今のまま
 		return
 	end
 	SizeService.setLocked(player, false)
+	SizeService.setTownJump(player, true) -- TOWN-JUMP-001: 街を歩く間は、1 倍も 13 倍も体の高さに合わせたジャンプ
 	-- 街を歩く体どうしはすりぬける。毎回付け直す（あとから着けた物や、勝負のあとに PlayerBodies にもどった部品）
 	walker[player] = true
 	SizeService.setWalker(player, true)
