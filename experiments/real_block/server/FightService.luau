@@ -22,7 +22,6 @@ type State = {
 	immuneUntil: number,
 	nextAttack: number,
 	lastToggle: number,
-	hitAt: number, -- 最後に当てられた時刻（8 秒は大きくなれない）
 	giantUsed: number, -- たたかう中に 13 倍でいた秒（25 秒まで）
 	coolUntil: number, -- この時刻まで 1 倍（大きくなれない）
 	footHits: { number },
@@ -39,7 +38,11 @@ local F: any = nil
 local SizeService: any = nil
 local remote: RemoteEvent? = nil
 local states: { [Player]: State } = {}
-local blocks: { [Player]: { [Player]: number } } = {} -- blocks[打つ子][守られた子] = 解ける時刻
+-- 守り（180 秒）: blocks[打つ子の UserId][守られた子の UserId] = 解ける時刻。
+-- UserId ごとに持つので、どちらかが出て入り直しても消えない。外れるのは期限か、守られた子の「もう一回」だけ（Codex P2・PR #338）
+local blocks: { [number]: { [number]: number } } = {}
+-- 打たれたあとの制限: 最後に当てられたサーバーの時刻（UserId ごと）。たたかうの入り切り・入り直しとは別に持つ（Codex P2・PR #338）
+local hitAtByUser: { [number]: number } = {}
 local flights: { [Player]: Flight } = {}
 local knockToken: { [Player]: number } = {}
 local spawnCFrame = CFrame.identity
@@ -55,7 +58,7 @@ local function stateOf(player: Player): State
 	if not s then
 		s = {
 			fighting = false, hp = F.HP, resting = false, safeUntil = 0, immuneUntil = 0, nextAttack = 0, lastToggle = -math.huge,
-			hitAt = -math.huge, giantUsed = 0, coolUntil = 0, footHits = {}, wobbling = false, healAt = nil, inExit = false,
+			giantUsed = 0, coolUntil = 0, footHits = {}, wobbling = false, healAt = nil, inExit = false,
 		}
 		states[player] = s
 	end
@@ -237,8 +240,8 @@ local function rest(victim: Player, vs: State, by: Player?)
 	victim:SetAttribute("RealBlockGiantEnd", nil)
 	endFlight(victim)
 	if by then -- ひと休みさせた子は、その相手に 180 秒当てられない（守られた側だけを守る）
-		blocks[by] = blocks[by] or {}
-		blocks[by][victim] = now() + F.PROTECT_SECONDS
+		blocks[by.UserId] = blocks[by.UserId] or {}
+		blocks[by.UserId][victim.UserId] = now() + F.PROTECT_SECONDS
 		victim:SetAttribute("RealBlockProtected", true)
 	end
 	send(victim, "rest") -- 「ひと休み！」は本人の画面だけ
@@ -259,7 +262,7 @@ local function rest(victim: Player, vs: State, by: Player?)
 		setHP(victim, vs, F.HP)
 		vs.resting = false
 		vs.safeUntil = now() + F.RESPAWN_SAFE
-		vs.hitAt = -math.huge
+		hitAtByUser[victim.UserId] = nil -- ひと休みのあとは 8 秒の制限を残さない
 		victim:LoadCharacter() -- 出現場所（ジムの前に当たる所）へ。新しい体は 1 倍から（SizeService の onCharacter）
 	end)
 end
@@ -290,7 +293,8 @@ local function findTarget(attacker: Player, move: string): (Player?, boolean)
 		if not vs.fighting or vs.resting or t < vs.safeUntil or os.clock() < vs.immuneUntil or inSafe(vRoot.Position) then
 			continue
 		end
-		local block = blocks[attacker] and blocks[attacker][victim]
+		local list = blocks[attacker.UserId]
+		local block = list and list[victim.UserId]
 		if block and t < block then
 			continue
 		end
@@ -357,7 +361,7 @@ local function hit(attacker: Player, victim: Player, move: string, foot: boolean
 	end
 	local atk, def = attackOf(attacker), defenseOf(victim)
 	setHP(victim, vs, vs.hp - F.DAMAGE[move] * atk / def)
-	vs.hitAt = now()
+	hitAtByUser[victim.UserId] = now()
 	vs.immuneUntil = os.clock() + F.HIT_IMMUNE
 	vs.healAt = nil
 	flash(vRoot.Position, 2 * math.max(1, vChar:GetScale() * 0.4), Color3.fromRGB(255, 225, 120), 0.12)
@@ -455,7 +459,7 @@ end
 local function onAgain(player: Player)
 	-- 守られた子が「もう一回」: その子を守っている全部の守りを解く（だれが相手かは送らない）
 	for _, list in blocks do
-		list[player] = nil
+		list[player.UserId] = nil
 	end
 	player:SetAttribute("RealBlockProtected", nil)
 end
@@ -477,19 +481,19 @@ local function growGuard(player: Player): string?
 	if t < s.coolUntil then
 		return "wait"
 	end
-	if s.fighting then
-		if t - s.hitAt < F.HIT_LOCK_SECONDS then
-			return "wait" -- 当てられて 8 秒
-		end
-		-- 相手が技のとどく距離にいる（大きくなった自分に、相手のいちばん長い技がとどく所）
-		for _, other in Players:GetPlayers() do
-			local os2 = states[other]
-			local oChar, oRoot = bodyOf(other)
-			if other ~= player and os2 and os2.fighting and not os2.resting and oChar and oRoot then
-				local reach = F.REACH.smashKick * oChar:GetScale() + F.BODY_RADIUS * (SizeService.GIANT - 1)
-				if flat(oRoot.Position - root.Position).Magnitude <= reach then
-					return "wait"
-				end
+	-- 下の 2 つは、自分がたたかう中かどうかに関係なく調べる（「やめる→大きく→たたかう」ですりぬけないように・Codex P2・PR #338）
+	local hitAt = hitAtByUser[player.UserId]
+	if hitAt and t - hitAt < F.HIT_LOCK_SECONDS then
+		return "wait" -- 当てられて 8 秒（たたかうを外していても・入り直しても）
+	end
+	-- たたかう中の相手が技のとどく距離にいる（大きくなった自分に、相手のいちばん長い技がとどく所）
+	for _, other in Players:GetPlayers() do
+		local os2 = states[other]
+		local oChar, oRoot = bodyOf(other)
+		if other ~= player and os2 and os2.fighting and not os2.resting and oChar and oRoot then
+			local reach = F.REACH.smashKick * oChar:GetScale() + F.BODY_RADIUS * (SizeService.GIANT - 1)
+			if flat(oRoot.Position - root.Position).Magnitude <= reach then
+				return "wait"
 			end
 		end
 	end
@@ -554,23 +558,30 @@ local function patrol(dt: number)
 			end
 		end
 	end
-	-- 守りの時間ぎれ
-	local still: { [Player]: boolean } = {}
-	for attacker, list in blocks do
-		for victim, untilTime in list do
-			if t >= untilTime or victim.Parent ~= Players then
-				list[victim] = nil
+	-- 守りの時間ぎれ（出ていった子の分も、期限までは残す。入り直した子には印をもう一度つける）
+	local still: { [number]: boolean } = {}
+	for attackerId, list in blocks do
+		for victimId, untilTime in list do
+			if t >= untilTime then
+				list[victimId] = nil
 			else
-				still[victim] = true
+				still[victimId] = true
 			end
 		end
-		if next(list) == nil or attacker.Parent ~= Players then
-			blocks[attacker] = nil
+		if next(list) == nil then
+			blocks[attackerId] = nil
 		end
 	end
 	for _, player in Players:GetPlayers() do
-		if player:GetAttribute("RealBlockProtected") == true and not still[player] then
-			player:SetAttribute("RealBlockProtected", nil)
+		local want = if still[player.UserId] then true else nil
+		if player:GetAttribute("RealBlockProtected") ~= want then
+			player:SetAttribute("RealBlockProtected", want)
+		end
+	end
+	-- 打たれたあとの制限の時間ぎれ
+	for userId, at in hitAtByUser do
+		if t - at >= F.HIT_LOCK_SECONDS then
+			hitAtByUser[userId] = nil
 		end
 	end
 end
@@ -633,6 +644,18 @@ local function buildZones(parent: Instance)
 	folder.Parent = parent
 end
 
+-- 確かめ（tests/hp_test.server.luau）だけが読む: その UserId の子を守っている守りが解ける、いちばん遅い時刻と、最後に当てられた時刻。何も変えない
+function FightService.guardOf(userId: number): (number?, number?)
+	local last: number? = nil
+	for _, list in blocks do
+		local untilTime = list[userId]
+		if untilTime and (last == nil or untilTime > last) then
+			last = untilTime
+		end
+	end
+	return last, hitAtByUser[userId]
+end
+
 function FightService.start(spec: any, sizeService: any, spawn: CFrame, parent: Instance)
 	if remote then
 		return
@@ -682,10 +705,7 @@ function FightService.start(spec: any, sizeService: any, spawn: CFrame, parent: 
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
-		blocks[player] = nil
-		for _, list in blocks do
-			list[player] = nil
-		end
+		-- 守り（blocks）と打たれたあとの制限（hitAtByUser）は UserId ごとなので、ここでは消さない（期限で消える）
 		endFlight(player)
 		knockToken[player] = nil
 	end)

@@ -257,10 +257,82 @@ local ok, err = pcall(function()
 	put(A, ex.X, 10, nil)
 	task.wait(0.5)
 	result("出口から出たら 1 倍で始まる", scale(A) < 1.01 and A:GetAttribute("RealBlockSizeLocked") == nil, ("大きさ %.2f・ロック %s"):format(scale(A), tostring(A:GetAttribute("RealBlockSizeLocked"))))
+	-- 9. Codex P2（PR #338）: 「やめる→大きく」でも、当てられて 8 秒は大きくなれない
+	got[B] = {}
+	fightOn(A, true)
+	fightOn(B, true)
+	put(A, 40, 10, Vector3.new(44, 0, 10))
+	put(B, 44, 10, Vector3.new(40, 0, 10))
+	task.wait(0.4)
+	local h9 = hp(B)
+	fire(A, "attack", "jab")
+	waitFor(function() return hp(B) < h9 end, 1.5)
+	local hitOk = hp(B) < h9
+	task.wait(1.2)
+	fightOn(B, false)
+	put(B, -40, 10, Vector3.new(-30, 0, 10)) -- A（たたかう中）から 80 studs はなれる
+	task.wait(0.4)
+	fire(B, "size")
+	task.wait(1.2)
+	result("やめる→大きく（8 秒以内）は断る", hitOk and scale(B) < 1.01 and has(B, "size:wait") and B:GetAttribute("RealBlockFighting") ~= true,
+		("当たった %s・大きさ %.2f・断りの合図 %s"):format(tostring(hitOk), scale(B), tostring(has(B, "size:wait"))))
+
+	-- 10. Codex P2: たたかうを外していても、たたかう中の相手が近くにいると断る（8 秒より後）
+	task.wait(8.5)
+	got[B] = {}
+	put(A, 40, 10, Vector3.new(50, 0, 10))
+	put(B, 50, 10, Vector3.new(40, 0, 10)) -- 10 studs（13 倍の自分にハイキックがとどく 19.5 より近い）
+	task.wait(0.4)
+	fire(B, "size")
+	task.wait(1.2)
+	result("たたかうを外していても、近くの相手で断る", scale(B) < 1.01 and has(B, "size:wait") and A:GetAttribute("RealBlockFighting") == true and B:GetAttribute("RealBlockFighting") ~= true,
+		("大きさ %.2f・断りの合図 %s"):format(scale(B), tostring(has(B, "size:wait"))))
+	-- 8 秒がすぎ、はなれていれば大きくなれる（制限が残りすぎない）
+	put(B, -40, 10, Vector3.new(-30, 0, 10))
+	task.wait(0.8)
+	fire(B, "size")
+	local grew = waitFor(function() return scale(B) > 12.9 and B:GetAttribute("RealBlockSizing") == false end, 4)
+	result("8 秒すぎて、はなれていれば大きくなれる", grew, ("大きさ %.1f"):format(scale(B)))
+	task.wait(0.8)
+	fire(B, "size")
+	waitFor(function() return scale(B) < 1.01 and B:GetAttribute("RealBlockSizing") == false end, 4)
+
+	-- 11. Codex P2: 180 秒の守りは UserId ごと（出て入り直しても消えない）。B を A でひと休みさせ、守りをつくる
+	task.wait(0.8)
+	fightOn(B, true)
+	for _ = 1, 14 do
+		if B:GetAttribute("RealBlockFighting") ~= true then
+			break
+		end
+		put(A, 40, 10, Vector3.new(44, 0, 10))
+		put(B, 44, 10, Vector3.new(40, 0, 10))
+		task.wait(0.3)
+		fire(A, "attack", "smashKick")
+		task.wait(1.1)
+	end
+	task.wait(2.8)
+	local FightService = require(game:GetService("ServerScriptService"):WaitForChild("RealBlockServer"):WaitForChild("FightService")) :: any
+	local bId = B.UserId
+	local until1 = FightService.guardOf(bId)
+	result("守りができた", B:GetAttribute("RealBlockProtected") == true and type(until1) == "number",
+		("のこり %s 秒"):format(if type(until1) == "number" then ("%.0f"):format(until1 - Workspace:GetServerTimeNow()) else "なし"))
+	-- 入り直した子の印: 印を消しても、見回りが UserId からもう一度つける
+	B:SetAttribute("RealBlockProtected", nil)
+	local marked = waitFor(function() return B:GetAttribute("RealBlockProtected") == true end, 1)
+	result("入り直した子に守りの印がもどる", marked, "印を消して 1 秒以内に、もう一度ついた")
+	-- B が出ていく（Kick）。守りの時刻は残る
+	local hB = (B.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+	local hBHealthOk = hB.Health == hB.MaxHealth
+	B:Kick("hp-test")
+	waitFor(function() return B.Parent ~= Players end, 5)
+	task.wait(0.5)
+	local until2 = FightService.guardOf(bId)
+	result("出ていっても守りが残る", B.Parent ~= Players and until2 ~= nil and until2 == until1,
+		("出たあとの のこり %s 秒"):format(if type(until2) == "number" then ("%.0f"):format(until2 - Workspace:GetServerTimeNow()) else "なし"))
+
 	-- Humanoid.Health はさわらない
 	local hA = (A.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
-	local hB = (B.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
-	result("Humanoid.Health はそのまま", hA.Health == hA.MaxHealth and hB.Health == hB.MaxHealth, ("%.0f / %.0f"):format(hA.Health, hB.Health))
+	result("Humanoid.Health はそのまま", hA.Health == hA.MaxHealth and hBHealthOk, ("A %.0f・B は出る前 %s"):format(hA.Health, tostring(hBHealthOk)))
 end)
 if not ok then
 	say("ERROR " .. tostring(err))
