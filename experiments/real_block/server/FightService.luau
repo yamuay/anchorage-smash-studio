@@ -331,7 +331,6 @@ local function wobble(victim: Player, vs: State)
 	vs.wobbling = true
 	vs.footHits = {}
 	local _, _, humanoid = bodyOf(victim)
-	local walk = humanoid and humanoid.WalkSpeed
 	if humanoid then
 		humanoid.WalkSpeed = 0 -- 1 秒よろける（たおれない・しりもちなし）
 	end
@@ -339,8 +338,10 @@ local function wobble(victim: Player, vs: State)
 	task.delay(F.WOBBLE_SECONDS, function()
 		vs.wobbling = false
 		victim:SetAttribute("RealBlockWobble", 0)
-		if humanoid and humanoid.Parent and walk then
-			humanoid.WalkSpeed = walk
+		-- もどす速さは、よろける前に読んだ値ではなく、いまの大きさのふつうの速さ（大きさのしくみが決める）。
+		-- 縮む途中は WalkSpeed が一時的に 0 なので、前の値を写すと、よろけのあと歩けなくなった（Codex P2・PR #338）
+		if humanoid and humanoid.Parent then
+			SizeService.restoreMotion(victim)
 		end
 		if victim.Parent == Players and not vs.resting then
 			vs.coolUntil = now() + F.COOL_SECONDS

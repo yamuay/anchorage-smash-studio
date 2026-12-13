@@ -209,6 +209,18 @@ function SizeService.resetNow(player: Player)
 	player:SetAttribute("RealBlockSizing", false)
 end
 
+-- METAVERSE-HP-FIX-001: 今の大きさのふつうの歩く速さとジャンプにもどす（よろけのあとなど・Codex P2・PR #338）。
+-- 変わっている最中は何もしない（change が終わる所で、行き先の大きさの速さを入れる）
+function SizeService.restoreMotion(player: Player)
+	local state = states[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not state or not humanoid or state.busy then
+		return
+	end
+	setMotion(humanoid, state, state.scale)
+end
+
 -- METAVERSE-HP-001: 大きくなる前にたずねる関数を置く（1 つだけ）
 function SizeService.setGrowGuard(fn: (Player) -> string?)
 	growGuard = fn
