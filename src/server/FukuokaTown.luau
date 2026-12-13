@@ -595,6 +595,8 @@ function FukuokaTown.build(parent)
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	end
 	model.Parent = parent
+	-- TOWN-COLLIDE-001: 見えているのにすりぬける大きな物（山・名所・ビル）に当たりをつける（Workspace に入れたあと・レイで測る）
+	require(script.Parent.TownSolidify).apply(model)
 
 	model:SetAttribute("DoorOpen", openGymDoor(parent))
 	buildExitSign(parent)

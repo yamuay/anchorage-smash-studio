@@ -923,6 +923,9 @@ local function loadBuildings(town: Model)
 		if m then
 			for _, p in ipairs(m.main) do
 				table.insert(b.visuals, p) -- 点滅は前から 4 つまでなので、本体を先に
+				if p.CanCollide then
+					table.insert(b.colliders, p) -- TOWN-COLLIDE-001: 当たりをつけたメッシュは、こわれている間は当たりなし
+				end
 			end
 			for _, p in ipairs(m.glass) do
 				table.insert(b.visuals, p)

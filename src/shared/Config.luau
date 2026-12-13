@@ -499,6 +499,40 @@ Config.GYM_PLAN = {
 -- 看板は地名だけ（小 5 までに習う漢字は漢字で、それ以外はひらがな）。実在の店・会社の名前やロゴは出さない
 Config.FUKUOKA_TOWN = {
 	ENABLED = true, -- false にすると街を作らず、扉も閉じたまま（今までどおりジムだけ）
+	-- TOWN-COLLIDE-001（Ryota 2026-12-13「当たり判定がなくすり抜ける建物や山があるので、すり抜けるところはないようにして。」）:
+	-- 街を作ったあと（S 倍に広げたあと）、見えているのに体（PlayerBodies）と当たらない大きな物に当たりをつける（サーバーの TownSolidify）。
+	-- 上から STEP の格子で「見た目の面」と「体が立てる面」をくらべ、見た目が TOL より上にある点（すりぬける点）の広さが
+	-- MIN_W × MIN_W（13 倍の体の幅）以上の物だけ直す。数は実寸の街（studs）。1/13 の街では S / 13 倍にする（TOL だけは同じ・体は 1 倍）。
+	--   メッシュ（MeshPart）と箱（Part）: その部品の CanCollide を true にする（メッシュは CollisionFidelity の形）。
+	--   ふち（のき・ひさし）の EDGE の帯だけがすりぬける物は直さない（建物の当たりの箱が、のきより少し小さいだけ）。
+	--   当たりの箱と箱のつぎ目（はば 0 の線）は、体が落ちないので数えない: すりぬける点は、まわり 4 方向に GAP ずらしても当たりの面が低い点だけ。
+	--   2048 studs をこえる見た目（TownScaleMesh の入れ物）: 部品に当たりをつけられないので、すりぬける所に見えない箱を立てる。
+	--   格子は、上から見た広さが BIG_AREA studs² 以上（山なみ・今は太宰府の山の見た目だけ）なら CELL、ほか（町並み）は CELL_FINE。1 マスの 3×3 点の見た目の一番高い面より
+	--   SINK 下まで（ななめでもどこも沈まない）。となりのマスと高さの差が MERGE_TOL までならつなぐ。
+	-- SKIP（名前の一部）と SKIP_FOLDERS の物は今のまま（木・草・水・光・線・旗・小物・人の大きさの物・くぐる門やアーケード・乗り物）。
+	-- ENABLED = false で前と同じ（見た目だけの物はすりぬける）。残りを数える台本は assets/studio/check_town_collide.luau（同じ決まり）
+	COLLIDE = {
+		ENABLED = true,
+		STEP = 8,
+		TOL = 6,
+		MIN_W = 26,
+		EDGE = 6,
+		GAP = 1,
+		CELL = 32,
+		CELL_FINE = 8,
+		BIG_AREA = 5000000,
+		MERGE_TOL = 4,
+		SINK = 1,
+		SKIP = {
+			"Water", "Wave", "Leaf", "Leaves", "Tree", "Grass", "Flower", "Bush", "Hedge", "Season", "Sakura", "Momiji", "Ginkgo",
+			"Light", "Lamp", "Neon", "Glass", "Window", "Night_", "Line", "Crossing", "Curb", "Sidewalk", "Road_", "Runway",
+			"Flag", "Banner", "Sign", "Label", "Name", "Map_", "Photo", "Cloud", "Steam", "Smoke", "Fx", "Shadow",
+			"Lantern", "Chochin", "Wire", "Cable", "Fence", "Rope", "Shimenawa",
+			"palm", "Palm", "lounger", "bush", "Gift", "Kazariyama", "Yamakasa", "Toro", "Post", "Catenary",
+			"Arcade", "Romon", "Sanmon", "Torii", "Gate", "BackToGym", "Ferry_",
+		},
+		SKIP_FOLDERS = { LandmarkNames = true, TownMap = true, Waves = true, NightLights = true, Scenery = true, Events = true },
+	},
 	-- TOWN-REAL1X-001（Ryota 2026-12-13「いまの街並みを1倍のものと入れ替えてください。いつでも戻せるようにしておいて」）:
 	-- 1/13 の街をまるごと SCALE 倍に広げ、1 倍の体で歩ける実寸の街にする（中心はジムの扉＝街の原点・ジムは 1 倍のまま）。
 	-- ENABLED = false で今までの 1/13 の街とまったく同じ。TILE = 広げる前に、これより長い箱を切る長さ（広げたあと 2048 studs の上限をこえないように）
