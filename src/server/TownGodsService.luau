@@ -374,8 +374,8 @@ end
 
 -- 地区の四角の中で、立てる所を探す（near があれば、その近くから）
 -- TOWN-GODS-MORE-001: 名所のまわり（kind = "ring"）は、名所の外わくの外の輪（動かしたあとの座標・rawToWorld）の中で探す
-local function pickRing(r, near)
-	for _ = 1, 20 do
+local function pickRing(r, near, tries)
+	for _ = 1, tries or 20 do
 		local x, z
 		if near then
 			local nx, nz = FukuokaTown.toTownRaw(near)
@@ -404,12 +404,12 @@ local function pickRing(r, near)
 	return nil
 end
 
-local function pickSpot(god, near)
+local function pickSpot(god, near, tries)
 	local r = god.rect
 	if r.kind == "ring" then
-		return pickRing(r, near)
+		return pickRing(r, near, tries)
 	end
-	for _ = 1, 20 do
+	for _ = 1, tries or 20 do
 		local x, z
 		if near then
 			local nx, nz = FukuokaTown.toTown(near)
@@ -1304,11 +1304,18 @@ function spawnGod(spawn)
 	end
 	local god = { def = def, spawn = spawn, key = spawn.key, rect = rect, state = "calm" }
 	refreshIgnore()
-	local home = pickSpot(god, nil)
+	-- TOWN-GODS-MORE-001（Codex #352 P2）: 名所の輪は陸の外（海）が多い所がある（動物園など）。家は 120 回さがし、
+	-- それでもなければ SPAWN_RETRY 秒あとにまたさがす（前は 20 回で見つからないと、サーバーが続くあいだその神さまは出なかった）
+	local home = pickSpot(god, nil, 120)
 	if not home then
-		warn("[TownGodsService] 立てる所が見つからない: " .. spawn.key)
+		spawn.misses = (spawn.misses or 0) + 1
+		if spawn.misses == 1 or spawn.misses % 10 == 0 then
+			warn("[TownGodsService] 立てる所が見つからない（あとでまたさがす）: " .. spawn.key)
+		end
+		task.delay(G.SPAWN_RETRY or 10, spawnGod, spawn)
 		return
 	end
+	spawn.misses = 0
 	god.home = home
 	-- TOWN-GODS-MORE-001: 家へのひも。実寸の街では歩く場所も S 倍なので S 倍（前は 1 歩ごとに家へもどされた）。
 	-- 百道・二見ヶ浦など、歩く場所がそれより広いときは、その端から端（対角）＋ HOME_LEASH まで（ふつうに歩いて家へもどされない）
