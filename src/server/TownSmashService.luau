@@ -525,7 +525,9 @@ local function bumpPlayers(bumpable: { Player })
 				-- 車の CFrame は下の高さ（道の板の上）。高さは VEHICLE_HALF_HEIGHT（1/13 の街の studs）の 2 倍 × 実物の大きさの高さの倍率
 				-- （TOWN-SIZE-002・Codex P2 PR #360: 見た目だけ低くなり、当たりが高いまま残ると、車の上を跳んでもふっとんだ）
 				local kind = if road.vehicles[k] == "bus" then "bus" else "car"
-				hitDir = touches(cf, len, wid, 0, 2 * halfRoad * TownScale.vehicleFit(kind).Y, pos)
+				-- 車はバスより低い（VEHICLE_HALF_HEIGHT.car・なければ road）。見た目の屋根の高さと同じ当たりにする
+				local half = if kind == "car" then (S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT.car) or halfRoad else halfRoad
+				hitDir = touches(cf, len, wid, 0, 2 * half * TownScale.vehicleFit(kind).Y, pos)
 				if hitDir then
 					hitKind, hitSpeed, hitAlong = if road.vehicles[k] == "bus" then "bus" else "car", road.speed, cf.LookVector
 					break

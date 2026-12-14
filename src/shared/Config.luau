@@ -946,7 +946,9 @@ Config.FUKUOKA_TOWN = {
 		VEHICLE_REACH_EXTRA = 1.5, -- 乗り物までとどく距離 = 技の REACH ＋ これ ＋ 乗り物の長さの半分
 		-- TOWN-REAL1X-002（Codex PR #341 P2）: 実寸の街（REAL1X）だけ、乗り物の高さを、まん中ではなく上下のはばとのきょりで調べる（地上の飛行機のまん中は Y 22 で、横の子が高さの調べを通らなかった）。
 		-- 乗り物の高さの半分（1/13 の街の studs・Studio で測った見た目の高さ: 車とバス 28.3・電車 32.2・飛行機 48.1 studs〔13 倍〕）。REAL1X = false では使わない（前と同じ、まん中とのきょり）
-		VEHICLE_HALF_HEIGHT = { road = 1.1, rail = 1.25, plane = 1.9 },
+		-- car = 車だけの高さの半分（TOWN-SIZE-002: はねられる当たり〔TownSmashService.bumpPlayers〕だけに使う。road の 1.1 はバスの高さ 28.3 studs〔13 倍〕で、
+		-- 車〔13.9 studs = 3.9 m〕の 2 倍あった。実物の大きさの倍率 0.34 をかけても当たりが屋根の 2 倍の高さに残り、車の屋根の 1.8 m 上を跳んでもふっとんだ）
+		VEHICLE_HALF_HEIGHT = { road = 1.1, rail = 1.25, plane = 1.9, car = 0.55 },
 		ROAD_TOLERANCE = 1.8, -- 車とバス: 画面の位置が、道すじからこの studs 以内か
 		ROAD_VEHICLE_SLACK = 5, -- 車とバス: 申し出た番号の車の、サーバーで出した位置とのずれ（通信の遅れ・止まり始めのずれの分）
 		MOVING_TOLERANCE = 6, -- 電車と飛行機: サーバーの時計で出した位置とのずれ（通信の遅れの分）
