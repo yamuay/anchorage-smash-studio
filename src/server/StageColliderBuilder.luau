@@ -161,7 +161,9 @@ function StageColliderBuilder.build(root, gym)
 	buildRing(folder, gym)
 	buildSpawn(root)
 	buildKillPlane(root)
-	buildMongkhonStand(root)
+	if Config.SMASH.STAND ~= false then -- HUD-STAND-CUT-001: false でモンコン台を作らない
+		buildMongkhonStand(root)
+	end
 	return folder
 end
 
