@@ -39,6 +39,7 @@ local Zukan = require(Client.Zukan) -- P2-ZUKAN-001
 local AirJump = require(Client.AirJump) -- P2-JUMP-001
 local SizeClient = require(Client.SizeClient) -- TOWN-REAL1X-002
 local BodyGravity = require(Client.BodyGravity) -- TOWN-JUMP-001
+local TumbleGetUp = require(Client.TumbleGetUp) -- TOWN-VEHICLE-SIZE-002
 local LastThirty = require(Client.LastThirty) -- P2-LAST30-001
 local RefereeSign = require(Client.RefereeSign) -- P2-REFEREE-001
 local AnchorPHud = require(Client.AnchorPHud) -- ANCHOR-P-001
@@ -102,6 +103,7 @@ LandmarkTags.init() -- TOWN-LM100
 AirJump.init() -- P2-JUMP-001。3 段ジャンプ（地面＋空中 2 回・リングでも街でも・スマホのジャンプボタンでも）
 SizeClient.init() -- TOWN-REAL1X-002。実寸の街だけの「大きく／小さく」ボタン（決めるのはサーバー）・カメラ・足音・大きな体の動きの直し
 BodyGravity.init() -- TOWN-JUMP-001。実寸の街の 13 倍の体だけ、空中で重力を 13 倍に見せる（倍率はサーバーの属性 BodyGravity）
+TumbleGetUp.init() -- TOWN-VEHICLE-SIZE-002。乗り物にはねられてころがったあと、たおれたままにならず、すぐ起き上がる
 RefereeSign.init() -- P2-REFEREE-001。レフェリーの合図（ジムの 2 人以上の試合の始まりと終わり）
 LastThirty.init() -- P2-LAST30-001。ラスト30秒の盛り上げ（字・ふちの帯・時計・BGM・ライト・太鼓。ジムの 2 人以上の試合だけ）
 PlayBeacon.init() -- BRUSH-MARKER-001。街の遊びの台の上の、遠くから見える目印（本人の画面だけ）
