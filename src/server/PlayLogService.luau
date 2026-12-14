@@ -139,22 +139,22 @@ local function flush(force)
 	-- 2026-12-13、シートには届いているのに応答が読めない束が 1 時間送り直され続け、
 	-- そのうしろに並んだ行（オーナーの 1 時間の遊び）が一度も送られないまま、サーバーが閉じて消えた。
 	-- 束ごとに id がちがい、シート側は同じ束を 2 回書かないので、全部送ってよい。
+	-- まだ送っていない束は共有の batches に残したまま 1 つずつ取り出す（送っている途中にサーバーが閉じても、
+	-- 閉じるときの force の flush が残りを引きつげるように）。失敗した束はすぐ batches のうしろへもどす。
 	active += 1
-	local todo = batches
-	batches = {}
-	local failed = {}
-	for _, b in ipairs(todo) do
+	local n = #batches
+	local nFailed = 0
+	for _ = 1, n do
+		local b = table.remove(batches, 1)
+		if not b then
+			break -- 閉じるときの flush がもう持っていった
+		end
 		if not post(b) then
-			table.insert(failed, b) -- 同じ id のまま、あとでもう一度
+			nFailed += 1
+			table.insert(batches, b) -- 同じ id のまま、あとでもう一度
 		end
 	end
-	local nFailed = #failed
-	-- 送っている間に足された束は、失敗した束のうしろに残す
-	for _, b in ipairs(batches) do
-		table.insert(failed, b)
-	end
-	batches = failed
-	if nFailed > 0 and nFailed == #todo then
+	if nFailed > 0 and nFailed == n then
 		-- 全部失敗: 間をあける（送り先が止まっているかもしれない）
 		failStreak += 1
 		nextTry = os.clock() + math.min(C.FLUSH * 2 ^ failStreak, C.MAX_BACKOFF)
