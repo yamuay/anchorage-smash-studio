@@ -587,6 +587,8 @@ function FukuokaTown.build(parent)
 		if PR then
 			model:SetAttribute("ScaleFitProps", TownScaler.fitProps(model, S, PR.FACTOR, PR.GROUPS))
 		end
+		-- TOWN-SIZE-001: 人の大きさの物（町家・家・神社・灯ろう・木・自販機・山笠など）を実物の大きさにそろえる（Config REAL1X.FIT）
+		FukuokaTown.fitRealSize(model, ox, oz)
 		-- Codex PR #340 P1: 水と水の底は、深さを S 倍にしない（1/13 の街と同じ 1.4 の深さ・底は陸の 2.2 下）。
 		-- 前は底が Y −28.6 まで下がり、1 倍の体では川・池・海から陸へ上がれなかった。水の上の色の板と浜の白い波も水面にもどす
 		model:SetAttribute("ScaleKeepHeight", TownScaler.keepHeight(model, S, { "Seabed", "Water", "BeachFoam" }, { "WaterTint_" }))
@@ -677,6 +679,34 @@ end
 -- TOWN-004: Roblox の位置 → 街の座標（x = 扉を出て右が＋・z = 扉から前へが＋。TownKit の K.w の逆）。街を作っていなければ nil
 -- TOWN-006: 行事の期間に入った・終わったとき（サーバーが日をまたいで動いているとき）に、飾りと当たりを作り直す。
 -- WorldClockService.refresh から呼ぶ。行事の一覧が前と同じなら何もしない。戻り値: 作り直したら true
+-- TOWN-SIZE-001: 13 倍に広げた街の、人の大きさの物を実物の大きさにそろえる（Config REAL1X.FIT・表は docs/proposals/town_size_001）。
+-- こわせる建物の f は属性 Fit_<id>（TownSmashService がこわせる四角を同じ f 倍にする）。数は属性 FitBuildings・FitModels・FitGroups・FitHeights
+function FukuokaTown.fitRealSize(model: Model, ox: number, oz: number)
+	local FIT = T.REAL1X and T.REAL1X.FIT
+	if S == 1 or not (FIT and FIT.ENABLED == true) then
+		return
+	end
+	local ok, layout = pcall(function()
+		return require(Shared:WaitForChild(if NEW then "Town13SmashLayout" else "TownSmashLayout", 10)) :: any
+	end)
+	if ok and type(layout) == "table" and type(layout.buildings) == "table" then
+		local factors = TownScaler.fitBuildings(model, layout.buildings, FIT.BUILDINGS or {}, function(d)
+			local cx, cz = (d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2
+			cx, cz = Town13Map.shift(cx, cz) -- TOWN-RELAYOUT: 地区ごとに動かした場所（TownSmashService と同じ）
+			return Vector3.new(ox + cx * S, (d.y0 or 0) * S, oz - cz * S), (d.x1 - d.x0) / 2 * S, (d.z1 - d.z0) / 2 * S
+		end, 1.6 * S)
+		local n = 0
+		for id, f in factors do
+			model:SetAttribute("Fit_" .. id, f)
+			n += 1
+		end
+		model:SetAttribute("FitBuildings", n)
+	end
+	model:SetAttribute("FitModels", TownScaler.fitModels(model, FIT.MODELS or {}))
+	model:SetAttribute("FitGroups", TownScaler.fitGroups(model, FIT.GROUPS or {}))
+	model:SetAttribute("FitHeights", TownScaler.fitHeights(model, FIT.HEIGHT or {}))
+end
+
 function FukuokaTown.refreshEvents(ids: { string }): boolean
 	if not events or not events.folder.Parent then
 		return false
@@ -689,6 +719,11 @@ function FukuokaTown.refreshEvents(ids: { string }): boolean
 	TownEvents.build(events.K, events.folder, ids)
 	if S ~= 1 and builtOrigin then
 		TownScaler.scale(events.folder, builtOrigin.x, builtOrigin.z, S) -- TOWN-REAL1X-001: 作り直した飾りも S 倍
+		local FIT = T.REAL1X and T.REAL1X.FIT
+		if FIT and FIT.ENABLED == true then -- TOWN-SIZE-001: 作り直した山笠も実物の大きさに
+			TownScaler.fitGroups(events.folder, FIT.GROUPS or {})
+			TownScaler.fitModels(events.folder, FIT.MODELS or {})
+		end
 	end
 	events.key = key
 	local town = events.folder.Parent

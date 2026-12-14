@@ -194,7 +194,7 @@ feature id は `feature_list.json` を正とする。
 | FR-4.1 | TextChat は無効または事前定義のみ | SAFETY-001 |
 | FR-4.2 | Experience 説明・ルールを日本語で公開ページに記載 | 人間（公開時） |
 | FR-4.3 | **Roblox 公式の通報（Report）**の案内（ジム内の看板・HUD「通報」。メール・URL なし） | P0-SAFETY-002 |
-| FR-4.4 | 「スタッフに知らせる」（通報の案内から、決まった 4 つの種類を 1 つ選ぶと運営の Slack に知らせる。名前・ID・自由な文は送らない。Roblox の Report の代わりではない＝画面でも Report へ案内。制限: 1 人 60 秒に 1 回・1 サーバーで 1 人 3 回・1 時間 20 回。2026-11-23 オーナー承認・見る人はオーナー・即時） | P0-SAFETY-003 |
+| FR-4.4 | 「スタッフに知らせる」（通報の案内から、決まった 4 つの種類を 1 つ選ぶと運営の Slack に知らせる。名前・ID・自由な文は Slack に送らない。Roblox の Report の代わりではない＝画面でも Report へ案内。制限: 1 人 60 秒に 1 回・1 サーバーで 1 人 3 回・1 時間 20 回。2026-11-23 オーナー承認・見る人はオーナー・即時。**REPORT-WHO-001（2026-12-14 オーナー「誰が送ったか分からない」）**: 知らせごとに受付番号（例 20261214-K7MX）を付け、Slack には番号・種類・時刻（日本時間）・おおまかな場所（試合中／街の地区／ジム・広場など）だけ。押した人と同じサーバーにいた人の UserId・ユーザー名・表示名は Roblox の DataStore `StaffReports_v1` にだけ残し（30 日で消す・SetAsync の userIds つき）、スタッフは Creator Hub のデータストアで番号を引く。子どもの画面には短い番号（例 K7MX）を出す） | P0-SAFETY-003 / REPORT-WHO-001 |
 
 ### FR-5 ギア・着せ替え（Gear Loadout）
 
@@ -260,7 +260,7 @@ feature id は `feature_list.json` を正とする。
 - 自由テキスト・ボイスチャット
 - 子ども画面からの外部 URL・申込ボタン（保護者向けは QR・保護者ページ経由）
 - 本名・学校・SNS ID の入力・収集。会員証・Cluster 連携・個人情報収集（Phase 3 以降）
-- `HttpService`（MVP）・API キーや秘密の埋め込み。**例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」だけ、運営の Slack（Incoming Webhook・`hooks.slack.com`）へ、選んだ種類（決まった 4 つ）と固定の文を送る。名前・UserId・表示名・自由な文は送らない。URL はコードに書かず Roblox の Secrets（`SLACK_REPORT_WEBHOOK`）に置く（Secret の中身は Webhook の URL の `/services/` より後ろだけ。前の部分 `https://hooks.slack.com/services/` はコードの `Config.REPORT_NOTIFY.URL_PREFIX` が足す）。**例外 2（2026-12-09・オーナー承認）**: PLAY-LOG-001「だれが・いつ遊んだか」の記録だけ、オーナーの Google スプレッドシート（Apps Script の Web アプリ・`script.google.com`・シート `roblox_play_log`）へ、1 回の遊びごとに 入った時刻・出た時刻（日本時間）・遊んだ時間・UserId・ユーザー名・国と地域（2 文字の符号・2026-12-12 オーナー追加 PLAY-LOG-002）を送る（サーバーだけ・クライアントから受け取らない）。表示名・チャット・行動・端末・市や町などの細かい場所は送らない。見るのはオーナーだけ・ほかのサービスや人に渡さない・ジムの会員の記録と照らし合わせない・180 日で消す・Roblox の削除の権利（Right to Erasure）の Webhook が来たらその UserId の行を消す。URL と合いことばはコードに書かず Roblox の Secrets（`PLAY_LOG_URL`）に置く
+- `HttpService`（MVP）・API キーや秘密の埋め込み。**例外（2026-11-23・オーナー承認）**: P0-SAFETY-003「スタッフに知らせる」だけ、運営の Slack（Incoming Webhook・`hooks.slack.com`）へ、選んだ種類（決まった 4 つ）と固定の文を送る。名前・UserId・表示名・自由な文は送らない（2026-12-14 REPORT-WHO-001 で、受付番号・時刻・おおまかな場所を足した。だれが押したかは Roblox の DataStore にだけ残す。Roblox「ユーザーのプライバシーと外部の連携」2026-06-02 でチャットアプリへのユーザー ID・名前の送信は禁止のため）。URL はコードに書かず Roblox の Secrets（`SLACK_REPORT_WEBHOOK`）に置く（Secret の中身は Webhook の URL の `/services/` より後ろだけ。前の部分 `https://hooks.slack.com/services/` はコードの `Config.REPORT_NOTIFY.URL_PREFIX` が足す）。**例外 2（2026-12-09・オーナー承認）**: PLAY-LOG-001「だれが・いつ遊んだか」の記録だけ、オーナーの Google スプレッドシート（Apps Script の Web アプリ・`script.google.com`・シート `roblox_play_log`）へ、1 回の遊びごとに 入った時刻・出た時刻（日本時間）・遊んだ時間・UserId・ユーザー名・国と地域（2 文字の符号・2026-12-12 オーナー追加 PLAY-LOG-002）を送る（サーバーだけ・クライアントから受け取らない）。表示名・チャット・行動・端末・市や町などの細かい場所は送らない。見るのはオーナーだけ・ほかのサービスや人に渡さない・ジムの会員の記録と照らし合わせない・180 日で消す・Roblox の削除の権利（Right to Erasure）の Webhook が来たらその UserId の行を消す。URL と合いことばはコードに書かず Roblox の Secrets（`PLAY_LOG_URL`）に置く
 - 流血・KO 演出・リアル格闘映像風・武器・暗い監禁・罵倒 NPC・下位プレイヤーの公開ランキング
 - 連続日数・「やめたら損」で引き留める仕組み
 - 他社 IP・他社ロゴ・未許諾 BGM・人気 Roblox ワールドの模倣

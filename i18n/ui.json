@@ -1730,14 +1730,14 @@
   "vi": "Hãy chọn một mục phù hợp"
  },
  {
-  "ja": "名前は送らないよ。こまったら Roblox の通報も使ってね",
-  "en": "We don't send your name. If you're in trouble, also use Roblox Report",
-  "ko": "이름은 보내지 않아요. 곤란하면 Roblox 신고도 사용해요",
-  "zh-cn": "不会发送你的名字。遇到困难也请使用 Roblox 举报",
-  "zh-tw": "不會傳送你的名字。遇到困難也請使用 Roblox 檢舉",
-  "th": "เราไม่ส่งชื่อของเธอ ถ้ามีปัญหาให้ใช้การรายงานของ Roblox ด้วย",
-  "id": "Namamu tidak dikirim. Kalau ada masalah, pakai juga Report Roblox",
-  "vi": "Tên của bạn không được gửi đi. Nếu gặp chuyện, hãy dùng cả Báo cáo của Roblox"
+  "ja": "送った人の名前は、スタッフだけが見られるよ。こまったら Roblox の通報も使ってね",
+  "en": "Only the staff can see who sent it. If you're in trouble, also use Roblox Report",
+  "ko": "보낸 사람의 이름은 스태프만 볼 수 있어요. 곤란하면 Roblox 신고도 사용해요",
+  "zh-cn": "只有工作人员能看到发送人的名字。遇到困难也请使用 Roblox 举报",
+  "zh-tw": "只有工作人員能看到傳送人的名字。遇到困難也請使用 Roblox 檢舉",
+  "th": "มีแค่ทีมงานที่เห็นชื่อคนส่ง ถ้ามีปัญหาให้ใช้การรายงานของ Roblox ด้วย",
+  "id": "Hanya staf yang bisa melihat nama pengirim. Kalau ada masalah, pakai juga Report Roblox",
+  "vi": "Chỉ nhân viên mới thấy tên người gửi. Nếu gặp chuyện, hãy dùng cả Báo cáo của Roblox"
  },
  {
   "ja": "スタッフに送っているよ…",
@@ -1750,14 +1750,14 @@
   "vi": "Đang gửi cho nhân viên…"
  },
  {
-  "ja": "スタッフに送ったよ。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね",
-  "en": "Sent to the staff. They may not see it right away, so also use Roblox Report. Tell a grown-up at home too",
-  "ko": "스태프에게 보냈어요. 바로 못 볼 수도 있으니 Roblox 신고도 사용해요. 가족에게도 말해요",
-  "zh-cn": "已发送给工作人员。他们可能不会马上看到，也请使用 Roblox 举报。也要告诉家人哦",
-  "zh-tw": "已傳送給工作人員。他們可能不會馬上看到，也請使用 Roblox 檢舉。也要告訴家人喔",
-  "th": "ส่งถึงทีมงานแล้ว อาจยังไม่เห็นทันที ให้ใช้การรายงานของ Roblox ด้วย และบอกผู้ใหญ่ที่บ้านด้วยนะ",
-  "id": "Sudah dikirim ke staf. Mungkin tidak langsung dilihat, jadi pakai juga Report Roblox. Bilang juga ke orang tua di rumah",
-  "vi": "Đã gửi cho nhân viên. Có thể họ chưa xem ngay, nên hãy dùng cả Báo cáo của Roblox. Nói với người lớn trong nhà nữa nhé"
+  "ja": "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね",
+  "en": "Sent to the staff. Your number is %s. They may not see it right away, so also use Roblox Report. Tell a grown-up at home too",
+  "ko": "스태프에게 보냈어요. 번호는 %s예요. 바로 못 볼 수도 있으니 Roblox 신고도 사용해요. 가족에게도 말해요",
+  "zh-cn": "已发送给工作人员。编号是 %s。他们可能不会马上看到，也请使用 Roblox 举报。也要告诉家人哦",
+  "zh-tw": "已傳送給工作人員。編號是 %s。他們可能不會馬上看到，也請使用 Roblox 檢舉。也要告訴家人喔",
+  "th": "ส่งถึงทีมงานแล้ว หมายเลขคือ %s อาจยังไม่เห็นทันที ให้ใช้การรายงานของ Roblox ด้วย และบอกผู้ใหญ่ที่บ้านด้วยนะ",
+  "id": "Sudah dikirim ke staf. Nomormu %s. Mungkin tidak langsung dilihat, jadi pakai juga Report Roblox. Bilang juga ke orang tua di rumah",
+  "vi": "Đã gửi cho nhân viên. Số của bạn là %s. Có thể họ chưa xem ngay, nên hãy dùng cả Báo cáo của Roblox. Nói với người lớn trong nhà nữa nhé"
  },
  {
   "ja": "今は知らせられなかったよ。Roblox の通報（Report）を使ってね",
