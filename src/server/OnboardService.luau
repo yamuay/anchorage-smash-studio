@@ -8,7 +8,11 @@
 -- 自動の前に自分で着けた・外した子には、自動では何もしない（Codex P2）。
 -- introSeen は、コーチが出て練習が本当に始まったときに true にする（Codex P2）。
 -- クライアントからは何も受け取らない（新しい Remote はない）。
+-- ONBOARD-FIGHT-001（2026-12-14）: 1 戦目を、打ってこない練習から手かげんしたコーチとのスパー（Config.ONBOARD.SPAR_LEVEL）に変えた。
+-- あわせて、はじめて来た人がどこまで進んだかを Roblox の解析のファネル（AnalyticsService）に出す。
+-- 送るのは段の番号と名前だけ（Roblox が人数を数える。名前・ID・ほかの情報は送らない）。
 local Players = game:GetService("Players")
+local AnalyticsService = game:GetService("AnalyticsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -27,6 +31,92 @@ local M = Config.SMASH.MATCH
 local MARK_SECONDS = M.PRACTICE_DELAY + 20
 
 local OnboardService = {}
+
+-- ONBOARD-FIGHT-001: ファネルの段（1 人につき 1 回だけ数える）
+local FUNNEL = {
+	{ step = 1, name = "Spawned" }, -- はじめて来て、キャラが出た（保存で「はじめて」と分かった人だけ）
+	{ step = 2, name = "FirstFightStarted" }, -- コーチとの 1 戦目が始まった
+	{ step = 3, name = "FirstFightEnded" }, -- 1 戦目の結果まで遊んだ
+	{ step = 4, name = "SecondRound" }, -- 2 回目の試合・練習を始めた
+}
+local funnelDone = {} -- [player] = { [step] = true }
+
+local function funnel(player, index)
+	if not (O.FUNNEL == true) or player.Parent ~= Players then
+		return
+	end
+	local done = funnelDone[player]
+	if not done then
+		done = {}
+		funnelDone[player] = done
+	end
+	-- 前の段を数えていない人は数えない（はじめての人だけを、順に数える）
+	if done[index] or (index > 1 and not done[index - 1]) then
+		return
+	end
+	done[index] = true
+	local row = FUNNEL[index]
+	local ok, err = pcall(function()
+		AnalyticsService:LogOnboardingFunnelStepEvent(player, row.step, row.name)
+	end)
+	if not ok then
+		warn("[OnboardService] ファネルを送れない: " .. tostring(err))
+	end
+end
+
+-- 5 分遊び続けたかは、ファネルの段にしない（とばした段が「済み」と数えられるため・Codex #355 P2）。
+-- ふつうのカスタムイベント OnboardPlayed5Min として 1 回だけ送る（はじめての人だけ）
+local function logPlayed5Min(player)
+	if not (O.FUNNEL == true) or player.Parent ~= Players then
+		return
+	end
+	local done = funnelDone[player]
+	if not done or not done[1] or done.played then
+		return
+	end
+	done.played = true
+	local ok, err = pcall(function()
+		AnalyticsService:LogCustomEvent(player, "OnboardPlayed5Min", 1)
+	end)
+	if not ok then
+		warn("[OnboardService] 5 分のイベントを送れない: " .. tostring(err))
+	end
+end
+
+-- ファネルに入れた人（はじめて来た人）を、自動で始めたかどうかに関係なく見る（Codex #355 P2）。
+-- 2 段目: 試合・練習に入った（自分で押した・ほかの子との対戦も数える）
+-- 3 段目: その回の結果の画面まで行った（「やめる」やぬけで取り消された回は数えず、次の回を待つ・Codex #355 P2）
+-- 4 段目: 結果のあと、もう 1 回 試合・練習に入った
+local function watchFunnel(player)
+	local deadline = os.clock() + 900
+	local state = "wait"
+	while player.Parent == Players and os.clock() < deadline do
+		local phase = SmashMatchService.phase()
+		if state == "wait" then
+			if SmashMatchService.isInMatch(player) then
+				funnel(player, 2)
+				state = "fight"
+			end
+		elseif state == "fight" then
+			if phase == "result" and SmashMatchService.blocksJobChange(player) then
+				funnel(player, 3) -- 結果の画面に、この子が出ている
+				state = "after"
+			elseif phase ~= "running" or not SmashMatchService.isInMatch(player) then
+				state = "wait" -- 取り消し・やめた・ぬけた。次の回を待つ
+			end
+		elseif state == "after" then
+			if phase ~= "result" then
+				state = "again"
+			end
+		elseif state == "again" then
+			if SmashMatchService.isInMatch(player) then
+				funnel(player, 4)
+				return
+			end
+		end
+		task.wait(0.5)
+	end
+end
 
 local started = {} -- [player] = true（この回の遊びで 1 回だけ見る）
 local firstChar = {} -- [player] = { char = Model, at = os.clock() }（この回の遊びで最初に出たキャラ）
@@ -117,6 +207,11 @@ local function run(player)
 	if seen ~= false or os.clock() - t0 > O.PROFILE_WAIT then
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
+	funnel(player, 1)
+	if O.FUNNEL == true then
+		task.spawn(watchFunnel, player)
+	end
+	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), logPlayed5Min, player)
 	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - t0)))
 	if player.Parent ~= Players or player.Character ~= char then
 		return
@@ -136,9 +231,11 @@ local function run(player)
 		return
 	end
 	auto[player] = os.clock()
+	-- ONBOARD-FIGHT-001: 次に始まる 1 人の練習を、手かげんしたスパーにする（2 人目が来て対戦になったら、ふつうの対戦）
+	local sparQueued = type(O.SPAR_LEVEL) == "string" and SmashMatchService.queueSpar(player, O.SPAR_LEVEL)
 	task.delay(0.3, function()
 		if player.Parent == Players and FightReadyService.isReady(player) and FightReadyService.readyCount() == 1 then
-			Remotes.Ui:FireClient(player, "notice", O.TEXT.start)
+			Remotes.Ui:FireClient(player, "notice", sparQueued and O.TEXT.start_spar or O.TEXT.start)
 		end
 	end)
 	markWhenStarted(player, MARK_SECONDS)
@@ -201,6 +298,7 @@ function OnboardService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		started[player] = nil
+		funnelDone[player] = nil
 		firstChar[player] = nil
 		touched[player] = nil
 		auto[player] = nil

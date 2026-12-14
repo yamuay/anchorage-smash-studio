@@ -124,6 +124,16 @@ function SmashMatchService.isInMatch(player)
 end
 
 -- P2-MONGKOL-001: 1 人の練習のコーチの人形（いなければ nil）。見た目（うでの輪）を付けるためだけ
+-- ONBOARD-FIGHT-001: サーバーの中だけから、次に始まる 1 人の練習をスパーにする（OnboardService が使う。Remote からは呼ばない）。
+-- level は Config.SPAR.LEVEL にある強さだけ。2 人目が来て対戦になったら、_start が捨てる
+function SmashMatchService.queueSpar(player, level)
+	if not (SP and SP.ENABLED) or typeof(player) ~= "Instance" or type(level) ~= "string" or not SP.LEVEL[level] then
+		return false
+	end
+	pendingSpar = { level = level, player = player }
+	return true
+end
+
 function SmashMatchService.coachCharacter()
 	return type(coach) == "table" and coach.Character or nil
 end
@@ -547,6 +557,9 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 			PlayerData.addSpar(player, sparDone.level)
 			local i = table.find(SP.LEVELS, sparDone.level)
 			local nextLevel = i and SP.LEVELS[i + 1]
+			if not i then
+				nextLevel = SP.LEVELS[1] -- ONBOARD-FIGHT-001: はじめての 1 戦目（intro）に勝ったら、次は板のいちばん下の強さをすすめる
+			end
 			if nextLevel and not PlayerData.spars(player)[nextLevel] then
 				task.delay(4.5, notice, player, string.format(SP.TEXT.next, SP.TEXT.name[nextLevel]))
 			end
@@ -930,7 +943,9 @@ function SmashMatchService._start(practice)
 	if practiceMode and wantSpar and SP and SP.ENABLED then
 		local ready = humansReady()
 		if #ready == 1 and ready[1] == wantSpar.player then
-			spar = { level = wantSpar.level, player = wantSpar.player, token = token, coachStocks = SP.COACH_STOCKS }
+			-- ONBOARD-FIGHT-001: 強さごとにコーチのストックを変えられる（intro だけ 2）
+			local stocks = tonumber(SP.LEVEL[wantSpar.level] and SP.LEVEL[wantSpar.level].coachStocks) or SP.COACH_STOCKS
+			spar = { level = wantSpar.level, player = wantSpar.player, token = token, coachStocks = stocks }
 			endsAt += SP.READY -- 「よーい」のぶん
 		end
 	end
@@ -1351,7 +1366,7 @@ function SmashMatchService.init()
 		then
 			return
 		end
-		if key == "sparGo" and not (SP and SP.ENABLED and typeof(value) == "string" and SP.LEVEL[value]) then
+		if key == "sparGo" and not (SP and SP.ENABLED and typeof(value) == "string" and SP.LEVEL[value] and table.find(SP.LEVELS, value)) then
 			return
 		end
 		if key == "trialSet" and not (TL and TL.ENABLED and typeof(value) == "string" and table.find(TL.LIST, value)) then
