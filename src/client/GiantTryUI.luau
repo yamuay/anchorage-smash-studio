@@ -65,9 +65,19 @@ local function build()
 		local view = camera and camera.ViewportSize or Vector2.new(800, 600)
 		-- 板が画面に入るまで小さくする。スマホは上のはしの「やめる」「通報」「メニュー」に重ならないよう、横 6 割・たて 5 割半まで
 		-- （2026-12-14 Studio の A06 横 705×338 で、9 割では右はしが重なった）。パソコンでは 1.15 倍まで
+		-- ONBOARD-GIANT-004: スマホの街では、右の「小さく／大きく」（右はしから 112〜116 px）と「ガード」に「次はどうする？」がかかった
+		-- （2026-12-14 Studio の A06 横）。スマホは右はしから RIGHT_KEEP px をあけ、残りの横はばのまん中に置く
 		local phone = UI.phone()
-		local k = if phone then math.min(1, view.X * 0.6 / 520, view.Y * 0.55 / 250) else math.min(1.15, view.X * 0.9 / 520, view.Y * 0.7 / 250)
-		panel.Position = if phone then UDim2.fromScale(0.5, 0.56) else UDim2.fromScale(0.5, 0.5)
+		local k
+		if phone then
+			local RIGHT_KEEP, LEFT_KEEP = 130, 16
+			local room = view.X - RIGHT_KEEP - LEFT_KEEP
+			k = math.min(1, room * 0.9 / 520, view.Y * 0.55 / 250)
+			panel.Position = UDim2.new(0, LEFT_KEEP + room / 2, 0.56, 0)
+		else
+			k = math.min(1.15, view.X * 0.9 / 520, view.Y * 0.7 / 250)
+			panel.Position = UDim2.fromScale(0.5, 0.5)
+		end
 		scaler.Scale = k
 		UI.scaleText(panel, k)
 	end)
