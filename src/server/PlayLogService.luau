@@ -81,27 +81,96 @@ local function pack()
 	end
 end
 
+-- 直前の失敗の短い符号（例 "not_json:302"・"timeout:-"）。つぎに送る束に diag として足し、
+-- Apps Script の実行ログで見られるようにする（PLAY-LOG-005。本番サーバーのログはあとから見られないため）。
+-- 符号は決まった英字と HTTP の番号だけ（エラーの文面・URL・名前・ID は入れない）。
+local lastFail = nil
+
+local function failCode(kind, status)
+	lastFail = kind .. ":" .. (status and tostring(status) or "-")
+end
+
+-- pcall のエラーの文面を、決まった符号だけにする（文面そのものは URL が入るおそれがあるので使わない）
+local function callKind(err)
+	local e = string.lower(tostring(err))
+	if string.find(e, "timedout", 1, true) or string.find(e, "timed out", 1, true) or string.find(e, "timeout", 1, true) then
+		return "timeout"
+	elseif string.find(e, "connectfail", 1, true) or string.find(e, "connect", 1, true) then
+		return "connect"
+	elseif string.find(e, "number of requests", 1, true) or string.find(e, "toomanyrequests", 1, true) then
+		return "limit"
+	elseif string.find(e, "secret", 1, true) then
+		return "secret"
+	elseif string.find(e, "redirect", 1, true) then
+		return "redirect"
+	elseif string.find(e, "not enabled", 1, true) then
+		return "http_off"
+	end
+	return "call"
+end
+
+-- 応答の見出しから転送先（Location）を取り出す。Apps Script の答えの置き場所（script.googleusercontent.com）だけ
+local ECHO_PREFIX = "https://script.googleusercontent.com/"
+local function echoLocation(result)
+	local headers = typeof(result.Headers) == "table" and result.Headers or {}
+	for k, v in pairs(headers) do
+		if typeof(k) == "string" and string.lower(k) == "location" and typeof(v) == "string" then
+			if string.sub(v, 1, #ECHO_PREFIX) == ECHO_PREFIX then
+				return v
+			end
+		end
+	end
+	return nil
+end
+
 -- 1 つの束を送る。戻り値: true（届いた）| false
 local function post(b)
+	local payload = { v = 1, batch = b.id, rows = b.rows }
+	if lastFail then
+		payload.diag = lastFail
+	end
 	local ok, result = pcall(function()
 		local url = HttpService:GetSecret(C.SECRET_NAME):AddPrefix(C.URL_PREFIX)
 		return HttpService:RequestAsync({
 			Url = url,
 			Method = "POST",
 			Headers = { ["Content-Type"] = "application/json" },
-			Body = HttpService:JSONEncode({ v = 1, batch = b.id, rows = b.rows }),
+			Body = HttpService:JSONEncode(payload),
 		})
 	end)
 	if not ok then
-		logFailure("よび出しの失敗", nil) -- エラーの文面（result）は出さない（URL が入るおそれ）
+		local kind = callKind(result)
+		failCode(kind, nil)
+		logFailure("よび出しの失敗 " .. kind, nil) -- エラーの文面（result）は出さない（URL が入るおそれ）
 		return false
 	end
 	if typeof(result) ~= "table" then
+		failCode("noresp", nil)
 		logFailure("応答なし", nil)
 		return false
 	end
 	local status = tonumber(result.StatusCode) or 0
+	-- Apps Script は doPost のあと 302 で答えの置き場所へ転送する。Roblox が転送をたどらなかったときは、
+	-- 自分でその置き場所を GET して答えを読む（2026-12-13・14、書けているのに失敗あつかいになった束の対策）
+	if status >= 300 and status < 400 then
+		local loc = echoLocation(result)
+		if loc then
+			local ok2, r2 = pcall(function()
+				return HttpService:RequestAsync({ Url = loc, Method = "GET" })
+			end)
+			if ok2 and typeof(r2) == "table" then
+				result = r2
+				status = tonumber(r2.StatusCode) or 0
+			else
+				local kind = ok2 and "noresp" or callKind(r2)
+				failCode("echo_" .. kind, status)
+				logFailure("答えの置き場所を読めない " .. kind, status)
+				return false
+			end
+		end
+	end
 	if status < 200 or status >= 400 then
+		failCode("status", status)
 		logFailure("応答の番号", status)
 		return false
 	end
@@ -109,6 +178,7 @@ local function post(b)
 	local body = typeof(result.Body) == "string" and result.Body or ""
 	local okDecode, data = pcall(HttpService.JSONDecode, HttpService, body)
 	if okDecode and typeof(data) == "table" and data.ok == true then
+		lastFail = nil -- diag は届いたので消す
 		return true -- シートに書いた（または同じ束がもう書いてあった）ときだけ届いたとみなす
 	end
 	-- 合いことばちがい・例外のページ・ログインのページなど。束は残して、あとで送り直す（シート側は同じ束を 2 回書かない）
@@ -118,6 +188,7 @@ local function post(b)
 	elseif not okDecode then
 		code = "not_json"
 	end
+	failCode(code == "?" and "bad_answer" or code, status)
 	logFailure("シートの応答 " .. code, status)
 	return false
 end

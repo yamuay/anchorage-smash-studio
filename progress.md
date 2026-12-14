@@ -42,6 +42,14 @@
 - **確かめたこと（クラウド）**: `check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict`・`gen-town13-*.py --check` 6 本 OK。Blender の 2 本の台本で FBX と絵（docs/proposals/town13_mall/・town13_robot/）。Luau の実行・Studio・スマホは PC で（NOT RUN）。
 - **PC でやること**: t13s_mall.fbx・t13r_robot.fbx を Model として上げる → `build_town13.luau` の Town13Mall の番号・`Config.TOWN_ROBOT.MODEL` を入れる → Edit で build_town13 を流して保存 → Play でロボの勝負・スマホ表示。
 
+## PLAY-LOG-005 書けているのに失敗あつかいになる束の対策と原因の手がかり — Claude 2026-12-14
+
+> ブランチ `claude/play-log-redirect`（main の上）。PLAY-LOG-004 のあとも、12/14 11:33〜11:50 に同じ間かくの送り直し（11:33 に行は書けている）が実行数に出た。
+- **見立て（未確認）**: Apps Script は doPost のあと 302 で答えの置き場所（script.googleusercontent.com）へ転送する。サーバーによって Roblox が転送をたどらず、302 と空の本文を受けとって not_json の失敗にしている、と考えた。
+- **直し**: 3xx で Location が `https://script.googleusercontent.com/` のときは、自分でそこを GET して答えを読む（ほかのドメインはたどらない）。
+- **手がかり**: 失敗したときの短い符号（例 `not_json:302`・`timeout:-`）を、つぎに送る束の `diag` に足す。Apps Script は決まった形のときだけ実行ログに `diag …` と出す。エラーの文面・URL・名前・ID は入れない。
+- **確かめたこと（クラウド）**: `python scripts/test-playlog.py`（302 のあと置き場所を GET・ほかのドメインはたどらない・diag を送る・届いたら diag を消す を追加）・Code.gs の構文と node のまね・`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`。
+
 ## PLAY-LOG-004 送れない束があっても、ほかの行は送る — Claude 2026-12-14
 
 > ブランチ `claude/play-log-no-block`（main の上）。Ryota 2026-12-14「昨日19時ごろに1時間くらい遊んだはずですが、ログに記録されていません」。
