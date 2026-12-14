@@ -79,7 +79,8 @@ local function yatai(K, parent, x, z, label, keepLook)
 	K.box(parent, "Yatai_Roof", x - 2.5, x + 2.5, 3.4, 3.8, z - 1.6, z + 1.6, rgb(206, 70, 60), deco)
 	K.box(parent, "Yatai_PostL", x - 2.1, x - 1.9, 1.5, 3.4, z + 0.8, z + 1, WOOD, deco)
 	K.box(parent, "Yatai_PostR", x + 1.9, x + 2.1, 1.5, 3.4, z + 0.8, z + 1, WOOD, deco)
-	K.sign(parent, "Yatai_Noren", x, 2.9, z - 1.5, 4.4, 1, label, { bg = rgb(250, 246, 236), fg = rgb(190, 50, 44) })
+	-- YATAI-SCALE-002: のれんの下を 2.4 → 2.7 へ上げた（実寸の街で 1 倍の体の頭〔約 1.8 m〕がのれんに重なっていた）
+	K.sign(parent, "Yatai_Noren", x, 3.05, z - 1.5, 4.4, 0.7, label, { bg = rgb(250, 246, 236), fg = rgb(190, 50, 44) })
 	-- FIX-NATURAL-001: ちょうちんは屋根のはし（x + 2.5 まで・下の面 3.4）からひもでつるす（前は屋根の外の宙に浮いていた）
 	K.box(parent, "Yatai_LanternCord", x + 2.42, x + 2.48, 3.1, 3.42, z - 1.58, z - 1.52, rgb(60, 50, 44), deco)
 	K.ball(parent, "Yatai_Lantern", x + 2.45, 2.72, z - 1.55, 0.8, rgb(232, 64, 50), deco)
