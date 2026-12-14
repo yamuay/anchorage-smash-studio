@@ -345,7 +345,7 @@ function FightReadyService.init()
 		prompt.ObjectText = S.TEXT.prompt_object
 		prompt.Enabled = true
 		prompt.Triggered:Connect(toggle)
-	else
+	elseif S.STAND ~= false then -- HUD-STAND-CUT-001: 台を作らないときは、無くて正しいので知らせない
 		warn("[FightReadyService] MongkhonStand の Prompt がない（StageColliderBuilder が先に動く必要がある）")
 	end
 

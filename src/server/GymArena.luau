@@ -294,7 +294,9 @@ function GymArena.build(parent, propsFolder)
 	end
 	-- モンコン台は、図面ベースのジムが遊ぶ場所のときだけ（Cluster 版にはその台がある）
 	if Arena.planPrimary() then
-		buildStand(parent)
+		if Config.SMASH.STAND ~= false then -- HUD-STAND-CUT-001: false でモンコン台・札を作らない（着ける・外すは画面の「たたかう！」「やめる」）
+			buildStand(parent)
+		end
 		buildSpectatorSeat(parent)
 	end
 end
