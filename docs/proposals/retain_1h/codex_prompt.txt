@@ -1,0 +1,19 @@
+You are reviewing a design (not code yet) for ANCHORAGE SMASH STUDIO (Roblox/Luau, repo checked out read-only). Answer in Japanese, concise, P0/P1/P2 labels.
+
+Design file: docs/proposals/retain_1h/RETAIN_1H_2026-12-14.md (option M "ドカーン・ランク＋ミッション" is recommended and will be implemented as feature RETAIN-RANK-001).
+
+Planned implementation (check feasibility against the actual code):
+- New server module src/server/RankService.luau: XP ("power") only from server events: TownSmashService.onBuildingDown(fn(id, attacker)) +10; vehicle smash (find where TownSmashService handles vehicles) +3; TownGodsService via AnchorPService.godBeaten/godsAllClear call sites +25/+100; SmashMatchService finish (same place AnchorPService.matchFinished is called) +20; spar win +30/50/80; first-visited landmark (LandmarkGuideService "landmark" notice, per-save set of ids) +15; mission clear +50; first landed technique +10.
+- PlayerData: bump VERSION, add rank = { xp total, chain index, visited landmark ids set }. Saved with the existing save path (UpdateAsync). No daily cap.
+- Rank curve next = 60 + 40*(rank-1), max 50. Rank-up rewards are cosmetic (explosion color, footprints, aura visible to others without numbers, titles self-only, gear colors via existing Loadout/GearService) plus town fast-travel gates (Remote "RankWarp" with gate id; server checks rank, town presence, not fighting/match, cooldown).
+- Missions: 3 slots, fixed tutorial chain first, then rank-tier table in order (no randomness). Progress counts held on server; client gets view only (Remotes.Ui or new Remote "Rank").
+- Client: src/client/RankHud.luau: left column rank badge + XP bar + 3 mission rows (respect HUD-CLEAR rules: under top band, left column), "+10" popups, center "RANK UP" banner 2s. All text in i18n/ui.json 7 languages.
+
+Questions:
+1. Charter/SPEC/SAFETY_MATRIX conflicts (streaks, "あと○こ", rankings, FR-2C.6 unlocks). Is showing mission progress "2/3" OK? Aura visible to others OK?
+2. Correct hook points in current code for each XP source; anything missing (e.g. buildings smashed by non-giant 10 hits, vehicles client-reported).
+3. DataStore risks with the new field (version migration, save size with 109 landmark ids, concurrent AnchorP ledger writes).
+4. Exploits: XP farming (building respawn 5 min, vehicles respawn, gods), warp abuse.
+5. Mobile HUD collisions you can see from existing UI code (Hud.luau, UI.luau leftColumnScale, AnchorPHud, GiantTryUI).
+6. Anything in the recent onboarding (ONBOARD-GIANT, ONBOARD-FIGHT) that the missions must not fight with.
+Do not edit files.
