@@ -664,8 +664,15 @@ function TownTraffic.findHit(pos: Vector3, look: Vector3, reach: number, vertica
 		-- TOWN-REAL1X-002（Codex PR #341 P2）: 実寸の街では、乗り物の上下のはば（まん中 ± 高さの半分）とのきょり。1/13 の街は前と同じ
 		local gap = math.abs(rig.cf.Position.Y - pos.Y)
 		if S ~= 1 then
-			local half = (SM.VEHICLE_HALF_HEIGHT and SM.VEHICLE_HALF_HEIGHT[rig.kind]) or 0
-			gap = math.max(0, (rig.cf.Position.Y - half) - pos.Y, pos.Y - (rig.cf.Position.Y + half))
+			-- TOWN-SIZE-002（Codex P2 PR #360）: 高さの半分に、その乗り物の実物の大きさの高さの倍率（rig.fit.Y）をかける（サーバーの vehicleGap と同じ）
+			local half = ((SM.VEHICLE_HALF_HEIGHT and SM.VEHICLE_HALF_HEIGHT[rig.kind]) or 0) * (if rig.fit then rig.fit.Y else 1)
+			if rig.kind == "plane" then
+				gap = math.max(0, (rig.cf.Position.Y - half) - pos.Y, pos.Y - (rig.cf.Position.Y + half))
+			else
+				-- 車・バス・電車の rig.cf は下の高さ（道の板・高架の上）。下から高さ（半分の 2 倍）までのはば（Codex P2 PR #361）
+				local bottom = rig.cf.Position.Y
+				gap = math.max(0, bottom - pos.Y, pos.Y - (bottom + 2 * half))
+			end
 		end
 		if dist <= reach and dist < bestDist and facing and gap <= vertical then
 			best, bestDist = rig, dist
