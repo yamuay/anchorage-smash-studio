@@ -170,7 +170,9 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
-	if text == nil and state ~= nil and inTown() then
+	if text == nil and state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT then
+		text = Config.ONBOARD.GIANT.TEXT.target -- ONBOARD-GIANT-003: はじめての「ドカーン！」の間は、上の帯で何をするかを出しつづける
+	elseif text == nil and state ~= nil and inTown() then
 		text = Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す
 	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
