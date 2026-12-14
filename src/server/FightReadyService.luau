@@ -336,7 +336,11 @@ function FightReadyService.init()
 	local world = Workspace:FindFirstChild("SmashWorld")
 	local stand = world and world:FindFirstChild("MongkhonStand")
 	local prompt = stand and stand:FindFirstChildOfClass("ProximityPrompt")
-	if prompt then
+	if prompt and S.STAND_PROMPT == false then
+		-- HUD-PROMPT-CUT-001（Ryota 2026-12-14「最初のモンコンを着ける・外すは、下にたたかうボタンがあるので削除して」）:
+		-- モンコン台に近づくと出る「モンコン台／モンコンを着ける／外す」（E キー）は出さない。着ける・外すは画面の「たたかう！」「やめる」で
+		prompt:Destroy()
+	elseif prompt then
 		prompt.ActionText = S.TEXT.prompt_action
 		prompt.ObjectText = S.TEXT.prompt_object
 		prompt.Enabled = true
