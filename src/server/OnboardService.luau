@@ -389,6 +389,7 @@ local function giantTry(player, char)
 	PlayerData.setIntroSeen(player) -- 大きくなれた＝体験が始まった（次からは出さない）
 	logGiant(player, "OnboardGiantChosen")
 	smashedBy[player] = nil
+	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける
 	Remotes.Ui:FireClient(player, "giantTarget", {
 		center = target.center,
 		radius = math.sqrt(target.hx * target.hx + target.hz * target.hz) + 6,
@@ -403,6 +404,7 @@ local function giantTry(player, char)
 		end
 		task.wait(0.1)
 	end
+	player:SetAttribute("GiantTry", nil)
 	Remotes.Ui:FireClient(player, "giantTargetOff")
 	if player.Parent ~= Players or player.Character ~= char then
 		trying[player] = nil

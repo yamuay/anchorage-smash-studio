@@ -22,6 +22,7 @@ local panel, title, leftButton, rightButton, autoLabel, scaler = nil, nil, nil, 
 local kind = nil -- 今出している問い（"giantChoice" | "giantAfter"）
 local closeAt = 0
 local ring, beacon = nil, nil
+local beaconAt = nil -- { x, z, top }
 local shownLeft = nil -- 字を書きかえるのは、のこりの秒が変わったときだけ（訳の置きかえと毎コマ取り合わない）
 
 local function hide()
@@ -103,6 +104,22 @@ local function clearTarget()
 	end
 end
 
+-- ▼はビルの屋上と、自分の頭の、高い方より上に出す（2026-12-14 Studio: 屋上 y 38 では 13 倍の体〔頭 y 70〕のうしろにかくれた）
+local function placeBeacon()
+	if not beacon or not beaconAt then
+		return
+	end
+	local y = beaconAt.top + 12
+	local char = Players.LocalPlayer.Character
+	local head = char and char:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		y = math.max(y, head.Position.Y + head.Size.Y * 3)
+	end
+	if math.abs(beacon.Position.Y - y) > 0.5 then
+		beacon.CFrame = CFrame.new(beaconAt.x, y, beaconAt.z)
+	end
+end
+
 local function showTarget(data)
 	clearTarget()
 	if type(data) ~= "table" or typeof(data.center) ~= "Vector3" or type(data.radius) ~= "number" or type(data.top) ~= "number" then
@@ -131,14 +148,9 @@ local function showTarget(data)
 	beacon.CanTouch = false
 	beacon.Transparency = 1
 	beacon.Size = Vector3.one
-	-- ▼はビルの屋上と、大きくなった自分の頭の、高い方より上に出す（2026-12-14 Studio: 屋上 y 38 では 13 倍の体〔高さ約 83〕のうしろにかくれた）
-	local y = data.top + 12
-	local char = Players.LocalPlayer.Character
-	local head = char and char:FindFirstChild("Head")
-	if head and head:IsA("BasePart") then
-		y = math.max(y, head.Position.Y + head.Size.Y * 3)
-	end
-	beacon.CFrame = CFrame.new(data.center.X, y, data.center.Z)
+	-- ▼の高さは Heartbeat で毎コマ決める（placeBeacon）。知らせが届いたときは、まだ 1 倍のことがある（ONBOARD-GIANT-003）
+	beaconAt = { x = data.center.X, z = data.center.Z, top = data.top }
+	placeBeacon()
 	beacon.Parent = Workspace
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(140, 140)
@@ -176,6 +188,7 @@ function GiantTryUI.init()
 		if ring then
 			ring.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 5)
 		end
+		placeBeacon()
 		if kind and autoLabel then
 			local left = math.max(0, math.ceil(closeAt - os.clock()))
 			if left == shownLeft then
