@@ -344,6 +344,7 @@ local function giantTry(player, char)
 	if player.Parent ~= Players or player.Character ~= char or FightReadyService.isReady(player) then
 		return false
 	end
+	StreetFightService.skipWelcome(player) -- 運ぶ前に（見回りが先に案内を出さないように）
 	local target = placeForTry(player, char)
 	if not target then
 		return false
