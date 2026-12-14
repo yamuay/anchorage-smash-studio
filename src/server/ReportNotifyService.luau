@@ -121,9 +121,11 @@ local function who(p)
 	return { userId = p.UserId, name = p.Name, displayName = p.DisplayName }
 end
 
--- Roblox の中の記録（DataStore）。戻り値: 書けたら true。名前・ID はここにだけ残す（Slack へは出さない）
+-- Roblox の中の記録（DataStore）。名前・ID はここにだけ残す（Slack へは出さない）。
+-- 番号は UpdateAsync で「まだ無いときだけ」書く（同じ日に同じ 4 字が出ても、前の記録を上書きしない。Codex PR #358）。
+-- 戻り値: key, code, 書けたら true（書けなかったときも番号は返す）
 local store
-local function record(key, t, player, reasonId, place)
+local function record(t, player, reasonId, place)
 	local others, userIds = {}, { player.UserId }
 	for _, p in ipairs(Players:GetPlayers()) do
 		if p ~= player and #others < C.RECORD_MAX_OTHERS then
@@ -131,26 +133,42 @@ local function record(key, t, player, reasonId, place)
 			table.insert(userIds, p.UserId)
 		end
 	end
-	local value = {
-		v = 1,
-		number = key,
-		at = jstText(t) .. " JST",
-		unix = t,
-		reason = reasons[reasonId],
-		place = place,
-		reporter = who(player),
-		others = others, -- 押したときに同じサーバーにいた人（相手をさがす手がかり。対応は Roblox の Report・入室禁止で）
-		placeVersion = game.PlaceVersion,
-		server = game.JobId,
-	}
-	local ok = pcall(function()
-		store = store or DataStoreService:GetDataStore(C.RECORD_STORE)
-		store:SetAsync(key, value, userIds) -- userIds: Roblox からの消去の依頼に合わせて消せるように
-	end)
-	if not ok then
-		logFailure("記録の保存の失敗", nil) -- エラーの文面は出さない
+	local key, code
+	for _ = 1, C.RECORD_TRIES do
+		key, code = newNumber(t)
+		local value = {
+			v = 1,
+			number = key,
+			at = jstText(t) .. " JST",
+			unix = t,
+			reason = reasons[reasonId],
+			place = place,
+			reporter = who(player),
+			others = others, -- 押したときに同じサーバーにいた人（相手をさがす手がかり。対応は Roblox の Report・入室禁止で）
+			placeVersion = game.PlaceVersion,
+			server = game.JobId,
+		}
+		local taken = false
+		local ok = pcall(function()
+			store = store or DataStoreService:GetDataStore(C.RECORD_STORE)
+			store:UpdateAsync(key, function(old)
+				if old ~= nil then
+					taken = true
+					return nil -- もう使われている番号。書かずに、別の番号でやり直す
+				end
+				taken = false
+				return value, userIds -- userIds: Roblox からの消去の依頼に合わせて消せるように
+			end)
+		end)
+		if not ok then
+			logFailure("記録の保存の失敗", nil) -- エラーの文面は出さない
+			return key, code, false
+		end
+		if not taken then
+			return key, code, true
+		end
 	end
-	return ok
+	return key, code, false
 end
 
 -- Slack に出す文（運営向け）。受付番号・種類・時刻・おおまかな場所と固定の文だけ（名前・ID は出さない）
@@ -238,9 +256,8 @@ local function onReport(player, reasonId)
 	inFlight += 1
 	notice(player, C.text_sending)
 	local t = os.time()
-	local key, code = newNumber(t)
 	local place = placeOf(player)
-	local saved = record(key, t, player, reasonId, place)
+	local key, code, saved = record(t, player, reasonId, place)
 	local outcome = send(buildText(reasonId, key, t, place, saved))
 	inFlight -= 1
 	if outcome == "sent" then
@@ -253,28 +270,31 @@ local function onReport(player, reasonId)
 	end
 end
 
--- RECORD_DAYS 日より古い記録を消す。キーの頭が日付（YYYYMMDD-）なので、古い日ごとに一覧を取って消す。
+-- RECORD_DAYS 日より古い記録を消す。キーの頭が日付（YYYYMMDD-）なので、キーの一覧は古い日から順にならぶ。
+-- 頭から見ていき、消す日より新しいキーが出たら止める（しばらくサーバーが無かった日の分も、何ページあっても消す。Codex PR #358）。
 -- DataStore の上限を使いすぎないように、起きてから少し待ち、1 回ずつ間をあける。Studio では消さない（本番の記録を守る）
 local function cleanupOld()
 	task.wait(C.CLEANUP_START_DELAY)
-	local ok = pcall(function()
+	local d = jst(os.time() - C.RECORD_DAYS * 86400)
+	local cutoff = string.format("%04d%02d%02d-", d.year, d.month, d.day) -- これより前（小さい）キーを消す
+	pcall(function()
 		store = store or DataStoreService:GetDataStore(C.RECORD_STORE)
-	end)
-	if not ok then
-		return
-	end
-	for back = C.RECORD_DAYS + 1, C.RECORD_DAYS + C.CLEANUP_LOOKBACK do
-		local d = jst(os.time() - back * 86400)
-		local prefix = string.format("%04d%02d%02d-", d.year, d.month, d.day)
-		pcall(function()
-			local pages = store:ListKeysAsync(prefix, 50)
+		local pages = store:ListKeysAsync("", C.CLEANUP_PAGE)
+		while true do
 			for _, item in ipairs(pages:GetCurrentPage()) do
+				if item.KeyName >= cutoff then
+					return -- ここから先は新しい記録
+				end
 				store:RemoveAsync(item.KeyName)
 				task.wait(C.CLEANUP_GAP)
 			end
-		end)
-		task.wait(C.CLEANUP_GAP)
-	end
+			if pages.IsFinished then
+				return
+			end
+			task.wait(C.CLEANUP_GAP)
+			pages:AdvanceToNextPageAsync()
+		end
+	end)
 end
 
 function ReportNotifyService.init()

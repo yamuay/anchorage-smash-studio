@@ -420,7 +420,8 @@ Config.REPORT_NOTIFY = {
 	RECORD_DAYS = 30, -- 記録を残す日数。これより古い日の番号は、サーバーが起きたときに消す
 	RECORD_MAX_OTHERS = 30, -- 記録に入れる「同じサーバーにいた人」の上限
 	CLEANUP_START_DELAY = 90, -- 秒。サーバーが起きてから古い記録を消しはじめるまで
-	CLEANUP_LOOKBACK = 14, -- RECORD_DAYS より前の何日分を見るか（しばらくサーバーが無かった日の分も消せるように）
+	CLEANUP_PAGE = 50, -- 古い記録を消すとき、1 回に一覧で取るキーの数
+	RECORD_TRIES = 3, -- 受付番号が同じ日にもう使われていたとき、別の番号でやり直す回数
 	CLEANUP_GAP = 6, -- 秒。消す・一覧を取る 1 回ごとの間（DataStore の上限を使いすぎない）
 	-- 選択肢（label: 子どもの画面・staff: Slack に出す運営向けの文）
 	REASONS = {
