@@ -946,8 +946,15 @@ local function loadBuildings(town: Model)
 		-- TOWN-REAL1X-001: 建物の四角は世界の数字（S 倍）
 		hx, hz = hx * TS, hz * TS
 		local center = Vector3.new(ox + cx * TS, d.y0 * TS, oz - cz * TS)
+		local top = d.y1 * TS
+		-- TOWN-SIZE-001: 実物の大きさにそろえた建物（FukuokaTown.fitRealSize が属性 Fit_<id> に f）は、四角も足もとを中心に f 倍
+		local fit = town:GetAttribute("Fit_" .. tostring(d.id))
+		if typeof(fit) == "number" and fit > 0 then
+			hx, hz = hx * fit, hz * fit
+			top = d.y0 * TS + (d.y1 - d.y0) * TS * fit
+		end
 		local b = {
-			def = d, center = center, hx = hx, hz = hz, top = d.y1 * TS, area = hx * hz * 4,
+			def = d, center = center, hx = hx, hz = hz, top = top, area = hx * hz * 4,
 			visuals = {}, nights = {}, colliders = {}, guis = {}, hp = S.BUILDING_HITS, down = false, saved = {},
 		}
 		local m = meshesOf[d.id]

@@ -649,7 +649,8 @@ Config.FUKUOKA_TOWN = {
 		-- 13 倍にしたあと、名前が anchor に合う部品のまわり（with に合う部品）を、その足もとを中心に小さくもどす。
 		-- 大きさ = 1/13 の街の大きさ × FACTOR（屋台の屋根が 1 倍の子の頭より上になる高さ・長浜の屋台で約 8 studs）
 		PROPS = {
-			FACTOR = 1.6,
+			-- TOWN-SIZE-001: 1.6 → 2.0（屋根の上 約 2.2 m → 約 2.8 m・実物の屋台の高さ。Ryota 2026-12-14「屋台の大きさが他の建物と比べて小さい」）
+			FACTOR = 2.0,
 			GROUPS = {
 				{ anchor = "^Yatai_%d+$", with = { "^Yatai_", "^Night_YataiLamp" } }, -- 中洲の屋台（Town13Hakata の見た目・当たり・のれん）
 				{ anchor = "^lm_nagahamayatai$", with = { "nagahamayatai" } }, -- 長浜の屋台（名所 100 の見た目・当たり・名前の札）
@@ -659,6 +660,66 @@ Config.FUKUOKA_TOWN = {
 		-- TOWN-REAL1X-002: 写真の台（台・鳥居・看板）は 1/13 の街と同じ大きさにもどし、カメラも台から同じ近さに置く（1 倍の体に合わせる）。
 		-- 1 枚に入れる点のうち、台から NEAR（1/13 の街の studs）より近い点（足もと・頭・浜の鳥居）は同じ近さ、遠い点（海のタワー・海）は 13 倍の位置
 		PHOTO = { KEEP = true, NEAR = 15 },
+		-- TOWN-SIZE-001（Ryota 2026-12-14「屋台の大きさが他の建物と比べて小さいです。建物などオブジェクトサイズをすべて見直して統一してください。」）:
+		-- 1/13 の街では、人の大きさの物（町家・家・神社・鳥居・灯ろう・山笠・木・自販機など）を 5 studs の子に合わせて実物の 2〜4 倍に作っていた。
+		-- 13 倍にすると実物よりずっと大きいので、13 倍にしたあと、それぞれの足もとを中心に f 倍にして実物の大きさにそろえる。
+		-- 基準は街の地図と同じ 1 stud = 0.28 m（ドーム・タワー・名所 100・天神のビルは、はじめからこの大きさなので変えない）。
+		-- f は「今の高さ（13 倍の街で測った値・assets/studio/audit_town_sizes.luau）→ 実物の高さ」の比。表は docs/proposals/town_size_001/README.md。
+		-- ENABLED = false で前と同じ大きさ（屋台は PROPS.FACTOR のまま）
+		FIT = {
+			ENABLED = true,
+			-- こわせる建物（Town13SmashLayout.json の id）。見た目 Brk_<id>・夜の窓・当たり（Town13_<id>・属性 TownId）と、with に合う
+			-- 四角の中の部品を、四角の足もと（まん中・y0）を中心に f 倍。こわせる四角（TownSmashService）も同じ f 倍（属性 Fit_<id>）
+			BUILDINGS = {
+				{ id = "^hk%d+$", f = 0.38 }, -- 博多の町家 21〜23 m → 8〜9 m（2 階建て）
+				{ id = "^h%d+$", f = 0.62 }, -- 家と店 11〜14 m → 7〜9 m（4 階の店 21 m → 13 m）
+				{ id = "^dh%d+$", f = 0.5 }, -- 太宰府の家 13〜18 m → 7〜9 m
+				{ id = "^oh%d+$", f = 0.47 }, -- 大濠の家 14〜19 m → 7〜9 m
+				{ id = "^ohboat$", f = 0.5 }, -- 大濠のボートの家 15 m → 7.5 m
+				{ id = "^seahouse$", f = 0.25, with = { "^SeaHouse" } }, -- 海の家 23 m → 6 m
+			},
+			-- Model ごと（基準点 = 足もと）。くり返し部品（Visual.Props）と博多の柳
+			MODELS = {
+				{ name = "^tree_[abc]$", f = 0.75 }, -- 街路樹 11〜14 m → 8〜10 m
+				{ name = "^[Ww]illow$", f = 0.36, with = { "^Willow_Trunk$" } }, -- 柳 25 m → 9 m（Model の外の見えない幹の当たりも）
+				{ name = "^plum$", f = 0.22 }, -- 梅 25 m → 5.4 m
+				{ name = "^bush$", f = 0.25 }, -- 植えこみ 5.5 m → 1.4 m
+				{ name = "^vending$", f = 0.58 }, -- 自販機 3.1 m → 1.8 m
+				{ name = "^busstop$", f = 0.57 }, -- バス停の屋根 4.6 m → 2.6 m
+				{ name = "^guardrail$", f = 0.6 }, -- ガードレール 1.3 m → 0.8 m
+				{ name = "^bicycle$", f = 0.75 }, -- 自転車 長さ 2.5 m → 1.9 m
+				{ name = "^manhole$", f = 0.4 }, -- マンホール 1.5 m → 0.6 m
+				{ name = "^shop_[ab]$", f = 0.38 }, -- 参道の店 21 m → 8 m
+				{ name = "^boat_row$", f = 0.22 }, -- 手こぎボート 長さ 17 m → 3.7 m
+			},
+			-- 見た目のメッシュ（anchor）と、そのまわり（足もとの四角の 1.4 倍 + 2 studs）の with に合う当たり・飾りをいっしょに f 倍
+			GROUPS = {
+				{ anchor = "^Toro$", with = { "^LanternPost$", "^LanternHead$" }, f = 0.26 }, -- 石の灯ろう 9.8 m → 2.5 m
+				{ anchor = "^Shrines_LanternPost$", with = { "^Shrines_LanternHead$" }, f = 0.3 }, -- 筥崎宮などの灯ろう 8 m → 2.4 m
+				{ anchor = "^Shrine_ToriiMesh$", with = { "^Shrine_Torii" }, f = 0.33 }, -- 博多の神社の大鳥居 29 m → 9.6 m
+				{ anchor = "^Shrine_NorthGateMesh$", with = { "^Shrine_NorthGate" }, f = 0.3 }, -- 北の鳥居 26.5 m → 8 m
+				{ anchor = "^Shrine_Mesh$", with = { "^Shrine_Haiden", "^Shrine_Honden" }, f = 0.6 }, -- 拝殿・本殿 21 m → 12 m
+				{ anchor = "^Arcade_Mesh$", with = { "^Arcade_Shop%d+$", "^Arcade_Shop%d+_", "^Arcade_Roof", "^Arcade_Beam", "^Arcade_Floor", "^Arcade$" }, f = 0.45 }, -- アーケード 27 m → 12 m
+				{ anchor = "^Hako_SeaTorii$", with = { "^Hako_SeaTorii_Col" }, f = 0.42 }, -- 筥崎宮の海の鳥居 19 m → 8 m
+				{ anchor = "^Hako_Torii$", with = { "^Hako_Torii_Col" }, f = 0.42 }, -- 一の鳥居 24 m → 10 m
+				{ anchor = "^Hako_Romon$", with = { "^Hako_Romon_Col" }, f = 0.5 }, -- 楼門 29 m → 14 m
+				{ anchor = "^Hako_Shaden$", with = { "^Hako_Shaden_Col" }, f = 0.7 }, -- 拝殿と本殿 17 m → 12 m
+				{ anchor = "^Sumi_Torii$", with = { "^Sumi_Torii_Col" }, f = 0.42 }, -- 住吉神社の鳥居 19 m → 8 m
+				{ anchor = "^Sumi_Shaden$", with = { "^Sumi_Shaden_Col" }, f = 0.55 }, -- 住吉神社 22 m → 12 m
+				{ anchor = "^Tocho_Sanmon$", with = { "^Tocho_Sanmon_Col" }, f = 0.6 }, -- 東長寺の山門 19 m → 11 m
+				{ anchor = "^Tocho_Hondo$", with = { "^Tocho_Hondo_Col" }, f = 0.55 }, -- 東長寺の本堂 31 m → 17 m
+				{ anchor = "^t13b_palm", with = { "^PalmTrunk$", "^PalmLeaf$" }, f = 0.4 }, -- 浜のヤシ 25 m → 10 m
+				{ anchor = "^t13b_lounger$", with = { "^Lounger_" }, f = 0.2 }, -- 浜のねいす 長さ 11 m → 2.2 m
+				{ anchor = "^Kakiyama_Mesh$", with = { "^Kakiyama_" }, f = 0.38 }, -- 行事の舁き山 14.6 m → 5.5 m
+				{ anchor = "^Kazariyama_Mesh$", with = { "^Kazariyama_" }, f = 0.25 }, -- 飾り山 51 m → 13 m
+			},
+			-- 高さだけ f 倍（長い柵・らんかん。長さはそのまま）。足もとは、names に合う部品の、親のフォルダごとのいちばん下
+			HEIGHT = {
+				{ names = { "^Rail_Top$", "^Rail_Post$", "^Rail_Hit$" }, f = 0.33 }, -- 中洲の川ぞいのらんかん 3.3 m → 1.1 m（横木・柱・当たりを同じ地面から）
+				{ name = "^Tamagaki_", f = 0.36 }, -- 博多の神社の玉垣 3.3 m → 1.2 m
+				{ name = "^Hako_Tamagaki", f = 0.36 }, -- 筥崎宮の玉垣 3.6 m → 1.3 m
+			},
+		},
 		-- TOWN-VEHICLE-SIZE-001（Ryota 2026-12-13「小さいときは車などの乗り物に当たるとふっとばされるようにして。」）:
 		-- 実寸の街で 1 倍の子が、走っている車・バス・電車に当たると、乗り物の進む向き（と少し上）へふっとぶ。当たりはサーバーが
 		-- 乗り物の時刻表（TownSmashService）で決める。HP・ゲージ・回数は減らない（ふっとぶだけ）。

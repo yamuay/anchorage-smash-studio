@@ -233,6 +233,13 @@ local function shrinkAround(parts: { BasePart }, base: Vector3, f: number)
 	end
 end
 
+-- TOWN-SIZE-001: 部品のいちばん下の高さ（回っている部品も、世界の上下の向きで測る）
+local function bottomOf(p: BasePart): number
+	local cf, s = p.CFrame, p.Size
+	local e = math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z
+	return p.Position.Y - e / 2
+end
+
 local function matches(name: string, patterns: { string }): boolean
 	for _, pat in patterns do
 		if string.find(name, pat) then
@@ -279,6 +286,212 @@ function TownScaler.fitProps(root: Instance, s: number, factor: number, groups: 
 		end
 	end
 	return count
+end
+
+-- TOWN-SIZE-001: 大きさを実物にそろえる（Config REAL1X.FIT）。どれも 13 倍に広げたあとに 1 回だけ呼ぶ。
+-- groups = { { anchor, with, f } }: anchor に名前が合う部品のまわりの with の部品を、足もと（anchor の下のまん中・高さはまとまりのいちばん下）を中心に f 倍（fitProps と同じ集め方）。
+-- 戻り値: f 倍にしたまとまりの数
+function TownScaler.fitGroups(root: Instance, groups: { any }): number
+	local all: { BasePart } = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(all, d)
+		end
+	end
+	local done: { [BasePart]: boolean } = {}
+	local count = 0
+	for _, g in groups do
+		for _, a in all do
+			if done[a] or not string.find(a.Name, g.anchor) then
+				continue
+			end
+			local cf, size = a.CFrame, a.Size
+			local base = Vector3.new(cf.Position.X, cf.Position.Y - size.Y / 2, cf.Position.Z)
+			local half = Vector3.new(size.X, 0, size.Z) * 0.7
+			local list = { a }
+			done[a] = true
+			for _, p in all do
+				if not done[p] and matches(p.Name, g.with or {}) and not string.find(p.Name, g.anchor) then
+					local rel = cf:PointToObjectSpace(p.Position)
+					if math.abs(rel.X) <= half.X + 2 and math.abs(rel.Z) <= half.Z + 2 then
+						table.insert(list, p)
+						done[p] = true
+					end
+				end
+			end
+			-- 足もとは、まとまりのいちばん下（行事の舁き山は、見た目のメッシュが脚の上にのっている。メッシュの下を中心にすると脚が地面から浮いた）
+			local low = base.Y
+			for _, p in list do
+				low = math.min(low, bottomOf(p))
+			end
+			shrinkAround(list, Vector3.new(base.X, low, base.Z), g.f)
+			count += 1
+		end
+	end
+	return count
+end
+
+-- TOWN-SIZE-001: 名前が合う Model を、その基準点（くり返し部品は足もとのまん中）を中心に f 倍。
+-- with があれば、Model の外にある、名前が合い中心が Model の横の四角（ゆとり 2 studs）の中の部品（柳の見えない幹の当たりなど）も、
+-- 同じ基準点を中心に f 倍（Codex P2 PR #359: 見た目だけ小さくなり、当たりが大きいまま残った）。戻り値: 数
+function TownScaler.fitModels(root: Instance, rules: { any }): number
+	local loose: { BasePart }? = nil -- with に使う部品の候補（はじめて要るときに 1 回だけ集める）
+	local done: { [BasePart]: boolean } = {}
+	local count = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("Model") then
+			for _, r in rules do
+				if string.find(d.Name, r.name) then
+					local extra: { BasePart } = {}
+					if r.with then
+						if not loose then
+							local list: { BasePart } = {}
+							for _, q in root:GetDescendants() do
+								if q:IsA("BasePart") then
+									table.insert(list, q)
+								end
+							end
+							loose = list
+						end
+						local cf, size = d:GetBoundingBox()
+						for _, p in loose :: { BasePart } do
+							if not done[p] and matches(p.Name, r.with) and not p:IsDescendantOf(d) then
+								local rel = cf:PointToObjectSpace(p.Position)
+								if math.abs(rel.X) <= size.X / 2 + 2 and math.abs(rel.Z) <= size.Z / 2 + 2 then
+									table.insert(extra, p)
+									done[p] = true
+								end
+							end
+						end
+					end
+					local base = d:GetPivot().Position
+					d:ScaleTo(d:GetScale() * r.f)
+					shrinkAround(extra, base, r.f)
+					count += 1
+					break
+				end
+			end
+		end
+	end
+	return count
+end
+
+-- TOWN-SIZE-001: 名前が合う部品の高さだけ f 倍（長い柵・らんかん）。names（または name）に合う部品を、親のフォルダごとに
+-- まとめて、その中のいちばん下の高さを足もとにする（手すりの上の横木と柱が同じ地面を使う・Codex P2 PR #359）。戻り値: 数
+function TownScaler.fitHeights(root: Instance, rules: { any }): number
+	local count = 0
+	for _, r in rules do
+		local names: { string } = r.names or { r.name }
+		local byParent: { [Instance]: { BasePart } } = {}
+		local floorOf: { [Instance]: number } = {}
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and d.Parent and matches(d.Name, names) then
+				local par = d.Parent :: Instance
+				local list = byParent[par]
+				if not list then
+					list = {}
+					byParent[par] = list
+					floorOf[par] = math.huge
+				end
+				table.insert(list, d)
+				floorOf[par] = math.min(floorOf[par], bottomOf(d))
+			end
+		end
+		for par, list in byParent do
+			local floor = floorOf[par]
+			for _, p in list do
+				local cf = p.CFrame
+				p.Size = Vector3.new(p.Size.X, p.Size.Y * r.f, p.Size.Z)
+				p.CFrame = cf + Vector3.new(0, floor + (cf.Position.Y - floor) * r.f - cf.Position.Y, 0)
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
+-- TOWN-SIZE-001: こわせる建物（defs = Town13SmashLayout の buildings）を、きまり（rules = { id, f, with }）の f 倍にする。
+-- 建物の部品 = 名前が Brk_<id>（_Glass などのつづきも）・Night_Brk_<id>・Town13_<id>・属性 TownId = id・Model Brk_<id> の中、と
+-- with に合い中心が四角（ゆとり margin）の中にある部品。toWorld(def) = 四角の足もとのまん中（世界）と、世界の四角の半分の幅 hx・hz。
+-- 戻り値: { [id] = f }
+function TownScaler.fitBuildings(root: Instance, defs: { any }, rules: { any }, toWorld: (any) -> (Vector3, number, number), margin: number): { [string]: number }
+	local ruleOf: { [string]: any } = {}
+	for _, d in defs do
+		for _, r in rules do
+			if string.find(d.id, r.id) then
+				ruleOf[d.id] = r
+				break
+			end
+		end
+	end
+	local parts: { [string]: { BasePart } } = {}
+	local seen: { [BasePart]: boolean } = {}
+	local function idOf(p: BasePart): string?
+		local id = p:GetAttribute("TownId")
+		if type(id) == "string" and ruleOf[id] then
+			return id
+		end
+		-- 名前から（Brk_dh01_Glass → dh01 のように、うしろの _ のつづきを外しながら）
+		local function fromName(name: string): string?
+			local n = string.gsub(name, "^Night_", "")
+			local a = string.match(n, "^Brk_(.+)$") or string.match(n, "^Town13_(.+)$")
+			while a and not ruleOf[a] do
+				a = string.match(a, "^(.+)_[^_]+$")
+			end
+			return a
+		end
+		local a = fromName(p.Name)
+		if a then
+			return a
+		end
+		-- 入れ物の Model（Visual.Breakables.Brk_hk01 など）から
+		local m = p:FindFirstAncestorWhichIsA("Model")
+		while m do
+			a = fromName(m.Name)
+			if a then
+				return a
+			end
+			m = m.Parent and m.Parent:FindFirstAncestorWhichIsA("Model")
+		end
+		return nil
+	end
+	local all: { BasePart } = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(all, d)
+			local id = idOf(d)
+			if id then
+				parts[id] = parts[id] or {}
+				table.insert(parts[id], d)
+				seen[d] = true
+			end
+		end
+	end
+	local out: { [string]: number } = {}
+	for _, d in defs do
+		local r = ruleOf[d.id]
+		if not r then
+			continue
+		end
+		local base, hx, hz = toWorld(d)
+		local list = parts[d.id] or {}
+		if r.with then
+			for _, p in all do
+				if not seen[p] and matches(p.Name, r.with) then
+					local pos = p.Position
+					if math.abs(pos.X - base.X) <= hx + margin and math.abs(pos.Z - base.Z) <= hz + margin then
+						table.insert(list, p)
+						seen[p] = true
+					end
+				end
+			end
+		end
+		if #list > 0 then
+			shrinkAround(list, base, r.f)
+			out[d.id] = r.f
+		end
+	end
+	return out
 end
 
 -- TOWN-REAL1X-002: 入れ物の中の部品を全部、base を中心に f 倍にする（写真の台）
