@@ -70,10 +70,12 @@ local function build()
 		local phone = UI.phone()
 		local k
 		if phone then
-			local RIGHT_KEEP, LEFT_KEEP = 130, 16
+			-- ONBOARD-GIANT-005: 右下の「パンチ」「たたかう！」「ガネーシャをよぶ」にもかかった（版 585・A06 で 14×29 px・iPhone 16 で 31×20 px）。
+			-- 右は 170 px あけ、たては 4 割 8 分までにして、画面のたてのまん中に置く
+			local RIGHT_KEEP, LEFT_KEEP = 170, 16
 			local room = view.X - RIGHT_KEEP - LEFT_KEEP
-			k = math.min(1, room * 0.9 / 520, view.Y * 0.55 / 250)
-			panel.Position = UDim2.new(0, LEFT_KEEP + room / 2, 0.56, 0)
+			k = math.min(1, room * 0.9 / 520, view.Y * 0.48 / 250)
+			panel.Position = UDim2.new(0, LEFT_KEEP + room / 2, 0.5, 0)
 		else
 			k = math.min(1.15, view.X * 0.9 / 520, view.Y * 0.7 / 250)
 			panel.Position = UDim2.fromScale(0.5, 0.5)
