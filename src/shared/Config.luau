@@ -673,7 +673,7 @@ Config.FUKUOKA_TOWN = {
 			-- Model ごと（基準点 = 足もと）。くり返し部品（Visual.Props）と博多の柳
 			MODELS = {
 				{ name = "^tree_[abc]$", f = 0.75 }, -- 街路樹 11〜14 m → 8〜10 m
-				{ name = "^[Ww]illow$", f = 0.36 }, -- 柳 25 m → 9 m
+				{ name = "^[Ww]illow$", f = 0.36, with = { "^Willow_Trunk$" } }, -- 柳 25 m → 9 m（Model の外の見えない幹の当たりも）
 				{ name = "^plum$", f = 0.22 }, -- 梅 25 m → 5.4 m
 				{ name = "^bush$", f = 0.25 }, -- 植えこみ 5.5 m → 1.4 m
 				{ name = "^vending$", f = 0.58 }, -- 自販機 3.1 m → 1.8 m
@@ -705,11 +705,9 @@ Config.FUKUOKA_TOWN = {
 				{ anchor = "^Kakiyama_Mesh$", with = { "^Kakiyama_" }, f = 0.38 }, -- 行事の舁き山 14.6 m → 5.5 m
 				{ anchor = "^Kazariyama_Mesh$", with = { "^Kazariyama_" }, f = 0.25 }, -- 飾り山 51 m → 13 m
 			},
-			-- 高さだけ f 倍（長い柵・らんかん。長さはそのまま）。足もとは、その名前の部品のいちばん下
+			-- 高さだけ f 倍（長い柵・らんかん。長さはそのまま）。足もとは、names に合う部品の、親のフォルダごとのいちばん下
 			HEIGHT = {
-				{ name = "^Rail_Top$", f = 0.33 }, -- 中洲の川ぞいのらんかん 3.3 m → 1.1 m
-				{ name = "^Rail_Post$", f = 0.33 },
-				{ name = "^Rail_Hit$", f = 0.33 },
+				{ names = { "^Rail_Top$", "^Rail_Post$", "^Rail_Hit$" }, f = 0.33 }, -- 中洲の川ぞいのらんかん 3.3 m → 1.1 m（横木・柱・当たりを同じ地面から）
 				{ name = "^Tamagaki_", f = 0.36 }, -- 博多の神社の玉垣 3.3 m → 1.2 m
 				{ name = "^Hako_Tamagaki", f = 0.36 }, -- 筥崎宮の玉垣 3.6 m → 1.3 m
 			},

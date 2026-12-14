@@ -331,14 +331,42 @@ function TownScaler.fitGroups(root: Instance, groups: { any }): number
 	return count
 end
 
--- TOWN-SIZE-001: 名前が合う Model を、その基準点（くり返し部品は足もとのまん中）を中心に f 倍。戻り値: 数
+-- TOWN-SIZE-001: 名前が合う Model を、その基準点（くり返し部品は足もとのまん中）を中心に f 倍。
+-- with があれば、Model の外にある、名前が合い中心が Model の横の四角（ゆとり 2 studs）の中の部品（柳の見えない幹の当たりなど）も、
+-- 同じ基準点を中心に f 倍（Codex P2 PR #359: 見た目だけ小さくなり、当たりが大きいまま残った）。戻り値: 数
 function TownScaler.fitModels(root: Instance, rules: { any }): number
+	local loose: { BasePart }? = nil -- with に使う部品の候補（はじめて要るときに 1 回だけ集める）
+	local done: { [BasePart]: boolean } = {}
 	local count = 0
 	for _, d in root:GetDescendants() do
 		if d:IsA("Model") then
 			for _, r in rules do
 				if string.find(d.Name, r.name) then
+					local extra: { BasePart } = {}
+					if r.with then
+						if not loose then
+							local list: { BasePart } = {}
+							for _, q in root:GetDescendants() do
+								if q:IsA("BasePart") then
+									table.insert(list, q)
+								end
+							end
+							loose = list
+						end
+						local cf, size = d:GetBoundingBox()
+						for _, p in loose :: { BasePart } do
+							if not done[p] and matches(p.Name, r.with) and not p:IsDescendantOf(d) then
+								local rel = cf:PointToObjectSpace(p.Position)
+								if math.abs(rel.X) <= size.X / 2 + 2 and math.abs(rel.Z) <= size.Z / 2 + 2 then
+									table.insert(extra, p)
+									done[p] = true
+								end
+							end
+						end
+					end
+					local base = d:GetPivot().Position
 					d:ScaleTo(d:GetScale() * r.f)
+					shrinkAround(extra, base, r.f)
 					count += 1
 					break
 				end
@@ -348,23 +376,35 @@ function TownScaler.fitModels(root: Instance, rules: { any }): number
 	return count
 end
 
--- TOWN-SIZE-001: 名前が合う部品の高さだけ f 倍（長い柵・らんかん）。足もとは、そのきまりに合う部品のいちばん下の高さ。戻り値: 数
+-- TOWN-SIZE-001: 名前が合う部品の高さだけ f 倍（長い柵・らんかん）。names（または name）に合う部品を、親のフォルダごとに
+-- まとめて、その中のいちばん下の高さを足もとにする（手すりの上の横木と柱が同じ地面を使う・Codex P2 PR #359）。戻り値: 数
 function TownScaler.fitHeights(root: Instance, rules: { any }): number
 	local count = 0
 	for _, r in rules do
-		local list: { BasePart } = {}
-		local floor = math.huge
+		local names: { string } = r.names or { r.name }
+		local byParent: { [Instance]: { BasePart } } = {}
+		local floorOf: { [Instance]: number } = {}
 		for _, d in root:GetDescendants() do
-			if d:IsA("BasePart") and string.find(d.Name, r.name) then
+			if d:IsA("BasePart") and d.Parent and matches(d.Name, names) then
+				local par = d.Parent :: Instance
+				local list = byParent[par]
+				if not list then
+					list = {}
+					byParent[par] = list
+					floorOf[par] = math.huge
+				end
 				table.insert(list, d)
-				floor = math.min(floor, d.Position.Y - d.Size.Y / 2)
+				floorOf[par] = math.min(floorOf[par], bottomOf(d))
 			end
 		end
-		for _, p in list do
-			local cf = p.CFrame
-			p.Size = Vector3.new(p.Size.X, p.Size.Y * r.f, p.Size.Z)
-			p.CFrame = cf + Vector3.new(0, floor + (cf.Position.Y - floor) * r.f - cf.Position.Y, 0)
-			count += 1
+		for par, list in byParent do
+			local floor = floorOf[par]
+			for _, p in list do
+				local cf = p.CFrame
+				p.Size = Vector3.new(p.Size.X, p.Size.Y * r.f, p.Size.Z)
+				p.CFrame = cf + Vector3.new(0, floor + (cf.Position.Y - floor) * r.f - cf.Position.Y, 0)
+				count += 1
+			end
 		end
 	end
 	return count
