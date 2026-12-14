@@ -18,6 +18,7 @@
 --   ・戻すとき: この版より前のコードは表ごと置きかえるので、前の版に戻して遊ぶと「じぶんのきろく」は消える（装備と clears は残る）。
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -73,8 +74,11 @@ local leaving = {} -- [player] = true（退出した。書き込みが終わっ�
 local apPending = {} -- [player] = { { seq, id, kind, p, day } }（ANCHOR-P-001: まだ保存していない P。保存できたら、その分だけ外す）
 local apSeq = {} -- [player] = 番号（pending に付ける通し番号）
 local AP = Config.ANCHOR_P
-local rankPending = {} -- [player] = まだ保存していないパワー（RETAIN-RANK-001。保存できたら、書けた分だけ引く）
+-- RETAIN-RANK-001: [player] = { sid = この回の印, total = この回に足したパワーの合計, applied = 表に書けたと分かっている合計 }
+-- 表には「印ごとに、どこまで足したか（a）」を残す。UpdateAsync が書けたのに失敗と返って、もう一度書いても二重に足さない（Codex P1）
+local rankSession = {}
 local RANK_LM_MAX = 300 -- 来た名所の印の数の上限（こわれた値で大きくしない）
+local RANK_SESS_MAX = 8 -- 表に残す「回の印」の数（新しい順。同じ人が同時に 8 回以上入ることはない）
 
 local loadedEvent = Instance.new("BindableEvent")
 PlayerData.Loaded = loadedEvent.Event
@@ -141,10 +145,31 @@ local function cleanMissions(v)
 	return out
 end
 
+-- 回の印の表 { [sid] = { a = 足した合計, t = 書いた時刻 } } をきれいにして、新しい物から RANK_SESS_MAX 個だけ残す
+local function cleanSess(v)
+	local list = {}
+	if type(v) == "table" then
+		for sid, row in pairs(v) do
+			if type(sid) == "string" and #sid <= 40 and type(row) == "table" then
+				table.insert(list, { sid = sid, a = cleanInt(row.a, 0, 1e9), t = cleanInt(row.t, 0, 4e9) })
+			end
+		end
+	end
+	table.sort(list, function(x, y)
+		return x.t > y.t
+	end)
+	local out = {}
+	for i = 1, math.min(#list, RANK_SESS_MAX) do
+		out[list[i].sid] = { a = list[i].a, t = list[i].t }
+	end
+	return out
+end
+
 local function cleanRank(v)
-	local out = { xp = 0, lm = {}, m = nil }
+	local out = { xp = 0, lm = {}, m = nil, s = {} }
 	if type(v) == "table" then
 		out.xp = cleanInt(v.xp, 0, 1e9)
+		out.s = cleanSess(v.s)
 		if type(v.lm) == "table" then
 			local count = 0
 			for id, on in pairs(v.lm) do
@@ -163,6 +188,24 @@ end
 
 local function copyMissions(m)
 	return { done = m.done, nextIdx = m.nextIdx, slots = table.clone(m.slots), prog = table.clone(m.prog) }
+end
+
+local function progSum(m)
+	local n = 0
+	for _, v in ipairs(m.prog) do
+		n += v
+	end
+	return n
+end
+
+-- この回の印（はじめて使うときに作る）
+local function rankSess(player)
+	local r = rankSession[player]
+	if not r then
+		r = { sid = string.sub(HttpService:GenerateGUID(false), 1, 18), total = 0, applied = 0 }
+		rankSession[player] = r
+	end
+	return r
 end
 
 local function keyOf(player)
@@ -632,8 +675,9 @@ local function copyForSave(p)
 		apPending = nil, -- ANCHOR-P-001: まだ保存していない P の写し（save が入れる。nil なら ap にさわらない）
 		apSeq = 0, -- この写しに入れた pending のいちばん大きい番号
 		buy = nil, -- 交換したい品の key（PlayerData.buy のときだけ）
-		rank = { -- RETAIN-RANK-001: xpDelta は save が入れる（まだ保存していないパワー）
-			xpDelta = 0,
+		rank = { -- RETAIN-RANK-001: sid と total は save が入れる（この回の印と、この回に足した合計）
+			sid = nil,
+			total = 0,
 			lm = table.clone(p.rank.lm),
 			m = copyMissions(p.rank.m),
 		},
@@ -743,8 +787,21 @@ local function merge(old, snap)
 				count += 1
 			end
 		end
-		local m = if snap.rank.m.done >= old.m.done then snap.rank.m else old.m
-		out.rank = { xp = math.min(1e9, old.xp + math.max(0, snap.rank.xpDelta or 0)), lm = lm, m = copyMissions(m) }
+		-- ミッション: できた数が多いほう。同じなら進みの合計が多いほう（古い回の 0 で、いまの回の進みを消さない）
+		local sm, om = snap.rank.m, old.m
+		local m = if sm.done > om.done or (sm.done == om.done and progSum(sm) >= progSum(om)) then sm else om
+		-- パワー: この回の印で、まだ足していない分だけ足す（同じ写しで 2 回呼ばれても 2 回目は 0）
+		local sess = old.s
+		local xp = old.xp
+		local sid = snap.rank.sid
+		if type(sid) == "string" then
+			local prev = sess[sid] and sess[sid].a or 0
+			local total = math.max(0, snap.rank.total or 0)
+			xp = math.min(1e9, xp + math.max(0, total - prev))
+			sess[sid] = { a = math.max(prev, total), t = os.time() }
+			sess = cleanSess(sess)
+		end
+		out.rank = { xp = xp, lm = lm, m = copyMissions(m), s = sess }
 	end
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
@@ -760,7 +817,7 @@ local function forget(player)
 	leaving[player] = nil
 	apPending[player] = nil
 	apSeq[player] = nil
-	rankPending[player] = nil
+	rankSession[player] = nil
 end
 
 -- 保存。戻り値: 書けたら true。書き込み中に呼ばれたら、終わったあとにもう 1 回書く予約だけして false を返す
@@ -790,7 +847,9 @@ function PlayerData.save(player, attempts, buyKey)
 		snap.apPending = table.clone(pending)
 		snap.apSeq = #pending > 0 and pending[#pending].seq or 0
 		snap.buy = buyKey
-		snap.rank.xpDelta = rankPending[player] or 0 -- RETAIN-RANK-001
+		local rs = rankSess(player) -- RETAIN-RANK-001
+		snap.rank.sid = rs.sid
+		snap.rank.total = rs.total
 		local ok, err
 		local newValue
 		local lastBuy
@@ -828,10 +887,12 @@ function PlayerData.save(player, attempts, buyKey)
 					end
 				end
 				apPending[player] = rest
-				-- RETAIN-RANK-001: 書けた表のパワーを「保存されている分」にし、書けた差だけ まだの分から引く
+				-- RETAIN-RANK-001: 書けた表のパワーを「保存されている分」にし、この回のどこまでが入ったかを覚える
 				local saved = cleanRank(newValue.rank)
+				local rs = rankSess(player)
+				local row = saved.s[rs.sid]
 				p.rank.xp = saved.xp
-				rankPending[player] = math.max(0, (rankPending[player] or 0) - snap.rank.xpDelta)
+				rs.applied = math.min(rs.total, math.max(rs.applied, row and row.a or snap.rank.total))
 			end
 			if buyKey ~= nil then
 				bought = lastBuy
@@ -949,7 +1010,8 @@ function PlayerData.rankXp(player)
 	if not p then
 		return nil
 	end
-	return p.rank.xp + (rankPending[player] or 0)
+	local rs = rankSess(player)
+	return p.rank.xp + (rs.total - rs.applied)
 end
 
 -- パワーを足す（呼ぶのは RankService だけ・数はサーバーの表）。保存できない回も、その回の中では足す（保存はしない）。
@@ -959,8 +1021,9 @@ function PlayerData.addXp(player, amount)
 	if not p or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return nil, nil
 	end
-	local before = p.rank.xp + (rankPending[player] or 0)
-	rankPending[player] = (rankPending[player] or 0) + math.floor(amount)
+	local rs = rankSess(player)
+	local before = p.rank.xp + (rs.total - rs.applied)
+	rs.total += math.floor(amount)
 	touch(player)
 	return before, before + math.floor(amount)
 end

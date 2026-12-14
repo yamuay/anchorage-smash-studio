@@ -33,7 +33,9 @@ local TownSmashService, FukuokaTown, TownDistricts, LandmarkGuideService, TownSp
 local LM100 = nil
 
 local lastGrow = {} -- [player] = os.clock()（大きくなったパワーの間かく）
-local lastWarp = {} -- [player] = os.clock()
+local lastWarp = {} -- [player] = os.clock()（ワープできた時刻）
+local lastAsk = {} -- [player] = os.clock()（ワープを頼まれた時刻。できなくても受けつけの間をあける）
+local seenNow = {} -- [player] = { [名所の id] = true }（この回に来た名所。ミッションは前に来た所でも、この回はじめてなら数える）
 local started = {} -- [player] = true（プロフィールが来て、はじめの state を送った）
 
 local function enabled()
@@ -176,7 +178,7 @@ function RankService.event(player, kind: string, count: number?)
 	end
 	local n = math.max(1, math.floor(count or 1))
 	local xp = (R.XP[kind] or 0) * n
-	local missionKind = if kind == "godsAll" then nil else kind
+	local missionKind = if kind == "godsAll" then nil elseif kind == "landmarkAgain" then "landmark" else kind
 	local cleared = missionKind and progress(player, missionKind, n) or 0
 	addXp(player, xp + cleared * R.XP.mission, kind)
 	sendState(player)
@@ -226,22 +228,57 @@ local function checkLandmarks()
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position) then
 			local id = lmAt(hrp.Position)
-			if id and PlayerData.markLandmark(player, id) then
-				send(player, "landmark", { id = id })
-				RankService.event(player, "landmark")
+			local seen = seenNow[player]
+			if id and seen and not seen[id] then
+				seen[id] = true
+				if PlayerData.markLandmark(player, id) then
+					-- はじめての名所: パワーとミッション
+					send(player, "landmark", { id = id })
+					RankService.event(player, "landmark")
+				else
+					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように。Codex P1）
+					RankService.event(player, "landmarkAgain")
+				end
 			end
 		end
 	end
 end
 
 -- ---- ワープの門 ----------------------------------------------------------------------------------------
-local function groundAt(x: number, z: number, fromY: number, char: Model): Vector3?
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { char }
-	params.RespectCanCollide = true
-	local hit = Workspace:Raycast(Vector3.new(x, fromY + 1500, z), Vector3.new(0, -3000, 0), params)
-	return hit and hit.Position or nil
+local function allChars(): { Instance }
+	local list = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other.Character then
+			table.insert(list, other.Character)
+		end
+	end
+	return list
+end
+
+-- 立てる地面: 上から下へ順に当たりを見て、上に体の入るすき間がある面を返す（屋根の上・人の頭の上には立たせない。Codex P1）
+-- 名所の前の 1 点がふさがっていたら、まわりを少しずつずらして探す
+local function groundAt(x: number, z: number, fromY: number, size: Vector3): Vector3?
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = allChars()
+	rayParams.RespectCanCollide = true
+	local boxParams = OverlapParams.new()
+	boxParams.FilterType = Enum.RaycastFilterType.Exclude
+	boxParams.FilterDescendantsInstances = allChars()
+	boxParams.RespectCanCollide = true
+	local step = math.max(4, size.X)
+	local offsets = { Vector2.zero, Vector2.new(step, 0), Vector2.new(-step, 0), Vector2.new(0, -step), Vector2.new(step, -step), Vector2.new(-step, -step), Vector2.new(0, -2 * step) }
+	for _, o in ipairs(offsets) do
+		local hit = Workspace:Raycast(Vector3.new(x + o.X, fromY + 1500, z + o.Y), Vector3.new(0, -3000, 0), rayParams)
+		-- 地面だけを見る: 名所の高さより 60 studs 以上高い所（屋根・高架）はとばす
+		if hit and hit.Position.Y <= fromY + 60 then
+			local center = hit.Position + Vector3.new(0, size.Y / 2 + 0.6, 0)
+			if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) == 0 then
+				return hit.Position
+			end
+		end
+	end
+	return nil
 end
 
 local function warpTarget(row): Vector3?
@@ -293,6 +330,10 @@ local function onWarp(player, id)
 		return
 	end
 	local now = os.clock()
+	if (player:GetAttribute("BodyScale") or 1) > 1.5 then
+		send(player, "warpNo", { why = "busy" }) -- 13 倍の体は名所の前に入らないことがあるので、1 倍のときだけ
+		return
+	end
 	if lastWarp[player] and now - lastWarp[player] < R.WARP_GAP then
 		send(player, "warpNo", { why = "wait" })
 		return
@@ -312,7 +353,9 @@ local function onWarp(player, id)
 		return
 	end
 	local target = warpTarget(row)
-	local ground = target and groundAt(target.X, target.Z, target.Y, char)
+	local _, charSize = char:GetBoundingBox()
+	local size = Vector3.new(math.max(charSize.X, charSize.Z) + 1, charSize.Y + 0.5, math.max(charSize.X, charSize.Z) + 1)
+	local ground = target and groundAt(target.X, target.Z, target.Y, size)
 	if not ground then
 		send(player, "warpNo", { why = "busy" })
 		return
@@ -320,7 +363,9 @@ local function onWarp(player, id)
 	lastWarp[player] = now
 	send(player, "warpGo", { id = id })
 	task.wait(R.WARP_FADE)
-	if not alive(player) or player.Character ~= char or busy(player) then
+	-- 暗くなるあいだに、たおれた・体が変わった・大きくなった・何かを始めたら、とばない
+	if not alive(player) or player.Character ~= char or busy(player) or hum.Health <= 0 or root.Parent ~= char
+		or (player:GetAttribute("BodyScale") or 1) > 1.5 then
 		return
 	end
 	local lift = root.Position.Y - char:GetPivot().Position.Y
@@ -386,6 +431,12 @@ function RankService.init()
 			return
 		end
 		if intent == "warp" then
+			-- 受けつけの間（できなかった頼みも数える。連打でサーバーに調べものをさせない。Codex P2）
+			local now = os.clock()
+			if lastAsk[player] and now - lastAsk[player] < 1 then
+				return
+			end
+			lastAsk[player] = now
 			task.spawn(onWarp, player, id)
 		elseif intent == "sync" then
 			local now = os.clock()
@@ -404,6 +455,7 @@ function RankService.init()
 			return
 		end
 		started[player] = true
+		seenNow[player] = {}
 		sendState(player)
 		applyAura(player)
 	end
@@ -417,6 +469,7 @@ function RankService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastGrow[player], lastWarp[player], started[player] = nil, nil, nil
+		lastAsk[player], seenNow[player] = nil, nil
 	end)
 
 	task.spawn(function()

@@ -33,6 +33,7 @@ local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult
 local state = nil -- サーバーの "state"（xp・missions・landmarks）
 local root, scale, pill, pillText, bar, barFill, missionRows, popHolder
 local panel, panelScale, panelTitle, panelName, panelBar, panelFill, panelXp, panelNext, panelMissions, warpList
+local panelClose, panelMissionsLabel, panelWarpsLabel, warpGrid
 local banner, bannerTitle, bannerSub, bannerScale
 local fade
 local bannerKey = nil
@@ -70,7 +71,8 @@ local function refresh()
 	local show = state ~= nil and ClientState.mode == "lobby" and not gymFight and not otherLeftPanel() and lp:GetAttribute("GiantTry") ~= true
 	root.Visible = show and not open
 	if panel then
-		panel.Visible = open and state ~= nil and ClientState.mode == "lobby" and not gymFight
+		-- ほかの左の板（名所の話・結果など）が出たら閉じる（重ねない。Codex P2）
+		panel.Visible = open and state ~= nil and ClientState.mode == "lobby" and not gymFight and not otherLeftPanel()
 		if open and not panel.Visible then
 			open = false
 		end
@@ -137,11 +139,12 @@ local function refresh()
 					if unlocked then
 						Remotes.Rank:FireServer("warp", row.id)
 					end
-				end, { maxSize = 18, radius = 10 })
+				end, { maxSize = 20, radius = 10 })
 				b.LayoutOrder = order
 				b.AutoButtonColor = unlocked
 			end
 		end
+		UI.scaleText(warpList, panelScale.Scale) -- 作り直した門の字も、ほかの字と同じ大きさの決まりに
 	end
 end
 
@@ -266,10 +269,10 @@ local function build()
 	panelScale.Parent = panel
 	panelTitle = UI.label(panel, "", UDim2.new(1, -100, 0, 34), UDim2.fromOffset(12, 8), { color = UI.colors.ink, maxSize = 28 })
 	panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-	UI.button(panel, T.close, UDim2.fromOffset(80, 34), UDim2.new(1, -90, 0, 8), UI.colors.red, function()
+	panelClose = UI.button(panel, T.close, UDim2.fromOffset(90, 38), UDim2.new(1, -100, 0, 6), UI.colors.red, function()
 		open = false
 		refresh()
-	end, { maxSize = 18, radius = 10 })
+	end, { maxSize = 20, radius = 10 })
 	panelBar = UI.frame(panel, UDim2.new(1, -24, 0, 12), UDim2.fromOffset(12, 48), Color3.fromRGB(210, 210, 220), { radius = 6 })
 	panelFill = UI.frame(panelBar, UDim2.fromScale(0, 1), nil, UI.colors.orange, { radius = 6 })
 	panelXp = UI.label(panel, "", UDim2.new(0.5, -12, 0, 18), UDim2.new(0.5, 0, 0, 62), { color = UI.colors.blue, maxSize = 16 })
@@ -278,19 +281,21 @@ local function build()
 	panelName.TextXAlignment = Enum.TextXAlignment.Left
 	panelNext = UI.label(panel, "", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 80), { color = UI.colors.ink, maxSize = 17 })
 	panelNext.TextXAlignment = Enum.TextXAlignment.Left
-	UI.label(panel, T.missions, UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 106), { color = UI.colors.red, maxSize = 20 }).TextXAlignment = Enum.TextXAlignment.Left
+	panelMissionsLabel = UI.label(panel, T.missions, UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 106), { color = UI.colors.red, maxSize = 20 })
+	panelMissionsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	panelMissions = {}
 	for i = 1, (R.SLOTS or 3) do
 		local y = 130 + (i - 1) * 48
 		local f = UI.frame(panel, UDim2.new(1, -24, 0, 44), UDim2.fromOffset(12, y), UI.colors.dim, { radius = 8, transparency = 0.15 })
 		local text = UI.label(f, "", UDim2.new(1, -64, 0, 24), UDim2.fromOffset(8, 2), { color = UI.colors.white, maxSize = 18 })
 		text.TextXAlignment = Enum.TextXAlignment.Left
-		local hint = UI.label(f, "", UDim2.new(1, -64, 0, 16), UDim2.fromOffset(8, 26), { color = Color3.fromRGB(200, 220, 255), maxSize = 14 })
+		local hint = UI.label(f, "", UDim2.new(1, -64, 0, 17), UDim2.fromOffset(8, 25), { color = Color3.fromRGB(200, 220, 255), maxSize = 16 })
 		hint.TextXAlignment = Enum.TextXAlignment.Left
 		local count = UI.label(f, "", UDim2.new(0, 50, 1, -4), UDim2.new(1, -56, 0, 2), { color = UI.colors.gold, maxSize = 20 })
 		panelMissions[i] = { frame = f, text = text, hint = hint, count = count }
 	end
-	UI.label(panel, T.warps, UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 278), { color = UI.colors.blue, maxSize = 20 }).TextXAlignment = Enum.TextXAlignment.Left
+	panelWarpsLabel = UI.label(panel, T.warps, UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 278), { color = UI.colors.blue, maxSize = 20 })
+	panelWarpsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	warpList = Instance.new("ScrollingFrame")
 	warpList.Name = "Warps"
 	warpList.BackgroundTransparency = 1
@@ -301,14 +306,42 @@ local function build()
 	warpList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	warpList.CanvasSize = UDim2.new()
 	warpList.Parent = panel
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.new(0.5, -4, 0, 44)
-	grid.CellPadding = UDim2.fromOffset(6, 6)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = warpList
+	warpGrid = Instance.new("UIGridLayout")
+	warpGrid.CellSize = UDim2.new(0.5, -4, 0, 44)
+	warpGrid.CellPadding = UDim2.fromOffset(6, 6)
+	warpGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	warpGrid.Parent = warpList
+	-- 置き方: ふつうは たて 1 列（PW × PH）。高さの低い横持ちのスマホ（Galaxy A06 など）は、たてに入らないので
+	-- 上に ランク・帯・次の物、その下を 左＝ミッション・右＝ワープ の 2 列にする（WW × WH）。字が小さくなりすぎない・下が画面の外に出ない
+	local WW, WH = 600, 280
 	UI.onLayout(function()
-		panelScale.Scale = UI.leftColumnScale(PW, PH, TOP, 0.42, 1.6)
-		UI.scaleText(panel, panelScale.Scale)
+		local camera = workspace.CurrentCamera
+		local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+		local wide = view.X > view.Y and (view.Y - TOP - 10) / PH < 0.85
+		local bw, bh = if wide then WW else PW, if wide then WH else PH
+		panel.Size = UDim2.fromOffset(bw, bh)
+		local half = if wide then bw / 2 - 18 else bw - 24
+		panelTitle.Size = UDim2.new(1, -112, 0, 34)
+		panelMissionsLabel.Size = UDim2.fromOffset(half, 22)
+		panelMissionsLabel.Position = UDim2.fromOffset(12, 106)
+		for i, row in ipairs(panelMissions) do
+			row.frame.Size = UDim2.fromOffset(half, 44)
+			row.frame.Position = UDim2.fromOffset(12, 130 + (i - 1) * 48)
+		end
+		local wx, wy = if wide then bw / 2 + 6 else 12, if wide then 106 else 278
+		panelWarpsLabel.Size = UDim2.fromOffset(half, 22)
+		panelWarpsLabel.Position = UDim2.fromOffset(wx, wy)
+		warpList.Size = UDim2.fromOffset(half, bh - wy - 28)
+		warpList.Position = UDim2.fromOffset(wx, wy + 24)
+		warpGrid.CellSize = UDim2.new(0.5, -4, 0, if wide then 46 else 44)
+		local k = if wide
+			then math.max(0.6, math.min((view.Y - TOP - 10) / bh, view.X * 0.62 / bw, 1.6))
+			else UI.leftColumnScale(PW, PH, TOP, 0.42, 1.6)
+		panelScale.Scale = k
+		-- それでも下が画面の外に出るときは、板を上へよせる（上の帯の下 58 より上には出さない）
+		local top = math.max(58, math.min(TOP, view.Y - 6 - bh * k))
+		panel.Position = UDim2.fromOffset(10, top)
+		UI.scaleText(panel, k)
 	end)
 
 	-- ランクアップの帯（上の帯の下・まん中）
