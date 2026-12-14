@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## REPORT-WHO-001 スタッフへの知らせで、だれが送ったかを分かるようにする — Claude 2026-12-14
+
+> ブランチ `claude/report-notify-who-001`（main f8f8c1d の上）。Ryota 2026-12-14「slackに送られるメッセージを見ても、誰が送ったか分からないので対応することができません。改善して」。
+- **読み方**: Roblox「ユーザーのプライバシーと外部の連携」（DevForum 2026-06-02）は、ユーザー ID・ユーザー名・表示名をチャットアプリ（Slack）へ送ることを禁止し、ゲームを動かす基盤・開発の道具は許している。そこで、名前・ID は Roblox の DataStore にだけ残し、Slack には受付番号を出して、スタッフが Creator Hub で番号から引けるようにした。
+- **変更ファイル**: `server/ReportNotifyService.luau`（受付番号・おおまかな場所・DataStore `StaffReports_v1` への記録・30 日より古い記録の削除・Slack の文）・`shared/Config.luau`（RECORD_* と CLEANUP_*、子ども向けの 2 文）・`i18n/ui.json` 2 文 × 7 言語・`shared/LangData/*.json`・`docs/SPEC.md`（FR-4.4 と HttpService の例外）。
+- **記録の中身**（キー = 受付番号 `YYYYMMDD-XXXX`・日本時間の日付）: 時刻・種類・場所・押した人（userId・name・displayName）・同じサーバーにいた人（30 人まで）・placeVersion・JobId。SetAsync の userIds に全員を付ける。
+- **Slack の文**: 受付番号・種類・時刻（日本時間）・場所（試合中／街（地区名）／ジム・広場など）と、Creator Hub での見方。名前・ID・サーバー番号は出さない。記録に失敗したときはその旨を出す。
+- **子どもの画面**: 送れたら「番号は K7MX」を出す。パネルの注意書きは「送った人の名前は、スタッフだけが見られるよ」。
+- **確かめたこと（クラウド）**: `i18n.py --check --strict`・`check-kids-kanji.py`・`check-luau-brackets.py` OK・`luau-compile` で 2 ファイルの構文 OK。
+- **人間が Play で見る 5 項目**: (1) 通報 → スタッフに知らせる → 種類を選ぶと「番号は ○○○○」が出る (2) Slack に受付番号・時刻・場所が出て、名前・ID が出ない (3) Creator Hub → データストア → StaffReports_v1 でその番号に押した人の名前が入っている (4) スマホ表示で文がはみ出さない (5) 出力にエラーがない
+
 ## LM100-TALK-002 名所の札をタップ →「どんな所か」「なるほど！」「キックボクシングで例えると」の 3 ページ — Claude 2026-12-12
 
 > ブランチ `claude/landmark-tag-3pages`（main e59ad03 の上）。Ryota 2026-12-12「ランドマークのテキストをタップすると、概要詳細、なるほど、キックボクシングに例えると、を記載してください。」
