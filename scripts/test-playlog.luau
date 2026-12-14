@@ -5,6 +5,7 @@ local function check(c, msg) if not c then error("FAIL: " .. msg) end print("ok 
 local posts = {}
 local nextStatus = 200
 local nextBody = '{"ok":true}'
+local failBatch = nil -- この束の id だけ応答を読めないことにする（PLAY-LOG-004）
 local addedCb, removingCb, closeCb
 local playerList = {}
 local guid = 0
@@ -35,6 +36,9 @@ local Http = {
 	end,
 	RequestAsync = function(_, req)
 		table.insert(posts, req)
+		if failBatch and string.find(req.Body, '"batch":"' .. failBatch .. '"', 1, true) then
+			return { StatusCode = 200, Success = true, Body = "<html>error</html>" }
+		end
 		return { StatusCode = nextStatus, Success = nextStatus < 300, Body = nextBody }
 	end,
 	JSONEncode = function(_, v) return encode(v) end,
@@ -153,6 +157,38 @@ clock += 10000
 S._flush(false)
 local _, bt3c = S._rows()
 check(#bt3c == 0, "ok:true で消える")
+
+-- 1 つの束が失敗し続けても、うしろの束は送る（PLAY-LOG-004。2026-12-13 の取りこぼし）
+clock += 10000
+local s1 = { UserId = 701, Name = "stuck" }
+addedCb(s1) removingCb(s1)
+S._flush(false) -- この束は届く前提でまず作る
+local _, btS = S._rows()
+check(#btS == 0, "前の束は届いた")
+local s2 = { UserId = 702, Name = "kid_stuck" }
+addedCb(s2) removingCb(s2)
+local nBefore = #posts
+-- いま作られる束の id を失敗にする（つぎの GUID）
+failBatch = "g" .. tostring(guid + 1)
+S._flush(false)
+local _, btS2 = S._rows()
+check(#btS2 == 1, "読めなかった束は残る")
+local s3 = { UserId = 703, Name = "kid_after" }
+addedCb(s3) removingCb(s3)
+clock += 10000
+S._flush(false)
+local sentAfter = false
+for i = nBefore + 1, #posts do
+	if string.find(posts[i].Body, "kid_after", 1, true) then sentAfter = true end
+end
+check(sentAfter, "失敗し続ける束があっても、うしろの行は送る")
+local _, btS3 = S._rows()
+check(#btS3 == 1 and string.find(encode(btS3[1].rows), "kid_stuck", 1, true) ~= nil, "失敗した束だけ残る")
+failBatch = nil
+clock += 10000
+S._flush(false)
+local _, btS4 = S._rows()
+check(#btS4 == 0, "読めるようになったら消える")
 
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do
