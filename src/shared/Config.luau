@@ -1515,6 +1515,9 @@ Config.SMASH = {
 	-- PLAY-REVIEW-002: 小 5 には分かりにくいので、オーナー 2026-12-13「提案の内容で修正してよいです」で「まだ試合の前だよ」に変えた
 	IDLE_TEXT = "まだ試合の前だよ",
 	-- リング近傍 HUD を出す・FightReady を切り替えられる範囲（リング中心からの水平距離 studs）
+	-- HUD-PROMPT-CUT-001（Ryota 2026-12-14「最初のモンコンを着ける・外すは、下にたたかうボタンがあるので削除して」）:
+	-- false で、モンコン台に近づくと出る「モンコン台／モンコンを着ける／外す」（ProximityPrompt・E キー）を出さない。true で前と同じ
+	STAND_PROMPT = false,
 	READY_RADIUS_STUDS = 20, -- GYM-105: 図面の広さに戻したので、GYM-101 の前の 20 へ（出現場所からリング中心まで約 14 studs。出てすぐ HUD が出る）
 	READY_TOLERANCE_STUDS = 10, -- サーバーは通信のゆれを見込んで、この分だけ遠くても受け付ける（GYM-105: 14→10）
 	READY_TOGGLE_INTERVAL = 0.5, -- 連打しても 0.5 秒に 1 回だけ（サーバー・クライアントとも）
