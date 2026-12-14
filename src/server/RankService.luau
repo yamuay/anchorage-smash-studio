@@ -122,15 +122,24 @@ local function logRank(player, rank)
 	end)
 end
 
--- パワーを足す（ミッションは進めない）。ランクが上がったら知らせる
-local function addXp(player, amount, kind)
-	if amount <= 0 then
+-- パワーを足す（ミッションは進めない）。ランクが上がったら知らせる。
+-- already: もう見こみに入っている分（はじめての名所の XP.landmark は PlayerData.markLandmark が入れ、表には保存の中で足す）
+local function addXp(player, amount, kind, already)
+	already = already or 0
+	if amount + already <= 0 then
 		return
 	end
-	local before, after = PlayerData.addXp(player, amount)
-	if not before then
+	local now = PlayerData.rankXp(player)
+	if not now then
 		return
 	end
+	local before = now - already
+	local after = now
+	if amount > 0 then
+		local _, a = PlayerData.addXp(player, amount)
+		after = a or now
+	end
+	amount += already
 	send(player, "gain", { amount = amount, kind = kind, xp = after })
 	local r0 = RankBook.rankOf(before)
 	local r1 = RankBook.rankOf(after)
@@ -164,6 +173,10 @@ local function progress(player, kind, n)
 				m.prog[i] = 0
 				m.nextIdx += 1
 				send(player, "missionDone", { kind = mission.kind, need = mission.need, xp = R.XP.mission })
+				if mission.kind == "landmark" and seenNow[player] then
+					-- 名所のミッションができたら、この回に来た名所を数えなおせるようにする（次の名所のミッションが つまらないように。Codex P2）
+					seenNow[player] = {}
+				end
 			end
 		end
 	end
@@ -180,7 +193,11 @@ function RankService.event(player, kind: string, count: number?)
 	local xp = (R.XP[kind] or 0) * n
 	local missionKind = if kind == "godsAll" then nil elseif kind == "landmarkAgain" then "landmark" else kind
 	local cleared = missionKind and progress(player, missionKind, n) or 0
-	addXp(player, xp + cleared * R.XP.mission, kind)
+	if kind == "landmark" then
+		addXp(player, cleared * R.XP.mission, kind, xp) -- 名所のパワーは markLandmark で見こみに入っている
+	else
+		addXp(player, xp + cleared * R.XP.mission, kind)
+	end
 	sendState(player)
 end
 
@@ -231,13 +248,18 @@ local function checkLandmarks()
 			local seen = seenNow[player]
 			if id and seen and not seen[id] then
 				seen[id] = true
-				if PlayerData.markLandmark(player, id) then
+				local first = PlayerData.markLandmark(player, id)
+				if first then
 					-- はじめての名所: パワーとミッション
 					send(player, "landmark", { id = id })
 					RankService.event(player, "landmark")
 				else
 					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように。Codex P1）
 					RankService.event(player, "landmarkAgain")
+				end
+				-- いま立っている名所は、数えなおしのあとも続けて数えない（立っているだけで次のミッションが進まないように）
+				if seenNow[player] then
+					seenNow[player][id] = true
 				end
 			end
 		end
@@ -255,26 +277,42 @@ local function allChars(): { Instance }
 	return list
 end
 
--- 立てる地面: 上から下へ順に当たりを見て、上に体の入るすき間がある面を返す（屋根の上・人の頭の上には立たせない。Codex P1）
--- 名所の前の 1 点がふさがっていたら、まわりを少しずつずらして探す
-local function groundAt(x: number, z: number, fromY: number, size: Vector3): Vector3?
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	rayParams.FilterDescendantsInstances = allChars()
-	rayParams.RespectCanCollide = true
+-- 体の入る箱が空いているか（自分の体だけ除く。ほかの子の体があれば空いていない＝人の上・中には出さない。Codex P1）
+local function clearAt(ground: Vector3, size: Vector3, char: Model): boolean
 	local boxParams = OverlapParams.new()
 	boxParams.FilterType = Enum.RaycastFilterType.Exclude
-	boxParams.FilterDescendantsInstances = allChars()
+	boxParams.FilterDescendantsInstances = { char }
 	boxParams.RespectCanCollide = true
+	local center = ground + Vector3.new(0, size.Y / 2 + 0.6, 0)
+	return #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) == 0
+end
+
+-- 立てる地面: 上から下へ当たる面を順に見て、名所の高さ＋60 より上の面（屋根・高架）は下へ通りぬけて調べ続け、
+-- 上に体の入るすき間がある いちばん上の面を返す（Codex P1）。名所の前の 1 点がだめなら、まわりを少しずつずらして探す
+local function groundAt(x: number, z: number, fromY: number, size: Vector3, char: Model): Vector3?
+	local skip = allChars() -- 下向きの調べは人の体を通りぬける（人の頭の上を地面にしない）
 	local step = math.max(4, size.X)
 	local offsets = { Vector2.zero, Vector2.new(step, 0), Vector2.new(-step, 0), Vector2.new(0, -step), Vector2.new(step, -step), Vector2.new(-step, -step), Vector2.new(0, -2 * step) }
 	for _, o in ipairs(offsets) do
-		local hit = Workspace:Raycast(Vector3.new(x + o.X, fromY + 1500, z + o.Y), Vector3.new(0, -3000, 0), rayParams)
-		-- 地面だけを見る: 名所の高さより 60 studs 以上高い所（屋根・高架）はとばす
-		if hit and hit.Position.Y <= fromY + 60 then
-			local center = hit.Position + Vector3.new(0, size.Y / 2 + 0.6, 0)
-			if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) == 0 then
+		local px, pz = x + o.X, z + o.Y
+		local topY = fromY + 1500
+		for _ = 1, 8 do
+			local rayParams = RaycastParams.new()
+			rayParams.FilterType = Enum.RaycastFilterType.Exclude
+			rayParams.FilterDescendantsInstances = skip
+			rayParams.RespectCanCollide = true
+			local hit = Workspace:Raycast(Vector3.new(px, topY, pz), Vector3.new(0, -(topY - fromY + 1500), 0), rayParams)
+			if not hit then
+				break
+			end
+			if hit.Position.Y <= fromY + 60 and clearAt(hit.Position, size, char) then
 				return hit.Position
+			end
+			topY = hit.Position.Y - 0.05 -- その面の すぐ下から続ける（屋根の下の地面を探す）
+			if hit.Instance ~= Workspace.Terrain then
+				table.insert(skip, hit.Instance)
+			else
+				break -- 地形の下は調べない
 			end
 		end
 	end
@@ -355,7 +393,7 @@ local function onWarp(player, id)
 	local target = warpTarget(row)
 	local _, charSize = char:GetBoundingBox()
 	local size = Vector3.new(math.max(charSize.X, charSize.Z) + 1, charSize.Y + 0.5, math.max(charSize.X, charSize.Z) + 1)
-	local ground = target and groundAt(target.X, target.Z, target.Y, size)
+	local ground = if target then groundAt(target.X, target.Z, target.Y, size, char) else nil
 	if not ground then
 		send(player, "warpNo", { why = "busy" })
 		return
@@ -367,6 +405,14 @@ local function onWarp(player, id)
 	if not alive(player) or player.Character ~= char or busy(player) or hum.Health <= 0 or root.Parent ~= char
 		or (player:GetAttribute("BodyScale") or 1) > 1.5 then
 		return
+	end
+	-- とぶ直前にもう一度、着く所が空いているかを見る（暗くなるあいだに人が来たら、まわりを探しなおす）
+	if not clearAt(ground, size, char) then
+		ground = groundAt(target.X, target.Z, target.Y, size, char)
+		if not ground then
+			send(player, "warpNo", { why = "busy" })
+			return
+		end
 	end
 	local lift = root.Position.Y - char:GetPivot().Position.Y
 	local hip = hum.HipHeight + root.Size.Y / 2

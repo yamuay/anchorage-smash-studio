@@ -78,7 +78,13 @@ local AP = Config.ANCHOR_P
 -- 表には「印ごとに、どこまで足したか（a）」を残す。UpdateAsync が書けたのに失敗と返って、もう一度書いても二重に足さない（Codex P1）
 local rankSession = {}
 local RANK_LM_MAX = 300 -- 来た名所の印の数の上限（こわれた値で大きくしない）
-local RANK_SESS_MAX = 8 -- 表に残す「回の印」の数（新しい順。同じ人が同時に 8 回以上入ることはない）
+local RANK_SESS_MAX = 16 -- 表に残す「回の印」の数（新しい順）。消えた印でも、写しの applied（書けたと分かっている分）より前は足さない
+
+-- はじめての名所のパワー。この回では見せるだけで、表に足すのは保存の中（UpdateAsync）で、表にまだ無い名所のときだけ。
+-- （入り直しが速くて前のサーバーの保存より先に読みこんでも、同じ名所のパワーは 1 回だけ。Codex P1）
+local function lmXp()
+	return (Config.RANK and Config.RANK.XP and Config.RANK.XP.landmark) or 0
+end
 
 local loadedEvent = Instance.new("BindableEvent")
 PlayerData.Loaded = loadedEvent.Event
@@ -202,7 +208,8 @@ end
 local function rankSess(player)
 	local r = rankSession[player]
 	if not r then
-		r = { sid = string.sub(HttpService:GenerateGUID(false), 1, 18), total = 0, applied = 0 }
+		-- lmNew: この回に はじめて来た名所で、まだ表に書けていない物（{ [id] = true }）と、その数
+		r = { sid = string.sub(HttpService:GenerateGUID(false), 1, 18), total = 0, applied = 0, lmNew = {}, lmNewCount = 0 }
 		rankSession[player] = r
 	end
 	return r
@@ -781,25 +788,45 @@ local function merge(old, snap)
 		for _ in pairs(lm) do
 			count += 1
 		end
+		-- はじめての名所のパワー: 表にまだ無い名所の数だけ（ほかの回が先に書いていたら 0。やり直しても 2 回目は 0）
+		local lmGain = 0
+		local lmNew = snap.rank.lmNew or {}
 		for id in pairs(snap.rank.lm) do
 			if not lm[id] and count < RANK_LM_MAX then
 				lm[id] = true
 				count += 1
+				if lmNew[id] then
+					lmGain += lmXp()
+				end
 			end
 		end
-		-- ミッション: できた数が多いほう。同じなら進みの合計が多いほう（古い回の 0 で、いまの回の進みを消さない）
+		-- ミッション: できた数が多いほう。同じで、ならんでいるミッションも同じなら、枠ごとに進みの大きいほう（片方の進みを消さない）。
+		-- できた数が同じで中身がちがうとき（まれ）は、進みの合計が多いほう
 		local sm, om = snap.rank.m, old.m
-		local m = if sm.done > om.done or (sm.done == om.done and progSum(sm) >= progSum(om)) then sm else om
+		local m
+		if sm.done ~= om.done then
+			m = if sm.done > om.done then sm else om
+		elseif table.concat(sm.slots, ",") == table.concat(om.slots, ",") then
+			m = copyMissions(sm)
+			for i = 1, #m.prog do
+				m.prog[i] = math.max(sm.prog[i] or 0, om.prog[i] or 0)
+			end
+		else
+			m = if progSum(sm) >= progSum(om) then sm else om
+		end
 		-- パワー: この回の印で、まだ足していない分だけ足す（同じ写しで 2 回呼ばれても 2 回目は 0）
 		local sess = old.s
 		local xp = old.xp
 		local sid = snap.rank.sid
 		if type(sid) == "string" then
-			local prev = sess[sid] and sess[sid].a or 0
+			-- 表の印が消えていても（古い印を落とした・前の版が消した）、この回で書けたと分かっている分（applied）より前は足さない
+			local prev = math.max(sess[sid] and sess[sid].a or 0, math.max(0, snap.rank.applied or 0))
 			local total = math.max(0, snap.rank.total or 0)
-			xp = math.min(1e9, xp + math.max(0, total - prev))
+			xp = math.min(1e9, xp + math.max(0, total - prev) + lmGain)
 			sess[sid] = { a = math.max(prev, total), t = os.time() }
 			sess = cleanSess(sess)
+		else
+			xp = math.min(1e9, xp + lmGain)
 		end
 		out.rank = { xp = xp, lm = lm, m = copyMissions(m), s = sess }
 	end
@@ -850,6 +877,8 @@ function PlayerData.save(player, attempts, buyKey)
 		local rs = rankSess(player) -- RETAIN-RANK-001
 		snap.rank.sid = rs.sid
 		snap.rank.total = rs.total
+		snap.rank.applied = rs.applied
+		snap.rank.lmNew = table.clone(rs.lmNew)
 		local ok, err
 		local newValue
 		local lastBuy
@@ -893,6 +922,25 @@ function PlayerData.save(player, attempts, buyKey)
 				local row = saved.s[rs.sid]
 				p.rank.xp = saved.xp
 				rs.applied = math.min(rs.total, math.max(rs.applied, row and row.a or snap.rank.total))
+				-- 書いた名所は もう表にある（パワーは表に入った・ほかの回が先なら 0）。表の名所をこの回にも足す
+				for id in pairs(snap.rank.lmNew) do
+					if rs.lmNew[id] then
+						rs.lmNew[id] = nil
+						rs.lmNewCount -= 1
+					end
+				end
+				for id in pairs(saved.lm) do
+					p.rank.lm[id] = true
+				end
+				-- ミッション: ほかの回がもっと進めていたら、そちらにそろえる。同じ並びなら枠ごとに大きいほう
+				local pm, smm = p.rank.m, saved.m
+				if smm.done > pm.done then
+					p.rank.m = copyMissions(smm)
+				elseif smm.done == pm.done and table.concat(smm.slots, ",") == table.concat(pm.slots, ",") then
+					for i = 1, #pm.prog do
+						pm.prog[i] = math.max(pm.prog[i] or 0, smm.prog[i] or 0)
+					end
+				end
 			end
 			if buyKey ~= nil then
 				bought = lastBuy
@@ -1011,7 +1059,7 @@ function PlayerData.rankXp(player)
 		return nil
 	end
 	local rs = rankSess(player)
-	return p.rank.xp + (rs.total - rs.applied)
+	return p.rank.xp + (rs.total - rs.applied) + rs.lmNewCount * lmXp()
 end
 
 -- パワーを足す（呼ぶのは RankService だけ・数はサーバーの表）。保存できない回も、その回の中では足す（保存はしない）。
@@ -1022,7 +1070,7 @@ function PlayerData.addXp(player, amount)
 		return nil, nil
 	end
 	local rs = rankSess(player)
-	local before = p.rank.xp + (rs.total - rs.applied)
+	local before = p.rank.xp + (rs.total - rs.applied) + rs.lmNewCount * lmXp()
 	rs.total += math.floor(amount)
 	touch(player)
 	return before, before + math.floor(amount)
@@ -1042,6 +1090,9 @@ function PlayerData.markLandmark(player, id)
 		return false
 	end
 	p.rank.lm[id] = true
+	local rs = rankSess(player)
+	rs.lmNew[id] = true -- パワー（XP.landmark）はここで見こみに入り、表には保存の中で足す
+	rs.lmNewCount += 1
 	touch(player)
 	return true
 end

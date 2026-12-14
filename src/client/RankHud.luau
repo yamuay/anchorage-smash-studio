@@ -321,7 +321,10 @@ local function build()
 		local bw, bh = if wide then WW else PW, if wide then WH else PH
 		panel.Size = UDim2.fromOffset(bw, bh)
 		local half = if wide then bw / 2 - 18 else bw - 24
-		panelTitle.Size = UDim2.new(1, -112, 0, 34)
+		-- スマホの横長では「とじる」とワープの門を大きく（指で押しやすく）
+		panelTitle.Size = UDim2.new(1, if wide then -136 else -112, 0, 34)
+		panelClose.Size = if wide then UDim2.fromOffset(120, 46) else UDim2.fromOffset(90, 38)
+		panelClose.Position = if wide then UDim2.new(1, -128, 0, 2) else UDim2.new(1, -100, 0, 6)
 		panelMissionsLabel.Size = UDim2.fromOffset(half, 22)
 		panelMissionsLabel.Position = UDim2.fromOffset(12, 106)
 		for i, row in ipairs(panelMissions) do
@@ -333,7 +336,7 @@ local function build()
 		panelWarpsLabel.Position = UDim2.fromOffset(wx, wy)
 		warpList.Size = UDim2.fromOffset(half, bh - wy - 28)
 		warpList.Position = UDim2.fromOffset(wx, wy + 24)
-		warpGrid.CellSize = UDim2.new(0.5, -4, 0, if wide then 46 else 44)
+		warpGrid.CellSize = UDim2.new(0.5, -4, 0, if wide then 58 else 44)
 		local k = if wide
 			then math.max(0.6, math.min((view.Y - TOP - 10) / bh, view.X * 0.62 / bw, 1.6))
 			else UI.leftColumnScale(PW, PH, TOP, 0.42, 1.6)
