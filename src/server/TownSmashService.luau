@@ -522,8 +522,10 @@ local function bumpPlayers(bumpable: { Player })
 				end
 				local cf = roadVehicleCF(road, k, now)
 				local len, wid = vehicleLen(road.vehicles[k])
-				-- 車の CFrame は下の高さ（道の板の上）。高さは VEHICLE_HALF_HEIGHT（1/13 の街の studs）の 2 倍
-				hitDir = touches(cf, len, wid, 0, 2 * halfRoad, pos)
+				-- 車の CFrame は下の高さ（道の板の上）。高さは VEHICLE_HALF_HEIGHT（1/13 の街の studs）の 2 倍 × 実物の大きさの高さの倍率
+				-- （TOWN-SIZE-002・Codex P2 PR #360: 見た目だけ低くなり、当たりが高いまま残ると、車の上を跳んでもふっとんだ）
+				local kind = if road.vehicles[k] == "bus" then "bus" else "car"
+				hitDir = touches(cf, len, wid, 0, 2 * halfRoad * TownScale.vehicleFit(kind).Y, pos)
 				if hitDir then
 					hitKind, hitSpeed, hitAlong = if road.vehicles[k] == "bus" then "bus" else "car", road.speed, cf.LookVector
 					break
