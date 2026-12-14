@@ -699,11 +699,16 @@ end
 -- 1/13 の街（TS = 1）は前と同じ（まん中とのきょり）
 -- fitKind = TownScale.vehicleFit の種類（car / bus / train / plane）。高さの半分に、実物の大きさの高さの倍率をかける
 -- （TOWN-SIZE-002・Codex P2 PR #360: 見た目だけ低くなり、上の何もない所をなぐってもこわせた。クライアントの TownTraffic.findHit と同じ）
-local function vehicleGap(kind: string, centerY: number, y: number, fitKind: string): number
+-- fromBottom = centerY が乗り物の下（道の車はクライアントの rig.cf＝下の高さ）。このときは下から高さ（半分の 2 倍）までのはば
+-- （Codex P2 PR #361: 下を中心に小さくすると、屋根の近くがとどかなくなった）
+local function vehicleGap(kind: string, centerY: number, y: number, fitKind: string, fromBottom: boolean?): number
 	if TS == 1 then
 		return math.abs(centerY - y)
 	end
 	local half = ((S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT[kind]) or 0) * TownScale.vehicleFit(fitKind).Y
+	if fromBottom then
+		return math.max(0, centerY - y, y - (centerY + 2 * half))
+	end
 	return math.max(0, (centerY - half) - y, y - (centerY + half))
 end
 
@@ -843,7 +848,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(actual - position).Magnitude > half + S.ROAD_VEHICLE_SLACK or flat(actual - me).Magnitude > reach + half + S.ROAD_VEHICLE_SLACK then
 			return
 		end
-		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y, if road.vehicles[k] == "bus" then "bus" else "car") > VERTICAL then
+		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y, if road.vehicles[k] == "bus" then "bus" else "car", true) > VERTICAL then
 			return -- とどかない
 		end
 		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
