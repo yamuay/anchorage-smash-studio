@@ -108,6 +108,7 @@ RefereeSign.init() -- P2-REFEREE-001。レフェリーの合図（ジムの 2 �
 LastThirty.init() -- P2-LAST30-001。ラスト30秒の盛り上げ（字・ふちの帯・時計・BGM・ライト・太鼓。ジムの 2 人以上の試合だけ）
 PlayBeacon.init() -- BRUSH-MARKER-001。街の遊びの台の上の、遠くから見える目印（本人の画面だけ）
 GodTags.init() -- E2E-FIX-001。街の神さまの名札・吹き出しが画面の上で重なったら、ずらす（本人の画面だけ）
+require(Client.GiantTryUI).init() -- ONBOARD-GIANT-001。はじめての人の「どっちで遊ぶ？」と、ねらうビルの光る輪（本人の画面だけ）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

@@ -5088,5 +5088,125 @@
   "th": "พักสักครู่! มาเล่นกันใหม่จากหน้ายิมนะ",
   "id": "Istirahat dulu! Ayo main lagi dari depan gym",
   "vi": "Nghỉ một chút! Cùng chơi lại từ trước phòng tập nhé"
+ },
+ {
+  "ja": "どっちで遊ぶ？",
+  "en": "Which do you want to play?",
+  "ko": "어느 쪽으로 놀까?",
+  "zh-cn": "你想玩哪个？",
+  "zh-tw": "你想玩哪個？",
+  "th": "อยากเล่นแบบไหน?",
+  "id": "Mau main yang mana?",
+  "vi": "Bạn muốn chơi gì?"
+ },
+ {
+  "ja": "街で大きくなって\nビルをドカーン！",
+  "en": "Grow giant in the city\nand smash a building!",
+  "ko": "거리에서 커져서\n빌딩을 쾅!",
+  "zh-cn": "在街上变大\n把大楼打飞！",
+  "zh-tw": "在街上變大\n把大樓打飛！",
+  "th": "ตัวใหญ่ในเมือง\nแล้วถล่มตึก!",
+  "id": "Jadi raksasa di kota\ndan hancurkan gedung!",
+  "vi": "Hóa khổng lồ trong phố\nvà đập bay tòa nhà!"
+ },
+ {
+  "ja": "ガネーシャと対戦",
+  "en": "Fight Ganesha",
+  "ko": "가네샤와 대결",
+  "zh-cn": "和象神对战",
+  "zh-tw": "和象神對戰",
+  "th": "สู้กับพระพิฆเนศ",
+  "id": "Lawan Ganesha",
+  "vi": "Đấu với Ganesha"
+ },
+ {
+  "ja": "%d秒たつと ガネーシャと対戦になるよ",
+  "en": "In %d seconds you'll fight Ganesha",
+  "ko": "%d초 후에 가네샤와 대결해요",
+  "zh-cn": "%d秒后将和象神对战",
+  "zh-tw": "%d秒後將和象神對戰",
+  "th": "อีก %d วินาทีจะได้สู้กับพระพิฆเนศ",
+  "id": "Dalam %d detik kamu akan melawan Ganesha",
+  "vi": "Sau %d giây sẽ đấu với Ganesha"
+ },
+ {
+  "ja": "光る輪のビルを、パンチかキックでなぐろう！",
+  "en": "Punch or kick the building with the glowing ring!",
+  "ko": "빛나는 고리의 빌딩을 펀치나 킥으로 때려 봐!",
+  "zh-cn": "用拳或踢攻击发光圆圈里的大楼！",
+  "zh-tw": "用拳或踢攻擊發光圓圈裡的大樓！",
+  "th": "ต่อยหรือเตะตึกที่มีวงแหวนเรืองแสง!",
+  "id": "Pukul atau tendang gedung dengan cincin bercahaya!",
+  "vi": "Đấm hoặc đá tòa nhà có vòng sáng!"
+ },
+ {
+  "ja": "ドカーン！ 1発でふっとんだ！",
+  "en": "BOOM! Down in one hit!",
+  "ko": "쾅! 한 방에 날아갔어!",
+  "zh-cn": "轰！一击就飞走了！",
+  "zh-tw": "轟！一擊就飛走了！",
+  "th": "ตูม! ปลิวในหมัดเดียว!",
+  "id": "BUM! Terbang dalam satu pukulan!",
+  "vi": "ẦM! Bay chỉ với một đòn!"
+ },
+ {
+  "ja": "次はどうする？",
+  "en": "What next?",
+  "ko": "다음엔 뭐 할까?",
+  "zh-cn": "接下来做什么？",
+  "zh-tw": "接下來做什麼？",
+  "th": "ต่อไปจะทำอะไร?",
+  "id": "Selanjutnya apa?",
+  "vi": "Tiếp theo làm gì?"
+ },
+ {
+  "ja": "ジムで\nガネーシャと対戦",
+  "en": "Fight Ganesha\nat the gym",
+  "ko": "체육관에서\n가네샤와 대결",
+  "zh-cn": "在拳馆\n和象神对战",
+  "zh-tw": "在拳館\n和象神對戰",
+  "th": "สู้กับพระพิฆเนศ\nที่ยิม",
+  "id": "Lawan Ganesha\ndi gym",
+  "vi": "Đấu với Ganesha\nở phòng tập"
+ },
+ {
+  "ja": "このまま\n街を歩く",
+  "en": "Keep walking\nin the city",
+  "ko": "이대로\n거리를 걷기",
+  "zh-cn": "就这样\n在街上走走",
+  "zh-tw": "就這樣\n在街上走走",
+  "th": "เดินเล่น\nในเมืองต่อ",
+  "id": "Terus jalan-jalan\ndi kota",
+  "vi": "Tiếp tục\ndạo phố"
+ },
+ {
+  "ja": "%d秒たつと このまま街を歩くよ",
+  "en": "In %d seconds you'll keep walking in the city",
+  "ko": "%d초 후에 이대로 거리를 걸어요",
+  "zh-cn": "%d秒后将继续在街上走",
+  "zh-tw": "%d秒後將繼續在街上走",
+  "th": "อีก %d วินาทีจะเดินเล่นในเมืองต่อ",
+  "id": "Dalam %d detik kamu tetap jalan-jalan di kota",
+  "vi": "Sau %d giây sẽ tiếp tục dạo phố"
+ },
+ {
+  "ja": "今は街に行けないので、ガネーシャと対戦しよう！",
+  "en": "You can't go to the city right now, so let's fight Ganesha!",
+  "ko": "지금은 거리에 갈 수 없으니 가네샤와 대결하자!",
+  "zh-cn": "现在去不了街上，和象神对战吧！",
+  "zh-tw": "現在去不了街上，和象神對戰吧！",
+  "th": "ตอนนี้ไปในเมืองไม่ได้ มาสู้กับพระพิฆเนศกัน!",
+  "id": "Sekarang belum bisa ke kota, ayo lawan Ganesha!",
+  "vi": "Bây giờ chưa ra phố được, hãy đấu với Ganesha nhé!"
+ },
+ {
+  "ja": "リングはほかの子が使っているよ。少し待ってね",
+  "en": "Someone else is using the ring. Please wait a little",
+  "ko": "링은 다른 친구가 쓰고 있어. 조금만 기다려 줘",
+  "zh-cn": "擂台有别的小朋友在用，请稍等",
+  "zh-tw": "擂台有別的小朋友在用，請稍等",
+  "th": "มีคนอื่นใช้เวทีอยู่ รอสักครู่นะ",
+  "id": "Ring sedang dipakai anak lain. Tunggu sebentar ya",
+  "vi": "Võ đài đang có bạn khác dùng. Chờ một chút nhé"
  }
 ]
