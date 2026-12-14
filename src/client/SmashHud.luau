@@ -30,6 +30,7 @@ local RingName = require(script.Parent.RingName) -- P2-RINGNAME-001
 local TrainUI = require(script.Parent.TrainUI) -- P2-TRAIN-001
 local GuardFx = require(script.Parent.GuardFx) -- P2-GUARD-001
 local CheerUI = require(script.Parent.CheerUI) -- P2-CHEER-001
+local TownSmash = require(script.Parent.TownSmash) -- TOWN-SMASH-TIMING-001: 街の建物の先読み
 
 local player = Players.LocalPlayer
 local S = Config.SMASH
@@ -372,6 +373,7 @@ local function attack(technique)
 	CombatMotion.play(gesture) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
 	showMove(gesture)
 	Remotes.CombatAttack:FireServer(technique, gesture)
+	TownSmash.predict(technique) -- 当たる瞬間に、自分の画面で先に建物を吹っ飛ばす（決めるのはサーバー）
 end
 
 -- P2-EASY-001: かんたん操作の「れんぞく」ボタン。押すたびに決まった並びの次の技（区分と見た目）を送る。
@@ -399,6 +401,7 @@ local function easyAttack()
 	CombatMotion.play(gesture)
 	showMove(gesture)
 	Remotes.CombatAttack:FireServer(technique, gesture, true)
+	TownSmash.predict(technique) -- 当たる瞬間に、自分の画面で先に建物を吹っ飛ばす（決めるのはサーバー）
 end
 
 -- P2-JOB-001: 必殺技（ゲージが満タンのときだけ送る。どの技を出すかはサーバーがジョブの表で決める）

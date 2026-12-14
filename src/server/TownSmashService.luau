@@ -30,6 +30,8 @@ local TownScale = require(Shared:WaitForChild("TownScale")) -- TOWN-REAL1X-001
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
+local TownSmashGeom = require(Shared:WaitForChild("TownSmashGeom")) -- TOWN-SMASH-TIMING-001: クライアントの先読みと同じ選び方
+local HttpService = game:GetService("HttpService")
 
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
@@ -756,24 +758,13 @@ local function findBuilding(hrp: BasePart, technique: string)
 	-- TOWN-REAL1X-002: 13 倍の体は、技のとどく距離も体の大きさの分のびる（体のはしから壁まで）。高さの帯も体の高さに合わせる
 	local body = (hrp.Parent and hrp.Parent:IsA("Model")) and (hrp.Parent :: Model):GetScale() or 1
 	local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO * body
-	local best, bestDist = nil, math.huge
-	for _, b in ipairs(buildingList) do
-		if not b.down then
-			-- まとめた建物（⑤）は、もとの四角それぞれで、とどくかを見る（はみ出した小さな建物の壁の前でも当たる）
-			for _, q in ipairs(b.boxes or { b }) do
-				local rel = pos - q.center
-				local cx = math.clamp(rel.X, -q.hx, q.hx)
-				local cz = math.clamp(rel.Z, -q.hz, q.hz)
-				local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
-				local dist = toWall.Magnitude
-				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 * body and pos.Y < q.top + 3 * body then
-					if dist < 1.2 or toWall.Unit:Dot(look) >= S.FACING_DOT then
-						best, bestDist = b, dist
-					end
-				end
-			end
-		end
-	end
+	-- まとめた建物（⑤）は、もとの四角それぞれで、とどくかを見る（はみ出した小さな建物の壁の前でも当たる）。
+	-- TOWN-SMASH-TIMING-001: 式はクライアントの先読みと同じ TownSmashGeom.pick
+	local best = TownSmashGeom.pick(buildingList, function(b)
+		return b.boxes or { b }
+	end, function(b)
+		return b.down == true
+	end, pos, look, reach, body, S.FACING_DOT)
 	return best, look
 end
 
@@ -1236,6 +1227,25 @@ function TownSmashService.init()
 	end
 	loadBuildings(town)
 	f:SetAttribute("Buildings", #buildingList)
+	-- TOWN-SMASH-TIMING-001: クライアントが「当たった瞬間」に先に吹っ飛ばして見せられるよう、こわせる建物の四角と見た目の部品の印を配る。
+	-- 決めるのはサーバーのまま（クライアントはサーバーの「吹っ飛んだ」が来なければ見た目をもどす）。四角は世界の数字（S 倍ずみ）
+	local list = {}
+	for _, b in ipairs(buildingList) do
+		local boxes = {}
+		for _, q in ipairs(b.boxes or { b }) do
+			table.insert(boxes, { q.center.X, q.center.Y, q.center.Z, q.hx, q.hz, q.top })
+		end
+		table.insert(list, { id = b.def.id, b = boxes })
+		for _, p in ipairs(b.visuals) do
+			if p.Parent then
+				p:SetAttribute("SmashId", b.def.id)
+			end
+		end
+	end
+	local boxesValue = Instance.new("StringValue")
+	boxesValue.Name = "Boxes"
+	boxesValue.Value = HttpService:JSONEncode(list)
+	boxesValue.Parent = f
 	SmashCombatService.onSwing(onSwing)
 	Remotes.TownSmash.OnServerEvent:Connect(onClaim)
 	Players.PlayerRemoving:Connect(function(player)

@@ -14,6 +14,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+local TownSmashGeom = require(Shared:WaitForChild("TownSmashGeom")) -- TOWN-SMASH-TIMING-001
+local HttpService = game:GetService("HttpService")
 
 local TownTraffic = require(script.Parent.TownTraffic)
 local ClientState = require(script.Parent.ClientState)
@@ -26,6 +29,14 @@ local TownSmash = {}
 local player = Players.LocalPlayer
 local fxFolder: Folder? = nil
 local labels = {} -- [建物の id] = { gui, token }
+-- TOWN-SMASH-TIMING-001: 先読み（自分の技が当たる瞬間に、サーバーの知らせを待たずに見た目を出す）
+local P = TownSmashGeom.PREDICT
+local smashState: Instance? = nil -- ReplicatedStorage.TownSmashState（属性 "b_<id>" = こわれている建物）
+local boxList: { { id: string, center: Vector3, boxes: { TownSmashGeom.Box } } }? = nil
+local partsById: { [string]: { BasePart } }? = nil
+local hpLeft: { [string]: { left: number, at: number } } = {} -- サーバーの「あと○回」（だれがたたいても来る）
+local predicted: { [string]: { at: number, saved: { [BasePart]: number } } } = {} -- 先に吹っ飛ばした建物
+local predictedHit: { [string]: number } = {} -- 先に点滅させた建物（その時刻）
 
 local function fx(): Folder
 	if not fxFolder or not fxFolder.Parent then
@@ -238,7 +249,13 @@ local function onDown(data)
 			fly(parts, base, dir, false)
 		end
 	elseif data.kind == "building" and type(data.parts) == "table" then
-		clearLabel(string.sub(data.key, 3))
+		local id = string.sub(data.key, 3)
+		clearLabel(id)
+		hpLeft[id] = nil
+		if predicted[id] then
+			predicted[id] = nil -- TOWN-SMASH-TIMING-001: もう先に吹っ飛ばして見せている（サーバーが本物を消した）
+			return
+		end
 		local parts = {}
 		local center = nil
 		for _, p in ipairs(data.parts) do
@@ -261,6 +278,157 @@ local function onDown(data)
 			fly(parts, CFrame.new(pos), dir, true)
 		end
 	end
+end
+
+-- ---- TOWN-SMASH-TIMING-001: 先読み ---------------------------------------------------------------------------
+-- サーバーは「技を受け取ってから WINDUP 秒」で建物を決め、その知らせが届くまで通信の行き来の分（スマホで 0.1〜0.2 秒）おくれる。
+-- 自分の画面では、こぶしが届く瞬間（押してから WINDUP 秒）に同じ式（TownSmashGeom.pick）で建物を選び、最後の 1 発なら先に吹っ飛ばす。
+-- サーバーの「吹っ飛んだ」が CONFIRM 秒のうちに来なければ（受け付けられなかった・ほかの子と数がずれた）、見た目をもどす。
+local function loadBoxes(state: Instance)
+	local v = state:WaitForChild("Boxes", 30)
+	if not (v and v:IsA("StringValue")) then
+		return
+	end
+	local ok, raw = pcall(HttpService.JSONDecode, HttpService, v.Value)
+	if not ok or type(raw) ~= "table" then
+		return
+	end
+	local list = {}
+	for _, item in ipairs(raw) do
+		if type(item) == "table" and type(item.id) == "string" and type(item.b) == "table" then
+			local boxes = {}
+			for _, q in ipairs(item.b) do
+				if type(q) == "table" and #q == 6 then
+					table.insert(boxes, { center = Vector3.new(q[1], q[2], q[3]), hx = q[4], hz = q[5], top = q[6] })
+				end
+			end
+			if #boxes > 0 then
+				table.insert(list, { id = item.id, center = boxes[1].center, boxes = boxes })
+			end
+		end
+	end
+	boxList = list
+end
+
+-- 建物の見た目の部品（サーバーが属性 SmashId を付けた物。夜の窓は入れない）
+local function partsOf(id: string): { BasePart }
+	local function scan()
+		local map = {}
+		local world = Workspace:FindFirstChild("SmashWorld")
+		local town = world and world:FindFirstChild("FukuokaTown")
+		if town then
+			for _, d in ipairs(town:GetDescendants()) do
+				if d:IsA("BasePart") then
+					local sid = d:GetAttribute("SmashId")
+					if typeof(sid) == "string" and string.find(d.Name, "^Night_") == nil then
+						map[sid] = map[sid] or {}
+						table.insert(map[sid], d)
+					end
+				end
+			end
+		end
+		partsById = map
+	end
+	if not partsById then
+		scan()
+	end
+	local list = (partsById :: any)[id]
+	if list then
+		for _, p in ipairs(list) do
+			if not p.Parent then
+				scan() -- 消えた部品がある（作り直された）ので、さがし直す
+				return (partsById :: any)[id] or {}
+			end
+		end
+	end
+	return list or {}
+end
+
+local function isDownHere(item): boolean
+	if predicted[item.id] then
+		return true
+	end
+	return smashState ~= nil and (smashState :: Instance):GetAttribute("b_" .. item.id) ~= nil
+end
+
+local function predictDown(item, look: Vector3)
+	local id = item.id
+	local parts = partsOf(id)
+	if #parts == 0 then
+		return
+	end
+	local clones = {}
+	local saved = {}
+	for _, p in ipairs(parts) do
+		local c = p:Clone()
+		c.Transparency = 0
+		for _, d in ipairs(c:GetChildren()) do
+			if not d:IsA("SurfaceAppearance") then
+				d:Destroy()
+			end
+		end
+		table.insert(clones, c)
+		saved[p] = p.Transparency
+		p.Transparency = 1 -- 自分の画面だけ先に消す（サーバーもすぐ消す）
+	end
+	local at = os.clock()
+	predicted[id] = { at = at, saved = saved }
+	clearLabel(id)
+	fly(clones, CFrame.new(item.center), look, true)
+	task.delay(P.CONFIRM, function()
+		local entry = predicted[id]
+		if entry and entry.at == at then
+			predicted[id] = nil
+			-- サーバーが吹っ飛ばさなかった（受け付けられなかった）。本物がこわれていなければ、見た目をもどす
+			if not (smashState and (smashState :: Instance):GetAttribute("b_" .. id) ~= nil) then
+				for p, t in pairs(entry.saved) do
+					if p.Parent then
+						p.Transparency = t
+					end
+				end
+			end
+		end
+	end)
+end
+
+-- SmashHud が技を送った直後に呼ぶ（technique = 区分）。街のモンコンを着けているときだけ
+function TownSmash.predict(technique: string)
+	if not (P.ENABLED and S and S.ENABLED == true and boxList) then
+		return
+	end
+	local windup = C.WINDUP[technique]
+	if windup == nil or C.REACH[technique] == nil or player:GetAttribute("StreetReady") ~= true then
+		return
+	end
+	task.delay(windup, function()
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not (char and hrp and hrp:IsA("BasePart")) or player:GetAttribute("StreetReady") ~= true or not Arena.inTown(hrp.Position) then
+			return
+		end
+		local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+		look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+		local body = char:GetScale()
+		local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO * body
+		local item = TownSmashGeom.pick(boxList :: any, function(x)
+			return x.boxes
+		end, isDownHere, hrp.Position, look, reach, body, S.FACING_DOT)
+		if not item then
+			return
+		end
+		-- サーバーと同じ決まり: 13 倍（BodyScale > 1・大きくなる途中でない）は 1 発、1 倍は「あと 1 回」のとき
+		local scale = player:GetAttribute("BodyScale")
+		local giant = S.GIANT_ONE_HIT == true and typeof(scale) == "number" and scale > 1 and player:GetAttribute("BodySizing") ~= true
+		local now = os.clock()
+		local h = hpLeft[item.id]
+		local left = if h and now - h.at <= S.RESET then h.left else S.BUILDING_HITS
+		if giant or left <= 1 then
+			predictDown(item, look)
+		else
+			predictedHit[item.id] = now
+			flash(partsOf(item.id))
+		end
+	end)
 end
 
 -- ---- 消えている乗り物 ------------------------------------------------------------------------------------------
@@ -304,7 +472,10 @@ function TownSmash.init()
 			onSwing(data)
 		elseif event == "townHit" then
 			if type(data) == "table" and typeof(data.id) == "string" and typeof(data.left) == "number" then
-				if type(data.parts) == "table" then
+				hpLeft[data.id] = { left = data.left, at = os.clock() }
+				local skipFlash = predictedHit[data.id] ~= nil and os.clock() - predictedHit[data.id] <= P.HIT_FLASH_SKIP
+				predictedHit[data.id] = nil
+				if type(data.parts) == "table" and not skipFlash then
 					local parts = {}
 					for _, p in ipairs(data.parts) do
 						if typeof(p) == "Instance" and p:IsA("BasePart") and string.find(p.Name, "^Night_") == nil then
@@ -326,7 +497,9 @@ function TownSmash.init()
 	task.spawn(function()
 		local state = ReplicatedStorage:WaitForChild("TownSmashState", 30)
 		if state then
+			smashState = state
 			watchState(state)
+			loadBoxes(state)
 		end
 	end)
 end
