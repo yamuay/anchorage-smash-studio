@@ -233,6 +233,13 @@ local function shrinkAround(parts: { BasePart }, base: Vector3, f: number)
 	end
 end
 
+-- TOWN-SIZE-001: 部品のいちばん下の高さ（回っている部品も、世界の上下の向きで測る）
+local function bottomOf(p: BasePart): number
+	local cf, s = p.CFrame, p.Size
+	local e = math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z
+	return p.Position.Y - e / 2
+end
+
 local function matches(name: string, patterns: { string }): boolean
 	for _, pat in patterns do
 		if string.find(name, pat) then
@@ -282,7 +289,7 @@ function TownScaler.fitProps(root: Instance, s: number, factor: number, groups: 
 end
 
 -- TOWN-SIZE-001: 大きさを実物にそろえる（Config REAL1X.FIT）。どれも 13 倍に広げたあとに 1 回だけ呼ぶ。
--- groups = { { anchor, with, f } }: anchor に名前が合う部品のまわりの with の部品を、anchor の足もとを中心に f 倍（fitProps と同じ集め方）。
+-- groups = { { anchor, with, f } }: anchor に名前が合う部品のまわりの with の部品を、足もと（anchor の下のまん中・高さはまとまりのいちばん下）を中心に f 倍（fitProps と同じ集め方）。
 -- 戻り値: f 倍にしたまとまりの数
 function TownScaler.fitGroups(root: Instance, groups: { any }): number
 	local all: { BasePart } = {}
@@ -312,7 +319,12 @@ function TownScaler.fitGroups(root: Instance, groups: { any }): number
 					end
 				end
 			end
-			shrinkAround(list, base, g.f)
+			-- 足もとは、まとまりのいちばん下（行事の舁き山は、見た目のメッシュが脚の上にのっている。メッシュの下を中心にすると脚が地面から浮いた）
+			local low = base.Y
+			for _, p in list do
+				low = math.min(low, bottomOf(p))
+			end
+			shrinkAround(list, Vector3.new(base.X, low, base.Z), g.f)
 			count += 1
 		end
 	end
