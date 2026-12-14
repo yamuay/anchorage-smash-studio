@@ -29,12 +29,13 @@ local R = Config.RANK
 local RankService = {}
 
 -- init でつなぐ（ここで require すると、SmashMatchService などからこのモジュールを読むときに輪になる）
-local TownSmashService, FukuokaTown, TownDistricts, LandmarkGuideService, TownSparService, SmashCombatService
+local TownSmashService, FukuokaTown, TownDistricts, LandmarkGuideService, TownSparService, SmashCombatService, SmashMatchService
 local LM100 = nil
 
 local lastGrow = {} -- [player] = os.clock()（大きくなったパワーの間かく）
 local lastWarp = {} -- [player] = os.clock()（ワープできた時刻）
 local lastAsk = {} -- [player] = os.clock()（ワープを頼まれた時刻。できなくても受けつけの間をあける）
+local hereNow = {} -- [player] = いま立っている名所の id（入ったときだけ数える）
 local seenNow = {} -- [player] = { [名所の id] = true }（この回に来た名所。ミッションは前に来た所でも、この回はじめてなら数える）
 local started = {} -- [player] = true（プロフィールが来て、はじめの state を送った）
 
@@ -239,6 +240,20 @@ local function lmAt(position: Vector3): string?
 	return nil
 end
 
+-- いま「名所に行こう」のミッションが出ているか
+local function wantsLandmark(player): boolean
+	local m = PlayerData.missions(player)
+	if not m then
+		return false
+	end
+	for _, idx in ipairs(m.slots) do
+		if RankBook.mission(idx).kind == "landmark" then
+			return true
+		end
+	end
+	return false
+end
+
 local function checkLandmarks()
 	for player in pairs(started) do
 		local char = alive(player) and player.Character
@@ -246,20 +261,19 @@ local function checkLandmarks()
 		if hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position) then
 			local id = lmAt(hrp.Position)
 			local seen = seenNow[player]
-			if id and seen and not seen[id] then
-				seen[id] = true
-				local first = PlayerData.markLandmark(player, id)
-				if first then
+			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
+			hereNow[player] = id
+			if id and entered and seen and not seen[id] then
+				if PlayerData.markLandmark(player, id) then
 					-- はじめての名所: パワーとミッション
+					seen[id] = true
 					send(player, "landmark", { id = id })
 					RankService.event(player, "landmark")
-				else
-					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように。Codex P1）
+				elseif wantsLandmark(player) then
+					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように）。
+					-- ミッションが出ていないあいだの訪問は印を付けない（あとで出たミッションに使える。Codex P2）
+					seen[id] = true
 					RankService.event(player, "landmarkAgain")
-				end
-				-- いま立っている名所は、数えなおしのあとも続けて数えない（立っているだけで次のミッションが進まないように）
-				if seenNow[player] then
-					seenNow[player][id] = true
 				end
 			end
 		end
@@ -284,7 +298,24 @@ local function clearAt(ground: Vector3, size: Vector3, char: Model): boolean
 	boxParams.FilterDescendantsInstances = { char }
 	boxParams.RespectCanCollide = true
 	local center = ground + Vector3.new(0, size.Y / 2 + 0.6, 0)
-	return #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) == 0
+	if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) > 0 then
+		return false
+	end
+	-- 体の部品には当たりの無い物もあるので、ほかの子の体はまん中どうしの近さでも見る
+	for _, other in ipairs(Players:GetPlayers()) do
+		local oc = other.Character
+		if oc and oc ~= char then
+			local ok, cf, osize = pcall(oc.GetBoundingBox, oc)
+			if ok then
+				local d = cf.Position - center
+				local reach = (math.max(osize.X, osize.Z) + math.max(size.X, size.Z)) / 2
+				if Vector2.new(d.X, d.Z).Magnitude < reach and math.abs(d.Y) < (osize.Y + size.Y) / 2 then
+					return false
+				end
+			end
+		end
+	end
+	return true
 end
 
 -- 立てる地面: 上から下へ当たる面を順に見て、名所の高さ＋60 より上の面（屋根・高架）は下へ通りぬけて調べ続け、
@@ -352,6 +383,9 @@ local function busy(player): boolean
 	if TownSparService and TownSparService.isSparring(player) then
 		return true
 	end
+	if SmashMatchService and SmashMatchService.isInMatch(player) then
+		return true -- ジムの試合の参加者（リングアウトで FightReady が外れた人・観戦席に移った人も、試合が続くあいだは。Codex P1）
+	end
 	if SmashCombatService and SmashCombatService.inTownGroup(player) then
 		return true -- 神さまとの勝負
 	end
@@ -387,6 +421,7 @@ local function onWarp(player, id)
 		-- 街のモンコンだけなら「やめる」をおせばワープできる、と知らせる
 		local onlyStreet = player:GetAttribute("StreetReady") == true and not (TownSparService and TownSparService.isSparring(player))
 			and not (SmashCombatService and SmashCombatService.inTownGroup(player))
+			and not (SmashMatchService and SmashMatchService.isInMatch(player))
 		send(player, "warpNo", { why = if onlyStreet then "fight" else "busy" })
 		return
 	end
@@ -407,12 +442,11 @@ local function onWarp(player, id)
 		return
 	end
 	-- とぶ直前にもう一度、着く所が空いているかを見る（暗くなるあいだに人が来たら、まわりを探しなおす）
-	if not clearAt(ground, size, char) then
-		ground = groundAt(target.X, target.Z, target.Y, size, char)
-		if not ground then
-			send(player, "warpNo", { why = "busy" })
-			return
-		end
+	-- 足場が消えていないか・人が来ていないかを、地面の調べからやり直して確かめる
+	ground = groundAt(target.X, target.Z, target.Y, size, char)
+	if not ground then
+		send(player, "warpNo", { why = "busy" })
+		return
 	end
 	local lift = root.Position.Y - char:GetPivot().Position.Y
 	local hip = hum.HipHeight + root.Size.Y / 2
@@ -458,6 +492,7 @@ function RankService.init()
 	LandmarkGuideService = require(script.Parent.LandmarkGuideService)
 	TownSparService = require(script.Parent.TownSparService)
 	SmashCombatService = require(script.Parent.SmashCombatService)
+	SmashMatchService = require(script.Parent.SmashMatchService)
 	local okLm, lm = pcall(require, Shared:FindFirstChild("Town13LM100"))
 	LM100 = okLm and lm or nil
 
@@ -515,7 +550,7 @@ function RankService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastGrow[player], lastWarp[player], started[player] = nil, nil, nil
-		lastAsk[player], seenNow[player] = nil, nil
+		lastAsk[player], seenNow[player], hereNow[player] = nil, nil, nil
 	end)
 
 	task.spawn(function()
