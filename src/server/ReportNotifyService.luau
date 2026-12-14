@@ -279,7 +279,7 @@ local function cleanupOld()
 	local cutoff = string.format("%04d%02d%02d-", d.year, d.month, d.day) -- これより前（小さい）キーを消す
 	pcall(function()
 		store = store or DataStoreService:GetDataStore(C.RECORD_STORE)
-		local pages = store:ListKeysAsync("", C.CLEANUP_PAGE)
+		local pages = store:ListKeysAsync("", C.CLEANUP_PAGE, "", true) -- true: 消したキーは一覧に出さない（毎回同じキーから見直さない。Codex PR #358）
 		while true do
 			for _, item in ipairs(pages:GetCurrentPage()) do
 				if item.KeyName >= cutoff then
