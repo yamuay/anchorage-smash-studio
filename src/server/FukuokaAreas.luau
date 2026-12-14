@@ -317,9 +317,12 @@ function FukuokaAreas.plaza(K, parent, text, rng, small)
 		K.gable(parent, "FishMarket_Roof", 28, 10, 4, 15.5, 9.5, 2.2, rgb(70, 130, 200), "x")
 		K.sign(parent, "FishMarket_Sign", 28, 2.9, 14.25, 9, 1.4, text.market, { fg = rgb(40, 100, 170) })
 	end
-	-- 屋台
-	for i, x in ipairs({ -24, -17, -10 }) do
-		yatai(K, parent, x, 25, text.ramen)
+	-- 屋台（YATAI-PLACE-003: Ryota 2026-12-14「ジムを出て屋台が点在しているので、屋台は博多と中洲のみに集めてください」。
+	-- Config.FUKUOKA_TOWN.PLAZA_YATAI = false で、扉の前の広場には置かない。屋台は中洲の列〔Town13Hakata〕だけ）
+	if Config.FUKUOKA_TOWN.PLAZA_YATAI ~= false then
+		for i, x in ipairs({ -24, -17, -10 }) do
+			yatai(K, parent, x, 25, text.ramen)
+		end
 	end
 	if not small then -- 1/13 の街では、川と魚市場に当たる
 		K.tree(parent, -38, 24, "round")
