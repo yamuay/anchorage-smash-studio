@@ -209,7 +209,8 @@ end
 local function planeAt(pl, now: number): Vector3
 	local m = pl.mode
 	local a, b, u = lerpSample(m.samples, m.dt, m.period, now + pl.phase)
-	return W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7, a[3] + (b[3] - a[3]) * u)
+	-- TOWN-SIZE-002: 胴体のまん中の高さ 1.7 も実物の大きさの倍率（クライアントの TownTraffic と同じ）
+	return W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7 * TownScale.vehicleFit("plane").Y, a[3] + (b[3] - a[3]) * u)
 end
 
 -- ---- 車とバスの待ち時間（サーバーが持つ・Codex P1） ----------------------------------------------------------------
@@ -217,11 +218,14 @@ end
 -- サーバーは「申し出た番号の車が、本当にそこにいるか」を確かめられなかった。そこでサーバーも全員の位置から同じ決まりで待ち時間を数え、
 -- Workspace の属性 TrafficDelay_<道の番号> で配る（クライアントの TownTraffic はこれに合わせる）。サーバーは、この待ち時間で出した
 -- 番号ごとの車の位置と、申し出た位置が近いときだけ消す
+-- TOWN-SIZE-002: 長さとはばは実物の大きさの倍率（TownScale.vehicleFit・クライアントの makeCar・makeBus と同じ）
 local function vehicleLen(kind: string): (number, number)
 	if kind == "bus" then
-		return 4.4, 1.7
+		local f = TownScale.vehicleFit("bus")
+		return 4.4 * f.Z, 1.7 * f.X
 	end
-	return 2.6, 1.4
+	local f = TownScale.vehicleFit("car")
+	return 2.6 * f.Z, 1.4 * f.X
 end
 
 -- 道の k 台目の今の位置と向き（クライアントの update と同じ式）
@@ -380,14 +384,16 @@ local function loadTraffic()
 		-- flag = Config の TRAFFIC.<flag> が true のときだけ走る線（クライアントの TownTraffic と同じ並び＝同じ番号）
 		if rail.flag == nil or TT[rail.flag] == true then
 			for _, tr in ipairs(rail.tracks) do
-				table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = rail, delay = 0, sent = 0, index = #tracks + 1 })
+				-- TOWN-SIZE-002: 1 両の大きさ・つなぎは実物の大きさの写し（クライアントの TownTraffic と同じ）
+				table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = TownScale.fitRail(rail), delay = 0, sent = 0, index = #tracks + 1 })
 			end
 		end
 	end
 	local ap = Layout.airport
 	local pm = ap.modes[mode] or ap.modes.clear
 	for _, phase in ipairs(pm.phases) do
-		table.insert(planes, { phase = phase, mode = pm, len = ap.plane.len, span = ap.plane.span })
+		local pf = TownScale.vehicleFit("plane") -- TOWN-SIZE-002
+		table.insert(planes, { phase = phase, mode = pm, len = ap.plane.len * pf.Z, span = ap.plane.span * pf.X })
 	end
 	return true
 end

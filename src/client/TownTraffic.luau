@@ -65,11 +65,23 @@ local function toMini(v: Vector3): Vector3
 	local o = origin :: Vector3
 	return o + (v - o) / S
 end
-local function scaleOffset(offset: CFrame): CFrame
-	if S == 1 then
+local function scaleOffset(offset: CFrame, fit: Vector3?): CFrame
+	local f = fit or Vector3.one
+	if S == 1 and f == Vector3.one then
 		return offset
 	end
-	return offset.Rotation + offset.Position * S
+	return offset.Rotation + offset.Position * f * S
+end
+
+-- TOWN-SIZE-002: 乗り物の向きでの倍率 fit（はば X・高さ Y・長さ Z）を、向き rot の部品の軸の倍率にする（軸にそろった向きのとき正しい）
+local function partFit(rot: CFrame, fit: Vector3): Vector3
+	if fit == Vector3.one then
+		return fit
+	end
+	local function along(v: Vector3): number
+		return math.abs(v.X) * fit.X + math.abs(v.Y) * fit.Y + math.abs(v.Z) * fit.Z
+	end
+	return Vector3.new(along(rot.RightVector), along(rot.UpVector), along(-rot.LookVector))
 end
 TownTraffic.toWorldCF = toWorldCF
 
@@ -80,8 +92,9 @@ local function W(x: number, y: number, z: number): Vector3
 end
 
 -- 乗り物 1 台＝部品と、乗り物の向き（-Z が前・Y が上）から見た部品の位置
-local function newRig()
-	return { parts = {}, offsets = {}, cf = CFrame.new() }
+-- fit = TOWN-SIZE-002 の実物の大きさの倍率（TownScale.vehicleFit・なければ 1）
+local function newRig(fit: Vector3?)
+	return { parts = {}, offsets = {}, cf = CFrame.new(), fit = fit or Vector3.one }
 end
 
 local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
@@ -96,7 +109,7 @@ local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = (o and o.mat) or Enum.Material.SmoothPlastic
 	p.Color = color
-	p.Size = size * S
+	p.Size = size * partFit(offset, rig.fit) * S
 	if o and o.shape and p:IsA("Part") then
 		p.Shape = o.shape
 	end
@@ -106,7 +119,7 @@ local function addPart(rig, size: Vector3, offset: CFrame, color: Color3, o)
 	p.CFrame = CFrame.new(0, -500, 0)
 	p.Parent = folder
 	table.insert(rig.parts, p)
-	table.insert(rig.offsets, scaleOffset(offset))
+	table.insert(rig.offsets, scaleOffset(offset, rig.fit))
 	return p
 end
 
@@ -148,11 +161,11 @@ local function addMesh(rig, name: string, paint: Color3?, back: boolean?, dark: 
 				end
 			end
 			local offset = turn * p.PivotOffset:Inverse()
-			p.Size *= S
+			p.Size *= partFit(offset, rig.fit) * S -- TOWN-SIZE-002: 実物の大きさ
 			p.CFrame = CFrame.new(0, -500, 0)
 			p.Parent = folder
 			table.insert(rig.parts, p)
-			table.insert(rig.offsets, scaleOffset(offset))
+			table.insert(rig.offsets, scaleOffset(offset, rig.fit))
 		end
 	end
 	return true
@@ -163,8 +176,8 @@ local CYL_Z = CFrame.Angles(0, math.pi / 2, 0) -- 円柱（X が軸）を前後�
 -- 車（長さ 2.6・はば 1.4。Blender の駐車中の車と同じ大きさ）
 local CAR_MESHES = { "car_a", "car_b", "car_c" } -- TOWN-025: 車の形 3 種類（順番に使う）
 local function makeCar(color: Color3, index: number)
-	local r = newRig()
-	r.len, r.wid = 2.6, 1.4
+	local r = newRig(TownScale.vehicleFit("car"))
+	r.len, r.wid = 2.6 * r.fit.Z, 1.4 * r.fit.X -- TOWN-SIZE-002: 止まる判定も実物の大きさ（サーバーの vehicleLen と同じ）
 	if addMesh(r, CAR_MESHES[(index - 1) % #CAR_MESHES + 1], color, nil, true) then
 		return r
 	end
@@ -182,8 +195,8 @@ local BUS_RED = Color3.fromRGB(200, 30, 40)
 local DARK = Color3.fromRGB(34, 34, 38)
 local LED = Color3.fromRGB(255, 92, 0) -- Neon は明るく黄色っぽく見えるので、赤めのオレンジ
 local function makeBus()
-	local r = newRig()
-	r.len, r.wid = 4.4, 1.7
+	local r = newRig(TownScale.vehicleFit("bus"))
+	r.len, r.wid = 4.4 * r.fit.Z, 1.7 * r.fit.X
 	if addMesh(r, "bus") then
 		return r
 	end
@@ -212,9 +225,10 @@ end
 -- 電車 1 両。look = "jr"（銀色に赤い前の顔）/ "nishitetsu"（銀色に紺と赤の帯）/ "omuta"（大牟田線ふう: 薄いグリーンの車体に赤い帯）。
 -- front / back = 先頭・最後の顔をつけるか
 local function makeTrainCar(rail, look: string, front: boolean, back: boolean)
-	local r = newRig()
+	-- rail = 表のままの数（形を作る）。TOWN-SIZE-002: 見た目は fit 倍・len と wid は実物の大きさ（並べる数は TownScale.fitRail の写し）
+	local r = newRig(TownScale.vehicleFit(if look == "shinkansen" then "shinkansen" else "train"))
 	local L, Wd, H = rail.carLen, rail.carW, rail.carH
-	r.len, r.wid = L, Wd
+	r.len, r.wid = L * r.fit.Z, Wd * r.fit.X
 	if addMesh(r, look .. (if front or back then "_head" else "_mid"), nil, back and not front) then
 		return r
 	end
@@ -290,7 +304,7 @@ end
 
 -- 飛行機（長さ 20・つばさのはば 18）。しっぽの色だけ 2 機でちがう（会社のマークなし）
 local function makePlane(plane, tail: Color3)
-	local r = newRig()
+	local r = newRig(TownScale.vehicleFit("plane"))
 	if addMesh(r, "plane", tail) then
 		return r
 	end
@@ -450,7 +464,8 @@ local function build()
 			trackNo += 1
 			-- 途中から入った子も、サーバーの今の待ち時間（TrainDelay_<線路の番号>）から始める（Codex PR #116 P2・車とバスと同じ）
 			local sd = Workspace:GetAttribute("TrainDelay_" .. trackNo)
-			local item = { line = makeLine(tr.pts, false), track = tr, rail = rail, cars = {}, index = trackNo, delay = typeof(sd) == "number" and sd or 0 }
+			-- TOWN-SIZE-002: 並べる・止まる判定は実物の大きさの写し（サーバーの TownSmashService と同じ）。形は表のままの rail から作る
+			local item = { line = makeLine(tr.pts, false), track = tr, rail = TownScale.fitRail(rail), cars = {}, index = trackNo, delay = typeof(sd) == "number" and sd or 0 }
 			for k = 1, rail.cars do
 				local rig = makeTrainCar(rail, rail.look, k == 1, k == rail.cars)
 				rig.key, rig.kind, rig.a = "rail_" .. trackNo, "rail", trackNo
@@ -464,7 +479,7 @@ local function build()
 	for i, phase in ipairs(pm.phases) do
 		local tail = TT.PLANE_TAILS[(i - 1) % #TT.PLANE_TAILS + 1]
 		local rig = makePlane(ap.plane, rgb(tail))
-		rig.len, rig.wid = ap.plane.len, ap.plane.span
+		rig.len, rig.wid = ap.plane.len * rig.fit.Z, ap.plane.span * rig.fit.X -- TOWN-SIZE-002
 		rig.key, rig.kind, rig.a = "plane_" .. i, "plane", i
 		table.insert(planes, { rig = rig, phase = phase, mode = pm })
 	end
@@ -518,11 +533,11 @@ local function update(now: number)
 			push(rig, placeBetween(item.line, front, front - rail.carLen, y))
 		end
 	end
-	-- 飛行機（1 周の表から。y は地面からの胴体のまん中の高さ）
+	-- 飛行機（1 周の表から。y は地面からの胴体のまん中の高さ。TOWN-SIZE-002: 1.7 は実物の大きさの倍率をかける＝車輪が地面に着く）
 	for _, pl in ipairs(planes) do
 		local m = pl.mode
 		local a, b, u = lerpSample(m.samples, m.dt, m.period, now + pl.phase)
-		local pos = W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7, a[3] + (b[3] - a[3]) * u)
+		local pos = W(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + 1.7 * pl.rig.fit.Y, a[3] + (b[3] - a[3]) * u)
 		local fwd = Vector3.new(a[4] + (b[4] - a[4]) * u, a[5] + (b[5] - a[5]) * u, -(a[6] + (b[6] - a[6]) * u))
 		local roll = a[7] + (b[7] - a[7]) * u
 		if fwd.Magnitude < 1e-4 then
