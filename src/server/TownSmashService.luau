@@ -503,6 +503,8 @@ local function bumpPlayers(bumpable: { Player })
 		end
 		local pos = toMini(hrp.Position)
 		local hitDir: Vector3? = nil
+		local hitKind, hitSpeed = "car", 0 -- TOWN-VEHICLE-SIZE-002: 当たった乗り物の種類と速さ（1/13 の街の studs/秒）
+		local hitAlong: Vector3? = nil -- TOWN-VEHICLE-SIZE-002: 乗り物の進む向き（横がかべのとき、こちらへ飛ばす）
 		-- 車とバス（止まっている道の車・消えている車はのぞく）
 		for _, road in ipairs(roads) do
 			if road.stopped or road.speed < VB.MIN_SPEED then
@@ -517,6 +519,7 @@ local function bumpPlayers(bumpable: { Player })
 				-- 車の CFrame は下の高さ（道の板の上）。高さは VEHICLE_HALF_HEIGHT（1/13 の街の studs）の 2 倍
 				hitDir = touches(cf, len, wid, 0, 2 * halfRoad, pos)
 				if hitDir then
+					hitKind, hitSpeed, hitAlong = if road.vehicles[k] == "bus" then "bus" else "car", road.speed, cf.LookVector
 					break
 				end
 			end
@@ -541,6 +544,7 @@ local function bumpPlayers(bumpable: { Player })
 					local box = if step > 0 then cf else cf * CFrame.Angles(0, math.pi, 0)
 					hitDir = touches(box, rail.carLen, rail.carW, -rail.carH / 2, rail.carH, pos)
 					if hitDir then
+						hitKind, hitSpeed, hitAlong = "train", math.abs(step) / 0.2, box.LookVector
 						break
 					end
 				end
@@ -551,7 +555,24 @@ local function bumpPlayers(bumpable: { Player })
 		end
 		if hitDir then
 			bumpedAt[plr] = clock
-			SmashCombatService.bump(plr, hitDir, VB.DIST, VB.UP)
+			local tb = VB.TUMBLE
+			if tb and tb.ENABLED then
+				-- TOWN-VEHICLE-SIZE-002: 大きく山なりに飛んで、空中で回り、ころがって起き上がる。速い乗り物ほど少し遠く高く
+				local k = math.clamp(hitSpeed / tb.SPEED_REF, tb.SPEED_MIN, tb.SPEED_MAX)
+				SmashCombatService.bump(plr, hitDir, tb.DIST[hitKind] * k, 0, {
+					height = tb.HEIGHT[hitKind] * math.sqrt(k),
+					turns = tb.TURNS[math.random(1, #tb.TURNS)],
+					side = math.random() < tb.SIDE_CHANCE,
+					roll = tb.ROLL,
+					rollSpin = tb.ROLL_SPIN,
+					ceilGap = tb.CEIL_GAP,
+					getUp = tb.GET_UP,
+					alt = hitAlong,
+					wallCheck = tb.WALL_CHECK,
+				})
+			else
+				SmashCombatService.bump(plr, hitDir, VB.DIST, VB.UP)
+			end
 		end
 	end
 end

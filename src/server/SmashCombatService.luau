@@ -401,6 +401,15 @@ local function steerFlights(now)
 		end
 		hrp.AssemblyLinearVelocity = Vector3.new(f.dir.X * speed, v.Y, f.dir.Z * speed)
 		f.lastSet = speed
+		-- TOWN-VEHICLE-SIZE-002: 空中で回る（はねられたときだけ）。着地のころからは物理のまま（ころがる）
+		if f.spin then
+			if t < f.spinFor then
+				hrp.AssemblyAngularVelocity = f.spin
+			else
+				hrp.AssemblyAngularVelocity = f.spin * f.rollSpin -- 着地: 回るのをゆるめて、少しだけころがる
+				f.spin = nil
+			end
+		end
 	end
 end
 
@@ -437,7 +446,10 @@ local function launch(victim, velocity, stun, fly)
 		force.ApplyAtCenterOfMass = true
 		force.Force = Vector3.new(0, hrp.AssemblyMass * Workspace.Gravity * F.FLOAT, 0)
 		force.Parent = hrp
-		flights[victim] = { token = token, hrp = hrp, dir = fly.dir, speed = fly.speed, t0 = os.clock(), lastSet = fly.speed, att = att, force = force }
+		flights[victim] = { token = token, hrp = hrp, dir = fly.dir, speed = fly.speed, t0 = os.clock(), lastSet = fly.speed, att = att, force = force, spin = fly.spin, spinFor = fly.spinFor or 0, rollSpin = fly.rollSpin or 0 }
+		if fly.spin then
+			hrp.AssemblyAngularVelocity = fly.spin
+		end
 	end
 	task.delay(stun or C.KB_STUN, function()
 		if knockToken[victim] ~= token then
@@ -446,6 +458,30 @@ local function launch(victim, velocity, stun, fly)
 		endFlight(victim)
 		if humanoid.Parent then
 			humanoid.PlatformStand = false
+			-- TOWN-VEHICLE-SIZE-002: ころがったあと、サーバーが持ったまま起き上がらせる（本人へ返すと、ねたまま 3 秒ほど動けなかった）。
+			-- getUp 秒たっても横になっていたら、その場でまっすぐ立たせて（向きはそのまま）から返す
+			if fly and fly.getUp and humanoid.Health > 0 then
+				humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+				local t0 = os.clock()
+				while os.clock() - t0 < fly.getUp and hrp.Parent and knockToken[victim] == token and hrp.CFrame.UpVector.Y < 0.97 do
+					task.wait()
+				end
+				if knockToken[victim] ~= token then
+					return -- 起き上がる間に、またふっとばされた。そちらが戻す
+				end
+				-- 本人へ返す前に、まっすぐ（かたむき 0）にして回るのを止める。少しでもかたむいて回っていると、
+				-- 本人の Humanoid が「たおれた」（FallingDown）にして、さらに 3 秒ねたままだった（Studio で確認）
+				if hrp.Parent then
+					local up = hrp.CFrame.UpVector.Y
+					local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+					if look.Magnitude < 0.05 then
+						look = fly.dir
+					end
+					local pos = hrp.Position + Vector3.new(0, if up < 0.9 then 1 else 0, 0)
+					hrp.CFrame = CFrame.lookAt(pos, pos + look.Unit)
+					hrp.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
 		end
 		if isRealPlayer(victim) and hrp.Parent and victim.Parent then
 			pcall(function()
@@ -1306,7 +1342,14 @@ end
 -- TOWN-VEHICLE-SIZE-001: 街の乗り物に当たった 1 倍の子を、dir（横の向き・単位）へ dist studs ほどふっとばす（上へ up studs/秒）。
 -- 決めるのは TownSmashService（サーバーが乗り物の位置で当たりを決める）。ゲージ・HP・回数には数えない（ふっとぶだけ）。
 -- 飛ぶ動きは技のふっとびと同じ launch（FLY の DECEL で止まる）。本物のプレイヤーだけ
-function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number)
+-- TOWN-VEHICLE-SIZE-002: tumble（{ height, turns, side, roll, rollSpin, getUp, ceilGap, alt, wallCheck }）があれば、up のかわりに height studs まで
+-- 山なりに上がり、空中で turns 回まわり（side = true なら横・ちがえば前）、着地して roll 秒ころがってから起き上がる（getUp 秒まで待つ）。
+-- 上に天井（高架・屋根）があれば、その ceilGap studs 下までしか上がらない。飛ぶ向きの wallCheck studs 先までにかべがあれば、
+-- alt の向き（あいているほう）へ飛ばす
+local ceilParams = RaycastParams.new()
+ceilParams.FilterType = Enum.RaycastFilterType.Exclude
+ceilParams.RespectCanCollide = true
+function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number, tumble: any?)
 	if not isRealPlayer(victim) or dist <= 0 then
 		return
 	end
@@ -1315,6 +1358,42 @@ function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number)
 		return
 	end
 	flatDir = flatDir.Unit
+	if F.ENABLED and tumble then
+		local hrp, humanoid = rootOf(victim)
+		if not hrp or not humanoid then
+			return
+		end
+		local g = Workspace.Gravity * (1 - F.FLOAT) -- 飛んでいる間の重さ（FlyFloat の分だけ軽い）
+		local height = tumble.height
+		ceilParams.FilterDescendantsInstances = { victim.Character or hrp }
+		-- 飛ぶ向きのすぐ先にかべ（ビル）があれば、alt（乗り物の進む向き＝道ぞい）のほうが遠くまであいていれば、そちらへ飛ばす
+		local alt = tumble.alt and Vector3.new(tumble.alt.X, 0, tumble.alt.Z)
+		if alt and alt.Magnitude > 0.01 and tumble.wallCheck then
+			alt = alt.Unit
+			local function clear(d: Vector3): number
+				local wall = Workspace:Raycast(hrp.Position, d * tumble.wallCheck, ceilParams)
+				return if wall and math.abs(wall.Normal.Y) < 0.5 then wall.Distance else tumble.wallCheck
+			end
+			local here = clear(flatDir)
+			if here < tumble.wallCheck and clear(alt) > here then
+				flatDir = alt
+			end
+		end
+		local hit = Workspace:Raycast(hrp.Position, Vector3.new(0, height + tumble.ceilGap, 0), ceilParams)
+		if hit then
+			height = math.max(hit.Distance - tumble.ceilGap, 1)
+		end
+		local upSpeed = math.sqrt(2 * g * height)
+		local air = 2 * upSpeed / g -- 上がって同じ高さへもどるまでの秒
+		local speed = math.sqrt(2 * F.DECEL * dist)
+		local axis = if tumble.side then flatDir else Vector3.yAxis:Cross(flatDir) -- 横（側転）か前まわり
+		local spin = axis * (tumble.turns * 2 * math.pi / air)
+		local stun = air + tumble.roll
+		-- 起き上がるまで（と少し）の間に本人の Humanoid がたおれたら、すぐ起き上がる（クライアントの TumbleGetUp）
+		victim:SetAttribute("TumbleUntil", Workspace:GetServerTimeNow() + stun + tumble.getUp + 1.5)
+		launch(victim, flatDir * speed + Vector3.new(0, upSpeed, 0), stun, { dir = flatDir, speed = speed, spin = spin, spinFor = air * 0.9, rollSpin = tumble.rollSpin, getUp = tumble.getUp })
+		return
+	end
 	if F.ENABLED then
 		local speed = math.sqrt(2 * F.DECEL * dist)
 		local stun = math.clamp(speed / F.DECEL + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX)
