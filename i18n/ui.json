@@ -5208,5 +5208,565 @@
   "th": "มีคนอื่นใช้เวทีอยู่ รอสักครู่นะ",
   "id": "Ring sedang dipakai anak lain. Tunggu sebentar ya",
   "vi": "Võ đài đang có bạn khác dùng. Chờ một chút nhé"
+ },
+ {
+  "ja": "ランク %d",
+  "en": "Rank %d",
+  "ko": "랭크 %d",
+  "zh-cn": "等级 %d",
+  "zh-tw": "等級 %d",
+  "th": "แรงก์ %d",
+  "id": "Peringkat %d",
+  "vi": "Hạng %d"
+ },
+ {
+  "ja": "ランク %d（さいこう！）",
+  "en": "Rank %d (MAX!)",
+  "ko": "랭크 %d (최고!)",
+  "zh-cn": "等级 %d（最高！）",
+  "zh-tw": "等級 %d（最高！）",
+  "th": "แรงก์ %d (สูงสุด!)",
+  "id": "Peringkat %d (MAKS!)",
+  "vi": "Hạng %d (TỐI ĐA!)"
+ },
+ {
+  "ja": "ランクアップ！ ランク %d",
+  "en": "RANK UP! Rank %d",
+  "ko": "랭크 업! 랭크 %d",
+  "zh-cn": "升级！等级 %d",
+  "zh-tw": "升級！等級 %d",
+  "th": "แรงก์อัป! แรงก์ %d",
+  "id": "NAIK PERINGKAT! Peringkat %d",
+  "vi": "LÊN HẠNG! Hạng %d"
+ },
+ {
+  "ja": "ミッション クリア！ +%d",
+  "en": "Mission clear! +%d",
+  "ko": "미션 클리어! +%d",
+  "zh-cn": "任务完成！+%d",
+  "zh-tw": "任務完成！+%d",
+  "th": "ภารกิจสำเร็จ! +%d",
+  "id": "Misi selesai! +%d",
+  "vi": "Hoàn thành nhiệm vụ! +%d"
+ },
+ {
+  "ja": "ミッション",
+  "en": "Missions",
+  "ko": "미션",
+  "zh-cn": "任务",
+  "zh-tw": "任務",
+  "th": "ภารกิจ",
+  "id": "Misi",
+  "vi": "Nhiệm vụ"
+ },
+ {
+  "ja": "次のランクで：%s（ランク %d）",
+  "en": "Next: %s (Rank %d)",
+  "ko": "다음: %s (랭크 %d)",
+  "zh-cn": "下一个：%s（等级 %d）",
+  "zh-tw": "下一個：%s（等級 %d）",
+  "th": "ถัดไป: %s (แรงก์ %d)",
+  "id": "Berikutnya: %s (Peringkat %d)",
+  "vi": "Tiếp theo: %s (Hạng %d)"
+ },
+ {
+  "ja": "ワープの門",
+  "en": "Warp gates",
+  "ko": "워프 게이트",
+  "zh-cn": "传送门",
+  "zh-tw": "傳送門",
+  "th": "ประตูวาร์ป",
+  "id": "Gerbang warp",
+  "vi": "Cổng dịch chuyển"
+ },
+ {
+  "ja": "%s\nランク %d で使える",
+  "en": "%s\nUnlocks at Rank %d",
+  "ko": "%s\n랭크 %d부터 사용",
+  "zh-cn": "%s\n等级 %d 解锁",
+  "zh-tw": "%s\n等級 %d 解鎖",
+  "th": "%s\nปลดล็อกที่แรงก์ %d",
+  "id": "%s\nTerbuka di Peringkat %d",
+  "vi": "%s\nMở ở Hạng %d"
+ },
+ {
+  "ja": "今はワープできないよ",
+  "en": "You can't warp right now",
+  "ko": "지금은 워프할 수 없어",
+  "zh-cn": "现在不能传送",
+  "zh-tw": "現在不能傳送",
+  "th": "ตอนนี้วาร์ปไม่ได้",
+  "id": "Sekarang belum bisa warp",
+  "vi": "Bây giờ chưa dịch chuyển được"
+ },
+ {
+  "ja": "少し待ってね",
+  "en": "Wait a moment",
+  "ko": "잠깐만 기다려",
+  "zh-cn": "稍等一下",
+  "zh-tw": "稍等一下",
+  "th": "รอสักครู่นะ",
+  "id": "Tunggu sebentar",
+  "vi": "Chờ một chút nhé"
+ },
+ {
+  "ja": "赤のドカーン",
+  "en": "Red Boom",
+  "ko": "빨간 쾅",
+  "zh-cn": "红色爆炸",
+  "zh-tw": "紅色爆炸",
+  "th": "ตูมสีแดง",
+  "id": "Ledakan merah",
+  "vi": "Nổ màu đỏ"
+ },
+ {
+  "ja": "青のドカーン",
+  "en": "Blue Boom",
+  "ko": "파란 쾅",
+  "zh-cn": "蓝色爆炸",
+  "zh-tw": "藍色爆炸",
+  "th": "ตูมสีน้ำเงิน",
+  "id": "Ledakan biru",
+  "vi": "Nổ màu xanh dương"
+ },
+ {
+  "ja": "緑のドカーン",
+  "en": "Green Boom",
+  "ko": "초록 쾅",
+  "zh-cn": "绿色爆炸",
+  "zh-tw": "綠色爆炸",
+  "th": "ตูมสีเขียว",
+  "id": "Ledakan hijau",
+  "vi": "Nổ màu xanh lá"
+ },
+ {
+  "ja": "むらさきのドカーン",
+  "en": "Purple Boom",
+  "ko": "보라 쾅",
+  "zh-cn": "紫色爆炸",
+  "zh-tw": "紫色爆炸",
+  "th": "ตูมสีม่วง",
+  "id": "Ledakan ungu",
+  "vi": "Nổ màu tím"
+ },
+ {
+  "ja": "金のドカーン",
+  "en": "Gold Boom",
+  "ko": "황금 쾅",
+  "zh-cn": "金色爆炸",
+  "zh-tw": "金色爆炸",
+  "th": "ตูมสีทอง",
+  "id": "Ledakan emas",
+  "vi": "Nổ màu vàng kim"
+ },
+ {
+  "ja": "にじ色のドカーン",
+  "en": "Rainbow Boom",
+  "ko": "무지개 쾅",
+  "zh-cn": "彩虹爆炸",
+  "zh-tw": "彩虹爆炸",
+  "th": "ตูมสีรุ้ง",
+  "id": "Ledakan pelangi",
+  "vi": "Nổ cầu vồng"
+ },
+ {
+  "ja": "金のオーラ",
+  "en": "Gold aura",
+  "ko": "황금 오라",
+  "zh-cn": "金色光环",
+  "zh-tw": "金色光環",
+  "th": "ออร่าสีทอง",
+  "id": "Aura emas",
+  "vi": "Hào quang vàng kim"
+ },
+ {
+  "ja": "空色のオーラ",
+  "en": "Sky-blue aura",
+  "ko": "하늘색 오라",
+  "zh-cn": "天蓝色光环",
+  "zh-tw": "天藍色光環",
+  "th": "ออร่าสีฟ้า",
+  "id": "Aura biru langit",
+  "vi": "Hào quang xanh trời"
+ },
+ {
+  "ja": "もも色のオーラ",
+  "en": "Pink aura",
+  "ko": "분홍 오라",
+  "zh-cn": "粉色光环",
+  "zh-tw": "粉色光環",
+  "th": "ออร่าสีชมพู",
+  "id": "Aura merah muda",
+  "vi": "Hào quang hồng"
+ },
+ {
+  "ja": "緑のオーラ",
+  "en": "Green aura",
+  "ko": "초록 오라",
+  "zh-cn": "绿色光环",
+  "zh-tw": "綠色光環",
+  "th": "ออร่าสีเขียว",
+  "id": "Aura hijau",
+  "vi": "Hào quang xanh lá"
+ },
+ {
+  "ja": "にじ色のオーラ",
+  "en": "Rainbow aura",
+  "ko": "무지개 오라",
+  "zh-cn": "彩虹光环",
+  "zh-tw": "彩虹光環",
+  "th": "ออร่าสีรุ้ง",
+  "id": "Aura pelangi",
+  "vi": "Hào quang cầu vồng"
+ },
+ {
+  "ja": "ほのおのオーラ",
+  "en": "Flame aura",
+  "ko": "불꽃 오라",
+  "zh-cn": "火焰光环",
+  "zh-tw": "火焰光環",
+  "th": "ออร่าเปลวไฟ",
+  "id": "Aura api",
+  "vi": "Hào quang lửa"
+ },
+ {
+  "ja": "星のオーラ",
+  "en": "Star aura",
+  "ko": "별 오라",
+  "zh-cn": "星星光环",
+  "zh-tw": "星星光環",
+  "th": "ออร่าดวงดาว",
+  "id": "Aura bintang",
+  "vi": "Hào quang ngôi sao"
+ },
+ {
+  "ja": "港へワープ",
+  "en": "Warp to the port",
+  "ko": "항구로 워프",
+  "zh-cn": "传送到港口",
+  "zh-tw": "傳送到港口",
+  "th": "วาร์ปไปท่าเรือ",
+  "id": "Warp ke pelabuhan",
+  "vi": "Dịch chuyển đến cảng"
+ },
+ {
+  "ja": "動物園へワープ",
+  "en": "Warp to the zoo",
+  "ko": "동물원으로 워프",
+  "zh-cn": "传送到动物园",
+  "zh-tw": "傳送到動物園",
+  "th": "วาร์ปไปสวนสัตว์",
+  "id": "Warp ke kebun binatang",
+  "vi": "Dịch chuyển đến sở thú"
+ },
+ {
+  "ja": "西新へワープ",
+  "en": "Warp to Nishijin",
+  "ko": "니시진으로 워프",
+  "zh-cn": "传送到西新",
+  "zh-tw": "傳送到西新",
+  "th": "วาร์ปไปนิชิจิน",
+  "id": "Warp ke Nishijin",
+  "vi": "Dịch chuyển đến Nishijin"
+ },
+ {
+  "ja": "水族館へワープ",
+  "en": "Warp to the aquarium",
+  "ko": "수족관으로 워프",
+  "zh-cn": "传送到水族馆",
+  "zh-tw": "傳送到水族館",
+  "th": "วาร์ปไปพิพิธภัณฑ์สัตว์น้ำ",
+  "id": "Warp ke akuarium",
+  "vi": "Dịch chuyển đến thủy cung"
+ },
+ {
+  "ja": "能古島へワープ",
+  "en": "Warp to Nokonoshima",
+  "ko": "노코노시마로 워프",
+  "zh-cn": "传送到能古岛",
+  "zh-tw": "傳送到能古島",
+  "th": "วาร์ปไปเกาะโนโคโนะ",
+  "id": "Warp ke Pulau Nokonoshima",
+  "vi": "Dịch chuyển đến đảo Nokonoshima"
+ },
+ {
+  "ja": "油山へワープ",
+  "en": "Warp to Mt. Aburayama",
+  "ko": "아부라야마로 워프",
+  "zh-cn": "传送到油山",
+  "zh-tw": "傳送到油山",
+  "th": "วาร์ปไปภูเขาอาบุระ",
+  "id": "Warp ke Gunung Aburayama",
+  "vi": "Dịch chuyển đến núi Aburayama"
+ },
+ {
+  "ja": "志賀島へワープ",
+  "en": "Warp to Shikanoshima",
+  "ko": "시카노시마로 워프",
+  "zh-cn": "传送到志贺岛",
+  "zh-tw": "傳送到志賀島",
+  "th": "วาร์ปไปเกาะชิกะ",
+  "id": "Warp ke Pulau Shikanoshima",
+  "vi": "Dịch chuyển đến đảo Shikanoshima"
+ },
+ {
+  "ja": "げんかい島へワープ",
+  "en": "Warp to Genkaijima",
+  "ko": "겐카이섬으로 워프",
+  "zh-cn": "传送到玄界岛",
+  "zh-tw": "傳送到玄界島",
+  "th": "วาร์ปไปเกาะเก็นไค",
+  "id": "Warp ke Pulau Genkai",
+  "vi": "Dịch chuyển đến đảo Genkai"
+ },
+ {
+  "ja": "せふり山へワープ",
+  "en": "Warp to Mt. Sefuri",
+  "ko": "세후리산으로 워프",
+  "zh-cn": "传送到脊振山",
+  "zh-tw": "傳送到脊振山",
+  "th": "วาร์ปไปภูเขาเซฟุริ",
+  "id": "Warp ke Gunung Sefuri",
+  "vi": "Dịch chuyển đến núi Sefuri"
+ },
+ {
+  "ja": "ジムの前へワープ",
+  "en": "Warp to the gym door",
+  "ko": "체육관 앞으로 워프",
+  "zh-cn": "传送到拳馆门口",
+  "zh-tw": "傳送到拳館門口",
+  "th": "วาร์ปไปหน้ายิม",
+  "id": "Warp ke depan gym",
+  "vi": "Dịch chuyển đến trước phòng tập"
+ },
+ {
+  "ja": "ドカーン見習い",
+  "en": "Boom Rookie",
+  "ko": "쾅 견습생",
+  "zh-cn": "爆炸见习生",
+  "zh-tw": "爆炸見習生",
+  "th": "มือใหม่สายตูม",
+  "id": "Pemula Ledakan",
+  "vi": "Tập sự phá hủy"
+ },
+ {
+  "ja": "ビルこわし",
+  "en": "Building Breaker",
+  "ko": "빌딩 부수기 왕",
+  "zh-cn": "大楼破坏者",
+  "zh-tw": "大樓破壞者",
+  "th": "นักพังตึก",
+  "id": "Penghancur Gedung",
+  "vi": "Kẻ phá nhà cao tầng"
+ },
+ {
+  "ja": "福岡たんけん家",
+  "en": "Fukuoka Explorer",
+  "ko": "후쿠오카 탐험가",
+  "zh-cn": "福冈探险家",
+  "zh-tw": "福岡探險家",
+  "th": "นักสำรวจฟุกุโอกะ",
+  "id": "Penjelajah Fukuoka",
+  "vi": "Nhà thám hiểm Fukuoka"
+ },
+ {
+  "ja": "神さまハンター",
+  "en": "God Hunter",
+  "ko": "신 헌터",
+  "zh-cn": "神明猎人",
+  "zh-tw": "神明獵人",
+  "th": "นักล่าเทพ",
+  "id": "Pemburu Dewa",
+  "vi": "Thợ săn thần"
+ },
+ {
+  "ja": "スマッシュ名人",
+  "en": "Smash Master",
+  "ko": "스매시 명인",
+  "zh-cn": "重击达人",
+  "zh-tw": "重擊達人",
+  "th": "ปรมาจารย์สแมช",
+  "id": "Ahli Smash",
+  "vi": "Bậc thầy cú đánh"
+ },
+ {
+  "ja": "街のヒーロー",
+  "en": "City Hero",
+  "ko": "거리의 영웅",
+  "zh-cn": "城市英雄",
+  "zh-tw": "城市英雄",
+  "th": "ฮีโร่ประจำเมือง",
+  "id": "Pahlawan Kota",
+  "vi": "Anh hùng thành phố"
+ },
+ {
+  "ja": "福岡のレジェンド",
+  "en": "Fukuoka Legend",
+  "ko": "후쿠오카의 레전드",
+  "zh-cn": "福冈传奇",
+  "zh-tw": "福岡傳奇",
+  "th": "ตำนานแห่งฟุกุโอกะ",
+  "id": "Legenda Fukuoka",
+  "vi": "Huyền thoại Fukuoka"
+ },
+ {
+  "ja": "大きくなろう！",
+  "en": "Grow giant!",
+  "ko": "커져 보자!",
+  "zh-cn": "变大吧！",
+  "zh-tw": "變大吧！",
+  "th": "ขยายตัวกันเถอะ!",
+  "id": "Ayo membesar!",
+  "vi": "Phóng to nào!"
+ },
+ {
+  "ja": "ビルを %d けん ふっとばそう",
+  "en": "Smash %d buildings",
+  "ko": "빌딩 %d채 날려 버리기",
+  "zh-cn": "打飞 %d 栋大楼",
+  "zh-tw": "打飛 %d 棟大樓",
+  "th": "ทำตึกปลิว %d หลัง",
+  "id": "Hancurkan %d gedung",
+  "vi": "Đánh bay %d tòa nhà"
+ },
+ {
+  "ja": "車や電車を %d 台 ふっとばそう",
+  "en": "Smash %d cars or trains",
+  "ko": "차나 전철 %d대 날려 버리기",
+  "zh-cn": "打飞 %d 辆汽车或电车",
+  "zh-tw": "打飛 %d 輛汽車或電車",
+  "th": "ทำรถหรือรถไฟปลิว %d คัน",
+  "id": "Hancurkan %d mobil atau kereta",
+  "vi": "Đánh bay %d xe hoặc tàu"
+ },
+ {
+  "ja": "名所を %d か所 見つけよう",
+  "en": "Find %d landmarks",
+  "ko": "명소 %d곳 찾기",
+  "zh-cn": "找到 %d 个名胜",
+  "zh-tw": "找到 %d 個名勝",
+  "th": "ค้นหาสถานที่สำคัญ %d แห่ง",
+  "id": "Temukan %d tempat terkenal",
+  "vi": "Tìm %d địa danh"
+ },
+ {
+  "ja": "神さまを %d 体 たおそう",
+  "en": "Beat %d gods",
+  "ko": "신 %d명 쓰러뜨리기",
+  "zh-cn": "打倒 %d 位神明",
+  "zh-tw": "打倒 %d 位神明",
+  "th": "เอาชนะเทพ %d องค์",
+  "id": "Kalahkan %d dewa",
+  "vi": "Đánh bại %d vị thần"
+ },
+ {
+  "ja": "ジムで試合を %d 回しよう",
+  "en": "Play %d match at the gym",
+  "ko": "체육관에서 시합 %d번 하기",
+  "zh-cn": "在拳馆比赛 %d 次",
+  "zh-tw": "在拳館比賽 %d 次",
+  "th": "แข่งที่ยิม %d ครั้ง",
+  "id": "Bertanding %d kali di gym",
+  "vi": "Thi đấu %d trận ở phòng tập"
+ },
+ {
+  "ja": "ガネーシャとのスパーに勝とう",
+  "en": "Win a spar against Ganesha",
+  "ko": "가네샤와의 스파링에서 이기기",
+  "zh-cn": "在对练中赢过象神",
+  "zh-tw": "在對練中贏過象神",
+  "th": "ชนะการซ้อมกับพระพิฆเนศ",
+  "id": "Menangkan latih tanding lawan Ganesha",
+  "vi": "Thắng trận đấu tập với Ganesha"
+ },
+ {
+  "ja": "ワープの門を使おう",
+  "en": "Use a warp gate",
+  "ko": "워프 게이트 사용하기",
+  "zh-cn": "使用传送门",
+  "zh-tw": "使用傳送門",
+  "th": "ใช้ประตูวาร์ป",
+  "id": "Pakai gerbang warp",
+  "vi": "Dùng cổng dịch chuyển"
+ },
+ {
+  "ja": "街で「大きく」をおす",
+  "en": "Press \"Grow\" in the city",
+  "ko": "거리에서 '커지기' 누르기",
+  "zh-cn": "在城市里按“变大”",
+  "zh-tw": "在城市裡按「變大」",
+  "th": "กด \"ขยายตัว\" ในเมือง",
+  "id": "Tekan \"Membesar\" di kota",
+  "vi": "Bấm \"Phóng to\" trong thành phố"
+ },
+ {
+  "ja": "「たたかう！」でパンチ・キック",
+  "en": "Press FIGHT!, then punch and kick",
+  "ko": "'싸우자!'를 누르고 펀치·킥",
+  "zh-cn": "按“开打！”后出拳、踢腿",
+  "zh-tw": "按「開打！」後出拳、踢腿",
+  "th": "กด \"สู้!\" แล้วต่อยและเตะ",
+  "id": "Tekan BERTARUNG!, lalu pukul dan tendang",
+  "vi": "Bấm CHIẾN NÀO! rồi đấm và đá"
+ },
+ {
+  "ja": "名前の札のある所へ行こう",
+  "en": "Go where you see a name sign",
+  "ko": "이름표가 있는 곳으로 가기",
+  "zh-cn": "去有名牌的地方",
+  "zh-tw": "去有名牌的地方",
+  "th": "ไปที่ที่มีป้ายชื่อ",
+  "id": "Pergi ke tempat yang ada papan namanya",
+  "vi": "Đến nơi có bảng tên"
+ },
+ {
+  "ja": "街を歩く神さまをたたこう",
+  "en": "Hit a god walking in the city",
+  "ko": "거리를 걷는 신을 때리기",
+  "zh-cn": "去打在街上走的神明",
+  "zh-tw": "去打在街上走的神明",
+  "th": "ตีเทพที่เดินอยู่ในเมือง",
+  "id": "Pukul dewa yang berjalan di kota",
+  "vi": "Đánh vị thần đang đi trong thành phố"
+ },
+ {
+  "ja": "ジムのリングで「たたかう！」",
+  "en": "Press FIGHT! in the gym ring",
+  "ko": "체육관 링에서 '싸우자!'",
+  "zh-cn": "在拳馆擂台按“开打！”",
+  "zh-tw": "在拳館擂台按「開打！」",
+  "th": "กด \"สู้!\" บนเวทีในยิม",
+  "id": "Tekan BERTARUNG! di ring gym",
+  "vi": "Bấm CHIẾN NÀO! trên võ đài phòng tập"
+ },
+ {
+  "ja": "ジムの「ガネーシャと練習」から",
+  "en": "From \"Practice with Ganesha\" at the gym",
+  "ko": "체육관의 '가네샤와 연습'에서",
+  "zh-cn": "从拳馆的“和象神练习”开始",
+  "zh-tw": "從拳館的「和象神練習」開始",
+  "th": "จาก \"ฝึกกับพระพิฆเนศ\" ที่ยิม",
+  "id": "Dari \"Latihan dengan Ganesha\" di gym",
+  "vi": "Từ \"Luyện tập với Ganesha\" ở phòng tập"
+ },
+ {
+  "ja": "ランクをタップしてワープ",
+  "en": "Tap your rank to warp",
+  "ko": "랭크를 탭해서 워프",
+  "zh-cn": "点击等级来传送",
+  "zh-tw": "點擊等級來傳送",
+  "th": "แตะแรงก์เพื่อวาร์ป",
+  "id": "Ketuk peringkat untuk warp",
+  "vi": "Chạm vào hạng để dịch chuyển"
+ },
+ {
+  "ja": "「やめる」をおすと ワープできるよ",
+  "en": "Press \"Quit\" to warp",
+  "ko": "'그만하기'를 누르면 워프할 수 있어",
+  "zh-cn": "按“退出”就能传送",
+  "zh-tw": "按「退出」就能傳送",
+  "th": "กด \"เลิก\" แล้ววาร์ปได้",
+  "id": "Tekan \"Berhenti\" untuk warp",
+  "vi": "Bấm \"Dừng\" để dịch chuyển"
  }
 ]

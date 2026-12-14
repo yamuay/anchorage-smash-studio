@@ -1121,6 +1121,14 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "Ryota 2026-12-12「中で」（3 案のうち中）。introSeen が false の人は、出現して 2 秒でサーバーがモンコンを着けてリングの中（コーチの正面）へ運ぶ。3 秒後にコーチと練習（S4・PRACTICE_DELAY は変えない）。緑のボタンを「たたかう！」に、着けたあとの「3・2・1」、着けている間はサンドバッグ・看板の案内を出さない。Config.ONBOARD.ENABLED = false で前と同じ"
+    },
+    {
+      "id": "RETAIN-RANK-001",
+      "title": "ドカーン・ランクとミッション（1時間遊べる理由）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "Ryota 2026-12-14「世界中の子どもたちが1時間以上ハマって楽しめる機能を実装してください」。企画書 docs/proposals/retain_1h/ の案 M（Grok/Codex の講評は REVIEWS.md）。SPEC FR-3.5。Config.RANK.ENABLED = false で前と同じ"
     }
   ]
 }

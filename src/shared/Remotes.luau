@@ -21,6 +21,7 @@ local NAMES = {
 	"TownSpar", -- (intent: "call" | "stop" | "again", level?: string) 街でコーチをよぶ・おわる・もういちど。強さは Config.SPAR.LEVELS の id だけ。サーバー → 本人へ ("state", table) も同じ Remote。TOWN-SPAR-001
 	"TownSize", -- (intent: "toggle") TOWN-REAL1X-002 実寸の街で 1 倍と 13 倍を切りかえたい意図。決めるのはサーバー。サーバー → 本人へ (why: "narrow" | "wait" | "locked") も同じ Remote
 	"AnchorP", -- (intent: "buy", key: string) ANCHOR-P-001 アンカレP で色と交換したい意図。key は「カテゴリの id:色の id」（LoadoutTypes の値段のある色だけ）。値段・のこり・持っているかはサーバーが保存の中で確かめる
+	"Rank", -- (intent: "warp" | "sync", id?: string) RETAIN-RANK-001 ワープの門を使いたい意図（id は門の表の id だけ）・画面の写しがほしい。サーバー → 本人へ ("state" | "gain" | "rankup" | "missionDone" | "landmark" | "warpGo" | "warpNo", table) も同じ Remote
 	"OnboardChoice", -- (choice: "giant" | "ganesha" | "gym" | "walk") ONBOARD-GIANT-001 はじめての人の 2 つのえらびの答え。サーバーが今たずねている問いの答えだけ受け取る
 	-- サーバー → クライアント
 	"CombatEvent", -- (event: string, data: table) stats など。P1-SMASH-002

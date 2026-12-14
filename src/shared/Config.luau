@@ -2189,4 +2189,165 @@ Config.ONBOARD = {
 	},
 }
 
+
+-- RETAIN-RANK-001（2026-12-14・Ryota「世界中の子どもたちが1時間以上ハマって楽しめる機能を実装してください」）:
+-- ドカーン・ランクとミッション。遊ぶと「パワー」がたまり、ランク（1〜MAX）が上がるたびに見た目かワープの門がふえる。
+-- 左にいつもミッションが出る（はじめは決まった道・そのあとは決まった順の表。くじではない）。企画書 docs/proposals/retain_1h/。
+-- パワーを足すのはサーバーの出来事だけ（RankService）。1 日の上限なし（アンカレP とは別）。休んでも減らない・連続日数なし・期限なし。
+-- ほかの子のランクの数・パワー・順位は送らない（オーラとドカーンの色の見た目だけほかの子にも見える）。対戦の強さ（§8-SMASH）は変えない。
+-- 保存は PlayerData の rank（版 9）。保存できない回もその回の中ではランクが上がる（保存はしない）。false で全部出ない
+Config.RANK = {
+	ENABLED = true,
+	MAX = 50,
+	-- 次のランクまでのパワー = BASE + STEP ×（いまのランク − 1）。見こみ: 2 は 1 分たらず・5 は約 6 分・10 は約 20 分・15 は約 50 分
+	BASE = 50,
+	STEP = 25,
+	XP = {
+		building = 10, -- 建物を吹っ飛ばした（さいごの 1 発の子）
+		vehicle = 4, -- 乗り物を吹っ飛ばした
+		god = 25, -- 街の神さまを 1 体たおした
+		godsAll = 100, -- 神さま全員に勝った
+		match = 20, -- ジムの試合・練習・スパーを 1 回終えた（アンカレP の 10P と同じ条件）
+		sparWin = 40, -- スパーに勝った（ジム・街）
+		landmark = 15, -- はじめて来た名所（保存・1 か所 1 回）
+		grow = 5, -- 大きくなった（GROW_GAP 秒に 1 回まで）
+		mission = 50, -- ミッションができた
+	},
+	GROW_GAP = 60,
+	LANDMARK_CHECK = 1.5, -- 名所の近くにいるかを見る間かく（秒）
+	LANDMARK_PAD = 4, -- 名所の外わく（Town13LM100 の rect・1/13 の数字）を、このぶん広げた中にいたら「来た」
+	WARP_GAP = 8, -- ワープの門を使える間かく（秒・1 人）
+	WARP_FADE = 0.4, -- ワープの前のまっ白（秒・本人の画面）
+	POP_SECONDS = 1.1, -- 「+10」の字を出している秒
+	BANNER_SECONDS = 3.2, -- ランクアップの板を出している秒
+	AURA_RATE = 8, -- オーラのつぶの数（1 秒）
+	-- ランクで ふえる物（rank = そのランクになったとき）。kind: aura（体のまわりの光・ほかの子にも見える）/ burst（建物を吹っ飛ばしたときの色）/
+	-- warp（ワープの門・lm は Town13LM100 の id）/ title（称号・本人だけ）。名前の文は TEXT.names
+	REWARDS = {
+		{ rank = 2, kind = "burst", id = "red", color = { 255, 80, 60 } },
+		{ rank = 3, kind = "warp", id = "port", lm = "lm_bayside" },
+		{ rank = 4, kind = "aura", id = "gold", color = { 255, 210, 60 } },
+		{ rank = 5, kind = "title", id = "t5" },
+		{ rank = 6, kind = "warp", id = "zoo", lm = "lm_zoo" },
+		{ rank = 7, kind = "burst", id = "blue", color = { 70, 150, 255 } },
+		{ rank = 8, kind = "aura", id = "sky", color = { 120, 210, 255 } },
+		{ rank = 9, kind = "warp", id = "nishijin", lm = "lm_nishijin" },
+		{ rank = 10, kind = "title", id = "t10" },
+		{ rank = 11, kind = "burst", id = "green", color = { 90, 220, 110 } },
+		{ rank = 12, kind = "warp", id = "aqua", lm = "lm_marineworld" },
+		{ rank = 13, kind = "aura", id = "pink", color = { 255, 140, 200 } },
+		{ rank = 14, kind = "title", id = "t14" },
+		{ rank = 15, kind = "warp", id = "noko", lm = "lm_nokonoshima" },
+		{ rank = 16, kind = "burst", id = "purple", color = { 170, 100, 255 } },
+		{ rank = 17, kind = "aura", id = "green", color = { 110, 235, 140 } },
+		{ rank = 18, kind = "warp", id = "abura", lm = "lm_aburayama" },
+		{ rank = 19, kind = "title", id = "t19" },
+		{ rank = 20, kind = "burst", id = "gold", color = { 255, 200, 40 } },
+		{ rank = 22, kind = "aura", id = "rainbow", rainbow = true },
+		{ rank = 24, kind = "warp", id = "shika", lm = "lm_shiomi" },
+		{ rank = 26, kind = "title", id = "t26" },
+		{ rank = 28, kind = "burst", id = "rainbow", rainbow = true },
+		{ rank = 30, kind = "aura", id = "fire", color = { 255, 120, 30 } },
+		{ rank = 33, kind = "warp", id = "genkai", lm = "lm_genkaijima" },
+		{ rank = 36, kind = "title", id = "t36" },
+		{ rank = 40, kind = "aura", id = "star", color = { 255, 255, 255 } },
+		{ rank = 45, kind = "warp", id = "sefuri", lm = "lm_sefuri" },
+		{ rank = 50, kind = "title", id = "t50" },
+	},
+	-- ミッション。はじめは CHAIN の順（決まった道）。CHAIN が終わったら POOL を順にくり返し、まわるたびに数をふやす（need × (1 + まわった回数 // 2)・NEED_MAX まで）。
+	-- kind はサーバーが数える出来事（RankService.event）の名前だけ
+	CHAIN = {
+		{ kind = "grow", need = 1 },
+		{ kind = "building", need = 3 },
+		{ kind = "vehicle", need = 2 },
+		{ kind = "landmark", need = 1 },
+		{ kind = "god", need = 1 },
+		{ kind = "building", need = 10 },
+		{ kind = "match", need = 1 },
+		{ kind = "landmark", need = 3 },
+		{ kind = "sparWin", need = 1 },
+		{ kind = "warp", need = 1 },
+	},
+	POOL = {
+		{ kind = "building", need = 8 },
+		{ kind = "landmark", need = 2 },
+		{ kind = "vehicle", need = 5 },
+		{ kind = "god", need = 2 },
+		{ kind = "match", need = 1 },
+		{ kind = "building", need = 12 },
+		{ kind = "warp", need = 1 },
+		{ kind = "sparWin", need = 1 },
+		{ kind = "landmark", need = 3 },
+	},
+	NEED_MAX = 30,
+	SLOTS = 3, -- いっしょに出すミッションの数（スマホは画面に 1 つ・板を開くと 3 つ）
+	TEXT = {
+		pill = "ランク %d",
+		max = "ランク %d（さいこう！）",
+		gain = "+%d",
+		rankup = "ランクアップ！ ランク %d",
+		mission_done = "ミッション クリア！ +%d",
+		missions = "ミッション",
+		next_line = "次のランクで：%s（ランク %d）",
+		warps = "ワープの門",
+		warp_locked = "%s\nランク %d で使える",
+		warp_busy = "今はワープできないよ",
+		warp_wait = "少し待ってね",
+		warp_fight = "「やめる」をおすと ワープできるよ",
+		close = "とじる",
+		names = {
+			burst_red = "赤のドカーン",
+			burst_blue = "青のドカーン",
+			burst_green = "緑のドカーン",
+			burst_purple = "むらさきのドカーン",
+			burst_gold = "金のドカーン",
+			burst_rainbow = "にじ色のドカーン",
+			aura_gold = "金のオーラ",
+			aura_sky = "空色のオーラ",
+			aura_pink = "もも色のオーラ",
+			aura_green = "緑のオーラ",
+			aura_rainbow = "にじ色のオーラ",
+			aura_fire = "ほのおのオーラ",
+			aura_star = "星のオーラ",
+			warp_port = "港へワープ",
+			warp_zoo = "動物園へワープ",
+			warp_nishijin = "西新へワープ",
+			warp_aqua = "水族館へワープ",
+			warp_noko = "能古島へワープ",
+			warp_abura = "油山へワープ",
+			warp_shika = "志賀島へワープ",
+			warp_genkai = "げんかい島へワープ",
+			warp_sefuri = "せふり山へワープ",
+			warp_gym = "ジムの前へワープ",
+			title_t5 = "ドカーン見習い",
+			title_t10 = "ビルこわし",
+			title_t14 = "福岡たんけん家",
+			title_t19 = "神さまハンター",
+			title_t26 = "スマッシュ名人",
+			title_t36 = "街のヒーロー",
+			title_t50 = "福岡のレジェンド",
+		},
+		mission = {
+			grow = "大きくなろう！",
+			building = "ビルを %d けん ふっとばそう",
+			vehicle = "車や電車を %d 台 ふっとばそう",
+			landmark = "名所を %d か所 見つけよう",
+			god = "神さまを %d 体 たおそう",
+			match = "ジムで試合を %d 回しよう",
+			sparWin = "ガネーシャとのスパーに勝とう",
+			warp = "ワープの門を使おう",
+		},
+		hint = {
+			grow = "街で「大きく」をおす",
+			building = "「たたかう！」でパンチ・キック",
+			vehicle = "「たたかう！」でパンチ・キック",
+			landmark = "名前の札のある所へ行こう",
+			god = "街を歩く神さまをたたこう",
+			match = "ジムのリングで「たたかう！」",
+			sparWin = "ジムの「ガネーシャと練習」から",
+			warp = "ランクをタップしてワープ",
+		},
+	},
+}
+
 return Config

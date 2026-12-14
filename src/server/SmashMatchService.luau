@@ -28,6 +28,7 @@ local BodyMotion = require(script.Parent.BodyMotion) -- P2-BOW-001: 始まりの
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local MonthlyMoveService = require(script.Parent.MonthlyMoveService) -- P2-MONTHLY-001
 local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-001
+local RankService = require(script.Parent.RankService) -- RETAIN-RANK-001（ドカーン・ランクのパワー）
 
 local M, T = Config.SMASH.MATCH, Config.SMASH.TEXT
 
@@ -534,6 +535,10 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 		else
 			warn("[SmashMatchService] アンカレPに失敗: " .. tostring(gain))
 		end
+		-- RETAIN-RANK-001: ドカーン・ランクのパワー（アンカレP の試合の 10P と同じ条件: 30 秒以上いて、当たりが 1 回以上）
+		if hit and seconds >= ((Config.ANCHOR_P and Config.ANCHOR_P.MATCH_MIN_SECONDS) or 30) then
+			RankService.event(player, "match")
+		end
 	end
 	fire(player, "matchEnd", {
 		ap = apGain > 0 and apGain or nil, -- ANCHOR-P-001: この試合で増えたアンカレP（本人だけ・0 なら送らない）
@@ -555,6 +560,7 @@ local function announceResult(entry, total, roundId, wasPractice, lastRingout, s
 		notice(player, SP.TEXT[sparDone.outcome] or T.result_solo)
 		if sparDone.outcome == "win" and typeof(player) == "Instance" then
 			PlayerData.addSpar(player, sparDone.level)
+			RankService.event(player, "sparWin") -- RETAIN-RANK-001
 			local i = table.find(SP.LEVELS, sparDone.level)
 			local nextLevel = i and SP.LEVELS[i + 1]
 			if not i then

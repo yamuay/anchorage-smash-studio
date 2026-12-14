@@ -415,15 +415,34 @@ local function downEvent(data)
 	Remotes.CombatEvent:FireAllClients("townDown", data)
 end
 
+-- RETAIN-RANK-001: 乗り物を吹っ飛ばしたときに知らせる先。fn(吹っ飛ばした子, key)
+local vehicleHooks = {}
+function TownSmashService.onVehicleDown(fn)
+	table.insert(vehicleHooks, fn)
+end
+
+-- RETAIN-RANK-001: 建物を吹っ飛ばしたときの色（ランクのドカーンの色）を決める関数。fn(子) → Color3?（nil なら今までの見た目）
+local burstOf = function(_attacker: Player?): Color3?
+	return nil
+end
+function TownSmashService.setBurstOf(fn)
+	burstOf = fn
+end
+
 -- 乗り物を消す（RESPAWN 秒後にもどす）。key はクライアントの TownTraffic と同じ（road_<道の番号>_<何台目>・rail_<線路の番号>・plane_<番号>）
-local function knockVehicle(key: string, position: Vector3, dir: Vector3)
+local function knockVehicle(key: string, position: Vector3, dir: Vector3, attacker: Player?)
 	local attr = "v_" .. key
 	if isDown(attr) then
 		return false
 	end
 	local back = serverNow() + S.RESPAWN
 	setState(attr, back)
-	downEvent({ key = attr, kind = "vehicle", position = toWorld(position), dir = dir })
+	downEvent({ key = attr, kind = "vehicle", position = toWorld(position), dir = dir, burst = attacker and burstOf(attacker) or nil })
+	if attacker then
+		for _, fn in ipairs(vehicleHooks) do
+			task.spawn(fn, attacker, key)
+		end
+	end
 	task.delay(S.RESPAWN, function()
 		if state and state:GetAttribute(attr) == back then
 			setState(attr, nil)
@@ -742,7 +761,7 @@ local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, atta
 	local back = serverNow() + S.RESPAWN
 	showBuilding(b, false)
 	setState("b_" .. b.def.id, back)
-	downEvent({ key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir })
+	downEvent({ key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir, burst = attacker and burstOf(attacker) or nil }) -- RETAIN-RANK-001: burst = ランクのドカーンの色
 	respawnBuilding(b, back)
 	for _, fn in ipairs(downHooks) do
 		task.spawn(fn, b.def.id, attacker)
@@ -855,7 +874,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y, if road.vehicles[k] == "bus" then "bus" else "car", true) > VERTICAL then
 			return -- とどかない
 		end
-		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
+		knockVehicle(string.format("road_%d_%d", a, k), position, dir, player)
 	elseif kind == "rail" then
 		local item = tracks[a]
 		if not item then
@@ -868,7 +887,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if near > reach + item.rail.carLen / 2 + S.MOVING_TOLERANCE then
 			return
 		end
-		knockVehicle(string.format("rail_%d", a), position, dir)
+		knockVehicle(string.format("rail_%d", a), position, dir, player)
 	elseif kind == "plane" then
 		local pl = planes[a]
 		if not pl then
@@ -878,7 +897,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or vehicleGap("plane", p.Y, me.Y, "plane") > VERTICAL + 3 / TS then
 			return
 		end
-		knockVehicle(string.format("plane_%d", a), position, dir)
+		knockVehicle(string.format("plane_%d", a), position, dir, player)
 	end
 end
 

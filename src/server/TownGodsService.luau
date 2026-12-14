@@ -30,6 +30,7 @@ local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local Town13Play = require(script.Parent.Town13Play)
 local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-001（倒すたびと、全員に勝ったボーナスのアンカレP）
+local RankService = require(script.Parent.RankService) -- RETAIN-RANK-001（ドカーン・ランクのパワー）
 local Town13Map = require(Shared.Town13Map) -- TOWN-GODS-MORE-001: 動かした地区（百道・二見ヶ浦など）の陸
 local LM100 = require(Shared.Town13LM100) :: any -- TOWN-GODS-MORE-001: 名所の場所（動かしたあとの座標）
 
@@ -635,6 +636,9 @@ local function endRaid(raid, outcome)
 			else
 				warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
 			end
+			if raid.missed == 0 then
+				RankService.event(kid, "godsAll") -- RETAIN-RANK-001: 全員に勝った（来られなかった神さまがいない回だけ）
+			end
 		end
 		local pend = raid.pendingP or 0
 		if bonus > 0 then
@@ -792,6 +796,7 @@ function beatGod(god, raid)
 	else
 		warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
 	end
+	RankService.event(raid.kid, "god") -- RETAIN-RANK-001
 	restGod(god, G.TEXT.out_say)
 	local left = remaining(raid)
 	if left <= 0 then

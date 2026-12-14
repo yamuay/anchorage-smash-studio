@@ -237,11 +237,46 @@ local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean
 	end)
 end
 
+-- RETAIN-RANK-001: ランクのドカーンの色（吹っ飛ばした子のランクで手に入れた色・サーバーが送る）。その場所で色つきのつぶを 1 回はじけさせる。
+-- 「光の演出：OFF」では出さない。乗り物は位置だけ、建物はまん中
+local function rankBurst(position: Vector3, color: Color3, big: boolean)
+	if not ClientState.lightFx then
+		return
+	end
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one
+	holder.CFrame = CFrame.new(position)
+	local em = Instance.new("ParticleEmitter")
+	em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	em.Color = ColorSequence.new(color)
+	em.LightEmission = 0.8
+	em.Rate = 0
+	em.Lifetime = NumberRange.new(0.8, 1.4)
+	em.Speed = NumberRange.new(big and 60 or 25, big and 140 or 60)
+	em.SpreadAngle = Vector2.new(180, 180)
+	em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, big and 10 or 4), NumberSequenceKeypoint.new(1, 0) })
+	em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+	em.Parent = holder
+	holder.Parent = Workspace
+	em:Emit(big and 60 or 30)
+	task.delay(2, function()
+		holder:Destroy()
+	end)
+end
+
 local function onDown(data)
 	if type(data) ~= "table" or typeof(data.key) ~= "string" then
 		return
 	end
 	local dir = typeof(data.dir) == "Vector3" and data.dir or Vector3.xAxis
+	if typeof(data.burst) == "Color3" and typeof(data.position) == "Vector3" then
+		rankBurst(data.position, data.burst, data.kind == "building")
+	end
 	if data.kind == "vehicle" then
 		local key = string.sub(data.key, 3) -- "v_" をとる
 		local parts, base = TownTraffic.snapshot(key)

@@ -22,6 +22,7 @@ local StreetFightService = require(script.Parent.StreetFightService)
 local CoachDummy = require(script.Parent.CoachDummy)
 local SparCoach = require(script.Parent.SparCoach)
 local PlayerData = require(script.Parent.PlayerData)
+local RankService = require(script.Parent.RankService) -- RETAIN-RANK-001（ドカーン・ランクのパワー）
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local TownDistricts = require(script.Parent.TownDistricts)
 local GoodPointBook = require(Shared.GoodPointBook) -- P2-GOODPOINT-001
@@ -261,6 +262,7 @@ local function decide(player, outcome)
 	notice(player, text)
 	if outcome == "win" then
 		PlayerData.addSpar(player, s.level)
+		RankService.event(player, "sparWin") -- RETAIN-RANK-001
 	end
 	-- P2-GOODPOINT-001: コーチの「よかった1つ」（このスパーで数えた事実の印から 1 つ・id だけ送る）
 	local goodPoint = nil
