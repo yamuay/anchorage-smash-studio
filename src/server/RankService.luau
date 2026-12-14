@@ -169,10 +169,7 @@ local function progress(player, kind, n)
 			m.prog[i] = (m.prog[i] or 0) + n
 			if m.prog[i] >= mission.need then
 				cleared += 1
-				m.done += 1
-				m.slots[i] = m.nextIdx
-				m.prog[i] = 0
-				m.nextIdx += 1
+				PlayerData.completeMission(player, i) -- できた印（ミッション番号）・次のミッション・見こみのパワー
 				send(player, "missionDone", { kind = mission.kind, need = mission.need, xp = R.XP.mission })
 				if mission.kind == "landmark" and seenNow[player] then
 					-- 名所のミッションができたら、この回に来た名所を数えなおせるようにする（次の名所のミッションが つまらないように。Codex P2）
@@ -192,12 +189,16 @@ function RankService.event(player, kind: string, count: number?)
 	end
 	local n = math.max(1, math.floor(count or 1))
 	local xp = (R.XP[kind] or 0) * n
-	local missionKind = if kind == "godsAll" then nil elseif kind == "landmarkAgain" then "landmark" else kind
+	if kind == "landmarkXp" then
+		xp = R.XP.landmark * n -- はじめての名所のパワーだけ（ミッションは進めない）
+	end
+	local missionKind = if kind == "godsAll" or kind == "landmarkXp" then nil elseif kind == "landmarkAgain" then "landmark" else kind
 	local cleared = missionKind and progress(player, missionKind, n) or 0
-	if kind == "landmark" then
-		addXp(player, cleared * R.XP.mission, kind, xp) -- 名所のパワーは markLandmark で見こみに入っている
+	-- ミッションのパワー（XP.mission）は PlayerData.completeMission で見こみに入り、表には保存の中で足す（同じミッションを 2 回足さない）
+	if kind == "landmark" or kind == "landmarkXp" then
+		addXp(player, 0, "landmark", xp + cleared * R.XP.mission) -- 名所のパワーは markLandmark で見こみに入っている
 	else
-		addXp(player, xp + cleared * R.XP.mission, kind)
+		addXp(player, xp, kind, cleared * R.XP.mission)
 	end
 	sendState(player)
 end
@@ -263,16 +264,19 @@ local function checkLandmarks()
 			local seen = seenNow[player]
 			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
 			hereNow[player] = id
-			if id and entered and seen and not seen[id] then
-				if PlayerData.markLandmark(player, id) then
-					-- はじめての名所: パワーとミッション
+			if id and entered and seen then
+				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、この回のミッションで数えた名所（seen）。
+				-- seen は「名所に行こう」が出ているときに数えた所だけ。出ていないあいだの訪問は、あとで出たミッションに使える
+				local first = PlayerData.markLandmark(player, id)
+				local counted = not seen[id] and wantsLandmark(player)
+				if counted then
 					seen[id] = true
+				end
+				if first then
 					send(player, "landmark", { id = id })
-					RankService.event(player, "landmark")
-				elseif wantsLandmark(player) then
-					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように）。
-					-- ミッションが出ていないあいだの訪問は印を付けない（あとで出たミッションに使える。Codex P2）
-					seen[id] = true
+					RankService.event(player, if counted then "landmark" else "landmarkXp")
+				elseif counted then
+					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように）
 					RankService.event(player, "landmarkAgain")
 				end
 			end
@@ -291,6 +295,46 @@ local function allChars(): { Instance }
 	return list
 end
 
+-- ほかの子の体だけを、当たりの有無にかかわらず見る調べ方
+local function othersParams(char: Model): OverlapParams
+	local list = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other.Character and other.Character ~= char then
+			table.insert(list, other.Character)
+		end
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = list
+	params.RespectCanCollide = false
+	return params
+end
+
+-- とぶ直前: 予定の姿勢（pivot）で体が入る所（向きこみの外わく）が空いていて、足もとに立てる面があるか（Codex P1）
+local function poseFits(char: Model, pivot: CFrame): boolean
+	local bcf, bsize = char:GetBoundingBox()
+	local box = pivot * char:GetPivot():ToObjectSpace(bcf)
+	-- 足の下のはしは地面にふれるので、下を 0.6 だけ上げた箱で見る
+	local inner = Vector3.new(bsize.X, math.max(0.5, bsize.Y - 0.6), bsize.Z)
+	local innerCf = box * CFrame.new(0, 0.3, 0)
+	local world = OverlapParams.new()
+	world.FilterType = Enum.RaycastFilterType.Exclude
+	world.FilterDescendantsInstances = { char }
+	world.RespectCanCollide = true
+	if #Workspace:GetPartBoundsInBox(innerCf, inner, world) > 0 then
+		return false
+	end
+	if #Workspace:GetPartBoundsInBox(box, bsize, othersParams(char)) > 0 then
+		return false
+	end
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = allChars()
+	rayParams.RespectCanCollide = true
+	local bottom = (box * CFrame.new(0, -bsize.Y / 2 + 0.3, 0)).Position
+	return Workspace:Raycast(bottom, Vector3.new(0, -4, 0), rayParams) ~= nil
+end
+
 -- 体の入る箱が空いているか（自分の体だけ除く。ほかの子の体があれば空いていない＝人の上・中には出さない。Codex P1）
 local function clearAt(ground: Vector3, size: Vector3, char: Model): boolean
 	local boxParams = OverlapParams.new()
@@ -301,19 +345,9 @@ local function clearAt(ground: Vector3, size: Vector3, char: Model): boolean
 	if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) > 0 then
 		return false
 	end
-	-- 体の部品には当たりの無い物もあるので、ほかの子の体はまん中どうしの近さでも見る
-	for _, other in ipairs(Players:GetPlayers()) do
-		local oc = other.Character
-		if oc and oc ~= char then
-			local ok, cf, osize = pcall(oc.GetBoundingBox, oc)
-			if ok then
-				local d = cf.Position - center
-				local reach = (math.max(osize.X, osize.Z) + math.max(size.X, size.Z)) / 2
-				if Vector2.new(d.X, d.Z).Magnitude < reach and math.abs(d.Y) < (osize.Y + size.Y) / 2 then
-					return false
-				end
-			end
-		end
+	-- 体の部品には当たりの無い物もあるので、ほかの子の体は当たりの有無にかかわらず箱で見る（Codex P1）
+	if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, othersParams(char)) > 0 then
+		return false
 	end
 	return true
 end
@@ -451,7 +485,12 @@ local function onWarp(player, id)
 	local lift = root.Position.Y - char:GetPivot().Position.Y
 	local hip = hum.HipHeight + root.Size.Y / 2
 	local at = Vector3.new(ground.X, ground.Y + hip - lift + 0.5, ground.Z)
-	char:PivotTo(CFrame.new(at) * char:GetPivot().Rotation)
+	local pivot = CFrame.new(at) * char:GetPivot().Rotation
+	if not poseFits(char, pivot) then
+		send(player, "warpNo", { why = "busy" })
+		return
+	end
+	char:PivotTo(pivot)
 	root.AssemblyLinearVelocity = Vector3.zero
 	RankService.event(player, "warp")
 end
