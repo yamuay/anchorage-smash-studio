@@ -263,6 +263,7 @@ function TownScaler.fitProps(root: Instance, s: number, factor: number, groups: 
 	local f = factor / s
 	local count = 0
 	for _, g in groups do
+		local made: { { base: Vector3, list: { BasePart } } } = {}
 		for _, a in all do
 			if done[a] or not string.find(a.Name, g.anchor) then
 				continue
@@ -282,10 +283,63 @@ function TownScaler.fitProps(root: Instance, s: number, factor: number, groups: 
 				end
 			end
 			shrinkAround(list, base, f)
+			table.insert(made, { base = base, list = list })
 			count += 1
+		end
+		if g.pack then
+			TownScaler.packRows(made, g.pack.link, g.pack.k)
 		end
 	end
 	return count
+end
+
+-- YATAI-SCALE-002（Ryota 2026-12-14「屋台が小さいです。他の建物と同じスケールにしてください」）: 小さくした屋台は 13 倍の間かく
+-- （中洲で約 84 studs = 23.5 m）のまま広い道にぽつんと並び、まわりとくらべて小さく見えた。となりどうしが link（studs）より
+-- 近いまとまりを 1 つの列として、列のまん中へ、間かくを k 倍につめる（実物の屋台通りのように肩を並べる）。
+-- items = fitProps の { base, list }（list の部品をまとめて動かす）
+function TownScaler.packRows(items: { any }, link: number, k: number)
+	local n = #items
+	if n < 2 then
+		return
+	end
+	local group: { number } = {}
+	for i = 1, n do
+		group[i] = i
+	end
+	local function root(i: number): number
+		while group[i] ~= i do
+			i = group[i]
+		end
+		return i
+	end
+	for i = 1, n do
+		for j = i + 1, n do
+			local d = items[i].base - items[j].base
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= link then
+				group[root(j)] = root(i)
+			end
+		end
+	end
+	local sums: { [number]: Vector3 } = {}
+	local counts: { [number]: number } = {}
+	for i = 1, n do
+		local r = root(i)
+		sums[r] = (sums[r] or Vector3.zero) + items[i].base
+		counts[r] = (counts[r] or 0) + 1
+	end
+	for i = 1, n do
+		local r = root(i)
+		if counts[r] < 2 then
+			continue
+		end
+		local center = sums[r] / counts[r]
+		local b = items[i].base
+		local to = center + (b - center) * k
+		local move = Vector3.new(to.X - b.X, 0, to.Z - b.Z)
+		for _, p in items[i].list do
+			p.CFrame += move
+		end
+	end
 end
 
 -- TOWN-SIZE-001: 大きさを実物にそろえる（Config REAL1X.FIT）。どれも 13 倍に広げたあとに 1 回だけ呼ぶ。

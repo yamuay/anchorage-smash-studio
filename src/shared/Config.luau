@@ -653,9 +653,13 @@ Config.FUKUOKA_TOWN = {
 		-- 大きさ = 1/13 の街の大きさ × FACTOR（屋台の屋根が 1 倍の子の頭より上になる高さ・長浜の屋台で約 8 studs）
 		PROPS = {
 			-- TOWN-SIZE-001: 1.6 → 2.0（屋根の上 約 2.2 m → 約 2.8 m・実物の屋台の高さ。Ryota 2026-12-14「屋台の大きさが他の建物と比べて小さい」）
-			FACTOR = 2.0,
+			-- YATAI-SCALE-002: 2.0 → 2.6（屋根の上 約 2.8 m → 約 3.6 m・のれんの下 約 3.0 m・カウンター 約 1.0 m。Ryota 2026-12-14 16:18
+			-- 「屋台が小さいです。他の建物と同じスケールにしてください」。2 階建ての家 7〜9 m とならべて、平屋のお店の大きさに見えるように）
+			FACTOR = 2.6,
 			GROUPS = {
-				{ anchor = "^Yatai_%d+$", with = { "^Yatai_", "^Night_YataiLamp" } }, -- 中洲の屋台（Town13Hakata の見た目・当たり・のれん）
+				-- pack（YATAI-SCALE-002）: 13 倍の間かく（約 84 studs）でばらばらだった中洲の屋台を、列のまん中へ間かく k 倍につめる
+				-- （link studs より近い屋台を 1 つの列に。84 × 0.2 ≈ 17 studs = 4.7 m・屋根のはば約 3.6 m の屋台が肩を並べる）
+				{ anchor = "^Yatai_%d+$", with = { "^Yatai_", "^Night_YataiLamp" }, pack = { link = 120, k = 0.2 } }, -- 中洲の屋台（Town13Hakata の見た目・当たり・のれん）
 				{ anchor = "^lm_nagahamayatai$", with = { "nagahamayatai" } }, -- 長浜の屋台（名所 100 の見た目・当たり・名前の札）
 				{ anchor = "^Yatai_Counter$", with = { "^Yatai_" } }, -- 広場の屋台（Luau の箱）
 			},
