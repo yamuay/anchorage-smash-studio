@@ -942,6 +942,9 @@ Config.FUKUOKA_TOWN = {
 	SMASH = {
 		ENABLED = true, -- false で前と同じ（何もこわれない）
 		BUILDING_HITS = 10, -- 建物は、この回数たたくと吹っ飛ぶ（乗り物は 1 回）
+		-- TOWN-GIANT-SMASH-001（Ryota 2026-12-14「大きいときは乗り物と同じように建物も1発で吹っ飛ぶようにしてください。」）:
+		-- 実寸の街で 13 倍の体（サーバーの属性 BodyScale > 1）のときは、建物も 1 回で吹っ飛ぶ。1 倍は今のまま BUILDING_HITS 回。false で前と同じ
+		GIANT_ONE_HIT = true,
 		RESPAWN = 300, -- 吹っ飛んだ物がもどるまでの秒（5 分）。建物は、中に人がいるあいだは待つ
 		RESET = 30, -- この秒たたかれなかった建物は、もとにもどる（あと 10 回から）
 		BUILDING_REACH_RATIO = 0.6, -- 建物の壁までとどく距離 = 技の REACH × これ（ジャブ 3.3・前げり 3.9・スマッシュキック 4.5 studs）

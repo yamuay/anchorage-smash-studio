@@ -697,11 +697,18 @@ end
 
 -- TOWN-REAL1X-002（Codex PR #341 P2）: 乗り物の高さのきょり（1/13 の数字）。実寸の街では、乗り物の上下のはば（まん中 ± 高さの半分）と y のきょり。
 -- 1/13 の街（TS = 1）は前と同じ（まん中とのきょり）
-local function vehicleGap(kind: string, centerY: number, y: number): number
+-- fitKind = TownScale.vehicleFit の種類（car / bus / train / plane）。高さの半分に、実物の大きさの高さの倍率をかける
+-- （TOWN-SIZE-002・Codex P2 PR #360: 見た目だけ低くなり、上の何もない所をなぐってもこわせた。クライアントの TownTraffic.findHit と同じ）
+-- fromBottom = centerY が乗り物の下（道の車はクライアントの rig.cf＝下の高さ）。このときは下から高さ（半分の 2 倍）までのはば
+-- （Codex P2 PR #361: 下を中心に小さくすると、屋根の近くがとどかなくなった）
+local function vehicleGap(kind: string, centerY: number, y: number, fitKind: string, fromBottom: boolean?): number
 	if TS == 1 then
 		return math.abs(centerY - y)
 	end
-	local half = (S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT[kind]) or 0
+	local half = ((S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT[kind]) or 0) * TownScale.vehicleFit(fitKind).Y
+	if fromBottom then
+		return math.max(0, centerY - y, y - (centerY + 2 * half))
+	end
 	return math.max(0, (centerY - half) - y, y - (centerY + half))
 end
 
@@ -711,13 +718,14 @@ local function bodyScale(player): number
 	return if char then char:GetScale() else 1
 end
 
-local function hitBuilding(b, dir: Vector3, at: Vector3?)
+-- oneHit = true で、残りの回数に関係なく 1 回で吹っ飛ぶ（TOWN-GIANT-SMASH-001: 13 倍の体）
+local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
 	end
 	b.lastHit = now
-	b.hp -= 1
+	b.hp = if oneHit then 0 else b.hp - 1
 	if b.hp > 0 then
 		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = labelPoint(b, at) })
 		return
@@ -770,7 +778,10 @@ local function onSwing(attacker, technique)
 	end
 	local b, look = findBuilding(hrp, technique)
 	if b then
-		hitBuilding(b, look, hrp.Position)
+		-- TOWN-GIANT-SMASH-001: 13 倍の体は、乗り物と同じく建物も 1 発。大きさはサーバーの SizeService が決める属性で見る（大きくなる途中は 1 倍あつかい）
+		local scale = attacker:GetAttribute("BodyScale")
+		local giant = S.GIANT_ONE_HIT == true and typeof(scale) == "number" and scale > 1 and attacker:GetAttribute("BodySizing") ~= true
+		hitBuilding(b, look, hrp.Position, giant)
 		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
 		return
 	end
@@ -841,7 +852,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(actual - position).Magnitude > half + S.ROAD_VEHICLE_SLACK or flat(actual - me).Magnitude > reach + half + S.ROAD_VEHICLE_SLACK then
 			return
 		end
-		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y) > VERTICAL then
+		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y, if road.vehicles[k] == "bus" then "bus" else "car", true) > VERTICAL then
 			return -- とどかない
 		end
 		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
@@ -852,7 +863,7 @@ local function onClaim(player, n, kind, a, b, position)
 		end
 		local near = math.huge
 		for _, c in ipairs(trainCars(item, serverNow())) do
-			near = math.min(near, flat(c - me).Magnitude + (vehicleGap("rail", c.Y, me.Y) > VERTICAL + 3 / TS and 1e6 or 0))
+			near = math.min(near, flat(c - me).Magnitude + (vehicleGap("rail", c.Y, me.Y, if item.rail.look == "shinkansen" then "shinkansen" else "train") > VERTICAL + 3 / TS and 1e6 or 0))
 		end
 		if near > reach + item.rail.carLen / 2 + S.MOVING_TOLERANCE then
 			return
@@ -864,7 +875,7 @@ local function onClaim(player, n, kind, a, b, position)
 			return
 		end
 		local p = planeAt(pl, serverNow())
-		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or vehicleGap("plane", p.Y, me.Y) > VERTICAL + 3 / TS then
+		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or vehicleGap("plane", p.Y, me.Y, "plane") > VERTICAL + 3 / TS then
 			return
 		end
 		knockVehicle(string.format("plane_%d", a), position, dir)
