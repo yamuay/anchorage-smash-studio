@@ -697,11 +697,13 @@ end
 
 -- TOWN-REAL1X-002（Codex PR #341 P2）: 乗り物の高さのきょり（1/13 の数字）。実寸の街では、乗り物の上下のはば（まん中 ± 高さの半分）と y のきょり。
 -- 1/13 の街（TS = 1）は前と同じ（まん中とのきょり）
-local function vehicleGap(kind: string, centerY: number, y: number): number
+-- fitKind = TownScale.vehicleFit の種類（car / bus / train / plane）。高さの半分に、実物の大きさの高さの倍率をかける
+-- （TOWN-SIZE-002・Codex P2 PR #360: 見た目だけ低くなり、上の何もない所をなぐってもこわせた。クライアントの TownTraffic.findHit と同じ）
+local function vehicleGap(kind: string, centerY: number, y: number, fitKind: string): number
 	if TS == 1 then
 		return math.abs(centerY - y)
 	end
-	local half = (S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT[kind]) or 0
+	local half = ((S.VEHICLE_HALF_HEIGHT and S.VEHICLE_HALF_HEIGHT[kind]) or 0) * TownScale.vehicleFit(fitKind).Y
 	return math.max(0, (centerY - half) - y, y - (centerY + half))
 end
 
@@ -841,7 +843,7 @@ local function onClaim(player, n, kind, a, b, position)
 		if flat(actual - position).Magnitude > half + S.ROAD_VEHICLE_SLACK or flat(actual - me).Magnitude > reach + half + S.ROAD_VEHICLE_SLACK then
 			return
 		end
-		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y) > VERTICAL then
+		if flat(position - me).Magnitude > reach + half or vehicleGap("road", position.Y, me.Y, if road.vehicles[k] == "bus" then "bus" else "car") > VERTICAL then
 			return -- とどかない
 		end
 		knockVehicle(string.format("road_%d_%d", a, k), position, dir)
@@ -852,7 +854,7 @@ local function onClaim(player, n, kind, a, b, position)
 		end
 		local near = math.huge
 		for _, c in ipairs(trainCars(item, serverNow())) do
-			near = math.min(near, flat(c - me).Magnitude + (vehicleGap("rail", c.Y, me.Y) > VERTICAL + 3 / TS and 1e6 or 0))
+			near = math.min(near, flat(c - me).Magnitude + (vehicleGap("rail", c.Y, me.Y, if item.rail.look == "shinkansen" then "shinkansen" else "train") > VERTICAL + 3 / TS and 1e6 or 0))
 		end
 		if near > reach + item.rail.carLen / 2 + S.MOVING_TOLERANCE then
 			return
@@ -864,7 +866,7 @@ local function onClaim(player, n, kind, a, b, position)
 			return
 		end
 		local p = planeAt(pl, serverNow())
-		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or vehicleGap("plane", p.Y, me.Y) > VERTICAL + 3 / TS then
+		if flat(p - me).Magnitude > reach + math.max(pl.len, pl.span) / 2 + S.MOVING_TOLERANCE or vehicleGap("plane", p.Y, me.Y, "plane") > VERTICAL + 3 / TS then
 			return
 		end
 		knockVehicle(string.format("plane_%d", a), position, dir)
