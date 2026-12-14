@@ -1002,7 +1002,25 @@ local function perform(attacker, technique, shown, now, special, easy)
 	if attacker.Character then
 		BodyMotion.play(attacker.Character, shown)
 	end
-	task.delay(C.WINDUP[technique] + giantWindup(attacker), function() -- TOWN-REAL1X-002: 13 倍は出始めがおそい
+	-- TOWN-SMASH-TIMING-001（Ryota 2026-12-14「建物がふっとぶタイミングが遅いので…当たった瞬間に吹っ飛んでいくように」）:
+	-- 街の建物・乗り物（swingListeners）は、こぶしや足が届く見た目の瞬間（WINDUP）に知らせる。
+	-- 13 倍の出始めのおそさ（GIANT_WINDUP）は人との戦いで相手がよけるための待ちなので、人への当たり（resolveHit）だけにかける
+	-- （前は建物にも 0.45 秒かかり、こぶしが当たってから約 0.5 秒あとに飛んでいた）
+	local extra = giantWindup(attacker)
+	local function swingNow()
+		if special and specialToken[attacker] ~= special.token then
+			return
+		end
+		if attacker.Parent and isRealPlayer(attacker) then
+			for _, fn in ipairs(swingListeners) do
+				task.spawn(fn, attacker, technique)
+			end
+		end
+	end
+	if extra > 0 then
+		task.delay(C.WINDUP[technique], swingNow)
+	end
+	task.delay(C.WINDUP[technique] + extra, function() -- TOWN-REAL1X-002: 13 倍は出始めがおそい
 		if special and specialToken[attacker] ~= special.token then
 			return -- P2-JOB-001: 当たりの確かめまでに、その必殺技が止められた（ふっとばされた・モンコン OFF など）。古い発は当てない
 		end
@@ -1012,10 +1030,8 @@ local function perform(attacker, technique, shown, now, special, easy)
 				GymArena.strikeBags(attacker, C.REACH[technique], C.CONE_DOT)
 			end
 			resolveHit(attacker, technique, shown, combo, special)
-			if isRealPlayer(attacker) then
-				for _, fn in ipairs(swingListeners) do
-					task.spawn(fn, attacker, technique)
-				end
+			if extra <= 0 then
+				swingNow()
 			end
 		end
 	end)

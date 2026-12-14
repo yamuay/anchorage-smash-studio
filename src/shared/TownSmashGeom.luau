@@ -1,0 +1,54 @@
+--!strict
+-- TOWN-SMASH-TIMING-001（Ryota 2026-12-14「建物がふっとぶタイミングが遅いので…当たった瞬間に吹っ飛んでいくように」）:
+-- 技の前にある建物を 1 けん選ぶ式。サーバー（TownSmashService.findBuilding）と、クライアントの先読み（TownSmash.predict）で
+-- 同じ式を使い、選ぶ建物がずれないようにする。決めるのはいつもサーバー（クライアントは見た目を先に出すだけ）。
+
+local TownSmashGeom = {}
+
+-- クライアントの先読みの決まり（Config.luau はほかの作業とぶつかりやすいので、ここに置く）
+-- ENABLED = false で先読みしない（前と同じく、サーバーの知らせが来てから飛ぶ）
+-- CONFIRM = 先読みで飛ばしたあと、この秒のうちにサーバーの「吹っ飛んだ」が来なければ、建物の見た目をもどす
+-- HIT_FLASH_SKIP = 先読みで点滅させた建物は、この秒のうちに来たサーバーの「当たった」で、もう一度は点滅させない
+TownSmashGeom.PREDICT = {
+	ENABLED = true,
+	CONFIRM = 1.5,
+	HIT_FLASH_SKIP = 0.8,
+}
+
+export type Box = { center: Vector3, hx: number, hz: number, top: number }
+
+-- list の中から、pos の目の前（look の向き）で reach の中にあるいちばん近い 1 けん。
+-- boxesOf(item) = その建物の足もとの四角（まとめた建物は複数）・isDown(item) = こわれているか。
+-- body = 体の大きさ（高さの帯を体に合わせる）・facingDot = 建物のほうを向いているか（壁のすぐそば 1.2 studs は向きを見ない）
+function TownSmashGeom.pick<T>(
+	list: { T },
+	boxesOf: (T) -> { Box },
+	isDown: (T) -> boolean,
+	pos: Vector3,
+	look: Vector3,
+	reach: number,
+	body: number,
+	facingDot: number
+): T?
+	local best: T? = nil
+	local bestDist = math.huge
+	for _, item in ipairs(list) do
+		if not isDown(item) then
+			for _, q in ipairs(boxesOf(item)) do
+				local rel = pos - q.center
+				local cx = math.clamp(rel.X, -q.hx, q.hx)
+				local cz = math.clamp(rel.Z, -q.hz, q.hz)
+				local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
+				local dist = toWall.Magnitude
+				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 * body and pos.Y < q.top + 3 * body then
+					if dist < 1.2 or toWall.Unit:Dot(look) >= facingDot then
+						best, bestDist = item, dist
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+return TownSmashGeom
