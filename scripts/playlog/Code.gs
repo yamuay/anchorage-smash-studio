@@ -110,6 +110,11 @@ function doPost(e) {
   if (data && typeof data.EventType === 'string') {
     return onRobloxWebhook_(data);
   }
+  // ゲームのサーバーが前に失敗したときの短い符号（例 not_json:302）。実行ログに出して原因を調べる（PLAY-LOG-005）。
+  // 決まった形（英小文字と _ と HTTP の番号）だけを出す
+  if (data && typeof data.diag === 'string' && /^[a-z_]{1,24}:(\d{3}|-)$/.test(data.diag)) {
+    console.log('diag ' + data.diag);
+  }
   if (!data || data.v !== 1 || typeof data.batch !== 'string' || !Array.isArray(data.rows) || data.rows.length > 100) {
     return reply_({ ok: false, error: 'bad_shape' });
   }

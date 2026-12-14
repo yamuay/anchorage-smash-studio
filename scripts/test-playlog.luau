@@ -6,6 +6,8 @@ local posts = {}
 local nextStatus = 200
 local nextBody = '{"ok":true}'
 local forcePosts = 0
+local redirectMode = nil -- "echo" なら POST に 302 と Location を返す（PLAY-LOG-005）
+local gets = {}
 local duringPost = nil -- 送っている途中に 1 回だけ呼ぶ（閉じるときの flush のまね）
 local failBatch = nil -- この束の id だけ応答を読めないことにする（PLAY-LOG-004）
 local addedCb, removingCb, closeCb
@@ -37,7 +39,16 @@ local Http = {
 		return { AddPrefix = function(_, p) return p .. "<" .. name .. ">" end }
 	end,
 	RequestAsync = function(_, req)
+		if req.Method == "GET" then
+			table.insert(gets, req)
+			return { StatusCode = 200, Success = true, Body = '{"ok":true}' }
+		end
 		table.insert(posts, req)
+		if redirectMode == "echo" then
+			return { StatusCode = 302, Success = false, Body = "", Headers = { Location = "https://script.googleusercontent.com/macros/echo?user_content_key=x" } }
+		elseif redirectMode == "evil" then
+			return { StatusCode = 302, Success = false, Body = "", Headers = { location = "https://example.com/x" } }
+		end
 		if duringPost then
 			local f = duringPost
 			duringPost = nil
@@ -219,6 +230,34 @@ check(forcePosts == 2, "送っている途中に閉じたら、閉じるとき�
 check(seen.q1 and seen.q2 and seen.q3 and seen.q4 and seen.q5, "全部の行が送られる")
 local _, btQ = S._rows()
 check(#btQ == 0, "全部届いたら残らない")
+
+-- Roblox が 302 をたどらなかったとき、答えの置き場所を自分で読む（PLAY-LOG-005）
+clock += 10000
+local r1 = { UserId = 901, Name = "kid_redir" }
+addedCb(r1) removingCb(r1)
+redirectMode = "echo"
+S._flush(false)
+local _, btR = S._rows()
+check(#gets == 1 and string.sub(gets[1].Url, 1, 37) == "https://script.googleusercontent.com/", "302 のあと答えの置き場所を GET")
+check(#btR == 0, "置き場所の答えが ok:true なら届いた")
+-- ほかのドメインへの転送はたどらない
+local r2 = { UserId = 902, Name = "kid_evil" }
+addedCb(r2) removingCb(r2)
+redirectMode = "evil"
+clock += 10000
+S._flush(false)
+local _, btE = S._rows()
+check(#gets == 1 and #btE == 1, "script.googleusercontent.com 以外の転送はたどらず失敗あつかい")
+-- 失敗のあとに送る束には diag（符号だけ）がつく
+redirectMode = nil
+clock += 10000
+S._flush(false)
+check(string.find(posts[#posts].Body, '"diag":"not_json:302"', 1, true) ~= nil, "前の失敗の符号を diag で送る")
+local r3 = { UserId = 903, Name = "kid_after2" }
+addedCb(r3) removingCb(r3)
+clock += 10000
+S._flush(false)
+check(string.find(posts[#posts].Body, "diag", 1, true) == nil, "届いたあとは diag を送らない")
 
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do
