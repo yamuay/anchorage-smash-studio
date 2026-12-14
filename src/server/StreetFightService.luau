@@ -115,6 +115,11 @@ end
 
 -- TOWN-SPAR-001: 街のスパーが終わったとき、「3 回で外れる」の回数を 0 にもどす（HUD ののこりを OUTS にもどすのと合わせる・Codex #235 P2）
 -- TOWN-VEHICLE-SIZE-001: ひと休み中・もどった直後（RESPAWN_SAFE）の子か（街の乗り物でふっとばさない）
+-- ONBOARD-GIANT-001: 見回りが、この子が街の中にいるのをもう見たか（見る前に大きくすると、ジムから出た所の 1 倍もどしで消える）
+function StreetFightService.townSeen(player)
+	return wasInTown[player] == true
+end
+
 function StreetFightService.isProtected(player)
 	return resting[player] == true or now() < (safeUntil[player] or 0)
 end

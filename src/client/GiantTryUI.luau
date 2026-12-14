@@ -1,0 +1,180 @@
+-- ONBOARD-GIANT-001: はじめての人の「どっちで遊ぶ？」（街で大きくなって ビルをドカーン！／ガネーシャと対戦）と、
+-- 体験のあとの「次はどうする？」（ジムでガネーシャと対戦／このまま街を歩く）の 2 つのボタンの板・ねらうビルの光る輪（本人の画面だけ）。
+-- 出す・消すはサーバーの知らせ（Remotes.Ui の "giantChoice" / "giantAfter" / "giantClose" / "giantTarget" / "giantTargetOff"）で決まる。
+-- 送るのはボタンの 1 語（Remotes.OnboardChoice: "giant" | "ganesha" | "gym" | "walk"）だけ。運ぶ所・大きさ・終わりはサーバーが決める。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local UI = require(script.Parent.UI)
+
+local G = Config.ONBOARD and Config.ONBOARD.GIANT
+local T = G and G.TEXT
+
+local GiantTryUI = {}
+
+local panel, title, leftButton, rightButton, autoLabel, scaler = nil, nil, nil, nil, nil, nil
+local kind = nil -- 今出している問い（"giantChoice" | "giantAfter"）
+local closeAt = 0
+local ring, beacon = nil, nil
+local shownLeft = nil -- 字を書きかえるのは、のこりの秒が変わったときだけ（訳の置きかえと毎コマ取り合わない）
+
+local function hide()
+	kind = nil
+	if panel then
+		panel.Visible = false
+	end
+end
+
+local function send(choice)
+	if not kind then
+		return
+	end
+	Remotes.OnboardChoice:FireServer(choice)
+	hide()
+end
+
+local function build()
+	-- 画面のまん中の板（ボタン 2 つ）。スマホでは画面の横はばの 9 割まで大きくする
+	panel = UI.frame(UI.gui, UDim2.fromOffset(520, 250), UDim2.fromScale(0.5, 0.5), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 18 })
+	panel.Name = "GiantTryPanel"
+	panel.Visible = false
+	panel.ZIndex = 20
+	UI.stroke(panel, UI.colors.gold, 4)
+	scaler = Instance.new("UIScale")
+	scaler.Parent = panel
+	title = UI.label(panel, "", UDim2.new(1, -30, 0, 46), UDim2.fromOffset(15, 12), { maxSize = 34 })
+	leftButton = UI.button(panel, "", UDim2.fromOffset(235, 130), UDim2.fromOffset(15, 66), UI.colors.orange, function()
+		send(if kind == "giantChoice" then "giant" else "gym")
+	end, { maxSize = 30 })
+	rightButton = UI.button(panel, "", UDim2.fromOffset(235, 130), UDim2.fromOffset(270, 66), UI.colors.blue, function()
+		send(if kind == "giantChoice" then "ganesha" else "walk")
+	end, { maxSize = 30 })
+	autoLabel = UI.label(panel, "", UDim2.new(1, -30, 0, 34), UDim2.fromOffset(15, 206), { maxSize = 22 })
+	for _, inst in ipairs({ title, leftButton, rightButton, autoLabel }) do
+		inst.ZIndex = 21
+	end
+	UI.onLayout(function()
+		local camera = Workspace.CurrentCamera
+		local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+		-- 板が画面の 9 割（横）・7 割（たて）に入るまで小さくする。パソコンでは 1 倍まで
+		local k = math.min(1.15, view.X * 0.9 / 520, view.Y * 0.7 / 250)
+		scaler.Scale = k
+		UI.scaleText(panel, k)
+	end)
+end
+
+local function show(which, seconds)
+	if not panel then
+		build()
+	end
+	kind = which
+	shownLeft = nil
+	closeAt = os.clock() + (tonumber(seconds) or 10)
+	if which == "giantChoice" then
+		title.Text = T.title
+		leftButton.Text = T.giant
+		rightButton.Text = T.ganesha
+	else
+		title.Text = T.after_title
+		leftButton.Text = T.to_gym
+		rightButton.Text = T.walk
+	end
+	panel.Visible = true
+end
+
+-- ねらうビルの足もとの光る輪と、上の「▼」（本人の画面だけ・当たりなし）
+local function clearTarget()
+	if ring then
+		ring:Destroy()
+		ring = nil
+	end
+	if beacon then
+		beacon:Destroy()
+		beacon = nil
+	end
+end
+
+local function showTarget(data)
+	clearTarget()
+	if type(data) ~= "table" or typeof(data.center) ~= "Vector3" or type(data.radius) ~= "number" or type(data.top) ~= "number" then
+		return
+	end
+	local r = math.clamp(data.radius, 4, 400)
+	ring = Instance.new("Part")
+	ring.Name = "GiantTryRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = UI.colors.gold
+	ring.Transparency = 0.35
+	ring.Size = Vector3.new(1.2, r * 2, r * 2)
+	ring.CFrame = CFrame.new(data.center + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = Workspace
+	beacon = Instance.new("Part")
+	beacon.Name = "GiantTryBeacon"
+	beacon.Anchored = true
+	beacon.CanCollide = false
+	beacon.CanQuery = false
+	beacon.CanTouch = false
+	beacon.Transparency = 1
+	beacon.Size = Vector3.one
+	beacon.CFrame = CFrame.new(data.center.X, data.top + 12, data.center.Z)
+	beacon.Parent = Workspace
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(120, 120)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Parent = beacon
+	local arrow = Instance.new("TextLabel")
+	arrow.BackgroundTransparency = 1
+	arrow.Size = UDim2.fromScale(1, 1)
+	arrow.Text = "▼"
+	arrow.TextScaled = true
+	arrow.Font = Enum.Font.SourceSansBold
+	arrow.TextColor3 = UI.colors.gold
+	arrow.TextStrokeTransparency = 0
+	arrow.Parent = bb
+end
+
+function GiantTryUI.init()
+	if not (G and G.ENABLED == true) then
+		return
+	end
+	Remotes.Ui.OnClientEvent:Connect(function(event, data)
+		if event == "giantChoice" or event == "giantAfter" then
+			show(event, type(data) == "table" and data.seconds or nil)
+		elseif event == "giantClose" then
+			hide()
+		elseif event == "giantTarget" then
+			showTarget(data)
+		elseif event == "giantTargetOff" then
+			clearTarget()
+		end
+	end)
+	-- のこりの秒と、輪のゆっくりした明るさのゆれ
+	RunService.Heartbeat:Connect(function()
+		if ring then
+			ring.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 5)
+		end
+		if kind and autoLabel then
+			local left = math.max(0, math.ceil(closeAt - os.clock()))
+			if left == shownLeft then
+				return
+			end
+			shownLeft = left
+			autoLabel.Text = string.format(if kind == "giantChoice" then T.auto else T.after_auto, left)
+		end
+	end)
+end
+
+return GiantTryUI

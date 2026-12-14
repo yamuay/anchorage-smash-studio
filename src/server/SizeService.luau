@@ -184,6 +184,38 @@ local function onAsk(player: Player, intent: unknown)
 	task.spawn(change, player, state, target)
 end
 
+-- ONBOARD-GIANT-001: サーバーの都合で 13 倍にする（はじめての人の「大きくなってビルをドカーン！」）。
+-- クライアントの願い（onAsk）と同じ決まり（変えられない所・growGuard・せまい所）で確かめる。連打の間かくだけは見ない。
+-- 大きくなり始めたら nil、だめなら理由の 1 語（"busy" | "body" | "locked" | growGuard の理由 | "narrow"）
+function SizeService.grow(player: Player): string?
+	local state = stateOf(player)
+	if state.busy then
+		return "busy"
+	end
+	if state.scale > 1 then
+		return nil -- もう大きい
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not character or not humanoid or not root or humanoid.Health <= 0 or humanoid.PlatformStand then
+		return "body"
+	end
+	if player:GetAttribute("BodySizeLocked") == true then
+		return "locked"
+	end
+	local why = if growGuard then growGuard(player) else nil
+	if why then
+		return why
+	end
+	if not SizeRules.fits(character, S.GIANT, S) then
+		return "narrow"
+	end
+	state.lastAsk = os.clock()
+	task.spawn(change, player, state, S.GIANT)
+	return nil
+end
+
 local function onCharacter(player: Player, character: Model)
 	local state = stateOf(player)
 	state.token += 1 -- とちゅうの切りかえを止める

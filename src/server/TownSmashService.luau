@@ -719,7 +719,13 @@ local function bodyScale(player): number
 end
 
 -- oneHit = true で、残りの回数に関係なく 1 回で吹っ飛ぶ（TOWN-GIANT-SMASH-001: 13 倍の体）
-local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?)
+-- ONBOARD-GIANT-001: 建物が吹っ飛んだときに知らせる先（はじめての人の「ドカーン！」の終わりを見る）。fn(id, 吹っ飛ばした子)
+local downHooks = {}
+function TownSmashService.onBuildingDown(fn)
+	table.insert(downHooks, fn)
+end
+
+local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, attacker: Player?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
@@ -736,6 +742,9 @@ local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?)
 	setState("b_" .. b.def.id, back)
 	downEvent({ key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir })
 	respawnBuilding(b, back)
+	for _, fn in ipairs(downHooks) do
+		task.spawn(fn, b.def.id, attacker)
+	end
 end
 
 -- ---- 当たり ---------------------------------------------------------------------------------------------
@@ -781,7 +790,7 @@ local function onSwing(attacker, technique)
 		-- TOWN-GIANT-SMASH-001: 13 倍の体は、乗り物と同じく建物も 1 発。大きさはサーバーの SizeService が決める属性で見る（大きくなる途中は 1 倍あつかい）
 		local scale = attacker:GetAttribute("BodyScale")
 		local giant = S.GIANT_ONE_HIT == true and typeof(scale) == "number" and scale > 1 and attacker:GetAttribute("BodySizing") ~= true
-		hitBuilding(b, look, hrp.Position, giant)
+		hitBuilding(b, look, hrp.Position, giant, attacker)
 		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
 		return
 	end
@@ -1232,6 +1241,32 @@ function TownSmashService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		swings[player], swingCount[player], lastClaim[player], bumpedAt[player] = nil, nil, nil, nil
 	end)
+end
+
+-- ONBOARD-GIANT-001: near から maxDist の中の、こわれていない建物（近い順）。
+-- { id, center（足もとのまん中）, boxes = { { center, hx, hz, top } } }。中身は写し（こちらの表は変えさせない）
+function TownSmashService.standingNear(near: Vector3, maxDist: number)
+	local list = {}
+	for _, b in ipairs(buildingList) do
+		local d = flat(b.center - near).Magnitude
+		if not b.down and d <= maxDist then
+			local boxes = {}
+			for _, q in ipairs(b.boxes or { b }) do
+				table.insert(boxes, { center = q.center, hx = q.hx, hz = q.hz, top = q.top })
+			end
+			table.insert(list, { id = b.def.id, center = b.center, boxes = boxes, dist = d })
+		end
+	end
+	table.sort(list, function(a, c)
+		return a.dist < c.dist
+	end)
+	return list
+end
+
+-- ONBOARD-GIANT-001: その建物が今こわれているか（無い id は true）
+function TownSmashService.isBuildingDown(id: string): boolean
+	local b = buildings[id]
+	return b == nil or b.down == true
 end
 
 -- テスト用（Studio のコマンドバー・MCP）: 状態を見る
