@@ -345,6 +345,7 @@ local function giantTry(player, char)
 		return false
 	end
 	StreetFightService.skipWelcome(player) -- 運ぶ前に（見回りが先に案内を出さないように）
+	local home = char:GetPivot() -- 大きくなれなかったら、ここ（ジムのリングのそば）へもどしてガネーシャ戦へ
 	local target = placeForTry(player, char)
 	if not target then
 		return false
@@ -354,8 +355,6 @@ local function giantTry(player, char)
 	pcall(function()
 		player:RequestStreamAroundAsync(target.stand, 3) -- 立つ所のまわりを先にとどける（StreamingEnabled の place）
 	end)
-	PlayerData.setIntroSeen(player) -- 体験が始まった（次からは出さない）
-	logGiant(player, "OnboardGiantChosen")
 	StreetFightService.set(player, true, nil) -- 街のモンコン（ビルをなぐれるのは着けている間だけ）
 	-- 見回り（0.5 秒ごと）が街に入ったのを見るまで待つ。見る前に大きくすると、ジムを出た所の 1 倍もどしで消える
 	local waitUntil = os.clock() + 4
@@ -367,11 +366,28 @@ local function giantTry(player, char)
 		trying[player] = nil
 		return true
 	end
+	-- Codex PR #365 P2: 近くに街のモンコンの子がいると growGuard が "wait" を返す。少しの間やり直し、
+	-- それでもだめなら、ふつうの大きさのまま残さず（1 発でこわせない・introSeen も立てない）、ジムへもどしてガネーシャ戦へ
 	local why = SizeService.grow(player)
-	if why ~= nil then
-		root.Anchored = false
-		warn("[OnboardService] 大きくなれない: " .. tostring(why))
+	local retryUntil = os.clock() + (tonumber(G.GROW_RETRY_SECONDS) or 5)
+	while why ~= nil and os.clock() < retryUntil and player.Parent == Players and player.Character == char do
+		task.wait(0.5)
+		why = SizeService.grow(player)
 	end
+	if why ~= nil then
+		warn("[OnboardService] 大きくなれない: " .. tostring(why))
+		trying[player] = nil
+		if player.Parent ~= Players or player.Character ~= char then
+			return true
+		end
+		StreetFightService.set(player, false, nil)
+		SizeService.resetNow(player)
+		char:PivotTo(home)
+		root.Anchored = false
+		return false -- run が「今は街に行けないので、ガネーシャと対戦しよう！」と 1 戦目へ
+	end
+	PlayerData.setIntroSeen(player) -- 大きくなれた＝体験が始まった（次からは出さない）
+	logGiant(player, "OnboardGiantChosen")
 	smashedBy[player] = nil
 	Remotes.Ui:FireClient(player, "giantTarget", {
 		center = target.center,
