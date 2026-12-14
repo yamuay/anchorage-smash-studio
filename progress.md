@@ -31,6 +31,13 @@
 - **確かめたこと（クラウド）**: `check-luau-brackets.py`・`check-kids-kanji.py`・`i18n.py --check --strict`・`gen-town13-*.py --check` 6 本 OK。Blender の 2 本の台本で FBX と絵（docs/proposals/town13_mall/・town13_robot/）。Luau の実行・Studio・スマホは PC で（NOT RUN）。
 - **PC でやること**: t13s_mall.fbx・t13r_robot.fbx を Model として上げる → `build_town13.luau` の Town13Mall の番号・`Config.TOWN_ROBOT.MODEL` を入れる → Edit で build_town13 を流して保存 → Play でロボの勝負・スマホ表示。
 
+## PLAY-LOG-004 送れない束があっても、ほかの行は送る — Claude 2026-12-14
+
+> ブランチ `claude/play-log-no-block`（main の上）。Ryota 2026-12-14「昨日19時ごろに1時間くらい遊んだはずですが、ログに記録されていません」。
+- **わかったこと**: Apps Script の実行数で、12/13 18:57 から 20:16 まで同じ間かく（2・4・8 分のあと 10 分ごと）の doPost が続いていた＝あるサーバーが 1 つの束を送り直し続けていた。最初の 18:57 の doPost でその束の行（18:55 の人）はシートに書かれているので、シートには届いているのにサーバーが応答を読めていなかった（理由はサーバーのログでしかわからない）。`flush` は最初の失敗で止まるので、そのうしろに並んだ行（オーナーの遊び）は一度も送られず、20:16 にサーバーが閉じて消えた。
+- **直し**: `flush` は失敗した束があっても、ほかの束もすべて送る。失敗した束だけ同じ id で残す。全部失敗したときだけ間をあける。シートは同じ束を 2 回書かないので、何度送っても重ならない。
+- **確かめたこと（クラウド）**: `python scripts/test-playlog.py`（読めない束を 1 つ作り、うしろの行が送られることを追加。前のコードでは失敗することも確認）・`rojo build`・`check-luau-brackets.py`・`check-kids-kanji.py`。
+
 ## PLAY-LOG-002 プレイ記録に国と地域を足す — Claude 2026-12-12
 
 > ブランチ `claude/play-log-country`（main 6ba1a05 の上）。Ryota 2026-12-12「roblox_play_log に追加して」（シート roblox_access に国・地域の列を足したあと）。

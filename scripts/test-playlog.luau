@@ -5,6 +5,9 @@ local function check(c, msg) if not c then error("FAIL: " .. msg) end print("ok 
 local posts = {}
 local nextStatus = 200
 local nextBody = '{"ok":true}'
+local forcePosts = 0
+local duringPost = nil -- 送っている途中に 1 回だけ呼ぶ（閉じるときの flush のまね）
+local failBatch = nil -- この束の id だけ応答を読めないことにする（PLAY-LOG-004）
 local addedCb, removingCb, closeCb
 local playerList = {}
 local guid = 0
@@ -35,6 +38,16 @@ local Http = {
 	end,
 	RequestAsync = function(_, req)
 		table.insert(posts, req)
+		if duringPost then
+			local f = duringPost
+			duringPost = nil
+			local before = #posts
+			f()
+			forcePosts = #posts - before
+		end
+		if failBatch and string.find(req.Body, '"batch":"' .. failBatch .. '"', 1, true) then
+			return { StatusCode = 200, Success = true, Body = "<html>error</html>" }
+		end
 		return { StatusCode = nextStatus, Success = nextStatus < 300, Body = nextBody }
 	end,
 	JSONEncode = function(_, v) return encode(v) end,
@@ -153,6 +166,59 @@ clock += 10000
 S._flush(false)
 local _, bt3c = S._rows()
 check(#bt3c == 0, "ok:true で消える")
+
+-- 1 つの束が失敗し続けても、うしろの束は送る（PLAY-LOG-004。2026-12-13 の取りこぼし）
+clock += 10000
+local s1 = { UserId = 701, Name = "stuck" }
+addedCb(s1) removingCb(s1)
+S._flush(false) -- この束は届く前提でまず作る
+local _, btS = S._rows()
+check(#btS == 0, "前の束は届いた")
+local s2 = { UserId = 702, Name = "kid_stuck" }
+addedCb(s2) removingCb(s2)
+local nBefore = #posts
+-- いま作られる束の id を失敗にする（つぎの GUID）
+failBatch = "g" .. tostring(guid + 1)
+S._flush(false)
+local _, btS2 = S._rows()
+check(#btS2 == 1, "読めなかった束は残る")
+local s3 = { UserId = 703, Name = "kid_after" }
+addedCb(s3) removingCb(s3)
+clock += 10000
+S._flush(false)
+local sentAfter = false
+for i = nBefore + 1, #posts do
+	if string.find(posts[i].Body, "kid_after", 1, true) then sentAfter = true end
+end
+check(sentAfter, "失敗し続ける束があっても、うしろの行は送る")
+local _, btS3 = S._rows()
+check(#btS3 == 1 and string.find(encode(btS3[1].rows), "kid_stuck", 1, true) ~= nil, "失敗した束だけ残る")
+failBatch = nil
+clock += 10000
+S._flush(false)
+local _, btS4 = S._rows()
+check(#btS4 == 0, "読めるようになったら消える")
+
+-- 送っている途中に閉じても、まだ送っていない束は閉じるときの flush が送る（Codex P1）
+clock += 10000
+for i = 1, 5 do
+	local p = { UserId = 800 + i, Name = "q" .. i }
+	addedCb(p) removingCb(p)
+end
+-- MAX_BATCH = 2 なので束は 3 つ。1 つ目を送っている途中に force の flush
+local firstPost = #posts + 1
+duringPost = function() S._flush(true) end
+S._flush(false)
+local seen = {}
+for i = firstPost, #posts do
+	for _, nm in ipairs({ "q1", "q2", "q3", "q4", "q5" }) do
+		if string.find(posts[i].Body, '"' .. nm .. '"', 1, true) then seen[nm] = true end
+	end
+end
+check(forcePosts == 2, "送っている途中に閉じたら、閉じるときの flush がまだ送っていない 2 束を送る")
+check(seen.q1 and seen.q2 and seen.q3 and seen.q4 and seen.q5, "全部の行が送られる")
+local _, btQ = S._rows()
+check(#btQ == 0, "全部届いたら残らない")
 
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do
