@@ -718,13 +718,14 @@ local function bodyScale(player): number
 	return if char then char:GetScale() else 1
 end
 
-local function hitBuilding(b, dir: Vector3, at: Vector3?)
+-- oneHit = true で、残りの回数に関係なく 1 回で吹っ飛ぶ（TOWN-GIANT-SMASH-001: 13 倍の体）
+local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
 	end
 	b.lastHit = now
-	b.hp -= 1
+	b.hp = if oneHit then 0 else b.hp - 1
 	if b.hp > 0 then
 		Remotes.CombatEvent:FireAllClients("townHit", { id = b.def.id, left = b.hp, total = S.BUILDING_HITS, parts = b.visuals, position = labelPoint(b, at) })
 		return
@@ -777,7 +778,10 @@ local function onSwing(attacker, technique)
 	end
 	local b, look = findBuilding(hrp, technique)
 	if b then
-		hitBuilding(b, look, hrp.Position)
+		-- TOWN-GIANT-SMASH-001: 13 倍の体は、乗り物と同じく建物も 1 発。大きさはサーバーの SizeService が決める属性で見る（大きくなる途中は 1 倍あつかい）
+		local scale = attacker:GetAttribute("BodyScale")
+		local giant = S.GIANT_ONE_HIT == true and typeof(scale) == "number" and scale > 1 and attacker:GetAttribute("BodySizing") ~= true
+		hitBuilding(b, look, hrp.Position, giant)
 		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
 		return
 	end
