@@ -1123,8 +1123,16 @@ local function loadBuildings(town: Model)
 					table.insert(boxes, { center = Vector3.new((a0 + a1) / 2, c0, (d0 + d1) / 2), hx = (a1 - a0) / 2, hz = (d1 - d0) / 2, top = c1 })
 				end
 			end
+			if #boxes == 0 then
+				-- 低い物だけでできた建物（長浜の屋台は当たりが高さ 3.6 studs だけ）は、うすい板の線で全部外れるので、高さを見ずに四角にする
+				for _, p in ipairs(shapes) do
+					local a0, a1, c0, c1, d0, d1 = boxOf(p)
+					table.insert(boxes, { center = Vector3.new((a0 + a1) / 2, c0, (d0 + d1) / 2), hx = (a1 - a0) / 2, hz = (d1 - d0) / 2, top = c1 })
+				end
+			end
 			if #shapes == 0 or #boxes == 0 then
-				continue -- 形が無い（メッシュも当たりもまだ無い）。④ で外れるのと同じく、こわれない
+				warn("[TownSmashService] Smashable の建物に形が無い（こわれない）: " .. id)
+				continue -- 形が無い（メッシュも当たりもまだ無い）
 			end
 			b.center = Vector3.new((x0 + x1) / 2, y0, (z0 + z1) / 2)
 			b.hx, b.hz, b.top = (x1 - x0) / 2, (z1 - z0) / 2, y1
@@ -1245,6 +1253,9 @@ local function loadBuildings(town: Model)
 		end
 	end
 	buildingList = kept
+	for _, id in ipairs(missing) do
+		dynamic[id] = nil -- ④ で外れた ②'' の建物は、_dynamic にも残さない
+	end
 	if #missing > 0 then
 		warn(string.format("[TownSmashService] 見た目が見つからない建物 %d けん（こわれない）: %s", #missing, table.concat(missing, " ", 1, math.min(#missing, 12))))
 	end
