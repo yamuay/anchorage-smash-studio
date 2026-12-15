@@ -40,7 +40,9 @@ function TownSmashGeom.pick<T>(
 				local cz = math.clamp(rel.Z, -q.hz, q.hz)
 				local toWall = Vector3.new(cx - rel.X, 0, cz - rel.Z)
 				local dist = toWall.Magnitude
-				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 * body and pos.Y < q.top + 3 * body then
+				-- 上の限りは、屋根の上に立った子の体のまん中（屋根 + 約 3.66 × 体の大きさ）がとどく 4.5 × 体（TOWN-SMASH-ALL-004・
+				-- Codex PR #382 P2: 柳橋の市場の屋根の上からなぐっても当たらなかった。前は 3 × 体で、屋根の上の子は 1 倍 80.4 > 79.7・13 倍 124.2 > 115.7 で外れた）
+				if dist <= reach and dist < bestDist and pos.Y > q.center.Y - 3 * body and pos.Y < q.top + 4.5 * body then
 					if dist < 1.2 or toWall.Unit:Dot(look) >= facingDot then
 						best, bestDist = item, dist
 					end
