@@ -6,6 +6,9 @@
 -- P2-SPAR-001（2026-12-03）: 版を 7 にして、クリアしたスパーの強さの印（spars・[強さの id] = true）を足した（重ね方は trials と同じ「合わせた集合」）。
 -- ANCHOR-P-001（2026-12-07）: 版を 8 にして、アンカレP の帳面（ap・形は AnchorPLedger）を足した。重ね方は「いまの表に、まだ保存していない P を
 --   id つきで重ねる」（同じ id は 2 回足さない・UpdateAsync をやり直しても二重にならない）。交換も同じ書きこみの中で、足りるときだけ書く。
+-- RETAIN-RANK-001（2026-12-14）: 版を 9 にして、ドカーン・ランク（rank = { xp, lm, m }）を足した。パワーは「まだ保存していない分」だけを
+--   いまの表に足す（UpdateAsync をやり直しても、そのたびに新しい表に同じ差を足すだけ＝二重にならない）。来た名所の印は合わせた集合、
+--   ミッションの進みは「できた数（done）」の多いほう（同じならこの回）。
 -- 本名・学校・SNS ID などは扱わない。キーは Roblox の UserId のみ。
 -- P2-RECORD-001（2026-11-23）: 項目を足しても消えない読み書きに作り直した。
 --   ・保存は UpdateAsync で「いま保存されている表」に重ねる（知らない項目は残す・きろくは大きいほう・技の印は合わせた集合・
@@ -15,6 +18,7 @@
 --   ・戻すとき: この版より前のコードは表ごと置きかえるので、前の版に戻して遊ぶと「じぶんのきろく」は消える（装備と clears は残る）。
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,12 +30,13 @@ local JobBook = require(Shared.JobBook) -- P2-JOB-001
 local ComboBook = require(script.Parent.ComboBook) -- P2-COMBO-001（コンビの表。サーバーだけ）
 local TownDistricts = require(script.Parent.TownDistricts) -- TOWN-004（地区とかけ声の表。サーバーだけ）
 local AnchorPLedger = require(script.Parent.AnchorPLedger) -- ANCHOR-P-001（アンカレP の帳面。サーバーだけ）
+local RankBook = require(Shared.RankBook) -- RETAIN-RANK-001
 
 local PlayerData = {}
 
 local STORE_NAME = "SmashStudioProfile_v1"
 local AUTOSAVE_SECONDS = 20
-local VERSION = 8 -- 8: ap（アンカレP・ANCHOR-P-001）を足した。7: spars（クリアしたスパーの強さ・P2-SPAR-001）を足した。6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
+local VERSION = 9 -- 9: rank（ドカーン・ランク・RETAIN-RANK-001）を足した。8: ap（アンカレP・ANCHOR-P-001）を足した。7: spars（クリアしたスパーの強さ・P2-SPAR-001）を足した。6: trials（できたチャレンジ戦の印・P2-TRIAL-001）を足した。5: job（えらんだジョブ・P2-JOB-001）を足した。2: best（じこベスト）・landed（当てたことのある技の印）を足した。3: combos（当てたことのあるコンビの印・P2-COMBO-001）を足した。4: calls（聞いたことのある街のかけ声の印・TOWN-004）を足した
 local MAX_BEST = 999 -- きろくの上限（こわれた値・ありえない値を入れない）
 local SAVE_ATTEMPTS = 2 -- ふだんの保存のやり直し回数
 local LEAVE_ATTEMPTS = 3 -- 退出時・サーバー終了時
@@ -69,6 +74,24 @@ local leaving = {} -- [player] = true（退出した。書き込みが終わっ�
 local apPending = {} -- [player] = { { seq, id, kind, p, day } }（ANCHOR-P-001: まだ保存していない P。保存できたら、その分だけ外す）
 local apSeq = {} -- [player] = 番号（pending に付ける通し番号）
 local AP = Config.ANCHOR_P
+-- RETAIN-RANK-001: [player] = { sid = この回の印, total = この回に足したパワーの合計, applied = 表に書けたと分かっている合計 }
+-- 表には「印ごとに、どこまで足したか（a）」を残す。UpdateAsync が書けたのに失敗と返って、もう一度書いても二重に足さない（Codex P1）
+local rankSession = {}
+local rankSavedHook = nil -- RankService が入れる（保存のあと、本人の画面を送りなおす）
+local RANK_LM_MAX = 300 -- 来た名所の印の数の上限（こわれた値で大きくしない）
+local RANK_SESS_MAX = 16 -- 表に残す「回の印」の数（新しい順）。消えた印でも、写しの applied（書けたと分かっている分）より前は足さない
+
+-- はじめての名所のパワー。この回では見せるだけで、表に足すのは保存の中（UpdateAsync）で、表にまだ無い名所のときだけ。
+-- （入り直しが速くて前のサーバーの保存より先に読みこんでも、同じ名所のパワーは 1 回だけ。Codex P1）
+local function lmXp()
+	return (Config.RANK and Config.RANK.XP and Config.RANK.XP.landmark) or 0
+end
+
+-- ミッションができたときのパワー。名所と同じく、表に足すのは保存の中で、表でまだできていないミッション番号のときだけ
+local function missionXp()
+	return (Config.RANK and Config.RANK.XP and Config.RANK.XP.mission) or 0
+end
+local RANK_DONE_MAX = 400 -- cb より大きい「できた番号」の数の上限（こえたら cb を上げる＝できた側にまとめる。報酬は増えない向き）
 
 local loadedEvent = Instance.new("BindableEvent")
 PlayerData.Loaded = loadedEvent.Event
@@ -88,7 +111,270 @@ local function defaults()
 		job = JobBook.DEFAULT, -- えらんだジョブ（JobBook の id だけ。P2-JOB-001）
 		jobAt = 0, -- ジョブをえらんだ時刻（os.time・秒）。保存のとき、これより古い選択では上書きしない（Codex PR #81 P2）
 		ap = AnchorPLedger.clean(nil), -- ANCHOR-P-001: 保存されているアンカレP の帳面（保存できた分だけ。まだの分は apPending）
+		rank = nil, -- RETAIN-RANK-001: 下の cleanRank で入れる
 	}
+end
+
+-- ===== RETAIN-RANK-001: ドカーン・ランクの保存の形 =====
+-- { xp = 保存されているパワーの合計, lm = { [名所の id] = true }, m = { done = できた数, nextIdx = 次に出す番号, slots = { 番号 × SLOTS }, prog = { 数 × SLOTS } } }
+local function rankSlots()
+	return (Config.RANK and Config.RANK.SLOTS) or 3
+end
+
+local function freshMissions()
+	local n = rankSlots()
+	local slots, prog = {}, {}
+	for i = 1, n do
+		slots[i] = i
+		prog[i] = 0
+	end
+	return { done = 0, nextIdx = n + 1, slots = slots, prog = prog, cb = 1, c = {} }
+end
+
+-- できたミッションの記録は「cb より小さい番号は全部できた」＋「cb 以上でできた番号の集合 c」（Codex P1: 数がふえても切り捨てない）。
+-- 集合をきれいにし、cb から続けてできている番号を cb へまとめる。戻り値: c, cb
+-- floor: いま枠にある番号のいちばん小さい物（まだのミッションを「できた」側にまとめないよう、cb はこれをこえない）。
+-- 1 つの枠が 400 回以上のこったときだけ集合が 400 をこえるが、それも番号の配列なので表は小さい
+local function normDone(v, cb, floor)
+	cb = (type(cb) == "number" and cb == cb) and math.clamp(math.floor(cb), 1, 1e6) or 1
+	local c, list = {}, {}
+	if type(v) == "table" then
+		for idx, on in pairs(v) do
+			if type(idx) == "number" and idx == idx and on == true then
+				idx = math.floor(idx)
+				if idx >= cb and idx <= 1e6 and not c[idx] then
+					c[idx] = true
+					table.insert(list, idx)
+				end
+			end
+		end
+	end
+	if #list > RANK_DONE_MAX then
+		-- こわれた値など: 小さい番号から cb にまとめる（「できた」側にまとめるので、パワーが二重になることはない）
+		table.sort(list)
+		local newCb = list[#list - RANK_DONE_MAX + 1]
+		if floor then
+			newCb = math.min(newCb, floor) -- まだの枠の番号より上へは まとめない（できていないミッションを消さない。Codex P1）
+		end
+		for _, idx in ipairs(list) do
+			if idx < newCb then
+				c[idx] = nil
+			end
+		end
+		cb = math.max(cb, newCb) -- cb は下げない（できた物を「まだ」にもどさない。Codex P1）
+	end
+	while c[cb] do
+		c[cb] = nil
+		cb += 1
+	end
+	return c, cb
+end
+
+local function isDone(m, idx)
+	return idx < (m.cb or 1) or (m.c ~= nil and m.c[idx] == true)
+end
+
+local function cleanInt(v, lo, hi)
+	if type(v) ~= "number" or v ~= v then
+		return lo
+	end
+	return math.clamp(math.floor(v), lo, hi)
+end
+
+local function cleanMissions(v)
+	local n = rankSlots()
+	if type(v) ~= "table" or type(v.slots) ~= "table" or type(v.prog) ~= "table" then
+		return freshMissions()
+	end
+	-- c: できたミッション番号（版 9 の途中で足した。無ければ空）。DataStore は数のキーの表を配列にすることがあるので、
+	--    保存の形は番号の配列（cl）で、読むときに集合へもどす
+	local cset, cb = nil, v.cb
+	if type(v.cl) == "table" then
+		cset = {}
+		for _, idx in ipairs(v.cl) do
+			if type(idx) == "number" then
+				cset[idx] = true
+			end
+		end
+	elseif type(v.c) == "table" then
+		cset = v.c
+	end
+	local out = { done = cleanInt(v.done, 0, 1e6), nextIdx = cleanInt(v.nextIdx, n + 1, 1e6), slots = {}, prog = {}, cb = 1, c = {} }
+	local used = {}
+	for i = 1, n do
+		local idx = cleanInt(v.slots[i], 0, 1e6)
+		if idx < 1 or used[idx] then
+			idx = out.nextIdx
+			out.nextIdx += 1
+		end
+		used[idx] = true
+		out.slots[i] = idx
+		out.prog[i] = cleanInt(v.prog[i], 0, 1e6)
+	end
+	if cset == nil then
+		-- 前の形（できた番号の記録が無い）: 1〜nextIdx−1 のうち、いまの枠にない番号はできた物とみなす（Codex P1: 前の回の完了がもどらない）
+		local low = out.nextIdx
+		for _, idx in ipairs(out.slots) do
+			low = math.min(low, idx)
+		end
+		cset = {}
+		local inSlot = {}
+		for _, idx in ipairs(out.slots) do
+			inSlot[idx] = true
+		end
+		for idx = low, out.nextIdx - 1 do
+			if not inSlot[idx] then
+				cset[idx] = true
+			end
+		end
+		cb = low
+	end
+	local low = out.nextIdx
+	for _, idx in ipairs(out.slots) do
+		low = math.min(low, idx)
+	end
+	out.c, out.cb = normDone(cset, cb, low)
+	-- 枠にできた番号が入っていたら（こわれた値）、まだの番号に置きかえる
+	for i, idx in ipairs(out.slots) do
+		if isDone(out, idx) then
+			while isDone(out, out.nextIdx) do
+				out.nextIdx += 1
+			end
+			out.slots[i] = out.nextIdx
+			out.prog[i] = 0
+			out.nextIdx += 1
+		end
+	end
+	if out.nextIdx < out.cb then
+		out.nextIdx = out.cb
+	end
+	return out
+end
+
+-- 回の印の表 { [sid] = { a = 足した合計, t = 書いた時刻 } } をきれいにして、新しい物から RANK_SESS_MAX 個だけ残す
+local function cleanSess(v)
+	local list = {}
+	if type(v) == "table" then
+		for sid, row in pairs(v) do
+			if type(sid) == "string" and #sid <= 40 and type(row) == "table" then
+				table.insert(list, { sid = sid, a = cleanInt(row.a, 0, 1e9), t = cleanInt(row.t, 0, 4e9) })
+			end
+		end
+	end
+	table.sort(list, function(x, y)
+		return x.t > y.t
+	end)
+	local out = {}
+	for i = 1, math.min(#list, RANK_SESS_MAX) do
+		out[list[i].sid] = { a = list[i].a, t = list[i].t }
+	end
+	return out
+end
+
+local function cleanRank(v)
+	local out = { xp = 0, lm = {}, m = nil, s = {} }
+	if type(v) == "table" then
+		out.xp = cleanInt(v.xp, 0, 1e9)
+		out.s = cleanSess(v.s)
+		if type(v.lm) == "table" then
+			local count = 0
+			for id, on in pairs(v.lm) do
+				if type(id) == "string" and #id <= 40 and on == true and count < RANK_LM_MAX then
+					out.lm[id] = true
+					count += 1
+				end
+			end
+		end
+		out.m = cleanMissions(v.m)
+	else
+		out.m = freshMissions()
+	end
+	return out
+end
+
+local function copyMissions(m)
+	return { done = m.done, nextIdx = m.nextIdx, slots = table.clone(m.slots), prog = table.clone(m.prog), cb = m.cb or 1, c = table.clone(m.c or {}) }
+end
+
+-- 表に書く形（c は番号の配列 cl にする）
+local function missionsForStore(m)
+	local cl = {}
+	for idx in pairs(m.c or {}) do
+		table.insert(cl, idx)
+	end
+	table.sort(cl)
+	return { done = m.done, nextIdx = m.nextIdx, slots = table.clone(m.slots), prog = table.clone(m.prog), cb = m.cb or 1, cl = cl }
+end
+
+-- 2 つのミッションの進みを、できたミッション番号の集合で合わせる（Codex P1。どちらの回で できた物も消さない）。
+-- 並び（slots）は mine（この回）を元にし、どちらかでできた番号は、まだできていない番号に置きかえる。進みは番号ごとに大きいほう
+local function mergeMissions(mine, other)
+	local c = table.clone(mine.c or {})
+	for idx in pairs(other.c or {}) do
+		c[idx] = true
+	end
+	local cb
+	local low = math.max(mine.nextIdx, other.nextIdx)
+	for _, idx in ipairs(mine.slots) do
+		low = math.min(low, idx)
+	end
+	c, cb = normDone(c, math.max(mine.cb or 1, other.cb or 1), low)
+	local all = { cb = cb, c = c }
+	local prog = {}
+	for i, idx in ipairs(other.slots) do
+		prog[idx] = math.max(prog[idx] or 0, other.prog[i] or 0)
+	end
+	for i, idx in ipairs(mine.slots) do
+		prog[idx] = math.max(prog[idx] or 0, mine.prog[i] or 0)
+	end
+	local nextIdx = math.max(mine.nextIdx, other.nextIdx)
+	local used = {}
+	local spare = {} -- 相手の並びにあって、まだできていない番号（使えるならこちらへ）
+	for _, idx in ipairs(other.slots) do
+		table.insert(spare, idx)
+	end
+	local out = { done = 0, nextIdx = math.max(nextIdx, cb), slots = {}, prog = {}, cb = cb, c = c }
+	for i, idx in ipairs(mine.slots) do
+		local pick = idx
+		if isDone(all, pick) or used[pick] then
+			pick = nil
+			while #spare > 0 do
+				local cand = table.remove(spare, 1)
+				if not isDone(all, cand) and not used[cand] then
+					pick = cand
+					break
+				end
+			end
+			if pick == nil then
+				while isDone(all, out.nextIdx) or used[out.nextIdx] do
+					out.nextIdx += 1
+				end
+				pick = out.nextIdx
+				out.nextIdx += 1
+			end
+		end
+		used[pick] = true
+		out.slots[i] = pick
+		out.prog[i] = prog[pick] or 0
+	end
+	-- できた数: 集合の数（印を足す前の古い表の数も下げない）
+	local count = cb - 1
+	for _ in pairs(c) do
+		count += 1
+	end
+	out.done = math.max(count, mine.done, other.done)
+	return out
+end
+
+-- この回の印（はじめて使うときに作る）
+local function rankSess(player)
+	local r = rankSession[player]
+	if not r then
+		-- lmNew: この回に はじめて来た名所で、まだ表に書けていない物（{ [id] = true }）と、その数
+		r = { sid = string.sub(HttpService:GenerateGUID(false), 1, 18), total = 0, applied = 0, lmNew = {}, lmNewCount = 0, mNew = {}, mNewCount = 0 }
+		rankSession[player] = r
+	end
+	return r
 end
 
 local function keyOf(player)
@@ -208,6 +494,7 @@ local function load(player)
 	end
 
 	local profile = defaults()
+	profile.rank = cleanRank(nil) -- RETAIN-RANK-001
 	if ok then
 		-- 古い版（version 1・項目なし）・こわれた値・この版より新しい版でも、知っている項目だけを確かめて読む。
 		-- 知らない項目はここでは持たず、保存のときに「いまの表」に重ねて残す（merge）
@@ -228,6 +515,7 @@ local function load(player)
 			profile.spars = cleanSpars(data.spars) -- P2-SPAR-001
 			profile.job = JobBook.clean(data.job) -- P2-JOB-001: 知らない値・こわれた値は はじめのジョブ
 			profile.jobAt = cleanJobAt(data.jobAt)
+			profile.rank = cleanRank(data.rank) -- RETAIN-RANK-001
 		end
 		canSave[player] = true
 	else
@@ -556,6 +844,12 @@ local function copyForSave(p)
 		apPending = nil, -- ANCHOR-P-001: まだ保存していない P の写し（save が入れる。nil なら ap にさわらない）
 		apSeq = 0, -- この写しに入れた pending のいちばん大きい番号
 		buy = nil, -- 交換したい品の key（PlayerData.buy のときだけ）
+		rank = { -- RETAIN-RANK-001: sid と total は save が入れる（この回の印と、この回に足した合計）
+			sid = nil,
+			total = 0,
+			lm = table.clone(p.rank.lm),
+			m = copyMissions(p.rank.m),
+		},
 	}
 end
 
@@ -648,6 +942,50 @@ local function merge(old, snap)
 		ap, buyResult = AnchorPLedger.apply(AnchorPLedger.clean(out.ap), snap.apPending, AP, snap.buy, LoadoutTypes.priceOf)
 		out.ap = ap
 	end
+	-- RETAIN-RANK-001: パワーは差だけを足す（いまの表＋この回のまだの分）。名所は合わせた集合。ミッションはできた数の多いほう
+	if snap.rank ~= nil then
+		local old = cleanRank(out.rank)
+		local lm = old.lm
+		local count = 0
+		for _ in pairs(lm) do
+			count += 1
+		end
+		-- はじめての名所のパワー: 表にまだ無い名所の数だけ（ほかの回が先に書いていたら 0。やり直しても 2 回目は 0）
+		local lmGain = 0
+		local lmNew = snap.rank.lmNew or {}
+		for id in pairs(snap.rank.lm) do
+			if not lm[id] and count < RANK_LM_MAX then
+				lm[id] = true
+				count += 1
+				if lmNew[id] then
+					lmGain += lmXp()
+				end
+			end
+		end
+		-- ミッション: できた番号の集合で合わせる（どちらでできた物も残す）。パワーは、この回でできて表でまだの番号だけ
+		local sm, om = snap.rank.m, old.m
+		for idx in pairs(snap.rank.mNew or {}) do
+			if type(idx) == "number" and not isDone(om, idx) then
+				lmGain += missionXp()
+			end
+		end
+		local m = mergeMissions(sm, om)
+		-- パワー: この回の印で、まだ足していない分だけ足す（同じ写しで 2 回呼ばれても 2 回目は 0）
+		local sess = old.s
+		local xp = old.xp
+		local sid = snap.rank.sid
+		if type(sid) == "string" then
+			-- 表の印が消えていても（古い印を落とした・前の版が消した）、この回で書けたと分かっている分（applied）より前は足さない
+			local prev = math.max(sess[sid] and sess[sid].a or 0, math.max(0, snap.rank.applied or 0))
+			local total = math.max(0, snap.rank.total or 0)
+			xp = math.min(1e9, xp + math.max(0, total - prev) + lmGain)
+			sess[sid] = { a = math.max(prev, total), t = os.time() }
+			sess = cleanSess(sess)
+		else
+			xp = math.min(1e9, xp + lmGain)
+		end
+		out.rank = { xp = xp, lm = lm, m = missionsForStore(m), s = sess }
+	end
 	local oldVersion = type(out.version) == "number" and out.version or 1
 	out.version = math.max(oldVersion, VERSION) -- 新しい版が書いた番号を下げない
 	return out, buyResult
@@ -662,6 +1000,7 @@ local function forget(player)
 	leaving[player] = nil
 	apPending[player] = nil
 	apSeq[player] = nil
+	rankSession[player] = nil
 end
 
 -- 保存。戻り値: 書けたら true。書き込み中に呼ばれたら、終わったあとにもう 1 回書く予約だけして false を返す
@@ -691,6 +1030,12 @@ function PlayerData.save(player, attempts, buyKey)
 		snap.apPending = table.clone(pending)
 		snap.apSeq = #pending > 0 and pending[#pending].seq or 0
 		snap.buy = buyKey
+		local rs = rankSess(player) -- RETAIN-RANK-001
+		snap.rank.sid = rs.sid
+		snap.rank.total = rs.total
+		snap.rank.applied = rs.applied
+		snap.rank.lmNew = table.clone(rs.lmNew)
+		snap.rank.mNew = table.clone(rs.mNew)
 		local ok, err
 		local newValue
 		local lastBuy
@@ -728,6 +1073,50 @@ function PlayerData.save(player, attempts, buyKey)
 					end
 				end
 				apPending[player] = rest
+				-- RETAIN-RANK-001: 書けた表のパワーを「保存されている分」にし、この回のどこまでが入ったかを覚える
+				local saved = cleanRank(newValue.rank)
+				local rs = rankSess(player)
+				local row = saved.s[rs.sid]
+				p.rank.xp = saved.xp
+				rs.applied = math.min(rs.total, math.max(rs.applied, row and row.a or snap.rank.total))
+				-- 書いた名所は もう表にある（パワーは表に入った・ほかの回が先なら 0）。表の名所をこの回にも足す
+				for id in pairs(snap.rank.lmNew) do
+					if rs.lmNew[id] then
+						rs.lmNew[id] = nil
+						rs.lmNewCount -= 1
+					end
+				end
+				for id in pairs(saved.lm) do
+					p.rank.lm[id] = true
+					-- 書いているあいだに来た名所が、ほかの回で先に表に入っていた: パワーは入らないので見こみから外す（Codex P2）
+					if rs.lmNew[id] then
+						rs.lmNew[id] = nil
+						rs.lmNewCount -= 1
+					end
+				end
+				for idx in pairs(snap.rank.mNew) do
+					if rs.mNew[idx] then
+						rs.mNew[idx] = nil
+						rs.mNewCount -= 1
+					end
+				end
+				for idx in pairs(rs.mNew) do
+					if isDone(saved.m, idx) then
+						rs.mNew[idx] = nil -- 同じミッションがほかの回で先に表に入っていた（パワーは入らない）
+						rs.mNewCount -= 1
+					end
+				end
+				-- ミッション: 表（ほかの回でできた物もふくむ）をこの回に合わせる（この回の並びと、書いているあいだの進みはそのまま）
+				local merged = mergeMissions(p.rank.m, saved.m)
+				local pm = p.rank.m
+				pm.done, pm.nextIdx, pm.c, pm.cb = merged.done, merged.nextIdx, merged.c, merged.cb
+				for i = 1, #merged.slots do
+					pm.slots[i] = merged.slots[i]
+					pm.prog[i] = merged.prog[i]
+				end
+				if rankSavedHook then
+					task.spawn(rankSavedHook, player) -- 本人の画面とオーラを、表に合わせて送りなおす
+				end
 			end
 			if buyKey ~= nil then
 				bought = lastBuy
@@ -835,6 +1224,110 @@ function PlayerData.buy(player, key)
 	end
 	PlayerData.sync(player)
 	return result
+end
+
+-- ===== RETAIN-RANK-001: ドカーン・ランク =====
+
+-- いまのパワーの見こみ（保存されている分＋まだの分）。プロフィールが無い人は nil
+function PlayerData.rankXp(player)
+	local p = profiles[player]
+	if not p then
+		return nil
+	end
+	local rs = rankSess(player)
+	return p.rank.xp + (rs.total - rs.applied) + rs.lmNewCount * lmXp() + rs.mNewCount * missionXp()
+end
+
+-- パワーを足す（呼ぶのは RankService だけ・数はサーバーの表）。保存できない回も、その回の中では足す（保存はしない）。
+-- 戻り値: 足す前と後の見こみ（プロフィールが無い人は nil）
+function PlayerData.addXp(player, amount)
+	local p = profiles[player]
+	if not p or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return nil, nil
+	end
+	local rs = rankSess(player)
+	local before = p.rank.xp + (rs.total - rs.applied) + rs.lmNewCount * lmXp() + rs.mNewCount * missionXp()
+	rs.total += math.floor(amount)
+	touch(player)
+	return before, before + math.floor(amount)
+end
+
+-- 来た名所の印（はじめてなら true）。id は RankService が表から決めた物だけ
+function PlayerData.markLandmark(player, id)
+	local p = profiles[player]
+	if not p or type(id) ~= "string" or p.rank.lm[id] then
+		return false
+	end
+	local count = 0
+	for _ in pairs(p.rank.lm) do
+		count += 1
+	end
+	if count >= RANK_LM_MAX then
+		return false
+	end
+	p.rank.lm[id] = true
+	local rs = rankSess(player)
+	rs.lmNew[id] = true -- パワー（XP.landmark）はここで見こみに入り、表には保存の中で足す
+	rs.lmNewCount += 1
+	touch(player)
+	return true
+end
+
+function PlayerData.landmarkCount(player)
+	local p = profiles[player]
+	local n = 0
+	if p then
+		for _ in pairs(p.rank.lm) do
+			n += 1
+		end
+	end
+	return n
+end
+
+-- 保存できたあとに呼ぶ係（RankService だけ）
+function PlayerData.onRankSaved(fn)
+	rankSavedHook = fn
+end
+
+-- ミッションができた（slot は 1〜SLOTS）。できた番号の印を付け、次のミッションにし、ミッションのパワーを見こみに入れる。
+-- パワーは表に保存の中で足す（表でもうできている番号なら足さない＝入り直しの速いときも 2 回足さない）
+function PlayerData.completeMission(player, slot)
+	local p = profiles[player]
+	if not p then
+		return
+	end
+	local m = p.rank.m
+	local idx = m.slots[slot]
+	if not idx then
+		return
+	end
+	m.c[idx] = true
+	local low = m.nextIdx
+	for i, v in ipairs(m.slots) do
+		if i ~= slot then
+			low = math.min(low, v)
+		end
+	end
+	m.c, m.cb = normDone(m.c, m.cb, low)
+	m.done += 1
+	while isDone(m, m.nextIdx) do
+		m.nextIdx += 1
+	end
+	m.slots[slot] = m.nextIdx
+	m.prog[slot] = 0
+	m.nextIdx += 1
+	local rs = rankSess(player)
+	if not rs.mNew[idx] then
+		rs.mNew[idx] = true
+		rs.mNewCount += 1
+	end
+	touch(player)
+end
+
+-- ミッションの進み（RankService が中を変え、変えたら PlayerData.markDirty を呼ぶ）。プロフィールが無い人は nil
+function PlayerData.missions(player)
+	local p = profiles[player]
+	return p and p.rank.m or nil
 end
 
 local function onAdded(player)

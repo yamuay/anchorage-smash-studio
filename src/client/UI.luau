@@ -89,7 +89,8 @@ end
 
 -- 左がわに出ている板（コーチの話・結果・ずかん）の右のはし（画面の x）。出ていなければ 0
 -- PLAY-REVIEW-001: コーチとの練習の板（TrainPanel）も入れた（左に出ている間は、お知らせの帯がその板にかからない幅にちぢむ）
-local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan", "TrainPanel" }
+-- RETAIN-RANK-001: ランクの札と板も左の板（ひとりでに出る帯は、これをよけて まん中に置く。Codex P2）
+local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan", "TrainPanel", "RankHud", "RankPanel" }
 function UI.leftPanelRight()
 	local right = 0
 	for _, name in ipairs(LEFT_PANELS) do
