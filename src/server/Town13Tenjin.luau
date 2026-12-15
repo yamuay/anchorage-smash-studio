@@ -8,7 +8,7 @@
 --   （Town13.AREAS に "Town13Tenjin" を足してもらう）。K = TownKit（街の座標）・parent = このフォルダ。戻り値 = このフォルダに作った部品の数。
 -- 見た目のメッシュは街の直下の Visual に置く（WorldClockService が季節の葉 Season_* を探す所）。メッシュがそろっていれば、作るあいだだけ
 -- K.meshMode = true にして、ここの部品は見えない当たりだけにする（太宰府・大濠と同じ）。
--- こわせる建物（Brk_）・夜の窓（Night_）・新しい Remote・保存・見える字は、作らない。神社・会社・お店の名前・ロゴ・紋も使わない。
+-- こわせる建物の Brk_ の名前・夜の窓（Night_）・新しい Remote・保存・見える字は、作らない（吹っ飛ぶ建物は TownId と Smashable・下の SMASH）。神社・会社・お店の名前・ロゴ・紋も使わない。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -69,6 +69,30 @@ local function meshTemplates(): { Instance }?
 	return out
 end
 
+-- TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）:
+-- 美術館の棟・友泉亭の大広間と茶室・地下街の入口（3 つで 1 けん）を吹っ飛ばせるようにする（属性 TownId と Smashable。TownSmashService の ②'' が集める）。
+-- 見た目は town13_tenjin.fbx の別の MeshPart（Town13Tenjin_Museum・_GardenHall・_Chika）。前の 1 つにまとまったメッシュのままなら、
+-- 見た目が見つからないので、こわれない（当たりだけ付けても ②'' と ④ で外れる）。城跡（石垣・門・塀）・庭・池は建物ではないので付けない
+Town13Tenjin.SMASH = {
+	t13museum = { mesh = "Town13Tenjin_Museum", parts = { Museum_WingA = true, Museum_WingB = true, Museum_Lobby = true } }, -- 美術館の棟
+	t13garden = { mesh = "Town13Tenjin_GardenHall", parts = { Garden_Hall = true, Garden_HallRoof = true, Garden_Tea = true } }, -- 庭の大広間と茶室
+	t13chika = { mesh = "Town13Tenjin_Chika", parts = { Chika_Entrance = true } }, -- 地下街の入口 3 つ
+}
+local function tagSmash(root: Instance)
+	local all = root:GetDescendants()
+	table.insert(all, root)
+	for _, d in ipairs(all) do
+		if d:IsA("BasePart") then
+			for id, s in pairs(Town13Tenjin.SMASH) do
+				if s.parts[d.Name] or string.find(d.Name, "^" .. s.mesh) then
+					d:SetAttribute("TownId", id)
+					d:SetAttribute("Smashable", true)
+				end
+			end
+		end
+	end
+end
+
 -- 見た目のメッシュを街の Visual に置く（基準点 = 街の基準点）。区画のフォルダの中には置かない（季節の色をかける所が Visual だけのため）
 local function placeVisual(K, parent: Instance, templates: { Instance })
 	local town = parent.Parent or parent
@@ -79,6 +103,7 @@ local function placeVisual(K, parent: Instance, templates: { Instance })
 		if m:IsA("Model") or m:IsA("BasePart") then
 			(m :: PVInstance):PivotTo(origin)
 		end
+		tagSmash(m)
 		m.Parent = visual
 	end
 end
@@ -172,6 +197,7 @@ function Town13Tenjin.build(K: any, parent: Folder): number
 	if not ok then
 		error(err, 0)
 	end
+	tagSmash(parent)
 	if templates then
 		placeVisual(K, parent, templates)
 	end

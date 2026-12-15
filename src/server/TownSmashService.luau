@@ -15,7 +15,7 @@
 --   クライアントは「どれに当たったと思うか」を言うだけ。消すかどうか・いつもどるかはサーバーが決める。連打は技の冷却（COOLDOWN）と、1 回の技に 1 回だけで止まる。
 -- 状態: ReplicatedStorage.TownSmashState の属性（"b_<id>" / "v_<乗り物の key>" = もどる時刻（GetServerTimeNow））。あとから入った子にも同じに見える。
 -- 演出: CombatEvent "townHit"（建物の点滅と、あと何回）・"townDown"（吹っ飛ぶ動き）。どの子がたたいたかは送らない。
--- こわれない物: 神社・お寺・山・橋・高架・アーケード・舁き山・ジム・人。
+-- こわれない物: 神社・お寺・山・橋・高架・舁き山・ジム・人（TOWN-SMASH-ALL-003 から、アーケードの商店街・名所の建物・モールはこわれる。②''）。
 -- TOWN-023（新しい街・Town13Layout.ENABLED = true のときだけ）: 一覧は Town13SmashLayout.json（scripts/gen-town13-smash.py）、
 --   Luau だけの建物（Town13Play.SMASH.EXTRA_BUILDINGS）は gen-town13-smash.py が一覧に入れてあるので、ここでは足さない。乗り物の表は Town13TrafficLayout.json（TOWN-022・key の作り方は今と同じ）。
 --   見た目の Brk_<id> は Visual の中のどこにあってもよい。当たりは、属性 TownId = id の部品（TOWN-019 の Colliders）をまずその建物に、
@@ -1050,6 +1050,95 @@ local function loadBuildings(town: Model)
 		end
 	end
 
+	-- ②'' TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）:
+	--   一覧（Town13SmashLayout.json）の外で、あとから足した区画の建物（名所 100・モール・柳橋の市場・博多の商店街・天神の美術館など）。
+	--   それぞれの区画のモジュールが、こわせる建物の部品に属性 TownId = id と Smashable = true を付ける（どれをこわせるかは区画のモジュールが決める。
+	--   神社・お寺・山・公園・橋には付けない）。ここでは Smashable のある id ごとに、街の中の同じ TownId の部品を全部集める:
+	--   当たりのある部品 → 当たり・見えている部品 → 見た目・Night_ の部品 → 夜の灯り。四角は当たりの部品ごと（無ければ見た目の部品ごと）の足もとの四角
+	--   （実寸の街の大きさにしたあとの本当の位置から出すので、TS や地区のずらしは足さない）。決め方（10 発・5 分・中に人がいれば待つ）は前と同じ
+	local dynamic = {}
+	if new then
+		local labels = {}
+		local partsOf = {}
+		for _, p in ipairs(town:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local id = p:GetAttribute("TownId")
+				if typeof(id) == "string" then
+					if p:GetAttribute("Smashable") == true then
+						labels[id] = id
+					end
+					partsOf[id] = partsOf[id] or {}
+					table.insert(partsOf[id], p)
+				end
+			end
+		end
+		local function boxOf(p: BasePart)
+			local cf, size = p.CFrame, p.Size
+			local rx, up, rz = cf.RightVector, cf.UpVector, cf.LookVector
+			local ex = math.abs(rx.X) * size.X / 2 + math.abs(up.X) * size.Y / 2 + math.abs(rz.X) * size.Z / 2
+			local ey = math.abs(rx.Y) * size.X / 2 + math.abs(up.Y) * size.Y / 2 + math.abs(rz.Y) * size.Z / 2
+			local ez = math.abs(rx.Z) * size.X / 2 + math.abs(up.Z) * size.Y / 2 + math.abs(rz.Z) * size.Z / 2
+			local pos = p.Position
+			return pos.X - ex, pos.X + ex, pos.Y - ey, pos.Y + ey, pos.Z - ez, pos.Z + ez
+		end
+		for id, label in pairs(labels) do
+			if buildings[id] then
+				warn("[TownSmashService] Smashable の id が一覧の建物と同じ（一覧のほうを使う）: " .. id)
+				continue
+			end
+			local b = {
+				def = { id = id, label = label }, visuals = {}, nights = {}, colliders = {}, guis = {},
+				hp = S.BUILDING_HITS, down = false, saved = {}, dynamic = true,
+			}
+			for _, p in ipairs(partsOf[id]) do
+				if string.find(p.Name, "^Night_") then
+					table.insert(b.nights, p)
+					continue
+				end
+				if p.CanCollide then
+					table.insert(b.colliders, p)
+				end
+				if p.Transparency < 1 then
+					table.insert(b.visuals, p)
+					for _, g in ipairs(p:GetDescendants()) do
+						if g:IsA("SurfaceGui") or g:IsA("BillboardGui") or g:IsA("Light") or g:IsA("ParticleEmitter") then
+							table.insert(b.guis, g)
+							b.saved[g] = (g :: any).Enabled
+						end
+					end
+				end
+			end
+			-- 本体を先に（点滅は前から 4 つまで）: 大きい見た目の部品から
+			table.sort(b.visuals, function(p, q)
+				return p.Size.Magnitude > q.Size.Magnitude
+			end)
+			local shapes = if #b.colliders > 0 then b.colliders else b.visuals
+			local x0, x1, y0, y1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge, math.huge, -math.huge
+			local boxes = {}
+			for _, p in ipairs(shapes) do
+				local a0, a1, c0, c1, d0, d1 = boxOf(p)
+				x0, x1, y0, y1, z0, z1 = math.min(x0, a0), math.max(x1, a1), math.min(y0, c0), math.max(y1, c1), math.min(z0, d0), math.max(z1, d1)
+				-- うすい板（高さ 0.6 studs×TS 未満の床・台）は、たたく四角にしない（何もない床の上で当たらないように）
+				if c1 - c0 >= 0.6 * TS then
+					table.insert(boxes, { center = Vector3.new((a0 + a1) / 2, c0, (d0 + d1) / 2), hx = (a1 - a0) / 2, hz = (d1 - d0) / 2, top = c1 })
+				end
+			end
+			if #shapes == 0 or #boxes == 0 then
+				continue -- 形が無い（メッシュも当たりもまだ無い）。④ で外れるのと同じく、こわれない
+			end
+			b.center = Vector3.new((x0 + x1) / 2, y0, (z0 + z1) / 2)
+			b.hx, b.hz, b.top = (x1 - x0) / 2, (z1 - z0) / 2, y1
+			b.area = b.hx * b.hz * 4
+			if #boxes > 1 then
+				b.boxes = boxes
+			end
+			buildings[id] = b
+			dynamic[id] = true
+			table.insert(buildingList, b)
+		end
+	end
+	TownSmashService._dynamic = dynamic
+
 	-- ③ Luau の部品（エリアのフォルダの中）を、それがすっぽり入るいちばん小さな四角の建物に割り当てる。
 	--    当たりあり → 消えているあいだ当たりなし。見えている部品（メッシュの街の看板・メッシュの無い街の箱）→ 消す。
 	--    地面に近いうすい板（床・歩道）は割り当てない（消すと足もとが抜ける）
@@ -1081,7 +1170,7 @@ local function loadBuildings(town: Model)
 			local townId = if new then p:GetAttribute("TownId") else nil
 			if typeof(townId) == "string" then
 				local owner = buildings[townId]
-				if owner then
+				if owner and not owner.dynamic then -- ②'' の建物は、もう全部集めてある
 					if p.CanCollide then
 						table.insert(owner.colliders, p)
 					end
@@ -1105,6 +1194,9 @@ local function loadBuildings(town: Model)
 			end
 			local best = nil
 			for _, b in ipairs(buildingList) do
+				if b.dynamic then
+					continue -- ②'' の建物は、TownId の付いた部品だけ（ほかの区画の看板・木を四角で拾わない）
+				end
 				local rel = pos - b.center
 				if pos.Y + ey <= b.center.Y + 0.35 * TS or pos.Y < b.center.Y - 1 * TS or pos.Y - ey > b.top + 2 * TS then
 					continue
@@ -1167,7 +1259,8 @@ local function loadBuildings(town: Model)
 		local host = nil
 		for j = 1, i - 1 do
 			local big = buildingList[j]
-			if not merged[big] then
+			-- ②'' の建物（名所など・四角が広い）は、まとめる側にもまとめられる側にもしない（区画がほかの建物と重ならないように置いてある）
+			if not merged[big] and not big.dynamic and not small.dynamic then
 				local ix = math.min(small.center.X + small.hx, big.center.X + big.hx) - math.max(small.center.X - small.hx, big.center.X - big.hx)
 				local iz = math.min(small.center.Z + small.hz, big.center.Z + big.hz) - math.max(small.center.Z - small.hz, big.center.Z - big.hz)
 				if ix > 0 and iz > 0 and ix * iz >= small.area * 0.5 and small.top <= big.top + 1 then

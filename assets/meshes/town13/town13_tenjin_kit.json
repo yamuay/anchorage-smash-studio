@@ -7,16 +7,40 @@
    "meshes": [
     {
      "name": "Town13Tenjin_Main",
-     "tris": 1692,
+     "tris": 1032,
      "open_edges": 0,
      "mixed_edges": 0,
-     "shells": 121,
+     "shells": 66,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Town13Tenjin_Museum",
+     "tris": 156,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 13,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Town13Tenjin_GardenHall",
+     "tris": 144,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 12,
+     "inside_out_shells": 0
+    },
+    {
+     "name": "Town13Tenjin_Chika",
+     "tris": 360,
+     "open_edges": 0,
+     "mixed_edges": 0,
+     "shells": 30,
      "inside_out_shells": 0
     }
    ],
    "tris": 1692,
-   "bytes": 54828,
-   "sha256": "821eac0b8a3169cdc4f7efa9379af941125601a1161eb9a316945f9b990c39f2",
+   "bytes": 65212,
+   "sha256": "74269cfb4715d4d395dae8d69ae0f00c19684ad51773eb03c11200cb847a4934",
    "uv_in_0_1": true,
    "bounds": {
     "x0": -11.6,

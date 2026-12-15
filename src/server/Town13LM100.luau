@@ -7,7 +7,7 @@
 --   部品ごとのずれ（offsets）は、台本が当たりにも足してある。
 -- 部品がまだ無い名所: Studio だけ、外わくの薄い板と低い箱を色つきで見せる（置き場所の確かめ用）。本番のサーバーでは何も置かない
 --   （オーナー 2026-12-09「すべてのランドマークは本物のようにクオリティの高いものを Blender で再現して取り込むようにして」。箱の名所を見せない）。
--- 部品はすべて Anchored・CanTouch なし・こわれない（TownSmashService の Brk_ ではない）。新しい Remote・保存はない。
+-- 部品はすべて Anchored・CanTouch なし。BREAKABLE の名所だけ、パンチ・キックで吹っ飛ぶ（TOWN-SMASH-ALL-003・TownId と Smashable）。新しい Remote・保存はない。
 -- 呼ぶのは Town13.luau（Town13.AREAS）。Town13Geo.ENABLED が false なら何も作らない。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -55,6 +55,40 @@ local function marker(K, r: any, parent: Instance)
 	K.box(parent, "LM100Mark_" .. r.id, r.x - w / 2, r.x + w / 2, 0, math.min(r.top or 6, 6), r.z - d / 2, r.z + d / 2, c, { keep = true, trans = 0.2, raw = true })
 end
 
+-- TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）: こわせる名所（建物）。
+-- 本体のメッシュ（_g = 木や芝・_s = 社 はのぞく）に属性 TownId = id と Smashable = true を付ける。当たり（Town13_<id>）は addColliders が TownId を付けてある。
+-- TownSmashService（②''）が同じ TownId の部品を 1 けんにまとめる。
+-- 入れない物: 神社・お寺（警固・水鏡・護国・鳥飼・承天寺・聖福寺・崇福寺・十日恵比須・紅葉八幡・愛宕・香椎宮・志賀海・博多千年門）、
+--   山・島・浜・干潟・公園・遺跡・城あと・橋・ダム・やな・海づり公園・牧場・動物園・展望台の丘（地面ごと消えるため。建物ではない）
+Town13LM100.BREAKABLE = {
+	lm_nagahamayatai = true, -- 長浜の屋台
+	lm_kihinkan = true, -- 古い洋館
+	lm_stepgreen = true, -- 緑のビル
+	lm_cityhall = true, -- 市役所
+	lm_korokan = true, -- むかしの館のあと
+	lm_heiwadai = true, -- 競技場
+	lm_botanical = true, -- 植物園の温室
+	lm_science = true, -- 科学館
+	lm_tojinmachi = true, -- 商店街
+	lm_asiaart = true, -- アジア美術館
+	lm_bayside = true, -- 港の商業しせつ
+	lm_kawabata = true, -- 川端の商店街
+	lm_kokusai = true, -- 国際センター
+	lm_sunpalace = true, -- 港のコンサートホール
+	lm_marinemesse = true, -- 港の大きなホール
+	lm_cruise = true, -- クルーズ船の港
+	lm_machiya = true, -- 博多の町家
+	lm_yoshizuka = true, -- 市場
+	lm_stadium = true, -- 博多の森の競技場
+	lm_marineworld = true, -- 海の水族館
+	lm_nishijin = true, -- 西新の商店街
+	lm_sawaralib = true, -- 総合図書館
+	lm_marizon = true, -- 海の上の白い館
+	lm_meinohama = true, -- わたし場
+	lm_outlet = true, -- 海ぞいのアウトレット
+	lm_kyudai = true, -- 大学のキャンパス
+}
+
 local usedLabels: { Vector3 } = {} -- 出した札の位置（ずかんの札が重ならないように）
 
 -- 名前の札の場所（見えない小さな部品）。札そのものはクライアントの LandmarkTags が作る。raw = true なら (x, z) はもう地区を動かしたあとの座標（Town13LM100.json）
@@ -98,6 +132,11 @@ function Town13LM100.build(K: any, parent: Folder): number
 					part.Name = name
 					prep(part, false)
 					part.CastShadow = i == 1 -- 本体だけ影あり。木や芝・2 つめの部品は影なし（スマホで軽く）
+					local smash = Town13LM100.BREAKABLE[r.id]
+					if smash and not string.find(name, "_[gs]$") then
+						part:SetAttribute("TownId", r.id)
+						part:SetAttribute("Smashable", true)
+					end
 					-- 部品ごとのずれ（船 lm_cruise_b は岸壁の前の水面）: { x, 高さ, おく〔Roblox の Z〕}
 					local o = r.offsets and r.offsets[name]
 					part:PivotTo(if o then base * CFrame.new(o[1], o[2], o[3]) else base)

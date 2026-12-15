@@ -150,7 +150,7 @@ end
 function BUILD.shop(K, parent, it)
 	local body = K.box(parent, it.name, it.x0, it.x1, 0, it.h, it.z0, it.z1, rgb(it.c))
 	if body then
-		body:SetAttribute("Arcade", true) -- アーケードの店はこわれない（TOWN-023 の一覧に入れない）
+		body:SetAttribute("Arcade", true) -- アーケードの店（TOWN-023 の一覧には入れない。TOWN-SMASH-ALL-003 で商店街ごと 1 けんとして吹っ飛ぶ）
 	end
 	-- 正面の上のひさしと、看板（一般の言葉）。正面 s = 南（+z）を向く・n = 北（-z）を向く
 	local front = (it.face == "s") and it.z1 or it.z0
@@ -326,6 +326,8 @@ local MESHES = {
 	{ kit = "t13h_arcade", name = "Arcade_Mesh", x = -111.2, z = 26, turn = 0, covers = { "Arcade", "@shop" } },
 }
 
+Town13Hakata.ARCADE_ID = "t13arcade" -- TOWN-SMASH-ALL-003: 商店街を吹っ飛ばすときの id
+
 function Town13Hakata.build(K, parent: Folder): number
 	local ok, layout = pcall(function()
 		return require(Shared:WaitForChild("Town13YamakasaLayout", 10)) :: any
@@ -395,6 +397,24 @@ function Town13Hakata.build(K, parent: Folder): number
 		end
 	end
 	K.meshMode = saved
+	-- TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）:
+	-- 商店街（アーケードの屋根・柱・両がわの店・看板・メッシュ）を 1 けんとして吹っ飛ばせるようにする（属性 TownId と Smashable。
+	-- TownSmashService の ②'' が集める）。床の石だたみ（Arcade_Floor）は地面なので残す。お祭りの神社・鳥居・門・灯ろうはこわれない
+	-- 名前はどれも Arcade_ で始まる（Town13YamakasaLayout.json の hakata の arcade・shop・sign と、メッシュ Arcade_Mesh）
+	local function isArcade(d: BasePart): boolean
+		if d.Name == "Arcade_Floor" then
+			return false
+		end
+		return string.find(d.Name, "^Arcade_") ~= nil or d:GetAttribute("Arcade") == true or d:FindFirstAncestor("Arcade_Mesh") ~= nil
+	end
+	for _, root in ipairs({ hits, visual }) do
+		for _, d in ipairs(root:GetDescendants()) do
+			if d:IsA("BasePart") and isArcade(d) then
+				d:SetAttribute("TownId", Town13Hakata.ARCADE_ID)
+				d:SetAttribute("Smashable", true)
+			end
+		end
+	end
 	parent:SetAttribute("ItemCount", count)
 	parent:SetAttribute("VisualCount", countParts(visual)) -- 町家の見た目（Visual.Breakables）はほかの区画と同じフォルダなので数えない
 	local parts = countParts(parent)
