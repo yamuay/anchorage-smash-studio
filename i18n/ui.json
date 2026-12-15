@@ -7,7 +7,9 @@
   "zh-tw": "檢舉",
   "th": "รายงาน",
   "id": "Lapor",
-  "vi": "Báo cáo"
+  "vi": "Báo cáo",
+  "es": "Reportar",
+  "pt": "Denunciar"
  },
  {
   "ja": "遊び方",
@@ -17,7 +19,9 @@
   "zh-tw": "玩法",
   "th": "วิธีเล่น",
   "id": "Cara main",
-  "vi": "Cách chơi"
+  "vi": "Cách chơi",
+  "es": "Cómo jugar",
+  "pt": "Como jogar"
  },
  {
   "ja": "ロッカー",
@@ -27,7 +31,9 @@
   "zh-tw": "置物櫃",
   "th": "ล็อกเกอร์",
   "id": "Loker",
-  "vi": "Tủ đồ"
+  "vi": "Tủ đồ",
+  "es": "Casillero",
+  "pt": "Armário"
  },
  {
   "ja": "とじる",
@@ -37,7 +43,9 @@
   "zh-tw": "關閉",
   "th": "ปิด",
   "id": "Tutup",
-  "vi": "Đóng"
+  "vi": "Đóng",
+  "es": "Cerrar",
+  "pt": "Fechar"
  },
  {
   "ja": "おかえり！ リングで遊ぼう",
@@ -47,7 +55,9 @@
   "zh-tw": "歡迎回來！來擂台上玩吧",
   "th": "กลับมาแล้ว! ไปเล่นบนเวทีกัน",
   "id": "Selamat datang kembali! Ayo main di ring",
-  "vi": "Chào mừng trở lại! Lên võ đài chơi nào"
+  "vi": "Chào mừng trở lại! Lên võ đài chơi nào",
+  "es": "¡Bienvenido de nuevo! Vamos a jugar en el ring",
+  "pt": "Bem-vindo de volta! Vamos jogar no ringue"
  },
  {
   "ja": "戦うそうび",
@@ -57,7 +67,9 @@
   "zh-tw": "戰鬥裝備",
   "th": "ชุดต่อสู้",
   "id": "Perlengkapan tarung",
-  "vi": "Đồ thi đấu"
+  "vi": "Đồ thi đấu",
+  "es": "Equipo de pelea",
+  "pt": "Equipamento de luta"
  },
  {
   "ja": "ロッカールーム",
@@ -67,7 +79,9 @@
   "zh-tw": "更衣室",
   "th": "ห้องล็อกเกอร์",
   "id": "Ruang loker",
-  "vi": "Phòng thay đồ"
+  "vi": "Phòng thay đồ",
+  "es": "Vestuario",
+  "pt": "Vestiário"
  },
  {
   "ja": "指でなぞると回るよ",
@@ -77,7 +91,9 @@
   "zh-tw": "用手指滑動就能轉",
   "th": "ใช้นิ้วปัดเพื่อหมุน",
   "id": "Geser dengan jari untuk memutar",
-  "vi": "Vuốt ngón tay để xoay"
+  "vi": "Vuốt ngón tay để xoay",
+  "es": "Desliza el dedo para girar",
+  "pt": "Deslize o dedo para girar"
  },
  {
   "ja": "ドラッグで回るよ",
@@ -87,7 +103,9 @@
   "zh-tw": "拖曳就能轉",
   "th": "ลากเพื่อหมุน",
   "id": "Seret untuk memutar",
-  "vi": "Kéo để xoay"
+  "vi": "Kéo để xoay",
+  "es": "Arrastra para girar",
+  "pt": "Arraste para girar"
  },
  {
   "ja": "モンコンを外してから、ロッカーを使おう",
@@ -97,7 +115,9 @@
   "zh-tw": "先摘下頭箍，再用置物櫃吧",
   "th": "ถอดมงคลก่อน แล้วค่อยใช้ล็อกเกอร์นะ",
   "id": "Lepas Mongkol dulu, baru pakai loker",
-  "vi": "Hãy tháo Mongkol rồi mới dùng tủ đồ nhé"
+  "vi": "Hãy tháo Mongkol rồi mới dùng tủ đồ nhé",
+  "es": "Quítate el Mongkol antes de usar el casillero",
+  "pt": "Tire o Mongkol antes de usar o armário"
  },
  {
   "ja": "ガネーシャ：",
@@ -107,7 +127,9 @@
   "zh-tw": "象頭神：",
   "th": "พระพิฆเนศ: ",
   "id": "Ganesha: ",
-  "vi": "Ganesha: "
+  "vi": "Ganesha: ",
+  "es": "Ganesha: ",
+  "pt": "Ganesha: "
  },
  {
   "ja": "ワンツー",
@@ -117,7 +139,9 @@
   "zh-tw": "一二拳",
   "th": "หนึ่ง-สอง",
   "id": "Satu-dua",
-  "vi": "Một-hai"
+  "vi": "Một-hai",
+  "es": "Uno-dos",
+  "pt": "Um-dois"
  },
  {
   "ja": "ワン、ツー！",
@@ -127,7 +151,9 @@
   "zh-tw": "一、二！",
   "th": "หนึ่ง สอง!",
   "id": "Satu, dua!",
-  "vi": "Một, hai!"
+  "vi": "Một, hai!",
+  "es": "¡Uno, dos!",
+  "pt": "Um, dois!"
  },
  {
   "ja": "ワンツー・フック",
@@ -137,7 +163,9 @@
   "zh-tw": "一二拳·勾拳",
   "th": "หนึ่ง-สอง-ฮุก",
   "id": "Satu-dua-hook",
-  "vi": "Một-hai-móc"
+  "vi": "Một-hai-móc",
+  "es": "Uno-dos-gancho",
+  "pt": "Um-dois-gancho"
  },
  {
   "ja": "ワン、ツー、フック！",
@@ -147,7 +175,9 @@
   "zh-tw": "一、二、勾拳！",
   "th": "หนึ่ง สอง ฮุก!",
   "id": "Satu, dua, hook!",
-  "vi": "Một, hai, móc!"
+  "vi": "Một, hai, móc!",
+  "es": "¡Uno, dos, gancho!",
+  "pt": "Um, dois, gancho!"
  },
  {
   "ja": "ワンツー・ロー",
@@ -157,7 +187,9 @@
   "zh-tw": "一二拳·低踢",
   "th": "หนึ่ง-สอง-เตะต่ำ",
   "id": "Satu-dua-bawah",
-  "vi": "Một-hai-đá thấp"
+  "vi": "Một-hai-đá thấp",
+  "es": "Uno-dos-baja",
+  "pt": "Um-dois-baixo"
  },
  {
   "ja": "ワン、ツー、ロー！",
@@ -167,7 +199,9 @@
   "zh-tw": "一、二、低踢！",
   "th": "หนึ่ง สอง เตะต่ำ!",
   "id": "Satu, dua, bawah!",
-  "vi": "Một, hai, đá thấp!"
+  "vi": "Một, hai, đá thấp!",
+  "es": "¡Uno, dos, baja!",
+  "pt": "Um, dois, baixo!"
  },
  {
   "ja": "ワンツー・ハイ",
@@ -177,7 +211,9 @@
   "zh-tw": "一二拳·高踢",
   "th": "หนึ่ง-สอง-เตะสูง",
   "id": "Satu-dua-atas",
-  "vi": "Một-hai-đá cao"
+  "vi": "Một-hai-đá cao",
+  "es": "Uno-dos-alta",
+  "pt": "Um-dois-alto"
  },
  {
   "ja": "ワン、ツー、ハイ！",
@@ -187,7 +223,9 @@
   "zh-tw": "一、二、高踢！",
   "th": "หนึ่ง สอง เตะสูง!",
   "id": "Satu, dua, atas!",
-  "vi": "Một, hai, đá cao!"
+  "vi": "Một, hai, đá cao!",
+  "es": "¡Uno, dos, alta!",
+  "pt": "Um, dois, alto!"
  },
  {
   "ja": "ワンツー・ひざ",
@@ -197,7 +235,9 @@
   "zh-tw": "一二拳·膝擊",
   "th": "หนึ่ง-สอง-เข่า",
   "id": "Satu-dua-lutut",
-  "vi": "Một-hai-gối"
+  "vi": "Một-hai-gối",
+  "es": "Uno-dos-rodilla",
+  "pt": "Um-dois-joelho"
  },
  {
   "ja": "ワン、ツー、ひざ！",
@@ -207,7 +247,9 @@
   "zh-tw": "一、二、膝擊！",
   "th": "หนึ่ง สอง เข่า!",
   "id": "Satu, dua, lutut!",
-  "vi": "Một, hai, gối!"
+  "vi": "Một, hai, gối!",
+  "es": "¡Uno, dos, rodilla!",
+  "pt": "Um, dois, joelho!"
  },
  {
   "ja": "フルコンビネーション",
@@ -217,7 +259,9 @@
   "zh-tw": "全套連招",
   "th": "คอมโบเต็มชุด",
   "id": "Kombo penuh",
-  "vi": "Combo đầy đủ"
+  "vi": "Combo đầy đủ",
+  "es": "Combo completo",
+  "pt": "Combo completo"
  },
  {
   "ja": "ワン、ツー、フック、アッパー！",
@@ -227,7 +271,9 @@
   "zh-tw": "一、二、勾拳、上勾拳！",
   "th": "หนึ่ง สอง ฮุก อัปเปอร์คัต!",
   "id": "Satu, dua, hook, uppercut!",
-  "vi": "Một, hai, móc, móc lên!"
+  "vi": "Một, hai, móc, móc lên!",
+  "es": "¡Uno, dos, gancho, uppercut!",
+  "pt": "Um, dois, gancho, uppercut!"
  },
  {
   "ja": "キックコンビネーション",
@@ -237,7 +283,9 @@
   "zh-tw": "踢腿連招",
   "th": "คอมโบเตะ",
   "id": "Kombo tendangan",
-  "vi": "Combo đá"
+  "vi": "Combo đá",
+  "es": "Combo de patadas",
+  "pt": "Combo de chutes"
  },
  {
   "ja": "ロー、ミドル、前げり！",
@@ -247,7 +295,9 @@
   "zh-tw": "低踢、中踢、前蹬！",
   "th": "เตะต่ำ เตะกลาง ถีบ!",
   "id": "Bawah, tengah, teep!",
-  "vi": "Thấp, giữa, đạp!"
+  "vi": "Thấp, giữa, đạp!",
+  "es": "¡Baja, media, teep!",
+  "pt": "Baixo, médio, teep!"
  },
  {
   "ja": "ジャブ・ハイ",
@@ -257,7 +307,9 @@
   "zh-tw": "刺拳·高踢",
   "th": "แย็บ-เตะสูง",
   "id": "Jab-atas",
-  "vi": "Jab-đá cao"
+  "vi": "Jab-đá cao",
+  "es": "Jab-alta",
+  "pt": "Jab-alto"
  },
  {
   "ja": "ジャブ、ハイ！",
@@ -267,7 +319,9 @@
   "zh-tw": "刺拳、高踢！",
   "th": "แย็บ เตะสูง!",
   "id": "Jab, atas!",
-  "vi": "Jab, đá cao!"
+  "vi": "Jab, đá cao!",
+  "es": "¡Jab, alta!",
+  "pt": "Jab, alto!"
  },
  {
   "ja": "フック・ロー",
@@ -277,7 +331,9 @@
   "zh-tw": "勾拳·低踢",
   "th": "ฮุก-เตะต่ำ",
   "id": "Hook-bawah",
-  "vi": "Móc-đá thấp"
+  "vi": "Móc-đá thấp",
+  "es": "Gancho-baja",
+  "pt": "Gancho-baixo"
  },
  {
   "ja": "フック、ロー！",
@@ -287,7 +343,9 @@
   "zh-tw": "勾拳、低踢！",
   "th": "ฮุก เตะต่ำ!",
   "id": "Hook, bawah!",
-  "vi": "Móc, đá thấp!"
+  "vi": "Móc, đá thấp!",
+  "es": "¡Gancho, baja!",
+  "pt": "Gancho, baixo!"
  },
  {
   "ja": "ロー・ハイ",
@@ -297,7 +355,9 @@
   "zh-tw": "低踢·高踢",
   "th": "เตะต่ำ-เตะสูง",
   "id": "Bawah-atas",
-  "vi": "Đá thấp-đá cao"
+  "vi": "Đá thấp-đá cao",
+  "es": "Baja-alta",
+  "pt": "Baixo-alto"
  },
  {
   "ja": "ロー、ハイ！",
@@ -307,7 +367,9 @@
   "zh-tw": "低踢、高踢！",
   "th": "เตะต่ำ เตะสูง!",
   "id": "Bawah, atas!",
-  "vi": "Thấp, cao!"
+  "vi": "Thấp, cao!",
+  "es": "¡Baja, alta!",
+  "pt": "Baixo, alto!"
  },
  {
   "ja": "ワンツー・フック・ロー",
@@ -317,7 +379,9 @@
   "zh-tw": "一二拳·勾拳·低踢",
   "th": "หนึ่ง-สอง-ฮุก-เตะต่ำ",
   "id": "Satu-dua-hook-bawah",
-  "vi": "Một-hai-móc-đá thấp"
+  "vi": "Một-hai-móc-đá thấp",
+  "es": "Uno-dos-gancho-baja",
+  "pt": "Um-dois-gancho-baixo"
  },
  {
   "ja": "ワン、ツー、フック、ロー！",
@@ -327,7 +391,9 @@
   "zh-tw": "一、二、勾拳、低踢！",
   "th": "หนึ่ง สอง ฮุก เตะต่ำ!",
   "id": "Satu, dua, hook, bawah!",
-  "vi": "Một, hai, móc, đá thấp!"
+  "vi": "Một, hai, móc, đá thấp!",
+  "es": "¡Uno, dos, gancho, baja!",
+  "pt": "Um, dois, gancho, baixo!"
  },
  {
   "ja": "ロー・ワンツー",
@@ -337,7 +403,9 @@
   "zh-tw": "低踢·一二拳",
   "th": "เตะต่ำ-หนึ่ง-สอง",
   "id": "Bawah-satu-dua",
-  "vi": "Đá thấp-một-hai"
+  "vi": "Đá thấp-một-hai",
+  "es": "Baja-uno-dos",
+  "pt": "Baixo-um-dois"
  },
  {
   "ja": "ロー、ワン、ツー！",
@@ -347,7 +415,9 @@
   "zh-tw": "低踢、一、二！",
   "th": "เตะต่ำ หนึ่ง สอง!",
   "id": "Bawah, satu, dua!",
-  "vi": "Đá thấp, một, hai!"
+  "vi": "Đá thấp, một, hai!",
+  "es": "¡Baja, uno, dos!",
+  "pt": "Baixo, um, dois!"
  },
  {
   "ja": "ワンツー・ロー・ハイ",
@@ -357,7 +427,9 @@
   "zh-tw": "一二拳·低踢·高踢",
   "th": "หนึ่ง-สอง-เตะต่ำ-เตะสูง",
   "id": "Satu-dua-bawah-atas",
-  "vi": "Một-hai-đá thấp-đá cao"
+  "vi": "Một-hai-đá thấp-đá cao",
+  "es": "Uno-dos-baja-alta",
+  "pt": "Um-dois-baixo-alto"
  },
  {
   "ja": "ワン、ツー、ロー、ハイ！",
@@ -367,7 +439,9 @@
   "zh-tw": "一、二、低踢、高踢！",
   "th": "หนึ่ง สอง เตะต่ำ เตะสูง!",
   "id": "Satu, dua, bawah, atas!",
-  "vi": "Một, hai, thấp, cao!"
+  "vi": "Một, hai, thấp, cao!",
+  "es": "¡Uno, dos, baja, alta!",
+  "pt": "Um, dois, baixo, alto!"
  },
  {
   "ja": "ロー・ミドル・ハイ",
@@ -377,7 +451,9 @@
   "zh-tw": "低踢·中踢·高踢",
   "th": "เตะต่ำ-กลาง-สูง",
   "id": "Bawah-tengah-atas",
-  "vi": "Thấp-giữa-cao"
+  "vi": "Thấp-giữa-cao",
+  "es": "Baja-media-alta",
+  "pt": "Baixo-médio-alto"
  },
  {
   "ja": "ロー、ミドル、ハイ！",
@@ -387,7 +463,9 @@
   "zh-tw": "低踢、中踢、高踢！",
   "th": "เตะต่ำ เตะกลาง เตะสูง!",
   "id": "Bawah, tengah, atas!",
-  "vi": "Thấp, giữa, cao!"
+  "vi": "Thấp, giữa, cao!",
+  "es": "¡Baja, media, alta!",
+  "pt": "Baixo, médio, alto!"
  },
  {
   "ja": "ワンツー・フック・ハイ",
@@ -397,7 +475,9 @@
   "zh-tw": "一二拳·勾拳·高踢",
   "th": "หนึ่ง-สอง-ฮุก-เตะสูง",
   "id": "Satu-dua-hook-atas",
-  "vi": "Một-hai-móc-đá cao"
+  "vi": "Một-hai-móc-đá cao",
+  "es": "Uno-dos-gancho-alta",
+  "pt": "Um-dois-gancho-alto"
  },
  {
   "ja": "ワン、ツー、フック、ハイ！",
@@ -407,7 +487,9 @@
   "zh-tw": "一、二、勾拳、高踢！",
   "th": "หนึ่ง สอง ฮุก เตะสูง!",
   "id": "Satu, dua, hook, atas!",
-  "vi": "Một, hai, móc, đá cao!"
+  "vi": "Một, hai, móc, đá cao!",
+  "es": "¡Uno, dos, gancho, alta!",
+  "pt": "Um, dois, gancho, alto!"
  },
  {
   "ja": "ドン！",
@@ -417,7 +499,9 @@
   "zh-tw": "砰！",
   "th": "ปึ้ก!",
   "id": "Duk!",
-  "vi": "Bùm!"
+  "vi": "Bùm!",
+  "es": "¡Bum!",
+  "pt": "Bum!"
  },
  {
   "ja": "パンチ！",
@@ -427,7 +511,9 @@
   "zh-tw": "出拳！",
   "th": "ต่อย!",
   "id": "Pukul!",
-  "vi": "Đấm!"
+  "vi": "Đấm!",
+  "es": "¡Puño!",
+  "pt": "Soco!"
  },
  {
   "ja": "いいね！",
@@ -437,7 +523,9 @@
   "zh-tw": "不錯！",
   "th": "ดีมาก!",
   "id": "Bagus!",
-  "vi": "Tốt lắm!"
+  "vi": "Tốt lắm!",
+  "es": "¡Buena esa!",
+  "pt": "Boa!"
  },
  {
   "ja": "ナイス！",
@@ -447,7 +535,9 @@
   "zh-tw": "漂亮！",
   "th": "เยี่ยม!",
   "id": "Mantap!",
-  "vi": "Hay!"
+  "vi": "Hay!",
+  "es": "¡Bien!",
+  "pt": "Legal!"
  },
  {
   "ja": "すごい！",
@@ -457,7 +547,9 @@
   "zh-tw": "好厲害！",
   "th": "สุดยอด!",
   "id": "Hebat!",
-  "vi": "Giỏi quá!"
+  "vi": "Giỏi quá!",
+  "es": "¡Genial!",
+  "pt": "Incrível!"
  },
  {
   "ja": "モンコンを着けよう！",
@@ -467,7 +559,9 @@
   "zh-tw": "戴上頭箍吧！",
   "th": "สวมมงคลกันเถอะ!",
   "id": "Pakai Mongkol-mu!",
-  "vi": "Đội Mongkol vào nào!"
+  "vi": "Đội Mongkol vào nào!",
+  "es": "¡Ponte el Mongkol!",
+  "pt": "Coloque o Mongkol!"
  },
  {
   "ja": "たたく",
@@ -477,7 +571,9 @@
   "zh-tw": "打",
   "th": "ต่อย",
   "id": "Pukul",
-  "vi": "Đánh"
+  "vi": "Đánh",
+  "es": "Golpear",
+  "pt": "Bater"
  },
  {
   "ja": "サンドバッグ",
@@ -487,7 +583,9 @@
   "zh-tw": "沙袋",
   "th": "กระสอบทราย",
   "id": "Samsak",
-  "vi": "Bao cát"
+  "vi": "Bao cát",
+  "es": "Saco de boxeo",
+  "pt": "Saco de pancada"
  },
  {
   "ja": "モンコンを着ける",
@@ -497,7 +595,9 @@
   "zh-tw": "戴上頭箍",
   "th": "สวมมงคล",
   "id": "Pakai Mongkol",
-  "vi": "Đội Mongkol"
+  "vi": "Đội Mongkol",
+  "es": "Ponerse el Mongkol",
+  "pt": "Colocar o Mongkol"
  },
  {
   "ja": "モンコン台",
@@ -507,7 +607,9 @@
   "zh-tw": "頭箍架",
   "th": "แท่นมงคล",
   "id": "Rak Mongkol",
-  "vi": "Giá Mongkol"
+  "vi": "Giá Mongkol",
+  "es": "Soporte del Mongkol",
+  "pt": "Suporte do Mongkol"
  },
  {
   "ja": "家",
@@ -517,7 +619,9 @@
   "zh-tw": "房子",
   "th": "บ้าน",
   "id": "Rumah",
-  "vi": "Nhà"
+  "vi": "Nhà",
+  "es": "Casa",
+  "pt": "Casa"
  },
  {
   "ja": "太宰府の博物館",
@@ -527,7 +631,9 @@
   "zh-tw": "太宰府博物館",
   "th": "พิพิธภัณฑ์ดาไซฟุ",
   "id": "Museum Dazaifu",
-  "vi": "Bảo tàng Dazaifu"
+  "vi": "Bảo tàng Dazaifu",
+  "es": "Museo de Dazaifu",
+  "pt": "Museu de Dazaifu"
  },
  {
   "ja": "博多",
@@ -537,7 +643,9 @@
   "zh-tw": "博多",
   "th": "ฮากาตะ",
   "id": "Hakata",
-  "vi": "Hakata"
+  "vi": "Hakata",
+  "es": "Hakata",
+  "pt": "Hakata"
  },
  {
   "ja": "ラーメン",
@@ -547,7 +655,9 @@
   "zh-tw": "拉麵",
   "th": "ราเมง",
   "id": "Ramen",
-  "vi": "Ramen"
+  "vi": "Ramen",
+  "es": "Ramen",
+  "pt": "Ramen"
  },
  {
   "ja": "ボートの家",
@@ -557,7 +667,9 @@
   "zh-tw": "遊船屋",
   "th": "บ้านเรือ",
   "id": "Rumah perahu",
-  "vi": "Nhà thuyền"
+  "vi": "Nhà thuyền",
+  "es": "Casa de botes",
+  "pt": "Casa de barcos"
  },
  {
   "ja": "海の家",
@@ -567,7 +679,9 @@
   "zh-tw": "海濱小屋",
   "th": "บ้านริมทะเล",
   "id": "Rumah pantai",
-  "vi": "Nhà ven biển"
+  "vi": "Nhà ven biển",
+  "es": "Casa de playa",
+  "pt": "Casa de praia"
  },
  {
   "ja": "天神",
@@ -577,7 +691,9 @@
   "zh-tw": "天神",
   "th": "เท็นจิน",
   "id": "Tenjin",
-  "vi": "Tenjin"
+  "vi": "Tenjin",
+  "es": "Tenjin",
+  "pt": "Tenjin"
  },
  {
   "ja": "天神 ミドル、よかばい！",
@@ -587,7 +703,9 @@
   "zh-tw": "天神中踢，yoka-bai！（真棒！）",
   "th": "เท็นจิน เตะกลาง โยกะไบ! (เยี่ยม!)",
   "id": "Tenjin tendangan tengah, yoka-bai! (Bagus!)",
-  "vi": "Tenjin đá giữa, yoka-bai! (Hay lắm!)"
+  "vi": "Tenjin đá giữa, yoka-bai! (Hay lắm!)",
+  "es": "¡Patada media de Tenjin, yoka-bai! (¡Buena esa!)",
+  "pt": "Chute médio de Tenjin, yoka-bai! (Boa!)"
  },
  {
   "ja": "博多 ストレート、よかね！",
@@ -597,7 +715,9 @@
   "zh-tw": "博多直拳，yoka-ne！（好樣的！）",
   "th": "ฮากาตะ หมัดตรง โยกะเนะ! (ดีมาก!)",
   "id": "Hakata straight, yoka-ne! (Mantap!)",
-  "vi": "Hakata đấm thẳng, yoka-ne! (Tốt lắm!)"
+  "vi": "Hakata đấm thẳng, yoka-ne! (Tốt lắm!)",
+  "es": "¡Directo de Hakata, yoka-ne! (¡Muy bien!)",
+  "pt": "Direto de Hakata, yoka-ne! (Muito bom!)"
  },
  {
   "ja": "大濠・百道",
@@ -607,7 +727,9 @@
   "zh-tw": "大濠·百道",
   "th": "โอโฮริ · โมโมจิ",
   "id": "Ohori · Momochi",
-  "vi": "Ohori · Momochi"
+  "vi": "Ohori · Momochi",
+  "es": "Ohori · Momochi",
+  "pt": "Ohori · Momochi"
  },
  {
   "ja": "百道 前げり、すごかー！",
@@ -617,7 +739,9 @@
   "zh-tw": "百道前蹬，sugoka！（好厲害！）",
   "th": "โมโมจิ ถีบ สุโกกะ! (สุดยอด!)",
   "id": "Momochi teep, sugoka! (Hebat!)",
-  "vi": "Momochi đạp, sugoka! (Giỏi quá!)"
+  "vi": "Momochi đạp, sugoka! (Giỏi quá!)",
+  "es": "¡Teep de Momochi, sugoka! (¡Genial!)",
+  "pt": "Teep de Momochi, sugoka! (Incrível!)"
  },
  {
   "ja": "太宰府・宝満山",
@@ -627,7 +751,9 @@
   "zh-tw": "太宰府·寶滿山",
   "th": "ดาไซฟุ · ภูเขาโฮมัง",
   "id": "Dazaifu · Gunung Homan",
-  "vi": "Dazaifu · Núi Homan"
+  "vi": "Dazaifu · Núi Homan",
+  "es": "Dazaifu · Monte Homan",
+  "pt": "Dazaifu · Monte Homan"
  },
  {
   "ja": "宝満山 ハイキック、高かー！",
@@ -637,7 +763,9 @@
   "zh-tw": "寶滿山高踢，takaka！（好高！）",
   "th": "ภูเขาโฮมัง เตะสูง ทากากะ! (สูงมาก!)",
   "id": "Gunung Homan tendangan atas, takaka! (Tinggi sekali!)",
-  "vi": "Núi Homan đá cao, takaka! (Cao quá!)"
+  "vi": "Núi Homan đá cao, takaka! (Cao quá!)",
+  "es": "¡Patada alta del Monte Homan, takaka! (¡Qué alto!)",
+  "pt": "Chute alto do Monte Homan, takaka! (Que alto!)"
  },
  {
   "ja": "ジャブ",
@@ -647,7 +775,9 @@
   "zh-tw": "刺拳",
   "th": "หมัดแย็บ",
   "id": "Jab",
-  "vi": "Jab"
+  "vi": "Jab",
+  "es": "Jab",
+  "pt": "Jab"
  },
  {
   "ja": "ストレート",
@@ -657,7 +787,9 @@
   "zh-tw": "直拳",
   "th": "หมัดตรง",
   "id": "Straight",
-  "vi": "Đấm thẳng"
+  "vi": "Đấm thẳng",
+  "es": "Directo",
+  "pt": "Direto"
  },
  {
   "ja": "フック",
@@ -667,7 +799,9 @@
   "zh-tw": "勾拳",
   "th": "หมัดฮุก",
   "id": "Hook",
-  "vi": "Đấm móc"
+  "vi": "Đấm móc",
+  "es": "Gancho",
+  "pt": "Gancho"
  },
  {
   "ja": "アッパー",
@@ -677,7 +811,9 @@
   "zh-tw": "上勾拳",
   "th": "หมัดอัปเปอร์คัต",
   "id": "Uppercut",
-  "vi": "Móc lên"
+  "vi": "Móc lên",
+  "es": "Uppercut",
+  "pt": "Uppercut"
  },
  {
   "ja": "ローキック",
@@ -687,7 +823,9 @@
   "zh-tw": "低踢",
   "th": "เตะต่ำ",
   "id": "Tendangan bawah",
-  "vi": "Đá thấp"
+  "vi": "Đá thấp",
+  "es": "Patada baja",
+  "pt": "Chute baixo"
  },
  {
   "ja": "ミドルキック",
@@ -697,7 +835,9 @@
   "zh-tw": "中踢",
   "th": "เตะกลาง",
   "id": "Tendangan tengah",
-  "vi": "Đá giữa"
+  "vi": "Đá giữa",
+  "es": "Patada media",
+  "pt": "Chute médio"
  },
  {
   "ja": "前げり",
@@ -707,7 +847,9 @@
   "zh-tw": "前蹬",
   "th": "ถีบ",
   "id": "Teep (tendangan dorong)",
-  "vi": "Đạp trước"
+  "vi": "Đạp trước",
+  "es": "Teep (patada frontal)",
+  "pt": "Teep (chute frontal)"
  },
  {
   "ja": "ひざげり",
@@ -717,7 +859,9 @@
   "zh-tw": "膝擊",
   "th": "เข่า",
   "id": "Lutut",
-  "vi": "Lên gối"
+  "vi": "Lên gối",
+  "es": "Rodilla",
+  "pt": "Joelhada"
  },
  {
   "ja": "ハイキック",
@@ -727,7 +871,9 @@
   "zh-tw": "高踢",
   "th": "เตะสูง",
   "id": "Tendangan atas",
-  "vi": "Đá cao"
+  "vi": "Đá cao",
+  "es": "Patada alta",
+  "pt": "Chute alto"
  },
  {
   "ja": "礼",
@@ -737,7 +883,9 @@
   "zh-tw": "行禮",
   "th": "โค้งคำนับ",
   "id": "Hormat",
-  "vi": "Cúi chào"
+  "vi": "Cúi chào",
+  "es": "Reverencia",
+  "pt": "Reverência"
  },
  {
   "ja": "ガッツポーズ",
@@ -747,7 +895,9 @@
   "zh-tw": "勝利姿勢",
   "th": "ท่าดีใจ",
   "id": "Pose menang",
-  "vi": "Tư thế chiến thắng"
+  "vi": "Tư thế chiến thắng",
+  "es": "Pose de victoria",
+  "pt": "Pose da vitória"
  },
  {
   "ja": "はくしゅ",
@@ -757,7 +907,9 @@
   "zh-tw": "鼓掌",
   "th": "ปรบมือ",
   "id": "Tepuk tangan",
-  "vi": "Vỗ tay"
+  "vi": "Vỗ tay",
+  "es": "Aplauso",
+  "pt": "Palmas"
  },
  {
   "ja": "ワイ",
@@ -767,7 +919,9 @@
   "zh-tw": "合十禮",
   "th": "ไหว้",
   "id": "Wai",
-  "vi": "Wai"
+  "vi": "Wai",
+  "es": "Wai",
+  "pt": "Wai"
  },
  {
   "ja": "ワイクルー",
@@ -777,7 +931,9 @@
   "zh-tw": "拜師舞",
   "th": "ไหว้ครู",
   "id": "Wai Kru",
-  "vi": "Wai Kru"
+  "vi": "Wai Kru",
+  "es": "Wai Kru",
+  "pt": "Wai Kru"
  },
  {
   "ja": "フルコンビネーション！",
@@ -787,7 +943,9 @@
   "zh-tw": "全套連招！",
   "th": "คอมโบเต็มชุด!",
   "id": "Kombo penuh!",
-  "vi": "Combo đầy đủ!"
+  "vi": "Combo đầy đủ!",
+  "es": "¡Combo completo!",
+  "pt": "Combo completo!"
  },
  {
   "ja": "ワンツー・フック！",
@@ -797,7 +955,9 @@
   "zh-tw": "一二拳·勾拳！",
   "th": "หนึ่ง-สอง-ฮุก!",
   "id": "Satu-dua-hook!",
-  "vi": "Một-hai-móc!"
+  "vi": "Một-hai-móc!",
+  "es": "¡Uno-dos-gancho!",
+  "pt": "Um-dois-gancho!"
  },
  {
   "ja": "ワンツー・ロー！",
@@ -807,7 +967,9 @@
   "zh-tw": "一二拳·低踢！",
   "th": "หนึ่ง-สอง-เตะต่ำ!",
   "id": "Satu-dua-bawah!",
-  "vi": "Một-hai-đá thấp!"
+  "vi": "Một-hai-đá thấp!",
+  "es": "¡Uno-dos-baja!",
+  "pt": "Um-dois-baixo!"
  },
  {
   "ja": "ワンツー・ハイ！",
@@ -817,7 +979,9 @@
   "zh-tw": "一二拳·高踢！",
   "th": "หนึ่ง-สอง-เตะสูง!",
   "id": "Satu-dua-atas!",
-  "vi": "Một-hai-đá cao!"
+  "vi": "Một-hai-đá cao!",
+  "es": "¡Uno-dos-alta!",
+  "pt": "Um-dois-alto!"
  },
  {
   "ja": "ワンツー・ひざ！",
@@ -827,7 +991,9 @@
   "zh-tw": "一二拳·膝擊！",
   "th": "หนึ่ง-สอง-เข่า!",
   "id": "Satu-dua-lutut!",
-  "vi": "Một-hai-gối!"
+  "vi": "Một-hai-gối!",
+  "es": "¡Uno-dos-rodilla!",
+  "pt": "Um-dois-joelho!"
  },
  {
   "ja": "キックコンビネーション！",
@@ -837,7 +1003,9 @@
   "zh-tw": "踢腿連招！",
   "th": "คอมโบเตะ!",
   "id": "Kombo tendangan!",
-  "vi": "Combo đá!"
+  "vi": "Combo đá!",
+  "es": "¡Combo de patadas!",
+  "pt": "Combo de chutes!"
  },
  {
   "ja": "ワンツー！",
@@ -847,7 +1015,9 @@
   "zh-tw": "一二拳！",
   "th": "หนึ่ง-สอง!",
   "id": "Satu-dua!",
-  "vi": "Một-hai!"
+  "vi": "Một-hai!",
+  "es": "¡Uno-dos!",
+  "pt": "Um-dois!"
  },
  {
   "ja": "ジャブ・ハイ！",
@@ -857,7 +1027,9 @@
   "zh-tw": "刺拳·高踢！",
   "th": "แย็บ-เตะสูง!",
   "id": "Jab-atas!",
-  "vi": "Jab-đá cao!"
+  "vi": "Jab-đá cao!",
+  "es": "¡Jab-alta!",
+  "pt": "Jab-alto!"
  },
  {
   "ja": "フック・ロー！",
@@ -867,7 +1039,9 @@
   "zh-tw": "勾拳·低踢！",
   "th": "ฮุก-เตะต่ำ!",
   "id": "Hook-bawah!",
-  "vi": "Móc-đá thấp!"
+  "vi": "Móc-đá thấp!",
+  "es": "¡Gancho-baja!",
+  "pt": "Gancho-baixo!"
  },
  {
   "ja": "ロー・ハイ！",
@@ -877,7 +1051,9 @@
   "zh-tw": "低踢·高踢！",
   "th": "เตะต่ำ-เตะสูง!",
   "id": "Bawah-atas!",
-  "vi": "Đá thấp-đá cao!"
+  "vi": "Đá thấp-đá cao!",
+  "es": "¡Baja-alta!",
+  "pt": "Baixo-alto!"
  },
  {
   "ja": "玉せせり",
@@ -887,7 +1063,9 @@
   "zh-tw": "玉競（搶球祭）",
   "th": "ทามะเซเซริ (เทศกาลแย่งลูกบอล)",
   "id": "Tamaseseri (festival bola)",
-  "vi": "Tamaseseri (lễ hội giành bóng)"
+  "vi": "Tamaseseri (lễ hội giành bóng)",
+  "es": "Tamaseseri (fiesta de la bola)",
+  "pt": "Tamaseseri (festa da bola)"
  },
  {
   "ja": "十日えびす",
@@ -897,7 +1075,9 @@
   "zh-tw": "十日惠比壽（招福祭）",
   "th": "โทกะเอบิสุ (เทศกาลขอโชค)",
   "id": "Toka Ebisu (festival keberuntungan)",
-  "vi": "Toka Ebisu (lễ hội cầu may)"
+  "vi": "Toka Ebisu (lễ hội cầu may)",
+  "es": "Toka Ebisu (fiesta de la suerte)",
+  "pt": "Toka Ebisu (festa da sorte)"
  },
  {
   "ja": "節分",
@@ -907,7 +1087,9 @@
   "zh-tw": "節分（撒豆）",
   "th": "เซ็ตสึบุง (ปาถั่ว)",
   "id": "Setsubun (lempar kacang)",
-  "vi": "Setsubun (ném đậu)"
+  "vi": "Setsubun (ném đậu)",
+  "es": "Setsubun (lanzar frijoles)",
+  "pt": "Setsubun (jogar feijões)"
  },
  {
   "ja": "桜祭り",
@@ -917,7 +1099,9 @@
   "zh-tw": "櫻花節",
   "th": "เทศกาลซากุระ",
   "id": "Festival bunga sakura",
-  "vi": "Lễ hội hoa anh đào"
+  "vi": "Lễ hội hoa anh đào",
+  "es": "Fiesta de los cerezos",
+  "pt": "Festa das cerejeiras"
  },
  {
   "ja": "どんたく",
@@ -927,7 +1111,9 @@
   "zh-tw": "博多咚打鼓遊行",
   "th": "ขบวนพาเหรดฮากาตะดนตาคุ",
   "id": "Parade Hakata Dontaku",
-  "vi": "Diễu hành Hakata Dontaku"
+  "vi": "Diễu hành Hakata Dontaku",
+  "es": "Desfile Hakata Dontaku",
+  "pt": "Desfile Hakata Dontaku"
  },
  {
   "ja": "山笠 の かざり山",
@@ -937,7 +1123,9 @@
   "zh-tw": "山笠裝飾山車",
   "th": "ขบวนแห่ยามากาสะแบบประดับ",
   "id": "Kereta hias Yamakasa",
-  "vi": "Kiệu trang trí Yamakasa"
+  "vi": "Kiệu trang trí Yamakasa",
+  "es": "Carrozas de Yamakasa",
+  "pt": "Carros alegóricos de Yamakasa"
  },
  {
   "ja": "夏の 花火",
@@ -947,7 +1135,9 @@
   "zh-tw": "夏日煙火",
   "th": "ดอกไม้ไฟฤดูร้อน",
   "id": "Kembang api musim panas",
-  "vi": "Pháo hoa mùa hè"
+  "vi": "Pháo hoa mùa hè",
+  "es": "Fuegos artificiales de verano",
+  "pt": "Fogos de artifício de verão"
  },
  {
   "ja": "放生会",
@@ -957,7 +1147,9 @@
   "zh-tw": "放生會",
   "th": "เทศกาลโฮโจยะ",
   "id": "Festival Hojoya",
-  "vi": "Lễ hội Hojoya"
+  "vi": "Lễ hội Hojoya",
+  "es": "Fiesta Hojoya",
+  "pt": "Festa Hojoya"
  },
  {
   "ja": "お月見",
@@ -967,7 +1159,9 @@
   "zh-tw": "賞月",
   "th": "ชมจันทร์",
   "id": "Melihat bulan",
-  "vi": "Ngắm trăng"
+  "vi": "Ngắm trăng",
+  "es": "Contemplar la luna",
+  "pt": "Observar a lua"
  },
  {
   "ja": "灯明",
@@ -977,7 +1171,9 @@
   "zh-tw": "燈明祭",
   "th": "เทศกาลโคมไฟโทเมียว",
   "id": "Festival lentera Tomyo",
-  "vi": "Lễ hội đèn Tomyo"
+  "vi": "Lễ hội đèn Tomyo",
+  "es": "Fiesta de faroles Tomyo",
+  "pt": "Festa das lanternas Tomyo"
  },
  {
   "ja": "おくんち",
@@ -987,7 +1183,9 @@
   "zh-tw": "御九日祭",
   "th": "เทศกาลโอคุนจิ",
   "id": "Festival Okunchi",
-  "vi": "Lễ hội Okunchi"
+  "vi": "Lễ hội Okunchi",
+  "es": "Fiesta Okunchi",
+  "pt": "Festa Okunchi"
  },
  {
   "ja": "中洲の 祭り",
@@ -997,7 +1195,9 @@
   "zh-tw": "中洲祭",
   "th": "เทศกาลนากาสุ",
   "id": "Festival Nakasu",
-  "vi": "Lễ hội Nakasu"
+  "vi": "Lễ hội Nakasu",
+  "es": "Fiesta de Nakasu",
+  "pt": "Festa de Nakasu"
  },
  {
   "ja": "すもうの 九州場所",
@@ -1007,7 +1207,9 @@
   "zh-tw": "相撲九州場所",
   "th": "การแข่งซูโม่คิวชู",
   "id": "Turnamen Sumo Kyushu",
-  "vi": "Giải Sumo Kyushu"
+  "vi": "Giải Sumo Kyushu",
+  "es": "Torneo de Sumo de Kyushu",
+  "pt": "Torneio de Sumô de Kyushu"
  },
  {
   "ja": "クリスマス",
@@ -1017,7 +1219,9 @@
   "zh-tw": "聖誕節",
   "th": "คริสต์มาส",
   "id": "Natal",
-  "vi": "Giáng sinh"
+  "vi": "Giáng sinh",
+  "es": "Navidad",
+  "pt": "Natal"
  },
  {
   "ja": "お正月",
@@ -1027,7 +1231,9 @@
   "zh-tw": "新年",
   "th": "ปีใหม่",
   "id": "Tahun Baru",
-  "vi": "Năm mới"
+  "vi": "Năm mới",
+  "es": "Año Nuevo",
+  "pt": "Ano Novo"
  },
  {
   "ja": "3月17日は ムエタイの日",
@@ -1037,7 +1243,9 @@
   "zh-tw": "3月17日是泰拳日",
   "th": "17 มีนาคม วันมวยไทย",
   "id": "17 Maret adalah Hari Muay Thai",
-  "vi": "Ngày 17/3 là Ngày Muay Thai"
+  "vi": "Ngày 17/3 là Ngày Muay Thai",
+  "es": "El 17 de marzo es el Día del Muay Thai",
+  "pt": "17 de março é o Dia do Muay Thai"
  },
  {
   "ja": "【おうちの方へ】このゲームは無料です。チャット・課金・広告はありません。1回は数分で終わり、体を動かす楽しさを知っていただくための体験です。",
@@ -1047,7 +1255,9 @@
   "zh-tw": "【致家長】本遊戲免費。沒有聊天、付費和廣告。每局幾分鐘就結束，是讓孩子體驗運動樂趣的遊戲。",
   "th": "[ถึงผู้ปกครอง] เกมนี้เล่นฟรี ไม่มีแชท ไม่มีการซื้อ ไม่มีโฆษณา แต่ละรอบใช้เวลาไม่กี่นาที เป็นประสบการณ์ให้รู้จักความสนุกของการเคลื่อนไหวร่างกาย",
   "id": "[Untuk orang tua] Game ini gratis. Tidak ada chat, pembelian, maupun iklan. Satu ronde selesai dalam beberapa menit. Ini pengalaman untuk mengenal serunya menggerakkan tubuh.",
-  "vi": "[Gửi phụ huynh] Trò chơi này miễn phí. Không có trò chuyện, mua hàng hay quảng cáo. Mỗi lượt chỉ vài phút. Đây là trải nghiệm giúp các em biết niềm vui khi vận động."
+  "vi": "[Gửi phụ huynh] Trò chơi này miễn phí. Không có trò chuyện, mua hàng hay quảng cáo. Mỗi lượt chỉ vài phút. Đây là trải nghiệm giúp các em biết niềm vui khi vận động.",
+  "es": "[Para madres y padres] Este juego es gratis. No tiene chat, compras ni anuncios. Cada ronda dura unos minutos. Es una muestra de lo divertido que es mover el cuerpo.",
+  "pt": "[Para os pais] Este jogo é grátis. Não tem chat, compras nem anúncios. Cada rodada dura alguns minutos. É uma amostra de como é divertido mexer o corpo."
  },
  {
   "ja": "【こまったとき】変な言葉やこわい遊びを見たら、Roblox の「Report（通報）」を使ってね。画面の左上のメニューのボタン → プレイヤーを選ぶ → Report。このスタジオからメールやリンクは出しません。",
@@ -1057,7 +1267,9 @@
   "zh-tw": "【遇到困難時】看到奇怪的話或可怕的玩法，請使用 Roblox 的「Report（檢舉）」。點螢幕左上角的選單按鈕 → 選擇玩家 → Report。本工作室不會傳送郵件或連結。",
   "th": "[เมื่อมีปัญหา] ถ้าเห็นคำพูดแปลกๆ หรือการเล่นที่น่ากลัว ให้ใช้ \"Report (รายงาน)\" ของ Roblox ปุ่มเมนูมุมซ้ายบนของจอ → เลือกผู้เล่น → Report สตูดิโอนี้ไม่ส่งอีเมลหรือลิงก์ใดๆ",
   "id": "[Kalau ada masalah] Kalau melihat kata-kata aneh atau permainan yang menakutkan, pakai \"Report (Lapor)\" di Roblox. Tombol menu di kiri atas layar → pilih pemain → Report. Studio ini tidak pernah mengirim email atau tautan.",
-  "vi": "[Khi gặp chuyện] Nếu thấy lời nói lạ hay trò chơi đáng sợ, hãy dùng \"Report (Báo cáo)\" của Roblox. Nút menu góc trên bên trái màn hình → chọn người chơi → Report. Studio này không gửi email hay đường link nào."
+  "vi": "[Khi gặp chuyện] Nếu thấy lời nói lạ hay trò chơi đáng sợ, hãy dùng \"Report (Báo cáo)\" của Roblox. Nút menu góc trên bên trái màn hình → chọn người chơi → Report. Studio này không gửi email hay đường link nào.",
+  "es": "[Si algo anda mal] Si ves malas palabras o un juego que da miedo, usa \"Reportar\" de Roblox. Botón de menú arriba a la izquierda → elige al jugador → Reportar. Este estudio nunca envía correos ni enlaces.",
+  "pt": "[Se algo estiver errado] Se você vir palavrões ou um jogo assustador, use \"Denunciar\" do Roblox. Botão de menu no canto superior esquerdo → escolha o jogador → Denunciar. Este estúdio nunca envia e-mails nem links."
  },
  {
   "ja": "1. リングのそばの緑のボタンで、モンコンを着ける",
@@ -1067,7 +1279,9 @@
   "zh-tw": "1. 按擂台旁的綠色按鈕，戴上頭箍",
   "th": "1. กดปุ่มสีเขียวข้างเวทีเพื่อสวมมงคล",
   "id": "1. Tekan tombol hijau di dekat ring untuk memakai Mongkol",
-  "vi": "1. Bấm nút xanh lá cạnh võ đài để đội Mongkol"
+  "vi": "1. Bấm nút xanh lá cạnh võ đài để đội Mongkol",
+  "es": "1. Pulsa el botón verde junto al ring para ponerte el Mongkol",
+  "pt": "1. Aperte o botão verde ao lado do ringue para colocar o Mongkol"
  },
  {
   "ja": "2. リングに上がって、パンチ・キック・ハイキックで戦う。続けておすとコンビネーション！",
@@ -1077,7 +1291,9 @@
   "zh-tw": "2. 上擂台，用出拳、踢腿、高踢戰鬥。連續按就是連招！",
   "th": "2. ขึ้นเวที แล้วสู้ด้วยหมัด เตะ และเตะสูง กดต่อเนื่องเป็นคอมโบ!",
   "id": "2. Di ring, pukul, tendang, tendang atas. Tekan terus untuk kombo!",
-  "vi": "2. Trên võ đài: đấm, đá, đá cao. Bấm liên tục để ra combo!"
+  "vi": "2. Trên võ đài: đấm, đá, đá cao. Bấm liên tục để ra combo!",
+  "es": "2. En el ring, da puños, patadas y patadas altas. ¡Sigue pulsando para hacer combos!",
+  "pt": "2. No ringue, dê socos, chutes e chutes altos. Continue apertando para fazer combos!"
  },
  {
   "ja": "3. 相手をリングの外へふっ飛ばそう！ ストックは 3 つ",
@@ -1087,7 +1303,9 @@
   "zh-tw": "3. 把對手打出擂台！你有 3 條命",
   "th": "3. ทำให้คู่ต่อสู้กระเด็นตกเวที! มี 3 ชีวิต",
   "id": "3. Pentalkan lawan keluar ring! Kamu punya 3 nyawa",
-  "vi": "3. Đánh văng đối thủ ra khỏi võ đài! Bạn có 3 mạng"
+  "vi": "3. Đánh văng đối thủ ra khỏi võ đài! Bạn có 3 mạng",
+  "es": "3. ¡Saca a tu rival del ring! Tienes 3 vidas",
+  "pt": "3. Jogue o adversário para fora do ringue! Você tem 3 vidas"
  },
  {
   "ja": "4. 一人ならガネーシャと練習。二人以上なら 3 分の試合",
@@ -1097,7 +1315,9 @@
   "zh-tw": "4. 一個人就和象頭神練習。兩人以上就是 3 分鐘比賽",
   "th": "4. ถ้าเล่นคนเดียวจะซ้อมกับพระพิฆเนศ ถ้ามีสองคนขึ้นไปจะแข่ง 3 นาที",
   "id": "4. Sendirian? Latihan dengan Ganesha. Berdua atau lebih? Tanding 3 menit",
-  "vi": "4. Một mình thì tập với Ganesha. Từ hai người trở lên thì đấu trận 3 phút"
+  "vi": "4. Một mình thì tập với Ganesha. Từ hai người trở lên thì đấu trận 3 phút",
+  "es": "4. Si estás solo, practicas con Ganesha. Con dos o más, es un combate de 3 minutos",
+  "pt": "4. Sozinho, você treina com Ganesha. Com dois ou mais, é uma luta de 3 minutos"
  },
  {
   "ja": "5. 試合・来た日・神さまとのけいこでアンカレPがたまる。ロッカーで色と交かんしよう",
@@ -1107,7 +1327,9 @@
   "zh-tw": "5. 比賽、來訪日、和神明的修練都能攢 ANCHORAGE P。在置物櫃裡換顏色吧",
   "th": "5. แข่ง มาเล่น และฝึกกับเทพ จะได้ ANCHORAGE P ไปแลกสีที่ล็อกเกอร์ได้",
   "id": "5. Tanding, datang, latihan dewa = ANCHORAGE P. Tukar jadi warna!",
-  "vi": "5. Đấu, ghé chơi, tập với thần được ANCHORAGE P. Đổi lấy màu!"
+  "vi": "5. Đấu, ghé chơi, tập với thần được ANCHORAGE P. Đổi lấy màu!",
+  "es": "5. Los combates, las visitas y entrenar con los dioses dan ANCHORAGE P. ¡Cámbialos por colores!",
+  "pt": "5. Lutas, visitas e treinos com os deuses dão ANCHORAGE P. Troque por cores!"
  },
  {
   "ja": "6. みんなが「もう一度」をおすと、すぐ次の試合！",
@@ -1117,7 +1339,9 @@
   "zh-tw": "6. 大家都按「再來一次」，馬上開始下一場！",
   "th": "6. ถ้าทุกคนกด \"อีกครั้ง\" แมตช์ต่อไปจะเริ่มทันที!",
   "id": "6. Kalau semua menekan \"Lagi\", pertandingan berikutnya langsung mulai!",
-  "vi": "6. Khi mọi người bấm \"Chơi lại\", trận tiếp theo bắt đầu ngay!"
+  "vi": "6. Khi mọi người bấm \"Chơi lại\", trận tiếp theo bắt đầu ngay!",
+  "es": "6. Cuando todos pulsan \"Otra vez\", ¡el siguiente combate empieza enseguida!",
+  "pt": "6. Quando todos apertam \"De novo\", a próxima luta começa na hora!"
  },
  {
   "ja": "7. ガードのボタン（G）をおしている間は、前からの技を防げる。ハイキックはガードをはじく",
@@ -1127,7 +1351,9 @@
   "zh-tw": "7. 按住防守按鈕（G）時，能擋住前方的招式。高踢能破防",
   "th": "7. ขณะกดปุ่มการ์ด (G) ค้างไว้ จะกันท่าจากด้านหน้าได้ เตะสูงทำลายการ์ดได้",
   "id": "7. Tahan Guard (G) untuk menangkis dari depan. Tendangan atas menembusnya",
-  "vi": "7. Giữ Đỡ (G) để chặn đòn phía trước. Đá cao phá thế đỡ"
+  "vi": "7. Giữ Đỡ (G) để chặn đòn phía trước. Đá cao phá thế đỡ",
+  "es": "7. Mantén Guardia (G) para bloquear ataques de frente. Las patadas altas rompen la guardia",
+  "pt": "7. Segure Guarda (G) para bloquear ataques de frente. Chutes altos quebram a guarda"
  },
  {
   "ja": "8. 「かんたん：ON」なら、連続ボタンを続けておすだけでワンツー・ミドル・ハイ",
@@ -1137,7 +1363,9 @@
   "zh-tw": "8. 「簡單：ON」時，只要連續按連擊按鈕，就能打出一二拳、中踢、高踢",
   "th": "8. ถ้า \"ง่าย: ON\" แค่กดปุ่มต่อเนื่องไปเรื่อยๆ ก็ออก หนึ่ง-สอง เตะกลาง เตะสูง",
   "id": "8. \"Mudah: ON\": tekan terus untuk satu-dua, tengah, atas",
-  "vi": "8. \"Dễ: ON\": bấm liên tục ra một-hai, đá giữa, đá cao"
+  "vi": "8. \"Dễ: ON\": bấm liên tục ra một-hai, đá giữa, đá cao",
+  "es": "8. \"Fácil: SÍ\": sigue pulsando combo para uno-dos, media, alta",
+  "pt": "8. \"Fácil: SIM\": continue apertando combo para um-dois, médio, alto"
  },
  {
   "ja": "9. 技はゲームの中だけ。人に向けて使わない",
@@ -1147,7 +1375,9 @@
   "zh-tw": "9. 招式只在遊戲裡用。不要對人使用",
   "th": "9. ท่าต่างๆ ใช้แค่ในเกม ห้ามใช้กับคนจริง",
   "id": "9. Jurus hanya untuk di game. Jangan dipakai ke orang",
-  "vi": "9. Chiêu thức chỉ dùng trong game. Đừng dùng với người khác"
+  "vi": "9. Chiêu thức chỉ dùng trong game. Đừng dùng với người khác",
+  "es": "9. Los golpes son solo para el juego. Nunca los uses con personas",
+  "pt": "9. Os golpes são só para o jogo. Nunca use em pessoas"
  },
  {
   "ja": "モンコンを着けて技を出すと、サンドバッグがゆれるよ！",
@@ -1157,7 +1387,9 @@
   "zh-tw": "戴上頭箍出招，沙袋就會搖晃！",
   "th": "สวมมงคลแล้วออกท่า กระสอบทรายจะแกว่ง!",
   "id": "Pakai Mongkol dan keluarkan jurus, samsak akan berayun!",
-  "vi": "Đội Mongkol rồi ra chiêu, bao cát sẽ đung đưa!"
+  "vi": "Đội Mongkol rồi ra chiêu, bao cát sẽ đung đưa!",
+  "es": "¡Ponte el Mongkol y usa un golpe para mover el saco!",
+  "pt": "Coloque o Mongkol e use um golpe para balançar o saco de pancada!"
  },
  {
   "ja": "技",
@@ -1167,7 +1399,9 @@
   "zh-tw": "招式",
   "th": "ท่า",
   "id": "Jurus",
-  "vi": "Chiêu"
+  "vi": "Chiêu",
+  "es": "Golpes",
+  "pt": "Golpes"
  },
  {
   "ja": "見せる技（当たらないよ）",
@@ -1177,7 +1411,9 @@
   "zh-tw": "展示招式（不會打中）",
   "th": "ท่าโชว์ (ไม่โดนใคร)",
   "id": "Jurus pamer (tidak mengenai)",
-  "vi": "Chiêu biểu diễn (không trúng ai)"
+  "vi": "Chiêu biểu diễn (không trúng ai)",
+  "es": "Mostrar golpes (no pegan)",
+  "pt": "Mostrar golpes (não acertam)"
  },
  {
   "ja": "シャドー",
@@ -1187,7 +1423,9 @@
   "zh-tw": "空擊",
   "th": "ชกลม",
   "id": "Shadow",
-  "vi": "Đánh gió"
+  "vi": "Đánh gió",
+  "es": "Sombra",
+  "pt": "Sombra"
  },
  {
   "ja": "★は試合で当てた技",
@@ -1197,7 +1435,9 @@
   "zh-tw": "★是比賽中打中過的招式",
   "th": "★ คือท่าที่เคยออกโดนในแมตช์",
   "id": "★ = jurus yang pernah kena saat tanding",
-  "vi": "★ là chiêu đã đánh trúng trong trận"
+  "vi": "★ là chiêu đã đánh trúng trong trận",
+  "es": "★ = golpes que acertaste en un combate",
+  "pt": "★ = golpes que você acertou em uma luta"
  },
  {
   "ja": "ジャブ：前の手を真っすぐのばす",
@@ -1207,7 +1447,9 @@
   "zh-tw": "刺拳：前手筆直打出",
   "th": "หมัดแย็บ: ยื่นมือหน้าออกไปตรงๆ",
   "id": "Jab: luruskan tangan depan",
-  "vi": "Jab: duỗi thẳng tay trước"
+  "vi": "Jab: duỗi thẳng tay trước",
+  "es": "Jab: lanza recta la mano de adelante",
+  "pt": "Jab: lance reta a mão da frente"
  },
  {
   "ja": "ストレート：後ろの手を真っすぐのばす",
@@ -1217,7 +1459,9 @@
   "zh-tw": "直拳：後手筆直打出",
   "th": "หมัดตรง: ยื่นมือหลังออกไปตรงๆ",
   "id": "Straight: luruskan tangan belakang",
-  "vi": "Đấm thẳng: duỗi thẳng tay sau"
+  "vi": "Đấm thẳng: duỗi thẳng tay sau",
+  "es": "Directo: lanza recta la mano de atrás",
+  "pt": "Direto: lance reta a mão de trás"
  },
  {
   "ja": "フック：横から回すパンチ",
@@ -1227,7 +1471,9 @@
   "zh-tw": "勾拳：從側面揮出的拳",
   "th": "หมัดฮุก: หมัดที่เหวี่ยงมาจากด้านข้าง",
   "id": "Hook: pukulan yang berayun dari samping",
-  "vi": "Đấm móc: cú đấm vung từ bên hông"
+  "vi": "Đấm móc: cú đấm vung từ bên hông",
+  "es": "Gancho: un puño que gira desde el lado",
+  "pt": "Gancho: um soco que vem girando de lado"
  },
  {
   "ja": "アッパー：下から上へつき上げる",
@@ -1237,7 +1483,9 @@
   "zh-tw": "上勾拳：從下往上打",
   "th": "หมัดอัปเปอร์คัต: ต่อยจากล่างขึ้นบน",
   "id": "Uppercut: pukul dari bawah ke atas",
-  "vi": "Móc lên: đấm từ dưới lên"
+  "vi": "Móc lên: đấm từ dưới lên",
+  "es": "Uppercut: sube desde abajo",
+  "pt": "Uppercut: suba de baixo para cima"
  },
  {
   "ja": "ローキック：低いキック",
@@ -1247,7 +1495,9 @@
   "zh-tw": "低踢：踢低處",
   "th": "เตะต่ำ: เตะระดับต่ำ",
   "id": "Tendangan bawah: tendangan rendah",
-  "vi": "Đá thấp: cú đá ở tầm thấp"
+  "vi": "Đá thấp: cú đá ở tầm thấp",
+  "es": "Patada baja: una patada a lo bajo",
+  "pt": "Chute baixo: um chute por baixo"
  },
  {
   "ja": "ミドルキック：横から回すキック",
@@ -1257,7 +1507,9 @@
   "zh-tw": "中踢：從側面掃出的踢",
   "th": "เตะกลาง: เตะเหวี่ยงจากด้านข้าง",
   "id": "Tendangan tengah: tendangan berayun dari samping",
-  "vi": "Đá giữa: cú đá vung từ bên hông"
+  "vi": "Đá giữa: cú đá vung từ bên hông",
+  "es": "Patada media: una patada que gira desde el lado",
+  "pt": "Chute médio: um chute que vem girando de lado"
  },
  {
   "ja": "前げり：足のうらで前へおす",
@@ -1267,7 +1519,9 @@
   "zh-tw": "前蹬：用腳底向前推",
   "th": "ถีบ: ใช้ฝ่าเท้าดันไปข้างหน้า",
   "id": "Teep: dorong ke depan dengan telapak kaki",
-  "vi": "Đạp trước: dùng lòng bàn chân đẩy về trước"
+  "vi": "Đạp trước: dùng lòng bàn chân đẩy về trước",
+  "es": "Teep: empuja hacia adelante con la planta del pie",
+  "pt": "Teep: empurre para a frente com a sola do pé"
  },
  {
   "ja": "ひざげり：ひざを前に上げる",
@@ -1277,7 +1531,9 @@
   "zh-tw": "膝擊：把膝蓋向前頂",
   "th": "เข่า: ยกเข่าขึ้นไปข้างหน้า",
   "id": "Lutut: angkat lutut ke depan",
-  "vi": "Lên gối: nâng gối về phía trước"
+  "vi": "Lên gối: nâng gối về phía trước",
+  "es": "Rodilla: sube la rodilla hacia adelante",
+  "pt": "Joelhada: levante o joelho para a frente"
  },
  {
   "ja": "ハイキック：高く回すキック",
@@ -1287,7 +1543,9 @@
   "zh-tw": "高踢：高高掃出的踢",
   "th": "เตะสูง: เตะเหวี่ยงขึ้นสูง",
   "id": "Tendangan atas: tendangan berayun tinggi",
-  "vi": "Đá cao: cú đá vung lên cao"
+  "vi": "Đá cao: cú đá vung lên cao",
+  "es": "Patada alta: una patada alta que gira",
+  "pt": "Chute alto: um chute alto girando"
  },
  {
   "ja": "ワンツー：ジャブとストレートを続ける",
@@ -1297,7 +1555,9 @@
   "zh-tw": "一二拳：刺拳接直拳",
   "th": "หนึ่ง-สอง: แย็บต่อด้วยหมัดตรง",
   "id": "Satu-dua: jab lalu straight",
-  "vi": "Một-hai: jab rồi đấm thẳng"
+  "vi": "Một-hai: jab rồi đấm thẳng",
+  "es": "Uno-dos: jab y luego directo",
+  "pt": "Um-dois: jab e depois direto"
  },
  {
   "ja": "ワンツー・フック：3 つ続ける",
@@ -1307,7 +1567,9 @@
   "zh-tw": "一二拳·勾拳：連打三下",
   "th": "หนึ่ง-สอง-ฮุก: ต่อกัน 3 ท่า",
   "id": "Satu-dua-hook: tiga beruntun",
-  "vi": "Một-hai-móc: ba đòn liên tiếp"
+  "vi": "Một-hai-móc: ba đòn liên tiếp",
+  "es": "Uno-dos-gancho: tres seguidos",
+  "pt": "Um-dois-gancho: três seguidos"
  },
  {
   "ja": "シャドー：一人で技を続ける",
@@ -1317,7 +1579,9 @@
   "zh-tw": "空擊：一個人連續出招",
   "th": "ชกลม: ออกท่าต่อเนื่องคนเดียว",
   "id": "Shadow: rangkai jurus sendirian",
-  "vi": "Đánh gió: tự ra chiêu liên tục"
+  "vi": "Đánh gió: tự ra chiêu liên tục",
+  "es": "Sombra: encadena golpes tú solo",
+  "pt": "Sombra: junte golpes sozinho"
  },
  {
   "ja": "礼：始めと終わりのあいさつ",
@@ -1327,7 +1591,9 @@
   "zh-tw": "行禮：開始和結束時的問候",
   "th": "โค้งคำนับ: การทักทายตอนเริ่มและตอนจบ",
   "id": "Hormat: salam di awal dan akhir",
-  "vi": "Cúi chào: lời chào lúc bắt đầu và kết thúc"
+  "vi": "Cúi chào: lời chào lúc bắt đầu và kết thúc",
+  "es": "Reverencia: el saludo al empezar y al terminar",
+  "pt": "Reverência: o cumprimento no começo e no fim"
  },
  {
   "ja": "ガッツポーズ：やったね！のポーズ",
@@ -1337,7 +1603,9 @@
   "zh-tw": "勝利姿勢：「成功了！」的姿勢",
   "th": "ท่าดีใจ: ท่า \"ทำได้แล้ว!\"",
   "id": "Pose menang: pose \"Berhasil!\"",
-  "vi": "Tư thế chiến thắng: tư thế \"Làm được rồi!\""
+  "vi": "Tư thế chiến thắng: tư thế \"Làm được rồi!\"",
+  "es": "Pose de victoria: la pose de \"¡Lo logré!\"",
+  "pt": "Pose da vitória: a pose de \"Consegui!\""
  },
  {
   "ja": "はくしゅ：ナイス！を送ろう",
@@ -1347,7 +1615,9 @@
   "zh-tw": "鼓掌：送上一句「漂亮！」",
   "th": "ปรบมือ: ส่ง \"เยี่ยม!\" ให้กัน",
   "id": "Tepuk tangan: kirim \"Mantap!\"",
-  "vi": "Vỗ tay: gửi lời \"Hay!\""
+  "vi": "Vỗ tay: gửi lời \"Hay!\"",
+  "es": "Aplauso: envía un \"¡Bien!\"",
+  "pt": "Palmas: mande um \"Legal!\""
  },
  {
   "ja": "ワイ：タイのあいさつ。むねの前で両手を合わせる",
@@ -1357,7 +1627,9 @@
   "zh-tw": "合十禮：泰國的問候。在胸前雙手合十",
   "th": "ไหว้: การทักทายแบบไทย พนมมือไว้ที่หน้าอก",
   "id": "Wai: salam Thailand. Satukan kedua telapak tangan di depan dada",
-  "vi": "Wai: lời chào của Thái Lan. Chắp hai tay trước ngực"
+  "vi": "Wai: lời chào của Thái Lan. Chắp hai tay trước ngực",
+  "es": "Wai: el saludo tailandés. Junta las palmas frente al pecho",
+  "pt": "Wai: o cumprimento tailandês. Junte as mãos na frente do peito"
  },
  {
   "ja": "ワイクルー：試合の前に、先生と家族に感謝するおどり（ゲームの形は、かんたんにしたもの）",
@@ -1367,7 +1639,9 @@
   "zh-tw": "拜師舞：比賽前感謝老師和家人的舞蹈（遊戲裡做了簡化）",
   "th": "ไหว้ครู: การร่ายรำก่อนชกเพื่อขอบคุณครูและครอบครัว (ในเกมทำให้ง่ายขึ้น)",
   "id": "Wai Kru: tarian sebelum bertanding untuk berterima kasih pada guru dan keluarga (versi sederhana di game)",
-  "vi": "Wai Kru: điệu múa trước trận để cảm ơn thầy và gia đình (trong game đã làm đơn giản)"
+  "vi": "Wai Kru: điệu múa trước trận để cảm ơn thầy và gia đình (trong game đã làm đơn giản)",
+  "es": "Wai Kru: un baile antes de pelear para agradecer a tu maestro y a tu familia (simplificado para el juego)",
+  "pt": "Wai Kru: uma dança antes da luta para agradecer ao mestre e à família (simplificada para o jogo)"
  },
  {
   "ja": "コンビノート",
@@ -1377,7 +1651,9 @@
   "zh-tw": "連招筆記",
   "th": "สมุดคอมโบ",
   "id": "Catatan Kombo",
-  "vi": "Sổ combo"
+  "vi": "Sổ combo",
+  "es": "Cuaderno de combos",
+  "pt": "Caderno de combos"
  },
  {
   "ja": "技にもどる",
@@ -1387,7 +1663,9 @@
   "zh-tw": "返回招式",
   "th": "กลับไปที่ท่า",
   "id": "Kembali ke jurus",
-  "vi": "Về chiêu"
+  "vi": "Về chiêu",
+  "es": "Volver a golpes",
+  "pt": "Voltar aos golpes"
  },
  {
   "ja": "おすと、その動きを見せられるよ",
@@ -1397,7 +1675,9 @@
   "zh-tw": "按下就能展示那個動作",
   "th": "กดเพื่อโชว์ท่านั้น",
   "id": "Tekan untuk memamerkan gerakan itu",
-  "vi": "Bấm để biểu diễn động tác đó"
+  "vi": "Bấm để biểu diễn động tác đó",
+  "es": "Pulsa para mostrar ese golpe",
+  "pt": "Aperte para mostrar esse golpe"
  },
  {
   "ja": "試合で技を続けて当てると、ここにのるよ",
@@ -1407,7 +1687,9 @@
   "zh-tw": "在比賽中連續打中招式，就會記在這裡",
   "th": "ออกท่าต่อเนื่องโดนในแมตช์ แล้วจะมาอยู่ที่นี่",
   "id": "Kenakan jurus beruntun saat tanding, nanti muncul di sini",
-  "vi": "Đánh trúng liên tiếp trong trận thì sẽ ghi vào đây"
+  "vi": "Đánh trúng liên tiếp trong trận thì sẽ ghi vào đây",
+  "es": "Acierta golpes seguidos en un combate y aparecerán aquí",
+  "pt": "Acerte golpes seguidos em uma luta e eles aparecem aqui"
  },
  {
   "ja": "ひみつ",
@@ -1417,7 +1699,9 @@
   "zh-tw": "秘密",
   "th": "ลับ",
   "id": "Rahasia",
-  "vi": "Bí mật"
+  "vi": "Bí mật",
+  "es": "Secreto",
+  "pt": "Segredo"
  },
  {
   "ja": "ガネーシャの一言",
@@ -1427,7 +1711,9 @@
   "zh-tw": "象頭神的一句話",
   "th": "คำแนะนำจากพระพิฆเนศ",
   "id": "Kata Ganesha",
-  "vi": "Lời Ganesha dặn"
+  "vi": "Lời Ganesha dặn",
+  "es": "Consejo de Ganesha",
+  "pt": "Dica do Ganesha"
  },
  {
   "ja": "なるほど！",
@@ -1437,7 +1723,9 @@
   "zh-tw": "原來如此！",
   "th": "อ๋อ เข้าใจแล้ว!",
   "id": "Oh, begitu!",
-  "vi": "Ra là vậy!"
+  "vi": "Ra là vậy!",
+  "es": "¡Ya veo!",
+  "pt": "Entendi!"
  },
  {
   "ja": "キックボクシングで例えると",
@@ -1447,7 +1735,9 @@
   "zh-tw": "用踢拳來比喻",
   "th": "ถ้าเปรียบกับคิกบ็อกซิ่ง",
   "id": "Kalau diibaratkan kickboxing",
-  "vi": "Nếu so với kickboxing"
+  "vi": "Nếu so với kickboxing",
+  "es": "En palabras del kickboxing",
+  "pt": "Em termos de kickboxing"
  },
  {
   "ja": "次",
@@ -1457,7 +1747,9 @@
   "zh-tw": "下一頁",
   "th": "ถัดไป",
   "id": "Lanjut",
-  "vi": "Tiếp"
+  "vi": "Tiếp",
+  "es": "Siguiente",
+  "pt": "Próximo"
  },
  {
   "ja": "図鑑へ",
@@ -1467,7 +1759,9 @@
   "zh-tw": "收進圖鑑",
   "th": "เก็บลงสมุดภาพ",
   "id": "Simpan ke buku",
-  "vi": "Cất vào sổ tay"
+  "vi": "Cất vào sổ tay",
+  "es": "Añadir al libro",
+  "pt": "Adicionar ao livro"
  },
  {
   "ja": "図鑑に 1 まい！",
@@ -1477,7 +1771,9 @@
   "zh-tw": "圖鑑+1張！",
   "th": "ได้การ์ดลงสมุดภาพ 1 ใบ!",
   "id": "+1 kartu di buku!",
-  "vi": "+1 thẻ vào sổ tay!"
+  "vi": "+1 thẻ vào sổ tay!",
+  "es": "¡+1 carta en tu libro!",
+  "pt": "+1 carta no seu livro!"
  },
  {
   "ja": "図鑑",
@@ -1487,7 +1783,9 @@
   "zh-tw": "圖鑑",
   "th": "สมุดภาพ",
   "id": "Buku",
-  "vi": "Sổ tay"
+  "vi": "Sổ tay",
+  "es": "Libro",
+  "pt": "Livro"
  },
  {
   "ja": "福岡図鑑",
@@ -1497,7 +1795,9 @@
   "zh-tw": "福岡圖鑑",
   "th": "สมุดภาพฟุกุโอกะ",
   "id": "Buku Fukuoka",
-  "vi": "Sổ tay Fukuoka"
+  "vi": "Sổ tay Fukuoka",
+  "es": "Libro de Fukuoka",
+  "pt": "Livro de Fukuoka"
  },
  {
   "ja": "もどる",
@@ -1507,7 +1807,9 @@
   "zh-tw": "返回",
   "th": "กลับ",
   "id": "Kembali",
-  "vi": "Quay lại"
+  "vi": "Quay lại",
+  "es": "Atrás",
+  "pt": "Voltar"
  },
  {
   "ja": "うらを見る",
@@ -1517,7 +1819,9 @@
   "zh-tw": "看背面",
   "th": "ดูด้านหลัง",
   "id": "Lihat belakang",
-  "vi": "Xem mặt sau"
+  "vi": "Xem mặt sau",
+  "es": "Ver el reverso",
+  "pt": "Ver o verso"
  },
  {
   "ja": "表を見る",
@@ -1527,7 +1831,9 @@
   "zh-tw": "看正面",
   "th": "ดูด้านหน้า",
   "id": "Lihat depan",
-  "vi": "Xem mặt trước"
+  "vi": "Xem mặt trước",
+  "es": "Ver el frente",
+  "pt": "Ver a frente"
  },
  {
   "ja": "行き方：",
@@ -1537,7 +1843,9 @@
   "zh-tw": "交通方式：",
   "th": "วิธีเดินทาง: ",
   "id": "Cara ke sana: ",
-  "vi": "Cách đi: "
+  "vi": "Cách đi: ",
+  "es": "Cómo llegar: ",
+  "pt": "Como chegar: "
  },
  {
   "ja": "今月の技",
@@ -1547,7 +1855,9 @@
   "zh-tw": "本月招式",
   "th": "ท่าประจำเดือน",
   "id": "Jurus bulan ini",
-  "vi": "Chiêu của tháng"
+  "vi": "Chiêu của tháng",
+  "es": "Golpe del mes",
+  "pt": "Golpe do mês"
  },
  {
   "ja": "今月",
@@ -1557,7 +1867,9 @@
   "zh-tw": "本月",
   "th": "เดือนนี้",
   "id": "Bulan ini",
-  "vi": "Tháng này"
+  "vi": "Tháng này",
+  "es": "Este mes",
+  "pt": "Este mês"
  },
  {
   "ja": "今月の技は %s！",
@@ -1567,7 +1879,9 @@
   "zh-tw": "本月招式是%s！",
   "th": "ท่าประจำเดือนนี้คือ %s!",
   "id": "Jurus bulan ini adalah %s!",
-  "vi": "Chiêu của tháng này là %s!"
+  "vi": "Chiêu của tháng này là %s!",
+  "es": "¡El golpe de este mes es %s!",
+  "pt": "O golpe deste mês é %s!"
  },
  {
   "ja": "メニュー",
@@ -1577,7 +1891,9 @@
   "zh-tw": "選單",
   "th": "เมนู",
   "id": "Menu",
-  "vi": "Menu"
+  "vi": "Menu",
+  "es": "Menú",
+  "pt": "Menu"
  },
  {
   "ja": "ガネーシャと練習",
@@ -1587,7 +1903,9 @@
   "zh-tw": "和象頭神練習",
   "th": "ซ้อมกับพระพิฆเนศ",
   "id": "Latihan dengan Ganesha",
-  "vi": "Tập với Ganesha"
+  "vi": "Tập với Ganesha",
+  "es": "Practicar con Ganesha",
+  "pt": "Treinar com Ganesha"
  },
  {
   "ja": "ガネーシャと\n練習",
@@ -1597,7 +1915,9 @@
   "zh-tw": "和象頭神\n練習",
   "th": "ซ้อมกับ\nพระพิฆเนศ",
   "id": "Latihan\ndengan Ganesha",
-  "vi": "Tập với\nGanesha"
+  "vi": "Tập với\nGanesha",
+  "es": "Practicar\ncon Ganesha",
+  "pt": "Treinar\ncom Ganesha"
  },
  {
   "ja": "Roblox で通報",
@@ -1607,7 +1927,9 @@
   "zh-tw": "在 Roblox 檢舉",
   "th": "รายงานใน Roblox",
   "id": "Lapor di Roblox",
-  "vi": "Báo cáo trên Roblox"
+  "vi": "Báo cáo trên Roblox",
+  "es": "Reportar en Roblox",
+  "pt": "Denunciar no Roblox"
  },
  {
   "ja": "変な人や言葉を見つけたとき",
@@ -1617,7 +1939,9 @@
   "zh-tw": "看到奇怪的人或話的時候",
   "th": "เมื่อเจอคนหรือคำพูดแปลกๆ",
   "id": "Saat melihat orang atau kata-kata aneh",
-  "vi": "Khi thấy người lạ hoặc lời nói xấu"
+  "vi": "Khi thấy người lạ hoặc lời nói xấu",
+  "es": "Cuando veas a alguien raro o malas palabras",
+  "pt": "Quando você vir alguém estranho ou palavrões"
  },
  {
   "ja": "1. まず、おうちの人に言ってね",
@@ -1627,7 +1951,9 @@
   "zh-tw": "1. 先告訴家人",
   "th": "1. ก่อนอื่น บอกผู้ใหญ่ที่บ้านนะ",
   "id": "1. Pertama, bilang ke orang tua di rumah",
-  "vi": "1. Trước hết, hãy nói với người lớn trong nhà"
+  "vi": "1. Trước hết, hãy nói với người lớn trong nhà",
+  "es": "1. Primero, cuéntale a un adulto en casa",
+  "pt": "1. Primeiro, conte a um adulto em casa"
  },
  {
   "ja": "2. 画面の左上のメニューのボタンをおす",
@@ -1637,7 +1963,9 @@
   "zh-tw": "2. 按螢幕左上角的選單按鈕",
   "th": "2. กดปุ่มเมนูมุมซ้ายบนของจอ",
   "id": "2. Tekan tombol menu di kiri atas layar",
-  "vi": "2. Bấm nút menu ở góc trên bên trái màn hình"
+  "vi": "2. Bấm nút menu ở góc trên bên trái màn hình",
+  "es": "2. Pulsa el botón de menú arriba a la izquierda",
+  "pt": "2. Aperte o botão de menu no canto superior esquerdo"
  },
  {
   "ja": "3. Report（通報）を選ぶ",
@@ -1647,7 +1975,9 @@
   "zh-tw": "3. 選擇 Report（檢舉）",
   "th": "3. เลือก Report (รายงาน)",
   "id": "3. Pilih Report (Lapor)",
-  "vi": "3. Chọn Report (Báo cáo)"
+  "vi": "3. Chọn Report (Báo cáo)",
+  "es": "3. Elige Reportar",
+  "pt": "3. Escolha Denunciar"
  },
  {
   "ja": "4. プレイヤー名と、悪かったことを選んで送る",
@@ -1657,7 +1987,9 @@
   "zh-tw": "4. 選擇玩家名字和發生的壞事，然後送出",
   "th": "4. เลือกชื่อผู้เล่นและเรื่องที่ไม่ดี แล้วส่ง",
   "id": "4. Pilih nama pemain dan apa yang salah, lalu kirim",
-  "vi": "4. Chọn tên người chơi và điều không tốt, rồi gửi"
+  "vi": "4. Chọn tên người chơi và điều không tốt, rồi gửi",
+  "es": "4. Elige el nombre del jugador y lo que pasó, y envía",
+  "pt": "4. Escolha o nome do jogador e o que aconteceu, e envie"
  },
  {
   "ja": "このゲームには、メールやリンクはありません。",
@@ -1667,7 +1999,9 @@
   "zh-tw": "本遊戲沒有郵件或連結。",
   "th": "เกมนี้ไม่มีอีเมลหรือลิงก์",
   "id": "Game ini tidak punya email atau tautan.",
-  "vi": "Trò chơi này không có email hay đường link."
+  "vi": "Trò chơi này không có email hay đường link.",
+  "es": "Este juego no tiene correos ni enlaces.",
+  "pt": "Este jogo não tem e-mails nem links."
  },
  {
   "ja": "変な名前や言葉を見た",
@@ -1677,7 +2011,9 @@
   "zh-tw": "看到了奇怪的名字或話",
   "th": "เห็นชื่อหรือคำพูดแปลกๆ",
   "id": "Aku melihat nama atau kata-kata aneh",
-  "vi": "Mình thấy tên hoặc lời nói lạ"
+  "vi": "Mình thấy tên hoặc lời nói lạ",
+  "es": "Vi un nombre raro o malas palabras",
+  "pt": "Vi um nome estranho ou palavrões"
  },
  {
   "ja": "しつこくねらわれた",
@@ -1687,7 +2023,9 @@
   "zh-tw": "一直被人針對",
   "th": "มีคนตามแกล้งไม่เลิก",
   "id": "Ada yang terus mengincarku",
-  "vi": "Có người cứ nhắm vào mình"
+  "vi": "Có người cứ nhắm vào mình",
+  "es": "Alguien me molestó una y otra vez",
+  "pt": "Alguém ficou me perturbando"
  },
  {
   "ja": "こわい・いやなことがあった",
@@ -1697,7 +2035,9 @@
   "zh-tw": "發生了可怕或討厭的事",
   "th": "มีเรื่องน่ากลัวหรือไม่ดีเกิดขึ้น",
   "id": "Ada hal yang menakutkan atau tidak enak",
-  "vi": "Có chuyện đáng sợ hoặc khó chịu"
+  "vi": "Có chuyện đáng sợ hoặc khó chịu",
+  "es": "Pasó algo feo o que da miedo",
+  "pt": "Aconteceu algo assustador ou maldoso"
  },
  {
   "ja": "その他、こまった",
@@ -1707,7 +2047,9 @@
   "zh-tw": "其他困擾",
   "th": "ปัญหาอื่นๆ",
   "id": "Masalah lainnya",
-  "vi": "Chuyện khác làm mình khó xử"
+  "vi": "Chuyện khác làm mình khó xử",
+  "es": "Otro problema",
+  "pt": "Outro problema"
  },
  {
   "ja": "スタッフに知らせる",
@@ -1717,7 +2059,9 @@
   "zh-tw": "告訴工作人員",
   "th": "แจ้งทีมงาน",
   "id": "Beri tahu staf",
-  "vi": "Báo cho nhân viên"
+  "vi": "Báo cho nhân viên",
+  "es": "Avisar al personal",
+  "pt": "Avisar a equipe"
  },
  {
   "ja": "当てはまるものを 1 つ選んでね",
@@ -1727,7 +2071,9 @@
   "zh-tw": "選一個符合的",
   "th": "เลือกข้อที่ตรงที่สุด 1 ข้อ",
   "id": "Pilih satu yang sesuai",
-  "vi": "Hãy chọn một mục phù hợp"
+  "vi": "Hãy chọn một mục phù hợp",
+  "es": "Elige la que corresponda",
+  "pt": "Escolha a que combina"
  },
  {
   "ja": "送った人の名前は、スタッフだけが見られるよ。こまったら Roblox の通報も使ってね",
@@ -1737,7 +2083,9 @@
   "zh-tw": "只有工作人員能看到傳送人的名字。遇到困難也請使用 Roblox 檢舉",
   "th": "มีแค่ทีมงานที่เห็นชื่อคนส่ง ถ้ามีปัญหาให้ใช้การรายงานของ Roblox ด้วย",
   "id": "Hanya staf yang bisa melihat nama pengirim. Kalau ada masalah, pakai juga Report Roblox",
-  "vi": "Chỉ nhân viên mới thấy tên người gửi. Nếu gặp chuyện, hãy dùng cả Báo cáo của Roblox"
+  "vi": "Chỉ nhân viên mới thấy tên người gửi. Nếu gặp chuyện, hãy dùng cả Báo cáo của Roblox",
+  "es": "Solo el personal ve quién lo envió. Si tienes un problema, usa también Reportar de Roblox",
+  "pt": "Só a equipe vê quem enviou. Se estiver com problema, use também Denunciar do Roblox"
  },
  {
   "ja": "スタッフに送っているよ…",
@@ -1747,7 +2095,9 @@
   "zh-tw": "正在傳送給工作人員…",
   "th": "กำลังส่งถึงทีมงาน…",
   "id": "Sedang dikirim ke staf…",
-  "vi": "Đang gửi cho nhân viên…"
+  "vi": "Đang gửi cho nhân viên…",
+  "es": "Enviando al personal…",
+  "pt": "Enviando para a equipe…"
  },
  {
   "ja": "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね",
@@ -1757,7 +2107,9 @@
   "zh-tw": "已傳送給工作人員。編號是 %s。他們可能不會馬上看到，也請使用 Roblox 檢舉。也要告訴家人喔",
   "th": "ส่งถึงทีมงานแล้ว หมายเลขคือ %s อาจยังไม่เห็นทันที ให้ใช้การรายงานของ Roblox ด้วย และบอกผู้ใหญ่ที่บ้านด้วยนะ",
   "id": "Sudah dikirim ke staf. Nomormu %s. Mungkin tidak langsung dilihat, jadi pakai juga Report Roblox. Bilang juga ke orang tua di rumah",
-  "vi": "Đã gửi cho nhân viên. Số của bạn là %s. Có thể họ chưa xem ngay, nên hãy dùng cả Báo cáo của Roblox. Nói với người lớn trong nhà nữa nhé"
+  "vi": "Đã gửi cho nhân viên. Số của bạn là %s. Có thể họ chưa xem ngay, nên hãy dùng cả Báo cáo của Roblox. Nói với người lớn trong nhà nữa nhé",
+  "es": "Enviado al personal. Tu número es %s. Puede que no lo vean enseguida, así que usa también Reportar de Roblox. Cuéntale también a un adulto en casa",
+  "pt": "Enviado para a equipe. Seu número é %s. Talvez não vejam na hora, então use também Denunciar do Roblox. Conte também a um adulto em casa"
  },
  {
   "ja": "今は知らせられなかったよ。Roblox の通報（Report）を使ってね",
@@ -1767,7 +2119,9 @@
   "zh-tw": "現在無法通知。請使用 Roblox 的檢舉（Report）",
   "th": "ตอนนี้แจ้งไม่ได้ ให้ใช้การรายงาน (Report) ของ Roblox นะ",
   "id": "Belum bisa dikirim sekarang. Pakai Report (Lapor) di Roblox ya",
-  "vi": "Bây giờ chưa gửi được. Hãy dùng Báo cáo (Report) của Roblox nhé"
+  "vi": "Bây giờ chưa gửi được. Hãy dùng Báo cáo (Report) của Roblox nhé",
+  "es": "No se pudo enviar ahora. Usa Reportar de Roblox",
+  "pt": "Não foi possível enviar agora. Use Denunciar do Roblox"
  },
  {
   "ja": "少し待ってから、もう一度おしてね",
@@ -1777,7 +2131,9 @@
   "zh-tw": "稍等一下再按",
   "th": "รอสักครู่แล้วกดอีกครั้งนะ",
   "id": "Tunggu sebentar, lalu tekan lagi",
-  "vi": "Đợi một chút rồi bấm lại nhé"
+  "vi": "Đợi một chút rồi bấm lại nhé",
+  "es": "Espera un poco y pulsa otra vez",
+  "pt": "Espere um pouco e aperte de novo"
  },
  {
   "ja": "ここでは、もう知らせたよ。Roblox の通報（Report）を使ってね",
@@ -1787,7 +2143,9 @@
   "zh-tw": "這裡已經通知過了。請使用 Roblox 的檢舉（Report）",
   "th": "แจ้งที่นี่ไปแล้ว ให้ใช้การรายงาน (Report) ของ Roblox นะ",
   "id": "Kamu sudah memberi tahu di sini. Pakai Report (Lapor) di Roblox ya",
-  "vi": "Bạn đã báo ở đây rồi. Hãy dùng Báo cáo (Report) của Roblox nhé"
+  "vi": "Bạn đã báo ở đây rồi. Hãy dùng Báo cáo (Report) của Roblox nhé",
+  "es": "Ya nos avisaste aquí. Usa Reportar de Roblox",
+  "pt": "Você já nos avisou aqui. Use Denunciar do Roblox"
  },
  {
   "ja": "きめポーズ  PHOTO SPOT",
@@ -1797,7 +2155,9 @@
   "zh-tw": "โพสท่า  PHOTO SPOT",
   "th": "POSE  PHOTO SPOT",
   "id": "TẠO DÁNG  PHOTO SPOT",
-  "vi": "POSE  PHOTO SPOT"
+  "vi": "POSE  PHOTO SPOT",
+  "es": "POSE  LUGAR DE FOTOS",
+  "pt": "POSE  PONTO DE FOTO"
  },
  {
   "ja": "きめポーズの場所",
@@ -1807,7 +2167,9 @@
   "zh-tw": "擺姿勢的地方",
   "th": "จุดโพสท่า",
   "id": "Tempat berpose",
-  "vi": "Chỗ tạo dáng"
+  "vi": "Chỗ tạo dáng",
+  "es": "Lugar de poses",
+  "pt": "Ponto de pose"
  },
  {
   "ja": "「技」から ポーズを 選ぼう",
@@ -1817,7 +2179,9 @@
   "zh-tw": "從「招式」裡選個姿勢",
   "th": "เลือกท่าโพสจาก \"ท่า\"",
   "id": "Pilih pose dari \"Jurus\"",
-  "vi": "Chọn tư thế trong \"Chiêu\""
+  "vi": "Chọn tư thế trong \"Chiêu\"",
+  "es": "Elige una pose en \"Golpes\"",
+  "pt": "Escolha uma pose em \"Golpes\""
  },
  {
   "ja": "ときどき 波が来るよ！",
@@ -1827,7 +2191,9 @@
   "zh-tw": "有時會有浪喔！",
   "th": "บางครั้งคลื่นจะมานะ!",
   "id": "Kadang ombak datang!",
-  "vi": "Thỉnh thoảng có sóng đó!"
+  "vi": "Thỉnh thoảng có sóng đó!",
+  "es": "¡A veces llegan olas!",
+  "pt": "Às vezes vêm ondas!"
  },
  {
   "ja": "お店",
@@ -1837,7 +2203,9 @@
   "zh-tw": "商店",
   "th": "ร้านค้า",
   "id": "Toko",
-  "vi": "Cửa hàng"
+  "vi": "Cửa hàng",
+  "es": "Tienda",
+  "pt": "Loja"
  },
  {
   "ja": "屋台",
@@ -1847,7 +2215,9 @@
   "zh-tw": "路邊攤",
   "th": "แผงลอย",
   "id": "Warung",
-  "vi": "Quầy ăn"
+  "vi": "Quầy ăn",
+  "es": "Puesto de comida",
+  "pt": "Barraca de comida"
  },
  {
   "ja": "あと%d回",
@@ -1857,7 +2227,9 @@
   "zh-tw": "還要%d下",
   "th": "อีก %d ครั้ง",
   "id": "%d pukulan lagi",
-  "vi": "Còn %d lần"
+  "vi": "Còn %d lần",
+  "es": "%d golpes más",
+  "pt": "Mais %d golpes"
  },
  {
   "ja": "街へお出かけ",
@@ -1867,7 +2239,9 @@
   "zh-tw": "去城裡逛逛",
   "th": "ออกไปเที่ยวในเมือง",
   "id": "Ke kota",
-  "vi": "Ra phố chơi"
+  "vi": "Ra phố chơi",
+  "es": "Ir a la ciudad",
+  "pt": "Ir para a cidade"
  },
  {
   "ja": "街へ\nお出かけ",
@@ -1877,7 +2251,9 @@
   "zh-tw": "去城裡\n逛逛",
   "th": "ไปเที่ยว\nในเมือง",
   "id": "Ke\nkota",
-  "vi": "Ra phố\nchơi"
+  "vi": "Ra phố\nchơi",
+  "es": "Ir a la\nciudad",
+  "pt": "Ir para\na cidade"
  },
  {
   "ja": "福岡の街へ ようこそ",
@@ -1887,7 +2263,9 @@
   "zh-tw": "歡迎來到福岡的街道",
   "th": "ยินดีต้อนรับสู่เมืองฟุกุโอกะ",
   "id": "Selamat datang di kota Fukuoka",
-  "vi": "Chào mừng đến phố Fukuoka"
+  "vi": "Chào mừng đến phố Fukuoka",
+  "es": "Bienvenido a la ciudad de Fukuoka",
+  "pt": "Bem-vindo à cidade de Fukuoka"
  },
  {
   "ja": "左 ＝ 博多\n真っすぐ ＝ 天神\n右 ＝ 大濠・百道\nずっと先 ＝ 太宰府・宝満山",
@@ -1897,7 +2275,9 @@
   "zh-tw": "左 = 博多\n直走 = 天神\n右 = 大濠·百道\n最裡面 = 太宰府·寶滿山",
   "th": "ซ้าย = ฮากาตะ\nตรงไป = เท็นจิน\nขวา = โอโฮริ · โมโมจิ\nลึกสุด = ดาไซฟุ · ภูเขาโฮมัง",
   "id": "Kiri = Hakata\nLurus = Tenjin\nKanan = Ohori · Momochi\nPaling ujung = Dazaifu · Gunung Homan",
-  "vi": "Trái = Hakata\nThẳng = Tenjin\nPhải = Ohori · Momochi\nTrong cùng = Dazaifu · Núi Homan"
+  "vi": "Trái = Hakata\nThẳng = Tenjin\nPhải = Ohori · Momochi\nTrong cùng = Dazaifu · Núi Homan",
+  "es": "Izquierda = Hakata\nRecto = Tenjin\nDerecha = Ohori · Momochi\nAl fondo = Dazaifu · Monte Homan",
+  "pt": "Esquerda = Hakata\nEm frente = Tenjin\nDireita = Ohori · Momochi\nAo fundo = Dazaifu · Monte Homan"
  },
  {
   "ja": "スタジオへもどる",
@@ -1907,7 +2287,9 @@
   "zh-tw": "返回工作室",
   "th": "กลับสตูดิโอ",
   "id": "Kembali ke studio",
-  "vi": "Về studio"
+  "vi": "Về studio",
+  "es": "Volver al estudio",
+  "pt": "Voltar ao estúdio"
  },
  {
   "ja": "大濠公園",
@@ -1917,7 +2299,9 @@
   "zh-tw": "大濠公園",
   "th": "สวนโอโฮริ",
   "id": "Taman Ohori",
-  "vi": "Công viên Ohori"
+  "vi": "Công viên Ohori",
+  "es": "Parque Ohori",
+  "pt": "Parque Ohori"
  },
  {
   "ja": "百道浜",
@@ -1927,7 +2311,9 @@
   "zh-tw": "百道海濱",
   "th": "ชายหาดโมโมจิ",
   "id": "Pantai Momochi",
-  "vi": "Bãi biển Momochi"
+  "vi": "Bãi biển Momochi",
+  "es": "Playa de Momochi",
+  "pt": "Praia de Momochi"
  },
  {
   "ja": "太宰府",
@@ -1937,7 +2323,9 @@
   "zh-tw": "太宰府",
   "th": "ดาไซฟุ",
   "id": "Dazaifu",
-  "vi": "Dazaifu"
+  "vi": "Dazaifu",
+  "es": "Dazaifu",
+  "pt": "Dazaifu"
  },
  {
   "ja": "宝満山 登り口",
@@ -1947,7 +2335,9 @@
   "zh-tw": "寶滿山登山口",
   "th": "ทางขึ้นภูเขาโฮมัง",
   "id": "Jalur pendakian Gunung Homan",
-  "vi": "Lối lên núi Homan"
+  "vi": "Lối lên núi Homan",
+  "es": "Inicio del sendero del Monte Homan",
+  "pt": "Início da trilha do Monte Homan"
  },
  {
   "ja": "宝満山のてっぺん！",
@@ -1957,7 +2347,9 @@
   "zh-tw": "寶滿山山頂！",
   "th": "ยอดภูเขาโฮมัง!",
   "id": "Puncak Gunung Homan!",
-  "vi": "Đỉnh núi Homan!"
+  "vi": "Đỉnh núi Homan!",
+  "es": "¡Cima del Monte Homan!",
+  "pt": "Topo do Monte Homan!"
  },
  {
   "ja": "登り道 ここから",
@@ -1967,7 +2359,9 @@
   "zh-tw": "登山道從這裡開始",
   "th": "ทางขึ้นเริ่มตรงนี้",
   "id": "Jalur mulai dari sini",
-  "vi": "Đường lên bắt đầu từ đây"
+  "vi": "Đường lên bắt đầu từ đây",
+  "es": "El sendero empieza aquí",
+  "pt": "A trilha começa aqui"
  },
  {
   "ja": "中ほど",
@@ -1977,7 +2371,9 @@
   "zh-tw": "半山腰",
   "th": "ครึ่งทาง",
   "id": "Setengah jalan",
-  "vi": "Lưng chừng"
+  "vi": "Lưng chừng",
+  "es": "A mitad de camino",
+  "pt": "Metade do caminho"
  },
  {
   "ja": "博多駅",
@@ -1987,7 +2383,9 @@
   "zh-tw": "博多站",
   "th": "สถานีฮากาตะ",
   "id": "Stasiun Hakata",
-  "vi": "Ga Hakata"
+  "vi": "Ga Hakata",
+  "es": "Estación de Hakata",
+  "pt": "Estação de Hakata"
  },
  {
   "ja": "空港",
@@ -1997,7 +2395,9 @@
   "zh-tw": "機場",
   "th": "สนามบิน",
   "id": "Bandara",
-  "vi": "Sân bay"
+  "vi": "Sân bay",
+  "es": "Aeropuerto",
+  "pt": "Aeroporto"
  },
  {
   "ja": "天神駅",
@@ -2007,7 +2407,9 @@
   "zh-tw": "天神站",
   "th": "สถานีเท็นจิน",
   "id": "Stasiun Tenjin",
-  "vi": "Ga Tenjin"
+  "vi": "Ga Tenjin",
+  "es": "Estación de Tenjin",
+  "pt": "Estação de Tenjin"
  },
  {
   "ja": "大濠公園駅",
@@ -2017,7 +2419,9 @@
   "zh-tw": "大濠公園站",
   "th": "สถานีโอโฮริโคเอ็น",
   "id": "Stasiun Ohori Park",
-  "vi": "Ga Công viên Ohori"
+  "vi": "Ga Công viên Ohori",
+  "es": "Estación Parque Ohori",
+  "pt": "Estação Parque Ohori"
  },
  {
   "ja": "二日市駅",
@@ -2027,7 +2431,9 @@
   "zh-tw": "二日市站",
   "th": "สถานีฟุตสึกะอิจิ",
   "id": "Stasiun Futsukaichi",
-  "vi": "Ga Futsukaichi"
+  "vi": "Ga Futsukaichi",
+  "es": "Estación de Futsukaichi",
+  "pt": "Estação de Futsukaichi"
  },
  {
   "ja": "オイサ！",
@@ -2037,7 +2443,9 @@
   "zh-tw": "嘿咻！",
   "th": "โออิสะ!",
   "id": "Oisa!",
-  "vi": "Oisa!"
+  "vi": "Oisa!",
+  "es": "¡Oisa!",
+  "pt": "Oisa!"
  },
  {
   "ja": "付け！付け！",
@@ -2047,7 +2455,9 @@
   "zh-tw": "跟上！跟上！",
   "th": "สึเกะ! สึเกะ!",
   "id": "Tsuke! Tsuke!",
-  "vi": "Tsuke! Tsuke!"
+  "vi": "Tsuke! Tsuke!",
+  "es": "¡Tsuke! ¡Tsuke!",
+  "pt": "Tsuke! Tsuke!"
  },
  {
   "ja": "魚市場",
@@ -2057,7 +2467,9 @@
   "zh-tw": "魚市場",
   "th": "ตลาดปลา",
   "id": "Pasar ikan",
-  "vi": "Chợ cá"
+  "vi": "Chợ cá",
+  "es": "Mercado de pescado",
+  "pt": "Mercado de peixe"
  },
  {
   "ja": "おでん",
@@ -2067,7 +2479,9 @@
   "zh-tw": "關東煮",
   "th": "โอเด้ง",
   "id": "Oden",
-  "vi": "Oden"
+  "vi": "Oden",
+  "es": "Oden",
+  "pt": "Oden"
  },
  {
   "ja": "焼き鳥",
@@ -2077,7 +2491,9 @@
   "zh-tw": "烤雞串",
   "th": "ไก่ย่างเสียบไม้",
   "id": "Sate ayam",
-  "vi": "Gà xiên nướng"
+  "vi": "Gà xiên nướng",
+  "es": "Yakitori",
+  "pt": "Yakitori"
  },
  {
   "ja": "ぎょうざ",
@@ -2087,7 +2503,9 @@
   "zh-tw": "餃子",
   "th": "เกี๊ยวซ่า",
   "id": "Gyoza",
-  "vi": "Há cảo"
+  "vi": "Há cảo",
+  "es": "Gyoza",
+  "pt": "Gyoza"
  },
  {
   "ja": "モンコンを着けたよ！ %d回ふっとばされると外れるよ",
@@ -2097,7 +2515,9 @@
   "zh-tw": "戴上頭箍了！被擊飛%d次就會掉",
   "th": "สวมมงคลแล้ว! ถ้ากระเด็น %d ครั้งจะหลุด",
   "id": "Mongkol terpasang! Lepas kalau terpental %d kali",
-  "vi": "Đã đội Mongkol! Bị đánh văng %d lần thì sẽ rơi ra"
+  "vi": "Đã đội Mongkol! Bị đánh văng %d lần thì sẽ rơi ra",
+  "es": "¡Mongkol puesto! Se quita cuando te mandan a volar %d veces",
+  "pt": "Mongkol colocado! Ele sai depois que você for arremessado %d vezes"
  },
  {
   "ja": "ふっとばされた！ 残り%d回",
@@ -2107,7 +2527,9 @@
   "zh-tw": "被擊飛了！還剩%d次",
   "th": "กระเด็น! เหลือ %d ครั้ง",
   "id": "Terpental! Sisa %d",
-  "vi": "Bị văng rồi! Còn %d lần"
+  "vi": "Bị văng rồi! Còn %d lần",
+  "es": "¡Te mandaron a volar! Quedan %d",
+  "pt": "Você foi arremessado! Restam %d"
  },
  {
   "ja": "%d回ふっとばされたので、モンコンを外したよ",
@@ -2117,7 +2539,9 @@
   "zh-tw": "被擊飛了%d次，頭箍摘下來了",
   "th": "กระเด็นไป %d ครั้ง เลยถอดมงคลออกแล้ว",
   "id": "Terpental %d kali, jadi Mongkol dilepas",
-  "vi": "Bị văng %d lần nên đã tháo Mongkol"
+  "vi": "Bị văng %d lần nên đã tháo Mongkol",
+  "es": "Te mandaron a volar %d veces, así que se te quitó el Mongkol",
+  "pt": "Você foi arremessado %d vezes, então o Mongkol saiu"
  },
  {
   "ja": "街を出たので、モンコンを外したよ",
@@ -2127,7 +2551,9 @@
   "zh-tw": "離開了城鎮，頭箍摘下來了",
   "th": "ออกจากเมืองแล้ว เลยถอดมงคลออก",
   "id": "Kamu keluar kota, jadi Mongkol dilepas",
-  "vi": "Bạn rời phố nên đã tháo Mongkol"
+  "vi": "Bạn rời phố nên đã tháo Mongkol",
+  "es": "Saliste de la ciudad, así que se te quitó el Mongkol",
+  "pt": "Você saiu da cidade, então o Mongkol saiu"
  },
  {
   "ja": "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンを着けよう",
@@ -2137,7 +2563,9 @@
   "zh-tw": "在城裡沒有擂台也能戰鬥！按綠色按鈕戴上頭箍吧",
   "th": "ในเมืองสู้ได้แม้ไม่มีเวที! กดปุ่มสีเขียวเพื่อสวมมงคล",
   "id": "Di kota kamu bisa bertarung tanpa ring! Pakai Mongkol dengan tombol hijau",
-  "vi": "Ở phố có thể đánh dù không có võ đài! Bấm nút xanh lá để đội Mongkol"
+  "vi": "Ở phố có thể đánh dù không có võ đài! Bấm nút xanh lá để đội Mongkol",
+  "es": "¡En la ciudad puedes pelear sin ring! Ponte el Mongkol con el botón verde",
+  "pt": "Na cidade dá para lutar mesmo sem ringue! Coloque o Mongkol com o botão verde"
  },
  {
   "ja": "街では、リングなしで戦えるよ",
@@ -2147,7 +2575,9 @@
   "zh-tw": "在城裡不用擂台也能戰鬥",
   "th": "ในเมืองสู้ได้โดยไม่ต้องมีเวที",
   "id": "Di kota bisa bertarung tanpa ring",
-  "vi": "Ở phố có thể đánh không cần võ đài"
+  "vi": "Ở phố có thể đánh không cần võ đài",
+  "es": "En la ciudad puedes pelear sin ring",
+  "pt": "Na cidade dá para lutar sem ringue"
  },
  {
   "ja": "街からは、ジムの試合に入れないよ。ジムにもどってね",
@@ -2157,7 +2587,9 @@
   "zh-tw": "在城裡不能參加道館的比賽。回道館吧",
   "th": "เข้าแมตช์ในยิมจากในเมืองไม่ได้ กลับไปที่ยิมนะ",
   "id": "Dari kota tidak bisa ikut tanding di gym. Kembali ke gym ya",
-  "vi": "Ở phố không vào được trận ở phòng tập. Hãy về phòng tập nhé"
+  "vi": "Ở phố không vào được trận ở phòng tập. Hãy về phòng tập nhé",
+  "es": "No puedes entrar a un combate del gimnasio desde la ciudad. Vuelve al gimnasio",
+  "pt": "Não dá para entrar em uma luta da academia pela cidade. Volte para a academia"
  },
  {
   "ja": "街に出たので、ジムのモンコンを外したよ",
@@ -2167,7 +2599,9 @@
   "zh-tw": "出城了，道館的頭箍摘下來了",
   "th": "ออกไปในเมือง เลยถอดมงคลของยิมออก",
   "id": "Kamu keluar ke kota, jadi Mongkol gym dilepas",
-  "vi": "Bạn ra phố nên đã tháo Mongkol của phòng tập"
+  "vi": "Bạn ra phố nên đã tháo Mongkol của phòng tập",
+  "es": "Saliste a la ciudad, así que se te quitó el Mongkol del gimnasio",
+  "pt": "Você foi para a cidade, então o Mongkol da academia saiu"
  },
  {
   "ja": "街には、地区ごとの かけ声が あるよ",
@@ -2177,7 +2611,9 @@
   "zh-tw": "城裡每個地區都有自己的口號",
   "th": "แต่ละย่านในเมืองมีเสียงเชียร์ของตัวเอง",
   "id": "Setiap daerah di kota punya seruannya sendiri",
-  "vi": "Mỗi khu phố có khẩu hiệu riêng"
+  "vi": "Mỗi khu phố có khẩu hiệu riêng",
+  "es": "Cada zona de la ciudad tiene su propio grito",
+  "pt": "Cada área da cidade tem seu próprio grito"
  },
  {
   "ja": "街のかけ声 発見！",
@@ -2187,7 +2623,9 @@
   "zh-tw": "發現城鎮口號！",
   "th": "เจอเสียงเชียร์ประจำเมือง!",
   "id": "Seruan kota ditemukan!",
-  "vi": "Tìm thấy khẩu hiệu phố!"
+  "vi": "Tìm thấy khẩu hiệu phố!",
+  "es": "¡Encontraste un grito de la ciudad!",
+  "pt": "Você achou um grito da cidade!"
  },
  {
   "ja": "街のかけ声がノートにのったよ！ 「技」のボタンから見られるよ",
@@ -2197,7 +2635,9 @@
   "zh-tw": "城鎮口號記進筆記了！可以從「招式」按鈕查看",
   "th": "เสียงเชียร์ประจำเมืองลงสมุดแล้ว! ดูได้จากปุ่ม \"ท่า\"",
   "id": "Seruan kota masuk catatan! Lihat dari tombol \"Jurus\"",
-  "vi": "Khẩu hiệu phố đã vào sổ! Xem từ nút \"Chiêu\""
+  "vi": "Khẩu hiệu phố đã vào sổ! Xem từ nút \"Chiêu\"",
+  "es": "¡El grito de la ciudad está en tu cuaderno! Míralo con el botón \"Golpes\"",
+  "pt": "O grito da cidade está no seu caderno! Veja pelo botão \"Golpes\""
  },
  {
   "ja": "街のかけ声",
@@ -2207,7 +2647,9 @@
   "zh-tw": "城鎮口號",
   "th": "เสียงเชียร์ประจำเมือง",
   "id": "Seruan kota",
-  "vi": "Khẩu hiệu phố"
+  "vi": "Khẩu hiệu phố",
+  "es": "Gritos de la ciudad",
+  "pt": "Gritos da cidade"
  },
  {
   "ja": "友達をよぶ",
@@ -2217,7 +2659,9 @@
   "zh-tw": "邀請好友",
   "th": "ชวนเพื่อน",
   "id": "Ajak teman",
-  "vi": "Mời bạn"
+  "vi": "Mời bạn",
+  "es": "Invitar amigos",
+  "pt": "Convidar amigos"
  },
  {
   "ja": "今は友達をよべないよ",
@@ -2227,7 +2671,9 @@
   "zh-tw": "現在不能邀請好友",
   "th": "ตอนนี้ชวนเพื่อนไม่ได้",
   "id": "Sekarang belum bisa mengajak teman",
-  "vi": "Bây giờ chưa mời bạn được"
+  "vi": "Bây giờ chưa mời bạn được",
+  "es": "Ahora no puedes invitar amigos",
+  "pt": "Não dá para convidar amigos agora"
  },
  {
   "ja": "音：ON",
@@ -2237,7 +2683,9 @@
   "zh-tw": "聲音：ON",
   "th": "เสียง: ON",
   "id": "Suara: ON",
-  "vi": "Âm thanh: ON"
+  "vi": "Âm thanh: ON",
+  "es": "Sonido: SÍ",
+  "pt": "Som: SIM"
  },
  {
   "ja": "音：OFF",
@@ -2247,7 +2695,9 @@
   "zh-tw": "聲音：OFF",
   "th": "เสียง: OFF",
   "id": "Suara: OFF",
-  "vi": "Âm thanh: OFF"
+  "vi": "Âm thanh: OFF",
+  "es": "Sonido: NO",
+  "pt": "Som: NÃO"
  },
  {
   "ja": "スパー：なし",
@@ -2257,7 +2707,9 @@
   "zh-tw": "對練：無",
   "th": "สปาร์ริง: ปิด",
   "id": "Sparring: tidak",
-  "vi": "Đấu tập: tắt"
+  "vi": "Đấu tập: tắt",
+  "es": "Sparring: no",
+  "pt": "Sparring: não"
  },
  {
   "ja": "スパー：易しい",
@@ -2267,7 +2719,9 @@
   "zh-tw": "對練：簡單",
   "th": "สปาร์ริง: ง่าย",
   "id": "Sparring: mudah",
-  "vi": "Đấu tập: dễ"
+  "vi": "Đấu tập: dễ",
+  "es": "Sparring: fácil",
+  "pt": "Sparring: fácil"
  },
  {
   "ja": "スパー：ふつう",
@@ -2277,7 +2731,9 @@
   "zh-tw": "對練：普通",
   "th": "สปาร์ริง: ปกติ",
   "id": "Sparring: biasa",
-  "vi": "Đấu tập: thường"
+  "vi": "Đấu tập: thường",
+  "es": "Sparring: normal",
+  "pt": "Sparring: normal"
  },
  {
   "ja": "スパー：強い",
@@ -2287,7 +2743,9 @@
   "zh-tw": "對練：強",
   "th": "สปาร์ริง: ยาก",
   "id": "Sparring: kuat",
-  "vi": "Đấu tập: mạnh"
+  "vi": "Đấu tập: mạnh",
+  "es": "Sparring: fuerte",
+  "pt": "Sparring: forte"
  },
  {
   "ja": "易しい",
@@ -2297,7 +2755,9 @@
   "zh-tw": "簡單",
   "th": "ง่าย",
   "id": "Mudah",
-  "vi": "Dễ"
+  "vi": "Dễ",
+  "es": "Fácil",
+  "pt": "Fácil"
  },
  {
   "ja": "ふつう",
@@ -2307,7 +2767,9 @@
   "zh-tw": "普通",
   "th": "ปกติ",
   "id": "Biasa",
-  "vi": "Thường"
+  "vi": "Thường",
+  "es": "Normal",
+  "pt": "Normal"
  },
  {
   "ja": "強い",
@@ -2317,7 +2779,9 @@
   "zh-tw": "強",
   "th": "ยาก",
   "id": "Kuat",
-  "vi": "Mạnh"
+  "vi": "Mạnh",
+  "es": "Fuerte",
+  "pt": "Forte"
  },
  {
   "ja": "スパーを始める",
@@ -2327,7 +2791,9 @@
   "zh-tw": "開始對練",
   "th": "เริ่มสปาร์ริง",
   "id": "Mulai sparring",
-  "vi": "Bắt đầu đấu tập"
+  "vi": "Bắt đầu đấu tập",
+  "es": "Empezar sparring",
+  "pt": "Começar sparring"
  },
  {
   "ja": "スパー中",
@@ -2337,7 +2803,9 @@
   "zh-tw": "對練中",
   "th": "กำลังสปาร์ริง",
   "id": "Sedang sparring",
-  "vi": "Đang đấu tập"
+  "vi": "Đang đấu tập",
+  "es": "Sparring",
+  "pt": "Sparring"
  },
  {
   "ja": "スパー（ガネーシャが打ってくる）",
@@ -2347,7 +2815,9 @@
   "zh-tw": "對練（象頭神會出手）",
   "th": "สปาร์ริง (พระพิฆเนศจะชกกลับ)",
   "id": "Sparring (Ganesha balas memukul)",
-  "vi": "Đấu tập (Ganesha sẽ đánh lại)"
+  "vi": "Đấu tập (Ganesha sẽ đánh lại)",
+  "es": "Sparring (Ganesha responde)",
+  "pt": "Sparring (Ganesha revida)"
  },
  {
   "ja": "スパー",
@@ -2357,7 +2827,9 @@
   "zh-tw": "對練",
   "th": "สปาร์ริง",
   "id": "Sparring",
-  "vi": "Đấu tập"
+  "vi": "Đấu tập",
+  "es": "Sparring",
+  "pt": "Sparring"
  },
  {
   "ja": "よーい…",
@@ -2367,7 +2839,9 @@
   "zh-tw": "預備…",
   "th": "เตรียม…",
   "id": "Siap…",
-  "vi": "Chuẩn bị…"
+  "vi": "Chuẩn bị…",
+  "es": "Listos…",
+  "pt": "Prontos…"
  },
  {
   "ja": "始め！ ガネーシャの体が光ったら、来るよ！",
@@ -2377,7 +2851,9 @@
   "zh-tw": "開始！象頭神身體發光時，就要出手了！",
   "th": "เริ่ม! ถ้าตัวพระพิฆเนศเรืองแสง แปลว่ากำลังจะชกมา!",
   "id": "Mulai! Kalau badan Ganesha bersinar, serangan datang!",
-  "vi": "Bắt đầu! Khi người Ganesha phát sáng là sắp đánh tới!"
+  "vi": "Bắt đầu! Khi người Ganesha phát sáng là sắp đánh tới!",
+  "es": "¡Ya! Cuando el cuerpo de Ganesha brilla, ¡viene un ataque!",
+  "pt": "Já! Quando o corpo do Ganesha brilha, vem um ataque!"
  },
  {
   "ja": "スパー クリア！",
@@ -2387,7 +2863,9 @@
   "zh-tw": "對練過關！",
   "th": "ผ่านสปาร์ริงแล้ว!",
   "id": "Sparring selesai!",
-  "vi": "Qua bài đấu tập!"
+  "vi": "Qua bài đấu tập!",
+  "es": "¡Sparring superado!",
+  "pt": "Sparring concluído!"
  },
  {
   "ja": "おしい！ もう1回？",
@@ -2397,7 +2875,9 @@
   "zh-tw": "好可惜！再來一次？",
   "th": "เกือบแล้ว! อีกครั้งไหม?",
   "id": "Hampir! Sekali lagi?",
-  "vi": "Tiếc quá! Thêm lần nữa?"
+  "vi": "Tiếc quá! Thêm lần nữa?",
+  "es": "¡Casi! ¿Una vez más?",
+  "pt": "Quase! Mais uma vez?"
  },
  {
   "ja": "リングの外へ！ のこり %d 回。そのままリングにもどろう",
@@ -2407,7 +2887,9 @@
   "zh-tw": "出擂台了！還剩%d次。直接回到擂台吧",
   "th": "ออกนอกเวที! เหลือ %d ครั้ง กลับขึ้นเวทีได้เลย",
   "id": "Keluar ring! Sisa %d. Kembali ke ring",
-  "vi": "Ra ngoài võ đài! Còn %d lần. Quay lại võ đài nào"
+  "vi": "Ra ngoài võ đài! Còn %d lần. Quay lại võ đài nào",
+  "es": "¡Fuera del ring! Quedan %d. Vuelve al ring",
+  "pt": "Fora do ringue! Restam %d. Volte para o ringue"
  },
  {
   "ja": "引き分け！",
@@ -2417,7 +2899,9 @@
   "zh-tw": "平手！",
   "th": "เสมอ!",
   "id": "Seri!",
-  "vi": "Hòa!"
+  "vi": "Hòa!",
+  "es": "¡Empate!",
+  "pt": "Empate!"
  },
  {
   "ja": "次は「%s」にちょう戦！",
@@ -2427,7 +2911,9 @@
   "zh-tw": "下一個挑戰「%s」！",
   "th": "ต่อไปลองท้า \"%s\"!",
   "id": "Selanjutnya, tantang \"%s\"!",
-  "vi": "Tiếp theo, thử sức \"%s\"!"
+  "vi": "Tiếp theo, thử sức \"%s\"!",
+  "es": "¡Ahora prueba \"%s\"!",
+  "pt": "Agora tente \"%s\"!"
  },
  {
   "ja": "ガネーシャ：同じ技ばかりだと、止めるよ！",
@@ -2437,7 +2923,9 @@
   "zh-tw": "象頭神：一直用同一招，我就擋住囉！",
   "th": "พระพิฆเนศ: ถ้าใช้แต่ท่าเดิม ฉันจะกันนะ!",
   "id": "Ganesha: Kalau pakai jurus yang sama terus, aku tangkis!",
-  "vi": "Ganesha: Cứ dùng mãi một chiêu là Ganesha chặn đấy!"
+  "vi": "Ganesha: Cứ dùng mãi một chiêu là Ganesha chặn đấy!",
+  "es": "Ganesha: Si usas el mismo golpe una y otra vez, ¡lo bloqueo!",
+  "pt": "Ganesha: Se você usar o mesmo golpe várias vezes, eu bloqueio!"
  },
  {
   "ja": "ガネーシャを\nよぶ",
@@ -2447,7 +2935,9 @@
   "zh-tw": "叫來\n象頭神",
   "th": "เรียก\nพระพิฆเนศ",
   "id": "Panggil\nGanesha",
-  "vi": "Gọi\nGanesha"
+  "vi": "Gọi\nGanesha",
+  "es": "Llamar a\nGanesha",
+  "pt": "Chamar\nGanesha"
  },
  {
   "ja": "よぶ",
@@ -2457,7 +2947,9 @@
   "zh-tw": "叫來",
   "th": "เรียก",
   "id": "Panggil",
-  "vi": "Gọi"
+  "vi": "Gọi",
+  "es": "Llamar",
+  "pt": "Chamar"
  },
  {
   "ja": "さあ、こい！",
@@ -2467,7 +2959,9 @@
   "zh-tw": "來吧，放馬過來！",
   "th": "มาเลย เข้ามา!",
   "id": "Ayo, maju!",
-  "vi": "Nào, tới đây!"
+  "vi": "Nào, tới đây!",
+  "es": "¡Vamos, ven!",
+  "pt": "Vem, pode vir!"
  },
  {
   "ja": "そろそろおしまい",
@@ -2477,7 +2971,9 @@
   "zh-tw": "差不多該結束了",
   "th": "ใกล้หมดเวลาแล้ว",
   "id": "Sebentar lagi selesai",
-  "vi": "Sắp hết giờ rồi"
+  "vi": "Sắp hết giờ rồi",
+  "es": "Ya casi es hora de parar",
+  "pt": "Está quase na hora de parar"
  },
  {
   "ja": "%sでスパー クリア！",
@@ -2487,7 +2983,9 @@
   "zh-tw": "%s對練過關！",
   "th": "ผ่านสปาร์ริงระดับ %s!",
   "id": "Sparring %s selesai!",
-  "vi": "Qua bài đấu tập mức %s!"
+  "vi": "Qua bài đấu tập mức %s!",
+  "es": "¡Sparring superado en %s!",
+  "pt": "Sparring concluído no %s!"
  },
  {
   "ja": "もう一度",
@@ -2497,7 +2995,9 @@
   "zh-tw": "再來一次",
   "th": "อีกครั้ง",
   "id": "Lagi",
-  "vi": "Chơi lại"
+  "vi": "Chơi lại",
+  "es": "Otra vez",
+  "pt": "De novo"
  },
  {
   "ja": "終わる",
@@ -2507,7 +3007,9 @@
   "zh-tw": "結束",
   "th": "จบ",
   "id": "Selesai",
-  "vi": "Kết thúc"
+  "vi": "Kết thúc",
+  "es": "Terminar",
+  "pt": "Terminar"
  },
  {
   "ja": "今、ガネーシャは他の子と練習中！ 少し待ってね",
@@ -2517,7 +3019,9 @@
   "zh-tw": "象頭神正在和別的小朋友練習！稍等一下喔",
   "th": "ตอนนี้พระพิฆเนศกำลังซ้อมกับคนอื่นอยู่! รอสักครู่นะ",
   "id": "Ganesha sedang latihan dengan anak lain! Tunggu sebentar ya",
-  "vi": "Ganesha đang tập với bạn khác! Đợi một chút nhé"
+  "vi": "Ganesha đang tập với bạn khác! Đợi một chút nhé",
+  "es": "¡Ganesha está practicando con otro niño! Espera un poco",
+  "pt": "Ganesha está treinando com outra criança agora! Espere um pouco"
  },
  {
   "ja": "ガネーシャは休けい中。少し待ってね",
@@ -2527,7 +3031,9 @@
   "zh-tw": "象頭神在休息。稍等一下喔",
   "th": "พระพิฆเนศกำลังพัก รอสักครู่นะ",
   "id": "Ganesha sedang istirahat. Tunggu sebentar ya",
-  "vi": "Ganesha đang nghỉ. Đợi một chút nhé"
+  "vi": "Ganesha đang nghỉ. Đợi một chút nhé",
+  "es": "Ganesha está descansando. Espera un poco",
+  "pt": "Ganesha está descansando. Espere um pouco"
  },
  {
   "ja": "またね！",
@@ -2537,7 +3043,9 @@
   "zh-tw": "再見！",
   "th": "แล้วเจอกันนะ!",
   "id": "Sampai jumpa!",
-  "vi": "Hẹn gặp lại!"
+  "vi": "Hẹn gặp lại!",
+  "es": "¡Nos vemos!",
+  "pt": "Até mais!"
  },
  {
   "ja": "ガネーシャは待っているよ",
@@ -2547,7 +3055,9 @@
   "zh-tw": "象頭神在等你喔",
   "th": "พระพิฆเนศรออยู่นะ",
   "id": "Ganesha sedang menunggu",
-  "vi": "Ganesha đang đợi đó"
+  "vi": "Ganesha đang đợi đó",
+  "es": "Ganesha te espera",
+  "pt": "Ganesha está esperando"
  },
  {
   "ja": "残り",
@@ -2557,7 +3067,9 @@
   "zh-tw": "剩餘",
   "th": "เหลือ",
   "id": "Sisa",
-  "vi": "Còn"
+  "vi": "Còn",
+  "es": "Quedan",
+  "pt": "Restam"
  },
  {
   "ja": "クリシュナ",
@@ -2567,7 +3079,9 @@
   "zh-tw": "克里希納",
   "th": "พระกฤษณะ",
   "id": "Krishna",
-  "vi": "Krishna"
+  "vi": "Krishna",
+  "es": "Krishna",
+  "pt": "Krishna"
  },
  {
   "ja": "ガルーダ",
@@ -2577,7 +3091,9 @@
   "zh-tw": "迦樓羅",
   "th": "พญาครุฑ",
   "id": "Garuda",
-  "vi": "Garuda"
+  "vi": "Garuda",
+  "es": "Garuda",
+  "pt": "Garuda"
  },
  {
   "ja": "スサノオ",
@@ -2587,7 +3103,9 @@
   "zh-tw": "須佐之男",
   "th": "ซูซาโนโอะ",
   "id": "Susanoo",
-  "vi": "Susanoo"
+  "vi": "Susanoo",
+  "es": "Susanoo",
+  "pt": "Susanoo"
  },
  {
   "ja": "ラクシュミー",
@@ -2597,7 +3115,9 @@
   "zh-tw": "拉克什米",
   "th": "พระลักษมี",
   "id": "Laksmi",
-  "vi": "Lakshmi"
+  "vi": "Lakshmi",
+  "es": "Lakshmi",
+  "pt": "Lakshmi"
  },
  {
   "ja": "ガネーシャ",
@@ -2607,7 +3127,9 @@
   "zh-tw": "象頭神",
   "th": "พระพิฆเนศ",
   "id": "Ganesha",
-  "vi": "Ganesha"
+  "vi": "Ganesha",
+  "es": "Ganesha",
+  "pt": "Ganesha"
  },
  {
   "ja": "カーリー",
@@ -2617,7 +3139,9 @@
   "zh-tw": "迦梨",
   "th": "พระแม่กาลี",
   "id": "Kali",
-  "vi": "Kali"
+  "vi": "Kali",
+  "es": "Kali",
+  "pt": "Kali"
  },
  {
   "ja": "アマテラス",
@@ -2627,7 +3151,9 @@
   "zh-tw": "天照大神",
   "th": "อามาเทราสึ",
   "id": "Amaterasu",
-  "vi": "Amaterasu"
+  "vi": "Amaterasu",
+  "es": "Amaterasu",
+  "pt": "Amaterasu"
  },
  {
   "ja": "シヴァ",
@@ -2637,7 +3163,9 @@
   "zh-tw": "濕婆",
   "th": "พระศิวะ",
   "id": "Siwa",
-  "vi": "Shiva"
+  "vi": "Shiva",
+  "es": "Shiva",
+  "pt": "Shiva"
  },
  {
   "ja": "ヴィシュヌ",
@@ -2647,7 +3175,9 @@
   "zh-tw": "毗濕奴",
   "th": "พระวิษณุ",
   "id": "Wisnu",
-  "vi": "Vishnu"
+  "vi": "Vishnu",
+  "es": "Vishnu",
+  "pt": "Vishnu"
  },
  {
   "ja": "ブラフマー",
@@ -2657,7 +3187,9 @@
   "zh-tw": "梵天",
   "th": "พระพรหม",
   "id": "Brahma",
-  "vi": "Brahma"
+  "vi": "Brahma",
+  "es": "Brahma",
+  "pt": "Brahma"
  },
  {
   "ja": "当てると全員でけいこ！",
@@ -2667,7 +3199,9 @@
   "zh-tw": "打中就和大家一起修練！",
   "th": "ต่อยโดนแล้วฝึกกับทุกองค์!",
   "id": "Kenai satu, lalu latihan dengan semuanya!",
-  "vi": "Đánh trúng là tập với tất cả!"
+  "vi": "Đánh trúng là tập với tất cả!",
+  "es": "¡Golpea a uno y entrena con todos!",
+  "pt": "Acerte um e treine com todos!"
  },
  {
   "ja": "けいこをつけてやろう！",
@@ -2677,7 +3211,9 @@
   "zh-tw": "我來陪你修練！",
   "th": "ข้าจะฝึกให้เจ้าเอง!",
   "id": "Akan kulatih kamu!",
-  "vi": "Ta sẽ luyện cho ngươi!"
+  "vi": "Ta sẽ luyện cho ngươi!",
+  "es": "¡Yo te entreno!",
+  "pt": "Eu treino você!"
  },
  {
   "ja": "神さま全員とけいこ！ %d回ふっとばされたら終わり",
@@ -2687,7 +3223,9 @@
   "zh-tw": "和所有神明一起修練！被擊飛%d次就結束",
   "th": "ฝึกกับเทพทุกองค์! กระเด็น %d ครั้งก็จบ",
   "id": "Latihan dengan semua dewa! Selesai kalau terpental %d kali",
-  "vi": "Tập với tất cả các vị thần! Bị văng %d lần là kết thúc"
+  "vi": "Tập với tất cả các vị thần! Bị văng %d lần là kết thúc",
+  "es": "¡Entrena con todos los dioses! Termina cuando te mandan a volar %d veces",
+  "pt": "Treine com todos os deuses! Acaba depois que você for arremessado %d vezes"
  },
  {
   "ja": "やめたいときは「やめる」ボタンをおしてね",
@@ -2697,7 +3235,9 @@
   "zh-tw": "想停下時，按「退出」按鈕",
   "th": "ถ้าอยากหยุด ให้กดปุ่ม \"เลิก\"",
   "id": "Kalau mau berhenti, tekan tombol \"Berhenti\"",
-  "vi": "Muốn dừng thì bấm nút \"Dừng\""
+  "vi": "Muốn dừng thì bấm nút \"Dừng\"",
+  "es": "Para parar, pulsa el botón \"Salir\"",
+  "pt": "Para parar, aperte o botão \"Sair\""
  },
  {
   "ja": "いくぞ！",
@@ -2707,7 +3247,9 @@
   "zh-tw": "來了！",
   "th": "มาแล้ว!",
   "id": "Ini dia!",
-  "vi": "Tới đây!"
+  "vi": "Tới đây!",
+  "es": "¡Allá voy!",
+  "pt": "Lá vou eu!"
  },
  {
   "ja": "いい技だ！",
@@ -2717,7 +3259,9 @@
   "zh-tw": "好招！",
   "th": "ท่าดีมาก!",
   "id": "Jurus bagus!",
-  "vi": "Chiêu hay!"
+  "vi": "Chiêu hay!",
+  "es": "¡Buen golpe!",
+  "pt": "Bom golpe!"
  },
  {
   "ja": "%sに技が決まった！ のこり%d体",
@@ -2727,7 +3271,9 @@
   "zh-tw": "對%s出招成功！還剩%d位",
   "th": "ออกท่าโดน %s แล้ว! เหลือ %d องค์",
   "id": "Jurusmu kena %s! Sisa %d",
-  "vi": "Đánh trúng %s rồi! Còn %d vị"
+  "vi": "Đánh trúng %s rồi! Còn %d vị",
+  "es": "¡Tu golpe acertó a %s! Quedan %d",
+  "pt": "Seu golpe acertou %s! Restam %d"
  },
  {
   "ja": "%sに技が決まった！ のこり%d体　アンカレP +%d",
@@ -2737,7 +3283,9 @@
   "zh-tw": "對%s出招成功！還剩%d位　ANCHORAGE P +%d",
   "th": "ออกท่าโดน %s แล้ว! เหลือ %d องค์  ANCHORAGE P +%d",
   "id": "Jurusmu kena %s! Sisa %d  ANCHORAGE P +%d",
-  "vi": "Đánh trúng %s rồi! Còn %d vị  ANCHORAGE P +%d"
+  "vi": "Đánh trúng %s rồi! Còn %d vị  ANCHORAGE P +%d",
+  "es": "¡Tu golpe acertó a %s! Quedan %d  ANCHORAGE P +%d",
+  "pt": "Seu golpe acertou %s! Restam %d  ANCHORAGE P +%d"
  },
  {
   "ja": "つよいね！",
@@ -2747,7 +3295,9 @@
   "zh-tw": "真厲害！",
   "th": "เก่งมาก!",
   "id": "Kamu kuat!",
-  "vi": "Mạnh đấy!"
+  "vi": "Mạnh đấy!",
+  "es": "¡Eres fuerte!",
+  "pt": "Você é forte!"
  },
  {
   "ja": "神さま全員に技が決まった！ すごい！",
@@ -2757,7 +3307,9 @@
   "zh-tw": "對所有神明都出招成功！太厲害了！",
   "th": "ออกท่าโดนเทพครบทุกองค์! สุดยอด!",
   "id": "Jurusmu kena semua dewa! Hebat!",
-  "vi": "Đánh trúng tất cả các vị thần! Tuyệt quá!"
+  "vi": "Đánh trúng tất cả các vị thần! Tuyệt quá!",
+  "es": "¡Tus golpes acertaron a todos los dioses! ¡Increíble!",
+  "pt": "Seus golpes acertaram todos os deuses! Incrível!"
  },
  {
   "ja": "集まった神さま全員に技が決まった！ %d体に決めたよ",
@@ -2767,7 +3319,9 @@
   "zh-tw": "對來的所有神明都出招成功！成功了%d位",
   "th": "ออกท่าโดนเทพทุกองค์ที่มา! ทำได้ %d องค์",
   "id": "Jurusmu kena semua dewa yang datang! Kena %d",
-  "vi": "Đánh trúng mọi vị thần có mặt! Trúng %d vị"
+  "vi": "Đánh trúng mọi vị thần có mặt! Trúng %d vị",
+  "es": "¡Tus golpes acertaron a todos los dioses que vinieron! Lograste %d",
+  "pt": "Seus golpes acertaram todos os deuses que vieram! Você conseguiu %d"
  },
  {
   "ja": "まだまだ！ またおいで",
@@ -2777,7 +3331,9 @@
   "zh-tw": "還早呢！再來吧",
   "th": "ยังหรอก! มาใหม่นะ",
   "id": "Belum! Datang lagi ya",
-  "vi": "Chưa đâu! Lại đến nhé"
+  "vi": "Chưa đâu! Lại đến nhé",
+  "es": "¡Todavía no! Vuelve otra vez",
+  "pt": "Ainda não! Volte de novo"
  },
  {
   "ja": "けいこはここまで！ %d体に技が決まったよ。またおいで",
@@ -2787,7 +3343,9 @@
   "zh-tw": "修練到此為止！對%d位出招成功。再來吧",
   "th": "ฝึกแค่นี้ก่อน! ออกท่าโดน %d องค์ มาใหม่นะ",
   "id": "Latihan selesai! Jurusmu kena %d. Datang lagi ya",
-  "vi": "Buổi tập kết thúc! Đánh trúng %d vị. Lại đến nhé"
+  "vi": "Buổi tập kết thúc! Đánh trúng %d vị. Lại đến nhé",
+  "es": "¡Se acabó el entrenamiento! Tus golpes acertaron a %d. Vuelve otra vez",
+  "pt": "O treino acabou! Seus golpes acertaram %d. Volte de novo"
  },
  {
   "ja": "いいけいこだった！",
@@ -2797,7 +3355,9 @@
   "zh-tw": "真是一場好修練！",
   "th": "ฝึกได้ดีมาก!",
   "id": "Latihan yang bagus!",
-  "vi": "Buổi tập tốt lắm!"
+  "vi": "Buổi tập tốt lắm!",
+  "es": "¡Fue un buen entrenamiento!",
+  "pt": "Foi um bom treino!"
  },
  {
   "ja": "時間切れ！ %d体に技が決まった！",
@@ -2807,7 +3367,9 @@
   "zh-tw": "時間到！對%d位出招成功！",
   "th": "หมดเวลา! ออกท่าโดน %d องค์!",
   "id": "Waktu habis! Jurusmu kena %d!",
-  "vi": "Hết giờ! Đánh trúng %d vị!"
+  "vi": "Hết giờ! Đánh trúng %d vị!",
+  "es": "¡Se acabó el tiempo! ¡Tus golpes acertaron a %d!",
+  "pt": "Acabou o tempo! Seus golpes acertaram %d!"
  },
  {
   "ja": "神さまたちは帰っていった",
@@ -2817,7 +3379,9 @@
   "zh-tw": "神明們回去了",
   "th": "เหล่าเทพกลับไปแล้ว",
   "id": "Para dewa sudah pulang",
-  "vi": "Các vị thần đã về"
+  "vi": "Các vị thần đã về",
+  "es": "Los dioses se fueron a casa",
+  "pt": "Os deuses foram para casa"
  },
  {
   "ja": "%s：同じ技ばかりだと、止めるよ！",
@@ -2827,7 +3391,9 @@
   "zh-tw": "%s：一直用同一招，我就擋住囉！",
   "th": "%s: ถ้าใช้แต่ท่าเดิม ข้าจะกันนะ!",
   "id": "%s: Kalau pakai jurus yang sama terus, aku tangkis!",
-  "vi": "%s: Cứ dùng mãi một chiêu là ta chặn đấy!"
+  "vi": "%s: Cứ dùng mãi một chiêu là ta chặn đấy!",
+  "es": "%s: Si usas el mismo golpe una y otra vez, ¡lo bloqueo!",
+  "pt": "%s: Se você usar o mesmo golpe várias vezes, eu bloqueio!"
  },
  {
   "ja": "まだ試合の前だよ",
@@ -2837,7 +3403,9 @@
   "zh-tw": "還沒開始比賽喔",
   "th": "ยังไม่เริ่มการแข่งนะ",
   "id": "Pertandingan belum mulai",
-  "vi": "Trận đấu chưa bắt đầu"
+  "vi": "Trận đấu chưa bắt đầu",
+  "es": "Aún no hay combates",
+  "pt": "Ainda não há lutas"
  },
  {
   "ja": "ガード",
@@ -2847,7 +3415,9 @@
   "zh-tw": "防守",
   "th": "การ์ด",
   "id": "Guard",
-  "vi": "Đỡ"
+  "vi": "Đỡ",
+  "es": "Guardia",
+  "pt": "Guarda"
  },
  {
   "ja": "ガード！",
@@ -2857,7 +3427,9 @@
   "zh-tw": "防守！",
   "th": "การ์ด!",
   "id": "Guard!",
-  "vi": "Đỡ!"
+  "vi": "Đỡ!",
+  "es": "¡Guardia!",
+  "pt": "Guarda!"
  },
  {
   "ja": "止めた！",
@@ -2867,7 +3439,9 @@
   "zh-tw": "擋住了！",
   "th": "กันได้!",
   "id": "Tertangkis!",
-  "vi": "Chặn được!"
+  "vi": "Chặn được!",
+  "es": "¡Bloqueado!",
+  "pt": "Bloqueado!"
  },
  {
   "ja": "ハイキックでガードがはじかれた！",
@@ -2877,7 +3451,9 @@
   "zh-tw": "高踢破防了！",
   "th": "เตะสูงทำลายการ์ดแล้ว!",
   "id": "Tendangan atas menembus guard!",
-  "vi": "Cú đá cao phá thế đỡ!"
+  "vi": "Cú đá cao phá thế đỡ!",
+  "es": "¡La patada alta rompió la guardia!",
+  "pt": "O chute alto quebrou a guarda!"
  },
  {
   "ja": "ガネーシャ：今のは%s！ ガードで防げるよ",
@@ -2887,7 +3463,9 @@
   "zh-tw": "象頭神：剛才是%s！用防守就能擋住",
   "th": "พระพิฆเนศ: เมื่อกี้คือ %s! กันได้ด้วยการ์ดนะ",
   "id": "Ganesha: Tadi itu %s! Bisa ditangkis dengan Guard",
-  "vi": "Ganesha: Vừa rồi là %s! Có thể chặn bằng Đỡ"
+  "vi": "Ganesha: Vừa rồi là %s! Có thể chặn bằng Đỡ",
+  "es": "Ganesha: ¡Eso fue %s! Puedes bloquearlo con Guardia",
+  "pt": "Ganesha: Isso foi %s! Dá para bloquear com a Guarda"
  },
  {
   "ja": "ファイト！",
@@ -2897,7 +3475,9 @@
   "zh-tw": "開打！",
   "th": "ชก!",
   "id": "Tarung!",
-  "vi": "Đấu!"
+  "vi": "Đấu!",
+  "es": "¡A pelear!",
+  "pt": "Lutem!"
  },
  {
   "ja": "ストップ！",
@@ -2907,7 +3487,9 @@
   "zh-tw": "停！",
   "th": "หยุด!",
   "id": "Stop!",
-  "vi": "Dừng!"
+  "vi": "Dừng!",
+  "es": "¡Alto!",
+  "pt": "Parem!"
  },
  {
   "ja": "ラスト30秒！",
@@ -2917,7 +3499,9 @@
   "zh-tw": "最後30秒！",
   "th": "30 วินาทีสุดท้าย!",
   "id": "30 detik terakhir!",
-  "vi": "30 giây cuối!"
+  "vi": "30 giây cuối!",
+  "es": "¡Últimos 30 segundos!",
+  "pt": "Últimos 30 segundos!"
  },
  {
   "ja": "最後の勝負！",
@@ -2927,7 +3511,9 @@
   "zh-tw": "最後的決戰！",
   "th": "ศึกตัดสิน!",
   "id": "Pertarungan terakhir!",
-  "vi": "Trận quyết định!"
+  "vi": "Trận quyết định!",
+  "es": "¡Duelo final!",
+  "pt": "Duelo final!"
  },
  {
   "ja": "最後まで見ててね",
@@ -2937,7 +3523,9 @@
   "zh-tw": "看到最後喔",
   "th": "ดูให้จบนะ",
   "id": "Tonton sampai akhir",
-  "vi": "Xem đến cuối nhé"
+  "vi": "Xem đến cuối nhé",
+  "es": "Mira hasta el final",
+  "pt": "Assista até o fim"
  },
  {
   "ja": "ガネーシャ：立つ",
@@ -2947,7 +3535,9 @@
   "zh-tw": "象頭神：站著",
   "th": "พระพิฆเนศ: ยืน",
   "id": "Ganesha: berdiri",
-  "vi": "Ganesha: đứng"
+  "vi": "Ganesha: đứng",
+  "es": "Ganesha: quieto",
+  "pt": "Ganesha: parado"
  },
  {
   "ja": "ガネーシャ：歩く",
@@ -2957,7 +3547,9 @@
   "zh-tw": "象頭神：走動",
   "th": "พระพิฆเนศ: เดิน",
   "id": "Ganesha: jalan",
-  "vi": "Ganesha: đi"
+  "vi": "Ganesha: đi",
+  "es": "Ganesha: camina",
+  "pt": "Ganesha: andar"
  },
  {
   "ja": "ガネーシャ：ジャンプ",
@@ -2967,7 +3559,9 @@
   "zh-tw": "象頭神：跳躍",
   "th": "พระพิฆเนศ: กระโดด",
   "id": "Ganesha: lompat",
-  "vi": "Ganesha: nhảy"
+  "vi": "Ganesha: nhảy",
+  "es": "Ganesha: salta",
+  "pt": "Ganesha: pular"
  },
  {
   "ja": "ガネーシャのゲージ：%d%%",
@@ -2977,7 +3571,9 @@
   "zh-tw": "象頭神的槽：%d%%",
   "th": "เกจพระพิฆเนศ: %d%%",
   "id": "Gauge Ganesha: %d%%",
-  "vi": "Thanh của Ganesha: %d%%"
+  "vi": "Thanh của Ganesha: %d%%",
+  "es": "Medidor de Ganesha: %d%%",
+  "pt": "Medidor do Ganesha: %d%%"
  },
  {
   "ja": "とどく円：ON",
@@ -2987,7 +3583,9 @@
   "zh-tw": "攻擊範圍圈：ON",
   "th": "วงระยะ: ON",
   "id": "Lingkar jangkauan: ON",
-  "vi": "Vòng tầm đánh: ON"
+  "vi": "Vòng tầm đánh: ON",
+  "es": "Círculo de alcance: SÍ",
+  "pt": "Círculo de alcance: SIM"
  },
  {
   "ja": "とどく円：OFF",
@@ -2997,7 +3595,9 @@
   "zh-tw": "攻擊範圍圈：OFF",
   "th": "วงระยะ: OFF",
   "id": "Lingkar jangkauan: OFF",
-  "vi": "Vòng tầm đánh: OFF"
+  "vi": "Vòng tầm đánh: OFF",
+  "es": "Círculo de alcance: NO",
+  "pt": "Círculo de alcance: NÃO"
  },
  {
   "ja": "円はゲームの中で当たる所（青＝パンチ・緑＝キック・だいだい＝ハイキック）",
@@ -3007,7 +3607,9 @@
   "zh-tw": "圓圈是遊戲中能打中的範圍（藍 = 出拳，綠 = 踢腿，橙 = 高踢）",
   "th": "วงกลมคือระยะที่ท่าจะโดนในเกม (ฟ้า = หมัด, เขียว = เตะ, ส้ม = เตะสูง)",
   "id": "Lingkaran menunjukkan jangkauan jurus di game (biru = pukulan, hijau = tendangan, oranye = tendangan atas)",
-  "vi": "Vòng tròn là tầm đánh trúng trong game (xanh dương = đấm, xanh lá = đá, cam = đá cao)"
+  "vi": "Vòng tròn là tầm đánh trúng trong game (xanh dương = đấm, xanh lá = đá, cam = đá cao)",
+  "es": "Los círculos muestran dónde pegan los golpes en el juego (azul = puño, verde = patada, naranja = patada alta)",
+  "pt": "Os círculos mostram onde os golpes acertam no jogo (azul = soco, verde = chute, laranja = chute alto)"
  },
  {
   "ja": "練習の設定",
@@ -3017,7 +3619,9 @@
   "zh-tw": "練習設定",
   "th": "ตั้งค่าการซ้อม",
   "id": "Pengaturan latihan",
-  "vi": "Cài đặt luyện tập"
+  "vi": "Cài đặt luyện tập",
+  "es": "Ajustes de práctica",
+  "pt": "Ajustes do treino"
  },
  {
   "ja": "こまかい設定",
@@ -3027,7 +3631,9 @@
   "zh-tw": "詳細設定",
   "th": "ตั้งค่าเพิ่มเติม",
   "id": "Pengaturan lain",
-  "vi": "Cài đặt thêm"
+  "vi": "Cài đặt thêm",
+  "es": "Más ajustes",
+  "pt": "Mais ajustes"
  },
  {
   "ja": "こまかい設定をとじる",
@@ -3037,7 +3643,9 @@
   "zh-tw": "關閉詳細設定",
   "th": "ปิดตั้งค่าเพิ่มเติม",
   "id": "Tutup pengaturan lain",
-  "vi": "Đóng cài đặt thêm"
+  "vi": "Đóng cài đặt thêm",
+  "es": "Cerrar más ajustes",
+  "pt": "Fechar mais ajustes"
  },
  {
   "ja": "チャレンジ：なし",
@@ -3047,7 +3655,9 @@
   "zh-tw": "挑戰：無",
   "th": "ชาเลนจ์: ปิด",
   "id": "Tantangan: tidak",
-  "vi": "Thử thách: tắt"
+  "vi": "Thử thách: tắt",
+  "es": "Reto: no",
+  "pt": "Desafio: não"
  },
  {
   "ja": "チャレンジ：キックだけ",
@@ -3057,7 +3667,9 @@
   "zh-tw": "挑戰：只用踢",
   "th": "ชาเลนจ์: เตะเท่านั้น",
   "id": "Tantangan: tendangan saja",
-  "vi": "Thử thách: chỉ đá"
+  "vi": "Thử thách: chỉ đá",
+  "es": "Reto: solo patadas",
+  "pt": "Desafio: só chutes"
  },
  {
   "ja": "チャレンジ：パンチだけ",
@@ -3067,7 +3679,9 @@
   "zh-tw": "挑戰：只用拳",
   "th": "ชาเลนจ์: หมัดเท่านั้น",
   "id": "Tantangan: pukulan saja",
-  "vi": "Thử thách: chỉ đấm"
+  "vi": "Thử thách: chỉ đấm",
+  "es": "Reto: solo puños",
+  "pt": "Desafio: só socos"
  },
  {
   "ja": "チャレンジ：必殺技",
@@ -3077,7 +3691,9 @@
   "zh-tw": "挑戰：必殺技",
   "th": "ชาเลนจ์: ท่าไม้ตาย",
   "id": "Tantangan: jurus pamungkas",
-  "vi": "Thử thách: tuyệt chiêu"
+  "vi": "Thử thách: tuyệt chiêu",
+  "es": "Reto: golpe especial",
+  "pt": "Desafio: golpe especial"
  },
  {
   "ja": "チャレンジ：飛ぶガネーシャ",
@@ -3087,7 +3703,9 @@
   "zh-tw": "挑戰：會飛的象頭神",
   "th": "ชาเลนจ์: พระพิฆเนศบินได้",
   "id": "Tantangan: Ganesha terbang",
-  "vi": "Thử thách: Ganesha bay"
+  "vi": "Thử thách: Ganesha bay",
+  "es": "Reto: Ganesha volador",
+  "pt": "Desafio: Ganesha voador"
  },
  {
   "ja": "キックだけでガネーシャをリングアウトさせよう",
@@ -3097,7 +3715,9 @@
   "zh-tw": "只用踢把象頭神打出擂台吧",
   "th": "ทำให้พระพิฆเนศตกเวทีด้วยการเตะเท่านั้น",
   "id": "Pentalkan Ganesha keluar ring hanya dengan tendangan",
-  "vi": "Chỉ dùng đá để đánh Ganesha văng khỏi võ đài"
+  "vi": "Chỉ dùng đá để đánh Ganesha văng khỏi võ đài",
+  "es": "Saca a Ganesha del ring solo con patadas",
+  "pt": "Jogue Ganesha para fora do ringue só com chutes"
  },
  {
   "ja": "パンチだけでガネーシャをリングアウトさせよう",
@@ -3107,7 +3727,9 @@
   "zh-tw": "只用拳把象頭神打出擂台吧",
   "th": "ทำให้พระพิฆเนศตกเวทีด้วยหมัดเท่านั้น",
   "id": "Pentalkan Ganesha keluar ring hanya dengan pukulan",
-  "vi": "Chỉ dùng đấm để đánh Ganesha văng khỏi võ đài"
+  "vi": "Chỉ dùng đấm để đánh Ganesha văng khỏi võ đài",
+  "es": "Saca a Ganesha del ring solo con puños",
+  "pt": "Jogue Ganesha para fora do ringue só com socos"
  },
  {
   "ja": "必殺技でガネーシャをリングアウトさせよう",
@@ -3117,7 +3739,9 @@
   "zh-tw": "用必殺技把象頭神打出擂台吧",
   "th": "ทำให้พระพิฆเนศตกเวทีด้วยท่าไม้ตาย",
   "id": "Pentalkan Ganesha keluar ring dengan jurus pamungkas",
-  "vi": "Dùng tuyệt chiêu đánh Ganesha văng khỏi võ đài"
+  "vi": "Dùng tuyệt chiêu đánh Ganesha văng khỏi võ đài",
+  "es": "Saca a Ganesha del ring con un golpe especial",
+  "pt": "Jogue Ganesha para fora do ringue com um golpe especial"
  },
  {
   "ja": "ジャンプするガネーシャをリングアウトさせよう",
@@ -3127,7 +3751,9 @@
   "zh-tw": "把跳來跳去的象頭神打出擂台吧",
   "th": "ทำให้พระพิฆเนศที่กระโดดอยู่ตกเวที",
   "id": "Pentalkan Ganesha yang melompat keluar ring",
-  "vi": "Đánh văng Ganesha đang nhảy khỏi võ đài"
+  "vi": "Đánh văng Ganesha đang nhảy khỏi võ đài",
+  "es": "Saca del ring al Ganesha que salta",
+  "pt": "Jogue para fora do ringue o Ganesha que pula"
  },
  {
   "ja": "チャレンジクリア！",
@@ -3137,7 +3763,9 @@
   "zh-tw": "挑戰成功！",
   "th": "ชาเลนจ์สำเร็จ!",
   "id": "Tantangan selesai!",
-  "vi": "Hoàn thành thử thách!"
+  "vi": "Hoàn thành thử thách!",
+  "es": "¡Reto superado!",
+  "pt": "Desafio concluído!"
  },
  {
   "ja": "チャレンジ（もう一度おすと やめる）",
@@ -3147,7 +3775,9 @@
   "zh-tw": "挑戰（再按一次就停止）",
   "th": "ชาเลนจ์ (กดอีกครั้งเพื่อหยุด)",
   "id": "Tantangan (tekan lagi untuk berhenti)",
-  "vi": "Thử thách (bấm lần nữa để dừng)"
+  "vi": "Thử thách (bấm lần nữa để dừng)",
+  "es": "Reto (pulsa otra vez para parar)",
+  "pt": "Desafio (aperte de novo para parar)"
  },
  {
   "ja": "チャレンジ",
@@ -3157,7 +3787,9 @@
   "zh-tw": "挑戰",
   "th": "ชาเลนจ์",
   "id": "Tantangan",
-  "vi": "Thử thách"
+  "vi": "Thử thách",
+  "es": "Reto",
+  "pt": "Desafio"
  },
  {
   "ja": "キックだけ",
@@ -3167,7 +3799,9 @@
   "zh-tw": "只用踢",
   "th": "เตะเท่านั้น",
   "id": "Tendangan saja",
-  "vi": "Chỉ đá"
+  "vi": "Chỉ đá",
+  "es": "Solo patadas",
+  "pt": "Só chutes"
  },
  {
   "ja": "パンチだけ",
@@ -3177,7 +3811,9 @@
   "zh-tw": "只用拳",
   "th": "หมัดเท่านั้น",
   "id": "Pukulan saja",
-  "vi": "Chỉ đấm"
+  "vi": "Chỉ đấm",
+  "es": "Solo puños",
+  "pt": "Só socos"
  },
  {
   "ja": "必殺技",
@@ -3187,7 +3823,9 @@
   "zh-tw": "必殺技",
   "th": "ท่าไม้ตาย",
   "id": "Jurus pamungkas",
-  "vi": "Tuyệt chiêu"
+  "vi": "Tuyệt chiêu",
+  "es": "Golpe especial",
+  "pt": "Golpe especial"
  },
  {
   "ja": "飛ぶガネーシャ",
@@ -3197,7 +3835,9 @@
   "zh-tw": "會飛的象頭神",
   "th": "พระพิฆเนศบินได้",
   "id": "Ganesha terbang",
-  "vi": "Ganesha bay"
+  "vi": "Ganesha bay",
+  "es": "Ganesha volador",
+  "pt": "Ganesha voador"
  },
  {
   "ja": "%s！",
@@ -3207,7 +3847,9 @@
   "zh-tw": "%s！",
   "th": "%s!",
   "id": "%s!",
-  "vi": "%s!"
+  "vi": "%s!",
+  "es": "¡%s!",
+  "pt": "%s!"
  },
  {
   "ja": "連続",
@@ -3217,7 +3859,9 @@
   "zh-tw": "連擊",
   "th": "ต่อเนื่อง",
   "id": "Beruntun",
-  "vi": "Liên tục"
+  "vi": "Liên tục",
+  "es": "Combo",
+  "pt": "Combo"
  },
  {
   "ja": "かんたん：ON",
@@ -3227,7 +3871,9 @@
   "zh-tw": "簡單：ON",
   "th": "ง่าย: ON",
   "id": "Mudah: ON",
-  "vi": "Dễ: ON"
+  "vi": "Dễ: ON",
+  "es": "Fácil: SÍ",
+  "pt": "Fácil: SIM"
  },
  {
   "ja": "かんたん：OFF",
@@ -3237,7 +3883,9 @@
   "zh-tw": "簡單：OFF",
   "th": "ง่าย: OFF",
   "id": "Mudah: OFF",
-  "vi": "Dễ: OFF"
+  "vi": "Dễ: OFF",
+  "es": "Fácil: NO",
+  "pt": "Fácil: NÃO"
  },
  {
   "ja": "おうえん",
@@ -3247,7 +3895,9 @@
   "zh-tw": "加油",
   "th": "เชียร์",
   "id": "Sorak",
-  "vi": "Cổ vũ"
+  "vi": "Cổ vũ",
+  "es": "Animar",
+  "pt": "Torcer"
  },
  {
   "ja": "大会",
@@ -3257,7 +3907,9 @@
   "zh-tw": "錦標賽",
   "th": "ทัวร์นาเมนต์",
   "id": "Turnamen",
-  "vi": "Giải đấu"
+  "vi": "Giải đấu",
+  "es": "Torneo",
+  "pt": "Torneio"
  },
  {
   "ja": "大会 %d/%d",
@@ -3267,7 +3919,9 @@
   "zh-tw": "錦標賽 %d/%d",
   "th": "ทัวร์นาเมนต์ %d/%d",
   "id": "Turnamen %d/%d",
-  "vi": "Giải đấu %d/%d"
+  "vi": "Giải đấu %d/%d",
+  "es": "Torneo %d/%d",
+  "pt": "Torneio %d/%d"
  },
  {
   "ja": "大会：モンコンを着けてね",
@@ -3277,7 +3931,9 @@
   "zh-tw": "錦標賽：請戴上頭箍",
   "th": "ทัวร์นาเมนต์: สวมมงคลนะ",
   "id": "Turnamen: pakai Mongkol-mu",
-  "vi": "Giải đấu: hãy đội Mongkol"
+  "vi": "Giải đấu: hãy đội Mongkol",
+  "es": "Torneo: ponte el Mongkol",
+  "pt": "Torneio: coloque o Mongkol"
  },
  {
   "ja": "大会を始めるよ！ %d 試合。モンコンを着けてね",
@@ -3287,7 +3943,9 @@
   "zh-tw": "錦標賽開始！共%d場。請戴上頭箍",
   "th": "ทัวร์นาเมนต์เริ่มแล้ว! %d แมตช์ สวมมงคลนะ",
   "id": "Turnamen dimulai! %d pertandingan. Pakai Mongkol-mu",
-  "vi": "Giải đấu bắt đầu! %d trận. Hãy đội Mongkol"
+  "vi": "Giải đấu bắt đầu! %d trận. Hãy đội Mongkol",
+  "es": "¡Empieza el torneo! %d combates. Ponte el Mongkol",
+  "pt": "O torneio começa! %d lutas. Coloque o Mongkol"
  },
  {
   "ja": "大会：次の試合へ。「もう一度」をおしてね",
@@ -3297,7 +3955,9 @@
   "zh-tw": "錦標賽：進入下一場。請按「再來一次」",
   "th": "ทัวร์นาเมนต์: ไปแมตช์ต่อไป กด \"อีกครั้ง\" นะ",
   "id": "Turnamen: lanjut ke pertandingan berikutnya. Tekan \"Lagi\"",
-  "vi": "Giải đấu: sang trận tiếp. Bấm \"Chơi lại\""
+  "vi": "Giải đấu: sang trận tiếp. Bấm \"Chơi lại\"",
+  "es": "Torneo: al siguiente combate. Pulsa \"Otra vez\"",
+  "pt": "Torneio: vamos para a próxima luta. Aperte \"De novo\""
  },
  {
   "ja": "大会チャンピオン！ 金のメダル",
@@ -3307,7 +3967,9 @@
   "zh-tw": "錦標賽冠軍！金牌",
   "th": "แชมป์ทัวร์นาเมนต์! เหรียญทอง",
   "id": "Juara turnamen! Medali emas",
-  "vi": "Vô địch giải đấu! Huy chương vàng"
+  "vi": "Vô địch giải đấu! Huy chương vàng",
+  "es": "¡Campeón del torneo! Medalla de oro",
+  "pt": "Campeão do torneio! Medalha de ouro"
  },
  {
   "ja": "大会おしまい！ メダルをどうぞ",
@@ -3317,7 +3979,9 @@
   "zh-tw": "錦標賽結束！請收下獎牌",
   "th": "ทัวร์นาเมนต์จบแล้ว! รับเหรียญไปเลย",
   "id": "Turnamen selesai! Ini medalimu",
-  "vi": "Giải đấu kết thúc! Nhận huy chương nào"
+  "vi": "Giải đấu kết thúc! Nhận huy chương nào",
+  "es": "¡Terminó el torneo! Aquí está tu medalla",
+  "pt": "O torneio acabou! Aqui está sua medalha"
  },
  {
   "ja": "大会はおしまい",
@@ -3327,7 +3991,9 @@
   "zh-tw": "錦標賽結束了",
   "th": "ทัวร์นาเมนต์จบแล้ว",
   "id": "Turnamen sudah berakhir",
-  "vi": "Giải đấu đã kết thúc"
+  "vi": "Giải đấu đã kết thúc",
+  "es": "El torneo ha terminado",
+  "pt": "O torneio terminou"
  },
  {
   "ja": "リングアウト！",
@@ -3337,7 +4003,9 @@
   "zh-tw": "擊出擂台！",
   "th": "ตกเวที!",
   "id": "Keluar ring!",
-  "vi": "Văng khỏi võ đài!"
+  "vi": "Văng khỏi võ đài!",
+  "es": "¡Fuera del ring!",
+  "pt": "Fora do ringue!"
  },
  {
   "ja": "光の演出：ON",
@@ -3347,7 +4015,9 @@
   "zh-tw": "光效：ON",
   "th": "เอฟเฟกต์แสง: ON",
   "id": "Efek cahaya: ON",
-  "vi": "Hiệu ứng ánh sáng: ON"
+  "vi": "Hiệu ứng ánh sáng: ON",
+  "es": "Efectos de luz: SÍ",
+  "pt": "Efeitos de luz: SIM"
  },
  {
   "ja": "光の演出：OFF",
@@ -3357,7 +4027,9 @@
   "zh-tw": "光效：OFF",
   "th": "เอฟเฟกต์แสง: OFF",
   "id": "Efek cahaya: OFF",
-  "vi": "Hiệu ứng ánh sáng: OFF"
+  "vi": "Hiệu ứng ánh sáng: OFF",
+  "es": "Efectos de luz: NO",
+  "pt": "Efeitos de luz: NÃO"
  },
  {
   "ja": "ひみつのコンビ 発見！",
@@ -3367,7 +4039,9 @@
   "zh-tw": "發現秘密連招！",
   "th": "เจอคอมโบลับ!",
   "id": "Kombo rahasia ditemukan!",
-  "vi": "Tìm thấy combo bí mật!"
+  "vi": "Tìm thấy combo bí mật!",
+  "es": "¡Encontraste un combo secreto!",
+  "pt": "Combo secreto encontrado!"
  },
  {
   "ja": "コンビノートにのったよ！ 「技」のボタンから見られるよ",
@@ -3377,7 +4051,9 @@
   "zh-tw": "記進連招筆記了！可以從「招式」按鈕查看",
   "th": "ลงสมุดคอมโบแล้ว! ดูได้จากปุ่ม \"ท่า\"",
   "id": "Masuk Catatan Kombo! Lihat dari tombol \"Jurus\"",
-  "vi": "Đã vào Sổ combo! Xem từ nút \"Chiêu\""
+  "vi": "Đã vào Sổ combo! Xem từ nút \"Chiêu\"",
+  "es": "¡Está en tu Cuaderno de combos! Míralo con el botón \"Golpes\"",
+  "pt": "Está no seu Caderno de combos! Veja pelo botão \"Golpes\""
  },
  {
   "ja": "初めて %s が当たった！",
@@ -3387,7 +4063,9 @@
   "zh-tw": "第一次打中%s！",
   "th": "ออก %s โดนเป็นครั้งแรก!",
   "id": "Pertama kali %s kena!",
-  "vi": "Lần đầu đánh trúng %s!"
+  "vi": "Lần đầu đánh trúng %s!",
+  "es": "¡Primera vez que aciertas %s!",
+  "pt": "Primeira vez acertando %s!"
  },
  {
   "ja": "必殺",
@@ -3397,7 +4075,9 @@
   "zh-tw": "必殺",
   "th": "ไม้ตาย",
   "id": "Pamungkas",
-  "vi": "Tuyệt chiêu"
+  "vi": "Tuyệt chiêu",
+  "es": "Especial",
+  "pt": "Especial"
  },
  {
   "ja": "必殺 %s",
@@ -3407,7 +4087,9 @@
   "zh-tw": "必殺 %s",
   "th": "ไม้ตาย %s",
   "id": "Pamungkas %s",
-  "vi": "Tuyệt chiêu %s"
+  "vi": "Tuyệt chiêu %s",
+  "es": "Especial %s",
+  "pt": "Especial %s"
  },
  {
   "ja": "必殺 OK！",
@@ -3417,7 +4099,9 @@
   "zh-tw": "必殺 OK！",
   "th": "ไม้ตาย OK!",
   "id": "Pamungkas OK!",
-  "vi": "Tuyệt chiêu OK!"
+  "vi": "Tuyệt chiêu OK!",
+  "es": "¡Especial listo!",
+  "pt": "Especial pronto!"
  },
  {
   "ja": "ジョブ",
@@ -3427,7 +4111,9 @@
   "zh-tw": "職業",
   "th": "คลาส",
   "id": "Kelas",
-  "vi": "Lớp"
+  "vi": "Lớp",
+  "es": "Clase",
+  "pt": "Classe"
  },
  {
   "ja": "ジョブを選ぼう",
@@ -3437,7 +4123,9 @@
   "zh-tw": "選擇職業",
   "th": "เลือกคลาส",
   "id": "Pilih kelasmu",
-  "vi": "Chọn lớp của bạn"
+  "vi": "Chọn lớp của bạn",
+  "es": "Elige tu clase",
+  "pt": "Escolha sua classe"
  },
  {
   "ja": "必殺技：%s",
@@ -3447,7 +4135,9 @@
   "zh-tw": "必殺技：%s",
   "th": "ท่าไม้ตาย: %s",
   "id": "Jurus pamungkas: %s",
-  "vi": "Tuyệt chiêu: %s"
+  "vi": "Tuyệt chiêu: %s",
+  "es": "Golpe especial: %s",
+  "pt": "Golpe especial: %s"
  },
  {
   "ja": "タイでは「%s」",
@@ -3457,7 +4147,9 @@
   "zh-tw": "在泰國叫「%s」",
   "th": "ในไทยเรียกว่า \"%s\"",
   "id": "Di Thailand: \"%s\"",
-  "vi": "Ở Thái Lan gọi là \"%s\""
+  "vi": "Ở Thái Lan gọi là \"%s\"",
+  "es": "En Tailandia: \"%s\"",
+  "pt": "Na Tailândia: \"%s\""
  },
  {
   "ja": "今のジョブ",
@@ -3467,7 +4159,9 @@
   "zh-tw": "目前職業",
   "th": "คลาสตอนนี้",
   "id": "Kelas sekarang",
-  "vi": "Lớp hiện tại"
+  "vi": "Lớp hiện tại",
+  "es": "Clase actual",
+  "pt": "Classe atual"
  },
  {
   "ja": "ジョブを %s にしたよ！",
@@ -3477,7 +4171,9 @@
   "zh-tw": "職業換成%s了！",
   "th": "เปลี่ยนคลาสเป็น %s แล้ว!",
   "id": "Kelas diganti ke %s!",
-  "vi": "Đã đổi lớp thành %s!"
+  "vi": "Đã đổi lớp thành %s!",
+  "es": "¡Clase cambiada a %s!",
+  "pt": "Classe trocada para %s!"
  },
  {
   "ja": "モンコンを外すと、ジョブを変えられるよ",
@@ -3487,7 +4183,9 @@
   "zh-tw": "摘下頭箍就能換職業",
   "th": "ถอดมงคลแล้วจะเปลี่ยนคลาสได้",
   "id": "Lepas Mongkol untuk ganti kelas",
-  "vi": "Tháo Mongkol thì đổi được lớp"
+  "vi": "Tháo Mongkol thì đổi được lớp",
+  "es": "Quítate el Mongkol para cambiar de clase",
+  "pt": "Tire o Mongkol para trocar de classe"
  },
  {
   "ja": "技を当てて、必殺ゲージをためよう",
@@ -3497,7 +4195,9 @@
   "zh-tw": "打中招式，攢滿必殺槽吧",
   "th": "ออกท่าให้โดน เพื่อสะสมเกจไม้ตาย",
   "id": "Kenakan jurus untuk mengisi gauge pamungkas",
-  "vi": "Đánh trúng để nạp thanh tuyệt chiêu"
+  "vi": "Đánh trúng để nạp thanh tuyệt chiêu",
+  "es": "Acierta golpes para llenar tu medidor especial",
+  "pt": "Acerte golpes para encher seu medidor especial"
  },
  {
   "ja": "準備できた！\n（モンコンを着ける）",
@@ -3507,7 +4207,9 @@
   "zh-tw": "準備好了！\n（戴上頭箍）",
   "th": "พร้อมแล้ว!\n(สวมมงคล)",
   "id": "Siap!\n(Pakai Mongkol)",
-  "vi": "Sẵn sàng!\n(Đội Mongkol)"
+  "vi": "Sẵn sàng!\n(Đội Mongkol)",
+  "es": "¡Listo!\n(Ponerse el Mongkol)",
+  "pt": "Pronto!\n(Colocar o Mongkol)"
  },
  {
   "ja": "準備をやめる\n（モンコンを外す）",
@@ -3517,7 +4219,9 @@
   "zh-tw": "不準備了\n（摘下頭箍）",
   "th": "ยังไม่พร้อม\n(ถอดมงคล)",
   "id": "Batal siap\n(Lepas Mongkol)",
-  "vi": "Thôi sẵn sàng\n(Tháo Mongkol)"
+  "vi": "Thôi sẵn sàng\n(Tháo Mongkol)",
+  "es": "No listo\n(Quitarse el Mongkol)",
+  "pt": "Não pronto\n(Tirar o Mongkol)"
  },
  {
   "ja": "やめる",
@@ -3527,7 +4231,9 @@
   "zh-tw": "退出",
   "th": "เลิก",
   "id": "Berhenti",
-  "vi": "Dừng"
+  "vi": "Dừng",
+  "es": "Salir",
+  "pt": "Sair"
  },
  {
   "ja": "準備できた人：%d 人",
@@ -3537,7 +4243,9 @@
   "zh-tw": "準備好的人：%d 人",
   "th": "พร้อมแล้ว: %d คน",
   "id": "Siap: %d orang",
-  "vi": "Đã sẵn sàng: %d người"
+  "vi": "Đã sẵn sàng: %d người",
+  "es": "Listos: %d",
+  "pt": "Prontos: %d"
  },
  {
   "ja": "モンコンを着けたよ！ 準備 OK",
@@ -3547,7 +4255,9 @@
   "zh-tw": "戴上頭箍了！準備 OK",
   "th": "สวมมงคลแล้ว! พร้อม",
   "id": "Mongkol terpasang! Siap",
-  "vi": "Đã đội Mongkol! Sẵn sàng"
+  "vi": "Đã đội Mongkol! Sẵn sàng",
+  "es": "¡Mongkol puesto! Listo",
+  "pt": "Mongkol colocado! Pronto"
  },
  {
   "ja": "モンコンを外したよ",
@@ -3557,7 +4267,9 @@
   "zh-tw": "摘下頭箍了",
   "th": "ถอดมงคลแล้ว",
   "id": "Mongkol dilepas",
-  "vi": "Đã tháo Mongkol"
+  "vi": "Đã tháo Mongkol",
+  "es": "Mongkol quitado",
+  "pt": "Mongkol tirado"
  },
  {
   "ja": "リングの近くでおしてね",
@@ -3567,7 +4279,9 @@
   "zh-tw": "請在擂台附近按",
   "th": "กดใกล้ๆ เวทีนะ",
   "id": "Tekan di dekat ring",
-  "vi": "Bấm khi ở gần võ đài nhé"
+  "vi": "Bấm khi ở gần võ đài nhé",
+  "es": "Púlsalo cerca del ring",
+  "pt": "Aperte perto do ringue"
  },
  {
   "ja": "ジムへようこそ！ リングのそばの緑のボタンをおしてみよう",
@@ -3577,7 +4291,9 @@
   "zh-tw": "歡迎來到道館！按一下擂台旁的綠色按鈕吧",
   "th": "ยินดีต้อนรับสู่ยิม! ลองกดปุ่มสีเขียวข้างเวทีดูสิ",
   "id": "Selamat datang di gym! Coba tekan tombol hijau di dekat ring",
-  "vi": "Chào mừng đến phòng tập! Thử bấm nút xanh lá cạnh võ đài nào"
+  "vi": "Chào mừng đến phòng tập! Thử bấm nút xanh lá cạnh võ đài nào",
+  "es": "¡Bienvenido al gimnasio! Prueba pulsar el botón verde junto al ring",
+  "pt": "Bem-vindo à academia! Tente apertar o botão verde ao lado do ringue"
  },
  {
   "ja": "ジムへようこそ！ モンコン台のそばで緑のボタンをおしてみよう",
@@ -3587,7 +4303,9 @@
   "zh-tw": "歡迎來到道館！按一下頭箍架旁的綠色按鈕吧",
   "th": "ยินดีต้อนรับสู่ยิม! ลองกดปุ่มสีเขียวข้างแท่นมงคลดูสิ",
   "id": "Selamat datang di gym! Coba tekan tombol hijau di dekat rak Mongkol",
-  "vi": "Chào mừng đến phòng tập! Thử bấm nút xanh lá cạnh giá Mongkol nào"
+  "vi": "Chào mừng đến phòng tập! Thử bấm nút xanh lá cạnh giá Mongkol nào",
+  "es": "¡Bienvenido al gimnasio! Prueba pulsar el botón verde junto al soporte del Mongkol",
+  "pt": "Bem-vindo à academia! Tente apertar o botão verde ao lado do suporte do Mongkol"
  },
  {
   "ja": "おうちの方へのお知らせは、後ろのかべにあるよ",
@@ -3597,7 +4315,9 @@
   "zh-tw": "給家長的通知在後面的牆上",
   "th": "ประกาศถึงผู้ปกครองอยู่ที่ผนังด้านหลัง",
   "id": "Info untuk orang tua ada di dinding belakang",
-  "vi": "Thông báo cho phụ huynh ở bức tường phía sau"
+  "vi": "Thông báo cho phụ huynh ở bức tường phía sau",
+  "es": "El aviso para madres y padres está en la pared del fondo",
+  "pt": "O aviso para os pais está na parede do fundo"
  },
  {
   "ja": "リングからはなれたので、モンコンを外したよ",
@@ -3607,7 +4327,9 @@
   "zh-tw": "離開擂台了，頭箍摘下來了",
   "th": "ออกห่างจากเวที เลยถอดมงคลออก",
   "id": "Kamu menjauh dari ring, jadi Mongkol dilepas",
-  "vi": "Bạn rời xa võ đài nên đã tháo Mongkol"
+  "vi": "Bạn rời xa võ đài nên đã tháo Mongkol",
+  "es": "Te alejaste del ring, así que se te quitó el Mongkol",
+  "pt": "Você se afastou do ringue, então o Mongkol saiu"
  },
  {
   "ja": "今は使えないよ",
@@ -3617,7 +4339,9 @@
   "zh-tw": "現在不能用",
   "th": "ตอนนี้ใช้ไม่ได้",
   "id": "Sekarang belum bisa dipakai",
-  "vi": "Bây giờ chưa dùng được"
+  "vi": "Bây giờ chưa dùng được",
+  "es": "Ahora no puedes usar esto",
+  "pt": "Não dá para usar isso agora"
  },
  {
   "ja": "ふっ飛び %d%%",
@@ -3627,7 +4351,9 @@
   "zh-tw": "擊飛 %d%%",
   "th": "กระเด็น %d%%",
   "id": "Terpental %d%%",
-  "vi": "Văng %d%%"
+  "vi": "Văng %d%%",
+  "es": "Empuje %d%%",
+  "pt": "Arremesso %d%%"
  },
  {
   "ja": "パンチ",
@@ -3637,7 +4363,9 @@
   "zh-tw": "出拳",
   "th": "หมัด",
   "id": "Pukul",
-  "vi": "Đấm"
+  "vi": "Đấm",
+  "es": "Puño",
+  "pt": "Soco"
  },
  {
   "ja": "キック",
@@ -3647,7 +4375,9 @@
   "zh-tw": "踢腿",
   "th": "เตะ",
   "id": "Tendang",
-  "vi": "Đá"
+  "vi": "Đá",
+  "es": "Patada",
+  "pt": "Chute"
  },
  {
   "ja": "ハイ",
@@ -3657,7 +4387,9 @@
   "zh-tw": "高踢",
   "th": "เตะสูง",
   "id": "Atas",
-  "vi": "Đá cao"
+  "vi": "Đá cao",
+  "es": "Alta",
+  "pt": "Alto"
  },
  {
   "ja": "リングの外へふっ飛んだ！ モンコンを着けて、もう一度",
@@ -3667,7 +4399,9 @@
   "zh-tw": "被打出擂台了！戴上頭箍再來一次",
   "th": "กระเด็นตกเวที! สวมมงคลแล้วลองอีกครั้ง",
   "id": "Kamu terpental keluar ring! Pakai Mongkol dan coba lagi",
-  "vi": "Bạn bị văng khỏi võ đài! Đội Mongkol rồi thử lại"
+  "vi": "Bạn bị văng khỏi võ đài! Đội Mongkol rồi thử lại",
+  "es": "¡Saliste volando del ring! Ponte el Mongkol e inténtalo otra vez",
+  "pt": "Você voou para fora do ringue! Coloque o Mongkol e tente de novo"
  },
  {
   "ja": "ナイス！ リングの外へふっ飛ばしたよ",
@@ -3677,7 +4411,9 @@
   "zh-tw": "漂亮！把對手打出擂台了",
   "th": "เยี่ยม! ทำให้กระเด็นตกเวทีได้แล้ว",
   "id": "Mantap! Kamu memental lawan keluar ring",
-  "vi": "Hay! Bạn đã đánh văng đối thủ khỏi võ đài"
+  "vi": "Hay! Bạn đã đánh văng đối thủ khỏi võ đài",
+  "es": "¡Bien! Lo sacaste del ring",
+  "pt": "Boa! Você jogou para fora do ringue"
  },
  {
   "ja": "全部ふっ飛んだ！ またチャレンジしよう",
@@ -3687,7 +4423,9 @@
   "zh-tw": "命都用完了！再挑戰一次吧",
   "th": "หมดชีวิตแล้ว! ลองใหม่อีกครั้งนะ",
   "id": "Semua nyawa habis! Ayo coba lagi",
-  "vi": "Hết mạng rồi! Thử lại nào"
+  "vi": "Hết mạng rồi! Thử lại nào",
+  "es": "¡Se acabaron tus vidas! Vamos a intentarlo otra vez",
+  "pt": "Suas vidas acabaram! Vamos tentar de novo"
  },
  {
   "ja": "モンコンを着けると戦えるよ",
@@ -3697,7 +4435,9 @@
   "zh-tw": "戴上頭箍就能戰鬥",
   "th": "สวมมงคลแล้วจะสู้ได้",
   "id": "Pakai Mongkol untuk bertarung",
-  "vi": "Đội Mongkol để chiến đấu"
+  "vi": "Đội Mongkol để chiến đấu",
+  "es": "Ponte el Mongkol para pelear",
+  "pt": "Coloque o Mongkol para lutar"
  },
  {
   "ja": "残り %d:%02d",
@@ -3707,7 +4447,9 @@
   "zh-tw": "剩餘 %d:%02d",
   "th": "เหลือ %d:%02d",
   "id": "Sisa %d:%02d",
-  "vi": "Còn %d:%02d"
+  "vi": "Còn %d:%02d",
+  "es": "Quedan %d:%02d",
+  "pt": "Restam %d:%02d"
  },
  {
   "ja": "新しいそうび： ",
@@ -3717,7 +4459,9 @@
   "zh-tw": "新裝備：",
   "th": "อุปกรณ์ใหม่: ",
   "id": "Perlengkapan baru: ",
-  "vi": "Đồ mới: "
+  "vi": "Đồ mới: ",
+  "es": "Equipo nuevo: ",
+  "pt": "Equipamento novo: "
  },
  {
   "ja": "試合開始！ リングに上がろう",
@@ -3727,7 +4471,9 @@
   "zh-tw": "比賽開始！上擂台吧",
   "th": "เริ่มแมตช์! ขึ้นเวทีเลย",
   "id": "Pertandingan dimulai! Naik ke ring",
-  "vi": "Bắt đầu trận! Lên võ đài nào"
+  "vi": "Bắt đầu trận! Lên võ đài nào",
+  "es": "¡Empieza el combate! Entra al ring",
+  "pt": "A luta começou! Entre no ringue"
  },
  {
   "ja": "ガネーシャと練習！ リングに上がろう",
@@ -3737,7 +4483,9 @@
   "zh-tw": "和象頭神練習！上擂台吧",
   "th": "ซ้อมกับพระพิฆเนศ! ขึ้นเวทีเลย",
   "id": "Latihan dengan Ganesha! Naik ke ring",
-  "vi": "Tập với Ganesha! Lên võ đài nào"
+  "vi": "Tập với Ganesha! Lên võ đài nào",
+  "es": "¡Practica con Ganesha! Entra al ring",
+  "pt": "Treine com Ganesha! Entre no ringue"
  },
  {
   "ja": "ガネーシャのお題：%s を当ててみよう",
@@ -3747,7 +4495,9 @@
   "zh-tw": "象頭神的題目：試著打中%s",
   "th": "โจทย์จากพระพิฆเนศ: ลองออก %s ให้โดน",
   "id": "Tugas dari Ganesha: coba kenakan %s",
-  "vi": "Bài của Ganesha: thử đánh trúng %s"
+  "vi": "Bài của Ganesha: thử đánh trúng %s",
+  "es": "Tarea de Ganesha: intenta acertar %s",
+  "pt": "Tarefa do Ganesha: tente acertar %s"
  },
  {
   "ja": "今月の技：%s をガネーシャに当ててみよう",
@@ -3757,7 +4507,9 @@
   "zh-tw": "本月招式：試著對象頭神打中%s",
   "th": "ท่าประจำเดือน: ลองออก %s ใส่พระพิฆเนศให้โดน",
   "id": "Jurus bulan ini: coba kenakan %s ke Ganesha",
-  "vi": "Chiêu của tháng: thử đánh trúng %s vào Ganesha"
+  "vi": "Chiêu của tháng: thử đánh trúng %s vào Ganesha",
+  "es": "Golpe del mes: intenta acertarle %s a Ganesha",
+  "pt": "Golpe do mês: tente acertar %s no Ganesha"
  },
  {
   "ja": "お題クリア！ ナイス %s！",
@@ -3767,7 +4519,9 @@
   "zh-tw": "題目完成！漂亮的%s！",
   "th": "ผ่านโจทย์แล้ว! %s สวยมาก!",
   "id": "Tugas selesai! %s yang bagus!",
-  "vi": "Hoàn thành bài! %s đẹp lắm!"
+  "vi": "Hoàn thành bài! %s đẹp lắm!",
+  "es": "¡Tarea superada! ¡Buen %s!",
+  "pt": "Tarefa concluída! Belo %s!"
  },
  {
   "ja": "ナイスファイト！",
@@ -3777,7 +4531,9 @@
   "zh-tw": "打得好！",
   "th": "สู้ได้ดีมาก!",
   "id": "Pertarungan bagus!",
-  "vi": "Đánh hay lắm!"
+  "vi": "Đánh hay lắm!",
+  "es": "¡Buena pelea!",
+  "pt": "Boa luta!"
  },
  {
   "ja": "%d 人中 %d 位",
@@ -3787,7 +4543,9 @@
   "zh-tw": "{1} 人中第 {2} 名",
   "th": "อันดับ {2} จาก {1} คน",
   "id": "Peringkat {2} dari {1}",
-  "vi": "Hạng {2} trên {1}"
+  "vi": "Hạng {2} trên {1}",
+  "es": "Puesto {2} de {1}",
+  "pt": "Lugar {2} de {1}"
  },
  {
   "ja": "ふっ飛ばした数：%d",
@@ -3797,7 +4555,9 @@
   "zh-tw": "擊飛數：%d",
   "th": "ทำให้กระเด็น: %d",
   "id": "Dipentalkan: %d",
-  "vi": "Số lần đánh văng: %d"
+  "vi": "Số lần đánh văng: %d",
+  "es": "Sacados del ring: %d",
+  "pt": "Jogados para fora: %d"
  },
  {
   "ja": "自分の新記録！",
@@ -3807,7 +4567,9 @@
   "zh-tw": "自己的新紀錄！",
   "th": "สถิติใหม่ของเธอ!",
   "id": "Rekor barumu!",
-  "vi": "Kỷ lục mới của bạn!"
+  "vi": "Kỷ lục mới của bạn!",
+  "es": "¡Tu nuevo récord!",
+  "pt": "Seu novo recorde!"
  },
  {
   "ja": "君の %s でリングの外へ！",
@@ -3817,7 +4579,9 @@
   "zh-tw": "你的%s把對手打出擂台！",
   "th": "%s ของเธอทำให้ตกเวที!",
   "id": "%s-mu membuat lawan keluar ring!",
-  "vi": "%s của bạn đánh văng khỏi võ đài!"
+  "vi": "%s của bạn đánh văng khỏi võ đài!",
+  "es": "¡Fuera del ring con tu %s!",
+  "pt": "Para fora do ringue com seu %s!"
  },
  {
   "ja": "最後は %s でリングの外へ！",
@@ -3827,7 +4591,9 @@
   "zh-tw": "最後用%s打出擂台！",
   "th": "ปิดท้ายด้วย %s ตกเวที!",
   "id": "Penutup: keluar ring karena %s!",
-  "vi": "Kết thúc: văng khỏi võ đài bằng %s!"
+  "vi": "Kết thúc: văng khỏi võ đài bằng %s!",
+  "es": "El final: ¡fuera del ring con %s!",
+  "pt": "O final: para fora do ringue com %s!"
  },
  {
   "ja": "モンコンを外して散歩",
@@ -3837,7 +4603,9 @@
   "zh-tw": "摘下頭箍去散步",
   "th": "ถอดมงคลแล้วไปเดินเล่น",
   "id": "Lepas Mongkol dan jalan-jalan",
-  "vi": "Tháo Mongkol đi dạo"
+  "vi": "Tháo Mongkol đi dạo",
+  "es": "Quitarte el Mongkol y salir a pasear",
+  "pt": "Tirar o Mongkol e sair para passear"
  },
  {
   "ja": "散歩する",
@@ -3847,7 +4615,9 @@
   "zh-tw": "去散步",
   "th": "ไปเดินเล่น",
   "id": "Jalan-jalan",
-  "vi": "Đi dạo"
+  "vi": "Đi dạo",
+  "es": "Salir a pasear",
+  "pt": "Sair para passear"
  },
  {
   "ja": "みんながそろったら、すぐ始まるよ",
@@ -3857,7 +4627,9 @@
   "zh-tw": "大家到齊就馬上開始",
   "th": "ทุกคนพร้อมเมื่อไรก็เริ่มทันที",
   "id": "Langsung mulai begitu semua siap",
-  "vi": "Mọi người đủ là bắt đầu ngay"
+  "vi": "Mọi người đủ là bắt đầu ngay",
+  "es": "Empieza en cuanto estén todos",
+  "pt": "Começa assim que todos chegarem"
  },
  {
   "ja": "もう 4 人が戦っているよ。次の試合を待ってね",
@@ -3867,7 +4639,9 @@
   "zh-tw": "已經有 4 個人在戰鬥了。等下一場吧",
   "th": "มี 4 คนกำลังสู้อยู่แล้ว รอแมตช์ต่อไปนะ",
   "id": "Sudah ada 4 orang yang bertarung. Tunggu pertandingan berikutnya",
-  "vi": "Đã có 4 người đang đấu. Hãy đợi trận sau nhé"
+  "vi": "Đã có 4 người đang đấu. Hãy đợi trận sau nhé",
+  "es": "Ya hay 4 personas peleando. Espera al siguiente combate",
+  "pt": "Já há 4 pessoas lutando. Espere a próxima luta"
  },
  {
   "ja": "試合の結果を見てね。少し待ってね",
@@ -3877,7 +4651,9 @@
   "zh-tw": "看看比賽結果。稍等一下喔",
   "th": "ดูผลการแข่งก่อน รอสักครู่นะ",
   "id": "Lihat hasil pertandingan. Tunggu sebentar ya",
-  "vi": "Xem kết quả trận đấu. Đợi một chút nhé"
+  "vi": "Xem kết quả trận đấu. Đợi một chút nhé",
+  "es": "Mira los resultados del combate. Espera un poco",
+  "pt": "Veja os resultados da luta. Espere um pouco"
  },
  {
   "ja": "試合が終わるまで、観戦席で待っていてね",
@@ -3887,7 +4663,9 @@
   "zh-tw": "比賽結束前，請在觀眾席等待",
   "th": "รอที่ที่นั่งคนดูจนกว่าแมตช์จะจบนะ",
   "id": "Tunggu di kursi penonton sampai pertandingan selesai",
-  "vi": "Đợi ở khán đài cho đến khi trận kết thúc"
+  "vi": "Đợi ở khán đài cho đến khi trận kết thúc",
+  "es": "Espera en las gradas hasta que termine el combate",
+  "pt": "Espere na arquibancada até a luta acabar"
  },
  {
   "ja": "観戦席",
@@ -3897,7 +4675,9 @@
   "zh-tw": "觀眾席",
   "th": "ที่นั่งคนดู",
   "id": "Kursi penonton",
-  "vi": "Khán đài"
+  "vi": "Khán đài",
+  "es": "Gradas",
+  "pt": "Arquibancada"
  },
  {
   "ja": "ナイスファイト！ %d 位だったよ",
@@ -3907,7 +4687,9 @@
   "zh-tw": "打得好！你是第 %d 名",
   "th": "สู้ได้ดีมาก! ได้อันดับ %d",
   "id": "Pertarungan bagus! Kamu peringkat %d",
-  "vi": "Đánh hay lắm! Bạn hạng %d"
+  "vi": "Đánh hay lắm! Bạn hạng %d",
+  "es": "¡Buena pelea! Quedaste en el puesto %d",
+  "pt": "Boa luta! Você ficou em %dº lugar"
  },
  {
   "ja": "モンコンを着ける／外す",
@@ -3917,7 +4699,9 @@
   "zh-tw": "戴上／摘下頭箍",
   "th": "สวม / ถอดมงคล",
   "id": "Pakai / lepas Mongkol",
-  "vi": "Đội / tháo Mongkol"
+  "vi": "Đội / tháo Mongkol",
+  "es": "Ponerse / quitarse el Mongkol",
+  "pt": "Colocar / tirar o Mongkol"
  },
  {
   "ja": "アンカレP %d",
@@ -3927,7 +4711,9 @@
   "zh-tw": "ANCHORAGE P %d",
   "th": "ANCHORAGE P %d",
   "id": "ANCHORAGE P %d",
-  "vi": "ANCHORAGE P %d"
+  "vi": "ANCHORAGE P %d",
+  "es": "ANCHORAGE P %d",
+  "pt": "ANCHORAGE P %d"
  },
  {
   "ja": "アンカレP %d　+%d",
@@ -3937,7 +4723,9 @@
   "zh-tw": "ANCHORAGE P %d　+%d",
   "th": "ANCHORAGE P %d  +%d",
   "id": "ANCHORAGE P %d  +%d",
-  "vi": "ANCHORAGE P %d  +%d"
+  "vi": "ANCHORAGE P %d  +%d",
+  "es": "ANCHORAGE P %d  +%d",
+  "pt": "ANCHORAGE P %d  +%d"
  },
  {
   "ja": "来た日スタンプ！ アンカレP +%d",
@@ -3947,7 +4735,9 @@
   "zh-tw": "來訪印章！ANCHORAGE P +%d",
   "th": "แสตมป์วันที่มา! ANCHORAGE P +%d",
   "id": "Stempel kunjungan! ANCHORAGE P +%d",
-  "vi": "Tem ghé thăm! ANCHORAGE P +%d"
+  "vi": "Tem ghé thăm! ANCHORAGE P +%d",
+  "es": "¡Sello de visita! ANCHORAGE P +%d",
+  "pt": "Carimbo de visita! ANCHORAGE P +%d"
  },
  {
   "ja": "スタンプ %dこ！ アンカレP +%d",
@@ -3957,7 +4747,9 @@
   "zh-tw": "印章 %d 個！ANCHORAGE P +%d",
   "th": "แสตมป์ %d ดวง! ANCHORAGE P +%d",
   "id": "%d stempel! ANCHORAGE P +%d",
-  "vi": "%d tem! ANCHORAGE P +%d"
+  "vi": "%d tem! ANCHORAGE P +%d",
+  "es": "¡%d sellos! ANCHORAGE P +%d",
+  "pt": "%d carimbos! ANCHORAGE P +%d"
  },
  {
   "ja": "今日のアンカレPは満タン！ 遊びはそのままどうぞ",
@@ -3967,7 +4759,9 @@
   "zh-tw": "今天的 ANCHORAGE P 滿了！請繼續盡情玩吧",
   "th": "ANCHORAGE P วันนี้เต็มแล้ว! เล่นต่อได้ตามสบาย",
   "id": "ANCHORAGE P hari ini sudah penuh! Silakan terus bermain",
-  "vi": "ANCHORAGE P hôm nay đã đầy! Cứ chơi tiếp nhé"
+  "vi": "ANCHORAGE P hôm nay đã đầy! Cứ chơi tiếp nhé",
+  "es": "¡Los ANCHORAGE P de hoy están llenos! Sigue jugando como quieras",
+  "pt": "Os ANCHORAGE P de hoje estão cheios! Continue jogando como quiser"
  },
  {
   "ja": "アンカレP %d　来た日スタンプ %dこ",
@@ -3977,7 +4771,9 @@
   "zh-tw": "ANCHORAGE P %d　來訪印章 %d 個",
   "th": "ANCHORAGE P %d  แสตมป์วันที่มา %d ดวง",
   "id": "ANCHORAGE P %d  Stempel kunjungan %d",
-  "vi": "ANCHORAGE P %d  Tem ghé thăm %d"
+  "vi": "ANCHORAGE P %d  Tem ghé thăm %d",
+  "es": "ANCHORAGE P %d  Sellos de visita %d",
+  "pt": "ANCHORAGE P %d  Carimbos de visita %d"
  },
  {
   "ja": "全員に技が決まった！ ボーナスもあわせて アンカレP +%d",
@@ -3987,7 +4783,9 @@
   "zh-tw": "對所有人出招成功！加上獎勵 ANCHORAGE P +%d",
   "th": "ออกท่าโดนครบทุกองค์! รวมโบนัส ANCHORAGE P +%d",
   "id": "Jurusmu kena semuanya! Dengan bonus: ANCHORAGE P +%d",
-  "vi": "Đánh trúng tất cả! Cộng thưởng: ANCHORAGE P +%d"
+  "vi": "Đánh trúng tất cả! Cộng thưởng: ANCHORAGE P +%d",
+  "es": "¡Tus golpes acertaron a todos! Con el bono: ANCHORAGE P +%d",
+  "pt": "Seus golpes acertaram todos! Com o bônus: ANCHORAGE P +%d"
  },
  {
   "ja": "技が決まった神さまの分 アンカレP +%d",
@@ -3997,7 +4795,9 @@
   "zh-tw": "出招成功的神明份 ANCHORAGE P +%d",
   "th": "สำหรับเทพที่ออกท่าโดน ANCHORAGE P +%d",
   "id": "Untuk dewa yang terkena jurusmu: ANCHORAGE P +%d",
-  "vi": "Cho các vị thần đã đánh trúng: ANCHORAGE P +%d"
+  "vi": "Cho các vị thần đã đánh trúng: ANCHORAGE P +%d",
+  "es": "Por los dioses a los que acertaste: ANCHORAGE P +%d",
+  "pt": "Pelos deuses que você acertou: ANCHORAGE P +%d"
  },
  {
   "ja": "%dP\n交かん",
@@ -4007,7 +4807,9 @@
   "zh-tw": "%dP\n兌換",
   "th": "%dP\nแลก",
   "id": "%dP\nTukar",
-  "vi": "%dP\nĐổi"
+  "vi": "%dP\nĐổi",
+  "es": "%dP\nCambiar",
+  "pt": "%dP\nTrocar"
  },
  {
   "ja": "あと %dP で交かんできるよ",
@@ -4017,7 +4819,9 @@
   "zh-tw": "再攢 %dP 就能兌換",
   "th": "อีก %dP ก็แลกได้แล้ว",
   "id": "Kurang %dP lagi untuk menukar",
-  "vi": "Thêm %dP nữa là đổi được"
+  "vi": "Thêm %dP nữa là đổi được",
+  "es": "Podrás cambiar con %dP más",
+  "pt": "Você pode trocar com mais %dP"
  },
  {
   "ja": "交かんしたよ！ %s",
@@ -4027,7 +4831,9 @@
   "zh-tw": "兌換成功！%s",
   "th": "แลกแล้ว! %s",
   "id": "Sudah ditukar! %s",
-  "vi": "Đã đổi! %s"
+  "vi": "Đã đổi! %s",
+  "es": "¡Cambiado! %s",
+  "pt": "Trocado! %s"
  },
  {
   "ja": "いまは交かんできないよ。少しあとでためしてね",
@@ -4037,7 +4843,9 @@
   "zh-tw": "現在不能兌換。稍後再試試吧",
   "th": "ตอนนี้แลกไม่ได้ ลองใหม่อีกสักพักนะ",
   "id": "Sekarang belum bisa ditukar. Coba lagi sebentar lagi",
-  "vi": "Bây giờ chưa đổi được. Lát nữa thử lại nhé"
+  "vi": "Bây giờ chưa đổi được. Lát nữa thử lại nhé",
+  "es": "Ahora no puedes cambiar. Inténtalo un poco más tarde",
+  "pt": "Não dá para trocar agora. Tente de novo daqui a pouco"
  },
  {
   "ja": "写真の台",
@@ -4047,7 +4855,9 @@
   "zh-tw": "拍照台",
   "th": "แท่นถ่ายรูป",
   "id": "Panggung foto",
-  "vi": "Bục chụp ảnh"
+  "vi": "Bục chụp ảnh",
+  "es": "Tarima de fotos",
+  "pt": "Palco de fotos"
  },
  {
   "ja": "空中から当てたね！ かっこいい！",
@@ -4057,7 +4867,9 @@
   "zh-tw": "從空中打中了！好帥！",
   "th": "ออกท่าโดนจากกลางอากาศ! เท่มาก!",
   "id": "Kamu kena dari udara! Keren!",
-  "vi": "Đánh trúng từ trên không! Ngầu quá!"
+  "vi": "Đánh trúng từ trên không! Ngầu quá!",
+  "es": "¡Acertaste uno desde el aire! ¡Qué genial!",
+  "pt": "Você acertou um do ar! Que demais!"
  },
  {
   "ja": "コンビがつながったね！",
@@ -4067,7 +4879,9 @@
   "zh-tw": "連招連上了！",
   "th": "คอมโบต่อติดแล้ว!",
   "id": "Kombomu nyambung!",
-  "vi": "Combo của bạn đã nối được!"
+  "vi": "Combo của bạn đã nối được!",
+  "es": "¡Tu combo conectó!",
+  "pt": "Seu combo conectou!"
  },
  {
   "ja": "もどって、また打てたね！",
@@ -4077,7 +4891,9 @@
   "zh-tw": "回來又打中了！",
   "th": "กลับมาแล้วออกท่าได้อีก!",
   "id": "Kamu kembali dan memukul lagi!",
-  "vi": "Quay lại và đánh tiếp được rồi!"
+  "vi": "Quay lại và đánh tiếp được rồi!",
+  "es": "¡Volviste y pegaste otra vez!",
+  "pt": "Você voltou e acertou de novo!"
  },
  {
   "ja": "今月の技が当たったね！",
@@ -4087,7 +4903,9 @@
   "zh-tw": "打中了本月招式！",
   "th": "ออกท่าประจำเดือนโดนแล้ว!",
   "id": "Jurus bulan ini kena!",
-  "vi": "Đánh trúng chiêu của tháng!"
+  "vi": "Đánh trúng chiêu của tháng!",
+  "es": "¡Acertaste el golpe del mes!",
+  "pt": "Você acertou o golpe do mês!"
  },
  {
   "ja": "ガードで止められたね！",
@@ -4097,7 +4915,9 @@
   "zh-tw": "用防守擋住了！",
   "th": "กันได้ด้วยการ์ด!",
   "id": "Kamu menangkis dengan Guard!",
-  "vi": "Bạn đã chặn bằng Đỡ!"
+  "vi": "Bạn đã chặn bằng Đỡ!",
+  "es": "¡Bloqueaste con Guardia!",
+  "pt": "Você bloqueou com a Guarda!"
  },
  {
   "ja": "必殺技、出せたね！",
@@ -4107,7 +4927,9 @@
   "zh-tw": "使出必殺技了！",
   "th": "ปล่อยท่าไม้ตายได้แล้ว!",
   "id": "Kamu mengeluarkan jurus pamungkas!",
-  "vi": "Bạn đã tung tuyệt chiêu!"
+  "vi": "Bạn đã tung tuyệt chiêu!",
+  "es": "¡Usaste tu golpe especial!",
+  "pt": "Você usou seu golpe especial!"
  },
  {
   "ja": "パンチもキックも当たったね！",
@@ -4117,7 +4939,9 @@
   "zh-tw": "拳和踢都打中了！",
   "th": "ทั้งหมัดและเตะโดนหมดเลย!",
   "id": "Pukulan dan tendanganmu kena semua!",
-  "vi": "Cả đấm lẫn đá đều trúng!"
+  "vi": "Cả đấm lẫn đá đều trúng!",
+  "es": "¡Acertaste con puños y con patadas!",
+  "pt": "Seus socos e chutes acertaram!"
  },
  {
   "ja": "最後までリングに立っていたね！",
@@ -4127,7 +4951,9 @@
   "zh-tw": "一直站在擂台上到最後！",
   "th": "อยู่บนเวทีได้จนจบ!",
   "id": "Kamu bertahan di ring sampai akhir!",
-  "vi": "Bạn trụ trên võ đài đến cuối!"
+  "vi": "Bạn trụ trên võ đài đến cuối!",
+  "es": "¡Te quedaste en el ring hasta el final!",
+  "pt": "Você ficou no ringue até o fim!"
  },
  {
   "ja": "いいあせかいたね！ 水を飲んでもう1回！",
@@ -4137,7 +4963,9 @@
   "zh-tw": "出了好多汗！喝點水再來一次！",
   "th": "เหงื่อออกเยอะเลย! ดื่มน้ำแล้วมาอีกรอบ!",
   "id": "Keringatan nih! Minum air dan main lagi!",
-  "vi": "Ra mồ hôi rồi! Uống nước rồi chơi tiếp!"
+  "vi": "Ra mồ hôi rồi! Uống nước rồi chơi tiếp!",
+  "es": "¡Buen sudor! ¡Toma agua y vamos otra vez!",
+  "pt": "Bom suor! Beba água e vamos de novo!"
  },
  {
   "ja": "リングに来てくれてありがとう！",
@@ -4147,7 +4975,9 @@
   "zh-tw": "謝謝你來到擂台！",
   "th": "ขอบคุณที่มาที่เวทีนะ!",
   "id": "Terima kasih sudah datang ke ring!",
-  "vi": "Cảm ơn bạn đã đến võ đài!"
+  "vi": "Cảm ơn bạn đã đến võ đài!",
+  "es": "¡Gracias por venir al ring!",
+  "pt": "Obrigado por vir ao ringue!"
  },
  {
   "ja": "次は空中から打ってみよう！",
@@ -4157,7 +4987,9 @@
   "zh-tw": "下次試試從空中出招！",
   "th": "ครั้งหน้าลองออกท่าจากกลางอากาศดูสิ!",
   "id": "Lain kali, coba pukul dari udara!",
-  "vi": "Lần sau thử đánh từ trên không nhé!"
+  "vi": "Lần sau thử đánh từ trên không nhé!",
+  "es": "La próxima vez, ¡prueba pegar desde el aire!",
+  "pt": "Na próxima, tente acertar do ar!"
  },
  {
   "ja": "ムエマッ",
@@ -4167,7 +4999,9 @@
   "zh-tw": "拳擊型（Muay Mat）",
   "th": "มวยหมัด",
   "id": "Muay Mat",
-  "vi": "Muay Mat"
+  "vi": "Muay Mat",
+  "es": "Muay Mat",
+  "pt": "Muay Mat"
  },
  {
   "ja": "ボクサー",
@@ -4177,7 +5011,9 @@
   "zh-tw": "拳手",
   "th": "นักชก",
   "id": "Petinju",
-  "vi": "Võ sĩ đấm"
+  "vi": "Võ sĩ đấm",
+  "es": "Boxeador",
+  "pt": "Boxeador"
  },
  {
   "ja": "ラッシュストーム",
@@ -4187,7 +5023,9 @@
   "zh-tw": "疾風連打",
   "th": "พายุหมัด",
   "id": "Badai Pukulan",
-  "vi": "Bão đấm"
+  "vi": "Bão đấm",
+  "es": "Tormenta de puños",
+  "pt": "Tempestade de socos"
  },
  {
   "ja": "パンチの名人。速い連打で追いこむ",
@@ -4197,7 +5035,9 @@
   "zh-tw": "出拳高手。用快速連打壓制對手",
   "th": "เซียนหมัด รัวหมัดเร็วไล่ต้อน",
   "id": "Ahli pukulan. Mendesak dengan pukulan cepat beruntun",
-  "vi": "Cao thủ đấm. Dồn ép bằng loạt đấm nhanh"
+  "vi": "Cao thủ đấm. Dồn ép bằng loạt đấm nhanh",
+  "es": "Maestro de los puños. Avanza con ráfagas rápidas",
+  "pt": "Mestre dos socos. Avança com rajadas rápidas"
  },
  {
   "ja": "パンチを 6 回当てると必殺技",
@@ -4207,7 +5047,9 @@
   "zh-tw": "打中 6 次拳就能用必殺技",
   "th": "ออกหมัดโดน 6 ครั้งได้ท่าไม้ตาย",
   "id": "Kenakan 6 pukulan untuk jurus pamungkas",
-  "vi": "Đấm trúng 6 lần để có tuyệt chiêu"
+  "vi": "Đấm trúng 6 lần để có tuyệt chiêu",
+  "es": "Acierta 6 puños para tu especial",
+  "pt": "Acerte 6 socos para seu especial"
  },
  {
   "ja": "ムエテー",
@@ -4217,7 +5059,9 @@
   "zh-tw": "踢擊型（Muay Tae）",
   "th": "มวยเตะ",
   "id": "Muay Tae",
-  "vi": "Muay Tae"
+  "vi": "Muay Tae",
+  "es": "Muay Tae",
+  "pt": "Muay Tae"
  },
  {
   "ja": "キッカー",
@@ -4227,7 +5071,9 @@
   "zh-tw": "踢手",
   "th": "นักเตะ",
   "id": "Penendang",
-  "vi": "Võ sĩ đá"
+  "vi": "Võ sĩ đá",
+  "es": "Pateador",
+  "pt": "Chutador"
  },
  {
   "ja": "ロー・ハイ・ブレイク",
@@ -4237,7 +5083,9 @@
   "zh-tw": "低高破擊",
   "th": "เตะต่ำ-สูงทลาย",
   "id": "Pemecah Bawah-Atas",
-  "vi": "Phá thấp-cao"
+  "vi": "Phá thấp-cao",
+  "es": "Quiebre baja-alta",
+  "pt": "Quebra baixo-alto"
  },
  {
   "ja": "キックの名人。最後の一げきで遠くへ",
@@ -4247,7 +5095,9 @@
   "zh-tw": "踢腿高手。最後一擊把對手踢遠",
   "th": "เซียนเตะ ลูกสุดท้ายส่งไปไกล",
   "id": "Ahli tendangan. Serangan terakhir mementalkan jauh",
-  "vi": "Cao thủ đá. Đòn cuối đá văng thật xa"
+  "vi": "Cao thủ đá. Đòn cuối đá văng thật xa",
+  "es": "Maestro de las patadas. El último golpe manda lejos",
+  "pt": "Mestre dos chutes. O último golpe manda longe"
  },
  {
   "ja": "キックを 6 回当てると必殺技",
@@ -4257,7 +5107,9 @@
   "zh-tw": "打中 6 次踢就能用必殺技",
   "th": "เตะโดน 6 ครั้งได้ท่าไม้ตาย",
   "id": "Kenakan 6 tendangan untuk jurus pamungkas",
-  "vi": "Đá trúng 6 lần để có tuyệt chiêu"
+  "vi": "Đá trúng 6 lần để có tuyệt chiêu",
+  "es": "Acierta 6 patadas para tu especial",
+  "pt": "Acerte 6 chutes para seu especial"
  },
  {
   "ja": "ムエカオ",
@@ -4267,7 +5119,9 @@
   "zh-tw": "膝擊型（Muay Khao）",
   "th": "มวยเข่า",
   "id": "Muay Khao",
-  "vi": "Muay Khao"
+  "vi": "Muay Khao",
+  "es": "Muay Khao",
+  "pt": "Muay Khao"
  },
  {
   "ja": "ひざ名人",
@@ -4277,7 +5131,9 @@
   "zh-tw": "膝擊高手",
   "th": "เซียนเข่า",
   "id": "Ahli lutut",
-  "vi": "Cao thủ gối"
+  "vi": "Cao thủ gối",
+  "es": "Maestro de la rodilla",
+  "pt": "Mestre da joelhada"
  },
  {
   "ja": "ひざ三連打",
@@ -4287,7 +5143,9 @@
   "zh-tw": "膝擊三連",
   "th": "เข่าสามลูก",
   "id": "Tiga lutut beruntun",
-  "vi": "Ba cú gối"
+  "vi": "Ba cú gối",
+  "es": "Triple rodilla",
+  "pt": "Joelhada tripla"
  },
  {
   "ja": "近くで強い。ひざでおしこむ",
@@ -4297,7 +5155,9 @@
   "zh-tw": "近身很強。用膝蓋壓制",
   "th": "เก่งระยะประชิด ดันเข้าไปด้วยเข่า",
   "id": "Kuat dari dekat. Mendesak dengan lutut",
-  "vi": "Mạnh ở cự ly gần. Dồn ép bằng gối"
+  "vi": "Mạnh ở cự ly gần. Dồn ép bằng gối",
+  "es": "Fuerte de cerca. Avanza con rodillas",
+  "pt": "Forte de perto. Avança com joelhadas"
  },
  {
   "ja": "ひざか前げりを 6 回当てると必殺技",
@@ -4307,7 +5167,9 @@
   "zh-tw": "打中 6 次膝擊或前蹬就能用必殺技",
   "th": "เข่าหรือถีบโดน 6 ครั้งได้ท่าไม้ตาย",
   "id": "Kenakan 6 lutut atau teep untuk jurus pamungkas",
-  "vi": "Trúng 6 lần gối hoặc đạp để có tuyệt chiêu"
+  "vi": "Trúng 6 lần gối hoặc đạp để có tuyệt chiêu",
+  "es": "Acierta 6 rodillas o teeps para tu especial",
+  "pt": "Acerte 6 joelhadas ou teeps para seu especial"
  },
  {
   "ja": "ムエフィームー",
@@ -4317,7 +5179,9 @@
   "zh-tw": "技巧型（Muay Femur）",
   "th": "มวยฝีมือ",
   "id": "Muay Femur",
-  "vi": "Muay Femur"
+  "vi": "Muay Femur",
+  "es": "Muay Femur",
+  "pt": "Muay Femur"
  },
  {
   "ja": "オールラウンダー",
@@ -4327,7 +5191,9 @@
   "zh-tw": "全能型",
   "th": "ออลราวด์",
   "id": "Serba bisa",
-  "vi": "Toàn năng"
+  "vi": "Toàn năng",
+  "es": "Todoterreno",
+  "pt": "Completo"
  },
  {
   "ja": "パンチもキックも。迷ったらこれ",
@@ -4337,7 +5203,9 @@
   "zh-tw": "拳和踢都會。拿不定主意就選它",
   "th": "ทั้งหมัดทั้งเตะ ถ้าลังเลก็เลือกอันนี้",
   "id": "Pukulan dan tendangan. Pilih ini kalau ragu",
-  "vi": "Cả đấm lẫn đá. Phân vân thì chọn cái này"
+  "vi": "Cả đấm lẫn đá. Phân vân thì chọn cái này",
+  "es": "Puños y patadas. Elige este si no estás seguro",
+  "pt": "Socos e chutes. Escolha este se estiver em dúvida"
  },
  {
   "ja": "どの技でも 8 回当てると必殺技",
@@ -4347,7 +5215,9 @@
   "zh-tw": "任何招式打中 8 次就能用必殺技",
   "th": "ท่าไหนก็ได้โดน 8 ครั้งได้ท่าไม้ตาย",
   "id": "Kenakan jurus apa saja 8 kali untuk jurus pamungkas",
-  "vi": "Trúng bất kỳ chiêu nào 8 lần để có tuyệt chiêu"
+  "vi": "Trúng bất kỳ chiêu nào 8 lần để có tuyệt chiêu",
+  "es": "Acierta 8 golpes cualquiera para tu especial",
+  "pt": "Acerte 8 golpes quaisquer para seu especial"
  },
  {
   "ja": "ロック\n試合%d回\nで解放",
@@ -4357,7 +5227,9 @@
   "zh-tw": "未解鎖\n比賽%d場\n後解鎖",
   "th": "ล็อก\nแข่ง %d ครั้ง\nเพื่อปลดล็อก",
   "id": "Terkunci\n%d pertandingan\nuntuk membuka",
-  "vi": "Khóa\n%d trận\nđể mở"
+  "vi": "Khóa\n%d trận\nđể mở",
+  "es": "Bloqueado\n%d combates\npara abrir",
+  "pt": "Bloqueado\n%d lutas\npara liberar"
  },
  {
   "ja": "試合を%d回終えると使えるよ",
@@ -4367,7 +5239,9 @@
   "zh-tw": "完成%d場比賽後就能用",
   "th": "แข่งให้ครบ %d ครั้งแล้วจะใช้ได้",
   "id": "Selesaikan %d pertandingan untuk memakai ini",
-  "vi": "Hoàn thành %d trận để dùng"
+  "vi": "Hoàn thành %d trận để dùng",
+  "es": "Termina %d combates para usar esto",
+  "pt": "Termine %d lutas para usar isto"
  },
  {
   "ja": "%s・%s など %dこ",
@@ -4377,7 +5251,9 @@
   "zh-tw": "%s·%s 等 %d 個",
   "th": "%s · %s รวม %d อย่าง",
   "id": "%s, %s, dan lainnya (%d)",
-  "vi": "%s, %s... tổng %d món"
+  "vi": "%s, %s... tổng %d món",
+  "es": "%s, %s y %d en total",
+  "pt": "%s, %s e %d no total"
  },
  {
   "ja": "グローブ",
@@ -4387,7 +5263,9 @@
   "zh-tw": "拳套",
   "th": "นวม",
   "id": "Sarung tinju",
-  "vi": "Găng"
+  "vi": "Găng",
+  "es": "Guantes",
+  "pt": "Luvas"
  },
  {
   "ja": "赤",
@@ -4397,7 +5275,9 @@
   "zh-tw": "紅",
   "th": "แดง",
   "id": "Merah",
-  "vi": "Đỏ"
+  "vi": "Đỏ",
+  "es": "Rojo",
+  "pt": "Vermelho"
  },
  {
   "ja": "青",
@@ -4407,7 +5287,9 @@
   "zh-tw": "藍",
   "th": "น้ำเงิน",
   "id": "Biru",
-  "vi": "Xanh dương"
+  "vi": "Xanh dương",
+  "es": "Azul",
+  "pt": "Azul"
  },
  {
   "ja": "黄色",
@@ -4417,7 +5299,9 @@
   "zh-tw": "黃",
   "th": "เหลือง",
   "id": "Kuning",
-  "vi": "Vàng"
+  "vi": "Vàng",
+  "es": "Amarillo",
+  "pt": "Amarelo"
  },
  {
   "ja": "黒",
@@ -4427,7 +5311,9 @@
   "zh-tw": "黑",
   "th": "ดำ",
   "id": "Hitam",
-  "vi": "Đen"
+  "vi": "Đen",
+  "es": "Negro",
+  "pt": "Preto"
  },
  {
   "ja": "ピンク",
@@ -4437,7 +5323,9 @@
   "zh-tw": "粉紅",
   "th": "ชมพู",
   "id": "Merah muda",
-  "vi": "Hồng"
+  "vi": "Hồng",
+  "es": "Rosa",
+  "pt": "Rosa"
  },
  {
   "ja": "白",
@@ -4447,7 +5335,9 @@
   "zh-tw": "白",
   "th": "ขาว",
   "id": "Putih",
-  "vi": "Trắng"
+  "vi": "Trắng",
+  "es": "Blanco",
+  "pt": "Branco"
  },
  {
   "ja": "緑",
@@ -4457,7 +5347,9 @@
   "zh-tw": "綠",
   "th": "เขียว",
   "id": "Hijau",
-  "vi": "Xanh lá"
+  "vi": "Xanh lá",
+  "es": "Verde",
+  "pt": "Verde"
  },
  {
   "ja": "金",
@@ -4467,7 +5359,9 @@
   "zh-tw": "金",
   "th": "ทอง",
   "id": "Emas",
-  "vi": "Vàng kim"
+  "vi": "Vàng kim",
+  "es": "Dorado",
+  "pt": "Dourado"
  },
  {
   "ja": "水色",
@@ -4477,7 +5371,9 @@
   "zh-tw": "天藍",
   "th": "ฟ้า",
   "id": "Biru muda",
-  "vi": "Xanh da trời"
+  "vi": "Xanh da trời",
+  "es": "Celeste",
+  "pt": "Azul-claro"
  },
  {
   "ja": "むらさき",
@@ -4487,7 +5383,9 @@
   "zh-tw": "紫",
   "th": "ม่วง",
   "id": "Ungu",
-  "vi": "Tím"
+  "vi": "Tím",
+  "es": "Morado",
+  "pt": "Roxo"
  },
  {
   "ja": "グローブのもよう",
@@ -4497,7 +5395,9 @@
   "zh-tw": "拳套圖案",
   "th": "ลายนวม",
   "id": "Motif sarung tinju",
-  "vi": "Họa tiết găng"
+  "vi": "Họa tiết găng",
+  "es": "Diseño de guantes",
+  "pt": "Estampa das luvas"
  },
  {
   "ja": "無地",
@@ -4507,7 +5407,9 @@
   "zh-tw": "素色",
   "th": "สีพื้น",
   "id": "Polos",
-  "vi": "Trơn"
+  "vi": "Trơn",
+  "es": "Liso",
+  "pt": "Liso"
  },
  {
   "ja": "星",
@@ -4517,7 +5419,9 @@
   "zh-tw": "星星",
   "th": "ดาว",
   "id": "Bintang",
-  "vi": "Ngôi sao"
+  "vi": "Ngôi sao",
+  "es": "Estrella",
+  "pt": "Estrela"
  },
  {
   "ja": "ツートン",
@@ -4527,7 +5431,9 @@
   "zh-tw": "雙色",
   "th": "ทูโทน",
   "id": "Dua warna",
-  "vi": "Hai màu"
+  "vi": "Hai màu",
+  "es": "Dos colores",
+  "pt": "Duas cores"
  },
  {
   "ja": "波",
@@ -4537,7 +5443,9 @@
   "zh-tw": "波浪",
   "th": "คลื่น",
   "id": "Ombak",
-  "vi": "Sóng"
+  "vi": "Sóng",
+  "es": "Ola",
+  "pt": "Onda"
  },
  {
   "ja": "いなずま",
@@ -4547,7 +5455,9 @@
   "zh-tw": "閃電",
   "th": "สายฟ้า",
   "id": "Petir",
-  "vi": "Tia chớp"
+  "vi": "Tia chớp",
+  "es": "Rayo",
+  "pt": "Raio"
  },
  {
   "ja": "トランクス",
@@ -4557,7 +5467,9 @@
   "zh-tw": "拳擊短褲",
   "th": "กางเกงมวย",
   "id": "Celana tinju",
-  "vi": "Quần võ"
+  "vi": "Quần võ",
+  "es": "Pantalón",
+  "pt": "Calção"
  },
  {
   "ja": "オレンジ",
@@ -4567,7 +5479,9 @@
   "zh-tw": "橙",
   "th": "ส้ม",
   "id": "Oranye",
-  "vi": "Cam"
+  "vi": "Cam",
+  "es": "Naranja",
+  "pt": "Laranja"
  },
  {
   "ja": "トランクスのもよう",
@@ -4577,7 +5491,9 @@
   "zh-tw": "短褲圖案",
   "th": "ลายกางเกงมวย",
   "id": "Motif celana",
-  "vi": "Họa tiết quần"
+  "vi": "Họa tiết quần",
+  "es": "Diseño del pantalón",
+  "pt": "Estampa do calção"
  },
  {
   "ja": "ライン",
@@ -4587,7 +5503,9 @@
   "zh-tw": "線條",
   "th": "เส้น",
   "id": "Garis",
-  "vi": "Sọc viền"
+  "vi": "Sọc viền",
+  "es": "Línea",
+  "pt": "Linha"
  },
  {
   "ja": "ほのお",
@@ -4597,7 +5515,9 @@
   "zh-tw": "火焰",
   "th": "เปลวไฟ",
   "id": "Api",
-  "vi": "Lửa"
+  "vi": "Lửa",
+  "es": "Llama",
+  "pt": "Chama"
  },
  {
   "ja": "アンクルサポーター",
@@ -4607,7 +5527,9 @@
   "zh-tw": "護踝",
   "th": "ผ้ารัดข้อเท้า",
   "id": "Pelindung pergelangan kaki",
-  "vi": "Băng cổ chân"
+  "vi": "Băng cổ chân",
+  "es": "Tobilleras",
+  "pt": "Tornozeleiras"
  },
  {
   "ja": "パープラチアット（うでの輪）",
@@ -4617,7 +5539,9 @@
   "zh-tw": "臂環（Pra Jiad）",
   "th": "ประเจียด (ผ้าพันแขน)",
   "id": "Pra Jiad (gelang lengan)",
-  "vi": "Pra Jiad (vòng tay)"
+  "vi": "Pra Jiad (vòng tay)",
+  "es": "Pra Jiad (brazalete)",
+  "pt": "Pra Jiad (braçadeira)"
  },
  {
   "ja": "うでの輪のもよう",
@@ -4627,7 +5551,9 @@
   "zh-tw": "臂環圖案",
   "th": "ลายประเจียด",
   "id": "Motif gelang lengan",
-  "vi": "Họa tiết vòng tay"
+  "vi": "Họa tiết vòng tay",
+  "es": "Diseño del brazalete",
+  "pt": "Estampa da braçadeira"
  },
  {
   "ja": "しま",
@@ -4637,7 +5563,9 @@
   "zh-tw": "條紋",
   "th": "ลายทาง",
   "id": "Garis-garis",
-  "vi": "Sọc"
+  "vi": "Sọc",
+  "es": "Rayas",
+  "pt": "Listras"
  },
  {
   "ja": "格子",
@@ -4647,7 +5575,9 @@
   "zh-tw": "格子",
   "th": "ตาราง",
   "id": "Kotak-kotak",
-  "vi": "Ca rô"
+  "vi": "Ca rô",
+  "es": "Cuadros",
+  "pt": "Xadrez"
  },
  {
   "ja": "金の糸",
@@ -4657,7 +5587,9 @@
   "zh-tw": "金線",
   "th": "ด้ายทอง",
   "id": "Benang emas",
-  "vi": "Chỉ vàng"
+  "vi": "Chỉ vàng",
+  "es": "Hilo dorado",
+  "pt": "Fio dourado"
  },
  {
   "ja": "おかし",
@@ -4667,7 +5599,9 @@
   "zh-tw": "點心",
   "th": "ขนม",
   "id": "Jajanan",
-  "vi": "Bánh kẹo"
+  "vi": "Bánh kẹo",
+  "es": "Dulces",
+  "pt": "Doces"
  },
  {
   "ja": "ふく",
@@ -4677,7 +5611,9 @@
   "zh-tw": "服裝",
   "th": "เสื้อผ้า",
   "id": "Pakaian",
-  "vi": "Quần áo"
+  "vi": "Quần áo",
+  "es": "Ropa",
+  "pt": "Roupas"
  },
  {
   "ja": "おもちゃ",
@@ -4687,7 +5623,9 @@
   "zh-tw": "玩具",
   "th": "ของเล่น",
   "id": "Mainan",
-  "vi": "Đồ chơi"
+  "vi": "Đồ chơi",
+  "es": "Juguetes",
+  "pt": "Brinquedos"
  },
  {
   "ja": "ぶんぐ",
@@ -4697,7 +5635,9 @@
   "zh-tw": "文具",
   "th": "เครื่องเขียน",
   "id": "Alat tulis",
-  "vi": "Văn phòng phẩm"
+  "vi": "Văn phòng phẩm",
+  "es": "Papelería",
+  "pt": "Papelaria"
  },
  {
   "ja": "やおや",
@@ -4707,7 +5647,9 @@
   "zh-tw": "蔬菜店",
   "th": "ร้านผัก",
   "id": "Toko sayur",
-  "vi": "Rau củ"
+  "vi": "Rau củ",
+  "es": "Verduras",
+  "pt": "Verduras"
  },
  {
   "ja": "パン",
@@ -4717,7 +5659,9 @@
   "zh-tw": "麵包",
   "th": "ขนมปัง",
   "id": "Roti",
-  "vi": "Bánh mì"
+  "vi": "Bánh mì",
+  "es": "Panadería",
+  "pt": "Padaria"
  },
  {
   "ja": "おちゃ",
@@ -4727,7 +5671,9 @@
   "zh-tw": "茶",
   "th": "ชา",
   "id": "Teh",
-  "vi": "Trà"
+  "vi": "Trà",
+  "es": "Té",
+  "pt": "Chá"
  },
  {
   "ja": "くつ",
@@ -4737,7 +5683,9 @@
   "zh-tw": "鞋子",
   "th": "รองเท้า",
   "id": "Sepatu",
-  "vi": "Giày"
+  "vi": "Giày",
+  "es": "Zapatos",
+  "pt": "Sapatos"
  },
  {
   "ja": "しょうてんがい",
@@ -4747,7 +5695,9 @@
   "zh-tw": "商店街",
   "th": "ย่านร้านค้า",
   "id": "Jalan belanja",
-  "vi": "Phố mua sắm"
+  "vi": "Phố mua sắm",
+  "es": "Calle comercial",
+  "pt": "Rua de compras"
  },
  {
   "ja": "新しいそうび： %s",
@@ -4757,7 +5707,9 @@
   "zh-tw": "新裝備：%s",
   "th": "อุปกรณ์ใหม่: %s",
   "id": "Perlengkapan baru: %s",
-  "vi": "Đồ mới: %s"
+  "vi": "Đồ mới: %s",
+  "es": "Equipo nuevo: %s",
+  "pt": "Equipamento novo: %s"
  },
  {
   "ja": "交かん",
@@ -4767,7 +5719,9 @@
   "zh-tw": "兌換",
   "th": "แลก",
   "id": "Tukar",
-  "vi": "Đổi"
+  "vi": "Đổi",
+  "es": "Cambiar",
+  "pt": "Trocar"
  },
  {
   "ja": "ロー",
@@ -4777,7 +5731,9 @@
   "zh-tw": "低踢",
   "th": "เตะต่ำ",
   "id": "Bawah",
-  "vi": "Đá thấp"
+  "vi": "Đá thấp",
+  "es": "Baja",
+  "pt": "Baixo"
  },
  {
   "ja": "ミドル",
@@ -4787,7 +5743,9 @@
   "zh-tw": "中踢",
   "th": "เตะกลาง",
   "id": "Tengah",
-  "vi": "Đá giữa"
+  "vi": "Đá giữa",
+  "es": "Media",
+  "pt": "Médio"
  },
  {
   "ja": "？",
@@ -4797,7 +5755,9 @@
   "zh-tw": "？",
   "th": "?",
   "id": "?",
-  "vi": "?"
+  "vi": "?",
+  "es": "?",
+  "pt": "?"
  },
  {
   "ja": "行き方：%s",
@@ -4807,7 +5767,9 @@
   "zh-tw": "交通：%s",
   "th": "วิธีเดินทาง: %s",
   "id": "Cara ke sana: %s",
-  "vi": "Cách đi: %s"
+  "vi": "Cách đi: %s",
+  "es": "Cómo llegar: %s",
+  "pt": "Como chegar: %s"
  },
  {
   "ja": "ショッピングモール",
@@ -4817,7 +5779,9 @@
   "zh-tw": "購物中心",
   "th": "ห้างสรรพสินค้า",
   "id": "Mal",
-  "vi": "Trung tâm mua sắm"
+  "vi": "Trung tâm mua sắm",
+  "es": "Centro comercial",
+  "pt": "Shopping"
  },
  {
   "ja": "ナカマル",
@@ -4827,7 +5791,9 @@
   "zh-tw": "中丸",
   "th": "นากามารุ",
   "id": "Nakamaru",
-  "vi": "Nakamaru"
+  "vi": "Nakamaru",
+  "es": "Nakamaru",
+  "pt": "Nakamaru"
  },
  {
   "ja": "ロボ ナカマル",
@@ -4837,7 +5803,9 @@
   "zh-tw": "機器人中丸",
   "th": "หุ่นยนต์นากามารุ",
   "id": "Robo Nakamaru",
-  "vi": "Robot Nakamaru"
+  "vi": "Robot Nakamaru",
+  "es": "Robo Nakamaru",
+  "pt": "Robô Nakamaru"
  },
  {
   "ja": "当てると動きだす！",
@@ -4847,7 +5815,9 @@
   "zh-tw": "打中就會動！",
   "th": "ตีแล้วมันจะขยับ!",
   "id": "Pukul, dia bergerak!",
-  "vi": "Đánh trúng là nó cử động!"
+  "vi": "Đánh trúng là nó cử động!",
+  "es": "¡Golpéalo para despertarlo!",
+  "pt": "Bata nele para acordá-lo!"
  },
  {
   "ja": "ピピッ…起動！",
@@ -4857,7 +5827,9 @@
   "zh-tw": "嗶嗶…啟動！",
   "th": "ปี๊บๆ… เปิดเครื่อง!",
   "id": "Bip... Menyala!",
-  "vi": "Bíp... Khởi động!"
+  "vi": "Bíp... Khởi động!",
+  "es": "Bip... ¡Encendido!",
+  "pt": "Bip... Ligado!"
  },
  {
   "ja": "まてー！",
@@ -4867,7 +5839,9 @@
   "zh-tw": "站住！",
   "th": "หยุดนะ!",
   "id": "Tunggu!",
-  "vi": "Đứng lại!"
+  "vi": "Đứng lại!",
+  "es": "¡Espérame!",
+  "pt": "Espere por mim!"
  },
  {
   "ja": "勝負だ！",
@@ -4877,7 +5851,9 @@
   "zh-tw": "來比一場！",
   "th": "มาสู้กัน!",
   "id": "Ayo bertanding!",
-  "vi": "Đấu nào!"
+  "vi": "Đấu nào!",
+  "es": "¡A batallar!",
+  "pt": "Vamos batalhar!"
  },
  {
   "ja": "ロボ ナカマルと勝負！ %d回ふっとばしたら勝ち",
@@ -4887,7 +5863,9 @@
   "zh-tw": "挑戰機器人中丸！擊飛%d次就贏",
   "th": "สู้กับหุ่นยนต์นากามารุ! กระเด็น %d ครั้งชนะ",
   "id": "Lawan Robo Nakamaru! Lempar %d kali untuk menang",
-  "vi": "Đấu Robot Nakamaru! Hất văng %d lần là thắng"
+  "vi": "Đấu Robot Nakamaru! Hất văng %d lần là thắng",
+  "es": "¡Batalla contra Robo Nakamaru! Mándalo a volar %d veces para ganar",
+  "pt": "Batalhe com o Robô Nakamaru! Arremesse-o %d vezes para vencer"
  },
  {
   "ja": "ロボに技が決まった！ あと%d回",
@@ -4897,7 +5875,9 @@
   "zh-tw": "技能打中機器人！還差%d次",
   "th": "โดนหุ่นยนต์! อีก %d ครั้ง",
   "id": "Jurus kena robot! %d lagi",
-  "vi": "Trúng robot rồi! Còn %d lần"
+  "vi": "Trúng robot rồi! Còn %d lần",
+  "es": "¡Tu golpe le dio al robot! Faltan %d",
+  "pt": "Seu golpe acertou o robô! Faltam %d"
  },
  {
   "ja": "ガガッ…まだまだ！",
@@ -4907,7 +5887,9 @@
   "zh-tw": "嘎嘎…還沒完！",
   "th": "แกร๊ก… ยังไม่จบ!",
   "id": "Krak... Belum!",
-  "vi": "Kẹt kẹt... Chưa đâu!"
+  "vi": "Kẹt kẹt... Chưa đâu!",
+  "es": "Clanc... ¡Todavía no!",
+  "pt": "Clanc... Ainda não!"
  },
  {
   "ja": "まいった！ きみは強い！",
@@ -4917,7 +5899,9 @@
   "zh-tw": "我認輸！你真強！",
   "th": "ยอมแล้ว! เธอเก่งมาก!",
   "id": "Aku menyerah! Kamu kuat!",
-  "vi": "Chịu thua! Bạn mạnh thật!"
+  "vi": "Chịu thua! Bạn mạnh thật!",
+  "es": "¡Me rindo! ¡Eres fuerte!",
+  "pt": "Eu desisto! Você é forte!"
  },
  {
   "ja": "ロボ ナカマルに勝った！ すごい！",
@@ -4927,7 +5911,9 @@
   "zh-tw": "贏了機器人中丸！太厲害了！",
   "th": "ชนะหุ่นยนต์นากามารุแล้ว! สุดยอด!",
   "id": "Kamu mengalahkan Robo Nakamaru! Hebat!",
-  "vi": "Thắng Robot Nakamaru rồi! Giỏi quá!"
+  "vi": "Thắng Robot Nakamaru rồi! Giỏi quá!",
+  "es": "¡Venciste a Robo Nakamaru! ¡Increíble!",
+  "pt": "Você venceu o Robô Nakamaru! Incrível!"
  },
  {
   "ja": "ロボの勝ち！ %d回ふっとばしたよ。またおいで",
@@ -4937,7 +5923,9 @@
   "zh-tw": "機器人贏了！你擊飛了%d次。再來喔",
   "th": "หุ่นยนต์ชนะ! เธอทำให้กระเด็น %d ครั้ง มาใหม่นะ",
   "id": "Robot menang! Kamu melempar %d kali. Datang lagi ya",
-  "vi": "Robot thắng! Bạn đã hất văng %d lần. Lại đến nhé"
+  "vi": "Robot thắng! Bạn đã hất văng %d lần. Lại đến nhé",
+  "es": "¡Gana el robot! Lo mandaste a volar %d veces. Vuelve otra vez",
+  "pt": "O robô venceu! Você o arremessou %d vezes. Volte de novo"
  },
  {
   "ja": "いい勝負だった！",
@@ -4947,7 +5935,9 @@
   "zh-tw": "真是一場好比賽！",
   "th": "สู้กันได้ดีมาก!",
   "id": "Pertandingan yang seru!",
-  "vi": "Trận đấu hay lắm!"
+  "vi": "Trận đấu hay lắm!",
+  "es": "¡Buena batalla!",
+  "pt": "Boa batalha!"
  },
  {
   "ja": "時間切れ！ ロボを%d回ふっとばしたよ",
@@ -4957,7 +5947,9 @@
   "zh-tw": "時間到！你擊飛了機器人%d次",
   "th": "หมดเวลา! ทำให้หุ่นยนต์กระเด็น %d ครั้ง",
   "id": "Waktu habis! Kamu melempar robot %d kali",
-  "vi": "Hết giờ! Bạn đã hất văng robot %d lần"
+  "vi": "Hết giờ! Bạn đã hất văng robot %d lần",
+  "es": "¡Se acabó el tiempo! Mandaste a volar al robot %d veces",
+  "pt": "Acabou o tempo! Você arremessou o robô %d vezes"
  },
  {
   "ja": "ロボ ナカマルは広場にもどった",
@@ -4967,7 +5959,9 @@
   "zh-tw": "機器人中丸回到了廣場",
   "th": "หุ่นยนต์นากามารุกลับไปที่ลานแล้ว",
   "id": "Robo Nakamaru kembali ke alun-alun",
-  "vi": "Robot Nakamaru đã về quảng trường"
+  "vi": "Robot Nakamaru đã về quảng trường",
+  "es": "Robo Nakamaru volvió a la plaza",
+  "pt": "O Robô Nakamaru voltou para a praça"
  },
  {
   "ja": "まだまだ！ あと%d発",
@@ -4977,7 +5971,9 @@
   "zh-tw": "還早呢！還差%d下",
   "th": "ยังหรอก! อีก %d ครั้ง",
   "id": "Belum! %d pukulan lagi",
-  "vi": "Chưa đâu! Còn %d đòn nữa"
+  "vi": "Chưa đâu! Còn %d đòn nữa",
+  "es": "¡Todavía no! %d golpes más",
+  "pt": "Ainda não! Mais %d golpes"
  },
  {
   "ja": "たたかう！",
@@ -4987,7 +5983,9 @@
   "zh-tw": "開打！",
   "th": "สู้!",
   "id": "BERTARUNG!",
-  "vi": "CHIẾN NÀO!"
+  "vi": "CHIẾN NÀO!",
+  "es": "¡PELEA!",
+  "pt": "LUTAR!"
  },
  {
   "ja": "ガネーシャと練習しよう！ やめるときは「やめる」をおしてね",
@@ -4997,7 +5995,9 @@
   "zh-tw": "和象頭神練習吧！想停下就按「退出」",
   "th": "มาซ้อมกับพระพิฆเนศกัน! ถ้าจะหยุด กด \"เลิก\"",
   "id": "Ayo latihan dengan Ganesha! Untuk berhenti, tekan \"Berhenti\"",
-  "vi": "Cùng tập với Ganesha nào! Muốn dừng thì bấm \"Dừng\""
+  "vi": "Cùng tập với Ganesha nào! Muốn dừng thì bấm \"Dừng\"",
+  "es": "¡Practica con Ganesha! Para parar, toca \"Salir\"",
+  "pt": "Treine com Ganesha! Para parar, toque em \"Sair\""
  },
  {
   "ja": "ガネーシャと対戦！ 1回ふっとばしたら勝ち。やめるときは「やめる」をおしてね",
@@ -5007,7 +6007,9 @@
   "zh-tw": "和象頭神對戰！把象頭神打飛1次就贏。想停下就按「退出」",
   "th": "สู้กับพระพิฆเนศ! กระเด็นออกไป 1 ครั้งชนะ ถ้าจะหยุด กด \"เลิก\"",
   "id": "Lawan Ganesha! Pentalkan dia 1 kali untuk menang. Untuk berhenti, tekan \"Berhenti\"",
-  "vi": "Đấu với Ganesha! Đánh bay 1 lần là thắng. Muốn dừng thì bấm \"Dừng\""
+  "vi": "Đấu với Ganesha! Đánh bay 1 lần là thắng. Muốn dừng thì bấm \"Dừng\"",
+  "es": "¡Pelea contra Ganesha! Saca a Ganesha del ring 1 vez para ganar. Para parar, toca \"Salir\"",
+  "pt": "Lute contra Ganesha! Jogue Ganesha para fora do ringue 1 vez para vencer. Para parar, toque em \"Sair\""
  },
  {
   "ja": "はじめての子がガネーシャと練習中だよ。少し待ってね",
@@ -5017,7 +6019,9 @@
   "zh-tw": "新來的小朋友正在和象頭神練習。請稍等一下",
   "th": "เพื่อนใหม่กำลังซ้อมกับพระพิฆเนศอยู่ รอสักครู่นะ",
   "id": "Pemain baru sedang latihan dengan Ganesha. Tunggu sebentar ya",
-  "vi": "Bạn mới đang tập với Ganesha. Đợi một chút nhé"
+  "vi": "Bạn mới đang tập với Ganesha. Đợi một chút nhé",
+  "es": "Un jugador nuevo está practicando con Ganesha. Espera un poco",
+  "pt": "Um jogador novo está treinando com Ganesha. Espere um pouco"
  },
  {
   "ja": "大きく",
@@ -5027,7 +6031,9 @@
   "zh-tw": "變大",
   "th": "ขยายตัว",
   "id": "Membesar",
-  "vi": "Phóng to"
+  "vi": "Phóng to",
+  "es": "Crecer",
+  "pt": "Crescer"
  },
  {
   "ja": "小さく",
@@ -5037,7 +6043,9 @@
   "zh-tw": "變小",
   "th": "ย่อตัว",
   "id": "Mengecil",
-  "vi": "Thu nhỏ"
+  "vi": "Thu nhỏ",
+  "es": "Encoger",
+  "pt": "Encolher"
  },
  {
   "ja": "ここではせまいよ",
@@ -5047,7 +6055,9 @@
   "zh-tw": "這裡太窄了",
   "th": "ตรงนี้แคบเกินไป",
   "id": "Di sini terlalu sempit",
-  "vi": "Chỗ này hẹp quá"
+  "vi": "Chỗ này hẹp quá",
+  "es": "Aquí no hay espacio",
+  "pt": "Não há espaço aqui"
  },
  {
   "ja": "今は大きくなれないよ",
@@ -5057,7 +6067,9 @@
   "zh-tw": "現在還不能變大",
   "th": "ตอนนี้ยังขยายตัวไม่ได้",
   "id": "Sekarang belum bisa membesar",
-  "vi": "Bây giờ chưa phóng to được"
+  "vi": "Bây giờ chưa phóng to được",
+  "es": "Ahora no puedes crecer",
+  "pt": "Não dá para crescer agora"
  },
  {
   "ja": "今はかえられないよ",
@@ -5067,7 +6079,9 @@
   "zh-tw": "現在不能改變大小",
   "th": "ตอนนี้เปลี่ยนขนาดไม่ได้",
   "id": "Sekarang tidak bisa ganti ukuran",
-  "vi": "Bây giờ không đổi kích thước được"
+  "vi": "Bây giờ không đổi kích thước được",
+  "es": "Ahora no puedes cambiar de tamaño",
+  "pt": "Não dá para mudar de tamanho agora"
  },
  {
   "ja": "モンコンを着けたよ！HPが0になるとひと休み",
@@ -5077,7 +6091,9 @@
   "zh-tw": "戴上頭箍了！HP變成0就休息一下",
   "th": "สวมมงคลแล้ว! ถ้า HP เหลือ 0 จะได้พักสักครู่",
   "id": "Mongkol terpasang! Kalau HP jadi 0, kamu istirahat sebentar",
-  "vi": "Đã đội Mongkol! Khi HP về 0 thì nghỉ một chút"
+  "vi": "Đã đội Mongkol! Khi HP về 0 thì nghỉ một chút",
+  "es": "¡Mongkol puesto! Si tu HP llega a 0, tomas un descanso",
+  "pt": "Mongkol colocado! Se seu HP chegar a 0, você faz uma pausa"
  },
  {
   "ja": "ひと休み！ジムの前からまた遊ぼう",
@@ -5087,7 +6103,9 @@
   "zh-tw": "休息一下！從拳館門口再來玩吧",
   "th": "พักสักครู่! มาเล่นกันใหม่จากหน้ายิมนะ",
   "id": "Istirahat dulu! Ayo main lagi dari depan gym",
-  "vi": "Nghỉ một chút! Cùng chơi lại từ trước phòng tập nhé"
+  "vi": "Nghỉ một chút! Cùng chơi lại từ trước phòng tập nhé",
+  "es": "¡Toma un descanso! Juguemos otra vez desde el frente del gimnasio",
+  "pt": "Faça uma pausa! Vamos jogar de novo na frente da academia"
  },
  {
   "ja": "どっちで遊ぶ？",
@@ -5097,7 +6115,9 @@
   "zh-tw": "你想玩哪個？",
   "th": "อยากเล่นแบบไหน?",
   "id": "Mau main yang mana?",
-  "vi": "Bạn muốn chơi gì?"
+  "vi": "Bạn muốn chơi gì?",
+  "es": "¿A qué quieres jugar?",
+  "pt": "O que você quer jogar?"
  },
  {
   "ja": "街で大きくなって\nビルをドカーン！",
@@ -5107,7 +6127,9 @@
   "zh-tw": "在街上變大\n把大樓打飛！",
   "th": "ตัวใหญ่ในเมือง\nแล้วถล่มตึก!",
   "id": "Jadi raksasa di kota\ndan hancurkan gedung!",
-  "vi": "Hóa khổng lồ trong phố\nvà đập bay tòa nhà!"
+  "vi": "Hóa khổng lồ trong phố\nvà đập bay tòa nhà!",
+  "es": "¡Hazte gigante en la ciudad\ny derriba un edificio!",
+  "pt": "Fique gigante na cidade\ne derrube um prédio!"
  },
  {
   "ja": "ガネーシャと対戦",
@@ -5117,7 +6139,9 @@
   "zh-tw": "和象神對戰",
   "th": "สู้กับพระพิฆเนศ",
   "id": "Lawan Ganesha",
-  "vi": "Đấu với Ganesha"
+  "vi": "Đấu với Ganesha",
+  "es": "Pelear contra Ganesha",
+  "pt": "Lutar contra Ganesha"
  },
  {
   "ja": "%d秒たつと ガネーシャと対戦になるよ",
@@ -5127,7 +6151,9 @@
   "zh-tw": "%d秒後將和象神對戰",
   "th": "อีก %d วินาทีจะได้สู้กับพระพิฆเนศ",
   "id": "Dalam %d detik kamu akan melawan Ganesha",
-  "vi": "Sau %d giây sẽ đấu với Ganesha"
+  "vi": "Sau %d giây sẽ đấu với Ganesha",
+  "es": "En %d segundos pelearás contra Ganesha",
+  "pt": "Em %d segundos você lutará contra Ganesha"
  },
  {
   "ja": "光る輪のビルを、パンチかキックでなぐろう！",
@@ -5137,7 +6163,9 @@
   "zh-tw": "用拳或踢攻擊發光圓圈裡的大樓！",
   "th": "ต่อยหรือเตะตึกที่มีวงแหวนเรืองแสง!",
   "id": "Pukul atau tendang gedung dengan cincin bercahaya!",
-  "vi": "Đấm hoặc đá tòa nhà có vòng sáng!"
+  "vi": "Đấm hoặc đá tòa nhà có vòng sáng!",
+  "es": "¡Dale un puño o una patada al edificio del anillo brillante!",
+  "pt": "Dê um soco ou chute no prédio com o anel brilhante!"
  },
  {
   "ja": "ドカーン！ 1発でふっとんだ！",
@@ -5147,7 +6175,9 @@
   "zh-tw": "轟！一擊就飛走了！",
   "th": "ตูม! ปลิวในหมัดเดียว!",
   "id": "BUM! Terbang dalam satu pukulan!",
-  "vi": "ẦM! Bay chỉ với một đòn!"
+  "vi": "ẦM! Bay chỉ với một đòn!",
+  "es": "¡BUM! ¡Cayó de un solo golpe!",
+  "pt": "BUM! Caiu com um golpe só!"
  },
  {
   "ja": "次はどうする？",
@@ -5157,7 +6187,9 @@
   "zh-tw": "接下來做什麼？",
   "th": "ต่อไปจะทำอะไร?",
   "id": "Selanjutnya apa?",
-  "vi": "Tiếp theo làm gì?"
+  "vi": "Tiếp theo làm gì?",
+  "es": "¿Y ahora qué?",
+  "pt": "E agora?"
  },
  {
   "ja": "ジムで\nガネーシャと対戦",
@@ -5167,7 +6199,9 @@
   "zh-tw": "在拳館\n和象神對戰",
   "th": "สู้กับพระพิฆเนศ\nที่ยิม",
   "id": "Lawan Ganesha\ndi gym",
-  "vi": "Đấu với Ganesha\nở phòng tập"
+  "vi": "Đấu với Ganesha\nở phòng tập",
+  "es": "Pelear con Ganesha\nen el gimnasio",
+  "pt": "Lutar com Ganesha\nna academia"
  },
  {
   "ja": "このまま\n街を歩く",
@@ -5177,7 +6211,9 @@
   "zh-tw": "就這樣\n在街上走走",
   "th": "เดินเล่น\nในเมืองต่อ",
   "id": "Terus jalan-jalan\ndi kota",
-  "vi": "Tiếp tục\ndạo phố"
+  "vi": "Tiếp tục\ndạo phố",
+  "es": "Seguir caminando\npor la ciudad",
+  "pt": "Continuar andando\npela cidade"
  },
  {
   "ja": "%d秒たつと このまま街を歩くよ",
@@ -5187,7 +6223,9 @@
   "zh-tw": "%d秒後將繼續在街上走",
   "th": "อีก %d วินาทีจะเดินเล่นในเมืองต่อ",
   "id": "Dalam %d detik kamu tetap jalan-jalan di kota",
-  "vi": "Sau %d giây sẽ tiếp tục dạo phố"
+  "vi": "Sau %d giây sẽ tiếp tục dạo phố",
+  "es": "En %d segundos seguirás caminando por la ciudad",
+  "pt": "Em %d segundos você continuará andando pela cidade"
  },
  {
   "ja": "今は街に行けないので、ガネーシャと対戦しよう！",
@@ -5197,7 +6235,9 @@
   "zh-tw": "現在去不了街上，和象神對戰吧！",
   "th": "ตอนนี้ไปในเมืองไม่ได้ มาสู้กับพระพิฆเนศกัน!",
   "id": "Sekarang belum bisa ke kota, ayo lawan Ganesha!",
-  "vi": "Bây giờ chưa ra phố được, hãy đấu với Ganesha nhé!"
+  "vi": "Bây giờ chưa ra phố được, hãy đấu với Ganesha nhé!",
+  "es": "Ahora no puedes ir a la ciudad, ¡así que pelea contra Ganesha!",
+  "pt": "Não dá para ir à cidade agora, então lute contra Ganesha!"
  },
  {
   "ja": "リングはほかの子が使っているよ。少し待ってね",
@@ -5207,7 +6247,9 @@
   "zh-tw": "擂台有別的小朋友在用，請稍等",
   "th": "มีคนอื่นใช้เวทีอยู่ รอสักครู่นะ",
   "id": "Ring sedang dipakai anak lain. Tunggu sebentar ya",
-  "vi": "Võ đài đang có bạn khác dùng. Chờ một chút nhé"
+  "vi": "Võ đài đang có bạn khác dùng. Chờ một chút nhé",
+  "es": "Otra persona está usando el ring. Espera un poco",
+  "pt": "Outra pessoa está usando o ringue. Espere um pouco"
  },
  {
   "ja": "土はにわ",
@@ -5217,7 +6259,9 @@
   "zh-tw": "陶土埴輪",
   "th": "ฮานิวะดิน",
   "id": "Haniwa Tanah Liat",
-  "vi": "Haniwa Đất"
+  "vi": "Haniwa Đất",
+  "es": "Haniwa de barro",
+  "pt": "Haniwa de barro"
  },
  {
   "ja": "岩はにわ",
@@ -5227,7 +6271,9 @@
   "zh-tw": "岩石埴輪",
   "th": "ฮานิวะหิน",
   "id": "Haniwa Batu",
-  "vi": "Haniwa Đá"
+  "vi": "Haniwa Đá",
+  "es": "Haniwa de roca",
+  "pt": "Haniwa de pedra"
  },
  {
   "ja": "かみなりはにわ",
@@ -5237,7 +6283,9 @@
   "zh-tw": "雷電埴輪",
   "th": "ฮานิวะสายฟ้า",
   "id": "Haniwa Petir",
-  "vi": "Haniwa Sấm"
+  "vi": "Haniwa Sấm",
+  "es": "Haniwa del trueno",
+  "pt": "Haniwa do trovão"
  },
  {
   "ja": "大はにわ大王",
@@ -5247,7 +6295,9 @@
   "zh-tw": "巨型埴輪大王",
   "th": "ราชาฮานิวะยักษ์",
   "id": "Raja Haniwa Raksasa",
-  "vi": "Đại vương Haniwa khổng lồ"
+  "vi": "Đại vương Haniwa khổng lồ",
+  "es": "Rey Haniwa Gigante",
+  "pt": "Rei Haniwa Gigante"
  },
  {
   "ja": "ウェーブ %d！ 大はにわが %d体 現れた",
@@ -5257,7 +6307,9 @@
   "zh-tw": "第%d波！出現了%d個巨型埴輪",
   "th": "เวฟ %d! ฮานิวะยักษ์ %d ตัวปรากฏแล้ว",
   "id": "Gelombang %d! %d Haniwa Raksasa muncul",
-  "vi": "Đợt %d! %d Haniwa khổng lồ xuất hiện"
+  "vi": "Đợt %d! %d Haniwa khổng lồ xuất hiện",
+  "es": "¡Oleada %d! Aparecieron %d Haniwa Gigantes",
+  "pt": "Onda %d! Apareceram %d Haniwa Gigantes"
  },
  {
   "ja": "ウェーブ %d！ 大はにわ大王が現れた",
@@ -5267,7 +6319,9 @@
   "zh-tw": "第%d波！巨型埴輪大王出現了",
   "th": "เวฟ %d! ราชาฮานิวะยักษ์ปรากฏแล้ว",
   "id": "Gelombang %d! Raja Haniwa Raksasa muncul",
-  "vi": "Đợt %d! Đại vương Haniwa khổng lồ xuất hiện"
+  "vi": "Đợt %d! Đại vương Haniwa khổng lồ xuất hiện",
+  "es": "¡Oleada %d! Apareció el Rey Haniwa Gigante",
+  "pt": "Onda %d! O Rei Haniwa Gigante apareceu"
  },
  {
   "ja": "ウェーブ %d クリア！ HPが全部もどったよ",
@@ -5277,7 +6331,9 @@
   "zh-tw": "第%d波過關！HP全部恢復了",
   "th": "ผ่านเวฟ %d แล้ว! HP กลับมาเต็ม",
   "id": "Gelombang %d selesai! HP-mu penuh lagi",
-  "vi": "Qua đợt %d! HP đã đầy lại"
+  "vi": "Qua đợt %d! HP đã đầy lại",
+  "es": "¡Oleada %d superada! Tu HP está lleno otra vez",
+  "pt": "Onda %d concluída! Seu HP está cheio de novo"
  },
  {
   "ja": "%sをたおした！ 合計 %d体",
@@ -5287,7 +6343,9 @@
   "zh-tw": "打倒了%s！共%d個",
   "th": "ชนะ %s แล้ว! รวม %d ตัว",
   "id": "%s kalah! Total: %d",
-  "vi": "Đã hạ %s! Tổng: %d"
+  "vi": "Đã hạ %s! Tổng: %d",
+  "es": "¡Venciste a %s! Total: %d",
+  "pt": "Você venceu %s! Total: %d"
  },
  {
   "ja": "モンコンを着けて大きくなると、大はにわと戦えるよ",
@@ -5297,7 +6355,9 @@
   "zh-tw": "戴上頭箍並變大，就能和巨型埴輪戰鬥",
   "th": "สวมมงคลแล้วตัวใหญ่ขึ้น ก็สู้กับฮานิวะยักษ์ได้",
   "id": "Pakai Mongkol lalu jadi besar untuk melawan Haniwa Raksasa",
-  "vi": "Đội Mongkol rồi biến to để đấu với Haniwa khổng lồ"
+  "vi": "Đội Mongkol rồi biến to để đấu với Haniwa khổng lồ",
+  "es": "Ponte el Mongkol y hazte grande para pelear contra los Haniwa Gigantes",
+  "pt": "Coloque o Mongkol e fique grande para lutar contra os Haniwa Gigantes"
  },
  {
   "ja": "足もとに当てた！ 大はにわがよろけた",
@@ -5307,7 +6367,9 @@
   "zh-tw": "打中腳下了！巨型埴輪站不穩了",
   "th": "โดนที่เท้า! ฮานิวะยักษ์เซแล้ว",
   "id": "Kena kakinya! Haniwa Raksasa goyah",
-  "vi": "Trúng chân rồi! Haniwa khổng lồ loạng choạng"
+  "vi": "Trúng chân rồi! Haniwa khổng lồ loạng choạng",
+  "es": "¡Pégale a los pies! El Haniwa Gigante se tambalea",
+  "pt": "Acerte os pés! O Haniwa Gigante está balançando"
  },
  {
   "ja": "ウェーブ %d　残り %d体",
@@ -5317,7 +6379,9 @@
   "zh-tw": "第%d波　還剩%d個",
   "th": "เวฟ %d  เหลือ %d ตัว",
   "id": "Gelombang %d  sisa %d",
-  "vi": "Đợt %d  còn %d"
+  "vi": "Đợt %d  còn %d",
+  "es": "Oleada %d  Quedan %d",
+  "pt": "Onda %d  Restam %d"
  },
  {
   "ja": "次のウェーブまで休もう",
@@ -5327,7 +6391,9 @@
   "zh-tw": "休息到下一波",
   "th": "พักก่อนเวฟถัดไป",
   "id": "Istirahat sampai gelombang berikutnya",
-  "vi": "Nghỉ đến đợt tiếp theo"
+  "vi": "Nghỉ đến đợt tiếp theo",
+  "es": "Descansa hasta la próxima oleada",
+  "pt": "Descanse até a próxima onda"
  },
  {
   "ja": "ランク %d",
@@ -5337,7 +6403,9 @@
   "zh-tw": "等級 %d",
   "th": "แรงก์ %d",
   "id": "Peringkat %d",
-  "vi": "Hạng %d"
+  "vi": "Hạng %d",
+  "es": "Rango %d",
+  "pt": "Rank %d"
  },
  {
   "ja": "ランク %d（さいこう！）",
@@ -5347,7 +6415,9 @@
   "zh-tw": "等級 %d（最高！）",
   "th": "แรงก์ %d (สูงสุด!)",
   "id": "Peringkat %d (MAKS!)",
-  "vi": "Hạng %d (TỐI ĐA!)"
+  "vi": "Hạng %d (TỐI ĐA!)",
+  "es": "Rango %d (¡MÁX!)",
+  "pt": "Rank %d (MÁX!)"
  },
  {
   "ja": "ランクアップ！ ランク %d",
@@ -5357,7 +6427,9 @@
   "zh-tw": "升級！等級 %d",
   "th": "แรงก์อัป! แรงก์ %d",
   "id": "NAIK PERINGKAT! Peringkat %d",
-  "vi": "LÊN HẠNG! Hạng %d"
+  "vi": "LÊN HẠNG! Hạng %d",
+  "es": "¡SUBES DE RANGO! Rango %d",
+  "pt": "SUBIU DE RANK! Rank %d"
  },
  {
   "ja": "ミッション クリア！ +%d",
@@ -5367,7 +6439,9 @@
   "zh-tw": "任務完成！+%d",
   "th": "ภารกิจสำเร็จ! +%d",
   "id": "Misi selesai! +%d",
-  "vi": "Hoàn thành nhiệm vụ! +%d"
+  "vi": "Hoàn thành nhiệm vụ! +%d",
+  "es": "¡Misión cumplida! +%d",
+  "pt": "Missão concluída! +%d"
  },
  {
   "ja": "ミッション",
@@ -5377,7 +6451,9 @@
   "zh-tw": "任務",
   "th": "ภารกิจ",
   "id": "Misi",
-  "vi": "Nhiệm vụ"
+  "vi": "Nhiệm vụ",
+  "es": "Misiones",
+  "pt": "Missões"
  },
  {
   "ja": "次のランクで：%s（ランク %d）",
@@ -5387,7 +6463,9 @@
   "zh-tw": "下一個：%s（等級 %d）",
   "th": "ถัดไป: %s (แรงก์ %d)",
   "id": "Berikutnya: %s (Peringkat %d)",
-  "vi": "Tiếp theo: %s (Hạng %d)"
+  "vi": "Tiếp theo: %s (Hạng %d)",
+  "es": "Siguiente: %s (Rango %d)",
+  "pt": "Próximo: %s (Rank %d)"
  },
  {
   "ja": "ワープの門",
@@ -5397,7 +6475,9 @@
   "zh-tw": "傳送門",
   "th": "ประตูวาร์ป",
   "id": "Gerbang warp",
-  "vi": "Cổng dịch chuyển"
+  "vi": "Cổng dịch chuyển",
+  "es": "Portales",
+  "pt": "Portais"
  },
  {
   "ja": "%s\nランク %d で使える",
@@ -5407,7 +6487,9 @@
   "zh-tw": "%s\n等級 %d 解鎖",
   "th": "%s\nปลดล็อกที่แรงก์ %d",
   "id": "%s\nTerbuka di Peringkat %d",
-  "vi": "%s\nMở ở Hạng %d"
+  "vi": "%s\nMở ở Hạng %d",
+  "es": "%s\nSe abre en el Rango %d",
+  "pt": "%s\nLibera no Rank %d"
  },
  {
   "ja": "今はワープできないよ",
@@ -5417,7 +6499,9 @@
   "zh-tw": "現在不能傳送",
   "th": "ตอนนี้วาร์ปไม่ได้",
   "id": "Sekarang belum bisa warp",
-  "vi": "Bây giờ chưa dịch chuyển được"
+  "vi": "Bây giờ chưa dịch chuyển được",
+  "es": "Ahora no puedes teletransportarte",
+  "pt": "Não dá para se teletransportar agora"
  },
  {
   "ja": "少し待ってね",
@@ -5427,7 +6511,9 @@
   "zh-tw": "稍等一下",
   "th": "รอสักครู่นะ",
   "id": "Tunggu sebentar",
-  "vi": "Chờ một chút nhé"
+  "vi": "Chờ một chút nhé",
+  "es": "Espera un momento",
+  "pt": "Espere um momento"
  },
  {
   "ja": "赤のドカーン",
@@ -5437,7 +6523,9 @@
   "zh-tw": "紅色爆炸",
   "th": "ตูมสีแดง",
   "id": "Ledakan merah",
-  "vi": "Nổ màu đỏ"
+  "vi": "Nổ màu đỏ",
+  "es": "Bum rojo",
+  "pt": "Bum vermelho"
  },
  {
   "ja": "青のドカーン",
@@ -5447,7 +6535,9 @@
   "zh-tw": "藍色爆炸",
   "th": "ตูมสีน้ำเงิน",
   "id": "Ledakan biru",
-  "vi": "Nổ màu xanh dương"
+  "vi": "Nổ màu xanh dương",
+  "es": "Bum azul",
+  "pt": "Bum azul"
  },
  {
   "ja": "緑のドカーン",
@@ -5457,7 +6547,9 @@
   "zh-tw": "綠色爆炸",
   "th": "ตูมสีเขียว",
   "id": "Ledakan hijau",
-  "vi": "Nổ màu xanh lá"
+  "vi": "Nổ màu xanh lá",
+  "es": "Bum verde",
+  "pt": "Bum verde"
  },
  {
   "ja": "むらさきのドカーン",
@@ -5467,7 +6559,9 @@
   "zh-tw": "紫色爆炸",
   "th": "ตูมสีม่วง",
   "id": "Ledakan ungu",
-  "vi": "Nổ màu tím"
+  "vi": "Nổ màu tím",
+  "es": "Bum morado",
+  "pt": "Bum roxo"
  },
  {
   "ja": "金のドカーン",
@@ -5477,7 +6571,9 @@
   "zh-tw": "金色爆炸",
   "th": "ตูมสีทอง",
   "id": "Ledakan emas",
-  "vi": "Nổ màu vàng kim"
+  "vi": "Nổ màu vàng kim",
+  "es": "Bum dorado",
+  "pt": "Bum dourado"
  },
  {
   "ja": "にじ色のドカーン",
@@ -5487,7 +6583,9 @@
   "zh-tw": "彩虹爆炸",
   "th": "ตูมสีรุ้ง",
   "id": "Ledakan pelangi",
-  "vi": "Nổ cầu vồng"
+  "vi": "Nổ cầu vồng",
+  "es": "Bum arcoíris",
+  "pt": "Bum arco-íris"
  },
  {
   "ja": "金のオーラ",
@@ -5497,7 +6595,9 @@
   "zh-tw": "金色光環",
   "th": "ออร่าสีทอง",
   "id": "Aura emas",
-  "vi": "Hào quang vàng kim"
+  "vi": "Hào quang vàng kim",
+  "es": "Aura dorada",
+  "pt": "Aura dourada"
  },
  {
   "ja": "空色のオーラ",
@@ -5507,7 +6607,9 @@
   "zh-tw": "天藍色光環",
   "th": "ออร่าสีฟ้า",
   "id": "Aura biru langit",
-  "vi": "Hào quang xanh trời"
+  "vi": "Hào quang xanh trời",
+  "es": "Aura celeste",
+  "pt": "Aura azul-clara"
  },
  {
   "ja": "もも色のオーラ",
@@ -5517,7 +6619,9 @@
   "zh-tw": "粉色光環",
   "th": "ออร่าสีชมพู",
   "id": "Aura merah muda",
-  "vi": "Hào quang hồng"
+  "vi": "Hào quang hồng",
+  "es": "Aura rosa",
+  "pt": "Aura rosa"
  },
  {
   "ja": "緑のオーラ",
@@ -5527,7 +6631,9 @@
   "zh-tw": "綠色光環",
   "th": "ออร่าสีเขียว",
   "id": "Aura hijau",
-  "vi": "Hào quang xanh lá"
+  "vi": "Hào quang xanh lá",
+  "es": "Aura verde",
+  "pt": "Aura verde"
  },
  {
   "ja": "にじ色のオーラ",
@@ -5537,7 +6643,9 @@
   "zh-tw": "彩虹光環",
   "th": "ออร่าสีรุ้ง",
   "id": "Aura pelangi",
-  "vi": "Hào quang cầu vồng"
+  "vi": "Hào quang cầu vồng",
+  "es": "Aura arcoíris",
+  "pt": "Aura arco-íris"
  },
  {
   "ja": "ほのおのオーラ",
@@ -5547,7 +6655,9 @@
   "zh-tw": "火焰光環",
   "th": "ออร่าเปลวไฟ",
   "id": "Aura api",
-  "vi": "Hào quang lửa"
+  "vi": "Hào quang lửa",
+  "es": "Aura de llamas",
+  "pt": "Aura de chamas"
  },
  {
   "ja": "星のオーラ",
@@ -5557,7 +6667,9 @@
   "zh-tw": "星星光環",
   "th": "ออร่าดวงดาว",
   "id": "Aura bintang",
-  "vi": "Hào quang ngôi sao"
+  "vi": "Hào quang ngôi sao",
+  "es": "Aura de estrellas",
+  "pt": "Aura de estrelas"
  },
  {
   "ja": "港へワープ",
@@ -5567,7 +6679,9 @@
   "zh-tw": "傳送到港口",
   "th": "วาร์ปไปท่าเรือ",
   "id": "Warp ke pelabuhan",
-  "vi": "Dịch chuyển đến cảng"
+  "vi": "Dịch chuyển đến cảng",
+  "es": "Ir al puerto",
+  "pt": "Ir para o porto"
  },
  {
   "ja": "動物園へワープ",
@@ -5577,7 +6691,9 @@
   "zh-tw": "傳送到動物園",
   "th": "วาร์ปไปสวนสัตว์",
   "id": "Warp ke kebun binatang",
-  "vi": "Dịch chuyển đến sở thú"
+  "vi": "Dịch chuyển đến sở thú",
+  "es": "Ir al zoológico",
+  "pt": "Ir para o zoológico"
  },
  {
   "ja": "西新へワープ",
@@ -5587,7 +6703,9 @@
   "zh-tw": "傳送到西新",
   "th": "วาร์ปไปนิชิจิน",
   "id": "Warp ke Nishijin",
-  "vi": "Dịch chuyển đến Nishijin"
+  "vi": "Dịch chuyển đến Nishijin",
+  "es": "Ir a Nishijin",
+  "pt": "Ir para Nishijin"
  },
  {
   "ja": "水族館へワープ",
@@ -5597,7 +6715,9 @@
   "zh-tw": "傳送到水族館",
   "th": "วาร์ปไปพิพิธภัณฑ์สัตว์น้ำ",
   "id": "Warp ke akuarium",
-  "vi": "Dịch chuyển đến thủy cung"
+  "vi": "Dịch chuyển đến thủy cung",
+  "es": "Ir al acuario",
+  "pt": "Ir para o aquário"
  },
  {
   "ja": "能古島へワープ",
@@ -5607,7 +6727,9 @@
   "zh-tw": "傳送到能古島",
   "th": "วาร์ปไปเกาะโนโคโนะ",
   "id": "Warp ke Pulau Nokonoshima",
-  "vi": "Dịch chuyển đến đảo Nokonoshima"
+  "vi": "Dịch chuyển đến đảo Nokonoshima",
+  "es": "Ir a Nokonoshima",
+  "pt": "Ir para Nokonoshima"
  },
  {
   "ja": "油山へワープ",
@@ -5617,7 +6739,9 @@
   "zh-tw": "傳送到油山",
   "th": "วาร์ปไปภูเขาอาบุระ",
   "id": "Warp ke Gunung Aburayama",
-  "vi": "Dịch chuyển đến núi Aburayama"
+  "vi": "Dịch chuyển đến núi Aburayama",
+  "es": "Ir al Monte Aburayama",
+  "pt": "Ir para o Monte Aburayama"
  },
  {
   "ja": "志賀島へワープ",
@@ -5627,7 +6751,9 @@
   "zh-tw": "傳送到志賀島",
   "th": "วาร์ปไปเกาะชิกะ",
   "id": "Warp ke Pulau Shikanoshima",
-  "vi": "Dịch chuyển đến đảo Shikanoshima"
+  "vi": "Dịch chuyển đến đảo Shikanoshima",
+  "es": "Ir a Shikanoshima",
+  "pt": "Ir para Shikanoshima"
  },
  {
   "ja": "げんかい島へワープ",
@@ -5637,7 +6763,9 @@
   "zh-tw": "傳送到玄界島",
   "th": "วาร์ปไปเกาะเก็นไค",
   "id": "Warp ke Pulau Genkai",
-  "vi": "Dịch chuyển đến đảo Genkai"
+  "vi": "Dịch chuyển đến đảo Genkai",
+  "es": "Ir a Genkaijima",
+  "pt": "Ir para Genkaijima"
  },
  {
   "ja": "せふり山へワープ",
@@ -5647,7 +6775,9 @@
   "zh-tw": "傳送到脊振山",
   "th": "วาร์ปไปภูเขาเซฟุริ",
   "id": "Warp ke Gunung Sefuri",
-  "vi": "Dịch chuyển đến núi Sefuri"
+  "vi": "Dịch chuyển đến núi Sefuri",
+  "es": "Ir al Monte Sefuri",
+  "pt": "Ir para o Monte Sefuri"
  },
  {
   "ja": "ジムの前へワープ",
@@ -5657,7 +6787,9 @@
   "zh-tw": "傳送到拳館門口",
   "th": "วาร์ปไปหน้ายิม",
   "id": "Warp ke depan gym",
-  "vi": "Dịch chuyển đến trước phòng tập"
+  "vi": "Dịch chuyển đến trước phòng tập",
+  "es": "Ir a la puerta del gimnasio",
+  "pt": "Ir para a porta da academia"
  },
  {
   "ja": "ドカーン見習い",
@@ -5667,7 +6799,9 @@
   "zh-tw": "爆炸見習生",
   "th": "มือใหม่สายตูม",
   "id": "Pemula Ledakan",
-  "vi": "Tập sự phá hủy"
+  "vi": "Tập sự phá hủy",
+  "es": "Novato del Bum",
+  "pt": "Novato do Bum"
  },
  {
   "ja": "ビルこわし",
@@ -5677,7 +6811,9 @@
   "zh-tw": "大樓破壞者",
   "th": "นักพังตึก",
   "id": "Penghancur Gedung",
-  "vi": "Kẻ phá nhà cao tầng"
+  "vi": "Kẻ phá nhà cao tầng",
+  "es": "Rompeedificios",
+  "pt": "Quebra-prédios"
  },
  {
   "ja": "福岡たんけん家",
@@ -5687,7 +6823,9 @@
   "zh-tw": "福岡探險家",
   "th": "นักสำรวจฟุกุโอกะ",
   "id": "Penjelajah Fukuoka",
-  "vi": "Nhà thám hiểm Fukuoka"
+  "vi": "Nhà thám hiểm Fukuoka",
+  "es": "Explorador de Fukuoka",
+  "pt": "Explorador de Fukuoka"
  },
  {
   "ja": "神さまハンター",
@@ -5697,7 +6835,9 @@
   "zh-tw": "神明獵人",
   "th": "นักล่าเทพ",
   "id": "Pemburu Dewa",
-  "vi": "Thợ săn thần"
+  "vi": "Thợ săn thần",
+  "es": "Cazador de dioses",
+  "pt": "Caçador de deuses"
  },
  {
   "ja": "スマッシュ名人",
@@ -5707,7 +6847,9 @@
   "zh-tw": "重擊達人",
   "th": "ปรมาจารย์สแมช",
   "id": "Ahli Smash",
-  "vi": "Bậc thầy cú đánh"
+  "vi": "Bậc thầy cú đánh",
+  "es": "Maestro del Smash",
+  "pt": "Mestre do Smash"
  },
  {
   "ja": "街のヒーロー",
@@ -5717,7 +6859,9 @@
   "zh-tw": "城市英雄",
   "th": "ฮีโร่ประจำเมือง",
   "id": "Pahlawan Kota",
-  "vi": "Anh hùng thành phố"
+  "vi": "Anh hùng thành phố",
+  "es": "Héroe de la ciudad",
+  "pt": "Herói da cidade"
  },
  {
   "ja": "福岡のレジェンド",
@@ -5727,7 +6871,9 @@
   "zh-tw": "福岡傳奇",
   "th": "ตำนานแห่งฟุกุโอกะ",
   "id": "Legenda Fukuoka",
-  "vi": "Huyền thoại Fukuoka"
+  "vi": "Huyền thoại Fukuoka",
+  "es": "Leyenda de Fukuoka",
+  "pt": "Lenda de Fukuoka"
  },
  {
   "ja": "大きくなろう！",
@@ -5737,7 +6883,9 @@
   "zh-tw": "變大吧！",
   "th": "ขยายตัวกันเถอะ!",
   "id": "Ayo membesar!",
-  "vi": "Phóng to nào!"
+  "vi": "Phóng to nào!",
+  "es": "¡Hazte gigante!",
+  "pt": "Fique gigante!"
  },
  {
   "ja": "ビルを %d けん ふっとばそう",
@@ -5747,7 +6895,9 @@
   "zh-tw": "打飛 %d 棟大樓",
   "th": "ทำตึกปลิว %d หลัง",
   "id": "Hancurkan %d gedung",
-  "vi": "Đánh bay %d tòa nhà"
+  "vi": "Đánh bay %d tòa nhà",
+  "es": "Derriba %d edificios",
+  "pt": "Derrube %d prédios"
  },
  {
   "ja": "車や電車を %d 台 ふっとばそう",
@@ -5757,7 +6907,9 @@
   "zh-tw": "打飛 %d 輛汽車或電車",
   "th": "ทำรถหรือรถไฟปลิว %d คัน",
   "id": "Hancurkan %d mobil atau kereta",
-  "vi": "Đánh bay %d xe hoặc tàu"
+  "vi": "Đánh bay %d xe hoặc tàu",
+  "es": "Derriba %d autos o trenes",
+  "pt": "Derrube %d carros ou trens"
  },
  {
   "ja": "名所を %d か所 見つけよう",
@@ -5767,7 +6919,9 @@
   "zh-tw": "找到 %d 個名勝",
   "th": "ค้นหาสถานที่สำคัญ %d แห่ง",
   "id": "Temukan %d tempat terkenal",
-  "vi": "Tìm %d địa danh"
+  "vi": "Tìm %d địa danh",
+  "es": "Encuentra %d lugares famosos",
+  "pt": "Encontre %d pontos famosos"
  },
  {
   "ja": "神さまを %d 体 たおそう",
@@ -5777,7 +6931,9 @@
   "zh-tw": "打倒 %d 位神明",
   "th": "เอาชนะเทพ %d องค์",
   "id": "Kalahkan %d dewa",
-  "vi": "Đánh bại %d vị thần"
+  "vi": "Đánh bại %d vị thần",
+  "es": "Vence a %d dioses",
+  "pt": "Vença %d deuses"
  },
  {
   "ja": "ジムで試合を %d 回しよう",
@@ -5787,7 +6943,9 @@
   "zh-tw": "在拳館比賽 %d 次",
   "th": "แข่งที่ยิม %d ครั้ง",
   "id": "Bertanding %d kali di gym",
-  "vi": "Thi đấu %d trận ở phòng tập"
+  "vi": "Thi đấu %d trận ở phòng tập",
+  "es": "Juega %d combate en el gimnasio",
+  "pt": "Jogue %d luta na academia"
  },
  {
   "ja": "ガネーシャとのスパーに勝とう",
@@ -5797,7 +6955,9 @@
   "zh-tw": "在對練中贏過象神",
   "th": "ชนะการซ้อมกับพระพิฆเนศ",
   "id": "Menangkan latih tanding lawan Ganesha",
-  "vi": "Thắng trận đấu tập với Ganesha"
+  "vi": "Thắng trận đấu tập với Ganesha",
+  "es": "Gana un sparring contra Ganesha",
+  "pt": "Vença um sparring contra Ganesha"
  },
  {
   "ja": "ワープの門を使おう",
@@ -5807,7 +6967,9 @@
   "zh-tw": "使用傳送門",
   "th": "ใช้ประตูวาร์ป",
   "id": "Pakai gerbang warp",
-  "vi": "Dùng cổng dịch chuyển"
+  "vi": "Dùng cổng dịch chuyển",
+  "es": "Usa un portal",
+  "pt": "Use um portal"
  },
  {
   "ja": "街で「大きく」をおす",
@@ -5817,7 +6979,9 @@
   "zh-tw": "在城市裡按「變大」",
   "th": "กด \"ขยายตัว\" ในเมือง",
   "id": "Tekan \"Membesar\" di kota",
-  "vi": "Bấm \"Phóng to\" trong thành phố"
+  "vi": "Bấm \"Phóng to\" trong thành phố",
+  "es": "Pulsa \"Crecer\" en la ciudad",
+  "pt": "Aperte \"Crescer\" na cidade"
  },
  {
   "ja": "「たたかう！」でパンチ・キック",
@@ -5827,7 +6991,9 @@
   "zh-tw": "按「開打！」後出拳、踢腿",
   "th": "กด \"สู้!\" แล้วต่อยและเตะ",
   "id": "Tekan BERTARUNG!, lalu pukul dan tendang",
-  "vi": "Bấm CHIẾN NÀO! rồi đấm và đá"
+  "vi": "Bấm CHIẾN NÀO! rồi đấm và đá",
+  "es": "Pulsa ¡PELEA! y luego da puños y patadas",
+  "pt": "Aperte LUTAR! e depois dê socos e chutes"
  },
  {
   "ja": "名前の札のある所へ行こう",
@@ -5837,7 +7003,9 @@
   "zh-tw": "去有名牌的地方",
   "th": "ไปที่ที่มีป้ายชื่อ",
   "id": "Pergi ke tempat yang ada papan namanya",
-  "vi": "Đến nơi có bảng tên"
+  "vi": "Đến nơi có bảng tên",
+  "es": "Ve a donde veas un letrero con nombre",
+  "pt": "Vá até onde houver uma placa com nome"
  },
  {
   "ja": "街を歩く神さまをたたこう",
@@ -5847,7 +7015,9 @@
   "zh-tw": "去打在街上走的神明",
   "th": "ตีเทพที่เดินอยู่ในเมือง",
   "id": "Pukul dewa yang berjalan di kota",
-  "vi": "Đánh vị thần đang đi trong thành phố"
+  "vi": "Đánh vị thần đang đi trong thành phố",
+  "es": "Pégale a un dios que camina por la ciudad",
+  "pt": "Acerte um deus que anda pela cidade"
  },
  {
   "ja": "ジムのリングで「たたかう！」",
@@ -5857,7 +7027,9 @@
   "zh-tw": "在拳館擂台按「開打！」",
   "th": "กด \"สู้!\" บนเวทีในยิม",
   "id": "Tekan BERTARUNG! di ring gym",
-  "vi": "Bấm CHIẾN NÀO! trên võ đài phòng tập"
+  "vi": "Bấm CHIẾN NÀO! trên võ đài phòng tập",
+  "es": "Pulsa ¡PELEA! en el ring del gimnasio",
+  "pt": "Aperte LUTAR! no ringue da academia"
  },
  {
   "ja": "ジムの「ガネーシャと練習」から",
@@ -5867,7 +7039,9 @@
   "zh-tw": "從拳館的「和象神練習」開始",
   "th": "จาก \"ฝึกกับพระพิฆเนศ\" ที่ยิม",
   "id": "Dari \"Latihan dengan Ganesha\" di gym",
-  "vi": "Từ \"Luyện tập với Ganesha\" ở phòng tập"
+  "vi": "Từ \"Luyện tập với Ganesha\" ở phòng tập",
+  "es": "Desde \"Practicar con Ganesha\" en el gimnasio",
+  "pt": "Em \"Treinar com Ganesha\" na academia"
  },
  {
   "ja": "ランクをタップしてワープ",
@@ -5877,7 +7051,9 @@
   "zh-tw": "點擊等級來傳送",
   "th": "แตะแรงก์เพื่อวาร์ป",
   "id": "Ketuk peringkat untuk warp",
-  "vi": "Chạm vào hạng để dịch chuyển"
+  "vi": "Chạm vào hạng để dịch chuyển",
+  "es": "Toca tu rango para teletransportarte",
+  "pt": "Toque no seu rank para se teletransportar"
  },
  {
   "ja": "「やめる」をおすと ワープできるよ",
@@ -5887,7 +7063,9 @@
   "zh-tw": "按「退出」就能傳送",
   "th": "กด \"เลิก\" แล้ววาร์ปได้",
   "id": "Tekan \"Berhenti\" untuk warp",
-  "vi": "Bấm \"Dừng\" để dịch chuyển"
+  "vi": "Bấm \"Dừng\" để dịch chuyển",
+  "es": "Pulsa \"Salir\" para teletransportarte",
+  "pt": "Aperte \"Sair\" para se teletransportar"
  },
  {
   "ja": "ここをおして パンチ！",
@@ -5897,7 +7075,9 @@
   "zh-tw": "按這裡出拳！",
   "th": "กดตรงนี้เพื่อชก!",
   "id": "Tekan di sini untuk memukul!",
-  "vi": "Bấm vào đây để đấm!"
+  "vi": "Bấm vào đây để đấm!",
+  "es": "¡Toca aquí para dar un puño!",
+  "pt": "Toque aqui para dar um soco!"
  },
  {
   "ja": "J キーか ここをおして パンチ！",
@@ -5907,7 +7087,9 @@
   "zh-tw": "按 J 鍵或點這裡出拳！",
   "th": "กดปุ่ม J หรือคลิกตรงนี้เพื่อชก!",
   "id": "Tekan J atau klik di sini untuk memukul!",
-  "vi": "Nhấn phím J hoặc bấm vào đây để đấm!"
+  "vi": "Nhấn phím J hoặc bấm vào đây để đấm!",
+  "es": "¡Pulsa J o haz clic aquí para dar un puño!",
+  "pt": "Aperte J ou clique aqui para dar um soco!"
  },
  {
   "ja": "モンコンを着けて大きくなると、神さまがけいこをつけてくれるよ",
@@ -5917,7 +7099,9 @@
   "zh-tw": "戴上頭箍並變大，神明就會陪你練習",
   "th": "สวมมงคลแล้วตัวใหญ่ขึ้น เหล่าเทพจะมาฝึกซ้อมกับเธอ",
   "id": "Pakai Mongkol lalu jadi besar, para dewa akan berlatih denganmu",
-  "vi": "Đội Mongkol rồi biến to, các vị thần sẽ luyện tập cùng bạn"
+  "vi": "Đội Mongkol rồi biến to, các vị thần sẽ luyện tập cùng bạn",
+  "es": "Ponte el Mongkol y hazte grande, y los dioses entrenarán contigo",
+  "pt": "Coloque o Mongkol e fique grande, e os deuses vão treinar com você"
  },
  {
   "ja": "足もとに当てた！ 神さまがよろけた",
@@ -5927,7 +7111,9 @@
   "zh-tw": "打中腳下了！神明站不穩了",
   "th": "โดนที่เท้า! เทพเซแล้ว",
   "id": "Kena kakinya! Sang dewa goyah",
-  "vi": "Trúng chân rồi! Vị thần loạng choạng"
+  "vi": "Trúng chân rồi! Vị thần loạng choạng",
+  "es": "¡Pégale a los pies! El dios se tambalea",
+  "pt": "Acerte os pés! O deus está balançando"
  },
  {
   "ja": "%sに技が決まった！ いいけいこだったね",
@@ -5937,7 +7123,9 @@
   "zh-tw": "招式打中了%s！練得真好",
   "th": "ท่าเข้าเป้า %s แล้ว! ฝึกได้ดีมาก",
   "id": "Jurusmu kena %s! Latihan yang bagus",
-  "vi": "Đòn đã trúng %s! Buổi tập thật tuyệt"
+  "vi": "Đòn đã trúng %s! Buổi tập thật tuyệt",
+  "es": "¡Tu golpe acertó a %s! Gran entrenamiento",
+  "pt": "Seu golpe acertou %s! Ótimo treino"
  },
  {
   "ja": "%sに技が決まった！ アンカレP +%d",
@@ -5947,6 +7135,8 @@
   "zh-tw": "招式打中了%s！ANCHORAGE P +%d",
   "th": "ท่าเข้าเป้า %s แล้ว! ANCHORAGE P +%d",
   "id": "Jurusmu kena %s! ANCHORAGE P +%d",
-  "vi": "Đòn đã trúng %s! ANCHORAGE P +%d"
+  "vi": "Đòn đã trúng %s! ANCHORAGE P +%d",
+  "es": "¡Tu golpe acertó a %s! ANCHORAGE P +%d",
+  "pt": "Seu golpe acertou %s! ANCHORAGE P +%d"
  }
 ]
