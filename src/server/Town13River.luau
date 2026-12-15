@@ -112,6 +112,21 @@ local function buildWalk(K, visual: Instance)
 	end
 end
 
+-- TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）:
+-- 柳橋の市場（店の列・屋根・メッシュ・夜の灯り）を 1 けんとして吹っ飛ばせるようにする（属性 TownId と Smashable。TownSmashService の ②'' が集める）。
+-- 中洲の川ぞいの道は建物ではないので付けない
+Town13River.SMASH_ID = "t13market"
+local function tagMarket(root: Instance)
+	local all = root:GetDescendants()
+	table.insert(all, root)
+	for _, d in ipairs(all) do
+		if d:IsA("BasePart") and (string.find(d.Name, "^Market_") or string.find(d.Name, "^Night_MarketLamp") or d:FindFirstAncestor("Market_Mesh") or d:FindFirstAncestor("Night_MarketLamp")) then
+			d:SetAttribute("TownId", Town13River.SMASH_ID)
+			d:SetAttribute("Smashable", true)
+		end
+	end
+end
+
 function Town13River.build(K, parent: Folder): number
 	-- 見た目は街（FukuokaTown）の直下の Visual に置く（WorldClockService の Night_* はそこだけを探す。Town13Hakata と同じ形）
 	local town = parent.Parent or parent
@@ -119,6 +134,8 @@ function Town13River.build(K, parent: Folder): number
 	local visual = K.folder(townVisual, "Town13River")
 	local hits = K.folder(parent, "Parts")
 	buildMarket(K, hits, visual)
+	tagMarket(hits)
+	tagMarket(visual)
 	buildWalk(K, visual)
 	parent:SetAttribute("VisualCount", countParts(visual))
 	local parts = countParts(parent)

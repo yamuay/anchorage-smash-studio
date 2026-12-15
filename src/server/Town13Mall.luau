@@ -11,7 +11,7 @@
 -- 呼ぶのは TOWN-019 の Town13.luau（Town13.AREAS に "Town13Mall" を足すと build が呼ばれる）。Town13Layout.ENABLED が false なら何も作らない。
 -- 置き場所（MALL-MOVE-SE-001 の前）: 南の道（z 156〜163・x −110 まで）の先の空き地（x −111〜−74・z 164〜242）。今は MOVE の所。那珂川〔z 〜155.5 で終わる〕の南のはしの先、空港の区画〔x 〜−112〕の西、
 --   春日神社〔x −72〜〕の東。博多駅の南で春日の手前という、実物（竹下駅の近く）と同じならび。ほかの区画・車の道すじ・高架・飛行機の通り道〔x −457〜−158〕とは重ならない。
--- 部品はすべて Anchored・CanTouch なし。こわれない（TownSmashService の Brk_ ではない）。新しい Remote・保存はない。
+-- 部品はすべて Anchored・CanTouch なし。棟と立体駐車場は吹っ飛ばせる（TOWN-SMASH-ALL-003・下の SMASH）。新しい Remote・保存はない。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -170,6 +170,35 @@ function Town13Mall.watchUplights(parent: Instance)
 	end)
 end
 
+-- TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）:
+-- モールの棟と立体駐車場を、それぞれ 1 けんとして吹っ飛ばせるようにする（属性 TownId と Smashable。TownSmashService の ②'' が集める）。
+-- 広場の敷石・ロボの台・ロボ（TownRobotService）は建物ではないので付けない
+Town13Mall.SMASH = {
+	t13mall = true, -- ショッピングモールの棟（入口の看板もいっしょ）
+	t13mallpark = true, -- うしろの立体駐車場
+}
+local function smashIdOf(name: string): string?
+	if name == "Mall_Parking" or string.find(name, "^Town13Mall_Parking") then
+		return "t13mallpark"
+	end
+	if name == "Mall_Sign" or string.find(name, "^Mall_") or string.find(name, "^Town13Mall_Building") then
+		return "t13mall"
+	end
+	return nil
+end
+local function tagSmash(root: Instance)
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local id = smashIdOf(d.Name)
+			if id then
+				d:SetAttribute("TownId", id)
+				d:SetAttribute("Smashable", true)
+			end
+		end
+	end
+end
+Town13Mall.smashIdOf = smashIdOf
+
 -- K = TownKit（TOWN-019 の組み立てが作る）・parent = この区画の Folder。戻り値 = このフォルダに作った部品の数
 function Town13Mall.build(K: any, parent: Folder): number
 	if Town13Layout.ENABLED ~= true then
@@ -202,12 +231,28 @@ function Town13Mall.build(K: any, parent: Folder): number
 		end
 	end
 	Town13Mall.watchUplights(parent)
+	local building = parent:FindFirstChild("MallBuilding")
+	if building then
+		tagSmash(building)
+	end
+	local plazaFolder = parent:FindFirstChild("MallPlaza")
+	local sign = plazaFolder and plazaFolder:FindFirstChild("Mall_Sign")
+	if sign then
+		-- 入口の上の看板も棟といっしょに消える（看板の下の部品も含めて）
+		for _, d in ipairs({ sign, table.unpack(sign:GetDescendants()) }) do
+			if d:IsA("BasePart") then
+				d:SetAttribute("TownId", "t13mall")
+				d:SetAttribute("Smashable", true)
+			end
+		end
+	end
 	if mesh then
 		-- 置き場所は街（FukuokaTown）の直下の Visual（Town13Kasuga と同じ）
 		local town = parent.Parent or parent
 		local visual = town:FindFirstChild("Visual") or K.folder(town, "Visual")
 		local m = mesh:Clone()
 		m:PivotTo(CFrame.new(K.w(0, 0, 0) + off))
+		tagSmash(m)
 		m.Parent = visual
 	end
 	return count(parent)

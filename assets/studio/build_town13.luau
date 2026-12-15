@@ -307,7 +307,7 @@ local AREAS = {
 	-- 春日神社（TOWN-036・PR #209）。Town13Kasuga.luau が置く
 	Town13Kasuga = { model = 78229263398203, look = "dazaifu" },
 	-- 城跡・美術館・友泉亭・地下街の入口（TOWN-034・PR #210）。Town13Tenjin.luau が置く
-	Town13Tenjin = { model = 99391492985747, look = "hakata" },
+	Town13Tenjin = { model = 126577542549960, look = "hakata" }, -- TOWN-SMASH-ALL-003: 美術館・大広間・地下街の入口を別の MeshPart にして上げ直し（2026-12-15。前 99391492985747）
 	Town13TenjinGreen = { model = 109217560960963, look = "station" },
 	Town13TenjinSeason = { model = 122563247442607, look = "plain" },
 	-- ショッピングモール（TOWN-MALL-001・assets/meshes/town13/t13s_mall.fbx）。Town13Mall.luau が置く。

@@ -388,17 +388,17 @@
       "feature_id": "TOWN-034",
       "path": "meshes/town13/town13_tenjin.fbx",
       "tri_count": 1692,
-      "mesh_count": 1,
+      "mesh_count": 4,
       "source": {
         "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
         "license": "CC0-1.0",
         "generator": "blender/town13_tenjin_kit.py"
       },
       "collision": "separate",
-      "roblox_asset_id": "rbxassetid://99391492985747",
+      "roblox_asset_id": "rbxassetid://126577542549960",
       "roblox_asset_type": "Model",
-      "sha256": "821eac0b8a3169cdc4f7efa9379af941125601a1161eb9a316945f9b990c39f2",
-      "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。城跡・美術館・友泉亭・地下街の入口（画像は hakata の組）。形の権利は公開の前に見直す"
+      "sha256": "74269cfb4715d4d395dae8d69ae0f00c19684ad51773eb03c11200cb847a4934",
+      "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。城跡・美術館・友泉亭・地下街の入口（画像は hakata の組）。形の権利は公開の前に見直す。TOWN-SMASH-ALL-003（2026-12-15）: 美術館の棟・友泉亭の大広間と茶室・地下街の入口を別の MeshPart（Town13Tenjin_Museum / _GardenHall / _Chika）に分けた（三角形の数は同じ 1692）。2026-12-15 に上げ直し（審査 Approved・前は 99391492985747）"
     },
     {
       "id": "AST-TOWN-034-tenjin-green",

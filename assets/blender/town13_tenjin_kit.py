@@ -217,7 +217,8 @@ def castle(main, green, season):
 
 
 # ---------------------------------------- 福岡市美術館（ふう） ----------------------------------------
-def museum(main, green):
+def museum(main, green, bld):
+    """TOWN-SMASH-ALL-003: 棟・ロビー・ひさし（吹っ飛ぶ建物）は bld（Town13Tenjin_Museum）に、台・石段・広場・オブジェは main に"""
     x0, x1, z0, z1 = MUSEUM
     # 前の広場（池の側 = 北 = -z）・台と石段
     main.box(x0 + 0.5, x1 - 0.5, z0, 169.6, 0.0, 0.05, "paving", "paving")
@@ -226,16 +227,16 @@ def museum(main, green):
         main.box(202.0, 208.0, 167.6 + 0.47 * i, 169.0, 0.0, 0.55 * (i + 1) / 3, "paving", "paving")
     # 西の棟 A（1 階はガラス・2 階はれんが色のタイルのかべが前に出る）と、東の棟 B、そのあいだのガラスのロビー
     for (ax0, ax1, az0, az1, top) in ((194.2, 204.5, 170.6, 183.0, 3.6), (207.5, 216.2, 172.0, 183.0, 3.0)):
-        main.box(ax0 + 0.4, ax1 - 0.4, az0 + 0.4, az1 - 0.4, 0.55, 1.5, "glass", "metal")
-        main.box(ax0, ax1, az0, az1, 1.5, top, "ochre_plain", "metal", "metal")
-        main.box(ax0 - 0.05, ax1 + 0.05, az0 - 0.05, az1 + 0.05, top, top + 0.15, "metal", "metal")  # 屋上のふち
-        main.box(ax0 + 0.6, ax1 - 0.6, az0 - 0.06, az0 + 0.02, top - 1.25, top - 0.95, "steel")  # 横に長い窓（北の面）
-    main.box(204.4, 207.6, 171.5, 181.5, 0.55, 2.4, "glass", "metal")
-    main.box(204.3, 207.7, 171.4, 181.6, 2.4, 2.55, "metal", "metal")
+        bld.box(ax0 + 0.4, ax1 - 0.4, az0 + 0.4, az1 - 0.4, 0.55, 1.5, "glass", "metal")
+        bld.box(ax0, ax1, az0, az1, 1.5, top, "ochre_plain", "metal", "metal")
+        bld.box(ax0 - 0.05, ax1 + 0.05, az0 - 0.05, az1 + 0.05, top, top + 0.15, "metal", "metal")  # 屋上のふち
+        bld.box(ax0 + 0.6, ax1 - 0.6, az0 - 0.06, az0 + 0.02, top - 1.25, top - 0.95, "steel")  # 横に長い窓（北の面）
+    bld.box(204.4, 207.6, 171.5, 181.5, 0.55, 2.4, "glass", "metal")
+    bld.box(204.3, 207.7, 171.4, 181.6, 2.4, 2.55, "metal", "metal")
     # 入口のひさしと細い柱
-    main.box(203.6, 208.4, 169.4, 171.5, 2.0, 2.12, "metal", "metal")
+    bld.box(203.6, 208.4, 169.4, 171.5, 2.0, 2.12, "metal", "metal")
     for px in (203.9, 208.1):
-        main.box(px - 0.06, px + 0.06, 169.5, 169.62, 0.55, 2.0, "steel")
+        bld.box(px - 0.06, px + 0.06, 169.5, 169.62, 0.55, 2.0, "steel")
     # 広場のオブジェ（自分で考えた形: 金色の 2 つの四角がずれて重なる）
     main.box(196.4, 197.4, 167.0, 168.0, 0.05, 1.4, "gold", "gold")
     main.box(196.9, 197.9, 167.4, 168.4, 1.0, 2.0, "gold", "gold")
@@ -250,7 +251,8 @@ POND = blob_poly(243.5, 180.5, 8.0, 5.0, 14, 0.12, 1.3)
 ISLAND = (245.6, 181.2)
 
 
-def garden(main, green, season):
+def garden(main, green, season, bld):
+    """TOWN-SMASH-ALL-003: 大広間と茶室（吹っ飛ぶ建物）は bld（Town13Tenjin_GardenHall）に。塀・門・池・庭は main"""
     x0, x1, z0, z1 = GARDEN
     t = 0.4
     green.box(x0 + t, x1 - t, z0 + t, z1 - t, 0.0, 0.03, "grass", "grass")  # 芝生
@@ -268,18 +270,18 @@ def garden(main, green, season):
     main.box(238.6, 241.4, z0 + 0.05, z0 + 0.35, 1.1, 1.28, "steel")
     main.roof(238.1, 241.9, z0 - 0.45, z0 + 0.85, 1.25, 1.8, 1.9, 0.03, "tile")
     # 大広間（池を見る。石の基だん・白い障子のかべ・こい色の柱・瓦の寄棟）と、縁側の板（green）
-    main.box(227.0, 238.0, 187.0, 195.5, 0.0, 0.2, "paving", "paving")
-    main.box(227.6, 237.4, 188.4, 195.0, 0.2, 1.35, "white", "white")
+    bld.box(227.0, 238.0, 187.0, 195.5, 0.0, 0.2, "paving", "paving")
+    bld.box(227.6, 237.4, 188.4, 195.0, 0.2, 1.35, "white", "white")
     for px in (227.6, 230.9, 234.1, 237.4):
-        main.box(px - 0.09, px + 0.09, 187.1, 187.28, 0.2, 1.38, "steel")
-    main.box(227.2, 237.8, 187.0, 187.3, 1.25, 1.4, "steel")  # 縁側の上の梁
-    main.roof(226.6, 238.4, 186.6, 195.9, 1.35, 2.45, 3.0, 0.03, "tile")
-    main.box(229.4, 235.6, 191.17, 191.33, 2.4, 2.56, "steel")  # 棟
+        bld.box(px - 0.09, px + 0.09, 187.1, 187.28, 0.2, 1.38, "steel")
+    bld.box(227.2, 237.8, 187.0, 187.3, 1.25, 1.4, "steel")  # 縁側の上の梁
+    bld.roof(226.6, 238.4, 186.6, 195.9, 1.35, 2.45, 3.0, 0.03, "tile")
+    bld.box(229.4, 235.6, 191.17, 191.33, 2.4, 2.56, "steel")  # 棟
     green.box(227.2, 237.8, 187.05, 188.4, 0.2, 0.32, "wood", "wood")  # 縁側
     # 茶室（小さな建物）
-    main.box(240.0, 243.6, 191.6, 195.0, 0.0, 0.18, "paving", "paving")
-    main.box(240.3, 243.3, 191.9, 194.7, 0.18, 0.95, "white", "white")
-    main.roof(239.8, 243.8, 191.4, 195.2, 0.95, 1.6, 0.05, 0.05, "tile")
+    bld.box(240.0, 243.6, 191.6, 195.0, 0.0, 0.18, "paving", "paving")
+    bld.box(240.3, 243.3, 191.9, 194.7, 0.18, 0.95, "white", "white")
+    bld.roof(239.8, 243.8, 191.4, 195.2, 0.95, 1.6, 0.05, 0.05, "tile")
     # 池（石のふちと水）・島・石の橋・飛び石・岩・雪見灯ろう
     main.prism(grow(POND, 0.35), 0.0, 0.05, "paving", "paving")
     main.prism(POND, 0.0, 0.07, "water", "water")
@@ -310,6 +312,7 @@ def garden(main, green, season):
 
 # ---------------------------------------- 天神地下街の入口 ----------------------------------------
 def entrances(main):
+    """TOWN-SMASH-ALL-003: 呼ぶ側が main に Town13Tenjin_Chika を渡す（3 つの入口で 1 けん）"""
     for (cx, cz, s) in ENTRANCES:
         L, D, H = 1.25, 0.6, 1.25  # 半分の長さ・半分の奥行き・高さ
         main.box(cx - L, cx + L, cz - D, cz + D, 0.0, 0.06, "paving", "paving")  # ふちの石
@@ -438,6 +441,8 @@ def check_places():
             obs.append(("pillar:" + r["id"], p[0] - 0.6, p[0] + 0.6, p[1] - 0.6, p[1] + 0.6))
     lanes = []
     for r in traffic["roads"]:
+        if "ys" in r or "y" in r:
+            continue  # 都市高速（TOWN-040・高架の上の道）は、地面の入口とぶつからない（外わくの四角が街のほとんどをおおうため見ない）
         xs = [q[0] for q in r["loop"]]
         zs = [q[1] for q in r["loop"]]
         lanes.append((r["id"], min(xs) - 0.9, max(xs) + 0.9, min(zs) - 0.9, max(zs) + 0.9))
@@ -526,12 +531,17 @@ def build():
         bpy.data.objects.remove(ob)
     main = Mesh("Town13Tenjin_Main", "hakata")
     green = Mesh("Town13Tenjin_Green", "station")
+    # TOWN-SMASH-ALL-003（Ryota 2026-12-15「神社仏閣以外のすべての建物は吹っ飛ばせるようにしてください」）:
+    # 吹っ飛ぶ建物は別の MeshPart にする（同じ FBX・同じ Model Town13Tenjin の中。Town13Tenjin.luau が TownId を付ける）
+    museum_b = Mesh("Town13Tenjin_Museum", "hakata")
+    hall_b = Mesh("Town13Tenjin_GardenHall", "hakata")
+    chika_b = Mesh("Town13Tenjin_Chika", "hakata")
     trees = []
     castle(main, green, trees)
-    museum(main, green)
-    garden(main, green, trees)
-    entrances(main)
-    objs_main, objs_green = [main.done()], [green.done()]
+    museum(main, green, museum_b)
+    garden(main, green, trees, hall_b)
+    entrances(chika_b)
+    objs_main, objs_green = [main.done(), museum_b.done(), hall_b.done(), chika_b.done()], [green.done()]
     objs_season = []
     for i, (kind, x, z, y, r, rh) in enumerate(trees):
         s = Mesh("Season_%s_t13t%02d" % (kind, i + 1), "plain")
