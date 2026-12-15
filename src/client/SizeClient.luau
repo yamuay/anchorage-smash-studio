@@ -36,6 +36,17 @@ function SizeClient.init()
 	button.Size = UDim2.fromOffset(78, 78)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 17
+	-- I18N-FIT-001: 字をボタンに合わせてちぢめる（上限は今までの 17）。インドネシア語の Membesar（幅 82）が
+	-- ボタン（PC 78・スマホ 64）からはみ出した（Studio 確認 2026-12-15）。日本語の「大きく」「小さく」は 17 のまま入る
+	button.TextScaled = true
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = 17
+	fit.MinTextSize = 9
+	fit.Parent = button
+	local pad = Instance.new("UIPadding") -- 丸いふちに字が当たらないように、左右を少しあける
+	pad.PaddingLeft = UDim.new(0, 6)
+	pad.PaddingRight = UDim.new(0, 6)
+	pad.Parent = button
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.AutoButtonColor = true
 	button.Parent = gui
