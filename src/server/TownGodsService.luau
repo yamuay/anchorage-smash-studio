@@ -1360,7 +1360,7 @@ local giantGods = {} -- [key] = res（今 出ている神さま）
 
 local function giantOn(): boolean
 	local T = Config.TOWN_GIANTS
-	return GIANT ~= nil and GIANT.ENABLED == true and TownScale.FIGHT == true and T ~= nil and T.ENABLED == true
+	return GIANT ~= nil and GIANT.ENABLED == true and TownScale.FIGHT ~= nil and TownScale.FIGHT ~= false and T ~= nil and T.ENABLED == true
 end
 
 -- 見た目の見本（R15 の部品と関節だけ。Humanoid はぬく）。クライアント（client/TownGiants）が写して大きくする。
