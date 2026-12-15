@@ -14,6 +14,8 @@ local FirstHitGuide = {}
 local O = Config.ONBOARD
 local player = Players.LocalPlayer
 local ring, label, stroke = nil, nil, nil
+local YELLOW = Color3.fromRGB(255, 225, 60)
+local INK = Color3.fromRGB(40, 30, 10) -- 黄色の上の字（こい茶色）
 
 -- そのボタンが本当に画面に出ているか（親の板が消えていれば出ていない）
 local function shown(gui)
@@ -53,12 +55,14 @@ local function build()
 	ring.Active = false -- 押せない（下のボタンをじゃましない）
 	ring.ZIndex = 5
 	UI.round(ring, 36)
-	stroke = UI.stroke(ring, UI.colors.orange, 5)
+	-- ふちは黄色（かんたん操作の「連続」ボタンはオレンジなので、オレンジのふちでは見分けにくい・Studio 確認 2026-12-15）
+	stroke = UI.stroke(ring, YELLOW, 5)
 	local text = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled and O.TEXT.first_hit_key or O.TEXT.first_hit
-	local pill = UI.frame(ring, UDim2.fromOffset(210, 30), UDim2.new(0.5, 0, 0, -8), UI.colors.orange, { anchor = Vector2.new(0.5, 1), radius = 15 })
+	-- 字の帯はボタンの左わき（画面のまん中がわ）。上に出すと「ガード」「必殺」の帯の下にかくれた（兄弟の部品が上に描かれる・Studio 確認 2026-12-15）
+	local pill = UI.frame(ring, UDim2.fromOffset(200, 30), UDim2.new(0, -10, 0.5, 0), YELLOW, { anchor = Vector2.new(1, 0.5), radius = 15 })
 	pill.Active = false
 	pill.ZIndex = 5
-	label = UI.label(pill, text, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.white, maxSize = 18 })
+	label = UI.label(pill, text, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = INK, maxSize = 18 })
 	label.ZIndex = 6
 end
 
