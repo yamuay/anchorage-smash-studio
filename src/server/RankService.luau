@@ -35,6 +35,8 @@ local LM100 = nil
 local lastGrow = {} -- [player] = os.clock()（大きくなったパワーの間かく）
 local lastWarp = {} -- [player] = os.clock()（ワープできた時刻）
 local lastAsk = {} -- [player] = os.clock()（ワープを頼まれた時刻。できなくても受けつけの間をあける）
+local lastSpot = {} -- [player] = { p = 前の見回りの位置, t = 時刻 }
+local MAX_SPEED = 220 -- studs/秒（13 倍で走る・乗り物にはねられる より速い動きは、とびうつりとみなす）
 local hereNow = {} -- [player] = いま立っている名所の id（入ったときだけ数える）
 local seenNow = {} -- [player] = { [ミッション番号] = { [名所の id] = true } }（そのミッションで数えた名所）
 local started = {} -- [player] = true（プロフィールが来て、はじめの state を送った）
@@ -157,7 +159,7 @@ local function addXp(player, amount, kind, already)
 end
 
 -- ミッションを進める。できた物はパワーと次のミッションに。戻り値: できた数
-local function progress(player, kind, n)
+local function progress(player, kind, n, onlyIdx)
 	local m = PlayerData.missions(player)
 	if not m then
 		return 0
@@ -165,7 +167,7 @@ local function progress(player, kind, n)
 	local cleared = 0
 	for i, idx in ipairs(m.slots) do
 		local mission = RankBook.mission(idx)
-		if mission.kind == kind then
+		if mission.kind == kind and (onlyIdx == nil or onlyIdx[idx]) then
 			m.prog[i] = (m.prog[i] or 0) + n
 			if m.prog[i] >= mission.need then
 				cleared += 1
@@ -182,7 +184,8 @@ local function progress(player, kind, n)
 end
 
 -- 出来事（サーバーのほかの係が呼ぶ）。kind は Config.RANK.XP のキーか、"warp"（パワーなし・ミッションだけ）
-function RankService.event(player, kind: string, count: number?)
+-- onlyIdx: 進めるミッション番号の集合（名所は、その名所をまだ数えていないミッションだけ進める）。nil なら同じ種類の全部
+function RankService.event(player, kind: string, count: number?, onlyIdx: { [number]: boolean }?)
 	if not enabled() or not alive(player) or PlayerData.missions(player) == nil then
 		return
 	end
@@ -192,7 +195,7 @@ function RankService.event(player, kind: string, count: number?)
 		xp = R.XP.landmark * n -- はじめての名所のパワーだけ（ミッションは進めない）
 	end
 	local missionKind = if kind == "godsAll" or kind == "landmarkXp" then nil elseif kind == "landmarkAgain" then "landmark" else kind
-	local cleared = missionKind and progress(player, missionKind, n) or 0
+	local cleared = missionKind and progress(player, missionKind, n, onlyIdx) or 0
 	-- ミッションのパワー（XP.mission）は PlayerData.completeMission で見こみに入り、表には保存の中で足す（同じミッションを 2 回足さない）
 	if kind == "landmark" or kind == "landmarkXp" then
 		addXp(player, 0, "landmark", xp + cleared * R.XP.mission) -- 名所のパワーは markLandmark で見こみに入っている
@@ -262,7 +265,23 @@ local function checkLandmarks()
 		if not (hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position)) then
 			hereNow[player] = nil -- 街の外（ジム）に出たら、いまの名所の印を消す（もどって入れば また入った扱い）
 		end
-		if hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position) then
+		-- 体の位置は子の画面が動かすので、前の見回りから速すぎる動き（とびうつり）のあとは、その回は名所を数えない（Codex P1）。
+		-- サーバーのワープ・ジムからの出入りは moved でおぼえ直す
+		local jumped = false
+		if hrp and hrp:IsA("BasePart") then
+			local now = os.clock()
+			local last = lastSpot[player]
+			if last and now > last.t then
+				local d = (hrp.Position - last.p).Magnitude
+				jumped = d > MAX_SPEED * (now - last.t) + 30
+			end
+			lastSpot[player] = { p = hrp.Position, t = now }
+		end
+		if jumped and hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position) then
+			-- とびうつった先の名所は「もういる」扱い（あとで歩いて出入りすれば数える）
+			hereNow[player] = lmAt(hrp.Position)
+		end
+		if not jumped and hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position) then
 			local id = lmAt(hrp.Position)
 			local seen = seenNow[player]
 			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
@@ -272,19 +291,21 @@ local function checkLandmarks()
 				-- seen はミッションごと。出ていないあいだの訪問や、ほかのミッションで数えた所は、このミッションでは数える
 				local first = PlayerData.markLandmark(player, id)
 				local counted = false
+				local only = {}
 				for _, idx in ipairs(landmarkMissions(player)) do
 					seen[idx] = seen[idx] or {}
 					if not seen[idx][id] then
 						seen[idx][id] = true
+						only[idx] = true -- このミッションでは まだ数えていない名所（ほかのミッションでは数えない。Codex P2）
 						counted = true
 					end
 				end
 				if first then
 					send(player, "landmark", { id = id })
-					RankService.event(player, if counted then "landmark" else "landmarkXp")
+					RankService.event(player, if counted then "landmark" else "landmarkXp", 1, only)
 				elseif counted then
 					-- 前に来た名所: パワーはなし・ミッションだけ進める（全部まわったあとも「名所に行こう」が終わるように）
-					RankService.event(player, "landmarkAgain")
+					RankService.event(player, "landmarkAgain", 1, only)
 				end
 			end
 		end
@@ -317,6 +338,21 @@ local function othersParams(char: Model): OverlapParams
 	return params
 end
 
+-- 水の板（名前が Water で始まる BasePart）の箱。はじめて使うときに 1 回だけ集める（街の水は動かない）
+local waterCache = nil
+local function waterBoxes(): { { cf: CFrame, half: Vector3 } }
+	if waterCache then
+		return waterCache
+	end
+	waterCache = {}
+	for _, d in ipairs(Workspace:GetDescendants()) do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Water" then
+			table.insert(waterCache, { cf = d.CFrame, half = d.Size / 2 })
+		end
+	end
+	return waterCache
+end
+
 -- 立てる面か: 急な坂・水・海の底はだめ（Codex P1）
 local function goodFooting(hit: RaycastResult): boolean
 	if hit.Normal.Y < 0.75 or hit.Material == Enum.Material.Water then
@@ -326,14 +362,12 @@ local function goodFooting(hit: RaycastResult): boolean
 	if string.sub(name, 1, 6) == "Seabed" or string.sub(name, 1, 5) == "Water" then
 		return false
 	end
-	-- 当たりの無い水の板（街の海）が、上にかぶっていないか
-	local wetParams = RaycastParams.new()
-	wetParams.FilterType = Enum.RaycastFilterType.Exclude
-	wetParams.FilterDescendantsInstances = allChars()
-	wetParams.RespectCanCollide = false
-	local wet = Workspace:Raycast(hit.Position + Vector3.new(0, 40, 0), Vector3.new(0, -39.9, 0), wetParams)
-	if wet and (string.sub(wet.Instance.Name, 1, 5) == "Water" or wet.Material == Enum.Material.Water) then
-		return false
+	-- 街の水の板は当たりも調べ（CanQuery）も無いので、レイでは見えない。名前が Water の板の箱の中（水面より下）かを形で見る（Codex P1）
+	for _, w in ipairs(waterBoxes()) do
+		local lp = w.cf:PointToObjectSpace(hit.Position)
+		if math.abs(lp.X) <= w.half.X and math.abs(lp.Z) <= w.half.Z and lp.Y <= w.half.Y + 0.5 then
+			return false
+		end
 	end
 	return true
 end
@@ -355,15 +389,19 @@ local function poseFits(char: Model, pivot: CFrame): boolean
 	if #Workspace:GetPartBoundsInBox(box, bsize, othersParams(char)) > 0 then
 		return false
 	end
-	-- 調べに出ない部品（CanQuery=false）の体もあるので、ほかの子の体のまん中が箱（少し広げた）の中にないかも見る
-	local half = bsize / 2 + Vector3.new(1.5, 1.5, 1.5)
+	-- 調べに出ない部品（CanQuery=false）の体もあるので、ほかの子の体の外わく（体積）とも重ならないかを見る（Codex P1）
+	local myHalf = bsize / 2
 	for _, other in ipairs(Players:GetPlayers()) do
 		local oc = other.Character
-		local oroot = oc and oc ~= char and oc:FindFirstChild("HumanoidRootPart")
-		if oroot and oroot:IsA("BasePart") then
-			local lp = box:PointToObjectSpace(oroot.Position)
-			if math.abs(lp.X) < half.X and math.abs(lp.Y) < half.Y and math.abs(lp.Z) < half.Z then
-				return false
+		if oc and oc ~= char then
+			local ok, ocf, osize = pcall(oc.GetBoundingBox, oc)
+			if ok then
+				-- 相手の外わくを、こちらの箱の向きで包む箱にして重なりを見る（向きがちがっても少し大きめに見る＝安全な側）
+				local lp = box:PointToObjectSpace(ocf.Position)
+				local r = osize.Magnitude / 2
+				if math.abs(lp.X) < myHalf.X + r and math.abs(lp.Y) < myHalf.Y + osize.Y / 2 and math.abs(lp.Z) < myHalf.Z + r then
+					return false
+				end
 			end
 		end
 	end
@@ -371,9 +409,16 @@ local function poseFits(char: Model, pivot: CFrame): boolean
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	rayParams.FilterDescendantsInstances = allChars()
 	rayParams.RespectCanCollide = true
-	local bottom = (box * CFrame.new(0, -bsize.Y / 2 + 0.3, 0)).Position
-	local foot = Workspace:Raycast(bottom, Vector3.new(0, -4, 0), rayParams)
-	return foot ~= nil and goodFooting(foot)
+	-- 足もと: まん中と 4 すみ（体の幅の 4 割）の 5 点が、どれも 4 studs 以内の立てる面に乗るか（Codex P1）
+	local fx, fz = bsize.X * 0.4, bsize.Z * 0.4
+	for _, o in ipairs({ Vector2.zero, Vector2.new(fx, fz), Vector2.new(-fx, fz), Vector2.new(fx, -fz), Vector2.new(-fx, -fz) }) do
+		local bottom = (box * CFrame.new(o.X, -bsize.Y / 2 + 0.3, o.Y)).Position
+		local foot = Workspace:Raycast(bottom, Vector3.new(0, -4, 0), rayParams)
+		if not foot or not goodFooting(foot) then
+			return false
+		end
+	end
+	return true
 end
 
 -- とぶ先の姿勢をさがす: 名所の前と まわり 6 か所の 1 か所ずつで、上から下へ当たる面を順に見る。
@@ -511,6 +556,7 @@ local function onWarp(player, id)
 		return
 	end
 	char:PivotTo(pivot)
+	lastSpot[player] = { p = pivot.Position, t = os.clock() } -- サーバーのワープは とびうつりに数えない
 	root.AssemblyLinearVelocity = Vector3.zero
 	RankService.event(player, "warp")
 end
@@ -617,7 +663,7 @@ function RankService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastGrow[player], lastWarp[player], started[player] = nil, nil, nil
-		lastAsk[player], seenNow[player], hereNow[player] = nil, nil, nil
+		lastAsk[player], seenNow[player], hereNow[player], lastSpot[player] = nil, nil, nil, nil
 	end)
 
 	task.spawn(function()

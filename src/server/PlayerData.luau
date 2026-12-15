@@ -162,7 +162,7 @@ local function normDone(v, cb, floor)
 				c[idx] = nil
 			end
 		end
-		cb = newCb
+		cb = math.max(cb, newCb) -- cb は下げない（できた物を「まだ」にもどさない。Codex P1）
 	end
 	while c[cb] do
 		c[cb] = nil
