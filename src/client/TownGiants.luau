@@ -4,6 +4,10 @@
 -- 街の乗り物（TownTraffic）と同じ考え: 物理を使わず、毎フレーム CFrame を置くだけなのでスマホでも軽い。サーバーへは何も送らない。
 -- 当たったか・HP・勝ち負けはサーバーが決める（ここの見た目がずれても、決まりは変わらない）。
 -- 見た目: 九州の古墳のはにわから作ったオリジナルの土の人形（丸いつつの体・丸い目と口）。ほかの作品の巨人はまねない。
+-- TOWN-GODS-GIANT-001（Ryota 2026-12-15「神々も大はにわと同じく巨大化させて、大きいときだけ襲ってくるようにして。」）:
+-- Kind = "god" の体は街の神さま。サーバー（TownGodsService）が ReplicatedStorage.TownGodLooks に置いた見本（R15 の部品と関節）を写して、
+-- 大はにわと同じ高さ（BODY.HEIGHT × Size）に大きくする。根の部品だけを毎フレーム置き、首・かた・またの関節（C0）を回して、歩き・合図・よろけを見せる。
+-- 見本がとどかないときは、土の人形の形で出す（名前の札は神さまの名前）。カメラから GOD_SHOW より遠い神さまの体はしまう（30 体ぶんをかかない）
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +26,12 @@ local RED = Color3.fromRGB(255, 70, 60)
 local SHOW_DIST = 4500 -- カメラからこれより遠い大はにわは部品を動かさない（studs）
 local SOUND_DIST = 900 -- 当たった音が聞こえる距離
 local OCCLUDE_ALPHA = 0.7 -- カメラと自分のあいだの大はにわの、すけぐあい
+local GOD_SHOW = 2600 -- カメラからこれより遠い神さまの体は、しまう（札が見える 2200 より少し遠く）
+local GOD_WAIT = 15 -- 神さまの見本がとどくのを待つ秒（だめなら土の人形の形）
+-- 見本がないときの神さまの色（白い土と金）と、合図の長さの予備
+local GOD_FALLBACK = { name = "", size = 1, color = { 236, 222, 190 }, trim = { 204, 164, 84 }, punch = { 1 }, stomp = { 1.2 } }
+-- 組 → 関節（Motor6D）の名前
+local GOD_JOINTS = { head = "Neck", armL = "LeftShoulder", armR = "RightShoulder", legL = "LeftHip", legR = "RightHip" }
 
 local looksFolder: Folder? = nil
 local looks = {} -- [node] = look
@@ -83,13 +93,91 @@ local function partsFor(kind: string)
 	return list
 end
 
+-- ---- 神さまの体（見本を写して大きくする） --------------------------------------------------------------------
+local function godTemplate(node: Instance): Model?
+	local store = ReplicatedStorage:FindFirstChild("TownGodLooks")
+	local id = node:GetAttribute("Look")
+	local tpl = if store and typeof(id) == "string" then store:FindFirstChild(id) else nil
+	if not tpl or not tpl:IsA("Model") then
+		return nil
+	end
+	-- サーバーが書いた数の部品が、ぜんぶとどいてから
+	local want = tpl:GetAttribute("Parts")
+	local n = 0
+	for _, d in ipairs(tpl:GetDescendants()) do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return if typeof(want) == "number" and n >= want then tpl else nil
+end
+
+local function buildRig(node: Instance, size: number)
+	local tpl = godTemplate(node)
+	if not tpl then
+		return nil
+	end
+	local model = tpl:Clone()
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local _, box = model:GetBoundingBox()
+	if not (root and root:IsA("BasePart")) or box.Y < 0.5 then
+		model:Destroy()
+		return nil
+	end
+	model.Name = "GodBody"
+	model.PrimaryPart = root
+	model:ScaleTo(G.BODY.HEIGHT * size / box.Y)
+	local cf, scaled = model:GetBoundingBox()
+	local meshes, joints = {}, {}
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = d == root -- 根だけ止めて、ほかは関節でついてくる（物理は動かない）
+			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+			d.Massless = true
+			if d ~= root then
+				table.insert(meshes, d)
+			end
+		elseif d:IsA("Motor6D") then
+			joints[d.Name] = { motor = d, c0 = d.C0, last = CFrame.identity }
+		end
+	end
+	local glow = Instance.new("Highlight")
+	glow.FillColor = Color3.new(1, 1, 1)
+	glow.FillTransparency = 0.35
+	glow.OutlineTransparency = 1
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Enabled = false
+	glow.Parent = model
+	return {
+		model = model, root = root, meshes = meshes, joints = joints, glow = glow,
+		-- 足のうら（体の原点）から根の部品のまん中まで
+		offset = Vector3.new(0, root.Position.Y - (cf.Position.Y - scaled.Y / 2), 0),
+		lastCF = nil, shown = true,
+	}
+end
+
+local function turnJoint(rig, group: string, rot: CFrame)
+	local j = rig.joints[GOD_JOINTS[group]]
+	if j and j.last ~= rot then
+		j.last = rot
+		j.motor.C0 = j.c0 * rot
+	end
+end
+
 local function build(node: Configuration)
 	local kind = node:GetAttribute("Kind")
-	local def = typeof(kind) == "string" and G.KINDS[kind] or nil
+	local isGod = kind == "god"
+	local def = if isGod then GOD_FALLBACK elseif typeof(kind) == "string" then G.KINDS[kind] else nil
 	if not def or not looksFolder then
 		return nil
 	end
-	local size = def.size
+	local sizeAttr = node:GetAttribute("Size")
+	local size = if typeof(sizeAttr) == "number" and sizeAttr > 0 then sizeAttr else def.size
+	local label = node:GetAttribute("Label")
+	local rig = if isGod then buildRig(node, size) else nil
+	if isGod then
+		kind = "clay" -- 見本がないときの形
+	end
 	local colors = {
 		main = rgb(def.color), trim = rgb(def.trim), black = BLACK,
 		moss = Color3.fromRGB(96, 132, 72), neon = Color3.fromRGB(255, 240, 120), crown = Color3.fromRGB(250, 208, 70),
@@ -97,7 +185,7 @@ local function build(node: Configuration)
 	local model = Instance.new("Model")
 	model.Name = "GiantLook_" .. node.Name
 	local parts, offsets, groups, baseColors = {}, {}, {}, {}
-	for _, d in ipairs(partsFor(kind)) do
+	for _, d in ipairs(if rig then {} else partsFor(kind)) do
 		local p = Instance.new("Part")
 		p.Shape = if d[2] == "cyl" then Enum.PartType.Cylinder elseif d[2] == "ball" then Enum.PartType.Ball else Enum.PartType.Block
 		p.Size = d[3] * size
@@ -136,7 +224,7 @@ local function build(node: Configuration)
 	name.TextScaled = true
 	name.TextColor3 = Color3.new(1, 1, 1)
 	name.TextStrokeTransparency = 0.3
-	name.Text = def.name
+	name.Text = if typeof(label) == "string" then label else def.name
 	name.Parent = gui
 	local back = Instance.new("Frame")
 	back.Size = UDim2.new(1, -20, 0, 10)
@@ -186,8 +274,12 @@ local function build(node: Configuration)
 		d.Parent = nil
 		return d
 	end
+	if rig then
+		rig.model.Parent = model
+	end
 	model.Parent = looksFolder
 	local look = {
+		rig = rig,
 		node = node, def = def, size = size, model = model, parts = parts, offsets = offsets, groups = groups, colors = baseColors,
 		cfs = table.create(#parts), anchor = anchor, fill = fill, bang = bang, ring = disc(0.8), core = disc(0.55),
 		pos = nil, face = nil, phase = 0, lastHitSeen = node:GetAttribute("HitAt"), flashUntil = 0, faded = false,
@@ -196,6 +288,9 @@ local function build(node: Configuration)
 end
 
 local function destroy(look)
+	if look.rig then
+		look.rig.model:Destroy() -- しまってある（親なし）ときも消す
+	end
 	look.model:Destroy()
 	look.ring:Destroy()
 	look.core:Destroy()
@@ -204,6 +299,15 @@ end
 -- ---- 毎フレーム --------------------------------------------------------------------------------------------
 local function rotX(a: number): CFrame
 	return CFrame.Angles(a, 0, 0)
+end
+
+-- 合図の長さ（秒）。サーバーが書いた AtkT を先に（神さまは KINDS にない）
+local function windupOf(look, atkKind): number
+	local t = look.node:GetAttribute("AtkT")
+	if typeof(t) == "number" and t > 0 then
+		return t
+	end
+	return if atkKind == "stomp" then look.def.stomp[1] else look.def.punch[1]
 end
 
 local function update(look, dt: number, now: number, camPos: Vector3, focus: Vector3?)
@@ -228,7 +332,24 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if f.Magnitude < 0.01 then
 		f = face
 	end
-	if (pos - camPos).Magnitude > SHOW_DIST and state ~= "down" then
+	local camDist = (pos - camPos).Magnitude
+	local rig = look.rig
+	if rig then
+		local show = camDist <= GOD_SHOW or state == "down"
+		if show ~= rig.shown then
+			rig.shown = show
+			rig.model.Parent = if show then look.model else nil
+		end
+		if not show then
+			if look.ring.Parent ~= nil then
+				look.ring.Parent = nil
+				look.core.Parent = nil
+			end
+			look.bang.Enabled = false
+			return
+		end
+	end
+	if camDist > SHOW_DIST and state ~= "down" then
 		return
 	end
 	local speed = v.Magnitude
@@ -256,7 +377,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local atkKind = node:GetAttribute("AtkKind")
 	if state == "windup" then
 		local atkAt = node:GetAttribute("AtkAt")
-		local total = if atkKind == "stomp" then look.def.stomp[1] else look.def.punch[1]
+		local total = windupOf(look, atkKind)
 		local u = if typeof(atkAt) == "number" then math.clamp(1 - (atkAt - now) / total, 0, 1) else 0
 		if atkKind == "stomp" then
 			legR = rotX(1.1 * u) -- 足を前へ高く上げる
@@ -288,9 +409,16 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		if typeof(dir) == "Vector3" then
 			offset = dir * (260 * size * u) + Vector3.new(0, 150 * size * 4 * u * (1 - u), 0)
 		end
-		bodyTilt = CFrame.Angles(-u * 5, 0, u * 2)
-		armL, armR = rotX(2.6), rotX(2.6)
-		alpha = math.clamp((u - 0.45) / 0.55, 0, 1)
+		if look.rig then
+			-- 神さまは、たおれる・こわれる見せ方をしない: のけぞってふっとび、おわりに光の中へ帰る
+			bodyTilt = rotX(-0.5 * math.sin(u * math.pi))
+			armL, armR = rotX(1.2), rotX(1.2)
+			alpha = math.clamp((u - 0.75) / 0.25, 0, 1)
+		else
+			bodyTilt = CFrame.Angles(-u * 5, 0, u * 2)
+			armL, armR = rotX(2.6), rotX(2.6)
+			alpha = math.clamp((u - 0.45) / 0.55, 0, 1)
+		end
 	elseif focus then
 		-- カメラと自分の体のあいだに立つ・カメラが体の中に入ったときは、すける（Studio で、大はにわのせなかで自分が見えなかった）
 		local radius = G.BODY.RADIUS * size
@@ -328,6 +456,26 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		bodyTilt *= rotX(0.06)
 	end
 	local root = CFrame.lookAt(pos + offset + Vector3.new(0, bob, 0), pos + offset + Vector3.new(0, bob, 0) + f) * bodyTilt
+	if rig then
+		local rootCF = root * CFrame.new(rig.offset)
+		if rootCF ~= rig.lastCF then
+			rig.lastCF = rootCF
+			rig.root.CFrame = rootCF
+		end
+		turnJoint(rig, "head", head)
+		turnJoint(rig, "armL", armL)
+		turnJoint(rig, "armR", armR)
+		turnJoint(rig, "legL", legL)
+		turnJoint(rig, "legR", legR)
+		if alpha ~= look.alpha then
+			for _, part in ipairs(rig.meshes) do
+				part.Transparency = alpha
+			end
+		end
+		if flash ~= look.flashing then
+			rig.glow.Enabled = flash
+		end
+	end
 	local groupCF = {
 		body = root,
 		head = root * CFrame.new(PIVOTS.head * size) * head,
@@ -345,7 +493,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		end
 	end
 	look.flashing, look.alpha = flash, alpha
-	Workspace:BulkMoveTo(look.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	if #look.parts > 0 then
+		Workspace:BulkMoveTo(look.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	look.anchor.CFrame = CFrame.new(pos + offset + Vector3.new(0, G.BODY.HEIGHT * size + bob, 0))
 	-- 札と HP
 	local hp, maxHp = node:GetAttribute("Hp"), node:GetAttribute("MaxHp")
@@ -359,7 +509,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local showRing = state == "windup" and typeof(atk) == "Vector3" and typeof(atkAt) == "number"
 	look.bang.Enabled = showRing
 	if showRing then
-		local total = if atkKind == "stomp" then look.def.stomp[1] else look.def.punch[1]
+		local total = windupOf(look, atkKind)
 		local u = math.clamp(1 - (atkAt - now) / total, 0, 1)
 		local center = Vector3.new(atk.X, p.Y + 0.8, atk.Z)
 		local r = atk.Y
@@ -387,6 +537,11 @@ local function add(node: Instance)
 		while node.Parent and node:GetAttribute("Kind") == nil and tries < 50 do
 			tries += 1
 			task.wait(0.1)
+		end
+		-- 神さま: 見本（ReplicatedStorage.TownGodLooks）がとどくまで少し待つ
+		local t0 = os.clock()
+		while node.Parent and node:GetAttribute("Kind") == "god" and godTemplate(node) == nil and os.clock() - t0 < GOD_WAIT do
+			task.wait(0.5)
 		end
 		if node.Parent and not looks[node] then
 			looks[node] = build(node :: Configuration)

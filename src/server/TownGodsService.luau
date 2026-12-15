@@ -25,6 +25,8 @@ local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSparService = require(script.Parent.TownSparService)
 local CoachDummy = require(script.Parent.CoachDummy)
+local CoachLook = require(script.Parent.CoachLook) -- TOWN-GODS-GIANT-001（大きな神さまの見た目の見本）
+local TownGiantService = require(script.Parent.TownGiantService) -- TOWN-GODS-GIANT-001（大はにわと同じ決まりで動かす）
 local SparCoach = require(script.Parent.SparCoach)
 local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
@@ -1346,9 +1348,148 @@ function spawnGod(spawn)
 	task.spawn(wander, god)
 end
 
+-- ---- TOWN-GODS-GIANT-001: 大きな神さま --------------------------------------------------------------------
+-- Ryota 2026-12-15「神々も大はにわと同じく巨大化させて、大きいときだけ襲ってくるようにして。」
+-- 実寸の街（HP の戦い）で大はにわが動いているときは、神さま 30 体を 1 倍の人形（CoachDummy）でなく、TownGiantService の
+-- 「住んでいる大きな体」として出す。歩く・ねらう（街のモンコンの 13 倍の子だけ）・合図・当たり・HP はぜんぶ TownGiantService（大はにわと同じ決まり）。
+-- ここがするのは: 見た目の見本を ReplicatedStorage.TownGodLooks に置く・自分の場所（地区・名所のまわり）に出す・
+-- 技が決まったときのアンカレPとランクのパワー（前の総攻撃と同じ数え方: 1 体ごとに GODS_P_EACH・1 日の上限あり）・RESPAWN 秒あとに出し直す。
+-- 総攻撃（1 体に当てると全員でけいこ）と 1 倍の人形は、このときは作らない。新しい Remote なし
+local GIANT = G.GIANT
+local giantGods = {} -- [key] = res（今 出ている神さま）
+
+local function giantOn(): boolean
+	local T = Config.TOWN_GIANTS
+	return GIANT ~= nil and GIANT.ENABLED == true and TownScale.FIGHT ~= nil and TownScale.FIGHT ~= false and T ~= nil and T.ENABLED == true
+end
+
+-- 見た目の見本（R15 の部品と関節だけ。Humanoid はぬく）。クライアント（client/TownGiants）が写して大きくする。
+-- 読みこめない神さまは見本なし＝クライアントが土の人形の形で出す
+local function makeGiantLooks()
+	local store = Instance.new("Folder")
+	store.Name = "TownGodLooks"
+	store.Parent = ReplicatedStorage
+	for _, def in ipairs(G.GODS) do
+		task.spawn(function()
+			local model = CoachLook.createLook({ PARTS_MODEL = def.model, TEXTURE = def.texture, JOINTS = JOINTS[def.id] })
+			if not model then
+				return
+			end
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid:Destroy()
+			end
+			local count = 0
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+					d.Massless = true
+					count += 1
+				end
+			end
+			model.Name = def.id
+			model:SetAttribute("Parts", count) -- クライアントは、この数の部品がとどいてから写す
+			model.Parent = store
+		end)
+	end
+end
+
+local function giantSpot(god, height: number): Vector3?
+	for _ = 1, GIANT.SPOT_TRIES do
+		local spot = pickSpot(god, nil, 3)
+		local ok = spot and TownGiantService.standable(spot, height)
+		if ok then
+			return ok
+		end
+	end
+	return nil
+end
+
+local spawnGiantGod
+
+local function giantDown(res, player, tell: boolean)
+	local gained = 0
+	local okP, got = pcall(AnchorPService.godBeaten, player, res.seq, res.key, false)
+	if okP then
+		gained = got or 0
+	else
+		warn("[TownGodsService] アンカレPに失敗: " .. tostring(got))
+	end
+	RankService.event(player, "god") -- RETAIN-RANK-001
+	if tell then
+		notice(player, if gained > 0 then string.format(GIANT.TEXT.out_p, res.def.name, gained) else string.format(GIANT.TEXT.out, res.def.name))
+	end
+end
+
+local function giantGone(res)
+	if giantGods[res.key] == res then
+		giantGods[res.key] = nil
+	end
+	task.delay(GIANT.RESPAWN, spawnGiantGod, res.spawn)
+end
+
+function spawnGiantGod(spawn)
+	local def = spawn.def
+	local level = GIANT.LEVELS[def.level]
+	local rect = areaOf(spawn)
+	if not (rect and level) then
+		warn("[TownGodsService] 表が足りない: " .. tostring(spawn.key))
+		return
+	end
+	local god = { def = def, spawn = spawn, key = spawn.key, rect = rect }
+	local res = nil
+	if TownGiantService.active() then
+		refreshIgnore()
+		local home = giantSpot(god, Config.TOWN_GIANTS.BODY.HEIGHT * level.size)
+		if home then
+			local body = table.clone(level)
+			body.name = def.name
+			local span = if rect.kind == "ring" then rect.r * 2 else math.sqrt((rect.x1 - rect.x0) ^ 2 + (rect.z1 - rect.z0) ^ 2)
+			raidSeq += 1 -- アンカレP の id（この回のサーバーで 1 回ずつ。同じ神さまでも、出し直すたびに新しい番号）
+			res = {
+				key = spawn.key, look = def.id, def = body, spawn = spawn, seq = raidSeq,
+				home = home, leash = math.max(G.HOME_LEASH * TownScale.S, span * TownScale.S + G.HOME_LEASH), wake = GIANT.WAKE,
+				text = GIANT.TEXT, onDown = giantDown, onGone = giantGone,
+			}
+			if not TownGiantService.addResident(res) then
+				res = nil
+			end
+		end
+	end
+	if not res then
+		spawn.misses = (spawn.misses or 0) + 1
+		if spawn.misses == 1 or spawn.misses % 10 == 0 then
+			warn("[TownGodsService] 大きな神さまの立てる所が見つからない（あとでまたさがす）: " .. spawn.key)
+		end
+		task.delay(GIANT.RETRY, spawnGiantGod, spawn)
+		return
+	end
+	spawn.misses = 0
+	giantGods[spawn.key] = res
+end
+
+local function initGiant()
+	makeGiantLooks()
+	task.spawn(function()
+		local t0 = os.clock()
+		while not (FukuokaTown.toWorld(0, 0)) and os.clock() - t0 < 60 do
+			task.wait(1)
+		end
+		task.wait(3)
+		for _, spawn in ipairs(spawnList()) do
+			spawnGiantGod(spawn)
+			task.wait()
+		end
+	end)
+end
+
 -- 確認用（Studio のコマンドから）: 今の神さまの様子
 function TownGodsService.debugState()
 	local out = {}
+	for key, res in pairs(giantGods) do
+		table.insert(out, { id = key, state = "giant", pos = res.home, level = res.spawn.def.level })
+	end
 	for _, g in ipairs(gods) do
 		local root = g.model and g.model:FindFirstChild("HumanoidRootPart")
 		table.insert(out, { id = g.key, state = g.state, pos = root and root.Position, kid = g.raid and g.raid.kid.Name, waiting = g.waiting, godOuts = g.godOuts })
@@ -1358,6 +1499,10 @@ end
 
 function TownGodsService.init()
 	if not (G and G.ENABLED and SP and SP.ENABLED and Config.FUKUOKA_TOWN.ENABLED and ST.ENABLED) then
+		return
+	end
+	if giantOn() then
+		initGiant() -- TOWN-GODS-GIANT-001: 大きな神さま（1 倍の人形と総攻撃は作らない）
 		return
 	end
 	for _, pair in ipairs({ { GOD_GROUP, BODY_GROUP }, { GOD_GROUP, GOD_GROUP } }) do

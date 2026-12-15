@@ -8,6 +8,10 @@
 --     クライアントから来る新しい通信はない。保存しない。
 --   ・子の HP は StreetFightService が持つ（foeHit・heal）。1 発の強さの数（§8-SMASH の DAMAGE）と人どうしの戦いの決まりは変えない。
 --   ・打つのは街のモンコンを着けた 13 倍の子だけ。1 倍の子・モンコンなしの子・ひと休み中・もどった直後・スパーや神さまとの勝負の間の子は打たない。
+-- TOWN-GODS-GIANT-001（Ryota 2026-12-15「神々も大はにわと同じく巨大化させて、大きいときだけ襲ってくるようにして。」）:
+--   ・街の神さま（TownGodsService）も、同じ決まりの「住んでいる大きな体」（g.res）としてここで動かす（addResident）。
+--     ウェーブの数・MAX_ALIVE・clearAll には入らない。建物はふまない。自分の場所（home）から leash より遠くへは追わず、歩いて帰る。
+--     子が wake より遠いときは止まって待つ。たおれたあとは TownGodsService が RESPAWN 秒あとに出し直す（res.onGone）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -229,7 +233,7 @@ end
 local function publishWave()
 	local left = #pending
 	for _, g in ipairs(giants) do
-		if g.state ~= "down" then
+		if g.state ~= "down" and not g.res then
 			left += 1
 		end
 	end
@@ -288,17 +292,29 @@ local function activeCount(): number
 	return n
 end
 
-local function spawnGiant(kindId: string, at: Vector3?): boolean
-	local def = G.KINDS[kindId]
+-- ウェーブの大はにわの数（住んでいる神さま g.res は数えない）
+local function waveCount(): number
+	local n = 0
+	for _, g in ipairs(giants) do
+		if not g.res then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- res があれば「住んでいる大きな体」（TOWN-GODS-GIANT-001・神さま）: def は res.def・場所は at（かならず渡す）・HP はウェーブで増えない
+local function spawnGiant(kindId: string, at: Vector3?, res: any?): any
+	local def = if res then res.def else G.KINDS[kindId]
 	if not def or not folder then
-		return false
+		return nil
 	end
 	local height = G.BODY.HEIGHT * def.size
-	local spot = at or spawnSpot(height)
+	local spot = at or (if res then nil else spawnSpot(height))
 	if not spot then
-		return false
+		return nil
 	end
-	local scaleHp = math.min(G.HP_WAVE_MAX, 1 + G.HP_PER_WAVE * math.max(0, wave - 1))
+	local scaleHp = if res then 1 else math.min(G.HP_WAVE_MAX, 1 + G.HP_PER_WAVE * math.max(0, wave - 1))
 	if def.boss then
 		scaleHp *= 1 + G.HP_PER_PLAYER * math.max(0, activeCount() - 1)
 	end
@@ -318,9 +334,15 @@ local function spawnGiant(kindId: string, at: Vector3?): boolean
 		target = nil, helloUntil = 0, nextAttackAt = 0, attack = nil,
 		goal = nil, pauseUntil = now() + 1.5, stuckFor = 0, farFor = 0,
 		gaveUp = {}, hitters = {}, footHits = {},
+		res = res, returning = false, returnFor = 0,
 	}
 	node:SetAttribute("Kind", kindId)
 	node:SetAttribute("Size", def.size)
+	if res then
+		-- クライアントは Config.TOWN_GIANTS.KINDS にない体を、この属性から作る（Look = ReplicatedStorage.TownGodLooks の見本の名前）
+		node:SetAttribute("Label", def.name)
+		node:SetAttribute("Look", res.look)
+	end
 	node:SetAttribute("Hp", maxHp)
 	node:SetAttribute("MaxHp", maxHp)
 	node:SetAttribute("Face", face)
@@ -330,7 +352,7 @@ local function spawnGiant(kindId: string, at: Vector3?): boolean
 	node.Parent = folder
 	table.insert(giants, g)
 	puff(spot + Vector3.new(0, height * 0.4, 0), def.size)
-	return true
+	return g
 end
 
 local function removeGiant(g)
@@ -339,12 +361,18 @@ local function removeGiant(g)
 		table.remove(giants, i)
 	end
 	g.node:Destroy()
+	if g.res and g.res.onGone then
+		task.spawn(g.res.onGone, g.res) -- 神さま: TownGodsService が RESPAWN 秒あとに出し直す
+	end
 end
 
+-- ウェーブの大はにわを全部消す（住んでいる神さまは残す）
 local function clearAll()
 	for i = #giants, 1, -1 do
-		giants[i].node:Destroy()
-		giants[i] = nil
+		if not giants[i].res then
+			giants[i].node:Destroy()
+			table.remove(giants, i)
+		end
 	end
 	table.clear(pending)
 end
@@ -425,8 +453,20 @@ local function downGiant(g, dir: Vector3)
 	g.node:SetAttribute("Hp", 0)
 	setState(g, "down", G.FADE)
 	publishMove(g, true)
+	local res = g.res
 	for player in pairs(g.hitters) do
-		if player.Parent == Players then
+		if res then
+			-- 神さま: 数えるのは TownGodsService（アンカレP・ランク・お知らせ）。大はにわの「合計 ○体」には入れない
+			if player.Parent == Players then
+				local inPair = SmashCombatService.inTownPair(player)
+				if not inPair then
+					StreetFightService.heal(player, G.HEAL_ON_DOWN)
+				end
+				if res.onDown then
+					task.spawn(res.onDown, res, player, not inPair)
+				end
+			end
+		elseif player.Parent == Players then
 			downs[player] = (downs[player] or 0) + 1
 			player:SetAttribute("GiantDowns", downs[player])
 			if not SmashCombatService.inTownPair(player) then -- Codex P1: ほかの勝負の HP の表示を上書きしない
@@ -506,6 +546,9 @@ local function onSwing(attacker, technique)
 		downGiant(g, away)
 		return
 	end
+	if g.returning and g.res and flat(hrp.Position - g.res.home).Magnitude < g.res.leash then
+		g.returning = false -- 帰るとちゅうの神さまに、自分の場所の中から当てた: ふり向いて相手をする（帰る背中を打ちつづけられないように）
+	end
 	if big and g.target == nil and fightable(attacker) then
 		g.target, g.helloUntil = attacker, t + G.HELLO
 	end
@@ -528,7 +571,7 @@ local function onSwing(attacker, technique)
 		if #keep >= G.FOOT_HITS and g.state ~= "stagger" then
 			stagger(g)
 			for player in pairs(g.hitters) do
-				notice(player, G.TEXT.stagger)
+				notice(player, if g.res then g.res.text.stagger else G.TEXT.stagger)
 			end
 		end
 		return
@@ -558,6 +601,7 @@ local function startAttack(g, kind: string, center: Vector3)
 	g.vel = Vector3.zero
 	-- Atk = (輪のまん中 x, 半径, z)・AtkAt = 当たる時刻。クライアントは地面に赤い輪を出す
 	g.node:SetAttribute("AtkKind", kind)
+	g.node:SetAttribute("AtkT", spec[1]) -- 合図の長さ（クライアントの動きと輪の広がり。KINDS にない体〔神さま〕のため）
 	g.node:SetAttribute("AtkAt", g.attack.at)
 	g.node:SetAttribute("Atk", Vector3.new(center.X, spec[3], center.Z))
 	setState(g, "windup", spec[1])
@@ -645,7 +689,7 @@ local function step(g, dir: Vector3, dist: number, dt: number): boolean
 		if crowded(g, to) or not openGround(to) then
 			continue
 		end
-		if G.SMASH_BUILDINGS and not nearTry(to) then
+		if G.SMASH_BUILDINGS and not g.res and not nearTry(to) then
 			TownSmashService.smashAround(to, g.radius, d)
 		end
 		local spot = standable(to, g.height)
@@ -703,7 +747,39 @@ local function think(g, dt: number, anchors)
 	for _, hrp in ipairs(anchors) do
 		near = math.min(near, flat(hrp.Position - g.pos).Magnitude)
 	end
-	g.farFor = if near > G.FAR then g.farFor + dt else 0
+	local res = g.res
+	if res then
+		-- 神さま: 子が遠いときは止まって待つ。自分の場所から leash より遠くへ出たら、ねらうのをやめて歩いて帰る
+		if near > res.wake then
+			g.target, g.goal = nil, nil
+			if g.vel.Magnitude > 0 then
+				g.vel = Vector3.zero
+				publishMove(g, true)
+			end
+			return
+		end
+		local fromHome = flat(g.pos - res.home).Magnitude
+		if fromHome > res.leash then
+			if not g.returning then
+				g.returning, g.returnFor, g.goal = true, 0, nil
+			end
+		elseif fromHome < res.leash * 0.5 then
+			g.returning = false
+		end
+		if g.returning then
+			g.target = nil
+			g.returnFor += dt
+			if g.returnFor >= res.leash / math.max(g.def.speed, 1) + 8 then
+				-- 歩いて帰れない（川や建物にはさまれた）: 白いけむりで自分の場所へ
+				puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+				g.pos, g.vel, g.goal, g.returning = res.home, Vector3.zero, nil, false
+				puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+				publishMove(g, true)
+				return
+			end
+		end
+	end
+	g.farFor = if near > G.FAR and not res then g.farFor + dt else 0
 	if g.farFor >= G.FAR_SECONDS then
 		local spot = spawnSpot(g.height)
 		g.farFor = 0
@@ -720,7 +796,7 @@ local function think(g, dt: number, anchors)
 	if target and (not fightable(target) or flat((rootOf(target) :: BasePart).Position - g.pos).Magnitude > G.LOSE) then
 		target, g.target = nil, nil
 	end
-	if not target then
+	if not target and not g.returning then
 		target = pickTarget(g)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, t + G.HELLO, 0
@@ -782,13 +858,22 @@ local function think(g, dt: number, anchors)
 		return
 	end
 	-- 歩き回る
-	if g.goal == nil then
+	if g.goal == nil and g.returning and res then
+		g.goal, g.stuckFor = res.home, 0
+	elseif g.goal == nil then
 		g.vel = Vector3.zero
 		if t >= g.pauseUntil then
 			for _ = 1, 6 do
 				local a = rng:NextNumber(0, 2 * math.pi)
 				local r = rng:NextNumber(G.WANDER_STEP[1], G.WANDER_STEP[2])
 				local spot = standable(g.pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), g.height)
+				if spot and res then
+					-- 神さまは自分の場所のまわりだけ（遠ざかる向きは、leash の半分まで）
+					local d = flat(spot - res.home).Magnitude
+					if d > res.leash * 0.5 and d > flat(g.pos - res.home).Magnitude then
+						spot = nil
+					end
+				end
 				if spot then
 					g.goal, g.stuckFor = spot, 0
 					break
@@ -804,7 +889,7 @@ local function think(g, dt: number, anchors)
 		if dist < 12 then
 			g.goal, g.vel = nil, Vector3.zero
 			g.pauseUntil = t + rng:NextNumber(G.WANDER_PAUSE[1], G.WANDER_PAUSE[2])
-		elseif step(g, to / dist, math.min(dist, g.def.wander * dt), dt) then
+		elseif step(g, to / dist, math.min(dist, (if g.returning then g.def.speed else g.def.wander) * dt), dt) then
 			g.stuckFor = 0
 		else
 			g.stuckFor += dt
@@ -829,7 +914,7 @@ local function hints(list)
 			for _, g in ipairs(giants) do
 				if hrp and g.state ~= "down" and flat(hrp.Position - g.pos).Magnitude <= G.HINT_DIST then
 					hintAt[player] = t
-					notice(player, G.TEXT.hint)
+					notice(player, if g.res then g.res.text.hint else G.TEXT.hint)
 					break
 				end
 			end
@@ -856,11 +941,11 @@ local function tick(dt: number, slow: boolean)
 		end
 	end
 	if phase == "fight" then
-		if slow and #pending > 0 and #giants < G.MAX_ALIVE and spawnGiant(pending[#pending], nil) then
+		if slow and #pending > 0 and waveCount() < G.MAX_ALIVE and spawnGiant(pending[#pending], nil) then
 			table.remove(pending)
 			publishWave()
 		end
-		if #pending == 0 and #giants == 0 then
+		if #pending == 0 and waveCount() == 0 then
 			waveCleared()
 		end
 	end
@@ -889,7 +974,27 @@ function TownGiantService.debugState()
 end
 
 function TownGiantService._spawn(kindId: string, at: Vector3?): boolean
-	return spawnGiant(kindId, at)
+	return spawnGiant(kindId, at) ~= nil
+end
+
+-- TOWN-GODS-GIANT-001: 住んでいる大きな体（街の神さま）を出す。動いていないとき（ENABLED = false・実寸の街でない）は false。
+-- res = { key, look, def = { name, size, hp, speed, wander, punch, stomp, cooldown }, home, leash, wake,
+--         text = { hint, stagger }, onDown = fn(res, player, tell), onGone = fn(res) }
+function TownGiantService.addResident(res): boolean
+	if not folder or type(res) ~= "table" or type(res.def) ~= "table" or typeof(res.home) ~= "Vector3" then
+		return false
+	end
+	return spawnGiant("god", res.home, res) ~= nil
+end
+
+function TownGiantService.active(): boolean
+	return folder ~= nil
+end
+
+-- 高さ height の大きな体が立てる所か（TownGodsService が神さまの場所をさがすのに使う）
+function TownGiantService.standable(at: Vector3, height: number): Vector3?
+	refreshIgnore()
+	return standable(at, height)
 end
 
 function TownGiantService._startWave(n: number)

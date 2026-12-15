@@ -5908,5 +5908,45 @@
   "th": "กดปุ่ม J หรือคลิกตรงนี้เพื่อชก!",
   "id": "Tekan J atau klik di sini untuk memukul!",
   "vi": "Nhấn phím J hoặc bấm vào đây để đấm!"
+ },
+ {
+  "ja": "モンコンを着けて大きくなると、神さまがけいこをつけてくれるよ",
+  "en": "Put on the Mongkol and grow big, and the gods will train with you",
+  "ko": "몽콘을 쓰고 커지면 신들이 수련 상대가 되어 줘요",
+  "zh-cn": "戴上头箍并变大，神明就会陪你练习",
+  "zh-tw": "戴上頭箍並變大，神明就會陪你練習",
+  "th": "สวมมงคลแล้วตัวใหญ่ขึ้น เหล่าเทพจะมาฝึกซ้อมกับเธอ",
+  "id": "Pakai Mongkol lalu jadi besar, para dewa akan berlatih denganmu",
+  "vi": "Đội Mongkol rồi biến to, các vị thần sẽ luyện tập cùng bạn"
+ },
+ {
+  "ja": "足もとに当てた！ 神さまがよろけた",
+  "en": "Hit the feet! The god is wobbling",
+  "ko": "발밑을 맞혔다! 신이 비틀거려요",
+  "zh-cn": "打中脚下了！神明站不稳了",
+  "zh-tw": "打中腳下了！神明站不穩了",
+  "th": "โดนที่เท้า! เทพเซแล้ว",
+  "id": "Kena kakinya! Sang dewa goyah",
+  "vi": "Trúng chân rồi! Vị thần loạng choạng"
+ },
+ {
+  "ja": "%sに技が決まった！ いいけいこだったね",
+  "en": "Your move landed on %s! Great training",
+  "ko": "%s에게 기술이 들어갔다! 좋은 수련이었어요",
+  "zh-cn": "招式打中了%s！练得真好",
+  "zh-tw": "招式打中了%s！練得真好",
+  "th": "ท่าเข้าเป้า %s แล้ว! ฝึกได้ดีมาก",
+  "id": "Jurusmu kena %s! Latihan yang bagus",
+  "vi": "Đòn đã trúng %s! Buổi tập thật tuyệt"
+ },
+ {
+  "ja": "%sに技が決まった！ アンカレP +%d",
+  "en": "Your move landed on %s! ANCHORAGE P +%d",
+  "ko": "%s에게 기술이 들어갔다! ANCHORAGE P +%d",
+  "zh-cn": "招式打中了%s！ANCHORAGE P +%d",
+  "zh-tw": "招式打中了%s！ANCHORAGE P +%d",
+  "th": "ท่าเข้าเป้า %s แล้ว! ANCHORAGE P +%d",
+  "id": "Jurusmu kena %s! ANCHORAGE P +%d",
+  "vi": "Đòn đã trúng %s! ANCHORAGE P +%d"
  }
 ]
