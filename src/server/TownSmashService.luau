@@ -1273,6 +1273,26 @@ function TownSmashService.standingNear(near: Vector3, maxDist: number)
 	return list
 end
 
+-- TOWN-GIANT-001: center（世界の位置）から半径 radius の円にかかる、こわれていない建物を全部 1 回で吹っ飛ばす（街の大はにわがふみつぶす）。
+-- だれの手がらにもならない（attacker = nil）。もどり方・知らせ方は子が吹っ飛ばしたときと同じ。戻り値: 吹っ飛ばした数
+function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vector3): number
+	local n = 0
+	for _, b in ipairs(buildingList) do
+		if not b.down then
+			for _, q in ipairs(b.boxes or { b }) do
+				local dx = math.max(0, math.abs(center.X - q.center.X) - q.hx)
+				local dz = math.max(0, math.abs(center.Z - q.center.Z) - q.hz)
+				if dx * dx + dz * dz <= radius * radius then
+					hitBuilding(b, dir, nil, true, nil)
+					n += 1
+					break
+				end
+			end
+		end
+	end
+	return n
+end
+
 -- ONBOARD-GIANT-001: その建物が今こわれているか（無い id は true）
 function TownSmashService.isBuildingDown(id: string): boolean
 	local b = buildings[id]

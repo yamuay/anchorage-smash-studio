@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## TOWN-GIANT-001 街を歩き回る「大はにわ」と戦う（ウェーブ） — Claude 2026-12-15
+
+> ブランチ `claude/town-giant-001`（main 81f8bad の上）。Ryota 2026-12-15「福岡市内の街に進撃の巨人の巨人たちが徘徊して、大きくなったプレイヤーを襲って戦えるようにして。世界の人が30分以上、楽しく戦えるゲームにしてほしいです。」
+- **読み方**: ほかの作品の巨人はまねない（権利・Roblox の規約・ナカマルと同じ）。九州のはにわから作ったオリジナルの「大はにわ」が街をうろつき、街のモンコンの 13 倍の子をおそう遊びにした。3 案のうち中（ウェーブつき）。設計メモ `docs/proposals/town_giant_001/README.md`。
+- **変更ファイル**: `server/TownGiantService.luau`（新・場所・ねらい・合図つきの技・HP・ウェーブ）・`client/TownGiants.luau`（新・体・札・赤い輪・たおれる動き）・`server/StreetFightService.luau`（foeHit・heal・attackOf・13 倍の時間を数えない間）・`server/TownSmashService.luau`（smashAround）・`client/SmashHud.luau`（上の帯に「ウェーブ 3　残り 2体」）・`shared/Config.luau`（TOWN_GIANTS）・`Main.*.luau`・`i18n/ui.json` 12 文 × 7 言語・`docs/SPEC.md` FR-2C.52。
+- **作り**: 大はにわの体は Roblox の部品ではなくサーバーの数字（Workspace.TownGiants の属性）。見た目は各クライアントが作る（物理なし・最大 5 体）。新しい Remote なし・保存なし・§8 は変えない。
+- **確かめたこと（クラウド）**: `rojo build`・`luau-compile`（構文）・`i18n.py --check --strict`・`check-kids-kanji.py`・`check-luau-brackets.py` OK。Studio・スマホは PC で（NOT RUN）。
+- **人間が Play で見る 5 項目**: (1) 街でモンコンを着けて大きくなると、20 秒ほどで「ウェーブ 1！」と大はにわが出て近づいてくる (2) 赤い輪の外へ出ると当たらない・当たると HP がへって少しふっとぶ (3) 技を当てると札の HP がへり、たおすと飛んで光になって消える (4) 全部たおすと「クリア！」で HP がもどり、次のウェーブで数がふえる (5) 1 倍・モンコンなしでは打たれない／スマホで札と輪が見える。
+
 ## REPORT-WHO-001 スタッフへの知らせで、だれが送ったかを分かるようにする — Claude 2026-12-14
 
 > ブランチ `claude/report-notify-who-001`（main f8f8c1d の上）。Ryota 2026-12-14「slackに送られるメッセージを見ても、誰が送ったか分からないので対応することができません。改善して」。

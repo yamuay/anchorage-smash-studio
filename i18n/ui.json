@@ -5208,5 +5208,125 @@
   "th": "มีคนอื่นใช้เวทีอยู่ รอสักครู่นะ",
   "id": "Ring sedang dipakai anak lain. Tunggu sebentar ya",
   "vi": "Võ đài đang có bạn khác dùng. Chờ một chút nhé"
+ },
+ {
+  "ja": "土はにわ",
+  "en": "Clay Haniwa",
+  "ko": "흙 하니와",
+  "zh-cn": "陶土埴轮",
+  "zh-tw": "陶土埴輪",
+  "th": "ฮานิวะดิน",
+  "id": "Haniwa Tanah Liat",
+  "vi": "Haniwa Đất"
+ },
+ {
+  "ja": "岩はにわ",
+  "en": "Rock Haniwa",
+  "ko": "바위 하니와",
+  "zh-cn": "岩石埴轮",
+  "zh-tw": "岩石埴輪",
+  "th": "ฮานิวะหิน",
+  "id": "Haniwa Batu",
+  "vi": "Haniwa Đá"
+ },
+ {
+  "ja": "かみなりはにわ",
+  "en": "Thunder Haniwa",
+  "ko": "번개 하니와",
+  "zh-cn": "雷电埴轮",
+  "zh-tw": "雷電埴輪",
+  "th": "ฮานิวะสายฟ้า",
+  "id": "Haniwa Petir",
+  "vi": "Haniwa Sấm"
+ },
+ {
+  "ja": "大はにわ大王",
+  "en": "Giant Haniwa King",
+  "ko": "거대 하니와 대왕",
+  "zh-cn": "巨型埴轮大王",
+  "zh-tw": "巨型埴輪大王",
+  "th": "ราชาฮานิวะยักษ์",
+  "id": "Raja Haniwa Raksasa",
+  "vi": "Đại vương Haniwa khổng lồ"
+ },
+ {
+  "ja": "ウェーブ %d！ 大はにわが %d体 現れた",
+  "en": "Wave %d! %d Giant Haniwa appeared",
+  "ko": "웨이브 %d! 거대 하니와 %d마리 등장",
+  "zh-cn": "第%d波！出现了%d个巨型埴轮",
+  "zh-tw": "第%d波！出現了%d個巨型埴輪",
+  "th": "เวฟ %d! ฮานิวะยักษ์ %d ตัวปรากฏแล้ว",
+  "id": "Gelombang %d! %d Haniwa Raksasa muncul",
+  "vi": "Đợt %d! %d Haniwa khổng lồ xuất hiện"
+ },
+ {
+  "ja": "ウェーブ %d！ 大はにわ大王が現れた",
+  "en": "Wave %d! The Giant Haniwa King appeared",
+  "ko": "웨이브 %d! 거대 하니와 대왕 등장",
+  "zh-cn": "第%d波！巨型埴轮大王出现了",
+  "zh-tw": "第%d波！巨型埴輪大王出現了",
+  "th": "เวฟ %d! ราชาฮานิวะยักษ์ปรากฏแล้ว",
+  "id": "Gelombang %d! Raja Haniwa Raksasa muncul",
+  "vi": "Đợt %d! Đại vương Haniwa khổng lồ xuất hiện"
+ },
+ {
+  "ja": "ウェーブ %d クリア！ HPが全部もどったよ",
+  "en": "Wave %d clear! Your HP is full again",
+  "ko": "웨이브 %d 클리어! HP가 전부 회복됐어요",
+  "zh-cn": "第%d波通关！HP全部恢复了",
+  "zh-tw": "第%d波過關！HP全部恢復了",
+  "th": "ผ่านเวฟ %d แล้ว! HP กลับมาเต็ม",
+  "id": "Gelombang %d selesai! HP-mu penuh lagi",
+  "vi": "Qua đợt %d! HP đã đầy lại"
+ },
+ {
+  "ja": "%sをたおした！ 合計 %d体",
+  "en": "You beat %s! Total: %d",
+  "ko": "%s을(를) 쓰러뜨렸다! 합계 %d마리",
+  "zh-cn": "打倒了%s！共%d个",
+  "zh-tw": "打倒了%s！共%d個",
+  "th": "ชนะ %s แล้ว! รวม %d ตัว",
+  "id": "%s kalah! Total: %d",
+  "vi": "Đã hạ %s! Tổng: %d"
+ },
+ {
+  "ja": "モンコンを着けて大きくなると、大はにわと戦えるよ",
+  "en": "Put on the Mongkol and grow big to fight the Giant Haniwa",
+  "ko": "몽콘을 쓰고 커지면 거대 하니와와 싸울 수 있어요",
+  "zh-cn": "戴上头箍并变大，就能和巨型埴轮战斗",
+  "zh-tw": "戴上頭箍並變大，就能和巨型埴輪戰鬥",
+  "th": "สวมมงคลแล้วตัวใหญ่ขึ้น ก็สู้กับฮานิวะยักษ์ได้",
+  "id": "Pakai Mongkol lalu jadi besar untuk melawan Haniwa Raksasa",
+  "vi": "Đội Mongkol rồi biến to để đấu với Haniwa khổng lồ"
+ },
+ {
+  "ja": "足もとに当てた！ 大はにわがよろけた",
+  "en": "Hit the feet! The Giant Haniwa is wobbling",
+  "ko": "발밑을 맞혔다! 거대 하니와가 비틀거려요",
+  "zh-cn": "打中脚下了！巨型埴轮站不稳了",
+  "zh-tw": "打中腳下了！巨型埴輪站不穩了",
+  "th": "โดนที่เท้า! ฮานิวะยักษ์เซแล้ว",
+  "id": "Kena kakinya! Haniwa Raksasa goyah",
+  "vi": "Trúng chân rồi! Haniwa khổng lồ loạng choạng"
+ },
+ {
+  "ja": "ウェーブ %d　残り %d体",
+  "en": "Wave %d  %d left",
+  "ko": "웨이브 %d  남은 수 %d",
+  "zh-cn": "第%d波　还剩%d个",
+  "zh-tw": "第%d波　還剩%d個",
+  "th": "เวฟ %d  เหลือ %d ตัว",
+  "id": "Gelombang %d  sisa %d",
+  "vi": "Đợt %d  còn %d"
+ },
+ {
+  "ja": "次のウェーブまで休もう",
+  "en": "Rest until the next wave",
+  "ko": "다음 웨이브까지 쉬어요",
+  "zh-cn": "休息到下一波",
+  "zh-tw": "休息到下一波",
+  "th": "พักก่อนเวฟถัดไป",
+  "id": "Istirahat sampai gelombang berikutnya",
+  "vi": "Nghỉ đến đợt tiếp theo"
  }
 ]

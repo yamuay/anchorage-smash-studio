@@ -1,0 +1,835 @@
+-- TOWN-GIANT-001: 実寸の街を歩き回る、オリジナルの大きなはにわ「大はにわ」（Config.TOWN_GIANTS の説明を見る）。
+-- Ryota 2026-12-15「福岡市内の街に…巨人たちが徘徊して、大きくなったプレイヤーを襲って戦えるようにして。世界の人が30分以上、楽しく戦えるゲームに」。
+-- ほかの作品の巨人は、見た目・名前・設定をまねると権利と Roblox の規約にふれるので作らない。九州の古墳のはにわから作ったオリジナルの土の人形にした。
+-- 作り:
+--   ・大はにわの体は Roblox の部品ではなく、サーバーが持つ「場所・向き・HP・状態」だけ。Workspace.TownGiants の Configuration の属性に書き、
+--     見た目・合図の輪・たおれる動きはクライアント（client/TownGiants.luau）が自分の画面に作る（街の乗り物と同じ考え。物理を使わないのでスマホでも軽い）。
+--   ・子の技は今までの CombatAttack だけ（SmashCombatService.onSwing で受け付けた技を知る）。当たったか・HP・勝ち負け・ウェーブは全部ここで決める。
+--     クライアントから来る新しい通信はない。保存しない。
+--   ・子の HP は StreetFightService が持つ（foeHit・heal）。1 発の強さの数（§8-SMASH の DAMAGE）と人どうしの戦いの決まりは変えない。
+--   ・打つのは街のモンコンを着けた 13 倍の子だけ。1 倍の子・モンコンなしの子・ひと休み中・もどった直後・スパーや神さまとの勝負の間の子は打たない。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local TownScale = require(Shared.TownScale)
+local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+
+local SmashCombatService = require(script.Parent.SmashCombatService)
+local StreetFightService = require(script.Parent.StreetFightService)
+local TownSmashService = require(script.Parent.TownSmashService)
+local FukuokaTown = require(script.Parent.FukuokaTown)
+
+local G = Config.TOWN_GIANTS
+local C = Config.SMASH.COMBAT
+
+local TownGiantService = {}
+
+local rng = Random.new()
+local folder: Folder? = nil
+local giants = {} -- { giant }
+local nextId = 0
+local wave = 0
+local phase = "idle" -- "idle"（街にだれもいない）| "wait"（次のウェーブを待つ）| "fight"
+local nextAt = 0
+local pending = {} -- これから出す種類の id（出る所が見つかるまで待つ）
+local emptyFor = 0
+local holdUntil = {} -- [player] = この時刻まで 13 倍の時間を数えない
+local breatherUntil = {} -- [player] = この時刻まで、どの大はにわも打たない
+local hintAt = {} -- [player] = 案内を出した時刻
+local downs = {} -- [player] = この回にたおした数
+local downHooks = {}
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function notice(player, text)
+	if typeof(player) == "Instance" and player.Parent then
+		Remotes.Ui:FireClient(player, "notice", text)
+	end
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function rootOf(player): (BasePart?, Humanoid?)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if hrp and hrp:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+		return hrp, humanoid
+	end
+	return nil, nil
+end
+
+local function isBig(player): boolean
+	local scale = player:GetAttribute("BodyScale")
+	return typeof(scale) == "number" and scale > 1 and player:GetAttribute("BodySizing") ~= true
+end
+
+-- 街の中にいる子（体がある）
+local function townPlayers()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		local hrp = rootOf(p)
+		if hrp and Arena.inTown(hrp.Position) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+-- 大はにわが打ってよい子か（街のモンコン・13 倍・ひと休みやもどった直後でない・ほかの勝負の間でない）
+local function fightable(player): boolean
+	if not StreetFightService.isActive(player) or not isBig(player) or StreetFightService.isProtected(player) then
+		return false
+	end
+	if SmashCombatService.inTownPair(player) then
+		return false
+	end
+	if player:GetAttribute("GiantTry") == true then
+		return false -- ONBOARD-GIANT-001: はじめての人の「ビルを 1 発でドカーン！」の間は打たない
+	end
+	local hrp = rootOf(player)
+	return hrp ~= nil and Arena.inTown(hrp.Position)
+end
+
+local function puff(position: Vector3, size: number)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.one
+	p.CFrame = CFrame.new(position)
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Size = NumberSequence.new(10 * size, 26 * size)
+	e.Lifetime = NumberRange.new(0.8, 1.4)
+	e.Speed = NumberRange.new(20, 45)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rate = 0
+	e.Parent = p
+	p.Parent = Workspace
+	e:Emit(30)
+	task.delay(2, function()
+		p:Destroy()
+	end)
+end
+
+-- ---- 立てる所 -------------------------------------------------------------------------------------------
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = true -- 当たりのある物だけ（こわれている建物・水・見た目だけの物は通す）
+
+local function refreshIgnore()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(list, p.Character)
+		end
+	end
+	rayParams.FilterDescendantsInstances = list
+end
+
+local doorAt: Vector3? = nil -- ジムの扉の前（街の原点）
+local function door(): Vector3?
+	if not doorAt then
+		doorAt = FukuokaTown.toWorld(0, 0)
+	end
+	return doorAt
+end
+
+-- 大はにわ（高さ height）が立てる所か。立てれば足もとの位置。
+-- 地面は街の平らな陸（LAND_TOP）。STEP_OVER より低い物はまたぐ。上に物があるとき（高架の下）は、体の高さより上ならよい。
+-- 建物・山・水・街の外・ジムの扉の前は立てない
+local function standable(at: Vector3, height: number): Vector3?
+	local land = FukuokaTown.LAND_TOP
+	local low = Vector3.new(at.X, land + G.STEP_OVER + 1, at.Z)
+	local ground = Workspace:Raycast(low, Vector3.new(0, -(G.STEP_OVER + 6), 0), rayParams)
+	if not ground or ground.Position.Y < land - 4 then
+		return nil
+	end
+	local pos = ground.Position
+	if not Arena.inTown(pos) or FukuokaTown.inWater(pos + Vector3.new(0, 1, 0)) then
+		return nil
+	end
+	local d = door()
+	if d and flat(pos - d).Magnitude < G.KEEP_OUT then
+		return nil
+	end
+	local top = Workspace:Raycast(Vector3.new(at.X, land + 2600, at.Z), Vector3.new(0, -(2600 - G.STEP_OVER - 1), 0), rayParams)
+	if top then
+		-- 上に何かある: 足もとの少し上から見上げて、体の高さより上の物（高架の下の面）に当たればよい。
+		-- 物の中から出した光はその物に当たらないので、建物の中は「何にも当たらない」＝立てない
+		local up = Workspace:Raycast(low, Vector3.new(0, top.Position.Y - low.Y + 1, 0), rayParams)
+		if not up or up.Position.Y < pos.Y + height then
+			return nil
+		end
+	end
+	return pos
+end
+
+-- ---- 属性（クライアントが見る） ----------------------------------------------------------------------------
+local function publishMove(g, force: boolean?)
+	local t = now()
+	if force or (g.vel - g.sentVel).Magnitude > 2 or t - g.sentAt > 1 then
+		g.sentVel, g.sentAt = g.vel, t
+		g.node:SetAttribute("P", g.pos)
+		g.node:SetAttribute("V", g.vel)
+		g.node:SetAttribute("PT", t)
+	end
+	if (g.face - g.sentFace).Magnitude > 0.05 then
+		g.sentFace = g.face
+		g.node:SetAttribute("Face", g.face)
+	end
+end
+
+local function setState(g, state: string, seconds: number?)
+	g.state = state
+	g.stateUntil = if seconds then now() + seconds else math.huge
+	g.node:SetAttribute("State", state)
+	g.node:SetAttribute("ST", now())
+end
+
+local function publishWave()
+	local left = #pending
+	for _, g in ipairs(giants) do
+		if g.state ~= "down" then
+			left += 1
+		end
+	end
+	Workspace:SetAttribute("GiantWave", wave)
+	Workspace:SetAttribute("GiantLeft", left)
+	Workspace:SetAttribute("GiantBreak", phase ~= "fight")
+	return left
+end
+
+-- ---- 出す・消す -------------------------------------------------------------------------------------------
+-- 子の近く（SPAWN_NEAR）で、どの子からも SPAWN_NEAR[1] より遠い、立てる所
+local function spawnSpot(height: number): Vector3?
+	local list = townPlayers()
+	if #list == 0 then
+		return nil
+	end
+	-- 街のモンコンの子の近くを先に
+	local active = {}
+	for _, p in ipairs(list) do
+		if StreetFightService.isActive(p) then
+			table.insert(active, p)
+		end
+	end
+	local pool = if #active > 0 then active else list
+	for _ = 1, G.SPAWN_TRIES do
+		local anchor = rootOf(pool[rng:NextInteger(1, #pool)])
+		if anchor then
+			local a = rng:NextNumber(0, 2 * math.pi)
+			local r = rng:NextNumber(G.SPAWN_NEAR[1], G.SPAWN_NEAR[2])
+			local spot = standable(anchor.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), height)
+			if spot then
+				local clear = true
+				for _, p in ipairs(list) do
+					local hrp = rootOf(p)
+					if hrp and flat(hrp.Position - spot).Magnitude < G.SPAWN_NEAR[1] then
+						clear = false
+						break
+					end
+				end
+				if clear then
+					return spot
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function activeCount(): number
+	local n = 0
+	for _, p in ipairs(townPlayers()) do
+		if StreetFightService.isActive(p) then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function spawnGiant(kindId: string, at: Vector3?): boolean
+	local def = G.KINDS[kindId]
+	if not def or not folder then
+		return false
+	end
+	local height = G.BODY.HEIGHT * def.size
+	local spot = at or spawnSpot(height)
+	if not spot then
+		return false
+	end
+	local scaleHp = math.min(G.HP_WAVE_MAX, 1 + G.HP_PER_WAVE * math.max(0, wave - 1))
+	if def.boss then
+		scaleHp *= 1 + G.HP_PER_PLAYER * math.max(0, activeCount() - 1)
+	end
+	local maxHp = math.floor(def.hp * scaleHp)
+	nextId += 1
+	local node = Instance.new("Configuration")
+	node.Name = "Giant_" .. nextId
+	local a = rng:NextNumber(0, 2 * math.pi)
+	local face = Vector3.new(math.cos(a), 0, math.sin(a))
+	local g = {
+		id = nextId, kind = kindId, def = def, node = node,
+		pos = spot, vel = Vector3.zero, face = face,
+		sentVel = Vector3.zero, sentAt = 0, sentFace = face,
+		hp = maxHp, maxHp = maxHp,
+		height = height, radius = G.BODY.RADIUS * def.size,
+		state = "walk", stateUntil = math.huge,
+		target = nil, helloUntil = 0, nextAttackAt = 0, attack = nil,
+		goal = nil, pauseUntil = now() + 1.5, stuckFor = 0, farFor = 0,
+		gaveUp = {}, hitters = {}, footHits = {},
+	}
+	node:SetAttribute("Kind", kindId)
+	node:SetAttribute("Size", def.size)
+	node:SetAttribute("Hp", maxHp)
+	node:SetAttribute("MaxHp", maxHp)
+	node:SetAttribute("Face", face)
+	node:SetAttribute("Born", now())
+	setState(g, "walk")
+	publishMove(g, true)
+	node.Parent = folder
+	table.insert(giants, g)
+	puff(spot + Vector3.new(0, height * 0.4, 0), def.size)
+	return true
+end
+
+local function removeGiant(g)
+	local i = table.find(giants, g)
+	if i then
+		table.remove(giants, i)
+	end
+	g.node:Destroy()
+end
+
+local function clearAll()
+	for i = #giants, 1, -1 do
+		giants[i].node:Destroy()
+		giants[i] = nil
+	end
+	table.clear(pending)
+end
+
+-- ---- ウェーブ ---------------------------------------------------------------------------------------------
+local function pickKind(n: number): string
+	local total, list = 0, {}
+	for id, def in pairs(G.KINDS) do
+		if not def.boss and n >= (def.from or 1) then
+			total += def.weight or 1
+			table.insert(list, { id = id, w = def.weight or 1 })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.id < b.id
+	end)
+	local r = rng:NextNumber(0, total)
+	for _, e in ipairs(list) do
+		r -= e.w
+		if r <= 0 then
+			return e.id
+		end
+	end
+	return "clay"
+end
+
+local function startWave(n: number)
+	wave = n
+	phase = "fight"
+	table.clear(pending)
+	local boss = G.BOSS_EVERY > 0 and n % G.BOSS_EVERY == 0
+	local count = math.min(G.MAX_ALIVE, G.COUNT_BASE + math.floor((n - 1) / G.COUNT_STEP))
+	if boss then
+		table.insert(pending, "king")
+		for _ = 1, math.min(2, count - 1) do
+			table.insert(pending, "clay")
+		end
+	else
+		for _ = 1, count do
+			table.insert(pending, pickKind(n))
+		end
+	end
+	local text = if boss then string.format(G.TEXT.boss, n) else string.format(G.TEXT.wave, n, #pending)
+	for _, p in ipairs(townPlayers()) do
+		notice(p, text)
+	end
+	publishWave()
+end
+
+local function waveCleared()
+	phase = "wait"
+	nextAt = now() + G.BREAK
+	local text = string.format(G.TEXT.clear, wave)
+	for _, p in ipairs(townPlayers()) do
+		if StreetFightService.isActive(p) then
+			StreetFightService.heal(p, nil)
+			notice(p, text)
+		end
+	end
+	publishWave()
+end
+
+-- ---- たおれる・よろける -------------------------------------------------------------------------------------
+function TownGiantService.onGiantDown(fn)
+	table.insert(downHooks, fn)
+end
+
+local function downGiant(g, dir: Vector3)
+	if g.state == "down" then
+		return
+	end
+	g.target, g.attack = nil, nil
+	g.vel = Vector3.zero
+	g.node:SetAttribute("Atk", nil)
+	g.node:SetAttribute("DownDir", if dir.Magnitude > 0.01 then dir.Unit else g.face)
+	g.node:SetAttribute("Hp", 0)
+	setState(g, "down", G.FADE)
+	publishMove(g, true)
+	for player in pairs(g.hitters) do
+		if player.Parent == Players then
+			downs[player] = (downs[player] or 0) + 1
+			player:SetAttribute("GiantDowns", downs[player])
+			StreetFightService.heal(player, G.HEAL_ON_DOWN)
+			notice(player, string.format(G.TEXT.down, g.def.name, downs[player]))
+			for _, fn in ipairs(downHooks) do
+				task.spawn(fn, player, g.kind, wave)
+			end
+		end
+	end
+	publishWave()
+end
+
+local function stagger(g)
+	g.footHits = {}
+	g.attack = nil
+	g.vel = Vector3.zero
+	g.node:SetAttribute("Atk", nil)
+	g.node:SetAttribute("Foot", nil)
+	setState(g, "stagger", G.STAGGER)
+	publishMove(g, true)
+end
+
+-- ---- 子の技が当たったか ------------------------------------------------------------------------------------
+-- SmashCombatService が受け付けた技（冷却・モンコン・体の確かめはすんでいる）。届く距離は人への当たりと同じ REACH × 体の大きさ ＋ 大はにわの体の半径
+local function onSwing(attacker, technique)
+	if #giants == 0 or C.REACH[technique] == nil or C.DAMAGE[technique] == nil then
+		return
+	end
+	if not StreetFightService.isActive(attacker) or SmashCombatService.inTownPair(attacker) or StreetFightService.isProtected(attacker) then
+		return
+	end
+	local hrp = rootOf(attacker)
+	local char = attacker.Character
+	if not hrp or not char or not Arena.inTown(hrp.Position) then
+		return
+	end
+	local scale = math.max(char:GetScale(), 1)
+	local look = flat(hrp.CFrame.LookVector)
+	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+	local feet = hrp.Position.Y - 3 * scale
+	local best, bestGap = nil, math.huge
+	for _, g in ipairs(giants) do
+		if g.state ~= "down" then
+			local d = flat(g.pos - hrp.Position)
+			local dist = d.Magnitude
+			local gap = dist - g.radius
+			local facing = dist < g.radius + 2 or look:Dot(d / dist) >= C.CONE_DOT
+			-- 高さ: 子の足が大はにわの頭より上（屋根の上・高いジャンプの上）なら当たらない
+			if gap <= C.REACH[technique] * scale and facing and feet <= g.pos.Y + g.height and gap < bestGap then
+				best, bestGap = g, gap
+			end
+		end
+	end
+	local g = best
+	if not g then
+		return
+	end
+	local t = now()
+	local big = scale > 1.5
+	local damage = C.DAMAGE[technique] * StreetFightService.attackOf(attacker)
+	g.hp = math.max(0, g.hp - damage)
+	g.hitters[attacker] = true
+	holdUntil[attacker] = t + G.HOLD_SECONDS
+	local away = flat(g.pos - hrp.Position)
+	away = if away.Magnitude > 0.01 then away.Unit else look
+	g.node:SetAttribute("Hp", math.ceil(g.hp))
+	g.node:SetAttribute("HitHeavy", technique == "smashKick")
+	g.node:SetAttribute("HitAt", t)
+	if g.hp <= 0 then
+		downGiant(g, away)
+		return
+	end
+	if big and g.target == nil and fightable(attacker) then
+		g.target, g.helloUntil = attacker, t + G.HELLO
+	end
+	if not big then
+		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける
+		local keep = {}
+		for _, at in ipairs(g.footHits) do
+			if t - at <= G.FOOT_WINDOW then
+				table.insert(keep, at)
+			end
+		end
+		table.insert(keep, t)
+		g.footHits = keep
+		g.node:SetAttribute("Foot", #keep)
+		if #keep >= G.FOOT_HITS and g.state ~= "stagger" then
+			stagger(g)
+			for player in pairs(g.hitters) do
+				notice(player, G.TEXT.stagger)
+			end
+		end
+		return
+	end
+	-- 13 倍の技: 少し下がって、少し止まる（出している合図は止めない。合図を止めるのは足もとのよろけだけ）
+	local push = G.PUSH[technique] or 0
+	if push > 0 and g.state == "walk" then
+		local spot = standable(g.pos + away * push, g.height)
+		if spot then
+			g.pos = spot
+		end
+	end
+	if g.state == "walk" then
+		g.vel = Vector3.zero
+		g.flinchUntil = t + G.FLINCH
+		publishMove(g, true)
+	end
+end
+
+-- ---- 大はにわの技 -----------------------------------------------------------------------------------------
+local function startAttack(g, kind: string, center: Vector3)
+	local spec = g.def[kind]
+	local t = now()
+	g.attack = { kind = kind, center = center, radius = spec[3], damage = spec[2], at = t + spec[1] }
+	g.vel = Vector3.zero
+	-- Atk = (輪のまん中 x, 半径, z)・AtkAt = 当たる時刻。クライアントは地面に赤い輪を出す
+	g.node:SetAttribute("AtkKind", kind)
+	g.node:SetAttribute("AtkAt", g.attack.at)
+	g.node:SetAttribute("Atk", Vector3.new(center.X, spec[3], center.Z))
+	setState(g, "windup", spec[1])
+	publishMove(g, true)
+end
+
+local function strike(g)
+	local atk = g.attack
+	g.attack = nil
+	g.node:SetAttribute("Atk", nil)
+	setState(g, "recover", 0.7)
+	g.nextAttackAt = now() + rng:NextNumber(g.def.cooldown[1], g.def.cooldown[2])
+	if not atk then
+		return
+	end
+	local t = now()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if fightable(player) and t >= (breatherUntil[player] or 0) then
+			local hrp, humanoid = rootOf(player)
+			if hrp and humanoid then
+				local d = flat(hrp.Position - atk.center)
+				local inRing = d.Magnitude <= atk.radius
+				local airborne = humanoid.FloorMaterial == Enum.Material.Air
+				-- ふみつけはジャンプでよけられる。パンチは、頭より上にいればよけられる
+				local body = math.max((player.Character :: Model):GetScale(), 1)
+				local dodged = if atk.kind == "stomp" then airborne else (hrp.Position.Y - 3 * body) > g.pos.Y + g.height
+				if inRing and not dodged then
+					local guarding = SmashCombatService.isGuarding(player)
+					local damage = atk.damage * (if guarding then G.GUARD_RATIO else 1)
+					local left, down = StreetFightService.foeHit(player, damage)
+					if left ~= nil then
+						breatherUntil[player] = t + G.BREATHER
+						holdUntil[player] = t + G.HOLD_SECONDS
+						g.node:SetAttribute("StruckAt", t)
+						if not down and not guarding then
+							local away = flat(hrp.Position - g.pos)
+							SmashCombatService.bump(player, if away.Magnitude > 0.01 then away.Unit else g.face, G.KNOCK.DIST, G.KNOCK.UP)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- ---- 歩く ------------------------------------------------------------------------------------------------
+local TURNS = { 0, math.rad(40), math.rad(-40), math.rad(80), math.rad(-80) }
+
+-- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
+local function step(g, dir: Vector3, dist: number, dt: number): boolean
+	for _, turn in ipairs(TURNS) do
+		local d = if turn == 0 then dir else (CFrame.Angles(0, turn, 0) * dir)
+		local to = g.pos + d * dist
+		if G.SMASH_BUILDINGS then
+			TownSmashService.smashAround(to, g.radius, d)
+		end
+		local spot = standable(to, g.height)
+		if spot then
+			g.vel = (spot - g.pos) / math.max(dt, 1e-3)
+			g.pos = spot
+			g.face = d
+			return true
+		end
+	end
+	g.vel = Vector3.zero
+	return false
+end
+
+local function pickTarget(g)
+	local t = now()
+	local best, bestDist = nil, G.AGGRO
+	for _, player in ipairs(Players:GetPlayers()) do
+		if fightable(player) and t >= (g.gaveUp[player] or 0) then
+			local hrp = rootOf(player)
+			local d = hrp and flat(hrp.Position - g.pos).Magnitude or math.huge
+			if d < bestDist then
+				best, bestDist = player, d
+			end
+		end
+	end
+	return best
+end
+
+local function think(g, dt: number, anchors)
+	local t = now()
+	if g.state == "down" then
+		if t >= g.stateUntil then
+			removeGiant(g)
+		end
+		return
+	end
+	if g.state == "windup" then
+		if t >= g.stateUntil then
+			strike(g)
+		end
+		return
+	end
+	if g.state == "stagger" or g.state == "recover" then
+		if t < g.stateUntil then
+			return
+		end
+		setState(g, "walk")
+	end
+	if g.flinchUntil and t < g.flinchUntil then
+		return
+	end
+	-- 遠くにひとりぼっち: 白いけむりで子の近くへ出直す
+	local near = math.huge
+	for _, hrp in ipairs(anchors) do
+		near = math.min(near, flat(hrp.Position - g.pos).Magnitude)
+	end
+	g.farFor = if near > G.FAR then g.farFor + dt else 0
+	if g.farFor >= G.FAR_SECONDS then
+		local spot = spawnSpot(g.height)
+		g.farFor = 0
+		if spot then
+			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+			g.pos, g.vel, g.goal, g.target = spot, Vector3.zero, nil, nil
+			puff(spot + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+			publishMove(g, true)
+			return
+		end
+	end
+	-- ねらう子
+	local target = g.target
+	if target and (not fightable(target) or flat((rootOf(target) :: BasePart).Position - g.pos).Magnitude > G.LOSE) then
+		target, g.target = nil, nil
+	end
+	if not target then
+		target = pickTarget(g)
+		if target then
+			g.target, g.helloUntil, g.stuckFor = target, t + G.HELLO, 0
+		end
+	end
+	if target then
+		holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
+		local hrp = rootOf(target) :: BasePart
+		local to = flat(hrp.Position - g.pos)
+		local dist = to.Magnitude
+		local dir = if dist > 0.01 then to / dist else g.face
+		local reach = G.BODY.REACH * g.def.size
+		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
+		if dist <= reach + g.def.punch[3] * 0.5 then
+			g.face, g.vel = dir, Vector3.zero
+			g.stuckFor = 0
+			if ready then
+				if dist <= g.def.stomp[3] * 0.6 and rng:NextNumber() < 0.5 then
+					startAttack(g, "stomp", g.pos)
+				else
+					startAttack(g, "punch", g.pos + dir * math.min(dist, reach))
+				end
+				return
+			end
+		elseif step(g, dir, g.def.speed * dt, dt) then
+			g.stuckFor = 0
+		else
+			g.stuckFor += dt
+			if g.stuckFor >= G.STUCK_SECONDS then
+				g.gaveUp[target] = t + G.GIVE_UP
+				g.target, g.goal, g.stuckFor = nil, nil, 0
+			end
+		end
+		publishMove(g)
+		return
+	end
+	-- 歩き回る
+	if g.goal == nil then
+		g.vel = Vector3.zero
+		if t >= g.pauseUntil then
+			for _ = 1, 6 do
+				local a = rng:NextNumber(0, 2 * math.pi)
+				local r = rng:NextNumber(G.WANDER_STEP[1], G.WANDER_STEP[2])
+				local spot = standable(g.pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), g.height)
+				if spot then
+					g.goal, g.stuckFor = spot, 0
+					break
+				end
+			end
+			if g.goal == nil then
+				g.pauseUntil = t + 1
+			end
+		end
+	else
+		local to = flat(g.goal - g.pos)
+		local dist = to.Magnitude
+		if dist < 12 then
+			g.goal, g.vel = nil, Vector3.zero
+			g.pauseUntil = t + rng:NextNumber(G.WANDER_PAUSE[1], G.WANDER_PAUSE[2])
+		elseif step(g, to / dist, math.min(dist, g.def.wander * dt), dt) then
+			g.stuckFor = 0
+		else
+			g.stuckFor += dt
+			if g.stuckFor >= 1.5 then
+				g.goal, g.stuckFor = nil, 0
+				g.pauseUntil = t + 0.5
+			end
+		end
+	end
+	publishMove(g)
+end
+
+-- 近くに大はにわがいるのに戦えない子（モンコンなし・1 倍）に、戦い方を 1 行（HINT_GAP 秒に 1 回まで）
+local function hints(list)
+	local t = now()
+	for _, player in ipairs(list) do
+		if not fightable(player) and not SmashCombatService.inTownPair(player) and not StreetFightService.isProtected(player) and t - (hintAt[player] or -math.huge) >= G.HINT_GAP then
+			local hrp = rootOf(player)
+			for _, g in ipairs(giants) do
+				if hrp and g.state ~= "down" and flat(hrp.Position - g.pos).Magnitude <= G.HINT_DIST then
+					hintAt[player] = t
+					notice(player, G.TEXT.hint)
+					break
+				end
+			end
+		end
+	end
+end
+
+local function tick(dt: number, slow: boolean)
+	local list = townPlayers()
+	local t = now()
+	if #list == 0 then
+		emptyFor += dt
+		if emptyFor >= G.EMPTY_RESET and phase ~= "idle" then
+			clearAll()
+			wave, phase = 0, "idle"
+			publishWave()
+		end
+	else
+		emptyFor = 0
+		if phase == "idle" then
+			phase, nextAt = "wait", t + G.FIRST_DELAY
+		elseif phase == "wait" and t >= nextAt and door() ~= nil then
+			startWave(wave + 1)
+		end
+	end
+	if phase == "fight" then
+		if slow and #pending > 0 and #giants < G.MAX_ALIVE and spawnGiant(pending[#pending], nil) then
+			table.remove(pending)
+			publishWave()
+		end
+		if #pending == 0 and #giants == 0 then
+			waveCleared()
+		end
+	end
+	local anchors = {}
+	for _, p in ipairs(list) do
+		local hrp = rootOf(p)
+		if hrp then
+			table.insert(anchors, hrp)
+		end
+	end
+	for i = #giants, 1, -1 do
+		think(giants[i], dt, anchors)
+	end
+	if slow then
+		hints(list)
+	end
+end
+
+-- テスト用（Studio のコマンドバー・MCP）: 状態を見る・その場に出す・ウェーブを進める
+function TownGiantService.debugState()
+	local list = {}
+	for _, g in ipairs(giants) do
+		table.insert(list, string.format("#%d %s hp=%d/%d state=%s pos=(%.0f, %.0f, %.0f) target=%s", g.id, g.kind, g.hp, g.maxHp, g.state, g.pos.X, g.pos.Y, g.pos.Z, tostring(g.target)))
+	end
+	return { wave = wave, phase = phase, pending = #pending, giants = list }
+end
+
+function TownGiantService._spawn(kindId: string, at: Vector3?): boolean
+	return spawnGiant(kindId, at)
+end
+
+function TownGiantService._startWave(n: number)
+	clearAll()
+	startWave(n)
+end
+
+function TownGiantService.init()
+	if not (G and G.ENABLED) or not TownScale.FIGHT then
+		return -- 実寸の街の HP の戦いが動いているときだけ
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "TownGiants"
+	folder.Parent = Workspace
+	publishWave()
+	SmashCombatService.onSwing(onSwing)
+	StreetFightService.setGiantHold(function(player)
+		return now() < (holdUntil[player] or 0)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		holdUntil[player], breatherUntil[player], hintAt[player], downs[player] = nil, nil, nil, nil
+		for _, g in ipairs(giants) do
+			g.hitters[player], g.gaveUp[player] = nil, nil
+			if g.target == player then
+				g.target = nil
+			end
+		end
+	end)
+	task.spawn(function()
+		local last = os.clock()
+		local slowAt = 0
+		while true do
+			task.wait(G.TICK)
+			local clock = os.clock()
+			local dt = math.min(clock - last, 0.5)
+			last = clock
+			local slow = clock - slowAt >= 1
+			if slow then
+				slowAt = clock
+				refreshIgnore()
+			end
+			local ok, err = pcall(tick, dt, slow)
+			if not ok then
+				warn("[TownGiantService] " .. tostring(err))
+			end
+		end
+	end)
+end
+
+return TownGiantService
