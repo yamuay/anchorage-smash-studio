@@ -5888,5 +5888,25 @@
   "th": "กด \"เลิก\" แล้ววาร์ปได้",
   "id": "Tekan \"Berhenti\" untuk warp",
   "vi": "Bấm \"Dừng\" để dịch chuyển"
+ },
+ {
+  "ja": "ここをおして パンチ！",
+  "en": "Tap here to punch!",
+  "ko": "여기를 눌러 펀치!",
+  "zh-cn": "按这里出拳！",
+  "zh-tw": "按這裡出拳！",
+  "th": "กดตรงนี้เพื่อชก!",
+  "id": "Tekan di sini untuk memukul!",
+  "vi": "Bấm vào đây để đấm!"
+ },
+ {
+  "ja": "J キーか ここをおして パンチ！",
+  "en": "Press J or click here to punch!",
+  "ko": "J 키나 여기를 눌러 펀치!",
+  "zh-cn": "按 J 键或点这里出拳！",
+  "zh-tw": "按 J 鍵或點這裡出拳！",
+  "th": "กดปุ่ม J หรือคลิกตรงนี้เพื่อชก!",
+  "id": "Tekan J atau klik di sini untuk memukul!",
+  "vi": "Nhấn phím J hoặc bấm vào đây để đấm!"
  }
 ]

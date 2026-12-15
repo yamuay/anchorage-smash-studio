@@ -2152,6 +2152,7 @@ Config.ONBOARD = {
 	SPAR_LEVEL = "intro",
 	-- ONBOARD-FIGHT-001: はじめて来た人が、どこまで進んだかを Roblox の解析の「ファネル」に出す（AnalyticsService。名前や ID は送らない）
 	FUNNEL = true,
+	HIT_GUIDE = true, -- ONBOARD-HIT-001: はじめての人に、最初の技を出すまで技のボタンを指し示す。出したらカスタムイベント OnboardFirstAttack を 1 回
 	FUNNEL_PLAYED_SECONDS = 300, -- この秒まで遊び続けたら、カスタムイベント OnboardPlayed5Min を 1 回送る（ファネルの段ではない）
 	-- ONBOARD-GIANT-001（Ryota 2026-12-14「コーチと対戦はガネーシャと対戦にして、A案を進めてください」・提案 feature-ideas-2026-12-14 の A
 	-- 「はじめてのドカーン」を Grok/Codex の講評どおり 1 戦目の前に出す形）: はじめての人に、ガネーシャとの 1 戦目の前に 2 つからえらんでもらう。
@@ -2188,6 +2189,10 @@ Config.ONBOARD = {
 		start = "ガネーシャと練習しよう！ やめるときは「やめる」をおしてね",
 		start_spar = "ガネーシャと対戦！ 1回ふっとばしたら勝ち。やめるときは「やめる」をおしてね",
 		wait = "はじめての子がガネーシャと練習中だよ。少し待ってね", -- ほかの子が着けようとしたとき
+		-- ONBOARD-HIT-001（Ryota 2026-12-15「現在の広告予算内で100人を達成する機能を追加実装して」）: 広告で来た 135 人の平均が 1.7 分。
+		-- はじめての人が最初の技を出すまで、技のボタンを光るふちと字で指し示す（本人の画面だけ・Config.ONBOARD.HIT_GUIDE = false で出さない）
+		first_hit = "ここをおして パンチ！",
+		first_hit_key = "J キーか ここをおして パンチ！",
 	},
 }
 

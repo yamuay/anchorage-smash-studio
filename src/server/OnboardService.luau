@@ -467,6 +467,7 @@ local function run(player)
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
 	funnel(player, 1)
+	player:SetAttribute("OnboardNew", true) -- ONBOARD-HIT-001: はじめての人。最初の技を出すまで、技のボタンを指し示す（FirstHitGuide）
 	if O.FUNNEL == true then
 		task.spawn(watchFunnel, player)
 	end
@@ -538,6 +539,18 @@ function OnboardService.init()
 	end
 	FightReadyService.setExtraJoinGate(extraGate)
 	Remotes.OnboardChoice.OnServerEvent:Connect(onChoice) -- ONBOARD-GIANT-001
+	-- ONBOARD-HIT-001: はじめての人が最初の技を出したら、案内を消して、解析に 1 回だけ知らせる（カスタムイベント OnboardFirstAttack）。
+	-- 中身（どの技か）は見ない。当たり・ゲージは今までどおり SmashCombatService が決める。モンコンを着けていない間の送信は数えない
+	Remotes.CombatAttack.OnServerEvent:Connect(function(player)
+		if player:GetAttribute("OnboardNew") ~= true then
+			return
+		end
+		if player:GetAttribute("FightReady") ~= true and player:GetAttribute("StreetReady") ~= true and player:GetAttribute("GiantTry") ~= true then
+			return
+		end
+		player:SetAttribute("OnboardNew", false)
+		logGiant(player, "OnboardFirstAttack")
+	end)
 	TownSmashService.onBuildingDown(function(id, by)
 		if typeof(by) == "Instance" and trying[by] then
 			smashedBy[by] = id
