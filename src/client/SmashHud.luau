@@ -163,6 +163,19 @@ local function standHint()
 	return cachedHint
 end
 
+-- TOWN-GIANT-001: 街の大はにわのウェーブ（サーバーが Workspace の属性に書く）。出ていなければ nil
+local function giantWaveText(): string?
+	local GT = Config.TOWN_GIANTS
+	local wave, left = Workspace:GetAttribute("GiantWave"), Workspace:GetAttribute("GiantLeft")
+	if not (GT and GT.ENABLED) or typeof(wave) ~= "number" or wave <= 0 or typeof(left) ~= "number" then
+		return nil
+	end
+	if Workspace:GetAttribute("GiantBreak") == true then
+		return GT.TEXT.hud_break
+	end
+	return string.format(GT.TEXT.hud, wave, left)
+end
+
 local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
 
 local function refreshCombat()
@@ -174,7 +187,7 @@ local function refreshCombat()
 	if text == nil and state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT then
 		text = Config.ONBOARD.GIANT.TEXT.target -- ONBOARD-GIANT-003: はじめての「ドカーン！」の間は、上の帯で何をするかを出しつづける
 	elseif text == nil and state ~= nil and inTown() then
-		text = Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す
+		text = giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
 	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
 	end
