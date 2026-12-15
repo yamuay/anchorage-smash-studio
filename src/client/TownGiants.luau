@@ -4,6 +4,7 @@
 -- 街の乗り物（TownTraffic）と同じ考え: 物理を使わず、毎フレーム CFrame を置くだけなのでスマホでも軽い。サーバーへは何も送らない。
 -- 当たったか・HP・勝ち負けはサーバーが決める（ここの見た目がずれても、決まりは変わらない）。
 -- 見た目: 九州の古墳のはにわから作ったオリジナルの土の人形（丸いつつの体・丸い目と口）。ほかの作品の巨人はまねない。
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +21,7 @@ local BLACK = Color3.fromRGB(34, 26, 22)
 local RED = Color3.fromRGB(255, 70, 60)
 local SHOW_DIST = 4500 -- カメラからこれより遠い大はにわは部品を動かさない（studs）
 local SOUND_DIST = 900 -- 当たった音が聞こえる距離
+local OCCLUDE_ALPHA = 0.7 -- カメラと自分のあいだの大はにわの、すけぐあい
 
 local looksFolder: Folder? = nil
 local looks = {} -- [node] = look
@@ -204,7 +206,7 @@ local function rotX(a: number): CFrame
 	return CFrame.Angles(a, 0, 0)
 end
 
-local function update(look, dt: number, now: number, camPos: Vector3)
+local function update(look, dt: number, now: number, camPos: Vector3, focus: Vector3?)
 	local node = look.node
 	local p, v, pt = node:GetAttribute("P"), node:GetAttribute("V"), node:GetAttribute("PT")
 	local face = node:GetAttribute("Face")
@@ -287,6 +289,28 @@ local function update(look, dt: number, now: number, camPos: Vector3)
 		bodyTilt = CFrame.Angles(-u * 5, 0, u * 2)
 		armL, armR = rotX(2.6), rotX(2.6)
 		alpha = math.clamp((u - 0.45) / 0.55, 0, 1)
+	elseif focus then
+		-- カメラと自分の体のあいだに立つ・カメラが体の中に入ったときは、すける（Studio で、大はにわのせなかで自分が見えなかった）
+		local radius = G.BODY.RADIUS * size
+		local top = pos.Y + G.BODY.HEIGHT * size
+		local flatCam = Vector3.new(camPos.X, 0, camPos.Z)
+		local flatPos = Vector3.new(pos.X, 0, pos.Z)
+		local toFocus = Vector3.new(focus.X, 0, focus.Z) - flatCam
+		local len = toFocus.Magnitude
+		local inside = (flatCam - flatPos).Magnitude < radius * 1.3 and camPos.Y < top
+		local between = false
+		if len > 1 then
+			local along = (flatPos - flatCam):Dot(toFocus / len)
+			if along > 0 and along < len then
+				-- カメラから自分の体への線が、大はにわの体のつつ（半径・高さ）を通るか
+				local side = ((flatPos - flatCam) - toFocus / len * along).Magnitude
+				local lineY = camPos.Y + (focus.Y - camPos.Y) * (along / len)
+				between = side < radius * 1.1 and lineY < top
+			end
+		end
+		if inside or between then
+			alpha = OCCLUDE_ALPHA
+		end
 	end
 	-- 当たった一しゅんの白い光
 	local hitAt = node:GetAttribute("HitAt")
@@ -404,8 +428,11 @@ function TownGiants.init()
 		local cam = Workspace.CurrentCamera
 		local camPos = if cam then cam.CFrame.Position else Vector3.zero
 		local now = Workspace:GetServerTimeNow()
+		local char = Players.LocalPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local focus = if hrp and hrp:IsA("BasePart") then hrp.Position else nil
 		for _, look in pairs(looks) do
-			update(look, dt, now, camPos)
+			update(look, dt, now, camPos, focus)
 		end
 	end)
 end

@@ -42,6 +42,7 @@ local breatherUntil = {} -- [player] = この時刻まで、どの大はにわ�
 local hintAt = {} -- [player] = 案内を出した時刻
 local downs = {} -- [player] = この回にたおした数
 local downHooks = {}
+local waveNoticeAt = -math.huge -- ウェーブの知らせを出した時刻（案内の 1 行で上書きしないように）
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -358,6 +359,7 @@ local function startWave(n: number)
 		end
 	end
 	local text = if boss then string.format(G.TEXT.boss, n) else string.format(G.TEXT.wave, n, #pending)
+	waveNoticeAt = now()
 	for _, p in ipairs(townPlayers()) do
 		notice(p, text)
 	end
@@ -413,6 +415,7 @@ local function stagger(g)
 	g.vel = Vector3.zero
 	g.node:SetAttribute("Atk", nil)
 	g.node:SetAttribute("Foot", nil)
+	g.staggerReadyAt = now() + G.STAGGER + G.STAGGER_GAP
 	setState(g, "stagger", G.STAGGER)
 	publishMove(g, true)
 end
@@ -455,6 +458,10 @@ local function onSwing(attacker, technique)
 	local t = now()
 	local big = scale > 1.5
 	local damage = C.DAMAGE[technique] * StreetFightService.attackOf(attacker)
+	if not big then
+		-- 1 倍の子は大はにわに打たれないので、足もとの技は弱くする（Studio で 1 倍のジャブだけで土はにわを打たれずにたおせた）
+		damage *= G.FOOT_DAMAGE
+	end
 	g.hp = math.max(0, g.hp - damage)
 	g.hitters[attacker] = true
 	holdUntil[attacker] = t + G.HOLD_SECONDS
@@ -471,7 +478,12 @@ local function onSwing(attacker, technique)
 		g.target, g.helloUntil = attacker, t + G.HELLO
 	end
 	if not big then
-		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける
+		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける。
+		-- よろけている間と、よろけたあと STAGGER_GAP 秒は数えない（前は、よろけている間の当たりも数えたので、
+		-- 1 倍の子が打ちつづけると、よろけがおわった次の 1 発ですぐまたよろけ、ずっと打ち返せなかった）
+		if g.state == "stagger" or t < (g.staggerReadyAt or 0) then
+			return
+		end
 		local keep = {}
 		for _, at in ipairs(g.footHits) do
 			if t - at <= G.FOOT_WINDOW then
@@ -560,11 +572,45 @@ end
 -- ---- 歩く ------------------------------------------------------------------------------------------------
 local TURNS = { 0, math.rad(40), math.rad(-40), math.rad(80), math.rad(-80) }
 
+-- ほかの大はにわと重なる所か（Studio の 1 人 Play で、5 体が 1 か所に重なって札も体も読めなかった）。
+-- 今より相手に近づくときだけ止める（重なったまま動けなくならないように、はなれる向きは通す）
+local function crowded(g, to: Vector3): boolean
+	for _, o in ipairs(giants) do
+		if o ~= g and o.state ~= "down" then
+			local need = (g.radius + o.radius) * G.SPACING
+			local dNew = flat(to - o.pos).Magnitude
+			if dNew < need and dNew < flat(g.pos - o.pos).Magnitude then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- 近くの大はにわから、はなれる向き（重なりをほどく・まわりをかこむように散らばる）
+local function apart(g): Vector3
+	local push = Vector3.zero
+	for _, o in ipairs(giants) do
+		if o ~= g and o.state ~= "down" then
+			local d = flat(g.pos - o.pos)
+			local need = (g.radius + o.radius) * G.SPACING
+			local m = d.Magnitude
+			if m < need then
+				push += (if m > 0.01 then d / m else Vector3.new(math.cos(g.id), 0, math.sin(g.id))) * (1 - m / need)
+			end
+		end
+	end
+	return push
+end
+
 -- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
 local function step(g, dir: Vector3, dist: number, dt: number): boolean
 	for _, turn in ipairs(TURNS) do
 		local d = if turn == 0 then dir else (CFrame.Angles(0, turn, 0) * dir)
 		local to = g.pos + d * dist
+		if crowded(g, to) then
+			continue
+		end
 		if G.SMASH_BUILDINGS then
 			TownSmashService.smashAround(to, g.radius, d)
 		end
@@ -657,6 +703,15 @@ local function think(g, dt: number, anchors)
 		if dist <= reach + g.def.punch[3] * 0.5 then
 			g.face, g.vel = dir, Vector3.zero
 			g.stuckFor = 0
+			-- ほかの大はにわと重なっていたら、横へずれて子をかこむ
+			local push = apart(g)
+			if push.Magnitude > 0.05 then
+				local spot = standable(g.pos + push.Unit * math.min(g.def.speed * dt, 40), g.height)
+				if spot then
+					g.vel = (spot - g.pos) / math.max(dt, 1e-3)
+					g.pos = spot
+				end
+			end
 			if ready then
 				if dist <= g.def.stomp[3] * 0.6 and rng:NextNumber() < 0.5 then
 					startAttack(g, "stomp", g.pos)
@@ -667,6 +722,9 @@ local function think(g, dt: number, anchors)
 			end
 		elseif step(g, dir, g.def.speed * dt, dt) then
 			g.stuckFor = 0
+		elseif dist <= reach * 3 and crowded(g, g.pos + dir * g.def.speed * dt) then
+			-- 子のまわりがほかの大はにわでいっぱい: あきらめずに、順番を待つ
+			g.vel = Vector3.zero
 		else
 			g.stuckFor += dt
 			if g.stuckFor >= G.STUCK_SECONDS then
@@ -716,6 +774,9 @@ end
 -- 近くに大はにわがいるのに戦えない子（モンコンなし・1 倍）に、戦い方を 1 行（HINT_GAP 秒に 1 回まで）
 local function hints(list)
 	local t = now()
+	if t - waveNoticeAt < 4 then
+		return -- Studio で、ウェーブの知らせのすぐあとに案内が出て、知らせが読めなかった
+	end
 	for _, player in ipairs(list) do
 		if not fightable(player) and not SmashCombatService.inTownPair(player) and not StreetFightService.isProtected(player) and t - (hintAt[player] or -math.huge) >= G.HINT_GAP then
 			local hrp = rootOf(player)
