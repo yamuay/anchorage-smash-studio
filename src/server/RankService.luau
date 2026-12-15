@@ -36,7 +36,7 @@ local lastGrow = {} -- [player] = os.clock()（大きくなったパワーの間
 local lastWarp = {} -- [player] = os.clock()（ワープできた時刻）
 local lastAsk = {} -- [player] = os.clock()（ワープを頼まれた時刻。できなくても受けつけの間をあける）
 local hereNow = {} -- [player] = いま立っている名所の id（入ったときだけ数える）
-local seenNow = {} -- [player] = { [名所の id] = true }（この回に来た名所。ミッションは前に来た所でも、この回はじめてなら数える）
+local seenNow = {} -- [player] = { [ミッション番号] = { [名所の id] = true } }（そのミッションで数えた名所）
 local started = {} -- [player] = true（プロフィールが来て、はじめの state を送った）
 
 local function enabled()
@@ -172,8 +172,7 @@ local function progress(player, kind, n)
 				PlayerData.completeMission(player, i) -- できた印（ミッション番号）・次のミッション・見こみのパワー
 				send(player, "missionDone", { kind = mission.kind, need = mission.need, xp = R.XP.mission })
 				if mission.kind == "landmark" and seenNow[player] then
-					-- 名所のミッションができたら、この回に来た名所を数えなおせるようにする（次の名所のミッションが つまらないように。Codex P2）
-					seenNow[player] = {}
+					seenNow[player][idx] = nil -- できたミッションの印は もう使わない
 				end
 			end
 		end
@@ -242,35 +241,43 @@ local function lmAt(position: Vector3): string?
 end
 
 -- いま「名所に行こう」のミッションが出ているか
-local function wantsLandmark(player): boolean
+-- いま出ている「名所に行こう」のミッション番号の一覧
+local function landmarkMissions(player): { number }
+	local list = {}
 	local m = PlayerData.missions(player)
-	if not m then
-		return false
-	end
-	for _, idx in ipairs(m.slots) do
-		if RankBook.mission(idx).kind == "landmark" then
-			return true
+	if m then
+		for _, idx in ipairs(m.slots) do
+			if RankBook.mission(idx).kind == "landmark" then
+				table.insert(list, idx)
+			end
 		end
 	end
-	return false
+	return list
 end
 
 local function checkLandmarks()
 	for player in pairs(started) do
 		local char = alive(player) and player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not (hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position)) then
+			hereNow[player] = nil -- 街の外（ジム）に出たら、いまの名所の印を消す（もどって入れば また入った扱い）
+		end
 		if hrp and hrp:IsA("BasePart") and Arena.inTown(hrp.Position) then
 			local id = lmAt(hrp.Position)
 			local seen = seenNow[player]
 			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
 			hereNow[player] = id
 			if id and entered and seen then
-				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、この回のミッションで数えた名所（seen）。
-				-- seen は「名所に行こう」が出ているときに数えた所だけ。出ていないあいだの訪問は、あとで出たミッションに使える
+				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、ミッションで数えた名所（seen[ミッション番号]）。
+				-- seen はミッションごと。出ていないあいだの訪問や、ほかのミッションで数えた所は、このミッションでは数える
 				local first = PlayerData.markLandmark(player, id)
-				local counted = not seen[id] and wantsLandmark(player)
-				if counted then
-					seen[id] = true
+				local counted = false
+				for _, idx in ipairs(landmarkMissions(player)) do
+					seen[idx] = seen[idx] or {}
+					if not seen[idx][id] then
+						seen[idx][id] = true
+						counted = true
+					end
 				end
 				if first then
 					send(player, "landmark", { id = id })
@@ -310,7 +317,28 @@ local function othersParams(char: Model): OverlapParams
 	return params
 end
 
--- とぶ直前: 予定の姿勢（pivot）で体が入る所（向きこみの外わく）が空いていて、足もとに立てる面があるか（Codex P1）
+-- 立てる面か: 急な坂・水・海の底はだめ（Codex P1）
+local function goodFooting(hit: RaycastResult): boolean
+	if hit.Normal.Y < 0.75 or hit.Material == Enum.Material.Water then
+		return false
+	end
+	local name = hit.Instance.Name
+	if string.sub(name, 1, 6) == "Seabed" or string.sub(name, 1, 5) == "Water" then
+		return false
+	end
+	-- 当たりの無い水の板（街の海）が、上にかぶっていないか
+	local wetParams = RaycastParams.new()
+	wetParams.FilterType = Enum.RaycastFilterType.Exclude
+	wetParams.FilterDescendantsInstances = allChars()
+	wetParams.RespectCanCollide = false
+	local wet = Workspace:Raycast(hit.Position + Vector3.new(0, 40, 0), Vector3.new(0, -39.9, 0), wetParams)
+	if wet and (string.sub(wet.Instance.Name, 1, 5) == "Water" or wet.Material == Enum.Material.Water) then
+		return false
+	end
+	return true
+end
+
+-- 予定の姿勢（pivot）で: 体の外わく（向きこみ）が空いている・ほかの子の体がない・足もとに立てる面がある（Codex P1）
 local function poseFits(char: Model, pivot: CFrame): boolean
 	local bcf, bsize = char:GetBoundingBox()
 	local box = pivot * char:GetPivot():ToObjectSpace(bcf)
@@ -327,39 +355,40 @@ local function poseFits(char: Model, pivot: CFrame): boolean
 	if #Workspace:GetPartBoundsInBox(box, bsize, othersParams(char)) > 0 then
 		return false
 	end
+	-- 調べに出ない部品（CanQuery=false）の体もあるので、ほかの子の体のまん中が箱（少し広げた）の中にないかも見る
+	local half = bsize / 2 + Vector3.new(1.5, 1.5, 1.5)
+	for _, other in ipairs(Players:GetPlayers()) do
+		local oc = other.Character
+		local oroot = oc and oc ~= char and oc:FindFirstChild("HumanoidRootPart")
+		if oroot and oroot:IsA("BasePart") then
+			local lp = box:PointToObjectSpace(oroot.Position)
+			if math.abs(lp.X) < half.X and math.abs(lp.Y) < half.Y and math.abs(lp.Z) < half.Z then
+				return false
+			end
+		end
+	end
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	rayParams.FilterDescendantsInstances = allChars()
 	rayParams.RespectCanCollide = true
 	local bottom = (box * CFrame.new(0, -bsize.Y / 2 + 0.3, 0)).Position
-	return Workspace:Raycast(bottom, Vector3.new(0, -4, 0), rayParams) ~= nil
+	local foot = Workspace:Raycast(bottom, Vector3.new(0, -4, 0), rayParams)
+	return foot ~= nil and goodFooting(foot)
 end
 
--- 体の入る箱が空いているか（自分の体だけ除く。ほかの子の体があれば空いていない＝人の上・中には出さない。Codex P1）
-local function clearAt(ground: Vector3, size: Vector3, char: Model): boolean
-	local boxParams = OverlapParams.new()
-	boxParams.FilterType = Enum.RaycastFilterType.Exclude
-	boxParams.FilterDescendantsInstances = { char }
-	boxParams.RespectCanCollide = true
-	local center = ground + Vector3.new(0, size.Y / 2 + 0.6, 0)
-	if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, boxParams) > 0 then
-		return false
-	end
-	-- 体の部品には当たりの無い物もあるので、ほかの子の体は当たりの有無にかかわらず箱で見る（Codex P1）
-	if #Workspace:GetPartBoundsInBox(CFrame.new(center), size, othersParams(char)) > 0 then
-		return false
-	end
-	return true
-end
-
--- 立てる地面: 上から下へ当たる面を順に見て、名所の高さ＋60 より上の面（屋根・高架）は下へ通りぬけて調べ続け、
--- 上に体の入るすき間がある いちばん上の面を返す（Codex P1）。名所の前の 1 点がだめなら、まわりを少しずつずらして探す
-local function groundAt(x: number, z: number, fromY: number, size: Vector3, char: Model): Vector3?
-	local skip = allChars() -- 下向きの調べは人の体を通りぬける（人の頭の上を地面にしない）
-	local step = math.max(4, size.X)
+-- とぶ先の姿勢をさがす: 名所の前と まわり 6 か所の 1 か所ずつで、上から下へ当たる面を順に見る。
+-- 名所の高さ＋60 より上の面（屋根・高架）は通りぬけて下を調べ、立てる面で、予定の姿勢が入る所を返す。
+-- 通りぬけた面のリストは 1 か所ごとに作りなおす（となりの候補で同じ床を無視しない。Codex P1）
+local function findPivot(x: number, z: number, fromY: number, char: Model, hum: Humanoid, root: BasePart): CFrame?
+	local _, charSize = char:GetBoundingBox()
+	local step = math.max(4, math.max(charSize.X, charSize.Z) + 1)
 	local offsets = { Vector2.zero, Vector2.new(step, 0), Vector2.new(-step, 0), Vector2.new(0, -step), Vector2.new(step, -step), Vector2.new(-step, -step), Vector2.new(0, -2 * step) }
+	local lift = root.Position.Y - char:GetPivot().Position.Y
+	local hip = hum.HipHeight + root.Size.Y / 2
+	local rot = char:GetPivot().Rotation
 	for _, o in ipairs(offsets) do
 		local px, pz = x + o.X, z + o.Y
+		local skip = allChars()
 		local topY = fromY + 1500
 		for _ = 1, 8 do
 			local rayParams = RaycastParams.new()
@@ -370,15 +399,17 @@ local function groundAt(x: number, z: number, fromY: number, size: Vector3, char
 			if not hit then
 				break
 			end
-			if hit.Position.Y <= fromY + 60 and clearAt(hit.Position, size, char) then
-				return hit.Position
+			if hit.Position.Y <= fromY + 60 and goodFooting(hit) then
+				local pivot = CFrame.new(hit.Position.X, hit.Position.Y + hip - lift + 0.5, hit.Position.Z) * rot
+				if poseFits(char, pivot) then
+					return pivot
+				end
 			end
-			topY = hit.Position.Y - 0.05 -- その面の すぐ下から続ける（屋根の下の地面を探す）
-			if hit.Instance ~= Workspace.Terrain then
-				table.insert(skip, hit.Instance)
-			else
+			if hit.Instance == Workspace.Terrain then
 				break -- 地形の下は調べない
 			end
+			topY = hit.Position.Y - 0.05 -- その面の すぐ下から続ける（屋根の下の地面を探す）
+			table.insert(skip, hit.Instance)
 		end
 	end
 	return nil
@@ -460,10 +491,8 @@ local function onWarp(player, id)
 		return
 	end
 	local target = warpTarget(row)
-	local _, charSize = char:GetBoundingBox()
-	local size = Vector3.new(math.max(charSize.X, charSize.Z) + 1, charSize.Y + 0.5, math.max(charSize.X, charSize.Z) + 1)
-	local ground = if target then groundAt(target.X, target.Z, target.Y, size, char) else nil
-	if not ground then
+	local pivot = if target then findPivot(target.X, target.Z, target.Y, char, hum, root) else nil
+	if not target or not pivot then
 		send(player, "warpNo", { why = "busy" })
 		return
 	end
@@ -475,18 +504,9 @@ local function onWarp(player, id)
 		or (player:GetAttribute("BodyScale") or 1) > 1.5 then
 		return
 	end
-	-- とぶ直前にもう一度、着く所が空いているかを見る（暗くなるあいだに人が来たら、まわりを探しなおす）
-	-- 足場が消えていないか・人が来ていないかを、地面の調べからやり直して確かめる
-	ground = groundAt(target.X, target.Z, target.Y, size, char)
-	if not ground then
-		send(player, "warpNo", { why = "busy" })
-		return
-	end
-	local lift = root.Position.Y - char:GetPivot().Position.Y
-	local hip = hum.HipHeight + root.Size.Y / 2
-	local at = Vector3.new(ground.X, ground.Y + hip - lift + 0.5, ground.Z)
-	local pivot = CFrame.new(at) * char:GetPivot().Rotation
-	if not poseFits(char, pivot) then
+	-- とぶ直前に、地面の調べからやり直す（暗くなるあいだに足場が消えた・人が来たら、まわりを探しなおすか断る）
+	pivot = findPivot(target.X, target.Z, target.Y, char, hum, root)
+	if not pivot then
 		send(player, "warpNo", { why = "busy" })
 		return
 	end
@@ -506,8 +526,10 @@ local function watchGrow(player)
 				RankService.event(player, "grow")
 			else
 				-- パワーは間かくの中では入れない。ミッション（大きくなろう）だけは進める
-				if progress(player, "grow", 1) > 0 then
-					addXp(player, R.XP.mission, "grow")
+				local cleared = progress(player, "grow", 1)
+				if cleared > 0 then
+					-- ミッションのパワーは completeMission で見こみに入っている（ここで足すと二重。Codex P1）
+					addXp(player, 0, "grow", cleared * R.XP.mission)
 				end
 				sendState(player)
 			end
@@ -580,6 +602,12 @@ function RankService.init()
 		applyAura(player)
 	end
 	PlayerData.Loaded:Connect(onLoaded)
+	PlayerData.onRankSaved(function(player)
+		if started[player] and alive(player) then
+			sendState(player)
+			applyAura(player)
+		end
+	end)
 	Players.PlayerAdded:Connect(watchGrow)
 	for _, player in ipairs(Players:GetPlayers()) do
 		watchGrow(player)
