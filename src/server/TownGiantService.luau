@@ -85,6 +85,20 @@ local function townPlayers()
 	return list
 end
 
+local doorAt: Vector3? = nil -- ジムの扉の前（街の原点）
+local function door(): Vector3?
+	if not doorAt then
+		doorAt = FukuokaTown.toWorld(0, 0)
+	end
+	return doorAt
+end
+
+-- ジムの扉の前（KEEP_OUT）にいる子か。大はにわはそこへ入らず、そこの子もねらわない・打たない（Codex P1）
+local function nearDoor(position: Vector3): boolean
+	local d = door()
+	return d ~= nil and flat(position - d).Magnitude < G.KEEP_OUT
+end
+
 -- 大はにわが打ってよい子か（街のモンコン・13 倍・ひと休みやもどった直後でない・ほかの勝負の間でない）
 local function fightable(player): boolean
 	if not StreetFightService.isActive(player) or not isBig(player) or StreetFightService.isProtected(player) then
@@ -97,7 +111,25 @@ local function fightable(player): boolean
 		return false -- ONBOARD-GIANT-001: はじめての人の「ビルを 1 発でドカーン！」の間は打たない
 	end
 	local hrp = rootOf(player)
-	return hrp ~= nil and Arena.inTown(hrp.Position)
+	return hrp ~= nil and Arena.inTown(hrp.Position) and not nearDoor(hrp.Position)
+end
+
+-- 子の足の高さが、大はにわの足もとの地面と同じ段か（高架や屋根の上の子は、下の大はにわの技が当たらない・ねらいつづけない。Codex P1）
+local function sameLevel(g, hrp: BasePart, player): boolean
+	local body = math.max((player.Character :: Model):GetScale(), 1)
+	local feet = hrp.Position.Y - 3 * body
+	return math.abs(feet - g.pos.Y) <= G.LEVEL_BAND
+end
+
+-- はじめての人の「ビルを 1 発でドカーン！」の子の近くの建物は、大はにわがふみつぶさない（光る輪のビルが先になくならないように。Codex P1）
+local tryAt = {} -- GiantTry の子の場所（1 秒ごと）
+local function nearTry(position: Vector3): boolean
+	for _, at in ipairs(tryAt) do
+		if flat(position - at).Magnitude < G.TRY_CLEAR then
+			return true
+		end
+	end
+	return false
 end
 
 local function puff(position: Vector3, size: number)
@@ -137,14 +169,6 @@ local function refreshIgnore()
 	rayParams.FilterDescendantsInstances = list
 end
 
-local doorAt: Vector3? = nil -- ジムの扉の前（街の原点）
-local function door(): Vector3?
-	if not doorAt then
-		doorAt = FukuokaTown.toWorld(0, 0)
-	end
-	return doorAt
-end
-
 -- 大はにわ（高さ height）が立てる所か。立てれば足もとの位置。
 -- 地面は街の平らな陸（LAND_TOP）。STEP_OVER より低い物はまたぐ。上に物があるとき（高架の下）は、体の高さより上ならよい。
 -- 建物・山・水・街の外・ジムの扉の前は立てない
@@ -159,8 +183,7 @@ local function standable(at: Vector3, height: number): Vector3?
 	if not Arena.inTown(pos) or FukuokaTown.inWater(pos + Vector3.new(0, 1, 0)) then
 		return nil
 	end
-	local d = door()
-	if d and flat(pos - d).Magnitude < G.KEEP_OUT then
+	if nearDoor(pos) then
 		return nil
 	end
 	local top = Workspace:Raycast(Vector3.new(at.X, land + 2600, at.Z), Vector3.new(0, -(2600 - G.STEP_OVER - 1), 0), rayParams)
@@ -173,6 +196,12 @@ local function standable(at: Vector3, height: number): Vector3?
 		end
 	end
 	return pos
+end
+
+-- 歩く先の平らな位置が、水・街の外・扉の前でないか（建物をふみつぶす前に見る。だめな向きの建物をこわさない。Codex P2）
+local function openGround(at: Vector3): boolean
+	local probe = Vector3.new(at.X, FukuokaTown.LAND_TOP, at.Z)
+	return Arena.inTown(probe) and not FukuokaTown.inWater(probe + Vector3.new(0, 1, 0)) and not nearDoor(probe)
 end
 
 -- ---- 属性（クライアントが見る） ----------------------------------------------------------------------------
@@ -371,7 +400,8 @@ local function waveCleared()
 	nextAt = now() + G.BREAK
 	local text = string.format(G.TEXT.clear, wave)
 	for _, p in ipairs(townPlayers()) do
-		if StreetFightService.isActive(p) then
+		-- スパー・神さま・ロボとの勝負の間の子は、HP の表示がその勝負のものなので、もどさない・知らせない（Codex P1）
+		if StreetFightService.isActive(p) and not SmashCombatService.inTownPair(p) then
 			StreetFightService.heal(p, nil)
 			notice(p, text)
 		end
@@ -399,8 +429,10 @@ local function downGiant(g, dir: Vector3)
 		if player.Parent == Players then
 			downs[player] = (downs[player] or 0) + 1
 			player:SetAttribute("GiantDowns", downs[player])
-			StreetFightService.heal(player, G.HEAL_ON_DOWN)
-			notice(player, string.format(G.TEXT.down, g.def.name, downs[player]))
+			if not SmashCombatService.inTownPair(player) then -- Codex P1: ほかの勝負の HP の表示を上書きしない
+				StreetFightService.heal(player, G.HEAL_ON_DOWN)
+				notice(player, string.format(G.TEXT.down, g.def.name, downs[player]))
+			end
 			for _, fn in ipairs(downHooks) do
 				task.spawn(fn, player, g.kind, wave)
 			end
@@ -509,9 +541,11 @@ local function onSwing(attacker, technique)
 			g.pos = spot
 		end
 	end
-	if g.state == "walk" then
+	if g.state == "walk" and t >= (g.flinchReadyAt or 0) then
+		-- 何人かで続けて当てても止まりつづけないように、止まったあと FLINCH_GAP 秒は止まらない（Codex P2）
 		g.vel = Vector3.zero
 		g.flinchUntil = t + G.FLINCH
+		g.flinchReadyAt = t + G.FLINCH + G.FLINCH_GAP
 		publishMove(g, true)
 	end
 end
@@ -545,7 +579,7 @@ local function strike(g)
 			local hrp, humanoid = rootOf(player)
 			if hrp and humanoid then
 				local d = flat(hrp.Position - atk.center)
-				local inRing = d.Magnitude <= atk.radius
+				local inRing = d.Magnitude <= atk.radius and sameLevel(g, hrp, player)
 				local airborne = humanoid.FloorMaterial == Enum.Material.Air
 				-- ふみつけはジャンプでよけられる。パンチは、頭より上にいればよけられる
 				local body = math.max((player.Character :: Model):GetScale(), 1)
@@ -608,10 +642,10 @@ local function step(g, dir: Vector3, dist: number, dt: number): boolean
 	for _, turn in ipairs(TURNS) do
 		local d = if turn == 0 then dir else (CFrame.Angles(0, turn, 0) * dir)
 		local to = g.pos + d * dist
-		if crowded(g, to) then
+		if crowded(g, to) or not openGround(to) then
 			continue
 		end
-		if G.SMASH_BUILDINGS then
+		if G.SMASH_BUILDINGS and not nearTry(to) then
 			TownSmashService.smashAround(to, g.radius, d)
 		end
 		local spot = standable(to, g.height)
@@ -693,14 +727,26 @@ local function think(g, dt: number, anchors)
 		end
 	end
 	if target then
-		holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
 		local hrp = rootOf(target) :: BasePart
 		local to = flat(hrp.Position - g.pos)
 		local dist = to.Magnitude
 		local dir = if dist > 0.01 then to / dist else g.face
 		local reach = G.BODY.REACH * g.def.size
+		local level = sameLevel(g, hrp, target)
+		if level and dist <= reach + g.def.punch[3] + G.HOLD_NEAR then
+			-- 13 倍の時間を止めるのは、本当に打ち合える近さ・同じ段のときだけ（屋根の上でずっと止まらないように。Codex P1）
+			holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
+		end
 		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
-		if dist <= reach + g.def.punch[3] * 0.5 then
+		if dist <= reach + g.def.punch[3] * 0.5 and not level then
+			-- 真上（高架・屋根）の子には届かない: 動けないのと同じに数えて、あきらめる
+			g.face, g.vel = dir, Vector3.zero
+			g.stuckFor += dt
+			if g.stuckFor >= G.STUCK_SECONDS then
+				g.gaveUp[target] = t + G.GIVE_UP
+				g.target, g.goal, g.stuckFor = nil, nil, 0
+			end
+		elseif dist <= reach + g.def.punch[3] * 0.5 then
 			g.face, g.vel = dir, Vector3.zero
 			g.stuckFor = 0
 			-- ほかの大はにわと重なっていたら、横へずれて子をかこむ
@@ -884,6 +930,13 @@ function TownGiantService.init()
 			if slow then
 				slowAt = clock
 				refreshIgnore()
+				table.clear(tryAt)
+				for _, p in ipairs(Players:GetPlayers()) do
+					local hrp = if p:GetAttribute("GiantTry") == true then rootOf(p) else nil
+					if hrp then
+						table.insert(tryAt, hrp.Position)
+					end
+				end
 			end
 			local ok, err = pcall(tick, dt, slow)
 			if not ok then
