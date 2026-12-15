@@ -133,9 +133,8 @@ end
 
 -- できたミッションの記録は「cb より小さい番号は全部できた」＋「cb 以上でできた番号の集合 c」（Codex P1: 数がふえても切り捨てない）。
 -- 集合をきれいにし、cb から続けてできている番号を cb へまとめる。戻り値: c, cb
--- floor: いま枠にある番号のいちばん小さい物（まだのミッションを「できた」側にまとめないよう、cb はこれをこえない。
---        ただし数がとても多いとき〔RANK_DONE_HARD〕は、表を大きくしないため こえてもまとめる）
-local RANK_DONE_HARD = 2000
+-- floor: いま枠にある番号のいちばん小さい物（まだのミッションを「できた」側にまとめないよう、cb はこれをこえない）。
+-- 1 つの枠が 400 回以上のこったときだけ集合が 400 をこえるが、それも番号の配列なので表は小さい
 local function normDone(v, cb, floor)
 	cb = (type(cb) == "number" and cb == cb) and math.clamp(math.floor(cb), 1, 1e6) or 1
 	local c, list = {}, {}
@@ -154,8 +153,8 @@ local function normDone(v, cb, floor)
 		-- こわれた値など: 小さい番号から cb にまとめる（「できた」側にまとめるので、パワーが二重になることはない）
 		table.sort(list)
 		local newCb = list[#list - RANK_DONE_MAX + 1]
-		if floor and #list <= RANK_DONE_HARD then
-			newCb = math.min(newCb, floor)
+		if floor then
+			newCb = math.min(newCb, floor) -- まだの枠の番号より上へは まとめない（できていないミッションを消さない。Codex P1）
 		end
 		for _, idx in ipairs(list) do
 			if idx < newCb then

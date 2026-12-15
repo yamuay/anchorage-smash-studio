@@ -36,7 +36,8 @@ local lastGrow = {} -- [player] = os.clock()（大きくなったパワーの間
 local lastWarp = {} -- [player] = os.clock()（ワープできた時刻）
 local lastAsk = {} -- [player] = os.clock()（ワープを頼まれた時刻。できなくても受けつけの間をあける）
 local lastSpot = {} -- [player] = { p = 前の見回りの位置, t = 時刻 }
-local MAX_SPEED = 220 -- studs/秒（13 倍で走る・乗り物にはねられる より速い動きは、とびうつりとみなす）
+local MAX_SPEED = 300 -- studs/秒（横の動き。13 倍で走る〔約 210〕・乗り物にはねられる より速い動きは、とびうつりとみなす）
+local MAX_SPEED_FIGHT = 1200 -- 街のモンコン中（設定上 約 1,040 まで速く走れる）
 local hereNow = {} -- [player] = いま立っている名所の id（入ったときだけ数える）
 local seenNow = {} -- [player] = { [ミッション番号] = { [名所の id] = true } }（そのミッションで数えた名所）
 local started = {} -- [player] = true（プロフィールが来て、はじめの state を送った）
@@ -272,8 +273,10 @@ local function checkLandmarks()
 			local now = os.clock()
 			local last = lastSpot[player]
 			if last and now > last.t then
-				local d = (hrp.Position - last.p).Magnitude
-				jumped = d > MAX_SPEED * (now - last.t) + 30
+				-- 横の動きだけを見る（大きくなる・はねられるの上下は入れない）。街のモンコン中は速く走れるので上限を上げる（Codex P1）
+				local d = Vector2.new(hrp.Position.X - last.p.X, hrp.Position.Z - last.p.Z).Magnitude
+				local cap = if player:GetAttribute("StreetReady") == true then MAX_SPEED_FIGHT else MAX_SPEED
+				jumped = d > cap * (now - last.t) + 30
 			end
 			lastSpot[player] = { p = hrp.Position, t = now }
 		end
@@ -489,6 +492,18 @@ local function busy(player): boolean
 	end
 	if player:GetAttribute("GiantTry") == true or player:GetAttribute("BodySizing") == true then
 		return true -- はじめての体験・大きさの切りかえ中
+	end
+	-- 乗り物にはねられて飛んでいる・ころがって起き上がるまで（Codex P1: とんだ先で残りの飛ぶ動きが続かないように）
+	local tumble = player:GetAttribute("TumbleUntil")
+	if type(tumble) == "number" and Workspace:GetServerTimeNow() < tumble then
+		return true
+	end
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if hrp and hrp:IsA("BasePart") then
+		local v = hrp.AssemblyLinearVelocity
+		if Vector2.new(v.X, v.Z).Magnitude > 60 or v.Y > 60 then
+			return true -- ふっとんでいる（はねられた・技でとばされた）
+		end
 	end
 	if TownSparService and TownSparService.isSparring(player) then
 		return true
