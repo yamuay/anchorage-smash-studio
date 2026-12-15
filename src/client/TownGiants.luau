@@ -218,7 +218,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
 	local size = look.size
 	-- 場所: サーバーの場所から、速さで少し先を読む。見た目は、そこへなめらかに近づける
-	local want = p + v * math.clamp(now - pt, 0, 0.6)
+	-- TOWN-GIANT-002（Codex PR #377 P2）: サーバーは同じ速さで歩く間は 0.5 秒ごとに場所を送る。先読みはその間かくより長い 1.2 秒まで
+	-- （前は 0.6 秒で止まり、送る間かくは 1 秒だったので、止まっては追いつく見え方になり、見えている体と当たりの場所がずれた）
+	local want = p + v * math.clamp(now - pt, 0, 1.2)
 	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * 10)) else want
 	look.face = if look.face then look.face:Lerp(face, math.min(1, dt * 6)) else face
 	local pos = look.pos :: Vector3

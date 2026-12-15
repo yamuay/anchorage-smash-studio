@@ -207,7 +207,7 @@ end
 -- ---- 属性（クライアントが見る） ----------------------------------------------------------------------------
 local function publishMove(g, force: boolean?)
 	local t = now()
-	if force or (g.vel - g.sentVel).Magnitude > 2 or t - g.sentAt > 1 then
+	if force or (g.vel - g.sentVel).Magnitude > 2 or t - g.sentAt > 0.5 then -- TOWN-GIANT-002: クライアントの先読み（1.2 秒まで）より短い間かくで送る
 		g.sentVel, g.sentAt = g.vel, t
 		g.node:SetAttribute("P", g.pos)
 		g.node:SetAttribute("V", g.vel)
