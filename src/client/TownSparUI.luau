@@ -52,7 +52,10 @@ local function refresh()
 	local busy = state.running or state.coming
 	-- E2E-FIX-001: 神さまの総攻撃のあいだは出さない（サーバーは総攻撃の最中によばないので、押しても何も起きなかった）
 	local raid = player:GetAttribute("GodRaid") == true
-	callButton.Visible = on and not busy and not raid and done == nil
+	-- ONBOARD-HIT-002: はじめの一発の案内（FirstHitGuide・属性 OnboardNew）が出ている間は出さない。
+	-- 案内の字がこのボタンと同じ場所（技のボタンの左）に出て、字が読めなかった（保存前の確認 2026-12-15）。最初の技を出せば、すぐ出る
+	local guide = player:GetAttribute("OnboardNew") == true and Config.ONBOARD ~= nil and Config.ONBOARD.HIT_GUIDE == true
+	callButton.Visible = on and not busy and not raid and not guide and done == nil
 	picker.Visible = callButton.Visible and pickerOpen
 	for id, b in pairs(levelButtons) do
 		b.Text = levelText(id)
@@ -198,6 +201,7 @@ function TownSparUI.init()
 		refresh()
 		updateTimer()
 	end)
+	player:GetAttributeChangedSignal("OnboardNew"):Connect(refresh) -- ONBOARD-HIT-002
 	player:GetAttributeChangedSignal("StreetReady"):Connect(function()
 		if not streetOn() then
 			pickerOpen = false
