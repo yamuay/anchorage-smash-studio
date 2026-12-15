@@ -1214,9 +1214,11 @@ Config.SPAR = {
 	-- 合図（黄色いふちと「！」）はどの強さでも必ず出す。意味は SparCoach.luau の上の説明
 	LEVEL = {
 		-- ONBOARD-FIGHT-001（2026-12-14・Ryota「原因を分析して対策して」）: はじめて来た人の 1 戦目だけのやさしいスパー。
-		-- LEVELS に入れないので、板には出ず・えらべず・クリアの印も保存しない。easy より合図と間かくを長く、続けて打たず、コーチのストックを 2 にする
+		-- LEVELS に入れないので、板には出ず・えらべず・クリアの印も保存しない。easy より合図と間かくを長く、続けて打たず、コーチのストックを 2 にする（ONBOARD-FIGHT-002 で 1）
 		-- （Studio で何もしないと約 50 秒で負けたので、間かく 2.0 → 3.0・合図 0.8 → 1.0・続け打ちなしにした・2026-12-14）
-		intro = { tell = 1.0, recover = 0.9, gap = 3.0, guard = false, combo = 0, chain = 0, coachStocks = 2, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
+		-- ONBOARD-FIGHT-002（2026-12-15 朝の確認）: 公開後 7 日のファネルで、1 戦目を始めた 37 人のうち 23 人（62%）が終わる前にぬけた。
+		-- いちばん大きいぬけ口なので、コーチのストックを 2 → 1 にして 1 戦目を約半分の長さにする（ダメージ・ふっとびの凍結値は変えない）
+		intro = { tell = 1.0, recover = 0.9, gap = 3.0, guard = false, combo = 0, chain = 0, coachStocks = 1, moves = { { "jab", "jab" }, { "frontKick", "teep" } } },
 		easy = { tell = 0.55, recover = 0.5, gap = 1.3, guard = true, combo = 0.4, chain = 1, moves = { { "jab", "jab" }, { "frontKick", "teep" }, { "frontKick", "middleKick" } } },
 		normal = {
 			tell = 0.4, punishTell = 0.3, recover = 0.35, gap = 0.9, guard = true, combo = 0.6, chain = 2,
@@ -2184,7 +2186,7 @@ Config.ONBOARD = {
 	},
 	TEXT = {
 		start = "ガネーシャと練習しよう！ やめるときは「やめる」をおしてね",
-		start_spar = "ガネーシャと対戦！ 2回ふっとばしたら勝ち。やめるときは「やめる」をおしてね",
+		start_spar = "ガネーシャと対戦！ 1回ふっとばしたら勝ち。やめるときは「やめる」をおしてね",
 		wait = "はじめての子がガネーシャと練習中だよ。少し待ってね", -- ほかの子が着けようとしたとき
 	},
 }
