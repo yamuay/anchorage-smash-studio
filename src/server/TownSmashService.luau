@@ -1118,8 +1118,14 @@ local function loadBuildings(town: Model)
 			for _, p in ipairs(shapes) do
 				local a0, a1, c0, c1, d0, d1 = boxOf(p)
 				x0, x1, y0, y1, z0, z1 = math.min(x0, a0), math.max(x1, a1), math.min(y0, c0), math.max(y1, c1), math.min(z0, d0), math.max(z1, d1)
-				-- うすい板（高さ 0.6 studs×TS 未満の床・台）は、たたく四角にしない（何もない床の上で当たらないように）
-				if c1 - c0 >= 0.6 * TS then
+			end
+			for _, p in ipairs(shapes) do
+				local a0, a1, c0, c1, d0, d1 = boxOf(p)
+				-- 地面の高さのうすい板（高さ 0.6 studs×TS 未満で、建物のいちばん下から 0.6×TS 以内の床・台）は、たたく四角にしない
+				-- （何もない床の上で当たらないように）。高い所のうすい屋根（柳橋の市場の屋根など）は四角にする
+				-- （TOWN-SMASH-ALL-004・Codex PR #382 P2: 屋根の上からなぐっても当たらなかった）
+				local thinFloor = c1 - c0 < 0.6 * TS and c0 <= y0 + 0.6 * TS
+				if not thinFloor then
 					table.insert(boxes, { center = Vector3.new((a0 + a1) / 2, c0, (d0 + d1) / 2), hx = (a1 - a0) / 2, hz = (d1 - d0) / 2, top = c1 })
 				end
 			end
