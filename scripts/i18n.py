@@ -23,7 +23,10 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LANGS = ["en", "ko", "zh-cn", "zh-tw", "th", "id", "vi"]
+LANGS = ["en", "ko", "zh-cn", "zh-tw", "th", "id", "vi", "es", "pt"]
+# I18N-ESPT-001: スペイン語・ポルトガル語は、まず短い画面の文（ui.json）だけ。名所の話などの長い文は英語を出す。
+# このため --strict でも、この 2 つのもれは止めない（「お知らせ」に数だけ出す）
+PARTIAL = {"es", "pt"}
 SRC_DIR = ROOT / "i18n"
 OUT_DIR = ROOT / "src" / "shared" / "LangData"
 EXEMPT_FILES = {
@@ -309,6 +312,8 @@ def main():
             continue
         if strict:
             for code in LANGS[1:]:
+                if code in PARTIAL:
+                    continue
                 if not covered_own[code](text):
                     missing_other.setdefault(code, []).append("%s: %s" % (where, text.replace("\n", "⏎")))
 

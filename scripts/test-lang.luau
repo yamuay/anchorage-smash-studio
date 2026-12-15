@@ -13,7 +13,10 @@ check(LangCore.normalize("zh-hans") == "zh-cn", "zh-hans -> zh-cn")
 check(LangCore.normalize("th-th") == "th", "th-th -> th")
 check(LangCore.normalize("id-id") == "id", "id-id -> id")
 check(LangCore.normalize("vi-vn") == "vi", "vi-vn -> vi")
-check(LangCore.normalize("es-es") == "en", "unknown -> en")
+check(LangCore.normalize("es-es") == "es", "es-es -> es")
+check(LangCore.normalize("es-mx") == "es", "es-mx -> es")
+check(LangCore.normalize("pt-br") == "pt", "pt-br -> pt")
+check(LangCore.normalize("fr-fr") == "en", "unknown -> en")
 
 local core = LangCore.new({
 	en = {

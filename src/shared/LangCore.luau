@@ -19,6 +19,8 @@ LangCore.LANGS = {
 	{ code = "th", name = "ไทย" },
 	{ code = "id", name = "Bahasa Indonesia" },
 	{ code = "vi", name = "Tiếng Việt" },
+	{ code = "es", name = "Español" }, -- I18N-ESPT-001（2026-12-15）: 短い画面の文だけ。名所の話などの長い文は英語を出す
+	{ code = "pt", name = "Português" },
 }
 
 local KNOWN = {}
@@ -53,6 +55,10 @@ function LangCore.normalize(localeId: any): string
 		return "id"
 	elseif head == "vi" then
 		return "vi"
+	elseif head == "es" then
+		return "es"
+	elseif head == "pt" then
+		return "pt"
 	end
 	return "en"
 end
@@ -79,7 +85,7 @@ for _, d in ipairs(DELIMS) do
 end
 local LATIN_DELIM = { ["："] = ": ", ["・"] = " · ", ["　"] = "  ", ["［"] = "[", ["］"] = "] ", ["「"] = "\"", ["」"] = "\"", ["（"] = " (", ["）"] = ")", ["、"] = ", " }
 local KO_DELIM = { ["："] = ": ", ["・"] = "·", ["　"] = " ", ["［"] = "[", ["］"] = "] ", ["「"] = "'", ["」"] = "'", ["（"] = "(", ["）"] = ")", ["、"] = ", " }
-local DELIM_MAP = { en = LATIN_DELIM, th = LATIN_DELIM, id = LATIN_DELIM, vi = LATIN_DELIM, ko = KO_DELIM }
+local DELIM_MAP = { en = LATIN_DELIM, th = LATIN_DELIM, id = LATIN_DELIM, vi = LATIN_DELIM, es = LATIN_DELIM, pt = LATIN_DELIM, ko = KO_DELIM }
 
 local SPEC = "%%[%-0-9%.]*[sdif]" -- string.format の %s・%d・%02d・%.1f など
 
