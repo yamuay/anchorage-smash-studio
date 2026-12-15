@@ -110,6 +110,7 @@ PlayBeacon.init() -- BRUSH-MARKER-001。街の遊びの台の上の、遠くか�
 GodTags.init() -- E2E-FIX-001。街の神さまの名札・吹き出しが画面の上で重なったら、ずらす（本人の画面だけ）
 require(Client.GiantTryUI).init() -- ONBOARD-GIANT-001。はじめての人の「どっちで遊ぶ？」と、ねらうビルの光る輪（本人の画面だけ）
 require(Client.RankHud).init() -- RETAIN-RANK-001。ドカーン・ランクとミッション（左上の札・ランクアップの帯・ワープの門の板。本人だけ）
+require(Client.TownGiants).init() -- TOWN-GIANT-001。街の「大はにわ」の見た目・HP の札・合図の赤い輪（決めるのはサーバー）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

@@ -342,6 +342,50 @@ local function hpHit(attacker, victim, technique)
 	return res
 end
 
+-- ================================================================================================
+-- TOWN-GIANT-001: 街の大はにわ（TownGiantService）から使う。HP はここだけが持つ（人どうしの戦いの決まりは変えない）
+
+-- 大はにわの技が子に当たった。damage は守りで割る前の数。戻り値: のこりの HP・ひと休みになったか（当たらない子は nil）
+function StreetFightService.foeHit(victim, damage)
+	if not FT or not street[victim] or resting[victim] or now() < (safeUntil[victim] or 0) then
+		return nil, false
+	end
+	if typeof(damage) ~= "number" or damage ~= damage or damage <= 0 then
+		return nil, false
+	end
+	local left = math.max(0, (hp[victim] or FT.HP) - damage / defenseOf(victim))
+	hp[victim] = left
+	SmashCombatService.setStreetHp(victim, left)
+	if left <= 0 then
+		task.defer(rest, victim, nil)
+		return left, true
+	end
+	return left, false
+end
+
+-- HP をもどす（amount = nil で全部）。街のモンコンを着けていて、ひと休み中でない子だけ
+function StreetFightService.heal(player, amount)
+	if not FT or not street[player] or resting[player] then
+		return
+	end
+	local value = if amount == nil then FT.HP else math.min(FT.HP, (hp[player] or FT.HP) + math.max(0, amount))
+	if value ~= hp[player] then
+		hp[player] = value
+		SmashCombatService.setStreetHp(player, value)
+	end
+end
+
+-- その子の今の攻め（1 倍 1.0・13 倍 1.9。HP の戦いでなければ 1）
+function StreetFightService.attackOf(player)
+	return if FT then attackOf(player) else 1
+end
+
+-- 13 倍の時間（GIANT_SECONDS）を数えない間か、をたずねる先（大はにわと戦っている間）
+local giantHold = nil
+function StreetFightService.setGiantHold(fn)
+	giantHold = fn
+end
+
 -- 当ててよいか: ひと休み中・もどった直後・守り（180 秒）の子には当てない
 local function canHit(attacker, victim)
 	if resting[victim] or now() < (safeUntil[victim] or 0) then
@@ -432,7 +476,10 @@ local function patrolSize(player, here, dt)
 	end
 	local t = now()
 	-- 街のモンコンの間の 13 倍は 25 秒まで → 40 秒は 1 倍
-	if street[player] and scale > 1 and not busy then
+	if street[player] and scale > 1 and not busy and giantHold ~= nil and giantHold(player) == true then
+		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
+		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
+	elseif street[player] and scale > 1 and not busy then
 		giantUsed[player] = (giantUsed[player] or 0) + dt
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - giantUsed[player]))
 		if giantUsed[player] >= FT.GIANT_SECONDS then

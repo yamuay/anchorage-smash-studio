@@ -73,6 +73,7 @@ require(Server.TownGodsService).init() -- TOWN-GODS-001。街を歩く神さま�
 require(Server.TownRobotService).init() -- TOWN-ROBOT-001。モールの広場のロボ「ナカマル」（1 発当てると動きだして勝負・保存なし）
 require(Server.RankService).init() -- RETAIN-RANK-001。ドカーン・ランクとミッション（Config.RANK.ENABLED。サーバーの出来事だけでパワーがたまる）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
+require(Server.TownGiantService).init() -- TOWN-GIANT-001。実寸の街を歩き回る「大はにわ」（街のモンコンの 13 倍の子と戦う・ウェーブ・保存なし）。TownSmashService のあと
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
 local MongkolService = require(script.Parent.MongkolService)
