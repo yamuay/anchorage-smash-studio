@@ -518,6 +518,7 @@ local function buildFightPanel()
 			attack(technique)
 		end, { maxSize = 16, radius = size // 2 })
 		b.BackgroundTransparency = 0.25
+		b.Name = "Attack_" .. technique -- ONBOARD-HIT-001: はじめの一発の案内（FirstHitGuide）が、このボタンをさがす
 		table.insert(attackButtons, b)
 	end
 	btn(1, S.TEXT.attack_jab, "J", UI.colors.green, "jab")
