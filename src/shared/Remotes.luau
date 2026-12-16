@@ -23,6 +23,7 @@ local NAMES = {
 	"AnchorP", -- (intent: "buy", key: string) ANCHOR-P-001 アンカレP で色と交換したい意図。key は「カテゴリの id:色の id」（LoadoutTypes の値段のある色だけ）。値段・のこり・持っているかはサーバーが保存の中で確かめる
 	"Rank", -- (intent: "warp" | "sync", id?: string) RETAIN-RANK-001 ワープの門を使いたい意図（id は門の表の id だけ）・画面の写しがほしい。サーバー → 本人へ ("state" | "gain" | "rankup" | "missionDone" | "landmark" | "warpGo" | "warpNo", table) も同じ Remote
 	"OnboardChoice", -- (choice: "giant" | "ganesha" | "gym" | "walk") ONBOARD-GIANT-001 はじめての人の 2 つのえらびの答え。サーバーが今たずねている問いの答えだけ受け取る
+	"ClientReady", -- () ONBOARD-LOAD-001 画面の読みこみが終わった合図（値なし・1 人 1 回だけ数える）。はじめての人の案内を、読みこみが終わってから始めるため。時刻はサーバーが自分で計る
 	-- サーバー → クライアント
 	"CombatEvent", -- (event: string, data: table) stats など。P1-SMASH-002
 	"Motion", -- (userId: number, technique: string) 打撃の動き。見た目だけ。P1-MOTION-001

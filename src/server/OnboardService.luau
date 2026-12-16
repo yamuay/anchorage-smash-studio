@@ -109,7 +109,7 @@ local function watchPlayed(player, t0)
 end
 
 -- ONBOARD-GIANT-001: 体験の進み（カスタムイベント・1 人 1 回ずつ。名前や ID は送らない）
-function logGiant(player, name)
+function logGiant(player, name, value)
 	if not (O.FUNNEL == true) or player.Parent ~= Players then
 		return
 	end
@@ -119,7 +119,7 @@ function logGiant(player, name)
 	end
 	done[name] = true
 	local ok, err = pcall(function()
-		AnalyticsService:LogCustomEvent(player, name, 1)
+		AnalyticsService:LogCustomEvent(player, name, tonumber(value) or 1)
 	end)
 	if not ok then
 		warn("[OnboardService] イベントを送れない: " .. tostring(err))
@@ -164,6 +164,8 @@ end
 local started = {} -- [player] = true（この回の遊びで 1 回だけ見る）
 local firstChar = {} -- [player] = { char = Model, at = os.clock() }（この回の遊びで最初に出たキャラ）
 local touched = {} -- [player] = true（自分でモンコンを着けた・外したことがある）
+local joinAt = {} -- [player] = os.clock()（入った時刻・ONBOARD-LOAD-001）
+local readyAt = {} -- [player] = os.clock()（画面の読みこみが終わった合図が来た時刻・1 回だけ）
 local auto = {} -- [player] = os.clock()（自動で着けた時刻。外す・結果が出るまで、ほかの子は着けられない）
 
 -- リングの床（FightFloor の印のある部品）。無ければ nil
@@ -515,6 +517,30 @@ local function giantTry(player, char)
 	return true
 end
 
+-- ONBOARD-LOAD-001: 本人の画面の読みこみが終わるまで待つ（Config.ONBOARD.READY）。
+-- 合図（Remotes.ClientReady）が来た時刻を返す。来ないまま WAIT_SECONDS 秒（最初のキャラが出てから）たったら nil
+local function waitReady(player, char, t0)
+	local R = O.READY
+	if not (type(R) == "table" and R.ENABLED == true) then
+		return nil
+	end
+	local limit = t0 + (tonumber(R.WAIT_SECONDS) or 60)
+	while not readyAt[player] and os.clock() < limit and player.Parent == Players and player.Character == char do
+		task.wait(0.25)
+	end
+	local at = readyAt[player]
+	if at and player.Parent == Players then
+		if type(R.EVENT) == "string" then
+			logGiant(player, R.EVENT)
+		end
+		if type(R.SECONDS_EVENT) == "string" then
+			local seconds = math.clamp(math.floor(at - (joinAt[player] or t0) + 0.5), 1, tonumber(R.SECONDS_MAX) or 120)
+			logGiant(player, R.SECONDS_EVENT, seconds)
+		end
+	end
+	return at
+end
+
 local function run(player)
 	if started[player] then
 		return
@@ -547,7 +573,9 @@ local function run(player)
 	end
 	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), logPlayed5Min, player)
 	watchPlayed(player, t0)
-	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - t0)))
+	-- ONBOARD-LOAD-001: 画面の読みこみが終わってから AUTO_DELAY 秒を数える（合図が来なければ、今までどおりキャラが出てから）
+	local ready = waitReady(player, char, t0)
+	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - (ready or t0))))
 	if player.Parent ~= Players or player.Character ~= char then
 		return
 	end
@@ -628,6 +656,12 @@ function OnboardService.init()
 	end
 	FightReadyService.setExtraJoinGate(extraGate)
 	Remotes.OnboardChoice.OnServerEvent:Connect(onChoice) -- ONBOARD-GIANT-001
+	-- ONBOARD-LOAD-001: 画面の読みこみが終わった合図。値は見ない・1 人 1 回だけ覚える・時刻はサーバーの時計
+	Remotes.ClientReady.OnServerEvent:Connect(function(player)
+		if joinAt[player] and not readyAt[player] then
+			readyAt[player] = os.clock()
+		end
+	end)
 	-- ONBOARD-HIT-001: はじめての人が最初の技を出したら、案内を消して、解析に 1 回だけ知らせる（カスタムイベント OnboardFirstAttack）。
 	-- 中身（どの技か）は見ない。当たり・ゲージは今までどおり SmashCombatService が決める。モンコンを着けていない間の送信は数えない
 	Remotes.CombatAttack.OnServerEvent:Connect(function(player)
@@ -657,6 +691,7 @@ function OnboardService.init()
 		end
 	end)
 	local function watch(player)
+		joinAt[player] = joinAt[player] or os.clock()
 		local function onChar(char)
 			if not firstChar[player] then
 				firstChar[player] = { char = char, at = os.clock() }
@@ -676,6 +711,8 @@ function OnboardService.init()
 		started[player] = nil
 		funnelDone[player] = nil
 		firstChar[player] = nil
+		joinAt[player] = nil
+		readyAt[player] = nil
 		touched[player] = nil
 		auto[player] = nil
 		asking[player] = nil
