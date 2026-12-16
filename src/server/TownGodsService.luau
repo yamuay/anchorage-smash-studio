@@ -1451,6 +1451,7 @@ function spawnGiantGod(spawn)
 				key = spawn.key, look = def.id, def = body, spawn = spawn, seq = raidSeq,
 				home = home, leash = math.max(G.HOME_LEASH * TownScale.S, span * TownScale.S + G.HOME_LEASH), wake = GIANT.WAKE,
 				text = GIANT.TEXT, onDown = giantDown, onGone = giantGone,
+				fight = GIANT.FIGHT, -- GODS-FIGHT-001: パンチ・キックの見せ方と、お互い大きくふっとぶ（nil なら前と同じ）
 			}
 			if not TownGiantService.addResident(res) then
 				res = nil

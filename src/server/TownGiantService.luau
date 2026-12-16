@@ -492,6 +492,68 @@ local function stagger(g)
 	publishMove(g, true)
 end
 
+-- ---- GODS-FIGHT-001: お互い大きくふっとぶ（神さまだけ・res.fight = Config.TOWN_GODS.GIANT.FIGHT） ------------------------
+-- 13 倍の子の技で、神さまを当てられた向きへ山なりにふっとばす。サーバーは落ちる所へ場所を変え、状態 "fly"（打たない・歩かない）にする。
+-- クライアントは FlyFrom（飛びはじめ）・P（落ちる所）・FlyH（高さ）・FlyT（秒）から山なりの動きを作る。ふっとんだら true
+local function launchGod(g, technique: string, away: Vector3): boolean
+	local F = g.res and g.res.fight
+	if not (F and F.ENABLED) then
+		return false
+	end
+	local base = F.FLY.DIST[technique]
+	local t = now()
+	if not base or g.state == "down" or g.state == "fly" or g.state == "land" or t < (g.flyReadyAt or 0) then
+		return false
+	end
+	if g.state == "windup" and not F.FLY.BREAK[technique] then
+		return false -- 合図は止めない（前と同じ）。スマッシュキックだけは止めてふっとばす
+	end
+	local lost = 1 - math.clamp(g.hp / math.max(g.maxHp, 1), 0, 1)
+	local dist = math.min(base * (1 + F.FLY.LOST * lost), F.FLY.MAX)
+	local spot = nil
+	for _, k in ipairs(F.FLY.TRY) do
+		spot = standable(g.pos + away * dist * k, g.height)
+		if spot then
+			dist *= k
+			break
+		end
+	end
+	if not spot then
+		return false
+	end
+	local flyT = F.FLY.TIME + dist / F.FLY.TIME_PER
+	g.attack = nil
+	g.node:SetAttribute("Atk", nil)
+	g.node:SetAttribute("FlyFrom", g.pos)
+	g.node:SetAttribute("FlyH", math.clamp(dist * F.FLY.ARC, F.FLY.ARC_MIN, F.FLY.ARC_MAX))
+	g.node:SetAttribute("FlyT", flyT)
+	g.face = -away -- 当てた子のほうを向いたまま、うしろへ飛ぶ
+	g.pos, g.vel = spot, Vector3.zero
+	g.flyReadyAt = t + flyT + F.FLY.LAND + F.FLY.GAP
+	setState(g, "fly", flyT)
+	publishMove(g, true)
+	return true
+end
+
+-- 神さまに打たれた 13 倍の子を、乗り物にはねられたときと同じ形（山なり・空中で回る・ころがって起き上がる）で大きくふっとばす。
+-- HP（left）がへっているほど遠く高く
+local function knockKid(g, player, dir: Vector3, left: number, move: string?)
+	local K = g.res.fight.KNOCK
+	local hpMax = if TownScale.FIGHT and TownScale.FIGHT.HP then TownScale.FIGHT.HP else 100
+	local lost = 1 - math.clamp(left / math.max(hpMax, 1), 0, 1)
+	local m = K.MOVE[move or ""] or { 1, 1, false }
+	SmashCombatService.bump(player, dir, math.min(K.DIST * m[1] * (1 + K.LOST * lost), K.MAX), 0, {
+		height = K.HEIGHT * m[2] * (1 + K.LOST_UP * lost),
+		turns = K.TURNS[rng:NextInteger(1, #K.TURNS)],
+		side = m[3] == true,
+		roll = K.ROLL,
+		rollSpin = K.ROLL_SPIN,
+		ceilGap = K.CEIL_GAP,
+		getUp = K.GET_UP,
+		wallCheck = K.WALL_CHECK,
+	})
+end
+
 -- ---- 子の技が当たったか ------------------------------------------------------------------------------------
 -- SmashCombatService が受け付けた技（冷却・モンコン・体の確かめはすんでいる）。届く距離は人への当たりと同じ REACH × 体の大きさ ＋ 大はにわの体の半径
 local function onSwing(attacker, technique)
@@ -556,8 +618,8 @@ local function onSwing(attacker, technique)
 		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける。
 		-- よろけている間と、よろけたあと STAGGER_GAP 秒は数えない（前は、よろけている間の当たりも数えたので、
 		-- 1 倍の子が打ちつづけると、よろけがおわった次の 1 発ですぐまたよろけ、ずっと打ち返せなかった）
-		if g.state == "stagger" or t < (g.staggerReadyAt or 0) then
-			return
+		if g.state == "stagger" or g.state == "fly" or g.state == "land" or t < (g.staggerReadyAt or 0) then
+			return -- GODS-FIGHT-001: ふっとんでいる・起き上がる間もよろけない
 		end
 		local keep = {}
 		for _, at in ipairs(g.footHits) do
@@ -574,6 +636,10 @@ local function onSwing(attacker, technique)
 				notice(player, if g.res then g.res.text.stagger else G.TEXT.stagger)
 			end
 		end
+		return
+	end
+	-- GODS-FIGHT-001: 神さまは 13 倍の技で大きくふっとぶ（ふっとべないときは前と同じ）
+	if launchGod(g, technique, away) then
 		return
 	end
 	-- 13 倍の技: 少し下がって、少し止まる（出している合図は止めない。合図を止めるのは足もとのよろけだけ）
@@ -599,6 +665,21 @@ local function startAttack(g, kind: string, center: Vector3)
 	local t = now()
 	g.attack = { kind = kind, center = center, radius = spec[3], damage = spec[2], at = t + spec[1] }
 	g.vel = Vector3.zero
+	-- GODS-FIGHT-001: 神さまは技の名前をえらぶ（見た目と、打たれた子のふっとび方だけ。輪・合図の長さ・HP をへらす数は kind のまま）
+	local F = g.res and g.res.fight
+	if F and F.ENABLED then
+		local move = "stomp"
+		if kind ~= "stomp" then
+			local list = if rng:NextNumber() < F.KICK_CHANCE then F.KICKS else F.PUNCHES
+			move = list[rng:NextInteger(1, #list)]
+			if move == g.lastMove and #list > 1 then
+				move = list[(table.find(list, move) :: number) % #list + 1]
+			end
+		end
+		g.lastMove = move
+		g.attack.move = move
+		g.node:SetAttribute("AtkMove", move)
+	end
 	-- Atk = (輪のまん中 x, 半径, z)・AtkAt = 当たる時刻。クライアントは地面に赤い輪を出す
 	g.node:SetAttribute("AtkKind", kind)
 	g.node:SetAttribute("AtkT", spec[1]) -- 合図の長さ（クライアントの動きと輪の広がり。KINDS にない体〔神さま〕のため）
@@ -638,7 +719,12 @@ local function strike(g)
 						g.node:SetAttribute("StruckAt", t)
 						if not down and not guarding then
 							local away = flat(hrp.Position - g.pos)
-							SmashCombatService.bump(player, if away.Magnitude > 0.01 then away.Unit else g.face, G.KNOCK.DIST, G.KNOCK.UP)
+							local dir = if away.Magnitude > 0.01 then away.Unit else g.face
+							if g.res and g.res.fight and g.res.fight.ENABLED then
+								knockKid(g, player, dir, left, atk.move) -- GODS-FIGHT-001
+							else
+								SmashCombatService.bump(player, dir, G.KNOCK.DIST, G.KNOCK.UP)
+							end
 						end
 					end
 				end
@@ -733,7 +819,13 @@ local function think(g, dt: number, anchors)
 		end
 		return
 	end
-	if g.state == "stagger" or g.state == "recover" then
+	if g.state == "fly" then
+		if t >= g.stateUntil then
+			setState(g, "land", g.res.fight.FLY.LAND) -- GODS-FIGHT-001: 着地して起き上がる
+		end
+		return
+	end
+	if g.state == "stagger" or g.state == "recover" or g.state == "land" then
 		if t < g.stateUntil then
 			return
 		end

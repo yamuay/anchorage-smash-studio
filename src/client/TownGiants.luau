@@ -11,13 +11,16 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local CombatMotionConfig = require(Shared.CombatMotionConfig)
 local SoundFx = require(script.Parent.SoundFx)
 
 local G = Config.TOWN_GIANTS
+local GF = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.FIGHT -- GODS-FIGHT-001
 
 local TownGiants = {}
 
@@ -31,7 +34,120 @@ local GOD_WAIT = 15 -- 神さまの見本がとどくのを待つ秒（だめな
 -- 見本がないときの神さまの色（白い土と金）と、合図の長さの予備
 local GOD_FALLBACK = { name = "", size = 1, color = { 236, 222, 190 }, trim = { 204, 164, 84 }, punch = { 1 }, stomp = { 1.2 } }
 -- 組 → 関節（Motor6D）の名前
-local GOD_JOINTS = { head = "Neck", armL = "LeftShoulder", armR = "RightShoulder", legL = "LeftHip", legR = "RightHip" }
+local GOD_JOINTS = {
+	head = "Neck", armL = "LeftShoulder", armR = "RightShoulder", legL = "LeftHip", legR = "RightHip",
+	-- GODS-FIGHT-001: ひじ・ひざ・こし（パンチとキックの形）。見本にない関節は何もしない
+	waist = "Waist", elbowL = "LeftElbow", elbowR = "RightElbow", kneeL = "LeftKnee", kneeR = "RightKnee",
+}
+local EXTRA_JOINTS = { "waist", "elbowL", "elbowR", "kneeL", "kneeR" }
+
+-- ---- GODS-FIGHT-001: 神さまの技の形（ラジアン。x = 前へ上げる〔ひざは −で曲げる〕・y = こしをひねる〔+で左へ〕・z = 横へ開く〔右の手足は +〕）
+-- c = かまえ（合図の間にここまで）・h = 打ちぬいた形。lunge = 打つときに前へ出る（体の高さの割合）・drop = 体を下げる（体の高さの割合）
+-- 体（body）の x は +でのけぞる・−で前へ。z は +で左へかたむく
+local V = Vector3.new
+local GUARD_L, GUARD_R = V(1.1, 0, -0.15), V(1.1, 0, 0.15) -- かまえた両うで（ひじは EL/ER）
+local EL, ER = V(1.7, 0, 0), V(1.7, 0, 0)
+local MOVES = {
+	jab = {
+		c = { armL = V(1.25, 0, -0.1), elbowL = V(1.4, 0, 0), armR = GUARD_R, elbowR = ER, waist = V(0, -0.15, 0), body = V(0.06, 0, 0) },
+		h = { armL = V(1.55, 0, 0.05), elbowL = V(0.05, 0, 0), armR = GUARD_R, elbowR = ER, waist = V(0, -0.45, 0), body = V(-0.12, 0, 0), lunge = 0.1 },
+	},
+	straight = {
+		c = { armL = GUARD_L, elbowL = EL, armR = V(0.9, 0, 0.2), elbowR = V(1.9, 0, 0), waist = V(0, -0.35, 0), body = V(0.08, 0, 0) },
+		h = { armL = GUARD_L, elbowL = EL, armR = V(1.55, 0, -0.05), elbowR = V(0.05, 0, 0), waist = V(0, 0.55, 0), body = V(-0.18, 0, 0), lunge = 0.16 },
+	},
+	hook = {
+		c = { armL = GUARD_L, elbowL = EL, armR = V(0.3, 0, 1.3), elbowR = V(1.5, 0, 0), waist = V(0, -0.6, 0), body = V(0.04, 0, -0.08) },
+		h = { armL = GUARD_L, elbowL = EL, armR = V(0.5, 0, 1.4), elbowR = V(1.5, 0, 0), waist = V(0, 0.8, 0), body = V(-0.1, 0, 0.1), lunge = 0.08 },
+	},
+	uppercut = {
+		c = { armL = GUARD_L, elbowL = EL, armR = V(0.2, 0, 0.15), elbowR = V(1.9, 0, 0), waist = V(0, -0.3, 0), body = V(-0.25, 0, 0),
+			legL = V(0.35, 0, 0), legR = V(0.35, 0, 0), kneeL = V(-0.7, 0, 0), kneeR = V(-0.7, 0, 0), drop = 0.08 },
+		h = { armL = GUARD_L, elbowL = EL, armR = V(2.7, 0, 0.1), elbowR = V(0.8, 0, 0), waist = V(0, 0.45, 0), body = V(0.18, 0, 0), lunge = 0.06 },
+	},
+	teep = {
+		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(1.5, 0, 0), kneeR = V(-1.8, 0, 0), body = V(0.15, 0, 0) },
+		h = { armL = V(0.5, 0, -0.5), elbowL = V(0.6, 0, 0), armR = V(0.3, 0, 0.6), elbowR = V(0.6, 0, 0), legR = V(1.6, 0, 0), kneeR = V(-0.05, 0, 0),
+			body = V(0.35, 0, 0), lunge = 0.14 },
+	},
+	middleKick = {
+		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(0.9, 0, 0.5), kneeR = V(-1.7, 0, 0), waist = V(0, 0.2, 0), body = V(0, 0, 0.15) },
+		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.2, 0, 0.5), elbowR = V(0.3, 0, 0), legR = V(0.5, 0, 1.45), kneeR = V(-0.05, 0, 0),
+			waist = V(0, 0.7, 0), body = V(0, 0, 0.4), lunge = 0.08 },
+	},
+	highKick = {
+		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(1.0, 0, 0.7), kneeR = V(-1.9, 0, 0), waist = V(0, 0.25, 0), body = V(0, 0, 0.25) },
+		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.1, 0, 0.7), elbowR = V(0.3, 0, 0), legR = V(0.7, 0, 2.0), kneeR = V(-0.05, 0, 0),
+			waist = V(0, 0.8, 0), body = V(0, 0, 0.6), lunge = 0.06 },
+	},
+	stomp = {
+		c = { armL = V(0.4, 0, -1.1), armR = V(0.4, 0, 1.1), legR = V(1.4, 0, 0), kneeR = V(-1.5, 0, 0), body = V(0.16, 0, 0) },
+		h = { armL = V(0.2, 0, -0.6), armR = V(0.2, 0, 0.6), legR = V(0.1, 0, 0), kneeR = V(-0.1, 0, 0), kneeL = V(-0.5, 0, 0), legL = V(0.25, 0, 0),
+			body = V(-0.12, 0, 0), drop = 0.06 },
+	},
+}
+local POSE_KEYS = { "body", "head", "waist", "armL", "armR", "elbowL", "elbowR", "legL", "legR", "kneeL", "kneeR" }
+local SNAP, HOLD, BACK = 0.09, 0.35, 0.3 -- 打ちぬく秒・その形のまま・もどる秒（サーバーの recover 0.7 秒の中）
+
+local function ease(u: number): number
+	return 1 - (1 - u) * (1 - u)
+end
+
+-- 2 つの形の間（k = 0〜1）。ない所は 0（ふつうの形）
+local function blendPose(a, b, k: number)
+	local out = {}
+	for _, key in ipairs(POSE_KEYS) do
+		local va, vb = a[key] or Vector3.zero, b[key] or Vector3.zero
+		out[key] = va:Lerp(vb, k)
+	end
+	out.lunge = (a.lunge or 0) + ((b.lunge or 0) - (a.lunge or 0)) * k
+	out.drop = (a.drop or 0) + ((b.drop or 0) - (a.drop or 0)) * k
+	return out
+end
+
+local function angles(v: Vector3): CFrame
+	return CFrame.Angles(v.X, v.Y, v.Z)
+end
+
+-- 見た目だけの衝げき（地面の輪が広がる・光の玉がはじける）。当たり・物理なし
+local function shockRing(parent: Instance, center: Vector3, radius: number, color: Color3)
+	local d = Instance.new("Part")
+	d.Shape = Enum.PartType.Cylinder
+	d.Material = Enum.Material.Neon
+	d.Color = color
+	d.Transparency = 0.25
+	d.Anchored = true
+	d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+	d.CastShadow = false
+	d.Size = Vector3.new(0.8, radius * 0.6, radius * 0.6)
+	d.CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2)
+	d.Parent = parent
+	local tw = TweenService:Create(d, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.4, radius * 2.6, radius * 2.6), Transparency = 1 })
+	tw:Play()
+	task.delay(0.45, function()
+		d:Destroy()
+	end)
+end
+
+local function burstBall(parent: Instance, position: Vector3, size: number, color: Color3)
+	local b = Instance.new("Part")
+	b.Shape = Enum.PartType.Ball
+	b.Material = Enum.Material.Neon
+	b.Color = color
+	b.Transparency = 0.2
+	b.Anchored = true
+	b.CanCollide, b.CanTouch, b.CanQuery = false, false, false
+	b.CastShadow = false
+	b.Size = Vector3.one * 6 * size
+	b.CFrame = CFrame.new(position)
+	b.Parent = parent
+	local tw = TweenService:Create(b, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * 30 * size, Transparency = 1 })
+	tw:Play()
+	task.delay(0.3, function()
+		b:Destroy()
+	end)
+end
+local IMPACT = Color3.fromRGB(255, 236, 140)
 
 local looksFolder: Folder? = nil
 local looks = {} -- [node] = look
@@ -260,6 +376,25 @@ local function build(node: Configuration)
 	bangText.Text = "！"
 	bangText:SetAttribute("NoTranslate", true)
 	bangText.Parent = bang
+	-- GODS-FIGHT-001: 合図の間、頭の上に技の名前（ジャブ・ハイキック など）。字は画面の言葉に訳される
+	local moveTag = Instance.new("BillboardGui")
+	moveTag.Name = "GiantMove"
+	moveTag.Size = UDim2.fromOffset(220, 44)
+	moveTag.StudsOffset = Vector3.new(0, 13 * size, 0)
+	moveTag.MaxDistance = 2200
+	moveTag.LightInfluence = 0
+	moveTag.AlwaysOnTop = true
+	moveTag.Enabled = false
+	moveTag.Parent = anchor
+	local moveText = Instance.new("TextLabel")
+	moveText.BackgroundTransparency = 1
+	moveText.Size = UDim2.fromScale(1, 1)
+	moveText.Font = Enum.Font.SourceSansBold
+	moveText.TextScaled = true
+	moveText.TextColor3 = Color3.fromRGB(255, 230, 60)
+	moveText.TextStrokeTransparency = 0
+	moveText.Text = ""
+	moveText.Parent = moveTag
 	-- 合図の赤い輪（外の輪と、当たる時刻に向かって広がる中の丸）
 	local function disc(transparency: number)
 		local d = Instance.new("Part")
@@ -282,6 +417,7 @@ local function build(node: Configuration)
 		rig = rig,
 		node = node, def = def, size = size, model = model, parts = parts, offsets = offsets, groups = groups, colors = baseColors,
 		cfs = table.create(#parts), anchor = anchor, fill = fill, bang = bang, ring = disc(0.8), core = disc(0.55),
+		moveTag = moveTag, moveText = moveText, fxST = node:GetAttribute("ST"), lastStruck = node:GetAttribute("StruckAt"), lastAtk = nil,
 		pos = nil, face = nil, phase = 0, lastHitSeen = node:GetAttribute("HitAt"), flashUntil = 0, faded = false,
 	}
 	return look
@@ -317,9 +453,6 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if typeof(p) ~= "Vector3" or typeof(v) ~= "Vector3" or typeof(pt) ~= "number" or typeof(face) ~= "Vector3" then
 		return
 	end
-	local state = node:GetAttribute("State")
-	local st = node:GetAttribute("ST")
-	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
 	local size = look.size
 	-- 場所: サーバーの場所から、速さで少し先を読む。見た目は、そこへなめらかに近づける
 	-- TOWN-GIANT-002（Codex PR #377 P2）: サーバーは同じ速さで歩く間は 0.5 秒ごとに場所を送る。先読みはその間かくより長い 1.2 秒まで
@@ -327,6 +460,18 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local want = p + v * math.clamp(now - pt, 0, 1.2)
 	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * 10)) else want
 	look.face = if look.face then look.face:Lerp(face, math.min(1, dt * 6)) else face
+	local state = node:GetAttribute("State")
+	local st = node:GetAttribute("ST")
+	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
+	-- GODS-FIGHT-001: ふっとんでいる神さまは、飛びはじめ（FlyFrom）から落ちる所（P）へ山なりに
+	if state == "fly" then
+		local from, h, ft = node:GetAttribute("FlyFrom"), node:GetAttribute("FlyH"), node:GetAttribute("FlyT")
+		if typeof(from) == "Vector3" and typeof(h) == "number" and typeof(ft) == "number" and ft > 0 then
+			local u = math.clamp(since / ft, 0, 1)
+			look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+			look.face = face
+		end
+	end
 	local pos = look.pos :: Vector3
 	local f = look.face :: Vector3
 	if f.Magnitude < 0.01 then
@@ -346,6 +491,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 				look.core.Parent = nil
 			end
 			look.bang.Enabled = false
+			look.moveTag.Enabled = false
 			return
 		end
 	end
@@ -375,7 +521,72 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		head = CFrame.Angles(0, idle * 0.12, 0)
 	end
 	local atkKind = node:GetAttribute("AtkKind")
-	if state == "windup" then
+	local move = node:GetAttribute("AtkMove")
+	local mv = if GF and GF.ENABLED and typeof(move) == "string" then MOVES[move] else nil
+	local pose = nil -- GODS-FIGHT-001: 神さまの技の形（このときは下の前の動きを使わない）
+	local spin = CFrame.identity -- 体のまん中のまわりの回り（ふっとぶとき）
+	if mv and state == "windup" then
+		local atkAt = node:GetAttribute("AtkAt")
+		local total = windupOf(look, atkKind)
+		local u = if typeof(atkAt) == "number" then math.clamp(1 - (atkAt - now) / total, 0, 1) else 0
+		pose = blendPose({}, mv.c, ease(math.min(1, u * 1.6)))
+		-- かまえの終わりに少しふるえて「来るぞ」を見せる
+		if u > 0.7 then
+			pose.body += Vector3.new(0, 0, math.sin(now * 40) * 0.015)
+		end
+	elseif mv and state == "recover" then
+		if since < SNAP then
+			pose = blendPose(mv.c, mv.h, since / SNAP)
+		elseif since < HOLD then
+			pose = blendPose(mv.h, mv.h, 1)
+		else
+			pose = blendPose(mv.h, {}, ease(math.clamp((since - HOLD) / BACK, 0, 1)))
+		end
+	elseif state == "fly" and look.rig then
+		-- のけぞって、うしろへ 1 回転しながら飛ぶ（たおれる・こわれる見せ方はしない）
+		local ft = node:GetAttribute("FlyT")
+		local u = if typeof(ft) == "number" and ft > 0 then math.clamp(since / ft, 0, 1) else 1
+		spin = rotX(2 * math.pi * ease(u))
+		pose = { body = Vector3.zero, head = V(-0.3, 0, 0), waist = V(0.2, 0, 0), armL = V(0.6, 0, -1.3), armR = V(0.6, 0, 1.3), elbowL = V(0.4, 0, 0), elbowR = V(0.4, 0, 0),
+			legL = V(0.5, 0, -0.15), legR = V(0.2, 0, 0.15), kneeL = V(-0.8, 0, 0), kneeR = V(-0.4, 0, 0), lunge = 0, drop = 0 }
+	elseif state == "land" and look.rig then
+		-- 着地: しゃがんでから、かまえて立つ
+		local landT = if GF then GF.FLY.LAND else 0.5
+		local k = 1 - ease(math.clamp(since / landT, 0, 1))
+		pose = { body = V(-0.25 * k, 0, 0), head = V(0.1 * k, 0, 0), waist = Vector3.zero, armL = GUARD_L * (1 - k * 0.5), armR = GUARD_R * (1 - k * 0.5),
+			elbowL = EL, elbowR = ER, legL = V(0.6 * k, 0, 0), legR = V(0.6 * k, 0, 0), kneeL = V(-1.1 * k, 0, 0), kneeR = V(-1.1 * k, 0, 0), lunge = 0, drop = 0.1 * k }
+	end
+	if pose then
+		bodyTilt = angles(pose.body)
+		head, armL, armR, legL, legR = angles(pose.head), angles(pose.armL), angles(pose.armR), angles(pose.legL), angles(pose.legR)
+		offset = f * (pose.lunge * G.BODY.HEIGHT * size)
+		bob = -pose.drop * G.BODY.HEIGHT * size
+	end
+	-- 衝げき・音（見た目だけ）: 打ちぬいたとき・ふっとびはじめ
+	if st ~= look.fxST then
+		look.fxST = st
+		local near = (pos - camPos).Magnitude <= SOUND_DIST
+		if state == "recover" and mv and look.lastAtk then
+			shockRing(looksFolder :: Folder, look.lastAtk, look.lastAtkR, IMPACT)
+			if near then
+				SoundFx.play("swing")
+			end
+		elseif state == "fly" then
+			burstBall(looksFolder :: Folder, pos + Vector3.new(0, G.BODY.HEIGHT * size * 0.6, 0), size, Color3.new(1, 1, 1))
+		end
+	end
+	local struck = node:GetAttribute("StruckAt")
+	if struck ~= look.lastStruck then
+		look.lastStruck = struck
+		if mv and look.lastAtk then
+			-- 神さまの技が子に当たった: 光がはじけて、重い音（大はにわは前と同じ）
+			burstBall(looksFolder :: Folder, look.lastAtk + Vector3.new(0, G.BODY.HEIGHT * size * 0.4, 0), size, IMPACT)
+			if (pos - camPos).Magnitude <= SOUND_DIST then
+				SoundFx.play("hit_heavy")
+			end
+		end
+	end
+	if state == "windup" and not pose then
 		local atkAt = node:GetAttribute("AtkAt")
 		local total = windupOf(look, atkKind)
 		local u = if typeof(atkAt) == "number" then math.clamp(1 - (atkAt - now) / total, 0, 1) else 0
@@ -387,7 +598,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			armR = rotX(2.6 * u) -- うでを前から頭の上へふりかぶる
 			bodyTilt = CFrame.Angles(0.1 * u, -0.25 * u, 0)
 		end
-	elseif state == "recover" then
+	elseif state == "recover" and not pose then
 		local u = math.clamp(since / 0.25, 0, 1)
 		if atkKind == "stomp" then
 			legR = rotX(1.1 * (1 - u))
@@ -455,7 +666,12 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if flash and state ~= "down" then
 		bodyTilt *= rotX(0.06)
 	end
-	local root = CFrame.lookAt(pos + offset + Vector3.new(0, bob, 0), pos + offset + Vector3.new(0, bob, 0) + f) * bodyTilt
+	local root = CFrame.lookAt(pos + offset + Vector3.new(0, bob, 0), pos + offset + Vector3.new(0, bob, 0) + f)
+	if spin ~= CFrame.identity then
+		local mid = CFrame.new(0, G.BODY.HEIGHT * size * 0.5, 0)
+		root = root * mid * spin * mid:Inverse()
+	end
+	root *= bodyTilt
 	if rig then
 		local rootCF = root * CFrame.new(rig.offset)
 		if rootCF ~= rig.lastCF then
@@ -467,6 +683,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		turnJoint(rig, "armR", armR)
 		turnJoint(rig, "legL", legL)
 		turnJoint(rig, "legR", legR)
+		for _, key in ipairs(EXTRA_JOINTS) do
+			turnJoint(rig, key, if pose and pose[key] then angles(pose[key]) else CFrame.identity)
+		end
 		if alpha ~= look.alpha then
 			for _, part in ipairs(rig.meshes) do
 				part.Transparency = alpha
@@ -508,7 +727,20 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local atkAt = node:GetAttribute("AtkAt")
 	local showRing = state == "windup" and typeof(atk) == "Vector3" and typeof(atkAt) == "number"
 	look.bang.Enabled = showRing
+	-- GODS-FIGHT-001: 技の名前は合図の間と、打ちぬいた少しあと
+	local showMove = mv ~= nil and (showRing or (state == "recover" and since < HOLD))
+	look.moveTag.Enabled = showMove
+	if showMove then
+		local name = if move == "stomp" then GF.STOMP_LABEL else CombatMotionConfig.NAMES[move]
+		if typeof(name) == "string" and look.moveName ~= name then
+			look.moveName = name
+			look.moveText.Text = name
+		end
+		look.moveText.TextColor3 = if state == "recover" then Color3.new(1, 1, 1) else Color3.fromRGB(255, 230, 60)
+	end
 	if showRing then
+		look.lastAtk = Vector3.new(atk.X, p.Y + 1, atk.Z)
+		look.lastAtkR = atk.Y
 		local total = windupOf(look, atkKind)
 		local u = math.clamp(1 - (atkAt - now) / total, 0, 1)
 		local center = Vector3.new(atk.X, p.Y + 0.8, atk.Z)
