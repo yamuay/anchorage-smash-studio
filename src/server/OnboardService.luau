@@ -478,6 +478,12 @@ local function giantTry(player, char)
 	if done >= total and total > 1 then
 		logGiant(player, "OnboardGiantCombo")
 	end
+	if left then
+		-- 自分で「やめる」を押した: ほめる文は出さず、13 倍のまま残さない（街のモンコンを外すと 25 秒を数えなくなるため）
+		SizeService.resetNow(player)
+		trying[player] = nil
+		return true
+	end
 	if done > 0 then
 		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(G.TEXT.combo_done, done) else G.TEXT.smashed)
 		task.wait(2)

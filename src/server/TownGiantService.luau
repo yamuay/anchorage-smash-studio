@@ -934,6 +934,11 @@ local function tick(dt: number, slow: boolean)
 		end
 	else
 		emptyFor = 0
+		-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry）の子が街にいる間は、はじめのウェーブを始めない。
+		-- 体験が終わってから FIRST_DELAY 秒あとに始める（Studio の確かめで、1 こ目のすぐあとにウェーブ 1 が始まった）。もう始まっているウェーブは止めない
+		if phase == "wait" and #tryAt > 0 then
+			nextAt = math.max(nextAt, t + G.FIRST_DELAY)
+		end
 		if phase == "idle" then
 			phase, nextAt = "wait", t + G.FIRST_DELAY
 		elseif phase == "wait" and t >= nextAt and door() ~= nil then
