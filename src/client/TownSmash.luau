@@ -445,11 +445,27 @@ function TownSmash.predict(technique: string)
 		look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
 		local body = char:GetScale()
 		local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO * body
+		-- ONBOARD-AIM-001: はじめての体験の間（属性 GiantTry）は、サーバー（TownSmashService.findBuilding）と同じく
+		-- 向きを見ず、とどく距離を ASSIST.REACH 倍にする（先読みとサーバーで選ぶ建物がずれないように・Codex #391 P2）
+		local facing = S.FACING_DOT
+		local A = Config.ONBOARD and Config.ONBOARD.GIANT and Config.ONBOARD.GIANT.ASSIST
+		local assist = type(A) == "table" and A.ENABLED == true and player:GetAttribute("GiantTry") == true
+		if assist then
+			reach *= math.clamp(tonumber(A.REACH) or 1, 1, 3)
+			facing = -1
+		end
 		local item = TownSmashGeom.pick(boxList :: any, function(x)
 			return x.boxes
-		end, isDownHere, hrp.Position, look, reach, body, S.FACING_DOT)
+		end, isDownHere, hrp.Position, look, reach, body, facing)
 		if not item then
 			return
+		end
+		if assist then
+			local c = item.center or (item.boxes[1] and item.boxes[1].center)
+			local to = c and Vector3.new(c.X - hrp.Position.X, 0, c.Z - hrp.Position.Z)
+			if to and to.Magnitude > 0.01 then
+				look = to.Unit -- 吹っ飛ぶ向きは、体から建物へ（サーバーと同じ）
+			end
 		end
 		-- サーバーと同じ決まり: 13 倍（BodyScale > 1・大きくなる途中でない）は 1 発、1 倍は「あと 1 回」のとき
 		local scale = player:GetAttribute("BodyScale")

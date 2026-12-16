@@ -770,20 +770,34 @@ end
 
 -- ---- 当たり ---------------------------------------------------------------------------------------------
 -- 技を出した子の目の前の建物（いちばん近い 1 けん）
-local function findBuilding(hrp: BasePart, technique: string)
+-- assist（ONBOARD-AIM-001）: はじめての体験の間だけ。向きを見ず、とどく距離を Config.ONBOARD.GIANT.ASSIST.REACH 倍にする
+local function findBuilding(hrp: BasePart, technique: string, assist: boolean?)
 	local pos = hrp.Position
 	local look = flat(hrp.CFrame.LookVector)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
 	-- TOWN-REAL1X-002: 13 倍の体は、技のとどく距離も体の大きさの分のびる（体のはしから壁まで）。高さの帯も体の高さに合わせる
 	local body = (hrp.Parent and hrp.Parent:IsA("Model")) and (hrp.Parent :: Model):GetScale() or 1
 	local reach = C.REACH[technique] * S.BUILDING_REACH_RATIO * body
+	local facing = S.FACING_DOT
+	if assist then
+		local A = Config.ONBOARD and Config.ONBOARD.GIANT and Config.ONBOARD.GIANT.ASSIST
+		reach *= math.clamp(tonumber(A and A.REACH) or 1, 1, 3)
+		facing = -1
+	end
 	-- まとめた建物（⑤）は、もとの四角それぞれで、とどくかを見る（はみ出した小さな建物の壁の前でも当たる）。
 	-- TOWN-SMASH-TIMING-001: 式はクライアントの先読みと同じ TownSmashGeom.pick
 	local best = TownSmashGeom.pick(buildingList, function(b)
 		return b.boxes or { b }
 	end, function(b)
 		return b.down == true
-	end, pos, look, reach, body, S.FACING_DOT)
+	end, pos, look, reach, body, facing)
+	if best and assist then
+		-- 吹っ飛ぶ向きは、体の向きではなく、体から建物へ
+		local to = flat(best.center - pos)
+		if to.Magnitude > 0.01 then
+			look = to.Unit
+		end
+	end
 	return best, look
 end
 
@@ -795,7 +809,10 @@ local function onSwing(attacker, technique)
 	if not hrp or not Arena.inTown(hrp.Position) then
 		return
 	end
-	local b, look = findBuilding(hrp, technique)
+	-- ONBOARD-AIM-001: はじめての体験の間（属性 GiantTry・サーバーの OnboardService だけが立てる）は、ねらいを助ける
+	local A = Config.ONBOARD and Config.ONBOARD.GIANT and Config.ONBOARD.GIANT.ASSIST
+	local assist = type(A) == "table" and A.ENABLED == true and attacker:GetAttribute("GiantTry") == true
+	local b, look = findBuilding(hrp, technique, assist)
 	if b then
 		-- TOWN-GIANT-SMASH-001: 13 倍の体は、乗り物と同じく建物も 1 発。大きさはサーバーの SizeService が決める属性で見る（大きくなる途中は 1 倍あつかい）
 		local scale = attacker:GetAttribute("BodyScale")
