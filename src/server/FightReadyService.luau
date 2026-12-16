@@ -296,25 +296,36 @@ local function watchPlayer(player)
 			local noProps = Workspace:GetAttribute("GymPropsMissing") == true -- リング・サンドバッグが無い place では、それを案内しない
 			-- ONBOARD-30S-001: モンコンを着けている（練習・試合へ向かっている）あいだは、緑のボタン・サンドバッグの案内は出さない
 			-- （はじめての人は出現して 2 秒で練習に入るので、目をそらさないように）。看板の案内は、モンコンを外してから出す
+			-- ONBOARD-FIRST10-001: はじめての人は 2 秒ほどで街の体験へ運ばれる。街のモンコン・体験の間（属性 StreetReady・GiantTry）は、
+			-- ジムの案内で「光る輪のビルを…」を上書きしない（Studio の確かめで、街の中に「緑のボタンを…」が出た）
+			local function away()
+				if ready[player] or player:GetAttribute("StreetReady") == true or player:GetAttribute("GiantTry") == true then
+					return true
+				end
+				-- 街の中にいる間も出さない（体験をやめたあと・街のモンコンが外れたあとに、街で「サンドバッグが…」が出た）
+				local char = player.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				return hrp ~= nil and hrp:IsA("BasePart") and Arena.inTown(hrp.Position)
+			end
 			task.delay(3, function()
-				if player.Parent and not ready[player] then
+				if player.Parent and not away() then
 					notice(player, noProps and S.TEXT.welcome1_noprops or S.TEXT.welcome1)
 				end
 			end)
 			if not noProps then
 				task.delay(8, function()
-					if player.Parent and not ready[player] then
+					if player.Parent and not away() then
 						notice(player, S.TEXT.welcome2)
 					end
 				end)
 			end
 			task.delay(13, function()
 				local waited = 0
-				while player.Parent and ready[player] and waited < 900 do
+				while player.Parent and away() and waited < 900 do
 					task.wait(2)
 					waited += 2
 				end
-				if player.Parent and not ready[player] then
+				if player.Parent and not away() then
 					notice(player, S.TEXT.welcome3) -- 保護者向けの看板（FR-1.3）の場所。出現時の視野の外にあるので口頭で教える
 				end
 			end)

@@ -6180,6 +6180,42 @@
   "pt": "BUM! Caiu com um golpe só!"
  },
  {
+  "ja": "光る輪のビルをなぐろう！ %d/%d",
+  "en": "Punch the glowing building! %d/%d",
+  "ko": "빛나는 건물을 쳐라! %d/%d",
+  "zh-cn": "打发光的大楼！%d/%d",
+  "zh-tw": "打發光的大樓！%d/%d",
+  "th": "ต่อยตึกที่เรืองแสง! %d/%d",
+  "id": "Pukul gedung bercahaya! %d/%d",
+  "vi": "Đấm tòa nhà phát sáng! %d/%d",
+  "es": "¡Golpea el edificio que brilla! %d/%d",
+  "pt": "Soque o prédio que brilha! %d/%d"
+ },
+ {
+  "ja": "ドカーン！ %d/%d 次の光る輪へ！",
+  "en": "BOOM! %d/%d Go to the next ring!",
+  "ko": "쾅! %d/%d 다음 빛나는 고리로!",
+  "zh-cn": "轰！%d/%d 去下一个光圈！",
+  "zh-tw": "轟！%d/%d 去下一個光圈！",
+  "th": "ตูม! %d/%d ไปวงแสงถัดไป!",
+  "id": "BUM! %d/%d Ke cincin berikutnya!",
+  "vi": "ẦM! %d/%d Đến vòng sáng tiếp theo!",
+  "es": "¡BUM! %d/%d ¡Al siguiente aro!",
+  "pt": "BUM! %d/%d Vá ao próximo anel!"
+ },
+ {
+  "ja": "すごい！ %dこ ドカーン！ 次は左上のミッションだ！",
+  "en": "Awesome! %d smashed! Next: the missions at top left!",
+  "ko": "대단해! %d개 쾅! 다음은 왼쪽 위 미션!",
+  "zh-cn": "太棒了！轰飞了 %d 栋！接下来看左上角的任务！",
+  "zh-tw": "太棒了！轟飛了 %d 棟！接下來看左上角的任務！",
+  "th": "สุดยอด! พัง %d ตึก! ต่อไปทำภารกิจที่มุมซ้ายบน!",
+  "id": "Hebat! %d gedung hancur! Berikutnya: misi di kiri atas!",
+  "vi": "Tuyệt! Đã phá %d tòa! Tiếp theo: nhiệm vụ ở góc trên trái!",
+  "es": "¡Genial! ¡%d derribados! Ahora: las misiones arriba a la izquierda.",
+  "pt": "Incrível! %d derrubados! Agora: as missões no canto superior esquerdo!"
+ },
+ {
   "ja": "次はどうする？",
   "en": "What next?",
   "ko": "다음엔 뭐 할까?",

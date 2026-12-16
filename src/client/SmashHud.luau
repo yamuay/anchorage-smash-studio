@@ -186,6 +186,11 @@ local function refreshCombat()
 	local text = timerText()
 	if text == nil and state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT then
 		text = Config.ONBOARD.GIANT.TEXT.target -- ONBOARD-GIANT-003: はじめての「ドカーン！」の間は、上の帯で何をするかを出しつづける
+		-- ONBOARD-FIRST10-001: 何こ続けるかが決まっているとき（属性 GiantTryN・GiantTryTotal）は、何こ目かも出す
+		local n, total = player:GetAttribute("GiantTryN"), player:GetAttribute("GiantTryTotal")
+		if type(n) == "number" and type(total) == "number" and total > 1 then
+			text = string.format(Config.ONBOARD.GIANT.TEXT.target_n, n, total)
+		end
 	elseif text == nil and state ~= nil and inTown() then
 		text = giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
 	elseif text == nil and state ~= nil and isNearRing() then

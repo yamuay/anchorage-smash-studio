@@ -909,7 +909,8 @@ local function hints(list)
 		return -- Studio で、ウェーブの知らせのすぐあとに案内が出て、知らせが読めなかった
 	end
 	for _, player in ipairs(list) do
-		if not fightable(player) and not SmashCombatService.inTownPair(player) and not StreetFightService.isProtected(player) and t - (hintAt[player] or -math.huge) >= G.HINT_GAP then
+		-- ONBOARD-FIRST10-001: はじめての体験の間は出さない（「ドカーン！ 1/5 次の光る輪へ！」を上書きした）
+		if player:GetAttribute("GiantTry") ~= true and not fightable(player) and not SmashCombatService.inTownPair(player) and not StreetFightService.isProtected(player) and t - (hintAt[player] or -math.huge) >= G.HINT_GAP then
 			local hrp = rootOf(player)
 			for _, g in ipairs(giants) do
 				if hrp and g.state ~= "down" and flat(hrp.Position - g.pos).Magnitude <= G.HINT_DIST then
@@ -934,6 +935,11 @@ local function tick(dt: number, slow: boolean)
 		end
 	else
 		emptyFor = 0
+		-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry）の子が街にいる間は、はじめのウェーブを始めない。
+		-- 体験が終わってから FIRST_DELAY 秒あとに始める（Studio の確かめで、1 こ目のすぐあとにウェーブ 1 が始まった）。もう始まっているウェーブは止めない
+		if phase == "wait" and #tryAt > 0 then
+			nextAt = math.max(nextAt, t + G.FIRST_DELAY)
+		end
 		if phase == "idle" then
 			phase, nextAt = "wait", t + G.FIRST_DELAY
 		elseif phase == "wait" and t >= nextAt and door() ~= nil then

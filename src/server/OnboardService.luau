@@ -14,6 +14,9 @@
 -- ONBOARD-GIANT-001（2026-12-14・Config.ONBOARD.GIANT）: 1 戦目の前に「街で大きくなって ビルをドカーン！」「ガネーシャと対戦」の 2 つを出す。
 -- クライアントから受け取るのは、今たずねている問いの答えの 1 語（Remotes.OnboardChoice）だけ。運ぶ所・大きさ・ねらうビル・終わりはサーバーが決める。
 -- 体験に入ったら introSeen を true にする（次からは出さない）。解析にはカスタムイベント（OnboardGiantChosen・OnboardGiantSmash・OnboardGiantToGym）を 1 回ずつ。
+-- ONBOARD-FIRST10-001（2026-12-16・Config.ONBOARD.GIANT.FIRST / COMBO）: FIRST = "giant" のときは問いを出さず、すぐ街の体験へ運ぶ。
+-- 体験は COMBO こまで続け（1 こごとに次に近いビルへ光る輪）、終わりの問いも出さない。クライアントから受け取る物はふえない。
+-- 解析: OnboardGiantCombo（COMBO こ全部）と、遊び続けた長さ（Config.ONBOARD.PLAYED_EVENTS）を 1 回ずつ。
 local Players = game:GetService("Players")
 local AnalyticsService = game:GetService("AnalyticsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -92,8 +95,21 @@ local function logPlayed5Min(player)
 	end
 end
 
+-- ONBOARD-FIRST10-001: 遊び続けた長さ（Config.ONBOARD.PLAYED_EVENTS の { 秒, 名前 }）を 1 回ずつ送る。t0 = 最初のキャラが出た時刻
+local logGiant
+local function watchPlayed(player, t0)
+	for _, row in ipairs(type(O.PLAYED_EVENTS) == "table" and O.PLAYED_EVENTS or {}) do
+		local seconds, name = tonumber(row[1]), row[2]
+		if seconds and type(name) == "string" then
+			task.delay(math.max(0, seconds - (os.clock() - t0)), function()
+				logGiant(player, name)
+			end)
+		end
+	end
+end
+
 -- ONBOARD-GIANT-001: 体験の進み（カスタムイベント・1 人 1 回ずつ。名前や ID は送らない）
-local function logGiant(player, name)
+function logGiant(player, name)
 	if not (O.FUNNEL == true) or player.Parent ~= Players then
 		return
 	end
@@ -179,6 +195,19 @@ local function canStart(player, char)
 	end
 	local d = hrp.Position - Arena.ringCenter()
 	return Vector3.new(d.X, 0, d.Z).Magnitude <= Config.SMASH.READY_RADIUS_STUDS
+end
+
+-- ONBOARD-FIRST10-001: 街の体験へ運んでよいか（ジムの中に元気でいる・モンコンなし）。リングが空いているかは見ない
+local function canTry(player, char)
+	if player.Parent ~= Players or player.Character ~= char or player:GetAttribute("StreetReady") == true then
+		return false
+	end
+	if Workspace:GetAttribute("SpawnInGym") ~= true or FightReadyService.isReady(player) then
+		return false
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	return hrp ~= nil and humanoid ~= nil and humanoid.Health > 0 and not Arena.inTown(hrp.Position)
 end
 
 -- リングの中、コーチの立ち位置の正面（西）へ運んで、東（コーチ）を向かせる（コーチの立ち位置と同じ式）
@@ -389,37 +418,82 @@ local function giantTry(player, char)
 	PlayerData.setIntroSeen(player) -- 大きくなれた＝体験が始まった（次からは出さない）
 	logGiant(player, "OnboardGiantChosen")
 	smashedBy[player] = nil
-	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける
-	Remotes.Ui:FireClient(player, "giantTarget", {
-		center = target.center,
-		radius = math.sqrt(target.hx * target.hx + target.hz * target.hz) + 6,
-		top = target.top,
-		id = target.id,
-	})
+	-- ONBOARD-FIRST10-001: COMBO こまで続ける。1 こ目は運んだ先のビル、2 こ目からは、今いる所にいちばん近いビル
+	local total = math.clamp(math.floor(tonumber(G.COMBO) or 1), 1, 20)
+	local done = 0
+	local function point(t)
+		Remotes.Ui:FireClient(player, "giantTarget", {
+			center = t.center,
+			radius = math.sqrt(t.hx * t.hx + t.hz * t.hz) + 6,
+			top = t.top,
+			id = t.id,
+		})
+	end
+	player:SetAttribute("GiantTryTotal", total)
+	player:SetAttribute("GiantTryN", 1)
+	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける。13 倍の時間も数えない
+	point(target)
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
-	local deadline = os.clock() + G.TRY_SECONDS
-	while os.clock() < deadline and player.Parent == Players and player.Character == char and smashedBy[player] == nil do
-		if not StreetFightService.isActive(player) then
-			break -- 自分で外した・ふっとばされた
+	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
+	while done < total do
+		local deadline = os.clock() + G.TRY_SECONDS -- 1 こごとに数え直す
+		while os.clock() < deadline and player.Parent == Players and player.Character == char and smashedBy[player] == nil do
+			if not StreetFightService.isActive(player) then
+				left = true
+				break
+			end
+			task.wait(0.1)
 		end
-		task.wait(0.1)
+		if left or player.Parent ~= Players or player.Character ~= char or smashedBy[player] == nil then
+			break -- やめた・時間切れ
+		end
+		smashedBy[player] = nil
+		done += 1
+		if done == 1 then
+			logGiant(player, "OnboardGiantSmash")
+		end
+		if done >= total then
+			break
+		end
+		-- 次のビル（こわれていない・今いる所から近い順）。無ければ、ここまで
+		local list = TownSmashService.standingNear(root.Position, G.SEARCH_DIST)
+		local nextOne = list[1]
+		local q = nextOne and nextOne.boxes[1]
+		if not q then
+			break
+		end
+		player:SetAttribute("GiantTryN", done + 1)
+		point({ id = nextOne.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top })
+		Remotes.Ui:FireClient(player, "notice", string.format(G.TEXT.combo, done, total))
 	end
 	player:SetAttribute("GiantTry", nil)
+	player:SetAttribute("GiantTryN", nil)
+	player:SetAttribute("GiantTryTotal", nil)
 	Remotes.Ui:FireClient(player, "giantTargetOff")
 	if player.Parent ~= Players or player.Character ~= char then
 		trying[player] = nil
 		return true
 	end
-	local down = smashedBy[player]
 	smashedBy[player] = nil
-	if down then
-		logGiant(player, "OnboardGiantSmash")
-		Remotes.Ui:FireClient(player, "notice", G.TEXT.smashed)
+	if done >= total and total > 1 then
+		logGiant(player, "OnboardGiantCombo")
+	end
+	if left then
+		-- 自分で「やめる」を押した: ほめる文は出さず、13 倍のまま残さない（街のモンコンを外すと 25 秒を数えなくなるため）
+		SizeService.resetNow(player)
+		trying[player] = nil
+		return true
+	end
+	if done > 0 then
+		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(G.TEXT.combo_done, done) else G.TEXT.smashed)
 		task.wait(2)
 	end
 	trying[player] = nil
 	if player.Parent ~= Players or player.Character ~= char then
 		return true
+	end
+	if G.FIRST == "giant" then
+		return true -- ONBOARD-FIRST10-001: 問いを出さず、そのまま街で左上のミッションへ（ジムへはランクの板のワープ・扉からもどれる）
 	end
 	local after = ask(player, "giantAfter", { "gym", "walk" }, G.AFTER_SECONDS, function()
 		return player.Character == char
@@ -472,6 +546,7 @@ local function run(player)
 		task.spawn(watchFunnel, player)
 	end
 	task.delay(math.max(0, (tonumber(O.FUNNEL_PLAYED_SECONDS) or 300) - (os.clock() - t0)), logPlayed5Min, player)
+	watchPlayed(player, t0)
 	task.wait(math.max(0, O.AUTO_DELAY - (os.clock() - t0)))
 	if player.Parent ~= Players or player.Character ~= char then
 		return
@@ -483,11 +558,25 @@ local function run(player)
 	if touched[player] then
 		return -- 自分で着けて、もう外した（自動でまた着けない）
 	end
+	-- ONBOARD-FIRST10-001: 問いを出さずに、すぐ街の体験へ。リングは使わないので、ほかの子が遊んでいても始められる
+	if giantReady() and G.FIRST == "giant" and canTry(player, char) then
+		if giantTry(player, char) then
+			return
+		end
+		if player.Parent ~= Players or player.Character ~= char then
+			return
+		end
+		if canStart(player, char) then
+			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			startSpar(player, char)
+		end
+		return -- リングがふさがっている: 何もしない（introSeen は false のまま・次に来たときにまた見る）
+	end
 	if not canStart(player, char) then
 		return -- 次に来たときにまた見る（introSeen は false のまま）
 	end
 	-- ONBOARD-GIANT-001: ガネーシャとの 1 戦目の前に、2 つからえらぶ
-	if giantReady() then
+	if giantReady() and G.FIRST ~= "giant" then
 		local choice = ask(player, "giantChoice", { "giant", "ganesha" }, G.CHOICE_SECONDS, function()
 			return player.Character == char and not FightReadyService.isReady(player) and not touched[player]
 		end)
