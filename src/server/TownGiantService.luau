@@ -574,7 +574,9 @@ local function onSwing(attacker, technique)
 	local feet = hrp.Position.Y - 3 * scale
 	local best, bestGap = nil, math.huge
 	for _, g in ipairs(giants) do
-		if g.state ~= "down" then
+		-- GODS-FIGHT-002（Codex #389 P2）: ふっとんでいる神さまは、サーバーの場所（g.pos）がもう着地点なのに、見た目は空中を飛んでいる。
+		-- 着地点で当たりを測ると、だれもいない所の近くの子が当て、空中の体を打っても外れるので、着地するまで技の当たりから外す
+		if g.state ~= "down" and g.state ~= "fly" then
 			local d = flat(g.pos - hrp.Position)
 			local dist = d.Magnitude
 			local gap = dist - g.radius
