@@ -506,7 +506,7 @@ local function launchGod(g, technique: string, away: Vector3): boolean
 		return false
 	end
 	if g.state == "windup" and not F.FLY.BREAK[technique] then
-		return false -- 合図は止めない（前と同じ）。スマッシュキックだけは止めてふっとばす
+		return false -- 合図は止めない（前と同じ）。前げりとスマッシュキックは止めてふっとばす（FIGHT.FLY.BREAK）
 	end
 	local lost = 1 - math.clamp(g.hp / math.max(g.maxHp, 1), 0, 1)
 	local dist = math.min(base * (1 + F.FLY.LOST * lost), F.FLY.MAX)

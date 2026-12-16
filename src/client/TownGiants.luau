@@ -72,13 +72,15 @@ local MOVES = {
 	},
 	middleKick = {
 		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(0.9, 0, 0.5), kneeR = V(-1.7, 0, 0), waist = V(0, 0.2, 0), body = V(0, 0, 0.15) },
-		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.2, 0, 0.5), elbowR = V(0.3, 0, 0), legR = V(0.5, 0, 1.45), kneeR = V(-0.05, 0, 0),
-			waist = V(0, 0.7, 0), body = V(0, 0, 0.4), lunge = 0.08 },
+		-- Studio で、真横へ上げるだけでは技が分からなかった → こしを回して前横へけり出す回しげりの形に
+		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.2, 0, 0.5), elbowR = V(0.3, 0, 0), legR = V(0.9, 0, 1.25), kneeR = V(-0.1, 0, 0),
+			waist = V(0, -0.3, 0), body = V(0, 0.6, 0.3), lunge = 0.08 },
 	},
 	highKick = {
 		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(1.0, 0, 0.7), kneeR = V(-1.9, 0, 0), waist = V(0, 0.25, 0), body = V(0, 0, 0.25) },
-		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.1, 0, 0.7), elbowR = V(0.3, 0, 0), legR = V(0.7, 0, 2.0), kneeR = V(-0.05, 0, 0),
-			waist = V(0, 0.8, 0), body = V(0, 0, 0.6), lunge = 0.06 },
+		-- Studio で、足が頭の横で体にかくれて見えなかった → 前横へ高くけり出す
+		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.1, 0, 0.7), elbowR = V(0.3, 0, 0), legR = V(1.1, 0, 1.5), kneeR = V(-0.05, 0, 0),
+			waist = V(0, -0.35, 0), body = V(0, 0.7, 0.5), lunge = 0.06 },
 	},
 	stomp = {
 		c = { armL = V(0.4, 0, -1.1), armR = V(0.4, 0, 1.1), legR = V(1.4, 0, 0), kneeR = V(-1.5, 0, 0), body = V(0.16, 0, 0) },
@@ -395,6 +397,14 @@ local function build(node: Configuration)
 	moveText.TextStrokeTransparency = 0
 	moveText.Text = ""
 	moveText.Parent = moveTag
+	if isGod then
+		-- Studio で、13 倍で戦う近さから見ると、技の名前が神さまの名前の札に重なって読めなかった。
+		-- 名前の札と同じ所から、画面の上へ「！」→ 技の名前 → 神さまの名前の順にならべる（大はにわの札は前と同じ）
+		moveTag.StudsOffset = gui.StudsOffset
+		moveTag.SizeOffset = Vector2.new(0, 1.05)
+		bang.StudsOffset = gui.StudsOffset
+		bang.SizeOffset = Vector2.new(0, 2.1)
+	end
 	-- 合図の赤い輪（外の輪と、当たる時刻に向かって広がる中の丸）
 	local function disc(transparency: number)
 		local d = Instance.new("Part")
