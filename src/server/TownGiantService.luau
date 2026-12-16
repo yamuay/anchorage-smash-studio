@@ -909,7 +909,8 @@ local function hints(list)
 		return -- Studio で、ウェーブの知らせのすぐあとに案内が出て、知らせが読めなかった
 	end
 	for _, player in ipairs(list) do
-		if not fightable(player) and not SmashCombatService.inTownPair(player) and not StreetFightService.isProtected(player) and t - (hintAt[player] or -math.huge) >= G.HINT_GAP then
+		-- ONBOARD-FIRST10-001: はじめての体験の間は出さない（「ドカーン！ 1/5 次の光る輪へ！」を上書きした）
+		if player:GetAttribute("GiantTry") ~= true and not fightable(player) and not SmashCombatService.inTownPair(player) and not StreetFightService.isProtected(player) and t - (hintAt[player] or -math.huge) >= G.HINT_GAP then
 			local hrp = rootOf(player)
 			for _, g in ipairs(giants) do
 				if hrp and g.state ~= "down" and flat(hrp.Position - g.pos).Magnitude <= G.HINT_DIST then

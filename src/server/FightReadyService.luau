@@ -299,7 +299,13 @@ local function watchPlayer(player)
 			-- ONBOARD-FIRST10-001: はじめての人は 2 秒ほどで街の体験へ運ばれる。街のモンコン・体験の間（属性 StreetReady・GiantTry）は、
 			-- ジムの案内で「光る輪のビルを…」を上書きしない（Studio の確かめで、街の中に「緑のボタンを…」が出た）
 			local function away()
-				return ready[player] or player:GetAttribute("StreetReady") == true or player:GetAttribute("GiantTry") == true
+				if ready[player] or player:GetAttribute("StreetReady") == true or player:GetAttribute("GiantTry") == true then
+					return true
+				end
+				-- 街の中にいる間も出さない（体験をやめたあと・街のモンコンが外れたあとに、街で「サンドバッグが…」が出た）
+				local char = player.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				return hrp ~= nil and hrp:IsA("BasePart") and Arena.inTown(hrp.Position)
 			end
 			task.delay(3, function()
 				if player.Parent and not away() then
