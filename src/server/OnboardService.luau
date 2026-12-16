@@ -518,27 +518,42 @@ local function giantTry(player, char)
 end
 
 -- ONBOARD-LOAD-001: 本人の画面の読みこみが終わるまで待つ（Config.ONBOARD.READY）。
--- 合図（Remotes.ClientReady）が来た時刻を返す。来ないまま WAIT_SECONDS 秒（最初のキャラが出てから）たったら nil
+-- 合図（Remotes.ClientReady）が来た時刻を返す。来ないまま WAIT_SECONDS 秒（最初のキャラが出てから）たったら nil。
+-- 待つ間に自分でモンコンを着けた・外したら、すぐやめる（run が今までどおり、始まった練習を覚える・Codex #388 P2）
 local function waitReady(player, char, t0)
 	local R = O.READY
 	if not (type(R) == "table" and R.ENABLED == true) then
 		return nil
 	end
 	local limit = t0 + (tonumber(R.WAIT_SECONDS) or 60)
-	while not readyAt[player] and os.clock() < limit and player.Parent == Players and player.Character == char do
+	while
+		not readyAt[player]
+		and os.clock() < limit
+		and player.Parent == Players
+		and player.Character == char
+		and not FightReadyService.isReady(player)
+		and not touched[player]
+	do
 		task.wait(0.25)
 	end
+	return readyAt[player]
+end
+
+-- 読みこみの合図を解析に 1 回ずつ送る（はじめての人と分かっていて、合図が来ているときだけ。logGiant が 1 人 1 回にする）。
+-- 合図が来たときと、はじめての人と分かったときの両方からよぶ: 60 秒の待ちが終わったあと・出直したあとに来た合図も数える（Codex #388 P2）
+local function logReady(player)
+	local R = O.READY
 	local at = readyAt[player]
-	if at and player.Parent == Players then
-		if type(R.EVENT) == "string" then
-			logGiant(player, R.EVENT)
-		end
-		if type(R.SECONDS_EVENT) == "string" then
-			local seconds = math.clamp(math.floor(at - (joinAt[player] or t0) + 0.5), 1, tonumber(R.SECONDS_MAX) or 120)
-			logGiant(player, R.SECONDS_EVENT, seconds)
-		end
+	if not (type(R) == "table" and R.ENABLED == true) or not at then
+		return
 	end
-	return at
+	if type(R.EVENT) == "string" then
+		logGiant(player, R.EVENT)
+	end
+	if type(R.SECONDS_EVENT) == "string" then
+		local seconds = math.clamp(math.floor(at - (joinAt[player] or at) + 0.5), 1, tonumber(R.SECONDS_MAX) or 120)
+		logGiant(player, R.SECONDS_EVENT, seconds)
+	end
 end
 
 local function run(player)
@@ -567,6 +582,7 @@ local function run(player)
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
 	funnel(player, 1)
+	logReady(player) -- ONBOARD-LOAD-001: 合図が先に来ていた人
 	player:SetAttribute("OnboardNew", true) -- ONBOARD-HIT-001: はじめての人。最初の技を出すまで、技のボタンを指し示す（FirstHitGuide）
 	if O.FUNNEL == true then
 		task.spawn(watchFunnel, player)
@@ -660,6 +676,7 @@ function OnboardService.init()
 	Remotes.ClientReady.OnServerEvent:Connect(function(player)
 		if joinAt[player] and not readyAt[player] then
 			readyAt[player] = os.clock()
+			logReady(player) -- はじめての人と分かっていれば、ここで数える（まだなら run が数える）
 		end
 	end)
 	-- ONBOARD-HIT-001: はじめての人が最初の技を出したら、案内を消して、解析に 1 回だけ知らせる（カスタムイベント OnboardFirstAttack）。
