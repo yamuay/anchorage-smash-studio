@@ -184,7 +184,10 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
-	if text == nil and state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT then
+	-- ONBOARD-FIRST10-002（Codex #386 P2）: はじめての体験の間は、ジムでほかの子が試合中でも、試合の残り時間より体験の案内を先に出す
+	-- （体験はリングがふさがっていても始まるようになった。試合の状態は全員にとどくので、前は関係ない時計が出た）
+	local trying = state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT ~= nil
+	if trying then
 		text = Config.ONBOARD.GIANT.TEXT.target -- ONBOARD-GIANT-003: はじめての「ドカーン！」の間は、上の帯で何をするかを出しつづける
 		-- ONBOARD-FIRST10-001: 何こ続けるかが決まっているとき（属性 GiantTryN・GiantTryTotal）は、何こ目かも出す
 		local n, total = player:GetAttribute("GiantTryN"), player:GetAttribute("GiantTryTotal")
