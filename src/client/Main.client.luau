@@ -122,3 +122,15 @@ task.spawn(function()
 		task.wait(1.5)
 	end
 end)
+
+-- ONBOARD-LOAD-001: 画面の読みこみが終わり、自分のキャラが出たら、サーバーへ 1 回だけ合図する（値なし）。
+-- はじめての人の案内（街の体験）を、読みこみの画面が消える前に始めないため
+task.spawn(function()
+	if not game:IsLoaded() then
+		game.Loaded:Wait()
+	end
+	local player = Players.LocalPlayer
+	local char = player.Character or player.CharacterAdded:Wait()
+	char:WaitForChild("HumanoidRootPart", 30)
+	Remotes.ClientReady:FireServer()
+end)
