@@ -476,7 +476,8 @@ local function patrolSize(player, here, dt)
 	end
 	local t = now()
 	-- 街のモンコンの間の 13 倍は 25 秒まで → 40 秒は 1 倍
-	if street[player] and scale > 1 and not busy and giantHold ~= nil and giantHold(player) == true then
+	-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry・サーバーの OnboardService だけが立てる）の間も数えない
+	if street[player] and scale > 1 and not busy and (player:GetAttribute("GiantTry") == true or (giantHold ~= nil and giantHold(player) == true)) then
 		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
 	elseif street[player] and scale > 1 and not busy then
