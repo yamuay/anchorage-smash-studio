@@ -380,6 +380,16 @@ function StreetFightService.attackOf(player)
 	return if FT then attackOf(player) else 1
 end
 
+-- SOLO-GIANT-001: 街のモンコンを着けた子が、自分のほかにいないか（13 倍の時間の上限は、人どうしの戦いのための決まり）
+local function aloneOnStreet(player)
+	for other, on in pairs(street) do
+		if on and other ~= player and typeof(other) == "Instance" and other.Parent == Players then
+			return false
+		end
+	end
+	return true
+end
+
 -- 13 倍の時間（GIANT_SECONDS）を数えない間か、をたずねる先（大はにわと戦っている間）
 local giantHold = nil
 function StreetFightService.setGiantHold(fn)
@@ -477,7 +487,11 @@ local function patrolSize(player, here, dt)
 	local t = now()
 	-- 街のモンコンの間の 13 倍は 25 秒まで → 40 秒は 1 倍
 	-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry・サーバーの OnboardService だけが立てる）の間も数えない
-	if street[player] and scale > 1 and not busy and (player:GetAttribute("GiantTry") == true or (giantHold ~= nil and giantHold(player) == true)) then
+	-- SOLO-GIANT-001: 街のモンコンの子が自分 1 人のときも数えない（ほかの子が着けたら、のこりから数え始める）
+	local free = player:GetAttribute("GiantTry") == true
+		or (giantHold ~= nil and giantHold(player) == true)
+		or (FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
+	if street[player] and scale > 1 and not busy and free then
 		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
 	elseif street[player] and scale > 1 and not busy then
