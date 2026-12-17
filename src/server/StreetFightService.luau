@@ -242,6 +242,22 @@ local function rest(victim, by)
 	if resting[victim] then
 		return
 	end
+	-- SOLO-REST-001: 大はにわ・神さま（by = nil）に HP を 0 にされたときは、ジムへもどさない。
+	-- その場で 1 倍にもどし、HP を全部もどす（街のモンコンは着けたまま。大はにわ・神さまは 1 倍の子を打たない）
+	if by == nil and FT.FOE_REST_IN_PLACE == true and street[victim] and victim.Parent == Players then
+		footHits[victim] = nil
+		hp[victim] = FT.HP
+		SmashCombatService.setStreetHp(victim, FT.HP)
+		safeUntil[victim] = now() + FT.RESPAWN_SAFE
+		giantUsed[victim] = 0
+		local root = rootOf(victim)
+		if root then
+			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = root.Position }) -- けむりだけ
+		end
+		SizeService.forceNormal(victim)
+		notice(victim, FT.TEXT.rest_here)
+		return
+	end
 	resting[victim] = true
 	footHits[victim], wobbling[victim] = nil, nil
 	victim:SetAttribute("TownWobble", nil)
