@@ -447,6 +447,7 @@ local function giantTry(player, char)
 		return false
 	end
 	trying[player] = true
+	PlayTrackService.autoGrow(player) -- PLAY-TRACK-001: このあとの「大きくなった」は自動の分
 	cancelled[player] = nil
 	root.Anchored = true -- 見回りが街の中と分かるまで止めておく（地面がとどく前に落ちない・歩いて行かない）
 	-- Codex A2 P1: 待ち（yield）のあとは、毎回たしかめ直す。alive = 同じ体でまだいる。on = その上で、街のモンコンを着けたまま
@@ -736,7 +737,8 @@ local function run(player)
 			return
 		end
 		if canStart(player, char) then
-			PlayTrackService.mark(player, "tryToGym"); Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			PlayTrackService.mark(player, "tryToGym")
 			startSpar(player, char)
 		end
 		return -- リングがふさがっている: 何もしない（introSeen は false のまま・次に来たときにまた見る）
@@ -759,7 +761,10 @@ local function run(player)
 			if giantTry(player, char) then
 				return
 			end
-			PlayTrackService.mark(player, "tryToGym"); Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			if canStart(player, char) then
+				PlayTrackService.mark(player, "tryToGym")
+			end
 		end
 		if not canStart(player, char) then
 			return

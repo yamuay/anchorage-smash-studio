@@ -469,6 +469,7 @@ local function downGiant(g, dir: Vector3)
 				end
 			end
 		elseif player.Parent == Players then
+			PlayTrackService.mark(player, "haniwa")
 			downs[player] = (downs[player] or 0) + 1
 			player:SetAttribute("GiantDowns", downs[player])
 			if not SmashCombatService.inTownPair(player) then -- Codex P1: ほかの勝負の HP の表示を上書きしない

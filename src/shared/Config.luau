@@ -2247,20 +2247,26 @@ Config.PLAY_LOG = {
 
 -- PLAY-TRACK-001（オーナー 2026-12-19「プレイヤーがどのような行動でプレイが続くのかトラッキングできるようにして、
 -- 機能を追加したり改善することで1週間で達成するプランにして。」）: どんな行動をした人が長く遊ぶかを、
--- Roblox の解析のカスタムイベントで見る（名前・ID は送らない・集計だけ・外へは送らない）。ENABLED = false で何も送らない
+-- Roblox の解析のカスタムイベントで見る（中身に名前・ID は入れない・外へは送らない。運営の「イベントを表示」の画面では
+-- 1 件ずつ User ID つきで見える＝前からある Onboard… のイベントと同じ）。ENABLED = false で何も送らない
 Config.PLAY_TRACK = {
 	ENABLED = true,
-	IN_STUDIO = false, -- Studio でも送る（確かめるときだけ true）
+	IN_STUDIO = false, -- false = Studio では AnalyticsService を呼ばない。true は確かめるときだけ（Roblox は公開したサーバーの分しか受け取らない）
 	CHECK = 2, -- 秒。今していることを見る間かく
+	AUTO_GROW = 25, -- 秒。はじめての体験へ運んでからこの間の「大きくなった」は、自動の分として grow に数えない
+	EARLY = 60, -- 秒。ここまでにした事を「early」、あとを「late」と分ける（PlayKept の When）
+	RATE_BASE = 60, -- この係が 1 分に送る数の上限 = RATE_BASE + RATE_PER × 人数（Roblox の上限 120 + 20 × 人数の半分）
+	RATE_PER = 10,
 	SECONDS_MAX = 7200, -- PlayLeave の値（遊んだ秒）の上限
-	-- 入ってからこの秒まで残ったら PlayAt を 1 回（{ 秒, 名前, それまでにした事 PlayKept も送るか }）
+	-- 入ってからこの秒まで残ったら PlayAt を 1 回（{ 秒, 名前, それまでにした事 PlayKept も送るか }）。
+	-- PlayKept は 1・3・5 分だけ（10 分は PlayAt で足りる・送る数をへらす）
 	MARKS = {
 		{ 30, "s30" },
 		{ 60, "m01", true },
 		{ 120, "m02" },
 		{ 180, "m03", true },
 		{ 300, "m05", true },
-		{ 600, "m10", true },
+		{ 600, "m10" },
 		{ 1200, "m20" },
 	},
 	-- 遊んだ長さの区切り（この秒より短い → 名前）
@@ -2268,20 +2274,20 @@ Config.PLAY_TRACK = {
 	LEN_OVER = "g_10m+",
 	-- 数える「した事」（この表にある英字だけ送る）
 	ACTS = {
-		attack = true, -- 最初の技を出した
+		attack = true, -- 最初の技が出た（サーバーが受けつけた技）
 		tryStart = true, -- はじめての体験が始まった
 		trySmash = true, -- 体験の 1 こ目のビルをこわした
 		tryCombo = true, -- 体験の 5 こを終えた
-		tryToGym = true, -- 体験が始まらず、ジムのガネーシャ戦へ
+		tryToGym = true, -- 体験が始まらず、かわりにジムのガネーシャ戦を始めた
 		building = true, -- ビルをこわした
 		vehicle = true, -- 乗り物をふっとばした
-		grow = true, -- 自分で「大きく」をおした
-		haniwa = true, -- 大はにわ・大きな神さまをたおした
+		grow = true, -- はじめての体験のほかで大きくなった（自分で「大きく」をおした）
+		haniwa = true, -- 大はにわ・大きな神さまをたおした（さいごの 1 発の子）
 		god = true, -- 神さまに勝った
 		rest = true, -- 街で HP 0（ひと休み）
-		match = true, -- ジムの対戦・練習を 1 回終えた
+		match = true, -- ジムの対戦・練習を 1 回終えた（30 秒以上いて 1 回は当てた回だけ＝ランクのパワーと同じ条件）
 		sparWin = true, -- スパーに勝った
-		landmark = true, -- はじめての名所
+		landmark = true, -- 名所に着いた（その回ではじめて）
 		warp = true, -- ワープを使った
 		mission = true, -- ミッションを 1 つ終えた
 		rankUp = true, -- ランクが上がった

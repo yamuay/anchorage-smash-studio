@@ -174,6 +174,7 @@ local function progress(player, kind, n, onlyIdx)
 			m.prog[i] = (m.prog[i] or 0) + n
 			if m.prog[i] >= mission.need then
 				cleared += 1
+				PlayTrackService.mark(player, "mission") -- PLAY-TRACK-001（どの道でできても）
 				PlayerData.completeMission(player, i) -- できた印（ミッション番号）・次のミッション・見こみのパワー
 				send(player, "missionDone", { kind = mission.kind, need = mission.need, xp = R.XP.mission })
 				if mission.kind == "landmark" and seenNow[player] then
@@ -189,8 +190,11 @@ end
 -- 出来事（サーバーのほかの係が呼ぶ）。kind は Config.RANK.XP のキーか、"warp"（パワーなし・ミッションだけ）
 -- onlyIdx: 進めるミッション番号の集合（名所は、その名所をまだ数えていないミッションだけ進める）。nil なら同じ種類の全部
 function RankService.event(player, kind: string, count: number?, onlyIdx: { [number]: boolean }?)
-	-- PLAY-TRACK-001: した事の印（ランクが OFF でも・その回で 1 回だけ）。landmarkXp・landmarkAgain・godsAll は表に無いので送られない
-	PlayTrackService.mark(player, kind)
+	-- PLAY-TRACK-001: した事の印（その回で 1 回だけ）。名所は 3 つの種類とも landmark。godsAll は god。
+	-- grow はここでは付けない（体験で自動で大きくなった分をのぞくため、BodyScale の所で付ける）
+	if kind ~= "grow" then
+		PlayTrackService.mark(player, if kind == "landmarkXp" or kind == "landmarkAgain" then "landmark" elseif kind == "godsAll" then "god" else kind)
+	end
 	if not enabled() or not alive(player) or PlayerData.missions(player) == nil then
 		return
 	end
@@ -201,9 +205,6 @@ function RankService.event(player, kind: string, count: number?, onlyIdx: { [num
 	end
 	local missionKind = if kind == "godsAll" or kind == "landmarkXp" then nil elseif kind == "landmarkAgain" then "landmark" else kind
 	local cleared = missionKind and progress(player, missionKind, n, onlyIdx) or 0
-	if cleared > 0 then
-		PlayTrackService.mark(player, "mission")
-	end
 	-- ミッションのパワー（XP.mission）は PlayerData.completeMission で見こみに入り、表には保存の中で足す（同じミッションを 2 回足さない）
 	if kind == "landmark" or kind == "landmarkXp" then
 		addXp(player, 0, "landmark", xp + cleared * R.XP.mission) -- 名所のパワーは markLandmark で見こみに入っている
@@ -588,6 +589,7 @@ local function watchGrow(player)
 	player:GetAttributeChangedSignal("BodyScale"):Connect(function()
 		local s = player:GetAttribute("BodyScale")
 		if type(s) == "number" and s > 1.5 then
+			PlayTrackService.mark(player, "grow") -- PLAY-TRACK-001（はじめての体験の自動の分は PlayTrackService が数えない）
 			local now = os.clock()
 			if lastGrow[player] == nil or now - lastGrow[player] >= R.GROW_GAP then
 				lastGrow[player] = now
