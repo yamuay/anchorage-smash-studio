@@ -325,6 +325,11 @@ local function doorPoint()
 end
 
 -- ねらうビルと、その前の立つ所をさがす。見つけたら体をそこへ置いて（ビルを向かせて）ビルの表を返す。無ければ nil（体はもとの所へもどす）
+-- ONBOARD-CROWD-001（Codex P1）: 運んでいる途中の子の立つ所（[player] = { pos, untilAt }）。街のモンコンに数えられる前でも、次の子をそこへ運ばない
+local reserved = {}
+local RESERVE_SECONDS = 12 -- 読みこみ待ち（〜3 秒）＋街に入ったのを見る待ち（〜4 秒）＋大きくなるやり直し（5 秒）
+local CROWD_PAD = 12 -- 「大きくなれない距離」に足すゆとり（studs・相手が少し歩いても止められないように）
+
 local function placeForTry(player, char)
 	local root = char:FindFirstChild("HumanoidRootPart")
 	local door = doorPoint()
@@ -340,27 +345,47 @@ local function placeForTry(player, char)
 	local hip = (char:FindFirstChildOfClass("Humanoid") :: Humanoid).HipHeight + root.Size.Y / 2
 	local list = TownSmashService.standingNear(ground, G.SEARCH_DIST)
 	-- ONBOARD-CROWD-001: 街のモンコンを着けたほかの子（先に来た はじめての子・大きい子）の近くには立たせない。
-	-- 近いと「大きく」が止められて（StreetFightService の growGuard・相手の技がとどく所では大きくなれない）、体験が始まらない
+	-- 近いと「大きく」が止められて（StreetFightService の growGuard・相手の技がとどく所では大きくなれない）、体験が始まらない。
+	-- Codex P1: 運んでいる途中の子（まわりの読みこみを待っていて、まだ街のモンコンに数えられていない）の予約した場所も数える。
+	-- others の 1 つ = { pos, reach = その子のまわりで本当に大きくなれない距離 }
 	local others = {}
 	local gap = tonumber(G.CROWD_GAP) or 0
+	local seen = {}
 	if gap > 0 then
 		for _, other in ipairs(StreetFightService.players()) do
 			local oChar = other.Character
 			local oRoot = oChar and oChar:FindFirstChild("HumanoidRootPart")
 			if other ~= player and oRoot and oRoot:IsA("BasePart") then
-				table.insert(others, oRoot.Position)
+				seen[other] = true
+				table.insert(others, { pos = oRoot.Position, reach = StreetFightService.growBlockDist(other) })
+			end
+		end
+		local t = os.clock()
+		for other, r in pairs(reserved) do
+			if other ~= player and t < r.untilAt then
+				-- 予約の子は、これから 13 倍になる
+				table.insert(others, { pos = r.pos, reach = StreetFightService.growBlockDist(other, SizeService.GIANT) })
+			elseif t >= r.untilAt then
+				reserved[other] = nil
 			end
 		end
 	end
-	local function crowded(at: Vector3): boolean
-		for _, pos in ipairs(others) do
-			if Vector3.new(pos.X - at.X, 0, pos.Z - at.Z).Magnitude < gap then
+	-- wide = true: CROWD_GAP 以上はなれた所だけ。false: 本当に大きくなれない距離（＋ CROWD_PAD）の外ならよい
+	local function crowded(at: Vector3, wide: boolean): boolean
+		for _, o in ipairs(others) do
+			local limit = if wide then math.max(gap, o.reach + CROWD_PAD) else o.reach + CROWD_PAD
+			if Vector3.new(o.pos.X - at.X, 0, o.pos.Z - at.Z).Magnitude < limit then
 				return true
 			end
 		end
 		return false
 	end
-	for i = 1, math.min(#list, G.TRY_BUILDINGS) do
+	-- さがすビルの数: ほかの子をよけるときだけ広げる（CROWD_GAP = 0 なら前と同じ TRY_BUILDINGS）
+	local cap = if #others > 0 then math.max(G.TRY_BUILDINGS, tonumber(G.TRY_BUILDINGS_CROWD) or G.TRY_BUILDINGS) else G.TRY_BUILDINGS
+	-- 1 回目は CROWD_GAP 以上はなれた所、無ければ 2 回目は「大きくなれる」ぎりぎりの外まで（Codex P1: 前なら始められた所まで断らない）
+	for pass = 1, if #others > 0 then 2 else 1 do
+	local wide = pass == 1
+	for i = 1, math.min(#list, cap) do
 		local b = list[i]
 		for _, q in ipairs(b.boxes) do
 			-- 扉の側のかべの前に立つ（かべまでの道のりは、四角の中心から扉の向きへ、はしまで）
@@ -373,16 +398,19 @@ local function placeForTry(player, char)
 				)
 				local spot = q.center + dir * (edge + G.STAND_GAP)
 				local g = groundAt(spot.X, spot.Z, ground.Y, char)
-				if g and math.abs(g.Y - ground.Y) <= G.GROUND_DIFF and Arena.inTown(g) and not crowded(g) then
+				if g and math.abs(g.Y - ground.Y) <= G.GROUND_DIFF and Arena.inTown(g) and not crowded(g, wide) then
 					local at = Vector3.new(g.X, g.Y + hip - lift, g.Z)
 					char:PivotTo(CFrame.lookAt(at, Vector3.new(q.center.X, at.Y, q.center.Z)))
 					if SizeRules.fits(char, SizeService.GIANT, TownScale.SIZE) then
+						-- 予約: この子が街のモンコンに数えられるまで（RESERVE_SECONDS）、次に来る子をここへ運ばない
+						reserved[player] = { pos = at, untilAt = os.clock() + RESERVE_SECONDS }
 						return { id = b.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top, stand = at }
 					end
 				end
 			end
 		end
 	end
+	end -- pass
 	char:PivotTo(home)
 	return nil
 end
@@ -426,7 +454,24 @@ local function giantTry(player, char)
 		task.wait(0.5)
 		why = SizeService.grow(player)
 	end
+	-- ONBOARD-CROWD-001（Codex P1）: だめなら 1 回だけ、立つ所をえらび直す（待っている間に、ほかの子が近くへ来た・同じ所に運ばれた）
+	if why ~= nil and player.Parent == Players and player.Character == char then
+		local again = placeForTry(player, char)
+		if again then
+			target = again
+			pcall(function()
+				player:RequestStreamAroundAsync(target.stand, 3)
+			end)
+			retryUntil = os.clock() + (tonumber(G.GROW_RETRY_SECONDS) or 5)
+			why = SizeService.grow(player)
+			while why ~= nil and os.clock() < retryUntil and player.Parent == Players and player.Character == char do
+				task.wait(0.5)
+				why = SizeService.grow(player)
+			end
+		end
+	end
 	if why ~= nil then
+		reserved[player] = nil
 		warn("[OnboardService] 大きくなれない: " .. tostring(why))
 		trying[player] = nil
 		if player.Parent ~= Players or player.Character ~= char then
@@ -747,6 +792,7 @@ function OnboardService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		started[player] = nil
+		reserved[player] = nil
 		funnelDone[player] = nil
 		firstChar[player] = nil
 		joinAt[player] = nil

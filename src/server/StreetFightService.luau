@@ -423,6 +423,17 @@ local function canHit(attacker, victim)
 end
 
 -- SizeService がたずねる: 大きくなってよいか。だめなら理由の 1 語
+-- ONBOARD-CROWD-001（Codex P1）: 街のモンコンの相手 other のまわりで「大きく」が止められる距離（水平・studs）。
+-- growGuard と OnboardService（はじめての体験で立たせる所えらび）が同じ数字を使う。scale を渡すと、その大きさになったときの距離
+function StreetFightService.growBlockDist(other, scale: number?): number
+	local s = scale
+	if s == nil then
+		local char = other and other.Character
+		s = if char then char:GetScale() else 1
+	end
+	return C.REACH.smashKick * s + (SizeService.GIANT - 1)
+end
+
 local function growGuard(player)
 	if not inTown(player) or SmashCombatService.inTownPair(player) then
 		return "locked"
@@ -444,7 +455,7 @@ local function growGuard(player)
 		for other in pairs(street) do
 			local oRoot = rootOf(other)
 			if other ~= player and oRoot and other.Character and not resting[other] then
-				local reach = C.REACH.smashKick * other.Character:GetScale() + (SizeService.GIANT - 1)
+				local reach = StreetFightService.growBlockDist(other)
 				local d = oRoot.Position - root.Position
 				if Vector3.new(d.X, 0, d.Z).Magnitude <= reach then
 					return "wait"
