@@ -339,6 +339,27 @@ local function placeForTry(player, char)
 	local lift = root.Position.Y - (char:GetPivot().Position.Y) -- 体の基準点と HumanoidRootPart の差（ふつうは 0）
 	local hip = (char:FindFirstChildOfClass("Humanoid") :: Humanoid).HipHeight + root.Size.Y / 2
 	local list = TownSmashService.standingNear(ground, G.SEARCH_DIST)
+	-- ONBOARD-CROWD-001: 街のモンコンを着けたほかの子（先に来た はじめての子・大きい子）の近くには立たせない。
+	-- 近いと「大きく」が止められて（StreetFightService の growGuard・相手の技がとどく所では大きくなれない）、体験が始まらない
+	local others = {}
+	local gap = tonumber(G.CROWD_GAP) or 0
+	if gap > 0 then
+		for _, other in ipairs(StreetFightService.players()) do
+			local oChar = other.Character
+			local oRoot = oChar and oChar:FindFirstChild("HumanoidRootPart")
+			if other ~= player and oRoot and oRoot:IsA("BasePart") then
+				table.insert(others, oRoot.Position)
+			end
+		end
+	end
+	local function crowded(at: Vector3): boolean
+		for _, pos in ipairs(others) do
+			if Vector3.new(pos.X - at.X, 0, pos.Z - at.Z).Magnitude < gap then
+				return true
+			end
+		end
+		return false
+	end
 	for i = 1, math.min(#list, G.TRY_BUILDINGS) do
 		local b = list[i]
 		for _, q in ipairs(b.boxes) do
@@ -352,7 +373,7 @@ local function placeForTry(player, char)
 				)
 				local spot = q.center + dir * (edge + G.STAND_GAP)
 				local g = groundAt(spot.X, spot.Z, ground.Y, char)
-				if g and math.abs(g.Y - ground.Y) <= G.GROUND_DIFF and Arena.inTown(g) then
+				if g and math.abs(g.Y - ground.Y) <= G.GROUND_DIFF and Arena.inTown(g) and not crowded(g) then
 					local at = Vector3.new(g.X, g.Y + hip - lift, g.Z)
 					char:PivotTo(CFrame.lookAt(at, Vector3.new(q.center.X, at.Y, q.center.Z)))
 					if SizeRules.fits(char, SizeService.GIANT, TownScale.SIZE) then
