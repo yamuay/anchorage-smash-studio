@@ -37,6 +37,9 @@ local baseSpeed = {} -- [player] = { humanoid, speed }（TOWN-015: 着ける前�
 -- TOWN-REAL1X-002: HP の戦いの状態（保存しない・だれにも送らない。HP は本人の HUD にだけ）
 local hp = {} -- [player] = 0〜100
 local resting = {} -- [player] = true（ひと休み中）
+-- ONBOARD-CROWD-001（Codex A4 P1）: たおれる一発が決まった時から、新しい体に変わるまでの印（[player] = たおされた体）。
+-- rest は task.defer で少しあとに動き、resting は LoadCharacter の前に消えるので、その 2 つのすき間もうめる
+local downChar = {}
 local safeUntil = {} -- [player] = サーバーの時刻（もどったあと当たらない）
 local giantUsed = {} -- [player] = 街のモンコンの間に 13 倍でいた秒
 local coolUntil = {} -- [player] = この時刻まで 1 倍（大きくなれない）
@@ -123,6 +126,22 @@ end
 -- ONBOARD-GIANT-001: 見回りが、この子が街の中にいるのをもう見たか（見る前に大きくすると、ジムから出た所の 1 倍もどしで消える）
 function StreetFightService.townSeen(player)
 	return wasInTown[player] == true
+end
+
+-- ONBOARD-CROWD-001（Codex A3 P1）: 街でたおされて、出直し（LoadCharacter）を待っている間か
+function StreetFightService.isDown(player)
+	if resting[player] == true then
+		return true
+	end
+	local c = downChar[player]
+	if c == nil then
+		return false
+	end
+	if player.Character ~= c then
+		downChar[player] = nil -- 新しい体に変わった
+		return false
+	end
+	return true
 end
 
 function StreetFightService.isProtected(player)
@@ -256,9 +275,11 @@ local function rest(victim, by)
 		end
 		SizeService.forceNormal(victim)
 		notice(victim, FT.TEXT.rest_here)
+		downChar[victim] = nil -- その場のひと休み: 体は変わらない
 		return
 	end
 	resting[victim] = true
+	downChar[victim] = victim.Character
 	footHits[victim], wobbling[victim] = nil, nil
 	victim:SetAttribute("TownWobble", nil)
 	if by then -- ひと休みさせた子は、その相手に 180 秒当てられない（守られた子だけを守る）
@@ -328,6 +349,7 @@ local function hpHit(attacker, victim, technique)
 	local res = { hp = left, gauge = FT.HP - left, ratio = math.min(atk / def, FT.RATIO_MAX), down = false, wobble = false }
 	if left <= 0 then
 		res.down = true
+		downChar[victim] = victim.Character -- rest が動くまでの間も「たおされた」と分かるように
 		task.defer(rest, victim, attacker)
 		return res
 	end
@@ -373,6 +395,7 @@ function StreetFightService.foeHit(victim, damage)
 	hp[victim] = left
 	SmashCombatService.setStreetHp(victim, left)
 	if left <= 0 then
+		downChar[victim] = victim.Character -- その場のひと休みなら rest が消す
 		task.defer(rest, victim, nil)
 		return left, true
 	end
@@ -423,6 +446,17 @@ local function canHit(attacker, victim)
 end
 
 -- SizeService がたずねる: 大きくなってよいか。だめなら理由の 1 語
+-- ONBOARD-CROWD-001（Codex P1）: 街のモンコンの相手 other のまわりで「大きく」が止められる距離（水平・studs）。
+-- growGuard と OnboardService（はじめての体験で立たせる所えらび）が同じ数字を使う。scale を渡すと、その大きさになったときの距離
+function StreetFightService.growBlockDist(other, scale: number?): number
+	local s = scale
+	if s == nil then
+		local char = other and other.Character
+		s = if char then char:GetScale() else 1
+	end
+	return C.REACH.smashKick * s + (SizeService.GIANT - 1)
+end
+
 local function growGuard(player)
 	if not inTown(player) or SmashCombatService.inTownPair(player) then
 		return "locked"
@@ -444,7 +478,7 @@ local function growGuard(player)
 		for other in pairs(street) do
 			local oRoot = rootOf(other)
 			if other ~= player and oRoot and other.Character and not resting[other] then
-				local reach = C.REACH.smashKick * other.Character:GetScale() + (SizeService.GIANT - 1)
+				local reach = StreetFightService.growBlockDist(other)
 				local d = oRoot.Position - root.Position
 				if Vector3.new(d.X, 0, d.Z).Magnitude <= reach then
 					return "wait"
@@ -657,6 +691,7 @@ function StreetFightService.init()
 		street[player], outs[player], lastToggle[player], welcomed[player], baseSpeed[player] = nil, nil, nil, nil, nil
 		-- TOWN-REAL1X-002（守り blocks と 8 秒の hitAtByUser は UserId ごとなので、ここでは消さない・期限で消える）
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
+		downChar[player] = nil
 		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
 	end)
 end
