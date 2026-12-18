@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
 
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
@@ -31,8 +32,12 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
-local function wants(player: Player): boolean
+local function wants(player: Player, root: BasePart): boolean
 	if not StreetFightService.isActive(player) then
+		return false
+	end
+	-- Codex P2: 街の外へ出たら、街のモンコンの見回り（StreetFightService）を待たずに消す
+	if not Arena.inTown(root.Position) then
 		return false
 	end
 	local scale = player:GetAttribute("BodyScale")
@@ -53,16 +58,19 @@ local function step(player: Player)
 		return
 	end
 	local root = rootOf(player)
-	if not root or not wants(player) then
+	if not root or not wants(player, root) then
 		off(player)
 		return
 	end
-	-- Codex P1: 0.5 秒ごとに表を作って並べかえない。1 回の見回りで「今の輪のビルまでの距離」と「いちばん近いビル」だけを取る
+	-- Codex P1: 今の輪のビルは、建物の表を 1 回引くだけで確かめる。全部の建物を見回るのは、輪を付けかえるときだけ
 	local current = shown[player]
-	local nextOne, keepDist = TownSmashService.nearestStanding(root.Position, N.SEARCH_DIST, current)
-	if current ~= nil and keepDist ~= nil and keepDist <= N.KEEP_DIST then
-		return -- 今の輪のビルが、まだ立っていて近い: そのまま（歩くたびに輪が動かないように）
+	if current ~= nil then
+		local keepDist = TownSmashService.standingDist(current, root.Position)
+		if keepDist ~= nil and keepDist <= N.KEEP_DIST then
+			return -- まだ立っていて近い: そのまま（歩くたびに輪が動かないように）
+		end
 	end
+	local nextOne = TownSmashService.nearestStanding(root.Position, N.SEARCH_DIST)
 	if not nextOne then
 		off(player)
 		return

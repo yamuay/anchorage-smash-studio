@@ -48,6 +48,7 @@ local state: Folder? = nil
 local buildings = {} -- [id] = { def, center: Vector3（足もとのまん中）, hx, hz, top, visuals, nights, colliders, guis, hp, lastHit, down, saved }
 local nightRef: BasePart? = nil -- 夜の窓の今の見え方の手本（WorldClockService がかける。こわれない Night の部品）
 local buildingList = {}
+local GUIDE_BASE_GAP = 6 -- NEXT-RING-001: 輪を出す箱は、建物のいちばん低い箱の下の面から この studs 以内に下の面がある箱だけ
 local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走るもの。{ index, line, vehicles, speed, delay }
 local tracks = {} -- 電車（線路ごと・クライアントと同じ並び）
 local planes = {} -- 飛行機
@@ -1419,37 +1420,50 @@ function TownSmashService.standingNear(near: Vector3, maxDist: number)
 	return list
 end
 
+-- NEXT-RING-001（Codex P1）: id の建物がまだ立っているなら、near からそのまん中までの距離（こわれた・無いなら nil）。
+-- 建物の表（buildings[id]）を 1 回引くだけ（GuideRingService が 0.5 秒ごとに「今の輪のビルはそのままでよいか」を見る）
+function TownSmashService.standingDist(id: string, near: Vector3): number?
+	local b = buildings[id]
+	if not b or b.down then
+		return nil
+	end
+	return flat(b.center - near).Magnitude
+end
+
 -- NEXT-RING-001（Codex P1/P2）: near にいちばん近い、こわれていない建物を 1 回の見回りでえらぶ（表を作らない・並べかえない）。
--- 戻り値: えらんだ建物（id と、near にいちばん近い当たりの箱 center/hx/hz/top・無ければ nil）と、
--- keepId の建物がまだ立っているときの そこまでの距離（こわれた・無いなら nil）。距離は建物のまん中まで（standingNear と同じ）
-function TownSmashService.nearestStanding(near: Vector3, maxDist: number, keepId: string?)
+-- 輪を付けかえるときだけ呼ぶ。戻り値: id と、輪を出す当たりの箱（center/hx/hz/top）。無ければ nil。距離は建物のまん中まで（standingNear と同じ）
+function TownSmashService.nearestStanding(near: Vector3, maxDist: number)
 	local best, bestD = nil, math.huge
-	local keepD: number? = nil
 	for _, b in ipairs(buildingList) do
 		if not b.down then
 			local d = flat(b.center - near).Magnitude
-			if keepId ~= nil and b.def.id == keepId then
-				keepD = d
-			end
 			if d <= maxDist and d < bestD then
 				best, bestD = b, d
 			end
 		end
 	end
 	if not best then
-		return nil, keepD
+		return nil
 	end
-	-- 当たりの箱がいくつもある建物は、near にいちばん近い箱（足もとの四角までの距離）に輪を出す
+	-- 当たりの箱がいくつもある建物は、いちばん低い箱と同じ高さ（GUIDE_BASE_GAP 以内）から始まる箱の中で、
+	-- near にいちばん近い箱（足もとの四角までの距離）に輪を出す。高い所の屋根の箱には出さない（輪は箱の下の面に出るので、空中に出てしまう）
+	local list = best.boxes or { best }
+	local low = math.huge
+	for _, q in ipairs(list) do
+		low = math.min(low, q.center.Y)
+	end
 	local box, boxD = nil, math.huge
-	for _, q in ipairs(best.boxes or { best }) do
-		local dx = math.max(0, math.abs(near.X - q.center.X) - q.hx)
-		local dz = math.max(0, math.abs(near.Z - q.center.Z) - q.hz)
-		local d = dx * dx + dz * dz
-		if d < boxD then
-			box, boxD = q, d
+	for _, q in ipairs(list) do
+		if q.center.Y <= low + GUIDE_BASE_GAP then
+			local dx = math.max(0, math.abs(near.X - q.center.X) - q.hx)
+			local dz = math.max(0, math.abs(near.Z - q.center.Z) - q.hz)
+			local d = dx * dx + dz * dz
+			if d < boxD then
+				box, boxD = q, d
+			end
 		end
 	end
-	return { id = best.def.id, dist = bestD, center = box.center, hx = box.hx, hz = box.hz, top = box.top }, keepD
+	return { id = best.def.id, dist = bestD, center = box.center, hx = box.hx, hz = box.hz, top = box.top }
 end
 
 -- TOWN-GIANT-001: center（世界の位置）から半径 radius の円にかかる、こわれていない建物を全部 1 回で吹っ飛ばす（街の大はにわがふみつぶす）。
