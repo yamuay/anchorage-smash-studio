@@ -2254,7 +2254,8 @@ Config.PLAY_TRACK = {
 	IN_STUDIO = false, -- false = Studio では AnalyticsService を呼ばない。true は確かめるときだけ（Roblox は公開したサーバーの分しか受け取らない）
 	CHECK = 2, -- 秒。今していることを見る間かく
 	EARLY = 60, -- 秒。ここまでにした事を「early」、あとを「late」と分ける（PlayKept の When）
-	-- この係が どの 1 分にも送る数の上限 = RATE_BASE + RATE_PER × 人数（Roblox の上限 120 + 20 × 人数の 4 割。前からあるイベントの分を残す）
+	-- この係が 1 分に送る数の目安 = RATE_BASE + RATE_PER × 人数（Roblox の上限 120 + 20 × 人数の 4 割。前からあるイベントの分を残す）。
+	-- 人数が変わらない間は、どの 1 分もこの数をこえない。人数が急にへった時は、へる前の人数の分まで出ることがある
 	RATE_BASE = 48,
 	RATE_PER = 8,
 	RATE_RESERVE = 0.3, -- PlayDo・PlayKept が使わずに残す割合（PlayAt・PlayLeave のため）
@@ -2278,7 +2279,7 @@ Config.PLAY_TRACK = {
 		attack = true, -- 最初の技が出た（サーバーが受けつけた技）
 		tryStart = true, -- はじめての体験が始まった
 		trySmash = true, -- 体験の 1 こ目のビルをこわした
-		tryCombo = true, -- 体験の COMBO こ（今は 5 こ）を終えた
+		tryCombo = true, -- 体験の COMBO こ（今は 5 こ）を終えた（COMBO = 1 の設定では出ない。そのときは trySmash だけ）
 		tryToGym = true, -- 体験が始まらず、かわりにジムのモンコンが着いた（そのあとガネーシャ戦が始まったかは見ない）
 		building = true, -- ビルをこわした
 		vehicle = true, -- 乗り物をふっとばした
@@ -2290,7 +2291,8 @@ Config.PLAY_TRACK = {
 		sparWin = true, -- スパーに勝った
 		landmark = true, -- 街で名所に入った（その回ではじめて・前に来た名所でも。ランクの準備ができたあとの分だけ）
 		warp = true, -- ワープを使った
-		mission = true, -- ミッションを 1 つ終えた（「大きくなろう」は数えない＝体験の自動の分でもできるため）
+		mission = true, -- ミッションを 1 つ終えた（「大きくなろう」は数えない＝体験の自動の分でもできるため）。
+		-- 「ビルを 3 こ」などは体験の 5 こドカーンの途中でもできるので、tryCombo と重なる。「自分からミッションをした」とは読まない
 		rankUp = true, -- ランクが上がった
 	},
 }
