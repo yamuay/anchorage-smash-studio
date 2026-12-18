@@ -1,0 +1,110 @@
+-- NEXT-RING-001（Ryota 2026-12-18「なぜ遊ぶ時間が増えないのか、原因を探って改善方法を調べて、機能改善ループを回して、最短でリーチ100人を達成させてください」）:
+-- 街で 13 倍の間は、いつも「次にねらうビル」に光る輪と ▼ を出す（Config.NEXT_RING）。
+-- 調べ（12/17 10 時〜12/18 10 時・はじめての人）: 読みこめた 約 47 人 → 体験が始まった 約 41 人 → 5 こ全部 約 22 人 → 2 分以上は約 4 人に 1 人。
+-- 光る輪が出ている間（体験の 5 こ）は半分以上が続けるが、輪が消えたあと（左上のミッションの文だけ）は 1〜2 分で帰っている。
+-- そこで、体験が終わったあとも輪を出し続ける（今ねらっているビルがこわれたら、今いる所にいちばん近いビルへ）。
+-- 輪の見た目は、はじめての体験と同じもの（クライアントの GiantTryUI・本人の画面だけ）。サーバーが送るのは場所と大きさだけ（Remotes.Ui の giantTarget / giantTargetOff）。
+-- 出す相手: 街のモンコンを着けていて（StreetFightService.isActive）、13 倍（属性 BodyScale）で、はじめての体験の間（属性 GiantTry・OnboardService が自分で輪を出す）ではない子。
+-- クライアントからは何も受け取らない・保存しない・解析に送らない・強さや当たりは変えない。ENABLED = false で前と同じ（輪は体験の間だけ）
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+
+local StreetFightService = require(script.Parent.StreetFightService)
+local TownSmashService = require(script.Parent.TownSmashService)
+
+local N = Config.NEXT_RING
+
+local GuideRingService = {}
+
+local shown: { [Player]: string } = {} -- 今、輪を出しているビルの id
+
+local function rootOf(player: Player): BasePart?
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function wants(player: Player, root: BasePart): boolean
+	if not StreetFightService.isActive(player) then
+		return false
+	end
+	-- Codex P2: 街の外へ出たら、街のモンコンの見回り（StreetFightService）を待たずに消す
+	if not Arena.inTown(root.Position) then
+		return false
+	end
+	local scale = player:GetAttribute("BodyScale")
+	return type(scale) == "number" and scale > 1 and player:GetAttribute("BodySizing") ~= true
+end
+
+local function off(player: Player)
+	if shown[player] ~= nil then
+		shown[player] = nil
+		Remotes.Ui:FireClient(player, "giantTargetOff")
+	end
+end
+
+local function step(player: Player)
+	-- はじめての体験の間は OnboardService が輪を出している。こちらは何も送らない（終わるとき、向こうが giantTargetOff を送る）
+	if player:GetAttribute("GiantTry") == true then
+		shown[player] = nil
+		return
+	end
+	local root = rootOf(player)
+	if not root or not wants(player, root) then
+		off(player)
+		return
+	end
+	-- Codex P1: 今の輪のビルは、建物の表を 1 回引くだけで確かめる。全部の建物を見回るのは、輪を付けかえるときだけ
+	local current = shown[player]
+	if current ~= nil then
+		local keepDist = TownSmashService.standingDist(current, root.Position)
+		if keepDist ~= nil and keepDist <= N.KEEP_DIST then
+			return -- まだ立っていて近い: そのまま（歩くたびに輪が動かないように）
+		end
+	end
+	local nextOne = TownSmashService.nearestStanding(root.Position, N.SEARCH_DIST)
+	if not nextOne then
+		off(player)
+		return
+	end
+	if nextOne.id == current then
+		return -- 近くのビルがみな KEEP_DIST より遠いとき: いちばん近いのが今の輪のビルなら、送り直さない（輪を作り直すとちらつく）
+	end
+	shown[player] = nextOne.id
+	Remotes.Ui:FireClient(player, "giantTarget", {
+		center = nextOne.center,
+		radius = math.sqrt(nextOne.hx * nextOne.hx + nextOne.hz * nextOne.hz) + 6,
+		top = nextOne.top,
+		id = nextOne.id,
+	})
+end
+
+function GuideRingService.init()
+	if not (type(N) == "table" and N.ENABLED == true) then
+		return
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		shown[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(N.CHECK)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local ok, err = pcall(step, player)
+				if not ok then
+					warn("[GuideRingService] " .. tostring(err))
+				end
+			end
+		end
+	end)
+end
+
+return GuideRingService
