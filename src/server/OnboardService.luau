@@ -463,12 +463,19 @@ local function giantTry(player, char)
 			-- 街でたおされて出直しを待っている: かくれた体を動かさず、街のひと休みの流れ（2 秒後に新しい体）にまかせる
 			return true
 		end
+		-- 自分で街のモンコンを外した子（Codex A4 P1）: ジムへもどすが、ジムのモンコンを自動で着けてガネーシャ戦を始めない（true）
+		local byKid = cancelled[player] == true
+		cancelled[player] = nil
 		if StreetFightService.isActive(player) then
 			StreetFightService.set(player, false, nil)
+			cancelled[player] = nil
 		end
 		SizeService.resetNow(player)
 		char:PivotTo(home)
 		root.Anchored = false
+		if byKid then
+			return true
+		end
 		return false -- run が「今は街に行けないので、ガネーシャと対戦しよう！」と 1 戦目へ
 	end
 	pcall(function()
