@@ -34,6 +34,8 @@ local SmashMatchService = require(script.Parent.SmashMatchService)
 local StreetFightService = require(script.Parent.StreetFightService) -- ONBOARD-GIANT-001
 local SizeService = require(script.Parent.SizeService)
 local TownSmashService = require(script.Parent.TownSmashService)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
+local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
 local TownScale = require(Shared.TownScale)
 
 local O = Config.ONBOARD
@@ -110,6 +112,9 @@ end
 
 -- ONBOARD-GIANT-001: 体験の進み（カスタムイベント・1 人 1 回ずつ。名前や ID は送らない）
 function logGiant(player, name, value)
+	if TRACK_ACT[name] then
+		PlayTrackService.mark(player, TRACK_ACT[name])
+	end
 	if not (O.FUNNEL == true) or player.Parent ~= Players then
 		return
 	end
@@ -241,10 +246,14 @@ local function markWhenStarted(player, seconds)
 end
 
 -- ガネーシャ（手かげんしたスパー）との 1 戦目を始める: リングの中へ運び、モンコンを着け、スパーを予約する
-local function startSpar(player, char)
+-- fallback = true: はじめての体験が始まらなかったかわり（PLAY-TRACK-001 の印 tryToGym を、モンコンが着いたその時に付ける）
+local function startSpar(player, char, fallback: boolean?)
 	moveIntoRing(char)
 	if not FightReadyService.request(player, true) then
 		return false
+	end
+	if fallback then
+		PlayTrackService.mark(player, "tryToGym")
 	end
 	auto[player] = os.clock()
 	-- ONBOARD-FIGHT-001: 次に始まる 1 人の練習を、手かげんしたスパーにする（2 人目が来て対戦になったら、ふつうの対戦）
@@ -695,6 +704,9 @@ local function run(player)
 		task.wait(0.25)
 		seen = PlayerData.introSeen(player)
 	end
+	if seen ~= nil then
+		PlayTrackService.setNew(player, seen == false) -- PLAY-TRACK-001: はじめての人かどうか（集計の分け方だけ）
+	end
 	if seen ~= false or os.clock() - t0 > O.PROFILE_WAIT then
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
@@ -729,13 +741,14 @@ local function run(player)
 		end
 		if canStart(player, char) then
 			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
-			startSpar(player, char)
+			startSpar(player, char, true)
 		end
 		return -- リングがふさがっている: 何もしない（introSeen は false のまま・次に来たときにまた見る）
 	end
 	if not canStart(player, char) then
 		return -- 次に来たときにまた見る（introSeen は false のまま）
 	end
+	local fellBack = false -- PLAY-TRACK-001: 体験をえらんだが始まらなかった
 	-- ONBOARD-GIANT-001: ガネーシャとの 1 戦目の前に、2 つからえらぶ
 	if giantReady() and G.FIRST ~= "giant" then
 		local choice = ask(player, "giantChoice", { "giant", "ganesha" }, G.CHOICE_SECONDS, function()
@@ -752,12 +765,13 @@ local function run(player)
 				return
 			end
 			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			fellBack = true
 		end
 		if not canStart(player, char) then
 			return
 		end
 	end
-	startSpar(player, char)
+	startSpar(player, char, fellBack)
 end
 
 -- ほかの子が着けようとした。自動で入れた子が練習しているあいだは、待ってもらう

@@ -23,6 +23,7 @@ local RankBook = require(Shared.RankBook)
 local Arena = require(Shared.Arena)
 
 local PlayerData = require(script.Parent.PlayerData)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 
 local R = Config.RANK
 
@@ -148,6 +149,7 @@ local function addXp(player, amount, kind, already)
 	local r0 = RankBook.rankOf(before)
 	local r1 = RankBook.rankOf(after)
 	if r1 > r0 then
+		PlayTrackService.mark(player, "rankUp")
 		for r = r0 + 1, r1 do
 			local row = RankBook.reward(r)
 			send(player, "rankup", { rank = r, kind = row and row.kind or nil, id = row and row.id or nil })
@@ -172,6 +174,10 @@ local function progress(player, kind, n, onlyIdx)
 			m.prog[i] = (m.prog[i] or 0) + n
 			if m.prog[i] >= mission.need then
 				cleared += 1
+				if mission.kind ~= "grow" then
+					-- PLAY-TRACK-001: 「大きくなろう」は数えない（はじめての体験でサーバーが大きくした時にもできてしまい、ほぼ全員に付くため）
+					PlayTrackService.mark(player, "mission")
+				end
 				PlayerData.completeMission(player, i) -- できた印（ミッション番号）・次のミッション・見こみのパワー
 				send(player, "missionDone", { kind = mission.kind, need = mission.need, xp = R.XP.mission })
 				if mission.kind == "landmark" and seenNow[player] then
@@ -187,6 +193,11 @@ end
 -- 出来事（サーバーのほかの係が呼ぶ）。kind は Config.RANK.XP のキーか、"warp"（パワーなし・ミッションだけ）
 -- onlyIdx: 進めるミッション番号の集合（名所は、その名所をまだ数えていないミッションだけ進める）。nil なら同じ種類の全部
 function RankService.event(player, kind: string, count: number?, onlyIdx: { [number]: boolean }?)
+	-- PLAY-TRACK-001: した事の印（その回で 1 回だけ）。godsAll は god。
+	-- grow（SizeService が本人のおした分だけ知らせる）と landmark（名所に入った所で付ける）は、ここでは付けない
+	if kind ~= "grow" and kind ~= "landmark" and kind ~= "landmarkXp" and kind ~= "landmarkAgain" then
+		PlayTrackService.mark(player, if kind == "godsAll" then "god" else kind)
+	end
 	if not enabled() or not alive(player) or PlayerData.missions(player) == nil then
 		return
 	end
@@ -289,6 +300,9 @@ local function checkLandmarks()
 			local seen = seenNow[player]
 			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
 			hereNow[player] = id
+			if id and entered then
+				PlayTrackService.mark(player, "landmark") -- PLAY-TRACK-001: 名所に入った（パワーやミッションに数えられなくても）
+			end
 			if id and entered and seen then
 				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、ミッションで数えた名所（seen[ミッション番号]）。
 				-- seen はミッションごと。出ていないあいだの訪問や、ほかのミッションで数えた所は、このミッションでは数える

@@ -151,6 +151,12 @@ local function change(player: Player, state: State, target: number)
 	player:SetAttribute("BodySizing", false)
 end
 
+-- PLAY-TRACK-001: 本人が「大きく」をおして、サーバーが受けつけた時に呼ぶ関数（サーバーの都合の grow では呼ばない）
+local askedGrowHooks = {}
+function SizeService.onAskedGrow(fn)
+	table.insert(askedGrowHooks, fn)
+end
+
 local function onAsk(player: Player, intent: unknown)
 	if intent ~= "toggle" then
 		return
@@ -180,6 +186,11 @@ local function onAsk(player: Player, intent: unknown)
 	if target > 1 and not SizeRules.fits(character, target, S) then
 		tell(player, "narrow") -- ボタンを灰色にして「ここでは せまいよ」
 		return
+	end
+	if target > 1 then
+		for _, fn in ipairs(askedGrowHooks) do
+			task.spawn(fn, player)
+		end
 	end
 	task.spawn(change, player, state, target)
 end

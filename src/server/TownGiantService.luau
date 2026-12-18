@@ -25,6 +25,7 @@ local Arena = require(Shared.Arena)
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local FukuokaTown = require(script.Parent.FukuokaTown)
 
 local G = Config.TOWN_GIANTS
@@ -458,6 +459,7 @@ local function downGiant(g, dir: Vector3)
 		if res then
 			-- 神さま: 数えるのは TownGodsService（アンカレP・ランク・お知らせ）。大はにわの「合計 ○体」には入れない
 			if player.Parent == Players then
+				PlayTrackService.mark(player, "haniwa")
 				local inPair = SmashCombatService.inTownPair(player)
 				if not inPair then
 					StreetFightService.heal(player, G.HEAL_ON_DOWN)
@@ -467,6 +469,7 @@ local function downGiant(g, dir: Vector3)
 				end
 			end
 		elseif player.Parent == Players then
+			PlayTrackService.mark(player, "haniwa")
 			downs[player] = (downs[player] or 0) + 1
 			player:SetAttribute("GiantDowns", downs[player])
 			if not SmashCombatService.inTownPair(player) then -- Codex P1: ほかの勝負の HP の表示を上書きしない
