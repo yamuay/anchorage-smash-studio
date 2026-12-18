@@ -76,6 +76,9 @@ local function step(player: Player)
 		off(player)
 		return
 	end
+	if nextOne.id == current then
+		return -- 近くのビルがみな KEEP_DIST より遠いとき: いちばん近いのが今の輪のビルなら、送り直さない（輪を作り直すとちらつく）
+	end
 	shown[player] = nextOne.id
 	Remotes.Ui:FireClient(player, "giantTarget", {
 		center = q.center,
