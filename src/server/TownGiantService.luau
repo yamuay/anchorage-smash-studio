@@ -25,6 +25,7 @@ local Arena = require(Shared.Arena)
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
 local FukuokaTown = require(script.Parent.FukuokaTown)
 
 local G = Config.TOWN_GIANTS
@@ -458,6 +459,7 @@ local function downGiant(g, dir: Vector3)
 		if res then
 			-- 神さま: 数えるのは TownGodsService（アンカレP・ランク・お知らせ）。大はにわの「合計 ○体」には入れない
 			if player.Parent == Players then
+				PlayTrackService.mark(player, "haniwa")
 				local inPair = SmashCombatService.inTownPair(player)
 				if not inPair then
 					StreetFightService.heal(player, G.HEAL_ON_DOWN)

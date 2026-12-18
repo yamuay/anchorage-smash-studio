@@ -34,6 +34,8 @@ local SmashMatchService = require(script.Parent.SmashMatchService)
 local StreetFightService = require(script.Parent.StreetFightService) -- ONBOARD-GIANT-001
 local SizeService = require(script.Parent.SizeService)
 local TownSmashService = require(script.Parent.TownSmashService)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
+local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
 local TownScale = require(Shared.TownScale)
 
 local O = Config.ONBOARD
@@ -110,6 +112,9 @@ end
 
 -- ONBOARD-GIANT-001: 体験の進み（カスタムイベント・1 人 1 回ずつ。名前や ID は送らない）
 function logGiant(player, name, value)
+	if TRACK_ACT[name] then
+		PlayTrackService.mark(player, TRACK_ACT[name])
+	end
 	if not (O.FUNNEL == true) or player.Parent ~= Players then
 		return
 	end
@@ -695,6 +700,9 @@ local function run(player)
 		task.wait(0.25)
 		seen = PlayerData.introSeen(player)
 	end
+	if seen ~= nil then
+		PlayTrackService.setNew(player, seen == false) -- PLAY-TRACK-001: はじめての人かどうか（集計の分け方だけ）
+	end
 	if seen ~= false or os.clock() - t0 > O.PROFILE_WAIT then
 		return -- 読めなかった・前から遊んでいる・時間をすぎてから届いた（遅れて急に運ばない）
 	end
@@ -728,7 +736,7 @@ local function run(player)
 			return
 		end
 		if canStart(player, char) then
-			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			PlayTrackService.mark(player, "tryToGym"); Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
 			startSpar(player, char)
 		end
 		return -- リングがふさがっている: 何もしない（introSeen は false のまま・次に来たときにまた見る）
@@ -751,7 +759,7 @@ local function run(player)
 			if giantTry(player, char) then
 				return
 			end
-			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
+			PlayTrackService.mark(player, "tryToGym"); Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
 		end
 		if not canStart(player, char) then
 			return

@@ -19,6 +19,7 @@ local FightReadyService = require(script.Parent.FightReadyService)
 local SizeService = require(script.Parent.SizeService) -- TOWN-REAL1X-002: 1 倍と 13 倍
 local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
 
 local C = Config.SMASH.COMBAT
 local ST = Config.FUKUOKA_TOWN.STREET
@@ -261,6 +262,7 @@ local function rest(victim, by)
 	if resting[victim] then
 		return
 	end
+	PlayTrackService.mark(victim, "rest")
 	-- SOLO-REST-001: 大はにわ・神さま（by = nil）に HP を 0 にされたときは、ジムへもどさない。
 	-- その場で 1 倍にもどし、HP を全部もどす（街のモンコンは着けたまま。大はにわ・神さまは 1 倍の子を打たない）
 	if by == nil and FT.FOE_REST_IN_PLACE == true and street[victim] and victim.Parent == Players then

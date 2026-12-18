@@ -23,6 +23,7 @@ local RankBook = require(Shared.RankBook)
 local Arena = require(Shared.Arena)
 
 local PlayerData = require(script.Parent.PlayerData)
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
 
 local R = Config.RANK
 
@@ -148,6 +149,7 @@ local function addXp(player, amount, kind, already)
 	local r0 = RankBook.rankOf(before)
 	local r1 = RankBook.rankOf(after)
 	if r1 > r0 then
+		PlayTrackService.mark(player, "rankUp")
 		for r = r0 + 1, r1 do
 			local row = RankBook.reward(r)
 			send(player, "rankup", { rank = r, kind = row and row.kind or nil, id = row and row.id or nil })
@@ -187,6 +189,8 @@ end
 -- 出来事（サーバーのほかの係が呼ぶ）。kind は Config.RANK.XP のキーか、"warp"（パワーなし・ミッションだけ）
 -- onlyIdx: 進めるミッション番号の集合（名所は、その名所をまだ数えていないミッションだけ進める）。nil なら同じ種類の全部
 function RankService.event(player, kind: string, count: number?, onlyIdx: { [number]: boolean }?)
+	-- PLAY-TRACK-001: した事の印（ランクが OFF でも・その回で 1 回だけ）。landmarkXp・landmarkAgain・godsAll は表に無いので送られない
+	PlayTrackService.mark(player, kind)
 	if not enabled() or not alive(player) or PlayerData.missions(player) == nil then
 		return
 	end
@@ -197,6 +201,9 @@ function RankService.event(player, kind: string, count: number?, onlyIdx: { [num
 	end
 	local missionKind = if kind == "godsAll" or kind == "landmarkXp" then nil elseif kind == "landmarkAgain" then "landmark" else kind
 	local cleared = missionKind and progress(player, missionKind, n, onlyIdx) or 0
+	if cleared > 0 then
+		PlayTrackService.mark(player, "mission")
+	end
 	-- ミッションのパワー（XP.mission）は PlayerData.completeMission で見こみに入り、表には保存の中で足す（同じミッションを 2 回足さない）
 	if kind == "landmark" or kind == "landmarkXp" then
 		addXp(player, 0, "landmark", xp + cleared * R.XP.mission) -- 名所のパワーは markLandmark で見こみに入っている
