@@ -181,12 +181,18 @@ local function showTarget(data)
 end
 
 function GiantTryUI.init()
-	if not (G and G.ENABLED == true) then
+	-- NEXT-RING-001（Codex P1）: 輪と ▼ は「はじめての体験」と「いつも次のビルに輪」（Config.NEXT_RING）の両方が使う。
+	-- どちらかが ON なら輪を受け取る。問いの板（どっちで遊ぶ？）は、はじめての体験が ON のときだけ
+	local tryOn = G ~= nil and G.ENABLED == true
+	local ringOn = type(Config.NEXT_RING) == "table" and Config.NEXT_RING.ENABLED == true
+	if not tryOn and not ringOn then
 		return
 	end
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if event == "giantChoice" or event == "giantAfter" then
-			show(event, type(data) == "table" and data.seconds or nil)
+			if tryOn then
+				show(event, type(data) == "table" and data.seconds or nil)
+			end
 		elseif event == "giantClose" then
 			hide()
 		elseif event == "giantTarget" then

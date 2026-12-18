@@ -57,22 +57,13 @@ local function step(player: Player)
 		off(player)
 		return
 	end
-	local list = TownSmashService.standingNear(root.Position, N.SEARCH_DIST)
+	-- Codex P1: 0.5 秒ごとに表を作って並べかえない。1 回の見回りで「今の輪のビルまでの距離」と「いちばん近いビル」だけを取る
 	local current = shown[player]
-	if current ~= nil then
-		-- 今の輪のビルが、まだ立っていて KEEP_DIST より近ければ、そのまま（歩くたびに輪が動かないように）
-		for _, b in ipairs(list) do
-			if b.id == current then
-				if b.dist <= N.KEEP_DIST then
-					return
-				end
-				break
-			end
-		end
+	local nextOne, keepDist = TownSmashService.nearestStanding(root.Position, N.SEARCH_DIST, current)
+	if current ~= nil and keepDist ~= nil and keepDist <= N.KEEP_DIST then
+		return -- 今の輪のビルが、まだ立っていて近い: そのまま（歩くたびに輪が動かないように）
 	end
-	local nextOne = list[1]
-	local q = nextOne and nextOne.boxes[1]
-	if not q then
+	if not nextOne then
 		off(player)
 		return
 	end
@@ -81,9 +72,9 @@ local function step(player: Player)
 	end
 	shown[player] = nextOne.id
 	Remotes.Ui:FireClient(player, "giantTarget", {
-		center = q.center,
-		radius = math.sqrt(q.hx * q.hx + q.hz * q.hz) + 6,
-		top = q.top,
+		center = nextOne.center,
+		radius = math.sqrt(nextOne.hx * nextOne.hx + nextOne.hz * nextOne.hz) + 6,
+		top = nextOne.top,
 		id = nextOne.id,
 	})
 end
@@ -94,7 +85,7 @@ function GuideRingService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		shown[player] = nil
-		end)
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(N.CHECK)

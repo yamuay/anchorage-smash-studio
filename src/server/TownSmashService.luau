@@ -1419,6 +1419,39 @@ function TownSmashService.standingNear(near: Vector3, maxDist: number)
 	return list
 end
 
+-- NEXT-RING-001（Codex P1/P2）: near にいちばん近い、こわれていない建物を 1 回の見回りでえらぶ（表を作らない・並べかえない）。
+-- 戻り値: えらんだ建物（id と、near にいちばん近い当たりの箱 center/hx/hz/top・無ければ nil）と、
+-- keepId の建物がまだ立っているときの そこまでの距離（こわれた・無いなら nil）。距離は建物のまん中まで（standingNear と同じ）
+function TownSmashService.nearestStanding(near: Vector3, maxDist: number, keepId: string?)
+	local best, bestD = nil, math.huge
+	local keepD: number? = nil
+	for _, b in ipairs(buildingList) do
+		if not b.down then
+			local d = flat(b.center - near).Magnitude
+			if keepId ~= nil and b.def.id == keepId then
+				keepD = d
+			end
+			if d <= maxDist and d < bestD then
+				best, bestD = b, d
+			end
+		end
+	end
+	if not best then
+		return nil, keepD
+	end
+	-- 当たりの箱がいくつもある建物は、near にいちばん近い箱（足もとの四角までの距離）に輪を出す
+	local box, boxD = nil, math.huge
+	for _, q in ipairs(best.boxes or { best }) do
+		local dx = math.max(0, math.abs(near.X - q.center.X) - q.hx)
+		local dz = math.max(0, math.abs(near.Z - q.center.Z) - q.hz)
+		local d = dx * dx + dz * dz
+		if d < boxD then
+			box, boxD = q, d
+		end
+	end
+	return { id = best.def.id, dist = bestD, center = box.center, hx = box.hx, hz = box.hz, top = box.top }, keepD
+end
+
 -- TOWN-GIANT-001: center（世界の位置）から半径 radius の円にかかる、こわれていない建物を全部 1 回で吹っ飛ばす（街の大はにわがふみつぶす）。
 -- だれの手がらにもならない（attacker = nil）。もどり方・知らせ方は子が吹っ飛ばしたときと同じ。戻り値: 吹っ飛ばした数
 function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vector3): number
