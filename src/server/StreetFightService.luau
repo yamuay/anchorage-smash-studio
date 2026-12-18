@@ -125,6 +125,11 @@ function StreetFightService.townSeen(player)
 	return wasInTown[player] == true
 end
 
+-- ONBOARD-CROWD-001（Codex A3 P1）: 街でたおされて、出直し（LoadCharacter）を待っている間か
+function StreetFightService.isDown(player)
+	return resting[player] == true
+end
+
 function StreetFightService.isProtected(player)
 	return resting[player] == true or now() < (safeUntil[player] or 0)
 end

@@ -261,6 +261,9 @@ end
 -- ---- ONBOARD-GIANT-001 ----------------------------------------------------------------------------------
 local asking = {} -- [player] = { kind, allowed = { [1 語] = true }, answer }（今たずねている問い。答えは 1 回だけ）
 local trying = {} -- [player] = true（体験の最中）
+-- ONBOARD-CROWD-001（Codex A3 P1）: 体験を始める待ちの間に、街のモンコンが外れた（自分で外した・たおされた）。
+-- 0.5 秒おきの見直しのすき間で「着けて外す」をされても見のがさないように、外れた時に StreetFightService.onOff から印を付ける
+local cancelled = {} -- [player] = true
 local smashedBy = {} -- [player] = 体験の最中にその子が吹っ飛ばした建物の id
 
 -- 体験を出せる place か（実寸の街の大きさの切りかえと、こわせる建物がある）
@@ -439,13 +442,14 @@ local function giantTry(player, char)
 		return false
 	end
 	trying[player] = true
+	cancelled[player] = nil
 	root.Anchored = true -- 見回りが街の中と分かるまで止めておく（地面がとどく前に落ちない・歩いて行かない）
 	-- Codex A2 P1: 待ち（yield）のあとは、毎回たしかめ直す。alive = 同じ体でまだいる。on = その上で、街のモンコンを着けたまま
 	local function alive(): boolean
 		return player.Parent == Players and player.Character == char
 	end
 	local function on(): boolean
-		return alive() and StreetFightService.isActive(player)
+		return alive() and not cancelled[player] and StreetFightService.isActive(player)
 	end
 	-- 体験を始めずに終わる。体が変わった・出て行ったときは、新しい体にはさわらない（true = 1 戦目へも進まない）。
 	-- 同じ体のままなら、ジムへもどしてガネーシャ戦へ（false）。どちらも予約を消し、introSeen は立てない
@@ -453,6 +457,10 @@ local function giantTry(player, char)
 		reserved[player] = nil
 		trying[player] = nil
 		if not alive() then
+			return true
+		end
+		if StreetFightService.isDown(player) then
+			-- 街でたおされて出直しを待っている: かくれた体を動かさず、街のひと休みの流れ（2 秒後に新しい体）にまかせる
 			return true
 		end
 		if StreetFightService.isActive(player) then
@@ -466,7 +474,8 @@ local function giantTry(player, char)
 	pcall(function()
 		player:RequestStreamAroundAsync(target.stand, 3) -- 立つ所のまわりを先にとどける（StreamingEnabled の place）
 	end)
-	if not alive() or FightReadyService.isReady(player) then
+	-- 読みこみ待ちの間に自分で着けて外した子に、もう一度着けない（Codex A3 P1）
+	if not alive() or cancelled[player] or FightReadyService.isReady(player) then
 		return giveUp()
 	end
 	StreetFightService.set(player, true, nil) -- 街のモンコン（ビルをなぐれるのは着けている間だけ）
@@ -768,6 +777,11 @@ local function extraGate(player)
 end
 
 function OnboardService.init()
+	StreetFightService.onOff(function(player)
+		if trying[player] then
+			cancelled[player] = true
+		end
+	end)
 	if not (O and O.ENABLED == true) then
 		return
 	end
@@ -828,6 +842,7 @@ function OnboardService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		started[player] = nil
 		reserved[player] = nil
+		cancelled[player] = nil
 		funnelDone[player] = nil
 		firstChar[player] = nil
 		joinAt[player] = nil
