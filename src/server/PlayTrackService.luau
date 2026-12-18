@@ -75,7 +75,7 @@ end
 -- 送る数をおさえる（Roblox の上限は、ほかのイベントと合わせて 1 分に 120 + 20 × 人数）。
 -- ためておける数 = RATE_BASE + RATE_PER × 人数。1 分でその数だけもどる（どの 1 分を取っても、その 2 倍はこえない）。
 -- 物差しになる PlayAt・PlayLeave は全部使える。PlayDo・PlayKept は RATE_RESERVE の割合を残して使う（こんだ時に物差しを先に守る）
-local tokens, tokenAt = 0, os.clock()
+local tokens, tokenAt = math.huge, os.clock() -- はじめは いっぱい（send が上限 cap に切る）
 local lost = {} -- [イベントの名前] = 捨てた・送れなかった数
 local lostAny, lastWarn = false, -math.huge
 
