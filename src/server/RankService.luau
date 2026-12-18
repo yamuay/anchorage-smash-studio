@@ -174,7 +174,10 @@ local function progress(player, kind, n, onlyIdx)
 			m.prog[i] = (m.prog[i] or 0) + n
 			if m.prog[i] >= mission.need then
 				cleared += 1
-				PlayTrackService.mark(player, "mission") -- PLAY-TRACK-001（どの道でできても）
+				if mission.kind ~= "grow" then
+					-- PLAY-TRACK-001: 「大きくなろう」は数えない（はじめての体験でサーバーが大きくした時にもできてしまい、ほぼ全員に付くため）
+					PlayTrackService.mark(player, "mission")
+				end
 				PlayerData.completeMission(player, i) -- できた印（ミッション番号）・次のミッション・見こみのパワー
 				send(player, "missionDone", { kind = mission.kind, need = mission.need, xp = R.XP.mission })
 				if mission.kind == "landmark" and seenNow[player] then

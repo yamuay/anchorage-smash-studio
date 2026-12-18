@@ -246,10 +246,14 @@ local function markWhenStarted(player, seconds)
 end
 
 -- ガネーシャ（手かげんしたスパー）との 1 戦目を始める: リングの中へ運び、モンコンを着け、スパーを予約する
-local function startSpar(player, char)
+-- fallback = true: はじめての体験が始まらなかったかわり（PLAY-TRACK-001 の印 tryToGym を、モンコンが着いたその時に付ける）
+local function startSpar(player, char, fallback: boolean?)
 	moveIntoRing(char)
 	if not FightReadyService.request(player, true) then
 		return false
+	end
+	if fallback then
+		PlayTrackService.mark(player, "tryToGym")
 	end
 	auto[player] = os.clock()
 	-- ONBOARD-FIGHT-001: 次に始まる 1 人の練習を、手かげんしたスパーにする（2 人目が来て対戦になったら、ふつうの対戦）
@@ -737,9 +741,7 @@ local function run(player)
 		end
 		if canStart(player, char) then
 			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
-			if startSpar(player, char) then
-				PlayTrackService.mark(player, "tryToGym")
-			end
+			startSpar(player, char, true)
 		end
 		return -- リングがふさがっている: 何もしない（introSeen は false のまま・次に来たときにまた見る）
 	end
@@ -769,9 +771,7 @@ local function run(player)
 			return
 		end
 	end
-	if startSpar(player, char) and fellBack then
-		PlayTrackService.mark(player, "tryToGym") -- PLAY-TRACK-001: 体験のかわりに、ジムのモンコンを着けた所まで
-	end
+	startSpar(player, char, fellBack)
 end
 
 -- ほかの子が着けようとした。自動で入れた子が練習しているあいだは、待ってもらう

@@ -2254,7 +2254,7 @@ Config.PLAY_TRACK = {
 	IN_STUDIO = false, -- false = Studio では AnalyticsService を呼ばない。true は確かめるときだけ（Roblox は公開したサーバーの分しか受け取らない）
 	CHECK = 2, -- 秒。今していることを見る間かく
 	EARLY = 60, -- 秒。ここまでにした事を「early」、あとを「late」と分ける（PlayKept の When）
-	-- この係が 1 分に送る数 = RATE_BASE + RATE_PER × 人数（Roblox の上限 120 + 20 × 人数の 4 割。前からあるイベントの分を残す）
+	-- この係が どの 1 分にも送る数の上限 = RATE_BASE + RATE_PER × 人数（Roblox の上限 120 + 20 × 人数の 4 割。前からあるイベントの分を残す）
 	RATE_BASE = 48,
 	RATE_PER = 8,
 	RATE_RESERVE = 0.3, -- PlayDo・PlayKept が使わずに残す割合（PlayAt・PlayLeave のため）
@@ -2278,19 +2278,19 @@ Config.PLAY_TRACK = {
 		attack = true, -- 最初の技が出た（サーバーが受けつけた技）
 		tryStart = true, -- はじめての体験が始まった
 		trySmash = true, -- 体験の 1 こ目のビルをこわした
-		tryCombo = true, -- 体験の 5 こを終えた
-		tryToGym = true, -- 体験が始まらず、かわりにジムのモンコンを着けてガネーシャ戦を待つ所まで行った（2 人目が来ると対戦になることがある）
+		tryCombo = true, -- 体験の COMBO こ（今は 5 こ）を終えた
+		tryToGym = true, -- 体験が始まらず、かわりにジムのモンコンが着いた（そのあとガネーシャ戦が始まったかは見ない）
 		building = true, -- ビルをこわした
 		vehicle = true, -- 乗り物をふっとばした
-		grow = true, -- 自分で「大きく」をおして、サーバーが受けつけた（体験でサーバーが大きくした分は入らない）
-		haniwa = true, -- 大はにわ・大きな神さまをたおすのに加わった（当てた子みんな）
+		grow = true, -- 自分で「大きく」をおして、サーバーが受けつけた（大きくなり終えたかは見ない・体験でサーバーが大きくした分は入らない）
+		haniwa = true, -- 大はにわ・大きな神さまをたおすのに加わった（当てた子で、たおれた時にまだいる子みんな）
 		god = true, -- 神さまに勝った
 		rest = true, -- 街で HP 0（ひと休み）
 		match = true, -- ジムの対戦・練習を 1 回終えた（30 秒以上いて 1 回は当てた回だけ＝ランクのパワーと同じ条件）
 		sparWin = true, -- スパーに勝った
-		landmark = true, -- 街で名所に入った（その回ではじめて・前に来た名所でも）
+		landmark = true, -- 街で名所に入った（その回ではじめて・前に来た名所でも。ランクの準備ができたあとの分だけ）
 		warp = true, -- ワープを使った
-		mission = true, -- ミッションを 1 つ終えた
+		mission = true, -- ミッションを 1 つ終えた（「大きくなろう」は数えない＝体験の自動の分でもできるため）
 		rankUp = true, -- ランクが上がった
 	},
 }

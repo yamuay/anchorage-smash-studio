@@ -6,7 +6,7 @@
 --   ・イベントの中身は、決まった英字の印（していること・した事・時間の区切り・はじめての人か）と秒だけ。
 --     名前・UserId・表示名・チャット・場所の細かい数字は、中身に入れない。
 --   ・ただし LogCustomEvent は Player を受け取るので、Roblox の中ではその人のイベントとして記録される。
---     グラフや表は集計だが、Creator Hub の「イベントを表示」（運営のアカウントだけが開ける画面）では、
+--     グラフや表は集計だが、Creator Hub の「イベントを表示」（このゲームの解析を見る権限があるアカウントだけが開ける画面）では、
 --     1 件ずつ User ID つきで見える。前からある Onboard… や RankReached のイベントと同じ。
 --     記録をほかの人に見せる道具は作らない・ジムの会員の記録と照らし合わせない（PLAY-LOG-001 と同じ決まり）。
 --   ・クライアントから新しく受け取る物はない（Remote なし）。サーバーが決めた出来事と、サーバーが見た様子だけ。
@@ -23,10 +23,14 @@
 --   これを全部の回の PlayAt(m03) ÷ PlayAt(m01) とくらべる（全部の回には X をした回も入っている）。
 --   数えるのは「回」（同じ人が 2 回来たら 2）。日付の変わり目をまたいだ回は、2 つの日に分かれて数えられる。
 --   これは様子のくらべで、X が理由とは言い切れない（直しは、公開の前と後でくらべて確かめる）。
+--   日付の範囲のはしでは、分母（m01）が範囲の外・分子（m03）が中、ということがある（数が少ない日は 1 日だけで見ない）。
+--   ログ「送らなかったイベント」が出た日の割合は使わない（ログは、ここで捨てた数とよび出しの失敗だけ。Roblox にとどいたかは分からない）。
 -- 気をつける所:
 --   ・State と Last は CHECK 秒ごとに見た様子（古いことがある・体がない間は none）。長さは つないでいた時間（止まっている間もふくむ）。
---   ・New は「はじめの案内の対象か」を OnboardService が見た時の答え（保存の introSeen が false・前に試合を終えた人は back）。
+--   ・New は「はじめの案内の対象か」を OnboardService が保存を読めた時の答え（introSeen が false・前に試合を終えた人は back）。
+--     読むのがおそくて案内を出さなかった回でも、読めていれば new になる。
 --     読めるまで・読めなかった回・案内が OFF の時は、その回ずっと unknown。前に来て案内を終えていない人も new。
+--   ・した事の意味は Config.PLAY_TRACK.ACTS のコメント（grow は「おして受けつけた」・landmark はランクの準備ができた回だけ、など）。
 --   ・PlayLeave は出て行く時に送るので、とどかないことがある（落ちた時・サーバーが急に閉じた時）。数の土台は PlayAt。
 --   ・Roblox の上限（1 分に 120 + 20 × 人数・ほかのイベントと合わせて）をこえないように、この係は 1 分の数を自分でおさえる
 --     （下の send。こえた分は捨てて、イベントごとの捨てた数だけをログに出す）。
@@ -73,22 +77,23 @@ local function newOf(s): string
 end
 
 -- 送る数をおさえる（Roblox の上限は、ほかのイベントと合わせて 1 分に 120 + 20 × 人数）。
--- ためておける数 = RATE_BASE + RATE_PER × 人数。1 分でその数だけもどる（どの 1 分を取っても、その 2 倍はこえない）。
--- 物差しになる PlayAt・PlayLeave は全部使える。PlayDo・PlayKept は RATE_RESERVE の割合を残して使う（こんだ時に物差しを先に守る）
-local tokens, tokenAt = math.huge, os.clock() -- はじめは いっぱい（send が上限 cap に切る）
+-- 1 分の上限 cap = RATE_BASE + RATE_PER × 人数（今いる人数で見る）。入れ物は cap の半分、1 分で cap の半分がもどる
+-- ＝ どの 1 分を取っても cap をこえない。物差しになる PlayAt・PlayLeave は入れ物を全部使える。
+-- PlayDo・PlayKept は RATE_RESERVE の割合を残して使う（こんだ時に物差しを先に守る）。戻り値: 送れたか
+local tokens, tokenAt = math.huge, os.clock() -- はじめは いっぱい（send が入れ物の大きさに切る）
 local lost = {} -- [イベントの名前] = 捨てた・送れなかった数
 local lostAny, lastWarn = false, -math.huge
 
-local function send(player, name: string, value: number, a: string, b: string, c: string)
+local function send(player, name: string, value: number, a: string, b: string, c: string): boolean
 	local now = os.clock()
-	local cap = T.RATE_BASE + T.RATE_PER * #Players:GetPlayers()
-	tokens = math.min(cap, tokens + (now - tokenAt) * cap / 60)
+	local size = (T.RATE_BASE + T.RATE_PER * #Players:GetPlayers()) / 2
+	tokens = math.min(size, tokens + (now - tokenAt) * size / 60)
 	tokenAt = now
-	local keep = if name == "PlayAt" or name == "PlayLeave" then 0 else cap * T.RATE_RESERVE
+	local keep = if name == "PlayAt" or name == "PlayLeave" then 0 else size * T.RATE_RESERVE
 	if tokens - 1 < keep then
 		lost[name] = (lost[name] or 0) + 1
 		lostAny = true
-		return
+		return false
 	end
 	tokens -= 1
 	local ok = pcall(function()
@@ -98,6 +103,7 @@ local function send(player, name: string, value: number, a: string, b: string, c
 		lost[name] = (lost[name] or 0) + 1
 		lostAny = true
 	end
+	return ok
 end
 
 -- 送らなかった数だけを、イベントごとに 5 分に 1 回までログに出す（名前・ID・エラーの文面は出さない）。
@@ -161,16 +167,24 @@ function PlayTrackService.setNew(player, isNew: boolean)
 	end
 end
 
--- 入ってから elapsed 秒までに こえた MARKS を送る。した事は、その区切りの秒までにした物だけ（見るのがおくれても ずれない）
+-- 入ってから elapsed 秒までに こえた MARKS を送る。した事は、その区切りの秒までにした物だけ（見るのがおくれても ずれない）。
+-- ある区切りの PlayAt を送れなかった回は、あとの区切りを送らない。ある事の PlayKept を送れなかったら、その事のあとの区切りも送らない
+-- （分母がぬけた回が、あとの分子にだけ入って割合が 100% をこえないように）
 local function cross(player, s, elapsed: number)
 	local row = T.MARKS[s.mark]
 	while row and elapsed >= row[1] do
-		send(player, "PlayAt", 1, row[2], s.last, newOf(s))
-		if row[3] == true then
+		if not s.cut then
+			if not send(player, "PlayAt", 1, row[2], s.last, newOf(s)) then
+				s.cut = true
+			end
+		end
+		if row[3] == true and not s.cut then
 			for _, act in ipairs(s.list) do
 				local at = s.did[act]
-				if at <= row[1] then
-					send(player, "PlayKept", 1, act, row[2], if at <= T.EARLY then "early" else "late")
+				if at <= row[1] and not s.keptCut[act] then
+					if not send(player, "PlayKept", 1, act, row[2], if at <= T.EARLY then "early" else "late") then
+						s.keptCut[act] = true
+					end
 				end
 			end
 		end
@@ -200,7 +214,7 @@ function PlayTrackService.init()
 	TownSparService = require(script.Parent.TownSparService)
 	local function join(player)
 		if not sessions[player] then
-			sessions[player] = { t0 = os.clock(), did = {}, list = {}, last = "none", mark = 1, new = nil }
+			sessions[player] = { t0 = os.clock(), did = {}, list = {}, last = "none", mark = 1, new = nil, cut = false, keptCut = {} }
 		end
 	end
 	Players.PlayerAdded:Connect(join)
