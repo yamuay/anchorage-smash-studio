@@ -23,7 +23,7 @@ local RankBook = require(Shared.RankBook)
 local Arena = require(Shared.Arena)
 
 local PlayerData = require(script.Parent.PlayerData)
-local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 
 local R = Config.RANK
 
@@ -190,10 +190,10 @@ end
 -- 出来事（サーバーのほかの係が呼ぶ）。kind は Config.RANK.XP のキーか、"warp"（パワーなし・ミッションだけ）
 -- onlyIdx: 進めるミッション番号の集合（名所は、その名所をまだ数えていないミッションだけ進める）。nil なら同じ種類の全部
 function RankService.event(player, kind: string, count: number?, onlyIdx: { [number]: boolean }?)
-	-- PLAY-TRACK-001: した事の印（その回で 1 回だけ）。名所は 3 つの種類とも landmark。godsAll は god。
-	-- grow はここでは付けない（体験で自動で大きくなった分をのぞくため、BodyScale の所で付ける）
-	if kind ~= "grow" then
-		PlayTrackService.mark(player, if kind == "landmarkXp" or kind == "landmarkAgain" then "landmark" elseif kind == "godsAll" then "god" else kind)
+	-- PLAY-TRACK-001: した事の印（その回で 1 回だけ）。godsAll は god。
+	-- grow（SizeService が本人のおした分だけ知らせる）と landmark（名所に入った所で付ける）は、ここでは付けない
+	if kind ~= "grow" and kind ~= "landmark" and kind ~= "landmarkXp" and kind ~= "landmarkAgain" then
+		PlayTrackService.mark(player, if kind == "godsAll" then "god" else kind)
 	end
 	if not enabled() or not alive(player) or PlayerData.missions(player) == nil then
 		return
@@ -297,6 +297,9 @@ local function checkLandmarks()
 			local seen = seenNow[player]
 			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
 			hereNow[player] = id
+			if id and entered then
+				PlayTrackService.mark(player, "landmark") -- PLAY-TRACK-001: 名所に入った（パワーやミッションに数えられなくても）
+			end
 			if id and entered and seen then
 				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、ミッションで数えた名所（seen[ミッション番号]）。
 				-- seen はミッションごと。出ていないあいだの訪問や、ほかのミッションで数えた所は、このミッションでは数える
@@ -589,7 +592,6 @@ local function watchGrow(player)
 	player:GetAttributeChangedSignal("BodyScale"):Connect(function()
 		local s = player:GetAttribute("BodyScale")
 		if type(s) == "number" and s > 1.5 then
-			PlayTrackService.mark(player, "grow") -- PLAY-TRACK-001（はじめての体験の自動の分は PlayTrackService が数えない）
 			local now = os.clock()
 			if lastGrow[player] == nil or now - lastGrow[player] >= R.GROW_GAP then
 				lastGrow[player] = now

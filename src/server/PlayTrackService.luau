@@ -10,7 +10,7 @@
 --     1 件ずつ User ID つきで見える。前からある Onboard… や RankReached のイベントと同じ。
 --     記録をほかの人に見せる道具は作らない・ジムの会員の記録と照らし合わせない（PLAY-LOG-001 と同じ決まり）。
 --   ・クライアントから新しく受け取る物はない（Remote なし）。サーバーが決めた出来事と、サーバーが見た様子だけ。
---   ・保存しない（DataStore なし）。画面の文もふえない。遊びの中身（強さ・当たり・ごほうび）は変えない。
+--   ・ゲームの保存（DataStore）には書かない（イベントは Roblox が記録する）。画面の文もふえない。遊びの中身（強さ・当たり・ごほうび）は変えない。
 --   ・Studio では送らない（Config.PLAY_TRACK.IN_STUDIO が false の間。Roblox も公開したサーバーの分しか受け取らない）。
 -- イベント（どれもカスタムフィールド 3 つまで。組み合わせは 8,000 より ずっと少ない）:
 --   PlayAt    … 入ってから MARKS の秒まで残った時に 1 回ずつ。 [Mark・そのとき していること State・New]
@@ -18,15 +18,18 @@
 --   PlayKept  … 印つきの MARKS まで残った時、それまでにした事ごとに 1 回。 [Act・Mark・When]
 --               When = EARLY 秒（1 分）までにした事なら "early"、あとなら "late"
 --   PlayLeave … 出て行く時に 1 回（値 = つないでいた秒）。      [長さの区切り Len・最後に見た していること Last・New]
--- 読み方: 「1 分までに X をした人が 3 分まで残る割合」＝ PlayKept(Act=X, Mark=m03, When=early) ÷ PlayKept(Act=X, Mark=m01)。
---         これを全員の PlayAt(m03) ÷ PlayAt(m01) とくらべる。数えるのは「回」（同じ人が 2 回来たら 2）。
---         した人が長く残っていても、それが理由とは言い切れない（直しは、公開の前と後でくらべて確かめる）。
+-- 読み方（どれも「数（Count）」で・同じ日付の範囲で・分母が 0 でない時だけ）:
+--   「1 分までに X をした回が 3 分まで残る割合」＝ PlayKept(Act=X, Mark=m03, When=early) ÷ PlayKept(Act=X, Mark=m01)。
+--   これを全部の回の PlayAt(m03) ÷ PlayAt(m01) とくらべる（全部の回には X をした回も入っている）。
+--   数えるのは「回」（同じ人が 2 回来たら 2）。日付の変わり目をまたいだ回は、2 つの日に分かれて数えられる。
+--   これは様子のくらべで、X が理由とは言い切れない（直しは、公開の前と後でくらべて確かめる）。
 -- 気をつける所:
 --   ・State と Last は CHECK 秒ごとに見た様子（古いことがある・体がない間は none）。長さは つないでいた時間（止まっている間もふくむ）。
---   ・New は「はじめの案内の対象か」（保存の introSeen が false）。読めるまでは unknown。前に来て案内を終えていない人も new。
+--   ・New は「はじめの案内の対象か」を OnboardService が見た時の答え（保存の introSeen が false・前に試合を終えた人は back）。
+--     読めるまで・読めなかった回・案内が OFF の時は、その回ずっと unknown。前に来て案内を終えていない人も new。
 --   ・PlayLeave は出て行く時に送るので、とどかないことがある（落ちた時・サーバーが急に閉じた時）。数の土台は PlayAt。
 --   ・Roblox の上限（1 分に 120 + 20 × 人数・ほかのイベントと合わせて）をこえないように、この係は 1 分の数を自分でおさえる
---     （RATE_BASE + RATE_PER × 人数。こえた分は捨てて、捨てた数だけをログに出す）。
+--     （下の send。こえた分は捨てて、イベントごとの捨てた数だけをログに出す）。
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,34 +72,47 @@ local function newOf(s): string
 	return if s.new == true then "new" elseif s.new == false then "back" else "unknown"
 end
 
--- 1 分に送る数をおさえる（Roblox の上限は、ほかのイベントと合わせて 1 分に 120 + 20 × 人数）
-local windowAt, used, dropped, failed, lastWarn = 0, 0, 0, 0, -math.huge
+-- 送る数をおさえる（Roblox の上限は、ほかのイベントと合わせて 1 分に 120 + 20 × 人数）。
+-- ためておける数 = RATE_BASE + RATE_PER × 人数。1 分でその数だけもどる（どの 1 分を取っても、その 2 倍はこえない）。
+-- 物差しになる PlayAt・PlayLeave は全部使える。PlayDo・PlayKept は RATE_RESERVE の割合を残して使う（こんだ時に物差しを先に守る）
+local tokens, tokenAt = 0, os.clock()
+local lost = {} -- [イベントの名前] = 捨てた・送れなかった数
+local lostAny, lastWarn = false, -math.huge
 
 local function send(player, name: string, value: number, a: string, b: string, c: string)
 	local now = os.clock()
-	if now - windowAt >= 60 then
-		windowAt, used = now, 0
-	end
-	if used >= T.RATE_BASE + T.RATE_PER * #Players:GetPlayers() then
-		dropped += 1
+	local cap = T.RATE_BASE + T.RATE_PER * #Players:GetPlayers()
+	tokens = math.min(cap, tokens + (now - tokenAt) * cap / 60)
+	tokenAt = now
+	local keep = if name == "PlayAt" or name == "PlayLeave" then 0 else cap * T.RATE_RESERVE
+	if tokens - 1 < keep then
+		lost[name] = (lost[name] or 0) + 1
+		lostAny = true
 		return
 	end
-	used += 1
+	tokens -= 1
 	local ok = pcall(function()
 		AnalyticsService:LogCustomEvent(player, name, value, { [F1] = a, [F2] = b, [F3] = c })
 	end)
 	if not ok then
-		failed += 1
+		lost[name] = (lost[name] or 0) + 1
+		lostAny = true
 	end
 end
 
--- 捨てた数・送れなかった数だけを、5 分に 1 回までログに出す（名前・ID・エラーの文面は出さない）
+-- 送らなかった数だけを、イベントごとに 5 分に 1 回までログに出す（名前・ID・エラーの文面は出さない）。
+-- このログが出た日の割合は、かたよっているかもしれない
 local function report()
 	local now = os.clock()
-	if (dropped > 0 or failed > 0) and now - lastWarn >= 300 then
+	if lostAny and now - lastWarn >= 300 then
 		lastWarn = now
-		warn(string.format("[PlayTrackService] 送らなかったイベント: 上限で %d・失敗で %d", dropped, failed))
-		dropped, failed = 0, 0
+		local parts = {}
+		for name, n in pairs(lost) do
+			table.insert(parts, name .. " " .. n)
+		end
+		table.sort(parts)
+		warn("[PlayTrackService] 送らなかったイベント: " .. table.concat(parts, "・"))
+		lost, lostAny = {}, false
 	end
 end
 
@@ -131,21 +147,10 @@ function PlayTrackService.mark(player, act: string)
 	if not s or s.did[act] ~= nil or T.ACTS[act] ~= true or player.Parent ~= Players then
 		return
 	end
-	if act == "grow" and (os.clock() < s.autoUntil or player:GetAttribute("GiantTry") ~= nil) then
-		return -- はじめての体験でサーバーが大きくした分（自分でおした「大きく」ではない）
-	end
 	local at = os.clock() - s.t0
 	s.did[act] = at
 	table.insert(s.list, act)
 	send(player, "PlayDo", 1, act, lenOf(at), newOf(s))
-end
-
--- OnboardService が、はじめての体験へ運ぶ時に知らせる（このあと AUTO_GROW 秒の「大きくなった」は自動の分）
-function PlayTrackService.autoGrow(player)
-	local s = sessions[player]
-	if s then
-		s.autoUntil = os.clock() + T.AUTO_GROW
-	end
 end
 
 -- はじめの案内の対象か（OnboardService が、保存データを読んだあとに知らせる）
@@ -195,7 +200,7 @@ function PlayTrackService.init()
 	TownSparService = require(script.Parent.TownSparService)
 	local function join(player)
 		if not sessions[player] then
-			sessions[player] = { t0 = os.clock(), did = {}, list = {}, last = "none", mark = 1, new = nil, autoUntil = 0 }
+			sessions[player] = { t0 = os.clock(), did = {}, list = {}, last = "none", mark = 1, new = nil }
 		end
 	end
 	Players.PlayerAdded:Connect(join)
@@ -206,6 +211,10 @@ function PlayTrackService.init()
 	-- 最初の技: サーバーが受けつけて出した技だけ（ことわった送信は数えない）
 	require(script.Parent.SmashCombatService).onAttack(function(player)
 		PlayTrackService.mark(player, "attack")
+	end)
+	-- 自分で「大きく」をおした（サーバーが受けつけた時だけ。はじめての体験でサーバーが大きくした分は入らない）
+	require(script.Parent.SizeService).onAskedGrow(function(player)
+		PlayTrackService.mark(player, "grow")
 	end)
 	task.spawn(function()
 		while true do

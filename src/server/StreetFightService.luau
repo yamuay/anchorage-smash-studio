@@ -19,7 +19,7 @@ local FightReadyService = require(script.Parent.FightReadyService)
 local SizeService = require(script.Parent.SizeService) -- TOWN-REAL1X-002: 1 倍と 13 倍
 local BadgeAwards = require(script.Parent.BadgeAwards) -- BADGE-001
 local SmashCombatService = require(script.Parent.SmashCombatService)
-local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 
 local C = Config.SMASH.COMBAT
 local ST = Config.FUKUOKA_TOWN.STREET

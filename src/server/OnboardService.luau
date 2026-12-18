@@ -34,7 +34,7 @@ local SmashMatchService = require(script.Parent.SmashMatchService)
 local StreetFightService = require(script.Parent.StreetFightService) -- ONBOARD-GIANT-001
 local SizeService = require(script.Parent.SizeService)
 local TownSmashService = require(script.Parent.TownSmashService)
-local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（名前なしの集計）
+local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
 local TownScale = require(Shared.TownScale)
 
@@ -447,7 +447,6 @@ local function giantTry(player, char)
 		return false
 	end
 	trying[player] = true
-	PlayTrackService.autoGrow(player) -- PLAY-TRACK-001: このあとの「大きくなった」は自動の分
 	cancelled[player] = nil
 	root.Anchored = true -- 見回りが街の中と分かるまで止めておく（地面がとどく前に落ちない・歩いて行かない）
 	-- Codex A2 P1: 待ち（yield）のあとは、毎回たしかめ直す。alive = 同じ体でまだいる。on = その上で、街のモンコンを着けたまま
@@ -738,14 +737,16 @@ local function run(player)
 		end
 		if canStart(player, char) then
 			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
-			PlayTrackService.mark(player, "tryToGym")
-			startSpar(player, char)
+			if startSpar(player, char) then
+				PlayTrackService.mark(player, "tryToGym")
+			end
 		end
 		return -- リングがふさがっている: 何もしない（introSeen は false のまま・次に来たときにまた見る）
 	end
 	if not canStart(player, char) then
 		return -- 次に来たときにまた見る（introSeen は false のまま）
 	end
+	local fellBack = false -- PLAY-TRACK-001: 体験をえらんだが始まらなかった
 	-- ONBOARD-GIANT-001: ガネーシャとの 1 戦目の前に、2 つからえらぶ
 	if giantReady() and G.FIRST ~= "giant" then
 		local choice = ask(player, "giantChoice", { "giant", "ganesha" }, G.CHOICE_SECONDS, function()
@@ -762,15 +763,15 @@ local function run(player)
 				return
 			end
 			Remotes.Ui:FireClient(player, "notice", G.TEXT.no_spot) -- 立つ所がない・大きくなれない。ガネーシャとの 1 戦目へ
-			if canStart(player, char) then
-				PlayTrackService.mark(player, "tryToGym")
-			end
+			fellBack = true
 		end
 		if not canStart(player, char) then
 			return
 		end
 	end
-	startSpar(player, char)
+	if startSpar(player, char) and fellBack then
+		PlayTrackService.mark(player, "tryToGym") -- PLAY-TRACK-001: 体験のかわりに、ジムのモンコンを着けた所まで
+	end
 end
 
 -- ほかの子が着けようとした。自動で入れた子が練習しているあいだは、待ってもらう
