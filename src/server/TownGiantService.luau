@@ -47,6 +47,7 @@ local breatherUntil = {} -- [player] = この時刻まで、どの大はにわ�
 local hintAt = {} -- [player] = 案内を出した時刻
 local downs = {} -- [player] = この回にたおした数
 local downHooks = {}
+local introHoldUntil: number? = nil -- NEXT-FOE-001: はじめての 1 体が、はじめのウェーブを待たせてよい期限（1 つだけ・のびない）
 local waveNoticeAt = -math.huge -- ウェーブの知らせを出した時刻（案内の 1 行で上書きしないように）
 
 local function now(): number
@@ -234,7 +235,7 @@ end
 local function publishWave()
 	local left = #pending
 	for _, g in ipairs(giants) do
-		if g.state ~= "down" and not g.res then
+		if g.state ~= "down" and not g.res and not g.intro then
 			left += 1
 		end
 	end
@@ -297,7 +298,7 @@ end
 local function waveCount(): number
 	local n = 0
 	for _, g in ipairs(giants) do
-		if not g.res then
+		if not g.res and not g.intro then -- NEXT-FOE-001: はじめての 1 体（g.intro）はウェーブの数・わくに入れない
 			n += 1
 		end
 	end
@@ -403,6 +404,7 @@ end
 local function startWave(n: number)
 	wave = n
 	phase = "fight"
+	introHoldUntil = nil -- NEXT-FOE-001: ウェーブが始まったら、待たせる期限は終わり
 	table.clear(pending)
 	local boss = G.BOSS_EVERY > 0 and n % G.BOSS_EVERY == 0
 	local count = math.min(G.MAX_ALIVE, G.COUNT_BASE + math.floor((n - 1) / G.COUNT_STEP))
@@ -603,6 +605,7 @@ local function onSwing(attacker, technique)
 	end
 	g.hp = math.max(0, g.hp - damage)
 	g.hitters[attacker] = true
+	g.hitAt = t
 	holdUntil[attacker] = t + G.HOLD_SECONDS
 	local away = flat(g.pos - hrp.Position)
 	away = if away.Magnitude > 0.01 then away.Unit else look
@@ -896,7 +899,7 @@ local function think(g, dt: number, anchors)
 	if not target and not g.returning then
 		target = pickTarget(g)
 		if target then
-			g.target, g.helloUntil, g.stuckFor = target, t + G.HELLO, 0
+			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + G.HELLO), 0 -- 出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 		end
 	end
 	if target then
@@ -1037,13 +1040,21 @@ local function tick(dt: number, slow: boolean)
 		if phase == "wait" and #tryAt > 0 then
 			nextAt = math.max(nextAt, t + G.FIRST_DELAY)
 		end
-		-- NEXT-FOE-001: はじめての 1 体（g.first）がいる間は、はじめのウェーブを待たせる。LIFE 秒をすぎた・その子がいなくなったら、ふつうの土はにわ
-		for _, g in ipairs(giants) do
-			if g.first then
-				if g.state == "down" or t >= g.firstUntil or g.first.Parent ~= Players then
+		-- NEXT-FOE-001: はじめての 1 体（g.intro）。相手の子（g.first）が打ってよい子でいる間だけ、はじめのウェーブを待たせる。
+		-- 待たせる期限は 1 つ（introHoldUntil・はじめに出た時から LIFE 秒。次の子の分でのびない・ウェーブが始まったら消す）。
+		-- LIFE 秒をすぎて、さいごに当てられてから INTRO_KEEP 秒たっていたら、白いけむりで消える（ウェーブの土はにわにはならない）
+		for i = #giants, 1, -1 do
+			local g = giants[i]
+			if g.intro and g.state ~= "down" then
+				if g.first and (g.first.Parent ~= Players or not fightable(g.first)) then
 					g.first = nil
-				elseif phase == "wait" then
-					nextAt = math.max(nextAt, t + G.FIRST_FOE.WAVE_AFTER)
+				end
+				if g.first and phase == "wait" and introHoldUntil and t < introHoldUntil then
+					nextAt = math.max(nextAt, math.min(t + G.FIRST_FOE.WAVE_AFTER, introHoldUntil))
+				end
+				if t >= g.introUntil and t - (g.hitAt or -math.huge) >= G.FIRST_FOE.KEEP then
+					puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+					removeGiant(g)
 				end
 			end
 		end
@@ -1102,8 +1113,10 @@ function TownGiantService.firstFoe(player): boolean
 		return false
 	end
 	local here = hrp.Position
+	-- もう近くに大はにわがいる・この子のはじめての 1 体がまだいるときは出さない。
+	-- 神さまは数えない（Studio 2026-12-19: 体験の間に神さまが歩いて来て、7 回のうち 5 回がここで止まった）
 	for _, g in ipairs(giants) do
-		if g.state ~= "down" and flat(g.pos - here).Magnitude < F.SKIP_NEAR then
+		if g.state ~= "down" and not g.res and (g.first == player or flat(g.pos - here).Magnitude < F.SKIP_NEAR) then
 			return false
 		end
 	end
@@ -1120,10 +1133,21 @@ function TownGiantService.firstFoe(player): boolean
 	end
 	refreshIgnore()
 	local spot = nil
-	for _, dist in ipairs(F.DIST) do
-		for _, deg in ipairs(F.ANGLES) do
-			local dir = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(look)
+	local radius = G.BODY.RADIUS * def.size
+	-- 向きを先に（前の 150 がだめなら前の 220。うしろは さいご。Codex P2）
+	for _, deg in ipairs(F.ANGLES) do
+		local dir = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(look)
+		for _, dist in ipairs(F.DIST) do
 			local at = standable(here + dir * dist, height)
+			-- 体の半径の 4 方も立てる所か（中心だけだと、かべに体がめりこむ所でも通る。Codex P2）
+			if at then
+				for _, side in ipairs({ Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis }) do
+					if not standable(at + side * radius, height) then
+						at = nil
+						break
+					end
+				end
+			end
 			if at and not nearDoor(at) then
 				local clear = true
 				for _, o in ipairs(others) do
@@ -1150,8 +1174,23 @@ function TownGiantService.firstFoe(player): boolean
 		return false
 	end
 	local t = now()
-	g.first, g.firstUntil = player, t + F.LIFE
+	g.intro, g.introUntil = true, t + F.LIFE
+	g.first = player
 	g.target, g.helloUntil = player, t + F.HELLO
+	if phase ~= "fight" and introHoldUntil == nil then
+		introHoldUntil = t + F.LIFE
+	end
+	-- この子をねらっている・これからねらう神さまは、LIFE 秒のあいだ この子をねらわない（はじめての 1 体と 1 対 1 にする。
+	-- Studio 2026-12-19: 体験のすぐあとに神さまに打たれて HP がへっていた）。この子のほうから神さまに当てたときは、前と同じで相手をする
+	for _, o in ipairs(giants) do
+		if o.res then
+			o.gaveUp[player] = t + F.LIFE
+			if o.target == player then
+				o.target, o.attack = nil, nil
+				o.node:SetAttribute("Atk", nil)
+			end
+		end
+	end
 	local to = flat(here - spot)
 	if to.Magnitude > 0.01 then
 		g.face = to.Unit
