@@ -623,7 +623,10 @@ local function giantTry(player, char)
 	end
 	if G.FIRST == "giant" then
 		-- NEXT-FOE-001: 体験が終わったら、すぐ目の前に弱い土はにわを 1 体（出せないときは何もしない＝前と同じ。あとでウェーブが来る）
-		local okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
+		local okFoe, errFoe = true, nil
+		if not cancelled[player] then -- ほめる文の 2 秒の間に自分で外した子には出さない（Codex P1）
+			okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
+		end
 		if not okFoe then
 			warn("[OnboardService] firstFoe " .. tostring(errFoe))
 		end
