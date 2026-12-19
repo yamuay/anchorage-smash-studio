@@ -382,7 +382,7 @@ end
 local function pickKind(n: number): string
 	local total, list = 0, {}
 	for id, def in pairs(G.KINDS) do
-		if not def.boss and n >= (def.from or 1) then
+		if not def.boss and not def.first and n >= (def.from or 1) then
 			total += def.weight or 1
 			table.insert(list, { id = id, w = def.weight or 1 })
 		end
@@ -1037,6 +1037,16 @@ local function tick(dt: number, slow: boolean)
 		if phase == "wait" and #tryAt > 0 then
 			nextAt = math.max(nextAt, t + G.FIRST_DELAY)
 		end
+		-- NEXT-FOE-001: はじめての 1 体（g.first）がいる間は、はじめのウェーブを待たせる。LIFE 秒をすぎた・その子がいなくなったら、ふつうの土はにわ
+		for _, g in ipairs(giants) do
+			if g.first then
+				if g.state == "down" or t >= g.firstUntil or g.first.Parent ~= Players then
+					g.first = nil
+				elseif phase == "wait" then
+					nextAt = math.max(nextAt, t + G.FIRST_FOE.WAVE_AFTER)
+				end
+			end
+		end
 		if phase == "idle" then
 			phase, nextAt = "wait", t + G.FIRST_DELAY
 		elseif phase == "wait" and t >= nextAt and door() ~= nil then
@@ -1074,6 +1084,84 @@ function TownGiantService.debugState()
 		table.insert(list, string.format("#%d %s hp=%d/%d state=%s pos=(%.0f, %.0f, %.0f) target=%s", g.id, g.kind, g.hp, g.maxHp, g.state, g.pos.X, g.pos.Y, g.pos.Z, tostring(g.target)))
 	end
 	return { wave = wave, phase = phase, pending = #pending, giants = list }
+end
+
+-- NEXT-FOE-001: はじめての体験が終わった子の目の前に、弱い土はにわ（KINDS.first）を 1 体だけ出す（OnboardService がよぶ）。出したら true。
+-- 出さないとき: 止めてある・その子が打ってよい子でない（街のモンコン・13 倍・守りの間でない…＝fightable）・もう近くに大はにわや神さまがいる・
+-- 数が上限・立てる所がない。場所はサーバーが決める（子の向いている方の前から順に）。クライアントからは何も受け取らない
+function TownGiantService.firstFoe(player): boolean
+	local F = G and G.FIRST_FOE
+	if not folder or type(F) ~= "table" or F.ENABLED ~= true or G.KINDS.first == nil then
+		return false
+	end
+	if not fightable(player) or waveCount() >= G.MAX_ALIVE then
+		return false
+	end
+	local hrp = rootOf(player)
+	if not hrp then
+		return false
+	end
+	local here = hrp.Position
+	for _, g in ipairs(giants) do
+		if g.state ~= "down" and flat(g.pos - here).Magnitude < F.SKIP_NEAR then
+			return false
+		end
+	end
+	local def = G.KINDS.first
+	local height = G.BODY.HEIGHT * def.size
+	local look = flat(hrp.CFrame.LookVector)
+	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+	local others = {}
+	for _, p in ipairs(townPlayers()) do
+		local o = if p ~= player then rootOf(p) else nil
+		if o then
+			table.insert(others, o.Position)
+		end
+	end
+	refreshIgnore()
+	local spot = nil
+	for _, dist in ipairs(F.DIST) do
+		for _, deg in ipairs(F.ANGLES) do
+			local dir = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(look)
+			local at = standable(here + dir * dist, height)
+			if at and not nearDoor(at) then
+				local clear = true
+				for _, o in ipairs(others) do
+					if flat(o - at).Magnitude < F.CLEAR then
+						clear = false
+						break
+					end
+				end
+				if clear then
+					spot = at
+					break
+				end
+			end
+		end
+		if spot then
+			break
+		end
+	end
+	if not spot then
+		return false
+	end
+	local g = spawnGiant("first", spot)
+	if not g then
+		return false
+	end
+	local t = now()
+	g.first, g.firstUntil = player, t + F.LIFE
+	g.target, g.helloUntil = player, t + F.HELLO
+	local to = flat(here - spot)
+	if to.Magnitude > 0.01 then
+		g.face = to.Unit
+		g.node:SetAttribute("Face", g.face)
+		publishMove(g, true)
+	end
+	notice(player, F.TEXT.come)
+	PlayTrackService.mark(player, "foeCome")
+	publishWave()
+	return true
 end
 
 function TownGiantService._spawn(kindId: string, at: Vector3?): boolean
