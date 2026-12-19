@@ -35,6 +35,7 @@ local StreetFightService = require(script.Parent.StreetFightService) -- ONBOARD-
 local SizeService = require(script.Parent.SizeService)
 local TownSmashService = require(script.Parent.TownSmashService)
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
+local TownGiantService = require(script.Parent.TownGiantService) -- NEXT-FOE-001
 local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
 local TownScale = require(Shared.TownScale)
 
@@ -621,6 +622,14 @@ local function giantTry(player, char)
 		return true
 	end
 	if G.FIRST == "giant" then
+		-- NEXT-FOE-001: 体験が終わったら、すぐ目の前に弱い土はにわを 1 体（出せないときは何もしない＝前と同じ。あとでウェーブが来る）
+		local okFoe, errFoe = true, nil
+		if not cancelled[player] then -- ほめる文の 2 秒の間に自分で外した子には出さない（Codex P1）
+			okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
+		end
+		if not okFoe then
+			warn("[OnboardService] firstFoe " .. tostring(errFoe))
+		end
 		return true -- ONBOARD-FIRST10-001: 問いを出さず、そのまま街で左上のミッションへ（ジムへはランクの板のワープ・扉からもどれる）
 	end
 	local after = ask(player, "giantAfter", { "gym", "walk" }, G.AFTER_SECONDS, function()
