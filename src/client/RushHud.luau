@@ -1,0 +1,131 @@
+-- SMASH-RUSH-001: 「ドカーン・ラッシュ」の残りの秒と点（本人の画面だけ・左上のランクの札のすぐ下の 1 行）。
+-- 出す・消す・点はサーバーの知らせ（Remotes.Ui の "rush": { s = "run" | "end" | "off", left, score, best, hold }）で決まる。
+-- クライアントからは何も送らない。残りの秒は、知らせが届いた時からこの画面で数える（見た目だけ。終わりを決めるのはサーバー）
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+
+local UI = require(script.Parent.UI)
+
+local R = Config.SMASH_RUSH
+local T = R and R.TEXT
+
+local RushHud = {}
+
+local W, H = 250, 30
+local root, label, scale = nil, nil, nil
+local endAt = nil -- 回の間: 終わる時（この画面の時計）
+local hideAt = nil -- 結果を出している間: 消す時
+local score, best = 0, 0
+local shownText = nil -- 字を書きかえるのは中身が変わったときだけ（訳の置きかえと毎コマ取り合わない）
+
+-- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
+local function place()
+	if not root then
+		return
+	end
+	local gui = UI.gui
+	local rank = gui:FindFirstChild("RankHud")
+	local x, y, k = 10, UI.bandY(), 1
+	if rank and rank:IsA("GuiObject") and rank.Visible then
+		x = rank.AbsolutePosition.X - gui.AbsolutePosition.X
+		y = rank.AbsolutePosition.Y - gui.AbsolutePosition.Y + rank.AbsoluteSize.Y + 4
+		local rs = rank:FindFirstChildOfClass("UIScale")
+		k = rs and rs.Scale or 1
+	else
+		k = if UI.phone() then 0.8 else 1
+	end
+	root.Position = UDim2.fromOffset(x, y)
+	scale.Scale = k
+end
+
+local function build()
+	root = UI.frame(UI.gui, UDim2.fromOffset(W, H), UDim2.fromOffset(10, UI.bandY()), UI.colors.panel, { radius = 10, transparency = 0.1 })
+	root.Name = "RushHud"
+	root.Visible = false
+	root.Active = false
+	UI.stroke(root, UI.colors.orange, 2)
+	scale = Instance.new("UIScale")
+	scale.Parent = root
+	label = UI.label(root, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
+	UI.onLayout(place)
+end
+
+local function setText(text: string)
+	if text ~= shownText then
+		shownText = text
+		label.Text = text
+	end
+end
+
+local function hide()
+	endAt, hideAt = nil, nil
+	if root then
+		root.Visible = false
+	end
+end
+
+local function onRush(data)
+	if type(data) ~= "table" then
+		return
+	end
+	if data.s == "off" then
+		hide()
+		return
+	end
+	if not root then
+		build()
+	end
+	score = math.max(0, math.floor(tonumber(data.score) or 0))
+	best = math.max(0, math.floor(tonumber(data.best) or 0))
+	local now = os.clock()
+	if data.s == "run" then
+		endAt = now + math.clamp(tonumber(data.left) or 0, 0, 600)
+		hideAt = nil
+	elseif data.s == "end" then
+		endAt = nil
+		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
+		setText(string.format(T.again, best))
+	else
+		return
+	end
+	place()
+	root.Visible = true
+end
+
+function RushHud.init()
+	if not (type(R) == "table" and R.ENABLED == true) then
+		return
+	end
+	Remotes.Ui.OnClientEvent:Connect(function(event, data)
+		if event == "rush" then
+			onRush(data)
+		end
+	end)
+	RunService.Heartbeat:Connect(function()
+		if not root or (endAt == nil and hideAt == nil) then
+			return
+		end
+		-- ランクの板（RankPanel）を開いている間は、同じ左の列に重なるので かくす（Codex P2）
+		local panel = UI.gui:FindFirstChild("RankPanel")
+		local show = not (panel and panel:IsA("GuiObject") and panel.Visible)
+		if root.Visible ~= show then
+			root.Visible = show
+			if show then
+				place() -- 板を開いている間に結果が来た時も、とじたら ランクの札の下へ置き直す（Codex P2）
+			end
+		end
+		local now = os.clock()
+		if endAt then
+			setText(string.format(T.hud, math.max(0, math.ceil(endAt - now)), score))
+			place()
+		elseif hideAt and now >= hideAt then
+			hide()
+		end
+	end)
+end
+
+return RushHud

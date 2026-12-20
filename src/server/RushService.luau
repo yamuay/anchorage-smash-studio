@@ -1,0 +1,194 @@
+-- SMASH-RUSH-001（Ryota 2026-12-21「リーチ数が7になりましたが、まだまだ効果が薄いです。期限内にリーチ100を達成するPDCAを回してください」）:
+-- 街で 13 倍の子が、はじめての体験のあとにビル・乗り物・大はにわをたおすと「ドカーン・ラッシュ」（Config.SMASH_RUSH.SECONDS 秒）が始まる。
+-- 調べ（12/19・はじめての体験を始めた 93 人）: 1 こ目のビル 66 人・5 こ全部 39 人。どの行動をした人も 3 分まで残るのは 2 割前後で、
+-- 体験を終えても残らない＝「ここまで」という区切りのある遊びが、体験のあとにない（仮説）。
+-- そこで、点を数えて「○点！」で 1 回終わり、次のビルをこわすと もう 1 回、という短い回を足す。
+-- 決まり:
+--   ・点はサーバーが決めた出来事だけで足す（TownSmashService の建物・乗り物、TownGiantService の大はにわ）。クライアントからは何も受け取らない。
+--   ・大はにわの点は、当てた子みんなに入る（TownGiantService の「たおした数」と同じ決まり＝力を合わせた子みんなの手がら）。ただし その時 13 倍で街にいる子だけ。
+--   ・ごほうびなし・保存なし（ベストは その回の入室の間だけ）・強さや当たりは変えない・ランクのパワーも変えない。
+--   ・時間で引きとめるごほうびではない（残り時間は 1 回の遊びの長さ。やめても何も失わない・文でも言わない）。
+--   ・本人の画面だけ（Remotes.Ui の "rush" と、今あるお知らせ "notice"）。
+--   ・ENABLED = false で前と同じ（何も数えない・何も出さない）
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+local Arena = require(Shared.Arena)
+
+local StreetFightService = require(script.Parent.StreetFightService)
+local TownSmashService = require(script.Parent.TownSmashService)
+local TownGiantService = require(script.Parent.TownGiantService)
+local PlayTrackService = require(script.Parent.PlayTrackService)
+local SmashCombatService = require(script.Parent.SmashCombatService)
+
+local R = Config.SMASH_RUSH
+
+local RushService = {}
+
+-- [player] = { endAt = 終わる時（nil = 回の外）, score, best, rounds = 始めた回の数, lastEnd = 前の回が終わった時 }
+local state = {}
+local tryEndAt: { [Player]: number } = {} -- はじめての体験（属性 GiantTry）が外れた時。ほめる文・土はにわの知らせを読む間は始めない（Codex P1）
+
+local function enabled(): boolean
+	return type(R) == "table" and R.ENABLED == true
+end
+
+local function rootOf(player: Player): BasePart?
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+-- 街のモンコンを着けて街にいて、13 倍で、街の 1 対 1 の間ではない（Codex P1/P2）。
+-- strict = true: 点を足す・回を始める時。大きさが変わっている最中（属性 BodySizing）は 13 倍と見ない（1 倍から大きくなる途中で点を入れない）
+-- strict = false: 回を続けてよいかを見る時。変わっている最中は切らない（ちらっと 1 倍に見えても回を切らない）
+local function inPlay(player: Player, strict: boolean): boolean
+	local root = rootOf(player)
+	if root == nil or not StreetFightService.isActive(player) or not Arena.inTown(root.Position) then
+		return false
+	end
+	if SmashCombatService.inTownPair(player) then
+		return false
+	end
+	local sizing = player:GetAttribute("BodySizing") == true
+	local scale = player:GetAttribute("BodyScale")
+	if type(scale) == "number" and scale > 1 then
+		return not (strict and sizing)
+	end
+	return sizing and not strict
+end
+
+-- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
+local function canStart(player: Player, now: number): boolean
+	if player:GetAttribute("GiantTry") ~= nil then
+		return false
+	end
+	local t = tryEndAt[player]
+	if t ~= nil and now - t < R.AFTER_TRY then
+		return false
+	end
+	return inPlay(player, true)
+end
+
+local function tell(player: Player, data)
+	Remotes.Ui:FireClient(player, "rush", data)
+end
+
+-- full = 時間いっぱいまで続けた（行動の記録の rushDone は この時だけ。Codex P1）
+local function finish(player: Player, s, show: boolean, full: boolean?)
+	local score = s.score
+	local before = s.best
+	s.endAt = nil
+	s.lastEnd = os.clock()
+	if not show then
+		tell(player, { s = "off" })
+		return
+	end
+	local newBest = before > 0 and score > before
+	s.best = math.max(before, score)
+	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT })
+	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
+	if full then
+		PlayTrackService.mark(player, "rushDone")
+	end
+end
+
+local function add(player: Player?, kind: string)
+	if not player or player.Parent ~= Players then
+		return
+	end
+	local points = R.POINTS[kind]
+	if type(points) ~= "number" then
+		return
+	end
+	local now = os.clock()
+	local s = state[player]
+	if not s then
+		s = { endAt = nil, score = 0, best = 0, rounds = 0, lastEnd = -math.huge }
+		state[player] = s
+	end
+	if s.endAt ~= nil and now >= s.endAt then
+		-- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）。時間いっぱいと数えるのは、今も続けてよい様子の時だけ
+		finish(player, s, true, inPlay(player, false))
+		return
+	end
+	if s.endAt == nil then
+		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
+		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
+			return
+		end
+		s.endAt = now + R.SECONDS
+		s.score = 0
+		s.rounds += 1
+		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
+		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
+	elseif not inPlay(player, true) then
+		return -- 大きさが変わっている最中・街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
+	end
+	s.score = math.min(s.score + points, R.SCORE_MAX)
+	tell(player, { s = "run", left = math.max(0, s.endAt - now), score = s.score, best = s.best })
+end
+
+local function step(player: Player, s, now: number)
+	if s.endAt == nil then
+		return
+	end
+	if now >= s.endAt then
+		finish(player, s, true, inPlay(player, false)) -- 時間の直前に街を出た・体が消えた回は、時間いっぱいと数えない（Codex P1）
+	elseif not inPlay(player, false) then
+		-- 街を出た・モンコンを外した・体がない・1 倍にもどった（ひと休み）・街の 1 対 1 が始まった: そこで終わり（点があれば結果を出す。Codex P2）
+		finish(player, s, s.score > 0)
+	end
+end
+
+function RushService.init()
+	if not enabled() then
+		return
+	end
+	TownSmashService.onBuildingDown(function(_id, attacker)
+		add(attacker, "building")
+	end)
+	TownSmashService.onVehicleDown(function(attacker)
+		add(attacker, "vehicle")
+	end)
+	TownGiantService.onGiantDown(function(player)
+		add(player, "foe")
+	end)
+	local function watch(player: Player)
+		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
+			if player:GetAttribute("GiantTry") == nil then
+				tryEndAt[player] = os.clock()
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watch(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		state[player] = nil
+		tryEndAt[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(R.CHECK)
+			local now = os.clock()
+			for player, s in pairs(state) do
+				if player.Parent == Players then
+					local ok, err = pcall(step, player, s, now)
+					if not ok then
+						warn("[RushService] " .. tostring(err))
+					end
+				end
+			end
+		end
+	end)
+end
+
+return RushService

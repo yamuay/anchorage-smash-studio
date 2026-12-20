@@ -111,6 +111,7 @@ GodTags.init() -- E2E-FIX-001。街の神さまの名札・吹き出しが画面
 require(Client.GiantTryUI).init() -- ONBOARD-GIANT-001。はじめての人の「どっちで遊ぶ？」と、ねらうビルの光る輪（本人の画面だけ）
 require(Client.FirstHitGuide).init() -- ONBOARD-HIT-001。はじめての人に、最初の技を出すまで技のボタンを指し示す（本人の画面だけ）
 require(Client.RankHud).init() -- RETAIN-RANK-001。ドカーン・ランクとミッション（左上の札・ランクアップの帯・ワープの門の板。本人だけ）
+require(Client.RushHud).init() -- SMASH-RUSH-001。ドカーン・ラッシュの残りの秒と点（ランクの札の下の 1 行・本人だけ）
 require(Client.TownGiants).init() -- TOWN-GIANT-001。街の「大はにわ」の見た目・HP の札・合図の赤い輪（決めるのはサーバー）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
