@@ -106,8 +106,14 @@ function RushHud.init()
 		end
 	end)
 	RunService.Heartbeat:Connect(function()
-		if not root or not root.Visible then
+		if not root or (endAt == nil and hideAt == nil) then
 			return
+		end
+		-- ランクの板（RankPanel）を開いている間は、同じ左の列に重なるので かくす（Codex P2）
+		local panel = UI.gui:FindFirstChild("RankPanel")
+		local show = not (panel and panel:IsA("GuiObject") and panel.Visible)
+		if root.Visible ~= show then
+			root.Visible = show
 		end
 		local now = os.clock()
 		if endAt then

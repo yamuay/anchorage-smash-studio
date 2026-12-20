@@ -21,6 +21,7 @@ local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
 local TownGiantService = require(script.Parent.TownGiantService)
 local PlayTrackService = require(script.Parent.PlayTrackService)
+local SmashCombatService = require(script.Parent.SmashCombatService)
 
 local R = Config.SMASH_RUSH
 
@@ -28,6 +29,7 @@ local RushService = {}
 
 -- [player] = { endAt = 終わる時（nil = 回の外）, score, best, rounds = 始めた回の数, lastEnd = 前の回が終わった時 }
 local state = {}
+local tryEndAt: { [Player]: number } = {} -- はじめての体験（属性 GiantTry）が外れた時。ほめる文・土はにわの知らせを読む間は始めない（Codex P1）
 
 local function enabled(): boolean
 	return type(R) == "table" and R.ENABLED == true
@@ -42,26 +44,38 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
--- 街のモンコンを着けて街にいる（回を続けてよい）
+-- 街のモンコンを着けて街にいて、13 倍で、街の 1 対 1 の間ではない（点を足してよい・回を続けてよい。Codex P1/P2）
+-- 大きくなっている・小さくなっている と中（属性 BodySizing）は 13 倍として見る（ちらっと 1 倍に見えても回を切らない）
 local function inPlay(player: Player): boolean
 	local root = rootOf(player)
-	return root ~= nil and StreetFightService.isActive(player) and Arena.inTown(root.Position)
-end
-
--- 回を始めてよい: 街にいて 13 倍・はじめての体験の間ではない
-local function canStart(player: Player): boolean
-	if player:GetAttribute("GiantTry") ~= nil or not inPlay(player) then
+	if root == nil or not StreetFightService.isActive(player) or not Arena.inTown(root.Position) then
+		return false
+	end
+	if SmashCombatService.inTownPair(player) then
 		return false
 	end
 	local scale = player:GetAttribute("BodyScale")
-	return type(scale) == "number" and scale > 1
+	return (type(scale) == "number" and scale > 1) or player:GetAttribute("BodySizing") == true
+end
+
+-- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
+local function canStart(player: Player, now: number): boolean
+	if player:GetAttribute("GiantTry") ~= nil then
+		return false
+	end
+	local t = tryEndAt[player]
+	if t ~= nil and now - t < R.AFTER_TRY then
+		return false
+	end
+	return inPlay(player)
 end
 
 local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
 
-local function finish(player: Player, s, show: boolean)
+-- full = 時間いっぱいまで続けた（行動の記録の rushDone は この時だけ。Codex P1）
+local function finish(player: Player, s, show: boolean, full: boolean?)
 	local score = s.score
 	local before = s.best
 	s.endAt = nil
@@ -74,7 +88,9 @@ local function finish(player: Player, s, show: boolean)
 	s.best = math.max(before, score)
 	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
-	PlayTrackService.mark(player, "rushDone")
+	if full then
+		PlayTrackService.mark(player, "rushDone")
+	end
 end
 
 local function add(player: Player?, kind: string)
@@ -91,9 +107,13 @@ local function add(player: Player?, kind: string)
 		s = { endAt = nil, score = 0, best = 0, rounds = 0, lastEnd = -math.huge }
 		state[player] = s
 	end
+	if s.endAt ~= nil and now >= s.endAt then
+		finish(player, s, true, true) -- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）
+		return
+	end
 	if s.endAt == nil then
 		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
-		if now - s.lastEnd < R.HOLD or not canStart(player) then
+		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
 			return
 		end
 		s.endAt = now + R.SECONDS
@@ -102,7 +122,7 @@ local function add(player: Player?, kind: string)
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
 	elseif not inPlay(player) then
-		return -- 街の外・モンコンなしの出来事は数えない（見回りが回を終わらせる）
+		return -- 街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
 	tell(player, { s = "run", left = math.max(0, s.endAt - now), score = s.score, best = s.best })
@@ -113,9 +133,9 @@ local function step(player: Player, s, now: number)
 		return
 	end
 	if now >= s.endAt then
-		finish(player, s, true)
+		finish(player, s, true, true)
 	elseif not inPlay(player) then
-		-- 街を出た・モンコンを外した・体がない: そこで終わり（点があれば結果を出す）
+		-- 街を出た・モンコンを外した・体がない・1 倍にもどった（ひと休み）・街の 1 対 1 が始まった: そこで終わり（点があれば結果を出す。Codex P2）
 		finish(player, s, s.score > 0)
 	end
 end
@@ -133,8 +153,20 @@ function RushService.init()
 	TownGiantService.onGiantDown(function(player)
 		add(player, "foe")
 	end)
+	local function watch(player: Player)
+		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
+			if player:GetAttribute("GiantTry") == nil then
+				tryEndAt[player] = os.clock()
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watch(player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		state[player] = nil
+		tryEndAt[player] = nil
 	end)
 	task.spawn(function()
 		while true do
