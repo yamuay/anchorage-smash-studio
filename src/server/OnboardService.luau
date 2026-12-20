@@ -595,11 +595,17 @@ local function giantTry(player, char)
 		point({ id = nextOne.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top })
 		Remotes.Ui:FireClient(player, "notice", string.format(G.TEXT.combo, done, total))
 	end
+	if G.FIRST == "giant" and not left and player.Parent == Players and player.Character == char and not cancelled[player]
+		and Config.TOWN_GIANTS and Config.TOWN_GIANTS.FIRST_FOE then
+		-- NEXT-FOE-002: 体験の守り（GiantTry）を外す前に、はじめての 1 体が出るまでの短い守りを入れる
+		pcall(TownGiantService.introBridge, player, Config.TOWN_GIANTS.FIRST_FOE.BRIDGE or 0)
+	end
 	player:SetAttribute("GiantTry", nil)
 	player:SetAttribute("GiantTryN", nil)
 	player:SetAttribute("GiantTryTotal", nil)
 	Remotes.Ui:FireClient(player, "giantTargetOff")
 	if player.Parent ~= Players or player.Character ~= char then
+		pcall(TownGiantService.introClear, player)
 		trying[player] = nil
 		return true
 	end
@@ -619,6 +625,7 @@ local function giantTry(player, char)
 	end
 	trying[player] = nil
 	if player.Parent ~= Players or player.Character ~= char then
+		pcall(TownGiantService.introClear, player) -- NEXT-FOE-002: 出直した・ぬけた子に守りを残さない
 		return true
 	end
 	if G.FIRST == "giant" then
@@ -626,6 +633,8 @@ local function giantTry(player, char)
 		local okFoe, errFoe = true, nil
 		if not cancelled[player] then -- ほめる文の 2 秒の間に自分で外した子には出さない（Codex P1）
 			okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
+		else
+			pcall(TownGiantService.introClear, player) -- 守りも残さない
 		end
 		if not okFoe then
 			warn("[OnboardService] firstFoe " .. tostring(errFoe))
