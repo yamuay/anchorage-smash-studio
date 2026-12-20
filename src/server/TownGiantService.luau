@@ -130,8 +130,13 @@ end
 
 -- はじめての人の「ビルを 1 発でドカーン！」の子の近くの建物は、大はにわがふみつぶさない（光る輪のビルが先になくならないように。Codex P1）
 -- NEXT-FOE-001: はじめての 1 体と 1 対 1 の間（introGuard）、神さま g はこの子に手を出さないか。この子が g に当てたあとは別
+local introSince = {} -- [player] = 守りが始まった時刻（これより後にこの子が当てた神さまは、相手をしてよい）
 local function guarded(g, player): boolean
-	return g.res ~= nil and now() < (introGuard[player] or 0) and not g.hitters[player]
+	if g.res == nil or now() >= (introGuard[player] or 0) then
+		return false
+	end
+	local hit = g.hitBy and g.hitBy[player]
+	return not (hit and hit >= (introSince[player] or 0))
 end
 
 local tryAt = {} -- GiantTry の子の場所（1 秒ごと）
@@ -612,6 +617,10 @@ local function onSwing(attacker, technique)
 	g.hp = math.max(0, g.hp - damage)
 	g.hitters[attacker] = true
 	g.hitAt = t
+	if g.res then
+		g.hitBy = g.hitBy or {}
+		g.hitBy[attacker] = t -- NEXT-FOE-002: 守りの間に、この子のほうから当てたか（hitters はごほうび用なので消さない）
+	end
 	holdUntil[attacker] = t + G.HOLD_SECONDS
 	local away = flat(g.pos - hrp.Position)
 	away = if away.Magnitude > 0.01 then away.Unit else look
@@ -1107,6 +1116,21 @@ end
 -- NEXT-FOE-001: はじめての体験が終わった子の目の前に、弱い土はにわ（KINDS.first）を 1 体だけ出す（OnboardService がよぶ）。出したら true。
 -- 出さないとき: 止めてある・その子が打ってよい子でない（街のモンコン・13 倍・守りの間でない…＝fightable）・もう近くに大はにわや神さまがいる・
 -- 数が上限・立てる所がない。場所はサーバーが決める（子の向いている方の前から順に）。クライアントからは何も受け取らない
+-- NEXT-FOE-002（Codex #397 P1）: 体験が終わってから はじめての 1 体が出るまで（ほめる文の間）も、神さまはこの子に手を出さない。
+-- OnboardService が、体験の守り（属性 GiantTry）を外す前によぶ。seconds は短い秒（FIRST_FOE.BRIDGE）。1 体が出たら firstFoe が LIFE 秒に書きかえる。
+-- 出なかったときは、この秒がすぎれば前と同じ
+function TownGiantService.introBridge(player, seconds: number)
+	local F = G and G.FIRST_FOE
+	if not folder or type(F) ~= "table" or F.ENABLED ~= true or type(seconds) ~= "number" then
+		return
+	end
+	local t = now()
+	if t >= (introGuard[player] or 0) then
+		introSince[player] = t
+	end
+	introGuard[player] = math.max(introGuard[player] or 0, t + math.clamp(seconds, 0, 10))
+end
+
 function TownGiantService.firstFoe(player): boolean
 	local F = G and G.FIRST_FOE
 	if not folder or type(F) ~= "table" or F.ENABLED ~= true or G.KINDS.first == nil then
@@ -1206,11 +1230,7 @@ function TownGiantService.firstFoe(player): boolean
 	-- Studio 2026-12-19: 体験のすぐあとに神さまに打たれて HP がへっていた）。この子のほうから当てた神さまは、前と同じで相手をする。
 	-- 今この子をねらっている神さまは、次の考える番（think）でねらいを外す。出している合図は、当たる時にこの子を外す
 	introGuard[player] = t + F.LIFE
-	for _, o in ipairs(giants) do
-		if o.res then
-			o.hitters[player] = nil -- 体験の間の当たりは数えない
-		end
-	end
+	introSince[player] = t -- 体験の間の当たりは数えない（ごほうび用の hitters は消さない。Codex P2）
 	local to = flat(here - spot)
 	if to.Magnitude > 0.01 then
 		g.face = to.Unit
@@ -1265,9 +1285,12 @@ function TownGiantService.init()
 		return now() < (holdUntil[player] or 0)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		holdUntil[player], breatherUntil[player], hintAt[player], downs[player], introGuard[player] = nil, nil, nil, nil, nil
+		holdUntil[player], breatherUntil[player], hintAt[player], downs[player], introGuard[player], introSince[player] = nil, nil, nil, nil, nil, nil
 		for _, g in ipairs(giants) do
 			g.hitters[player], g.gaveUp[player] = nil, nil
+			if g.hitBy then
+				g.hitBy[player] = nil
+			end
 			if g.target == player then
 				g.target = nil
 			end

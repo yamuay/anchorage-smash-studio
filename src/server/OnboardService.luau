@@ -595,6 +595,10 @@ local function giantTry(player, char)
 		point({ id = nextOne.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top })
 		Remotes.Ui:FireClient(player, "notice", string.format(G.TEXT.combo, done, total))
 	end
+	if G.FIRST == "giant" and not left and Config.TOWN_GIANTS and Config.TOWN_GIANTS.FIRST_FOE then
+		-- NEXT-FOE-002: 体験の守り（GiantTry）を外す前に、はじめての 1 体が出るまでの短い守りを入れる
+		pcall(TownGiantService.introBridge, player, Config.TOWN_GIANTS.FIRST_FOE.BRIDGE or 0)
+	end
 	player:SetAttribute("GiantTry", nil)
 	player:SetAttribute("GiantTryN", nil)
 	player:SetAttribute("GiantTryTotal", nil)
