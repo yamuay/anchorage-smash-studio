@@ -114,6 +114,9 @@ function RushHud.init()
 		local show = not (panel and panel:IsA("GuiObject") and panel.Visible)
 		if root.Visible ~= show then
 			root.Visible = show
+			if show then
+				place() -- 板を開いている間に結果が来た時も、とじたら ランクの札の下へ置き直す（Codex P2）
+			end
 		end
 		local now = os.clock()
 		if endAt then

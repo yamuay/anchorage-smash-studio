@@ -5,6 +5,7 @@
 -- そこで、点を数えて「○点！」で 1 回終わり、次のビルをこわすと もう 1 回、という短い回を足す。
 -- 決まり:
 --   ・点はサーバーが決めた出来事だけで足す（TownSmashService の建物・乗り物、TownGiantService の大はにわ）。クライアントからは何も受け取らない。
+--   ・大はにわの点は、当てた子みんなに入る（TownGiantService の「たおした数」と同じ決まり＝力を合わせた子みんなの手がら）。ただし その時 13 倍で街にいる子だけ。
 --   ・ごほうびなし・保存なし（ベストは その回の入室の間だけ）・強さや当たりは変えない・ランクのパワーも変えない。
 --   ・時間で引きとめるごほうびではない（残り時間は 1 回の遊びの長さ。やめても何も失わない・文でも言わない）。
 --   ・本人の画面だけ（Remotes.Ui の "rush" と、今あるお知らせ "notice"）。
@@ -44,9 +45,10 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
--- 街のモンコンを着けて街にいて、13 倍で、街の 1 対 1 の間ではない（点を足してよい・回を続けてよい。Codex P1/P2）
--- 大きくなっている・小さくなっている と中（属性 BodySizing）は 13 倍として見る（ちらっと 1 倍に見えても回を切らない）
-local function inPlay(player: Player): boolean
+-- 街のモンコンを着けて街にいて、13 倍で、街の 1 対 1 の間ではない（Codex P1/P2）。
+-- strict = true: 点を足す・回を始める時。大きさが変わっている最中（属性 BodySizing）は 13 倍と見ない（1 倍から大きくなる途中で点を入れない）
+-- strict = false: 回を続けてよいかを見る時。変わっている最中は切らない（ちらっと 1 倍に見えても回を切らない）
+local function inPlay(player: Player, strict: boolean): boolean
 	local root = rootOf(player)
 	if root == nil or not StreetFightService.isActive(player) or not Arena.inTown(root.Position) then
 		return false
@@ -54,8 +56,12 @@ local function inPlay(player: Player): boolean
 	if SmashCombatService.inTownPair(player) then
 		return false
 	end
+	local sizing = player:GetAttribute("BodySizing") == true
 	local scale = player:GetAttribute("BodyScale")
-	return (type(scale) == "number" and scale > 1) or player:GetAttribute("BodySizing") == true
+	if type(scale) == "number" and scale > 1 then
+		return not (strict and sizing)
+	end
+	return sizing and not strict
 end
 
 -- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
@@ -67,7 +73,7 @@ local function canStart(player: Player, now: number): boolean
 	if t ~= nil and now - t < R.AFTER_TRY then
 		return false
 	end
-	return inPlay(player)
+	return inPlay(player, true)
 end
 
 local function tell(player: Player, data)
@@ -108,7 +114,8 @@ local function add(player: Player?, kind: string)
 		state[player] = s
 	end
 	if s.endAt ~= nil and now >= s.endAt then
-		finish(player, s, true, true) -- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）
+		-- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）。時間いっぱいと数えるのは、今も続けてよい様子の時だけ
+		finish(player, s, true, inPlay(player, false))
 		return
 	end
 	if s.endAt == nil then
@@ -121,8 +128,8 @@ local function add(player: Player?, kind: string)
 		s.rounds += 1
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
-	elseif not inPlay(player) then
-		return -- 街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
+	elseif not inPlay(player, true) then
+		return -- 大きさが変わっている最中・街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
 	tell(player, { s = "run", left = math.max(0, s.endAt - now), score = s.score, best = s.best })
@@ -133,8 +140,8 @@ local function step(player: Player, s, now: number)
 		return
 	end
 	if now >= s.endAt then
-		finish(player, s, true, true)
-	elseif not inPlay(player) then
+		finish(player, s, true, inPlay(player, false)) -- 時間の直前に街を出た・体が消えた回は、時間いっぱいと数えない（Codex P1）
+	elseif not inPlay(player, false) then
 		-- 街を出た・モンコンを外した・体がない・1 倍にもどった（ひと休み）・街の 1 対 1 が始まった: そこで終わり（点があれば結果を出す。Codex P2）
 		finish(player, s, s.score > 0)
 	end
