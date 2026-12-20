@@ -7210,5 +7210,65 @@
   "vi": "Haniwa đất đến rồi! Hạ nó bằng đấm và đá!",
   "es": "¡Llegó un Haniwa de Barro! ¡Derríbalo con golpes y patadas!",
   "pt": "Chegou um Haniwa de Barro! Derrube-o com socos e chutes!"
+ },
+ {
+  "ja": "ドカーン・ラッシュ スタート！",
+  "en": "Smash Rush, go!",
+  "ko": "쾅 러시 시작!",
+  "zh-cn": "轰隆冲刺开始！",
+  "zh-tw": "轟隆衝刺開始！",
+  "th": "สแมชรัช เริ่ม!",
+  "id": "Smash Rush mulai!",
+  "vi": "Smash Rush bắt đầu!",
+  "es": "¡Smash Rush, ya!",
+  "pt": "Smash Rush, já!"
+ },
+ {
+  "ja": "ラッシュ あと%d秒　%d点",
+  "en": "Rush %ds left  %d pts",
+  "ko": "러시 %d초 남음  %d점",
+  "zh-cn": "冲刺 还剩%d秒　%d分",
+  "zh-tw": "衝刺 還剩%d秒　%d分",
+  "th": "รัช เหลือ %d วิ  %d แต้ม",
+  "id": "Rush sisa %d dtk  %d poin",
+  "vi": "Rush còn %d giây  %d điểm",
+  "es": "Rush: %d s  %d pts",
+  "pt": "Rush: %d s  %d pts"
+ },
+ {
+  "ja": "ラッシュ終わり！ %d点",
+  "en": "Rush over! %d pts",
+  "ko": "러시 끝! %d점",
+  "zh-cn": "冲刺结束！%d分",
+  "zh-tw": "衝刺結束！%d分",
+  "th": "จบรัช! %d แต้ม",
+  "id": "Rush selesai! %d poin",
+  "vi": "Hết Rush! %d điểm",
+  "es": "¡Fin del Rush! %d pts",
+  "pt": "Fim do Rush! %d pts"
+ },
+ {
+  "ja": "新記録！ %d点",
+  "en": "New record! %d pts",
+  "ko": "신기록! %d점",
+  "zh-cn": "新纪录！%d分",
+  "zh-tw": "新紀錄！%d分",
+  "th": "สถิติใหม่! %d แต้ม",
+  "id": "Rekor baru! %d poin",
+  "vi": "Kỷ lục mới! %d điểm",
+  "es": "¡Nuevo récord! %d pts",
+  "pt": "Novo recorde! %d pts"
+ },
+ {
+  "ja": "ベスト %d点　次のビルで もう1回",
+  "en": "Best %d pts  Smash a building to go again",
+  "ko": "최고 %d점  빌딩을 부수면 한 번 더",
+  "zh-cn": "最高 %d分　打飞下一栋楼再来一次",
+  "zh-tw": "最高 %d分　打飛下一棟樓再來一次",
+  "th": "ดีสุด %d แต้ม  พังตึกถัดไปเพื่อเล่นอีก",
+  "id": "Terbaik %d poin  Hancurkan gedung untuk lagi",
+  "vi": "Cao nhất %d điểm  Phá tòa nhà để chơi lại",
+  "es": "Mejor %d pts  Rompe un edificio y otra vez",
+  "pt": "Melhor %d pts  Quebre um prédio e de novo"
  }
 ]
