@@ -1121,7 +1121,7 @@ end
 -- 出なかったときは、この秒がすぎれば前と同じ
 function TownGiantService.introBridge(player, seconds: number)
 	local F = G and G.FIRST_FOE
-	if not folder or type(F) ~= "table" or F.ENABLED ~= true or type(seconds) ~= "number" then
+	if not folder or type(F) ~= "table" or F.ENABLED ~= true or type(seconds) ~= "number" or player.Parent ~= Players then
 		return
 	end
 	local t = now()
@@ -1129,6 +1129,17 @@ function TownGiantService.introBridge(player, seconds: number)
 		introSince[player] = t
 	end
 	introGuard[player] = math.max(introGuard[player] or 0, t + math.clamp(seconds, 0, 10))
+end
+
+-- つなぎの守りを消す（体験のあとの 1 体を出さないと決まったとき: 出直した・ほめる文の間に自分で外した。Codex P2）。
+-- もう 1 体が出ている子（g.first）の守りは消さない
+function TownGiantService.introClear(player)
+	for _, g in ipairs(giants) do
+		if g.first == player and g.state ~= "down" then
+			return
+		end
+	end
+	introGuard[player], introSince[player] = nil, nil
 end
 
 function TownGiantService.firstFoe(player): boolean
@@ -1229,8 +1240,12 @@ function TownGiantService.firstFoe(player): boolean
 	-- LIFE 秒のあいだ、神さまはこの子をねらわない・当てない（はじめての 1 体と 1 対 1 にする。あとから出直した神さまも同じ＝子ごとに持つ。
 	-- Studio 2026-12-19: 体験のすぐあとに神さまに打たれて HP がへっていた）。この子のほうから当てた神さまは、前と同じで相手をする。
 	-- 今この子をねらっている神さまは、次の考える番（think）でねらいを外す。出している合図は、当たる時にこの子を外す
+	-- 体験の間の当たりは数えない（ごほうび用の hitters は消さない）。つなぎの守り（introBridge）が続いているときは、
+	-- 始まりの時刻を書きかえない（ほめる文の間に子が当てた神さまは、土はにわが出たあとも相手をする。Codex P2）
+	if t >= (introGuard[player] or 0) then
+		introSince[player] = t
+	end
 	introGuard[player] = t + F.LIFE
-	introSince[player] = t -- 体験の間の当たりは数えない（ごほうび用の hitters は消さない。Codex P2）
 	local to = flat(here - spot)
 	if to.Magnitude > 0.01 then
 		g.face = to.Unit
