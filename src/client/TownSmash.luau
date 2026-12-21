@@ -427,6 +427,15 @@ local function predictDown(item, look: Vector3)
 end
 
 -- SmashHud が技を送った直後に呼ぶ（technique = 区分）。街のモンコンを着けているときだけ
+-- ONBOARD-SEE-001: 建物の見た目の部品（はじめての体験の輪のビルを光らせる GiantTryUI が使う。まだ届いていなければ空）
+function TownSmash.partsOf(id: string): { BasePart }
+	local list = partsOf(id)
+	if #list == 0 then
+		partsById = nil -- 表を作った時にまだ届いていなかった部品かもしれない: 次によばれた時にさがし直す（よぶ側は 0.5 秒おき・見つかるまでだけ）
+	end
+	return list
+end
+
 function TownSmash.predict(technique: string)
 	if not (P.ENABLED and S and S.ENABLED == true and boxList) then
 		return

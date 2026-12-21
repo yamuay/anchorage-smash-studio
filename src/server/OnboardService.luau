@@ -556,20 +556,32 @@ local function giantTry(player, char)
 			radius = math.sqrt(t.hx * t.hx + t.hz * t.hz) + 6,
 			top = t.top,
 			id = t.id,
+			try = true, -- ONBOARD-SEE-001: 体験の輪（クライアントは この印の輪だけ、体ごしに見える光を付ける。属性より先に届いても分かる）
 		})
 	end
 	player:SetAttribute("GiantTryTotal", total)
 	player:SetAttribute("GiantTryN", 1)
 	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける。13 倍の時間も数えない
 	point(target)
+	local curId = target.id -- 今の輪のビル（案内のくり返しの前に、まだ立っているかを見る）
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
 	while done < total do
 		local deadline = os.clock() + G.TRY_SECONDS -- 1 こごとに数え直す
+		-- ONBOARD-SEE-001: その輪のビルをまだこわしていない子に、NUDGE 秒ごとに同じ案内をもう一度出す（前は 25 秒 何も変わらなかった）。0 なら出さない
+		local nudge = tonumber(G.NUDGE) or 0
+		local nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
 		while os.clock() < deadline and player.Parent == Players and player.Character == char and smashedBy[player] == nil do
 			if not StreetFightService.isActive(player) then
 				left = true
 				break
+			end
+			if os.clock() >= nudgeAt then
+				nudgeAt = os.clock() + nudge
+				-- 輪のビルが、ほかの子や大はにわにこわされていたら出さない（こわせない物をなぐろうと言わない。Codex P2）
+				if curId == nil or not TownSmashService.isBuildingDown(curId) then
+					Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
+				end
 			end
 			task.wait(0.1)
 		end
@@ -593,6 +605,7 @@ local function giantTry(player, char)
 		end
 		player:SetAttribute("GiantTryN", done + 1)
 		point({ id = nextOne.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top })
+		curId = nextOne.id
 		Remotes.Ui:FireClient(player, "notice", string.format(G.TEXT.combo, done, total))
 	end
 	if G.FIRST == "giant" and not left and player.Parent == Players and player.Character == char and not cancelled[player]

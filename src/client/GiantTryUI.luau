@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 
 local UI = require(script.Parent.UI)
+local TownSmash = require(script.Parent.TownSmash) -- ONBOARD-SEE-001: 輪のビルの部品（partsOf）
 
 local G = Config.ONBOARD and Config.ONBOARD.GIANT
 local T = G and G.TEXT
@@ -104,8 +105,73 @@ local function show(which, seconds)
 	panel.Visible = true
 end
 
+-- ONBOARD-SEE-001: はじめての体験の輪のビルを、自分の体ごしにも見える光（Highlight・AlwaysOnTop）でつつむ。
+-- 調べ（2026-12-21 Studio・PC と A06）: 運ばれた先ではカメラが輪のビルの真正面を向き、13 倍になると体がちょうどビルと ▼ をかくした
+-- （1 こ目をこわせたのは体験を始めた人の 71%・パンチ 1 回でこわれるのに）。
+-- はじめはカメラを回す形にしたが、タッチ（A06）ではふつうのカメラ係が向きをもどして回らなかった（PR #400 の 1 回目）。
+-- そこで、カメラにはさわらず、ビルの方を体ごしに見えるようにする（PC・スマホで同じ）。
+-- 見た目だけ（本人の画面）。サーバーが「体験の輪」と知らせた時（data.try）だけ。点滅はしない（光の演出の設定に関わらない、動かない光）
+local SEE = G and G.SEE
+local glow = {} -- 今の輪のビルに付けた Highlight
+local glowId: string? = nil -- 光らせたいビルの id（部品がまだ届いていなければ、届くまでさがす）
+local glowNext = 0
+local glowTries = 0 -- 部品をさがし直した回数（GLOW_TRIES 回まで。街ぜんぶをさがすので、いつまでもくり返さない）
+local GLOW_TRIES = 6
+local hidMark: Highlight? = nil -- 光を出している間だけ、この画面でかくした自分の体のふちの印
+
+-- 自分の体には、街のモンコンのふちの印（サーバーの StreetFightService が付ける Highlight "StreetReadyMark"）がある。
+-- Highlight が付いた体は、うしろの AlwaysOnTop の光を通さない（2026-12-21 Studio: 印を切ると光が体ごしに見えた）。
+-- 光を出している間だけ、この画面でだけ印を切る（ほかの子の画面・サーバーの印はそのまま）。光を消したらもどす
+local function hideMark(on: boolean)
+	if on then
+		local char = Players.LocalPlayer.Character
+		local mark = char and char:FindFirstChild("StreetReadyMark")
+		if mark and mark:IsA("Highlight") and mark.Enabled then
+			mark.Enabled = false
+			hidMark = mark
+		end
+	elseif hidMark then
+		if hidMark.Parent then
+			hidMark.Enabled = true
+		end
+		hidMark = nil
+	end
+end
+
+local function clearGlow()
+	glowId = nil
+	hideMark(false)
+	for _, hl in ipairs(glow) do
+		hl:Destroy()
+	end
+	table.clear(glow)
+end
+
+local function tryGlow()
+	if glowId == nil or #glow > 0 then
+		return
+	end
+	local parts = TownSmash.partsOf(glowId)
+	for i, p in ipairs(parts) do
+		if i > 4 then
+			break -- 1 けんの部品は 1〜3 つ。4 つまで
+		end
+		local hl = Instance.new("Highlight")
+		hl.Name = "GiantTryGlow"
+		hl.FillColor = Color3.fromRGB(SEE.COLOR[1], SEE.COLOR[2], SEE.COLOR[3]) -- 水色（金色は自分の体のスカート・輪の色とまぎれた。2026-12-21 Studio）
+		hl.FillTransparency = SEE.FILL
+		hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+		hl.OutlineTransparency = 0
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop -- 自分の体のうしろでも見える
+		hl.Adornee = p
+		hl.Parent = Workspace
+		table.insert(glow, hl)
+	end
+end
+
 -- ねらうビルの足もとの光る輪と、上の「▼」（本人の画面だけ・当たりなし）
 local function clearTarget()
+	clearGlow()
 	if ring then
 		ring:Destroy()
 		ring = nil
@@ -197,6 +263,13 @@ function GiantTryUI.init()
 			hide()
 		elseif event == "giantTarget" then
 			showTarget(data)
+			-- ONBOARD-SEE-001: 体験の輪（サーバーが try = true と知らせた輪）だけ、体ごしに見える光を付ける
+			if type(SEE) == "table" and SEE.ENABLED == true and ring and type(data) == "table" and data.try == true and typeof(data.id) == "string" then
+				glowId = data.id
+				glowNext = 0
+				glowTries = 0
+				tryGlow()
+			end
 		elseif event == "giantTargetOff" then
 			clearTarget()
 		end
@@ -205,6 +278,34 @@ function GiantTryUI.init()
 	RunService.Heartbeat:Connect(function()
 		if ring then
 			ring.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 5)
+		end
+		-- ONBOARD-SEE-001: ビルの部品がまだ届いていなかった時は、0.5 秒ごとにさがし直す
+		if glowId ~= nil and #glow == 0 and glowTries < GLOW_TRIES and os.clock() >= glowNext then
+			glowNext = os.clock() + 0.5
+			glowTries += 1
+			tryGlow()
+		end
+		-- 光を付けたビルが消えた（自分・ほかの子・大はにわがこわした）ら、光を消して印をもどす（次の輪が届けば、また付く。Codex P2）
+		if #glow > 0 then
+			local alive = false
+			for _, hl in ipairs(glow) do
+				local a = hl.Adornee
+				if a and a.Parent then
+					alive = true
+					break
+				end
+			end
+			if not alive then
+				clearGlow()
+			end
+		end
+		-- かくした印が今の体の物でなくなった（出直した・印が付け直された）ら、もどして覚え直す（Codex P2）
+		if hidMark ~= nil and (hidMark.Parent == nil or hidMark.Parent ~= Players.LocalPlayer.Character) then
+			hideMark(false)
+		end
+		-- 光が出ている間は、自分の体のふちの印をこの画面でだけ切る（あとから印が付いた時も）
+		if #glow > 0 and hidMark == nil then
+			hideMark(true)
 		end
 		placeBeacon()
 		if kind and autoLabel then
