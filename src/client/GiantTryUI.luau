@@ -158,7 +158,7 @@ local function tryGlow()
 		end
 		local hl = Instance.new("Highlight")
 		hl.Name = "GiantTryGlow"
-		hl.FillColor = UI.colors.gold
+		hl.FillColor = Color3.fromRGB(SEE.COLOR[1], SEE.COLOR[2], SEE.COLOR[3]) -- 水色（金色は自分の体のスカート・輪の色とまぎれた。2026-12-21 Studio）
 		hl.FillTransparency = SEE.FILL
 		hl.OutlineColor = Color3.fromRGB(255, 255, 255)
 		hl.OutlineTransparency = 0
@@ -284,6 +284,24 @@ function GiantTryUI.init()
 			glowNext = os.clock() + 0.5
 			glowTries += 1
 			tryGlow()
+		end
+		-- 光を付けたビルが消えた（自分・ほかの子・大はにわがこわした）ら、光を消して印をもどす（次の輪が届けば、また付く。Codex P2）
+		if #glow > 0 then
+			local alive = false
+			for _, hl in ipairs(glow) do
+				local a = hl.Adornee
+				if a and a.Parent then
+					alive = true
+					break
+				end
+			end
+			if not alive then
+				clearGlow()
+			end
+		end
+		-- かくした印が今の体の物でなくなった（出直した・印が付け直された）ら、もどして覚え直す（Codex P2）
+		if hidMark ~= nil and (hidMark.Parent == nil or hidMark.Parent ~= Players.LocalPlayer.Character) then
+			hideMark(false)
 		end
 		-- 光が出ている間は、自分の体のふちの印をこの画面でだけ切る（あとから印が付いた時も）
 		if #glow > 0 and hidMark == nil then
