@@ -35,6 +35,7 @@ local closeHooks = {} -- PLAY-STEPS-001: サーバーが閉じるとき、最後
 local stepRows = {} -- PLAY-STEPS-001: まだ束にしていない「行動の記録」の行（名前・ID なし。別のシートに書かれる）
 local stepBatches = {} -- PLAY-STEPS-001: 行動の記録の束 { id, rows, kind = "steps", tries }。ほかの束とは別の列・別の待ち時間
 local stepStreak = 0
+local stepActive = false -- いま行動の記録を送っているか（だれが・いつ の active とは別）
 local stepNextTry = 0 -- os.clock()。この時刻までは行動の記録を送らない（失敗のあと）
 local stepDeadline = math.huge -- os.clock()。閉じるとき、この時刻をすぎたら行動の記録は送らない
 local batches = {} -- 送る束（送れなかった束は先頭に戻す）: { id, rows }
@@ -108,7 +109,7 @@ end
 -- 符号は決まった英字と HTTP の番号だけ（エラーの文面・URL・名前・ID は入れない）。
 local lastFail = nil
 
-local function failCode(kind, status)
+local function setFail(kind, status)
 	lastFail = kind .. ":" .. (status and tostring(status) or "-")
 end
 
@@ -148,7 +149,14 @@ end
 -- 1 つの束を送る。戻り値: true（届いた）| false
 local function post(b)
 	local payload = { v = 1, batch = b.id, rows = b.rows, kind = b.kind } -- kind は行動の記録の束だけ（"steps"）
-	if lastFail then
+	local isSteps = b.kind == "steps"
+	-- 行動の記録の束の失敗・成功は、だれが・いつ の束の diag（lastFail）にさわらない
+	local function failCode(code, st)
+		if not isSteps then
+			setFail(code, st)
+		end
+	end
+	if lastFail and not isSteps then
 		payload.diag = lastFail
 	end
 	local ok, result = pcall(function()
@@ -176,6 +184,9 @@ local function post(b)
 	-- 自分でその置き場所を GET して答えを読む（2026-12-13・14、書けているのに失敗あつかいになった束の対策）
 	if status >= 300 and status < 400 then
 		local loc = echoLocation(result)
+		if loc and isSteps and os.clock() >= stepDeadline then
+			return false -- 閉じるときの区切りをこえたら、答えを読みに行かない
+		end
 		if loc then
 			local ok2, r2 = pcall(function()
 				return HttpService:RequestAsync({ Url = loc, Method = "GET" })
@@ -207,6 +218,9 @@ local function post(b)
 		return false
 	end
 	if okDecode and typeof(data) == "table" and data.ok == true then
+		if isSteps then
+			return true
+		end
 		lastFail = nil -- diag は届いたので消す
 		return true -- シートに書いた（または同じ束がもう書いてあった）ときだけ届いたとみなす
 	end
@@ -228,9 +242,11 @@ local function flush(force)
 	if active > 0 and not force then
 		return
 	end
+	if not force and os.clock() < nextTry then
+		return
+	end
 	pack()
-	local skipMain = #batches == 0 or (not force and os.clock() < nextTry)
-	if skipMain and #stepBatches == 0 then
+	if #batches == 0 then
 		return
 	end
 	-- 1 つの束が失敗しても止めずに、ほかの束も送る（PLAY-LOG-004）。
@@ -240,7 +256,7 @@ local function flush(force)
 	-- まだ送っていない束は共有の batches に残したまま 1 つずつ取り出す（送っている途中にサーバーが閉じても、
 	-- 閉じるときの force の flush が残りを引きつげるように）。失敗した束はすぐ batches のうしろへもどす。
 	active += 1
-	local n = if skipMain then 0 else #batches
+	local n = #batches
 	local nFailed = 0
 	for _ = 1, n do
 		local b = table.remove(batches, 1)
@@ -256,36 +272,53 @@ local function flush(force)
 		-- 全部失敗: 間をあける（送り先が止まっているかもしれない）
 		failStreak += 1
 		nextTry = os.clock() + math.min(C.FLUSH * 2 ^ failStreak, C.MAX_BACKOFF)
-	elseif n > 0 then
+	else
 		-- 1 つでも届いた: 送り先は動いている。失敗した束はつぎの FLUSH でまた送る
 		failStreak = 0
 	end
-	-- PLAY-STEPS-001: 行動の記録は、いつも だれが・いつ の束のあとに送る。失敗しても上の待ち時間・順番にはひびかせない。
-	-- 1 つ失敗したらそこで止めて間をあける。同じ束は STEPS_TRIES 回まで（こえたら捨てる＝古い受け口でたまり続けない）。
-	-- 閉じるときは stepDeadline まで（だれが・いつ の束を先に送り終えてから・残り時間の中だけ）
-	if nFailed == 0 and (force or os.clock() >= stepNextTry) then
-		for _ = 1, #stepBatches do
-			if os.clock() >= stepDeadline then
-				break
+	active -= 1
+	trim()
+end
+
+-- PLAY-STEPS-001: 行動の記録の束を送る。だれが・いつ の送り（flush）とは別の仕事・別の印（stepActive）・別の待ち時間。
+-- ・だれが・いつ の束や行が 1 つでも残っている間は送らない（いつも だれが・いつ が先）。
+-- ・1 つ失敗したらそこで止めて間をあける。同じ束は STEPS_TRIES 回まで（こえたら捨てる＝古い受け口でたまり続けない）。
+-- ・失敗しても だれが・いつ の待ち時間・diag にはひびかせない（post が kind を見て分ける）。
+-- ・閉じるときは stepDeadline まで（POST の前と、答えの置き場所の GET の前に見る）。
+-- 受け口で捨てられた行・ここで捨てた束の数は数えていない（シートの行数は「届いた分」。来た人の数は だれが・いつ の記録で見る）
+local function flushSteps(force)
+	if stepActive then
+		return
+	end
+	if not force and os.clock() < stepNextTry then
+		return
+	end
+	pack()
+	if #batches > 0 or active > 0 then
+		return
+	end
+	stepActive = true
+	for _ = 1, #stepBatches do
+		if os.clock() >= stepDeadline or #batches > 0 or #rows > 0 then
+			break
+		end
+		local b = table.remove(stepBatches, 1)
+		if not b then
+			break
+		end
+		if post(b) then
+			stepStreak = 0
+		else
+			b.tries += 1
+			if b.tries < C.STEPS_TRIES then
+				table.insert(stepBatches, 1, b)
 			end
-			local b = table.remove(stepBatches, 1)
-			if not b then
-				break
-			end
-			if post(b) then
-				stepStreak = 0
-			else
-				b.tries += 1
-				if b.tries < C.STEPS_TRIES then
-					table.insert(stepBatches, 1, b)
-				end
-				stepStreak += 1
-				stepNextTry = os.clock() + math.min(C.FLUSH * 2 ^ stepStreak, C.MAX_BACKOFF)
-				break
-			end
+			stepStreak += 1
+			stepNextTry = os.clock() + math.min(C.FLUSH * 2 ^ stepStreak, C.MAX_BACKOFF)
+			break
 		end
 	end
-	active -= 1
+	stepActive = false
 	trim()
 end
 
@@ -350,9 +383,11 @@ function PlayLogService.init()
 		while true do
 			task.wait(C.FLUSH)
 			flush(false)
+			task.spawn(flushSteps, false) -- 別の仕事で（おそい返事でも、次の だれが・いつ の送りを止めない）
 		end
 	end)
 	game:BindToClose(function()
+		stepDeadline = os.clock() + C.STEPS_CLOSE -- 行動の記録は、閉じはじめてからこの秒まで
 		-- 閉じるときに残っている人は、いまの時刻で出たことにする
 		local now = os.time()
 		for player in pairs(joined) do
@@ -363,11 +398,11 @@ function PlayLogService.init()
 			pcall(f)
 		end
 		local deadline = os.clock() + C.CLOSE_WAIT
-		stepDeadline = os.clock() + C.STEPS_CLOSE -- 行動の記録は、閉じはじめてからこの秒まで
 		while active > 0 and os.clock() < deadline do
 			task.wait(0.2)
 		end
 		flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る
+		flushSteps(true) -- だれが・いつ を送り終えてから。残り時間（stepDeadline）の中だけ
 	end)
 end
 
@@ -423,6 +458,9 @@ end
 PlayLogService._rows = function()
 	return rows, batches
 end
-PlayLogService._flush = flush
+PlayLogService._flush = function(force)
+	flush(force)
+	flushSteps(force)
+end
 
 return PlayLogService

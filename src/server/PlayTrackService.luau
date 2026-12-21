@@ -236,6 +236,7 @@ function PlayTrackService.init()
 	PlayLogService.onClose(function()
 		if Config.PLAY_LOG.STEPS ~= true then
 			return -- 行動の記録を送らないときは、前と同じ（閉じるときに何も足さない）
+			-- true のときは、閉じるときに残っている人の PlayLeave と区切りのイベントもここで出る（前は出ないことがあった）
 		end
 		for player in pairs(sessions) do
 			leave(player)

@@ -17,9 +17,22 @@ const g=i=>'0000000'+i+'-0000-0000-0000-000000000000';
 const call=(rows,i)=>JSON.parse(c.onSteps_(rows,g(i)).text);
 const A=(x,m)=>{if(!x){console.log('FAIL',m);process.exitCode=1}else console.log('ok',m)};
 let r=call([row(10),row(15),{bad:1}],1); A(r.ok&&r.kind==='steps'&&r.n===2&&r.drop===1,'n と drop を返す'); A(sheet===null,'5 行たまるまで書かない');
-r=call([row(10)],1); A(r.dup===true,'同じ束は 2 回受けない'); A(JSON.parse(props.STEPS_WAIT).length===2,'重ねてためない');
+r=call([row(10)],1); A(r.dup===true,'同じ束は 2 回受けない'); A(JSON.parse(props.STEPS_STATE).w.length===2,'重ねてためない');
 delete cache['s_'+g(1)]; r=call([row(10)],1); A(r.dup===true,'キャッシュが消えても控えで見分ける');
 r=call([row(20),row(25)],2); A(sheet===null,'4 行ではまだ');
-r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&props.STEPS_WAIT==='[]'&&flushed===1,'5 行でまとめて書く・控えを空に');
+r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&JSON.parse(props.STEPS_STATE).w.length===0&&flushed===1,'5 行でまとめて書く・控えを空に');
 A(sheet.rows.slice(1).every(x=>x.length===6)&&sheet.rows.slice(1).map(x=>x[1]).sort().join()==='10,15,20,25,30','6 列・時刻と id なし・全部の行');
 r=JSON.parse(c.onSteps_([row(5)],'=evil').text); A(r.ok===false,'GUID でない id は受けない');
+// ためている間に期限をこえた行は、シートに出さずに捨てる
+const old=new Date(Date.now()+9*3600e3-200*86400e3).toISOString().slice(0,10);
+let st=JSON.parse(props.STEPS_STATE); st.w=[[old+' 12',10,'new','town','',1],[old+' 12',15,'new','town','',1]]; props.STEPS_STATE=JSON.stringify(st);
+r=call([row(40)],4); A(JSON.parse(props.STEPS_STATE).w.length===1&&sheet.rows.length===6,'ためている古い行は次に受けた時に捨てる');
+st=JSON.parse(props.STEPS_STATE); st.w.push([old+' 12',10,'new','town','',1]); props.STEPS_STATE=JSON.stringify(st);
+c.purgeOldSteps_(); A(JSON.parse(props.STEPS_STATE).w.length===1,'1 日 1 回の消し方でも、ためている古い行を捨てる');
+// 控えを書くのに失敗したら、シートには書かない（送り直しで二重にならない）
+const realSet=c.PropertiesService.getScriptProperties;
+c.PropertiesService.getScriptProperties=()=>({...realSet(),setProperty(){throw new Error('quota')}});
+let threw=false; try{call([row(45),row(50),row(55),row(60)],5)}catch(e){threw=true}
+A(threw&&sheet.rows.length===6,'控えの書きこみが失敗したらシートに書かない');
+c.PropertiesService.getScriptProperties=realSet;
+r=call([row(45),row(50),row(55),row(60)],5); A(sheet.rows.length===11&&!r.dup,'送り直しで 1 回だけ書かれる');

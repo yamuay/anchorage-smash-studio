@@ -317,6 +317,19 @@ S._flush(false)
 check(#posts == nP2 + 2, "プレイの記録と行動の記録は別の束で送る")
 check(string.find(posts[nP2 + 1].Body, '"kind"', 1, true) == nil and string.find(posts[nP2 + 1].Body, "kid_mix", 1, true) ~= nil, "プレイの記録の束には kind がつかない")
 check(string.find(posts[nP2 + 2].Body, "kid_mix", 1, true) == nil and string.find(posts[nP2 + 2].Body, "904", 1, true) == nil, "行動の記録の束に名前・UserId は入らない")
+-- だれが・いつ の束が届かない間は、行動の束を送らない（いつも だれが・いつ が先）
+local r6 = { UserId = 907, Name = "kid_first" }
+addedCb(r6) removingCb(r6)
+S.addSteps(30, "new", "town", {}, {})
+nextBody = "<html>error</html>"
+clock += 10000
+local nP4 = #posts
+S._flush(false)
+check(#posts == nP4 + 1 and string.find(posts[#posts].Body, "kid_first", 1, true) ~= nil, "だれが・いつ の束が残っている間は、行動の束を送らない")
+nextBody = '{"ok":true,"kind":"steps","n":1}'
+clock += 10000
+S._flush(false)
+check(#posts == nP4 + 3 and string.find(posts[#posts].Body, '"kind":"steps"', 1, true) ~= nil and string.find(posts[#posts].Body, "diag", 1, true) == nil, "だれが・いつ が届いたあとに行動の束を送る・diag は行動の束に入れない")
 -- 閉じるとき: 足した関数を最後の送りの前に呼ぶ
 local r5 = { UserId = 905, Name = "kid_close" }
 addedCb(r5)
