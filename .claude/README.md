@@ -38,16 +38,19 @@ Limits: see "What the guard is (and is not)" above. Parsing details: it undoes `
 | Stage | Who | Entry point |
 |---|---|---|
 | D0/D1 discovery and concept | Claude (+ optional Grok) | `/concept-brief` -> `concept-researcher` |
+| Stage 1 gate: one-page brief with KPI and kill condition + director review (STUDIO-ORG-002, `docs/harness/STUDIO_ORG.md`) | Claude; read-only director subagent judges against `docs/DIRECTION.md` only | `/greenlight <ID>` -> `director-reviewer` |
 | Preflight and scope declaration | Claude | `/start-feature <ID>` |
 | D3 implement | Claude on a human-created branch | (normal editing) |
 | Cheap pre-check before the PR | Claude subagent, read-only | `precheck-reviewer` -> `review_feedback/latest.json` |
 | Asset pipeline (Blender -> FBX -> upload after owner OK -> Studio build) | Claude via Blender + Studio MCP | `/asset-pipeline <AST-/GYM- ID>` |
 | Codex review loop (read-only, max 9 rounds, max 10 Codex calls per ID; owner 2026-12-21) -> Claude fixes -> stop for human | Claude launches Codex CLI | `/team-cycle <ID>` (OPS-002: review stage only) |
 | D4 solo playtest evidence | Claude via Studio MCP | `/playtest-evidence <ID>` -> `playtest-recorder` |
+| Stage 4 gate: regression shelf `qa/regression/` (all scripts before a publish) | planner subagent picks scripts, `playtest-recorder` runs them | `/qa-regression <ID or release>` -> `qa-planner` -> `playtest-recorder` |
 | PR / commit text, Codex request | Claude writes text only | `/pr-draft <ID>` |
 | Independent PR review | **Codex** (started by the human) | paste the request from `/pr-draft` |
 | Commit, push, PR, merge, G4, PUBLIC | **Human** | — |
 | D6/D7 weekly PDCA | Claude analyses what the human supplies | `/pdca-weekly <period>` |
+| Stage 6 gate: look-back 7 days after publish (keep / fix / remove; removal is the owner's decision) | Claude + `director-reviewer` | `/postmortem <ID>` |
 
 `precheck-reviewer` is a pre-check that saves Codex quota. A Claude self-check is not an independent review (`harness/HARNESS_CLAUDE.md`), so it never replaces the Codex review (`harness/HARNESS_CODEX.md`), gate G3 or human Play acceptance. Nothing hands off automatically: Cursor/Codex/Grok plugins do not talk to Claude by themselves.
 
@@ -58,8 +61,8 @@ Limits: see "What the guard is (and is not)" above. Parsing details: it undoes `
 .claude/hooks/guard.py       PreToolUse guard
 .claude/hooks/session_start.py  prints branch/phase/rules at session start
 .claude/hooks/test_guard.py  regression tests for the guard
-.claude/agents/              precheck-reviewer, concept-researcher, playtest-recorder
-.claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline, team-cycle
+.claude/agents/              precheck-reviewer, concept-researcher, playtest-recorder, director-reviewer, qa-planner
+.claude/commands/            start-feature, concept-brief, playtest-evidence, pr-draft, pdca-weekly, asset-pipeline, team-cycle, greenlight, qa-regression, postmortem
 .claude/skills/              anchorage-kids-safety, anchorage-server-authority, anchorage-rojo-luau
 ```
 
