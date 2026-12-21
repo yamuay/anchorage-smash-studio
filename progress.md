@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## STUDIO-ORG-001 スタジオ体制（ディレクター役・6 つの段の関門）の文書とひな形 — Claude 2026-12-21
+
+> ブランチ `claude/studio-org-001`（main 90bfc50 の上）。Ryota 2026-12-21「スクエア・エニックスのような開発体制のハーネスを提案してください」。提案（Claude Doc）の 3 案のうち、おすすめの「中」を、2026-12-09「おすすめがあるなら承認なしで進めて」で進めた。3 本に分けた 1 本目（文書）。
+- **変更ファイル**: `docs/harness/STUDIO_ORG.md`（新しい・役と 6 つの段）・`docs/DIRECTION.md`（新しい・ゲームの芯の下書き）・`docs/harness/templates/` の DIRECTION／GREENLIGHT／POSTMORTEM／QA_SCRIPT のひな形・`docs/harness/install.py`（5 つを写す）・`docs/harness/README.md`・`docs/harness/HARNESS_RULES.md`（11 章の案内）・`feature_list.json`。
+- **変えないもの**: ゲームのコード（`src/`）・guard・Git の権限・マージの手順・凍結仕様・`passes` の決まり・`HANDOFF.md` の表 D と G4。
+- **Claude の解釈**: `docs/DIRECTION.md` の芯 5 本と「作らないもの」は、これまでの Ryota さんの決定から Claude が拾った下書き。承認されるまで、ディレクターの講評は「下書きの芯にもとづく」と書く。
+- **確かめ（クラウド）**: `python docs/harness/install.py <空のリポジトリ>` で 5 つが写る PASS・`python .claude/hooks/test_guard.py` ALL PASS・`python scripts/check-mcp-sync.py` ALL PASS。Studio の確認は要らない（文書とインストーラーだけ）。
+- **Ryota さんに見てほしい所**: (1) `docs/DIRECTION.md` の芯 5 本でよいか (2) 同時に本制作 2 本・試作 3 本まででよいか (3) 受け入れ（`passes`）を版ごとに変えるか（この PR では変えていない）。
+
 ## GODS-FIGHT-001 神々とのバトルを、パンチとキックの打ち合いと大きなふっとびに — Claude 2026-12-16
 
 > ブランチ `claude/gods-fight-001`（main 7206553 の上）。Ryota 2026-12-16「神々とのバトルは、アクションが分かりにくくてすぐ飽きてしまいます。もっと激しくパンチやキックを打って、お互い大きく吹っ飛ぶようにしてください。」

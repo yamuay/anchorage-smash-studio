@@ -1129,6 +1129,14 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "Ryota 2026-12-14「世界中の子どもたちが1時間以上ハマって楽しめる機能を実装してください」。企画書 docs/proposals/retain_1h/ の案 M（Grok/Codex の講評は REVIEWS.md）。SPEC FR-3.5。Config.RANK.ENABLED = false で前と同じ"
+    },
+    {
+      "id": "STUDIO-ORG-001",
+      "title": "スタジオ体制（ディレクター役・6 つの段の関門）の文書とひな形",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "Ryota 2026-12-21「スクエア・エニックスのような開発体制のハーネスを提案してください」→ 提案の中の案を、2026-12-09「おすすめがあるなら承認なしで進めて」で進めた。docs/harness/STUDIO_ORG.md・docs/DIRECTION.md（下書き・Ryota さんの承認待ち）・ひな形 4 つ・install.py。ゲームのコードは変えない。passes の決まりと HANDOFF 表 D・G4 は変えていない"
     }
   ]
 }

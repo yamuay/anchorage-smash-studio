@@ -5,6 +5,7 @@ ANCHORAGE SMASH STUDIO で回している開発の進め方（複数の AI と 1
 | ファイル | 中身 |
 |---|---|
 | [HARNESS_RULES.md](HARNESS_RULES.md) | **汎用版のルール。** 役割分担、Git の権限、作業の流れ、レビューとマージ、止める場所、記録の決まり、止まらずに進める決まり、クラウドと PC の分け方。プロジェクトに依存しない |
+| [STUDIO_ORG.md](STUDIO_ORG.md) | **スタジオ体制。** 大手ゲーム会社の役（プロデューサー・ディレクター・QA 班）と 6 つの段の関門を、1 人と複数の AI に当てはめたもの。HARNESS_RULES に重ねて使う |
 | [EXAMPLE_ROBLOX.md](EXAMPLE_ROBLOX.md) | **当てはめの例。** このプロジェクト（Roblox）で、汎用版の【差し替え】をどう埋めているか。Roblox に固有の決まりはここ |
 | [BRUSHUP_PROMPT.md](BRUSHUP_PROMPT.md) | **このプロジェクトを続けて磨くときに AI に渡すプロンプト。** コピーしてそのまま使える。ほかのプロジェクト用のひな形は `templates/BRUSHUP_PROMPT.template.md` |
 | [MINIATURE_PROMPT.md](MINIATURE_PROMPT.md) | **福岡の街のジオラマを「本物のミニチュア」に見えるまで、素材から磨くときのプロンプト。** 目標の見え方（10 のしるし）・見本の台・素材の棚・点数のつけ方・止まる所。体制は BRUSHUP_PROMPT と同じ |
@@ -26,6 +27,11 @@ ANCHORAGE SMASH STUDIO で回している開発の進め方（複数の AI と 1
 | `templates/dot-github/workflows/ci.yml` | `.github/workflows/ci.yml` | CI（guard のテスト ＋ ビルドの置き場所） |
 | `templates/dot-github/pull_request_template.md` | `.github/pull_request_template.md` | PR の本文の書式（PASS / FAIL / NOT RUN の表） |
 | `templates/BRUSHUP_PROMPT.template.md` | `docs/BRUSHUP_PROMPT.md` | 続けて磨くときに AI に渡すプロンプトのひな形（`<...>` を埋めて使う） |
+| `STUDIO_ORG.md` | `docs/STUDIO_ORG.md` | 役と 6 つの段の関門（そのまま写す。担当と上限の数を書き換える） |
+| `templates/DIRECTION.template.md` | `docs/DIRECTION.md` | ゲーム（製品）の芯 3〜5 本と、作らないもの。ディレクター役の基準。持ち主が承認する |
+| `templates/GREENLIGHT.template.md` | `docs/templates/GREENLIGHT.md` | 企画書 1 枚（段 1）。ねらう数字と、やめる条件を先に書く |
+| `templates/POSTMORTEM.template.md` | `docs/templates/POSTMORTEM.md` | 公開 7 日後のふり返り 1 枚（段 6） |
+| `templates/QA_SCRIPT.template.md` | `qa/regression/TEMPLATE.md` | 確認の台本（1 項目 1 ファイル） |
 | `templates/progress.template.md` | `progress.md` | セッションの記録の書式 |
 | `templates/feature_list.template.json` | `feature_list.json` | 作業 ID の一覧と、受け入れフラグ（`passes`） |
 
