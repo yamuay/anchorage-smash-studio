@@ -5,7 +5,7 @@ function mkSheet(){const rows=[];return {rows,getLastRow:()=>rows.length,appendR
 const c={console,JSON,Math,Date,
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=v},deleteProperty:k=>delete props[k],getProperties:()=>props})},
  CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>{cache[k]=v}})},
- LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
+ LockService:{getScriptLock:()=>{throw new Error('steps must not take the script lock')},getUserLock:()=>({tryLock:()=>true,releaseLock(){}})},
  SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet,insertSheet:()=>(sheet=mkSheet())}),flush:()=>flushed++,Dimension:{ROWS:1}},
  Utilities:{formatDate:(d,tz,f)=>{const j=new Date(d.getTime()+9*3600e3).toISOString();return f.length>10?j.slice(0,19).replace('T',' '):j.slice(0,10)}},
  ContentService:{createTextOutput:t=>({setMimeType(){return this},text:t}),MimeType:{JSON:1}},
@@ -36,3 +36,11 @@ let threw=false; try{call([row(45),row(50),row(55),row(60)],5)}catch(e){threw=tr
 A(threw&&sheet.rows.length===6,'控えの書きこみが失敗したらシートに書かない');
 c.PropertiesService.getScriptProperties=realSet;
 r=call([row(45),row(50),row(55),row(60)],5); A(sheet.rows.length===11&&!r.dup,'送り直しで 1 回だけ書かれる');
+// シートへの書きこみが失敗しても、行は失わない（次の回にためている行へもどる）
+const sv=sheet.getRange; let fail=true;
+sheet.getRange=function(){const g=sv.apply(sheet,arguments);if(fail)g.setValues=()=>{throw new Error('sheet')};return g};
+threw=false; try{call([row(65),row(70),row(75),row(80),row(85)],6)}catch(e){threw=true}
+A(threw&&sheet.rows.length===11&&JSON.parse(props.STEPS_STATE).p.length===5,'シートに書けなかった行は p にのこる');
+fail=false; r=call([row(65)],6); A(r.dup===true,'同じ束の送り直しは受けない');
+r=call([row(90)],7); A(sheet.rows.length===17&&JSON.parse(props.STEPS_STATE).p.length===0,'次の回に、書けなかった 5 行と新しい 1 行をまとめて書く');
+props.STEPS_STATE='{broken'; threw=false; try{call([row(95)],8)}catch(e){threw=true} A(threw,'控えがこわれていたら空にもどさず失敗にする');

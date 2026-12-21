@@ -94,7 +94,11 @@ local function pack()
 		end
 		table.insert(batches, b)
 	end
-	-- PLAY-STEPS-001: 行動の記録は別の束（kind = "steps"）・別の列。シート側は kind を見て別のシートに書く
+end
+
+-- PLAY-STEPS-001: 行動の記録は別の束（kind = "steps"）・別の列。シート側は kind を見て別のシートに書く。
+-- だれが・いつ の pack とは分ける（行動の送りが、だれが・いつ の束のまとめ方を変えないように）
+local function packSteps()
 	while #stepRows > 0 do
 		local b = { id = HttpService:GenerateGUID(false), rows = {}, kind = "steps", tries = 0 }
 		while #stepRows > 0 and #b.rows < C.MAX_BATCH do
@@ -293,8 +297,11 @@ local function flushSteps(force)
 	if not force and os.clock() < stepNextTry then
 		return
 	end
-	pack()
-	if #batches > 0 or active > 0 then
+	if #batches > 0 or #rows > 0 or active > 0 then
+		return
+	end
+	packSteps()
+	if #stepBatches == 0 then
 		return
 	end
 	stepActive = true

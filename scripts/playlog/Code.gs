@@ -220,14 +220,20 @@ function stepsRow_(r, today, oldest) {
   return [r.hour, sec, r['new'], r.last, r.steps, ver];
 }
 
-// ためている行と、さいきん受けた束の id を 1 つのプロパティで読み書きする（2 つに分けると、とちゅうの失敗で二重になる）
+// ためている行 w・さいきん受けた束の id s・シートに書いている途中の行 p を、1 つのプロパティで読み書きする。
+// 読めない・形がこわれている時は例外にする（空にもどして、ためた行と控えを失わないように。ゲーム側があとで送り直す）
 function loadStepsState_(props) {
-  try {
-    var v = JSON.parse(props.getProperty(STEPS_STATE_KEY) || '{}');
-    return { w: Array.isArray(v.w) ? v.w : [], s: Array.isArray(v.s) ? v.s : [] };
-  } catch (e) {
-    return { w: [], s: [] };
-  }
+  var raw = props.getProperty(STEPS_STATE_KEY);
+  if (!raw) return { w: [], s: [], p: [] };
+  var v = JSON.parse(raw);
+  if (!v || !Array.isArray(v.w) || !Array.isArray(v.s)) throw new Error('steps_state');
+  return { w: v.w, s: v.s, p: Array.isArray(v.p) ? v.p : [] };
+}
+
+// 行動の記録だけのロック。プレイの記録・削除の依頼（スクリプトのロック）を待たせない。
+// このウェブアプリはいつもオーナーとして動くので、ユーザーのロックは行動の記録どうしで 1 つ
+function stepsLock_() {
+  return LockService.getUserLock();
 }
 
 // ためている行から、消す期限より古い日の行を外す
@@ -242,9 +248,8 @@ function onSteps_(rows, batchId) {
     return reply_({ ok: false, error: 'bad_batch' }); // 束の id は GUID の形だけ
   }
   var cache = CacheService.getScriptCache();
-  var lock = LockService.getScriptLock();
-  // プレイの記録・削除の依頼と同じロック。行動の記録は短く待つだけ（ゲーム側があとで送り直す）
-  if (!lock.tryLock(5000)) {
+  var lock = stepsLock_();
+  if (!lock.tryLock(10000)) {
     return reply_({ ok: false, error: 'busy' });
   }
   try {
@@ -255,7 +260,8 @@ function onSteps_(rows, batchId) {
     }
     var today = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Tokyo', 'yyyy-MM-dd'); // 時計のずれの分 1 日ゆるす
     var oldest = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd');
-    var wait = freshSteps_(st.w, oldest); // ためている間に期限をこえた行は、シートに出さずに捨てる
+    // 前の回にシートへ書けなかった行（p）は、ためている行にもどす。ためている間に期限をこえた行は、シートに出さずに捨てる
+    var wait = freshSteps_(st.p.concat(st.w), oldest);
     var n = 0;
     rows.forEach(function (r) {
       var row = null;
@@ -269,7 +275,7 @@ function onSteps_(rows, batchId) {
         n++;
       }
     });
-    var write = null;
+    var write = [];
     if (wait.length >= STEPS_MIN || JSON.stringify(wait).length > STEPS_WAIT_BYTES) {
       // 順番をまぜて、まとめて書く
       for (var i = wait.length - 1; i > 0; i--) {
@@ -283,17 +289,19 @@ function onSteps_(rows, batchId) {
     }
     st.s.push(batchId);
     if (st.s.length > STEPS_SEEN_MAX) st.s = st.s.slice(st.s.length - STEPS_SEEN_MAX);
-    // 先に控え（ためている行・受けた束の id）を 1 回で書きかえ、そのあとシートに書く。
-    // とちゅうで失敗したら、その行は失われる（二重に書かれるよりよい。行動の記録は数を見るための物）
-    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s }));
+    // 1) 控えを 1 回で書きかえる（書く行は p に入れる＝まだシートに出ていない印）
+    // 2) シートに書いて確定する  3) p を空にする。
+    // 2 で失敗したら p がのこり、次の回にためている行へもどる（失わない）。3 だけ失敗したら、その行は次の回にもう 1 度書かれうる（まれ）
+    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: write }));
     cache.put('s_' + batchId, '1', 21600);
-    if (write) {
+    if (write.length > 0) {
       var sh = stepsSheet_(true);
       var start = lastDataRow_(sh) + 1;
       var need = start + write.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
       sh.getRange(start, 1, write.length, STEPS_HEADER.length).setValues(write);
       SpreadsheetApp.flush(); // ロックを外す前に書きこみを確定する
+      props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: [] }));
     }
     return reply_({ ok: true, kind: 'steps', n: n, drop: rows.length - n });
   } finally {
@@ -307,9 +315,9 @@ function purgeOldSteps_() {
   // ためている行（5 行にたりずシートに出ていない分）も同じ期限で捨てる
   var props = PropertiesService.getScriptProperties();
   var st = loadStepsState_(props);
-  var kept = freshSteps_(st.w, limit);
-  if (kept.length !== st.w.length) {
-    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: kept, s: st.s }));
+  var kept = freshSteps_(st.p.concat(st.w), limit);
+  if (kept.length !== st.w.length || st.p.length > 0) {
+    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: kept, s: st.s, p: [] }));
   }
   var sh = stepsSheet_(false);
   if (!sh) return;
@@ -381,13 +389,18 @@ function purgeOld() {
       }
     }
   } finally {
-    // PLAY-STEPS-001: 行動の記録の古い行も消す。プレイの記録の消し方のあとで・失敗してもそちらを止めない
-    try {
-      purgeOldSteps_();
-    } catch (e) {
-      console.error('purgeOldSteps_ ' + e);
-    }
     lock.releaseLock();
+    // PLAY-STEPS-001: 行動の記録の古い行も消す。プレイの記録のロックを外したあとで・行動の記録だけのロックで・失敗しても止めない
+    var lock2 = stepsLock_();
+    if (lock2.tryLock(30000)) {
+      try {
+        purgeOldSteps_();
+      } catch (e) {
+        console.error('purgeOldSteps_ ' + e);
+      } finally {
+        lock2.releaseLock();
+      }
+    }
   }
 }
 
