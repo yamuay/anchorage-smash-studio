@@ -556,6 +556,7 @@ local function giantTry(player, char)
 			radius = math.sqrt(t.hx * t.hx + t.hz * t.hz) + 6,
 			top = t.top,
 			id = t.id,
+			try = true, -- ONBOARD-SEE-001: 体験の輪（クライアントは この印の輪だけ、体ごしに見える光を付ける。属性より先に届いても分かる）
 		})
 	end
 	player:SetAttribute("GiantTryTotal", total)
@@ -566,7 +567,7 @@ local function giantTry(player, char)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
 	while done < total do
 		local deadline = os.clock() + G.TRY_SECONDS -- 1 こごとに数え直す
-		-- ONBOARD-SEE-001: 何もしないで待っている子に、NUDGE 秒ごとに同じ案内をもう一度出す（前は 25 秒 何も変わらなかった）。0 なら出さない
+		-- ONBOARD-SEE-001: その輪のビルをまだこわしていない子に、NUDGE 秒ごとに同じ案内をもう一度出す（前は 25 秒 何も変わらなかった）。0 なら出さない
 		local nudge = tonumber(G.NUDGE) or 0
 		local nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
 		while os.clock() < deadline and player.Parent == Players and player.Character == char and smashedBy[player] == nil do

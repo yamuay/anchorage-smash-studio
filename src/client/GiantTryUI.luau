@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 
 local UI = require(script.Parent.UI)
+local TownSmash = require(script.Parent.TownSmash) -- ONBOARD-SEE-001: 輪のビルの部品（partsOf）
 
 local G = Config.ONBOARD and Config.ONBOARD.GIANT
 local T = G and G.TEXT
@@ -104,8 +105,50 @@ local function show(which, seconds)
 	panel.Visible = true
 end
 
+-- ONBOARD-SEE-001: はじめての体験の輪のビルを、自分の体ごしにも見える光（Highlight・AlwaysOnTop）でつつむ。
+-- 調べ（2026-12-21 Studio・PC と A06）: 運ばれた先ではカメラが輪のビルの真正面を向き、13 倍になると体がちょうどビルと ▼ をかくした
+-- （1 こ目をこわせたのは体験を始めた人の 71%・パンチ 1 回でこわれるのに）。
+-- はじめはカメラを回す形にしたが、タッチ（A06）ではふつうのカメラ係が向きをもどして回らなかった（PR #400 の 1 回目）。
+-- そこで、カメラにはさわらず、ビルの方を体ごしに見えるようにする（PC・スマホで同じ）。
+-- 見た目だけ（本人の画面）。サーバーが「体験の輪」と知らせた時（data.try）だけ。点滅はしない（光の演出の設定に関わらない、動かない光）
+local SEE = G and G.SEE
+local glow = {} -- 今の輪のビルに付けた Highlight
+local glowId: string? = nil -- 光らせたいビルの id（部品がまだ届いていなければ、届くまでさがす）
+local glowNext = 0
+
+local function clearGlow()
+	glowId = nil
+	for _, hl in ipairs(glow) do
+		hl:Destroy()
+	end
+	table.clear(glow)
+end
+
+local function tryGlow()
+	if glowId == nil or #glow > 0 then
+		return
+	end
+	local parts = TownSmash.partsOf(glowId)
+	for i, p in ipairs(parts) do
+		if i > 4 then
+			break -- 1 けんの部品は 1〜3 つ。Highlight は全部で 31 までなので 4 つまで
+		end
+		local hl = Instance.new("Highlight")
+		hl.Name = "GiantTryGlow"
+		hl.FillColor = UI.colors.gold
+		hl.FillTransparency = SEE.FILL
+		hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+		hl.OutlineTransparency = 0
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop -- 自分の体のうしろでも見える
+		hl.Adornee = p
+		hl.Parent = Workspace
+		table.insert(glow, hl)
+	end
+end
+
 -- ねらうビルの足もとの光る輪と、上の「▼」（本人の画面だけ・当たりなし）
 local function clearTarget()
+	clearGlow()
 	if ring then
 		ring:Destroy()
 		ring = nil
@@ -180,63 +223,6 @@ local function showTarget(data)
 	arrow.Parent = bb
 end
 
--- ONBOARD-SEE-001: はじめての体験の間、ねらうビルが 13 倍の自分の体のうしろにかくれないように、カメラを横へ回す。
--- 調べ（2026-12-21 Studio・PC と A06）: 運ばれた先ではカメラが輪のビルの真正面を向き、13 倍になると体がちょうどビルと ▼ をかくした
--- （1 こ目をこわせたのは体験を始めた人の 71%・パンチ 1 回でこわれるのに）。
--- カメラを、体のまわりで横（たての軸）にだけ回す。ビルが画面の横に来る角度（SEE.SIDE 度）まで、SEE.SECONDS 秒で。
--- 見た目だけ（本人のカメラ）。サーバーへは何も送らない。体験の間（属性 GiantTry）だけ・輪が近い（SEE.NEAR studs まで）時だけ
-local SEE = G and G.SEE
-local turnLeft, turnRate = 0, 0 -- これから回す残りの角度（ラジアン・符号つき）と 1 秒に回す角度
-
-local function flat(v: Vector3): Vector3?
-	local f = Vector3.new(v.X, 0, v.Z)
-	return if f.Magnitude > 0.01 then f.Unit else nil
-end
-
-local function aimCamera(center: Vector3)
-	if not (type(SEE) == "table" and SEE.ENABLED == true) or Players.LocalPlayer:GetAttribute("GiantTry") ~= true then
-		return
-	end
-	local camera = Workspace.CurrentCamera
-	local char = Players.LocalPlayer.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not camera or camera.CameraType ~= Enum.CameraType.Custom or not root or not root:IsA("BasePart") then
-		return
-	end
-	local to = center - root.Position
-	local dir, look = flat(to), flat(camera.CFrame.LookVector)
-	if not dir or not look or Vector3.new(to.X, 0, to.Z).Magnitude > SEE.NEAR then
-		return -- 遠いビルは体にかくれない
-	end
-	-- angle = カメラをたての軸で この角度だけ回すと、ビルが真正面に来る（CFrame.Angles(0, angle, 0) と同じ向きの数え方）。
-	-- もう横に見えている（SIDE − 10 度より外）なら回さない
-	local angle = math.atan2(look:Cross(dir).Y, look:Dot(dir))
-	local side = math.rad(SEE.SIDE)
-	if math.abs(angle) >= side - math.rad(10) then
-		return
-	end
-	-- 回したあとに残る角度を ±SIDE にする（今ずれている側へ。真正面なら正の側）＝回す角度は 今の角度 − 残す角度
-	local want = if angle < 0 then -side else side
-	turnLeft = angle - want
-	turnRate = math.abs(turnLeft) / math.max(0.1, SEE.SECONDS)
-end
-
-local function stepCamera(dt: number)
-	if turnLeft == 0 then
-		return
-	end
-	local camera = Workspace.CurrentCamera
-	if not camera or camera.CameraType ~= Enum.CameraType.Custom or Players.LocalPlayer:GetAttribute("GiantTry") ~= true then
-		turnLeft = 0
-		return
-	end
-	local step = math.min(math.abs(turnLeft), turnRate * dt) * (if turnLeft > 0 then 1 else -1)
-	turnLeft -= step
-	-- 体（カメラの注目点）のまわりで、たての軸だけ回す。ふつうのカメラは、次のコマも今の向きから続ける
-	local focus = camera.Focus.Position
-	camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * camera.CFrame
-end
-
 function GiantTryUI.init()
 	-- NEXT-RING-001（Codex P1）: 輪と ▼ は「はじめての体験」と「いつも次のビルに輪」（Config.NEXT_RING）の両方が使う。
 	-- どちらかが ON なら輪を受け取る。問いの板（どっちで遊ぶ？）は、はじめての体験が ON のときだけ
@@ -254,19 +240,25 @@ function GiantTryUI.init()
 			hide()
 		elseif event == "giantTarget" then
 			showTarget(data)
-			if type(data) == "table" and typeof(data.center) == "Vector3" then
-				aimCamera(data.center)
+			-- ONBOARD-SEE-001: 体験の輪（サーバーが try = true と知らせた輪）だけ、体ごしに見える光を付ける
+			if type(SEE) == "table" and SEE.ENABLED == true and ring and type(data) == "table" and data.try == true and typeof(data.id) == "string" then
+				glowId = data.id
+				glowNext = 0
+				tryGlow()
 			end
 		elseif event == "giantTargetOff" then
 			clearTarget()
 		end
 	end)
-	-- ONBOARD-SEE-001: カメラの係（RenderPriority.Camera）のあとで回す
-	RunService:BindToRenderStep("GiantTrySee", Enum.RenderPriority.Camera.Value + 1, stepCamera)
 	-- のこりの秒と、輪のゆっくりした明るさのゆれ
 	RunService.Heartbeat:Connect(function()
 		if ring then
 			ring.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 5)
+		end
+		-- ONBOARD-SEE-001: ビルの部品がまだ届いていなかった時は、0.5 秒ごとにさがし直す
+		if glowId ~= nil and #glow == 0 and os.clock() >= glowNext then
+			glowNext = os.clock() + 0.5
+			tryGlow()
 		end
 		placeBeacon()
 		if kind and autoLabel then
