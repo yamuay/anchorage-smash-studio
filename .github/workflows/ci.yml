@@ -1,6 +1,7 @@
 # CI for ANCHORAGE SMASH STUDIO (added 2026-11-22, OPS-002).
 # Runs on every PR (not on pushes to main since 2026-12-13; use Run workflow to check main by hand). Checks only what a GitHub runner can check:
 #   - guard regression tests (.claude/hooks/test_guard.py)
+#   - pipeline fields in feature_list.json (scripts/check-pipeline.py, STUDIO-ORG-002)
 #   - in-game text kanji level (scripts/check-kids-kanji.py)
 #   - town traffic routes (scripts/gen-town-traffic.py --check, TOWN-011)
 #   - Hakata kakiyama course (scripts/gen-town-yamakasa.py --check, TOWN-013)
@@ -52,6 +53,9 @@ jobs:
 
       - name: MCP config consistency
         run: python scripts/check-mcp-sync.py
+
+      - name: パイプラインの欄（stage・kpi・kill・review_due の形と、同時に進める数・STUDIO-ORG-002）
+        run: python scripts/check-pipeline.py
 
       - name: Kids kanji check (in-game text uses kanji up to grade 5 only, NFR-3.1)
         run: python scripts/check-kids-kanji.py

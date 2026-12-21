@@ -1137,6 +1137,16 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "Ryota 2026-12-21「スクエア・エニックスのような開発体制のハーネスを提案してください」→ 提案の中の案を、2026-12-09「おすすめがあるなら承認なしで進めて」で進めた。docs/harness/STUDIO_ORG.md・docs/DIRECTION.md（下書き・Ryota さんの承認待ち）・ひな形 4 つ・install.py。ゲームのコードは変えない。passes の決まりと HANDOFF 表 D・G4 は変えていない"
+    },
+    {
+      "id": "STUDIO-ORG-002",
+      "title": "パイプラインの欄（stage・kpi・kill・review_due）と、関門のコマンド 3 つ・サブエージェント 2 つ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "STUDIO-ORG-001"
+      ],
+      "notes": "STUDIO-ORG-001 の続き（3 本の 2 本目）。scripts/check-pipeline.py（CI）・/greenlight・/qa-regression・/postmortem・director-reviewer・qa-planner。段の欄は新しい機能から入れ、前からある項目にはさかのぼらない。ハーネスの作業（STUDIO-ORG-*）には段を付けない。ゲームのコードは変えない"
     }
   ]
 }

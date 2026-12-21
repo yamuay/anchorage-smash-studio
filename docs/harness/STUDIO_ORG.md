@@ -56,7 +56,7 @@
 - **不具合の直しと小さな調整は、段 3 から始める。** 企画書と試作を求めるのは、小・中・大の 3 案を比べる大きさの新しい機能だけ。持ち主が「すぐ作って」と言った機能は、企画書を作りながら試作に入ってよい（段 1 と段 2 を重ねる）。やめる条件だけは必ず先に書く。
 - **やめる条件を先に書く。** 段 1 で「公開 7 日でこの数字に届かなければ消す・直す」を書き、段 6 でそのとおりに見る。数字が取れないときは「unavailable」と書き、推測で埋めない。
 - **段を飛ばしたら、飛ばしたと書く。** 急ぎで段 2 や段 4 を飛ばすときは、PR と `progress.md` に NOT RUN と理由を書く。
-- **段の記録は `feature_list.json`。** `stage`（1〜6）、`kpi`（ねらう数字）、`kill`（やめる条件）、`review_due`（ふり返りの日）を機能ごとに持つ。前からある項目には、さかのぼって入れない。
+- **段の記録は `feature_list.json`。** `stage`（1〜6）、`kpi`（ねらう数字）、`kill`（やめる条件）、`review_due`（ふり返りの日）を機能ごとに持つ。前からある項目には、さかのぼって入れない。形と、同時に進める数は `scripts/check-pipeline.py` が CI で確かめる（持ち主が並列を許した作業は `"wip_exempt": true`）。段を書きかえるのは進行管理の役（コーディネーター）で、実装役は自分の作業 ID の段だけを PR の中で進める。
 
 ## 3. QA 班の回し方
 
@@ -67,7 +67,20 @@
 - **公開の前に、棚の全数を回す**（`/qa-regression`）。途中の PR では、計画役が選んだ台本だけでよい。
 - **AI で確かめられないもの**（2 人以上の対戦、実機、楽しいかどうか）は NOT RUN として一覧に残し、人に頼む。
 
-## 4. ほかのプロジェクトに入れるとき
+## 4. 道具（このリポジトリ）
+
+| 段 | コマンド | サブエージェント |
+|---|---|---|
+| 1 企画 | `/concept-brief`（調べものと 3 案）→ `/greenlight <ID>`（企画書 1 枚と講評） | `concept-researcher`、`director-reviewer` |
+| 2 試作 | `/playtest-evidence <ID>`（動画・画面写し）→ `director-reviewer` に証拠だけを渡す | `playtest-recorder`、`director-reviewer` |
+| 3 本制作 | `/start-feature`、`/pr-draft`、`/team-cycle` | `precheck-reviewer` |
+| 4 QA | `/qa-regression <ID>`、公開の前は `/qa-regression release` | `qa-planner`、`playtest-recorder` |
+| 5 公開 | `docs/PUBLISH_CHECKLIST.md`（持ち主が公開する） | `director-reviewer`（最終講評） |
+| 6 ふり返り | `/postmortem <ID>` | `director-reviewer` |
+
+コマンドとサブエージェントは `.claude/` にあり、`install.py` は写さない（プロジェクトの道具に合わせて書き直すため）。
+
+## 5. ほかのプロジェクトに入れるとき
 
 `install.py` が、`STUDIO_ORG.md` と、`docs/DIRECTION.md`・企画書・ふり返り・確認の台本のひな形を写す。入れたあとに決めること:
 

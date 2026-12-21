@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## STUDIO-ORG-002 パイプラインの欄と、関門のコマンド 3 つ・サブエージェント 2 つ — Claude 2026-12-21
+
+> ブランチ `claude/studio-org-002`（`claude/studio-org-001` の上）。STUDIO-ORG-001 の続き（3 本の 2 本目）。
+- **変更ファイル**: `scripts/check-pipeline.py`（新しい・`feature_list.json` の `stage`・`kpi`・`kill`・`review_due`・`wip_exempt` の形と、本制作 2 本・試作 3 本の上限を確かめる。自分のテストつき）・`.github/workflows/ci.yml`（その 1 行）・`.claude/commands/greenlight.md`・`qa-regression.md`・`postmortem.md`・`.claude/agents/director-reviewer.md`・`qa-planner.md`・`.claude/README.md`・`CLAUDE.md`（道具の 1 文）・`docs/harness/STUDIO_ORG.md`（4 章 道具）・`docs/harness/templates/feature_list.template.json`・`feature_list.json`。
+- **変えないもの**: ゲームのコード・guard（`guard.py`・`settings.json`）・Git の権限・マージの手順・`passes` の決まり。前からある 141 項目には段を入れていない。
+- **Claude の解釈**: 今どの機能が進行中かは、ほかのスレッドの様子が分からないので、この PR では段を 1 つも入れていない。新しい機能から、進行管理の役（コーディネーター）が入れる。ハーネスの作業（STUDIO-ORG-*）には段を付けない。
+- **確かめ（クラウド）**: `python scripts/check-pipeline.py` PASS（中のテスト 7 通り＋今の `feature_list.json`）・ひな形の `feature_list.template.json` も PASS・`python .claude/hooks/test_guard.py` ALL PASS・`python scripts/check-mcp-sync.py` ALL PASS・`ci.yml` は YAML として読める。コマンドとサブエージェントを実際に動かす確かめは NOT RUN（PC のスレッドで、次の新しい機能のときに初めて回る）。
+
 ## STUDIO-ORG-001 スタジオ体制（ディレクター役・6 つの段の関門）の文書とひな形 — Claude 2026-12-21
 
 > ブランチ `claude/studio-org-001`（main 90bfc50 の上）。Ryota 2026-12-21「スクエア・エニックスのような開発体制のハーネスを提案してください」。提案（Claude Doc）の 3 案のうち、おすすめの「中」を、2026-12-09「おすすめがあるなら承認なしで進めて」で進めた。3 本に分けた 1 本目（文書）。
