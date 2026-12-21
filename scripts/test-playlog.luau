@@ -259,6 +259,37 @@ clock += 10000
 S._flush(false)
 check(string.find(posts[#posts].Body, "diag", 1, true) == nil, "届いたあとは diag を送らない")
 
+-- PLAY-STEPS-001: 行動の記録（名前・ID なし）は別の束（kind = "steps"）で送る
+local nPosts = #posts
+S.addSteps(63, "new", "town", { "tryStart" }, { tryStart = 5 })
+clock += 10000
+S._flush(false)
+check(#posts == nPosts, "STEPS が入っていなければ行動の記録は送らない")
+Config.PLAY_LOG.STEPS = true
+Config.PLAY_LOG.STEPS_MAX = 3
+S.addSteps(63, "new", "town", { "tryStart", "trySmash", "bad act", "grow", "rushStart" }, { tryStart = 5.9, trySmash = 8, ["bad act"] = 9, grow = 20, rushStart = 30 })
+S.addSteps(-4, "x", "a b", {}, {})
+clock += 10000
+S._flush(false)
+local sb = posts[#posts].Body
+check(string.find(sb, '"kind":"steps"', 1, true) ~= nil, "行動の記録の束には kind = steps がつく")
+check(string.find(sb, '"steps":"tryStart:5,trySmash:8"', 1, true) ~= nil, "した事は 英字:秒 だけ・上限まで・形がちがう物は入れない")
+check(string.find(sb, '"seconds":65', 1, true) ~= nil and string.find(sb, '"seconds":0', 1, true) ~= nil, "遊んだ秒は 5 秒きざみ・0 より小さくしない")
+check(string.find(sb, '"hour":"20', 1, true) ~= nil and string.find(sb, ":%d%d:%d%d") == nil, "時刻は日と時まで（分・秒なし）")
+check(string.find(sb, '"new":"unknown"', 1, true) ~= nil and string.find(sb, '"last":"none"', 1, true) ~= nil, "決まった字でない値は unknown・none にする")
+check(string.find(sb, "userId", 1, true) == nil and string.find(sb, "name", 1, true) == nil and string.find(sb, "country", 1, true) == nil, "名前・UserId・国は入らない")
+local _, btT = S._rows()
+check(#btT == 0, "行動の記録も届いたら残らない")
+local r4 = { UserId = 904, Name = "kid_mix" }
+addedCb(r4) removingCb(r4)
+S.addSteps(10, "back", "gym", {}, {})
+clock += 10000
+local nP2 = #posts
+S._flush(false)
+check(#posts == nP2 + 2, "プレイの記録と行動の記録は別の束で送る")
+check(string.find(posts[nP2 + 1].Body, '"kind"', 1, true) == nil and string.find(posts[nP2 + 1].Body, "kid_mix", 1, true) ~= nil, "プレイの記録の束には kind がつかない")
+check(string.find(posts[nP2 + 2].Body, "kid_mix", 1, true) == nil and string.find(posts[nP2 + 2].Body, "904", 1, true) == nil, "行動の記録の束に名前・UserId は入らない")
+
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do
 	local p = { UserId = 1000 + i, Name = "p" .. i }

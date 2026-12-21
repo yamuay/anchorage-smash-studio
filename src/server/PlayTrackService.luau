@@ -55,6 +55,7 @@ local F3 = Enum.AnalyticsCustomFieldKeys.CustomField03.Name
 -- [player] = { t0, did = { [act] = した時（入ってからの秒） }, list = { act… }, last = していること, mark = 次の MARKS の番号, new = bool? }
 local sessions = {}
 local FightReadyService, SmashMatchService, TownSparService -- init で読む（たがいに読み合わないように）
+local PlayLogService = require(script.Parent.PlayLogService) -- PLAY-STEPS-001（PlayLogService はほかの係を読まない）
 
 local function enabled(): boolean
 	if not (type(T) == "table" and T.ENABLED == true) then
@@ -204,6 +205,14 @@ local function leave(player)
 	cross(player, s, elapsed) -- 区切りをこえた直後（次に見る前）に出て行った分
 	local seconds = math.clamp(math.floor(elapsed), 0, T.SECONDS_MAX)
 	send(player, "PlayLeave", seconds, lenOf(seconds), s.last, newOf(s))
+	-- PLAY-STEPS-001: この回の行動のまとめを、名前・ID なしで自分のシートにも 1 行（Config.PLAY_LOG.STEPS）。
+	-- Roblox の解析は半日おくれ・一部しか出ないことがあるため。送る数の上限（上の入れ物）とは別
+	local ok, err = pcall(function()
+		PlayLogService.addSteps(elapsed, newOf(s), s.last, s.list, s.did)
+	end)
+	if not ok then
+		warn("[PlayTrackService] steps " .. tostring(err))
+	end
 end
 
 function PlayTrackService.init()

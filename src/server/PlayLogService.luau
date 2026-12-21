@@ -31,6 +31,7 @@ local PlayLogService = {}
 
 local joined = {} -- [player] = { t = 入った os.time(), userId, name }
 local rows = {} -- まだ束にしていない行
+local stepRows = {} -- PLAY-STEPS-001: まだ束にしていない「行動の記録」の行（名前・ID なし。別のシートに書かれる）
 local batches = {} -- 送る束（送れなかった束は先頭に戻す）: { id, rows }
 local active = 0 -- いま送っている flush の数（閉じるときは、送っている途中でも残りを送る）
 local failStreak = 0
@@ -53,7 +54,7 @@ local function logFailure(kind, status)
 end
 
 local function queuedCount()
-	local n = #rows
+	local n = #rows + #stepRows
 	for _, b in ipairs(batches) do
 		n += #b.rows
 	end
@@ -65,6 +66,8 @@ local function trim()
 	while queuedCount() > C.MAX_QUEUE do
 		if #batches > 0 then
 			table.remove(batches, 1)
+		elseif #stepRows > 0 then
+			table.remove(stepRows, 1) -- 行動の記録から先に捨てる（だれが・いつ の記録を先に守る）
 		else
 			table.remove(rows, 1)
 		end
@@ -76,6 +79,14 @@ local function pack()
 		local b = { id = HttpService:GenerateGUID(false), rows = {} }
 		while #rows > 0 and #b.rows < C.MAX_BATCH do
 			table.insert(b.rows, table.remove(rows, 1))
+		end
+		table.insert(batches, b)
+	end
+	-- PLAY-STEPS-001: 行動の記録は別の束（kind = "steps"）。シート側は kind を見て別のシートに書く
+	while #stepRows > 0 do
+		local b = { id = HttpService:GenerateGUID(false), rows = {}, kind = "steps" }
+		while #stepRows > 0 and #b.rows < C.MAX_BATCH do
+			table.insert(b.rows, table.remove(stepRows, 1))
 		end
 		table.insert(batches, b)
 	end
@@ -125,7 +136,7 @@ end
 
 -- 1 つの束を送る。戻り値: true（届いた）| false
 local function post(b)
-	local payload = { v = 1, batch = b.id, rows = b.rows }
+	local payload = { v = 1, batch = b.id, rows = b.rows, kind = b.kind } -- kind は行動の記録の束だけ（"steps"）
 	if lastFail then
 		payload.diag = lastFail
 	end
@@ -312,6 +323,45 @@ function PlayLogService.init()
 		end
 		flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る
 	end)
+end
+
+-- PLAY-STEPS-001（オーナー 2026-12-21「プレイ時間を伸ばすための機能を追加するためにプレイヤーの行動をトラッキングして、PDCAを回すことはできますか？」
+-- → カード「行動の記録を、名前と ID なしで自分のシートにも残してよいですか」に「シートにも残す」）:
+-- 1 回の遊びの行動のまとめを 1 行、同じ送り先の別のシート（roblox_play_steps）へ。PlayTrackService が、子が出た時に呼ぶ。
+-- 決まり: 名前・UserId・国・サーバーの印は入れない。時刻は「日と時」まで（分・秒は入れない＝だれが・いつ の記録と つなげない）。
+-- 入れるのは 日と時・遊んだ秒（5 秒きざみ）・はじめての人か・出た時にしていた事・した事と入ってからの秒（決まった英字と数だけ）・place の版。
+-- row の形はここで作り直す（呼ぶ側の値をそのまま送らない）。STEPS = false・ENABLED = false・Studio では何もしない
+local function enabledSteps(): boolean
+	if not (C.ENABLED and C.STEPS == true) then
+		return false
+	end
+	return not RunService:IsStudio() or C.IN_STUDIO == true
+end
+
+function PlayLogService.addSteps(seconds: number, isNew: string, last: string, list: { string }, did: { [string]: number })
+	if not enabledSteps() then
+		return
+	end
+	local parts = {}
+	for i, act in ipairs(list) do
+		if i > C.STEPS_MAX then
+			break
+		end
+		local at = did[act]
+		if type(act) == "string" and string.match(act, "^%a[%w]*$") and #act <= 16 and type(at) == "number" then
+			table.insert(parts, act .. ":" .. tostring(math.clamp(math.floor(at), 0, 99999)))
+		end
+	end
+	local d = os.date("!*t", os.time() + 9 * 3600)
+	table.insert(stepRows, {
+		hour = string.format("%04d-%02d-%02d %02d", d.year, d.month, d.day, d.hour),
+		seconds = math.clamp(math.floor(seconds / 5 + 0.5) * 5, 0, 86400),
+		new = if isNew == "new" or isNew == "back" then isNew else "unknown",
+		last = if type(last) == "string" and string.match(last, "^%a[%w]*$") and #last <= 16 then last else "none",
+		steps = table.concat(parts, ","),
+		ver = game.PlaceVersion,
+	})
+	trim()
 end
 
 -- 確認用（Studio の確認・テスト）
