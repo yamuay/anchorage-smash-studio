@@ -42,7 +42,7 @@ Limits: see "What the guard is (and is not)" above. Parsing details: it undoes `
 | D3 implement | Claude on a human-created branch | (normal editing) |
 | Cheap pre-check before the PR | Claude subagent, read-only | `precheck-reviewer` -> `review_feedback/latest.json` |
 | Asset pipeline (Blender -> FBX -> upload after owner OK -> Studio build) | Claude via Blender + Studio MCP | `/asset-pipeline <AST-/GYM- ID>` |
-| Codex review loop (read-only, max 3 rounds, max 4 Codex calls per ID) -> Claude fixes -> stop for human | Claude launches Codex CLI | `/team-cycle <ID>` (OPS-002: review stage only) |
+| Codex review loop (read-only, max 9 rounds, max 10 Codex calls per ID; owner 2026-12-21) -> Claude fixes -> stop for human | Claude launches Codex CLI | `/team-cycle <ID>` (OPS-002: review stage only) |
 | D4 solo playtest evidence | Claude via Studio MCP | `/playtest-evidence <ID>` -> `playtest-recorder` |
 | PR / commit text, Codex request | Claude writes text only | `/pr-draft <ID>` |
 | Independent PR review | **Codex** (started by the human) | paste the request from `/pr-draft` |

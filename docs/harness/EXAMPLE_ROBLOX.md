@@ -71,7 +71,7 @@
 | もの | 場所 | 使いどころ |
 |---|---|---|
 | Codex・Grok の起動スクリプト（Windows・PowerShell） | `scripts/run-codex-review.ps1`、`scripts/run-grok-critique.ps1`、`scripts/launcher-common.ps1` | PC の上で、Claude からほかの AI の CLI を起動するとき。PR の `@codex review` だけで足りるなら要らない |
-| レビューの繰り返しの手順（最大 3 回・Codex の呼び出しは 4 回まで） | `.claude/commands/team-cycle.md` | レビューを PC の上で自動で回すとき |
+| レビューの繰り返しの手順（最大 9 回・Codex の呼び出しは 10 回まで（2026-12-21 オーナーが 3 回・4 回から上げた）） | `.claude/commands/team-cycle.md` | レビューを PC の上で自動で回すとき |
 | 作業の開始・PR の作成のコマンド | `.claude/commands/start-feature.md`、`pr-draft.md` | 手順をスラッシュコマンドにしたいとき |
 | 企画の段階の進め方（市場調査・S／M／L の 3 案・公開後の PDCA） | `docs/AI_TEAM_WORKFLOW.md`、`docs/MARKET_RESEARCH_PLAYBOOK.md`、`docs/POST_RELEASE_PDCA.md` | 利用者向けの製品を作るとき |
 | セッションの引き継ぎの書式 | `harness/SESSION_HANDOFF_TEMPLATE.md` | AI から AI、AI から人へ作業を渡すとき |
