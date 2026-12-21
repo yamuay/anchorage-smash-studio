@@ -7,7 +7,7 @@
 
 - [ ] G1 `REQUIREMENTS_FROZEN` 済み
 - [ ] G3 `REVIEW_PASS`: `review_feedback/latest.json` が blocker 0・憲章 BLOCK 0
-- [ ] G4 `PLAYTEST_OK`: 小 5 の 5 名以上のプレイテスト合格（`PLAYTEST_PLAN.md`）
+- [ ] 版ごとの受け入れ（2026-12-22 から G4 に代わる関門）: `/qa-regression release` の全数が FAIL 0、NOT RUN は理由つきの一覧、ディレクターの最終講評（`docs/harness/STUDIO_ORG.md` 5 章）。小 5 のプレイテスト（`PLAYTEST_PLAN.md`）は、できたときに別に記録する（版ごとの必須ではない）
 
 ## 2. コード・ビルド
 
@@ -16,7 +16,7 @@
 - [ ] `src` に API キー・Webhook・秘密なし（`Secret` / `HttpService` を grep）
 - [ ] `HttpService` を使っていない（MVP）
 - [ ] スコア・勝敗・進行がサーバー権威（クライアントの生値を信じない）
-- [ ] すべての `feature_list.json` の `passes` が人間の Play 確認後に `true`
+- [ ] 2 人以上の対戦・スマホ実機など、人だけが確かめられる項目を NOT RUN の一覧で見た（`passes` は公開の関門ではない・2026-12-22）
 
 ## 3. 子ども体験（憲章）
 

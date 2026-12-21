@@ -25,7 +25,7 @@ After an owner-approved launch use `docs/POST_RELEASE_PDCA.md`. Measure anonymou
 - Never commit directly to `main`; one feature ID per feature branch / PR. **AI does not perform commits, pushes, PR creation or merge on behalf of the local workflow unless the human formally changes `HANDOFF.md`/Obsidian authority.**
 - Respect G1/G1b freezes; do not restore the removed lobby, shadow/power bag, or entrance.
 - Do not declare code review equal to gameplay acceptance.
-- Keep `feature_list.json` `passes:false` until human Play verification authorizes the change.
+- Keep `feature_list.json` `passes:false` until human Play verification authorizes the change; AI agents never set it. Since 2026-12-22 (owner decision) release acceptance is per published version, not per feature: the full regression shelf (`/qa-regression release`) with zero FAIL plus the owner publishing that version (`docs/harness/STUDIO_ORG.md` chapter 5). `passes` is no longer the publish gate.
 - Preserve private release status. No automatic PUBLIC, in-game monetization, unapproved external links or child-identifying tracking.
 - Max two simultaneous AI agents; never concurrently edit the same file.
 - Report test evidence as PASS / FAIL / NOT RUN, distinguishing Studio MCP simulation, Local Server multi-client and physical-device tests.
