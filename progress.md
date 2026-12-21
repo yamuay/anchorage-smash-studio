@@ -3,6 +3,14 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## STUDIO-ORG-003 確認の台本の棚（はじめの 10 本） — Claude 2026-12-21
+
+> ブランチ `claude/studio-org-003`（`claude/studio-org-002` の上）。STUDIO-ORG-001 の続き（3 本の 3 本目）。
+- **変更ファイル**: `qa/regression/README.md`（回し方・足し方・一覧）・`TEMPLATE.md`・`QA-001`〜`QA-010`（ビルドと静的チェック／入って 30 秒／はじめての 30 秒／リングでコーチと練習／街で吹っ飛ばす／大きな神さま／ロッカー／スマホ表示／重さ／2 人以上＝人だけ）・`feature_list.json`。
+- **変えないもの**: ゲームのコード・guard・CI。
+- **Claude の解釈**: 10 本は、よく遊ばれる流れと、これまで PR のたびに手で確かめてきた項目（`progress.md`・`docs/harness/EXAMPLE_ROBLOX.md`）から選んだ。**文書と記録から書いた下書きで、まだ 1 回も回していない。** 重さ（QA-009）の「前より 20% をこえて悪くならない」は Claude が置いた仮の線で、はじめの記録を見て直す。
+- **確かめ（クラウド）**: 文書だけなので、回した確かめは `python scripts/check-pipeline.py` PASS と、リンク先のファイルがあることだけ。**台本を Studio で回す確かめは NOT RUN**（PC のスレッドで、次の公開の前に `/qa-regression release` を回す）。
+
 ## STUDIO-ORG-002 パイプラインの欄と、関門のコマンド 3 つ・サブエージェント 2 つ — Claude 2026-12-21
 
 > ブランチ `claude/studio-org-002`（`claude/studio-org-001` の上）。STUDIO-ORG-001 の続き（3 本の 2 本目）。
