@@ -20,7 +20,7 @@
 #>
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^[A-Z]+(-[A-Z0-9]+)+$')][string]$FeatureId,
-  [Parameter(Mandatory = $true)][ValidateRange(1, 4)][int]$Attempt,
+  [Parameter(Mandatory = $true)][ValidateRange(1, 10)][int]$Attempt,
   [Parameter(Mandatory = $true)][string]$PromptFile,
   [string]$OutDir = (Join-Path $env:TEMP 'anchorage-codex-review')
 )
@@ -44,7 +44,7 @@ $ledger = Join-Path $env:LOCALAPPDATA 'anchorage-smash-studio\codex-reservations
 Assert-Outside $ledger $repo 'Reservation ledger'
 $reservation = Join-Path $ledger ("{0}-A{1}.reserved" -f $FeatureId, $Attempt)
 try { New-ExclusiveFile $reservation ([Text.Encoding]::UTF8.GetBytes((Get-Date -Format o))) }
-catch { throw "Attempt $FeatureId-A$Attempt was already reserved ($reservation). Use the next attempt number (cap 4)." }
+catch { throw "Attempt $FeatureId-A$Attempt was already reserved ($reservation). Use the next attempt number (cap 10)." }
 $run = New-RunDirectory $OutDir ("{0}_A{1}" -f $FeatureId, $Attempt)
 $result = Join-Path $run 'result.md'; $log = Join-Path $run 'stdout.log'; $err = Join-Path $run 'stderr.log'
 
