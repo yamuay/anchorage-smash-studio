@@ -268,23 +268,45 @@ S._flush(false)
 check(#posts == nPosts, "STEPS が入っていなければ行動の記録は送らない")
 Config.PLAY_LOG.STEPS = true
 Config.PLAY_LOG.STEPS_MAX = 3
+Config.PLAY_LOG.STEPS_TRIES = 3
+Config.PLAY_LOG.STEPS_CLOSE = 20
 S.addSteps(63, "new", "town", { "tryStart", "trySmash", "bad act", "grow", "rushStart" }, { tryStart = 5.9, trySmash = 8, ["bad act"] = 9, grow = 20, rushStart = 30 })
 S.addSteps(-4, "x", "a b", {}, {})
 clock += 10000
 S._flush(false)
-local _, btOld = S._rows()
-check(#btOld == 1 and btOld[1].kind == "steps", "古い版の受け口（kind を返さない）なら、届いたとみなさず束を残す")
+local _, btOld = S._steps()
+local _, btOldMain = S._rows()
+check(#btOld == 1 and btOld[1].kind == "steps" and #btOldMain == 0, "古い版の受け口（kind を返さない）なら、届いたとみなさず行動の束を残す（だれが・いつ の列には入れない）")
+-- 古い受け口のまま: 行動の束が待ちの間でも、だれが・いつ の束はすぐ送られ、diag もつかない
+local rOld = { UserId = 906, Name = "kid_oldscript" }
+addedCb(rOld) removingCb(rOld)
+local nPo = #posts
+S._flush(false)
+check(#posts == nPo + 1 and string.find(posts[#posts].Body, "kid_oldscript", 1, true) ~= nil, "行動の束が待ちの間も、だれが・いつ の束は待たずに送る")
+check(string.find(posts[#posts].Body, "diag", 1, true) == nil, "行動の束の失敗は、だれが・いつ の束の diag に入れない")
+clock += 10000
+S._flush(false)
+check(#(select(2, S._steps())) == 1, "2 回目の失敗ではまだ残す")
+clock += 10000
+S._flush(false)
+check(#(select(2, S._steps())) == 0, "同じ行動の束は 3 回まで。こえたら捨てる（たまり続けない）")
+local nPd = #posts
+clock += 10000
+S._flush(false)
+check(#posts == nPd, "捨てたあとは送らない")
 nextBody = '{"ok":true,"kind":"steps","n":1}'
+S.addSteps(63, "new", "town", { "tryStart", "trySmash", "bad act", "grow", "rushStart" }, { tryStart = 5.9, trySmash = 8, ["bad act"] = 9, grow = 20, rushStart = 30 })
+S.addSteps(-4, "x", "a b", {}, {})
 clock += 10000
 S._flush(false)
 local sb = posts[#posts].Body
 check(string.find(sb, '"kind":"steps"', 1, true) ~= nil, "行動の記録の束には kind = steps がつく")
 check(string.find(sb, '"steps":"tryStart:5,trySmash:8"', 1, true) ~= nil, "した事は 英字:秒 だけ・上限まで・形がちがう物は入れない")
 check(string.find(sb, '"seconds":65', 1, true) ~= nil and string.find(sb, '"seconds":0', 1, true) ~= nil, "遊んだ秒は 5 秒きざみ・0 より小さくしない")
-check(string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d [01][0268]"') ~= nil and string.find(sb, ":%d%d:%d%d") == nil, "時刻は日と 6 時間ごとの時間帯まで（分・秒なし）")
+check((string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 00"') or string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 06"') or string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 12"') or string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 18"')) ~= nil and string.find(sb, ":%d%d:%d%d") == nil, "時刻は日と 6 時間ごとの時間帯まで（分・秒なし）")
 check(string.find(sb, '"new":"unknown"', 1, true) ~= nil and string.find(sb, '"last":"none"', 1, true) ~= nil, "決まった字でない値は unknown・none にする")
 check(string.find(sb, "userId", 1, true) == nil and string.find(sb, "name", 1, true) == nil and string.find(sb, "country", 1, true) == nil, "名前・UserId・国は入らない")
-local _, btT = S._rows()
+local _, btT = S._steps()
 check(#btT == 0, "行動の記録も届いたら残らない")
 local r4 = { UserId = 904, Name = "kid_mix" }
 addedCb(r4) removingCb(r4)

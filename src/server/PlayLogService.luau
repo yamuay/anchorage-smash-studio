@@ -33,6 +33,10 @@ local joined = {} -- [player] = { t = 入った os.time(), userId, name }
 local rows = {} -- まだ束にしていない行
 local closeHooks = {} -- PLAY-STEPS-001: サーバーが閉じるとき、最後の送りの前に呼ぶ関数
 local stepRows = {} -- PLAY-STEPS-001: まだ束にしていない「行動の記録」の行（名前・ID なし。別のシートに書かれる）
+local stepBatches = {} -- PLAY-STEPS-001: 行動の記録の束 { id, rows, kind = "steps", tries }。ほかの束とは別の列・別の待ち時間
+local stepStreak = 0
+local stepNextTry = 0 -- os.clock()。この時刻までは行動の記録を送らない（失敗のあと）
+local stepDeadline = math.huge -- os.clock()。閉じるとき、この時刻をすぎたら行動の記録は送らない
 local batches = {} -- 送る束（送れなかった束は先頭に戻す）: { id, rows }
 local active = 0 -- いま送っている flush の数（閉じるときは、送っている途中でも残りを送る）
 local failStreak = 0
@@ -59,24 +63,20 @@ local function queuedCount()
 	for _, b in ipairs(batches) do
 		n += #b.rows
 	end
+	for _, b in ipairs(stepBatches) do
+		n += #b.rows
+	end
 	return n
 end
 
 -- たまりすぎたら古い束・古い行から捨てる（サーバーのメモリを守る）
 local function trim()
 	while queuedCount() > C.MAX_QUEUE do
-		-- 行動の記録から先に捨てる（だれが・いつ の記録を先に守る）: まだ束にしていない行 → 行動の束 → ほかの束 → 行
-		local stepsAt = nil
-		for i, b in ipairs(batches) do
-			if b.kind == "steps" then
-				stepsAt = i
-				break
-			end
-		end
+		-- 行動の記録から先に捨てる（だれが・いつ の記録を先に守る）: 行動の行 → 行動の束 → ほかの束 → 行
 		if #stepRows > 0 then
 			table.remove(stepRows, 1)
-		elseif stepsAt then
-			table.remove(batches, stepsAt)
+		elseif #stepBatches > 0 then
+			table.remove(stepBatches, 1)
 		elseif #batches > 0 then
 			table.remove(batches, 1)
 		else
@@ -93,13 +93,13 @@ local function pack()
 		end
 		table.insert(batches, b)
 	end
-	-- PLAY-STEPS-001: 行動の記録は別の束（kind = "steps"）。シート側は kind を見て別のシートに書く
+	-- PLAY-STEPS-001: 行動の記録は別の束（kind = "steps"）・別の列。シート側は kind を見て別のシートに書く
 	while #stepRows > 0 do
-		local b = { id = HttpService:GenerateGUID(false), rows = {}, kind = "steps" }
+		local b = { id = HttpService:GenerateGUID(false), rows = {}, kind = "steps", tries = 0 }
 		while #stepRows > 0 and #b.rows < C.MAX_BATCH do
 			table.insert(b.rows, table.remove(stepRows, 1))
 		end
-		table.insert(batches, b)
+		table.insert(stepBatches, b)
 	end
 end
 
@@ -203,8 +203,7 @@ local function post(b)
 	-- 古い版の受け口は ok:true を返して何も書かないので、そのままだと記録がだまって消える（Codex P1）
 	local okKind = b.kind == nil or (okDecode and typeof(data) == "table" and data.kind == b.kind)
 	if okDecode and typeof(data) == "table" and data.ok == true and not okKind then
-		failCode("old_script", status)
-		logFailure("シートの受け口が古い版", status)
+		logFailure("シートの受け口が古い版", status) -- だれが・いつ の束の diag には入れない
 		return false
 	end
 	if okDecode and typeof(data) == "table" and data.ok == true then
@@ -229,11 +228,9 @@ local function flush(force)
 	if active > 0 and not force then
 		return
 	end
-	if not force and os.clock() < nextTry then
-		return
-	end
 	pack()
-	if #batches == 0 then
+	local skipMain = #batches == 0 or (not force and os.clock() < nextTry)
+	if skipMain and #stepBatches == 0 then
 		return
 	end
 	-- 1 つの束が失敗しても止めずに、ほかの束も送る（PLAY-LOG-004）。
@@ -243,7 +240,7 @@ local function flush(force)
 	-- まだ送っていない束は共有の batches に残したまま 1 つずつ取り出す（送っている途中にサーバーが閉じても、
 	-- 閉じるときの force の flush が残りを引きつげるように）。失敗した束はすぐ batches のうしろへもどす。
 	active += 1
-	local n = #batches
+	local n = if skipMain then 0 else #batches
 	local nFailed = 0
 	for _ = 1, n do
 		local b = table.remove(batches, 1)
@@ -259,9 +256,34 @@ local function flush(force)
 		-- 全部失敗: 間をあける（送り先が止まっているかもしれない）
 		failStreak += 1
 		nextTry = os.clock() + math.min(C.FLUSH * 2 ^ failStreak, C.MAX_BACKOFF)
-	else
+	elseif n > 0 then
 		-- 1 つでも届いた: 送り先は動いている。失敗した束はつぎの FLUSH でまた送る
 		failStreak = 0
+	end
+	-- PLAY-STEPS-001: 行動の記録は、いつも だれが・いつ の束のあとに送る。失敗しても上の待ち時間・順番にはひびかせない。
+	-- 1 つ失敗したらそこで止めて間をあける。同じ束は STEPS_TRIES 回まで（こえたら捨てる＝古い受け口でたまり続けない）。
+	-- 閉じるときは stepDeadline まで（だれが・いつ の束を先に送り終えてから・残り時間の中だけ）
+	if nFailed == 0 and (force or os.clock() >= stepNextTry) then
+		for _ = 1, #stepBatches do
+			if os.clock() >= stepDeadline then
+				break
+			end
+			local b = table.remove(stepBatches, 1)
+			if not b then
+				break
+			end
+			if post(b) then
+				stepStreak = 0
+			else
+				b.tries += 1
+				if b.tries < C.STEPS_TRIES then
+					table.insert(stepBatches, 1, b)
+				end
+				stepStreak += 1
+				stepNextTry = os.clock() + math.min(C.FLUSH * 2 ^ stepStreak, C.MAX_BACKOFF)
+				break
+			end
+		end
 	end
 	active -= 1
 	trim()
@@ -341,6 +363,7 @@ function PlayLogService.init()
 			pcall(f)
 		end
 		local deadline = os.clock() + C.CLOSE_WAIT
+		stepDeadline = os.clock() + C.STEPS_CLOSE -- 行動の記録は、閉じはじめてからこの秒まで
 		while active > 0 and os.clock() < deadline do
 			task.wait(0.2)
 		end
@@ -394,6 +417,9 @@ end
 
 -- 確認用（Studio の確認・テスト）
 PlayLogService._jst = jst
+PlayLogService._steps = function()
+	return stepRows, stepBatches
+end
 PlayLogService._rows = function()
 	return rows, batches
 end

@@ -234,6 +234,9 @@ function PlayTrackService.init()
 	Players.PlayerRemoving:Connect(leave)
 	-- PLAY-STEPS-001: サーバーが閉じるとき、まだ残っている人の分も、最後の送りの前にしめる（leave は 1 人 1 回だけ動く）
 	PlayLogService.onClose(function()
+		if Config.PLAY_LOG.STEPS ~= true then
+			return -- 行動の記録を送らないときは、前と同じ（閉じるときに何も足さない）
+		end
 		for player in pairs(sessions) do
 			leave(player)
 		end

@@ -167,13 +167,22 @@ function doPost(e) {
 
 // PLAY-STEPS-001: 1 回の遊びの行動のまとめ（名前・UserId・国なし）をシート roblox_play_steps に書く。
 // オーナー 2026-12-21「行動の記録を、名前と ID なしで自分のシートにも残してよいですか」→「シートにも残す」。
-// 列: 日と時間帯（6 時間ごと）・遊んだ秒・はじめての人か・出た時にしていた事・した事（英字:秒 をカンマで）・place の版・束の id。
-// 記録した時刻は書かない（プレイの記録の「記録した時刻」と合わせて、同じ回だと分かってしまうため）。
-// 形がちがう行は捨てる。同じ束は 2 回書かない。KEEP_DAYS 日より古い行は purgeOld で消す。roblox_play_log とは つなげない。
-// 返事には kind: 'steps' を入れる（ゲーム側は、これがない返事＝古い版の受け口 を「届いていない」とあつかう）
+// 列: 日と時間帯（6 時間ごと）・遊んだ秒・はじめての人か・出た時にしていた事・した事（英字:秒 をカンマで）・place の版。
+// プレイの記録（roblox_play_log）と行をつなげにくくする決まり:
+//   ・記録した時刻も束の id も書かない。
+//   ・届いた行はすぐ書かず、スクリプトのプロパティにためて、STEPS_MIN 行たまったら順番をまぜてまとめて書く
+//     （プレイの記録と同じ時に 1 行ずつ増えない・ならび順が同じにならない）。
+//   ・それでも、来る人が少ないと遊んだ長さから同じ回だと分かりうる（SAFETY_MATRIX に書いた残る限界）。
+// 形がちがう行は捨てる。同じ束は 2 回受けない（キャッシュと、さいきんの束の id の控え）。
+// KEEP_DAYS 日より古い行は 1 日 1 回の purgeOld で消す。
+// 返事には kind: 'steps' と、受けた数 n・捨てた数 drop を入れる（ゲーム側は kind のない返事＝古い版の受け口 を「届いていない」とあつかう）
 var STEPS_SHEET = 'roblox_play_steps';
-var STEPS_HEADER = ['日と時間帯（日本時間・6 時間ごと）', '遊んだ秒', 'はじめての人か', '出た時にしていた事', 'した事（英字:入ってからの秒）', 'place の版', '束の id'];
-var STEPS_ID_COL = 7;
+var STEPS_HEADER = ['日と時間帯（日本時間・6 時間ごと）', '遊んだ秒', 'はじめての人か', '出た時にしていた事', 'した事（英字:入ってからの秒）', 'place の版'];
+var STEPS_MIN = 5; // この行数がたまるまでシートに書かない
+var STEPS_WAIT_KEY = 'STEPS_WAIT'; // ためている行（JSON）
+var STEPS_WAIT_BYTES = 7000; // プロパティ 1 つの上限（約 9KB）より手前で書き出す
+var STEPS_SEEN_KEY = 'STEPS_SEEN'; // さいきん受けた束の id（JSON・STEPS_SEEN_MAX こまで）
+var STEPS_SEEN_MAX = 150;
 
 function stepsSheet_(create) {
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
@@ -188,13 +197,21 @@ function stepsSheet_(create) {
     sh.setFrozenRows(1);
     sh.getRange('A:A').setNumberFormat('@');
     sh.getRange('C:E').setNumberFormat('@');
-    sh.getRange('G:G').setNumberFormat('@');
   }
   return sh;
 }
 
+function loadJsonList_(props, key) {
+  try {
+    var v = JSON.parse(props.getProperty(key) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 // 行 1 つを確かめて、シートに書く形にする。形がちがえば null
-function stepsRow_(r, batchId, today, oldest) {
+function stepsRow_(r, today, oldest) {
   if (!r || typeof r !== 'object') return null;
   if (typeof r.hour !== 'string' || typeof r.seconds !== 'number' || typeof r['new'] !== 'string' || typeof r.last !== 'string' || typeof r.steps !== 'string') return null;
   var m = /^(\d{4})-(\d{2})-(\d{2}) (00|06|12|18)$/.exec(r.hour);
@@ -210,12 +227,12 @@ function stepsRow_(r, batchId, today, oldest) {
   if (r.steps.length > 1000) return null;
   if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,39}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
   var ver = (typeof r.ver === 'number' && isFinite(r.ver) && r.ver >= 0 && r.ver <= 1000000) ? Math.round(r.ver) : 0;
-  return [r.hour, sec, r['new'], r.last, r.steps, ver, batchId];
+  return [r.hour, sec, r['new'], r.last, r.steps, ver];
 }
 
 function onSteps_(rows, batchId) {
   if (!/^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/.test(batchId)) {
-    return reply_({ ok: false, error: 'bad_batch' }); // 束の id は GUID の形だけ（式としてよまれる字を入れない）
+    return reply_({ ok: false, error: 'bad_batch' }); // 束の id は GUID の形だけ
   }
   var cache = CacheService.getScriptCache();
   var lock = LockService.getScriptLock();
@@ -223,38 +240,56 @@ function onSteps_(rows, batchId) {
     return reply_({ ok: false, error: 'busy' });
   }
   try {
-    var sh = stepsSheet_(true);
-    var last = lastDataRow_(sh);
-    if (cache.get('s_' + batchId) || (last >= 2 && sh.getRange(2, STEPS_ID_COL, last - 1, 1).createTextFinder(batchId).matchEntireCell(true).findNext() !== null)) {
+    var props = PropertiesService.getScriptProperties();
+    var seen = loadJsonList_(props, STEPS_SEEN_KEY);
+    if (cache.get('s_' + batchId) || seen.indexOf(batchId) >= 0) {
       return reply_({ ok: true, kind: 'steps', dup: true });
     }
     var today = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Tokyo', 'yyyy-MM-dd'); // 時計のずれの分 1 日ゆるす
     var oldest = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd');
-    var out = [];
+    var wait = loadJsonList_(props, STEPS_WAIT_KEY);
+    var n = 0;
     rows.forEach(function (r) {
       var row = null;
       try {
-        row = stepsRow_(r, batchId, today, oldest);
+        row = stepsRow_(r, today, oldest);
       } catch (e) {
         row = null; // 形のおかしい 1 行で束ごと止めない
       }
-      if (row) out.push(row);
+      if (row) {
+        wait.push(row);
+        n++;
+      }
     });
-    if (out.length > 0) {
-      var start = last + 1;
-      var need = start + out.length - 1 - sh.getMaxRows();
+    var text = JSON.stringify(wait);
+    if (wait.length >= STEPS_MIN || text.length > STEPS_WAIT_BYTES) {
+      // 順番をまぜて、まとめて書く
+      for (var i = wait.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = wait[i];
+        wait[i] = wait[j];
+        wait[j] = t;
+      }
+      var sh = stepsSheet_(true);
+      var start = lastDataRow_(sh) + 1;
+      var need = start + wait.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
-      sh.getRange(start, 1, out.length, STEPS_HEADER.length).setValues(out);
-      SpreadsheetApp.flush(); // ロックを外す前に書きこみを確定する
+      sh.getRange(start, 1, wait.length, STEPS_HEADER.length).setValues(wait);
+      SpreadsheetApp.flush(); // 控えを消す前・ロックを外す前に書きこみを確定する
+      text = '[]';
     }
+    props.setProperty(STEPS_WAIT_KEY, text);
+    seen.push(batchId);
+    if (seen.length > STEPS_SEEN_MAX) seen = seen.slice(seen.length - STEPS_SEEN_MAX);
+    props.setProperty(STEPS_SEEN_KEY, JSON.stringify(seen));
     cache.put('s_' + batchId, '1', 21600);
-    return reply_({ ok: true, kind: 'steps', n: out.length });
+    return reply_({ ok: true, kind: 'steps', n: n, drop: rows.length - n });
   } finally {
     lock.releaseLock();
   }
 }
 
-// 行動の記録の古い行（KEEP_DAYS 日より前の日）を消す。purgeOld から呼ぶ（1 日 1 回なので、長くて KEEP_DAYS + 1 日のこる）
+// 行動の記録の古い行（KEEP_DAYS 日より前の日）を消す。purgeOld から呼ぶ（1 日 1 回・日で切るので、KEEP_DAYS 日をこえて 1〜2 日のこることがある。トリガーが止まればもっと長くのこる）
 function purgeOldSteps_() {
   var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd');
   var sh = stepsSheet_(false);
@@ -313,7 +348,6 @@ function purgeOld() {
     var props = PropertiesService.getScriptProperties();
     var erased = loadErased_();
     Object.keys(erased).forEach(function (h) { if (erased[h] < limit) props.deleteProperty(ERASED_PREFIX + h); });
-    purgeOldSteps_(); // PLAY-STEPS-001
     var sh = getSheet_();
     var last = lastDataRow_(sh);
     if (last < 2) return;
@@ -328,6 +362,12 @@ function purgeOld() {
       }
     }
   } finally {
+    // PLAY-STEPS-001: 行動の記録の古い行も消す。プレイの記録の消し方のあとで・失敗してもそちらを止めない
+    try {
+      purgeOldSteps_();
+    } catch (e) {
+      console.error('purgeOldSteps_ ' + e);
+    }
     lock.releaseLock();
   }
 }

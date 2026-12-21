@@ -1,0 +1,25 @@
+// PLAY-STEPS-001: Code.gs の行動の記録の受け口を、まねの Apps Script で確かめる。使い方: node scripts/playlog/test-steps.js scripts/playlog/Code.gs
+const vm=require('vm'),fs=require('fs');
+const props={}, cache={}; let sheet=null, flushed=0;
+function mkSheet(){const rows=[];return {rows,getLastRow:()=>rows.length,appendRow:r=>rows.push(r),setFrozenRows(){},getRange(a,b,c,d){return {setNumberFormat(){},setValues(v){v.forEach((r,i)=>rows[a-1+i]=r)},getDisplayValues:()=>rows.slice(a-1,a-1+c).map(r=>[String(r[0])])}},getMaxRows:()=>1000,insertRowsAfter(){}}}
+const c={console,JSON,Math,Date,
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=v},deleteProperty:k=>delete props[k],getProperties:()=>props})},
+ CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>{cache[k]=v}})},
+ LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
+ SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet,insertSheet:()=>(sheet=mkSheet())}),flush:()=>flushed++,Dimension:{ROWS:1}},
+ Utilities:{formatDate:(d,tz,f)=>{const j=new Date(d.getTime()+9*3600e3).toISOString();return f.length>10?j.slice(0,19).replace('T',' '):j.slice(0,10)}},
+ ContentService:{createTextOutput:t=>({setMimeType(){return this},text:t}),MimeType:{JSON:1}},
+};
+vm.createContext(c);vm.runInContext(fs.readFileSync(process.argv[2],'utf8')+';function lastDataRow_(sh){return sh.getLastRow()}',c);
+const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const row=(s)=>({hour:day+' 12',seconds:s,new:'new',last:'town',steps:'tryStart:5',ver:734});
+const g=i=>'0000000'+i+'-0000-0000-0000-000000000000';
+const call=(rows,i)=>JSON.parse(c.onSteps_(rows,g(i)).text);
+const A=(x,m)=>{if(!x){console.log('FAIL',m);process.exitCode=1}else console.log('ok',m)};
+let r=call([row(10),row(15),{bad:1}],1); A(r.ok&&r.kind==='steps'&&r.n===2&&r.drop===1,'n と drop を返す'); A(sheet===null,'5 行たまるまで書かない');
+r=call([row(10)],1); A(r.dup===true,'同じ束は 2 回受けない'); A(JSON.parse(props.STEPS_WAIT).length===2,'重ねてためない');
+delete cache['s_'+g(1)]; r=call([row(10)],1); A(r.dup===true,'キャッシュが消えても控えで見分ける');
+r=call([row(20),row(25)],2); A(sheet===null,'4 行ではまだ');
+r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&props.STEPS_WAIT==='[]'&&flushed===1,'5 行でまとめて書く・控えを空に');
+A(sheet.rows.slice(1).every(x=>x.length===6)&&sheet.rows.slice(1).map(x=>x[1]).sort().join()==='10,15,20,25,30','6 列・時刻と id なし・全部の行');
+r=JSON.parse(c.onSteps_([row(5)],'=evil').text); A(r.ok===false,'GUID でない id は受けない');
