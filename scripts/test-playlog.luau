@@ -64,6 +64,7 @@ local Http = {
 	JSONEncode = function(_, v) return encode(v) end,
 	JSONDecode = function(_, s)
 		if s == '{"ok":true}' then return { ok = true } end
+		if s == '{"ok":true,"kind":"steps","n":1}' then return { ok = true, kind = "steps", n = 1 } end
 		if s == '{"ok":false,"error":"bad_key"}' then return { ok = false, error = "bad_key" } end
 		error("not json")
 	end,
@@ -258,6 +259,85 @@ addedCb(r3) removingCb(r3)
 clock += 10000
 S._flush(false)
 check(string.find(posts[#posts].Body, "diag", 1, true) == nil, "届いたあとは diag を送らない")
+
+-- PLAY-STEPS-001: 行動の記録（名前・ID なし）は別の束（kind = "steps"）で送る
+local nPosts = #posts
+S.addSteps(63, "new", "town", { "tryStart" }, { tryStart = 5 })
+clock += 10000
+S._flush(false)
+check(#posts == nPosts, "STEPS が入っていなければ行動の記録は送らない")
+Config.PLAY_LOG.STEPS = true
+Config.PLAY_LOG.STEPS_MAX = 3
+Config.PLAY_LOG.STEPS_TRIES = 3
+Config.PLAY_LOG.STEPS_CLOSE = 20
+S.addSteps(63, "new", "town", { "tryStart", "trySmash", "bad act", "grow", "rushStart" }, { tryStart = 5.9, trySmash = 8, ["bad act"] = 9, grow = 20, rushStart = 30 })
+S.addSteps(-4, "x", "a b", {}, {})
+clock += 10000
+S._flush(false)
+local _, btOld = S._steps()
+local _, btOldMain = S._rows()
+check(#btOld == 1 and btOld[1].kind == "steps" and #btOldMain == 0, "古い版の受け口（kind を返さない）なら、届いたとみなさず行動の束を残す（だれが・いつ の列には入れない）")
+-- 古い受け口のまま: 行動の束が待ちの間でも、だれが・いつ の束はすぐ送られ、diag もつかない
+local rOld = { UserId = 906, Name = "kid_oldscript" }
+addedCb(rOld) removingCb(rOld)
+local nPo = #posts
+S._flush(false)
+check(#posts == nPo + 1 and string.find(posts[#posts].Body, "kid_oldscript", 1, true) ~= nil, "行動の束が待ちの間も、だれが・いつ の束は待たずに送る")
+check(string.find(posts[#posts].Body, "diag", 1, true) == nil, "行動の束の失敗は、だれが・いつ の束の diag に入れない")
+clock += 10000
+S._flush(false)
+check(#(select(2, S._steps())) == 1, "2 回目の失敗ではまだ残す")
+clock += 10000
+S._flush(false)
+check(#(select(2, S._steps())) == 0, "同じ行動の束は 3 回まで。こえたら捨てる（たまり続けない）")
+local nPd = #posts
+clock += 10000
+S._flush(false)
+check(#posts == nPd, "捨てたあとは送らない")
+nextBody = '{"ok":true,"kind":"steps","n":1}'
+S.addSteps(63, "new", "town", { "tryStart", "trySmash", "bad act", "grow", "rushStart" }, { tryStart = 5.9, trySmash = 8, ["bad act"] = 9, grow = 20, rushStart = 30 })
+S.addSteps(-4, "x", "a b", {}, {})
+clock += 10000
+S._flush(false)
+local sb = posts[#posts].Body
+check(string.find(sb, '"kind":"steps"', 1, true) ~= nil, "行動の記録の束には kind = steps がつく")
+check(string.find(sb, '"steps":"tryStart:5,trySmash:8"', 1, true) ~= nil, "した事は 英字:秒 だけ・上限まで・形がちがう物は入れない")
+check(string.find(sb, '"seconds":65', 1, true) ~= nil and string.find(sb, '"seconds":0', 1, true) ~= nil, "遊んだ秒は 5 秒きざみ・0 より小さくしない")
+check((string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 00"') or string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 06"') or string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 12"') or string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d 18"')) ~= nil and string.find(sb, ":%d%d:%d%d") == nil, "時刻は日と 6 時間ごとの時間帯まで（分・秒なし）")
+check(string.find(sb, '"new":"unknown"', 1, true) ~= nil and string.find(sb, '"last":"none"', 1, true) ~= nil, "決まった字でない値は unknown・none にする")
+check(string.find(sb, "userId", 1, true) == nil and string.find(sb, "name", 1, true) == nil and string.find(sb, "country", 1, true) == nil, "名前・UserId・国は入らない")
+local _, btT = S._steps()
+check(#btT == 0, "行動の記録も届いたら残らない")
+local r4 = { UserId = 904, Name = "kid_mix" }
+addedCb(r4) removingCb(r4)
+S.addSteps(10, "back", "gym", {}, {})
+clock += 10000
+local nP2 = #posts
+S._flush(false)
+check(#posts == nP2 + 2, "プレイの記録と行動の記録は別の束で送る")
+check(string.find(posts[nP2 + 1].Body, '"kind"', 1, true) == nil and string.find(posts[nP2 + 1].Body, "kid_mix", 1, true) ~= nil, "プレイの記録の束には kind がつかない")
+check(string.find(posts[nP2 + 2].Body, "kid_mix", 1, true) == nil and string.find(posts[nP2 + 2].Body, "904", 1, true) == nil, "行動の記録の束に名前・UserId は入らない")
+-- だれが・いつ の束が届かない間は、行動の束を送らない（いつも だれが・いつ が先）
+local r6 = { UserId = 907, Name = "kid_first" }
+addedCb(r6) removingCb(r6)
+S.addSteps(30, "new", "town", {}, {})
+nextBody = "<html>error</html>"
+clock += 10000
+local nP4 = #posts
+S._flush(false)
+check(#posts == nP4 + 1 and string.find(posts[#posts].Body, "kid_first", 1, true) ~= nil, "だれが・いつ の束が残っている間は、行動の束を送らない")
+nextBody = '{"ok":true,"kind":"steps","n":1}'
+clock += 10000
+S._flush(false)
+check(#posts == nP4 + 3 and string.find(posts[#posts].Body, '"kind":"steps"', 1, true) ~= nil and string.find(posts[#posts].Body, "diag", 1, true) == nil, "だれが・いつ が届いたあとに行動の束を送る・diag は行動の束に入れない")
+-- 閉じるとき: 足した関数を最後の送りの前に呼ぶ
+local r5 = { UserId = 905, Name = "kid_close" }
+addedCb(r5)
+S.onClose(function() S.addSteps(20, "new", "town", {}, {}) end)
+local nP3 = #posts
+closeCb()
+check(#posts == nP3 + 2 and string.find(posts[#posts].Body, '"kind":"steps"', 1, true) ~= nil, "閉じるとき、残っている人の行動の記録も送る")
+nextBody = '{"ok":true}'
 
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do

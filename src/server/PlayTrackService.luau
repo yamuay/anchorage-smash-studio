@@ -55,6 +55,7 @@ local F3 = Enum.AnalyticsCustomFieldKeys.CustomField03.Name
 -- [player] = { t0, did = { [act] = した時（入ってからの秒） }, list = { act… }, last = していること, mark = 次の MARKS の番号, new = bool? }
 local sessions = {}
 local FightReadyService, SmashMatchService, TownSparService -- init で読む（たがいに読み合わないように）
+local PlayLogService = require(script.Parent.PlayLogService) -- PLAY-STEPS-001（PlayLogService はほかの係を読まない）
 
 local function enabled(): boolean
 	if not (type(T) == "table" and T.ENABLED == true) then
@@ -194,6 +195,21 @@ local function cross(player, s, elapsed: number)
 	end
 end
 
+-- PLAY-STEPS-001: この回の行動のまとめを、名前・ID なしで自分のシートにも 1 行（Config.PLAY_LOG.STEPS）。1 回の遊びで 1 回だけ。
+-- Roblox の解析は半日おくれ・一部しか出ないことがあるため。解析のイベントの数の上限とは別
+local function steps(s, elapsed: number)
+	if s.stepsDone then
+		return
+	end
+	s.stepsDone = true
+	local ok, err = pcall(function()
+		PlayLogService.addSteps(elapsed, newOf(s), s.last, s.list, s.did)
+	end)
+	if not ok then
+		warn("[PlayTrackService] steps " .. tostring(err))
+	end
+end
+
 local function leave(player)
 	local s = sessions[player]
 	sessions[player] = nil -- 先に外す（2 回送らない）
@@ -204,6 +220,7 @@ local function leave(player)
 	cross(player, s, elapsed) -- 区切りをこえた直後（次に見る前）に出て行った分
 	local seconds = math.clamp(math.floor(elapsed), 0, T.SECONDS_MAX)
 	send(player, "PlayLeave", seconds, lenOf(seconds), s.last, newOf(s))
+	steps(s, elapsed)
 end
 
 function PlayTrackService.init()
@@ -223,6 +240,13 @@ function PlayTrackService.init()
 		join(player)
 	end
 	Players.PlayerRemoving:Connect(leave)
+	-- PLAY-STEPS-001: サーバーが閉じるとき、まだ残っている人の分も、最後の送りの前にしめる（leave は 1 人 1 回だけ動く）
+	-- 解析のイベント（PlayLeave など）はここでは出さない（閉じるときのイベントの出方は前のまま）
+	PlayLogService.onClose(function()
+		for _, s in pairs(sessions) do
+			steps(s, os.clock() - s.t0)
+		end
+	end)
 	-- 最初の技: サーバーが受けつけて出した技だけ（ことわった送信は数えない）
 	require(script.Parent.SmashCombatService).onAttack(function(player)
 		PlayTrackService.mark(player, "attack")
