@@ -1147,6 +1147,16 @@
         "STUDIO-ORG-001"
       ],
       "notes": "STUDIO-ORG-001 の続き（3 本の 2 本目）。scripts/check-pipeline.py（CI）・/greenlight・/qa-regression・/postmortem・director-reviewer・qa-planner。段の欄は新しい機能から入れ、前からある項目にはさかのぼらない。ハーネスの作業（STUDIO-ORG-*）には段を付けない。ゲームのコードは変えない"
+    },
+    {
+      "id": "STUDIO-ORG-003",
+      "title": "確認の台本の棚 qa/regression（はじめの 10 本）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "STUDIO-ORG-002"
+      ],
+      "notes": "STUDIO-ORG-001 の続き（3 本の 3 本目）。QA-001〜010 は文書と記録から書いた下書きで、まだ 1 回も回していない。はじめて回すのは PC のスレッド（/qa-regression release）。QA-010（2 人以上）は人だけ。ゲームのコードは変えない"
     }
   ]
 }
