@@ -11,6 +11,11 @@ Copies (never overwrites an existing file unless --force is given):
     templates/BRUSHUP_PROMPT.template.md   -> docs/BRUSHUP_PROMPT.md
     templates/progress.template.md         -> progress.md
     templates/feature_list.template.json   -> feature_list.json
+    STUDIO_ORG.md                          -> docs/STUDIO_ORG.md
+    templates/DIRECTION.template.md        -> docs/DIRECTION.md
+    templates/GREENLIGHT.template.md       -> docs/templates/GREENLIGHT.md
+    templates/POSTMORTEM.template.md       -> docs/templates/POSTMORTEM.md
+    templates/QA_SCRIPT.template.md        -> qa/regression/TEMPLATE.md
     templates/dot-claude/**                -> .claude/**
     templates/dot-github/**                -> .github/**
 
@@ -35,13 +40,21 @@ SINGLE = {
     "BRUSHUP_PROMPT.template.md": os.path.join("docs", "BRUSHUP_PROMPT.md"),
     "progress.template.md": "progress.md",
     "feature_list.template.json": "feature_list.json",
+    "DIRECTION.template.md": os.path.join("docs", "DIRECTION.md"),
+    "GREENLIGHT.template.md": os.path.join("docs", "templates", "GREENLIGHT.md"),
+    "POSTMORTEM.template.md": os.path.join("docs", "templates", "POSTMORTEM.md"),
+    "QA_SCRIPT.template.md": os.path.join("qa", "regression", "TEMPLATE.md"),
 }
+# Files that live beside install.py (not under templates/) and are copied as they are.
+RULE_DOCS = {"STUDIO_ORG.md": os.path.join("docs", "STUDIO_ORG.md")}
 TREES = {"dot-claude": ".claude", "dot-github": ".github"}
 
 
 def plan():
     for src, dst in SINGLE.items():
         yield os.path.join(TEMPLATES, src), dst
+    for src, dst in RULE_DOCS.items():
+        yield os.path.join(HERE, src), dst
     for src_dir, dst_dir in TREES.items():
         base = os.path.join(TEMPLATES, src_dir)
         for folder, _dirs, files in os.walk(base):
@@ -90,8 +103,10 @@ def main() -> int:
         print("SKIPPED  %s (already exists; merge by hand or pass --force)" % rel)
     print("""
 Next steps:
-  1. Fill in the <...> placeholders in CLAUDE.md, AGENTS.md, docs/MERGE_PROCEDURE.md
-     and docs/BRUSHUP_PROMPT.md.
+  1. Fill in the <...> placeholders in CLAUDE.md, AGENTS.md, docs/MERGE_PROCEDURE.md,
+     docs/BRUSHUP_PROMPT.md and docs/DIRECTION.md (the owner approves DIRECTION.md).
+     docs/STUDIO_ORG.md links to ../DIRECTION.md and templates/ as in the source repository:
+     point those links at docs/DIRECTION.md, docs/templates/ and qa/regression/TEMPLATE.md.
   2. Edit .claude/hooks/guard_config.json (frozen files, acceptance flag, launcher-only tools).
   3. Replace the build step in .github/workflows/ci.yml and add the build command to the
      allow list in .claude/settings.json.
