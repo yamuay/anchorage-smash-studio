@@ -115,9 +115,32 @@ local SEE = G and G.SEE
 local glow = {} -- 今の輪のビルに付けた Highlight
 local glowId: string? = nil -- 光らせたいビルの id（部品がまだ届いていなければ、届くまでさがす）
 local glowNext = 0
+local glowTries = 0 -- 部品をさがし直した回数（GLOW_TRIES 回まで。街ぜんぶをさがすので、いつまでもくり返さない）
+local GLOW_TRIES = 6
+local hidMark: Highlight? = nil -- 光を出している間だけ、この画面でかくした自分の体のふちの印
+
+-- 自分の体には、街のモンコンのふちの印（サーバーの StreetFightService が付ける Highlight "StreetReadyMark"）がある。
+-- Highlight が付いた体は、うしろの AlwaysOnTop の光を通さない（2026-12-21 Studio: 印を切ると光が体ごしに見えた）。
+-- 光を出している間だけ、この画面でだけ印を切る（ほかの子の画面・サーバーの印はそのまま）。光を消したらもどす
+local function hideMark(on: boolean)
+	if on then
+		local char = Players.LocalPlayer.Character
+		local mark = char and char:FindFirstChild("StreetReadyMark")
+		if mark and mark:IsA("Highlight") and mark.Enabled then
+			mark.Enabled = false
+			hidMark = mark
+		end
+	elseif hidMark then
+		if hidMark.Parent then
+			hidMark.Enabled = true
+		end
+		hidMark = nil
+	end
+end
 
 local function clearGlow()
 	glowId = nil
+	hideMark(false)
 	for _, hl in ipairs(glow) do
 		hl:Destroy()
 	end
@@ -131,7 +154,7 @@ local function tryGlow()
 	local parts = TownSmash.partsOf(glowId)
 	for i, p in ipairs(parts) do
 		if i > 4 then
-			break -- 1 けんの部品は 1〜3 つ。Highlight は全部で 31 までなので 4 つまで
+			break -- 1 けんの部品は 1〜3 つ。4 つまで
 		end
 		local hl = Instance.new("Highlight")
 		hl.Name = "GiantTryGlow"
@@ -244,6 +267,7 @@ function GiantTryUI.init()
 			if type(SEE) == "table" and SEE.ENABLED == true and ring and type(data) == "table" and data.try == true and typeof(data.id) == "string" then
 				glowId = data.id
 				glowNext = 0
+				glowTries = 0
 				tryGlow()
 			end
 		elseif event == "giantTargetOff" then
@@ -256,9 +280,14 @@ function GiantTryUI.init()
 			ring.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 5)
 		end
 		-- ONBOARD-SEE-001: ビルの部品がまだ届いていなかった時は、0.5 秒ごとにさがし直す
-		if glowId ~= nil and #glow == 0 and os.clock() >= glowNext then
+		if glowId ~= nil and #glow == 0 and glowTries < GLOW_TRIES and os.clock() >= glowNext then
 			glowNext = os.clock() + 0.5
+			glowTries += 1
 			tryGlow()
+		end
+		-- 光が出ている間は、自分の体のふちの印をこの画面でだけ切る（あとから印が付いた時も）
+		if #glow > 0 and hidMark == nil then
+			hideMark(true)
 		end
 		placeBeacon()
 		if kind and autoLabel then

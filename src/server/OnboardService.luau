@@ -563,6 +563,7 @@ local function giantTry(player, char)
 	player:SetAttribute("GiantTryN", 1)
 	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける。13 倍の時間も数えない
 	point(target)
+	local curId = target.id -- 今の輪のビル（案内のくり返しの前に、まだ立っているかを見る）
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
 	while done < total do
@@ -577,7 +578,10 @@ local function giantTry(player, char)
 			end
 			if os.clock() >= nudgeAt then
 				nudgeAt = os.clock() + nudge
-				Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
+				-- 輪のビルが、ほかの子や大はにわにこわされていたら出さない（こわせない物をなぐろうと言わない。Codex P2）
+				if curId == nil or not TownSmashService.isBuildingDown(curId) then
+					Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
+				end
 			end
 			task.wait(0.1)
 		end
@@ -601,6 +605,7 @@ local function giantTry(player, char)
 		end
 		player:SetAttribute("GiantTryN", done + 1)
 		point({ id = nextOne.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top })
+		curId = nextOne.id
 		Remotes.Ui:FireClient(player, "notice", string.format(G.TEXT.combo, done, total))
 	end
 	if G.FIRST == "giant" and not left and player.Parent == Players and player.Character == char and not cancelled[player]
