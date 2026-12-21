@@ -27,4 +27,4 @@
 - 人間の merge 判断: PENDING
 - PUBLIC: この PR とは別に `docs/PUBLISH_CHECKLIST.md` に従い人間が判断・操作
 
-`passes:true` は人間の Play 承認後のみ。レビュー PASS とゲーム受入は別。PR の公開・commit・push・merge は人間が行う。
+`passes:true` は人間の Play 承認後のみ。レビュー PASS とゲーム受入は別。受け入れは公開する版ごと（確認の台本の全数が FAIL 0 ＋ 人間の公開・`docs/harness/STUDIO_ORG.md` 5 章）。PR の公開・commit・push・merge は人間が行う。

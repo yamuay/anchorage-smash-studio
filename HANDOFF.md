@@ -40,7 +40,7 @@ implementation_track: asset-first
 | G1b SMASH 凍結 | **承認済**（2026-11-18。Vault `47_スマブラ型_実装前凍結仕様` リビジョン 2） | 人間 |
 | G2 IMPLEMENTATION_READY | **達成**（`ENV_SETUP`・`assets/`・`rojo build`・**Studio MCP 接続**・`studio_id` 記入済） | 人間+Cursor 2026-11-18 |
 | G3 REVIEW_PASS | 2026-11-18 の MCP Play は旧ロビー時点（`docs/PLAYTEST_MCP_2026-11-18.md`・歴史）。**2026-11-19 の現状**は独立レビュー（`docs/REVIEW_2026-11-19_P1-SMASH-002-004.md`）＋ Studio MCP ソロ Play。**2 人以上の Local Server 試合・スマホ実機は人間** | Claude 2026-11-19 |
-| G4 PLAYTEST_OK | 未達 | 人間 |
+| G4 PLAYTEST_OK | **版ごとの受け入れに置きかえ**（**2026-12-22 改訂**・オーナーがカードで「版ごとの受け入れに変える」: 受け入れは公開する版ごと。`docs/harness/STUDIO_ORG.md` 5 章）。公開する版ごとに、確認の台本の全数が FAIL 0 で、オーナーが公開したことを受け入れとする。記録は `docs/PLACE_VERSIONS.md` | 人間（公開）＋ QA 班（確認） |
 
 ### G1 前倒しの記録
 
@@ -48,7 +48,7 @@ implementation_track: asset-first
 - 通常は G1（SPEC・SAFETY_MATRIX の確定）の後にだけ `src/` を書く。今回は人間の明示の指示として前倒しした。
 - 2026-11-18: **G1 正式承認**（人間指示・チャット）。SPEC §8 を MVP 凍結値とする。Vault 39 FR-2A.1 を 9 ステップ定義に追随（リビジョン 6）。
 - **G1 の外に残すもの**: Studio Play・rojo build（G2/G3）、保護者看板の法務確定、音声 ID、Creator Dashboard 通報説明、Creator の年齢設定。§8 **#2 CD 0.8 秒は人間凍結済**（2026-11-18）。#1 近接・#6 クリア点・シャドー体感は Play で微調整可（Config のみ）。
-- `feature_list.json` の `passes` はすべて `false` のまま。Studio での Play 確認は人間が行う。
+- `feature_list.json` の `passes` はすべて `false` のまま。Studio での Play 確認は人間が行う。**2026-12-22 から、公開の関門は `passes` ではなく版ごとの受け入れ**（G4 の行）。`passes` は機能ごとに人が遊んで確かめた印として残し、Claude は今までどおり書かない。
 - 2026-11-18（歴史・**2026-11-19 に撤去**）: Obsidian 43 の MVP は SHADOW STUDIO と POWER BAG だったが、G1b でスマブラ対戦が最優先になり、2026-11-19 に旧ロビーごと撤去した。今の MVP は**ジム単体のスマブラ**（`docs/SPEC.md` 冒頭）。
 - **2026-11-18 G1b**: スマブラ対戦を最優先。凍結正本 `obsidian/…/47_スマブラ型_実装前凍結仕様.md`。Claude は **P1-SMASH-001 から 1 id ずつ**。受入は **2 Body Play / MCP**（2 人 Local Server）。
 
@@ -64,7 +64,7 @@ implementation_track: asset-first
 | フェーズ | 担当 | 触ってよいもの | 触らないもの |
 |---|---|---|---|
 | A. 企画・設計（**2026-11-22 から: 批評 Grok・設計の下書き Codex・統合 Claude**。OPS-002） | Grok（伏せた要約のみ）/ Codex（読み取り専用）/ Claude | Grok・Codex は出力を返すだけ（ファイルは書かない）。Claude が `docs/**`・`harness/**`・`HANDOFF.md`・`feature_list.json`（id 追加のみ）・Obsidian `要件_設計/` に反映 | `src/**`・Studio の rbxl・Publish・凍結仕様 |
-| B. 実装 | Claude Code | `src/**`・`default.project.json`・`progress.md` | Obsidian 本文の無承認改変・`.env`・Audience・`feature_list.json` の `passes`（人間が G4 の Play 確認後に書く。OPS-002 で表記を guard に合わせた） |
+| B. 実装 | Claude Code | `src/**`・`default.project.json`・`progress.md` | Obsidian 本文の無承認改変・`.env`・Audience・`feature_list.json` の `passes`（人間が Play で確かめたあとに書く。OPS-002 で表記を guard に合わせた。2026-12-22 から公開の関門ではない） |
 | C. レビュー（**Codex の独立セッション**。OPS-002） | Codex（`-s read-only`）/ 人間が起動する Codex | 出力のみ。`review_feedback/`・`docs/REVIEW_*.md` への保存は Claude が原文のまま行う | **`passes: true` を書かない**・`src` を変更しない |
 | D. 承認・公開 | 人間 | Studio・Creator Dashboard・merge・G4・PUBLIC・`main` への反映（**2026-11-22 改訂**: feature ブランチの作成・`git add`/`commit`/`push`・PR の作成と本文の編集とコメントは Claude も行ってよい。**2026-11-23 追加改訂**（オーナー「PCコマンドもClaudeが実行するようにして」）: `git fetch origin`、作業ツリーがきれいなときの既存 feature ブランチへの `git switch`、feature ブランチへの `origin/main` や他の feature ブランチのマージ（`--abort`/`--continue` を含む）、競合解消後の `git commit --no-edit` も Claude が行ってよい。main/master への push・force push・main/master 上での commit とマージ・rebase・reset・tag・PR の merge/close/approve は人間だけ。guard と `.claude/settings.json` で強制） | — |
 
@@ -90,7 +90,7 @@ src/**
 assets/**
 default.project.json
 progress.md（追記）
-（`feature_list.json` の `passes` は人間が G4 の Play 確認後に書く。Claude は書かない・OPS-002）
+（`feature_list.json` の `passes` は人間が Play で確かめたあとに書く。Claude は書かない・OPS-002。公開の関門は版ごとの受け入れ・2026-12-22）
 docs/ASSET_FIRST_PIPELINE.md（MaterialVariant 表など実装結果の追記可）
 ```
 
@@ -127,7 +127,7 @@ openclaw（隣のリポジトリ `../openclaw/`）側の制約: `docs/game/小5�
 2. **人間（公開前）**: 年齢レーティング（Creator Hub アンケート）・スマホ実機 UI・保護者看板の法務確認。Claude は PUBLIC にしない（`docs/PUBLISH_CHECKLIST.md`）。
 3. **人間**: 観戦席の歩行を「このまま歩ける」か「固定」にするか（現状は歩ける・攻撃被弾なし）。
 4. **Claude（指示があれば）**: `P1-SMASH-005`（ST-B ジオラマ。Studio 計測の実測値が要る）・`GYM-006`（質感）。**勝手には進めない**。
-5. `passes: true` は人間が Play 確認したあとだけ（変わらず）。
+5. `passes: true` は人間が Play 確認したあとだけ（変わらず。ただし 2026-12-22 から、公開の関門は版ごとの受け入れ）。
 
 ## 撤去（2026-11-19）
 

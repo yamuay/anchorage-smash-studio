@@ -17,7 +17,7 @@
 | 同時に動かす AI | 最大 2 体 | `AGENTS.md` |
 | 保護ブランチ | `main`・`master` | `.claude/hooks/guard.py` |
 | 凍結ファイル | `docs/SPEC.md`（G1／G1b で凍結した仕様。試合 180 秒・ストック 3 など） | `.claude/settings.json` deny、guard |
-| 受け入れフラグ | `feature_list.json` の `passes`。人が Studio で Play して確かめたあとにだけ立てる | guard（編集をメモリ上で当てて、`true` に変わる項目があれば止める） |
+| 受け入れフラグ | `feature_list.json` の `passes`。人が Studio で Play して確かめたあとにだけ立てる。2026-12-22 から公開の関門は版ごとの受け入れ（`STUDIO_ORG.md` 5 章）で、`passes` は機能ごとの印として残す | guard（編集をメモリ上で当てて、`true` に変わる項目があれば止める） |
 | 直接起動させない CLI | `codex`・`grok`。起動スクリプト（モデル・読み取り専用・作業フォルダ・環境変数を固定）からだけ起動 | guard、`scripts/run-*.ps1` |
 | ビルド | `rojo build`（Rojo 7.7.1） | `.github/workflows/ci.yml` |
 | CI | guard のテスト、MCP 設定の整合、画面の文言の漢字チェック、起動スクリプトのテスト、`rojo build`。Windows ランナー（開発 PC と同じ OS） | `.github/workflows/ci.yml` |

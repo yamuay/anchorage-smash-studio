@@ -1157,6 +1157,16 @@
         "STUDIO-ORG-002"
       ],
       "notes": "STUDIO-ORG-001 の続き（3 本の 3 本目）。QA-001〜010 は文書と記録から書いた下書きで、まだ 1 回も回していない。はじめて回すのは PC のスレッド（/qa-regression release）。QA-010（2 人以上）は人だけ。ゲームのコードは変えない"
+    },
+    {
+      "id": "STUDIO-ORG-004",
+      "title": "受け入れを公開する版ごとに変える・ゲームの芯を確定",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "STUDIO-ORG-003"
+      ],
+      "notes": "Ryota 2026-12-22 8:17 JST カード「版ごとの受け入れに変える」・8:18 JST「ディレクター役が基準にする「ゲームの芯」5 本がこれでよいです。」。受け入れ＝/qa-regression release の全数が FAIL 0＋NOT RUN の一覧＋Ryota さんの公開（docs/harness/STUDIO_ORG.md 5 章）。passes は公開の関門に使わないが、AI は今までどおり立てない（guard は変えない）。文書だけ"
     }
   ]
 }

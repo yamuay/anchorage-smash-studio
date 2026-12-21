@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## STUDIO-ORG-004 受け入れを公開する版ごとに変える・ゲームの芯を確定 — Claude 2026-12-22
+
+> ブランチ `claude/studio-org-004`（main 4d16c2a の上）。Ryota 2026-12-22 8:17 JST、決定カード「受け入れの決まりを、版ごとの受け入れに変えますか」で「版ごとの受け入れに変える」。8:18 JST「ディレクター役が基準にする「ゲームの芯」5 本がこれでよいです。」
+- **変えた決まり**: 受け入れは、機能ごと（`passes`）ではなく公開する版ごと。条件は 3 つ（`/qa-regression release` の全数が FAIL 0・NOT RUN の一覧が持ち主に届いている・持ち主がその版を公開した）。くわしくは `docs/harness/STUDIO_ORG.md` 5 章。`HANDOFF.md` の G4 の行は「版ごとの受け入れに置きかえ」。
+- **変更ファイル**: `docs/harness/STUDIO_ORG.md`（5 章を足し、前の 5 章は 6 章に）・`HANDOFF.md`（G4 の行・`passes` の 4 か所）・`CLAUDE.md`・`AGENTS.md`・`.github/pull_request_template.md`・`docs/RELEASE_CHECKLIST.md`・`docs/PLACE_VERSIONS.md`（公開の行に書くこと）・`docs/harness/EXAMPLE_ROBLOX.md`・`qa/regression/README.md`・`.claude/commands/qa-regression.md`・`docs/DIRECTION.md`（状態を確定に）・`.claude/agents/director-reviewer.md`・`feature_list.json`。
+- **変えないもの**: ゲームのコード・`guard.py`・`settings.json`（AI は今までどおり `passes` を立てられない）・Git の権限・公開は Ryota さんが行うこと。`feature_list.json` の `passes` は 1 つも変えていない。
+- **Claude の解釈**: (1) `passes` は消さず、「人が遊んで確かめた機能」の印として残す（公開の関門には使わない）。(2) 子どものプレイテスト（`docs/PLAYTEST_PLAN.md`）は版ごとの必須にしない。(3) ディレクターの最終講評は受け入れの条件ではなく、公開を決める材料。(4) `docs/END_TO_END_GAME_LIFECYCLE.md`・`docs/AI_TEAM_WORKFLOW.md` の G4 の文は英語の元の工程表なので直していない（`HANDOFF.md` と `STUDIO_ORG.md` が新しい決まり）。
+- **確かめ（クラウド）**: `python .claude/hooks/test_guard.py` ALL PASS・`python scripts/check-pipeline.py` PASS。文書の変更だけなので Studio の確認は対象なし。
+
 ## STUDIO-ORG-003 確認の台本の棚（はじめの 10 本） — Claude 2026-12-21
 
 > ブランチ `claude/studio-org-003`（`claude/studio-org-002` の上）。STUDIO-ORG-001 の続き（3 本の 3 本目）。
