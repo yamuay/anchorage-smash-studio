@@ -180,6 +180,63 @@ local function showTarget(data)
 	arrow.Parent = bb
 end
 
+-- ONBOARD-SEE-001: はじめての体験の間、ねらうビルが 13 倍の自分の体のうしろにかくれないように、カメラを横へ回す。
+-- 調べ（2026-12-21 Studio・PC と A06）: 運ばれた先ではカメラが輪のビルの真正面を向き、13 倍になると体がちょうどビルと ▼ をかくした
+-- （1 こ目をこわせたのは体験を始めた人の 71%・パンチ 1 回でこわれるのに）。
+-- カメラを、体のまわりで横（たての軸）にだけ回す。ビルが画面の横に来る角度（SEE.SIDE 度）まで、SEE.SECONDS 秒で。
+-- 見た目だけ（本人のカメラ）。サーバーへは何も送らない。体験の間（属性 GiantTry）だけ・輪が近い（SEE.NEAR studs まで）時だけ
+local SEE = G and G.SEE
+local turnLeft, turnRate = 0, 0 -- これから回す残りの角度（ラジアン・符号つき）と 1 秒に回す角度
+
+local function flat(v: Vector3): Vector3?
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 0.01 then f.Unit else nil
+end
+
+local function aimCamera(center: Vector3)
+	if not (type(SEE) == "table" and SEE.ENABLED == true) or Players.LocalPlayer:GetAttribute("GiantTry") ~= true then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not camera or camera.CameraType ~= Enum.CameraType.Custom or not root or not root:IsA("BasePart") then
+		return
+	end
+	local to = center - root.Position
+	local dir, look = flat(to), flat(camera.CFrame.LookVector)
+	if not dir or not look or Vector3.new(to.X, 0, to.Z).Magnitude > SEE.NEAR then
+		return -- 遠いビルは体にかくれない
+	end
+	-- angle = カメラをたての軸で この角度だけ回すと、ビルが真正面に来る（CFrame.Angles(0, angle, 0) と同じ向きの数え方）。
+	-- もう横に見えている（SIDE − 10 度より外）なら回さない
+	local angle = math.atan2(look:Cross(dir).Y, look:Dot(dir))
+	local side = math.rad(SEE.SIDE)
+	if math.abs(angle) >= side - math.rad(10) then
+		return
+	end
+	-- 回したあとに残る角度を ±SIDE にする（今ずれている側へ。真正面なら正の側）＝回す角度は 今の角度 − 残す角度
+	local want = if angle < 0 then -side else side
+	turnLeft = angle - want
+	turnRate = math.abs(turnLeft) / math.max(0.1, SEE.SECONDS)
+end
+
+local function stepCamera(dt: number)
+	if turnLeft == 0 then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if not camera or camera.CameraType ~= Enum.CameraType.Custom or Players.LocalPlayer:GetAttribute("GiantTry") ~= true then
+		turnLeft = 0
+		return
+	end
+	local step = math.min(math.abs(turnLeft), turnRate * dt) * (if turnLeft > 0 then 1 else -1)
+	turnLeft -= step
+	-- 体（カメラの注目点）のまわりで、たての軸だけ回す。ふつうのカメラは、次のコマも今の向きから続ける
+	local focus = camera.Focus.Position
+	camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * camera.CFrame
+end
+
 function GiantTryUI.init()
 	-- NEXT-RING-001（Codex P1）: 輪と ▼ は「はじめての体験」と「いつも次のビルに輪」（Config.NEXT_RING）の両方が使う。
 	-- どちらかが ON なら輪を受け取る。問いの板（どっちで遊ぶ？）は、はじめての体験が ON のときだけ
@@ -197,10 +254,15 @@ function GiantTryUI.init()
 			hide()
 		elseif event == "giantTarget" then
 			showTarget(data)
+			if type(data) == "table" and typeof(data.center) == "Vector3" then
+				aimCamera(data.center)
+			end
 		elseif event == "giantTargetOff" then
 			clearTarget()
 		end
 	end)
+	-- ONBOARD-SEE-001: カメラの係（RenderPriority.Camera）のあとで回す
+	RunService:BindToRenderStep("GiantTrySee", Enum.RenderPriority.Camera.Value + 1, stepCamera)
 	-- のこりの秒と、輪のゆっくりした明るさのゆれ
 	RunService.Heartbeat:Connect(function()
 		if ring then
