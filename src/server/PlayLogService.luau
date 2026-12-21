@@ -31,6 +31,7 @@ local PlayLogService = {}
 
 local joined = {} -- [player] = { t = 入った os.time(), userId, name }
 local rows = {} -- まだ束にしていない行
+local closeHooks = {} -- PLAY-STEPS-001: サーバーが閉じるとき、最後の送りの前に呼ぶ関数
 local stepRows = {} -- PLAY-STEPS-001: まだ束にしていない「行動の記録」の行（名前・ID なし。別のシートに書かれる）
 local batches = {} -- 送る束（送れなかった束は先頭に戻す）: { id, rows }
 local active = 0 -- いま送っている flush の数（閉じるときは、送っている途中でも残りを送る）
@@ -64,10 +65,20 @@ end
 -- たまりすぎたら古い束・古い行から捨てる（サーバーのメモリを守る）
 local function trim()
 	while queuedCount() > C.MAX_QUEUE do
-		if #batches > 0 then
+		-- 行動の記録から先に捨てる（だれが・いつ の記録を先に守る）: まだ束にしていない行 → 行動の束 → ほかの束 → 行
+		local stepsAt = nil
+		for i, b in ipairs(batches) do
+			if b.kind == "steps" then
+				stepsAt = i
+				break
+			end
+		end
+		if #stepRows > 0 then
+			table.remove(stepRows, 1)
+		elseif stepsAt then
+			table.remove(batches, stepsAt)
+		elseif #batches > 0 then
 			table.remove(batches, 1)
-		elseif #stepRows > 0 then
-			table.remove(stepRows, 1) -- 行動の記録から先に捨てる（だれが・いつ の記録を先に守る）
 		else
 			table.remove(rows, 1)
 		end
@@ -188,6 +199,14 @@ local function post(b)
 	-- Apps Script は書いたあと {"ok":true} を返す（合いことばがちがうと {"ok":false}）
 	local body = typeof(result.Body) == "string" and result.Body or ""
 	local okDecode, data = pcall(HttpService.JSONDecode, HttpService, body)
+	-- 行動の記録の束は、受け口が新しい版（kind = "steps" を返す）のときだけ届いたとみなす。
+	-- 古い版の受け口は ok:true を返して何も書かないので、そのままだと記録がだまって消える（Codex P1）
+	local okKind = b.kind == nil or (okDecode and typeof(data) == "table" and data.kind == b.kind)
+	if okDecode and typeof(data) == "table" and data.ok == true and not okKind then
+		failCode("old_script", status)
+		logFailure("シートの受け口が古い版", status)
+		return false
+	end
 	if okDecode and typeof(data) == "table" and data.ok == true then
 		lastFail = nil -- diag は届いたので消す
 		return true -- シートに書いた（または同じ束がもう書いてあった）ときだけ届いたとみなす
@@ -317,6 +336,10 @@ function PlayLogService.init()
 		for player in pairs(joined) do
 			onLeave(player, now)
 		end
+		-- PLAY-STEPS-001: まだ残っている人の行動の記録も、最後の送りの前に入れてもらう（PlayTrackService）
+		for _, f in ipairs(closeHooks) do
+			pcall(f)
+		end
 		local deadline = os.clock() + C.CLOSE_WAIT
 		while active > 0 and os.clock() < deadline do
 			task.wait(0.2)
@@ -328,8 +351,8 @@ end
 -- PLAY-STEPS-001（オーナー 2026-12-21「プレイ時間を伸ばすための機能を追加するためにプレイヤーの行動をトラッキングして、PDCAを回すことはできますか？」
 -- → カード「行動の記録を、名前と ID なしで自分のシートにも残してよいですか」に「シートにも残す」）:
 -- 1 回の遊びの行動のまとめを 1 行、同じ送り先の別のシート（roblox_play_steps）へ。PlayTrackService が、子が出た時に呼ぶ。
--- 決まり: 名前・UserId・国・サーバーの印は入れない。時刻は「日と時」まで（分・秒は入れない＝だれが・いつ の記録と つなげない）。
--- 入れるのは 日と時・遊んだ秒（5 秒きざみ）・はじめての人か・出た時にしていた事・した事と入ってからの秒（決まった英字と数だけ）・place の版。
+-- 決まり: 名前・UserId・国・サーバーの印は入れない。時刻は「日と 6 時間ごとの時間帯」まで（時・分・秒は入れない＝だれが・いつ の記録と つなげない）。
+-- 入れるのは 日と時間帯・遊んだ秒（5 秒きざみ）・はじめての人か・出た時にしていた事・した事と入ってからの秒（決まった英字と数だけ）・place の版。
 -- row の形はここで作り直す（呼ぶ側の値をそのまま送らない）。STEPS = false・ENABLED = false・Studio では何もしない
 local function enabledSteps(): boolean
 	if not (C.ENABLED and C.STEPS == true) then
@@ -354,7 +377,7 @@ function PlayLogService.addSteps(seconds: number, isNew: string, last: string, l
 	end
 	local d = os.date("!*t", os.time() + 9 * 3600)
 	table.insert(stepRows, {
-		hour = string.format("%04d-%02d-%02d %02d", d.year, d.month, d.day, d.hour),
+		hour = string.format("%04d-%02d-%02d %02d", d.year, d.month, d.day, math.floor(d.hour / 6) * 6), -- 00・06・12・18
 		seconds = math.clamp(math.floor(seconds / 5 + 0.5) * 5, 0, 86400),
 		new = if isNew == "new" or isNew == "back" then isNew else "unknown",
 		last = if type(last) == "string" and string.match(last, "^%a[%w]*$") and #last <= 16 then last else "none",
@@ -362,6 +385,11 @@ function PlayLogService.addSteps(seconds: number, isNew: string, last: string, l
 		ver = game.PlaceVersion,
 	})
 	trim()
+end
+
+-- サーバーが閉じるとき、最後の送りの前に呼んでほしい関数を足す（PlayTrackService が残っている人の分を入れる）
+function PlayLogService.onClose(f: () -> ())
+	table.insert(closeHooks, f)
 end
 
 -- 確認用（Studio の確認・テスト）

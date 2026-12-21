@@ -232,6 +232,12 @@ function PlayTrackService.init()
 		join(player)
 	end
 	Players.PlayerRemoving:Connect(leave)
+	-- PLAY-STEPS-001: サーバーが閉じるとき、まだ残っている人の分も、最後の送りの前にしめる（leave は 1 人 1 回だけ動く）
+	PlayLogService.onClose(function()
+		for player in pairs(sessions) do
+			leave(player)
+		end
+	end)
 	-- 最初の技: サーバーが受けつけて出した技だけ（ことわった送信は数えない）
 	require(script.Parent.SmashCombatService).onAttack(function(player)
 		PlayTrackService.mark(player, "attack")

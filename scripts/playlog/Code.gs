@@ -165,91 +165,112 @@ function doPost(e) {
   }
 }
 
-// PLAY-STEPS-001: 1 回の遊びの行動のまとめ（名前・UserId・国なし。時刻は日と時まで）をシート roblox_play_steps に書く。
+// PLAY-STEPS-001: 1 回の遊びの行動のまとめ（名前・UserId・国なし）をシート roblox_play_steps に書く。
 // オーナー 2026-12-21「行動の記録を、名前と ID なしで自分のシートにも残してよいですか」→「シートにも残す」。
-// 列: 日と時・遊んだ秒・はじめての人か・出た時にしていた事・した事（英字:秒 をカンマで）・place の版・記録した時刻・束の id。
-// 形がちがう行は捨てる。同じ束は 2 回書かない。KEEP_DAYS 日より古い行は purgeOld で消す。roblox_play_log とは つなげない
+// 列: 日と時間帯（6 時間ごと）・遊んだ秒・はじめての人か・出た時にしていた事・した事（英字:秒 をカンマで）・place の版・束の id。
+// 記録した時刻は書かない（プレイの記録の「記録した時刻」と合わせて、同じ回だと分かってしまうため）。
+// 形がちがう行は捨てる。同じ束は 2 回書かない。KEEP_DAYS 日より古い行は purgeOld で消す。roblox_play_log とは つなげない。
+// 返事には kind: 'steps' を入れる（ゲーム側は、これがない返事＝古い版の受け口 を「届いていない」とあつかう）
 var STEPS_SHEET = 'roblox_play_steps';
-var STEPS_HEADER = ['日と時（日本時間）', '遊んだ秒', 'はじめての人か', '出た時にしていた事', 'した事（英字:入ってからの秒）', 'place の版', '記録した時刻', '束の id'];
+var STEPS_HEADER = ['日と時間帯（日本時間・6 時間ごと）', '遊んだ秒', 'はじめての人か', '出た時にしていた事', 'した事（英字:入ってからの秒）', 'place の版', '束の id'];
+var STEPS_ID_COL = 7;
 
-function getStepsSheet_() {
+function stepsSheet_(create) {
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(STEPS_SHEET);
   if (!sh) {
+    if (!create) return null;
     sh = ss.insertSheet(STEPS_SHEET);
   }
-  if (sh.getLastRow() === 0) {
+  if (create && sh.getLastRow() === 0) {
     sh.appendRow(STEPS_HEADER);
     sh.setFrozenRows(1);
     sh.getRange('A:A').setNumberFormat('@');
     sh.getRange('C:E').setNumberFormat('@');
-    sh.getRange('G:H').setNumberFormat('@');
+    sh.getRange('G:G').setNumberFormat('@');
   }
   return sh;
 }
 
+// 行 1 つを確かめて、シートに書く形にする。形がちがえば null
+function stepsRow_(r, batchId, today, oldest) {
+  if (!r || typeof r !== 'object') return null;
+  if (typeof r.hour !== 'string' || typeof r.seconds !== 'number' || typeof r['new'] !== 'string' || typeof r.last !== 'string' || typeof r.steps !== 'string') return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2}) (00|06|12|18)$/.exec(r.hour);
+  if (!m) return null;
+  var dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (dt.getUTCMonth() !== Number(m[2]) - 1 || dt.getUTCDate() !== Number(m[3])) return null; // ない日
+  var day = r.hour.slice(0, 10);
+  if (day > today || day < oldest) return null; // 先の日・消す期限より古い日
+  var sec = r.seconds;
+  if (!isFinite(sec) || sec < 0 || sec > 86400 || sec % 5 !== 0) return null;
+  if (!/^(new|back|unknown)$/.test(r['new'])) return null;
+  if (!/^[A-Za-z][A-Za-z0-9]{0,15}$/.test(r.last)) return null;
+  if (r.steps.length > 1000) return null;
+  if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,39}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
+  var ver = (typeof r.ver === 'number' && isFinite(r.ver) && r.ver >= 0 && r.ver <= 1000000) ? Math.round(r.ver) : 0;
+  return [r.hour, sec, r['new'], r.last, r.steps, ver, batchId];
+}
+
 function onSteps_(rows, batchId) {
+  if (!/^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/.test(batchId)) {
+    return reply_({ ok: false, error: 'bad_batch' }); // 束の id は GUID の形だけ（式としてよまれる字を入れない）
+  }
   var cache = CacheService.getScriptCache();
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) {
     return reply_({ ok: false, error: 'busy' });
   }
   try {
-    var sh = getStepsSheet_();
+    var sh = stepsSheet_(true);
     var last = lastDataRow_(sh);
-    if (cache.get('s_' + batchId) || (last >= 2 && sh.getRange(2, 8, last - 1, 1).createTextFinder(batchId).matchEntireCell(true).findNext() !== null)) {
-      return reply_({ ok: true, dup: true });
+    if (cache.get('s_' + batchId) || (last >= 2 && sh.getRange(2, STEPS_ID_COL, last - 1, 1).createTextFinder(batchId).matchEntireCell(true).findNext() !== null)) {
+      return reply_({ ok: true, kind: 'steps', dup: true });
     }
-    var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
+    var today = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Tokyo', 'yyyy-MM-dd'); // 時計のずれの分 1 日ゆるす
+    var oldest = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd');
     var out = [];
     rows.forEach(function (r) {
-      if (!r) return;
-      var hour = String(r.hour || '');
-      var sec = Number(r.seconds);
-      var isNew = String(r['new'] || '');
-      var lastDo = String(r.last || '');
-      var steps = String(r.steps || '');
-      var ver = Number(r.ver);
-      if (!/^\d{4}-\d{2}-\d{2} \d{2}$/.test(hour)) return;
-      if (!isFinite(sec) || sec < 0 || sec > 86400) return;
-      if (!/^(new|back|unknown)$/.test(isNew)) return;
-      if (!/^[A-Za-z][A-Za-z0-9]{0,15}$/.test(lastDo)) return;
-      if (steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,39}$/.test(steps)) return; // 英字:数 だけ（式としてよまれない）
-      if (!isFinite(ver) || ver < 0 || ver > 1000000) ver = 0;
-      out.push([hour, Math.round(sec), isNew, lastDo, steps, Math.round(ver), now, batchId]);
+      var row = null;
+      try {
+        row = stepsRow_(r, batchId, today, oldest);
+      } catch (e) {
+        row = null; // 形のおかしい 1 行で束ごと止めない
+      }
+      if (row) out.push(row);
     });
     if (out.length > 0) {
       var start = last + 1;
       var need = start + out.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
       sh.getRange(start, 1, out.length, STEPS_HEADER.length).setValues(out);
+      SpreadsheetApp.flush(); // ロックを外す前に書きこみを確定する
     }
     cache.put('s_' + batchId, '1', 21600);
-    return reply_({ ok: true, n: out.length });
+    return reply_({ ok: true, kind: 'steps', n: out.length });
   } finally {
     lock.releaseLock();
   }
 }
 
-// 行動の記録の古い行（KEEP_DAYS 日より前の「日と時」）を消す。purgeOld から呼ぶ
+// 行動の記録の古い行（KEEP_DAYS 日より前の日）を消す。purgeOld から呼ぶ（1 日 1 回なので、長くて KEEP_DAYS + 1 日のこる）
 function purgeOldSteps_() {
-  var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd HH');
-  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(STEPS_SHEET);
+  var limit = Utilities.formatDate(new Date(Date.now() - KEEP_DAYS * 86400000), 'Asia/Tokyo', 'yyyy-MM-dd');
+  var sh = stepsSheet_(false);
   if (!sh) return;
   var last = lastDataRow_(sh);
   if (last < 2) return;
   var col = sh.getRange(2, 1, last - 1, 1).getDisplayValues();
   for (var i = col.length - 1; i >= 0; i--) {
-    if (col[i][0] && col[i][0] < limit) {
+    if (col[i][0] && col[i][0].slice(0, 10) < limit) {
       var j = i;
-      while (j - 1 >= 0 && col[j - 1][0] && col[j - 1][0] < limit) j--;
+      while (j - 1 >= 0 && col[j - 1][0] && col[j - 1][0].slice(0, 10) < limit) j--;
       sh.getRange(j + 2, 1, i - j + 1, STEPS_HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
       i = j;
     }
   }
+  SpreadsheetApp.flush();
 }
 
 // 同じ束の id が G 列にあるか（キャッシュが消えたあとの送り直しでも 2 回書かない）

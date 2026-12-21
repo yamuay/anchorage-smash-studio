@@ -64,6 +64,7 @@ local Http = {
 	JSONEncode = function(_, v) return encode(v) end,
 	JSONDecode = function(_, s)
 		if s == '{"ok":true}' then return { ok = true } end
+		if s == '{"ok":true,"kind":"steps","n":1}' then return { ok = true, kind = "steps", n = 1 } end
 		if s == '{"ok":false,"error":"bad_key"}' then return { ok = false, error = "bad_key" } end
 		error("not json")
 	end,
@@ -271,11 +272,16 @@ S.addSteps(63, "new", "town", { "tryStart", "trySmash", "bad act", "grow", "rush
 S.addSteps(-4, "x", "a b", {}, {})
 clock += 10000
 S._flush(false)
+local _, btOld = S._rows()
+check(#btOld == 1 and btOld[1].kind == "steps", "古い版の受け口（kind を返さない）なら、届いたとみなさず束を残す")
+nextBody = '{"ok":true,"kind":"steps","n":1}'
+clock += 10000
+S._flush(false)
 local sb = posts[#posts].Body
 check(string.find(sb, '"kind":"steps"', 1, true) ~= nil, "行動の記録の束には kind = steps がつく")
 check(string.find(sb, '"steps":"tryStart:5,trySmash:8"', 1, true) ~= nil, "した事は 英字:秒 だけ・上限まで・形がちがう物は入れない")
 check(string.find(sb, '"seconds":65', 1, true) ~= nil and string.find(sb, '"seconds":0', 1, true) ~= nil, "遊んだ秒は 5 秒きざみ・0 より小さくしない")
-check(string.find(sb, '"hour":"20', 1, true) ~= nil and string.find(sb, ":%d%d:%d%d") == nil, "時刻は日と時まで（分・秒なし）")
+check(string.find(sb, '"hour":"20%d%d%-%d%d%-%d%d [01][0268]"') ~= nil and string.find(sb, ":%d%d:%d%d") == nil, "時刻は日と 6 時間ごとの時間帯まで（分・秒なし）")
 check(string.find(sb, '"new":"unknown"', 1, true) ~= nil and string.find(sb, '"last":"none"', 1, true) ~= nil, "決まった字でない値は unknown・none にする")
 check(string.find(sb, "userId", 1, true) == nil and string.find(sb, "name", 1, true) == nil and string.find(sb, "country", 1, true) == nil, "名前・UserId・国は入らない")
 local _, btT = S._rows()
@@ -289,6 +295,14 @@ S._flush(false)
 check(#posts == nP2 + 2, "プレイの記録と行動の記録は別の束で送る")
 check(string.find(posts[nP2 + 1].Body, '"kind"', 1, true) == nil and string.find(posts[nP2 + 1].Body, "kid_mix", 1, true) ~= nil, "プレイの記録の束には kind がつかない")
 check(string.find(posts[nP2 + 2].Body, "kid_mix", 1, true) == nil and string.find(posts[nP2 + 2].Body, "904", 1, true) == nil, "行動の記録の束に名前・UserId は入らない")
+-- 閉じるとき: 足した関数を最後の送りの前に呼ぶ
+local r5 = { UserId = 905, Name = "kid_close" }
+addedCb(r5)
+S.onClose(function() S.addSteps(20, "new", "town", {}, {}) end)
+local nP3 = #posts
+closeCb()
+check(#posts == nP3 + 2 and string.find(posts[#posts].Body, '"kind":"steps"', 1, true) ~= nil, "閉じるとき、残っている人の行動の記録も送る")
+nextBody = '{"ok":true}'
 
 -- たまりすぎたら古いものから捨てる（MAX_QUEUE = 5）
 for i = 1, 10 do
