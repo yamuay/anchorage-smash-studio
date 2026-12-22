@@ -166,6 +166,11 @@ local function onAsk(player: Player, intent: unknown)
 	if state.busy or now - state.lastAsk < S.REQUEST_GAP then
 		return -- 連打は数えない
 	end
+	-- ONBOARD-SIZE-001: はじめての体験の間は、小さくしない（ボタンも出していない。Q キーや古い画面からの送信はここで止める）。
+	-- lastAsk を書く前に止める（体験が終わった直後の 1 回目のボタンが、連打あつかいで消えないように・Codex P2）
+	if state.scale > 1 and S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true then
+		return
+	end
 	state.lastAsk = now
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
