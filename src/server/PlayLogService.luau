@@ -172,8 +172,18 @@ local function post(b)
 			Body = HttpService:JSONEncode(payload),
 		})
 	end)
+	b.redir = nil
 	if not ok then
 		local kind = callKind(result)
+		-- PLAY-STEPS-002: 転送のエラー（Roblox の InvalidRedirect）は、Apps Script が doPost を動かして答えを返したあとに出る。
+		-- つまり束はもう届いていて、答えだけ読めない。だれが・いつ の束は前のまま送り直す（シート側は同じ束を 2 回書かない）が、
+		-- この印がついた束は、行動の記録の送りを止めない（flushSteps）
+		-- 限界（Codex A1 P1）: エラーからは転送先も受け口の答えも読めないので、受け口がことわった回（合いことば・いそがしい）や、
+		-- doPost の前の転送でも同じ印がつく。そのときは だれが・いつ がまだ書かれていないのに行動の束が先に出ることがある。
+		-- だれが・いつ の束は残って送り直されるので失われない。順番が入れかわるだけ
+		if not isSteps and kind == "redirect" then
+			b.redir = true
+		end
 		failCode(kind, nil)
 		logFailure("よび出しの失敗 " .. kind, nil) -- エラーの文面（result）は出さない（URL が入るおそれ）
 		return false
@@ -290,6 +300,22 @@ end
 -- ・失敗しても だれが・いつ の待ち時間・diag にはひびかせない（post が kind を見て分ける）。
 -- ・閉じるときは stepDeadline まで（POST の前と、答えの置き場所の GET の前に見る）。
 -- 受け口で捨てられた行・ここで捨てた束の数は数えていない（シートの行数は「届いた分」。来た人の数は だれが・いつ の記録で見る）
+-- だれが・いつ の記録で、まだ 1 回も届いていない物があるか（行動の記録より先に送る物）。
+-- PLAY-STEPS-002: 転送のエラーで答えだけ読めなかった束（redir）は、もう届いているので数えない。
+-- 本番（2026-12-22・版 736）では POST のたびに転送のエラーになり、だれが・いつ の束が「失敗」のまま残りつづけて、
+-- 行動の記録が 1 行も送られなかった
+local function namedWaiting(): boolean
+	if #rows > 0 then
+		return true
+	end
+	for _, b in ipairs(batches) do
+		if not b.redir then
+			return true
+		end
+	end
+	return false
+end
+
 local function flushSteps(force)
 	if stepActive then
 		return
@@ -297,7 +323,7 @@ local function flushSteps(force)
 	if not force and os.clock() < stepNextTry then
 		return
 	end
-	if #batches > 0 or #rows > 0 or active > 0 then
+	if namedWaiting() or active > 0 then
 		return
 	end
 	packSteps()
@@ -306,7 +332,8 @@ local function flushSteps(force)
 	end
 	stepActive = true
 	for _ = 1, #stepBatches do
-		if os.clock() >= stepDeadline or #batches > 0 or #rows > 0 then
+		-- active も毎回見る（おそい行動の POST の間に、つぎの だれが・いつ の送りが始まっていたら、そちらを先に）
+		if os.clock() >= stepDeadline or namedWaiting() or active > 0 then
 			break
 		end
 		local b = table.remove(stepBatches, 1)
