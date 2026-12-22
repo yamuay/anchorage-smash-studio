@@ -178,6 +178,10 @@ local function onAsk(player: Player, intent: unknown)
 		return
 	end
 	local target = if state.scale > 1 then 1 else S.GIANT
+	-- ONBOARD-SIZE-001: はじめての体験の間は、小さくしない（ボタンも出していない。Q キーや古い画面からの送信はここで止める）
+	if target == 1 and S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true then
+		return
+	end
 	local why = if target > 1 and growGuard then growGuard(player) else nil
 	if why then
 		tell(player, why)
