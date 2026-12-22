@@ -571,6 +571,14 @@ local function giantTry(player, char)
 		-- のばした分（TRY_SECONDS をすぎたあと）は、属性 GiantTryLong を立てる（みんなのウェーブを待たせない・TownGiantService）。
 		-- のばした分に入れるのは、街のモンコンの子がほかにいない間だけ（13 倍の時間が止まったまま、ほかの子と打ち合う時間をのばさない・Codex P1）
 		local first = tonumber(G.TRY_SECONDS_FIRST)
+		local function aloneInStreet(): boolean
+			for _, other in ipairs(StreetFightService.players()) do
+				if other ~= player then
+					return false
+				end
+			end
+			return true
+		end
 		local startAt = os.clock()
 		local baseEnd = startAt + G.TRY_SECONDS
 		local deadline = if done == 0 and first and first > G.TRY_SECONDS then startAt + first else baseEnd
@@ -586,6 +594,15 @@ local function giantTry(player, char)
 				break
 			end
 			local t = os.clock()
+			if t >= baseEnd then
+				-- のばした分は 1 人の間だけ（毎回見る。ほかの子が着けたら、すぐ前と同じ「時間切れ」で終わる）
+				if not aloneInStreet() then
+					break
+				end
+				if player:GetAttribute("GiantTryLong") ~= true then
+					player:SetAttribute("GiantTryLong", true) -- この体験の終わりまで立てたまま（ウェーブの待ちに数えない）
+				end
+			end
 			if t >= checkAt then
 				checkAt = t + 1
 				-- 13 倍でなくなった（自分で小さくした・足をふまれた）: 1 発でこわせないので、輪を出しつづけない（時間切れと同じ終わり方）
@@ -593,29 +610,18 @@ local function giantTry(player, char)
 				if not busy and scale < 2 and t - startAt > 2 then
 					break
 				end
-				if t >= baseEnd then
-					local alone = true
-					for _, other in ipairs(StreetFightService.players()) do
-						if other ~= player then
-							alone = false
-							break
-						end
-					end
-					if not alone then
-						break -- のばした分は 1 人の間だけ（前と同じ 25 秒で終わる）
-					end
-					if player:GetAttribute("GiantTryLong") ~= true then
-						player:SetAttribute("GiantTryLong", true)
-					end
-				end
 				-- 輪のビルが、ほかの子や大はにわにこわされていたら、近くの立っているビルへ輪を移す（こわせない物を指しつづけない・Codex P1）
 				if curId ~= nil and TownSmashService.isBuildingDown(curId) and smashedBy[player] == nil then
 					local alt = TownSmashService.standingNear(root.Position, G.SEARCH_DIST)[1]
 					local qa = alt and alt.boxes[1]
-					if qa then
-						point({ id = alt.id, center = qa.center, hx = qa.hx, hz = qa.hz, top = qa.top })
-						curId = alt.id
+					if not qa then
+						break -- 移す先が無い: こわせない輪を出しつづけない（時間切れと同じ終わり方）
 					end
+					point({ id = alt.id, center = qa.center, hx = qa.hx, hz = qa.hz, top = qa.top })
+					curId = alt.id
+					-- 新しい輪なので、案内のくり返しも数え直す
+					nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
+					nudgeLeft = math.max(0, math.floor(tonumber(G.NUDGE_MAX) or 3))
 				end
 			end
 			if os.clock() >= nudgeAt then
@@ -628,14 +634,19 @@ local function giantTry(player, char)
 			end
 			task.wait(0.1)
 		end
-		player:SetAttribute("GiantTryLong", nil)
 		if left or player.Parent ~= Players or player.Character ~= char or smashedBy[player] == nil then
 			break -- やめた・時間切れ
 		end
+		-- 25 秒をすぎてからこわした 1 こ目: その時ほかに街のモンコンの子がいたら、ここで終える
+		-- （見張りの間のすきまに着けた子がいても、13 倍の時間が止まったまま次の 25 秒へ進まない・Codex A2 P1）
+		local lateCrowd = os.clock() >= baseEnd and not aloneInStreet()
 		smashedBy[player] = nil
 		done += 1
 		if done == 1 then
 			logGiant(player, "OnboardGiantSmash")
+		end
+		if lateCrowd then
+			break -- こわした 1 こは数える（ほめる文も出る）。次の輪へは進まない
 		end
 		if done >= total then
 			break
