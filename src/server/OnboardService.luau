@@ -567,19 +567,68 @@ local function giantTry(player, char)
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
 	while done < total do
-		local deadline = os.clock() + G.TRY_SECONDS -- 1 こごとに数え直す
-		-- ONBOARD-SEE-001: その輪のビルをまだこわしていない子に、NUDGE 秒ごとに同じ案内をもう一度出す（前は 25 秒 何も変わらなかった）。0 なら出さない
+		-- ONBOARD-WAIT-001: 1 こ目だけは長く待つ（TRY_SECONDS_FIRST）。2 こ目からは前と同じ TRY_SECONDS。1 こごとに数え直す。
+		-- のばした分（TRY_SECONDS をすぎたあと）は、属性 GiantTryLong を立てる（みんなのウェーブを待たせない・TownGiantService）。
+		-- のばした分に入れるのは、街のモンコンの子がほかにいない間だけ（13 倍の時間が止まったまま、ほかの子と打ち合う時間をのばさない・Codex P1）
+		local first = tonumber(G.TRY_SECONDS_FIRST)
+		local function aloneInStreet(): boolean
+			for _, other in ipairs(StreetFightService.players()) do
+				if other ~= player then
+					return false
+				end
+			end
+			return true
+		end
+		local startAt = os.clock()
+		local baseEnd = startAt + G.TRY_SECONDS
+		local deadline = if done == 0 and first and first > G.TRY_SECONDS then startAt + first else baseEnd
+		-- ONBOARD-SEE-001: その輪のビルをまだこわしていない子に、NUDGE 秒ごとに同じ案内をもう一度出す。0 なら出さない。
+		-- 1 つの輪で NUDGE_MAX 回まで（docs/SAFETY_MATRIX.md の決まり。待つ時間をのばしても回数はふやさない）
 		local nudge = tonumber(G.NUDGE) or 0
 		local nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
+		local nudgeLeft = math.max(0, math.floor(tonumber(G.NUDGE_MAX) or 3))
+		local checkAt = os.clock() + 1
 		while os.clock() < deadline and player.Parent == Players and player.Character == char and smashedBy[player] == nil do
 			if not StreetFightService.isActive(player) then
 				left = true
 				break
 			end
+			local t = os.clock()
+			if t >= baseEnd then
+				-- のばした分は 1 人の間だけ（毎回見る。ほかの子が着けたら、すぐ前と同じ「時間切れ」で終わる）
+				if not aloneInStreet() then
+					break
+				end
+				if player:GetAttribute("GiantTryLong") ~= true then
+					player:SetAttribute("GiantTryLong", true) -- この体験の終わりまで立てたまま（ウェーブの待ちに数えない）
+				end
+			end
+			if t >= checkAt then
+				checkAt = t + 1
+				-- 13 倍でなくなった（自分で小さくした・足をふまれた）: 1 発でこわせないので、輪を出しつづけない（時間切れと同じ終わり方）
+				local scale, busy = SizeService.scaleOf(player)
+				if not busy and scale < 2 and t - startAt > 2 then
+					break
+				end
+				-- 輪のビルが、ほかの子や大はにわにこわされていたら、近くの立っているビルへ輪を移す（こわせない物を指しつづけない・Codex P1）
+				if curId ~= nil and TownSmashService.isBuildingDown(curId) and smashedBy[player] == nil then
+					local alt = TownSmashService.standingNear(root.Position, G.SEARCH_DIST)[1]
+					local qa = alt and alt.boxes[1]
+					if not qa then
+						break -- 移す先が無い: こわせない輪を出しつづけない（時間切れと同じ終わり方）
+					end
+					point({ id = alt.id, center = qa.center, hx = qa.hx, hz = qa.hz, top = qa.top })
+					curId = alt.id
+					-- 新しい輪なので、案内のくり返しも数え直す
+					nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
+					nudgeLeft = math.max(0, math.floor(tonumber(G.NUDGE_MAX) or 3))
+				end
+			end
 			if os.clock() >= nudgeAt then
 				nudgeAt = os.clock() + nudge
 				-- 輪のビルが、ほかの子や大はにわにこわされていたら出さない（こわせない物をなぐろうと言わない。Codex P2）
-				if curId == nil or not TownSmashService.isBuildingDown(curId) then
+				if nudgeLeft > 0 and (curId == nil or not TownSmashService.isBuildingDown(curId)) then
+					nudgeLeft -= 1
 					Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 				end
 			end
@@ -588,10 +637,21 @@ local function giantTry(player, char)
 		if left or player.Parent ~= Players or player.Character ~= char or smashedBy[player] == nil then
 			break -- やめた・時間切れ
 		end
+		-- 25 秒をすぎてからこわした 1 こ目: その時ほかに街のモンコンの子がいたら、ここで終える
+		-- （見張りの間のすきまに着けた子がいても、13 倍の時間が止まったまま次の 25 秒へ進まない・Codex A2 P1）
+		local late = os.clock() >= baseEnd
+		local lateCrowd = late and not aloneInStreet()
+		if late and deadline > baseEnd then
+			-- のばした分でこわした 1 こ目: 見張りが印を立てる前（25 秒のすぐあと）でも、ここで必ず立てる（Codex A3 P1）
+			player:SetAttribute("GiantTryLong", true)
+		end
 		smashedBy[player] = nil
 		done += 1
 		if done == 1 then
 			logGiant(player, "OnboardGiantSmash")
+		end
+		if lateCrowd then
+			break -- こわした 1 こは数える（ほめる文も出る）。次の輪へは進まない
 		end
 		if done >= total then
 			break
@@ -613,6 +673,7 @@ local function giantTry(player, char)
 		-- NEXT-FOE-002: 体験の守り（GiantTry）を外す前に、はじめての 1 体が出るまでの短い守りを入れる
 		pcall(TownGiantService.introBridge, player, Config.TOWN_GIANTS.FIRST_FOE.BRIDGE or 0)
 	end
+	player:SetAttribute("GiantTryLong", nil)
 	player:SetAttribute("GiantTry", nil)
 	player:SetAttribute("GiantTryN", nil)
 	player:SetAttribute("GiantTryTotal", nil)

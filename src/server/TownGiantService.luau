@@ -140,6 +140,7 @@ local function guarded(g, player): boolean
 end
 
 local tryAt = {} -- GiantTry の子の場所（1 秒ごと）
+local tryHold = 0 -- ウェーブを待たせる GiantTry の子の数（ONBOARD-WAIT-001: のばした分の待ち＝属性 GiantTryLong の子は数えない）
 local function nearTry(position: Vector3): boolean
 	for _, at in ipairs(tryAt) do
 		if flat(position - at).Magnitude < G.TRY_CLEAR then
@@ -1053,7 +1054,8 @@ local function tick(dt: number, slow: boolean)
 		emptyFor = 0
 		-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry）の子が街にいる間は、はじめのウェーブを始めない。
 		-- 体験が終わってから FIRST_DELAY 秒あとに始める（Studio の確かめで、1 こ目のすぐあとにウェーブ 1 が始まった）。もう始まっているウェーブは止めない
-		if phase == "wait" and #tryAt > 0 then
+		-- ONBOARD-WAIT-001: 1 こ目を長く待っている子（GiantTryLong）は数えない（みんなのウェーブを前より長く待たせない）
+		if phase == "wait" and tryHold > 0 then
 			nextAt = math.max(nextAt, t + G.FIRST_DELAY)
 		end
 		-- NEXT-FOE-001: はじめての 1 体（g.intro）。相手の子（g.first）が打ってよい子でいる間だけ、はじめのウェーブを待たせる。
@@ -1324,10 +1326,14 @@ function TownGiantService.init()
 				slowAt = clock
 				refreshIgnore()
 				table.clear(tryAt)
+				tryHold = 0
 				for _, p in ipairs(Players:GetPlayers()) do
 					local hrp = if p:GetAttribute("GiantTry") == true then rootOf(p) else nil
 					if hrp then
 						table.insert(tryAt, hrp.Position)
+						if p:GetAttribute("GiantTryLong") ~= true then
+							tryHold += 1
+						end
 					end
 				end
 			end
