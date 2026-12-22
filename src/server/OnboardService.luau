@@ -692,8 +692,11 @@ local function giantTry(player, char)
 		logGiant(player, "OnboardGiantCombo")
 	end
 	if left then
-		-- 自分で「やめる」を押した: ほめる文は出さず、13 倍のまま残さない（街のモンコンを外すと 25 秒を数えなくなるため）
-		SizeService.resetNow(player)
+		-- 自分で「やめる」を押した: ほめる文は出さず、13 倍のまま残さない（街のモンコンを外すと 25 秒を数えなくなるため）。
+		-- 街でたおされて出直しを待っている体（かくして固めてある）はさわらない（新しい体は 1 倍で出る・Codex A2 P2）
+		if not StreetFightService.isDown(player) then
+			SizeService.resetNow(player)
+		end
 		trying[player] = nil
 		return true
 	end
@@ -713,6 +716,10 @@ local function giantTry(player, char)
 			okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
 		else
 			pcall(TownGiantService.introClear, player) -- 守りも残さない
+			-- ONBOARD-SIZE-001: ほめる文の間に「やめる」を押した子も、13 倍のまま残さない（Codex A2 P2）
+			if not StreetFightService.isActive(player) and not StreetFightService.isDown(player) then
+				SizeService.resetNow(player)
+			end
 		end
 		if not okFoe then
 			warn("[OnboardService] firstFoe " .. tostring(errFoe))
