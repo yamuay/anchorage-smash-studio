@@ -567,7 +567,9 @@ local function giantTry(player, char)
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
 	while done < total do
-		local deadline = os.clock() + G.TRY_SECONDS -- 1 こごとに数え直す
+		-- ONBOARD-WAIT-001: 1 こ目だけは長く待つ（TRY_SECONDS_FIRST）。2 こ目からは前と同じ TRY_SECONDS。1 こごとに数え直す
+		local first = tonumber(G.TRY_SECONDS_FIRST)
+		local deadline = os.clock() + (if done == 0 and first and first > G.TRY_SECONDS then first else G.TRY_SECONDS)
 		-- ONBOARD-SEE-001: その輪のビルをまだこわしていない子に、NUDGE 秒ごとに同じ案内をもう一度出す（前は 25 秒 何も変わらなかった）。0 なら出さない
 		local nudge = tonumber(G.NUDGE) or 0
 		local nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
