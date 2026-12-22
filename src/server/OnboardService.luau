@@ -639,7 +639,12 @@ local function giantTry(player, char)
 		end
 		-- 25 秒をすぎてからこわした 1 こ目: その時ほかに街のモンコンの子がいたら、ここで終える
 		-- （見張りの間のすきまに着けた子がいても、13 倍の時間が止まったまま次の 25 秒へ進まない・Codex A2 P1）
-		local lateCrowd = os.clock() >= baseEnd and not aloneInStreet()
+		local late = os.clock() >= baseEnd
+		local lateCrowd = late and not aloneInStreet()
+		if late and deadline > baseEnd then
+			-- のばした分でこわした 1 こ目: 見張りが印を立てる前（25 秒のすぐあと）でも、ここで必ず立てる（Codex A3 P1）
+			player:SetAttribute("GiantTryLong", true)
+		end
 		smashedBy[player] = nil
 		done += 1
 		if done == 1 then
