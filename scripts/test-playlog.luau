@@ -44,7 +44,9 @@ local Http = {
 			return { StatusCode = 200, Success = true, Body = '{"ok":true}' }
 		end
 		table.insert(posts, req)
-		if redirectMode == "echo" then
+		if redirectMode == "throw" then
+			error("HttpError: InvalidRedirect") -- 本番で出る形（POST は届いているが、答えが読めない）
+		elseif redirectMode == "echo" then
 			return { StatusCode = 302, Success = false, Body = "", Headers = { Location = "https://script.googleusercontent.com/macros/echo?user_content_key=x" } }
 		elseif redirectMode == "evil" then
 			return { StatusCode = 302, Success = false, Body = "", Headers = { location = "https://example.com/x" } }
@@ -330,6 +332,33 @@ nextBody = '{"ok":true,"kind":"steps","n":1}'
 clock += 10000
 S._flush(false)
 check(#posts == nP4 + 3 and string.find(posts[#posts].Body, '"kind":"steps"', 1, true) ~= nil and string.find(posts[#posts].Body, "diag", 1, true) == nil, "だれが・いつ が届いたあとに行動の束を送る・diag は行動の束に入れない")
+-- PLAY-STEPS-002: 転送のエラー（答えだけ読めない）で残った だれが・いつ の束は、行動の束を止めない
+local r7 = { UserId = 908, Name = "kid_redir" }
+addedCb(r7) removingCb(r7)
+S.addSteps(45, "new", "town", { "tryStart" }, { tryStart = 3 })
+redirectMode = "throw"
+clock += 10000
+local nP5 = #posts
+S._flush(false)
+local _, btRd = S._rows()
+local _, stRd = S._steps()
+check(#btRd == 1 and btRd[1].redir == true, "転送のエラーの束は同じ id で残す（送り直す）・印がつく")
+check(#posts == nP5 + 2 and string.find(posts[nP5 + 1].Body, "kid_redir", 1, true) ~= nil and string.find(posts[nP5 + 2].Body, '"kind":"steps"', 1, true) ~= nil, "転送のエラーで残った束があっても、行動の束は送る（だれが・いつ のあと）")
+check(#stRd == 1 and stRd[1].tries == 1, "行動の束も答えが読めなければ残して数える（3 回まで・シート側は 2 回書かない）")
+redirectMode = nil
+nextBody = "<html>error</html>"
+clock += 10000
+S._flush(false)
+local _, btRd2 = S._rows()
+check(#btRd2 == 1 and btRd2[1].redir == nil, "ほかの失敗に変わったら印を外す（行動の束はまた待つ）")
+local nP6 = #posts
+clock += 10000
+S._flush(false)
+check(#posts == nP6 + 1 and string.find(posts[#posts].Body, "kid_redir", 1, true) ~= nil, "印が外れた束が残る間は、行動の束を送らない")
+nextBody = '{"ok":true,"kind":"steps","n":1}'
+clock += 10000
+S._flush(false)
+check(#(select(2, S._rows())) == 0 and #(select(2, S._steps())) == 0, "読めるようになったら両方とも消える")
 -- 閉じるとき: 足した関数を最後の送りの前に呼ぶ
 local r5 = { UserId = 905, Name = "kid_close" }
 addedCb(r5)
