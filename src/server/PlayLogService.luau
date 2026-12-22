@@ -178,6 +178,9 @@ local function post(b)
 		-- PLAY-STEPS-002: 転送のエラー（Roblox の InvalidRedirect）は、Apps Script が doPost を動かして答えを返したあとに出る。
 		-- つまり束はもう届いていて、答えだけ読めない。だれが・いつ の束は前のまま送り直す（シート側は同じ束を 2 回書かない）が、
 		-- この印がついた束は、行動の記録の送りを止めない（flushSteps）
+		-- 限界（Codex A1 P1）: エラーからは転送先も受け口の答えも読めないので、受け口がことわった回（合いことば・いそがしい）や、
+		-- doPost の前の転送でも同じ印がつく。そのときは だれが・いつ がまだ書かれていないのに行動の束が先に出ることがある。
+		-- だれが・いつ の束は残って送り直されるので失われない。順番が入れかわるだけ
 		if not isSteps and kind == "redirect" then
 			b.redir = true
 		end
@@ -329,7 +332,8 @@ local function flushSteps(force)
 	end
 	stepActive = true
 	for _ = 1, #stepBatches do
-		if os.clock() >= stepDeadline or namedWaiting() then
+		-- active も毎回見る（おそい行動の POST の間に、つぎの だれが・いつ の送りが始まっていたら、そちらを先に）
+		if os.clock() >= stepDeadline or namedWaiting() or active > 0 then
 			break
 		end
 		local b = table.remove(stepBatches, 1)
