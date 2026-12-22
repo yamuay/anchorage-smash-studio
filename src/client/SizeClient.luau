@@ -183,6 +183,10 @@ function SizeClient.init()
 		if sizing() then
 			return
 		end
+		-- ONBOARD-SIZE-001: ボタンを出していない間（はじめての体験で 13 倍）は、Q キーでも送らない
+		if S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true and scale() > 1 then
+			return
+		end
 		remote:FireServer("toggle")
 	end
 

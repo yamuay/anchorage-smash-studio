@@ -668,6 +668,10 @@ local function giantTry(player, char)
 		curId = nextOne.id
 		Remotes.Ui:FireClient(player, "notice", string.format(G.TEXT.combo, done, total))
 	end
+	-- ONBOARD-SIZE-001: 最後のビルと「やめる」が同じ見回りの間に重なったら、やめた方をとる（13 倍のまま残さない・Codex P2）
+	if not left and player.Parent == Players and player.Character == char and not StreetFightService.isActive(player) then
+		left = true
+	end
 	if G.FIRST == "giant" and not left and player.Parent == Players and player.Character == char and not cancelled[player]
 		and Config.TOWN_GIANTS and Config.TOWN_GIANTS.FIRST_FOE then
 		-- NEXT-FOE-002: 体験の守り（GiantTry）を外す前に、はじめての 1 体が出るまでの短い守りを入れる
