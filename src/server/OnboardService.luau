@@ -580,8 +580,8 @@ local function giantTry(player, char)
 		local first = tonumber(G.TRY_SECONDS_FIRST)
 		-- PEACE-GIANT-001: ほかの子がいても、この子が人どうしで打ち合っていなければ「1 人」と同じに待つ（打ち合ったら、すぐ前と同じ終わり方）
 		local function aloneInStreet(): boolean
-			if StreetFightService.isPeaceful(player) then
-				return true
+			if StreetFightService.peaceOn() then
+				return StreetFightService.isPeaceful(player)
 			end
 			for _, other in ipairs(StreetFightService.players()) do
 				if other ~= player then
@@ -605,6 +605,10 @@ local function giantTry(player, char)
 				break
 			end
 			local t = os.clock()
+			-- PEACE-GIANT-001（Codex A1 P1）: のばした分を使った体験では、次のビルでも打ち合いを見る（始まったら、すぐ体験を終える）
+			if t < baseEnd and player:GetAttribute("GiantTryLong") == true and StreetFightService.peaceOn() and not aloneInStreet() then
+				break
+			end
 			if t >= baseEnd then
 				-- のばした分は 1 人の間だけ（毎回見る。ほかの子が着けたら、すぐ前と同じ「時間切れ」で終わる）
 				if not aloneInStreet() then

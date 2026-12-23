@@ -274,8 +274,13 @@ local function peaceful(player): boolean
 	local at = lastFight[player]
 	return at == nil or now() - at > P.SECONDS
 end
+local function peaceOn(): boolean
+	local P = FT and FT.PEACE_GIANT
+	return type(P) == "table" and P.ENABLED == true
+end
 -- OnboardService（はじめての体験の待つ時間をのばしてよいか）も同じ判定を使う
 StreetFightService.isPeaceful = peaceful
+StreetFightService.peaceOn = peaceOn
 
 -- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
 local function rest(victim, by)
@@ -563,8 +568,9 @@ local function patrolSize(player, here, dt)
 	-- SOLO-GIANT-001: 街のモンコンの子が自分 1 人のときも数えない（ほかの子が着けたら、のこりから数え始める）
 	local free = player:GetAttribute("GiantTry") == true
 		or (giantHold ~= nil and giantHold(player) == true)
-		or (FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
-		or peaceful(player) -- PEACE-GIANT-001: ほかの子がいても、打ち合っていない間は数えない
+		-- PEACE-GIANT-001: ほかの子がいても、打ち合っていない間は数えない。入っている時は、人数より先に「打ち合ったばかりか」を見る
+		-- （打ち合った相手がすぐいなくなっても、10 秒は数える・Codex A1 P1）
+		or (if peaceOn() then peaceful(player) else FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
 	if street[player] and scale > 1 and not busy and free then
 		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
