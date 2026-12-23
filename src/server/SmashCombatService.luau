@@ -25,6 +25,12 @@ local DistrictCallService = require(script.Parent.DistrictCallService) -- TOWN-0
 
 local C = Config.SMASH.COMBAT
 local F = C.FLY -- P2-FLY-001
+-- P2-FLY-002: すばやく飛んで、すぐ起き上がる（道すじは同じ・時間だけ QT 倍）。切ってあれば nil = 前と同じ
+local Q = if F.ENABLED and F.QUICK and F.QUICK.ENABLED then F.QUICK else nil
+local QT = if Q then math.clamp(Q.TIME, 0.2, 1) else 1
+local FLY_DECEL = F.DECEL / (QT * QT) -- 横の速さがへる速さ（時間を QT 倍にちぢめると、1/QT² 倍）
+-- 飛んでいる間の重力の軽さ。重さ (1 - FLOAT) を 1/QT² 倍にする（1 をこえた分は、下向きの力になる）
+local FLY_FLOAT = 1 - (1 - F.FLOAT) / (QT * QT)
 -- TOWN-REAL1X-002: 実寸の街の HP100 の戦い（無ければ nil = 今までどおり）。街のモンコンの子どうしだけ（スパー・神さま・リングは今まで）
 local HPF = (require(Shared.TownScale) :: any).FIGHT
 local SizeRules = require(Shared.SizeRules) -- TOWN-REAL1X-003: 13 倍の出始めのおそさ（クライアントと同じ式）
@@ -392,7 +398,7 @@ local function steerFlights(now)
 			continue
 		end
 		local t = now - f.t0
-		local speed = f.speed - F.DECEL * t
+		local speed = f.speed - FLY_DECEL * t
 		local v = hrp.AssemblyLinearVelocity
 		local along = v.X * f.dir.X + v.Z * f.dir.Z
 		if speed <= 0 or (t > F.WALL_GRACE and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir)) then
@@ -411,6 +417,26 @@ local function steerFlights(now)
 			end
 		end
 	end
+end
+
+-- P2-FLY-001 / P2-FLY-002: dist studs で止まる飛び方。返すのは 速度・操作できない秒・launch の fly。
+-- up は前の速さ（QUICK なし）での上向きの速さ。QUICK のときは 1/QT 倍（重さが 1/QT² 倍なので、同じ高さまで上がる）
+local function flyFor(victim, dir: Vector3, dist: number, up: number)
+	local speed = math.sqrt(2 * F.DECEL * dist) -- DECEL でへらして、ちょうど dist で止まる速さ
+	local seconds = speed / F.DECEL
+	if not Q then
+		return dir * speed + Vector3.new(0, up, 0), math.clamp(seconds + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX), { dir = dir, speed = speed }
+	end
+	local stun = math.clamp(seconds * QT + Q.STUN_PAD, Q.STUN_MIN, Q.STUN_MAX)
+	if Q.STAND and isRealPlayer(victim) then
+		-- 操作がもどってすぐ本人の Humanoid が「たおれた」にしたら、すぐ起き上がる（クライアントの TumbleGetUp）。長いほうを残す
+		local untilAt = Workspace:GetServerTimeNow() + stun + Q.STAND_GRACE
+		local cur = victim:GetAttribute("TumbleUntil")
+		if type(cur) ~= "number" or cur < untilAt then
+			victim:SetAttribute("TumbleUntil", untilAt)
+		end
+	end
+	return dir * (speed / QT) + Vector3.new(0, up / QT, 0), stun, { dir = dir, speed = speed / QT }
 end
 
 -- ふっとばす。サーバーが一時的に動きを持つ（本人の操作は stun 秒〔省略時 KB_STUN〕のあいだ効かない）
@@ -444,7 +470,7 @@ local function launch(victim, velocity, stun, fly)
 		force.Attachment0 = att
 		force.RelativeTo = Enum.ActuatorRelativeTo.World
 		force.ApplyAtCenterOfMass = true
-		force.Force = Vector3.new(0, hrp.AssemblyMass * Workspace.Gravity * F.FLOAT, 0)
+		force.Force = Vector3.new(0, hrp.AssemblyMass * Workspace.Gravity * FLY_FLOAT, 0)
 		force.Parent = hrp
 		flights[victim] = { token = token, hrp = hrp, dir = fly.dir, speed = fly.speed, t0 = os.clock(), lastSet = fly.speed, att = att, force = force, spin = fly.spin, spinFor = fly.spinFor or 0, rollSpin = fly.rollSpin or 0 }
 		if fly.spin then
@@ -480,6 +506,19 @@ local function launch(victim, velocity, stun, fly)
 					local pos = hrp.Position + Vector3.new(0, if up < 0.9 then 1 else 0, 0)
 					hrp.CFrame = CFrame.lookAt(pos, pos + look.Unit)
 					hrp.AssemblyAngularVelocity = Vector3.zero
+				end
+			elseif fly and Q and Q.STAND and humanoid.Health > 0 and hrp.Parent then
+				-- P2-FLY-002: 技でふっとんだあと。体がかたむいていたら、その場でまっすぐ立たせてから返す（向きと速さはそのまま）。
+				-- かたむいたまま返すと、本人の Humanoid が起き上がるまで動けない（たおれると 3 秒ほど）
+				hrp.AssemblyAngularVelocity = Vector3.zero
+				local up = hrp.CFrame.UpVector.Y
+				if up < 0.97 then
+					local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+					if look.Magnitude < 0.05 then
+						look = fly.dir
+					end
+					local pos = hrp.Position + Vector3.new(0, if up < 0.9 then 1 else 0, 0)
+					hrp.CFrame = CFrame.lookAt(pos, pos + look.Unit)
 				end
 			end
 		end
@@ -605,11 +644,11 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 		local g = s.gauge / 100
 		local dist = C.KB[technique] * F.DIST_PER_KB * (1 + g) * (1 + F.GROW * g) * (if town then F.TOWN_RATIO else 1)
 		dist = math.min(F.DIST_MAX, dist * (if hpRes then hpRes.ratio else 1)) -- TOWN-REAL1X-002: 攻め ÷ 守り（1.3 まで）
-		local speed = math.sqrt(2 * F.DECEL * dist) -- DECEL でへらして、ちょうど dist で止まる速さ
-		local stun = math.clamp(speed / F.DECEL + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX)
+		local speed = math.sqrt(2 * F.DECEL * dist) -- 前の速さ（上向きの速さを決めるのに使う。実際の速さは flyFor）
 		local up = math.min(if town then F.UP_MAX_TOWN else F.UP_MAX, F.UP_BASE + F.UP_RATIO * speed)
 		if not (hpRes and (hpRes.down or hpRes.wobble)) then -- TOWN-REAL1X-002: ひと休み・よろけの子は飛ばさない
-			launch(victim, dir * speed + Vector3.new(0, up, 0), stun, { dir = dir, speed = speed })
+			local velocity, stun, fly = flyFor(victim, dir, dist, up)
+			launch(victim, velocity, stun, fly)
 		end
 	else
 		launch(victim, dir * power + Vector3.new(0, C.KB_UP * power, 0))
@@ -1379,7 +1418,7 @@ function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number,
 		if not hrp or not humanoid then
 			return
 		end
-		local g = Workspace.Gravity * (1 - F.FLOAT) -- 飛んでいる間の重さ（FlyFloat の分だけ軽い）
+		local g = Workspace.Gravity * (1 - FLY_FLOAT) -- 飛んでいる間の重さ（FlyFloat の分。P2-FLY-002 では重くなり、同じ高さを短い時間で上がって下りる）
 		local height = tumble.height
 		ceilParams.FilterDescendantsInstances = { victim.Character or hrp }
 		-- 飛ぶ向きのすぐ先にかべ（ビル）があれば、alt（乗り物の進む向き＝道ぞい）のほうが遠くまであいていれば、そちらへ飛ばす
@@ -1401,19 +1440,20 @@ function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number,
 		end
 		local upSpeed = math.sqrt(2 * g * height)
 		local air = 2 * upSpeed / g -- 上がって同じ高さへもどるまでの秒
-		local speed = math.sqrt(2 * F.DECEL * dist)
+		local speed = math.sqrt(2 * F.DECEL * dist) / QT -- P2-FLY-002: 道すじは同じ・時間だけ QT 倍
+		local roll = tumble.roll * (if Q then Q.ROLL else 1)
+		local getUp = if Q then math.min(tumble.getUp, Q.GET_UP) else tumble.getUp
 		local axis = if tumble.side then flatDir else Vector3.yAxis:Cross(flatDir) -- 横（側転）か前まわり
 		local spin = axis * (tumble.turns * 2 * math.pi / air)
-		local stun = air + tumble.roll
+		local stun = air + roll
 		-- 起き上がるまで（と少し）の間に本人の Humanoid がたおれたら、すぐ起き上がる（クライアントの TumbleGetUp）
-		victim:SetAttribute("TumbleUntil", Workspace:GetServerTimeNow() + stun + tumble.getUp + 1.5)
-		launch(victim, flatDir * speed + Vector3.new(0, upSpeed, 0), stun, { dir = flatDir, speed = speed, spin = spin, spinFor = air * 0.9, rollSpin = tumble.rollSpin, getUp = tumble.getUp })
+		victim:SetAttribute("TumbleUntil", Workspace:GetServerTimeNow() + stun + getUp + 1.5)
+		launch(victim, flatDir * speed + Vector3.new(0, upSpeed, 0), stun, { dir = flatDir, speed = speed, spin = spin, spinFor = air * 0.9, rollSpin = tumble.rollSpin, getUp = getUp })
 		return
 	end
 	if F.ENABLED then
-		local speed = math.sqrt(2 * F.DECEL * dist)
-		local stun = math.clamp(speed / F.DECEL + F.STUN_PAD, F.STUN_MIN, F.STUN_MAX)
-		launch(victim, flatDir * speed + Vector3.new(0, up, 0), stun, { dir = flatDir, speed = speed })
+		local velocity, stun, fly = flyFor(victim, flatDir, dist, up)
+		launch(victim, velocity, stun, fly)
 	else
 		launch(victim, flatDir * math.sqrt(2 * 44 * dist) + Vector3.new(0, up, 0))
 	end
