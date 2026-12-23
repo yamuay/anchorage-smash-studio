@@ -904,7 +904,8 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["P2-SPAR-001", "TOWN-002"],
-      "notes": "オーナー 2026-12-03 設計 版2 3-3 承認。FR-2C.31。TownSparService（新）・TownSparUI（新）・SmashCombatService（組）・SparCoach（hold・待つ）・FukuokaTown.inWater・Remote TownSpar・Config.SPAR.TOWN。人間の Play（2 人以上）待ち"
+      "deferred": "removed-2026-12-23",
+      "notes": "取りやめ 2026-12-23（オーナー「ガネーシャをよぶの機能はなくしてしまってよいです」・CUT-TOWNSPAR-001。Config.SPAR.TOWN.ENABLED = false でボタン・板・サーバーの受け口を止めた。コードは残してあり、true でもどる。当たりの組は神さまたちが使うので作り続ける。保存データは変えない＝クリアの ✓ はジムのスパーと同じ記録）。オーナー 2026-12-03 設計 版2 3-3 承認。FR-2C.31。TownSparService（新）・TownSparUI（新）・SmashCombatService（組）・SparCoach（hold・待つ）・FukuokaTown.inWater・Remote TownSpar・Config.SPAR.TOWN。人間の Play（2 人以上）待ち"
     },
     {
       "id": "COACH-LOOK-001",
@@ -1121,6 +1122,14 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "Ryota 2026-12-12「中で」（3 案のうち中）。introSeen が false の人は、出現して 2 秒でサーバーがモンコンを着けてリングの中（コーチの正面）へ運ぶ。3 秒後にコーチと練習（S4・PRACTICE_DELAY は変えない）。緑のボタンを「たたかう！」に、着けたあとの「3・2・1」、着けている間はサンドバッグ・看板の案内を出さない。Config.ONBOARD.ENABLED = false で前と同じ"
+    },
+    {
+      "id": "P2-FLY-002",
+      "title": "すばやくふっとんで、すぐ起き上がる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P2-FLY-001"],
+      "notes": "Ryota 2026-12-23 19:55 JST「プレイヤーがダメージを受けたときに動きが遅くなるので、素早く吹っ飛んで起き上がれるようにして」。飛ぶ道すじ（距離・高さ）は同じで時間だけ 0.6 倍・操作できない秒 0.2〜0.9・飛び終わりにサーバーがまっすぐ立たせる。乗り物・神さまにはねられたときも同じ（ころがる秒も 0.6 倍）。S8・飛ぶ距離・リングアウトは変えない。SPEC FR-2C.49 に追記。Config.SMASH.COMBAT.FLY.QUICK.ENABLED = false で前と同じ"
     },
     {
       "id": "RETAIN-RANK-001",

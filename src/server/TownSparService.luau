@@ -538,6 +538,10 @@ local function again(player)
 end
 
 local function onRequest(player, intent, level)
+	-- CUT-TOWNSPAR-001: 街でガネーシャをよぶ機能は取りやめ（Config.SPAR.TOWN.ENABLED = false）。切ってあるあいだは、何が来ても何もしない
+	if not (TS and TS.ENABLED and SP and SP.ENABLED) then
+		return
+	end
 	local now = os.clock()
 	if lastRequest[player] and now - lastRequest[player] < TS.REQUEST_INTERVAL then
 		return
@@ -578,7 +582,10 @@ function TownSparService.isSparring(player)
 end
 
 function TownSparService.init()
-	if not (TS and TS.ENABLED and SP and SP.ENABLED and Config.FUKUOKA_TOWN.ENABLED and ST.ENABLED) then
+	-- CUT-TOWNSPAR-001（オーナー 2026-12-23「ガネーシャをよぶの機能はなくしてしまってよいです」）: 「よぶ」を切っても（TS.ENABLED = false）、
+	-- 下の当たりの組（TownSparCoach・PlayerBodies）は作る。街の神さま・ナカマル・大はにわ・SizeService・TownSolidify が同じ組を使っていて、
+	-- ここで作らないと、神さまの体が子の体とぶつかるようになる。よぶ・おわる・もう一度は onRequest と call() が止める
+	if not (Config.FUKUOKA_TOWN.ENABLED and ST.ENABLED) then
 		return
 	end
 	local ok, err = pcall(function()
