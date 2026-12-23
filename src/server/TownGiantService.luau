@@ -419,6 +419,7 @@ end
 local function startWave(n: number)
 	wave = n
 	phase = "fight"
+	rushHoldFrom = nil -- RUSH-CLEAR-001: ウェーブが始まったら起点を消す（Codex A1 P2）
 	introHoldUntil = nil -- NEXT-FOE-001: ウェーブが始まったら、待たせる期限は終わり
 	table.clear(pending)
 	local boss = G.BOSS_EVERY > 0 and n % G.BOSS_EVERY == 0
@@ -1086,12 +1087,17 @@ local function tick(dt: number, slow: boolean)
 		if type(C) == "table" and C.ENABLED == true and phase == "wait" and wave == 0 and firstRushProbe ~= nil then
 			local okProbe, running = pcall(firstRushProbe)
 			if okProbe and running == true then
-				if rushHoldFrom == nil then
+				-- Codex A1 P1: 起点は、ラッシュの分ではじめて nextAt を後ろへ送る時に決める（ほかの待ち＝体験・はじめての 1 体が
+				-- 先に待たせている間は、60 秒を数え始めない）。決めたあとは同じ起点を使う
+				local want = t + C.AFTER
+				if rushHoldFrom == nil and want > nextAt then
 					rushHoldFrom = t
 				end
-				local limit = rushHoldFrom + C.MAX
-				if t < limit then
-					nextAt = math.max(nextAt, math.min(t + C.AFTER, limit))
+				if rushHoldFrom ~= nil then
+					local limit = rushHoldFrom + C.MAX
+					if t < limit then
+						nextAt = math.max(nextAt, math.min(want, limit))
+					end
 				end
 			end
 		end
