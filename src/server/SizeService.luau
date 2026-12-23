@@ -157,6 +157,12 @@ function SizeService.onAskedGrow(fn)
 	table.insert(askedGrowHooks, fn)
 end
 
+-- REST-GROW-001: 本人がボタンで大きさを変えようとした時（断られた時・小さくする時もふくむ）に呼ぶ関数
+local askedHooks: { (Player) -> () } = {}
+function SizeService.onAsked(fn: (Player) -> ())
+	table.insert(askedHooks, fn)
+end
+
 local function onAsk(player: Player, intent: unknown)
 	if intent ~= "toggle" then
 		return
@@ -172,6 +178,9 @@ local function onAsk(player: Player, intent: unknown)
 		return
 	end
 	state.lastAsk = now
+	for _, fn in ipairs(askedHooks) do
+		pcall(fn, player) -- REST-GROW-001: できるかどうかを見る前に知らせる
+	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
