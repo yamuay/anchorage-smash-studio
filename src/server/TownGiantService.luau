@@ -1207,6 +1207,7 @@ local function think(g, dt: number, anchors)
 		local dist = to.Magnitude
 		local dir = if dist > 0.01 then to / dist else g.face
 		local reach = G.BODY.REACH * g.def.size
+		local strike = reach + g.def.punch[3] * 0.5 -- 技を出し始めるきょり（打ち合いの印 GiantFightUntil も同じきょり・Codex A6・A7 P2）
 		local level = sameLevel(g, hrp, target)
 		-- GODS-CHASE-001: 神さまは速くなっても子を通りこさない（1 回に進むのは、打てる近さまで）。大はにわは前と同じ
 		local stride = if chase then math.min(runSpeed(g) * dt, math.max(dist - reach, 1)) else g.def.speed * dt
@@ -1215,7 +1216,7 @@ local function think(g, dt: number, anchors)
 			-- 13 倍の時間を止めるのは、本当に打ち合える近さ・同じ段のときだけ（屋根の上でずっと止まらないように。Codex P1）
 			holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
 		end
-		if level and not g.res and not g.intro and dist <= reach + g.def.punch[3] * 0.5 then -- Codex A5 P1: 大はにわが技を出し始めるきょりと同じ
+		if level and not g.res and not g.intro and dist <= strike then -- Codex A5 P1: 大はにわが技を出し始めるきょりと同じ
 			markFight(target, t + G.HOLD_SECONDS) -- Codex A4 P1: 追われているだけの間は書かない。技がとどく近さのウェーブの敵だけ
 		end
 		if chase and t < (kidRest[target] or 0) then
@@ -1254,7 +1255,7 @@ local function think(g, dt: number, anchors)
 			end
 		end
 		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
-		if dist <= reach + g.def.punch[3] * 0.5 and not level then
+		if dist <= strike and not level then
 			-- GODS-CHASE-001: 神さまは、子のいる段（屋根の上・下の地面）へジャンプする。子の少し手前 → 子の足もとの順にさがす
 			if chase and chase.ROOF and t >= (g.jumpReadyAt or 0) then
 				for _, back in ipairs({ math.min(dist, reach * 0.6), 0 }) do
@@ -1282,7 +1283,7 @@ local function think(g, dt: number, anchors)
 				g.gaveUp[target] = t + G.GIVE_UP
 				g.target, g.goal, g.stuckFor = nil, nil, 0
 			end
-		elseif dist <= reach + g.def.punch[3] * 0.5 then
+		elseif dist <= strike then
 			g.face, g.vel = dir, Vector3.zero
 			g.stuckFor = 0
 			-- ほかの大はにわと重なっていたら、横へずれて子をかこむ
