@@ -80,12 +80,43 @@ local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
 
+-- RUSH-TEAM-001: 今ラッシュ中の子へ、札の中身を送る。2 人以上が同時にラッシュ中なら、みんなに「みんなで ○点」（合計）も付ける。
+-- only = 点が入った本人（1 人だけの時は本人にだけ送る＝前と同じ）。nil = だれかの回が終わった時（残った子の札を直す）
+local inviteAt: { [Player]: number } = {}
+local function tellRunning(now: number, only: Player?)
+	local list = {}
+	local sum = 0
+	for p, st in pairs(state) do
+		if st.endAt ~= nil and now < st.endAt and p.Parent == Players then
+			table.insert(list, p)
+			sum += st.score
+		end
+	end
+	local team = if R.TEAM == true and #list >= 2 then math.min(sum, R.SCORE_MAX) else nil
+	if team == nil and only == nil and R.TEAM ~= true then
+		return
+	end
+	for _, p in ipairs(list) do
+		if team ~= nil or only == nil or p == only then
+			local st = state[p]
+			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team })
+			if team ~= nil and not st.teamMarked then
+				st.teamMarked = true
+				PlayTrackService.mark(p, "rushTeam")
+			end
+		end
+	end
+end
+
 -- full = 時間いっぱいまで続けた（行動の記録の rushDone は この時だけ。Codex P1）
 local function finish(player: Player, s, show: boolean, full: boolean?)
 	local score = s.score
 	local before = s.best
 	s.endAt = nil
 	s.lastEnd = os.clock()
+	if R.TEAM == true then
+		tellRunning(s.lastEnd, nil) -- RUSH-TEAM-001: 残った子の「みんなで」を直す（1 人になったら消える）
+	end
 	if not show then
 		tell(player, { s = "off" })
 		return
@@ -131,11 +162,22 @@ local function add(player: Player?, kind: string)
 		s.rounds += 1
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
+		-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
+		if R.TEAM == true then
+			local gap = if type(R.TEAM_INVITE_GAP) == "number" then R.TEAM_INVITE_GAP else 45
+			for _, other in ipairs(Players:GetPlayers()) do
+				local os_ = state[other]
+				if other ~= player and not (os_ and os_.endAt ~= nil) and now - (inviteAt[other] or -math.huge) >= gap and canStart(other, now) then
+					inviteAt[other] = now
+					Remotes.Ui:FireClient(other, "notice", R.TEXT.team_invite)
+				end
+			end
+		end
 	elseif not inPlay(player, true) then
 		return -- 大きさが変わっている最中・街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
-	tell(player, { s = "run", left = math.max(0, s.endAt - now), score = s.score, best = s.best })
+	tellRunning(now, player)
 end
 
 local function step(player: Player, s, now: number)
@@ -176,6 +218,10 @@ function RushService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		state[player] = nil
+		inviteAt[player] = nil
+		if R.TEAM == true then
+			tellRunning(os.clock(), nil) -- RUSH-TEAM-001: ぬけた子の点を合計から外す
+		end
 		tryEndAt[player] = nil
 	end)
 	task.spawn(function()

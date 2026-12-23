@@ -1,5 +1,5 @@
 -- SMASH-RUSH-001: 「ドカーン・ラッシュ」の残りの秒と点（本人の画面だけ・左上のランクの札のすぐ下の 1 行）。
--- 出す・消す・点はサーバーの知らせ（Remotes.Ui の "rush": { s = "run" | "end" | "off", left, score, best, hold }）で決まる。
+-- 出す・消す・点はサーバーの知らせ（Remotes.Ui の "rush": { s = "run" | "end" | "off", left, score, best, hold, team }）で決まる。
 -- クライアントからは何も送らない。残りの秒は、知らせが届いた時からこの画面で数える（見た目だけ。終わりを決めるのはサーバー）
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +20,8 @@ local root, label, scale = nil, nil, nil
 local endAt = nil -- 回の間: 終わる時（この画面の時計）
 local hideAt = nil -- 結果を出している間: 消す時
 local score, best = 0, 0
+local team = nil -- RUSH-TEAM-001: 2 人以上が同時にラッシュ中の間だけ、みんなの点の合計（サーバーの知らせ）
+local W_TEAM = 340 -- 「みんなで ○点」も出す間の札のはば
 local shownText = nil -- 字を書きかえるのは中身が変わったときだけ（訳の置きかえと毎コマ取り合わない）
 
 -- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
@@ -83,9 +85,14 @@ local function onRush(data)
 	best = math.max(0, math.floor(tonumber(data.best) or 0))
 	local now = os.clock()
 	if data.s == "run" then
+		local t = tonumber(data.team)
+		team = if t and t > 0 and type(T.hud_team) == "string" then math.floor(t) else nil
+		root.Size = UDim2.fromOffset(if team then W_TEAM else W, H)
 		endAt = now + math.clamp(tonumber(data.left) or 0, 0, 600)
 		hideAt = nil
 	elseif data.s == "end" then
+		team = nil
+		root.Size = UDim2.fromOffset(W, H)
 		endAt = nil
 		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
 		setText(string.format(T.again, best))
@@ -120,7 +127,8 @@ function RushHud.init()
 		end
 		local now = os.clock()
 		if endAt then
-			setText(string.format(T.hud, math.max(0, math.ceil(endAt - now)), score))
+			local left = math.max(0, math.ceil(endAt - now))
+			setText(if team then string.format(T.hud_team, left, score, team) else string.format(T.hud, left, score))
 			place()
 		elseif hideAt and now >= hideAt then
 			hide()

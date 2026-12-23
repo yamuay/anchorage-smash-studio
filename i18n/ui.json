@@ -7270,5 +7270,29 @@
   "vi": "Cao nhất %d điểm  Phá tòa nhà để chơi lại",
   "es": "Mejor %d pts  Rompe un edificio y otra vez",
   "pt": "Melhor %d pts  Quebre um prédio e de novo"
+ },
+ {
+  "ja": "ラッシュ あと%d秒　%d点　みんなで%d点",
+  "en": "Rush %ds left  %d pts  Team %d pts",
+  "ko": "러시 %d초 남음  %d점  모두 %d점",
+  "zh-cn": "冲刺 还剩%d秒　%d分　大家共%d分",
+  "zh-tw": "衝刺 還剩%d秒　%d分　大家共%d分",
+  "th": "รัช เหลือ %d วิ  %d แต้ม  รวมทีม %d แต้ม",
+  "id": "Rush sisa %d dtk  %d poin  Tim %d poin",
+  "vi": "Rush còn %d giây  %d điểm  Cả đội %d điểm",
+  "es": "Rush: %d s  %d pts  Equipo %d pts",
+  "pt": "Rush: %d s  %d pts  Equipe %d pts"
+ },
+ {
+  "ja": "ほかの子が ラッシュ中！ ビルをこわして いっしょに点をためよう",
+  "en": "Another player is in a Rush! Smash buildings and score together",
+  "ko": "다른 친구가 러시 중! 빌딩을 부수고 함께 점수를 모으자",
+  "zh-cn": "有小伙伴正在冲刺！打飞大楼，一起攒分吧",
+  "zh-tw": "有小夥伴正在衝刺！打飛大樓，一起累積分數吧",
+  "th": "เพื่อนอีกคนกำลังรัช! พังตึกแล้วเก็บแต้มด้วยกัน",
+  "id": "Pemain lain sedang Rush! Hancurkan gedung dan kumpulkan poin bersama",
+  "vi": "Bạn khác đang Rush! Phá tòa nhà và cùng ghi điểm",
+  "es": "¡Otro jugador está en Rush! Rompe edificios y sumen puntos juntos",
+  "pt": "Outro jogador está no Rush! Quebre prédios e somem pontos juntos"
  }
 ]
