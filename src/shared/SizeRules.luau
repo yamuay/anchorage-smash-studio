@@ -87,4 +87,43 @@ function SizeRules.giantWindup(character: Model?, fight: { GIANT_WINDUP: number 
 	return if character:GetScale() > 1.5 then fight.GIANT_WINDUP else 0
 end
 
+-- P2-RAPID-001: 次の技を出せるまでの間（秒）。サーバーの SmashCombatService と、クライアントの SmashHud が同じ式を使う。
+-- base は Config.SMASH.COMBAT.COOLDOWN[区分]。street は「街のモンコンを着けているか」。gym は Config.SMASH.COMBAT.RAPID（ジムの本物のプレイヤーの手の技）。
+-- 街のモンコンで fight.RAPID が入っていれば その GAP[区分]（大きさによらない）、切ってあれば前と同じ base ＋ 13 倍の出始めのおそさ。
+-- 街のモンコンでない（ジム）なら gym の GAP[区分]、切ってあれば base
+-- P2-RAPID-002（Codex P2）: 0・負・NaN・とても大きい数は使わない（前と同じ数え方にもどる）
+local function rapidGap(rapid: any, technique: string): number?
+	if rapid ~= nil and rapid.ENABLED == true and type(rapid.GAP) == "table" then
+		local v = rapid.GAP[technique]
+		if typeof(v) == "number" and v == v and v > 0 and v < 10 then
+			return v
+		end
+	end
+	return nil
+end
+
+function SizeRules.attackGap(technique: string, base: number, character: Model?, fight: any, street: boolean, gym: any): number
+	if not street or fight == nil then
+		return rapidGap(gym, technique) or base
+	end
+	return rapidGap(fight.RAPID, technique) or (base + SizeRules.giantWindup(character, fight))
+end
+
+-- P2-RAPID-002（Codex P1）: 前の技の当たりを、あとの技の当たりが追いこさないための、いちばん短い間（秒）。
+-- 当たるまでの遅れ（WINDUP）は技ごとにちがう（ジャブ 0.08・ハイキック 0.3）。ハイキックの 0.2 秒あとにジャブを出すと、ジャブが
+-- 0.28 秒に先に当たり、当たった相手の「続けて当たらない間」（HIT_IMMUNE）でハイキックが消えていた。
+-- 次の技は、前の技の当たりより pad 秒あとに当たる間をあける = WINDUP[前] − WINDUP[次] ＋ pad（0 より小さければ 0）。
+-- 13 倍の出始めのおそさ（giantWindup）は、前の技を受けた時の分（prevExtra）と次の技の分（nextExtra）を足してくらべる
+-- （13 倍から縮む途中など、前の技にだけ付いていると、その差だけ次の技が先に当たるため・Codex PR #425 P1）。prev が nil（はじめの技）なら 0
+function SizeRules.orderGap(prev: string?, nextTechnique: string, windup: { [string]: number }, pad: number, prevExtra: number?, nextExtra: number?): number
+	if prev == nil then
+		return 0
+	end
+	local a, b = windup[prev], windup[nextTechnique]
+	if typeof(a) ~= "number" or typeof(b) ~= "number" then
+		return 0
+	end
+	return math.max(0, (a + (prevExtra or 0)) - (b + (nextExtra or 0)) + pad)
+end
+
 return SizeRules

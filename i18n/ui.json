@@ -7308,6 +7308,66 @@
   "pt": "Outro jogador está no Rush! Quebre prédios e somem pontos juntos"
  },
  {
+  "ja": "とびらから 街へ出よう！",
+  "en": "Go out the door to the town!",
+  "ko": "문으로 나가 거리로 가자!",
+  "zh-cn": "从门口去街上吧！",
+  "zh-tw": "從門口去街上吧！",
+  "th": "ออกประตูไปที่เมืองกัน!",
+  "id": "Keluar lewat pintu ke kota!",
+  "vi": "Ra cửa để vào thành phố!",
+  "es": "¡Sal por la puerta a la ciudad!",
+  "pt": "Saia pela porta para a cidade!"
+ },
+ {
+  "ja": "緑のボタンで モンコンを着けよう",
+  "en": "Tap the green button to put on the Mongkol",
+  "ko": "초록 버튼으로 몽콘을 쓰자",
+  "zh-cn": "按绿色按钮戴上头箍",
+  "zh-tw": "按綠色按鈕戴上頭箍",
+  "th": "กดปุ่มสีเขียวเพื่อสวมมงคล",
+  "id": "Tekan tombol hijau untuk memakai Mongkol",
+  "vi": "Nhấn nút xanh để đội Mongkol",
+  "es": "Pulsa el botón verde para ponerte el Mongkol",
+  "pt": "Toque no botão verde para colocar o Mongkol"
+ },
+ {
+  "ja": "「大きく」で 13倍になろう！",
+  "en": "Tap \"Grow\" to become 13x!",
+  "ko": "\"커지기\"로 13배가 되자!",
+  "zh-cn": "按「变大」变成 13 倍！",
+  "zh-tw": "按「變大」變成 13 倍！",
+  "th": "กด \"ขยายตัว\" เพื่อใหญ่ 13 เท่า!",
+  "id": "Tekan \"Membesar\" untuk jadi 13x!",
+  "vi": "Nhấn \"Phóng to\" để lớn gấp 13 lần!",
+  "es": "¡Pulsa \"Crecer\" para ser 13x!",
+  "pt": "Toque em \"Crescer\" para ficar 13x!"
+ },
+ {
+  "ja": "あと%d秒で また大きくなれるよ",
+  "en": "You can grow again in %d s",
+  "ko": "%d초 뒤에 다시 커질 수 있어",
+  "zh-cn": "再过 %d 秒可以再变大",
+  "zh-tw": "再過 %d 秒可以再變大",
+  "th": "อีก %d วินาที ตัวใหญ่ได้อีกครั้ง",
+  "id": "Bisa besar lagi dalam %d detik",
+  "vi": "Còn %d giây nữa là to lên lại được",
+  "es": "Podrás crecer otra vez en %d s",
+  "pt": "Você pode crescer de novo em %d s"
+ },
+ {
+  "ja": "次の光るビルを ドカーン！",
+  "en": "Smash the next glowing building!",
+  "ko": "다음 빛나는 빌딩을 쾅!",
+  "zh-cn": "轰飞下一栋发光的大楼！",
+  "zh-tw": "轟飛下一棟發光的大樓！",
+  "th": "พังตึกเรืองแสงถัดไป!",
+  "id": "Hancurkan gedung bercahaya berikutnya!",
+  "vi": "Phá tòa nhà phát sáng tiếp theo!",
+  "es": "¡Derriba el siguiente edificio brillante!",
+  "pt": "Derrube o próximo prédio brilhante!"
+ },
+ {
   "ja": "小さい神さまが仲間になった！ いっしょに戦ってくれるよ",
   "en": "The little gods joined you! They'll fight by your side",
   "ko": "작은 신들이 동료가 됐어! 함께 싸워 줄 거야",

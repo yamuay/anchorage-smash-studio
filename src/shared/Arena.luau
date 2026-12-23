@@ -69,4 +69,13 @@ function Arena.inTown(pos)
 	return true
 end
 
+-- NAV-10MIN-001（Codex A8 P1）: ジムの正面の壁より外のホールか（とびらを出て、街に入る手前）。図面のジムのときだけ
+function Arena.inHall(pos)
+	if not Arena.planPrimary() or Arena.inTown(pos) then
+		return false
+	end
+	local wall = (GymPlan.FACADE.y0 + GymPlan.FACADE.y1) / 2
+	return pos.Z < (Config.GYM_PLAN.ORIGIN + GymPlan.planVector(0, 0, wall)).Z
+end
+
 return Arena

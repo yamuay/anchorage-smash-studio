@@ -113,6 +113,18 @@ local function setMark(player, on)
 	end
 end
 
+-- REST-GROW-001: [player] = その場のひと休みのあと、また大きくする予定の印（planRestGrow が置く）
+local restGrow: { [Player]: any } = {}
+-- 予定を取り消す（待っているタスクも止める＝ぬけた子や前の体を持ったままにしない・Codex A1・A2 P2）
+local function cancelRestGrow(player)
+	local plan = restGrow[player]
+	restGrow[player] = nil
+	if plan and plan.thread and plan.thread ~= coroutine.running() then
+		pcall(task.cancel, plan.thread)
+	end
+end
+local restGuard: ((any) -> string?)? = nil -- growGuard と同じ関数（下で作ったあとに入れる）
+
 function StreetFightService.isActive(player)
 	return street[player] == true
 end
@@ -175,6 +187,17 @@ function StreetFightService.onOff(fn)
 	table.insert(offHooks, fn)
 end
 
+-- ONBOARD-EARLY-001: 本人が自分で「外す」をおした時だけ知らせる先（街を出た・たおされた時の自動の外れでは呼ばない）
+local declineHooks = {}
+function StreetFightService.onDeclined(fn)
+	table.insert(declineHooks, fn)
+end
+local function declined(player)
+	for _, fn in ipairs(declineHooks) do
+		task.spawn(fn, player)
+	end
+end
+
 -- 着ける・外す。text は外したときに知らせる言葉（nil なら知らせない）
 function StreetFightService.set(player, value, text)
 	local newValue = value and true or nil
@@ -198,15 +221,26 @@ function StreetFightService.set(player, value, text)
 			task.spawn(fn, player)
 		end
 	end
+	if not value then
+		cancelRestGrow(player) -- REST-GROW-001: 外したら、また大きくする予定を取り消す
+	end
 	if text then
 		notice(player, text)
 	end
 end
 
 -- ジムのモンコンのボタン・台から呼ばれる（FightReadyService.setStreetHandler）。街の中なら、ここで受けて true を返す
-local function toggle(player)
+-- want: nil（入れかえ）| true（着ける）| false（外す）。もうそのとおりなら入れかえない（ONBOARD-EARLY-001・Codex A1 P1:
+-- ジムで「外す」をおした子が街へ運ばれた直後にとどくと、前は入れかえになって、街のモンコンが着いた）
+local function toggle(player, want)
 	if not inTown(player) and not street[player] then
 		return false -- 街の外: ジムのモンコン（今までどおり）
+	end
+	if want == false and not street[player] then
+		declined(player) -- もう着けていない。「やめる」の気持ちだけ伝える（体験のじゅんびを取り消す）
+		return true
+	elseif want == true and street[player] then
+		return true
 	end
 	local now = os.clock()
 	if lastToggle[player] and now - lastToggle[player] < Config.SMASH.READY_TOGGLE_INTERVAL then
@@ -215,6 +249,7 @@ local function toggle(player)
 	lastToggle[player] = now
 	if street[player] then
 		StreetFightService.set(player, false, Config.SMASH.TEXT.notice_off)
+		declined(player)
 	else
 		FightReadyService.setReady(player, false) -- ジムのモンコンとは同時に着けない
 		StreetFightService.set(player, true, if FT then FT.TEXT.on else string.format(TX.street_on, ST.OUTS))
@@ -257,10 +292,136 @@ local function defenseOf(player)
 	return if giantOf(player) then FT.DEFENSE[13] else FT.DEFENSE[1]
 end
 
--- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
-local function rest(victim, by)
-	if resting[victim] then
+-- PEACE-GIANT-001: 人どうしで当てた・当てられた時刻（プレイヤーどうしだけ。大はにわ・神さまとの戦いは入れない）
+-- from = 打ち合いが始まった時刻（SECONDS 秒あくまでは 1 つづき）・at = 最後の時刻
+local lastFight: { [Player]: { from: number, at: number } } = {}
+
+local function markFight(attacker, victim)
+	local t = now()
+	local seconds = FT.PEACE_GIANT and FT.PEACE_GIANT.SECONDS or 0
+	for _, player in ipairs({ attacker, victim }) do
+		local f = lastFight[player]
+		if f and t - f.at <= seconds then
+			f.at = t
+		else
+			lastFight[player] = { from = t, at = t }
+		end
+	end
+end
+
+-- 13 倍の時間を数えなくてよい「へいわな間」か: 人どうしの打ち合いから SECONDS 秒たっている（一度も打ち合っていない子もふくむ）
+local function peaceful(player): boolean
+	local P = FT and FT.PEACE_GIANT
+	if type(P) ~= "table" or P.ENABLED ~= true then
+		return false
+	end
+	local f = lastFight[player]
+	return f == nil or now() - f.at > P.SECONDS
+end
+-- 見回りの間（t − dt 〜 t）のうち、打ち合いの間（始まり 〜 最後＋SECONDS 秒）と重なった秒（Codex A1・A2 P2: 見回りの間かくの分だけずれないように）
+local function fightSeconds(player, t: number, dt: number): number
+	local f = lastFight[player]
+	if f == nil then
+		return 0
+	end
+	return math.max(0, math.min(t, f.at + FT.PEACE_GIANT.SECONDS) - math.max(t - dt, f.from))
+end
+local function peaceOn(): boolean
+	local P = FT and FT.PEACE_GIANT
+	return type(P) == "table" and P.ENABLED == true
+end
+-- OnboardService（はじめての体験の待つ時間をのばしてよいか）も同じ判定を使う
+StreetFightService.isPeaceful = peaceful
+StreetFightService.peaceOn = peaceOn
+-- REST-GROW-001: 自動で大きくなる体のそばに、ほかの子がいるか（街のモンコンを着けていない子もふくむ。着けている子は growGuard も見る）
+local function kidNear(player): boolean
+	local root = rootOf(player)
+	if not root then
+		return false
+	end
+	for _, other in ipairs(Players:GetPlayers()) do
+		local oRoot = if other ~= player then rootOf(other) else nil
+		if oRoot and not resting[other] then
+			local d = oRoot.Position - root.Position
+			-- 13 倍の体のはば（うでまで。1 倍で中心から約 2.5 studs）＋その子の体のはばより近い（Codex A3 P1）
+			local oScale = if other.Character then other.Character:GetScale() else 1
+			local body = (SizeService.GIANT + oScale) * 2.5
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= math.max(StreetFightService.growBlockDist(other), body) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- REST-GROW-001: その場のひと休みのあと、また 13 倍にする。予定は 1 人 1 つ（restGrow の中身 = その予定。cancelRestGrow で取り消す）
+local function planRestGrow(player)
+	local RG = FT and FT.REST_GROW
+	if type(RG) ~= "table" or RG.ENABLED ~= true then
 		return
+	end
+	cancelRestGrow(player)
+	local plan: any = {}
+	restGrow[player] = plan
+	local char = player.Character
+	-- 予定が生きていて、同じ体で、街で街のモンコンを着けている（モンコンを外した・自分でボタンをおした・ぬけた・次のひと休みで予定は消える）
+	local function alive(): boolean
+		return restGrow[player] == plan and player.Parent == Players and player.Character == char
+			and street[player] == true and not resting[player] and inTown(player)
+	end
+	-- 大きくなり終わるまで毎コマ見る（Codex A1・A2 P1）: だめになったら、SizeService がすぐ 1 倍へもどす
+	local function keep(): boolean
+		return alive() and not (restGuard ~= nil and restGuard(player) ~= nil) and not kidNear(player) and SizeService.giantFits(player)
+	end
+	plan.thread = task.spawn(function()
+		task.wait(RG.WAIT)
+		for n = 0, RG.TRIES do -- 0 = はじめの 1 回。そのあと TRIES 回までやり直す
+			if not alive() then
+				break
+			end
+			local scale, busy = SizeService.scaleOf(player)
+			if scale > 1 and not busy then
+				break -- もう大きい
+			end
+			-- せまい所・近くの子・人に当てられた 8 秒・勝負の間は、しない
+			if not busy and not kidNear(player) and SizeService.grow(player, keep) == nil then
+				while alive() and select(2, SizeService.scaleOf(player)) do
+					task.wait(0.1)
+				end
+				-- とちゅうで子や物が入ってきて 1 倍にもどった時は、のこりの回数でやり直す（Codex A3 P1）
+				if not alive() or SizeService.scaleOf(player) > 1 then
+					break
+				end
+			end
+			if n < RG.TRIES then
+				task.wait(RG.RETRY)
+			end
+		end
+		if restGrow[player] == plan then
+			restGrow[player] = nil
+		end
+	end)
+end
+
+-- REST-GROW-001（Codex A2 P1）: HP が 0 になった、その時に決めたこと（体・13 倍だったか）。rest が動くまで残し、
+-- その間は追い打ちも回復も入れない（負けた相手が 2 回決まらない）。ENABLED に関係なく、いつも効く直し
+local fallen: { [Player]: any } = {}
+local rest
+local function fall(victim, by)
+	if fallen[victim] then
+		return
+	end
+	fallen[victim] = { char = victim.Character, giant = giantOf(victim) }
+	downChar[victim] = victim.Character -- rest が動くまでの間も「たおされた」と分かるように（その場のひと休みなら rest が消す）
+	task.defer(rest, victim, by)
+end
+
+-- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
+rest = function(victim, by)
+	local fell = fallen[victim]
+	fallen[victim] = nil
+	if resting[victim] or fell == nil or victim.Character ~= fell.char then
+		return -- もうひと休み中・ぬけた・体が変わった
 	end
 	PlayTrackService.mark(victim, "rest")
 	-- SOLO-REST-001: 大はにわ・神さま（by = nil）に HP を 0 にされたときは、ジムへもどさない。
@@ -270,7 +431,11 @@ local function rest(victim, by)
 		hp[victim] = FT.HP
 		SmashCombatService.setStreetHp(victim, FT.HP)
 		safeUntil[victim] = now() + FT.RESPAWN_SAFE
-		giantUsed[victim] = 0
+		local wasGiant = fell.giant -- REST-GROW-001: 13 倍だった子だけ、また大きくする
+		local RG = FT.REST_GROW
+		if not (wasGiant and type(RG) == "table" and RG.ENABLED == true) then
+			giantUsed[victim] = 0 -- また大きくする時は、使った秒を引きつぐ（負けるたびに 25 秒がもどらないように・Codex A1 P1）
+		end
 		local root = rootOf(victim)
 		if root then
 			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = root.Position }) -- けむりだけ
@@ -278,6 +443,9 @@ local function rest(victim, by)
 		SizeService.forceNormal(victim)
 		notice(victim, FT.TEXT.rest_here)
 		downChar[victim] = nil -- その場のひと休み: 体は変わらない
+		if wasGiant then
+			planRestGrow(victim) -- REST-GROW-001
+		end
 		return
 	end
 	resting[victim] = true
@@ -348,11 +516,11 @@ local function hpHit(attacker, victim, technique)
 	local left = math.max(0, (hp[victim] or FT.HP) - C.DAMAGE[technique] * atk / def)
 	hp[victim] = left
 	hitAtByUser[victim.UserId] = now()
+	markFight(attacker, victim) -- PEACE-GIANT-001
 	local res = { hp = left, gauge = FT.HP - left, ratio = math.min(atk / def, FT.RATIO_MAX), down = false, wobble = false }
 	if left <= 0 then
 		res.down = true
-		downChar[victim] = victim.Character -- rest が動くまでの間も「たおされた」と分かるように
-		task.defer(rest, victim, attacker)
+		fall(victim, attacker)
 		return res
 	end
 	-- 足もとねらい: 1 倍の子が 13 倍のひざより下に当てた（打つ子の体のまん中が、ひざより低い）
@@ -387,7 +555,7 @@ end
 
 -- 大はにわの技が子に当たった。damage は守りで割る前の数。戻り値: のこりの HP・ひと休みになったか（当たらない子は nil）
 function StreetFightService.foeHit(victim, damage)
-	if not FT or not street[victim] or resting[victim] or now() < (safeUntil[victim] or 0) then
+	if not FT or not street[victim] or resting[victim] or now() < (safeUntil[victim] or 0) or fallen[victim] then
 		return nil, false
 	end
 	if typeof(damage) ~= "number" or damage ~= damage or damage <= 0 then
@@ -397,8 +565,7 @@ function StreetFightService.foeHit(victim, damage)
 	hp[victim] = left
 	SmashCombatService.setStreetHp(victim, left)
 	if left <= 0 then
-		downChar[victim] = victim.Character -- その場のひと休みなら rest が消す
-		task.defer(rest, victim, nil)
+		fall(victim, nil)
 		return left, true
 	end
 	return left, false
@@ -406,7 +573,7 @@ end
 
 -- HP をもどす（amount = nil で全部）。街のモンコンを着けていて、ひと休み中でない子だけ
 function StreetFightService.heal(player, amount)
-	if not FT or not street[player] or resting[player] then
+	if not FT or not street[player] or resting[player] or fallen[player] then
 		return
 	end
 	local value = if amount == nil then FT.HP else math.min(FT.HP, (hp[player] or FT.HP) + math.max(0, amount))
@@ -442,6 +609,9 @@ local function canHit(attacker, victim)
 	if resting[victim] or now() < (safeUntil[victim] or 0) then
 		return false
 	end
+	if fallen[victim] then
+		return false -- REST-GROW-001（Codex A1 P1）: もう HP 0（ひと休みの直前）。負けた相手は、はじめに 0 にした方だけ
+	end
 	local list = blocks[attacker.UserId]
 	local untilTime = list and list[victim.UserId]
 	return not (untilTime and now() < untilTime)
@@ -457,6 +627,17 @@ function StreetFightService.growBlockDist(other, scale: number?): number
 		s = if char then char:GetScale() else 1
 	end
 	return C.REACH.smashKick * s + (SizeService.GIANT - 1)
+end
+
+-- ONBOARD-EARLY-001（Codex A1 P1）: 今、時間の決まり（小さくなったあとの休み・当てられて 8 秒）で大きくなれない間か。
+-- 体験のために動かす前に見る（場所の決まりは、動かしたあとに growGuard が見る）
+function StreetFightService.growWaiting(player): boolean
+	if not FT then
+		return false
+	end
+	local t = now()
+	local at = hitAtByUser[player.UserId]
+	return t < (coolUntil[player] or 0) or (at ~= nil and t - at < FT.HIT_LOCK_SECONDS)
 end
 
 local function growGuard(player)
@@ -540,14 +721,22 @@ local function patrolSize(player, here, dt)
 	-- 街のモンコンの間の 13 倍は 25 秒まで → 40 秒は 1 倍
 	-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry・サーバーの OnboardService だけが立てる）の間も数えない
 	-- SOLO-GIANT-001: 街のモンコンの子が自分 1 人のときも数えない（ほかの子が着けたら、のこりから数え始める）
+	local add = dt -- 今回の見回りで数える秒
+	if peaceOn() then
+		add = fightSeconds(player, t, dt)
+	end
+	-- Codex A2 P1: 打ち合ったあとの 10 秒は、街のモンコンを外しても 13 倍のままなら数える（外して着け直して、時間を止められないように）
+	local counted = street[player] or (peaceOn() and add > 0)
 	local free = player:GetAttribute("GiantTry") == true
 		or (giantHold ~= nil and giantHold(player) == true)
-		or (FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
+		-- PEACE-GIANT-001: ほかの子がいても、打ち合っていない間は数えない。入っている時は、人数より先に「打ち合ったばかりか」を見る
+		-- （打ち合った相手がすぐいなくなっても、10 秒は数える・Codex A1 P1）
+		or (if peaceOn() then add <= 0 else FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
 	if street[player] and scale > 1 and not busy and free then
 		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
-	elseif street[player] and scale > 1 and not busy then
-		giantUsed[player] = (giantUsed[player] or 0) + dt
+	elseif counted and scale > 1 and not busy then
+		giantUsed[player] = (giantUsed[player] or 0) + add
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - giantUsed[player]))
 		if giantUsed[player] >= FT.GIANT_SECONDS then
 			giantUsed[player] = 0
@@ -630,11 +819,16 @@ function StreetFightService.init()
 		onLaunched = onLaunched,
 		hpHit = if FT then hpHit else nil, -- TOWN-REAL1X-002
 		canHit = if FT then canHit else nil,
+		blocked = if FT then markFight else nil, -- PEACE-GIANT-001: ガードで止めた時も「打ち合い」に数える
 	})
 	if SZ then
 		-- TOWN-REAL1X-002: 1 倍と 13 倍の切りかえ（サーバーが決める）
 		SizeService.init()
 		SizeService.setGrowGuard(growGuard)
+		restGuard = growGuard
+		SizeService.onAsked(function(player)
+			cancelRestGrow(player) -- REST-GROW-001: 自分でボタンをおしたら（断られた時も）、サーバーの予定は取り消す（Codex A1 P1）
+		end)
 		SizeService.setSpeedMult(function(player)
 			return if street[player] then (ST.SPEED_MULT or 1) else 1
 		end)
@@ -694,6 +888,9 @@ function StreetFightService.init()
 		-- TOWN-REAL1X-002（守り blocks と 8 秒の hitAtByUser は UserId ごとなので、ここでは消さない・期限で消える）
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
 		downChar[player] = nil
+		lastFight[player] = nil
+		cancelRestGrow(player)
+		fallen[player] = nil
 		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
 	end)
 end

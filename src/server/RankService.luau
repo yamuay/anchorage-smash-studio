@@ -504,8 +504,8 @@ local function busy(player): boolean
 	if player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true then
 		return true -- ジムのモンコン・試合・観戦・街のモンコン
 	end
-	if player:GetAttribute("GiantTry") == true or player:GetAttribute("BodySizing") == true then
-		return true -- はじめての体験・大きさの切りかえ中
+	if player:GetAttribute("GiantTry") == true or player:GetAttribute("OnboardMoving") == true or player:GetAttribute("BodySizing") == true then
+		return true -- はじめての体験（街へ運ぶじゅんびもふくむ）・大きさの切りかえ中
 	end
 	-- 乗り物にはねられて飛んでいる・ころがって起き上がるまで（Codex P1: とんだ先で残りの飛ぶ動きが続かないように）
 	local tumble = player:GetAttribute("TumbleUntil")

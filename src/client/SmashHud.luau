@@ -20,6 +20,7 @@ local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local LastThirty = require(script.Parent.LastThirty) -- P2-LAST30-001
+local NavGuide = require(script.Parent.NavGuide) -- NAV-10MIN-001
 local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
@@ -94,6 +95,15 @@ local function showFoeHp(character: Instance, hp: number)
 	end)
 end
 local lastPress = -math.huge
+local lastTech = nil -- P2-RAPID-002: 最後に出した技の区分（サーバーと同じ SizeRules.orderGap に使う）
+local lastExtra = 0 -- P2-RAPID-002: 最後に出した技の 13 倍の出始めのおそさ（秒）
+-- 今の 13 倍の出始めのおそさ（サーバーの giantWindup と同じ: 街のモンコンで体が大きいときだけ）
+local function myExtra()
+	if HPF and player:GetAttribute("StreetReady") == true then
+		return SizeRules.giantWindup(player.Character, HPF)
+	end
+	return 0
+end
 local lastAttackAt = -math.huge -- 最後に技を出した時刻（どの区分でも 1 つ。サーバーと同じ数え方: 最後の攻撃から COOLDOWN[区分] あける）
 -- P1-MOTION-002: コンビネーション。chainStep[technique] = 次に出す順番、recent = つながっている技の並び（古い順）
 local chainStep = {}
@@ -123,6 +133,12 @@ local function inTown()
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	return hrp ~= nil and Arena.inTown(hrp.Position)
+end
+
+local function inHall()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp ~= nil and Arena.inHall(hrp.Position)
 end
 
 local function isNearRing()
@@ -176,7 +192,38 @@ local function giantWaveText(): string?
 	return string.format(GT.TEXT.hud, wave, left)
 end
 
+local lastBandText: string? = nil -- NAV-10MIN-001: 上の帯に最後に書いた文（もとの日本語）
 local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
+
+-- NAV-10MIN-001: 自分が大はにわと打ち合っているか（サーバーが書く時刻 GiantFightUntil まで）
+local function fightingGiantNow(): boolean
+	local untilT = player:GetAttribute("GiantFightUntil")
+	return type(untilT) == "number" and untilT > Workspace:GetServerTimeNow()
+end
+
+-- NAV-10MIN-001（Codex A7 P1）: 自分が今の試合に出ているか・観戦席にいるか
+local function inMatch(): boolean
+	if state == nil then
+		return false
+	end
+	local id = tostring(player.UserId)
+	return (typeof(state.participants) == "table" and state.participants[id] == true)
+		or (typeof(state.eliminated) == "table" and state.eliminated[id] == true)
+end
+
+-- NAV-10MIN-001: 赤い矢印の置き場所（ふだんは上から 40）。HP の帯（横長でない画面の 40〜64）・技の名前（横長 38〜64・ほか 68〜94）が
+-- 出ている間は、その下へ下げる（Codex A1 P1・A7 P2）
+local navShown = false
+local function placeNav()
+	local _, wide = UI.phone()
+	local y = 0
+	if moveLabel ~= nil and moveLabel.Parent.Visible then
+		y = if wide then 28 else 58
+	elseif statsPill.Visible and not wide then
+		y = 28
+	end
+	NavGuide.setShown(navShown, timerPill, y)
+end
 
 local function refreshCombat()
 	if not fightPanel then
@@ -184,6 +231,20 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
+	-- NAV-10MIN-001（Codex A6 P1）: 試合の状態は全員にとどく。街にいる子は試合に出ていないので、ジムのほかの子の試合の時計は出さない
+	-- （前は、だれかがジムで試合や練習を始めると、街の子の「次にやること」と赤い矢印が最大 3 分消えた）
+	-- Codex A7 P1: ホールを通る子も同じ。時計を出すのは、出ている子・観戦席の子・リングの近くで見ている子だけ
+	-- Codex A8 P1: ホールは、とびらのすぐ外がリングから 20 studs の中に入るので、近さより先に見る
+	local otherClock: string? = nil
+	local hallNav = Config.NAV_GUIDE.ENABLED == true and inHall() and NavGuide.text() ~= nil
+	if text ~= nil and Config.NAV_GUIDE.ENABLED == true then
+		if inTown() then
+			text = nil
+		elseif hallNav or (not inMatch() and not isNearRing()) then
+			otherClock, text = text, nil -- 案内がない時（10 分をすぎたなど）は、今までどおり時計を出す
+		end
+	end
+	local navText: string? = nil -- NAV-10MIN-001: 帯に出した「次にやること」（出していなければ nil）
 	-- ONBOARD-FIRST10-002（Codex #386 P2）: はじめての体験の間は、ジムでほかの子が試合中でも、試合の残り時間より体験の案内を先に出す
 	-- （体験はリングがふさがっていても始まるようになった。試合の状態は全員にとどくので、前は関係ない時計が出た）
 	local trying = state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT ~= nil
@@ -195,12 +256,35 @@ local function refreshCombat()
 			text = string.format(Config.ONBOARD.GIANT.TEXT.target_n, n, total)
 		end
 	elseif text == nil and state ~= nil and inTown() then
-		text = giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
-	elseif text == nil and state ~= nil and isNearRing() then
+		-- NAV-10MIN-001: 入ってから 10 分の間は、「街では、リングなしで戦えるよ」の代わりに「次にやること」を 1 つ出す（ウェーブの文が先）
+		-- Codex A1 P1: ウェーブの番号は 1 回始まるとサーバーにいる間ずっと残るので、ウェーブの文を先にすると案内が 1 回も出ない子が出る。
+		-- 入ってから 10 分の間は「次にやること」を先にし、案内がない時（時間がすぎた・大きさが変わっている最中など）にウェーブの文を出す（Claude の読み）
+		-- Codex A2 P1: 大はにわと戦っている最中（ウェーブの休みではない・敵が残っている）で、自分が 13 倍の時は、ウェーブの文（番号と残りの数）を先に出す。
+		-- その間も、向かう所の赤い矢印は出したままにする（navText は残す）。それ以外（1 倍・モンコンなし・休みの間）は「次にやること」が先
+		navText = NavGuide.text()
+		local waveText = giantWaveText()
+		local scaleNow = player:GetAttribute("BodyScale")
+		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
+			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
+			and fightingGiantNow() -- Codex A3 P1: 自分が大はにわと打ち合っている間だけ（はなれた所の子には「次にやること」を出す）
+		if fightingWave then
+			text = waveText
+		else
+			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
+		end -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
+	elseif text == nil and state ~= nil and isNearRing() and not hallNav then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
+	elseif text == nil and state ~= nil then
+		navText = NavGuide.text() -- NAV-10MIN-001: ジム・ホールでリングからはなれている時（とびらから街へ）
+		text = navText or otherClock
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
-	if text then
+	-- Codex A1 P1: HP の帯（SmashStats）が帯の下に出ている時（横長でない画面）は、矢印をその下へ下げる
+	navShown = navText ~= nil and timerPill.Visible
+	placeNav()
+	-- Codex A1 P2: 同じ文を書き直さない（Localizer が訳を書きもどす手間を出さない）
+	if text and text ~= lastBandText then
+		lastBandText = text
 		timerLabel.Text = text
 	end
 	-- P2-LAST30-001: ラスト30秒のあいだは、時計を大きく赤く（出る子の試合だけ・LastThirty が決める）
@@ -341,11 +425,13 @@ local function showMove(gesture)
 	moveLabel.Text = combo or (name and Intl.withMove(name, gesture)) or "" -- INTL-001: 英語の人には技の英語をそえる
 	moveLabel.TextColor3 = combo and UI.colors.red or UI.colors.ink
 	moveLabel.Parent.Visible = true
+	placeNav()
 	moveToken += 1
 	local token = moveToken
 	task.delay(combo and 1.2 or 0.7, function()
 		if token == moveToken and moveLabel then
 			moveLabel.Parent.Visible = false
+			placeNav()
 		end
 	end)
 end
@@ -376,11 +462,12 @@ end
 -- TOWN-REAL1X-003（Codex PR #343 P2）: サーバーと同じ「次の技までの間」= COOLDOWN[区分] ＋ 13 倍の出始めのおそさ。
 -- 13 倍の足しはサーバーと同じく、街のモンコン（属性 StreetReady）を着けているときだけ（SizeRules.giantWindup が今の体の大きさで決める）
 local function attackGap(technique)
-	local gap = S.COMBAT.COOLDOWN[technique] or 0.25
-	if HPF and player:GetAttribute("StreetReady") == true then
-		gap += SizeRules.giantWindup(player.Character, HPF)
-	end
-	return gap
+	-- P2-RAPID-001: 連発できる短い間（サーバーと同じ SizeRules.attackGap。街のモンコンは街の数字・ジムはジムの数字）
+	local street = HPF ~= nil and player:GetAttribute("StreetReady") == true
+	local gap = SizeRules.attackGap(technique, S.COMBAT.COOLDOWN[technique] or 0.25, player.Character, HPF, street, S.COMBAT.RAPID)
+	-- P2-RAPID-002: 前の技の当たりを追いこさない間（サーバーと同じ式）
+	local pad = (S.COMBAT.RAPID and S.COMBAT.RAPID.ORDER_PAD) or 0.03
+	return math.max(gap, SizeRules.orderGap(lastTech, technique, S.COMBAT.WINDUP, pad, lastExtra, myExtra()))
 end
 
 local function attack(technique)
@@ -390,6 +477,8 @@ local function attack(technique)
 		return -- ロッカー・入場などの画面のときは出さない
 	end
 	lastAttackAt = now
+	lastTech = technique
+	lastExtra = myExtra()
 	local gesture = chooseGesture(technique, now)
 	CombatMotion.play(gesture) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
 	showMove(gesture)
@@ -416,6 +505,8 @@ local function easyAttack()
 		return
 	end
 	lastAttackAt = now
+	lastTech = technique
+	lastExtra = myExtra()
 	easyAt = now
 	easyStep = easyStep % #E.SEQ + 1
 	table.clear(recent) -- ふだんのボタンのコンビの名前を出さない（かんたん操作はコンビに数えない）
@@ -636,6 +727,15 @@ function SmashHud.init()
 	buildTimerPill()
 	buildMoveLabel()
 	buildFightPanel()
+	NavGuide.onChange(refreshCombat) -- NAV-10MIN-001: 「次にやること」が変わったら、帯を書き直す
+	player:GetAttributeChangedSignal("GiantFightUntil"):Connect(function()
+		refreshCombat()
+		local untilT = player:GetAttribute("GiantFightUntil")
+		if type(untilT) == "number" then
+			-- 打ち合いが終わる時刻に、帯を「次にやること」へもどす
+			task.delay(math.clamp(untilT - Workspace:GetServerTimeNow(), 0, 30) + 0.1, refreshCombat)
+		end
+	end)
 	-- パソコンのキー（J・K・L）。画面の入力欄を使っているときは無視
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
@@ -715,6 +815,10 @@ function SmashHud.init()
 					end
 				end
 				specialUntil = os.clock() + total
+				-- P2-RAPID-002: 必殺技の最後の発を「前の技」にする（サーバーも最後の発を前の技として数える）
+				lastAttackAt = specialUntil
+				lastTech = CombatMotionConfig.CLASS_OF[job.steps[#job.steps]]
+				lastExtra = myExtra()
 				FinishFlash.special(job.id)
 			end
 		elseif event == "specialLight" then
