@@ -123,7 +123,10 @@ local function add(player: Player?, kind: string)
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
 			return
 		end
-		s.endAt = now + R.SECONDS
+		-- RUSH-SHORT-001: その子の 1 回目（rounds がまだ 0）だけ FIRST_SECONDS。数でない・0 以下・SECONDS 以上なら SECONDS のまま
+		local first = tonumber(R.FIRST_SECONDS)
+		local length = if s.rounds == 0 and first and first > 0 and first < R.SECONDS then first else R.SECONDS
+		s.endAt = now + length
 		s.score = 0
 		s.rounds += 1
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
