@@ -469,7 +469,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	-- （前は 0.6 秒で止まり、送る間かくは 1 秒だったので、止まっては追いつく見え方になり、見えている体と当たりの場所がずれた）
 	local want = p + v * math.clamp(now - pt, 0, 1.2)
 	-- GODS-CHASE-001: 速く走る神さま（500 studs/秒ほど）は、近づける強さも上げる（前のままだと、見えている体が当たりの場所より 50 studs おくれる）
-	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * (10 + v.Magnitude / 25))) else want
+	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * (10 + math.max(0, v.Magnitude - 200) / 15))) else want
 	look.face = if look.face then look.face:Lerp(face, math.min(1, dt * 6)) else face
 	local state = node:GetAttribute("State")
 	local st = node:GetAttribute("ST")
@@ -480,7 +480,15 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		local from, h, ft = node:GetAttribute("FlyFrom"), node:GetAttribute("FlyH"), node:GetAttribute("FlyT")
 		if typeof(from) == "Vector3" and typeof(h) == "number" and typeof(ft) == "number" and ft > 0 then
 			local u = math.clamp(since / ft, 0, 1)
-			look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+			if state == "jump" then
+				-- 上がるときは先に高さ・あとから横、下りるときは先に横・あとから高さ（乗る先・下りる元の建物のかべを通りぬけない。Codex #414 P1）
+				local up = p.Y >= from.Y
+				local fast, slow = 1 - (1 - u) * (1 - u), u * u
+				local uh, uv = if up then slow else fast, if up then fast else slow
+				look.pos = Vector3.new(from.X + (p.X - from.X) * uh, from.Y + (p.Y - from.Y) * uv + 4 * h * u * (1 - u), from.Z + (p.Z - from.Z) * uh)
+			else
+				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+			end
 			look.face = face
 		end
 	end
