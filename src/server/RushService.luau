@@ -218,10 +218,40 @@ local function step(player: Player, s, now: number)
 	end
 end
 
+-- NEXT-GOAL-001: OnboardService が、同じ体でやめずに体験を終えた子について呼ぶ。属性 FirstGoal を立てて時間を数え始める。
+-- 立てるのは、ラッシュが動いていて、スイッチが入っていて、その子がまだ 1 回もラッシュをしていない時だけ（Codex A2 P2: 条件を 1 か所に）。
+-- 返す値 = 立てたか（ほめる文をえらぶのに使う）
+local inited = false
+function RushService.beginFirstGoal(player: Player): boolean
+	if not inited or not goalOn() or player.Parent ~= Players then
+		return false
+	end
+	local s0 = state[player]
+	if s0 ~= nil and s0.rounds > 0 then
+		return false
+	end
+	goalFrom[player] = os.clock()
+	player:SetAttribute("FirstGoal", true)
+	return true
+end
+
+function RushService.endFirstGoal(player: Player)
+	goalClear(player)
+end
+
 function RushService.init()
 	if not enabled() then
 		return
 	end
+	inited = true
+	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
+	StreetFightService.onOff(function(player)
+		local from = goalFrom[player]
+		local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
+		if from ~= nil and os.clock() - from >= grace then
+			goalClear(player)
+		end
+	end)
 	TownSmashService.onBuildingDown(function(_id, attacker)
 		add(attacker, "building")
 	end)
@@ -235,20 +265,6 @@ function RushService.init()
 		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
 			if player:GetAttribute("GiantTry") == nil then
 				tryEndAt[player] = os.clock()
-			end
-		end)
-		-- NEXT-GOAL-001: OnboardService が、やめずに体験を終えた子に属性 FirstGoal を立てる（Codex A1 P1）。ここで時間を数え始める。
-		-- もうラッシュをしたことがある子・スイッチが切れている時は、すぐ外す
-		player:GetAttributeChangedSignal("FirstGoal"):Connect(function()
-			if player:GetAttribute("FirstGoal") ~= true then
-				goalFrom[player] = nil
-				return
-			end
-			local s0 = state[player]
-			if goalOn() and (s0 == nil or s0.rounds == 0) then
-				goalFrom[player] = os.clock()
-			else
-				player:SetAttribute("FirstGoal", nil)
 			end
 		end)
 		-- Codex A1 P2: 1 倍にもどった時は、見回りを待たずに外す（すぐまた大きくなっても残さない）。体験の直後の GRACE 秒は見ない

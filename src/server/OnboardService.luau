@@ -36,6 +36,7 @@ local SizeService = require(script.Parent.SizeService)
 local TownSmashService = require(script.Parent.TownSmashService)
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local TownGiantService = require(script.Parent.TownGiantService) -- NEXT-FOE-001
+local RushService = require(script.Parent.RushService) -- NEXT-GOAL-001（RushService は OnboardService を読まない＝輪にならない）
 local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
 local TownScale = require(Shared.TownScale)
 
@@ -683,11 +684,14 @@ local function giantTry(player, char)
 		-- NEXT-FOE-002: 体験の守り（GiantTry）を外す前に、はじめての 1 体が出るまでの短い守りを入れる
 		pcall(TownGiantService.introBridge, player, Config.TOWN_GIANTS.FIRST_FOE.BRIDGE or 0)
 	end
-	-- NEXT-GOAL-001（Codex A1 P1）: 同じ体で、やめずに体験を終えた子にだけ、属性 FirstGoal を立てる（外すのは RushService。
-	-- ラッシュが無い設定では、外す係がいないので立てない）。GiantTry を外す前に立てる（左上のミッションの行を、ほめる文の間もちらっと出さない）
-	if G.FIRST == "giant" and done > 0 and not left and player.Parent == Players and player.Character == char and not cancelled[player]
-		and nextGoalOn() and type(Config.SMASH_RUSH) == "table" and Config.SMASH_RUSH.ENABLED == true then
-		player:SetAttribute("FirstGoal", true)
+	-- NEXT-GOAL-001（Codex A1 P1・A2 P1/P2）: 同じ体で、やめずに体験を終えた子（1 こもこわせず時間切れの子もふくむ）にだけ、
+	-- RushService に「次の光るビル」の案内を始めてもらう（属性 FirstGoal。立てる・外すのは RushService だけ。まだラッシュを
+	-- していない・ラッシュが有効、を見て決める）。始まった時だけ、ほめる文も新しい方にする。
+	-- GiantTry を外す前に始める（左上のミッションの行を、ほめる文の間もちらっと出さない）
+	local goal = false
+	if G.FIRST == "giant" and not left and player.Parent == Players and player.Character == char and not cancelled[player] and nextGoalOn() then
+		local okGoal, began = pcall(RushService.beginFirstGoal, player)
+		goal = okGoal and began == true
 	end
 	player:SetAttribute("GiantTryLong", nil)
 	player:SetAttribute("GiantTry", nil)
@@ -713,14 +717,14 @@ local function giantTry(player, char)
 		return true
 	end
 	if done > 0 then
-		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if nextGoalOn() then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
+		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
 		task.wait(2)
 	end
 	trying[player] = nil
 	if player.Parent ~= Players or player.Character ~= char then
 		pcall(TownGiantService.introClear, player) -- NEXT-FOE-002: 出直した・ぬけた子に守りを残さない
 		if player.Parent == Players then
-			player:SetAttribute("FirstGoal", nil) -- NEXT-GOAL-001: 出直した子には残さない
+			pcall(RushService.endFirstGoal, player) -- NEXT-GOAL-001: 出直した子には残さない
 		end
 		return true
 	end
@@ -731,7 +735,7 @@ local function giantTry(player, char)
 			okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
 		else
 			pcall(TownGiantService.introClear, player) -- 守りも残さない
-			player:SetAttribute("FirstGoal", nil) -- NEXT-GOAL-001: ほめる文の間に「やめる」を押した子には残さない
+			pcall(RushService.endFirstGoal, player) -- NEXT-GOAL-001: ほめる文の間に「やめる」を押した子には残さない
 			-- ONBOARD-SIZE-001: ほめる文の間に「やめる」を押した子も、13 倍のまま残さない（Codex A2 P2）
 			if not StreetFightService.isActive(player) and not StreetFightService.isDown(player) then
 				SizeService.resetNow(player)
