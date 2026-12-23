@@ -20,6 +20,7 @@ local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local LastThirty = require(script.Parent.LastThirty) -- P2-LAST30-001
+local NavGuide = require(script.Parent.NavGuide) -- NAV-10MIN-001
 local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
@@ -176,7 +177,14 @@ local function giantWaveText(): string?
 	return string.format(GT.TEXT.hud, wave, left)
 end
 
+local lastBandText: string? = nil -- NAV-10MIN-001: 上の帯に最後に書いた文（もとの日本語）
 local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
+
+-- NAV-10MIN-001: 自分が大はにわと打ち合っているか（サーバーが書く時刻 GiantFightUntil まで）
+local function fightingGiantNow(): boolean
+	local untilT = player:GetAttribute("GiantFightUntil")
+	return type(untilT) == "number" and untilT > Workspace:GetServerTimeNow()
+end
 
 local function refreshCombat()
 	if not fightPanel then
@@ -184,6 +192,7 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
+	local navText: string? = nil -- NAV-10MIN-001: 帯に出した「次にやること」（出していなければ nil）
 	-- ONBOARD-FIRST10-002（Codex #386 P2）: はじめての体験の間は、ジムでほかの子が試合中でも、試合の残り時間より体験の案内を先に出す
 	-- （体験はリングがふさがっていても始まるようになった。試合の状態は全員にとどくので、前は関係ない時計が出た）
 	local trying = state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT ~= nil
@@ -195,12 +204,35 @@ local function refreshCombat()
 			text = string.format(Config.ONBOARD.GIANT.TEXT.target_n, n, total)
 		end
 	elseif text == nil and state ~= nil and inTown() then
-		text = giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
+		-- NAV-10MIN-001: 入ってから 10 分の間は、「街では、リングなしで戦えるよ」の代わりに「次にやること」を 1 つ出す（ウェーブの文が先）
+		-- Codex A1 P1: ウェーブの番号は 1 回始まるとサーバーにいる間ずっと残るので、ウェーブの文を先にすると案内が 1 回も出ない子が出る。
+		-- 入ってから 10 分の間は「次にやること」を先にし、案内がない時（時間がすぎた・大きさが変わっている最中など）にウェーブの文を出す（Claude の読み）
+		-- Codex A2 P1: 大はにわと戦っている最中（ウェーブの休みではない・敵が残っている）で、自分が 13 倍の時は、ウェーブの文（番号と残りの数）を先に出す。
+		-- その間も、向かう所の赤い矢印は出したままにする（navText は残す）。それ以外（1 倍・モンコンなし・休みの間）は「次にやること」が先
+		navText = NavGuide.text()
+		local waveText = giantWaveText()
+		local scaleNow = player:GetAttribute("BodyScale")
+		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
+			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
+			and fightingGiantNow() -- Codex A3 P1: 自分が大はにわと打ち合っている間だけ（はなれた所の子には「次にやること」を出す）
+		if fightingWave then
+			text = waveText
+		else
+			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
+		end -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
 	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
+	elseif text == nil and state ~= nil then
+		navText = NavGuide.text() -- NAV-10MIN-001: ジム・ホールでリングからはなれている時（とびらから街へ）
+		text = navText
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
-	if text then
+	-- Codex A1 P1: HP の帯（SmashStats）が帯の下に出ている時（横長でない画面）は、矢印をその下へ下げる
+	local _, wideNav = UI.phone()
+	NavGuide.setShown(navText ~= nil and timerPill.Visible, timerPill, if statsPill.Visible and not wideNav then 28 else 0)
+	-- Codex A1 P2: 同じ文を書き直さない（Localizer が訳を書きもどす手間を出さない）
+	if text and text ~= lastBandText then
+		lastBandText = text
 		timerLabel.Text = text
 	end
 	-- P2-LAST30-001: ラスト30秒のあいだは、時計を大きく赤く（出る子の試合だけ・LastThirty が決める）
@@ -636,6 +668,15 @@ function SmashHud.init()
 	buildTimerPill()
 	buildMoveLabel()
 	buildFightPanel()
+	NavGuide.onChange(refreshCombat) -- NAV-10MIN-001: 「次にやること」が変わったら、帯を書き直す
+	player:GetAttributeChangedSignal("GiantFightUntil"):Connect(function()
+		refreshCombat()
+		local untilT = player:GetAttribute("GiantFightUntil")
+		if type(untilT) == "number" then
+			-- 打ち合いが終わる時刻に、帯を「次にやること」へもどす
+			task.delay(math.clamp(untilT - Workspace:GetServerTimeNow(), 0, 30) + 0.1, refreshCombat)
+		end
+	end)
 	-- パソコンのキー（J・K・L）。画面の入力欄を使っているときは無視
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
