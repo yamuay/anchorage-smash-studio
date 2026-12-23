@@ -257,6 +257,31 @@ local function defenseOf(player)
 	return if giantOf(player) then FT.DEFENSE[13] else FT.DEFENSE[1]
 end
 
+-- PEACE-GIANT-001: 人どうしで当てた・当てられた時刻（プレイヤーどうしだけ。大はにわ・神さまとの戦いは入れない）
+local lastFight: { [Player]: number } = {}
+
+local function markFight(attacker, victim)
+	local t = now()
+	lastFight[attacker], lastFight[victim] = t, t
+end
+
+-- 13 倍の時間を数えなくてよい「へいわな間」か: 人どうしの打ち合いから SECONDS 秒たっている（一度も打ち合っていない子もふくむ）
+local function peaceful(player): boolean
+	local P = FT and FT.PEACE_GIANT
+	if type(P) ~= "table" or P.ENABLED ~= true then
+		return false
+	end
+	local at = lastFight[player]
+	return at == nil or now() - at > P.SECONDS
+end
+local function peaceOn(): boolean
+	local P = FT and FT.PEACE_GIANT
+	return type(P) == "table" and P.ENABLED == true
+end
+-- OnboardService（はじめての体験の待つ時間をのばしてよいか）も同じ判定を使う
+StreetFightService.isPeaceful = peaceful
+StreetFightService.peaceOn = peaceOn
+
 -- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
 local function rest(victim, by)
 	if resting[victim] then
@@ -348,6 +373,7 @@ local function hpHit(attacker, victim, technique)
 	local left = math.max(0, (hp[victim] or FT.HP) - C.DAMAGE[technique] * atk / def)
 	hp[victim] = left
 	hitAtByUser[victim.UserId] = now()
+	markFight(attacker, victim) -- PEACE-GIANT-001
 	local res = { hp = left, gauge = FT.HP - left, ratio = math.min(atk / def, FT.RATIO_MAX), down = false, wobble = false }
 	if left <= 0 then
 		res.down = true
@@ -542,7 +568,9 @@ local function patrolSize(player, here, dt)
 	-- SOLO-GIANT-001: 街のモンコンの子が自分 1 人のときも数えない（ほかの子が着けたら、のこりから数え始める）
 	local free = player:GetAttribute("GiantTry") == true
 		or (giantHold ~= nil and giantHold(player) == true)
-		or (FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
+		-- PEACE-GIANT-001: ほかの子がいても、打ち合っていない間は数えない。入っている時は、人数より先に「打ち合ったばかりか」を見る
+		-- （打ち合った相手がすぐいなくなっても、10 秒は数える・Codex A1 P1）
+		or (if peaceOn() then peaceful(player) else FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
 	if street[player] and scale > 1 and not busy and free then
 		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
@@ -630,6 +658,7 @@ function StreetFightService.init()
 		onLaunched = onLaunched,
 		hpHit = if FT then hpHit else nil, -- TOWN-REAL1X-002
 		canHit = if FT then canHit else nil,
+		blocked = if FT then markFight else nil, -- PEACE-GIANT-001: ガードで止めた時も「打ち合い」に数える
 	})
 	if SZ then
 		-- TOWN-REAL1X-002: 1 倍と 13 倍の切りかえ（サーバーが決める）
@@ -694,6 +723,7 @@ function StreetFightService.init()
 		-- TOWN-REAL1X-002（守り blocks と 8 秒の hitAtByUser は UserId ごとなので、ここでは消さない・期限で消える）
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
 		downChar[player] = nil
+		lastFight[player] = nil
 		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
 	end)
 end
