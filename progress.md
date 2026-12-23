@@ -11,6 +11,14 @@
 - **変えないもの**: `Config.RANK.CHAIN` の順番・ミッションの数え・土はにわ・光る輪（NEXT-RING-001）・§8。
 - **人が Studio Play で見る 5 項目**: (1) 体験の終わりに「次の光るビルも ドカーン！」が出る (2) そのあと左上はランクの帯だけで、ミッションの行がない (3) 「土はにわが来た！」が出ない（土はにわは来る） (4) はじめてのラッシュが終わるとミッションの行がもどる (5) スマホ横向きで字が切れない。
 - **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline PASS。Studio・スマホ横向き・2 人以上・実機は NOT RUN（PC で行う）。
+## RUSH-CLEAR-001 はじめてのラッシュにウェーブ 1 を割りこませない — Claude 2026-12-23
+
+> ブランチ `claude/rush-clear-001`（main 95b1aa0 の上）。オーナー 2026-12-23 18:27 JST の任務書（12/30 までに HEP 100）の 1 番。
+- **もとの数字（版 748・行動の記録 40 行）**: tryStart 33・trySmash 27（82%）。ラッシュを始めた約 20 回は 15〜45 秒で帰り、rushDone は 0。版 753（1 回目 30 秒）と版 764（みんなで ○点）の効果は未確認。
+- **変更ファイル**: `src/shared/Config.luau`（`TOWN_GIANTS.RUSH_CLEAR`）・`src/server/TownGiantService.luau`（tick で、phase が wait・wave が 0 の間だけ nextAt を送る。起点 `rushHoldFrom` は 1 つ）・`src/server/RushService.luau`（1 回目のラッシュ中の子がいるかを答える関数を入れる）・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・`feature_list.json`。
+- **変えないもの**: 始まっているウェーブ・ウェーブ 2 からあと・敵の強さ・点・§8。
+- **人が Studio Play で見る 5 項目**: (1) はじめての体験のあと、ビルをこわしてラッシュが始まる (2) ラッシュの 30 秒の間、土はにわの集団（ウェーブ 1）が来ない (3) ラッシュが終わって約 8 秒後にウェーブ 1 が始まる (4) ラッシュをしないで待つと、前と同じ 20 秒ほどでウェーブ 1 が始まる (5) エラーと警告なし。
+- **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline は PR の表のとおり。Studio・2 人以上・実機は NOT RUN（PC で行う）。
 
 ## STUDIO-ORG-004 受け入れを公開する版ごとに変える・ゲームの芯を確定 — Claude 2026-12-22
 
