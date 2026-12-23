@@ -10,7 +10,8 @@
 - **変更ファイル**: `src/shared/Config.luau`・`src/shared/SizeRules.luau`（`attackGap`・サーバーとクライアントで同じ式）・`src/server/SmashCombatService.luau`・`src/client/SmashHud.luau`・`docs/SPEC.md`（FR-2C.56）。
 - **変えないもの**: ジムのリングの間かく（§8-SMASH の COOLDOWN）・ダメージ・ふっとび・届く距離・WINDUP と 13 倍の人への当たりの遅れ・必殺技・コーチ/神さま/大はにわの速さ。
 - **Claude の解釈**: 「街だけ」にした（ジムの間かくは凍結値なので、変えるかは Ryota さんに聞く）。数字（およそ半分）は Claude の案。ビルをこわす速さ＝ラッシュの点の入り方も速くなる（パンチで最大 4 倍）。
-- **確かめ（クラウド）**: `rojo build` PASS・`luau-compile` 4 ファイル PASS・`attackGap` の式のテスト 7 通り PASS・かっこ/漢字/i18n strict PASS。
+- **追加（同日 19:58 JST）**: Ryota さんがカードで「ジムのリングも速くする」。ジムの試合・練習・スパーでも、本物のプレイヤーの手の技を同じ数字に（`Config.SMASH.COMBAT.RAPID`・`ENABLED = false` でジムだけ前と同じ）。`COOLDOWN` は残し、必殺技の発の間・コーチの続け打ちはそのまま。上の「変えないもの」「Claude の解釈」のうちジムの所はこれで上書き。人が見る項目 ③ は「ジムのリングでも速く連発でき、コーチ戦がかんたんすぎない・コンビの名前が今までどおり出る」。
+- **確かめ（クラウド）**: `rojo build` PASS・`luau-compile` 4 ファイル PASS・`attackGap` の式のテスト 9 通り PASS・かっこ/漢字/i18n strict PASS。
 - **人間が Studio Play で見る 5 項目（NOT RUN）**: ① 街 13 倍でパンチ連打が速い ② ビルが続けて飛び、ラッシュの点が多すぎない ③ ジムのリングは前と同じ速さ ④ 神さま・大はにわとの戦いが かんたんすぎない ⑤ スマホで連打しても動きがおかしくない。
 
 ## STUDIO-ORG-004 受け入れを公開する版ごとに変える・ゲームの芯を確定 — Claude 2026-12-22

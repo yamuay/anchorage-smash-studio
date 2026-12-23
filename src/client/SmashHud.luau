@@ -376,9 +376,9 @@ end
 -- TOWN-REAL1X-003（Codex PR #343 P2）: サーバーと同じ「次の技までの間」= COOLDOWN[区分] ＋ 13 倍の出始めのおそさ。
 -- 13 倍の足しはサーバーと同じく、街のモンコン（属性 StreetReady）を着けているときだけ（SizeRules.giantWindup が今の体の大きさで決める）
 local function attackGap(technique)
-	-- P2-RAPID-001: 街のモンコンの間は連発できる短い間（サーバーと同じ SizeRules.attackGap）
+	-- P2-RAPID-001: 連発できる短い間（サーバーと同じ SizeRules.attackGap。街のモンコンは街の数字・ジムはジムの数字）
 	local street = HPF ~= nil and player:GetAttribute("StreetReady") == true
-	return SizeRules.attackGap(technique, S.COMBAT.COOLDOWN[technique] or 0.25, player.Character, HPF, street)
+	return SizeRules.attackGap(technique, S.COMBAT.COOLDOWN[technique] or 0.25, player.Character, HPF, street, S.COMBAT.RAPID)
 end
 
 local function attack(technique)

@@ -88,17 +88,21 @@ function SizeRules.giantWindup(character: Model?, fight: { GIANT_WINDUP: number 
 end
 
 -- P2-RAPID-001: 次の技を出せるまでの間（秒）。サーバーの SmashCombatService と、クライアントの SmashHud が同じ式を使う。
--- base は Config.SMASH.COMBAT.COOLDOWN[区分]（凍結値）。street は「街のモンコンを着けているか」。
--- 街のモンコンで fight.RAPID が入っていれば RAPID.GAP[区分]（大きさによらない）。それ以外は前と同じ: base ＋（街のモンコンなら）13 倍の出始めのおそさ
-function SizeRules.attackGap(technique: string, base: number, character: Model?, fight: any, street: boolean): number
-	if not street or fight == nil then
-		return base
-	end
-	local rapid = fight.RAPID
+-- base は Config.SMASH.COMBAT.COOLDOWN[区分]。street は「街のモンコンを着けているか」。gym は Config.SMASH.COMBAT.RAPID（ジムの本物のプレイヤーの手の技）。
+-- 街のモンコンで fight.RAPID が入っていれば その GAP[区分]（大きさによらない）、切ってあれば前と同じ base ＋ 13 倍の出始めのおそさ。
+-- 街のモンコンでない（ジム）なら gym の GAP[区分]、切ってあれば base
+local function rapidGap(rapid: any, technique: string): number?
 	if rapid ~= nil and rapid.ENABLED == true and rapid.GAP ~= nil and typeof(rapid.GAP[technique]) == "number" then
 		return rapid.GAP[technique]
 	end
-	return base + SizeRules.giantWindup(character, fight)
+	return nil
+end
+
+function SizeRules.attackGap(technique: string, base: number, character: Model?, fight: any, street: boolean, gym: any): number
+	if not street or fight == nil then
+		return rapidGap(gym, technique) or base
+	end
+	return rapidGap(fight.RAPID, technique) or (base + SizeRules.giantWindup(character, fight))
 end
 
 return SizeRules

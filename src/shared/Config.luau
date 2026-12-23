@@ -1756,6 +1756,14 @@ Config.SMASH = {
 		},
 		MAX_GAUGE = 999,
 		COOLDOWN = { jab = 0.35, frontKick = 0.6, smashKick = 1.0 }, -- 連打しても、この間隔に 1 回
+		-- P2-RAPID-001（Ryota 2026-12-23「プレイヤーのパンチやキックを素早く連発できるようにして」・同日のカード「ジムのリングの試合でも…速く連発できるようにしますか」に
+		-- 「ジムのリングも速くする」＝ §8-SMASH の技の間かくの変更をオーナーが承認）: ジムの試合・練習・スパーで、本物のプレイヤーが手で出す技の間をこの秒にする。
+		-- 上の COOLDOWN は消さない: 必殺技の発と発の間・コーチの続け打ちの間は COOLDOWN のまま（速くするのはプレイヤーの手の技だけ）。
+		-- 街のモンコンの間は FUKUOKA_TOWN…FIGHT.RAPID（同じ数字）。ENABLED = false でジムは前と同じ（COOLDOWN）
+		RAPID = {
+			ENABLED = true,
+			GAP = { jab = 0.2, frontKick = 0.35, smashKick = 0.55 },
+		},
 		WINDUP = { jab = 0.08, frontKick = 0.15, smashKick = 0.3 }, -- 動き（見た目）に合わせて、当たるまでの遅れ（秒）
 		REACH = { jab = 5.5, frontKick = 6.5, smashKick = 7.5 }, -- 当たる距離（水平・studs。キャラ中心どうし）
 		VERTICAL = 5, -- 当たる高さの差（studs）
