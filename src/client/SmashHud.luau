@@ -192,6 +192,11 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
+	-- NAV-10MIN-001（Codex A6 P1）: 試合の状態は全員にとどく。街にいる子は試合に出ていないので、ジムのほかの子の試合の時計は出さない
+	-- （前は、だれかがジムで試合や練習を始めると、街の子の「次にやること」と赤い矢印が最大 3 分消えた）
+	if Config.NAV_GUIDE.ENABLED == true and inTown() then
+		text = nil
+	end
 	local navText: string? = nil -- NAV-10MIN-001: 帯に出した「次にやること」（出していなければ nil）
 	-- ONBOARD-FIRST10-002（Codex #386 P2）: はじめての体験の間は、ジムでほかの子が試合中でも、試合の残り時間より体験の案内を先に出す
 	-- （体験はリングがふさがっていても始まるようになった。試合の状態は全員にとどくので、前は関係ない時計が出た）
