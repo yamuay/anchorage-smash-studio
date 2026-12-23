@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## RUSH-CLEAR-001 はじめてのラッシュにウェーブ 1 を割りこませない — Claude 2026-12-23
+
+> ブランチ `claude/rush-clear-001`（main 95b1aa0 の上）。オーナー 2026-12-23 18:27 JST の任務書（12/30 までに HEP 100）の 1 番。
+- **もとの数字（版 748・行動の記録 40 行）**: tryStart 33・trySmash 27（82%）。ラッシュを始めた約 20 回は 15〜45 秒で帰り、rushDone は 0。版 753（1 回目 30 秒）と版 764（みんなで ○点）の効果は未確認。
+- **変更ファイル**: `src/shared/Config.luau`（`TOWN_GIANTS.RUSH_CLEAR`）・`src/server/TownGiantService.luau`（tick で、phase が wait・wave が 0 の間だけ nextAt を送る。起点 `rushHoldFrom` は 1 つ）・`src/server/RushService.luau`（1 回目のラッシュ中の子がいるかを答える関数を入れる）・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・`feature_list.json`。
+- **変えないもの**: 始まっているウェーブ・ウェーブ 2 からあと・敵の強さ・点・§8。
+- **人が Studio Play で見る 5 項目**: (1) はじめての体験のあと、ビルをこわしてラッシュが始まる (2) ラッシュの 30 秒の間、土はにわの集団（ウェーブ 1）が来ない (3) ラッシュが終わって約 8 秒後にウェーブ 1 が始まる (4) ラッシュをしないで待つと、前と同じ 20 秒ほどでウェーブ 1 が始まる (5) エラーと警告なし。
+- **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline は PR の表のとおり。Studio・2 人以上・実機は NOT RUN（PC で行う）。
+
 ## STUDIO-ORG-004 受け入れを公開する版ごとに変える・ゲームの芯を確定 — Claude 2026-12-22
 
 > ブランチ `claude/studio-org-004`（main 4d16c2a の上）。Ryota 2026-12-22 8:17 JST、決定カード「受け入れの決まりを、版ごとの受け入れに変えますか」で「版ごとの受け入れに変える」。8:18 JST「ディレクター役が基準にする「ゲームの芯」5 本がこれでよいです。」

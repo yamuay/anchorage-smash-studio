@@ -213,6 +213,16 @@ function RushService.init()
 	TownGiantService.onGiantDown(function(player)
 		add(player, "foe")
 	end)
+	-- RUSH-CLEAR-001: はじめてのラッシュ（その子の 1 回目）の最中の子がいる間、TownGiantService がウェーブ 1 を待たせる
+	TownGiantService.setFirstRushProbe(function(): boolean
+		local now = os.clock()
+		for p, st in pairs(state) do
+			if st.rounds == 1 and st.endAt ~= nil and now < st.endAt and p.Parent == Players then
+				return true
+			end
+		end
+		return false
+	end)
 	local function watch(player: Player)
 		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
 			if player:GetAttribute("GiantTry") == nil then

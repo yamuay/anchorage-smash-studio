@@ -49,6 +49,9 @@ local downs = {} -- [player] = この回にたおした数
 local downHooks = {}
 local introGuard = {} -- [player] = NEXT-FOE-001: この時刻まで、神さまはこの子をねらわない・当てない（この子から当てた神さまは別）
 local introHoldUntil: number? = nil -- NEXT-FOE-001: はじめての 1 体が、はじめのウェーブを待たせてよい期限（1 つだけ・のびない）
+-- RUSH-CLEAR-001: はじめてのラッシュの最中の子がいるかを聞く口（RushService が init で入れる。こちらから RushService は読まない＝輪にならない）
+local firstRushProbe: (() -> boolean)? = nil
+local rushHoldFrom: number? = nil -- はじめのウェーブを待たせ始めた時（1 つだけ・のびない。街が空になってウェーブ 1 にもどる時に消す）
 local waveNoticeAt = -math.huge -- ウェーブの知らせを出した時刻（案内の 1 行で上書きしないように）
 
 local function now(): number
@@ -416,6 +419,7 @@ end
 local function startWave(n: number)
 	wave = n
 	phase = "fight"
+	rushHoldFrom = nil -- RUSH-CLEAR-001: ウェーブが始まったら起点を消す（Codex A1 P2）
 	introHoldUntil = nil -- NEXT-FOE-001: ウェーブが始まったら、待たせる期限は終わり
 	table.clear(pending)
 	local boss = G.BOSS_EVERY > 0 and n % G.BOSS_EVERY == 0
@@ -1046,6 +1050,7 @@ local function tick(dt: number, slow: boolean)
 		emptyFor += dt
 		if emptyFor >= G.EMPTY_RESET and phase ~= "idle" then
 			introHoldUntil = nil
+			rushHoldFrom = nil
 			clearAll()
 			wave, phase = 0, "idle"
 			publishWave()
@@ -1073,6 +1078,26 @@ local function tick(dt: number, slow: boolean)
 				if t >= g.introUntil and t - (g.hitAt or -math.huge) >= G.FIRST_FOE.KEEP then
 					puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 					removeGiant(g)
+				end
+			end
+		end
+		-- RUSH-CLEAR-001: はじめてのラッシュの最中の子がいる間は、はじめのウェーブ（wave == 0 の待ち）だけを AFTER 秒先へ送る。
+		-- 待たせ始めた時（rushHoldFrom）から MAX 秒まで。起点は 1 つで、あとから来た子のラッシュでは のばし直さない
+		local C = G.RUSH_CLEAR
+		if type(C) == "table" and C.ENABLED == true and phase == "wait" and wave == 0 and firstRushProbe ~= nil then
+			local okProbe, running = pcall(firstRushProbe)
+			if okProbe and running == true then
+				-- Codex A1 P1: 起点は、ラッシュの分ではじめて nextAt を後ろへ送る時に決める（ほかの待ち＝体験・はじめての 1 体が
+				-- 先に待たせている間は、60 秒を数え始めない）。決めたあとは同じ起点を使う
+				local want = t + C.AFTER
+				if rushHoldFrom == nil and want > nextAt then
+					rushHoldFrom = t
+				end
+				if rushHoldFrom ~= nil then
+					local limit = rushHoldFrom + C.MAX
+					if t < limit then
+						nextAt = math.max(nextAt, math.min(want, limit))
+					end
 				end
 			end
 		end
@@ -1287,6 +1312,11 @@ end
 function TownGiantService._startWave(n: number)
 	clearAll()
 	startWave(n)
+end
+
+-- RUSH-CLEAR-001: RushService が「はじめてのラッシュの最中の子がいるか」を答える関数を入れる
+function TownGiantService.setFirstRushProbe(fn: () -> boolean)
+	firstRushProbe = fn
 end
 
 function TownGiantService.init()
