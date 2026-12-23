@@ -318,22 +318,25 @@ end
 -- from から to へのジャンプの道すじが空いているか（Codex #414 P1・PC の確認: 高架や屋根のふちを通りぬけて飛んだ）。
 -- 道すじはクライアントの見た目とまったく同じ 3 本: 低いほうの所でまっすぐ上（高いほう＋CLEAR まで）→ その高さで横 → 高いほうの所でまっすぐ下。
 -- 体のはば（JUMP_BODY studs の箱）でなぞる。上に天井がある所からは飛べない
-local function jumpClear(from: Vector3, to: Vector3, c): boolean
+local function jumpClear(from: Vector3, to: Vector3, c, height: number): boolean
 	local low, high = from, to
 	if from.Y > to.Y then
 		low, high = to, from
 	end
 	local top = high.Y + c.CLEAR
-	local size = Vector3.new(c.JUMP_BODY, 2, c.JUMP_BODY)
+	local w = c.JUMP_BODY
+	-- 上がり下り: 足もとの 6 上から、頭が「高いほう＋CLEAR＋体の高さ」に着くまで（上のはり・ひさしに頭が当たらない。Codex #414 P1）
 	local a = Vector3.new(low.X, low.Y + 6, low.Z)
-	if Workspace:Blockcast(CFrame.new(a), size, Vector3.new(0, top - a.Y, 0), rayParams) then
+	if Workspace:Blockcast(CFrame.new(a), Vector3.new(w, 2, w), Vector3.new(0, top + height - a.Y, 0), rayParams) then
 		return false
 	end
+	-- 横: 体の高さぶんの箱でなぞる
 	local side = Vector3.new(high.X - low.X, 0, high.Z - low.Z)
-	if side.Magnitude > 0.5 and Workspace:Blockcast(CFrame.new(low.X, top, low.Z), size, side, rayParams) then
+	if side.Magnitude > 0.5 and Workspace:Blockcast(CFrame.new(low.X, top + height * 0.5, low.Z), Vector3.new(w, height, w), side, rayParams) then
 		return false
 	end
-	return Workspace:Raycast(Vector3.new(high.X, top, high.Z), Vector3.new(0, -(c.CLEAR - 3), 0), rayParams) == nil
+	-- 高いほうの所で下りる: 手すり・かべぎわに体がかからない
+	return Workspace:Blockcast(CFrame.new(high.X, top + 1, high.Z), Vector3.new(w, 2, w), Vector3.new(0, -(c.CLEAR - 3), 0), rayParams) == nil
 end
 
 -- at の、高さ y の近く（±JUMP_MIN）の面。今いる段（屋根・高架の上）をそのまま歩く先をさがす
@@ -370,7 +373,7 @@ end
 -- GODS-CHASE-001: 高さのちがう所（屋根の上・下）へ山なりにジャンプする。サーバーは場所を着地点に変え、状態 "jump"（打たない・歩かない）にする。
 -- クライアントは、ふっとび（fly）と同じ FlyFrom・P・FlyH・FlyT から山なりの動きを作る（形はジャンプ）
 local function jumpTo(g, spot: Vector3, dir: Vector3, c, checked: boolean?): boolean
-	if not checked and not jumpClear(g.pos, spot, c) then
+	if not checked and not jumpClear(g.pos, spot, c, g.height) then
 		return false
 	end
 	local dy = math.abs(spot.Y - g.pos.Y)
@@ -872,7 +875,8 @@ local function strike(g)
 	end
 	local t = now()
 	for _, player in ipairs(Players:GetPlayers()) do
-		if fightable(player) and t >= (breatherUntil[player] or 0) and not guarded(g, player) then
+		-- GODS-CHASE-001: 待ち（kidRest）の間の子には、別の子をねらった神さまの輪も当たらない（Codex #414 P1）
+		if fightable(player) and t >= (breatherUntil[player] or 0) and not guarded(g, player) and not (chaseOf(g) and t < (kidRest[player] or 0)) then
 			local hrp, humanoid = rootOf(player)
 			if hrp and humanoid then
 				local d = flat(hrp.Position - atk.center)
@@ -954,24 +958,27 @@ for _, r in ipairs({ 30, 70 }) do
 end
 
 -- GODS-CHASE-001: 子のすぐ近くにいるのに、子の段へ飛べない（真上・真下に高架の面などがある）ときの回り道をさがす（Codex #414 P1）。
---   B: 近くに、子と同じ段の立てる所がある（高架の上の神さま・下の子）→ そこへ行く（歩いて、ふちから飛び下りる）
---   A: 近くの今の段の所 S から、子のほうにある子の段の所 L へ飛べる（高架の下の神さま・上の子）→ S へ歩いて、L へ飛ぶ
+-- 近くの「今の段の所 S」と、そこから飛べる「子の段の所 L」の組をさがし、S へ歩いて L へ飛ぶ。L は、S から子のほう（高架の下の神さま・上の子）と、
+-- S から外のほう（高架の上の神さま・下の子）にさがす。かならず jumpClear で飛べる組だけをえらぶ
+-- （前は、子の段の所を飛べるか見ずにえらび、高架の上の神さまが、真下の地面の真上で止まった。PC の確認 4 回目・Codex A5 P1）
 local function findDetour(g, kid: Vector3, feetY: number, c)
+	local roof = onRoof(g)
 	for _, off in ipairs(DROP_OFFSETS) do
 		if off.Magnitude > 1 then
 			local q = g.pos + off
-			local k = spotFor(g, q, true, feetY)
-			if k and math.abs(k.Y - feetY) <= c.JUMP_MIN then
-				return { to = k, roof = true, wantY = feetY }
-			end
-			local here = if onRoof(g) then levelSpot(q, g.pos.Y, c) else standable(q, g.height)
-			if here then
+			local here = if roof then levelSpot(q, g.pos.Y, c) else standable(q, g.height)
+			if here and math.abs(here.Y - g.pos.Y) <= c.JUMP_MIN then
 				local toKid = flat(kid - here)
-				local far = toKid.Magnitude
-				for along = c.STEP_CHECK, math.min(far, c.STEP_CHECK * 4), c.STEP_CHECK do
-					local l = spotFor(g, here + toKid / math.max(far, 0.01) * along, true, feetY)
-					if l and math.abs(l.Y - feetY) <= c.JUMP_MIN and math.abs(l.Y - here.Y) > c.JUMP_MIN and jumpClear(here, l, c) then
-						return { to = here, jump = l, roof = onRoof(g), wantY = g.pos.Y }
+				local ways = { off.Unit }
+				if toKid.Magnitude > 1 then
+					table.insert(ways, 1, toKid.Unit)
+				end
+				for _, way in ipairs(ways) do
+					for along = c.STEP_CHECK, c.STEP_CHECK * 4, c.STEP_CHECK do
+						local l = spotFor(g, here + way * along, true, feetY)
+						if l and math.abs(l.Y - feetY) <= c.JUMP_MIN and math.abs(l.Y - here.Y) > c.JUMP_MIN and jumpClear(here, l, c, g.height) then
+							return { to = here, jump = l, roof = roof, wantY = g.pos.Y }
+						end
 					end
 				end
 			end
@@ -1011,7 +1018,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 			end
 			-- ジャンプは、屋根へ上がる・屋根から下りる・屋根から屋根のときだけ（地面の低い物は、前と同じくまたいで歩く）
 			if c and c.ROOF and math.abs(spot.Y - at.Y) > c.JUMP_MIN and (spot.Y > line or at.Y > line) then
-				if jumpClear(at, spot, c) then
+				if jumpClear(at, spot, c, g.height) then
 					if not moved then
 						jump = spot
 					end
@@ -1199,9 +1206,18 @@ local function think(g, dt: number, anchors)
 			if t > det.untilT or level then
 				g.detour = nil
 			elseif way.Magnitude < 12 then
-				g.detour = nil
-				if det.jump and t >= (g.jumpReadyAt or 0) and jumpTo(g, det.jump, dir, chase) then
+				-- 着いた: 今の段のまま（高さが変わっていない）なら、決めておいた所へ飛ぶ。飛べるまで（JUMP_GAP）は待つ
+				if math.abs(g.pos.Y - det.to.Y) > chase.JUMP_MIN then
+					g.detour = nil
+				elseif t < (g.jumpReadyAt or 0) then
+					g.vel = Vector3.zero
+					publishMove(g)
 					return
+				else
+					g.detour = nil
+					if jumpTo(g, det.jump, flat(det.jump - g.pos), chase) then
+						return
+					end
 				end
 			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY) then
 				g.stuckFor = 0
