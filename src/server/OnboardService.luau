@@ -702,7 +702,9 @@ local function giantTry(player, char, fromRing: boolean?)
 		-- 25 秒をすぎてからこわした 1 こ目: その時ほかに街のモンコンの子がいたら、ここで終える
 		-- （見張りの間のすきまに着けた子がいても、13 倍の時間が止まったまま次の 25 秒へ進まない・Codex A2 P1）
 		local late = os.clock() >= baseEnd
-		local lateCrowd = late and not aloneInStreet()
+		-- PEACE-GIANT-001（Codex A2 P2）: のばした分を使った体験では、2 こ目からも同じ（こわしたのと打ち合いが同時でも、次の輪へ進まない）
+		local long = StreetFightService.peaceOn() and player:GetAttribute("GiantTryLong") == true
+		local lateCrowd = (late or long) and not aloneInStreet()
 		if late and deadline > baseEnd then
 			-- のばした分でこわした 1 こ目: 見張りが印を立てる前（25 秒のすぐあと）でも、ここで必ず立てる（Codex A3 P1）
 			player:SetAttribute("GiantTryLong", true)
