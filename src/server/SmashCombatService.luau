@@ -55,8 +55,9 @@ local flights = {}
 -- release（P2-FLY-002・Codex P1）: 飛んでいるとちゅうで持つのをやめるとき（かべ・時間切れ）、残った速さを QT 倍にもどす。
 -- QUICK の間は速さが 1/QT 倍・重さが 1/QT² 倍なので、そのまま ふつうの重力へ返すと、前より高く・遠くまで行ってしまう。
 -- QT 倍にすれば、そこから先は前（QUICK なし）と同じ道すじになる。あとの攻撃・出直しで消すときは変えない
--- release = "all": 時間切れ（横も上下も、まだこの飛びの速さ）。"up": かべで止まった・横の速さが 0 になった（上下だけ。
--- 横は、かべに当たったあとの動きかもしれないので変えない）。nil: 変えない
+-- release = "all": 時間切れ・かべで止まった（横も上下も。かべからのはね返りも、速く当たった分だけ大きいので、もどす。
+-- Studio 4 回目: もどさないと、かべのあるリングのふちで前より 1 stud 多くマットの中へはね返り、リングアウトしにくかった）。
+-- "up": 横の速さが 0 になった（上下だけ）。nil: 変えない
 local function endFlight(fighter, release: string?)
 	local f = flights[fighter]
 	if not f then
@@ -415,14 +416,18 @@ local function steerFlights(now)
 		local v = hrp.AssemblyLinearVelocity
 		local along = v.X * f.dir.X + v.Z * f.dir.Z
 		-- かべを見はじめるまでの秒も QT 倍（同じ道のりの所から見る）
-		if speed <= 0 or (t > F.WALL_GRACE * QT and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir)) then
+		if speed <= 0 then
 			endFlight(fighter, "up")
+			continue
+		end
+		if t > F.WALL_GRACE * QT and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir) then
+			endFlight(fighter, "all")
 			continue
 		end
 		if Q then
 			-- かべの先読みは入れない（c2250a6 で入れたが外した）: 体の中心の高さの横向きのレイは、こえられる段・すりぬける体
 			-- （街の人）も「かべ」と見て、ぶつかる前に飛ぶのをやめてしまう（Codex 3 回目 P1。Studio でもリングのふちで
-			-- 手前に止まる回が出た）。うすいガラスは、Studio で 11 回（最高 73 studs/秒）ふっとばして 1 回もぬけていない
+			-- 手前に止まる回が出た）。うすいガラスは、Studio で 13 回（最高 73 studs/秒・うち 7 回は先読みなしの版）ふっとばして 1 回もぬけていない
 			-- 飛んでいるとちゅうで体の重さが変わっても（大きさの切りかえなど）、重さに合った力にする
 			local mass = hrp.AssemblyMass
 			if mass < math.huge then
@@ -567,7 +572,9 @@ local function launch(victim, velocity, stun, fly)
 					hrp.CFrame = CFrame.lookAt(pos, pos + look.Unit)
 					hrp.AssemblyAngularVelocity = Vector3.zero
 				end
-			elseif fly and Q and Q.STAND and humanoid.Health > 0 and hrp.Parent and not hrp.Anchored then
+			elseif fly and Q and Q.STAND and humanoid.Health > 0 and hrp.Parent and not hrp.Anchored and not (onMat[victim] and matBounds(hrp.Position, 0) == false) then
+				-- （リングの戦いで、マットのふちの外へ出ている体は立たせない: リングとかべのすき間へ落ちる・リングアウトになる動きを
+				-- 前と同じにする。Studio 4 回目: かべのあるふちで、前よりリングアウトしにくかった）
 				-- P2-FLY-002: 技でふっとんだあと。体がかたむいていたら、その場でまっすぐ立たせてから返す（向きと速さはそのまま）。
 				-- かたむいたまま返すと、本人の Humanoid が起き上がるまで動けない（たおれると 3 秒ほど・Studio で確認）
 				standUp(hrp, humanoid, fly.dir)
