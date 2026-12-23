@@ -136,6 +136,10 @@ local function linkOn(): boolean
 	return type(L) == "table" and L.ENABLED == true
 end
 local function bank(player: Player, points: number)
+	if not inPlay(player, false) then
+		banked[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
+		return
+	end
 	-- 点になるのは、ふつうの点と同じ「街で 13 倍」の時だけ。はじめての体験の間（GiantTry）は取っておかない
 	if linkOn() and player:GetAttribute("GiantTry") == nil and inPlay(player, true) then
 		banked[player] = math.min((banked[player] or 0) + points, R.SCORE_MAX)
@@ -282,6 +286,10 @@ function RushService.init()
 		if from ~= nil and os.clock() - from >= grace then
 			goalClear(player)
 		end
+	end)
+	-- RUSH-LINK-001（Codex A2 P1）: 街の 1 対 1 の組ができたら、すぐ消す（見回りの前に組がとけても残さない）
+	SmashCombatService.onTownPair(function(player)
+		banked[player] = nil
 	end)
 	TownSmashService.onBuildingDown(function(_id, attacker)
 		add(attacker, "building")
