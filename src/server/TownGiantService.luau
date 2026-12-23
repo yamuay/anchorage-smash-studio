@@ -43,6 +43,18 @@ local nextAt = 0
 local pending = {} -- これから出す種類の id（出る所が見つかるまで待つ）
 local emptyFor = 0
 local holdUntil = {} -- [player] = この時刻まで 13 倍の時間を数えない
+-- NAV-10MIN-001（Codex A3 P1）: 大はにわと打ち合っている子だけに、帯のウェーブの文を先に出すための印。
+-- 13 倍の時間を止める時刻（holdUntil）と同じ時刻を、本人の属性 GiantFightUntil に書く（2 秒より大きく変わった時だけ書く。見た目だけに使う）
+local function markFight(player: Player, untilT: number)
+	local NV = Config.NAV_GUIDE
+	if type(NV) ~= "table" or NV.ENABLED ~= true or phase ~= "fight" then
+		return
+	end
+	local old = player:GetAttribute("GiantFightUntil")
+	if type(old) ~= "number" or untilT - old > 2 then
+		player:SetAttribute("GiantFightUntil", untilT)
+	end
+end
 local breatherUntil = {} -- [player] = この時刻まで、どの大はにわも打たない
 local kidRest = {} -- [player] = GODS-CHASE-001: この時刻まで、神さま（CHASE）はこの子を追わない・打たない
 local hintAt = {} -- [player] = 案内を出した時刻
@@ -564,6 +576,11 @@ local function startWave(n: number)
 	wave = n
 	phase = "fight"
 	rushHoldFrom = nil -- RUSH-CLEAR-001: ウェーブが始まったら起点を消す（Codex A1 P2）
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p:GetAttribute("GiantFightUntil") ~= nil then
+			p:SetAttribute("GiantFightUntil", nil) -- NAV-10MIN-001（Codex A5 P2）: 前のウェーブの印を消す
+		end
+	end
 	introHoldUntil = nil -- NEXT-FOE-001: ウェーブが始まったら、待たせる期限は終わり
 	table.clear(pending)
 	local boss = G.BOSS_EVERY > 0 and n % G.BOSS_EVERY == 0
@@ -774,6 +791,9 @@ local function onSwing(attacker, technique)
 		g.hitBy[attacker] = t -- NEXT-FOE-002: 守りの間に、この子のほうから当てたか（hitters はごほうび用なので消さない）
 	end
 	holdUntil[attacker] = t + G.HOLD_SECONDS
+	if not g.res and not g.intro then
+		markFight(attacker, t + G.HOLD_SECONDS) -- Codex A4 P1: 今のウェーブの敵に当てた時だけ（街の神さま・はじめての 1 体は数えない）
+	end
 	local away = flat(g.pos - hrp.Position)
 	away = if away.Magnitude > 0.01 then away.Unit else look
 	g.node:SetAttribute("Hp", math.ceil(g.hp))
@@ -898,6 +918,9 @@ local function strike(g)
 							kidRest[player] = t + c.REST
 						end
 						holdUntil[player] = t + G.HOLD_SECONDS
+						if not g.res and not g.intro then
+							markFight(player, t + G.HOLD_SECONDS)
+						end
 						g.node:SetAttribute("StruckAt", t)
 						if not down and not guarding then
 							local away = flat(hrp.Position - g.pos)
@@ -1191,6 +1214,9 @@ local function think(g, dt: number, anchors)
 		if level and dist <= reach + g.def.punch[3] + G.HOLD_NEAR then
 			-- 13 倍の時間を止めるのは、本当に打ち合える近さ・同じ段のときだけ（屋根の上でずっと止まらないように。Codex P1）
 			holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
+		end
+		if level and not g.res and not g.intro and dist <= reach + g.def.punch[3] * 0.5 then -- Codex A5 P1: 大はにわが技を出し始めるきょりと同じ
+			markFight(target, t + G.HOLD_SECONDS) -- Codex A4 P1: 追われているだけの間は書かない。技がとどく近さのウェーブの敵だけ
 		end
 		if chase and t < (kidRest[target] or 0) then
 			-- GODS-CHASE-001: 当てたあとの待ち（子のほうを向いて立つ。近くても打たない・ジャンプもしない。Codex #414 P2）
