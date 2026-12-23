@@ -52,17 +52,20 @@ local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古い�
 local flights = {}
 
 -- P2-FLY-001: 飛ぶのをやめる（軽くした重力をもどす）。操作がもどるのは launch の stun 秒のあと（別）
--- release = true（P2-FLY-002・Codex P1）: 飛んでいるとちゅうで持つのをやめるとき（かべ・時間切れ）、残った速さを QT 倍にもどす。
+-- release（P2-FLY-002・Codex P1）: 飛んでいるとちゅうで持つのをやめるとき（かべ・時間切れ）、残った速さを QT 倍にもどす。
 -- QUICK の間は速さが 1/QT 倍・重さが 1/QT² 倍なので、そのまま ふつうの重力へ返すと、前より高く・遠くまで行ってしまう。
 -- QT 倍にすれば、そこから先は前（QUICK なし）と同じ道すじになる。あとの攻撃・出直しで消すときは変えない
-local function endFlight(fighter, release: boolean?)
+-- release = "all": 時間切れ（横も上下も、まだこの飛びの速さ）。"up": かべで止まった・横の速さが 0 になった（上下だけ。
+-- 横は、かべに当たったあとの動きかもしれないので変えない）。nil: 変えない
+local function endFlight(fighter, release: string?)
 	local f = flights[fighter]
 	if not f then
 		return
 	end
 	flights[fighter] = nil
 	if release and QT < 1 and f.hrp.Parent and not f.hrp.Anchored then
-		f.hrp.AssemblyLinearVelocity *= QT
+		local v = f.hrp.AssemblyLinearVelocity
+		f.hrp.AssemblyLinearVelocity = if release == "all" then v * QT else Vector3.new(v.X, v.Y * QT, v.Z)
 	end
 	if f.force then
 		f.force:Destroy()
@@ -403,7 +406,7 @@ local function steerFlights(now)
 			endFlight(fighter)
 			continue
 		end
-		if hrp.Anchored then -- P2-FLY-002（Codex）: 飛んでいるとちゅうで体が固定された（ひと休みなど）。力を残さない
+		if Q and hrp.Anchored then -- P2-FLY-002（Codex）: 飛んでいるとちゅうで体が固定された（ひと休みなど）。力を残さない
 			endFlight(fighter)
 			continue
 		end
@@ -413,8 +416,25 @@ local function steerFlights(now)
 		local along = v.X * f.dir.X + v.Z * f.dir.Z
 		-- かべを見はじめるまでの秒も QT 倍（同じ道のりの所から見る）
 		if speed <= 0 or (t > F.WALL_GRACE * QT and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir)) then
-			endFlight(fighter, true)
+			endFlight(fighter, "up")
 			continue
+		end
+		if Q then
+			-- P2-FLY-002（Codex P1）: 速くなった分、次の 1 こまで進む長さの先に立っているかべ（うすいガラスも）があれば、
+			-- ぶつかる前に横の速さを持つのをやめる（おしこんで ぬけないように。あとは物理がかべで止める）
+			local step = speed * math.clamp(now - (f.lastT or now), 0, 0.1) + hrp.Size.Z * 0.5
+			wallParams.FilterDescendantsInstances = { fighter.Character or hrp }
+			local ahead = Workspace:Raycast(hrp.Position, f.dir * step, wallParams)
+			if ahead and math.abs(ahead.Normal.Y) < 0.5 then
+				endFlight(fighter, "up")
+				continue
+			end
+			f.lastT = now
+			-- 飛んでいるとちゅうで体の重さが変わっても（大きさの切りかえなど）、重さに合った力にする
+			local mass = hrp.AssemblyMass
+			if mass < math.huge then
+				f.force.Force = Vector3.new(0, mass * Workspace.Gravity * FLY_FLOAT, 0)
+			end
 		end
 		hrp.AssemblyLinearVelocity = Vector3.new(f.dir.X * speed, v.Y, f.dir.Z * speed)
 		f.lastSet = speed
@@ -443,21 +463,19 @@ local function flyFor(victim, dir: Vector3, dist: number, up: number)
 	return dir * (speed / QT) + Vector3.new(0, up / QT, 0), stun, { dir = dir, speed = speed / QT, grace = if Q.STAND then stun + Q.STAND_GRACE else nil }
 end
 
--- P2-FLY-002（Codex P2）: まっすぐ立たせる先（pos に立った体）が、屋根・かべ・高架に重ならないか。重なるなら立たせない（Humanoid の起き上がりにまかせる）
-local standParams = OverlapParams.new()
+-- P2-FLY-002（Codex P2）: まっすぐ立たせる先（pos に立った体）の頭の上まで、屋根・高架がないか。あれば立たせない。
+-- 部品の外わくの箱（GetPartBoundsInBox）では見ない: 大きな当たりの箱の、あいている所を「ふさがっている」と見てしまう（Studio で確認）
+local standParams = RaycastParams.new()
 standParams.FilterType = Enum.RaycastFilterType.Exclude
 standParams.RespectCanCollide = true
-local function canStandAt(victim, hrp: BasePart, pos: Vector3): boolean
-	local char = hrp.Parent
-	standParams.FilterDescendantsInstances = { char :: Instance }
-	-- 体の中心（HumanoidRootPart）から上の、立った体の箱（足もとは見ない: 床にふれていてよい）
-	local size = Vector3.new(hrp.Size.X * 0.8, hrp.Size.Y * 1.4, hrp.Size.Z * 0.8)
-	local at = CFrame.new(pos + Vector3.new(0, hrp.Size.Y * 0.45, 0))
-	return #Workspace:GetPartBoundsInBox(at, size, standParams) == 0
+local function canStandAt(hrp: BasePart, humanoid: Humanoid, pos: Vector3): boolean
+	standParams.FilterDescendantsInstances = { hrp.Parent :: Instance }
+	-- 体の中心から頭の上まで（1 倍で約 3 studs。13 倍の体は HumanoidRootPart も 13 倍）
+	return Workspace:Raycast(pos, Vector3.new(0, hrp.Size.Y * 1.5, 0), standParams) == nil
 end
 
 -- P2-FLY-002: かたむいた体を、その場でまっすぐ立たせる（向きはそのまま）。立たせる先がふさがっていれば、Humanoid の起き上がりにまかせる
-local function standUp(victim, hrp: BasePart, humanoid: Humanoid, fallbackLook: Vector3)
+local function standUp(hrp: BasePart, humanoid: Humanoid, fallbackLook: Vector3)
 	hrp.AssemblyAngularVelocity = Vector3.zero
 	local up = hrp.CFrame.UpVector.Y
 	if up >= 0.97 then
@@ -468,7 +486,7 @@ local function standUp(victim, hrp: BasePart, humanoid: Humanoid, fallbackLook: 
 		look = fallbackLook
 	end
 	local pos = hrp.Position + Vector3.new(0, if up < 0.9 then 1 else 0, 0)
-	if canStandAt(victim, hrp, pos) then
+	if canStandAt(hrp, humanoid, pos) then
 		hrp.CFrame = CFrame.lookAt(pos, pos + look.Unit)
 	else
 		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
@@ -525,7 +543,7 @@ local function launch(victim, velocity, stun, fly)
 		if knockToken[victim] ~= token then
 			return -- あとの攻撃で上書きされた。そちらが戻す
 		end
-		endFlight(victim, true) -- P2-FLY-002: まだ飛んでいたら、残った速さを前と同じ大きさにもどして返す
+		endFlight(victim, "all") -- P2-FLY-002: まだ飛んでいたら、残った速さを前と同じ大きさにもどして返す
 		if humanoid.Parent then
 			humanoid.PlatformStand = false
 			-- TOWN-VEHICLE-SIZE-002: ころがったあと、サーバーが持ったまま起き上がらせる（本人へ返すと、ねたまま 3 秒ほど動けなかった）。
@@ -541,7 +559,12 @@ local function launch(victim, velocity, stun, fly)
 				end
 				-- 本人へ返す前に、まっすぐ（かたむき 0）にして回るのを止める。少しでもかたむいて回っていると、
 				-- 本人の Humanoid が「たおれた」（FallingDown）にして、さらに 3 秒ねたままだった（Studio で確認）
-				if hrp.Parent then
+				if Q then
+					-- P2-FLY-002（Codex P2）: 待ったあとの体をもう一度確かめ、屋根の下では立たせない（技のふっとびと同じ standUp）
+					if hrp.Parent and humanoid.Parent and humanoid.Health > 0 and not hrp.Anchored then
+						standUp(hrp, humanoid, fly.dir)
+					end
+				elseif hrp.Parent then
 					local up = hrp.CFrame.UpVector.Y
 					local look = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
 					if look.Magnitude < 0.05 then
@@ -554,7 +577,7 @@ local function launch(victim, velocity, stun, fly)
 			elseif fly and Q and Q.STAND and humanoid.Health > 0 and hrp.Parent and not hrp.Anchored then
 				-- P2-FLY-002: 技でふっとんだあと。体がかたむいていたら、その場でまっすぐ立たせてから返す（向きと速さはそのまま）。
 				-- かたむいたまま返すと、本人の Humanoid が起き上がるまで動けない（たおれると 3 秒ほど・Studio で確認）
-				standUp(victim, hrp, humanoid, fly.dir)
+				standUp(hrp, humanoid, fly.dir)
 			end
 		end
 		if isRealPlayer(victim) and hrp.Parent and victim.Parent then
@@ -1476,14 +1499,18 @@ function SmashCombatService.bump(victim, dir: Vector3, dist: number, up: number,
 		local upSpeed = math.sqrt(2 * g * height)
 		local air = 2 * upSpeed / g -- 上がって同じ高さへもどるまでの秒
 		local speed = math.sqrt(2 * F.DECEL * dist) / QT -- P2-FLY-002: 道すじは同じ・時間だけ QT 倍
-		local roll = tumble.roll * (if Q then Q.ROLL else 1)
+		-- ころがる秒も QT 倍（Codex P1: 別の倍率にすると、横の速さを持つのをやめる所が前の道すじより手前になる）
+		local roll = tumble.roll * QT
 		local getUp = if Q then math.min(tumble.getUp, Q.GET_UP) else tumble.getUp
 		local axis = if tumble.side then flatDir else Vector3.yAxis:Cross(flatDir) -- 横（側転）か前まわり
 		local spin = axis * (tumble.turns * 2 * math.pi / air)
 		local stun = air + roll
-		-- 起き上がるまで（と少し）の間に本人の Humanoid がたおれたら、すぐ起き上がる（クライアントの TumbleGetUp）
-		victim:SetAttribute("TumbleUntil", Workspace:GetServerTimeNow() + stun + getUp + 1.5)
-		launch(victim, flatDir * speed + Vector3.new(0, upSpeed, 0), stun, { dir = flatDir, speed = speed, spin = spin, spinFor = air * 0.9, rollSpin = tumble.rollSpin, getUp = getUp })
+		-- 起き上がるまで（と少し）の間に本人の Humanoid がたおれたら、すぐ起き上がる（クライアントの TumbleGetUp）。
+		-- P2-FLY-002（Codex P2）: QUICK のときは、飛ばせたときだけ launch が書く（grace）。切ってあれば前と同じく ここで書く
+		if not Q then
+			victim:SetAttribute("TumbleUntil", Workspace:GetServerTimeNow() + stun + getUp + 1.5)
+		end
+		launch(victim, flatDir * speed + Vector3.new(0, upSpeed, 0), stun, { dir = flatDir, speed = speed, spin = spin, spinFor = air * 0.9, rollSpin = tumble.rollSpin, getUp = getUp, grace = if Q then stun + getUp + 1.5 else nil })
 		return
 	end
 	if F.ENABLED then
@@ -1576,7 +1603,7 @@ local function ringOut(victim)
 		end
 		knockToken[victim] = (knockToken[victim] or 0) + 1
 		endFlight(victim) -- P2-FLY-001: 出直す前に、飛ぶのと軽い重力をやめる
-		if isRealPlayer(victim) then
+		if Q and isRealPlayer(victim) then
 			victim:SetAttribute("TumbleUntil", nil) -- P2-FLY-002（Codex P2）: 出直したあとに「すぐ起き上がる」時間を残さない
 		end
 		humanoid.PlatformStand = false
@@ -1674,6 +1701,12 @@ local function checkRingOut()
 end
 
 local function watchPlayer(player)
+	if Q then
+		-- P2-FLY-002（Codex P2）: 体が新しくなったら、前の体の「すぐ起き上がる」時間を残さない
+		player.CharacterAdded:Connect(function()
+			player:SetAttribute("TumbleUntil", nil)
+		end)
+	end
 	-- モンコンを着けたらゲージは 0 から（S3）。外したら乗っていた印を消す
 	player:GetAttributeChangedSignal("FightReady"):Connect(function()
 		local hit = lastHitBy[player]
