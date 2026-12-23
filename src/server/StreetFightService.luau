@@ -113,6 +113,9 @@ local function setMark(player, on)
 	end
 end
 
+-- REST-GROW-001: [player] = その場のひと休みのあと、また大きくする予定の印（planRestGrow が置く）
+local restGrow: { [Player]: any } = {}
+
 function StreetFightService.isActive(player)
 	return street[player] == true
 end
@@ -198,6 +201,9 @@ function StreetFightService.set(player, value, text)
 			task.spawn(fn, player)
 		end
 	end
+	if not value then
+		restGrow[player] = nil -- REST-GROW-001: 外したら、また大きくする予定を取り消す
+	end
 	if text then
 		notice(player, text)
 	end
@@ -276,6 +282,42 @@ local function peaceful(player): boolean
 end
 -- OnboardService（はじめての体験の待つ時間をのばしてよいか）も同じ判定を使う
 StreetFightService.isPeaceful = peaceful
+-- REST-GROW-001: その場のひと休みのあと、また 13 倍にする。予定は 1 人 1 つ（restGrow の中身 = その予定の印。消すと取り消し）
+local function planRestGrow(player)
+	local RG = FT and FT.REST_GROW
+	if type(RG) ~= "table" or RG.ENABLED ~= true then
+		return
+	end
+	local plan = {}
+	restGrow[player] = plan
+	local char = player.Character
+	task.spawn(function()
+		task.wait(RG.WAIT)
+		for n = 1, RG.TRIES do
+			-- 取り消された（モンコンを外した・自分で「大きく」をおした・ぬけた・次のひと休み）・体が変わった・街を出た
+			if restGrow[player] ~= plan then
+				return
+			end
+			if player.Parent ~= Players or player.Character ~= char or not street[player] or resting[player] or not inTown(player) then
+				break
+			end
+			local scale, busy = SizeService.scaleOf(player)
+			if scale > 1 and not busy then
+				break -- もう大きい
+			end
+			-- せまい所・近くの子・人に当てられた 8 秒・勝負の間は、grow が今の決まり（growGuard）で断る
+			if not busy and SizeService.grow(player) == nil then
+				break
+			end
+			if n < RG.TRIES then
+				task.wait(RG.RETRY)
+			end
+		end
+		if restGrow[player] == plan then
+			restGrow[player] = nil
+		end
+	end)
+end
 
 -- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
 local function rest(victim, by)
@@ -295,9 +337,13 @@ local function rest(victim, by)
 		if root then
 			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = root.Position }) -- けむりだけ
 		end
+		local wasGiant = giantOf(victim) -- REST-GROW-001: 13 倍だった子だけ、また大きくする
 		SizeService.forceNormal(victim)
 		notice(victim, FT.TEXT.rest_here)
 		downChar[victim] = nil -- その場のひと休み: 体は変わらない
+		if wasGiant then
+			planRestGrow(victim) -- REST-GROW-001
+		end
 		return
 	end
 	resting[victim] = true
@@ -658,6 +704,9 @@ function StreetFightService.init()
 		-- TOWN-REAL1X-002: 1 倍と 13 倍の切りかえ（サーバーが決める）
 		SizeService.init()
 		SizeService.setGrowGuard(growGuard)
+		SizeService.onAskedGrow(function(player)
+			restGrow[player] = nil -- REST-GROW-001: 自分で「大きく」をおしたら、サーバーの予定は取り消す（そのあと小さくしても、また大きくしない）
+		end)
 		SizeService.setSpeedMult(function(player)
 			return if street[player] then (ST.SPEED_MULT or 1) else 1
 		end)
@@ -718,6 +767,7 @@ function StreetFightService.init()
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
 		downChar[player] = nil
 		lastFight[player] = nil
+		restGrow[player] = nil
 		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
 	end)
 end
