@@ -33,4 +33,5 @@
 | [QA-008](QA-008-phone-view.md) | スマホ表示で、ボタンが重ならず押せる | AI（エミュレーター） |
 | [QA-009](QA-009-perf.md) | 重くなっていない | AI（Studio MCP） |
 | [QA-010](QA-010-multiplayer.md) | 2 人以上で、試合が始まり、見ている人は打てない・打たれない | 人だけ |
-| [QA-011](QA-011-gods-chase.md) | 大きな神さまが 5 倍の速さで追い、建物の上へもジャンプして来る | AI（Studio MCP） |
+| [QA-011](QA-011-fly-quick.md) | ふっとんだあと、すぐ起き上がって動ける（距離と高さは前と同じ） | AI（Studio MCP） |
+| [QA-012](QA-012-gods-chase.md) | 大きな神さまが 5 倍の速さで追い、建物の上へもジャンプして来る | AI（Studio MCP） |
