@@ -496,6 +496,8 @@ local function giantTry(player, char, fromRing: boolean?)
 	end
 	trying[player] = true
 	cancelled[player] = nil
+	-- ONBOARD-EARLY-001（Codex A2 P1）: 体験が始まる（GiantTry）か、やめるまで、ドカーン・ランクのワープを受けない（RankService の busy が見る）
+	player:SetAttribute("OnboardMoving", true)
 	if fromRing then
 		FightReadyService.setReady(player, false) -- 街へ運べると分かってから、ジムの待ちをやめる（ここまで待ち（yield）はない）
 	end
@@ -512,6 +514,7 @@ local function giantTry(player, char, fromRing: boolean?)
 	local function giveUp(): boolean
 		reserved[player] = nil
 		trying[player] = nil
+		player:SetAttribute("OnboardMoving", nil)
 		if not alive() then
 			return true
 		end
@@ -535,7 +538,8 @@ local function giantTry(player, char, fromRing: boolean?)
 		end
 		if fromRing then
 			-- ジムで着けて待っていた子: もとの待ちにもどす（自動のガネーシャ戦にはしない・ほかの子も止めない）
-			if FightReadyService.request(player, true) then
+			-- 待つ間に、ほかの子が着けた・練習や試合が始まっていたら、着けない（その子の練習を対戦に変えない・Codex A2 P1）。ボタンはいつでもおせる
+			if canStart(player, char) and FightReadyService.request(player, true) then
 				markWhenStarted(player, MARK_SECONDS)
 			end
 			return true
@@ -615,6 +619,7 @@ local function giantTry(player, char, fromRing: boolean?)
 	end
 	player:SetAttribute("GiantTryTotal", total)
 	player:SetAttribute("GiantTryN", 1)
+	player:SetAttribute("OnboardMoving", nil)
 	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける。13 倍の時間も数えない
 	point(target)
 	local curId = target.id -- 今の輪のビル（案内のくり返しの前に、まだ立っているかを見る）
