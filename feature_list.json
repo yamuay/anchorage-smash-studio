@@ -904,7 +904,8 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["P2-SPAR-001", "TOWN-002"],
-      "notes": "オーナー 2026-12-03 設計 版2 3-3 承認。FR-2C.31。TownSparService（新）・TownSparUI（新）・SmashCombatService（組）・SparCoach（hold・待つ）・FukuokaTown.inWater・Remote TownSpar・Config.SPAR.TOWN。人間の Play（2 人以上）待ち"
+      "deferred": "removed-2026-12-23",
+      "notes": "取りやめ 2026-12-23（オーナー「ガネーシャをよぶの機能はなくしてしまってよいです」・CUT-TOWNSPAR-001。Config.SPAR.TOWN.ENABLED = false でボタン・板・サーバーの受け口を止めた。コードは残してあり、true でもどる。当たりの組は神さまたちが使うので作り続ける。保存データは変えない＝クリアの ✓ はジムのスパーと同じ記録）。オーナー 2026-12-03 設計 版2 3-3 承認。FR-2C.31。TownSparService（新）・TownSparUI（新）・SmashCombatService（組）・SparCoach（hold・待つ）・FukuokaTown.inWater・Remote TownSpar・Config.SPAR.TOWN。人間の Play（2 人以上）待ち"
     },
     {
       "id": "COACH-LOOK-001",

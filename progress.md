@@ -12,6 +12,18 @@
 - **人が Studio Play で見る 5 項目**: (1) ジムで「とびらから 街へ出よう！」と赤い矢印が扉の方を向く (2) 街でモンコンなしなら「緑のボタンで…」 (3) 1 倍なら「『大きく』で 13倍になろう！」、待ちの間は「あと○秒で…」 (4) 13 倍なら「次の光るビルを ドカーン！」と赤い矢印・赤い線が光る輪のビルを向く (5) スマホ横向きで字と矢印がほかのボタンに重ならない・10 分で消える。
 - **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline PASS。Studio・スマホ横向き・2 人以上・実機は NOT RUN（PC で行う）。
 
+## CUT-TOWNSPAR-001 街の「ガネーシャをよぶ」を取りやめ — Claude 2026-12-23
+
+> ブランチ `claude/remove-town-spar-call`（main 95b1aa0 の上）。Ryota 2026-12-23 19:53 JST「ガネーシャをよぶの機能はなくしてしまってよいです」。
+- **変えたこと**: `Config.SPAR.TOWN.ENABLED = false`。街のモンコン中に技のボタンの左に出ていた「ガネーシャをよぶ」・強さの板・砂時計・結果の板を作らない（`TownSparUI.init` が前からこのスイッチを見ている）。サーバーは「よぶ・終わる・もう一度」を受けない（`TownSparService.onRequest` と `call()`）。
+- **気をつけた所**: `TownSparService.init` は当たりの組 `TownSparCoach`・`PlayerBodies` も作っていて、街の神さま・ナカマル・SizeService・TownSolidify が同じ組を使う。前のままスイッチを切ると init ごと止まり、神さまの体が子の体とぶつかるようになるので、組を作る所と体を組に入れる所は切っても動くようにした。
+- **変更ファイル**: `src/shared/Config.luau`（1 行とコメント）・`src/server/TownSparService.luau`（init と onRequest）・`docs/SPEC.md`（FR-2C.31 を取りやめに）・`feature_list.json`（TOWN-SPAR-001 に deferred）・`progress.md`。
+- **変えないもの**: ジムのスパー（ガネーシャと練習）・ミッションの「スパーに勝とう」（ジムでできる）・保存データ・§8 の凍結値・訳の表（文は Config に残るので i18n はそのまま）。コードのファイルは消していない（ほかのスレッドが Config.luau などを直している最中なので、ぶつからない小さな変更にした。`true` でもどる）。
+- **確かめ（クラウド）**: rojo build 7.7.1・漢字・訳・pipeline・札・guard のチェック PASS。main 629837c を取りこんだ 7964f19 でも PASS。
+- **確かめ（PC・2026-12-23 20:43〜20:58 JST・7964f19・1 人の Studio Play 2 回・place は保存なし）**: (1) 街でモンコンを着けても TownSparCall が無い PASS（PC と Galaxy A06 横向きのエミュレーター） (2) 技のボタン・ジャンプ・「大きく」PASS (3) TownSparCoach と PlayerBodies／TownWalkers／TownSparCoach どうしはぶつからない設定 PASS・13 倍でクリシュナに技を当てると HP 200→155 でふっとぶ (4) ジムの「ガネーシャと練習」が始まる PASS（勝ち負けと ✓ の保存は NOT RUN） (5) 出力に TownSpar のエラー・warn なし PASS。切ってあるサーバーへ call・sync・again・stop を送っても返事 0。**NOT RUN**: 2 人以上・スマホ実機・iPhone のエミュレーター。
+- **Codex レビュー（1 回・CUT-TOWNSPAR-001-A1・origin/main...7964f19）**: VERDICT PASS・P0〜P2 なし。P3「SPEC FR-2C.31 の確かめの欄が、取りやめる前のまま」→ 同じブランチで直した。
+- **気をつけること**: 20:43〜20:58 JST の間にできた place の自動保存の版には、マージ前のこの PR のコードが入っている。公開には使わない。
+- **人が Studio Play で見る 5 項目**: (1) 街でモンコンを着けても「ガネーシャをよぶ」が出ない (2) 技のボタン・ジャンプ・「大きく」が今までどおり押せる (3) 街の神さまに技を当てると勝負が始まり、神さまの体とぶつからない（すりぬける） (4) ジムの「ガネーシャと練習」のスパーが今までどおり始まる (5) サーバーの出力に TownSpar のエラーがない。
 ## 12/24 に公開する版の候補の確認（RUSH-CLEAR-001＋NEXT-GOAL-001） — Claude 2026-12-23
 
 > 対象 b450f33（RUSH-CLEAR-001 d7dae99 ＋ NEXT-GOAL-001 ece6c7d）。PC の Studio で `/qa-regression release`。
