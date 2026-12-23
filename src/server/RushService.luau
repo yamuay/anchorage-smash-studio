@@ -123,8 +123,8 @@ local function add(player: Player?, kind: string)
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
 			return
 		end
-		-- RUSH-SHORT-001: その子の 1 回目（rounds がまだ 0）だけ FIRST_SECONDS。数でない・0 以下・SECONDS 以上なら SECONDS のまま
-		local first = tonumber(R.FIRST_SECONDS)
+		-- RUSH-SHORT-001: その子の 1 回目（入室ごとの最初の 1 回。rounds がまだ 0・とちゅうで終わった回も 1 回と数える）だけ FIRST_SECONDS。数でない・0 以下・SECONDS 以上なら SECONDS のまま
+		local first = if type(R.FIRST_SECONDS) == "number" then R.FIRST_SECONDS else nil -- 文字の "30" は数と見ない（Codex P2）
 		local length = if s.rounds == 0 and first and first > 0 and first < R.SECONDS then first else R.SECONDS
 		s.endAt = now + length
 		s.score = 0
