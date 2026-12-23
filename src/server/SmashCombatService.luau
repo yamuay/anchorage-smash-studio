@@ -1014,6 +1014,9 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
 						if guardStops(victim, hrp.Position, vhrp.Position) then
 							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）
+							if hpVictim(victim) and isRealPlayer(attacker) and street.blocked then
+								street.blocked(attacker, victim) -- PEACE-GIANT-001: 13 倍の時間を数えるかどうかだけに使う
+							end
 						else
 							local pairBefore = townPair[attacker]
 							applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
