@@ -1279,7 +1279,11 @@ function TownGiantService.firstFoe(player): boolean
 		g.node:SetAttribute("Face", g.face)
 		publishMove(g, true)
 	end
-	notice(player, F.TEXT.come)
+	-- NEXT-GOAL-001: 体験のあとの目当てを「次の光るビル」1 つにする間は、この知らせを出さない（土はにわは来る・記録の印もそのまま）
+	-- Codex A1 P2: スイッチだけでなく、本人の属性 FirstGoal（サーバーが付ける）が立っている間だけ止める
+	if player:GetAttribute("FirstGoal") ~= true then
+		notice(player, F.TEXT.come)
+	end
 	PlayTrackService.mark(player, "foeCome")
 	publishWave()
 	return true

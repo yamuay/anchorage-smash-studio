@@ -76,6 +76,23 @@ local function canStart(player: Player, now: number): boolean
 	return inPlay(player, true)
 end
 
+-- NEXT-GOAL-001: 体験が終わってから、その子のはじめてのラッシュが終わるまで、属性 FirstGoal を立てる
+-- （RankHud が左上のミッションの行をかくす＝目当てを「次の光るビル」1 つにする）。
+-- 外す時: はじめての回が終わった・MAX 秒たった・GRACE 秒よりあとに 1 倍にもどった／街を出た／モンコンを外した・ぬけた
+local N = Config.ONBOARD and Config.ONBOARD.GIANT and Config.ONBOARD.GIANT.NEXT_GOAL
+local goalFrom: { [Player]: number } = {}
+local function goalOn(): boolean
+	return type(N) == "table" and N.ENABLED == true and type(N.MAX) == "number" and N.MAX > 0
+end
+local function goalClear(player: Player)
+	if goalFrom[player] ~= nil then
+		goalFrom[player] = nil
+		if player.Parent == Players then
+			player:SetAttribute("FirstGoal", nil)
+		end
+	end
+end
+
 local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
@@ -117,6 +134,7 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local before = s.best
 	s.endAt = nil
 	s.lastEnd = os.clock()
+	goalClear(player) -- NEXT-GOAL-001: はじめての回が終わったら、左上のミッションを出す
 	if R.TEAM == true then
 		teamDirty = true -- RUSH-TEAM-001: 残った子の「みんなで」を、次の見回りで直す（1 人になったら消える）
 	end
@@ -200,10 +218,51 @@ local function step(player: Player, s, now: number)
 	end
 end
 
+-- NEXT-GOAL-001: OnboardService が、同じ体でやめずに体験を終えた子について呼ぶ。属性 FirstGoal を立てて時間を数え始める。
+-- 立てるのは、ラッシュが動いていて、スイッチが入っていて、その子がまだ 1 回もラッシュをしていない時だけ（Codex A2 P2: 条件を 1 か所に）。
+-- 返す値 = 立てたか（ほめる文をえらぶのに使う）
+local inited = false
+function RushService.beginFirstGoal(player: Player): boolean
+	if not inited or not goalOn() or player.Parent ~= Players then
+		return false
+	end
+	local s0 = state[player]
+	if s0 ~= nil and s0.rounds > 0 then
+		return false
+	end
+	-- Codex A3 P2: もう 1 倍にもどっている子（体験のとちゅうで小さくなって終わった）には始めない（1 倍では光る輪が出ない）
+	if not inPlay(player, false) then
+		return false
+	end
+	local from = os.clock()
+	goalFrom[player] = from
+	player:SetAttribute("FirstGoal", true)
+	-- Codex A3 P2: MAX 秒ちょうどで外す（見回りの 0.5 秒を待たない）。同じ案内のままの時だけ
+	task.delay(N.MAX, function()
+		if goalFrom[player] == from then
+			goalClear(player)
+		end
+	end)
+	return true
+end
+
+function RushService.endFirstGoal(player: Player)
+	goalClear(player)
+end
+
 function RushService.init()
 	if not enabled() then
 		return
 	end
+	inited = true
+	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
+	StreetFightService.onOff(function(player)
+		local from = goalFrom[player]
+		local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
+		if from ~= nil and os.clock() - from >= grace then
+			goalClear(player)
+		end
+	end)
 	TownSmashService.onBuildingDown(function(_id, attacker)
 		add(attacker, "building")
 	end)
@@ -229,6 +288,15 @@ function RushService.init()
 				tryEndAt[player] = os.clock()
 			end
 		end)
+		-- Codex A1 P2: 1 倍にもどった時は、見回りを待たずに外す（すぐまた大きくなっても残さない）。体験の直後の GRACE 秒は見ない
+		player:GetAttributeChangedSignal("BodyScale"):Connect(function()
+			local from = goalFrom[player]
+			local scale = player:GetAttribute("BodyScale")
+			local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
+			if from ~= nil and os.clock() - from >= grace and not (type(scale) == "number" and scale > 1) then
+				goalClear(player)
+			end
+		end)
 	end
 	Players.PlayerAdded:Connect(watch)
 	for _, player in ipairs(Players:GetPlayers()) do
@@ -242,6 +310,7 @@ function RushService.init()
 			teamDirty = true -- RUSH-TEAM-001: ぬけた子の点を、次の見回りで合計から外す
 		end
 		tryEndAt[player] = nil
+		goalFrom[player] = nil
 	end)
 	task.spawn(function()
 		while true do
@@ -253,6 +322,17 @@ function RushService.init()
 					if not ok then
 						warn("[RushService] " .. tostring(err))
 					end
+				end
+			end
+			-- NEXT-GOAL-001: かくしたままにしない（MAX 秒・1 倍にもどった・街を出た・モンコンを外した）。ラッシュの最中は、回の終わりで外す
+			for player, from in pairs(goalFrom) do
+				local s1 = state[player]
+				local running = s1 ~= nil and s1.endAt ~= nil
+				local grace = if type(N.GRACE) == "number" then N.GRACE else 3
+				if player.Parent ~= Players then
+					goalFrom[player] = nil
+				elseif now - from >= N.MAX or (not running and now - from >= grace and not inPlay(player, false)) then -- Codex A1 P1: MAX は ラッシュの最中でも外す
+					goalClear(player)
 				end
 			end
 			if teamDirty then

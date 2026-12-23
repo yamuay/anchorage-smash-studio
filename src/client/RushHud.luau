@@ -178,6 +178,8 @@ function RushHud.init()
 			place()
 		elseif hideAt and now >= hideAt then
 			hide()
+		elseif show then
+			place() -- NEXT-GOAL-001（Codex A1 P2）: 結果・お知らせの間に ランクの札の高さが変わっても（ミッションの行がもどる）、下へ置き直す
 		end
 	end)
 end

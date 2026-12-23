@@ -6216,6 +6216,18 @@
   "pt": "Incrível! %d derrubados! Agora: as missões no canto superior esquerdo!"
  },
  {
+  "ja": "すごい！ %dこ ドカーン！ 次の光るビルも ドカーン！",
+  "en": "Awesome! %d smashed! Smash the next glowing building too!",
+  "ko": "대단해! %d개 쾅! 다음 빛나는 빌딩도 쾅!",
+  "zh-cn": "太棒了！轰飞了 %d 栋！下一栋发光的大楼也轰飞吧！",
+  "zh-tw": "太棒了！轟飛了 %d 棟！下一棟發光的大樓也轟飛吧！",
+  "th": "สุดยอด! พัง %d ตึก! ไปพังตึกเรืองแสงถัดไปกันเลย!",
+  "id": "Hebat! %d gedung hancur! Hancurkan juga gedung bercahaya berikutnya!",
+  "vi": "Tuyệt! Đã phá %d tòa! Phá luôn tòa nhà phát sáng tiếp theo nào!",
+  "es": "¡Genial! ¡%d derribados! ¡Derriba también el siguiente edificio brillante!",
+  "pt": "Incrível! %d derrubados! Derrube também o próximo prédio brilhante!"
+ },
+ {
   "ja": "次はどうする？",
   "en": "What next?",
   "ko": "다음엔 뭐 할까?",
