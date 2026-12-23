@@ -61,6 +61,7 @@
 - **P1-2 乗り物の「当たった」が捨てられる**: `TownSmashService` の待ちを 1 人 1 件から、技の番号ごと（`CLAIM_PENDING` 6 件・`CLAIM_WINDOW` 1 秒）に。照らし合わせた番号だけを 1 回使う。
 - **P2**: `CombatAttack` の受信は 1 人 1 秒に 30 まで／乗り物の受ける間かくは街の RAPID が ON のとき `CLAIM_INTERVAL_RAPID` 0.05 秒・OFF のとき前の 0.2 秒（`CLAIM_INTERVAL` を 0.2 にもどした）／`RAPID.GAP` の 0・負・NaN・10 以上は使わない（前の数え方）／SPEC FR-2C.56 の受け入れ欄と S8 の行を今の動きに。
 - **変更ファイル**: `src/shared/SizeRules.luau`・`src/shared/Config.luau`・`src/server/SmashCombatService.luau`・`src/client/SmashHud.luau`・`src/server/TownSmashService.luau`・`docs/SPEC.md`。
+- **2 回目（Codex PR #425 の P1 2 つ・P2 1 つ）**: 13 倍から縮む途中で前の技にだけ 13 倍の出始めのおそさ（0.45 秒）が付くと次の技が追いこす → `orderGap` に前の技を受けた時の分と次の技の分を足してくらべる（サーバーは `lastExtra`・HUD も同じ）。乗り物の「当たった」は RAPID が ON のとき間かく（0.05 秒）でなく 1 人 1 秒に `CLAIM_PER_SECOND_RAPID` 12 件まで（`CLAIM_INTERVAL_RAPID` は消した）。SPEC の「0.12 秒」を今の受け方に。PC の Studio（1 人・ジム）で、ハイキックの 0.2 秒あとのジャブが受け付けられずハイキックが当たる PASS（100 人のスレッド・d882627）。
 - **確かめ（クラウド）**: `rojo build` PASS・`luau-compile` 5 ファイル PASS・`attackGap`/`orderGap` の式のテスト 11 通り（全 9 組で次の技が前の技より後に当たる）PASS・かっこ・漢字・i18n strict PASS。**Studio・スマホ・2 人・Codex の見直しは NOT RUN**（100 人のスレッドがまとめて回す）。
 
 ## GODS-CHASE-001 襲ってくる神さまを 5 倍速く・建物の上もジャンプして追う — Claude 2026-12-23

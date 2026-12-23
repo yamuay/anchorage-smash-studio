@@ -56,6 +56,7 @@ local origin: Vector3? = nil
 local swings = {} -- [player] = { [番号] = { t, technique } }（P2-RAPID-002: 技ごとの番号で持つ）
 local swingCount = {} -- [player] = 数
 local lastClaim = {} -- [player] = os.clock()
+local claimCount = {} -- P2-RAPID-002: [player] = { t = 秒の始まり, n = その 1 秒に受けた数 }（街の RAPID が ON のとき）
 
 local function rootOf(player)
 	local char = player.Character
@@ -859,12 +860,24 @@ local function onClaim(player, n, kind, a, b, position)
 	end
 	local now = os.clock()
 	-- P2-RAPID-002（Codex P2）: 街の RAPID が OFF なら前と同じ 0.2 秒
+	-- 街の RAPID が ON なら、間かくでなく 1 秒に CLAIM_PER_SECOND_RAPID 件まで（番号ごとに 1 回だけ使うので、短い間に続けて届いても捨てない）
 	local rapid = TownScale.FIGHT and TownScale.FIGHT.RAPID
-	local interval = if rapid and rapid.ENABLED == true then (S.CLAIM_INTERVAL_RAPID or S.CLAIM_INTERVAL) else S.CLAIM_INTERVAL
-	if lastClaim[player] and now - lastClaim[player] < interval then
-		return
+	if rapid and rapid.ENABLED == true then
+		local cc = claimCount[player]
+		if not cc or now - cc.t >= 1 then
+			cc = { t = now, n = 0 }
+			claimCount[player] = cc
+		end
+		cc.n += 1
+		if cc.n > (S.CLAIM_PER_SECOND_RAPID or 12) then
+			return
+		end
+	else
+		if lastClaim[player] and now - lastClaim[player] < S.CLAIM_INTERVAL then
+			return
+		end
+		lastClaim[player] = now
 	end
-	lastClaim[player] = now
 	local list = swings[player]
 	local sw = list and list[n]
 	if not sw or now - sw.t > S.CLAIM_WINDOW then
@@ -1414,6 +1427,7 @@ function TownSmashService.init()
 	Remotes.TownSmash.OnServerEvent:Connect(onClaim)
 	Players.PlayerRemoving:Connect(function(player)
 		swings[player], swingCount[player], lastClaim[player], bumpedAt[player] = nil, nil, nil, nil
+		claimCount[player] = nil -- P2-RAPID-002
 	end)
 end
 

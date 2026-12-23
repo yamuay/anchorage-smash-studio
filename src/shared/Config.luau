@@ -1004,8 +1004,9 @@ Config.FUKUOKA_TOWN = {
 		MOVING_TOLERANCE = 6, -- 電車と飛行機: サーバーの時計で出した位置とのずれ（通信の遅れの分）
 		CLAIM_WINDOW = 1.0, -- サーバーが技を受け付けてから、この秒のうちに届いた「当たった」だけ使う
 		CLAIM_INTERVAL = 0.2, -- 「当たった」を受け付ける間かく（連打の通信を捨てる）。街の RAPID が OFF のときはこれ（前と同じ）
-		-- P2-RAPID-001/002: 街の RAPID が ON のときの間かく。技ごとの番号で 1 回ずつ照らし合わせるので（CLAIM_PENDING）、ゆれでかたまって届いた知らせも捨てない短さ
-		CLAIM_INTERVAL_RAPID = 0.05,
+		-- P2-RAPID-002（Codex PR #425 P1）: 街の RAPID が ON のときは間かくで捨てず、1 人 1 秒にこの件数までを受ける
+		-- （技ごとの番号で 1 回ずつ照らし合わせるので〔CLAIM_PENDING〕、ゆれでかたまって届いた知らせも捨てない）
+		CLAIM_PER_SECOND_RAPID = 12,
 		CLAIM_PENDING = 6, -- P2-RAPID-002（Codex P1）: 1 人がまだ「当たった」を受けていない技を、番号ごとにいくつまで持つか（古いものから捨てる・CLAIM_WINDOW 秒で消える）
 		FLASH = { times = 3, period = 0.09 }, -- 建物の点滅（回数・1 回の明るい時間の秒）
 		FLY_SECONDS = 1.6, -- 吹っ飛ぶ動きの長さ（そのあと見えなくなる）
