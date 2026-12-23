@@ -41,6 +41,12 @@ local TownScale = require(Shared.TownScale)
 
 local O = Config.ONBOARD
 local G = O and O.GIANT
+
+-- NEXT-GOAL-001: 体験のあとの目当てを「次の光るビル」1 つにするか
+local function nextGoalOn(): boolean
+	local N = G and G.NEXT_GOAL
+	return type(N) == "table" and N.ENABLED == true and type(G.TEXT.combo_done_next) == "string"
+end
 local M = Config.SMASH.MATCH
 -- 練習が始まるのを見はる長さ（着けてから。コーチを待つ長さ〔SmashMatchService の COACH_WAIT 10 秒〕より長く・Codex P2）
 local MARK_SECONDS = M.PRACTICE_DELAY + 20
@@ -701,7 +707,7 @@ local function giantTry(player, char)
 		return true
 	end
 	if done > 0 then
-		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(G.TEXT.combo_done, done) else G.TEXT.smashed)
+		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if nextGoalOn() then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
 		task.wait(2)
 	end
 	trying[player] = nil

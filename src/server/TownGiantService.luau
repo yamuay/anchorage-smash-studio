@@ -1254,7 +1254,11 @@ function TownGiantService.firstFoe(player): boolean
 		g.node:SetAttribute("Face", g.face)
 		publishMove(g, true)
 	end
-	notice(player, F.TEXT.come)
+	-- NEXT-GOAL-001: 体験のあとの目当てを「次の光るビル」1 つにする間は、この知らせを出さない（土はにわは来る・記録の印もそのまま）
+	local N = Config.ONBOARD and Config.ONBOARD.GIANT and Config.ONBOARD.GIANT.NEXT_GOAL
+	if not (type(N) == "table" and N.ENABLED == true) then
+		notice(player, F.TEXT.come)
+	end
 	PlayTrackService.mark(player, "foeCome")
 	publishWave()
 	return true

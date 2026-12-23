@@ -76,6 +76,23 @@ local function canStart(player: Player, now: number): boolean
 	return inPlay(player, true)
 end
 
+-- NEXT-GOAL-001: 体験が終わってから、その子のはじめてのラッシュが終わるまで、属性 FirstGoal を立てる
+-- （RankHud が左上のミッションの行をかくす＝目当てを「次の光るビル」1 つにする）。
+-- 外す時: はじめての回が終わった・MAX 秒たった・GRACE 秒よりあとに 1 倍にもどった／街を出た／モンコンを外した・ぬけた
+local N = Config.ONBOARD and Config.ONBOARD.GIANT and Config.ONBOARD.GIANT.NEXT_GOAL
+local goalFrom: { [Player]: number } = {}
+local function goalOn(): boolean
+	return type(N) == "table" and N.ENABLED == true and type(N.MAX) == "number" and N.MAX > 0
+end
+local function goalClear(player: Player)
+	if goalFrom[player] ~= nil then
+		goalFrom[player] = nil
+		if player.Parent == Players then
+			player:SetAttribute("FirstGoal", nil)
+		end
+	end
+end
+
 local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
@@ -117,6 +134,7 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local before = s.best
 	s.endAt = nil
 	s.lastEnd = os.clock()
+	goalClear(player) -- NEXT-GOAL-001: はじめての回が終わったら、左上のミッションを出す
 	if R.TEAM == true then
 		teamDirty = true -- RUSH-TEAM-001: 残った子の「みんなで」を、次の見回りで直す（1 人になったら消える）
 	end
@@ -217,6 +235,12 @@ function RushService.init()
 		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
 			if player:GetAttribute("GiantTry") == nil then
 				tryEndAt[player] = os.clock()
+				-- NEXT-GOAL-001: まだ 1 回もラッシュをしていない子だけ
+				local s0 = state[player]
+				if goalOn() and (s0 == nil or s0.rounds == 0) then
+					goalFrom[player] = os.clock()
+					player:SetAttribute("FirstGoal", true)
+				end
 			end
 		end)
 	end
@@ -232,6 +256,7 @@ function RushService.init()
 			teamDirty = true -- RUSH-TEAM-001: ぬけた子の点を、次の見回りで合計から外す
 		end
 		tryEndAt[player] = nil
+		goalFrom[player] = nil
 	end)
 	task.spawn(function()
 		while true do
@@ -243,6 +268,17 @@ function RushService.init()
 					if not ok then
 						warn("[RushService] " .. tostring(err))
 					end
+				end
+			end
+			-- NEXT-GOAL-001: かくしたままにしない（MAX 秒・1 倍にもどった・街を出た・モンコンを外した）。ラッシュの最中は、回の終わりで外す
+			for player, from in pairs(goalFrom) do
+				local s1 = state[player]
+				local running = s1 ~= nil and s1.endAt ~= nil
+				local grace = if type(N.GRACE) == "number" then N.GRACE else 3
+				if player.Parent ~= Players then
+					goalFrom[player] = nil
+				elseif not running and (now - from >= N.MAX or (now - from >= grace and not inPlay(player, false))) then
+					goalClear(player)
 				end
 			end
 			if teamDirty then
