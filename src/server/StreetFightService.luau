@@ -258,11 +258,20 @@ local function defenseOf(player)
 end
 
 -- PEACE-GIANT-001: 人どうしで当てた・当てられた時刻（プレイヤーどうしだけ。大はにわ・神さまとの戦いは入れない）
-local lastFight: { [Player]: number } = {}
+-- from = 打ち合いが始まった時刻（SECONDS 秒あくまでは 1 つづき）・at = 最後の時刻
+local lastFight: { [Player]: { from: number, at: number } } = {}
 
 local function markFight(attacker, victim)
 	local t = now()
-	lastFight[attacker], lastFight[victim] = t, t
+	local seconds = FT.PEACE_GIANT and FT.PEACE_GIANT.SECONDS or 0
+	for _, player in ipairs({ attacker, victim }) do
+		local f = lastFight[player]
+		if f and t - f.at <= seconds then
+			f.at = t
+		else
+			lastFight[player] = { from = t, at = t }
+		end
+	end
 end
 
 -- 13 倍の時間を数えなくてよい「へいわな間」か: 人どうしの打ち合いから SECONDS 秒たっている（一度も打ち合っていない子もふくむ）
@@ -271,8 +280,16 @@ local function peaceful(player): boolean
 	if type(P) ~= "table" or P.ENABLED ~= true then
 		return false
 	end
-	local at = lastFight[player]
-	return at == nil or now() - at > P.SECONDS
+	local f = lastFight[player]
+	return f == nil or now() - f.at > P.SECONDS
+end
+-- 見回りの間（t − dt 〜 t）のうち、打ち合いの間（始まり 〜 最後＋SECONDS 秒）と重なった秒（Codex A1・A2 P2: 見回りの間かくの分だけずれないように）
+local function fightSeconds(player, t: number, dt: number): number
+	local f = lastFight[player]
+	if f == nil then
+		return 0
+	end
+	return math.max(0, math.min(t, f.at + FT.PEACE_GIANT.SECONDS) - math.max(t - dt, f.from))
 end
 local function peaceOn(): boolean
 	local P = FT and FT.PEACE_GIANT
@@ -566,16 +583,22 @@ local function patrolSize(player, here, dt)
 	-- 街のモンコンの間の 13 倍は 25 秒まで → 40 秒は 1 倍
 	-- ONBOARD-FIRST10-001: はじめての体験（属性 GiantTry・サーバーの OnboardService だけが立てる）の間も数えない
 	-- SOLO-GIANT-001: 街のモンコンの子が自分 1 人のときも数えない（ほかの子が着けたら、のこりから数え始める）
+	local add = dt -- 今回の見回りで数える秒
+	if peaceOn() then
+		add = fightSeconds(player, t, dt)
+	end
+	-- Codex A2 P1: 打ち合ったあとの 10 秒は、街のモンコンを外しても 13 倍のままなら数える（外して着け直して、時間を止められないように）
+	local counted = street[player] or (peaceOn() and add > 0)
 	local free = player:GetAttribute("GiantTry") == true
 		or (giantHold ~= nil and giantHold(player) == true)
 		-- PEACE-GIANT-001: ほかの子がいても、打ち合っていない間は数えない。入っている時は、人数より先に「打ち合ったばかりか」を見る
 		-- （打ち合った相手がすぐいなくなっても、10 秒は数える・Codex A1 P1）
-		or (if peaceOn() then peaceful(player) else FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
+		or (if peaceOn() then add <= 0 else FT.GIANT_FREE_ALONE == true and aloneOnStreet(player))
 	if street[player] and scale > 1 and not busy and free then
 		-- TOWN-GIANT-001: 大はにわと戦っている間は、13 倍の時間を数えない（のこりの表示はそのまま止まる）
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
-	elseif street[player] and scale > 1 and not busy then
-		giantUsed[player] = (giantUsed[player] or 0) + dt
+	elseif counted and scale > 1 and not busy then
+		giantUsed[player] = (giantUsed[player] or 0) + add
 		player:SetAttribute("BodyGiantEnd", t + math.max(0, FT.GIANT_SECONDS - giantUsed[player]))
 		if giantUsed[player] >= FT.GIANT_SECONDS then
 			giantUsed[player] = 0
