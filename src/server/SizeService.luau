@@ -105,7 +105,9 @@ local function setMotion(player: Player, humanoid: Humanoid, state: State, s: nu
 	setJump(player, humanoid, state, s)
 end
 
-local function change(player: Player, state: State, target: number)
+-- keep（REST-GROW-001・Codex A2 P1）: サーバーの予定で大きくする時だけ渡す。毎コマ、つづけてよいかをたずね、だめなら すぐ 1 倍へもどす。
+-- その間は属性 BodyAutoGrow = true（本人の「小さく」のボタンで取り消せる）
+local function change(player: Player, state: State, target: number, keep: (() -> boolean)?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -124,6 +126,7 @@ local function change(player: Player, state: State, target: number)
 		state.baseHip = humanoid.HipHeight
 	end
 	local duration = if target > from then S.GROW_TIME else S.SHRINK_TIME
+	player:SetAttribute("BodyAutoGrow", if keep then true else nil)
 	player:SetAttribute("BodySizing", true)
 	-- 変わっている間は体を止める（足もとを固定したまま大きくするため）
 	root.Anchored = true
@@ -133,6 +136,10 @@ local function change(player: Player, state: State, target: number)
 		RunService.Heartbeat:Wait()
 		if state.token ~= token or player.Character ~= character or character.Parent == nil then
 			return -- 体が変わった・とちゅうで取り消された（ほかの所で片づける）
+		end
+		if keep and not keep() then
+			SizeService.resetNow(player)
+			return
 		end
 		local t = math.clamp((os.clock() - t0) / duration, 0, 1)
 		applyScale(character, state, from + (target - from) * smooth(t))
@@ -147,6 +154,7 @@ local function change(player: Player, state: State, target: number)
 		root:SetNetworkOwner(player) -- 止めたあと、体の動きを本人にもどす
 	end)
 	state.busy = false
+	player:SetAttribute("BodyAutoGrow", nil)
 	player:SetAttribute("BodyScale", target)
 	player:SetAttribute("BodySizing", false)
 end
@@ -169,6 +177,13 @@ local function onAsk(player: Player, intent: unknown)
 	end
 	local state = stateOf(player)
 	local now = os.clock()
+	if state.busy and player:GetAttribute("BodyAutoGrow") == true then
+		-- REST-GROW-001（Codex A2 P1）: サーバーの予定で大きくなっている最中におした = やめる（次のコマで 1 倍へもどる）
+		for _, fn in ipairs(askedHooks) do
+			pcall(fn, player)
+		end
+		return
+	end
 	if state.busy or now - state.lastAsk < S.REQUEST_GAP then
 		return -- 連打は数えない
 	end
@@ -212,7 +227,8 @@ end
 -- ONBOARD-GIANT-001: サーバーの都合で 13 倍にする（はじめての人の「大きくなってビルをドカーン！」）。
 -- クライアントの願い（onAsk）と同じ決まり（変えられない所・growGuard・せまい所）で確かめる。連打の間かくだけは見ない。
 -- 大きくなり始めたら nil、だめなら理由の 1 語（"busy" | "body" | "locked" | growGuard の理由 | "narrow"）
-function SizeService.grow(player: Player): string?
+-- keep = 大きくなり終わるまで毎コマたずねる関数（change を見る）
+function SizeService.grow(player: Player, keep: (() -> boolean)?): string?
 	local state = stateOf(player)
 	if state.busy then
 		return "busy"
@@ -237,7 +253,7 @@ function SizeService.grow(player: Player): string?
 		return "narrow"
 	end
 	state.lastAsk = os.clock()
-	task.spawn(change, player, state, S.GIANT)
+	task.spawn(change, player, state, S.GIANT, keep)
 	return nil
 end
 
@@ -249,6 +265,7 @@ local function onCharacter(player: Player, character: Model)
 	state.baseHip, state.baseWalk, state.baseJump = nil, nil, nil
 	state.townJump = false -- 新しい体は、見回り（StreetFightService）が街の中と分かってから街のジャンプにする
 	player:SetAttribute("BodyGravity", nil)
+	player:SetAttribute("BodyAutoGrow", nil)
 	player:SetAttribute("BodyScale", 1)
 	player:SetAttribute("BodySizing", false)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -260,6 +277,12 @@ local function onCharacter(player: Player, character: Model)
 	state.baseWalk = humanoid.WalkSpeed
 	state.baseJump = if humanoid.UseJumpPower then (humanoid.JumpPower ^ 2) / (2 * workspace.Gravity) else humanoid.JumpHeight
 	state.baseHip = humanoid.HipHeight -- 仮の値（大きくなる直前に読み直す）
+end
+
+-- 今の所に 13 倍の体が入るか（かべ・建物。人の体は見ない）。大きくなっている最中にも使える
+function SizeService.giantFits(player: Player): boolean
+	local character = player.Character
+	return character ~= nil and SizeRules.fits(character, S.GIANT, S)
 end
 
 -- すぐ 1 倍にする（大きくなる・小さくなる途中なら、そこで取り消す）。ジムから街へ出た所・ジムへ入った所で呼ぶ
@@ -283,6 +306,7 @@ function SizeService.resetNow(player: Player)
 	end
 	state.scale = 1
 	state.busy = false
+	player:SetAttribute("BodyAutoGrow", nil)
 	player:SetAttribute("BodyScale", 1)
 	player:SetAttribute("BodySizing", false)
 end
