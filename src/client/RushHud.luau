@@ -46,8 +46,8 @@ local function place()
 	scale.Scale = k
 	-- 画面の右へはみ出さない（Codex P2: せまい窓でも札の全部が見える。字は札に合わせて小さくなる）
 	local room = (gui.AbsoluteSize.X - x - 6) / math.max(k, 0.01)
-	-- 前からのはば W より せまくはしない（TEAM = false の時と、とてもせまい画面は前と同じ見た目。Codex P2）
-	root.Size = UDim2.fromOffset(if wantW > W then math.max(W, math.min(wantW, room)) else W, H)
+	-- 1 人の札（はば W）は前のまま。広げる札（みんなで・お知らせ）だけ、画面のはばを上限にする（Codex P2）
+	root.Size = UDim2.fromOffset(if wantW > W then math.min(wantW, math.max(room, 60)) else W, H)
 end
 
 local function build()
@@ -71,9 +71,28 @@ end
 
 local function hide()
 	endAt, hideAt = nil, nil
+	inviteOn = false
 	if root then
 		root.Visible = false
 	end
+end
+
+-- RUSH-TEAM-001: 「いっしょに」のお知らせを出してよい時。ランクの札が出ていて（＝そのすぐ下の決まった場所に置ける）、
+-- ランクの板・通報の板・「スタッフに知らせる」の板を開いていない時だけ（Codex P1: ほかの画面と重ねない）
+local INVITE_BLOCK = { "RankPanel", "ReportPanel", "ReportNotify" }
+local inviteOn = false -- 今、札に出ているのが「いっしょに」のお知らせ
+local function inviteOk(): boolean
+	local rank = UI.gui:FindFirstChild("RankHud")
+	if not (rank and rank:IsA("GuiObject") and rank.Visible) then
+		return false
+	end
+	for _, name in ipairs(INVITE_BLOCK) do
+		local p = UI.gui:FindFirstChild(name)
+		if p and p:IsA("GuiObject") and p.Visible then
+			return false
+		end
+	end
+	return true
 end
 
 local function onRush(data)
@@ -90,6 +109,9 @@ local function onRush(data)
 	score = math.max(0, math.floor(tonumber(data.score) or 0))
 	best = math.max(0, math.floor(tonumber(data.best) or 0))
 	local now = os.clock()
+	if data.s == "run" or data.s == "end" then
+		inviteOn = false
+	end
 	if data.s == "run" then
 		local t = tonumber(data.team)
 		team = if t and t > 0 and type(T.hud_team) == "string" then math.floor(t) else nil
@@ -107,15 +129,12 @@ local function onRush(data)
 		if endAt ~= nil or hideAt ~= nil or type(T.team_invite) ~= "string" then
 			return
 		end
-		-- Codex P1: ランクの札が出ている時（＝そのすぐ下の決まった場所に置ける時）だけ出す。名所の説明などで札がかくれている間や、
-		-- ランクの板を開いている間は、上のお知らせの行や「やめる」と重なるので出さない（見のがしても何も失わない）
-		local rank = UI.gui:FindFirstChild("RankHud")
-		local panel = UI.gui:FindFirstChild("RankPanel")
-		if not (rank and rank:IsA("GuiObject") and rank.Visible) or (panel and panel:IsA("GuiObject") and panel.Visible) then
-			return
+		if not inviteOk() then
+			return -- 見のがしても何も失わない
 		end
 		team = nil
 		wantW = W_INVITE
+		inviteOn = true
 		hideAt = now + math.clamp(tonumber(data.hold) or 6, 1, 30)
 		setText(T.team_invite)
 	else
@@ -136,6 +155,11 @@ function RushHud.init()
 	end)
 	RunService.Heartbeat:Connect(function()
 		if not root or (endAt == nil and hideAt == nil) then
+			return
+		end
+		-- お知らせを出している間に、名所の説明・通報の板などが開いたら、すぐ消す（Codex P1: 出ている間も毎コマ見る）
+		if inviteOn and not inviteOk() then
+			hide()
 			return
 		end
 		-- ランクの板（RankPanel）を開いている間は、同じ左の列に重なるので かくす（Codex P2）
