@@ -3,6 +3,7 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+<<<<<<< HEAD
 ## P2-FLY-002 すばやくふっとんで、すぐ起き上がる — Claude 2026-12-23
 
 > ブランチ `claude/fly-quick-002`（main 95b1aa0 の上）。Ryota 2026-12-23 19:55 JST「プレイヤーがダメージを受けたときに動きが遅くなるので、素早く吹っ飛んで起き上がれるようにして」。
@@ -13,6 +14,34 @@
 - **Claude の解釈**: 「ダメージを受けたとき」は、技でふっとぶ時と、乗り物・神さまにはねられる時の両方と読んだ。0.6 倍・0.2〜0.9 秒は Claude が決めた数で、`FLY.QUICK` で変えられる。`QUICK.ENABLED = false` で前と同じ。
 - **確かめ（クラウド）**: `rojo build` PASS・`luau-compile`（2 ファイル）PASS・かっこ PASS・漢字 PASS。**Studio Play は NOT RUN**（PC のスレッド待ち）。
 - **人間が Studio Play で見る 5 項目**: (1) ジムでコーチのハイキックを受けて、前より早く飛び終わり、すぐ歩ける (2) 飛ぶ距離と高さが前と同じ（天井にめりこまない・リングアウトの早さが同じ） (3) ジャブを続けて受けても、間に動ける (4) 街で乗り物にはねられて、回って着地してすぐ立つ (5) 13 倍で神さまに打たれて、前（約 3 秒）より早く（約 2 秒までに）立つ。2 人（Local Server）とスマホ実機は NOT RUN。
+=======
+## 12/24 に公開する版の候補の確認（RUSH-CLEAR-001＋NEXT-GOAL-001） — Claude 2026-12-23
+
+> 対象 b450f33（RUSH-CLEAR-001 d7dae99 ＋ NEXT-GOAL-001 ece6c7d）。PC の Studio で `/qa-regression release`。
+- **結果**: FAIL 0。QA-001〜009 PASS（一部 NOT RUN）・QA-010（2 人以上・人だけ）NOT RUN。足した確認 A〜F（A06 横向き・1 人）PASS。RUSH-CLEAR-001 は台本で動かした 2 人テストも PASS（d7dae99）。
+- **NOT RUN と理由**: 乗り物をこわす・5 分でもどる（自動で見分けられない・待っていない）／神さまの技の札の重なり（札の場所を自動で見つけられない）／ロッカーの入り直し（保存を止めて確かめた）／スマホでボタンを指で押す・A06 以外の端末・実機（エミュレーターでクリックが届かない）／3 人以上・人の 2 人プレイ／実寸の 60 秒の上限（MAX を短くして代わりに確かめた）。
+- **重さの基準（はじめての記録）**: 13 倍で 60 秒こわし続けて、サーバー 1 こま p50 16.9 ms・p95 18.1 ms・最大 19.9 ms、PC 60.8 こま／秒。
+- **Codex**: RUSH-CLEAR-001 は A2 で PASS。NEXT-GOAL-001 は A1〜A4（PC のフォルダの起動スクリプトの上限 4 回を使い切り）。A4 は P0・P1 なし、P2 3 つを残した（縮んでいる最中に体験が終わると案内が出る／次に光らせるビルがない時も案内が出る／見回りの間に街を出てもどると残る。どれも最長 90 秒でミッションの行はもどる）。
+- **数字（公開後に見る）**: 初回完走率 50% 以上・tryCombo から rushStart 70% 以上。今は未確認。
+- **PC の自動の保存の版 765〜775 は使わない**（マージ前のコードか、確かめのしかけ入り）。公開中は 764。
+
+## NEXT-GOAL-001 体験のあとの目当てを「次の光るビル」1 つに — Claude 2026-12-23
+
+> ブランチ `claude/next-goal-001`（main 95b1aa0 の上）。オーナー 2026-12-23 18:27 JST の任務書の 2 番。
+- **変更ファイル**: `src/shared/Config.luau`（`ONBOARD.GIANT.NEXT_GOAL`・`TEXT.combo_done_next`）・`src/server/OnboardService.luau`（ほめる文）・`src/server/RushService.luau`（属性 `FirstGoal` を付ける・外す）・`src/server/TownGiantService.luau`（「土はにわが来た！」の知らせを出さない）・`src/client/RankHud.luau`（ミッションの行をかくす）・`i18n/ui.json` と `src/shared/LangData`（10 言語）・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・`feature_list.json`。
+- **設計とのちがい**: 任務書は「ほかの目的の案内を重ねない」。今のコードで体験の直後に重なるのは、左上のミッションの行と「土はにわが来た！」の知らせの 2 つだったので、その 2 つを対象にした（Claude の読み）。
+- **変えないもの**: `Config.RANK.CHAIN` の順番・ミッションの数え・土はにわ・光る輪（NEXT-RING-001）・§8。
+- **人が Studio Play で見る 5 項目**: (1) 体験の終わりに「次の光るビルも ドカーン！」が出る (2) そのあと左上はランクの帯だけで、ミッションの行がない (3) 「土はにわが来た！」が出ない（土はにわは来る） (4) はじめてのラッシュが終わるとミッションの行がもどる (5) スマホ横向きで字が切れない。
+- **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline PASS。Studio・スマホ横向き・2 人以上・実機は NOT RUN（PC で行う）。
+## RUSH-CLEAR-001 はじめてのラッシュにウェーブ 1 を割りこませない — Claude 2026-12-23
+
+> ブランチ `claude/rush-clear-001`（main 95b1aa0 の上）。オーナー 2026-12-23 18:27 JST の任務書（12/30 までに HEP 100）の 1 番。
+- **もとの数字（版 748・行動の記録 40 行）**: tryStart 33・trySmash 27（82%）。ラッシュを始めた約 20 回は 15〜45 秒で帰り、rushDone は 0。版 753（1 回目 30 秒）と版 764（みんなで ○点）の効果は未確認。
+- **変更ファイル**: `src/shared/Config.luau`（`TOWN_GIANTS.RUSH_CLEAR`）・`src/server/TownGiantService.luau`（tick で、phase が wait・wave が 0 の間だけ nextAt を送る。起点 `rushHoldFrom` は 1 つ）・`src/server/RushService.luau`（1 回目のラッシュ中の子がいるかを答える関数を入れる）・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・`feature_list.json`。
+- **変えないもの**: 始まっているウェーブ・ウェーブ 2 からあと・敵の強さ・点・§8。
+- **人が Studio Play で見る 5 項目**: (1) はじめての体験のあと、ビルをこわしてラッシュが始まる (2) ラッシュの 30 秒の間、土はにわの集団（ウェーブ 1）が来ない (3) ラッシュが終わって約 8 秒後にウェーブ 1 が始まる (4) ラッシュをしないで待つと、前と同じ 20 秒ほどでウェーブ 1 が始まる (5) エラーと警告なし。
+- **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline は PR の表のとおり。Studio・2 人以上・実機は NOT RUN（PC で行う）。
+>>>>>>> origin/main
 
 ## STUDIO-ORG-004 受け入れを公開する版ごとに変える・ゲームの芯を確定 — Claude 2026-12-22
 

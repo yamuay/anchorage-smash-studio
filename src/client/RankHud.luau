@@ -83,7 +83,8 @@ local function refresh()
 	local rank, into, need = RankBook.rankOf(state.xp)
 	pillText.Text = if need > 0 then string.format(T.pill, rank) else string.format(T.max, rank)
 	barFill.Size = UDim2.fromScale(if need > 0 then math.clamp(into / need, 0, 1) else 1, 1)
-	local shown = phone and 1 or #state.missions
+	-- NEXT-GOAL-001: 体験のあと、はじめてのラッシュが終わるまで（属性 FirstGoal）は、ミッションの行を出さない（目当ては「次の光るビル」1 つ）
+	local shown = if lp:GetAttribute("FirstGoal") == true then 0 else (phone and 1 or #state.missions)
 	for i, row in ipairs(missionRows) do
 		local m = state.missions[i]
 		row.frame.Visible = m ~= nil and i <= shown
@@ -414,7 +415,7 @@ function RankHud.init()
 	Remotes.Rank.OnClientEvent:Connect(onEvent)
 	ClientState.ModeChanged:Connect(refresh)
 	local lp = Players.LocalPlayer
-	for _, name in ipairs({ "FightReady", "StreetReady", "GiantTry" }) do
+	for _, name in ipairs({ "FightReady", "StreetReady", "GiantTry", "FirstGoal" }) do
 		lp:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	for _, name in ipairs(LEFT_PANELS) do
