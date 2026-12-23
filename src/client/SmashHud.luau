@@ -126,6 +126,12 @@ local function inTown()
 	return hrp ~= nil and Arena.inTown(hrp.Position)
 end
 
+local function inHall()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp ~= nil and Arena.inHall(hrp.Position)
+end
+
 local function isNearRing()
 	if not state or typeof(state.ringCenter) ~= "Vector3" or typeof(state.radius) ~= "number" then
 		return false
@@ -219,11 +225,13 @@ local function refreshCombat()
 	-- NAV-10MIN-001（Codex A6 P1）: 試合の状態は全員にとどく。街にいる子は試合に出ていないので、ジムのほかの子の試合の時計は出さない
 	-- （前は、だれかがジムで試合や練習を始めると、街の子の「次にやること」と赤い矢印が最大 3 分消えた）
 	-- Codex A7 P1: ホールを通る子も同じ。時計を出すのは、出ている子・観戦席の子・リングの近くで見ている子だけ
+	-- Codex A8 P1: ホールは、とびらのすぐ外がリングから 20 studs の中に入るので、近さより先に見る
 	local otherClock: string? = nil
+	local hallNav = Config.NAV_GUIDE.ENABLED == true and inHall() and NavGuide.text() ~= nil
 	if text ~= nil and Config.NAV_GUIDE.ENABLED == true then
 		if inTown() then
 			text = nil
-		elseif not inMatch() and not isNearRing() then
+		elseif hallNav or (not inMatch() and not isNearRing()) then
 			otherClock, text = text, nil -- 案内がない時（10 分をすぎたなど）は、今までどおり時計を出す
 		end
 	end
@@ -255,7 +263,7 @@ local function refreshCombat()
 		else
 			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
 		end -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
-	elseif text == nil and state ~= nil and isNearRing() then
+	elseif text == nil and state ~= nil and isNearRing() and not hallNav then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
 	elseif text == nil and state ~= nil then
 		navText = NavGuide.text() -- NAV-10MIN-001: ジム・ホールでリングからはなれている時（とびらから街へ）
