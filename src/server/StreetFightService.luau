@@ -113,6 +113,18 @@ local function setMark(player, on)
 	end
 end
 
+-- REST-GROW-001: [player] = その場のひと休みのあと、また大きくする予定の印（planRestGrow が置く）
+local restGrow: { [Player]: any } = {}
+-- 予定を取り消す（待っているタスクも止める＝ぬけた子や前の体を持ったままにしない・Codex A1・A2 P2）
+local function cancelRestGrow(player)
+	local plan = restGrow[player]
+	restGrow[player] = nil
+	if plan and plan.thread and plan.thread ~= coroutine.running() then
+		pcall(task.cancel, plan.thread)
+	end
+end
+local restGuard: ((any) -> string?)? = nil -- growGuard と同じ関数（下で作ったあとに入れる）
+
 function StreetFightService.isActive(player)
 	return street[player] == true
 end
@@ -197,6 +209,9 @@ function StreetFightService.set(player, value, text)
 		for _, fn in ipairs(offHooks) do
 			task.spawn(fn, player)
 		end
+	end
+	if not value then
+		cancelRestGrow(player) -- REST-GROW-001: 外したら、また大きくする予定を取り消す
 	end
 	if text then
 		notice(player, text)
@@ -298,11 +313,95 @@ end
 -- OnboardService（はじめての体験の待つ時間をのばしてよいか）も同じ判定を使う
 StreetFightService.isPeaceful = peaceful
 StreetFightService.peaceOn = peaceOn
+-- REST-GROW-001: 自動で大きくなる体のそばに、ほかの子がいるか（街のモンコンを着けていない子もふくむ。着けている子は growGuard も見る）
+local function kidNear(player): boolean
+	local root = rootOf(player)
+	if not root then
+		return false
+	end
+	for _, other in ipairs(Players:GetPlayers()) do
+		local oRoot = if other ~= player then rootOf(other) else nil
+		if oRoot and not resting[other] then
+			local d = oRoot.Position - root.Position
+			-- 13 倍の体のはば（うでまで。1 倍で中心から約 2.5 studs）＋その子の体のはばより近い（Codex A3 P1）
+			local oScale = if other.Character then other.Character:GetScale() else 1
+			local body = (SizeService.GIANT + oScale) * 2.5
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= math.max(StreetFightService.growBlockDist(other), body) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- REST-GROW-001: その場のひと休みのあと、また 13 倍にする。予定は 1 人 1 つ（restGrow の中身 = その予定。cancelRestGrow で取り消す）
+local function planRestGrow(player)
+	local RG = FT and FT.REST_GROW
+	if type(RG) ~= "table" or RG.ENABLED ~= true then
+		return
+	end
+	cancelRestGrow(player)
+	local plan: any = {}
+	restGrow[player] = plan
+	local char = player.Character
+	-- 予定が生きていて、同じ体で、街で街のモンコンを着けている（モンコンを外した・自分でボタンをおした・ぬけた・次のひと休みで予定は消える）
+	local function alive(): boolean
+		return restGrow[player] == plan and player.Parent == Players and player.Character == char
+			and street[player] == true and not resting[player] and inTown(player)
+	end
+	-- 大きくなり終わるまで毎コマ見る（Codex A1・A2 P1）: だめになったら、SizeService がすぐ 1 倍へもどす
+	local function keep(): boolean
+		return alive() and not (restGuard ~= nil and restGuard(player) ~= nil) and not kidNear(player) and SizeService.giantFits(player)
+	end
+	plan.thread = task.spawn(function()
+		task.wait(RG.WAIT)
+		for n = 0, RG.TRIES do -- 0 = はじめの 1 回。そのあと TRIES 回までやり直す
+			if not alive() then
+				break
+			end
+			local scale, busy = SizeService.scaleOf(player)
+			if scale > 1 and not busy then
+				break -- もう大きい
+			end
+			-- せまい所・近くの子・人に当てられた 8 秒・勝負の間は、しない
+			if not busy and not kidNear(player) and SizeService.grow(player, keep) == nil then
+				while alive() and select(2, SizeService.scaleOf(player)) do
+					task.wait(0.1)
+				end
+				-- とちゅうで子や物が入ってきて 1 倍にもどった時は、のこりの回数でやり直す（Codex A3 P1）
+				if not alive() or SizeService.scaleOf(player) > 1 then
+					break
+				end
+			end
+			if n < RG.TRIES then
+				task.wait(RG.RETRY)
+			end
+		end
+		if restGrow[player] == plan then
+			restGrow[player] = nil
+		end
+	end)
+end
+
+-- REST-GROW-001（Codex A2 P1）: HP が 0 になった、その時に決めたこと（体・13 倍だったか）。rest が動くまで残し、
+-- その間は追い打ちも回復も入れない（負けた相手が 2 回決まらない）。ENABLED に関係なく、いつも効く直し
+local fallen: { [Player]: any } = {}
+local rest
+local function fall(victim, by)
+	if fallen[victim] then
+		return
+	end
+	fallen[victim] = { char = victim.Character, giant = giantOf(victim) }
+	downChar[victim] = victim.Character -- rest が動くまでの間も「たおされた」と分かるように（その場のひと休みなら rest が消す）
+	task.defer(rest, victim, by)
+end
 
 -- ひと休み（HP 0）: 本人の画面だけ「ひと休み！」、みんなには白いけむりだけ。2 秒でジムの前へ（新しい体は 1 倍）
-local function rest(victim, by)
-	if resting[victim] then
-		return
+rest = function(victim, by)
+	local fell = fallen[victim]
+	fallen[victim] = nil
+	if resting[victim] or fell == nil or victim.Character ~= fell.char then
+		return -- もうひと休み中・ぬけた・体が変わった
 	end
 	PlayTrackService.mark(victim, "rest")
 	-- SOLO-REST-001: 大はにわ・神さま（by = nil）に HP を 0 にされたときは、ジムへもどさない。
@@ -312,7 +411,11 @@ local function rest(victim, by)
 		hp[victim] = FT.HP
 		SmashCombatService.setStreetHp(victim, FT.HP)
 		safeUntil[victim] = now() + FT.RESPAWN_SAFE
-		giantUsed[victim] = 0
+		local wasGiant = fell.giant -- REST-GROW-001: 13 倍だった子だけ、また大きくする
+		local RG = FT.REST_GROW
+		if not (wasGiant and type(RG) == "table" and RG.ENABLED == true) then
+			giantUsed[victim] = 0 -- また大きくする時は、使った秒を引きつぐ（負けるたびに 25 秒がもどらないように・Codex A1 P1）
+		end
 		local root = rootOf(victim)
 		if root then
 			Remotes.CombatEvent:FireAllClients("ringoutPop", { position = root.Position }) -- けむりだけ
@@ -320,6 +423,9 @@ local function rest(victim, by)
 		SizeService.forceNormal(victim)
 		notice(victim, FT.TEXT.rest_here)
 		downChar[victim] = nil -- その場のひと休み: 体は変わらない
+		if wasGiant then
+			planRestGrow(victim) -- REST-GROW-001
+		end
 		return
 	end
 	resting[victim] = true
@@ -394,8 +500,7 @@ local function hpHit(attacker, victim, technique)
 	local res = { hp = left, gauge = FT.HP - left, ratio = math.min(atk / def, FT.RATIO_MAX), down = false, wobble = false }
 	if left <= 0 then
 		res.down = true
-		downChar[victim] = victim.Character -- rest が動くまでの間も「たおされた」と分かるように
-		task.defer(rest, victim, attacker)
+		fall(victim, attacker)
 		return res
 	end
 	-- 足もとねらい: 1 倍の子が 13 倍のひざより下に当てた（打つ子の体のまん中が、ひざより低い）
@@ -430,7 +535,7 @@ end
 
 -- 大はにわの技が子に当たった。damage は守りで割る前の数。戻り値: のこりの HP・ひと休みになったか（当たらない子は nil）
 function StreetFightService.foeHit(victim, damage)
-	if not FT or not street[victim] or resting[victim] or now() < (safeUntil[victim] or 0) then
+	if not FT or not street[victim] or resting[victim] or now() < (safeUntil[victim] or 0) or fallen[victim] then
 		return nil, false
 	end
 	if typeof(damage) ~= "number" or damage ~= damage or damage <= 0 then
@@ -440,8 +545,7 @@ function StreetFightService.foeHit(victim, damage)
 	hp[victim] = left
 	SmashCombatService.setStreetHp(victim, left)
 	if left <= 0 then
-		downChar[victim] = victim.Character -- その場のひと休みなら rest が消す
-		task.defer(rest, victim, nil)
+		fall(victim, nil)
 		return left, true
 	end
 	return left, false
@@ -449,7 +553,7 @@ end
 
 -- HP をもどす（amount = nil で全部）。街のモンコンを着けていて、ひと休み中でない子だけ
 function StreetFightService.heal(player, amount)
-	if not FT or not street[player] or resting[player] then
+	if not FT or not street[player] or resting[player] or fallen[player] then
 		return
 	end
 	local value = if amount == nil then FT.HP else math.min(FT.HP, (hp[player] or FT.HP) + math.max(0, amount))
@@ -484,6 +588,9 @@ end
 local function canHit(attacker, victim)
 	if resting[victim] or now() < (safeUntil[victim] or 0) then
 		return false
+	end
+	if fallen[victim] then
+		return false -- REST-GROW-001（Codex A1 P1）: もう HP 0（ひと休みの直前）。負けた相手は、はじめに 0 にした方だけ
 	end
 	local list = blocks[attacker.UserId]
 	local untilTime = list and list[victim.UserId]
@@ -687,6 +794,10 @@ function StreetFightService.init()
 		-- TOWN-REAL1X-002: 1 倍と 13 倍の切りかえ（サーバーが決める）
 		SizeService.init()
 		SizeService.setGrowGuard(growGuard)
+		restGuard = growGuard
+		SizeService.onAsked(function(player)
+			cancelRestGrow(player) -- REST-GROW-001: 自分でボタンをおしたら（断られた時も）、サーバーの予定は取り消す（Codex A1 P1）
+		end)
 		SizeService.setSpeedMult(function(player)
 			return if street[player] then (ST.SPEED_MULT or 1) else 1
 		end)
@@ -747,6 +858,8 @@ function StreetFightService.init()
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
 		downChar[player] = nil
 		lastFight[player] = nil
+		cancelRestGrow(player)
+		fallen[player] = nil
 		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
 	end)
 end

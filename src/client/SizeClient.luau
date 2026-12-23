@@ -157,6 +157,11 @@ function SizeClient.init()
 		return player:GetAttribute("BodySizing") == true
 	end
 
+	-- REST-GROW-001: サーバーの予定で大きくなっている最中（ボタンで取り消せる）
+	local function auto(): boolean
+		return player:GetAttribute("BodyAutoGrow") == true
+	end
+
 	local inTown = false -- 街の中だけボタンを出す（決めるのはサーバー）
 	local function refresh()
 		local giant = scale() > 1
@@ -165,11 +170,11 @@ function SizeClient.init()
 		gui.Enabled = (inTown or giant or sizing()) and not tryKeep
 		local narrow = not giant and (os.clock() < narrowUntil or not roomy)
 		local locked = player:GetAttribute("BodySizeLocked") == true
-		button.Text = if giant then TX.shrink else TX.grow
-		local grey = narrow or locked or sizing()
+		button.Text = if giant or auto() then TX.shrink else TX.grow
+		local grey = not auto() and (narrow or locked or sizing())
 		button.BackgroundColor3 = if grey
 			then Color3.fromRGB(120, 120, 120)
-			elseif giant then Color3.fromRGB(40, 130, 220)
+			elseif giant or auto() then Color3.fromRGB(40, 130, 220)
 			else Color3.fromRGB(230, 120, 30)
 		button.BackgroundTransparency = if grey then 0.35 else 0.1
 		button.TextTransparency = if grey then 0.35 else 0
@@ -180,7 +185,7 @@ function SizeClient.init()
 	end
 
 	local function ask()
-		if sizing() then
+		if sizing() and not auto() then
 			return
 		end
 		-- ONBOARD-SIZE-001: ボタンを出していない間（はじめての体験で 13 倍）は、Q キーでも送らない
