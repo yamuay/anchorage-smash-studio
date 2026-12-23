@@ -483,11 +483,19 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		if typeof(from) == "Vector3" and typeof(h) == "number" and typeof(ft) == "number" and ft > 0 then
 			local u = math.clamp(since / ft, 0, 1)
 			if state == "jump" then
-				-- 上がるときは先に高さ・あとから横、下りるときは先に横・あとから高さ（乗る先・下りる元の建物のかべを通りぬけない。Codex #414 P1）
-				local up = p.Y >= from.Y
-				local fast, slow = 1 - (1 - u) * (1 - u), u * u
-				local uh, uv = if up then slow else fast, if up then fast else slow
-				look.pos = Vector3.new(from.X + (p.X - from.X) * uh, from.Y + (p.Y - from.Y) * uv + 4 * h * u * (1 - u), from.Z + (p.Z - from.Z) * uh)
+				-- サーバーが確かめた道すじ（TownGiantService.jumpClear）と同じ 3 本をなぞる: 低いほうの所でまっすぐ上（高いほう＋h まで）→ 横 → まっすぐ下
+				-- （前は上と横へ同時に動いて、屋根のふちの中を通った。Codex #414 P1）
+				local top = math.max(from.Y, p.Y) + h
+				local a, b = Vector3.new(from.X, top, from.Z), Vector3.new(p.X, top, p.Z)
+				local l1, l2, l3 = top - from.Y, (b - a).Magnitude, top - p.Y
+				local go = ease(u) * (l1 + l2 + l3)
+				if go <= l1 then
+					look.pos = from:Lerp(a, go / math.max(l1, 0.01))
+				elseif go <= l1 + l2 then
+					look.pos = a:Lerp(b, (go - l1) / math.max(l2, 0.01))
+				else
+					look.pos = b:Lerp(p, (go - l1 - l2) / math.max(l3, 0.01))
+				end
 			else
 				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
 			end
