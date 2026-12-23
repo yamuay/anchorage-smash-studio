@@ -1,0 +1,506 @@
+-- GODS-CROWD-001: 街の小さい神さま 500 体の見た目（Config.GODS_CROWD の説明を見る）。決めるのはサーバー（server/TownMinisService）。
+-- サーバーが送るのは「家の場所 P・見た目 K・だれの仲間か O・変わった時刻 T」（Workspace.TownMinis の属性）と、子に付く属性
+-- CrowdCount（仲間の数）・CrowdFoe（仲間が向かう相手＝Workspace.TownGiants の子の名前）だけ。
+-- ここで作るもの（自分の画面だけ・物理なし・サーバーへは何も送らない）:
+--   ・近い順に FULL 体は神さまの形（ReplicatedStorage.TownGodLooks の見本を小さく写す）、SHOW 体までは光の玉、その先はかかない。
+--   ・仲間は、その子のまわりにうずまきの形でならんで ついて来る。相手がいれば相手のまわりへ走って、はねて戦う。
+--   ・技が当たって仲間になった時は、ぴょんと山なりに飛ぶ。
+--   ・左上に「仲間 ○体」の 1 行（ラッシュの札・ランクの札の下）。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+
+local UI = require(script.Parent.UI)
+
+local W = Config.GODS_CROWD
+local L = W and W.LOOK
+local GB = Config.TOWN_GIANTS and Config.TOWN_GIANTS.BODY
+
+local TownMinis = {}
+
+local GOLDEN = 2.399963 -- うずまきの角（ラジアン）
+local RESELECT = 0.4 -- かく子をえらび直す間かく（秒）
+local BALL_COLORS = {
+	Color3.fromRGB(255, 214, 90), Color3.fromRGB(120, 220, 255), Color3.fromRGB(255, 150, 190), Color3.fromRGB(160, 240, 150),
+	Color3.fromRGB(255, 170, 90), Color3.fromRGB(190, 170, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(110, 240, 220),
+	Color3.fromRGB(255, 120, 120), Color3.fromRGB(230, 230, 120),
+}
+
+local recs = {} -- [node] = rec
+local list = {} -- { rec }
+local shown = {} -- { rec }（今 かいている子）
+local slots = {} -- [userId] = 次の番号（仲間になった順のならび）
+local kindColor = {} -- [kind] = Color3
+local kindCount = 0
+local protos = {} -- [kind] = { model, offset }
+local fullPool = {} -- [kind] = { { model, root, offset } }
+local ballPool = {} -- { Part }
+local looksFolder: Folder? = nil
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = true
+local rayNext = 1
+local fullMax, showMax = 14, 110
+local hud, hudLabel, hudScale = nil, nil, nil
+local hudCount = -1
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function colorOf(kind: string): Color3
+	local c = kindColor[kind]
+	if not c then
+		kindCount += 1
+		c = BALL_COLORS[(kindCount - 1) % #BALL_COLORS + 1]
+		kindColor[kind] = c
+	end
+	return c
+end
+
+-- ---- 体（神さまの形・光の玉） --------------------------------------------------------------------------------
+local function protoOf(kind: string)
+	local p = protos[kind]
+	if p then
+		return p
+	end
+	local store = ReplicatedStorage:FindFirstChild("TownGodLooks")
+	local tpl = store and store:FindFirstChild(kind)
+	if not (tpl and tpl:IsA("Model")) then
+		return nil
+	end
+	local want = tpl:GetAttribute("Parts")
+	local n = 0
+	for _, d in ipairs(tpl:GetDescendants()) do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	if not (typeof(want) == "number" and n >= want) then
+		return nil -- 部品がぜんぶとどいてから
+	end
+	local model = tpl:Clone()
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local _, box = model:GetBoundingBox()
+	if not (root and root:IsA("BasePart")) or box.Y < 0.5 then
+		model:Destroy()
+		return nil
+	end
+	model.Name = "MiniGod"
+	model.PrimaryPart = root
+	model:ScaleTo(L.HEIGHT / box.Y)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = d == root -- 根だけ止めて、ほかは関節でついてくる（TownGiants の神さまと同じ）
+			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+			d.Massless = true
+			d.CastShadow = false
+		end
+	end
+	local cf, scaled = model:GetBoundingBox()
+	p = { model = model, offset = root.Position.Y - (cf.Position.Y - scaled.Y / 2) }
+	protos[kind] = p
+	return p
+end
+
+local function takeFull(kind: string)
+	local pool = fullPool[kind]
+	if pool and #pool > 0 then
+		return table.remove(pool)
+	end
+	local p = protoOf(kind)
+	if not p then
+		return nil
+	end
+	local model = p.model:Clone()
+	return { model = model, root = model.PrimaryPart, offset = p.offset }
+end
+
+local function takeBall(kind: string): Part
+	local part = table.remove(ballPool)
+	if not part then
+		part = Instance.new("Part")
+		part.Name = "MiniLight"
+		part.Shape = Enum.PartType.Ball
+		part.Material = Enum.Material.Neon
+		part.Size = Vector3.one * L.BALL
+		part.Anchored = true
+		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+		part.CastShadow = false
+	end
+	part.Color = colorOf(kind)
+	return part
+end
+
+local function drop(rec)
+	if rec.rep == "full" then
+		rec.body.model.Parent = nil
+		fullPool[rec.kind] = fullPool[rec.kind] or {}
+		table.insert(fullPool[rec.kind], rec.body)
+	elseif rec.rep == "ball" then
+		rec.body.Parent = nil
+		table.insert(ballPool, rec.body)
+	end
+	rec.rep, rec.body = nil, nil
+end
+
+local function give(rec, want: string)
+	if rec.rep == want then
+		return
+	end
+	if want == "full" then
+		local body = takeFull(rec.kind)
+		if not body then
+			want = "ball" -- 見本がまだとどいていない
+			if rec.rep == "ball" then
+				return
+			end
+		else
+			drop(rec)
+			rec.rep, rec.body = "full", body
+			body.model.Parent = looksFolder
+			return
+		end
+	end
+	drop(rec)
+	rec.rep, rec.body = "ball", takeBall(rec.kind)
+	rec.body.Parent = looksFolder
+end
+
+-- ---- サーバーの属性 -----------------------------------------------------------------------------------------
+local function readOwner(rec)
+	local o = rec.node:GetAttribute("O")
+	local owner = if typeof(o) == "number" then o else nil
+	if owner == rec.owner then
+		return
+	end
+	rec.owner = owner
+	local t = rec.node:GetAttribute("T")
+	if owner then
+		local n = (slots[owner] or 0) + 1
+		slots[owner] = n
+		rec.slot = n
+		rec.joinT = if typeof(t) == "number" then t else 0
+	else
+		rec.pos = rec.home -- もとの所へ帰る
+		rec.y = rec.home.Y
+		rec.joinT = 0
+	end
+end
+
+local function add(node: Instance)
+	if not node:IsA("Configuration") or recs[node] then
+		return
+	end
+	task.spawn(function()
+		local tries = 0
+		while node.Parent and (node:GetAttribute("P") == nil or node:GetAttribute("K") == nil) and tries < 50 do
+			tries += 1
+			task.wait(0.1)
+		end
+		local home, kind = node:GetAttribute("P"), node:GetAttribute("K")
+		if not node.Parent or recs[node] or typeof(home) ~= "Vector3" or typeof(kind) ~= "string" then
+			return
+		end
+		local index = tonumber(string.match(node.Name, "%d+")) or 0
+		local rec = {
+			node = node, home = home, kind = kind, owner = nil, slot = 0, joinT = 0,
+			pos = home, y = home.Y, gy = nil, phase = (index * 0.618) % 1 * 2 * math.pi, yaw = index * 1.7, yaw0 = index * 1.7,
+			rep = nil, body = nil, dist = math.huge, arrived = false,
+		}
+		recs[node] = rec
+		table.insert(list, rec)
+		readOwner(rec)
+		node:GetAttributeChangedSignal("O"):Connect(function()
+			readOwner(rec)
+		end)
+	end)
+end
+
+local function remove(node: Instance)
+	local rec = recs[node]
+	if not rec then
+		return
+	end
+	recs[node] = nil
+	drop(rec)
+	local i = table.find(list, rec)
+	if i then
+		table.remove(list, i)
+	end
+end
+
+-- ---- かく子をえらぶ（近い順） --------------------------------------------------------------------------------
+local function reselect(focus: Vector3)
+	local phone = UI.phone()
+	fullMax = if phone then L.FULL.phone else L.FULL.pc
+	showMax = if phone then L.SHOW.phone else L.SHOW.pc
+	local ignore = { looksFolder }
+	local live = {} -- [userId] = その子（体がある）までの距離
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(ignore, p.Character)
+			local hrp = p.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				live[p.UserId] = flat(hrp.Position - focus).Magnitude
+			end
+		end
+	end
+	local giantLooks = Workspace:FindFirstChild("TownGiantLooks")
+	if giantLooks then
+		table.insert(ignore, giantLooks)
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	-- 仲間が 1 体もいなくなった子の番号は、1 からやり直す
+	local has = {}
+	local near = {}
+	for _, rec in ipairs(list) do
+		if rec.owner then
+			has[rec.owner] = true
+		end
+		-- 仲間は「その子までの距離 + ならびの番号」で近さを決める（まだ走って来ていない仲間も、近い子の仲間なら かく）
+		local d
+		if rec.owner then
+			local od = live[rec.owner]
+			d = if od then od + math.sqrt(rec.slot) * L.SPACING else math.huge
+		else
+			d = flat(rec.pos - focus).Magnitude
+		end
+		rec.dist = d
+		if d <= L.VIEW then
+			table.insert(near, rec)
+		elseif rec.rep then
+			drop(rec)
+		end
+	end
+	for id in pairs(slots) do
+		if not has[id] then
+			slots[id] = nil
+		end
+	end
+	table.sort(near, function(a, b)
+		return a.dist < b.dist
+	end)
+	table.clear(shown)
+	for i, rec in ipairs(near) do
+		if i <= showMax then
+			give(rec, if i <= fullMax then "full" else "ball")
+			table.insert(shown, rec)
+		elseif rec.rep then
+			drop(rec)
+		end
+	end
+end
+
+-- ---- 毎コマ -----------------------------------------------------------------------------------------------
+local ballParts, ballCFs = {}, {}
+
+local function update(dt: number, now: number)
+	local giants = Workspace:FindFirstChild("TownGiants")
+	local owners = {} -- [userId] = { pos, feet, scale, speed, look, foePos, foeR } または false
+	table.clear(ballParts)
+	table.clear(ballCFs)
+	local rays = 0
+	local count = #shown
+	for i, rec in ipairs(shown) do
+		local pos, y = rec.pos, rec.y
+		local hop, yaw, spin = 0, rec.yaw, 0
+		if rec.owner then
+			local o = owners[rec.owner]
+			if o == nil then
+				o = false
+				local player = Players:GetPlayerByUserId(rec.owner)
+				local char = player and player.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if player and char and hrp and hrp:IsA("BasePart") then
+					local scale = math.max(char:GetScale(), 1)
+					o = {
+						pos = hrp.Position, feet = hrp.Position.Y - 3 * scale, scale = scale,
+						speed = flat(hrp.AssemblyLinearVelocity).Magnitude, look = hrp.CFrame.LookVector,
+					}
+					local foe = player:GetAttribute("CrowdFoe")
+					local node = if giants and typeof(foe) == "string" then giants:FindFirstChild(foe) else nil
+					local fp = node and node:GetAttribute("P")
+					if typeof(fp) == "Vector3" then
+						local size = node:GetAttribute("Size")
+						o.foePos = fp
+						o.foeR = (if GB then GB.RADIUS else 18) * (if typeof(size) == "number" then size else 1)
+					end
+				end
+				owners[rec.owner] = o
+			end
+			if o then
+				local a = rec.slot * GOLDEN
+				local root = math.sqrt(rec.slot)
+				local center, r, base, speed
+				if o.foePos then
+					center, base = o.foePos, o.foePos.Y
+					r = o.foeR * 0.7 + L.SPACING * 0.75 * root
+					speed = W.FIGHT.CHARGE_SPEED
+				else
+					center, base = o.pos, o.feet
+					r = L.RING0 * o.scale + L.SPACING * root
+					speed = math.max(L.RUN, o.speed * 1.3)
+				end
+				local target = Vector3.new(center.X + math.cos(a) * r, 0, center.Z + math.sin(a) * r)
+				local to = target - flat(pos)
+				local gap = to.Magnitude
+				local move = speed * dt
+				local moving = gap > 1
+				if gap > 2500 or gap <= move then
+					pos = Vector3.new(target.X, pos.Y, target.Z)
+				else
+					pos += to / gap * move
+				end
+				rec.arrived = o.foePos ~= nil and gap < L.SPACING * 2
+				-- 地面の高さ（1 コマに RAYS 体ずつ順番に調べる。分からない間は、子の足もと・相手の足もとの高さ）
+				if rays < L.RAYS and (i - rayNext) % count < L.RAYS then
+					rays += 1
+					local hit = Workspace:Raycast(Vector3.new(pos.X, base + 30, pos.Z), Vector3.new(0, -260, 0), rayParams)
+					rec.gy = if hit then hit.Position.Y else nil
+				end
+				local gy = rec.gy or base
+				y += (gy - y) * math.min(1, dt * 10)
+				-- 向き: 動いている向き・相手の方・子と同じ向き
+				local face = if moving then to elseif o.foePos then flat(o.foePos - pos) else flat(o.look)
+				if face.Magnitude > 0.01 then
+					yaw = math.atan2(-face.X, -face.Z)
+				end
+				if rec.arrived then
+					hop = math.abs(math.sin(now * 9 + rec.phase)) * L.HOP_FIGHT
+				elseif moving then
+					hop = math.abs(math.sin(now * 11 + rec.phase)) * L.HOP
+				else
+					hop = math.abs(math.sin(now * 3 + rec.phase)) * 0.5
+				end
+				-- 仲間になった時の山なり
+				local u = (now - rec.joinT) / L.KICK_TIME
+				if u >= 0 and u < 1 then
+					hop += 4 * u * (1 - u) * L.KICK_UP
+					spin = u * 4 * math.pi
+				end
+			end
+		else
+			-- だれの仲間でもない: 家の所で、ゆっくり向きを変えて小さくはねる
+			yaw = rec.yaw0 + math.sin(now * 0.4 + rec.phase) * 1.2
+			hop = math.abs(math.sin(now * 2.2 + rec.phase)) * 0.8
+		end
+		rec.pos, rec.y, rec.yaw = pos, y, yaw
+		if rec.rep == "full" then
+			local cf = CFrame.new(pos.X, y + hop + rec.body.offset, pos.Z) * CFrame.Angles(0, yaw, 0)
+			if spin ~= 0 then
+				cf *= CFrame.Angles(spin, 0, 0)
+			end
+			rec.body.root.CFrame = cf
+		elseif rec.rep == "ball" then
+			table.insert(ballParts, rec.body)
+			table.insert(ballCFs, CFrame.new(pos.X, y + hop + L.BALL * 0.5 + 1, pos.Z))
+		end
+	end
+	if count > 0 then
+		rayNext = (rayNext + L.RAYS - 1) % count + 1
+	end
+	if #ballParts > 0 then
+		Workspace:BulkMoveTo(ballParts, ballCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- ---- 左上の「仲間 ○体」 --------------------------------------------------------------------------------------
+local function placeHud()
+	if not hud then
+		return
+	end
+	local gui = UI.gui
+	local x, y, k = 10, UI.bandY(), if UI.phone() then 0.8 else 1
+	for _, name in ipairs({ "RushHud", "RankHud" }) do
+		local above = gui:FindFirstChild(name)
+		if above and above:IsA("GuiObject") and above.Visible then
+			x = above.AbsolutePosition.X - gui.AbsolutePosition.X
+			y = above.AbsolutePosition.Y - gui.AbsolutePosition.Y + above.AbsoluteSize.Y + 4
+			local s = above:FindFirstChildOfClass("UIScale")
+			k = s and s.Scale or k
+			break
+		end
+	end
+	hud.Position = UDim2.fromOffset(x, y)
+	hudScale.Scale = k
+end
+
+local function updateHud()
+	local n = Players.LocalPlayer:GetAttribute("CrowdCount")
+	n = if typeof(n) == "number" and n > 0 then math.floor(n) else 0
+	if n == 0 then
+		if hud then
+			hud.Visible = false
+		end
+		hudCount = 0
+		return
+	end
+	if not hud then
+		hud = UI.frame(UI.gui, UDim2.fromOffset(150, 28), UDim2.fromOffset(10, UI.bandY()), UI.colors.panel, { radius = 10, transparency = 0.1 })
+		hud.Name = "CrowdHud"
+		hud.Active = false
+		UI.stroke(hud, UI.colors.orange, 2)
+		hudScale = Instance.new("UIScale")
+		hudScale.Parent = hud
+		hudLabel = UI.label(hud, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 18 })
+		UI.onLayout(placeHud)
+	end
+	if n ~= hudCount then
+		hudCount = n
+		hudLabel.Text = string.format(W.TEXT.hud, n)
+	end
+	hud.Visible = true
+	placeHud()
+end
+
+function TownMinis.init()
+	if not (type(W) == "table" and W.ENABLED == true and type(L) == "table") then
+		return
+	end
+	looksFolder = Instance.new("Folder")
+	looksFolder.Name = "TownMiniLooks"
+	looksFolder.Parent = Workspace
+	task.spawn(function()
+		local folder = Workspace:WaitForChild("TownMinis", 120)
+		if not folder then
+			return
+		end
+		for _, node in ipairs(folder:GetChildren()) do
+			add(node)
+		end
+		folder.ChildAdded:Connect(add)
+		folder.ChildRemoved:Connect(remove)
+	end)
+	local sinceSelect, sinceHud = math.huge, math.huge
+	RunService:BindToRenderStep("TownMinis", Enum.RenderPriority.Camera.Value - 1, function(dt)
+		sinceHud += dt
+		if sinceHud >= 0.25 then
+			sinceHud = 0
+			updateHud()
+		end
+		if #list == 0 then
+			return
+		end
+		sinceSelect += dt
+		if sinceSelect >= RESELECT then
+			sinceSelect = 0
+			local char = Players.LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local cam = Workspace.CurrentCamera
+			local focus = if hrp and hrp:IsA("BasePart") then hrp.Position elseif cam then cam.CFrame.Position else nil
+			if focus then
+				reselect(focus)
+			end
+		end
+		if #shown > 0 then
+			update(dt, Workspace:GetServerTimeNow())
+		end
+	end)
+end
+
+return TownMinis

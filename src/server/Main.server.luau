@@ -75,6 +75,7 @@ require(Server.TownRobotService).init() -- TOWN-ROBOT-001。モールの広場�
 require(Server.RankService).init() -- RETAIN-RANK-001。ドカーン・ランクとミッション（Config.RANK.ENABLED。サーバーの出来事だけでパワーがたまる）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
 require(Server.TownGiantService).init() -- TOWN-GIANT-001。実寸の街を歩き回る「大はにわ」（街のモンコンの 13 倍の子と戦う・ウェーブ・保存なし）。TownSmashService のあと
+require(Server.TownMinisService).init() -- GODS-CROWD-001。街の小さい神さま 500 体（技を当てると仲間になって、いっしょに戦う・Config.GODS_CROWD・保存なし）。TownGiantService のあと
 require(Server.GuideRingService).init() -- NEXT-RING-001。街で 13 倍の間は、いつも次にねらうビルに光る輪（Config.NEXT_RING・見た目だけ）。TownSmashService のあと
 require(Server.RushService).init() -- SMASH-RUSH-001。街で 13 倍の子のドカーン・ラッシュ（Config.SMASH_RUSH・点はサーバーの出来事だけ・保存なし）。TownSmashService・TownGiantService のあと
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光

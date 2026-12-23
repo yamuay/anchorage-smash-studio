@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GODS-CROWD-001 小さい神さま 500 体を仲間にして、いっしょに戦う — Claude 2026-12-23
+
+> ブランチ `claude/gods-crowd-001`（main 629837c の上）。Ryota 2026-12-23 20:30 JST「群衆戦争みたいに小さい神々500匹を街に散在させて、蹴飛ばすと仲間になって一緒に自動で戦ってくれるようにして」。
+- **変更ファイル**: `src/shared/Config.luau`（`GODS_CROWD`）・`src/server/TownMinisService.luau`（新しい）・`src/server/TownGiantService.luau`（`crowdFoe`・`crowdHit` の 2 つを足しただけ）・`src/client/TownMinis.luau`（新しい）・`src/server/Main.server.luau`・`src/client/Main.client.luau`・`i18n/ui.json` と `src/shared/LangData/*`（文 3 つ）・`docs/SPEC.md`（FR-2C.57）・`qa/regression/QA-013-gods-crowd.md`。
+- **作り**: 500 体は部品でなく `Workspace.TownMinis` の Configuration の属性（P 家・K 見た目・O 仲間にした子・T 時刻）。属性が変わるのは仲間になる時と帰る時だけで、ついて来る・走る・はねる動きはクライアントが作る（サーバーは 1 体ずつの場所を送らない）。近い順に 36 体（スマホ 14 体）は神さまの形、260 体（スマホ 110 体）まで光の玉。仲間の戦いは 0.5 秒ごとに `TownGiantService.crowdHit`（1 秒に 仲間の数 × 0.1・上限 25）。
+- **変えないもの**: §8・人どうしの戦い・ジム・大はにわと大きな神さまの決まり（HP・合図・強さ）・Remote・保存。`Config.GODS_CROWD.ENABLED = false` で前と同じ。
+- **Claude の解釈**: (1) ほかのゲームの見た目・名前はまねず、見た目は今の神さま 10 体の小さい写し。(2)「蹴飛ばす」はパンチでも仲間になる（小さい子がパンチして何も起きないと分からないため）。(3) 仲間が戦う相手は大はにわと大きな神さまだけ（人には当たらない・建物はこわさない）。(4) 仲間はへらない・ほかの子の仲間は取れない（取り合いにしない）。(5) 立っているだけでごほうびが入らないよう、ごほうびは自分でも当てた子と、相手に打たれうる子だけ。(6) はじめての「光るビル」の体験のじゃまをしないよう、扉の前 450 studs には置かず、体験の間は戦わない・お知らせも出さない。
+- **人間が Studio Play で見る 5 項目**: ① 街に小さい神さまのむれが見え、建物の中や水の上にいない ② 技を当てると山なりに飛んで仲間になり、ついて来る・「仲間 ○体」がふえる ③ 大はにわ・大きな神さまの近くで仲間が走って行き、相手の HP がへる ④ ジムへもどると仲間が帰る ⑤ スマホの表示（A06）で 500 体を仲間にしても重くならない（p95）。
+
 ## 12/24 に公開する版の候補の確認（RUSH-CLEAR-001＋NEXT-GOAL-001） — Claude 2026-12-23
 
 > 対象 b450f33（RUSH-CLEAR-001 d7dae99 ＋ NEXT-GOAL-001 ece6c7d）。PC の Studio で `/qa-regression release`。

@@ -1307,6 +1307,59 @@ function TownGiantService.active(): boolean
 	return folder ~= nil
 end
 
+-- ---- GODS-CROWD-001: 仲間の小さい神さま（TownMinisService）が、大きな体と戦う ---------------------------------------
+-- その子の近く（range の中）で、仲間が向かう相手の名前（Workspace.TownGiants の子の名前）・場所・距離。
+-- その子をねらっている相手を先に。今の相手（keep）は keepRange の中なら、そのまま。飛んでいる・たおれた相手はえらばない
+function TownGiantService.crowdFoe(player, at: Vector3, range: number, keep: string?, keepRange: number?): (string?, Vector3?, number?)
+	local best, bestScore, bestDist = nil, math.huge, 0
+	for _, g in ipairs(giants) do
+		if g.state ~= "down" and g.state ~= "fly" and g.state ~= "jump" then
+			local dist = flat(g.pos - at).Magnitude - g.radius
+			if keep ~= nil and g.node.Name == keep and dist <= (keepRange or range) then
+				return keep, g.pos, dist
+			end
+			local score = if g.target == player then dist * 0.5 else dist
+			if dist <= range and score < bestScore then
+				best, bestScore, bestDist = g, score, dist
+			end
+		end
+	end
+	if best then
+		return best.node.Name, best.pos, bestDist
+	end
+	return nil, nil, nil
+end
+
+-- 仲間が相手（id）の HP を damage へらす。0 になったら、子のいる所（from）からはなれる向きへ。
+-- ごほうび（たおした数・HP +・アンカレP・ランク）は、自分でも当てた子と、大きな体に打たれうる子（fightable）だけ（立っているだけでは数えない）
+function TownGiantService.crowdHit(player, id: string, damage: number, from: Vector3): boolean
+	if damage <= 0 then
+		return false
+	end
+	for _, g in ipairs(giants) do
+		if g.node.Name == id then
+			if g.state == "down" or g.state == "fly" or g.state == "jump" then
+				return false
+			end
+			local t = now()
+			g.hp = math.max(0, g.hp - damage)
+			g.hitAt = t
+			if fightable(player) then
+				g.hitters[player] = true
+				if g.target == nil and g.state == "walk" then
+					g.target, g.helloUntil = player, t + G.HELLO -- 仲間に打たれたら、その子の方を向いて相手をする
+				end
+			end
+			g.node:SetAttribute("Hp", math.ceil(g.hp))
+			if g.hp <= 0 then
+				downGiant(g, flat(g.pos - from))
+			end
+			return true
+		end
+	end
+	return false
+end
+
 -- 高さ height の大きな体が立てる所か（TownGodsService が神さまの場所をさがすのに使う）
 function TownGiantService.standable(at: Vector3, height: number): Vector3?
 	refreshIgnore()
