@@ -2344,7 +2344,7 @@ Config.PLAY_TRACK = {
 		rushStart = true, -- SMASH-RUSH-001: はじめてのドカーン・ラッシュが始まった
 		rushDone = true, -- SMASH-RUSH-001: ラッシュを 1 回、終わりの点が出るまで続けた
 		rushAgain = true, -- SMASH-RUSH-001: 2 回目のラッシュを始めた
-		rushTeam = true, -- RUSH-TEAM-001: ほかの子と同時にラッシュ中になり、札に「みんなで ○点」が出た（その回ではじめて）
+		rushTeam = true, -- RUSH-TEAM-001: ほかの子と同時にラッシュ中になり、札に「みんなで ○点」が出た（1 回の入室で 1 回だけ）
 	},
 }
 

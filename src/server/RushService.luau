@@ -167,7 +167,10 @@ local function add(player: Player?, kind: string)
 			local gap = if type(R.TEAM_INVITE_GAP) == "number" then R.TEAM_INVITE_GAP else 45
 			for _, other in ipairs(Players:GetPlayers()) do
 				local os_ = state[other]
-				if other ~= player and not (os_ and os_.endAt ~= nil) and now - (inviteAt[other] or -math.huge) >= gap and canStart(other, now) then
+				-- Codex P1: 前の回が終わったばかりの子（結果の字を読む間＝HOLD と RESULT の長いほう）には出さない（始められないのに さそわない・結果の字を消さない）
+				local quiet = math.max(R.HOLD, R.RESULT)
+				local rested = os_ == nil or now - os_.lastEnd >= quiet
+				if other ~= player and rested and not (os_ and os_.endAt ~= nil) and now - (inviteAt[other] or -math.huge) >= gap and canStart(other, now) then
 					inviteAt[other] = now
 					Remotes.Ui:FireClient(other, "notice", R.TEXT.team_invite)
 				end
@@ -217,9 +220,10 @@ function RushService.init()
 		watch(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		local was = state[player]
 		state[player] = nil
 		inviteAt[player] = nil
-		if R.TEAM == true then
+		if R.TEAM == true and was ~= nil and was.endAt ~= nil then -- ラッシュ中の子がぬけた時だけ（Codex P2）
 			tellRunning(os.clock(), nil) -- RUSH-TEAM-001: ぬけた子の点を合計から外す
 		end
 		tryEndAt[player] = nil
