@@ -1167,6 +1167,17 @@
         "STUDIO-ORG-003"
       ],
       "notes": "Ryota 2026-12-22 8:17 JST カード「版ごとの受け入れに変える」・8:18 JST「ディレクター役が基準にする「ゲームの芯」5 本がこれでよいです。」。受け入れ＝/qa-regression release の全数が FAIL 0＋NOT RUN の一覧＋Ryota さんの公開（docs/harness/STUDIO_ORG.md 5 章）。passes は公開の関門に使わないが、AI は今までどおり立てない（guard は変えない）。文書だけ"
+    },
+    {
+      "id": "RUSH-CLEAR-001",
+      "title": "はじめてのドカーン・ラッシュに敵の集団（ウェーブ 1）を割りこませない",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "SMASH-RUSH-001",
+        "TOWN-GIANT-001"
+      ],
+      "notes": "オーナー 2026-12-23 18:27 JST 任務書（12/30 までに HEP 100）で実装と ID 追加を承認。はじめてのラッシュの最中の子がいる間、ウェーブ 1 だけを待たせる（終わって約 8 秒後・最長 60 秒・起点は 1 つ）。Config.TOWN_GIANTS.RUSH_CLEAR.ENABLED=false で前と同じ。見る数字: 初回完走率 50% 以上。2 人以上・実機は NOT RUN"
     }
   ]
 }
