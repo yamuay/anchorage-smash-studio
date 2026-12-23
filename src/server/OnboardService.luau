@@ -233,7 +233,7 @@ end
 
 -- (1) ジムのモンコンを着けた子: 練習・試合がまだ始まっていなくて、着けているのがその子だけの時
 local function canTakeFromRing(player): boolean
-	if not earlyOn() or SmashMatchService.phase() ~= "idle" or SmashMatchService.isInMatch(player) then
+	if not earlyOn() or SmashMatchService.phase() ~= "idle" or SmashMatchService.isInMatch(player) or StreetFightService.growWaiting(player) then
 		return false
 	end
 	for _, other in ipairs(FightReadyService.readyPlayers()) do
@@ -255,7 +255,7 @@ local function canTryInTown(player, char): boolean
 		return false
 	end
 	local scale, busy = SizeService.scaleOf(player)
-	return scale == 1 and not busy and not StreetFightService.isDown(player) and not SmashCombatService.inTownPair(player)
+	return scale == 1 and not busy and not StreetFightService.growWaiting(player) and not StreetFightService.isDown(player) and not SmashCombatService.inTownPair(player)
 end
 
 -- リングの中、コーチの立ち位置の正面（西）へ運んで、東（コーチ）を向かせる（コーチの立ち位置と同じ式）
@@ -477,14 +477,17 @@ local function placeForTry(player, char)
 end
 
 -- 体験（約 20 秒）。始められたら true（終わるまで待つ）、始められなければ false（体はジムのまま）
-local function giantTry(player, char)
+-- fromRing = true（ONBOARD-EARLY-001）: ジムのモンコンを着けて待っている子。立つ所が見つかってから外す
+local function giantTry(player, char, fromRing: boolean?)
 	local root = char:FindFirstChild("HumanoidRootPart")
 	if not root or trying[player] then
 		return false
 	end
-	if player.Parent ~= Players or player.Character ~= char or FightReadyService.isReady(player) then
+	if player.Parent ~= Players or player.Character ~= char or FightReadyService.isReady(player) ~= (fromRing == true) then
 		return false
 	end
+	-- ONBOARD-EARLY-001（Codex A1 P1）: 始められなかったら、体験が変えた物だけをもどす。もとから着けていた街のモンコンは、そのまま
+	local wasStreet = StreetFightService.isActive(player)
 	StreetFightService.skipWelcome(player) -- 運ぶ前に（見回りが先に案内を出さないように）
 	local home = char:GetPivot() -- 大きくなれなかったら、ここ（ジムのリングのそば）へもどしてガネーシャ戦へ
 	local target = placeForTry(player, char)
@@ -493,6 +496,9 @@ local function giantTry(player, char)
 	end
 	trying[player] = true
 	cancelled[player] = nil
+	if fromRing then
+		FightReadyService.setReady(player, false) -- 街へ運べると分かってから、ジムの待ちをやめる（ここまで待ち（yield）はない）
+	end
 	root.Anchored = true -- 見回りが街の中と分かるまで止めておく（地面がとどく前に落ちない・歩いて行かない）
 	-- Codex A2 P1: 待ち（yield）のあとは、毎回たしかめ直す。alive = 同じ体でまだいる。on = その上で、街のモンコンを着けたまま
 	local function alive(): boolean
@@ -516,14 +522,22 @@ local function giantTry(player, char)
 		-- 自分で街のモンコンを外した子（Codex A4 P1）: ジムへもどすが、ジムのモンコンを自動で着けてガネーシャ戦を始めない（true）
 		local byKid = cancelled[player] == true
 		cancelled[player] = nil
-		if StreetFightService.isActive(player) then
+		local keepStreet = wasStreet and not byKid
+		if StreetFightService.isActive(player) and not keepStreet then
 			StreetFightService.set(player, false, nil)
 			cancelled[player] = nil
 		end
 		SizeService.resetNow(player)
 		char:PivotTo(home)
 		root.Anchored = false
-		if byKid then
+		if byKid or keepStreet then
+			return true
+		end
+		if fromRing then
+			-- ジムで着けて待っていた子: もとの待ちにもどす（自動のガネーシャ戦にはしない・ほかの子も止めない）
+			if FightReadyService.request(player, true) then
+				markWhenStarted(player, MARK_SECONDS)
+			end
 			return true
 		end
 		return false -- run が「今は街に行けないので、ガネーシャと対戦しよう！」と 1 戦目へ
@@ -891,17 +905,26 @@ local function run(player)
 	if player.Parent ~= Players or player.Character ~= char then
 		return
 	end
-	local fromRing = false -- ONBOARD-EARLY-001: ジムのモンコンを着けた子を、体験へつないだ
 	if FightReadyService.isReady(player) then
+		-- ONBOARD-EARLY-001: ジムのモンコンを着けた子を、体験へつなぐ。すぐ外せるように少し待ってから（Codex A1 P1）
 		if giantReady() and canTakeFromRing(player) then
-			fromRing = true
-			FightReadyService.setReady(player, false)
-		else
+			local untilAt = os.clock() + (tonumber(G.EARLY_GRACE) or 1.5)
+			while os.clock() < untilAt and player.Character == char and FightReadyService.isReady(player) do
+				task.wait(0.1)
+			end
+			if player.Parent ~= Players or player.Character ~= char then
+				return
+			end
+			if canTakeFromRing(player) and FightReadyService.isReady(player) and giantTry(player, char, true) then
+				return
+			end
+		end
+		if FightReadyService.isReady(player) then
 			markWhenStarted(player, MARK_SECONDS) -- 先に自分で押した。練習が始まったら覚える
 			return
 		end
 	end
-	if touched[player] and not fromRing then
+	if touched[player] then
 		return -- 自分で着けて、もう外した（自動でまた着けない）
 	end
 	-- ONBOARD-FIRST10-001: 問いを出さずに、すぐ街の体験へ。リングは使わないので、ほかの子が遊んでいても始められる
@@ -974,8 +997,14 @@ function OnboardService.init()
 	StreetFightService.onOff(function(player)
 		if trying[player] then
 			cancelled[player] = true
-		else
-			touched[player] = true -- ONBOARD-EARLY-001: 体験の前に、街のモンコンを自分で外した子にも始めない
+		end
+	end)
+	-- ONBOARD-EARLY-001（Codex A1 P1・P2）: 本人が「外す」をおした時だけ。じゅんび中なら取り消し、体験の前なら始めない
+	StreetFightService.onDeclined(function(player)
+		if trying[player] then
+			cancelled[player] = true
+		elseif earlyOn() then
+			touched[player] = true
 		end
 	end)
 	if not (O and O.ENABLED == true) then

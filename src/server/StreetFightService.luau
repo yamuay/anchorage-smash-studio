@@ -179,6 +179,17 @@ function StreetFightService.onOff(fn)
 	table.insert(offHooks, fn)
 end
 
+-- ONBOARD-EARLY-001: 本人が自分で「外す」をおした時だけ知らせる先（街を出た・たおされた時の自動の外れでは呼ばない）
+local declineHooks = {}
+function StreetFightService.onDeclined(fn)
+	table.insert(declineHooks, fn)
+end
+local function declined(player)
+	for _, fn in ipairs(declineHooks) do
+		task.spawn(fn, player)
+	end
+end
+
 -- 着ける・外す。text は外したときに知らせる言葉（nil なら知らせない）
 function StreetFightService.set(player, value, text)
 	local newValue = value and true or nil
@@ -211,9 +222,17 @@ function StreetFightService.set(player, value, text)
 end
 
 -- ジムのモンコンのボタン・台から呼ばれる（FightReadyService.setStreetHandler）。街の中なら、ここで受けて true を返す
-local function toggle(player)
+-- want: nil（入れかえ）| true（着ける）| false（外す）。もうそのとおりなら入れかえない（ONBOARD-EARLY-001・Codex A1 P1:
+-- ジムで「外す」をおした子が街へ運ばれた直後にとどくと、前は入れかえになって、街のモンコンが着いた）
+local function toggle(player, want)
 	if not inTown(player) and not street[player] then
 		return false -- 街の外: ジムのモンコン（今までどおり）
+	end
+	if want == false and not street[player] then
+		declined(player) -- もう着けていない。「やめる」の気持ちだけ伝える（体験のじゅんびを取り消す）
+		return true
+	elseif want == true and street[player] then
+		return true
 	end
 	local now = os.clock()
 	if lastToggle[player] and now - lastToggle[player] < Config.SMASH.READY_TOGGLE_INTERVAL then
@@ -222,6 +241,7 @@ local function toggle(player)
 	lastToggle[player] = now
 	if street[player] then
 		StreetFightService.set(player, false, Config.SMASH.TEXT.notice_off)
+		declined(player)
 	else
 		FightReadyService.setReady(player, false) -- ジムのモンコンとは同時に着けない
 		StreetFightService.set(player, true, if FT then FT.TEXT.on else string.format(TX.street_on, ST.OUTS))
@@ -548,6 +568,17 @@ function StreetFightService.growBlockDist(other, scale: number?): number
 		s = if char then char:GetScale() else 1
 	end
 	return C.REACH.smashKick * s + (SizeService.GIANT - 1)
+end
+
+-- ONBOARD-EARLY-001（Codex A1 P1）: 今、時間の決まり（小さくなったあとの休み・当てられて 8 秒）で大きくなれない間か。
+-- 体験のために動かす前に見る（場所の決まりは、動かしたあとに growGuard が見る）
+function StreetFightService.growWaiting(player): boolean
+	if not FT then
+		return false
+	end
+	local t = now()
+	local at = hitAtByUser[player.UserId]
+	return t < (coolUntil[player] or 0) or (at ~= nil and t - at < FT.HIT_LOCK_SECONDS)
 end
 
 local function growGuard(player)

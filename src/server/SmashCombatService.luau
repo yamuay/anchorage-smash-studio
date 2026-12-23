@@ -832,6 +832,11 @@ function SmashCombatService.setGuard(player, on)
 	if not humanoid or humanoid.Health <= 0 or humanoid.PlatformStand then
 		return -- ふっとんでいる最中はガードできない
 	end
+	-- ONBOARD-EARLY-001（Codex A1 P1）: 体の大きさが変わっている間・止められている間は、歩く速さが 0。ここで覚えると、ガードをといたあとも歩けない
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if player:GetAttribute("BodySizing") == true or (root and root:IsA("BasePart") and root.Anchored) then
+		return
+	end
 	guarding[player] = humanoid.WalkSpeed
 	humanoid.WalkSpeed = humanoid.WalkSpeed * G.WALK_RATIO
 	player:SetAttribute("Guarding", true) -- クライアントの見た目（体のふちの色）用。真実はサーバーの guarding
