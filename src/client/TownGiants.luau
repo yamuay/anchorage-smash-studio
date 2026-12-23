@@ -21,6 +21,8 @@ local SoundFx = require(script.Parent.SoundFx)
 
 local G = Config.TOWN_GIANTS
 local GF = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.FIGHT -- GODS-FIGHT-001
+local GC = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.CHASE -- GODS-CHASE-001
+local CHASE_ON = GC ~= nil and GC.ENABLED == true
 
 local TownGiants = {}
 
@@ -469,7 +471,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	-- （前は 0.6 秒で止まり、送る間かくは 1 秒だったので、止まっては追いつく見え方になり、見えている体と当たりの場所がずれた）
 	local want = p + v * math.clamp(now - pt, 0, 1.2)
 	-- GODS-CHASE-001: 速く走る神さま（500 studs/秒ほど）は、近づける強さも上げる（前のままだと、見えている体が当たりの場所より 50 studs おくれる）
-	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * (10 + math.max(0, v.Magnitude - 200) / 15))) else want
+	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * (10 + (if CHASE_ON and look.rig then math.max(0, v.Magnitude - 200) / 15 else 0)))) else want
 	look.face = if look.face then look.face:Lerp(face, math.min(1, dt * 6)) else face
 	local state = node:GetAttribute("State")
 	local st = node:GetAttribute("ST")
@@ -521,7 +523,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local speed = v.Magnitude
 	local walking = state == "walk" and speed > 3
 	if walking then
-		look.phase += dt * math.min(speed, 320) / (9 * size) -- GODS-CHASE-001: 速く走っても、足の動きが見える速さまで
+		look.phase += dt * (if CHASE_ON and look.rig then math.min(speed, 320) else speed) / (9 * size) -- GODS-CHASE-001: 速く走っても、足の動きが見える速さまで
 	end
 	local s = math.sin(look.phase)
 	-- 組ごとの回し
