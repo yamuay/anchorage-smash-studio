@@ -53,9 +53,10 @@ local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走
 local tracks = {} -- 電車（線路ごと・クライアントと同じ並び）
 local planes = {} -- 飛行機
 local origin: Vector3? = nil
-local swings = {} -- [player] = { n, t, used }
+local swings = {} -- [player] = { [番号] = { t, technique } }（P2-RAPID-002: 技ごとの番号で持つ）
 local swingCount = {} -- [player] = 数
 local lastClaim = {} -- [player] = os.clock()
+local claimCount = {} -- P2-RAPID-002: [player] = { t = 秒の始まり, n = その 1 秒に受けた数 }（街の RAPID が ON のとき）
 
 local function rootOf(player)
 	local char = player.Character
@@ -819,7 +820,7 @@ local function onSwing(attacker, technique)
 		local scale = attacker:GetAttribute("BodyScale")
 		local giant = S.GIANT_ONE_HIT == true and typeof(scale) == "number" and scale > 1 and attacker:GetAttribute("BodySizing") ~= true
 		hitBuilding(b, look, hrp.Position, giant, attacker)
-		swings[attacker] = nil -- この技は建物に当たった（乗り物には使えない）
+		-- この技は建物に当たった（乗り物には使えない。番号を出さないので、照らし合わせる物もない）
 		return
 	end
 	if origin == nil then
@@ -827,7 +828,20 @@ local function onSwing(attacker, technique)
 	end
 	local n = (swingCount[attacker] or 0) + 1
 	swingCount[attacker] = n
-	swings[attacker] = { n = n, t = os.clock(), technique = technique }
+	-- P2-RAPID-002（Codex P1）: 技ごとの番号で持つ（前は 1 人 1 件で、通信がおそいと前の技の「当たった」が次の技に上書きされて捨てられた）。
+	-- CLAIM_WINDOW 秒をすぎた物と、CLAIM_PENDING をこえた古い物は捨てる
+	local list = swings[attacker]
+	if list == nil then
+		list = {}
+		swings[attacker] = list
+	end
+	local clock = os.clock()
+	for k, sw in pairs(list) do
+		if clock - sw.t > S.CLAIM_WINDOW or k <= n - (S.CLAIM_PENDING or 6) then
+			list[k] = nil
+		end
+	end
+	list[n] = { t = clock, technique = technique }
 	-- TOWN-REAL1X-002: 13 倍の体は、とどく距離も大きさ倍
 	Remotes.CombatEvent:FireClient(attacker, "townSwing", { n = n, reach = (C.REACH[technique] + S.VEHICLE_REACH_EXTRA) * bodyScale(attacker) })
 end
@@ -845,15 +859,31 @@ local function onClaim(player, n, kind, a, b, position)
 		return
 	end
 	local now = os.clock()
-	if lastClaim[player] and now - lastClaim[player] < S.CLAIM_INTERVAL then
+	-- P2-RAPID-002（Codex P2）: 街の RAPID が OFF なら前と同じ 0.2 秒
+	-- 街の RAPID が ON なら、間かくでなく 1 秒に CLAIM_PER_SECOND_RAPID 件まで（番号ごとに 1 回だけ使うので、短い間に続けて届いても捨てない）
+	local rapid = TownScale.FIGHT and TownScale.FIGHT.RAPID
+	if rapid and rapid.ENABLED == true then
+		local cc = claimCount[player]
+		if not cc or now - cc.t >= 1 then
+			cc = { t = now, n = 0 }
+			claimCount[player] = cc
+		end
+		cc.n += 1
+		if cc.n > (S.CLAIM_PER_SECOND_RAPID or 12) then
+			return
+		end
+	else
+		if lastClaim[player] and now - lastClaim[player] < S.CLAIM_INTERVAL then
+			return
+		end
+		lastClaim[player] = now
+	end
+	local list = swings[player]
+	local sw = list and list[n]
+	if not sw or now - sw.t > S.CLAIM_WINDOW then
 		return
 	end
-	lastClaim[player] = now
-	local sw = swings[player]
-	if not sw or sw.n ~= n or now - sw.t > S.CLAIM_WINDOW then
-		return
-	end
-	swings[player] = nil -- 1 回の技に 1 回だけ
+	list[n] = nil -- 1 回の技に 1 回だけ（照らし合わせた番号だけを使う）
 	if not StreetFightService.isActive(player) or not finite(position.X) or not finite(position.Y) or not finite(position.Z) then
 		return
 	end
@@ -1397,6 +1427,7 @@ function TownSmashService.init()
 	Remotes.TownSmash.OnServerEvent:Connect(onClaim)
 	Players.PlayerRemoving:Connect(function(player)
 		swings[player], swingCount[player], lastClaim[player], bumpedAt[player] = nil, nil, nil, nil
+		claimCount[player] = nil -- P2-RAPID-002
 	end)
 end
 
