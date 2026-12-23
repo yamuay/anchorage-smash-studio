@@ -1228,6 +1228,14 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "オーナー 2026-12-23 18:27 JST 任務書（12/30 までに HEP 100）で実装と ID 追加を承認。その場のひと休み（SOLO-REST-001）のあと 3 秒でサーバーが 13 倍にする。だめなら 1 秒おきに 5 回まで。人に負けた時・やめる・街を出た・自分で「大きく」をおした時はしない。REAL1X.FIGHT.REST_GROW.ENABLED=false で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "ONBOARD-EARLY-001",
+      "title": "自動で始まる前に自分で動いたはじめての子も、はじめての体験へつなぐ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "オーナー 2026-12-23 18:27 JST 任務書の朝晩の判定（入室 → trySmash 80% 未満なら直す）による。12/23 の記録（版 753・764・はじめての 24 回）で trySmash は 17 回（71%）、5 回は体験が始まらなかった。ジムのモンコンを着けただけの子・街へ歩いて出た 1 倍の子を体験へ。Config.ONBOARD.GIANT.EARLY=false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
