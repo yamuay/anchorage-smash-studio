@@ -20,6 +20,7 @@ local CombatMotion = require(script.Parent.CombatMotion)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local LastThirty = require(script.Parent.LastThirty) -- P2-LAST30-001
+local NavGuide = require(script.Parent.NavGuide) -- NAV-10MIN-001
 local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
@@ -184,6 +185,7 @@ local function refreshCombat()
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
+	local navText: string? = nil -- NAV-10MIN-001: 帯に出した「次にやること」（出していなければ nil）
 	-- ONBOARD-FIRST10-002（Codex #386 P2）: はじめての体験の間は、ジムでほかの子が試合中でも、試合の残り時間より体験の案内を先に出す
 	-- （体験はリングがふさがっていても始まるようになった。試合の状態は全員にとどくので、前は関係ない時計が出た）
 	local trying = state ~= nil and inTown() and player:GetAttribute("GiantTry") == true and Config.ONBOARD.GIANT ~= nil
@@ -195,11 +197,20 @@ local function refreshCombat()
 			text = string.format(Config.ONBOARD.GIANT.TEXT.target_n, n, total)
 		end
 	elseif text == nil and state ~= nil and inTown() then
-		text = giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
+		-- NAV-10MIN-001: 入ってから 10 分の間は、「街では、リングなしで戦えるよ」の代わりに「次にやること」を 1 つ出す（ウェーブの文が先）
+		local wave = giantWaveText()
+		if wave == nil then
+			navText = NavGuide.text()
+		end
+		text = wave or navText or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
 	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
+	elseif text == nil and state ~= nil then
+		navText = NavGuide.text() -- NAV-10MIN-001: ジム・ホールでリングからはなれている時（とびらから街へ）
+		text = navText
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
+	NavGuide.setShown(navText ~= nil and timerPill.Visible, timerPill)
 	if text then
 		timerLabel.Text = text
 	end
@@ -636,6 +647,7 @@ function SmashHud.init()
 	buildTimerPill()
 	buildMoveLabel()
 	buildFightPanel()
+	NavGuide.onChange(refreshCombat) -- NAV-10MIN-001: 「次にやること」が変わったら、帯を書き直す
 	-- パソコンのキー（J・K・L）。画面の入力欄を使っているときは無視
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

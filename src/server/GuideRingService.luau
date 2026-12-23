@@ -16,6 +16,7 @@ local Arena = require(Shared.Arena)
 
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
+local FukuokaTown = require(script.Parent.FukuokaTown) -- NAV-10MIN-001
 
 local N = Config.NEXT_RING
 
@@ -88,6 +89,21 @@ local function step(player: Player)
 end
 
 function GuideRingService.init()
+	-- NAV-10MIN-001: 街がわの扉の前の場所を、Workspace の属性に書く（クライアントの NavGuide が「とびらから街へ」の矢印に使う）。
+	-- 街がまだ作られていない間は、1 秒おきに 60 回までやり直す
+	local NV = Config.NAV_GUIDE
+	if type(NV) == "table" and NV.ENABLED == true then
+		task.spawn(function()
+			for _ = 1, 60 do
+				local ok, at = pcall(FukuokaTown.toWorld, 0, 0)
+				if ok and typeof(at) == "Vector3" then
+					workspace:SetAttribute("NavTownDoor", at)
+					return
+				end
+				task.wait(1)
+			end
+		end)
+	end
 	if not (type(N) == "table" and N.ENABLED == true) then
 		return
 	end
