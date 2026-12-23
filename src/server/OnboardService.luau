@@ -683,6 +683,12 @@ local function giantTry(player, char)
 		-- NEXT-FOE-002: 体験の守り（GiantTry）を外す前に、はじめての 1 体が出るまでの短い守りを入れる
 		pcall(TownGiantService.introBridge, player, Config.TOWN_GIANTS.FIRST_FOE.BRIDGE or 0)
 	end
+	-- NEXT-GOAL-001（Codex A1 P1）: 同じ体で、やめずに体験を終えた子にだけ、属性 FirstGoal を立てる（外すのは RushService。
+	-- ラッシュが無い設定では、外す係がいないので立てない）。GiantTry を外す前に立てる（左上のミッションの行を、ほめる文の間もちらっと出さない）
+	if G.FIRST == "giant" and done > 0 and not left and player.Parent == Players and player.Character == char and not cancelled[player]
+		and nextGoalOn() and type(Config.SMASH_RUSH) == "table" and Config.SMASH_RUSH.ENABLED == true then
+		player:SetAttribute("FirstGoal", true)
+	end
 	player:SetAttribute("GiantTryLong", nil)
 	player:SetAttribute("GiantTry", nil)
 	player:SetAttribute("GiantTryN", nil)
@@ -713,6 +719,9 @@ local function giantTry(player, char)
 	trying[player] = nil
 	if player.Parent ~= Players or player.Character ~= char then
 		pcall(TownGiantService.introClear, player) -- NEXT-FOE-002: 出直した・ぬけた子に守りを残さない
+		if player.Parent == Players then
+			player:SetAttribute("FirstGoal", nil) -- NEXT-GOAL-001: 出直した子には残さない
+		end
 		return true
 	end
 	if G.FIRST == "giant" then
@@ -722,6 +731,7 @@ local function giantTry(player, char)
 			okFoe, errFoe = pcall(TownGiantService.firstFoe, player)
 		else
 			pcall(TownGiantService.introClear, player) -- 守りも残さない
+			player:SetAttribute("FirstGoal", nil) -- NEXT-GOAL-001: ほめる文の間に「やめる」を押した子には残さない
 			-- ONBOARD-SIZE-001: ほめる文の間に「やめる」を押した子も、13 倍のまま残さない（Codex A2 P2）
 			if not StreetFightService.isActive(player) and not StreetFightService.isDown(player) then
 				SizeService.resetNow(player)

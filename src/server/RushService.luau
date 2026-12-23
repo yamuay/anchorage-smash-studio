@@ -235,12 +235,29 @@ function RushService.init()
 		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
 			if player:GetAttribute("GiantTry") == nil then
 				tryEndAt[player] = os.clock()
-				-- NEXT-GOAL-001: まだ 1 回もラッシュをしていない子だけ
-				local s0 = state[player]
-				if goalOn() and (s0 == nil or s0.rounds == 0) then
-					goalFrom[player] = os.clock()
-					player:SetAttribute("FirstGoal", true)
-				end
+			end
+		end)
+		-- NEXT-GOAL-001: OnboardService が、やめずに体験を終えた子に属性 FirstGoal を立てる（Codex A1 P1）。ここで時間を数え始める。
+		-- もうラッシュをしたことがある子・スイッチが切れている時は、すぐ外す
+		player:GetAttributeChangedSignal("FirstGoal"):Connect(function()
+			if player:GetAttribute("FirstGoal") ~= true then
+				goalFrom[player] = nil
+				return
+			end
+			local s0 = state[player]
+			if goalOn() and (s0 == nil or s0.rounds == 0) then
+				goalFrom[player] = os.clock()
+			else
+				player:SetAttribute("FirstGoal", nil)
+			end
+		end)
+		-- Codex A1 P2: 1 倍にもどった時は、見回りを待たずに外す（すぐまた大きくなっても残さない）。体験の直後の GRACE 秒は見ない
+		player:GetAttributeChangedSignal("BodyScale"):Connect(function()
+			local from = goalFrom[player]
+			local scale = player:GetAttribute("BodyScale")
+			local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
+			if from ~= nil and os.clock() - from >= grace and not (type(scale) == "number" and scale > 1) then
+				goalClear(player)
 			end
 		end)
 	end
@@ -277,7 +294,7 @@ function RushService.init()
 				local grace = if type(N.GRACE) == "number" then N.GRACE else 3
 				if player.Parent ~= Players then
 					goalFrom[player] = nil
-				elseif not running and (now - from >= N.MAX or (now - from >= grace and not inPlay(player, false))) then
+				elseif now - from >= N.MAX or (not running and now - from >= grace and not inPlay(player, false)) then -- Codex A1 P1: MAX は ラッシュの最中でも外す
 					goalClear(player)
 				end
 			end
