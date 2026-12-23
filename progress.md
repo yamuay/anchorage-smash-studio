@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## NEXT-GOAL-001 体験のあとの目当てを「次の光るビル」1 つに — Claude 2026-12-23
+
+> ブランチ `claude/next-goal-001`（main 95b1aa0 の上）。オーナー 2026-12-23 18:27 JST の任務書の 2 番。
+- **変更ファイル**: `src/shared/Config.luau`（`ONBOARD.GIANT.NEXT_GOAL`・`TEXT.combo_done_next`）・`src/server/OnboardService.luau`（ほめる文）・`src/server/RushService.luau`（属性 `FirstGoal` を付ける・外す）・`src/server/TownGiantService.luau`（「土はにわが来た！」の知らせを出さない）・`src/client/RankHud.luau`（ミッションの行をかくす）・`i18n/ui.json` と `src/shared/LangData`（10 言語）・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・`feature_list.json`。
+- **設計とのちがい**: 任務書は「ほかの目的の案内を重ねない」。今のコードで体験の直後に重なるのは、左上のミッションの行と「土はにわが来た！」の知らせの 2 つだったので、その 2 つを対象にした（Claude の読み）。
+- **変えないもの**: `Config.RANK.CHAIN` の順番・ミッションの数え・土はにわ・光る輪（NEXT-RING-001）・§8。
+- **人が Studio Play で見る 5 項目**: (1) 体験の終わりに「次の光るビルも ドカーン！」が出る (2) そのあと左上はランクの帯だけで、ミッションの行がない (3) 「土はにわが来た！」が出ない（土はにわは来る） (4) はじめてのラッシュが終わるとミッションの行がもどる (5) スマホ横向きで字が切れない。
+- **確かめ（クラウド）**: luau-compile・かっこ・rojo build・漢字・翻訳・check-pipeline PASS。Studio・スマホ横向き・2 人以上・実機は NOT RUN（PC で行う）。
+
 ## STUDIO-ORG-004 受け入れを公開する版ごとに変える・ゲームの芯を確定 — Claude 2026-12-22
 
 > ブランチ `claude/studio-org-004`（main 4d16c2a の上）。Ryota 2026-12-22 8:17 JST、決定カード「受け入れの決まりを、版ごとの受け入れに変えますか」で「版ごとの受け入れに変える」。8:18 JST「ディレクター役が基準にする「ゲームの芯」5 本がこれでよいです。」
