@@ -333,7 +333,6 @@ end
 -- OnboardService（はじめての体験の待つ時間をのばしてよいか）も同じ判定を使う
 StreetFightService.isPeaceful = peaceful
 StreetFightService.peaceOn = peaceOn
--- REST-GROW-001: その場のひと休みのあと、また 13 倍にする。予定は 1 人 1 つ（restGrow の中身 = その予定の印。消すと取り消し）
 -- REST-GROW-001: 自動で大きくなる体のそばに、ほかの子がいるか（街のモンコンを着けていない子もふくむ。着けている子は growGuard も見る）
 local function kidNear(player): boolean
 	local root = rootOf(player)
@@ -884,7 +883,6 @@ function StreetFightService.init()
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
 		downChar[player] = nil
 		lastFight[player] = nil
-		restGrow[player] = nil
 		cancelRestGrow(player)
 		fallen[player] = nil
 		footHits[player], wobbling[player], wasInTown[player], walker[player] = nil, nil, nil, nil
