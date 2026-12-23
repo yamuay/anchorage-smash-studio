@@ -242,6 +242,7 @@ local function build()
 		{ anchor = Vector2.new(0.5, 0.5), radius = 16 }
 	)
 	UI.stroke(reportPanel, UI.colors.gold, 4)
+	reportPanel.Name = "ReportPanel" -- RUSH-TEAM-001: ラッシュの「いっしょに」のお知らせが、通報の板を開いている間は出ないように名前を付ける（RushHud が見る）
 	reportPanel.Visible = false
 	reportPanel.ZIndex = 10 -- あとから作られる小さな帯（しっぽ取りの砂時計など）より手前に出す
 	UI.label(reportPanel, reportUi.title, UDim2.new(1, -20, 0, 44), UDim2.fromOffset(10, 10), { maxSize = 32 })
