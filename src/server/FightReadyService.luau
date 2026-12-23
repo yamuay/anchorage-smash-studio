@@ -202,7 +202,7 @@ end
 
 -- Prompt・HUD の両方から呼ばれる。want: nil（入れかえ）| true（着ける）| false（外す）。今がもうそのとおりなら何もしない
 local function toggle(player, want)
-	if streetHandler and streetHandler(player) then
+	if streetHandler and streetHandler(player, want) then
 		return -- TOWN-002: 街の中（リングなしで戦う）。StreetFightService が受けた
 	end
 	local now = os.clock()
