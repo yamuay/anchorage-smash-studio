@@ -1184,6 +1184,14 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "オーナー 2026-12-23 18:27 JST 任務書（12/30 までに HEP 100）で実装と ID 追加を承認。ほめる文を「次の光るビルも ドカーン！」に（10 言語）。はじめてのラッシュが終わるまで、左上のミッションの行と「土はにわが来た！」の知らせを出さない（最長 90 秒）。Config.ONBOARD.GIANT.NEXT_GOAL.ENABLED=false で前と同じ。Config.RANK.CHAIN はさわらない。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "REST-GROW-001",
+      "title": "大はにわ・神さまに負けたあと、3 秒でまた 13 倍にする",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "オーナー 2026-12-23 18:27 JST 任務書（12/30 までに HEP 100）で実装と ID 追加を承認。その場のひと休み（SOLO-REST-001）のあと 3 秒でサーバーが 13 倍にする。だめなら 1 秒おきに 5 回まで。人に負けた時・やめる・街を出た・自分で「大きく」をおした時はしない。REAL1X.FIGHT.REST_GROW.ENABLED=false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
