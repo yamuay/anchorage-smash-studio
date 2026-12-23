@@ -1,5 +1,5 @@
 -- SMASH-RUSH-001: 「ドカーン・ラッシュ」の残りの秒と点（本人の画面だけ・左上のランクの札のすぐ下の 1 行）。
--- 出す・消す・点はサーバーの知らせ（Remotes.Ui の "rush": { s = "run" | "end" | "off", left, score, best, hold, team }）で決まる。
+-- 出す・消す・点はサーバーの知らせ（Remotes.Ui の "rush": { s = "run" | "end" | "invite" | "off", left, score, best, hold, team }）で決まる。
 -- クライアントからは何も送らない。残りの秒は、知らせが届いた時からこの画面で数える（見た目だけ。終わりを決めるのはサーバー）
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +22,8 @@ local hideAt = nil -- 結果を出している間: 消す時
 local score, best = 0, 0
 local team = nil -- RUSH-TEAM-001: 2 人以上が同時にラッシュ中の間だけ、みんなの点の合計（サーバーの知らせ）
 local W_TEAM = 340 -- 「みんなで ○点」も出す間の札のはば
+local W_INVITE = 380 -- 「いっしょに」のお知らせを出す間の札のはば
+local wantW = W -- 今ほしい札のはば（画面からはみ出す時は place がちぢめる）
 local shownText = nil -- 字を書きかえるのは中身が変わったときだけ（訳の置きかえと毎コマ取り合わない）
 
 -- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
@@ -42,6 +44,9 @@ local function place()
 	end
 	root.Position = UDim2.fromOffset(x, y)
 	scale.Scale = k
+	-- 画面の右へはみ出さない（Codex P2: せまい窓でも札の全部が見える。字は札に合わせて小さくなる）
+	local room = (gui.AbsoluteSize.X - x - 6) / math.max(k, 0.01)
+	root.Size = UDim2.fromOffset(math.max(120, math.min(wantW, room)), H)
 end
 
 local function build()
@@ -87,15 +92,24 @@ local function onRush(data)
 	if data.s == "run" then
 		local t = tonumber(data.team)
 		team = if t and t > 0 and type(T.hud_team) == "string" then math.floor(t) else nil
-		root.Size = UDim2.fromOffset(if team then W_TEAM else W, H)
+		wantW = if team then W_TEAM else W
 		endAt = now + math.clamp(tonumber(data.left) or 0, 0, 600)
 		hideAt = nil
 	elseif data.s == "end" then
 		team = nil
-		root.Size = UDim2.fromOffset(W, H)
+		wantW = W
 		endAt = nil
 		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
 		setText(string.format(T.again, best))
+	elseif data.s == "invite" then
+		-- RUSH-TEAM-001: ほかの子がラッシュを始めた（自分はラッシュの外）。回の間・結果を出している間は、そちらを先にする
+		if endAt ~= nil or hideAt ~= nil or type(T.team_invite) ~= "string" then
+			return
+		end
+		team = nil
+		wantW = W_INVITE
+		hideAt = now + math.clamp(tonumber(data.hold) or 6, 1, 30)
+		setText(T.team_invite)
 	else
 		return
 	end

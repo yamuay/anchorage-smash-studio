@@ -83,6 +83,7 @@ end
 -- RUSH-TEAM-001: 今ラッシュ中の子へ、札の中身を送る。2 人以上が同時にラッシュ中なら、みんなに「みんなで ○点」（合計）も付ける。
 -- only = 点が入った本人（1 人だけの時は本人にだけ送る＝前と同じ）。nil = だれかの回が終わった時（残った子の札を直す）
 local inviteAt: { [Player]: number } = {}
+local teamDirty = false -- ほかの子の札の「みんなで」を、次の見回りで直す
 local function tellRunning(now: number, only: Player?)
 	local list = {}
 	local sum = 0
@@ -93,17 +94,19 @@ local function tellRunning(now: number, only: Player?)
 		end
 	end
 	local team = if R.TEAM == true and #list >= 2 then math.min(sum, R.SCORE_MAX) else nil
-	if team == nil and only == nil and R.TEAM ~= true then
-		return
-	end
 	for _, p in ipairs(list) do
-		if team ~= nil or only == nil or p == only then
-			local st = state[p]
+		local st = state[p]
+		-- 本人（点が入った子）にはすぐ送る。ほかの子には、見回り（CHECK 秒ごと・only = nil）で、合計が前に送った数と変わった時だけ送る
+		-- （Codex P2: 点が入るたびに全員へ送らない・同じ札を送り直さない・上限に着いたあとは送らない）
+		if p == only or (only == nil and st.teamSent ~= team) then
+			st.teamSent = team
 			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
-				PlayTrackService.mark(p, "rushTeam")
+				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
 			end
+		elseif st.teamSent ~= team then
+			teamDirty = true
 		end
 	end
 end
@@ -115,7 +118,7 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	s.endAt = nil
 	s.lastEnd = os.clock()
 	if R.TEAM == true then
-		tellRunning(s.lastEnd, nil) -- RUSH-TEAM-001: 残った子の「みんなで」を直す（1 人になったら消える）
+		teamDirty = true -- RUSH-TEAM-001: 残った子の「みんなで」を、次の見回りで直す（1 人になったら消える）
 	end
 	if not show then
 		tell(player, { s = "off" })
@@ -160,6 +163,7 @@ local function add(player: Player?, kind: string)
 		s.endAt = now + length
 		s.score = 0
 		s.rounds += 1
+		s.teamSent = nil
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
 		-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
@@ -172,7 +176,8 @@ local function add(player: Player?, kind: string)
 				local rested = os_ == nil or now - os_.lastEnd >= quiet
 				if other ~= player and rested and not (os_ and os_.endAt ~= nil) and now - (inviteAt[other] or -math.huge) >= gap and canStart(other, now) then
 					inviteAt[other] = now
-					Remotes.Ui:FireClient(other, "notice", R.TEXT.team_invite)
+					-- Codex P1: みんなで使う「お知らせ」の行には出さない（通報の受付の字などを消さない）。ラッシュの札の行に出す
+					tell(other, { s = "invite", hold = R.TEAM_INVITE_SHOW })
 				end
 			end
 		end
@@ -224,7 +229,7 @@ function RushService.init()
 		state[player] = nil
 		inviteAt[player] = nil
 		if R.TEAM == true and was ~= nil and was.endAt ~= nil then -- ラッシュ中の子がぬけた時だけ（Codex P2）
-			tellRunning(os.clock(), nil) -- RUSH-TEAM-001: ぬけた子の点を合計から外す
+			teamDirty = true -- RUSH-TEAM-001: ぬけた子の点を、次の見回りで合計から外す
 		end
 		tryEndAt[player] = nil
 	end)
@@ -238,6 +243,13 @@ function RushService.init()
 					if not ok then
 						warn("[RushService] " .. tostring(err))
 					end
+				end
+			end
+			if teamDirty then
+				teamDirty = false
+				local okTeam, errTeam = pcall(tellRunning, os.clock(), nil)
+				if not okTeam then
+					warn("[RushService] team " .. tostring(errTeam))
 				end
 			end
 		end
