@@ -12,6 +12,7 @@
 --   ・ENABLED = false で前と同じ（何も数えない・何も出さない）
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -193,7 +194,8 @@ local function add(player: Player?, kind: string)
 		-- RUSH-SHORT-001: その子の 1 回目（入室ごとの最初の 1 回。rounds がまだ 0・とちゅうで終わった回も 1 回と数える）だけ FIRST_SECONDS。数でない・0 以下・SECONDS 以上なら SECONDS のまま
 		local first = if type(R.FIRST_SECONDS) == "number" then R.FIRST_SECONDS else nil -- 文字の "30" は数と見ない（Codex P2）
 		local normal = if linkOn() and type(L.SECONDS) == "number" and L.SECONDS > 0 then L.SECONDS else R.SECONDS -- RUSH-LINK-001: 2 回目からの長さ
-		local length = if s.rounds == 0 and first and first > 0 and first < R.SECONDS then first else normal
+		-- 1 回目は今までどおり（FIRST_SECONDS が使えなければ R.SECONDS）。LINK.SECONDS は 2 回目から（Codex A1 P2）
+		local length = if s.rounds > 0 then normal elseif first and first > 0 and first < R.SECONDS then first else R.SECONDS
 		s.endAt = now + length
 		s.score = banked[player] or 0 -- RUSH-LINK-001: 待つ間にこわした分から始める（なければ 0）
 		banked[player] = nil
@@ -334,6 +336,17 @@ function RushService.init()
 		goalFrom[player] = nil
 		banked[player] = nil
 	end)
+	-- RUSH-LINK-001: 街を出た・1 倍にもどった・街の 1 対 1 が始まった子の、取っておいた分を消す。
+	-- 見回り（0.5 秒）のすき間で残らないように毎コマ見る（表はふだん空で、入っているのは待つ数秒の子だけ・Codex A1 P1）
+	if linkOn() then
+		RunService.Heartbeat:Connect(function()
+			for player in pairs(banked) do
+				if player.Parent ~= Players or not inPlay(player, false) then
+					banked[player] = nil
+				end
+			end
+		end)
+	end
 	task.spawn(function()
 		while true do
 			task.wait(R.CHECK)
@@ -355,12 +368,6 @@ function RushService.init()
 					goalFrom[player] = nil
 				elseif now - from >= N.MAX or (not running and now - from >= grace and not inPlay(player, false)) then -- Codex A1 P1: MAX は ラッシュの最中でも外す
 					goalClear(player)
-				end
-			end
-			-- RUSH-LINK-001: 街を出た・1 倍にもどった・街の 1 対 1 が始まった子の、取っておいた分を消す
-			for player in pairs(banked) do
-				if player.Parent ~= Players or not inPlay(player, false) then
-					banked[player] = nil
 				end
 			end
 			if teamDirty then
