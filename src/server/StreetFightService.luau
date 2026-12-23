@@ -282,7 +282,10 @@ local function kidNear(player): boolean
 		local oRoot = if other ~= player then rootOf(other) else nil
 		if oRoot and not resting[other] then
 			local d = oRoot.Position - root.Position
-			if Vector3.new(d.X, 0, d.Z).Magnitude <= StreetFightService.growBlockDist(other) then
+			-- 13 倍の体のはば（うでまで。1 倍で中心から約 2.5 studs）＋その子の体のはばより近い（Codex A3 P1）
+			local oScale = if other.Character then other.Character:GetScale() else 1
+			local body = (SizeService.GIANT + oScale) * 2.5
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= math.max(StreetFightService.growBlockDist(other), body) then
 				return true
 			end
 		end
@@ -324,7 +327,10 @@ local function planRestGrow(player)
 				while alive() and select(2, SizeService.scaleOf(player)) do
 					task.wait(0.1)
 				end
-				break
+				-- とちゅうで子や物が入ってきて 1 倍にもどった時は、のこりの回数でやり直す（Codex A3 P1）
+				if not alive() or SizeService.scaleOf(player) > 1 then
+					break
+				end
 			end
 			if n < RG.TRIES then
 				task.wait(RG.RETRY)
