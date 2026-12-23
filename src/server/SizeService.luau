@@ -177,12 +177,12 @@ local function onAsk(player: Player, intent: unknown)
 	end
 	local state = stateOf(player)
 	local now = os.clock()
+	-- REST-GROW-001: おしたことを、連打よけやできるかどうかを見る前に知らせる（サーバーの予定を必ず取り消せるように・Codex A4 P1）
+	for _, fn in ipairs(askedHooks) do
+		pcall(fn, player)
+	end
 	if state.busy and player:GetAttribute("BodyAutoGrow") == true then
-		-- REST-GROW-001（Codex A2 P1）: サーバーの予定で大きくなっている最中におした = やめる（次のコマで 1 倍へもどる）
-		for _, fn in ipairs(askedHooks) do
-			pcall(fn, player)
-		end
-		return
+		return -- サーバーの予定で大きくなっている最中におした = やめる（次のコマで 1 倍へもどる・Codex A2 P1）
 	end
 	if state.busy or now - state.lastAsk < S.REQUEST_GAP then
 		return -- 連打は数えない
@@ -193,9 +193,6 @@ local function onAsk(player: Player, intent: unknown)
 		return
 	end
 	state.lastAsk = now
-	for _, fn in ipairs(askedHooks) do
-		pcall(fn, player) -- REST-GROW-001: できるかどうかを見る前に知らせる
-	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
