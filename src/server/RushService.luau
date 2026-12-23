@@ -12,6 +12,7 @@
 --   ・ENABLED = false で前と同じ（何も数えない・何も出さない）
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -64,8 +65,14 @@ local function inPlay(player: Player, strict: boolean): boolean
 	return sizing and not strict
 end
 
+-- RUSH-LINK-001: 取っておいた点（説明は下の bank）
+local banked: { [Player]: number } = {}
+
 -- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
 local function canStart(player: Player, now: number): boolean
+	if banked[player] ~= nil and not inPlay(player, false) then
+		banked[player] = nil -- 街の外・1 対 1・1 倍と分かった所では、いつも消す（お知らせの相手をえらぶ時も・Codex A3 P1）
+	end
 	if player:GetAttribute("GiantTry") ~= nil then
 		return false
 	end
@@ -128,6 +135,22 @@ local function tellRunning(now: number, only: Player?)
 	end
 end
 
+-- RUSH-LINK-001: 回を始められない間にこわした分の点。次の回の始めの点に足す（保存しない・画面にも出さない）
+local L = if type(R) == "table" then R.LINK else nil
+local function linkOn(): boolean
+	return type(L) == "table" and L.ENABLED == true
+end
+local function bank(player: Player, points: number)
+	if not inPlay(player, false) then
+		banked[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
+		return
+	end
+	-- 点になるのは、ふつうの点と同じ「街で 13 倍」の時だけ。はじめての体験の間（GiantTry）は取っておかない
+	if linkOn() and player:GetAttribute("GiantTry") == nil and inPlay(player, true) then
+		banked[player] = math.min((banked[player] or 0) + points, R.SCORE_MAX)
+	end
+end
+
 -- full = 時間いっぱいまで続けた（行動の記録の rushDone は この時だけ。Codex P1）
 local function finish(player: Player, s, show: boolean, full: boolean?)
 	local score = s.score
@@ -168,18 +191,23 @@ local function add(player: Player?, kind: string)
 	if s.endAt ~= nil and now >= s.endAt then
 		-- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）。時間いっぱいと数えるのは、今も続けてよい様子の時だけ
 		finish(player, s, true, inPlay(player, false))
+		bank(player, points) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
 		return
 	end
 	if s.endAt == nil then
 		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
+			bank(player, points) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
 			return
 		end
 		-- RUSH-SHORT-001: その子の 1 回目（入室ごとの最初の 1 回。rounds がまだ 0・とちゅうで終わった回も 1 回と数える）だけ FIRST_SECONDS。数でない・0 以下・SECONDS 以上なら SECONDS のまま
 		local first = if type(R.FIRST_SECONDS) == "number" then R.FIRST_SECONDS else nil -- 文字の "30" は数と見ない（Codex P2）
-		local length = if s.rounds == 0 and first and first > 0 and first < R.SECONDS then first else R.SECONDS
+		local normal = if linkOn() and type(L.SECONDS) == "number" and L.SECONDS > 0 then L.SECONDS else R.SECONDS -- RUSH-LINK-001: 2 回目からの長さ
+		-- 1 回目は今までどおり（FIRST_SECONDS が使えなければ R.SECONDS）。LINK.SECONDS は 2 回目から（Codex A1 P2）
+		local length = if s.rounds > 0 then normal elseif first and first > 0 and first < R.SECONDS then first else R.SECONDS
 		s.endAt = now + length
-		s.score = 0
+		s.score = banked[player] or 0 -- RUSH-LINK-001: 待つ間にこわした分から始める（なければ 0）
+		banked[player] = nil
 		s.rounds += 1
 		s.teamSent = nil
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
@@ -257,11 +285,16 @@ function RushService.init()
 	inited = true
 	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
 	StreetFightService.onOff(function(player)
+		banked[player] = nil -- RUSH-LINK-001
 		local from = goalFrom[player]
 		local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
 		if from ~= nil and os.clock() - from >= grace then
 			goalClear(player)
 		end
+	end)
+	-- RUSH-LINK-001（Codex A2 P1）: 街の 1 対 1 の組ができたら、すぐ消す（見回りの前に組がとけても残さない）
+	SmashCombatService.onTownPair(function(player)
+		banked[player] = nil
 	end)
 	TownSmashService.onBuildingDown(function(_id, attacker)
 		add(attacker, "building")
@@ -292,6 +325,9 @@ function RushService.init()
 		player:GetAttributeChangedSignal("BodyScale"):Connect(function()
 			local from = goalFrom[player]
 			local scale = player:GetAttribute("BodyScale")
+			if not (type(scale) == "number" and scale > 1) then
+				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
+			end
 			local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
 			if from ~= nil and os.clock() - from >= grace and not (type(scale) == "number" and scale > 1) then
 				goalClear(player)
@@ -311,7 +347,19 @@ function RushService.init()
 		end
 		tryEndAt[player] = nil
 		goalFrom[player] = nil
+		banked[player] = nil
 	end)
+	-- RUSH-LINK-001: 街を出た・1 倍にもどった・街の 1 対 1 が始まった子の、取っておいた分を消す。
+	-- 見回り（0.5 秒）のすき間で残らないように毎コマ見る（表はふだん空で、入っているのは待つ数秒の子だけ・Codex A1 P1）
+	if linkOn() then
+		RunService.Heartbeat:Connect(function()
+			for player in pairs(banked) do
+				if player.Parent ~= Players or not inPlay(player, false) then
+					banked[player] = nil
+				end
+			end
+		end)
+	end
 	task.spawn(function()
 		while true do
 			task.wait(R.CHECK)
