@@ -102,6 +102,17 @@ local function current(): (string?, Vector3?, number?)
 	return T.grow, nil, nil
 end
 
+-- 矢印と赤い線を、いっしょに消す（Codex A2 P1: 線だけ古い場所に残さない）
+local beamRef: Beam? = nil
+local function hideAll()
+	if arrowHolder then
+		arrowHolder.Visible = false
+	end
+	if beamRef then
+		beamRef.Enabled = false
+	end
+end
+
 -- 見直した結果（CHECK 秒ごと。Codex A1 P2: 毎コマは調べない）
 local curText: string? = nil
 local curTarget: Vector3? = nil
@@ -124,7 +135,7 @@ function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?)
 			arrowHolder.Position = UDim2.new(0.5, 0, 1, y)
 		end
 		if not on then
-			arrowHolder.Visible = false
+			hideAll() -- Codex A2 P1: 矢印といっしょに赤い線も消す
 		end
 	end
 end
@@ -166,6 +177,7 @@ function NavGuide.init()
 		beam.Enabled = false
 		beam.Parent = Workspace.Terrain
 	end
+	beamRef = beam
 	ringConn = Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if event == "giantTarget" and type(data) == "table" and typeof(data.center) == "Vector3" then
 			ringAt = data.center
@@ -173,12 +185,7 @@ function NavGuide.init()
 			ringAt = nil
 		end
 	end)
-	local function hideArrow()
-		arrowHolder.Visible = false
-		if beam then
-			beam.Enabled = false
-		end
-	end
+	local hideArrow = hideAll
 	local nextCheck = 0
 	local lastMeters, lastWidth = -1, -1
 	local conn: RBXScriptConnection? = nil
@@ -199,6 +206,7 @@ function NavGuide.init()
 				end
 				arrowHolder:Destroy()
 				arrowHolder = nil
+				beamRef = nil
 				if beam then
 					beam:Destroy()
 					a0:Destroy()
@@ -220,7 +228,7 @@ function NavGuide.init()
 		end
 		-- ここから下は、矢印が見える間だけ
 		if not (shown and curText ~= nil and curTarget ~= nil) then
-			if arrowHolder.Visible then
+			if arrowHolder.Visible or (beam and beam.Enabled) then
 				hideArrow()
 			end
 			return
@@ -233,7 +241,7 @@ function NavGuide.init()
 		end
 		local target = curTarget
 		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
-		if flat.Magnitude < (curNear or 30) then
+		if flat.Magnitude < math.max(curNear or 30, 0.5) then
 			hideArrow() -- もう着いている
 			return
 		end

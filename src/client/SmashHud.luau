@@ -201,8 +201,18 @@ local function refreshCombat()
 		-- NAV-10MIN-001: 入ってから 10 分の間は、「街では、リングなしで戦えるよ」の代わりに「次にやること」を 1 つ出す（ウェーブの文が先）
 		-- Codex A1 P1: ウェーブの番号は 1 回始まるとサーバーにいる間ずっと残るので、ウェーブの文を先にすると案内が 1 回も出ない子が出る。
 		-- 入ってから 10 分の間は「次にやること」を先にし、案内がない時（時間がすぎた・大きさが変わっている最中など）にウェーブの文を出す（Claude の読み）
+		-- Codex A2 P1: 大はにわと戦っている最中（ウェーブの休みではない・敵が残っている）で、自分が 13 倍の時は、ウェーブの文（番号と残りの数）を先に出す。
+		-- その間も、向かう所の赤い矢印は出したままにする（navText は残す）。それ以外（1 倍・モンコンなし・休みの間）は「次にやること」が先
 		navText = NavGuide.text()
-		text = navText or giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
+		local waveText = giantWaveText()
+		local scaleNow = player:GetAttribute("BodyScale")
+		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
+			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
+		if fightingWave then
+			text = waveText
+		else
+			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
+		end -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
 	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
 	elseif text == nil and state ~= nil then
