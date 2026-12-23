@@ -47,7 +47,7 @@ local holdUntil = {} -- [player] = この時刻まで 13 倍の時間を数え�
 -- 13 倍の時間を止める時刻（holdUntil）と同じ時刻を、本人の属性 GiantFightUntil に書く（2 秒より大きく変わった時だけ書く。見た目だけに使う）
 local function markFight(player: Player, untilT: number)
 	local NV = Config.NAV_GUIDE
-	if type(NV) ~= "table" or NV.ENABLED ~= true then
+	if type(NV) ~= "table" or NV.ENABLED ~= true or phase ~= "fight" then
 		return
 	end
 	local old = player:GetAttribute("GiantFightUntil")
@@ -639,7 +639,9 @@ local function onSwing(attacker, technique)
 		g.hitBy[attacker] = t -- NEXT-FOE-002: 守りの間に、この子のほうから当てたか（hitters はごほうび用なので消さない）
 	end
 	holdUntil[attacker] = t + G.HOLD_SECONDS
-	markFight(attacker, t + G.HOLD_SECONDS)
+	if not g.res and not g.intro then
+		markFight(attacker, t + G.HOLD_SECONDS) -- Codex A4 P1: 今のウェーブの敵に当てた時だけ（街の神さま・はじめての 1 体は数えない）
+	end
 	local away = flat(g.pos - hrp.Position)
 	away = if away.Magnitude > 0.01 then away.Unit else look
 	g.node:SetAttribute("Hp", math.ceil(g.hp))
@@ -757,7 +759,9 @@ local function strike(g)
 					if left ~= nil then
 						breatherUntil[player] = t + G.BREATHER
 						holdUntil[player] = t + G.HOLD_SECONDS
-						markFight(player, t + G.HOLD_SECONDS)
+						if not g.res and not g.intro then
+							markFight(player, t + G.HOLD_SECONDS)
+						end
 						g.node:SetAttribute("StruckAt", t)
 						if not down and not guarding then
 							local away = flat(hrp.Position - g.pos)
@@ -946,7 +950,9 @@ local function think(g, dt: number, anchors)
 		if level and dist <= reach + g.def.punch[3] + G.HOLD_NEAR then
 			-- 13 倍の時間を止めるのは、本当に打ち合える近さ・同じ段のときだけ（屋根の上でずっと止まらないように。Codex P1）
 			holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
-			markFight(target, t + G.HOLD_SECONDS)
+		end
+		if level and not g.res and not g.intro and dist <= reach + g.def.punch[3] then
+			markFight(target, t + G.HOLD_SECONDS) -- Codex A4 P1: 追われているだけの間は書かない。技がとどく近さのウェーブの敵だけ
 		end
 		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
 		if dist <= reach + g.def.punch[3] * 0.5 and not level then
