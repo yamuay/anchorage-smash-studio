@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
+local TownScale = require(Shared.TownScale)
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
@@ -34,6 +35,8 @@ local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
 local lastText: string? = nil
+local expired = false -- 入ってから SECONDS 秒がすぎた（もう出さない）
+local ringConn: RBXScriptConnection? = nil
 
 local function enabled(): boolean
 	return type(N) == "table" and N.ENABLED == true and type(N.SECONDS) == "number" and type(N.TEXT) == "table"
@@ -48,61 +51,81 @@ local function rootPos(): Vector3?
 	return nil
 end
 
--- 今の「次にやること」と、向かう所（なければ nil）。出さない時は nil
-local function current(): (string?, Vector3?)
-	if not enabled() or os.clock() - startAt >= N.SECONDS then
-		return nil, nil
+-- 今の「次にやること」と、向かう所（なければ nil）と、着いたと見るきょり。出さない時は nil
+local function current(): (string?, Vector3?, number?)
+	if expired or not enabled() then
+		return nil, nil, nil
 	end
 	if ClientState.mode ~= "lobby" or player:GetAttribute("FightReady") == true or player:GetAttribute("GiantTry") == true then
-		return nil, nil
+		return nil, nil, nil
 	end
 	local pos = rootPos()
 	if not pos then
-		return nil, nil
+		return nil, nil, nil
 	end
 	local T = N.TEXT
 	if not Arena.inTown(pos) then
 		local door = Workspace:GetAttribute("NavTownDoor")
 		if typeof(door) ~= "Vector3" then
-			return nil, nil -- 街がない place・まだ場所が届いていない
+			return nil, nil, nil -- 街がない place・まだ場所が届いていない
 		end
-		return T.to_town, door
+		-- Codex A1 P2: 扉は、通るまで矢印を出す（街に入ると次の案内に変わる）
+		return T.to_town, door, if type(N.NEAR_DOOR) == "number" then N.NEAR_DOOR else 6
 	end
 	if player:GetAttribute("StreetReady") ~= true then
-		return T.mongkol, nil
+		return T.mongkol, nil, nil
 	end
 	local scale = player:GetAttribute("BodyScale")
 	local big = type(scale) == "number" and scale > 1
 	if player:GetAttribute("BodySizing") == true then
-		return nil, nil -- 大きさが変わっている最中は出さない（ちらつかせない）
+		return nil, nil, nil -- 大きさが変わっている最中は出さない（ちらつかせない）
 	end
 	if big then
-		return T.smash, ringAt
+		-- Codex A1 P2: 光る輪が出ていない時（輪が無効・近くにビルがない）は「次の光るビル」と言わない
+		if ringAt == nil then
+			return nil, nil, nil
+		end
+		return T.smash, ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
+	end
+	-- Codex A1 P2: 今は大きくなれない時（大きさの切りかえがない・街の 1 対 1 などで止められている）は「大きく」と言わない
+	local sizeOn = (TownScale :: any).SIZE ~= nil -- 「大きく」のボタンがある時だけ（SizeClient と同じ見方）
+	if not sizeOn or player:GetAttribute("BodySizeLocked") == true then
+		return nil, nil, nil
 	end
 	local coolEnd = player:GetAttribute("BodyCoolEnd")
 	if type(coolEnd) == "number" then
 		local left = math.ceil(coolEnd - Workspace:GetServerTimeNow())
 		if left > 0 then
-			return string.format(T.cool, left), nil
+			return string.format(T.cool, left), nil, nil
 		end
 	end
-	return T.grow, nil
+	return T.grow, nil, nil
 end
+
+-- 見直した結果（CHECK 秒ごと。Codex A1 P2: 毎コマは調べない）
+local curText: string? = nil
+local curTarget: Vector3? = nil
+local curNear: number? = nil
 
 -- SmashHud が、帯に出す文を聞く
 function NavGuide.text(): string?
-	local text = current()
-	return text
+	return curText
 end
 
--- SmashHud が、今この案内を帯に出しているか（出していなければ矢印もかくす）と、帯の板を知らせる
-function NavGuide.setShown(on: boolean, pill: GuiObject?)
+-- SmashHud が、今この案内を帯に出しているか（出していなければ矢印もかくす）と、帯の板・矢印を下げる高さを知らせる
+function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?)
 	shown = on
-	if pill and arrowHolder and arrowHolder.Parent ~= pill then
-		arrowHolder.Parent = pill
-	end
-	if not on and arrowHolder then
-		arrowHolder.Visible = false
+	if arrowHolder then
+		if pill and arrowHolder.Parent ~= pill then
+			arrowHolder.Parent = pill
+		end
+		local y = 4 + (extraY or 0)
+		if arrowHolder.Position.Y.Offset ~= y then
+			arrowHolder.Position = UDim2.new(0.5, 0, 1, y)
+		end
+		if not on then
+			arrowHolder.Visible = false
+		end
 	end
 end
 
@@ -143,51 +166,84 @@ function NavGuide.init()
 		beam.Enabled = false
 		beam.Parent = Workspace.Terrain
 	end
-	Remotes.Ui.OnClientEvent:Connect(function(event, data)
+	ringConn = Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if event == "giantTarget" and type(data) == "table" and typeof(data.center) == "Vector3" then
 			ringAt = data.center
 		elseif event == "giantTargetOff" then
 			ringAt = nil
 		end
 	end)
+	local function hideArrow()
+		arrowHolder.Visible = false
+		if beam then
+			beam.Enabled = false
+		end
+	end
 	local nextCheck = 0
-	RunService.Heartbeat:Connect(function()
+	local lastMeters, lastWidth = -1, -1
+	local conn: RBXScriptConnection? = nil
+	conn = RunService.Heartbeat:Connect(function()
 		local now = os.clock()
-		local text, target = nil, nil
 		if now >= nextCheck then
 			nextCheck = now + (if type(N.CHECK) == "number" then N.CHECK else 0.25)
-			text, target = current()
-			if text ~= lastText then
-				lastText = text
+			if now - startAt >= N.SECONDS then
+				-- 時間がすぎた: 案内を終わらせ、部品を消して、毎コマの見回りも止める（Codex A1 P2）
+				expired = true
+				curText, curTarget, curNear = nil, nil, nil
+				hideArrow()
+				if conn then
+					conn:Disconnect()
+				end
+				if ringConn then
+					ringConn:Disconnect()
+				end
+				arrowHolder:Destroy()
+				arrowHolder = nil
+				if beam then
+					beam:Destroy()
+					a0:Destroy()
+					a1:Destroy()
+				end
+				lastText = nil
+				if onChange then
+					onChange()
+				end
+				return
+			end
+			curText, curTarget, curNear = current()
+			if curText ~= lastText then
+				lastText = curText
 				if onChange then
 					onChange()
 				end
 			end
-		else
-			text, target = current()
 		end
-		local pos = rootPos()
-		local cam = Workspace.CurrentCamera
-		if not (shown and text ~= nil and target ~= nil and pos and cam) then
-			arrowHolder.Visible = false
-			if beam then
-				beam.Enabled = false
+		-- ここから下は、矢印が見える間だけ
+		if not (shown and curText ~= nil and curTarget ~= nil) then
+			if arrowHolder.Visible then
+				hideArrow()
 			end
 			return
 		end
+		local pos = rootPos()
+		local cam = Workspace.CurrentCamera
+		if not (pos and cam) then
+			hideArrow()
+			return
+		end
+		local target = curTarget
 		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
-		local near = if type(N.NEAR) == "number" then N.NEAR else 30
-		if flat.Magnitude < near then
-			arrowHolder.Visible = false -- もう着いている
-			if beam then
-				beam.Enabled = false
-			end
+		if flat.Magnitude < (curNear or 30) then
+			hideArrow() -- もう着いている
 			return
 		end
 		local v = cam.CFrame:VectorToObjectSpace(flat)
 		arrowMark.Rotation = math.deg(math.atan2(v.X, -v.Z)) -- 上 = カメラの前
-		local meters = flat.Magnitude * (if type(N.METERS_PER_STUD) == "number" then N.METERS_PER_STUD else 0.28)
-		arrowDist.Text = string.format(N.TEXT.dist, math.floor(meters + 0.5))
+		local meters = math.floor(flat.Magnitude * (if type(N.METERS_PER_STUD) == "number" then N.METERS_PER_STUD else 0.28) + 0.5)
+		if meters ~= lastMeters then
+			lastMeters = meters
+			arrowDist.Text = string.format(N.TEXT.dist, meters)
+		end
 		arrowHolder.Visible = true
 		if beam and a0 and a1 then
 			-- 足もと（体の大きさに合わせた高さ）から、向かう所の同じ高さへ。太さも体の大きさに合わせる
@@ -197,8 +253,11 @@ function NavGuide.init()
 			a0.WorldPosition = Vector3.new(pos.X, y, pos.Z) + flat.Unit * (3 * k)
 			a1.WorldPosition = Vector3.new(target.X, y, target.Z)
 			local w = (if type(N.BEAM_WIDTH) == "number" then N.BEAM_WIDTH else 0.8) * k
-			beam.Width0 = w
-			beam.Width1 = w
+			if w ~= lastWidth then
+				lastWidth = w
+				beam.Width0 = w
+				beam.Width1 = w
+			end
 			beam.Enabled = true
 		end
 	end)

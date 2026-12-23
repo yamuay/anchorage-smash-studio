@@ -177,6 +177,7 @@ local function giantWaveText(): string?
 	return string.format(GT.TEXT.hud, wave, left)
 end
 
+local lastBandText: string? = nil -- NAV-10MIN-001: 上の帯に最後に書いた文（もとの日本語）
 local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
 
 local function refreshCombat()
@@ -198,11 +199,10 @@ local function refreshCombat()
 		end
 	elseif text == nil and state ~= nil and inTown() then
 		-- NAV-10MIN-001: 入ってから 10 分の間は、「街では、リングなしで戦えるよ」の代わりに「次にやること」を 1 つ出す（ウェーブの文が先）
-		local wave = giantWaveText()
-		if wave == nil then
-			navText = NavGuide.text()
-		end
-		text = wave or navText or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
+		-- Codex A1 P1: ウェーブの番号は 1 回始まるとサーバーにいる間ずっと残るので、ウェーブの文を先にすると案内が 1 回も出ない子が出る。
+		-- 入ってから 10 分の間は「次にやること」を先にし、案内がない時（時間がすぎた・大きさが変わっている最中など）にウェーブの文を出す（Claude の読み）
+		navText = NavGuide.text()
+		text = navText or giantWaveText() or Config.FUKUOKA_TOWN.TEXT.street_idle -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
 	elseif text == nil and state ~= nil and isNearRing() then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
 	elseif text == nil and state ~= nil then
@@ -210,8 +210,12 @@ local function refreshCombat()
 		text = navText
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
-	NavGuide.setShown(navText ~= nil and timerPill.Visible, timerPill)
-	if text then
+	-- Codex A1 P1: HP の帯（SmashStats）が帯の下に出ている時（横長でない画面）は、矢印をその下へ下げる
+	local _, wideNav = UI.phone()
+	NavGuide.setShown(navText ~= nil and timerPill.Visible, timerPill, if statsPill.Visible and not wideNav then 28 else 0)
+	-- Codex A1 P2: 同じ文を書き直さない（Localizer が訳を書きもどす手間を出さない）
+	if text and text ~= lastBandText then
+		lastBandText = text
 		timerLabel.Text = text
 	end
 	-- P2-LAST30-001: ラスト30秒のあいだは、時計を大きく赤く（出る子の試合だけ・LastThirty が決める）

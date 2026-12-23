@@ -2236,7 +2236,8 @@ Config.NAV_GUIDE = {
 	ENABLED = true,
 	SECONDS = 600, -- 入ってから、案内を出す長さ（秒）
 	CHECK = 0.25, -- 文を見直す間（秒）
-	NEAR = 30, -- 向かう所までこれより近ければ、矢印を出さない（studs）
+	NEAR = 30, -- 光る輪のビルまでこれより近ければ、矢印を出さない（studs）
+	NEAR_DOOR = 6, -- 街への扉は、ここまで近づくまで矢印を出す（studs）
 	METERS_PER_STUD = 0.28, -- きょりの数字（1 stud = 0.28 m・TOWN-SIZE-001）
 	BEAM = true, -- 足もとから向かう所への赤い線
 	BEAM_WIDTH = 0.8, -- 線の太さ（1 倍の時。13 倍の時は 13 倍）
