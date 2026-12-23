@@ -24,6 +24,7 @@ local team = nil -- RUSH-TEAM-001: 2 人以上が同時にラッシュ中の間�
 local W_TEAM = 340 -- 「みんなで ○点」も出す間の札のはば
 local W_INVITE = 380 -- 「いっしょに」のお知らせを出す間の札のはば
 local wantW = W -- 今ほしい札のはば（画面からはみ出す時は place がちぢめる）
+local inviteOn = false -- 今、札に出ているのが「いっしょに」のお知らせ
 local shownText = nil -- 字を書きかえるのは中身が変わったときだけ（訳の置きかえと毎コマ取り合わない）
 
 -- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
@@ -80,7 +81,6 @@ end
 -- RUSH-TEAM-001: 「いっしょに」のお知らせを出してよい時。ランクの札が出ていて（＝そのすぐ下の決まった場所に置ける）、
 -- ランクの板・通報の板・「スタッフに知らせる」の板を開いていない時だけ（Codex P1: ほかの画面と重ねない）
 local INVITE_BLOCK = { "RankPanel", "ReportPanel", "ReportNotify" }
-local inviteOn = false -- 今、札に出ているのが「いっしょに」のお知らせ
 local function inviteOk(): boolean
 	local rank = UI.gui:FindFirstChild("RankHud")
 	if not (rank and rank:IsA("GuiObject") and rank.Visible) then
