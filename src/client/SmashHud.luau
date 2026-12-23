@@ -95,6 +95,7 @@ local function showFoeHp(character: Instance, hp: number)
 	end)
 end
 local lastPress = -math.huge
+local lastTech = nil -- P2-RAPID-002: 最後に出した技の区分（サーバーと同じ SizeRules.orderGap に使う）
 local lastAttackAt = -math.huge -- 最後に技を出した時刻（どの区分でも 1 つ。サーバーと同じ数え方: 最後の攻撃から COOLDOWN[区分] あける）
 -- P1-MOTION-002: コンビネーション。chainStep[technique] = 次に出す順番、recent = つながっている技の並び（古い順）
 local chainStep = {}
@@ -447,7 +448,10 @@ end
 local function attackGap(technique)
 	-- P2-RAPID-001: 連発できる短い間（サーバーと同じ SizeRules.attackGap。街のモンコンは街の数字・ジムはジムの数字）
 	local street = HPF ~= nil and player:GetAttribute("StreetReady") == true
-	return SizeRules.attackGap(technique, S.COMBAT.COOLDOWN[technique] or 0.25, player.Character, HPF, street, S.COMBAT.RAPID)
+	local gap = SizeRules.attackGap(technique, S.COMBAT.COOLDOWN[technique] or 0.25, player.Character, HPF, street, S.COMBAT.RAPID)
+	-- P2-RAPID-002: 前の技の当たりを追いこさない間（サーバーと同じ式）
+	local pad = (S.COMBAT.RAPID and S.COMBAT.RAPID.ORDER_PAD) or 0.03
+	return math.max(gap, SizeRules.orderGap(lastTech, technique, S.COMBAT.WINDUP, pad))
 end
 
 local function attack(technique)
@@ -457,6 +461,7 @@ local function attack(technique)
 		return -- ロッカー・入場などの画面のときは出さない
 	end
 	lastAttackAt = now
+	lastTech = technique
 	local gesture = chooseGesture(technique, now)
 	CombatMotion.play(gesture) -- 先に自分のキャラを動かす（P1-MOTION-001）。当たり・ゲージはサーバーが決める
 	showMove(gesture)
@@ -483,6 +488,7 @@ local function easyAttack()
 		return
 	end
 	lastAttackAt = now
+	lastTech = technique
 	easyAt = now
 	easyStep = easyStep % #E.SEQ + 1
 	table.clear(recent) -- ふだんのボタンのコンビの名前を出さない（かんたん操作はコンビに数えない）
@@ -791,6 +797,9 @@ function SmashHud.init()
 					end
 				end
 				specialUntil = os.clock() + total
+				-- P2-RAPID-002: 必殺技の最後の発を「前の技」にする（サーバーも最後の発を前の技として数える）
+				lastAttackAt = specialUntil
+				lastTech = CombatMotionConfig.CLASS_OF[job.steps[#job.steps]]
 				FinishFlash.special(job.id)
 			end
 		elseif event == "specialLight" then

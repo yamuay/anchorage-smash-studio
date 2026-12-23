@@ -50,6 +50,14 @@
 - **Codex A2（9656740）= FIX-NEEDED（P0 なし・P1 2・P2 2）→ P1 を直した**: 体験を始められずジムへもどす時、ほかの子が着けた・練習や試合が始まっていたら着けない（その子の練習を対戦に変えない）／街へ運ぶじゅんびの間は、ランクのワープを受けない（属性 `OnboardMoving`）。**直さない P2**: 着けて 0.5 秒の間の「やめる」は、連打よけで受けない（2 回おしの子が、すぐ外れてしまうため。0.5〜1.5 秒は外せる・Studio で 0.6 秒を確認）／街で「着ける」がもう着けている時に入れかえないのは、`EARLY` に関係ない共通の直し。
 - **Studio（f249548・1 人・PC）PASS**: 0.6 秒で外すと運ばれない・着けたまま 2.6 秒で街へ、4.8 秒で 13 倍・街へ出た子も 3.8 秒で 13 倍・何もしない子は前と同じ・ガードのあとの速さが 0 にならない。運ばれた直後の「外す」では、街のモンコンが 0.05 秒だけ着いて外れ、体験は取り消された。
 - **NOT RUN**: 直したあとの Studio と Codex・2 人以上・実機。
+## P2-RAPID-002 連発の Codex の指摘の直し — Claude 2026-12-24
+
+> ブランチ `claude/p2-rapid-002`（main 91f5673 の上）。PR #416（P2-RAPID-001）のマージ後に、100 人のスレッドが Codex で見た結果（FIX-NEEDED・P0 なし・P1 2 つ・P2 4 つ）の直し。
+- **P1-1 強い技が消える**: ハイキックの 0.2 秒あとのジャブが先に当たり（0.28 秒 < 0.30 秒）、当たった相手の続けて当たらない間（HIT_IMMUNE）でハイキックが消えていた。`SizeRules.orderGap`（WINDUP[前] − WINDUP[次] ＋ `RAPID.ORDER_PAD` 0.03）を、サーバーの `SmashCombatService.attack` とクライアントの `SmashHud` の両方で間かくの下限に。変わるのはハイキックのあとのジャブだけ（0.2 → 0.25 秒）。必殺技のあとは最後の発を前の技として数える（クライアントもそろえた）。
+- **P1-2 乗り物の「当たった」が捨てられる**: `TownSmashService` の待ちを 1 人 1 件から、技の番号ごと（`CLAIM_PENDING` 6 件・`CLAIM_WINDOW` 1 秒）に。照らし合わせた番号だけを 1 回使う。
+- **P2**: `CombatAttack` の受信は 1 人 1 秒に 30 まで／乗り物の受ける間かくは街の RAPID が ON のとき `CLAIM_INTERVAL_RAPID` 0.05 秒・OFF のとき前の 0.2 秒（`CLAIM_INTERVAL` を 0.2 にもどした）／`RAPID.GAP` の 0・負・NaN・10 以上は使わない（前の数え方）／SPEC FR-2C.56 の受け入れ欄と S8 の行を今の動きに。
+- **変更ファイル**: `src/shared/SizeRules.luau`・`src/shared/Config.luau`・`src/server/SmashCombatService.luau`・`src/client/SmashHud.luau`・`src/server/TownSmashService.luau`・`docs/SPEC.md`。
+- **確かめ（クラウド）**: `rojo build` PASS・`luau-compile` 5 ファイル PASS・`attackGap`/`orderGap` の式のテスト 11 通り（全 9 組で次の技が前の技より後に当たる）PASS・かっこ・漢字・i18n strict PASS。**Studio・スマホ・2 人・Codex の見直しは NOT RUN**（100 人のスレッドがまとめて回す）。
 
 ## GODS-CHASE-001 襲ってくる神さまを 5 倍速く・建物の上もジャンプして追う — Claude 2026-12-23
 

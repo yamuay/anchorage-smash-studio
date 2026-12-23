@@ -91,9 +91,13 @@ end
 -- base は Config.SMASH.COMBAT.COOLDOWN[区分]。street は「街のモンコンを着けているか」。gym は Config.SMASH.COMBAT.RAPID（ジムの本物のプレイヤーの手の技）。
 -- 街のモンコンで fight.RAPID が入っていれば その GAP[区分]（大きさによらない）、切ってあれば前と同じ base ＋ 13 倍の出始めのおそさ。
 -- 街のモンコンでない（ジム）なら gym の GAP[区分]、切ってあれば base
+-- P2-RAPID-002（Codex P2）: 0・負・NaN・とても大きい数は使わない（前と同じ数え方にもどる）
 local function rapidGap(rapid: any, technique: string): number?
-	if rapid ~= nil and rapid.ENABLED == true and rapid.GAP ~= nil and typeof(rapid.GAP[technique]) == "number" then
-		return rapid.GAP[technique]
+	if rapid ~= nil and rapid.ENABLED == true and type(rapid.GAP) == "table" then
+		local v = rapid.GAP[technique]
+		if typeof(v) == "number" and v == v and v > 0 and v < 10 then
+			return v
+		end
 	end
 	return nil
 end
@@ -103,6 +107,22 @@ function SizeRules.attackGap(technique: string, base: number, character: Model?,
 		return rapidGap(gym, technique) or base
 	end
 	return rapidGap(fight.RAPID, technique) or (base + SizeRules.giantWindup(character, fight))
+end
+
+-- P2-RAPID-002（Codex P1）: 前の技の当たりを、あとの技の当たりが追いこさないための、いちばん短い間（秒）。
+-- 当たるまでの遅れ（WINDUP）は技ごとにちがう（ジャブ 0.08・ハイキック 0.3）。ハイキックの 0.2 秒あとにジャブを出すと、ジャブが
+-- 0.28 秒に先に当たり、当たった相手の「続けて当たらない間」（HIT_IMMUNE）でハイキックが消えていた。
+-- 次の技は、前の技の当たりより pad 秒あとに当たる間をあける = WINDUP[前] − WINDUP[次] ＋ pad（0 より小さければ 0）。
+-- 13 倍の出始めのおそさは前と次の両方に同じだけ足されるので、差には入らない。prev が nil（はじめの技）なら 0
+function SizeRules.orderGap(prev: string?, nextTechnique: string, windup: { [string]: number }, pad: number): number
+	if prev == nil then
+		return 0
+	end
+	local a, b = windup[prev], windup[nextTechnique]
+	if typeof(a) ~= "number" or typeof(b) ~= "number" then
+		return 0
+	end
+	return math.max(0, a - b + pad)
 end
 
 return SizeRules

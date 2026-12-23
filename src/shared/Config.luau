@@ -1003,8 +1003,10 @@ Config.FUKUOKA_TOWN = {
 		ROAD_VEHICLE_SLACK = 5, -- 車とバス: 申し出た番号の車の、サーバーで出した位置とのずれ（通信の遅れ・止まり始めのずれの分）
 		MOVING_TOLERANCE = 6, -- 電車と飛行機: サーバーの時計で出した位置とのずれ（通信の遅れの分）
 		CLAIM_WINDOW = 1.0, -- サーバーが技を受け付けてから、この秒のうちに届いた「当たった」だけ使う
-		-- P2-RAPID-001: 0.2 → 0.12（街の技の間がいちばん短くて 0.2 秒になったので、通信のゆれで次の技の「当たった」を捨てないように。1 回の技に 1 回だけ、は今のまま）
-		CLAIM_INTERVAL = 0.12, -- 「当たった」を受け付ける間かく（連打の通信を捨てる）
+		CLAIM_INTERVAL = 0.2, -- 「当たった」を受け付ける間かく（連打の通信を捨てる）。街の RAPID が OFF のときはこれ（前と同じ）
+		-- P2-RAPID-001/002: 街の RAPID が ON のときの間かく。技ごとの番号で 1 回ずつ照らし合わせるので（CLAIM_PENDING）、ゆれでかたまって届いた知らせも捨てない短さ
+		CLAIM_INTERVAL_RAPID = 0.05,
+		CLAIM_PENDING = 6, -- P2-RAPID-002（Codex P1）: 1 人がまだ「当たった」を受けていない技を、番号ごとにいくつまで持つか（古いものから捨てる・CLAIM_WINDOW 秒で消える）
 		FLASH = { times = 3, period = 0.09 }, -- 建物の点滅（回数・1 回の明るい時間の秒）
 		FLY_SECONDS = 1.6, -- 吹っ飛ぶ動きの長さ（そのあと見えなくなる）
 		-- TOWN-015 v2: メッシュの一覧（TownSmashLayout.json）のほかに、こわせる建物。luau = true は Luau の部品だけでできている物（四角の中の部品を消す）
@@ -1818,6 +1820,9 @@ Config.SMASH = {
 		RAPID = {
 			ENABLED = true,
 			GAP = { jab = 0.2, frontKick = 0.35, smashKick = 0.55 },
+			-- P2-RAPID-002（Codex P1）: あとの技が前の技より先に当たらないよう、前の技の当たりからこの秒はあけて当てる（SizeRules.orderGap・街もジムも）。
+			-- ハイキックのあとのジャブは 0.2 → 0.25 秒になる。ほかの組み合わせは GAP のほうが長いので変わらない
+			ORDER_PAD = 0.03,
 		},
 		WINDUP = { jab = 0.08, frontKick = 0.15, smashKick = 0.3 }, -- 動き（見た目）に合わせて、当たるまでの遅れ（秒）
 		REACH = { jab = 5.5, frontKick = 6.5, smashKick = 7.5 }, -- 当たる距離（水平・studs。キャラ中心どうし）
