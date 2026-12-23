@@ -95,7 +95,7 @@ function GuideRingService.init()
 	if type(NV) == "table" and NV.ENABLED == true then
 		task.spawn(function()
 			for _ = 1, 60 do
-				local ok, at = pcall(FukuokaTown.toWorld, 0, 0)
+				local ok, at = pcall(FukuokaTown.toWorld, 0, NV.DOOR_IN or 0) -- Codex A3 P2: 目当ては街の中がわ（街に入った時に次の案内へ変わる）
 				if ok and typeof(at) == "Vector3" then
 					workspace:SetAttribute("NavTownDoor", at)
 					return

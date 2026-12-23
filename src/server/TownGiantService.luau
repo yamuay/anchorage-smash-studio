@@ -43,6 +43,18 @@ local nextAt = 0
 local pending = {} -- これから出す種類の id（出る所が見つかるまで待つ）
 local emptyFor = 0
 local holdUntil = {} -- [player] = この時刻まで 13 倍の時間を数えない
+-- NAV-10MIN-001（Codex A3 P1）: 大はにわと打ち合っている子だけに、帯のウェーブの文を先に出すための印。
+-- 13 倍の時間を止める時刻（holdUntil）と同じ時刻を、本人の属性 GiantFightUntil に書く（2 秒より大きく変わった時だけ書く。見た目だけに使う）
+local function markFight(player: Player, untilT: number)
+	local NV = Config.NAV_GUIDE
+	if type(NV) ~= "table" or NV.ENABLED ~= true then
+		return
+	end
+	local old = player:GetAttribute("GiantFightUntil")
+	if type(old) ~= "number" or untilT - old > 2 then
+		player:SetAttribute("GiantFightUntil", untilT)
+	end
+end
 local breatherUntil = {} -- [player] = この時刻まで、どの大はにわも打たない
 local hintAt = {} -- [player] = 案内を出した時刻
 local downs = {} -- [player] = この回にたおした数
@@ -627,6 +639,7 @@ local function onSwing(attacker, technique)
 		g.hitBy[attacker] = t -- NEXT-FOE-002: 守りの間に、この子のほうから当てたか（hitters はごほうび用なので消さない）
 	end
 	holdUntil[attacker] = t + G.HOLD_SECONDS
+	markFight(attacker, t + G.HOLD_SECONDS)
 	local away = flat(g.pos - hrp.Position)
 	away = if away.Magnitude > 0.01 then away.Unit else look
 	g.node:SetAttribute("Hp", math.ceil(g.hp))
@@ -744,6 +757,7 @@ local function strike(g)
 					if left ~= nil then
 						breatherUntil[player] = t + G.BREATHER
 						holdUntil[player] = t + G.HOLD_SECONDS
+						markFight(player, t + G.HOLD_SECONDS)
 						g.node:SetAttribute("StruckAt", t)
 						if not down and not guarding then
 							local away = flat(hrp.Position - g.pos)
@@ -932,6 +946,7 @@ local function think(g, dt: number, anchors)
 		if level and dist <= reach + g.def.punch[3] + G.HOLD_NEAR then
 			-- 13 倍の時間を止めるのは、本当に打ち合える近さ・同じ段のときだけ（屋根の上でずっと止まらないように。Codex P1）
 			holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
+			markFight(target, t + G.HOLD_SECONDS)
 		end
 		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
 		if dist <= reach + g.def.punch[3] * 0.5 and not level then

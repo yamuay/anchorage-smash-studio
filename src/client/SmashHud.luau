@@ -180,6 +180,12 @@ end
 local lastBandText: string? = nil -- NAV-10MIN-001: 上の帯に最後に書いた文（もとの日本語）
 local guardHeld = false -- P2-GUARD-001: ガードのボタン・キーをおしているか（setGuard が送ったか）
 
+-- NAV-10MIN-001: 自分が大はにわと打ち合っているか（サーバーが書く時刻 GiantFightUntil まで）
+local function fightingGiantNow(): boolean
+	local untilT = player:GetAttribute("GiantFightUntil")
+	return type(untilT) == "number" and untilT > Workspace:GetServerTimeNow()
+end
+
 local function refreshCombat()
 	if not fightPanel then
 		return
@@ -208,6 +214,7 @@ local function refreshCombat()
 		local scaleNow = player:GetAttribute("BodyScale")
 		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
 			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
+			and fightingGiantNow() -- Codex A3 P1: 自分が大はにわと打ち合っている間だけ（はなれた所の子には「次にやること」を出す）
 		if fightingWave then
 			text = waveText
 		else
@@ -662,6 +669,14 @@ function SmashHud.init()
 	buildMoveLabel()
 	buildFightPanel()
 	NavGuide.onChange(refreshCombat) -- NAV-10MIN-001: 「次にやること」が変わったら、帯を書き直す
+	player:GetAttributeChangedSignal("GiantFightUntil"):Connect(function()
+		refreshCombat()
+		local untilT = player:GetAttribute("GiantFightUntil")
+		if type(untilT) == "number" then
+			-- 打ち合いが終わる時刻に、帯を「次にやること」へもどす
+			task.delay(math.clamp(untilT - Workspace:GetServerTimeNow(), 0, 30) + 0.1, refreshCombat)
+		end
+	end)
 	-- パソコンのキー（J・K・L）。画面の入力欄を使っているときは無視
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
