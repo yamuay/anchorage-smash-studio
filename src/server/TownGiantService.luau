@@ -432,6 +432,11 @@ local function startWave(n: number)
 	wave = n
 	phase = "fight"
 	rushHoldFrom = nil -- RUSH-CLEAR-001: ウェーブが始まったら起点を消す（Codex A1 P2）
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p:GetAttribute("GiantFightUntil") ~= nil then
+			p:SetAttribute("GiantFightUntil", nil) -- NAV-10MIN-001（Codex A5 P2）: 前のウェーブの印を消す
+		end
+	end
 	introHoldUntil = nil -- NEXT-FOE-001: ウェーブが始まったら、待たせる期限は終わり
 	table.clear(pending)
 	local boss = G.BOSS_EVERY > 0 and n % G.BOSS_EVERY == 0
@@ -951,7 +956,7 @@ local function think(g, dt: number, anchors)
 			-- 13 倍の時間を止めるのは、本当に打ち合える近さ・同じ段のときだけ（屋根の上でずっと止まらないように。Codex P1）
 			holdUntil[target] = math.max(holdUntil[target] or 0, t + G.HOLD_SECONDS)
 		end
-		if level and not g.res and not g.intro and dist <= reach + g.def.punch[3] then
+		if level and not g.res and not g.intro and dist <= reach + g.def.punch[3] * 0.5 then -- Codex A5 P1: 大はにわが技を出し始めるきょりと同じ
 			markFight(target, t + G.HOLD_SECONDS) -- Codex A4 P1: 追われているだけの間は書かない。技がとどく近さのウェーブの敵だけ
 		end
 		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
