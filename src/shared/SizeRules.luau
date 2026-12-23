@@ -87,4 +87,18 @@ function SizeRules.giantWindup(character: Model?, fight: { GIANT_WINDUP: number 
 	return if character:GetScale() > 1.5 then fight.GIANT_WINDUP else 0
 end
 
+-- P2-RAPID-001: 次の技を出せるまでの間（秒）。サーバーの SmashCombatService と、クライアントの SmashHud が同じ式を使う。
+-- base は Config.SMASH.COMBAT.COOLDOWN[区分]（凍結値）。street は「街のモンコンを着けているか」。
+-- 街のモンコンで fight.RAPID が入っていれば RAPID.GAP[区分]（大きさによらない）。それ以外は前と同じ: base ＋（街のモンコンなら）13 倍の出始めのおそさ
+function SizeRules.attackGap(technique: string, base: number, character: Model?, fight: any, street: boolean): number
+	if not street or fight == nil then
+		return base
+	end
+	local rapid = fight.RAPID
+	if rapid ~= nil and rapid.ENABLED == true and rapid.GAP ~= nil and typeof(rapid.GAP[technique]) == "number" then
+		return rapid.GAP[technique]
+	end
+	return base + SizeRules.giantWindup(character, fight)
+end
+
 return SizeRules

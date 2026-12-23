@@ -1057,7 +1057,9 @@ function SmashCombatService.attack(attacker, technique, gesture, easy)
 		return false
 	end
 	local now = os.clock()
-	if lastAttack[attacker] and now - lastAttack[attacker] < C.COOLDOWN[technique] + giantWindup(attacker) then
+	-- P2-RAPID-001: 街のモンコンの間は、連発できる短い間（SizeRules.attackGap・クライアントの SmashHud と同じ式）。ジムは前と同じ COOLDOWN
+	local street = HPF ~= nil and isRealPlayer(attacker) and streetActive(attacker)
+	if lastAttack[attacker] and now - lastAttack[attacker] < SizeRules.attackGap(technique, C.COOLDOWN[technique], attacker.Character, HPF, street) then
 		return false
 	end
 	endGuard(attacker) -- P2-GUARD-001: 技を出すとガードはとける
