@@ -468,13 +468,15 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	-- TOWN-GIANT-002（Codex PR #377 P2）: サーバーは同じ速さで歩く間は 0.5 秒ごとに場所を送る。先読みはその間かくより長い 1.2 秒まで
 	-- （前は 0.6 秒で止まり、送る間かくは 1 秒だったので、止まっては追いつく見え方になり、見えている体と当たりの場所がずれた）
 	local want = p + v * math.clamp(now - pt, 0, 1.2)
-	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * 10)) else want
+	-- GODS-CHASE-001: 速く走る神さま（500 studs/秒ほど）は、近づける強さも上げる（前のままだと、見えている体が当たりの場所より 50 studs おくれる）
+	look.pos = if look.pos and (look.pos - want).Magnitude < 400 then look.pos:Lerp(want, math.min(1, dt * (10 + v.Magnitude / 25))) else want
 	look.face = if look.face then look.face:Lerp(face, math.min(1, dt * 6)) else face
 	local state = node:GetAttribute("State")
 	local st = node:GetAttribute("ST")
 	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
 	-- GODS-FIGHT-001: ふっとんでいる神さまは、飛びはじめ（FlyFrom）から落ちる所（P）へ山なりに
-	if state == "fly" then
+	-- GODS-CHASE-001: 建物の上へ・下へジャンプする神さま（jump）も同じ山なり
+	if state == "fly" or state == "jump" then
 		local from, h, ft = node:GetAttribute("FlyFrom"), node:GetAttribute("FlyH"), node:GetAttribute("FlyT")
 		if typeof(from) == "Vector3" and typeof(h) == "number" and typeof(ft) == "number" and ft > 0 then
 			local u = math.clamp(since / ft, 0, 1)
@@ -511,7 +513,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local speed = v.Magnitude
 	local walking = state == "walk" and speed > 3
 	if walking then
-		look.phase += dt * speed / (9 * size)
+		look.phase += dt * math.min(speed, 320) / (9 * size) -- GODS-CHASE-001: 速く走っても、足の動きが見える速さまで
 	end
 	local s = math.sin(look.phase)
 	-- 組ごとの回し
@@ -559,6 +561,13 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		spin = rotX(2 * math.pi * ease(u))
 		pose = { body = Vector3.zero, head = V(-0.3, 0, 0), waist = V(0.2, 0, 0), armL = V(0.6, 0, -1.3), armR = V(0.6, 0, 1.3), elbowL = V(0.4, 0, 0), elbowR = V(0.4, 0, 0),
 			legL = V(0.5, 0, -0.15), legR = V(0.2, 0, 0.15), kneeL = V(-0.8, 0, 0), kneeR = V(-0.4, 0, 0), lunge = 0, drop = 0 }
+	elseif state == "jump" and look.rig then
+		-- GODS-CHASE-001: ジャンプ: しゃがんでふみ切り → うでを上げ、ひざをかかえて飛ぶ → 足をのばして着地
+		local ft = node:GetAttribute("FlyT")
+		local u = if typeof(ft) == "number" and ft > 0 then math.clamp(since / ft, 0, 1) else 1
+		local k = math.sin(u * math.pi) -- 空中のまん中で 1
+		pose = { body = V(0.18 * k, 0, 0), head = V(-0.1 * k, 0, 0), waist = Vector3.zero, armL = V(2.4 * k, 0, -0.3 * k), armR = V(2.4 * k, 0, 0.3 * k),
+			elbowL = V(0.3 * k, 0, 0), elbowR = V(0.3 * k, 0, 0), legL = V(1.0 * k, 0, 0), legR = V(0.5 * k, 0, 0), kneeL = V(-1.3 * k, 0, 0), kneeR = V(-0.8 * k, 0, 0), lunge = 0, drop = 0 }
 	elseif state == "land" and look.rig then
 		-- 着地: しゃがんでから、かまえて立つ
 		local landT = if GF then GF.FLY.LAND else 0.5
