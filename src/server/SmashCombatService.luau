@@ -43,6 +43,8 @@ local SmashCombatService = {}
 
 local stats = {} -- [player] = { gauge, stocks, bumps, ringouts }  ※003 が結果集計に使う
 local lastAttack = {} -- [player] = os.clock()
+local lastTech = {} -- P2-RAPID-002: [player] = 最後に受け付けた技の区分（前の技の当たりを追いこさないため）
+local recvCount = {} -- P2-RAPID-002（Codex P2）: [player] = { t = 秒の始まり, n = その 1 秒に受けた CombatAttack の数 }
 local immuneUntil = {} -- [player] = os.clock()
 local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
 local onMat = {} -- [player] = true（FightReady のままマットの上に乗った）
@@ -1079,6 +1081,7 @@ end
 
 local function perform(attacker, technique, shown, now, special, easy)
 	lastAttack[attacker] = now
+	lastTech[attacker] = technique
 	if isRealPlayer(attacker) then
 		for _, fn in ipairs(attackListeners) do
 			local ok, err = pcall(fn, attacker)
@@ -1158,7 +1161,10 @@ function SmashCombatService.attack(attacker, technique, gesture, easy)
 	-- コーチの人形（本物のプレイヤーでない）は前と同じ COOLDOWN
 	local street = HPF ~= nil and isRealPlayer(attacker) and streetActive(attacker)
 	local gymRapid = if isRealPlayer(attacker) then C.RAPID else nil
-	if lastAttack[attacker] and now - lastAttack[attacker] < SizeRules.attackGap(technique, C.COOLDOWN[technique], attacker.Character, HPF, street, gymRapid) then
+	local gap = SizeRules.attackGap(technique, C.COOLDOWN[technique], attacker.Character, HPF, street, gymRapid)
+	-- P2-RAPID-002（Codex P1）: 前の技の当たりより先に当たる間では受けない（強い技が、あとの弱い技に消されないように・クライアントも同じ式）
+	gap = math.max(gap, SizeRules.orderGap(lastTech[attacker], technique, C.WINDUP, (C.RAPID and C.RAPID.ORDER_PAD) or 0.03))
+	if lastAttack[attacker] and now - lastAttack[attacker] < gap then
 		return false
 	end
 	endGuard(attacker) -- P2-GUARD-001: 技を出すとガードはとける
@@ -1743,6 +1749,17 @@ function SmashCombatService.init()
 	end
 
 	Remotes.CombatAttack.OnServerEvent:Connect(function(player, technique, gestureId, easy)
+		-- P2-RAPID-002（Codex P2）: 受ける数の上限（1 秒に 30 まで。いちばん速いジャブでも 1 秒に 5 発なので、ふつうの連打は捨てない）
+		local clock = os.clock()
+		local rc = recvCount[player]
+		if not rc or clock - rc.t >= 1 then
+			rc = { t = clock, n = 0 }
+			recvCount[player] = rc
+		end
+		rc.n += 1
+		if rc.n > 30 then
+			return
+		end
 		-- P2-JOB-001: 必殺技（gesture は受け取らない。並びはサーバーの JobBook が決める）
 		if technique == "special" then
 			if not J.ENABLED then
@@ -1803,6 +1820,7 @@ function SmashCombatService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		endFlight(player) -- P2-FLY-001
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
+		lastTech[player], recvCount[player] = nil, nil -- P2-RAPID-002
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
 		pendingOut[player] = nil
 		streetStats[player] = nil
