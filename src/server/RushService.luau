@@ -230,8 +230,19 @@ function RushService.beginFirstGoal(player: Player): boolean
 	if s0 ~= nil and s0.rounds > 0 then
 		return false
 	end
-	goalFrom[player] = os.clock()
+	-- Codex A3 P2: もう 1 倍にもどっている子（体験のとちゅうで小さくなって終わった）には始めない（1 倍では光る輪が出ない）
+	if not inPlay(player, false) then
+		return false
+	end
+	local from = os.clock()
+	goalFrom[player] = from
 	player:SetAttribute("FirstGoal", true)
+	-- Codex A3 P2: MAX 秒ちょうどで外す（見回りの 0.5 秒を待たない）。同じ案内のままの時だけ
+	task.delay(N.MAX, function()
+		if goalFrom[player] == from then
+			goalClear(player)
+		end
+	end)
 	return true
 end
 
