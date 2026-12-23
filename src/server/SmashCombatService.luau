@@ -832,6 +832,11 @@ function SmashCombatService.setGuard(player, on)
 	if not humanoid or humanoid.Health <= 0 or humanoid.PlatformStand then
 		return -- ふっとんでいる最中はガードできない
 	end
+	-- ONBOARD-EARLY-001（Codex A1 P1）: 体の大きさが変わっている間・止められている間は、歩く速さが 0。ここで覚えると、ガードをといたあとも歩けない
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if player:GetAttribute("BodySizing") == true or (root and root:IsA("BasePart") and root.Anchored) then
+		return
+	end
 	guarding[player] = humanoid.WalkSpeed
 	humanoid.WalkSpeed = humanoid.WalkSpeed * G.WALK_RATIO
 	player:SetAttribute("Guarding", true) -- クライアントの見た目（体のふちの色）用。真実はサーバーの guarding
@@ -1014,6 +1019,9 @@ local function resolveHit(attacker, technique, gesture, combo, special)
 					if dist < 0.5 or flat(d).Unit:Dot(look) >= C.CONE_DOT then
 						if guardStops(victim, hrp.Position, vhrp.Position) then
 							blockHit(attacker, victim, technique, vhrp.Position) -- P2-GUARD-001: 当たっていない（ゲージ・コンビ・必殺ゲージに数えない）
+							if hpVictim(victim) and isRealPlayer(attacker) and street.blocked then
+								street.blocked(attacker, victim) -- PEACE-GIANT-001: 13 倍の時間を数えるかどうかだけに使う
+							end
 						else
 							local pairBefore = townPair[attacker]
 							applyHit(attacker, victim, technique, hrp.Position, vhrp.Position, gesture, combo, special)
@@ -1296,6 +1304,17 @@ function SmashCombatService.inTownPair(player)
 	return townPair[player] ~= nil
 end
 
+-- RUSH-LINK-001（Codex A2 P1）: 街の 1 対 1・総攻撃の組ができた、その時に知らせる先（子だけ）
+local pairHooks = {}
+function SmashCombatService.onTownPair(fn)
+	table.insert(pairHooks, fn)
+end
+local function firePair(kid)
+	for _, fn in ipairs(pairHooks) do
+		task.spawn(fn, kid)
+	end
+end
+
 -- TOWN-SPAR-001: 街のスパーの組を作る・解く。コーチは本物の Player でない代役だけ
 function SmashCombatService.setTownPair(kid, coach)
 	if not isRealPlayer(kid) or isRealPlayer(coach) then
@@ -1306,6 +1325,7 @@ function SmashCombatService.setTownPair(kid, coach)
 	streetStats[coach] = { gauge = 0, stocks = C.STOCKS }
 	lastHitBy[kid], lastHitBy[coach] = nil, nil
 	clearCombo(kid)
+	firePair(kid)
 end
 
 function SmashCombatService.clearTownPair(kid)
@@ -1347,6 +1367,7 @@ function SmashCombatService.addTownGroup(kid, god)
 		townGp[kid] = {}
 		lastHitBy[kid] = nil
 		clearCombo(kid)
+		firePair(kid)
 	end
 	if townPair[god] ~= nil and townPair[god] ~= kid then
 		return false -- ほかの子の組の神さま
