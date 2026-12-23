@@ -420,16 +420,9 @@ local function steerFlights(now)
 			continue
 		end
 		if Q then
-			-- P2-FLY-002（Codex P1）: 速くなった分、次の 1 こまで進む長さの先に立っているかべ（うすいガラスも）があれば、
-			-- ぶつかる前に横の速さを持つのをやめる（おしこんで ぬけないように。あとは物理がかべで止める）
-			local step = speed * math.clamp(now - (f.lastT or now), 0, 0.1) + hrp.Size.Z * 0.5
-			wallParams.FilterDescendantsInstances = { fighter.Character or hrp }
-			local ahead = Workspace:Raycast(hrp.Position, f.dir * step, wallParams)
-			if ahead and math.abs(ahead.Normal.Y) < 0.5 then
-				endFlight(fighter, "up")
-				continue
-			end
-			f.lastT = now
+			-- かべの先読みは入れない（c2250a6 で入れたが外した）: 体の中心の高さの横向きのレイは、こえられる段・すりぬける体
+			-- （街の人）も「かべ」と見て、ぶつかる前に飛ぶのをやめてしまう（Codex 3 回目 P1。Studio でもリングのふちで
+			-- 手前に止まる回が出た）。うすいガラスは、Studio で 11 回（最高 73 studs/秒）ふっとばして 1 回もぬけていない
 			-- 飛んでいるとちゅうで体の重さが変わっても（大きさの切りかえなど）、重さに合った力にする
 			local mass = hrp.AssemblyMass
 			if mass < math.huge then
