@@ -65,8 +65,14 @@ local function inPlay(player: Player, strict: boolean): boolean
 	return sizing and not strict
 end
 
+-- RUSH-LINK-001: 取っておいた点（説明は下の bank）
+local banked: { [Player]: number } = {}
+
 -- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
 local function canStart(player: Player, now: number): boolean
+	if banked[player] ~= nil and not inPlay(player, false) then
+		banked[player] = nil -- 街の外・1 対 1・1 倍と分かった所では、いつも消す（お知らせの相手をえらぶ時も・Codex A3 P1）
+	end
 	if player:GetAttribute("GiantTry") ~= nil then
 		return false
 	end
@@ -131,7 +137,6 @@ end
 
 -- RUSH-LINK-001: 回を始められない間にこわした分の点。次の回の始めの点に足す（保存しない・画面にも出さない）
 local L = if type(R) == "table" then R.LINK else nil
-local banked: { [Player]: number } = {}
 local function linkOn(): boolean
 	return type(L) == "table" and L.ENABLED == true
 end
