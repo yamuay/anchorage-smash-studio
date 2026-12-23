@@ -126,6 +126,12 @@ local function inTown()
 	return hrp ~= nil and Arena.inTown(hrp.Position)
 end
 
+local function inHall()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp ~= nil and Arena.inHall(hrp.Position)
+end
+
 local function isNearRing()
 	if not state or typeof(state.ringCenter) ~= "Vector3" or typeof(state.radius) ~= "number" then
 		return false
@@ -186,12 +192,49 @@ local function fightingGiantNow(): boolean
 	return type(untilT) == "number" and untilT > Workspace:GetServerTimeNow()
 end
 
+-- NAV-10MIN-001（Codex A7 P1）: 自分が今の試合に出ているか・観戦席にいるか
+local function inMatch(): boolean
+	if state == nil then
+		return false
+	end
+	local id = tostring(player.UserId)
+	return (typeof(state.participants) == "table" and state.participants[id] == true)
+		or (typeof(state.eliminated) == "table" and state.eliminated[id] == true)
+end
+
+-- NAV-10MIN-001: 赤い矢印の置き場所（ふだんは上から 40）。HP の帯（横長でない画面の 40〜64）・技の名前（横長 38〜64・ほか 68〜94）が
+-- 出ている間は、その下へ下げる（Codex A1 P1・A7 P2）
+local navShown = false
+local function placeNav()
+	local _, wide = UI.phone()
+	local y = 0
+	if moveLabel ~= nil and moveLabel.Parent.Visible then
+		y = if wide then 28 else 58
+	elseif statsPill.Visible and not wide then
+		y = 28
+	end
+	NavGuide.setShown(navShown, timerPill, y)
+end
+
 local function refreshCombat()
 	if not fightPanel then
 		return
 	end
 	-- 上の細い帯: 試合中は残り時間。試合前は、リングの近くにいるときだけ Idle の文言（S6）
 	local text = timerText()
+	-- NAV-10MIN-001（Codex A6 P1）: 試合の状態は全員にとどく。街にいる子は試合に出ていないので、ジムのほかの子の試合の時計は出さない
+	-- （前は、だれかがジムで試合や練習を始めると、街の子の「次にやること」と赤い矢印が最大 3 分消えた）
+	-- Codex A7 P1: ホールを通る子も同じ。時計を出すのは、出ている子・観戦席の子・リングの近くで見ている子だけ
+	-- Codex A8 P1: ホールは、とびらのすぐ外がリングから 20 studs の中に入るので、近さより先に見る
+	local otherClock: string? = nil
+	local hallNav = Config.NAV_GUIDE.ENABLED == true and inHall() and NavGuide.text() ~= nil
+	if text ~= nil and Config.NAV_GUIDE.ENABLED == true then
+		if inTown() then
+			text = nil
+		elseif hallNav or (not inMatch() and not isNearRing()) then
+			otherClock, text = text, nil -- 案内がない時（10 分をすぎたなど）は、今までどおり時計を出す
+		end
+	end
 	local navText: string? = nil -- NAV-10MIN-001: 帯に出した「次にやること」（出していなければ nil）
 	-- ONBOARD-FIRST10-002（Codex #386 P2）: はじめての体験の間は、ジムでほかの子が試合中でも、試合の残り時間より体験の案内を先に出す
 	-- （体験はリングがふさがっていても始まるようになった。試合の状態は全員にとどくので、前は関係ない時計が出た）
@@ -220,16 +263,16 @@ local function refreshCombat()
 		else
 			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
 		end -- 街では試合のタイマーの代わりに、リングなしで戦えることを出す（TOWN-GIANT-001: 大はにわのウェーブの間は、その数）
-	elseif text == nil and state ~= nil and isNearRing() then
+	elseif text == nil and state ~= nil and isNearRing() and not hallNav then
 		text = typeof(state.idleText) == "string" and state.idleText or S.IDLE_TEXT
 	elseif text == nil and state ~= nil then
 		navText = NavGuide.text() -- NAV-10MIN-001: ジム・ホールでリングからはなれている時（とびらから街へ）
-		text = navText
+		text = navText or otherClock
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
 	-- Codex A1 P1: HP の帯（SmashStats）が帯の下に出ている時（横長でない画面）は、矢印をその下へ下げる
-	local _, wideNav = UI.phone()
-	NavGuide.setShown(navText ~= nil and timerPill.Visible, timerPill, if statsPill.Visible and not wideNav then 28 else 0)
+	navShown = navText ~= nil and timerPill.Visible
+	placeNav()
 	-- Codex A1 P2: 同じ文を書き直さない（Localizer が訳を書きもどす手間を出さない）
 	if text and text ~= lastBandText then
 		lastBandText = text
@@ -373,11 +416,13 @@ local function showMove(gesture)
 	moveLabel.Text = combo or (name and Intl.withMove(name, gesture)) or "" -- INTL-001: 英語の人には技の英語をそえる
 	moveLabel.TextColor3 = combo and UI.colors.red or UI.colors.ink
 	moveLabel.Parent.Visible = true
+	placeNav()
 	moveToken += 1
 	local token = moveToken
 	task.delay(combo and 1.2 or 0.7, function()
 		if token == moveToken and moveLabel then
 			moveLabel.Parent.Visible = false
+			placeNav()
 		end
 	end)
 end
