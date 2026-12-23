@@ -49,6 +49,13 @@ local function nextGoalOn(): boolean
 	local N = G and G.NEXT_GOAL
 	return type(N) == "table" and N.ENABLED == true and type(G.TEXT.combo_done_next) == "string"
 end
+-- FIRST-STEPS-001: 体験のあとの目当てを「神さま」にするか（画面の矢印〔NavGuide〕と同じ条件）
+local function godGoalOn(): boolean
+	local NG, TG = Config.NAV_GUIDE, Config.TOWN_GODS
+	return type(NG) == "table" and NG.ENABLED == true and type(NG.STEPS) == "table" and NG.STEPS.ENABLED == true
+		and type(TG) == "table" and TG.ENABLED == true and type(TG.GIANT) == "table" and TG.GIANT.ENABLED == true
+		and TownGiantService.active() and type(G.TEXT.combo_done_god) == "string"
+end
 local M = Config.SMASH.MATCH
 -- 練習が始まるのを見はる長さ（着けてから。コーチを待つ長さ〔SmashMatchService の COACH_WAIT 10 秒〕より長く・Codex P2）
 local MARK_SECONDS = M.PRACTICE_DELAY + 20
@@ -781,7 +788,7 @@ local function giantTry(player, char, fromRing: boolean?)
 		return true
 	end
 	if done > 0 then
-		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
+		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if godGoalOn() then G.TEXT.combo_done_god elseif goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
 		task.wait(2)
 	end
 	trying[player] = nil

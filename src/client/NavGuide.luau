@@ -10,6 +10,10 @@
 --   街・モンコンあり・13 倍              → 次の光るビル（矢印 = 光る輪のビル）
 -- 帯そのもの（出す・かくす・ほかの文との順番）は SmashHud が決める。はじめての体験・試合・リングのそば・大はにわのウェーブの文が先。
 -- Config.NAV_GUIDE.ENABLED = false で前と同じ
+-- FIRST-STEPS-001（オーナー 2026-12-24「ログイン直後に、大きくなって神々と戦うまでを矢印でナビゲーションするようにしてください。」・Config.NAV_GUIDE.STEPS）:
+-- 入ってから、はじめて神さまと戦うまでは、13 倍になったあとの目当てを神さま（Workspace.TownGiants の Kind = "god"）にする。
+-- 押すボタンがある番（「たたかう！」「大きく」）は、そのボタンの上に赤い ▼。扉と神さまの上にも赤い ▼。はじめての体験の間は、輪のビルへ赤い矢印。
+-- 今の様子は、この画面だけの属性 NavSteps（案内の間 true）・NavGoal（目当てが神さまの間 "god"）で、ほかの画面の部品に知らせる
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +39,7 @@ local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
 local lastText: string? = nil
+local lastSteps = false -- FIRST-STEPS-001: 前に見た stepping()
 local expired = false -- 入ってから SECONDS 秒がすぎた（もう出さない）
 local ringConn: RBXScriptConnection? = nil
 
@@ -51,12 +56,78 @@ local function rootPos(): Vector3?
 	return nil
 end
 
+-- ---- FIRST-STEPS-001 ----
+local ST = if type(N) == "table" and type(N.STEPS) == "table" and N.STEPS.ENABLED == true then N.STEPS else nil
+local stepsDone = false
+local god: Instance? = nil -- 今の目当ての神さま（Workspace.TownGiants の子）
+local nearFor = 0 -- 神さまの近くにいた秒
+local lastSeen: number? = nil -- 前に近くで見た時刻
+local buttons: { [string]: GuiObject } = {} -- 押すボタン（"fight" = たたかう！・"size" = 大きく）
+local point: string? = nil -- 今、赤い ▼ で指すボタン
+local mark: Vector3? = nil -- 今、赤い ▼ を出す場所（世界）
+
+-- 神さまと戦うまでの案内の間か
+function NavGuide.stepping(): boolean
+	return ST ~= nil and enabled() and not stepsDone and not expired
+end
+
+function NavGuide.setButton(name: string, button: GuiObject)
+	buttons[name] = button
+end
+
+local function flatDist(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+local function godPos(node: Instance?): Vector3?
+	if node == nil or node.Parent == nil or node:GetAttribute("Kind") ~= "god" or node:GetAttribute("State") == "down" then
+		return nil
+	end
+	local hp, p = node:GetAttribute("Hp"), node:GetAttribute("P")
+	if type(hp) ~= "number" or hp <= 0 or typeof(p) ~= "Vector3" then
+		return nil
+	end
+	return p
+end
+
+-- 目当ての神さま（いちばん近い。今の目当てより ずっと近い時だけ変える）
+local function pickGod(pos: Vector3): Vector3?
+	local folder = Workspace:FindFirstChild("TownGiants")
+	if not folder then
+		god = nil
+		return nil
+	end
+	local current = godPos(god)
+	local best, bestAt = god, current
+	local bestDist = if current then flatDist(current, pos) * (ST :: any).KEEP else math.huge
+	for _, node in ipairs(folder:GetChildren()) do
+		local p = if node ~= god then godPos(node) else nil
+		if p then
+			local d = flatDist(p, pos)
+			if d < bestDist then
+				best, bestAt, bestDist = node, p, d
+			end
+		end
+	end
+	god = if bestAt then best else nil
+	return bestAt
+end
+
 -- 今の「次にやること」と、向かう所（なければ nil）と、着いたと見るきょり。出さない時は nil
 local function current(): (string?, Vector3?, number?)
+	point, mark = nil, nil
 	if expired or not enabled() then
 		return nil, nil, nil
 	end
-	if ClientState.mode ~= "lobby" or player:GetAttribute("FightReady") == true or player:GetAttribute("GiantTry") == true then
+	local steps = NavGuide.stepping()
+	if ClientState.mode ~= "lobby" or player:GetAttribute("FightReady") == true then
+		return nil, nil, nil
+	end
+	if player:GetAttribute("GiantTry") == true then
+		-- はじめての体験の間: 帯の文は SmashHud が体験の文を出す。ここは輪のビルへの矢印のため
+		if steps and ringAt ~= nil and player:GetAttribute("BodySizing") ~= true then
+			return N.TEXT.smash, ringAt, N.NEAR
+		end
 		return nil, nil, nil
 	end
 	local pos = rootPos()
@@ -70,9 +141,16 @@ local function current(): (string?, Vector3?, number?)
 			return nil, nil, nil -- 街がない place・まだ場所が届いていない
 		end
 		-- Codex A1 P2: 扉は、通るまで矢印を出す（街に入ると次の案内に変わる）
+		if steps then
+			mark = door + Vector3.new(0, 7, 0)
+		end
 		return T.to_town, door, if type(N.NEAR_DOOR) == "number" then N.NEAR_DOOR else 6
 	end
 	if player:GetAttribute("StreetReady") ~= true then
+		if steps then
+			point = "fight"
+			return T.fight_button, nil, nil
+		end
 		return T.mongkol, nil, nil
 	end
 	local scale = player:GetAttribute("BodyScale")
@@ -81,6 +159,34 @@ local function current(): (string?, Vector3?, number?)
 		return nil, nil, nil -- 大きさが変わっている最中は出さない（ちらつかせない）
 	end
 	if big then
+		if steps then
+			local before = god
+			local at = pickGod(pos)
+			local now = os.clock()
+			if before ~= nil and lastSeen ~= nil and before.Parent ~= nil and before:GetAttribute("State") == "down" then
+				stepsDone = true -- 近くにいた神さまがたおれた: ここまでの案内は終わり
+			elseif at ~= nil then
+				local size = god and god:GetAttribute("Size")
+				local height = Config.TOWN_GIANTS.BODY.HEIGHT * (if type(size) == "number" then size else 1)
+				mark = at + Vector3.new(0, height + 25, 0) -- 頭の上
+				if flatDist(at, pos) < ST.NEAR_GOD then
+					if lastSeen ~= nil then
+						nearFor += math.min(now - lastSeen, 1)
+					end
+					lastSeen = now
+					if nearFor >= ST.FIGHT then
+						stepsDone = true
+					else
+						return T.god_hit, at, ST.ARROW_NEAR
+					end
+				else
+					lastSeen = nil
+					return T.god_go, at, ST.ARROW_NEAR
+				end
+			end
+			-- 神さまがまだいない時は、下のふつうの案内（次の光るビル）
+			mark = nil
+		end
 		-- Codex A1 P2: 光る輪が出ていない時（輪が無効・近くにビルがない）は「次の光るビル」と言わない
 		if ringAt == nil then
 			return nil, nil, nil
@@ -99,11 +205,28 @@ local function current(): (string?, Vector3?, number?)
 			return string.format(T.cool, left), nil, nil
 		end
 	end
+	if steps then
+		point = "size"
+	end
 	return T.grow, nil, nil
+end
+
+-- 今の様子を、この画面だけの属性に書く（ミッションの行・次のビルの ▼ をかくすため。サーバーへは届かない）
+local function publish(target: Vector3?)
+	local steps = if NavGuide.stepping() then true else nil
+	if player:GetAttribute("NavSteps") ~= steps then
+		player:SetAttribute("NavSteps", steps)
+	end
+	local goal = if steps and target ~= nil and god ~= nil and player:GetAttribute("GiantTry") ~= true and mark ~= nil and player:GetAttribute("BodyScale") ~= 1 then "god" else nil
+	if player:GetAttribute("NavGoal") ~= goal then
+		player:SetAttribute("NavGoal", goal)
+	end
 end
 
 -- 矢印と赤い線を、いっしょに消す（Codex A2 P1: 線だけ古い場所に残さない）
 local beamRef: Beam? = nil
+local tip: TextLabel? = nil -- FIRST-STEPS-001: 押すボタンの上の赤い ▼
+local pin: BasePart? = nil -- FIRST-STEPS-001: 扉・神さまの上の赤い ▼
 local function hideAll()
 	if arrowHolder then
 		arrowHolder.Visible = false
@@ -145,9 +268,93 @@ function NavGuide.onChange(fn: () -> ())
 	onChange = fn
 end
 
+-- FIRST-STEPS-001: 赤い ▼（白いふち）。ゆっくり上下に動かすのは init の見回り
+local function redMark(size: UDim2): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Name = "NavTip"
+	l.BackgroundTransparency = 1
+	l.Active = false
+	l.Size = size
+	l.Text = "▼"
+	l.TextScaled = true
+	l.Font = Enum.Font.SourceSansBold
+	l.TextColor3 = Color3.fromRGB(235, 50, 50)
+	l:SetAttribute("NoTranslate", true)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Thickness = 3
+	stroke.Parent = l
+	return l
+end
+
+local function buildSteps()
+	local t = redMark(UDim2.fromOffset(52, 52))
+	t.AnchorPoint = Vector2.new(0.5, 1)
+	t.ZIndex = 30
+	tip = t
+	local p = Instance.new("Part")
+	p.Name = "NavPin"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.one
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(90, 90)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Parent = p
+	redMark(UDim2.fromScale(1, 1)).Parent = bb
+	pin = p
+end
+
+-- 毎コマ: 見せる番の ▼ だけを出す
+local function stepMarks()
+	if not (tip and pin) then
+		return
+	end
+	local bob = math.sin(os.clock() * 5) -- ゆっくり上下（点めつしない）
+	local button: GuiObject? = nil
+	if shown and curText ~= nil and point ~= nil then
+		button = buttons[point]
+		if button == nil and point == "size" then
+			-- 「大きく」のボタン（SizeClient が作る。街の外では gui ごと消えている）
+			local gui = player:FindFirstChildOfClass("PlayerGui")
+			local sizeGui = gui and gui:FindFirstChild("TownSizeGui")
+			local found = sizeGui and sizeGui:FindFirstChild("SizeButton")
+			if found and found:IsA("GuiObject") then
+				buttons.size = found
+				button = found
+			end
+		end
+	end
+	if tip.Parent ~= button then
+		tip.Parent = button
+	end
+	if button then
+		tip.Position = UDim2.new(0.5, 0, 0, -16 + 6 * bob)
+	end
+	if shown and curText ~= nil and mark ~= nil then
+		pin.CFrame = CFrame.new(mark + Vector3.new(0, bob * (if god ~= nil and curTarget ~= nil and mark.Y - curTarget.Y > 20 then 6 else 0.6), 0))
+		if pin.Parent ~= Workspace then
+			pin.Parent = Workspace
+		end
+	elseif pin.Parent ~= nil then
+		pin.Parent = nil
+	end
+end
+
 function NavGuide.init()
 	if not enabled() then
 		return
+	end
+	if ST ~= nil then
+		buildSteps()
+		player:SetAttribute("NavSteps", true)
+		task.delay(ST.SECONDS, function()
+			stepsDone = true
+		end)
 	end
 	arrowHolder = UI.frame(UI.gui, UDim2.fromOffset(112, 32), UDim2.new(0.5, 0, 1, 4), UI.colors.panel, { anchor = Vector2.new(0.5, 0), radius = 16, transparency = 0.2 })
 	arrowHolder.Name = "NavArrow"
@@ -198,6 +405,15 @@ function NavGuide.init()
 				expired = true
 				curText, curTarget, curNear = nil, nil, nil
 				hideArrow()
+				publish(nil)
+				if tip then
+					tip:Destroy()
+					tip = nil
+				end
+				if pin then
+					pin:Destroy()
+					pin = nil
+				end
 				if conn then
 					conn:Disconnect()
 				end
@@ -219,13 +435,17 @@ function NavGuide.init()
 				return
 			end
 			curText, curTarget, curNear = current()
-			if curText ~= lastText then
+			publish(curTarget)
+			local steps = NavGuide.stepping()
+			if curText ~= lastText or steps ~= lastSteps then -- 案内の間が終わった時も、帯の大きさを直してもらう
 				lastText = curText
+				lastSteps = steps
 				if onChange then
 					onChange()
 				end
 			end
 		end
+		stepMarks()
 		-- ここから下は、矢印が見える間だけ
 		if not (shown and curText ~= nil and curTarget ~= nil) then
 			if arrowHolder.Visible or (beam and beam.Enabled) then

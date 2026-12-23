@@ -19,6 +19,7 @@ local Intl = require(script.Parent.Intl) -- INTL-001
 local SideMenu = require(script.Parent.SideMenu) -- P2-MOBILE-001
 local LangPicker = require(script.Parent.LangPicker) -- I18N-001
 local Localizer = require(script.Parent.Localizer) -- I18N-001
+local NavGuide = require(script.Parent.NavGuide) -- FIRST-STEPS-001
 
 local Hud = {}
 
@@ -543,7 +544,8 @@ function Hud.init()
 			-- もうモンコンを着けている（練習・試合へ向かっている）ときも出さない（Codex P3）
 			local returning = profile.introSeen == true or (typeof(profile.clears) == "number" and profile.clears > 0)
 			if returning and Players.LocalPlayer:GetAttribute("FightReady") ~= true then
-				Hud.notice("おかえり！ リングで遊ぼう")
+				-- FIRST-STEPS-001: 赤い矢印の案内が出る時は、リングではなく矢印の方へさそう
+				Hud.notice(if NavGuide.stepping() then Config.NAV_GUIDE.TEXT.back else "おかえり！ リングで遊ぼう")
 			end
 		end
 	end)

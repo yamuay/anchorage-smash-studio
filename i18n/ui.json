@@ -7366,5 +7366,65 @@
   "vi": "Phá tòa nhà phát sáng tiếp theo!",
   "es": "¡Derriba el siguiente edificio brillante!",
   "pt": "Derrube o próximo prédio brilhante!"
+ },
+ {
+  "ja": "下の「たたかう！」を おしてね！",
+  "en": "Press “FIGHT!” below!",
+  "ko": "아래의 「싸우자!」를 눌러!",
+  "zh-cn": "按下面的“开打！”！",
+  "zh-tw": "按下面的「開打！」！",
+  "th": "กดปุ่ม “สู้!” ด้านล่าง!",
+  "id": "Tekan “BERTARUNG!” di bawah!",
+  "vi": "Bấm “CHIẾN NÀO!” ở dưới!",
+  "es": "¡Pulsa «¡PELEA!» abajo!",
+  "pt": "Aperte “LUTAR!” embaixo!"
+ },
+ {
+  "ja": "矢印の先の 神さまと 戦おう！",
+  "en": "Follow the arrow and fight a god!",
+  "ko": "화살표를 따라가 신과 싸우자!",
+  "zh-cn": "跟着箭头去和神明战斗！",
+  "zh-tw": "跟著箭頭去和神明戰鬥！",
+  "th": "ตามลูกศรไปสู้กับเทพ!",
+  "id": "Ikuti panah dan lawan dewa!",
+  "vi": "Theo mũi tên đi đấu với thần!",
+  "es": "¡Sigue la flecha y lucha con un dios!",
+  "pt": "Siga a seta e lute com um deus!"
+ },
+ {
+  "ja": "パンチとキックで 神さまを たおそう！",
+  "en": "Beat the god with punches and kicks!",
+  "ko": "펀치와 킥으로 신을 쓰러뜨리자!",
+  "zh-cn": "用拳脚打倒神明！",
+  "zh-tw": "用拳腳打倒神明！",
+  "th": "ใช้หมัดและเตะล้มเทพให้ได้!",
+  "id": "Kalahkan dewa dengan pukulan dan tendangan!",
+  "vi": "Hạ thần bằng đấm và đá!",
+  "es": "¡Vence al dios con puños y patadas!",
+  "pt": "Vença o deus com socos e chutes!"
+ },
+ {
+  "ja": "おかえり！ 赤い矢印の方へ 進もう！",
+  "en": "Welcome back! Follow the red arrow!",
+  "ko": "다시 왔구나! 빨간 화살표를 따라가자!",
+  "zh-cn": "欢迎回来！跟着红色箭头走吧！",
+  "zh-tw": "歡迎回來！跟著紅色箭頭走吧！",
+  "th": "กลับมาแล้ว! ตามลูกศรสีแดงไปเลย!",
+  "id": "Selamat datang kembali! Ikuti panah merah!",
+  "vi": "Chào mừng trở lại! Đi theo mũi tên đỏ nào!",
+  "es": "¡Bienvenido de nuevo! ¡Sigue la flecha roja!",
+  "pt": "Bem-vindo de volta! Siga a seta vermelha!"
+ },
+ {
+  "ja": "すごい！ %dこ ドカーン！ 次は 神さまと 戦おう！",
+  "en": "Awesome! %d smashed! Next, fight a god!",
+  "ko": "대단해! %d개 쾅! 다음은 신과 싸우자!",
+  "zh-cn": "太棒了！轰飞%d栋！接下来和神明战斗！",
+  "zh-tw": "太棒了！轟飛%d棟！接下來和神明戰鬥！",
+  "th": "สุดยอด! พังไป %d หลัง! ต่อไปสู้กับเทพ!",
+  "id": "Hebat! %d hancur! Berikutnya, lawan dewa!",
+  "vi": "Tuyệt! Phá %d tòa! Tiếp theo đấu với thần!",
+  "es": "¡Genial! ¡%d derribados! ¡Ahora lucha con un dios!",
+  "pt": "Incrível! %d derrubados! Agora lute com um deus!"
  }
 ]
