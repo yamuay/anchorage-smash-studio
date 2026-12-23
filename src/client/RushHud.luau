@@ -46,7 +46,8 @@ local function place()
 	scale.Scale = k
 	-- 画面の右へはみ出さない（Codex P2: せまい窓でも札の全部が見える。字は札に合わせて小さくなる）
 	local room = (gui.AbsoluteSize.X - x - 6) / math.max(k, 0.01)
-	root.Size = UDim2.fromOffset(math.max(120, math.min(wantW, room)), H)
+	-- 前からのはば W より せまくはしない（TEAM = false の時と、とてもせまい画面は前と同じ見た目。Codex P2）
+	root.Size = UDim2.fromOffset(if wantW > W then math.max(W, math.min(wantW, room)) else W, H)
 end
 
 local function build()
@@ -104,6 +105,13 @@ local function onRush(data)
 	elseif data.s == "invite" then
 		-- RUSH-TEAM-001: ほかの子がラッシュを始めた（自分はラッシュの外）。回の間・結果を出している間は、そちらを先にする
 		if endAt ~= nil or hideAt ~= nil or type(T.team_invite) ~= "string" then
+			return
+		end
+		-- Codex P1: ランクの札が出ている時（＝そのすぐ下の決まった場所に置ける時）だけ出す。名所の説明などで札がかくれている間や、
+		-- ランクの板を開いている間は、上のお知らせの行や「やめる」と重なるので出さない（見のがしても何も失わない）
+		local rank = UI.gui:FindFirstChild("RankHud")
+		local panel = UI.gui:FindFirstChild("RankPanel")
+		if not (rank and rank:IsA("GuiObject") and rank.Visible) or (panel and panel:IsA("GuiObject") and panel.Visible) then
 			return
 		end
 		team = nil
