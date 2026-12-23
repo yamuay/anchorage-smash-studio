@@ -632,7 +632,11 @@ local function giantTry(player, char, fromRing: boolean?)
 		-- のばした分（TRY_SECONDS をすぎたあと）は、属性 GiantTryLong を立てる（みんなのウェーブを待たせない・TownGiantService）。
 		-- のばした分に入れるのは、街のモンコンの子がほかにいない間だけ（13 倍の時間が止まったまま、ほかの子と打ち合う時間をのばさない・Codex P1）
 		local first = tonumber(G.TRY_SECONDS_FIRST)
+		-- PEACE-GIANT-001: ほかの子がいても、この子が人どうしで打ち合っていなければ「1 人」と同じに待つ（打ち合ったら、すぐ前と同じ終わり方）
 		local function aloneInStreet(): boolean
+			if StreetFightService.peaceOn() then
+				return StreetFightService.isPeaceful(player)
+			end
 			for _, other in ipairs(StreetFightService.players()) do
 				if other ~= player then
 					return false
@@ -655,6 +659,10 @@ local function giantTry(player, char, fromRing: boolean?)
 				break
 			end
 			local t = os.clock()
+			-- PEACE-GIANT-001（Codex A1 P1）: のばした分を使った体験では、次のビルでも打ち合いを見る（始まったら、すぐ体験を終える）
+			if t < baseEnd and player:GetAttribute("GiantTryLong") == true and StreetFightService.peaceOn() and not aloneInStreet() then
+				break
+			end
 			if t >= baseEnd then
 				-- のばした分は 1 人の間だけ（毎回見る。ほかの子が着けたら、すぐ前と同じ「時間切れ」で終わる）
 				if not aloneInStreet() then
@@ -701,7 +709,9 @@ local function giantTry(player, char, fromRing: boolean?)
 		-- 25 秒をすぎてからこわした 1 こ目: その時ほかに街のモンコンの子がいたら、ここで終える
 		-- （見張りの間のすきまに着けた子がいても、13 倍の時間が止まったまま次の 25 秒へ進まない・Codex A2 P1）
 		local late = os.clock() >= baseEnd
-		local lateCrowd = late and not aloneInStreet()
+		-- PEACE-GIANT-001（Codex A2 P2）: のばした分を使った体験では、2 こ目からも同じ（こわしたのと打ち合いが同時でも、次の輪へ進まない）
+		local long = StreetFightService.peaceOn() and player:GetAttribute("GiantTryLong") == true
+		local lateCrowd = (late or long) and not aloneInStreet()
 		if late and deadline > baseEnd then
 			-- のばした分でこわした 1 こ目: 見張りが印を立てる前（25 秒のすぐあと）でも、ここで必ず立てる（Codex A3 P1）
 			player:SetAttribute("GiantTryLong", true)
