@@ -539,7 +539,9 @@ local function giantTry(player, char, fromRing: boolean?)
 		if fromRing then
 			-- ジムで着けて待っていた子: もとの待ちにもどす（自動のガネーシャ戦にはしない・ほかの子も止めない）
 			-- 待つ間に、ほかの子が着けた・練習や試合が始まっていたら、着けない（その子の練習を対戦に変えない・Codex A2 P1）。ボタンはいつでもおせる
-			if canStart(player, char) and FightReadyService.request(player, true) then
+			-- 着けたあと少し歩いた子も、もとの待ちにもどす（着ける時の 20 studs でなく、着けたままでいられる広さ。はなれすぎなら FightReadyService の見張りが外す・Codex A3 P1）
+			if SmashMatchService.phase() == "idle" and FightReadyService.readyCount() == 0 and not Arena.inTown(root.Position) then
+				FightReadyService.setReady(player, true)
 				markWhenStarted(player, MARK_SECONDS)
 			end
 			return true
