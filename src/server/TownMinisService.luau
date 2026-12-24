@@ -199,7 +199,24 @@ local function wanderSpots(home: Vector3, rng: Random, door: Vector3): { Vector3
 	if not (type(V) == "table" and V.ENABLED == true) then
 		return spots
 	end
-	local mid = Vector3.new(0, W.HEIGHT * 0.5, 0)
+	-- Codex A1 P2: かべは 3 つの高さ（ひざ・こし・胸）で、地面は 4 分の 1 ごとに見る（低い手すり・細い水路を通りぬけない）
+	local LEVELS = { 1.5, 3, W.HEIGHT * 0.5 }
+	local function clearPath(spot: Vector3): boolean
+		for _, h in ipairs(LEVELS) do
+			local up = Vector3.new(0, h, 0)
+			if Workspace:Raycast(home + up, spot - home, skyParams) then
+				return false
+			end
+		end
+		for _, f in ipairs({ 0.25, 0.5, 0.75 }) do
+			local want = home:Lerp(spot, f)
+			local g = TownGiantService.standable(want, W.HEIGHT)
+			if not g or math.abs(g.Y - want.Y) > V.CLIMB then
+				return false
+			end
+		end
+		return true
+	end
 	for _ = 1, V.TRIES do
 		if #spots > V.SPOTS then
 			break
@@ -210,9 +227,7 @@ local function wanderSpots(home: Vector3, rng: Random, door: Vector3): { Vector3
 		if flat(p - door).Magnitude >= W.DOOR_CLEAR then
 			local spot = TownGiantService.standable(p, W.HEIGHT)
 			if spot and math.abs(spot.Y - home.Y) <= V.CLIMB and openSpot(spot) then
-				local half = TownGiantService.standable((home + spot) / 2, W.HEIGHT)
-				if half and math.abs(half.Y - (home.Y + spot.Y) / 2) <= V.CLIMB
-					and Workspace:Raycast(home + mid, spot - home, skyParams) == nil then
+				if clearPath(spot) then
 					table.insert(spots, spot)
 				end
 			end
