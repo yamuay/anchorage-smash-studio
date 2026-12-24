@@ -184,10 +184,13 @@ local function current(): (string?, Vector3?, number?)
 			elseif at ~= nil and god ~= nil then
 				local p = TownGiants.posOf(god) or at
 				local dist = flatDist(p, pos)
+				-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても変えない。神さまのそばにいた秒も数えない）
+				local left = if (ST :: any).RUSH_FIRST == true and rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
+				local rushing = left > 0 and (ringAt ~= nil or os.clock() - ringLost < 2)
 				-- Codex A1 P1: 時間を数えるのは、横も高さも技がとどくくらいの時だけ（屋上と地上では数えない）
 				if dist < ST.FIGHT_NEAR and math.abs(p.Y - pos.Y) < ST.FIGHT_HIGH then
 					local now = os.clock()
-					if seen ~= nil and before == god then
+					if seen ~= nil and before == god and not rushing then
 						nearFor += math.min(now - seen, 1)
 					end
 					lastSeen = now
@@ -196,9 +199,7 @@ local function current(): (string?, Vector3?, number?)
 					stepsDone = true
 				else
 					closeText = dist < (if closeText then ST.FAR_GOD else ST.NEAR_GOD)
-					-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても変えない）
-					local left = if rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
-					if (ST :: any).RUSH_FIRST == true and left > 0 and (ringAt ~= nil or os.clock() - ringLost < 2) then
+					if rushing then
 						return string.format(T.rush_go, left), ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
 					end
 					onGod = true
