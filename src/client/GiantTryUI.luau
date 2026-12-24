@@ -198,6 +198,13 @@ local function placeBeacon()
 	end
 end
 
+local function showBeacon()
+	local bb = beacon and beacon:FindFirstChildOfClass("BillboardGui")
+	if bb then
+		bb.Enabled = Players.LocalPlayer:GetAttribute("NavGoal") ~= "god"
+	end
+end
+
 local function showTarget(data)
 	clearTarget()
 	if type(data) ~= "table" or typeof(data.center) ~= "Vector3" or type(data.radius) ~= "number" or type(data.top) ~= "number" then
@@ -244,6 +251,7 @@ local function showTarget(data)
 	arrow.TextColor3 = UI.colors.gold
 	arrow.TextStrokeTransparency = 0
 	arrow.Parent = bb
+	showBeacon()
 end
 
 function GiantTryUI.init()
@@ -254,6 +262,8 @@ function GiantTryUI.init()
 	if not tryOn and not ringOn then
 		return
 	end
+	-- FIRST-STEPS-001: 目当てが神さまの間（この画面だけの属性 NavGoal）は、次のビルの ▼ を出さない（目当ての印は 1 つ。足もとの輪は残す）
+	Players.LocalPlayer:GetAttributeChangedSignal("NavGoal"):Connect(showBeacon)
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
 		if event == "giantChoice" or event == "giantAfter" then
 			if tryOn then

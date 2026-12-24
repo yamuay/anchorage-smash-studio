@@ -214,13 +214,16 @@ end
 -- NAV-10MIN-001: 赤い矢印の置き場所（ふだんは上から 40）。HP の帯（横長でない画面の 40〜64）・技の名前（横長 38〜64・ほか 68〜94）が
 -- 出ている間は、その下へ下げる（Codex A1 P1・A7 P2）
 local navShown = false
+local placePills: (() -> ())? = nil -- FIRST-STEPS-001: 上の帯の大きさと場所（buildTimerPill が入れる）
 local function placeNav()
-	local _, wide = UI.phone()
+	local phone, wide = UI.phone()
 	local y = 0
 	if moveLabel ~= nil and moveLabel.Parent.Visible then
 		y = if wide then 28 else 58
 	elseif statsPill.Visible and not wide then
 		y = 28
+	elseif phone and not wide and NavGuide.stepping() then
+		y = -4 -- FIRST-STEPS-001: 帯が高い間は、矢印をすぐ下につける（アンカレP の札は上から 67）
 	end
 	NavGuide.setShown(navShown, timerPill, y)
 end
@@ -236,7 +239,10 @@ local function refreshCombat()
 	-- Codex A7 P1: ホールを通る子も同じ。時計を出すのは、出ている子・観戦席の子・リングの近くで見ている子だけ
 	-- Codex A8 P1: ホールは、とびらのすぐ外がリングから 20 studs の中に入るので、近さより先に見る
 	local otherClock: string? = nil
-	local hallNav = Config.NAV_GUIDE.ENABLED == true and inHall() and NavGuide.text() ~= nil
+	-- FIRST-STEPS-001: 神さまと戦うまでの案内の間は、リングのそば（出てすぐの場所）でも案内を先に出す
+	-- （前は「まだ試合の前だよ」が先で、ログイン直後の子に矢印が出なかった）。試合に出ている子は今までどおり
+	local hallNav = Config.NAV_GUIDE.ENABLED == true and NavGuide.text() ~= nil
+		and (inHall() or (NavGuide.stepping() and not inTown() and not inMatch()))
 	if text ~= nil and Config.NAV_GUIDE.ENABLED == true then
 		if inTown() then
 			text = nil
@@ -267,7 +273,7 @@ local function refreshCombat()
 		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
 			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
 			and fightingGiantNow() -- Codex A3 P1: 自分が大はにわと打ち合っている間だけ（はなれた所の子には「次にやること」を出す）
-		if fightingWave then
+		if fightingWave and not NavGuide.stepping() then -- FIRST-STEPS-001: 神さまへの案内の間は、文と矢印の行き先をそろえる
 			text = waveText
 		else
 			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
@@ -280,7 +286,11 @@ local function refreshCombat()
 	end
 	timerPill.Visible = text ~= nil and ClientState.mode == "lobby"
 	-- Codex A1 P1: HP の帯（SmashStats）が帯の下に出ている時（横長でない画面）は、矢印をその下へ下げる
-	navShown = navText ~= nil and timerPill.Visible
+	-- FIRST-STEPS-001: はじめての体験の間は、帯の文はそのままで、輪のビルへの赤い矢印だけ足す
+	navShown = (navText ~= nil or (trying and NavGuide.stepping() and NavGuide.text() ~= nil)) and timerPill.Visible
+	if placePills then
+		placePills()
+	end
 	placeNav()
 	-- Codex A1 P2: 同じ文を書き直さない（Localizer が訳を書きもどす手間を出さない）
 	if text and text ~= lastBandText then
@@ -294,7 +304,7 @@ local function refreshCombat()
 	-- モンコン台の吹き出しは、モンコンを着けている間・試合中は消す（リングの手前に重なって見えにくい）。自分の画面だけ
 	local hint = standHint()
 	if hint then
-		hint.Enabled = not (isReady() or (state ~= nil and state.phase == "running"))
+		hint.Enabled = not ((hallNav and NavGuide.stepping()) or isReady() or (state ~= nil and state.phase == "running"))
 	end
 	local fighting = state ~= nil and ClientState.mode == "lobby" and isReady()
 	fightPanel.Visible = fighting
@@ -572,15 +582,23 @@ local function buildTimerPill()
 	statsPill.Name = "SmashStats"
 	-- P2-MOBILE-001: 横向きのスマホは、残り時間とふっとびを横にならべて 1 段にする（下のリングが見えるように）。
 	-- ふっとびが出ていないときは、残り時間をまん中に置く
-	local function placePills()
+	-- FIRST-STEPS-001: 神さまと戦うまでの案内を出している間は、帯と字を大きくする（ログイン直後に読めるように）
+	local textLimit = timerLabel:FindFirstChildOfClass("UITextSizeConstraint")
+	local function place()
 		local _, wide = UI.phone()
-		timerPill.Size = UDim2.fromOffset(wide and 150 or 170, wide and 24 or 28)
+		local big = navShown and NavGuide.stepping()
+		local width = if big then (wide and 230 or 290) else (wide and 150 or 170)
+		timerPill.Size = UDim2.fromOffset(width, (wide and 24 or 28) + (if big then 4 else 0))
+		if textLimit then
+			textLimit.MaxTextSize = if big then 26 else 20
+		end
 		statsPill.Size = UDim2.fromOffset(wide and 150 or 170, 24)
-		timerPill.Position = UDim2.new(0.5, (wide and statsPill.Visible) and -78 or 0, 0, 8)
+		timerPill.Position = UDim2.new(0.5, (wide and statsPill.Visible) and -(width / 2 + 3) or 0, 0, 8)
 		statsPill.Position = wide and UDim2.new(0.5, 78, 0, 8) or UDim2.new(0.5, 0, 0, 40)
 	end
-	UI.onLayout(placePills)
-	statsPill:GetPropertyChangedSignal("Visible"):Connect(placePills)
+	placePills = place
+	UI.onLayout(place)
+	statsPill:GetPropertyChangedSignal("Visible"):Connect(place)
 	gaugeLabel = UI.label(statsPill, "", UDim2.new(0.6, -8, 1, -4), UDim2.fromOffset(8, 2), { color = UI.colors.red, maxSize = 18 })
 	stocksLabel = UI.label(statsPill, "", UDim2.new(0.4, -8, 1, -4), UDim2.new(0.6, 0, 0, 2), { color = UI.colors.blue, maxSize = 18 })
 end
@@ -836,6 +854,7 @@ function SmashHud.init()
 	countStroke.Thickness = 2
 	countStroke.Parent = countLabel
 	button = UI.button(panel, S.TEXT.ready_on_short, UDim2.new(1, 0, 0, 46), UDim2.new(0, 0, 1, 0), UI.colors.green, press, { anchor = Vector2.new(0, 1), maxSize = 22 })
+	NavGuide.setButton("fight", button) -- FIRST-STEPS-001
 	button.BackgroundTransparency = 0.1
 	local buttonLimit = Instance.new("UISizeConstraint") -- 小さくなったとき（やめる）は、枠いっぱい
 	buttonLimit.MaxSize = Vector2.new(230, 46)
