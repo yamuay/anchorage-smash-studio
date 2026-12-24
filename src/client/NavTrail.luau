@@ -45,7 +45,7 @@ local function build(): ScreenGui
 	s.Name = "NavTrail"
 	s.ResetOnSpawn = false
 	s.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- カメラの ViewportSize・WorldToViewportPoint と同じ範囲（ノッチの内がわ・Codex A2 P1）
-	s.DisplayOrder = UI.gui.DisplayOrder - 1 -- ボタンやパネルの下
+	s.DisplayOrder = -1 -- どのボタンやパネルより下（「大きく」のボタン・スマホのジャンプもかくさない）
 	s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	for i = 1, A.COUNT do
 		local holder = Instance.new("Frame")
@@ -96,8 +96,10 @@ local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, h
 	local v = cam:WorldToViewportPoint(to)
 	local o = cam.CFrame:PointToObjectSpace(to)
 	local flat = math.max(math.sqrt(o.X * o.X + o.Z * o.Z), 0.01)
-	-- 真横より後ろ（まっすぐ前から 75 度ほどより外）は「うしろ」。さかい目で行ったり来たりしないように、もどる所は少し前にする
-	if v.Z <= 0.5 or -o.Z < flat * (if backSide ~= 0 then 0.4 else 0.25) and (v.X < lo.X or v.X > hi.X or v.Y < lo.Y or v.Y > hi.Y) then
+	-- 前へのきょりが、行き先までのきょりの 0.15 倍より小さい（まっすぐ前から 81 度ほどより外 = 画面には入らない）時は「うしろ」。
+	-- もどる所は 0.25 倍にして、さかい目で行ったり来たりしないようにする（Codex A4 P1）
+	local far = math.sqrt(flat * flat + o.Y * o.Y)
+	if v.Z <= math.max(0.5, far * (if backSide ~= 0 then 0.25 else 0.15)) then
 		-- うしろ: 近い方の横のはしへ、ななめ下に回りこむ（「ふり向こう」と分かる形。真うしろでも折り返さない・Codex A2 P1）
 		if math.abs(o.X) > flat * 0.35 or backSide == 0 then
 			backSide = if o.X >= 0 then 1 else -1 -- 真うしろのあたりでは、前の向きを残す
@@ -154,16 +156,20 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 	local wantLen = long * 2.6
 	local begin = s
 	if (e - s).Magnitude < wantLen then
-		local back = if (s - e).Magnitude > 1 and s.Y >= e.Y then (s - e).Unit else Vector2.yAxis
+		-- 下の方へはなす。行き先がまん中を横ぎっても、向きが急にひっくり返らない（Codex A4 P1）
+		local back = (Vector2.new(s.X - e.X, math.max(s.Y - e.Y, 0)) + Vector2.new(0, long)).Unit
 		begin = clampTo(e + back * wantLen, lo, hi)
 		if (e - begin).Magnitude < wantLen * 0.8 then
-			-- 下にすき間がない: 横から
-			-- 行き先が画面のまん中を横ぎっても、すぐには反対がわへ変えない（Codex A3 P1）
-			local off = (e.X - size.X / 2) / size.X
-			if fresh or fromSide == 0 or math.abs(off) > 0.25 then
-				fromSide = if off > 0 then -1 else 1
+			-- 下にすき間がない: 横から。左右は、その側に場所がなくなった時だけ変える
+			local spot = clampTo(Vector2.new(e.X + fromSide * wantLen, s.Y), lo, hi)
+			if fresh or fromSide == 0 or (e - spot).Magnitude < wantLen * 0.8 then
+				fromSide = if e.X > size.X / 2 then -1 else 1
+				spot = clampTo(Vector2.new(e.X + fromSide * wantLen, s.Y), lo, hi)
+				shift = spot - s -- 行き先の上を通ってつぶれないように、ここだけは一度に変える
 			end
-			begin = clampTo(Vector2.new(e.X + fromSide * wantLen, s.Y), lo, hi)
+			begin = spot
+		else
+			fromSide = 0
 		end
 	end
 	if fresh then

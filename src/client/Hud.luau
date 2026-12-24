@@ -59,6 +59,34 @@ local function fitToast()
 	toast.Position = UDim2.new(0.5, 0, 0, if wide then 70 else 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
 end
 
+-- NAV-ARC-001: ログイン直後のジムの案内（「ようこそ」の 3 つ）が、「最初のミッション」の文を 5 秒ほどかくさないようにする。
+-- 案内の間（属性 NavSteps）は、ミッションと別のことを言う 2 つは出さず、おうちの方へのお知らせの場所は、案内が終わってから 1 回出す
+local welcomeLater = false
+local function holdWelcome(text: string): boolean
+	local lp = Players.LocalPlayer
+	local panel = Config.NAV_GUIDE and Config.NAV_GUIDE.PANEL
+	if not (type(panel) == "table" and panel.ENABLED == true) or lp:GetAttribute("NavSteps") ~= true then
+		return false
+	end
+	local W = Config.SMASH.TEXT
+	if text == W.welcome1 or text == W.welcome1_noprops or text == W.welcome2 then
+		return true
+	elseif text ~= W.welcome3 then
+		return false
+	end
+	if not welcomeLater then
+		welcomeLater = true
+		local conn: RBXScriptConnection
+		conn = lp:GetAttributeChangedSignal("NavSteps"):Connect(function()
+			if lp:GetAttribute("NavSteps") ~= true then
+				conn:Disconnect()
+				Hud.notice(text)
+			end
+		end)
+	end
+	return true
+end
+
 function Hud.notice(text)
 	toastToken += 1
 	local my = toastToken
@@ -566,7 +594,9 @@ function Hud.init()
 
 	local clearPrefix = string.match(Config.SMASH.TEXT.challenge_clear, "^[^%%]*") or "" -- 「お題クリア！」の決まった書き出し
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
-		if event == "notice" and typeof(data) == "string" then
+		if event == "notice" and typeof(data) == "string" and holdWelcome(data) then
+			return
+		elseif event == "notice" and typeof(data) == "string" then
 			Hud.notice(data)
 			if clearPrefix ~= "" and string.find(data, clearPrefix, 1, true) == 1 then
 				SoundFx.play("clear") -- SOUND-001: コーチのお題クリア
