@@ -6,11 +6,11 @@
 ## NAV-ICON-001 案内の矢印をかっこいい絵に — Claude 2026-12-24
 
 > ブランチ `claude/nav-icon-001`（main 72de15a の上）。オーナー 2026-12-24 14:16 JST「公開しました。矢印がダサいのでもっとかっこいい矢印アイコンにして」。版 868（NAV-ARC-001 入り）が 14:16 までに公開され、広告 v4 を 14:18 に再開した（累計 95.13 ドル）。
-- **直し**: 板 3 まいの矢印を、オリジナルの絵（オレンジから赤のグラデーション・白いふち・光）に。ボタンや神さまの上の ▼ と、パネルの小さい矢印も同じ絵。案は A・B・C の 3 つ（`assets/design/nav_arrow`）
-- **変更ファイル**: `src/client/NavTrail.luau`・`NavGuide.luau`・`src/shared/Config.luau`（NAV_GUIDE.ARC.ICON）・`assets/design/nav_arrow`・SPEC FR-2C.51・SAFETY_MATRIX・feature_list
+- **直し**: 板 3 まいの矢印を、オリジナルの 2 重の山形（オレンジから赤のグラデーション・白いふち・つや）に。画像のアップロードは Studio の「ファイルを読める場所」の設定で止まったので、色の変わる板で描く形にした（アップロードなし・ぼやけない）。ボタンや神さまの上の ▼ と、パネルの小さい矢印も同じ絵。案は A・B・C の 3 つ（`assets/design/nav_arrow`）
+- **変更ファイル**: `src/client/NavTrail.luau`・`NavGuide.luau`・`src/shared/Config.luau`（NAV_GUIDE.ARC.STYLE）・`assets/design/nav_arrow`・SPEC FR-2C.51・SAFETY_MATRIX・feature_list
 - **人間が Studio Play で見る 5 項目**: 1. とびらへの矢印が新しい絵 2. ボタンの上と神さまの上の印も同じ絵で下向き 3. パネルの右上の小さい矢印が行き先の方を向く 4. 13 倍でもぼやけない 5. スマホの横でも向きが分かる
 - **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・翻訳 PASS
-- **NOT RUN**: 絵のアップロード・Studio・Codex（このあと PC）／2 人以上／スマホ実機
+- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
 
 ## NAV-ARC-001 放物線の大きな矢印とミッションのパネル — Claude 2026-12-24
 

@@ -12,13 +12,13 @@ local UI = require(script.Parent.UI)
 
 local A = Config.NAV_GUIDE and Config.NAV_GUIDE.ARC
 local RED = Color3.fromRGB(235, 40, 40)
+local WHITE = Color3.new(1, 1, 1)
 local EDGE = 0.1 -- 白いふちの太さ（矢印の長さを 1 として）
 local STEPS = 24 -- 道のりを測る細かさ
 
--- NAV-ICON-001（オーナー 2026-12-24「矢印がダサいのでもっとかっこいい矢印アイコンにして」）: 矢印の絵（上向き・256×256）。
--- 絵が読みこまれるまでと、絵がない（ICON = ""）時は、板 3 まいの矢印を出す
-local ICON = if type(A) == "table" and type(A.ICON) == "string" then A.ICON else ""
-local ICON_GROW = 1.22 -- 絵のまわりの光とすき間の分だけ大きく描く
+-- NAV-ICON-001（オーナー 2026-12-24「矢印がダサいのでもっとかっこいい矢印アイコンにして」・ARC.STYLE = "chevron"）:
+-- オレンジから赤の 2 重の山形（オリジナル）。画像を使わず、色の変わる板で描くので、大きくしてもぼやけず、読みこみ待ちもない
+local CHEVRON = type(A) == "table" and A.STYLE == "chevron"
 
 local NavTrail = {}
 
@@ -45,34 +45,76 @@ function NavTrail.enabled(): boolean
 	return type(A) == "table" and A.ENABLED == true
 end
 
--- parent の中に、矢印の絵を重ねる（turn = 上向きから回す角度）。読みこめたら onReady を呼ぶ。絵がない時は何もしない
-function NavTrail.addIcon(parent: GuiObject, turn: number, onReady: () -> ())
-	if ICON == "" then
-		return
-	end
-	local image = Instance.new("ImageLabel")
-	image.Name = "Icon"
-	image.AnchorPoint = Vector2.new(0.5, 0.5)
-	image.Position = UDim2.fromScale(0.5, 0.5)
-	image.Size = UDim2.fromScale(ICON_GROW, ICON_GROW)
-	image.Rotation = turn
-	image.BackgroundTransparency = 1
-	image.ScaleType = Enum.ScaleType.Fit
-	image.Active = false
-	image.ZIndex = 3
-	image.Image = ICON
-	image.Parent = parent
-	if image.IsLoaded then
-		onReady()
-		return
-	end
-	local conn: RBXScriptConnection
-	conn = image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-		if image.IsLoaded then
-			conn:Disconnect()
-			onReady()
+-- 板 1 まい（場所・大きさは、親の大きさを 1 として）
+local function plate(parent: GuiObject, x: number, y: number, width: number, height: number, turn: number, layer: number, color: Color3): Frame
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Size = UDim2.fromScale(width, height)
+	f.Position = UDim2.fromScale(x, y)
+	f.Rotation = turn
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.Active = false
+	f.ZIndex = layer
+	f.Parent = parent
+	return f
+end
+
+-- 山形 1 つ: 先の高さ tip・うでの長さ long・太さ wide（どれも親の大きさを 1 として）。colors = 上から下への色（なければ color だけ）
+local function chevron(parent: GuiObject, tip: number, long: number, wide: number, grow: number, layer: number, color: Color3, colors: ColorSequence?): { Frame }
+	local q = math.sqrt(0.5)
+	local list = {}
+	for _, dir in ipairs({ 1, -1 }) do
+		local f = plate(parent, 0.5 + dir * (long - wide) / 2 * q, tip + (long + wide) / 2 * q, long + grow, wide + grow, 45 * dir, layer, color)
+		if colors then
+			local g = Instance.new("UIGradient")
+			g.Color = colors
+			g.Rotation = if dir > 0 then 45 else 135 -- 板のかたむきと合わせて、まっすぐ上から下へ変わる
+			g.Parent = f
 		end
-	end)
+		table.insert(list, f)
+	end
+	return list
+end
+
+local function fade(a: Color3, b: Color3, c: Color3): ColorSequence
+	return ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.45, b), ColorSequenceKeypoint.new(1, c) })
+end
+local FRONT = fade(Color3.fromRGB(255, 194, 58), Color3.fromRGB(255, 74, 28), Color3.fromRGB(196, 0, 47))
+local BACK = fade(Color3.fromRGB(232, 38, 31), Color3.fromRGB(192, 16, 42), Color3.fromRGB(140, 0, 36))
+
+-- 2 重の山形を、正方形の parent いっぱいに上向きで描く
+local function drawChevrons(parent: GuiObject)
+	for _, spec in ipairs({ { 0.46, 0.42, 0.15 }, { 0.08, 0.574, 0.195 } }) do
+		for _, f in ipairs(chevron(parent, spec[1], spec[2], spec[3], 0.075, 1, WHITE)) do
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.14, 0)
+			corner.Parent = f
+		end
+	end
+	chevron(parent, 0.46, 0.42, 0.15, 0, 2, WHITE, BACK)
+	chevron(parent, 0.08, 0.574, 0.195, 0, 3, WHITE, FRONT)
+	for _, f in ipairs(chevron(parent, 0.13, 0.49, 0.035, 0, 4, WHITE)) do
+		f.BackgroundTransparency = 0.55 -- つや
+	end
+end
+
+-- 案内のほかの印（▼・▲ の字）を、同じ山形に替える。turn = 上向きから回す角度。前の形の時は何もしない
+function NavTrail.addIcon(label: TextLabel, turn: number)
+	if not (NavTrail.enabled() and CHEVRON) then
+		return
+	end
+	label.Text = ""
+	local holder = Instance.new("Frame")
+	holder.Name = "Icon"
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.Rotation = turn
+	holder.BackgroundTransparency = 1
+	holder.Active = false
+	holder.Parent = label
+	drawChevrons(holder)
 end
 
 local function build(): ScreenGui
@@ -89,29 +131,17 @@ local function build(): ScreenGui
 		holder.BackgroundTransparency = 1
 		holder.Active = false
 		holder.Visible = false
-		-- 白い板を下に、赤い板を上に（どんな背景でも形が分かる。色だけに頼らない）
-		local plates: { Frame } = {}
-		for layer = 1, 2 do
-			local grow = if layer == 1 then EDGE else 0
-			for _, piece in ipairs(PIECES) do
-				local f = Instance.new("Frame")
-				f.AnchorPoint = Vector2.new(0.5, 0.5)
-				f.Size = UDim2.fromScale(piece[1] + grow, piece[2] + grow)
-				f.Position = UDim2.fromScale(0.5 + piece[3], 0.5 + piece[4])
-				f.Rotation = piece[5]
-				f.BorderSizePixel = 0
-				f.BackgroundColor3 = if layer == 1 then Color3.new(1, 1, 1) else RED
-				f.Active = false
-				f.ZIndex = layer
-				f.Parent = holder
-				table.insert(plates, f)
+		if CHEVRON then
+			drawChevrons(holder)
+		else
+			-- 白い板を下に、赤い板を上に（どんな背景でも形が分かる。色だけに頼らない）
+			for layer = 1, 2 do
+				local grow = if layer == 1 then EDGE else 0
+				for _, piece in ipairs(PIECES) do
+					plate(holder, 0.5 + piece[3], 0.5 + piece[4], piece[1] + grow, piece[2] + grow, piece[5], layer, if layer == 1 then WHITE else RED)
+				end
 			end
 		end
-		NavTrail.addIcon(holder, 0, function()
-			for _, f in ipairs(plates) do
-				f.Visible = false
-			end
-		end)
 		holder.Parent = s
 		arrows[i] = holder
 	end
