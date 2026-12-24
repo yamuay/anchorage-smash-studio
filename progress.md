@@ -11,7 +11,11 @@
 - **変更ファイル**: `src/client/NavGuide.luau`・`SmashHud.luau`・`GiantTryUI.luau`・`RankHud.luau`・`Hud.luau`・`src/server/OnboardService.luau`・`src/shared/Config.luau`（NAV_GUIDE.STEPS）・`i18n/ui.json`・LangData・SPEC FR-2C.51・SAFETY_MATRIX・feature_list・QA-002・QA-003
 - **人間が Studio Play で見る 5 項目**: 1. 出てすぐ、赤い矢印と扉の上の ▼ が出る 2. 街で「たたかう！」の上に ▼ 3. 「大きく」の上に ▼ 4. 13 倍で神さまへの矢印と頭の上の ▼ 5. 神さまと戦うと、次の光るビルの案内にもどる
 - **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・翻訳 PASS
-- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
+- **PC の 1 回目（1ee8dc6）**: Studio 1 人（PC・iPhone 16 の横と縦）A〜H PASS・error 0 行。気になる所 4 つ。Codex A1 は FIX-NEEDED（P0 なし・P1 3・P2 4）
+- **直し（Codex A1 と Studio）**: 神さまと戦った時間は、技がとどく横と高さで、同じ神さまの近くにいる間だけ数える／▼・矢印・線は見えている神さまに毎コマついて行く（`TownGiants.posOf`）／「戦おう」と「たおそう」は出すきょり 130・消すきょり 190 に分ける／案内の間はウェーブの文より神さまの案内を先にして、文と矢印をそろえる／▼ が画面の外の時は近くでも矢印を残す／体験のあと 1 倍にもどっている子には「次は 神さまと」と言わない／STEPS を切った時のモンコン台の吹き出しを前と同じに／たて画面のスマホで矢印がアンカレP の札に重ならない／QA-002・QA-003 の手順
+- **直さなかった所**: Codex P1 の 3 つ目（神さまの案内が終わったら、ミッションの行をすぐもどす）。目当てを 1 つにする NEXT-GOAL-001 の決まりどおり、はじめてのラッシュと神さまの案内の両方が終わるまで出さない。QA-003 の文をこれに合わせた
+- **朝の確認 2026-12-24 9:00**: 版 833・はじめての入室 7 回: trySmash 5/7、tryCombo 2/5、rushStart 1/2（分母 20 未満で保留）。HEP 11（6:00 時点・+0）・広告 累計 94.75 ドル（停止中）
+- **NOT RUN**: 直したあとの Studio と Codex（このあと PC）／2 人以上／スマホ実機
 
 ## P2-RAPID-002 連発の Codex の指摘の直し — Claude 2026-12-24
 

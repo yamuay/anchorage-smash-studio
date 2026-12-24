@@ -788,7 +788,9 @@ local function giantTry(player, char, fromRing: boolean?)
 		return true
 	end
 	if done > 0 then
-		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if godGoalOn() then G.TEXT.combo_done_god elseif goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
+		-- FIRST-STEPS-001（Codex A1 P2）: まだ 13 倍の子にだけ「次は 神さまと」と言う（1 倍にもどった子の次は「大きく」）
+		local godNext = godGoalOn() and (SizeService.scaleOf(player)) >= 2
+		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if godNext then G.TEXT.combo_done_god elseif goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
 		task.wait(2)
 	end
 	trying[player] = nil

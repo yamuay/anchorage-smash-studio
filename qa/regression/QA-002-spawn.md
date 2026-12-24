@@ -12,7 +12,7 @@
 1. `list_roblox_studios` でゲームの場所の Studio を選ぶ。
 2. Play を始め、キャラクターが出るまで待つ。
 3. 画面を 1 枚撮る。30 秒待って、コンソールの出力を読む。
-4. FIRST-STEPS-001: 上の帯の案内どおりに、とびら → 「たたかう！」 → 「大きく」 → 神さま の順に進み、番が変わるごとに画面を撮る（`Config.NAV_GUIDE.STEPS.ENABLED` が true の時）。
+4. FIRST-STEPS-001（introSeen が true のアカウントで。はじめての子は街の体験へ運ばれるので QA-003 で見る）: Play を始め直し、待たずに上の帯の案内どおりに、とびら → 「たたかう！」 → 「大きく」 → 神さま の順に進み、番が変わるごとに画面を撮る（`Config.NAV_GUIDE.STEPS.ENABLED` が true の時）。
 5. Play を止める。
 
 ## 合格の条件

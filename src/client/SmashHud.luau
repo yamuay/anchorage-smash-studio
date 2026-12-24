@@ -216,12 +216,14 @@ end
 local navShown = false
 local placePills: (() -> ())? = nil -- FIRST-STEPS-001: 上の帯の大きさと場所（buildTimerPill が入れる）
 local function placeNav()
-	local _, wide = UI.phone()
+	local phone, wide = UI.phone()
 	local y = 0
 	if moveLabel ~= nil and moveLabel.Parent.Visible then
 		y = if wide then 28 else 58
 	elseif statsPill.Visible and not wide then
 		y = 28
+	elseif phone and not wide and NavGuide.stepping() then
+		y = -4 -- FIRST-STEPS-001: 帯が高い間は、矢印をすぐ下につける（アンカレP の札は上から 67）
 	end
 	NavGuide.setShown(navShown, timerPill, y)
 end
@@ -271,7 +273,7 @@ local function refreshCombat()
 		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
 			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
 			and fightingGiantNow() -- Codex A3 P1: 自分が大はにわと打ち合っている間だけ（はなれた所の子には「次にやること」を出す）
-		if fightingWave then
+		if fightingWave and not NavGuide.stepping() then -- FIRST-STEPS-001: 神さまへの案内の間は、文と矢印の行き先をそろえる
 			text = waveText
 		else
 			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle
@@ -302,7 +304,7 @@ local function refreshCombat()
 	-- モンコン台の吹き出しは、モンコンを着けている間・試合中は消す（リングの手前に重なって見えにくい）。自分の画面だけ
 	local hint = standHint()
 	if hint then
-		hint.Enabled = not (hallNav or isReady() or (state ~= nil and state.phase == "running"))
+		hint.Enabled = not ((hallNav and NavGuide.stepping()) or isReady() or (state ~= nil and state.phase == "running"))
 	end
 	local fighting = state ~= nil and ClientState.mode == "lobby" and isReady()
 	fightPanel.Visible = fighting

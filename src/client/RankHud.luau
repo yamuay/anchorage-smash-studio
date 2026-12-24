@@ -84,7 +84,7 @@ local function refresh()
 	pillText.Text = if need > 0 then string.format(T.pill, rank) else string.format(T.max, rank)
 	barFill.Size = UDim2.fromScale(if need > 0 then math.clamp(into / need, 0, 1) else 1, 1)
 	-- NEXT-GOAL-001: 体験のあと、はじめてのラッシュが終わるまで（属性 FirstGoal）は、ミッションの行を出さない（目当ては「次の光るビル」1 つ）
-	-- FIRST-STEPS-001: 神さまと戦うまでの案内の間（この画面だけの属性 NavSteps）も同じ
+	-- FIRST-STEPS-001: 神さまと戦うまでの案内の間（この画面だけの属性 NavSteps）も同じ。どちらが先に終わっても、両方終わるまで出さない（目当てを 1 つにするため）
 	local shown = if lp:GetAttribute("FirstGoal") == true or lp:GetAttribute("NavSteps") == true then 0 else (phone and 1 or #state.missions)
 	for i, row in ipairs(missionRows) do
 		local m = state.missions[i]

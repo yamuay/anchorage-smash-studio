@@ -27,6 +27,7 @@ local TownScale = require(Shared.TownScale)
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
+local TownGiants = require(script.Parent.TownGiants) -- FIRST-STEPS-001: 見えている神さまの場所（posOf）
 
 local N = Config.NAV_GUIDE
 local player = Players.LocalPlayer
@@ -61,7 +62,9 @@ local ST = if type(N) == "table" and type(N.STEPS) == "table" and N.STEPS.ENABLE
 local stepsDone = false
 local god: Instance? = nil -- 今の目当ての神さま（Workspace.TownGiants の子）
 local nearFor = 0 -- 神さまの近くにいた秒
-local lastSeen: number? = nil -- 前に近くで見た時刻
+local lastSeen: number? = nil -- 同じ神さまを、技がとどくくらい近くで前に見た時刻（はなれた・目当てが変わった・小さくなった時は nil にもどす）
+local closeText = false -- 「たおそう」の文を出しているか（ふちで文がちらちら変わらないように、出す時と消す時のきょりを変える）
+local onGod = false -- 今の目当ては神さまか
 local buttons: { [string]: GuiObject } = {} -- 押すボタン（"fight" = たたかう！・"size" = 大きく）
 local point: string? = nil -- 今、赤い ▼ で指すボタン
 local mark: Vector3? = nil -- 今、赤い ▼ を出す場所（世界）
@@ -113,9 +116,17 @@ local function pickGod(pos: Vector3): Vector3?
 	return bestAt
 end
 
+-- 神さまの足もとから、頭の上の ▼ までの高さ
+local function godTop(node: Instance): number
+	local size = node:GetAttribute("Size")
+	return Config.TOWN_GIANTS.BODY.HEIGHT * (if type(size) == "number" then size else 1) + 25
+end
+
 -- 今の「次にやること」と、向かう所（なければ nil）と、着いたと見るきょり。出さない時は nil
 local function current(): (string?, Vector3?, number?)
 	point, mark = nil, nil
+	local seen = lastSeen
+	lastSeen, onGod = nil, false -- 神さまの近くにいる時だけ、下で入れ直す（Codex A1 P1: 間があいた分の時間を足さない）
 	if expired or not enabled() then
 		return nil, nil, nil
 	end
@@ -162,26 +173,27 @@ local function current(): (string?, Vector3?, number?)
 		if steps then
 			local before = god
 			local at = pickGod(pos)
-			local now = os.clock()
-			if before ~= nil and lastSeen ~= nil and before.Parent ~= nil and before:GetAttribute("State") == "down" then
+			if before ~= nil and seen ~= nil and before.Parent ~= nil
+				and (before:GetAttribute("State") == "down" or before:GetAttribute("Hp") == 0) then
 				stepsDone = true -- 近くにいた神さまがたおれた: ここまでの案内は終わり
-			elseif at ~= nil then
-				local size = god and god:GetAttribute("Size")
-				local height = Config.TOWN_GIANTS.BODY.HEIGHT * (if type(size) == "number" then size else 1)
-				mark = at + Vector3.new(0, height + 25, 0) -- 頭の上
-				if flatDist(at, pos) < ST.NEAR_GOD then
-					if lastSeen ~= nil then
-						nearFor += math.min(now - lastSeen, 1)
+			elseif at ~= nil and god ~= nil then
+				local p = TownGiants.posOf(god) or at
+				local dist = flatDist(p, pos)
+				-- Codex A1 P1: 時間を数えるのは、横も高さも技がとどくくらいの時だけ（屋上と地上では数えない）
+				if dist < ST.FIGHT_NEAR and math.abs(p.Y - pos.Y) < ST.FIGHT_HIGH then
+					local now = os.clock()
+					if seen ~= nil and before == god then
+						nearFor += math.min(now - seen, 1)
 					end
 					lastSeen = now
-					if nearFor >= ST.FIGHT then
-						stepsDone = true
-					else
-						return T.god_hit, at, ST.ARROW_NEAR
-					end
+				end
+				if nearFor >= ST.FIGHT then
+					stepsDone = true
 				else
-					lastSeen = nil
-					return T.god_go, at, ST.ARROW_NEAR
+					closeText = dist < (if closeText then ST.FAR_GOD else ST.NEAR_GOD)
+					onGod = true
+					mark = p + Vector3.new(0, godTop(god), 0)
+					return if closeText then T.god_hit else T.god_go, p, ST.ARROW_NEAR
 				end
 			end
 			-- 神さまがまだいない時は、下のふつうの案内（次の光るビル）
@@ -212,12 +224,12 @@ local function current(): (string?, Vector3?, number?)
 end
 
 -- 今の様子を、この画面だけの属性に書く（ミッションの行・次のビルの ▼ をかくすため。サーバーへは届かない）
-local function publish(target: Vector3?)
+local function publish()
 	local steps = if NavGuide.stepping() then true else nil
 	if player:GetAttribute("NavSteps") ~= steps then
 		player:SetAttribute("NavSteps", steps)
 	end
-	local goal = if steps and target ~= nil and god ~= nil and player:GetAttribute("GiantTry") ~= true and mark ~= nil and player:GetAttribute("BodyScale") ~= 1 then "god" else nil
+	local goal = if steps and onGod then "god" else nil
 	if player:GetAttribute("NavGoal") ~= goal then
 		player:SetAttribute("NavGoal", goal)
 	end
@@ -254,6 +266,10 @@ function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?)
 			arrowHolder.Parent = pill
 		end
 		local y = 4 + (extraY or 0)
+		local h = if y <= 0 then 26 else 32 -- FIRST-STEPS-001: たて画面のスマホでは、下のアンカレP の札に重ならないように、つめて低くする
+		if arrowHolder.Size.Y.Offset ~= h then
+			arrowHolder.Size = UDim2.fromOffset(112, h)
+		end
 		if arrowHolder.Position.Y.Offset ~= y then
 			arrowHolder.Position = UDim2.new(0.5, 0, 1, y)
 		end
@@ -309,6 +325,13 @@ local function buildSteps()
 	pin = p
 end
 
+-- 世界の場所が、画面のふちより内がわに見えているか
+local function onScreen(cam: Camera, at: Vector3): boolean
+	local v = cam:WorldToViewportPoint(at)
+	local size = cam.ViewportSize
+	return v.Z > 0 and v.X > size.X * 0.05 and v.X < size.X * 0.95 and v.Y > size.Y * 0.05 and v.Y < size.Y * 0.95
+end
+
 -- 毎コマ: 見せる番の ▼ だけを出す
 local function stepMarks()
 	if not (tip and pin) then
@@ -336,7 +359,7 @@ local function stepMarks()
 		tip.Position = UDim2.new(0.5, 0, 0, -16 + 6 * bob)
 	end
 	if shown and curText ~= nil and mark ~= nil then
-		pin.CFrame = CFrame.new(mark + Vector3.new(0, bob * (if god ~= nil and curTarget ~= nil and mark.Y - curTarget.Y > 20 then 6 else 0.6), 0))
+		pin.CFrame = CFrame.new(mark + Vector3.new(0, bob * (if onGod then 6 else 0.6), 0))
 		if pin.Parent ~= Workspace then
 			pin.Parent = Workspace
 		end
@@ -405,7 +428,7 @@ function NavGuide.init()
 				expired = true
 				curText, curTarget, curNear = nil, nil, nil
 				hideArrow()
-				publish(nil)
+				publish()
 				if tip then
 					tip:Destroy()
 					tip = nil
@@ -435,7 +458,7 @@ function NavGuide.init()
 				return
 			end
 			curText, curTarget, curNear = current()
-			publish(curTarget)
+			publish()
 			local steps = NavGuide.stepping()
 			if curText ~= lastText or steps ~= lastSteps then -- 案内の間が終わった時も、帯の大きさを直してもらう
 				lastText = curText
@@ -443,6 +466,14 @@ function NavGuide.init()
 				if onChange then
 					onChange()
 				end
+			end
+		end
+		if onGod and god ~= nil and curTarget ~= nil then
+			-- Codex A1 P1: 目当てえらびは CHECK 秒ごとのまま、場所だけは見えている体に毎コマついて行く
+			local p = TownGiants.posOf(god)
+			if p then
+				curTarget = p
+				mark = p + Vector3.new(0, godTop(god), 0)
 			end
 		end
 		stepMarks()
@@ -461,7 +492,8 @@ function NavGuide.init()
 		end
 		local target = curTarget
 		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
-		if flat.Magnitude < math.max(curNear or 30, 0.5) then
+		-- Codex A1 P2: 場所の ▼ がある番は、▼ が画面に入っていない間は、近くでも矢印を残す（どちらを向けばよいか分かるように）
+		if flat.Magnitude < math.max(curNear or 30, 0.5) and (mark == nil or onScreen(cam, mark) or flat.Magnitude < 0.5) then
 			hideArrow() -- もう着いている
 			return
 		end
