@@ -1,0 +1,36 @@
+REVIEWED-SHA256: 4fbca8ff2d41b796e5ac6b844deb9f80e562d87458c8bc0f25bf111b3b116626
+
+| A2 finding | Status | A3 result |
+|---|---|---|
+| Crowd damage through walls and across roof levels | PARTLY | Targeting and damage reuse `sameLevel`. The cover ray still stops short of the foe. |
+| Owner approval for the reward rule | NOT FIXED | The patch cites general owner guidance. The review record still lacks an owner decision on the exact rule. |
+| Delayed recruitment after character or eligibility changes | PARTLY | The impact checks the current body and `BodySizing`, but the captured body is shared across swings. |
+| Damage before allies arrive | PARTLY | Timing accounts for formation spread and some target movement. Damage can still precede arrival. |
+| Wave-clear healing for idle players | PARTLY | Crowd owners need a recorded hit, but an intro foe can supply that hit and idle players without allies still heal on a crowd-assisted clear. |
+| Placement, spacing, and startup visibility | PARTLY | Cross-group spacing, an exact-shape body probe, and bounded QA waiting were added. Small groups, incomplete sky coverage, and ambiguous completion remain. |
+| Phone pool and ground-ray cost | NOT FIXED | The client code is unchanged. A3 physical-phone performance remains unmeasured. |
+| Raw review logs and whitespace | PARTLY | Raw logs are absent from the full diff. The committed A2 report still fails `git diff --check`. |
+
+## Findings
+
+- **P1 · VERIFIED · `src/server/TownGiantService.luau:1685`** — The cover ray omits the final `g.radius` studs before the foe’s center. A wall in that segment is invisible to selection, retention, and damage. **Reproduction:** In a controlled scene, put a thin solid wall between the player and a same-level foe, inside the foe’s nominal radius but short of its center. Check `CrowdFoe` and HP. **Suggested fix:** Raycast to the center or explicitly test unobstructed approach points, using the same check before applying damage.
+
+- **P1 · VERIFIED · `docs/SPEC.md:87`, `progress.md:28`** — The patch adopts direct-hit-only defeat credit and a new wave-heal rule. The cited general delegation and anti-idle guidance leave the exact policy unresolved under the repository’s frozen-spec approval rule. **Reproduction:** Compare FR-2C.57 and the A3 progress entry with the owner approval rule in `AGENTS.md` and `HANDOFF.md`. **Suggested fix:** Record the owner’s decision on both clauses and reconcile the repository row with the canonical specification.
+
+- **P2 · VERIFIED · `src/server/TownMinisService.luau:332`, `src/server/TownMinisService.luau:491`** — `swingBody[player]` stores the latest accepted swing’s body. A later accepted swing can overwrite it before an older swing lands. The callback also checks town location and health without rechecking the existing attack entitlement. **Reproduction:** In a controlled test, accept a 1× smash kick, replace the body, and accept a jab on the replacement before the kick’s impact. Put wild minis in reach of the replacement’s kick but outside jab reach. Separately, drop the only combat entitlement during windup. **Suggested fix:** Carry the original character and any required town eligibility in the per-attack callback context. Define explicitly which accepted Mongkol-free attacks qualify.
+
+- **P2 · VERIFIED · `src/server/TownMinisService.luau:291`, `src/server/TownMinisService.luau:429`** — Engagement starts from distance to the foe’s near edge while client allies can start behind the owner and run to the foe’s far side. A newly ready batch also gets the full eligible tick interval if the crowd was already engaged. **Reproduction:** Acquire an edge-of-range foe with a wide formation, then recruit another batch during the fight. Compare HP changes with arrival at the attack slots. **Suggested fix:** Estimate travel per batch to the attack formation, update the estimate when the route changes, and count only the portion of each tick after that batch becomes eligible.
+
+- **P2 · VERIFIED · `src/server/TownGiantService.luau:618`, `src/server/TownGiantService.luau:801`** — Hits on the first-run foe can qualify as wave participation because `waveHitAt` excludes residents but includes `g.intro`. Idle players without allies still receive the full heal on a crowd-assisted clear. The shared notice also says HP was restored when the heal was withheld. **Reproduction:** During an active wave, have a damaged crowd owner hit only their intro foe and a damaged player without allies land no hits. Let allies finish the wave and compare HP and notices. **Suggested fix:** Record hits only on actual wave foes, explicitly define eligibility for crowd-assisted clears, and show the HP-restored text only when the player receives the heal.
+
+- **P2 · VERIFIED · `src/server/TownMinisService.luau:148`, `src/server/TownMinisService.luau:259`, `src/server/TownMinisService.luau:519`** — Placement accepts groups of four through seven despite the specified minimum of eight. Five sky rays can miss an overhang between sample points. `CrowdState` becomes `done` after a short count or missing-input return, while missing collider readiness leaves it in `waiting` indefinitely. **Reproduction:** Test narrow overhangs, missing collider readiness, and a constrained placement area. Inspect group sizes, final count, state, and startup time. **Suggested fix:** Enforce group sizes, check overhead across the footprint, and publish distinct failure states for unavailable colliders and incomplete placement. Verify 500 placements and profile startup on both baked and generated colliders.
+
+- **P2 · ASSUMPTION · `src/client/TownMinis.luau:139`, `src/client/TownMinis.luau:361`** — Per-kind model pools retain peak allocations, and followers can issue ten ground rays per rendered frame. The combined cost on a low-end phone is unknown. **Reproduction:** Visit several districts with 500 allies on a physical low-end phone and compare frame-time p95 and retained instances before and after release. **Suggested fix:** Use a shared pool budget and lower the ray sampling rate if the trace exceeds the device budget.
+
+- **P3 · VERIFIED · `review_feedback/GODS-CROWD-001_A2_codex.md:17`** — Eight Markdown hard breaks trigger `git diff --check`. **Reproduction:** Run `git diff --check 3a0da9b...641a91c`. **Suggested fix:** Preserve the verbatim review text and use a path-scoped Git whitespace rule for Markdown hard breaks in review reports.
+
+Both requested hashes matched. Ownership and damage are server-side, and crowd hits do not enter per-foe reward credit. Intro foes are excluded from crowd targeting and damage. Crowd combat pauses for `GiantTry`, town pairs, protection, and observed size transitions. Leaving town or losing the living root starts the release timer, and `PlayerRemoving` releases immediately. The diff adds no RemoteEvent, crowd persistence, player damage, chat, external links, monetization, or child tracking. Existing G1/G1b rows, `feature_list.json`, hooks, and guards have no diff.
+
+**Evidence for `641a91c`** — Hash verification **PASS**. `git diff --check` **FAIL**. Rojo build, Studio MCP Play, Local Server multiplayer, and physical-phone tests **NOT RUN** in this review. QA-013’s recorded Play results cover older revisions, so A3’s placement count and startup cost remain unverified.
+
+VERDICT: FAIL
