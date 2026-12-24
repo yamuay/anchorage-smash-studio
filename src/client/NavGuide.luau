@@ -8,6 +8,7 @@
 --   街・モンコンあり・1 倍・待ちの間     → あと○秒でまた大きくなれる
 --   街・モンコンあり・1 倍               → 「大きく」で 13 倍
 --   街・モンコンあり・13 倍              → 次の光るビル（矢印 = 光る輪のビル）
+-- NAV-LIMIT-001（オーナー 2026-12-24）: 矢印（放物線・▼・小さい矢印ときょり）は、はじめの ARROW_SECONDS 秒（5 分）だけ。そのあとは文だけ
 -- 帯そのもの（出す・かくす・ほかの文との順番）は SmashHud が決める。はじめての体験・試合・リングのそば・大はにわのウェーブの文が先。
 -- Config.NAV_GUIDE.ENABLED = false で前と同じ
 -- FIRST-STEPS-001（オーナー 2026-12-24「ログイン直後に、大きくなって神々と戦うまでを矢印でナビゲーションするようにしてください。」・Config.NAV_GUIDE.STEPS）:
@@ -43,6 +44,7 @@ local onChange: (() -> ())? = nil
 local lastText: string? = nil
 local lastSteps = false -- FIRST-STEPS-001: 前に見た stepping()
 local expired = false -- 入ってから SECONDS 秒がすぎた（もう出さない）
+local arrowsOver = false -- NAV-LIMIT-001: 入ってから ARROW_SECONDS 秒がすぎた（矢印だけ、もう出さない。文は残す）
 local ringConn: RBXScriptConnection? = nil
 
 local function enabled(): boolean
@@ -72,7 +74,7 @@ local mark: Vector3? = nil -- 今、赤い ▼ を出す場所（世界）
 
 -- 神さまと戦うまでの案内の間か
 function NavGuide.stepping(): boolean
-	return ST ~= nil and enabled() and not stepsDone and not expired
+	return ST ~= nil and enabled() and not stepsDone and not expired and not arrowsOver -- 「矢印の先の…」の文は、矢印がある間だけ
 end
 
 function NavGuide.setButton(name: string, button: GuiObject)
@@ -327,7 +329,9 @@ local function redMark(size: UDim2): TextLabel
 end
 
 local function buildSteps()
-	local t = redMark(UDim2.fromOffset(52, 52))
+	local tipPx = if type((ST :: any).TIP_PX) == "number" then (ST :: any).TIP_PX else 52
+	local pinPx = if type((ST :: any).PIN_PX) == "number" then (ST :: any).PIN_PX else 90
+	local t = redMark(UDim2.fromOffset(tipPx, tipPx))
 	t.AnchorPoint = Vector2.new(0.5, 1)
 	t.ZIndex = 30
 	tip = t
@@ -340,7 +344,7 @@ local function buildSteps()
 	p.Transparency = 1
 	p.Size = Vector3.one
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(90, 90)
+	bb.Size = UDim2.fromOffset(pinPx, pinPx)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.Parent = p
@@ -487,6 +491,11 @@ function NavGuide.init()
 				end
 				return
 			end
+			if not arrowsOver and type(N.ARROW_SECONDS) == "number" and now - startAt >= N.ARROW_SECONDS then
+				arrowsOver = true
+				hideArrow()
+				NavTrail.destroy()
+			end
 			curText, curTarget, curNear = current()
 			publish()
 			local steps = NavGuide.stepping()
@@ -507,6 +516,9 @@ function NavGuide.init()
 			end
 		end
 		stepMarks()
+		if arrowsOver then
+			return
+		end
 		-- ここから下は、矢印が見える間だけ
 		if not (shown and curText ~= nil and curTarget ~= nil) then
 			if arrowHolder.Visible or (beam and beam.Enabled) then -- 放物線の矢印は、いつも arrowHolder といっしょに出す

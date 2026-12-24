@@ -1272,6 +1272,16 @@
         "NAV-ARC-001"
       ],
       "notes": "オーナー 2026-12-24 14:16 JST「矢印がダサいのでもっとかっこいい矢印アイコンにして」。放物線の矢印・▼・パネルの小さい矢印を同じ形に。Config.NAV_GUIDE.ARC.STYLE を \"bars\" にすると前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "NAV-LIMIT-001",
+      "title": "案内の矢印を 5 分だけ・半分の大きさにする",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "NAV-ICON-001"
+      ],
+      "notes": "オーナー 2026-12-24 19:59 JST「ナビゲーションの矢印の表示は5分間だけにして、半分のサイズにしてください。」。Config.NAV_GUIDE.ARROW_SECONDS・ARC の SIZE / MIN_PX / MAX_PX・STEPS の TIP_PX / PIN_PX。文の案内は 10 分のまま。2 人以上・実機は NOT RUN"
     }
   ]
 }
