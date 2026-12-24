@@ -65,6 +65,8 @@ local introHoldUntil: number? = nil -- NEXT-FOE-001: はじめての 1 体が、
 -- RUSH-CLEAR-001: はじめてのラッシュの最中の子がいるかを聞く口（RushService が init で入れる。こちらから RushService は読まない＝輪にならない）
 local firstRushProbe: (() -> boolean)? = nil
 local rushHoldFrom: number? = nil -- はじめのウェーブを待たせ始めた時（1 つだけ・のびない。街が空になってウェーブ 1 にもどる時に消す）
+local waveHitAt = {} -- GODS-CROWD-001: [player] = ウェーブの大はにわに自分の技を最後に当てた時刻
+local waveStartAt = math.huge -- GODS-CROWD-001: 今のウェーブが始まった時刻
 local waveNoticeAt = -math.huge -- ウェーブの知らせを出した時刻（案内の 1 行で上書きしないように）
 
 local function now(): number
@@ -575,6 +577,7 @@ end
 local function startWave(n: number)
 	wave = n
 	phase = "fight"
+	waveStartAt = now()
 	rushHoldFrom = nil -- RUSH-CLEAR-001: ウェーブが始まったら起点を消す（Codex A1 P2）
 	for _, p in ipairs(Players:GetPlayers()) do
 		if p:GetAttribute("GiantFightUntil") ~= nil then
@@ -610,7 +613,11 @@ local function waveCleared()
 	for _, p in ipairs(townPlayers()) do
 		-- スパー・神さま・ロボとの勝負の間の子は、HP の表示がその勝負のものなので、もどさない・知らせない（Codex P1）
 		if StreetFightService.isActive(p) and not SmashCombatService.inTownPair(p) then
-			StreetFightService.heal(p, nil)
+			-- GODS-CROWD-001（Codex A2 P2）: 小さい神さまの仲間がいる子は、このウェーブの間に自分の技を当てたときだけ HP をもどす
+			-- （仲間だけで終わらせても、立っているだけでは もどらない）。仲間のいない子は前と同じ
+			if p:GetAttribute("CrowdCount") == nil or (waveHitAt[p] or -math.huge) >= waveStartAt then
+				StreetFightService.heal(p, nil)
+			end
 			notice(p, text)
 		end
 	end
@@ -791,6 +798,9 @@ local function onSwing(attacker, technique)
 		g.hitBy[attacker] = t -- NEXT-FOE-002: 守りの間に、この子のほうから当てたか（hitters はごほうび用なので消さない）
 	end
 	holdUntil[attacker] = t + G.HOLD_SECONDS
+	if not g.res then
+		waveHitAt[attacker] = t -- GODS-CROWD-001: ウェーブがすんだ時に HP をもどす子（仲間のいる子だけ見る）
+	end
 	if not g.res and not g.intro then
 		markFight(attacker, t + G.HOLD_SECONDS) -- Codex A4 P1: 今のウェーブの敵に当てた時だけ（街の神さま・はじめての 1 体は数えない）
 	end
@@ -1652,21 +1662,43 @@ end
 -- その子の近く（range の中）で、仲間が向かう相手の名前（Workspace.TownGiants の子の名前）・場所・距離。
 -- その子をねらっている相手を先に。今の相手（keep）は keepRange の中なら、そのまま。飛んでいる・たおれた相手はえらばない。
 -- Codex A1 P1: はじめての 1 体（g.intro）は、その子の体験の 1 対 1 なので、だれの仲間もねらわない。
--- Codex A1 P2: 足もとの高さが相手とちがう段（屋根・高架の上）のときは、相手が打ち返せないので えらばない（大はにわの LEVEL_BAND と同じ）
+-- Codex A1 P2・A2 P1: 相手が打ち返せる所だけ。段は相手の技と同じ決まり（sameLevel・屋根の上は JUMP_MIN）、
+-- 子の胸から相手の体のまん中までに かべ（当たりのある物）がない。えらぶ時も、続けて戦う時も、HP をへらす時も見る
+local crowdRay = RaycastParams.new()
+crowdRay.FilterType = Enum.RaycastFilterType.Exclude
+crowdRay.RespectCanCollide = true
 local function crowdTarget(g): boolean
 	return not g.intro and g.state ~= "down" and g.state ~= "fly" and g.state ~= "jump"
 end
+local function crowdReach(g, hrp: BasePart, player): boolean
+	if not sameLevel(g, hrp, player) then
+		return false
+	end
+	crowdRay.FilterDescendantsInstances = rayParams.FilterDescendantsInstances
+	local from = hrp.Position
+	local to = g.pos + Vector3.new(0, g.height * 0.5, 0)
+	local d = to - from
+	local dist = d.Magnitude
+	if dist < 1 then
+		return true
+	end
+	-- 相手の体の中（半径）は見ない（体は部品がないので、まわりの物だけ）
+	local hit = Workspace:Raycast(from, d.Unit * math.max(0, dist - g.radius), crowdRay)
+	return hit == nil
+end
 
-function TownGiantService.crowdFoe(player, at: Vector3, range: number, keep: string?, keepRange: number?, feetY: number?): (string?, Vector3?, number?)
+function TownGiantService.crowdFoe(player, hrp: BasePart, range: number, keep: string?, keepRange: number?): (string?, Vector3?, number?)
+	refreshIgnore()
+	local at = hrp.Position
 	local best, bestScore, bestDist = nil, math.huge, 0
 	for _, g in ipairs(giants) do
-		if crowdTarget(g) and (feetY == nil or math.abs(feetY - g.pos.Y) <= G.LEVEL_BAND) then
+		if crowdTarget(g) and sameLevel(g, hrp, player) then
 			local dist = flat(g.pos - at).Magnitude - g.radius
-			if keep ~= nil and g.node.Name == keep and dist <= (keepRange or range) then
+			if keep ~= nil and g.node.Name == keep and dist <= (keepRange or range) and crowdReach(g, hrp, player) then
 				return keep, g.pos, dist
 			end
 			local score = if g.target == player then dist * 0.5 else dist
-			if dist <= range and score < bestScore then
+			if dist <= range and score < bestScore and crowdReach(g, hrp, player) then
 				best, bestScore, bestDist = g, score, dist
 			end
 		end
@@ -1680,13 +1712,14 @@ end
 -- 仲間が相手（id）の HP を damage へらす。0 になったら、子のいる所（from）からはなれる向きへ。
 -- ごほうび（たおした数・HP +・アンカレP・ランク）は、その相手に自分の技も当てた子だけ（g.hitters は onSwing だけが入れる。
 -- Codex A1 P1・オーナーの決まり「長くいることへのごほうびを作らない」: 仲間だけでたおしても、立っているだけではもらえない）
-function TownGiantService.crowdHit(player, id: string, damage: number, from: Vector3): boolean
+function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: number): boolean
 	if damage <= 0 then
 		return false
 	end
+	local from = hrp.Position
 	for _, g in ipairs(giants) do
 		if g.node.Name == id then
-			if not crowdTarget(g) then
+			if not crowdTarget(g) or not crowdReach(g, hrp, player) then
 				return false
 			end
 			local t = now()
@@ -1738,6 +1771,7 @@ function TownGiantService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		kidRest[player] = nil
 		holdUntil[player], breatherUntil[player], hintAt[player], downs[player], introGuard[player], introSince[player] = nil, nil, nil, nil, nil, nil
+		waveHitAt[player] = nil
 		for _, g in ipairs(giants) do
 			g.hitters[player], g.gaveUp[player] = nil, nil
 			if g.hitBy then

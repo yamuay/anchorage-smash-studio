@@ -9,7 +9,7 @@
 
 ## 手順
 
-1. Play を始め、街ができて 10 秒待つ。サーバーで `require(game.ServerScriptService.Server.TownMinisService).debugState()` を読み、`total` と `wild` を記録する。コンソールの `[TownMinisService]` の行を記録する。
+1. Play を始め、`Workspace` の属性 `CrowdState` が `"done"` になるまで待つ（上限 180 秒。`"waiting"` のまま＝街の当たりができていない、`"placing"` のまま＝置くのがおそい、と分けて記録する。かかった秒は属性 `CrowdPlaceSeconds`）。サーバーで `require(game.ServerScriptService.Server.TownMinisService).debugState()` を読み、`total` と `wild` を記録する。コンソールの `[TownMinisService]` の行を記録する。
 2. 街で、いちばん近いむれ（`Workspace.TownMinis` の属性 `P`）まで行き、1 倍でパンチ、13 倍でキックを当てる。属性 `O` が自分の UserId になった数と、左上の「仲間 ○体」を記録し、画面を撮る（飛んで来る所・ついて来る所）。
 3. 街のモンコンを着けた 13 倍で、大きな神さまから 300 studs ほどの所に立つ。自分の属性 `CrowdFoe` が入り、その相手（`Workspace.TownGiants`）の `Hp` が自分で打たなくてもへることを記録し、画面を撮る。
 4. 重さ: サーバーで `TownMinisService._give(player, 500)` を呼び、500 体を仲間にして 60 秒 走り回る。サーバーの 1 こまの p95 と、エミュレーター（iPhone・Galaxy A06 の横向き）でクライアントの 1 こまの p95 を、仲間 0 体のときとくらべて記録する。

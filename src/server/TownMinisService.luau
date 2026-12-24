@@ -33,9 +33,13 @@ local folder: Folder? = nil
 local minis = {} -- { { node, home, owner } }
 local owned = {} -- [player] = { count, awayFor, foe, engageAt, told, coming = { { n, at } } }
 -- Codex A1 P2: 仲間になったばかりの子は、家から飛んで走って来るまで戦いに数えない（クライアントの見た目と同じ速さで見つもる）
-local function arriveAt(t: number, from: Vector3, to: Vector3): number
+-- 着く所は、子のまわりのうずまきのならび（クライアントの RING0 × 大きさ + SPACING × √番号）。いちばん外の番号 n で見つもる
+local function formation(scale: number, n: number): number
+	return W.LOOK.RING0 * scale + W.LOOK.SPACING * math.sqrt(math.max(n, 1))
+end
+local function arriveAt(t: number, from: Vector3, to: Vector3, extra: number?): number
 	local d = to - from
-	return t + W.LOOK.KICK_TIME + Vector3.new(d.X, 0, d.Z).Magnitude / W.LOOK.RUN
+	return t + W.LOOK.KICK_TIME + (Vector3.new(d.X, 0, d.Z).Magnitude + (extra or 0)) / W.LOOK.RUN
 end
 -- その子の仲間のうち、もう着いている数（coming の着いた分を消しながら数える）
 local function readyCount(o, t: number): number
@@ -100,6 +104,8 @@ bodyParams.FilterType = Enum.RaycastFilterType.Exclude
 bodyParams.RespectCanCollide = true
 bodyParams.MaxParts = 1
 
+local probe: () -> Part -- 下で作る（形だけの部品）
+
 local function refreshOpenIgnore()
 	local list = {}
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -111,18 +117,44 @@ local function refreshOpenIgnore()
 	if giants then
 		table.insert(list, giants) -- 歩いている大はにわ・大きな神さまの体は、屋根ではない
 	end
+	table.insert(list, probe())
 	skyParams.FilterDescendantsInstances = list
 	bodyParams.FilterDescendantsInstances = list
 end
 
+-- Codex A2 P2: GetPartBoundsInBox は回った大きな当たりの箱の「外わくの箱」で見るので、空いている所まで止めてしまう。
+-- 当たりを持たない形だけの部品を Workspace に 1 つ置き（CanQuery/CanCollide/CanTouch なし・透明）、GetPartsInPart で本当の形と重なるかを見る
+local bodyProbe: Part? = nil
+probe = function(): Part
+	if not bodyProbe then
+		local p = Instance.new("Part")
+		p.Name = "CrowdSpotProbe"
+		p.Anchored = true
+		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.new(W.RADIUS * 2, W.HEIGHT - 2, W.RADIUS * 2)
+		p.CFrame = CFrame.new(0, -5000, 0)
+		p.Parent = Workspace
+		bodyProbe = p
+	end
+	return bodyProbe :: Part
+end
+
+local SKY_CORNERS = { Vector3.zero, Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) }
 local function openSpot(spot: Vector3): boolean
 	local h = W.HEIGHT
-	if Workspace:Raycast(spot + Vector3.new(0, 2600, 0), Vector3.new(0, -(2600 - h), 0), skyParams) then
-		return false -- 上に建物・高架・屋根がある
+	-- 上に建物・高架・屋根がない（体のはばの 4 すみとまん中・Codex A2 P2: まん中だけだと、ひさしのはしを見のがす）
+	for _, c in ipairs(SKY_CORNERS) do
+		local at = spot + c * W.RADIUS
+		if Workspace:Raycast(at + Vector3.new(0, 2600, 0), Vector3.new(0, -(2600 - h), 0), skyParams) then
+			return false
+		end
 	end
-	-- Codex A1 P1: 部品を Workspace に入れずに GetPartsInPart は使えないので、箱の大きさだけで調べる（体のはばの箱）
-	local box = Vector3.new(W.RADIUS * 2, h - 2, W.RADIUS * 2)
-	return #Workspace:GetPartBoundsInBox(CFrame.new(spot + Vector3.new(0, 1 + (h - 2) / 2, 0)), box, bodyParams) == 0
+	local p = probe()
+	p.CFrame = CFrame.new(spot + Vector3.new(0, 1 + (h - 2) / 2, 0))
+	local hit = #Workspace:GetPartsInPart(p, bodyParams) > 0
+	p.CFrame = CFrame.new(0, -5000, 0)
+	return not hit
 end
 
 -- 街の見えない当たり（TownSolidify）ができるまで待つ（ふつうは焼いてあるのですぐ。焼いていないときは約 40 秒）
@@ -199,10 +231,19 @@ local function scatter()
 				local p = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 				local clear = flat(p - door).Magnitude >= W.DOOR_CLEAR
 				if clear then
+					-- となりとの間は、このむれの中と、もう置いたむれの両方で見る（Codex A2 P2: むれどうしが重なっていた）
 					for _, q in ipairs(placed) do
 						if flat(q - p).Magnitude < W.GAP then
 							clear = false
 							break
+						end
+					end
+					if clear then
+						for _, m in ipairs(minis) do
+							if flat(m.home - p).Magnitude < W.GAP then
+								clear = false
+								break
+							end
 						end
 					end
 				end
@@ -214,7 +255,8 @@ local function scatter()
 					end
 				end
 			end
-			if #placed > 0 then
+			-- 小さすぎるむれ（GROUP[1] の半分より少ない）は置かない（Codex A2 P2: 1〜7 体のむれができていた）。最後の足りない分だけは別
+			if #placed >= math.min(math.ceil(W.GROUP[1] / 2), W.COUNT - made) then
 				groups += 1
 				for _, spot in ipairs(placed) do
 					made += 1
@@ -230,14 +272,23 @@ local function scatter()
 end
 
 -- ---- 仲間になる・帰る ---------------------------------------------------------------------------------------
-local function setFoe(player, o, id: string?, dist: number?)
+-- 仲間が相手のまわりへ着く時刻（子から相手までの道のり + 相手のまわりのならびの広がり ÷ 走る速さ）。
+-- Codex A2 P2: 相手が MOVED より動いたら、着く時刻を見つもり直す
+local MOVED = 120
+local function setFoe(player, o, id: string?, dist: number?, foePos: Vector3?)
+	local t = now()
 	if o.foe == id then
+		if id and foePos and o.foePos and flat(foePos - o.foePos).Magnitude > MOVED then
+			o.foePos = foePos
+			o.engageAt = math.max(o.engageAt, t + math.min(MOVED / W.FIGHT.CHARGE_SPEED, W.FIGHT.ARRIVE_MAX))
+		end
 		return
 	end
-	o.foe = id
+	o.foe, o.foePos = id, foePos
 	player:SetAttribute("CrowdFoe", id)
 	if id then
-		o.engageAt = now() + math.clamp((dist or 0) / W.FIGHT.CHARGE_SPEED, 0.3, W.FIGHT.ARRIVE_MAX)
+		local spread = W.LOOK.SPACING * 0.75 * math.sqrt(math.max(o.count, 1))
+		o.engageAt = t + math.clamp(((dist or 0) + spread) / W.FIGHT.CHARGE_SPEED, 0.3, W.FIGHT.ARRIVE_MAX)
 	end
 end
 
@@ -264,6 +315,9 @@ local function release(player, tell: boolean?)
 	end
 end
 
+-- Codex A1/A2 P2: 技を受け付けた時の体（SmashCombatService.onAttack）。当たりの時に体が入れかわっていたら仲間にしない。
+-- 仲間にするのはモンコンなしでもよい（1 倍のジャブでも仲間になる決まり）ので、モンコンは見直さない
+local swingBody = {} -- [player] = Model
 -- 子の技が、だれの仲間でもない小さい神さまに当たったら、その子の仲間にする（1 発で、とどく所の全員）
 local function onSwing(attacker, technique)
 	local reachBase = C.REACH[technique]
@@ -274,6 +328,9 @@ local function onSwing(attacker, technique)
 	local char = attacker.Character
 	if not hrp or not char or not Arena.inTown(hrp.Position) then
 		return
+	end
+	if swingBody[attacker] ~= char or attacker:GetAttribute("BodySizing") == true then
+		return -- 受け付けた後に体が入れかわった・大きさが変わっている最中
 	end
 	local o = owned[attacker]
 	local count = if o then o.count else 0
@@ -305,7 +362,7 @@ local function onSwing(attacker, technique)
 				seen = Workspace:Raycast(eye, body - eye, wallParams) == nil
 			end
 			if seen then
-				lastAt = math.max(lastAt, arriveAt(t, m.home, here))
+				lastAt = math.max(lastAt, arriveAt(t, m.home, here, formation(scale, count + joined + 1)))
 				m.owner = attacker
 				m.node:SetAttribute("T", t)
 				m.node:SetAttribute("O", attacker.UserId)
@@ -352,7 +409,7 @@ local function tick(dt: number)
 			continue
 		end
 		o.awayFor = 0
-		local id, dist = nil, nil
+		local id, dist, pos = nil, nil, nil
 		-- 戦うのは、街のモンコンを着けた子の仲間だけ（ひと休み・もどった直後・ほかの勝負・はじめての体験の間は戦わない）
 		local can = F.ENABLED
 			and StreetFightService.isActive(player)
@@ -364,14 +421,15 @@ local function tick(dt: number)
 			local char = player.Character
 			local scale = if char then math.max(char:GetScale(), 1) else 1
 			local range = if scale > 1.5 then F.RANGE_BIG else F.RANGE_SMALL
-			local feetY = hrp.Position.Y - 3 * scale
-			local foeId, _, foeDist = TownGiantService.crowdFoe(player, hrp.Position, range, o.foe, range * F.KEEP, feetY)
-			id, dist = foeId, foeDist
+			local foeId, foePos, foeDist = TownGiantService.crowdFoe(player, hrp, range, o.foe, range * F.KEEP)
+			id, dist, pos = foeId, foeDist, foePos
 		end
-		setFoe(player, o, id, dist)
+		setFoe(player, o, id, dist, pos)
 		local ready = readyCount(o, t)
-		if id and t >= o.engageAt and ready > 0 then
-			TownGiantService.crowdHit(player, id, math.min(ready * F.EACH, F.MAX) * dt, hrp.Position)
+		-- 着いてからの時間の分だけへらす（Codex A2 P2: 着いた最初の回に 0.5 秒分まとめてへらさない）
+		local fought = math.min(dt, t - o.engageAt)
+		if id and fought > 0 and ready > 0 then
+			TownGiantService.crowdHit(player, hrp, id, math.min(ready * F.EACH, F.MAX) * fought)
 		end
 	end
 end
@@ -429,8 +487,12 @@ function TownMinisService.init()
 	folder = Instance.new("Folder")
 	folder.Name = "TownMinis"
 	folder.Parent = Workspace
+	SmashCombatService.onAttack(function(player)
+		swingBody[player] = player.Character
+	end)
 	SmashCombatService.onSwing(onSwing)
 	Players.PlayerRemoving:Connect(function(player)
+		swingBody[player] = nil
 		release(player)
 	end)
 	local acc = 0
@@ -450,9 +512,14 @@ function TownMinisService.init()
 		while not (FukuokaTown.toWorld(0, 0)) and os.clock() - t0 < 60 do
 			task.wait(1)
 		end
+		Workspace:SetAttribute("CrowdState", "waiting") -- QA-013 はこの属性が "done" になるのを待つ（Codex A2 P2）
 		waitTownColliders()
 		task.wait(5)
+		Workspace:SetAttribute("CrowdState", "placing")
+		local t1 = os.clock()
 		scatter()
+		Workspace:SetAttribute("CrowdPlaceSeconds", math.floor((os.clock() - t1) * 10) / 10)
+		Workspace:SetAttribute("CrowdState", "done")
 	end)
 end
 
