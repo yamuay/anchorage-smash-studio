@@ -1108,6 +1108,14 @@
       "notes": "Ryota 2026-12-09「ガンダムも配置して…1発攻撃したら動いてプレイヤーと対戦できるようにして」。実在のロボット作品は権利と規約のため作らず、オリジナルのロボにした（オレンジと灰色・丸いヘルメット・横1本の目・アンテナ1本）。server/TownRobotService（新）・SmashCombatService（歩く代役の知らせ先を表に）・CoachDummy の opts.model・Config.TOWN_ROBOT・i18n 15 文。assets/blender/town13_robot_kit.py → t13r_robot.fbx（6,024 三角形・画像なし）。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない"
     },
     {
+      "id": "ROBOT-GIANT-FIT-001",
+      "title": "ロボ「ナカマル」を13倍のプレイヤーと同じ大きさに_13倍の子とだけ勝負",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-ROBOT-001", "TOWN-REAL1X-002"],
+      "notes": "Ryota 2026-12-24「ナカマルもプレイヤーの大きいサイズに合わせてください。」。実寸の街で 1倍/13倍 が使えるとき（REAL1X.SIZE）、体を SIZE.GIANT 倍（約 65 studs）にし、勝負は 13 倍の子だけ（大はにわ・大きな神さまと同じ）。1 倍の子がそばで技を出すと「大きくなると…勝負できるよ！」を 8 秒に 1 回。走る・大ジャンプ・はぐれの距離と速さは K=13 倍、足もとの高さどうしで比べる。勝負中に子が 1 倍にもどったら「またね」。Config.TOWN_ROBOT.FIT_GIANT=false で前と同じ。i18n 2 文。新しい通信なし・保存なし。ダメージ・ふっとび（S8）は変えない"
+    },
+    {
       "id": "PLAY-LOG-002",
       "title": "プレイ記録に国と地域を足す_削除の権利のWebhookでその人の行を消す",
       "passes": false,
