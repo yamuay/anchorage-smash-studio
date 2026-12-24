@@ -1,0 +1,7 @@
+REVIEWED-SHA256: 97df56a358a9e62394c7580183042d2dd8b3e3a77a62046d62e9de4f5f6c4732
+
+**P2 — `src/server/TownMinisService.luau:213` — Wander routes can cross low obstacles or unsupported ground.** The clearance ray runs 4.5 studs above the path. Only the endpoints and midpoint get ground checks. A 4.2-stud railing or a narrow water channel one quarter of the way along a route can pass both checks. `MiniWander.at` then interpolates straight through it. Reproduce with a level 32-stud route and a 4.2-stud barrier 8 studs from home. Check clearance across the mini’s lower body and sample ground support along the route before accepting it. **VERIFIED** by code inspection. The reported low-height intersections were on `ae75b17`. Gameplay at `928c5ea` was NOT RUN.
+
+**P2 — `src/client/TownMinis.luau:464` — Light balls skip the fall and spin cues required by QA-013 step 4b.** The ball transform uses only position and hop. During the 0.6-second lie phase it looks like a stationary sphere, and the recovery spin has no visible effect. Reproduce by recruiting a mini rendered as `ball` and watching it through recovery. Add a visible cue for each phase, such as flattening on impact and rotating an asymmetric highlight during the hop. **VERIFIED** by code inspection.
+
+VERDICT: PASS

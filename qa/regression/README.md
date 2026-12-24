@@ -34,5 +34,5 @@
 | [QA-009](QA-009-perf.md) | 重くなっていない | AI（Studio MCP） |
 | [QA-010](QA-010-multiplayer.md) | 2 人以上で、試合が始まり、見ている人は打てない・打たれない | 人だけ |
 | [QA-011](QA-011-fly-quick.md) | ふっとんだあと、すぐ起き上がって動ける（距離と高さは前と同じ） | AI（Studio MCP） |
-| [QA-012](QA-012-gods-chase.md) | 大きな神さまが 5 倍の速さで追い、建物の上へもジャンプして来る | AI（Studio MCP） |
+| [QA-012](QA-012-gods-chase.md) | 大きな神さまが 4 倍の速さで追い、建物の上へもジャンプして来る | AI（Studio MCP） |
 | [QA-013](QA-013-gods-crowd.md) | 小さい神さま 500 体が出て、技を当てると仲間になり、いっしょに戦う。500 体でも重くならない | AI（Studio MCP・エミュレーター） |
