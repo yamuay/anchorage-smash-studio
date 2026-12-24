@@ -27,6 +27,7 @@ local TownScale = require(Shared.TownScale)
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
+local NavTrail = require(script.Parent.NavTrail) -- NAV-ARC-001: 放物線にならぶ大きな矢印
 local TownGiants = require(script.Parent.TownGiants) -- FIRST-STEPS-001: 見えている神さまの場所（posOf）
 
 local N = Config.NAV_GUIDE
@@ -246,6 +247,7 @@ local function hideAll()
 	if beamRef then
 		beamRef.Enabled = false
 	end
+	NavTrail.hide()
 end
 
 -- 見直した結果（CHECK 秒ごと。Codex A1 P2: 毎コマは調べない）
@@ -259,18 +261,38 @@ function NavGuide.text(): string?
 end
 
 -- SmashHud が、今この案内を帯に出しているか（出していなければ矢印もかくす）と、帯の板・矢印を下げる高さを知らせる
-function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?)
+-- inside（NAV-ARC-001）: 大きなミッションのパネルの時は、矢印ときょりをパネルの中の右上に置く（パネルの下に物をふやさない）
+local isInside = false
+function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?, inside: boolean?)
 	shown = on
 	if arrowHolder then
 		if pill and arrowHolder.Parent ~= pill then
 			arrowHolder.Parent = pill
+		end
+		if (inside == true) ~= isInside then
+			isInside = inside == true
+			arrowHolder.AnchorPoint = Vector2.new(if isInside then 1 else 0.5, 0)
+			arrowHolder.BackgroundTransparency = if isInside then 1 else 0.2
+			arrowMark.Size = if isInside then UDim2.fromOffset(20, 20) else UDim2.fromOffset(28, 28)
+			arrowMark.Position = if isInside then UDim2.fromOffset(0, 0) else UDim2.fromOffset(6, 2)
+			arrowDist.Size = if isInside then UDim2.new(1, -24, 1, 0) else UDim2.new(1, -44, 1, -6)
+			arrowDist.Position = if isInside then UDim2.fromOffset(24, 0) else UDim2.fromOffset(38, 3)
+			arrowDist.TextColor3 = if isInside then UI.colors.white else UI.colors.ink
+		end
+		if isInside then
+			arrowHolder.Size = UDim2.fromOffset(80, 20)
+			arrowHolder.Position = UDim2.new(1, -8, 0, 4)
+			if not on then
+				hideAll()
+			end
+			return
 		end
 		local y = 4 + (extraY or 0)
 		local h = if y <= 0 then 26 else 32 -- FIRST-STEPS-001: たて画面のスマホでは、下のアンカレP の札に重ならないように、つめて低くする
 		if arrowHolder.Size.Y.Offset ~= h then
 			arrowHolder.Size = UDim2.fromOffset(112, h)
 		end
-		if arrowHolder.Position.Y.Offset ~= y then
+		if arrowHolder.Position.Y.Offset ~= y or arrowHolder.Position.X.Scale ~= 0.5 then
 			arrowHolder.Position = UDim2.new(0.5, 0, 1, y)
 		end
 		if not on then
@@ -389,7 +411,8 @@ function NavGuide.init()
 	arrowDist = UI.label(arrowHolder, "", UDim2.new(1, -44, 1, -6), UDim2.fromOffset(38, 3), { color = UI.colors.ink, maxSize = 18 })
 	-- 足もとから向かう所へのびる赤い線（本人の画面だけ・当たりなし）
 	local beam, a0, a1 = nil, nil, nil
-	if N.BEAM == true then
+	local arc = NavTrail.enabled() -- NAV-ARC-001: 放物線の矢印の時は、赤い線を出さない
+	if N.BEAM == true and not arc then
 		a0 = Instance.new("Attachment")
 		a0.Name = "NavFrom"
 		a0.Parent = Workspace.Terrain
@@ -447,6 +470,7 @@ function NavGuide.init()
 				arrowHolder:Destroy()
 				arrowHolder = nil
 				beamRef = nil
+				NavTrail.destroy()
 				if beam then
 					beam:Destroy()
 					a0:Destroy()
@@ -480,7 +504,7 @@ function NavGuide.init()
 		stepMarks()
 		-- ここから下は、矢印が見える間だけ
 		if not (shown and curText ~= nil and curTarget ~= nil) then
-			if arrowHolder.Visible or (beam and beam.Enabled) then
+			if arrowHolder.Visible or (beam and beam.Enabled) then -- 放物線の矢印は、いつも arrowHolder といっしょに出す
 				hideArrow()
 			end
 			return
@@ -506,6 +530,18 @@ function NavGuide.init()
 			arrowDist.Text = string.format(N.TEXT.dist, meters)
 		end
 		arrowHolder.Visible = true
+		if arc then
+			local scale = player:GetAttribute("BodyScale")
+			local k = if type(scale) == "number" and scale > 1 then scale else 1
+			-- 終わりの所: 神さまは体のまん中あたり、扉は ▼ の少し下、ビルは輪のまん中（自分の足もとより下にはしない）
+			local to = target
+			if mark ~= nil then
+				to = Vector3.new(target.X, if onGod then target.Y + (mark.Y - target.Y) * 0.55 else mark.Y - 3, target.Z)
+			else
+				to = Vector3.new(target.X, math.max(target.Y, pos.Y - k), target.Z)
+			end
+			NavTrail.show(Vector3.new(pos.X, pos.Y - k, pos.Z), to, k, cam.CFrame.Position)
+		end
 		if beam and a0 and a1 then
 			-- 足もと（体の大きさに合わせた高さ）から、向かう所の同じ高さへ。太さも体の大きさに合わせる
 			local scale = player:GetAttribute("BodyScale")

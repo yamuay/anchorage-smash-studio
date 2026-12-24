@@ -381,10 +381,15 @@ local function build()
 	toast.Visible = false
 	toast.Name = "Notice" -- HUD-CLEAR-001: 上の帯の下の大きな字（UI.placeBanner）が、この帯と重ならないように見つける
 	UI.round(toast, 12)
-	UI.onLayout(function()
+	local function placeToast()
 		local _, wide = UI.phone()
-		toast.Position = UDim2.new(0.5, 0, 0, wide and 70 or 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
-	end)
+		-- NAV-ARC-001: 横向きのスマホで大きなミッションのパネルが出ている間は、その下（たて向きは、パネルの方がお知らせより下）
+		local mission = UI.gui:GetAttribute("MissionBottom")
+		local y = if wide then math.max(70, if type(mission) == "number" then mission else 0) else 100
+		toast.Position = UDim2.new(0.5, 0, 0, y) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+	end
+	UI.onLayout(placeToast)
+	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(placeToast)
 end
 
 local function applyMode()

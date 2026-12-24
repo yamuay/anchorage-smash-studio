@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -214,6 +215,7 @@ end
 -- NAV-10MIN-001: 赤い矢印の置き場所（ふだんは上から 40）。HP の帯（横長でない画面の 40〜64）・技の名前（横長 38〜64・ほか 68〜94）が
 -- 出ている間は、その下へ下げる（Codex A1 P1・A7 P2）
 local navShown = false
+local missionBig = false -- NAV-ARC-001: 今、帯を大きなミッションのパネルにしているか
 local placePills: (() -> ())? = nil -- FIRST-STEPS-001: 上の帯の大きさと場所（buildTimerPill が入れる）
 local function placeNav()
 	local phone, wide = UI.phone()
@@ -225,7 +227,13 @@ local function placeNav()
 	elseif phone and not wide and NavGuide.stepping() then
 		y = -4 -- FIRST-STEPS-001: 帯が高い間は、矢印をすぐ下につける（アンカレP の札は上から 67）
 	end
-	NavGuide.setShown(navShown, timerPill, y)
+	NavGuide.setShown(navShown, timerPill, y, missionBig)
+end
+
+-- NAV-ARC-001: ミッションが変わった時に、パネルをぽんと 1 回だけ大きくする
+local function popMission()
+	timerScale.Scale = 1.12
+	TweenService:Create(timerScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 local function refreshCombat()
@@ -294,13 +302,20 @@ local function refreshCombat()
 	placeNav()
 	-- Codex A1 P2: 同じ文を書き直さない（Localizer が訳を書きもどす手間を出さない）
 	if text and text ~= lastBandText then
+		-- NAV-ARC-001: ミッションが変わったことが分かるように（「あと○秒」の数字だけが変わった時は動かさない）
+		local fresh = lastBandText == nil or string.gsub(lastBandText, "%d+", "") ~= string.gsub(text, "%d+", "")
 		lastBandText = text
 		timerLabel.Text = text
+		if missionBig and fresh then
+			popMission()
+		end
 	end
 	-- P2-LAST30-001: ラスト30秒のあいだは、時計を大きく赤く（出る子の試合だけ・LastThirty が決める）
 	local hot = LastThirty.active()
-	timerScale.Scale = hot and Config.SMASH.LAST30.TIMER_SCALE or 1
-	timerLabel.TextColor3 = hot and UI.colors.red or UI.colors.ink
+	if hot or not missionBig then -- パネルの間は popMission が動かす
+		timerScale.Scale = hot and Config.SMASH.LAST30.TIMER_SCALE or 1
+	end
+	timerLabel.TextColor3 = hot and UI.colors.red or (missionBig and UI.colors.white or UI.colors.ink)
 	-- モンコン台の吹き出しは、モンコンを着けている間・試合中は消す（リングの手前に重なって見えにくい）。自分の画面だけ
 	local hint = standHint()
 	if hint then
@@ -584,15 +599,66 @@ local function buildTimerPill()
 	-- ふっとびが出ていないときは、残り時間をまん中に置く
 	-- FIRST-STEPS-001: 神さまと戦うまでの案内を出している間は、帯と字を大きくする（ログイン直後に読めるように）
 	local textLimit = timerLabel:FindFirstChildOfClass("UITextSizeConstraint")
+	-- NAV-ARC-001（オーナー 2026-12-24「最初のミッションも分かりやすくパネルを目立たせてください。」）: 案内の間は、こい色の大きなパネルに
+	-- 「ミッション」の札と白い大きな字で出す。矢印ときょりはパネルの右上（NavGuide.setShown の inside）
+	local badge = UI.label(timerPill, "ミッション", UDim2.fromOffset(110, 20), UDim2.fromOffset(8, 4), { color = UI.colors.ink, maxSize = 16 })
+	badge.Name = "MissionBadge"
+	badge.BackgroundColor3 = UI.colors.gold
+	badge.BackgroundTransparency = 0
+	badge.Visible = false
+	UI.round(badge, 8)
+	local edge = UI.stroke(timerPill, UI.colors.gold, 3)
+	edge.Enabled = false
+	local corner = timerPill:FindFirstChildOfClass("UICorner")
+	local panelOn = type(Config.NAV_GUIDE.PANEL) == "table" and Config.NAV_GUIDE.PANEL.ENABLED == true
 	local function place()
-		local _, wide = UI.phone()
+		local phone, wide = UI.phone()
 		local big = navShown and NavGuide.stepping()
+		missionBig = big and panelOn
+		badge.Visible = missionBig
+		edge.Enabled = missionBig
+		timerPill.BackgroundColor3 = if missionBig then UI.colors.dim else UI.colors.panel
+		timerPill.BackgroundTransparency = if missionBig then 0.1 else 0.2
+		if corner then
+			corner.CornerRadius = UDim.new(0, if missionBig then 12 else 14)
+		end
+		timerLabel.Size = if missionBig then UDim2.new(1, -16, 1, -29) else UDim2.new(1, -12, 1, -4)
+		timerLabel.Position = if missionBig then UDim2.fromOffset(8, 25) else UDim2.fromOffset(6, 2)
+		statsPill.Size = UDim2.fromOffset(wide and 150 or 170, 24)
+		if missionBig then
+			local view = UI.gui.AbsoluteSize
+			local tall = phone and not wide
+			-- 横向きのスマホは、左上の Roblox のボタン（210 まで）をよけて置く。たて向きは、右上のボタンとランクの札の下に横いっぱい
+			local width, height, x, y = math.min(460, view.X - 440), 64, view.X / 2, 8
+			if wide then
+				width, height = math.min(440, view.X - 222), 54
+				x = math.max(x, 210 + width / 2)
+			elseif tall or width < 260 then
+				width, y = math.min(440, view.X - 16), 152
+			end
+			timerPill.Size = UDim2.fromOffset(width, height)
+			timerPill.Position = UDim2.fromOffset(x, y)
+			if textLimit then
+				textLimit.MaxTextSize = if wide then 26 else 34
+			end
+			-- HP の帯と技の名前は、パネルの下に横にならべる
+			local row = y + height + 3
+			statsPill.Position = UDim2.fromOffset(x - 93, row)
+			if moveLabel then
+				moveLabel.Parent.Position = UDim2.fromOffset(x + 93, row)
+			end
+			UI.gui:SetAttribute("MissionBottom", row + 28)
+			return
+		end
+		UI.gui:SetAttribute("MissionBottom", nil)
+		if moveLabel then
+			moveLabel.Parent.Position = UDim2.new(0.5, 0, 0, wide and 38 or 68) -- P2-MOBILE-001
+		end
 		local width = if big then (wide and 230 or 290) else (wide and 150 or 170)
 		timerPill.Size = UDim2.fromOffset(width, (wide and 24 or 28) + (if big then 4 else 0))
 		if textLimit then
 			textLimit.MaxTextSize = if big then 26 else 20
 		end
-		statsPill.Size = UDim2.fromOffset(wide and 150 or 170, 24)
 		timerPill.Position = UDim2.new(0.5, (wide and statsPill.Visible) and -(width / 2 + 3) or 0, 0, 8)
 		statsPill.Position = wide and UDim2.new(0.5, 78, 0, 8) or UDim2.new(0.5, 0, 0, 40)
 	end
@@ -609,11 +675,11 @@ local function buildMoveLabel()
 	pill.Name = "SmashMoveName"
 	pill.Visible = false
 	pill.Active = false -- 押せない（下のクリック＝ジャブを邪魔しない）
-	UI.onLayout(function()
-		local _, wide = UI.phone()
-		pill.Position = UDim2.new(0.5, 0, 0, wide and 38 or 68) -- P2-MOBILE-001
-	end)
 	moveLabel = UI.label(pill, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
+	-- 場所は buildTimerPill の place が決める（NAV-ARC-001: ミッションのパネルの下に置くため）
+	if placePills then
+		placePills()
+	end
 end
 
 local function buildFightPanel()

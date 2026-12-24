@@ -43,6 +43,11 @@ local function place()
 	else
 		k = if UI.phone() then 0.8 else 1
 	end
+	-- NAV-ARC-001: たて画面のスマホでは、大きなミッションのパネルが横いっぱいに出るので、その下に置く
+	local mission = gui:GetAttribute("MissionBottom")
+	if type(mission) == "number" and gui.AbsoluteSize.X < gui.AbsoluteSize.Y then
+		y = math.max(y, mission)
+	end
 	root.Position = UDim2.fromOffset(x, y)
 	scale.Scale = k
 	-- 画面の右へはみ出さない（Codex P2: せまい窓でも札の全部が見える。字は札に合わせて小さくなる）
@@ -61,6 +66,7 @@ local function build()
 	scale.Parent = root
 	label = UI.label(root, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
 	UI.onLayout(place)
+	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(place) -- NAV-ARC-001
 end
 
 local function setText(text: string)
