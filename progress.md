@@ -57,6 +57,21 @@
 - **PC の 3 回目（0498328）**: Studio 3 つ PASS・error 0 行。Codex A3 は FIX-NEEDED（P0 なし・P1 1・P2 2）。P1 のうち「縮んでいる最中」は直した。残すもの: 神さまが全員たおれている時・ほめる文の間に最後の神さまがたおれた時に、文と案内が一しゅんちがう（まれ）／画面のふちで矢印がちらつくことがある／目当ての神さまの切りかえは今の 0.65 倍より近い時だけ
 - **NOT RUN**: 最後の 1 行の直し（縮んでいる最中）の Studio と Codex／2 人以上／スマホ実機
 
+## GODS-CROWD-002 Codex A1 の P2 の直し — Claude 2026-12-24
+
+> f1ce861 の上。Codex A1（928c5ea・PASS・P2 2）。歩く道のかべを 3 つの高さ（1.5・3・4.5）で、地面を 4 分の 1 ごとに見るようにした（低い手すり・細い水路を通りぬけない）。光の玉の子がたおれる形を見せない P2 は、スマホの重さのためそのまま（PR に書いた）。確認: クラウドの rojo build・luau-compile・かっこ・漢字。NOT RUN: この直しの Studio（歩き先の数がへるか）・Codex。
+
+## GODS-CROWD-002 小さい神さまが歩き回る・たおれて仲間になる — Claude 2026-12-24
+
+> main 4edfdee（#419 入り）から claude/gods-crowd-002。オーナー 2026-12-24 19:10 JST「小さい神々500体は止まっているので、大きい神々と同じように徘徊するようにして、攻撃を受けると倒れて仲間になるエモートを追加してください」。
+- 変更: `src/shared/MiniWander.luau`（新しい・場所の式）・`Config.GODS_CROWD.WANDER`・`LOOK.DOWN`（KICK_TIME をやめた）・`server/TownMinisService`（歩き先をえらぶ wanderSpots・属性 W1〜W3・技の当たりを今の場所で見る・戦い始めの待ちにたおれる 1.35 秒）・`client/TownMinis`（歩く・たおれて起き上がる）・SPEC FR-2C.57b・QA-013 手順 4b。
+- 人間が Play で見る 5 項目: 歩いては止まる／建物の中へ入らない／技でたおれて起き上がり 1 回転してから ついて来る／仲間 500 体でスマホが重くならない／ジムで帰る。
+- 確認: クラウドの rojo build・luau-compile・かっこ・漢字・i18n strict。NOT RUN: Studio・Codex・2 人以上・実機。
+- Studio の 1 人 Play（ae75b17・Claude 2026-12-24 19:16〜19:40 JST）: QA-013 の手順 1・2・3・4・4b・5 PASS（くわしくは QA-013 の記録）。
+- Codex の呼び出しの記録:
+  - GODS-CROWD-002-A1（2026-12-24 19:29 JST）: 対象 `git diff 4edfdee...928c5ea`（SHA-256 97df56a358a9e62394c7580183042d2dd8b3e3a77a62046d62e9de4f5f6c4732・Codex の 1 行目と同じ）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result 80caab0982c47cb739a5315573264036dd73c4d137377b9ceb065e6448d13b74（`review_feedback/GODS-CROWD-002_A1_codex.md` にそのまま写した）・stdout 756a8e9583aefa0e58dd94a85b153b336bf2268c5b9383017f71b78142de87fa・stderr 5a4c67cf14457af681cb1b19daeba8d28555f393860003f2e9dd9f92b37e1329（生ログはリポジトリに入れない・run_dir GODS-CROWD-002_A1_20261224-192950_bf23a15a… にある）。前と後の写し（10478 ファイル）は同じ。**VERDICT: PASS**（P0 0・P1 0・P2 2）。Codex は 1/10 回使った。
+    - A1 の指摘（P2・未対応）: (1) 歩く道のかべの確かめが高さ 4.5 の 1 本だけで、地面の確かめも両はしと まん中だけ。高さ 4.2 の手すりや、細い水路を通りぬけることがある（Studio でも高さ 2〜4 で 9 本当たった） (2) 光の玉の見た目では、たおれる・回る動きが見えない。
+
 ## GODS-CROWD-001 Codex A4 の P2 の直し — Claude 2026-12-24
 
 > 4a87e99 の上。Codex A4（b8cd820・FAIL・P1 1 = SPEC のオーナー確認・P2 7）の P2 を直した（クラウド）。P1 はマージの前に Ryota さんが確かめる（コードは変えない）。
