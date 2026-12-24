@@ -79,7 +79,9 @@ end
 --   ・画面のまん中から下（キャラのいる所）には、ひとりでに出る字や板を置かない。
 function UI.bandY()
 	local _, wide = UI.phone()
-	return wide and 66 or 100 -- 横向きのスマホは上の帯が 1 段（y=8〜64）。ほかは 3 段（y=8〜94）
+	-- NAV-ARC-001: 大きなミッションのパネルが出ている間は、その下から（SmashHud が gui の属性 MissionBottom に書く）
+	local mission = gui:GetAttribute("MissionBottom")
+	return math.max(wide and 66 or 100, if type(mission) == "number" then mission else 0) -- 横向きのスマホは上の帯が 1 段（y=8〜64）。ほかは 3 段（y=8〜94）
 end
 
 function UI.bannerScale()

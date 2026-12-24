@@ -1,0 +1,27 @@
+<html><body style="margin:0;background:#79be7b">
+<svg width="0" height="0"><defs>
+<linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset=".45" stop-color="#ff4a1c"/><stop offset="1" stop-color="#c4002f"/></linearGradient>
+<linearGradient id="rl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3c"/><stop offset="1" stop-color="#e0122f"/></linearGradient>
+<linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8261f"/><stop offset="1" stop-color="#8c0024"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/></linearGradient>
+<filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="9" flood-color="#ff2a00" flood-opacity=".75"/></filter>
+<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#300" flood-opacity=".55"/></filter>
+</defs>
+<!-- A: two-facet dart -->
+<symbol id="A" viewBox="0 0 256 256"><g filter="url(#sh)"><path d="M128 16 L226 226 L128 178 L30 226Z" fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round"/></g>
+<path d="M128 16 L30 226 L128 178Z" fill="url(#rl)" stroke="url(#rl)" stroke-width="4" stroke-linejoin="round"/><path d="M128 16 L226 226 L128 178Z" fill="url(#rd)" stroke="url(#rd)" stroke-width="4" stroke-linejoin="round"/><path d="M128 34 L52 200 L70 191Z" fill="#fff" opacity=".45"/></symbol>
+<!-- B: triple swept chevron -->
+<symbol id="B" viewBox="0 0 256 256"><g filter="url(#gl)"><g stroke="#fff" stroke-width="16" stroke-linejoin="round" fill="#fff"><path id="c1" d="M128 20 L232 124 L206 158 L128 92 L50 158 L24 124Z"/><path d="M128 112 L206 184 L184 210 L128 162 L72 210 L50 184Z"/></g></g>
+<path d="M128 20 L232 124 L206 158 L128 92 L50 158 L24 124Z" fill="url(#rg)"/><path d="M128 112 L206 184 L184 210 L128 162 L72 210 L50 184Z" fill="url(#rd)"/><path d="M128 34 L42 122 L50 132 L128 60 L206 132 L214 122Z" fill="#fff" opacity=".4"/></symbol>
+<!-- C: speed arrow -->
+<symbol id="C" viewBox="0 0 256 256"><g filter="url(#sh)"><path d="M128 14 L224 122 L170 112 L158 236 L128 206 L98 236 L86 112 L32 122Z" fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round"/></g>
+<path d="M128 14 L224 122 L170 112 L158 236 L128 206 L98 236 L86 112 L32 122Z" fill="url(#rg)" stroke="url(#rg)" stroke-width="4" stroke-linejoin="round"/><path d="M128 14 L224 122 L170 112 L158 236 L128 206Z" fill="#8c0024" opacity=".38"/><path d="M128 34 L58 110 L92 103 L128 62Z" fill="#fff" opacity=".45"/></symbol>
+</svg>
+<div id="r"></div>
+<script>
+const S=[422,268],T=[690,150];let h='';
+for(const [id,x] of [['A',0],['B',1],['C',2]]){let g='';const W=844,H=390;
+ const dx=268,dy=-118,L=Math.hypot(dx,dy),n=[-dy/L*-1,dx/L*-1],b=94;const C=[(S[0]+T[0])/2+n[0]*2*b,(S[1]+T[1])/2+n[1]*2*b];
+ for(let i=0;i<5;i++){const t=.14+i*.18,u=1-t;const px=u*u*S[0]+2*u*t*C[0]+t*t*T[0],py=u*u*S[1]+2*u*t*C[1]+t*t*T[1],vx=2*u*(C[0]-S[0])+2*t*(T[0]-C[0]),vy=2*u*(C[1]-S[1])+2*t*(T[1]-C[1]);const s=74*(1-.05*i);g+=`<g transform="translate(${px} ${py}) rotate(${Math.atan2(vx,-vy)*180/Math.PI})"><use href="#${id}" x="${-s/2}" y="${-s/2}" width="${s}" height="${s}"/></g>`}
+ h+=`<div style="display:inline-block;width:640px;height:460px;position:relative;font:bold 40px sans-serif;color:#fff"><svg width="640" height="460" viewBox="290 0 480 345"><rect width="900" height="400" fill="#7fc4e8"/><rect y="200" width="900" height="200" fill="#6fae66"/><rect x="560" y="120" width="60" height="90" fill="#8b93a8"/><rect x="655" y="150" width="80" height="60" fill="#c9b79a"/><rect x="404" y="170" width="36" height="100" rx="8" fill="#27408b"/>${g}</svg><div style="position:absolute;left:16px;top:10px;text-shadow:0 2px 6px #000">${id}</div><svg width="150" height="150" style="position:absolute;left:20px;top:290px"><use href="#${id}" width="150" height="150"/></svg></div>`}
+r.innerHTML=h;r.style.width='1950px';</script></body></html>
