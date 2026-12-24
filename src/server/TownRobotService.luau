@@ -46,6 +46,31 @@ local WALK_ANIM = "rbxassetid://507777826" -- Roblox の R15 の標準の歩く�
 
 local TownRobotService = {}
 
+-- ROBOT-GIANT-FIT-001: 実寸の街で 1 倍と 13 倍を切りかえられるときは、ロボを 13 倍の子と同じ大きさにして、13 倍の子とだけ勝負する。
+-- BODY = 体の倍率（ScaleTo）。K = 1 倍の子に合わせて決めた距離・速さ（Config の CHASE_* / LEAP_* など）にかける倍率
+local SIZE = TownScale.SIZE
+local GIANT_ONLY = R ~= nil and R.FIT_GIANT == true and SIZE ~= nil
+local BODY = if GIANT_ONLY then (SIZE.GIANT :: number) * (R.FIT_GIANT_HEIGHT or 1) else (R and R.SCALE or 2)
+local K = if GIANT_ONLY then (SIZE.GIANT :: number) else 1
+local GIANT_TELL_GAP = 8 -- 同じ子に続けて知らせない秒
+local UI_K = BODY / 2 -- 名前札・ふきだし・光は、もとの 2 倍の体に合わせて決めた数なので、その比で大きくする
+
+-- 子が 13 倍の体か（StreetFightService の giantOf と同じ見方）
+local function isGiant(player): boolean
+	local char = typeof(player) == "Instance" and player:IsA("Player") and player.Character
+	return char ~= nil and char:GetScale() > 1.5
+end
+
+-- 体の足のうらの高さ（根の位置 − 腰の高さ − 根の半分）
+local function footY(model: Model?): number?
+	local root = model and model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if not (root and humanoid) then
+		return nil
+	end
+	return root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
+end
+
 -- ---- 体（人の大きさ・足のうらが y = 0・前は -Z）-------------------------------------------------------------
 local ORANGE = Color3.fromRGB(240, 130, 40)
 local CHARCOAL = Color3.fromRGB(58, 62, 70)
@@ -266,8 +291,8 @@ local function buildModel(): Model
 	humanoid.HipHeight = ROOT_Y - ROOT_SIZE.Y / 2
 	Instance.new("Animator").Parent = humanoid
 	humanoid.Parent = model
-	model:ScaleTo(R.SCALE)
-	humanoid.HipHeight = (ROOT_Y - ROOT_SIZE.Y / 2) * R.SCALE -- ScaleTo のあとも、根の箱の下から足のうらまで
+	model:ScaleTo(BODY)
+	humanoid.HipHeight = (ROOT_Y - ROOT_SIZE.Y / 2) * BODY -- ScaleTo のあとも、根の箱の下から足のうらまで
 	return model
 end
 
@@ -277,6 +302,7 @@ end
 --          chaseFor, leapAt, leaping }（chaseFor・leapAt・leaping は ROBOT-CHASE-001 の大ジャンプ）
 local robot = nil
 local rematchAt = {} -- [kid] = この時刻まで、また勝負を始めない
+local toldGiantAt = {} -- ROBOT-GIANT-FIT-001: [kid] = 「大きくなると勝負できるよ」を前に知らせた時刻
 
 local function notice(player, text)
 	if typeof(player) == "Instance" and player.Parent then
@@ -310,9 +336,9 @@ local function puff(position: Vector3)
 	local e = Instance.new("ParticleEmitter")
 	e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
 	e.Transparency = NumberSequence.new(0.2, 1)
-	e.Size = NumberSequence.new(3, 8)
+	e.Size = NumberSequence.new(3 * UI_K, 8 * UI_K) -- ROBOT-GIANT-FIT-001: 体に合わせた大きさのけむり
 	e.Lifetime = NumberRange.new(0.6, 1)
-	e.Speed = NumberRange.new(4, 8)
+	e.Speed = NumberRange.new(4 * UI_K, 8 * UI_K)
 	e.SpreadAngle = Vector2.new(180, 180)
 	e.Rate = 0
 	e.Parent = p
@@ -340,8 +366,8 @@ local function say(text: string, seconds: number)
 	gui.Name = "RobotSay"
 	gui.Adornee = head
 	gui.Size = UDim2.fromOffset(180, 40)
-	gui.StudsOffset = Vector3.new(0, 4.4, 0)
-	gui.MaxDistance = 100
+	gui.StudsOffset = Vector3.new(0, 4.4 * UI_K, 0)
+	gui.MaxDistance = 100 * UI_K
 	gui.AlwaysOnTop = true
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -370,8 +396,8 @@ local function setHint(on: boolean)
 	local hint = tag:FindFirstChild("Hint") :: TextLabel?
 	if not hint then
 		tag.Size = UDim2.fromOffset(130, 52)
-		tag.StudsOffset = Vector3.new(0, 3.4, 0)
-		tag.MaxDistance = 80
+		tag.StudsOffset = Vector3.new(0, 3.4 * UI_K, 0)
+		tag.MaxDistance = 80 * UI_K
 		local label = tag:FindFirstChildOfClass("TextLabel")
 		if label then
 			label.Size = UDim2.fromScale(1, 0.62)
@@ -381,7 +407,7 @@ local function setHint(on: boolean)
 		h.Size = UDim2.fromScale(1, 0.38)
 		h.Position = UDim2.fromScale(0, 0.62)
 		h.BackgroundTransparency = 1
-		h.Text = R.TEXT.hint
+		h.Text = if GIANT_ONLY then R.TEXT.hint_giant else R.TEXT.hint
 		h.TextColor3 = Color3.fromRGB(255, 255, 255)
 		h.TextStrokeTransparency = 0.3
 		h.Font = Enum.Font.SourceSansBold
@@ -407,7 +433,7 @@ local function setEyes(on: boolean)
 				local l = Instance.new("PointLight")
 				l.Name = "RobotGlow"
 				l.Color = MINT
-				l.Range = 10
+				l.Range = math.min(60, 10 * UI_K)
 				l.Brightness = 2
 				l.Parent = d
 			elseif not on and light then
@@ -427,7 +453,7 @@ end
 
 -- 台の上の、北を向いた立ち方（根の箱の位置）
 local function homeCFrame(): CFrame
-	local p = robot.home + Vector3.new(0, ROOT_Y * R.SCALE, 0)
+	local p = robot.home + Vector3.new(0, ROOT_Y * BODY, 0)
 	return CFrame.lookAt(p, p + Vector3.new(0, 0, 1)) -- 街の北（-z）= Roblox の +Z
 end
 
@@ -485,7 +511,7 @@ local function animateWalk()
 		walkTrack:Stop(0.2)
 	end
 	if moving then
-		walkTrack:AdjustSpeed(math.clamp(speed / 16, 0.5, 1.4))
+		walkTrack:AdjustSpeed(math.clamp(speed / (16 * BODY / 2), 0.5, 1.4)) -- ROBOT-GIANT-FIT-001: 大きい体は 1 秒に進む体の数で
 	end
 end
 
@@ -513,10 +539,14 @@ local function spotNear(kid: Player, dist: number, lead: Vector3?): Vector3?
 		local a = a0 + i * math.pi / 4
 		table.insert(dirs, Vector3.new(math.cos(a), 0, math.sin(a)))
 	end
+	-- ROBOT-GIANT-FIT-001: 子の足もとの高さから調べる（13 倍の子は根が足もとから約 39 studs 上なので、根から 3 引くのでは床にとどかない）。
+	-- 調べる高さの幅は K 倍（1 倍の子のときは前と同じ: 足もとの 9 上から 14 下へ・足もととの差 2.5 まで）
+	local foot = if GIANT_ONLY and kid.Character then footY(kid.Character) else nil
+	foot = foot or (hrp.Position.Y - 3 * K) -- 1 倍の勝負（FIT_GIANT なし）は前と同じ見方（Codex A1 P2）
 	for _, dir in ipairs(dirs) do
 		local base = hrp.Position + (lead or Vector3.zero) + dir * dist
-		local hit = Workspace:Raycast(base + Vector3.new(0, 6, 0), Vector3.new(0, -14, 0), rayParams)
-		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
+		local hit = Workspace:Raycast(Vector3.new(base.X, foot + 9 * K, base.Z), Vector3.new(0, -14 * K, 0), rayParams)
+		if hit and math.abs(hit.Position.Y - foot) < 2.5 * K and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
 			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
 			and Arena.inTown(hit.Position) then
 			return hit.Position
@@ -533,7 +563,7 @@ local function popTo(spot: Vector3, kid: Player)
 	end
 	puff(root.Position)
 	root.AssemblyLinearVelocity = Vector3.zero
-	local y = spot.Y + ROOT_Y * R.SCALE
+	local y = spot.Y + ROOT_Y * BODY
 	robot.model:PivotTo(CFrame.lookAt(Vector3.new(spot.X, y, spot.Z), Vector3.new(hrp.Position.X, y, hrp.Position.Z)))
 	puff(spot + Vector3.new(0, 3, 0))
 	robot.lastPos = nil
@@ -584,9 +614,9 @@ local function leapTo(bout, spot: Vector3, kid: Player)
 		releaseLeap()
 	end
 	local from = root.Position
-	local to = Vector3.new(spot.X, spot.Y + ROOT_Y * R.SCALE, spot.Z)
-	local height = math.clamp(flat(to - from).Magnitude * 0.25, R.LEAP_HEIGHT, R.LEAP_HEIGHT_MAX)
-	puff(from - Vector3.new(0, ROOT_Y * R.SCALE - 1, 0))
+	local to = Vector3.new(spot.X, spot.Y + ROOT_Y * BODY, spot.Z)
+	local height = math.clamp(flat(to - from).Magnitude * 0.25, R.LEAP_HEIGHT * UI_K, R.LEAP_HEIGHT_MAX * UI_K) -- ROBOT-GIANT-FIT-001: 山の高さはロボの体に合わせる
+	puff(from - Vector3.new(0, ROOT_Y * BODY - 1, 0))
 	say(R.TEXT.chase_say, 1.2)
 	local t0 = os.clock()
 	while true do
@@ -733,6 +763,11 @@ local function watch(bout)
 			endBout(bout, nil)
 			break
 		end
+		-- ROBOT-GIANT-FIT-001: 13 倍の勝負なので、子が 1 倍にもどったら「またね」。水の中・時間切れの分かれ道より前に見る（Codex A1 P1）
+		if GIANT_ONLY and not isGiant(kid) then
+			endBout(bout, nil)
+			break
+		end
 		local now = os.clock()
 		-- 水の中: ロボは打たずに待ち、時間も止まる。AWAY_SECONDS 続いたら「またね」
 		local away = FukuokaTown.inWater(hrp.Position)
@@ -772,18 +807,26 @@ local function watch(bout)
 		local justFlew = now - (bout.kidFlewAt or -math.huge) < R.FLY_GRACE or now - (bout.flewAt or -math.huge) < R.FLY_GRACE
 		local d = flat(root.Position - hrp.Position).Magnitude
 		local dy = math.abs(root.Position.Y - hrp.Position.Y)
+		if GIANT_ONLY then
+			-- ROBOT-GIANT-FIT-001: 体の大きさがちがうと根の高さもちがうので、足もとの高さどうしで比べ、はばも K 倍にする
+			local rf, kf = footY(robot.model), footY(char)
+			if rf and kf then
+				dy = math.abs(rf - kf) / K
+			end
+			-- 13 倍の勝負なので、子が 1 倍にもどったら（小さくなった・ひと休み）「またね」
+		end
 		if bout.leaping then
 			continue -- ROBOT-CHASE-001: とんでいる間は、はぐれ・にげたを数えない
 		end
 		-- ROBOT-CHASE-001: 子が遠いまま（LEAP_AFTER 秒）なら、大ジャンプで子の近くへ（どこまでも追いかける）
-		bout.chaseFor = if not flying and not kidFlying and d > R.LEAP_DIST then (bout.chaseFor or 0) + STEP else 0
+		bout.chaseFor = if not flying and not kidFlying and d > R.LEAP_DIST * K then (bout.chaseFor or 0) + STEP else 0
 		if robot.state == "fight" and bout.chaseFor >= R.LEAP_AFTER and now >= (bout.leapAt or 0) then
 			-- 走っている子は、おりるころにいる所の近くへ（Codex A1 P1: 子は 0.9 秒で 70 studs ほど進む）。だめなら今いる所の近く
 			local lead = flat(hrp.AssemblyLinearVelocity) * R.LEAP_TIME
-			if lead.Magnitude > R.LEAP_LEAD_MAX then
-				lead = lead.Unit * R.LEAP_LEAD_MAX
+			if lead.Magnitude > R.LEAP_LEAD_MAX * K then
+				lead = lead.Unit * R.LEAP_LEAD_MAX * K
 			end
-			local spot = spotNear(kid, R.LEAP_NEAR, lead) or spotNear(kid, R.LEAP_NEAR)
+			local spot = spotNear(kid, R.LEAP_NEAR * K, lead) or spotNear(kid, R.LEAP_NEAR * K)
 			bout.leapAt = now + (if spot then R.LEAP_COOLDOWN else 1)
 			if spot then
 				bout.chaseFor = 0
@@ -792,15 +835,15 @@ local function watch(bout)
 			end
 		end
 		-- はぐれた（ふっとんで遠く・落ちた・水の中・前へ進めない）: けむりで子の近くへ出直す
-		local moved = if bout.lastPos then (root.Position - bout.lastPos).Magnitude else 99
-		local stuck = not flying and not kidFlying and d > C.REACH.jab + 1 and moved < 0.4 and dy <= C.VERTICAL + 2
-		local lost = not flying and justFlew and (d > R.GIVE_UP_DIST or dy > C.VERTICAL + 2)
+		local moved = if bout.lastPos then (root.Position - bout.lastPos).Magnitude else 99 * K
+		local stuck = not flying and not kidFlying and d > (C.REACH.jab + 1) * K and moved < 0.4 * K and dy <= C.VERTICAL + 2
+		local lost = not flying and justFlew and (d > R.GIVE_UP_DIST * K or dy > C.VERTICAL + 2)
 		if root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
 			lost, bout.lostFor = true, R.STUCK_SECONDS
 		end
 		bout.lostFor = if stuck or lost then bout.lostFor + STEP else 0
 		if bout.lostFor >= R.STUCK_SECONDS and not kidFlying and now >= (bout.retryAt or 0) then
-			local spot = spotNear(kid, 6)
+			local spot = spotNear(kid, 6 * K)
 			if spot then
 				bout.lostFor = 0
 				popTo(spot, kid)
@@ -815,7 +858,7 @@ local function watch(bout)
 		bout.lastPos = root.Position
 		-- 子がにげた（遠く・屋根の上）: RUN_SECONDS / STUCK_SECONDS×2 続いたら「またね」（ふっとばされてすぐは数えない）
 		if not kidFlying and not justFlew and not flying then
-			bout.farFor = if d > R.GIVE_UP_DIST then bout.farFor + STEP else 0
+			bout.farFor = if d > R.GIVE_UP_DIST * K then bout.farFor + STEP else 0
 			bout.stuckFor = if dy > C.VERTICAL + 2 then bout.stuckFor + STEP else 0
 			if bout.farFor >= R.RUN_SECONDS or bout.stuckFor >= R.STUCK_SECONDS * 2 then
 				endBout(bout, nil)
@@ -841,10 +884,32 @@ local function canChallenge(attacker, fighter): boolean
 		return false
 	end
 	local hrp = rootOf(attacker)
-	return hrp ~= nil and Arena.inTown(hrp.Position)
+	if not (hrp ~= nil and Arena.inTown(hrp.Position)) then
+		return false
+	end
+	if GIANT_ONLY and not isGiant(attacker) then
+		-- ROBOT-GIANT-FIT-001: 13 倍の子とだけ勝負する。ロボのすぐそばで技を出した 1 倍の子にだけ、ときどき知らせる
+		-- （この問いは技を出すたびに来るので、近さと間かくで しぼる）
+		-- Codex A1 P2: この問いは届く距離・向きを調べる前に来るので、ロボの体のはしまで技がとどく近さで、ロボの方を向いている時だけ
+		local root = rootPart()
+		local now = os.clock()
+		local toRobot = if root then flat(root.Position - hrp.Position) else Vector3.zero
+		local look = flat(hrp.CFrame.LookVector)
+		local edge = toRobot.Magnitude - SmashCombatService.wideExtra(robot.model, -toRobot)
+		local facing = toRobot.Magnitude < 0.5 or (look.Magnitude > 0.01 and toRobot.Unit:Dot(look.Unit) >= C.CONE_DOT)
+		-- Codex A2 P2: 上の階・屋根からは知らせない（足もとの高さの差が、当たる高さの差 C.VERTICAL より大きいとき）
+		local rf, kf = footY(robot.model), if attacker.Character then footY(attacker.Character) else nil
+		facing = facing and rf ~= nil and kf ~= nil and math.abs(rf - kf) <= C.VERTICAL
+		if root and edge <= C.REACH.smashKick + 1 and facing and now - (toldGiantAt[attacker] or -math.huge) >= GIANT_TELL_GAP then
+			toldGiantAt[attacker] = now
+			notice(attacker, R.TEXT.need_giant)
+		end
+		return false
+	end
+	return true
 end
 
--- 止まっているロボに技が当たった → 目が光って動きだし、その子と勝負
+-- 止まっているロボに技が当たった → 目が光って動きだし、その子と勝負（FIT_GIANT のときは 13 倍の子だけ・canChallenge が見る）
 local function onStruck(attacker, fighter, _gesture)
 	if not canChallenge(attacker, fighter) then
 		return
@@ -911,7 +976,12 @@ local function onStruck(attacker, fighter, _gesture)
 				return not bout.paused and not bout.over and not bout.leaping and StreetFightService.isActive(bout.kid)
 			end,
 			speedFor = function(dist)
-				return if dist > R.CHASE_FROM then R.CHASE_SPEED else nil -- ROBOT-CHASE-001: はなれたら走って追う
+				-- ROBOT-CHASE-001: はなれたら走って追う。ROBOT-GIANT-FIT-001: 13 倍の勝負は距離も速さも K 倍（近いときも表の速さの K 倍）
+				if dist > R.CHASE_FROM * K then
+					return R.CHASE_SPEED * K
+				end
+				local lv = SP.LEVEL and SP.LEVEL[R.LEVEL]
+				return if K ~= 1 and lv and lv.speed then lv.speed * K else nil
 			end,
 			guardText = string.format(R.TEXT.guard_up, R.TEXT.name),
 		})
@@ -932,7 +1002,7 @@ local function spawnRobot(): boolean
 		return false
 	end
 	robot = { home = ground + Vector3.new(0, spot.y * TownScale.S, 0), state = "statue" }
-	local fighter = CoachDummy.create(robot.home + Vector3.new(0, ROOT_Y * R.SCALE, 0), Workspace, { model = model, tag = R.TEXT.tag })
+	local fighter = CoachDummy.create(robot.home + Vector3.new(0, ROOT_Y * BODY, 0), Workspace, { model = model, tag = R.TEXT.tag })
 	model.Name = "TownRobot_Nakamaru"
 	fighter.Name = "nakamaru"
 	setGroup(model, ROBOT_GROUP)
@@ -968,6 +1038,13 @@ function TownRobotService.init()
 	end)
 	SmashCombatService.setTownHooks(onLaunch, onHit)
 	SmashCombatService.setWandererHook(onStruck, canChallenge)
+	if GIANT_ONLY then
+		-- ROBOT-GIANT-FIT-001: ロボとの勝負の間は、子を 1 倍にもどさない（ほかの街の勝負は今までどおり 1 倍）
+		StreetFightService.setKeepSizeInPair(function(player)
+			local bout = robot and robot.bout
+			return bout ~= nil and not bout.over and bout.kid == player
+		end)
+	end
 	StreetFightService.onOff(function(player)
 		local bout = robot and robot.bout
 		if bout and bout.kid == player then
@@ -980,6 +1057,7 @@ function TownRobotService.init()
 			endBout(bout, nil)
 		end
 		rematchAt[player] = nil
+		toldGiantAt[player] = nil
 	end)
 	-- 街ができてから出す（神さまと同じ）
 	task.spawn(function()
