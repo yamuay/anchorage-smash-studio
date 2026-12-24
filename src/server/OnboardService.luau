@@ -802,11 +802,13 @@ local function giantTry(player, char, fromRing: boolean?)
 		-- FIRST-STEPS-001（Codex A1 P2・A2 P1）: ほめる文の「次」は、画面の案内（NavGuide）と同じ行き先にする。
 		-- まだ 13 倍で戦える神さまがいる → 神さま／はじめてのラッシュの案内が始まった → 次の光るビル。
 		-- 案内の間は左上のミッションの行をかくしているので、どちらでもない子（1 倍にもどった子など）には「左上のミッション」と言わず、ほめるだけ
+		-- 1 倍へ縮んでいる最中（busy）も、神さまへはさそわない（Codex A3 P1）
 		local text = G.TEXT.smashed
+		local scaleNow, busy = SizeService.scaleOf(player)
 		if total > 1 then
 			if not godGoalOn() then
 				text = string.format(if goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done)
-			elseif (SizeService.scaleOf(player)) >= 2 and anyGodUp() then
+			elseif not busy and scaleNow >= 2 and anyGodUp() then
 				text = string.format(G.TEXT.combo_done_god, done)
 			elseif goal then
 				text = string.format(G.TEXT.combo_done_next, done)
