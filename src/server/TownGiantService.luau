@@ -617,9 +617,14 @@ local function waveCleared()
 		if StreetFightService.isActive(p) and not SmashCombatService.inTownPair(p) then
 			-- GODS-CROWD-001（Codex A2/A3 P2）: 小さい神さまの仲間がこのウェーブの相手に当てたときは、このウェーブの相手に
 			-- 自分の技を当てた子だけ HP をもどし、「もどったよ」もその子だけに出す。仲間がかかわらなかったウェーブは前と同じ
-			if not waveCrowd or (waveHitAt[p] or -math.huge) >= waveStartAt then
+			if not waveCrowd then
 				StreetFightService.heal(p, nil)
 				notice(p, text)
+			elseif (waveHitAt[p] or -math.huge) >= waveStartAt then
+				-- Codex A4 P2: ひと休み中・たおれている子は HP がもどらないので「もどったよ」も出さない
+				if StreetFightService.heal(p, nil) then
+					notice(p, text)
+				end
 			end
 		end
 	end

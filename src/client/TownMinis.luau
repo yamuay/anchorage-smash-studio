@@ -38,6 +38,7 @@ local kindColor = {} -- [kind] = Color3
 local kindCount = 0
 local protos = {} -- [kind] = { model, offset }
 local fullPool = {} -- [kind] = { { model, root, offset } }
+local fullPooled = 0 -- 置き場の形の合計（Codex A4 P2: 種類ごとの上限だけでなく、合計にも上限）
 local ballPool = {} -- { Part }
 local looksFolder: Folder? = nil
 local rayParams = RaycastParams.new()
@@ -110,6 +111,7 @@ end
 local function takeFull(kind: string)
 	local pool = fullPool[kind]
 	if pool and #pool > 0 then
+		fullPooled -= 1
 		return table.remove(pool)
 	end
 	local p = protoOf(kind)
@@ -141,9 +143,10 @@ local function drop(rec)
 	if rec.rep == "full" then
 		local pool = fullPool[rec.kind] or {}
 		fullPool[rec.kind] = pool
-		if #pool < math.max(2, math.ceil(fullMax / 4)) then
+		if #pool < math.max(2, math.ceil(fullMax / 4)) and fullPooled < math.max(4, math.ceil(fullMax / 2)) then
 			rec.body.model.Parent = nil
 			table.insert(pool, rec.body)
+			fullPooled += 1
 		else
 			rec.body.model:Destroy()
 		end

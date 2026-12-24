@@ -41,21 +41,39 @@ local function arriveAt(t: number, from: Vector3, to: Vector3, extra: number?): 
 	local d = to - from
 	return t + W.LOOK.KICK_TIME + (Vector3.new(d.X, 0, d.Z).Magnitude + (extra or 0)) / W.LOOK.RUN
 end
--- この回（dt 秒）に戦った「体 × 秒」。前からいる仲間は相手に着いてから（engageAt）、とちゅうで入った仲間は
--- その組が着いてから（c.at）の分だけ数える（Codex A3 P2: 着いた最初の回に dt 全部を数えない）。dt より前に着いた組は消す
-local function foughtBodySeconds(o, t: number, dt: number): number
+-- この回（dt 秒）のへらす量。前からいる仲間は相手に着いてから（engageAt）、とちゅうで入った組はその組が着いてから（c.at）戦う。
+-- 着く時刻で区切った間ごとに「着いている数 × EACH（上限 MAX）× 間の長さ」を足す（Codex A3/A4 P2: 上限は間ごとにかける）。
+-- dt より前に着いた組は消す
+local function crowdDamage(o, t: number, dt: number, each: number, cap: number): number
 	local from = math.max(t - dt, o.engageAt)
-	local late = 0
-	local total = 0
+	local notYet = 0 -- from の時に、まだ着いていない数
+	local cuts = {}
 	for i = #o.coming, 1, -1 do
 		local c = o.coming[i]
-		late += c.n
-		total += c.n * math.max(0, t - math.max(from, c.at))
+		if c.at > from then
+			notYet += c.n
+			if c.at < t then
+				table.insert(cuts, c)
+			end
+		end
 		if c.at <= t - dt then
 			table.remove(o.coming, i)
 		end
 	end
-	return total + math.max(0, o.count - late) * math.max(0, t - from)
+	if from >= t then
+		return 0
+	end
+	local ready = math.max(0, o.count - notYet)
+	table.sort(cuts, function(a, b)
+		return a.at < b.at
+	end)
+	local damage, at = 0, from
+	for _, c in ipairs(cuts) do
+		damage += math.min(ready * each, cap) * (c.at - at)
+		ready += c.n
+		at = c.at
+	end
+	return damage + math.min(ready * each, cap) * (t - at)
 end
 local wallParams = RaycastParams.new()
 wallParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -150,31 +168,31 @@ local function openSpot(spot: Vector3): boolean
 	if Workspace:Raycast(spot + Vector3.new(0, SKY, 0), Vector3.new(0, -(SKY - h), 0), skyParams) then
 		return false
 	end
+	-- 足もと 1 stud の上から空まで、体のはばの柱 1 本で見る（Codex A4 P2: 体の箱と空の箱の間にすき間があった）
 	local p = probe()
-	local foot = Vector3.new(W.RADIUS * 2, 0, W.RADIUS * 2)
-	p.Size = foot + Vector3.new(0, SKY - h, 0)
-	p.CFrame = CFrame.new(spot + Vector3.new(0, h + (SKY - h) / 2, 0))
+	p.Size = Vector3.new(W.RADIUS * 2, SKY - 1, W.RADIUS * 2)
+	p.CFrame = CFrame.new(spot + Vector3.new(0, 1 + (SKY - 1) / 2, 0))
 	local hit = #Workspace:GetPartsInPart(p, bodyParams) > 0
-	if not hit then
-		-- 体の高さの箱が何にも重ならない
-		p.Size = foot + Vector3.new(0, h - 2, 0)
-		p.CFrame = CFrame.new(spot + Vector3.new(0, 1 + (h - 2) / 2, 0))
-		hit = #Workspace:GetPartsInPart(p, bodyParams) > 0
-	end
 	p.CFrame = CFrame.new(0, -5000, 0)
 	return not hit
 end
 
 -- 街の見えない当たり（TownSolidify）ができるまで待つ（ふつうは焼いてあるのですぐ。焼いていないときは約 40 秒）
--- Codex A1 P2: 待ちきれなくても、当たりがそろう前には置かない（建物の中に置かないため）。90 秒ごとに warn して待ちつづける
-local function waitTownColliders()
+-- Codex A1 P2: 待ちきれなくても、当たりがそろう前には置かない（建物の中に置かないため）。90 秒ごとに warn する。
+-- Codex A4 P2: COLLIDER_WAIT 秒すぎたら置かずに終わる（false・CrowdState = "failedColliders"）
+local COLLIDER_WAIT = 600
+local function waitTownColliders(): boolean
 	local t0 = os.clock()
 	local warned = 0
 	while true do
 		local world = Workspace:FindFirstChild("SmashWorld")
 		local town = world and world:FindFirstChild("FukuokaTown")
 		if town and town:GetAttribute("CollideSeconds") ~= nil then
-			return
+			return true
+		end
+		if os.clock() - t0 >= COLLIDER_WAIT then
+			warn("[TownMinisService] 街の当たりができないので、小さい神さまを置かない")
+			return false
 		end
 		if os.clock() - t0 >= 90 * (warned + 1) then
 			warned += 1
@@ -205,7 +223,7 @@ local function scatter(): string
 		return "noTown"
 	end
 	local rng = Random.new(W.SEED)
-	local made, groups, tries, work = 0, 0, 0, 0
+	local made, groups, tries, work, nearTries = 0, 0, 0, 0, 0
 	local maxTries = W.COUNT * 6
 	local function rest()
 		work += 1
@@ -216,7 +234,9 @@ local function scatter(): string
 	while made < W.COUNT and tries < maxTries do
 		tries += 1
 		local at
-		if groups < W.NEAR_GROUPS then
+		-- 扉の近くは NEAR_GROUPS むれまで。ためす回数も NEAR_GROUPS × 8 回まで（Codex A4 P2: 近くで回数を使い切らない）
+		if groups < W.NEAR_GROUPS and nearTries < W.NEAR_GROUPS * 8 then
+			nearTries += 1
 			local a = rng:NextNumber(0, 2 * math.pi)
 			local r = rng:NextNumber(W.NEAR[1], W.NEAR[2])
 			at = door + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
@@ -229,7 +249,12 @@ local function scatter(): string
 			center = nil
 		end
 		if center then
-			local want = math.min(rng:NextInteger(W.GROUP[1], W.GROUP[2]), W.COUNT - made)
+			-- Codex A4 P2: 残りが GROUP[1] より少なくならないように大きさを決める（最後のむれも 8 体から）
+			local left = W.COUNT - made
+			local want = math.min(rng:NextInteger(W.GROUP[1], W.GROUP[2]), left)
+			if left - want > 0 and left - want < W.GROUP[1] then
+				want = if left <= W.GROUP[2] then left else left - W.GROUP[1]
+			end
 			local placed = {}
 			for _ = 1, want * 4 do
 				if #placed >= want then
@@ -264,8 +289,14 @@ local function scatter(): string
 					end
 				end
 			end
-			-- 小さすぎるむれ（GROUP[1] の半分より少ない）は置かない（Codex A2 P2: 1〜7 体のむれができていた）。最後の足りない分だけは別
-			if #placed >= math.min(W.GROUP[1], W.COUNT - made) then -- Codex A3 P2: SPEC どおり 8〜16 体（最後の足りない分だけは別）
+			-- むれは GROUP[1] 体から（Codex A2〜A4 P2）。置いたあとの残りが 1〜7 体になるなら、残りが GROUP[1] 体になるまで へらす
+			local rem = left - #placed
+			if rem > 0 and rem < W.GROUP[1] then
+				for _ = 1, W.GROUP[1] - rem do
+					table.remove(placed)
+				end
+			end
+			if #placed >= math.min(W.GROUP[1], left) then
 				groups += 1
 				for _, spot in ipairs(placed) do
 					made += 1
@@ -331,7 +362,7 @@ end
 -- Codex A1〜A3 P2: 技を受け付けた時の体（SmashCombatService の onSwing の 3 つ目）が、当たりの時の体とちがえば仲間にしない。
 -- 1 発ごとに渡されるので、あとの技に上書きされない。仲間にできる技は「街の中で受け付けたどの技も」（モンコンなし・1 倍のジャブでもよい決まり）
 -- 子の技が、だれの仲間でもない小さい神さまに当たったら、その子の仲間にする（1 発で、とどく所の全員）
-local function onSwing(attacker, technique, body)
+local function onSwing(attacker, technique, body, acceptedAt: Vector3?)
 	local reachBase = C.REACH[technique]
 	if #minis == 0 or reachBase == nil then
 		return
@@ -343,6 +374,11 @@ local function onSwing(attacker, technique, body)
 	end
 	if body ~= char or attacker:GetAttribute("BodySizing") == true then
 		return -- 受け付けた後に体が入れかわった・大きさが変わっている最中
+	end
+	-- Codex A4 P2: 技を受け付けた時にも街の中だったこと（街の外で出した技が、街に入ってから当たっても仲間にしない）。
+	-- モンコン（13 倍の権利）は見ない: 仲間にできる技は「街の中で受け付けたどの技も」の決まり（1 倍のジャブでもよい）
+	if not acceptedAt or not Arena.inTown(acceptedAt) then
+		return
 	end
 	local o = owned[attacker]
 	local count = if o then o.count else 0
@@ -375,6 +411,11 @@ local function onSwing(attacker, technique, body)
 			end
 			if seen then
 				lastAt = math.max(lastAt, arriveAt(t, m.home, here, formation(scale, count + joined + 1)))
+				if o and o.foe and o.foePos then
+					-- Codex A4 P2: 戦っている最中に入った組は、子のうしろでなく相手のまわりへ走るので、相手までの道で見つもる
+					local far = flat(o.foePos - m.home).Magnitude + 2 * W.LOOK.SPACING * math.sqrt(count + joined + 1)
+					lastAt = math.max(lastAt, t + math.clamp(far / W.FIGHT.CHARGE_SPEED, 0.3, W.FIGHT.ARRIVE_MAX))
+				end
 				m.owner = attacker
 				m.node:SetAttribute("T", t)
 				m.node:SetAttribute("O", attacker.UserId)
@@ -437,10 +478,10 @@ local function tick(dt: number)
 			id, dist, pos = foeId, foeDist, foePos
 		end
 		setFoe(player, o, id, dist, pos)
-		-- 着いてからの時間の分だけへらす（Codex A2/A3 P2）。上限は 1 秒に MAX
-		local bodySec = if id then foughtBodySeconds(o, t, dt) else 0
-		if id and bodySec > 0 then
-			TownGiantService.crowdHit(player, hrp, id, math.min(bodySec * F.EACH, F.MAX * math.min(dt, t - o.engageAt)))
+		-- 着いてからの時間の分だけへらす（Codex A2〜A4 P2）。上限は 1 秒に MAX を、着く時刻で区切った間ごとに
+		local damage = if id then crowdDamage(o, t, dt, F.EACH, F.MAX) else 0
+		if id and damage > 0 then
+			TownGiantService.crowdHit(player, hrp, id, damage)
 		end
 	end
 end
@@ -520,7 +561,10 @@ function TownMinisService.init()
 			task.wait(1)
 		end
 		Workspace:SetAttribute("CrowdState", "waiting") -- QA-013 はこの属性が "done" になるのを待つ（Codex A2 P2）
-		waitTownColliders()
+		if not waitTownColliders() then
+			Workspace:SetAttribute("CrowdState", "failedColliders")
+			return
+		end
 		task.wait(5)
 		Workspace:SetAttribute("CrowdState", "placing")
 		local t1 = os.clock()

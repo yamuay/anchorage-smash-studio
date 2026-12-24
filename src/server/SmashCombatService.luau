@@ -1117,14 +1117,18 @@ local function perform(attacker, technique, shown, now, special, easy)
 	-- 13 倍の出始めのおそさ（GIANT_WINDUP）は人との戦いで相手がよけるための待ちなので、人への当たり（resolveHit）だけにかける
 	-- （前は建物にも 0.45 秒かかり、こぶしが当たってから約 0.5 秒あとに飛んでいた）
 	local extra = giantWindup(attacker)
-	local body = attacker.Character -- GODS-CROWD-001: 技を受け付けた時の体（聞く側が、当たりの時に入れかわっていないかを見られるように 3 つ目に渡す）
+	-- GODS-CROWD-001: 技を受け付けた時の体と、その時の体の場所（聞く側が、当たりの時に体が入れかわっていないか・
+	-- 受け付けた時に街の中だったかを見られるように 3 つ目・4 つ目に渡す。ほかの聞き手は 2 つしか読まないので変わらない）
+	local body = attacker.Character
+	local bodyRoot = body and body:FindFirstChild("HumanoidRootPart")
+	local acceptedAt: Vector3? = if bodyRoot and bodyRoot:IsA("BasePart") then bodyRoot.Position else nil
 	local function swingNow()
 		if special and specialToken[attacker] ~= special.token then
 			return
 		end
 		if attacker.Parent and isRealPlayer(attacker) then
 			for _, fn in ipairs(swingListeners) do
-				task.spawn(fn, attacker, technique, body)
+				task.spawn(fn, attacker, technique, body, acceptedAt)
 			end
 		end
 	end

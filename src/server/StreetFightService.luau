@@ -571,16 +571,17 @@ function StreetFightService.foeHit(victim, damage)
 	return left, false
 end
 
--- HP をもどす（amount = nil で全部）。街のモンコンを着けていて、ひと休み中でない子だけ
-function StreetFightService.heal(player, amount)
+-- HP をもどす（amount = nil で全部）。街のモンコンを着けていて、ひと休み中でない子だけ。もどせる子なら true を返す（GODS-CROWD-001）
+function StreetFightService.heal(player, amount): boolean
 	if not FT or not street[player] or resting[player] or fallen[player] then
-		return
+		return false
 	end
 	local value = if amount == nil then FT.HP else math.min(FT.HP, (hp[player] or FT.HP) + math.max(0, amount))
 	if value ~= hp[player] then
 		hp[player] = value
 		SmashCombatService.setStreetHp(player, value)
 	end
+	return true
 end
 
 -- その子の今の攻め（1 倍 1.0・13 倍 1.9。HP の戦いでなければ 1）
