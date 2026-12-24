@@ -27,6 +27,7 @@ local TownScale = require(Shared.TownScale)
 
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
+local NavTrail = require(script.Parent.NavTrail) -- NAV-ARC-001: 放物線にならぶ大きな矢印
 local TownGiants = require(script.Parent.TownGiants) -- FIRST-STEPS-001: 見えている神さまの場所（posOf）
 
 local N = Config.NAV_GUIDE
@@ -246,6 +247,7 @@ local function hideAll()
 	if beamRef then
 		beamRef.Enabled = false
 	end
+	NavTrail.hide()
 end
 
 -- 見直した結果（CHECK 秒ごと。Codex A1 P2: 毎コマは調べない）
@@ -259,18 +261,38 @@ function NavGuide.text(): string?
 end
 
 -- SmashHud が、今この案内を帯に出しているか（出していなければ矢印もかくす）と、帯の板・矢印を下げる高さを知らせる
-function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?)
+-- inside（NAV-ARC-001）: 大きなミッションのパネルの時は、矢印ときょりをパネルの中の右上に置く（パネルの下に物をふやさない）
+local isInside = false
+function NavGuide.setShown(on: boolean, pill: GuiObject?, extraY: number?, inside: boolean?)
 	shown = on
 	if arrowHolder then
 		if pill and arrowHolder.Parent ~= pill then
 			arrowHolder.Parent = pill
+		end
+		if (inside == true) ~= isInside then
+			isInside = inside == true
+			arrowHolder.AnchorPoint = Vector2.new(if isInside then 1 else 0.5, 0)
+			arrowHolder.BackgroundTransparency = if isInside then 1 else 0.2
+			arrowMark.Size = if isInside then UDim2.fromOffset(20, 20) else UDim2.fromOffset(28, 28)
+			arrowMark.Position = if isInside then UDim2.fromOffset(0, 0) else UDim2.fromOffset(6, 2)
+			arrowDist.Size = if isInside then UDim2.new(1, -24, 1, 0) else UDim2.new(1, -44, 1, -6)
+			arrowDist.Position = if isInside then UDim2.fromOffset(24, 0) else UDim2.fromOffset(38, 3)
+			arrowDist.TextColor3 = if isInside then UI.colors.white else UI.colors.ink
+		end
+		if isInside then
+			arrowHolder.Size = UDim2.fromOffset(80, 20)
+			arrowHolder.Position = UDim2.new(1, -8, 0, 4)
+			if not on then
+				hideAll()
+			end
+			return
 		end
 		local y = 4 + (extraY or 0)
 		local h = if y <= 0 then 26 else 32 -- FIRST-STEPS-001: たて画面のスマホでは、下のアンカレP の札に重ならないように、つめて低くする
 		if arrowHolder.Size.Y.Offset ~= h then
 			arrowHolder.Size = UDim2.fromOffset(112, h)
 		end
-		if arrowHolder.Position.Y.Offset ~= y then
+		if arrowHolder.Position.Y.Offset ~= y or arrowHolder.Position.X.Scale ~= 0.5 then
 			arrowHolder.Position = UDim2.new(0.5, 0, 1, y)
 		end
 		if not on then
@@ -326,10 +348,11 @@ local function buildSteps()
 end
 
 -- 世界の場所が、画面のふちより内がわに見えているか
-local function onScreen(cam: Camera, at: Vector3): boolean
+-- slack: 1 より小さいほど、ふちに近くても「見えている」とみなす
+local function onScreen(cam: Camera, at: Vector3, slack: number): boolean
 	local v = cam:WorldToViewportPoint(at)
 	local size = cam.ViewportSize
-	local mx, my = math.max(size.X * 0.05, 50), math.max(size.Y * 0.05, 50) -- ▼ の札（90×90）の半分より内がわ（Codex A2 P2）
+	local mx, my = math.max(size.X * 0.05, 50) * slack, math.max(size.Y * 0.05, 50) * slack -- ▼ の札（90×90）の半分より内がわ（Codex A2 P2）
 	return v.Z > 0 and v.X > mx and v.X < size.X - mx and v.Y > my and v.Y < size.Y - my
 end
 
@@ -389,7 +412,8 @@ function NavGuide.init()
 	arrowDist = UI.label(arrowHolder, "", UDim2.new(1, -44, 1, -6), UDim2.fromOffset(38, 3), { color = UI.colors.ink, maxSize = 18 })
 	-- 足もとから向かう所へのびる赤い線（本人の画面だけ・当たりなし）
 	local beam, a0, a1 = nil, nil, nil
-	if N.BEAM == true then
+	local arc = NavTrail.enabled() -- NAV-ARC-001: 放物線の矢印の時は、赤い線を出さない
+	if N.BEAM == true and not arc then
 		a0 = Instance.new("Attachment")
 		a0.Name = "NavFrom"
 		a0.Parent = Workspace.Terrain
@@ -419,6 +443,8 @@ function NavGuide.init()
 	local hideArrow = hideAll
 	local nextCheck = 0
 	local lastMeters, lastWidth = -1, -1
+	local arrivedAt: Vector3?, arrivedText: string? = nil, nil -- 着いた時の目当てと文（まだ着いていない時は nil）
+	local arrivedGod: Instance? = nil -- 着いた相手の神さま（同じ文のまま別の神さまに変わったら見直す・Codex A3 P2）
 	local conn: RBXScriptConnection? = nil
 	conn = RunService.Heartbeat:Connect(function()
 		local now = os.clock()
@@ -447,6 +473,7 @@ function NavGuide.init()
 				arrowHolder:Destroy()
 				arrowHolder = nil
 				beamRef = nil
+				NavTrail.destroy()
 				if beam then
 					beam:Destroy()
 					a0:Destroy()
@@ -480,7 +507,7 @@ function NavGuide.init()
 		stepMarks()
 		-- ここから下は、矢印が見える間だけ
 		if not (shown and curText ~= nil and curTarget ~= nil) then
-			if arrowHolder.Visible or (beam and beam.Enabled) then
+			if arrowHolder.Visible or (beam and beam.Enabled) then -- 放物線の矢印は、いつも arrowHolder といっしょに出す
 				hideArrow()
 			end
 			return
@@ -494,10 +521,18 @@ function NavGuide.init()
 		local target = curTarget
 		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
 		-- Codex A1 P2: 場所の ▼ がある番は、▼ が画面に入っていない間は、近くでも矢印を残す（どちらを向けばよいか分かるように）
-		if flat.Magnitude < math.max(curNear or 30, 0.5) and (mark == nil or onScreen(cam, mark) or flat.Magnitude < 0.5) then
+		-- NAV-ARC-001: 着いた後は、少しはなれる・ふちに寄るだけではもどさない（出たり消えたりさせない）。目当てが変わったら見直す
+		if arrivedAt ~= nil and (arrivedText ~= curText or arrivedGod ~= (if onGod then god else nil) or (not onGod and arrivedAt ~= target)) then
+			arrivedAt = nil
+		end
+		local stay = arc and arrivedAt ~= nil -- 赤い線にもどした時（ARC = false）は前と同じ
+		local near = math.max(curNear or 30, 0.5) * (if stay then 1.15 else 1)
+		if flat.Magnitude < near and (mark == nil or onScreen(cam, mark, if stay then 0.5 else 1) or flat.Magnitude < 0.5) then
+			arrivedAt, arrivedText, arrivedGod = target, curText, if onGod then god else nil
 			hideArrow() -- もう着いている
 			return
 		end
+		arrivedAt = nil
 		local v = cam.CFrame:VectorToObjectSpace(flat)
 		arrowMark.Rotation = math.deg(math.atan2(v.X, -v.Z)) -- 上 = カメラの前
 		local meters = math.floor(flat.Magnitude * (if type(N.METERS_PER_STUD) == "number" then N.METERS_PER_STUD else 0.28) + 0.5)
@@ -506,6 +541,18 @@ function NavGuide.init()
 			arrowDist.Text = string.format(N.TEXT.dist, meters)
 		end
 		arrowHolder.Visible = true
+		if arc then
+			local scale = player:GetAttribute("BodyScale")
+			local k = if type(scale) == "number" and scale > 1 then scale else 1
+			-- 終わりの所: 神さまは体のまん中あたり、扉は ▼ の少し下、ビルは輪のまん中（自分の足もとより下にはしない）
+			local to = target
+			if mark ~= nil then
+				to = Vector3.new(target.X, if onGod then target.Y + (mark.Y - target.Y) * 0.55 else mark.Y - 3, target.Z)
+			else
+				to = Vector3.new(target.X, math.max(target.Y, pos.Y - k), target.Z)
+			end
+			NavTrail.show(Vector3.new(pos.X, pos.Y - 2 * k, pos.Z), to, cam)
+		end
 		if beam and a0 and a1 then
 			-- 足もと（体の大きさに合わせた高さ）から、向かう所の同じ高さへ。太さも体の大きさに合わせる
 			local scale = player:GetAttribute("BodyScale")

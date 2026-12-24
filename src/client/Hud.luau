@@ -38,9 +38,59 @@ local tutorialShown = false
 
 -- HUD-CLEAR-001: お知らせの帯の幅。左に板（コーチのひとこと・ランドマークの話など）が出ているときは、その板にかからない幅にちぢめる
 local function fitToast()
-	local viewX = UI.gui.AbsoluteSize.X
-	local w = UI.widthBesideLeft(math.min(viewX * 0.62, 400), 1)
+	local view = UI.gui.AbsoluteSize
+	local want = math.min(view.X * 0.62, 400)
+	local mission = UI.gui:GetAttribute("MissionBottom")
+	local panel = if type(mission) == "number" then UI.gui:FindFirstChild("SmashTimer") else nil
+	if panel and panel:IsA("GuiObject") then
+		-- NAV-ARC-001: 大きなミッションのパネルの間は、お知らせ（2.6 秒）をパネルの上にぴったり重ねて出す。
+		-- 下に置くと、小さい画面でランクの札・ラッシュの札・「小さく」のボタンにかかるため（Codex A3 P1）
+		toast.ZIndex = 4
+		toast.BackgroundTransparency = 0
+		toast.Size = panel.Size
+		toast.Position = panel.Position
+		return
+	end
+	toast.ZIndex = 1
+	toast.BackgroundTransparency = 0.3
+	local w = UI.widthBesideLeft(want, 1)
 	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
+	local _, wide = UI.phone()
+	toast.Position = UDim2.new(0.5, 0, 0, if wide then 70 else 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+end
+
+-- NAV-ARC-001: ログイン直後のジムの案内（「ようこそ」の 3 つ）が、「最初のミッション」の文を 5 秒ほどかくさないようにする。
+-- 案内の間（属性 NavSteps）は、ミッションと別のことを言う 2 つは出さず、おうちの方へのお知らせの場所は、案内が終わってから 1 回出す
+local welcomeLater = false
+local targetShown = false
+local function holdWelcome(text: string): boolean
+	local lp = Players.LocalPlayer
+	local panel = Config.NAV_GUIDE and Config.NAV_GUIDE.PANEL
+	if not (type(panel) == "table" and panel.ENABLED == true) or lp:GetAttribute("NavSteps") ~= true then
+		return false
+	end
+	local W = Config.SMASH.TEXT
+	if text == Config.ONBOARD.GIANT.TEXT.target and type(UI.gui:GetAttribute("MissionBottom")) == "number" then
+		-- 体験の間に何度も出るお知らせ。「パンチかキックで」を伝えるため 1 回は出し、あとはパネルの文をかくさない（Codex A6 P1）
+		local again = targetShown
+		targetShown = true
+		return again
+	elseif text == W.welcome1 or text == W.welcome1_noprops or text == W.welcome2 then
+		return true
+	elseif text ~= W.welcome3 then
+		return false
+	end
+	if not welcomeLater then
+		welcomeLater = true
+		local conn: RBXScriptConnection
+		conn = lp:GetAttributeChangedSignal("NavSteps"):Connect(function()
+			if lp:GetAttribute("NavSteps") ~= true then
+				conn:Disconnect()
+				Hud.notice(text)
+			end
+		end)
+	end
+	return true
 end
 
 function Hud.notice(text)
@@ -374,17 +424,15 @@ local function build()
 		{ anchor = Vector2.new(0.5, 0), color = UI.colors.white, maxSize = 20 }
 	)
 	local toastLimit = Instance.new("UISizeConstraint")
-	toastLimit.MaxSize = Vector2.new(400, 34)
+	toastLimit.MaxSize = Vector2.new(460, 64) -- ふつうは 400×34（fitToast）。ミッションのパネルに重ねる時だけ大きい
 	toastLimit.Parent = toast
 	toast.BackgroundTransparency = 0.3
 	toast.BackgroundColor3 = UI.colors.dim
 	toast.Visible = false
 	toast.Name = "Notice" -- HUD-CLEAR-001: 上の帯の下の大きな字（UI.placeBanner）が、この帯と重ならないように見つける
 	UI.round(toast, 12)
-	UI.onLayout(function()
-		local _, wide = UI.phone()
-		toast.Position = UDim2.new(0.5, 0, 0, wide and 70 or 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
-	end)
+	UI.onLayout(fitToast)
+	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(fitToast) -- NAV-ARC-001
 end
 
 local function applyMode()
@@ -552,7 +600,9 @@ function Hud.init()
 
 	local clearPrefix = string.match(Config.SMASH.TEXT.challenge_clear, "^[^%%]*") or "" -- 「お題クリア！」の決まった書き出し
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
-		if event == "notice" and typeof(data) == "string" then
+		if event == "notice" and typeof(data) == "string" and holdWelcome(data) then
+			return
+		elseif event == "notice" and typeof(data) == "string" then
 			Hud.notice(data)
 			if clearPrefix ~= "" and string.find(data, clearPrefix, 1, true) == 1 then
 				SoundFx.play("clear") -- SOUND-001: コーチのお題クリア
