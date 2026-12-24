@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## SPEED-4X-001 戦うときの速さを 5 倍から 4 倍に — Claude 2026-12-24
+
+> ブランチ `claude/speed-4x-001`（main 4edfdee の上）。オーナー 2026-12-24 19:15 JST「たたかうときのプレイヤーのスピードが早すぎるみたいなので、今の5倍から4倍にして。神々も。」（後半のナカマルの大きさは別のスレッド）。
+- **直し**: `Config.FUKUOKA_TOWN…STREET.SPEED_MULT` 5 → 4（街のモンコンを着けている間の歩く速さ。1 倍も 13 倍も `SizeService.setSpeedMult` で同じ数を使う）。`Config.TOWN_GODS.GIANT.CHASE.SPEED` 5 → 4（大きな神さまが追う・帰る速さ）。ほかの数（ジャンプ・REST・技の間かく・ダメージ）は変えない
+- **変更ファイル**: `src/shared/Config.luau`・SPEC FR-2C.55・QA-012（期待の速さ easy 400・normal 460・hard 520）・qa/regression/README
+- **人間が Studio Play で見る 5 項目**: 1. 街でモンコンを着けると前より少しおそく歩く（ふつうの 4 倍） 2. 13 倍でも同じく 4 倍 3. 神さまの速さ（属性 V）が easy 400・normal 460・hard 520 4. 神さまはこれまでどおり屋根へ飛び乗って来る 5. ジムのリングの歩く速さは前と同じ
+- **確かめ（クラウド）**: `rojo build`・`luau-compile`（Config）・かっこ・漢字 PASS
+- **NOT RUN**: Studio・Codex・スマホ実機・2 人以上
+
 ## NAV-ICON-001 案内の矢印をかっこいい絵に — Claude 2026-12-24
 
 > ブランチ `claude/nav-icon-001`（main 72de15a の上）。オーナー 2026-12-24 14:16 JST「公開しました。矢印がダサいのでもっとかっこいい矢印アイコンにして」。版 868（NAV-ARC-001 入り）が 14:16 までに公開され、広告 v4 を 14:18 に再開した（累計 95.13 ドル）。

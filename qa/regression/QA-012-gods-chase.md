@@ -3,13 +3,13 @@
 > 確認の台本（[決まり](README.md)）。**下書き: まだ 1 回も回していない。** はじめて回したときに、手順と合格の条件を実際の画面に合わせて直す。
 
 - **もとの作業 ID:** GODS-CHASE-001
-- **確かめること（ゴール）:** 13 倍の体をねらう神さまが前の 5 倍の速さで来て、屋根の上へにげても飛び乗って来る。
+- **確かめること（ゴール）:** 13 倍の体をねらう神さまが前（GODS-CHASE-001 より前）の 4 倍の速さで来て、屋根の上へにげても飛び乗って来る。
 - **前の準備:** 作業ブランチで `rojo build` が成功している。Play の前に、保存先とテスト用アカウントの条件（`docs/PUBLISH_CHECKLIST.md`）を確かめる。Ryota さんの 1 人 Studio Play の許可（2026-11-30「なんどでも遊んでよいです」）を使うときは、その言葉を記録に書く。`Config.TOWN_GODS.GIANT.CHASE.ENABLED` が true。
 - **道具:** AI（Studio MCP）
 
 ## 手順
 
-1. Play を始め、街で 13 倍の体になり、近い神さまから 600 studs ほどの所に立つ。神さま（`Workspace.TownGiants` の属性 `V`）の速さを記録する。同じ神さまの level の `Config.TOWN_GODS.GIANT.LEVELS.speed` の 5 倍か（easy 500・normal 575・hard 650）をくらべる。
+1. Play を始め、街で 13 倍の体になり、近い神さまから 600 studs ほどの所に立つ。神さま（`Workspace.TownGiants` の属性 `V`）の速さを記録する。同じ神さまの level の `Config.TOWN_GODS.GIANT.LEVELS.speed` の 4 倍か（`CHASE.SPEED`・easy 400・normal 460・hard 520。SPEED-4X-001 で 5 倍から下げた）をくらべる。
 1b. 立ったまま 1 回打たれる。同じ神さまが次に動きだすまでの秒（`CHASE.REST` = 4 秒の待ち）と、その間に起き上がって歩けるかを記録する。
 1c. ねらわれていない神さまを 2 分見て、`State` が `jump` になった回数を記録する。
 2. 近くのビルの屋根へ上がって 10 秒待つ。神さまの属性 `State` が `jump` になり、`P` の高さが屋根の高さになることを記録し、画面を撮る。
