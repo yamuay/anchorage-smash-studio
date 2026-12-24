@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
+local MiniWander = require(Shared.MiniWander)
 
 local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
@@ -30,16 +31,23 @@ local TownMinisService = {}
 local TICK = 0.5 -- 仲間の戦いを進める間かく（秒）
 
 local folder: Folder? = nil
-local minis = {} -- { { node, home, owner } }
+local minis = {} -- { { node, home, index, spots, owner } }
 local owned = {} -- [player] = { count, awayFor, foe, engageAt, told, coming = { { n, at } } }
 -- Codex A1 P2: 仲間になったばかりの子は、家から飛んで走って来るまで戦いに数えない（クライアントの見た目と同じ速さで見つもる）
 -- 着く所は、子のまわりのうずまきのならび（クライアントの RING0 × 大きさ + SPACING × √番号）。いちばん外の番号 n で見つもる
 local function formation(scale: number, n: number): number
 	return W.LOOK.RING0 * scale + W.LOOK.SPACING * math.sqrt(math.max(n, 1))
 end
+-- GODS-CROWD-002: 技が当たると、たおれて起き上がってから走り出す（クライアントの LOOK.DOWN と同じ秒）
+local DOWN = W.LOOK.DOWN
+local DOWN_TIME = DOWN.FALL + DOWN.LIE + DOWN.UP
 local function arriveAt(t: number, from: Vector3, to: Vector3, extra: number?): number
 	local d = to - from
-	return t + W.LOOK.KICK_TIME + (Vector3.new(d.X, 0, d.Z).Magnitude + (extra or 0)) / W.LOOK.RUN
+	return t + DOWN_TIME + (Vector3.new(d.X, 0, d.Z).Magnitude + DOWN.BACK + (extra or 0)) / W.LOOK.RUN
+end
+-- だれの仲間でもない子の、今の場所（shared/MiniWander・クライアントの見た目と同じ式）
+local function whereNow(m, t: number): Vector3
+	return (MiniWander.at(m.spots, m.index, t, W.WANDER))
 end
 -- この回（dt 秒）のへらす量。前からいる仲間は相手に着いてから（engageAt）、とちゅうで入った組はその組が着いてから（c.at）戦う。
 -- 着く時刻で区切った間ごとに「着いている数 × EACH（上限 MAX）× 間の長さ」を足す（Codex A3/A4 P2: 上限は間ごとにかける）。
@@ -104,13 +112,17 @@ local function notice(player, text)
 end
 
 -- ---- 置く -------------------------------------------------------------------------------------------------
-local function addMini(index: number, home: Vector3, kind: string)
+-- spots = { 家, 歩き先… }（GODS-CROWD-002）。歩き先は属性 W1・W2…（クライアントが同じ式で歩かせる）
+local function addMini(index: number, spots: { Vector3 }, kind: string)
 	local node = Instance.new("Configuration")
 	node.Name = "Mini_" .. index
-	node:SetAttribute("P", home)
+	node:SetAttribute("P", spots[1])
 	node:SetAttribute("K", kind)
+	for i = 2, #spots do
+		node:SetAttribute("W" .. (i - 1), spots[i])
+	end
 	node.Parent = folder
-	table.insert(minis, { node = node, home = home, owner = nil, readyAt = 0 })
+	table.insert(minis, { node = node, home = spots[1], index = index, spots = spots, owner = nil, readyAt = 0 })
 end
 
 -- 2026-12-24 PC 確認: standable だけでは、見えない当たりの箱（CollideFill）の中や、メッシュの当たりのすき間（建物の中）に
@@ -177,6 +189,36 @@ local function openSpot(spot: Vector3): boolean
 	local hit = #Workspace:GetPartsInPart(p, bodyParams) > 0
 	p.CFrame = CFrame.new(0, -5000, 0)
 	return not hit
+end
+
+-- GODS-CROWD-002: 歩き先をえらぶ。家から RADIUS の所で、立てる・空が見える（openSpot）・家との高さの差が CLIMB まで・
+-- 家との間（体のまん中の高さ）にかべがない・まん中の所も立てる所。家と歩き先の間だけを歩くので、かべの中へは入らない
+local function wanderSpots(home: Vector3, rng: Random, door: Vector3): { Vector3 }
+	local spots = { home }
+	local V = W.WANDER
+	if not (type(V) == "table" and V.ENABLED == true) then
+		return spots
+	end
+	local mid = Vector3.new(0, W.HEIGHT * 0.5, 0)
+	for _ = 1, V.TRIES do
+		if #spots > V.SPOTS then
+			break
+		end
+		local a = rng:NextNumber(0, 2 * math.pi)
+		local r = rng:NextNumber(V.RADIUS[1], V.RADIUS[2])
+		local p = home + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		if flat(p - door).Magnitude >= W.DOOR_CLEAR then
+			local spot = TownGiantService.standable(p, W.HEIGHT)
+			if spot and math.abs(spot.Y - home.Y) <= V.CLIMB and openSpot(spot) then
+				local half = TownGiantService.standable((home + spot) / 2, W.HEIGHT)
+				if half and math.abs(half.Y - (home.Y + spot.Y) / 2) <= V.CLIMB
+					and Workspace:Raycast(home + mid, spot - home, skyParams) == nil then
+					table.insert(spots, spot)
+				end
+			end
+		end
+	end
+	return spots
 end
 
 -- 街の見えない当たり（TownSolidify）ができるまで待つ（ふつうは焼いてあるのですぐ。焼いていないときは約 40 秒）
@@ -302,7 +344,8 @@ local function scatter(): string
 				groups += 1
 				for _, spot in ipairs(placed) do
 					made += 1
-					addMini(made, spot, kinds[rng:NextInteger(1, #kinds)])
+					rest()
+					addMini(made, wanderSpots(spot, rng, door), kinds[rng:NextInteger(1, #kinds)])
 				end
 			end
 		end
@@ -400,23 +443,24 @@ local function onSwing(attacker, technique, body, acceptedAt: Vector3?)
 	wallParams.FilterDescendantsInstances = { char, Workspace:FindFirstChild("TownGiants") :: Instance }
 	for _, m in ipairs(minis) do
 		if m.owner == nil then
-			local d = flat(m.home - here)
+			local at = whereNow(m, t) -- GODS-CROWD-002: 歩き回っている今の場所で見る（クライアントの見た目と同じ式）
+			local d = flat(at - here)
 			local dist = d.Magnitude
 			-- Codex A1 P2: かべ（当たりのある物）の向こうの子は仲間にしない（胸の高さから、小さい神さまの体のまん中へ）
 			local seen = dist <= reach
-				and math.abs(m.home.Y - feet) <= band
+				and math.abs(at.Y - feet) <= band
 				and (dist <= close or look:Dot(d / dist) >= C.CONE_DOT)
 			if seen then
 				local eye = Vector3.new(here.X, feet + math.min(3 * scale, 20), here.Z)
-				local body = m.home + Vector3.new(0, W.HEIGHT * 0.5, 0)
+				local body = at + Vector3.new(0, W.HEIGHT * 0.5, 0)
 				seen = Workspace:Raycast(eye, body - eye, wallParams) == nil
 			end
 			if seen then
-				lastAt = math.max(lastAt, arriveAt(t, m.home, here, formation(scale, count + joined + 1)))
+				lastAt = math.max(lastAt, arriveAt(t, at, here, formation(scale, count + joined + 1)))
 				if o and o.foe and o.foePos then
 					-- Codex A4 P2: 戦っている最中に入った組は、子のうしろでなく相手のまわりへ走るので、相手までの道で見つもる
-					local far = flat(o.foePos - m.home).Magnitude + 2 * W.LOOK.SPACING * math.sqrt(count + joined + 1)
-					lastAt = math.max(lastAt, t + math.clamp(far / W.FIGHT.CHARGE_SPEED, 0.3, W.FIGHT.ARRIVE_MAX))
+					local far = flat(o.foePos - at).Magnitude + 2 * W.LOOK.SPACING * math.sqrt(count + joined + 1)
+					lastAt = math.max(lastAt, t + DOWN_TIME + math.clamp(far / W.FIGHT.CHARGE_SPEED, 0.3, W.FIGHT.ARRIVE_MAX))
 				end
 				m.owner = attacker
 				m.node:SetAttribute("T", t)

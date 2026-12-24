@@ -57,6 +57,13 @@
 - **PC の 3 回目（0498328）**: Studio 3 つ PASS・error 0 行。Codex A3 は FIX-NEEDED（P0 なし・P1 1・P2 2）。P1 のうち「縮んでいる最中」は直した。残すもの: 神さまが全員たおれている時・ほめる文の間に最後の神さまがたおれた時に、文と案内が一しゅんちがう（まれ）／画面のふちで矢印がちらつくことがある／目当ての神さまの切りかえは今の 0.65 倍より近い時だけ
 - **NOT RUN**: 最後の 1 行の直し（縮んでいる最中）の Studio と Codex／2 人以上／スマホ実機
 
+## GODS-CROWD-002 小さい神さまが歩き回る・たおれて仲間になる — Claude 2026-12-24
+
+> main 4edfdee（#419 入り）から claude/gods-crowd-002。オーナー 2026-12-24 19:10 JST「小さい神々500体は止まっているので、大きい神々と同じように徘徊するようにして、攻撃を受けると倒れて仲間になるエモートを追加してください」。
+- 変更: `src/shared/MiniWander.luau`（新しい・場所の式）・`Config.GODS_CROWD.WANDER`・`LOOK.DOWN`（KICK_TIME をやめた）・`server/TownMinisService`（歩き先をえらぶ wanderSpots・属性 W1〜W3・技の当たりを今の場所で見る・戦い始めの待ちにたおれる 1.35 秒）・`client/TownMinis`（歩く・たおれて起き上がる）・SPEC FR-2C.57b・QA-013 手順 4b。
+- 人間が Play で見る 5 項目: 歩いては止まる／建物の中へ入らない／技でたおれて起き上がり 1 回転してから ついて来る／仲間 500 体でスマホが重くならない／ジムで帰る。
+- 確認: クラウドの rojo build・luau-compile・かっこ・漢字・i18n strict。NOT RUN: Studio・Codex・2 人以上・実機。
+
 ## GODS-CROWD-001 Codex A4 の P2 の直し — Claude 2026-12-24
 
 > 4a87e99 の上。Codex A4（b8cd820・FAIL・P1 1 = SPEC のオーナー確認・P2 7）の P2 を直した（クラウド）。P1 はマージの前に Ryota さんが確かめる（コードは変えない）。

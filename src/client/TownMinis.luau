@@ -4,7 +4,8 @@
 -- ここで作るもの（自分の画面だけ・物理なし・サーバーへは何も送らない）:
 --   ・近い順に FULL 体は神さまの形（ReplicatedStorage.TownGodLooks の見本を小さく写す）、SHOW 体までは光の玉、その先はかかない。
 --   ・仲間は、その子のまわりにうずまきの形でならんで ついて来る。相手がいれば相手のまわりへ走って、はねて戦う。
---   ・技が当たって仲間になった時は、ぴょんと山なりに飛ぶ。
+--   ・だれの仲間でもない子は、家と歩き先の間を歩き回る（GODS-CROWD-002・shared/MiniWander＝サーバーと同じ式）。
+--   ・技が当たって仲間になった時は、押されて あお向けにたおれ、ぴょんと起き上がって 1 回転してから走って来る（GODS-CROWD-002）。
 --   ・左上に「仲間 ○体」の 1 行（ラッシュの札・ランクの札の下）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,11 +14,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local MiniWander = require(Shared.MiniWander)
 
 local UI = require(script.Parent.UI)
 
 local W = Config.GODS_CROWD
 local L = W and W.LOOK
+local DOWN = L and L.DOWN
+local DOWN_TIME = if DOWN then DOWN.FALL + DOWN.LIE + DOWN.UP else 0
 local GB = Config.TOWN_GIANTS and Config.TOWN_GIANTS.BODY
 
 local TownMinis = {}
@@ -198,6 +202,15 @@ local function readOwner(rec)
 		slots[owner] = n
 		rec.slot = n
 		rec.joinT = if typeof(t) == "number" then t else 0
+		-- たおれる所（技が当たった時に歩いていた所）と、押される向き（子からはなれる向き）
+		local at = MiniWander.at(rec.spots, rec.index, rec.joinT, W.WANDER)
+		rec.downAt = at
+		rec.pos, rec.y = at, at.Y
+		rec.gy = at.Y
+		local player = Players:GetPlayerByUserId(owner)
+		local hrp = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local away = if hrp and hrp:IsA("BasePart") then flat(at - hrp.Position) else Vector3.zero
+		rec.downDir = if away.Magnitude > 0.01 then away.Unit else Vector3.zAxis
 	else
 		rec.pos = rec.home -- もとの所へ帰る
 		rec.y = rec.home.Y
@@ -220,8 +233,17 @@ local function add(node: Instance)
 			return
 		end
 		local index = tonumber(string.match(node.Name, "%d+")) or 0
+		local spots = { home }
+		for i = 1, 8 do
+			local wp = node:GetAttribute("W" .. i)
+			if typeof(wp) ~= "Vector3" then
+				break
+			end
+			table.insert(spots, wp)
+		end
 		local rec = {
-			node = node, home = home, kind = kind, owner = nil, slot = 0, joinT = 0,
+			node = node, home = home, kind = kind, owner = nil, slot = 0, joinT = 0, index = index, spots = spots,
+			downAt = home, downDir = Vector3.zAxis,
 			pos = home, y = home.Y, gy = nil, phase = (index * 0.618) % 1 * 2 * math.pi, yaw = index * 1.7, yaw0 = index * 1.7,
 			rep = nil, body = nil, dist = math.huge, arrived = false,
 		}
@@ -281,6 +303,7 @@ local function reselect(focus: Vector3)
 			local od = live[rec.owner]
 			d = if od then od + math.sqrt(rec.slot) * L.SPACING else math.huge
 		else
+			rec.pos = (MiniWander.at(rec.spots, rec.index, Workspace:GetServerTimeNow(), W.WANDER)) -- 歩き回っている今の場所
 			d = flat(rec.pos - focus).Magnitude
 		end
 		rec.dist = d
@@ -321,8 +344,30 @@ local function update(dt: number, now: number)
 	local count = #shown
 	for i, rec in ipairs(shown) do
 		local pos, y = rec.pos, rec.y
-		local hop, yaw, spin = 0, rec.yaw, 0
-		if rec.owner then
+		local hop, yaw, spin, tilt = 0, rec.yaw, 0, 0
+		local down = now - rec.joinT
+		if rec.owner and down >= 0 and down < DOWN_TIME then
+			-- GODS-CROWD-002: たおれて起き上がる（子からはなれる向きに押されて あお向け → ねる → ぴょんと起きて 1 回転）
+			local back = rec.downDir
+			yaw = math.atan2(back.X, back.Z) -- 子の方を向いたまま、うしろ（+Z）へたおれる（X まわりに + でせなかがわへ）
+			if down < DOWN.FALL then
+				local u = down / DOWN.FALL
+				pos = rec.downAt + back * DOWN.BACK * (1 - (1 - u) * (1 - u))
+				tilt = math.pi / 2 * u * u
+				hop = 4 * u * (1 - u) * 3
+			elseif down < DOWN.FALL + DOWN.LIE then
+				local u = (down - DOWN.FALL) / DOWN.LIE
+				pos = rec.downAt + back * DOWN.BACK
+				tilt = math.pi / 2 + math.sin(u * math.pi * 3) * 0.08 * (1 - u) -- たおれて少しゆれる
+			else
+				local u = (down - DOWN.FALL - DOWN.LIE) / DOWN.UP
+				pos = rec.downAt + back * DOWN.BACK
+				tilt = math.pi / 2 * math.max(0, 1 - u * 2.5) -- すぐ立ち上がって
+				hop = 4 * u * (1 - u) * L.KICK_UP -- ぴょんと はねて
+				spin = u * 2 * math.pi -- 1 回転
+			end
+			y = rec.downAt.Y
+		elseif rec.owner then
 			local o = owners[rec.owner]
 			if o == nil then
 				o = false
@@ -390,23 +435,30 @@ local function update(dt: number, now: number)
 				else
 					hop = math.abs(math.sin(now * 3 + rec.phase)) * 0.5
 				end
-				-- 仲間になった時の山なり
-				local u = (now - rec.joinT) / L.KICK_TIME
-				if u >= 0 and u < 1 then
-					hop += 4 * u * (1 - u) * L.KICK_UP
-					spin = u * 4 * math.pi
-				end
 			end
 		else
-			-- だれの仲間でもない: 家の所で、ゆっくり向きを変えて小さくはねる
-			yaw = rec.yaw0 + math.sin(now * 0.4 + rec.phase) * 1.2
-			hop = math.abs(math.sin(now * 2.2 + rec.phase)) * 0.8
+			-- だれの仲間でもない: 家と歩き先の間を歩き回る（GODS-CROWD-002・サーバーと同じ式）。止まっている間は、ゆっくり向きを変えて小さくはねる
+			local at, walk = MiniWander.at(rec.spots, rec.index, now, W.WANDER)
+			pos, y = at, at.Y
+			if walk and walk.Magnitude > 0.01 then
+				rec.yaw0 = math.atan2(-walk.X, -walk.Z)
+				yaw = rec.yaw0
+				hop = math.abs(math.sin(now * 8 + rec.phase)) * L.HOP * 0.6
+			else
+				yaw = rec.yaw0 + math.sin(now * 0.4 + rec.phase) * 0.6
+				hop = math.abs(math.sin(now * 2.2 + rec.phase)) * 0.8
+			end
 		end
 		rec.pos, rec.y, rec.yaw = pos, y, yaw
 		if rec.rep == "full" then
-			local cf = CFrame.new(pos.X, y + hop + rec.body.offset, pos.Z) * CFrame.Angles(0, yaw, 0)
-			if spin ~= 0 then
-				cf *= CFrame.Angles(spin, 0, 0)
+			local cf
+			if tilt ~= 0 or spin ~= 0 then
+				-- 足もとを中心にたおす（ねている間は体の半分が地面にうまらないよう、少し上げる）・起き上がりは その場で 1 回転
+				local lift = math.abs(math.sin(tilt)) * W.RADIUS * 0.6
+				cf = CFrame.new(pos.X, y + hop + lift, pos.Z) * CFrame.Angles(0, yaw + spin, 0) * CFrame.Angles(tilt, 0, 0)
+					* CFrame.new(0, rec.body.offset, 0)
+			else
+				cf = CFrame.new(pos.X, y + hop + rec.body.offset, pos.Z) * CFrame.Angles(0, yaw, 0)
 			end
 			rec.body.root.CFrame = cf
 		elseif rec.rep == "ball" then
