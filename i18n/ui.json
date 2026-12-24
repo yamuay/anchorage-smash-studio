@@ -7392,6 +7392,18 @@
   "pt": "Derrube o próximo prédio brilhante!"
  },
  {
+  "ja": "ラッシュ あと%d秒！ 光るビルを ドカーン！",
+  "en": "Rush: %ds left! Smash glowing buildings!",
+  "ko": "러시 %d초 남음! 빛나는 빌딩을 쾅!",
+  "zh-cn": "冲刺还剩 %d 秒！轰飞发光的大楼！",
+  "zh-tw": "衝刺還剩 %d 秒！轟飛發光的大樓！",
+  "th": "รัชเหลือ %d วิ! พังตึกเรืองแสง!",
+  "id": "Rush sisa %d dtk! Hancurkan gedung bercahaya!",
+  "vi": "Rush còn %d giây! Phá tòa nhà phát sáng!",
+  "es": "Rush: ¡%d s! ¡Derriba los edificios brillantes!",
+  "pt": "Rush: %d s! Derrube os prédios brilhantes!"
+ },
+ {
   "ja": "下の「たたかう！」を おしてね！",
   "en": "Press “FIGHT!” below!",
   "ko": "아래의 「싸우자!」를 눌러!",
