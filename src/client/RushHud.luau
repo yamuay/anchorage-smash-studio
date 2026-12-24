@@ -47,7 +47,7 @@ local function place()
 	local mission = gui:GetAttribute("MissionBottom")
 	local panel = gui:FindFirstChild("SmashTimer")
 	if type(mission) == "number" and panel and panel:IsA("GuiObject") and x + W * k > panel.Position.X.Offset - panel.Size.X.Offset / 2 then
-		y = math.max(y, mission)
+		y = math.max(y, mission + 38) -- パネルのすぐ下は、お知らせの帯（高さ 34）の場所（Codex A2 P1）
 	end
 	root.Position = UDim2.fromOffset(x, y)
 	scale.Scale = k

@@ -234,7 +234,7 @@ end
 -- NAV-ARC-001: ミッションが変わった時に、パネルをぽんと 1 回だけ大きくする
 local popTween: Tween? = nil
 local function popMission()
-	timerScale.Scale = 1.06
+	timerScale.Scale = 0.94 -- 小さい方から元の大きさへ（画面の外やとなりのボタンへはみ出さない・Codex A2 P1）
 	local tween = TweenService:Create(timerScale, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
 	popTween = tween
 	tween:Play()
@@ -635,9 +635,9 @@ local function buildTimerPill()
 		statsPill.Size = UDim2.fromOffset(wide and 150 or 170, 24)
 		if missionBig then
 			local view = UI.gui.AbsoluteSize
-			local tall = phone and not wide
+			local tall = phone and view.X <= view.Y
 			-- 横向きのスマホとせまい窓は、左上の Roblox のボタン（210 まで）をよけて置く。たて向きは、右上のボタンとランクの札の下に横いっぱい
-			local slim = wide or (not tall and view.X > view.Y and view.X < 900)
+			local slim = wide or (view.X > view.Y and view.X < 900)
 			local menuOpen = false -- 右のたて 1 列のメニューをよけるか
 			local width, height, x, y = math.min(460, view.X - 440), 64, view.X / 2, 8
 			if slim then
@@ -659,21 +659,41 @@ local function buildTimerPill()
 			end
 			-- HP の帯と技の名前は、パネルの下に横にならべる
 			local row = y + height + 3
-			local rowX = x
-			if slim then
-				-- 右上の「通報」とアンカレP の札（右から 244 まで）に、技の名前がかからないように左へ寄せる
-				rowX = math.max(math.min(x, view.X - 244 - 188), 184)
+			local statsWidth, moveWidth = if wide then 150 else 170, 190
+			local statsX, moveX = x - 93, x + 93
+			local stack = menuOpen -- 横に 2 つ入らない時は 2 段にする
+			if menuOpen then
+				statsX, moveX = x, x
+			elseif slim then
+				-- 左の「やめる」（102 まで）と、右のアンカレP の札（右から 240）・「通報」の間に入れる（Codex A2 P1）
+				local left, right = 108, view.X - 246
+				local room = math.max(right - left, 120)
+				if room < 270 then
+					stack = true
+					statsWidth, moveWidth = math.min(statsWidth, room), math.min(moveWidth, room)
+					statsX = left + room / 2
+					moveX = statsX
+				else
+					statsWidth = math.min(statsWidth, math.floor(room * 0.42))
+					moveWidth = math.min(moveWidth, room - statsWidth - 5)
+					local whole = statsWidth + 5 + moveWidth
+					local from = math.max(math.min(x - whole / 2, right - whole), left)
+					statsX = from + statsWidth / 2
+					moveX = from + whole - moveWidth / 2
+				end
 			end
-			-- メニューを開いている間（たて向き）は、横に 2 つ入らないので 2 段にする
-			statsPill.Position = UDim2.fromOffset(if menuOpen then x else rowX - 93, row)
+			statsPill.Size = UDim2.fromOffset(statsWidth, 24)
+			statsPill.Position = UDim2.fromOffset(statsX, row)
 			if moveLabel then
-				moveLabel.Parent.Position = if menuOpen then UDim2.fromOffset(x, row + 27) else UDim2.fromOffset(rowX + 93, row)
+				moveLabel.Parent.Size = UDim2.fromOffset(moveWidth, 26)
+				moveLabel.Parent.Position = UDim2.fromOffset(moveX, if stack then row + 27 else row)
 			end
-			UI.gui:SetAttribute("MissionBottom", row + (if menuOpen then 55 else 28))
+			UI.gui:SetAttribute("MissionBottom", row + (if stack then 55 else 28))
 			return
 		end
 		UI.gui:SetAttribute("MissionBottom", nil)
 		if moveLabel then
+			moveLabel.Parent.Size = UDim2.fromOffset(190, 26)
 			moveLabel.Parent.Position = UDim2.new(0.5, 0, 0, wide and 38 or 68) -- P2-MOBILE-001
 		end
 		local width = if big then (wide and 230 or 290) else (wide and 150 or 170)

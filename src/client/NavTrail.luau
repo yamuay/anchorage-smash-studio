@@ -30,6 +30,10 @@ local along: { number } = table.create(STEPS + 1, 0) -- 道のはじめからの
 local side = 0 -- ふくらむ向き（-1〜1。向きが変わる時も、なめらかに動かす）
 local sideGoal = 1
 local lastAt = 0
+local backSide = 0 -- うしろの行き先へ、右（1）と左（-1）のどちらから回るか
+local lastEnd: Vector2? = nil -- 前のコマの終わりの点
+local shift = Vector2.zero -- 近すぎる時に、始まりの点をずらす量（なめらかに動かす）
+local slip = Vector2.zero -- 終わりの点が大きくとんだ時の、のこりのずれ（少しずつ 0 にする）
 
 function NavTrail.enabled(): boolean
 	return type(A) == "table" and A.ENABLED == true
@@ -39,7 +43,7 @@ local function build(): ScreenGui
 	local s = Instance.new("ScreenGui")
 	s.Name = "NavTrail"
 	s.ResetOnSpawn = false
-	s.ScreenInsets = Enum.ScreenInsets.None -- 画面の点が、カメラの WorldToViewportPoint と同じになる
+	s.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- カメラの ViewportSize・WorldToViewportPoint と同じ範囲（ノッチの内がわ・Codex A2 P1）
 	s.DisplayOrder = UI.gui.DisplayOrder - 1 -- ボタンやパネルの下
 	s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	for i = 1, A.COUNT do
@@ -86,22 +90,23 @@ function NavTrail.destroy()
 	table.clear(arrows)
 end
 
--- 行き先を、画面の内がわ（lo〜hi）の点に直す。画面の外・うしろの時は、足もとの点 s からその方向の画面のはし
+-- 行き先を、画面の内がわ（lo〜hi）の点に直す。画面の外の時は、足もとの点 s からその方向の画面のはし
 local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, hi: Vector2): Vector2
 	local v = cam:WorldToViewportPoint(to)
-	local way: Vector2
-	if v.Z > 0.5 then
-		if v.X >= lo.X and v.X <= hi.X and v.Y >= lo.Y and v.Y <= hi.Y then
-			return Vector2.new(v.X, v.Y)
-		end
-		way = Vector2.new(v.X, v.Y) - s
-	else
+	if v.Z <= 0.5 then
+		-- うしろ: 近い方の横のはしへ、ななめ下に回りこむ（「ふり向こう」と分かる形。真うしろでも折り返さない・Codex A2 P1）
 		local o = cam.CFrame:PointToObjectSpace(to)
-		way = Vector2.new(o.X, math.max(o.Z, 0)) -- うしろは、画面の下の方
+		if math.abs(o.X) > math.abs(o.Z) * 0.15 or backSide == 0 then
+			backSide = if o.X >= 0 then 1 else -1 -- 真うしろのあたりでは、前の向きを残す
+		end
+		local down = math.max(o.Z, 0) / math.max(math.sqrt(o.X * o.X + o.Z * o.Z), 0.01)
+		return Vector2.new(if backSide > 0 then hi.X else lo.X, s.Y + (hi.Y - s.Y) * down)
 	end
-	if way.Magnitude < 0.01 then
-		way = Vector2.yAxis
+	backSide = 0
+	if v.X >= lo.X and v.X <= hi.X and v.Y >= lo.Y and v.Y <= hi.Y then
+		return Vector2.new(v.X, v.Y)
 	end
+	local way = Vector2.new(v.X, v.Y) - s
 	local t = math.huge
 	if way.X > 0.001 then
 		t = math.min(t, (hi.X - s.X) / way.X)
@@ -112,6 +117,9 @@ local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, h
 		t = math.min(t, (hi.Y - s.Y) / way.Y)
 	elseif way.Y < -0.001 then
 		t = math.min(t, (lo.Y - s.Y) / way.Y)
+	end
+	if t == math.huge then
+		return s
 	end
 	return s + way * math.max(t, 0)
 end
@@ -136,6 +144,36 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 	-- 自分が見えない時（自分の目のカメラなど）は、画面の下のまん中から
 	local s = if f.Z > 0.5 then clampTo(Vector2.new(f.X, f.Y), lo, hi) else Vector2.new(size.X / 2, size.Y * 0.72)
 	local e = goalOnScreen(cam, to, s, lo, hi)
+	local now = os.clock()
+	local fresh = not gui.Enabled or now - lastAt > 0.5
+	-- 行き先が画面の外へ出る・目当てが変わる時に終わりの点がとんだら、とばずに動かす
+	if fresh or lastEnd == nil then
+		slip = Vector2.zero
+	else
+		slip *= math.exp(-8 * (now - lastAt))
+		if (e - lastEnd).Magnitude > long * 1.5 then
+			slip += lastEnd - e
+		end
+	end
+	lastEnd = e
+	e = clampTo(e + slip, lo, hi)
+	-- 近すぎる時（行き先が自分の体のうしろなど）は、始まりを遠い方へずらして、矢印どうしを重ねない
+	local wantLen = long * 2.6
+	local begin = s
+	if (e - s).Magnitude < wantLen then
+		local back = if (s - e).Magnitude > 1 and s.Y >= e.Y then (s - e).Unit else Vector2.yAxis
+		begin = clampTo(e + back * wantLen, lo, hi)
+		if (e - begin).Magnitude < wantLen * 0.8 then
+			-- 下にすき間がない: 横から
+			begin = clampTo(Vector2.new(e.X + (if e.X > size.X / 2 then -wantLen else wantLen), s.Y), lo, hi)
+		end
+	end
+	if fresh then
+		shift = begin - s
+	else
+		shift += (begin - s - shift) * math.min((now - lastAt) * 8, 1)
+	end
+	s = clampTo(s + shift, lo, hi)
 	local d = e - s
 	local len = d.Magnitude
 	if len < 1 then
@@ -146,8 +184,7 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 	if math.abs(d.X) > len * 0.2 then
 		sideGoal = if d.X > 0 then -1 else 1
 	end
-	local now = os.clock()
-	if not gui.Enabled or now - lastAt > 0.5 then
+	if fresh then
 		side = sideGoal
 	else
 		side += (sideGoal - side) * math.min((now - lastAt) * 6, 1)

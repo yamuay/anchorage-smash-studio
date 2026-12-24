@@ -524,7 +524,7 @@ function NavGuide.init()
 		if arrivedAt ~= nil and (arrivedText ~= curText or (not onGod and arrivedAt ~= target)) then
 			arrivedAt = nil
 		end
-		local stay = arrivedAt ~= nil
+		local stay = arc and arrivedAt ~= nil -- 赤い線にもどした時（ARC = false）は前と同じ
 		local near = math.max(curNear or 30, 0.5) * (if stay then 1.15 else 1)
 		if flat.Magnitude < near and (mark == nil or onScreen(cam, mark, if stay then 0.5 else 1) or flat.Magnitude < 0.5) then
 			arrivedAt, arrivedText = target, curText
