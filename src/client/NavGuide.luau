@@ -348,10 +348,11 @@ local function buildSteps()
 end
 
 -- 世界の場所が、画面のふちより内がわに見えているか
-local function onScreen(cam: Camera, at: Vector3): boolean
+-- slack: 1 より小さいほど、ふちに近くても「見えている」とみなす
+local function onScreen(cam: Camera, at: Vector3, slack: number): boolean
 	local v = cam:WorldToViewportPoint(at)
 	local size = cam.ViewportSize
-	local mx, my = math.max(size.X * 0.05, 50), math.max(size.Y * 0.05, 50) -- ▼ の札（90×90）の半分より内がわ（Codex A2 P2）
+	local mx, my = math.max(size.X * 0.05, 50) * slack, math.max(size.Y * 0.05, 50) * slack -- ▼ の札（90×90）の半分より内がわ（Codex A2 P2）
 	return v.Z > 0 and v.X > mx and v.X < size.X - mx and v.Y > my and v.Y < size.Y - my
 end
 
@@ -442,6 +443,7 @@ function NavGuide.init()
 	local hideArrow = hideAll
 	local nextCheck = 0
 	local lastMeters, lastWidth = -1, -1
+	local arrivedAt: Vector3?, arrivedText: string? = nil, nil -- 着いた時の目当てと文（まだ着いていない時は nil）
 	local conn: RBXScriptConnection? = nil
 	conn = RunService.Heartbeat:Connect(function()
 		local now = os.clock()
@@ -518,10 +520,18 @@ function NavGuide.init()
 		local target = curTarget
 		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
 		-- Codex A1 P2: 場所の ▼ がある番は、▼ が画面に入っていない間は、近くでも矢印を残す（どちらを向けばよいか分かるように）
-		if flat.Magnitude < math.max(curNear or 30, 0.5) and (mark == nil or onScreen(cam, mark) or flat.Magnitude < 0.5) then
+		-- NAV-ARC-001: 着いた後は、少しはなれる・ふちに寄るだけではもどさない（出たり消えたりさせない）。目当てが変わったら見直す
+		if arrivedAt ~= nil and (arrivedText ~= curText or (not onGod and arrivedAt ~= target)) then
+			arrivedAt = nil
+		end
+		local stay = arrivedAt ~= nil
+		local near = math.max(curNear or 30, 0.5) * (if stay then 1.15 else 1)
+		if flat.Magnitude < near and (mark == nil or onScreen(cam, mark, if stay then 0.5 else 1) or flat.Magnitude < 0.5) then
+			arrivedAt, arrivedText = target, curText
 			hideArrow() -- もう着いている
 			return
 		end
+		arrivedAt = nil
 		local v = cam.CFrame:VectorToObjectSpace(flat)
 		arrowMark.Rotation = math.deg(math.atan2(v.X, -v.Z)) -- 上 = カメラの前
 		local meters = math.floor(flat.Magnitude * (if type(N.METERS_PER_STUD) == "number" then N.METERS_PER_STUD else 0.28) + 0.5)
@@ -540,7 +550,7 @@ function NavGuide.init()
 			else
 				to = Vector3.new(target.X, math.max(target.Y, pos.Y - k), target.Z)
 			end
-			NavTrail.show(Vector3.new(pos.X, pos.Y - k, pos.Z), to, k, cam.CFrame.Position)
+			NavTrail.show(Vector3.new(pos.X, pos.Y - 2 * k, pos.Z), to, cam)
 		end
 		if beam and a0 and a1 then
 			-- 足もと（体の大きさに合わせた高さ）から、向かう所の同じ高さへ。太さも体の大きさに合わせる

@@ -1,137 +1,213 @@
 -- NAV-ARC-001（オーナー 2026-12-24「目立つ矢印を放物線を描くようにナビゲーションするようにしてください。」・Config.NAV_GUIDE.ARC）:
--- 足もとから行き先まで、大きな赤い矢印を放物線（なげたボールの道）の上に何本もならべ、行き先の方へゆっくり流す。
--- 本人の画面だけの見た目（当たりなし・サーバーへ何も送らない）。形はオリジナル（じくのある太い矢印を、板 3 まいで作る）。
+-- 自分の足もとから行き先まで、大きな赤い矢印を放物線（なげたボールの道）の上に何本もならべ、行き先の方へゆっくり流す。
+-- 画面の上に描く（PC 1 回目の確認: 街の中に立体で置くと、うしろからのカメラでは矢印がかさなって 1 つの赤いかたまりに見えた）。
+-- どの向きから見ても、同じ放物線・同じ大きさに見える。行き先が画面の外の時は、その方向の画面のはしまで。
+-- 本人の画面だけの見た目（押せない・サーバーへ何も送らない）。形はオリジナル（じくのある太い矢印を、板 3 まいで作る）。
 -- どこを指すか・いつ出すかは NavGuide が決める。点めつはしない
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared").Config)
 
+local UI = require(script.Parent.UI)
+
 local A = Config.NAV_GUIDE and Config.NAV_GUIDE.ARC
 local RED = Color3.fromRGB(235, 40, 40)
+local EDGE = 0.1 -- 白いふちの太さ（矢印の長さを 1 として）
+local STEPS = 24 -- 道のりを測る細かさ
 
 local NavTrail = {}
 
--- 矢印 1 本（長さ 1・先は -Z）の板: { 大きさ, 矢印のまん中からの置き方 }
+-- 矢印 1 本（長さ 1・先は上）の板: { はば, 長さ, まん中からの横, まん中からの縦, 回す角度 }
 local PIECES = {
-	{ Vector3.new(0.26, 0.1, 0.62), CFrame.new(0, 0, 0.19) }, -- じく
-	{ Vector3.new(0.26, 0.1, 0.78), CFrame.new(0.23, 0, -0.22) * CFrame.Angles(0, math.rad(45), 0) }, -- 先の右
-	{ Vector3.new(0.26, 0.1, 0.78), CFrame.new(-0.23, 0, -0.22) * CFrame.Angles(0, math.rad(-45), 0) }, -- 先の左
+	{ 0.24, 0.52, 0, 0.24, 0 }, -- じく
+	{ 0.24, 0.74, 0.21, -0.17, -45 }, -- 先の右
+	{ 0.24, 0.74, -0.21, -0.17, 45 }, -- 先の左
 }
 
-local model: Model? = nil
-local parts: { BasePart } = {} -- 矢印 i の板 j は (i - 1) * #PIECES + j
-local sizes: { number } = {} -- 矢印ごとの、今の大きさ（変わった時だけ Size を書く）
-local frames: { CFrame } = {}
+local screen: ScreenGui? = nil
+local arrows: { Frame } = {}
+local along: { number } = table.create(STEPS + 1, 0) -- 道のはじめからの長さ
+local side = 0 -- ふくらむ向き（-1〜1。向きが変わる時も、なめらかに動かす）
+local sideGoal = 1
+local lastAt = 0
 
 function NavTrail.enabled(): boolean
 	return type(A) == "table" and A.ENABLED == true
 end
 
-local function build(): Model
-	local m = Instance.new("Model")
-	m.Name = "NavTrail"
+local function build(): ScreenGui
+	local s = Instance.new("ScreenGui")
+	s.Name = "NavTrail"
+	s.ResetOnSpawn = false
+	s.ScreenInsets = Enum.ScreenInsets.None -- 画面の点が、カメラの WorldToViewportPoint と同じになる
+	s.DisplayOrder = UI.gui.DisplayOrder - 1 -- ボタンやパネルの下
+	s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	for i = 1, A.COUNT do
-		sizes[i] = -1
-		for _, piece in ipairs(PIECES) do
-			local p = Instance.new("Part")
-			p.Name = "NavTrailPiece"
-			p.Anchored = true
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-			p.CastShadow = false
-			p.Material = Enum.Material.Neon
-			p.Color = RED
-			p.Size = piece[1]
-			p.Parent = m
-			table.insert(parts, p)
-			table.insert(frames, CFrame.identity)
+		local holder = Instance.new("Frame")
+		holder.Name = "Arrow" .. i
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.BackgroundTransparency = 1
+		holder.Active = false
+		holder.Visible = false
+		-- 白い板を下に、赤い板を上に（どんな背景でも形が分かる。色だけに頼らない）
+		for layer = 1, 2 do
+			local grow = if layer == 1 then EDGE else 0
+			for _, piece in ipairs(PIECES) do
+				local f = Instance.new("Frame")
+				f.AnchorPoint = Vector2.new(0.5, 0.5)
+				f.Size = UDim2.fromScale(piece[1] + grow, piece[2] + grow)
+				f.Position = UDim2.fromScale(0.5 + piece[3], 0.5 + piece[4])
+				f.Rotation = piece[5]
+				f.BorderSizePixel = 0
+				f.BackgroundColor3 = if layer == 1 then Color3.new(1, 1, 1) else RED
+				f.Active = false
+				f.ZIndex = layer
+				f.Parent = holder
+			end
 		end
+		holder.Parent = s
+		arrows[i] = holder
 	end
-	-- 建物や地面のうらでも見えるようにする。白いふちで、どんな背景でも形が分かる（色だけに頼らない）
-	local h = Instance.new("Highlight")
-	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	h.FillColor = RED
-	h.FillTransparency = 0.1
-	h.OutlineColor = Color3.new(1, 1, 1)
-	h.OutlineTransparency = 0
-	h.Adornee = m
-	h.Parent = m
-	return m
+	s.Parent = UI.gui.Parent
+	return s
 end
 
 function NavTrail.hide()
-	if model and model.Parent ~= nil then
-		model.Parent = nil
+	if screen and screen.Enabled then
+		screen.Enabled = false
 	end
 end
 
 function NavTrail.destroy()
-	if model then
-		model:Destroy()
-		model = nil
+	if screen then
+		screen:Destroy()
+		screen = nil
 	end
-	table.clear(parts)
-	table.clear(sizes)
-	table.clear(frames)
+	table.clear(arrows)
 end
 
--- 毎コマ: from（足もと）から to（行き先）への放物線に、矢印をならべる。k = 体の大きさ（1 か 13）
-function NavTrail.show(from: Vector3, to: Vector3, k: number, camPos: Vector3)
-	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
-	local dist = flat.Magnitude
-	if dist < 1 then
+-- 行き先を、画面の内がわ（lo〜hi）の点に直す。画面の外・うしろの時は、足もとの点 s からその方向の画面のはし
+local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, hi: Vector2): Vector2
+	local v = cam:WorldToViewportPoint(to)
+	local way: Vector2
+	if v.Z > 0.5 then
+		if v.X >= lo.X and v.X <= hi.X and v.Y >= lo.Y and v.Y <= hi.Y then
+			return Vector2.new(v.X, v.Y)
+		end
+		way = Vector2.new(v.X, v.Y) - s
+	else
+		local o = cam.CFrame:PointToObjectSpace(to)
+		way = Vector2.new(o.X, math.max(o.Z, 0)) -- うしろは、画面の下の方
+	end
+	if way.Magnitude < 0.01 then
+		way = Vector2.yAxis
+	end
+	local t = math.huge
+	if way.X > 0.001 then
+		t = math.min(t, (hi.X - s.X) / way.X)
+	elseif way.X < -0.001 then
+		t = math.min(t, (lo.X - s.X) / way.X)
+	end
+	if way.Y > 0.001 then
+		t = math.min(t, (hi.Y - s.Y) / way.Y)
+	elseif way.Y < -0.001 then
+		t = math.min(t, (lo.Y - s.Y) / way.Y)
+	end
+	return s + way * math.max(t, 0)
+end
+
+local function clampTo(p: Vector2, lo: Vector2, hi: Vector2): Vector2
+	return Vector2.new(math.clamp(p.X, lo.X, hi.X), math.clamp(p.Y, lo.Y, hi.Y))
+end
+
+-- 毎コマ: from（足もと）から to（行き先）への放物線に、矢印をならべる
+function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
+	local size = cam.ViewportSize
+	if size.X < 100 or size.Y < 100 then
 		NavTrail.hide()
 		return
 	end
-	local m = model or build()
-	model = m
-	local first = from + flat.Unit * math.min(A.LEAD * k, dist * 0.25) -- 自分の体をかくさないように、少し前から
-	local along = to - first
-	local rise = math.clamp(dist * A.RISE, 1.5 * k, A.MAX_RISE * k)
-	local count = math.clamp(math.floor(dist / (A.GAP * k)), 3, A.COUNT)
-	local gap = along.Magnitude / count
-	local phase = (os.clock() * A.SPEED) % 1
-	local n = #PIECES
-	for i = 1, A.COUNT do
-		local size, at = 0, CFrame.new(first)
-		if i <= count then
-			local t = (i - 1 + phase) / count
-			local p = first + along * t + Vector3.new(0, 4 * rise * t * (1 - t), 0)
-			local way = along + Vector3.new(0, 4 * rise * (1 - 2 * t), 0)
-			-- 遠い矢印ほど大きくして、画面では同じくらいに見せる。両はしは小さくして、出る・消えるをなめらかに
-			local grow = 1 + t * dist / (A.GROW * k)
-			local edge = math.min(1, t / 0.12, (1 - t) / 0.12)
-			size = math.min(A.SIZE * k * grow, gap * 0.85) * edge
-			-- 矢印の面をカメラに向ける（進む向きは変えない）
-			local dir = way.Unit
-			local up = camPos - p
-			up -= dir * up:Dot(dir)
-			if up.Magnitude < 0.05 then
-				up = Vector3.yAxis
+	local gui = screen or build()
+	screen = gui
+
+	local long = math.clamp(math.min(size.X, size.Y) * A.SIZE, A.MIN_PX, A.MAX_PX)
+	local lo, hi = Vector2.new(long, long), Vector2.new(size.X - long, size.Y - long)
+	local f = cam:WorldToViewportPoint(from)
+	-- 自分が見えない時（自分の目のカメラなど）は、画面の下のまん中から
+	local s = if f.Z > 0.5 then clampTo(Vector2.new(f.X, f.Y), lo, hi) else Vector2.new(size.X / 2, size.Y * 0.72)
+	local e = goalOnScreen(cam, to, s, lo, hi)
+	local d = e - s
+	local len = d.Magnitude
+	if len < 1 then
+		d, len = Vector2.new(0, -1), 1
+	end
+
+	-- ふくらむ向き: 横へ向かう時は上へ、まっすぐ前の時は右へ。まん中のあたりで行ったり来たりしないように、前の向きを残す
+	if math.abs(d.X) > len * 0.2 then
+		sideGoal = if d.X > 0 then -1 else 1
+	end
+	local now = os.clock()
+	if not gui.Enabled or now - lastAt > 0.5 then
+		side = sideGoal
+	else
+		side += (sideGoal - side) * math.min((now - lastAt) * 6, 1)
+	end
+	lastAt = now
+
+	local bow = math.max(len * A.BOW, size.Y * A.MIN_BOW) * side
+	local mid = (s + e) / 2
+	-- いちばんふくらんだ所は、上のミッションのパネルの下・画面の内がわに
+	local mission = UI.gui:GetAttribute("MissionBottom")
+	local top = (if type(mission) == "number" then mission else 0) + long * 0.6
+	local peak = clampTo(mid + Vector2.new(-d.Y, d.X) / len * bow, Vector2.new(lo.X, math.min(math.max(lo.Y, top), hi.Y)), hi)
+	local c = peak * 2 - mid
+	local function at(t: number): Vector2
+		return s * ((1 - t) * (1 - t)) + c * (2 * t * (1 - t)) + e * (t * t)
+	end
+
+	-- 道のりを測って、矢印を同じ間でならべる
+	local before, total = s, 0
+	along[1] = 0
+	for i = 1, STEPS do
+		local p = at(i / STEPS)
+		total += (p - before).Magnitude
+		along[i + 1] = total
+		before = p
+	end
+	local start = total * A.LEAD -- 自分の体をかくさないように、少し先から
+	local room = total - start
+	-- 小数のまま使う（近づいた時に数がとびとびに変わって、列が動いて見えないように）
+	local count = math.clamp(room / (long * A.GAP), 3, A.COUNT)
+	local draw = math.min(long, room / count) -- 道が短い時は小さくして、かさねない
+	local phase = (now * A.SPEED) % 1
+	local j = 1
+	for i, arrow in ipairs(arrows) do
+		local u = (i - 1 + phase) / count
+		if u >= 1 then
+			if arrow.Visible then
+				arrow.Visible = false
 			end
-			at = CFrame.lookAt(p, p + dir, up)
+			continue
 		end
-		size = math.max(size, 0.05)
-		local resize = math.abs(size - sizes[i]) > sizes[i] * 0.04 or sizes[i] < 0
-		if resize then
-			sizes[i] = size
+		local want = start + room * u
+		while j < STEPS and along[j + 1] < want do
+			j += 1
 		end
-		local s = sizes[i]
-		for j, piece in ipairs(PIECES) do
-			local index = (i - 1) * n + j
-			if resize then
-				parts[index].Size = piece[1] * s
-			end
-			local offset = piece[2]
-			frames[index] = at * (offset.Rotation + offset.Position * s)
+		local t = (j - 1 + (want - along[j]) / math.max(along[j + 1] - along[j], 0.001)) / STEPS
+		local p = at(t)
+		local way = (c - s) * (1 - t) + (e - c) * t
+		-- 先へ行くほど少し小さく。両はしは小さくして、出る・消えるをなめらかに
+		local px = draw * (1 - 0.3 * u) * math.min(1, u / 0.1, (1 - u) / 0.1)
+		arrow.Size = UDim2.fromOffset(px, px)
+		arrow.Position = UDim2.fromOffset(p.X, p.Y)
+		arrow.Rotation = math.deg(math.atan2(way.X, -way.Y))
+		if not arrow.Visible then
+			arrow.Visible = true
 		end
 	end
-	if m.Parent == nil then
-		m.Parent = Workspace
+	if not gui.Enabled then
+		gui.Enabled = true
 	end
-	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 return NavTrail

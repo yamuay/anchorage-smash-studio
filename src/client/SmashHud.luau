@@ -22,6 +22,7 @@ local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
 local LastThirty = require(script.Parent.LastThirty) -- P2-LAST30-001
 local NavGuide = require(script.Parent.NavGuide) -- NAV-10MIN-001
+local SideMenu = require(script.Parent.SideMenu) -- NAV-ARC-001: 開いたメニューをよける
 local Intl = require(script.Parent.Intl) -- INTL-001
 local FinishFlash = require(script.Parent.FinishFlash) -- P2-FINISH-001
 local ComboCall = require(script.Parent.ComboCall) -- P2-COMBO-001
@@ -231,9 +232,12 @@ local function placeNav()
 end
 
 -- NAV-ARC-001: ミッションが変わった時に、パネルをぽんと 1 回だけ大きくする
+local popTween: Tween? = nil
 local function popMission()
-	timerScale.Scale = 1.12
-	TweenService:Create(timerScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	timerScale.Scale = 1.06
+	local tween = TweenService:Create(timerScale, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+	popTween = tween
+	tween:Play()
 end
 
 local function refreshCombat()
@@ -313,6 +317,10 @@ local function refreshCombat()
 	-- P2-LAST30-001: ラスト30秒のあいだは、時計を大きく赤く（出る子の試合だけ・LastThirty が決める）
 	local hot = LastThirty.active()
 	if hot or not missionBig then -- パネルの間は popMission が動かす
+		if popTween then
+			popTween:Cancel() -- 終わったパネルの動きが、時計の大きさを上書きしない（Codex A1 P2）
+			popTween = nil
+		end
 		timerScale.Scale = hot and Config.SMASH.LAST30.TIMER_SCALE or 1
 	end
 	timerLabel.TextColor3 = hot and UI.colors.red or (missionBig and UI.colors.white or UI.colors.ink)
@@ -628,26 +636,40 @@ local function buildTimerPill()
 		if missionBig then
 			local view = UI.gui.AbsoluteSize
 			local tall = phone and not wide
-			-- 横向きのスマホは、左上の Roblox のボタン（210 まで）をよけて置く。たて向きは、右上のボタンとランクの札の下に横いっぱい
+			-- 横向きのスマホとせまい窓は、左上の Roblox のボタン（210 まで）をよけて置く。たて向きは、右上のボタンとランクの札の下に横いっぱい
+			local slim = wide or (not tall and view.X > view.Y and view.X < 900)
+			local menuOpen = false -- 右のたて 1 列のメニューをよけるか
 			local width, height, x, y = math.min(460, view.X - 440), 64, view.X / 2, 8
-			if wide then
+			if slim then
 				width, height = math.min(440, view.X - 222), 54
 				x = math.max(x, 210 + width / 2)
 			elseif tall or width < 260 then
 				width, y = math.min(440, view.X - 16), 152
+				menuOpen = not phone or SideMenu.isOpen()
+				if menuOpen then
+					-- 開いたメニュー（パソコンの細い窓では、いつも出ている）をかくさない
+					width = math.min(width, view.X - 16 - SideMenu.WIDTH - SideMenu.RIGHT)
+					x = 8 + width / 2
+				end
 			end
 			timerPill.Size = UDim2.fromOffset(width, height)
 			timerPill.Position = UDim2.fromOffset(x, y)
 			if textLimit then
-				textLimit.MaxTextSize = if wide then 26 else 34
+				textLimit.MaxTextSize = if slim then 26 else 34
 			end
 			-- HP の帯と技の名前は、パネルの下に横にならべる
 			local row = y + height + 3
-			statsPill.Position = UDim2.fromOffset(x - 93, row)
-			if moveLabel then
-				moveLabel.Parent.Position = UDim2.fromOffset(x + 93, row)
+			local rowX = x
+			if slim then
+				-- 右上の「通報」とアンカレP の札（右から 244 まで）に、技の名前がかからないように左へ寄せる
+				rowX = math.max(math.min(x, view.X - 244 - 188), 184)
 			end
-			UI.gui:SetAttribute("MissionBottom", row + 28)
+			-- メニューを開いている間（たて向き）は、横に 2 つ入らないので 2 段にする
+			statsPill.Position = UDim2.fromOffset(if menuOpen then x else rowX - 93, row)
+			if moveLabel then
+				moveLabel.Parent.Position = if menuOpen then UDim2.fromOffset(x, row + 27) else UDim2.fromOffset(rowX + 93, row)
+			end
+			UI.gui:SetAttribute("MissionBottom", row + (if menuOpen then 55 else 28))
 			return
 		end
 		UI.gui:SetAttribute("MissionBottom", nil)
@@ -664,6 +686,7 @@ local function buildTimerPill()
 	end
 	placePills = place
 	UI.onLayout(place)
+	SideMenu.onChanged(place)
 	statsPill:GetPropertyChangedSignal("Visible"):Connect(place)
 	gaugeLabel = UI.label(statsPill, "", UDim2.new(0.6, -8, 1, -4), UDim2.fromOffset(8, 2), { color = UI.colors.red, maxSize = 18 })
 	stocksLabel = UI.label(statsPill, "", UDim2.new(0.4, -8, 1, -4), UDim2.new(0.6, 0, 0, 2), { color = UI.colors.blue, maxSize = 18 })

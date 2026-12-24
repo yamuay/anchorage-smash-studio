@@ -38,9 +38,21 @@ local tutorialShown = false
 
 -- HUD-CLEAR-001: お知らせの帯の幅。左に板（コーチのひとこと・ランドマークの話など）が出ているときは、その板にかからない幅にちぢめる
 local function fitToast()
-	local viewX = UI.gui.AbsoluteSize.X
-	local w = UI.widthBesideLeft(math.min(viewX * 0.62, 400), 1)
+	local view = UI.gui.AbsoluteSize
+	local want = math.min(view.X * 0.62, 400)
+	local mission = UI.gui:GetAttribute("MissionBottom")
+	if type(mission) == "number" and view.X > view.Y then
+		-- NAV-ARC-001: 大きなミッションのパネルの間（横向き）は、左の板と右上のボタンの間に置く
+		local left, right = UI.leftPanelRight() + 8, view.X - 112
+		local w = math.max(160, math.floor(math.min(want, right - left)))
+		toast.Size = UDim2.fromOffset(w, 34)
+		local x = math.max(math.min(view.X / 2, right - w / 2), left + w / 2)
+		toast.Position = UDim2.fromOffset(x, toast.Position.Y.Offset)
+		return
+	end
+	local w = UI.widthBesideLeft(want, 1)
 	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
+	toast.Position = UDim2.new(0.5, 0, 0, toast.Position.Y.Offset)
 end
 
 function Hud.notice(text)
@@ -385,8 +397,10 @@ local function build()
 		local _, wide = UI.phone()
 		-- NAV-ARC-001: 横向きのスマホで大きなミッションのパネルが出ている間は、その下（たて向きは、パネルの方がお知らせより下）
 		local mission = UI.gui:GetAttribute("MissionBottom")
-		local y = if wide then math.max(70, if type(mission) == "number" then mission else 0) else 100
-		toast.Position = UDim2.new(0.5, 0, 0, y) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+		local view = UI.gui.AbsoluteSize
+		local below = if type(mission) == "number" and view.X > view.Y then mission else 0
+		toast.Position = UDim2.new(0.5, 0, 0, math.max(if wide then 70 else 100, below)) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+		fitToast()
 	end
 	UI.onLayout(placeToast)
 	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(placeToast)

@@ -43,9 +43,10 @@ local function place()
 	else
 		k = if UI.phone() then 0.8 else 1
 	end
-	-- NAV-ARC-001: たて画面のスマホでは、大きなミッションのパネルが横いっぱいに出るので、その下に置く
+	-- NAV-ARC-001: 大きなミッションのパネルと横に重なる時（たて画面のスマホ・せまい窓）は、その下に置く
 	local mission = gui:GetAttribute("MissionBottom")
-	if type(mission) == "number" and gui.AbsoluteSize.X < gui.AbsoluteSize.Y then
+	local panel = gui:FindFirstChild("SmashTimer")
+	if type(mission) == "number" and panel and panel:IsA("GuiObject") and x + W * k > panel.Position.X.Offset - panel.Size.X.Offset / 2 then
 		y = math.max(y, mission)
 	end
 	root.Position = UDim2.fromOffset(x, y)
