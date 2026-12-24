@@ -67,8 +67,63 @@ local function addMini(index: number, home: Vector3, kind: string)
 	table.insert(minis, { node = node, home = home, owner = nil })
 end
 
--- むれで置く。立てる所（TownGiantService.standable＝平らな陸・建物や水や街の外でない）だけ。何コマかに分ける
+-- 2026-12-24 PC 確認: standable だけでは、見えない当たりの箱（CollideFill）の中や、メッシュの当たりのすき間（建物の中）に
+-- 約 70 体が置かれた（箱の中から出した光はその箱に当たらず、上に重なった別の箱に当たると「高架の下」と思われるため）。
+-- 小さい神さまは数が多く、置ける所はほかにいくらでもあるので、「真上に当たりのある物が何もない（空が見える）」と
+-- 「体の高さの箱が何にも重ならない」の 2 つも見る（高架の下にも置かない）
+local skyParams = RaycastParams.new()
+skyParams.FilterType = Enum.RaycastFilterType.Exclude
+skyParams.RespectCanCollide = true
+local bodyParams = OverlapParams.new()
+bodyParams.FilterType = Enum.RaycastFilterType.Exclude
+bodyParams.RespectCanCollide = true
+bodyParams.MaxParts = 1
+local bodyProbe = Instance.new("Part") -- Workspace に入れない（GetPartsInPart の形として使うだけ）
+bodyProbe.Anchored = true
+bodyProbe.CanCollide, bodyProbe.CanTouch, bodyProbe.CanQuery = false, false, false
+
+local function refreshOpenIgnore()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(list, p.Character)
+		end
+	end
+	local giants = Workspace:FindFirstChild("TownGiants")
+	if giants then
+		table.insert(list, giants) -- 歩いている大はにわ・大きな神さまの体は、屋根ではない
+	end
+	skyParams.FilterDescendantsInstances = list
+	bodyParams.FilterDescendantsInstances = list
+end
+
+local function openSpot(spot: Vector3): boolean
+	local h = W.HEIGHT
+	if Workspace:Raycast(spot + Vector3.new(0, 2600, 0), Vector3.new(0, -(2600 - h), 0), skyParams) then
+		return false -- 上に建物・高架・屋根がある
+	end
+	bodyProbe.Size = Vector3.new(2, h - 2, 2)
+	bodyProbe.CFrame = CFrame.new(spot + Vector3.new(0, 1 + (h - 2) / 2, 0))
+	return #Workspace:GetPartsInPart(bodyProbe, bodyParams) == 0
+end
+
+-- 街の見えない当たり（TownSolidify）ができるまで待つ（ふつうは焼いてあるのですぐ。焼いていないときは約 40 秒）
+local function waitTownColliders()
+	local t0 = os.clock()
+	while os.clock() - t0 < 90 do
+		local world = Workspace:FindFirstChild("SmashWorld")
+		local town = world and world:FindFirstChild("FukuokaTown")
+		if town and town:GetAttribute("CollideSeconds") ~= nil then
+			return
+		end
+		task.wait(1)
+	end
+	warn("[TownMinisService] 街の当たりができるのを待ちきれなかった（そのまま置く）")
+end
+
+-- むれで置く。立てる所（TownGiantService.standable＝平らな陸・建物や水や街の外でない）のうち、空が見える所（openSpot）だけ。何コマかに分ける
 local function scatter()
+	refreshOpenIgnore()
 	local x0 = Workspace:GetAttribute("TownMinX")
 	local x1 = Workspace:GetAttribute("TownMaxX")
 	local z0 = Workspace:GetAttribute("TownMinZ")
@@ -106,6 +161,9 @@ local function scatter()
 		end
 		rest()
 		local center = if flat(at - door).Magnitude >= W.DOOR_CLEAR then TownGiantService.standable(at, W.HEIGHT) else nil
+		if center and not openSpot(center) then
+			center = nil
+		end
 		if center then
 			local want = math.min(rng:NextInteger(W.GROUP[1], W.GROUP[2]), W.COUNT - made)
 			local placed = {}
@@ -128,7 +186,7 @@ local function scatter()
 				if clear then
 					rest()
 					local spot = TownGiantService.standable(p, W.HEIGHT)
-					if spot then
+					if spot and openSpot(spot) then
 						table.insert(placed, spot)
 					end
 				end
@@ -354,6 +412,7 @@ function TownMinisService.init()
 		while not (FukuokaTown.toWorld(0, 0)) and os.clock() - t0 < 60 do
 			task.wait(1)
 		end
+		waitTownColliders()
 		task.wait(5)
 		scatter()
 	end)

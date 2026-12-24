@@ -92,7 +92,7 @@ local function protoOf(kind: string)
 	end
 	model.Name = "MiniGod"
 	model.PrimaryPart = root
-	model:ScaleTo(L.HEIGHT / box.Y)
+	model:ScaleTo(W.HEIGHT / box.Y)
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.Anchored = d == root -- 根だけ止めて、ほかは関節でついてくる（TownGiants の神さまと同じ）
