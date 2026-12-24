@@ -1282,6 +1282,17 @@
         "NAV-ICON-001"
       ],
       "notes": "オーナー 2026-12-24 19:59 JST「ナビゲーションの矢印の表示は5分間だけにして、半分のサイズにしてください。」。Config.NAV_GUIDE.ARROW_SECONDS・ARC の SIZE / MIN_PX / MAX_PX・STEPS の TIP_PX / PIN_PX。文の案内は 10 分のまま。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "RUSH-KEEP-001",
+      "title": "はじめてのラッシュが終わるまで、まちがえて小さくならないようにする",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "ONBOARD-SIZE-001",
+        "NEXT-GOAL-001"
+      ],
+      "notes": "オーナー 2026-12-23 の任務書の朝の確認（12/25 9:00）で、最初に引っかかった所 = 初回完走率 14/54（26%・目安 50%）。帰らずに回だけ切れた 15 回への直し。Config の実寸の街の SIZE.RUSH_KEEP = false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }

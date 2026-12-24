@@ -162,12 +162,17 @@ function SizeClient.init()
 		return player:GetAttribute("BodyAutoGrow") == true
 	end
 
+	-- ONBOARD-SIZE-001・RUSH-KEEP-001: はじめての体験の間と、はじめてのラッシュが終わるまでは、小さくしない（サーバーの SizeService と同じ条件）
+	local function keepsBig(): boolean
+		return scale() > 1
+			and ((S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true) or (S.RUSH_KEEP == true and player:GetAttribute("FirstGoal") == true))
+	end
+
 	local inTown = false -- 街の中だけボタンを出す（決めるのはサーバー）
 	local function refresh()
 		local giant = scale() > 1
-		-- ONBOARD-SIZE-001: はじめての体験の間は出さない（まちがえて 1 倍にもどらないように。サーバーも受けつけない）
-		local tryKeep = S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true and giant
-		gui.Enabled = (inTown or giant or sizing()) and not tryKeep
+		-- まちがえて 1 倍にもどらないように、keepsBig の間はボタンを出さない（サーバーも受けつけない）
+		gui.Enabled = (inTown or giant or sizing()) and not keepsBig()
 		local narrow = not giant and (os.clock() < narrowUntil or not roomy)
 		local locked = player:GetAttribute("BodySizeLocked") == true
 		button.Text = if giant or auto() then TX.shrink else TX.grow
@@ -188,8 +193,7 @@ function SizeClient.init()
 		if sizing() and not auto() then
 			return
 		end
-		-- ONBOARD-SIZE-001: ボタンを出していない間（はじめての体験で 13 倍）は、Q キーでも送らない
-		if S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true and scale() > 1 then
+		if keepsBig() then -- ボタンを出していない間は、Q キーでも送らない
 			return
 		end
 		remote:FireServer("toggle")
@@ -236,6 +240,7 @@ function SizeClient.init()
 	player:GetAttributeChangedSignal("BodySizing"):Connect(refresh)
 	player:GetAttributeChangedSignal("BodySizeLocked"):Connect(refresh)
 	player:GetAttributeChangedSignal("GiantTry"):Connect(refresh)
+	player:GetAttributeChangedSignal("FirstGoal"):Connect(refresh)
 	refresh()
 
 	-- 0.4 秒ごとに、街の中かと、1 倍のときの足もとのあきを調べ、入らない所ではボタンを先に灰色にする

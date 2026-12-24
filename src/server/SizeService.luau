@@ -171,6 +171,13 @@ function SizeService.onAsked(fn: (Player) -> ())
 	table.insert(askedHooks, fn)
 end
 
+-- 本人のボタンで小さくしない間か: はじめての体験の間（ONBOARD-SIZE-001）・そのあと はじめてのラッシュが終わるまで（RUSH-KEEP-001）。
+-- 属性はどちらもサーバーだけが立てる。「やめる」で街のモンコンを外せば FirstGoal も外れる（RushService）
+local function keepsBig(player: Player): boolean
+	return (S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true)
+		or (S.RUSH_KEEP == true and player:GetAttribute("FirstGoal") == true)
+end
+
 local function onAsk(player: Player, intent: unknown)
 	if intent ~= "toggle" then
 		return
@@ -189,7 +196,7 @@ local function onAsk(player: Player, intent: unknown)
 	end
 	-- ONBOARD-SIZE-001: はじめての体験の間は、小さくしない（ボタンも出していない。Q キーや古い画面からの送信はここで止める）。
 	-- lastAsk を書く前に止める（体験が終わった直後の 1 回目のボタンが、連打あつかいで消えないように・Codex P2）
-	if state.scale > 1 and S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true then
+	if state.scale > 1 and keepsBig(player) then
 		return
 	end
 	state.lastAsk = now
