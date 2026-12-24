@@ -661,11 +661,11 @@ local function buildTimerPill()
 			local row = y + height + 3
 			local statsWidth, moveWidth = if wide then 150 else 170, 190
 			local statsX, moveX = x - 93, x + 93
-			if menuOpen then
-				statsX, moveX = x, x
-			elseif slim then
-				-- 左の「やめる」（102 まで）と、右のアンカレP の札（右から 240）・「通報」の間に入れる（Codex A2 P1）
-				local left, right = 108, view.X - 246
+			if slim or tall or menuOpen then
+				-- 横向き: 左の「やめる」（102 まで）と、右のアンカレP の札（右から 240）・「通報」の間に入れる（Codex A2 P1）。
+				-- たて向き: 画面の内がわ。メニューを開いている間は、その左（Codex A5 P1）
+				local left = if slim then 108 else 8
+				local right = if slim then view.X - 246 elseif menuOpen then view.X - 8 - SideMenu.WIDTH - SideMenu.RIGHT else view.X - 8
 				local room = math.max(right - left, 120)
 				statsWidth = math.min(statsWidth, math.floor(room * 0.42))
 				moveWidth = math.min(moveWidth, room - statsWidth - 5)
@@ -678,9 +678,9 @@ local function buildTimerPill()
 			statsPill.Position = UDim2.fromOffset(statsX, row)
 			if moveLabel then
 				moveLabel.Parent.Size = UDim2.fromOffset(moveWidth, 26)
-				moveLabel.Parent.Position = UDim2.fromOffset(moveX, if menuOpen then row + 27 else row)
+				moveLabel.Parent.Position = UDim2.fromOffset(moveX, row)
 			end
-			UI.gui:SetAttribute("MissionBottom", row + (if menuOpen then 55 else 28))
+			UI.gui:SetAttribute("MissionBottom", row + 28)
 			return
 		end
 		UI.gui:SetAttribute("MissionBottom", nil)

@@ -69,7 +69,9 @@ local function holdWelcome(text: string): boolean
 		return false
 	end
 	local W = Config.SMASH.TEXT
-	if text == W.welcome1 or text == W.welcome1_noprops or text == W.welcome2 then
+	if text == Config.ONBOARD.GIANT.TEXT.target and type(UI.gui:GetAttribute("MissionBottom")) == "number" then
+		return true -- 体験の間に何度も出るお知らせ。パネルに同じことが出ているので、重ねてかくさない
+	elseif text == W.welcome1 or text == W.welcome1_noprops or text == W.welcome2 then
 		return true
 	elseif text ~= W.welcome3 then
 		return false

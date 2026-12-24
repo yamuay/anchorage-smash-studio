@@ -99,7 +99,7 @@ local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, h
 	-- 前へのきょりが、行き先までのきょりの 0.15 倍より小さい（まっすぐ前から 81 度ほどより外 = 画面には入らない）時は「うしろ」。
 	-- もどる所は 0.25 倍にして、さかい目で行ったり来たりしないようにする（Codex A4 P1）
 	local far = math.sqrt(flat * flat + o.Y * o.Y)
-	if v.Z <= math.max(0.5, far * (if backSide ~= 0 then 0.25 else 0.15)) then
+	if v.Z <= math.max(if backSide ~= 0 then 1 else 0.5, far * (if backSide ~= 0 then 0.25 else 0.15)) then
 		-- うしろ: 近い方の横のはしへ、ななめ下に回りこむ（「ふり向こう」と分かる形。真うしろでも折り返さない・Codex A2 P1）
 		if math.abs(o.X) > flat * 0.35 or backSide == 0 then
 			backSide = if o.X >= 0 then 1 else -1 -- 真うしろのあたりでは、前の向きを残す
@@ -154,7 +154,7 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 	e = clampTo(e + slip, lo, hi)
 	-- 近すぎる時（行き先が自分の体のうしろなど）は、始まりを遠い方へずらして、矢印どうしを重ねない
 	local wantLen = long * 2.6
-	local begin = s
+	local foot, begin = s, s
 	if (e - s).Magnitude < wantLen then
 		-- 下の方へはなす。行き先がまん中を横ぎっても、向きが急にひっくり返らない（Codex A4 P1）
 		local back = (Vector2.new(s.X - e.X, math.max(s.Y - e.Y, 0)) + Vector2.new(0, long)).Unit
@@ -178,6 +178,15 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 		shift += (begin - s - shift) * math.min((now - lastAt) * 8, 1)
 	end
 	s = clampTo(s + shift, lo, hi)
+	-- 動いている途中で始まりと終わりが近づきすぎても、つぶさない（Codex A5 P1）
+	if (s - e).Magnitude < wantLen * 0.7 then
+		local away = if (s - e).Magnitude > 1 then (s - e).Unit else Vector2.yAxis
+		s = clampTo(e + away * wantLen * 0.7, lo, hi)
+		if (s - e).Magnitude < wantLen * 0.5 then
+			s = begin
+		end
+		shift = s - foot
+	end
 	local d = e - s
 	local len = d.Magnitude
 	if len < 1 then
