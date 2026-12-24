@@ -56,6 +56,17 @@ local function godGoalOn(): boolean
 		and type(TG) == "table" and TG.ENABLED == true and type(TG.GIANT) == "table" and TG.GIANT.ENABLED == true
 		and TownGiantService.active() and type(G.TEXT.combo_done_god) == "string"
 end
+-- 今、戦える神さまが 1 体でもいるか（たおれている神さましかいない時に「次は 神さまと」と言わない・Codex A2 P1）
+local function anyGodUp(): boolean
+	local folder = workspace:FindFirstChild("TownGiants")
+	for _, node in ipairs(if folder then folder:GetChildren() else {}) do
+		local hp = node:GetAttribute("Hp")
+		if node:GetAttribute("Kind") == "god" and node:GetAttribute("State") ~= "down" and type(hp) == "number" and hp > 0 then
+			return true
+		end
+	end
+	return false
+end
 local M = Config.SMASH.MATCH
 -- 練習が始まるのを見はる長さ（着けてから。コーチを待つ長さ〔SmashMatchService の COACH_WAIT 10 秒〕より長く・Codex P2）
 local MARK_SECONDS = M.PRACTICE_DELAY + 20
@@ -788,9 +799,20 @@ local function giantTry(player, char, fromRing: boolean?)
 		return true
 	end
 	if done > 0 then
-		-- FIRST-STEPS-001（Codex A1 P2）: まだ 13 倍の子にだけ「次は 神さまと」と言う（1 倍にもどった子の次は「大きく」）
-		local godNext = godGoalOn() and (SizeService.scaleOf(player)) >= 2
-		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if godNext then G.TEXT.combo_done_god elseif goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
+		-- FIRST-STEPS-001（Codex A1 P2・A2 P1）: ほめる文の「次」は、画面の案内（NavGuide）と同じ行き先にする。
+		-- まだ 13 倍で戦える神さまがいる → 神さま／はじめてのラッシュの案内が始まった → 次の光るビル。
+		-- 案内の間は左上のミッションの行をかくしているので、どちらでもない子（1 倍にもどった子など）には「左上のミッション」と言わず、ほめるだけ
+		local text = G.TEXT.smashed
+		if total > 1 then
+			if not godGoalOn() then
+				text = string.format(if goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done)
+			elseif (SizeService.scaleOf(player)) >= 2 and anyGodUp() then
+				text = string.format(G.TEXT.combo_done_god, done)
+			elseif goal then
+				text = string.format(G.TEXT.combo_done_next, done)
+			end
+		end
+		Remotes.Ui:FireClient(player, "notice", text)
 		task.wait(2)
 	end
 	trying[player] = nil

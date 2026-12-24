@@ -329,7 +329,8 @@ end
 local function onScreen(cam: Camera, at: Vector3): boolean
 	local v = cam:WorldToViewportPoint(at)
 	local size = cam.ViewportSize
-	return v.Z > 0 and v.X > size.X * 0.05 and v.X < size.X * 0.95 and v.Y > size.Y * 0.05 and v.Y < size.Y * 0.95
+	local mx, my = math.max(size.X * 0.05, 50), math.max(size.Y * 0.05, 50) -- ▼ の札（90×90）の半分より内がわ（Codex A2 P2）
+	return v.Z > 0 and v.X > mx and v.X < size.X - mx and v.Y > my and v.Y < size.Y - my
 end
 
 -- 毎コマ: 見せる番の ▼ だけを出す
