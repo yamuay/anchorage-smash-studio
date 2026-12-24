@@ -38,6 +38,8 @@ local NavGuide = {}
 
 local startAt = os.clock()
 local ringAt: Vector3? = nil -- 今の光る輪のビルの場所（サーバーの giantTarget）
+local ringLost = -math.huge -- RUSH-FOCUS-001: 輪が消えた時（ビルをこわしてから次の輪が出るまでの間、文を神さまにもどさない）
+local rushEnd: number? = nil -- RUSH-FOCUS-001: 自分のラッシュが終わる時（この画面の時計）。回の外は nil
 local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
@@ -194,6 +196,11 @@ local function current(): (string?, Vector3?, number?)
 					stepsDone = true
 				else
 					closeText = dist < (if closeText then ST.FAR_GOD else ST.NEAR_GOD)
+					-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くにいる時は神さまのまま）
+					local left = if rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
+					if (ST :: any).RUSH_FIRST == true and left > 0 and not closeText and (ringAt ~= nil or os.clock() - ringLost < 2) then
+						return string.format(T.rush_go, left), ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
+					end
 					onGod = true
 					mark = p + Vector3.new(0, godTop(god), 0)
 					return if closeText then T.god_hit else T.god_go, p, ST.ARROW_NEAR
@@ -444,6 +451,10 @@ function NavGuide.init()
 			ringAt = data.center
 		elseif event == "giantTargetOff" then
 			ringAt = nil
+			ringLost = os.clock()
+		elseif event == "rush" and type(data) == "table" and data.s ~= "invite" then
+			-- RUSH-FOCUS-001: 残りの秒は RushHud と同じく、知らせが届いた時からこの画面で数える
+			rushEnd = if data.s == "run" and type(data.left) == "number" then os.clock() + data.left else nil
 		end
 	end)
 	local hideArrow = hideAll
