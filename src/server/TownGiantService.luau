@@ -1698,7 +1698,8 @@ function TownGiantService.crowdFoe(player, hrp: BasePart, range: number, keep: s
 	local at = hrp.Position
 	local best, bestScore, bestDist = nil, math.huge, 0
 	for _, g in ipairs(giants) do
-		if crowdTarget(g) and sameLevel(g, hrp, player) then
+		-- Codex A6 P2: はじめての 1 体との守りの間（guarded）の神さまは、仲間もねらわない
+		if crowdTarget(g) and not guarded(g, player) and sameLevel(g, hrp, player) then
 			local dist = flat(g.pos - at).Magnitude - g.radius
 			if keep ~= nil and g.node.Name == keep and dist <= (keepRange or range) and crowdReach(g, hrp, player) then
 				return keep, g.pos, dist
@@ -1725,7 +1726,7 @@ function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: nu
 	local from = hrp.Position
 	for _, g in ipairs(giants) do
 		if g.node.Name == id then
-			if not crowdTarget(g) or not crowdReach(g, hrp, player) then
+			if not crowdTarget(g) or guarded(g, player) or not crowdReach(g, hrp, player) then
 				return false
 			end
 			local t = now()
@@ -1734,7 +1735,8 @@ function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: nu
 			if not g.res then
 				waveCrowd = true
 			end
-			if fightable(player) then
+			-- Codex A6 P3: あきらめた（gaveUp）すぐあとの相手は、仲間に打たれても追い直さない（ふつうのねらい方と同じ）
+			if fightable(player) and t >= (g.gaveUp[player] or 0) then
 				if g.target == nil and g.state == "walk" then
 					g.target, g.helloUntil = player, t + G.HELLO -- 仲間に打たれたら、その子の方を向いて相手をする
 				end
