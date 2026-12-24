@@ -1,0 +1,2 @@
+# Codex の講評（review_feedback/*_codex.md）は出力をそのまま残すので、Markdown の行末の改行（空白 2 つ）を git diff --check で止めない（GODS-CROWD-001・Codex A3 P3）
+review_feedback/*_codex.md whitespace=-blank-at-eol

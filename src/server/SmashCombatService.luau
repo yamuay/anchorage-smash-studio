@@ -1117,13 +1117,14 @@ local function perform(attacker, technique, shown, now, special, easy)
 	-- 13 倍の出始めのおそさ（GIANT_WINDUP）は人との戦いで相手がよけるための待ちなので、人への当たり（resolveHit）だけにかける
 	-- （前は建物にも 0.45 秒かかり、こぶしが当たってから約 0.5 秒あとに飛んでいた）
 	local extra = giantWindup(attacker)
+	local body = attacker.Character -- GODS-CROWD-001: 技を受け付けた時の体（聞く側が、当たりの時に入れかわっていないかを見られるように 3 つ目に渡す）
 	local function swingNow()
 		if special and specialToken[attacker] ~= special.token then
 			return
 		end
 		if attacker.Parent and isRealPlayer(attacker) then
 			for _, fn in ipairs(swingListeners) do
-				task.spawn(fn, attacker, technique)
+				task.spawn(fn, attacker, technique, body)
 			end
 		end
 	end

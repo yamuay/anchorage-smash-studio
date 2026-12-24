@@ -137,13 +137,23 @@ local function takeBall(kind: string): Part
 end
 
 local function drop(rec)
+	-- 使い回しの置き場は、かく上限（FULL・SHOW）の分までだけ持つ（Codex A2/A3 P2: 地区を回ると種類ごとに たまりつづけた）
 	if rec.rep == "full" then
-		rec.body.model.Parent = nil
-		fullPool[rec.kind] = fullPool[rec.kind] or {}
-		table.insert(fullPool[rec.kind], rec.body)
+		local pool = fullPool[rec.kind] or {}
+		fullPool[rec.kind] = pool
+		if #pool < math.max(2, math.ceil(fullMax / 4)) then
+			rec.body.model.Parent = nil
+			table.insert(pool, rec.body)
+		else
+			rec.body.model:Destroy()
+		end
 	elseif rec.rep == "ball" then
-		rec.body.Parent = nil
-		table.insert(ballPool, rec.body)
+		if #ballPool < showMax then
+			rec.body.Parent = nil
+			table.insert(ballPool, rec.body)
+		else
+			rec.body:Destroy()
+		end
 	end
 	rec.rep, rec.body = nil, nil
 end
