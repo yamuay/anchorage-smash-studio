@@ -1684,6 +1684,8 @@ Config.TOWN_ROBOT = {
 	-- 下の走る速さ・ジャンプ・はぐれの距離（1 倍の子が相手のときに決めた数）は、ここでは GIANT 倍にして使う。
 	-- 1 倍の子が当てたときは need_giant を知らせるだけ（勝負は始めない）。false で前と同じ（SCALE 倍・1 倍の子とも勝負）
 	FIT_GIANT = true,
+	-- ロボの人の大きさの体は約 5.15 studs、ふつうの子の体は約 6 studs（Studio: 13 倍のロボ 67・13 倍の子 77）。13 倍の子と同じ背にするため、この倍もかける
+	FIT_GIANT_HEIGHT = 1.15,
 	LEVEL = "normal", -- 打ち方の強さ（SPAR.LEVEL の id）
 	ATTACK_PACE = 0.8, -- すき・攻める間かくを SPAR.LEVEL のこの倍に（大きいロボは神さま〔0.5〕より少しゆっくり）
 	ROBOT_OUTS = 3, -- ロボは、この回数 強くふっとばされたら「まいった！」

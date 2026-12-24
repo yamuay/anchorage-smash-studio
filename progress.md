@@ -11,7 +11,9 @@
 - **変更ファイル**: `src/server/TownRobotService.luau`・`src/shared/Config.luau`（TOWN_ROBOT.FIT_GIANT・TEXT 2 つ）・`i18n/ui.json`・`src/shared/LangData/*`・feature_list
 - **人間が Studio Play で見る 5 項目**: 1. モールの台のナカマルが 13 倍の自分と同じくらいの大きさ 2. 1 倍で当てると「大きくなると…」が出て動かない 3. 13 倍で当てると動きだし、走って・大ジャンプで追ってくる 4. 打ち合いでおたがいに技が当たり、3 回ふっとばすと勝ち 5. 勝負中に 1 倍にもどると「またね」で台へもどる
 - **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・翻訳 PASS
-- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
+- **PC の 1 回目（e1054e7）**: FAIL。13 倍で勝負は始まるが、StreetFightService の patrolSize が「街の勝負の間は 1 倍」で子を 1 倍にもどし、1.5 秒で「またね」。大きさはロボ 66.95・13 倍の子 77.3 studs（0.87 倍）。1 倍の知らせ・起動は PASS、error 0・p95 19.5ms。Codex A1 FAIL（P1 水の中の分かれ道で大きさの確認がとぶ・P2 1 倍の道の足もとの見方が変わった・P2 知らせが届く距離と向きの前に出る）
+- **1 回目の直し**: ナカマルとの勝負の間は 13 倍のまま（`StreetFightService.setKeepSizeInPair`・大きさは変えられない・街の 13 倍のジャンプ・25 秒の数えなし）。背をそろえる `FIT_GIANT_HEIGHT = 1.15`。大きさの確認を水の分かれ道より前へ。1 倍の道は前の足もとの見方。知らせはロボの体のはしまで技がとどく近さで、ロボの方を向いている時だけ
+- **NOT RUN**: Studio の 2 回目・Codex A2（PC）／2 人以上／スマホ実機
 
 ## NAV-ICON-001 案内の矢印をかっこいい絵に — Claude 2026-12-24
 

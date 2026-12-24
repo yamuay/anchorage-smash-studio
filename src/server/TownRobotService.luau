@@ -50,9 +50,8 @@ local TownRobotService = {}
 -- BODY = 体の倍率（ScaleTo）。K = 1 倍の子に合わせて決めた距離・速さ（Config の CHASE_* / LEAP_* など）にかける倍率
 local SIZE = TownScale.SIZE
 local GIANT_ONLY = R ~= nil and R.FIT_GIANT == true and SIZE ~= nil
-local BODY = if GIANT_ONLY then (SIZE.GIANT :: number) else (R and R.SCALE or 2)
+local BODY = if GIANT_ONLY then (SIZE.GIANT :: number) * (R.FIT_GIANT_HEIGHT or 1) else (R and R.SCALE or 2)
 local K = if GIANT_ONLY then (SIZE.GIANT :: number) else 1
-local GIANT_TELL_DIST = 6 * BODY -- 1 倍の子に知らせる近さ（ロボの中心から・水平 studs。13 倍の体の横はばの約 1.5 倍）
 local GIANT_TELL_GAP = 8 -- 同じ子に続けて知らせない秒
 local UI_K = BODY / 2 -- 名前札・ふきだし・光は、もとの 2 倍の体に合わせて決めた数なので、その比で大きくする
 
@@ -542,8 +541,8 @@ local function spotNear(kid: Player, dist: number, lead: Vector3?): Vector3?
 	end
 	-- ROBOT-GIANT-FIT-001: 子の足もとの高さから調べる（13 倍の子は根が足もとから約 39 studs 上なので、根から 3 引くのでは床にとどかない）。
 	-- 調べる高さの幅は K 倍（1 倍の子のときは前と同じ: 足もとの 9 上から 14 下へ・足もととの差 2.5 まで）
-	local foot = if kid.Character then footY(kid.Character) else nil
-	foot = foot or (hrp.Position.Y - 3 * K)
+	local foot = if GIANT_ONLY and kid.Character then footY(kid.Character) else nil
+	foot = foot or (hrp.Position.Y - 3 * K) -- 1 倍の勝負（FIT_GIANT なし）は前と同じ見方（Codex A1 P2）
 	for _, dir in ipairs(dirs) do
 		local base = hrp.Position + (lead or Vector3.zero) + dir * dist
 		local hit = Workspace:Raycast(Vector3.new(base.X, foot + 9 * K, base.Z), Vector3.new(0, -14 * K, 0), rayParams)
@@ -764,6 +763,11 @@ local function watch(bout)
 			endBout(bout, nil)
 			break
 		end
+		-- ROBOT-GIANT-FIT-001: 13 倍の勝負なので、子が 1 倍にもどったら「またね」。水の中・時間切れの分かれ道より前に見る（Codex A1 P1）
+		if GIANT_ONLY and not isGiant(kid) then
+			endBout(bout, nil)
+			break
+		end
 		local now = os.clock()
 		-- 水の中: ロボは打たずに待ち、時間も止まる。AWAY_SECONDS 続いたら「またね」
 		local away = FukuokaTown.inWater(hrp.Position)
@@ -810,10 +814,6 @@ local function watch(bout)
 				dy = math.abs(rf - kf) / K
 			end
 			-- 13 倍の勝負なので、子が 1 倍にもどったら（小さくなった・ひと休み）「またね」
-			if not isGiant(kid) then
-				endBout(bout, nil)
-				break
-			end
 		end
 		if bout.leaping then
 			continue -- ROBOT-CHASE-001: とんでいる間は、はぐれ・にげたを数えない
@@ -890,9 +890,14 @@ local function canChallenge(attacker, fighter): boolean
 	if GIANT_ONLY and not isGiant(attacker) then
 		-- ROBOT-GIANT-FIT-001: 13 倍の子とだけ勝負する。ロボのすぐそばで技を出した 1 倍の子にだけ、ときどき知らせる
 		-- （この問いは技を出すたびに来るので、近さと間かくで しぼる）
+		-- Codex A1 P2: この問いは届く距離・向きを調べる前に来るので、ロボの体のはしまで技がとどく近さで、ロボの方を向いている時だけ
 		local root = rootPart()
 		local now = os.clock()
-		if root and flat(root.Position - hrp.Position).Magnitude <= GIANT_TELL_DIST and now - (toldGiantAt[attacker] or -math.huge) >= GIANT_TELL_GAP then
+		local toRobot = if root then flat(root.Position - hrp.Position) else Vector3.zero
+		local look = flat(hrp.CFrame.LookVector)
+		local edge = toRobot.Magnitude - SmashCombatService.wideExtra(robot.model, -toRobot)
+		local facing = toRobot.Magnitude < 0.5 or (look.Magnitude > 0.01 and toRobot.Unit:Dot(look.Unit) >= C.CONE_DOT)
+		if root and edge <= C.REACH.smashKick + 1 and facing and now - (toldGiantAt[attacker] or -math.huge) >= GIANT_TELL_GAP then
 			toldGiantAt[attacker] = now
 			notice(attacker, R.TEXT.need_giant)
 		end
@@ -1030,6 +1035,13 @@ function TownRobotService.init()
 	end)
 	SmashCombatService.setTownHooks(onLaunch, onHit)
 	SmashCombatService.setWandererHook(onStruck, canChallenge)
+	if GIANT_ONLY then
+		-- ROBOT-GIANT-FIT-001: ロボとの勝負の間は、子を 1 倍にもどさない（ほかの街の勝負は今までどおり 1 倍）
+		StreetFightService.setKeepSizeInPair(function(player)
+			local bout = robot and robot.bout
+			return bout ~= nil and not bout.over and bout.kid == player
+		end)
+	end
 	StreetFightService.onOff(function(player)
 		local bout = robot and robot.bout
 		if bout and bout.kid == player then

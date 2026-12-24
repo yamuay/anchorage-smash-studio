@@ -605,6 +605,13 @@ function StreetFightService.setGiantHold(fn)
 	giantHold = fn
 end
 
+-- ROBOT-GIANT-FIT-001: 街の勝負の組の間でも、大きさをそのままにしてよいか、をたずねる先（13 倍のナカマルとの勝負）。
+-- TownRobotService が登録する（TownRobotService はこのモジュールを読むので、こちらからは読まない）
+local keepSizeInPair = nil
+function StreetFightService.setKeepSizeInPair(fn)
+	keepSizeInPair = fn
+end
+
 -- 当ててよいか: ひと休み中・もどった直後・守り（180 秒）の子には当てない
 local function canHit(attacker, victim)
 	if resting[victim] or now() < (safeUntil[victim] or 0) then
@@ -700,6 +707,13 @@ local function patrolSize(player, here, dt)
 	end
 	if was == false then
 		SizeService.resetNow(player) -- ジムを出て街に入った: かならず 1 倍から（Ryota 2026-12-13）
+	end
+	if SmashCombatService.inTownPair(player) and keepSizeInPair and keepSizeInPair(player) then
+		-- ROBOT-GIANT-FIT-001: 13 倍のナカマルとの勝負の間は、13 倍のまま（大きさは変えられない・ジャンプは街の 13 倍のジャンプ）。
+		-- 13 倍の時間（25 秒）も数えない（勝負は DURATION 秒で終わる）
+		SizeService.setLocked(player, true)
+		SizeService.setTownJump(player, true)
+		return
 	end
 	if SmashCombatService.inTownPair(player) then
 		-- 街のスパー・神さま・ロボとの勝負の間は 1 倍（勝負の決まりは 1 倍の体で作ってある）
