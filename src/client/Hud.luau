@@ -41,20 +41,22 @@ local function fitToast()
 	local view = UI.gui.AbsoluteSize
 	local want = math.min(view.X * 0.62, 400)
 	local mission = UI.gui:GetAttribute("MissionBottom")
-	if type(mission) == "number" then
-		-- NAV-ARC-001: 大きなミッションのパネルの間は、左の板と右上のボタン（たて向きは開いたメニュー）の間に置く
-		-- たて向きのランクの札・板はパネルより上なので、よけるのは横向きだけ
-		local left = if view.X > view.Y then UI.leftPanelRight() + 8 else 8
-		local right = view.X - 112
-		local w = math.max(160, math.floor(math.min(want, right - left)))
-		toast.Size = UDim2.fromOffset(w, 34)
-		local x = math.max(math.min(view.X / 2, right - w / 2), left + w / 2)
-		toast.Position = UDim2.fromOffset(x, toast.Position.Y.Offset)
+	local panel = if type(mission) == "number" then UI.gui:FindFirstChild("SmashTimer") else nil
+	if panel and panel:IsA("GuiObject") then
+		-- NAV-ARC-001: 大きなミッションのパネルの間は、お知らせ（2.6 秒）をパネルの上にぴったり重ねて出す。
+		-- 下に置くと、小さい画面でランクの札・ラッシュの札・「小さく」のボタンにかかるため（Codex A3 P1）
+		toast.ZIndex = 4
+		toast.BackgroundTransparency = 0
+		toast.Size = panel.Size
+		toast.Position = panel.Position
 		return
 	end
+	toast.ZIndex = 1
+	toast.BackgroundTransparency = 0.3
 	local w = UI.widthBesideLeft(want, 1)
 	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
-	toast.Position = UDim2.new(0.5, 0, 0, toast.Position.Y.Offset)
+	local _, wide = UI.phone()
+	toast.Position = UDim2.new(0.5, 0, 0, if wide then 70 else 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
 end
 
 function Hud.notice(text)
@@ -388,23 +390,15 @@ local function build()
 		{ anchor = Vector2.new(0.5, 0), color = UI.colors.white, maxSize = 20 }
 	)
 	local toastLimit = Instance.new("UISizeConstraint")
-	toastLimit.MaxSize = Vector2.new(400, 34)
+	toastLimit.MaxSize = Vector2.new(460, 64) -- ふつうは 400×34（fitToast）。ミッションのパネルに重ねる時だけ大きい
 	toastLimit.Parent = toast
 	toast.BackgroundTransparency = 0.3
 	toast.BackgroundColor3 = UI.colors.dim
 	toast.Visible = false
 	toast.Name = "Notice" -- HUD-CLEAR-001: 上の帯の下の大きな字（UI.placeBanner）が、この帯と重ならないように見つける
 	UI.round(toast, 12)
-	local function placeToast()
-		local _, wide = UI.phone()
-		-- NAV-ARC-001: 横向きのスマホで大きなミッションのパネルが出ている間は、その下（たて向きは、パネルの方がお知らせより下）
-		local mission = UI.gui:GetAttribute("MissionBottom")
-		local below = if type(mission) == "number" then mission else 0 -- たて向きも、ランクの札とパネルの下へ（Codex A2 P1）
-		toast.Position = UDim2.new(0.5, 0, 0, math.max(if wide then 70 else 100, below)) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
-		fitToast()
-	end
-	UI.onLayout(placeToast)
-	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(placeToast)
+	UI.onLayout(fitToast)
+	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(fitToast) -- NAV-ARC-001
 end
 
 local function applyMode()

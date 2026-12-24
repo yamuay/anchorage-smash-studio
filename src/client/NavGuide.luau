@@ -444,6 +444,7 @@ function NavGuide.init()
 	local nextCheck = 0
 	local lastMeters, lastWidth = -1, -1
 	local arrivedAt: Vector3?, arrivedText: string? = nil, nil -- 着いた時の目当てと文（まだ着いていない時は nil）
+	local arrivedGod: Instance? = nil -- 着いた相手の神さま（同じ文のまま別の神さまに変わったら見直す・Codex A3 P2）
 	local conn: RBXScriptConnection? = nil
 	conn = RunService.Heartbeat:Connect(function()
 		local now = os.clock()
@@ -521,13 +522,13 @@ function NavGuide.init()
 		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
 		-- Codex A1 P2: 場所の ▼ がある番は、▼ が画面に入っていない間は、近くでも矢印を残す（どちらを向けばよいか分かるように）
 		-- NAV-ARC-001: 着いた後は、少しはなれる・ふちに寄るだけではもどさない（出たり消えたりさせない）。目当てが変わったら見直す
-		if arrivedAt ~= nil and (arrivedText ~= curText or (not onGod and arrivedAt ~= target)) then
+		if arrivedAt ~= nil and (arrivedText ~= curText or arrivedGod ~= (if onGod then god else nil) or (not onGod and arrivedAt ~= target)) then
 			arrivedAt = nil
 		end
 		local stay = arc and arrivedAt ~= nil -- 赤い線にもどした時（ARC = false）は前と同じ
 		local near = math.max(curNear or 30, 0.5) * (if stay then 1.15 else 1)
 		if flat.Magnitude < near and (mark == nil or onScreen(cam, mark, if stay then 0.5 else 1) or flat.Magnitude < 0.5) then
-			arrivedAt, arrivedText = target, curText
+			arrivedAt, arrivedText, arrivedGod = target, curText, if onGod then god else nil
 			hideArrow() -- もう着いている
 			return
 		end

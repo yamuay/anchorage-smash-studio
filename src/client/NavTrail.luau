@@ -31,6 +31,7 @@ local side = 0 -- ふくらむ向き（-1〜1。向きが変わる時も、な�
 local sideGoal = 1
 local lastAt = 0
 local backSide = 0 -- うしろの行き先へ、右（1）と左（-1）のどちらから回るか
+local fromSide = 0 -- 下にすき間がない時、左（-1）と右（1）のどちらから始めるか
 local lastEnd: Vector2? = nil -- 前のコマの終わりの点
 local shift = Vector2.zero -- 近すぎる時に、始まりの点をずらす量（なめらかに動かす）
 local slip = Vector2.zero -- 終わりの点が大きくとんだ時の、のこりのずれ（少しずつ 0 にする）
@@ -90,38 +91,30 @@ function NavTrail.destroy()
 	table.clear(arrows)
 end
 
--- 行き先を、画面の内がわ（lo〜hi）の点に直す。画面の外の時は、足もとの点 s からその方向の画面のはし
+-- 行き先を、画面の内がわ（lo〜hi）の点に直す。画面の外の時は、画面のまん中からその方向の画面のはし
 local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, hi: Vector2): Vector2
 	local v = cam:WorldToViewportPoint(to)
-	if v.Z <= 0.5 then
+	local o = cam.CFrame:PointToObjectSpace(to)
+	local flat = math.max(math.sqrt(o.X * o.X + o.Z * o.Z), 0.01)
+	-- 真横より後ろ（まっすぐ前から 75 度ほどより外）は「うしろ」。さかい目で行ったり来たりしないように、もどる所は少し前にする
+	if v.Z <= 0.5 or -o.Z < flat * (if backSide ~= 0 then 0.4 else 0.25) and (v.X < lo.X or v.X > hi.X or v.Y < lo.Y or v.Y > hi.Y) then
 		-- うしろ: 近い方の横のはしへ、ななめ下に回りこむ（「ふり向こう」と分かる形。真うしろでも折り返さない・Codex A2 P1）
-		local o = cam.CFrame:PointToObjectSpace(to)
-		if math.abs(o.X) > math.abs(o.Z) * 0.15 or backSide == 0 then
+		if math.abs(o.X) > flat * 0.35 or backSide == 0 then
 			backSide = if o.X >= 0 then 1 else -1 -- 真うしろのあたりでは、前の向きを残す
 		end
-		local down = math.max(o.Z, 0) / math.max(math.sqrt(o.X * o.X + o.Z * o.Z), 0.01)
+		local down = math.max(o.Z, 0) / flat
 		return Vector2.new(if backSide > 0 then hi.X else lo.X, s.Y + (hi.Y - s.Y) * down)
 	end
 	backSide = 0
 	if v.X >= lo.X and v.X <= hi.X and v.Y >= lo.Y and v.Y <= hi.Y then
 		return Vector2.new(v.X, v.Y)
 	end
-	local way = Vector2.new(v.X, v.Y) - s
-	local t = math.huge
-	if way.X > 0.001 then
-		t = math.min(t, (hi.X - s.X) / way.X)
-	elseif way.X < -0.001 then
-		t = math.min(t, (lo.X - s.X) / way.X)
-	end
-	if way.Y > 0.001 then
-		t = math.min(t, (hi.Y - s.Y) / way.Y)
-	elseif way.Y < -0.001 then
-		t = math.min(t, (lo.Y - s.Y) / way.Y)
-	end
-	if t == math.huge then
-		return s
-	end
-	return s + way * math.max(t, 0)
+	-- まん中から見た向き（足もとは画面のはしに寄ることがあるので使わない・Codex A3 P1）
+	local mid = (lo + hi) / 2
+	local way = Vector2.new(v.X, v.Y) - mid
+	local half = (hi - lo) / 2
+	local over = math.max(math.abs(way.X) / math.max(half.X, 1), math.abs(way.Y) / math.max(half.Y, 1), 1)
+	return mid + way / over
 end
 
 local function clampTo(p: Vector2, lo: Vector2, hi: Vector2): Vector2
@@ -151,7 +144,7 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 		slip = Vector2.zero
 	else
 		slip *= math.exp(-8 * (now - lastAt))
-		if (e - lastEnd).Magnitude > long * 1.5 then
+		if (e - lastEnd).Magnitude > long * 0.6 then
 			slip += lastEnd - e
 		end
 	end
@@ -165,7 +158,12 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 		begin = clampTo(e + back * wantLen, lo, hi)
 		if (e - begin).Magnitude < wantLen * 0.8 then
 			-- 下にすき間がない: 横から
-			begin = clampTo(Vector2.new(e.X + (if e.X > size.X / 2 then -wantLen else wantLen), s.Y), lo, hi)
+			-- 行き先が画面のまん中を横ぎっても、すぐには反対がわへ変えない（Codex A3 P1）
+			local off = (e.X - size.X / 2) / size.X
+			if fresh or fromSide == 0 or math.abs(off) > 0.25 then
+				fromSide = if off > 0 then -1 else 1
+			end
+			begin = clampTo(Vector2.new(e.X + fromSide * wantLen, s.Y), lo, hi)
 		end
 	end
 	if fresh then
