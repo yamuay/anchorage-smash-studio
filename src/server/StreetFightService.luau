@@ -713,6 +713,10 @@ local function patrolSize(player, here, dt)
 		-- 13 倍の時間（25 秒）も数えない（勝負は DURATION 秒で終わる）
 		SizeService.setLocked(player, true)
 		SizeService.setTownJump(player, true)
+		if FT and scale > 1 and not busy and player:GetAttribute("BodyGiantEnd") ~= nil then
+			-- Codex A2 P2: のこりの表示を止める（大はにわと戦っている間と同じく、のこりの秒から締め切りを付け直す）
+			player:SetAttribute("BodyGiantEnd", now() + math.max(0, FT.GIANT_SECONDS - (giantUsed[player] or 0)))
+		end
 		return
 	end
 	if SmashCombatService.inTownPair(player) then

@@ -897,6 +897,9 @@ local function canChallenge(attacker, fighter): boolean
 		local look = flat(hrp.CFrame.LookVector)
 		local edge = toRobot.Magnitude - SmashCombatService.wideExtra(robot.model, -toRobot)
 		local facing = toRobot.Magnitude < 0.5 or (look.Magnitude > 0.01 and toRobot.Unit:Dot(look.Unit) >= C.CONE_DOT)
+		-- Codex A2 P2: 上の階・屋根からは知らせない（足もとの高さの差が、当たる高さの差 C.VERTICAL より大きいとき）
+		local rf, kf = footY(robot.model), if attacker.Character then footY(attacker.Character) else nil
+		facing = facing and rf ~= nil and kf ~= nil and math.abs(rf - kf) <= C.VERTICAL
 		if root and edge <= C.REACH.smashKick + 1 and facing and now - (toldGiantAt[attacker] or -math.huge) >= GIANT_TELL_GAP then
 			toldGiantAt[attacker] = now
 			notice(attacker, R.TEXT.need_giant)
