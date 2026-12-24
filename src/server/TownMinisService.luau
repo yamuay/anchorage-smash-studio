@@ -170,8 +170,10 @@ local function openSpot(spot: Vector3): boolean
 	end
 	-- 足もと 1 stud の上から空まで、体のはばの柱 1 本で見る（Codex A4 P2: 体の箱と空の箱の間にすき間があった）
 	local p = probe()
-	p.Size = Vector3.new(W.RADIUS * 2, SKY - 1, W.RADIUS * 2)
-	p.CFrame = CFrame.new(spot + Vector3.new(0, 1 + (SKY - 1) / 2, 0))
+	-- Codex A5 P2: 部品の大きさは 1 辺 2048 までなので、柱は 2000 studs まで（それより上は、まん中のレイだけで見る）
+	local column = math.min(SKY - 1, 2000)
+	p.Size = Vector3.new(W.RADIUS * 2, column, W.RADIUS * 2)
+	p.CFrame = CFrame.new(spot + Vector3.new(0, 1 + column / 2, 0))
 	local hit = #Workspace:GetPartsInPart(p, bodyParams) > 0
 	p.CFrame = CFrame.new(0, -5000, 0)
 	return not hit
@@ -570,6 +572,7 @@ function TownMinisService.init()
 		local t1 = os.clock()
 		local result = scatter()
 		Workspace:SetAttribute("CrowdPlaceSeconds", math.floor((os.clock() - t1) * 10) / 10)
+		Workspace:SetAttribute("CrowdStartSeconds", math.floor((os.clock() - t0) * 10) / 10) -- Codex A5 P3: 待ちもふくめた、置き終わるまでの秒
 		-- "done" = COUNT 体ぜんぶ・"partial" = 足りない（warn あり）・"noTown" = 街の広さが分からない
 		Workspace:SetAttribute("CrowdState", result)
 	end)

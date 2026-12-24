@@ -9,7 +9,7 @@
 
 ## 手順
 
-1. Play を始め、`Workspace` の属性 `CrowdState` が `"done"` になるまで待つ（上限 180 秒。かかった秒は属性 `CrowdPlaceSeconds`）。`CrowdState` の意味: `"waiting"` = 街の当たりができるのを待っている（焼いた当たりならすぐ・焼いていなければ約 40 秒）／`"waitingColliders"` = 90 秒すぎても当たりができない／`"failedColliders"` = 600 秒待っても当たりができないので置かなかった（FAIL）／`"placing"` = 置いている／`"done"` = 500 体ぜんぶ置けた／`"partial"` = 足りない（FAIL・`CrowdTotal` を記録）／`"noTown"` = 街の広さが分からない（FAIL）。焼いた当たりの place と、当たりをその場で作る place の両方で 1 回ずつ見る。サーバーで `require(game.ServerScriptService.Server.TownMinisService).debugState()` を読み、`total` と `wild` を記録する。コンソールの `[TownMinisService]` の行を記録する。
+1. Play を始め、`Workspace` の属性 `CrowdState` が `"done"` になるまで待つ（上限 700 秒。180 秒をこえたら、その時の `CrowdState` を記録して待ちつづける。置くのにかかった秒は属性 `CrowdPlaceSeconds`、待ちもふくめた秒は `CrowdStartSeconds`）。`CrowdState` の意味: `"waiting"` = 街の当たりができるのを待っている（焼いた当たりならすぐ・焼いていなければ約 40 秒）／`"waitingColliders"` = 90 秒すぎても当たりができない／`"failedColliders"` = 600 秒待っても当たりができないので置かなかった（FAIL）／`"placing"` = 置いている／`"done"` = 500 体ぜんぶ置けた／`"partial"` = 足りない（FAIL・`CrowdTotal` を記録）／`"noTown"` = 街の広さが分からない（FAIL）。焼いた当たりの place と、当たりをその場で作る place の両方で 1 回ずつ見る。サーバーで `require(game.ServerScriptService.Server.TownMinisService).debugState()` を読み、`total` と `wild` を記録する。コンソールの `[TownMinisService]` の行を記録する。
 2. 街で、いちばん近いむれ（`Workspace.TownMinis` の属性 `P`）まで行き、1 倍でパンチ、13 倍でキックを当てる。属性 `O` が自分の UserId になった数と、左上の「仲間 ○体」を記録し、画面を撮る（飛んで来る所・ついて来る所）。
 3. 街のモンコンを着けた 13 倍で、大きな神さまから 300 studs ほどの所に立つ。自分の属性 `CrowdFoe` が入り、その相手（`Workspace.TownGiants`）の `Hp` が自分で打たなくてもへることを記録し、画面を撮る。
 4. 重さ: サーバーで `TownMinisService._give(player, 500)` を呼び、500 体を仲間にして 60 秒 走り回る。サーバーの 1 こまの p95 と、エミュレーター（iPhone・Galaxy A06 の横向き）でクライアントの 1 こまの p95 を、仲間 0 体のときとくらべて記録する。
