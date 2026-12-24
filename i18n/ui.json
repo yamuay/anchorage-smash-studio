@@ -7426,5 +7426,41 @@
   "vi": "Tuyệt! Phá %d tòa! Tiếp theo đấu với thần!",
   "es": "¡Genial! ¡%d derribados! ¡Ahora lucha con un dios!",
   "pt": "Incrível! %d derrubados! Agora lute com um deus!"
+ },
+ {
+  "ja": "小さい神さまが仲間になった！ いっしょに戦ってくれるよ",
+  "en": "The little gods joined you! They'll fight by your side",
+  "ko": "작은 신들이 동료가 됐어! 함께 싸워 줄 거야",
+  "zh-cn": "小神仙成为伙伴了！会和你一起战斗",
+  "zh-tw": "小神仙成為夥伴了！會和你一起戰鬥",
+  "th": "เทพตัวน้อยมาเป็นพวกแล้ว! จะช่วยสู้ไปด้วยกัน",
+  "id": "Dewa kecil jadi temanmu! Mereka ikut bertarung bersamamu",
+  "vi": "Các tiểu thần đã thành đồng đội! Họ sẽ chiến đấu cùng bạn",
+  "es": "¡Los pequeños dioses se unieron a ti! Pelearán a tu lado",
+  "pt": "Os pequenos deuses se juntaram a você! Vão lutar ao seu lado"
+ },
+ {
+  "ja": "仲間 %d体",
+  "en": "Allies: %d",
+  "ko": "동료 %d명",
+  "zh-cn": "伙伴 %d 个",
+  "zh-tw": "夥伴 %d 個",
+  "th": "พวกพ้อง %d",
+  "id": "Teman: %d",
+  "vi": "Đồng đội: %d",
+  "es": "Aliados: %d",
+  "pt": "Aliados: %d"
+ },
+ {
+  "ja": "仲間の神さまは、もとの所へ帰ったよ",
+  "en": "Your little gods went back home",
+  "ko": "동료 신들은 원래 자리로 돌아갔어",
+  "zh-cn": "伙伴小神仙回到原来的地方了",
+  "zh-tw": "夥伴小神仙回到原來的地方了",
+  "th": "เทพตัวน้อยกลับไปที่เดิมแล้ว",
+  "id": "Dewa-dewa kecilmu sudah pulang",
+  "vi": "Các tiểu thần đã trở về chỗ cũ",
+  "es": "Tus pequeños dioses volvieron a casa",
+  "pt": "Seus pequenos deuses voltaram para casa"
  }
 ]

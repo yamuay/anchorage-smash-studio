@@ -1,0 +1,36 @@
+REVIEWED-SHA256: d5464a64d50b33c74962113f00969bacbd46f8f97aa80d3c0f664e7f8d2433cd
+
+| A3 finding | Status | A4 result |
+|---|---|---|
+| Crowd damage through walls and across levels | FIXED | Selection, retention, and damage check the same level and raycast to the foe’s center. |
+| Owner approval of reward rules | NOT FIXED | FR-2C.57 records the recommendation and leaves owner confirmation pending. |
+| Delayed recruitment after body or eligibility changes | PARTLY | Each swing carries its original character. Town membership is checked only at impact, and combat entitlement is still unchecked at impact. |
+| Damage before allies arrive | PARTLY | The first partial tick is prorated. A new batch still uses its arrival time at the owner, even during an active fight. |
+| Wave-clear healing and notice | PARTLY | Intro hits and idle players no longer qualify on crowd-assisted clears. A resting or fallen participant can still get the restoration notice. |
+| Placement, spacing, and startup | PARTLY | The footprint check and diagnostic states improve. Small final groups, a gap between probes, and indefinite collider waiting remain. |
+| Phone pool and ground-ray cost | PARTLY | A4 caps each model kind separately. The aggregate pool and ray cost still need physical-phone evidence. |
+| Review-report whitespace | FIXED | The path-scoped rule preserves the reports and `git diff --check` passes. |
+
+### Findings
+
+- **P1 · `docs/SPEC.md:87`, `progress.md:28` · VERIFIED.** The owner decision required for the exact defeat-credit and crowd-assisted wave-heal rules is still pending in the review record. **Reproduction** — Compare FR-2C.57 and the A4 progress entry with the approval and canonical-spec rules in `AGENTS.md` and `HANDOFF.md`. **Suggested fix** — Record the owner’s decision on both clauses and reconcile FR-2C.57 with the canonical specification before merge.
+
+- **P2 · `src/server/SmashCombatService.luau:1120`, `src/server/TownMinisService.luau:334` · VERIFIED.** The callback cannot enforce its documented rule that the swing was accepted in town. It receives the character but no acceptance location, and an attack accepted using an entitlement that expires during windup can still recruit. **Reproduction** — In a controlled Play session, accept a swing outside town and move the same living character into town before impact, with a wild mini in reach. Separately, remove the player’s sole attack entitlement during windup. **Suggested fix** — Capture town membership when the swing is accepted and define which entitlement must remain valid at impact, preserving any intended Mongkol-free attacks.
+
+- **P2 · `src/server/TownMinisService.luau:289`, `src/server/TownMinisService.luau:377`, `src/client/TownMinis.luau:350` · VERIFIED.** During an established fight, a newly recruited batch becomes eligible based on travel to the owner’s formation. The client sends it from its home toward the foe’s formation. The foe can be farther away than the route used for the damage timer. **Reproduction** — Keep an edge-of-range foe engaged, recruit a nearby batch on the side away from the foe, and compare the DPS increase with the batch’s arrival. **Suggested fix** — Estimate each batch’s arrival at the current attack formation and update the estimate when the destination changes materially.
+
+- **P2 · `src/server/TownMinisService.luau:443` · VERIFIED.** The 25 HP/s cap is applied to the tick average. If 200 allies fight for a full 0.5-second tick and 300 arrive halfway through, the code deals 12.5 HP. Applying the cap over each interval gives 11.25 HP. **Reproduction** — Evaluate one tick with those two arrival times. **Suggested fix** — Apply the DPS cap to each interval between arrivals, then sum damage.
+
+- **P2 · `src/server/TownGiantService.luau:617`, `src/server/StreetFightService.luau:575` · VERIFIED.** A player who qualifies through a direct wave hit can still see “HP fully restored” when `heal` skips them because they are resting or fallen. **Reproduction** — Land a hit on a wave foe, remain in town, and enter either state before another player’s crowd finishes the wave. **Suggested fix** — Use the heal result to choose between a restoration notice and a plain clear notice.
+
+- **P2 · `src/server/TownMinisService.luau:155`, `src/server/TownMinisService.luau:219`, `src/server/TownMinisService.luau:268` · VERIFIED.** Placement still permits a final group of one to seven. If the first 16 near-door groups cannot fit, the search can also spend its entire retry budget in that band while valid ground exists elsewhere. The body box ends at 8 studs and the sky box starts at 9, leaving room for a thin off-center overhang that misses both boxes and the center ray. **Reproduction** — Use a final remainder of four, constrain usable near-door ground, or put an off-center plate 8.5 studs above a candidate. **Suggested fix** — Allocate group sizes so the remainder stays valid, reserve a retry budget for the rest of town, and make the body and sky probes meet.
+
+- **P2 · `src/server/TownMinisService.luau:170`, `qa/regression/QA-013-gods-crowd.md:12` · VERIFIED.** `waitingColliders` distinguishes a delayed start, but the task waits and warns indefinitely if readiness never arrives. QA also omits `waitingColliders`, `partial`, and `noTown`, which now distinguish failure modes. **Reproduction** — Start with collider generation disabled or prevent it from reporting completion. **Suggested fix** — Publish a terminal failure after a bounded wait without scattering against incomplete geometry. Update QA to recognize all states and capture the 500 count and startup time on both baked and generated colliders.
+
+- **P2 · `src/client/TownMinis.luau:144`, `src/client/TownMinis.luau:371` · ASSUMPTION.** Ten kinds can retain up to 40 pooled full models on phone, in addition to active models and templates. Following still permits ten ground rays per rendered frame. The effect on the low-end-phone budget is unmeasured. **Reproduction** — On a physical Galaxy A06, visit several districts, run with 500 allies, then release them. Compare frame-time p95, ray cost, and retained instances. **Suggested fix** — Enforce an aggregate pool budget and tune ground sampling against the device trace.
+
+Ownership, targeting, HP, and reward credit stay server-side. `PlayerRemoving` releases ownership immediately. Leaving town or losing the living root starts the six-second release timer. Crowd combat pauses on observed protection, town-pair, `GiantTry`, and `BodySizing` states. Intro foes are excluded from crowd damage and wave credit. Crowd-only defeats award no direct-hit credit. The patch adds no RemoteEvent, crowd persistence, player damage, chat, monetization, external links, or child tracking. Existing G1/G1b values, `feature_list.json`, hooks, and guards have no diff.
+
+**Evidence for `b8cd820`** — Both requested hashes and `git diff --check` **PASS**. Build, Studio MCP Play, Local Server multiplayer, and physical-phone tests **NOT RUN** in this review. QA-013’s recorded Play results cover earlier revisions, so A4’s placement count and startup cost remain unverified.
+
+VERDICT: FAIL

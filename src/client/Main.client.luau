@@ -114,6 +114,7 @@ require(Client.RankHud).init() -- RETAIN-RANK-001。ドカーン・ランクと�
 require(Client.NavGuide).init() -- NAV-10MIN-001。入ってから 10 分の間の「次にやること」と赤い矢印（帯は SmashHud）
 require(Client.RushHud).init() -- SMASH-RUSH-001。ドカーン・ラッシュの残りの秒と点（ランクの札の下の 1 行・本人だけ）
 require(Client.TownGiants).init() -- TOWN-GIANT-001。街の「大はにわ」の見た目・HP の札・合図の赤い輪（決めるのはサーバー）
+require(Client.TownMinis).init() -- GODS-CROWD-001。街の小さい神さま 500 体の見た目と「仲間 ○体」（決めるのはサーバー）
 
 -- サーバーの保存データの読み込みを待つ間に取りこぼしても、もう一度もらえるようにする
 task.spawn(function()

@@ -57,6 +57,70 @@
 - **PC の 3 回目（0498328）**: Studio 3 つ PASS・error 0 行。Codex A3 は FIX-NEEDED（P0 なし・P1 1・P2 2）。P1 のうち「縮んでいる最中」は直した。残すもの: 神さまが全員たおれている時・ほめる文の間に最後の神さまがたおれた時に、文と案内が一しゅんちがう（まれ）／画面のふちで矢印がちらつくことがある／目当ての神さまの切りかえは今の 0.65 倍より近い時だけ
 - **NOT RUN**: 最後の 1 行の直し（縮んでいる最中）の Studio と Codex／2 人以上／スマホ実機
 
+## GODS-CROWD-001 Codex A4 の P2 の直し — Claude 2026-12-24
+
+> 4a87e99 の上。Codex A4（b8cd820・FAIL・P1 1 = SPEC のオーナー確認・P2 7）の P2 を直した（クラウド）。P1 はマージの前に Ryota さんが確かめる（コードは変えない）。
+- 技を受け付けた時の体の場所を onSwing の 4 つ目で渡し、その時に街の中でなければ仲間にしない（モンコンの権利は見ない: どの技でも仲間にできる決まり）。
+- 戦っている最中に入った組の着く時刻は、相手のまわりまでの道で見つもる。
+- 上限 25/秒は、着く時刻で区切った間ごとにかける（`crowdDamage`・例 200 体＋とちゅうの 300 体で 11.25）。
+- 仲間がかかわったウェーブで、ひと休み中・たおれている子には「もどったよ」を出さない（`StreetFightService.heal` が true/false を返す）。
+- 置く所: 最後のむれも 8 体から（残りが 1〜7 体にならない大きさ）・扉の近くでためす回数は 128 回まで・足もとから空まで 1 本の柱で見る（すき間なし）・当たりを 600 秒待ってもできなければ置かずに `failedColliders`。
+- スマホ: 形の置き場は合計にも上限（FULL の半分）。地面のレイ（1 コマ 10 本）は実機で測るまで変えない。
+- QA-013 に CrowdState の 7 つの意味と、焼いた当たり・その場で作る当たりの両方で見ることを書いた。
+- 確認: クラウドの rojo build・luau-compile・かっこ・漢字・i18n strict・git diff --check・guard のテスト PASS。NOT RUN: Studio（版 868 の公開待ち）・Codex A5・2 人以上・実機。
+
+## GODS-CROWD-001 Codex A3 の直し — Claude 2026-12-24
+
+> b70ebf4 の上。Codex A3（641a91c・FAIL・P1 2・P2 4・P3 1）を直した（クラウド）。
+- **P1 かべのレイ**: 相手の体のまん中まで打つ（半径の手前で止めない）。
+- **P1 ごほうびと全回復の決まり**: 「自分で打った子だけ」。カードで 2 回おすすめを出し、コーディネーターがオーナーの決まり「おすすめがあるなら承認なしで進めて」（2026-12-09・cmsg_…XAsG）と任務書の「長くいることへのごほうびを作らない」を添えて、おすすめで進めると答えた。**オーナー本人のタップではない**ので、マージの前に確かめてもらう（PR に書いた）。
+- **P2**: 技を受け付けた時の体を `SmashCombatService` の onSwing の 3 つ目で 1 発ごとに渡す（あとの技に上書きされない。ほかの聞き手は 2 つしか読まないので変わらない）／仲間がかかわったウェーブは、ウェーブの相手（はじめての 1 体はのぞく）に自分で当てた子だけ全回復と「もどったよ」（`waveCrowd`）／着く時刻は相手の向こうがわのならびまで、とちゅうで入った組は着いてからの分だけ（`foughtBodySeconds`）／置く所はむれ 8 体から・上は体のはばの柱で見る・`CrowdState` は done / partial / noTown / waiting / waitingColliders／スマホの見た目の置き場は上限まで（それより多い分はこわす）。
+- **P3**: `.gitattributes` で `review_feedback/*_codex.md` の行末の空白を git diff --check で止めない（講評はそのまま残す）。
+- **確認**: クラウドの rojo build・luau-compile・かっこ・漢字・i18n strict・git diff --check。Studio（500 体が置けるか・置く秒）と Codex A4 は PC で。
+
+## GODS-CROWD-001 Codex A2 の直し — Claude 2026-12-24
+
+> a68329d の上。Codex A2（b258aee・FAIL・P1 2・P2 5・P3 1）を直した。クラウドで直した（PC の Studio は版 868 の公開待ちでさわれない）。
+- **P1 ごほうびの決まり**: 「その相手に自分の技も当てた子だけ」で決めた（コーディネーター経由・オーナーの決まり「おすすめがあるなら承認なしで進めて」2026-12-09 と、任務書の「長くいることへのごほうびを作らない」）。SPEC FR-2C.57 に出どころを書いた。
+- **P1 かべ・段**: 仲間の相手は、相手の技と同じ `sameLevel`（屋根の上は JUMP_MIN）と、子の胸から相手までのかべのレイ（`crowdReach`）で、えらぶ・続ける・へらすの 3 か所で見る。
+- **P2**: ウェーブの全回復は、仲間のいる子はそのウェーブで自分の技を当てたときだけ（`waveHitAt`）／技を受け付けた時の体（`onAttack`）と当たりの時の体がちがう・`BodySizing` なら仲間にしない（モンコンなしでも仲間になる決まりなので、モンコンは見直さない）／着く時刻にならびの広がりを足し、相手が 120 studs 動いたら見つもり直し、着いてからの時間の分だけへらす／置く所は Workspace に置いた形だけの部品で `GetPartsInPart`（回った大きな箱の外わくで止めない）・空は体の 4 すみとまん中・むれどうしの間も見る・小さすぎるむれは置かない・属性 `CrowdState`（waiting/placing/done）と `CrowdPlaceSeconds`。
+- **P3**: review_feedback の生の stdout/stderr ログ（手元のフォルダ名・place の番号が入っていた）をリポジトリから外した。
+- **残した P2（ASSUMPTION）**: スマホの見た目の部品の使い回しの上限・1 コマ 10 本の地面のレイ。実機で重いと分かったら直す（エミュレーターの A06 は 500 体で 19.94 ms）。
+- **確認**: クラウドの rojo build・luau-compile・かっこ・漢字・i18n strict。Studio（とくに手順 1 の 500 体と置く秒）と Codex A3 は PC が空いてから。
+
+## GODS-CROWD-001 Codex A1 の直し — Claude 2026-12-24
+
+> b51eb09 の上。Codex A1（cf49aba・FAIL・P1 3・P2 4）を直した。クラウドで直した（PC は 100人のスレッドが使用中）。
+- **P1**: 当たりの確かめを `GetPartBoundsInBox` に（部品を Workspace に入れない）／仲間の攻撃では `g.hitters` に入れない＝ごほうびはその相手に自分の技も当てた子だけ（Claude が決めた・オーナーの「長くいることへのごほうびを作らない」に合わせた）／はじめての 1 体（`g.intro`）は だれの仲間もねらわない・へらさない。
+- **P2**: かべの向こうの子は仲間にしない（胸の高さからのレイ）／仲間になったばかりの子は家から走って来るまで数えない（`coming`・`readyCount`）／大きさが変わっている最中（`BodySizing`）は相手を放す・相手と段がちがう（`LEVEL_BAND`）と戦わない／街の当たりがそろうまでは置かない（待ちつづける）。
+- **残した P2**: 技の受け付け後（出始めの 0.1〜0.45 秒）に体が入れかわった場合を、もとの体に結びつける所はしていない（onSwing は体を渡さない・街にいて生きている体かは見ている）。
+- **確認**: クラウドの rojo build・luau-compile・かっこ・漢字・i18n strict PASS。Studio Play と Codex A2 は PC が空いてから。
+
+## GODS-CROWD-001 小さい神さま 500 体を仲間にして、いっしょに戦う — Claude 2026-12-23
+
+> ブランチ `claude/gods-crowd-001`（main 629837c の上）。Ryota 2026-12-23 20:30 JST「群衆戦争みたいに小さい神々500匹を街に散在させて、蹴飛ばすと仲間になって一緒に自動で戦ってくれるようにして」。
+- **変更ファイル**: `src/shared/Config.luau`（`GODS_CROWD`）・`src/server/TownMinisService.luau`（新しい）・`src/server/TownGiantService.luau`（`crowdFoe`・`crowdHit` の 2 つを足しただけ）・`src/client/TownMinis.luau`（新しい）・`src/server/Main.server.luau`・`src/client/Main.client.luau`・`i18n/ui.json` と `src/shared/LangData/*`（文 3 つ）・`docs/SPEC.md`（FR-2C.57）・`qa/regression/QA-013-gods-crowd.md`。
+- **作り**: 500 体は部品でなく `Workspace.TownMinis` の Configuration の属性（P 家・K 見た目・O 仲間にした子・T 時刻）。属性が変わるのは仲間になる時と帰る時だけで、ついて来る・走る・はねる動きはクライアントが作る（サーバーは 1 体ずつの場所を送らない）。近い順に 36 体（スマホ 14 体）は神さまの形、260 体（スマホ 110 体）まで光の玉。仲間の戦いは 0.5 秒ごとに `TownGiantService.crowdHit`（1 秒に 仲間の数 × 0.1・上限 25）。
+- **変えないもの**: §8・人どうしの戦い・ジム・大はにわと大きな神さまの決まり（HP・合図・強さ）・Remote・保存。`Config.GODS_CROWD.ENABLED = false` で前と同じ。
+- **Claude の解釈**: (1) ほかのゲームの見た目・名前はまねず、見た目は今の神さま 10 体の小さい写し。(2)「蹴飛ばす」はパンチでも仲間になる（小さい子がパンチして何も起きないと分からないため）。(3) 仲間が戦う相手は大はにわと大きな神さまだけ（人には当たらない・建物はこわさない）。(4) 仲間はへらない・ほかの子の仲間は取れない（取り合いにしない）。(5) ごほうびは、その相手に自分の技も当てた子だけ（Codex A1 P1 で、はじめの「打たれうる子も」をやめた。オーナーの「長くいることへのごほうびを作らない」に合わせた）。(6) はじめての「光るビル」の体験のじゃまをしないよう、扉の前 450 studs には置かず、体験の間は戦わない・お知らせも出さない。
+- **人間が Studio Play で見る 5 項目**: ① 街に小さい神さまのむれが見え、建物の中や水の上にいない ② 技を当てると山なりに飛んで仲間になり、ついて来る・「仲間 ○体」がふえる ③ 大はにわ・大きな神さまの近くで仲間が走って行き、相手の HP がへる ④ ジムへもどると仲間が帰る ⑤ スマホの表示（A06）で 500 体を仲間にしても重くならない（p95）。
+- **Codex の呼び出しの記録**:
+  - GODS-CROWD-001-A1（2026-12-24 11:10 JST）: 対象 `git diff 3a0da9b...cf49aba`（diff の SHA-256 d73b9a21ffa587421f0bebe5408a967d1695a725d56ad5fa5276321b7b40b228・Codex の 1 行目の値と同じ）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result 54927546e0705b059a11a2ab81880880420f5431f535a523d504ab648f06ef51・stdout 3b6808bfbc063b264c10faf7cec9b4de3c8e3065f5f5305c81587dff6e7d9510・stderr ddeab1cfeb52e2a99a56d1ae0d338a83fdfa4bd1eac0cfbb54662648e91614c6（`review_feedback/GODS-CROWD-001_A1_codex.md`・`_stdout.log`・`_stderr.log` に そのまま写した）。前と後のファイルの写し（10367 ファイル・git の中身）は同じ。**VERDICT: FAIL**（P0 0・P1 3・P2 4）。Codex は 1/10 回使った。
+  - GODS-CROWD-001-A2（2026-12-24 13:52 JST）: 対象 `git diff 3a0da9b...b258aee`（SHA-256 61523323efe980e089b5838f02a81fdfa8f7e3feb45616be7e1e81665780237d・Codex の 1 行目と同じ）・A1 の直し `git diff b51eb09..b258aee`（fd54059f…e901）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result fbe1e5257529bab73baa8285d6f20fe5dca8e17db2e8fb0259f20afca2648678・stdout 2c029cd1c821dcf7f2ed9d7c658564466484cbd14ae324e273750746681bf8ba・stderr 722316af0ecef5c3a8000ba7642d289e4a6920eb6b516e23a7e3a43501aae29a（`review_feedback/GODS-CROWD-001_A2_*` にそのまま写した）。前と後の写し（10445 ファイル）は同じ。**VERDICT: FAIL**（P0 0・P1 2・P2 5・P3 1）。A1 の P1 3 つは FIXED、P2 4 つは PARTLY。Codex は 2/10 回使った。
+  - A2 の指摘（未対応）: P1-1 仲間の攻撃が、かべの向こう・ちがう屋根の段の相手にもとどく（crowdFoe は横の距離と高さ 30 の帯だけ・相手の技の段の確かめ〔12〕と食いちがう）／P1-2 SPEC FR-2C.57 のごほうびの決まり（自分でも当てた子だけ）を Claude が書きかえた＝**オーナーの決定の記録が要る（SPEC にかかるので team-cycle の決まりでここで止めた）**／P2 技の受け付け後の体の入れかえ・モンコン外し／P2 着くまでの見つもりが実際のならびまでの道のりを数えない・動く相手で時計を戻さない／P2 仲間だけでウェーブを終えても、打っていない子の HP が全部もどる／P2 置く所（1〜7 体のむれ・GetPartBoundsInBox がメッシュの外箱の中の空いた所も止める・500 体置けるかは未確認・QA の待ちが固定の秒）／P2（推測）スマホのプールと地面のレイ／P3 review_feedback の stderr の生ログ（場所の名前・place の番号・git diff --check の FAIL）。
+  - GODS-CROWD-001-A3（2026-12-24 14:00 JST）: 対象 `git diff 3a0da9b...641a91c`（SHA-256 4fbca8ff2d41b796e5ac6b844deb9f80e562d87458c8bc0f25bf111b3b116626・Codex の 1 行目と同じ）・A2 の直し `git diff a68329d..641a91c`（13d5d560…27bc）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result f1d47846acd1cec5cf7cd3056e2ba0219a76e84b8de39e61400fbee9629aa94f（`review_feedback/GODS-CROWD-001_A3_codex.md` にそのまま写した）・stdout edd4c01adc5ba45762b03e3c99ee94126a549b152826fe2a687003a27c9c2e00・stderr a5c922bbdf24e99c1ee513094839a21fa7e5cde53cf1803ee68412d03d592fd0（生ログはリポジトリに入れない・launcher の run_dir GODS-CROWD-001_A3_20261224-140021_8965fcad… にある）。前と後の写し（10444 ファイル）は同じ。**VERDICT: FAIL**（P0 0・P1 2・P2 4・P3 1）。Codex は 3/10 回使った。
+  - A3 の指摘（未対応・SPEC にかかる P1 があるので team-cycle の決まりで止めた）: P1-1 かべのレイが相手の中心の手前 g.radius で止まり、そのすき間のかべを見のがす（TownGiantService.luau:1685・中心までうつ）／P1-2 ごほうび（自分で当てた子だけ）とウェーブの全回復の新しい決まりに、オーナーのその決まりへの決定の記録がない（SPEC FR-2C.57）／P2 swingBody が 1 人 1 つで、前の技の体を後の技が上書きする／P2 着く時刻（相手の向こうがわのならび・とちゅうから入った仲間の 1 こま分）／P2 ウェーブの回復（はじめての 1 体を打っても数える・仲間のいない子は打たなくても回復・回復しないのに「HP が全部もどった」と出る）／P2 置く所（4〜7 体のむれ・5 本の空のレイのすき間・CrowdState の done と waiting の意味）／P2（推測）スマホのプールとレイ／P3 A2 の .md の行末の 2 つの空白で git diff --check が FAIL。
+  - GODS-CROWD-001-A4（2026-12-24 14:07 JST）: 対象 `git diff 3a0da9b...b8cd820`（SHA-256 d5464a64d50b33c74962113f00969bacbd46f8f97aa80d3c0f664e7f8d2433cd・Codex の 1 行目と同じ）・A3 の直し `git diff b70ebf4..b8cd820`（332679b0f3fe4602800e5902bd817b5065c38b5bec748ef1cc591f3c965aca73）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result 09f70413fd8ea122653b37d4ca6c147027a4746e5b30d986fad58185079a4a60（`review_feedback/GODS-CROWD-001_A4_codex.md` にそのまま写した）・stdout 1a1eb6d11aa0fd4c306048f51be563a09f876b8193859e2288c9d757b8f5ca4f・stderr 8cc6380c857df92505c700cea9b938473ea0429232e33a58831d0ce01dc0151a（生ログはリポジトリに入れない・launcher の run_dir GODS-CROWD-001_A4_20261224-140740_c5bd5367… にある）。前と後の写し（10446 ファイル）は同じ。**VERDICT: FAIL**（P0 0・P1 1・P2 7）。Codex は 4/10 回使った。
+    - A4 の指摘: A3 の 8 件のうち FIXED 2（壁と高さのちがう所の当たり・空白）・PARTLY 5・NOT FIXED 1（ごほうびの決まりのオーナー確認）。P1 は SPEC FR-2C.57 のオーナー確認待ちだけ（コーディネーターの指示どおり直さず報告だけ・マージの前にオーナーが確かめる）。P2: (1) 振りを受けた時の場所と装備の資格を当たる時に見ていない (2) 戦い中に新しく仲間になった組の着く時間を自分の列で見ている（敵の列までの道で見ていない） (3) 25 HP/秒の上限を 1 回の平均でかけている（12.5 と 11.25 の差） (4) 休み中・倒れ中で回復しない子にも「HP 全回復」の知らせが出る (5) 置き方の最後の組が 1〜7 体になる・入口近くで試す回数を使い切る・体の箱と空の箱のあいだに 8〜9 の すき間 (6) waitingColliders が終わりなく待つ・QA-013 に waitingColliders / partial / noTown が無い (7)（推測）スマホの置き場 40 体と毎フレーム 10 本のレイ。P0/P1 で SPEC 以外のものは無いので直しと再レビューはしていない。
+  - GODS-CROWD-001-A5（2026-12-24 14:15 JST）: 対象 `git diff 3a0da9b...f025dfd`（SHA-256 3cdcde31ee2416cb18805ce003141280a90fea1ab947101556e57175f6bd7ed1・Codex の 1 行目と同じ）・A4 の直し `git diff 4a87e99..f025dfd`（e62edee1b7d6b1b81123d64da27fcab58201840f5ef050dc8fd55834b9cf5f5a）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result 65aa8e3030487d4cdd97b1c45474b99be30434ac8014f40b5f45856bc55713fa（`review_feedback/GODS-CROWD-001_A5_codex.md` にそのまま写した）・stdout 05d0063499910ddb706b45f27b4943e7fdda041ad58edf802c42bb1745af8a91・stderr 51e5c6fffacb3f8487e32c1e8404d059124e7bc369f1a8f8ab6575d8ccf6f4ae（生ログはリポジトリに入れない・run_dir GODS-CROWD-001_A5_20261224-141526_aa80553e… にある）。前と後の写しは、別のスレッド（矢印の絵）が同じ時間に足した `captures/arrow-icon-20261224/` の PNG 5 つだけちがう（Codex は read-only・変わったファイル 0・消えたファイル 0）。**VERDICT: FAIL**（P0 0・P1 1・P2 5・P3 1）。Codex は 5/10 回使った。
+    - A5 の指摘: A4 の 8 件のうち FIXED 2（DPS 上限を着いた区間ごとに・休み中の全回復の知らせ）・PARTLY 5・NOT FIXED 1（P1＝SPEC FR-2C.57 のオーナー確認待ち・直さず報告だけ）。P2: (1) 上の重なりの箱の高さ 2599 が Roblox の上限 2048 をこえ、地面の近くが見られない (2) ためのあいだに攻撃の資格がなくなっても仲間にできる (3) 新しい組の着く時間が敵の古い位置（最大 120 ずれ）で、相手を変えても直さない (4) はじめての人の守りの時間に、仲間がほかの神さまとまた戦える (5)（推測）スマホの毎フレーム 10 本のレイ。P3: QA-013 の 180 秒では failedColliders を見られない・CrowdPlaceSeconds は置く時間だけ。SPEC 以外の P0/P1 は無いので直しと再レビューはしていない。
+  - GODS-CROWD-001-A6（2026-12-24 14:42 JST）: 対象 `git diff f94dcf1...c9e34b2`（SHA-256 e72a13d842b6f623d99a730e3dda7bd2a6ab641dcfee55721f45c7b50e22e19e・Codex の 1 行目と同じ・main f94dcf1 の取りこみ後）・A5 の直し `git diff 34f47b1..817a304`（f9a1cf3ed82f156dc2f42455ae3c2c9a7b155bdba49ce363e8b4a0acbf14afb9）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result 09c45b32e8ada30ed241660234122c7e1b358e14bf055e590d1c09ae478e36f4（`review_feedback/GODS-CROWD-001_A6_codex.md` にそのまま写した）・stdout 09af7b1483c11fb43b4f069da0c92626182b7adb5ca334a8ead935d64a2f5eaf・stderr 2070441f9c7e259ce6c2e8617bb74a6f11c14aeefcd5bc853bb39cfba94cecf5（生ログはリポジトリに入れない・run_dir GODS-CROWD-001_A6_20261224-144209_1d95c819… にある）。前と後の写し（10471 ファイル）は同じ。**VERDICT: FAIL**（P0 0・P1 1・P2 4・P3 3）。Codex は 6/10 回使った。
+    - A6 の指摘: A5 の 7 件のうち FIXED 1（置く所を見る柱が上限の中）・PARTLY 1（QA の待ちと秒）・NOT FIXED 5（SPEC のオーナー確認・ためのあいだの資格・着く時間・はじめての人の守りの時間・スマホのレイ）。P1 は SPEC FR-2C.57 のオーナー確認待ちだけ（直さず報告だけ）。P2 は前の回からの残り 4 つ。P3: 仲間の打撃で相手が 8 秒のあきらめ（gaveUp）を飛ばしてまた追う・2001 studs より上は中心のレイだけ・QA に当たりがない place の回が無い。main の取りこみは問題なし（ナビの設定は main のまま・7 つのファイルは 817a304 と同じ）。SPEC 以外の P0/P1 は無いので直しと再レビューはしていない。
+  - 独立の限り: (1) Codex は設計の下書きと同じモデルのことがある (2) プロンプトは Claude が書いた (3) read-only でもディスクの下書き・メモは読める。Codex のレビューであり、完全に独立したレビューではない。G4・人の Play の代わりにならない。
+  - A1 の指摘（未対応・次の回で）: P1-1 体の箱（bodyProbe）を Workspace に入れずに GetPartsInPart を使っている（※ PC の Studio では入れなくても重なりを数えられた〔50 体を見つけた〕ので、今は動いている。念のため Workspace に入れて外す形にする案）／P1-2 仲間の打撃で g.hitters に入り、自分で当てなくてもごほうび（アンカレP・ランク）が入る（SPEC FR-2C.57 の「打たれうる子もごほうび」と食いちがう＝**SPEC の行を変える判断はオーナー**）／P1-3 はじめての 1 体（g.intro）を、ほかの子の仲間がねらって HP をへらせる（crowdFoe・crowdHit で g.intro を外す）／P2 技の出始めから当たる瞬間までにモンコンを外しても仲間になる・かべ越しに仲間になる／P2 仲間が着く前から HP がへる／P2 大きさの切りかえ中・屋根の上からでも戦える（BodySizing の間は相手なし・高さの確かめ）／P2 当たりができるのを待ちきれないと そのまま置く。
+- **PC 確認 1 回目（2026-12-24 10:45〜11:20 JST・71d6f56 → cf49aba）**: Rojo 34872（C:/tmp/sync-main-3a0da9b）の写しにこのブランチの 15 ファイルを重ねて 1 人 Studio Play（Ryota さんの許可「なんどでも遊んでよいです」・アカウントは yamuay2026・PUBLISH_CHECKLIST のとおり保存先は本番と同じ。この機能は保存しない）。終わってから写しを元にもどし、Studio が main 3a0da9b と同じ（Config 262176・TownGiantService 73679 バイト・TownMinis なし）と確かめた。place は保存も公開もしていない。
+  - 直した 2 件（cf49aba）: クライアントの毎こまの error（L.HEIGHT → W.HEIGHT）・建物の中や高架の下の約 100 体（openSpot）。
+  - 結果は `qa/regression/QA-013-gods-crowd.md` の記録の表。証拠は C:/tmp/gods-crowd-20261224。
 ## P2-RAPID-002 連発の Codex の指摘の直し — Claude 2026-12-24
 
 > ブランチ `claude/p2-rapid-002`（main 91f5673 の上）。PR #416（P2-RAPID-001）のマージ後に、100 人のスレッドが Codex で見た結果（FIX-NEEDED・P0 なし・P1 2 つ・P2 4 つ）の直し。
