@@ -62,6 +62,7 @@ end
 -- NAV-ARC-001: ログイン直後のジムの案内（「ようこそ」の 3 つ）が、「最初のミッション」の文を 5 秒ほどかくさないようにする。
 -- 案内の間（属性 NavSteps）は、ミッションと別のことを言う 2 つは出さず、おうちの方へのお知らせの場所は、案内が終わってから 1 回出す
 local welcomeLater = false
+local targetShown = false
 local function holdWelcome(text: string): boolean
 	local lp = Players.LocalPlayer
 	local panel = Config.NAV_GUIDE and Config.NAV_GUIDE.PANEL
@@ -70,7 +71,10 @@ local function holdWelcome(text: string): boolean
 	end
 	local W = Config.SMASH.TEXT
 	if text == Config.ONBOARD.GIANT.TEXT.target and type(UI.gui:GetAttribute("MissionBottom")) == "number" then
-		return true -- 体験の間に何度も出るお知らせ。パネルに同じことが出ているので、重ねてかくさない
+		-- 体験の間に何度も出るお知らせ。「パンチかキックで」を伝えるため 1 回は出し、あとはパネルの文をかくさない（Codex A6 P1）
+		local again = targetShown
+		targetShown = true
+		return again
 	elseif text == W.welcome1 or text == W.welcome1_noprops or text == W.welcome2 then
 		return true
 	elseif text ~= W.welcome3 then

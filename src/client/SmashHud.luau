@@ -645,6 +645,9 @@ local function buildTimerPill()
 				x = math.max(x, 210 + width / 2)
 			elseif tall or width < 260 then
 				width, y = math.min(440, view.X - 16), 152
+				if tall and view.Y < 740 then
+					height, y = 54, 142 -- 背の低い画面: 下の段が「大きく」のボタンにかからないように、つめる
+				end
 				menuOpen = not phone or SideMenu.isOpen()
 				if menuOpen then
 					-- 開いたメニュー（パソコンの細い窓では、いつも出ている）をかくさない
@@ -655,7 +658,7 @@ local function buildTimerPill()
 			timerPill.Size = UDim2.fromOffset(width, height)
 			timerPill.Position = UDim2.fromOffset(x, y)
 			if textLimit then
-				textLimit.MaxTextSize = if slim then 26 else 34
+				textLimit.MaxTextSize = if height < 64 then 26 else 34
 			end
 			-- HP の帯と技の名前は、パネルの下に横にならべる
 			local row = y + height + 3

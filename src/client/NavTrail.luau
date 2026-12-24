@@ -96,10 +96,9 @@ local function goalOnScreen(cam: Camera, to: Vector3, s: Vector2, lo: Vector2, h
 	local v = cam:WorldToViewportPoint(to)
 	local o = cam.CFrame:PointToObjectSpace(to)
 	local flat = math.max(math.sqrt(o.X * o.X + o.Z * o.Z), 0.01)
-	-- 前へのきょりが、行き先までのきょりの 0.15 倍より小さい（まっすぐ前から 81 度ほどより外 = 画面には入らない）時は「うしろ」。
-	-- もどる所は 0.25 倍にして、さかい目で行ったり来たりしないようにする（Codex A4 P1）
-	local far = math.sqrt(flat * flat + o.Y * o.Y)
-	if v.Z <= math.max(if backSide ~= 0 then 1 else 0.5, far * (if backSide ~= 0 then 0.25 else 0.15)) then
+	-- 前へのきょりが、横もふくめた平らなきょりの 0.15 倍より小さい（まっすぐ前から 81 度ほどより外 = 画面には入らない）時は「うしろ」。
+	-- もどる所は 0.25 倍にして、さかい目で行ったり来たりしないようにする（Codex A4 P1）。高さは入れない（正面の上は「前」・Codex A6 P1）
+	if v.Z <= math.max(if backSide ~= 0 then 1 else 0.5, flat * (if backSide ~= 0 then 0.25 else 0.15)) then
 		-- うしろ: 近い方の横のはしへ、ななめ下に回りこむ（「ふり向こう」と分かる形。真うしろでも折り返さない・Codex A2 P1）
 		if math.abs(o.X) > flat * 0.35 or backSide == 0 then
 			backSide = if o.X >= 0 then 1 else -1 -- 真うしろのあたりでは、前の向きを残す
@@ -180,11 +179,7 @@ function NavTrail.show(from: Vector3, to: Vector3, cam: Camera)
 	s = clampTo(s + shift, lo, hi)
 	-- 動いている途中で始まりと終わりが近づきすぎても、つぶさない（Codex A5 P1）
 	if (s - e).Magnitude < wantLen * 0.7 then
-		local away = if (s - e).Magnitude > 1 then (s - e).Unit else Vector2.yAxis
-		s = clampTo(e + away * wantLen * 0.7, lo, hi)
-		if (s - e).Magnitude < wantLen * 0.5 then
-			s = begin
-		end
+		s = begin -- 反対がわへ押しもどさず、決めた始まりへ一度に変える（Codex A6 P1）
 		shift = s - foot
 	end
 	local d = e - s
