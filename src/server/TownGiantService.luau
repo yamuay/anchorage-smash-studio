@@ -1650,11 +1650,17 @@ end
 
 -- ---- GODS-CROWD-001: 仲間の小さい神さま（TownMinisService）が、大きな体と戦う ---------------------------------------
 -- その子の近く（range の中）で、仲間が向かう相手の名前（Workspace.TownGiants の子の名前）・場所・距離。
--- その子をねらっている相手を先に。今の相手（keep）は keepRange の中なら、そのまま。飛んでいる・たおれた相手はえらばない
-function TownGiantService.crowdFoe(player, at: Vector3, range: number, keep: string?, keepRange: number?): (string?, Vector3?, number?)
+-- その子をねらっている相手を先に。今の相手（keep）は keepRange の中なら、そのまま。飛んでいる・たおれた相手はえらばない。
+-- Codex A1 P1: はじめての 1 体（g.intro）は、その子の体験の 1 対 1 なので、だれの仲間もねらわない。
+-- Codex A1 P2: 足もとの高さが相手とちがう段（屋根・高架の上）のときは、相手が打ち返せないので えらばない（大はにわの LEVEL_BAND と同じ）
+local function crowdTarget(g): boolean
+	return not g.intro and g.state ~= "down" and g.state ~= "fly" and g.state ~= "jump"
+end
+
+function TownGiantService.crowdFoe(player, at: Vector3, range: number, keep: string?, keepRange: number?, feetY: number?): (string?, Vector3?, number?)
 	local best, bestScore, bestDist = nil, math.huge, 0
 	for _, g in ipairs(giants) do
-		if g.state ~= "down" and g.state ~= "fly" and g.state ~= "jump" then
+		if crowdTarget(g) and (feetY == nil or math.abs(feetY - g.pos.Y) <= G.LEVEL_BAND) then
 			local dist = flat(g.pos - at).Magnitude - g.radius
 			if keep ~= nil and g.node.Name == keep and dist <= (keepRange or range) then
 				return keep, g.pos, dist
@@ -1672,21 +1678,21 @@ function TownGiantService.crowdFoe(player, at: Vector3, range: number, keep: str
 end
 
 -- 仲間が相手（id）の HP を damage へらす。0 になったら、子のいる所（from）からはなれる向きへ。
--- ごほうび（たおした数・HP +・アンカレP・ランク）は、自分でも当てた子と、大きな体に打たれうる子（fightable）だけ（立っているだけでは数えない）
+-- ごほうび（たおした数・HP +・アンカレP・ランク）は、その相手に自分の技も当てた子だけ（g.hitters は onSwing だけが入れる。
+-- Codex A1 P1・オーナーの決まり「長くいることへのごほうびを作らない」: 仲間だけでたおしても、立っているだけではもらえない）
 function TownGiantService.crowdHit(player, id: string, damage: number, from: Vector3): boolean
 	if damage <= 0 then
 		return false
 	end
 	for _, g in ipairs(giants) do
 		if g.node.Name == id then
-			if g.state == "down" or g.state == "fly" or g.state == "jump" then
+			if not crowdTarget(g) then
 				return false
 			end
 			local t = now()
 			g.hp = math.max(0, g.hp - damage)
 			g.hitAt = t
 			if fightable(player) then
-				g.hitters[player] = true
 				if g.target == nil and g.state == "walk" then
 					g.target, g.helloUntil = player, t + G.HELLO -- 仲間に打たれたら、その子の方を向いて相手をする
 				end
