@@ -196,9 +196,9 @@ local function current(): (string?, Vector3?, number?)
 					stepsDone = true
 				else
 					closeText = dist < (if closeText then ST.FAR_GOD else ST.NEAR_GOD)
-					-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くにいる時は神さまのまま）
+					-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても変えない）
 					local left = if rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
-					if (ST :: any).RUSH_FIRST == true and left > 0 and not closeText and (ringAt ~= nil or os.clock() - ringLost < 2) then
+					if (ST :: any).RUSH_FIRST == true and left > 0 and (ringAt ~= nil or os.clock() - ringLost < 2) then
 						return string.format(T.rush_go, left), ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
 					end
 					onGod = true
