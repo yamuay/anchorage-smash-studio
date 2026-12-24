@@ -322,6 +322,11 @@ local function redMark(size: UDim2): TextLabel
 	stroke.Color = Color3.new(1, 1, 1)
 	stroke.Thickness = 3
 	stroke.Parent = l
+	if NavTrail.enabled() then
+		NavTrail.addIcon(l, 180, function()
+			l.Text = "" -- NAV-ICON-001: 同じ絵を下向きに
+		end)
+	end
 	return l
 end
 
@@ -409,6 +414,12 @@ function NavGuide.init()
 	arrowHolder.Visible = false
 	-- オーナー 2026-12-23「ナビゲーションの赤い矢印が出ると、次の行動につながりやすいです。」: 矢印は赤（色だけに頼らないよう、形ときょりの数字も出す）
 	arrowMark = UI.label(arrowHolder, "▲", UDim2.fromOffset(28, 28), UDim2.fromOffset(6, 2), { color = UI.colors.red, maxSize = 28 })
+	if NavTrail.enabled() then
+		local label = arrowMark
+		NavTrail.addIcon(label, 0, function()
+			label.Text = "" -- NAV-ICON-001
+		end)
+	end
 	arrowDist = UI.label(arrowHolder, "", UDim2.new(1, -44, 1, -6), UDim2.fromOffset(38, 3), { color = UI.colors.ink, maxSize = 18 })
 	-- 足もとから向かう所へのびる赤い線（本人の画面だけ・当たりなし）
 	local beam, a0, a1 = nil, nil, nil

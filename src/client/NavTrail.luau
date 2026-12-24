@@ -15,6 +15,11 @@ local RED = Color3.fromRGB(235, 40, 40)
 local EDGE = 0.1 -- 白いふちの太さ（矢印の長さを 1 として）
 local STEPS = 24 -- 道のりを測る細かさ
 
+-- NAV-ICON-001（オーナー 2026-12-24「矢印がダサいのでもっとかっこいい矢印アイコンにして」）: 矢印の絵（上向き・256×256）。
+-- 絵が読みこまれるまでと、絵がない（ICON = ""）時は、板 3 まいの矢印を出す
+local ICON = if type(A) == "table" and type(A.ICON) == "string" then A.ICON else ""
+local ICON_GROW = 1.22 -- 絵のまわりの光とすき間の分だけ大きく描く
+
 local NavTrail = {}
 
 -- 矢印 1 本（長さ 1・先は上）の板: { はば, 長さ, まん中からの横, まん中からの縦, 回す角度 }
@@ -40,6 +45,36 @@ function NavTrail.enabled(): boolean
 	return type(A) == "table" and A.ENABLED == true
 end
 
+-- parent の中に、矢印の絵を重ねる（turn = 上向きから回す角度）。読みこめたら onReady を呼ぶ。絵がない時は何もしない
+function NavTrail.addIcon(parent: GuiObject, turn: number, onReady: () -> ())
+	if ICON == "" then
+		return
+	end
+	local image = Instance.new("ImageLabel")
+	image.Name = "Icon"
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	image.Size = UDim2.fromScale(ICON_GROW, ICON_GROW)
+	image.Rotation = turn
+	image.BackgroundTransparency = 1
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Active = false
+	image.ZIndex = 3
+	image.Image = ICON
+	image.Parent = parent
+	if image.IsLoaded then
+		onReady()
+		return
+	end
+	local conn: RBXScriptConnection
+	conn = image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+		if image.IsLoaded then
+			conn:Disconnect()
+			onReady()
+		end
+	end)
+end
+
 local function build(): ScreenGui
 	local s = Instance.new("ScreenGui")
 	s.Name = "NavTrail"
@@ -55,6 +90,7 @@ local function build(): ScreenGui
 		holder.Active = false
 		holder.Visible = false
 		-- 白い板を下に、赤い板を上に（どんな背景でも形が分かる。色だけに頼らない）
+		local plates: { Frame } = {}
 		for layer = 1, 2 do
 			local grow = if layer == 1 then EDGE else 0
 			for _, piece in ipairs(PIECES) do
@@ -68,8 +104,14 @@ local function build(): ScreenGui
 				f.Active = false
 				f.ZIndex = layer
 				f.Parent = holder
+				table.insert(plates, f)
 			end
 		end
+		NavTrail.addIcon(holder, 0, function()
+			for _, f in ipairs(plates) do
+				f.Visible = false
+			end
+		end)
 		holder.Parent = s
 		arrows[i] = holder
 	end

@@ -2328,6 +2328,7 @@ Config.NAV_GUIDE = {
 	-- ENABLED = false で前と同じ（BEAM の赤い線）
 	ARC = {
 		ENABLED = true,
+		ICON = "", -- NAV-ICON-001: 矢印の絵（オリジナル・assets/design/nav_arrow）。"" で板 3 まいの矢印（前と同じ）
 		COUNT = 8, -- 矢印の数の上限（近い時は数をへらす・3 本まで）
 		GAP = 1.12, -- 矢印と矢印の間（矢印の長さの何倍か）
 		SIZE = 0.15, -- 矢印の長さ = 画面の短い辺 × これ
