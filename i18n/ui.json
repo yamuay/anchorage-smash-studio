@@ -5820,6 +5820,30 @@
   "pt": "Bata nele para acordá-lo!"
  },
  {
+  "ja": "大きくなると、ロボ ナカマルと勝負できるよ！",
+  "en": "Grow big to battle Robo Nakamaru!",
+  "ko": "커지면 로봇 나카마루와 승부할 수 있어!",
+  "zh-cn": "变大就能和机器人中丸对决！",
+  "zh-tw": "變大就能和機器人中丸對決！",
+  "th": "ตัวใหญ่ขึ้นแล้วจะสู้กับหุ่นยนต์นากามารุได้!",
+  "id": "Jadi besar untuk melawan Robo Nakamaru!",
+  "vi": "Hóa to để đấu với Robo Nakamaru nhé!",
+  "es": "¡Hazte grande para luchar contra Robo Nakamaru!",
+  "pt": "Fique grande para lutar com o Robo Nakamaru!"
+ },
+ {
+  "ja": "大きくなって当てると動きだす！",
+  "en": "Grow big and hit it to wake it!",
+  "ko": "커져서 치면 움직여!",
+  "zh-cn": "变大后打中就会动！",
+  "zh-tw": "變大後打中就會動！",
+  "th": "ตัวใหญ่แล้วตี มันจะขยับ!",
+  "id": "Jadi besar dan pukul, dia bergerak!",
+  "vi": "Hóa to rồi đánh trúng là nó cử động!",
+  "es": "¡Hazte grande y golpéalo para despertarlo!",
+  "pt": "Fique grande e bata nele para acordá-lo!"
+ },
+ {
   "ja": "ピピッ…起動！",
   "en": "Beep... Power on!",
   "ko": "삐빅… 기동!",
