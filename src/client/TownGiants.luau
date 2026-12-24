@@ -834,6 +834,12 @@ local function watch(folder: Instance)
 	folder.ChildRemoved:Connect(remove)
 end
 
+-- FIRST-STEPS-001: 今見えている体の足もと（案内の ▼・矢印・線が、動く神さまについて行くため）。まだ形がない時は nil
+function TownGiants.posOf(node: Instance?): Vector3?
+	local look = if node then looks[node] else nil
+	return if look then look.pos else nil
+end
+
 function TownGiants.init()
 	if not (G and G.ENABLED) then
 		return

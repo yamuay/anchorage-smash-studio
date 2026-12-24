@@ -49,6 +49,24 @@ local function nextGoalOn(): boolean
 	local N = G and G.NEXT_GOAL
 	return type(N) == "table" and N.ENABLED == true and type(G.TEXT.combo_done_next) == "string"
 end
+-- FIRST-STEPS-001: 体験のあとの目当てを「神さま」にするか（画面の矢印〔NavGuide〕と同じ条件）
+local function godGoalOn(): boolean
+	local NG, TG = Config.NAV_GUIDE, Config.TOWN_GODS
+	return type(NG) == "table" and NG.ENABLED == true and type(NG.STEPS) == "table" and NG.STEPS.ENABLED == true
+		and type(TG) == "table" and TG.ENABLED == true and type(TG.GIANT) == "table" and TG.GIANT.ENABLED == true
+		and TownGiantService.active() and type(G.TEXT.combo_done_god) == "string"
+end
+-- 今、戦える神さまが 1 体でもいるか（たおれている神さましかいない時に「次は 神さまと」と言わない・Codex A2 P1）
+local function anyGodUp(): boolean
+	local folder = workspace:FindFirstChild("TownGiants")
+	for _, node in ipairs(if folder then folder:GetChildren() else {}) do
+		local hp = node:GetAttribute("Hp")
+		if node:GetAttribute("Kind") == "god" and node:GetAttribute("State") ~= "down" and type(hp) == "number" and hp > 0 then
+			return true
+		end
+	end
+	return false
+end
 local M = Config.SMASH.MATCH
 -- 練習が始まるのを見はる長さ（着けてから。コーチを待つ長さ〔SmashMatchService の COACH_WAIT 10 秒〕より長く・Codex P2）
 local MARK_SECONDS = M.PRACTICE_DELAY + 20
@@ -781,7 +799,22 @@ local function giantTry(player, char, fromRing: boolean?)
 		return true
 	end
 	if done > 0 then
-		Remotes.Ui:FireClient(player, "notice", if total > 1 then string.format(if goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done) else G.TEXT.smashed)
+		-- FIRST-STEPS-001（Codex A1 P2・A2 P1）: ほめる文の「次」は、画面の案内（NavGuide）と同じ行き先にする。
+		-- まだ 13 倍で戦える神さまがいる → 神さま／はじめてのラッシュの案内が始まった → 次の光るビル。
+		-- 案内の間は左上のミッションの行をかくしているので、どちらでもない子（1 倍にもどった子など）には「左上のミッション」と言わず、ほめるだけ
+		-- 1 倍へ縮んでいる最中（busy）も、神さまへはさそわない（Codex A3 P1）
+		local text = G.TEXT.smashed
+		local scaleNow, busy = SizeService.scaleOf(player)
+		if total > 1 then
+			if not godGoalOn() then
+				text = string.format(if goal then G.TEXT.combo_done_next else G.TEXT.combo_done, done)
+			elseif not busy and scaleNow >= 2 and anyGodUp() then
+				text = string.format(G.TEXT.combo_done_god, done)
+			elseif goal then
+				text = string.format(G.TEXT.combo_done_next, done)
+			end
+		end
+		Remotes.Ui:FireClient(player, "notice", text)
 		task.wait(2)
 	end
 	trying[player] = nil
