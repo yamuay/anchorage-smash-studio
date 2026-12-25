@@ -165,6 +165,43 @@ addedCb(boom) removingCb(boom)
 local bo = S._rows()[#S._rows()]
 check(bo.name == "kid_boom" and bo.accountAge == 12 and bo.locale == "" and bo.premium == false and bo.ageChecked == true, "属性の 1 つが例外でも、ほかの属性と行は残る")
 table.remove((S._rows()))
+-- 本人確認と入ってきた道すじ（PLAY-LOG-007）: 区分だけを送り、招待した人の ID・リンクの中身・移ってきた場所は送らない
+local function jp(name, uid, verified, joinData)
+	return {
+		UserId = uid,
+		Name = name,
+		IsVerified = function(self)
+			if verified == "err" then error("no verify") end
+			return verified
+		end,
+		GetJoinData = function(self)
+			if joinData == "err" then error("no join data") end
+			return joinData
+		end,
+	}
+end
+local jInv = jp("kid_inv", 901, true, { ReferredByPlayerId = 12345, LaunchData = "secret-launch" })
+local jLink = jp("kid_link", 902, false, { LaunchData = "abc" })
+local jTel = jp("kid_tel", 903, "yes", { SourcePlaceId = 777, SourceGameId = 888 })
+local jNorm = jp("kid_norm", 904, "err", {})
+local jErr = jp("kid_jerr", 905, nil, "err")
+local jZero = jp("kid_zero", 906, nil, { ReferredByPlayerId = 0, LaunchData = "" })
+for _, pl in ipairs({ jInv, jLink, jTel, jNorm, jErr, jZero }) do addedCb(pl) end
+for _, pl in ipairs({ jInv, jLink, jTel, jNorm, jErr, jZero }) do removingCb(pl) end
+local rj = S._rows()
+local ji, jl, jt, jn, je, jz = rj[#rj - 5], rj[#rj - 4], rj[#rj - 3], rj[#rj - 2], rj[#rj - 1], rj[#rj]
+check(ji.name == "kid_inv" and ji.verified == true and ji.joinVia == "invite", "招待で入った・本人確認済み")
+check(jl.verified == false and jl.joinVia == "link", "共有リンクで入った・本人確認まだ")
+check(jt.verified == nil and jt.joinVia == "teleport", "ほかの場所から移ってきた・本人確認の形がちがうときは空")
+check(jn.verified == nil and jn.joinVia == "normal", "ふつうに入った・本人確認が例外でも行は残る")
+check(je.joinVia == nil and je.name == "kid_jerr", "GetJoinData が例外なら道すじは空・行は残る")
+check(jz.joinVia == "normal", "招待の ID が 0・リンクが空ならふつう")
+local enc = encode(ji)
+check(string.find(enc, "12345", 1, true) == nil and string.find(enc, "secret%-launch") == nil, "招待した人の ID とリンクの中身は行に入らない")
+local jk = 0
+for _ in pairs(ji) do jk += 1 end
+check(jk == 11, "項目は 6 つと言語・Premium・年齢確認・本人確認・道すじだけ")
+for _ = 1, 6 do table.remove((S._rows())) end
 Enum = nil
 
 -- 送る

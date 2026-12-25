@@ -7,11 +7,14 @@
 //    出てきた URL の「/macros/s/」より後ろに「?k=合いことば」をつけたものを、Creator Hub の Secrets（PLAY_LOG_URL・ドメイン script.google.com）へ。
 //    （showSecret を実行すると、その形の文字がログに出る）
 // 決まり: 受けとるのは 入った時刻・出た時刻・秒・UserId・ユーザー名・国と地域（2 文字の符号・H 列。PLAY-LOG-002）と、
-// アカウント作成からの日数・言語・Premium か・年齢確認を済ませたか（I〜L 列。PLAY-LOG-006）だけ。
-// I〜L 列の 1 行目の見出しは「アカウント作成からの日数」「言語」「Premium」「年齢確認」のとおりにしておく。
-// 一度この見出しで書いたあとに見出しを消す・変えると、行がずれないように 書く・消す を全部止める
+// アカウント作成からの日数・言語・Premium か・年齢確認を済ませたか（I〜L 列。PLAY-LOG-006）と、
+// 本人確認を済ませたか・入ってきた道すじ（M・N 列。招待／共有リンク／ほかのゲームから／ふつう の区分だけ。PLAY-LOG-007）だけ。
+// I〜N 列の 1 行目の見出しは ATTR_NAMES のどれか（「アカウント作成からの日数」は「作成日数」でもよい）にしておく。
+// M・N 列の見出しがまだ無いシート（PLAY-LOG-006 の形）では A〜L だけ書く。M・N 列を足すときは、
+// M 列の前に 2 列を挿入して（右の式や表を O 列より右へ動かして）から M1・N1 に見出しを入れる。
+// 一度その見出しで書いたあとに見出しを消す・変えると、行がずれないように 書く・消す を全部止める
 // （ゲームの記録は届かず sheet_header のエラーになり、毎日の purgeOld も失敗してメールが来る）。
-// そのときは I1〜L1 を上の 4 つの見出しにもどす（止まっていた間の記録はゲームのサーバーが送り直す。削除の依頼は控えから消し直す）。
+// そのときは見出しを ATTR_NAMES のどれかにもどす（止まっていた間の記録はゲームのサーバーが送り直す。削除の依頼は控えから消し直す）。
 // 形がちがう行は捨てる（国の符号の形がちがうときは空にする）。
 // Roblox の「削除の権利（Right to Erasure）」の Webhook（同じ URL・同じ合いことば）が来たら、その UserId の行をすべて消す。
 // 消したあとで、ゲームのサーバーの送り直しの束が遅れて届いても、依頼より前の行は書かない
@@ -25,15 +28,27 @@
 // Web アプリの中では getActiveSpreadsheet が使えないので、setup で保存した ID で開く。
 // 書く行は「A 列（入った時刻）の最後のデータの次」。M 列より右に式（ARRAYFORMULA など）や表を足しても、
 // sh.getLastRow() はそれをふくめて数えるので使わない（2026-12-13、1000 行目より下に飛んだ不具合）。
-// 書く・消すのは A〜H 列と I〜L 列（PLAY-LOG-006 の属性）だけ。M 列より右はさわらない（行ごと消さず、セルだけ消して上へ詰める）。
+// 書く・消すのは A〜H 列と I〜N 列（PLAY-LOG-006・007 の属性）だけ。その右はさわらない（行ごと消さず、セルだけ消して上へ詰める）。
 
 var SHEET_NAME = 'roblox_play_log';
 var KEEP_DAYS = 180;
 var HEADER = ['入った時刻（日本時間）', '出た時刻（日本時間）', '遊んだ時間（分）', 'Roblox UserId', 'ユーザー名', '記録した時刻', '束の id', '国・地域'];
 // PLAY-LOG-006: 1 人ずつの属性は I〜L 列（オーナー 2026-12-25「roblox_play_log のI列以降に挿入して」で 4 列を挿入ずみ。
 // 日付・国名の式と国の表は M〜P 列へ動いた）。見出しの決まりは attrMode_ とファイルの先頭の説明
+// PLAY-LOG-007: 本人確認・入ってきた道すじを M・N 列に足す（オーナー 2026-12-25「おすすめの A と B を『年齢確認』の右（M・N 列）に足して」）
 var ATTR_COL = 9;
-var ATTR_HEADER = ['アカウント作成からの日数', '言語', 'Premium', '年齢確認'];
+var ATTR_HEADER = ['アカウント作成からの日数', '言語', 'Premium', '年齢確認', '本人確認', '入ってきた道すじ'];
+// 見出しとして受けつける名前（列ごと。最初が新しいシートに書く名前）。
+// オーナーが I1 を「作成日数」に短くしたら、書くのが止まった（2026-12-25 13:32 ごろ）ので、短い名前も受けつける
+var ATTR_NAMES = [
+  ['アカウント作成からの日数', '作成日数'],
+  ['言語'],
+  ['Premium'],
+  ['年齢確認'],
+  ['本人確認'],
+  ['入ってきた道すじ', '道すじ']
+];
+var ATTR_V1 = 4; // PLAY-LOG-006 の列の数（I〜L）
 var TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 function setup() {
@@ -86,24 +101,50 @@ function getSheet_() {
   return sh;
 }
 
-// I〜L 列の形（見出しで確かめる。書く・消す前に毎回 1 回だけ見る）:
-//   'attrs'  … I〜L の見出しが ATTR_HEADER のとおり。A〜L を 1 つの範囲として、いっしょに書く・消す
-//   'legacy' … I〜L の見出しに属性の名前が 1 つもなく、このスクリプトがまだ一度も 'attrs' を見ていない
+// I〜N 列の形（見出しで確かめる。書く・消す前に毎回 1 回だけ見る）:
+//   'attrs6' … I〜N の見出しが ATTR_NAMES のとおり。A〜N を 1 つの範囲として、いっしょに書く・消す
+//   'attrs4' … I〜L は ATTR_NAMES のとおりで、M・N の見出しに M・N 列の名前が 1 つもなく、
+//              このスクリプトがまだ一度も 'attrs6' を見ていない（M・N 列を足す前のシート）。A〜L だけ書く・消す
+//   'legacy' … I〜N の見出しに属性の名前が 1 つもなく、このスクリプトがまだ一度も 'attrs4' か 'attrs6' を見ていない
 //              （属性の列を足す前のシート）。A〜H だけ書く・消す
-//   'broken' … 属性の名前が一部だけある・順番がちがう、または一度 'attrs' を見たあとに見出しが消えた。
-//              A〜H と I〜L の行がずれて、別の子の行に属性がつくおそれがあるので、書かない・消さない
+//   'broken' … 属性の名前が一部だけある・順番がちがう、または一度見た形のあとに見出しが消えた・変わった。
+//              A〜H と属性の列の行がずれて、別の子の行に属性がつくおそれがあるので、書かない・消さない
 //              （エラーにして、オーナーが見出しを直すまで止める）
-var ATTRS_SEEN_KEY = 'ATTRS_SEEN';
+var ATTRS_SEEN_KEY = 'ATTRS_SEEN'; // I〜L を見た（PLAY-LOG-006）
+var ATTRS6_SEEN_KEY = 'ATTRS6_SEEN'; // I〜N を見た（PLAY-LOG-007）
+function attrNameOk_(i, v) {
+  return ATTR_NAMES[i].indexOf(String(v).trim()) >= 0;
+}
+function attrNameAny_(v, from, to) {
+  for (var i = from; i < to; i++) if (attrNameOk_(i, v)) return true;
+  return false;
+}
 function attrMode_(sh) {
   var props = PropertiesService.getScriptProperties();
-  var w = Math.min(ATTR_HEADER.length, Math.max(0, sh.getMaxColumns() - ATTR_COL + 1));
+  var n = ATTR_HEADER.length;
+  var w = Math.min(n, Math.max(0, sh.getMaxColumns() - ATTR_COL + 1));
   var got = w > 0 ? sh.getRange(1, ATTR_COL, 1, w).getDisplayValues()[0] : [];
-  if (w === ATTR_HEADER.length && got.join('\u0001') === ATTR_HEADER.join('\u0001')) {
-    if (props.getProperty(ATTRS_SEEN_KEY) !== '1') props.setProperty(ATTRS_SEEN_KEY, '1'); // 移ったことを残す
-    return 'attrs';
+  while (got.length < n) got.push('');
+  var okAt = function (i) { return attrNameOk_(i, got[i]); };
+  var v1 = true;
+  for (var i = 0; i < ATTR_V1; i++) if (!okAt(i)) v1 = false;
+  var v2 = v1;
+  for (var k = ATTR_V1; k < n; k++) if (!okAt(k)) v2 = false;
+  if (v2) {
+    if (props.getProperty(ATTRS6_SEEN_KEY) !== '1') props.setProperty(ATTRS6_SEEN_KEY, '1'); // 移ったことを残す
+    if (props.getProperty(ATTRS_SEEN_KEY) !== '1') props.setProperty(ATTRS_SEEN_KEY, '1');
+    return 'attrs6';
+  }
+  if (props.getProperty(ATTRS6_SEEN_KEY) === '1') return 'broken'; // M・N を足したあとに見出しが消えた・変わった
+  // M・N の見出しに属性の名前（どの列のものでも）が 1 つでもあれば、足しかけ・ずれ
+  var newAny = false;
+  for (var m = ATTR_V1; m < n; m++) if (attrNameAny_(got[m], 0, n)) newAny = true;
+  if (v1 && !newAny) {
+    if (props.getProperty(ATTRS_SEEN_KEY) !== '1') props.setProperty(ATTRS_SEEN_KEY, '1');
+    return 'attrs4';
   }
   if (props.getProperty(ATTRS_SEEN_KEY) === '1') return 'broken'; // 移ったあとに見出しが消えた・変わった
-  var any = got.some(function (v) { return ATTR_HEADER.indexOf(String(v).trim()) >= 0; });
+  var any = got.some(function (v) { return attrNameAny_(v, 0, n); });
   return any ? 'broken' : 'legacy';
 }
 
@@ -111,13 +152,15 @@ function attrMode_(sh) {
 function dataWidth_(sh) {
   var mode = attrMode_(sh);
   if (mode === 'broken') {
-    console.error('roblox_play_log の I〜L 列の見出しが「' + ATTR_HEADER.join('・') + '」とちがいます。直すまで書く・消すを止めます');
+    console.error('roblox_play_log の I〜N 列の見出しが「' + ATTR_HEADER.join('・') + '」とちがいます。直すまで書く・消すを止めます');
     throw new Error('sheet_header');
   }
-  return mode === 'attrs' ? ATTR_COL + ATTR_HEADER.length - 1 : HEADER.length;
+  if (mode === 'attrs6') return ATTR_COL + ATTR_HEADER.length - 1;
+  if (mode === 'attrs4') return ATTR_COL + ATTR_V1 - 1;
+  return HEADER.length;
 }
 
-// A 列の最後のデータの行（見出しだけなら 1）。M 列より右の式や表は数えない
+// A 列の最後のデータの行（見出しだけなら 1）。属性の列より右の式や表は数えない
 function lastDataRow_(sh) {
   var max = sh.getMaxRows();
   var bottom = sh.getRange(max, 1);
@@ -125,7 +168,7 @@ function lastDataRow_(sh) {
   return bottom.getNextDataCell(SpreadsheetApp.Direction.UP).getRow();
 }
 
-// A〜H 列（属性の列があれば A〜L 列を 1 つの範囲で）のその行だけを消して下を上へ詰める（M 列より右の式や表は動かさない）。
+// A〜H 列（属性の列があれば A〜L か A〜N 列を 1 つの範囲で）のその行だけを消して下を上へ詰める（その右の式や表は動かさない）。
 // width は dataWidth_ で先に決めた数（1 回の処理のあいだは同じ数を使う）
 function deleteDataRows_(sh, row, n, width) {
   sh.getRange(row, 1, n, width).deleteCells(SpreadsheetApp.Dimension.ROWS);
@@ -200,7 +243,7 @@ function doPost(e) {
       var erasedAt = erased[hashUid_(uid)];
       if (erasedAt && joined <= erasedAt) return; // 削除の依頼より前に入った遊びの行は、遅れて届いても書かない
       var row = [joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country];
-      out.push(width > HEADER.length ? row.concat(attrRow_(r)) : row); // A〜L を 1 行でいっしょに書く
+      out.push(width > HEADER.length ? row.concat(attrRow_(r).slice(0, width - HEADER.length)) : row); // A〜L か A〜N を 1 行でいっしょに書く
     });
     if (out.length > 0) {
       var start = lastDataRow_(sh) + 1;
@@ -217,7 +260,8 @@ function doPost(e) {
   }
 }
 
-// 属性 1 行（I〜L 列）。古い版のゲームから届いた行・形がちがう値は空
+var JOIN_VIA = { invite: '招待', link: '共有リンク', teleport: 'ほかのゲームから', normal: 'ふつう' };
+// 属性 1 行（I〜N 列）。古い版のゲームから届いた行・形がちがう値は空
 function attrRow_(r) {
   var age = r.accountAge;
   var loc = String(r.locale || '');
@@ -225,7 +269,9 @@ function attrRow_(r) {
     typeof age === 'number' && isFinite(age) && age >= 0 && age <= 20000 ? Math.floor(age) : '',
     /^[a-z]{2,3}[a-z0-9_-]{0,9}$/.test(loc) ? loc : '',
     r.premium === true ? 'Premium' : r.premium === false ? 'なし' : '',
-    r.ageChecked === true ? '済み' : r.ageChecked === false ? 'まだ' : ''
+    r.ageChecked === true ? '済み' : r.ageChecked === false ? 'まだ' : '',
+    r.verified === true ? '済み' : r.verified === false ? 'まだ' : '',
+    Object.prototype.hasOwnProperty.call(JOIN_VIA, r.joinVia) ? JOIN_VIA[r.joinVia] : '' // 決まった 4 つの区分だけ（ほかの文字は書かない）
   ];
 }
 

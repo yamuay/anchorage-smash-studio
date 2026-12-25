@@ -1132,6 +1132,14 @@
       "notes": "Ryota 2026-12-25「アクセスログにプレイヤーの年代、男女など属性情報をすべて記録するようにして」「roblox_play_log のI列以降に挿入して」。Roblox は 1 人ずつの年齢・性別をゲームに渡さないので、1 人ずつは AccountAge・LocaleId・HasRobloxSubscription（ない Roblox では MembershipType）・AgeChecked の 4 つを I〜L 列に。Code.gs は I〜L の 4 つの見出しが合うときだけ A〜L をいっしょに書く・消す（一度合ったあとに見出しが消えた・一部だけのときは書かない・消さない）。削除の依頼の控えにある人の行は毎日の purgeOld でも消し直す。端末はサーバーから見えないので入れない。年代・性別・端末は Analytics Query API の 1 日の人数を scripts/playlog/Demographics.gs（別の Apps Script・キーは universe.analytics:read だけ・SHEET_ID と RBX_API_KEY はスクリプト プロパティ）でタブ roblox_demographics に（5 人未満の日は内わけ全部、1〜4 人の区分がある軸・全員が同じ区分の軸・区分がかくされた軸・表にない区分がある軸は全部空にする。DEMO_MIN_COUNT。内わけは直近 7 日より前の日に 1 回だけ書いて（確定）の印）。Code.gs は同じデプロイの新しい版に"
     },
     {
+      "id": "PLAY-LOG-007",
+      "title": "プレイ記録に本人確認と入ってきた道すじを足す_M列とN列",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["PLAY-LOG-006"],
+      "notes": "Ryota 2026-12-25「年齢確認の次に年代も追加してください。その他の属性情報も追加してください」→ 年代は 1 人ずつ渡されないので作れないと説明し、選択肢 A〜D のうち「おすすめの A と B を『年齢確認』の右（M・N 列）に足して」。Player:IsVerified（本人確認）と、Player:GetJoinData から決めた区分（招待 invite／共有リンク link／ほかのゲームから teleport／ふつう normal）だけを送る。招待した人の UserId・LaunchData・移ってきた場所の ID は送らない。端末（クライアントからの自己申告）と PolicyService の値（年代で変わるので推測になる）は入れない。Code.gs は I〜N の見出しが合えば A〜N、I〜L だけ合って M・N に属性の名前がなければ A〜L を書く（一度 I〜N を見たあとに崩れたら止める）。オーナーが I1 を「作成日数」に短くして書くのが止まった（2026-12-25 13:32 ごろ）ので、見出しは列ごとに短い名前も受けつける（ATTR_NAMES）。本番のシートは M 列の前に 2 列を挿入して M1・N1 に見出しを入れる"
+    },
+    {
       "id": "ONBOARD-30S-001",
       "title": "はじめての人を30秒以内にコーチとの1戦目に入れる",
       "passes": false,
