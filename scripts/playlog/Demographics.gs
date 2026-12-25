@@ -13,6 +13,7 @@
 // 少ない人数をかくす（Codex A1 P1）: 同じブックの roblox_play_log には 1 人ずつの入った時刻がある。遊んだ人が少ない日に
 // 年代・性別の人数があると、その日に来た子の年代・性別が分かってしまう。そこで
 //   ・その日の遊んだ人数が DEMO_MIN_COUNT 人より少ない日は、内わけを全部空にする（人数の合計だけ残す）。
+//   ・1 つの区分の人数がその日の人数と同じ（全員が同じ区分）なら、その軸の内わけを全部空にする。
 //   ・1〜(DEMO_MIN_COUNT-1) 人の区分は空にする。1 つの軸で空にした区分が 1 つだけなら、合計から引き算で分かるので、
 //     いちばん少ない残りの区分も空にする。
 // 年齢・性別を 1 人ずつ推測する処理はない。
@@ -70,8 +71,9 @@ function pullDemographics_(all) {
   if (all) {
     start = DEMO_FIRST_DAY;
   } else {
-    // 抜けた日があれば、そこから取り直す（トリガーが止まっていた分も埋まる）
-    var rowOf0 = demoRows_(demoSheet_());
+    // 抜けた日があれば、そこから取り直す（トリガーが止まっていた分も埋まる）。
+    // タブを作る・見出しを入れるのもロックの中で（2 つの回が同時に動いても見出しが 2 行にならないように）
+    var rowOf0 = demoLocked_(function () { return demoRows_(demoSheet_()); });
     start = recent;
     for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
       if (!rowOf0[d]) { start = d; break; }
@@ -95,14 +97,16 @@ function pullRange_(start, end, recent) {
   ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) { by[dim] = demoQuery_(dim, start, end); });
   var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
   var rows = demoBuild_(total, by, now);
-  for (var d = start; d < end && d < recent; d = demoNext_(d)) {
+  // Roblox が数を返さなかった日は、人数も内わけも空の行にする（前に書いた内わけを残さない。
+  // 直近の日は次の回でまた取り直し、それより前の日はこれで取り終える。Codex A2 P1・A1 P2）
+  for (var d = start; d < end; d = demoNext_(d)) {
     if (total[d] === undefined) rows.push([d, ''].concat(DEMO_COLS.map(function () { return ''; })).concat([now]));
   }
   // 書くあいだはロック（手で動かした回とトリガーの回が重なっても、同じ日を 2 行にしない）
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
+  demoLocked_(function () {
     var sh = demoSheet_();
+    var dups = demoDupRows_(sh); // 同じ日が 2 行以上あれば、あとの行を消して 1 行にする（Codex A2 P1）
+    for (var k = dups.length - 1; k >= 0; k--) sh.deleteRow(dups[k]);
     var rowOf = demoRows_(sh); // ロックの中で読み直す
     rows.forEach(function (r) {
       var at = rowOf[r[0]];
@@ -114,9 +118,7 @@ function pullRange_(start, end, recent) {
       sh.getRange(at, 1, 1, r.length).setValues([r]);
     });
     SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
+  });
   console.log('demographics ' + start + '..' + end + ' ' + rows.length + ' rows');
 }
 
@@ -147,6 +149,11 @@ function demoHide_(total, cells) {
   ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) {
     var idx = [];
     DEMO_COLS.forEach(function (c, i) { if (c[0] === dim) idx.push(i); });
+    // 全員が同じ区分なら、その軸は全部空（だれの区分か分かってしまう。Codex A2 P1）
+    if (idx.some(function (i) { return out[i] === total; })) {
+      idx.forEach(function (i) { out[i] = ''; });
+      return;
+    }
     var hidden = 0;
     idx.forEach(function (i) {
       if (typeof out[i] === 'number' && out[i] > 0 && out[i] < DEMO_MIN_COUNT) {
@@ -223,6 +230,38 @@ function demoSheet_() {
   return sh;
 }
 
+// スクリプトのロックの中で f を動かす
+function demoLocked_(f) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    return f();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 同じ日の 2 行目より後の行の番号（小さい順）
+function demoDupRows_(sh) {
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var tz = sh.getParent().getSpreadsheetTimeZone();
+  var seen = {};
+  var out = [];
+  sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) {
+    var s = demoKey_(r[0], tz);
+    if (!s) return;
+    if (seen[s]) out.push(i + 2);
+    else seen[s] = true;
+  });
+  return out;
+}
+
+function demoKey_(v, tz) {
+  var s = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v).trim().replace(/\//g, '-');
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
 // { 'yyyy-MM-dd': 行 }。A 列が日付の値になっていても、シートのタイムゾーンで文字にしてくらべる（Codex A1 P1）
 function demoRows_(sh) {
   var last = sh.getLastRow();
@@ -230,9 +269,8 @@ function demoRows_(sh) {
   if (last < 2) return out;
   var tz = sh.getParent().getSpreadsheetTimeZone();
   sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) {
-    var v = r[0];
-    var s = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v).trim().replace(/\//g, '-');
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s) && !out[s]) out[s] = i + 2;
+    var s = demoKey_(r[0], tz);
+    if (s && !out[s]) out[s] = i + 2;
   });
   return out;
 }

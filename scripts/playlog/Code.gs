@@ -81,13 +81,21 @@ function getSheet_() {
 
 // I〜L 列の形（見出しで確かめる。書く・消す前に毎回 1 回だけ見る）:
 //   'attrs'  … I〜L の見出しが ATTR_HEADER のとおり。A〜L を 1 つの範囲として、いっしょに書く・消す
-//   'legacy' … I〜L の見出しに属性の名前が 1 つもない（属性の列を足す前のシート）。A〜H だけ書く・消す
-//   'broken' … 属性の名前が一部だけある・順番がちがう。A〜H と I〜L の行がずれて、別の子の行に属性が
-//              つくおそれがあるので、書かない・消さない（エラーにして、オーナーが見出しを直すまで止める）
+//   'legacy' … I〜L の見出しに属性の名前が 1 つもなく、このスクリプトがまだ一度も 'attrs' を見ていない
+//              （属性の列を足す前のシート）。A〜H だけ書く・消す
+//   'broken' … 属性の名前が一部だけある・順番がちがう、または一度 'attrs' を見たあとに見出しが消えた。
+//              A〜H と I〜L の行がずれて、別の子の行に属性がつくおそれがあるので、書かない・消さない
+//              （エラーにして、オーナーが見出しを直すまで止める）
+var ATTRS_SEEN_KEY = 'ATTRS_SEEN';
 function attrMode_(sh) {
+  var props = PropertiesService.getScriptProperties();
   var w = Math.min(ATTR_HEADER.length, Math.max(0, sh.getMaxColumns() - ATTR_COL + 1));
   var got = w > 0 ? sh.getRange(1, ATTR_COL, 1, w).getDisplayValues()[0] : [];
-  if (w === ATTR_HEADER.length && got.join('\u0001') === ATTR_HEADER.join('\u0001')) return 'attrs';
+  if (w === ATTR_HEADER.length && got.join('\u0001') === ATTR_HEADER.join('\u0001')) {
+    if (props.getProperty(ATTRS_SEEN_KEY) !== '1') props.setProperty(ATTRS_SEEN_KEY, '1'); // 移ったことを残す
+    return 'attrs';
+  }
+  if (props.getProperty(ATTRS_SEEN_KEY) === '1') return 'broken'; // 移ったあとに見出しが消えた・変わった
   var any = got.some(function (v) { return ATTR_HEADER.indexOf(String(v).trim()) >= 0; });
   return any ? 'broken' : 'legacy';
 }
@@ -436,6 +444,9 @@ function purgeOld() {
         i = j;
       }
     }
+    // 削除の依頼の控えにある人の、依頼より前に入った行が残っていたら消す（Webhook のときに見出しが
+    // おかしくて消せなかった・Webhook が 1 回しか来なかった場合も、毎日ここで消し直す。Codex A2 P1）
+    eraseByMarks_(sh, width, erased);
   } finally {
     lock.releaseLock();
     // PLAY-STEPS-001: 行動の記録の古い行も消す。プレイの記録のロックを外したあとで・行動の記録だけのロックで・失敗しても止めない
@@ -477,6 +488,23 @@ function onRobloxWebhook_(data) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// 控え（{ ハッシュ: 依頼の時刻 }）にある人の、依頼の時刻より前に入った行を下から消す。消した行の数を返す
+function eraseByMarks_(sh, width, erased) {
+  if (Object.keys(erased).length === 0) return 0;
+  var last = lastDataRow_(sh);
+  if (last < 2) return 0;
+  var vals = sh.getRange(2, 1, last - 1, 4).getDisplayValues(); // A 入った時刻・D UserId
+  var n = 0;
+  for (var i = vals.length - 1; i >= 0; i--) {
+    var at = vals[i][3] ? erased[hashUid_(vals[i][3])] : null;
+    if (at && vals[i][0] <= at) {
+      deleteDataRows_(sh, i + 2, 1, width);
+      n++;
+    }
+  }
+  return n;
 }
 
 // その UserId（D 列）の行をすべて下から消す。消した行の数を返す

@@ -1129,7 +1129,7 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["PLAY-LOG-002"],
-      "notes": "Ryota 2026-12-25「アクセスログにプレイヤーの年代、男女など属性情報をすべて記録するようにして」「roblox_play_log のI列以降に挿入して」。Roblox は 1 人ずつの年齢・性別をゲームに渡さないので、1 人ずつは AccountAge・LocaleId・MembershipType・AgeChecked の 4 つを I〜L 列に（I 列の見出しがちがうシートには書かない）。端末はサーバーから見えないので入れない。年代・性別・端末は Analytics Query API の 1 日の人数を scripts/playlog/Demographics.gs（別の Apps Script・キーは universe.analytics:read だけ・SHEET_ID と RBX_API_KEY はスクリプト プロパティ）でタブ roblox_demographics に。Code.gs は同じデプロイの新しい版に"
+      "notes": "Ryota 2026-12-25「アクセスログにプレイヤーの年代、男女など属性情報をすべて記録するようにして」「roblox_play_log のI列以降に挿入して」。Roblox は 1 人ずつの年齢・性別をゲームに渡さないので、1 人ずつは AccountAge・LocaleId・HasRobloxSubscription（ない Roblox では MembershipType）・AgeChecked の 4 つを I〜L 列に。Code.gs は I〜L の 4 つの見出しが合うときだけ A〜L をいっしょに書く・消す（一度合ったあとに見出しが消えた・一部だけのときは書かない・消さない）。削除の依頼の控えにある人の行は毎日の purgeOld でも消し直す。端末はサーバーから見えないので入れない。年代・性別・端末は Analytics Query API の 1 日の人数を scripts/playlog/Demographics.gs（別の Apps Script・キーは universe.analytics:read だけ・SHEET_ID と RBX_API_KEY はスクリプト プロパティ）でタブ roblox_demographics に（5 人未満の日・1〜4 人の区分・全員が同じ区分の軸は空にする。DEMO_MIN_COUNT）。Code.gs は同じデプロイの新しい版に"
     },
     {
       "id": "ONBOARD-30S-001",
