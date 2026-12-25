@@ -26,6 +26,9 @@
 --   日付の範囲のはしでは、分母（m01）が範囲の外・分子（m03）が中、ということがある（数が少ない日は 1 日だけで見ない）。
 --   ログ「送らなかったイベント」が出た日と、その次の日の割合は使わない（ログは、ここで捨てた数とよび出しの失敗だけで、
 --   5 分に 1 回まで。そのせいで止めた あとの区切りの数・サーバーが閉じる直前の分は入らない。Roblox にとどいたかも分からない）。
+-- PLAY-STEPS-003（オーナー 2026-12-25）: Config.PLAY_LOG.STEPS_DETAIL の時だけ、行動の記録の 1 行（シート roblox_play_steps）に
+--   様子が変わった秒のならび（CHECK 秒ごとに見て、変わった時だけ足す）・はじめてのラッシュの終わった理由（RushService が知らせる）・
+--   ラッシュの破壊の累計・技とビルの回数（mark と同じ出来事で毎回数える）を足す。解析のイベント（PlayAt など）の数と中身は変えない
 -- 気をつける所:
 --   ・State と Last は CHECK 秒ごとに見た様子（古いことがある・体がない間は none）。長さは つないでいた時間（止まっている間もふくむ）。
 --   ・New は「はじめの案内の対象か」を OnboardService が保存を読めた時の答え（introSeen が false・前に試合を終えた人は back）。
@@ -45,6 +48,13 @@ local Config = require(Shared.Config)
 local Arena = require(Shared.Arena)
 
 local T = Config.PLAY_TRACK
+local LOG = Config.PLAY_LOG
+
+-- PLAY-STEPS-003: 行動の記録の 1 行に、様子のならび・ラッシュの終わり・破壊の数・回数を足すか（Config.PLAY_LOG.STEPS_DETAIL）。
+-- false なら何も集めない・送る中身は前と同じ 6 項目
+local function detailOn(): boolean
+	return type(LOG) == "table" and LOG.STEPS == true and LOG.STEPS_DETAIL == true
+end
 
 local PlayTrackService = {}
 
@@ -53,7 +63,12 @@ local F2 = Enum.AnalyticsCustomFieldKeys.CustomField02.Name
 local F3 = Enum.AnalyticsCustomFieldKeys.CustomField03.Name
 
 -- [player] = { t0, did = { [act] = した時（入ってからの秒） }, list = { act… }, last = していること, mark = 次の MARKS の番号, new = bool? }
+-- PLAY-STEPS-003（STEPS_DETAIL の時だけ）: d = {
+--   flow = { { 様子, 秒 }… }（変わった時だけ）, flowLast, cutAt = 切った秒, tail = { 様子, 秒 }（切ったあとの最後の様子）,
+--   n = { [act] = 回数 }（STEPS_COUNT の物だけ）,
+--   rushT0 = はじめてのラッシュが始まった時（os.clock）, hits = { 秒の区切りごとの破壊の数 }, first = 最初の破壊までの秒, why = 終わった理由 }
 local sessions = {}
+local rushProbe: ((Player, boolean) -> string?)? = nil -- RushService が入れる: はじめてのラッシュの最中なら、今やめた時の理由
 local FightReadyService, SmashMatchService, TownSparService -- init で読む（たがいに読み合わないように）
 local PlayLogService = require(script.Parent.PlayLogService) -- PLAY-STEPS-001（PlayLogService はほかの係を読まない）
 
@@ -152,7 +167,14 @@ end
 -- ほかの係が呼ぶ: その子が ある事をした（act は Config.PLAY_TRACK.ACTS にある英字だけ。その回で 1 回だけ数える）
 function PlayTrackService.mark(player, act: string)
 	local s = sessions[player]
-	if not s or s.did[act] ~= nil or T.ACTS[act] ~= true or player.Parent ~= Players then
+	if not s or T.ACTS[act] ~= true or player.Parent ~= Players then
+		return
+	end
+	-- PLAY-STEPS-003: 回数は、印を付けるのと同じ出来事で毎回 1 つ足す（初回の印 PlayDo は下で今までどおり 1 回だけ）
+	if s.d and s.d.n[act] ~= nil then
+		s.d.n[act] += 1
+	end
+	if s.did[act] ~= nil then
 		return
 	end
 	local at = os.clock() - s.t0
@@ -167,6 +189,102 @@ function PlayTrackService.setNew(player, isNew: boolean)
 	if s and s.new == nil then
 		s.new = isNew
 	end
+end
+
+-- PLAY-STEPS-003: はじめてのラッシュ（RushService が呼ぶ。その子の 1 回目の回だけ）。点の計算・ラッシュの秒は RushService のまま
+function PlayTrackService.rushBegin(player)
+	local s = sessions[player]
+	local d = s and s.d
+	if d and d.rushT0 == nil then
+		d.rushT0 = os.clock()
+		d.hits = table.create(#LOG.STEPS_RUSH_AT, 0)
+	end
+end
+
+-- はじめてのラッシュの最中に、サーバーが点を足した建物・乗り物・大はにわ 1 つ（回を始めた 1 こ目は入れない）
+function PlayTrackService.rushHit(player)
+	local s = sessions[player]
+	local d = s and s.d
+	if not d or d.rushT0 == nil or d.why ~= nil then
+		return
+	end
+	local dt = os.clock() - d.rushT0
+	if d.first == nil then
+		d.first = dt
+	end
+	for i, at in ipairs(LOG.STEPS_RUSH_AT) do
+		if dt <= at then
+			d.hits[i] += 1
+		end
+	end
+end
+
+-- はじめてのラッシュが終わった理由（1 回だけ。先に入った物を使う）。決まった英字だけ（ほかは other）
+function PlayTrackService.rushEnd(player, why: string)
+	local s = sessions[player]
+	local d = s and s.d
+	if not d or d.rushT0 == nil or d.why ~= nil then
+		return
+	end
+	d.why = if table.find(LOG.STEPS_RUSH_END, why) then why else "other"
+end
+
+-- RushService が入れる。leaving = true は、その子が出て行く時（体がない・どれでもない → quit）
+function PlayTrackService.setRushProbe(f: (Player, boolean) -> string?)
+	rushProbe = f
+end
+
+-- まだ終わりの理由がない、はじめてのラッシュをしめる（出て行く時・サーバーが閉じる時）
+local function closeRush(player, s, leaving: boolean)
+	local d = s.d
+	if not d or d.rushT0 == nil or d.why ~= nil then
+		return
+	end
+	local why = nil
+	if rushProbe then
+		local ok, w = pcall(rushProbe, player, leaving)
+		why = if ok then w else nil
+	end
+	-- RushService の回がもう無い（先に片づいた）のに理由がない時: 出て行く時は quit、ほかは other
+	d.why = if why ~= nil and table.find(LOG.STEPS_RUSH_END, why) then why elseif leaving then "quit" else "other"
+end
+
+-- 様子が変わった時だけ { 様子, 秒 } を足す（2 秒ごとの全部は送らない）。上限をこえたら、切った秒と最後の様子だけ残す
+local function addFlow(s, state: string, elapsed: number)
+	local d = s.d
+	if not d or d.flowLast == state then
+		return
+	end
+	d.flowLast = state
+	local sec = math.floor(elapsed)
+	if d.cutAt == nil and #d.flow < LOG.STEPS_FLOW_MAX - 2 then
+		table.insert(d.flow, { state, sec })
+	else
+		d.cutAt = d.cutAt or sec
+		d.tail = { state, sec }
+	end
+end
+
+-- 送る形のもと（PlayLogService が文字と数を確かめて作り直す）
+local function detailOf(s)
+	local d = s.d
+	if not d then
+		return nil
+	end
+	local flow = table.clone(d.flow)
+	if d.cutAt ~= nil then
+		table.insert(flow, { "other", d.cutAt })
+		if d.tail then
+			table.insert(flow, d.tail)
+		end
+	end
+	return {
+		flow = flow,
+		rushEnd = if d.rushT0 ~= nil then (d.why or "other") else nil,
+		rushHits = if d.rushT0 ~= nil then d.hits else nil,
+		rushFirst = d.first,
+		counts = d.n,
+	}
 end
 
 -- 入ってから elapsed 秒までに こえた MARKS を送る。した事は、その区切りの秒までにした物だけ（見るのがおくれても ずれない）。
@@ -203,7 +321,12 @@ local function steps(s, elapsed: number)
 	end
 	s.stepsDone = true
 	local ok, err = pcall(function()
-		PlayLogService.addSteps(elapsed, newOf(s), s.last, s.list, s.did)
+		local detail = detailOf(s) -- PLAY-STEPS-003（STEPS_DETAIL が false なら nil＝前と同じ 6 項目）
+		if detail then
+			PlayLogService.addSteps(elapsed, newOf(s), s.last, s.list, s.did, detail)
+		else
+			PlayLogService.addSteps(elapsed, newOf(s), s.last, s.list, s.did)
+		end
 	end)
 	if not ok then
 		warn("[PlayTrackService] steps " .. tostring(err))
@@ -220,6 +343,7 @@ local function leave(player)
 	cross(player, s, elapsed) -- 区切りをこえた直後（次に見る前）に出て行った分
 	local seconds = math.clamp(math.floor(elapsed), 0, T.SECONDS_MAX)
 	send(player, "PlayLeave", seconds, lenOf(seconds), s.last, newOf(s))
+	closeRush(player, s, true) -- PLAY-STEPS-003: ラッシュの最中に出て行った
 	steps(s, elapsed)
 end
 
@@ -233,6 +357,13 @@ function PlayTrackService.init()
 	local function join(player)
 		if not sessions[player] then
 			sessions[player] = { t0 = os.clock(), did = {}, list = {}, last = "none", mark = 1, new = nil, cut = false, keptCut = {} }
+			if detailOn() then
+				local n = {}
+				for _, act in ipairs(LOG.STEPS_COUNT) do
+					n[act] = 0
+				end
+				sessions[player].d = { flow = {}, flowLast = nil, n = n }
+			end
 		end
 	end
 	Players.PlayerAdded:Connect(join)
@@ -243,7 +374,8 @@ function PlayTrackService.init()
 	-- PLAY-STEPS-001: サーバーが閉じるとき、まだ残っている人の分も、最後の送りの前にしめる（leave は 1 人 1 回だけ動く）
 	-- 解析のイベント（PlayLeave など）はここでは出さない（閉じるときのイベントの出方は前のまま）
 	PlayLogService.onClose(function()
-		for _, s in pairs(sessions) do
+		for player, s in pairs(sessions) do
+			closeRush(player, s, false) -- PLAY-STEPS-003: サーバーが閉じた（出て行ったのではない → other など）
 			steps(s, os.clock() - s.t0)
 		end
 	end)
@@ -262,6 +394,7 @@ function PlayTrackService.init()
 			for player, s in pairs(sessions) do
 				if player.Parent == Players then
 					s.last = stateOf(player)
+					addFlow(s, s.last, now - s.t0) -- PLAY-STEPS-003
 					cross(player, s, now - s.t0)
 				end
 			end

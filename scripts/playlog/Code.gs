@@ -290,10 +290,24 @@ function attrRow_(r) {
 // KEEP_DAYS 日より古い行は 1 日 1 回の purgeOld で消す。
 // 返事には kind: 'steps' と、受けた数 n・捨てた数 drop を入れる（ゲーム側は kind のない返事＝古い版の受け口 を「届いていない」とあつかう）
 var STEPS_SHEET = 'roblox_play_steps';
-var STEPS_HEADER = ['日と時間帯（日本時間・6 時間ごと）', '遊んだ秒', 'はじめての人か', '出た時にしていた事', 'した事（英字:入ってからの秒）', 'place の版'];
+var STEPS_HEADER_BASE = ['日と時間帯（日本時間・6 時間ごと）', '遊んだ秒', 'はじめての人か', '出た時にしていた事', 'した事（英字:入ってからの秒）', 'place の版'];
+// PLAY-STEPS-003（オーナー 2026-12-25）: 今の 6 列の右に 4 列を足す（前の 6 列の意味と順番は変えない）。
+// 新しい列のない古い行（古い版のゲーム・STEPS_DETAIL = false）は、足した 4 列を空にして今までどおり受ける。
+// 見出しの 4 列は、新しい列のある行をはじめて書く時に足す（それまでのシートは 6 列のまま）
+var STEPS_HEADER_MORE = ['様子のならび（英字:入ってからの秒）', 'ラッシュ終了理由', 'ラッシュの破壊（開始後の秒:累計・first=最初の破壊までの秒）', '回数（技・ビル）'];
+var STEPS_HEADER = STEPS_HEADER_BASE.concat(STEPS_HEADER_MORE);
+// 新しい列に入れてよい英字（ゲームの Config.PLAY_LOG と同じ。名前らしい文字列・式・空白・日本語は通さない）
+var STEPS_FLOW_STATES = ['none', 'try', 'townSpar', 'town13', 'town1', 'match', 'ready', 'townWalk', 'gym', 'other'];
+var STEPS_RUSH_END = ['full', 'shrink', 'leaveTown', 'unequip', 'pair', 'noBody', 'quit', 'other'];
+var STEPS_FLOW_RE = new RegExp('^(' + STEPS_FLOW_STATES.join('|') + '):\\d{1,5}(,(' + STEPS_FLOW_STATES.join('|') + '):\\d{1,5}){0,39}$');
+var STEPS_RUSH_RE = /^s5:(\d{1,3}),s10:(\d{1,3}),s15:(\d{1,3}),s20:(\d{1,3}),s30:(\d{1,3})(,first:(\d{1,3}))?$/;
+var STEPS_COUNT_RE = /^attack:\d{1,5},building:\d{1,5}$/;
 var STEPS_MIN = 5; // この行数がたまるまでシートに書かない
 var STEPS_STATE_KEY = 'STEPS_STATE'; // ためている行 w と、さいきん受けた束の id s（JSON・1 つのプロパティ）
-var STEPS_WAIT_BYTES = 4500; // ためている行がこの大きさをこえたら 5 行にたりなくても書き出す（プロパティ 1 つの上限 約 9KB に入れる）
+// ためている行がこの大きさをこえたら 5 行にたりなくても書き出す（プロパティ 1 つの上限 約 9KB に入れる）。
+// PLAY-STEPS-003 で 1 行が長くなった（新しい列は多くて 約 1.1KB）ので 4500 → 4000。束の id の控え（多くて 約 2.4KB）と合わせて 約 6.4KB
+var STEPS_WAIT_BYTES = 4000;
+var STEPS_PROP_MAX = 8500; // 1 つのプロパティに書く大きさの上限（Apps Script は 1 つ 約 9KB まで）
 var STEPS_SEEN_MAX = 60; // 束の id の控えの数（ゲーム側の送り直しは 3 回・長くて 20 分ほど。キャッシュ 6 時間と合わせて足りる）
 
 function stepsSheet_(create) {
@@ -305,12 +319,54 @@ function stepsSheet_(create) {
     sh = ss.insertSheet(STEPS_SHEET);
   }
   if (create && sh.getLastRow() === 0) {
-    sh.appendRow(STEPS_HEADER);
+    sh.appendRow(STEPS_HEADER_BASE);
     sh.setFrozenRows(1);
     sh.getRange('A:A').setNumberFormat('@');
     sh.getRange('C:E').setNumberFormat('@');
   }
   return sh;
+}
+
+// PLAY-STEPS-003: 見出しの右に 4 列を足す（G〜J。もうあれば何もしない）。文字の列として書く（式としてよまれない）
+function stepsHeaderMore_(sh) {
+  var base = STEPS_HEADER_BASE.length;
+  if (sh.getMaxColumns() < STEPS_HEADER.length) sh.insertColumnsAfter(sh.getMaxColumns(), STEPS_HEADER.length - sh.getMaxColumns());
+  var got = sh.getRange(1, base + 1, 1, STEPS_HEADER_MORE.length).getDisplayValues()[0];
+  if (got.join('') === STEPS_HEADER_MORE.join('')) return;
+  sh.getRange(1, base + 1, 1, STEPS_HEADER_MORE.length).setValues([STEPS_HEADER_MORE]);
+  sh.getRange('G:J').setNumberFormat('@');
+}
+
+// 新しい列が 1 つでも来ているか（古い行は 4 つともない）
+function stepsHasMore_(r) {
+  return ['flow', 'rushEnd', 'rush', 'counts'].some(function (k) {
+    return Object.prototype.hasOwnProperty.call(r, k);
+  });
+}
+
+// PLAY-STEPS-003: 新しい 4 列を確かめる。正しければ [様子, 理由, 破壊, 回数]、ちがえば null（行ごと捨てる）
+function stepsMore_(r) {
+  if (typeof r.flow !== 'string' || typeof r.rushEnd !== 'string' || typeof r.rush !== 'string' || typeof r.counts !== 'string') return null;
+  if (r.flow.length > 1000 || (r.flow !== '' && !STEPS_FLOW_RE.test(r.flow))) return null;
+  if (r.rushEnd !== '' && STEPS_RUSH_END.indexOf(r.rushEnd) < 0) return null;
+  if ((r.rushEnd === '') !== (r.rush === '')) return null; // ラッシュをしていない回は両方空・した回は両方ある
+  if (r.rush !== '') {
+    var m = STEPS_RUSH_RE.exec(r.rush);
+    if (!m) return null;
+    for (var i = 2; i <= 5; i++) {
+      if (Number(m[i]) < Number(m[i - 1])) return null; // 累計なので へらない
+    }
+    if (m[7] !== undefined && Number(m[7]) > 999) return null;
+  }
+  if (!STEPS_COUNT_RE.test(r.counts)) return null;
+  return [r.flow, r.rushEnd, r.rush, r.counts];
+}
+
+// 書く行を 10 列にそろえる（前の版の受け口でためていた 6 列の行は、右を空に）
+function stepsPad_(row) {
+  var out = row.slice(0, STEPS_HEADER.length);
+  while (out.length < STEPS_HEADER.length) out.push('');
+  return out;
 }
 
 // 行 1 つを確かめて、シートに書く形にする。形がちがえば null
@@ -330,7 +386,10 @@ function stepsRow_(r, today, oldest) {
   if (r.steps.length > 1000) return null;
   if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,39}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
   var ver = (typeof r.ver === 'number' && isFinite(r.ver) && r.ver >= 0 && r.ver <= 1000000) ? Math.round(r.ver) : 0;
-  return [r.hour, sec, r['new'], r.last, r.steps, ver];
+  var base = [r.hour, sec, r['new'], r.last, r.steps, ver];
+  if (!stepsHasMore_(r)) return base; // 古い行（6 列）は今までどおり
+  var more = stepsMore_(r);
+  return more ? base.concat(more) : null; // 新しい列がある行は、決まった英字と数だけを通す
 }
 
 // ためている行 w・さいきん受けた束の id s・シートに書いている途中の行 p を、1 つのプロパティで読み書きする。
@@ -405,14 +464,21 @@ function onSteps_(rows, batchId) {
     // 1) 控えを 1 回で書きかえる（書く行は p に入れる＝まだシートに出ていない印）
     // 2) シートに書いて確定する  3) p を空にする。
     // 2 で失敗したら p がのこり、次の回にためている行へもどる（失わない）。3 だけ失敗したら、その行は次の回にもう 1 度書かれうる（まれ）
-    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: write }));
+    // PLAY-STEPS-003: 書く行が長くて 1 つのプロパティ（約 9KB）に入らない時は、p をのこさずに書く
+    // （そのときだけ、シートへの書きこみが失敗すると その行は失われる。ためる行 w と控え s は今までどおり守る）
+    var keepP = JSON.stringify({ w: wait, s: st.s, p: write }).length <= STEPS_PROP_MAX;
+    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: keepP ? write : [] }));
     cache.put('s_' + batchId, '1', 21600);
     if (write.length > 0) {
       var sh = stepsSheet_(true);
+      var wide = write.some(function (x) { return x.length > STEPS_HEADER_BASE.length; });
+      if (wide) stepsHeaderMore_(sh); // 新しい列のある行をはじめて書く時に、見出しを足す
+      var width = wide || sh.getLastColumn() > STEPS_HEADER_BASE.length ? STEPS_HEADER.length : STEPS_HEADER_BASE.length;
+      write = write.map(function (x) { return stepsPad_(x).slice(0, width); });
       var start = lastDataRow_(sh) + 1;
       var need = start + write.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
-      sh.getRange(start, 1, write.length, STEPS_HEADER.length).setValues(write);
+      sh.getRange(start, 1, write.length, width).setValues(write);
       SpreadsheetApp.flush(); // ロックを外す前に書きこみを確定する
       props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: [] }));
     }

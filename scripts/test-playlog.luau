@@ -186,6 +186,8 @@ local jTel = jp("kid_tel", 903, "yes", { SourcePlaceId = 777, SourceGameId = 888
 local jNorm = jp("kid_norm", 904, "err", {})
 local jErr = jp("kid_jerr", 905, nil, "err")
 local jZero = jp("kid_zero", 906, nil, { ReferredByPlayerId = 0, LaunchData = "" })
+local qMax = Config.PLAY_LOG.MAX_QUEUE
+Config.PLAY_LOG.MAX_QUEUE = 20 -- 6 行を一度にためる（5 では 1 行目が捨てられて、テストがこわれていた。PLAY-STEPS-003 で直した）
 for _, pl in ipairs({ jInv, jLink, jTel, jNorm, jErr, jZero }) do addedCb(pl) end
 for _, pl in ipairs({ jInv, jLink, jTel, jNorm, jErr, jZero }) do removingCb(pl) end
 local rj = S._rows()
@@ -202,6 +204,7 @@ local jk = 0
 for _ in pairs(ji) do jk += 1 end
 check(jk == 11, "項目は 6 つと言語・Premium・年齢確認・本人確認・道すじだけ")
 for _ = 1, 6 do table.remove((S._rows())) end
+Config.PLAY_LOG.MAX_QUEUE = qMax
 Enum = nil
 
 -- 送る
@@ -373,6 +376,82 @@ check(string.find(sb, '"new":"unknown"', 1, true) ~= nil and string.find(sb, '"l
 check(string.find(sb, "userId", 1, true) == nil and string.find(sb, "name", 1, true) == nil and string.find(sb, "country", 1, true) == nil, "名前・UserId・国は入らない")
 local _, btT = S._steps()
 check(#btT == 0, "行動の記録も届いたら残らない")
+
+-- PLAY-STEPS-003: 様子のならび・ラッシュの終わり・破壊の数・回数（STEPS_DETAIL の時だけ・決まった英字と数だけ）
+do
+	local P = Config.PLAY_LOG
+	P.MAX_QUEUE = 100
+	P.STEPS_FLOW_MAX = 40
+	P.STEPS_FLOW_STATES = { "none", "try", "townSpar", "town13", "town1", "match", "ready", "townWalk", "gym", "other" }
+	P.STEPS_RUSH_END = { "full", "shrink", "leaveTown", "unequip", "pair", "noBody", "quit", "other" }
+	P.STEPS_RUSH_AT = { 5, 10, 15, 20, 30 }
+	P.STEPS_COUNT = { "attack", "building" }
+	local detail = {
+		flow = { { "gym", 2 }, { "try", 6.7 }, { "Ryota", 8 }, { "town13", 22 }, { "=1+1", 30 }, { "town1", 48 }, "bad" },
+		rushEnd = "shrink",
+		rushHits = { 1, 3, 2, 4, 4 }, -- 3 番目がへっている（まちがい）→ 前の数にそろえる
+		rushFirst = 3.9,
+		counts = { attack = 12.6, building = 3, name = 5 },
+		userId = 111,
+	}
+	local function lastRow()
+		local rws = S._steps()
+		return rws[#rws]
+	end
+	local function keyCount(t)
+		local n = 0
+		for _ in pairs(t) do n += 1 end
+		return n
+	end
+	P.STEPS_DETAIL = false
+	S.addSteps(40, "new", "town13", { "attack" }, { attack = 4 }, detail)
+	local r0 = lastRow()
+	-- まねの game には PlaceVersion がないので、ver をのぞいた 5 つで見る
+	check(keyCount(r0) == 5 and r0.flow == nil and r0.rushEnd == nil and r0.rush == nil and r0.counts == nil, "STEPS_DETAIL = false なら送る中身は前と同じ 6 項目")
+	P.STEPS_DETAIL = true
+	S.addSteps(40, "new", "town13", { "attack" }, { attack = 4 })
+	check(keyCount(lastRow()) == 5, "足す物がない呼び方（前のまま）でも 6 項目")
+	S.addSteps(40, "new", "town13", { "attack" }, { attack = 4 }, detail)
+	local r1 = lastRow()
+	check(keyCount(r1) == 9, "STEPS_DETAIL = true で 4 項目を足す（10 項目）")
+	check(r1.flow == "gym:2,try:6,town13:22,town1:48", "様子は決まった英字と秒だけ（名前らしい物・式・形のちがう物は入れない）")
+	check(r1.rushEnd == "shrink" and r1.rush == "s5:1,s10:3,s15:3,s20:4,s30:4,first:3", "ラッシュの終わりと、秒ごとの累計（へらない）・最初の破壊までの秒")
+	check(r1.counts == "attack:12,building:3", "回数は技とビルだけ")
+	check(r1.userId == nil and r1.name == nil and r1.country == nil, "名前・UserId・国は入らない")
+	S.addSteps(40, "new", "gym", {}, {}, { flow = {}, counts = {} })
+	local r2 = lastRow()
+	check(r2.rushEnd == "" and r2.rush == "" and r2.flow == "" and r2.counts == "attack:0,building:0", "ラッシュをしていない回は空・回数は 0")
+	S.addSteps(40, "new", "gym", {}, {}, { rushEnd = "kicked", rushHits = { 1, 1, 1, 1, 1 }, counts = {} })
+	check(lastRow().rushEnd == "" and lastRow().rush == "", "決まっていない理由は入れない")
+	S.addSteps(40, "new", "gym", {}, {}, { rushEnd = "quit", rushHits = { 0, 0, 0, 0, 0 }, counts = {} })
+	check(lastRow().rush == "s5:0,s10:0,s15:0,s20:0,s30:0", "最初の破壊がなければ first は入れない")
+	local long = {}
+	for i = 1, 60 do
+		table.insert(long, { if i % 2 == 0 then "town13" else "town1", i * 2 })
+	end
+	S.addSteps(40, "new", "gym", {}, {}, { flow = long, counts = {} })
+	local _, nFlow = string.gsub(lastRow().flow, ",", "")
+	check(nFlow + 1 == 40, "様子のならびは 1 行 40 こまで")
+	-- 1 つの束は STEPS_BATCH 行まで（MAX_BATCH のほうが小さければそちら）
+	P.STEPS_BATCH = 1
+	clock += 10000
+	local nB = #posts
+	S._flush(false)
+	local stepPosts = 0
+	for i = nB + 1, #posts do
+		if string.find(posts[i].Body, '"kind":"steps"', 1, true) then
+			stepPosts += 1
+			local _, cnt = string.gsub(posts[i].Body, '"hour"', "")
+			check(cnt == 1, "行動の束は STEPS_BATCH 行まで（" .. i .. "）")
+		end
+	end
+	check(stepPosts >= 2, "長い行は小さな束に分けて送る")
+	P.STEPS_BATCH = 5
+	P.MAX_QUEUE = 5
+	clock += 10000
+	S._flush(false)
+	check(#(select(1, S._steps())) == 0 and #(select(2, S._steps())) == 0, "のこりも送り終える")
+end
 local r4 = { UserId = 904, Name = "kid_mix" }
 addedCb(r4) removingCb(r4)
 S.addSteps(10, "back", "gym", {}, {})

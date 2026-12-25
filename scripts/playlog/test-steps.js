@@ -1,7 +1,12 @@
 // PLAY-STEPS-001: Code.gs の行動の記録の受け口を、まねの Apps Script で確かめる。使い方: node scripts/playlog/test-steps.js scripts/playlog/Code.gs
 const vm=require('vm'),fs=require('fs');
 const props={}, cache={}; let sheet=null, flushed=0;
-function mkSheet(){const rows=[];return {rows,getLastRow:()=>rows.length,appendRow:r=>rows.push(r),setFrozenRows(){},getRange(a,b,c,d){return {setNumberFormat(){},setValues(v){v.forEach((r,i)=>rows[a-1+i]=r)},getDisplayValues:()=>rows.slice(a-1,a-1+c).map(r=>[String(r[0])])}},getMaxRows:()=>1000,insertRowsAfter(){}}}
+function mkSheet(){const rows=[];return {rows,getLastRow:()=>rows.length,getLastColumn:()=>rows.reduce((m,r)=>Math.max(m,r.filter(x=>x!==''&&x!==undefined).length),0),getMaxColumns:()=>26,insertColumnsAfter(){},appendRow:r=>rows.push(r.slice()),setFrozenRows(){},getRange(a,b,c,d){
+ if(typeof a==='string')return {setNumberFormat(){}};
+ return {setNumberFormat(){},
+  setValues(v){v.forEach((r,i)=>{const row=rows[a-1+i]||[];r.forEach((x,j)=>row[b-1+j]=x);rows[a-1+i]=row})},
+  getDisplayValues:()=>{const out=[];for(let i=0;i<c;i++){const row=rows[a-1+i]||[];const o=[];for(let j=0;j<(d||1);j++)o.push(row[b-1+j]===undefined?'':String(row[b-1+j]));out.push(o)}return out}}},
+ getMaxRows:()=>1000,insertRowsAfter(){}}}
 const c={console,JSON,Math,Date,
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=v},deleteProperty:k=>delete props[k],getProperties:()=>props})},
  CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>{cache[k]=v}})},
@@ -13,14 +18,14 @@ const c={console,JSON,Math,Date,
 vm.createContext(c);vm.runInContext(fs.readFileSync(process.argv[2],'utf8')+';function lastDataRow_(sh){return sh.getLastRow()}',c);
 const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const row=(s)=>({hour:day+' 12',seconds:s,new:'new',last:'town',steps:'tryStart:5',ver:734});
-const g=i=>'0000000'+i+'-0000-0000-0000-000000000000';
+const g=i=>String(i).padStart(8,'0')+'-0000-0000-0000-000000000000';
 const call=(rows,i)=>JSON.parse(c.onSteps_(rows,g(i)).text);
 const A=(x,m)=>{if(!x){console.log('FAIL',m);process.exitCode=1}else console.log('ok',m)};
 let r=call([row(10),row(15),{bad:1}],1); A(r.ok&&r.kind==='steps'&&r.n===2&&r.drop===1,'n と drop を返す'); A(sheet===null,'5 行たまるまで書かない');
 r=call([row(10)],1); A(r.dup===true,'同じ束は 2 回受けない'); A(JSON.parse(props.STEPS_STATE).w.length===2,'重ねてためない');
 delete cache['s_'+g(1)]; r=call([row(10)],1); A(r.dup===true,'キャッシュが消えても控えで見分ける');
 r=call([row(20),row(25)],2); A(sheet===null,'4 行ではまだ');
-r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&JSON.parse(props.STEPS_STATE).w.length===0&&flushed===1,'5 行でまとめて書く・控えを空に');
+r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&JSON.parse(props.STEPS_STATE).w.length===0&&flushed>=1,'5 行でまとめて書く・控えを空に（flush の数は、finally でも呼ぶので 1 以上）');
 A(sheet.rows.slice(1).every(x=>x.length===6)&&sheet.rows.slice(1).map(x=>x[1]).sort().join()==='10,15,20,25,30','6 列・時刻と id なし・全部の行');
 r=JSON.parse(c.onSteps_([row(5)],'=evil').text); A(r.ok===false,'GUID でない id は受けない');
 // ためている間に期限をこえた行は、シートに出さずに捨てる
@@ -44,3 +49,47 @@ A(threw&&sheet.rows.length===11&&JSON.parse(props.STEPS_STATE).p.length===5,'シ
 fail=false; r=call([row(65)],6); A(r.dup===true,'同じ束の送り直しは受けない');
 r=call([row(90)],7); A(sheet.rows.length===17&&JSON.parse(props.STEPS_STATE).p.length===0,'次の回に、書けなかった 5 行と新しい 1 行をまとめて書く');
 props.STEPS_STATE='{broken'; threw=false; try{call([row(95)],8)}catch(e){threw=true} A(threw,'控えがこわれていたら空にもどさず失敗にする');
+
+// ---- PLAY-STEPS-003: 新しい 4 列（様子のならび・ラッシュ終了理由・ラッシュの破壊・回数）----
+const full=(sec,o)=>Object.assign(row(sec),{flow:'gym:2,try:6,town13:22,town1:48',rushEnd:'shrink',rush:'s5:1,s10:2,s15:2,s20:2,s30:2,first:3',counts:'attack:12,building:3'},o||{});
+let before=sheet.rows.length;
+props.STEPS_STATE=JSON.stringify({w:[],s:[],p:[]});
+// 古い 6 列の行と新しい列の行が まざっても通る。名前・式・空白・日本語・知らない英字は落ちる
+const bad=[
+ full(100,{flow:'Ryota123:5'}), full(105,{flow:'=HYPERLINK("x"):5'}), full(110,{flow:'gym:2, try:6'}), full(115,{flow:'ジム:2'}),
+ full(120,{rushEnd:'kicked'}), full(125,{rush:'s5:3,s10:1,s15:1,s20:1,s30:1'}), full(130,{counts:'attack:1,building:1,name:2'}),
+ full(135,{rushEnd:'',rush:'s5:1,s10:1,s15:1,s20:1,s30:1'}), full(140,{counts:5}), full(145,{flow:undefined}),
+ Object.assign(row(150),{flow:'gym:2'}), full(155,{rushEnd:'full',rush:'=1+1'}),
+];
+r=call([row(200),full(205),full(210,{rushEnd:'',rush:'',flow:''}),full(215,{rushEnd:'quit',rush:'s5:0,s10:0,s15:0,s20:0,s30:0'}),full(220,{rushEnd:'full'})].concat(bad),20);
+A(r.ok&&r.n===5&&r.drop===bad.length,'古い 6 列の行・正しい新しい行は通り、名前・式・空白・日本語・知らない理由・へる累計・足りない列は落ちる（n='+r.n+' drop='+r.drop+'）');
+A(sheet.rows.length===before+5,'5 行たまったので書く');
+A(sheet.rows[0].length===10&&sheet.rows[0][6]==='様子のならび（英字:入ってからの秒）'&&sheet.rows[0][9]==='回数（技・ビル）','見出しの右に 4 列（前の 6 列はそのまま）');
+const added=sheet.rows.slice(before);
+A(added.every(x=>x.length===10),'書いた行はみな 10 列');
+const old6=added.find(x=>x[1]===200); A(old6&&old6.slice(6).every(v=>v==='')&&old6[4]==='tryStart:5','古い行は新しい 4 列が空・前の 6 列の中身は同じ');
+const nw=added.find(x=>x[1]===205); A(nw&&nw[6]==='gym:2,try:6,town13:22,town1:48'&&nw[7]==='shrink'&&nw[8].startsWith('s5:1')&&nw[9]==='attack:12,building:3','新しい行は 4 列に入る');
+A(added.find(x=>x[1]===210)[7]===''&&added.find(x=>x[1]===215)[8]==='s5:0,s10:0,s15:0,s20:0,s30:0','ラッシュをしていない回は空・破壊 0 も通る');
+r=call([full(160,{userId:'123',name:'Ryota'})],23); A(r.n===1&&!JSON.stringify(sheet.rows).concat(props.STEPS_STATE).includes('123')&&!props.STEPS_STATE.includes('Ryota'),'知らない欄（userId・name）は書かない・ためない');
+A(!JSON.stringify(sheet.rows).includes('Ryota')&&!JSON.stringify(sheet.rows).includes('HYPERLINK'),'名前らしい文字・式はシートに出ない');
+// 40 こまで・41 こは落ちる
+const f40=Array.from({length:40},(_,i)=>(i%2?'town13':'town1')+':'+i).join(',');
+r=call([full(300,{flow:f40}),full(305,{flow:f40+',gym:99'})],21); A(r.n===1&&r.drop===1,'様子のならびは 40 こまで');
+// ためていた前の版の 6 列の行と新しい行をいっしょに書く時もそろう
+props.STEPS_STATE=JSON.stringify({w:[[day+' 12',10,'new','town','',1]],s:[],p:[]});
+before=sheet.rows.length; r=call([full(400),full(405),full(410),full(415)],22);
+A(sheet.rows.length===before+5&&sheet.rows.slice(before).every(x=>x.length===10),'前の版でためた 6 列の行も 10 列にそろえて書く');
+// 長い行でもプロパティ 1 つの上限をこえない（こえる時は p を残さない）
+const longSteps=Array.from({length:40},(_,i)=>'abcdefghijklmnop:'+(10000+i)).join(',');
+const longFlow=Array.from({length:40},(_,i)=>'townWalk:'+(10000+i)).join(',');
+props.STEPS_STATE=JSON.stringify({w:[],s:Array.from({length:60},(_,i)=>g(1000+i)),p:[]});
+const sizes=[]; const rs=c.PropertiesService.getScriptProperties;
+c.PropertiesService.getScriptProperties=()=>({...rs(),setProperty(k,v){sizes.push(v.length);props[k]=v}});
+for(let i=0;i<4;i++) call([full(500+i*5,{steps:longSteps,flow:longFlow})],30+i);
+call([1,2,3,4,5].map(i=>full(600+i*5,{steps:longSteps,flow:longFlow})),40);
+c.PropertiesService.getScriptProperties=rs;
+A(Math.max(...sizes)<=8500,'長い行でもプロパティ 1 つは 8500 文字まで（最大 '+Math.max(...sizes)+'）');
+// 新しい列のない前の版のゲームの行だけなら、シートは 6 列のまま（新しいシートで確かめる）
+sheet=null; props.STEPS_STATE=JSON.stringify({w:[],s:[],p:[]});
+call([row(700),row(705),row(710),row(715),row(720)],50);
+A(sheet.rows[0].length===6&&sheet.rows.slice(1).every(x=>x.length===6),'STEPS_DETAIL = false（新しい列なし）だけなら 6 列のまま');
