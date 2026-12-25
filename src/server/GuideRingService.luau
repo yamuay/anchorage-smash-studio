@@ -21,6 +21,8 @@ local FukuokaTown = require(script.Parent.FukuokaTown) -- NAV-10MIN-001
 local N = Config.NEXT_RING
 
 local GuideRingService = {}
+-- 次のビルをさがす広さ（RushService の「大ドカーン」も同じ値を使う）
+GuideRingService.SEARCH_DIST = if type(N) == "table" and type(N.SEARCH_DIST) == "number" then N.SEARCH_DIST else 900
 
 local shown: { [Player]: string } = {} -- 今、輪を出しているビルの id
 
@@ -76,7 +78,7 @@ local function step(player: Player)
 			return -- まだ立っていて近い: そのまま（歩くたびに輪が動かないように）
 		end
 	end
-	local nextOne = TownSmashService.nearestStanding(root.Position, N.SEARCH_DIST)
+	local nextOne = TownSmashService.nearestStanding(root.Position, GuideRingService.SEARCH_DIST)
 	if not nextOne then
 		off(player)
 		return

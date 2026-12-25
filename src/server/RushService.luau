@@ -263,11 +263,20 @@ local function ringId(player: Player): string?
 	if now and TownSmashService.standingDist(now, root.Position) ~= nil then
 		return now
 	end
-	local near = TownSmashService.nearestStanding(root.Position, Config.NEXT_RING.SEARCH_DIST)
+	local near = TownSmashService.nearestStanding(root.Position, GuideRingService.SEARCH_DIST)
 	return if near then near.id else nil
 end
--- told = 「つぎの ビルで」と知らせた回か（持ちこしの 2 回目からは false）
-local function blast(player: Player, s, id: string, told: boolean)
+-- id のビルのまわりに、輪のビルのほかに吹っ飛ばせるビルがあるか
+local function canBlast(player: Player, id: string): boolean
+	local ring = ringId(player)
+	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, 2, nearTry)) do
+		if nextId ~= ring then
+			return true
+		end
+	end
+	return false
+end
+local function blast(player: Player, s, id: string)
 	local round = s.rounds
 	local function going(): boolean
 		return state[player] == s and s.rounds == round and s.endAt ~= nil and os.clock() < s.endAt and inPlay(player, true)
@@ -299,11 +308,7 @@ local function blast(player: Player, s, id: string, told: boolean)
 		end
 	end
 	if hit == 0 then
-		-- まわりに吹っ飛ばせるビルがない: 次に自分でこわしたビルへ持ちこす。知らせ直すのは 1 回だけ（くり返さない）
-		s.blastOwed = round
-		if told then
-			Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next)
-		end
+		s.blastOwed = round -- 待っている間に吹っ飛ばせるビルがなくなった（まれ）: だまって次のビルへ持ちこす
 	end
 end
 -- 自分でこわしたビルを数える（add のあとに呼ぶ。回が続いている時だけ。回を始めたビルも 1 こ目に数える）
@@ -313,16 +318,28 @@ local function countBlast(player: Player?, id: string)
 		return
 	end
 	if s.blastRound ~= s.rounds then
-		s.blastRound, s.blastCount = s.rounds, 0
+		s.blastRound, s.blastCount, s.blastTold = s.rounds, 0, false
 	end
 	s.blastCount += 1
 	local n = s.blastCount % B.EVERY
 	local owed = s.blastOwed == s.rounds
 	if n == 0 or owed then
-		-- 起こしたら、ここから数え直す（持ちこしのすぐあとに、もう 1 回起きたり知らせが重なったりしない・Codex A2 P2）
-		s.blastOwed, s.blastCount = nil, 0
-		task.spawn(blast, player, s, id, not owed)
-	elseif n == B.EVERY - 1 and s.blastCount > 1 then
+		-- ここから数え直す（持ちこしのすぐあとに、もう 1 回起きたり知らせが重なったりしない・Codex A2 P2）
+		s.blastCount = 0
+		-- 起こせるかは、待つ前にここで決める（待ちの間に次のビルをこわしても、順番が入れかわらない・Codex A3 P2）
+		if canBlast(player, id) then
+			s.blastOwed = nil
+			task.spawn(blast, player, s, id)
+		else
+			s.blastOwed = s.rounds -- 次に自分でこわしたビルへ持ちこす
+			if s.blastTold then
+				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next) -- 知らせてあった時だけ、1 回だけ知らせ直す
+			end
+		end
+		s.blastTold = false
+	elseif n == B.EVERY - 1 and s.blastCount > 1 and canBlast(player, id) then
+		-- まわりにビルが少ない所（港など）では知らせない（知らせたのに起きない、をへらす・Studio 12/25）
+		s.blastTold = true
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next)
 	end
 end
