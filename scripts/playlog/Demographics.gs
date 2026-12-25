@@ -7,12 +7,22 @@
 // 2. プロジェクトの設定 → スクリプト プロパティ に 2 つ足す（リポジトリは公開なので、シートの ID とキーはコードに書かない）。
 //    SHEET_ID … 記録するスプレッドシートの ID（URL の /d/ と /edit のあいだ）。
 //    RBX_API_KEY … Creator Hub → Open Cloud → API キー で作ったキー（universe-analytics の universe.analytics:read だけ・対象はこのゲームだけ）。
-// 3. setupDemographics を 1 回実行（許可の画面が出たら自分のアカウントで許可）。毎日の取得が登録され、すぐ 1 回取得する。
+// 3. setupDemographics を 1 回実行（許可の画面が出たら自分のアカウントで許可）。毎日の取得が登録され、
+//    記録を始める日からの全部の日を取り直す（前に入れた行も、下の「少ない人数をかくす」決まりで書き直す）。
+//
+// 少ない人数をかくす（Codex A1 P1）: 同じブックの roblox_play_log には 1 人ずつの入った時刻がある。遊んだ人が少ない日に
+// 年代・性別の人数があると、その日に来た子の年代・性別が分かってしまう。そこで
+//   ・その日の遊んだ人数が DEMO_MIN_COUNT 人より少ない日は、内わけを全部空にする（人数の合計だけ残す）。
+//   ・1〜(DEMO_MIN_COUNT-1) 人の区分は空にする。1 つの軸で空にした区分が 1 つだけなら、合計から引き算で分かるので、
+//     いちばん少ない残りの区分も空にする。
+// 年齢・性別を 1 人ずつ推測する処理はない。
 
 var DEMO_UNIVERSE_ID = '10777313547';
 var DEMO_SHEET = 'roblox_demographics';
 var DEMO_FIRST_DAY = '2026-11-23'; // 記録を始める日
 var DEMO_REFETCH_DAYS = 7; // Roblox があとから数を直すことがあるので、直近の日は毎回取り直す
+var DEMO_MAX_DAYS = 90; // 1 回に取る日数の上限（取りこぼしの日が多いときは次の回につづける）
+var DEMO_MIN_COUNT = 5; // これより少ない人数は内わけを出さない（上の「少ない人数をかくす」）
 var DEMO_API = 'https://apis.roblox.com/analytics-query-api/';
 
 // [API の軸, API の値, 見出し]
@@ -45,34 +55,74 @@ function setupDemographics() {
   if (!has) {
     ScriptApp.newTrigger('pullDemographics').timeBased().everyDays(1).atHour(11).inTimezone('Asia/Tokyo').create();
   }
-  pullDemographics();
+  pullDemographics_(true);
 }
 
 function pullDemographics() {
-  var sh = demoSheet_();
-  var rowOf = demoRows_(sh);
+  pullDemographics_(false);
+}
+
+// all = true なら、記録を始める日から全部取り直す（DEMO_MAX_DAYS 日ずつ）
+function pullDemographics_(all) {
   var today = demoDay_(new Date());
-  // 抜けた日があれば、そこから取り直す（トリガーが止まっていた分も埋まる）
-  var start = demoDay_(new Date(Date.now() - DEMO_REFETCH_DAYS * 86400000));
-  for (var d = DEMO_FIRST_DAY; d < start; d = demoNext_(d)) {
-    if (!rowOf[d]) { start = d; break; }
+  var recent = demoDay_(new Date(Date.now() - DEMO_REFETCH_DAYS * 86400000));
+  var start;
+  if (all) {
+    start = DEMO_FIRST_DAY;
+  } else {
+    // 抜けた日があれば、そこから取り直す（トリガーが止まっていた分も埋まる）
+    var rowOf0 = demoRows_(demoSheet_());
+    start = recent;
+    for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
+      if (!rowOf0[d]) { start = d; break; }
+    }
   }
   if (start < DEMO_FIRST_DAY) start = DEMO_FIRST_DAY;
-  var total = demoQuery_(null, start, today)[''] || {};
+  while (start < today) {
+    var end = demoAddDays_(start, DEMO_MAX_DAYS);
+    if (end > today) end = today;
+    pullRange_(start, end, recent);
+    if (!all) break; // 毎日の回は 1 区切りだけ（のこりは次の日につづける）
+    start = end;
+  }
+}
+
+// [start, end) の日を取って書く。recent より前で Roblox が数を返さなかった日は、空の行を書いて
+// 「取り終えた日」にする（遊んだ人が 0 人の日や、出さない日を毎回取り直しつづけないように）
+function pullRange_(start, end, recent) {
+  var total = demoQuery_(null, start, end)[''] || {};
   var by = {};
-  ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) { by[dim] = demoQuery_(dim, start, today); });
-  var rows = demoBuild_(total, by, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss'));
-  rows.forEach(function (r) {
-    var at = rowOf[r[0]];
-    if (at) sh.getRange(at, 1, 1, r.length).setValues([r]);
-    else sh.appendRow(r);
-  });
-  console.log('demographics ' + rows.length + ' days');
+  ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) { by[dim] = demoQuery_(dim, start, end); });
+  var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
+  var rows = demoBuild_(total, by, now);
+  for (var d = start; d < end && d < recent; d = demoNext_(d)) {
+    if (total[d] === undefined) rows.push([d, ''].concat(DEMO_COLS.map(function () { return ''; })).concat([now]));
+  }
+  // 書くあいだはロック（手で動かした回とトリガーの回が重なっても、同じ日を 2 行にしない）
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = demoSheet_();
+    var rowOf = demoRows_(sh); // ロックの中で読み直す
+    rows.forEach(function (r) {
+      var at = rowOf[r[0]];
+      if (!at) {
+        at = Math.max(sh.getLastRow(), 1) + 1;
+        rowOf[r[0]] = at;
+      }
+      sh.getRange(at, 1).setNumberFormat('@');
+      sh.getRange(at, 1, 1, r.length).setValues([r]);
+    });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  console.log('demographics ' + start + '..' + end + ' ' + rows.length + ' rows');
 }
 
 // 1 日 1 行にする。total = { 日: 人数 }、by = { 軸: { 値: { 日: 人数 } } }
 // 人数のない区分は 0。ただし年代・性別の合計が全体より少ない日は、Roblox が少人数の区分をかくした
-// おそれがあるので、ない区分を 0 と決めつけず空のままにする
+// おそれがあるので、ない区分を 0 と決めつけず空のままにする。そのあと少ない人数をかくす（demoHide_）
 function demoBuild_(total, by, now) {
   return Object.keys(total).sort().map(function (day) {
     var sum = { AgeGroupV2: 0, Gender: 0 };
@@ -84,8 +134,36 @@ function demoBuild_(total, by, now) {
       if (s && s[day] !== undefined) return s[day];
       return sum[c[0]] !== undefined && sum[c[0]] < total[day] ? '' : 0;
     });
-    return [day, total[day]].concat(cells).concat([now]);
+    return [day, total[day]].concat(demoHide_(total[day], cells)).concat([now]);
   });
+}
+
+// 少ない人数をかくす（ファイルの先頭の説明）。cells は DEMO_COLS の順
+function demoHide_(total, cells) {
+  var out = cells.slice();
+  if (!(typeof total === 'number' && total >= DEMO_MIN_COUNT)) {
+    return out.map(function () { return ''; });
+  }
+  ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) {
+    var idx = [];
+    DEMO_COLS.forEach(function (c, i) { if (c[0] === dim) idx.push(i); });
+    var hidden = 0;
+    idx.forEach(function (i) {
+      if (typeof out[i] === 'number' && out[i] > 0 && out[i] < DEMO_MIN_COUNT) {
+        out[i] = '';
+        hidden++;
+      }
+    });
+    if (hidden === 1) {
+      // 1 つだけだと合計から引き算で分かるので、いちばん少ない残りの区分もかくす
+      var min = -1;
+      idx.forEach(function (i) {
+        if (typeof out[i] === 'number' && out[i] > 0 && (min < 0 || out[i] < out[min])) min = i;
+      });
+      if (min >= 0) out[min] = '';
+    }
+  });
+  return out;
 }
 
 // { 値: { 日: 人数 } } を返す（区分なしのときの値は ''）
@@ -104,7 +182,10 @@ function demoQuery_(dim, start, end) {
   (res.response.values || []).forEach(function (s) {
     var key = s.breakdowns && s.breakdowns.length ? s.breakdowns[0].value : '';
     out[key] = {};
-    s.dataPoints.forEach(function (p) { out[key][p.time.slice(0, 10)] = p.value; });
+    s.dataPoints.forEach(function (p) {
+      var day = p.time.slice(0, 10);
+      if (day >= start && day < end) out[key][day] = p.value; // たのんだ範囲の日だけ
+    });
   });
   return out;
 }
@@ -123,6 +204,7 @@ function demoFetch_(path, body) {
   return JSON.parse(r.getContentText());
 }
 
+// 見出しがちがうタブ（別の表など）には書かない（Codex A1 P2）
 function demoSheet_() {
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   if (!id) throw new Error('スクリプト プロパティに SHEET_ID がありません');
@@ -131,19 +213,30 @@ function demoSheet_() {
   if (sh.getLastRow() === 0) {
     sh.appendRow(DEMO_HEADER);
     sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('@'); // 日は文字のまま（日付に変えられないように）
+  } else {
+    var got = sh.getRange(1, 1, 1, DEMO_HEADER.length).getDisplayValues()[0];
+    if (got.join('\u0001') !== DEMO_HEADER.join('\u0001')) {
+      throw new Error(DEMO_SHEET + ' の 1 行目の見出しがちがうので書きません');
+    }
   }
   return sh;
 }
 
+// { 'yyyy-MM-dd': 行 }。A 列が日付の値になっていても、シートのタイムゾーンで文字にしてくらべる（Codex A1 P1）
 function demoRows_(sh) {
   var last = sh.getLastRow();
   var out = {};
   if (last < 2) return out;
-  sh.getRange(2, 1, last - 1, 1).getDisplayValues().forEach(function (r, i) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(r[0])) out[r[0]] = i + 2;
+  var tz = sh.getParent().getSpreadsheetTimeZone();
+  sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) {
+    var v = r[0];
+    var s = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v).trim().replace(/\//g, '-');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s) && !out[s]) out[s] = i + 2;
   });
   return out;
 }
 
 function demoDay_(d) { return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd'); }
-function demoNext_(day) { return demoDay_(new Date(Date.parse(day + 'T00:00:00Z') + 86400000)); }
+function demoAddDays_(day, n) { return demoDay_(new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000)); }
+function demoNext_(day) { return demoAddDays_(day, 1); }

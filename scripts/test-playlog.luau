@@ -143,7 +143,7 @@ check(rr[4].country == "", "取れないときは空")
 table.remove(rr, 4) table.remove(rr, 3) table.remove(rr, 2)
 -- 属性（PLAY-LOG-006）: アカウントの日数・言語・Premium・年齢確認
 Enum = { MembershipType = { Premium = "Premium" }, AgeCheckStatus = { Checked = "Checked" } }
-local full = { UserId = 777, Name = "kid_full", AccountAge = 30, LocaleId = "ja-JP", MembershipType = "Premium", AgeChecked = "Checked" }
+local full = { UserId = 777, Name = "kid_full", AccountAge = 30, LocaleId = "ja-JP", HasRobloxSubscription = true, MembershipType = "None", AgeChecked = "Checked" }
 local odd = { UserId = 888, Name = "kid_odd", AccountAge = 5, LocaleId = "<b>x", MembershipType = "None", AgeChecked = "Unchecked" }
 addedCb(full) addedCb(odd) removingCb(full) removingCb(odd)
 local ra = S._rows()
@@ -154,6 +154,17 @@ local fk = 0
 for _ in pairs(fr) do fk += 1 end
 check(fk == 10, "属性が取れたときの項目は 6 つと属性 4 つだけ")
 table.remove(ra) table.remove(ra)
+-- 古い Roblox（HasRobloxSubscription がない）では MembershipType で見る
+local oldp = { UserId = 889, Name = "kid_oldp", MembershipType = "Premium" }
+addedCb(oldp) removingCb(oldp)
+check(S._rows()[#S._rows()].premium == true, "HasRobloxSubscription がなければ MembershipType で Premium を見る")
+table.remove((S._rows()))
+-- 1 つの属性を読むと例外になっても、ほかの属性と行は残る
+local boom = setmetatable({ UserId = 890, Name = "kid_boom", AccountAge = 12, HasRobloxSubscription = false, AgeChecked = "Checked" }, { __index = function(_, k) if k == "LocaleId" then error("no locale") end return nil end })
+addedCb(boom) removingCb(boom)
+local bo = S._rows()[#S._rows()]
+check(bo.name == "kid_boom" and bo.accountAge == 12 and bo.locale == "" and bo.premium == false and bo.ageChecked == true, "属性の 1 つが例外でも、ほかの属性と行は残る")
+table.remove((S._rows()))
 Enum = nil
 
 -- 送る

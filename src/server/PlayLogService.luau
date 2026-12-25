@@ -381,7 +381,13 @@ local function attrsOf(player)
 		end
 	end)
 	pcall(function()
-		a.premium = player.MembershipType == Enum.MembershipType.Premium
+		-- 公式の Player の説明で、サブスクリプション（Premium）の確認は MembershipType より HasRobloxSubscription を使う（Codex A1 P3）
+		local sub = player.HasRobloxSubscription
+		if type(sub) == "boolean" then
+			a.premium = sub
+		else
+			a.premium = player.MembershipType == Enum.MembershipType.Premium
+		end
 	end)
 	pcall(function()
 		a.ageChecked = player.AgeChecked == Enum.AgeCheckStatus.Checked

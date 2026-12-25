@@ -79,10 +79,27 @@ function getSheet_() {
   return sh;
 }
 
-// I〜L 列が属性の列か（見出しで確かめる）
-function hasAttrs_(sh) {
-  if (sh.getMaxColumns() < ATTR_COL + ATTR_HEADER.length - 1) return false;
-  return sh.getRange(1, ATTR_COL, 1, ATTR_HEADER.length).getDisplayValues()[0].join() === ATTR_HEADER.join();
+// I〜L 列の形（見出しで確かめる。書く・消す前に毎回 1 回だけ見る）:
+//   'attrs'  … I〜L の見出しが ATTR_HEADER のとおり。A〜L を 1 つの範囲として、いっしょに書く・消す
+//   'legacy' … I〜L の見出しに属性の名前が 1 つもない（属性の列を足す前のシート）。A〜H だけ書く・消す
+//   'broken' … 属性の名前が一部だけある・順番がちがう。A〜H と I〜L の行がずれて、別の子の行に属性が
+//              つくおそれがあるので、書かない・消さない（エラーにして、オーナーが見出しを直すまで止める）
+function attrMode_(sh) {
+  var w = Math.min(ATTR_HEADER.length, Math.max(0, sh.getMaxColumns() - ATTR_COL + 1));
+  var got = w > 0 ? sh.getRange(1, ATTR_COL, 1, w).getDisplayValues()[0] : [];
+  if (w === ATTR_HEADER.length && got.join('\u0001') === ATTR_HEADER.join('\u0001')) return 'attrs';
+  var any = got.some(function (v) { return ATTR_HEADER.indexOf(String(v).trim()) >= 0; });
+  return any ? 'broken' : 'legacy';
+}
+
+// 書く・消す列の数（A 列から）。'broken' ならエラー
+function dataWidth_(sh) {
+  var mode = attrMode_(sh);
+  if (mode === 'broken') {
+    console.error('roblox_play_log の I〜L 列の見出しが「' + ATTR_HEADER.join('・') + '」とちがいます。直すまで書く・消すを止めます');
+    throw new Error('sheet_header');
+  }
+  return mode === 'attrs' ? ATTR_COL + ATTR_HEADER.length - 1 : HEADER.length;
 }
 
 // A 列の最後のデータの行（見出しだけなら 1）。M 列より右の式や表は数えない
@@ -93,10 +110,10 @@ function lastDataRow_(sh) {
   return bottom.getNextDataCell(SpreadsheetApp.Direction.UP).getRow();
 }
 
-// A〜H 列と属性の I〜L 列のその行だけを消して下を上へ詰める（M 列より右の式や表は動かさない）
-function deleteDataRows_(sh, row, n) {
-  sh.getRange(row, 1, n, HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
-  if (hasAttrs_(sh)) sh.getRange(row, ATTR_COL, n, ATTR_HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
+// A〜H 列（属性の列があれば A〜L 列を 1 つの範囲で）のその行だけを消して下を上へ詰める（M 列より右の式や表は動かさない）。
+// width は dataWidth_ で先に決めた数（1 回の処理のあいだは同じ数を使う）
+function deleteDataRows_(sh, row, n, width) {
+  sh.getRange(row, 1, n, width).deleteCells(SpreadsheetApp.Dimension.ROWS);
 }
 
 function reply_(obj) {
@@ -140,13 +157,18 @@ function doPost(e) {
   }
   try {
     var sh = getSheet_();
+    var width;
+    try {
+      width = dataWidth_(sh); // 見出しがおかしいときは書かない（ゲームはあとで送り直す）
+    } catch (err) {
+      return reply_({ ok: false, error: 'sheet_header' });
+    }
     if (cache.get('b_' + batchId) || seen_(sh, batchId)) {
       return reply_({ ok: true, dup: true }); // 送り直しの束。もう書いてある
     }
     var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
     var erased = loadErased_();
     var out = [];
-    var attrs = [];
     data.rows.forEach(function (r) {
       if (!r) return;
       var joined = String(r.joined || '');
@@ -162,15 +184,14 @@ function doPost(e) {
       if (!/^[A-Za-z0-9_]{1,20}$/.test(name)) return; // Roblox のユーザー名の形だけ（式としてよまれないように）
       var erasedAt = erased[hashUid_(uid)];
       if (erasedAt && joined <= erasedAt) return; // 削除の依頼より前に入った遊びの行は、遅れて届いても書かない
-      out.push([joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country]);
-      attrs.push(attrRow_(r));
+      var row = [joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country];
+      out.push(width > HEADER.length ? row.concat(attrRow_(r)) : row); // A〜L を 1 行でいっしょに書く
     });
     if (out.length > 0) {
       var start = lastDataRow_(sh) + 1;
       var need = start + out.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need); // シートの行が足りなければ足す
-      sh.getRange(start, 1, out.length, HEADER.length).setValues(out);
-      if (hasAttrs_(sh)) sh.getRange(start, ATTR_COL, attrs.length, ATTR_HEADER.length).setValues(attrs);
+      sh.getRange(start, 1, out.length, width).setValues(out);
     }
     cache.put('b_' + batchId, '1', 21600);
     return reply_({ ok: true, n: out.length });
@@ -402,6 +423,7 @@ function purgeOld() {
     var erased = loadErased_();
     Object.keys(erased).forEach(function (h) { if (erased[h] < limit) props.deleteProperty(ERASED_PREFIX + h); });
     var sh = getSheet_();
+    var width = dataWidth_(sh); // 見出しがおかしいときはエラー（毎日のトリガーの失敗としてオーナーにメールが行く）
     var last = lastDataRow_(sh);
     if (last < 2) return;
     var col = sh.getRange(2, 2, last - 1, 1).getDisplayValues(); // 出た時刻
@@ -410,7 +432,7 @@ function purgeOld() {
         // つづいた古い行はまとめて消す
         var j = i;
         while (j - 1 >= 0 && col[j - 1][0] && col[j - 1][0] < limit) j--;
-        deleteDataRows_(sh, j + 2, i - j + 1);
+        deleteDataRows_(sh, j + 2, i - j + 1, width);
         i = j;
       }
     }
@@ -460,13 +482,14 @@ function onRobloxWebhook_(data) {
 // その UserId（D 列）の行をすべて下から消す。消した行の数を返す
 function eraseUser_(uid) {
   var sh = getSheet_();
+  var width = dataWidth_(sh); // 見出しがおかしいときはエラー（控えは先に残してあるので、あとから来る行は書かれない）
   var last = lastDataRow_(sh);
   if (last < 2) return 0;
   var col = sh.getRange(2, 4, last - 1, 1).getDisplayValues();
   var n = 0;
   for (var i = col.length - 1; i >= 0; i--) {
     if (col[i][0] === uid) {
-      deleteDataRows_(sh, i + 2, 1);
+      deleteDataRows_(sh, i + 2, 1, width);
       n++;
     }
   }
