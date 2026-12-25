@@ -691,7 +691,8 @@ end
 -- ---- GODS-FIGHT-001: お互い大きくふっとぶ（神さまだけ・res.fight = Config.TOWN_GODS.GIANT.FIGHT） ------------------------
 -- 13 倍の子の技で、神さまを当てられた向きへ山なりにふっとばす。サーバーは落ちる所へ場所を変え、状態 "fly"（打たない・歩かない）にする。
 -- クライアントは FlyFrom（飛びはじめ）・P（落ちる所）・FlyH（高さ）・FlyT（秒）から山なりの動きを作る。ふっとんだら true
-local function launchGod(g, technique: string, away: Vector3): boolean
+-- attacker（SMASH-CHAIN-001・B）= 技を当てた 13 倍の子（つながるドカーンの点をもらう子）
+local function launchGod(g, technique: string, away: Vector3, attacker: Player?): boolean
 	local F = g.res and g.res.fight
 	if not (F and F.ENABLED) then
 		return false
@@ -706,18 +707,58 @@ local function launchGod(g, technique: string, away: Vector3): boolean
 	end
 	local lost = 1 - math.clamp(g.hp / math.max(g.maxHp, 1), 0, 1)
 	local dist = math.min(base * (1 + F.FLY.LOST * lost), F.FLY.MAX)
-	local spot = nil
-	for _, k in ipairs(F.FLY.TRY) do
-		spot = spotFor(g, g.pos + away * dist * k, true, nil) -- GODS-CHASE-001: 屋根の上からは、地面か、となりの屋根へ
-		if spot then
-			dist *= k
-			break
-		end
+	-- SMASH-CHAIN-001（B）: 飛ぶ道すじ（体のはば・山なりの高さ）にかかる、こわせるビルを先に 1 けん選ぶ。
+	-- 選べたら、着地できるかは そのビルがない時の地面で見る（このビルの当たりを外してさがす）。そのビルの四角の中には下ろさない（もどった時にうまる）
+	local chainId, chainAt, ctx = nil, 0, nil
+	if g.res and attacker then
+		ctx = TownSmashService.newBodyChain("GOD", attacker)
 	end
-	if not spot then
+	if ctx then
+		local arc = math.clamp(dist * F.FLY.ARC, F.FLY.ARC_MIN, F.FLY.ARC_MAX)
+		local y = g.pos.Y
+		chainId, chainAt = TownSmashService.firstInPath(g.pos, away, dist, g.radius, y + G.STEP_OVER, math.huge, ctx, function(s: number): number
+			local u = math.clamp(s / dist, 0, 1)
+			return y + 4 * arc * u * (1 - u)
+		end)
+	end
+	local spot = nil
+	local oldRay, oldBox = rayParams.FilterDescendantsInstances, boxParams.FilterDescendantsInstances
+	if chainId then
+		local ignore = table.clone(oldRay)
+		for _, p in ipairs(TownSmashService.solidPartsOf(chainId)) do
+			table.insert(ignore, p)
+		end
+		rayParams.FilterDescendantsInstances = ignore
+		boxParams.FilterDescendantsInstances = ignore
+	end
+	local ok = pcall(function()
+		for _, k in ipairs(F.FLY.TRY) do
+			local at = g.pos + away * dist * k
+			if not (chainId and TownSmashService.insideBuilding(chainId, at, g.radius)) then
+				spot = spotFor(g, at, true, nil) -- GODS-CHASE-001: 屋根の上からは、地面か、となりの屋根へ
+				if spot then
+					dist *= k
+					break
+				end
+			end
+		end
+	end)
+	if chainId then
+		rayParams.FilterDescendantsInstances = oldRay
+		boxParams.FilterDescendantsInstances = oldBox
+	end
+	if not ok or not spot then
 		return false
 	end
 	local flyT = F.FLY.TIME + dist / F.FLY.TIME_PER
+	if chainId and ctx then
+		-- 体がビルに着く時刻に吹っ飛ばす。向こうに立てず手前に落ちる時は、ビルに当てて手前に落ちる（道すじの半分すぎで当てる）
+		local u = if dist > chainAt then chainAt / dist else 0.6
+		local id, cctx = chainId, ctx
+		task.delay(flyT * math.clamp(u, 0.1, 1), function()
+			TownSmashService.bodyHit(cctx, id, away)
+		end)
+	end
 	g.attack = nil
 	g.node:SetAttribute("Atk", nil)
 	g.node:SetAttribute("FlyFrom", g.pos)
@@ -851,7 +892,7 @@ local function onSwing(attacker, technique)
 		return
 	end
 	-- GODS-FIGHT-001: 神さまは 13 倍の技で大きくふっとぶ（ふっとべないときは前と同じ）
-	if launchGod(g, technique, away) then
+	if launchGod(g, technique, away, attacker) then
 		return
 	end
 	-- 13 倍の技: 少し下がって、少し止まる（出している合図は止めない。合図を止めるのは足もとのよろけだけ）
