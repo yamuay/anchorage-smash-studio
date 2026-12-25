@@ -15,7 +15,9 @@
 // 年代・性別の人数があると、その日に来た子の年代・性別が分かってしまう。そこで
 //   ・その日の遊んだ人数が DEMO_MIN_COUNT 人より少ない日は、内わけを全部空にする（人数の合計だけ残す）。
 //   ・1 つの区分の人数がその日の人数と同じ（全員が同じ区分）なら、その軸の内わけを全部空にする。
-//   ・Roblox が少人数の区分をかくして、返った人数の合計がその日の人数より少ない軸も、全部空にする。
+//   ・Roblox が少人数の区分をかくして、返った人数の合計がその日の人数より少ない軸と、この表にない区分に
+//     人数がある軸も、全部空にする。
+//   ・内わけは数が落ち着いた日（直近 7 日より前）に 1 回だけ書く（くわしくは pullRange_ の説明）。
 //   ・1〜(DEMO_MIN_COUNT-1) 人の区分が 1 つでもある軸は、全部空にする（一部だけ空にすると、残りと 0 の区分から
 //     空の区分の人数が決まってしまうことがあるため）。
 // 年齢・性別を 1 人ずつ推測する処理はない。
@@ -93,7 +95,7 @@ function pullDemographics_() {
     var today = demoDay_(new Date());
     var recent = demoDay_(new Date(Date.now() - DEMO_REFETCH_DAYS * 86400000));
     if (recent < DEMO_FIRST_DAY) recent = DEMO_FIRST_DAY;
-    if (recent < today) pullRange_(recent, today);
+    if (recent < today) pullRange_(recent, today, recent);
     var next = props.getProperty(DEMO_FULL_KEY);
     if (next) {
       while (next && Date.now() - t0 < DEMO_TIME_MS) {
@@ -103,7 +105,7 @@ function pullDemographics_() {
           break;
         }
         var end = demoMin_(demoAddDays_(next, DEMO_MAX_DAYS), recent);
-        pullRange_(next, end);
+        pullRange_(next, end, recent);
         props.setProperty(DEMO_FULL_KEY, end); // 書きこみを確定してから進める
         next = end;
       }
@@ -117,7 +119,7 @@ function pullDemographics_() {
     var rowOf = demoRows_(demoSheet_());
     for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
       if (!rowOf[d]) {
-        pullRange_(d, demoMin_(demoAddDays_(d, DEMO_MAX_DAYS), recent));
+        pullRange_(d, demoMin_(demoAddDays_(d, DEMO_MAX_DAYS), recent), recent);
         break;
       }
     }
@@ -129,8 +131,15 @@ function pullDemographics_() {
 function demoMin_(a, b) { return a < b ? a : b; }
 
 // [start, end) の日を取って書く（ロックは呼ぶ側がとる）。Roblox が数を返さなかった日は、人数も内わけも空の行にする
-// （前に書いた内わけを残さない。直近の日は次の回でまた取り直し、それより前の日はこれで取り終える。Codex A2 P1・A1 P2）
-function pullRange_(start, end) {
+// （前に書いた内わけを残さない。Codex A2 P1・A1 P2）。
+// 内わけは日ごとに 1 回だけ書く（Codex A6 P2）: Roblox はあとから数を直すので、同じ日の内わけを何度も書き直すと、
+// 前後の差（例 男 5→6）と 1 人ずつの記録から、あとから足された子の区分が分かってしまう。そこで
+//   ・recent より新しい日（まだ数が直る日）は、人数の合計だけ書き、内わけは空のまま。
+//   ・recent より前の日ではじめて書くときに内わけを書き、最後の列に DEMO_FINAL の印をつける。
+//   ・印のある行は、内わけの数を変えない（空にすることだけはする）。数をまちがって直したいときは、
+//     オーナーがその行の最後の列の印を消してから pullDemographics を実行する（その差が見えることを承知の上で）。
+var DEMO_FINAL = '（確定）';
+function pullRange_(start, end, recent) {
   var total = demoQuery_(null, start, end)[''] || {};
   var by = {};
   ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) { by[dim] = demoQuery_(dim, start, end); });
@@ -143,17 +152,37 @@ function pullRange_(start, end) {
   var dups = demoDupRows_(sh); // 同じ日が 2 行以上あれば、あとの行を消して 1 行にする（Codex A2 P1）
   for (var k = dups.length - 1; k >= 0; k--) sh.deleteRow(dups[k]);
   var rowOf = demoRows_(sh);
+  var n = DEMO_HEADER.length;
   rows.forEach(function (r) {
     var at = rowOf[r[0]];
+    var old = at ? sh.getRange(at, 1, 1, n).getValues()[0] : null;
     if (!at) {
       at = Math.max(sh.getLastRow(), 1) + 1;
       rowOf[r[0]] = at;
     }
     sh.getRange(at, 1).setNumberFormat('@');
-    sh.getRange(at, 1, 1, r.length).setValues([r]);
+    sh.getRange(at, 1, 1, n).setValues([demoFinalRow_(r, old, recent)]);
   });
   SpreadsheetApp.flush();
   console.log('demographics ' + start + '..' + end + ' ' + rows.length + ' rows');
+}
+
+// 書く 1 行を決める（上の「内わけは日ごとに 1 回だけ」）。r は今回の値、old はシートの今の行（なければ null）
+function demoFinalRow_(r, old, recent) {
+  var last = r.length - 1;
+  var out = r.slice();
+  if (r[0] >= recent) {
+    for (var i = 2; i < last; i++) out[i] = ''; // まだ直る日は合計だけ
+    return out;
+  }
+  if (old && String(old[last]).indexOf(DEMO_FINAL) >= 0) {
+    // 確定ずみの行: 内わけの数は前のまま。新しい値で空になった区分だけ空にする
+    for (var j = 2; j < last; j++) out[j] = out[j] === '' ? '' : old[j];
+    out[last] = old[last];
+    return out;
+  }
+  out[last] = String(r[last]) + DEMO_FINAL;
+  return out;
 }
 
 // 1 日 1 行にする。total = { 日: 人数 }、by = { 軸: { 値: { 日: 人数 } } }
@@ -166,8 +195,16 @@ function demoBuild_(total, by, now) {
     Object.keys(sum).forEach(function (dim) {
       Object.keys(by[dim] || {}).forEach(function (v) { sum[dim] += by[dim][v][day] || 0; });
     });
+    // DEMO_COLS にない区分（Roblox が新しく足した区分など）に人数がある軸は全部空（引き算で分からないように。Codex A6 P1）
+    var unknown = {};
+    Object.keys(sum).forEach(function (dim) {
+      Object.keys(by[dim] || {}).forEach(function (v) {
+        var known = DEMO_COLS.some(function (c) { return c[0] === dim && c[1] === v; });
+        if (!known && (by[dim][v][day] || 0) > 0) unknown[dim] = true;
+      });
+    });
     var cells = DEMO_COLS.map(function (c) {
-      if (sum[c[0]] < total[day]) return '';
+      if (unknown[c[0]] || sum[c[0]] < total[day]) return '';
       var s = (by[c[0]] || {})[c[1]];
       return s && s[day] !== undefined ? s[day] : 0;
     });
