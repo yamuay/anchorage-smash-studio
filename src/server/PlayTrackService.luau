@@ -403,4 +403,17 @@ function PlayTrackService.init()
 	end)
 end
 
+-- 確認用（Studio の確認・テスト。PLAY-STEPS-003）: 今の回の「足す 4 項目のもと」を見る。quit = true なら、ラッシュの最中に出て行った時の
+-- 理由をここで決めてから見る（回は続けたまま・何も送らない）。2 つ目の戻り値は、その回の印（PlayDo）のならび。Studio では Config.PLAY_TRACK.IN_STUDIO = true の間だけ回がある
+PlayTrackService._peek = function(player, quit: boolean?)
+	local s = sessions[player]
+	if not s then
+		return nil
+	end
+	if quit then
+		closeRush(player, s, true)
+	end
+	return detailOf(s), table.clone(s.list) -- 2 つ目: その回ではじめてした事（印）のならび
+end
+
 return PlayTrackService

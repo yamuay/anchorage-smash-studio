@@ -3,6 +3,19 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## PLAY-STEPS-003 数秒単位の行動ログ（行動の記録に 4 項目を足す）— Claude 2026-12-25
+
+> ブランチ `claude/play-steps-003`（main 4800111 の上）。オーナー 2026-12-25「機能をもっとよくするために各プレイヤーの動作までログに残して分析することはできますか？数秒単位のプレイヤーの振る舞いをトラッキングして機能改善したいです。」→ 任務書で範囲を決めて承認（/concept-brief と市場調査は省く・オーナーの指示）。
+- **足したもの（シート `roblox_play_steps` の右に 4 列）**: 様子のならび（例 `gym:2,try:6,town13:22,town1:48`）／ラッシュ終了理由（full・shrink・leaveTown・unequip・pair・noBody・quit・other）／ラッシュの破壊（`s5:1,s10:3,s15:3,s20:4,s30:4,first:3`）／回数（`attack:12,building:3`）
+- **決め方**: 様子は 2 秒の見回りで変わった時だけ・40 こまで（こえたら切った秒を other で 1 つと最後の様子）。理由は はじめてのラッシュだけ・full → pair → noBody → unequip → leaveTown → shrink → quit → other。破壊はサーバーが点を足した建物・乗り物・大はにわ（回を始めた 1 こ目はのぞく・まきこんだビルはふくむ）。技とビルの回数は今の印（attack・building）と同じ出来事で毎回
+- **任務書から変えた所**: ① 破壊の数から「回を始めた 1 こ目」をのぞいた（その 1 こはいつも 0 秒なので、のこすと first がいつも 0 になり、空にならない） ② 出て行く時に「体がない」「どれでもない」は quit（出て行く途中で体が先に消えると、退出がみな noBody になるため） ③ サーバーが閉じた時は quit にしない（other など） ④ 行動の束を 5 行までにした（受け口のプロパティ 1 つ 約 9KB に入れるため）
+- **変更ファイル**: `src/server/PlayTrackService.luau`・`RushService.luau`・`PlayLogService.luau`・`src/shared/Config.luau`（PLAY_LOG.STEPS_DETAIL ほか）・`scripts/playlog/Code.gs`・テスト 3 本（`scripts/test-playsteps.luau`/`.py` は新）・SPEC・SAFETY_MATRIX・PUBLISH_CHECKLIST・QA-014・feature_list
+- **ついでに直した**: main で前から落ちていたテスト 2 つ（test-steps.js の flush の数・test-playlog.luau の PLAY-LOG-007 が MAX_QUEUE で 1 行捨てられていた）
+- **人間が Studio Play で見る 5 項目**: 1. 遊びの点・ラッシュの秒・案内が前と同じ 2. 体験→13 倍→1 倍で、様子のならびが変わった時だけ増える 3. ラッシュを時間いっぱい続けると full 4. ラッシュ中に小さくなると shrink（rushDone は付かない） 5. 名前・UserId・国・座標が入らない（台本 QA-014）
+- **公開の順番**: 先に Apps Script の新しい版（同じデプロイの「バージョンを編集」）→ そのあとゲームの公開。逆だと 4 項目が捨てられる（6 列は書かれる）
+- **確かめ（クラウド）**: test-playsteps 14・test-playlog 102・test-steps 30 項目 ok、luau-compile・かっこ・pipeline・guard・rojo build PASS
+- **NOT RUN**: Studio（QA-014 の 2〜9）・Codex（このあと PC）・Apps Script 上の実行（オーナーの公開のあと）・2 人以上・スマホ実機
+
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 
 > ブランチ `claude/rush-blast-001`（main d92de0c の上）。オーナーの任務書（2026-12-23 18:27 JST）の 12/25 18:00 の確認。
