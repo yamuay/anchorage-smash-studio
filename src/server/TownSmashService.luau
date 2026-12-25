@@ -885,15 +885,17 @@ local function pickNext(fromBoxes, fromCenter: Vector3, dir: Vector3, ctx)
 	return TownSmashGeom.chainNext(buildingList, function(c)
 		return c.boxes or { c }
 	end, function(c)
-		return c.down == true or ctx.done[c] == true or c.chainBusy == true or beingHit(c) or (#tries > 0 and nearTryBoxes(c.boxes or { c }, tries))
+		return c.down == true or ctx.done[c] == true or c.chainBusy ~= nil or beingHit(c) or (#tries > 0 and nearTryBoxes(c.boxes or { c }, tries))
 	end, fromBoxes, fromCenter, dir, CH.RANGE * CH_SCALE, CH.ANGLE)
 end
 
 -- next を at 秒後に吹っ飛ばす（その直前に、こわれていないか・体験の子のそばでないか・まだつなげてよいかを見直す）
 local function fireLater(nextB, dir: Vector3, ctx, delay: number)
-	nextB.chainBusy = true -- ほかのきっかけが同じビルを選ばない（同じビルは 1 回だけ）
+	nextB.chainBusy = ctx -- ほかのきっかけが同じビルを選ばない（同じビルは 1 回だけ）。同じきっかけの体（C）は先に当たってよい（Codex P2）
 	task.delay(delay, function()
-		nextB.chainBusy = nil
+		if nextB.chainBusy == ctx then
+			nextB.chainBusy = nil
+		end
 		if nextB.down or beingHit(nextB) or not chainAllowed(ctx) or nearTryBoxes(nextB.boxes or { nextB }) then
 			return -- ここで止まる（このきっかけは終わり）
 		end
@@ -944,13 +946,22 @@ end
 -- 前のビルへつなげる。吹っ飛ばしたら true（体はそのまま飛び続ける）
 function TownSmashService.bodyHit(ctx, id: string, dir: Vector3): boolean
 	local b = buildings[id]
-	if not ctx or not b or b.down or b.chainBusy or ctx.left <= 0 or beingHit(b) then
+	if not ctx or not b or b.down or beingHit(b) then
+		return false
+	end
+	-- 同じきっかけが先に選んでおいたビル（写しが向かっている途中）に体が先に着いた: ここで吹っ飛ばす（数はもう数えてある・あとの時刻の分は down を見て止まる。Codex P2）
+	local reserved = b.chainBusy == ctx
+	if (b.chainBusy ~= nil and not reserved) or (not reserved and ctx.left <= 0) then
 		return false
 	end
 	if not chainAllowed(ctx) or nearTryBoxes(b.boxes or { b }) then
 		return false
 	end
-	ctx.left -= 1
+	if reserved then
+		b.chainBusy = nil
+	else
+		ctx.left -= 1
+	end
 	hitBuilding(b, dir, nil, true, ctx.owner, nil, ctx)
 	return true
 end
@@ -1000,7 +1011,7 @@ function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, 
 			if cell then
 				for _, e in ipairs(cell) do
 					local b, q = e.b, e.q
-					if not b.down and not b.chainBusy and not (ctx and ctx.done[b]) and q.top > y0 and q.center.Y < y1 then
+					if not b.down and (b.chainBusy == nil or b.chainBusy == ctx) and not (ctx and ctx.done[b]) and q.top > y0 and q.center.Y < y1 then
 						-- 体の円（半径 r）を広げた四角と、まっすぐの道すじ（線）が交わる所（slab の式）
 						local hx, hz = q.hx + r, q.hz + r
 						local tMin, tMax = 0, dist
@@ -1748,10 +1759,7 @@ function TownSmashService.init()
 					return false
 				end
 			end
-			local ctx = f.chainCtx
-			if ctx.left <= 0 then
-				return false
-			end
+			local ctx = f.chainCtx -- のこりの数は bodyHit が見る（数が 0 でも、同じきっかけが選んでおいたビルには当たってよい）
 			local char = hrp.Parent
 			local scale = if char and char:IsA("Model") then char:GetScale() else 1
 			local r = (CH.BODY_RADIUS or 1.6) * scale
