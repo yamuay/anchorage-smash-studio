@@ -63,62 +63,67 @@ function pullDemographics() {
   pullDemographics_(false);
 }
 
-// all = true なら、記録を始める日から全部取り直す（DEMO_MAX_DAYS 日ずつ）
+// all = true なら、記録を始める日から全部取り直す（DEMO_MAX_DAYS 日ずつ）。
+// 1 回の取得の全部（読む・Roblox に聞く・書く）を 1 つのスクリプトのロックの中で行う。手で動かした回とトリガーの回が
+// 重なったら、あとから来た回は何もしない。こうすると、先に聞いた古い数があとから書かれて新しい数を戻すことがない（Codex A3 P1）
 function pullDemographics_(all) {
-  var today = demoDay_(new Date());
-  var recent = demoDay_(new Date(Date.now() - DEMO_REFETCH_DAYS * 86400000));
-  var start;
-  if (all) {
-    start = DEMO_FIRST_DAY;
-  } else {
-    // 抜けた日があれば、そこから取り直す（トリガーが止まっていた分も埋まる）。
-    // タブを作る・見出しを入れるのもロックの中で（2 つの回が同時に動いても見出しが 2 行にならないように）
-    var rowOf0 = demoLocked_(function () { return demoRows_(demoSheet_()); });
-    start = recent;
-    for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
-      if (!rowOf0[d]) { start = d; break; }
-    }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    console.log('demographics: ほかの回が動いているので今回は何もしない');
+    return;
   }
-  if (start < DEMO_FIRST_DAY) start = DEMO_FIRST_DAY;
-  while (start < today) {
-    var end = demoAddDays_(start, DEMO_MAX_DAYS);
-    if (end > today) end = today;
-    pullRange_(start, end, recent);
-    if (!all) break; // 毎日の回は 1 区切りだけ（のこりは次の日につづける）
-    start = end;
+  try {
+    var today = demoDay_(new Date());
+    var recent = demoDay_(new Date(Date.now() - DEMO_REFETCH_DAYS * 86400000));
+    if (recent < DEMO_FIRST_DAY) recent = DEMO_FIRST_DAY;
+    if (all) {
+      for (var s0 = DEMO_FIRST_DAY; s0 < today; s0 = demoMin_(demoAddDays_(s0, DEMO_MAX_DAYS), today)) {
+        pullRange_(s0, demoMin_(demoAddDays_(s0, DEMO_MAX_DAYS), today));
+      }
+      return;
+    }
+    // 毎日の回: まず直近の日を必ず取り直す。そのあと、それより前に抜けた日があれば、いちばん古い日から
+    // DEMO_MAX_DAYS 日まで埋める（のこりは次の日につづける。Codex A3 P2）
+    if (recent < today) pullRange_(recent, today);
+    var rowOf = demoRows_(demoSheet_());
+    for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
+      if (!rowOf[d]) {
+        pullRange_(d, demoMin_(demoAddDays_(d, DEMO_MAX_DAYS), recent));
+        break;
+      }
+    }
+  } finally {
+    lock.releaseLock();
   }
 }
 
-// [start, end) の日を取って書く。recent より前で Roblox が数を返さなかった日は、空の行を書いて
-// 「取り終えた日」にする（遊んだ人が 0 人の日や、出さない日を毎回取り直しつづけないように）
-function pullRange_(start, end, recent) {
+function demoMin_(a, b) { return a < b ? a : b; }
+
+// [start, end) の日を取って書く（ロックは呼ぶ側がとる）。Roblox が数を返さなかった日は、人数も内わけも空の行にする
+// （前に書いた内わけを残さない。直近の日は次の回でまた取り直し、それより前の日はこれで取り終える。Codex A2 P1・A1 P2）
+function pullRange_(start, end) {
   var total = demoQuery_(null, start, end)[''] || {};
   var by = {};
   ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) { by[dim] = demoQuery_(dim, start, end); });
   var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
   var rows = demoBuild_(total, by, now);
-  // Roblox が数を返さなかった日は、人数も内わけも空の行にする（前に書いた内わけを残さない。
-  // 直近の日は次の回でまた取り直し、それより前の日はこれで取り終える。Codex A2 P1・A1 P2）
   for (var d = start; d < end; d = demoNext_(d)) {
     if (total[d] === undefined) rows.push([d, ''].concat(DEMO_COLS.map(function () { return ''; })).concat([now]));
   }
-  // 書くあいだはロック（手で動かした回とトリガーの回が重なっても、同じ日を 2 行にしない）
-  demoLocked_(function () {
-    var sh = demoSheet_();
-    var dups = demoDupRows_(sh); // 同じ日が 2 行以上あれば、あとの行を消して 1 行にする（Codex A2 P1）
-    for (var k = dups.length - 1; k >= 0; k--) sh.deleteRow(dups[k]);
-    var rowOf = demoRows_(sh); // ロックの中で読み直す
-    rows.forEach(function (r) {
-      var at = rowOf[r[0]];
-      if (!at) {
-        at = Math.max(sh.getLastRow(), 1) + 1;
-        rowOf[r[0]] = at;
-      }
-      sh.getRange(at, 1).setNumberFormat('@');
-      sh.getRange(at, 1, 1, r.length).setValues([r]);
-    });
-    SpreadsheetApp.flush();
+  var sh = demoSheet_();
+  var dups = demoDupRows_(sh); // 同じ日が 2 行以上あれば、あとの行を消して 1 行にする（Codex A2 P1）
+  for (var k = dups.length - 1; k >= 0; k--) sh.deleteRow(dups[k]);
+  var rowOf = demoRows_(sh);
+  rows.forEach(function (r) {
+    var at = rowOf[r[0]];
+    if (!at) {
+      at = Math.max(sh.getLastRow(), 1) + 1;
+      rowOf[r[0]] = at;
+    }
+    sh.getRange(at, 1).setNumberFormat('@');
+    sh.getRange(at, 1, 1, r.length).setValues([r]);
   });
+  SpreadsheetApp.flush();
   console.log('demographics ' + start + '..' + end + ' ' + rows.length + ' rows');
 }
 
@@ -228,17 +233,6 @@ function demoSheet_() {
     }
   }
   return sh;
-}
-
-// スクリプトのロックの中で f を動かす
-function demoLocked_(f) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    return f();
-  } finally {
-    lock.releaseLock();
-  }
 }
 
 // 同じ日の 2 行目より後の行の番号（小さい順）

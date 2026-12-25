@@ -415,8 +415,12 @@ function loadErased_() {
   return out;
 }
 
+// 同じ人の依頼が 2 回来たら、あとの時刻を残す（時刻は 'yyyy-MM-dd HH:mm:ss' の文字なので文字でくらべる）
 function markErased_(uid, at) {
-  PropertiesService.getScriptProperties().setProperty(ERASED_PREFIX + hashUid_(uid), at);
+  var props = PropertiesService.getScriptProperties();
+  var key = ERASED_PREFIX + hashUid_(uid);
+  var old = props.getProperty(key);
+  if (!old || old < at) props.setProperty(key, at);
 }
 
 // KEEP_DAYS 日より古い行を消す（毎日のトリガーから）。行はほぼ出た順に下へ足されるが、
@@ -476,13 +480,14 @@ function onRobloxWebhook_(data) {
   if (!/^\d{1,20}$/.test(uid)) {
     return reply_({ ok: false, error: 'bad_user' });
   }
+  // 控えはロックを待たずに先に残す（毎日の消す処理がロックを長く持っていても、依頼を失わない。
+  // 行はそのときに消せなくても、毎日の purgeOld が控えを見て消す。Codex A3 P1）
+  markErased_(uid, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss'));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) {
-    return reply_({ ok: false, error: 'busy' });
+    return reply_({ ok: true, erased: 0, later: true }); // 控えは残した。行は次の purgeOld で消える
   }
   try {
-    // 先に控えを残してから行を消す（控えが残らずに行だけ消えることがないように）
-    markErased_(uid, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss'));
     var n = eraseUser_(uid);
     return reply_({ ok: true, erased: n });
   } finally {
@@ -496,13 +501,22 @@ function eraseByMarks_(sh, width, erased) {
   var last = lastDataRow_(sh);
   if (last < 2) return 0;
   var vals = sh.getRange(2, 1, last - 1, 4).getDisplayValues(); // A 入った時刻・D UserId
+  var hashOf = {}; // UserId ごとに 1 回だけハッシュを計算する
+  var hit = function (i) {
+    var uid = vals[i][3];
+    if (!uid) return false;
+    if (!(uid in hashOf)) hashOf[uid] = hashUid_(uid);
+    var at = erased[hashOf[uid]];
+    return !!at && vals[i][0] <= at;
+  };
   var n = 0;
   for (var i = vals.length - 1; i >= 0; i--) {
-    var at = vals[i][3] ? erased[hashUid_(vals[i][3])] : null;
-    if (at && vals[i][0] <= at) {
-      deleteDataRows_(sh, i + 2, 1, width);
-      n++;
-    }
+    if (!hit(i)) continue;
+    var j = i; // つづいた行はまとめて消す
+    while (j - 1 >= 0 && hit(j - 1)) j--;
+    deleteDataRows_(sh, j + 2, i - j + 1, width);
+    n += i - j + 1;
+    i = j;
   }
   return n;
 }
