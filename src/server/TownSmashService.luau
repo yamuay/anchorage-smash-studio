@@ -1038,8 +1038,23 @@ function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, 
 								break
 							end
 						end
-						if ok and tMin < bestS and (bottomAt == nil or q.top > bottomAt(tMin)) then
-							best, bestS = b, tMin
+						if ok and tMin < bestS then
+							local hitS: number? = tMin
+							if bottomAt then
+								-- 体の下の高さは道すじの上で変わる（山なり・下りる）。四角に入っている間 [tMin, tMax] で、はじめて屋根より低くなる所（Codex P2）
+								hitS = nil
+								local steps = math.clamp(math.ceil((tMax - tMin) / 8), 1, 16)
+								for i = 0, steps do
+									local sAt = tMin + (tMax - tMin) * i / steps
+									if q.top > bottomAt(sAt) then
+										hitS = sAt
+										break
+									end
+								end
+							end
+							if hitS and hitS < bestS then
+								best, bestS = b, hitS
+							end
 						end
 					end
 				end
