@@ -16,13 +16,17 @@
 // 合いことばがちがう・同じ束が 2 回来たときは書かない（束の id を G 列に残してくらべる）。
 // KEEP_DAYS 日より古い行は毎日のトリガー（purgeOld）で消す（記録が来ない日も消える）。
 // Web アプリの中では getActiveSpreadsheet が使えないので、setup で保存した ID で開く。
-// 書く行は「A 列（入った時刻）の最後のデータの次」。I 列より右に式（ARRAYFORMULA など）や表を足しても、
+// 書く行は「A 列（入った時刻）の最後のデータの次」。M 列より右に式（ARRAYFORMULA など）や表を足しても、
 // sh.getLastRow() はそれをふくめて数えるので使わない（2026-12-13、1000 行目より下に飛んだ不具合）。
-// 書く・消すのは A〜H 列だけ。I 列より右はさわらない（行ごと消さず、A〜H のセルだけ消して上へ詰める）。
+// 書く・消すのは A〜H 列と I〜L 列（PLAY-LOG-006 の属性）だけ。M 列より右はさわらない（行ごと消さず、セルだけ消して上へ詰める）。
 
 var SHEET_NAME = 'roblox_play_log';
 var KEEP_DAYS = 180;
 var HEADER = ['入った時刻（日本時間）', '出た時刻（日本時間）', '遊んだ時間（分）', 'Roblox UserId', 'ユーザー名', '記録した時刻', '束の id', '国・地域'];
+// PLAY-LOG-006: 1 人ずつの属性は I〜L 列（オーナー 2026-12-25「roblox_play_log のI列以降に挿入して」で 4 列を挿入ずみ。
+// 日付・国名の式と国の表は M〜P 列へ動いた）。I 列の見出しがちがうシートでは、式をこわさないように属性を書かない・消さない
+var ATTR_COL = 9;
+var ATTR_HEADER = ['アカウント作成からの日数', '言語', 'Premium', '年齢確認'];
 var TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 function setup() {
@@ -62,7 +66,7 @@ function getSheet_() {
     sh = ss.insertSheet(SHEET_NAME);
   }
   if (sh.getLastRow() === 0) {
-    sh.appendRow(HEADER);
+    sh.appendRow(HEADER.concat(ATTR_HEADER));
     sh.setFrozenRows(1);
     // 時刻・ID・名前は文字のまま（日付や数に変えられないように。古い行を消すときに文字でくらべる）
     sh.getRange('A:B').setNumberFormat('@');
@@ -75,7 +79,13 @@ function getSheet_() {
   return sh;
 }
 
-// A 列の最後のデータの行（見出しだけなら 1）。I 列より右の式や表は数えない
+// I〜L 列が属性の列か（見出しで確かめる）
+function hasAttrs_(sh) {
+  if (sh.getMaxColumns() < ATTR_COL + ATTR_HEADER.length - 1) return false;
+  return sh.getRange(1, ATTR_COL, 1, ATTR_HEADER.length).getDisplayValues()[0].join() === ATTR_HEADER.join();
+}
+
+// A 列の最後のデータの行（見出しだけなら 1）。M 列より右の式や表は数えない
 function lastDataRow_(sh) {
   var max = sh.getMaxRows();
   var bottom = sh.getRange(max, 1);
@@ -83,9 +93,10 @@ function lastDataRow_(sh) {
   return bottom.getNextDataCell(SpreadsheetApp.Direction.UP).getRow();
 }
 
-// A〜H 列のその行だけを消して下を上へ詰める（I 列より右の式や表は動かさない）
+// A〜H 列と属性の I〜L 列のその行だけを消して下を上へ詰める（M 列より右の式や表は動かさない）
 function deleteDataRows_(sh, row, n) {
   sh.getRange(row, 1, n, HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
+  if (hasAttrs_(sh)) sh.getRange(row, ATTR_COL, n, ATTR_HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
 }
 
 function reply_(obj) {
@@ -135,6 +146,7 @@ function doPost(e) {
     var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
     var erased = loadErased_();
     var out = [];
+    var attrs = [];
     data.rows.forEach(function (r) {
       if (!r) return;
       var joined = String(r.joined || '');
@@ -151,18 +163,32 @@ function doPost(e) {
       var erasedAt = erased[hashUid_(uid)];
       if (erasedAt && joined <= erasedAt) return; // 削除の依頼より前に入った遊びの行は、遅れて届いても書かない
       out.push([joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country]);
+      attrs.push(attrRow_(r));
     });
     if (out.length > 0) {
       var start = lastDataRow_(sh) + 1;
       var need = start + out.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need); // シートの行が足りなければ足す
       sh.getRange(start, 1, out.length, HEADER.length).setValues(out);
+      if (hasAttrs_(sh)) sh.getRange(start, ATTR_COL, attrs.length, ATTR_HEADER.length).setValues(attrs);
     }
     cache.put('b_' + batchId, '1', 21600);
     return reply_({ ok: true, n: out.length });
   } finally {
     lock.releaseLock();
   }
+}
+
+// 属性 1 行（I〜L 列）。古い版のゲームから届いた行・形がちがう値は空
+function attrRow_(r) {
+  var age = r.accountAge;
+  var loc = String(r.locale || '');
+  return [
+    typeof age === 'number' && isFinite(age) && age >= 0 && age <= 20000 ? Math.floor(age) : '',
+    /^[a-z]{2,3}[a-z0-9_-]{0,9}$/.test(loc) ? loc : '',
+    r.premium === true ? 'Premium' : r.premium === false ? 'なし' : '',
+    r.ageChecked === true ? '済み' : r.ageChecked === false ? 'まだ' : ''
+  ];
 }
 
 // PLAY-STEPS-001: 1 回の遊びの行動のまとめ（名前・UserId・国なし）をシート roblox_play_steps に書く。

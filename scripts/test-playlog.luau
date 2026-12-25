@@ -105,6 +105,7 @@ local warn = function() end
 local spawnRun = false -- init の送りのくり返し（while true）は動かさない。init のあとの task.spawn はすぐ動かす
 local task = { spawn = function(f) if spawnRun then f() end end, wait = function() end }
 local os = fakeOs
+local Enum = nil -- luau CLI には Enum がない。属性のテスト（PLAY-LOG-006）の間だけまねを入れる
 local require = function(x) if x == "CFG" then return Config end error("require " .. tostring(x)) end
 local S = (function()
 --@@MODULE@@
@@ -127,7 +128,7 @@ check(#rows == 1 and rows[1].seconds == 600 and rows[1].userId == "111" and rows
 check(rows[1].joined == "2025-12-09 14:30:05" and rows[1].left == "2025-12-09 14:40:05", "入った・出た時刻")
 local keys = 0
 for _ in pairs(rows[1]) do keys += 1 end
-check(keys == 6, "行の項目は 6 つだけ")
+check(keys == 7, "行の項目は 6 つと言語だけ（属性が取れないとき。PLAY-LOG-006）")
 check(rows[1].country == "", "init の前からいた人で国がまだ取れていないときは空")
 -- 国・地域（PLAY-LOG-002）
 local us = { UserId = 444, Name = "kid_us", Country = "US" }
@@ -140,6 +141,20 @@ check(rr[2].country == "US", "国の符号を送る")
 check(rr[3].country == "", "形がちがう符号は空")
 check(rr[4].country == "", "取れないときは空")
 table.remove(rr, 4) table.remove(rr, 3) table.remove(rr, 2)
+-- 属性（PLAY-LOG-006）: アカウントの日数・言語・Premium・年齢確認
+Enum = { MembershipType = { Premium = "Premium" }, AgeCheckStatus = { Checked = "Checked" } }
+local full = { UserId = 777, Name = "kid_full", AccountAge = 30, LocaleId = "ja-JP", MembershipType = "Premium", AgeChecked = "Checked" }
+local odd = { UserId = 888, Name = "kid_odd", AccountAge = 5, LocaleId = "<b>x", MembershipType = "None", AgeChecked = "Unchecked" }
+addedCb(full) addedCb(odd) removingCb(full) removingCb(odd)
+local ra = S._rows()
+local fr, od = ra[#ra - 1], ra[#ra]
+check(fr.accountAge == 30 and fr.locale == "ja-jp" and fr.premium == true and fr.ageChecked == true, "属性 4 つを送る（言語は小文字）")
+check(od.accountAge == 5 and od.locale == "" and od.premium == false and od.ageChecked == false, "形がちがう言語は空・Premium なし・年齢確認まだ")
+local fk = 0
+for _ in pairs(fr) do fk += 1 end
+check(fk == 10, "属性が取れたときの項目は 6 つと属性 4 つだけ")
+table.remove(ra) table.remove(ra)
+Enum = nil
 
 -- 送る
 S._flush(false)
