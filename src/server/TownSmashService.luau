@@ -1768,6 +1768,9 @@ function TownSmashService.init()
 	-- SMASH-CHAIN-001（C）: ふっとんで飛んでいる子の体の前に、こわせるビルがあれば吹っ飛ばす（街の中だけ・1 倍も 13 倍も）。
 	-- 1 回のふっとびを 1 回のきっかけにする（体が当たったビルも入れて MAX けん）。体の前を見るのは ますの表の近くのビルだけ
 	if chainOn("PLAYER") then
+		local probeParams = RaycastParams.new()
+		probeParams.FilterType = Enum.RaycastFilterType.Exclude
+		probeParams.RespectCanCollide = true
 		SmashCombatService.setFlightProbe(function(fighter, hrp: BasePart, f, speed: number): boolean
 			if f.chainCtx == false or not Arena.inTown(hrp.Position) then
 				return false
@@ -1788,9 +1791,27 @@ function TownSmashService.init()
 			local r = (CH.BODY_RADIUS or 1.6) * scale
 			local ahead = math.max(speed, 0) * (CH.PROBE_SECONDS or 0.08) + r
 			local pos = hrp.Position
-			local id, _, free = TownSmashService.firstInPath(pos, f.dir, ahead, r, pos.Y - 3 * scale, pos.Y + 3 * scale, ctx)
+			local id, at, free = TownSmashService.firstInPath(pos, f.dir, ahead, r, pos.Y - 3 * scale, pos.Y + 3 * scale, ctx)
 			if not id or not free then
 				return false -- 手前のビルがこわせない（ほかの予約など）: ふつうのかべとして止まる（wallAhead）
+			end
+			-- ビルより手前に、こわれないかべ（神社・橋など）があれば、かべの向こうのビルはこわさない（Codex P2）
+			local flatDir = Vector3.new(f.dir.X, 0, f.dir.Z)
+			if flatDir.Magnitude > 0.01 then
+				probeParams.FilterDescendantsInstances = { char or hrp }
+				local hit = Workspace:Raycast(pos, flatDir.Unit * (at + r), probeParams)
+				if hit and math.abs(hit.Normal.Y) < 0.5 then
+					local mine = false
+					for _, p in ipairs(TownSmashService.solidPartsOf(id)) do
+						if hit.Instance == p or hit.Instance:IsDescendantOf(p) then
+							mine = true
+							break
+						end
+					end
+					if not mine then
+						return false -- いちばん手前はほかのかべ: 前と同じく wallAhead で止まる
+					end
+				end
 			end
 			return TownSmashService.bodyHit(ctx, id, f.dir)
 		end)
