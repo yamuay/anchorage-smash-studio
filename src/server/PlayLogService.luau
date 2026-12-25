@@ -3,7 +3,8 @@
 -- ON/OFF は Config.PLAY_LOG.ENABLED。
 -- 子どもの安全と規約のための決まり:
 --   ・送るのは 1 回の遊びごとに「入った時刻・出た時刻（日本時間）・遊んだ時間・Roblox の UserId・ユーザー名（Name）・
---     国・地域（2 文字の符号。LocalizationService:GetCountryRegionForPlayerAsync。PLAY-LOG-002・オーナー 2026-12-12）」だけ。
+--     国・地域（2 文字の符号。LocalizationService:GetCountryRegionForPlayerAsync。PLAY-LOG-002・オーナー 2026-12-12）・
+--     アカウント作成からの日数・言語・Premium か・年齢確認を済ませたか（PLAY-LOG-006・オーナー 2026-12-25）」だけ。
 --     表示名・チャット・プロフィール・フレンド・端末・市や町などの細かい場所・IP・ゲームの中の行動は送らない（ほかのところでも集めない）。
 --   ・送り先はオーナーの Google スプレッドシートだけ（Apps Script の Web アプリ）。ほかのサービス・SNS・広告へは送らない。
 --     記録をほかの人に見せる道具は作らない（Roblox の「ユーザーのプライバシーと外部の連携」2026-06-02 の決まり）。
@@ -365,6 +366,35 @@ local function countryOf(player)
 	return ""
 end
 
+-- PLAY-LOG-006（オーナー 2026-12-25「アクセスログにプレイヤーの年代、男女など属性情報をすべて記録するようにして」）:
+-- Roblox がサーバーに 1 人ずつ渡している属性だけ。年齢・性別は渡されないので入れない（ほかの値から推測もしない）。
+-- 端末はサーバーから見えない（クライアントからは受け取らない決まり）ので入れない。取れないものは空・nil のまま
+local function attrsOf(player)
+	local a = { locale = "" }
+	pcall(function()
+		a.accountAge = player.AccountAge
+	end)
+	pcall(function()
+		local l = string.lower(player.LocaleId)
+		if #l <= 12 and string.match(l, "^%l%l%l?[%w%-_]*$") then
+			a.locale = l
+		end
+	end)
+	pcall(function()
+		-- 公式の Player の説明で、サブスクリプション（Premium）の確認は MembershipType より HasRobloxSubscription を使う（Codex A1 P3）
+		local sub = player.HasRobloxSubscription
+		if type(sub) == "boolean" then
+			a.premium = sub
+		else
+			a.premium = player.MembershipType == Enum.MembershipType.Premium
+		end
+	end)
+	pcall(function()
+		a.ageChecked = player.AgeChecked == Enum.AgeCheckStatus.Checked
+	end)
+	return a
+end
+
 local function onJoin(player)
 	local entry = { t = os.time(), userId = player.UserId, name = player.Name, country = "" }
 	joined[player] = entry
@@ -381,6 +411,7 @@ local function onLeave(player, now)
 	end
 	local leftAt = now or os.time()
 	local seconds = math.max(0, leftAt - j.t)
+	local a = attrsOf(player)
 	table.insert(rows, {
 		joined = jst(j.t),
 		left = jst(leftAt),
@@ -388,6 +419,10 @@ local function onLeave(player, now)
 		userId = tostring(j.userId), -- 文字で送る（シートで大きな数の丸めが起きないように）
 		name = j.name,
 		country = j.country or "",
+		accountAge = a.accountAge, -- 日
+		locale = a.locale,
+		premium = a.premium,
+		ageChecked = a.ageChecked, -- 年齢確認を済ませたか（年齢そのものではない）
 	})
 	trim()
 end

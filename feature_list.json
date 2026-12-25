@@ -1124,6 +1124,14 @@
       "notes": "Ryota 2026-12-12「roblox_play_log に追加して」（roblox_access に国・地域の列を足したあと）。LocalizationService:GetCountryRegionForPlayerAsync の 2 文字の符号を H 列に。取れないときは空。Right to Erasure の Webhook（Creator Hub）で D 列の UserId の行を消す。Apps Script は同じデプロイの新しい版に"
     },
     {
+      "id": "PLAY-LOG-006",
+      "title": "プレイ記録に1人ずつの属性を足す_アカウントの日数・言語・Premium・年齢確認_年代と性別と端末は1日の人数で",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["PLAY-LOG-002"],
+      "notes": "Ryota 2026-12-25「アクセスログにプレイヤーの年代、男女など属性情報をすべて記録するようにして」「roblox_play_log のI列以降に挿入して」。Roblox は 1 人ずつの年齢・性別をゲームに渡さないので、1 人ずつは AccountAge・LocaleId・HasRobloxSubscription（ない Roblox では MembershipType）・AgeChecked の 4 つを I〜L 列に。Code.gs は I〜L の 4 つの見出しが合うときだけ A〜L をいっしょに書く・消す（一度合ったあとに見出しが消えた・一部だけのときは書かない・消さない）。削除の依頼の控えにある人の行は毎日の purgeOld でも消し直す。端末はサーバーから見えないので入れない。年代・性別・端末は Analytics Query API の 1 日の人数を scripts/playlog/Demographics.gs（別の Apps Script・キーは universe.analytics:read だけ・SHEET_ID と RBX_API_KEY はスクリプト プロパティ）でタブ roblox_demographics に（5 人未満の日は内わけ全部、1〜4 人の区分がある軸・全員が同じ区分の軸・区分がかくされた軸・表にない区分がある軸は全部空にする。DEMO_MIN_COUNT。内わけは直近 7 日より前の日に 1 回だけ書いて（確定）の印）。Code.gs は同じデプロイの新しい版に"
+    },
+    {
       "id": "ONBOARD-30S-001",
       "title": "はじめての人を30秒以内にコーチとの1戦目に入れる",
       "passes": false,

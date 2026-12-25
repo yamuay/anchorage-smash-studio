@@ -6,23 +6,34 @@
 // 2. デプロイ → 新しいデプロイ → 種類「ウェブアプリ」・次のユーザーとして実行「自分」・アクセスできるユーザー「全員」→ デプロイ。
 //    出てきた URL の「/macros/s/」より後ろに「?k=合いことば」をつけたものを、Creator Hub の Secrets（PLAY_LOG_URL・ドメイン script.google.com）へ。
 //    （showSecret を実行すると、その形の文字がログに出る）
-// 決まり: 受けとるのは 入った時刻・出た時刻・秒・UserId・ユーザー名・国と地域（2 文字の符号・H 列。PLAY-LOG-002）だけ。
+// 決まり: 受けとるのは 入った時刻・出た時刻・秒・UserId・ユーザー名・国と地域（2 文字の符号・H 列。PLAY-LOG-002）と、
+// アカウント作成からの日数・言語・Premium か・年齢確認を済ませたか（I〜L 列。PLAY-LOG-006）だけ。
+// I〜L 列の 1 行目の見出しは「アカウント作成からの日数」「言語」「Premium」「年齢確認」のとおりにしておく。
+// 一度この見出しで書いたあとに見出しを消す・変えると、行がずれないように 書く・消す を全部止める
+// （ゲームの記録は届かず sheet_header のエラーになり、毎日の purgeOld も失敗してメールが来る）。
+// そのときは I1〜L1 を上の 4 つの見出しにもどす（止まっていた間の記録はゲームのサーバーが送り直す。削除の依頼は控えから消し直す）。
 // 形がちがう行は捨てる（国の符号の形がちがうときは空にする）。
 // Roblox の「削除の権利（Right to Erasure）」の Webhook（同じ URL・同じ合いことば）が来たら、その UserId の行をすべて消す。
 // 消したあとで、ゲームのサーバーの送り直しの束が遅れて届いても、依頼より前の行は書かない
-// （UserId のハッシュと依頼の時刻だけを、1 人 1 つの Script Property「ER_ハッシュ」に KEEP_DAYS 日だけ残す。
-//  1 つのプロパティは 9KB までなので、まとめず 1 人ずつ分ける）。
+// （UserId のハッシュと依頼の時刻だけを、依頼ごとに 1 つの Script Property「ER_ハッシュ_印」に残す。
+//  同じ人の依頼が何回来ても別のキーになり、読むときは同じ人のいちばん新しい時刻を使う。前の版のキー「ER_ハッシュ」も読む。
+//  消すのはキーごとに時刻を見て、KEEP_DAYS 日より古いものだけ。1 つのプロパティは 9KB までなので、まとめず分ける）。
 // すでにあるシートに H 列の見出しが無ければ、次に書くときに足す。
+// 書く・消すあとは、ロックを外す前に SpreadsheetApp.flush() で確定する（次の処理が古い行の位置を読まないように）。
 // 合いことばがちがう・同じ束が 2 回来たときは書かない（束の id を G 列に残してくらべる）。
 // KEEP_DAYS 日より古い行は毎日のトリガー（purgeOld）で消す（記録が来ない日も消える）。
 // Web アプリの中では getActiveSpreadsheet が使えないので、setup で保存した ID で開く。
-// 書く行は「A 列（入った時刻）の最後のデータの次」。I 列より右に式（ARRAYFORMULA など）や表を足しても、
+// 書く行は「A 列（入った時刻）の最後のデータの次」。M 列より右に式（ARRAYFORMULA など）や表を足しても、
 // sh.getLastRow() はそれをふくめて数えるので使わない（2026-12-13、1000 行目より下に飛んだ不具合）。
-// 書く・消すのは A〜H 列だけ。I 列より右はさわらない（行ごと消さず、A〜H のセルだけ消して上へ詰める）。
+// 書く・消すのは A〜H 列と I〜L 列（PLAY-LOG-006 の属性）だけ。M 列より右はさわらない（行ごと消さず、セルだけ消して上へ詰める）。
 
 var SHEET_NAME = 'roblox_play_log';
 var KEEP_DAYS = 180;
 var HEADER = ['入った時刻（日本時間）', '出た時刻（日本時間）', '遊んだ時間（分）', 'Roblox UserId', 'ユーザー名', '記録した時刻', '束の id', '国・地域'];
+// PLAY-LOG-006: 1 人ずつの属性は I〜L 列（オーナー 2026-12-25「roblox_play_log のI列以降に挿入して」で 4 列を挿入ずみ。
+// 日付・国名の式と国の表は M〜P 列へ動いた）。見出しの決まりは attrMode_ とファイルの先頭の説明
+var ATTR_COL = 9;
+var ATTR_HEADER = ['アカウント作成からの日数', '言語', 'Premium', '年齢確認'];
 var TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 function setup() {
@@ -62,7 +73,7 @@ function getSheet_() {
     sh = ss.insertSheet(SHEET_NAME);
   }
   if (sh.getLastRow() === 0) {
-    sh.appendRow(HEADER);
+    sh.appendRow(HEADER.concat(ATTR_HEADER));
     sh.setFrozenRows(1);
     // 時刻・ID・名前は文字のまま（日付や数に変えられないように。古い行を消すときに文字でくらべる）
     sh.getRange('A:B').setNumberFormat('@');
@@ -75,7 +86,38 @@ function getSheet_() {
   return sh;
 }
 
-// A 列の最後のデータの行（見出しだけなら 1）。I 列より右の式や表は数えない
+// I〜L 列の形（見出しで確かめる。書く・消す前に毎回 1 回だけ見る）:
+//   'attrs'  … I〜L の見出しが ATTR_HEADER のとおり。A〜L を 1 つの範囲として、いっしょに書く・消す
+//   'legacy' … I〜L の見出しに属性の名前が 1 つもなく、このスクリプトがまだ一度も 'attrs' を見ていない
+//              （属性の列を足す前のシート）。A〜H だけ書く・消す
+//   'broken' … 属性の名前が一部だけある・順番がちがう、または一度 'attrs' を見たあとに見出しが消えた。
+//              A〜H と I〜L の行がずれて、別の子の行に属性がつくおそれがあるので、書かない・消さない
+//              （エラーにして、オーナーが見出しを直すまで止める）
+var ATTRS_SEEN_KEY = 'ATTRS_SEEN';
+function attrMode_(sh) {
+  var props = PropertiesService.getScriptProperties();
+  var w = Math.min(ATTR_HEADER.length, Math.max(0, sh.getMaxColumns() - ATTR_COL + 1));
+  var got = w > 0 ? sh.getRange(1, ATTR_COL, 1, w).getDisplayValues()[0] : [];
+  if (w === ATTR_HEADER.length && got.join('\u0001') === ATTR_HEADER.join('\u0001')) {
+    if (props.getProperty(ATTRS_SEEN_KEY) !== '1') props.setProperty(ATTRS_SEEN_KEY, '1'); // 移ったことを残す
+    return 'attrs';
+  }
+  if (props.getProperty(ATTRS_SEEN_KEY) === '1') return 'broken'; // 移ったあとに見出しが消えた・変わった
+  var any = got.some(function (v) { return ATTR_HEADER.indexOf(String(v).trim()) >= 0; });
+  return any ? 'broken' : 'legacy';
+}
+
+// 書く・消す列の数（A 列から）。'broken' ならエラー
+function dataWidth_(sh) {
+  var mode = attrMode_(sh);
+  if (mode === 'broken') {
+    console.error('roblox_play_log の I〜L 列の見出しが「' + ATTR_HEADER.join('・') + '」とちがいます。直すまで書く・消すを止めます');
+    throw new Error('sheet_header');
+  }
+  return mode === 'attrs' ? ATTR_COL + ATTR_HEADER.length - 1 : HEADER.length;
+}
+
+// A 列の最後のデータの行（見出しだけなら 1）。M 列より右の式や表は数えない
 function lastDataRow_(sh) {
   var max = sh.getMaxRows();
   var bottom = sh.getRange(max, 1);
@@ -83,9 +125,10 @@ function lastDataRow_(sh) {
   return bottom.getNextDataCell(SpreadsheetApp.Direction.UP).getRow();
 }
 
-// A〜H 列のその行だけを消して下を上へ詰める（I 列より右の式や表は動かさない）
-function deleteDataRows_(sh, row, n) {
-  sh.getRange(row, 1, n, HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
+// A〜H 列（属性の列があれば A〜L 列を 1 つの範囲で）のその行だけを消して下を上へ詰める（M 列より右の式や表は動かさない）。
+// width は dataWidth_ で先に決めた数（1 回の処理のあいだは同じ数を使う）
+function deleteDataRows_(sh, row, n, width) {
+  sh.getRange(row, 1, n, width).deleteCells(SpreadsheetApp.Dimension.ROWS);
 }
 
 function reply_(obj) {
@@ -129,6 +172,12 @@ function doPost(e) {
   }
   try {
     var sh = getSheet_();
+    var width;
+    try {
+      width = dataWidth_(sh); // 見出しがおかしいときは書かない（ゲームはあとで送り直す）
+    } catch (err) {
+      return reply_({ ok: false, error: 'sheet_header' });
+    }
     if (cache.get('b_' + batchId) || seen_(sh, batchId)) {
       return reply_({ ok: true, dup: true }); // 送り直しの束。もう書いてある
     }
@@ -150,19 +199,34 @@ function doPost(e) {
       if (!/^[A-Za-z0-9_]{1,20}$/.test(name)) return; // Roblox のユーザー名の形だけ（式としてよまれないように）
       var erasedAt = erased[hashUid_(uid)];
       if (erasedAt && joined <= erasedAt) return; // 削除の依頼より前に入った遊びの行は、遅れて届いても書かない
-      out.push([joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country]);
+      var row = [joined, left, Math.round(sec / 6) / 10, uid, name, now, batchId, country];
+      out.push(width > HEADER.length ? row.concat(attrRow_(r)) : row); // A〜L を 1 行でいっしょに書く
     });
     if (out.length > 0) {
       var start = lastDataRow_(sh) + 1;
       var need = start + out.length - 1 - sh.getMaxRows();
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need); // シートの行が足りなければ足す
-      sh.getRange(start, 1, out.length, HEADER.length).setValues(out);
+      sh.getRange(start, 1, out.length, width).setValues(out);
     }
+    SpreadsheetApp.flush(); // 確定できてから「書いた束」として控える（失敗したらここで例外になり、控えない。Codex A5 P2）
     cache.put('b_' + batchId, '1', 21600);
     return reply_({ ok: true, n: out.length });
   } finally {
+    SpreadsheetApp.flush(); // 書いた・消した行を確定してからロックを外す（Codex A4 P2）
     lock.releaseLock();
   }
+}
+
+// 属性 1 行（I〜L 列）。古い版のゲームから届いた行・形がちがう値は空
+function attrRow_(r) {
+  var age = r.accountAge;
+  var loc = String(r.locale || '');
+  return [
+    typeof age === 'number' && isFinite(age) && age >= 0 && age <= 20000 ? Math.floor(age) : '',
+    /^[a-z]{2,3}[a-z0-9_-]{0,9}$/.test(loc) ? loc : '',
+    r.premium === true ? 'Premium' : r.premium === false ? 'なし' : '',
+    r.ageChecked === true ? '済み' : r.ageChecked === false ? 'まだ' : ''
+  ];
 }
 
 // PLAY-STEPS-001: 1 回の遊びの行動のまとめ（名前・UserId・国なし）をシート roblox_play_steps に書く。
@@ -305,6 +369,7 @@ function onSteps_(rows, batchId) {
     }
     return reply_({ ok: true, kind: 'steps', n: n, drop: rows.length - n });
   } finally {
+    SpreadsheetApp.flush(); // 書いた・消した行を確定してからロックを外す（Codex A4 P2）
     lock.releaseLock();
   }
 }
@@ -355,13 +420,18 @@ function loadErased_() {
   var all = PropertiesService.getScriptProperties().getProperties();
   var out = {};
   Object.keys(all).forEach(function (k) {
-    if (k.indexOf(ERASED_PREFIX) === 0) out[k.slice(ERASED_PREFIX.length)] = all[k];
+    if (k.indexOf(ERASED_PREFIX) !== 0) return;
+    // キーは「ER_ハッシュ」（前の版）か「ER_ハッシュ_依頼ごとの印」。ハッシュは 22 文字。同じ人はいちばん新しい時刻
+    var h = k.slice(ERASED_PREFIX.length, ERASED_PREFIX.length + 22);
+    if (!out[h] || out[h] < all[k]) out[h] = all[k];
   });
   return out;
 }
 
+// 依頼ごとに別のキーで残す（同じ人の依頼が同時に来ても、ほかの依頼の時刻を上書きしない。Codex A4 P3）。
+// 読むときは同じ人のいちばん新しい時刻を使う（loadErased_）
 function markErased_(uid, at) {
-  PropertiesService.getScriptProperties().setProperty(ERASED_PREFIX + hashUid_(uid), at);
+  PropertiesService.getScriptProperties().setProperty(ERASED_PREFIX + hashUid_(uid) + '_' + Utilities.getUuid().slice(0, 8), at);
 }
 
 // KEEP_DAYS 日より古い行を消す（毎日のトリガーから）。行はほぼ出た順に下へ足されるが、
@@ -374,8 +444,13 @@ function purgeOld() {
     // 削除の依頼の控えも KEEP_DAYS 日で消す（それより古い送り直しは来ない）
     var props = PropertiesService.getScriptProperties();
     var erased = loadErased_();
-    Object.keys(erased).forEach(function (h) { if (erased[h] < limit) props.deleteProperty(ERASED_PREFIX + h); });
+    // 古くなった控えのキーだけを消す（読んだあとに足された新しい依頼のキーは消さない。Codex A4 P3）
+    var allProps = props.getProperties();
+    Object.keys(allProps).forEach(function (k) {
+      if (k.indexOf(ERASED_PREFIX) === 0 && allProps[k] < limit) props.deleteProperty(k);
+    });
     var sh = getSheet_();
+    var width = dataWidth_(sh); // 見出しがおかしいときはエラー（毎日のトリガーの失敗としてオーナーにメールが行く）
     var last = lastDataRow_(sh);
     if (last < 2) return;
     var col = sh.getRange(2, 2, last - 1, 1).getDisplayValues(); // 出た時刻
@@ -384,11 +459,15 @@ function purgeOld() {
         // つづいた古い行はまとめて消す
         var j = i;
         while (j - 1 >= 0 && col[j - 1][0] && col[j - 1][0] < limit) j--;
-        deleteDataRows_(sh, j + 2, i - j + 1);
+        deleteDataRows_(sh, j + 2, i - j + 1, width);
         i = j;
       }
     }
+    // 削除の依頼の控えにある人の、依頼より前に入った行が残っていたら消す（Webhook のときに見出しが
+    // おかしくて消せなかった・Webhook が 1 回しか来なかった場合も、毎日ここで消し直す。Codex A2 P1）
+    eraseByMarks_(sh, width, erased);
   } finally {
+    SpreadsheetApp.flush(); // 消した行を確定してからロックを外す（Codex A4 P2）
     lock.releaseLock();
     // PLAY-STEPS-001: 行動の記録の古い行も消す。プレイの記録のロックを外したあとで・行動の記録だけのロックで・失敗しても止めない
     var lock2 = stepsLock_();
@@ -417,30 +496,59 @@ function onRobloxWebhook_(data) {
   if (!/^\d{1,20}$/.test(uid)) {
     return reply_({ ok: false, error: 'bad_user' });
   }
+  // 控えはロックを待たずに先に残す（毎日の消す処理がロックを長く持っていても、依頼を失わない。
+  // 行はそのときに消せなくても、毎日の purgeOld が控えを見て消す。Codex A3 P1）
+  markErased_(uid, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss'));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) {
-    return reply_({ ok: false, error: 'busy' });
+    return reply_({ ok: true, erased: 0, later: true }); // 控えは残した。行は次の purgeOld で消える
   }
   try {
-    // 先に控えを残してから行を消す（控えが残らずに行だけ消えることがないように）
-    markErased_(uid, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss'));
     var n = eraseUser_(uid);
     return reply_({ ok: true, erased: n });
   } finally {
+    SpreadsheetApp.flush(); // 書いた・消した行を確定してからロックを外す（Codex A4 P2）
     lock.releaseLock();
   }
+}
+
+// 控え（{ ハッシュ: 依頼の時刻 }）にある人の、依頼の時刻より前に入った行を下から消す。消した行の数を返す
+function eraseByMarks_(sh, width, erased) {
+  if (Object.keys(erased).length === 0) return 0;
+  var last = lastDataRow_(sh);
+  if (last < 2) return 0;
+  var vals = sh.getRange(2, 1, last - 1, 4).getDisplayValues(); // A 入った時刻・D UserId
+  var hashOf = {}; // UserId ごとに 1 回だけハッシュを計算する
+  var hit = function (i) {
+    var uid = vals[i][3];
+    if (!uid) return false;
+    if (!(uid in hashOf)) hashOf[uid] = hashUid_(uid);
+    var at = erased[hashOf[uid]];
+    return !!at && vals[i][0] <= at;
+  };
+  var n = 0;
+  for (var i = vals.length - 1; i >= 0; i--) {
+    if (!hit(i)) continue;
+    var j = i; // つづいた行はまとめて消す
+    while (j - 1 >= 0 && hit(j - 1)) j--;
+    deleteDataRows_(sh, j + 2, i - j + 1, width);
+    n += i - j + 1;
+    i = j;
+  }
+  return n;
 }
 
 // その UserId（D 列）の行をすべて下から消す。消した行の数を返す
 function eraseUser_(uid) {
   var sh = getSheet_();
+  var width = dataWidth_(sh); // 見出しがおかしいときはエラー（控えは先に残してあるので、あとから来る行は書かれない）
   var last = lastDataRow_(sh);
   if (last < 2) return 0;
   var col = sh.getRange(2, 4, last - 1, 1).getDisplayValues();
   var n = 0;
   for (var i = col.length - 1; i >= 0; i--) {
     if (col[i][0] === uid) {
-      deleteDataRows_(sh, i + 2, 1);
+      deleteDataRows_(sh, i + 2, 1, width);
       n++;
     }
   }
