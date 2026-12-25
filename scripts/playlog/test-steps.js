@@ -8,7 +8,7 @@ function mkSheet(){const rows=[];return {rows,getLastRow:()=>rows.length,getLast
   getDisplayValues:()=>{const out=[];for(let i=0;i<c;i++){const row=rows[a-1+i]||[];const o=[];for(let j=0;j<(d||1);j++)o.push(row[b-1+j]===undefined?'':String(row[b-1+j]));out.push(o)}return out}}},
  getMaxRows:()=>1000,insertRowsAfter(){}}}
 const c={console,JSON,Math,Date,
- PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=v},deleteProperty:k=>delete props[k],getProperties:()=>props})},
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=v},setProperties:o=>{Object.assign(props,o)},deleteProperty:k=>delete props[k],getProperties:()=>props})},
  CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>{cache[k]=v}})},
  LockService:{getScriptLock:()=>{throw new Error('steps must not take the script lock')},getUserLock:()=>({tryLock:()=>true,releaseLock(){}})},
  SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet,insertSheet:()=>(sheet=mkSheet())}),flush:()=>flushed++,Dimension:{ROWS:1}},
@@ -16,27 +16,28 @@ const c={console,JSON,Math,Date,
  ContentService:{createTextOutput:t=>({setMimeType(){return this},text:t}),MimeType:{JSON:1}},
 };
 vm.createContext(c);vm.runInContext(fs.readFileSync(process.argv[2],'utf8')+';function lastDataRow_(sh){return sh.getLastRow()}',c);
+const ST=()=>c.loadStepsState_(c.PropertiesService.getScriptProperties()); // 分けて書いた控えもつないで読む
 const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const row=(s)=>({hour:day+' 12',seconds:s,new:'new',last:'town',steps:'tryStart:5',ver:734});
 const g=i=>String(i).padStart(8,'0')+'-0000-0000-0000-000000000000';
 const call=(rows,i)=>JSON.parse(c.onSteps_(rows,g(i)).text);
 const A=(x,m)=>{if(!x){console.log('FAIL',m);process.exitCode=1}else console.log('ok',m)};
 let r=call([row(10),row(15),{bad:1}],1); A(r.ok&&r.kind==='steps'&&r.n===2&&r.drop===1,'n と drop を返す'); A(sheet===null,'5 行たまるまで書かない');
-r=call([row(10)],1); A(r.dup===true,'同じ束は 2 回受けない'); A(JSON.parse(props.STEPS_STATE).w.length===2,'重ねてためない');
+r=call([row(10)],1); A(r.dup===true,'同じ束は 2 回受けない'); A(ST().w.length===2,'重ねてためない');
 delete cache['s_'+g(1)]; r=call([row(10)],1); A(r.dup===true,'キャッシュが消えても控えで見分ける');
 r=call([row(20),row(25)],2); A(sheet===null,'4 行ではまだ');
-r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&JSON.parse(props.STEPS_STATE).w.length===0&&flushed>=1,'5 行でまとめて書く・控えを空に（flush の数は、finally でも呼ぶので 1 以上）');
+r=call([row(30)],3); A(sheet&&sheet.rows.length===6&&ST().w.length===0&&flushed>=1,'5 行でまとめて書く・控えを空に（flush の数は、finally でも呼ぶので 1 以上）');
 A(sheet.rows.slice(1).every(x=>x.length===6)&&sheet.rows.slice(1).map(x=>x[1]).sort().join()==='10,15,20,25,30','6 列・時刻と id なし・全部の行');
 r=JSON.parse(c.onSteps_([row(5)],'=evil').text); A(r.ok===false,'GUID でない id は受けない');
 // ためている間に期限をこえた行は、シートに出さずに捨てる
 const old=new Date(Date.now()+9*3600e3-200*86400e3).toISOString().slice(0,10);
 let st=JSON.parse(props.STEPS_STATE); st.w=[[old+' 12',10,'new','town','',1],[old+' 12',15,'new','town','',1]]; props.STEPS_STATE=JSON.stringify(st);
-r=call([row(40)],4); A(JSON.parse(props.STEPS_STATE).w.length===1&&sheet.rows.length===6,'ためている古い行は次に受けた時に捨てる');
+r=call([row(40)],4); A(ST().w.length===1&&sheet.rows.length===6,'ためている古い行は次に受けた時に捨てる');
 st=JSON.parse(props.STEPS_STATE); st.w.push([old+' 12',10,'new','town','',1]); props.STEPS_STATE=JSON.stringify(st);
-c.purgeOldSteps_(); A(JSON.parse(props.STEPS_STATE).w.length===1,'1 日 1 回の消し方でも、ためている古い行を捨てる');
+c.purgeOldSteps_(); A(ST().w.length===1,'1 日 1 回の消し方でも、ためている古い行を捨てる');
 // 控えを書くのに失敗したら、シートには書かない（送り直しで二重にならない）
 const realSet=c.PropertiesService.getScriptProperties;
-c.PropertiesService.getScriptProperties=()=>({...realSet(),setProperty(){throw new Error('quota')}});
+c.PropertiesService.getScriptProperties=()=>({...realSet(),setProperty(){throw new Error('quota')},setProperties(){throw new Error('quota')}});
 let threw=false; try{call([row(45),row(50),row(55),row(60)],5)}catch(e){threw=true}
 A(threw&&sheet.rows.length===6,'控えの書きこみが失敗したらシートに書かない');
 c.PropertiesService.getScriptProperties=realSet;
@@ -45,9 +46,9 @@ r=call([row(45),row(50),row(55),row(60)],5); A(sheet.rows.length===11&&!r.dup,'�
 const sv=sheet.getRange; let fail=true;
 sheet.getRange=function(){const g=sv.apply(sheet,arguments);if(fail)g.setValues=()=>{throw new Error('sheet')};return g};
 threw=false; try{call([row(65),row(70),row(75),row(80),row(85)],6)}catch(e){threw=true}
-A(threw&&sheet.rows.length===11&&JSON.parse(props.STEPS_STATE).p.length===5,'シートに書けなかった行は p にのこる');
+A(threw&&sheet.rows.length===11&&ST().p.length===5,'シートに書けなかった行は p にのこる');
 fail=false; r=call([row(65)],6); A(r.dup===true,'同じ束の送り直しは受けない');
-r=call([row(90)],7); A(sheet.rows.length===17&&JSON.parse(props.STEPS_STATE).p.length===0,'次の回に、書けなかった 5 行と新しい 1 行をまとめて書く');
+r=call([row(90)],7); A(sheet.rows.length===17&&ST().p.length===0,'次の回に、書けなかった 5 行と新しい 1 行をまとめて書く');
 props.STEPS_STATE='{broken'; threw=false; try{call([row(95)],8)}catch(e){threw=true} A(threw,'控えがこわれていたら空にもどさず失敗にする');
 
 // ---- PLAY-STEPS-003: 新しい 4 列（様子のならび・ラッシュ終了理由・ラッシュの破壊・回数）----
@@ -79,16 +80,34 @@ r=call([full(300,{flow:f40}),full(305,{flow:f40+',gym:99'})],21); A(r.n===1&&r.d
 props.STEPS_STATE=JSON.stringify({w:[[day+' 12',10,'new','town','',1]],s:[],p:[]});
 before=sheet.rows.length; r=call([full(400),full(405),full(410),full(415)],22);
 A(sheet.rows.length===before+5&&sheet.rows.slice(before).every(x=>x.length===10),'前の版でためた 6 列の行も 10 列にそろえて書く');
-// 長い行でもプロパティ 1 つの上限をこえない（こえる時は p を残さない）
+// 長い行（Codex A1 P1）: プロパティ 1 つは 8000 文字まで（分けて書く）・5 行たまるまで書かない・シートに書けなくても p を失わない
 const longSteps=Array.from({length:40},(_,i)=>'abcdefghijklmnop:'+(10000+i)).join(',');
 const longFlow=Array.from({length:40},(_,i)=>'townWalk:'+(10000+i)).join(',');
 props.STEPS_STATE=JSON.stringify({w:[],s:Array.from({length:60},(_,i)=>g(1000+i)),p:[]});
 const sizes=[]; const rs=c.PropertiesService.getScriptProperties;
-c.PropertiesService.getScriptProperties=()=>({...rs(),setProperty(k,v){sizes.push(v.length);props[k]=v}});
+c.PropertiesService.getScriptProperties=()=>({...rs(),setProperty(k,v){sizes.push(v.length);props[k]=v},setProperties(o){for(const k in o){sizes.push(o[k].length);props[k]=o[k]}}});
+before=sheet.rows.length;
 for(let i=0;i<4;i++) call([full(500+i*5,{steps:longSteps,flow:longFlow})],30+i);
-call([1,2,3,4,5].map(i=>full(600+i*5,{steps:longSteps,flow:longFlow})),40);
+A(sheet.rows.length===before&&ST().w.length===4,'長い行でも 5 行たまるまで書かない（4 行は ためたまま）');
+fail=true; threw=false; try{call([1,2,3,4,5].map(i=>full(600+i*5,{steps:longSteps,flow:longFlow})),40)}catch(e){threw=true}
+A(threw&&sheet.rows.length===before&&ST().p.length===9&&JSON.parse(props.STEPS_STATE).c>=2,'長い行でシートに書けなくても、9 行は分けた控えの p にのこる（'+(JSON.parse(props.STEPS_STATE).c)+' こに分けた）');
+r=call([full(700)],40); A(r.dup===true,'同じ束の送り直しは受けない（長い行でも）');
+fail=false; call([full(705)],41);
+A(sheet.rows.length===before+10&&ST().p.length===0&&ST().w.length===0,'次の回に、のこした 9 行と新しい 1 行をまとめて書く');
+A(props.STEPS_STATE.length<=8000&&!('STEPS_STATE_1' in props),'書けたあとは 1 つにもどり、分けた分は消す');
 c.PropertiesService.getScriptProperties=rs;
-A(Math.max(...sizes)<=8500,'長い行でもプロパティ 1 つは 8500 文字まで（最大 '+Math.max(...sizes)+'）');
+A(Math.max(...sizes)<=8000,'長い行でもプロパティ 1 つは 8000 文字まで（最大 '+Math.max(...sizes)+'）');
+// 最初の破壊の秒と累計が合わない行は落ちる（Codex A1 P2）
+r=call([full(800,{rushEnd:'full',rush:'s5:0,s10:0,s15:0,s20:0,s30:0,first:999'}),full(805,{rush:'s5:1,s10:1,s15:1,s20:1,s30:1'}),
+ full(810,{rush:'s5:0,s10:0,s15:1,s20:1,s30:1,first:3'}),full(815,{rush:'s5:1,s10:1,s15:1,s20:1,s30:1,first:12'}),
+ full(820,{rush:'s5:0,s10:1,s15:1,s20:1,s30:1,first:5'}),full(825,{rush:'s5:0,s10:0,s15:0,s20:0,s30:0,first:30'})],42);
+A(r.n===2&&r.drop===4,'first と累計が合わない行（first:999・first なしで 1 以上・first より後の区切りが 0・first より前の区切りに 1）は落ち、合う行（5 秒ちょうど・30 秒ちょうど）は通る（n='+r.n+'）');
+// 6 列のままのシートで古い行を消すとき、ない列をささない（Codex A1 P2）
+const sh6=mkSheet(); sh6.getMaxColumns=()=>6; let delW=0; const g6=sh6.getRange;
+sh6.getRange=function(a,b,cc,d){const x=g6.apply(sh6,arguments);x.deleteCells=()=>{delW=d};return x};
+sh6.rows.push(['日と時間帯',1,2,3,4,5],[old+' 12',10,'new','town','',1]);
+const keep=sheet; sheet=sh6; c.purgeOldSteps_(); sheet=keep;
+A(delW===6,'6 列のシートでは 6 列だけ消す（'+delW+'）');
 // 新しい列のない前の版のゲームの行だけなら、シートは 6 列のまま（新しいシートで確かめる）
 sheet=null; props.STEPS_STATE=JSON.stringify({w:[],s:[],p:[]});
 call([row(700),row(705),row(710),row(715),row(720)],50);

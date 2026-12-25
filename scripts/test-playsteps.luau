@@ -153,7 +153,20 @@ addedCb(f)
 T.rushBegin(f)
 closeHook()
 check(sent[5].detail.rushEnd == "other", "サーバーが閉じた時は quit にしない")
--- 上限: 6 こまで（4 こ＋切った秒の other＋最後の様子）
+-- 上限: 6 こまで。ちょうど 6 こなら全部のこす（Codex A1 P2）。7 こ目からは 5 こ目を「切った印 other（5 こ目の秒）」・6 こ目を最後の様子に
+local g6 = kid("kid_g6")
+playerList = { g6 }
+addedCb(g6)
+g6._attrs.StreetReady = true
+g6._root.Position.town = true
+for i = 1, 6 do
+	g6._char.GetScale = function() return if i % 2 == 0 then 13 else 1 end
+	tick(2)
+end
+removingCb(g6)
+local g6f = {}
+for _, x in ipairs(sent[6].detail.flow) do table.insert(g6f, x[1]) end
+check(table.concat(g6f, ",") == "town1,town13,town1,town13,town1,town13", "ちょうど上限の数なら切らずに全部（" .. table.concat(g6f, ",") .. "）")
 local g = kid("kid_g")
 playerList = { g }
 addedCb(g)
@@ -165,8 +178,9 @@ for i = 1, 10 do
 end
 removingCb(g)
 local gf = {}
-for _, x in ipairs(sent[6].detail.flow) do table.insert(gf, x[1] .. ":" .. x[2]) end
-check(#gf == 6 and gf[5] == "other:" .. sent[6].detail.flow[5][2] and gf[6]:match("^town13:"), "上限をこえたら切った秒を other で 1 つと最後の様子（" .. table.concat(gf, ",") .. "）")
+for _, x in ipairs(sent[7].detail.flow) do table.insert(gf, x[1] .. ":" .. x[2]) end
+check(#gf == 6 and gf[1] == "town1:2" and gf[4] == "town13:8" and gf[5] == "other:10" and gf[6] == "town13:20",
+	"上限をこえたら 5 こ目を切った印 other（5 こ目の秒）に・最後の様子を 6 こ目に（" .. table.concat(gf, ",") .. "）")
 
 -- STEPS_DETAIL = false: 何も集めない・前と同じ 5 つの引数
 Config.PLAY_LOG.STEPS_DETAIL = false
@@ -176,5 +190,5 @@ addedCb(h)
 T.rushBegin(h) T.rushHit(h) attackCb(h)
 tick(2)
 removingCb(h)
-check(sent[7].detail == nil and sent[7].n == 5, "STEPS_DETAIL = false なら前と同じ 5 つの引数（足す物なし）")
+check(sent[8].detail == nil and sent[8].n == 5, "STEPS_DETAIL = false なら前と同じ 5 つの引数（足す物なし）")
 print("all ok")

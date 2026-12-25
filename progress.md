@@ -15,6 +15,10 @@
 - **公開の順番**: 先に Apps Script の新しい版（同じデプロイの「バージョンを編集」）→ そのあとゲームの公開。逆だと 4 項目が捨てられる（6 列は書かれる）
 - **確かめ（クラウド）**: test-playsteps 14・test-playlog 102・test-steps 30 項目 ok、luau-compile・かっこ・pipeline・guard・rojo build PASS
 - **NOT RUN**: Studio（QA-014 の 2〜9）・Codex（このあと PC）・Apps Script 上の実行（オーナーの公開のあと）・2 人以上・スマホ実機
+- Codex の呼び出しの記録:
+  - PLAY-STEPS-003-A1（2026-12-25 20:35 JST）: 対象 `git diff 4800111...92d2acb`（SHA-256 d97d113acadca63ae00332f0fe41e10c9f4db33e11e41679713e0aba93018824・Codex の 1 行目と同じ）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result 0236674a5aabb918aa077d2955d9583dcb54335851788b400df9a20adb5bad89（`review_feedback/PLAY-STEPS-003_A1_codex.md` にそのまま写した）・stdout 246cfcf68e1965b6045be9cbbc988fe9c639ee0bac41d3c86c4fd64905ef6f7a・stderr a8bded61baca28afad5ea1e15b3b4a10bbe9017cafb3f2d2825b80614ac646b8（生ログはリポジトリに入れない・run_dir PLAY-STEPS-003_A1_20261225-203523_7f776ba1…）。前と後の写し（10518 ファイル）はファイルの中身・.git の設定・hooks とも同じ。ちがいは refs に `origin/claude/smash-chain-001` が 1 つ増えただけで、reflog では同じフォルダのべつのスレッドの `git fetch origin claude/smash-chain-001`（20:35:57・20:36:37）。read-only の Codex は .git に書けないので、Codex のせいではないと見た。**VERDICT: FAIL**（P0 0・P1 1・P2 3）。Codex は 1/10 回使った。独立性の限り: (1) Codex は設計を書いたのと同じモデルかもしれない (2) 指示は Claude が書いた (3) read-only でもディスクの下書き・メモは読める。
+    - A1 の指摘と直し（同じブランチ・次のコミット）: P1 受け口で、長い行と控え 60 こで 1 つのプロパティ（約 9KB）をこえると、書く途中の行 p を空にしてしまい、シートへの書きこみが失敗すると行が消える／5 行たまる前に大きさで書き出す → 控えが大きい時は STEPS_STATE_1… に分けて 1 回の setProperties で書き、p をいつものこす。大きさで早く書き出すのをやめ、いつも 5 行たまってから書く。P2 6 列のままのシートの古い行の削除が 10 列をさす → ある列の数までにした。P2 様子のならびが 39 こ・40 こでも切っていた → 40 こまでは全部のこし、41 こ目から 39 こ目を other（その秒）・40 こ目を最新の様子に。P2 受け口が first と累計の食いちがい（first:999 で全部 0・first なしで 1 以上）を通す → first は 120 秒まで、first より後の区切りは 1 以上、first がなければ全部 0、を確かめる。
+    - 直したあとの確かめ（PC）: `node scripts/playlog/test-steps.js scripts/playlog/Code.gs` 37 項目 ok（新しく 7 項目）・test-playsteps.luau 15 項目 ok（PC に luau CLI がないので、同じ中身〔モジュールのコメントだけぬいた〕を Studio の Edit で execute_luau して確かめた）・rojo build・かっこ・pipeline・guard PASS。test-playlog.luau（PlayLogService は直していない）は PC では NOT RUN（クラウドで 102 ok）
 
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 

@@ -64,7 +64,7 @@ local F3 = Enum.AnalyticsCustomFieldKeys.CustomField03.Name
 
 -- [player] = { t0, did = { [act] = した時（入ってからの秒） }, list = { act… }, last = していること, mark = 次の MARKS の番号, new = bool? }
 -- PLAY-STEPS-003（STEPS_DETAIL の時だけ）: d = {
---   flow = { { 様子, 秒 }… }（変わった時だけ）, flowLast, cutAt = 切った秒, tail = { 様子, 秒 }（切ったあとの最後の様子）,
+--   flow = { { 様子, 秒 }… }（変わった時だけ・40 こまで）, flowLast, cut = 41 こ目が来て切ったか,
 --   n = { [act] = 回数 }（STEPS_COUNT の物だけ）,
 --   rushT0 = はじめてのラッシュが始まった時（os.clock）, hits = { 秒の区切りごとの破壊の数 }, first = 最初の破壊までの秒, why = 終わった理由 }
 local sessions = {}
@@ -249,7 +249,9 @@ local function closeRush(player, s, leaving: boolean)
 	d.why = if why ~= nil and table.find(LOG.STEPS_RUSH_END, why) then why elseif leaving then "quit" else "other"
 end
 
--- 様子が変わった時だけ { 様子, 秒 } を足す（2 秒ごとの全部は送らない）。上限をこえたら、切った秒と最後の様子だけ残す
+-- 様子が変わった時だけ { 様子, 秒 } を足す（2 秒ごとの全部は送らない）。
+-- Codex A1 P2: 上限（40）までは変わった事をそのまま全部のこす。41 こ目からは、39 こ目を「切った印 other（39 こ目の秒）」に、
+-- 40 こ目を「いちばん新しい様子」にする（そのあとも 40 こ目だけ書きかえる）
 local function addFlow(s, state: string, elapsed: number)
 	local d = s.d
 	if not d or d.flowLast == state then
@@ -257,12 +259,16 @@ local function addFlow(s, state: string, elapsed: number)
 	end
 	d.flowLast = state
 	local sec = math.floor(elapsed)
-	if d.cutAt == nil and #d.flow < LOG.STEPS_FLOW_MAX - 2 then
+	local max = LOG.STEPS_FLOW_MAX
+	if #d.flow < max then
 		table.insert(d.flow, { state, sec })
-	else
-		d.cutAt = d.cutAt or sec
-		d.tail = { state, sec }
+		return
 	end
+	if not d.cut then
+		d.cut = true
+		d.flow[max - 1] = { "other", d.flow[max - 1][2] }
+	end
+	d.flow[max] = { state, sec }
 end
 
 -- 送る形のもと（PlayLogService が文字と数を確かめて作り直す）
@@ -271,15 +277,8 @@ local function detailOf(s)
 	if not d then
 		return nil
 	end
-	local flow = table.clone(d.flow)
-	if d.cutAt ~= nil then
-		table.insert(flow, { "other", d.cutAt })
-		if d.tail then
-			table.insert(flow, d.tail)
-		end
-	end
 	return {
-		flow = flow,
+		flow = table.clone(d.flow),
 		rushEnd = if d.rushT0 ~= nil then (d.why or "other") else nil,
 		rushHits = if d.rushT0 ~= nil then d.hits else nil,
 		rushFirst = d.first,

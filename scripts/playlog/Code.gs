@@ -302,12 +302,14 @@ var STEPS_RUSH_END = ['full', 'shrink', 'leaveTown', 'unequip', 'pair', 'noBody'
 var STEPS_FLOW_RE = new RegExp('^(' + STEPS_FLOW_STATES.join('|') + '):\\d{1,5}(,(' + STEPS_FLOW_STATES.join('|') + '):\\d{1,5}){0,39}$');
 var STEPS_RUSH_RE = /^s5:(\d{1,3}),s10:(\d{1,3}),s15:(\d{1,3}),s20:(\d{1,3}),s30:(\d{1,3})(,first:(\d{1,3}))?$/;
 var STEPS_COUNT_RE = /^attack:\d{1,5},building:\d{1,5}$/;
+// 最初の破壊までの秒の上限（はじめてのラッシュは 30 秒〔Config.SMASH_RUSH.FIRST_SECONDS〕。終わったあとの破壊は数えないので、ゆとりを見て 120）
+var STEPS_RUSH_FIRST_MAX = 120;
 var STEPS_MIN = 5; // この行数がたまるまでシートに書かない
-var STEPS_STATE_KEY = 'STEPS_STATE'; // ためている行 w と、さいきん受けた束の id s（JSON・1 つのプロパティ）
-// ためている行がこの大きさをこえたら 5 行にたりなくても書き出す（プロパティ 1 つの上限 約 9KB に入れる）。
-// PLAY-STEPS-003 で 1 行が長くなった（新しい列は多くて 約 1.1KB）ので 4500 → 4000。束の id の控え（多くて 約 2.4KB）と合わせて 約 6.4KB
-var STEPS_WAIT_BYTES = 4000;
-var STEPS_PROP_MAX = 8500; // 1 つのプロパティに書く大きさの上限（Apps Script は 1 つ 約 9KB まで）
+var STEPS_STATE_KEY = 'STEPS_STATE'; // ためている行 w と、さいきん受けた束の id s（JSON・1 つのプロパティ。大きい時は分ける）
+// PLAY-STEPS-003（Codex A1 P1）: 1 行が長くなった（新しい列は多くて 約 1.1KB）ので、控えが 1 つのプロパティ（約 9KB）に入らない時は
+// STEPS_STATE_1・STEPS_STATE_2… に分けて 1 回の setProperties で書き、STEPS_STATE には分けた数 {"c":n} だけを書く。
+// 前の版にあった「大きさをこえたら 5 行にたりなくても書き出す」（STEPS_WAIT_BYTES）はやめた（いつも 5 行たまってから書く）
+var STEPS_PROP_MAX = 8000; // 1 つのプロパティに書く文字の数の上限（Apps Script は 1 つ 約 9KB まで・日本語なしの JSON）
 var STEPS_SEEN_MAX = 60; // 束の id の控えの数（ゲーム側の送り直しは 3 回・長くて 20 分ほど。キャッシュ 6 時間と合わせて足りる）
 
 function stepsSheet_(create) {
@@ -356,7 +358,16 @@ function stepsMore_(r) {
     for (var i = 2; i <= 5; i++) {
       if (Number(m[i]) < Number(m[i - 1])) return null; // 累計なので へらない
     }
-    if (m[7] !== undefined && Number(m[7]) > 999) return null;
+    // PLAY-STEPS-003（Codex A1 P2）: 最初の破壊の秒と累計が合うか。ゲームは秒を切り捨てるので、first 秒の破壊は
+    // first+1 秒より前にあった → first より大きい区切り（5・10・15・20・30 秒）には 1 以上入っている。first が無ければ全部 0
+    var at = [5, 10, 15, 20, 30];
+    var first = m[7] === undefined ? null : Number(m[7]);
+    if (first !== null && first > STEPS_RUSH_FIRST_MAX) return null; // はじめてのラッシュより長い秒は来ない
+    for (var b = 0; b < at.length; b++) {
+      var hits = Number(m[b + 1]);
+      if (first === null ? hits > 0 : (at[b] > first && hits < 1)) return null;
+      if (first !== null && hits > 0 && first > at[b]) return null; // その区切りまでに破壊があるのに、最初がそれよりあと
+    }
   }
   if (!STEPS_COUNT_RE.test(r.counts)) return null;
   return [r.flow, r.rushEnd, r.rush, r.counts];
@@ -398,8 +409,41 @@ function loadStepsState_(props) {
   var raw = props.getProperty(STEPS_STATE_KEY);
   if (!raw) return { w: [], s: [], p: [] };
   var v = JSON.parse(raw);
+  if (v && typeof v.c === 'number') {
+    // PLAY-STEPS-003: 分けて書いた控え。1 つでも欠けていたら例外（空にもどさない）
+    if (!(v.c >= 1 && v.c <= 50 && Math.floor(v.c) === v.c)) throw new Error('steps_state');
+    var parts = [];
+    for (var i = 1; i <= v.c; i++) {
+      var part = props.getProperty(STEPS_STATE_KEY + '_' + i);
+      if (typeof part !== 'string') throw new Error('steps_state');
+      parts.push(part);
+    }
+    v = JSON.parse(parts.join(''));
+  }
   if (!v || !Array.isArray(v.w) || !Array.isArray(v.s)) throw new Error('steps_state');
   return { w: v.w, s: v.s, p: Array.isArray(v.p) ? v.p : [] };
+}
+
+// PLAY-STEPS-003（Codex A1 P1）: 控えを書く。STEPS_PROP_MAX 文字をこえる時は分けて、1 回の setProperties で書く
+// （分けた物と数を同時に書きかえる。のこった前の分の STEPS_STATE_n は、そのあとで消す）
+function saveStepsState_(props, state) {
+  var json = JSON.stringify(state);
+  var put = {};
+  var n = 0;
+  if (json.length <= STEPS_PROP_MAX) {
+    put[STEPS_STATE_KEY] = json;
+  } else {
+    for (var i = 0; i < json.length; i += STEPS_PROP_MAX) {
+      n++;
+      put[STEPS_STATE_KEY + '_' + n] = json.slice(i, i + STEPS_PROP_MAX);
+    }
+    put[STEPS_STATE_KEY] = JSON.stringify({ c: n });
+  }
+  props.setProperties(put);
+  for (var k = n + 1; k <= 50; k++) {
+    if (props.getProperty(STEPS_STATE_KEY + '_' + k) === null) break;
+    props.deleteProperty(STEPS_STATE_KEY + '_' + k);
+  }
 }
 
 // 行動の記録だけのロック。プレイの記録・削除の依頼（スクリプトのロック）を待たせない。
@@ -448,7 +492,7 @@ function onSteps_(rows, batchId) {
       }
     });
     var write = [];
-    if (wait.length >= STEPS_MIN || JSON.stringify(wait).length > STEPS_WAIT_BYTES) {
+    if (wait.length >= STEPS_MIN) { // PLAY-STEPS-003（Codex A1 P1）: いつも 5 行たまってから（大きさで早く書き出さない）
       // 順番をまぜて、まとめて書く
       for (var i = wait.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
@@ -464,10 +508,8 @@ function onSteps_(rows, batchId) {
     // 1) 控えを 1 回で書きかえる（書く行は p に入れる＝まだシートに出ていない印）
     // 2) シートに書いて確定する  3) p を空にする。
     // 2 で失敗したら p がのこり、次の回にためている行へもどる（失わない）。3 だけ失敗したら、その行は次の回にもう 1 度書かれうる（まれ）
-    // PLAY-STEPS-003: 書く行が長くて 1 つのプロパティ（約 9KB）に入らない時は、p をのこさずに書く
-    // （そのときだけ、シートへの書きこみが失敗すると その行は失われる。ためる行 w と控え s は今までどおり守る）
-    var keepP = JSON.stringify({ w: wait, s: st.s, p: write }).length <= STEPS_PROP_MAX;
-    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: keepP ? write : [] }));
+    // PLAY-STEPS-003（Codex A1 P1）: 長い行で 1 つのプロパティに入らない時も、分けて書いて p をのこす（行を失わない）
+    saveStepsState_(props, { w: wait, s: st.s, p: write });
     cache.put('s_' + batchId, '1', 21600);
     if (write.length > 0) {
       var sh = stepsSheet_(true);
@@ -480,7 +522,7 @@ function onSteps_(rows, batchId) {
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
       sh.getRange(start, 1, write.length, width).setValues(write);
       SpreadsheetApp.flush(); // ロックを外す前に書きこみを確定する
-      props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: wait, s: st.s, p: [] }));
+      saveStepsState_(props, { w: wait, s: st.s, p: [] });
     }
     return reply_({ ok: true, kind: 'steps', n: n, drop: rows.length - n });
   } finally {
@@ -497,18 +539,20 @@ function purgeOldSteps_() {
   var st = loadStepsState_(props);
   var kept = freshSteps_(st.p.concat(st.w), limit);
   if (kept.length !== st.w.length || st.p.length > 0) {
-    props.setProperty(STEPS_STATE_KEY, JSON.stringify({ w: kept, s: st.s, p: [] }));
+    saveStepsState_(props, { w: kept, s: st.s, p: [] });
   }
   var sh = stepsSheet_(false);
   if (!sh) return;
   var last = lastDataRow_(sh);
   if (last < 2) return;
   var col = sh.getRange(2, 1, last - 1, 1).getDisplayValues();
+  // PLAY-STEPS-003（Codex A1 P2）: 6 列のままのシート（新しい列の行がまだ来ていない）では 6 列だけ消す（ない列をさすと失敗する）
+  var width = Math.min(STEPS_HEADER.length, sh.getMaxColumns());
   for (var i = col.length - 1; i >= 0; i--) {
     if (col[i][0] && col[i][0].slice(0, 10) < limit) {
       var j = i;
       while (j - 1 >= 0 && col[j - 1][0] && col[j - 1][0].slice(0, 10) < limit) j--;
-      sh.getRange(j + 2, 1, i - j + 1, STEPS_HEADER.length).deleteCells(SpreadsheetApp.Dimension.ROWS);
+      sh.getRange(j + 2, 1, i - j + 1, width).deleteCells(SpreadsheetApp.Dimension.ROWS);
       i = j;
     }
   }
