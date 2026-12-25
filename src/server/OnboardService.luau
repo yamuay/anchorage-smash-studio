@@ -1073,8 +1073,8 @@ function OnboardService.init()
 		player:SetAttribute("OnboardNew", false)
 		logGiant(player, "OnboardFirstAttack")
 	end)
-	TownSmashService.onBuildingDown(function(id, by)
-		if typeof(by) == "Instance" and trying[by] then
+	TownSmashService.onBuildingDown(function(id, by, chained)
+		if not chained and typeof(by) == "Instance" and trying[by] then -- SMASH-CHAIN-001: つながったビルでは変えない
 			smashedBy[by] = id
 		end
 	end)

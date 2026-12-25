@@ -7522,5 +7522,17 @@
   "vi": "Các tiểu thần đã trở về chỗ cũ",
   "es": "Tus pequeños dioses volvieron a casa",
   "pt": "Seus pequenos deuses voltaram para casa"
+ },
+ {
+  "ja": "%d連さ！",
+  "en": "%d-building chain!",
+  "ko": "%d연쇄!",
+  "zh-cn": "%d连锁！",
+  "zh-tw": "%d連鎖！",
+  "th": "ต่อเนื่อง %d ตึก!",
+  "id": "Berantai %d!",
+  "vi": "Chuỗi %d!",
+  "es": "¡Cadena de %d!",
+  "pt": "Corrente de %d!"
  }
 ]

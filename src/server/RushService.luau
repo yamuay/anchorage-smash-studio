@@ -276,7 +276,18 @@ local function canBlast(player: Player, id: string): boolean
 	end
 	return false
 end
+local blastBody
 local function blast(player: Player, s, id: string)
+	-- SMASH-CHAIN-001: 大ドカーンが動いている間は、この子のきっかけから つながるドカーンを始めない（TownSmashService.setChainGate）。
+	-- task.spawn のすぐあと（待つ前）に立てるので、大ドカーンを起こしたビルからも つながらない
+	s.blasting = (s.blasting or 0) + 1
+	local ok, err = pcall(blastBody, player, s, id)
+	s.blasting = math.max(0, (s.blasting or 1) - 1)
+	if not ok then
+		warn("[RushService] blast " .. tostring(err))
+	end
+end
+blastBody = function(player: Player, s, id: string)
 	local round = s.rounds
 	local function going(): boolean
 		return state[player] == s and s.rounds == round and s.endAt ~= nil and os.clock() < s.endAt and inPlay(player, true)
@@ -344,6 +355,20 @@ local function countBlast(player: Player?, id: string)
 	end
 end
 
+-- SMASH-CHAIN-001: つながって吹っ飛んだビルの点。回が続いている時だけ 1 けん POINTS.building 点（回の外なら何もしない・取っておかない）
+local function addChain(player: Player?)
+	if not player or player.Parent ~= Players then
+		return
+	end
+	local s = state[player]
+	local now = os.clock()
+	if not s or s.endAt == nil or now >= s.endAt or not inPlay(player, true) then
+		return
+	end
+	s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+	tellRunning(now, player)
+end
+
 local function step(player: Player, s, now: number)
 	if s.endAt == nil then
 		return
@@ -406,9 +431,18 @@ function RushService.init()
 	SmashCombatService.onTownPair(function(player)
 		banked[player] = nil
 	end)
-	TownSmashService.onBuildingDown(function(id, attacker)
+	TownSmashService.onBuildingDown(function(id, attacker, chained)
+		if chained then
+			addChain(attacker) -- SMASH-CHAIN-001: つながったビルは、回が続いている時だけ点を足す（回は始めない・大ドカーンの数に入れない）
+			return
+		end
 		add(attacker, "building")
 		countBlast(attacker, id) -- RUSH-BLAST-001（まきこまれたビルは attacker = nil なので数えない）
+	end)
+	-- SMASH-CHAIN-001: この子の大ドカーンが動いている間は、つながるドカーンを始めない・続けない
+	TownSmashService.setChainGate(function(owner: Player?): boolean
+		local st = if owner then state[owner] else nil
+		return not (st and (st.blasting or 0) > 0)
 	end)
 	TownSmashService.onVehicleDown(function(attacker)
 		add(attacker, "vehicle")
