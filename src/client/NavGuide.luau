@@ -187,13 +187,15 @@ local function current(): (string?, Vector3?, number?)
 			local GOD = Config.SMASH_RUSH.GOD
 			local godRush = left > 0 and rushRound > 1 and at ~= nil and type(GOD) == "table" and GOD.ENABLED == true
 			local rushing = left > 0 and not godRush and (ringAt ~= nil or os.clock() - ringLost < 2)
-			local count = not rushing and not wasRushing
-			wasRushing = rushing
+			-- 神さまのそばの秒・たおれた印で案内を終わらせるのは、どちらのラッシュも終わってから（2 回目の間は、たおしたら次の神さまを指す・Codex A1 P1）
+			local inRush = rushing or godRush
+			local count = not inRush and not wasRushing
+			wasRushing = inRush
 			if before ~= nil and seen ~= nil and before.Parent ~= nil
 				and (before:GetAttribute("State") == "down" or before:GetAttribute("Hp") == 0) then
 				beaten = true -- 近くにいた神さまがたおれた: ここまでの案内は終わり
 			end
-			if beaten and not rushing then
+			if beaten and not inRush then
 				stepsDone = true
 			elseif at ~= nil and god ~= nil then
 				local p = TownGiants.posOf(god) or at
@@ -206,7 +208,7 @@ local function current(): (string?, Vector3?, number?)
 					end
 					lastSeen = now
 				end
-				if not rushing and nearFor >= ST.FIGHT then
+				if not inRush and nearFor >= ST.FIGHT then
 					stepsDone = true
 				else
 					closeText = dist < (if closeText then ST.FAR_GOD else ST.NEAR_GOD)
