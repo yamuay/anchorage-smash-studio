@@ -24,6 +24,11 @@ local GuideRingService = {}
 
 local shown: { [Player]: string } = {} -- 今、輪を出しているビルの id
 
+-- RUSH-BLAST-001: 今、輪を出しているビルの id（出していなければ nil）
+function GuideRingService.current(player: Player): string?
+	return shown[player]
+end
+
 local function rootOf(player: Player): BasePart?
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
