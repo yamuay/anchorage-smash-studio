@@ -709,7 +709,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	local dist = math.min(base * (1 + F.FLY.LOST * lost), F.FLY.MAX)
 	-- SMASH-CHAIN-001（B）: 飛ぶ道すじ（体のはば・山なりの高さ）にかかる、こわせるビルを先に 1 けん選ぶ。
 	-- 選べたら、着地できるかは そのビルがない時の地面で見る（このビルの当たりを外してさがす）。そのビルの四角の中には下ろさない（もどった時にうまる）
-	local chainId, chainAt, ctx = nil, 0, nil
+	local chainId, ctx = nil, nil
 	if g.res and attacker then
 		ctx = TownSmashService.newBodyChain("GOD", attacker)
 	end
@@ -718,10 +718,12 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		-- 着地が決まったら、下で本当の道すじ（クライアントの TownGiants と同じ「飛びはじめ→着地の直線＋山なり」）で見直す（Codex P2）
 		local arc = math.clamp(dist * F.FLY.ARC, F.FLY.ARC_MIN, F.FLY.ARC_MAX)
 		local y, land = g.pos.Y, FukuokaTown.LAND_TOP
-		chainId, chainAt = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y, land) + G.STEP_OVER, math.huge, ctx, function(s: number): number
+		local id0, _, free = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y, land) + G.STEP_OVER, math.huge, ctx, function(s: number): number
 			local u = math.clamp(s / dist, 0, 1)
 			return y + (math.min(y, land) - y) * u + 4 * arc * u * (1 - u)
 		end)
+		-- 手前のビルがこわせない（ほかの予約など）時は選ばない: 前と同じく、そのビルがある地面で着地をさがす（Codex A1 P1）
+		chainId = if free then id0 else nil
 	end
 	local spot = nil
 	local oldRay, oldBox = rayParams.FilterDescendantsInstances, boxParams.FilterDescendantsInstances
@@ -758,15 +760,13 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		-- 着地が決まった本当の道すじ（距離・山なり・着地の高さ）で、当たるビルを見直す（Codex P2）
 		local arcF = math.clamp(dist * F.FLY.ARC, F.FLY.ARC_MIN, F.FLY.ARC_MAX)
 		local y0, y1 = g.pos.Y, spot.Y
-		local finalId, finalAt = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y0, y1) + G.STEP_OVER, math.huge, ctx, function(s: number): number
+		local finalId, finalAt, finalFree = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y0, y1) + G.STEP_OVER, math.huge, ctx, function(s: number): number
 			local u = math.clamp(s / dist, 0, 1)
 			return y0 + (y1 - y0) * u + 4 * arcF * u * (1 - u)
 		end)
-		if finalId and not TownSmashService.insideBuilding(finalId, spot, g.radius) then
+		-- 確定した道すじで当たる時だけこわす（手前に落ちて当たらないビルはこわさない。Codex A1 P1）
+		if finalId and finalFree and not TownSmashService.insideBuilding(finalId, spot, g.radius) then
 			hitId, hitU = finalId, finalAt / math.max(dist, 1)
-		elseif chainId and dist <= chainAt then
-			-- 向こうに立てず手前に落ちる: ビルに当てて手前に落ちる（道すじの 6 割で当てる）
-			hitId, hitU = chainId, 0.6
 		end
 	end
 	if hitId and ctx then

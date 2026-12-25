@@ -38,3 +38,4 @@
 
 | 日付 | 版／SHA | 結果（PASS / FAIL / NOT RUN） | 証拠 | 回した役 |
 |---|---|---|---|---|
+| 2026-12-25 | 93fa9b3（PC Studio 1 人・本人のアカウント） | 1 PASS（13 倍ジャブで 4 けん・「4連さ！」）／2 PASS（スマッシュキックで GOD 3 けん・うまらない。当たる瞬間ははっきり撮れず）／3 PASS（13 倍で神さまに飛ばされ PLAYER 8 回以上・どれも 3 けん以下・点なし・起き上がる）／4 PASS※（本物の乗り物でビルへ飛ばす場面は作れず、乗り物と同じ数の bump をビルへ向けて 2 けん）／5 PASS（神社はこわれず止まる）／6 NOT RUN（新しいアカウントが要る）／7 PASS（ラッシュ 40 点＝4×10・ランクは直接の 1 回・大ドカーンのビルからつながらない）／8 PASS（OFF でつながり 0・1 倍はビルで止まる。神さまが手前に落ちる形は未確認）／9 PASS（サーバー p95 ON 0.22 ms・OFF 0.30 ms、PC 画面 p95 19.66／19.58 ms。A06 NOT RUN）。error 0 行 | PC の C:\tmp\smash-chain-20261225（A_hit.jpg・A_4rensa_rush40.jpg・A_building_chain.mp4・A7_rush_blast_nochain.mp4・B_god_chain.mp4・B_god_flight.jpg・C13_player_flying.jpg・C13_stood_up.jpg・C1x_bump_chain.mp4・S5_shrine_intact.jpg） | Claude（PC・Studio MCP） |

@@ -813,7 +813,7 @@ end
 
 -- 同時に飛んでいる「つながった」ビルの写しの数（MAX_COPIES をこえたら写しを出さない）
 local chainCopies = 0
-local chainRecent = {} -- 確かめ用: 新しいきっかけ 20 件（QA-015 が _chainDebug で読む）
+local chainRecent = {} -- 確かめ用: 新しいきっかけ 20 件の { kind, owner（名前）, n, left }（QA-015 が _chainDebug で読む）
 
 local beingHit -- 下で決める（RUSH-BLAST-001 と同じ「だれかがたたいている途中」）
 local scheduleNext -- 下で決める（hitBuilding から呼ぶ）
@@ -847,13 +847,18 @@ local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, atta
 		ctx.n += 1
 		ctx.done[b] = true
 		if ctx.n == 1 then
-			table.insert(chainRecent, ctx) -- 確かめ用（_chainDebug）。新しい 20 件だけ
+			-- 確かめ用（_chainDebug）。新しい 20 件だけ。Player は持たない（退出した子を残さない。Codex A1 P2）
+			ctx.dbg = { kind = ctx.kind, owner = if ctx.owner then ctx.owner.Name else nil, n = 0, left = 0 }
+			table.insert(chainRecent, ctx.dbg)
 			if #chainRecent > 20 then
 				table.remove(chainRecent, 1)
 			end
 		end
 		-- 次のビルがあれば、写しは低くまっすぐ飛んで、当たった所ではね上がる（run = 当たるまでの距離）
 		local run = scheduleNext(b, dir, ctx)
+		if ctx.dbg then
+			ctx.dbg.n, ctx.dbg.left = ctx.n, ctx.left
+		end
 		if run then
 			data.run = run
 		end
@@ -992,7 +997,7 @@ local function addToGrid(b)
 end
 
 -- bottomAt（B・なくてよい）= 進んだ距離 s の所の体の下の高さ。ビルの屋根がそれより低ければ、上を飛びこえる（当たらない）
-function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, r: number, y0: number, y1: number, ctx, bottomAt: ((number) -> number)?): (string?, number)
+function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, r: number, y0: number, y1: number, ctx, bottomAt: ((number) -> number)?): (string?, number, boolean)
 	local flatDir = flat(dir)
 	if flatDir.Magnitude < 0.01 or dist <= 0 then
 		return nil, 0
@@ -1011,7 +1016,8 @@ function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, 
 			if cell then
 				for _, e in ipairs(cell) do
 					local b, q = e.b, e.q
-					if not b.down and (b.chainBusy == nil or b.chainBusy == ctx) and not (ctx and ctx.done[b]) and q.top > y0 and q.center.Y < y1 then
+					-- ほかのきっかけが予約したビルも当たりに入れる（通りぬけて奥のビルをこわさない。Codex A1 P1）。こわせるかは 3 つ目の戻り値
+					if not b.down and not (ctx and ctx.done[b]) and q.top > y0 and q.center.Y < y1 then
 						-- 体の円（半径 r）を広げた四角と、まっすぐの道すじ（線）が交わる所（slab の式）
 						local hx, hz = q.hx + r, q.hz + r
 						local tMin, tMax = 0, dist
@@ -1061,10 +1067,12 @@ function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, 
 			end
 		end
 	end
-	if best and not beingHit(best) and not nearTryBoxes(best.boxes or { best }) then
-		return best.def.id, bestS
+	if best then
+		-- free = このきっかけで吹っ飛ばせる（ほかのきっかけの予約・たたかれている途中・はじめての体験の近く なら false = そこで止まる）
+		local free = (best.chainBusy == nil or best.chainBusy == ctx) and not beingHit(best) and not nearTryBoxes(best.boxes or { best })
+		return best.def.id, bestS, free
 	end
-	return nil, 0
+	return nil, 0, false
 end
 
 -- B: pos が id のビルの足もとの四角（pad だけ広げる）の中か（神さまを、吹っ飛ばしたビルの場所に下ろさない。もどった時にうまる）
@@ -1780,9 +1788,9 @@ function TownSmashService.init()
 			local r = (CH.BODY_RADIUS or 1.6) * scale
 			local ahead = math.max(speed, 0) * (CH.PROBE_SECONDS or 0.08) + r
 			local pos = hrp.Position
-			local id = TownSmashService.firstInPath(pos, f.dir, ahead, r, pos.Y - 3 * scale, pos.Y + 3 * scale, ctx)
-			if not id then
-				return false
+			local id, _, free = TownSmashService.firstInPath(pos, f.dir, ahead, r, pos.Y - 3 * scale, pos.Y + 3 * scale, ctx)
+			if not id or not free then
+				return false -- 手前のビルがこわせない（ほかの予約など）: ふつうのかべとして止まる（wallAhead）
 			end
 			return TownSmashService.bodyHit(ctx, id, f.dir)
 		end)
@@ -1938,7 +1946,7 @@ end
 function TownSmashService._chainDebug()
 	local list = {}
 	for _, c in ipairs(chainRecent) do
-		table.insert(list, { kind = c.kind, n = c.n, left = c.left, owner = if c.owner then c.owner.Name else nil })
+		table.insert(list, { kind = c.kind, n = c.n, left = c.left, owner = c.owner })
 	end
 	return { recent = list, copies = chainCopies }
 end

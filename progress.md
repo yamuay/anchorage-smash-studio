@@ -14,7 +14,10 @@
 - **変更ファイル**: `src/shared/TownSmashGeom.luau`・`src/shared/Config.luau`（FUKUOKA_TOWN.SMASH.CHAIN）・`src/server/TownSmashService.luau`・`src/client/TownSmash.luau`・`src/server/SmashCombatService.luau`・`src/server/TownGiantService.luau`・`src/server/RushService.luau`・`src/server/RankService.luau`・`src/server/OnboardService.luau`・`i18n/ui.json`・`src/shared/LangData/*`・SPEC FR-2C.58・SAFETY_MATRIX・feature_list・QA-015
 - **人間が Studio Play で見る 5 項目**: 1. ビルが並ぶ所で 13 倍でなぐると、次のビルに当たって続けて吹っ飛ぶ（4 けんまで） 2. 神さまをビルの方へスマッシュキックで飛ばすと、ビルが吹っ飛ぶ 3. 神さまや乗り物に飛ばされてビルに当たると、ビルが吹っ飛び、自分は飛び続ける 4. 神社や橋ではこわれずに止まる 5. 「○連さ！」が出る
 - **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・翻訳・pipeline・test_guard PASS
-- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
+- **GitHub Codex**: P2 3 つ（自分の予約で止まる・神さまの高さ・四角の中の高さ）を直し、93fa9b3 で指摘なし
+- **PC Studio 1 人（93fa9b3）**: 手順 1・2・3・5・7・8・9 PASS、4 は乗り物と同じ数の bump で PASS（本物の乗り物でビルへ飛ばす場面は作れず）、6 NOT RUN（新しいアカウント）。error 0。サーバー p95 ON 0.22 ms／OFF 0.30 ms（QA-015）
+- **Codex A1（93fa9b3）FIX-NEEDED**: P1 2・P2 1 → 直した（手前に落ちる分岐をやめる・ほかの予約のビルで止まる・確かめ用の履歴に Player を持たない）。review_feedback/SMASH-CHAIN-001_A1_codex.md
+- **NOT RUN**: 直しのあとの Studio・2 人以上／スマホ実機／はじめての体験の近く
 
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 
