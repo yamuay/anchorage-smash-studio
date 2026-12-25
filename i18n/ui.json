@@ -7272,6 +7272,30 @@
   "pt": "Rush: %d s  %d pts"
  },
  {
+  "ja": "つぎの ビルで 大ドカーン！",
+  "en": "Next building: MEGA SMASH!",
+  "ko": "다음 빌딩에서 초대형 쾅!",
+  "zh-cn": "下一栋楼，超级轰隆！",
+  "zh-tw": "下一棟大樓，超級轟隆！",
+  "th": "ตึกต่อไป เมก้าสแมช!",
+  "id": "Gedung berikutnya: MEGA SMASH!",
+  "vi": "Tòa nhà tiếp theo: MEGA SMASH!",
+  "es": "¡Próximo edificio: MEGA SMASH!",
+  "pt": "Próximo prédio: MEGA SMASH!"
+ },
+ {
+  "ja": "大ドカーン！ まわりの ビルも ふっとんだ！",
+  "en": "MEGA SMASH! The buildings around it flew too!",
+  "ko": "초대형 쾅! 주변 빌딩도 날아갔다!",
+  "zh-cn": "超级轰隆！周围的楼也飞走了！",
+  "zh-tw": "超級轟隆！周圍的大樓也飛走了！",
+  "th": "เมก้าสแมช! ตึกรอบๆ ก็ปลิวไปด้วย!",
+  "id": "MEGA SMASH! Gedung di sekitarnya ikut terbang!",
+  "vi": "MEGA SMASH! Các tòa nhà xung quanh cũng bay luôn!",
+  "es": "¡MEGA SMASH! ¡Los edificios de alrededor también volaron!",
+  "pt": "MEGA SMASH! Os prédios em volta também voaram!"
+ },
+ {
   "ja": "ラッシュ終わり！ %d点",
   "en": "Rush over! %d pts",
   "ko": "러시 끝! %d점",

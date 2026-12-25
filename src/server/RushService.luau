@@ -21,6 +21,7 @@ local Arena = require(Shared.Arena)
 
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
+local GuideRingService = require(script.Parent.GuideRingService) -- RUSH-BLAST-001: 今の光る輪のビルをまきこまない
 local TownGiantService = require(script.Parent.TownGiantService)
 local PlayTrackService = require(script.Parent.PlayTrackService)
 local SmashCombatService = require(script.Parent.SmashCombatService)
@@ -234,6 +235,115 @@ local function add(player: Player?, kind: string)
 	tellRunning(now, player)
 end
 
+-- RUSH-BLAST-001: 自分でこわしたビルが EVERY こになるごとに、まわりのビルも順番に吹っ飛ばす。点は、その回が続いている間だけ足す
+local B = if type(R) == "table" then R.BLAST else nil
+local function blastOn(): boolean
+	return type(B) == "table" and B.ENABLED == true and type(B.EVERY) == "number" and B.EVERY >= 2
+end
+local function nearTry(at: Vector3): boolean
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other:GetAttribute("GiantTry") ~= nil then
+			local root = rootOf(other)
+			local d = if root then root.Position - at else nil
+			if d and Vector3.new(d.X, 0, d.Z).Magnitude < B.TRY_CLEAR then
+				return true
+			end
+		end
+	end
+	return false
+end
+-- 今の光る輪のビル（もうこわれて輪が付けかわる前なら、次に輪が出る、いちばん近いビル）の id。
+-- これは吹っ飛ばさない: 向かっているビルが急に消えたり、次の輪が遠くなったりしないように（Codex A2 P2・Studio 12/25）
+local function ringId(player: Player): string?
+	local root = rootOf(player)
+	if not root then
+		return nil
+	end
+	local now = GuideRingService.current(player)
+	if now and TownSmashService.standingDist(now, root.Position) ~= nil then
+		return now
+	end
+	local near = TownSmashService.nearestStanding(root.Position, GuideRingService.SEARCH_DIST)
+	return if near then near.id else nil
+end
+-- id のビルのまわりに、輪のビルのほかに吹っ飛ばせるビルがあるか
+local function canBlast(player: Player, id: string): boolean
+	local ring = ringId(player)
+	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, 2, nearTry)) do
+		if nextId ~= ring then
+			return true
+		end
+	end
+	return false
+end
+local function blast(player: Player, s, id: string)
+	local round = s.rounds
+	local function going(): boolean
+		return state[player] == s and s.rounds == round and s.endAt ~= nil and os.clock() < s.endAt and inPlay(player, true)
+	end
+	task.wait(B.DELAY)
+	if not going() then
+		return
+	end
+	local hit = 0
+	-- 輪のビルが外れる分、1 こ多くえらんでおく
+	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, B.MAX + 1, nearTry)) do
+		if hit >= B.MAX then
+			break
+		end
+		if hit > 0 then
+			task.wait(B.GAP)
+			if not going() then
+				return
+			end
+		end
+		-- 待っている間に輪が付けかわることがあるので、こわす直前に見る
+		if nextId ~= ringId(player) and TownSmashService.blastOne(nextId, id, B.RESPAWN, nearTry) then
+			hit += 1
+			if hit == 1 then
+				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast)
+			end
+			s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+			tellRunning(os.clock(), player)
+		end
+	end
+	if hit == 0 then
+		s.blastOwed = round -- 待っている間に吹っ飛ばせるビルがなくなった（まれ）: だまって次のビルへ持ちこす
+	end
+end
+-- 自分でこわしたビルを数える（add のあとに呼ぶ。回が続いている時だけ。回を始めたビルも 1 こ目に数える）
+local function countBlast(player: Player?, id: string)
+	local s = if player then state[player] else nil
+	if not blastOn() or not player or not s or s.endAt == nil or not inPlay(player, true) then
+		return
+	end
+	if s.blastRound ~= s.rounds then
+		s.blastRound, s.blastCount, s.blastTold = s.rounds, 0, false
+	end
+	s.blastCount += 1
+	local n = s.blastCount % B.EVERY
+	local owed = s.blastOwed == s.rounds
+	if n == 0 or owed then
+		-- ここから数え直す（持ちこしのすぐあとに、もう 1 回起きたり知らせが重なったりしない・Codex A2 P2）
+		s.blastCount = 0
+		-- 起こせるかは、待つ前にここで決める（待ちの間に次のビルをこわしても、順番が入れかわらない・Codex A3 P2）
+		if canBlast(player, id) then
+			s.blastOwed = nil
+			task.spawn(blast, player, s, id)
+		else
+			s.blastOwed = s.rounds -- 次に自分でこわしたビルへ持ちこす
+			if s.blastTold then
+				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next) -- 知らせてあった時だけ、1 回だけ知らせ直す
+			end
+		end
+		s.blastTold = false
+	elseif n == B.EVERY - 1 and s.blastCount > 1 and canBlast(player, id) then
+		-- まわりにビルが少ない所（港など）では知らせない（知らせたのに起きない、をへらす・Studio 12/25）
+		s.blastTold = true
+		Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next)
+	end
+end
+
 local function step(player: Player, s, now: number)
 	if s.endAt == nil then
 		return
@@ -296,8 +406,9 @@ function RushService.init()
 	SmashCombatService.onTownPair(function(player)
 		banked[player] = nil
 	end)
-	TownSmashService.onBuildingDown(function(_id, attacker)
+	TownSmashService.onBuildingDown(function(id, attacker)
 		add(attacker, "building")
+		countBlast(attacker, id) -- RUSH-BLAST-001（まきこまれたビルは attacker = nil なので数えない）
 	end)
 	TownSmashService.onVehicleDown(function(attacker)
 		add(attacker, "vehicle")
