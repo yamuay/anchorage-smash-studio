@@ -425,14 +425,25 @@ local function update(dt: number, now: number)
 						o.foeId = foe
 						o.foeR = (if GB then GB.RADIUS else 18) * (if typeof(size) == "number" then size else 1)
 						if ROAM then
-							-- 見えている間は、相手の名前・場所・大きさと期限を覚えておく
-							lastFoe[rec.owner] = { foe, now + ROAM.FOE_HOLD, fp, o.foeR }
+							-- 見えている間は、相手の名前・場所・大きさと期限を覚えておく（表は使い回す・Codex A3）
+							local hold = lastFoe[rec.owner]
+							if hold then
+								hold[1], hold[2], hold[3], hold[4] = foe, now + ROAM.FOE_HOLD, fp, o.foeR
+							else
+								lastFoe[rec.owner] = { foe, now + ROAM.FOE_HOLD, fp, o.foeR }
+							end
 						end
 					elseif ROAM then
 						-- 知らせか場所が一瞬消えた: 期限の間だけ、覚えている相手のまわりにいる（Codex A2 P3）。
 						-- ちがう相手の知らせが来ている時は、覚えているのを使わない
 						local hold = lastFoe[rec.owner]
 						if hold and now < hold[2] and (foe == nil or foe == hold[1]) then
+							-- 知らせだけが消えて相手が見えるなら、相手の今の場所を使う（期限はのばさない・Codex A3 P3）
+							local seen = giants and giants:FindFirstChild(hold[1])
+							local sp = seen and seen:GetAttribute("P")
+							if typeof(sp) == "Vector3" then
+								hold[3] = sp
+							end
 							o.foePos, o.foeId, o.foeR = hold[3], hold[1], hold[4]
 						else
 							lastFoe[rec.owner] = nil
@@ -482,7 +493,8 @@ local function update(dt: number, now: number)
 							-- サーバーの見つもりと同じく、上限は ARRIVE_MAX 秒
 							rec.due = rec.foeT + math.min(gap0 / W.FIGHT.CHARGE_SPEED, W.FIGHT.ARRIVE_MAX)
 						end
-						local need = gap0 * 1.15 / math.max(rec.due - now, 0.25)
+						-- 分母は のこりの時間と 1 コマの大きいほう（期限をすぎたら上限の速さのまま・Codex A3 P2）
+						local need = gap0 * 1.15 / math.max(rec.due - now, dt, 1 / 120)
 						speed = math.max(speed, math.min(need, W.FIGHT.CHARGE_SPEED * 2))
 					end
 				elseif ROAM then
@@ -515,7 +527,7 @@ local function update(dt: number, now: number)
 				local gap = to.Magnitude
 				local move = speed * dt
 				local moving = gap > 1
-				local dir = if gap > 0.01 then to / gap else Vector3.zero
+				local dir = if gap > 0 then to / gap else Vector3.zero
 				if gap > 2500 or gap <= move then
 					pos = Vector3.new(target.X, pos.Y, target.Z)
 				else
