@@ -3,6 +3,19 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## SMASH-CHAIN-001 つながるドカーン — Claude 2026-12-25
+
+> ブランチ `claude/smash-chain-001`（main 4800111 の上）。オーナーの任務書（2026-12-23「つながるドカーンを追加します。神々やプレイヤーもふっ飛ばされて、ビルに当たるとそのビルも吹っ飛ぶようにします。」・12/25 の追記）。PR 414・417・419 はマージ済みを確かめてから作った。
+- **A ビル → ビル**: なぐって吹っ飛んだビルの前（`TownSmashGeom.chainNext`・はしからはしまで 150 studs・左右 25 度）のいちばん近いビルを選び、写しが着く時刻（0.12〜0.45 秒）に吹っ飛ばす。次がある時だけ、写しは低くまっすぐ進んで当たった所ではね上がる（townDown の run）。なぐった本人の先読みも同じ式で run を出す
+- **C 子 → ビル**: `SmashCombatService.steerFlights` が毎フレーム、物理のかべで止まる前に体の前（横の速さ × 0.08 秒＋半径 1.6 × 体の大きさ）を見る。こわせるビルなら吹っ飛ばして飛び続ける。こわれない物は今と同じく止まる。flights に by（技で飛ばした本物の子）
+- **B 神さま → ビル**: `launchGod` が飛ぶ道すじ（体の半径・山なりの高さ）にかかるビルを先に選び、そのビルの当たりを外して着地をさがす（そのビルの四角の中には下ろさない）。体が着く時刻に吹っ飛ばす
+- **決まり**: 1 回のきっかけで 3 けんまで（A は最初のビルを数えない）・同じビルは 1 回（chainBusy・done）・体験の子がきっかけの時と その子から 600 studs のビルは つながらない・ラッシュの大ドカーンが動いている間の子からは つながらない（RushService の s.blasting → setChainGate）・点はラッシュの回の中だけ 1 けん 10 点（回は始めない）・ランクとミッションは直接なぐったビルだけ・「○連さ！」はきっかけの子だけ
+- **設計の案から変えた所**: (1) 写しの上限は「同時に飛ぶ写し 8 こ」（こえた分は写しを出さずに消す）。(2) 体の前を見るのは 200 studs のますの表の近くのビルだけ。(3) 大ドカーンとのぶつかり: 「つながるか」は知らせる先（RushService）を先に呼んでから決める（大ドカーンを起こしたビルからつながらないように）
+- **変更ファイル**: `src/shared/TownSmashGeom.luau`・`src/shared/Config.luau`（FUKUOKA_TOWN.SMASH.CHAIN）・`src/server/TownSmashService.luau`・`src/client/TownSmash.luau`・`src/server/SmashCombatService.luau`・`src/server/TownGiantService.luau`・`src/server/RushService.luau`・`src/server/RankService.luau`・`src/server/OnboardService.luau`・`i18n/ui.json`・`src/shared/LangData/*`・SPEC FR-2C.58・SAFETY_MATRIX・feature_list・QA-014
+- **人間が Studio Play で見る 5 項目**: 1. ビルが並ぶ所で 13 倍でなぐると、次のビルに当たって続けて吹っ飛ぶ（4 けんまで） 2. 神さまをビルの方へスマッシュキックで飛ばすと、ビルが吹っ飛ぶ 3. 神さまや乗り物に飛ばされてビルに当たると、ビルが吹っ飛び、自分は飛び続ける 4. 神社や橋ではこわれずに止まる 5. 「○連さ！」が出る
+- **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・翻訳・pipeline・test_guard PASS
+- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
+
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 
 > ブランチ `claude/rush-blast-001`（main d92de0c の上）。オーナーの任務書（2026-12-23 18:27 JST）の 12/25 18:00 の確認。
