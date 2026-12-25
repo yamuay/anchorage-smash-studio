@@ -56,7 +56,7 @@ local rayNext = 1
 local fullMax, showMax = 14, 110
 local hud, hudLabel, hudScale = nil, nil, nil
 local hudCount = -1
-local lastFoe = {} -- [userId] = { id, untilT }（GODS-CROWD-003: 相手の知らせが一瞬消えても、すぐには もどらない）
+local lastFoe = {} -- [userId] = { id, untilT, pos, r }（GODS-CROWD-003: 相手の知らせ・相手の場所が一瞬消えても、すぐには もどらない）
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -417,16 +417,6 @@ local function update(dt: number, now: number)
 						speed = flat(hrp.AssemblyLinearVelocity).Magnitude, look = hrp.CFrame.LookVector,
 					}
 					local foe = player:GetAttribute("CrowdFoe")
-					if ROAM then
-						local hold = lastFoe[rec.owner]
-						if typeof(foe) == "string" then
-							lastFoe[rec.owner] = { foe, now + ROAM.FOE_HOLD }
-						elseif hold and now < hold[2] then
-							foe = hold[1]
-						else
-							lastFoe[rec.owner] = nil
-						end
-					end
 					local node = if giants and typeof(foe) == "string" then giants:FindFirstChild(foe) else nil
 					local fp = node and node:GetAttribute("P")
 					if typeof(fp) == "Vector3" then
@@ -434,6 +424,19 @@ local function update(dt: number, now: number)
 						o.foePos = fp
 						o.foeId = foe
 						o.foeR = (if GB then GB.RADIUS else 18) * (if typeof(size) == "number" then size else 1)
+						if ROAM then
+							-- 見えている間は、相手の名前・場所・大きさと期限を覚えておく
+							lastFoe[rec.owner] = { foe, now + ROAM.FOE_HOLD, fp, o.foeR }
+						end
+					elseif ROAM then
+						-- 知らせか場所が一瞬消えた: 期限の間だけ、覚えている相手のまわりにいる（Codex A2 P3）。
+						-- ちがう相手の知らせが来ている時は、覚えているのを使わない
+						local hold = lastFoe[rec.owner]
+						if hold and now < hold[2] and (foe == nil or foe == hold[1]) then
+							o.foePos, o.foeId, o.foeR = hold[3], hold[1], hold[4]
+						else
+							lastFoe[rec.owner] = nil
+						end
 					end
 				end
 				owners[rec.owner] = o
@@ -476,7 +479,8 @@ local function update(dt: number, now: number)
 						-- （サーバーが HP をへらし始める時刻に合わせる・ゆれの分 1.15 倍。上限は CHARGE_SPEED の 2 倍）
 						local gap0 = flat(target - pos).Magnitude
 						if rec.due == nil then
-							rec.due = rec.foeT + gap0 / W.FIGHT.CHARGE_SPEED
+							-- サーバーの見つもりと同じく、上限は ARRIVE_MAX 秒
+							rec.due = rec.foeT + math.min(gap0 / W.FIGHT.CHARGE_SPEED, W.FIGHT.ARRIVE_MAX)
 						end
 						local need = gap0 * 1.15 / math.max(rec.due - now, 0.25)
 						speed = math.max(speed, math.min(need, W.FIGHT.CHARGE_SPEED * 2))
@@ -531,7 +535,9 @@ local function update(dt: number, now: number)
 						if rec.arrived and not was then
 							rec.arriveT = now
 						elseif not rec.arrived and was then
-							rec.due, rec.foeT = nil, now -- 走り直す（相手が大きく動いた）
+							-- 走り直す（相手が大きく動いた）。サーバーが足す待ちは 120 studs ÷ CHARGE_SPEED 秒までなので、それまでに着くよう急ぐ（Codex A2 P2）
+							rec.foeT = now
+							rec.due = now + 120 / W.FIGHT.CHARGE_SPEED
 						end
 					else
 						rec.arrived = gap < L.SPACING * 2
