@@ -207,7 +207,7 @@ local function readOwner(rec)
 		slots[owner] = n
 		rec.slot = n
 		rec.joinT = if typeof(t) == "number" then t else 0
-		rec.off, rec.nextT, rec.foe, rec.arrived = nil, 0, nil, false -- GODS-CROWD-003: 行き先は新しい子のまわりで えらび直す
+		rec.offA, rec.nextT, rec.foe, rec.arrived = nil, 0, nil, false -- GODS-CROWD-003: 行き先は新しい子のまわりで えらび直す
 		-- たおれる所（技が当たった時に歩いていた所）と、押される向き（子からはなれる向き）
 		local at = MiniWander.at(rec.spots, rec.index, rec.joinT, W.WANDER)
 		rec.downAt = at
@@ -268,10 +268,15 @@ local function add(node: Instance)
 			rec.wobA = rng:NextNumber(0.5, 1)
 			rec.dartF = rng:NextNumber(1.2, 2.6)
 			rec.hopF = rng:NextNumber(8, 12)
-			rec.off = nil
+			rec.offA = nil -- 行き先: うずまきからの角（大きさは毎コマ今の子の大きさで出す・Codex A1 P3）
+			rec.offK = 1
+			rec.offJ = 0
 			rec.nextT = 0
 			rec.foe = nil
 			rec.goT = 0
+			rec.foeT = 0 -- 相手が決まった時刻
+			rec.due = nil -- ふつうの仲間が着くころ（この時までに着くよう、おくれた子は速く走る・Codex A1 P2）
+			rec.arriveT = 0 -- はじめて着いた時刻（回る角はここから数える・Codex A1 P2）
 		end
 		recs[node] = rec
 		table.insert(list, rec)
@@ -441,7 +446,9 @@ local function update(dt: number, now: number)
 					-- 相手が変わったら、1 体ずつ少しずつおくれて走り出す
 					if o.foeId ~= rec.foe then
 						rec.foe = o.foeId
+						rec.foeT = now
 						rec.goT = now + rec.delay
+						rec.due = nil
 						rec.arrived = false
 					end
 					fighting = o.foePos ~= nil and now >= rec.goT
@@ -456,24 +463,37 @@ local function update(dt: number, now: number)
 					if ROAM then
 						speed *= rec.speedK
 						if rec.arrived then
-							a += (now - rec.goT) * rec.orbit -- 相手のまわりを回る
-							r = math.max(o.foeR * 0.55, r + math.sin(now * rec.dartF + rec.phase) * o.foeR * ROAM.DART) -- 前に出たり下がったり
+							-- 着いた時から回り始め、前後のはばも 0 から少しずつ（着いた直後に行き先が大きく飛ばない）
+							local since = now - rec.arriveT
+							a += since * rec.orbit -- 相手のまわりを回る
+							local ramp = math.min(1, since / 0.8)
+							r = math.max(o.foeR * 0.55, r + math.sin(since * rec.dartF) * o.foeR * ROAM.DART * ramp) -- 前に出たり下がったり
 						end
 					end
 					target = Vector3.new(center.X + math.cos(a) * r, 0, center.Z + math.sin(a) * r)
+					if ROAM and not rec.arrived then
+						-- おくれて出た子・おそい子も、ふつうの仲間（おくれ 0・速さ 1 倍）が着くころには着くように速く走る
+						-- （サーバーが HP をへらし始める時刻に合わせる・ゆれの分 1.15 倍。上限は CHARGE_SPEED の 2 倍）
+						local gap0 = flat(target - pos).Magnitude
+						if rec.due == nil then
+							rec.due = rec.foeT + gap0 / W.FIGHT.CHARGE_SPEED
+						end
+						local need = gap0 * 1.15 / math.max(rec.due - now, 0.25)
+						speed = math.max(speed, math.min(need, W.FIGHT.CHARGE_SPEED * 2))
+					end
 				elseif ROAM then
 					-- 子のまわりを ぶらぶら: うずまきの自分の場所のあたりに行き先をえらび、着いたら少し休んで また えらぶ
 					center, base = o.pos, o.feet
-					if rec.off == nil or now >= rec.nextT then
+					if rec.offA == nil or now >= rec.nextT then
 						local rng = rec.rng
-						local a = rec.slot * GOLDEN + rng:NextNumber(-ROAM.TURN, ROAM.TURN)
-						local r = L.RING0 * o.scale
-							+ L.SPACING * root * rng:NextNumber(1 - ROAM.SPREAD, 1 + ROAM.SPREAD)
-							+ rng:NextNumber(0, L.SPACING)
-						rec.off = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+						rec.offA = rec.slot * GOLDEN + rng:NextNumber(-ROAM.TURN, ROAM.TURN)
+						rec.offK = rng:NextNumber(1 - ROAM.SPREAD, 1 + ROAM.SPREAD)
+						rec.offJ = rng:NextNumber(0, L.SPACING)
 						rec.nextT = now + rng:NextNumber(ROAM.REST[1], ROAM.REST[2])
 					end
-					target = flat(center) + rec.off
+					-- 距離は毎コマ今の子の大きさで出す（1 倍と 13 倍を切りかえても、前の大きさの所へ行かない）
+					local r = L.RING0 * o.scale + L.SPACING * root * rec.offK + rec.offJ
+					target = Vector3.new(center.X + math.cos(rec.offA) * r, 0, center.Z + math.sin(rec.offA) * r)
 					local far = flat(target - pos).Magnitude
 					if o.speed > 4 or far > L.SPACING * 4 * math.max(1, math.sqrt(o.scale)) then
 						speed = math.max(L.RUN, o.speed * 1.3) * rec.speedK -- 子が動いている・はなれた: 走って追いつく
@@ -506,7 +526,13 @@ local function update(dt: number, now: number)
 				if fighting then
 					if ROAM then
 						-- 一度着いたら、回ったり前後したりで少しはなれても「着いた」のまま（はなれすぎたら走り直す）
-						rec.arrived = gap < L.SPACING * (if rec.arrived then 5 else 2)
+						local was = rec.arrived
+						rec.arrived = gap < L.SPACING * (if was then 5 else 2)
+						if rec.arrived and not was then
+							rec.arriveT = now
+						elseif not rec.arrived and was then
+							rec.due, rec.foeT = nil, now -- 走り直す（相手が大きく動いた）
+						end
 					else
 						rec.arrived = gap < L.SPACING * 2
 					end
@@ -523,7 +549,7 @@ local function update(dt: number, now: number)
 				y += (gy - y) * math.min(1, dt * 10)
 				-- 向き: 動いている向き・相手の方・子と同じ向き（ROAM: 休んでいる間は、子の方を見たり まわりを見たりする）
 				local face
-				if rec.arrived and o.foePos then
+				if ROAM and rec.arrived and o.foePos then
 					face = flat(o.foePos - pos)
 				elseif moving then
 					face = if ROAM then dir else to
