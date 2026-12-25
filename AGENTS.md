@@ -30,3 +30,4 @@ After an owner-approved launch use `docs/POST_RELEASE_PDCA.md`. Measure anonymou
 - Max two simultaneous AI agents; never concurrently edit the same file.
 - Report test evidence as PASS / FAIL / NOT RUN, distinguishing Studio MCP simulation, Local Server multi-client and physical-device tests.
 - Do not assume a model subscription includes third-party API execution or that a plugin-to-plugin handoff exists. Explicitly configure and validate integrations before claiming automation.
+- Every new or changed player-visible text ships with all 9 translations (en, ko, zh-cn, zh-tw, th, id, vi, es, pt) in `i18n/*.json` in the same PR (owner 2026-12-25). `python scripts/i18n.py --check --strict` (CI) fails if any language is missing.

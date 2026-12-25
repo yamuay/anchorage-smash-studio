@@ -27,6 +27,7 @@ The source of truth is `docs/SAFETY_MATRIX.md` (and `docs/SPEC.md`, `docs/PUBLIS
 - Say **スタジオ**, never 道場.
 - Never show "AI", "ChatGPT" or model names to members/players.
 - Touch-first: text and buttons readable on a phone in landscape.
+- **Every new player-visible text ships in all 9 languages** (owner 2026-12-25: 「今後も追加する機能は多言語対応するようにして」): when you add or change Japanese text a player can see (Luau strings, `"text"` in `src/shared/*.json`, signs, ProximityPrompt), add the same row to `i18n/*.json` with `en`, `ko`, `zh-cn`, `zh-tw`, `th`, `id`, `vi`, `es`, `pt` in easy words for a 5th grader, then run `python scripts/i18n.py` and `python scripts/i18n.py --check --strict` (CI fails on any missing language). Developer-only logs and staff Slack text are exempt.
 
 ## How to apply
 1. Before editing, list which matrix rows your change touches.

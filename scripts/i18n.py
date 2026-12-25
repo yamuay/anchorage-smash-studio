@@ -11,7 +11,7 @@
 使い方:
   python scripts/i18n.py            表を作り直す
   python scripts/i18n.py --check    表が新しいか・訳もれ・%s %d のずれを調べる（CI）。英語のもれは止める
-  python scripts/i18n.py --check --strict   7 言語すべてのもれも止める
+  python scripts/i18n.py --check --strict   9 言語すべてのもれも止める（表の行の訳もれは --check だけで止まる）
   python scripts/i18n.py --missing  訳のない画面の文を並べる（英語がないもの）
 調べる「画面の文」: src/ の Luau の、日本語が入った文字列。ただし次は外す:
   warn( / print( / error( / assert( / logFailure( の行（開発者向け）、staff = "..."（運営の Slack 向け）、
@@ -24,9 +24,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LANGS = ["en", "ko", "zh-cn", "zh-tw", "th", "id", "vi", "es", "pt"]
-# I18N-ESPT-001: スペイン語・ポルトガル語は、まず短い画面の文（ui.json）だけ。名所の話などの長い文は英語を出す。
-# このため --strict でも、この 2 つのもれは止めない（「お知らせ」に数だけ出す）
-PARTIAL = {"es", "pt"}
+# I18N-ALL-001（2026-12-25）: スペイン語・ポルトガル語も長い文まで訳しおえたので、9 言語すべてを同じに扱う。
+# 新しく足す画面の文は、9 言語の訳がそろわないと --check（CI）が止まる。
+# 一時的に訳を後回しにする言語があるときだけ、ここに書く（Ryota の決定 2026-12-25「今後も追加する機能は多言語対応する」）
+PARTIAL = set()
 SRC_DIR = ROOT / "i18n"
 OUT_DIR = ROOT / "src" / "shared" / "LangData"
 EXEMPT_FILES = {
@@ -322,11 +323,16 @@ def main():
         print("英語の訳がない画面の文: %d" % len(missing_en))
         return 0
 
-    # 英語以外の言語の、表にない行の数（英語へ回る）
-    for code in LANGS[1:]:
-        lack = sum(1 for row in rows if row.get("en") and not row.get(code))
-        if lack:
-            print("お知らせ: %s の訳がない行 %d（英語を出す）" % (code, lack))
+    # 表の行に、9 言語の訳がそろっているか（PARTIAL の言語だけは数を知らせるだけ）
+    for code in LANGS:
+        lack = [row for row in rows if not row.get(code)]
+        if not lack:
+            continue
+        if code in PARTIAL:
+            print("お知らせ: %s の訳がない行 %d（英語を出す）" % (code, len(lack)))
+        else:
+            problems.append("%s の訳がない行が %d ある（i18n/*.json に \"%s\" を足す）:\n  " % (code, len(lack), code)
+                            + "\n  ".join("%s: %s" % (r["_file"], r["ja"].replace("\n", "⏎")) for r in lack[:20]))
     if missing_en:
         problems.append("英語の訳がない画面の文が %d ある（python scripts/i18n.py --missing）:\n  " % len(missing_en) + "\n  ".join(missing_en[:40]))
     for code, items in missing_other.items():
