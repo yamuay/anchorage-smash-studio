@@ -2566,7 +2566,8 @@ Config.PLAY_LOG = {
 	STEPS_FLOW_MAX = 40, -- 様子のならびの上限（こえたら、切った秒を other で 1 つ・最後の様子を 1 つ残す）
 	-- 様子のならびに入れてよい英字（PlayTrackService の stateOf と同じ。other は切った印）
 	STEPS_FLOW_STATES = { "none", "try", "townSpar", "town13", "town1", "match", "ready", "townWalk", "gym", "other" },
-	-- ラッシュの終わった理由（はじめてのラッシュだけ・1 つ）。同時に当たる時は この順で先の物
+	-- ラッシュの終わった理由（はじめてのラッシュだけ・1 つ）。入れてよい英字の表（ならびは順番ではない）。
+	-- 同時に当たる時の順番は RushService の whyOut・firstWhy（full → pair → noBody → unequip → leaveTown → shrink → quit → other。Codex A3 P3）
 	STEPS_RUSH_END = { "full", "shrink", "leaveTown", "unequip", "pair", "noBody", "quit", "other" },
 	STEPS_RUSH_AT = { 5, 10, 15, 20, 30 }, -- ラッシュが始まってから、この秒までの破壊の数（累計）
 	STEPS_COUNT = { "attack", "building" }, -- その回の回数を数える「した事」（PLAY_TRACK.ACTS の印と同じ出来事）
