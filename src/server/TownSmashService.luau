@@ -1519,8 +1519,13 @@ function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vect
 	return n
 end
 
+-- RUSH-BLAST-001: だれかが今たたいている途中の建物か（1 倍の子は何回もたたいてこわす）
+local function beingHit(b): boolean
+	return b.lastHit ~= nil and b.hp < S.BUILDING_HITS and os.clock() - b.lastHit <= S.RESET
+end
+
 -- RUSH-BLAST-001: id の建物（こわれていてもよい）のまん中から radius の中に、はしがかかる、立っている建物の id を近い順に max こまで返す。
--- skip(まん中) が true の建物は入れない
+-- skip(まん中) が true の建物と、だれかがたたいている途中の建物（Codex A1 P2）は入れない
 function TownSmashService.around(id: string, radius: number, max: number, skip: ((Vector3) -> boolean)?): { string }
 	local from = buildings[id]
 	if not from then
@@ -1528,7 +1533,7 @@ function TownSmashService.around(id: string, radius: number, max: number, skip: 
 	end
 	local found = {}
 	for _, b in ipairs(buildingList) do
-		if b ~= from and not b.down then
+		if b ~= from and not b.down and not beingHit(b) then
 			local near = math.huge
 			for _, q in ipairs(b.boxes or { b }) do
 				local dx = math.max(0, math.abs(from.center.X - q.center.X) - q.hx)
@@ -1551,10 +1556,10 @@ function TownSmashService.around(id: string, radius: number, max: number, skip: 
 end
 
 -- RUSH-BLAST-001: id の建物を、fromId の建物から外へ 1 回で吹っ飛ばす。だれの手がらにもならない（smashAround と同じ）。
--- もう こわれていれば何もしないで false
-function TownSmashService.blastOne(id: string, fromId: string, respawn: number): boolean
+-- もう こわれている・skip に当たる・だれかがたたいている途中なら、何もしないで false（えらんだ時から変わっていないかを、こわす直前にも見る・Codex A1 P1）
+function TownSmashService.blastOne(id: string, fromId: string, respawn: number, skip: ((Vector3) -> boolean)?): boolean
 	local b, from = buildings[id], buildings[fromId]
-	if not b or not from or b.down then
+	if not b or not from or b.down or beingHit(b) or (skip and skip(b.center)) then
 		return false
 	end
 	local out = flat(b.center - from.center)

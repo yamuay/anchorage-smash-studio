@@ -260,15 +260,30 @@ local function blast(player: Player, s, id: string)
 	if not going() then
 		return
 	end
+	-- いちばん近いビルは 1 こ残す（次の光る輪が遠くへ行かないように。Studio 12/25: 残さないと 6 回中 3 回が 260 studs 以上）。まわりに 1 こだけなら、それを吹っ飛ばす
+	local ids = TownSmashService.around(id, B.RADIUS, B.MAX + 1, nearTry)
+	local root = rootOf(player)
+	local keep = if root and #ids >= 2 then TownSmashService.nearestStanding(root.Position, B.RADIUS * 2) else nil
+	local at = if keep then table.find(ids, keep.id) else nil
+	if at then
+		table.remove(ids, at)
+	end
+	if #ids > B.MAX then
+		table.remove(ids)
+	end
+	if #ids == 0 then
+		s.blastOwed = round -- まわりに 1 こもない: 「大ドカーン」は次のビルへ持ちこす（知らせたのに何も起きないままにしない）
+		return
+	end
 	local hit = 0
-	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, B.MAX, nearTry)) do
+	for _, nextId in ipairs(ids) do
 		if hit > 0 then
 			task.wait(B.GAP)
 			if not going() then
 				return
 			end
 		end
-		if TownSmashService.blastOne(nextId, id, B.RESPAWN) then
+		if TownSmashService.blastOne(nextId, id, B.RESPAWN, nearTry) then
 			hit += 1
 			if hit == 1 then
 				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast)
@@ -289,7 +304,8 @@ local function countBlast(player: Player?, id: string)
 	end
 	s.blastCount += 1
 	local n = s.blastCount % B.EVERY
-	if n == 0 then
+	if n == 0 or s.blastOwed == s.rounds then
+		s.blastOwed = nil
 		task.spawn(blast, player, s, id)
 	elseif n == B.EVERY - 1 and s.blastCount > 1 then
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next)
