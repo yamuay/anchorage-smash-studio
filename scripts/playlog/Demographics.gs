@@ -9,11 +9,13 @@
 //    RBX_API_KEY … Creator Hub → Open Cloud → API キー で作ったキー（universe-analytics の universe.analytics:read だけ・対象はこのゲームだけ）。
 // 3. setupDemographics を 1 回実行（許可の画面が出たら自分のアカウントで許可）。毎日の取得が登録され、
 //    記録を始める日からの全部の日を取り直す（前に入れた行も、下の「少ない人数をかくす」決まりで書き直す）。
+//    とちゅうで止まったら毎日の回がつづける。終わったかは demoStatus を実行すると実行ログに出る。
 //
 // 少ない人数をかくす（Codex A1 P1）: 同じブックの roblox_play_log には 1 人ずつの入った時刻がある。遊んだ人が少ない日に
 // 年代・性別の人数があると、その日に来た子の年代・性別が分かってしまう。そこで
 //   ・その日の遊んだ人数が DEMO_MIN_COUNT 人より少ない日は、内わけを全部空にする（人数の合計だけ残す）。
 //   ・1 つの区分の人数がその日の人数と同じ（全員が同じ区分）なら、その軸の内わけを全部空にする。
+//   ・Roblox が少人数の区分をかくして、返った人数の合計がその日の人数より少ない軸も、全部空にする。
 //   ・1〜(DEMO_MIN_COUNT-1) 人の区分は空にする。1 つの軸で空にした区分が 1 つだけなら、合計から引き算で分かるので、
 //     いちばん少ない残りの区分も空にする。
 // 年齢・性別を 1 人ずつ推測する処理はない。
@@ -25,6 +27,8 @@ var DEMO_REFETCH_DAYS = 7; // Roblox があとから数を直すことがある�
 var DEMO_MAX_DAYS = 90; // 1 回に取る日数の上限（取りこぼしの日が多いときは次の回につづける）
 var DEMO_MIN_COUNT = 5; // これより少ない人数は内わけを出さない（上の「少ない人数をかくす」）
 var DEMO_API = 'https://apis.roblox.com/analytics-query-api/';
+var DEMO_FULL_KEY = 'DEMO_FULL_NEXT'; // 全部の日の取り直しのつぎの日（とちゅうのときだけある）
+var DEMO_TIME_MS = 4 * 60 * 1000; // 1 回の実行で取り直しをつづける時間の上限
 
 // [API の軸, API の値, 見出し]
 var DEMO_COLS = [
@@ -56,35 +60,60 @@ function setupDemographics() {
   if (!has) {
     ScriptApp.newTrigger('pullDemographics').timeBased().everyDays(1).atHour(11).inTimezone('Asia/Tokyo').create();
   }
-  pullDemographics_(true);
+  // 全部の日の取り直しの進みをプロパティに残す（時間切れ・ほかの回と重なってとちゅうで止まっても、
+  // 毎日の回がつづきから取り直す。Codex A4 P2）
+  PropertiesService.getScriptProperties().setProperty(DEMO_FULL_KEY, DEMO_FIRST_DAY);
+  pullDemographics_();
+}
+
+// 全部の日の取り直しが終わったか（実行ログに出す）
+function demoStatus() {
+  var next = PropertiesService.getScriptProperties().getProperty(DEMO_FULL_KEY);
+  console.log(next ? '全部の日の取り直しはまだとちゅう（つぎは ' + next + ' から）' : '全部の日の取り直しは終わっています');
 }
 
 function pullDemographics() {
-  pullDemographics_(false);
+  pullDemographics_();
 }
 
-// all = true なら、記録を始める日から全部取り直す（DEMO_MAX_DAYS 日ずつ）。
-// 1 回の取得の全部（読む・Roblox に聞く・書く）を 1 つのスクリプトのロックの中で行う。手で動かした回とトリガーの回が
-// 重なったら、あとから来た回は何もしない。こうすると、先に聞いた古い数があとから書かれて新しい数を戻すことがない（Codex A3 P1）
-function pullDemographics_(all) {
+// 1 回の取得（読む・Roblox に聞く・書く）を全部 1 つのスクリプトのロックの中で行う。手で動かした回とトリガーの回が
+// 重なったら、あとから来た回は何もしない。こうすると、先に聞いた古い数があとから書かれて新しい数を戻すことがない（Codex A3 P1）。
+// 順番: まず直近の日を必ず取り直す（Codex A3 P2）。つぎに、全部の日の取り直しのとちゅうなら、そのつづきを
+// DEMO_MAX_DAYS 日ずつ（区切りごとに進みを残す）。そうでなければ、抜けた日をいちばん古い日から DEMO_MAX_DAYS 日まで埋める。
+// 1 回の実行は DEMO_TIME_MS までで切り上げ、のこりは次の回につづける（Apps Script の 6 分の上限の前に止める）
+function pullDemographics_() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
-    console.log('demographics: ほかの回が動いているので今回は何もしない');
+    console.log('demographics: ほかの回が動いているので今回は何もしない（のこりは次の回につづく）');
     return;
   }
+  var t0 = Date.now();
   try {
+    var props = PropertiesService.getScriptProperties();
     var today = demoDay_(new Date());
     var recent = demoDay_(new Date(Date.now() - DEMO_REFETCH_DAYS * 86400000));
     if (recent < DEMO_FIRST_DAY) recent = DEMO_FIRST_DAY;
-    if (all) {
-      for (var s0 = DEMO_FIRST_DAY; s0 < today; s0 = demoMin_(demoAddDays_(s0, DEMO_MAX_DAYS), today)) {
-        pullRange_(s0, demoMin_(demoAddDays_(s0, DEMO_MAX_DAYS), today));
+    if (recent < today) pullRange_(recent, today);
+    var next = props.getProperty(DEMO_FULL_KEY);
+    if (next) {
+      while (next && Date.now() - t0 < DEMO_TIME_MS) {
+        if (next >= recent) {
+          props.deleteProperty(DEMO_FULL_KEY);
+          next = null;
+          break;
+        }
+        var end = demoMin_(demoAddDays_(next, DEMO_MAX_DAYS), recent);
+        pullRange_(next, end);
+        props.setProperty(DEMO_FULL_KEY, end); // 書きこみを確定してから進める
+        next = end;
       }
+      if (next && next >= recent) {
+        props.deleteProperty(DEMO_FULL_KEY);
+        next = null;
+      }
+      demoStatus();
       return;
     }
-    // 毎日の回: まず直近の日を必ず取り直す。そのあと、それより前に抜けた日があれば、いちばん古い日から
-    // DEMO_MAX_DAYS 日まで埋める（のこりは次の日につづける。Codex A3 P2）
-    if (recent < today) pullRange_(recent, today);
     var rowOf = demoRows_(demoSheet_());
     for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
       if (!rowOf[d]) {
@@ -128,18 +157,19 @@ function pullRange_(start, end) {
 }
 
 // 1 日 1 行にする。total = { 日: 人数 }、by = { 軸: { 値: { 日: 人数 } } }
-// 人数のない区分は 0。ただし年代・性別の合計が全体より少ない日は、Roblox が少人数の区分をかくした
-// おそれがあるので、ない区分を 0 と決めつけず空のままにする。そのあと少ない人数をかくす（demoHide_）
+// 人数のない区分は 0。ただし 1 つの軸で返った人数の合計が全体より少ない日は、Roblox が少人数の区分を
+// かくしたので、その軸を全部空にする（返った区分から引き算で、かくされた区分の人数が分からないように。Codex A4 P1）。
+// そのあと少ない人数をかくす（demoHide_）
 function demoBuild_(total, by, now) {
   return Object.keys(total).sort().map(function (day) {
-    var sum = { AgeGroupV2: 0, Gender: 0 };
+    var sum = { AgeGroupV2: 0, Gender: 0, Platform: 0 };
     Object.keys(sum).forEach(function (dim) {
       Object.keys(by[dim] || {}).forEach(function (v) { sum[dim] += by[dim][v][day] || 0; });
     });
     var cells = DEMO_COLS.map(function (c) {
+      if (sum[c[0]] < total[day]) return '';
       var s = (by[c[0]] || {})[c[1]];
-      if (s && s[day] !== undefined) return s[day];
-      return sum[c[0]] !== undefined && sum[c[0]] < total[day] ? '' : 0;
+      return s && s[day] !== undefined ? s[day] : 0;
     });
     return [day, total[day]].concat(demoHide_(total[day], cells)).concat([now]);
   });
