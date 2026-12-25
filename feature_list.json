@@ -1329,6 +1329,18 @@
         "RUSH-KEEP-001"
       ],
       "notes": "オーナー 2026-12-23 の任務書の確認（12/25 18:00）で、最初に引っかかった所 = 初回完走率 17/38（45%・目安 50%）。Config.SMASH_RUSH.BLAST.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "SMASH-CHAIN-001",
+      "title": "つながるドカーン（吹っ飛んだビル・ふっとんだ神さまと子が当たったビルも吹っ飛ぶ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "TOWN-GODS-001",
+        "P2-FLY-002",
+        "RUSH-BLAST-001"
+      ],
+      "notes": "オーナー 2026-12-23「つながるドカーンを追加します。神々やプレイヤーもふっ飛ばされて、ビルに当たるとそのビルも吹っ飛ぶようにします。」SPEC FR-2C.58・QA-015（QA-014 は PR #439 の PLAY-STEPS-003）。Config.FUKUOKA_TOWN.SMASH.CHAIN.ENABLED = false で前と同じ（BUILDING・GOD・PLAYER で A・B・C を別々に切れる）。2 人以上・実機は NOT RUN"
     }
   ]
 }

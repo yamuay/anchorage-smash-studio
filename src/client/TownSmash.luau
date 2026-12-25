@@ -37,6 +37,7 @@ local partsById: { [string]: { BasePart } }? = nil
 local hpLeft: { [string]: { left: number, at: number } } = {} -- サーバーの「あと○回」（だれがたたいても来る）
 local predicted: { [string]: { at: number, saved: { [BasePart]: number } } } = {} -- 先に吹っ飛ばした建物
 local predictedHit: { [string]: number } = {} -- 先に点滅させた建物（その時刻）
+local chainRun: (any, Vector3) -> number? -- SMASH-CHAIN-001（下で決める）
 
 local function fx(): Folder
 	if not fxFolder or not fxFolder.Parent then
@@ -171,7 +172,10 @@ end
 
 -- ---- 吹っ飛ぶ動き ---------------------------------------------------------------------------------------------
 -- parts（写し・見えるようにしてから渡す）を base のまわりで回しながら、dir の向き＋上へ飛ばし、最後に小さくなって消える
-local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean)
+-- run（SMASH-CHAIN-001）: 前に次のビルがある時、そこまでの距離（studs）。はじめは低くまっすぐ進み、run 進んだ所（次のビルに当たった所）で
+-- 上へはね上がる（そこから先は今の飛び方）。nil なら今の飛び方のまま
+local CH = S and S.CHAIN
+local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean, run: number?)
 	if #parts == 0 then
 		return
 	end
@@ -193,13 +197,28 @@ local function fly(parts: { BasePart }, base: CFrame, dir: Vector3, big: boolean
 	local up = (big and 46 or 52) * TS
 	local spinAxis = dir:Cross(Vector3.yAxis)
 	spinAxis = spinAxis.Magnitude > 0.01 and spinAxis.Unit or Vector3.xAxis
-	local t, total = 0, S.FLY_SECONDS
+	-- SMASH-CHAIN-001: まっすぐ進む秒（サーバーが次のビルを吹っ飛ばす時刻と同じ式）
+	local tRun, lift = 0, 0
+	if run and run > 0 and type(CH) == "table" then
+		tRun = math.clamp(run / math.max((CH.RUN_SPEED or 26) * TS, 1), CH.DELAY_MIN or 0.12, CH.DELAY_MAX or 0.45)
+		lift = (CH.RUN_LIFT or 3) * TS
+	end
+	local t, total = 0, S.FLY_SECONDS + tRun
 	local list, cfs = {}, {}
 	local conn
 	conn = RunService.Heartbeat:Connect(function(dt)
 		t += dt
 		local k = math.min(1, t / total)
-		local pos = base.Position + dir * speed * t + Vector3.new(0, up * t - 9 * TS * t * t, 0)
+		local pos
+		if t < tRun then
+			-- 低くまっすぐ（次のビルへ）
+			pos = base.Position + dir * (run :: number) * (t / tRun) + Vector3.new(0, lift * math.min(1, t / 0.08), 0)
+		else
+			-- 当たった所（tRun = 0 なら base）から上へ。当たったあとは前へ進む速さを半分に
+			local t2 = t - tRun
+			local from = if tRun > 0 then base.Position + dir * (run :: number) + Vector3.new(0, lift, 0) else base.Position
+			pos = from + dir * speed * (if tRun > 0 then 0.5 else 1) * t2 + Vector3.new(0, up * t2 - 9 * TS * t2 * t2, 0)
+		end
 		local rot = CFrame.fromAxisAngle(spinAxis, t * (big and 4 or 9)) * CFrame.Angles(0, t * 5, 0)
 		local cf = CFrame.new(pos) * rot * (base - base.Position)
 		table.clear(list)
@@ -291,6 +310,9 @@ local function onDown(data)
 			predicted[id] = nil -- TOWN-SMASH-TIMING-001: もう先に吹っ飛ばして見せている（サーバーが本物を消した）
 			return
 		end
+		if data.quiet == true then
+			return -- SMASH-CHAIN-001: 同時に飛ぶ写しが多い時（重さ）。写しを出さずに消える
+		end
 		local parts = {}
 		local center = nil
 		for _, p in ipairs(data.parts) do
@@ -310,7 +332,7 @@ local function onDown(data)
 		if center then
 			local pos = typeof(data.position) == "Vector3" and data.position or center
 			-- メッシュの基準点は街の原点のことがあるので、回すまん中は建物の足もとのまん中にする（サーバーが送る。お城のやぐらのように台の上の物は台の高さ）
-			fly(parts, CFrame.new(pos), dir, true)
+			fly(parts, CFrame.new(pos), dir, true, if typeof(data.run) == "number" then data.run else nil) -- SMASH-CHAIN-001
 		end
 	end
 end
@@ -386,6 +408,48 @@ local function isDownHere(item): boolean
 	return smashState ~= nil and (smashState :: Instance):GetAttribute("b_" .. item.id) ~= nil
 end
 
+-- SMASH-CHAIN-001: 先読みで吹っ飛ばすビルの前に、次のビルがあるか（サーバーの TownSmashService.pickNext と同じ式・TownSmashGeom.chainNext）。
+-- あれば、そこまでの距離。見た目だけ（次のビルを吹っ飛ばすのはサーバーの知らせ）。自分が体験中・体験の子のそばなら nil
+local function tryPositions(): { Vector3 }
+	local list = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other:GetAttribute("GiantTry") ~= nil then
+			local hrp = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				table.insert(list, hrp.Position)
+			end
+		end
+	end
+	return list
+end
+local function nearTryBoxes(boxes, tries: { Vector3 }): boolean
+	local scale = math.max(TownScale.S, 1) / 13
+	local clear = (CH.TRY_CLEAR or 600) * scale
+	for _, p in ipairs(tries) do
+		for _, q in ipairs(boxes) do
+			local dx = math.max(0, math.abs(p.X - q.center.X) - q.hx)
+			local dz = math.max(0, math.abs(p.Z - q.center.Z) - q.hz)
+			if dx * dx + dz * dz < clear * clear then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+chainRun = function(item, look: Vector3): number?
+	if not (type(CH) == "table" and CH.ENABLED == true and CH.BUILDING == true and boxList) or player:GetAttribute("GiantTry") ~= nil then
+		return nil
+	end
+	local tries = tryPositions()
+	local nextItem, gap = TownSmashGeom.chainNext(boxList :: any, function(x)
+		return x.boxes
+	end, function(x)
+		return x == item or isDownHere(x) or (#tries > 0 and nearTryBoxes(x.boxes, tries))
+	end, item.boxes, item.center, look, CH.RANGE * math.max(TownScale.S, 1) / 13, CH.ANGLE)
+	return if nextItem then gap else nil
+end
+
 local function predictDown(item, look: Vector3)
 	local id = item.id
 	local parts = partsOf(id)
@@ -409,7 +473,7 @@ local function predictDown(item, look: Vector3)
 	local at = os.clock()
 	predicted[id] = { at = at, saved = saved }
 	clearLabel(id)
-	fly(clones, CFrame.new(item.center), look, true)
+	fly(clones, CFrame.new(item.center), look, true, chainRun(item, look)) -- SMASH-CHAIN-001: なぐった本人の画面でも、次のビルへまっすぐ飛ぶ
 	task.delay(P.CONFIRM, function()
 		local entry = predicted[id]
 		if entry and entry.at == at then

@@ -401,6 +401,13 @@ local function wallAhead(fighter, hrp, dir)
 	return hit ~= nil and math.abs(hit.Normal.Y) < 0.5
 end
 
+-- SMASH-CHAIN-001（C）: 飛んでいる子の体の前に、こわせるビルがあるかを見る関数（TownSmashService が入れる）。
+-- fn(子, 体の HumanoidRootPart, flights の行, 今の横の速さ) → ビルを吹っ飛ばしたら true（そのフレームは「かべで止まる」を見ない＝飛び続ける）
+local flightProbe: ((any, BasePart, any, number) -> boolean)? = nil
+function SmashCombatService.setFlightProbe(fn)
+	flightProbe = fn
+end
+
 -- P2-FLY-001: 毎フレーム、飛んでいる人の横の速さをサーバーが決める（DECEL でへらす）。上下は物理のまま（重力は FLOAT の分だけ軽い）。
 -- かべに当たって横の速さが落ちたら、そこで持つのをやめる（かべにおしつけ続けない）
 local function steerFlights(now)
@@ -423,7 +430,13 @@ local function steerFlights(now)
 			endFlight(fighter, "up")
 			continue
 		end
-		if t > F.WALL_GRACE * QT and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir) then
+		-- SMASH-CHAIN-001（C）: 物理のかべに止められる前に、前のこわせるビルを吹っ飛ばす（こわれない物は今と同じく止まる）
+		local smashed = false
+		if flightProbe and isRealPlayer(fighter) then
+			local ok, res = pcall(flightProbe, fighter, hrp, f, speed)
+			smashed = ok and res == true
+		end
+		if not smashed and t > F.WALL_GRACE * QT and along < f.lastSet * F.WALL_RATIO and wallAhead(fighter, hrp, f.dir) then
 			endFlight(fighter, "all")
 			continue
 		end
@@ -535,7 +548,8 @@ local function launch(victim, velocity, stun, fly)
 				victim:SetAttribute("TumbleUntil", untilAt)
 			end
 		end
-		flights[victim] = { token = token, hrp = hrp, dir = fly.dir, speed = fly.speed, t0 = os.clock(), lastSet = fly.speed, att = att, force = force, spin = fly.spin, spinFor = fly.spinFor or 0, rollSpin = fly.rollSpin or 0 }
+		-- by（SMASH-CHAIN-001）= この子を技で飛ばした本物の子（つながるドカーンの点をもらう子。神さま・大はにわ・乗り物・ロボ・コーチは nil）
+		flights[victim] = { token = token, hrp = hrp, dir = fly.dir, speed = fly.speed, t0 = os.clock(), lastSet = fly.speed, att = att, force = force, spin = fly.spin, spinFor = fly.spinFor or 0, rollSpin = fly.rollSpin or 0, by = fly.by }
 		if fly.spin then
 			hrp.AssemblyAngularVelocity = fly.spin
 		end
@@ -709,6 +723,9 @@ local function applyHit(attacker, victim, technique, attackerPos, victimPos, ges
 		local up = math.min(if town then F.UP_MAX_TOWN else F.UP_MAX, F.UP_BASE + F.UP_RATIO * speed)
 		if not (hpRes and (hpRes.down or hpRes.wobble)) then -- TOWN-REAL1X-002: ひと休み・よろけの子は飛ばさない
 			local velocity, stun, fly = flyFor(victim, dir, dist, up)
+			if isRealPlayer(attacker) and attacker ~= victim then
+				fly.by = attacker -- SMASH-CHAIN-001: 飛ばした子（点をもらう子）
+			end
 			launch(victim, velocity, stun, fly)
 		end
 	else
