@@ -1341,6 +1341,17 @@
         "RUSH-BLAST-001"
       ],
       "notes": "オーナー 2026-12-23「つながるドカーンを追加します。神々やプレイヤーもふっ飛ばされて、ビルに当たるとそのビルも吹っ飛ぶようにします。」SPEC FR-2C.58・QA-015（QA-014 は PR #439 の PLAY-STEPS-003）。Config.FUKUOKA_TOWN.SMASH.CHAIN.ENABLED = false で前と同じ（BUILDING・GOD・PLAYER で A・B・C を別々に切れる）。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "RUSH-GOD-001",
+      "title": "2 回目からのラッシュは、矢印の先の神さまをたおすのが目当て（たおすと 50 点）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-FOCUS-001",
+        "RUSH-BLAST-001"
+      ],
+      "notes": "オーナー 2026-12-23 の任務書の確認（12/26 6:00）で、最初に引っかかった所 = 5 分以上 2/50（その前の段は全部目安をこえた）。Config.SMASH_RUSH.GOD.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }

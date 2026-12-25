@@ -40,6 +40,7 @@ local startAt = os.clock()
 local ringAt: Vector3? = nil -- 今の光る輪のビルの場所（サーバーの giantTarget）
 local ringLost = -math.huge -- RUSH-FOCUS-001: 輪が消えた時（ビルをこわしてから次の輪が出るまでの間、文を神さまにもどさない）
 local rushEnd: number? = nil -- RUSH-FOCUS-001: 自分のラッシュが終わる時（この画面の時計）。回の外は nil
+local rushRound = 1 -- RUSH-GOD-001: その回が、この入室の何回目か（サーバーの知らせ）
 local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
@@ -182,7 +183,10 @@ local function current(): (string?, Vector3?, number?)
 			local at = pickGod(pos)
 			-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても・たおれても変えない。そばにいた秒も数えない）
 			local left = if (ST :: any).RUSH_FIRST == true and rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
-			local rushing = left > 0 and (ringAt ~= nil or os.clock() - ringLost < 2)
+			-- RUSH-GOD-001: 2 回目からのラッシュは、神さまがいる間は目当てを神さまのままにする（1 回目は今までどおりビル）
+			local GOD = Config.SMASH_RUSH.GOD
+			local godRush = left > 0 and rushRound > 1 and at ~= nil and type(GOD) == "table" and GOD.ENABLED == true
+			local rushing = left > 0 and not godRush and (ringAt ~= nil or os.clock() - ringLost < 2)
 			local count = not rushing and not wasRushing
 			wasRushing = rushing
 			if before ~= nil and seen ~= nil and before.Parent ~= nil
@@ -209,7 +213,8 @@ local function current(): (string?, Vector3?, number?)
 					if not rushing then
 						onGod = true
 						mark = p + Vector3.new(0, godTop(god), 0)
-						return if closeText then T.god_hit else T.god_go, p, ST.ARROW_NEAR
+						local far = if godRush then string.format(T.rush_god, left) else T.god_go
+						return if closeText then T.god_hit else far, p, ST.ARROW_NEAR
 					end
 				end
 			end
@@ -465,6 +470,7 @@ function NavGuide.init()
 		elseif event == "rush" and type(data) == "table" and data.s ~= "invite" then
 			-- RUSH-FOCUS-001: 残りの秒は RushHud と同じく、知らせが届いた時からこの画面で数える
 			rushEnd = if data.s == "run" and type(data.left) == "number" then os.clock() + data.left else nil
+			rushRound = if type(data.round) == "number" then data.round else 1
 		end
 	end)
 	local hideArrow = hideAll

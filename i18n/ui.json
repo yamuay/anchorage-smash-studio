@@ -7260,6 +7260,30 @@
   "pt": "Smash Rush, já!"
  },
  {
+  "ja": "ラッシュ スタート！ 神さまを たおすと 50点！",
+  "en": "Rush start! Beat a god for 50 points!",
+  "ko": "러시 시작! 신을 쓰러뜨리면 50점!",
+  "zh-cn": "冲刺开始！打倒神明得 50 分！",
+  "zh-tw": "衝刺開始！打倒神明得 50 分！",
+  "th": "รัชเริ่ม! ล้มเทพได้ 50 แต้ม!",
+  "id": "Rush mulai! Kalahkan dewa, dapat 50 poin!",
+  "vi": "Rush bắt đầu! Hạ một vị thần được 50 điểm!",
+  "es": "¡Empieza el Rush! ¡Vence a un dios: 50 puntos!",
+  "pt": "Rush começou! Vença um deus: 50 pontos!"
+ },
+ {
+  "ja": "ラッシュ あと%d秒！ 矢印の 神さまを たおそう！",
+  "en": "Rush: %ds left! Follow the arrow, beat the god!",
+  "ko": "러시 %d초 남음! 화살표를 따라가 신을 쓰러뜨리자!",
+  "zh-cn": "冲刺还剩 %d 秒！跟着箭头打倒神明！",
+  "zh-tw": "衝刺還剩 %d 秒！跟著箭頭打倒神明！",
+  "th": "รัชเหลือ %d วิ! ตามลูกศรไปล้มเทพ!",
+  "id": "Rush sisa %d dtk! Ikuti panah, kalahkan dewa!",
+  "vi": "Rush còn %d giây! Theo mũi tên, hạ vị thần!",
+  "es": "Rush: ¡%d s! ¡Sigue la flecha y vence al dios!",
+  "pt": "Rush: %d s! Siga a seta e vença o deus!"
+ },
+ {
   "ja": "ラッシュ あと%d秒　%d点",
   "en": "Rush %ds left  %d pts",
   "ko": "러시 %d초 남음  %d점",

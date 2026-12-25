@@ -636,6 +636,12 @@ function TownGiantService.onGiantDown(fn)
 	table.insert(downHooks, fn)
 end
 
+-- RUSH-GOD-001: 大きな神さまをたおした子ごとに fn(player) を呼ぶ（街の 1 対 1 の間の子には呼ばない。大はにわは上の onGiantDown）
+local godHooks = {}
+function TownGiantService.onGodDown(fn)
+	table.insert(godHooks, fn)
+end
+
 local function downGiant(g, dir: Vector3)
 	if g.state == "down" then
 		return
@@ -656,6 +662,9 @@ local function downGiant(g, dir: Vector3)
 				local inPair = SmashCombatService.inTownPair(player)
 				if not inPair then
 					StreetFightService.heal(player, G.HEAL_ON_DOWN)
+					for _, fn in ipairs(godHooks) do
+						task.spawn(fn, player)
+					end
 				end
 				if res.onDown then
 					task.spawn(res.onDown, res, player, not inPair)
