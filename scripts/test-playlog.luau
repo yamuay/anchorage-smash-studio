@@ -191,7 +191,7 @@ for _, pl in ipairs({ jInv, jLink, jTel, jNorm, jErr, jZero }) do removingCb(pl)
 local rj = S._rows()
 local ji, jl, jt, jn, je, jz = rj[#rj - 5], rj[#rj - 4], rj[#rj - 3], rj[#rj - 2], rj[#rj - 1], rj[#rj]
 check(ji.name == "kid_inv" and ji.verified == true and ji.joinVia == "invite", "招待で入った・本人確認済み")
-check(jl.verified == false and jl.joinVia == "link", "共有リンクで入った・本人確認まだ")
+check(jl.verified == false and jl.joinVia == "link", "LaunchData だけ（招待でない）ならリンク・本人確認まだ")
 check(jt.verified == nil and jt.joinVia == "teleport", "ほかの場所から移ってきた・本人確認の形がちがうときは空")
 check(jn.verified == nil and jn.joinVia == "normal", "ふつうに入った・本人確認が例外でも行は残る")
 check(je.joinVia == nil and je.name == "kid_jerr", "GetJoinData が例外なら道すじは空・行は残る")
