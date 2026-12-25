@@ -178,7 +178,8 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	s.best = math.max(before, score)
 	-- RUSH-PEAK-001: full は時間いっぱいまで続けた回だけ（本人の画面がゴングを鳴らす）。とちゅうで終わった回には付けない
 	-- （Codex A1 P1: その回の間に 1 倍にもどり始めた回＝大きさが変わる最中は inPlay(false) が true のまま、にも付けない）
-	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds
+	-- （GitHub Codex P2: 小さくなり始めた時から＝BodySizing が立った時から止める。大きさが変わっている最中の終わりにも付けない）
+	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds and player:GetAttribute("BodySizing") ~= true
 	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
@@ -446,6 +447,15 @@ function RushService.init()
 		player:GetAttributeChangedSignal("GiantTry"):Connect(function()
 			if player:GetAttribute("GiantTry") == nil then
 				tryEndAt[player] = os.clock()
+			end
+		end)
+		-- RUSH-PEAK-001（GitHub Codex P2）: 13 倍から小さくなり始めた時（BodySizing が立った・BodyScale はまだ 13）に、その回のゴングを止める。
+		-- BodyScale が 1 になるのは 1 秒の縮みが終わったあとなので、それを待たない
+		player:GetAttributeChangedSignal("BodySizing"):Connect(function()
+			local scale = player:GetAttribute("BodyScale")
+			local st = state[player]
+			if player:GetAttribute("BodySizing") == true and type(scale) == "number" and scale > 1 and st ~= nil and st.endAt ~= nil then
+				st.shrunkRound = st.rounds
 			end
 		end)
 		-- Codex A1 P2: 1 倍にもどった時は、見回りを待たずに外す（すぐまた大きくなっても残さない）。体験の直後の GRACE 秒は見ない
