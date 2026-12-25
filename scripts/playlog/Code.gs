@@ -15,8 +15,9 @@
 // 形がちがう行は捨てる（国の符号の形がちがうときは空にする）。
 // Roblox の「削除の権利（Right to Erasure）」の Webhook（同じ URL・同じ合いことば）が来たら、その UserId の行をすべて消す。
 // 消したあとで、ゲームのサーバーの送り直しの束が遅れて届いても、依頼より前の行は書かない
-// （UserId のハッシュと依頼の時刻だけを、1 人 1 つの Script Property「ER_ハッシュ」に KEEP_DAYS 日だけ残す。
-//  1 つのプロパティは 9KB までなので、まとめず 1 人ずつ分ける）。
+// （UserId のハッシュと依頼の時刻だけを、依頼ごとに 1 つの Script Property「ER_ハッシュ_印」に残す。
+//  同じ人の依頼が何回来ても別のキーになり、読むときは同じ人のいちばん新しい時刻を使う。前の版のキー「ER_ハッシュ」も読む。
+//  消すのはキーごとに時刻を見て、KEEP_DAYS 日より古いものだけ。1 つのプロパティは 9KB までなので、まとめず分ける）。
 // すでにあるシートに H 列の見出しが無ければ、次に書くときに足す。
 // 書く・消すあとは、ロックを外す前に SpreadsheetApp.flush() で確定する（次の処理が古い行の位置を読まないように）。
 // 合いことばがちがう・同じ束が 2 回来たときは書かない（束の id を G 列に残してくらべる）。
@@ -207,6 +208,7 @@ function doPost(e) {
       if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need); // シートの行が足りなければ足す
       sh.getRange(start, 1, out.length, width).setValues(out);
     }
+    SpreadsheetApp.flush(); // 確定できてから「書いた束」として控える（失敗したらここで例外になり、控えない。Codex A5 P2）
     cache.put('b_' + batchId, '1', 21600);
     return reply_({ ok: true, n: out.length });
   } finally {

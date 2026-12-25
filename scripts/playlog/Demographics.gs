@@ -16,8 +16,8 @@
 //   ・その日の遊んだ人数が DEMO_MIN_COUNT 人より少ない日は、内わけを全部空にする（人数の合計だけ残す）。
 //   ・1 つの区分の人数がその日の人数と同じ（全員が同じ区分）なら、その軸の内わけを全部空にする。
 //   ・Roblox が少人数の区分をかくして、返った人数の合計がその日の人数より少ない軸も、全部空にする。
-//   ・1〜(DEMO_MIN_COUNT-1) 人の区分は空にする。1 つの軸で空にした区分が 1 つだけなら、合計から引き算で分かるので、
-//     いちばん少ない残りの区分も空にする。
+//   ・1〜(DEMO_MIN_COUNT-1) 人の区分が 1 つでもある軸は、全部空にする（一部だけ空にすると、残りと 0 の区分から
+//     空の区分の人数が決まってしまうことがあるため）。
 // 年齢・性別を 1 人ずつ推測する処理はない。
 
 var DEMO_UNIVERSE_ID = '10777313547';
@@ -184,26 +184,14 @@ function demoHide_(total, cells) {
   ['AgeGroupV2', 'Gender', 'Platform'].forEach(function (dim) {
     var idx = [];
     DEMO_COLS.forEach(function (c, i) { if (c[0] === dim) idx.push(i); });
-    // 全員が同じ区分なら、その軸は全部空（だれの区分か分かってしまう。Codex A2 P1）
-    if (idx.some(function (i) { return out[i] === total; })) {
-      idx.forEach(function (i) { out[i] = ''; });
-      return;
-    }
-    var hidden = 0;
-    idx.forEach(function (i) {
-      if (typeof out[i] === 'number' && out[i] > 0 && out[i] < DEMO_MIN_COUNT) {
-        out[i] = '';
-        hidden++;
-      }
+    // 次のどれかがある軸は全部空にする（1 つでも少ない区分があると、空の区分の人数を引き算や
+    // 「0 でないから 1 人以上」から決められてしまう。Codex A2・A5 P1）:
+    //   全員が同じ区分・1〜(DEMO_MIN_COUNT-1) 人の区分・すでに空の区分
+    var risky = idx.some(function (i) {
+      var v = out[i];
+      return v === '' || v === total || (typeof v === 'number' && v > 0 && v < DEMO_MIN_COUNT);
     });
-    if (hidden === 1) {
-      // 1 つだけだと合計から引き算で分かるので、いちばん少ない残りの区分もかくす
-      var min = -1;
-      idx.forEach(function (i) {
-        if (typeof out[i] === 'number' && out[i] > 0 && (min < 0 || out[i] < out[min])) min = i;
-      });
-      if (min >= 0) out[min] = '';
-    }
+    if (risky) idx.forEach(function (i) { out[i] = ''; });
   });
   return out;
 }
