@@ -177,7 +177,9 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local newBest = before > 0 and score > before
 	s.best = math.max(before, score)
 	-- RUSH-PEAK-001: full は時間いっぱいまで続けた回だけ（本人の画面がゴングを鳴らす）。とちゅうで終わった回には付けない
-	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakOn() and full == true then true else nil })
+	-- （Codex A1 P1: その回の間に 1 倍にもどり始めた回＝大きさが変わる最中は inPlay(false) が true のまま、にも付けない）
+	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds
+	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
 		PlayTrackService.mark(player, "rushDone")
@@ -452,6 +454,11 @@ function RushService.init()
 			local scale = player:GetAttribute("BodyScale")
 			if not (type(scale) == "number" and scale > 1) then
 				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
+				-- RUSH-PEAK-001（Codex A1 P1）: 回の間に 1 倍にもどり始めたら、その回は「時間いっぱい」のゴングを鳴らさない（点・秒・rushDone は前と同じ）
+				local st = state[player]
+				if st ~= nil and st.endAt ~= nil then
+					st.shrunkRound = st.rounds
+				end
 			end
 			local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
 			if from ~= nil and os.clock() - from >= grace and not (type(scale) == "number" and scale > 1) then

@@ -13,7 +13,9 @@
 - **変更ファイル**: `src/server/RushService.luau`・`src/client/RushHud.luau`・`src/shared/Config.luau`・SPEC FR-2C.51・SAFETY_MATRIX・feature_list・QA-014（新）。足した文はない（星は記号の ★ だけ）ので訳の追加はない
 - **人間が Studio Play で見る 5 項目**: 1. ラッシュが始まると札の右に星 3 こ 2. こわすたびに 1 こ光る 3. 3 こ目で歓声・ゴングは鳴らない 4. 30 秒まで続けるとゴングと点 5. とちゅうでやめるとゴングは鳴らない
 - **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・`i18n.py --check --strict`・`check-pipeline.py`・`test_guard.py` PASS
-- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
+- **PC の 1 回目（ccafb1f）**: Studio 1 人 手順 1〜7 PASS（星 1→2→3・3 こ目で Fx_cheer 1 回・Fx_bell なし・大ドカーン 3 けん +30 点・4 こ目で歓声なし・30 秒で Fx_bell 1 回と「ラッシュ終わり！ 70点」・とちゅうで 1 倍 → bell なし・3 回目も同じ）、error 0 行。手順 8（PEAK OFF）は Studio をほかのスレッドにゆずって NOT RUN。乗り物で星がふえるのも NOT RUN。Codex A1 FAIL（P1 1・P2 1・`review_feedback/RUSH-PEAK-001_A1_codex.md`）
+- **1 回目の直し**: P1 回の間に 1 倍にもどり始めたら、その回はゴングを鳴らさない（点・秒・rushDone は前と同じ）。P2 星で広がった札のはばで、ミッションのパネルとの重なりを見る
+- **NOT RUN**: 直しのあとの Studio（PC で回し直す）／2 人以上／スマホ実機
 
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 

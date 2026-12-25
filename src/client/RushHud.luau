@@ -56,18 +56,20 @@ local function place()
 	else
 		k = if UI.phone() then 0.8 else 1
 	end
-	-- NAV-ARC-001: 大きなミッションのパネルと横に重なる時（たて画面のスマホ・せまい窓）は、その下に置く
-	local mission = gui:GetAttribute("MissionBottom")
-	local panel = gui:FindFirstChild("SmashTimer")
-	if type(mission) == "number" and panel and panel:IsA("GuiObject") and x + W * k > panel.Position.X.Offset - panel.Size.X.Offset / 2 then
-		y = math.max(y, mission)
-	end
-	root.Position = UDim2.fromOffset(x, y)
-	scale.Scale = k
 	-- 画面の右へはみ出さない（Codex P2: せまい窓でも札の全部が見える。字は札に合わせて小さくなる）
 	local room = (gui.AbsoluteSize.X - x - 6) / math.max(k, 0.01)
 	-- 1 人の札（はば W）は前のまま。広げる札（みんなで・お知らせ）だけ、画面のはばを上限にする（Codex P2）
 	local width = if wantW > W then math.min(wantW, math.max(room, 60)) else W
+	-- NAV-ARC-001: 大きなミッションのパネルと横に重なる時（たて画面のスマホ・せまい窓）は、その下に置く
+	-- RUSH-PEAK-001（Codex A1 P2）: 星を出している間は、星の分だけ広がった札のはばで重なりを見る（星がない時は前と同じ W）
+	local mission = gui:GetAttribute("MissionBottom")
+	local panel = gui:FindFirstChild("SmashTimer")
+	local checkW = if stars ~= nil then width else W
+	if type(mission) == "number" and panel and panel:IsA("GuiObject") and x + checkW * k > panel.Position.X.Offset - panel.Size.X.Offset / 2 then
+		y = math.max(y, mission)
+	end
+	root.Position = UDim2.fromOffset(x, y)
+	scale.Scale = k
 	if type(mission) == "number" and gui.AbsoluteSize.X <= gui.AbsoluteSize.Y then
 		-- NAV-ARC-001: たて向きでパネルの下に置く間は、まん中の「大きく」のボタンの左まで（Codex A6 P1）
 		width = math.min(width, math.max((gui.AbsoluteSize.X / 2 - 4 - x) / math.max(k, 0.01), 60))
