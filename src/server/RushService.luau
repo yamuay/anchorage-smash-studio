@@ -179,7 +179,8 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	-- RUSH-PEAK-001: full は時間いっぱいまで続けた回だけ（本人の画面がゴングを鳴らす）。とちゅうで終わった回には付けない
 	-- （Codex A1 P1: その回の間に 1 倍にもどり始めた回＝大きさが変わる最中は inPlay(false) が true のまま、にも付けない）
 	-- （GitHub Codex P2: 小さくなり始めた時から＝BodySizing が立った時から止める。大きさが変わっている最中の終わりにも付けない）
-	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds and player:GetAttribute("BodySizing") ~= true
+	-- （Codex A3 P2: 終わりの時の BodySizing は見ない。時間が来たあとに小さくなり始めた回は、時間いっぱいのまま＝下の 2 つの見張りが endAt より前かを見る）
+	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds
 	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
@@ -454,7 +455,7 @@ function RushService.init()
 		player:GetAttributeChangedSignal("BodySizing"):Connect(function()
 			local scale = player:GetAttribute("BodyScale")
 			local st = state[player]
-			if player:GetAttribute("BodySizing") == true and type(scale) == "number" and scale > 1 and st ~= nil and st.endAt ~= nil then
+			if player:GetAttribute("BodySizing") == true and type(scale) == "number" and scale > 1 and st ~= nil and st.endAt ~= nil and os.clock() < st.endAt then -- Codex A3 P2: 時間が来る前だけ
 				st.shrunkRound = st.rounds
 			end
 		end)
@@ -466,7 +467,7 @@ function RushService.init()
 				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
 				-- RUSH-PEAK-001（Codex A1 P1）: 回の間に 1 倍にもどり始めたら、その回は「時間いっぱい」のゴングを鳴らさない（点・秒・rushDone は前と同じ）
 				local st = state[player]
-				if st ~= nil and st.endAt ~= nil then
+				if st ~= nil and st.endAt ~= nil and os.clock() < st.endAt then -- Codex A2/A3 P2: 時間が来る前だけ
 					st.shrunkRound = st.rounds
 				end
 			end

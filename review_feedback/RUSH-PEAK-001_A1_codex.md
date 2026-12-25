@@ -14,3 +14,17 @@
 
 - P1: その回の間に 1 倍にもどり始めたら（BodyScale ≦ 1）、その回の `full` をゴング用には付けない（`s.shrunkRound`）。点・秒・行動の記録 rushDone は前と同じ
 - P2: 星を出している間は、画面に合わせたあとの広がった札のはばでミッションのパネルとの重なりを見る（星が無い時は前と同じ W）
+
+## GitHub Codex（e04e682）
+
+- P2 — 縮小の開始時点で、その回のゴングを抑止する（SizeService.change は縮みの始めに BodySizing を立て、BodyScale = 1 は 1 秒後）→ 90d7884 で直した。90d7884 の GitHub Codex は指摘なし
+
+## A2（4800111...e04e682・digest 9f0cb61d…1f7a）: PASS・P2 1
+
+- P2 — src/server/RushService.luau:459 — Returning to 1× after the deadline can suppress a full-round gong. The BodyScale listener checks whether st.endAt exists, but the server can retain an expired deadline until its next 0.5-second check. … Suggested fix: Require os.clock() < st.endAt when setting shrunkRound.
+
+## A3（4800111...90d7884・digest ef8e783b…32d2）: PASS・P2 1
+
+- P2 — src/server/RushService.luau:182, :457–458, :469–470 — A completed rush can lose its gong. Let the deadline pass, then start shrinking before the next server check … Record whether shrinking began before endAt and use that timestamped decision for the gong in both expiry paths. Preserve the existing rushDone logic.
+- 直し: 終わりの時の BodySizing は見ない。小さくなり始めた（または 1 倍になった）のが endAt より前の時だけ、その回のゴングを止める
+- Codex は 3/10 回。全文は PC の一時フォルダ（result sha256: A1 07c4df36…d7fd・A2 28eef44e…c604・A3 3bea9bee…d3a）。この文書は抜き書き
