@@ -4,6 +4,8 @@
 -- ここで作るもの（自分の画面だけ・物理なし・サーバーへは何も送らない）:
 --   ・近い順に FULL 体は神さまの形（ReplicatedStorage.TownGodLooks の見本を小さく写す）、SHOW 体までは光の玉、その先はかかない。
 --   ・仲間は、その子のまわりにうずまきの形でならんで ついて来る。相手がいれば相手のまわりへ走って、はねて戦う。
+--     GODS-CROWD-003（LOOK.ROAM）: 1 体ずつ子のまわりを ぶらぶら歩き、相手へは ばらばらに走り出して ゆれながら走り、
+--     着いたら相手のまわりを回って前後し、ときどき とびかかる（見た目だけ。サーバーの HP をへらす時刻は変えない）。
 --   ・だれの仲間でもない子は、家と歩き先の間を歩き回る（GODS-CROWD-002・shared/MiniWander＝サーバーと同じ式）。
 --   ・技が当たって仲間になった時は、押されて あお向けにたおれ、ぴょんと起き上がって 1 回転してから走って来る（GODS-CROWD-002）。
 --   ・左上に「仲間 ○体」の 1 行（ラッシュの札・ランクの札の下）。
@@ -23,6 +25,8 @@ local L = W and W.LOOK
 local DOWN = L and L.DOWN
 local DOWN_TIME = if DOWN then DOWN.FALL + DOWN.LIE + DOWN.UP else 0
 local GB = Config.TOWN_GIANTS and Config.TOWN_GIANTS.BODY
+-- GODS-CROWD-003: 仲間が 1 体ずつ ばらばらに動く（ENABLED = false で前と同じ）
+local ROAM = if L and type(L.ROAM) == "table" and L.ROAM.ENABLED == true then L.ROAM else nil
 
 local TownMinis = {}
 
@@ -52,6 +56,7 @@ local rayNext = 1
 local fullMax, showMax = 14, 110
 local hud, hudLabel, hudScale = nil, nil, nil
 local hudCount = -1
+local lastFoe = {} -- [userId] = { id, untilT, pos, r }（GODS-CROWD-003: 相手の知らせ・相手の場所が一瞬消えても、すぐには もどらない）
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -202,6 +207,7 @@ local function readOwner(rec)
 		slots[owner] = n
 		rec.slot = n
 		rec.joinT = if typeof(t) == "number" then t else 0
+		rec.offA, rec.nextT, rec.foe, rec.arrived = nil, 0, nil, false -- GODS-CROWD-003: 行き先は新しい子のまわりで えらび直す
 		-- たおれる所（技が当たった時に歩いていた所）と、押される向き（子からはなれる向き）
 		local at = MiniWander.at(rec.spots, rec.index, rec.joinT, W.WANDER)
 		rec.downAt = at
@@ -247,6 +253,31 @@ local function add(node: Instance)
 			pos = home, y = home.Y, gy = nil, phase = (index * 0.618) % 1 * 2 * math.pi, yaw = index * 1.7, yaw0 = index * 1.7,
 			rep = nil, body = nil, dist = math.huge, arrived = false,
 		}
+		if ROAM then
+			-- GODS-CROWD-003: 1 体ずつの数（番号から決まる。どの子の画面でも同じ子は同じくせで動く）
+			local rng = Random.new(index * 7919 + 17)
+			local function pick(r): number
+				return rng:NextNumber(r[1], r[2])
+			end
+			rec.rng = rng
+			rec.speedK = pick(ROAM.SPEED)
+			rec.delay = pick(ROAM.DELAY)
+			rec.orbit = pick(ROAM.ORBIT) * (if rng:NextNumber() < 0.5 then -1 else 1)
+			rec.leapP = pick(ROAM.LEAP)
+			rec.wobF = rng:NextNumber(1.6, 3.2)
+			rec.wobA = rng:NextNumber(0.5, 1)
+			rec.dartF = rng:NextNumber(1.2, 2.6)
+			rec.hopF = rng:NextNumber(8, 12)
+			rec.offA = nil -- 行き先: うずまきからの角（大きさは毎コマ今の子の大きさで出す・Codex A1 P3）
+			rec.offK = 1
+			rec.offJ = 0
+			rec.nextT = 0
+			rec.foe = nil
+			rec.goT = 0
+			rec.foeT = 0 -- 相手が決まった時刻
+			rec.due = nil -- ふつうの仲間が着くころ（この時までに着くよう、おくれた子は速く走る・Codex A1 P2）
+			rec.arriveT = 0 -- はじめて着いた時刻（回る角はここから数える・Codex A1 P2）
+		end
 		recs[node] = rec
 		table.insert(list, rec)
 		readOwner(rec)
@@ -318,6 +349,11 @@ local function reselect(focus: Vector3)
 			slots[id] = nil
 		end
 	end
+	for id in pairs(lastFoe) do
+		if not has[id] then
+			lastFoe[id] = nil
+		end
+	end
 	table.sort(near, function(a, b)
 		return a.dist < b.dist
 	end)
@@ -386,35 +422,141 @@ local function update(dt: number, now: number)
 					if typeof(fp) == "Vector3" then
 						local size = node:GetAttribute("Size")
 						o.foePos = fp
+						o.foeId = foe
 						o.foeR = (if GB then GB.RADIUS else 18) * (if typeof(size) == "number" then size else 1)
+						if ROAM then
+							-- 見えている間は、相手の名前・場所・大きさと期限を覚えておく（表は使い回す・Codex A3）
+							local hold = lastFoe[rec.owner]
+							if hold then
+								hold[1], hold[2], hold[3], hold[4] = foe, now + ROAM.FOE_HOLD, fp, o.foeR
+							else
+								lastFoe[rec.owner] = { foe, now + ROAM.FOE_HOLD, fp, o.foeR }
+							end
+						end
+					elseif ROAM then
+						-- 知らせか場所が一瞬消えた: 期限の間だけ、覚えている相手のまわりにいる（Codex A2 P3）。
+						-- ちがう相手の知らせが来ている時は、覚えているのを使わない
+						local hold = lastFoe[rec.owner]
+						if hold and now < hold[2] and (foe == nil or foe == hold[1]) then
+							-- 知らせだけが消えて相手が見えるなら、相手の今の場所を使う（期限はのばさない・Codex A3 P3）
+							local seen = giants and giants:FindFirstChild(hold[1])
+							local sp = seen and seen:GetAttribute("P")
+							if typeof(sp) == "Vector3" then
+								hold[3] = sp
+							end
+							o.foePos, o.foeId, o.foeR = hold[3], hold[1], hold[4]
+						else
+							lastFoe[rec.owner] = nil
+						end
 					end
 				end
 				owners[rec.owner] = o
 			end
 			if o then
-				local a = rec.slot * GOLDEN
 				local root = math.sqrt(rec.slot)
-				local center, r, base, speed
-				if o.foePos then
-					center, base = o.foePos, o.foePos.Y
-					r = o.foeR * 0.7 + L.SPACING * 0.75 * root
-					speed = W.FIGHT.CHARGE_SPEED
+				local center, base, speed, target
+				local fighting = false
+				if ROAM then
+					-- 相手が変わったら、1 体ずつ少しずつおくれて走り出す
+					if o.foeId ~= rec.foe then
+						rec.foe = o.foeId
+						rec.foeT = now
+						rec.goT = now + rec.delay
+						rec.due = nil
+						rec.arrived = false
+					end
+					fighting = o.foePos ~= nil and now >= rec.goT
 				else
-					center, base = o.pos, o.feet
-					r = L.RING0 * o.scale + L.SPACING * root
-					speed = math.max(L.RUN, o.speed * 1.3)
+					fighting = o.foePos ~= nil
 				end
-				local target = Vector3.new(center.X + math.cos(a) * r, 0, center.Z + math.sin(a) * r)
+				if fighting then
+					center, base = o.foePos, o.foePos.Y
+					local a = rec.slot * GOLDEN
+					local r = o.foeR * 0.7 + L.SPACING * 0.75 * root
+					speed = W.FIGHT.CHARGE_SPEED
+					if ROAM then
+						speed *= rec.speedK
+						if rec.arrived then
+							-- 着いた時から回り始め、前後のはばも 0 から少しずつ（着いた直後に行き先が大きく飛ばない）
+							local since = now - rec.arriveT
+							a += since * rec.orbit -- 相手のまわりを回る
+							local ramp = math.min(1, since / 0.8)
+							r = math.max(o.foeR * 0.55, r + math.sin(since * rec.dartF) * o.foeR * ROAM.DART * ramp) -- 前に出たり下がったり
+						end
+					end
+					target = Vector3.new(center.X + math.cos(a) * r, 0, center.Z + math.sin(a) * r)
+					if ROAM and not rec.arrived then
+						-- おくれて出た子・おそい子も、ふつうの仲間（おくれ 0・速さ 1 倍）が着くころには着くように速く走る
+						-- （サーバーが HP をへらし始める時刻に合わせる・ゆれの分 1.15 倍。上限は CHARGE_SPEED の 2 倍）
+						local gap0 = flat(target - pos).Magnitude
+						if rec.due == nil then
+							-- サーバーの見つもりと同じく、上限は ARRIVE_MAX 秒
+							rec.due = rec.foeT + math.min(gap0 / W.FIGHT.CHARGE_SPEED, W.FIGHT.ARRIVE_MAX)
+						end
+						-- 分母は のこりの時間と 1 コマの大きいほう（期限をすぎたら上限の速さのまま・Codex A3 P2）
+						local need = gap0 * 1.15 / math.max(rec.due - now, dt, 1 / 120)
+						speed = math.max(speed, math.min(need, W.FIGHT.CHARGE_SPEED * 2))
+					end
+				elseif ROAM then
+					-- 子のまわりを ぶらぶら: うずまきの自分の場所のあたりに行き先をえらび、着いたら少し休んで また えらぶ
+					center, base = o.pos, o.feet
+					if rec.offA == nil or now >= rec.nextT then
+						local rng = rec.rng
+						rec.offA = rec.slot * GOLDEN + rng:NextNumber(-ROAM.TURN, ROAM.TURN)
+						rec.offK = rng:NextNumber(1 - ROAM.SPREAD, 1 + ROAM.SPREAD)
+						rec.offJ = rng:NextNumber(0, L.SPACING)
+						rec.nextT = now + rng:NextNumber(ROAM.REST[1], ROAM.REST[2])
+					end
+					-- 距離は毎コマ今の子の大きさで出す（1 倍と 13 倍を切りかえても、前の大きさの所へ行かない）
+					local r = L.RING0 * o.scale + L.SPACING * root * rec.offK + rec.offJ
+					target = Vector3.new(center.X + math.cos(rec.offA) * r, 0, center.Z + math.sin(rec.offA) * r)
+					local far = flat(target - pos).Magnitude
+					if o.speed > 4 or far > L.SPACING * 4 * math.max(1, math.sqrt(o.scale)) then
+						speed = math.max(L.RUN, o.speed * 1.3) * rec.speedK -- 子が動いている・はなれた: 走って追いつく
+					else
+						speed = ROAM.STROLL * math.sqrt(o.scale) * rec.speedK -- ぶらぶら歩く
+					end
+				else
+					local a = rec.slot * GOLDEN
+					center, base = o.pos, o.feet
+					local r = L.RING0 * o.scale + L.SPACING * root
+					speed = math.max(L.RUN, o.speed * 1.3)
+					target = Vector3.new(center.X + math.cos(a) * r, 0, center.Z + math.sin(a) * r)
+				end
 				local to = target - flat(pos)
 				local gap = to.Magnitude
 				local move = speed * dt
 				local moving = gap > 1
+				local dir = if gap > 0 then to / gap else Vector3.zero
 				if gap > 2500 or gap <= move then
 					pos = Vector3.new(target.X, pos.Y, target.Z)
 				else
-					pos += to / gap * move
+					if ROAM and gap > L.SPACING then
+						-- 左右にゆれながら走る（1 体ずつ ゆれの速さと大きさがちがう）
+						local side = Vector3.new(-dir.Z, 0, dir.X)
+						local w = math.sin(now * rec.wobF + rec.phase) * ROAM.WEAVE * rec.wobA
+						dir = (dir + side * w).Unit
+					end
+					pos += dir * move
 				end
-				rec.arrived = o.foePos ~= nil and gap < L.SPACING * 2
+				if fighting then
+					if ROAM then
+						-- 一度着いたら、回ったり前後したりで少しはなれても「着いた」のまま（はなれすぎたら走り直す）
+						local was = rec.arrived
+						rec.arrived = gap < L.SPACING * (if was then 5 else 2)
+						if rec.arrived and not was then
+							rec.arriveT = now
+						elseif not rec.arrived and was then
+							-- 走り直す（相手が大きく動いた）。サーバーが足す待ちは 120 studs ÷ CHARGE_SPEED 秒までなので、それまでに着くよう急ぐ（Codex A2 P2）
+							rec.foeT = now
+							rec.due = now + 120 / W.FIGHT.CHARGE_SPEED
+						end
+					else
+						rec.arrived = gap < L.SPACING * 2
+					end
+				else
+					rec.arrived = false
+				end
 				-- 地面の高さ（1 コマに RAYS 体ずつ順番に調べる。分からない間は、子の足もと・相手の足もとの高さ）
 				if rays < L.RAYS and (i - rayNext) % count < L.RAYS then
 					rays += 1
@@ -423,15 +565,41 @@ local function update(dt: number, now: number)
 				end
 				local gy = rec.gy or base
 				y += (gy - y) * math.min(1, dt * 10)
-				-- 向き: 動いている向き・相手の方・子と同じ向き
-				local face = if moving then to elseif o.foePos then flat(o.foePos - pos) else flat(o.look)
+				-- 向き: 動いている向き・相手の方・子と同じ向き（ROAM: 休んでいる間は、子の方を見たり まわりを見たりする）
+				local face
+				if ROAM and rec.arrived and o.foePos then
+					face = flat(o.foePos - pos)
+				elseif moving then
+					face = if ROAM then dir else to
+				elseif o.foePos then
+					face = flat(o.foePos - pos)
+				elseif ROAM then
+					face = flat(o.pos - pos)
+				else
+					face = flat(o.look)
+				end
 				if face.Magnitude > 0.01 then
 					yaw = math.atan2(-face.X, -face.Z)
 				end
+				if ROAM and not moving and not rec.arrived then
+					yaw += math.sin(now * 0.7 + rec.phase) * 0.8
+				end
 				if rec.arrived then
-					hop = math.abs(math.sin(now * 9 + rec.phase)) * L.HOP_FIGHT
+					if ROAM then
+						-- LEAP 秒ごとに とびかかる（前へかたむいて高く）。その間は小さく はねる
+						local u = ((now + rec.phase) / rec.leapP) % 1
+						if u < 0.28 then
+							local k = math.sin(u / 0.28 * math.pi)
+							hop = k * L.HOP_FIGHT * ROAM.LEAP_UP
+							tilt = -0.5 * k
+						else
+							hop = math.abs(math.sin(now * rec.hopF + rec.phase)) * L.HOP_FIGHT * 0.6
+						end
+					else
+						hop = math.abs(math.sin(now * 9 + rec.phase)) * L.HOP_FIGHT
+					end
 				elseif moving then
-					hop = math.abs(math.sin(now * 11 + rec.phase)) * L.HOP
+					hop = math.abs(math.sin(now * (if ROAM then rec.hopF else 11) + rec.phase)) * L.HOP
 				else
 					hop = math.abs(math.sin(now * 3 + rec.phase)) * 0.5
 				end
