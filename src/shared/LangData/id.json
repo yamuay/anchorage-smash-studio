@@ -464,7 +464,7 @@
  "ラッシュ あと%d秒　%d点": "Rush sisa %d dtk  %d poin",
  "ラッシュ あと%d秒　%d点　みんなで%d点": "Rush sisa %d dtk  %d poin  Tim %d poin",
  "ラッシュ あと%d秒！ 光るビルを ドカーン！": "Rush sisa %d dtk! Hancurkan gedung bercahaya!",
- "ラッシュ あと%d秒！ 神さまを ふっとばそう！": "Rush sisa %d dtk! Buat dewa terpental!",
+ "ラッシュ あと%d秒！ 神さまを ふっとばそう！": "Rush %d dtk: lempar dewa!",
  "ラッシュ スタート！ 神さまを ふっとばすと 10点！": "Rush mulai! Buat dewa terpental, dapat 10 poin!",
  "ラッシュストーム": "Badai Pukulan",
  "ラッシュ終わり！ %d点": "Rush selesai! %d poin",

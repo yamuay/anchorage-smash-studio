@@ -464,7 +464,7 @@
  "ラッシュ あと%d秒　%d点": "Rush %ds left  %d pts",
  "ラッシュ あと%d秒　%d点　みんなで%d点": "Rush %ds left  %d pts  Team %d pts",
  "ラッシュ あと%d秒！ 光るビルを ドカーン！": "Rush: %ds left! Smash glowing buildings!",
- "ラッシュ あと%d秒！ 神さまを ふっとばそう！": "Rush: %ds left! Send the gods flying!",
+ "ラッシュ あと%d秒！ 神さまを ふっとばそう！": "Rush %ds: launch the gods!",
  "ラッシュ スタート！ 神さまを ふっとばすと 10点！": "Rush start! Send a god flying for 10 points!",
  "ラッシュストーム": "Rush Storm",
  "ラッシュ終わり！ %d点": "Rush over! %d pts",

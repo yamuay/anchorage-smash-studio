@@ -7273,15 +7273,15 @@
  },
  {
   "ja": "ラッシュ あと%d秒！ 神さまを ふっとばそう！",
-  "en": "Rush: %ds left! Send the gods flying!",
-  "ko": "러시 %d초 남음! 신을 날려 버리자!",
-  "zh-cn": "冲刺还剩 %d 秒！把神明打飞！",
-  "zh-tw": "衝刺還剩 %d 秒！把神明打飛！",
-  "th": "รัชเหลือ %d วิ! ซัดเทพให้ปลิว!",
-  "id": "Rush sisa %d dtk! Buat dewa terpental!",
-  "vi": "Rush còn %d giây! Đánh bay các vị thần!",
-  "es": "Rush: ¡%d s! ¡Lanza a los dioses por los aires!",
-  "pt": "Rush: %d s! Mande os deuses pelos ares!"
+  "en": "Rush %ds: launch the gods!",
+  "ko": "러시 %d초! 신을 날려라!",
+  "zh-cn": "冲刺 %d 秒！打飞神明！",
+  "zh-tw": "衝刺 %d 秒！打飛神明！",
+  "th": "รัช %d วิ! ซัดเทพให้ปลิว!",
+  "id": "Rush %d dtk: lempar dewa!",
+  "vi": "Rush %d giây: đánh bay thần!",
+  "es": "Rush %d s: ¡lanza dioses!",
+  "pt": "Rush %d s: lance os deuses!"
  },
  {
   "ja": "ラッシュ あと%d秒　%d点",
