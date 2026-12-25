@@ -24,6 +24,7 @@
     - A2 の直しのあとの確かめ（PC）: test-steps.js 39 項目 ok・表のそろい 4 項目 ok・rojo build・かっこ・git diff --check PASS。test-playsteps.luau は PC に luau CLI がなく、この直し（30 秒より後の破壊を早めにもどる 4 行）のあとは NOT RUN（A1 の直しのあとは Studio の Edit で 15 項目 ok）
   - PLAY-STEPS-003-A3（2026-12-25 20:46 JST）: 対象 `git diff 4800111...faa8b49`（SHA-256 ef871a7beb194ca835037f34acac4b762f67b4ef10192e62d36aae91e5ce0c3b・Codex の 1 行目と同じ）・A2 の直しは `git diff 7fb53a0 faa8b49`（c90cf33917e90c929f57905e4142b16e8625f0ea62e4292cff66c7d48cbe4a47）。gpt-6.2-sol・medium・read-only。exit 0・missing なし。result b02b2bac0d478ee4eaa8c24972bc7c7791eed1bffe1132b386e9899f0893c614（`review_feedback/PLAY-STEPS-003_A3_codex.md` にそのまま写した）・stdout 1528b47aefe9b26ee3b1e8e57f08769f7096cd786e82346ddf3495f64264e61d・stderr afe3dc613eb26f0e7dc06a43750bcdbd1cfdd56d2d49154db7715e1a51ba0753（run_dir PLAY-STEPS-003_A3_20261225-204649_ea56a8c0…）。前と後の写しのちがいは、Claude が写した結果のファイル 1 つだけ（refs も同じ）。**VERDICT: PASS**（P0 0・P1 0・P2 0・P3 1）。A2 の 2 件の直しは正しいと確認された。Codex は 3/10 回使った。
     - A3 の P3: Config の STEPS_RUSH_END のコメントが「この順で先の物」と書いていたが、表のならびは優先の順ではない → コメントだけ「入れてよい英字の表。順番は RushService の whyOut・firstWhy」に直した（次のコミット・コメントだけなので Codex の見直しはしない＝**PASS は faa8b49 まで。このコメントの直しは UNREVIEWED**）
+- PC の Studio 1 人 Play（QA-014 の 2〜9）: NOT RUN。Studio はべつのスレッドが起動した Rojo（34872・C:\tmp\sync-chain-635df4c）につながっていて、このブランチの写し（C:\tmp\sync-ps003-1e19b80・PLAY_TRACK.IN_STUDIO = true は写しだけ）から配信し直すためにその Rojo を止める手順が、auto mode で 3 回止められた。Studio には何も入れていない・place は保存していない
 
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 

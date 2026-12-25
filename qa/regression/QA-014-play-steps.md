@@ -40,3 +40,4 @@
 | 日付 | 版／SHA | 結果（PASS / FAIL / NOT RUN） | 証拠 | 回した役 |
 |---|---|---|---|---|
 | 2026-12-25 | claude/play-steps-003 | 手順 1 PASS（クラウド）・2〜9 NOT RUN（PC の Studio 待ち） | test-playsteps 14・test-playlog 102・test-steps 30 項目 ok | Claude（クラウド） |
+| 2026-12-25 | 1e19b80（Codex A3 PASS は faa8b49） | 手順 1 PASS（PC・一部）・2〜9 NOT RUN | test-steps.js 39 項目 ok・表のそろい 4 項目 ok・test-playsteps.luau 15 項目 ok（7fb53a0・Studio の Edit で実行）。Studio はべつのスレッドの Rojo（34872・sync-chain の写し）につながっていて、配信元を切りかえる手順（その Rojo を止める）が auto mode で止められたので、Play はしていない | Claude（PC） |
