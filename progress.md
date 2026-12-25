@@ -15,7 +15,10 @@
 - **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・`i18n.py --check --strict`・`check-pipeline.py`・`test_guard.py` PASS
 - **PC の 1 回目（ccafb1f）**: Studio 1 人 手順 1〜7 PASS（星 1→2→3・3 こ目で Fx_cheer 1 回・Fx_bell なし・大ドカーン 3 けん +30 点・4 こ目で歓声なし・30 秒で Fx_bell 1 回と「ラッシュ終わり！ 70点」・とちゅうで 1 倍 → bell なし・3 回目も同じ）、error 0 行。手順 8（PEAK OFF）は Studio をほかのスレッドにゆずって NOT RUN。乗り物で星がふえるのも NOT RUN。Codex A1 FAIL（P1 1・P2 1・`review_feedback/RUSH-PEAK-001_A1_codex.md`）
 - **1 回目の直し**: P1 回の間に 1 倍にもどり始めたら、その回はゴングを鳴らさない（点・秒・rushDone は前と同じ）。P2 星で広がった札のはばで、ミッションのパネルとの重なりを見る
-- **NOT RUN**: 直しのあとの Studio（PC で回し直す）／2 人以上／スマホ実機
+- **GitHub Codex（e04e682）**: P2 1（縮みの始めは BodySizing だけが立ち、BodyScale = 1 は 1 秒後）→ 90d7884 で、小さくなり始めた時から止める。90d7884 は指摘なし
+- **Codex A2（e04e682）・A3（90d7884）**: どちらも P0/P1 なし・P2 1（時間が来たあと、見回りの前に小さくなり始めると、時間いっぱいの回のゴングが消える）→ e65da3f で、endAt より前に小さくなり始めた時だけ止める。Codex は 3/10 回
+- **直しのあとの Studio**: NOT RUN。Studio の Rojo 34872 がほかのスレッドの配信のままで、止めるのが PC の安全チェックに 3 回止められた。PEAK OFF（手順 8）・乗り物の星も NOT RUN
+- **NOT RUN**: 直しのあとの Studio／PEAK OFF／乗り物の星／2 人以上／スマホ実機
 
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 
