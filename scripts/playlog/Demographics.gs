@@ -116,9 +116,12 @@ function pullDemographics_() {
       demoStatus();
       return;
     }
-    var rowOf = demoRows_(demoSheet_());
+    // 行がない日と、まだ「（確定）」のない日（毎日の回が止まって確定しそこねた日・オーナーが印を消した日）を取り直す（Codex A7 P2）
+    var sh0 = demoSheet_();
+    var rowOf = demoRows_(sh0);
+    var fin = demoFinalDays_(sh0);
     for (var d = DEMO_FIRST_DAY; d < recent; d = demoNext_(d)) {
-      if (!rowOf[d]) {
+      if (!rowOf[d] || !fin[d]) {
         pullRange_(d, demoMin_(demoAddDays_(d, DEMO_MAX_DAYS), recent), recent);
         break;
       }
@@ -176,8 +179,11 @@ function demoFinalRow_(r, old, recent) {
     return out;
   }
   if (old && String(old[last]).indexOf(DEMO_FINAL) >= 0) {
-    // 確定ずみの行: 内わけの数は前のまま。新しい値で空になった区分だけ空にする
-    for (var j = 2; j < last; j++) out[j] = out[j] === '' ? '' : old[j];
+    // 確定ずみの行: 合計も内わけの数も前のまま。新しい値で空になった区分だけ空にする。
+    // 合計が変わっていたら、ちがう時の数がまざらないように内わけを全部空にする（Codex A7 P2）
+    var changed = String(old[1]) !== String(r[1]);
+    out[1] = old[1];
+    for (var j = 2; j < last; j++) out[j] = changed || out[j] === '' ? '' : old[j];
     out[last] = old[last];
     return out;
   }
@@ -309,6 +315,20 @@ function demoDupRows_(sh) {
 function demoKey_(v, tz) {
   var s = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v).trim().replace(/\//g, '-');
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
+// { 'yyyy-MM-dd': true }（最後の列に「（確定）」がある日）
+function demoFinalDays_(sh) {
+  var last = sh.getLastRow();
+  var out = {};
+  if (last < 2) return out;
+  var tz = sh.getParent().getSpreadsheetTimeZone();
+  var n = DEMO_HEADER.length;
+  sh.getRange(2, 1, last - 1, n).getValues().forEach(function (r) {
+    var k = demoKey_(r[0], tz);
+    if (k && String(r[n - 1]).indexOf(DEMO_FINAL) >= 0) out[k] = true;
+  });
+  return out;
 }
 
 // { 'yyyy-MM-dd': 行 }。A 列が日付の値になっていても、シートのタイムゾーンで文字にしてくらべる（Codex A1 P1）
