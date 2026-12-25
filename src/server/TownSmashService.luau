@@ -813,7 +813,7 @@ end
 
 -- 同時に飛んでいる「つながった」ビルの写しの数（MAX_COPIES をこえたら写しを出さない）
 local chainCopies = 0
-local chainRecent = {} -- 確かめ用: 新しいきっかけ 20 件（QA-014 が _chainDebug で読む）
+local chainRecent = {} -- 確かめ用: 新しいきっかけ 20 件（QA-015 が _chainDebug で読む）
 
 local beingHit -- 下で決める（RUSH-BLAST-001 と同じ「だれかがたたいている途中」）
 local scheduleNext -- 下で決める（hitBuilding から呼ぶ）
@@ -1911,7 +1911,7 @@ function TownSmashService.isBuildingDown(id: string): boolean
 	return b == nil or b.down == true
 end
 
--- SMASH-CHAIN-001 テスト用（Studio・QA-014）: 新しいきっかけ 20 件の { kind（BUILDING / GOD / PLAYER）, n（こわれたビルの数）, left, owner } と、今飛んでいる写しの数
+-- SMASH-CHAIN-001 テスト用（Studio・QA-015）: 新しいきっかけ 20 件の { kind（BUILDING / GOD / PLAYER）, n（こわれたビルの数）, left, owner } と、今飛んでいる写しの数
 function TownSmashService._chainDebug()
 	local list = {}
 	for _, c in ipairs(chainRecent) do
