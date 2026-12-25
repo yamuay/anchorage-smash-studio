@@ -684,8 +684,8 @@ local function showBuilding(b, on: boolean)
 	end
 end
 
-local function respawnBuilding(b, back: number)
-	task.delay(S.RESPAWN, function()
+local function respawnBuilding(b, back: number, seconds: number)
+	task.delay(seconds, function()
 		-- 中に人がいるあいだは待つ（もどった建物に閉じこめない）
 		while someoneInside(b) do
 			task.wait(2)
@@ -748,7 +748,8 @@ function TownSmashService.onBuildingDown(fn)
 	table.insert(downHooks, fn)
 end
 
-local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, attacker: Player?)
+-- respawn = もどるまでの秒（RUSH-BLAST-001。nil なら S.RESPAWN）
+local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, attacker: Player?, respawn: number?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
@@ -760,11 +761,12 @@ local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, atta
 		return
 	end
 	b.down = true
-	local back = serverNow() + S.RESPAWN
+	local seconds = respawn or S.RESPAWN
+	local back = serverNow() + seconds
 	showBuilding(b, false)
 	setState("b_" .. b.def.id, back)
 	downEvent({ key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir, burst = attacker and burstOf(attacker) or nil }) -- RETAIN-RANK-001: burst = ランクのドカーンの色
-	respawnBuilding(b, back)
+	respawnBuilding(b, back, seconds)
 	for _, fn in ipairs(downHooks) do
 		task.spawn(fn, b.def.id, attacker)
 	end
@@ -1515,6 +1517,49 @@ function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vect
 		end
 	end
 	return n
+end
+
+-- RUSH-BLAST-001: id の建物（こわれていてもよい）のまん中から radius の中に、はしがかかる、立っている建物の id を近い順に max こまで返す。
+-- skip(まん中) が true の建物は入れない
+function TownSmashService.around(id: string, radius: number, max: number, skip: ((Vector3) -> boolean)?): { string }
+	local from = buildings[id]
+	if not from then
+		return {}
+	end
+	local found = {}
+	for _, b in ipairs(buildingList) do
+		if b ~= from and not b.down then
+			local near = math.huge
+			for _, q in ipairs(b.boxes or { b }) do
+				local dx = math.max(0, math.abs(from.center.X - q.center.X) - q.hx)
+				local dz = math.max(0, math.abs(from.center.Z - q.center.Z) - q.hz)
+				near = math.min(near, dx * dx + dz * dz)
+			end
+			if near <= radius * radius and not (skip and skip(b.center)) then
+				table.insert(found, { id = b.def.id, d = near })
+			end
+		end
+	end
+	table.sort(found, function(a, c)
+		return a.d < c.d
+	end)
+	local list = {}
+	for i = 1, math.min(max, #found) do
+		list[i] = found[i].id
+	end
+	return list
+end
+
+-- RUSH-BLAST-001: id の建物を、fromId の建物から外へ 1 回で吹っ飛ばす。だれの手がらにもならない（smashAround と同じ）。
+-- もう こわれていれば何もしないで false
+function TownSmashService.blastOne(id: string, fromId: string, respawn: number): boolean
+	local b, from = buildings[id], buildings[fromId]
+	if not b or not from or b.down then
+		return false
+	end
+	local out = flat(b.center - from.center)
+	hitBuilding(b, if out.Magnitude > 0.01 then out.Unit else Vector3.xAxis, nil, true, nil, respawn)
+	return true
 end
 
 -- ONBOARD-GIANT-001: その建物が今こわれているか（無い id は true）

@@ -234,6 +234,68 @@ local function add(player: Player?, kind: string)
 	tellRunning(now, player)
 end
 
+-- RUSH-BLAST-001: 自分でこわしたビルが EVERY こになるごとに、まわりのビルも順番に吹っ飛ばす。点は、その回が続いている間だけ足す
+local B = if type(R) == "table" then R.BLAST else nil
+local function blastOn(): boolean
+	return type(B) == "table" and B.ENABLED == true and type(B.EVERY) == "number" and B.EVERY >= 2
+end
+local function nearTry(at: Vector3): boolean
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other:GetAttribute("GiantTry") ~= nil then
+			local root = rootOf(other)
+			local d = if root then root.Position - at else nil
+			if d and Vector3.new(d.X, 0, d.Z).Magnitude < B.TRY_CLEAR then
+				return true
+			end
+		end
+	end
+	return false
+end
+local function blast(player: Player, s, id: string)
+	local round = s.rounds
+	local function going(): boolean
+		return state[player] == s and s.rounds == round and s.endAt ~= nil and os.clock() < s.endAt and inPlay(player, true)
+	end
+	task.wait(B.DELAY)
+	if not going() then
+		return
+	end
+	local hit = 0
+	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, B.MAX, nearTry)) do
+		if hit > 0 then
+			task.wait(B.GAP)
+			if not going() then
+				return
+			end
+		end
+		if TownSmashService.blastOne(nextId, id, B.RESPAWN) then
+			hit += 1
+			if hit == 1 then
+				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast)
+			end
+			s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+			tellRunning(os.clock(), player)
+		end
+	end
+end
+-- 自分でこわしたビルを数える（add のあとに呼ぶ。回が続いている時だけ。回を始めたビルも 1 こ目に数える）
+local function countBlast(player: Player?, id: string)
+	local s = if player then state[player] else nil
+	if not blastOn() or not player or not s or s.endAt == nil or not inPlay(player, true) then
+		return
+	end
+	if s.blastRound ~= s.rounds then
+		s.blastRound, s.blastCount = s.rounds, 0
+	end
+	s.blastCount += 1
+	local n = s.blastCount % B.EVERY
+	if n == 0 then
+		task.spawn(blast, player, s, id)
+	elseif n == B.EVERY - 1 and s.blastCount > 1 then
+		Remotes.Ui:FireClient(player, "notice", R.TEXT.blast_next)
+	end
+end
+
 local function step(player: Player, s, now: number)
 	if s.endAt == nil then
 		return
@@ -296,8 +358,9 @@ function RushService.init()
 	SmashCombatService.onTownPair(function(player)
 		banked[player] = nil
 	end)
-	TownSmashService.onBuildingDown(function(_id, attacker)
+	TownSmashService.onBuildingDown(function(id, attacker)
 		add(attacker, "building")
+		countBlast(attacker, id) -- RUSH-BLAST-001（まきこまれたビルは attacker = nil なので数えない）
 	end)
 	TownSmashService.onVehicleDown(function(attacker)
 		add(attacker, "vehicle")
