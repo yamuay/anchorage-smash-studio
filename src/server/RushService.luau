@@ -101,6 +101,12 @@ local function goalClear(player: Player)
 	end
 end
 
+-- RUSH-PEAK-001: 星（自分でこわしたビル・乗り物の数・上限 STARS）と「時間いっぱいで終わった」を、今の "rush" の知らせに付ける
+local P = if type(R) == "table" then R.PEAK else nil
+local function peakOn(): boolean
+	return type(P) == "table" and P.ENABLED == true and type(P.STARS) == "number" and P.STARS >= 1
+end
+
 local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
@@ -125,7 +131,9 @@ local function tellRunning(now: number, only: Player?)
 		-- （Codex P2: 点が入るたびに全員へ送らない・同じ札を送り直さない・上限に着いたあとは送らない）
 		if p == only or (only == nil and st.teamSent ~= team) then
 			st.teamSent = team
-			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team })
+			-- RUSH-PEAK-001: stars は PEAK が ON の時だけ付ける（OFF なら札も音も前と同じ）
+			local stars = if peakOn() then math.clamp(st.stars or 0, 0, P.STARS) else nil
+			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, stars = stars })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
 				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
@@ -168,7 +176,8 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	end
 	local newBest = before > 0 and score > before
 	s.best = math.max(before, score)
-	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT })
+	-- RUSH-PEAK-001: full は時間いっぱいまで続けた回だけ（本人の画面がゴングを鳴らす）。とちゅうで終わった回には付けない
+	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakOn() and full == true then true else nil })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
 		PlayTrackService.mark(player, "rushDone")
@@ -211,6 +220,7 @@ local function add(player: Player?, kind: string)
 		banked[player] = nil
 		s.rounds += 1
 		s.teamSent = nil
+		s.stars = 0 -- RUSH-PEAK-001: 回ごとに数え直す（待つ間にこわした分＝取っておいた点は、星に入れない）
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
 		-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
@@ -232,6 +242,10 @@ local function add(player: Player?, kind: string)
 		return -- 大きさが変わっている最中・街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
+	-- RUSH-PEAK-001: 自分でこわしたビル・乗り物だけ星を 1 こ光らせる（大はにわ・まきこまれたビル＝ここへ来ない は数えない）。STARS こで止める
+	if peakOn() and (kind == "building" or kind == "vehicle") then
+		s.stars = math.min((s.stars or 0) + 1, P.STARS)
+	end
 	tellRunning(now, player)
 end
 

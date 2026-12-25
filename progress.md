@@ -3,6 +3,18 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## RUSH-PEAK-001 ラッシュの星・歓声・終わりのゴング — Claude 2026-12-25
+
+> ブランチ `claude/rush-peak-001`（main 4800111 の上）。オーナー 2026-12-25 の任務書（レポート「16歳未満開放のための、リーチ100最短の機能提案」の機能 1）。/concept-brief と市場調査はオーナーの指示で省いた。
+- **着手前の確かめ**: RushHud・RushService に星・歓声・ゴングは無かった（音は SmashHud の試合の bell と SmashResult の cheer だけ）
+- **直し**: ラッシュの札の右に星 3 こ。自分でこわしたビル・乗り物ごとに 1 こ光る（回を始めたこわしも 1 こ目＝大ドカーンの数え方と同じ・まきこみと大はにわは数えない・3 こで止まる）。3 こ目で cheer を 1 回（同じ回で 1 回だけ）。時間いっぱいの終わりだけ bell
+- **作り**: サーバーが今の `rush` の知らせに `stars`（run）と `full`（end）を付ける。新しい Remote・保存・解析の印なし。`Config.SMASH_RUSH.PEAK.ENABLED = false` で知らせに付けず、札も音も前と同じ
+- **E（ランクの札）**: 変えていない。はじめてのラッシュの間は、前から（NEXT-GOAL-001）ミッションの行がかくれていて、ラッシュの札はランクの札の下に置くので重ならない
+- **変更ファイル**: `src/server/RushService.luau`・`src/client/RushHud.luau`・`src/shared/Config.luau`・SPEC FR-2C.51・SAFETY_MATRIX・feature_list・QA-014（新）。足した文はない（星は記号の ★ だけ）ので訳の追加はない
+- **人間が Studio Play で見る 5 項目**: 1. ラッシュが始まると札の右に星 3 こ 2. こわすたびに 1 こ光る 3. 3 こ目で歓声・ゴングは鳴らない 4. 30 秒まで続けるとゴングと点 5. とちゅうでやめるとゴングは鳴らない
+- **確かめ（クラウド）**: `rojo build`・`luau-compile`・かっこ・漢字・`i18n.py --check --strict`・`check-pipeline.py`・`test_guard.py` PASS
+- **NOT RUN**: Studio・Codex（このあと PC）／2 人以上／スマホ実機
+
 ## RUSH-BLAST-001 ラッシュの「大ドカーン」— Claude 2026-12-25
 
 > ブランチ `claude/rush-blast-001`（main d92de0c の上）。オーナーの任務書（2026-12-23 18:27 JST）の 12/25 18:00 の確認。
