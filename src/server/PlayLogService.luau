@@ -4,7 +4,9 @@
 -- 子どもの安全と規約のための決まり:
 --   ・送るのは 1 回の遊びごとに「入った時刻・出た時刻（日本時間）・遊んだ時間・Roblox の UserId・ユーザー名（Name）・
 --     国・地域（2 文字の符号。LocalizationService:GetCountryRegionForPlayerAsync。PLAY-LOG-002・オーナー 2026-12-12）・
---     アカウント作成からの日数・言語・Premium か・年齢確認を済ませたか（PLAY-LOG-006・オーナー 2026-12-25）」だけ。
+--     アカウント作成からの日数・言語・Premium か・年齢確認を済ませたか（PLAY-LOG-006・オーナー 2026-12-25）・
+--     本人確認（電話番号や身分証）を済ませたか・入ってきた道すじ（招待／リンクのデータつき／テレポート／ふつう の 4 つの区分だけ。
+--     招待した人の ID・リンクの中身・移ってきたゲームの ID は送らない。PLAY-LOG-007・オーナー 2026-12-25）」だけ。
 --     表示名・チャット・プロフィール・フレンド・端末・市や町などの細かい場所・IP・ゲームの中の行動は送らない（ほかのところでも集めない）。
 --   ・送り先はオーナーの Google スプレッドシートだけ（Apps Script の Web アプリ）。ほかのサービス・SNS・広告へは送らない。
 --     記録をほかの人に見せる道具は作らない（Roblox の「ユーザーのプライバシーと外部の連携」2026-06-02 の決まり）。
@@ -392,11 +394,49 @@ local function attrsOf(player)
 	pcall(function()
 		a.ageChecked = player.AgeChecked == Enum.AgeCheckStatus.Checked
 	end)
+	-- PLAY-LOG-007: 本人確認（電話番号や身分証などの確かな手がかり。Player:IsVerified の既定は VerifiedLevel.Low）。
+	-- 遊べるかどうかには使わない（記録だけ）
+	pcall(function()
+		local v = player:IsVerified()
+		if type(v) == "boolean" then
+			a.verified = v
+		end
+	end)
 	return a
+end
+
+-- PLAY-LOG-007（オーナー 2026-12-25「おすすめの A と B を『年齢確認』の右（M・N 列）に足して」）:
+-- 入ってきた道すじを 4 つの区分だけにする。Player:GetJoinData の
+--   ReferredByPlayerId（招待した人。友だちの招待・招待のリンク）→ "invite"（LaunchData がついていても招待を先に見る）、
+--   招待でなく LaunchData がある（データつきのリンク。このゲームの「友だちをよぶ」は LaunchData をつけない）→ "link"、
+--   SourcePlaceId / SourceGameId がある（テレポートで来た。このゲームは TeleportService を使わない）→ "teleport"、
+--   どれもない → "normal"（ふつうに入った。データのない共有リンクもここに入り、見分けられない）。
+-- 招待した人の UserId・LaunchData の文字・移ってきた場所の ID は、区分を決めるのに見るだけで送らない・とっておかない。
+-- 読めないときは nil（シートでは空）
+local function joinViaOf(player)
+	local via = nil
+	pcall(function()
+		local d = player:GetJoinData()
+		if type(d) ~= "table" then
+			return
+		end
+		local ref = d.ReferredByPlayerId
+		if type(ref) == "number" and ref > 0 then
+			via = "invite"
+		elseif type(d.LaunchData) == "string" and d.LaunchData ~= "" then
+			via = "link"
+		elseif d.SourcePlaceId ~= nil or d.SourceGameId ~= nil then
+			via = "teleport"
+		else
+			via = "normal"
+		end
+	end)
+	return via
 end
 
 local function onJoin(player)
 	local entry = { t = os.time(), userId = player.UserId, name = player.Name, country = "" }
+	entry.joinVia = joinViaOf(player) -- 入ったときの道すじ（GetJoinData は入ったときの情報）
 	joined[player] = entry
 	task.spawn(function() -- 待つことがあるので別に（入った時刻はずらさない）
 		entry.country = countryOf(player)
@@ -423,6 +463,8 @@ local function onLeave(player, now)
 		locale = a.locale,
 		premium = a.premium,
 		ageChecked = a.ageChecked, -- 年齢確認を済ませたか（年齢そのものではない）
+		verified = a.verified, -- 本人確認を済ませたか（PLAY-LOG-007）
+		joinVia = j.joinVia, -- 入ってきた道すじの区分だけ（PLAY-LOG-007）
 	})
 	trim()
 end
