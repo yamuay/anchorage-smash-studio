@@ -125,7 +125,7 @@ local function tellRunning(now: number, only: Player?)
 		-- （Codex P2: 点が入るたびに全員へ送らない・同じ札を送り直さない・上限に着いたあとは送らない）
 		if p == only or (only == nil and st.teamSent ~= team) then
 			st.teamSent = team
-			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team })
+			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, round = st.rounds })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
 				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
@@ -175,6 +175,22 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	end
 end
 
+-- RUSH-GOD-001: 2 回目からの目当てを神さまにする・神さまをふっとばす・たおすと点が入る
+local function godOn(): boolean
+	return type(R.GOD) == "table" and R.GOD.ENABLED == true
+end
+
+-- 神さまの点は、2 回目からの回が続いている間だけ。回を始めない・次の回へ取っておかない（1 回目の目当ては光るビルだけ・Codex A1 P1）
+local function addGod(player: Player, kind: string)
+	local s = state[player]
+	local now = os.clock()
+	if not s or s.endAt == nil or now >= s.endAt or s.rounds < 2 or not inPlay(player, true) then
+		return
+	end
+	s.score = math.min(s.score + (tonumber(R.POINTS[kind]) or 0), R.SCORE_MAX)
+	tellRunning(now, player)
+end
+
 local function add(player: Player?, kind: string)
 	if not player or player.Parent ~= Players then
 		return
@@ -211,7 +227,7 @@ local function add(player: Player?, kind: string)
 		banked[player] = nil
 		s.rounds += 1
 		s.teamSent = nil
-		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
+		Remotes.Ui:FireClient(player, "notice", if godOn() and s.rounds > 1 then R.TEXT.go_god else R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
 		-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
 		if R.TEAM == true then
@@ -450,6 +466,9 @@ function RushService.init()
 	TownGiantService.onGiantDown(function(player)
 		add(player, "foe")
 	end)
+	if godOn() then
+		TownGiantService.onGodBeat(addGod) -- RUSH-GOD-001
+	end
 	-- RUSH-CLEAR-001: はじめてのラッシュ（その子の 1 回目）の最中の子がいる間、TownGiantService がウェーブ 1 を待たせる
 	TownGiantService.setFirstRushProbe(function(): boolean
 		local now = os.clock()

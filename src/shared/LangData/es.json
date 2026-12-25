@@ -464,6 +464,8 @@
  "ラッシュ あと%d秒　%d点": "Rush: %d s  %d pts",
  "ラッシュ あと%d秒　%d点　みんなで%d点": "Rush: %d s  %d pts  Equipo %d pts",
  "ラッシュ あと%d秒！ 光るビルを ドカーン！": "Rush: ¡%d s! ¡Derriba los edificios brillantes!",
+ "ラッシュ あと%d秒！ 神さまを ふっとばそう！": "Rush %d s: ¡lanza dioses!",
+ "ラッシュ スタート！ 神さまを ふっとばすと 10点！": "¡Empieza el Rush! ¡Lanza a un dios por los aires: 10 puntos!",
  "ラッシュストーム": "Tormenta de puños",
  "ラッシュ終わり！ %d点": "¡Fin del Rush! %d pts",
  "ランク %d": "Rango %d",
