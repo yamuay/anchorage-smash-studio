@@ -636,9 +636,10 @@ function TownGiantService.onGiantDown(fn)
 	table.insert(downHooks, fn)
 end
 
--- RUSH-GOD-001: 大きな神さまをたおした子ごとに fn(player) を呼ぶ（街の 1 対 1 の間の子には呼ばない。大はにわは上の onGiantDown）
+-- RUSH-GOD-001: 大きな神さまをたおした子ごとに fn(player, "god")、13 倍の技でふっとばした子に fn(player, "god_fly") を呼ぶ
+-- （たおした時は、街の 1 対 1 の間の子には呼ばない。大はにわは上の onGiantDown）
 local godHooks = {}
-function TownGiantService.onGodDown(fn)
+function TownGiantService.onGodBeat(fn)
 	table.insert(godHooks, fn)
 end
 
@@ -663,7 +664,7 @@ local function downGiant(g, dir: Vector3)
 				if not inPair then
 					StreetFightService.heal(player, G.HEAL_ON_DOWN)
 					for _, fn in ipairs(godHooks) do
-						task.spawn(fn, player)
+						task.spawn(fn, player, "god")
 					end
 				end
 				if res.onDown then
@@ -920,6 +921,9 @@ local function onSwing(attacker, technique)
 	end
 	-- GODS-FIGHT-001: 神さまは 13 倍の技で大きくふっとぶ（ふっとべないときは前と同じ）
 	if launchGod(g, technique, away, attacker) then
+		for _, fn in ipairs(godHooks) do
+			task.spawn(fn, attacker, "god_fly") -- RUSH-GOD-001
+		end
 		return
 	end
 	-- 13 倍の技: 少し下がって、少し止まる（出している合図は止めない。合図を止めるのは足もとのよろけだけ）

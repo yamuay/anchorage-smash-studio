@@ -175,19 +175,19 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	end
 end
 
--- RUSH-GOD-001: 2 回目からの目当てを神さまにする・神さまをたおすと点が入る
+-- RUSH-GOD-001: 2 回目からの目当てを神さまにする・神さまをふっとばす・たおすと点が入る
 local function godOn(): boolean
 	return type(R.GOD) == "table" and R.GOD.ENABLED == true
 end
 
 -- 神さまの点は、2 回目からの回が続いている間だけ。回を始めない・次の回へ取っておかない（1 回目の目当ては光るビルだけ・Codex A1 P1）
-local function addGod(player: Player)
+local function addGod(player: Player, kind: string)
 	local s = state[player]
 	local now = os.clock()
 	if not s or s.endAt == nil or now >= s.endAt or s.rounds < 2 or not inPlay(player, true) then
 		return
 	end
-	s.score = math.min(s.score + (tonumber(R.POINTS.god) or 0), R.SCORE_MAX)
+	s.score = math.min(s.score + (tonumber(R.POINTS[kind]) or 0), R.SCORE_MAX)
 	tellRunning(now, player)
 end
 
@@ -467,7 +467,7 @@ function RushService.init()
 		add(player, "foe")
 	end)
 	if godOn() then
-		TownGiantService.onGodDown(addGod) -- RUSH-GOD-001
+		TownGiantService.onGodBeat(addGod) -- RUSH-GOD-001
 	end
 	-- RUSH-CLEAR-001: はじめてのラッシュ（その子の 1 回目）の最中の子がいる間、TownGiantService がウェーブ 1 を待たせる
 	TownGiantService.setFirstRushProbe(function(): boolean

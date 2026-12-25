@@ -178,14 +178,17 @@ local function current(): (string?, Vector3?, number?)
 		return nil, nil, nil -- 大きさが変わっている最中は出さない（ちらつかせない）
 	end
 	if big then
-		if steps then
+		-- RUSH-GOD-001: 2 回目からのラッシュは、神さまがいる間は目当てを神さまのままにする（1 回目は今までどおりビル）。
+		-- はじめの案内（STEPS）が終わったあとも、矢印を出す 5 分の間は同じ（知らせは神さま・矢印はビル、にならないように・Studio 12/26）
+		local GOD = Config.SMASH_RUSH.GOD
+		local wantGod = ST ~= nil and not arrowsOver and rushEnd ~= nil and os.clock() < rushEnd and rushRound > 1
+			and type(GOD) == "table" and GOD.ENABLED == true
+		if steps or wantGod then
 			local before = god
 			local at = pickGod(pos)
 			-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても・たおれても変えない。そばにいた秒も数えない）
 			local left = if (ST :: any).RUSH_FIRST == true and rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
-			-- RUSH-GOD-001: 2 回目からのラッシュは、神さまがいる間は目当てを神さまのままにする（1 回目は今までどおりビル）
-			local GOD = Config.SMASH_RUSH.GOD
-			local godRush = left > 0 and rushRound > 1 and at ~= nil and type(GOD) == "table" and GOD.ENABLED == true
+			local godRush = wantGod and at ~= nil -- RUSH-GOD-001
 			local rushing = left > 0 and not godRush and (ringAt ~= nil or os.clock() - ringLost < 2)
 			-- 神さまのそばの秒・たおれた印で案内を終わらせるのは、どちらのラッシュも終わってから（2 回目の間は、たおしたら次の神さまを指す・Codex A1 P1）
 			local inRush = rushing or godRush
@@ -215,8 +218,10 @@ local function current(): (string?, Vector3?, number?)
 					if not rushing then
 						onGod = true
 						mark = p + Vector3.new(0, godTop(god), 0)
-						local far = if godRush then string.format(T.rush_god, left) else T.god_go
-						return if closeText then T.god_hit else far, p, ST.ARROW_NEAR
+						local text = if godRush then string.format(T.rush_god, math.ceil((rushEnd :: number) - os.clock()))
+							elseif closeText then T.god_hit
+							else T.god_go
+						return text, p, ST.ARROW_NEAR
 					end
 				end
 			end
@@ -256,7 +261,7 @@ local function publish()
 	if player:GetAttribute("NavSteps") ~= steps then
 		player:SetAttribute("NavSteps", steps)
 	end
-	local goal = if steps and onGod then "god" else nil
+	local goal = if onGod then "god" else nil -- RUSH-GOD-001: はじめの案内のあとのラッシュでも、ビルの ▼ と 2 つにしない
 	if player:GetAttribute("NavGoal") ~= goal then
 		player:SetAttribute("NavGoal", goal)
 	end
