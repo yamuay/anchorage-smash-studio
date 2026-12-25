@@ -52,7 +52,7 @@ r=call([row(90)],7); A(sheet.rows.length===17&&ST().p.length===0,'次の回に�
 props.STEPS_STATE='{broken'; threw=false; try{call([row(95)],8)}catch(e){threw=true} A(threw,'控えがこわれていたら空にもどさず失敗にする');
 
 // ---- PLAY-STEPS-003: 新しい 4 列（様子のならび・ラッシュ終了理由・ラッシュの破壊・回数）----
-const full=(sec,o)=>Object.assign(row(sec),{flow:'gym:2,try:6,town13:22,town1:48',rushEnd:'shrink',rush:'s5:1,s10:2,s15:2,s20:2,s30:2,first:3',counts:'attack:12,building:3'},o||{});
+const full=(sec,o)=>Object.assign(row(sec),{last:'town13',flow:'gym:2,try:6,town13:22,town1:48',rushEnd:'shrink',rush:'s5:1,s10:2,s15:2,s20:2,s30:2,first:3',counts:'attack:12,building:3'},o||{});
 let before=sheet.rows.length;
 props.STEPS_STATE=JSON.stringify({w:[],s:[],p:[]});
 // 古い 6 列の行と新しい列の行が まざっても通る。名前・式・空白・日本語・知らない英字は落ちる
@@ -81,7 +81,7 @@ props.STEPS_STATE=JSON.stringify({w:[[day+' 12',10,'new','town','',1]],s:[],p:[]
 before=sheet.rows.length; r=call([full(400),full(405),full(410),full(415)],22);
 A(sheet.rows.length===before+5&&sheet.rows.slice(before).every(x=>x.length===10),'前の版でためた 6 列の行も 10 列にそろえて書く');
 // 長い行（Codex A1 P1）: プロパティ 1 つは 8000 文字まで（分けて書く）・5 行たまるまで書かない・シートに書けなくても p を失わない
-const longSteps=Array.from({length:40},(_,i)=>'abcdefghijklmnop:'+(10000+i)).join(',');
+const longSteps=Array.from({length:40},(_,i)=>'rushAgain:'+(10000+i)).join(',');
 const longFlow=Array.from({length:40},(_,i)=>'townWalk:'+(10000+i)).join(',');
 props.STEPS_STATE=JSON.stringify({w:[],s:Array.from({length:60},(_,i)=>g(1000+i)),p:[]});
 const sizes=[]; const rs=c.PropertiesService.getScriptProperties;
@@ -100,8 +100,13 @@ A(Math.max(...sizes)<=8000,'長い行でもプロパティ 1 つは 8000 文字�
 // 最初の破壊の秒と累計が合わない行は落ちる（Codex A1 P2）
 r=call([full(800,{rushEnd:'full',rush:'s5:0,s10:0,s15:0,s20:0,s30:0,first:999'}),full(805,{rush:'s5:1,s10:1,s15:1,s20:1,s30:1'}),
  full(810,{rush:'s5:0,s10:0,s15:1,s20:1,s30:1,first:3'}),full(815,{rush:'s5:1,s10:1,s15:1,s20:1,s30:1,first:12'}),
- full(820,{rush:'s5:0,s10:1,s15:1,s20:1,s30:1,first:5'}),full(825,{rush:'s5:0,s10:0,s15:0,s20:0,s30:0,first:30'})],42);
-A(r.n===2&&r.drop===4,'first と累計が合わない行（first:999・first なしで 1 以上・first より後の区切りが 0・first より前の区切りに 1）は落ち、合う行（5 秒ちょうど・30 秒ちょうど）は通る（n='+r.n+'）');
+ full(820,{rush:'s5:0,s10:1,s15:1,s20:1,s30:1,first:5'}),full(825,{rush:'s5:0,s10:0,s15:0,s20:0,s30:1,first:30'}),
+ full(830,{rush:'s5:0,s10:0,s15:0,s20:0,s30:0,first:30'}),full(835,{rush:'s5:0,s10:0,s15:0,s20:0,s30:1,first:31'})],42);
+A(r.n===2&&r.drop===6,'first と累計が合わない行（first:999・first なしで 1 以上・first より後の区切りが 0・first より前の区切りに 1・first:30 で 30 秒の累計 0・first:31）は落ち、合う行（5 秒ちょうど・30 秒ちょうど）は通る（n='+r.n+'）');
+// 新しい列のある行は、前からの「出た時にしていた事」「した事」も決まった英字だけ（Codex A2 P2）。古い 6 列の行は今までどおり
+r=call([full(900,{last:'Ryota123'}),full(905,{steps:'Ryota123:5'}),full(910,{steps:'attack:3,kid42:7'}),full(915,{last:'none',steps:'attack:3,rushTeam:40'}),Object.assign(row(920),{last:'Ryota123'})],43);
+A(r.n===2&&r.drop===3,'新しい列のある行の last・steps に名前らしい英字があれば落ちる・決まった英字なら通る・古い行は前のまま（n='+r.n+'）');
+A(!JSON.stringify(sheet.rows).concat(JSON.stringify(ST())).includes('kid42'),'名前らしい英字はシートにも控えにも入らない');
 // 6 列のままのシートで古い行を消すとき、ない列をささない（Codex A1 P2）
 const sh6=mkSheet(); sh6.getMaxColumns=()=>6; let delW=0; const g6=sh6.getRange;
 sh6.getRange=function(a,b,cc,d){const x=g6.apply(sh6,arguments);x.deleteCells=()=>{delW=d};return x};

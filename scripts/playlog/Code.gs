@@ -302,8 +302,12 @@ var STEPS_RUSH_END = ['full', 'shrink', 'leaveTown', 'unequip', 'pair', 'noBody'
 var STEPS_FLOW_RE = new RegExp('^(' + STEPS_FLOW_STATES.join('|') + '):\\d{1,5}(,(' + STEPS_FLOW_STATES.join('|') + '):\\d{1,5}){0,39}$');
 var STEPS_RUSH_RE = /^s5:(\d{1,3}),s10:(\d{1,3}),s15:(\d{1,3}),s20:(\d{1,3}),s30:(\d{1,3})(,first:(\d{1,3}))?$/;
 var STEPS_COUNT_RE = /^attack:\d{1,5},building:\d{1,5}$/;
-// 最初の破壊までの秒の上限（はじめてのラッシュは 30 秒〔Config.SMASH_RUSH.FIRST_SECONDS〕。終わったあとの破壊は数えないので、ゆとりを見て 120）
-var STEPS_RUSH_FIRST_MAX = 120;
+// Codex A2 P2: 新しい列のある行は、前からの列「出た時にしていた事」「した事」も決まった英字だけを通す（名前らしい文字列を書かない）。
+// STEPS_ACTS はゲームの Config.PLAY_TRACK.ACTS と同じ（ゲームに印を足す時は、先にここへ足して Apps Script を新しい版にする。
+// scripts/test-playsteps.py が 2 つの表がそろっているかを確かめる）。新しい列のない古い行は今までどおり
+var STEPS_LAST_STATES = ['none', 'try', 'townSpar', 'town13', 'town1', 'match', 'ready', 'townWalk', 'gym'];
+var STEPS_ACTS = ['attack', 'tryStart', 'trySmash', 'tryCombo', 'tryToGym', 'building', 'vehicle', 'grow', 'haniwa', 'god', 'rest',
+  'match', 'sparWin', 'landmark', 'warp', 'mission', 'rankUp', 'foeCome', 'rushStart', 'rushDone', 'rushAgain', 'rushTeam'];
 var STEPS_MIN = 5; // この行数がたまるまでシートに書かない
 var STEPS_STATE_KEY = 'STEPS_STATE'; // ためている行 w と、さいきん受けた束の id s（JSON・1 つのプロパティ。大きい時は分ける）
 // PLAY-STEPS-003（Codex A1 P1）: 1 行が長くなった（新しい列は多くて 約 1.1KB）ので、控えが 1 つのプロパティ（約 9KB）に入らない時は
@@ -362,7 +366,10 @@ function stepsMore_(r) {
     // first+1 秒より前にあった → first より大きい区切り（5・10・15・20・30 秒）には 1 以上入っている。first が無ければ全部 0
     var at = [5, 10, 15, 20, 30];
     var first = m[7] === undefined ? null : Number(m[7]);
-    if (first !== null && first > STEPS_RUSH_FIRST_MAX) return null; // はじめてのラッシュより長い秒は来ない
+    // Codex A2 P2: ゲームは 30 秒（いちばん後ろの区切り）までの破壊だけを数え、first もその破壊で決める。
+    // だから first は 30 まで、first があれば 30 秒までの累計は 1 以上、なければ 0
+    if (first !== null && first > at[at.length - 1]) return null;
+    if ((first === null) !== (Number(m[5]) === 0)) return null;
     for (var b = 0; b < at.length; b++) {
       var hits = Number(m[b + 1]);
       if (first === null ? hits > 0 : (at[b] > first && hits < 1)) return null;
@@ -399,6 +406,9 @@ function stepsRow_(r, today, oldest) {
   var ver = (typeof r.ver === 'number' && isFinite(r.ver) && r.ver >= 0 && r.ver <= 1000000) ? Math.round(r.ver) : 0;
   var base = [r.hour, sec, r['new'], r.last, r.steps, ver];
   if (!stepsHasMore_(r)) return base; // 古い行（6 列）は今までどおり
+  // Codex A2 P2: 新しい列のある行は、前からの 2 つの列も決まった英字だけ（名前らしい文字列を書かない）
+  if (STEPS_LAST_STATES.indexOf(r.last) < 0) return null;
+  if (r.steps !== '' && !r.steps.split(',').every(function (x) { return STEPS_ACTS.indexOf(x.split(':')[0]) >= 0; })) return null;
   var more = stepsMore_(r);
   return more ? base.concat(more) : null; // 新しい列がある行は、決まった英字と数だけを通す
 }

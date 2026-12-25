@@ -209,6 +209,10 @@ function PlayTrackService.rushHit(player)
 		return
 	end
 	local dt = os.clock() - d.rushT0
+	-- Codex A2 P2: 区切りのいちばん後ろ（30 秒）より後の破壊は数えない（first もこの中だけ。受け口は first ≤ 30 で、first があれば 30 秒の累計 ≥ 1 を確かめる）
+	if dt > LOG.STEPS_RUSH_AT[#LOG.STEPS_RUSH_AT] then
+		return
+	end
 	if d.first == nil then
 		d.first = dt
 	end

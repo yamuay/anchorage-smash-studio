@@ -39,6 +39,7 @@ PLAY-STEPS-003 から、行動の記録（シート `roblox_play_steps`）の 1 
 
 もどすとき: `Config.PLAY_LOG.STEPS_DETAIL = false` で、送る中身もシートの行も前と同じ 6 項目（見出しの 4 列は残るが、新しい行は空）。
 Studio で確かめる時は、保存先とアカウントを上の「保存を伴うプレイテスト」のとおり確かめてから（行動の記録そのものは保存しない）。
+あとで `Config.PLAY_TRACK.ACTS`（した事の印）や様子の英字を足す時は、**先に `Code.gs` の `STEPS_ACTS` などの表にも足して Apps Script を新しい版にしてから**ゲームを公開する（新しい列のある行は、表にない英字があると行ごと捨てられる。`python scripts/test-playsteps.py` が 2 つの表のちがいを見つける）。
 
 ## 2. Creator Hub（人間の操作）
 
