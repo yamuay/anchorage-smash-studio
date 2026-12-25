@@ -714,11 +714,13 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		ctx = TownSmashService.newBodyChain("GOD", attacker)
 	end
 	if ctx then
+		-- 先の見当: 着地の高さはまだ分からないので、いちばん低い地面（LAND_TOP）まで下りる道すじで見る（屋根の上から下へ飛ぶ時も入る）。
+		-- 着地が決まったら、下で本当の道すじ（クライアントの TownGiants と同じ「飛びはじめ→着地の直線＋山なり」）で見直す（Codex P2）
 		local arc = math.clamp(dist * F.FLY.ARC, F.FLY.ARC_MIN, F.FLY.ARC_MAX)
-		local y = g.pos.Y
-		chainId, chainAt = TownSmashService.firstInPath(g.pos, away, dist, g.radius, y + G.STEP_OVER, math.huge, ctx, function(s: number): number
+		local y, land = g.pos.Y, FukuokaTown.LAND_TOP
+		chainId, chainAt = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y, land) + G.STEP_OVER, math.huge, ctx, function(s: number): number
 			local u = math.clamp(s / dist, 0, 1)
-			return y + 4 * arc * u * (1 - u)
+			return y + (math.min(y, land) - y) * u + 4 * arc * u * (1 - u)
 		end)
 	end
 	local spot = nil
@@ -751,10 +753,26 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		return false
 	end
 	local flyT = F.FLY.TIME + dist / F.FLY.TIME_PER
-	if chainId and ctx then
-		-- 体がビルに着く時刻に吹っ飛ばす。向こうに立てず手前に落ちる時は、ビルに当てて手前に落ちる（道すじの半分すぎで当てる）
-		local u = if dist > chainAt then chainAt / dist else 0.6
-		local id, cctx = chainId, ctx
+	local hitId, hitU = nil, 0
+	if ctx then
+		-- 着地が決まった本当の道すじ（距離・山なり・着地の高さ）で、当たるビルを見直す（Codex P2）
+		local arcF = math.clamp(dist * F.FLY.ARC, F.FLY.ARC_MIN, F.FLY.ARC_MAX)
+		local y0, y1 = g.pos.Y, spot.Y
+		local finalId, finalAt = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y0, y1) + G.STEP_OVER, math.huge, ctx, function(s: number): number
+			local u = math.clamp(s / dist, 0, 1)
+			return y0 + (y1 - y0) * u + 4 * arcF * u * (1 - u)
+		end)
+		if finalId and not TownSmashService.insideBuilding(finalId, spot, g.radius) then
+			hitId, hitU = finalId, finalAt / math.max(dist, 1)
+		elseif chainId and dist <= chainAt then
+			-- 向こうに立てず手前に落ちる: ビルに当てて手前に落ちる（道すじの 6 割で当てる）
+			hitId, hitU = chainId, 0.6
+		end
+	end
+	if hitId and ctx then
+		-- 体がビルに着く時刻に吹っ飛ばす
+		local u = hitU
+		local id, cctx = hitId, ctx
 		task.delay(flyT * math.clamp(u, 0.1, 1), function()
 			TownSmashService.bodyHit(cctx, id, away)
 		end)
