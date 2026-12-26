@@ -335,6 +335,37 @@ local cancelled = {} -- [player] = true
 local smashedBy = {} -- [player] = 体験の最中にその子が吹っ飛ばした建物の id
 local smashedN = {} -- FIRST-COMBO-001: [player] = 前の輪からその子が吹っ飛ばした建物の数（1 発で 2 けん以上のことがある。つながったビルは数えない）
 
+-- FIRST-SMASH-001: お手本。まだ一度も技を出していない子の前の方で、輪のビルのとなりのビルを 1 けんだけ吹っ飛ばす。
+-- だれの手がらにもならない（ランク・ラッシュ・体験の数・記録の trySmash に数えない）。輪のビル curId と、体験中のほかの子のそばのビルはえらばない。
+-- 吹っ飛ばせたら true、ちょうどよいビルが無ければ false（何もしない）
+local function showSmash(player, root: BasePart, target, curId: string): boolean
+	local SF = G.SHOW_FIRST
+	local ahead = Vector3.new(target.center.X - root.Position.X, 0, target.center.Z - root.Position.Z)
+	if ahead.Magnitude < 0.01 then
+		return false
+	end
+	ahead = ahead.Unit
+	local function skip(at: Vector3): boolean
+		for other in pairs(trying) do
+			local oChar = if other ~= player then other.Character else nil
+			local oRoot = oChar and oChar:FindFirstChild("HumanoidRootPart")
+			if oRoot and Vector3.new(oRoot.Position.X - at.X, 0, oRoot.Position.Z - at.Z).Magnitude < SF.CLEAR then
+				return true
+			end
+		end
+		return false
+	end
+	for _, b in ipairs(TownSmashService.standingNear(root.Position, SF.DIST)) do
+		local to = Vector3.new(b.center.X - root.Position.X, 0, b.center.Z - root.Position.Z)
+		-- 体の前の方（画面に入る向き）だけ。輪のビルからの向きへ飛ぶので、子の方へは飛ばさない
+		if b.id ~= curId and to.Magnitude > 0.01 and to.Unit:Dot(ahead) >= SF.FRONT
+			and TownSmashService.blastOne(b.id, curId, SF.RESPAWN, skip) then
+			return true
+		end
+	end
+	return false
+end
+
 -- 体験を出せる place か（実寸の街の大きさの切りかえと、こわせる建物がある）
 local function giantReady()
 	return G ~= nil and G.ENABLED == true and TownScale.SIZE ~= nil and SizeService.enabled()
@@ -651,6 +682,9 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	local curId = target.id -- 今の輪のビル（案内のくり返しの前に、まだ立っているかを見る）
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
+	-- FIRST-SMASH-001: 1 こ目の間に 1 回だけ、まだ技を出していない子（属性 OnboardNew）にお手本を見せる時刻
+	local SF = G.SHOW_FIRST
+	local showAt = if type(SF) == "table" and SF.ENABLED == true then os.clock() + SF.AFTER else math.huge
 	while done < total do
 		-- ONBOARD-WAIT-001: 1 こ目だけは長く待つ（TRY_SECONDS_FIRST）。2 こ目からは前と同じ TRY_SECONDS。1 こごとに数え直す。
 		-- のばした分（TRY_SECONDS をすぎたあと）は、属性 GiantTryLong を立てる（みんなのウェーブを待たせない・TownGiantService）。
@@ -715,6 +749,13 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 					-- 新しい輪なので、案内のくり返しも数え直す
 					nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
 					nudgeLeft = math.max(0, math.floor(tonumber(G.NUDGE_MAX) or 3))
+				end
+			end
+			if done == 0 and os.clock() >= showAt then
+				showAt = math.huge
+				if player:GetAttribute("OnboardNew") == true and not TownSmashService.isBuildingDown(curId) and showSmash(player, root, target, curId) then
+					-- 吹っ飛んだのを見たすぐあとに、今ある案内を出す（くり返しの回数に数える＝決めた上限をこえない）
+					nudgeAt = if nudge > 0 then os.clock() + SF.SAY else math.huge
 				end
 			end
 			if os.clock() >= nudgeAt then
