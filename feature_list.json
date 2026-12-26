@@ -1414,6 +1414,16 @@
         "GODS-CROWD-001"
       ],
       "notes": "オーナー 2026-12-26。Config.TOWN_GODS.ROSTER.ENABLED = false で前と同じ（今の 10 体）。Studio Play・2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "FIRST-COMBO-001",
+      "title": "はじめての体験の光る輪を 5 こから 3 こにして、ラッシュへ早くつなぐ",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "ONBOARD-FIRST10-001"
+      ],
+      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.COMBO = 5・COUNT_ALL = false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
