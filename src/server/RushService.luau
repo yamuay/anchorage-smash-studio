@@ -141,7 +141,9 @@ local function goalClear(player: Player)
 	end
 end
 
--- RUSH-KEEP-002: 1 回目のラッシュを時間いっぱいまで続けた子に、属性 RushKeep を立てる（SizeService・SizeClient が「小さく」を止める）。
+-- RUSH-KEEP-002: 1 回目のラッシュが始まった子に、属性 RushKeep を立てる（SizeService・SizeClient が「小さく」を止める）。
+-- 始まった時から立てるので、体験のあと FirstGoal が 90 秒で外れても、1 回目のとちゅうでボタンは出ない（Codex A1 P1）。
+-- 1 回目を時間いっぱいまで続けたら、そこから RUSH_KEEP_AFTER 秒を数え始める。とちゅうで切れたら外す
 -- 外す時: 2 回目の回が終わった・RUSH_KEEP_AFTER 秒たった（2 回目の最中なら、その終わりまで待つ）・1 倍にもどった・モンコンを外した・ぬけた
 local keepFrom: { [Player]: number } = {}
 local function keepClear(player: Player)
@@ -152,7 +154,7 @@ local function keepClear(player: Player)
 		end
 	end
 end
-local function keepStart(player: Player)
+local function keepStart(player: Player, timed: boolean)
 	local sec = if TownScale.SIZE then TownScale.SIZE.RUSH_KEEP_AFTER else nil
 	if type(sec) ~= "number" or sec <= 0 or player.Parent ~= Players or not inPlay(player, true) then
 		return
@@ -160,6 +162,9 @@ local function keepStart(player: Player)
 	local from = os.clock()
 	keepFrom[player] = from
 	player:SetAttribute("RushKeep", true)
+	if not timed then
+		return
+	end
 	task.delay(sec, function()
 		local s = state[player]
 		if keepFrom[player] == from and not (s and s.endAt ~= nil) then
@@ -237,7 +242,7 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	s.endAt = nil
 	s.lastEnd = os.clock()
 	if s.rounds == 1 and full then
-		keepStart(player) -- RUSH-KEEP-002: FirstGoal を外す前に立てる（「小さく」のボタンが一瞬出ないように）
+		keepStart(player, true) -- RUSH-KEEP-002: ここから 45 秒を数える（属性は 1 回目が始まった時から立ったまま）
 	else
 		keepClear(player)
 	end
@@ -319,6 +324,7 @@ local function add(player: Player?, kind: string)
 		s.stars = 0 -- RUSH-PEAK-001: 回ごとに数え直す（待つ間にこわした分＝取っておいた点は、星に入れない）
 		started = true
 		if s.rounds == 1 then
+			keepStart(player, false) -- RUSH-KEEP-002
 			PlayTrackService.rushBegin(player) -- PLAY-STEPS-003: はじめてのラッシュの秒を数え始める
 		end
 		Remotes.Ui:FireClient(player, "notice", if godOn() and s.rounds > 1 then R.TEXT.go_god else R.TEXT.go)
