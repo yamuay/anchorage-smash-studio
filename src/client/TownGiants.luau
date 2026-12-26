@@ -802,6 +802,25 @@ local LAZY = Config.TOWN_GODS and Config.TOWN_GODS.ROSTER and Config.TOWN_GODS.R
 local sleeping = {} -- [node] = true（遠いので体を作っていない神さま）
 local building = {} -- [node] = true（体を作っている途中）
 
+-- Codex A1 P2: 見本が GOD_WAIT（15 秒）よりおそくとどくと、土の人形の形のままになっていた。
+-- 見本がそろったら、その時の体（土の形）を消して作り直す。体が消えた・入れかわった時はやめる
+local function swapWhenReady(node: Instance)
+	local look = looks[node]
+	if not look or look.rig or node:GetAttribute("Kind") ~= "god" then
+		return
+	end
+	task.spawn(function()
+		while node.Parent and looks[node] == look and godTemplate(node) == nil do
+			task.wait(1)
+		end
+		if node.Parent and looks[node] == look then
+			looks[node] = nil
+			destroy(look)
+			looks[node] = build(node :: Configuration)
+		end
+	end)
+end
+
 local function startBuild(node: Instance)
 	building[node] = true
 	task.spawn(function()
@@ -818,6 +837,7 @@ local function startBuild(node: Instance)
 		building[node] = nil
 		if node.Parent and not looks[node] and not sleeping[node] then
 			looks[node] = build(node :: Configuration)
+			swapWhenReady(node)
 		end
 	end)
 end
@@ -844,6 +864,7 @@ local function add(node: Instance)
 		end
 		if node.Parent and not looks[node] then
 			looks[node] = build(node :: Configuration)
+			swapWhenReady(node)
 		end
 	end)
 end
