@@ -796,8 +796,38 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	end
 end
 
+-- GODS-UNIQUE-001: 神さまが多い（名簿 116 柱）ので、遠い神さまの体は作らない（近づいたら作り、はなれたら消す）。
+-- 体をもたない間も、サーバーの神さま（node）はそのまま。消した体は TownGiants.posOf が nil を返す（前と同じ「まだ形がない」）
+local LAZY = Config.TOWN_GODS and Config.TOWN_GODS.ROSTER and Config.TOWN_GODS.ROSTER.ENABLED and Config.TOWN_GODS.ROSTER.LAZY or nil
+local sleeping = {} -- [node] = true（遠いので体を作っていない神さま）
+local building = {} -- [node] = true（体を作っている途中）
+
+local function startBuild(node: Instance)
+	building[node] = true
+	task.spawn(function()
+		local tries = 0
+		while node.Parent and node:GetAttribute("Kind") == nil and tries < 50 do
+			tries += 1
+			task.wait(0.1)
+		end
+		-- 神さま: 見本（ReplicatedStorage.TownGodLooks）がとどくまで少し待つ
+		local t0 = os.clock()
+		while node.Parent and node:GetAttribute("Kind") == "god" and godTemplate(node) == nil and os.clock() - t0 < GOD_WAIT do
+			task.wait(0.5)
+		end
+		building[node] = nil
+		if node.Parent and not looks[node] and not sleeping[node] then
+			looks[node] = build(node :: Configuration)
+		end
+	end)
+end
+
 local function add(node: Instance)
 	if not node:IsA("Configuration") or looks[node] then
+		return
+	end
+	if LAZY then
+		sleeping[node] = true -- 近いかどうかは下の見回りで決める（大はにわも同じ。体は近い時だけ）
 		return
 	end
 	-- 属性がそろうまで少し待つ（作られた直後は Kind がまだ来ていないことがある）
@@ -819,6 +849,8 @@ local function add(node: Instance)
 end
 
 local function remove(node: Instance)
+	sleeping[node] = nil
+	building[node] = nil
 	local look = looks[node]
 	if look then
 		looks[node] = nil
@@ -853,6 +885,34 @@ function TownGiants.init()
 			watch(folder)
 		end
 	end)
+	if LAZY then
+		-- 0.5 秒ごとの見回り: カメラから NEAR より近い神さまの体を作り、FAR より遠い体（たおれている時と勝負中はのぞく）を消す
+		task.spawn(function()
+			while true do
+				task.wait(0.5)
+				local cam = Workspace.CurrentCamera
+				local camPos = if cam then cam.CFrame.Position else nil
+				if camPos then
+					for node in pairs(sleeping) do
+						local p = node:GetAttribute("P")
+						if typeof(p) == "Vector3" and (p - camPos).Magnitude < LAZY.NEAR and not building[node] then
+							sleeping[node] = nil
+							startBuild(node)
+						end
+					end
+					for node, look in pairs(looks) do
+						local p = node:GetAttribute("P")
+						local state = node:GetAttribute("State")
+						if typeof(p) == "Vector3" and (p - camPos).Magnitude > LAZY.FAR and state ~= "down" and state ~= "fly" and not node:GetAttribute("Atk") then
+							looks[node] = nil
+							destroy(look)
+							sleeping[node] = true
+						end
+					end
+				end
+			end
+		end)
+	end
 	RunService:BindToRenderStep("TownGiants", Enum.RenderPriority.Camera.Value - 1, function(dt)
 		if next(looks) == nil then
 			return

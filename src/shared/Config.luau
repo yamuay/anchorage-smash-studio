@@ -1428,6 +1428,9 @@ Config.TOWN_GODS = {
 	ROSTER = {
 		ENABLED = false,
 		BOOK_RING = 14, -- book（LandmarkBook の名所）のまわり: 名所の半径 r の外から、この studs（1/13 の街の数）の輪
+		-- 遠い神さまの体は作らない（116 柱を全部作るとスマホが重い）。クライアント: カメラから NEAR studs より近いと体を作り、FAR より遠いと消す。
+		-- サーバー: Blender の体の見本（TownGodLooks）は、子が NEAR（＋歩く広さ）より近い時だけ置き、はなれて KEEP 秒で消す
+		LAZY = { NEAR = 3000, FAR = 3800, KEEP = 120 },
 	},
 	GODS = {
 		-- id は内部の名前だけ（保存しない）。district は Town13Play.DISTRICT_RECTS の id。level は SPAR.LEVEL の id
