@@ -1383,6 +1383,16 @@
         "TOWN-GODS-MORE-001"
       ],
       "notes": "オーナー 2026-12-26。設計 https://claude.ai/artifact/3miGBeARVFFwAVB2bjLShq 。Config.TOWN_GODS.ROSTER.ENABLED = false で前と同じ（体を上げて GODS に足してから true）。Roblox への体の取りこみ・Studio Play・2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "GODS-TAG-001",
+      "title": "遠くの神さまの名札を出さない（116 柱で、札が横一列に重なって上の帯にかぶるため）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "GODS-UNIQUE-001"
+      ],
+      "notes": "版 968 の公開前の確認（2026-12-26）で見つけた。Config.TOWN_GODS.ROSTER.TAG_DIST を消すと前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
