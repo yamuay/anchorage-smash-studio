@@ -7404,16 +7404,16 @@
   "pt": "Toque no botão verde para colocar o Mongkol"
  },
  {
-  "ja": "「大きく」で 13倍になろう！",
-  "en": "Tap \"Grow\" to become 13x!",
-  "ko": "\"커지기\"로 13배가 되자!",
-  "zh-cn": "按「变大」变成 13 倍！",
-  "zh-tw": "按「變大」變成 13 倍！",
-  "th": "กด \"ขยายตัว\" เพื่อใหญ่ 13 เท่า!",
-  "id": "Tekan \"Membesar\" untuk jadi 13x!",
-  "vi": "Nhấn \"Phóng to\" để lớn gấp 13 lần!",
-  "es": "¡Pulsa \"Crecer\" para ser 13x!",
-  "pt": "Toque em \"Crescer\" para ficar 13x!"
+  "ja": "「大きく」をおして 大きくなろう！",
+  "en": "Tap \"Grow\" to get big!",
+  "ko": "\"커지기\"를 눌러서 커지자!",
+  "zh-cn": "按「变大」，变成大个子！",
+  "zh-tw": "按「變大」，變成大個子！",
+  "th": "กด \"ขยายตัว\" เพื่อตัวใหญ่ขึ้น!",
+  "id": "Tekan \"Membesar\" untuk jadi besar!",
+  "vi": "Nhấn \"Phóng to\" để trở nên to lớn!",
+  "es": "¡Pulsa \"Crecer\" para hacerte grande!",
+  "pt": "Toque em \"Crescer\" para ficar grande!"
  },
  {
   "ja": "あと%d秒で また大きくなれるよ",
