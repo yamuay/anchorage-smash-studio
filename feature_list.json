@@ -1393,6 +1393,17 @@
         "GODS-UNIQUE-001"
       ],
       "notes": "版 968 の公開前の確認（2026-12-26）で見つけた。Config.TOWN_GODS.ROSTER.TAG_DIST を消すと前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "GODS-UNIQUE-002",
+      "title": "街の小さい神さま 500 体にも名簿の 116 柱（新しい神さまをまぜる）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "GODS-UNIQUE-001",
+        "GODS-CROWD-001"
+      ],
+      "notes": "オーナー 2026-12-26。Config.TOWN_GODS.ROSTER.ENABLED = false で前と同じ（今の 10 体）。Studio Play・2 人以上・実機は NOT RUN"
     }
   ]
 }
