@@ -57,16 +57,13 @@ def build():
             "texture": row["texture"],
             "joints": {n: [round(-joints[n][0], 3), round(joints[n][2], 3), round(joints[n][1], 3)] for n in JOINT_NAMES},
         }
-    # Codex A1 P2: 名簿が ON のときは、名簿の kit の神さまに 1 柱も体がぬけていてはいけない（黙って名簿から減るのをふせぐ）
-    cfg = open(os.path.join(ROOT, "src", "shared", "Config.luau"), encoding="utf-8").read()
-    i = cfg.find("ROSTER = {")
-    roster_on = i >= 0 and "ENABLED = true" in cfg[i:i + 200]
-    if roster_on:
-        with open(os.path.join(ROOT, "src", "shared", "GodRoster.json"), encoding="utf-8") as f:
-            roster = json.load(f)["gods"]
-        for g in roster:
-            if g.get("body") == "kit" and g["id"] not in bodies:
-                bad.append(f"{g['id']}: 名簿が ON なのに体がない（uploaded.json と out/ の関節を足す）")
+    # Codex A1/A2 P2: 名簿の kit の神さまに 1 柱も体がぬけていてはいけない（黙って名簿から減るのをふせぐ）。
+    # 名簿の ON / OFF の書き方にたよらないよう、いつも求める
+    with open(os.path.join(ROOT, "src", "shared", "GodRoster.json"), encoding="utf-8") as f:
+        roster = json.load(f)["gods"]
+    for g in roster:
+        if g.get("body") == "kit" and g["id"] not in bodies:
+            bad.append(f"{g['id']}: 名簿の kit の神さまなのに体がない（uploaded.json と out/ の関節を足す）")
     text = json.dumps({"_comment": "scripts/gen-god-bodies.py が作る（手で直さない）。GODS-UNIQUE-001 の Blender の体",
                        "bodies": bodies}, ensure_ascii=False, indent=1) + "\n"
     return text, bad
