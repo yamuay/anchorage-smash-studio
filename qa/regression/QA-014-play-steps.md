@@ -12,7 +12,7 @@
 1. 機械の確かめ: 上の 3 つのテストを回す（すべて all ok／FAIL なし）
 2. `STEPS_DETAIL = false` で Play → サーバーで `require(ServerScriptService.Server.PlayTrackService)._peek(player)` が nil（何も集めていない）。`PlayLogService._steps()` の行が増えていない（Studio では送らない）
 3. `STEPS_DETAIL = true` で Play（`PLAY_LOG.IN_STUDIO = false` のまま）→ 1 分遊んでも `PlayLogService._steps()` が空（Studio 既定では送らない）
-4. はじめての体験（光る輪のビル 5 こ）→ 13 倍で街 → 1 倍、の順に動き、`_peek(player).flow` を見る
+4. はじめての体験（光る輪のビル 3 こ）→ 13 倍で街 → 1 倍、の順に動き、`_peek(player).flow` を見る
 5. 体験のあと、ビルをこわしてラッシュを始め、30 秒こわし続ける → `_peek(player)` の rushEnd が `full`、rushHits が 5・10・15・20・30 秒で へらずに増え、rushFirst が入る
 6. 新しい入室（Play を止めて始め直す）でラッシュを始め、とちゅうで「小さく」（Q）で 1 倍にもどる → rushEnd が `shrink`。`_peek` の 2 つ目の戻り値（その回の印のならび）に rushDone が無い（rushDone は今までどおり時間いっぱいの時だけ）
 7. 新しい入室でラッシュを始め、ラッシュの最中に `_peek(player, true)` → rushEnd が `quit`（出て行った時の決め方）
