@@ -1340,6 +1340,29 @@
         "SMASH-RUSH-001"
       ],
       "notes": "オーナー 2026-12-25「機能をもっとよくするために各プレイヤーの動作までログに残して分析することはできますか？数秒単位のプレイヤーの振る舞いをトラッキングして機能改善したいです。」→ 任務書で範囲を決めて承認。運営用の記録だけ（遊び・画面・保存は変えない）。シート roblox_play_steps の右に 4 列。名前・UserId・国・座標は入れない。Config.PLAY_LOG.STEPS_DETAIL = false で前と同じ 6 項目。Apps Script の新しい版の公開はオーナー（ゲームの公開より先）。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "SMASH-CHAIN-001",
+      "title": "つながるドカーン（吹っ飛んだビル・ふっとんだ神さまと子が当たったビルも吹っ飛ぶ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "TOWN-GODS-001",
+        "P2-FLY-002",
+        "RUSH-BLAST-001"
+      ],
+      "notes": "オーナー 2026-12-23「つながるドカーンを追加します。神々やプレイヤーもふっ飛ばされて、ビルに当たるとそのビルも吹っ飛ぶようにします。」SPEC FR-2C.58・QA-015（QA-014 は PR #439 の PLAY-STEPS-003）。Config.FUKUOKA_TOWN.SMASH.CHAIN.ENABLED = false で前と同じ（BUILDING・GOD・PLAYER で A・B・C を別々に切れる）。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "RUSH-GOD-001",
+      "title": "2 回目からのラッシュは、矢印の先の神さまをふっとばすのが目当て（ふっとばすと 10 点・たおすと 50 点）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-FOCUS-001",
+        "RUSH-BLAST-001"
+      ],
+      "notes": "オーナー 2026-12-23 の任務書の確認（12/26 6:00）で、最初に引っかかった所 = 5 分以上 2/50（その前の段は全部目安をこえた）。Config.SMASH_RUSH.GOD.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }

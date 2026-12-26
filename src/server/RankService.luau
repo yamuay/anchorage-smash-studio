@@ -632,8 +632,8 @@ function RankService.init()
 	local okLm, lm = pcall(require, Shared:FindFirstChild("Town13LM100"))
 	LM100 = okLm and lm or nil
 
-	TownSmashService.onBuildingDown(function(_id, attacker)
-		if attacker then
+	TownSmashService.onBuildingDown(function(_id, attacker, chained)
+		if attacker and not chained then -- SMASH-CHAIN-001: つながって吹っ飛んだビルは数えない（直接なぐったビルだけ）
 			RankService.event(attacker, "building")
 		end
 	end)

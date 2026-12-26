@@ -53,4 +53,65 @@ function TownSmashGeom.pick<T>(
 	return best
 end
 
+-- SMASH-CHAIN-001（オーナー 2026-12-23「つながるドカーン」）: 吹っ飛んだビル（または飛んでいる体）の、飛ぶ向きの前にある
+-- いちばん近いこわれていないビルを 1 けん選ぶ。サーバー（TownSmashService）とクライアントの先読み（TownSmash.predictDown）で同じ式を使う。
+-- from = 飛ぶ物の足もとの四角（体は { center = 位置, hx = 半径, hz = 半径 }）・fromCenter = そのまん中・dir = 飛ぶ向き（水平・単位）。
+-- 選ぶ決まり: ① 前にある（まん中が dir の向きに 0 より先）② 飛ぶ物のはば＋左右 angle 度の中にかかる ③ はしからはしまでの距離が range 以内。
+-- 返す値: 選んだ物と、はしからはしまでの距離（studs）。無ければ nil
+local function gapXZ(a: Box, b: Box): number
+	local dx = math.max(0, math.abs(a.center.X - b.center.X) - a.hx - b.hx)
+	local dz = math.max(0, math.abs(a.center.Z - b.center.Z) - a.hz - b.hz)
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+function TownSmashGeom.chainNext<T>(
+	list: { T },
+	boxesOf: (T) -> { Box },
+	isDown: (T) -> boolean,
+	from: { Box },
+	fromCenter: Vector3,
+	dir: Vector3,
+	range: number,
+	angleDeg: number
+): (T?, number)
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	if flatDir.Magnitude < 0.01 or #from == 0 then
+		return nil, 0
+	end
+	flatDir = flatDir.Unit
+	local side = Vector3.new(-flatDir.Z, 0, flatDir.X) -- 横の向き
+	-- 飛ぶ物の横はばの半分（四角を横の向きに映した長さ）
+	local width = 0
+	for _, q in ipairs(from) do
+		local rel = q.center - fromCenter
+		local s = math.abs(rel.X * side.X + rel.Z * side.Z) + q.hx * math.abs(side.X) + q.hz * math.abs(side.Z)
+		width = math.max(width, s)
+	end
+	local tanA = math.tan(math.rad(math.clamp(angleDeg, 0, 80)))
+	local best: T? = nil
+	local bestGap = math.huge
+	for _, item in ipairs(list) do
+		if not isDown(item) then
+			for _, q in ipairs(boxesOf(item)) do
+				local rel = q.center - fromCenter
+				local along = rel.X * flatDir.X + rel.Z * flatDir.Z
+				if along > 0 then
+					local lateral = math.abs(rel.X * side.X + rel.Z * side.Z)
+					local half = q.hx * math.abs(side.X) + q.hz * math.abs(side.Z)
+					if lateral - half <= width + along * tanA then
+						local gap = math.huge
+						for _, f in ipairs(from) do
+							gap = math.min(gap, gapXZ(f, q))
+						end
+						if gap <= range and gap < bestGap then
+							best, bestGap = item, gap
+						end
+					end
+				end
+			end
+		end
+	end
+	return best, if best then bestGap else 0
+end
+
 return TownSmashGeom
