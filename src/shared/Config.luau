@@ -2633,6 +2633,21 @@ Config.PLAY_LOG = {
 	STEPS_MAX = 40, -- 1 行に入れる「した事」の数の上限
 	STEPS_TRIES = 3, -- 同じ行動の束を送る回数の上限（こえたら捨てる。だれが・いつ の記録の送りをじゃましない）
 	STEPS_CLOSE = 20, -- 秒。サーバーが閉じるとき、行動の記録を送ってよいのは閉じはじめてからこの秒まで
+	-- PLAY-STEPS-003（オーナー 2026-12-25「機能をもっとよくするために各プレイヤーの動作までログに残して分析することはできますか？
+	-- 数秒単位のプレイヤーの振る舞いをトラッキングして機能改善したいです。」→ 任務書で形を決めて承認）:
+	-- 行動の記録の 1 行に、様子が変わった秒のならび・はじめてのラッシュの終わった理由・ラッシュの破壊の数・技とビルの回数を足す。
+	-- 名前・UserId・表示名・国・座標・チャット・端末は入れない。roblox_play_log には足さない。
+	-- false で、送る中身もシートの行も前と同じ 6 項目（STEPS = false なら今までどおり何も送らない）
+	STEPS_DETAIL = true,
+	STEPS_FLOW_MAX = 40, -- 様子のならびの上限（こえたら、切った秒を other で 1 つ・最後の様子を 1 つ残す）
+	-- 様子のならびに入れてよい英字（PlayTrackService の stateOf と同じ。other は切った印）
+	STEPS_FLOW_STATES = { "none", "try", "townSpar", "town13", "town1", "match", "ready", "townWalk", "gym", "other" },
+	-- ラッシュの終わった理由（はじめてのラッシュだけ・1 つ）。入れてよい英字の表（ならびは順番ではない）。
+	-- 同時に当たる時の順番は RushService の whyOut・firstWhy（full → pair → noBody → unequip → leaveTown → shrink → quit → other。Codex A3 P3）
+	STEPS_RUSH_END = { "full", "shrink", "leaveTown", "unequip", "pair", "noBody", "quit", "other" },
+	STEPS_RUSH_AT = { 5, 10, 15, 20, 30 }, -- ラッシュが始まってから、この秒までの破壊の数（累計）
+	STEPS_COUNT = { "attack", "building" }, -- その回の回数を数える「した事」（PLAY_TRACK.ACTS の印と同じ出来事）
+	STEPS_BATCH = 5, -- 行動の記録の 1 つの束の行の数の上限（受け口の 1 つのプロパティ 約 9KB に入れるため）
 }
 
 -- PLAY-TRACK-001（オーナー 2026-12-19「プレイヤーがどのような行動でプレイが続くのかトラッキングできるようにして、
