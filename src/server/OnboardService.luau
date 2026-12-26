@@ -416,6 +416,7 @@ local function placeForTry(player, char)
 		return nil
 	end
 	local home = char:GetPivot()
+	local moved = false -- ONBOARD-RETRY-001: くり返しさがす間に、動かしていない体を引きもどさない
 	local lift = root.Position.Y - (char:GetPivot().Position.Y) -- 体の基準点と HumanoidRootPart の差（ふつうは 0）
 	local hip = (char:FindFirstChildOfClass("Humanoid") :: Humanoid).HipHeight + root.Size.Y / 2
 	local list = TownSmashService.standingNear(ground, G.SEARCH_DIST)
@@ -478,6 +479,7 @@ local function placeForTry(player, char)
 				local g = groundAt(spot.X, spot.Z, ground.Y, char)
 				if g and math.abs(g.Y - ground.Y) <= G.GROUND_DIFF and Arena.inTown(g) and not crowded(g, pass) then
 					local at = Vector3.new(g.X, g.Y + hip - lift, g.Z)
+					moved = true
 					char:PivotTo(CFrame.lookAt(at, Vector3.new(q.center.X, at.Y, q.center.Z)))
 					if SizeRules.fits(char, SizeService.GIANT, TownScale.SIZE) then
 						-- 予約: この子が 13 倍になり終わるまで、次に来る子をここへ運ばない（CROWD_GAP = 0 なら予約もしない＝前と同じ）
@@ -491,13 +493,15 @@ local function placeForTry(player, char)
 		end
 	end
 	end -- pass
-	char:PivotTo(home)
+	if moved then
+		char:PivotTo(home)
+	end
 	return nil
 end
 
 -- 体験（約 20 秒）。始められたら true（終わるまで待つ）、始められなければ false（体はジムのまま）
 -- fromRing = true（ONBOARD-EARLY-001）: ジムのモンコンを着けて待っている子。立つ所が見つかってから外す
-local function giantTry(player, char, fromRing: boolean?)
+local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	local root = char:FindFirstChild("HumanoidRootPart")
 	if not root or trying[player] then
 		return false
@@ -511,7 +515,7 @@ local function giantTry(player, char, fromRing: boolean?)
 	local home = char:GetPivot() -- 大きくなれなかったら、ここ（ジムのリングのそば）へもどしてガネーシャ戦へ
 	local target = placeForTry(player, char)
 	if not target then
-		return false
+		return false, true -- ONBOARD-RETRY-001: 2 つ目の true = 立つ所が無かった（体は動かしていない。少し待てば見つかることがある）
 	end
 	trying[player] = true
 	cancelled[player] = nil
@@ -908,6 +912,51 @@ local function logReady(player)
 	end
 end
 
+-- ONBOARD-EARLY-001: ジムのモンコンを着けた子を、体験へつなぐ。すぐ外せるように少し待ってから（Codex A1 P1）。
+-- true = ここで終わり（体験をした・出直した・ぬけた）。false = 体験は始まっていない
+local function takeFromRing(player, char): boolean
+	if giantReady() and canTakeFromRing(player) then
+		local untilAt = os.clock() + (tonumber(G.EARLY_GRACE) or 1.5)
+		while os.clock() < untilAt and player.Character == char and FightReadyService.isReady(player) do
+			task.wait(0.1)
+		end
+		if player.Parent ~= Players or player.Character ~= char then
+			return true
+		end
+		if canTakeFromRing(player) and FightReadyService.isReady(player) and (giantTry(player, char, true)) then
+			return true
+		end
+	end
+	return false
+end
+
+-- ONBOARD-RETRY-001: 街の体験を始める。サーバーができたばかりで街の用意が終わっていない・立つ所が空いていない時は、
+-- START_WAIT 秒まで 1 秒ごとにやり直す（0 なら 1 回だけ＝前と同じ）。始められたら true（終わるまで待つ）
+local function tryInTown(player, char): boolean
+	local untilAt = os.clock() + (tonumber(G.START_WAIT) or 0)
+	while true do
+		if giantReady() then
+			if not (canTry(player, char) or canTryInTown(player, char)) then
+				return false
+			end
+			local ok, noSpot = giantTry(player, char)
+			if ok then
+				return true
+			end
+			if not noSpot then
+				return false -- 運んだが大きくなれなかった: 何度も運ばない
+			end
+		end
+		if os.clock() >= untilAt then
+			return false
+		end
+		task.wait(1)
+		if player.Parent ~= Players or player.Character ~= char or FightReadyService.isReady(player) or touched[player] then
+			return false
+		end
+	end
+end
+
 local function run(player)
 	if started[player] then
 		return
@@ -954,18 +1003,8 @@ local function run(player)
 		return
 	end
 	if FightReadyService.isReady(player) then
-		-- ONBOARD-EARLY-001: ジムのモンコンを着けた子を、体験へつなぐ。すぐ外せるように少し待ってから（Codex A1 P1）
-		if giantReady() and canTakeFromRing(player) then
-			local untilAt = os.clock() + (tonumber(G.EARLY_GRACE) or 1.5)
-			while os.clock() < untilAt and player.Character == char and FightReadyService.isReady(player) do
-				task.wait(0.1)
-			end
-			if player.Parent ~= Players or player.Character ~= char then
-				return
-			end
-			if canTakeFromRing(player) and FightReadyService.isReady(player) and giantTry(player, char, true) then
-				return
-			end
+		if takeFromRing(player, char) then
+			return
 		end
 		if FightReadyService.isReady(player) then
 			markWhenStarted(player, MARK_SECONDS) -- 先に自分で押した。練習が始まったら覚える
@@ -976,11 +1015,23 @@ local function run(player)
 		return -- 自分で着けて、もう外した（自動でまた着けない）
 	end
 	-- ONBOARD-FIRST10-001: 問いを出さずに、すぐ街の体験へ。リングは使わないので、ほかの子が遊んでいても始められる
-	if giantReady() and G.FIRST == "giant" and (canTry(player, char) or canTryInTown(player, char)) then
-		if giantTry(player, char) then
+	-- ONBOARD-RETRY-001: START_WAIT がある時は、街の用意（giantReady）がまだでも待つ
+	local wait = G ~= nil and G.ENABLED == true and TownScale.SIZE ~= nil and (tonumber(G.START_WAIT) or 0) > 0
+	if (giantReady() or wait) and G.FIRST == "giant" and (canTry(player, char) or canTryInTown(player, char)) then
+		if tryInTown(player, char) then
 			return
 		end
 		if player.Parent ~= Players or player.Character ~= char then
+			return
+		end
+		-- ONBOARD-RETRY-001: 待つ間に自分でジムのモンコンを着けた・外した
+		if FightReadyService.isReady(player) then
+			if not takeFromRing(player, char) and FightReadyService.isReady(player) then
+				markWhenStarted(player, MARK_SECONDS)
+			end
+			return
+		end
+		if touched[player] then
 			return
 		end
 		if canStart(player, char) then

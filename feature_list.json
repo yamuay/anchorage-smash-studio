@@ -1424,6 +1424,17 @@
         "ONBOARD-FIRST10-001"
       ],
       "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.COMBO = 5・COUNT_ALL = false で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "ONBOARD-RETRY-001",
+      "title": "街の用意がまだの時も、はじめての体験をあきらめずにやり直す",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "ONBOARD-FIRST10-001",
+        "ONBOARD-EARLY-001"
+      ],
+      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.START_WAIT = 0 で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
