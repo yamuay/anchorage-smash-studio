@@ -1498,6 +1498,17 @@ local function putKitLook(def)
 	end)
 end
 
+-- GODS-UNIQUE-002: 小さい神さま（TownMinisService）が、子のまわりにいる神さまの見本をたのむ。たのまれて 5 秒は置いておく
+local wantedLooks = {} -- [id] = os.clock()
+function TownGodsService.wantLooks(ids: { string })
+	local t = os.clock()
+	for _, id in ipairs(ids) do
+		if typeof(id) == "string" and KIT_DEFS[id] then
+			wantedLooks[id] = t
+		end
+	end
+end
+
 local function lazyLookLoop()
 	local L = G.ROSTER and G.ROSTER.LAZY
 	if not L then
@@ -1517,6 +1528,14 @@ local function lazyLookLoop()
 						break
 					end
 				end
+			end
+		end
+		local tNow = os.clock()
+		for id, t in pairs(wantedLooks) do
+			if tNow - t < 5 then
+				near[id] = near[id] or KIT_DEFS[id]
+			else
+				wantedLooks[id] = nil
 			end
 		end
 		for id, def in pairs(near) do

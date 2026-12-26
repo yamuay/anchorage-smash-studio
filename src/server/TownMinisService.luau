@@ -22,6 +22,10 @@ local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownGiantService = require(script.Parent.TownGiantService)
 local FukuokaTown = require(script.Parent.FukuokaTown)
+local TownGodsService = require(script.Parent.TownGodsService) -- GODS-UNIQUE-002: 新しい神さまの見本を近くだけ置いてもらう
+local GodRoster = require(Shared.GodRoster) -- GODS-UNIQUE-002: 小さい神さまにも名簿の 116 柱
+local GodBodies = require(Shared.GodBodies)
+local ROSTER_ON = Config.TOWN_GODS and Config.TOWN_GODS.ROSTER and Config.TOWN_GODS.ROSTER.ENABLED == true
 
 local W = Config.GODS_CROWD
 local C = Config.SMASH.COMBAT
@@ -262,6 +266,84 @@ local function waitTownColliders(): boolean
 	end
 end
 
+-- GODS-UNIQUE-002: 小さい神さまの見た目の表。名簿が ON のときは名簿の 116 柱（今の 10 体＋Blender の 106 柱）を
+-- まぜて 1 周ずつ使う（500 体なら 1 柱 4〜5 体・同じ神さまばかりにならない）。OFF のときは前と同じ今の 10 体
+local function miniKinds(): { string }
+	local kinds = {}
+	if ROSTER_ON then
+		local meshy = {}
+		for _, def in ipairs(Config.TOWN_GODS.GODS) do
+			meshy[def.id] = true
+		end
+		local bodies = (GodBodies :: any).bodies or {}
+		for _, row in ipairs((GodRoster :: any).gods or {}) do
+			if (row.body == "meshy" and meshy[row.id]) or (row.body == "kit" and bodies[row.id]) then
+				table.insert(kinds, row.id)
+			end
+		end
+		-- 名簿のならびのままだと、近くのむれが同じ宗教の神さまばかりになるので、決まった種でまぜる
+		local mix = Random.new(W.SEED + 1)
+		for i = #kinds, 2, -1 do
+			local j = mix:NextInteger(1, i)
+			kinds[i], kinds[j] = kinds[j], kinds[i]
+		end
+	else
+		for _, def in ipairs(Config.TOWN_GODS.GODS) do
+			table.insert(kinds, def.id)
+		end
+	end
+	return kinds
+end
+
+-- GODS-UNIQUE-002: Blender の体の見本（TownGodLooks）は近くに子がいる時だけ置かれる。子のまわりの小さい神さま
+-- （仲間ぜんぶと、仲間でない近い順に LOOK.FULL.pc 体）の見た目を、TownGodsService に「置いておいて」とたのむ（2 秒ごと）
+local function wantLooksLoop()
+	if not (ROSTER_ON and TownGodsService.wantLooks) then
+		return
+	end
+	local reach = W.LOOK and W.LOOK.VIEW or 1500
+	local take = (W.LOOK and W.LOOK.FULL and W.LOOK.FULL.pc) or 36
+	while true do
+		task.wait(2)
+		local t = now()
+		local ids, seen = {}, {}
+		for _, player in ipairs(Players:GetPlayers()) do
+			local root = rootOf(player)
+			if root then
+				local near = {}
+				for _, m in ipairs(minis) do
+					if m.owner == player then
+						-- Codex A1 P2: 仲間は子のすぐそばにいて、画面ではどれが形になるか分からないので、仲間の種類はぜんぶたのむ（多くて 116 柱）
+						local k = m.node:GetAttribute("K")
+						if typeof(k) == "string" and not seen[k] then
+							seen[k] = true
+							table.insert(ids, k)
+						end
+					elseif m.owner == nil then
+						local d = flat(whereNow(m, t) - root.Position).Magnitude
+						if d < reach then
+							table.insert(near, { d = d, k = m.node:GetAttribute("K") })
+						end
+					end
+				end
+				table.sort(near, function(a, b)
+					return a.d < b.d
+				end)
+				for i = 1, math.min(take, #near) do
+					local k = near[i].k
+					if typeof(k) == "string" and not seen[k] then
+						seen[k] = true
+						table.insert(ids, k)
+					end
+				end
+			end
+		end
+		if #ids > 0 then
+			TownGodsService.wantLooks(ids)
+		end
+	end
+end
+
 -- むれで置く。立てる所（TownGiantService.standable＝平らな陸・建物や水や街の外でない）のうち、空が見える所（openSpot）だけ。何コマかに分ける
 local function scatter(): string
 	refreshOpenIgnore()
@@ -274,10 +356,7 @@ local function scatter(): string
 		warn("[TownMinisService] 街の広さが分からないので、小さい神さまを置けない")
 		return "noTown"
 	end
-	local kinds = {}
-	for _, def in ipairs(Config.TOWN_GODS.GODS) do
-		table.insert(kinds, def.id)
-	end
+	local kinds = miniKinds()
 	if #kinds == 0 then
 		return "noTown"
 	end
@@ -360,7 +439,10 @@ local function scatter(): string
 				for _, spot in ipairs(placed) do
 					made += 1
 					rest()
-					addMini(made, wanderSpots(spot, rng, door), kinds[rng:NextInteger(1, #kinds)])
+					-- 前と同じ順に乱数を使う（歩き先 → 種類。Codex A1 P2: 順がちがうと名簿 OFF でも歩き先と種類がずれた）
+					local spots = wanderSpots(spot, rng, door)
+					local pick = rng:NextInteger(1, #kinds)
+					addMini(made, spots, if ROSTER_ON then kinds[(made - 1) % #kinds + 1] else kinds[pick])
 				end
 			end
 		end
@@ -634,6 +716,7 @@ function TownMinisService.init()
 		Workspace:SetAttribute("CrowdStartSeconds", math.floor((os.clock() - t0) * 10) / 10) -- Codex A5 P3: 待ちもふくめた、置き終わるまでの秒
 		-- "done" = COUNT 体ぜんぶ・"partial" = 足りない（warn あり）・"noTown" = 街の広さが分からない
 		Workspace:SetAttribute("CrowdState", result)
+		wantLooksLoop()
 	end)
 end
 
