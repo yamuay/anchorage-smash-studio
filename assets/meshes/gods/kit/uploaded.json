@@ -1,0 +1,426 @@
+{
+  "saraswati": {
+    "model": 129675956114243,
+    "texture": 129885813040815
+  },
+  "parvati": {
+    "model": 116228489839468,
+    "texture": 126509512012254
+  },
+  "durga": {
+    "model": 131162110923384,
+    "texture": 114795855932684
+  },
+  "ganga": {
+    "model": 84636312350508,
+    "texture": 95131765493976
+  },
+  "yamuna": {
+    "model": 100086962743655,
+    "texture": 96699046703127
+  },
+  "annapurna": {
+    "model": 86575978548847,
+    "texture": 133087306966285
+  },
+  "sita": {
+    "model": 73963658235635,
+    "texture": 85325197907764
+  },
+  "radha": {
+    "model": 97196512892855,
+    "texture": 91913144942638
+  },
+  "rati": {
+    "model": 119932040358347,
+    "texture": 101256888754601
+  },
+  "ushas": {
+    "model": 125254162399291,
+    "texture": 130398364655510
+  },
+  "prithvi": {
+    "model": 78934787867640,
+    "texture": 81129465237974
+  },
+  "aditi": {
+    "model": 131228230243695,
+    "texture": 91001701882689
+  },
+  "gayatri": {
+    "model": 122807082607340,
+    "texture": 127640348796469
+  },
+  "kartikeya": {
+    "model": 73740538594319,
+    "texture": 71223704615038
+  },
+  "nandi": {
+    "model": 82532149358400,
+    "texture": 125858278363831
+  },
+  "hanuman": {
+    "model": 97005401903139,
+    "texture": 137909549055293
+  },
+  "ayyappan": {
+    "model": 84059597713375,
+    "texture": 80902522137017
+  },
+  "matsya": {
+    "model": 93936587705348,
+    "texture": 127982520218700
+  },
+  "kurma": {
+    "model": 115108000970568,
+    "texture": 89035584056384
+  },
+  "varaha": {
+    "model": 79155306001110,
+    "texture": 126120154272858
+  },
+  "narasimha": {
+    "model": 79950083291778,
+    "texture": 126141226630613
+  },
+  "vamana": {
+    "model": 95180079978328,
+    "texture": 115508206229140
+  },
+  "parashurama": {
+    "model": 78266663603235,
+    "texture": 95458112580118
+  },
+  "rama": {
+    "model": 99795064062260,
+    "texture": 133328549422763
+  },
+  "balarama": {
+    "model": 104096424833302,
+    "texture": 134362709094708
+  },
+  "kalki": {
+    "model": 129252218650417,
+    "texture": 132052450179978
+  },
+  "indra": {
+    "model": 86419233160766,
+    "texture": 112909232325217
+  },
+  "agni": {
+    "model": 114922470648961,
+    "texture": 123282930950728
+  },
+  "varuna": {
+    "model": 104635917037902,
+    "texture": 132038867732912
+  },
+  "vayu": {
+    "model": 111245825003946,
+    "texture": 91644863297332
+  },
+  "surya": {
+    "model": 94808268578445,
+    "texture": 78770747988332
+  },
+  "chandra": {
+    "model": 97456629479668,
+    "texture": 130945045785016
+  },
+  "yama": {
+    "model": 100293719592921,
+    "texture": 73359320183522
+  },
+  "kubera": {
+    "model": 123323601677791,
+    "texture": 81366095199287
+  },
+  "mitra": {
+    "model": 83602070204650,
+    "texture": 81960432112975
+  },
+  "vishvakarma": {
+    "model": 121336410428549,
+    "texture": 81135268866296
+  },
+  "dhanvantari": {
+    "model": 80324162897601,
+    "texture": 82056417714474
+  },
+  "kama": {
+    "model": 137814351405379,
+    "texture": 132148923309205
+  },
+  "nasatya": {
+    "model": 74458625336005,
+    "texture": 106795216786532
+  },
+  "dasra": {
+    "model": 71559973551372,
+    "texture": 77853075720129
+  },
+  "mangala": {
+    "model": 115055109180336,
+    "texture": 118664243033494
+  },
+  "budha": {
+    "model": 108341112111484,
+    "texture": 94471207289310
+  },
+  "brihaspati": {
+    "model": 77741071043533,
+    "texture": 127006008489895
+  },
+  "shukra": {
+    "model": 114449770214582,
+    "texture": 102630341618827
+  },
+  "shani": {
+    "model": 96739204272983,
+    "texture": 86410675554915
+  },
+  "rahu": {
+    "model": 87308518287501,
+    "texture": 113360137189251
+  },
+  "ketu": {
+    "model": 117794907148852,
+    "texture": 123451861650901
+  },
+  "dattatreya": {
+    "model": 115348308338143,
+    "texture": 106279726348475
+  },
+  "ame_no_minakanushi": {
+    "model": 101944502387344,
+    "texture": 132433040189796
+  },
+  "takamimusubi": {
+    "model": 120792342724214,
+    "texture": 112912381559211
+  },
+  "kamimusubi": {
+    "model": 118962031117033,
+    "texture": 76496638251019
+  },
+  "kuni_no_tokotachi": {
+    "model": 113080525810523,
+    "texture": 75976203443125
+  },
+  "toyokumono": {
+    "model": 136493735994523,
+    "texture": 116362195597268
+  },
+  "izanagi": {
+    "model": 81818311709018,
+    "texture": 98684628232735
+  },
+  "izanami": {
+    "model": 123567569647374,
+    "texture": 70779721978369
+  },
+  "tsukuyomi": {
+    "model": 140519095820834,
+    "texture": 92797078893255
+  },
+  "oyamatsumi": {
+    "model": 107445659496224,
+    "texture": 133322101046175
+  },
+  "kagutsuchi": {
+    "model": 88147687938028,
+    "texture": 139461392806750
+  },
+  "shinatsuhiko": {
+    "model": 81589528074570,
+    "texture": 137877681659931
+  },
+  "kukunochi": {
+    "model": 93950262309892,
+    "texture": 112683982213445
+  },
+  "kanayamahiko": {
+    "model": 75785211990323,
+    "texture": 76051599863909
+  },
+  "mizuhanome": {
+    "model": 116833390977295,
+    "texture": 74822933864218
+  },
+  "kayanohime": {
+    "model": 112073979604308,
+    "texture": 120939362580771
+  },
+  "ame_no_uzume": {
+    "model": 94722340743206,
+    "texture": 122263548047006
+  },
+  "tajikarao": {
+    "model": 138388975545520,
+    "texture": 139571364907591
+  },
+  "omoikane": {
+    "model": 81396805299796,
+    "texture": 126577335176103
+  },
+  "ame_no_koyane": {
+    "model": 85153984359038,
+    "texture": 85716382067925
+  },
+  "futodama": {
+    "model": 139337238554315,
+    "texture": 134092682382576
+  },
+  "ishikoridome": {
+    "model": 122077589782882,
+    "texture": 112981657324961
+  },
+  "tamanooya": {
+    "model": 125119160105682,
+    "texture": 124306115804553
+  },
+  "okuninushi": {
+    "model": 76806190685380,
+    "texture": 98929092948816
+  },
+  "sukunabikona": {
+    "model": 130840336835912,
+    "texture": 107890823698840
+  },
+  "kotoshironushi": {
+    "model": 72712935853184,
+    "texture": 133261354290864
+  },
+  "takeminakata": {
+    "model": 112003489096480,
+    "texture": 77992581493453
+  },
+  "kushinadahime": {
+    "model": 91110865419144,
+    "texture": 85347018454230
+  },
+  "suseribime": {
+    "model": 97783892535251,
+    "texture": 73939383534287
+  },
+  "takemikazuchi": {
+    "model": 110370651182021,
+    "texture": 136190691978879
+  },
+  "futsunushi": {
+    "model": 119026071353763,
+    "texture": 104179441791297
+  },
+  "ninigi": {
+    "model": 94527495345968,
+    "texture": 88996777825500
+  },
+  "sarutahiko": {
+    "model": 88170199528480,
+    "texture": 82113551031953
+  },
+  "konohanasakuya": {
+    "model": 110808351898624,
+    "texture": 88639026709648
+  },
+  "iwanagahime": {
+    "model": 113516172677821,
+    "texture": 99534070377359
+  },
+  "hoori": {
+    "model": 98976019869960,
+    "texture": 105743171584791
+  },
+  "hoderi": {
+    "model": 86704887098303,
+    "texture": 114728939473995
+  },
+  "toyotamahime": {
+    "model": 102797243219794,
+    "texture": 112558894812741
+  },
+  "tamayorihime": {
+    "model": 85529023319824,
+    "texture": 98777696964387
+  },
+  "ukanomitama": {
+    "model": 71208741118535,
+    "texture": 91209900046219
+  },
+  "toyouke": {
+    "model": 106354061993926,
+    "texture": 124560260627946
+  },
+  "ogetsuhime": {
+    "model": 131287262202861,
+    "texture": 76249099307723
+  },
+  "kukurihime": {
+    "model": 113583814704167,
+    "texture": 136924099148055
+  },
+  "sokotsutsuo": {
+    "model": 100981078987282,
+    "texture": 136526880724663
+  },
+  "nakatsutsuo": {
+    "model": 84622850642525,
+    "texture": 74591145808522
+  },
+  "uwatsutsuo": {
+    "model": 118935987613053,
+    "texture": 117576090084823
+  },
+  "tagorihime": {
+    "model": 97591578516043,
+    "texture": 110154927868041
+  },
+  "tagitsuhime": {
+    "model": 101938047036564,
+    "texture": 83457546039234
+  },
+  "ichikishimahime": {
+    "model": 139366874421902,
+    "texture": 85969476218500
+  },
+  "sokotsuwatatsumi": {
+    "model": 112359307831338,
+    "texture": 139171088392558
+  },
+  "nakatsuwatatsumi": {
+    "model": 78276364460433,
+    "texture": 75755586959535
+  },
+  "uwatsuwatatsumi": {
+    "model": 129859975338953,
+    "texture": 108490434444411
+  },
+  "hachiman": {
+    "model": 118171057823778,
+    "texture": 109229879844752
+  },
+  "jingu": {
+    "model": 100057072814070,
+    "texture": 81821508666399
+  },
+  "tenjin": {
+    "model": 104744233503795,
+    "texture": 113822789247404
+  },
+  "ohatanushi": {
+    "model": 109639302007620,
+    "texture": 102687581024772
+  },
+  "kamunaobi": {
+    "model": 100535459435428,
+    "texture": 89593011822411
+  },
+  "ohnaobi": {
+    "model": 132586039010536,
+    "texture": 116038882574235
+  },
+  "yasomagatsuhi": {
+    "model": 74445484547046,
+    "texture": 101660581855441
+  }
+}
