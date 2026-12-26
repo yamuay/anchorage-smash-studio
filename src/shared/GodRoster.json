@@ -81,7 +81,7 @@
   {"id": "futodama", "name": "フトダマ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_torikai"}},
   {"id": "ishikoridome", "name": "イシコリドメ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_asiaart"}},
   {"id": "tamanooya", "name": "タマノオヤ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_najimabashi"}},
-  {"id": "okuninushi", "name": "オオクニヌシ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_kashiigu"}},
+  {"id": "okuninushi", "name": "オオクニヌシ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_nishijin"}},
   {"id": "sukunabikona", "name": "スクナビコナ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_nokonoshima"}},
   {"id": "kotoshironushi", "name": "コトシロヌシ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_toka"}},
   {"id": "takeminakata", "name": "タケミナカタ", "faith": "shinto", "level": "normal", "body": "kit", "spawn": {"lm": "lm_stadium"}},
