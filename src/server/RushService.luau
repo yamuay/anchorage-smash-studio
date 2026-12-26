@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
+local TownScale = require(Shared.TownScale) :: any
 
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
@@ -140,6 +141,39 @@ local function goalClear(player: Player)
 	end
 end
 
+-- RUSH-KEEP-002: 1 回目のラッシュが始まった子に、属性 RushKeep を立てる（SizeService・SizeClient が「小さく」を止める）。
+-- 始まった時から立てるので、体験のあと FirstGoal が 90 秒で外れても、1 回目のとちゅうでボタンは出ない（Codex A1 P1）。
+-- 1 回目を時間いっぱいまで続けたら、そこから RUSH_KEEP_AFTER 秒を数え始める。とちゅうで切れたら外す
+-- 外す時: 2 回目の回が終わった・RUSH_KEEP_AFTER 秒たった（2 回目の最中なら、その終わりまで待つ）・1 倍にもどった・モンコンを外した・ぬけた
+local keepFrom: { [Player]: number } = {}
+local function keepClear(player: Player)
+	if keepFrom[player] ~= nil then
+		keepFrom[player] = nil
+		if player.Parent == Players then
+			player:SetAttribute("RushKeep", nil)
+		end
+	end
+end
+local function keepStart(player: Player, timed: boolean)
+	local sec = if TownScale.SIZE then TownScale.SIZE.RUSH_KEEP_AFTER else nil
+	if type(sec) ~= "number" or sec <= 0 or player.Parent ~= Players or not inPlay(player, true) then
+		keepClear(player) -- 数え始められない時は、立ったままにしない
+		return
+	end
+	local from = os.clock()
+	keepFrom[player] = from
+	player:SetAttribute("RushKeep", true)
+	if not timed then
+		return
+	end
+	task.delay(sec, function()
+		local s = state[player]
+		if keepFrom[player] == from and not (s and s.endAt ~= nil) then
+			keepClear(player)
+		end
+	end)
+end
+
 -- RUSH-PEAK-001: 星（自分でこわしたビル・乗り物の数・上限 STARS）と「時間いっぱいで終わった」を、今の "rush" の知らせに付ける
 local P = if type(R) == "table" then R.PEAK else nil
 local function peakOn(): boolean
@@ -208,6 +242,11 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local before = s.best
 	s.endAt = nil
 	s.lastEnd = os.clock()
+	if s.rounds == 1 and full then
+		keepStart(player, true) -- RUSH-KEEP-002: ここから 45 秒を数える（属性は 1 回目が始まった時から立ったまま）
+	else
+		keepClear(player)
+	end
 	goalClear(player) -- NEXT-GOAL-001: はじめての回が終わったら、左上のミッションを出す
 	if R.TEAM == true then
 		teamDirty = true -- RUSH-TEAM-001: 残った子の「みんなで」を、次の見回りで直す（1 人になったら消える）
@@ -286,6 +325,7 @@ local function add(player: Player?, kind: string)
 		s.stars = 0 -- RUSH-PEAK-001: 回ごとに数え直す（待つ間にこわした分＝取っておいた点は、星に入れない）
 		started = true
 		if s.rounds == 1 then
+			keepStart(player, false) -- RUSH-KEEP-002
 			PlayTrackService.rushBegin(player) -- PLAY-STEPS-003: はじめてのラッシュの秒を数え始める
 		end
 		Remotes.Ui:FireClient(player, "notice", if godOn() and s.rounds > 1 then R.TEXT.go_god else R.TEXT.go)
@@ -511,6 +551,7 @@ function RushService.init()
 	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
 	StreetFightService.onOff(function(player)
 		banked[player] = nil -- RUSH-LINK-001
+		keepClear(player) -- RUSH-KEEP-002
 		local from = goalFrom[player]
 		local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
 		if from ~= nil and os.clock() - from >= grace then
@@ -574,6 +615,7 @@ function RushService.init()
 			local scale = player:GetAttribute("BodyScale")
 			if not (type(scale) == "number" and scale > 1) then
 				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
+				keepClear(player) -- RUSH-KEEP-002
 				-- RUSH-PEAK-001（Codex A1 P1）: 回の間に 1 倍にもどり始めたら、その回は「時間いっぱい」のゴングを鳴らさない（点・秒・rushDone は前と同じ）
 				local st = state[player]
 				if st ~= nil and st.endAt ~= nil and os.clock() < st.endAt then -- Codex A2/A3 P2: 時間が来る前だけ
@@ -608,6 +650,7 @@ function RushService.init()
 		end
 		tryEndAt[player] = nil
 		goalFrom[player] = nil
+		keepFrom[player] = nil
 		banked[player] = nil
 	end)
 	-- RUSH-LINK-001: 街を出た・1 倍にもどった・街の 1 対 1 が始まった子の、取っておいた分を消す。
