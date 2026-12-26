@@ -1373,6 +1373,16 @@
         "RUSH-BLAST-001"
       ],
       "notes": "オーナー 2026-12-23 の任務書の確認（12/26 6:00）で、最初に引っかかった所 = 5 分以上 2/50（その前の段は全部目安をこえた）。Config.SMASH_RUSH.GOD.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "GODS-UNIQUE-001",
+      "title": "街の神さまを 1 柱 1 か所に（名簿 116 柱・ヒンドゥー 56・神道 60）と、Blender だけで作る新しい 106 柱の体の台本",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "TOWN-GODS-MORE-001"
+      ],
+      "notes": "オーナー 2026-12-26。設計 https://claude.ai/artifact/3miGBeARVFFwAVB2bjLShq 。Config.TOWN_GODS.ROSTER.ENABLED = false で前と同じ（体を上げて GODS に足してから true）。Roblox への体の取りこみ・Studio Play・2 人以上・実機は NOT RUN"
     }
   ]
 }
