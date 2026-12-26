@@ -1421,6 +1421,14 @@ Config.TOWN_GODS = {
 	WANDER_STEP = 22, -- 次に歩く所は、今の所からこの studs 以内
 	WANDER_PAUSE = { 2, 5 }, -- 着いてから次に歩きだすまで（秒の はば）
 	HOME_LEASH = 90, -- 生まれた所からこれより遠くへ行ったら（ふっとんだ・落ちた）、白いけむりで生まれた所へもどる
+	-- GODS-UNIQUE-001（オーナー 2026-12-26「出現する神は一意にして、ヒンズー教の神々と神道の神々をすべて出現させたい」）:
+	-- 名簿 src/shared/GodRoster.json（116 柱・1 行 1 柱）の場所に、1 柱ずつ 1 か所だけ出す（MORE は使わない＝同じ神さまが 2 か所に出ない）。
+	-- 出るのは GODS に Model がある神さまだけ（今は 10 体）。Blender で作った 106 柱の体を上げて GODS に足すまでは false（今の 30 体のまま）。
+	-- false = 前と同じ（GODS の地区＋MORE の名所）。調べる台本: scripts/check-gods-unique.py（CI）
+	ROSTER = {
+		ENABLED = false,
+		BOOK_RING = 14, -- book（LandmarkBook の名所）のまわり: 名所の半径 r の外から、この studs（1/13 の街の数）の輪
+	},
 	GODS = {
 		-- id は内部の名前だけ（保存しない）。district は Town13Play.DISTRICT_RECTS の id。level は SPAR.LEVEL の id
 		{

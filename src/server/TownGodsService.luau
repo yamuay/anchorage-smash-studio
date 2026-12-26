@@ -35,6 +35,8 @@ local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-00
 local RankService = require(script.Parent.RankService) -- RETAIN-RANK-001（ドカーン・ランクのパワー）
 local Town13Map = require(Shared.Town13Map) -- TOWN-GODS-MORE-001: 動かした地区（百道・二見ヶ浦など）の陸
 local LM100 = require(Shared.Town13LM100) :: any -- TOWN-GODS-MORE-001: 名所の場所（動かしたあとの座標）
+local GodRoster = require(Shared.GodRoster) :: any -- GODS-UNIQUE-001: 1 柱 1 か所の名簿
+local LandmarkBook = require(Shared.LandmarkBook) -- GODS-UNIQUE-001: 名簿の book（櫛田神社・住吉神社・筥崎宮など）の場所
 
 local G = Config.TOWN_GODS
 local G_AP_TEXT = Config.ANCHOR_P and Config.ANCHOR_P.TEXT or {} -- ANCHOR-P-GODS-001
@@ -1253,8 +1255,23 @@ local LM_BY_ID = {}
 for _, place in ipairs(LM100.landmarks or {}) do
 	LM_BY_ID[place.id] = place
 end
+local BOOK_BY_ID = {}
+for _, card in ipairs(LandmarkBook.LIST) do
+	BOOK_BY_ID[card.id] = card
+end
 local function areaOf(spawn)
-	if spawn.lm then
+	if spawn.book then
+		-- GODS-UNIQUE-001: LandmarkBook の名所（at は動かす前の街の座標）→ 動かしたあとの座標の輪
+		local card = BOOK_BY_ID[spawn.book]
+		local p = card and card.at and card.at[1]
+		if not p then
+			return nil
+		end
+		local cx, cz = Town13Map.shift(p[1], p[2])
+		local r0 = (card.r or 10) + 1
+		local ring = (G.ROSTER and G.ROSTER.BOOK_RING) or G.LM_RING or 14
+		return { kind = "ring", cx = cx, cz = cz, r0 = r0, r = r0 + ring }
+	elseif spawn.lm then
 		local place = LM_BY_ID[spawn.lm]
 		if not place then
 			return nil
@@ -1284,6 +1301,33 @@ end
 -- 出す神さまの表: 前からの GODS（1 体ずつ・地区）と、MORE（同じ神さまを名所や地区にも）。key は 1 体ずつの名前（20 字まで・保存しない）
 local function spawnList()
 	local byId, count, list = {}, {}, {}
+	if G.ROSTER and G.ROSTER.ENABLED then
+		-- GODS-UNIQUE-001: 名簿の 1 行 = 1 柱 = 1 か所。Model のない神さま（体がまだ上がっていない）は出さない。key は id（1 柱 1 か所なので _2 は付かない）
+		for _, def in ipairs(G.GODS) do
+			byId[def.id] = def
+		end
+		local seen = {}
+		for _, row in ipairs(GodRoster.gods or {}) do
+			local def = byId[row.id]
+			local at = row.spawn or {}
+			if def and not seen[row.id] then
+				seen[row.id] = true
+				if row.level and row.level ~= def.level then
+					def = table.clone(def) -- 強さは名簿の level（GODS の表は変えない）
+					def.level = row.level
+				end
+				table.insert(list, {
+					def = def,
+					key = row.id,
+					district = at.district,
+					area = at.area,
+					lm = at.lm,
+					book = at.book,
+				})
+			end
+		end
+		return list
+	end
 	for _, def in ipairs(G.GODS) do
 		byId[def.id] = def
 		count[def.id] = 1
