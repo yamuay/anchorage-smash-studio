@@ -165,7 +165,8 @@ function SizeClient.init()
 	-- ONBOARD-SIZE-001・RUSH-KEEP-001: はじめての体験の間と、はじめてのラッシュが終わるまでは、小さくしない（サーバーの SizeService と同じ条件）
 	local function keepsBig(): boolean
 		return scale() > 1
-			and ((S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true) or (S.RUSH_KEEP == true and player:GetAttribute("FirstGoal") == true))
+			and ((S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true) or (S.RUSH_KEEP == true and player:GetAttribute("FirstGoal") == true)
+				or player:GetAttribute("RushKeep") == true) -- RUSH-KEEP-002
 	end
 
 	local inTown = false -- 街の中だけボタンを出す（決めるのはサーバー）
@@ -241,6 +242,7 @@ function SizeClient.init()
 	player:GetAttributeChangedSignal("BodySizeLocked"):Connect(refresh)
 	player:GetAttributeChangedSignal("GiantTry"):Connect(refresh)
 	player:GetAttributeChangedSignal("FirstGoal"):Connect(refresh)
+	player:GetAttributeChangedSignal("RushKeep"):Connect(refresh)
 	refresh()
 
 	-- 0.4 秒ごとに、街の中かと、1 倍のときの足もとのあきを調べ、入らない所ではボタンを先に灰色にする

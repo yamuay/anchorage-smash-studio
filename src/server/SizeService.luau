@@ -176,6 +176,7 @@ end
 local function keepsBig(player: Player): boolean
 	return (S.TRY_KEEP == true and player:GetAttribute("GiantTry") == true)
 		or (S.RUSH_KEEP == true and player:GetAttribute("FirstGoal") == true)
+		or player:GetAttribute("RushKeep") == true -- RUSH-KEEP-002: 1 回目のラッシュのあと、2 回目が終わるまで（RushService だけが立てる）
 end
 
 local function onAsk(player: Player, intent: unknown)

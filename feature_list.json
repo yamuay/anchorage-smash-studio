@@ -1393,6 +1393,16 @@
         "GODS-UNIQUE-001"
       ],
       "notes": "版 968 の公開前の確認（2026-12-26）で見つけた。Config.TOWN_GODS.ROSTER.TAG_DIST を消すと前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "RUSH-KEEP-002",
+      "title": "1 回目のラッシュのあとも、2 回目が終わるまで「小さく」のボタンを出さない（再開率）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-KEEP-001"
+      ],
+      "notes": "オーナー 2026-12-23 の任務書（再開率 30%）。SIZE.RUSH_KEEP_AFTER = 0 で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
