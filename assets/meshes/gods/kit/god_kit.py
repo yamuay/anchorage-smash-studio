@@ -17,8 +17,9 @@ SPECS = json.load(open(ARGS[0], encoding="utf-8"))
 OUT = ARGS[1]
 IDS = ARGS[2:]
 HEIGHT = SPECS.get("_height", 5.2)  # 書き出す高さ（studs。今の 10 体は 5.0〜5.8）
-TEX = 512
-TILE = 32  # 色のマス（16 × 16 マス。左上 4 × 4 マス = 128 px は顔）
+TEX = 1024 if SPECS.get("_soft", True) else 512  # なめらかな体は顔をくわしくかくので 1024
+TILE = TEX // 16  # 色のマス（16 × 16 マス。左上 4 × 4 マス = 顔）
+FACE = TILE * 4  # 顔の大きさ（px）
 R15 = ["LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm",
        "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"]
 
@@ -42,17 +43,214 @@ def srgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
+# ---- 顔（SOFT）: 神さまごとの顔つきと表情を、なめらかにかく（2 倍の大きさでかいて縮める）-----------------------------
+# 座標は顔の真ん中が (0, 0)・右へ X・上へ Y、はしが ±1（頭の前半分を正面から見た形）
+# 表情（expr）: 目の形・まゆ・口の組み合わせ。神さまの行で face = { expr, shape, eye_color, ... } と上書きできる
+FACE_PRESETS = {
+    # 名前: eye（almond/round/narrow/big/closed_happy/closed_calm）, tilt（目じりの上がり）, brow（太さ, 内がわの高さ, 弓なり）, mouth
+    "serene": dict(eye="almond", tilt=0.03, lid=1.0, brow=(0.022, 0.0, 0.05), mouth="gentle"),  # おだやか
+    "gentle": dict(eye="round", tilt=-0.02, lid=0.9, brow=(0.02, 0.02, 0.06), mouth="smile"),  # やさしい
+    "cheerful": dict(eye="big", tilt=0.0, lid=0.9, brow=(0.024, 0.04, 0.07), mouth="grin"),  # 元気
+    "laugh": dict(eye="closed_happy", tilt=0.0, lid=1.0, brow=(0.026, 0.05, 0.08), mouth="laugh"),  # 大わらい
+    "stern": dict(eye="narrow", tilt=0.05, lid=1.3, brow=(0.04, -0.05, 0.0), mouth="flat"),  # きびしい
+    "fierce": dict(eye="almond", tilt=0.09, lid=1.4, brow=(0.05, -0.08, -0.02), mouth="shout"),  # 気合い
+    "cool": dict(eye="narrow", tilt=0.04, lid=1.1, brow=(0.02, -0.01, 0.02), mouth="small"),  # 落ちついた
+    "wise": dict(eye="closed_calm", tilt=-0.03, lid=1.0, brow=(0.035, 0.03, 0.08), mouth="gentle", lines=True),  # ものしり
+    "determined": dict(eye="almond", tilt=0.06, lid=1.2, brow=(0.04, -0.05, 0.01), mouth="firm"),  # がんばる
+    "playful": dict(eye="big", tilt=0.02, lid=0.9, brow=(0.022, 0.05, 0.06), mouth="cat"),  # いたずら
+    "shy": dict(eye="round", tilt=-0.04, lid=0.9, brow=(0.018, 0.06, 0.05), mouth="small", blush=0.7),  # はずかしがり
+    "jolly": dict(eye="closed_happy", tilt=0.0, lid=1.1, brow=(0.035, 0.05, 0.1), mouth="grin", lines=True, blush=0.6),  # ふくふく
+    "dreamy": dict(eye="sleepy", tilt=-0.02, lid=1.0, brow=(0.018, 0.03, 0.05), mouth="gentle"),  # うっとり
+    "proud": dict(eye="almond", tilt=0.05, lid=1.2, brow=(0.03, -0.02, 0.04), mouth="smirk"),  # 自信
+}
+
+
+def face_shape_default(sp):
+    b = sp.get("build", "slim")
+    if b == "child" or b == "stout":
+        return "round"
+    if sp.get("eyes") == "lashes":
+        return "heart" if b == "lithe" else "oval"
+    return "square" if b in ("muscle", "elder") else "oval"
+
+
+def expr_default(sp):
+    return {"elder": "wise", "child": "cheerful", "muscle": "determined", "stout": "jolly", "lithe": "serene"}.get(sp.get("build", "slim"), "gentle")
+
+
+def paint_face(sp):
+    import numpy as np
+    f = dict(FACE_PRESETS.get((sp.get("face") or {}).get("expr") or expr_default(sp), FACE_PRESETS["gentle"]))
+    f.update({k: v for k, v in (sp.get("face") or {}).items() if k not in ("expr", "shape")})
+    female = sp.get("eyes") == "lashes" or f.get("lashes")
+    N = FACE * 2
+    xs = (np.arange(N) + 0.5) / N * 2 - 1
+    X, Y = np.meshgrid(xs, -xs)
+    px = 2.0 / N  # 1 画素のはば
+    skin = np.array(srgb(sp["skin"]), dtype=np.float32) / 255
+    img = np.ones((N, N, 3), dtype=np.float32) * skin
+
+    def mix(mask, col, a=1.0):
+        m = np.clip(mask, 0, 1)[..., None] * a
+        img[:] = img * (1 - m) + np.array(col, dtype=np.float32)[None, None, :] * m
+
+    def soft(d, w):  # d < 0 が中（ふちを w のはばでぼかす）
+        return np.clip(0.5 - d / max(w, px), 0, 1)
+
+    def ell(cx, cy, rx, ry, p=2.0):
+        return (np.abs((X - cx) / rx) ** p + np.abs((Y - cy) / ry) ** p) ** (1 / p) - 1
+
+    def stroke(pts, w, col, a=1.0, taper=False):
+        d = np.full(X.shape, 9.0, dtype=np.float32)
+        wid = np.full(X.shape, w, dtype=np.float32)
+        n = len(pts) - 1
+        for i in range(n):
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            vx, vy = x1 - x0, y1 - y0
+            L2 = vx * vx + vy * vy + 1e-9
+            t = np.clip(((X - x0) * vx + (Y - y0) * vy) / L2, 0, 1)
+            dd = np.hypot(X - (x0 + t * vx), Y - (y0 + t * vy))
+            ww = w * (np.sin(np.pi * (i + t) / n) * 0.8 + 0.2) if taper else w
+            better = dd < d
+            d = np.where(better, dd, d)
+            wid = np.where(better, ww, wid)
+        mix(soft(d - wid, px * 1.2), col, a)
+
+    def curve(fn, x0, x1, n=24):
+        return [(x0 + (x1 - x0) * i / n, fn(x0 + (x1 - x0) * i / n)) for i in range(n + 1)]
+
+    dark = lambda c, k: tuple(max(0, v * k) for v in c)
+    # 肌のかげと血色（はしを少し暗く・ほお・あごの下）
+    mix(np.clip((np.hypot(X * 0.9, Y) - 0.55) / 0.5, 0, 1), dark(skin, 0.86), 0.55)
+    blush = f.get("blush", 0.45 if female else 0.3)
+    for s in (-1, 1):
+        mix(soft(ell(s * 0.4, -0.3, 0.2, 0.12), 0.12), (0.95, 0.5, 0.5), blush * 0.6)
+    mix(soft(ell(0, -0.95, 0.5, 0.18), 0.15), dark(skin, 0.8), 0.35)
+    # 鼻（横のかげと、小さな鼻の穴）
+    ns = f.get("nose", "small")
+    nl = {"small": 0.14, "round": 0.16, "long": 0.22, "broad": 0.18}.get(ns, 0.14)
+    stroke([(-0.02, -0.02), (-0.03, -0.1 - nl * 0.6), (-0.045, -0.1 - nl)], 0.012, dark(skin, 0.72), 0.5)
+    nw = 0.07 if ns in ("broad", "round") else 0.05
+    for s in (-1, 1):
+        mix(soft(ell(s * nw, -0.12 - nl, 0.022, 0.014), px * 2), dark(skin, 0.55), 0.7)
+    # 目
+    eye_col = np.array(srgb(f.get("eye_color", sp.get("eye", "#3a2418"))), dtype=np.float32) / 255
+    kind, tilt, lid = f.get("eye", "round"), f.get("tilt", 0.0), f.get("lid", 1.0)
+    ex, ey = 0.35, -0.06
+    size = {"big": (0.185, 0.185), "round": (0.17, 0.16), "almond": (0.18, 0.13), "narrow": (0.18, 0.085), "sleepy": (0.17, 0.09)}
+    line_col = (0.12, 0.08, 0.07)
+    for s in (-1, 1):
+        cx = s * ex
+        if kind in ("closed_happy", "closed_calm"):
+            k = 1 if kind == "closed_happy" else -1
+            stroke(curve(lambda x: ey + k * 0.06 * (1 - ((x - cx) / 0.13) ** 2) + s * tilt * (x - cx), cx - 0.13, cx + 0.13), 0.016 * lid, line_col)
+            if female:
+                stroke([(cx + s * 0.12, ey + 0.01), (cx + s * 0.17, ey + 0.05)], 0.01, line_col)
+            continue
+        rx, ry = size.get(kind, size["round"])
+        # 目の形（上がわは高く、目じりは tilt だけ上へ）
+        Xl = (X - cx) * s
+        top = ey + ry * np.sqrt(np.clip(1 - (Xl / rx) ** 2, 0, 1)) * (1.0 if kind != "sleepy" else 0.55) + tilt * Xl / rx
+        bot = ey - ry * 0.8 * np.sqrt(np.clip(1 - (Xl / rx) ** 2, 0, 1)) + tilt * 0.4 * Xl / rx
+        inside = np.minimum(top - Y, Y - bot)
+        inside = np.where(np.abs(Xl) <= rx, inside, -1)
+        white = soft(-inside, px * 1.5)
+        mix(white, (0.97, 0.96, 0.94))
+        mix(white * np.clip(1 - (top - Y) / 0.06, 0, 1), (0.75, 0.7, 0.72), 0.35)  # 上まぶたのかげ
+        # ひとみ（上が暗く下が明るい）・瞳孔・光
+        ir = min(rx, ry * 1.25) * f.get("iris", 0.62)
+        icx, icy = cx + s * f.get("look", 0.0), ey - ry * 0.05
+        d_ir = np.hypot(X - icx, Y - icy) - ir
+        grad = np.clip((Y - icy) / ir * -0.5 + 0.5, 0, 1)[..., None]
+        iris = eye_col[None, None, :] * (0.45 + 0.9 * grad)
+        m = (soft(d_ir, px * 1.5) * white)[..., None]
+        img[:] = img * (1 - m) + np.clip(iris, 0, 1) * m
+        mix(soft(np.hypot(X - icx, Y - icy) - ir * 0.45, px * 1.5) * white, (0.05, 0.04, 0.04), 0.9)
+        mix(soft(np.hypot(X - icx + 0.035, Y - icy - 0.035) - ir * 0.28, px), (1, 1, 1), 0.95)
+        mix(soft(np.hypot(X - icx - 0.03, Y - icy + 0.04) - ir * 0.12, px), (1, 1, 1), 0.8)
+        # 上まぶたの線（女神は目じりにまつげ）・下のうすい線・二重の線
+        xs_ = np.linspace(-rx, rx, 25)
+        tp = [(cx + s * x, ey + ry * math.sqrt(max(0, 1 - (x / rx) ** 2)) * (1.0 if kind != "sleepy" else 0.55) + tilt * x / rx) for x in xs_]
+        stroke(tp, 0.014 * lid, line_col, taper=False)
+        if female:
+            for j, (a, L) in enumerate(((0.5, 0.06), (0.8, 0.07), (1.05, 0.055))):
+                x0_, y0_ = tp[-1 - j * 2]
+                stroke([(x0_, y0_), (x0_ + s * math.cos(a) * L, y0_ + math.sin(a) * L)], 0.008, line_col)
+        bt = [(cx + s * x, ey - ry * 0.8 * math.sqrt(max(0, 1 - (x / rx) ** 2)) + tilt * 0.4 * x / rx) for x in xs_[6:]]
+        stroke(bt, 0.006, dark(skin, 0.6), 0.6)
+        stroke([(px_, py_ + 0.045) for px_, py_ in tp[5:21]], 0.005, dark(skin, 0.7), 0.6)
+    # まゆ
+    bw, inner, arch = f.get("brow", (0.022, 0.0, 0.05))
+    bcol = tuple(v / 255 for v in srgb(sp.get("brow") or sp.get("hair") or "#2a1b14"))
+    if sp.get("brows_big"):
+        bw *= 1.6
+    for s in (-1, 1):
+        x0, x1 = s * 0.15, s * 0.5
+        stroke(curve(lambda x: 0.2 + inner * (1 - abs(x - x0) / 0.35) + arch * (1 - ((abs(x) - 0.33) / 0.17) ** 2) - 0.03 * abs(x - x0) / 0.35, min(x0, x1), max(x0, x1)), bw, bcol, taper=True)
+    # 年をとった神さまの、目じりと口のまわりのしわ
+    if f.get("lines") or sp.get("build") == "elder":
+        for s in (-1, 1):
+            stroke([(s * 0.52, -0.02), (s * 0.57, -0.06)], 0.006, dark(skin, 0.7), 0.6)
+            stroke([(s * 0.2, -0.28), (s * 0.27, -0.42)], 0.007, dark(skin, 0.75), 0.55)
+    # 口
+    mouth = f.get("mouth", "smile")
+    lip = tuple(v / 255 for v in srgb(f.get("lip", "#c8505a" if female else "#a8463e")))
+    my, mw = -0.45, f.get("mouth_w", 0.15)
+    if mouth in ("grin", "laugh", "shout"):
+        hgt = {"grin": 0.07, "laugh": 0.13, "shout": 0.1}[mouth]
+        shape = np.where(np.abs(X) < mw * 1.2, Y - (my - hgt * np.sqrt(np.clip(1 - (X / (mw * 1.2)) ** 2, 0, 1))), -1)
+        upper = my + (0.0 if mouth != "shout" else 0.02) + 0.02 * (X / mw) ** 2 * (1 if mouth != "shout" else -0.5)
+        inside = np.minimum(upper - Y, shape)
+        mix(soft(-inside, px * 1.5), (0.45, 0.12, 0.14))
+        mix(soft(-np.minimum(inside, Y - (upper - 0.035)), px), (0.98, 0.97, 0.95))  # 上の歯
+        mix(soft(ell(0, my - hgt * 0.8, mw * 0.55, hgt * 0.35), px * 2) * soft(-inside, px), (0.85, 0.4, 0.42))  # 舌
+    elif mouth == "smile":
+        stroke(curve(lambda x: my + 0.05 * (x / mw) ** 2 - 0.02, -mw, mw), 0.012, lip)
+    elif mouth == "gentle":
+        stroke(curve(lambda x: my + 0.025 * (x / mw) ** 2, -mw * 0.8, mw * 0.8), 0.01, lip)
+    elif mouth == "small":
+        stroke(curve(lambda x: my + 0.012 * (x / mw) ** 2, -mw * 0.5, mw * 0.5), 0.01, lip)
+    elif mouth == "flat":
+        stroke(curve(lambda x: my - 0.012 * (x / mw) ** 2, -mw * 0.85, mw * 0.85), 0.012, lip)
+    elif mouth == "firm":
+        stroke(curve(lambda x: my - 0.02 * abs(x / mw), -mw, mw), 0.014, lip)
+    elif mouth == "cat":
+        stroke(curve(lambda x: my + 0.03 * abs(math.sin((x / mw) * math.pi)), -mw, mw), 0.011, lip)
+    elif mouth == "smirk":
+        stroke(curve(lambda x: my + 0.04 * max(0.0, x / mw) ** 2 - 0.005, -mw * 0.8, mw), 0.012, lip)
+    if female and mouth in ("smile", "gentle", "small"):
+        mix(soft(ell(0, my - 0.03, mw * 0.55, 0.028), px * 2), lip, 0.55)  # 下くちびる
+    # 額のしるし
+    mark = sp.get("mark")
+    if mark == "third_eye":
+        mix(soft(ell(0, 0.42, 0.04, 0.08), px), (0.8, 0.15, 0.15)); mix(soft(ell(0, 0.42, 0.02, 0.045), px), (0.15, 0.08, 0.08))
+    elif mark == "bindi":
+        mix(soft(ell(0, 0.33, 0.035, 0.035), px), (0.82, 0.12, 0.16))
+    elif mark == "tilak":
+        mix(soft(ell(0, 0.42, 0.035, 0.15, 3), px), (0.9, 0.78, 0.24)); mix(soft(ell(0, 0.4, 0.012, 0.12, 3), px), (0.82, 0.12, 0.16))
+    elif mark == "dots":
+        for s in (-1, 0, 1):
+            mix(soft(ell(s * 0.09, 0.4, 0.022, 0.022), px), (0.95, 0.95, 0.95))
+    # 2 倍でかいたものを縮める（ふちがなめらかになる）
+    small = img.reshape(FACE, 2, FACE, 2, 3).mean(axis=(1, 3))
+    out = np.ones((FACE, FACE, 4), dtype=np.float32)
+    out[:, :, :3] = np.clip(small, 0, 1)
+    return out
+
+
 # ---- 色の画像（PIL がなくても動くように、bpy の Image に直接ぬる）------------------------------------------
 class Atlas:
     def __init__(self):
-        self.px = [0.0] * (TEX * TEX * 4)
+        import numpy as np
+        self.np = np
+        self.arr = np.zeros((TEX, TEX, 4), dtype=np.float32)  # [行（上から）, 列, RGBA]
+        self.arr[:, :, 3] = 1.0
         self.slots = {}
         self.next = 0
 
     def put(self, x, y, rgb, a=1.0):
         if 0 <= x < TEX and 0 <= y < TEX:
-            i = ((TEX - 1 - y) * TEX + x) * 4  # y は上から
-            self.px[i:i + 4] = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, a]
+            self.arr[y, x] = (rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, a)  # y は上から
 
     def tile(self, color):
         """色のマス。上が明るく下が少し暗い（今の神さまの、ぬりのかげ）。UV の (u0,v0,u1,v1) を返す"""
@@ -68,9 +266,8 @@ class Atlas:
         r, g, b = srgb(color)
         for yy in range(TILE):
             k = 1.0 if SOFT else 1.08 - 0.22 * (yy / (TILE - 1))  # SOFT はかげを AO で焼くので平らな色
-            c = tuple(max(0, min(255, int(v * k))) for v in (r, g, b))
-            for xx in range(TILE):
-                self.put(cx * TILE + xx, cy * TILE + yy, c)
+            c = [max(0, min(255, int(v * k))) / 255 for v in (r, g, b)]
+            self.arr[cy * TILE + yy, cx * TILE:(cx + 1) * TILE, :3] = c
         u0 = (cx * TILE + 2) / TEX
         u1 = ((cx + 1) * TILE - 2) / TEX
         v1 = 1 - (cy * TILE + 2) / TEX
@@ -85,7 +282,10 @@ class Atlas:
                     self.put(x, y, rgb)
 
     def face(self, sp):
-        """左上 128 × 128 = 顔（頭の前半分を正面から写す）。肌・目・まゆ・口・ほお・額のしるし"""
+        """左上 FACE × FACE = 顔（頭の前半分を正面から写す）。肌・目・まゆ・口・ほお・額のしるし"""
+        if SOFT:
+            self.arr[:FACE, :FACE] = paint_face(sp)
+            return
         skin = srgb(sp["skin"])
         for y in range(128):
             for x in range(128):
@@ -146,7 +346,7 @@ class Atlas:
 
     def image(self, name):
         img = bpy.data.images.new(name, TEX, TEX, alpha=False)
-        img.pixels = self.px
+        img.pixels.foreach_set(self.arr[::-1].ravel())  # Blender の画像は下の行から
         return img
 
 
@@ -238,14 +438,20 @@ class Builder:
         vs = g["verts"]
         m = Matrix.Translation(HEAD_C) @ Matrix.Diagonal((HEAD_R * 1.08, HEAD_R * 0.98, HEAD_R, 1))
         bmesh.ops.transform(self.bm, matrix=m, verts=vs)
-        if SOFT:  # 卵がたの顔: 下半分を細め、あごを少し前と下へ
+        if SOFT:  # 顔の形（face.shape）: 下半分の細め方・たての長さ・はば。あごを少し前と下へ
+            shape = (sp.get("face") or {}).get("shape") or face_shape_default(sp)
+            taper, zk, wk = {"oval": (0.32, 1.0, 1.0), "round": (0.14, 0.96, 1.06), "long": (0.3, 1.1, 0.94),
+                             "square": (0.1, 1.0, 1.04), "heart": (0.46, 1.0, 1.05)}.get(shape, (0.32, 1.0, 1.0))
             for v in vs:
+                v.co.x = HEAD_C.x + (v.co.x - HEAD_C.x) * wk
                 t = (HEAD_C.z - v.co.z) / HEAD_R
                 if t > 0:
-                    k = 1 - 0.32 * t * t
+                    k = 1 - taper * t * t
+                    if shape == "square":  # あごの角をのこす
+                        k = 1 - taper * t ** 4
                     v.co.x *= k
                     v.co.y = HEAD_C.y + (v.co.y - HEAD_C.y) * (1 - 0.18 * t * t) - 0.04 * t * t
-                    v.co.z -= 0.06 * t * t
+                    v.co.z = HEAD_C.z - (HEAD_C.z - v.co.z) * zk - 0.06 * t * t
         faces = list({f for v in vs for f in v.link_faces})
         skin_t = self.atlas.tile(sp["skin"])
         for f in faces:
@@ -257,7 +463,7 @@ class Builder:
                 if front:
                     u = 0.5 - p.x / (HEAD_R * 2.2)  # 左手 +X は画面の右（前から見るので反転）
                     w = 0.5 + p.z / (HEAD_R * 2.0)
-                    l[self.uv].uv = (u * 128 / TEX, 1 - (1 - w) * 128 / TEX)
+                    l[self.uv].uv = (u * FACE / TEX, 1 - (1 - w) * FACE / TEX)
                 else:
                     l[self.uv].uv = ((skin_t[0] + skin_t[2]) / 2, (skin_t[1] + skin_t[3]) / 2)
         return faces
@@ -1127,9 +1333,15 @@ def render(gid, views=("front",)):
     sc.world = bpy.data.worlds.new("W"); sc.world.color = (0.55, 0.55, 0.6)
     sc.render.engine = "CYCLES"; sc.cycles.samples = 12; sc.cycles.device = "CPU"
     sc.render.resolution_x = 420; sc.render.resolution_y = 560
+    full = cam.data.ortho_scale
     for v in views:
-        ang = {"front": 0.0, "side": 0.6, "back": math.pi}[v]
+        ang = {"front": 0.0, "side": 0.6, "back": math.pi, "face": 0.25}[v]
+        cam.data.ortho_scale = full
         c = Vector((0, 0, cam.data.ortho_scale * 0.5 - 0.15))
+        if v == "face":  # 顔のアップ（頭のあたり）
+            hz = [(o.matrix_world @ Vector(cc)).z for o in sc.objects if o.type == "MESH" and o.name == "Head" for cc in o.bound_box]
+            cam.data.ortho_scale = 2.6
+            c = Vector((0, 0, (min(hz) + 1.0) if hz else HEIGHT * 0.85))
         d = Vector((math.sin(ang), -math.cos(ang), 0))
         cam.location = c + d * HEIGHT * 3
         cam.rotation_euler = (math.pi / 2, 0, ang)
@@ -1140,4 +1352,4 @@ def render(gid, views=("front",)):
 if __name__ == "__main__":
     for gid in IDS:
         build(gid, SPECS[gid])
-        render(gid, ("front",))
+        render(gid, tuple(os.environ.get("GOD_VIEWS", "front").split(",")))

@@ -28,7 +28,12 @@
 "build": "lithe",
 "back": "peacock",
 "back_color": "#2a9a8a",
-"back_color2": "#3a6fd2"
+"back_color2": "#3a6fd2",
+"face": {
+"expr": "serene",
+"shape": "oval",
+"eye_color": "#2a3a6a"
+}
 },
 "parvati": {
 "name": "パールヴァティー",
@@ -49,7 +54,11 @@
 "jewel": "#2f9a5a",
 "back": "lotus",
 "back_color": "#f08ab0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "gentle",
+"shape": "heart"
+}
 },
 "durga": {
 "name": "ドゥルガー",
@@ -79,7 +88,12 @@
 "back_color": "#f39b2b",
 "back_color2": "#d82a2a",
 "armor": "#e8b83a",
-"height": 5.6
+"height": 5.6,
+"face": {
+"expr": "fierce",
+"shape": "oval",
+"eye_color": "#6a2a1a"
+}
 },
 "ganga": {
 "name": "ガンガー",
@@ -101,7 +115,12 @@
 "build": "lithe",
 "back": "waves",
 "back_color": "#3a9ad8",
-"back_color2": "#9ad8f0"
+"back_color2": "#9ad8f0",
+"face": {
+"expr": "dreamy",
+"shape": "oval",
+"eye_color": "#2a5a7a"
+}
 },
 "yamuna": {
 "name": "ヤムナー",
@@ -122,7 +141,12 @@
 "jewel": "#3a4ab0",
 "back": "ribbons",
 "back_color": "#2a3a88",
-"back_color2": "#7a8ad8"
+"back_color2": "#7a8ad8",
+"face": {
+"expr": "cool",
+"shape": "long",
+"eye_color": "#1a2a5a"
+}
 },
 "annapurna": {
 "name": "アンナプールナー",
@@ -145,7 +169,11 @@
 "aura": "#f3c13a",
 "back": "petals",
 "back_color": "#f39b2b",
-"back_color2": "#f3e04b"
+"back_color2": "#f3e04b",
+"face": {
+"expr": "jolly",
+"shape": "round"
+}
 },
 "sita": {
 "name": "シーター",
@@ -166,7 +194,11 @@
 "build": "lithe",
 "back": "petals",
 "back_color": "#f3c13a",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "shy",
+"shape": "heart"
+}
 },
 "radha": {
 "name": "ラーダー",
@@ -188,7 +220,12 @@
 "build": "lithe",
 "back": "ribbons",
 "back_color": "#f08ab0",
-"back_color2": "#c84aa0"
+"back_color2": "#c84aa0",
+"face": {
+"expr": "dreamy",
+"shape": "heart",
+"eye_color": "#5a2a4a"
+}
 },
 "rati": {
 "name": "ラティ",
@@ -211,7 +248,13 @@
 "height": 4.4,
 "back": "petals",
 "back_color": "#ff4a6a",
-"back_color2": "#ffb0c0"
+"back_color2": "#ffb0c0",
+"face": {
+"expr": "playful",
+"shape": "round",
+"eye_color": "#8a2a4a",
+"lip": "#e05a7a"
+}
 },
 "ushas": {
 "name": "ウシャス",
@@ -232,7 +275,12 @@
 "right_item": "flower",
 "back": "sun",
 "back_color": "#ffb36a",
-"back_color2": "#ff6a8a"
+"back_color2": "#ff6a8a",
+"face": {
+"expr": "cheerful",
+"shape": "oval",
+"eye_color": "#a0602a"
+}
 },
 "prithvi": {
 "name": "プリティヴィー",
@@ -254,7 +302,13 @@
 "flower_color": "#f3e04b",
 "build": "stout",
 "back": "mountain",
-"back_color": "#4a9a3a"
+"back_color": "#4a9a3a",
+"face": {
+"expr": "gentle",
+"shape": "round",
+"eye_color": "#4a3a1a",
+"nose": "round"
+}
 },
 "aditi": {
 "name": "アディティ",
@@ -278,7 +332,11 @@
 "build": "elder",
 "back": "stars",
 "back_color": "#5ab0e8",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "wise",
+"shape": "oval"
+}
 },
 "gayatri": {
 "name": "ガーヤトリー",
@@ -306,7 +364,12 @@
 "jewel": "#f39b2b",
 "back": "lotus",
 "back_color": "#f8e070",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "serene",
+"shape": "long",
+"eye_color": "#8a6a1a"
+}
 },
 "kartikeya": {
 "name": "カールッティケーヤ",
@@ -331,7 +394,11 @@
 "back": "peacock",
 "back_color": "#2a7ac8",
 "back_color2": "#2a9a5a",
-"height": 5.0
+"height": 5.0,
+"face": {
+"expr": "proud",
+"shape": "oval"
+}
 },
 "nandi": {
 "name": "ナンディ",
@@ -350,7 +417,10 @@
 "sash": "#e8b83a",
 "build": "muscle",
 "height": 6.0,
-"scarf": "#e84a5a"
+"scarf": "#e84a5a",
+"face": {
+"expr": "gentle"
+}
 },
 "hanuman": {
 "name": "ハヌマーン",
@@ -374,7 +444,10 @@
 "scarf": "#f3c13a",
 "back": "clouds",
 "back_color": "#ffffff",
-"back_color2": "#e8eef8"
+"back_color2": "#e8eef8",
+"face": {
+"expr": "cheerful"
+}
 },
 "ayyappan": {
 "name": "アイヤッパン",
@@ -393,7 +466,11 @@
 "eyes": "smile",
 "build": "lithe",
 "back": "tree",
-"back_color": "#3a8a3a"
+"back_color": "#3a8a3a",
+"face": {
+"expr": "cool",
+"shape": "long"
+}
 },
 "matsya": {
 "name": "マツヤ",
@@ -412,7 +489,10 @@
 "right_item": "lotus",
 "back": "waves",
 "back_color": "#3a8ad8",
-"back_color2": "#f3e04b"
+"back_color2": "#f3e04b",
+"face": {
+"expr": "playful"
+}
 },
 "kurma": {
 "name": "クールマ",
@@ -434,7 +514,10 @@
 "height": 4.6,
 "back": "waves",
 "back_color": "#2a9a7a",
-"back_color2": "#7ad0b0"
+"back_color2": "#7ad0b0",
+"face": {
+"expr": "dreamy"
+}
 },
 "varaha": {
 "name": "ヴァラーハ",
@@ -454,7 +537,10 @@
 "muzzle": "#c8b0b8",
 "build": "muscle",
 "height": 5.8,
-"armor": "#e8b83a"
+"armor": "#e8b83a",
+"face": {
+"expr": "determined"
+}
 },
 "narasimha": {
 "name": "ナラシンハ",
@@ -476,7 +562,10 @@
 "height": 6.0,
 "back": "flames",
 "back_color": "#f39b2b",
-"back_color2": "#e84a2a"
+"back_color2": "#e84a2a",
+"face": {
+"expr": "fierce"
+}
 },
 "vamana": {
 "name": "ヴァーマナ",
@@ -497,7 +586,12 @@
 "build": "child",
 "height": 3.6,
 "hat": "kasa",
-"hat_color": "#e8c070"
+"hat_color": "#e8c070",
+"face": {
+"expr": "cheerful",
+"shape": "round",
+"nose": "round"
+}
 },
 "parashurama": {
 "name": "パラシュラーマ",
@@ -518,7 +612,12 @@
 "build": "muscle",
 "mustache": "#3a2a1a",
 "scarf": "#f7f3e8",
-"height": 5.7
+"height": 5.7,
+"face": {
+"expr": "stern",
+"shape": "square",
+"nose": "long"
+}
 },
 "rama": {
 "name": "ラーマ",
@@ -541,7 +640,12 @@
 "halo_color": "#f3c13a",
 "armor": "#e8b83a",
 "scarf": "#f3c13a",
-"height": 5.6
+"height": 5.6,
+"face": {
+"expr": "serene",
+"shape": "oval",
+"eye_color": "#1a2a4a"
+}
 },
 "balarama": {
 "name": "バララーマ",
@@ -564,7 +668,12 @@
 "scarf": "#2a4ab0",
 "back": "clouds",
 "back_color": "#ffffff",
-"back_color2": "#c8d8f8"
+"back_color2": "#c8d8f8",
+"face": {
+"expr": "laugh",
+"shape": "square",
+"nose": "broad"
+}
 },
 "kalki": {
 "name": "カルキ",
@@ -587,7 +696,12 @@
 "back": "wings",
 "back_color": "#ffffff",
 "back_color2": "#e8eef8",
-"height": 5.6
+"height": 5.6,
+"face": {
+"expr": "proud",
+"shape": "long",
+"eye_color": "#2a4a7a"
+}
 },
 "indra": {
 "name": "インドラ",
@@ -611,7 +725,12 @@
 "build": "muscle",
 "armor": "#e8b83a",
 "back": "rainbow",
-"height": 5.8
+"height": 5.8,
+"face": {
+"expr": "proud",
+"shape": "square",
+"eye_color": "#2a4a8a"
+}
 },
 "agni": {
 "name": "アグニ",
@@ -631,7 +750,12 @@
 "back": "flames",
 "back_color": "#f39b2b",
 "back_color2": "#e84a2a",
-"brows_big": "#c83a1a"
+"brows_big": "#c83a1a",
+"face": {
+"expr": "cheerful",
+"shape": "heart",
+"eye_color": "#c8601a"
+}
 },
 "varuna": {
 "name": "ヴァルナ",
@@ -654,7 +778,13 @@
 "back": "waves",
 "back_color": "#2a6ab0",
 "back_color2": "#3ad8c8",
-"mustache": "#1e1612"
+"mustache": "#1e1612",
+"face": {
+"expr": "cool",
+"shape": "long",
+"eye_color": "#1a6a6a",
+"nose": "long"
+}
 },
 "vayu": {
 "name": "ヴァーユ",
@@ -675,7 +805,12 @@
 "back": "wings",
 "back_color": "#8ad0f0",
 "back_color2": "#ffffff",
-"scarf": "#bce8fc"
+"scarf": "#bce8fc",
+"face": {
+"expr": "playful",
+"shape": "heart",
+"eye_color": "#3a7aa0"
+}
 },
 "surya": {
 "name": "スーリヤ",
@@ -697,7 +832,12 @@
 "back": "sun",
 "back_color": "#f39b2b",
 "back_color2": "#f3e04b",
-"height": 5.6
+"height": 5.6,
+"face": {
+"expr": "proud",
+"shape": "oval",
+"eye_color": "#b07010"
+}
 },
 "chandra": {
 "name": "チャンドラ",
@@ -719,7 +859,12 @@
 "build": "lithe",
 "back": "moon",
 "back_color": "#f6f1d0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "dreamy",
+"shape": "oval",
+"eye_color": "#5a6a9a"
+}
 },
 "yama": {
 "name": "ヤマ",
@@ -742,7 +887,12 @@
 "mustache": "#1e1612",
 "brows_big": "#1e1612",
 "armor": "#3a3a5a",
-"height": 5.8
+"height": 5.8,
+"face": {
+"expr": "stern",
+"shape": "square",
+"nose": "broad"
+}
 },
 "kubera": {
 "name": "クベーラ",
@@ -765,7 +915,12 @@
 "aura": "#f3c13a",
 "back": "petals",
 "back_color": "#f3c13a",
-"back_color2": "#f8e070"
+"back_color2": "#f8e070",
+"face": {
+"expr": "jolly",
+"shape": "round",
+"nose": "round"
+}
 },
 "mitra": {
 "name": "ミトラ",
@@ -785,7 +940,11 @@
 "eyes": "smile",
 "back": "ribbons",
 "back_color": "#f7a03a",
-"back_color2": "#f3e04b"
+"back_color2": "#f3e04b",
+"face": {
+"expr": "gentle",
+"shape": "round"
+}
 },
 "vishvakarma": {
 "name": "ヴィシュヴァカルマン",
@@ -807,7 +966,12 @@
 "mustache": "#e8e8e8",
 "back": "stars",
 "back_color": "#c8d0dc",
-"back_color2": "#f3c13a"
+"back_color2": "#f3c13a",
+"face": {
+"expr": "wise",
+"shape": "long",
+"nose": "long"
+}
 },
 "dhanvantari": {
 "name": "ダンヴァンタリ",
@@ -832,7 +996,11 @@
 "aura": "#7ad08a",
 "back": "waves",
 "back_color": "#2a8ab0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "serene",
+"shape": "oval"
+}
 },
 "kama": {
 "name": "カーマ",
@@ -853,7 +1021,12 @@
 "build": "lithe",
 "back": "wings",
 "back_color": "#4ab04a",
-"back_color2": "#a0e070"
+"back_color2": "#a0e070",
+"face": {
+"expr": "playful",
+"shape": "heart",
+"lip": "#d05a6a"
+}
 },
 "nasatya": {
 "name": "ナーサティヤ",
@@ -874,7 +1047,11 @@
 "build": "lithe",
 "back": "wings",
 "back_color": "#f3c13a",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "cheerful",
+"shape": "oval"
+}
 },
 "dasra": {
 "name": "ダスラ",
@@ -896,7 +1073,11 @@
 "build": "lithe",
 "back": "wings",
 "back_color": "#3aa0d8",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "cool",
+"shape": "oval"
+}
 },
 "mangala": {
 "name": "マンガラ",
@@ -918,7 +1099,12 @@
 "build": "muscle",
 "back": "flames",
 "back_color": "#e85a4a",
-"back_color2": "#c83a2a"
+"back_color2": "#c83a2a",
+"face": {
+"expr": "fierce",
+"shape": "square",
+"eye_color": "#8a2a1a"
+}
 },
 "budha": {
 "name": "ブダ",
@@ -939,7 +1125,12 @@
 "height": 4.4,
 "back": "stars",
 "back_color": "#8ac86a",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "playful",
+"shape": "round",
+"eye_color": "#2a6a2a"
+}
 },
 "brihaspati": {
 "name": "ブリハスパティ",
@@ -960,7 +1151,12 @@
 "build": "elder",
 "back": "lotus",
 "back_color": "#f3d04b",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "wise",
+"shape": "round",
+"nose": "broad"
+}
 },
 "shukra": {
 "name": "シュクラ",
@@ -981,7 +1177,12 @@
 "build": "elder",
 "back": "stars",
 "back_color": "#ffffff",
-"back_color2": "#e8eef8"
+"back_color2": "#e8eef8",
+"face": {
+"expr": "wise",
+"shape": "long",
+"eye_color": "#6a6a8a"
+}
 },
 "shani": {
 "name": "シャニ",
@@ -1000,7 +1201,12 @@
 "left_item": "book",
 "back": "wings",
 "back_color": "#2a2a4a",
-"back_color2": "#4a5a8a"
+"back_color2": "#4a5a8a",
+"face": {
+"expr": "cool",
+"shape": "long",
+"eye_color": "#1a2a5a"
+}
 },
 "rahu": {
 "name": "ラーフ",
@@ -1020,7 +1226,12 @@
 "cape": "#2a3a5a",
 "back": "moon",
 "back_color": "#8a9ab8",
-"back_color2": "#2a3a5a"
+"back_color2": "#2a3a5a",
+"face": {
+"expr": "proud",
+"shape": "long",
+"eye_color": "#3a3a6a"
+}
 },
 "ketu": {
 "name": "ケートゥ",
@@ -1040,7 +1251,11 @@
 "cape": "#5a3a2a",
 "back": "ribbons",
 "back_color": "#f3a03a",
-"back_color2": "#5a3a2a"
+"back_color2": "#5a3a2a",
+"face": {
+"expr": "dreamy",
+"shape": "oval"
+}
 },
 "dattatreya": {
 "name": "ダッタートレーヤ",
@@ -1065,7 +1280,11 @@
 "left_item": "pot",
 "build": "elder",
 "back": "tree",
-"back_color": "#4a8a3a"
+"back_color": "#4a8a3a",
+"face": {
+"expr": "serene",
+"shape": "oval"
+}
 },
 "ame_no_minakanushi": {
 "name": "天之御中主神",
@@ -1093,7 +1312,12 @@
 "back": "stars",
 "back_color": "#f3e04b",
 "back_color2": "#ffffff",
-"aura": "#ffffff"
+"aura": "#ffffff",
+"face": {
+"expr": "serene",
+"shape": "oval",
+"eye_color": "#8a7a2a"
+}
 },
 "takamimusubi": {
 "name": "高御産巣日神",
@@ -1120,7 +1344,11 @@
 "build": "elder",
 "back": "sun",
 "back_color": "#f3c13a",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "wise",
+"shape": "long"
+}
 },
 "kamimusubi": {
 "name": "神産巣日神",
@@ -1147,7 +1375,11 @@
 "halo_color": "#c8e8a0",
 "back": "petals",
 "back_color": "#a0e0a0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "gentle",
+"shape": "round"
+}
 },
 "kuni_no_tokotachi": {
 "name": "国之常立神",
@@ -1173,7 +1405,12 @@
 "jewel": "#7a5a2a",
 "build": "elder",
 "back": "mountain",
-"back_color": "#8a6a3a"
+"back_color": "#8a6a3a",
+"face": {
+"expr": "stern",
+"shape": "square",
+"nose": "broad"
+}
 },
 "toyokumono": {
 "name": "豊雲野神",
@@ -1197,7 +1434,11 @@
 "left_item": "rice",
 "back": "clouds",
 "back_color": "#ffffff",
-"back_color2": "#c8e0f0"
+"back_color2": "#c8e0f0",
+"face": {
+"expr": "dreamy",
+"shape": "round"
+}
 },
 "izanagi": {
 "name": "イザナギ",
@@ -1220,7 +1461,11 @@
 "right_item": "jewel",
 "jewel": "#c8e8ff",
 "back": "rainbow",
-"height": 5.6
+"height": 5.6,
+"face": {
+"expr": "proud",
+"shape": "square"
+}
 },
 "izanami": {
 "name": "イザナミ",
@@ -1246,7 +1491,12 @@
 "flower_color": "#f7f3e8",
 "back": "ribbons",
 "back_color": "#9a3a6a",
-"back_color2": "#e8c0d8"
+"back_color2": "#e8c0d8",
+"face": {
+"expr": "serene",
+"shape": "oval",
+"eye_color": "#4a2a4a"
+}
 },
 "tsukuyomi": {
 "name": "ツクヨミ",
@@ -1272,7 +1522,12 @@
 "build": "lithe",
 "back": "moon",
 "back_color": "#e8eef8",
-"back_color2": "#c8d8f8"
+"back_color2": "#c8d8f8",
+"face": {
+"expr": "cool",
+"shape": "long",
+"eye_color": "#2a2a6a"
+}
 },
 "oyamatsumi": {
 "name": "大山津見神",
@@ -1297,7 +1552,12 @@
 "cape": "#4a7a3a",
 "build": "elder",
 "back": "mountain",
-"back_color": "#4a7a3a"
+"back_color": "#4a7a3a",
+"face": {
+"expr": "jolly",
+"shape": "square",
+"nose": "broad"
+}
 },
 "kagutsuchi": {
 "name": "カグツチ",
@@ -1322,7 +1582,12 @@
 "height": 4.0,
 "back": "flames",
 "back_color": "#f37a2b",
-"back_color2": "#e84a2a"
+"back_color2": "#e84a2a",
+"face": {
+"expr": "playful",
+"shape": "round",
+"eye_color": "#c8501a"
+}
 },
 "shinatsuhiko": {
 "name": "志那都比古神",
@@ -1349,7 +1614,12 @@
 "back": "ribbons",
 "back_color": "#5ab0d8",
 "back_color2": "#ffffff",
-"scarf": "#a8d8f0"
+"scarf": "#a8d8f0",
+"face": {
+"expr": "cheerful",
+"shape": "heart",
+"eye_color": "#2a6a9a"
+}
 },
 "kukunochi": {
 "name": "久久能智神",
@@ -1372,7 +1642,12 @@
 "flower_color": "#4a9a3a",
 "right_item": "sakaki",
 "back": "tree",
-"back_color": "#4a9a3a"
+"back_color": "#4a9a3a",
+"face": {
+"expr": "gentle",
+"shape": "long",
+"eye_color": "#2a5a2a"
+}
 },
 "kanayamahiko": {
 "name": "金山毘古神",
@@ -1396,7 +1671,12 @@
 "build": "muscle",
 "armor": "#6a6a78",
 "brows_big": "#1e1612",
-"height": 5.8
+"height": 5.8,
+"face": {
+"expr": "determined",
+"shape": "square",
+"nose": "broad"
+}
 },
 "mizuhanome": {
 "name": "ミヅハノメ",
@@ -1423,7 +1703,12 @@
 "build": "lithe",
 "back": "waves",
 "back_color": "#7ad0e8",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "shy",
+"shape": "round",
+"eye_color": "#2a6a8a"
+}
 },
 "kayanohime": {
 "name": "カヤノヒメ",
@@ -1449,7 +1734,12 @@
 "flower_color": "#a0d060",
 "back": "petals",
 "back_color": "#a0d060",
-"back_color2": "#f3e04b"
+"back_color2": "#f3e04b",
+"face": {
+"expr": "gentle",
+"shape": "round",
+"eye_color": "#4a5a1a"
+}
 },
 "ame_no_uzume": {
 "name": "アメノウズメ",
@@ -1477,7 +1767,12 @@
 "build": "lithe",
 "back": "ribbons",
 "back_color": "#ff8ab0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "laugh",
+"shape": "round",
+"lip": "#e05a6a"
+}
 },
 "tajikarao": {
 "name": "アメノタヂカラオ",
@@ -1500,7 +1795,12 @@
 "beard": "#1e1612",
 "build": "muscle",
 "height": 6.3,
-"brows_big": "#1e1612"
+"brows_big": "#1e1612",
+"face": {
+"expr": "determined",
+"shape": "square",
+"nose": "broad"
+}
 },
 "omoikane": {
 "name": "オモイカネ",
@@ -1526,7 +1826,12 @@
 "fan_color": "#3a5a9a",
 "build": "elder",
 "hat": "eboshi",
-"mustache": "#e8e8e8"
+"mustache": "#e8e8e8",
+"face": {
+"expr": "wise",
+"shape": "long",
+"nose": "long"
+}
 },
 "ame_no_koyane": {
 "name": "アメノコヤネ",
@@ -1549,7 +1854,11 @@
 "right_item": "scroll",
 "left_item": "sakaki",
 "hat": "eboshi",
-"aura": "#ffffff"
+"aura": "#ffffff",
+"face": {
+"expr": "serene",
+"shape": "oval"
+}
 },
 "futodama": {
 "name": "フトダマ",
@@ -1574,7 +1883,11 @@
 "jewel": "#2a7a5a",
 "back": "ribbons",
 "back_color": "#2a7a5a",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "gentle",
+"shape": "oval"
+}
 },
 "ishikoridome": {
 "name": "イシコリドメ",
@@ -1599,7 +1912,11 @@
 "right_item": "mirror",
 "back": "sun",
 "back_color": "#d8dce8",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "cool",
+"shape": "oval"
+}
 },
 "tamanooya": {
 "name": "タマノオヤ",
@@ -1624,7 +1941,11 @@
 "jewel": "#2aa070",
 "back": "stars",
 "back_color": "#e84a5a",
-"back_color2": "#3aa06a"
+"back_color2": "#3aa06a",
+"face": {
+"expr": "cheerful",
+"shape": "round"
+}
 },
 "okuninushi": {
 "name": "オオクニヌシ",
@@ -1650,7 +1971,12 @@
 "eyes": "smile",
 "build": "stout",
 "ears": "big",
-"height": 5.0
+"height": 5.0,
+"face": {
+"expr": "jolly",
+"shape": "round",
+"nose": "round"
+}
 },
 "sukunabikona": {
 "name": "スクナビコナ",
@@ -1677,7 +2003,11 @@
 "build": "child",
 "height": 2.9,
 "hat": "kasa",
-"hat_color": "#7ab040"
+"hat_color": "#7ab040",
+"face": {
+"expr": "playful",
+"shape": "round"
+}
 },
 "kotoshironushi": {
 "name": "コトシロヌシ（えびす）",
@@ -1703,7 +2033,12 @@
 "eyes": "smile",
 "build": "stout",
 "ears": "big",
-"hat": "eboshi"
+"hat": "eboshi",
+"face": {
+"expr": "laugh",
+"shape": "round",
+"nose": "round"
+}
 },
 "takeminakata": {
 "name": "タケミナカタ",
@@ -1727,7 +2062,11 @@
 "cape": "#2a4a3a",
 "build": "muscle",
 "armor": "#3a6a4a",
-"height": 5.9
+"height": 5.9,
+"face": {
+"expr": "fierce",
+"shape": "square"
+}
 },
 "kushinadahime": {
 "name": "クシナダヒメ",
@@ -1755,7 +2094,11 @@
 "build": "lithe",
 "back": "petals",
 "back_color": "#ff8ab0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "shy",
+"shape": "heart"
+}
 },
 "suseribime": {
 "name": "スセリビメ",
@@ -1780,7 +2123,12 @@
 "right_item": "scroll",
 "back": "ribbons",
 "back_color": "#8a3ab0",
-"back_color2": "#e8c0f0"
+"back_color2": "#e8c0f0",
+"face": {
+"expr": "proud",
+"shape": "heart",
+"eye_color": "#4a2a5a"
+}
 },
 "takemikazuchi": {
 "name": "タケミカヅチ",
@@ -1811,7 +2159,12 @@
 "back_color": "#e8b83a",
 "back_color2": "#c83a2a",
 "armor": "#e8b83a",
-"height": 6.0
+"height": 6.0,
+"face": {
+"expr": "fierce",
+"shape": "square",
+"eye_color": "#6a5a1a"
+}
 },
 "futsunushi": {
 "name": "フツヌシ",
@@ -1837,7 +2190,11 @@
 "armor": "#c8d0dc",
 "back": "stars",
 "back_color": "#c8d0dc",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "stern",
+"shape": "long"
+}
 },
 "ninigi": {
 "name": "ニニギ",
@@ -1863,7 +2220,11 @@
 "halo_color": "#f3e7b0",
 "back": "clouds",
 "back_color": "#f3e7b0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "cheerful",
+"shape": "oval"
+}
 },
 "sarutahiko": {
 "name": "サルタヒコ",
@@ -1889,7 +2250,12 @@
 "build": "muscle",
 "nose": "long",
 "height": 6.2,
-"brows_big": "#3a2a1a"
+"brows_big": "#3a2a1a",
+"face": {
+"expr": "proud",
+"shape": "square",
+"nose": "long"
+}
 },
 "konohanasakuya": {
 "name": "コノハナサクヤヒメ",
@@ -1916,7 +2282,12 @@
 "build": "lithe",
 "back": "petals",
 "back_color": "#ffc0d8",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "serene",
+"shape": "heart",
+"lip": "#e07090"
+}
 },
 "iwanagahime": {
 "name": "イワナガヒメ",
@@ -1942,7 +2313,12 @@
 "jewel": "#8a8a9a",
 "build": "stout",
 "back": "mountain",
-"back_color": "#8a8a9a"
+"back_color": "#8a8a9a",
+"face": {
+"expr": "gentle",
+"shape": "round",
+"nose": "round"
+}
 },
 "hoori": {
 "name": "ホオリ（山幸）",
@@ -1967,7 +2343,11 @@
 "jewel": "#4ac0e0",
 "back": "tree",
 "back_color": "#4a8a3a",
-"scarf": "#4ac0e0"
+"scarf": "#4ac0e0",
+"face": {
+"expr": "gentle",
+"shape": "oval"
+}
 },
 "hoderi": {
 "name": "ホデリ（海幸）",
@@ -1992,7 +2372,11 @@
 "build": "muscle",
 "back": "waves",
 "back_color": "#2a6ab0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "laugh",
+"shape": "square"
+}
 },
 "toyotamahime": {
 "name": "トヨタマヒメ",
@@ -2019,7 +2403,12 @@
 "build": "lithe",
 "back": "ribbons",
 "back_color": "#2aa0a0",
-"back_color2": "#c8f0f0"
+"back_color2": "#c8f0f0",
+"face": {
+"expr": "dreamy",
+"shape": "long",
+"eye_color": "#1a6a6a"
+}
 },
 "tamayorihime": {
 "name": "タマヨリヒメ",
@@ -2045,7 +2434,12 @@
 "right_item": "pot",
 "back": "petals",
 "back_color": "#4a7ad8",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "gentle",
+"shape": "oval",
+"eye_color": "#2a4a7a"
+}
 },
 "ukanomitama": {
 "name": "ウカノミタマ",
@@ -2074,7 +2468,12 @@
 "back": "petals",
 "back_color": "#f3e04b",
 "back_color2": "#e84a2a",
-"ears": "big"
+"ears": "big",
+"face": {
+"expr": "playful",
+"shape": "heart",
+"eye_color": "#a0601a"
+}
 },
 "toyouke": {
 "name": "トヨウケ",
@@ -2099,7 +2498,11 @@
 "right_item": "rice",
 "left_item": "pot",
 "build": "stout",
-"aura": "#f3c13a"
+"aura": "#f3c13a",
+"face": {
+"expr": "jolly",
+"shape": "round"
+}
 },
 "ogetsuhime": {
 "name": "オオゲツヒメ",
@@ -2127,7 +2530,11 @@
 "build": "stout",
 "back": "petals",
 "back_color": "#f39b2b",
-"back_color2": "#7a9a3a"
+"back_color2": "#7a9a3a",
+"face": {
+"expr": "cheerful",
+"shape": "round"
+}
 },
 "kukurihime": {
 "name": "ククリヒメ",
@@ -2154,7 +2561,11 @@
 "build": "lithe",
 "back": "ribbons",
 "back_color": "#ffffff",
-"back_color2": "#c8d8f0"
+"back_color2": "#c8d8f0",
+"face": {
+"expr": "serene",
+"shape": "oval"
+}
 },
 "sokotsutsuo": {
 "name": "底筒男命",
@@ -2181,7 +2592,11 @@
 "back_color": "#1e3a6a",
 "back_color2": "#ffffff",
 "mustache": "#1e1612",
-"height": 5.4
+"height": 5.4,
+"face": {
+"expr": "stern",
+"shape": "square"
+}
 },
 "nakatsutsuo": {
 "name": "中筒男命",
@@ -2207,7 +2622,11 @@
 "back": "ribbons",
 "back_color": "#2a5a9a",
 "back_color2": "#ffffff",
-"height": 5.6
+"height": 5.6,
+"face": {
+"expr": "determined",
+"shape": "square"
+}
 },
 "uwatsutsuo": {
 "name": "表筒男命",
@@ -2233,7 +2652,11 @@
 "back": "wings",
 "back_color": "#ffffff",
 "back_color2": "#4a8ad8",
-"height": 5.0
+"height": 5.0,
+"face": {
+"expr": "cheerful",
+"shape": "oval"
+}
 },
 "tagorihime": {
 "name": "タゴリヒメ",
@@ -2260,7 +2683,11 @@
 "back": "ribbons",
 "back_color": "#c83a5a",
 "back_color2": "#ffffff",
-"height": 5.4
+"height": 5.4,
+"face": {
+"expr": "cool",
+"shape": "long"
+}
 },
 "tagitsuhime": {
 "name": "タギツヒメ",
@@ -2288,7 +2715,11 @@
 "back": "waves",
 "back_color": "#3a8a8a",
 "back_color2": "#ffffff",
-"height": 5.1
+"height": 5.1,
+"face": {
+"expr": "serene",
+"shape": "oval"
+}
 },
 "ichikishimahime": {
 "name": "イチキシマヒメ",
@@ -2317,7 +2748,11 @@
 "back": "petals",
 "back_color": "#ff8ab0",
 "back_color2": "#e8b83a",
-"height": 4.4
+"height": 4.4,
+"face": {
+"expr": "cheerful",
+"shape": "round"
+}
 },
 "sokotsuwatatsumi": {
 "name": "底津綿津見神",
@@ -2343,7 +2778,12 @@
 "mustache": "#2a3a5a",
 "back": "waves",
 "back_color": "#1e3a6a",
-"back_color2": "#5a8ad8"
+"back_color2": "#5a8ad8",
+"face": {
+"expr": "wise",
+"shape": "long",
+"eye_color": "#1a3a5a"
+}
 },
 "nakatsuwatatsumi": {
 "name": "中津綿津見神",
@@ -2368,7 +2808,12 @@
 "build": "stout",
 "back": "clouds",
 "back_color": "#4a9ad8",
-"back_color2": "#c8e8f8"
+"back_color2": "#c8e8f8",
+"face": {
+"expr": "jolly",
+"shape": "round",
+"eye_color": "#2a5a7a"
+}
 },
 "uwatsuwatatsumi": {
 "name": "上津綿津見神",
@@ -2392,7 +2837,12 @@
 "jewel": "#8ae0f0",
 "back": "stars",
 "back_color": "#8ae0f0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "playful",
+"shape": "oval",
+"eye_color": "#3a8aa0"
+}
 },
 "hachiman": {
 "name": "八幡大神",
@@ -2421,7 +2871,11 @@
 "back": "wings",
 "back_color": "#ffffff",
 "back_color2": "#e8eef8",
-"height": 5.8
+"height": 5.8,
+"face": {
+"expr": "proud",
+"shape": "square"
+}
 },
 "jingu": {
 "name": "神功皇后",
@@ -2447,7 +2901,11 @@
 "armor": "#c84a3a",
 "back": "waves",
 "back_color": "#2a6ab0",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "determined",
+"shape": "oval"
+}
 },
 "tenjin": {
 "name": "天神さま（菅原道真）",
@@ -2474,7 +2932,11 @@
 "mustache": "#1e1612",
 "back": "petals",
 "back_color": "#e84a6a",
-"back_color2": "#ffffff"
+"back_color2": "#ffffff",
+"face": {
+"expr": "wise",
+"shape": "long"
+}
 },
 "ohatanushi": {
 "name": "大幡主命",
@@ -2497,7 +2959,11 @@
 "right_item": "sakaki",
 "cape": "#e8b83a",
 "build": "muscle",
-"scarf": "#e84a2a"
+"scarf": "#e84a2a",
+"face": {
+"expr": "laugh",
+"shape": "square"
+}
 },
 "kamunaobi": {
 "name": "神直日神",
@@ -2524,7 +2990,11 @@
 "back": "sun",
 "back_color": "#ffffff",
 "back_color2": "#f3e7b0",
-"aura": "#ffffff"
+"aura": "#ffffff",
+"face": {
+"expr": "gentle",
+"shape": "round"
+}
 },
 "ohnaobi": {
 "name": "大直日神",
@@ -2551,7 +3021,11 @@
 "halo_color": "#ffffff",
 "back": "petals",
 "back_color": "#ffffff",
-"back_color2": "#f3e7b0"
+"back_color2": "#f3e7b0",
+"face": {
+"expr": "serene",
+"shape": "oval"
+}
 },
 "yasomagatsuhi": {
 "name": "八十禍津日神",
@@ -2576,6 +3050,10 @@
 "build": "lithe",
 "back": "clouds",
 "back_color": "#8a8a9a",
-"back_color2": "#c8c8d0"
+"back_color2": "#c8c8d0",
+"face": {
+"expr": "shy",
+"shape": "long"
+}
 }
 }
