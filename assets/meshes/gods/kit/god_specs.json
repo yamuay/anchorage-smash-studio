@@ -56,7 +56,7 @@
 "back_color": "#f08ab0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "gentle",
+"expr": "jito_smile",
 "shape": "heart"
 }
 },
@@ -117,7 +117,7 @@
 "back_color": "#3a9ad8",
 "back_color2": "#9ad8f0",
 "face": {
-"expr": "dreamy",
+"expr": "jito_sleepy",
 "shape": "oval",
 "eye_color": "#2a5a7a"
 }
@@ -171,7 +171,7 @@
 "back_color": "#f39b2b",
 "back_color2": "#f3e04b",
 "face": {
-"expr": "jolly",
+"expr": "jito_laugh",
 "shape": "round"
 }
 },
@@ -304,7 +304,7 @@
 "back": "mountain",
 "back_color": "#4a9a3a",
 "face": {
-"expr": "gentle",
+"expr": "jito_droop",
 "shape": "round",
 "eye_color": "#4a3a1a",
 "nose": "round"
@@ -334,7 +334,7 @@
 "back_color": "#5ab0e8",
 "back_color2": "#ffffff",
 "face": {
-"expr": "wise",
+"expr": "jito_droop",
 "shape": "oval"
 }
 },
@@ -366,7 +366,7 @@
 "back_color": "#f8e070",
 "back_color2": "#ffffff",
 "face": {
-"expr": "serene",
+"expr": "jito_droop",
 "shape": "long",
 "eye_color": "#8a6a1a"
 }
@@ -468,7 +468,7 @@
 "back": "tree",
 "back_color": "#3a8a3a",
 "face": {
-"expr": "cool",
+"expr": "jito_side",
 "shape": "long"
 }
 },
@@ -539,7 +539,7 @@
 "height": 5.8,
 "armor": "#e8b83a",
 "face": {
-"expr": "grit"
+"expr": "jito_sharp"
 }
 },
 "narasimha": {
@@ -588,7 +588,7 @@
 "hat": "kasa",
 "hat_color": "#e8c070",
 "face": {
-"expr": "cheerful",
+"expr": "jito_open",
 "shape": "round",
 "nose": "round"
 }
@@ -642,7 +642,7 @@
 "scarf": "#f3c13a",
 "height": 5.6,
 "face": {
-"expr": "serene",
+"expr": "jito",
 "shape": "oval",
 "eye_color": "#1a2a4a"
 }
@@ -698,7 +698,7 @@
 "back_color2": "#e8eef8",
 "height": 5.6,
 "face": {
-"expr": "ohoho",
+"expr": "jito_laugh",
 "shape": "long",
 "eye_color": "#2a4a7a"
 }
@@ -780,7 +780,7 @@
 "back_color2": "#3ad8c8",
 "mustache": "#1e1612",
 "face": {
-"expr": "cool",
+"expr": "jito",
 "shape": "long",
 "eye_color": "#1a6a6a",
 "nose": "long"
@@ -807,7 +807,7 @@
 "back_color2": "#ffffff",
 "scarf": "#bce8fc",
 "face": {
-"expr": "whistle",
+"expr": "jito_up",
 "shape": "heart",
 "eye_color": "#3a7aa0"
 }
@@ -861,7 +861,7 @@
 "back_color": "#f6f1d0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "dreamy",
+"expr": "jito_sleepy",
 "shape": "oval",
 "eye_color": "#5a6a9a"
 }
@@ -942,7 +942,7 @@
 "back_color": "#f7a03a",
 "back_color2": "#f3e04b",
 "face": {
-"expr": "gentle",
+"expr": "jito_smile",
 "shape": "round"
 }
 },
@@ -998,7 +998,7 @@
 "back_color": "#2a8ab0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "serene",
+"expr": "jito",
 "shape": "oval"
 }
 },
@@ -1049,7 +1049,7 @@
 "back_color": "#f3c13a",
 "back_color2": "#ffffff",
 "face": {
-"expr": "cheerful",
+"expr": "jito_open",
 "shape": "oval"
 }
 },
@@ -1075,7 +1075,7 @@
 "back_color": "#3aa0d8",
 "back_color2": "#ffffff",
 "face": {
-"expr": "cool",
+"expr": "jito",
 "shape": "oval"
 }
 },
@@ -1101,7 +1101,7 @@
 "back_color": "#e85a4a",
 "back_color2": "#c83a2a",
 "face": {
-"expr": "angry",
+"expr": "jito_angry",
 "shape": "square",
 "eye_color": "#8a2a1a"
 }
@@ -1179,7 +1179,7 @@
 "back_color": "#ffffff",
 "back_color2": "#e8eef8",
 "face": {
-"expr": "wise",
+"expr": "jito_droop",
 "shape": "long",
 "eye_color": "#6a6a8a"
 }
@@ -1253,7 +1253,7 @@
 "back_color": "#f3a03a",
 "back_color2": "#5a3a2a",
 "face": {
-"expr": "sleepy",
+"expr": "jito_sleepy",
 "shape": "oval"
 }
 },
@@ -1282,7 +1282,7 @@
 "back": "tree",
 "back_color": "#4a8a3a",
 "face": {
-"expr": "serene",
+"expr": "jito",
 "shape": "oval"
 }
 },
@@ -1346,7 +1346,7 @@
 "back_color": "#f3c13a",
 "back_color2": "#ffffff",
 "face": {
-"expr": "wise",
+"expr": "jito_droop",
 "shape": "long"
 }
 },
@@ -1377,7 +1377,7 @@
 "back_color": "#a0e0a0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "moved",
+"expr": "jito_tear",
 "shape": "round"
 }
 },
@@ -1436,7 +1436,7 @@
 "back_color": "#ffffff",
 "back_color2": "#c8e0f0",
 "face": {
-"expr": "sleepy",
+"expr": "jito_sleepy",
 "shape": "round"
 }
 },
@@ -1463,7 +1463,7 @@
 "back": "rainbow",
 "height": 5.6,
 "face": {
-"expr": "ohoho",
+"expr": "jito_laugh",
 "shape": "square"
 }
 },
@@ -1554,7 +1554,7 @@
 "back": "mountain",
 "back_color": "#4a7a3a",
 "face": {
-"expr": "jolly",
+"expr": "jito_laugh",
 "shape": "square",
 "nose": "broad"
 }
@@ -1584,7 +1584,7 @@
 "back_color": "#f37a2b",
 "back_color2": "#e84a2a",
 "face": {
-"expr": "angry",
+"expr": "jito_angry",
 "shape": "round",
 "eye_color": "#c8501a"
 }
@@ -1616,7 +1616,7 @@
 "back_color2": "#ffffff",
 "scarf": "#a8d8f0",
 "face": {
-"expr": "whistle",
+"expr": "jito_up",
 "shape": "heart",
 "eye_color": "#2a6a9a"
 }
@@ -1736,7 +1736,7 @@
 "back_color": "#a0d060",
 "back_color2": "#f3e04b",
 "face": {
-"expr": "pout",
+"expr": "jito_hmm",
 "shape": "round",
 "eye_color": "#4a5a1a"
 }
@@ -1885,7 +1885,7 @@
 "back_color": "#2a7a5a",
 "back_color2": "#ffffff",
 "face": {
-"expr": "surprised",
+"expr": "jito_shock",
 "shape": "oval"
 }
 },
@@ -1943,7 +1943,7 @@
 "back_color": "#e84a5a",
 "back_color2": "#3aa06a",
 "face": {
-"expr": "surprised",
+"expr": "jito_shock",
 "shape": "round"
 }
 },
@@ -1973,7 +1973,7 @@
 "ears": "big",
 "height": 5.0,
 "face": {
-"expr": "jolly",
+"expr": "jito_laugh",
 "shape": "round",
 "nose": "round"
 }
@@ -2005,7 +2005,7 @@
 "hat": "kasa",
 "hat_color": "#7ab040",
 "face": {
-"expr": "playful",
+"expr": "jito_tongue",
 "shape": "round"
 }
 },
@@ -2125,7 +2125,7 @@
 "back_color": "#8a3ab0",
 "back_color2": "#e8c0f0",
 "face": {
-"expr": "ohoho",
+"expr": "jito_laugh",
 "shape": "heart",
 "eye_color": "#4a2a5a"
 }
@@ -2374,7 +2374,7 @@
 "back_color": "#2a6ab0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "laugh",
+"expr": "jito_laugh",
 "shape": "square"
 }
 },
@@ -2405,7 +2405,7 @@
 "back_color": "#2aa0a0",
 "back_color2": "#c8f0f0",
 "face": {
-"expr": "dreamy",
+"expr": "jito_up",
 "shape": "long",
 "eye_color": "#1a6a6a"
 }
@@ -2436,7 +2436,7 @@
 "back_color": "#4a7ad8",
 "back_color2": "#ffffff",
 "face": {
-"expr": "moved",
+"expr": "jito_tear",
 "shape": "oval",
 "eye_color": "#2a4a7a"
 }
@@ -2470,7 +2470,7 @@
 "back_color2": "#e84a2a",
 "ears": "big",
 "face": {
-"expr": "teehee",
+"expr": "jito_tongue",
 "shape": "heart",
 "eye_color": "#a0601a"
 }
@@ -2563,7 +2563,7 @@
 "back_color": "#ffffff",
 "back_color2": "#c8d8f0",
 "face": {
-"expr": "love",
+"expr": "jito_smile",
 "shape": "oval"
 }
 },
@@ -2624,7 +2624,7 @@
 "back_color2": "#ffffff",
 "height": 5.6,
 "face": {
-"expr": "grit",
+"expr": "jito_sharp",
 "shape": "square"
 }
 },
@@ -2654,7 +2654,7 @@
 "back_color2": "#4a8ad8",
 "height": 5.0,
 "face": {
-"expr": "cheerful",
+"expr": "jito_smile",
 "shape": "oval"
 }
 },
@@ -2717,7 +2717,7 @@
 "back_color2": "#ffffff",
 "height": 5.1,
 "face": {
-"expr": "serene",
+"expr": "jito",
 "shape": "oval"
 }
 },
@@ -2750,7 +2750,7 @@
 "back_color2": "#e8b83a",
 "height": 4.4,
 "face": {
-"expr": "sparkle",
+"expr": "jito_open",
 "shape": "round"
 }
 },
@@ -2780,7 +2780,7 @@
 "back_color": "#1e3a6a",
 "back_color2": "#5a8ad8",
 "face": {
-"expr": "wise",
+"expr": "jito_hmm",
 "shape": "long",
 "eye_color": "#1a3a5a"
 }
@@ -2810,7 +2810,7 @@
 "back_color": "#4a9ad8",
 "back_color2": "#c8e8f8",
 "face": {
-"expr": "hungry",
+"expr": "jito_hungry",
 "shape": "round",
 "eye_color": "#2a5a7a"
 }
@@ -2839,7 +2839,7 @@
 "back_color": "#8ae0f0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "teehee",
+"expr": "jito_tongue",
 "shape": "oval",
 "eye_color": "#3a8aa0"
 }
@@ -2903,7 +2903,7 @@
 "back_color": "#2a6ab0",
 "back_color2": "#ffffff",
 "face": {
-"expr": "determined",
+"expr": "jito_sharp",
 "shape": "oval"
 }
 },
@@ -2934,7 +2934,7 @@
 "back_color": "#e84a6a",
 "back_color2": "#ffffff",
 "face": {
-"expr": "wise",
+"expr": "jito_smile",
 "shape": "long"
 }
 },
@@ -2961,7 +2961,7 @@
 "build": "muscle",
 "scarf": "#e84a2a",
 "face": {
-"expr": "laugh",
+"expr": "jito_laugh",
 "shape": "square"
 }
 },
@@ -2992,7 +2992,7 @@
 "back_color2": "#f3e7b0",
 "aura": "#ffffff",
 "face": {
-"expr": "gentle",
+"expr": "jito_smile",
 "shape": "round"
 }
 },
@@ -3023,7 +3023,7 @@
 "back_color": "#ffffff",
 "back_color2": "#f3e7b0",
 "face": {
-"expr": "serene",
+"expr": "jito",
 "shape": "oval"
 }
 },

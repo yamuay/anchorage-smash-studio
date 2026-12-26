@@ -83,6 +83,21 @@ FACE_PRESETS = {
     "jito_grin": dict(eye="narrow", brow=(0.02, -0.02, 0.03), mouth="smirk", base="proud"),  # ジト目でにやり
     "jito_angry": dict(eye="narrow", brow=(0.04, -0.07, 0.0), mouth="flat", base="stern"),  # ジト目でむっ
     "ohoho": dict(eye="almond", brow=(0.022, -0.02, 0.06), mouth="laugh", base="proud"),  # オーホッホ
+    # ジト目をふやした（オーナー 2026-12-26「jitoのパターンをもっと増やして、神々の2/3はjitoパターンにして」）
+    "jito_open": dict(eye="narrow", brow=(0.022, 0.02, 0.04), mouth="grin", base="cheerful"),  # ジト目でしゃべる
+    "jito_smile": dict(eye="narrow", brow=(0.02, 0.02, 0.05), mouth="smile", base="gentle"),  # ジト目でにこっ
+    "jito_side": dict(eye="narrow", brow=(0.02, 0.0, 0.03), mouth="flat", base="cool"),  # ジト目でチラ見
+    "jito_up": dict(eye="narrow", brow=(0.02, 0.03, 0.04), mouth="small", base="dreamy"),  # ジト目で上を見る
+    "jito_shock": dict(eye="narrow", brow=(0.022, 0.08, 0.06), mouth="small", base="cheerful"),  # ジト目でがーん
+    "jito_tongue": dict(eye="narrow", brow=(0.022, 0.04, 0.05), mouth="cat", base="playful"),  # ジト目でてへっ
+    "jito_sleepy": dict(eye="sleepy", brow=(0.02, 0.02, 0.04), mouth="small", base="dreamy"),  # ジト目でねむい
+    "jito_laugh": dict(eye="narrow", brow=(0.024, 0.03, 0.06), mouth="laugh", base="laugh"),  # ジト目で大わらい
+    "jito_wink": dict(eye="big", brow=(0.022, 0.04, 0.05), mouth="cat", base="playful"),  # ジト目でウインク
+    "jito_tear": dict(eye="narrow", brow=(0.02, 0.07, 0.04), mouth="wave", base="shy"),  # ジト目でしょんぼり
+    "jito_hmm": dict(eye="narrow", brow=(0.02, 0.0, 0.04), mouth="wave", base="cool"),  # ジト目でうーん
+    "jito_sharp": dict(eye="narrow", brow=(0.04, -0.06, 0.0), mouth="smirk", base="proud"),  # つり上がったジト目
+    "jito_droop": dict(eye="narrow", brow=(0.02, 0.06, 0.03), mouth="line", base="dreamy"),  # たれたジト目
+    "jito_hungry": dict(eye="big", brow=(0.022, 0.05, 0.07), mouth="laugh", base="jolly"),  # ジト目でよだれ
 }
 
 
@@ -121,6 +136,14 @@ MANGA = {
     "jito": dict(eye="jito", mouth="line"), "jito_sweat": dict(eye="jito", mouth="smile", fx="sweat"),
     "jito_grin": dict(eye="jito", mouth="smirk"), "jito_angry": dict(eye="jito", mouth="he", angry_brow=True),
     "ohoho": dict(eye="lidlash", mouth="open", big=1.35, tongue=1.6),
+    "jito_open": dict(eye="jito", mouth="open", big=0.9), "jito_smile": dict(eye="jito", mouth="smile", hatch=True),
+    "jito_side": dict(eye="jito", mouth="line", jx=0.9), "jito_up": dict(eye="jito", mouth="o", jy=0.15, jx=-0.5),
+    "jito_shock": dict(eye="jito", mouth="diamond", jr=0.016, jx=-0.5, jy=-0.6, fx="sweat"),
+    "jito_tongue": dict(eye="jito", mouth="tongue"), "jito_sleepy": dict(eye="jito", mouth="o", jl=0.07, fx="bubble"),
+    "jito_laugh": dict(eye="jito", mouth="open", big=1.3, tongue=1.5), "jito_wink": dict(eye="jito_wink", mouth="tongue"),
+    "jito_tear": dict(eye="jito", mouth="wave", jt=-0.04, fx="tears"), "jito_hmm": dict(eye="jito", mouth="wave", jx=0.6, jy=0.1),
+    "jito_sharp": dict(eye="jito", mouth="smirk", jt=0.05, angry_brow=True), "jito_droop": dict(eye="jito", mouth="line", jt=-0.05, jl=0.02),
+    "jito_hungry": dict(eye="jito", mouth="drool", big=1.1),
 }
 
 
@@ -147,6 +170,8 @@ def manga_face(f, sp, female, X, Y, px, mix, soft, ell, stroke, curve, skin, dar
         e = eye
         if eye == "wink":
             e = "dot" if s < 0 else "wink_r"
+        if eye == "jito_wink":
+            e = "jito" if s < 0 else "wink_r"
         if e == "dot":  # 黒いたてのだ円と小さな光
             mix(soft(ell(cx, ey, 0.055 * big, 0.08 * big), px * 1.5), ink)
             mix(soft(ell(cx - 0.015, ey + 0.03, 0.017, 0.02), px), (1, 1, 1), 0.95)
@@ -181,13 +206,19 @@ def manga_face(f, sp, female, X, Y, px, mix, soft, ell, stroke, curve, skin, dar
             mix(soft(ell(cx - 0.03, ey + 0.04, 0.015, 0.015), px), (1, 1, 1), 0.9)
         elif e == "line":  # ー ー（ねむい・しらけ）
             stroke([(cx - 0.09, ey), (cx + 0.09, ey - 0.005)], W, ink)
-        elif e == "jito":  # ガネーシャのジト目（上がまっすぐな白い目・黒いふち・上によった小さな黒目）
-            top = ey + 0.06
+        elif e == "jito":  # ガネーシャのジト目（上がまっすぐな白い目・黒いふち・小さな黒目）
+            # jl = まぶたの下がり、jt = まぶたのかたむき（+ で目じりが上）、jx/jy = 黒目の向き、jr = 黒目の大きさ
+            jl, jt = m.get("jl", 0.0), m.get("jt", 0.0)
+            lid = lambda xx: ey + 0.06 - jl + jt * (xx - cx) * s / 0.13
+            top = lid(X)
             outer = np.maximum(ell(cx, ey - 0.01, 0.135, 0.15), Y - top - 0.018)
             inner_ = np.maximum(ell(cx, ey - 0.01, 0.115, 0.13), Y - top)
             mix(soft(outer, px * 1.5), ink)
             mix(soft(inner_, px * 1.5), (1, 1, 1))
-            mix(soft(np.maximum(ell(cx + s * 0.03, top - 0.025, 0.028, 0.03), Y - top), px * 1.5), ink)
+            jr = m.get("jr", 0.028)
+            pxc = cx + s * 0.03 + m.get("jx", 0.0) * 0.06
+            pyc = ey + 0.06 - jl - 0.025 + m.get("jy", 0.0) * 0.06
+            mix(soft(np.maximum(ell(pxc, pyc, jr, jr * 1.07), Y - top), px * 1.5) * soft(inner_, px), ink)
         elif e == "lidlash":  # ヴィシュヌの、おもいまぶたとまつげ（下から黒目がのぞく）
             L = 0.14
             stroke(curve(lambda x: ey + 0.03 - 0.025 * ((x - cx) / L) ** 2 + s * 0.02 * (x - cx) / L, cx - L, cx + L), W * 1.2, ink)
