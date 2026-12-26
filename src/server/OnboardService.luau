@@ -333,6 +333,7 @@ local trying = {} -- [player] = true（体験の最中）
 -- 0.5 秒おきの見直しのすき間で「着けて外す」をされても見のがさないように、外れた時に StreetFightService.onOff から印を付ける
 local cancelled = {} -- [player] = true
 local smashedBy = {} -- [player] = 体験の最中にその子が吹っ飛ばした建物の id
+local smashedN = {} -- FIRST-COMBO-001: [player] = 前の輪からその子が吹っ飛ばした建物の数（1 発で 2 けん以上のことがある。つながったビルは数えない）
 
 -- 体験を出せる place か（実寸の街の大きさの切りかえと、こわせる建物がある）
 local function giantReady()
@@ -625,6 +626,7 @@ local function giantTry(player, char, fromRing: boolean?)
 	PlayerData.setIntroSeen(player) -- 大きくなれた＝体験が始まった（次からは出さない）
 	logGiant(player, "OnboardGiantChosen")
 	smashedBy[player] = nil
+	smashedN[player] = nil
 	-- ONBOARD-FIRST10-001: COMBO こまで続ける。1 こ目は運んだ先のビル、2 こ目からは、今いる所にいちばん近いビル
 	local total = math.clamp(math.floor(tonumber(G.COMBO) or 1), 1, 20)
 	local done = 0
@@ -734,9 +736,13 @@ local function giantTry(player, char, fromRing: boolean?)
 			-- のばした分でこわした 1 こ目: 見張りが印を立てる前（25 秒のすぐあと）でも、ここで必ず立てる（Codex A3 P1）
 			player:SetAttribute("GiantTryLong", true)
 		end
+		-- FIRST-COMBO-001: 1 発で 2 けん以上こわしたら、こわした数だけ進める（画面の「何こ目」と、見えた数を合わせる）。COUNT_ALL = false で前と同じ
+		local wasFirst = done == 0
+		local add = if G.COUNT_ALL == true then math.max(1, smashedN[player] or 1) else 1
 		smashedBy[player] = nil
-		done += 1
-		if done == 1 then
+		smashedN[player] = nil
+		done = math.min(total, done + add)
+		if wasFirst then
 			logGiant(player, "OnboardGiantSmash")
 		end
 		if lateCrowd then
@@ -1076,6 +1082,7 @@ function OnboardService.init()
 	TownSmashService.onBuildingDown(function(id, by, chained)
 		if not chained and typeof(by) == "Instance" and trying[by] then -- SMASH-CHAIN-001: つながったビルでは変えない
 			smashedBy[by] = id
+			smashedN[by] = (smashedN[by] or 0) + 1
 		end
 	end)
 	FightReadyService.onReadyChanged(function(player, isOn)
@@ -1119,6 +1126,7 @@ function OnboardService.init()
 		asking[player] = nil
 		trying[player] = nil
 		smashedBy[player] = nil
+		smashedN[player] = nil
 	end)
 end
 
