@@ -68,6 +68,9 @@ jobs:
       - name: 街の神さまの名簿（GODS-UNIQUE-001。1 柱 1 か所・場所がある・名前の訳がある）
         run: python scripts/check-gods-unique.py
 
+      - name: 新しい神さまの体の表（GODS-UNIQUE-001。上げた id と関節から作った表が新しい）
+        run: python scripts/gen-god-bodies.py --check
+
       - name: Town traffic routes (TOWN-011; layout JSON up to date, on roads, clear of buildings, planes apart)
         run: python scripts/gen-town-traffic.py --check
 
