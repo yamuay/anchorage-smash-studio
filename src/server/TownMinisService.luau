@@ -296,7 +296,7 @@ local function miniKinds(): { string }
 end
 
 -- GODS-UNIQUE-002: Blender の体の見本（TownGodLooks）は近くに子がいる時だけ置かれる。子のまわりの小さい神さま
--- （近い順に LOOK.FULL.pc 体・その子の仲間もふくむ）の見た目を、TownGodsService に「置いておいて」とたのむ（2 秒ごと）
+-- （仲間ぜんぶと、仲間でない近い順に LOOK.FULL.pc 体）の見た目を、TownGodsService に「置いておいて」とたのむ（2 秒ごと）
 local function wantLooksLoop()
 	if not (ROSTER_ON and TownGodsService.wantLooks) then
 		return
@@ -312,14 +312,18 @@ local function wantLooksLoop()
 			if root then
 				local near = {}
 				for _, m in ipairs(minis) do
-					local d
 					if m.owner == player then
-						d = 0
+						-- Codex A1 P2: 仲間は子のすぐそばにいて、画面ではどれが形になるか分からないので、仲間の種類はぜんぶたのむ（多くて 116 柱）
+						local k = m.node:GetAttribute("K")
+						if typeof(k) == "string" and not seen[k] then
+							seen[k] = true
+							table.insert(ids, k)
+						end
 					elseif m.owner == nil then
-						d = flat(whereNow(m, t) - root.Position).Magnitude
-					end
-					if d and d < reach then
-						table.insert(near, { d = d, k = m.node:GetAttribute("K") })
+						local d = flat(whereNow(m, t) - root.Position).Magnitude
+						if d < reach then
+							table.insert(near, { d = d, k = m.node:GetAttribute("K") })
+						end
 					end
 				end
 				table.sort(near, function(a, b)
@@ -435,8 +439,10 @@ local function scatter(): string
 				for _, spot in ipairs(placed) do
 					made += 1
 					rest()
-					local pick = rng:NextInteger(1, #kinds) -- 前と同じく乱数を 1 回使う（置く場所のならびを変えない）
-					addMini(made, wanderSpots(spot, rng, door), if ROSTER_ON then kinds[(made - 1) % #kinds + 1] else kinds[pick])
+					-- 前と同じ順に乱数を使う（歩き先 → 種類。Codex A1 P2: 順がちがうと名簿 OFF でも歩き先と種類がずれた）
+					local spots = wanderSpots(spot, rng, door)
+					local pick = rng:NextInteger(1, #kinds)
+					addMini(made, spots, if ROSTER_ON then kinds[(made - 1) % #kinds + 1] else kinds[pick])
 				end
 			end
 		end
