@@ -742,14 +742,85 @@ local function bodyScale(player): number
 end
 
 -- oneHit = true で、残りの回数に関係なく 1 回で吹っ飛ぶ（TOWN-GIANT-SMASH-001: 13 倍の体）
--- ONBOARD-GIANT-001: 建物が吹っ飛んだときに知らせる先（はじめての人の「ドカーン！」の終わりを見る）。fn(id, 吹っ飛ばした子)
+-- ONBOARD-GIANT-001: 建物が吹っ飛んだときに知らせる先（はじめての人の「ドカーン！」の終わりを見る）。fn(id, 吹っ飛ばした子, つながったか)
+-- SMASH-CHAIN-001: 3 つ目の値 = つながるドカーンで吹っ飛んだビル（このとき 2 つ目はきっかけの子か nil）
 local downHooks = {}
 function TownSmashService.onBuildingDown(fn)
 	table.insert(downHooks, fn)
 end
 
+-- ---- SMASH-CHAIN-001: つながるドカーン ------------------------------------------------------------------------
+-- 1 回のきっかけ（なぐったビル・ふっとんだ神さま・ふっとんだ子）ごとに ctx を 1 つ持つ:
+--   { owner = 点をもらう子（いなければ nil）, left = あと何けんつなげるか, n = こわれたビルの数, done = { [b] = true },
+--     direct = 最初のビルは手で直接なぐったビルか（A）}
+-- つながったビルは hitBuilding(…, ctx) を通る（こわす決まり・もどり方・知らせ方は今のまま）。onBuildingDown の 3 つ目の値が true
+local CH = S and S.CHAIN
+local CH_SCALE = math.max(TS, 1) / 13 -- RANGE・TRY_CLEAR は実寸の街（13 倍）の studs。1/13 の街では 1/13 にする
+local chainGate = function(_owner: Player?): boolean
+	return true
+end
+-- RUSH-BLAST-001 との分かれ目: RushService が「この子の大ドカーンが動いている間は false」を入れる
+function TownSmashService.setChainGate(fn)
+	chainGate = fn
+end
+
+-- kind = "BUILDING" / "GOD" / "PLAYER"
+local function chainOn(kind: string): boolean
+	return type(CH) == "table" and CH.ENABLED == true and CH[kind] == true and type(CH.MAX) == "number" and CH.MAX > 0
+end
+
+-- はじめての体験の子（属性 GiantTry）から TRY_CLEAR studs 以内の四角か（はしまでの距離）
+-- tries = 体験の子の位置の一覧（たくさんのビルを見る時は先に 1 回だけ作って渡す。nil ならここで作る）
+local function tryPositions(): { Vector3 }
+	local list = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr:GetAttribute("GiantTry") ~= nil then
+			local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				table.insert(list, hrp.Position)
+			end
+		end
+	end
+	return list
+end
+local function nearTryBoxes(boxes, tries: { Vector3 }?): boolean
+	local clear = (CH.TRY_CLEAR or 600) * CH_SCALE
+	for _, p in ipairs(tries or tryPositions()) do
+		for _, q in ipairs(boxes) do
+			local dx = math.max(0, math.abs(p.X - q.center.X) - q.hx)
+			local dz = math.max(0, math.abs(p.Z - q.center.Z) - q.hz)
+			if dx * dx + dz * dz < clear * clear then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- このきっかけで、まだつなげてよいか（きっかけの子が体験中でない・大ドカーンの最中でない）
+local function chainAllowed(ctx): boolean
+	local owner = ctx.owner
+	if owner then
+		if owner.Parent ~= Players or owner:GetAttribute("GiantTry") ~= nil then
+			return false
+		end
+		if not chainGate(owner) then
+			return false
+		end
+	end
+	return true
+end
+
+-- 同時に飛んでいる「つながった」ビルの写しの数（MAX_COPIES をこえたら写しを出さない）
+local chainCopies = 0
+local chainRecent = {} -- 確かめ用: 新しいきっかけ 20 件の { kind, owner（名前）, n, left }（QA-015 が _chainDebug で読む）
+
+local beingHit -- 下で決める（RUSH-BLAST-001 と同じ「だれかがたたいている途中」）
+local scheduleNext -- 下で決める（hitBuilding から呼ぶ）
+
 -- respawn = もどるまでの秒（RUSH-BLAST-001。nil なら S.RESPAWN）
-local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, attacker: Player?, respawn: number?)
+-- ctx（SMASH-CHAIN-001）= つながるドカーンのきっかけ。nil なら前と同じ（つながらない）
+local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, attacker: Player?, respawn: number?, ctx: any?)
 	local now = os.clock()
 	if b.lastHit and now - b.lastHit > S.RESET then
 		b.hp = S.BUILDING_HITS -- しばらくたたかれなかった建物は、もとにもどっている
@@ -765,11 +836,276 @@ local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, atta
 	local back = serverNow() + seconds
 	showBuilding(b, false)
 	setState("b_" .. b.def.id, back)
-	downEvent({ key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir, burst = attacker and burstOf(attacker) or nil }) -- RETAIN-RANK-001: burst = ランクのドカーンの色
-	respawnBuilding(b, back, seconds)
+	-- SMASH-CHAIN-001: つながったビル（手で直接なぐったビルでない）か。知らせる先には 3 つ目の値で伝える（ランク・体験は数えない・ラッシュは回の中だけ）
+	local chained = ctx ~= nil and not (ctx.direct and ctx.n == 0)
+	-- 知らせる先を先に呼ぶ（RushService が「大ドカーンを始めた」をここで決めるので、そのあとで つなげるかを見る）
 	for _, fn in ipairs(downHooks) do
-		task.spawn(fn, b.def.id, attacker)
+		task.spawn(fn, b.def.id, attacker, chained)
 	end
+	local data = { key = "b_" .. b.def.id, kind = "building", parts = b.visuals, position = b.center, dir = dir, burst = if attacker and not chained then burstOf(attacker) else nil } -- RETAIN-RANK-001: burst = ランクのドカーンの色
+	if ctx then
+		ctx.n += 1
+		ctx.done[b] = true
+		if ctx.n == 1 then
+			-- 確かめ用（_chainDebug）。新しい 20 件だけ。Player は持たない（退出した子を残さない。Codex A1 P2）
+			ctx.dbg = { kind = ctx.kind, owner = if ctx.owner then ctx.owner.Name else nil, n = 0, left = 0 }
+			table.insert(chainRecent, ctx.dbg)
+			if #chainRecent > 20 then
+				table.remove(chainRecent, 1)
+			end
+		end
+		-- 次のビルがあれば、写しは低くまっすぐ飛んで、当たった所ではね上がる（run = 当たるまでの距離）
+		local run = scheduleNext(b, dir, ctx)
+		if ctx.dbg then
+			ctx.dbg.n, ctx.dbg.left = ctx.n, ctx.left
+		end
+		if run then
+			data.run = run
+		end
+		if chained then
+			-- 重さ: 同時に飛んでいる写しが多い時は、写しを出さずに消す
+			if chainCopies >= (CH.MAX_COPIES or 8) then
+				data.quiet = true
+			else
+				chainCopies += 1
+				task.delay(S.FLY_SECONDS + (CH.DELAY_MAX or 0.45), function()
+					chainCopies = math.max(0, chainCopies - 1)
+				end)
+			end
+			-- 2 けん以上こわれたら、きっかけの子の画面だけに「○連さ！」
+			local owner = ctx.owner
+			if ctx.n >= 2 and owner and owner.Parent == Players then
+				Remotes.Ui:FireClient(owner, "notice", string.format(CH.TEXT.count, ctx.n))
+			end
+		end
+	end
+	downEvent(data)
+	respawnBuilding(b, back, seconds)
+end
+
+-- SMASH-CHAIN-001: from（いま吹っ飛んだビル）の飛ぶ向きの前のビルを選び、写しが当たる時刻に吹っ飛ばす。
+-- 選べたら、当たるまでの距離（studs）を返す（写しの飛び方に使う）。選べない・もう数がない・つなげてはいけない時は nil
+local function pickNext(fromBoxes, fromCenter: Vector3, dir: Vector3, ctx)
+	local tries = tryPositions()
+	return TownSmashGeom.chainNext(buildingList, function(c)
+		return c.boxes or { c }
+	end, function(c)
+		return c.down == true or ctx.done[c] == true or c.chainBusy ~= nil or beingHit(c) or (#tries > 0 and nearTryBoxes(c.boxes or { c }, tries))
+	end, fromBoxes, fromCenter, dir, CH.RANGE * CH_SCALE, CH.ANGLE)
+end
+
+-- next を at 秒後に吹っ飛ばす（その直前に、こわれていないか・体験の子のそばでないか・まだつなげてよいかを見直す）
+local function fireLater(nextB, dir: Vector3, ctx, delay: number)
+	nextB.chainBusy = ctx -- ほかのきっかけが同じビルを選ばない（同じビルは 1 回だけ）。同じきっかけの体（C）は先に当たってよい（Codex P2）
+	task.delay(delay, function()
+		if nextB.chainBusy == ctx then
+			nextB.chainBusy = nil
+		end
+		if nextB.down or beingHit(nextB) or not chainAllowed(ctx) or nearTryBoxes(nextB.boxes or { nextB }) then
+			return -- ここで止まる（このきっかけは終わり）
+		end
+		hitBuilding(nextB, dir, nil, true, ctx.owner, nil, ctx)
+	end)
+end
+
+scheduleNext = function(b, dir: Vector3, ctx): number?
+	if ctx.left <= 0 or not chainAllowed(ctx) then
+		return nil
+	end
+	local flatDir = flat(dir)
+	if flatDir.Magnitude < 0.01 then
+		return nil
+	end
+	flatDir = flatDir.Unit
+	local nextB, gap = pickNext(b.boxes or { b }, b.center, flatDir, ctx)
+	if not nextB then
+		return nil
+	end
+	ctx.left -= 1
+	local speed = (CH.RUN_SPEED or 26) * TS
+	local delay = math.clamp(gap / math.max(speed, 1), CH.DELAY_MIN or 0.12, CH.DELAY_MAX or 0.45)
+	fireLater(nextB, flatDir, ctx, delay)
+	return gap
+end
+
+-- A の入口: 手でなぐったビルのきっかけ（なぐった子が体験中でなければ）
+local function directCtx(attacker: Player?): any?
+	if not attacker or not chainOn("BUILDING") or attacker:GetAttribute("GiantTry") ~= nil then
+		return nil
+	end
+	return { owner = attacker, left = CH.MAX, n = 0, done = {}, direct = true, kind = "BUILDING" }
+end
+
+-- B・C の入口: 体（神さま・子）がビルに当たった時のきっかけ。owner = 点をもらう子（神さま・大はにわ・乗り物に飛ばされた時は nil）
+function TownSmashService.newBodyChain(kind: string, owner: Player?): any?
+	if not chainOn(kind) then
+		return nil
+	end
+	if owner and (owner.Parent ~= Players or owner:GetAttribute("GiantTry") ~= nil) then
+		return nil
+	end
+	return { owner = owner, left = CH.MAX, n = 0, done = {}, direct = false, kind = kind }
+end
+
+-- B・C: 体が id のビルに当たった。まだ数があり、こわれていなくて、つなげてよいなら 1 回で吹っ飛ばし（体が当たったビルも 1 けんと数える）、
+-- 前のビルへつなげる。吹っ飛ばしたら true（体はそのまま飛び続ける）
+function TownSmashService.bodyHit(ctx, id: string, dir: Vector3): boolean
+	local b = buildings[id]
+	if not ctx or not b or b.down or beingHit(b) then
+		return false
+	end
+	-- 同じきっかけが先に選んでおいたビル（写しが向かっている途中）に体が先に着いた: ここで吹っ飛ばす（数はもう数えてある・あとの時刻の分は down を見て止まる。Codex P2）
+	local reserved = b.chainBusy == ctx
+	if (b.chainBusy ~= nil and not reserved) or (not reserved and ctx.left <= 0) then
+		return false
+	end
+	if not chainAllowed(ctx) or nearTryBoxes(b.boxes or { b }) then
+		return false
+	end
+	if reserved then
+		b.chainBusy = nil
+	else
+		ctx.left -= 1
+	end
+	hitBuilding(b, dir, nil, true, ctx.owner, nil, ctx)
+	return true
+end
+
+-- B・C: 体（足もとのまん中 pos・半径 r・高さの帯 y0〜y1）が、dir へ dist 進む間に はしがかかる、こわれていないビル（近い順の 1 けん）。
+-- 戻り値: id と、そのビルのはしまでの進む距離。無ければ nil。近くのビルだけを見る（ますの表）
+local grid: { [number]: { any } } = {}
+local GRID = 200
+local function gridKey(ix: number, iz: number): number
+	return ix * 65536 + iz
+end
+local function addToGrid(b)
+	for _, q in ipairs(b.boxes or { b }) do
+		local x0, x1 = math.floor((q.center.X - q.hx) / GRID), math.floor((q.center.X + q.hx) / GRID)
+		local z0, z1 = math.floor((q.center.Z - q.hz) / GRID), math.floor((q.center.Z + q.hz) / GRID)
+		for ix = x0, x1 do
+			for iz = z0, z1 do
+				local k = gridKey(ix, iz)
+				local cell = grid[k]
+				if not cell then
+					cell = {}
+					grid[k] = cell
+				end
+				table.insert(cell, { b = b, q = q })
+			end
+		end
+	end
+end
+
+-- bottomAt（B・なくてよい）= 進んだ距離 s の所の体の下の高さ。ビルの屋根がそれより低ければ、上を飛びこえる（当たらない）
+function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, r: number, y0: number, y1: number, ctx, bottomAt: ((number) -> number)?): (string?, number, boolean)
+	local flatDir = flat(dir)
+	if flatDir.Magnitude < 0.01 or dist <= 0 then
+		return nil, 0
+	end
+	flatDir = flatDir.Unit
+	local to = pos + flatDir * dist
+	local x0, x1 = math.floor((math.min(pos.X, to.X) - r) / GRID), math.floor((math.max(pos.X, to.X) + r) / GRID)
+	local z0, z1 = math.floor((math.min(pos.Z, to.Z) - r) / GRID), math.floor((math.max(pos.Z, to.Z) + r) / GRID)
+	if (x1 - x0 + 1) * (z1 - z0 + 1) > 64 then
+		return nil, 0 -- 長すぎる道すじは見ない（重さ）
+	end
+	local best, bestS = nil, math.huge
+	for ix = x0, x1 do
+		for iz = z0, z1 do
+			local cell = grid[gridKey(ix, iz)]
+			if cell then
+				for _, e in ipairs(cell) do
+					local b, q = e.b, e.q
+					-- ほかのきっかけが予約したビルも当たりに入れる（通りぬけて奥のビルをこわさない。Codex A1 P1）。こわせるかは 3 つ目の戻り値
+					if not b.down and not (ctx and ctx.done[b]) and q.top > y0 and q.center.Y < y1 then
+						-- 体の円（半径 r）を広げた四角と、まっすぐの道すじ（線）が交わる所（slab の式）
+						local hx, hz = q.hx + r, q.hz + r
+						local tMin, tMax = 0, dist
+						local ok = true
+						for axis = 1, 2 do
+							local p0 = if axis == 1 then pos.X - q.center.X else pos.Z - q.center.Z
+							local d = if axis == 1 then flatDir.X else flatDir.Z
+							local h = if axis == 1 then hx else hz
+							if math.abs(d) < 1e-6 then
+								if math.abs(p0) > h then
+									ok = false
+								end
+							else
+								local t1, t2 = (-h - p0) / d, (h - p0) / d
+								if t1 > t2 then
+									t1, t2 = t2, t1
+								end
+								tMin, tMax = math.max(tMin, t1), math.min(tMax, t2)
+								if tMin > tMax then
+									ok = false
+								end
+							end
+							if not ok then
+								break
+							end
+						end
+						if ok and tMin < bestS then
+							local hitS: number? = tMin
+							if bottomAt then
+								-- 体の下の高さは道すじの上で変わる（山なり・下りる）。四角に入っている間 [tMin, tMax] で、はじめて屋根より低くなる所（Codex P2）
+								hitS = nil
+								local steps = math.clamp(math.ceil((tMax - tMin) / 8), 1, 16)
+								for i = 0, steps do
+									local sAt = tMin + (tMax - tMin) * i / steps
+									if q.top > bottomAt(sAt) then
+										hitS = sAt
+										break
+									end
+								end
+							end
+							if hitS and hitS < bestS then
+								best, bestS = b, hitS
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if best then
+		-- free = このきっかけで吹っ飛ばせる（ほかのきっかけの予約・たたかれている途中・はじめての体験の近く なら false = そこで止まる）
+		local free = (best.chainBusy == nil or best.chainBusy == ctx) and not beingHit(best) and not nearTryBoxes(best.boxes or { best })
+		return best.def.id, bestS, free
+	end
+	return nil, 0, false
+end
+
+-- B: pos が id のビルの足もとの四角（pad だけ広げる）の中か（神さまを、吹っ飛ばしたビルの場所に下ろさない。もどった時にうまる）
+function TownSmashService.insideBuilding(id: string, pos: Vector3, pad: number): boolean
+	local b = buildings[id]
+	if not b then
+		return false
+	end
+	for _, q in ipairs(b.boxes or { b }) do
+		if math.abs(pos.X - q.center.X) < q.hx + pad and math.abs(pos.Z - q.center.Z) < q.hz + pad then
+			return true
+		end
+	end
+	return false
+end
+
+-- B: そのビルの当たりの部品（神さまの着地をさがす時、このビルがないものとして見る）
+function TownSmashService.solidPartsOf(id: string): { Instance }
+	local b = buildings[id]
+	local list = {}
+	if not b then
+		return list
+	end
+	for _, p in ipairs(b.colliders) do
+		table.insert(list, p)
+	end
+	for _, p in ipairs(b.visuals) do
+		table.insert(list, p)
+		for _, f in ipairs(TownSolidify.fillsOf(p)) do
+			table.insert(list, f)
+		end
+	end
+	return list
 end
 
 -- ---- 当たり ---------------------------------------------------------------------------------------------
@@ -821,7 +1157,7 @@ local function onSwing(attacker, technique)
 		-- TOWN-GIANT-SMASH-001: 13 倍の体は、乗り物と同じく建物も 1 発。大きさはサーバーの SizeService が決める属性で見る（大きくなる途中は 1 倍あつかい）
 		local scale = attacker:GetAttribute("BodyScale")
 		local giant = S.GIANT_ONE_HIT == true and typeof(scale) == "number" and scale > 1 and attacker:GetAttribute("BodySizing") ~= true
-		hitBuilding(b, look, hrp.Position, giant, attacker)
+		hitBuilding(b, look, hrp.Position, giant, attacker, nil, directCtx(attacker)) -- SMASH-CHAIN-001: A（吹っ飛んだ時だけ つながる）
 		-- この技は建物に当たった（乗り物には使えない。番号を出さないので、照らし合わせる物もない）
 		return
 	end
@@ -1406,6 +1742,9 @@ function TownSmashService.init()
 	end
 	loadBuildings(town)
 	f:SetAttribute("Buildings", #buildingList)
+	for _, b in ipairs(buildingList) do
+		addToGrid(b) -- SMASH-CHAIN-001: 飛んでいる体の近くのビルだけを見るための ますの表
+	end
 	-- TOWN-SMASH-TIMING-001: クライアントが「当たった瞬間」に先に吹っ飛ばして見せられるよう、こわせる建物の四角と見た目の部品の印を配る。
 	-- 決めるのはサーバーのまま（クライアントはサーバーの「吹っ飛んだ」が来なければ見た目をもどす）。四角は世界の数字（S 倍ずみ）
 	local list = {}
@@ -1426,6 +1765,57 @@ function TownSmashService.init()
 	boxesValue.Value = HttpService:JSONEncode(list)
 	boxesValue.Parent = f
 	SmashCombatService.onSwing(onSwing)
+	-- SMASH-CHAIN-001（C）: ふっとんで飛んでいる子の体の前に、こわせるビルがあれば吹っ飛ばす（街の中だけ・1 倍も 13 倍も）。
+	-- 1 回のふっとびを 1 回のきっかけにする（体が当たったビルも入れて MAX けん）。体の前を見るのは ますの表の近くのビルだけ
+	if chainOn("PLAYER") then
+		local probeParams = RaycastParams.new()
+		probeParams.FilterType = Enum.RaycastFilterType.Exclude
+		probeParams.RespectCanCollide = true
+		SmashCombatService.setFlightProbe(function(fighter, hrp: BasePart, f, speed: number): boolean
+			if f.chainCtx == false or not Arena.inTown(hrp.Position) then
+				return false
+			end
+			if f.chainCtx == nil then
+				local by = f.by
+				if typeof(by) ~= "Instance" or not by:IsA("Player") or by.Parent ~= Players then
+					by = nil
+				end
+				f.chainCtx = TownSmashService.newBodyChain("PLAYER", by) or false
+				if f.chainCtx == false then
+					return false
+				end
+			end
+			local ctx = f.chainCtx -- のこりの数は bodyHit が見る（数が 0 でも、同じきっかけが選んでおいたビルには当たってよい）
+			local char = hrp.Parent
+			local scale = if char and char:IsA("Model") then char:GetScale() else 1
+			local r = (CH.BODY_RADIUS or 1.6) * scale
+			local ahead = math.max(speed, 0) * (CH.PROBE_SECONDS or 0.08) + r
+			local pos = hrp.Position
+			local id, at, free = TownSmashService.firstInPath(pos, f.dir, ahead, r, pos.Y - 3 * scale, pos.Y + 3 * scale, ctx)
+			if not id or not free then
+				return false -- 手前のビルがこわせない（ほかの予約など）: ふつうのかべとして止まる（wallAhead）
+			end
+			-- ビルより手前に、こわれないかべ（神社・橋など）があれば、かべの向こうのビルはこわさない（Codex P2）
+			local flatDir = Vector3.new(f.dir.X, 0, f.dir.Z)
+			if flatDir.Magnitude > 0.01 then
+				probeParams.FilterDescendantsInstances = { char or hrp }
+				local hit = Workspace:Raycast(pos, flatDir.Unit * (at + r), probeParams)
+				if hit and math.abs(hit.Normal.Y) < 0.5 then
+					local mine = false
+					for _, p in ipairs(TownSmashService.solidPartsOf(id)) do
+						if hit.Instance == p or hit.Instance:IsDescendantOf(p) then
+							mine = true
+							break
+						end
+					end
+					if not mine then
+						return false -- いちばん手前はほかのかべ: 前と同じく wallAhead で止まる
+					end
+				end
+			end
+			return TownSmashService.bodyHit(ctx, id, f.dir)
+		end)
+	end
 	Remotes.TownSmash.OnServerEvent:Connect(onClaim)
 	Players.PlayerRemoving:Connect(function(player)
 		swings[player], swingCount[player], lastClaim[player], bumpedAt[player] = nil, nil, nil, nil
@@ -1520,7 +1910,7 @@ function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vect
 end
 
 -- RUSH-BLAST-001: だれかが今たたいている途中の建物か（1 倍の子は何回もたたいてこわす）
-local function beingHit(b): boolean
+beingHit = function(b): boolean
 	return b.lastHit ~= nil and b.hp < S.BUILDING_HITS and os.clock() - b.lastHit <= S.RESET
 end
 
@@ -1571,6 +1961,15 @@ end
 function TownSmashService.isBuildingDown(id: string): boolean
 	local b = buildings[id]
 	return b == nil or b.down == true
+end
+
+-- SMASH-CHAIN-001 テスト用（Studio・QA-015）: 新しいきっかけ 20 件の { kind（BUILDING / GOD / PLAYER）, n（こわれたビルの数）, left, owner } と、今飛んでいる写しの数
+function TownSmashService._chainDebug()
+	local list = {}
+	for _, c in ipairs(chainRecent) do
+		table.insert(list, { kind = c.kind, n = c.n, left = c.left, owner = c.owner })
+	end
+	return { recent = list, copies = chainCopies }
 end
 
 -- テスト用（Studio のコマンドバー・MCP）: 状態を見る

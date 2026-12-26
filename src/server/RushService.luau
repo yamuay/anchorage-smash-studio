@@ -133,7 +133,7 @@ local function tellRunning(now: number, only: Player?)
 			st.teamSent = team
 			-- RUSH-PEAK-001: stars は PEAK が ON の時だけ付ける（OFF なら札も音も前と同じ）
 			local stars = if peakOn() then math.clamp(st.stars or 0, 0, P.STARS) else nil
-			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, stars = stars })
+			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, round = st.rounds, stars = stars })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
 				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
@@ -188,6 +188,22 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	end
 end
 
+-- RUSH-GOD-001: 2 回目からの目当てを神さまにする・神さまをふっとばす・たおすと点が入る
+local function godOn(): boolean
+	return type(R.GOD) == "table" and R.GOD.ENABLED == true
+end
+
+-- 神さまの点は、2 回目からの回が続いている間だけ。回を始めない・次の回へ取っておかない（1 回目の目当ては光るビルだけ・Codex A1 P1）
+local function addGod(player: Player, kind: string)
+	local s = state[player]
+	local now = os.clock()
+	if not s or s.endAt == nil or now >= s.endAt or s.rounds < 2 or not inPlay(player, true) then
+		return
+	end
+	s.score = math.min(s.score + (tonumber(R.POINTS[kind]) or 0), R.SCORE_MAX)
+	tellRunning(now, player)
+end
+
 local function add(player: Player?, kind: string)
 	if not player or player.Parent ~= Players then
 		return
@@ -225,7 +241,7 @@ local function add(player: Player?, kind: string)
 		s.rounds += 1
 		s.teamSent = nil
 		s.stars = 0 -- RUSH-PEAK-001: 回ごとに数え直す（待つ間にこわした分＝取っておいた点は、星に入れない）
-		Remotes.Ui:FireClient(player, "notice", R.TEXT.go)
+		Remotes.Ui:FireClient(player, "notice", if godOn() and s.rounds > 1 then R.TEXT.go_god else R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
 		-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
 		if R.TEAM == true then
@@ -294,7 +310,18 @@ local function canBlast(player: Player, id: string): boolean
 	end
 	return false
 end
+local blastBody
 local function blast(player: Player, s, id: string)
+	-- SMASH-CHAIN-001: 大ドカーンが動いている間は、この子のきっかけから つながるドカーンを始めない（TownSmashService.setChainGate）。
+	-- task.spawn のすぐあと（待つ前）に立てるので、大ドカーンを起こしたビルからも つながらない
+	s.blasting = (s.blasting or 0) + 1
+	local ok, err = pcall(blastBody, player, s, id)
+	s.blasting = math.max(0, (s.blasting or 1) - 1)
+	if not ok then
+		warn("[RushService] blast " .. tostring(err))
+	end
+end
+blastBody = function(player: Player, s, id: string)
 	local round = s.rounds
 	local function going(): boolean
 		return state[player] == s and s.rounds == round and s.endAt ~= nil and os.clock() < s.endAt and inPlay(player, true)
@@ -362,6 +389,20 @@ local function countBlast(player: Player?, id: string)
 	end
 end
 
+-- SMASH-CHAIN-001: つながって吹っ飛んだビルの点。回が続いている時だけ 1 けん POINTS.building 点（回の外なら何もしない・取っておかない）
+local function addChain(player: Player?)
+	if not player or player.Parent ~= Players then
+		return
+	end
+	local s = state[player]
+	local now = os.clock()
+	if not s or s.endAt == nil or now >= s.endAt or not inPlay(player, true) then
+		return
+	end
+	s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+	tellRunning(now, player)
+end
+
 local function step(player: Player, s, now: number)
 	if s.endAt == nil then
 		return
@@ -424,9 +465,18 @@ function RushService.init()
 	SmashCombatService.onTownPair(function(player)
 		banked[player] = nil
 	end)
-	TownSmashService.onBuildingDown(function(id, attacker)
+	TownSmashService.onBuildingDown(function(id, attacker, chained)
+		if chained then
+			addChain(attacker) -- SMASH-CHAIN-001: つながったビルは、回が続いている時だけ点を足す（回は始めない・大ドカーンの数に入れない）
+			return
+		end
 		add(attacker, "building")
 		countBlast(attacker, id) -- RUSH-BLAST-001（まきこまれたビルは attacker = nil なので数えない）
+	end)
+	-- SMASH-CHAIN-001: この子の大ドカーンが動いている間は、つながるドカーンを始めない・続けない
+	TownSmashService.setChainGate(function(owner: Player?): boolean
+		local st = if owner then state[owner] else nil
+		return not (st and (st.blasting or 0) > 0)
 	end)
 	TownSmashService.onVehicleDown(function(attacker)
 		add(attacker, "vehicle")
@@ -434,6 +484,9 @@ function RushService.init()
 	TownGiantService.onGiantDown(function(player)
 		add(player, "foe")
 	end)
+	if godOn() then
+		TownGiantService.onGodBeat(addGod) -- RUSH-GOD-001
+	end
 	-- RUSH-CLEAR-001: はじめてのラッシュ（その子の 1 回目）の最中の子がいる間、TownGiantService がウェーブ 1 を待たせる
 	TownGiantService.setFirstRushProbe(function(): boolean
 		local now = os.clock()

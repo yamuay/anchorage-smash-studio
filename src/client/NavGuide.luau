@@ -40,6 +40,7 @@ local startAt = os.clock()
 local ringAt: Vector3? = nil -- 今の光る輪のビルの場所（サーバーの giantTarget）
 local ringLost = -math.huge -- RUSH-FOCUS-001: 輪が消えた時（ビルをこわしてから次の輪が出るまでの間、文を神さまにもどさない）
 local rushEnd: number? = nil -- RUSH-FOCUS-001: 自分のラッシュが終わる時（この画面の時計）。回の外は nil
+local rushRound = 1 -- RUSH-GOD-001: その回が、この入室の何回目か（サーバーの知らせ）
 local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
@@ -177,19 +178,27 @@ local function current(): (string?, Vector3?, number?)
 		return nil, nil, nil -- 大きさが変わっている最中は出さない（ちらつかせない）
 	end
 	if big then
-		if steps then
+		-- RUSH-GOD-001: 2 回目からのラッシュは、神さまがいる間は目当てを神さまのままにする（1 回目は今までどおりビル）。
+		-- はじめの案内（STEPS）が終わったあとも、矢印を出す 5 分の間は同じ（知らせは神さま・矢印はビル、にならないように・Studio 12/26）
+		local GOD = Config.SMASH_RUSH.GOD
+		local wantGod = ST ~= nil and not arrowsOver and rushEnd ~= nil and os.clock() < rushEnd and rushRound > 1
+			and type(GOD) == "table" and GOD.ENABLED == true
+		if steps or wantGod then
 			local before = god
 			local at = pickGod(pos)
 			-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても・たおれても変えない。そばにいた秒も数えない）
 			local left = if (ST :: any).RUSH_FIRST == true and rushEnd ~= nil then math.ceil(rushEnd - os.clock()) else 0
-			local rushing = left > 0 and (ringAt ~= nil or os.clock() - ringLost < 2)
-			local count = not rushing and not wasRushing
-			wasRushing = rushing
+			local godRush = wantGod and at ~= nil -- RUSH-GOD-001
+			local rushing = left > 0 and not godRush and (ringAt ~= nil or os.clock() - ringLost < 2)
+			-- 神さまのそばの秒・たおれた印で案内を終わらせるのは、どちらのラッシュも終わってから（2 回目の間は、たおしたら次の神さまを指す・Codex A1 P1）
+			local inRush = rushing or godRush
+			local count = not inRush and not wasRushing
+			wasRushing = inRush
 			if before ~= nil and seen ~= nil and before.Parent ~= nil
 				and (before:GetAttribute("State") == "down" or before:GetAttribute("Hp") == 0) then
 				beaten = true -- 近くにいた神さまがたおれた: ここまでの案内は終わり
 			end
-			if beaten and not rushing then
+			if beaten and not inRush then
 				stepsDone = true
 			elseif at ~= nil and god ~= nil then
 				local p = TownGiants.posOf(god) or at
@@ -202,14 +211,17 @@ local function current(): (string?, Vector3?, number?)
 					end
 					lastSeen = now
 				end
-				if not rushing and nearFor >= ST.FIGHT then
+				if not inRush and nearFor >= ST.FIGHT then
 					stepsDone = true
 				else
 					closeText = dist < (if closeText then ST.FAR_GOD else ST.NEAR_GOD)
 					if not rushing then
 						onGod = true
 						mark = p + Vector3.new(0, godTop(god), 0)
-						return if closeText then T.god_hit else T.god_go, p, ST.ARROW_NEAR
+						local text = if godRush then string.format(T.rush_god, math.ceil((rushEnd :: number) - os.clock()))
+							elseif closeText then T.god_hit
+							else T.god_go
+						return text, p, ST.ARROW_NEAR
 					end
 				end
 			end
@@ -249,7 +261,7 @@ local function publish()
 	if player:GetAttribute("NavSteps") ~= steps then
 		player:SetAttribute("NavSteps", steps)
 	end
-	local goal = if steps and onGod then "god" else nil
+	local goal = if onGod then "god" else nil -- RUSH-GOD-001: はじめの案内のあとのラッシュでも、ビルの ▼ と 2 つにしない
 	if player:GetAttribute("NavGoal") ~= goal then
 		player:SetAttribute("NavGoal", goal)
 	end
@@ -465,6 +477,7 @@ function NavGuide.init()
 		elseif event == "rush" and type(data) == "table" and data.s ~= "invite" then
 			-- RUSH-FOCUS-001: 残りの秒は RushHud と同じく、知らせが届いた時からこの画面で数える
 			rushEnd = if data.s == "run" and type(data.left) == "number" then os.clock() + data.left else nil
+			rushRound = if type(data.round) == "number" then data.round else 1
 		end
 	end)
 	local hideArrow = hideAll
