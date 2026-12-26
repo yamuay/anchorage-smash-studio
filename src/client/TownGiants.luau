@@ -284,13 +284,13 @@ local function turnJoint(rig, group: string, rot: CFrame)
 	end
 end
 
--- GODS-TAG-001: 神さまの名札が見える遠さ（studs）。名簿（ROSTER）が OFF・数がない時は前と同じ 2200
-local function godTagDist(): number
+-- GODS-TAG-001: 神さまの名札が見える遠さ（自分の体から・studs）。名簿（ROSTER）が OFF・数がない時は math.huge（前と同じ = カメラから 2200 まで）
+local GOD_TAG_DIST = math.huge
+do
 	local r = Config.TOWN_GODS and Config.TOWN_GODS.ROSTER
 	if r and r.ENABLED and type(r.TAG_DIST) == "number" then
-		return r.TAG_DIST
+		GOD_TAG_DIST = r.TAG_DIST
 	end
-	return 2200
 end
 
 local function build(node: Configuration)
@@ -343,8 +343,8 @@ local function build(node: Configuration)
 	gui.Name = "GiantTag"
 	gui.Size = UDim2.fromOffset(150, 40)
 	gui.StudsOffset = Vector3.new(0, 8 * size, 0)
-	-- GODS-TAG-001: 神さまの名札は近くだけ（大はにわは前と同じ）
-	gui.MaxDistance = if isGod then godTagDist() else 2200
+	gui.MaxDistance = 2200
+	gui.Enabled = false -- GODS-TAG-001: 場所が決まるまで出さない（まだ遠い神さまの札が、地図のまん中に積み重なっていた）。下の update が出す
 	gui.LightInfluence = 0
 	gui.Parent = anchor
 	local name = Instance.new("TextLabel")
@@ -532,10 +532,12 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			end
 			look.bang.Enabled = false
 			look.moveTag.Enabled = false
+			look.anchor.GiantTag.Enabled = false -- GODS-TAG-001: 体をしまっている間は、札もしまう
 			return
 		end
 	end
 	if camDist > SHOW_DIST and state ~= "down" then
+		look.anchor.GiantTag.Enabled = false
 		return
 	end
 	local speed = v.Magnitude
@@ -768,7 +770,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if typeof(hp) == "number" and typeof(maxHp) == "number" and maxHp > 0 then
 		look.fill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
 	end
-	look.anchor.GiantTag.Enabled = state ~= "down"
+	-- GODS-TAG-001: 神さまの名札は、自分の体から近い神さまだけ（カメラからではない = 遠くまで引いて見ても、近くの神さまの札は消えない）
+	local tagNear = node:GetAttribute("Kind") ~= "god" or (pos - (focus or camPos)).Magnitude <= GOD_TAG_DIST
+	look.anchor.GiantTag.Enabled = state ~= "down" and tagNear
 	-- 合図の輪
 	local atk = node:GetAttribute("Atk")
 	local atkAt = node:GetAttribute("AtkAt")

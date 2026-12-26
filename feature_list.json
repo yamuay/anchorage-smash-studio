@@ -1392,7 +1392,7 @@
       "depends_on": [
         "GODS-UNIQUE-001"
       ],
-      "notes": "版 968 の公開前の確認（2026-12-26）で見つけた。Config.TOWN_GODS.ROSTER.TAG_DIST = 2200 で前と同じ。2 人以上・実機は NOT RUN"
+      "notes": "版 968 の公開前の確認（2026-12-26）で見つけた。Config.TOWN_GODS.ROSTER.TAG_DIST を消すと前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
