@@ -157,6 +157,7 @@ end
 local function keepStart(player: Player, timed: boolean)
 	local sec = if TownScale.SIZE then TownScale.SIZE.RUSH_KEEP_AFTER else nil
 	if type(sec) ~= "number" or sec <= 0 or player.Parent ~= Players or not inPlay(player, true) then
+		keepClear(player) -- 数え始められない時は、立ったままにしない
 		return
 	end
 	local from = os.clock()
