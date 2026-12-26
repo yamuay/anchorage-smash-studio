@@ -1431,6 +1431,9 @@ Config.TOWN_GODS = {
 		-- 遠い神さまの体は作らない（116 柱を全部作るとスマホが重い）。クライアント: カメラから NEAR studs より近いと体を作り、FAR より遠いと消す。
 		-- サーバー: Blender の体の見本（TownGodLooks）は、子が NEAR（＋歩く広さ）より近い時だけ置き、はなれて KEEP 秒で消す
 		LAZY = { NEAR = 3000, FAR = 3800, KEEP = 120 },
+		-- GODS-TAG-001: 神さまの名前と HP の札が見える遠さ（カメラからの studs）。116 柱になって、A06 横で遠くの札が横一列に重なり、
+		-- 上の「ランク」「やめる」の帯にかぶったため。前の値は 2200（2200 にすると前と同じ）。合図の「！」と技の名前・大はにわの札は変えない
+		TAG_DIST = 900,
 	},
 	GODS = {
 		-- id は内部の名前だけ（保存しない）。district は Town13Play.DISTRICT_RECTS の id。level は SPAR.LEVEL の id

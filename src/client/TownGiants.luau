@@ -284,6 +284,15 @@ local function turnJoint(rig, group: string, rot: CFrame)
 	end
 end
 
+-- GODS-TAG-001: 神さまの名札が見える遠さ（studs）。名簿（ROSTER）が OFF・数がない時は前と同じ 2200
+local function godTagDist(): number
+	local r = Config.TOWN_GODS and Config.TOWN_GODS.ROSTER
+	if r and r.ENABLED and type(r.TAG_DIST) == "number" then
+		return r.TAG_DIST
+	end
+	return 2200
+end
+
 local function build(node: Configuration)
 	local kind = node:GetAttribute("Kind")
 	local isGod = kind == "god"
@@ -334,7 +343,8 @@ local function build(node: Configuration)
 	gui.Name = "GiantTag"
 	gui.Size = UDim2.fromOffset(150, 40)
 	gui.StudsOffset = Vector3.new(0, 8 * size, 0)
-	gui.MaxDistance = 2200
+	-- GODS-TAG-001: 神さまの名札は近くだけ（大はにわは前と同じ）
+	gui.MaxDistance = if isGod then godTagDist() else 2200
 	gui.LightInfluence = 0
 	gui.Parent = anchor
 	local name = Instance.new("TextLabel")
