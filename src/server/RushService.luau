@@ -66,6 +66,45 @@ local function inPlay(player: Player, strict: boolean): boolean
 	return sizing and not strict
 end
 
+-- PLAY-STEPS-003: 回を続けられなくなった理由（行動の記録だけに使う。回の終わり方・点は変えない）。
+-- 任務書の順（full は呼ぶ側で先に見る）: 街の 1 対 1 → 体がない → モンコンを外した → 街の外 → 1 倍にもどった → どれでもない
+local function whyOut(player: Player): string
+	if SmashCombatService.inTownPair(player) then
+		return "pair"
+	end
+	local root = rootOf(player)
+	if root == nil then
+		return "noBody"
+	end
+	if not StreetFightService.isActive(player) then
+		return "unequip"
+	end
+	if not Arena.inTown(root.Position) then
+		return "leaveTown"
+	end
+	local scale = player:GetAttribute("BodyScale")
+	if not (type(scale) == "number" and scale > 1) then
+		return "shrink"
+	end
+	return "other"
+end
+
+-- PLAY-STEPS-003: はじめてのラッシュ（その子の 1 回目）の最中なら、今そこで終わった時の理由。leaving = 出て行く時。
+-- 出て行く時の「体がない」「どれでもない」は quit（出て行く途中で体が先に消えることがあるため）
+local function firstWhy(player: Player, s, now: number, leaving: boolean): string?
+	if not s or s.rounds ~= 1 or s.endAt == nil then
+		return nil
+	end
+	if now >= s.endAt and inPlay(player, false) then
+		return "full"
+	end
+	local w = whyOut(player)
+	if leaving and (w == "noBody" or w == "other") then
+		return "quit"
+	end
+	return w
+end
+
 -- RUSH-LINK-001: 取っておいた点（説明は下の bank）
 local banked: { [Player]: number } = {}
 
@@ -101,6 +140,12 @@ local function goalClear(player: Player)
 	end
 end
 
+-- RUSH-PEAK-001: 星（自分でこわしたビル・乗り物の数・上限 STARS）と「時間いっぱいで終わった」を、今の "rush" の知らせに付ける
+local P = if type(R) == "table" then R.PEAK else nil
+local function peakOn(): boolean
+	return type(P) == "table" and P.ENABLED == true and type(P.STARS) == "number" and P.STARS >= 1
+end
+
 local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
@@ -125,7 +170,9 @@ local function tellRunning(now: number, only: Player?)
 		-- （Codex P2: 点が入るたびに全員へ送らない・同じ札を送り直さない・上限に着いたあとは送らない）
 		if p == only or (only == nil and st.teamSent ~= team) then
 			st.teamSent = team
-			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, round = st.rounds })
+			-- RUSH-PEAK-001: stars は PEAK が ON の時だけ付ける（OFF なら札も音も前と同じ）
+			local stars = if peakOn() then math.clamp(st.stars or 0, 0, P.STARS) else nil
+			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, round = st.rounds, stars = stars })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
 				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
@@ -154,6 +201,9 @@ end
 
 -- full = 時間いっぱいまで続けた（行動の記録の rushDone は この時だけ。Codex P1）
 local function finish(player: Player, s, show: boolean, full: boolean?)
+	if s.rounds == 1 then
+		PlayTrackService.rushEnd(player, if full then "full" else whyOut(player)) -- PLAY-STEPS-003: はじめての回の終わり方だけ
+	end
 	local score = s.score
 	local before = s.best
 	s.endAt = nil
@@ -168,7 +218,12 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	end
 	local newBest = before > 0 and score > before
 	s.best = math.max(before, score)
-	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT })
+	-- RUSH-PEAK-001: full は時間いっぱいまで続けた回だけ（本人の画面がゴングを鳴らす）。とちゅうで終わった回には付けない
+	-- （Codex A1 P1: その回の間に 1 倍にもどり始めた回＝大きさが変わる最中は inPlay(false) が true のまま、にも付けない）
+	-- （GitHub Codex P2: 小さくなり始めた時から＝BodySizing が立った時から止める。大きさが変わっている最中の終わりにも付けない）
+	-- （Codex A3 P2: 終わりの時の BodySizing は見ない。時間が来たあとに小さくなり始めた回は、時間いっぱいのまま＝下の 2 つの見張りが endAt より前かを見る）
+	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds
+	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
 		PlayTrackService.mark(player, "rushDone")
@@ -211,6 +266,7 @@ local function add(player: Player?, kind: string)
 		bank(player, points) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
 		return
 	end
+	local started = false
 	if s.endAt == nil then
 		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
@@ -227,6 +283,11 @@ local function add(player: Player?, kind: string)
 		banked[player] = nil
 		s.rounds += 1
 		s.teamSent = nil
+		s.stars = 0 -- RUSH-PEAK-001: 回ごとに数え直す（待つ間にこわした分＝取っておいた点は、星に入れない）
+		started = true
+		if s.rounds == 1 then
+			PlayTrackService.rushBegin(player) -- PLAY-STEPS-003: はじめてのラッシュの秒を数え始める
+		end
 		Remotes.Ui:FireClient(player, "notice", if godOn() and s.rounds > 1 then R.TEXT.go_god else R.TEXT.go)
 		PlayTrackService.mark(player, if s.rounds == 1 then "rushStart" else "rushAgain")
 		-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
@@ -248,6 +309,13 @@ local function add(player: Player?, kind: string)
 		return -- 大きさが変わっている最中・街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
+	-- RUSH-PEAK-001: 自分でこわしたビル・乗り物だけ星を 1 こ光らせる（大はにわ・まきこまれたビル＝ここへ来ない は数えない）。STARS こで止める
+	if peakOn() and (kind == "building" or kind == "vehicle") then
+		s.stars = math.min((s.stars or 0) + 1, P.STARS)
+	end
+	if not started and s.rounds == 1 then
+		PlayTrackService.rushHit(player) -- PLAY-STEPS-003: 回を始めた 1 こ目のあとの破壊だけ数える
+	end
 	tellRunning(now, player)
 end
 
@@ -331,6 +399,9 @@ blastBody = function(player: Player, s, id: string)
 				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast)
 			end
 			s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+			if round == 1 then
+				PlayTrackService.rushHit(player) -- PLAY-STEPS-003: まきこんだビルも、点を足した破壊として数える
+			end
 			tellRunning(os.clock(), player)
 		end
 	end
@@ -382,6 +453,9 @@ local function addChain(player: Player?)
 		return
 	end
 	s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+	if s.rounds == 1 then
+		PlayTrackService.rushHit(player) -- PLAY-STEPS-003: つながって吹っ飛んだビルも、点を足した破壊として数える
+	end
 	tellRunning(now, player)
 end
 
@@ -485,12 +559,26 @@ function RushService.init()
 				tryEndAt[player] = os.clock()
 			end
 		end)
+		-- RUSH-PEAK-001（GitHub Codex P2）: 13 倍から小さくなり始めた時（BodySizing が立った・BodyScale はまだ 13）に、その回のゴングを止める。
+		-- BodyScale が 1 になるのは 1 秒の縮みが終わったあとなので、それを待たない
+		player:GetAttributeChangedSignal("BodySizing"):Connect(function()
+			local scale = player:GetAttribute("BodyScale")
+			local st = state[player]
+			if player:GetAttribute("BodySizing") == true and type(scale) == "number" and scale > 1 and st ~= nil and st.endAt ~= nil and os.clock() < st.endAt then -- Codex A3 P2: 時間が来る前だけ
+				st.shrunkRound = st.rounds
+			end
+		end)
 		-- Codex A1 P2: 1 倍にもどった時は、見回りを待たずに外す（すぐまた大きくなっても残さない）。体験の直後の GRACE 秒は見ない
 		player:GetAttributeChangedSignal("BodyScale"):Connect(function()
 			local from = goalFrom[player]
 			local scale = player:GetAttribute("BodyScale")
 			if not (type(scale) == "number" and scale > 1) then
 				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
+				-- RUSH-PEAK-001（Codex A1 P1）: 回の間に 1 倍にもどり始めたら、その回は「時間いっぱい」のゴングを鳴らさない（点・秒・rushDone は前と同じ）
+				local st = state[player]
+				if st ~= nil and st.endAt ~= nil and os.clock() < st.endAt then -- Codex A2/A3 P2: 時間が来る前だけ
+					st.shrunkRound = st.rounds
+				end
 			end
 			local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
 			if from ~= nil and os.clock() - from >= grace and not (type(scale) == "number" and scale > 1) then
@@ -502,8 +590,17 @@ function RushService.init()
 	for _, player in ipairs(Players:GetPlayers()) do
 		watch(player)
 	end
+	-- PLAY-STEPS-003: PlayTrackService が出て行く時・閉じる時に、まだ終わっていない はじめてのラッシュの理由を聞く
+	PlayTrackService.setRushProbe(function(player: Player, leaving: boolean): string?
+		return firstWhy(player, state[player], os.clock(), leaving)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local was = state[player]
+		-- PLAY-STEPS-003: ラッシュの最中に出て行った（PlayTrackService の出て行く処理と、どちらが先に動いてもよいように両方で見る）
+		local why = firstWhy(player, was, os.clock(), true)
+		if why then
+			PlayTrackService.rushEnd(player, why)
+		end
 		state[player] = nil
 		inviteAt[player] = nil
 		if R.TEAM == true and was ~= nil and was.endAt ~= nil then -- ラッシュ中の子がぬけた時だけ（Codex P2）

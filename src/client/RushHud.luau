@@ -1,6 +1,8 @@
 -- SMASH-RUSH-001: 「ドカーン・ラッシュ」の残りの秒と点（本人の画面だけ・左上のランクの札のすぐ下の 1 行）。
 -- 出す・消す・点はサーバーの知らせ（Remotes.Ui の "rush": { s = "run" | "end" | "invite" | "off", left, score, best, hold, team }）で決まる。
 -- クライアントからは何も送らない。残りの秒は、知らせが届いた時からこの画面で数える（見た目だけ。終わりを決めるのはサーバー）
+-- RUSH-PEAK-001: "run" に stars（サーバーが数えた、自分でこわしたビル・乗り物の数）が付いている間は、札の右に星を PEAK.STARS こ出して、その数だけ光らせる。
+-- STARS こ目になった時だけ歓声（cheer）を 1 回。"end" に full が付いている時（時間いっぱいまで続けた回）だけゴング（bell）。点めつ・ゆれはなし
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -9,9 +11,15 @@ local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 
 local UI = require(script.Parent.UI)
+local SoundFx = require(script.Parent.SoundFx)
 
 local R = Config.SMASH_RUSH
 local T = R and R.TEXT
+local P = R and R.PEAK -- RUSH-PEAK-001
+local PEAK_ON = type(P) == "table" and P.ENABLED == true and type(P.STARS) == "number" and P.STARS >= 1
+local STARS = if PEAK_ON then math.clamp(math.floor(P.STARS), 1, 5) else 0
+local STAR_W = if PEAK_ON and type(P.STAR_W) == "number" then P.STAR_W else 78
+local STAR_OFF = Color3.fromRGB(190, 190, 200) -- まだ光っていない星
 
 local RushHud = {}
 
@@ -26,6 +34,11 @@ local W_INVITE = 380 -- 「いっしょに」のお知らせを出す間の札�
 local wantW = W -- 今ほしい札のはば（画面からはみ出す時は place がちぢめる）
 local inviteOn = false -- 今、札に出ているのが「いっしょに」のお知らせ
 local shownText = nil -- 字を書きかえるのは中身が変わったときだけ（訳の置きかえと毎コマ取り合わない）
+-- RUSH-PEAK-001
+local starBox = nil -- 札の右の星の入れ物
+local starLabels = {}
+local stars = nil -- 今の回の光っている星の数（nil = 星を出さない）
+local cheered = false -- 今の回で歓声を鳴らしたか（同じ回で 2 回鳴らさない）
 
 -- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
 local function place()
@@ -43,18 +56,20 @@ local function place()
 	else
 		k = if UI.phone() then 0.8 else 1
 	end
-	-- NAV-ARC-001: 大きなミッションのパネルと横に重なる時（たて画面のスマホ・せまい窓）は、その下に置く
-	local mission = gui:GetAttribute("MissionBottom")
-	local panel = gui:FindFirstChild("SmashTimer")
-	if type(mission) == "number" and panel and panel:IsA("GuiObject") and x + W * k > panel.Position.X.Offset - panel.Size.X.Offset / 2 then
-		y = math.max(y, mission)
-	end
-	root.Position = UDim2.fromOffset(x, y)
-	scale.Scale = k
 	-- 画面の右へはみ出さない（Codex P2: せまい窓でも札の全部が見える。字は札に合わせて小さくなる）
 	local room = (gui.AbsoluteSize.X - x - 6) / math.max(k, 0.01)
 	-- 1 人の札（はば W）は前のまま。広げる札（みんなで・お知らせ）だけ、画面のはばを上限にする（Codex P2）
 	local width = if wantW > W then math.min(wantW, math.max(room, 60)) else W
+	-- NAV-ARC-001: 大きなミッションのパネルと横に重なる時（たて画面のスマホ・せまい窓）は、その下に置く
+	-- RUSH-PEAK-001（Codex A1 P2）: 星を出している間は、星の分だけ広がった札のはばで重なりを見る（星がない時は前と同じ W）
+	local mission = gui:GetAttribute("MissionBottom")
+	local panel = gui:FindFirstChild("SmashTimer")
+	local checkW = if stars ~= nil then width else W
+	if type(mission) == "number" and panel and panel:IsA("GuiObject") and x + checkW * k > panel.Position.X.Offset - panel.Size.X.Offset / 2 then
+		y = math.max(y, mission)
+	end
+	root.Position = UDim2.fromOffset(x, y)
+	scale.Scale = k
 	if type(mission) == "number" and gui.AbsoluteSize.X <= gui.AbsoluteSize.Y then
 		-- NAV-ARC-001: たて向きでパネルの下に置く間は、まん中の「大きく」のボタンの左まで（Codex A6 P1）
 		width = math.min(width, math.max((gui.AbsoluteSize.X / 2 - 4 - x) / math.max(k, 0.01), 60))
@@ -71,6 +86,22 @@ local function build()
 	scale = Instance.new("UIScale")
 	scale.Parent = root
 	label = UI.label(root, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 20 })
+	if PEAK_ON then
+		-- RUSH-PEAK-001: 札の右はしに星。字の行とは重ならない（星を出す間は字の行を STAR_W だけちぢめる）
+		starBox = Instance.new("Frame")
+		starBox.Name = "RushStars"
+		starBox.BackgroundTransparency = 1
+		starBox.AnchorPoint = Vector2.new(1, 0)
+		starBox.Size = UDim2.new(0, STAR_W - 4, 1, -4)
+		starBox.Position = UDim2.new(1, -4, 0, 2)
+		starBox.Visible = false
+		starBox.Parent = root
+		for i = 1, STARS do
+			local star = UI.label(starBox, "★", UDim2.new(1 / STARS, 0, 1, 0), UDim2.new((i - 1) / STARS, 0, 0, 0), { color = STAR_OFF, maxSize = 22 })
+			star.Name = "Star" .. i
+			starLabels[i] = star
+		end
+	end
 	UI.onLayout(place)
 	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(place) -- NAV-ARC-001
 end
@@ -82,9 +113,24 @@ local function setText(text: string)
 	end
 end
 
+-- RUSH-PEAK-001: 星を出す・消す・光らせる（n = nil で消す）
+local function setStars(n: number?)
+	stars = n
+	if not starBox then
+		return
+	end
+	local on = n ~= nil
+	starBox.Visible = on
+	label.Size = if on then UDim2.new(1, -12 - STAR_W, 1, -4) else UDim2.new(1, -12, 1, -4)
+	for i, star in ipairs(starLabels) do
+		star.TextColor3 = if on and i <= (n :: number) then UI.colors.gold else STAR_OFF
+	end
+end
+
 local function hide()
 	endAt, hideAt = nil, nil
 	inviteOn = false
+	setStars(nil)
 	if root then
 		root.Visible = false
 	end
@@ -127,7 +173,20 @@ local function onRush(data)
 	if data.s == "run" then
 		local t = tonumber(data.team)
 		team = if t and t > 0 and type(T.hud_team) == "string" then math.floor(t) else nil
-		wantW = if team then W_TEAM else W
+		-- RUSH-PEAK-001: 回の外から "run" が来た＝新しい回。歓声をもう一度鳴らせるようにする
+		if endAt == nil then
+			cheered = false
+		end
+		local n = if PEAK_ON then tonumber(data.stars) else nil
+		if n then
+			n = math.clamp(math.floor(n), 0, STARS)
+			if n >= STARS and not cheered then
+				cheered = true
+				SoundFx.play("cheer") -- STARS こ目の時だけ 1 回（ゴングは鳴らさない・ラッシュは続く）
+			end
+		end
+		setStars(n)
+		wantW = (if team then W_TEAM else W) + (if n then STAR_W else 0)
 		endAt = now + math.clamp(tonumber(data.left) or 0, 0, 600)
 		hideAt = nil
 	elseif data.s == "end" then
@@ -135,7 +194,11 @@ local function onRush(data)
 		wantW = W
 		endAt = nil
 		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
+		setStars(nil)
 		setText(string.format(T.again, best))
+		if PEAK_ON and data.full == true then
+			SoundFx.play("bell") -- RUSH-PEAK-001: 時間いっぱいまで続けた回の終わりだけ（点はサーバーのお知らせ「ラッシュ終わり！ ○点」）
+		end
 	elseif data.s == "invite" then
 		-- RUSH-TEAM-001: ほかの子がラッシュを始めた（自分はラッシュの外）。回の間・結果を出している間は、そちらを先にする
 		if endAt ~= nil or hideAt ~= nil or type(T.team_invite) ~= "string" then
@@ -147,6 +210,7 @@ local function onRush(data)
 		team = nil
 		wantW = W_INVITE
 		inviteOn = true
+		setStars(nil)
 		hideAt = now + math.clamp(tonumber(data.hold) or 6, 1, 30)
 		setText(T.team_invite)
 	else

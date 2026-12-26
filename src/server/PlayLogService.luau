@@ -102,9 +102,11 @@ end
 -- PLAY-STEPS-001: 行動の記録は別の束（kind = "steps"）・別の列。シート側は kind を見て別のシートに書く。
 -- だれが・いつ の pack とは分ける（行動の送りが、だれが・いつ の束のまとめ方を変えないように）
 local function packSteps()
+	-- PLAY-STEPS-003: 1 行が長くなったので、行動の束は STEPS_BATCH 行まで（受け口の 1 つのプロパティ 約 9KB に入れる）
+	local most = if type(C.STEPS_BATCH) == "number" and C.STEPS_BATCH >= 1 then math.min(C.STEPS_BATCH, C.MAX_BATCH) else C.MAX_BATCH
 	while #stepRows > 0 do
 		local b = { id = HttpService:GenerateGUID(false), rows = {}, kind = "steps", tries = 0 }
-		while #stepRows > 0 and #b.rows < C.MAX_BATCH do
+		while #stepRows > 0 and #b.rows < most do
 			table.insert(b.rows, table.remove(stepRows, 1))
 		end
 		table.insert(stepBatches, b)
@@ -522,7 +524,10 @@ end
 -- 1 回の遊びの行動のまとめを 1 行、同じ送り先の別のシート（roblox_play_steps）へ。PlayTrackService が、子が出た時に呼ぶ。
 -- 決まり: 名前・UserId・国・サーバーの印は入れない。時刻は「日と 6 時間ごとの時間帯」まで（時・分・秒は入れない＝だれが・いつ の記録と つなげない）。
 -- 入れるのは 日と時間帯・遊んだ秒（5 秒きざみ）・はじめての人か・出た時にしていた事・した事と入ってからの秒（決まった英字と数だけ）・place の版。
--- row の形はここで作り直す（呼ぶ側の値をそのまま送らない）。STEPS = false・ENABLED = false・Studio では何もしない
+-- row の形はここで作り直す（呼ぶ側の値をそのまま送らない）。STEPS = false・ENABLED = false・Studio では何もしない。
+-- PLAY-STEPS-003（オーナー 2026-12-25）: STEPS_DETAIL = true の時だけ、様子が変わった秒のならび（flow）・はじめてのラッシュの終わった理由（rushEnd）・
+-- ラッシュが始まってから 5/10/15/20/30 秒までの破壊の累計と最初の破壊までの秒（rush）・技とビルの回数（counts）を足す。
+-- どれも Config にある決まった英字と数だけ（座標・向き・カメラ・名前・UserId・国・端末は入れない）
 local function enabledSteps(): boolean
 	if not (C.ENABLED and C.STEPS == true) then
 		return false
@@ -530,7 +535,58 @@ local function enabledSteps(): boolean
 	return not RunService:IsStudio() or C.IN_STUDIO == true
 end
 
-function PlayLogService.addSteps(seconds: number, isNew: string, last: string, list: { string }, did: { [string]: number })
+-- PLAY-STEPS-003: 足す 4 項目を、決まった英字と数だけで作り直す（呼ぶ側の値をそのまま送らない）。
+-- 形がちがう物は入れない（様子は STEPS_FLOW_STATES・理由は STEPS_RUSH_END・回数は STEPS_COUNT にある英字だけ）
+local function secOf(v): number?
+	if type(v) ~= "number" or v ~= v then
+		return nil
+	end
+	return math.clamp(math.floor(v), 0, 99999)
+end
+
+local function detailRow(detail)
+	if type(detail) ~= "table" then
+		return nil
+	end
+	local flow = {}
+	if type(detail.flow) == "table" then
+		for _, e in ipairs(detail.flow) do
+			if #flow >= C.STEPS_FLOW_MAX then
+				break
+			end
+			local sec = type(e) == "table" and secOf(e[2]) or nil
+			if sec ~= nil and type(e[1]) == "string" and table.find(C.STEPS_FLOW_STATES, e[1]) then
+				table.insert(flow, e[1] .. ":" .. tostring(sec))
+			end
+		end
+	end
+	local rushEnd, rush = "", ""
+	if type(detail.rushEnd) == "string" and table.find(C.STEPS_RUSH_END, detail.rushEnd) and type(detail.rushHits) == "table" then
+		local parts = {}
+		local prev = 0
+		for i, at in ipairs(C.STEPS_RUSH_AT) do
+			local n = detail.rushHits[i]
+			n = if type(n) == "number" and n == n then math.clamp(math.floor(n), prev, 999) else prev -- 累計なので へらない
+			prev = n
+			table.insert(parts, "s" .. tostring(at) .. ":" .. tostring(n))
+		end
+		local first = secOf(detail.rushFirst)
+		if first ~= nil then
+			table.insert(parts, "first:" .. tostring(math.min(first, 999)))
+		end
+		rushEnd = detail.rushEnd
+		rush = table.concat(parts, ",")
+	end
+	local counts = {}
+	for _, act in ipairs(C.STEPS_COUNT) do
+		local n = type(detail.counts) == "table" and detail.counts[act] or 0
+		n = if type(n) == "number" and n == n then math.clamp(math.floor(n), 0, 99999) else 0
+		table.insert(counts, act .. ":" .. tostring(n))
+	end
+	return { flow = table.concat(flow, ","), rushEnd = rushEnd, rush = rush, counts = table.concat(counts, ",") }
+end
+
+function PlayLogService.addSteps(seconds: number, isNew: string, last: string, list: { string }, did: { [string]: number }, detail: any?)
 	if not enabledSteps() then
 		return
 	end
@@ -545,14 +601,23 @@ function PlayLogService.addSteps(seconds: number, isNew: string, last: string, l
 		end
 	end
 	local d = os.date("!*t", os.time() + 9 * 3600)
-	table.insert(stepRows, {
+	local row = {
 		hour = string.format("%04d-%02d-%02d %02d", d.year, d.month, d.day, math.floor(d.hour / 6) * 6), -- 00・06・12・18
 		seconds = math.clamp(math.floor(seconds / 5 + 0.5) * 5, 0, 86400),
 		new = if isNew == "new" or isNew == "back" then isNew else "unknown",
 		last = if type(last) == "string" and string.match(last, "^%a[%w]*$") and #last <= 16 then last else "none",
 		steps = table.concat(parts, ","),
 		ver = game.PlaceVersion,
-	})
+	}
+	-- PLAY-STEPS-003: STEPS_DETAIL = true の時だけ 4 項目を足す（false なら前と同じ 6 項目）
+	local extra = if C.STEPS_DETAIL == true then detailRow(detail) else nil
+	if extra then
+		row.flow = extra.flow
+		row.rushEnd = extra.rushEnd
+		row.rush = extra.rush
+		row.counts = extra.counts
+	end
+	table.insert(stepRows, row)
 	trim()
 end
 
