@@ -85,18 +85,26 @@ local function showPage()
 		pashaBtn.Visible = Zukan.canTake(card.id) -- P2-ZUKAN-001（縦長の板ではボタンの行が別なので、どのページでも出す）
 	end
 	frame.Visible = true
-	-- LM-DETAIL-003: 文が長くなったので、字の数に合わせて長く出す（PAGE_SECONDS ＋ 1 字あたり PAGE_PER_CHAR 秒）
-	local wait = G.PAGE_SECONDS + (utf8.len(p.text) or 0) * (G.PAGE_PER_CHAR or 0)
-	task.delay(wait, function()
+	-- LM-DETAIL-003: 文が長くなったので、字の数に合わせて長く出す（PAGE_SECONDS ＋ 1 字あたり PAGE_PER_CHAR 秒）。
+	-- 字の数は、Localizer が訳に置きかえたあとの本文（body.Text）で数える（スペイン語などは日本語より長い。Codex PR #457 P2）。
+	-- 置きかえは Text の変更の知らせで行われるので、task.defer で 1 つあとに数える。日本語の本文より短くはしない。
+	task.defer(function()
 		if token ~= my then
 			return
 		end
-		if page < #pages then
-			page += 1
-			showPage()
-		else
-			hide()
-		end
+		local chars = math.max(utf8.len(p.text) or 0, utf8.len(body.Text) or 0)
+		local wait = G.PAGE_SECONDS + chars * (G.PAGE_PER_CHAR or 0)
+		task.delay(wait, function()
+			if token ~= my then
+				return
+			end
+			if page < #pages then
+				page += 1
+				showPage()
+			else
+				hide()
+			end
+		end)
 	end)
 end
 
@@ -201,6 +209,13 @@ local function build()
 	bodyScroll.ScrollBarImageColor3 = Color3.fromRGB(200, 150, 60)
 	bodyScroll.ElasticBehavior = Enum.ElasticBehavior.Never
 	bodyScroll.Parent = frame
+	-- 本文を手で下へ動かして読んでいるあいだは、そのページの自動送りをやめる（token を進めて、予約した送りを無効にする。Codex PR #457 P2）。
+	-- 新しいページでは showPage が CanvasPosition を 0 にもどすので、0 より下へ動いたときだけ人が動かしたとみなす。
+	bodyScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		if current and bodyScroll.CanvasPosition.Y > 0 then
+			token += 1
+		end
+	end)
 	body = Instance.new("TextLabel")
 	body.Name = "Body"
 	body.BackgroundTransparency = 1

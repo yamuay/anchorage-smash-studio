@@ -193,6 +193,9 @@ PART_LIMIT = 150000
 def render_parts(table):
     parts, cur = [], {}
     for k, v in sorted(table.items()):
+        if len(render({k: v})) > PART_LIMIT:
+            # 1 つの文だけで上限をこえるときは分けられないので止める（Codex PR #457 P3）
+            sys.exit("i18n: 1 つの文だけで %d 字をこえています: %s" % (PART_LIMIT, k[:40]))
         cur[k] = v
         if len(render(cur)) > PART_LIMIT and len(cur) > 1:
             del cur[k]
