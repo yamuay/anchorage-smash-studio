@@ -1446,6 +1446,16 @@
         "ONBOARD-SEE-001"
       ],
       "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.SHOW_FIRST.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "GOD-TALK-001",
+      "title": "神さまの名前の札をタップすると 3 ページの説明（116 柱すべて・9 言語）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "GODS-UNIQUE-001"
+      ],
+      "notes": "オーナー 2026-12-27。名所の板 LandmarkTalk を使い回す（板の形は変えない）。Studio Play・2 人以上・実機は NOT RUN"
     }
   ]
 }
