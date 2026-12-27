@@ -673,22 +673,34 @@ local function update(dt: number, now: number)
 				-- 同じように歩いて、シャドウボクシングするようにしてください」）: 仲間も、歩く・走る間は足を前後にふって歩き、
 				-- 子のまわりで ぶらぶらする間はパンチを打ちながら歩き、止まるとステップしてシャドー。相手に着いたら、パンチ・キックを打ちこむ
 				if SHA and rec.rep == "full" and rec.dist <= SHM.ANIM_DIST then
+					-- 歩く・走るは、このコマで実際に動いた量から決める（目的地にすぐ追いつくと、のこりの差は 1 studs より小さく、
+					-- 前は「止まっている」と読んで、形を止めたまま すべって動いた。PC の確認と Codex A1 P2）
+					local stepD = flat(pos - rec.pos).Magnitude
+					local v = if stepD > 200 or dt <= 0 then 0 else stepD / dt -- ワープ・走り直しの一とびは数えない
+					rec.vSm = (rec.vSm or 0) + (v - (rec.vSm or 0)) * math.min(1, dt * 8)
 					local pose
-					if moving then
-						-- 足の速さは進む速さに合わせる（体の高さの 0.7 倍で 1 歩）
-						rec.walkPh = (rec.walkPh or rec.phase) + dt * math.min(speed, 80) / (W.HEIGHT * 0.7) * math.pi
+					if rec.arrived and fighting then
+						-- 相手に着いた子は、回る・前後に動いても打ちこみを先にする（Codex A1 P2）
+						pose = GodShadow.shadow(rec.index, now, SHM.BEAT * SHA.FIGHT_BEAT, false, 0)
+					elseif rec.vSm > SHA.WALK then
+						-- 向きも動いた向きへ（前は「止まっている」と読んで子の方を向いたまま横へすべった）
+						local d = flat(pos - rec.pos)
+						if d.Magnitude > 0.05 and d.Magnitude < 200 then
+							yaw = math.atan2(-d.X, -d.Z)
+						end
+						-- 足の速さは動いた量に合わせる（体の高さの 0.7 倍で半歩）
+						rec.walkPh = (rec.walkPh or rec.phase) + math.min(stepD, 80 * dt) / (W.HEIGHT * 0.7) * math.pi
 						local sw = math.sin(rec.walkPh)
-						if fighting or speed > SHA.RUN then
-							-- 走る: うでを大きく前後にふる（ひじを曲げる）
-							pose = GodShadow.run(sw)
+						if rec.vSm > SHA.RUN then
+							pose = GodShadow.run(sw) -- 走る: うでを大きく前後にふる（ひじを曲げる）
 						else
-							pose = GodShadow.shadow(rec.index, now, SHM.BEAT, true, SH.REST)
+							pose = GodShadow.shadow(rec.index, now, SHM.BEAT, true, SH.REST) -- 歩く: パンチを打ちながら
 							pose.legL, pose.legR = Vector3.new(sw * 0.6, 0, 0), Vector3.new(-sw * 0.6, 0, 0)
 							pose.kneeL, pose.kneeR = Vector3.new(-math.max(0, -sw) * 0.7, 0, 0), Vector3.new(-math.max(0, sw) * 0.7, 0, 0)
 						end
 					else
-						-- 止まっている・相手のまわり: ステップしながらシャドー（相手に着いた子は 1 拍を短くして打ちこむ）
-						pose = GodShadow.shadow(rec.index, now, if rec.arrived then SHM.BEAT * SHA.FIGHT_BEAT else SHM.BEAT, false, if rec.arrived then 0 else SH.REST)
+						-- 止まっている: ステップしながらシャドー
+						pose = GodShadow.shadow(rec.index, now, SHM.BEAT, false, SH.REST)
 					end
 					shadowPose = pose
 				end
