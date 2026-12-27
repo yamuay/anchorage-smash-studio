@@ -221,26 +221,35 @@ end
 -- 止めている間に始まった動き（当てられた子ののけぞりなど）も、始まってすぐ止めて、止めおわりに動きだす。
 local HS = Config.SMASH.HITFEEL.HITSTOP
 local stopUntil = {} -- [Animator] = 止めおわる時刻
-local stopped = {} -- [AnimationTrack] = 止める前の速さ
+-- [AnimationTrack] = { speed = 止める前の速さ, animator = どの体の動きか }。
+-- このクライアントが読み込んだ動き（tracks）だけでなく、サーバーが再生した動き（コーチ・神さまののけぞり）も入る（PC 確認 2026-12-27）
+local stopped = {}
 local stopLoop = nil
 
-local function hold(track)
+local function hold(track, animator)
 	if stopped[track] == nil then
-		stopped[track] = track.Speed
+		stopped[track] = { speed = track.Speed, animator = animator }
 	end
 	track:AdjustSpeed(0) -- 止めている間にもう一度 Play された動きも止める（Play で速さが 1 にもどるため）
 end
 
 local function stepStops()
 	local now = os.clock()
+	local done = nil
 	for animator, t in pairs(stopUntil) do
 		if now >= t or not animator:IsDescendantOf(workspace) then
 			stopUntil[animator] = nil
-			for _, track in pairs(tracks[animator] or {}) do
-				local speed = stopped[track]
-				if speed ~= nil then
-					stopped[track] = nil
-					track:AdjustSpeed(speed > 0 and speed or 1)
+			done = done or {}
+			done[animator] = true
+		end
+	end
+	if done then
+		for track, info in pairs(stopped) do
+			if done[info.animator] then
+				stopped[track] = nil
+				-- 止めている間にほかの所（Animate など）が速さを変えていたら、そのままにする
+				if track.Speed == 0 then
+					track:AdjustSpeed(info.speed > 0 and info.speed or 1)
 				end
 			end
 		end
@@ -258,22 +267,51 @@ local function animatorOf(char)
 end
 
 local function freeze(animator, seconds, onlyMove)
-	local set = animator and tracks[animator]
-	if not set or not HS or not HS.ENABLED or not (seconds > 0) then
+	if not animator or not HS or not HS.ENABLED or not (seconds > 0) then
 		return false
 	end
+	local set = tracks[animator]
 	local any = false
-	for name, track in pairs(set) do
-		if track.IsPlaying and not STANCES[name] then
-			-- onlyMove: 自分の技だけ。まだ動きのとちゅう（のこり 30% より前）のときだけ止める
-			if not onlyMove or (CombatMotionConfig.CLASS_OF[name] and track.Length > 0 and track.TimePosition < track.Length * 0.7) then
-				hold(track)
+	if onlyMove then
+		-- 自分の技だけ。まだ動きのとちゅう（のこり 30% より前）のときだけ止める。足の動き（jabLegs など）も、その技を止めたらいっしょに止める
+		if not set then
+			return false
+		end
+		local held = {}
+		for name, track in pairs(set) do
+			if track.IsPlaying and CombatMotionConfig.CLASS_OF[name] and track.Length > 0 and track.TimePosition < track.Length * 0.7 then
+				hold(track, animator)
+				held[name] = true
 				any = true
 			end
 		end
-	end
-	if onlyMove and not any then
-		return false
+		for name, track in pairs(set) do
+			if LEGS_OF[name] and track.IsPlaying and held[string.sub(name, 1, -5)] then
+				hold(track, animator)
+			end
+		end
+		if not any then
+			return false
+		end
+	else
+		-- 当てられた体: その体で今動いている動きをぜんぶ止める。コーチや神さまののけぞりはサーバーが再生していて
+		-- tracks に入らないので、Animator から直接とる（このクライアントの見た目だけ・サーバーの動きは変わらない）
+		local ok, playing = pcall(function()
+			return animator:GetPlayingAnimationTracks()
+		end)
+		for _, track in ipairs(ok and playing or {}) do
+			local name = nil
+			for n, t in pairs(set or {}) do
+				if t == track then
+					name = n
+					break
+				end
+			end
+			if track.Speed > 0 and not (name and STANCES[name]) then
+				hold(track, animator)
+				any = true
+			end
+		end
 	end
 	stopUntil[animator] = math.max(stopUntil[animator] or 0, os.clock() + seconds)
 	stopLoop = stopLoop or RunService.Heartbeat:Connect(stepStops)
@@ -311,9 +349,9 @@ local function playOn(char, technique)
 		legsTrack:Play(0.04)
 	end
 	if stopUntil[animator] and os.clock() < stopUntil[animator] then
-		hold(track) -- FEEL-001: ヒットストップの間に始まった動きは、止めおわりから動く
+		hold(track, animator) -- FEEL-001: ヒットストップの間に始まった動きは、止めおわりから動く
 		if legsTrack then
-			hold(legsTrack)
+			hold(legsTrack, animator)
 		end
 	end
 	if CombatMotionConfig.CLASS_OF[anim] then
@@ -350,12 +388,8 @@ function CombatMotion.hitStopBody(body, heavy)
 	if not animator then
 		return
 	end
-	local seconds = heavy and HS.SECONDS.heavy or HS.SECONDS.light
-	if not freeze(animator, seconds, false) and HS.ENABLED and tracks[animator] then
-		-- 今は何も動いていない: のけぞりがこのあと届いたら止められるように、時刻だけ置く
-		stopUntil[animator] = math.max(stopUntil[animator] or 0, os.clock() + seconds)
-		stopLoop = stopLoop or RunService.Heartbeat:Connect(stepStops)
-	end
+	-- 今は何も動いていなくても時刻は置く（のけぞりがこのあとこのクライアントで始まったら、playOn が止める）
+	freeze(animator, heavy and HS.SECONDS.heavy or HS.SECONDS.light, false)
 end
 
 -- SOUND-001: サーバーが知らせた動きに合わせて鳴らす。のけぞり＝当たりの音、技＝ふる音、見せるだけの動き（礼など）は無音
