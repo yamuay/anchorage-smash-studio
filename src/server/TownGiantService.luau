@@ -58,6 +58,7 @@ local function markFight(player: Player, untilT: number)
 	end
 end
 local breatherUntil = {} -- [player] = この時刻まで、どの大はにわも打たない
+local detourBudget = 0 -- GODS-CHASE-002: この回（tick）にまだ回り道をさがせる神さまの数
 local kidRest = {} -- [player] = GODS-CHASE-001: この時刻まで、神さま（CHASE）はこの子を追わない・打たない
 local hintAt = {} -- [player] = 案内を出した時刻
 local downs = {} -- [player] = この回にたおした数
@@ -325,11 +326,18 @@ local function onRoof(g): boolean
 	return g.pos.Y > roofLine()
 end
 
--- a から b へ、足もとより上（STEP_OVER より高い所）と上半身の高さをまっすぐ通れるか（速い一歩が、点と点の間のうすいかべ・ひさしを通りぬけない。Codex #414 P1/P2）
-local function walkClear(a: Vector3, b: Vector3, height: number): boolean
-	local low = Vector3.new(0, G.STEP_OVER + 2, 0)
-	local mid = Vector3.new(0, math.max(height * 0.7, G.STEP_OVER + 4), 0)
-	return Workspace:Raycast(a + low, b - a, rayParams) == nil and Workspace:Raycast(a + mid, b - a, rayParams) == nil
+-- a から b へ、足もとより上（STEP_OVER より高い所）から頭の少し下までの体の高さを、まっすぐ通れるか
+-- （速い一歩が、点と点の間のうすいかべ・ひさしを通りぬけない。Codex #414 P1/P2）。
+-- GODS-CHASE-002: 前は 2 本の光（足もと＋27・体の 0.7）だけで、その間の高さのはり（高さ 32〜44 など）を通りぬけた（Codex A6 P1）。
+-- 体の高さぶんの細い箱（WALK_BODY studs）でなぞる。頭の上 2 studs はあける（高架の下を前と同じく歩ける）
+local function walkClear(a: Vector3, b: Vector3, height: number, c): boolean
+	if (b - a).Magnitude < 0.05 then
+		return true
+	end
+	local bottom = G.STEP_OVER + 2
+	local tall = math.max(height - 2 - bottom, 2)
+	local w = if c and c.WALK_BODY then c.WALK_BODY else 2
+	return Workspace:Blockcast(CFrame.new(a + Vector3.new(0, bottom + tall * 0.5, 0)), Vector3.new(w, tall, w), b - a, rayParams) == nil
 end
 
 -- from から to へのジャンプの道すじが空いているか（Codex #414 P1・PC の確認: 高架や屋根のふちを通りぬけて飛んだ）。
@@ -352,8 +360,17 @@ local function jumpClear(from: Vector3, to: Vector3, c, height: number): boolean
 	if side.Magnitude > 0.5 and Workspace:Blockcast(CFrame.new(low.X, top + height * 0.5, low.Z), Vector3.new(w, height, w), side, rayParams) then
 		return false
 	end
-	-- 高いほうの所で下りる: 手すり・かべぎわに体がかからない
-	return Workspace:Blockcast(CFrame.new(high.X, top + 1, high.Z), Vector3.new(w, 2, w), Vector3.new(0, -(c.CLEAR - 3), 0), rayParams) == nil
+	-- 高いほうの所で下りる: 手すり・かべぎわ・屋根のふちの段に体がかからない。
+	-- GODS-CHASE-002: 前は着地の 3 studs 上で確かめが終わり、着地の所の低い物（屋根のふちの段など）に体がうまった（Codex A6 P1・PC 197 回中 24）。
+	-- 箱の下が着地の面の 1 studs 上に着くまでなぞる
+	if Workspace:Blockcast(CFrame.new(high.X, top + 1, high.Z), Vector3.new(w, 2, w), Vector3.new(0, -(c.CLEAR - 1), 0), rayParams) then
+		return false
+	end
+	-- GODS-CHASE-002: 着地した体の高さぶん（足もとの上から頭まで）に物がないか（屋根の少し上のはり・ひさし。Codex A1 P1）。
+	-- 地面へ下りる時は、前と同じく STEP_OVER より低い物はまたぐ
+	local base = if to.Y > roofLine() then 1.5 else G.STEP_OVER + 2
+	local tall = math.max(height - 2 - base, 2)
+	return #Workspace:GetPartBoundsInBox(CFrame.new(to + Vector3.new(0, base + tall * 0.5, 0)), Vector3.new(w, tall, w), boxParams) == 0
 end
 
 -- at の、高さ y の近く（±JUMP_MIN）の面。今いる段（屋根・高架の上）をそのまま歩く先をさがす
@@ -932,7 +949,9 @@ local function onSwing(attacker, technique)
 	local push = G.PUSH[technique] or 0
 	if push > 0 and g.state == "walk" then
 		local spot = spotFor(g, g.pos + away * push, true, g.pos.Y)
-		if spot and math.abs(spot.Y - g.pos.Y) <= G.LEVEL_BAND then -- GODS-CHASE-001: 屋根の上では、同じ段の中だけ下がる
+		-- GODS-CHASE-001: 屋根の上では、同じ段の中だけ下がる。GODS-CHASE-002: 神さまは間の物を通りぬけて下がらない（Codex A6 P1）
+		local c = chaseOf(g)
+		if spot and math.abs(spot.Y - g.pos.Y) <= G.LEVEL_BAND and (not c or walkClear(g.pos, spot, g.height, c)) then
 			g.pos = spot
 		end
 	end
@@ -1075,12 +1094,34 @@ end
 -- 近くの「今の段の所 S」と、そこから飛べる「子の段の所 L」の組をさがし、S へ歩いて L へ飛ぶ。L は、S から子のほう（高架の下の神さま・上の子）と、
 -- S から外のほう（高架の上の神さま・下の子）にさがす。かならず jumpClear で飛べる組だけをえらぶ
 -- （前は、子の段の所を飛べるか見ずにえらび、高架の上の神さまが、真下の地面の真上で止まった。PC の確認 4 回目・Codex A5 P1）
+-- GODS-CHASE-002: 回り道で着けなかった・飛べなかった所を、いくつか（3 つまで）覚える（1 つだけだと、2 つ目で失敗した時に 1 つ目を忘れて
+-- 2 つの所を行き来した。Codex A4 P2）
+local function markBad(g, at: Vector3, untilT: number)
+	local list = g.detourBad or {}
+	table.insert(list, 1, { at = at, untilT = untilT })
+	list[4] = nil
+	g.detourBad = list
+end
+
+local function badEdge(g, at: Vector3, r: number): boolean
+	local t = now()
+	for _, bad in ipairs(g.detourBad or {}) do
+		if t < bad.untilT and flat(at - bad.at).Magnitude < r then
+			return true
+		end
+	end
+	return false
+end
+
 local function findDetour(g, kid: Vector3, feetY: number, c)
 	local roof = onRoof(g)
 	for _, off in ipairs(DROP_OFFSETS) do
 		if off.Magnitude > 1 then
 			local q = g.pos + off
 			local here = if roof then levelSpot(q, g.pos.Y, c) else standable(q, g.height)
+			if here and badEdge(g, here, c.STEP_CHECK) then
+				here = nil -- GODS-CHASE-002: さっき着けなかった・飛べなかった所は、近くのさがし方でもえらばない（Codex A3 P2）
+			end
 			if here and math.abs(here.Y - g.pos.Y) <= c.JUMP_MIN then
 				local toKid = flat(kid - here)
 				local ways = { off.Unit }
@@ -1088,7 +1129,7 @@ local function findDetour(g, kid: Vector3, feetY: number, c)
 					table.insert(ways, 1, toKid.Unit)
 				end
 				for _, way in ipairs(ways) do
-					for along = c.STEP_CHECK, c.STEP_CHECK * 4, c.STEP_CHECK do
+					for along = c.STEP_CHECK, c.STEP_CHECK * c.DETOUR_ALONG, c.STEP_CHECK do
 						local l = spotFor(g, here + way * along, true, feetY)
 						if l and math.abs(l.Y - feetY) <= c.JUMP_MIN and math.abs(l.Y - here.Y) > c.JUMP_MIN and jumpClear(here, l, c, g.height) then
 							return { to = here, jump = l, roof = roof, wantY = g.pos.Y }
@@ -1098,11 +1139,49 @@ local function findDetour(g, kid: Vector3, feetY: number, c)
 			end
 		end
 	end
+	-- GODS-CHASE-002: 近くに組がない（はば 320 の高架のまん中など。Codex A6 P1・PC で 22 秒下りない）。屋根・高架の上の神さまは、
+	-- 8 方向へ今の段をたどってふち（段が切れる所）を見つけ、そのふちから外へ飛べる所をさがす。いちばん近いふちをえらぶ
+	if roof and c.DETOUR_FAR then
+		local best, bestAlong = nil, math.huge
+		for i = 0, 7 do
+			local way = Vector3.new(math.cos(i * math.pi / 4), 0, math.sin(i * math.pi / 4))
+			local last = nil
+			local prev = g.pos
+			for along = c.DETOUR_FAR_STEP, c.DETOUR_FAR, c.DETOUR_FAR_STEP do
+				if along >= bestAlong then
+					break
+				end
+				local q = levelSpot(g.pos + way * along, g.pos.Y, c)
+				if q and math.abs(q.Y - g.pos.Y) <= c.JUMP_MIN and not walkClear(prev, q, g.height, c) then
+					break -- GODS-CHASE-002: ふちまで歩けない向き（柱・手すり）はえらばない（Codex A1 P2）
+				end
+				if q and math.abs(q.Y - g.pos.Y) <= c.JUMP_MIN then
+					last, prev = { q, along }, q
+				else
+					if last and badEdge(g, last[1], c.DETOUR_FAR_STEP * 1.5) then
+						last = nil -- GODS-CHASE-002: さっき着けなかったふちは、ほかの向きをさがす（Codex A1 P2）
+					end
+					if last then
+						for out = c.STEP_CHECK, c.STEP_CHECK * 3, c.STEP_CHECK do
+							local l = spotFor(g, last[1] + way * (c.DETOUR_FAR_STEP * 0.5 + out), true, feetY)
+							if l and math.abs(l.Y - feetY) <= c.JUMP_MIN and math.abs(l.Y - last[1].Y) > c.JUMP_MIN and jumpClear(last[1], l, c, g.height) then
+								best, bestAlong = { to = last[1], jump = l, roof = roof, wantY = g.pos.Y }, last[2]
+								break
+							end
+						end
+					end
+					break
+				end
+			end
+		end
+		return best
+	end
 	return nil
 end
 
 -- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
 -- GODS-CHASE-001: roofOk のとき、神さまは建物の上へも進む（高さが大きく変わる所へはジャンプ）。wantY = ねらう子の足の高さ
+-- roofOk: true＝屋根へも（ジャンプあり）・"down"＝下りるだけ・"level"＝今の段だけ（ジャンプしない。GODS-CHASE-002 の待ちの間）
 local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean | string)?, wantY: number?): boolean
 	local c = chaseOf(g)
 	-- 速い一歩（1 回 50〜65 studs）は STEP_CHECK ごとに区切って確かめる（行き先だけを見ると、間の細い建物を通りぬける。Codex #414 P1）
@@ -1123,7 +1202,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 		end
 		local at, moved, jump = g.pos, false, nil
 		for i = 1, n do
-			local spot = spotFor(g, g.pos + d * (dist * i / n), roofOk == true or roofOk == "down", wantY)
+			local spot = spotFor(g, g.pos + d * (dist * i / n), roofOk == true or roofOk == "down" or roofOk == "level", wantY)
 			if not spot then
 				break
 			end
@@ -1132,7 +1211,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 			end
 			-- ジャンプは、屋根へ上がる・屋根から下りる・屋根から屋根のときだけ（地面の低い物は、前と同じくまたいで歩く）
 			if c and c.ROOF and math.abs(spot.Y - at.Y) > c.JUMP_MIN and (spot.Y > line or at.Y > line) then
-				if jumpClear(at, spot, c, g.height) then
+				if roofOk ~= "level" and jumpClear(at, spot, c, g.height) then -- "level"（待ちの間の歩き）はジャンプしない
 					if not moved then
 						jump = spot
 					end
@@ -1146,7 +1225,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 				end
 				spot = same
 			end
-			if c and not walkClear(at, spot, g.height) then
+			if c and not walkClear(at, spot, g.height, c) then
 				break
 			end
 			at, moved = spot, true
@@ -1336,10 +1415,18 @@ local function think(g, dt: number, anchors)
 		return
 	end
 	if g.state == "windup" then
-		if t >= g.stateUntil then
-			strike(g)
+		-- GODS-CHASE-002: 合図の間に足もとの屋根が吹っ飛ばされたら、技をやめて下の飛び下り（下）へ（空中から打たない。Codex A6 P2）
+		local c = chaseOf(g)
+		if c and c.ROOF and onRoof(g) and not Workspace:Raycast(g.pos + Vector3.new(0, 3, 0), Vector3.new(0, -9, 0), rayParams) then
+			g.attack = nil
+			g.node:SetAttribute("Atk", nil)
+			setState(g, "walk")
+		else
+			if t >= g.stateUntil then
+				strike(g)
+			end
+			return
 		end
-		return
 	end
 	if g.state == "fly" then
 		if t >= g.stateUntil then
@@ -1454,10 +1541,32 @@ local function think(g, dt: number, anchors)
 		if level and not g.res and not g.intro and dist <= strike then -- Codex A5 P1: 大はにわが技を出し始めるきょりと同じ
 			markFight(target, t + G.HOLD_SECONDS) -- Codex A4 P1: 追われているだけの間は書かない。技がとどく近さのウェーブの敵だけ
 		end
-		if chase and t < (kidRest[target] or 0) then
+		local resting = chase ~= nil and t < (kidRest[target] or 0)
+		-- GODS-CHASE-002（PC の確認 6 回目）: 待ちで止めるのは、子と同じ段の神さまだけ。高架の上の神さまは、真下の子が打たれつづけて
+		-- 待ちがくり返されると、下りるきっかけがなく 22 秒より長く上に残った（止まった 24 回とも、子が真下で打たれている間）。
+		-- 段がちがう神さまは、待ちの間もジャンプ・回り道で子の段へ来る（打つのは待ちが終わってから＝下の ready）
+		if resting and level then
 			-- GODS-CHASE-001: 当てたあとの待ち（子のほうを向いて立つ。近くても打たない・ジャンプもしない。Codex #414 P2）
-			g.face, g.vel = dir, Vector3.zero
-			g.stuckFor = 0
+			-- GODS-CHASE-002: 遠い神さま（REST_NEAR × 技のきょりより遠い）は、待ちの間も地面を歩いて近づく（ジャンプ・屋根へは上がらない）。
+			-- 前は待ちのたびに「近づけない秒」が 0 にもどり、打たれつづける子のまわりで遠くの神さまが 70 秒ほど立ったままだった（PC の確認 5 回目）。
+			-- 近づけない秒は 0 にもどさない（待ちの間は数えないだけ）
+			g.face = dir
+			-- 屋根の上の神さまも、同じ屋根の上を歩いて近づく（"level"＝今の段だけ・ジャンプしない。Codex A2 P2）
+			if dist > strike * chase.REST_NEAR and step(g, dir, math.min(stride, dist - strike * chase.REST_NEAR), dt, if onRoof(g) then "level" else false, if onRoof(g) then g.pos.Y else nil) then
+				-- 子に近づいた時だけ、近づけない秒を 0 にもどす（横へ曲がって動いただけでは消さない。Codex A3 P2）
+				-- 横へ行き来しても消えないように、この待ちの間にいちばん近づいたきょりより近くなった時だけ（Codex A4 P2）
+				local now2 = flat(hrp.Position - g.pos).Magnitude
+				if g.restBestFor ~= target or (g.restBestUntil or 0) < t then
+					g.restBestFor, g.restBest = target, dist
+				end
+				g.restBestUntil = kidRest[target]
+				if now2 < g.restBest - 1 then
+					g.restBest = now2
+					g.stuckFor = 0
+				end
+			else
+				g.vel = Vector3.zero
+			end
 			publishMove(g)
 			return
 		end
@@ -1466,6 +1575,9 @@ local function think(g, dt: number, anchors)
 			local det = g.detour
 			local way = flat(det.to - g.pos)
 			if t > det.untilT or level then
+				if not level then
+					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: 着けなかったふちは、しばらくえらばない（Codex A1 P2）
+				end
 				g.detour = nil
 			elseif way.Magnitude < 12 then
 				-- 着いた: 今の段のまま（高さが変わっていない）なら、決めておいた所へ飛ぶ。飛べるまで（JUMP_GAP）は待つ
@@ -1480,16 +1592,18 @@ local function think(g, dt: number, anchors)
 					if jumpTo(g, det.jump, flat(det.jump - g.pos), chase) then
 						return
 					end
+					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
 				end
 			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY) then
 				g.stuckFor = 0
 				publishMove(g)
 				return
 			else
+				markBad(g, det.to, t + chase.DETOUR_BAD)
 				g.detour = nil
 			end
 		end
-		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0)
+		local ready = t >= g.helloUntil and t >= g.nextAttackAt and t >= (breatherUntil[target] or 0) and not resting
 		if dist <= strike and not level then
 			-- GODS-CHASE-001: 神さまは、子のいる段（屋根の上・下の地面）へジャンプする。子の少し手前 → 子の足もとの順にさがす
 			if chase and chase.ROOF and t >= (g.jumpReadyAt or 0) then
@@ -1503,11 +1617,12 @@ local function think(g, dt: number, anchors)
 					end
 				end
 			end
-			if chase and chase.ROOF and t >= (g.detourTryAt or 0) then
+			if chase and chase.ROOF and t >= (g.detourTryAt or 0) and detourBudget > 0 then
+				detourBudget -= 1 -- GODS-CHASE-002: 1 回（tick）にさがすのは DETOUR_PER_TICK 体まで（何体も同じ回に重ならない。Codex A6 P2）
 				g.detourTryAt = t + chase.DETOUR_GAP
 				local det = findDetour(g, hrp.Position, feetY, chase)
 				if det then
-					det.untilT = t + chase.DETOUR_SECONDS
+					det.untilT = t + chase.DETOUR_SECONDS + flat(det.to - g.pos).Magnitude / math.max(runSpeed(g), 1) -- GODS-CHASE-002: 遠いふちへ歩く分をたす
 					g.detour = det
 				end
 			end
@@ -1525,7 +1640,7 @@ local function think(g, dt: number, anchors)
 			local push = apart(g)
 			if push.Magnitude > 0.05 then
 				local spot = spotFor(g, g.pos + push.Unit * math.min(g.def.speed * dt, 40), true, g.pos.Y)
-				if spot and math.abs(spot.Y - g.pos.Y) <= G.LEVEL_BAND then
+				if spot and math.abs(spot.Y - g.pos.Y) <= G.LEVEL_BAND and (not chase or walkClear(g.pos, spot, g.height, chase)) then -- GODS-CHASE-002: 横ずれも通りぬけない（Codex A6 P1）
 					g.vel = (spot - g.pos) / math.max(dt, 1e-3)
 					g.pos = spot
 				end
@@ -1624,6 +1739,7 @@ local function hints(list)
 end
 
 local function tick(dt: number, slow: boolean)
+	detourBudget = Config.TOWN_GODS.GIANT.CHASE.DETOUR_PER_TICK or 2
 	local list = townPlayers()
 	local t = now()
 	if #list == 0 then
