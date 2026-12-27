@@ -29,6 +29,8 @@ local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-0
 local FukuokaTown = require(script.Parent.FukuokaTown)
 
 local G = Config.TOWN_GIANTS
+-- GODS-SHADOW-001: 神さまどうしのスパー（OFF・ないときは nil = 前と同じ）
+local SPAR_G = if type(Config.GODS_SHADOW) == "table" and Config.GODS_SHADOW.ENABLED == true and Config.GODS_SHADOW.GIANT.SPAR.ENABLED == true then Config.GODS_SHADOW.GIANT.SPAR else nil
 local C = Config.SMASH.COMBAT
 
 local TownGiantService = {}
@@ -1181,6 +1183,97 @@ local function pickTarget(g)
 	return best
 end
 
+-- GODS-SHADOW-001: 歩き回る神さまどうしのスパー（見た目はクライアントの client/GodShadow）。サーバーは相手をえらんで、
+-- となりへ歩かせ、2 体とも TIME 秒止めて向き合わせるだけ（当たり・HP・おそう決まりは変えない。子が来たら今までどおり子をおそう）。
+-- 属性: SparWith（相手の node の名前）・SparT（始まりの時刻・2 体で同じ）・SparUntil・SparA（先に打つがわ）
+local function sparFree(p, t: number): boolean
+	local by = p.sparBy
+	local reserved = by ~= nil and by.sparWith == p and by.state ~= "down" and by.node.Parent ~= nil
+	return p.res ~= nil and p.state == "walk" and p.target == nil and not p.returning and p.goal == nil and p.sparWith == nil
+		and not reserved and (p.sparUntil or 0) <= t
+end
+
+local function clearSpar(g)
+	if g.sparWith then
+		if g.sparWith.sparBy == g then
+			g.sparWith.sparBy = nil
+		end
+		g.sparWith = nil
+	end
+	if g.sparUntil then
+		g.sparUntil = nil
+		g.node:SetAttribute("SparWith", nil)
+		g.node:SetAttribute("SparT", nil)
+		g.node:SetAttribute("SparUntil", nil)
+		g.node:SetAttribute("SparA", nil)
+	end
+end
+
+-- 歩き回って止まる時: CHANCE の割合で、SEEK の中のいちばん近い止まっている神さまのとなり（とどく所）へ歩いて行く
+local function trySpar(g, t: number): boolean
+	if not (SPAR_G and g.res) or rng:NextNumber() >= SPAR_G.CHANCE then
+		return false
+	end
+	local best, bestD = nil, SPAR_G.SEEK
+	for _, p in ipairs(giants) do
+		if p ~= g and sparFree(p, t) then
+			local d = flat(p.pos - g.pos).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	if not best then
+		return false
+	end
+	local away = flat(g.pos - best.pos)
+	local dir = if away.Magnitude > 1 then away.Unit else Vector3.xAxis
+	local spot = standable(best.pos + dir * ((g.radius + best.radius) * SPAR_G.GAP), g.height)
+	if not spot or math.abs(spot.Y - best.pos.Y) > G.LEVEL_BAND then
+		return false
+	end
+	-- 神さまは自分の場所のまわりだけ（歩き回る時と同じ決まり）
+	local d = flat(spot - g.res.home).Magnitude
+	if d > g.res.leash * 0.5 and d > flat(g.pos - g.res.home).Magnitude then
+		return false
+	end
+	g.goal, g.stuckFor, g.sparWith = spot, 0, best
+	best.sparBy = g
+	best.pauseUntil = math.max(best.pauseUntil, t + flat(spot - g.pos).Magnitude / math.max(g.def.wander, 1) + 2) -- 着くまで待ってもらう
+	return true
+end
+
+-- となりに着いた: 相手がまだ止まって待っていれば、2 体とも TIME 秒止めて向き合わせる
+local function startSpar(g, t: number)
+	local p = g.sparWith
+	if not p then
+		return
+	end
+	g.sparWith = nil
+	if p.sparBy == g then
+		p.sparBy = nil
+	end
+	if not (SPAR_G and sparFree(p, t)) or g.target ~= nil or g.returning then
+		return
+	end
+	local to = flat(p.pos - g.pos)
+	if to.Magnitude < 1 or to.Magnitude > (g.radius + p.radius) * SPAR_G.GAP * 1.6 then
+		return
+	end
+	local dur = rng:NextNumber(SPAR_G.TIME[1], SPAR_G.TIME[2])
+	g.face, p.face = to.Unit, -to.Unit
+	for _, x in ipairs({ g, p }) do
+		local other = if x == g then p else g
+		x.pauseUntil = t + dur
+		x.sparUntil = t + dur
+		x.node:SetAttribute("SparWith", other.node.Name)
+		x.node:SetAttribute("SparT", t)
+		x.node:SetAttribute("SparUntil", t + dur)
+		x.node:SetAttribute("SparA", x == g)
+		publishMove(x)
+	end
+end
+
 local function think(g, dt: number, anchors)
 	local t = now()
 	if g.state == "down" then
@@ -1413,6 +1506,9 @@ local function think(g, dt: number, anchors)
 	elseif g.goal == nil then
 		g.vel = Vector3.zero
 		if t >= g.pauseUntil then
+			clearSpar(g) -- GODS-SHADOW-001: スパーの時間がすんだ
+		end
+		if t >= g.pauseUntil and not trySpar(g, t) then
 			for _ = 1, 6 do
 				local a = rng:NextNumber(0, 2 * math.pi)
 				local r = rng:NextNumber(G.WANDER_STEP[1], G.WANDER_STEP[2])
@@ -1439,6 +1535,7 @@ local function think(g, dt: number, anchors)
 		if dist < 12 then
 			g.goal, g.vel = nil, Vector3.zero
 			g.pauseUntil = t + rng:NextNumber(G.WANDER_PAUSE[1], G.WANDER_PAUSE[2])
+			startSpar(g, t) -- GODS-SHADOW-001: スパーの相手のとなりに着いた
 		elseif step(g, to / dist, math.min(dist, (if g.returning then runSpeed(g) else g.def.wander) * dt), dt, if onRoof(g) then "down" else false, nil) then -- 帰る間・歩き回る間は、屋根から下りるだけ（PC の確認: 帰る途中に高さ 332 のビルへ上がった）
 			g.stuckFor = 0
 		else

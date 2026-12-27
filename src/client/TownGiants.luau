@@ -23,6 +23,8 @@ local G = Config.TOWN_GIANTS
 local GF = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.FIGHT -- GODS-FIGHT-001
 local GC = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.CHASE -- GODS-CHASE-001
 local CHASE_ON = GC ~= nil and GC.ENABLED == true
+local SH = if type(Config.GODS_SHADOW) == "table" and Config.GODS_SHADOW.ENABLED == true then Config.GODS_SHADOW else nil -- GODS-SHADOW-001
+local SHG = SH and SH.GIANT
 
 local TownGiants = {}
 
@@ -47,67 +49,13 @@ local EXTRA_JOINTS = { "waist", "elbowL", "elbowR", "kneeL", "kneeR" }
 -- c = かまえ（合図の間にここまで）・h = 打ちぬいた形。lunge = 打つときに前へ出る（体の高さの割合）・drop = 体を下げる（体の高さの割合）
 -- 体（body）の x は +でのけぞる・−で前へ。z は +で左へかたむく
 local V = Vector3.new
-local GUARD_L, GUARD_R = V(1.1, 0, -0.15), V(1.1, 0, 0.15) -- かまえた両うで（ひじは EL/ER）
-local EL, ER = V(1.7, 0, 0), V(1.7, 0, 0)
-local MOVES = {
-	jab = {
-		c = { armL = V(1.25, 0, -0.1), elbowL = V(1.4, 0, 0), armR = GUARD_R, elbowR = ER, waist = V(0, -0.15, 0), body = V(0.06, 0, 0) },
-		h = { armL = V(1.55, 0, 0.05), elbowL = V(0.05, 0, 0), armR = GUARD_R, elbowR = ER, waist = V(0, -0.45, 0), body = V(-0.12, 0, 0), lunge = 0.1 },
-	},
-	straight = {
-		c = { armL = GUARD_L, elbowL = EL, armR = V(0.9, 0, 0.2), elbowR = V(1.9, 0, 0), waist = V(0, -0.35, 0), body = V(0.08, 0, 0) },
-		h = { armL = GUARD_L, elbowL = EL, armR = V(1.55, 0, -0.05), elbowR = V(0.05, 0, 0), waist = V(0, 0.55, 0), body = V(-0.18, 0, 0), lunge = 0.16 },
-	},
-	hook = {
-		c = { armL = GUARD_L, elbowL = EL, armR = V(0.3, 0, 1.3), elbowR = V(1.5, 0, 0), waist = V(0, -0.6, 0), body = V(0.04, 0, -0.08) },
-		h = { armL = GUARD_L, elbowL = EL, armR = V(0.5, 0, 1.4), elbowR = V(1.5, 0, 0), waist = V(0, 0.8, 0), body = V(-0.1, 0, 0.1), lunge = 0.08 },
-	},
-	uppercut = {
-		c = { armL = GUARD_L, elbowL = EL, armR = V(0.2, 0, 0.15), elbowR = V(1.9, 0, 0), waist = V(0, -0.3, 0), body = V(-0.25, 0, 0),
-			legL = V(0.35, 0, 0), legR = V(0.35, 0, 0), kneeL = V(-0.7, 0, 0), kneeR = V(-0.7, 0, 0), drop = 0.08 },
-		h = { armL = GUARD_L, elbowL = EL, armR = V(2.7, 0, 0.1), elbowR = V(0.8, 0, 0), waist = V(0, 0.45, 0), body = V(0.18, 0, 0), lunge = 0.06 },
-	},
-	teep = {
-		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(1.5, 0, 0), kneeR = V(-1.8, 0, 0), body = V(0.15, 0, 0) },
-		h = { armL = V(0.5, 0, -0.5), elbowL = V(0.6, 0, 0), armR = V(0.3, 0, 0.6), elbowR = V(0.6, 0, 0), legR = V(1.6, 0, 0), kneeR = V(-0.05, 0, 0),
-			body = V(0.35, 0, 0), lunge = 0.14 },
-	},
-	middleKick = {
-		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(0.9, 0, 0.5), kneeR = V(-1.7, 0, 0), waist = V(0, 0.2, 0), body = V(0, 0, 0.15) },
-		-- Studio で、真横へ上げるだけでは技が分からなかった → こしを回して前横へけり出す回しげりの形に
-		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.2, 0, 0.5), elbowR = V(0.3, 0, 0), legR = V(0.9, 0, 1.25), kneeR = V(-0.1, 0, 0),
-			waist = V(0, -0.3, 0), body = V(0, 0.6, 0.3), lunge = 0.08 },
-	},
-	highKick = {
-		c = { armL = GUARD_L, elbowL = EL, armR = GUARD_R, elbowR = ER, legR = V(1.0, 0, 0.7), kneeR = V(-1.9, 0, 0), waist = V(0, 0.25, 0), body = V(0, 0, 0.25) },
-		-- Studio で、足が頭の横で体にかくれて見えなかった → 前横へ高くけり出す
-		h = { armL = V(1.2, 0, -0.3), elbowL = EL, armR = V(0.1, 0, 0.7), elbowR = V(0.3, 0, 0), legR = V(1.1, 0, 1.5), kneeR = V(-0.05, 0, 0),
-			waist = V(0, -0.35, 0), body = V(0, 0.7, 0.5), lunge = 0.06 },
-	},
-	stomp = {
-		c = { armL = V(0.4, 0, -1.1), armR = V(0.4, 0, 1.1), legR = V(1.4, 0, 0), kneeR = V(-1.5, 0, 0), body = V(0.16, 0, 0) },
-		h = { armL = V(0.2, 0, -0.6), armR = V(0.2, 0, 0.6), legR = V(0.1, 0, 0), kneeR = V(-0.1, 0, 0), kneeL = V(-0.5, 0, 0), legL = V(0.25, 0, 0),
-			body = V(-0.12, 0, 0), drop = 0.06 },
-	},
-}
-local POSE_KEYS = { "body", "head", "waist", "armL", "armR", "elbowL", "elbowR", "legL", "legR", "kneeL", "kneeR" }
+-- GODS-SHADOW-001: 技の形（MOVES）と形のまぜ方は client/GodShadow へ移した（小さい神さまのシャドー・スパーと使い回す）
+local GodShadow = require(script.Parent.GodShadow)
+local GUARD_L, GUARD_R, EL, ER = GodShadow.GUARD_L, GodShadow.GUARD_R, GodShadow.EL, GodShadow.ER
+local MOVES = GodShadow.MOVES
 local SNAP, HOLD, BACK = 0.09, 0.35, 0.3 -- 打ちぬく秒・その形のまま・もどる秒（サーバーの recover 0.7 秒の中）
-
-local function ease(u: number): number
-	return 1 - (1 - u) * (1 - u)
-end
-
--- 2 つの形の間（k = 0〜1）。ない所は 0（ふつうの形）
-local function blendPose(a, b, k: number)
-	local out = {}
-	for _, key in ipairs(POSE_KEYS) do
-		local va, vb = a[key] or Vector3.zero, b[key] or Vector3.zero
-		out[key] = va:Lerp(vb, k)
-	end
-	out.lunge = (a.lunge or 0) + ((b.lunge or 0) - (a.lunge or 0)) * k
-	out.drop = (a.drop or 0) + ((b.drop or 0) - (a.drop or 0)) * k
-	return out
-end
+local ease = GodShadow.ease
+local blendPose = GodShadow.blend
 
 local function angles(v: Vector3): CFrame
 	return CFrame.Angles(v.X, v.Y, v.Z)
@@ -455,6 +403,28 @@ local function destroy(look)
 end
 
 -- ---- 毎フレーム --------------------------------------------------------------------------------------------
+-- GODS-SHADOW-001: サーバーが決めたスパーの相手（2 体とも止まっていて、おたがいを相手にしている時だけ）
+local function sparOf(node: Instance, now: number, pos: Vector3)
+	local untilT, with, t0 = node:GetAttribute("SparUntil"), node:GetAttribute("SparWith"), node:GetAttribute("SparT")
+	if typeof(untilT) ~= "number" or now >= untilT or typeof(with) ~= "string" or typeof(t0) ~= "number" then
+		return nil
+	end
+	local other = node.Parent and node.Parent:FindFirstChild(with)
+	if not other or other:GetAttribute("State") ~= "walk" or other:GetAttribute("SparWith") ~= node.Name then
+		return nil
+	end
+	local ov = other:GetAttribute("V")
+	if typeof(ov) == "Vector3" and ov.Magnitude > 3 then
+		return nil
+	end
+	local look = looks[other]
+	local op = if look and look.pos then look.pos else other:GetAttribute("P")
+	if typeof(op) ~= "Vector3" or (op - pos).Magnitude > SHG.SHOW_DIST then
+		return nil
+	end
+	return { pos = op, first = node:GetAttribute("SparA") == true, t0 = t0, pair = math.floor(t0 * 10) % 9973 }
+end
+
 local function rotX(a: number): CFrame
 	return CFrame.Angles(a, 0, 0)
 end
@@ -605,11 +575,39 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		pose = { body = V(-0.25 * k, 0, 0), head = V(0.1 * k, 0, 0), waist = Vector3.zero, armL = GUARD_L * (1 - k * 0.5), armR = GUARD_R * (1 - k * 0.5),
 			elbowL = EL, elbowR = ER, legL = V(0.6 * k, 0, 0), legR = V(0.6 * k, 0, 0), kneeL = V(-1.1 * k, 0, 0), kneeR = V(-1.1 * k, 0, 0), lunge = 0, drop = 0.1 * k }
 	end
+	-- GODS-SHADOW-001: 歩き回る神さまは、ステップを踏みながらシャドー（歩く間はパンチ・止まるとキックも）。
+	-- サーバーがスパーの相手（SparWith）を決めた 2 体は、向き合って打つ・受けるをかわる。見た目だけ（場所・当たりは変えない）
+	local shadow = false
+	if not pose and SHG and look.rig and state == "walk" and speed <= SHG.WALK_MAX then
+		look.seed = look.seed or tonumber(string.match(node.Name, "%d+")) or 0
+		local beat = SHG.BEAT * math.sqrt(size)
+		local spar = if walking then nil else sparOf(node, now, pos)
+		if spar then
+			pose = GodShadow.spar(now, spar.t0, spar.first, spar.pair, beat, look.seed)
+			local to = Vector3.new(spar.pos.X - pos.X, 0, spar.pos.Z - pos.Z)
+			if to.Magnitude > 1 then
+				f = to.Unit
+			end
+		else
+			pose = GodShadow.shadow(look.seed, now, beat, walking, SH.REST)
+			if walking then
+				-- 足は歩きのまま（上の体だけで打つ）
+				pose.legL, pose.legR, pose.kneeL, pose.kneeR = V(s * 0.5, 0, 0), V(-s * 0.5, 0, 0), Vector3.zero, Vector3.zero
+			end
+		end
+		shadow = true
+	end
 	if pose then
 		bodyTilt = angles(pose.body)
 		head, armL, armR, legL, legR = angles(pose.head), angles(pose.armL), angles(pose.armR), angles(pose.legL), angles(pose.legR)
 		offset = f * (pose.lunge * G.BODY.HEIGHT * size)
 		bob = -pose.drop * G.BODY.HEIGHT * size
+		if shadow then
+			local h = G.BODY.HEIGHT * size
+			local side = Vector3.new(-f.Z, 0, f.X)
+			offset += f * ((pose.fwd or 0) * h) + (if side.Magnitude > 0.01 then side.Unit * ((pose.side or 0) * h) else Vector3.zero)
+			bob += (pose.hop or 0) * h + (if walking then math.abs(math.cos(look.phase)) * 1.6 * size else 0)
+		end
 	end
 	-- 衝げき・音（見た目だけ）: 打ちぬいたとき・ふっとびはじめ
 	if st ~= look.fxST then

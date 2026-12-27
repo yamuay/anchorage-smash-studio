@@ -19,6 +19,7 @@ local Config = require(Shared.Config)
 local MiniWander = require(Shared.MiniWander)
 
 local UI = require(script.Parent.UI)
+local GodShadow = require(script.Parent.GodShadow)
 
 local W = Config.GODS_CROWD
 local L = W and W.LOOK
@@ -27,6 +28,10 @@ local DOWN_TIME = if DOWN then DOWN.FALL + DOWN.LIE + DOWN.UP else 0
 local GB = Config.TOWN_GIANTS and Config.TOWN_GIANTS.BODY
 -- GODS-CROWD-003: 仲間が 1 体ずつ ばらばらに動く（ENABLED = false で前と同じ）
 local ROAM = if L and type(L.ROAM) == "table" and L.ROAM.ENABLED == true then L.ROAM else nil
+-- GODS-SHADOW-001: だれの仲間でもない子は、歩きながらシャドー・たまにとなりの子とスパー（見た目だけ。ENABLED = false で前と同じ）
+local SH = if type(Config.GODS_SHADOW) == "table" and Config.GODS_SHADOW.ENABLED == true then Config.GODS_SHADOW else nil
+local SHM = SH and SH.MINI
+local SPM = if SHM and SHM.SPAR.ENABLED == true then SHM.SPAR else nil
 
 local TownMinis = {}
 
@@ -56,6 +61,7 @@ local rayNext = 1
 local fullMax, showMax = 14, 110
 local hud, hudLabel, hudScale = nil, nil, nil
 local hudCount = -1
+local pairUp: (number) -> () -- GODS-SHADOW-001（下で作る）
 local lastFoe = {} -- [userId] = { id, untilT, pos, r }（GODS-CROWD-003: 相手の知らせ・相手の場所が一瞬消えても、すぐには もどらない）
 
 local function flat(v: Vector3): Vector3
@@ -128,7 +134,7 @@ local function takeFull(kind: string)
 		return nil
 	end
 	local model = p.model:Clone()
-	return { model = model, root = model.PrimaryPart, offset = p.offset }
+	return { model = model, root = model.PrimaryPart, offset = p.offset, joints = if SH then GodShadow.jointsOf(model) else nil, posed = false }
 end
 
 local function takeBall(kind: string): Part
@@ -300,6 +306,53 @@ local function remove(node: Instance)
 	end
 end
 
+-- ---- GODS-SHADOW-001: スパーの 2 体をえらぶ（かいている神さまの形の子だけ・2 体とも止まっていて RANGE の中）
+local function stopped(rec, now: number): boolean
+	if rec.owner ~= nil or rec.rep ~= "full" or rec.dist > SHM.ANIM_DIST then
+		return false
+	end
+	local _, walk = MiniWander.at(rec.spots, rec.index, now, W.WANDER)
+	return walk == nil
+end
+
+pairUp = function(now: number)
+	local cand = {}
+	for _, rec in ipairs(shown) do
+		if stopped(rec, now) then
+			cand[rec] = true
+		end
+	end
+	-- 今のスパーは、2 体とも止まっている間だけ続ける
+	for _, rec in ipairs(shown) do
+		local sp = rec.spar
+		if sp and not (cand[rec] and cand[sp.other] and sp.other.spar and sp.other.spar.other == rec) then
+			rec.spar = nil
+		end
+	end
+	local w = math.floor(now / SPM.PERIOD)
+	for _, a in ipairs(shown) do
+		if cand[a] and not a.spar then
+			local best, bestD = nil, SPM.RANGE
+			for _, b in ipairs(shown) do
+				if b ~= a and cand[b] and not b.spar then
+					local d = flat(b.pos - a.pos).Magnitude
+					if d < bestD then
+						best, bestD = b, d
+					end
+				end
+			end
+			if best then
+				local lo, hi = math.min(a.index, best.index), math.max(a.index, best.index)
+				if ((lo * 7919 + hi * 104729 + w * 31) % 100) / 100 < SPM.CHANCE then
+					local pair = (lo * 31 + hi) % 9973
+					a.spar = { other = best, t0 = now, first = a.index == lo, pair = pair }
+					best.spar = { other = a, t0 = now, first = best.index == lo, pair = pair }
+				end
+			end
+		end
+	end
+end
+
 -- ---- かく子をえらぶ（近い順） --------------------------------------------------------------------------------
 local function reselect(focus: Vector3)
 	local phone = UI.phone()
@@ -366,6 +419,9 @@ local function reselect(focus: Vector3)
 			drop(rec)
 		end
 	end
+	if SPM then
+		pairUp(Workspace:GetServerTimeNow())
+	end
 end
 
 -- ---- 毎コマ -----------------------------------------------------------------------------------------------
@@ -381,6 +437,7 @@ local function update(dt: number, now: number)
 	for i, rec in ipairs(shown) do
 		local pos, y = rec.pos, rec.y
 		local hop, yaw, spin, tilt = 0, rec.yaw, 0, 0
+		local shadowPose = nil -- GODS-SHADOW-001
 		local down = now - rec.joinT
 		if rec.owner and down >= 0 and down < DOWN_TIME then
 			-- GODS-CROWD-002: たおれて起き上がる（子からはなれる向きに押されて あお向け → ねる → ぴょんと起きて 1 回転）
@@ -616,6 +673,41 @@ local function update(dt: number, now: number)
 				yaw = rec.yaw0 + math.sin(now * 0.4 + rec.phase) * 0.6
 				hop = math.abs(math.sin(now * 2.2 + rec.phase)) * 0.8
 			end
+			-- GODS-SHADOW-001: 歩きながらシャドー（歩く間はパンチ・止まるとキックもまぜてステップ）。スパーの相手がいれば向き合って打ち合う
+			if SHM and rec.rep == "full" and rec.dist <= SHM.ANIM_DIST then
+				local want = Vector3.zero
+				local sp = rec.spar
+				local o = sp and sp.other
+				local oat, owalk
+				if o and not walk and o.owner == nil then
+					oat, owalk = MiniWander.at(o.spots, o.index, now, W.WANDER)
+				end
+				local pose
+				if o and oat and not walk and not owalk and flat(oat - at).Magnitude <= SPM.RANGE + 2 then
+					local face = flat(oat - at)
+					local d = face.Magnitude
+					if d > 0.01 then
+						yaw = math.atan2(-face.X, -face.Z)
+						want = face / d * math.min(SPM.STEP, math.max(0, (d - SPM.APART) / 2)) -- 少し近づいて向き合う（見た目だけ）
+					end
+					pose = GodShadow.spar(now, sp.t0, sp.first, sp.pair, SHM.BEAT, rec.index)
+				else
+					pose = GodShadow.shadow(rec.index, now, SHM.BEAT, walk ~= nil, SH.REST)
+					if walk then
+						local sw = math.sin(now * 8 + rec.phase) -- はねる速さに合わせて足を前後に
+						pose.legL, pose.legR, pose.kneeL, pose.kneeR = Vector3.new(sw * 0.6, 0, 0), Vector3.new(-sw * 0.6, 0, 0), Vector3.zero, Vector3.zero
+					else
+						hop = 0
+					end
+				end
+				-- スパーの近づきは、なめらかに出入りする
+				rec.sparOff = (rec.sparOff or Vector3.zero):Lerp(want, math.min(1, dt * 6))
+				local fwd = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+				local side = Vector3.new(-fwd.Z, 0, fwd.X)
+				pos += rec.sparOff + fwd * ((pose.lunge + (pose.fwd or 0)) * W.HEIGHT) + side * ((pose.side or 0) * W.HEIGHT)
+				hop += ((pose.hop or 0) - pose.drop) * W.HEIGHT
+				shadowPose = pose
+			end
 		end
 		rec.pos, rec.y, rec.yaw = pos, y, yaw
 		if rec.rep == "full" then
@@ -625,10 +717,24 @@ local function update(dt: number, now: number)
 				local lift = math.abs(math.sin(tilt)) * W.RADIUS * 0.6
 				cf = CFrame.new(pos.X, y + hop + lift, pos.Z) * CFrame.Angles(0, yaw + spin, 0) * CFrame.Angles(tilt, 0, 0)
 					* CFrame.new(0, rec.body.offset, 0)
+			elseif shadowPose then
+				local b = shadowPose.body
+				cf = CFrame.new(pos.X, y + hop + rec.body.offset, pos.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(b.X, b.Y, b.Z)
 			else
 				cf = CFrame.new(pos.X, y + hop + rec.body.offset, pos.Z) * CFrame.Angles(0, yaw, 0)
 			end
 			rec.body.root.CFrame = cf
+			-- GODS-SHADOW-001: 関節の形（シャドーでない時は、一度だけふつうの形へもどす）
+			local joints = rec.body.joints
+			if joints then
+				if shadowPose then
+					GodShadow.apply(joints, shadowPose)
+					rec.body.posed = true
+				elseif rec.body.posed then
+					GodShadow.apply(joints, nil)
+					rec.body.posed = false
+				end
+			end
 		elseif rec.rep == "ball" then
 			table.insert(ballParts, rec.body)
 			table.insert(ballCFs, CFrame.new(pos.X, y + hop + L.BALL * 0.5 + 1, pos.Z))
