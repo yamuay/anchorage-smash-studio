@@ -1100,6 +1100,10 @@ local function findDetour(g, kid: Vector3, feetY: number, c)
 		if off.Magnitude > 1 then
 			local q = g.pos + off
 			local here = if roof then levelSpot(q, g.pos.Y, c) else standable(q, g.height)
+			local bad = g.detourBad
+			if here and bad and now() < bad.untilT and flat(here - bad.at).Magnitude < c.STEP_CHECK then
+				here = nil -- GODS-CHASE-002: さっき着けなかった・飛べなかった所は、近くのさがし方でもえらばない（Codex A3 P2）
+			end
 			if here and math.abs(here.Y - g.pos.Y) <= c.JUMP_MIN then
 				local toKid = flat(kid - here)
 				local ways = { off.Unit }
@@ -1532,7 +1536,10 @@ local function think(g, dt: number, anchors)
 			g.face = dir
 			-- 屋根の上の神さまも、同じ屋根の上を歩いて近づく（"level"＝今の段だけ・ジャンプしない。Codex A2 P2）
 			if dist > strike * chase.REST_NEAR and step(g, dir, math.min(stride, dist - strike * chase.REST_NEAR), dt, if onRoof(g) then "level" else false, if onRoof(g) then g.pos.Y else nil) then
-				g.stuckFor = 0
+				-- 子に近づいた時だけ、近づけない秒を 0 にもどす（横へ曲がって動いただけでは消さない。Codex A3 P2）
+				if flat(hrp.Position - g.pos).Magnitude < dist - 1 then
+					g.stuckFor = 0
+				end
 			else
 				g.vel = Vector3.zero
 			end
