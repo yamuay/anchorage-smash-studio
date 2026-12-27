@@ -141,11 +141,12 @@ local READY_TOP_Y = 108
 --   下のはしは見えている右下のボタン（SmashFightPanel の中）の上までにする。高さをかせぐため、横長の板では題とボタンを 1 行にならべる。
 local WIDE_W, WIDE_H = 320, 122
 local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中のキャラにかけない）
-local WIDE_BOTTOM_FRACTION = 0.6 -- 板の下のはしは画面の高さのこれまで（右下のジャンプのボタンの上）
+local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
 local WIDE_MIN_SCALE = 0.7
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
-local curW = BASE_W -- いまの板の幅（UIScale の前）
+local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
+local WIDE_LEFT_FRACTION = 0.42 -- 板の左のはしは画面の横幅のここより右（左 4 割はスティックの場所）
 local function touchLandscape(view: Vector2): boolean
 	return UserInputService.TouchEnabled and view.X > view.Y
 end
@@ -171,18 +172,44 @@ local function wideTop(): number
 	end
 	return top
 end
--- 横長の板の下のはし（gui の中の y）: 画面の高さの 6 割と、見えている右下のボタン（ガード・技・必殺）の上の、小さいほう
+-- gui の中の座標での、部品の上・下・左のはし
+local function relTop(o: GuiObject): number
+	return o.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y
+end
+local function jumpButton(): GuiObject?
+	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local touch = pg and pg:FindFirstChild("TouchGui")
+	local j = touch and touch:FindFirstChild("JumpButton", true)
+	return if j and j:IsA("GuiObject") and j.Visible then j else nil
+end
+-- 必殺のボタン（右下のボタンの中で、いちばん上に出る。出ている間だけ）。板は下ではなく左へよける
+local function specialButton(): GuiObject?
+	local panel = UI.gui:FindFirstChild("SmashFightPanel")
+	local b = panel and panel:FindFirstChild("SpecialButton", true)
+	return if b and b:IsA("GuiObject") and shown(b) then b else nil
+end
+-- 横長の板の下のはし（gui の中の y）: 見えているジャンプのボタンと、右下のボタン（ガード・技。必殺はのぞく）の上の、小さいほう。
+--   3 回目の Studio 確認（2026-12-27）: 前は「gui の高さの 6 割」で止めていたが、SmashGui は上に 58 はみ出しているので画面の 45% で止まり、
+--   モンコンなしの板が 0.7 倍（字が 8〜9 px）まで小さくなった。じっさいのボタンの場所で決める。ボタンが 1 つも無いときだけ、高さの WIDE_BOTTOM_FRACTION。
 local function wideBottom(): number
-	local bottom = UI.gui.AbsoluteSize.Y * WIDE_BOTTOM_FRACTION
+	local bottom: number? = nil
+	local function above(o: GuiObject)
+		local y = relTop(o) - EDGE_GAP
+		bottom = if bottom then math.min(bottom, y) else y
+	end
+	local j = jumpButton()
+	if j then
+		above(j)
+	end
 	local panel = UI.gui:FindFirstChild("SmashFightPanel")
 	if panel and panel:IsA("GuiObject") and shown(panel) then
 		for _, d in ipairs(panel:GetDescendants()) do
-			if d:IsA("GuiButton") and shown(d) then
-				bottom = math.min(bottom, d.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y - EDGE_GAP)
+			if d:IsA("GuiButton") and d.Name ~= "SpecialButton" and shown(d) then
+				above(d)
 			end
 		end
 	end
-	return bottom
+	return bottom or (UI.gui.AbsoluteSize.Y * WIDE_BOTTOM_FRACTION)
 end
 -- 板の中のならび（wide = 横長: 題の右にパシャ・1 / 3・次・× を 1 行で。縦長: 題の下の行）
 local function placeChrome(wide: boolean)
@@ -214,16 +241,25 @@ local function place()
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
 	if touchLandscape(view) then
 		local top = wideTop()
+		local bottom = wideBottom()
+		local guiW = UI.gui.AbsoluteSize.X
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
-		k = math.min(k, view.X * WIDE_MAX_W_FRACTION / WIDE_W, (wideBottom() - top) / WIDE_H)
+		k = math.min(k, guiW * WIDE_MAX_W_FRACTION / WIDE_W, (bottom - top) / WIDE_H)
+		-- 板の右のはし（gui の中の x）。必殺のボタンが板の高さの中に出ているときは、その左までにする（幅は、左のスティックの場所〔左 4 割〕の外まで）
+		local right = guiW - math.floor(10 * math.max(WIDE_MIN_SCALE, k))
+		local special = specialButton()
+		if special and relTop(special) < bottom and relTop(special) + special.AbsoluteSize.Y > top then
+			right = math.min(right, special.AbsolutePosition.X - UI.gui.AbsolutePosition.X - EDGE_GAP)
+			k = math.min(k, (right - guiW * WIDE_LEFT_FRACTION) / WIDE_W)
+		end
 		k = math.max(WIDE_MIN_SCALE, k)
 		if talkScale then
 			talkScale.Scale = k
 			UI.scaleText(frame, k)
 		end
-		curW = WIDE_W
+		curW, curH = WIDE_W, WIDE_H
 		frame.AnchorPoint = Vector2.new(1, 0)
-		frame.Position = UDim2.new(1, -math.floor(10 * k), 0, top)
+		frame.Position = UDim2.new(0, right, 0, top)
 		frame.Size = UDim2.new(0, WIDE_W, 0, WIDE_H)
 		placeChrome(true)
 		if fitBody then
@@ -231,7 +267,7 @@ local function place()
 		end
 		return
 	end
-	curW = BASE_W
+	curW, curH = BASE_W, BASE_H
 	frame.AnchorPoint = Vector2.new(0, 0)
 	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
 	local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
@@ -255,6 +291,9 @@ function placeBody(showEn)
 	bodyScroll.Size = UDim2.new(1, -12, 1, showEn and -(bodyTop + 8 + EN_H) or -(bodyTop + 8))
 	en.Position = UDim2.new(0, 8, 1, -(EN_H + 4))
 	en.Size = UDim2.new(1, -16, 0, EN_H)
+	if fitBody then
+		fitBody() -- 窓の高さが変わったので、すべらせる長さを決め直す
+	end
 end
 
 local function build()
@@ -341,10 +380,28 @@ local function build()
 	-- 本文の幅 = 板の幅 − 12（窓の左右）− 6（すべらせる棒）。タイ語などは別の字形になり行が高くなるので、2 割の余白を足す（下が少し空くだけ）。
 	fitBody = function()
 		local w = math.max(40, curW - 18)
-		local size = TextService:GetTextSize(body.Text, body.TextSize, body.Font, Vector2.new(w, 100000))
-		local h = math.ceil(size.Y * body.LineHeight * 1.2) + 6
-		body.Size = UDim2.new(1, -6, 0, h)
-		bodyScroll.CanvasSize = UDim2.new(0, 0, 0, h + 4)
+		local text = body.Text
+		local size = TextService:GetTextSize(text, body.TextSize, body.Font, Vector2.new(w, 100000))
+		-- 余白: ふつうは 1 行ぶん。タイ語（U+0E00〜0E7F）は別の字形で行が高くなるので 2 割ふやす
+		-- （3 回目の Studio 確認: どの言語も 1.2 倍だと下に 2 行ほど空き、1 ページにおさまる文でも棒が出た）
+		local thai = false
+		for _, c in utf8.codes(text) do
+			if c >= 0x0E00 and c <= 0x0E7F then
+				thai = true
+				break
+			end
+		end
+		local textH = math.ceil(size.Y * body.LineHeight * (thai and 1.2 or 1))
+		local h = textH + math.ceil(body.TextSize * body.LineHeight) + 2
+		-- 窓（本文の場所）に字がおさまるときは、すべらせない（棒も出ない）
+		local window = curH - (bodyTop + 8) - ((en and en.Visible) and EN_H or 0)
+		if textH <= window then
+			body.Size = UDim2.new(1, -6, 0, window)
+			bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		else
+			body.Size = UDim2.new(1, -6, 0, h)
+			bodyScroll.CanvasSize = UDim2.new(0, 0, 0, h + 4)
+		end
 	end
 	body:GetPropertyChangedSignal("Text"):Connect(fitBody) -- Localizer が訳に置きかえたときも測り直す
 	en = UI.label(frame, "", UDim2.new(1, -16, 0, EN_H), UDim2.new(0, 8, 1, -(EN_H + 4)), { color = Color3.fromRGB(90, 100, 120), maxSize = 11 })
