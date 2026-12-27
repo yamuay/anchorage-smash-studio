@@ -520,6 +520,7 @@ local function launch(victim, velocity, stun, fly)
 	end
 	knockToken[victim] = (knockToken[victim] or 0) + 1
 	local token = knockToken[victim]
+	pendingAttack[victim] = nil -- FEEL-002（Codex A1 P1）: ふっとばされたら、予約していた技は出さない
 	endFlight(victim) -- 前のふっとびの続きは、ここで消す（あとの攻撃で上書き）
 	stopSpecial(victim) -- P2-JOB-001: ふっとばされたら、出している必殺技はそこで止める（ゲージは使ったまま）
 	endGuard(victim) -- P2-GUARD-001: ふっとばされたらガードはとける
@@ -1205,13 +1206,23 @@ function SmashCombatService.attack(attacker, technique, gesture, easy, fromPendi
 	if lastAttack[attacker] and now - lastAttack[attacker] < gap then
 		local wait = gap - (now - lastAttack[attacker])
 		if not fromPending and GRACE > 0 and wait <= GRACE and isRealPlayer(attacker) and pendingAttack[attacker] == nil then
+			-- FEEL-002（Codex A1）: 予約した時の体・ふっとびの番号・モンコンの種類をおぼえ、出す時に 1 つでも変わっていたら出さない
+			-- （予約の間にふっとばされた・出直した・ジムと街のモンコンが入れかわった）
 			local token = {}
+			local char, knock = attacker.Character, knockToken[attacker]
+			local gymReady, streetReady = FightReadyService.isReady(attacker), streetActive(attacker)
 			pendingAttack[attacker] = token
 			task.delay(wait + 0.001, function()
 				if pendingAttack[attacker] ~= token then
-					return -- ガードなどで取り消された
+					return -- ガード・ふっとび・モンコンを外したなどで取り消された
 				end
 				pendingAttack[attacker] = nil
+				if attacker.Character ~= char or knockToken[attacker] ~= knock then
+					return
+				end
+				if FightReadyService.isReady(attacker) ~= gymReady or streetActive(attacker) ~= streetReady then
+					return
+				end
 				if attacker.Parent then
 					SmashCombatService.attack(attacker, technique, gesture, easy, true) -- 決まりはもう一度ぜんぶ見る（もう予約はしない）
 				end
@@ -1884,7 +1895,12 @@ function SmashCombatService.init()
 		watchPlayer(player)
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
+	-- FEEL-002（Codex A1 P2）: ジムのモンコンを外した（試合の終わり・リングアウトも）・着けなおしたら、予約していた技は出さない
+	FightReadyService.onReadyChanged(function(player)
+		pendingAttack[player] = nil
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		pendingAttack[player] = nil -- FEEL-002
 		endFlight(player) -- P2-FLY-001
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
 		lastTech[player], recvCount[player], lastExtra[player] = nil, nil, nil -- P2-RAPID-002

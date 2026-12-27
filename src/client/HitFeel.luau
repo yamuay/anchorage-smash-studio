@@ -160,21 +160,26 @@ end
 local SH = H.SHAKE
 local shakeLeft = 0 -- のこりのゆれ（studs）
 local applied = nil -- いまカメラにかけているずれ（CFrame）
+local appliedCam = nil -- ずれをかけたカメラ（Codex A1 P2: 次のフレームまでにカメラが入れかわったら、新しいカメラにはもどしをかけない）
+local appliedTo = nil -- ずれをかけたあとのカメラの CFrame（ほかの物がカメラを動かしていたら、もどさない＝上書きしない）
 local bound = false
+
+local function allowed()
+	return SH ~= nil and SH.ENABLED and ClientState.lightFx and ClientState.mode == "lobby"
+end
 
 local function stepShake(dt)
 	local camera = Workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	if shakeLeft > 0.005 then
+	-- Codex A1 P2: ゆれの途中で「光の演出：OFF」・ロッカーの画面になったら、そこで止める
+	if camera and shakeLeft > 0.005 and allowed() then
 		local a = shakeLeft
 		applied = CFrame.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, 0)
 		camera.CFrame = camera.CFrame * applied
+		appliedCam, appliedTo = camera, camera.CFrame
 		shakeLeft *= math.exp(-dt * (SH.DECAY or 18))
 	else
 		shakeLeft = 0
-		applied = nil
+		applied, appliedCam, appliedTo = nil, nil, nil
 		if bound then
 			bound = false
 			RunService:UnbindFromRenderStep("FeelShakeUndo")
@@ -185,14 +190,14 @@ end
 
 local function undoShake()
 	local camera = Workspace.CurrentCamera
-	if camera and applied then
+	if camera and applied and camera == appliedCam and camera.CFrame == appliedTo then
 		camera.CFrame = camera.CFrame * applied:Inverse()
 	end
-	applied = nil
+	applied, appliedCam, appliedTo = nil, nil, nil
 end
 
 function HitFeel.shake(amount)
-	if not SH or not SH.ENABLED or not ClientState.lightFx or ClientState.mode ~= "lobby" then
+	if not allowed() then
 		return
 	end
 	if typeof(amount) ~= "number" or not (amount > 0) then
