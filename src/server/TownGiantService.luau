@@ -1696,13 +1696,16 @@ local function think(g, dt: number, anchors)
 				-- 子に近づいた時だけ、近づけない秒を 0 にもどす（横へ曲がって動いただけでは消さない。Codex A3 P2）
 				-- 横へ行き来しても消えないように、この待ちの間にいちばん近づいたきょりより近くなった時だけ（Codex A4 P2）
 				local now2 = flat(hrp.Position - g.pos).Magnitude
+				if now2 < dist - 0.5 then
+					g.waitFor = 0 -- GODS-CHASE-004（Codex A4 P2）: この一歩で子に近づけたら、待ちの秒を 0 にもどす（いちばん近い記録 restBest は stuckFor 用）
+				end
 				if g.restBestFor ~= target or (g.restBestUntil or 0) < t then
 					g.restBestFor, g.restBest = target, dist
 				end
 				g.restBestUntil = kidRest[target]
 				if now2 < g.restBest - 1 then
 					g.restBest = now2
-					g.stuckFor, g.waitFor = 0, 0 -- GODS-CHASE-004（Codex A1 P2）: 近づけたら、待ちの秒も 0 にもどす
+					g.stuckFor = 0
 				end
 			else
 				g.vel = Vector3.zero
