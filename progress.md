@@ -10,7 +10,8 @@
 - **コードから見た原因（推定・Studio では確かめていない）**: (1) 子のまわりがいっぱいの時の「順番を待つ」枝（dist <= reach×3 で crowded）は、近づけない秒を数えないので、ねらったまま立ちつづける。(2) 当てたあとの待ちの枝で、遠い神さまが進めない時も数えないので、子が打たれつづけて待ちがくり返される間、立ちつづける。
 - **直し**（TownGiantService.luau・Config CHASE.WAIT_GIVE = 8）: 神さまは、この 2 つの待ちが合わせて 8 秒続いたら、その子をいったんあきらめて歩き回る（GIVE_UP 8 秒後にまたねらう）。進めた時・ねらいが付いた時に 0 にもどす。大はにわは前と同じ。
 - **QA-012**: 「4 秒」を待ちの秒（FAST.REST 2.8 秒・GODS-FAST-001 が OFF なら 4 秒）に直し、手順 12 を足した。SPEC FR-2C.55 に追記。
-- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
+- **Codex A1（PC・6e5edc9）FAIL・P2 3 件を直した**: (1) 待ちの間に近づけた時・回り道を進めた時・ジャンプできた時にも待ちの秒を 0 にもどす（前は 7.9 秒待ったあと進めても、次に少し止まるとあきらめた）。(2) 待ちの秒は今ねらっている子の分だけ（`g.waitTarget`。think の外でねらう子が入れかわっても持ちこさない）。(3) QA-012 手順 12 を「同じ段（どちらも地面）で打たれつづける形」に直し、2 つの出口をそれぞれ見ること・打たれない最長の秒（main の 1.5 倍まで）・当たりの数（main の 0.7 倍以上）の線を足した。**Studio は NOT RUN**: 本番の place に PR のコードを入れない決まりになり、写し（.rbxl）を MCP では作れなかった（オーナーに「コピーをダウンロード」をたのんだ）。本番の Studio は書きこみ 0・版 1052 のまま。
+- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
 
 ## GODS-CHASE-003 高架の上に残る神さまの残りを直す — Claude 2026-12-27
 

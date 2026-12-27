@@ -420,6 +420,7 @@ local function jumpTo(g, spot: Vector3, dir: Vector3, c, checked: boolean?): boo
 	end
 	g.pos, g.vel = spot, Vector3.zero
 	g.descend, g.detour = nil, nil -- 飛んだら、古い場所から作った道は捨てる
+	g.waitFor = 0 -- GODS-CHASE-004（Codex A1 P2）: 飛べたら、待ちの秒も 0 にもどす
 	g.jumpReadyAt = now() + jumpT + c.JUMP_GAP -- 着地してから JUMP_GAP 秒は次のジャンプをしない（当たらない時間を続けない。Codex #414 P2）
 	setState(g, "jump", jumpT)
 	publishMove(g, true)
@@ -1621,6 +1622,11 @@ local function think(g, dt: number, anchors)
 			g.offLevelFor, g.waitFor = 0, 0 -- 前の子の「段がちがう秒」「順番待ちの秒」を次の子に持ちこさない（Codex A2 P2）
 		end
 	end
+	-- GODS-CHASE-004（Codex A1 P2）: 待ちの秒は「今ねらっている子」の分だけ。think の外（打ち返し・仲間に打たれた時など）で
+	-- ねらう子が入れかわっても、前の子の秒を次の子に持ちこさない
+	if g.waitTarget ~= target then
+		g.waitTarget, g.waitFor = target, 0
+	end
 	if not target then
 		g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）: 選び直してもだれもいない＝戦いは終わり。守りを次へ引きつがない
 	end
@@ -1676,7 +1682,7 @@ local function think(g, dt: number, anchors)
 				g.restBestUntil = kidRest[target]
 				if now2 < g.restBest - 1 then
 					g.restBest = now2
-					g.stuckFor = 0
+					g.stuckFor, g.waitFor = 0, 0 -- GODS-CHASE-004（Codex A1 P2）: 近づけたら、待ちの秒も 0 にもどす
 				end
 			else
 				g.vel = Vector3.zero
@@ -1719,7 +1725,7 @@ local function think(g, dt: number, anchors)
 					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
 				end
 			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY, true) then
-				g.stuckFor = 0
+				g.stuckFor, g.waitFor = 0, 0 -- GODS-CHASE-004（Codex A1 P2）: 回り道を進めたら、待ちの秒も 0 にもどす
 				publishMove(g)
 				return
 			else
