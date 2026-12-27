@@ -15,7 +15,8 @@
 - **Codex A3（PC・246403f）FAIL・P2 2 件を直した**: (1) 技がとどく所にいる間（体をはなす動きをふくむ）と、待ちの間に子が近くへ来た時は、待ちの秒を 0 に。(2) QA-012 手順 12 に「進めたと確かめてから 8 秒は出口なし → 止まりつづけて 8 秒で出口」の線と、近づいてまたはなれる順を足した。
 - **Codex A4（PC・05b9a13）FAIL・P2 2 件を直した**: (1) 待ちの間の歩きは、その一歩で子に 0.5 studs より近づけたら待ちの秒を 0 に（前は、その待ちの中のいちばん近い記録より近い時だけ。いちばん近い記録は stuckFor 用に残した）。(2) QA-012 手順 12 に 2 組（遠ざかったあと歩き直す形・技がとどく所で体をはなす形）を足した。Codex は、遠くで止まりつづける神さまが今も 8 秒まで数えることを確かめている。
 - **Codex A5（PC・4965037）FAIL・P2 2 件を直した**: (1) 待ちの間、一歩は動けたが子に近づけていない時（子が同じだけにげる・横へ曲がっただけ）も待ちの秒に数える。(2) QA-012 手順 12 の組 (b) を「先に順番待ちを 7 秒ためてから」に直し、組 (c)（にげつづける子）を足した。
-- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
+- **Codex A6（PC・5c13820）FAIL・P2 3・P3 1 を直した**: 6 回続けて「待ちの秒をもどす・数える場所」の指摘が形を変えて出たので、数え方を 1 つにまとめた。進めたかは、同じ子とのきょりを前の回までのいちばん近い記録（`g.waitBest`）とくらべる（1 studs より近づいたら 0。同じ回の一歩の前後ではくらべない＝子がにげつづけても時計は止まらない）。待ちの枝は、一歩が動けても動けなくても同じ所で数え、子が近づく線から 1 studs までにいる時は 0 にもどす（着く直前の一歩であきらめない）。`WAIT_GIVE or 8`。QA-012 手順 12 の組 (b) の作り方・(c) の 2 つの形・(d) を足した。
+- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
 
 ## GODS-CHASE-003 高架の上に残る神さまの残りを直す — Claude 2026-12-27
 

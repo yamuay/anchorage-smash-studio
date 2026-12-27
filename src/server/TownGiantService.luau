@@ -1037,9 +1037,18 @@ end
 -- ---- 大はにわの技 -----------------------------------------------------------------------------------------
 -- GODS-CHASE-004: 神さまの「待ちの秒」。順番待ち（"crowd"）と、当てたあとの待ちの間に遠くて進めない時（"rest"）を合わせて数え、
 -- WAIT_GIVE 秒でその子をいったんあきらめる。Studio の中だけ、出口の種類と秒を属性 WaitOut に書く（QA-012 手順 12 で 2 つの出口を見分ける。Codex A2 P2）
-local function waitTick(g, target: Player, t: number, dt: number, chase, kind: string)
+-- 進めたかは、同じ子とのきょりを前の回までのいちばん近い記録（g.waitBest）とくらべて見る（1 studs より近づいたら 0 にもどす）。
+-- 同じ回の中の一歩の前後ではくらべない＝子が同じだけにげつづけても時計は止まらない（Codex A6 P2）。
+-- g.waitFor を 0 にもどす所（打つ・飛ぶ・ふっとぶ・技がとどく・ねらう子が変わる など）のあとは、記録を今のきょりから取り直す
+local function waitTick(g, target: Player, t: number, dt: number, dist: number, chase, kind: string)
+	if (g.waitFor or 0) <= 0 or g.waitBest == nil then
+		g.waitBest = dist
+	elseif dist < g.waitBest - 1 then
+		g.waitBest, g.waitFor = dist, 0
+		return
+	end
 	g.waitFor = (g.waitFor or 0) + dt
-	if g.waitFor < chase.WAIT_GIVE then
+	if g.waitFor < (chase.WAIT_GIVE or 8) then
 		return
 	end
 	if RunService:IsStudio() then
@@ -1696,12 +1705,6 @@ local function think(g, dt: number, anchors)
 				-- 子に近づいた時だけ、近づけない秒を 0 にもどす（横へ曲がって動いただけでは消さない。Codex A3 P2）
 				-- 横へ行き来しても消えないように、この待ちの間にいちばん近づいたきょりより近くなった時だけ（Codex A4 P2）
 				local now2 = flat(hrp.Position - g.pos).Magnitude
-				if now2 < dist - 0.5 then
-					g.waitFor = 0 -- GODS-CHASE-004（Codex A4 P2）: この一歩で子に近づけたら、待ちの秒を 0 にもどす（いちばん近い記録 restBest は stuckFor 用）
-				else
-					-- 一歩は動けたが近づけていない（子が同じだけにげる・横へ曲がっただけ）: 止まっているのと同じに数える（Codex A5 P2）
-					waitTick(g, target, t, dt, chase, "rest")
-				end
 				if g.restBestFor ~= target or (g.restBestUntil or 0) < t then
 					g.restBestFor, g.restBest = target, dist
 				end
@@ -1712,14 +1715,15 @@ local function think(g, dt: number, anchors)
 				end
 			else
 				g.vel = Vector3.zero
-				if dist <= strike * chase.REST_NEAR then
-					g.waitFor = 0 -- GODS-CHASE-004（Codex A3 P2）: 子が近くに来た（待たされていない）ので、待ちの秒を 0 にもどす
-				end
-				-- GODS-CHASE-004: 遠くにいて進めないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
-				-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）
-				if dist > strike * chase.REST_NEAR then
-					waitTick(g, target, t, dt, chase, "rest")
-				end
+			end
+			-- GODS-CHASE-004: 遠くにいて近づけないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
+			-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）。一歩が動けても動けなくても、
+			-- この回の始めのきょりを前の回までの記録とくらべる（Codex A5・A6 P2）。
+			-- 子が近く（近づく線から 1 studs まで）にいる時は待たされていないので、0 にもどす（着く直前の一歩であきらめない。Codex A3・A6 P2）
+			if dist <= strike * chase.REST_NEAR + 1 then
+				g.waitFor = 0
+			else
+				waitTick(g, target, t, dt, dist, chase, "rest")
 			end
 			publishMove(g)
 			return
@@ -1816,7 +1820,7 @@ local function think(g, dt: number, anchors)
 			-- GODS-CHASE-004: 神さまは、順番待ちが WAIT_GIVE 秒続いたら、いったんあきらめて歩き回る（GIVE_UP 秒後にまたねらう）。
 			-- main cc7e392 の確認: 高架の上の子を、遠くの地面でねらったまま 21.5 秒止まった（大はにわは前と同じく待つ）
 			if chase then
-				waitTick(g, target, t, dt, chase, "crowd")
+				waitTick(g, target, t, dt, dist, chase, "crowd")
 			end
 		else
 			g.stuckFor += dt
