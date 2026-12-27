@@ -733,10 +733,13 @@ local function flyNum(g, key: string): number
 	return g.res.fight.FLY[key]
 end
 
--- GODS-FAST-001: ぐんと飛び出して終わりにゆるむ飛び方（クライアントの TownGiants と同じ式）。u = 時間の割合 → 進んだ割合
-local function flyEaseOut(u: number): number
-	local v = 1 - math.clamp(u, 0, 1)
-	return 1 - v * v
+-- GODS-FAST-001: ぐんと飛び出して終わりにゆるむ飛び方（クライアントの TownGiants と同じ式: 進んだ割合 e = 1 − (1 − w)²・w = 時間の割合）。
+-- 横に進んだ割合 u から時間の割合 w = 1 − √(1 − u) にもどし、山なりの高さの割合 4w(1 − w) を返す（クライアントは時間で高さをかくので、
+-- 横の割合 u で高さを出すと、距離 340 で約 20 studs ずれ、屋上をこえて見えるビルがこわれた。Codex #458 A1 P1）。fast でなければ前と同じ 4u(1 − u)
+local function arcAt(fast: boolean, u: number): number
+	u = math.clamp(u, 0, 1)
+	local w = if fast then 1 - math.sqrt(1 - u) else u
+	return 4 * w * (1 - w)
 end
 
 -- ---- GODS-FIGHT-001: お互い大きくふっとぶ（神さまだけ・res.fight = Config.TOWN_GODS.GIANT.FIGHT） ------------------------
@@ -756,11 +759,18 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	if g.state == "windup" and not F.FLY.BREAK[technique] then
 		return false -- 合図は止めない（前と同じ）。前げりとスマッシュキックは止めてふっとばす（FIGHT.FLY.BREAK）
 	end
+	-- GODS-FAST-001（Codex #458 A1 P1）: ふっとんだあとは、神さまが 1 回打つ（strike）まで、次はふっとばない（合図も止めない）。
+	-- 起き上がりの GAP だけだと、easy のふみつけ（合図 0.72 秒）が出る前にまたふっとばせ、何人かの前げりで合図も消せた。
+	-- 子がいなくて打てないときも ずっと飛ばないままにしないよう、SWING_MAX 秒でとける
+	if t < (g.swingLock or 0) then
+		return false
+	end
 	local lost = 1 - math.clamp(g.hp / math.max(g.maxHp, 1), 0, 1)
 	local dist = math.min(base * (1 + F.FLY.LOST * lost), F.FLY.MAX)
 	-- SMASH-CHAIN-001（B）: 飛ぶ道すじ（体のはば・山なりの高さ）にかかる、こわせるビルを先に 1 けん選ぶ。
 	-- 選べたら、着地できるかは そのビルがない時の地面で見る（このビルの当たりを外してさがす）。そのビルの四角の中には下ろさない（もどった時にうまる）
 	local chainId, ctx = nil, nil
+	local eased = fastOf(g) ~= nil -- GODS-FAST-001: ぐんと出てゆるむ飛び方（arcAt）
 	if g.res and attacker then
 		ctx = TownSmashService.newBodyChain("GOD", attacker)
 	end
@@ -771,7 +781,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		local y, land = g.pos.Y, FukuokaTown.LAND_TOP
 		local id0, _, free = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y, land) + G.STEP_OVER, math.huge, ctx, function(s: number): number
 			local u = math.clamp(s / dist, 0, 1)
-			return y + (math.min(y, land) - y) * u + 4 * arc * u * (1 - u)
+			return y + (math.min(y, land) - y) * u + arc * arcAt(eased, u)
 		end)
 		-- 手前のビルがこわせない（ほかの予約など）時は選ばない: 前と同じく、そのビルがある地面で着地をさがす（Codex A1 P1）
 		chainId = if free then id0 else nil
@@ -816,7 +826,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		local y0, y1 = g.pos.Y, spot.Y
 		local finalId, finalAt, finalFree = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y0, y1) + G.STEP_OVER, math.huge, ctx, function(s: number): number
 			local u = math.clamp(s / dist, 0, 1)
-			return y0 + (y1 - y0) * u + 4 * arcF * u * (1 - u)
+			return y0 + (y1 - y0) * u + arcF * arcAt(eased, u)
 		end)
 		-- 確定した道すじで当たる時だけこわす（手前に落ちて当たらないビルはこわさない。Codex A1 P1）
 		if finalId and finalFree and not TownSmashService.insideBuilding(finalId, spot, g.radius) then
@@ -842,6 +852,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.face = -away -- 当てた子のほうを向いたまま、うしろへ飛ぶ
 	g.pos, g.vel = spot, Vector3.zero
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
+	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
 	setState(g, "fly", flyT)
 	publishMove(g, true)
 	return true
@@ -992,7 +1003,8 @@ local function onSwing(attacker, technique)
 		if fast then
 			-- GODS-FAST-001: 当たるたびに短くのけぞる。ROW_WINDOW 秒の間をあけずに ROW 回のけぞったら、ARMOR 秒はのけぞらない（ずっと止めておけない）
 			flinch = fast.FLINCH
-			g.flinchRow = if t - (g.flinchLastAt or -math.huge) <= fast.ROW_WINDOW + fast.FLINCH then (g.flinchRow or 0) + 1 else 1
+			-- 前ののけぞりから ROW_WINDOW 秒の中なら続けて数える（Codex #458 A1 P2: 前は + FLINCH で 0.66 秒の幅になっていた）
+			g.flinchRow = if t - (g.flinchLastAt or -math.huge) <= fast.ROW_WINDOW then (g.flinchRow or 0) + 1 else 1
 			g.flinchLastAt = t
 			if g.flinchRow >= fast.ROW then
 				g.flinchRow = 0
@@ -1046,6 +1058,7 @@ local function strike(g)
 	g.attack = nil
 	g.node:SetAttribute("Atk", nil)
 	local fast = fastOf(g)
+	g.swingLock = nil -- GODS-FAST-001: 1 回打ったので、またふっとばせる（GAP は別に見る）
 	setState(g, "recover", if fast then fast.RECOVER else 0.7) -- GODS-FAST-001: 打ったあと早く動き出す
 	g.nextAttackAt = now() + rng:NextNumber(g.def.cooldown[1], g.def.cooldown[2]) * (if fast then fast.COOLDOWN else 1)
 	if not atk then
