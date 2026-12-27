@@ -207,6 +207,7 @@ local function readOwner(rec)
 		return
 	end
 	rec.owner = owner
+	rec.spar, rec.sparOff = nil, nil -- GODS-SHADOW-001: 仲間になった・帰った時は、スパーと近づきのずれをすてる（Codex A1 P2）
 	local t = rec.node:GetAttribute("T")
 	if owner then
 		local n = (slots[owner] or 0) + 1
@@ -707,6 +708,8 @@ local function update(dt: number, now: number)
 				pos += rec.sparOff + fwd * ((pose.lunge + (pose.fwd or 0)) * W.HEIGHT) + side * ((pose.side or 0) * W.HEIGHT)
 				hop += ((pose.hop or 0) - pose.drop) * W.HEIGHT
 				shadowPose = pose
+			else
+				rec.sparOff = nil -- 動かさない間（遠い・光の玉）は、ずれを残さない
 			end
 		end
 		rec.pos, rec.y, rec.yaw = pos, y, yaw

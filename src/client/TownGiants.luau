@@ -422,7 +422,9 @@ local function sparOf(node: Instance, now: number, pos: Vector3)
 	if typeof(op) ~= "Vector3" or (op - pos).Magnitude > SHG.SHOW_DIST then
 		return nil
 	end
-	return { pos = op, first = node:GetAttribute("SparA") == true, t0 = t0, pair = math.floor(t0 * 10) % 9973 }
+	local osize = other:GetAttribute("Size")
+	return { pos = op, first = node:GetAttribute("SparA") == true, t0 = t0, pair = math.floor(t0 * 10) % 9973,
+		size = if typeof(osize) == "number" then osize else 1 }
 end
 
 local function rotX(a: number): CFrame
@@ -583,7 +585,8 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		local beat = SHG.BEAT * math.sqrt(size)
 		local spar = if walking then nil else sparOf(node, now, pos)
 		if spar then
-			pose = GodShadow.spar(now, spar.t0, spar.first, spar.pair, beat, look.seed)
+			-- 拍は 2 体で同じ（2 体の大きさの平均から。大きさがちがっても打つ・受けるがずれない・Codex A1 P1）
+			pose = GodShadow.spar(now, spar.t0, spar.first, spar.pair, SHG.BEAT * math.sqrt((size + spar.size) / 2), look.seed)
 			local to = Vector3.new(spar.pos.X - pos.X, 0, spar.pos.Z - pos.Z)
 			if to.Magnitude > 1 then
 				f = to.Unit

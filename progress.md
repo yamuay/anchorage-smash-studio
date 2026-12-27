@@ -10,7 +10,9 @@
 - **変えたファイル**: `src/client/GodShadow.luau`（新・技の形を TownGiants から移し、シャドーとスパーの形を作る）・`src/client/TownGiants.luau`・`src/client/TownMinis.luau`・`src/server/TownGiantService.luau`（スパーの相手えらびだけ）・`src/shared/Config.luau`（`GODS_SHADOW`）・SPEC FR-2C.59c・QA-017
 - **人間が Studio Play で見る 5 項目**: ①大きな神さまが歩きながらパンチ ②止まるとステップしてキックもまざる ③ときどき 2 体が向き合って打つ・受けるをかわる ④13 倍で近づくと前どおりおそわれる ⑤小さい神さまもシャドー・となりの子とスパーし、技を当てると前どおり仲間になる
 - **クラウドの確かめ**: luau-compile（5 ファイル）・rojo build・かっこ・漢字・i18n strict PASS。GodShadow の形を 800 回つくるテスト（Vector3 の写し）PASS
-- **NOT RUN**: Studio Play（QA-017）・スマホのエミュレーターと p95・2 人以上・Codex（PC が要る）
+- **PC 1 回目（53ffce3）**: QA-017 手順 1〜8 PASS・p95 はふえない（A06 19.86→19.60 ms）。見つけたこと: SparWith が片方だけ残る・同じ 2 体がすぐ組みなおす
+- **Codex A1（53ffce3）FIX-NEEDED**: P1 2（大きさのちがう 2 体の拍がずれる・待たせた相手の待ちがやめても残る／古い属性）・P2 2（着いた時に高さ・かべを見ない・小さい神さまのずれが仲間になっても残る）→ 2 回目のコミットで全部直した（拍は 2 体の平均・releaseReserve／watchSpar／clearSpar で 2 体とも片づける・高さとかべを見直す・ずれをすてる・COOLDOWN 20 秒）
+- **NOT RUN**: 直しのあとの Studio・Codex A2・2 人以上・実機
 
 ## FIRST-SMASH-001 まだ技を出していない子に、お手本のドカーンを 1 回見せる — Claude 2026-12-27
 

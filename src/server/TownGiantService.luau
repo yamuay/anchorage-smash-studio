@@ -1190,28 +1190,64 @@ local function sparFree(p, t: number): boolean
 	local by = p.sparBy
 	local reserved = by ~= nil and by.sparWith == p and by.state ~= "down" and by.node.Parent ~= nil
 	return p.res ~= nil and p.state == "walk" and p.target == nil and not p.returning and p.goal == nil and p.sparWith == nil
-		and not reserved and (p.sparUntil or 0) <= t
+		and not reserved and (p.sparUntil or 0) <= t and (p.sparRestUntil or 0) <= t
 end
 
-local function clearSpar(g)
-	if g.sparWith then
-		if g.sparWith.sparBy == g then
-			g.sparWith.sparBy = nil
+-- となりへ歩いて行くのをやめた: 待ってもらっていた相手の待ちを、たのむ前の時刻へもどす（Codex A1 P1）
+local function releaseReserve(g)
+	local p = g.sparWith
+	g.sparWith, g.sparGoUntil = nil, nil
+	if p and p.sparBy == g then
+		p.sparBy = nil
+		if p.sparPause0 then
+			p.pauseUntil = math.min(p.pauseUntil, p.sparPause0)
 		end
-		g.sparWith = nil
+		p.sparPause0 = nil
 	end
+end
+
+-- スパーを終える（時間がすんだ・子をねらい始めた・帰る・たおれた）。相手がまだ自分と組んでいれば、相手も終える
+local function clearSpar(g, t: number?)
+	releaseReserve(g)
+	local p = g.sparPartner
+	g.sparPartner = nil
 	if g.sparUntil then
 		g.sparUntil = nil
+		g.sparRestUntil = (t or now()) + SPAR_G.COOLDOWN -- 同じ 2 体がすぐまた組まない（PC の確認: 180 秒で 6 回）
 		g.node:SetAttribute("SparWith", nil)
 		g.node:SetAttribute("SparT", nil)
 		g.node:SetAttribute("SparUntil", nil)
 		g.node:SetAttribute("SparA", nil)
 	end
+	if p and p.sparPartner == g then
+		if p.sparUntil and p.pauseUntil > (t or now()) and p.state == "walk" and p.target == nil then
+			p.pauseUntil = t or now() -- 相手がいなくなったので、また歩き回る
+		end
+		clearSpar(p, t)
+	end
+end
+
+-- 毎回の考える前に: 組みが続けられるかを見る（属性が古いまま残らない・待たせつづけない。Codex A1 P1・PC の確認）
+local function watchSpar(g, t: number)
+	if g.sparWith and (g.target ~= nil or g.returning or g.state ~= "walk" or g.goal == nil or t > (g.sparGoUntil or 0)) then
+		releaseReserve(g)
+	end
+	local by = g.sparBy
+	if by and (by.sparWith ~= g or by.node.Parent == nil or by.state == "down") then
+		g.sparBy = nil
+		if g.sparPause0 then
+			g.pauseUntil = math.min(g.pauseUntil, g.sparPause0)
+		end
+		g.sparPause0 = nil
+	end
+	if g.sparUntil and (t >= g.sparUntil or g.target ~= nil or g.returning or g.state ~= "walk" or g.goal ~= nil) then
+		clearSpar(g, t)
+	end
 end
 
 -- 歩き回って止まる時: CHANCE の割合で、SEEK の中のいちばん近い止まっている神さまのとなり（とどく所）へ歩いて行く
 local function trySpar(g, t: number): boolean
-	if not (SPAR_G and g.res) or rng:NextNumber() >= SPAR_G.CHANCE then
+	if not (SPAR_G and g.res) or (g.sparRestUntil or 0) > t or rng:NextNumber() >= SPAR_G.CHANCE then
 		return false
 	end
 	local best, bestD = nil, SPAR_G.SEEK
@@ -1237,9 +1273,11 @@ local function trySpar(g, t: number): boolean
 	if d > g.res.leash * 0.5 and d > flat(g.pos - g.res.home).Magnitude then
 		return false
 	end
-	g.goal, g.stuckFor, g.sparWith = spot, 0, best
+	local travel = flat(spot - g.pos).Magnitude / math.max(g.def.wander, 1) + 2
+	g.goal, g.stuckFor, g.sparWith, g.sparGoUntil = spot, 0, best, t + travel
 	best.sparBy = g
-	best.pauseUntil = math.max(best.pauseUntil, t + flat(spot - g.pos).Magnitude / math.max(g.def.wander, 1) + 2) -- 着くまで待ってもらう
+	best.sparPause0 = best.pauseUntil
+	best.pauseUntil = math.max(best.pauseUntil, t + travel) -- 着くまで待ってもらう（やめたら releaseReserve でもどす）
 	return true
 end
 
@@ -1249,10 +1287,7 @@ local function startSpar(g, t: number)
 	if not p then
 		return
 	end
-	g.sparWith = nil
-	if p.sparBy == g then
-		p.sparBy = nil
-	end
+	releaseReserve(g)
 	if not (SPAR_G and sparFree(p, t)) or g.target ~= nil or g.returning then
 		return
 	end
@@ -1260,10 +1295,20 @@ local function startSpar(g, t: number)
 	if to.Magnitude < 1 or to.Magnitude > (g.radius + p.radius) * SPAR_G.GAP * 1.6 then
 		return
 	end
+	-- ちがう段（屋根の上と地面）・かべの向こうでは組まない（Codex A1 P2）
+	if math.abs(p.pos.Y - g.pos.Y) > G.LEVEL_BAND then
+		return
+	end
+	local eye = Vector3.new(0, math.min(g.height, p.height) * 0.5, 0)
+	local line = (p.pos + eye) - (g.pos + eye)
+	if Workspace:Raycast(g.pos + eye, line, rayParams) then
+		return
+	end
 	local dur = rng:NextNumber(SPAR_G.TIME[1], SPAR_G.TIME[2])
 	g.face, p.face = to.Unit, -to.Unit
 	for _, x in ipairs({ g, p }) do
 		local other = if x == g then p else g
+		x.sparPartner = other
 		x.pauseUntil = t + dur
 		x.sparUntil = t + dur
 		x.node:SetAttribute("SparWith", other.node.Name)
@@ -1276,6 +1321,9 @@ end
 
 local function think(g, dt: number, anchors)
 	local t = now()
+	if SPAR_G then
+		watchSpar(g, t) -- GODS-SHADOW-001
+	end
 	if g.state == "down" then
 		if t >= g.stateUntil then
 			removeGiant(g)
@@ -1506,7 +1554,7 @@ local function think(g, dt: number, anchors)
 	elseif g.goal == nil then
 		g.vel = Vector3.zero
 		if t >= g.pauseUntil then
-			clearSpar(g) -- GODS-SHADOW-001: スパーの時間がすんだ
+			clearSpar(g, t) -- GODS-SHADOW-001: スパーの時間がすんだ
 		end
 		if t >= g.pauseUntil and not trySpar(g, t) then
 			for _ = 1, 6 do
