@@ -185,6 +185,31 @@ def render(table):
     return json.dumps(dict(sorted(table.items())), ensure_ascii=False, indent=1) + "\n"
 
 
+# LM-DETAIL-003: Studio は 1 つのスクリプトの文字が 200,000 字をこえると書きこみに失敗することがある。
+# 1 言語の表がこの字数をこえたら <code>.json・<code>_2.json … に分ける（Localizer がつなげて読む）。
+PART_LIMIT = 150000
+
+
+def render_parts(table):
+    parts, cur = [], {}
+    for k, v in sorted(table.items()):
+        cur[k] = v
+        if len(render(cur)) > PART_LIMIT and len(cur) > 1:
+            del cur[k]
+            parts.append(render(cur))
+            cur = {k: v}
+    parts.append(render(cur))
+    return parts
+
+
+def part_path(code, i):
+    return OUT_DIR / ("%s.json" % code if i == 0 else "%s_%d.json" % (code, i + 1))
+
+
+def stale_parts(code, n):
+    return [p for p in OUT_DIR.glob("%s_*.json" % code) if p.stem.split("_")[-1].isdigit() and int(p.stem.split("_")[-1]) > n]
+
+
 # ---- ゲームの置きかえ（LangCore.luau）と同じ考えで、訳せるかを調べる ----
 def template_regex(key):
     if "%" not in key:
@@ -288,7 +313,11 @@ def main():
     if "--check" not in args and "--missing" not in args:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
         for code in LANGS:
-            (OUT_DIR / ("%s.json" % code)).write_text(render(tables[code]), encoding="utf-8", newline="\n")
+            parts = render_parts(tables[code])
+            for i, text in enumerate(parts):
+                part_path(code, i).write_text(text, encoding="utf-8", newline="\n")
+            for old in stale_parts(code, len(parts)):
+                old.unlink()
         print("作った: src/shared/LangData/*.json（%d 行）" % len(rows))
         for p in problems:
             print("注意: " + p)
@@ -296,9 +325,13 @@ def main():
 
     if "--check" in args:
         for code in LANGS:
-            path = OUT_DIR / ("%s.json" % code)
-            if not path.exists() or path.read_text(encoding="utf-8") != render(tables[code]):
-                problems.append("src/shared/LangData/%s.json が古い（python scripts/i18n.py で作り直す）" % code)
+            parts = render_parts(tables[code])
+            for i, text in enumerate(parts):
+                path = part_path(code, i)
+                if not path.exists() or path.read_text(encoding="utf-8") != text:
+                    problems.append("src/shared/LangData/%s が古い（python scripts/i18n.py で作り直す）" % path.name)
+            for old in stale_parts(code, len(parts)):
+                problems.append("src/shared/LangData/%s はもう使わない（python scripts/i18n.py で作り直す）" % old.name)
 
     strict = "--strict" in args
     texts = collect()
