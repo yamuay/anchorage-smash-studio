@@ -1158,6 +1158,7 @@ end
 
 -- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
 -- GODS-CHASE-001: roofOk のとき、神さまは建物の上へも進む（高さが大きく変わる所へはジャンプ）。wantY = ねらう子の足の高さ
+-- roofOk: true＝屋根へも（ジャンプあり）・"down"＝下りるだけ・"level"＝今の段だけ（ジャンプしない。GODS-CHASE-002 の待ちの間）
 local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean | string)?, wantY: number?): boolean
 	local c = chaseOf(g)
 	-- 速い一歩（1 回 50〜65 studs）は STEP_CHECK ごとに区切って確かめる（行き先だけを見ると、間の細い建物を通りぬける。Codex #414 P1）
@@ -1178,7 +1179,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 		end
 		local at, moved, jump = g.pos, false, nil
 		for i = 1, n do
-			local spot = spotFor(g, g.pos + d * (dist * i / n), roofOk == true or roofOk == "down", wantY)
+			local spot = spotFor(g, g.pos + d * (dist * i / n), roofOk == true or roofOk == "down" or roofOk == "level", wantY)
 			if not spot then
 				break
 			end
@@ -1187,7 +1188,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 			end
 			-- ジャンプは、屋根へ上がる・屋根から下りる・屋根から屋根のときだけ（地面の低い物は、前と同じくまたいで歩く）
 			if c and c.ROOF and math.abs(spot.Y - at.Y) > c.JUMP_MIN and (spot.Y > line or at.Y > line) then
-				if jumpClear(at, spot, c, g.height) then
+				if roofOk ~= "level" and jumpClear(at, spot, c, g.height) then -- "level"（待ちの間の歩き）はジャンプしない
 					if not moved then
 						jump = spot
 					end
@@ -1383,7 +1384,8 @@ local function think(g, dt: number, anchors)
 			-- 前は待ちのたびに「近づけない秒」が 0 にもどり、打たれつづける子のまわりで遠くの神さまが 70 秒ほど立ったままだった（PC の確認 5 回目）。
 			-- 近づけない秒は 0 にもどさない（待ちの間は数えないだけ）
 			g.face = dir
-			if dist > strike * chase.REST_NEAR and not onRoof(g) and step(g, dir, math.min(stride, dist - strike * chase.REST_NEAR), dt, false, nil) then
+			-- 屋根の上の神さまも、同じ屋根の上を歩いて近づく（"level"＝今の段だけ・ジャンプしない。Codex A2 P2）
+			if dist > strike * chase.REST_NEAR and step(g, dir, math.min(stride, dist - strike * chase.REST_NEAR), dt, if onRoof(g) then "level" else false, if onRoof(g) then g.pos.Y else nil) then
 				g.stuckFor = 0
 			else
 				g.vel = Vector3.zero
@@ -1413,6 +1415,7 @@ local function think(g, dt: number, anchors)
 					if jumpTo(g, det.jump, flat(det.jump - g.pos), chase) then
 						return
 					end
+					g.detourBad = { at = det.to, untilT = t + chase.DETOUR_BAD } -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
 				end
 			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY) then
 				g.stuckFor = 0
