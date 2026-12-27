@@ -419,6 +419,7 @@ local function jumpTo(g, spot: Vector3, dir: Vector3, c, checked: boolean?): boo
 		g.face = dir.Unit
 	end
 	g.pos, g.vel = spot, Vector3.zero
+	g.descend, g.detour = nil, nil -- 飛んだら、古い場所から作った道は捨てる
 	g.jumpReadyAt = now() + jumpT + c.JUMP_GAP -- 着地してから JUMP_GAP 秒は次のジャンプをしない（当たらない時間を続けない。Codex #414 P2）
 	setState(g, "jump", jumpT)
 	publishMove(g, true)
@@ -813,6 +814,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.node:SetAttribute("FlyT", flyT)
 	g.face = -away -- 当てた子のほうを向いたまま、うしろへ飛ぶ
 	g.pos, g.vel = spot, Vector3.zero
+	g.descend, g.detour = nil, nil -- GODS-CHASE-003: ふっとんだら、古い場所から作った道は捨てる（Codex A1 P2）
 	g.flyReadyAt = t + flyT + F.FLY.LAND + F.FLY.GAP
 	setState(g, "fly", flyT)
 	publishMove(g, true)
@@ -1066,6 +1068,19 @@ local function crowded(g, to: Vector3): boolean
 	return false
 end
 
+-- GODS-CHASE-003: at に、ほかの大はにわ・神さまがもう立っているか（中心の間が、体の半径の合計 × SPACING × k より近い）。
+-- 回り道・下りる道で、同じふち・同じ所に何体も重ならないために見る（Codex A1 P2・PC の確認で重なりが main の約 2.6 倍）
+local function occupied(g, at: Vector3, k: number): boolean
+	for _, o in ipairs(giants) do
+		if o ~= g and o.state ~= "down" and math.abs(o.pos.Y - at.Y) <= G.LEVEL_BAND then
+			if flat(at - o.pos).Magnitude < (g.radius + o.radius) * G.SPACING * k then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- 近くの大はにわから、はなれる向き（重なりをほどく・まわりをかこむように散らばる）
 local function apart(g): Vector3
 	local push = Vector3.zero
@@ -1119,7 +1134,7 @@ local function findDetour(g, kid: Vector3, feetY: number, c)
 		if off.Magnitude > 1 then
 			local q = g.pos + off
 			local here = if roof then levelSpot(q, g.pos.Y, c) else standable(q, g.height)
-			if here and badEdge(g, here, c.STEP_CHECK) then
+			if here and (badEdge(g, here, c.STEP_CHECK) or occupied(g, here, 1)) then -- GODS-CHASE-003: ほかの神さまが立っているふちはえらばない
 				here = nil -- GODS-CHASE-002: さっき着けなかった・飛べなかった所は、近くのさがし方でもえらばない（Codex A3 P2）
 			end
 			if here and math.abs(here.Y - g.pos.Y) <= c.JUMP_MIN then
@@ -1158,7 +1173,7 @@ local function findDetour(g, kid: Vector3, feetY: number, c)
 				if q and math.abs(q.Y - g.pos.Y) <= c.JUMP_MIN then
 					last, prev = { q, along }, q
 				else
-					if last and badEdge(g, last[1], c.DETOUR_FAR_STEP * 1.5) then
+					if last and (badEdge(g, last[1], c.DETOUR_FAR_STEP * 1.5) or occupied(g, last[1], 1)) then
 						last = nil -- GODS-CHASE-002: さっき着けなかったふちは、ほかの向きをさがす（Codex A1 P2）
 					end
 					if last then
@@ -1196,7 +1211,8 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 		local to = g.pos + d * dist
 		-- GODS-CHASE-003: 回り道・下りる道の途中（noCrowd）は、ほかの神さまに近づく向きでも止めない（はば 78 の高架の上で
 		-- 神さまどうしが道をふさぎ合い、ふちへ行けずに上に残った見こみ）
-		if (crowded(g, to) and not noCrowd) or not openGround(to) then
+		-- ただし、一歩の終わりがほかの神さまと大きく重なる所（半分より近い）へは進まない（Codex A1 P2）
+		if (if noCrowd then crowded(g, to) and occupied(g, to, 0.5) else crowded(g, to)) or not openGround(to) then
 			continue
 		end
 		if G.SMASH_BUILDINGS and not g.res and not nearTry(to) then
@@ -1523,6 +1539,7 @@ local function think(g, dt: number, anchors)
 		target = pickTarget(g)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + G.HELLO), 0 -- 出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
+			g.descend = nil -- GODS-CHASE-003: ねらいが付いたら、下りる道（古い場所の組）は捨てる（Codex A1 P2）
 		end
 	end
 	if target then
@@ -1542,6 +1559,19 @@ local function think(g, dt: number, anchors)
 		end
 		if level and not g.res and not g.intro and dist <= strike then -- Codex A5 P1: 大はにわが技を出し始めるきょりと同じ
 			markFight(target, t + G.HOLD_SECONDS) -- Codex A4 P1: 追われているだけの間は書かない。技がとどく近さのウェーブの敵だけ
+		end
+		-- GODS-CHASE-003: 子の近くにいるのに、段がちがうまま LEVEL_GIVE 秒たったら、その子をいったんあきらめる
+		-- （屋根・高架の上なら、下の「ねらいがない時は走って下りる」で地面へ下りてから、もう一度ねらう）。
+		-- 前は、歩けた回・回り道の回のたびに近づけない秒が 0 にもどり、高架の上を行き来して 38.7 秒下りない神さまがいた（PC の確認）
+		if chase and chase.ROOF then
+			g.offLevelFor = if level or dist > chase.LEVEL_NEAR then 0 else (g.offLevelFor or 0) + dt
+			if g.offLevelFor >= chase.LEVEL_GIVE then
+				g.gaveUp[target] = t + G.GIVE_UP
+				g.target, g.goal, g.stuckFor, g.offLevelFor, g.detour = nil, nil, 0, 0, nil
+				g.vel = Vector3.zero
+				publishMove(g)
+				return
+			end
 		end
 		local resting = chase ~= nil and t < (kidRest[target] or 0)
 		-- GODS-CHASE-002（PC の確認 6 回目）: 待ちで止めるのは、子と同じ段の神さまだけ。高架の上の神さまは、真下の子が打たれつづけて
