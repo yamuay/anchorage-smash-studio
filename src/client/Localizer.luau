@@ -23,14 +23,28 @@ local dicts = {}
 local dataFolder = Shared:FindFirstChild("LangData")
 if dataFolder then
 	for _, l in ipairs(LangCore.LANGS) do
-		local m = dataFolder:FindFirstChild(l.code)
-		if m and m:IsA("ModuleScript") then
+		-- LM-DETAIL-003: 大きい言語の表は <code>・<code>_2・<code>_3 … に分かれている（scripts/i18n.py の PART_LIMIT）
+		local merged = nil
+		local n = 1
+		while true do
+			local name = if n == 1 then l.code else l.code .. "_" .. n
+			local m = dataFolder:FindFirstChild(name)
+			if not (m and m:IsA("ModuleScript")) then
+				break
+			end
 			local ok, t = pcall(require, m)
 			if ok and type(t) == "table" then
-				dicts[l.code] = t
+				merged = merged or {}
+				for k, v in pairs(t) do
+					merged[k] = v
+				end
 			else
-				warn("[Localizer] 言語の表を読めない: " .. l.code)
+				warn("[Localizer] 言語の表を読めない: " .. name)
 			end
+			n += 1
+		end
+		if merged then
+			dicts[l.code] = merged
 		end
 	end
 end
