@@ -1532,6 +1532,7 @@ local function think(g, dt: number, anchors)
 			-- どこにも下りられない: 白いけむりで自分の場所へ（空中に残らない。Codex #414 P2）
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 			g.pos, g.vel, g.goal, g.target, g.returning, g.detour = g.res.home, Vector3.zero, nil, nil, false, nil
+			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A7 P2）
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 			publishMove(g, true)
 			return
@@ -1583,6 +1584,7 @@ local function think(g, dt: number, anchors)
 		if spot then
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 			g.pos, g.vel, g.goal, g.target = spot, Vector3.zero, nil, nil
+			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A7 P2）
 			puff(spot + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 			publishMove(g, true)
 			return
@@ -1711,6 +1713,7 @@ local function think(g, dt: number, anchors)
 			if g.stuckFor >= G.STUCK_SECONDS then
 				g.gaveUp[target] = t + G.GIVE_UP
 				g.target, g.goal, g.stuckFor = nil, nil, 0
+				g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A7 P2）: ねらう子を外したら守りも消す
 			end
 		elseif dist <= strike then
 			g.face, g.vel = dir, Vector3.zero
@@ -1742,6 +1745,7 @@ local function think(g, dt: number, anchors)
 			if g.stuckFor >= G.STUCK_SECONDS then
 				g.gaveUp[target] = t + G.GIVE_UP
 				g.target, g.goal, g.stuckFor = nil, nil, 0
+				g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A7 P2）: ねらう子を外したら守りも消す
 			end
 		end
 		publishMove(g)
