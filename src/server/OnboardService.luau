@@ -336,6 +336,13 @@ local cancelled = {} -- [player] = true
 local smashedBy = {} -- [player] = 体験の最中にその子が吹っ飛ばした建物の id
 local smashedN = {} -- FIRST-COMBO-001: [player] = 前の輪からその子が吹っ飛ばした建物の数（1 発で 2 けん以上のことがある。つながったビルは数えない）
 
+-- ONBOARD-START-001: 読みこみの合図を待つ秒（Config.ONBOARD.READY.START_AFTER）。使わない時は nil
+local function startAfter(): number?
+	local R = O.READY
+	local s = if type(R) == "table" and R.ENABLED == true then tonumber(R.START_AFTER) else nil
+	return if s and s > 0 then math.min(s, tonumber(R.WAIT_SECONDS) or 60) else nil
+end
+
 -- FIRST-SMASH-001: [player] = 体験の今の輪のビルの id（ほかの子のお手本でこわさない）
 local tryRing = {}
 
@@ -710,6 +717,10 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	-- FIRST-SMASH-001: 1 こ目の間に 1 回だけ、まだ技を出していない子（属性 OnboardNew）にお手本を見せる時刻
 	local SF = G.SHOW_FIRST
 	local showAt = if type(SF) == "table" and SF.ENABLED == true then os.clock() + SF.AFTER else math.huge
+	-- ONBOARD-START-001: 合図が来る前に始めた子には、画面が見えるまで（長くても入って WAIT_SECONDS 秒まで）お手本と案内のくり返しを使わない。
+	-- 見えたら（合図・最初の技）、お手本の秒を数え直し、案内をすぐ出す（回数は NUDGE_MAX の中）
+	local seen = startAfter() == nil or readyAt[player] ~= nil
+	local holdUntil = (joinAt[player] or os.clock()) + (tonumber(O.READY and O.READY.WAIT_SECONDS) or 60)
 	while done < total do
 		-- ONBOARD-WAIT-001: 1 こ目だけは長く待つ（TRY_SECONDS_FIRST）。2 こ目からは前と同じ TRY_SECONDS。1 こごとに数え直す。
 		-- のばした分（TRY_SECONDS をすぎたあと）は、属性 GiantTryLong を立てる（みんなのウェーブを待たせない・TownGiantService）。
@@ -776,14 +787,23 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 					nudgeLeft = math.max(0, math.floor(tonumber(G.NUDGE_MAX) or 3))
 				end
 			end
-			if done == 0 and os.clock() >= showAt then
+			if not seen and (readyAt[player] ~= nil or player:GetAttribute("OnboardNew") ~= true or os.clock() >= holdUntil) then
+				seen = true
+				if showAt < math.huge then
+					showAt = os.clock() + SF.AFTER
+				end
+				if nudge > 0 then
+					nudgeAt = os.clock() + 1
+				end
+			end
+			if seen and done == 0 and os.clock() >= showAt then
 				showAt = math.huge
 				if player:GetAttribute("OnboardNew") == true and not TownSmashService.isBuildingDown(curId) and showSmash(player, root, ringCenter, curId) then
 					-- 吹っ飛んだのを見たすぐあとに、今ある案内を出す（くり返しの回数に数える＝決めた上限をこえない）
 					nudgeAt = if nudge > 0 then os.clock() + SF.SAY else math.huge
 				end
 			end
-			if os.clock() >= nudgeAt then
+			if seen and os.clock() >= nudgeAt then
 				nudgeAt = os.clock() + nudge
 				-- 輪のビルが、ほかの子や大はにわにこわされていたら出さない（こわせない物をなぐろうと言わない。Codex P2）
 				if nudgeLeft > 0 and (curId == nil or not TownSmashService.isBuildingDown(curId)) then
@@ -940,7 +960,7 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	return true
 end
 
--- ONBOARD-LOAD-001: 本人の画面の読みこみが終わるまで待つ（Config.ONBOARD.READY）。
+-- ONBOARD-LOAD-001: 本人の画面の読みこみが終わるまで待つ（Config.ONBOARD.READY）。ONBOARD-START-001 で START_AFTER 秒まで
 -- 合図（Remotes.ClientReady）が来た時刻を返す。来ないまま WAIT_SECONDS 秒（最初のキャラが出てから）たったら nil。
 -- 待つ間に自分でモンコンを着けた・外したら、すぐやめる（run が今までどおり、始まった練習を覚える・Codex #388 P2）
 local function waitReady(player, char, t0)
@@ -948,7 +968,8 @@ local function waitReady(player, char, t0)
 	if not (type(R) == "table" and R.ENABLED == true) then
 		return nil
 	end
-	local limit = t0 + (tonumber(R.WAIT_SECONDS) or 60)
+	-- ONBOARD-START-001: 合図がまだでも START_AFTER 秒で始める（0 なら前と同じ WAIT_SECONDS 秒まで待つ）
+	local limit = t0 + (startAfter() or tonumber(R.WAIT_SECONDS) or 60)
 	while
 		not readyAt[player]
 		and os.clock() < limit

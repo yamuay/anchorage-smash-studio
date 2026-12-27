@@ -135,6 +135,7 @@ local function build()
 		showPanel.Visible = false
 	end, { anchor = Vector2.new(1, 0), maxSize = 18 })
 	reportButton.BackgroundTransparency = 0.2
+	reportButton.Name = "ReportButton" -- LM-DETAIL-003: 横向きのスマホで、名所の話の板がこのボタンの下から出る（LandmarkTalk が見る）
 	helpButton = SideMenu.add("遊び方", 2, Color3.fromRGB(90, 95, 120), function()
 		-- E2E-FIX-003: もう一度おすと閉じる（「見せる技」と同じ。公開版の Player で、開いたまま閉じられなかった）
 		if helpPanel.Visible then
