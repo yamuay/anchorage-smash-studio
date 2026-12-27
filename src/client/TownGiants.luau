@@ -63,6 +63,7 @@ if GFAST then
 	local k = math.clamp(GFAST.RECOVER / 0.7, 0.2, 1)
 	FSNAP, FHOLD, FBACK = 0.09 * math.max(k, 0.7), 0.35 * k, 0.3 * k
 end
+local FLY_LAG = 0.05 -- GODS-FAST-001: ふっとびの止まりに足す、届くまでの遅れの上限（秒）
 local FLINCH_SHOW = 0.16 -- GODS-FAST-001: 当たるたびの のけぞりを見せる秒（見た目だけ）
 local ease = GodShadow.ease
 local blendPose = GodShadow.blend
@@ -456,7 +457,9 @@ local function flyStopOf(look, node: Instance, st: any, now: number, ft: number)
 		look.flySeenST, look.flySeenAt = st, now
 	end
 	local seen = math.max(0, (look.flySeenAt :: number) - st)
-	return math.min(math.max(stop, seen + stop), ft * 0.5)
+	-- Codex #458 A2 P2: 届くのがおそい分をぜんぶ止まりに足すと、サーバーがビルをこわす時刻（HITSTOP から数える）より
+	-- 体がおくれて着く。足すのは FLY_LAG 秒まで（ずれはその中におさまる）
+	return math.min(stop + math.min(seen, FLY_LAG), ft * 0.5)
 end
 
 -- 合図の長さ（秒）。サーバーが書いた AtkT を先に（神さまは KINDS にない）

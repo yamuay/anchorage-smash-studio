@@ -765,6 +765,11 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	if t < (g.swingLock or 0) then
 		return false
 	end
+	-- PC 2 回目: ほかの神さまが子を打って みんなが REST 秒待つ間に SWING_MAX が切れ、最初の合図をスマッシュキックで消してまたふっとばせた
+	-- → ふっとんだあとの最初の合図は、時間が切れていても止めない（打ち終わる〔strike〕まで）
+	if g.state == "windup" and g.firstSwing then
+		return false
+	end
 	local lost = 1 - math.clamp(g.hp / math.max(g.maxHp, 1), 0, 1)
 	local dist = math.min(base * (1 + F.FLY.LOST * lost), F.FLY.MAX)
 	-- SMASH-CHAIN-001（B）: 飛ぶ道すじ（体のはば・山なりの高さ）にかかる、こわせるビルを先に 1 けん選ぶ。
@@ -853,6 +858,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.pos, g.vel = spot, Vector3.zero
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
+	g.firstSwing = if g.swingLock then true else nil
 	setState(g, "fly", flyT)
 	publishMove(g, true)
 	return true
@@ -1058,7 +1064,7 @@ local function strike(g)
 	g.attack = nil
 	g.node:SetAttribute("Atk", nil)
 	local fast = fastOf(g)
-	g.swingLock = nil -- GODS-FAST-001: 1 回打ったので、またふっとばせる（GAP は別に見る）
+	g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001: 1 回打ったので、またふっとばせる（GAP は別に見る）
 	setState(g, "recover", if fast then fast.RECOVER else 0.7) -- GODS-FAST-001: 打ったあと早く動き出す
 	g.nextAttackAt = now() + rng:NextNumber(g.def.cooldown[1], g.def.cooldown[2]) * (if fast then fast.COOLDOWN else 1)
 	if not atk then
@@ -1581,7 +1587,7 @@ local function think(g, dt: number, anchors)
 	if not target and not g.returning then
 		target = pickTarget(g)
 		if target then
-			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + G.HELLO), 0 -- 出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
+			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO)), 0 -- GODS-FAST-001（Codex #458 A2 P3）: ねらい直しも早く。出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 		end
 	end
 	if target then
@@ -2137,7 +2143,7 @@ function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: nu
 			-- Codex A6 P3: あきらめた（gaveUp）すぐあとの相手は、仲間に打たれても追い直さない（ふつうのねらい方と同じ）
 			if fightable(player) and t >= (g.gaveUp[player] or 0) then
 				if g.target == nil and g.state == "walk" then
-					g.target, g.helloUntil = player, t + G.HELLO -- 仲間に打たれたら、その子の方を向いて相手をする
+					g.target, g.helloUntil = player, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO) -- 仲間に打たれたら、その子の方を向いて相手をする
 				end
 			end
 			g.node:SetAttribute("Hp", math.ceil(g.hp))
