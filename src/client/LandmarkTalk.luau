@@ -9,6 +9,7 @@
 -- 出ているあいだは、コーチのひとこと（LoreLine）を出さない（同じ所に重ならないように。ClientState.landmarkOpen）。
 -- P2-ZUKAN-001: 福岡ずかん（Config.ZUKAN.IDS）の名所では「パシャ」ボタンも出す（押すとずかんに 1 まい・その回だけ）。ずかんを開くとこの板は閉じる。
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -129,10 +130,36 @@ local EN_H = 36 -- 英語の行（3 行まで）の高さ
 -- 街のモンコン中は、左上（x 10・y 64・92 × 36）に SmashHud の「やめる」が出るので、その下（y 64 + 36 + 8）から出す
 -- （モンコン中に札をタップしたとき、板が「やめる」にかぶって押せなかった。PC の Studio 確認 2026-12-10）
 local READY_TOP_Y = 108
+-- LM-DETAIL-003（Ryota 側の確認 2026-12-27「スマホ横向きでスティックに重ならない位置・大きさに」）:
+--   タッチの画面の横向きでは、左下の 4 割 × 下 2/3 が動くスティックの場所（Roblox の DynamicThumbstick）。
+--   縦長の板をそこに置くと、本文の ScrollingFrame やボタンが指を取ってしまうので、横向きのタッチ画面だけ
+--   板を横長（WIDE_W × WIDE_H）にして、右上（上の帯の下）に置く。右下のジャンプ・技のボタンより上で止める。
+--   中の部品は右はし・下はしからの位置で置いてあるので、板の形を変えても並び方はくずれない（本文は横に広く、短い行数になり、続きはスクロール）。
+local WIDE_W, WIDE_H = 320, 150
+local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中のキャラにかけない）
+local WIDE_BOTTOM_FRACTION = 0.6 -- 板の下のはしは画面の高さのこれまで（右下のボタンの上）
+local function touchLandscape(view: Vector2): boolean
+	return UserInputService.TouchEnabled and view.X > view.Y
+end
 local talkScale
 local function place()
 	local camera = workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+	if touchLandscape(view) then
+		local top = UI.bandY() + 4
+		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
+		k = math.min(k, view.X * WIDE_MAX_W_FRACTION / WIDE_W, (view.Y * WIDE_BOTTOM_FRACTION - top) / WIDE_H)
+		k = math.max(0.8, k)
+		if talkScale then
+			talkScale.Scale = k
+			UI.scaleText(frame, k)
+		end
+		frame.AnchorPoint = Vector2.new(1, 0)
+		frame.Position = UDim2.new(1, -math.floor(10 * k), 0, top)
+		frame.Size = UDim2.new(0, WIDE_W, 0, WIDE_H)
+		return
+	end
+	frame.AnchorPoint = Vector2.new(0, 0)
 	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
 	local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 	k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)

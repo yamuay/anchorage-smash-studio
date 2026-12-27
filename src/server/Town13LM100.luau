@@ -94,6 +94,7 @@ Town13LM100.BREAKABLE = {
 -- 基準点（底のまん中）が本体から外れている名所だけ、本体のまん中を書く。数は当たり（kit.json の colliders）と同じ向きの { x, z }
 --   （x = 横・z = 正面〔Blender の −Y〕と反対の奥へ＋）。台本の拝殿・本殿の場所から取った（assets/blender/lm100_*_kit.py）。
 -- 書いていない名所は、今までどおり基準点の真上（警固・水鏡・鳥飼は基準点 = 社のまん中）。
+-- 3 つめの数（あれば）は札の下の屋根の高さ。部品のてっぺん（r.top）が木などで高すぎる名所だけ書く（PC の Studio 確認 2026-12-27: 屋根から浮いていた）。
 Town13LM100.HALL = {
 	lm_gokoku = { 0, 7.0 }, -- 護国神社: 拝殿（参道の奥）
 	lm_jotenji = { 0, 3.3 }, -- 承天寺: 仏殿（門は手前の −8.8）
@@ -102,7 +103,7 @@ Town13LM100.HALL = {
 	lm_toka = { 0, 3.6 }, -- 十日恵比須神社: 拝殿と本殿のあいだ（鳥居 2 つは手前）
 	lm_momiji = { 0, 7.0 }, -- 紅葉八幡宮: 丘の上の拝殿（下の鳥居は −9）
 	lm_atago = { 0, 6.0 }, -- 愛宕神社: 山のてっぺんの拝殿（下の鳥居は −17.5）
-	lm_kashiigu = { 0, 6.0 }, -- 香椎宮: 拝殿と本殿
+	lm_kashiigu = { 0, 6.0, 6.3 }, -- 香椎宮: 拝殿と本殿（高さ 6.3 = 本殿の大屋根の棟。r.top 11 は綾杉の木の高さで、札が屋根から浮いていた）
 	lm_shikaumi = { 0, 8.0 }, -- 志賀海神社: 拝殿と本殿（海がわの鳥居は −18）
 }
 
@@ -173,7 +174,7 @@ function Town13LM100.build(K: any, parent: Folder): number
 					local at: Vector3? = nil
 					if hall then -- 本体のまん中（当たりと同じ向き: 奥 z は Roblox の −Z）
 						local p = base * Vector3.new(hall[1], 0, -hall[2])
-						at = Vector3.new(p.X, (r.top or 6) + LABEL_UP, p.Z)
+						at = Vector3.new(p.X, (hall[3] or r.top or 6) + LABEL_UP, p.Z)
 					end
 					label(K, visual, r.id, text, r.x, (r.top or 6) + LABEL_UP, r.z, true, at)
 					n += 1
@@ -260,6 +261,10 @@ function Town13LM100.bookLabels(K, model: Instance): number
 		-- （宮地嶽神社の札が高さ 3 で鳥居にかかっていた）
 		local around: number? = if s.top2 then math.clamp(s.top2, 6, 30) else nil
 		local y: number? = if s.top and (s.top >= 6 or around == nil) then s.top else around
+		-- tagY（表に書いた屋根の高さ）があれば、それを使う（櫛田神社・筥崎宮は近くの舁き山や木のてっぺんを拾って、札が屋根から 90〜115 studs 浮いていた。PC の Studio 確認 2026-12-27）
+		if type(s.card.tagY) == "number" then
+			y = s.card.tagY
+		end
 		if y then
 			local pos = s.c
 			local yy = y + LABEL_UP
