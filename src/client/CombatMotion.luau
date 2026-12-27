@@ -225,6 +225,14 @@ local stopUntil = {} -- [Animator] = 止めおわる時刻
 -- このクライアントが読み込んだ動き（tracks）だけでなく、サーバーが再生した動き（コーチ・神さまののけぞり）も入る（PC 確認 2026-12-27）
 local stopped = {}
 local stopLoop = nil
+local stopWatch = {} -- [Animator] = 止めている間に始まった動きを止めるつなぎ（AnimationPlayed）
+-- 当てられた体で止めるのは、打撃とのけぞり（優先度 Action 以上）だけ。歩き・走り・ジャンプ（Animate の Core・Idle・Movement）は止めない（Codex A1 P2）
+local STRIKE_PRIORITY = {
+	[Enum.AnimationPriority.Action] = true,
+	[Enum.AnimationPriority.Action2] = true,
+	[Enum.AnimationPriority.Action3] = true,
+	[Enum.AnimationPriority.Action4] = true,
+}
 
 local function hold(track, animator)
 	if stopped[track] == nil then
@@ -244,6 +252,12 @@ local function stepStops()
 		end
 	end
 	if done then
+		for animator in pairs(done) do
+			if stopWatch[animator] then
+				stopWatch[animator]:Disconnect()
+				stopWatch[animator] = nil
+			end
+		end
 		for track, info in pairs(stopped) do
 			if done[info.animator] then
 				stopped[track] = nil
@@ -258,6 +272,10 @@ local function stepStops()
 		stopLoop:Disconnect()
 		stopLoop = nil
 		table.clear(stopped) -- 消えたキャラの動きを残さない
+		for animator, conn in pairs(stopWatch) do
+			conn:Disconnect()
+			stopWatch[animator] = nil
+		end
 	end
 end
 
@@ -294,23 +312,36 @@ local function freeze(animator, seconds, onlyMove)
 			return false
 		end
 	else
-		-- 当てられた体: その体で今動いている動きをぜんぶ止める。コーチや神さまののけぞりはサーバーが再生していて
+		-- 当てられた体: その体で今動いている打撃とのけぞりを止める。コーチや神さまののけぞりはサーバーが再生していて
 		-- tracks に入らないので、Animator から直接とる（このクライアントの見た目だけ・サーバーの動きは変わらない）
+		local function strike(track)
+			if track.Speed <= 0 or not STRIKE_PRIORITY[track.Priority] then
+				return false
+			end
+			for n, t in pairs(set or {}) do
+				if t == track then
+					return not STANCES[n] -- 自分の構えは止めない
+				end
+			end
+			return true
+		end
 		local ok, playing = pcall(function()
 			return animator:GetPlayingAnimationTracks()
 		end)
 		for _, track in ipairs(ok and playing or {}) do
-			local name = nil
-			for n, t in pairs(set or {}) do
-				if t == track then
-					name = n
-					break
-				end
-			end
-			if track.Speed > 0 and not (name and STANCES[name]) then
+			if strike(track) then
 				hold(track, animator)
 				any = true
 			end
+		end
+		-- 知らせより少しおくれてサーバーから届くのけぞりも、止めている間に始まったら止める（Codex A1 P2）。止めおわりに切る
+		if not stopWatch[animator] then
+			stopWatch[animator] = animator.AnimationPlayed:Connect(function(track)
+				local t = stopUntil[animator]
+				if t and os.clock() < t and strike(track) then
+					hold(track, animator)
+				end
+			end)
 		end
 	end
 	stopUntil[animator] = math.max(stopUntil[animator] or 0, os.clock() + seconds)

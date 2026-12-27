@@ -507,6 +507,8 @@ end
 -- おぼえるのは最後に押した 1 つだけ（連打で技がたまらない）。出す時にもう一度ふつうの決まり（画面・モンコン・必殺技の最中・間）を見るので、
 -- サーバーが受け付けない技は送らない。サーバーの数え方・間（COOLDOWN）は変えない
 local BUFFER = Config.INPUT.BUFFER or 0
+-- おぼえた入力は、出せるようになってからこの秒だけ待って送る（通信のおくれが縮んでも、サーバーの間より早く届かないように・Codex A1 P1）
+local BUFFER_PAD = Config.INPUT.BUFFER_PAD or 0.04
 local buffered = nil -- { fn = 出す関数, arg = 区分, token = 番号 }
 local bufferToken = 0
 
@@ -517,7 +519,7 @@ local function bufferPress(fn, arg, wait)
 	bufferToken += 1
 	local token = bufferToken
 	buffered = { fn = fn, arg = arg, token = token }
-	task.delay(wait + 0.005, function()
+	task.delay(wait + BUFFER_PAD, function()
 		local b = buffered
 		if b and b.token == token then
 			buffered = nil
@@ -614,6 +616,9 @@ local function setGuard(on)
 		return
 	end
 	guardHeld = on
+	if on then
+		buffered = nil -- FEEL-001（Codex A1 P1）: ガードしたら、おぼえていた技は出さない（あとで出るとサーバーがガードをとき、押したままでもガードが消える）
+	end
 	Remotes.Guard:FireServer(on)
 end
 
