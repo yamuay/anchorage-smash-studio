@@ -32,6 +32,8 @@ local ROAM = if L and type(L.ROAM) == "table" and L.ROAM.ENABLED == true then L.
 local SH = if type(Config.GODS_SHADOW) == "table" and Config.GODS_SHADOW.ENABLED == true then Config.GODS_SHADOW else nil
 local SHM = SH and SH.MINI
 local SPM = if SHM and SHM.SPAR.ENABLED == true then SHM.SPAR else nil
+-- GODS-SHADOW-002: 仲間の子も歩く形とシャドー（ALLY.ENABLED = false で GODS-SHADOW-001 と同じ＝仲間はふつうの形）
+local SHA = if SHM and type(SHM.ALLY) == "table" and SHM.ALLY.ENABLED == true then SHM.ALLY else nil
 
 local TownMinis = {}
 
@@ -666,6 +668,29 @@ local function update(dt: number, now: number)
 					hop = math.abs(math.sin(now * (if ROAM then rec.hopF else 11) + rec.phase)) * L.HOP
 				else
 					hop = math.abs(math.sin(now * 3 + rec.phase)) * 0.5
+				end
+				-- GODS-SHADOW-002（オーナー 2026-12-27「小さい神々は徘徊するときに歩くエモートがありません。小さい神々も大きい神々と
+				-- 同じように歩いて、シャドウボクシングするようにしてください」）: 仲間も、歩く・走る間は足を前後にふって歩き、
+				-- 子のまわりで ぶらぶらする間はパンチを打ちながら歩き、止まるとステップしてシャドー。相手に着いたら、パンチ・キックを打ちこむ
+				if SHA and rec.rep == "full" and rec.dist <= SHM.ANIM_DIST then
+					local pose
+					if moving then
+						-- 足の速さは進む速さに合わせる（体の高さの 0.7 倍で 1 歩）
+						rec.walkPh = (rec.walkPh or rec.phase) + dt * math.min(speed, 80) / (W.HEIGHT * 0.7) * math.pi
+						local sw = math.sin(rec.walkPh)
+						if fighting or speed > SHA.RUN then
+							-- 走る: うでを大きく前後にふる（ひじを曲げる）
+							pose = GodShadow.run(sw)
+						else
+							pose = GodShadow.shadow(rec.index, now, SHM.BEAT, true, SH.REST)
+							pose.legL, pose.legR = Vector3.new(sw * 0.6, 0, 0), Vector3.new(-sw * 0.6, 0, 0)
+							pose.kneeL, pose.kneeR = Vector3.new(-math.max(0, -sw) * 0.7, 0, 0), Vector3.new(-math.max(0, sw) * 0.7, 0, 0)
+						end
+					else
+						-- 止まっている・相手のまわり: ステップしながらシャドー（相手に着いた子は 1 拍を短くして打ちこむ）
+						pose = GodShadow.shadow(rec.index, now, if rec.arrived then SHM.BEAT * SHA.FIGHT_BEAT else SHM.BEAT, false, if rec.arrived then 0 else SH.REST)
+					end
+					shadowPose = pose
 				end
 			end
 		else
