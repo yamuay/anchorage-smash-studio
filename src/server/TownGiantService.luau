@@ -1212,6 +1212,13 @@ local function clearSpar(g, t: number?)
 	local p = g.sparPartner
 	g.sparPartner = nil
 	if g.sparUntil then
+		-- 早く終えた（子をねらった・相手がいなくなった）: スパーのためにのばした待ちだけを、スパーの前の時刻へもどす。
+		-- そのあとに別の理由でのびた待ちは残す（Codex A2 P2）
+		local tt = t or now()
+		if tt < g.sparUntil and g.pauseUntil <= g.sparUntil + 0.01 then
+			g.pauseUntil = math.min(g.pauseUntil, math.max(tt, g.sparPause1 or tt))
+		end
+		g.sparPause1 = nil
 		g.sparUntil = nil
 		g.sparRestUntil = (t or now()) + SPAR_G.COOLDOWN -- 同じ 2 体がすぐまた組まない（PC の確認: 180 秒で 6 回）
 		g.node:SetAttribute("SparWith", nil)
@@ -1220,10 +1227,7 @@ local function clearSpar(g, t: number?)
 		g.node:SetAttribute("SparA", nil)
 	end
 	if p and p.sparPartner == g then
-		if p.sparUntil and p.pauseUntil > (t or now()) and p.state == "walk" and p.target == nil then
-			p.pauseUntil = t or now() -- 相手がいなくなったので、また歩き回る
-		end
-		clearSpar(p, t)
+		clearSpar(p, t) -- 相手も終える（待ちは上と同じく、スパーの前の時刻へもどる）
 	end
 end
 
@@ -1309,6 +1313,7 @@ local function startSpar(g, t: number)
 	for _, x in ipairs({ g, p }) do
 		local other = if x == g then p else g
 		x.sparPartner = other
+		x.sparPause1 = x.pauseUntil
 		x.pauseUntil = t + dur
 		x.sparUntil = t + dur
 		x.node:SetAttribute("SparWith", other.node.Name)

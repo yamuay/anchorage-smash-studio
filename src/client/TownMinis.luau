@@ -154,6 +154,12 @@ local function takeBall(kind: string): Part
 end
 
 local function drop(rec)
+	-- GODS-SHADOW-001: かかなくなった子は、スパーと近づきのずれをすてる（相手の組みもほどく・Codex A2 P2）
+	local sp = rec.spar
+	if sp and sp.other.spar and sp.other.spar.other == rec then
+		sp.other.spar = nil
+	end
+	rec.spar, rec.sparOff = nil, nil
 	-- 使い回しの置き場は、かく上限（FULL・SHOW）の分までだけ持つ（Codex A2/A3 P2: 地区を回ると種類ごとに たまりつづけた）
 	if rec.rep == "full" then
 		local pool = fullPool[rec.kind] or {}
