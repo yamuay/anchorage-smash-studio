@@ -9,7 +9,6 @@
 -- 出ているあいだは、コーチのひとこと（LoreLine）を出さない（同じ所に重ならないように。ClientState.landmarkOpen）。
 -- P2-ZUKAN-001: 福岡ずかん（Config.ZUKAN.IDS）の名所では「パシャ」ボタンも出す（押すとずかんに 1 まい・その回だけ）。ずかんを開くとこの板は閉じる。
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
 local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -148,17 +147,18 @@ local EN_H = 36 -- 英語の行（3 行まで）の高さ
 -- 街のモンコン中は、左上（x 10・y 64・92 × 36）に SmashHud の「やめる」が出るので、その下（y 64 + 36 + 8）から出す
 -- （モンコン中に札をタップしたとき、板が「やめる」にかぶって押せなかった。PC の Studio 確認 2026-12-10）
 local READY_TOP_Y = 108
--- LM-DETAIL-003（Ryota 側の確認 2026-12-27「スマホ横向きでスティックに重ならない位置・大きさに」）:
---   タッチの画面の横向きでは、左下の 4 割 × 下 2/3 が動くスティックの場所（Roblox の DynamicThumbstick）。
---   縦長の板をそこに置くと、本文の ScrollingFrame やボタンが指を取ってしまうので、横向きのタッチ画面だけ
---   板を横長（WIDE_W × WIDE_H）にして、右上（上の帯の下）に置く。右下のジャンプ・技のボタンより上で止める。
+-- 横向きのスマホの板（横長・左上）:
+--   タッチの画面の横向きでは、左の 4 割 × 下 2/3 が動くスティックの場所（Roblox の DynamicThumbstick）。
+--   縦長の板をそこに置くと、本文の ScrollingFrame やボタンが指を取ってしまう。そこで横向きのスマホだけ、板を横長（WIDE_W × WIDE_H）にして、
+--   左上（上の帯・「やめる」の下）から、スティックの場所の上までにおさめる。高さをかせぐため、題とボタンを 1 行にならべる。
 --   中の部品は右はし・下はしからの位置で置いてあるので、板の形を変えても並び方はくずれない（本文は横に広く、短い行数になり、続きはスクロール）。
---   2 回目の Studio 確認（2026-12-27）で分かったこと: 右上には「通報」「メニュー」のボタンがあり、板が上にのって押せなかった。
---   細い画面のモンコン中は、板の下が右下のガード・技のボタンにかかった。そこで、上のはしは見えている「通報」「メニュー」の下、
---   下のはしは見えている右下のボタン（SmashFightPanel の中）の上までにする。高さをかせぐため、横長の板では題とボタンを 1 行にならべる。
+--   LM-DETAIL-003（PR #457・2026-12-27）では右上に置いたが、右上には「通報」「メニュー」や、スマホでない画面でたてにならぶ「遊び方」などの
+--   ボタンがあり、公開中の版で板が重なって「次」が押せなかった。
+--   LM-TALK-LEFT-001（Ryota 2026-12-28「ランドマークや神々の説明パネルがメニューと被って次へを押せません。説明パネルは左側の配置するようにしてください」）:
+--   板はどの画面でも左がわ。スマホの横向きだけ横長でスティックの上、ほか（パソコン・タブレット・たて持ち）は前からの左の縦長。
 local WIDE_W, WIDE_H = 320, 122
-local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中のキャラにかけない）
-local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
+local WIDE_MAX_W_FRACTION = 0.5 -- 板の右のはしは画面の横幅のここまで（上のほうなので、まん中のキャラの頭より上）
+local WIDE_STICK_TOP = 1 / 3 -- スティックの場所の上のはし（画面の高さのここから下。スティックの部品が見つからないときに使う）
 local WIDE_MIN_SCALE = 0.7
 local WIDE_MIN_W, WIDE_MIN_H = 250, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
 local WIDE_GOOD_H, WIDE_TEXT_SCALE = 92, 0.85 -- 本文が 3 行見える板の高さと、そのためにゆるす字の倍率の下限
@@ -166,80 +166,37 @@ local WIDE_NARROW_W = 290 -- 横長の板がこれよりせまいときは「1 /
 local WIDE_FOLD_SCALE = 0.3 -- たたんだ形の倍率の下限（これでも入らない空きのときは、板をかくす）
 local WIDE_EN_MIN_H = 102 -- 英語の行を出せる横長の板の高さ（題 42＋本文 1 行＋英語 36＋余白）。これより低いときは英語の行をかくす
 local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
-local WIDE_RIGHT_MARGIN = 8 -- 画面の右のはしからの余白（px）
-local EDGE_GAP = 6 -- ほかのボタンとのすき間
+local WIDE_LEFT_MARGIN = 8 -- 画面の左のはしからの余白（px）
+local EDGE_GAP = 6 -- ほかのボタン・スティックの場所とのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
-local WIDE_LEFT_FRACTION = 1 - 0.46 -- 板の左のはしは画面の横幅のここより右（= 1 − WIDE_MAX_W_FRACTION。まん中のキャラにかけない）
--- LM-TALK-LEFT-001（Ryota 2026-12-28「ランドマークや神々の説明パネルがメニューと被って次へを押せません。説明パネルは左側の配置するようにしてください」）:
---   右上の横長の板はやめ、どの画面でも左の縦長の板にもどす（WIDE_ON = false）。公開中の版では、タッチのきくパソコンなどで
---   右上の板が「遊び方」などのメニューのボタン（スマホでない画面では たてにならぶ）と重なり、「次」が押せなかった。
---   横長の板のしくみ（下の wideTop・wideBottom など）は、また使うときのために残してある（WIDE_ON を true にすると動く）。
-local WIDE_ON = false
+-- 横長の板にする画面か: スマホ（タッチで、短い辺が 500 以下）の横向きだけ
 local function touchLandscape(view: Vector2): boolean
-	return WIDE_ON and UserInputService.TouchEnabled and view.X > view.Y
+	local phone = UI.phone()
+	return phone and view.X > view.Y
 end
--- 見えているか（親までさかのぼる）
-local function shown(obj: GuiObject): boolean
-	local a: Instance? = obj
-	while a and a ~= UI.gui do
-		if a:IsA("GuiObject") and not a.Visible then
-			return false
-		end
-		a = a.Parent
-	end
-	return a == UI.gui
-end
--- 横長の板の上のはし（gui の中の y）: 上の帯の下と、見えている「通報」「メニュー」の下の、大きいほう
-local function wideTop(): number
-	local top = UI.bandY() + 4
-	for _, name in ipairs({ "ReportButton", "MenuButton" }) do
-		local b = UI.gui:FindFirstChild(name)
-		if b and b:IsA("GuiObject") and shown(b) then
-			top = math.max(top, b.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y + b.AbsoluteSize.Y + EDGE_GAP)
-		end
-	end
-	return top
-end
--- gui の中の座標での、部品の上・下・左のはし
+-- gui の中の座標での、部品の上のはし
 local function relTop(o: GuiObject): number
 	return o.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y
 end
-local function jumpButton(): GuiObject?
+-- 横長の板の上のはし（gui の中の y）: 前からの左の板と同じ（上の帯の下。街のモンコン中は「やめる」の下）
+local function wideTop(): number
+	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
+	return math.max(top, UI.bandY() + 4)
+end
+-- 横長の板の下のはし（gui の中の y）: スティックの場所の上（すき間 EDGE_GAP）。
+--   スティックの部品（TouchGui の DynamicThumbstickFrame）が見えていればその上のはし、無ければ画面の高さの 1/3。
+--   SmashGui は画面の上に 58 ほどはみ出している（AbsolutePosition.Y が負）ので、画面の y を gui の中の y に直す。
+local function wideBottom(): number
 	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local touch = pg and pg:FindFirstChild("TouchGui")
-	local j = touch and touch:FindFirstChild("JumpButton", true)
-	return if j and j:IsA("GuiObject") and j.Visible then j else nil
-end
--- 必殺のボタン（右下のボタンの中で、いちばん上に出る。出ている間だけ）。板は下ではなく左へよける
-local function specialButton(): GuiObject?
-	local panel = UI.gui:FindFirstChild("SmashFightPanel")
-	local b = panel and panel:FindFirstChild("SpecialButton", true)
-	return if b and b:IsA("GuiObject") and shown(b) then b else nil
-end
--- 横長の板の下のはし（gui の中の y）: 見えているジャンプのボタンと、右下のボタン（ガード・技。必殺はのぞく）の上の、小さいほう。
---   3 回目の Studio 確認（2026-12-27）: 前は「gui の高さの 6 割」で止めていたが、SmashGui は上に 58 はみ出しているので画面の 45% で止まり、
---   モンコンなしの板が 0.7 倍（字が 8〜9 px）まで小さくなった。じっさいのボタンの場所で決める。ボタンが 1 つも無いときだけ、高さの WIDE_BOTTOM_FRACTION。
-local function wideBottom(): number
-	local bottom: number? = nil
-	local function above(o: GuiObject)
-		local y = relTop(o) - EDGE_GAP
-		bottom = if bottom then math.min(bottom, y) else y
+	local stick = touch and touch:FindFirstChild("DynamicThumbstickFrame", true)
+	if stick and stick:IsA("GuiObject") and stick.Visible and stick.AbsoluteSize.Y > 0 then
+		return relTop(stick) - EDGE_GAP
 	end
-	local j = jumpButton()
-	if j then
-		above(j)
-	end
-	local panel = UI.gui:FindFirstChild("SmashFightPanel")
-	if panel and panel:IsA("GuiObject") and shown(panel) then
-		for _, d in ipairs(panel:GetDescendants()) do
-			-- SpecialCharge = 必殺のためるゲージ（Frame。ガードの上に出る）。ボタンでないが、板をかけない（Codex PR #457 3 回目 P2）
-			if (d:IsA("GuiButton") or d.Name == "SpecialCharge") and d:IsA("GuiObject") and d.Name ~= "SpecialButton" and shown(d) then
-				above(d)
-			end
-		end
-	end
-	return bottom or (UI.gui.AbsoluteSize.Y * WIDE_BOTTOM_FRACTION)
+	local camera = workspace.CurrentCamera
+	local viewY = camera and camera.ViewportSize.Y or 400
+	return viewY * WIDE_STICK_TOP - UI.gui.AbsolutePosition.Y - EDGE_GAP
 end
 -- 板の中のならび（wide = 横長: 題の右にパシャ・1 / 3・次・× を 1 行で。縦長: 題の下の行）
 local function placeChrome(wide: boolean)
@@ -288,15 +245,8 @@ local function place()
 		local top = wideTop()
 		local bottom = wideBottom()
 		local guiW = UI.gui.AbsoluteSize.X
-		-- 先に板の右のはし（gui の中の x）を決める。必殺のボタンが板の高さの中に出ているときは、その左まで。
-		local right = guiW - WIDE_RIGHT_MARGIN
-		local special = specialButton()
-		if special and relTop(special) < bottom and relTop(special) + special.AbsoluteSize.Y > top then
-			right = math.min(right, special.AbsolutePosition.X - UI.gui.AbsolutePosition.X - EDGE_GAP)
-		end
-		-- 使える幅・高さ（画面の px）。左のはしは、いつも「横幅の 54% より右」（まん中のキャラにかけない。必殺をよけたときも同じ。
-		-- 4 回目の Studio 確認: よけた板がキャラの頭と体をかくした）。右のはしを引いたあとの幅で決める（Codex PR #457 3 回目 P2）
-		local availW = right - guiW * WIDE_LEFT_FRACTION
+		-- 使える幅・高さ（画面の px）。左のはしから、横幅の WIDE_MAX_W_FRACTION まで。上のはしからスティックの場所の上まで。
+		local availW = guiW * WIDE_MAX_W_FRACTION - WIDE_LEFT_MARGIN
 		local availH = bottom - top
 		-- たたんだ形をいちばん小さくしても入らない空き（0 や負もふくむ）のときは、板をいったんかくす（わり算もしない）。
 		-- 話は続いていて、空きがもどると見回り（watchAround）がここをまた通って出す（Codex PR #457 4 回目 P2）
@@ -309,12 +259,12 @@ local function place()
 		wideHidden = false
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		-- 倍率は幅で決める（字を大きくたもつ）。高さが足りない分は、板の高さのほうをちぢめる（本文はスクロールで読む）。
-		-- 前は高さで決まった倍率を幅にもかけていて、モンコン中（必殺のゲージの下まで）は幅があまっているのに 0.70〜0.76 倍・字 9〜10 px になった
+		-- 前は高さで決まった倍率を幅にもかけていて、右上に置いていたころ、モンコン中は幅があまっているのに 0.70〜0.76 倍・字 9〜10 px になった
 		-- （5 回目の Studio 確認 2026-12-27）。
 		k = math.min(k, availW / WIDE_W)
 		-- ただし、本文が 3 行（板の高さ WIDE_GOOD_H）見えるところまでは倍率を下げてよい（字は WIDE_TEXT_SCALE 倍 = 約 11 px より小さくしない）
-		-- 幅が足りなくて字が WIDE_TEXT_SCALE 倍より小さくなるとき（必殺のボタンをよけている間）は、倍率を下げる前に板の幅を
-		-- 下限（WIDE_MIN_W）までちぢめる（6 回目の Studio 確認: 必殺の間だけ 0.70〜0.73 倍・字 9 px 台にもどった）
+		-- 幅が足りなくて字が WIDE_TEXT_SCALE 倍より小さくなるときは、倍率を下げる前に板の幅を
+		-- 下限（WIDE_MIN_W）までちぢめる
 		if k < WIDE_TEXT_SCALE then
 			k = math.min(WIDE_TEXT_SCALE, availW / WIDE_MIN_W)
 		end
@@ -352,8 +302,8 @@ local function place()
 		if current then
 			frame.Visible = true
 		end
-		frame.AnchorPoint = Vector2.new(1, 0)
-		frame.Position = UDim2.new(0, right, 0, top)
+		frame.AnchorPoint = Vector2.new(0, 0)
+		frame.Position = UDim2.new(0, WIDE_LEFT_MARGIN, 0, top)
 		frame.Size = UDim2.new(0, w, 0, h)
 		placeChrome(true) -- 中で placeBody → fitBody（本文の高さの測り直し）まで行う
 		if back then
@@ -392,8 +342,8 @@ local function place()
 	end
 end
 
--- 板が出ている間、まわりのボタン（通報・メニュー・右下のボタン・必殺・ジャンプ）の出る・消える・動くを見て、変わったら置き直す。
---   板を開いたあとで必殺のボタンが出たり、モンコンを外して HUD が消えたりしても、古い場所のまま残さない（Codex PR #457 2 回目 P2）。
+-- 板が出ている間、まわり（上の帯・「やめる」・スティックの場所・画面の大きさ）の変化を見て、変わったら置き直す。
+--   板を開いたあとでモンコンを着けたり外したり、画面の向きが変わったりしても、古い場所のまま残さない（Codex PR #457 2 回目 P2）。
 --   横向きのタッチ画面だけ・板が出ている間だけ、0.25 秒ごとに場所の数字を見る（部品は数個なので軽い）。
 local watching = false
 local function watchAround()
@@ -410,8 +360,7 @@ local function watchAround()
 			-- たて→横で板が左下に小さく残った（4 回目の Studio 確認 2026-12-27）。大きさが落ち着いたあとで、もう一度置き直す。
 			local sig = string.format("%d|%d|%d|%d", view.X, view.Y, UI.gui.AbsoluteSize.X, UI.gui.AbsoluteSize.Y)
 			if touchLandscape(view) then
-				local special = specialButton()
-				sig ..= string.format("|%d|%d|%d|%d", wideTop(), wideBottom(), special and special.AbsolutePosition.X or -1, special and special.AbsolutePosition.Y or -1)
+				sig ..= string.format("|%d|%d", wideTop(), wideBottom())
 			end
 			if sig ~= last then
 				place()
