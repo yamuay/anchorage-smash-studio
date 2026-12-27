@@ -48,6 +48,7 @@ end
 
 local placeBody -- 下で決める（本文の場所）
 local pageShowEn = false -- いまのページに英語の行があるか（showPage が決める）
+local scrollPaused = false -- 本文を手で動かして、このページの自動送りを止めているか
 local wideHidden = false -- 横長の板を置く空きが無くて、いったんかくしているか（place が決める。空きがもどれば見回りがまた出す）
 local enMinH = 0 -- 英語の行を出せる板の高さの下限（横長のときだけ。place が決める）
 local curHNow = 268 -- いまの板の高さ（UIScale の前。place が決める）
@@ -79,6 +80,7 @@ local function showPage()
 	end
 	token += 1
 	local my = token
+	scrollPaused = false
 	local card = current
 	local pages = pagesOf(card)
 	local p = pages[page] or pages[#pages]
@@ -108,6 +110,11 @@ local function showPage()
 		local wait = G.PAGE_SECONDS + chars * (G.PAGE_PER_CHAR or 0)
 		task.delay(wait, function()
 			if token ~= my then
+				return
+			end
+			-- 板をかくしている間（横向きで置く空きが無いとき）は進めない。空きがもどったら place がこのページを始めから出し直す
+			-- （見えないままページが進んだり、話が閉じたりしないように。Codex PR #457 5 回目 P2）
+			if wideHidden then
 				return
 			end
 			if page < #pages then
@@ -255,6 +262,18 @@ local function placeChrome(wide: boolean)
 		placeBody(en.Visible)
 	end
 end
+-- かくしていた板がもどったとき: 同じページを始めから出し直す（読む時間をはかり直す）。
+-- 本文を手で動かして自動送りを止めていたページは、止めたまま出す（位置もそのまま）。
+local function resumePage()
+	if not current then
+		return
+	end
+	if scrollPaused then
+		frame.Visible = true
+	else
+		showPage()
+	end
+end
 local fitBody -- 下で決める（本文の高さを測って、すべらせる長さを決める）
 local talkScale
 local function place()
@@ -281,6 +300,7 @@ local function place()
 			frame.Visible = false
 			return
 		end
+		local back = wideHidden -- かくしていた板がもどる
 		wideHidden = false
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		-- 倍率は幅で決める（字を大きくたもつ）。高さが足りない分は、板の高さのほうをちぢめる（本文はスクロールで読む）。
@@ -331,10 +351,14 @@ local function place()
 		frame.Position = UDim2.new(0, right, 0, top)
 		frame.Size = UDim2.new(0, w, 0, h)
 		placeChrome(true) -- 中で placeBody → fitBody（本文の高さの測り直し）まで行う
+		if back then
+			resumePage()
+		end
 		return
 	end
 	curW, curH = BASE_W, BASE_H
 	wideFolded = false
+	local back = wideHidden
 	wideHidden = false
 	curHNow, enMinH = BASE_H, 0
 	if bodyScroll then
@@ -358,6 +382,9 @@ local function place()
 	frame.Position = UDim2.new(0, math.floor(10 * k), 0, top)
 	frame.Size = UDim2.new(0, BASE_W, 0, BASE_H)
 	placeChrome(false) -- 中で placeBody → fitBody まで行う
+	if back then
+		resumePage()
+	end
 end
 
 -- 板が出ている間、まわりのボタン（通報・メニュー・右下のボタン・必殺・ジャンプ）の出る・消える・動くを見て、変わったら置き直す。
@@ -465,6 +492,7 @@ local function build()
 	bodyScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 		if current and bodyScroll.CanvasPosition.Y > 0 then
 			token += 1
+			scrollPaused = true
 		end
 	end)
 	body = Instance.new("TextLabel")
