@@ -89,10 +89,28 @@ Town13LM100.BREAKABLE = {
 	lm_kyudai = true, -- 大学のキャンパス
 }
 
+-- LM-HALL-TAG-001（Ryota 2026-12-27「宮地嶽神社の説明パネルが鳥居にあるので、パネルが見つかりませんでした。説明パネルは社にしてください。
+--   その他のすべてのランドマークも同じようにしてください」）: 札を、名所の本体（神社なら拝殿と本殿・お寺なら本堂／仏殿）の真上に出す。
+-- 基準点（底のまん中）が本体から外れている名所だけ、本体のまん中を書く。数は当たり（kit.json の colliders）と同じ向きの { x, z }
+--   （x = 横・z = 正面〔Blender の −Y〕と反対の奥へ＋）。台本の拝殿・本殿の場所から取った（assets/blender/lm100_*_kit.py）。
+-- 書いていない名所は、今までどおり基準点の真上（警固・水鏡・鳥飼は基準点 = 社のまん中）。
+Town13LM100.HALL = {
+	lm_gokoku = { 0, 7.0 }, -- 護国神社: 拝殿（参道の奥）
+	lm_jotenji = { 0, 3.3 }, -- 承天寺: 仏殿（門は手前の −8.8）
+	lm_shofukuji = { 0, 5.5 }, -- 聖福寺: 仏殿（山門は手前）
+	lm_sofukuji = { 0, 6.6 }, -- 崇福寺: 仏殿（やぐらの門は手前）
+	lm_toka = { 0, 3.6 }, -- 十日恵比須神社: 拝殿と本殿のあいだ（鳥居 2 つは手前）
+	lm_momiji = { 0, 7.0 }, -- 紅葉八幡宮: 丘の上の拝殿（下の鳥居は −9）
+	lm_atago = { 0, 6.0 }, -- 愛宕神社: 山のてっぺんの拝殿（下の鳥居は −17.5）
+	lm_kashiigu = { 0, 6.0 }, -- 香椎宮: 拝殿と本殿
+	lm_shikaumi = { 0, 8.0 }, -- 志賀海神社: 拝殿と本殿（海がわの鳥居は −18）
+}
+
 local usedLabels: { Vector3 } = {} -- 出した札の位置（ずかんの札が重ならないように）
 
 -- 名前の札の場所（見えない小さな部品）。札そのものはクライアントの LandmarkTags が作る。raw = true なら (x, z) はもう地区を動かしたあとの座標（Town13LM100.json）
-local function label(K, parent: Instance, id: string, text: string, x: number, y: number, z: number, raw: boolean?)
+-- at: 位置をそのまま（Roblox の位置）わたすときだけ（LM-HALL-TAG-001 の本体の上）
+local function label(K, parent: Instance, id: string, text: string, x: number, y: number, z: number, raw: boolean?, at: Vector3?)
 	local anchor = Instance.new("Part")
 	anchor.Name = "LM100Label_" .. id
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
@@ -100,7 +118,7 @@ local function label(K, parent: Instance, id: string, text: string, x: number, y
 	anchor.Anchored = true
 	anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = false, false, false
 	anchor.CastShadow = false
-	anchor.Position = (if raw then K.wr else K.w)(x, y, z)
+	anchor.Position = at or (if raw then K.wr else K.w)(x, y, z)
 	table.insert(usedLabels, anchor.Position)
 	-- 札の見た目とタップはクライアント（LandmarkTags）が作る（Workspace の BillboardGui はタップできないので、PlayerGui に作る）。
 	-- サーバーは場所と、表の id・名前だけを置く（名前は表の文字そのまま。Localizer が訳す）
@@ -151,7 +169,13 @@ function Town13LM100.build(K: any, parent: Folder): number
 				n += require(script.Parent.Town13).addColliders(r.id, r.colliders or {}, base, hits, nil)
 				local text = NAME[r.id]
 				if text then
-					label(K, visual, r.id, text, r.x, (r.top or 6) + LABEL_UP, r.z, true)
+					local hall = Town13LM100.HALL[r.id]
+					local at: Vector3? = nil
+					if hall then -- 本体のまん中（当たりと同じ向き: 奥 z は Roblox の −Z）
+						local p = base * Vector3.new(hall[1], 0, -hall[2])
+						at = Vector3.new(p.X, (r.top or 6) + LABEL_UP, p.Z)
+					end
+					label(K, visual, r.id, text, r.x, (r.top or 6) + LABEL_UP, r.z, true, at)
 					n += 1
 				end
 			else
@@ -172,7 +196,7 @@ function Town13LM100.build(K: any, parent: Folder): number
 end
 
 -- 前からある街の名所（LandmarkBook）にも同じ名前の板を付ける。街をぜんぶ作ったあと Town13.build がよぶ。
--- 札はいつもずかんの場所（at）の真上。高さは近く（半径 rad）の部品のてっぺん（大きな地面・水・壁はのぞく）。
+-- 札はずかんの場所（at）の真上。ただし表に tag（本体のまん中）があれば、その真上（LM-HALL-TAG-001: 宮地嶽神社の札が鳥居にあった）。高さは近く（半径 rad）の部品のてっぺん（大きな地面・水・壁はのぞく）。
 -- 近くに無ければ、少し広く（r + 20）さがした部品のてっぺん（6〜30 におさめる）。どちらにも無い所（今の街に無い地区）は出さない。
 -- 高さをさがすとき、ほかの名所（Town13LM100）・都市高速・モール・札そのものの部品は見ない（となりの建物の上に出ないように）。
 -- 近くにほかの札があるとき（宝満山と竈門神社の上宮・名所 100 の札）は、上へずらして重ねない。
@@ -182,7 +206,7 @@ function Town13LM100.bookLabels(K, model: Instance): number
 	end
 	local spots = {}
 	for _, card in ipairs(LandmarkBook.LIST) do
-		local p = card.at and card.at[1]
+		local p = card.tag or (card.at and card.at[1])
 		if p then
 			table.insert(spots, {
 				card = card,
@@ -249,7 +273,7 @@ function Town13LM100.bookLabels(K, model: Instance): number
 					end
 				end
 			end
-			local p = s.card.at[1]
+			local p = s.card.tag or s.card.at[1]
 			label(K, folder, s.card.id, s.card.name, p[1], yy, p[2])
 			n += 1
 		end

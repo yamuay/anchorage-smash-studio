@@ -27,7 +27,7 @@ local T = G and G.TEXT or {}
 
 local LandmarkTalk = {}
 
-local frame, title, body, en, nextBtn, closeBtn, pageLabel, pashaBtn
+local frame, title, body, bodyScroll, en, nextBtn, closeBtn, pageLabel, pashaBtn
 local current = nil -- いま出しているカード
 local waiting = nil -- ロッカーの画面のあいだに届いた id（サーバーはもう「話した」にしているので、閉じたら出す。Codex PR #221 P2）
 local waitingTap = false -- waiting が札のタップから来たか
@@ -71,6 +71,7 @@ local function showPage()
 	local p = pages[page] or pages[#pages]
 	title.Text = p.title
 	body.Text = p.text
+	bodyScroll.CanvasPosition = Vector2.zero -- 新しいページは上から
 	local enText = p.en
 	local showEn = Intl.on() and type(enText) == "string"
 	en.Text = showEn and enText or ""
@@ -82,7 +83,9 @@ local function showPage()
 		pashaBtn.Visible = Zukan.canTake(card.id) -- P2-ZUKAN-001（縦長の板ではボタンの行が別なので、どのページでも出す）
 	end
 	frame.Visible = true
-	task.delay(G.PAGE_SECONDS, function()
+	-- LM-DETAIL-003: 文が長くなったので、字の数に合わせて長く出す（PAGE_SECONDS ＋ 1 字あたり PAGE_PER_CHAR 秒）
+	local wait = G.PAGE_SECONDS + (utf8.len(p.text) or 0) * (G.PAGE_PER_CHAR or 0)
+	task.delay(wait, function()
 		if token ~= my then
 			return
 		end
@@ -103,12 +106,15 @@ end
 --   大きさ: 中身は BASE_W × BASE_H で作り、UIScale で画面に合わせる（LOCKER-FIT-001 の決まり。短い辺 400 で 1 倍・最大 2.2 倍、
 --   それに TEXT_SCALE = 1.5 をかける）。ただし画面の高さ（上 64・下 10 をのこす）と、画面の横幅の MAX_WIDTH_FRACTION からははみ出さない。
 --   文の入り方: 本文の幅 168 で 13 の字なら 1 行 12〜13 字。英語なしで 8 行・英語ありで 6 行入るので、いちばん長い 74 字も入る。
-local BASE_W, BASE_H = 184, 212
+--   LM-DETAIL-003（Ryota 2026-12-27「説明の量が少ないので、パネルいっぱいに詳細を説明するようにして」）: 文を 1 ページ 150 字ほどに
+--   ふやしたので、板を 200 × 268 にし（本文 1 行 13〜14 字 × 12 行ほど）、本文は上下にすべらせて読める（ScrollingFrame）。
+--   日本語は 1 ページにおさまる長さ。訳（タイ語・スペイン語など）で長くなったときだけ、本文をなぞって続きを読む。
+local BASE_W, BASE_H = 200, 268
 local TOP_Y = 64
 local BASE_SHORT_SIDE = 400 -- この短い辺の画面で 1 倍
 local MAX_SCALE = 2.2
 local TEXT_SCALE = (G and G.TEXT_SCALE) or 1
-local MAX_WIDTH_FRACTION = 0.3
+local MAX_WIDTH_FRACTION = 0.33
 local EN_H = 36 -- 英語の行（3 行まで）の高さ
 -- 街のモンコン中は、左上（x 10・y 64・92 × 36）に SmashHud の「やめる」が出るので、その下（y 64 + 36 + 8）から出す
 -- （モンコン中に札をタップしたとき、板が「やめる」にかぶって押せなかった。PC の Studio 確認 2026-12-10）
@@ -131,8 +137,8 @@ end
 
 -- 本文の場所（英語の行を出すときは、本文の下を英語の行のぶんあける）
 function placeBody(showEn)
-	body.Position = UDim2.new(0, 8, 0, 70)
-	body.Size = UDim2.new(1, -16, 1, showEn and -(78 + EN_H) or -78)
+	bodyScroll.Position = UDim2.new(0, 8, 0, 70)
+	bodyScroll.Size = UDim2.new(1, -12, 1, showEn and -(78 + EN_H) or -78)
 	en.Position = UDim2.new(0, 8, 1, -(EN_H + 4))
 	en.Size = UDim2.new(1, -16, 0, EN_H)
 end
@@ -180,15 +186,34 @@ local function build()
 	title.TextWrapped = true
 	-- 2 行目: パシャ（左）・1 / 3・つぎ・×（右）
 	pageLabel = UI.label(frame, "", UDim2.new(0, 30, 0, 22), UDim2.new(1, -108, 0, 42), { color = Color3.fromRGB(150, 140, 120), maxSize = 11 })
-	-- 本文（文字は小さい画面でも 11 より小さくしない）
-	body = UI.label(frame, "", UDim2.new(1, -16, 1, -78), UDim2.new(0, 8, 0, 70), { color = Color3.fromRGB(30, 40, 70), maxSize = 13 })
+	-- 本文: 上下にすべらせて読める枠（LM-DETAIL-003）。字の大きさは 13 のまま（UIScale で板といっしょに大きくなる）。
+	-- 前は字をちぢめて枠に入れていた（TextScaled・11〜13）が、長い文だと字が小さくなりすぎるので、ちぢめずにすべらせる。
+	bodyScroll = Instance.new("ScrollingFrame")
+	bodyScroll.Name = "BodyScroll"
+	bodyScroll.BackgroundTransparency = 1
+	bodyScroll.BorderSizePixel = 0
+	bodyScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	bodyScroll.ScrollBarThickness = 4
+	bodyScroll.ScrollBarImageColor3 = Color3.fromRGB(200, 150, 60)
+	bodyScroll.ElasticBehavior = Enum.ElasticBehavior.Never
+	bodyScroll.Parent = frame
+	body = Instance.new("TextLabel")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.Size = UDim2.new(1, -6, 0, 0)
+	body.AutomaticSize = Enum.AutomaticSize.Y
+	body.Font = Enum.Font.SourceSansBold
+	body.TextSize = 13
+	body.TextScaled = false
+	body.TextWrapped = true
+	body.TextColor3 = Color3.fromRGB(30, 40, 70)
 	body.TextXAlignment = Enum.TextXAlignment.Left
 	body.TextYAlignment = Enum.TextYAlignment.Top
-	body.TextWrapped = true
-	local minSize = body:FindFirstChildOfClass("UITextSizeConstraint")
-	if minSize then
-		minSize.MinTextSize = 11
-	end
+	body.LineHeight = 1.1
+	body.Text = ""
+	body.Parent = bodyScroll
 	en = UI.label(frame, "", UDim2.new(1, -16, 0, EN_H), UDim2.new(0, 8, 1, -(EN_H + 4)), { color = Color3.fromRGB(90, 100, 120), maxSize = 11 })
 	en.TextXAlignment = Enum.TextXAlignment.Left
 	en.TextYAlignment = Enum.TextYAlignment.Top
