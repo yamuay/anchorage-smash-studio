@@ -1618,7 +1618,7 @@ local function think(g, dt: number, anchors)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO)), 0 -- GODS-FAST-001（Codex #458 A2 P3）: ねらい直しも早く。出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 			g.descend = nil -- GODS-CHASE-003: ねらいが付いたら、下りる道（古い場所の組）は捨てる（Codex A1 P2）
-			g.offLevelFor = 0 -- 前の子の「段がちがう秒」を次の子に持ちこさない（Codex A2 P2）
+			g.offLevelFor, g.waitFor = 0, 0 -- 前の子の「段がちがう秒」「順番待ちの秒」を次の子に持ちこさない（Codex A2 P2）
 		end
 	end
 	if not target then
@@ -1680,6 +1680,16 @@ local function think(g, dt: number, anchors)
 				end
 			else
 				g.vel = Vector3.zero
+				-- GODS-CHASE-004: 遠くにいて進めないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
+				-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）
+				if dist > strike * chase.REST_NEAR then
+					g.waitFor = (g.waitFor or 0) + dt
+					if g.waitFor >= chase.WAIT_GIVE then
+						g.gaveUp[target] = t + G.GIVE_UP
+						g.target, g.goal, g.stuckFor, g.waitFor = nil, nil, 0, 0
+						g.swingLock, g.firstSwing = nil, nil
+					end
+				end
 			end
 			publishMove(g)
 			return
@@ -1769,10 +1779,20 @@ local function think(g, dt: number, anchors)
 				return
 			end
 		elseif step(g, dir, stride, dt, true, feetY) then
-			g.stuckFor = 0
+			g.stuckFor, g.waitFor = 0, 0
 		elseif dist <= reach * 3 and crowded(g, g.pos + dir * stride) then
 			-- 子のまわりがほかの大はにわでいっぱい: あきらめずに、順番を待つ
 			g.vel = Vector3.zero
+			-- GODS-CHASE-004: 神さまは、順番待ちが WAIT_GIVE 秒続いたら、いったんあきらめて歩き回る（GIVE_UP 秒後にまたねらう）。
+			-- main cc7e392 の確認: 高架の上の子を、遠くの地面でねらったまま 21.5 秒止まった（大はにわは前と同じく待つ）
+			if chase then
+				g.waitFor = (g.waitFor or 0) + dt
+				if g.waitFor >= chase.WAIT_GIVE then
+					g.gaveUp[target] = t + G.GIVE_UP
+					g.target, g.goal, g.stuckFor, g.waitFor = nil, nil, 0, 0
+					g.swingLock, g.firstSwing = nil, nil
+				end
+			end
 		else
 			g.stuckFor += dt
 			if g.stuckFor >= G.STUCK_SECONDS then
