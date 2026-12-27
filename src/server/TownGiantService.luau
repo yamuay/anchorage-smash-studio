@@ -1230,7 +1230,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 			-- ジャンプは、屋根へ上がる・屋根から下りる・屋根から屋根のときだけ（地面の低い物は、前と同じくまたいで歩く）
 			if c and c.ROOF and math.abs(spot.Y - at.Y) > c.JUMP_MIN and (spot.Y > line or at.Y > line) then
 				if roofOk ~= "level" and jumpClear(at, spot, c, g.height) then -- "level"（待ちの間の歩き）はジャンプしない
-					if not moved then
+					if not moved and not occupied(g, spot, c.JUMP_SPACE) then -- 着地にほかの神さまが重なる時は飛ばずに待つ（Codex A3 P2）
 						jump = spot
 					end
 					break -- 歩ける所まで歩いて止まり、次の回にそこからジャンプする
@@ -1608,7 +1608,7 @@ local function think(g, dt: number, anchors)
 			local det = g.detour
 			local way = flat(det.to - g.pos)
 			if t > det.untilT or level then
-				if not level then
+				if not level and not det.waited then -- 着地がふさがって待っただけの時は、ふちをだめにせず、さがし直す（Codex A3 P2）
 					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: 着けなかったふちは、しばらくえらばない（Codex A1 P2）
 				end
 				g.detour = nil
@@ -1617,6 +1617,7 @@ local function think(g, dt: number, anchors)
 				if math.abs(g.pos.Y - det.to.Y) > chase.JUMP_MIN then
 					g.detour = nil
 				elseif t < (g.jumpReadyAt or 0) or occupied(g, det.jump, 1) then
+					det.waited = det.waited or occupied(g, det.jump, 1)
 					-- GODS-CHASE-003: 着地の所にほかの神さまがいる間は飛ばずに待つ（2 体が同じ所へ飛ばない。Codex A2 P2。期限が来たらやめる）
 					g.vel = Vector3.zero
 					publishMove(g)
@@ -1643,7 +1644,8 @@ local function think(g, dt: number, anchors)
 			if chase and chase.ROOF and t >= (g.jumpReadyAt or 0) then
 				for _, back in ipairs({ math.min(dist, reach * 0.6), 0 }) do
 					local spot = spotFor(g, g.pos + dir * (dist - back), true, feetY)
-					if spot and math.abs(spot.Y - feetY) <= G.LEVEL_BAND and math.abs(spot.Y - g.pos.Y) > chase.JUMP_MIN then
+					-- GODS-CHASE-003: 着地の所にほかの神さまが重なる（JUMP_SPACE 倍より近い）時は飛ばない（Codex A3 P2）
+					if spot and math.abs(spot.Y - feetY) <= G.LEVEL_BAND and math.abs(spot.Y - g.pos.Y) > chase.JUMP_MIN and not occupied(g, spot, chase.JUMP_SPACE) then
 						if jumpTo(g, spot, dir, chase) then
 							g.stuckFor = 0
 							return
@@ -1709,7 +1711,9 @@ local function think(g, dt: number, anchors)
 	if chase and chase.ROOF and onRoof(g) then
 		local d = g.descend
 		if d and t > d.untilT then
-			markBad(g, d.to, t + chase.DETOUR_BAD)
+			if not d.waited then -- 着地がふさがって待っただけの時は、ふちをだめにしない（Codex A3 P2）
+				markBad(g, d.to, t + chase.DETOUR_BAD)
+			end
 			g.descend, d = nil, nil
 		end
 		if not d and t >= (g.detourTryAt or 0) and detourBudget > 0 then
@@ -1724,6 +1728,7 @@ local function think(g, dt: number, anchors)
 		if d then
 			local way = flat(d.to - g.pos)
 			if way.Magnitude < 12 then
+				d.waited = d.waited or occupied(g, d.jump, 1)
 				if t >= (g.jumpReadyAt or 0) and not occupied(g, d.jump, 1) then -- 着地の所が空くまで待つ（Codex A2 P2）
 					g.descend = nil
 					if jumpTo(g, d.jump, flat(d.jump - g.pos), chase) then
