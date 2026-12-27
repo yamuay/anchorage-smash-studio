@@ -1724,11 +1724,13 @@ local function think(g, dt: number, anchors)
 			-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）。一歩が動けても動けなくても、
 			-- この回の始めのきょりを前の回までの記録とくらべる（Codex A5・A6 P2）。
 			-- 子が近く（近づく線から 1 studs まで）にいる時は待たされていないので、0 にもどす（着く直前の一歩であきらめない。Codex A3・A6 P2）
-			-- 線の中かどうかは、一歩のあとのきょりで見る（道が空いた回に線へ着いたら、その回で 0。Codex A7 P2）
-			if flat(hrp.Position - g.pos).Magnitude <= strike * chase.REST_NEAR + 1 then
+			-- 線の中かどうか・進めたかは、一歩のあとのきょりで見る（道が空いた回に線へ着いた・歩き直した回にあきらめない。Codex A7・A8 P2）。
+			-- にげる子は、前の回の一歩のあとのきょり（記録）とくらべるので、同じだけにげつづける間は数える
+			local after = flat(hrp.Position - g.pos).Magnitude
+			if after <= strike * chase.REST_NEAR + 1 then
 				g.waitFor = 0
 			else
-				waitTick(g, target, t, dt, dist, chase, "rest")
+				waitTick(g, target, t, dt, after, chase, "rest")
 			end
 			publishMove(g)
 			return
