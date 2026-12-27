@@ -1706,6 +1706,9 @@ local function think(g, dt: number, anchors)
 				end
 			else
 				g.vel = Vector3.zero
+				if dist <= strike * chase.REST_NEAR then
+					g.waitFor = 0 -- GODS-CHASE-004（Codex A3 P2）: 子が近くに来た（待たされていない）ので、待ちの秒を 0 にもどす
+				end
 				-- GODS-CHASE-004: 遠くにいて進めないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
 				-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）
 				if dist > strike * chase.REST_NEAR then
@@ -1781,7 +1784,7 @@ local function think(g, dt: number, anchors)
 			end
 		elseif dist <= strike then
 			g.face, g.vel = dir, Vector3.zero
-			g.stuckFor = 0
+			g.stuckFor, g.waitFor = 0, 0 -- GODS-CHASE-004（Codex A3 P2）: 技がとどく所にいる間は、待ちの秒を数えない（体をはなす動きの前に 0 にもどす）
 			-- ほかの大はにわと重なっていたら、横へずれて子をかこむ
 			local push = apart(g)
 			if push.Magnitude > 0.05 then

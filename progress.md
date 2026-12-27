@@ -12,7 +12,8 @@
 - **QA-012**: 「4 秒」を待ちの秒（FAST.REST 2.8 秒・GODS-FAST-001 が OFF なら 4 秒）に直し、手順 12 を足した。SPEC FR-2C.55 に追記。
 - **Codex A1（PC・6e5edc9）FAIL・P2 3 件を直した**: (1) 待ちの間に近づけた時・回り道を進めた時・ジャンプできた時にも待ちの秒を 0 にもどす（前は 7.9 秒待ったあと進めても、次に少し止まるとあきらめた）。(2) 待ちの秒は今ねらっている子の分だけ（`g.waitTarget`。think の外でねらう子が入れかわっても持ちこさない）。(3) QA-012 手順 12 を「同じ段（どちらも地面）で打たれつづける形」に直し、2 つの出口をそれぞれ見ること・打たれない最長の秒（main の 1.5 倍まで）・当たりの数（main の 0.7 倍以上）の線を足した。**Studio は NOT RUN**: 本番の place に PR のコードを入れない決まりになり、写し（.rbxl）を MCP では作れなかった（オーナーに「コピーをダウンロード」をたのんだ）。本番の Studio は書きこみ 0・版 1052 のまま。
 - **Codex A2（PC・1d8ec32）FAIL・P2 3 件を直した**: (1) 打つ番が来た時（startAttack）・ふっとばされた時にも待ちの秒を 0 に。(2) あきらめた時に `g.waitTarget` も消し、think の外でねらいを付ける 3 か所（打ち返し・最初の神さま・仲間に打たれた時）でも 0 から数える。打ち返しが gaveUp を見ない（歩き回っている神さまを打つとふり向く）のは前からの決まりなので変えていない。(3) 2 つの出口を `waitTick` にまとめ、Studio の中だけ属性 `WaitOut`（種類・秒・時刻）を書く。QA-012 手順 12 に記録の取り方と書きとめる項目を足した。
-- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
+- **Codex A3（PC・246403f）FAIL・P2 2 件を直した**: (1) 技がとどく所にいる間（体をはなす動きをふくむ）と、待ちの間に子が近くへ来た時は、待ちの秒を 0 に。(2) QA-012 手順 12 に「進めたと確かめてから 8 秒は出口なし → 止まりつづけて 8 秒で出口」の線と、近づいてまたはなれる順を足した。
+- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
 
 ## GODS-CHASE-003 高架の上に残る神さまの残りを直す — Claude 2026-12-27
 
