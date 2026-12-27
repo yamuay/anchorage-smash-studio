@@ -145,6 +145,7 @@ local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中�
 local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
 local WIDE_MIN_SCALE = 0.7
 local WIDE_MIN_W, WIDE_MIN_H = 270, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
+local WIDE_GOOD_H, WIDE_TEXT_SCALE = 92, 0.85 -- 本文が 3 行見える板の高さと、そのためにゆるす字の倍率の下限
 local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
 local WIDE_RIGHT_MARGIN = 8 -- 画面の右のはしからの余白（px）
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
@@ -259,16 +260,22 @@ local function place()
 		local availW = right - guiW * WIDE_LEFT_FRACTION
 		local availH = bottom - top
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
-		k = math.min(k, availW / WIDE_W, availH / WIDE_H)
-		-- 倍率が下限を下回るときは、字を下限より小さくせず、板の高さ・幅のほうを空きに合わせてちぢめる（本文はスクロールで読む。Codex 2 回目 P2）。
-		-- いちばん小さい形（WIDE_MIN_W × WIDE_MIN_H）も入らないときは、本文をたたんで題とボタンの 1 行だけにし（「次」「×」は押せる）、
-		-- それでも入らない分だけ倍率を下げる。こうして、空きがどんなにせまくても、まわりのボタンとキャラにはかけない（Codex 3 回目 P2）
-		local w, h = WIDE_W, WIDE_H
+		-- 倍率は幅で決める（字を大きくたもつ）。高さが足りない分は、板の高さのほうをちぢめる（本文はスクロールで読む）。
+		-- 前は高さで決まった倍率を幅にもかけていて、モンコン中（必殺のゲージの下まで）は幅があまっているのに 0.70〜0.76 倍・字 9〜10 px になった
+		-- （5 回目の Studio 確認 2026-12-27）。
+		k = math.min(k, availW / WIDE_W)
+		-- ただし、本文が 3 行（板の高さ WIDE_GOOD_H）見えるところまでは倍率を下げてよい（字は WIDE_TEXT_SCALE 倍 = 約 11 px より小さくしない）
+		k = math.min(k, math.max(WIDE_TEXT_SCALE, availH / WIDE_GOOD_H))
+		local w = WIDE_W
+		local h = math.min(WIDE_H, math.floor(availH / k))
 		local folded = false
-		if k < WIDE_MIN_SCALE then
-			k = WIDE_MIN_SCALE
+		if k < WIDE_MIN_SCALE or h < WIDE_MIN_H then
+			-- いちばん小さい高さ（WIDE_MIN_H）が入るところまで倍率を下げる（下限 WIDE_MIN_SCALE）。幅もその倍率で使えるだけ。
+			k = math.max(WIDE_MIN_SCALE, math.min(k, availH / WIDE_MIN_H))
 			w = math.min(WIDE_W, math.floor(availW / k))
 			h = math.min(WIDE_H, math.floor(availH / k))
+			-- それでも入らないときは、本文をたたんで題とボタンの 1 行だけにし（「次」「×」は押せる）、まだ入らない分だけ倍率を下げる。
+			-- こうして、空きがどんなにせまくても、まわりのボタンとキャラにはかけない（Codex PR #457 2 回目・3 回目 P2）
 			if w < WIDE_MIN_W or h < WIDE_MIN_H then
 				folded = true
 				h = WIDE_FOLD_H
