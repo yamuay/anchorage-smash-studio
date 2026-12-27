@@ -1094,14 +1094,32 @@ end
 -- 近くの「今の段の所 S」と、そこから飛べる「子の段の所 L」の組をさがし、S へ歩いて L へ飛ぶ。L は、S から子のほう（高架の下の神さま・上の子）と、
 -- S から外のほう（高架の上の神さま・下の子）にさがす。かならず jumpClear で飛べる組だけをえらぶ
 -- （前は、子の段の所を飛べるか見ずにえらび、高架の上の神さまが、真下の地面の真上で止まった。PC の確認 4 回目・Codex A5 P1）
+-- GODS-CHASE-002: 回り道で着けなかった・飛べなかった所を、いくつか（3 つまで）覚える（1 つだけだと、2 つ目で失敗した時に 1 つ目を忘れて
+-- 2 つの所を行き来した。Codex A4 P2）
+local function markBad(g, at: Vector3, untilT: number)
+	local list = g.detourBad or {}
+	table.insert(list, 1, { at = at, untilT = untilT })
+	list[4] = nil
+	g.detourBad = list
+end
+
+local function badEdge(g, at: Vector3, r: number): boolean
+	local t = now()
+	for _, bad in ipairs(g.detourBad or {}) do
+		if t < bad.untilT and flat(at - bad.at).Magnitude < r then
+			return true
+		end
+	end
+	return false
+end
+
 local function findDetour(g, kid: Vector3, feetY: number, c)
 	local roof = onRoof(g)
 	for _, off in ipairs(DROP_OFFSETS) do
 		if off.Magnitude > 1 then
 			local q = g.pos + off
 			local here = if roof then levelSpot(q, g.pos.Y, c) else standable(q, g.height)
-			local bad = g.detourBad
-			if here and bad and now() < bad.untilT and flat(here - bad.at).Magnitude < c.STEP_CHECK then
+			if here and badEdge(g, here, c.STEP_CHECK) then
 				here = nil -- GODS-CHASE-002: さっき着けなかった・飛べなかった所は、近くのさがし方でもえらばない（Codex A3 P2）
 			end
 			if here and math.abs(here.Y - g.pos.Y) <= c.JUMP_MIN then
@@ -1140,8 +1158,7 @@ local function findDetour(g, kid: Vector3, feetY: number, c)
 				if q and math.abs(q.Y - g.pos.Y) <= c.JUMP_MIN then
 					last, prev = { q, along }, q
 				else
-					local bad = g.detourBad
-					if last and bad and now() < bad.untilT and flat(last[1] - bad.at).Magnitude < c.DETOUR_FAR_STEP * 1.5 then
+					if last and badEdge(g, last[1], c.DETOUR_FAR_STEP * 1.5) then
 						last = nil -- GODS-CHASE-002: さっき着けなかったふちは、ほかの向きをさがす（Codex A1 P2）
 					end
 					if last then
@@ -1537,7 +1554,14 @@ local function think(g, dt: number, anchors)
 			-- 屋根の上の神さまも、同じ屋根の上を歩いて近づく（"level"＝今の段だけ・ジャンプしない。Codex A2 P2）
 			if dist > strike * chase.REST_NEAR and step(g, dir, math.min(stride, dist - strike * chase.REST_NEAR), dt, if onRoof(g) then "level" else false, if onRoof(g) then g.pos.Y else nil) then
 				-- 子に近づいた時だけ、近づけない秒を 0 にもどす（横へ曲がって動いただけでは消さない。Codex A3 P2）
-				if flat(hrp.Position - g.pos).Magnitude < dist - 1 then
+				-- 横へ行き来しても消えないように、この待ちの間にいちばん近づいたきょりより近くなった時だけ（Codex A4 P2）
+				local now2 = flat(hrp.Position - g.pos).Magnitude
+				if g.restBestFor ~= target or (g.restBestUntil or 0) < t then
+					g.restBestFor, g.restBest = target, dist
+				end
+				g.restBestUntil = kidRest[target]
+				if now2 < g.restBest - 1 then
+					g.restBest = now2
 					g.stuckFor = 0
 				end
 			else
@@ -1552,7 +1576,7 @@ local function think(g, dt: number, anchors)
 			local way = flat(det.to - g.pos)
 			if t > det.untilT or level then
 				if not level then
-					g.detourBad = { at = det.to, untilT = t + chase.DETOUR_BAD } -- GODS-CHASE-002: 着けなかったふちは、しばらくえらばない（Codex A1 P2）
+					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: 着けなかったふちは、しばらくえらばない（Codex A1 P2）
 				end
 				g.detour = nil
 			elseif way.Magnitude < 12 then
@@ -1568,14 +1592,14 @@ local function think(g, dt: number, anchors)
 					if jumpTo(g, det.jump, flat(det.jump - g.pos), chase) then
 						return
 					end
-					g.detourBad = { at = det.to, untilT = t + chase.DETOUR_BAD } -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
+					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
 				end
 			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY) then
 				g.stuckFor = 0
 				publishMove(g)
 				return
 			else
-				g.detourBad = { at = det.to, untilT = t + chase.DETOUR_BAD }
+				markBad(g, det.to, t + chase.DETOUR_BAD)
 				g.detour = nil
 			end
 		end
