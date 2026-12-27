@@ -513,6 +513,7 @@ local buffered = nil -- { fn = 出す関数, arg = 区分, token = 番号 }
 local bufferToken = 0
 
 local function bufferPress(fn, arg, wait)
+	buffered = nil -- 新しい入力が来たら、前におぼえた入力は捨てる（「最後の 1 つだけ」。早すぎて今度はおぼえない時も・Codex A2 P2）
 	if not (BUFFER > 0) or wait > BUFFER or wait <= 0 then
 		return
 	end
@@ -646,6 +647,13 @@ local function onPress(button, fire)
 		button.MouseButton1Down:Connect(function() -- タッチでも、指がふれた瞬間に来る（ガードのボタンと同じ）
 			squash(button)
 			fire()
+		end)
+		-- ゲームパッドでえらんだボタンの決定は MouseButton1Down が来ないので、Activated で受ける（マウス・タッチは上で出したので二重にしない・Codex A2 P2）
+		button.Activated:Connect(function(input)
+			if input and input.UserInputType.Name:sub(1, 7) == "Gamepad" then
+				squash(button)
+				fire()
+			end
 		end)
 	else
 		button.Activated:Connect(function()
