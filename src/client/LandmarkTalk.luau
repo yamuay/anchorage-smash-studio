@@ -143,6 +143,7 @@ local WIDE_W, WIDE_H = 320, 122
 local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中のキャラにかけない）
 local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
 local WIDE_MIN_SCALE = 0.7
+local WIDE_MIN_W, WIDE_MIN_H = 280, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
@@ -252,15 +253,22 @@ local function place()
 			right = math.min(right, special.AbsolutePosition.X - UI.gui.AbsolutePosition.X - EDGE_GAP)
 			k = math.min(k, (right - guiW * WIDE_LEFT_FRACTION) / WIDE_W)
 		end
-		k = math.max(WIDE_MIN_SCALE, k)
+		-- 倍率が下限を下回るときは、字を下限より小さくせず、板の高さ・幅のほうを空きに合わせてちぢめる（本文はスクロールで読む）。
+		-- 前は下限に引き上げるだけで、空きがせまいと板が下のボタンや左のスティックの場所にはみ出した（Codex PR #457 2 回目 P2）
+		local w, h = WIDE_W, WIDE_H
+		if k < WIDE_MIN_SCALE then
+			k = WIDE_MIN_SCALE
+			h = math.clamp(math.floor((bottom - top) / k), WIDE_MIN_H, WIDE_H)
+			w = math.clamp(math.floor((right - guiW * WIDE_LEFT_FRACTION) / k), WIDE_MIN_W, WIDE_W)
+		end
 		if talkScale then
 			talkScale.Scale = k
 			UI.scaleText(frame, k)
 		end
-		curW, curH = WIDE_W, WIDE_H
+		curW, curH = w, h
 		frame.AnchorPoint = Vector2.new(1, 0)
 		frame.Position = UDim2.new(0, right, 0, top)
-		frame.Size = UDim2.new(0, WIDE_W, 0, WIDE_H)
+		frame.Size = UDim2.new(0, w, 0, h)
 		placeChrome(true)
 		if fitBody then
 			fitBody()
@@ -283,6 +291,36 @@ local function place()
 	if fitBody then
 		fitBody()
 	end
+end
+
+-- 板が出ている間、まわりのボタン（通報・メニュー・右下のボタン・必殺・ジャンプ）の出る・消える・動くを見て、変わったら置き直す。
+--   板を開いたあとで必殺のボタンが出たり、モンコンを外して HUD が消えたりしても、古い場所のまま残さない（Codex PR #457 2 回目 P2）。
+--   横向きのタッチ画面だけ・板が出ている間だけ、0.25 秒ごとに場所の数字を見る（部品は数個なので軽い）。
+local watching = false
+local function watchAround()
+	if watching then
+		return
+	end
+	watching = true
+	task.spawn(function()
+		local last: string? = nil
+		while current do
+			local camera = workspace.CurrentCamera
+			local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+			if touchLandscape(view) then
+				local special = specialButton()
+				local sig = string.format("%d|%d|%d|%d|%d", wideTop(), wideBottom(), special and special.AbsolutePosition.X or -1, special and special.AbsolutePosition.Y or -1, UI.gui.AbsoluteSize.X)
+				if last and sig ~= last then
+					place()
+				end
+				last = sig
+			else
+				last = nil
+			end
+			task.wait(0.25)
+		end
+		watching = false
+	end)
 end
 
 -- 本文の場所（英語の行を出すときは、本文の下を英語の行のぶんあける）
@@ -461,6 +499,7 @@ function LandmarkTalk.show(id, tapped: boolean?)
 		Zukan.seen(id) -- P2-ZUKAN-001: 話を見た名所は、あとからずかんの中で取れる（神さまはずかんに入れない）
 	end
 	current = card
+	watchAround() -- まわりのボタンが変わったら置き直す（板が出ている間だけ）
 	page = 1
 	ClientState.landmarkOpen = true
 	place() -- モンコン中は「やめる」の下へ
