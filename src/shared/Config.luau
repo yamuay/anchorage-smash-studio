@@ -2845,6 +2845,10 @@ Config.ONBOARD = {
 	READY = {
 		ENABLED = true,
 		WAIT_SECONDS = 60,
+		-- ONBOARD-START-001: 版 1005・1007・1020 の記録で、はじめての子 29 人のうち 3 人がジムに 25〜50 秒いたのに、体験が始まる前に帰った。
+		-- 合図が来なくても、キャラが出てからこの秒で体験を始める（画面が見えた時には、もう輪のビルの前にいる）。
+		-- 画面が見えるまで、お手本（SHOW_FIRST）と案内のくり返し（NUDGE）は使わずに残す。0 で前と同じ（WAIT_SECONDS まで待つ）
+		START_AFTER = 12,
 		EVENT = "OnboardLoaded",
 		SECONDS_EVENT = "OnboardLoadSeconds",
 		SECONDS_MAX = 120,
