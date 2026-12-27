@@ -8,6 +8,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -149,6 +151,74 @@ function HitFeel.flash(data)
 	local heavy = data.heavy == true
 	showFlash(center, heavy)
 	showFloor(center, body, heavy)
+end
+
+-- FEEL-002: 当たった時の小さな画面のゆれ（自分が強い技を当てた・自分が当てられた時だけ）。見た目だけ。
+-- Humanoid.CameraOffset は大きい体の足音のゆれ（SizeClient）が使うので使わない。カメラが動いたあと（Camera + 2）に少しずらし、
+-- 次のフレームのはじめ（First）にもどす（SmashCamera はカメラの今の向きから少しずつ寄せるので、ずらしたままにしない）。
+-- 「光の演出：OFF」のときはゆらさない。体が大きいときは体の大きさの分だけ大きくゆらす（遠いカメラでも分かるように）
+local SH = H.SHAKE
+local shakeLeft = 0 -- のこりのゆれ（studs）
+local applied = nil -- いまカメラにかけているずれ（CFrame）
+local appliedCam = nil -- ずれをかけたカメラ（Codex A1 P2: 次のフレームまでにカメラが入れかわったら、新しいカメラにはもどしをかけない）
+local appliedTo = nil -- ずれをかけたあとのカメラの CFrame（ほかの物がカメラを動かしていたら、もどさない＝上書きしない）
+local bound = false
+
+local function allowed()
+	return SH ~= nil and SH.ENABLED and ClientState.lightFx and ClientState.mode == "lobby"
+end
+
+local function stepShake(dt)
+	local camera = Workspace.CurrentCamera
+	-- Codex A1 P2: ゆれの途中で「光の演出：OFF」・ロッカーの画面になったら、そこで止める
+	if camera and shakeLeft > 0.005 and allowed() then
+		local a = shakeLeft
+		applied = CFrame.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, 0)
+		camera.CFrame = camera.CFrame * applied
+		appliedCam, appliedTo = camera, camera.CFrame
+		shakeLeft *= math.exp(-dt * (SH.DECAY or 18))
+	else
+		shakeLeft = 0
+		applied, appliedCam, appliedTo = nil, nil, nil
+		if bound then
+			bound = false
+			RunService:UnbindFromRenderStep("FeelShakeUndo")
+			RunService:UnbindFromRenderStep("FeelShake")
+		end
+	end
+end
+
+local function undoShake()
+	local camera = Workspace.CurrentCamera
+	if camera and applied and camera == appliedCam and camera.CFrame == appliedTo then
+		camera.CFrame = camera.CFrame * applied:Inverse()
+	end
+	applied, appliedCam, appliedTo = nil, nil, nil
+end
+
+function HitFeel.shake(amount)
+	if not allowed() then
+		return
+	end
+	if typeof(amount) ~= "number" or not (amount > 0) then
+		return
+	end
+	local char = Players.LocalPlayer.Character
+	local scale = 1
+	if char then
+		local ok, s = pcall(function()
+			return char:GetScale()
+		end)
+		if ok and typeof(s) == "number" and s > 0 then
+			scale = math.min(s, SH.MAX_SCALE or 13)
+		end
+	end
+	shakeLeft = math.max(shakeLeft, amount * scale)
+	if not bound then
+		bound = true
+		RunService:BindToRenderStep("FeelShakeUndo", Enum.RenderPriority.First.Value, undoShake)
+		RunService:BindToRenderStep("FeelShake", Enum.RenderPriority.Camera.Value + 2, stepShake)
+	end
 end
 
 return HitFeel
