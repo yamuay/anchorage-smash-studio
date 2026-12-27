@@ -143,11 +143,11 @@ local WIDE_W, WIDE_H = 320, 122
 local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中のキャラにかけない）
 local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
 local WIDE_MIN_SCALE = 0.7
-local WIDE_MIN_W, WIDE_MIN_H = 280, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
+local WIDE_MIN_W, WIDE_MIN_H = 270, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
-local WIDE_LEFT_FRACTION = 0.42 -- 板の左のはしは画面の横幅のここより右（左 4 割はスティックの場所）
+local WIDE_LEFT_FRACTION = 1 - 0.46 -- 板の左のはしは画面の横幅のここより右（= 1 − WIDE_MAX_W_FRACTION。まん中のキャラにかけない）
 local function touchLandscape(view: Vector2): boolean
 	return UserInputService.TouchEnabled and view.X > view.Y
 end
@@ -251,6 +251,8 @@ local function place()
 		local special = specialButton()
 		if special and relTop(special) < bottom and relTop(special) + special.AbsoluteSize.Y > top then
 			right = math.min(right, special.AbsolutePosition.X - UI.gui.AbsolutePosition.X - EDGE_GAP)
+			-- 左のはしは、ふだんと同じ「右から横幅の 46% まで」（まん中のキャラにかけない）。入らない分は倍率と幅をちぢめる
+			-- （4 回目の Studio 確認: 前はスティックの場所の外までゆるしていて、よけた板がキャラの頭と体をかくした）
 			k = math.min(k, (right - guiW * WIDE_LEFT_FRACTION) / WIDE_W)
 		end
 		-- 倍率が下限を下回るときは、字を下限より小さくせず、板の高さ・幅のほうを空きに合わせてちぢめる（本文はスクロールで読む）。
@@ -307,15 +309,16 @@ local function watchAround()
 		while current do
 			local camera = workspace.CurrentCamera
 			local view = camera and camera.ViewportSize or Vector2.new(800, 600)
+			-- 画面と gui の大きさも見る: 向きを変えた直後の place() は gui の大きさがまだ前の向きのままのことがあり、
+			-- たて→横で板が左下に小さく残った（4 回目の Studio 確認 2026-12-27）。大きさが落ち着いたあとで、もう一度置き直す。
+			local sig = string.format("%d|%d|%d|%d", view.X, view.Y, UI.gui.AbsoluteSize.X, UI.gui.AbsoluteSize.Y)
 			if touchLandscape(view) then
 				local special = specialButton()
-				local sig = string.format("%d|%d|%d|%d|%d", wideTop(), wideBottom(), special and special.AbsolutePosition.X or -1, special and special.AbsolutePosition.Y or -1, UI.gui.AbsoluteSize.X)
-				if last and sig ~= last then
-					place()
-				end
+				sig ..= string.format("|%d|%d|%d|%d", wideTop(), wideBottom(), special and special.AbsolutePosition.X or -1, special and special.AbsolutePosition.Y or -1)
+			end
+			if sig ~= last then
+				place()
 				last = sig
-			else
-				last = nil
 			end
 			task.wait(0.25)
 		end
