@@ -22,6 +22,8 @@ local SoundFx = require(script.Parent.SoundFx)
 local G = Config.TOWN_GIANTS
 local GF = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.FIGHT -- GODS-FIGHT-001
 local GC = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.CHASE -- GODS-CHASE-001
+-- GODS-FAST-001: 大きな神さまとの戦いを速くする数（切ってあれば nil = 前と同じ見た目）
+local GFAST = if GF and GF.ENABLED and GF.FAST and GF.FAST.ENABLED then GF.FAST else nil
 local CHASE_ON = GC ~= nil and GC.ENABLED == true
 local SH = if type(Config.GODS_SHADOW) == "table" and Config.GODS_SHADOW.ENABLED == true then Config.GODS_SHADOW else nil -- GODS-SHADOW-001
 local SHG = SH and SH.GIANT
@@ -54,6 +56,15 @@ local GodShadow = require(script.Parent.GodShadow)
 local GUARD_L, GUARD_R, EL, ER = GodShadow.GUARD_L, GodShadow.GUARD_R, GodShadow.EL, GodShadow.ER
 local MOVES = GodShadow.MOVES
 local SNAP, HOLD, BACK = 0.09, 0.35, 0.3 -- 打ちぬく秒・その形のまま・もどる秒（サーバーの recover 0.7 秒の中）
+-- GODS-FAST-001: 大きな神さま（rig のある体）だけ、サーバーの recover が短い（GFAST.RECOVER）ので同じ割合でちぢめる（打ちぬきは少しだけ速く）。
+-- 大はにわ・ウェーブは前のまま（Codex #458 A1 P2）
+local FSNAP, FHOLD, FBACK = SNAP, HOLD, BACK
+if GFAST then
+	local k = math.clamp(GFAST.RECOVER / 0.7, 0.2, 1)
+	FSNAP, FHOLD, FBACK = 0.09 * math.max(k, 0.7), 0.35 * k, 0.3 * k
+end
+local FLY_SHAKE = 0.12 -- GODS-FAST-001: ふっとびを受け取った時から、体が小さくふるえる秒（見た目だけ）
+local FLINCH_SHOW = 0.16 -- GODS-FAST-001: 当たるたびの のけぞりを見せる秒（見た目だけ）
 local ease = GodShadow.ease
 local blendPose = GodShadow.blend
 
@@ -431,6 +442,21 @@ local function rotX(a: number): CFrame
 	return CFrame.Angles(a, 0, 0)
 end
 
+-- GODS-FAST-001: ふっとびの「止まる」秒（ST からの秒）。サーバーの FlyStop（0 もふくむ数）があるときだけ（nil = 前の飛び方）。
+-- 体の場所は、サーバーと同じ FlyStop・同じ式でかく（サーバーは同じ時刻でとちゅうのビルをこわすので、届くのがおそくても
+-- 体がビルに着く時とこわれる時が合う。Codex #458 A3 P2: 遅れの分を止まりに足すと、体が着く前にビルがこわれた）。
+-- 届くのがおそくて止まりが見えない分は、受け取った時から FLY_SHAKE 秒のふるえ（場所に足すだけの見た目）で見せる
+local function flyStopOf(look, node: Instance, st: any, now: number, ft: number): number?
+	local stop = node:GetAttribute("FlyStop")
+	if typeof(stop) ~= "number" or typeof(st) ~= "number" or ft <= 0 then
+		return nil
+	end
+	if look.flySeenST ~= st then
+		look.flySeenST, look.flySeenAt = st, now
+	end
+	return math.clamp(stop, 0, ft * 0.5)
+end
+
 -- 合図の長さ（秒）。サーバーが書いた AtkT を先に（神さまは KINDS にない）
 local function windupOf(look, atkKind): number
 	local t = look.node:GetAttribute("AtkT")
@@ -458,6 +484,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local state = node:GetAttribute("State")
 	local st = node:GetAttribute("ST")
 	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
+	local shake = Vector3.zero -- GODS-FAST-001: ふっとびを受け取った時のふるえ（かく姿勢にだけ足す）
 	-- GODS-FIGHT-001: ふっとんでいる神さまは、飛びはじめ（FlyFrom）から落ちる所（P）へ山なりに
 	-- GODS-CHASE-001: 建物の上へ・下へジャンプする神さま（jump）も同じ山なり
 	if state == "fly" or state == "jump" then
@@ -479,7 +506,21 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 					look.pos = b:Lerp(p, (go - l1 - l2) / math.max(l3, 0.01))
 				end
 			else
-				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+				local stop = flyStopOf(look, node, st, now, ft)
+				if stop then
+					-- GODS-FAST-001: 当たった一しゅん止まって（少しふるえる）、ぐんと飛び出して終わりにゆるむ（サーバーの arcAt と同じ式）
+					local w = math.clamp((since - stop) / math.max(ft - stop, 0.01), 0, 1)
+					local e = 1 - (1 - w) * (1 - w)
+					look.pos = from:Lerp(p, e) + Vector3.new(0, 4 * h * w * (1 - w), 0)
+					-- 受け取った時から FLY_SHAKE 秒、左右に小さくふるえる（だんだん小さく）。かく姿勢にだけ足す
+					-- （look.pos に足すと、着地後の場所のつなぎにずれが残る。Codex #458 A4 P3）
+					local k = 1 - (now - (look.flySeenAt or now)) / FLY_SHAKE
+					if k > 0 then
+						shake = Vector3.new(-face.Z, 0, face.X) * (math.sin(now * 90) * 0.6 * look.size * k)
+					end
+				else
+					look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+				end
 			end
 			look.face = face
 		end
@@ -522,7 +563,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local bodyTilt, bob = CFrame.identity, 0
 	local head, armL, armR, legL, legR = CFrame.identity, CFrame.identity, CFrame.identity, CFrame.identity, CFrame.identity
 	local alpha = 0 -- 0 = ふつう・1 = 消えた
-	local offset = Vector3.zero
+	local offset = shake
 	if walking then
 		legL, legR = rotX(s * 0.5), rotX(-s * 0.5)
 		armL, armR = rotX(-s * 0.35), rotX(s * 0.35)
@@ -549,17 +590,19 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			pose.body += Vector3.new(0, 0, math.sin(now * 40) * 0.015)
 		end
 	elseif mv and state == "recover" then
-		if since < SNAP then
-			pose = blendPose(mv.c, mv.h, since / SNAP)
-		elseif since < HOLD then
+		local snap, hold, back = if look.rig then FSNAP else SNAP, if look.rig then FHOLD else HOLD, if look.rig then FBACK else BACK
+		if since < snap then
+			pose = blendPose(mv.c, mv.h, since / snap)
+		elseif since < hold then
 			pose = blendPose(mv.h, mv.h, 1)
 		else
-			pose = blendPose(mv.h, {}, ease(math.clamp((since - HOLD) / BACK, 0, 1)))
+			pose = blendPose(mv.h, {}, ease(math.clamp((since - hold) / back, 0, 1)))
 		end
 	elseif state == "fly" and look.rig then
 		-- のけぞって、うしろへ 1 回転しながら飛ぶ（たおれる・こわれる見せ方はしない）
 		local ft = node:GetAttribute("FlyT")
-		local u = if typeof(ft) == "number" and ft > 0 then math.clamp(since / ft, 0, 1) else 1
+		local stop = (if typeof(ft) == "number" then flyStopOf(look, node, st, now, ft) else nil) or 0
+		local u = if typeof(ft) == "number" and ft > stop then math.clamp((since - stop) / (ft - stop), 0, 1) else 1
 		spin = rotX(2 * math.pi * ease(u))
 		pose = { body = Vector3.zero, head = V(-0.3, 0, 0), waist = V(0.2, 0, 0), armL = V(0.6, 0, -1.3), armR = V(0.6, 0, 1.3), elbowL = V(0.4, 0, 0), elbowR = V(0.4, 0, 0),
 			legL = V(0.5, 0, -0.15), legR = V(0.2, 0, 0.15), kneeL = V(-0.8, 0, 0), kneeR = V(-0.4, 0, 0), lunge = 0, drop = 0 }
@@ -572,7 +615,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			elbowL = V(0.3 * k, 0, 0), elbowR = V(0.3 * k, 0, 0), legL = V(1.0 * k, 0, 0), legR = V(0.5 * k, 0, 0), kneeL = V(-1.3 * k, 0, 0), kneeR = V(-0.8 * k, 0, 0), lunge = 0, drop = 0 }
 	elseif state == "land" and look.rig then
 		-- 着地: しゃがんでから、かまえて立つ
-		local landT = if GF then GF.FLY.LAND else 0.5
+		local landT = if GFAST then GFAST.FLY.LAND elseif GF then GF.FLY.LAND else 0.5
 		local k = 1 - ease(math.clamp(since / landT, 0, 1))
 		pose = { body = V(-0.25 * k, 0, 0), head = V(0.1 * k, 0, 0), waist = Vector3.zero, armL = GUARD_L * (1 - k * 0.5), armR = GUARD_R * (1 - k * 0.5),
 			elbowL = EL, elbowR = ER, legL = V(0.6 * k, 0, 0), legR = V(0.6 * k, 0, 0), kneeL = V(-1.1 * k, 0, 0), kneeR = V(-1.1 * k, 0, 0), lunge = 0, drop = 0.1 * k }
@@ -603,7 +646,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if pose then
 		bodyTilt = angles(pose.body)
 		head, armL, armR, legL, legR = angles(pose.head), angles(pose.armL), angles(pose.armR), angles(pose.legL), angles(pose.legR)
-		offset = f * (pose.lunge * G.BODY.HEIGHT * size)
+		offset += f * (pose.lunge * G.BODY.HEIGHT * size)
 		bob = -pose.drop * G.BODY.HEIGHT * size
 		if shadow then
 			local h = G.BODY.HEIGHT * size
@@ -716,6 +759,16 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if flash and state ~= "down" then
 		bodyTilt *= rotX(0.06)
 	end
+	-- GODS-FAST-001: 当たるたびに、当てられた向きへ短くのけぞる（サーバーの FlinchAt。見た目だけ）
+	local flinchAt = node:GetAttribute("FlinchAt")
+	if GFAST and typeof(flinchAt) == "number" and state == "walk" then
+		local fu = (now - flinchAt) / FLINCH_SHOW
+		if fu >= 0 and fu < 1 then
+			local k = math.sin(fu * math.pi)
+			bodyTilt *= rotX(-0.28 * k)
+			head *= rotX(-0.25 * k)
+		end
+	end
 	local root = CFrame.lookAt(pos + offset + Vector3.new(0, bob, 0), pos + offset + Vector3.new(0, bob, 0) + f)
 	if spin ~= CFrame.identity then
 		local mid = CFrame.new(0, G.BODY.HEIGHT * size * 0.5, 0)
@@ -780,7 +833,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local showRing = state == "windup" and typeof(atk) == "Vector3" and typeof(atkAt) == "number"
 	look.bang.Enabled = showRing
 	-- GODS-FIGHT-001: 技の名前は合図の間と、打ちぬいた少しあと
-	local showMove = mv ~= nil and (showRing or (state == "recover" and since < HOLD))
+	local showMove = mv ~= nil and (showRing or (state == "recover" and since < (if look.rig then FHOLD else HOLD)))
 	look.moveTag.Enabled = showMove
 	if showMove then
 		local name = if move == "stomp" then GF.STOMP_LABEL else CombatMotionConfig.NAMES[move]
