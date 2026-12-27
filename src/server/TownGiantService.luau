@@ -1540,6 +1540,7 @@ local function think(g, dt: number, anchors)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + G.HELLO), 0 -- 出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 			g.descend = nil -- GODS-CHASE-003: ねらいが付いたら、下りる道（古い場所の組）は捨てる（Codex A1 P2）
+			g.offLevelFor = 0 -- 前の子の「段がちがう秒」を次の子に持ちこさない（Codex A2 P2）
 		end
 	end
 	if target then
@@ -1615,7 +1616,8 @@ local function think(g, dt: number, anchors)
 				-- 着いた: 今の段のまま（高さが変わっていない）なら、決めておいた所へ飛ぶ。飛べるまで（JUMP_GAP）は待つ
 				if math.abs(g.pos.Y - det.to.Y) > chase.JUMP_MIN then
 					g.detour = nil
-				elseif t < (g.jumpReadyAt or 0) then
+				elseif t < (g.jumpReadyAt or 0) or occupied(g, det.jump, 1) then
+					-- GODS-CHASE-003: 着地の所にほかの神さまがいる間は飛ばずに待つ（2 体が同じ所へ飛ばない。Codex A2 P2。期限が来たらやめる）
 					g.vel = Vector3.zero
 					publishMove(g)
 					return
@@ -1722,7 +1724,7 @@ local function think(g, dt: number, anchors)
 		if d then
 			local way = flat(d.to - g.pos)
 			if way.Magnitude < 12 then
-				if t >= (g.jumpReadyAt or 0) then
+				if t >= (g.jumpReadyAt or 0) and not occupied(g, d.jump, 1) then -- 着地の所が空くまで待つ（Codex A2 P2）
 					g.descend = nil
 					if jumpTo(g, d.jump, flat(d.jump - g.pos), chase) then
 						return
