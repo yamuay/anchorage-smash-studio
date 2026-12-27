@@ -11,6 +11,7 @@
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -113,7 +114,7 @@ local function showPage()
 			end
 			-- 板をかくしている間（横向きで置く空きが無いとき）は進めない。空きがもどったら place がこのページを始めから出し直す
 			-- （見えないままページが進んだり、話が閉じたりしないように。Codex PR #457 5 回目 P2）
-			if wideHidden then
+			if wideHidden or wideFolded then
 				return
 			end
 			if page < #pages then
@@ -165,15 +166,16 @@ local WIDE_GOOD_H, WIDE_TEXT_SCALE = 92, 0.85 -- 本文が 3 行見える板の�
 local WIDE_NARROW_W = 290 -- 横長の板がこれよりせまいときは「1 / 3」をかくして、題の場所をあける
 local WIDE_FOLD_SCALE = 0.3 -- たたんだ形の倍率の下限（これでも入らない空きのときは、板をかくす）
 local WIDE_EN_MIN_H = 102 -- 英語の行を出せる横長の板の高さ（題 42＋本文 1 行＋英語 36＋余白）。これより低いときは英語の行をかくす
+local WIDE_SURE_H = 78 -- 横長の板にかならず取る高さ（px。0.85 倍で題の行＋本文 3 行ほど）
 local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
 local WIDE_LEFT_MARGIN = 8 -- 画面の左のはしからの余白（px）
 local EDGE_GAP = 6 -- ほかのボタン・スティックの場所とのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
--- 横長の板にする画面か: スマホ（タッチで、短い辺が 500 以下）の横向きだけ
+-- 横長の板にする画面か: タッチの画面の横向き（スマホもタブレットも。左下にスティックが出るので、縦長の板だと下のほうが重なる。
+-- Codex PR #464 1 回目 P2: 大きいタッチ画面の縦長の板もスティックにかかる）。マウスだけのパソコンと、たて持ちは縦長の板。
 local function touchLandscape(view: Vector2): boolean
-	local phone = UI.phone()
-	return phone and view.X > view.Y
+	return UserInputService.TouchEnabled and view.X > view.Y
 end
 -- gui の中の座標での、部品の上のはし
 local function relTop(o: GuiObject): number
@@ -188,15 +190,29 @@ end
 --   スティックの部品（TouchGui の DynamicThumbstickFrame）が見えていればその上のはし、無ければ画面の高さの 1/3。
 --   SmashGui は画面の上に 58 ほどはみ出している（AbsolutePosition.Y が負）ので、画面の y を gui の中の y に直す。
 local function wideBottom(): number
-	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local touch = pg and pg:FindFirstChild("TouchGui")
-	local stick = touch and touch:FindFirstChild("DynamicThumbstickFrame", true)
-	if stick and stick:IsA("GuiObject") and stick.Visible and stick.AbsoluteSize.Y > 0 then
-		return relTop(stick) - EDGE_GAP
-	end
 	local camera = workspace.CurrentCamera
 	local viewY = camera and camera.ViewportSize.Y or 400
-	return viewY * WIDE_STICK_TOP - UI.gui.AbsolutePosition.Y - EDGE_GAP
+	local bottom = viewY * WIDE_STICK_TOP - UI.gui.AbsolutePosition.Y
+	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local touch = pg and pg:FindFirstChild("TouchGui")
+	if touch and touch:IsA("ScreenGui") and touch.Enabled then
+		-- 出ているスティックの枠（動くスティック・ふつうのスティック）があれば、その上のはしを使う（Codex PR #464 1 回目 P3）
+		local found: number? = nil
+		for _, name in ipairs({ "DynamicThumbstickFrame", "ThumbstickFrame" }) do
+			local stick = touch:FindFirstChild(name, true)
+			if stick and stick:IsA("GuiObject") and stick.Visible and stick.AbsoluteSize.Y > 0 then
+				local parent = stick.Parent
+				if not (parent and parent:IsA("GuiObject") and not parent.Visible) then
+					local y = relTop(stick)
+					found = if found then math.min(found, y) else y
+				end
+			end
+		end
+		if found then
+			bottom = found
+		end
+	end
+	return bottom - EDGE_GAP
 end
 -- 板の中のならび（wide = 横長: 題の右にパシャ・1 / 3・次・× を 1 行で。縦長: 題の下の行）
 local function placeChrome(wide: boolean)
@@ -247,7 +263,10 @@ local function place()
 		local guiW = UI.gui.AbsoluteSize.X
 		-- 使える幅・高さ（画面の px）。左のはしから、横幅の WIDE_MAX_W_FRACTION まで。上のはしからスティックの場所の上まで。
 		local availW = guiW * WIDE_MAX_W_FRACTION - WIDE_LEFT_MARGIN
-		local availH = bottom - top
+		-- 高さは、本文が 3 行ほど読める分（WIDE_SURE_H）をかならず取る。スティックの場所が思ったより上にある画面や、スティックがまだ
+		-- 作られていないときでも、板が消えたり題だけになったりしない（そのときは板の下がスティックの場所の上のふちに少しかかる。
+		-- Codex PR #464 1 回目 P1: 開いても板が丸ごと消えることがあった）
+		local availH = math.max(bottom - top, WIDE_SURE_H)
 		-- たたんだ形をいちばん小さくしても入らない空き（0 や負もふくむ）のときは、板をいったんかくす（わり算もしない）。
 		-- 話は続いていて、空きがもどると見回り（watchAround）がここをまた通って出す（Codex PR #457 4 回目 P2）
 		if availW < WIDE_MIN_W * WIDE_FOLD_SCALE or availH < WIDE_FOLD_H * WIDE_FOLD_SCALE then
@@ -255,7 +274,7 @@ local function place()
 			frame.Visible = false
 			return
 		end
-		local back = wideHidden -- かくしていた板がもどる
+		local back = wideHidden or wideFolded -- かくしていた・たたんでいた板がもどる（たたんでいる間も自動送りは止めてある。Codex PR #464 1 回目 P2）
 		wideHidden = false
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		-- 倍率は幅で決める（字を大きくたもつ）。高さが足りない分は、板の高さのほうをちぢめる（本文はスクロールで読む）。
@@ -306,14 +325,14 @@ local function place()
 		frame.Position = UDim2.new(0, WIDE_LEFT_MARGIN, 0, top)
 		frame.Size = UDim2.new(0, w, 0, h)
 		placeChrome(true) -- 中で placeBody → fitBody（本文の高さの測り直し）まで行う
-		if back then
+		if back and not folded then
 			resumePage()
 		end
 		return
 	end
 	curW, curH = BASE_W, BASE_H
+	local back = wideHidden or wideFolded
 	wideFolded = false
-	local back = wideHidden
 	wideHidden = false
 	curHNow, enMinH = BASE_H, 0
 	if bodyScroll then
