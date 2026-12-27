@@ -47,7 +47,15 @@ local function hide()
 end
 
 local placeBody -- 下で決める（本文の場所）
+local pageShowEn = false -- いまのページに英語の行があるか（showPage が決める）
+local wideHidden = false -- 横長の板を置く空きが無くて、いったんかくしているか（place が決める。空きがもどれば見回りがまた出す）
+local enMinH = 0 -- 英語の行を出せる板の高さの下限（横長のときだけ。place が決める）
+local curHNow = 268 -- いまの板の高さ（UIScale の前。place が決める）
 local wideFolded = false -- 横長の板を、題とボタンの 1 行だけにたたんでいるか（place が決める。空きがとてもせまいときだけ）
+-- 英語の行を出すか: そのページにあり、たたんでいなくて、本文 1 行ぶんの高さがとれるとき（Codex PR #457 4 回目 P2）
+local function enShown(): boolean
+	return pageShowEn and not wideFolded and curHNow >= enMinH
+end
 local faceW = 0 -- 左のコーチの顔の場所（顔が無ければ 0。showPage でも使うので上で決める）
 
 -- カードのページのならび（題・本文・英語）。kick（キックボクシングで例えると）があるカードは 3 ページ
@@ -80,14 +88,15 @@ local function showPage()
 	local enText = p.en
 	local showEn = Intl.on() and type(enText) == "string"
 	en.Text = showEn and enText or ""
-	en.Visible = showEn and not wideFolded
-	placeBody(showEn)
+	pageShowEn = showEn
+	en.Visible = enShown()
+	placeBody(en.Visible)
 	pageLabel.Text = page .. " / " .. #pages
 	nextBtn.Visible = page < #pages
 	if pashaBtn then
 		pashaBtn.Visible = Zukan.canTake(card.id) -- P2-ZUKAN-001（縦長の板ではボタンの行が別なので、どのページでも出す）
 	end
-	frame.Visible = true
+	frame.Visible = not wideHidden
 	-- LM-DETAIL-003: 文が長くなったので、字の数に合わせて長く出す（PAGE_SECONDS ＋ 1 字あたり PAGE_PER_CHAR 秒）。
 	-- 字の数は、Localizer が訳に置きかえたあとの本文（body.Text）で数える（スペイン語などは日本語より長い。Codex PR #457 P2）。
 	-- 置きかえは Text の変更の知らせで行われるので、task.defer で 1 つあとに数える。日本語の本文より短くはしない。
@@ -147,6 +156,8 @@ local WIDE_MIN_SCALE = 0.7
 local WIDE_MIN_W, WIDE_MIN_H = 250, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
 local WIDE_GOOD_H, WIDE_TEXT_SCALE = 92, 0.85 -- 本文が 3 行見える板の高さと、そのためにゆるす字の倍率の下限
 local WIDE_NARROW_W = 290 -- 横長の板がこれよりせまいときは「1 / 3」をかくして、題の場所をあける
+local WIDE_FOLD_SCALE = 0.3 -- たたんだ形の倍率の下限（これでも入らない空きのときは、板をかくす）
+local WIDE_EN_MIN_H = 102 -- 英語の行を出せる横長の板の高さ（題 42＋本文 1 行＋英語 36＋余白）。これより低いときは英語の行をかくす
 local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
 local WIDE_RIGHT_MARGIN = 8 -- 画面の右のはしからの余白（px）
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
@@ -263,6 +274,14 @@ local function place()
 		-- 4 回目の Studio 確認: よけた板がキャラの頭と体をかくした）。右のはしを引いたあとの幅で決める（Codex PR #457 3 回目 P2）
 		local availW = right - guiW * WIDE_LEFT_FRACTION
 		local availH = bottom - top
+		-- たたんだ形をいちばん小さくしても入らない空き（0 や負もふくむ）のときは、板をいったんかくす（わり算もしない）。
+		-- 話は続いていて、空きがもどると見回り（watchAround）がここをまた通って出す（Codex PR #457 4 回目 P2）
+		if availW < WIDE_MIN_W * WIDE_FOLD_SCALE or availH < WIDE_FOLD_H * WIDE_FOLD_SCALE then
+			wideHidden = true
+			frame.Visible = false
+			return
+		end
+		wideHidden = false
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		-- 倍率は幅で決める（字を大きくたもつ）。高さが足りない分は、板の高さのほうをちぢめる（本文はスクロールで読む）。
 		-- 前は高さで決まった倍率を幅にもかけていて、モンコン中（必殺のゲージの下まで）は幅があまっているのに 0.70〜0.76 倍・字 9〜10 px になった
@@ -289,21 +308,25 @@ local function place()
 				folded = true
 				h = WIDE_FOLD_H
 				w = math.max(w, WIDE_MIN_W)
-				k = math.max(0.3, math.min(WIDE_MIN_SCALE, availW / w, availH / h))
+				k = math.max(WIDE_FOLD_SCALE, math.min(WIDE_MIN_SCALE, availW / w, availH / h))
 			end
 		end
 		wideFolded = folded
 		if bodyScroll then
 			bodyScroll.Visible = not folded
 		end
-		if en and folded then
-			en.Visible = false
-		end
 		if talkScale then
 			talkScale.Scale = k
 			UI.scaleText(frame, k)
 		end
 		curW, curH = w, h
+		curHNow, enMinH = h, WIDE_EN_MIN_H
+		if en then
+			en.Visible = enShown() -- たたんだ・低いときはかくし、広がったらまた出す（placeChrome がこの値で本文の窓を決める）
+		end
+		if current then
+			frame.Visible = true
+		end
 		frame.AnchorPoint = Vector2.new(1, 0)
 		frame.Position = UDim2.new(0, right, 0, top)
 		frame.Size = UDim2.new(0, w, 0, h)
@@ -312,8 +335,16 @@ local function place()
 	end
 	curW, curH = BASE_W, BASE_H
 	wideFolded = false
+	wideHidden = false
+	curHNow, enMinH = BASE_H, 0
 	if bodyScroll then
 		bodyScroll.Visible = true
+	end
+	if en then
+		en.Visible = enShown()
+	end
+	if current and frame then
+		frame.Visible = true
 	end
 	frame.AnchorPoint = Vector2.new(0, 0)
 	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
