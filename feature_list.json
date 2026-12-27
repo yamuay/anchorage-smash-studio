@@ -1448,6 +1448,17 @@
       "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.SHOW_FIRST.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
     },
     {
+      "id": "ONBOARD-START-001",
+      "title": "読みこみの合図がおそい子も、12 秒ではじめての体験を始める",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "ONBOARD-LOAD-001",
+        "FIRST-SMASH-001"
+      ],
+      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.READY.START_AFTER = 0 で前と同じ。Studio・2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "GOD-TALK-001",
       "title": "神さまの名前の札をタップすると 3 ページの説明（116 柱すべて・9 言語）",
       "passes": false,
