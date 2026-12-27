@@ -171,8 +171,13 @@ local EDGE_GAP = 6 -- ほかのボタンとのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
 local WIDE_LEFT_FRACTION = 1 - 0.46 -- 板の左のはしは画面の横幅のここより右（= 1 − WIDE_MAX_W_FRACTION。まん中のキャラにかけない）
+-- LM-TALK-LEFT-001（Ryota 2026-12-28「ランドマークや神々の説明パネルがメニューと被って次へを押せません。説明パネルは左側の配置するようにしてください」）:
+--   右上の横長の板はやめ、どの画面でも左の縦長の板にもどす（WIDE_ON = false）。公開中の版では、タッチのきくパソコンなどで
+--   右上の板が「遊び方」などのメニューのボタン（スマホでない画面では たてにならぶ）と重なり、「次」が押せなかった。
+--   横長の板のしくみ（下の wideTop・wideBottom など）は、また使うときのために残してある（WIDE_ON を true にすると動く）。
+local WIDE_ON = false
 local function touchLandscape(view: Vector2): boolean
-	return UserInputService.TouchEnabled and view.X > view.Y
+	return WIDE_ON and UserInputService.TouchEnabled and view.X > view.Y
 end
 -- 見えているか（親までさかのぼる）
 local function shown(obj: GuiObject): boolean
