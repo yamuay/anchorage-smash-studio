@@ -3,6 +3,15 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GODS-SHADOW-002 仲間の小さい神さまも歩く形とシャドー — Claude 2026-12-27
+
+> ブランチ `claude/gods-shadow-002`（main 767b606 の上）。オーナー 2026-12-27 12:15 JST「小さい神々は徘徊するときに歩くエモートがありません。小さい神々も大きい神々と同じように歩いて、シャドウボクシングするようにしてください」
+- **読み**: 「徘徊」は GODS-CROWD-003 でオーナーが仲間の動きに使ったことば。001 では仲間はふつうの形のまま（足が動かずにすべる）だったので、仲間にも歩く・走る形とシャドーを足した。だれの仲間でもない子は 001 のまま。
+- **変えたファイル**: `src/client/TownMinis.luau`・`src/client/GodShadow.luau`（`run` の形）・`src/shared/Config.luau`（`GODS_SHADOW.MINI.ALLY`）・SPEC FR-2C.59d・QA-017 手順 6
+- **クラウドの確かめ**: luau-compile・rojo build・かっこ・i18n strict PASS
+- **PC 1 回目（2b6b93c）**: 止まる・走る・打ちこみ・重さ・OFF は PASS。子が歩く間に形を止めたまま すべる（gap > 1 を「動いている」に使った）。Codex A1 FIX-NEEDED（P2 2: すべる・着いた後に走る形が先になる）→ 実際に動いた量（ならした速さ vSm・WALK 3/RUN 40）で歩く・走るを決め、向きも動いた向きへ、着いた子は打ちこみを先にした
+- **NOT RUN**: 直しのあとの Studio・Codex A2・2 人以上・実機
+
 ## GODS-CHASE-002 神さまが高架で止まる・通りぬける残りを直す — Claude 2026-12-26
 
 > ブランチ `claude/gods-chase-002`（main 2ac9361 の上）。GODS-CHASE-001（PR #414・マージ済み）の PC 確認 5 回目（a0ed8ac）と Codex A6 の残り。

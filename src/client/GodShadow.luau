@@ -170,6 +170,18 @@ function GodShadow.shadow(seed: number, t: number, beat: number, walking: boolea
 	return pose
 end
 
+-- 走る形（GODS-SHADOW-002）: sw = 足の振り（−1〜1）。うではひじを曲げて足と反対に大きくふる・少し前へかたむく
+function GodShadow.run(sw: number)
+	local pose = blend(GUARD, GUARD, 0)
+	pose.legL, pose.legR = V(sw * 0.8, 0, 0), V(-sw * 0.8, 0, 0)
+	pose.kneeL, pose.kneeR = V(-math.max(0, -sw) * 1.1, 0, 0), V(-math.max(0, sw) * 1.1, 0, 0)
+	pose.armL, pose.armR = V(-sw * 0.7 + 0.2, 0, -0.1), V(sw * 0.7 + 0.2, 0, 0.1)
+	pose.elbowL, pose.elbowR = V(1.3, 0, 0), V(1.3, 0, 0)
+	pose.body = V(-0.12, 0, 0)
+	pose.hop, pose.side, pose.fwd = 0, 0, 0
+	return pose
+end
+
 -- スパー: t0 = 2 体で同じ始まりの時刻・first = 先に打つがわ・pair = 2 体で同じ番号（技のえらび方をそろえる）
 -- かえり値: 形（shadow と同じ）と、打つがわなら true
 function GodShadow.spar(t: number, t0: number, first: boolean, pair: number, beat: number, seed: number)
