@@ -144,8 +144,9 @@ local WIDE_W, WIDE_H = 320, 122
 local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中のキャラにかけない）
 local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
 local WIDE_MIN_SCALE = 0.7
-local WIDE_MIN_W, WIDE_MIN_H = 270, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
+local WIDE_MIN_W, WIDE_MIN_H = 250, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
 local WIDE_GOOD_H, WIDE_TEXT_SCALE = 92, 0.85 -- 本文が 3 行見える板の高さと、そのためにゆるす字の倍率の下限
+local WIDE_NARROW_W = 290 -- 横長の板がこれよりせまいときは「1 / 3」をかくして、題の場所をあける
 local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
 local WIDE_RIGHT_MARGIN = 8 -- 画面の右のはしからの余白（px）
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
@@ -221,11 +222,14 @@ end
 local function placeChrome(wide: boolean)
 	bodyTop = wide and 42 or 70
 	local y = wide and 11 or 42
+	local narrow = wide and curW < WIDE_NARROW_W -- せまい横長: 「1 / 3」をかくし、パシャを右へつめる
+	local buttonsW = if not wide then 0 elseif narrow then 132 else 166
 	if title then
-		title.Size = UDim2.new(1, -14 - faceW - (wide and 166 or 0), 0, 32)
+		title.Size = UDim2.new(1, -14 - faceW - buttonsW, 0, 32)
 	end
 	if pageLabel then
 		pageLabel.Position = UDim2.new(1, -108, 0, y)
+		pageLabel.Visible = not narrow
 	end
 	if nextBtn then
 		nextBtn.Position = UDim2.new(1, -74, 0, y)
@@ -234,7 +238,7 @@ local function placeChrome(wide: boolean)
 		closeBtn.Position = UDim2.new(1, -32, 0, y)
 	end
 	if pashaBtn then
-		pashaBtn.Position = if wide then UDim2.new(1, -166, 0, y) else UDim2.new(0, 8, 0, y)
+		pashaBtn.Position = if wide then UDim2.new(1, -buttonsW, 0, y) else UDim2.new(0, 8, 0, y)
 	end
 	if bodyScroll and en then
 		placeBody(en.Visible)
@@ -265,8 +269,13 @@ local function place()
 		-- （5 回目の Studio 確認 2026-12-27）。
 		k = math.min(k, availW / WIDE_W)
 		-- ただし、本文が 3 行（板の高さ WIDE_GOOD_H）見えるところまでは倍率を下げてよい（字は WIDE_TEXT_SCALE 倍 = 約 11 px より小さくしない）
+		-- 幅が足りなくて字が WIDE_TEXT_SCALE 倍より小さくなるとき（必殺のボタンをよけている間）は、倍率を下げる前に板の幅を
+		-- 下限（WIDE_MIN_W）までちぢめる（6 回目の Studio 確認: 必殺の間だけ 0.70〜0.73 倍・字 9 px 台にもどった）
+		if k < WIDE_TEXT_SCALE then
+			k = math.min(WIDE_TEXT_SCALE, availW / WIDE_MIN_W)
+		end
 		k = math.min(k, math.max(WIDE_TEXT_SCALE, availH / WIDE_GOOD_H))
-		local w = WIDE_W
+		local w = math.min(WIDE_W, math.floor(availW / k))
 		local h = math.min(WIDE_H, math.floor(availH / k))
 		local folded = false
 		if k < WIDE_MIN_SCALE or h < WIDE_MIN_H then
