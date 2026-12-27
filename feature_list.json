@@ -1424,6 +1424,28 @@
         "ONBOARD-FIRST10-001"
       ],
       "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.COMBO = 5・COUNT_ALL = false で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "ONBOARD-RETRY-001",
+      "title": "街の用意がまだの時も、はじめての体験をあきらめずにやり直す",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "ONBOARD-FIRST10-001",
+        "ONBOARD-EARLY-001"
+      ],
+      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.START_WAIT = 0 で前と同じ。2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "FIRST-SMASH-001",
+      "title": "まだ技を出していないはじめての子に、ビルが吹っ飛ぶお手本を 1 回見せる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "ONBOARD-FIRST10-001",
+        "ONBOARD-SEE-001"
+      ],
+      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.GIANT.SHOW_FIRST.ENABLED = false で前と同じ。2 人以上・実機は NOT RUN"
     }
   ]
 }
