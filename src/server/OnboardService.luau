@@ -38,6 +38,7 @@ local TownSmashService = require(script.Parent.TownSmashService)
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local TownGiantService = require(script.Parent.TownGiantService) -- NEXT-FOE-001
 local RushService = require(script.Parent.RushService) -- NEXT-GOAL-001（RushService は OnboardService を読まない＝輪にならない）
+local GuideRingService = require(script.Parent.GuideRingService) -- FIRST-SMASH-001（ほかの子の輪のビルをお手本でこわさない）
 local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
 local TownScale = require(Shared.TownScale)
 
@@ -334,6 +335,58 @@ local trying = {} -- [player] = true（体験の最中）
 local cancelled = {} -- [player] = true
 local smashedBy = {} -- [player] = 体験の最中にその子が吹っ飛ばした建物の id
 local smashedN = {} -- FIRST-COMBO-001: [player] = 前の輪からその子が吹っ飛ばした建物の数（1 発で 2 けん以上のことがある。つながったビルは数えない）
+
+-- FIRST-SMASH-001: [player] = 体験の今の輪のビルの id（ほかの子のお手本でこわさない）
+local tryRing = {}
+
+-- FIRST-SMASH-001: お手本。まだ一度も技を出していない子の前の方で、輪のビルのとなりのビルを 1 けんだけ吹っ飛ばす。
+-- だれの手がらにもならない（ランク・ラッシュ・体験の数・記録の trySmash に数えない）。輪のビル curId と、体験中のほかの子のそばのビルはえらばない。
+-- 吹っ飛ばせたら true、ちょうどよいビルが無ければ false（何もしない）
+local function showSmash(player, root: BasePart, center: Vector3, curId: string): boolean
+	local SF = G.SHOW_FIRST
+	local ahead = Vector3.new(center.X - root.Position.X, 0, center.Z - root.Position.Z)
+	if ahead.Magnitude < 0.01 then
+		return false
+	end
+	ahead = ahead.Unit
+	local function skip(at: Vector3): boolean
+		for other in pairs(trying) do
+			local oChar = if other ~= player then other.Character else nil
+			local oRoot = oChar and oChar:FindFirstChild("HumanoidRootPart")
+			if oRoot and Vector3.new(oRoot.Position.X - at.X, 0, oRoot.Position.Z - at.Z).Magnitude < SF.CLEAR then
+				return true
+			end
+		end
+		return false
+	end
+	-- ほかの子が今ねらっている輪のビル（体験の輪・いつもの輪）は、遠くてもえらばない（Codex A1 P1）
+	local taken = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			if tryRing[other] then
+				taken[tryRing[other]] = true
+			end
+			local ring = GuideRingService.current(other)
+			if ring then
+				taken[ring] = true
+			end
+		end
+	end
+	-- 先に、少し横のビル（向きの内積が FRONT〜SIDE）を近い順に。まん前のビルは大きな体のうしろにかくれて見えないので、横に無い時だけ（Studio 12/27）
+	local list = TownSmashService.standingNear(root.Position, SF.DIST)
+	for pass = 1, 2 do
+		for _, b in ipairs(list) do
+			local to = Vector3.new(b.center.X - root.Position.X, 0, b.center.Z - root.Position.Z)
+			local dot = if to.Magnitude > 0.01 then to.Unit:Dot(ahead) else -1
+			local fits = if pass == 1 then dot >= SF.FRONT and dot <= SF.SIDE else dot > SF.SIDE
+			-- 輪のビルから外への向きに飛ぶ
+			if fits and b.id ~= curId and not taken[b.id] and TownSmashService.blastOne(b.id, curId, SF.RESPAWN, skip) then
+				return true
+			end
+		end
+	end
+	return false
+end
 
 -- 体験を出せる place か（実寸の街の大きさの切りかえと、こわせる建物がある）
 local function giantReady()
@@ -634,7 +687,10 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	-- ONBOARD-FIRST10-001: COMBO こまで続ける。1 こ目は運んだ先のビル、2 こ目からは、今いる所にいちばん近いビル
 	local total = math.clamp(math.floor(tonumber(G.COMBO) or 1), 1, 20)
 	local done = 0
+	local ringCenter: Vector3 = target.center -- FIRST-SMASH-001: 今の輪のまん中（輪を付けかえたら変わる）
 	local function point(t)
+		ringCenter = t.center
+		tryRing[player] = t.id
 		Remotes.Ui:FireClient(player, "giantTarget", {
 			center = t.center,
 			radius = math.sqrt(t.hx * t.hx + t.hz * t.hz) + 6,
@@ -651,6 +707,9 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	local curId = target.id -- 今の輪のビル（案内のくり返しの前に、まだ立っているかを見る）
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた
+	-- FIRST-SMASH-001: 1 こ目の間に 1 回だけ、まだ技を出していない子（属性 OnboardNew）にお手本を見せる時刻
+	local SF = G.SHOW_FIRST
+	local showAt = if type(SF) == "table" and SF.ENABLED == true then os.clock() + SF.AFTER else math.huge
 	while done < total do
 		-- ONBOARD-WAIT-001: 1 こ目だけは長く待つ（TRY_SECONDS_FIRST）。2 こ目からは前と同じ TRY_SECONDS。1 こごとに数え直す。
 		-- のばした分（TRY_SECONDS をすぎたあと）は、属性 GiantTryLong を立てる（みんなのウェーブを待たせない・TownGiantService）。
@@ -715,6 +774,13 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 					-- 新しい輪なので、案内のくり返しも数え直す
 					nudgeAt = if nudge > 0 then os.clock() + nudge else math.huge
 					nudgeLeft = math.max(0, math.floor(tonumber(G.NUDGE_MAX) or 3))
+				end
+			end
+			if done == 0 and os.clock() >= showAt then
+				showAt = math.huge
+				if player:GetAttribute("OnboardNew") == true and not TownSmashService.isBuildingDown(curId) and showSmash(player, root, ringCenter, curId) then
+					-- 吹っ飛んだのを見たすぐあとに、今ある案内を出す（くり返しの回数に数える＝決めた上限をこえない）
+					nudgeAt = if nudge > 0 then os.clock() + SF.SAY else math.huge
 				end
 			end
 			if os.clock() >= nudgeAt then
@@ -789,6 +855,7 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	player:SetAttribute("GiantTry", nil)
 	player:SetAttribute("GiantTryN", nil)
 	player:SetAttribute("GiantTryTotal", nil)
+	tryRing[player] = nil
 	Remotes.Ui:FireClient(player, "giantTargetOff")
 	if player.Parent ~= Players or player.Character ~= char then
 		pcall(TownGiantService.introClear, player)
@@ -1178,6 +1245,7 @@ function OnboardService.init()
 		trying[player] = nil
 		smashedBy[player] = nil
 		smashedN[player] = nil
+		tryRing[player] = nil
 	end)
 end
 
