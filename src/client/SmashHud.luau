@@ -644,11 +644,16 @@ end
 
 local function onPress(button, fire)
 	if PRESS_FIRE then
-		button.MouseButton1Down:Connect(function() -- タッチでも、指がふれた瞬間に来る（ガードのボタンと同じ）
-			squash(button)
-			fire()
+		-- FEEL-002（Codex A3 P2）: 押した瞬間はマウスの左ボタンとタッチだけで受ける（MouseButton1Down は入力の種類を見分けられず、
+		-- ゲームパッドの長押しで下の Activated と 2 発になることがある）。ゲームパッドは下の Activated だけ
+		button.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+				squash(button)
+				fire()
+			end
 		end)
-		-- ゲームパッドでえらんだボタンの決定は MouseButton1Down が来ないので、Activated で受ける（マウス・タッチは上で出したので二重にしない・Codex A2 P2）
+		-- ゲームパッドでえらんだボタンの決定は、Activated で受ける（マウス・タッチは上で出したので二重にしない・Codex A2 P2）
 		button.Activated:Connect(function(input)
 			if input and input.UserInputType.Name:sub(1, 7) == "Gamepad" then
 				squash(button)
@@ -979,6 +984,9 @@ function SmashHud.init()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
 			CombatMotion.hitStopSelf(data.technique == "smashKick") -- FEEL-001: ヒットストップ（自分の技の動きを一瞬止める・見た目だけ）
+			if data.technique == "smashKick" and S.HITFEEL.SHAKE then
+				HitFeel.shake(S.HITFEEL.SHAKE.DEALT_HEAVY) -- FEEL-002: 自分のハイが当たった時の小さなゆれ
+			end
 			if HPF and typeof(data.foe) == "Instance" and typeof(data.foeHp) == "number" then
 				showFoeHp(data.foe, data.foeHp) -- TOWN-REAL1X-002: 相手の HP を相手の頭の上に 5 秒（自分の画面だけ）
 			end
@@ -986,6 +994,10 @@ function SmashHud.init()
 			HitFeel.flash(data) -- P2-HITFEEL-001: だれかの技が当たった場所の光（場所・体・強い技かだけ）
 			if typeof(data) == "table" then
 				CombatMotion.hitStopBody(data.target, data.heavy == true) -- FEEL-001: 当てられた体の動きを一瞬止める（見た目だけ）
+				local SH = S.HITFEEL.SHAKE
+				if SH and data.target ~= nil and data.target == player.Character then
+					HitFeel.shake(data.heavy == true and SH.TAKEN.heavy or SH.TAKEN.light) -- FEEL-002: 自分が当てられた時の小さなゆれ
+				end
 			end
 		elseif event == "ringoutCredit" and typeof(data) == "table" then
 			ComboCall.hide() -- P2-COMBO-001: 同じ場所に出るので、きめ技フラッシュを先に見せる

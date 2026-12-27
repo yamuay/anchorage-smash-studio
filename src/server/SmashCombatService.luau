@@ -45,6 +45,7 @@ local stats = {} -- [player] = { gauge, stocks, bumps, ringouts }  ※003 が結
 local lastAttack = {} -- [player] = os.clock()
 local lastTech = {} -- P2-RAPID-002: [player] = 最後に受け付けた技の区分（前の技の当たりを追いこさないため）
 local lastExtra = {} -- P2-RAPID-002: [player] = 最後に受け付けた技の 13 倍の出始めのおそさ（秒）
+local pendingAttack = setmetatable({}, { __mode = "k" }) -- FEEL-002: [player] = 少しだけ早く届いた技の予約の番号（1 人 1 つだけ）
 local recvCount = {} -- P2-RAPID-002（Codex P2）: [player] = { t = 秒の始まり, n = その 1 秒に受けた CombatAttack の数 }
 local immuneUntil = {} -- [player] = os.clock()
 local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
@@ -838,6 +839,7 @@ function SmashCombatService.setGuard(player, on)
 		endGuard(player)
 		return
 	end
+	pendingAttack[player] = nil -- FEEL-002: ガードを押したら、予約していた技は出さない（クライアントの先行入力と同じ）
 	if guarding[player] ~= nil or specialRunning[player] then
 		return
 	end
@@ -1178,7 +1180,11 @@ local function canAct(attacker)
 end
 
 -- 技を出す（検証は呼ぶ側。ここは冷却だけ見る）。gesture は見た目の技（検証済み・nil なら既定）。戻り値: 受け付けたか
-function SmashCombatService.attack(attacker, technique, gesture, easy)
+-- FEEL-002: 本物のプレイヤーの技が、間（gap）の終わりより GRACE 秒以内だけ早く届いたときは捨てずに予約し、間がちょうど終わった時に
+-- もう一度ここを通して出す（通信のおくれのゆれで、クライアントでは間に合っていた技が 1 発消えないように）。間そのものは短くならない。
+-- 予約は 1 人 1 つだけ（あとから来た早すぎる技は今までどおり捨てる）。ガードを始めた・モンコンを外した・退出したら、予約した技は出ない
+local GRACE = (C.RAPID and C.RAPID.GRACE) or 0
+function SmashCombatService.attack(attacker, technique, gesture, easy, fromPending)
 	if C.DAMAGE[technique] == nil then
 		return false
 	end
@@ -1197,8 +1203,24 @@ function SmashCombatService.attack(attacker, technique, gesture, easy)
 	-- P2-RAPID-002（Codex P1）: 前の技の当たりより先に当たる間では受けない（強い技が、あとの弱い技に消されないように・クライアントも同じ式）
 	gap = math.max(gap, SizeRules.orderGap(lastTech[attacker], technique, C.WINDUP, (C.RAPID and C.RAPID.ORDER_PAD) or 0.03, lastExtra[attacker], giantWindup(attacker)))
 	if lastAttack[attacker] and now - lastAttack[attacker] < gap then
+		local wait = gap - (now - lastAttack[attacker])
+		if not fromPending and GRACE > 0 and wait <= GRACE and isRealPlayer(attacker) and pendingAttack[attacker] == nil then
+			local token = {}
+			pendingAttack[attacker] = token
+			task.delay(wait + 0.001, function()
+				if pendingAttack[attacker] ~= token then
+					return -- ガードなどで取り消された
+				end
+				pendingAttack[attacker] = nil
+				if attacker.Parent then
+					SmashCombatService.attack(attacker, technique, gesture, easy, true) -- 決まりはもう一度ぜんぶ見る（もう予約はしない）
+				end
+			end)
+			return true
+		end
 		return false
 	end
+	pendingAttack[attacker] = nil
 	endGuard(attacker) -- P2-GUARD-001: 技を出すとガードはとける
 	perform(attacker, technique, gesture or CombatMotionConfig.DEFAULT_GESTURE[technique], now, nil, easy == true)
 	return true
