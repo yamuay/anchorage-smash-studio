@@ -1182,7 +1182,7 @@ end
 -- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
 -- GODS-CHASE-001: roofOk のとき、神さまは建物の上へも進む（高さが大きく変わる所へはジャンプ）。wantY = ねらう子の足の高さ
 -- roofOk: true＝屋根へも（ジャンプあり）・"down"＝下りるだけ・"level"＝今の段だけ（ジャンプしない。GODS-CHASE-002 の待ちの間）
-local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean | string)?, wantY: number?): boolean
+local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean | string)?, wantY: number?, noCrowd: boolean?): boolean
 	local c = chaseOf(g)
 	-- 速い一歩（1 回 50〜65 studs）は STEP_CHECK ごとに区切って確かめる（行き先だけを見ると、間の細い建物を通りぬける。Codex #414 P1）
 	-- サーバーが重い回（dt が長い）でも、1 歩で調べるのは STEP_PARTS か所まで（Codex #414 P2）
@@ -1194,7 +1194,9 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 	for _, turn in ipairs(TURNS) do
 		local d = if turn == 0 then dir else (CFrame.Angles(0, turn, 0) * dir)
 		local to = g.pos + d * dist
-		if crowded(g, to) or not openGround(to) then
+		-- GODS-CHASE-003: 回り道・下りる道の途中（noCrowd）は、ほかの神さまに近づく向きでも止めない（はば 78 の高架の上で
+		-- 神さまどうしが道をふさぎ合い、ふちへ行けずに上に残った見こみ）
+		if (crowded(g, to) and not noCrowd) or not openGround(to) then
 			continue
 		end
 		if G.SMASH_BUILDINGS and not g.res and not nearTry(to) then
@@ -1594,7 +1596,7 @@ local function think(g, dt: number, anchors)
 					end
 					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
 				end
-			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY) then
+			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY, true) then
 				g.stuckFor = 0
 				publishMove(g)
 				return
@@ -1667,6 +1669,49 @@ local function think(g, dt: number, anchors)
 		end
 		publishMove(g)
 		return
+	end
+	-- GODS-CHASE-003: ねらう子がいない（あきらめた・待っている）のに屋根・高架の上にいる神さまは、まず下りる。
+	-- 前は歩き回る速さ（wander）で「下りるだけ」の道をゆっくりさがし、あきらめ（STUCK 5 秒）＋待ち（GIVE_UP 8 秒）の間、
+	-- 高架の上に 13 秒より長く残った（main 296ee78 の確認で 14.7 秒・22 秒下りない神さま）。
+	-- findDetour で「今の段のふち → 地面」の組をさがし、走る速さで行って飛び下りる
+	if chase and chase.ROOF and onRoof(g) then
+		local d = g.descend
+		if d and t > d.untilT then
+			markBad(g, d.to, t + chase.DETOUR_BAD)
+			g.descend, d = nil, nil
+		end
+		if not d and t >= (g.detourTryAt or 0) and detourBudget > 0 then
+			detourBudget -= 1
+			g.detourTryAt = t + chase.DETOUR_GAP
+			local det = findDetour(g, g.pos, FukuokaTown.LAND_TOP, chase)
+			if det then
+				det.untilT = t + chase.DETOUR_SECONDS + flat(det.to - g.pos).Magnitude / math.max(runSpeed(g), 1)
+				g.descend, d = det, det
+			end
+		end
+		if d then
+			local way = flat(d.to - g.pos)
+			if way.Magnitude < 12 then
+				if t >= (g.jumpReadyAt or 0) then
+					g.descend = nil
+					if jumpTo(g, d.jump, flat(d.jump - g.pos), chase) then
+						return
+					end
+					markBad(g, d.to, t + chase.DETOUR_BAD)
+				end
+				g.vel = Vector3.zero
+				publishMove(g)
+				return
+			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, "level", g.pos.Y, true) then
+				publishMove(g)
+				return
+			else
+				markBad(g, d.to, t + chase.DETOUR_BAD)
+				g.descend = nil
+			end
+		end
+	else
+		g.descend = nil
 	end
 	-- 歩き回る
 	if g.goal == nil and g.returning and res then
