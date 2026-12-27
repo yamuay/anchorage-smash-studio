@@ -1547,6 +1547,7 @@ local function think(g, dt: number, anchors)
 		-- 神さま: 子が遠いときは止まって待つ。自分の場所から leash より遠くへ出たら、ねらうのをやめて歩いて帰る
 		if near > res.wake then
 			g.target, g.goal = nil, nil
+			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001: ねらう子がいなくなったら守りも消す（Codex #458 A6 P2）
 			if g.vel.Magnitude > 0 then
 				g.vel = Vector3.zero
 				publishMove(g, true)
@@ -1563,6 +1564,7 @@ local function think(g, dt: number, anchors)
 		end
 		if g.returning then
 			g.target = nil
+			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）
 			g.returnFor += dt
 			if g.returnFor >= res.leash / math.max(runSpeed(g), 1) + 8 then
 				-- 歩いて帰れない（川や建物にはさまれた）: 白いけむりで自分の場所へ
@@ -1596,6 +1598,9 @@ local function think(g, dt: number, anchors)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO)), 0 -- GODS-FAST-001（Codex #458 A2 P3）: ねらい直しも早く。出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 		end
+	end
+	if not target then
+		g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）: 選び直してもだれもいない＝戦いは終わり。守りを次へ引きつがない
 	end
 	if target then
 		local hrp = rootOf(target) :: BasePart
@@ -2202,6 +2207,7 @@ function TownGiantService.init()
 			end
 			if g.target == player then
 				g.target = nil
+				g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）
 			end
 		end
 	end)
