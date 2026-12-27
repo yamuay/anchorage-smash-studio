@@ -211,6 +211,7 @@ function StreetFightService.set(player, value, text)
 	applySpeed(player, value)
 	-- ゲージは 0 から・のこりは OUTS（HUD の ●○ にそのまま出る）。街の成績はジムの成績と別（外すと消して、HUD はジムの成績に戻る）
 	SmashCombatService.resetCharge(player) -- P2-JOB-001: 着けても外しても、必殺ゲージは 0 から（ジムでためた分を街へ持ちこまない）
+	SmashCombatService.cancelPending(player) -- FEEL-002（Codex A2 P2）: 着けても外しても、少し早く届いた技の予約は出さない（すぐ・同じ流れで消す）
 	if value and FT then
 		SmashCombatService.setStreetHp(player, hp[player] or FT.HP) -- TOWN-REAL1X-002: HP は着け外しでもどらない（ジムにもどると 100）
 	elseif value then

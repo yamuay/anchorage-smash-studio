@@ -1237,6 +1237,11 @@ function SmashCombatService.attack(attacker, technique, gesture, easy, fromPendi
 	return true
 end
 
+-- FEEL-002（Codex A2 P2）: 少し早く届いた技の予約を取り消す（街のモンコンの着け外しなど、ほかのサービスから呼ぶ）
+function SmashCombatService.cancelPending(player)
+	pendingAttack[player] = nil
+end
+
 -- P2-JOB-001: 必殺技。ゲージが満タンなら 0 にして、ジョブの並びを 1 発ずつ出す（各発は今ある技とまったく同じ道・同じ凍結値）。
 -- 次の発までの待ちは、次に出す技の区分の COOLDOWN（手でいちばん速く押したときと同じ間隔・同じ数え方）。
 -- 途中でモンコンを外した・ふっとばされた・リングアウト・試合の切れ目・退出なら、そこで止める（specialToken が変わる）。戻り値: 受け付けたか
