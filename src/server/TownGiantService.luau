@@ -14,6 +14,7 @@
 --     子が wake より遠いときは止まって待つ。たおれたあとは TownGodsService が RESPAWN 秒あとに出し直す（res.onGone）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -860,6 +861,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.face = -away -- 当てた子のほうを向いたまま、うしろへ飛ぶ
 	g.pos, g.vel = spot, Vector3.zero
 	g.descend, g.detour = nil, nil -- GODS-CHASE-003: ふっとんだら、古い場所から作った道は捨てる（Codex A1 P2）
+	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: ふっとばされたら、待ちの秒を 0 にもどす
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
 	g.firstSwing = if g.swingLock then g.swingLock + (fast.FLY.FIRST_SWING or 0) else nil
@@ -964,6 +966,7 @@ local function onSwing(attacker, technique)
 	if big and g.target == nil and fightable(attacker) then
 		local fast = fastOf(g)
 		g.target, g.helloUntil = attacker, t + (if fast then fast.HELLO else G.HELLO) -- GODS-FAST-001: 早く打ち返す
+		g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
 	end
 	if not big then
 		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける。
@@ -1032,12 +1035,29 @@ local function onSwing(attacker, technique)
 end
 
 -- ---- 大はにわの技 -----------------------------------------------------------------------------------------
+-- GODS-CHASE-004: 神さまの「待ちの秒」。順番待ち（"crowd"）と、当てたあとの待ちの間に遠くて進めない時（"rest"）を合わせて数え、
+-- WAIT_GIVE 秒でその子をいったんあきらめる。Studio の中だけ、出口の種類と秒を属性 WaitOut に書く（QA-012 手順 12 で 2 つの出口を見分ける。Codex A2 P2）
+local function waitTick(g, target: Player, t: number, dt: number, chase, kind: string)
+	g.waitFor = (g.waitFor or 0) + dt
+	if g.waitFor < chase.WAIT_GIVE then
+		return
+	end
+	if RunService:IsStudio() then
+		g.node:SetAttribute("WaitOut", string.format("%s %.1f %.1f", kind, g.waitFor, t))
+	end
+	g.gaveUp[target] = t + G.GIVE_UP
+	g.target, g.goal, g.stuckFor = nil, nil, 0
+	g.waitTarget, g.waitFor = nil, 0
+	g.swingLock, g.firstSwing = nil, nil
+end
+
 local function startAttack(g, kind: string, center: Vector3)
 	local spec = g.def[kind]
 	local t = now()
 	local fast = fastOf(g)
 	local wind = spec[1] * (if fast then fast.WINDUP else 1) -- GODS-FAST-001: 合図を短く（輪の大きさ・HP をへらす数は前と同じ）
 	g.attack = { kind = kind, center = center, radius = spec[3], damage = spec[2], at = t + wind }
+	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: 打つ番が来たら、待ちの秒を 0 にもどす
 	g.vel = Vector3.zero
 	-- GODS-FIGHT-001: 神さまは技の名前をえらぶ（見た目と、打たれた子のふっとび方だけ。輪・合図の長さ・HP をへらす数は kind のまま）
 	local F = g.res and g.res.fight
@@ -1689,12 +1709,7 @@ local function think(g, dt: number, anchors)
 				-- GODS-CHASE-004: 遠くにいて進めないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
 				-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）
 				if dist > strike * chase.REST_NEAR then
-					g.waitFor = (g.waitFor or 0) + dt
-					if g.waitFor >= chase.WAIT_GIVE then
-						g.gaveUp[target] = t + G.GIVE_UP
-						g.target, g.goal, g.stuckFor, g.waitFor = nil, nil, 0, 0
-						g.swingLock, g.firstSwing = nil, nil
-					end
+					waitTick(g, target, t, dt, chase, "rest")
 				end
 			end
 			publishMove(g)
@@ -1792,12 +1807,7 @@ local function think(g, dt: number, anchors)
 			-- GODS-CHASE-004: 神さまは、順番待ちが WAIT_GIVE 秒続いたら、いったんあきらめて歩き回る（GIVE_UP 秒後にまたねらう）。
 			-- main cc7e392 の確認: 高架の上の子を、遠くの地面でねらったまま 21.5 秒止まった（大はにわは前と同じく待つ）
 			if chase then
-				g.waitFor = (g.waitFor or 0) + dt
-				if g.waitFor >= chase.WAIT_GIVE then
-					g.gaveUp[target] = t + G.GIVE_UP
-					g.target, g.goal, g.stuckFor, g.waitFor = nil, nil, 0, 0
-					g.swingLock, g.firstSwing = nil, nil
-				end
+				waitTick(g, target, t, dt, chase, "crowd")
 			end
 		else
 			g.stuckFor += dt
@@ -2142,6 +2152,7 @@ function TownGiantService.firstFoe(player): boolean
 	g.intro, g.introUntil = true, t + F.LIFE
 	g.first = player
 	g.target, g.helloUntil = player, t + F.HELLO
+	g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
 	if phase ~= "fight" and introHoldUntil == nil then
 		introHoldUntil = t + F.LIFE
 	end
@@ -2262,6 +2273,7 @@ function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: nu
 			if fightable(player) and t >= (g.gaveUp[player] or 0) then
 				if g.target == nil and g.state == "walk" then
 					g.target, g.helloUntil = player, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO) -- 仲間に打たれたら、その子の方を向いて相手をする
+					g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
 				end
 			end
 			g.node:SetAttribute("Hp", math.ceil(g.hp))
