@@ -3,6 +3,17 @@
 > セッションが切れても続きから進められるように、1 セッションごとに追記する（新しいものを上に）。
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
+## GODS-SHADOW-001 歩き回る神さまのシャドーとスパー — Claude 2026-12-27
+
+> ブランチ `claude/gods-shadow-001`（main 8fc2e2f の上）。オーナー 2026-12-27 10:37 JST「徘徊している神々は、徘徊しながらシャドウボクシングするようにしてください。ステップを踏みながらパンチやキック、たまに神々同士でスパーリングしているところも機能として増やして。」
+- **読み**: 「徘徊している神々」＝歩き回っている大きな神さま（TownGiantService）と、だれの仲間でもない小さい神さま 500 体（MiniWander）の両方。仲間の小さい神さま・子をおそっている神さまは前のまま。
+- **変えたファイル**: `src/client/GodShadow.luau`（新・技の形を TownGiants から移し、シャドーとスパーの形を作る）・`src/client/TownGiants.luau`・`src/client/TownMinis.luau`・`src/server/TownGiantService.luau`（スパーの相手えらびだけ）・`src/shared/Config.luau`（`GODS_SHADOW`）・SPEC FR-2C.59c・QA-017
+- **人間が Studio Play で見る 5 項目**: ①大きな神さまが歩きながらパンチ ②止まるとステップしてキックもまざる ③ときどき 2 体が向き合って打つ・受けるをかわる ④13 倍で近づくと前どおりおそわれる ⑤小さい神さまもシャドー・となりの子とスパーし、技を当てると前どおり仲間になる
+- **クラウドの確かめ**: luau-compile（5 ファイル）・rojo build・かっこ・漢字・i18n strict PASS。GodShadow の形を 800 回つくるテスト（Vector3 の写し）PASS
+- **PC 1 回目（53ffce3）**: QA-017 手順 1〜8 PASS・p95 はふえない（A06 19.86→19.60 ms）。見つけたこと: SparWith が片方だけ残る・同じ 2 体がすぐ組みなおす
+- **Codex A1（53ffce3）FIX-NEEDED**: P1 2（大きさのちがう 2 体の拍がずれる・待たせた相手の待ちがやめても残る／古い属性）・P2 2（着いた時に高さ・かべを見ない・小さい神さまのずれが仲間になっても残る）→ 2 回目のコミットで全部直した（拍は 2 体の平均・releaseReserve／watchSpar／clearSpar で 2 体とも片づける・高さとかべを見直す・ずれをすてる・COOLDOWN 20 秒）
+- **NOT RUN**: 直しのあとの Studio・Codex A2・2 人以上・実機
+
 ## FIRST-SMASH-001 まだ技を出していない子に、お手本のドカーンを 1 回見せる — Claude 2026-12-27
 
 > ブランチ `claude/first-smash-001`（main 0b02a9c の上）。3 時間ごとの確認（12/27 9:00）の直し。
