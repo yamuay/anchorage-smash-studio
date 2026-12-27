@@ -762,6 +762,11 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	-- GODS-FAST-001（Codex #458 A1 P1）: ふっとんだあとは、神さまが 1 回打つ（strike）まで、次はふっとばない（合図も止めない）。
 	-- 起き上がりの GAP だけだと、easy のふみつけ（合図 0.72 秒）が出る前にまたふっとばせ、何人かの前げりで合図も消せた。
 	-- 子がいなくて打てないときも ずっと飛ばないままにしないよう、SWING_MAX 秒でとける
+	-- 守り（swingLock・firstSwing）は、ふっとんだ時にねらっていた子との戦いの間だけ。その子を見失った・帰る・別の子に替わったら、
+	-- 次の戦いへ引きつがない（Codex #458 A4 P2）
+	if (g.swingLock or g.firstSwing) and (g.swingFor == nil or g.target ~= g.swingFor) then
+		g.swingLock, g.firstSwing, g.swingFor = nil, nil, nil
+	end
 	if t < (g.swingLock or 0) then
 		return false
 	end
@@ -860,6 +865,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
 	g.firstSwing = if g.swingLock then g.swingLock + (fast.FLY.FIRST_SWING or 0) else nil
+	g.swingFor = if g.swingLock then g.target else nil -- ねらう子がいない（nil）時は、次の技のときに守りが消える
 	setState(g, "fly", flyT)
 	publishMove(g, true)
 	return true
@@ -1065,7 +1071,7 @@ local function strike(g)
 	g.attack = nil
 	g.node:SetAttribute("Atk", nil)
 	local fast = fastOf(g)
-	g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001: 1 回打ったので、またふっとばせる（GAP は別に見る）
+	g.swingLock, g.firstSwing, g.swingFor = nil, nil, nil -- GODS-FAST-001: 1 回打ったので、またふっとばせる（GAP は別に見る）
 	setState(g, "recover", if fast then fast.RECOVER else 0.7) -- GODS-FAST-001: 打ったあと早く動き出す
 	g.nextAttackAt = now() + rng:NextNumber(g.def.cooldown[1], g.def.cooldown[2]) * (if fast then fast.COOLDOWN else 1)
 	if not atk then

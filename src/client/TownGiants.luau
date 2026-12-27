@@ -484,6 +484,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local state = node:GetAttribute("State")
 	local st = node:GetAttribute("ST")
 	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
+	local shake = Vector3.zero -- GODS-FAST-001: ふっとびを受け取った時のふるえ（かく姿勢にだけ足す）
 	-- GODS-FIGHT-001: ふっとんでいる神さまは、飛びはじめ（FlyFrom）から落ちる所（P）へ山なりに
 	-- GODS-CHASE-001: 建物の上へ・下へジャンプする神さま（jump）も同じ山なり
 	if state == "fly" or state == "jump" then
@@ -511,10 +512,11 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 					local w = math.clamp((since - stop) / math.max(ft - stop, 0.01), 0, 1)
 					local e = 1 - (1 - w) * (1 - w)
 					look.pos = from:Lerp(p, e) + Vector3.new(0, 4 * h * w * (1 - w), 0)
-					-- 受け取った時から FLY_SHAKE 秒、左右に小さくふるえる（だんだん小さく・見た目だけ）
+					-- 受け取った時から FLY_SHAKE 秒、左右に小さくふるえる（だんだん小さく）。かく姿勢にだけ足す
+					-- （look.pos に足すと、着地後の場所のつなぎにずれが残る。Codex #458 A4 P3）
 					local k = 1 - (now - (look.flySeenAt or now)) / FLY_SHAKE
 					if k > 0 then
-						look.pos += Vector3.new(-face.Z, 0, face.X) * (math.sin(now * 90) * 0.6 * look.size * k)
+						shake = Vector3.new(-face.Z, 0, face.X) * (math.sin(now * 90) * 0.6 * look.size * k)
 					end
 				else
 					look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
@@ -561,7 +563,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local bodyTilt, bob = CFrame.identity, 0
 	local head, armL, armR, legL, legR = CFrame.identity, CFrame.identity, CFrame.identity, CFrame.identity, CFrame.identity
 	local alpha = 0 -- 0 = ふつう・1 = 消えた
-	local offset = Vector3.zero
+	local offset = shake
 	if walking then
 		legL, legR = rotX(s * 0.5), rotX(-s * 0.5)
 		armL, armR = rotX(-s * 0.35), rotX(s * 0.35)
@@ -644,7 +646,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	if pose then
 		bodyTilt = angles(pose.body)
 		head, armL, armR, legL, legR = angles(pose.head), angles(pose.armL), angles(pose.armR), angles(pose.legL), angles(pose.legR)
-		offset = f * (pose.lunge * G.BODY.HEIGHT * size)
+		offset += f * (pose.lunge * G.BODY.HEIGHT * size)
 		bob = -pose.drop * G.BODY.HEIGHT * size
 		if shadow then
 			local h = G.BODY.HEIGHT * size
