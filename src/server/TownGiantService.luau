@@ -1041,10 +1041,14 @@ end
 -- 同じ回の中の一歩の前後ではくらべない＝子が同じだけにげつづけても時計は止まらない（Codex A6 P2）。
 -- g.waitFor を 0 にもどす所（打つ・飛ぶ・ふっとぶ・技がとどく・ねらう子が変わる など）のあとは、記録を今のきょりから取り直す
 local function waitTick(g, target: Player, t: number, dt: number, dist: number, chase, kind: string)
-	if (g.waitFor or 0) <= 0 or g.waitBest == nil then
-		g.waitBest = dist
-	elseif dist < g.waitBest - 1 then
-		g.waitBest, g.waitFor = dist, 0
+	if (g.waitFor or 0) <= 0 or g.waitBest == nil or g.waitPos == nil then
+		g.waitBest, g.waitPos = dist, g.pos
+	elseif dist > g.waitBest then
+		-- 子が遠ざかった: 記録を取り直す（追い直しの始まりからの近づきで見る）。時計は止めない（Codex A7 P2）
+		g.waitBest, g.waitPos = dist, g.pos
+	elseif dist < g.waitBest - 1 and flat(g.pos - g.waitPos).Magnitude >= 1 then
+		-- 神さまが自分で動いて近づいた時だけ 0 にもどす（止まったままの神さまに、子がふっとんで近づいただけでは消さない）
+		g.waitBest, g.waitPos, g.waitFor = dist, g.pos, 0
 		return
 	end
 	g.waitFor = (g.waitFor or 0) + dt
@@ -1720,7 +1724,8 @@ local function think(g, dt: number, anchors)
 			-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）。一歩が動けても動けなくても、
 			-- この回の始めのきょりを前の回までの記録とくらべる（Codex A5・A6 P2）。
 			-- 子が近く（近づく線から 1 studs まで）にいる時は待たされていないので、0 にもどす（着く直前の一歩であきらめない。Codex A3・A6 P2）
-			if dist <= strike * chase.REST_NEAR + 1 then
+			-- 線の中かどうかは、一歩のあとのきょりで見る（道が空いた回に線へ着いたら、その回で 0。Codex A7 P2）
+			if flat(hrp.Position - g.pos).Magnitude <= strike * chase.REST_NEAR + 1 then
 				g.waitFor = 0
 			else
 				waitTick(g, target, t, dt, dist, chase, "rest")
