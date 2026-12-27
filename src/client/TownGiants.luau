@@ -22,6 +22,8 @@ local SoundFx = require(script.Parent.SoundFx)
 local G = Config.TOWN_GIANTS
 local GF = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.FIGHT -- GODS-FIGHT-001
 local GC = Config.TOWN_GODS and Config.TOWN_GODS.GIANT and Config.TOWN_GODS.GIANT.CHASE -- GODS-CHASE-001
+-- GODS-FAST-001: 大きな神さまとの戦いを速くする数（切ってあれば nil = 前と同じ見た目）
+local GFAST = if GF and GF.ENABLED and GF.FAST and GF.FAST.ENABLED then GF.FAST else nil
 local CHASE_ON = GC ~= nil and GC.ENABLED == true
 local SH = if type(Config.GODS_SHADOW) == "table" and Config.GODS_SHADOW.ENABLED == true then Config.GODS_SHADOW else nil -- GODS-SHADOW-001
 local SHG = SH and SH.GIANT
@@ -54,6 +56,12 @@ local GodShadow = require(script.Parent.GodShadow)
 local GUARD_L, GUARD_R, EL, ER = GodShadow.GUARD_L, GodShadow.GUARD_R, GodShadow.EL, GodShadow.ER
 local MOVES = GodShadow.MOVES
 local SNAP, HOLD, BACK = 0.09, 0.35, 0.3 -- 打ちぬく秒・その形のまま・もどる秒（サーバーの recover 0.7 秒の中）
+if GFAST then
+	-- GODS-FAST-001: サーバーの recover が短い（GFAST.RECOVER）ので、同じ割合でちぢめる（打ちぬきは少しだけ速く）
+	local k = math.clamp(GFAST.RECOVER / 0.7, 0.2, 1)
+	SNAP, HOLD, BACK = 0.09 * math.max(k, 0.7), 0.35 * k, 0.3 * k
+end
+local FLINCH_SHOW = 0.16 -- GODS-FAST-001: 当たるたびの のけぞりを見せる秒（見た目だけ）
 local ease = GodShadow.ease
 local blendPose = GodShadow.blend
 
@@ -479,7 +487,20 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 					look.pos = b:Lerp(p, (go - l1 - l2) / math.max(l3, 0.01))
 				end
 			else
-				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+				local stop = node:GetAttribute("FlyStop")
+				if typeof(stop) == "number" and stop > 0 and ft > stop then
+					-- GODS-FAST-001: 当たった一しゅん止まって（少しふるえる）、ぐんと飛び出して終わりにゆるむ（サーバーの flyEaseOut と同じ式）
+					if since < stop then
+						local side = Vector3.new(-face.Z, 0, face.X)
+						look.pos = from + side * (math.sin(now * 90) * 0.6 * look.size)
+					else
+						local w = math.clamp((since - stop) / (ft - stop), 0, 1)
+						local e = 1 - (1 - w) * (1 - w)
+						look.pos = from:Lerp(p, e) + Vector3.new(0, 4 * h * w * (1 - w), 0)
+					end
+				else
+					look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+				end
 			end
 			look.face = face
 		end
@@ -559,7 +580,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	elseif state == "fly" and look.rig then
 		-- のけぞって、うしろへ 1 回転しながら飛ぶ（たおれる・こわれる見せ方はしない）
 		local ft = node:GetAttribute("FlyT")
-		local u = if typeof(ft) == "number" and ft > 0 then math.clamp(since / ft, 0, 1) else 1
+		local stop = node:GetAttribute("FlyStop")
+		stop = if typeof(stop) == "number" then stop else 0
+		local u = if typeof(ft) == "number" and ft > stop then math.clamp((since - stop) / (ft - stop), 0, 1) else 1
 		spin = rotX(2 * math.pi * ease(u))
 		pose = { body = Vector3.zero, head = V(-0.3, 0, 0), waist = V(0.2, 0, 0), armL = V(0.6, 0, -1.3), armR = V(0.6, 0, 1.3), elbowL = V(0.4, 0, 0), elbowR = V(0.4, 0, 0),
 			legL = V(0.5, 0, -0.15), legR = V(0.2, 0, 0.15), kneeL = V(-0.8, 0, 0), kneeR = V(-0.4, 0, 0), lunge = 0, drop = 0 }
@@ -572,7 +595,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			elbowL = V(0.3 * k, 0, 0), elbowR = V(0.3 * k, 0, 0), legL = V(1.0 * k, 0, 0), legR = V(0.5 * k, 0, 0), kneeL = V(-1.3 * k, 0, 0), kneeR = V(-0.8 * k, 0, 0), lunge = 0, drop = 0 }
 	elseif state == "land" and look.rig then
 		-- 着地: しゃがんでから、かまえて立つ
-		local landT = if GF then GF.FLY.LAND else 0.5
+		local landT = if GFAST then GFAST.FLY.LAND elseif GF then GF.FLY.LAND else 0.5
 		local k = 1 - ease(math.clamp(since / landT, 0, 1))
 		pose = { body = V(-0.25 * k, 0, 0), head = V(0.1 * k, 0, 0), waist = Vector3.zero, armL = GUARD_L * (1 - k * 0.5), armR = GUARD_R * (1 - k * 0.5),
 			elbowL = EL, elbowR = ER, legL = V(0.6 * k, 0, 0), legR = V(0.6 * k, 0, 0), kneeL = V(-1.1 * k, 0, 0), kneeR = V(-1.1 * k, 0, 0), lunge = 0, drop = 0.1 * k }
@@ -715,6 +738,16 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local flash = now < look.flashUntil
 	if flash and state ~= "down" then
 		bodyTilt *= rotX(0.06)
+	end
+	-- GODS-FAST-001: 当たるたびに、当てられた向きへ短くのけぞる（サーバーの FlinchAt。見た目だけ）
+	local flinchAt = node:GetAttribute("FlinchAt")
+	if GFAST and typeof(flinchAt) == "number" and state == "walk" then
+		local fu = (now - flinchAt) / FLINCH_SHOW
+		if fu >= 0 and fu < 1 then
+			local k = math.sin(fu * math.pi)
+			bodyTilt *= rotX(-0.28 * k)
+			head *= rotX(-0.25 * k)
+		end
 	end
 	local root = CFrame.lookAt(pos + offset + Vector3.new(0, bob, 0), pos + offset + Vector3.new(0, bob, 0) + f)
 	if spin ~= CFrame.identity then
