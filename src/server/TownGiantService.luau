@@ -1698,6 +1698,9 @@ local function think(g, dt: number, anchors)
 				local now2 = flat(hrp.Position - g.pos).Magnitude
 				if now2 < dist - 0.5 then
 					g.waitFor = 0 -- GODS-CHASE-004（Codex A4 P2）: この一歩で子に近づけたら、待ちの秒を 0 にもどす（いちばん近い記録 restBest は stuckFor 用）
+				else
+					-- 一歩は動けたが近づけていない（子が同じだけにげる・横へ曲がっただけ）: 止まっているのと同じに数える（Codex A5 P2）
+					waitTick(g, target, t, dt, chase, "rest")
 				end
 				if g.restBestFor ~= target or (g.restBestUntil or 0) < t then
 					g.restBestFor, g.restBest = target, dist

@@ -14,7 +14,8 @@
 - **Codex A2（PC・1d8ec32）FAIL・P2 3 件を直した**: (1) 打つ番が来た時（startAttack）・ふっとばされた時にも待ちの秒を 0 に。(2) あきらめた時に `g.waitTarget` も消し、think の外でねらいを付ける 3 か所（打ち返し・最初の神さま・仲間に打たれた時）でも 0 から数える。打ち返しが gaveUp を見ない（歩き回っている神さまを打つとふり向く）のは前からの決まりなので変えていない。(3) 2 つの出口を `waitTick` にまとめ、Studio の中だけ属性 `WaitOut`（種類・秒・時刻）を書く。QA-012 手順 12 に記録の取り方と書きとめる項目を足した。
 - **Codex A3（PC・246403f）FAIL・P2 2 件を直した**: (1) 技がとどく所にいる間（体をはなす動きをふくむ）と、待ちの間に子が近くへ来た時は、待ちの秒を 0 に。(2) QA-012 手順 12 に「進めたと確かめてから 8 秒は出口なし → 止まりつづけて 8 秒で出口」の線と、近づいてまたはなれる順を足した。
 - **Codex A4（PC・05b9a13）FAIL・P2 2 件を直した**: (1) 待ちの間の歩きは、その一歩で子に 0.5 studs より近づけたら待ちの秒を 0 に（前は、その待ちの中のいちばん近い記録より近い時だけ。いちばん近い記録は stuckFor 用に残した）。(2) QA-012 手順 12 に 2 組（遠ざかったあと歩き直す形・技がとどく所で体をはなす形）を足した。Codex は、遠くで止まりつづける神さまが今も 8 秒まで数えることを確かめている。
-- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
+- **Codex A5（PC・4965037）FAIL・P2 2 件を直した**: (1) 待ちの間、一歩は動けたが子に近づけていない時（子が同じだけにげる・横へ曲がっただけ）も待ちの秒に数える。(2) QA-012 手順 12 の組 (b) を「先に順番待ちを 7 秒ためてから」に直し、組 (c)（にげつづける子）を足した。
+- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile- **確かめ（クラウド）**: PASS: luau-compile・check-luau-brackets・check-kids-kanji・i18n --check --strict・check-pipeline・rojo build 7.7.1。NOT RUN: Studio（QA-012 手順 11・12）・Codex・2 人以上・スマホ実機。
 
 ## GODS-CHASE-003 高架の上に残る神さまの残りを直す — Claude 2026-12-27
 
