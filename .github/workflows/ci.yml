@@ -68,6 +68,9 @@ jobs:
       - name: 街の神さまの名簿（GODS-UNIQUE-001。1 柱 1 か所・場所がある・名前の訳がある）
         run: python scripts/check-gods-unique.py
 
+      - name: 神さまの名前の札の 3 ページ（GOD-TALK-001。名簿の全員に説明・なるほど・キックボクシングで例えると・9 言語の訳）
+        run: python scripts/check-god-book.py
+
       - name: 新しい神さまの体の表（GODS-UNIQUE-001。上げた id と関節から作った表が新しい）
         run: python scripts/gen-god-bodies.py --check
 

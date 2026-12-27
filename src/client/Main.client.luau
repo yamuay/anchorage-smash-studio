@@ -45,6 +45,7 @@ local RefereeSign = require(Client.RefereeSign) -- P2-REFEREE-001
 local AnchorPHud = require(Client.AnchorPHud) -- ANCHOR-P-001
 local PlayBeacon = require(Client.PlayBeacon) -- BRUSH-MARKER-001
 local GodTags = require(Client.GodTags) -- E2E-FIX-001
+local GodTalkTags = require(Client.GodTalkTags) -- GOD-TALK-001: 神さまの名前の札のタップで 3 ページの話
 
 -- SAFETY-001: 自由チャットを出さない（旧チャットと TextChat の両方）
 task.spawn(function()
@@ -108,6 +109,7 @@ RefereeSign.init() -- P2-REFEREE-001。レフェリーの合図（ジムの 2 �
 LastThirty.init() -- P2-LAST30-001。ラスト30秒の盛り上げ（字・ふちの帯・時計・BGM・ライト・太鼓。ジムの 2 人以上の試合だけ）
 PlayBeacon.init() -- BRUSH-MARKER-001。街の遊びの台の上の、遠くから見える目印（本人の画面だけ）
 GodTags.init() -- E2E-FIX-001。街の神さまの名札・吹き出しが画面の上で重なったら、ずらす（本人の画面だけ）
+GodTalkTags.init() -- GOD-TALK-001。街の神さま（小さい・大きい）の名前の札をタップすると、名所と同じ板に 3 ページ（本人の画面だけ）
 require(Client.GiantTryUI).init() -- ONBOARD-GIANT-001。はじめての人の「どっちで遊ぶ？」と、ねらうビルの光る輪（本人の画面だけ）
 require(Client.FirstHitGuide).init() -- ONBOARD-HIT-001。はじめての人に、最初の技を出すまで技のボタンを指し示す（本人の画面だけ）
 require(Client.RankHud).init() -- RETAIN-RANK-001。ドカーン・ランクとミッション（左上の札・ランクアップの帯・ワープの門の板。本人だけ）

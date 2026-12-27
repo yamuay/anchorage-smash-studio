@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local LandmarkBook = require(Shared.LandmarkBook)
+local GodBook = require(Shared.GodBook) -- GOD-TALK-001: 神さまの名前の札のタップでも、同じ板に 3 ページで出す
 
 local ClientState = require(script.Parent.ClientState)
 local UI = require(script.Parent.UI)
@@ -49,7 +50,8 @@ local faceW = 0 -- 左のコーチの顔の場所（顔が無ければ 0。showP
 -- カードのページのならび（題・本文・英語）。kick（キックボクシングで例えると）があるカードは 3 ページ
 local function pagesOf(card)
 	local pages = {
-		{ title = T.coach .. "：" .. card.name, text = card.story, en = card.en },
+		-- GOD-TALK-001: 神さまのカードは題を神さまの名前だけにする（「ガネーシャ：ガネーシャ」にならないように）
+		{ title = if card.god then card.name else T.coach .. "：" .. card.name, text = card.story, en = card.en },
 	}
 	if type(card.naruhodo) == "string" then -- LM100-TALK-002 で新しい 74 か所（LandmarkBook100）にも入れた（109 か所すべて 3 ページ）
 		table.insert(pages, { title = T.naruhodo, text = card.naruhodo, en = card.en2 })
@@ -225,8 +227,10 @@ local function build()
 end
 
 -- tapped = true: 名前の札を本人がタップした（街のモンコン中でも出す。オーナー 2026-12-10「テキストをタップしてもガネーシャの一言がでない」）
+-- GOD-TALK-001: id が名所の表に無ければ、神さまの表（GodBook・名簿の id）を見る（名所の id はみな lm_ で始まるので、かぶらない）
 function LandmarkTalk.show(id, tapped: boolean?)
-	local card = LandmarkBook.get(id)
+	local landmark = LandmarkBook.get(id)
+	local card = landmark or (GodBook.get(id) :: any)
 	if not card or not frame then
 		return
 	end
@@ -240,7 +244,9 @@ function LandmarkTalk.show(id, tapped: boolean?)
 	end
 	LoreLine.hide() -- 出ているコーチのひとことは閉じる（同じ所に重ならないように）
 	Zukan.close() -- P2-ZUKAN-001: ずかんとは同時に開かない
-	Zukan.seen(id) -- P2-ZUKAN-001: 話を見た名所は、あとからずかんの中で取れる
+	if landmark then
+		Zukan.seen(id) -- P2-ZUKAN-001: 話を見た名所は、あとからずかんの中で取れる（神さまはずかんに入れない）
+	end
 	current = card
 	page = 1
 	ClientState.landmarkOpen = true
