@@ -1456,7 +1456,7 @@
         "ONBOARD-LOAD-001",
         "FIRST-SMASH-001"
       ],
-      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.READY.START_AFTER = 0 で前と同じ。Studio・2 人以上・実機は NOT RUN"
+      "notes": "オーナー 2026-12-26 の改善ループ。Config.ONBOARD.READY.START_AFTER = 0 で前と同じ。2 人以上・実機は NOT RUN"
     },
     {
       "id": "GOD-TALK-001",
