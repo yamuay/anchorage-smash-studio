@@ -767,7 +767,8 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	end
 	-- PC 2 回目: ほかの神さまが子を打って みんなが REST 秒待つ間に SWING_MAX が切れ、最初の合図をスマッシュキックで消してまたふっとばせた
 	-- → ふっとんだあとの最初の合図は、時間が切れていても止めない（打ち終わる〔strike〕まで）
-	if g.state == "windup" and g.firstSwing then
+	-- 前の戦いの分がいつまでも残らないよう、firstSwing は FIRST_SWING 秒で切れる（Codex #458 A3 P2）
+	if g.state == "windup" and g.firstSwing and t < g.firstSwing then
 		return false
 	end
 	local lost = 1 - math.clamp(g.hp / math.max(g.maxHp, 1), 0, 1)
@@ -858,7 +859,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.pos, g.vel = spot, Vector3.zero
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
-	g.firstSwing = if g.swingLock then true else nil
+	g.firstSwing = if g.swingLock then g.swingLock + (fast.FLY.FIRST_SWING or 0) else nil
 	setState(g, "fly", flyT)
 	publishMove(g, true)
 	return true

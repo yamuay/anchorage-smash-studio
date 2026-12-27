@@ -63,7 +63,7 @@ if GFAST then
 	local k = math.clamp(GFAST.RECOVER / 0.7, 0.2, 1)
 	FSNAP, FHOLD, FBACK = 0.09 * math.max(k, 0.7), 0.35 * k, 0.3 * k
 end
-local FLY_LAG = 0.05 -- GODS-FAST-001: ふっとびの止まりに足す、届くまでの遅れの上限（秒）
+local FLY_SHAKE = 0.12 -- GODS-FAST-001: ふっとびを受け取った時から、体が小さくふるえる秒（見た目だけ）
 local FLINCH_SHOW = 0.16 -- GODS-FAST-001: 当たるたびの のけぞりを見せる秒（見た目だけ）
 local ease = GodShadow.ease
 local blendPose = GodShadow.blend
@@ -443,23 +443,18 @@ local function rotX(a: number): CFrame
 end
 
 -- GODS-FAST-001: ふっとびの「止まる」秒（ST からの秒）。サーバーの FlyStop（0 もふくむ数）があるときだけ（nil = 前の飛び方）。
--- 状態が画面に届くまでの遅れで止まる間が見えなくならないよう、受け取った時から FlyStop 秒は止める（飛ぶ秒の半分まで。
--- 着く時刻は同じなので、その分 飛ぶ所が少し速くなる。PC 確認: 0.07 秒は届くまでに終わって見えなかった・Codex #458 A1 P3）
+-- 体の場所は、サーバーと同じ FlyStop・同じ式でかく（サーバーは同じ時刻でとちゅうのビルをこわすので、届くのがおそくても
+-- 体がビルに着く時とこわれる時が合う。Codex #458 A3 P2: 遅れの分を止まりに足すと、体が着く前にビルがこわれた）。
+-- 届くのがおそくて止まりが見えない分は、受け取った時から FLY_SHAKE 秒のふるえ（場所に足すだけの見た目）で見せる
 local function flyStopOf(look, node: Instance, st: any, now: number, ft: number): number?
 	local stop = node:GetAttribute("FlyStop")
 	if typeof(stop) ~= "number" or typeof(st) ~= "number" or ft <= 0 then
 		return nil
 	end
-	if stop <= 0 then
-		return 0 -- 止まりなし（飛び方は ease-out のまま。サーバーの arcAt と同じ）
-	end
 	if look.flySeenST ~= st then
 		look.flySeenST, look.flySeenAt = st, now
 	end
-	local seen = math.max(0, (look.flySeenAt :: number) - st)
-	-- Codex #458 A2 P2: 届くのがおそい分をぜんぶ止まりに足すと、サーバーがビルをこわす時刻（HITSTOP から数える）より
-	-- 体がおくれて着く。足すのは FLY_LAG 秒まで（ずれはその中におさまる）
-	return math.min(stop + math.min(seen, FLY_LAG), ft * 0.5)
+	return math.clamp(stop, 0, ft * 0.5)
 end
 
 -- 合図の長さ（秒）。サーバーが書いた AtkT を先に（神さまは KINDS にない）
@@ -513,13 +508,13 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 				local stop = flyStopOf(look, node, st, now, ft)
 				if stop then
 					-- GODS-FAST-001: 当たった一しゅん止まって（少しふるえる）、ぐんと飛び出して終わりにゆるむ（サーバーの arcAt と同じ式）
-					if since < stop then
-						local side = Vector3.new(-face.Z, 0, face.X)
-						look.pos = from + side * (math.sin(now * 90) * 0.6 * look.size)
-					else
-						local w = math.clamp((since - stop) / math.max(ft - stop, 0.01), 0, 1)
-						local e = 1 - (1 - w) * (1 - w)
-						look.pos = from:Lerp(p, e) + Vector3.new(0, 4 * h * w * (1 - w), 0)
+					local w = math.clamp((since - stop) / math.max(ft - stop, 0.01), 0, 1)
+					local e = 1 - (1 - w) * (1 - w)
+					look.pos = from:Lerp(p, e) + Vector3.new(0, 4 * h * w * (1 - w), 0)
+					-- 受け取った時から FLY_SHAKE 秒、左右に小さくふるえる（だんだん小さく・見た目だけ）
+					local k = 1 - (now - (look.flySeenAt or now)) / FLY_SHAKE
+					if k > 0 then
+						look.pos += Vector3.new(-face.Z, 0, face.X) * (math.sin(now * 90) * 0.6 * look.size * k)
 					end
 				else
 					look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
