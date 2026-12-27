@@ -28,7 +28,7 @@ export type Card = {
 	at: { { number } },
 	r: number,
 	tag: { number }?,
-	tagY: number?, -- 札の下の屋根の高さ（まわりの舁き山・木を拾って札が浮く名所だけ）
+	tagY: number?, -- 札の下の屋根の高さ（まわりの舁き山・木を拾って札が浮く名所だけ。Studio で部品の箱のてっぺんを測った値: 櫛田 44.5 / 13・筥崎 43.2 / 13）
 }
 
 LandmarkBook.LIST = {
@@ -61,7 +61,7 @@ LandmarkBook.LIST = {
 		en3 = "Like warming up and stretching every day: that's where strength comes from.",
 	},
 	{
-		id = "lm_kushida", name = "櫛田神社", at = { { -150, 26 } }, r = 18, tag = { -157.5, 26 }, tagY = 5.7,
+		id = "lm_kushida", name = "櫛田神社", at = { { -150, 26 } }, r = 18, tag = { -157.5, 26 }, tagY = 3.4,
 		story = "博多の人に「お櫛田さん」とよばれる神社。757年にできたと伝わるよ。7月の博多祇園山笠は、この神社のお祭りなんだ。境内には、山笠の大きなかざり山が一年中かざってあって、いつ来ても見られるよ。さらに秋の「博多おくんち」もこの神社のお祭りで、博多の町の人の心のよりどころなんだ。",
 		naruhodo = "山笠は1241年、おぼうさんが台に乗って水をまき、病気をはらったのが始まりと伝わるよ。だから今も、走る山に水をかけるんだ。山笠の最後の日の朝早く、重さ1トンほどの山をかついで、町の中をおよそ5キロ走る「追い山」が行われるよ。そのスタートは、この神社の境内なんだ。",
 		en = "Kushida Shrine, said to date from 757, holds the Hakata Gion Yamakasa festival.",
@@ -106,7 +106,7 @@ LandmarkBook.LIST = {
 		en3 = "Like copying a skilled fighter's moves until they become yours.",
 	},
 	{
-		id = "lm_hakozaki", name = "筥崎宮", at = { { -208, 35 } }, r = 20, tag = { -208, 50 }, tagY = 4.8,
+		id = "lm_hakozaki", name = "筥崎宮", at = { { -208, 35 } }, r = 20, tag = { -208, 50 }, tagY = 3.3,
 		story = "日本の三大八まん宮の一つといわれる神社。1100年ほど前にできたよ。9月の「放生会」のお祭りには、出店がたくさんならぶよ。放生会は、生き物の命を大切にするお祭りで、1000年以上続いているんだ。1月には、木の玉を男の人たちがうばい合う「玉せせり」というお祭りもあるよ。",
 		naruhodo = "モンゴルの大軍がせめてきたあと、昔の天のうの字「てき国こうふく」を大きく写した額が、門にかけられたよ。参道は海まで真っすぐなんだ。門をくぐってふり返ると、参道の先に海の方の鳥居が見えるよ。昔の人は、海の向こうからせめてくる力に負けないよう、この神社にいのったんだ。",
 		en = "One of Japan's three great Hachiman shrines, about 1,100 years old.",
