@@ -47,6 +47,7 @@ local function hide()
 end
 
 local placeBody -- 下で決める（本文の場所）
+local wideFolded = false -- 横長の板を、題とボタンの 1 行だけにたたんでいるか（place が決める。空きがとてもせまいときだけ）
 local faceW = 0 -- 左のコーチの顔の場所（顔が無ければ 0。showPage でも使うので上で決める）
 
 -- カードのページのならび（題・本文・英語）。kick（キックボクシングで例えると）があるカードは 3 ページ
@@ -79,7 +80,7 @@ local function showPage()
 	local enText = p.en
 	local showEn = Intl.on() and type(enText) == "string"
 	en.Text = showEn and enText or ""
-	en.Visible = showEn
+	en.Visible = showEn and not wideFolded
 	placeBody(showEn)
 	pageLabel.Text = page .. " / " .. #pages
 	nextBtn.Visible = page < #pages
@@ -144,6 +145,8 @@ local WIDE_MAX_W_FRACTION = 0.46 -- 画面の横幅のこれまで（まん中�
 local WIDE_BOTTOM_FRACTION = 0.75 -- 右下にボタンが 1 つも見つからないときの、板の下のはし（gui の高さのこれまで）
 local WIDE_MIN_SCALE = 0.7
 local WIDE_MIN_W, WIDE_MIN_H = 270, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
+local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
+local WIDE_RIGHT_MARGIN = 8 -- 画面の右のはしからの余白（px）
 local EDGE_GAP = 6 -- ほかのボタンとのすき間
 local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
@@ -205,7 +208,8 @@ local function wideBottom(): number
 	local panel = UI.gui:FindFirstChild("SmashFightPanel")
 	if panel and panel:IsA("GuiObject") and shown(panel) then
 		for _, d in ipairs(panel:GetDescendants()) do
-			if d:IsA("GuiButton") and d.Name ~= "SpecialButton" and shown(d) then
+			-- SpecialCharge = 必殺のためるゲージ（Frame。ガードの上に出る）。ボタンでないが、板をかけない（Codex PR #457 3 回目 P2）
+			if (d:IsA("GuiButton") or d.Name == "SpecialCharge") and d:IsA("GuiObject") and d.Name ~= "SpecialButton" and shown(d) then
 				above(d)
 			end
 		end
@@ -244,24 +248,40 @@ local function place()
 		local top = wideTop()
 		local bottom = wideBottom()
 		local guiW = UI.gui.AbsoluteSize.X
-		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
-		k = math.min(k, guiW * WIDE_MAX_W_FRACTION / WIDE_W, (bottom - top) / WIDE_H)
-		-- 板の右のはし（gui の中の x）。必殺のボタンが板の高さの中に出ているときは、その左までにする（幅は、左のスティックの場所〔左 4 割〕の外まで）
-		local right = guiW - math.floor(10 * math.max(WIDE_MIN_SCALE, k))
+		-- 先に板の右のはし（gui の中の x）を決める。必殺のボタンが板の高さの中に出ているときは、その左まで。
+		local right = guiW - WIDE_RIGHT_MARGIN
 		local special = specialButton()
 		if special and relTop(special) < bottom and relTop(special) + special.AbsoluteSize.Y > top then
 			right = math.min(right, special.AbsolutePosition.X - UI.gui.AbsolutePosition.X - EDGE_GAP)
-			-- 左のはしは、ふだんと同じ「右から横幅の 46% まで」（まん中のキャラにかけない）。入らない分は倍率と幅をちぢめる
-			-- （4 回目の Studio 確認: 前はスティックの場所の外までゆるしていて、よけた板がキャラの頭と体をかくした）
-			k = math.min(k, (right - guiW * WIDE_LEFT_FRACTION) / WIDE_W)
 		end
-		-- 倍率が下限を下回るときは、字を下限より小さくせず、板の高さ・幅のほうを空きに合わせてちぢめる（本文はスクロールで読む）。
-		-- 前は下限に引き上げるだけで、空きがせまいと板が下のボタンや左のスティックの場所にはみ出した（Codex PR #457 2 回目 P2）
+		-- 使える幅・高さ（画面の px）。左のはしは、いつも「横幅の 54% より右」（まん中のキャラにかけない。必殺をよけたときも同じ。
+		-- 4 回目の Studio 確認: よけた板がキャラの頭と体をかくした）。右のはしを引いたあとの幅で決める（Codex PR #457 3 回目 P2）
+		local availW = right - guiW * WIDE_LEFT_FRACTION
+		local availH = bottom - top
+		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
+		k = math.min(k, availW / WIDE_W, availH / WIDE_H)
+		-- 倍率が下限を下回るときは、字を下限より小さくせず、板の高さ・幅のほうを空きに合わせてちぢめる（本文はスクロールで読む。Codex 2 回目 P2）。
+		-- いちばん小さい形（WIDE_MIN_W × WIDE_MIN_H）も入らないときは、本文をたたんで題とボタンの 1 行だけにし（「次」「×」は押せる）、
+		-- それでも入らない分だけ倍率を下げる。こうして、空きがどんなにせまくても、まわりのボタンとキャラにはかけない（Codex 3 回目 P2）
 		local w, h = WIDE_W, WIDE_H
+		local folded = false
 		if k < WIDE_MIN_SCALE then
 			k = WIDE_MIN_SCALE
-			h = math.clamp(math.floor((bottom - top) / k), WIDE_MIN_H, WIDE_H)
-			w = math.clamp(math.floor((right - guiW * WIDE_LEFT_FRACTION) / k), WIDE_MIN_W, WIDE_W)
+			w = math.min(WIDE_W, math.floor(availW / k))
+			h = math.min(WIDE_H, math.floor(availH / k))
+			if w < WIDE_MIN_W or h < WIDE_MIN_H then
+				folded = true
+				h = WIDE_FOLD_H
+				w = math.max(w, WIDE_MIN_W)
+				k = math.max(0.3, math.min(WIDE_MIN_SCALE, availW / w, availH / h))
+			end
+		end
+		wideFolded = folded
+		if bodyScroll then
+			bodyScroll.Visible = not folded
+		end
+		if en and folded then
+			en.Visible = false
 		end
 		if talkScale then
 			talkScale.Scale = k
@@ -271,13 +291,14 @@ local function place()
 		frame.AnchorPoint = Vector2.new(1, 0)
 		frame.Position = UDim2.new(0, right, 0, top)
 		frame.Size = UDim2.new(0, w, 0, h)
-		placeChrome(true)
-		if fitBody then
-			fitBody()
-		end
+		placeChrome(true) -- 中で placeBody → fitBody（本文の高さの測り直し）まで行う
 		return
 	end
 	curW, curH = BASE_W, BASE_H
+	wideFolded = false
+	if bodyScroll then
+		bodyScroll.Visible = true
+	end
 	frame.AnchorPoint = Vector2.new(0, 0)
 	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
 	local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
@@ -289,10 +310,7 @@ local function place()
 	end
 	frame.Position = UDim2.new(0, math.floor(10 * k), 0, top)
 	frame.Size = UDim2.new(0, BASE_W, 0, BASE_H)
-	placeChrome(false)
-	if fitBody then
-		fitBody()
-	end
+	placeChrome(false) -- 中で placeBody → fitBody まで行う
 end
 
 -- 板が出ている間、まわりのボタン（通報・メニュー・右下のボタン・必殺・ジャンプ）の出る・消える・動くを見て、変わったら置き直す。
