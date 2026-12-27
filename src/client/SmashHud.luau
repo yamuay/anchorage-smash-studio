@@ -503,12 +503,43 @@ local function attackGap(technique)
 	return math.max(gap, SizeRules.orderGap(lastTech, technique, S.COMBAT.WINDUP, pad, lastExtra, myExtra()))
 end
 
-local function attack(technique)
+-- FEEL-001: 先行入力。次の技を出せるまで残り Config.INPUT.BUFFER 秒以内に押した技は捨てずにおぼえ、出せるようになった瞬間に 1 回だけ出す。
+-- おぼえるのは最後に押した 1 つだけ（連打で技がたまらない）。出す時にもう一度ふつうの決まり（画面・モンコン・必殺技の最中・間）を見るので、
+-- サーバーが受け付けない技は送らない。サーバーの数え方・間（COOLDOWN）は変えない
+local BUFFER = Config.INPUT.BUFFER or 0
+local buffered = nil -- { fn = 出す関数, arg = 区分, token = 番号 }
+local bufferToken = 0
+
+local function bufferPress(fn, arg, wait)
+	if not (BUFFER > 0) or wait > BUFFER or wait <= 0 then
+		return
+	end
+	bufferToken += 1
+	local token = bufferToken
+	buffered = { fn = fn, arg = arg, token = token }
+	task.delay(wait + 0.005, function()
+		local b = buffered
+		if b and b.token == token then
+			buffered = nil
+			b.fn(b.arg, true) -- true = おぼえていた入力（もう一度はおぼえない）
+		end
+	end)
+end
+
+local function attack(technique, fromBuffer)
 	local now = os.clock()
 	local cooldown = attackGap(technique)
-	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
+	if ClientState.mode ~= "lobby" or not isReady() or now < specialUntil then
+		buffered = nil
 		return -- ロッカー・入場などの画面のときは出さない
 	end
+	if now - lastAttackAt < cooldown then
+		if not fromBuffer then
+			bufferPress(attack, technique, cooldown - (now - lastAttackAt)) -- FEEL-001: 少しだけ早い入力はおぼえておく
+		end
+		return
+	end
+	buffered = nil
 	lastAttackAt = now
 	lastTech = technique
 	lastExtra = myExtra()
@@ -523,7 +554,7 @@ end
 -- 間かくはふだんと同じ数え方（次に出す技の区分の COOLDOWN）。受け付けられないときは並びを進めない。
 -- 3 つ目の値 true は「かんたん操作の技」という知らせ（サーバーはコンビに数えない。自分のごほうびを減らす向きだけなので信じてよい）
 local easyStep, easyAt = 1, -math.huge
-local function easyAttack()
+local function easyAttack(_, fromBuffer)
 	if not E.ENABLED then
 		return
 	end
@@ -534,9 +565,17 @@ local function easyAttack()
 	local step = E.SEQ[easyStep]
 	local technique, gesture = step[1], step[2]
 	local cooldown = attackGap(technique)
-	if ClientState.mode ~= "lobby" or not isReady() or now - lastAttackAt < cooldown or now < specialUntil then
+	if ClientState.mode ~= "lobby" or not isReady() or now < specialUntil then
+		buffered = nil
 		return
 	end
+	if now - lastAttackAt < cooldown then
+		if not fromBuffer then
+			bufferPress(easyAttack, nil, cooldown - (now - lastAttackAt)) -- FEEL-001: 先行入力
+		end
+		return
+	end
+	buffered = nil
 	lastAttackAt = now
 	lastTech = technique
 	lastExtra = myExtra()
@@ -576,6 +615,39 @@ local function setGuard(on)
 	end
 	guardHeld = on
 	Remotes.Guard:FireServer(on)
+end
+
+-- FEEL-001: 技のボタンは押した瞬間に出す（指をはなすまで待たない。はなした時に出すと、スマホで 0.1〜0.2 秒おくれて感じる）。
+-- 押したら一瞬へこんでもどる（押せたことが目で分かる）。Config.INPUT.PRESS_FIRE = false で前と同じ（はなした時に出す）
+local PRESS_FIRE = Config.INPUT.PRESS_FIRE == true
+local SQUASH = Config.INPUT.PRESS_SQUASH or 1
+
+local function squash(button)
+	if SQUASH >= 1 then
+		return
+	end
+	local scale = button:FindFirstChild("PressScale")
+	if not scale then
+		scale = Instance.new("UIScale")
+		scale.Name = "PressScale"
+		scale.Parent = button
+	end
+	scale.Scale = SQUASH
+	TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+local function onPress(button, fire)
+	if PRESS_FIRE then
+		button.MouseButton1Down:Connect(function() -- タッチでも、指がふれた瞬間に来る（ガードのボタンと同じ）
+			squash(button)
+			fire()
+		end)
+	else
+		button.Activated:Connect(function()
+			squash(button)
+			fire()
+		end)
+	end
 end
 
 local KEYS = {
@@ -735,9 +807,10 @@ local function buildFightPanel()
 	local easyButton, guardButton, chargePill = nil, nil, nil
 	local function btn(index, text, key, color, technique)
 		local label = UserInputService.KeyboardEnabled and (text .. "\n" .. key) or text
-		local b = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset((index - 1) * (size + gap), 0), color, function()
+		local b = UI.button(fightPanel, label, UDim2.fromOffset(size, size), UDim2.fromOffset((index - 1) * (size + gap), 0), color, nil, { maxSize = 16, radius = size // 2, silent = PRESS_FIRE })
+		onPress(b, function()
 			attack(technique)
-		end, { maxSize = 16, radius = size // 2 })
+		end)
 		b.BackgroundTransparency = 0.25
 		b.Name = "Attack_" .. technique -- ONBOARD-HIT-001: はじめの一発の案内（FirstHitGuide）が、このボタンをさがす
 		table.insert(attackButtons, b)
@@ -747,7 +820,10 @@ local function buildFightPanel()
 	btn(3, S.TEXT.attack_smash_short, "L", UI.colors.red, "smashKick")
 	if E.ENABLED then
 		-- P2-EASY-001: かんたん操作のときは、3 つのボタンの場所に横長の「れんぞく」ボタン 1 つ（ボタンの数をふやさない）。キー（J・K・L）は今のまま
-		easyButton = UI.button(fightPanel, E.TEXT.button, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.fromOffset(0, 0), UI.colors.orange, easyAttack, { maxSize = 22, radius = size // 2 })
+		easyButton = UI.button(fightPanel, E.TEXT.button, UDim2.fromOffset(size * 3 + gap * 2, size), UDim2.fromOffset(0, 0), UI.colors.orange, nil, { maxSize = 22, radius = size // 2, silent = PRESS_FIRE })
+		onPress(easyButton, function()
+			easyAttack()
+		end)
 		easyButton.BackgroundTransparency = 0.25
 		easyButton.Name = "EasyButton"
 		local function applyEasy()
@@ -889,11 +965,15 @@ function SmashHud.init()
 			refreshCombat()
 		elseif event == "hit" and typeof(data) == "table" then
 			SoundFx.hitByMe(data.technique == "smashKick") -- SOUND-001: 自分の技が当たった（相手ののけぞりの知らせと重なったら 1 回だけ）
+			CombatMotion.hitStopSelf(data.technique == "smashKick") -- FEEL-001: ヒットストップ（自分の技の動きを一瞬止める・見た目だけ）
 			if HPF and typeof(data.foe) == "Instance" and typeof(data.foeHp) == "number" then
 				showFoeHp(data.foe, data.foeHp) -- TOWN-REAL1X-002: 相手の HP を相手の頭の上に 5 秒（自分の画面だけ）
 			end
 		elseif event == "hitFlash" then
 			HitFeel.flash(data) -- P2-HITFEEL-001: だれかの技が当たった場所の光（場所・体・強い技かだけ）
+			if typeof(data) == "table" then
+				CombatMotion.hitStopBody(data.target, data.heavy == true) -- FEEL-001: 当てられた体の動きを一瞬止める（見た目だけ）
+			end
 		elseif event == "ringoutCredit" and typeof(data) == "table" then
 			ComboCall.hide() -- P2-COMBO-001: 同じ場所に出るので、きめ技フラッシュを先に見せる
 			FinishFlash.show(data.gesture, data.special) -- P2-FINISH-001: 自分がふっとばした（この知らせは、ふっとばした子にしか来ない）。必殺技の発なら名前を必殺技に（P2-JOB-001）

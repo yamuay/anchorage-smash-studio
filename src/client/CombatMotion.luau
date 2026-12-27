@@ -217,6 +217,69 @@ local function stepStances()
 	end
 end
 
+-- FEEL-001: ヒットストップ（見た目だけ）。この Animator の打撃の動きを until まで止める（速さ 0）。
+-- 止めている間に始まった動き（当てられた子ののけぞりなど）も、始まってすぐ止めて、止めおわりに動きだす。
+local HS = Config.SMASH.HITFEEL.HITSTOP
+local stopUntil = {} -- [Animator] = 止めおわる時刻
+local stopped = {} -- [AnimationTrack] = 止める前の速さ
+local stopLoop = nil
+
+local function hold(track)
+	if stopped[track] == nil then
+		stopped[track] = track.Speed
+	end
+	track:AdjustSpeed(0) -- 止めている間にもう一度 Play された動きも止める（Play で速さが 1 にもどるため）
+end
+
+local function stepStops()
+	local now = os.clock()
+	for animator, t in pairs(stopUntil) do
+		if now >= t or not animator:IsDescendantOf(workspace) then
+			stopUntil[animator] = nil
+			for _, track in pairs(tracks[animator] or {}) do
+				local speed = stopped[track]
+				if speed ~= nil then
+					stopped[track] = nil
+					track:AdjustSpeed(speed > 0 and speed or 1)
+				end
+			end
+		end
+	end
+	if next(stopUntil) == nil and stopLoop then
+		stopLoop:Disconnect()
+		stopLoop = nil
+		table.clear(stopped) -- 消えたキャラの動きを残さない
+	end
+end
+
+local function animatorOf(char)
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	return humanoid and humanoid:FindFirstChildOfClass("Animator")
+end
+
+local function freeze(animator, seconds, onlyMove)
+	local set = animator and tracks[animator]
+	if not set or not HS or not HS.ENABLED or not (seconds > 0) then
+		return false
+	end
+	local any = false
+	for name, track in pairs(set) do
+		if track.IsPlaying and not STANCES[name] then
+			-- onlyMove: 自分の技だけ。まだ動きのとちゅう（のこり 30% より前）のときだけ止める
+			if not onlyMove or (CombatMotionConfig.CLASS_OF[name] and track.Length > 0 and track.TimePosition < track.Length * 0.7) then
+				hold(track)
+				any = true
+			end
+		end
+	end
+	if onlyMove and not any then
+		return false
+	end
+	stopUntil[animator] = math.max(stopUntil[animator] or 0, os.clock() + seconds)
+	stopLoop = stopLoop or RunService.Heartbeat:Connect(stepStops)
+	return true
+end
+
 local function playOn(char, technique)
 	local anim = CombatMotionConfig.motionName(technique)
 	if not char or not anim or not SPECS[anim] then
@@ -247,6 +310,12 @@ local function playOn(char, technique)
 	if legsTrack then
 		legsTrack:Play(0.04)
 	end
+	if stopUntil[animator] and os.clock() < stopUntil[animator] then
+		hold(track) -- FEEL-001: ヒットストップの間に始まった動きは、止めおわりから動く
+		if legsTrack then
+			hold(legsTrack)
+		end
+	end
 	if CombatMotionConfig.CLASS_OF[anim] then
 		stanceUntil[animator] = { char = char, time = os.clock() + SPECS[anim].length + CombatMotionConfig.STANCE_HOLD }
 		stanceLoop = stanceLoop or RunService.Heartbeat:Connect(stepStances)
@@ -262,6 +331,31 @@ function CombatMotion.play(technique)
 	lastLocalTechnique = technique
 	playOn(player.Character, technique)
 	SoundFx.play("swing") -- SOUND-001
+end
+
+-- FEEL-001: 自分の技が当たった（サーバーの知らせ "hit"）。まだ技の動きのとちゅうなら、一瞬止める
+function CombatMotion.hitStopSelf(heavy)
+	if not HS then
+		return
+	end
+	freeze(animatorOf(player.Character), heavy and HS.SECONDS.heavy or HS.SECONDS.light, true)
+end
+
+-- FEEL-001: 当てられた体（サーバーの知らせ "hitFlash" の target）。その体の打撃の動きと、すぐあとののけぞりを一瞬止める
+function CombatMotion.hitStopBody(body, heavy)
+	if not HS or typeof(body) ~= "Instance" or not body:IsA("Model") then
+		return
+	end
+	local animator = animatorOf(body)
+	if not animator then
+		return
+	end
+	local seconds = heavy and HS.SECONDS.heavy or HS.SECONDS.light
+	if not freeze(animator, seconds, false) and HS.ENABLED and tracks[animator] then
+		-- 今は何も動いていない: のけぞりがこのあと届いたら止められるように、時刻だけ置く
+		stopUntil[animator] = math.max(stopUntil[animator] or 0, os.clock() + seconds)
+		stopLoop = stopLoop or RunService.Heartbeat:Connect(stepStops)
+	end
 end
 
 -- SOUND-001: サーバーが知らせた動きに合わせて鳴らす。のけぞり＝当たりの音、技＝ふる音、見せるだけの動き（礼など）は無音
