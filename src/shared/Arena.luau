@@ -53,7 +53,9 @@ function Arena.inTown(pos)
 	local gx0 = workspace:GetAttribute("GymMinX")
 	local gx1 = workspace:GetAttribute("GymMaxX")
 	if type(seaZ) == "number" and type(gx0) == "number" and type(gx1) == "number" then
-		if pos.Z > seaZ and pos.X >= gx0 and pos.X <= gx1 then
+		-- FIX-AQUA-BTN-001: ジムの下は奥のはし（GymFarZ）まで。その先の沖（海の水族館など）は街。属性が無い place は前と同じ
+		local farZ = workspace:GetAttribute("GymFarZ")
+		if pos.Z > seaZ and pos.X >= gx0 and pos.X <= gx1 and (type(farZ) ~= "number" or pos.Z <= farZ) then
 			return false
 		end
 	end
