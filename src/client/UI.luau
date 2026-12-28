@@ -100,10 +100,14 @@ end
 --   横向きのスマホ 70・ほか 100。たて持ち（ミッションの帯が無いとき）は、左上の札（ラッシュの札・「仲間 ○体」）が
 --   出ていれば その下（たて持ちは札の横にお知らせを置く幅が無く、文が札に重なった。Codex P2）。
 --   説明の板（LandmarkTalk）は、たて持ちではこの帯のさらに下から出る。
+-- たて持ち、または横幅のせまい窓（左上の札の横に、お知らせを置く幅が無い画面）
+function UI.narrow(): boolean
+	return gui.AbsoluteSize.X < gui.AbsoluteSize.Y or gui.AbsoluteSize.X < 600
+end
 function UI.noticeY(): number
 	local _, wide = UI.phone()
 	local y = if wide then 70 else 100
-	if gui.AbsoluteSize.X < gui.AbsoluteSize.Y and type(gui:GetAttribute("MissionBottom")) ~= "number" then
+	if UI.narrow() and type(gui:GetAttribute("MissionBottom")) ~= "number" then
 		for _, name in ipairs({ "RushHud", "CrowdHud" }) do
 			local chip = gui:FindFirstChild(name)
 			if chip and chip:IsA("GuiObject") and chip.Visible and chip.AbsoluteSize.Y > 0 then

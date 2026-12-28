@@ -21,6 +21,7 @@ local GodBook = require(Shared.GodBook) -- GOD-TALK-001: 神さまの名前の�
 
 local ClientState = require(script.Parent.ClientState)
 local UI = require(script.Parent.UI)
+local SideMenu = require(script.Parent.SideMenu)
 local Intl = require(script.Parent.Intl)
 local LoreLine = require(script.Parent.LoreLine)
 local Zukan = require(script.Parent.Zukan)
@@ -207,7 +208,7 @@ local function tallPlace(view: Vector2): (number, number, number)
 		return math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
 	end
 	local base = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
-	if view.X < view.Y then
+	if UI.narrow() then
 		base = math.max(base, TALL_PORTRAIT_TOP)
 	end
 	local k = scaleFor(base)
@@ -238,8 +239,8 @@ local function tallPlace(view: Vector2): (number, number, number)
 		if bandLeft and bandLeft < boardRight + EDGE_GAP then
 			top = math.max(top, mission + EDGE_GAP) -- 帯の下に札があれば、札の下のまま
 		end
-	elseif view.X < view.Y then
-		-- たて持ち（帯なし）: お知らせの帯（高さ 34。札が出ていれば札の下に出る）の下から。お知らせ・札・板が重ならない（Codex 2 回目 P2）
+	elseif UI.narrow() then
+		-- たて持ち・せまい窓（帯なし）: お知らせの帯（高さ 34。札が出ていれば札の下に出る）の下から。お知らせ・札・板が重ならない（Codex 2 回目 P2）
 		top = math.max(top, UI.noticeY() + 34 + EDGE_GAP)
 	end
 	if top > base then
@@ -359,6 +360,12 @@ local function place()
 		local guiW = UI.gui.AbsoluteSize.X
 		-- 使える幅・高さ（画面の px）。左のはしから、横幅の WIDE_MAX_W_FRACTION まで。上のはしからスティックの場所の上まで。
 		local availW = guiW * WIDE_MAX_W_FRACTION - left
+		if SideMenu.isOpen() then
+			-- 横向きのスマホでメニューを開いている間は、「通報」の左に 3 列のボタンがならぶ（右から 4 列ぶん）。その左までにおさめる
+			-- （Studio 確認 2026-12-28: 「技」「図鑑」のボタンが板の右はしと「×」にかぶった。Codex PR #467 3 回目 P2）
+			local menuLeft = guiW - SideMenu.RIGHT - 4 * (SideMenu.WIDTH + SideMenu.GAP) + SideMenu.GAP
+			availW = math.min(availW, menuLeft - EDGE_GAP - left)
+		end
 		-- 高さ: スティックの枠を測れたときは、その上までにおさめる（本文やボタンをスティックの動き始めの場所に入れない。Codex PR #464 2 回目 P2）。
 		-- 枠がまだ作られていなくて高さの 1/3 の見こみで決めるときだけ、WIDE_SURE_H をかならず取る（見こみが外れても板が消えない。同 1 回目 P1）
 		local availH = bottom - top
@@ -478,7 +485,7 @@ local function watchAround()
 				sig ..= string.format("|%d|%.2f|%d", top, k, h)
 			else
 				local bottom, measured = wideBottom()
-				sig ..= string.format("|%d|%d|%d|%s", wideTop(), bottom, wideLeft(), tostring(measured))
+				sig ..= string.format("|%d|%d|%d|%s|%s", wideTop(), bottom, wideLeft(), tostring(measured), tostring(SideMenu.isOpen()))
 			end
 			if sig ~= last then
 				place()
