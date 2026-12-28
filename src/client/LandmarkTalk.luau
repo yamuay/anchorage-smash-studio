@@ -161,16 +161,18 @@ local WIDE_W, WIDE_H = 320, 122
 local WIDE_MAX_W_FRACTION = 0.5 -- 板の右のはしは画面の横幅のここまで（上のほうなので、まん中のキャラの頭より上）
 local WIDE_STICK_TOP = 1 / 3 -- スティックの場所の上のはし（画面の高さのここから下。スティックの部品が見つからないときに使う）
 local WIDE_MIN_SCALE = 0.7
-local WIDE_MIN_W, WIDE_MIN_H = 250, 66 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行＋本文 1 行）
-local WIDE_GOOD_H, WIDE_TEXT_SCALE = 92, 0.85 -- 本文が 3 行見える板の高さと、そのためにゆるす字の倍率の下限
+local WIDE_MIN_W, WIDE_MIN_H = 250, 60 -- 空きがせまいときの板のいちばん小さい形（題とボタンの 1 行 36＋本文 1 行＋余白）
+local WIDE_GOOD_H, WIDE_TEXT_SCALE = 86, 0.85 -- 本文が 3 行見える板の高さと、そのためにゆるす字の倍率の下限
 local WIDE_NARROW_W = 290 -- 横長の板がこれよりせまいときは「1 / 3」をかくして、題の場所をあける
 local WIDE_FOLD_SCALE = 0.3 -- たたんだ形の倍率の下限（これでも入らない空きのときは、板をかくす）
-local WIDE_EN_MIN_H = 102 -- 英語の行を出せる横長の板の高さ（題 42＋本文 1 行＋英語 36＋余白）。これより低いときは英語の行をかくす
-local WIDE_SURE_H = 78 -- 横長の板にかならず取る高さ（px。0.85 倍で題の行＋本文 3 行ほど）
-local WIDE_FOLD_H = 44 -- たたんだ形（題とボタンの 1 行だけ）の高さ
+local WIDE_EN_MIN_H = 96 -- 英語の行を出せる横長の板の高さ（題 36＋本文 1 行＋英語 36＋余白）。これより低いときは英語の行をかくす
+local WIDE_SURE_H = 72 -- スティックの枠が見つからないときに、横長の板にかならず取る高さ（px）
+local WIDE_READY_LEFT = 108 -- 街のモンコン中の板の左のはし（左上の「やめる」x 10〜102 の右どなり）
+local WIDE_FOLD_H = 38 -- たたんだ形（題とボタンの 1 行だけ）の高さ
 local WIDE_LEFT_MARGIN = 8 -- 画面の左のはしからの余白（px）
 local EDGE_GAP = 6 -- ほかのボタン・スティックの場所とのすき間
-local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 42）
+local bodyTop = 70 -- 本文の上のはし（縦長 70・横長 36）
+local bodyPad = 8 -- 本文の下の余白（縦長 8・横長 6）
 local curW, curH = BASE_W, BASE_H -- いまの板の幅・高さ（UIScale の前）
 -- 横長の板にする画面か: タッチの画面の横向き（スマホもタブレットも。左下にスティックが出るので、縦長の板だと下のほうが重なる。
 -- Codex PR #464 1 回目 P2: 大きいタッチ画面の縦長の板もスティックにかかる）。マウスだけのパソコンと、たて持ちは縦長の板。
@@ -181,15 +183,20 @@ end
 local function relTop(o: GuiObject): number
 	return o.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y
 end
--- 横長の板の上のはし（gui の中の y）: 前からの左の板と同じ（上の帯の下。街のモンコン中は「やめる」の下）
+-- 横長の板の上のはし（gui の中の y）: 上の帯の下。街のモンコン中も同じ高さで、左上の「やめる」の右どなりに置く（wideLeft）。
+--   「やめる」の下に置くと、スティックの場所までの高さが 50 px ほどしか無く、本文がスティックの動き始めの場所に入った
+--   （写しの place の Studio 確認と Codex PR #464 2 回目 P2）。
 local function wideTop(): number
-	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
-	return math.max(top, UI.bandY() + 4)
+	return math.max(TOP_Y, UI.bandY() + 4)
+end
+local function wideLeft(): number
+	return if Players.LocalPlayer:GetAttribute("StreetReady") == true then WIDE_READY_LEFT else WIDE_LEFT_MARGIN
 end
 -- 横長の板の下のはし（gui の中の y）: スティックの場所の上（すき間 EDGE_GAP）。
 --   スティックの部品（TouchGui の DynamicThumbstickFrame）が見えていればその上のはし、無ければ画面の高さの 1/3。
 --   SmashGui は画面の上に 58 ほどはみ出している（AbsolutePosition.Y が負）ので、画面の y を gui の中の y に直す。
-local function wideBottom(): number
+--   2 つめの値: スティックの枠を本当に測れたか（false = 高さの 1/3 の見こみ）
+local function wideBottom(): (number, boolean)
 	local camera = workspace.CurrentCamera
 	local viewY = camera and camera.ViewportSize.Y or 400
 	local bottom = viewY * WIDE_STICK_TOP - UI.gui.AbsolutePosition.Y
@@ -209,19 +216,29 @@ local function wideBottom(): number
 			end
 		end
 		if found then
-			bottom = found
+			return found - EDGE_GAP, true
 		end
 	end
-	return bottom - EDGE_GAP
+	return bottom - EDGE_GAP, false
 end
 -- 板の中のならび（wide = 横長: 題の右にパシャ・1 / 3・次・× を 1 行で。縦長: 題の下の行）
 local function placeChrome(wide: boolean)
-	bodyTop = wide and 42 or 70
-	local y = wide and 11 or 42
+	bodyTop = wide and 36 or 70
+	bodyPad = wide and 6 or 8
+	local y = wide and 7 or 42
+	-- 横長: 顔を小さく（26）して題とボタンの行を 36 におさめ、本文の場所をかせぐ
+	local face = frame and frame:FindFirstChild("CoachFace")
+	local fw = faceW
+	if face and face:IsA("GuiObject") then
+		face.Size = if wide then UDim2.fromOffset(26, 26) else UDim2.fromOffset(32, 32)
+		face.Position = if wide then UDim2.new(0, 6, 0, 5) else UDim2.new(0, 6, 0, 6)
+		fw = wide and 34 or faceW
+	end
 	local narrow = wide and curW < WIDE_NARROW_W -- せまい横長: 「1 / 3」をかくし、パシャを右へつめる
 	local buttonsW = if not wide then 0 elseif narrow then 132 else 166
 	if title then
-		title.Size = UDim2.new(1, -14 - faceW - buttonsW, 0, 32)
+		title.Size = UDim2.new(1, -14 - fw - buttonsW, 0, wide and 28 or 32)
+		title.Position = UDim2.new(0, 8 + fw, 0, wide and 4 or 6)
 	end
 	if pageLabel then
 		pageLabel.Position = UDim2.new(1, -108, 0, y)
@@ -259,14 +276,17 @@ local function place()
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
 	if touchLandscape(view) then
 		local top = wideTop()
-		local bottom = wideBottom()
+		local bottom, measured = wideBottom()
+		local left = wideLeft()
 		local guiW = UI.gui.AbsoluteSize.X
 		-- 使える幅・高さ（画面の px）。左のはしから、横幅の WIDE_MAX_W_FRACTION まで。上のはしからスティックの場所の上まで。
-		local availW = guiW * WIDE_MAX_W_FRACTION - WIDE_LEFT_MARGIN
-		-- 高さは、本文が 3 行ほど読める分（WIDE_SURE_H）をかならず取る。スティックの場所が思ったより上にある画面や、スティックがまだ
-		-- 作られていないときでも、板が消えたり題だけになったりしない（そのときは板の下がスティックの場所の上のふちに少しかかる。
-		-- Codex PR #464 1 回目 P1: 開いても板が丸ごと消えることがあった）
-		local availH = math.max(bottom - top, WIDE_SURE_H)
+		local availW = guiW * WIDE_MAX_W_FRACTION - left
+		-- 高さ: スティックの枠を測れたときは、その上までにおさめる（本文やボタンをスティックの動き始めの場所に入れない。Codex PR #464 2 回目 P2）。
+		-- 枠がまだ作られていなくて高さの 1/3 の見こみで決めるときだけ、WIDE_SURE_H をかならず取る（見こみが外れても板が消えない。同 1 回目 P1）
+		local availH = bottom - top
+		if not measured then
+			availH = math.max(availH, WIDE_SURE_H)
+		end
 		-- たたんだ形をいちばん小さくしても入らない空き（0 や負もふくむ）のときは、板をいったんかくす（わり算もしない）。
 		-- 話は続いていて、空きがもどると見回り（watchAround）がここをまた通って出す（Codex PR #457 4 回目 P2）
 		if availW < WIDE_MIN_W * WIDE_FOLD_SCALE or availH < WIDE_FOLD_H * WIDE_FOLD_SCALE then
@@ -322,7 +342,7 @@ local function place()
 			frame.Visible = true
 		end
 		frame.AnchorPoint = Vector2.new(0, 0)
-		frame.Position = UDim2.new(0, WIDE_LEFT_MARGIN, 0, top)
+		frame.Position = UDim2.new(0, left, 0, top)
 		frame.Size = UDim2.new(0, w, 0, h)
 		placeChrome(true) -- 中で placeBody → fitBody（本文の高さの測り直し）まで行う
 		if back and not folded then
@@ -379,7 +399,7 @@ local function watchAround()
 			-- たて→横で板が左下に小さく残った（4 回目の Studio 確認 2026-12-27）。大きさが落ち着いたあとで、もう一度置き直す。
 			local sig = string.format("%d|%d|%d|%d", view.X, view.Y, UI.gui.AbsoluteSize.X, UI.gui.AbsoluteSize.Y)
 			if touchLandscape(view) then
-				sig ..= string.format("|%d|%d", wideTop(), wideBottom())
+				sig ..= string.format("|%d|%d|%d", wideTop(), (wideBottom()), wideLeft())
 			end
 			if sig ~= last then
 				place()
@@ -394,7 +414,9 @@ end
 -- 本文の場所（英語の行を出すときは、本文の下を英語の行のぶんあける）
 function placeBody(showEn)
 	bodyScroll.Position = UDim2.new(0, 8, 0, bodyTop)
-	bodyScroll.Size = UDim2.new(1, -12, 1, showEn and -(bodyTop + 8 + EN_H) or -(bodyTop + 8))
+	-- 窓の高さは 0 より小さくしない（たたんだ形では本文の場所が無い。Codex PR #464 2 回目 P3）
+	local windowH = math.max(0, curH - bodyTop - bodyPad - (showEn and EN_H or 0))
+	bodyScroll.Size = UDim2.new(1, -12, 0, windowH)
 	en.Position = UDim2.new(0, 8, 1, -(EN_H + 4))
 	en.Size = UDim2.new(1, -16, 0, EN_H)
 	if fitBody then
@@ -501,7 +523,7 @@ local function build()
 		local textH = math.ceil(size.Y * body.LineHeight * (thai and 1.2 or 1))
 		local h = textH + math.ceil(body.TextSize * body.LineHeight) + 2
 		-- 窓（本文の場所）に字がおさまるときは、すべらせない（棒も出ない）
-		local window = curH - (bodyTop + 8) - ((en and en.Visible) and EN_H or 0)
+		local window = math.max(0, curH - bodyTop - bodyPad - ((en and en.Visible) and EN_H or 0))
 		if textH <= window then
 			body.Size = UDim2.new(1, -6, 0, window)
 			bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
