@@ -187,7 +187,12 @@ end
 --   ミッションの帯（SmashHud の SmashTimer と、その下の段。下のはしは gui の属性 MissionBottom）が板の横の場所までのびている
 --   ときは、板をその下へ下げる（LM-TALK-BAND-001: たて持ちのスマホで、帯が板の下半分にかぶって本文が読めなかった。
 --   PR #464 の Studio 確認 2026-12-28 で見つかった。横に広い PC では帯はまん中だけなので、板は前の高さのまま）。
-local function tallPlace(view: Vector2): (number, number)
+--   3 つめの値: 板の高さ（UIScale の前）。帯の下へ下げたとき、低い窓で板の下が画面の外に出ないように、本文の窓をちぢめる
+--   （倍率の下限 0.8 より小さくはしない。Codex PR #465 1 回目 P2）。下げないときは BASE_H のまま（前と同じ）。
+local TALL_MIN_H = 104 -- 縦長の板のいちばん小さい高さ（題とボタン 70＋本文 2 行ほど＋余白）
+local TALL_EN_MIN_H = 150 -- これより低い縦長の板では英語の行をかくす
+local BAND_PARTS = { "SmashTimer", "SmashStats", "SmashMoveName" } -- ミッションの帯の段（SmashHud）
+local function tallPlace(view: Vector2): (number, number, number)
 	local function scaleFor(top: number): number
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
@@ -195,17 +200,28 @@ local function tallPlace(view: Vector2): (number, number)
 	end
 	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
 	local k = scaleFor(top)
+	local h = BASE_H
 	local mission = UI.gui:GetAttribute("MissionBottom")
-	local band = UI.gui:FindFirstChild("SmashTimer")
-	if type(mission) == "number" and mission + EDGE_GAP > top and band and band:IsA("GuiObject") and band.Visible then
-		local bandLeft = band.AbsolutePosition.X - UI.gui.AbsolutePosition.X
+	if type(mission) == "number" and mission + EDGE_GAP > top then
+		-- 見えている段（時計・HP など・技の名前）の左のはしのいちばん左を使う（下の段だけが板にかかることもある。同 P3）
+		local bandLeft: number? = nil
+		for _, name in ipairs(BAND_PARTS) do
+			local part = UI.gui:FindFirstChild(name)
+			if part and part:IsA("GuiObject") and part.Visible and part.AbsoluteSize.X > 0 then
+				local x = part.AbsolutePosition.X - UI.gui.AbsolutePosition.X
+				bandLeft = if bandLeft then math.min(bandLeft, x) else x
+			end
+		end
 		local boardRight = math.floor(10 * k) + BASE_W * k
-		if bandLeft < boardRight + EDGE_GAP then
+		if bandLeft and bandLeft < boardRight + EDGE_GAP then
 			top = mission + EDGE_GAP
 			k = scaleFor(top)
+			-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。入らない分は本文の窓をちぢめる（続きはスクロール）
+			local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
+			h = math.clamp(room, TALL_MIN_H, BASE_H)
 		end
 	end
-	return top, k
+	return top, k, h
 end
 -- 横長の板の上のはし（gui の中の y）: 上の帯の下。街のモンコン中も同じ高さで、左上の「やめる」の右どなりに置く（wideLeft）。
 --   「やめる」の下に置くと、スティックの場所までの高さが 50 px ほどしか無く、本文がスティックの動き始めの場所に入った
@@ -382,11 +398,12 @@ local function place()
 		end
 		return
 	end
-	curW, curH = BASE_W, BASE_H
 	local back = wideHidden or wideFolded
 	wideFolded = false
 	wideHidden = false
-	curHNow, enMinH = BASE_H, 0
+	local top, k, h = tallPlace(view)
+	curW, curH = BASE_W, h
+	curHNow, enMinH = h, TALL_EN_MIN_H
 	if bodyScroll then
 		bodyScroll.Visible = true
 	end
@@ -397,13 +414,12 @@ local function place()
 		frame.Visible = true
 	end
 	frame.AnchorPoint = Vector2.new(0, 0)
-	local top, k = tallPlace(view)
 	if talkScale then
 		talkScale.Scale = k
 		UI.scaleText(frame, k) -- 文字も同じ割合で大きくする（しないと板だけ大きくなる。Studio の確認で分かった）
 	end
 	frame.Position = UDim2.new(0, math.floor(10 * k), 0, top)
-	frame.Size = UDim2.new(0, BASE_W, 0, BASE_H)
+	frame.Size = UDim2.new(0, BASE_W, 0, h)
 	placeChrome(false) -- 中で placeBody → fitBody まで行う
 	if back then
 		resumePage()
@@ -428,8 +444,8 @@ local function watchAround()
 			-- たて→横で板が左下に小さく残った（4 回目の Studio 確認 2026-12-27）。大きさが落ち着いたあとで、もう一度置き直す。
 			local sig = string.format("%d|%d|%d|%d", view.X, view.Y, UI.gui.AbsoluteSize.X, UI.gui.AbsoluteSize.Y)
 			if not touchLandscape(view) then
-				local top, k = tallPlace(view)
-				sig ..= string.format("|%d|%.2f", top, k)
+				local top, k, h = tallPlace(view)
+				sig ..= string.format("|%d|%.2f|%d", top, k, h)
 			else
 				local bottom, measured = wideBottom()
 				sig ..= string.format("|%d|%d|%d|%s", wideTop(), bottom, wideLeft(), tostring(measured))
