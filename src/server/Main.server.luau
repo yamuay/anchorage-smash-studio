@@ -67,6 +67,7 @@ SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふ�
 ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」（Config.REPORT_NOTIFY.ENABLED）
 ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た目だけ）
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
+require(Server.StoryService).init() -- NAV-STORY-001。入ってからの 15 分あまりを、決まった順のミッションで案内する（数えるだけ・画面は NavGuide）。PlayTrackService のあと・OnboardService より前（Codex A2 P2: 「はじめての人」の知らせを先に受けられるように）
 require(Server.OnboardService).init() -- ONBOARD-30S-001。はじめて来た人（introSeen が false）は、出現して 2 秒でコーチとの練習へ（Config.ONBOARD）
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー（その子とコーチの 2 人だけ）

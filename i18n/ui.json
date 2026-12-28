@@ -7558,5 +7558,101 @@
   "vi": "Chuỗi %d!",
   "es": "¡Cadena de %d!",
   "pt": "Corrente de %d!"
+ },
+ {
+  "ja": "ミッション%d　光るビルを ドカーン！ %d/%d",
+  "en": "Mission %d: Smash the glowing building! %d/%d",
+  "ko": "미션 %d: 빛나는 빌딩을 쾅! %d/%d",
+  "zh-cn": "任务%d：轰飞发光的大楼！%d/%d",
+  "zh-tw": "任務%d：轟飛發光的大樓！%d/%d",
+  "th": "ภารกิจ %d: ถล่มตึกที่เรืองแสง! %d/%d",
+  "id": "Misi %d: Hancurkan gedung bercahaya! %d/%d",
+  "vi": "Nhiệm vụ %d: Phá tòa nhà phát sáng! %d/%d",
+  "es": "Misión %d: ¡Derriba el edificio brillante! %d/%d",
+  "pt": "Missão %d: Derrube o prédio brilhante! %d/%d"
+ },
+ {
+  "ja": "ミッション%d　ラッシュを 終わりまで 続けよう！ %d/%d",
+  "en": "Mission %d: Keep the Rush going to the end! %d/%d",
+  "ko": "미션 %d: 러시를 끝까지 이어가자! %d/%d",
+  "zh-cn": "任务%d：把冲刺坚持到最后！%d/%d",
+  "zh-tw": "任務%d：把衝刺堅持到最後！%d/%d",
+  "th": "ภารกิจ %d: เล่นรัชให้ถึงตอนจบ! %d/%d",
+  "id": "Misi %d: Lanjutkan Rush sampai selesai! %d/%d",
+  "vi": "Nhiệm vụ %d: Giữ Rush đến hết giờ! %d/%d",
+  "es": "Misión %d: ¡Sigue el Rush hasta el final! %d/%d",
+  "pt": "Missão %d: Continue o Rush até o fim! %d/%d"
+ },
+ {
+  "ja": "ミッション%d　ビルをこわして もう1回 ラッシュ！ %d/%d",
+  "en": "Mission %d: Smash a building for one more Rush! %d/%d",
+  "ko": "미션 %d: 빌딩을 부수고 러시 한 번 더! %d/%d",
+  "zh-cn": "任务%d：打碎大楼，再来一次冲刺！%d/%d",
+  "zh-tw": "任務%d：打碎大樓，再來一次衝刺！%d/%d",
+  "th": "ภารกิจ %d: พังตึกแล้วรัชอีกรอบ! %d/%d",
+  "id": "Misi %d: Hancurkan gedung, Rush sekali lagi! %d/%d",
+  "vi": "Nhiệm vụ %d: Phá tòa nhà để Rush thêm lần nữa! %d/%d",
+  "es": "Misión %d: ¡Rompe un edificio y haz otro Rush! %d/%d",
+  "pt": "Missão %d: Quebre um prédio e faça mais um Rush! %d/%d"
+ },
+ {
+  "ja": "ミッション%d　神さまを たおそう！ %d/%d",
+  "en": "Mission %d: Beat a god! %d/%d",
+  "ko": "미션 %d: 신을 쓰러뜨리자! %d/%d",
+  "zh-cn": "任务%d：打倒神明！%d/%d",
+  "zh-tw": "任務%d：打倒神明！%d/%d",
+  "th": "ภารกิจ %d: ล้มเทพให้ได้! %d/%d",
+  "id": "Misi %d: Kalahkan dewa! %d/%d",
+  "vi": "Nhiệm vụ %d: Hạ gục thần! %d/%d",
+  "es": "Misión %d: ¡Vence a un dios! %d/%d",
+  "pt": "Missão %d: Vença um deus! %d/%d"
+ },
+ {
+  "ja": "ミッション%d　車やバスを ふっとばそう！ %d/%d",
+  "en": "Mission %d: Launch cars and buses! %d/%d",
+  "ko": "미션 %d: 자동차와 버스를 날려 버리자! %d/%d",
+  "zh-cn": "任务%d：打飞汽车和巴士！%d/%d",
+  "zh-tw": "任務%d：打飛汽車和巴士！%d/%d",
+  "th": "ภารกิจ %d: ซัดรถยนต์กับรถบัสให้ปลิว! %d/%d",
+  "id": "Misi %d: Lempar mobil dan bus! %d/%d",
+  "vi": "Nhiệm vụ %d: Đánh bay ô tô và xe buýt! %d/%d",
+  "es": "Misión %d: ¡Lanza coches y autobuses! %d/%d",
+  "pt": "Missão %d: Lance carros e ônibus! %d/%d"
+ },
+ {
+  "ja": "ミッション%d　名所へ 行ってみよう！ %d/%d",
+  "en": "Mission %d: Visit a landmark! %d/%d",
+  "ko": "미션 %d: 명소에 가 보자! %d/%d",
+  "zh-cn": "任务%d：去名胜看看吧！%d/%d",
+  "zh-tw": "任務%d：去名勝看看吧！%d/%d",
+  "th": "ภารกิจ %d: ไปเที่ยวสถานที่ดังกัน! %d/%d",
+  "id": "Misi %d: Kunjungi tempat terkenal! %d/%d",
+  "vi": "Nhiệm vụ %d: Ghé thăm danh thắng! %d/%d",
+  "es": "Misión %d: ¡Visita un lugar famoso! %d/%d",
+  "pt": "Missão %d: Visite um lugar famoso! %d/%d"
+ },
+ {
+  "ja": "ミッション%d クリア！",
+  "en": "Mission %d clear!",
+  "ko": "미션 %d 클리어!",
+  "zh-cn": "任务%d 完成！",
+  "zh-tw": "任務%d 完成！",
+  "th": "ภารกิจ %d สำเร็จ!",
+  "id": "Misi %d selesai!",
+  "vi": "Hoàn thành nhiệm vụ %d!",
+  "es": "¡Misión %d superada!",
+  "pt": "Missão %d concluída!"
+ },
+ {
+  "ja": "ミッション ぜんぶクリア！ すきに遊ぼう！",
+  "en": "All missions clear! Play any way you like!",
+  "ko": "미션 전부 클리어! 마음껏 놀자!",
+  "zh-cn": "任务全部完成！自由玩吧！",
+  "zh-tw": "任務全部完成！自由玩吧！",
+  "th": "ผ่านครบทุกภารกิจ! เล่นตามใจได้เลย!",
+  "id": "Semua misi selesai! Main sesukamu!",
+  "vi": "Hoàn thành mọi nhiệm vụ! Chơi tùy thích nhé!",
+  "es": "¡Todas las misiones superadas! ¡Juega como quieras!",
+  "pt": "Todas as missões concluídas! Jogue como quiser!"
  }
 ]

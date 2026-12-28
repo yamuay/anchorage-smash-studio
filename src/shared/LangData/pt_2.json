@@ -63,7 +63,15 @@
  "マンガラ": "Mangala",
  "マンガラは、火星の神さま。赤い体で、ヒツジに乗り、手には、やりなどを持っているよ。夜空の火星が赤く見えるから、勇気と元気、戦う力の神さまと言われているんだ。大地の女神の子どもだという話もあるよ。星がよく見える高い所、南公園のてんぼう台に、ぴったりの神さまだね。": "Mangala é o deus do planeta Marte. Tem o corpo vermelho, monta um carneiro e leva nas mãos uma lança e outras coisas. Como Marte parece vermelho no céu da noite, dizem que ele é o deus da coragem, da energia e da força de lutar. Também contam que é filho da deusa da terra. É perfeito para o mirante do parque Minami, um lugar alto de onde se veem bem as estrelas.",
  "ミッション": "Missões",
+ "ミッション ぜんぶクリア！ すきに遊ぼう！": "Todas as missões concluídas! Jogue como quiser!",
  "ミッション クリア！ +%d": "Missão concluída! +%d",
+ "ミッション%d クリア！": "Missão %d concluída!",
+ "ミッション%d　ビルをこわして もう1回 ラッシュ！ %d/%d": "Missão %d: Quebre um prédio e faça mais um Rush! %d/%d",
+ "ミッション%d　ラッシュを 終わりまで 続けよう！ %d/%d": "Missão %d: Continue o Rush até o fim! %d/%d",
+ "ミッション%d　光るビルを ドカーン！ %d/%d": "Missão %d: Derrube o prédio brilhante! %d/%d",
+ "ミッション%d　名所へ 行ってみよう！ %d/%d": "Missão %d: Visite um lugar famoso! %d/%d",
+ "ミッション%d　神さまを たおそう！ %d/%d": "Missão %d: Vença um deus! %d/%d",
+ "ミッション%d　車やバスを ふっとばそう！ %d/%d": "Missão %d: Lance carros e ônibus! %d/%d",
  "ミヅハノメ": "Mizuhanome",
  "ミヅハノメは、水の女神。イザナミから生まれたよ。川や井戸、わき水を守り、田んぼに水を引いて、作物をうるおすんだ。水がないと、人も動物も植物も生きられない。だから、全国の神社や、井戸のそばに、水の神さまとしてまつられているよ。きれいな水が流れる、室見川のやなのあたりにいるんだ。": "Mizuhanome é a deusa da água. Nasceu de Izanami. Ela cuida dos rios, dos poços e das nascentes, e leva água aos arrozais para molhar as plantações. Sem água não vivem as pessoas, os animais nem as plantas. Por isso ela é venerada como deusa da água em santuários de todo o país e ao lado dos poços. Ela fica perto da armadilha de pesca do rio Muromi, de água limpa.",
  "ミトラ": "Mitra",
@@ -665,7 +673,5 @@
  "次の光るビルを ドカーン！": "Derrube o próximo prédio brilhante!",
  "次は「%s」にちょう戦！": "Agora tente \"%s\"!",
  "次はどうする？": "E agora?",
- "次は空中から打ってみよう！": "Na próxima, tente acertar do ar!",
- "止めた！": "Bloqueado!",
- "正しい道を教えてくれる人は、大切。キックボクシングでは、コーチが上達の道案内だよ。一人で練習すると、まちがった形に気づかず、遠回りしてしまう。コーチは、たくさんの生徒を見てきたから、きみがどこでつまずくか、次に何を練習すればいいかを知っているんだ。道にまよったら、すなおに聞こう。": "Quem ensina o caminho certo é muito importante. No kickboxing, o treinador é o guia para você melhorar. Treinando sozinho, você não percebe uma forma errada e acaba dando uma volta maior. O treinador já viu muitos alunos e sabe onde você vai tropeçar e o que deve treinar em seguida. Se ficar perdido, pergunte com sinceridade."
+ "次は空中から打ってみよう！": "Na próxima, tente acertar do ar!"
 }

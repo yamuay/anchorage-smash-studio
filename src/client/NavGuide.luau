@@ -78,9 +78,48 @@ local buttons: { [string]: GuiObject } = {} -- 押すボタン（"fight" = た�
 local point: string? = nil -- 今、赤い ▼ で指すボタン
 local mark: Vector3? = nil -- 今、赤い ▼ を出す場所（世界）
 
--- 神さまと戦うまでの案内の間か
-function NavGuide.stepping(): boolean
+-- 神さまと戦うまでの案内の間か（FIRST-STEPS-001 だけ。属性 NavSteps はこちら）
+local function firstSteps(): boolean
 	return ST ~= nil and enabled() and not stepsDone and not expired and not arrowsOver -- 「矢印の先の…」の文は、矢印がある間だけ
+end
+
+-- NAV-STORY-001: 今のミッション（サーバーの StoryService が本人の属性に書く）。ない・全部終えた・スイッチ OFF の時は nil
+local STORY = if type(N) == "table" then (N :: any).STORY else nil
+local function storyNow(): (number?, any)
+	if type(STORY) ~= "table" or STORY.ENABLED ~= true or type(STORY.CHAPTERS) ~= "table" or not enabled() or expired or arrowsOver then
+		return nil, nil
+	end
+	local i = player:GetAttribute("StoryAt")
+	local row = if type(i) == "number" then STORY.CHAPTERS[i] else nil
+	if type(row) ~= "table" then
+		return nil, nil
+	end
+	return i, row
+end
+
+-- 入ってから、文を出す秒・矢印を出す秒。ミッションが残っている間は STORY.SECONDS まで（NAV-STORY-001）。終えたら今までの秒
+local function limits(): (number, number?)
+	local text, arrows = N.SECONDS, N.ARROW_SECONDS
+	if type(STORY) == "table" and STORY.ENABLED == true and type(STORY.SECONDS) == "number" and type(STORY.CHAPTERS) == "table" then
+		local i = player:GetAttribute("StoryAt")
+		if type(i) == "number" and STORY.CHAPTERS[i] ~= nil then -- Codex A1 P1: ミッションのある子（はじめての人）だけ。属性は 5 分よりずっと前に届く
+			text = math.max(text, STORY.SECONDS)
+			if type(arrows) == "number" then
+				arrows = math.max(arrows, STORY.SECONDS)
+			end
+		end
+	end
+	return text, arrows
+end
+
+-- SmashHud が聞く: 神さまと戦うまでの案内の間か（ミッションの案内はふくまない。ウェーブの残りの数をかくすのは、この間だけ・Codex A1 P2）
+function NavGuide.firstStepping(): boolean
+	return firstSteps()
+end
+
+-- 大きなパネルと ▼ で案内している間か（神さまと戦うまでの案内か、ミッションの案内）
+function NavGuide.stepping(): boolean
+	return firstSteps() or (storyNow()) ~= nil
 end
 
 function NavGuide.setButton(name: string, button: GuiObject)
@@ -188,6 +227,35 @@ local function current(): (string?, Vector3?, number?)
 		-- 目当てを「次の光るビル」のままにする（ラッシュの札の「次のビルで もう1回」と同じ向き。神さまへは変えない・ビルの ▼ も消さない）
 		local afterRush = (ST :: any) ~= nil and (ST :: any).RUSH_NEXT == true and ringAt ~= nil and rushEnd == nil and rushNext
 			and player:GetAttribute("RushKeep") == true -- Codex A1 P2: 終わりの知らせの印と属性の両方がそろった時だけ
+		-- NAV-STORY-001: ラッシュの間と、そのすぐあと（上の afterRush）のほかは、今のミッションが目当てを決める
+		local storyAt, storyRow = storyNow()
+		if storyAt ~= nil and not afterRush and not (rushEnd ~= nil and os.clock() < rushEnd) then
+			if storyAt > 1 then
+				stepsDone = true -- 1 つ目を終えたら、神さまと戦うまでの案内（NavSteps）は終わり。ここからはミッションの案内
+			end
+			wasRushing = false
+			local raw = STORY.TEXT[storyRow.text]
+			local have, need = player:GetAttribute("StoryHave"), player:GetAttribute("StoryNeed")
+			local text = if type(raw) == "string"
+				then string.format(raw, storyAt, if type(have) == "number" then have else 0, if type(need) == "number" then need else storyRow.need)
+				else nil
+			if text == nil then
+				return nil, nil, nil
+			end
+			if storyRow.kind == "god" then
+				local at = pickGod(pos)
+				if at ~= nil and god ~= nil then
+					local p = TownGiants.posOf(god) or at
+					onGod = true
+					mark = p + Vector3.new(0, godTop(god), 0)
+					return text, p, if ST ~= nil then ST.ARROW_NEAR else 60
+				end
+				return text, nil, nil -- 神さまがまだいない時は、文だけ
+			elseif storyRow.kind == "building" or storyRow.kind == "rushDone" or storyRow.kind == "rushAgain" then
+				return text, ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
+			end
+			return text, nil, nil -- 乗り物・名所は、文だけ（行き先は 1 つに決まらない）
+		end
 		if afterRush then
 			wasRushing = true -- 神さまのそばにいた秒は、この間も数えない（ラッシュの間と同じ）
 		elseif steps or wantGod then
@@ -264,7 +332,11 @@ end
 
 -- 今の様子を、この画面だけの属性に書く（ミッションの行・次のビルの ▼ をかくすため。サーバーへは届かない）
 local function publish()
-	local steps = if NavGuide.stepping() then true else nil
+	local steps = if firstSteps() then true else nil
+	local story = if (storyNow()) ~= nil then true else nil -- NAV-STORY-001: ミッションの案内の間（左上のミッションの行をかくす）
+	if player:GetAttribute("NavStory") ~= story then
+		player:SetAttribute("NavStory", story)
+	end
 	if player:GetAttribute("NavSteps") ~= steps then
 		player:SetAttribute("NavSteps", steps)
 	end
@@ -498,7 +570,8 @@ function NavGuide.init()
 		local now = os.clock()
 		if now >= nextCheck then
 			nextCheck = now + (if type(N.CHECK) == "number" then N.CHECK else 0.25)
-			if now - startAt >= N.SECONDS then
+			local textLimit, arrowLimit = limits() -- NAV-STORY-001
+			if now - startAt >= textLimit then
 				-- 時間がすぎた: 案内を終わらせ、部品を消して、毎コマの見回りも止める（Codex A1 P2）
 				expired = true
 				curText, curTarget, curNear = nil, nil, nil
@@ -533,7 +606,7 @@ function NavGuide.init()
 				end
 				return
 			end
-			if not arrowsOver and type(N.ARROW_SECONDS) == "number" and now - startAt >= N.ARROW_SECONDS then
+			if not arrowsOver and type(arrowLimit) == "number" and now - startAt >= arrowLimit then
 				arrowsOver = true
 				hideArrow()
 				NavTrail.destroy()

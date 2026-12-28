@@ -1416,6 +1416,18 @@
       "notes": "オーナー 2026-12-23 の任務書（再開率 30%）。Config.NAV_GUIDE.STEPS.RUSH_NEXT = false で前と同じ。クライアントの NavGuide だけ・足した文なし。2 人以上・実機は NOT RUN"
     },
     {
+      "id": "NAV-STORY-001",
+      "title": "はじめての人に、入ってから 15 分あまりを、決まった順の 9 つのミッションで案内する（どこで帰ったかを st1〜st9 で見る）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "NAV-10MIN-001",
+        "FIRST-STEPS-001",
+        "PLAY-STEPS-003"
+      ],
+      "notes": "オーナー 2026-12-29「入室から15分以上のプレイシナリオを…ナビゲーションするようにしてください。3時間ごとのPDCAでも評価・改善できるようにして」。Config.NAV_GUIDE.STORY.ENABLED = false で前と同じ。保存・ごほうびなし。2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "GODS-UNIQUE-002",
       "title": "街の小さい神さま 500 体にも名簿の 116 柱（新しい神さまをまぜる）",
       "passes": false,

@@ -196,7 +196,7 @@ function RankService.event(player, kind: string, count: number?, onlyIdx: { [num
 	-- PLAY-TRACK-001: した事の印（その回で 1 回だけ）。godsAll は god。
 	-- grow（SizeService が本人のおした分だけ知らせる）と landmark（名所に入った所で付ける）は、ここでは付けない
 	if kind ~= "grow" and kind ~= "landmark" and kind ~= "landmarkXp" and kind ~= "landmarkAgain" then
-		PlayTrackService.mark(player, if kind == "godsAll" then "god" else kind)
+		PlayTrackService.mark(player, if kind == "godsAll" then "god" else kind, kind == "godsAll") -- NAV-STORY-001: 全員に勝った時の分は、案内のミッションに数えない
 	end
 	if not enabled() or not alive(player) or PlayerData.missions(player) == nil then
 		return
@@ -301,7 +301,7 @@ local function checkLandmarks()
 			local entered = id ~= nil and id ~= hereNow[player] -- 名所に入った（立ち続けているだけでは数えない）
 			hereNow[player] = id
 			if id and entered then
-				PlayTrackService.mark(player, "landmark") -- PLAY-TRACK-001: 名所に入った（パワーやミッションに数えられなくても）
+				PlayTrackService.mark(player, "landmark", false, id) -- PLAY-TRACK-001: 名所に入った（パワーやミッションに数えられなくても）
 			end
 			if id and entered and seen then
 				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、ミッションで数えた名所（seen[ミッション番号]）。

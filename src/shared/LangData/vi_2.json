@@ -13,7 +13,15 @@
  "マンガラ": "Mangala",
  "マンガラは、火星の神さま。赤い体で、ヒツジに乗り、手には、やりなどを持っているよ。夜空の火星が赤く見えるから、勇気と元気、戦う力の神さまと言われているんだ。大地の女神の子どもだという話もあるよ。星がよく見える高い所、南公園のてんぼう台に、ぴったりの神さまだね。": "Mangala là thần sao Hỏa. Thần có thân màu đỏ, cưỡi cừu, tay cầm giáo và các thứ khác. Vì sao Hỏa trên trời đêm trông có màu đỏ nên thần được coi là thần của lòng dũng cảm, sự hăng hái và sức chiến đấu. Cũng có chuyện kể thần là con của nữ thần đất. Thần rất hợp với đài ngắm cảnh công viên Minami, nơi cao dễ ngắm sao.",
  "ミッション": "Nhiệm vụ",
+ "ミッション ぜんぶクリア！ すきに遊ぼう！": "Hoàn thành mọi nhiệm vụ! Chơi tùy thích nhé!",
  "ミッション クリア！ +%d": "Hoàn thành nhiệm vụ! +%d",
+ "ミッション%d クリア！": "Hoàn thành nhiệm vụ %d!",
+ "ミッション%d　ビルをこわして もう1回 ラッシュ！ %d/%d": "Nhiệm vụ %d: Phá tòa nhà để Rush thêm lần nữa! %d/%d",
+ "ミッション%d　ラッシュを 終わりまで 続けよう！ %d/%d": "Nhiệm vụ %d: Giữ Rush đến hết giờ! %d/%d",
+ "ミッション%d　光るビルを ドカーン！ %d/%d": "Nhiệm vụ %d: Phá tòa nhà phát sáng! %d/%d",
+ "ミッション%d　名所へ 行ってみよう！ %d/%d": "Nhiệm vụ %d: Ghé thăm danh thắng! %d/%d",
+ "ミッション%d　神さまを たおそう！ %d/%d": "Nhiệm vụ %d: Hạ gục thần! %d/%d",
+ "ミッション%d　車やバスを ふっとばそう！ %d/%d": "Nhiệm vụ %d: Đánh bay ô tô và xe buýt! %d/%d",
  "ミヅハノメ": "Mizuhanome",
  "ミヅハノメは、水の女神。イザナミから生まれたよ。川や井戸、わき水を守り、田んぼに水を引いて、作物をうるおすんだ。水がないと、人も動物も植物も生きられない。だから、全国の神社や、井戸のそばに、水の神さまとしてまつられているよ。きれいな水が流れる、室見川のやなのあたりにいるんだ。": "Mizuhanome là nữ thần nước. Nữ thần sinh ra từ Izanami. Nữ thần giữ gìn sông, giếng và suối, dẫn nước vào ruộng để tưới mát hoa màu. Không có nước thì người, thú và cây cỏ đều không sống được. Vì thế nữ thần được thờ làm thần nước ở các đền trên cả nước và bên giếng. Nữ thần ở quanh chỗ đặt đăng bắt cá trên sông Muromi nước trong.",
  "ミトラ": "Mitra",
@@ -684,9 +692,5 @@
  "準備できた人：%d 人": "Đã sẵn sàng: %d người",
  "準備できた！\n（モンコンを着ける）": "Sẵn sàng!\n(Đội Mongkol)",
  "準備をやめる\n（モンコンを外す）": "Thôi sẵn sàng\n(Tháo Mongkol)",
- "火は、まきをくべ続けないと消えてしまう。やる気も同じだよ。たまにしか練習しないと、やる気の火は小さくなる。少しずつでも、決まった日に続けると、火は大きく育つんだ。小さな目標を作るのも、いいまきになるよ。「今週はなわとび百回」「来月までに左のキック」。目標を一つこえるたびに、心の火が強くなるんだ。": "Lửa sẽ tắt nếu không tiếp củi đều. Tinh thần hăng hái cũng vậy. Thỉnh thoảng mới tập thì ngọn lửa hăng hái sẽ nhỏ đi. Dù từng chút một, nếu đều đặn tập vào ngày đã định thì lửa sẽ lớn dần. Đặt mục tiêu nhỏ cũng là củi tốt. Tuần này nhảy dây một trăm lần. Tháng sau đá được chân trái. Mỗi lần vượt qua một mục tiêu, ngọn lửa trong lòng lại mạnh thêm.",
- "火は、正しく使えば役に立つ。強い力も同じだよ。キックボクシングで覚えた技は、ジムの外で人に使ってはいけない。これは、一番大事な約束だよ。練習でも、相手に合わせて力を加げんする。小さい子や、始めたばかりの人には、やさしく。火をあつかう人が気をつけるように、強くなるほど、力の使い方に気をつけよう。": "Lửa dùng đúng cách thì có ích. Sức mạnh cũng vậy. Đòn học được ở kickboxing không được dùng với người khác bên ngoài phòng tập. Đây là lời hứa quan trọng nhất. Khi tập cũng phải điều chỉnh lực cho hợp với bạn tập. Với em nhỏ hay người mới bắt đầu thì nhẹ nhàng. Như người dùng lửa phải cẩn thận, càng mạnh lên càng phải cẩn thận cách dùng sức.",
- "灯明": "Lễ hội đèn Tomyo",
- "無地": "Trơn",
- "焼き鳥": "Gà xiên nướng"
+ "火は、まきをくべ続けないと消えてしまう。やる気も同じだよ。たまにしか練習しないと、やる気の火は小さくなる。少しずつでも、決まった日に続けると、火は大きく育つんだ。小さな目標を作るのも、いいまきになるよ。「今週はなわとび百回」「来月までに左のキック」。目標を一つこえるたびに、心の火が強くなるんだ。": "Lửa sẽ tắt nếu không tiếp củi đều. Tinh thần hăng hái cũng vậy. Thỉnh thoảng mới tập thì ngọn lửa hăng hái sẽ nhỏ đi. Dù từng chút một, nếu đều đặn tập vào ngày đã định thì lửa sẽ lớn dần. Đặt mục tiêu nhỏ cũng là củi tốt. Tuần này nhảy dây một trăm lần. Tháng sau đá được chân trái. Mỗi lần vượt qua một mục tiêu, ngọn lửa trong lòng lại mạnh thêm."
 }

@@ -2677,6 +2677,43 @@ Config.NAV_GUIDE = {
 		RUSH_NEXT = true,
 		KEEP = 0.65, -- 今の目当てより、きょりがこの倍より近い神さまがいたら目当てを変える（ちらちら変わらないように）
 	},
+	-- NAV-STORY-001（オーナー 2026-12-29「リーチ100には10分以上のプレイ継続が必要です。入室から15分以上のプレイシナリオを初期ログインのプレイヤーに
+	-- ナビゲーションするようにしてください。3時間ごとのPDCAでも評価・改善できるようにして」）:
+	-- はじめての人（保存の introSeen が false だった入室）に、入ってからの 15 分あまりを、決まった順のミッションで 1 つずつ案内する（上のパネルに「ミッション3　…　1/3」・行き先へ赤い矢印）。
+	-- 数えるのはサーバーの StoryService（属性 StoryAt・StoryHave・StoryNeed）。入室の間だけで保存しない。ごほうび・点・期限はない（いつやめても損をしない）。
+	-- この間は、左上のミッションの行を出さず（目当てを 1 つにする）、案内の文と矢印を SECONDS 秒まで出す（ふだんは文 600 秒・矢印 300 秒）。
+	-- 街へ出る・「たたかう！」・「大きく」・ラッシュの間の案内は今までどおりで、大きくなったあとの目当てだけをミッションが決める。
+	-- 1 つ終えるたびに行動の記録に印 st1〜st9 が付く（3 時間ごとの確認で、どのミッションで帰ったかを見る）。
+	-- 見こみの長さ（仮説）: 1〜3 で約 3 分・4 で約 2 分・5 で約 1 分・6 で約 3 分・7 で約 2 分・8 で約 4 分・9 で約 2 分 = 約 17 分。
+	-- ENABLED = false で前と同じ
+	STORY = {
+		ENABLED = true,
+		SECONDS = 1500, -- 入ってから、ミッションの案内（文と矢印）を出す長さ（秒・ミッションが残っている間だけ）
+		-- kind はサーバーが数える出来事（PlayTrackService.mark の英字）。text は下の TEXT の名前。
+		-- 行き先: building・rushDone・rushAgain は光る輪のビル／god はいちばん近い神さま／ほかは文だけ
+		CHAPTERS = {
+			{ kind = "building", need = 3, text = "building" },
+			{ kind = "rushDone", need = 1, text = "rush" },
+			{ kind = "rushAgain", need = 1, text = "again" },
+			{ kind = "god", need = 1, text = "god" },
+			{ kind = "vehicle", need = 3, text = "vehicle" },
+			{ kind = "landmark", need = 2, text = "landmark" },
+			{ kind = "building", need = 15, text = "building" },
+			{ kind = "god", need = 3, text = "god" },
+			{ kind = "rushDone", need = 2, text = "rush" },
+		},
+		TEXT = {
+			-- 文の中の数は、ミッションの番号・できた数・いる数の順
+			building = "ミッション%d　光るビルを ドカーン！ %d/%d",
+			rush = "ミッション%d　ラッシュを 終わりまで 続けよう！ %d/%d",
+			again = "ミッション%d　ビルをこわして もう1回 ラッシュ！ %d/%d",
+			god = "ミッション%d　神さまを たおそう！ %d/%d",
+			vehicle = "ミッション%d　車やバスを ふっとばそう！ %d/%d",
+			landmark = "ミッション%d　名所へ 行ってみよう！ %d/%d",
+			clear = "ミッション%d クリア！",
+			all_clear = "ミッション ぜんぶクリア！ すきに遊ぼう！",
+		},
+	},
 }
 
 Config.NEXT_RING = {
@@ -2854,6 +2891,16 @@ Config.PLAY_TRACK = {
 		rushDone = true, -- SMASH-RUSH-001: ラッシュを 1 回、終わりの点が出るまで続けた
 		rushAgain = true, -- SMASH-RUSH-001: 2 回目のラッシュを始めた
 		rushTeam = true, -- RUSH-TEAM-001: ほかの子と同時にラッシュ中になり、札に「みんなで ○点」が出た（1 回の入室で 1 回だけ）
+		-- NAV-STORY-001: 案内のミッション（Config.NAV_GUIDE.STORY.CHAPTERS の番号）を 1 つ終えた
+		st1 = true,
+		st2 = true,
+		st3 = true,
+		st4 = true,
+		st5 = true,
+		st6 = true,
+		st7 = true,
+		st8 = true,
+		st9 = true,
 	},
 }
 
