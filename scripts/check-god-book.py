@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""GOD-TALK-001: 神さまの名前の札の 3 ページ（src/shared/GodBook.luau）を調べる（CI）。
+"""GOD-TALK-001 / GOD-TALK-002: 神さまの名前の札の 3 ページ（src/shared/GodBook.luau）を調べる（CI）。
 
 - 名簿 src/shared/GodRoster.json のすべての id に、story / naruhodo / kick（日本語）と en / en2 / en3（英語）がある
 - 名簿にない id・同じ id の 2 回目がない
-- 日本語は 1 ページ 66 字まで（話の板に入る長さ。LandmarkBook と同じ）
+- 日本語は 1 ページ 130〜160 字（GOD-TALK-002。名所の説明 LM-DETAIL-003 と同じ長さ・板の本文はスクロールする）
 - 9 言語の訳（i18n/god_talk.json）がすべての日本語の文にある（i18n.py --check --strict でも止まるが、ここで神さまの id つきで教える）
 使い方: python scripts/check-god-book.py   （問題があれば 1 で終わる）
 """
@@ -17,7 +17,8 @@ BOOK = ROOT / "src" / "shared" / "GodBook.luau"
 ROSTER = ROOT / "src" / "shared" / "GodRoster.json"
 TALK = ROOT / "i18n" / "god_talk.json"
 LANGS = ["en", "ko", "zh-cn", "zh-tw", "th", "id", "vi", "es", "pt"]
-MAX_JA = 66
+MIN_JA = 130
+MAX_JA = 160
 FIELDS = ["story", "naruhodo", "kick", "en", "en2", "en3"]
 ENTRY = re.compile(r'\{ id = "([a-z_0-9]+)",(.*?)\}', re.S)
 FIELD = re.compile(r'(\w+) = "((?:[^"\\]|\\.)*)"')
@@ -46,8 +47,8 @@ def main():
                 problems.append(f"{gid}: {k} がない")
         for k in ("story", "naruhodo", "kick"):
             v = fields.get(k, "")
-            if len(v) > MAX_JA:
-                problems.append(f"{gid}: {k} が {len(v)} 字（{MAX_JA} 字まで）")
+            if v and not (MIN_JA <= len(v) <= MAX_JA):
+                problems.append(f"{gid}: {k} が {len(v)} 字（{MIN_JA}〜{MAX_JA} 字）")
     talk = {row["ja"]: row for row in json.loads(TALK.read_text(encoding="utf-8"))}
     for gid, fields in seen.items():
         for k in ("story", "naruhodo", "kick"):
