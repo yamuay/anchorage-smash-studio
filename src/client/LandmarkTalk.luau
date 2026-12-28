@@ -189,8 +189,16 @@ end
 local function wideTop(): number
 	return math.max(TOP_Y, UI.bandY() + 4)
 end
+--   「やめる」は街のモンコン中だけでなく、ジムの参加待ち（state.ready）でも左上に出る。属性でなく、見えている「やめる」の
+--   板（SmashHud。左上の小さい形は AnchorPoint.X = 0）の右のはしを見てよける（Codex PR #464 3 回目 P2）。
 local function wideLeft(): number
-	return if Players.LocalPlayer:GetAttribute("StreetReady") == true then WIDE_READY_LEFT else WIDE_LEFT_MARGIN
+	local left = if Players.LocalPlayer:GetAttribute("StreetReady") == true then WIDE_READY_LEFT else WIDE_LEFT_MARGIN
+	local panel = UI.gui:FindFirstChild("SmashHud")
+	if panel and panel:IsA("GuiObject") and panel.Visible and panel.AnchorPoint.X == 0 and panel.AbsoluteSize.X > 0 then
+		local right = panel.AbsolutePosition.X - UI.gui.AbsolutePosition.X + panel.AbsoluteSize.X
+		left = math.max(left, right + EDGE_GAP)
+	end
+	return left
 end
 -- 横長の板の下のはし（gui の中の y）: スティックの場所の上（すき間 EDGE_GAP）。
 --   スティックの部品（TouchGui の DynamicThumbstickFrame）が見えていればその上のはし、無ければ画面の高さの 1/3。
@@ -399,7 +407,8 @@ local function watchAround()
 			-- たて→横で板が左下に小さく残った（4 回目の Studio 確認 2026-12-27）。大きさが落ち着いたあとで、もう一度置き直す。
 			local sig = string.format("%d|%d|%d|%d", view.X, view.Y, UI.gui.AbsoluteSize.X, UI.gui.AbsoluteSize.Y)
 			if touchLandscape(view) then
-				sig ..= string.format("|%d|%d|%d", wideTop(), (wideBottom()), wideLeft())
+				local bottom, measured = wideBottom()
+				sig ..= string.format("|%d|%d|%d|%s", wideTop(), bottom, wideLeft(), tostring(measured))
 			end
 			if sig ~= last then
 				place()
