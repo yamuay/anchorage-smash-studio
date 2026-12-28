@@ -64,7 +64,9 @@ function Arena.inTown(pos)
 	local hx1 = workspace:GetAttribute("HallMaxX")
 	local hz = workspace:GetAttribute("TownHallZ")
 	if type(hx0) == "number" and type(hx1) == "number" and type(hz) == "number" then
-		if pos.X >= hx0 and pos.X <= hx1 and pos.Z > hz then
+		-- FIX-TOWN-GATES-001: ホールとジムは奥のはし（HallFarZ）まで。その先の沖は街。属性が無い place は前と同じ
+		local hallFar = workspace:GetAttribute("HallFarZ")
+		if pos.X >= hx0 and pos.X <= hx1 and pos.Z > hz and (type(hallFar) ~= "number" or pos.Z <= hallFar) then
 			return false
 		end
 	end

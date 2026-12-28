@@ -107,6 +107,9 @@ jobs:
       - name: ランドマーク100 の置き場所と湾の形の陸（表が新しい・重ならない・TOWN-LM100 段階 1）
         run: python scripts/gen-town13-lm100.py --check
 
+      - name: 陸・名所・ワープの着地点が「街の外」と判定されない（ボタンが出ない場所を作らない・FIX-TOWN-GATES-001）
+        run: python scripts/check-town-gates.py
+
       - name: Luau bracket balance and leftover merge markers (rojo build does not parse Luau)
         run: |
           python scripts/check-luau-brackets.py --self-test

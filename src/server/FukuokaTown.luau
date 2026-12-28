@@ -497,6 +497,9 @@ function FukuokaTown.build(parent)
 	local gymEast = origin.X + GymPlan.planVector(11.2, 0, 0).X - ox -- ジムの東のはし（斜めのガラス壁の外・図面 X 10.99）。ホールより東に出ている
 	Workspace:SetAttribute("HallMaxX", ox + math.max(hall.x1, gymEast) + 1)
 	Workspace:SetAttribute("TownHallZ", oz - front)
+	-- FIX-TOWN-GATES-001: ホールとジムの帯にも奥のはし（ジムのうしろの壁〔原点から約 54 studs〕より先・1 倍の studs）。
+	-- はしが無いと、帯のまっすぐ沖は外の壁まで「街ではない」になる（1 倍の街では、海の水族館の東がわが入っていた）
+	Workspace:SetAttribute("HallFarZ", oz + FukuokaTown.GYM_FAR)
 
 	local ground = K.folder(model, "Ground")
 	buildLand(K, ground)
