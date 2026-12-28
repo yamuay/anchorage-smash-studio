@@ -242,7 +242,11 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local before = s.best
 	s.endAt = nil
 	s.lastEnd = os.clock()
-	if s.rounds == 1 and full then
+	local firstFull = s.rounds == 1 and full == true
+	-- RUSH-NEXT-001: 1 回目を時間いっぱいまで続けた回の終わり（下の end の知らせに付ける）。
+	-- Codex A2 P2: 回のとちゅうでモンコンを外すなどして RushKeep が 1 度消えた回には付けない（着け直して時間切れまで行っても、案内は前と同じ）
+	local nextMark = firstFull and keepFrom[player] ~= nil
+	if firstFull then
 		keepStart(player, true) -- RUSH-KEEP-002: ここから 45 秒を数える（属性は 1 回目が始まった時から立ったまま）
 	else
 		keepClear(player)
@@ -262,7 +266,9 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	-- （GitHub Codex P2: 小さくなり始めた時から＝BodySizing が立った時から止める。大きさが変わっている最中の終わりにも付けない）
 	-- （Codex A3 P2: 終わりの時の BodySizing は見ない。時間が来たあとに小さくなり始めた回は、時間いっぱいのまま＝下の 2 つの見張りが endAt より前かを見る）
 	local peakFull = peakOn() and full == true and s.shrunkRound ~= s.rounds
-	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil })
+	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil,
+		-- RUSH-NEXT-001（Codex A1 P2）: 1 回目を時間いっぱいまで続けた終わりだけの印（本人の画面の案内が「次の光るビル」のままにする合図。ほかの回の終わりには付けない）
+		next = if nextMark then true else nil })
 	Remotes.Ui:FireClient(player, "notice", string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
 		PlayTrackService.mark(player, "rushDone")

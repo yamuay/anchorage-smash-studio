@@ -40,6 +40,7 @@ local startAt = os.clock()
 local ringAt: Vector3? = nil -- 今の光る輪のビルの場所（サーバーの giantTarget）
 local ringLost = -math.huge -- RUSH-FOCUS-001: 輪が消えた時（ビルをこわしてから次の輪が出るまでの間、文を神さまにもどさない）
 local rushEnd: number? = nil -- RUSH-FOCUS-001: 自分のラッシュが終わる時（この画面の時計）。回の外は nil
+local rushNext = false -- RUSH-NEXT-001: 1 回目を時間いっぱいまで続けた終わりの知らせ（next）を受けて、次の回・off がまだ来ていない
 local rushRound = 1 -- RUSH-GOD-001: その回が、この入室の何回目か（サーバーの知らせ）
 local arrowHolder, arrowMark, arrowDist
 local shown = false
@@ -183,7 +184,13 @@ local function current(): (string?, Vector3?, number?)
 		local GOD = Config.SMASH_RUSH.GOD
 		local wantGod = ST ~= nil and not arrowsOver and rushEnd ~= nil and os.clock() < rushEnd and rushRound > 1
 			and type(GOD) == "table" and GOD.ENABLED == true
-		if steps or wantGod then
+		-- RUSH-NEXT-001: 1 回目のラッシュを時間いっぱいまで続けたあと（属性 RushKeep・サーバーだけが立てる）、次の回が始まるまでは、
+		-- 目当てを「次の光るビル」のままにする（ラッシュの札の「次のビルで もう1回」と同じ向き。神さまへは変えない・ビルの ▼ も消さない）
+		local afterRush = (ST :: any) ~= nil and (ST :: any).RUSH_NEXT == true and ringAt ~= nil and rushEnd == nil and rushNext
+			and player:GetAttribute("RushKeep") == true -- Codex A1 P2: 終わりの知らせの印と属性の両方がそろった時だけ
+		if afterRush then
+			wasRushing = true -- 神さまのそばにいた秒は、この間も数えない（ラッシュの間と同じ）
+		elseif steps or wantGod then
 			local before = god
 			local at = pickGod(pos)
 			-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても・たおれても変えない。そばにいた秒も数えない）
@@ -478,6 +485,7 @@ function NavGuide.init()
 			-- RUSH-FOCUS-001: 残りの秒は RushHud と同じく、知らせが届いた時からこの画面で数える
 			rushEnd = if data.s == "run" and type(data.left) == "number" then os.clock() + data.left else nil
 			rushRound = if type(data.round) == "number" then data.round else 1
+			rushNext = data.s == "end" and data.next == true -- RUSH-NEXT-001: 次の run・off・ほかの終わりで消える
 		end
 	end)
 	local hideArrow = hideAll

@@ -1405,6 +1405,17 @@
       "notes": "オーナー 2026-12-23 の任務書（再開率 30%）。SIZE.RUSH_KEEP_AFTER = 0 で前と同じ。2 人以上・実機は NOT RUN"
     },
     {
+      "id": "RUSH-NEXT-001",
+      "title": "1 回目のラッシュのあと、次の回が始まるまで目当てを「次の光るビル」のままにする（再開率）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-KEEP-002",
+        "RUSH-FOCUS-001"
+      ],
+      "notes": "オーナー 2026-12-23 の任務書（再開率 30%）。Config.NAV_GUIDE.STEPS.RUSH_NEXT = false で前と同じ。クライアントの NavGuide だけ・足した文なし。2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "GODS-UNIQUE-002",
       "title": "街の小さい神さま 500 体にも名簿の 116 柱（新しい神さまをまぜる）",
       "passes": false,
