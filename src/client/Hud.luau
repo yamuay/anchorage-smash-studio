@@ -54,9 +54,32 @@ local function fitToast()
 	toast.ZIndex = 1
 	toast.BackgroundTransparency = 0.3
 	local w = UI.widthBesideLeft(want, 1)
-	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
 	local _, wide = UI.phone()
-	toast.Position = UDim2.new(0.5, 0, 0, if wide then 70 else 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+	local y = UI.noticeY() -- 横向きのスマホは 70（上の帯が 1 段少ない。P2-MOBILE-001）・ほか 100・たて持ちは左上の札の下
+	local menuOpen = wide and SideMenu.isOpen()
+	if menuOpen then
+		-- 横向きでメニューを開いている間は、「通報」の左に 3 列 × 2 段のボタンがならぶ。その下の段に出す
+		-- （Codex P2: ボタンが文にかぶった。まん中に置くときも右どなりに置くときも同じ高さ）
+		y = SideMenu.TOP + SideMenu.HEIGHT * 2 + SideMenu.GAP + 4
+	end
+	if w < 160 then
+		-- LM-TALK-CLEAR-001: 左の板（横向きのスマホの説明の板は画面のまん中まである）をよけると まん中に置けないときは、
+		-- 板の右どなりから右上の「通報」（右から 102＋余白）の手前までに置く（前は 160 のまま まん中に置き、板の右はしに重なった）
+		local left = UI.leftPanelRight() + 8
+		local right = view.X - 112
+		if menuOpen then
+			right = view.X - 10 -- ボタンの段の下なので、右のはしまで使える
+		end
+		local room = right - left
+		if room >= 120 then
+			w = math.min(want, room)
+			toast.Size = UDim2.fromOffset(math.floor(w), 34)
+			toast.Position = UDim2.new(0, math.floor(left + w / 2), 0, y)
+			return
+		end
+	end
+	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
+	toast.Position = UDim2.new(0.5, 0, 0, y)
 end
 
 -- NAV-ARC-001: ログイン直後のジムの案内（「ようこそ」の 3 つ）が、「最初のミッション」の文を 5 秒ほどかくさないようにする。
@@ -434,6 +457,10 @@ local function build()
 	UI.round(toast, 12)
 	UI.onLayout(fitToast)
 	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(fitToast) -- NAV-ARC-001
+	SideMenu.onChanged(fitToast) -- メニューを開いたり閉じたりしたら置き直す
+	UI.onTalk(function() -- LM-TALK-CLEAR-001: 出ている間に説明の板が開いたり閉じたりしたら、置き直す
+		task.defer(fitToast)
+	end)
 end
 
 local function applyMode()

@@ -84,6 +84,40 @@ function UI.bandY()
 	return math.max(wide and 66 or 100, if type(mission) == "number" then mission else 0) -- 横向きのスマホは上の帯が 1 段（y=8〜64）。ほかは 3 段（y=8〜94）
 end
 
+-- LM-TALK-CLEAR-001: 名所・神々の説明の板（LandmarkTalk）が、タッチの横向きの「左上の横長の形」で出ているか。
+-- その間だけ、同じ左上に出る小さな札（ラッシュの札・「仲間 ○体」）は かくす（板の題や「次」のボタンに重なった。
+-- 公開前の確認 2026-12-28。横向きのスマホには、札と板をならべる場所が無い）。
+-- 縦長の板（パソコン・たて持ち）のときは札を出したままにして、板の方が札の下から出る（LandmarkTalk.tallPlace）。
+-- LandmarkTalk が gui の属性 TalkOpen を書く。札は UI.onTalk で変わり目を受け取る。
+function UI.talkOpen(): boolean
+	return gui:GetAttribute("TalkOpen") == true
+end
+function UI.onTalk(fn)
+	gui:GetAttributeChangedSignal("TalkOpen"):Connect(fn)
+end
+
+-- LM-TALK-CLEAR-001: お知らせの帯（Hud の Notice・高さ 34）の上のはし（gui の中の y）。
+--   横向きのスマホ 70・ほか 100。たて持ち（ミッションの帯が無いとき）は、左上の札（ラッシュの札・「仲間 ○体」）が
+--   出ていれば その下（たて持ちは札の横にお知らせを置く幅が無く、文が札に重なった。Codex P2）。
+--   説明の板（LandmarkTalk）は、たて持ちではこの帯のさらに下から出る。
+-- たて持ち、または横幅のせまい窓（左上の札の横に、お知らせを置く幅が無い画面）
+function UI.narrow(): boolean
+	return gui.AbsoluteSize.X < gui.AbsoluteSize.Y or gui.AbsoluteSize.X < 600
+end
+function UI.noticeY(): number
+	local _, wide = UI.phone()
+	local y = if wide then 70 else 100
+	if UI.narrow() and type(gui:GetAttribute("MissionBottom")) ~= "number" then
+		for _, name in ipairs({ "RushHud", "CrowdHud" }) do
+			local chip = gui:FindFirstChild(name)
+			if chip and chip:IsA("GuiObject") and chip.Visible and chip.AbsoluteSize.Y > 0 then
+				y = math.max(y, chip.AbsolutePosition.Y - gui.AbsolutePosition.Y + chip.AbsoluteSize.Y + 4)
+			end
+		end
+	end
+	return y
+end
+
 function UI.bannerScale()
 	local phone = UI.phone()
 	return phone and 0.72 or 1

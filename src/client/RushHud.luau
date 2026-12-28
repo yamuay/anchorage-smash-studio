@@ -217,7 +217,7 @@ local function onRush(data)
 		return
 	end
 	place()
-	root.Visible = true
+	root.Visible = not UI.talkOpen() -- 横長の説明の板が出ている間は出さない（次の Heartbeat を待たずに同じ判定。Codex P3）
 end
 
 function RushHud.init()
@@ -241,6 +241,9 @@ function RushHud.init()
 		-- ランクの板（RankPanel）を開いている間は、同じ左の列に重なるので かくす（Codex P2）
 		local panel = UI.gui:FindFirstChild("RankPanel")
 		local show = not (panel and panel:IsA("GuiObject") and panel.Visible)
+		-- LM-TALK-CLEAR-001: 横向きのタッチ画面で名所・神々の説明の板（左上の横長）を読んでいる間も かくす
+		-- （板の題と「次」に重なった）。とじたとき、まだ期限の中なら出し直す
+		show = show and not UI.talkOpen()
 		if root.Visible ~= show then
 			root.Visible = show
 			if show then

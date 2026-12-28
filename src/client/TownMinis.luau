@@ -834,12 +834,21 @@ local function updateHud()
 		hudScale.Parent = hud
 		hudLabel = UI.label(hud, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), { color = UI.colors.ink, maxSize = 18 })
 		UI.onLayout(placeHud)
+		-- LM-TALK-CLEAR-001: 名所・神々の説明の板が出ている間は かくす（板の名前の行に重なった）。とじたら出し直す
+		UI.onTalk(function()
+			if hud then
+				hud.Visible = hudCount > 0 and not UI.talkOpen()
+				if hud.Visible then
+					task.defer(placeHud) -- ラッシュの札が先にもどってから、その下に置く
+				end
+			end
+		end)
 	end
 	if n ~= hudCount then
 		hudCount = n
 		hudLabel.Text = string.format(W.TEXT.hud, n)
 	end
-	hud.Visible = true
+	hud.Visible = not UI.talkOpen()
 	placeHud()
 end
 

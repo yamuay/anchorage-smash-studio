@@ -21,6 +21,7 @@ local GodBook = require(Shared.GodBook) -- GOD-TALK-001: 神さまの名前の�
 
 local ClientState = require(script.Parent.ClientState)
 local UI = require(script.Parent.UI)
+local SideMenu = require(script.Parent.SideMenu)
 local Intl = require(script.Parent.Intl)
 local LoreLine = require(script.Parent.LoreLine)
 local Zukan = require(script.Parent.Zukan)
@@ -183,6 +184,11 @@ end
 local function relTop(o: GuiObject): number
 	return o.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y
 end
+-- LM-TALK-CLEAR-001: 「左上の横長の形で出ている」を gui の属性 TalkOpen に書く（UI.talkOpen。ラッシュの札・仲間の数がかくれる）
+local wideNow = false
+local function markTalkOpen()
+	UI.gui:SetAttribute("TalkOpen", if frame and frame.Visible and wideNow then true else nil)
+end
 -- 縦長の板（マウスだけの PC・たて持ち）の上のはしと倍率。
 --   ミッションの帯（SmashHud の SmashTimer と、その下の段。下のはしは gui の属性 MissionBottom）が板の横の場所までのびている
 --   ときは、板をその下へ下げる（LM-TALK-BAND-001: たて持ちのスマホで、帯が板の下半分にかぶって本文が読めなかった。
@@ -192,15 +198,33 @@ end
 local TALL_MIN_H = 104 -- 縦長の板のいちばん小さい高さ（題とボタン 70＋本文 2 行ほど＋余白）
 local TALL_EN_MIN_H = 150 -- これより低い縦長の板では英語の行をかくす
 local BAND_PARTS = { "SmashTimer", "SmashStats", "SmashMoveName" } -- ミッションの帯の段（SmashHud）
+-- 左上に出るボタンと札（「やめる」・スマホの練習メニュー・ラッシュの札・「仲間 ○体」）。縦長の板はこれらの下から出る
+local LEFT_BUTTONS = { "SmashHud", "TrainOpenButton", "RushHud", "CrowdHud" }
+local TALL_PORTRAIT_TOP = 140 -- たて持ちの板の上のはし（お知らせの帯 Notice y 100〜134 の下。たて持ちは板の右に置く場所が無い）
 local function tallPlace(view: Vector2): (number, number, number)
 	local function scaleFor(top: number): number
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
 		return math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
 	end
-	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
-	local k = scaleFor(top)
-	local h = BASE_H
+	local base = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
+	if UI.narrow() then
+		base = math.max(base, TALL_PORTRAIT_TOP)
+	end
+	local k = scaleFor(base)
+	local boardRight = math.floor(10 * k) + BASE_W * k
+	local gx, gy = UI.gui.AbsolutePosition.X, UI.gui.AbsolutePosition.Y
+	local top = base
+	-- 左上のボタンと札（「やめる」の小さい形・スマホの「練習メニュー」・ラッシュの札・「仲間 ○体」）が板の横にかかるときは、
+	-- その下から（LM-TALK-CLEAR-001: ジムの練習中は StreetReady が偽でも「やめる」が左上に出る。札は出したまま、板が下へよける）
+	for _, name in ipairs(LEFT_BUTTONS) do
+		local b = UI.gui:FindFirstChild(name)
+		if b and b:IsA("GuiObject") and b.Visible and b.AbsoluteSize.X > 0 and (name ~= "SmashHud" or b.AnchorPoint.X == 0) then
+			if b.AbsolutePosition.X - gx < boardRight + EDGE_GAP then
+				top = math.max(top, b.AbsolutePosition.Y - gy + b.AbsoluteSize.Y + EDGE_GAP)
+			end
+		end
+	end
 	local mission = UI.gui:GetAttribute("MissionBottom")
 	if type(mission) == "number" and mission + EDGE_GAP > top then
 		-- 見えている段（時計・HP など・技の名前）の左のはしのいちばん左を使う（下の段だけが板にかかることもある。同 P3）
@@ -208,19 +232,24 @@ local function tallPlace(view: Vector2): (number, number, number)
 		for _, name in ipairs(BAND_PARTS) do
 			local part = UI.gui:FindFirstChild(name)
 			if part and part:IsA("GuiObject") and part.Visible and part.AbsoluteSize.X > 0 then
-				local x = part.AbsolutePosition.X - UI.gui.AbsolutePosition.X
+				local x = part.AbsolutePosition.X - gx
 				bandLeft = if bandLeft then math.min(bandLeft, x) else x
 			end
 		end
-		local boardRight = math.floor(10 * k) + BASE_W * k
 		if bandLeft and bandLeft < boardRight + EDGE_GAP then
-			top = mission + EDGE_GAP
-			k = scaleFor(top)
-			-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。入らない分は本文の窓をちぢめる（続きはスクロール）
-			local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
-			h = math.clamp(room, TALL_MIN_H, BASE_H)
+			top = math.max(top, mission + EDGE_GAP) -- 帯の下に札があれば、札の下のまま
 		end
+	elseif UI.narrow() then
+		-- たて持ち・せまい窓（帯なし）: お知らせの帯（高さ 34。札が出ていれば札の下に出る）の下から。お知らせ・札・板が重ならない（Codex 2 回目 P2）
+		top = math.max(top, UI.noticeY() + 34 + EDGE_GAP)
 	end
+	if top > base then
+		k = scaleFor(top)
+	end
+	-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。倍率の下限 0.8 で入らない分は本文の窓をちぢめる（続きはスクロール）。
+	-- 下げたときだけでなく、いつも見る（低い窓でモンコン中だと、下げなくても はみ出した。Codex 2 回目 P2）
+	local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
+	local h = if room >= BASE_H - 0.5 then BASE_H else math.max(room, TALL_MIN_H)
 	return top, k, h
 end
 -- 横長の板の上のはし（gui の中の y）: 上の帯の下。街のモンコン中も同じ高さで、左上の「やめる」の右どなりに置く（wideLeft）。
@@ -322,13 +351,21 @@ local talkScale
 local function place()
 	local camera = workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
-	if touchLandscape(view) then
+	wideNow = touchLandscape(view)
+	markTalkOpen()
+	if wideNow then
 		local top = wideTop()
 		local bottom, measured = wideBottom()
 		local left = wideLeft()
 		local guiW = UI.gui.AbsoluteSize.X
 		-- 使える幅・高さ（画面の px）。左のはしから、横幅の WIDE_MAX_W_FRACTION まで。上のはしからスティックの場所の上まで。
 		local availW = guiW * WIDE_MAX_W_FRACTION - left
+		if SideMenu.isOpen() then
+			-- 横向きのスマホでメニューを開いている間は、「通報」の左に 3 列のボタンがならぶ（右から 4 列ぶん）。その左までにおさめる
+			-- （Studio 確認 2026-12-28: 「技」「図鑑」のボタンが板の右はしと「×」にかぶった。Codex PR #467 3 回目 P2）
+			local menuLeft = guiW - SideMenu.RIGHT - 4 * (SideMenu.WIDTH + SideMenu.GAP) + SideMenu.GAP
+			availW = math.min(availW, menuLeft - EDGE_GAP - left)
+		end
 		-- 高さ: スティックの枠を測れたときは、その上までにおさめる（本文やボタンをスティックの動き始めの場所に入れない。Codex PR #464 2 回目 P2）。
 		-- 枠がまだ作られていなくて高さの 1/3 の見こみで決めるときだけ、WIDE_SURE_H をかならず取る（見こみが外れても板が消えない。同 1 回目 P1）
 		local availH = bottom - top
@@ -448,7 +485,7 @@ local function watchAround()
 				sig ..= string.format("|%d|%.2f|%d", top, k, h)
 			else
 				local bottom, measured = wideBottom()
-				sig ..= string.format("|%d|%d|%d|%s", wideTop(), bottom, wideLeft(), tostring(measured))
+				sig ..= string.format("|%d|%d|%d|%s|%s", wideTop(), bottom, wideLeft(), tostring(measured), tostring(SideMenu.isOpen()))
 			end
 			if sig ~= last then
 				place()
@@ -476,6 +513,11 @@ end
 local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "LandmarkTalk"
+	-- LM-TALK-CLEAR-001: 板が出ている間、左上の小さな札（ラッシュ・仲間の数）が かくれるように、出ているかを gui の属性に書く
+	frame:GetPropertyChangedSignal("Visible"):Connect(markTalkOpen)
+	frame.Destroying:Connect(function()
+		UI.gui:SetAttribute("TalkOpen", nil) -- 板だけが消えても、札がかくれたまま残らない（Codex P3）
+	end)
 	frame.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 	frame.BackgroundTransparency = 0.12
 	frame.BorderSizePixel = 0
