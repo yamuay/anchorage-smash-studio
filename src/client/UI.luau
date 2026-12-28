@@ -96,6 +96,24 @@ function UI.onTalk(fn)
 	gui:GetAttributeChangedSignal("TalkOpen"):Connect(fn)
 end
 
+-- LM-TALK-CLEAR-001: お知らせの帯（Hud の Notice・高さ 34）の上のはし（gui の中の y）。
+--   横向きのスマホ 70・ほか 100。たて持ち（ミッションの帯が無いとき）は、左上の札（ラッシュの札・「仲間 ○体」）が
+--   出ていれば その下（たて持ちは札の横にお知らせを置く幅が無く、文が札に重なった。Codex P2）。
+--   説明の板（LandmarkTalk）は、たて持ちではこの帯のさらに下から出る。
+function UI.noticeY(): number
+	local _, wide = UI.phone()
+	local y = if wide then 70 else 100
+	if gui.AbsoluteSize.X < gui.AbsoluteSize.Y and type(gui:GetAttribute("MissionBottom")) ~= "number" then
+		for _, name in ipairs({ "RushHud", "CrowdHud" }) do
+			local chip = gui:FindFirstChild(name)
+			if chip and chip:IsA("GuiObject") and chip.Visible and chip.AbsoluteSize.Y > 0 then
+				y = math.max(y, chip.AbsolutePosition.Y - gui.AbsolutePosition.Y + chip.AbsoluteSize.Y + 4)
+			end
+		end
+	end
+	return y
+end
+
 function UI.bannerScale()
 	local phone = UI.phone()
 	return phone and 0.72 or 1

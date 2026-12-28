@@ -236,16 +236,19 @@ local function tallPlace(view: Vector2): (number, number, number)
 			end
 		end
 		if bandLeft and bandLeft < boardRight + EDGE_GAP then
-			top = mission + EDGE_GAP
+			top = math.max(top, mission + EDGE_GAP) -- 帯の下に札があれば、札の下のまま
 		end
+	elseif view.X < view.Y then
+		-- たて持ち（帯なし）: お知らせの帯（高さ 34。札が出ていれば札の下に出る）の下から。お知らせ・札・板が重ならない（Codex 2 回目 P2）
+		top = math.max(top, UI.noticeY() + 34 + EDGE_GAP)
 	end
-	local h = BASE_H
 	if top > base then
 		k = scaleFor(top)
-		-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。入らない分は本文の窓をちぢめる（続きはスクロール）
-		local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
-		h = math.clamp(room, TALL_MIN_H, BASE_H)
 	end
+	-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。倍率の下限 0.8 で入らない分は本文の窓をちぢめる（続きはスクロール）。
+	-- 下げたときだけでなく、いつも見る（低い窓でモンコン中だと、下げなくても はみ出した。Codex 2 回目 P2）
+	local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
+	local h = if room >= BASE_H - 0.5 then BASE_H else math.max(room, TALL_MIN_H)
 	return top, k, h
 end
 -- 横長の板の上のはし（gui の中の y）: 上の帯の下。街のモンコン中も同じ高さで、左上の「やめる」の右どなりに置く（wideLeft）。

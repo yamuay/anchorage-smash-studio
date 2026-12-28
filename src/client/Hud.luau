@@ -55,16 +55,20 @@ local function fitToast()
 	toast.BackgroundTransparency = 0.3
 	local w = UI.widthBesideLeft(want, 1)
 	local _, wide = UI.phone()
-	local y = if wide then 70 else 100 -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+	local y = UI.noticeY() -- 横向きのスマホは 70（上の帯が 1 段少ない。P2-MOBILE-001）・ほか 100・たて持ちは左上の札の下
+	local menuOpen = wide and SideMenu.isOpen()
+	if menuOpen then
+		-- 横向きでメニューを開いている間は、「通報」の左に 3 列 × 2 段のボタンがならぶ。その下の段に出す
+		-- （Codex P2: ボタンが文にかぶった。まん中に置くときも右どなりに置くときも同じ高さ）
+		y = SideMenu.TOP + SideMenu.HEIGHT * 2 + SideMenu.GAP + 4
+	end
 	if w < 160 then
 		-- LM-TALK-CLEAR-001: 左の板（横向きのスマホの説明の板は画面のまん中まである）をよけると まん中に置けないときは、
 		-- 板の右どなりから右上の「通報」（右から 102＋余白）の手前までに置く（前は 160 のまま まん中に置き、板の右はしに重なった）
 		local left = UI.leftPanelRight() + 8
 		local right = view.X - 112
-		if SideMenu.isOpen() then
-			-- メニューを開いている間は、「通報」の左に 3 列 × 2 段のボタンがならぶ。その下の段に出す（Codex P2: ボタンが文にかぶった）
-			y = SideMenu.TOP + SideMenu.HEIGHT * 2 + SideMenu.GAP + 4
-			right = view.X - 10
+		if menuOpen then
+			right = view.X - 10 -- ボタンの段の下なので、右のはしまで使える
 		end
 		local room = right - left
 		if room >= 120 then
