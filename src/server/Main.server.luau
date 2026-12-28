@@ -67,6 +67,7 @@ SmashCombatService.init() -- P1-SMASH-002。FightReady 同士のヒット・ふ�
 ReportNotifyService.init() -- P0-SAFETY-003。「スタッフに知らせる」（Config.REPORT_NOTIFY.ENABLED）
 ShowMoveService.init() -- P1-MOTION-003。見せる技（試合の外・見た目だけ）
 SmashMatchService.init() -- P1-SMASH-003/004。FightReady 2 人（1 人ならコーチ）で 180 秒・FFA・観戦席・順位
+require(Server.StoryService).init() -- NAV-STORY-001。入ってからの 15 分あまりを、決まった順のミッションで案内する（数えるだけ・画面は NavGuide）。PlayTrackService のあと・OnboardService より前（Codex A2 P2: 「はじめての人」の知らせを先に受けられるように）
 require(Server.OnboardService).init() -- ONBOARD-30S-001。はじめて来た人（introSeen が false）は、出現して 2 秒でコーチとの練習へ（Config.ONBOARD）
 StreetFightService.init() -- TOWN-002。街ではリングなしで戦える（3 回ふっとばされたらモンコンが外れる）
 TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー（その子とコーチの 2 人だけ）
@@ -77,7 +78,6 @@ require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、�
 require(Server.TownGiantService).init() -- TOWN-GIANT-001。実寸の街を歩き回る「大はにわ」（街のモンコンの 13 倍の子と戦う・ウェーブ・保存なし）。TownSmashService のあと
 require(Server.TownMinisService).init() -- GODS-CROWD-001。街の小さい神さま 500 体（技を当てると仲間になって、いっしょに戦う・Config.GODS_CROWD・保存なし）。TownGiantService のあと
 require(Server.GuideRingService).init() -- NEXT-RING-001。街で 13 倍の間は、いつも次にねらうビルに光る輪（Config.NEXT_RING・見た目だけ）。TownSmashService のあと
-require(Server.StoryService).init() -- NAV-STORY-001。入ってからの 15 分あまりを、決まった順のミッションで案内する（数えるだけ・画面は NavGuide）。PlayTrackService のあと
 require(Server.RushService).init() -- SMASH-RUSH-001。街で 13 倍の子のドカーン・ラッシュ（Config.SMASH_RUSH・点はサーバーの出来事だけ・保存なし）。TownSmashService・TownGiantService のあと
 DistrictCallService.init() -- TOWN-004。街の地区の中で「その地区の技」を出すと、かけ声と光
 JobService.init() -- P2-JOB-001。ジョブチェンジ（モンコンを外しているときだけ・JobBook の id だけ）
