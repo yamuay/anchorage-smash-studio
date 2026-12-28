@@ -10,10 +10,12 @@
 - 調べ（PC の Studio・main 3f1e24a・PC／iPhone 16 横／たて・12/28・証拠 PC C:\tmp\rush-end-20261228）: 終わった時、左の札は「ベスト ○点 次のビルで もう1回」、上のパネルは「矢印の先の 神さまと 戦おう！」。次のビルの ▼ は消え、神さまは 70〜110 m 先で矢印は画面の外。たて画面は夜空と自分の体だけ。「ラッシュ終わり！」は 約 3 秒で消える。ラッシュの間は大はにわに 約 3.5 秒ごとに当てられる。
 - 仮説（事実ではない）: 終わった直後に、札とパネルがちがう行き先を言うので、次に何をするか分からず帰る。
 - 直し: `NavGuide.current()` で、属性 RushKeep（1 回目を時間いっぱいまで続けた子に、サーバーが 45 秒立てる・RUSH-KEEP-002）が立っていて、回が動いていない間は、神さまの案内へ入らず「次の光るビルを ドカーン！」と輪のビルへの矢印・▼ のままにする。2 回目が始まれば RUSH-GOD-001 のとおり神さま。45 秒たてば今までどおり神さま。神さまのそばにいた秒は、この間は数えない。
-- 変えたファイル: `src/client/NavGuide.luau`・`src/shared/Config.luau`（`NAV_GUIDE.STEPS.RUSH_NEXT`・false で前と同じ）・`docs/SPEC.md`（FR-2C.51）・`docs/SAFETY_MATRIX.md`・`feature_list.json`（passes は false のまま）。足した文なし（翻訳なし）。
+- 変えたファイル: `src/client/NavGuide.luau`・`src/server/RushService.luau`（end の知らせに印 next を足すだけ・Remote は増えない）・`src/shared/Config.luau`（`NAV_GUIDE.STEPS.RUSH_NEXT`・false で前と同じ）・`docs/SPEC.md`（FR-2C.51）・`docs/SAFETY_MATRIX.md`・`feature_list.json`（passes は false のまま）。足した文なし（翻訳なし）。
 - 直していない物（別の ID が要る）: ラッシュの間に大はにわに当てられ続ける・「ラッシュ終わり！」が 3 秒で消える・たて画面で何も見えない。
 - 人間が Studio Play で見る 5 項目: (1) はじめての体験 → 1 回目のラッシュを 30 秒続ける (2) 終わった時、上のパネルが「次の光るビルを ドカーン！」で、矢印と ▼ が光るビルを指す (3) ビルを 1 つこわすと 2 回目が始まり、神さまへ変わる (4) こわさずに 45 秒待つと神さまへの案内にもどる (5) `RUSH_NEXT = false` で前と同じ。
-- 確認: 下の PR に書く（Studio・Codex・2 人・実機は、行うまで NOT RUN）。
+- Studio（写しの place・head 5d9b81d・PC／iPhone 16 横／たて・2026-12-28）: 7 項目 PASS（終わって 10 秒は「次の光るビルを ドカーン！」で NavGoal なし・ビルをこわすと 2 回目で神さま・45.0 秒で神さまの案内にもどる・途中で街を出た回は前と同じ・RUSH_NEXT=false は前と同じ・エラー 0）。「やめる」での切り方・2 人・実機は NOT RUN。
+- Codex 1 回目（5d9b81d）: FIX-NEEDED。P2（end・off に回の番号がなく、2 回目を途中でやめた直後などに属性より先に end がとどくと、まちがってビルの案内に入りうる）→ 直した: サーバーの end の知らせに、1 回目を時間いっぱいまで続けた時だけ `next = true` を付け、画面はその印と RushKeep の両方がある時だけ働く（次の run・off・ほかの end で消える）。P3（この間に追っていた神さまがたおれたのを見のがしうる）→ 直していない（長くて 45 秒で、そのあと神さまの案内が続くだけ。たおれた印の条件「そばにいた」を変えたくない）。
+- 2 回目のコミットの確認: luau-compile・かっこ・rojo build・漢字・i18n PASS。Studio と Codex は NOT RUN（次に回す）。
 
 ## FIX-TOWN-GATES-001 似たような場所（街の中なのにボタンが出ない所）の総点検と、出さないための CI — Claude 2026-12-28
 
