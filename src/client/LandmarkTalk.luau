@@ -183,6 +183,11 @@ end
 local function relTop(o: GuiObject): number
 	return o.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y
 end
+-- LM-TALK-CLEAR-001: 「左上の横長の形で出ている」を gui の属性 TalkOpen に書く（UI.talkOpen。ラッシュの札・仲間の数がかくれる）
+local wideNow = false
+local function markTalkOpen()
+	UI.gui:SetAttribute("TalkOpen", if frame and frame.Visible and wideNow then true else nil)
+end
 -- 縦長の板（マウスだけの PC・たて持ち）の上のはしと倍率。
 --   ミッションの帯（SmashHud の SmashTimer と、その下の段。下のはしは gui の属性 MissionBottom）が板の横の場所までのびている
 --   ときは、板をその下へ下げる（LM-TALK-BAND-001: たて持ちのスマホで、帯が板の下半分にかぶって本文が読めなかった。
@@ -192,7 +197,9 @@ end
 local TALL_MIN_H = 104 -- 縦長の板のいちばん小さい高さ（題とボタン 70＋本文 2 行ほど＋余白）
 local TALL_EN_MIN_H = 150 -- これより低い縦長の板では英語の行をかくす
 local BAND_PARTS = { "SmashTimer", "SmashStats", "SmashMoveName" } -- ミッションの帯の段（SmashHud）
-local LEFT_BUTTONS = { "SmashHud", "TrainOpenButton" } -- 左上に出るボタン（「やめる」・スマホの練習メニュー）
+-- 左上に出るボタンと札（「やめる」・スマホの練習メニュー・ラッシュの札・「仲間 ○体」）。縦長の板はこれらの下から出る
+local LEFT_BUTTONS = { "SmashHud", "TrainOpenButton", "RushHud", "CrowdHud" }
+local TALL_PORTRAIT_TOP = 140 -- たて持ちの板の上のはし（お知らせの帯 Notice y 100〜134 の下。たて持ちは板の右に置く場所が無い）
 local function tallPlace(view: Vector2): (number, number, number)
 	local function scaleFor(top: number): number
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
@@ -200,12 +207,15 @@ local function tallPlace(view: Vector2): (number, number, number)
 		return math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
 	end
 	local base = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
+	if view.X < view.Y then
+		base = math.max(base, TALL_PORTRAIT_TOP)
+	end
 	local k = scaleFor(base)
 	local boardRight = math.floor(10 * k) + BASE_W * k
 	local gx, gy = UI.gui.AbsolutePosition.X, UI.gui.AbsolutePosition.Y
 	local top = base
-	-- 左上のボタン（「やめる」の小さい形・スマホの「練習メニュー」を開くボタン）が板の横にかかるときは、その下から
-	-- （LM-TALK-CLEAR-001: ジムの練習中は StreetReady が偽でも「やめる」が左上に出る）
+	-- 左上のボタンと札（「やめる」の小さい形・スマホの「練習メニュー」・ラッシュの札・「仲間 ○体」）が板の横にかかるときは、
+	-- その下から（LM-TALK-CLEAR-001: ジムの練習中は StreetReady が偽でも「やめる」が左上に出る。札は出したまま、板が下へよける）
 	for _, name in ipairs(LEFT_BUTTONS) do
 		local b = UI.gui:FindFirstChild(name)
 		if b and b:IsA("GuiObject") and b.Visible and b.AbsoluteSize.X > 0 and (name ~= "SmashHud" or b.AnchorPoint.X == 0) then
@@ -337,7 +347,9 @@ local talkScale
 local function place()
 	local camera = workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
-	if touchLandscape(view) then
+	wideNow = touchLandscape(view)
+	markTalkOpen()
+	if wideNow then
 		local top = wideTop()
 		local bottom, measured = wideBottom()
 		local left = wideLeft()
@@ -492,8 +504,9 @@ local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "LandmarkTalk"
 	-- LM-TALK-CLEAR-001: 板が出ている間、左上の小さな札（ラッシュ・仲間の数）が かくれるように、出ているかを gui の属性に書く
-	frame:GetPropertyChangedSignal("Visible"):Connect(function()
-		UI.gui:SetAttribute("TalkOpen", frame.Visible)
+	frame:GetPropertyChangedSignal("Visible"):Connect(markTalkOpen)
+	frame.Destroying:Connect(function()
+		UI.gui:SetAttribute("TalkOpen", nil) -- 板だけが消えても、札がかくれたまま残らない（Codex P3）
 	end)
 	frame.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 	frame.BackgroundTransparency = 0.12
