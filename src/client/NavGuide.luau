@@ -183,7 +183,13 @@ local function current(): (string?, Vector3?, number?)
 		local GOD = Config.SMASH_RUSH.GOD
 		local wantGod = ST ~= nil and not arrowsOver and rushEnd ~= nil and os.clock() < rushEnd and rushRound > 1
 			and type(GOD) == "table" and GOD.ENABLED == true
-		if steps or wantGod then
+		-- RUSH-NEXT-001: 1 回目のラッシュを時間いっぱいまで続けたあと（属性 RushKeep・サーバーだけが立てる）、次の回が始まるまでは、
+		-- 目当てを「次の光るビル」のままにする（ラッシュの札の「次のビルで もう1回」と同じ向き。神さまへは変えない・ビルの ▼ も消さない）
+		local afterRush = (ST :: any) ~= nil and (ST :: any).RUSH_NEXT == true and ringAt ~= nil and rushEnd == nil and rushRound <= 1
+			and player:GetAttribute("RushKeep") == true
+		if afterRush then
+			wasRushing = true -- 神さまのそばにいた秒は、この間も数えない（ラッシュの間と同じ）
+		elseif steps or wantGod then
 			local before = god
 			local at = pickGod(pos)
 			-- RUSH-FOCUS-001: ラッシュの間は、目当てを「次の光るビル」1 つにする（神さまがすぐ近くに来ても・たおれても変えない。そばにいた秒も数えない）
