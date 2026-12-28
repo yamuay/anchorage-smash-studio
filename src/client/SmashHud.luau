@@ -285,7 +285,7 @@ local function refreshCombat()
 		local fightingWave = waveText ~= nil and Workspace:GetAttribute("GiantBreak") ~= true
 			and (Workspace:GetAttribute("GiantLeft") or 0) > 0 and type(scaleNow) == "number" and scaleNow > 1
 			and fightingGiantNow() -- Codex A3 P1: 自分が大はにわと打ち合っている間だけ（はなれた所の子には「次にやること」を出す）
-		if fightingWave and not NavGuide.stepping() then -- FIRST-STEPS-001: 神さまへの案内の間は、文と矢印の行き先をそろえる
+		if fightingWave and not NavGuide.firstStepping() then -- FIRST-STEPS-001: 神さまへの案内の間は、文と矢印の行き先をそろえる
 			text = waveText
 		else
 			text = navText or waveText or Config.FUKUOKA_TOWN.TEXT.street_idle

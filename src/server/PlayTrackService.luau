@@ -165,15 +165,20 @@ local function stateOf(player): string
 end
 
 -- ほかの係が呼ぶ: その子が ある事をした（act は Config.PLAY_TRACK.ACTS にある英字だけ。その回で 1 回だけ数える）
--- NAV-STORY-001: した事を、印を付ける前に StoryService にも知らせる（毎回・この表にない英字もそのまま渡す。保存や解析には使わない）
-local actHook: ((Player, string) -> ())? = nil
-function PlayTrackService.setActHook(f: (Player, string) -> ())
+-- NAV-STORY-001: した事を、印を付ける前に StoryService にも知らせる（毎回・この表にない英字もそのまま渡す。保存や解析には使わない）。
+-- newHook は、はじめての人かどうかが分かった時（setNew）に 1 回
+local actHook: ((Player, string, string?) -> ())? = nil
+local newHook: ((Player, boolean) -> ())? = nil
+function PlayTrackService.setActHook(f: (Player, string, string?) -> (), onNew: ((Player, boolean) -> ())?)
 	actHook = f
+	newHook = onNew
 end
 
-function PlayTrackService.mark(player, act: string)
-	if actHook and player.Parent == Players then
-		actHook(player, act)
+-- skipHook（NAV-STORY-001・Codex A1 P2）: true なら StoryService には知らせない（神さま全員に勝った時の「god」＝同じ勝ちを 2 回数えない）。
+-- tag: その出来事の相手の名前（名所の id など。StoryService が「別の名所か」を見るだけで、保存や解析には使わない）
+function PlayTrackService.mark(player, act: string, skipHook: boolean?, tag: string?)
+	if actHook and skipHook ~= true and player.Parent == Players then
+		actHook(player, act, tag)
 	end
 	local s = sessions[player]
 	if not s or T.ACTS[act] ~= true or player.Parent ~= Players then
@@ -194,6 +199,9 @@ end
 
 -- はじめの案内の対象か（OnboardService が、保存データを読んだあとに知らせる）
 function PlayTrackService.setNew(player, isNew: boolean)
+	if newHook and player.Parent == Players then
+		newHook(player, isNew) -- NAV-STORY-001: ミッションの案内は、はじめての人だけ
+	end
 	local s = sessions[player]
 	if s and s.new == nil then
 		s.new = isNew

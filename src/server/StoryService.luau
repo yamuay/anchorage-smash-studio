@@ -1,6 +1,6 @@
 -- NAV-STORY-001（オーナー 2026-12-29「リーチ100には10分以上のプレイ継続が必要です。入室から15分以上のプレイシナリオを初期ログインのプレイヤーに
 -- ナビゲーションするようにしてください。3時間ごとのPDCAでも評価・改善できるようにして」）:
--- 入ってからの 15 分あまりを、決まった順のミッション（Config.NAV_GUIDE.STORY.CHAPTERS）で 1 つずつ案内する。
+-- はじめての人（保存の introSeen が false だった入室）に、入ってからの 15 分あまりを、決まった順のミッション（Config.NAV_GUIDE.STORY.CHAPTERS）で 1 つずつ案内する。
 -- ここ（サーバー）は「今、何番目のミッションか・いくつできたか」を数えて、本人の属性（StoryAt・StoryHave・StoryNeed）に書くだけ。
 -- 画面の文・矢印は、クライアントの NavGuide がその属性を読んで出す（本人の画面だけ）。
 -- 数えるのは、ほかの係が PlayTrackService.mark に知らせている出来事（ビル・乗り物・神さま・名所・ラッシュ）と同じ物。
@@ -20,7 +20,7 @@ local S = Config.NAV_GUIDE and Config.NAV_GUIDE.STORY
 
 local StoryService = {}
 
-type State = { i: number, have: number }
+type State = { i: number, have: number, seen: { [string]: boolean } }
 local state: { [Player]: State } = {}
 
 local function enabled(): boolean
@@ -37,7 +37,7 @@ local function publish(player: Player, s: State)
 end
 
 -- PlayTrackService.mark から呼ばれる: その子が act をした（1 回の出来事で 1 回）
-local function onAct(player: Player, act: string)
+local function onAct(player: Player, act: string, tag: string?)
 	local s = state[player]
 	if not s then
 		return
@@ -45,6 +45,13 @@ local function onAct(player: Player, act: string)
 	local row = S.CHAPTERS[s.i]
 	if not row or row.kind ~= act then
 		return
+	end
+	if tag ~= nil then
+		-- Codex A1 P2: 相手の名前が分かる出来事（名所）は、そのミッションの間に同じ相手を 2 回数えない（出たり入ったりで進まない）
+		if s.seen[tag] then
+			return
+		end
+		s.seen[tag] = true
 	end
 	s.have += 1
 	if s.have < row.need then
@@ -54,6 +61,7 @@ local function onAct(player: Player, act: string)
 	local done = s.i
 	s.i += 1
 	s.have = 0
+	s.seen = {}
 	publish(player, s)
 	PlayTrackService.mark(player, "st" .. tostring(done)) -- 行動の記録の印（Config.PLAY_TRACK.ACTS にある番号だけ）
 	local text = S.TEXT
@@ -68,24 +76,21 @@ function StoryService.init()
 	if not enabled() then
 		return
 	end
-	local function add(player: Player)
-		if state[player] == nil then
-			local s = { i = 1, have = 0 }
-			state[player] = s
-			publish(player, s)
-		end
-	end
-	Players.PlayerAdded:Connect(add)
-	for _, player in ipairs(Players:GetPlayers()) do
-		add(player)
-	end
 	Players.PlayerRemoving:Connect(function(player)
 		state[player] = nil
 	end)
-	PlayTrackService.setActHook(function(player, act)
-		local ok, err = pcall(onAct, player, act)
+	PlayTrackService.setActHook(function(player, act, tag)
+		local ok, err = pcall(onAct, player, act, tag)
 		if not ok then
 			warn("[StoryService] " .. tostring(err))
+		end
+	end, function(player, isNew)
+		-- Codex A1 P1: 始めるのは、保存データで「はじめての人」と分かった時だけ（OnboardService が知らせる・入室で 1 回）。
+		-- 2 回目からの人には出さない（左上のミッションの行も今までどおり）
+		if isNew and state[player] == nil then
+			local s = { i = 1, have = 0, seen = {} }
+			state[player] = s
+			publish(player, s)
 		end
 	end)
 end

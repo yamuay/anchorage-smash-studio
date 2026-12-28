@@ -102,7 +102,7 @@ local function limits(): (number, number?)
 	local text, arrows = N.SECONDS, N.ARROW_SECONDS
 	if type(STORY) == "table" and STORY.ENABLED == true and type(STORY.SECONDS) == "number" and type(STORY.CHAPTERS) == "table" then
 		local i = player:GetAttribute("StoryAt")
-		if type(i) ~= "number" or STORY.CHAPTERS[i] ~= nil then -- 属性がまだ届いていない間も、短い方で切らない
+		if type(i) == "number" and STORY.CHAPTERS[i] ~= nil then -- Codex A1 P1: ミッションのある子（はじめての人）だけ。属性は 5 分よりずっと前に届く
 			text = math.max(text, STORY.SECONDS)
 			if type(arrows) == "number" then
 				arrows = math.max(arrows, STORY.SECONDS)
@@ -110,6 +110,11 @@ local function limits(): (number, number?)
 		end
 	end
 	return text, arrows
+end
+
+-- SmashHud が聞く: 神さまと戦うまでの案内の間か（ミッションの案内はふくまない。ウェーブの残りの数をかくすのは、この間だけ・Codex A1 P2）
+function NavGuide.firstStepping(): boolean
+	return firstSteps()
 end
 
 -- 大きなパネルと ▼ で案内している間か（神さまと戦うまでの案内か、ミッションの案内）
