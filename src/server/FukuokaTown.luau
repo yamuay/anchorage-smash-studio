@@ -49,6 +49,7 @@ FukuokaTown.LAND = LAND
 FukuokaTown.LAND_TOP = LAND_TOP -- TOWN-GODS-001: 地面の高さ（世界の Y）
 FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
 FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
+FukuokaTown.GYM_FAR = 90 -- FIX-AQUA-BTN-001: ジムとホールの下の奥のはし（街の座標 z = -90）。ここより沖は街
 local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
 local events = nil -- TOWN-006: { K, folder, key }（行事の飾りの置き場と、今出している行事の id を "," でつないだもの）
 local yamakasaMeshes = {} -- TOWN-007 段階 4: 見た目のメッシュのうち、山笠（Landmark_Yamakasa_*）の部品
@@ -221,7 +222,7 @@ local function buildBayBarriers(unseen, hall)
 	unseen("Barrier_OuterN", o[1], o[2], o[3] - 1, o[3])
 	unseen("Barrier_OuterS", o[1], o[2], o[4], o[4] + 1)
 	local cut = {
-		{ hall.x0 - 3, 19, -90, 0 }, -- ジムとホールの下（GymQuay と同じ広さ＋すき間）
+		{ hall.x0 - 3, 19, -FukuokaTown.GYM_FAR, 0 }, -- ジムとホールの下（GymQuay と同じ広さ＋すき間）
 	}
 	if not relayout then
 		table.insert(cut, { LAND.x0, LAND.x1, -FukuokaTown.SEA_FRONT, LAND.z1 }) -- 今の陸と前の浅い海
@@ -482,6 +483,10 @@ function FukuokaTown.build(parent)
 		Workspace:SetAttribute("TownSeaZ", oz + (FukuokaTown.SEA_FRONT + 1) * S)
 		Workspace:SetAttribute("GymMinX", ox + (hall.x0 - 3) * S)
 		Workspace:SetAttribute("GymMaxX", ox + 19 * S)
+		-- FIX-AQUA-BTN-001: ジムの下の範囲に、奥のはし（見えない壁から切りぬいた z −90・buildBayBarriers の cut と同じ）を付ける。
+		-- はしが無いと、ジムのまっすぐ沖（x がジムのはばの中）は外の壁まで全部「街ではない」になり、
+		-- 海の水族館（lm_marineworld・x −36.8・z −255.8）の東がわで「たたかう！」「大きく」が出なかった
+		Workspace:SetAttribute("GymFarZ", oz + FukuokaTown.GYM_FAR * S)
 	else
 		Workspace:SetAttribute("TownMinX", ox + (LAND.x0 - 2) * S)
 		Workspace:SetAttribute("TownMaxX", ox + (LAND.x1 + 2) * S)
