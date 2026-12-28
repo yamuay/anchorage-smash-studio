@@ -1467,6 +1467,16 @@
         "GODS-UNIQUE-001"
       ],
       "notes": "オーナー 2026-12-27。名所の板 LandmarkTalk を使い回す（板の形は変えない）。Studio Play・2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "GOD-TALK-002",
+      "title": "神さまの説明 3 ページを 130〜160 字にくわしく書き直す（116 柱すべて・9 言語）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "GOD-TALK-001"
+      ],
+      "notes": "オーナー 2026-12-28「神々の説明パネルも文章量が少ないので、もっと詳しく充実させてください」。文と訳だけ（板の形と置き場所は LM-TALK-LEFT-001）。Studio Play・実機・文のオーナーとコーチの確認は NOT RUN"
     }
   ]
 }
