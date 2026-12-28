@@ -183,6 +183,30 @@ end
 local function relTop(o: GuiObject): number
 	return o.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y
 end
+-- 縦長の板（マウスだけの PC・たて持ち）の上のはしと倍率。
+--   ミッションの帯（SmashHud の SmashTimer と、その下の段。下のはしは gui の属性 MissionBottom）が板の横の場所までのびている
+--   ときは、板をその下へ下げる（LM-TALK-BAND-001: たて持ちのスマホで、帯が板の下半分にかぶって本文が読めなかった。
+--   PR #464 の Studio 確認 2026-12-28 で見つかった。横に広い PC では帯はまん中だけなので、板は前の高さのまま）。
+local function tallPlace(view: Vector2): (number, number)
+	local function scaleFor(top: number): number
+		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
+		k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
+		return math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
+	end
+	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
+	local k = scaleFor(top)
+	local mission = UI.gui:GetAttribute("MissionBottom")
+	local band = UI.gui:FindFirstChild("SmashTimer")
+	if type(mission) == "number" and mission + EDGE_GAP > top and band and band:IsA("GuiObject") and band.Visible then
+		local bandLeft = band.AbsolutePosition.X - UI.gui.AbsolutePosition.X
+		local boardRight = math.floor(10 * k) + BASE_W * k
+		if bandLeft < boardRight + EDGE_GAP then
+			top = mission + EDGE_GAP
+			k = scaleFor(top)
+		end
+	end
+	return top, k
+end
 -- 横長の板の上のはし（gui の中の y）: 上の帯の下。街のモンコン中も同じ高さで、左上の「やめる」の右どなりに置く（wideLeft）。
 --   「やめる」の下に置くと、スティックの場所までの高さが 50 px ほどしか無く、本文がスティックの動き始めの場所に入った
 --   （写しの place の Studio 確認と Codex PR #464 2 回目 P2）。
@@ -373,10 +397,7 @@ local function place()
 		frame.Visible = true
 	end
 	frame.AnchorPoint = Vector2.new(0, 0)
-	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
-	local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
-	k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
-	k = math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
+	local top, k = tallPlace(view)
 	if talkScale then
 		talkScale.Scale = k
 		UI.scaleText(frame, k) -- 文字も同じ割合で大きくする（しないと板だけ大きくなる。Studio の確認で分かった）
@@ -406,7 +427,10 @@ local function watchAround()
 			-- 画面と gui の大きさも見る: 向きを変えた直後の place() は gui の大きさがまだ前の向きのままのことがあり、
 			-- たて→横で板が左下に小さく残った（4 回目の Studio 確認 2026-12-27）。大きさが落ち着いたあとで、もう一度置き直す。
 			local sig = string.format("%d|%d|%d|%d", view.X, view.Y, UI.gui.AbsoluteSize.X, UI.gui.AbsoluteSize.Y)
-			if touchLandscape(view) then
+			if not touchLandscape(view) then
+				local top, k = tallPlace(view)
+				sig ..= string.format("|%d|%.2f", top, k)
+			else
 				local bottom, measured = wideBottom()
 				sig ..= string.format("|%d|%d|%d|%s", wideTop(), bottom, wideLeft(), tostring(measured))
 			end
