@@ -14,6 +14,7 @@
 --     子が wake より遠いときは止まって待つ。たおれたあとは TownGodsService が RESPAWN 秒あとに出し直す（res.onGone）。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -420,6 +421,7 @@ local function jumpTo(g, spot: Vector3, dir: Vector3, c, checked: boolean?): boo
 	end
 	g.pos, g.vel = spot, Vector3.zero
 	g.descend, g.detour = nil, nil -- 飛んだら、古い場所から作った道は捨てる
+	g.waitFor = 0 -- GODS-CHASE-004（Codex A1 P2）: 飛べたら、待ちの秒も 0 にもどす
 	g.jumpReadyAt = now() + jumpT + c.JUMP_GAP -- 着地してから JUMP_GAP 秒は次のジャンプをしない（当たらない時間を続けない。Codex #414 P2）
 	setState(g, "jump", jumpT)
 	publishMove(g, true)
@@ -859,6 +861,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.face = -away -- 当てた子のほうを向いたまま、うしろへ飛ぶ
 	g.pos, g.vel = spot, Vector3.zero
 	g.descend, g.detour = nil, nil -- GODS-CHASE-003: ふっとんだら、古い場所から作った道は捨てる（Codex A1 P2）
+	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: ふっとばされたら、待ちの秒を 0 にもどす
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
 	g.firstSwing = if g.swingLock then g.swingLock + (fast.FLY.FIRST_SWING or 0) else nil
@@ -963,6 +966,7 @@ local function onSwing(attacker, technique)
 	if big and g.target == nil and fightable(attacker) then
 		local fast = fastOf(g)
 		g.target, g.helloUntil = attacker, t + (if fast then fast.HELLO else G.HELLO) -- GODS-FAST-001: 早く打ち返す
+		g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
 	end
 	if not big then
 		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける。
@@ -1031,12 +1035,42 @@ local function onSwing(attacker, technique)
 end
 
 -- ---- 大はにわの技 -----------------------------------------------------------------------------------------
+-- GODS-CHASE-004: 神さまの「待ちの秒」。順番待ち（"crowd"）と、当てたあとの待ちの間に遠くて進めない時（"rest"）を合わせて数え、
+-- WAIT_GIVE 秒でその子をいったんあきらめる。Studio の中だけ、出口の種類と秒を属性 WaitOut に書く（QA-012 手順 12 で 2 つの出口を見分ける。Codex A2 P2）
+-- 進めたかは、同じ子とのきょりを前の回までのいちばん近い記録（g.waitBest）とくらべて見る（1 studs より近づいたら 0 にもどす）。
+-- 同じ回の中の一歩の前後ではくらべない＝子が同じだけにげつづけても時計は止まらない（Codex A6 P2）。
+-- g.waitFor を 0 にもどす所（打つ・飛ぶ・ふっとぶ・技がとどく・ねらう子が変わる など）のあとは、記録を今のきょりから取り直す
+local function waitTick(g, target: Player, t: number, dt: number, dist: number, chase, kind: string)
+	if (g.waitFor or 0) <= 0 or g.waitBest == nil or g.waitPos == nil then
+		g.waitBest, g.waitPos = dist, g.pos
+	elseif dist > g.waitBest then
+		-- 子が遠ざかった: 記録を取り直す（追い直しの始まりからの近づきで見る）。時計は止めない（Codex A7 P2）
+		g.waitBest, g.waitPos = dist, g.pos
+	elseif dist < g.waitBest - 1 and flat(g.pos - g.waitPos).Magnitude >= 1 then
+		-- 神さまが自分で動いて近づいた時だけ 0 にもどす（止まったままの神さまに、子がふっとんで近づいただけでは消さない）
+		g.waitBest, g.waitPos, g.waitFor = dist, g.pos, 0
+		return
+	end
+	g.waitFor = (g.waitFor or 0) + dt
+	if g.waitFor < (chase.WAIT_GIVE or 8) then
+		return
+	end
+	if RunService:IsStudio() then
+		g.node:SetAttribute("WaitOut", string.format("%s %.1f %.1f", kind, g.waitFor, t))
+	end
+	g.gaveUp[target] = t + G.GIVE_UP
+	g.target, g.goal, g.stuckFor = nil, nil, 0
+	g.waitTarget, g.waitFor = nil, 0
+	g.swingLock, g.firstSwing = nil, nil
+end
+
 local function startAttack(g, kind: string, center: Vector3)
 	local spec = g.def[kind]
 	local t = now()
 	local fast = fastOf(g)
 	local wind = spec[1] * (if fast then fast.WINDUP else 1) -- GODS-FAST-001: 合図を短く（輪の大きさ・HP をへらす数は前と同じ）
 	g.attack = { kind = kind, center = center, radius = spec[3], damage = spec[2], at = t + wind }
+	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: 打つ番が来たら、待ちの秒を 0 にもどす
 	g.vel = Vector3.zero
 	-- GODS-FIGHT-001: 神さまは技の名前をえらぶ（見た目と、打たれた子のふっとび方だけ。輪・合図の長さ・HP をへらす数は kind のまま）
 	local F = g.res and g.res.fight
@@ -1618,8 +1652,13 @@ local function think(g, dt: number, anchors)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO)), 0 -- GODS-FAST-001（Codex #458 A2 P3）: ねらい直しも早く。出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 			g.descend = nil -- GODS-CHASE-003: ねらいが付いたら、下りる道（古い場所の組）は捨てる（Codex A1 P2）
-			g.offLevelFor = 0 -- 前の子の「段がちがう秒」を次の子に持ちこさない（Codex A2 P2）
+			g.offLevelFor, g.waitFor = 0, 0 -- 前の子の「段がちがう秒」「順番待ちの秒」を次の子に持ちこさない（Codex A2 P2）
 		end
+	end
+	-- GODS-CHASE-004（Codex A1 P2）: 待ちの秒は「今ねらっている子」の分だけ。think の外（打ち返し・仲間に打たれた時など）で
+	-- ねらう子が入れかわっても、前の子の秒を次の子に持ちこさない
+	if g.waitTarget ~= target then
+		g.waitTarget, g.waitFor = target, 0
 	end
 	if not target then
 		g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）: 選び直してもだれもいない＝戦いは終わり。守りを次へ引きつがない
@@ -1681,6 +1720,19 @@ local function think(g, dt: number, anchors)
 			else
 				g.vel = Vector3.zero
 			end
+			-- GODS-CHASE-004: 遠くにいて近づけないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
+			-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）。一歩が動けても動けなくても、
+			-- この回の始めのきょりを前の回までの記録とくらべる（Codex A5・A6 P2）。
+			-- 写しの Studio の確認（c121396）: 輪の中（技のきょりの外〜近づく線）で順番を待つ神さまは、待ちのたびに 0 にもどって
+			-- 外れなかった（1 回も打たずに最長 37.5 秒）。0 にもどすのは、技がとどく所にいる時だけにした（打てずに待つ間は、輪の中でも数える）
+			-- 線の中かどうか・進めたかは、一歩のあとのきょりで見る（道が空いた回に線へ着いた・歩き直した回にあきらめない。Codex A7・A8 P2）。
+			-- にげる子は、前の回の一歩のあとのきょり（記録）とくらべるので、同じだけにげつづける間は数える
+			local after = flat(hrp.Position - g.pos).Magnitude
+			if after <= strike then
+				g.waitFor = 0
+			else
+				waitTick(g, target, t, dt, after, chase, "rest")
+			end
 			publishMove(g)
 			return
 		end
@@ -1709,7 +1761,7 @@ local function think(g, dt: number, anchors)
 					markBad(g, det.to, t + chase.DETOUR_BAD) -- GODS-CHASE-002: ふちから飛べなかった時も、そのふちはしばらくえらばない（Codex A2 P2）
 				end
 			elseif step(g, way.Unit, math.min(runSpeed(g) * dt, way.Magnitude), dt, det.roof, det.wantY, true) then
-				g.stuckFor = 0
+				g.stuckFor, g.waitFor = 0, 0 -- GODS-CHASE-004（Codex A1 P2）: 回り道を進めたら、待ちの秒も 0 にもどす
 				publishMove(g)
 				return
 			else
@@ -1750,7 +1802,7 @@ local function think(g, dt: number, anchors)
 			end
 		elseif dist <= strike then
 			g.face, g.vel = dir, Vector3.zero
-			g.stuckFor = 0
+			g.stuckFor, g.waitFor = 0, 0 -- GODS-CHASE-004（Codex A3 P2）: 技がとどく所にいる間は、待ちの秒を数えない（体をはなす動きの前に 0 にもどす）
 			-- ほかの大はにわと重なっていたら、横へずれて子をかこむ
 			local push = apart(g)
 			if push.Magnitude > 0.05 then
@@ -1769,16 +1821,25 @@ local function think(g, dt: number, anchors)
 				return
 			end
 		elseif step(g, dir, stride, dt, true, feetY) then
-			g.stuckFor = 0
+			g.stuckFor, g.waitFor = 0, 0
 		elseif dist <= reach * 3 and crowded(g, g.pos + dir * stride) then
 			-- 子のまわりがほかの大はにわでいっぱい: あきらめずに、順番を待つ
 			g.vel = Vector3.zero
+			-- GODS-CHASE-004: 神さまは、順番待ちが WAIT_GIVE 秒続いたら、いったんあきらめて歩き回る（GIVE_UP 秒後にまたねらう）。
+			-- main cc7e392 の確認: 高架の上の子を、遠くの地面でねらったまま 21.5 秒止まった（大はにわは前と同じく待つ）
+			if chase then
+				waitTick(g, target, t, dt, dist, chase, "crowd")
+			end
 		else
 			g.stuckFor += dt
 			if g.stuckFor >= G.STUCK_SECONDS then
 				g.gaveUp[target] = t + G.GIVE_UP
 				g.target, g.goal, g.stuckFor = nil, nil, 0
 				g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A7 P2）: ねらう子を外したら守りも消す
+			elseif chase then
+				-- GODS-CHASE-004（写しの Studio の確認 c121396）: 待ちの外で進めない間も、同じ時計で数える。前は待ちの間しか進まず、
+				-- 止まり始めてから外れるまで 10.8 秒かかった（8 秒たまるのに、待ちと待ちの間の分だけ長い）
+				waitTick(g, target, t, dt, dist, chase, "stuck")
 			end
 		end
 		publishMove(g)
@@ -2116,6 +2177,7 @@ function TownGiantService.firstFoe(player): boolean
 	g.intro, g.introUntil = true, t + F.LIFE
 	g.first = player
 	g.target, g.helloUntil = player, t + F.HELLO
+	g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
 	if phase ~= "fight" and introHoldUntil == nil then
 		introHoldUntil = t + F.LIFE
 	end
@@ -2236,6 +2298,7 @@ function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: nu
 			if fightable(player) and t >= (g.gaveUp[player] or 0) then
 				if g.target == nil and g.state == "walk" then
 					g.target, g.helloUntil = player, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO) -- 仲間に打たれたら、その子の方を向いて相手をする
+					g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
 				end
 			end
 			g.node:SetAttribute("Hp", math.ceil(g.hp))
