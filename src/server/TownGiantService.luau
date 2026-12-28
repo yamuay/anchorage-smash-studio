@@ -1723,11 +1723,12 @@ local function think(g, dt: number, anchors)
 			-- GODS-CHASE-004: 遠くにいて近づけないまま待ちがくり返される時（子が打たれつづける間）は、WAIT_GIVE 秒でいったんあきらめる
 			-- （main cc7e392 の確認: 地面の遠い神さまが、ねらいありのまま 13.3 秒止まった）。一歩が動けても動けなくても、
 			-- この回の始めのきょりを前の回までの記録とくらべる（Codex A5・A6 P2）。
-			-- 子が近く（近づく線から 1 studs まで）にいる時は待たされていないので、0 にもどす（着く直前の一歩であきらめない。Codex A3・A6 P2）
+			-- 写しの Studio の確認（c121396）: 輪の中（技のきょりの外〜近づく線）で順番を待つ神さまは、待ちのたびに 0 にもどって
+			-- 外れなかった（1 回も打たずに最長 37.5 秒）。0 にもどすのは、技がとどく所にいる時だけにした（打てずに待つ間は、輪の中でも数える）
 			-- 線の中かどうか・進めたかは、一歩のあとのきょりで見る（道が空いた回に線へ着いた・歩き直した回にあきらめない。Codex A7・A8 P2）。
 			-- にげる子は、前の回の一歩のあとのきょり（記録）とくらべるので、同じだけにげつづける間は数える
 			local after = flat(hrp.Position - g.pos).Magnitude
-			if after <= strike * chase.REST_NEAR + 1 then
+			if after <= strike then
 				g.waitFor = 0
 			else
 				waitTick(g, target, t, dt, after, chase, "rest")
@@ -1835,6 +1836,10 @@ local function think(g, dt: number, anchors)
 				g.gaveUp[target] = t + G.GIVE_UP
 				g.target, g.goal, g.stuckFor = nil, nil, 0
 				g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A7 P2）: ねらう子を外したら守りも消す
+			elseif chase then
+				-- GODS-CHASE-004（写しの Studio の確認 c121396）: 待ちの外で進めない間も、同じ時計で数える。前は待ちの間しか進まず、
+				-- 止まり始めてから外れるまで 10.8 秒かかった（8 秒たまるのに、待ちと待ちの間の分だけ長い）
+				waitTick(g, target, t, dt, dist, chase, "stuck")
 			end
 		end
 		publishMove(g)
