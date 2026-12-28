@@ -79,7 +79,15 @@
  "マンガラ": "Mangala",
  "マンガラは、火星の神さま。赤い体で、ヒツジに乗り、手には、やりなどを持っているよ。夜空の火星が赤く見えるから、勇気と元気、戦う力の神さまと言われているんだ。大地の女神の子どもだという話もあるよ。星がよく見える高い所、南公園のてんぼう台に、ぴったりの神さまだね。": "Mangala es el dios del planeta Marte. Tiene el cuerpo rojo, monta un carnero y lleva en las manos una lanza y otras cosas. Como Marte se ve rojo en el cielo nocturno, dicen que es el dios del valor, la energía y la fuerza para luchar. También cuentan que es hijo de la diosa de la tierra. Es perfecto para el mirador del parque Minami, un lugar alto donde se ven bien las estrellas.",
  "ミッション": "Misiones",
+ "ミッション ぜんぶクリア！ すきに遊ぼう！": "¡Todas las misiones superadas! ¡Juega como quieras!",
  "ミッション クリア！ +%d": "¡Misión cumplida! +%d",
+ "ミッション%d クリア！": "¡Misión %d superada!",
+ "ミッション%d　ビルをこわして もう1回 ラッシュ！ %d/%d": "Misión %d: ¡Rompe un edificio y haz otro Rush! %d/%d",
+ "ミッション%d　ラッシュを 終わりまで 続けよう！ %d/%d": "Misión %d: ¡Sigue el Rush hasta el final! %d/%d",
+ "ミッション%d　光るビルを ドカーン！ %d/%d": "Misión %d: ¡Derriba el edificio brillante! %d/%d",
+ "ミッション%d　名所へ 行ってみよう！ %d/%d": "Misión %d: ¡Visita un lugar famoso! %d/%d",
+ "ミッション%d　神さまを たおそう！ %d/%d": "Misión %d: ¡Vence a un dios! %d/%d",
+ "ミッション%d　車やバスを ふっとばそう！ %d/%d": "Misión %d: ¡Lanza coches y autobuses! %d/%d",
  "ミヅハノメ": "Mizuhanome",
  "ミヅハノメは、水の女神。イザナミから生まれたよ。川や井戸、わき水を守り、田んぼに水を引いて、作物をうるおすんだ。水がないと、人も動物も植物も生きられない。だから、全国の神社や、井戸のそばに、水の神さまとしてまつられているよ。きれいな水が流れる、室見川のやなのあたりにいるんだ。": "Mizuhanome es la diosa del agua. Nació de Izanami. Cuida los ríos, los pozos y los manantiales, y lleva agua a los arrozales para regar los cultivos. Sin agua no pueden vivir ni las personas, ni los animales, ni las plantas. Por eso se la venera como diosa del agua en santuarios de todo el país y junto a los pozos. Está por la zona de la trampa de pesca del río Muromi, de aguas limpias.",
  "ミトラ": "Mitra",
@@ -640,9 +648,5 @@
  "春日神社": "Santuario Kasuga",
  "春日駅からバスで約7分（バス停「春日」）": "Unos 7 minutos en autobús desde la estación Kasuga (parada «Kasuga»)",
  "時間切れ！ %d体に技が決まった！": "¡Se acabó el tiempo! ¡Tus golpes acertaron a %d!",
- "時間切れ！ ロボを%d回ふっとばしたよ": "¡Se acabó el tiempo! Mandaste a volar al robot %d veces",
- "曲がったくせを、直そう。パンチの時にひじが開く。キックの時にガードが下がる。くせは、自分では気づきにくいんだ。コーチに形を直してもらったら、ゆっくりでいいから、正しい形で十回。くせが出たら、また直す。曲がった木も、小さいうちなら、まっすぐにできる。早く直すほど、上達も早いよ。": "Endereza las costumbres torcidas. Al dar un puñetazo se te abre el codo. Al patear se te baja la guardia. Los vicios cuesta notarlos uno mismo. Cuando el entrenador te corrija la forma, aunque sea despacio, hazla bien diez veces. Si el vicio vuelve, corrígelo otra vez. Un árbol torcido se puede enderezar mientras es pequeño. Cuanto antes lo corrijas, antes mejorarás.",
- "曲渕ダム": "Presa de Magaribuchi",
- "最後の勝負！": "¡Duelo final!",
- "最後は %s でリングの外へ！": "El final: ¡fuera del ring con %s!"
+ "時間切れ！ ロボを%d回ふっとばしたよ": "¡Se acabó el tiempo! Mandaste a volar al robot %d veces"
 }

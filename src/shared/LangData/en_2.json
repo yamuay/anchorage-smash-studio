@@ -64,7 +64,15 @@
  "マンガラ": "Mangala",
  "マンガラは、火星の神さま。赤い体で、ヒツジに乗り、手には、やりなどを持っているよ。夜空の火星が赤く見えるから、勇気と元気、戦う力の神さまと言われているんだ。大地の女神の子どもだという話もあるよ。星がよく見える高い所、南公園のてんぼう台に、ぴったりの神さまだね。": "Mangala is the god of Mars. He has a red body, rides a ram and holds a spear and other things. Because Mars looks red in the night sky, he is said to be the god of courage, energy and fighting spirit. Some stories say he is a child of the earth goddess. He is a perfect god for the lookout at Minami Park, a high place where stars are easy to see.",
  "ミッション": "Missions",
+ "ミッション ぜんぶクリア！ すきに遊ぼう！": "All missions clear! Play any way you like!",
  "ミッション クリア！ +%d": "Mission clear! +%d",
+ "ミッション%d クリア！": "Mission %d clear!",
+ "ミッション%d　ビルをこわして もう1回 ラッシュ！ %d/%d": "Mission %d: Smash a building for one more Rush! %d/%d",
+ "ミッション%d　ラッシュを 終わりまで 続けよう！ %d/%d": "Mission %d: Keep the Rush going to the end! %d/%d",
+ "ミッション%d　光るビルを ドカーン！ %d/%d": "Mission %d: Smash the glowing building! %d/%d",
+ "ミッション%d　名所へ 行ってみよう！ %d/%d": "Mission %d: Visit a landmark! %d/%d",
+ "ミッション%d　神さまを たおそう！ %d/%d": "Mission %d: Beat a god! %d/%d",
+ "ミッション%d　車やバスを ふっとばそう！ %d/%d": "Mission %d: Launch cars and buses! %d/%d",
  "ミヅハノメ": "Mizuhanome",
  "ミヅハノメは、水の女神。イザナミから生まれたよ。川や井戸、わき水を守り、田んぼに水を引いて、作物をうるおすんだ。水がないと、人も動物も植物も生きられない。だから、全国の神社や、井戸のそばに、水の神さまとしてまつられているよ。きれいな水が流れる、室見川のやなのあたりにいるんだ。": "Mizuhanome is the goddess of water, born from Izanami. She protects rivers, wells and springs, and brings water to rice paddies to nourish crops. Without water, people, animals and plants can't live. So she is enshrined as the god of water at shrines and beside wells across Japan. She stays around the fish weir on the Muromi River, where clean water flows.",
  "ミトラ": "Mitra",
@@ -656,7 +664,5 @@
  "植物園": "Botanical garden",
  "楽しさは、みんなを元気にする。キックボクシングの練習も、笑顔でやると、体がよく動くよ。こわい顔で力むと、かたがかたくなって、技がおそくなるんだ。きつい時こそ、にっこり。それだけで、体の力がぬけるよ。足をふみ鳴らすウズメのように、リズムよくステップをふもう。楽しんでいる人には、だれも勝てないんだ。": "Fun gives everyone energy. Kickboxing practice also goes better when you do it with a smile. If you tense up with a scary face, your shoulders stiffen and your moves slow down. When it gets tough, smile. Just that lets the tension leave your body. Step in rhythm, like Uzume stamping her feet. No one can beat a person who is having fun.",
  "楽水園": "Rakusuien Garden",
- "橋の近くには、名島城のあとがあるよ。川が海に流れこむ所にかかる、大きな橋なんだ。この橋ができる前は、川をわたるのに苦労したといわれているよ。橋ができて、博多と東の町がぐっと近くなったんだ。昼間のどっしりとしたすがたもいいけれど、夕方、川の水面にアーチのかげがうつる様子もきれいだよ。": "Near the bridge are the ruins of Najima Castle. It's a big bridge where the river flows into the sea. Before it was built, crossing the river is said to have been hard. With the bridge, Hakata and the towns to the east became much closer. Its solid look by day is nice, but in the evening the arches' shadows reflected on the river are beautiful too.",
- "橋は、二つの町をつなぐよ。キックボクシングも、パンチからキックへ、技と技をつなぐと強くなるんだ。たとえば、右のストレートを打ったら、そのまま体の回転を使って左のキック。パンチで体が回った力が、次のキックの力になるんだ。技と技の間を、止めずに流れるようにつなげるのがコツだよ。": "A bridge links two towns. In kickboxing too, linking technique to technique, like punch to kick, makes you stronger. For example, after a right straight, use the body's turn to throw a left kick. The power of your body turning from the punch becomes power for the next kick. The trick is to link moves smoothly without stopping in between.",
- "櫛田神社": "Kushida Shrine"
+ "橋の近くには、名島城のあとがあるよ。川が海に流れこむ所にかかる、大きな橋なんだ。この橋ができる前は、川をわたるのに苦労したといわれているよ。橋ができて、博多と東の町がぐっと近くなったんだ。昼間のどっしりとしたすがたもいいけれど、夕方、川の水面にアーチのかげがうつる様子もきれいだよ。": "Near the bridge are the ruins of Najima Castle. It's a big bridge where the river flows into the sea. Before it was built, crossing the river is said to have been hard. With the bridge, Hakata and the towns to the east became much closer. Its solid look by day is nice, but in the evening the arches' shadows reflected on the river are beautiful too."
 }

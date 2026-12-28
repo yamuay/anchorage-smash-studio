@@ -165,7 +165,16 @@ local function stateOf(player): string
 end
 
 -- ほかの係が呼ぶ: その子が ある事をした（act は Config.PLAY_TRACK.ACTS にある英字だけ。その回で 1 回だけ数える）
+-- NAV-STORY-001: した事を、印を付ける前に StoryService にも知らせる（毎回・この表にない英字もそのまま渡す。保存や解析には使わない）
+local actHook: ((Player, string) -> ())? = nil
+function PlayTrackService.setActHook(f: (Player, string) -> ())
+	actHook = f
+end
+
 function PlayTrackService.mark(player, act: string)
+	if actHook and player.Parent == Players then
+		actHook(player, act)
+	end
 	local s = sessions[player]
 	if not s or T.ACTS[act] ~= true or player.Parent ~= Players then
 		return
