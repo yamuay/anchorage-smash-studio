@@ -481,12 +481,17 @@ function FukuokaTown.build(parent)
 		Workspace:SetAttribute("TownMinZ", oz - o[4] * S)
 		Workspace:SetAttribute("TownMaxZ", oz - o[3] * S)
 		Workspace:SetAttribute("TownSeaZ", oz + (FukuokaTown.SEA_FRONT + 1) * S)
-		Workspace:SetAttribute("GymMinX", ox + (hall.x0 - 3) * S)
-		Workspace:SetAttribute("GymMaxX", ox + 19 * S)
-		-- FIX-AQUA-BTN-001: ジムの下の範囲に、奥のはし（見えない壁から切りぬいた z −90・buildBayBarriers の cut と同じ）を付ける。
-		-- はしが無いと、ジムのまっすぐ沖（x がジムのはばの中）は外の壁まで全部「街ではない」になり、
-		-- 海の水族館（lm_marineworld・x −36.8・z −255.8）の東がわで「たたかう！」「大きく」が出なかった
-		Workspace:SetAttribute("GymFarZ", oz + FukuokaTown.GYM_FAR * S)
+		-- FIX-TOWN-GATES-001: ジムの下の帯（GymMinX〜GymMaxX）は、街が 1 倍のときだけ。実寸の街（S 倍）ではジムは 1 倍のままで、
+		-- ジムとホールはホールの帯（HallMinX〜HallMaxX・HallFarZ まで）にぜんぶ入る。S 倍した帯は海だけを「街ではない」にしていて、
+		-- 大きい体で海を歩いて入ると、小さくもどって「やめる」「小さく」が消えた（Studio 確認 2026-12-28）
+		if S == 1 then
+			Workspace:SetAttribute("GymMinX", ox + (hall.x0 - 3))
+			Workspace:SetAttribute("GymMaxX", ox + 19)
+			-- FIX-AQUA-BTN-001: ジムの下の範囲に、奥のはし（見えない壁から切りぬいた z −90・buildBayBarriers の cut と同じ）を付ける。
+			-- はしが無いと、ジムのまっすぐ沖（x がジムのはばの中）は外の壁まで全部「街ではない」になり、
+			-- 海の水族館（lm_marineworld・x −36.8・z −255.8）の東がわで「たたかう！」「大きく」が出なかった
+			Workspace:SetAttribute("GymFarZ", oz + FukuokaTown.GYM_FAR)
+		end
 	else
 		Workspace:SetAttribute("TownMinX", ox + (LAND.x0 - 2) * S)
 		Workspace:SetAttribute("TownMaxX", ox + (LAND.x1 + 2) * S)
