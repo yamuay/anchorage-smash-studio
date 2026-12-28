@@ -54,8 +54,6 @@ EXPECT = [
     'Workspace:SetAttribute("TownMinZ", oz - o[4] * S)',
     'Workspace:SetAttribute("TownMaxZ", oz - o[3] * S)',
     'Workspace:SetAttribute("TownSeaZ", oz + (FukuokaTown.SEA_FRONT + 1) * S)',
-    "if S == 1 then\n\t\t\tWorkspace:SetAttribute(\"GymMinX\", ox + (hall.x0 - 3))",
-    'Workspace:SetAttribute("GymFarZ", oz + FukuokaTown.GYM_FAR)',
     'Workspace:SetAttribute("HallMinX", ox + hall.x0 - 1)',
     'Workspace:SetAttribute("HallMaxX", ox + math.max(hall.x1, gymEast) + 1)',
     'Workspace:SetAttribute("TownHallZ", oz - front)',
@@ -68,6 +66,17 @@ EXPECT = [
 for e in EXPECT:
     if e not in town:
         sys.exit("NG: FukuokaTown の街の範囲の式が変わった（%s が無い）。check-town-gates.py の out_of_town も同じに直す" % e.split("\n")[0])
+# ジムの下の帯の 3 つの属性は、if S == 1 then 〜 end のひとまとまりの中だけで書く（外へ出す・else で S 倍を足す、を止める・Codex 2 回目 P2）
+GYM_BLOCK = re.compile(
+    r'if S == 1 then\n'
+    r'\t\t\tWorkspace:SetAttribute\("GymMinX", ox \+ \(hall\.x0 - 3\)\)\n'
+    r'\t\t\tWorkspace:SetAttribute\("GymMaxX", ox \+ [\d.]+\)\n'
+    r'(?:\t\t\t--[^\n]*\n)*'
+    r'\t\t\tWorkspace:SetAttribute\("GymFarZ", oz \+ FukuokaTown\.GYM_FAR\)\n'
+    r'\t\tend\n'
+)
+if not GYM_BLOCK.search(town) or len(re.findall(r'"Gym(?:MinX|MaxX|FarZ)"', town)) != 3:
+    sys.exit("NG: FukuokaTown のジムの下の帯（GymMinX・GymMaxX・GymFarZ）は、if S == 1 then 〜 end の中で 1 回ずつだけ書く。check-town-gates.py も合わせて直す")
 if len(re.findall(r'SetAttribute\("(?:Town(?:Min|Max)[XZ]|TownSeaZ|TownHallZ|Gym\w+|Hall\w+)"', town)) != 16:
     sys.exit("NG: FukuokaTown が街の範囲の属性を書く行の数が変わった。check-town-gates.py を合わせて直す")
 
@@ -180,8 +189,8 @@ for name, pts, has_gym in areas:
 
 by_id = {p["id"]: p for p in places}
 warps = re.findall(r'kind\s*=\s*"warp"\s*,\s*id\s*=\s*"(\w+)"\s*,\s*lm\s*=\s*"(\w+)"', config)
-# 行の書き方が変わって読めないワープがあれば止める（1 行だけ検査からもれないように・Codex P3）。門のジム（lm なし）は RankBook が足す
-if not warps or len(warps) != len(re.findall(r'kind\s*=\s*"warp"\s*,\s*id\b', config)):
+# 行の書き方が変わって読めないワープがあれば止める（1 行だけ検査からもれないように・項目の順を変えた行も数える・Codex P3）。門のジム（lm なし）は RankBook が足す
+if not warps or len(warps) != sum(1 for line in config.splitlines() if '"warp"' in line and re.search(r"\blm\s*=", line)):
     sys.exit("NG: Config のワープの表に、読めない行がある（kind = \"warp\", id = …, lm = … の形で書く）")
 for wid, lm in warps:
     p = by_id.get(lm)
