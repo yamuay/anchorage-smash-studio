@@ -192,15 +192,28 @@ end
 local TALL_MIN_H = 104 -- 縦長の板のいちばん小さい高さ（題とボタン 70＋本文 2 行ほど＋余白）
 local TALL_EN_MIN_H = 150 -- これより低い縦長の板では英語の行をかくす
 local BAND_PARTS = { "SmashTimer", "SmashStats", "SmashMoveName" } -- ミッションの帯の段（SmashHud）
+local LEFT_BUTTONS = { "SmashHud", "TrainOpenButton" } -- 左上に出るボタン（「やめる」・スマホの練習メニュー）
 local function tallPlace(view: Vector2): (number, number, number)
 	local function scaleFor(top: number): number
 		local k = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE) * TEXT_SCALE
 		k = math.min(k, (view.Y - top - 10) / BASE_H, view.X * MAX_WIDTH_FRACTION / BASE_W)
 		return math.max(0.8, k) -- とても小さい画面でも、字が読めないほど小さくしない
 	end
-	local top = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
-	local k = scaleFor(top)
-	local h = BASE_H
+	local base = if Players.LocalPlayer:GetAttribute("StreetReady") == true then READY_TOP_Y else TOP_Y
+	local k = scaleFor(base)
+	local boardRight = math.floor(10 * k) + BASE_W * k
+	local gx, gy = UI.gui.AbsolutePosition.X, UI.gui.AbsolutePosition.Y
+	local top = base
+	-- 左上のボタン（「やめる」の小さい形・スマホの「練習メニュー」を開くボタン）が板の横にかかるときは、その下から
+	-- （LM-TALK-CLEAR-001: ジムの練習中は StreetReady が偽でも「やめる」が左上に出る）
+	for _, name in ipairs(LEFT_BUTTONS) do
+		local b = UI.gui:FindFirstChild(name)
+		if b and b:IsA("GuiObject") and b.Visible and b.AbsoluteSize.X > 0 and (name ~= "SmashHud" or b.AnchorPoint.X == 0) then
+			if b.AbsolutePosition.X - gx < boardRight + EDGE_GAP then
+				top = math.max(top, b.AbsolutePosition.Y - gy + b.AbsoluteSize.Y + EDGE_GAP)
+			end
+		end
+	end
 	local mission = UI.gui:GetAttribute("MissionBottom")
 	if type(mission) == "number" and mission + EDGE_GAP > top then
 		-- 見えている段（時計・HP など・技の名前）の左のはしのいちばん左を使う（下の段だけが板にかかることもある。同 P3）
@@ -208,18 +221,20 @@ local function tallPlace(view: Vector2): (number, number, number)
 		for _, name in ipairs(BAND_PARTS) do
 			local part = UI.gui:FindFirstChild(name)
 			if part and part:IsA("GuiObject") and part.Visible and part.AbsoluteSize.X > 0 then
-				local x = part.AbsolutePosition.X - UI.gui.AbsolutePosition.X
+				local x = part.AbsolutePosition.X - gx
 				bandLeft = if bandLeft then math.min(bandLeft, x) else x
 			end
 		end
-		local boardRight = math.floor(10 * k) + BASE_W * k
 		if bandLeft and bandLeft < boardRight + EDGE_GAP then
 			top = mission + EDGE_GAP
-			k = scaleFor(top)
-			-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。入らない分は本文の窓をちぢめる（続きはスクロール）
-			local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
-			h = math.clamp(room, TALL_MIN_H, BASE_H)
 		end
+	end
+	local h = BASE_H
+	if top > base then
+		k = scaleFor(top)
+		-- 板の下を画面の中に残す（gui の高さまで・下に 10 px）。入らない分は本文の窓をちぢめる（続きはスクロール）
+		local room = (UI.gui.AbsoluteSize.Y - top - 10) / k
+		h = math.clamp(room, TALL_MIN_H, BASE_H)
 	end
 	return top, k, h
 end
@@ -476,6 +491,10 @@ end
 local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "LandmarkTalk"
+	-- LM-TALK-CLEAR-001: 板が出ている間、左上の小さな札（ラッシュ・仲間の数）が かくれるように、出ているかを gui の属性に書く
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		UI.gui:SetAttribute("TalkOpen", frame.Visible)
+	end)
 	frame.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
 	frame.BackgroundTransparency = 0.12
 	frame.BorderSizePixel = 0

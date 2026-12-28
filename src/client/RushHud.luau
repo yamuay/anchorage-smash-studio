@@ -241,6 +241,8 @@ function RushHud.init()
 		-- ランクの板（RankPanel）を開いている間は、同じ左の列に重なるので かくす（Codex P2）
 		local panel = UI.gui:FindFirstChild("RankPanel")
 		local show = not (panel and panel:IsA("GuiObject") and panel.Visible)
+		-- LM-TALK-CLEAR-001: 名所・神々の説明の板を読んでいる間も かくす（板の題と「次」に重なった）。とじたら出し直す
+		show = show and not UI.talkOpen()
 		if root.Visible ~= show then
 			root.Visible = show
 			if show then

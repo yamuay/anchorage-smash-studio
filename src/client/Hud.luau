@@ -54,9 +54,22 @@ local function fitToast()
 	toast.ZIndex = 1
 	toast.BackgroundTransparency = 0.3
 	local w = UI.widthBesideLeft(want, 1)
-	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
 	local _, wide = UI.phone()
-	toast.Position = UDim2.new(0.5, 0, 0, if wide then 70 else 100) -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+	local y = if wide then 70 else 100 -- 横向きのスマホは上の帯が 1 段少ない（P2-MOBILE-001）
+	if w < 160 then
+		-- LM-TALK-CLEAR-001: 左の板（横向きのスマホの説明の板は画面のまん中まである）をよけると まん中に置けないときは、
+		-- 板の右どなりから右上の「通報」（右から 102＋余白）の手前までに置く（前は 160 のまま まん中に置き、板の右はしに重なった）
+		local left = UI.leftPanelRight() + 8
+		local room = view.X - 112 - left
+		if room >= 120 then
+			w = math.min(want, room)
+			toast.Size = UDim2.fromOffset(math.floor(w), 34)
+			toast.Position = UDim2.new(0, math.floor(left + w / 2), 0, y)
+			return
+		end
+	end
+	toast.Size = UDim2.fromOffset(math.max(160, math.floor(w)), 34)
+	toast.Position = UDim2.new(0.5, 0, 0, y)
 end
 
 -- NAV-ARC-001: ログイン直後のジムの案内（「ようこそ」の 3 つ）が、「最初のミッション」の文を 5 秒ほどかくさないようにする。
@@ -434,6 +447,9 @@ local function build()
 	UI.round(toast, 12)
 	UI.onLayout(fitToast)
 	UI.gui:GetAttributeChangedSignal("MissionBottom"):Connect(fitToast) -- NAV-ARC-001
+	UI.onTalk(function() -- LM-TALK-CLEAR-001: 出ている間に説明の板が開いたり閉じたりしたら、置き直す
+		task.defer(fitToast)
+	end)
 end
 
 local function applyMode()

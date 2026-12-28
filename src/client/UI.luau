@@ -84,6 +84,16 @@ function UI.bandY()
 	return math.max(wide and 66 or 100, if type(mission) == "number" then mission else 0) -- 横向きのスマホは上の帯が 1 段（y=8〜64）。ほかは 3 段（y=8〜94）
 end
 
+-- LM-TALK-CLEAR-001: 名所・神々の説明の板（LandmarkTalk）が出ているか。板が出ている間、同じ左上に出る小さな札
+-- （ラッシュの札・「仲間 ○体」）は かくす（板の題や「次」のボタンに重なった。公開前の確認 2026-12-28）。
+-- LandmarkTalk が gui の属性 TalkOpen を書く。札は UI.onTalk で変わり目を受け取る。
+function UI.talkOpen(): boolean
+	return gui:GetAttribute("TalkOpen") == true
+end
+function UI.onTalk(fn)
+	gui:GetAttributeChangedSignal("TalkOpen"):Connect(fn)
+end
+
 function UI.bannerScale()
 	local phone = UI.phone()
 	return phone and 0.72 or 1
