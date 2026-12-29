@@ -42,6 +42,7 @@ local starBox = nil -- 札の右の星の入れ物
 local starLabels = {}
 local stars = nil -- 今の回の光っている星の数（nil = 星を出さない）
 local cheered = false -- 今の回で歓声を鳴らしたか（同じ回で 2 回鳴らさない）
+local cheerAt = -math.huge -- RUSH-STAGE-001: 星の歓声を鳴らした時（クリアの歓声を重ねないのは、そのすぐあとだけ）
 -- RUSH-STAGE-001: サーバーの知らせに付いて来る（STAGE が OFF なら付いて来ない＝前と同じ札）
 local stage = nil -- 回の間: 今のステージの番号
 local nextStage, nextAt = nil, nil -- 回のあと: 次に遊ぶステージの番号と、それがひとりでに始まる時（この画面の時計）
@@ -189,6 +190,7 @@ local function onRush(data)
 			n = math.clamp(math.floor(n), 0, STARS)
 			if n >= STARS and not cheered then
 				cheered = true
+				cheerAt = now
 				SoundFx.play("cheer") -- STARS こ目の時だけ 1 回（ゴングは鳴らさない・ラッシュは続く）
 			end
 		end
@@ -211,8 +213,8 @@ local function onRush(data)
 		if sg and sg >= 1 and gapSeconds and gapSeconds > 0 and type(T.stage_next) == "string" then
 			nextStage, nextAt = math.floor(sg), now + math.clamp(gapSeconds, 0, 30)
 			setText(string.format(T.stage_next, nextStage, math.ceil(nextAt - now)))
-			-- 次へ続く終わりは歓声（ゴングは「終わり」に聞こえるので鳴らさない）。クリアの時だけ・星の歓声が鳴った回は重ねない（Codex A1 P3）
-			if data.clear == true and not cheered then
+			-- 次へ続く終わりは歓声（ゴングは「終わり」に聞こえるので鳴らさない）。クリアの時だけ・星の歓声のすぐあと（2 秒より前）は重ねない（Codex A1 P3）
+			if data.clear == true and now - cheerAt >= 2 then -- Studio 12/29: 星の歓声が回のとちゅうで鳴った回でも、クリアは歓声で知らせる
 				SoundFx.play("cheer")
 			end
 		else
