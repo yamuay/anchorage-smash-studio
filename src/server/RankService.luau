@@ -303,7 +303,10 @@ local function checkLandmarks()
 			if id and entered then
 				PlayTrackService.mark(player, "landmark", false, id) -- PLAY-TRACK-001: 名所に入った（パワーやミッションに数えられなくても）
 			end
-			if id and entered and seen then
+			-- TRY-QUIET-001: はじめての体験の間（属性 GiantTry）は、名所のパワー・ミッション・お知らせを出さない（輪のビルに気が向くように）。
+			-- 「もういる」扱いにして、体験のあとに歩いて出入りすれば今までどおり数える。行動の記録の印（上）はそのまま
+			local quiet = R.TRY_QUIET == true and player:GetAttribute("GiantTry") == true
+			if id and entered and seen and not quiet then
 				-- 2 つの記録を分ける（Codex P2）: はじめての名所のパワー（保存の lm）と、ミッションで数えた名所（seen[ミッション番号]）。
 				-- seen はミッションごと。出ていないあいだの訪問や、ほかのミッションで数えた所は、このミッションでは数える
 				local first = PlayerData.markLandmark(player, id)
