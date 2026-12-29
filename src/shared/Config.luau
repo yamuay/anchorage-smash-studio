@@ -3258,6 +3258,8 @@ Config.RANK = {
 		mission = 50, -- ミッションができた
 	},
 	GROW_GAP = 60,
+	-- TRY-QUIET-001（2026-12-30）: はじめての体験の間は、名所に入ってもパワー・ミッション・お知らせを出さない（false で前と同じ）
+	TRY_QUIET = true,
 	LANDMARK_CHECK = 1.5, -- 名所の近くにいるかを見る間かく（秒）
 	LANDMARK_PAD = 4, -- 名所の外わく（Town13LM100 の rect・1/13 の数字）を、このぶん広げた中にいたら「来た」
 	WARP_GAP = 8, -- ワープの門を使える間かく（秒・1 人）
