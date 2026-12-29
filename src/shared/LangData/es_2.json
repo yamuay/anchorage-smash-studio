@@ -1,4 +1,6 @@
 {
+ "ナラシンハは、相手が思ってもいない所からあらわれた。キックボクシングでも、相手が考えていない技が、一番よく当たるよ。上を見せて、下をける。右と思わせて、左を打つ。これを「フェイント」と言うんだ。同じ技ばかりだと、すぐに読まれる。相手が「来ない」と思っている所を、よく見てさがそう。": "Narasimha apareció por donde su rival no lo esperaba. En kickboxing, la técnica que el rival no espera es la que mejor entra. Enseña arriba y patea abajo. Haz creer que vas por la derecha y golpea con la izquierda. A eso se le llama finta. Si usas siempre la misma técnica, te leen enseguida. Observa bien y busca el sitio donde el rival cree que no vas a golpear.",
+ "ナンディ": "Nandi",
  "ナンディは、じっと見つめて待つ。キックボクシングも、相手をよく見て、あわてずに待つことが大事だよ。自分から打ってばかりだと、つかれるし、すきもできる。相手のかたや足が動くのを見て、技が来る前に気づけるようになろう。見る目は、スパーリングで育つんだ。あごを引いて、相手のむねのあたりを見るといいよ。": "Nandi mira fijamente y espera. En kickboxing también es importante mirar bien al rival y esperar sin ponerse nervioso. Si solo atacas tú, te cansas y dejas huecos. Fíjate en cómo se mueven los hombros y los pies del rival para notar la técnica antes de que llegue. Ese ojo se educa en el sparring. Lo mejor es meter la barbilla y mirar hacia el pecho del rival.",
  "ナンディは、シヴァを乗せる白い牛。シヴァの家の門を守る門番でもある、力持ちで心のやさしい牛だよ。シヴァの一番の家来で、シヴァの言うことをよく聞き、どこへでもおともするんだ。インドでは、牛はとても大切にされていて、町の中をゆっくり歩いていることもあるよ。牛がいる牧場のそばに、ぴったりだね。": "Nandi es el toro blanco que lleva a Shiva. También es el guardián de la puerta de la casa de Shiva; un toro forzudo y de buen corazón. Es el servidor más fiel de Shiva, le obedece siempre y lo acompaña a todas partes. En la India las vacas son muy queridas, y a veces pasean despacio por la ciudad. Es perfecto para estar junto a la granja de las vacas.",
  "ナーサティヤ": "Nasatya",
@@ -312,6 +314,7 @@
  "光る輪のビルを、パンチかキックでなぐろう！": "¡Dale un puño o una patada al edificio del anillo brillante!",
  "光る輪のビルをなぐろう！ %d/%d": "¡Golpea el edificio que brilla! %d/%d",
  "入口の前には、水玉もようの大きなカボチャの作品があるよ。中には、ダリという画家が同じ題で2まいかいた絵の、大きいほうがあるんだ。ダリは、ゆめの中のようなふしぎな絵をかいた画家。美術館では、子ども向けのワークショップも開かれていて、見るだけでなく、自分で作る楽しさも味わえるんだ。": "Frente a la entrada hay una gran calabaza de lunares. Dentro está el mayor de dos cuadros con el mismo título que pintó Dalí. Dalí fue un pintor que hizo cuadros extraños, como de sueño. El museo también organiza talleres para niños, así que no solo miras: también disfrutas creando tú mismo.",
+ "全ステージ クリア！ %d点": "¡Todas las fases superadas! %d pts",
  "全員に技が決まった！ ボーナスもあわせて アンカレP +%d": "¡Tus golpes acertaron a todos! Con el bono: ANCHORAGE P +%d",
  "全部ふっ飛んだ！ またチャレンジしよう": "¡Se acabaron tus vidas! Vamos a intentarlo otra vez",
  "八まん宮の神様は、昔から勝負や武道の神様としても大切にされてきたんだ。さむらいの時代には、多くのぶしょうが八まんさまに、戦いの勝利をいのったと言われているよ。今では、スポーツの試合や受験など、ここ一番の勝負の前に、おまいりに来る人もいるんだ。勝負の前に、気持ちを整える場所なんだね。": "El dios Hachiman se venera desde antiguo como dios de las competiciones y las artes marciales. En la época de los samuráis, se dice que muchos señores de la guerra le pedían la victoria. Hoy algunos vienen a rezar antes de momentos clave como partidos o exámenes. Es un lugar para serenarse antes de un reto.",
@@ -643,10 +646,5 @@
  "星のオーラ": "Aura de estrellas",
  "春になると、室見川で「しろうお」というとう明な小さな魚をとるための、しかけ「やな」が作られるよ。やなは、川の中に竹や石でかきねのような道を作って、魚を一か所に集めるしかけなんだ。300年ほど前から続いているといわれる、春の室見川の名物の景色だよ。川の上流は、背振山からきれいな水が流れてくるんだ。": "En primavera, en el río Muromi se montan trampas 'yana' para pescar unos pececillos transparentes llamados 'shirouo'. Una yana es una trampa que forma un camino tipo valla de bambú y piedras en el río para reunir los peces en un punto. Es una estampa primaveral del río Muromi que, según se dice, dura unos 300 años. Río arriba baja agua limpia del monte Sefuri.",
  "春日市にある古い神社。春日市という町の名前も、この神社から来ているよ。奈良の春日大社と同じ神さまを祭っていて、1300年以上前に始まったと伝えられているんだ。境内には大きなくすの木が何本もあり、町の人の大切ないこいの場所になっているよ。石の鳥居や、赤い社でんも見どころなんだ。": "Un antiguo santuario en la ciudad de Kasuga. El nombre de la ciudad viene de este santuario. Venera a los mismos dioses que Kasuga Taisha de Nara y se dice que empezó hace más de 1.300 años. En el recinto hay varios alcanforeros enormes, y es un lugar de descanso muy querido. El torii de piedra y los edificios rojos también merecen verse.",
- "春日市の名前のもとになった神社！": "¡El santuario que dio su nombre a la ciudad de Kasuga!",
- "春日市の名前の由来になった古い神社です。1月14日の夜の「むこおし」では、前の年に結こんした男の人たちが冷たい池でおし合います。国の重要無形民ぞく文化財です。": "Un santuario antiguo que dio su nombre a la ciudad de Kasuga. En el «Muko-oshi», la noche del 14 de enero, los hombres casados el año anterior se empujan en un estanque frío. Es un Importante Bien Cultural Folclórico Inmaterial nacional.",
- "春日神社": "Santuario Kasuga",
- "春日駅からバスで約7分（バス停「春日」）": "Unos 7 minutos en autobús desde la estación Kasuga (parada «Kasuga»)",
- "時間切れ！ %d体に技が決まった！": "¡Se acabó el tiempo! ¡Tus golpes acertaron a %d!",
- "時間切れ！ ロボを%d回ふっとばしたよ": "¡Se acabó el tiempo! Mandaste a volar al robot %d veces"
+ "春日市の名前のもとになった神社！": "¡El santuario que dio su nombre a la ciudad de Kasuga!"
 }

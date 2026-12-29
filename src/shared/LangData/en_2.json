@@ -1,4 +1,6 @@
 {
+ "ハチマンさまは、勝負と武の神さま。昔の天のうが、神さまとしてまつられたと言われているよ。武士たちが、戦いの前にお参りした神さまで、全国に四万ほどもあると言われる八幡宮にまつられているんだ。福岡市の筥崎宮は、その中でも、とくに大きな三つの八幡宮の一つ。スポーツ選手も、お参りに来るよ。": "Hachiman-sama is the god of victory and the martial arts. He is said to be an emperor of long ago enshrined as a god. Samurai prayed to him before battle, and he is enshrined at Hachiman shrines said to number about forty thousand across Japan. Hakozakigu in Fukuoka City is one of the three greatest among them. Athletes come to pray there too.",
+ "ハヌマーン": "Hanuman",
  "ハヌマーンは、サルの神さま。風の神さまヴァーユの子どもで、空を飛ぶことができ、体を大きくも小さくもできるんだ。弓の名人ラーマの一番の仲間で、さらわれたシーターをさがすために、海をひととびでこえたよ。力が強くて、勇気があって、まじめ。インドで、とても人気のある神さまなんだ。": "Hanuman is the monkey god. He is the child of the wind god Vayu, can fly through the sky, and can make his body bigger or smaller. As the closest companion of Rama the master archer, he crossed the sea in a single leap to search for the kidnapped Sita. Strong, brave and faithful, he is a hugely popular god in India.",
  "ハヌマーンは、仲間のために全力をつくす。ジムでも、仲間をおうえんすると、みんなが強くなるよ。だれかがきつい練習をしている時、「がんばれ」「あと十秒」と声をかけよう。おうえんされた人は、もうひとがんばりできる。そして、きみがきつい時には、仲間が声をかけてくれるんだ。おうえんは、自分にも返ってくるよ。": "Hanuman gives his all for his friends. At the gym too, when you cheer for your teammates, everyone gets stronger. When someone is doing a tough drill, call out, 'You can do it!' or 'Ten more seconds!' The person being cheered can push a little more. And when it's hard for you, your teammates will call out to you. Cheering comes back to you.",
  "バス停「友泉亭」から徒歩約5分": "About 5 minutes' walk from the \"Yusentei\" bus stop",
@@ -297,6 +299,7 @@
  "光る輪のビルを、パンチかキックでなぐろう！": "Punch or kick the building with the glowing ring!",
  "光る輪のビルをなぐろう！ %d/%d": "Punch the glowing building! %d/%d",
  "入口の前には、水玉もようの大きなカボチャの作品があるよ。中には、ダリという画家が同じ題で2まいかいた絵の、大きいほうがあるんだ。ダリは、ゆめの中のようなふしぎな絵をかいた画家。美術館では、子ども向けのワークショップも開かれていて、見るだけでなく、自分で作る楽しさも味わえるんだ。": "In front of the entrance is a big pumpkin artwork with polka dots. Inside is the larger of two paintings the painter Dalí made with the same title. Dalí was a painter who made strange, dreamlike pictures. The museum also holds workshops for kids, so you can enjoy not just looking but making things yourself.",
+ "全ステージ クリア！ %d点": "All stages clear! %d pts",
  "全員に技が決まった！ ボーナスもあわせて アンカレP +%d": "Your moves landed on everyone! With the bonus: ANCHORAGE P +%d",
  "全部ふっ飛んだ！ またチャレンジしよう": "All your stocks are gone! Let's try again",
  "八まん宮の神様は、昔から勝負や武道の神様としても大切にされてきたんだ。さむらいの時代には、多くのぶしょうが八まんさまに、戦いの勝利をいのったと言われているよ。今では、スポーツの試合や受験など、ここ一番の勝負の前に、おまいりに来る人もいるんだ。勝負の前に、気持ちを整える場所なんだね。": "The Hachiman god has long been treasured as a god of contests and martial arts. In the samurai era, it's said many warlords prayed to Hachiman for victory in battle. Today some people come to pray before big moments like sports matches and exams. It's a place to settle your feelings before a challenge.",
@@ -661,8 +664,5 @@
  "桧原桜": "Hibaru cherry tree",
  "梅の木が、京都から一ばんで飛んできた、という言い伝えがあるよ": "There's a legend that a plum tree flew all the way from Kyoto in one night.",
  "植物は、毎日の水やりで育つよ。キックボクシングも、毎日の練習という水やりで、少しずつ強くなるんだ。水をあげすぎても、植物はかれてしまうよ。練習も同じで、つかれているときは、しっかり休むことも大切。よくねて、よく食べて、よく練習する。このバランスが、体を強く育てるんだ。": "Plants grow with daily watering. Kickboxing makes you stronger little by little with the 'watering' of daily practice. If you water too much, plants wither. Practice is the same: when you're tired, resting well is important too. Sleep well, eat well, train well. This balance grows a strong body.",
- "植物園": "Botanical garden",
- "楽しさは、みんなを元気にする。キックボクシングの練習も、笑顔でやると、体がよく動くよ。こわい顔で力むと、かたがかたくなって、技がおそくなるんだ。きつい時こそ、にっこり。それだけで、体の力がぬけるよ。足をふみ鳴らすウズメのように、リズムよくステップをふもう。楽しんでいる人には、だれも勝てないんだ。": "Fun gives everyone energy. Kickboxing practice also goes better when you do it with a smile. If you tense up with a scary face, your shoulders stiffen and your moves slow down. When it gets tough, smile. Just that lets the tension leave your body. Step in rhythm, like Uzume stamping her feet. No one can beat a person who is having fun.",
- "楽水園": "Rakusuien Garden",
- "橋の近くには、名島城のあとがあるよ。川が海に流れこむ所にかかる、大きな橋なんだ。この橋ができる前は、川をわたるのに苦労したといわれているよ。橋ができて、博多と東の町がぐっと近くなったんだ。昼間のどっしりとしたすがたもいいけれど、夕方、川の水面にアーチのかげがうつる様子もきれいだよ。": "Near the bridge are the ruins of Najima Castle. It's a big bridge where the river flows into the sea. Before it was built, crossing the river is said to have been hard. With the bridge, Hakata and the towns to the east became much closer. Its solid look by day is nice, but in the evening the arches' shadows reflected on the river are beautiful too."
+ "植物園": "Botanical garden"
 }

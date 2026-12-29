@@ -119,6 +119,7 @@
  "おかし": "Bánh kẹo",
  "おくんち": "Lễ hội Okunchi",
  "おさめられたシカの角は、1万本をこえると言われているよ。角は、神社の中の小さな建物に、山のように積まれているんだ。昔から、シカの角をおさめる習わしがあったと伝えられているよ。神社では、昔の言葉で歌いながらまう、古いお祭りも今に伝えられていて、海の安全と、豊かな漁をねがうんだ。": "Số sừng hươu được dâng cúng được cho là hơn 10.000 chiếc. Sừng được chất như núi trong một gian nhà nhỏ trong đền. Tương truyền từ xưa đã có tục dâng sừng hươu. Đền còn lưu giữ những lễ hội cổ, vừa hát bằng ngôn ngữ xưa vừa múa, cầu cho biển cả bình an và đánh bắt bội thu.",
+ "おしい！ %d点　もう1回 ステージ%d": "Suýt nữa! %d điểm  Thử lại màn %d",
  "おしい！ もう1回？": "Tiếc quá! Thêm lần nữa?",
  "おすと、その動きを見せられるよ": "Bấm để biểu diễn động tác đó",
  "おちゃ": "Trà",
@@ -539,6 +540,11 @@
  "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね": "Đã gửi cho nhân viên. Số của bạn là %s. Có thể họ chưa xem ngay, nên hãy dùng cả Báo cáo của Roblox. Nói với người lớn trong nhà nữa nhé",
  "スタッフに送っているよ…": "Đang gửi cho nhân viên…",
  "スタンプ %dこ！ アンカレP +%d": "%d tem! ANCHORAGE P +%d",
+ "ステージ%d あと%d秒　%d点": "Màn %d còn %d giây  %d điểm",
+ "ステージ%d あと%d秒　%d点　みんなで%d点": "Màn %d còn %d giây  %d điểm  Cả đội %d điểm",
+ "ステージ%d まで %d秒": "Màn %d sau %d giây",
+ "ステージ%d クリア！ %d点": "Qua màn %d! %d điểm",
+ "ステージ%d スタート！": "Màn %d bắt đầu!",
  "ストップ！": "Dừng!",
  "ストレート": "Đấm thẳng",
  "ストレート：後ろの手を真っすぐのばす": "Đấm thẳng: duỗi thẳng tay sau",
@@ -701,6 +707,5 @@
  "ブリハスパティ": "Brihaspati",
  "ブリハスパティは、木星の神さまで、神さまたちの先生。金色の体で、手には本やじゅずを持っているよ。いのりの言葉をよく知り、ちえと言葉の力で、神さまたちを助けてきたんだ。木星は、太陽の周りを回る星の中で、一番大きな星。昔、外国のお客さんをむかえた鴻臚館のあとを、見守っているよ。": "Brihaspati là thần sao Mộc và là thầy của các vị thần. Thần có thân màu vàng, tay cầm sách và chuỗi hạt. Thần hiểu rõ lời cầu nguyện và đã giúp các vị thần bằng trí tuệ và sức mạnh của lời nói. Sao Mộc là ngôi sao lớn nhất trong các sao quay quanh mặt trời. Thần trông nom di tích Korokan, nơi ngày xưa đón khách nước ngoài.",
  "プリティヴィー": "Prithvi",
- "プリティヴィーは、大地の女神。草や花、木や作物を育て、動物も人も、みんなをささえる、お母さんのような神さまだよ。牛のすがたであらわされることもあるんだ。空の神さまとふうふで、二人は世界のお父さんとお母さんだと言われているよ。くだものの木や花が育つ花畑園芸公園に、ぴったりの女神だね。": "Prithvi là nữ thần đất. Thần nuôi cỏ, hoa, cây và hoa màu, nâng đỡ cả muông thú lẫn con người; thần như một người mẹ. Có khi thần được thể hiện trong hình dạng con bò. Thần là vợ chồng với thần bầu trời, và người ta nói hai vị là cha và mẹ của thế giới. Thần rất hợp với công viên làm vườn Hanahata, nơi cây ăn quả và hoa lớn lên.",
- "プロも町の人も、同じ店で買い物をするよ。キックボクシングのジムでも、プロも子どもも、同じミットで練習するんだ。強い人がすぐそばで練習しているのは、とてもいい勉強になるよ。わからないことは、えんりょしないで聞いてみよう。強い人ほど、基本をていねいにくり返しているのに気づくはずだよ。": "Dân chuyên và người dân cùng mua ở một tiệm. Ở phòng tập kickboxing cũng vậy, võ sĩ chuyên nghiệp và trẻ em tập cùng loại đích đấm. Người giỏi tập ngay bên cạnh là bài học rất quý. Có gì chưa hiểu, đừng ngại hỏi. Bạn sẽ thấy người càng mạnh càng cẩn thận lặp lại những điều cơ bản."
+ "プリティヴィーは、大地の女神。草や花、木や作物を育て、動物も人も、みんなをささえる、お母さんのような神さまだよ。牛のすがたであらわされることもあるんだ。空の神さまとふうふで、二人は世界のお父さんとお母さんだと言われているよ。くだものの木や花が育つ花畑園芸公園に、ぴったりの女神だね。": "Prithvi là nữ thần đất. Thần nuôi cỏ, hoa, cây và hoa màu, nâng đỡ cả muông thú lẫn con người; thần như một người mẹ. Có khi thần được thể hiện trong hình dạng con bò. Thần là vợ chồng với thần bầu trời, và người ta nói hai vị là cha và mẹ của thế giới. Thần rất hợp với công viên làm vườn Hanahata, nơi cây ăn quả và hoa lớn lên."
 }

@@ -7654,5 +7654,89 @@
   "vi": "Hoàn thành mọi nhiệm vụ! Chơi tùy thích nhé!",
   "es": "¡Todas las misiones superadas! ¡Juega como quieras!",
   "pt": "Todas as missões concluídas! Jogue como quiser!"
+ },
+ {
+  "ja": "ステージ%d スタート！",
+  "en": "Stage %d, go!",
+  "ko": "스테이지 %d 시작!",
+  "zh-cn": "第%d关 开始！",
+  "zh-tw": "第%d關 開始！",
+  "th": "ด่าน %d เริ่ม!",
+  "id": "Stage %d mulai!",
+  "vi": "Màn %d bắt đầu!",
+  "es": "¡Fase %d, ya!",
+  "pt": "Fase %d, já!"
+ },
+ {
+  "ja": "ステージ%d あと%d秒　%d点",
+  "en": "Stage %d  %ds left  %d pts",
+  "ko": "스테이지 %d  %d초 남음  %d점",
+  "zh-cn": "第%d关 还剩%d秒　%d分",
+  "zh-tw": "第%d關 還剩%d秒　%d分",
+  "th": "ด่าน %d เหลือ %d วิ  %d แต้ม",
+  "id": "Stage %d sisa %d dtk  %d poin",
+  "vi": "Màn %d còn %d giây  %d điểm",
+  "es": "Fase %d: %d s  %d pts",
+  "pt": "Fase %d: %d s  %d pts"
+ },
+ {
+  "ja": "ステージ%d あと%d秒　%d点　みんなで%d点",
+  "en": "Stage %d  %ds left  %d pts  Team %d pts",
+  "ko": "스테이지 %d  %d초 남음  %d점  모두 %d점",
+  "zh-cn": "第%d关 还剩%d秒　%d分　大家共%d分",
+  "zh-tw": "第%d關 還剩%d秒　%d分　大家共%d分",
+  "th": "ด่าน %d เหลือ %d วิ  %d แต้ม  รวมทีม %d แต้ม",
+  "id": "Stage %d sisa %d dtk  %d poin  Tim %d poin",
+  "vi": "Màn %d còn %d giây  %d điểm  Cả đội %d điểm",
+  "es": "Fase %d: %d s  %d pts  Equipo %d pts",
+  "pt": "Fase %d: %d s  %d pts  Equipe %d pts"
+ },
+ {
+  "ja": "ステージ%d クリア！ %d点",
+  "en": "Stage %d clear! %d pts",
+  "ko": "스테이지 %d 클리어! %d점",
+  "zh-cn": "第%d关 完成！%d分",
+  "zh-tw": "第%d關 完成！%d分",
+  "th": "ด่าน %d สำเร็จ! %d แต้ม",
+  "id": "Stage %d selesai! %d poin",
+  "vi": "Qua màn %d! %d điểm",
+  "es": "¡Fase %d superada! %d pts",
+  "pt": "Fase %d concluída! %d pts"
+ },
+ {
+  "ja": "おしい！ %d点　もう1回 ステージ%d",
+  "en": "So close! %d pts  Try Stage %d again",
+  "ko": "아깝다! %d점  스테이지 %d 한 번 더",
+  "zh-cn": "差一点！%d分　再来一次 第%d关",
+  "zh-tw": "差一點！%d分　再來一次 第%d關",
+  "th": "เกือบแล้ว! %d แต้ม  ลองด่าน %d อีกครั้ง",
+  "id": "Hampir! %d poin  Coba Stage %d lagi",
+  "vi": "Suýt nữa! %d điểm  Thử lại màn %d",
+  "es": "¡Casi! %d pts  Otra vez la fase %d",
+  "pt": "Quase! %d pts  De novo a fase %d"
+ },
+ {
+  "ja": "全ステージ クリア！ %d点",
+  "en": "All stages clear! %d pts",
+  "ko": "모든 스테이지 클리어! %d점",
+  "zh-cn": "全部关卡完成！%d分",
+  "zh-tw": "全部關卡完成！%d分",
+  "th": "ผ่านครบทุกด่าน! %d แต้ม",
+  "id": "Semua stage selesai! %d poin",
+  "vi": "Qua hết các màn! %d điểm",
+  "es": "¡Todas las fases superadas! %d pts",
+  "pt": "Todas as fases concluídas! %d pts"
+ },
+ {
+  "ja": "ステージ%d まで %d秒",
+  "en": "Stage %d in %ds",
+  "ko": "스테이지 %d까지 %d초",
+  "zh-cn": "第%d关 还有%d秒开始",
+  "zh-tw": "第%d關 還有%d秒開始",
+  "th": "ด่าน %d ในอีก %d วิ",
+  "id": "Stage %d dalam %d dtk",
+  "vi": "Màn %d sau %d giây",
+  "es": "Fase %d en %d s",
+  "pt": "Fase %d em %d s"
  }
 ]

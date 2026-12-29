@@ -1428,6 +1428,18 @@
       "notes": "オーナー 2026-12-29「入室から15分以上のプレイシナリオを…ナビゲーションするようにしてください。3時間ごとのPDCAでも評価・改善できるようにして」。Config.NAV_GUIDE.STORY.ENABLED = false で前と同じ。保存・ごほうびなし。2 人以上・実機は NOT RUN"
     },
     {
+      "id": "RUSH-STAGE-001",
+      "title": "ラッシュをステージの続き物にする（クリアの 5 秒あとに次のステージがひとりでに始まる・どこまで進んだかを sg1〜sg10 で見る）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-LINK-001",
+        "RUSH-NEXT-001",
+        "NAV-STORY-001"
+      ],
+      "notes": "オーナー 2026-12-29「Robloxの人気ゲームを分析・解析して、このゲームに取り込んでリーチ100を最短で達成する機能を設計してください」の設計書の 1 番。Config.SMASH_RUSH.STAGE.ENABLED = false で前と同じ。保存・ごほうびなし。Studio・Codex・2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "GODS-UNIQUE-002",
       "title": "街の小さい神さま 500 体にも名簿の 116 柱（新しい神さまをまぜる）",
       "passes": false,

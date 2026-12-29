@@ -1,4 +1,5 @@
 {
+ "ハヌマーンは、サルの神さま。風の神さまヴァーユの子どもで、空を飛ぶことができ、体を大きくも小さくもできるんだ。弓の名人ラーマの一番の仲間で、さらわれたシーターをさがすために、海をひととびでこえたよ。力が強くて、勇気があって、まじめ。インドで、とても人気のある神さまなんだ。": "Hanuman é o deus macaco. É filho de Vayu, o deus do vento; consegue voar e deixar o corpo grande ou pequeno. É o melhor companheiro de Rama, o mestre do arco, e atravessou o mar em um só salto para procurar Sita, que tinha sido raptada. É forte, corajoso e sério. É um deus muito querido na Índia.",
  "ハヌマーンは、仲間のために全力をつくす。ジムでも、仲間をおうえんすると、みんなが強くなるよ。だれかがきつい練習をしている時、「がんばれ」「あと十秒」と声をかけよう。おうえんされた人は、もうひとがんばりできる。そして、きみがきつい時には、仲間が声をかけてくれるんだ。おうえんは、自分にも返ってくるよ。": "Hanuman dá tudo de si pelos companheiros. Na academia também, quando você torce pelos colegas, todos ficam fortes. Quando alguém estiver em um treino puxado, diga 'força!', 'mais dez segundos!'. Quem recebe apoio aguenta mais um pouco. E, quando for você no aperto, os colegas vão apoiar você. O apoio também volta para a gente.",
  "バス停「友泉亭」から徒歩約5分": "Cerca de 5 minutos a pé do ponto de ônibus «Yusentei»",
  "バララーマ": "Balarama",
@@ -296,6 +297,7 @@
  "光る輪のビルを、パンチかキックでなぐろう！": "Dê um soco ou chute no prédio com o anel brilhante!",
  "光る輪のビルをなぐろう！ %d/%d": "Soque o prédio que brilha! %d/%d",
  "入口の前には、水玉もようの大きなカボチャの作品があるよ。中には、ダリという画家が同じ題で2まいかいた絵の、大きいほうがあるんだ。ダリは、ゆめの中のようなふしぎな絵をかいた画家。美術館では、子ども向けのワークショップも開かれていて、見るだけでなく、自分で作る楽しさも味わえるんだ。": "Na frente da entrada há uma grande abóbora de bolinhas. Lá dentro está o maior de dois quadros com o mesmo título pintados por Dalí. Dalí foi um pintor que fazia quadros estranhos, como sonhos. O museu também faz oficinas para crianças, então dá para curtir não só olhando, mas criando com as próprias mãos.",
+ "全ステージ クリア！ %d点": "Todas as fases concluídas! %d pts",
  "全員に技が決まった！ ボーナスもあわせて アンカレP +%d": "Seus golpes acertaram todos! Com o bônus: ANCHORAGE P +%d",
  "全部ふっ飛んだ！ またチャレンジしよう": "Suas vidas acabaram! Vamos tentar de novo",
  "八まん宮の神様は、昔から勝負や武道の神様としても大切にされてきたんだ。さむらいの時代には、多くのぶしょうが八まんさまに、戦いの勝利をいのったと言われているよ。今では、スポーツの試合や受験など、ここ一番の勝負の前に、おまいりに来る人もいるんだ。勝負の前に、気持ちを整える場所なんだね。": "O deus Hachiman é venerado desde antigamente como deus das disputas e das artes marciais. Na era dos samurais, dizem que muitos senhores da guerra pediam vitória a ele. Hoje há quem venha rezar antes de momentos decisivos, como jogos e provas. É um lugar para acalmar o coração antes de um desafio.",
@@ -665,13 +667,5 @@
  "楽水園": "Jardim Rakusuien",
  "橋の近くには、名島城のあとがあるよ。川が海に流れこむ所にかかる、大きな橋なんだ。この橋ができる前は、川をわたるのに苦労したといわれているよ。橋ができて、博多と東の町がぐっと近くなったんだ。昼間のどっしりとしたすがたもいいけれど、夕方、川の水面にアーチのかげがうつる様子もきれいだよ。": "Perto da ponte ficam as ruínas do castelo de Najima. É uma grande ponte onde o rio deságua no mar. Dizem que antes dela atravessar o rio era difícil. Com a ponte, Hakata e as cidades a leste ficaram bem mais perto. De dia ela parece robusta, mas no fim da tarde as sombras dos arcos refletidas no rio também são lindas.",
  "橋は、二つの町をつなぐよ。キックボクシングも、パンチからキックへ、技と技をつなぐと強くなるんだ。たとえば、右のストレートを打ったら、そのまま体の回転を使って左のキック。パンチで体が回った力が、次のキックの力になるんだ。技と技の間を、止めずに流れるようにつなげるのがコツだよ。": "Uma ponte liga duas cidades. No kickboxing também, ligar golpe com golpe, do soco ao chute, deixa você mais forte. Por exemplo, depois de um direto de direita, use o giro do corpo para soltar um chute de esquerda. A força do giro no soco vira força para o chute seguinte. O segredo é emendar sem parar, como se fluísse.",
- "櫛田神社": "Santuário Kushida",
- "櫛田神社は、夏の祭り「博多祇園山笠」の神社。七月十五日の朝四時五十九分、たいこの合図で、重さ一トンもある山笠を、男たちがかついで、けいだいにかけこむんだ。けいだいには、高さ十メートルをこえる「かざり山笠」が、一年じゅうかざられているよ。秋の「博多おくんち」も、この神社の祭りだよ。": "O santuário Kushida é o santuário da festa de verão 'Hakata Gion Yamakasa'. No dia 15 de julho, às 4h59 da manhã, ao sinal do tambor, os homens carregam um andor Yamakasa de uma tonelada e entram correndo no recinto. No recinto fica exposto o ano inteiro um 'Kazari Yamakasa' de mais de dez metros de altura. O 'Hakata Okunchi', no outono, também é festa deste santuário.",
- "次": "Próximo",
- "次のウェーブまで休もう": "Descanse até a próxima onda",
- "次のランクで：%s（ランク %d）": "Próximo: %s (Rank %d)",
- "次の光るビルを ドカーン！": "Derrube o próximo prédio brilhante!",
- "次は「%s」にちょう戦！": "Agora tente \"%s\"!",
- "次はどうする？": "E agora?",
- "次は空中から打ってみよう！": "Na próxima, tente acertar do ar!"
+ "櫛田神社": "Santuário Kushida"
 }

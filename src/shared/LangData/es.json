@@ -119,6 +119,7 @@
  "おかし": "Dulces",
  "おくんち": "Fiesta Okunchi",
  "おさめられたシカの角は、1万本をこえると言われているよ。角は、神社の中の小さな建物に、山のように積まれているんだ。昔から、シカの角をおさめる習わしがあったと伝えられているよ。神社では、昔の言葉で歌いながらまう、古いお祭りも今に伝えられていて、海の安全と、豊かな漁をねがうんだ。": "Se dice que las astas ofrecidas superan las 10.000. Están amontonadas como una montaña en un pequeño edificio del santuario. Se cuenta que desde antiguo existe la costumbre de ofrecerlas. El santuario también conserva antiguas fiestas con danzas cantadas en lengua antigua, para pedir seguridad en el mar y buena pesca.",
+ "おしい！ %d点　もう1回 ステージ%d": "¡Casi! %d pts  Otra vez la fase %d",
  "おしい！ もう1回？": "¡Casi! ¿Una vez más?",
  "おすと、その動きを見せられるよ": "Pulsa para mostrar ese golpe",
  "おちゃ": "Té",
@@ -539,6 +540,11 @@
  "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね": "Enviado al personal. Tu número es %s. Puede que no lo vean enseguida, así que usa también Reportar de Roblox. Cuéntale también a un adulto en casa",
  "スタッフに送っているよ…": "Enviando al personal…",
  "スタンプ %dこ！ アンカレP +%d": "¡%d sellos! ANCHORAGE P +%d",
+ "ステージ%d あと%d秒　%d点": "Fase %d: %d s  %d pts",
+ "ステージ%d あと%d秒　%d点　みんなで%d点": "Fase %d: %d s  %d pts  Equipo %d pts",
+ "ステージ%d まで %d秒": "Fase %d en %d s",
+ "ステージ%d クリア！ %d点": "¡Fase %d superada! %d pts",
+ "ステージ%d スタート！": "¡Fase %d, ya!",
  "ストップ！": "¡Alto!",
  "ストレート": "Directo",
  "ストレート：後ろの手を真っすぐのばす": "Directo: lanza recta la mano de atrás",
@@ -634,7 +640,5 @@
  "ナカツワタツミは、海の神さま「ワタツミ三神」の一人。イザナギが海で体を清めた時に、海の中ほどで生まれたよ。魚たちが泳ぎ回る、海の真ん中の深さを守るんだ。志賀島のてんぼう台からは、博多湾と、外の玄界灘の、両方の海が見わたせるよ。海の神さまが見守る、ながめのいい場所なんだ。": "Nakatsu-Watatsumi es uno de los 'Tres Dioses Watatsumi', los dioses del mar. Nació a media profundidad del mar cuando Izanagi se purificó en el mar. Protege las aguas del medio, por donde nadan los peces. Desde el mirador de Shikanoshima se ven los dos mares: la bahía de Hakata y, fuera, el mar de Genkai. Es un lugar de buenas vistas que cuida el dios del mar.",
  "ナカマル": "Nakamaru",
  "ナラシンハ": "Narasimha",
- "ナラシンハは、世界を守る神さまヴィシュヌが、半分人で半分ライオンになったすがた。十ある生まれ変わりの、四番目だよ。ライオンの顔とたてがみに、人の体。いばって人びとを苦しめていた悪い王から、神さまを信じる正しい心の男の子プラフラーダを守るために、あらわれたと言われているんだ。": "Narasimha es la forma mitad hombre y mitad león de Vishnu, el dios que protege el mundo. Es la cuarta de sus diez encarnaciones. Tiene cara y melena de león y cuerpo de hombre. Dicen que apareció para proteger a Prahlada, un niño de corazón recto que creía en el dios, de un rey malvado y presumido que hacía sufrir a la gente.",
- "ナラシンハは、相手が思ってもいない所からあらわれた。キックボクシングでも、相手が考えていない技が、一番よく当たるよ。上を見せて、下をける。右と思わせて、左を打つ。これを「フェイント」と言うんだ。同じ技ばかりだと、すぐに読まれる。相手が「来ない」と思っている所を、よく見てさがそう。": "Narasimha apareció por donde su rival no lo esperaba. En kickboxing, la técnica que el rival no espera es la que mejor entra. Enseña arriba y patea abajo. Haz creer que vas por la derecha y golpea con la izquierda. A eso se le llama finta. Si usas siempre la misma técnica, te leen enseguida. Observa bien y busca el sitio donde el rival cree que no vas a golpear.",
- "ナンディ": "Nandi"
+ "ナラシンハは、世界を守る神さまヴィシュヌが、半分人で半分ライオンになったすがた。十ある生まれ変わりの、四番目だよ。ライオンの顔とたてがみに、人の体。いばって人びとを苦しめていた悪い王から、神さまを信じる正しい心の男の子プラフラーダを守るために、あらわれたと言われているんだ。": "Narasimha es la forma mitad hombre y mitad león de Vishnu, el dios que protege el mundo. Es la cuarta de sus diez encarnaciones. Tiene cara y melena de león y cuerpo de hombre. Dicen que apareció para proteger a Prahlada, un niño de corazón recto que creía en el dios, de un rey malvado y presumido que hacía sufrir a la gente."
 }

@@ -119,6 +119,7 @@
  "おかし": "Doces",
  "おくんち": "Festa Okunchi",
  "おさめられたシカの角は、1万本をこえると言われているよ。角は、神社の中の小さな建物に、山のように積まれているんだ。昔から、シカの角をおさめる習わしがあったと伝えられているよ。神社では、昔の言葉で歌いながらまう、古いお祭りも今に伝えられていて、海の安全と、豊かな漁をねがうんだ。": "Dizem que os chifres oferecidos passam de 10.000. Ficam empilhados como uma montanha num pequeno prédio do santuário. Conta-se que há muito existe o costume de oferecê-los. O santuário também mantém festas antigas com danças cantadas em língua antiga, pedindo segurança no mar e boa pesca.",
+ "おしい！ %d点　もう1回 ステージ%d": "Quase! %d pts  De novo a fase %d",
  "おしい！ もう1回？": "Quase! Mais uma vez?",
  "おすと、その動きを見せられるよ": "Aperte para mostrar esse golpe",
  "おちゃ": "Chá",
@@ -539,6 +540,11 @@
  "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね": "Enviado para a equipe. Seu número é %s. Talvez não vejam na hora, então use também Denunciar do Roblox. Conte também a um adulto em casa",
  "スタッフに送っているよ…": "Enviando para a equipe…",
  "スタンプ %dこ！ アンカレP +%d": "%d carimbos! ANCHORAGE P +%d",
+ "ステージ%d あと%d秒　%d点": "Fase %d: %d s  %d pts",
+ "ステージ%d あと%d秒　%d点　みんなで%d点": "Fase %d: %d s  %d pts  Equipe %d pts",
+ "ステージ%d まで %d秒": "Fase %d em %d s",
+ "ステージ%d クリア！ %d点": "Fase %d concluída! %d pts",
+ "ステージ%d スタート！": "Fase %d, já!",
  "ストップ！": "Parem!",
  "ストレート": "Direto",
  "ストレート：後ろの手を真っすぐのばす": "Direto: lance reta a mão de trás",
@@ -651,6 +657,5 @@
  "ハイキック：高く回すキック": "Chute alto: um chute alto girando",
  "ハチマンさま": "Hachiman",
  "ハチマンさまは、勝負と武の神さま。昔の天のうが、神さまとしてまつられたと言われているよ。武士たちが、戦いの前にお参りした神さまで、全国に四万ほどもあると言われる八幡宮にまつられているんだ。福岡市の筥崎宮は、その中でも、とくに大きな三つの八幡宮の一つ。スポーツ選手も、お参りに来るよ。": "Hachiman é o deus das disputas e das artes marciais. Dizem que é um imperador de antigamente venerado como deus. Os samurais o visitavam antes das batalhas, e ele é venerado nos santuários Hachiman, que dizem ser cerca de quarenta mil em todo o país. O Hakozakigu, na cidade de Fukuoka, é um dos três maiores santuários Hachiman. Os atletas também vão visitá-lo.",
- "ハヌマーン": "Hanuman",
- "ハヌマーンは、サルの神さま。風の神さまヴァーユの子どもで、空を飛ぶことができ、体を大きくも小さくもできるんだ。弓の名人ラーマの一番の仲間で、さらわれたシーターをさがすために、海をひととびでこえたよ。力が強くて、勇気があって、まじめ。インドで、とても人気のある神さまなんだ。": "Hanuman é o deus macaco. É filho de Vayu, o deus do vento; consegue voar e deixar o corpo grande ou pequeno. É o melhor companheiro de Rama, o mestre do arco, e atravessou o mar em um só salto para procurar Sita, que tinha sido raptada. É forte, corajoso e sério. É um deus muito querido na Índia."
+ "ハヌマーン": "Hanuman"
 }
