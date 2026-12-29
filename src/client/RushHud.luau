@@ -18,6 +18,8 @@ local T = R and R.TEXT
 local P = R and R.PEAK -- RUSH-PEAK-001
 local PEAK_ON = type(P) == "table" and P.ENABLED == true and type(P.STARS) == "number" and P.STARS >= 1
 local STARS = if PEAK_ON then math.clamp(math.floor(P.STARS), 1, 5) else 0
+-- RUSH-STAGE-001: 秒が 0 になっても始まらない時に、サーバーが待つ長さ（少し足す＝見回りの 0.5 秒）
+local NEXT_WAIT = (if type(R.STAGE) == "table" and type(R.STAGE.WAIT) == "number" and R.STAGE.WAIT >= 0 then R.STAGE.WAIT else 3) + 0.5
 local STAR_W = if PEAK_ON and type(P.STAR_W) == "number" then P.STAR_W else 78
 local STAR_OFF = Color3.fromRGB(190, 190, 200) -- まだ光っていない星
 
@@ -203,12 +205,15 @@ local function onRush(data)
 		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
 		setStars(nil)
 		-- RUSH-STAGE-001: 次のステージがひとりでに始まるまでは「ステージ○ まで ○秒」（秒は下の Heartbeat が書く）。そのあとは前と同じ行
-		local sg, wait = tonumber(data.stage), tonumber(data.nextIn)
+		local sg, gapSeconds = tonumber(data.stage), tonumber(data.nextIn)
 		stage = nil
-		if sg and sg >= 1 and wait and wait > 0 and type(T.stage_next) == "string" then
-			nextStage, nextAt = math.floor(sg), now + math.clamp(wait, 0, 30)
+		if sg and sg >= 1 and gapSeconds and gapSeconds > 0 and type(T.stage_next) == "string" then
+			nextStage, nextAt = math.floor(sg), now + math.clamp(gapSeconds, 0, 30)
 			setText(string.format(T.stage_next, nextStage, math.ceil(nextAt - now)))
-			SoundFx.play("cheer") -- 次へ続く終わりは歓声（ゴングは「終わり」に聞こえるので鳴らさない）
+			-- 次へ続く終わりは歓声（ゴングは「終わり」に聞こえるので鳴らさない）。クリアの時だけ・星の歓声が鳴った回は重ねない（Codex A1 P3）
+			if data.clear == true and not cheered then
+				SoundFx.play("cheer")
+			end
 		else
 			nextStage, nextAt = nil, nil
 			setText(string.format(T.again, best))
@@ -283,7 +288,7 @@ function RushHud.init()
 			-- RUSH-STAGE-001: 次のステージまでの秒（0 になっても始まらなければ、前と同じ「次のビルで もう1回」にもどす）
 			if now < nextAt then
 				setText(string.format(T.stage_next, nextStage, math.ceil(nextAt - now)))
-			elseif now >= nextAt + 1.5 then
+			elseif now >= nextAt + NEXT_WAIT then -- サーバーが待つ長さ（STAGE.WAIT）と同じ（Codex A1 P2）
 				nextStage, nextAt = nil, nil
 				setText(string.format(T.again, best))
 			end

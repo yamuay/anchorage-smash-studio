@@ -108,6 +108,10 @@ end
 
 -- RUSH-LINK-001: 取っておいた点（説明は下の bank）
 local banked: { [Player]: number } = {}
+-- RUSH-STAGE-001（Codex A1 P1）: 取っておいた点の中に、自分でこわしたビル・乗り物が入っているか（banked がある間だけ意味を持つ）
+local bankAct: { [Player]: boolean } = {}
+-- RUSH-STAGE-001（Codex A1 P1）: 次の回がひとりでに始まるのを待っている子（毎コマ、続けてよい様子かを見る）
+local autoWait: { [Player]: boolean } = {}
 
 -- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
 local function canStart(player: Player, now: number): boolean
@@ -235,14 +239,33 @@ local L = if type(R) == "table" then R.LINK else nil
 local function linkOn(): boolean
 	return type(L) == "table" and L.ENABLED == true
 end
-local function bank(player: Player, points: number)
+local function bank(player: Player, points: number, own: boolean?)
 	if not inPlay(player, false) then
 		banked[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
 		return
 	end
 	-- 点になるのは、ふつうの点と同じ「街で 13 倍」の時だけ。はじめての体験の間（GiantTry）は取っておかない
 	if linkOn() and player:GetAttribute("GiantTry") == nil and inPlay(player, true) then
+		if banked[player] == nil then
+			bankAct[player] = nil -- 前に消えた分の印を引きつがない
+		end
 		banked[player] = math.min((banked[player] or 0) + points, R.SCORE_MAX)
+		if own then
+			bankAct[player] = true
+		end
+	end
+end
+
+-- RUSH-STAGE-001（Codex A1 P1）: ひとりでに始まる予定を消す（札の「ステージ○ まで ○秒」も消す）。
+-- 見回り（0.5 秒）を待たずに、モンコンを外した・街の 1 対 1 が始まった・小さくなった・街を出た その場で呼ぶ
+local function autoCancel(player: Player, quiet: boolean?)
+	autoWait[player] = nil
+	local s = state[player]
+	if s ~= nil and s.autoAt ~= nil then
+		s.autoAt = nil
+		if not quiet and s.endAt == nil and player.Parent == Players then
+			tell(player, { s = "off" })
+		end
 	end
 end
 
@@ -283,26 +306,40 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local stageText: string? = nil
 	local nextIn: number? = nil
 	local cleared = false
-	if stageOn() and full == true and score > 0 and s.shrunkRound ~= s.rounds and inPlay(player, true) then
+	-- Codex A1 P1: 続くのは、この回に自分でビル・乗り物をこわした子だけ（前の回に当てた大はにわを ほかの子がたおした点だけでは続かない）
+	if stageOn() and full == true and score > 0 and s.did == true and s.shrunkRound ~= s.rounds and inPlay(player, true) then
 		local n = s.stage or 1
+		local count = if type(S.COUNT) == "number" then S.COUNT else 10
+		local goOn = true
 		if score >= stageGoal(n) then
 			cleared = true
-			s.stage = n + 1
-			local count = if type(S.COUNT) == "number" then S.COUNT else 10
 			if n <= count then
 				PlayTrackService.mark(player, "sg" .. tostring(n)) -- Config.PLAY_TRACK.ACTS にある番号だけ送られる
 			end
-			stageText = if n == count then string.format(R.TEXT.stage_all, score) else string.format(R.TEXT.stage_clear, n, score)
+			if n >= count then
+				-- Codex A1 P2: 全ステージ クリアで、ひとりでに続くのは終わり（区切り）。次は、自分でビルをこわせばステージ 1 から
+				s.stage = 1
+				goOn = false
+				stageText = string.format(R.TEXT.stage_all, score)
+			else
+				s.stage = n + 1
+				stageText = string.format(R.TEXT.stage_clear, n, score)
+			end
 		else
 			stageText = string.format(R.TEXT.stage_retry, score, n)
 		end
-		nextIn = S.GAP
-		s.autoAt = os.clock() + S.GAP
-		if S.HEAL == true then
-			pcall(StreetFightService.heal, player, nil)
+		-- Codex A1 P2: HP をもどせない子（たおれている・ひと休み中）には、次の回をひとりでに始めない
+		if goOn and S.HEAL == true then
+			local okCall, healed = pcall(StreetFightService.heal, player, nil)
+			goOn = okCall and healed == true
 		end
-		if S.GUARD == true then
-			pcall(TownGiantService.introBridge, player, S.GAP) -- 次の回までの間、歩く神さまは手を出さない（この子から当てた神さまは別）
+		if goOn then
+			nextIn = S.GAP
+			s.autoAt = os.clock() + S.GAP
+			autoWait[player] = true
+			if S.GUARD == true then
+				pcall(TownGiantService.introBridge, player, S.GAP) -- 次の回までの間、歩く神さまは手を出さない（この子から当てた神さまは別・大はにわのウェーブは止まらない）
+			end
 		end
 	end
 	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil,
@@ -322,7 +359,9 @@ local function godOn(): boolean
 end
 
 -- ひとりでに始まった回で、はじめて自分の点が入った: ここで「もう 1 回始めた」の印を付ける（立っているだけでは付かない）
+-- Codex A1 P1: 数えるのは、今の回に自分でこわしたビル・乗り物だけ（大はにわ・神さまの点は、前に当てた分でも入るので数えない）
 local function acted(player: Player, s)
+	s.did = true
 	if s.auto then
 		s.auto = false
 		PlayTrackService.mark(player, "rushAgain")
@@ -338,7 +377,12 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	local length = if s.rounds > 0 then normal elseif first and first > 0 and first < R.SECONDS then first else R.SECONDS
 	s.endAt = now + length
 	s.score = banked[player] or 0 -- RUSH-LINK-001: 待つ間にこわした分から始める（なければ 0）
+	-- Codex A1 P1: 待つ間に自分でこわしたビル・乗り物の分が入っていれば、この回の「自分でした事」に数える
+	local carried = banked[player] ~= nil and bankAct[player] == true
 	banked[player] = nil
+	bankAct[player] = nil
+	autoWait[player] = nil
+	s.did = false
 	s.rounds += 1
 	s.teamSent = nil
 	s.stars = 0 -- RUSH-PEAK-001: 回ごとに数え直す（待つ間にこわした分＝取っておいた点は、星に入れない）
@@ -363,6 +407,9 @@ local function begin(player: Player, s, now: number, auto: boolean)
 		PlayTrackService.mark(player, "rushStart")
 	elseif not auto then
 		PlayTrackService.mark(player, "rushAgain")
+	end
+	if carried then
+		acted(player, s) -- 待つ間に自分でこわした分を持って始まった回（自分でこわして始めた回は、add が数える）
 	end
 	-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
 	if R.TEAM == true then
@@ -392,7 +439,6 @@ local function addGod(player: Player, kind: string)
 		return
 	end
 	s.score = math.min(s.score + (tonumber(R.POINTS[kind]) or 0), R.SCORE_MAX)
-	acted(player, s) -- RUSH-STAGE-001: 神さまをふっとばした・たおしたのも、自分でした事
 	tellRunning(now, player)
 end
 
@@ -404,6 +450,7 @@ local function add(player: Player?, kind: string)
 	if type(points) ~= "number" then
 		return
 	end
+	local own = kind == "building" or kind == "vehicle" -- 自分でこわした物（大はにわの点は、前に当てた分でも入る）
 	local now = os.clock()
 	local s = state[player]
 	if not s then
@@ -413,14 +460,14 @@ local function add(player: Player?, kind: string)
 	if s.endAt ~= nil and now >= s.endAt then
 		-- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）。時間いっぱいと数えるのは、今も続けてよい様子の時だけ
 		finish(player, s, true, inPlay(player, false))
-		bank(player, points) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
+		bank(player, points, own) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
 		return
 	end
 	local started = false
 	if s.endAt == nil then
 		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
-			bank(player, points) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
+			bank(player, points, own) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
 			return
 		end
 		begin(player, s, now, false)
@@ -429,7 +476,9 @@ local function add(player: Player?, kind: string)
 		return -- 大きさが変わっている最中・街の外・モンコンなし・1 倍・街の 1 対 1 の出来事は数えない（見回りが回を終わらせる）
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
-	acted(player, s) -- RUSH-STAGE-001
+	if own then
+		acted(player, s) -- RUSH-STAGE-001
+	end
 	-- RUSH-PEAK-001: 自分でこわしたビル・乗り物だけ星を 1 こ光らせる（大はにわ・まきこまれたビル＝ここへ来ない は数えない）。STARS こで止める
 	if peakOn() and (kind == "building" or kind == "vehicle") then
 		s.stars = math.min((s.stars or 0) + 1, P.STARS)
@@ -585,13 +634,22 @@ local function step(player: Player, s, now: number)
 		-- RUSH-STAGE-001: クリア・おしい のあと GAP 秒たったら、次の回をひとりでに始める。
 		-- その間に 1 倍にもどった・街を出た・モンコンを外した・街の 1 対 1 が始まった子には始めない（予定も消す）
 		if s.autoAt ~= nil then
+			local grace = if type(S.WAIT) == "number" and S.WAIT >= 0 then S.WAIT else 3
 			if not inPlay(player, false) then
-				s.autoAt = nil
-				tell(player, { s = "off" }) -- 札の「ステージ○ まで ○秒」を消す
-			elseif now >= s.autoAt and canStart(player, now) then
-				begin(player, s, now, true)
-			elseif now >= s.autoAt + 3 then
-				s.autoAt = nil -- 大きさが変わっている最中などで始められないまま 3 秒: やめる（札は RESULT 秒で消える）
+				autoCancel(player) -- 札の「ステージ○ まで ○秒」を消す
+			elseif now >= s.autoAt + grace then
+				-- 大きさが変わっている最中などで始められないまま WAIT 秒: やめる（Codex A1 P1: 期限を先に見る。おくれた見回りで始めない）
+				autoCancel(player, true) -- 本人の画面は同じ WAIT 秒で「次のビルで もう1回」にもどしている
+			elseif now >= s.autoAt and canStart(player, now) and inPlay(player, true) then
+				-- Codex A1 P2: HP をもどせない子（たおれている・ひと休み中）は始めない（期限まで待つ）
+				local ready = true
+				if S.HEAL == true then
+					local okCall, healed = pcall(StreetFightService.heal, player, nil)
+					ready = okCall and healed == true
+				end
+				if ready then
+					begin(player, s, now, true)
+				end
 			end
 		end
 		return
@@ -644,6 +702,7 @@ function RushService.init()
 	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
 	StreetFightService.onOff(function(player)
 		banked[player] = nil -- RUSH-LINK-001
+		autoCancel(player) -- RUSH-STAGE-001（Codex A1 P1）: すぐ着け直しても始めない
 		keepClear(player) -- RUSH-KEEP-002
 		local from = goalFrom[player]
 		local grace = if type(N) == "table" and type(N.GRACE) == "number" then N.GRACE else 3
@@ -654,6 +713,7 @@ function RushService.init()
 	-- RUSH-LINK-001（Codex A2 P1）: 街の 1 対 1 の組ができたら、すぐ消す（見回りの前に組がとけても残さない）
 	SmashCombatService.onTownPair(function(player)
 		banked[player] = nil
+		autoCancel(player) -- RUSH-STAGE-001（Codex A1 P1）
 	end)
 	TownSmashService.onBuildingDown(function(id, attacker, chained)
 		if chained then
@@ -708,6 +768,7 @@ function RushService.init()
 			local scale = player:GetAttribute("BodyScale")
 			if not (type(scale) == "number" and scale > 1) then
 				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
+				autoCancel(player) -- RUSH-STAGE-001（Codex A1 P1）
 				keepClear(player) -- RUSH-KEEP-002
 				-- RUSH-PEAK-001（Codex A1 P1）: 回の間に 1 倍にもどり始めたら、その回は「時間いっぱい」のゴングを鳴らさない（点・秒・rushDone は前と同じ）
 				local st = state[player]
@@ -745,14 +806,24 @@ function RushService.init()
 		goalFrom[player] = nil
 		keepFrom[player] = nil
 		banked[player] = nil
+		bankAct[player] = nil
+		autoWait[player] = nil
 	end)
 	-- RUSH-LINK-001: 街を出た・1 倍にもどった・街の 1 対 1 が始まった子の、取っておいた分を消す。
 	-- 見回り（0.5 秒）のすき間で残らないように毎コマ見る（表はふだん空で、入っているのは待つ数秒の子だけ・Codex A1 P1）
-	if linkOn() then
+	if linkOn() or stageOn() then
 		RunService.Heartbeat:Connect(function()
 			for player in pairs(banked) do
 				if player.Parent ~= Players or not inPlay(player, false) then
 					banked[player] = nil
+				end
+			end
+			-- RUSH-STAGE-001（Codex A1 P1）: 次の回を待つ間に街を出た子なども、見回りを待たずに予定を消す（表はふだん空）
+			for player in pairs(autoWait) do
+				if player.Parent ~= Players then
+					autoWait[player] = nil
+				elseif not inPlay(player, false) then
+					autoCancel(player)
 				end
 			end
 		end)
