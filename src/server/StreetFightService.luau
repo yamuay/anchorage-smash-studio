@@ -571,11 +571,12 @@ function StreetFightService.foeHit(victim, damage)
 	end
 	local before = hp[victim] or FT.HP
 	local left = math.max(0, before - damage / defenseOf(victim))
-	if left <= 0 and foeFloor ~= nil then
-		-- RUSH-LAST-HP-001: ラッシュの回の間は、大はにわ・神さまの技で HP が 0 にならない（FLOOR で止まる。回が終わればふつうにたおれる）
+	if left < before and foeFloor ~= nil then
+		-- RUSH-LAST-HP-001: ラッシュの回の間は、大はにわ・神さまの技で HP が FLOOR より下がらない（0 にならない。回が終わればふつうにたおれる）。
+		-- Codex A1 P2: 0 になる時だけでなく、FLOOR をまたぐ技でも止める（0 と FLOOR の間の数で残さない）。当たる前より HP は増やさない
 		local okCall, floor = pcall(foeFloor, victim)
 		if okCall and type(floor) == "number" and floor == floor and floor > 0 then
-			left = math.min(before, floor)
+			left = math.max(left, math.min(before, floor))
 		end
 	end
 	hp[victim] = left

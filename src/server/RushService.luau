@@ -716,7 +716,9 @@ function RushService.init()
 	if type(L) == "table" and L.ENABLED == true and type(L.FLOOR) == "number" and L.FLOOR > 0 then
 		StreetFightService.setFoeFloor(function(player)
 			local s = state[player]
-			if s and s.endAt ~= nil and os.clock() < s.endAt then
+			-- 回が動いている間（endAt がある間）。時間が来てから見回りが回を閉じるまでの短い間（CHECK 秒まで）もふくむ:
+			-- そこでたおれると、ステージの間の HEAL ができず、続きが切れる（Codex A1 のメモ）。閉じたあとは STAGE の HEAL と GUARD
+			if s and s.endAt ~= nil then
 				return L.FLOOR
 			end
 			return nil
