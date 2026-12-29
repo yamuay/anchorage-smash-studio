@@ -20,6 +20,7 @@
   - iPhone 16 たて（391×758）: ランクの板 371×232（画面の 44% まで）・「通報」と重ならない・自分の体は頭の先まで見える PASS。
   - 広場の 9 か所の `fits`: ロボの正面・東の空き地は true、木のそば 4 か所・台のふち・ひさし・しばふの木は false（今までどおり）。
   - 画面写し: PC の `C:\tmp\fix-hud-overlap-001\shots`。
+- 板（Blockcast）に変えたあとの Studio の確認（2026-12-29・head 2c96994・写しの place・保存なし）: 広場の 9 か所は前と同じ結果 PASS。街灯 4 本は、街灯が箱のまん中・前のレイの列の間に来る位置で false（前のレイの決まりを同じ場所で動かすと true＝見落としを再現）PASS。ベンチ 3 つのそばは false PASS。広場の 5917 か所を本当の形との重なり（GetPartsInPart）と比べ、ちがいは 12 か所（ベンチのへりに 0.05 studs かかる境目だけ）。サーバーとクライアントは 6029 か所で同じ PASS。街ぜんたいの 6000 か所で、広場の外の結果は前と同じ PASS。ロボの正面で「大きく」→ パンチ → 勝負は PC と iPhone 16 横で PASS。Output に Blockcast のエラーなし。1 こま p95 は広場 18.1 ms・道 18.4 ms、fits 1 回は 0.13 ミリ秒。Codex のレビュー 1 回（1a5ee86）: P0・P1 なし、P2 が 1 つ（この板への変更で直した）。直しのあとの Codex は NOT RUN。
 - 確かめ（PC で CI と同じ 28 のチェック）: guard のテスト・mcp-sync・pipeline・漢字・名所の札・翻訳（--check --strict）・test-playsteps --tables・神さまと街の gen/check 14 本・かっこ・rojo build・launchers は全部 PASS。luau を使うテスト（test-playlog・test-playsteps の本体・luau-compile）は PC に luau がなく NOT RUN（そのファイルは変えていない・直した 5 本は Studio で動かした）。
 - NOT RUN: 実機・2 人以上・Codex のレビュー・たて持ちの街での「大きく」（決まりは今までと同じ場所）・Galaxy A06 での広場（決まりは端末によらない）・10 言語でのランクの板の切れ。
 - 気づいたが直していない物（前からある）: iPhone 横で「技」の板の「とじる」が「準備できた人」の字に近い・「ジョブ」の板がミッションの帯の左にかかる・「ここではせまいよ」の札は「大きく」の左に出る（低い横画面では 69 px 左になる）。
