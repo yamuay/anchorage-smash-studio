@@ -65,6 +65,9 @@ jobs:
       - name: 7 つの言語の訳（I18N-001。表が新しい・画面の文に英語の訳がある・%s %d のずれがない）
         run: python scripts/i18n.py --check --strict
 
+      - name: 行動の記録の印の表（PLAY-STEPS-ST-001。ゲームの Config.PLAY_TRACK.ACTS と受け口 scripts/playlog/Code.gs の表が同じ）
+        run: python scripts/test-playsteps.py --tables
+
       - name: 街の神さまの名簿（GODS-UNIQUE-001。1 柱 1 か所・場所がある・名前の訳がある）
         run: python scripts/check-gods-unique.py
 
