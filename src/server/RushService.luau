@@ -710,6 +710,20 @@ function RushService.init()
 		return
 	end
 	inited = true
+	-- RUSH-LAST-HP-001: ラッシュの回の間（始まってから時間が来るまで）は、大はにわ・神さまの技で HP が 0 にならない。
+	-- 人どうしの戦い・回の外・ステージの間の 5 秒（そこは STAGE.GUARD と HEAL）は今までどおり。LAST_HP.ENABLED = false で前と同じ
+	local L = R.LAST_HP
+	if type(L) == "table" and L.ENABLED == true and type(L.FLOOR) == "number" and L.FLOOR > 0 then
+		StreetFightService.setFoeFloor(function(player)
+			local s = state[player]
+			-- 回が動いている間（endAt がある間）。時間が来てから見回りが回を閉じるまでの短い間（CHECK 秒まで）もふくむ:
+			-- そこでたおれると、ステージの間の HEAL ができず、続きが切れる（Codex A1 のメモ）。閉じたあとは STAGE の HEAL と GUARD
+			if s and s.endAt ~= nil then
+				return L.FLOOR
+			end
+			return nil
+		end)
+	end
 	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
 	StreetFightService.onOff(function(player)
 		banked[player] = nil; bankAct[player] = nil -- RUSH-LINK-001

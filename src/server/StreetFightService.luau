@@ -554,6 +554,13 @@ end
 -- ================================================================================================
 -- TOWN-GIANT-001: 街の大はにわ（TownGiantService）から使う。HP はここだけが持つ（人どうしの戦いの決まりは変えない）
 
+-- RUSH-LAST-HP-001: 「今、この子の HP を敵の技で 0 にしない下限（なければ nil）」をたずねる先。RushService が登録する
+-- （RushService はこのモジュールを読むので、こちらからは読まない）。人どうしの戦い（hit）には使わない
+local foeFloor = nil
+function StreetFightService.setFoeFloor(fn)
+	foeFloor = fn
+end
+
 -- 大はにわの技が子に当たった。damage は守りで割る前の数。戻り値: のこりの HP・ひと休みになったか（当たらない子は nil）
 function StreetFightService.foeHit(victim, damage)
 	if not FT or not street[victim] or resting[victim] or now() < (safeUntil[victim] or 0) or fallen[victim] then
@@ -562,7 +569,16 @@ function StreetFightService.foeHit(victim, damage)
 	if typeof(damage) ~= "number" or damage ~= damage or damage <= 0 then
 		return nil, false
 	end
-	local left = math.max(0, (hp[victim] or FT.HP) - damage / defenseOf(victim))
+	local before = hp[victim] or FT.HP
+	local left = math.max(0, before - damage / defenseOf(victim))
+	if left < before and foeFloor ~= nil then
+		-- RUSH-LAST-HP-001: ラッシュの回の間は、大はにわ・神さまの技で HP が FLOOR より下がらない（0 にならない。回が終わればふつうにたおれる）。
+		-- Codex A1 P2: 0 になる時だけでなく、FLOOR をまたぐ技でも止める（0 と FLOOR の間の数で残さない）。当たる前より HP は増やさない
+		local okCall, floor = pcall(foeFloor, victim)
+		if okCall and type(floor) == "number" and floor == floor and floor > 0 then
+			left = math.max(left, math.min(before, floor))
+		end
+	end
 	hp[victim] = left
 	SmashCombatService.setStreetHp(victim, left)
 	if left <= 0 then
