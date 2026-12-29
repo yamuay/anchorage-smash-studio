@@ -39,6 +39,9 @@ local starBox = nil -- 札の右の星の入れ物
 local starLabels = {}
 local stars = nil -- 今の回の光っている星の数（nil = 星を出さない）
 local cheered = false -- 今の回で歓声を鳴らしたか（同じ回で 2 回鳴らさない）
+-- RUSH-STAGE-001: サーバーの知らせに付いて来る（STAGE が OFF なら付いて来ない＝前と同じ札）
+local stage = nil -- 回の間: 今のステージの番号
+local nextStage, nextAt = nil, nil -- 回のあと: 次に遊ぶステージの番号と、それがひとりでに始まる時（この画面の時計）
 
 -- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
 local function place()
@@ -129,6 +132,7 @@ end
 
 local function hide()
 	endAt, hideAt = nil, nil
+	stage, nextStage, nextAt = nil, nil, nil
 	inviteOn = false
 	setStars(nil)
 	if root then
@@ -189,15 +193,28 @@ local function onRush(data)
 		wantW = (if team then W_TEAM else W) + (if n then STAR_W else 0)
 		endAt = now + math.clamp(tonumber(data.left) or 0, 0, 600)
 		hideAt = nil
+		local sg = tonumber(data.stage)
+		stage = if sg and sg >= 1 and type(T.stage_hud) == "string" then math.floor(sg) else nil
+		nextStage, nextAt = nil, nil
 	elseif data.s == "end" then
 		team = nil
 		wantW = W
 		endAt = nil
 		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
 		setStars(nil)
-		setText(string.format(T.again, best))
-		if PEAK_ON and data.full == true then
-			SoundFx.play("bell") -- RUSH-PEAK-001: 時間いっぱいまで続けた回の終わりだけ（点はサーバーのお知らせ「ラッシュ終わり！ ○点」）
+		-- RUSH-STAGE-001: 次のステージがひとりでに始まるまでは「ステージ○ まで ○秒」（秒は下の Heartbeat が書く）。そのあとは前と同じ行
+		local sg, wait = tonumber(data.stage), tonumber(data.nextIn)
+		stage = nil
+		if sg and sg >= 1 and wait and wait > 0 and type(T.stage_next) == "string" then
+			nextStage, nextAt = math.floor(sg), now + math.clamp(wait, 0, 30)
+			setText(string.format(T.stage_next, nextStage, math.ceil(nextAt - now)))
+			SoundFx.play("cheer") -- 次へ続く終わりは歓声（ゴングは「終わり」に聞こえるので鳴らさない）
+		else
+			nextStage, nextAt = nil, nil
+			setText(string.format(T.again, best))
+			if PEAK_ON and data.full == true then
+				SoundFx.play("bell") -- RUSH-PEAK-001: 時間いっぱいまで続けた回の終わりだけ（点はサーバーのお知らせ「ラッシュ終わり！ ○点」）
+			end
 		end
 	elseif data.s == "invite" then
 		-- RUSH-TEAM-001: ほかの子がラッシュを始めた（自分はラッシュの外）。回の間・結果を出している間は、そちらを先にする
@@ -253,10 +270,26 @@ function RushHud.init()
 		local now = os.clock()
 		if endAt then
 			local left = math.max(0, math.ceil(endAt - now))
-			setText(if team then string.format(T.hud_team, left, score, team) else string.format(T.hud, left, score))
+			if stage ~= nil then
+				-- RUSH-STAGE-001
+				setText(if team and type(T.stage_hud_team) == "string" then string.format(T.stage_hud_team, stage, left, score, team) else string.format(T.stage_hud, stage, left, score))
+			else
+				setText(if team then string.format(T.hud_team, left, score, team) else string.format(T.hud, left, score))
+			end
 			place()
 		elseif hideAt and now >= hideAt then
 			hide()
+		elseif nextAt ~= nil then
+			-- RUSH-STAGE-001: 次のステージまでの秒（0 になっても始まらなければ、前と同じ「次のビルで もう1回」にもどす）
+			if now < nextAt then
+				setText(string.format(T.stage_next, nextStage, math.ceil(nextAt - now)))
+			elseif now >= nextAt + 1.5 then
+				nextStage, nextAt = nil, nil
+				setText(string.format(T.again, best))
+			end
+			if show then
+				place()
+			end
 		elseif show then
 			place() -- NEXT-GOAL-001（Codex A1 P2）: 結果・お知らせの間に ランクの札の高さが変わっても（ミッションの行がもどる）、下へ置き直す
 		end

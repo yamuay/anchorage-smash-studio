@@ -119,6 +119,7 @@
  "おかし": "Sweets",
  "おくんち": "Okunchi festival",
  "おさめられたシカの角は、1万本をこえると言われているよ。角は、神社の中の小さな建物に、山のように積まれているんだ。昔から、シカの角をおさめる習わしがあったと伝えられているよ。神社では、昔の言葉で歌いながらまう、古いお祭りも今に伝えられていて、海の安全と、豊かな漁をねがうんだ。": "The offered deer antlers are said to number over 10,000. They're piled like a mountain in a small building inside the shrine. It's said there has long been a custom of offering deer antlers. The shrine also keeps alive old festivals with dances sung in ancient words, praying for safety at sea and a rich catch.",
+ "おしい！ %d点　もう1回 ステージ%d": "So close! %d pts  Try Stage %d again",
  "おしい！ もう1回？": "So close! One more time?",
  "おすと、その動きを見せられるよ": "Press to show that move",
  "おちゃ": "Tea",
@@ -539,6 +540,11 @@
  "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね": "Sent to the staff. Your number is %s. They may not see it right away, so also use Roblox Report. Tell a grown-up at home too",
  "スタッフに送っているよ…": "Sending to the staff…",
  "スタンプ %dこ！ アンカレP +%d": "%d stamps! ANCHORAGE P +%d",
+ "ステージ%d あと%d秒　%d点": "Stage %d  %ds left  %d pts",
+ "ステージ%d あと%d秒　%d点　みんなで%d点": "Stage %d  %ds left  %d pts  Team %d pts",
+ "ステージ%d まで %d秒": "Stage %d in %ds",
+ "ステージ%d クリア！ %d点": "Stage %d clear! %d pts",
+ "ステージ%d スタート！": "Stage %d, go!",
  "ストップ！": "Stop!",
  "ストレート": "Straight",
  "ストレート：後ろの手を真っすぐのばす": "Straight: shoot your back hand straight out",
@@ -649,7 +655,5 @@
  "ハイキック": "High kick",
  "ハイキックでガードがはじかれた！": "The high kick broke through the guard!",
  "ハイキック：高く回すキック": "High kick: a high swinging kick",
- "ハチマンさま": "Hachiman",
- "ハチマンさまは、勝負と武の神さま。昔の天のうが、神さまとしてまつられたと言われているよ。武士たちが、戦いの前にお参りした神さまで、全国に四万ほどもあると言われる八幡宮にまつられているんだ。福岡市の筥崎宮は、その中でも、とくに大きな三つの八幡宮の一つ。スポーツ選手も、お参りに来るよ。": "Hachiman-sama is the god of victory and the martial arts. He is said to be an emperor of long ago enshrined as a god. Samurai prayed to him before battle, and he is enshrined at Hachiman shrines said to number about forty thousand across Japan. Hakozakigu in Fukuoka City is one of the three greatest among them. Athletes come to pray there too.",
- "ハヌマーン": "Hanuman"
+ "ハチマンさま": "Hachiman"
 }

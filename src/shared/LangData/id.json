@@ -119,6 +119,7 @@
  "おかし": "Jajanan",
  "おくんち": "Festival Okunchi",
  "おさめられたシカの角は、1万本をこえると言われているよ。角は、神社の中の小さな建物に、山のように積まれているんだ。昔から、シカの角をおさめる習わしがあったと伝えられているよ。神社では、昔の言葉で歌いながらまう、古いお祭りも今に伝えられていて、海の安全と、豊かな漁をねがうんだ。": "Tanduk rusa yang dipersembahkan konon lebih dari 10.000 buah. Tanduk itu ditumpuk seperti gunung di bangunan kecil di dalam kuil. Konon sejak dulu ada tradisi mempersembahkan tanduk rusa. Kuil ini juga melestarikan festival kuno dengan tarian sambil bernyanyi dalam bahasa kuno, mendoakan keselamatan di laut dan tangkapan melimpah.",
+ "おしい！ %d点　もう1回 ステージ%d": "Hampir! %d poin  Coba Stage %d lagi",
  "おしい！ もう1回？": "Hampir! Sekali lagi?",
  "おすと、その動きを見せられるよ": "Tekan untuk memamerkan gerakan itu",
  "おちゃ": "Teh",
@@ -539,6 +540,11 @@
  "スタッフに送ったよ。番号は %s。すぐに見られないこともあるから、Roblox の通報も使ってね。おうちの人にも言ってね": "Sudah dikirim ke staf. Nomormu %s. Mungkin tidak langsung dilihat, jadi pakai juga Report Roblox. Bilang juga ke orang tua di rumah",
  "スタッフに送っているよ…": "Sedang dikirim ke staf…",
  "スタンプ %dこ！ アンカレP +%d": "%d stempel! ANCHORAGE P +%d",
+ "ステージ%d あと%d秒　%d点": "Stage %d sisa %d dtk  %d poin",
+ "ステージ%d あと%d秒　%d点　みんなで%d点": "Stage %d sisa %d dtk  %d poin  Tim %d poin",
+ "ステージ%d まで %d秒": "Stage %d dalam %d dtk",
+ "ステージ%d クリア！ %d点": "Stage %d selesai! %d poin",
+ "ステージ%d スタート！": "Stage %d mulai!",
  "ストップ！": "Stop!",
  "ストレート": "Straight",
  "ストレート：後ろの手を真っすぐのばす": "Straight: luruskan tangan belakang",
@@ -642,6 +648,5 @@
  "ナーサティヤ": "Nasatya",
  "ナーサティヤは、ふたごの神さま「アシュヴィン」の一人。金色の車に乗って、夜明け前の空をかけるよ。アシュヴィンは「馬を持つ者」という意味で、わかくて美しく、足がとても速いんだ。こまっている人を見つけると、すぐにかけつけて助ける、たのもしい神さま。博多の森の競技場に、ぴったりだね。": "Nasatya adalah salah satu dari dewa kembar Aswin. Ia naik kereta emas dan melesat di langit sebelum fajar. Aswin berarti pemilik kuda. Mereka muda, tampan, dan sangat cepat larinya. Begitu melihat orang yang kesusahan, mereka langsung datang menolong. Dewa yang bisa diandalkan. Ia cocok dengan stadion Hakata no Mori.",
  "ニニギ": "Ninigi",
- "ニニギにうたがわれたコノハナサクヤヒメは、「神の子なら、火の中でも元気に生まれます」と言って、もえる小屋の中で、三人の子どもを生んだよ。それで、火事よけや、安産、子育ての神さまになったんだ。火をふく山だった富士山をしずめる女神とされたのも、火に強いからだと言われているよ。": "Ketika dicurigai Ninigi, Konohanasakuya-hime berkata, 'Kalau ini anak dewa, ia akan lahir dengan sehat walau di tengah api,' lalu melahirkan tiga anak di dalam pondok yang terbakar. Karena itu ia menjadi dewi penangkal kebakaran, persalinan yang selamat, dan pengasuhan anak. Konon ia dianggap dewi yang menenangkan Gunung Fuji yang dulu menyemburkan api juga karena ia tahan api.",
- "ニニギは、かがみ、まが玉、つるぎの「三種の神器」を持っておりてきたよ。福岡市の西にある吉武高木いせきでは、二千年以上前のおはかから、かがみと玉とつるぎが、そろって見つかっているんだ。この三つがそろったものでは、日本で一番古いと言われているよ。昔の王さまのしるしだったんだね。": "Ninigi turun membawa 'Tiga Pusaka Suci': cermin, manik magatama, dan pedang. Di Situs Yoshitake Takagi di barat Kota Fukuoka, cermin, manik, dan pedang ditemukan bersama di makam berumur lebih dari dua ribu tahun. Konon itu yang tertua di Jepang di antara temuan yang lengkap ketiganya. Itulah tanda raja zaman dulu."
+ "ニニギにうたがわれたコノハナサクヤヒメは、「神の子なら、火の中でも元気に生まれます」と言って、もえる小屋の中で、三人の子どもを生んだよ。それで、火事よけや、安産、子育ての神さまになったんだ。火をふく山だった富士山をしずめる女神とされたのも、火に強いからだと言われているよ。": "Ketika dicurigai Ninigi, Konohanasakuya-hime berkata, 'Kalau ini anak dewa, ia akan lahir dengan sehat walau di tengah api,' lalu melahirkan tiga anak di dalam pondok yang terbakar. Karena itu ia menjadi dewi penangkal kebakaran, persalinan yang selamat, dan pengasuhan anak. Konon ia dianggap dewi yang menenangkan Gunung Fuji yang dulu menyemburkan api juga karena ia tahan api."
 }

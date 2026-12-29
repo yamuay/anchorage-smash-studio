@@ -1,4 +1,5 @@
 {
+ "プロも町の人も、同じ店で買い物をするよ。キックボクシングのジムでも、プロも子どもも、同じミットで練習するんだ。強い人がすぐそばで練習しているのは、とてもいい勉強になるよ。わからないことは、えんりょしないで聞いてみよう。強い人ほど、基本をていねいにくり返しているのに気づくはずだよ。": "Dân chuyên và người dân cùng mua ở một tiệm. Ở phòng tập kickboxing cũng vậy, võ sĩ chuyên nghiệp và trẻ em tập cùng loại đích đấm. Người giỏi tập ngay bên cạnh là bài học rất quý. Có gì chưa hiểu, đừng ngại hỏi. Bạn sẽ thấy người càng mạnh càng cẩn thận lặp lại những điều cơ bản.",
  "ベスト %d点　次のビルで もう1回": "Cao nhất %d điểm  Phá tòa nhà để chơi lại",
  "ホオリ": "Hoori",
  "ホオリは、「山さちひこ」とよばれる、山のかりの名人。ニニギとコノハナサクヤヒメの子どもだよ。ある日、兄のホデリと道具をとりかえて、海でつりをしてみたけれど、一ぴきもつれず、大切なつりばりまで、なくしてしまったんだ。つりを楽しむ人が集まる、海づり公園にいるんだ。": "Hoori được gọi là 'Yamasachihiko', bậc thầy săn bắn trên núi. Thần là con của Ninigi và Konohanasakuya-hime. Một hôm, thần đổi dụng cụ với anh là Hoderi rồi thử ra biển câu cá, nhưng không câu được con nào, lại còn làm mất chiếc lưỡi câu quý. Thần ở công viên câu cá biển, nơi những người thích câu cá tụ họp.",
@@ -246,6 +247,7 @@
  "光る輪のビルを、パンチかキックでなぐろう！": "Đấm hoặc đá tòa nhà có vòng sáng!",
  "光る輪のビルをなぐろう！ %d/%d": "Đấm tòa nhà phát sáng! %d/%d",
  "入口の前には、水玉もようの大きなカボチャの作品があるよ。中には、ダリという画家が同じ題で2まいかいた絵の、大きいほうがあるんだ。ダリは、ゆめの中のようなふしぎな絵をかいた画家。美術館では、子ども向けのワークショップも開かれていて、見るだけでなく、自分で作る楽しさも味わえるんだ。": "Trước lối vào có tác phẩm quả bí ngô khổng lồ chấm bi. Bên trong có bức tranh lớn hơn trong hai bức cùng tên của họa sĩ Dalí. Dalí là họa sĩ vẽ những bức tranh kỳ lạ như trong mơ. Bảo tàng còn tổ chức hội thảo cho trẻ em, nên không chỉ ngắm mà còn được tự tay sáng tạo.",
+ "全ステージ クリア！ %d点": "Qua hết các màn! %d điểm",
  "全員に技が決まった！ ボーナスもあわせて アンカレP +%d": "Đánh trúng tất cả! Cộng thưởng: ANCHORAGE P +%d",
  "全部ふっ飛んだ！ またチャレンジしよう": "Hết mạng rồi! Thử lại nào",
  "八まん宮の神様は、昔から勝負や武道の神様としても大切にされてきたんだ。さむらいの時代には、多くのぶしょうが八まんさまに、戦いの勝利をいのったと言われているよ。今では、スポーツの試合や受験など、ここ一番の勝負の前に、おまいりに来る人もいるんだ。勝負の前に、気持ちを整える場所なんだね。": "Thần Hachiman từ xưa đã được tôn kính là thần của thắng thua và võ đạo. Thời samurai, nghe nói nhiều võ tướng đã cầu thần Hachiman cho thắng trận. Ngày nay cũng có người đến lễ trước những lúc quan trọng như trận đấu thể thao hay kỳ thi. Đây là nơi giúp ổn định tinh thần trước thử thách.",
@@ -691,6 +693,5 @@
  "準備が大事。キックボクシングでは、バンデージをきちんとまくことが、練習の第一歩だよ。手首と、こぶしのほねを守る、大切な布なんだ。ゆるいと役に立たないし、きつすぎると手がしびれる。まき方を覚えて、毎回ていねいにまこう。つめを切る、ひもを結ぶ、水を用意する。準備がいい人は、けがも少ないんだ。": "Chuẩn bị là quan trọng. Trong kickboxing, quấn băng tay cho đúng là bước đầu của buổi tập. Đó là tấm vải quý bảo vệ cổ tay và xương nắm đấm. Lỏng thì vô ích, chặt quá thì tê tay. Hãy thuộc cách quấn và lần nào cũng quấn cẩn thận. Cắt móng tay, buộc dây, chuẩn bị nước. Người chuẩn bị tốt thì cũng ít chấn thương.",
  "準備できた人：%d 人": "Đã sẵn sàng: %d người",
  "準備できた！\n（モンコンを着ける）": "Sẵn sàng!\n(Đội Mongkol)",
- "準備をやめる\n（モンコンを外す）": "Thôi sẵn sàng\n(Tháo Mongkol)",
- "火は、まきをくべ続けないと消えてしまう。やる気も同じだよ。たまにしか練習しないと、やる気の火は小さくなる。少しずつでも、決まった日に続けると、火は大きく育つんだ。小さな目標を作るのも、いいまきになるよ。「今週はなわとび百回」「来月までに左のキック」。目標を一つこえるたびに、心の火が強くなるんだ。": "Lửa sẽ tắt nếu không tiếp củi đều. Tinh thần hăng hái cũng vậy. Thỉnh thoảng mới tập thì ngọn lửa hăng hái sẽ nhỏ đi. Dù từng chút một, nếu đều đặn tập vào ngày đã định thì lửa sẽ lớn dần. Đặt mục tiêu nhỏ cũng là củi tốt. Tuần này nhảy dây một trăm lần. Tháng sau đá được chân trái. Mỗi lần vượt qua một mục tiêu, ngọn lửa trong lòng lại mạnh thêm."
+ "準備をやめる\n（モンコンを外す）": "Thôi sẵn sàng\n(Tháo Mongkol)"
 }
