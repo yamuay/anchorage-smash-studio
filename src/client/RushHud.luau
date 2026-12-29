@@ -20,7 +20,7 @@ local PEAK_ON = type(P) == "table" and P.ENABLED == true and type(P.STARS) == "n
 local STARS = if PEAK_ON then math.clamp(math.floor(P.STARS), 1, 5) else 0
 -- RUSH-STAGE-001: 秒が 0 になっても始まらない時は「ステージ○ まで 0秒」のまま待つ（サーバーが始めれば "run"・やめれば "off" が来る・Codex A3 P3）。
 -- どちらも届かなかった時だけ、この秒のあと「次のビルで もう1回」にもどす
-local NEXT_WAIT = 6
+local NEXT_WAIT = 4 -- サーバーの期限（STAGE.WAIT 3 秒＋見回り）より少し長く。結果の札が消える（RESULT 10 秒）より前
 local STAR_W = if PEAK_ON and type(P.STAR_W) == "number" then P.STAR_W else 78
 local STAR_OFF = Color3.fromRGB(190, 190, 200) -- まだ光っていない星
 

@@ -260,6 +260,11 @@ local function current(): (string?, Vector3?, number?)
 		end
 		if afterRush then
 			wasRushing = true -- 神さまのそばにいた秒は、この間も数えない（ラッシュの間と同じ）
+		elseif rushNeed and rushEnd ~= nil and os.clock() < rushEnd and type(T.rush_go) == "string" then
+			-- RUSH-STAGE-001（Codex A4 P2）: ひとりでに始まった回で、まだ自分でビル・乗り物をこわしていない間は、はじめの案内（steps）の間でも
+			-- 神さまを指さない。目当ては光るビル（輪が出ていない間は文だけ）。神さまのそばにいた秒も数えない（ラッシュの間と同じ）
+			wasRushing = true
+			return string.format(T.rush_go, math.max(0, math.ceil(rushEnd - os.clock()))), ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
 		elseif steps or wantGod then
 			local before = god
 			local at = pickGod(pos)
