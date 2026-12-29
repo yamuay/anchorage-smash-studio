@@ -1512,6 +1512,17 @@
         "GOD-TALK-001"
       ],
       "notes": "オーナー 2026-12-28「神々の説明パネルも文章量が少ないので、もっと詳しく充実させてください」。文と訳だけ（板の形と置き場所は LM-TALK-LEFT-001）。Studio Play・実機・文のオーナーとコーチの確認は NOT RUN"
+    },
+    {
+      "id": "FIX-HUD-OVERLAP-001",
+      "title": "画面の重なり 4 点の直し（ランクの札と技・ジョブの板／必殺の表示と「大きく」／たて持ちのランクの板／モールの広場で大きくなれない）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RETAIN-RANK-001",
+        "ROBOT-GIANT-FIT-001"
+      ],
+      "notes": "オーナー 2026-12-29「すべての機能が動いているのか確認してください」の確認（cb9a129）で見つかった見た目の FAIL 3 と広場の食いちがい。写しの place で PC・iPhone 16 横とたて・Galaxy A06 横を確認（progress.md）。足した文なし。実機・2 人以上・Codex は NOT RUN"
     }
   ]
 }

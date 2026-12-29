@@ -19,6 +19,7 @@ local RankBook = require(Shared.RankBook)
 local UI = require(script.Parent.UI)
 local ClientState = require(script.Parent.ClientState)
 local SoundFx = require(script.Parent.SoundFx)
+local SideMenu = require(script.Parent.SideMenu)
 
 local R = Config.RANK
 local T = R and R.TEXT or {}
@@ -28,7 +29,9 @@ local RankHud = {}
 local TOP = 108 -- 左の板と同じ高さから（上は Roblox のメニューと「やめる」）
 local W = 236
 local ROW = 30
-local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan", "TrainPanel" }
+-- FIX-HUD-OVERLAP-001: 「技」の板（ShowMoves）と「ジョブ」の板（JobPanel）も左がわに出る。ランクの札とミッションの行が
+-- その板の題と 1 行目に重なっていたので、同じように かくす（パソコン・横向きのスマホ。確認 2026-12-29）
+local LEFT_PANELS = { "LandmarkTalk", "LoreLine", "SmashResult", "TownSparResult", "Zukan", "TrainPanel", "ShowMoves", "JobPanel" }
 
 local state = nil -- サーバーの "state"（xp・missions・landmarks）
 local root, scale, pill, pillText, bar, barFill, missionRows, popHolder
@@ -316,38 +319,80 @@ local function build()
 	-- 置き方: ふつうは たて 1 列（PW × PH）。高さの低い横持ちのスマホ（Galaxy A06 など）は、たてに入らないので
 	-- 上に ランク・帯・次の物、その下を 左＝ミッション・右＝ワープ の 2 列にする（WW × WH）。字が小さくなりすぎない・下が画面の外に出ない
 	local WW, WH = 600, 280
-	UI.onLayout(function()
+	-- FIX-HUD-OVERLAP-001: たて持ち（スマホ・タブレット）は、横いっぱいの 1 列（TW × TH）。
+	--   前は PW × PH を 0.6 倍にちぢめていたので、板が 192×240・字が 10〜14 px・「とじる」が 54×22 で、読みにくく押しにくかった（確認 2026-12-29）。
+	--   ・高さは前と同じ（画面の上の 45% まで。UI.leftColumnScale のたて持ちと同じ決まり・HUD-CLEAR-001: キャラをかくさない）。
+	--     「ミッション」「ワープの門」の見出しをかくして行をつめ、はばを画面いっぱいに使うので、同じ高さでも字が大きくなる。
+	--   ・「とじる」とワープの門は、横長のスマホと同じ大きい形。ワープの門は 1 段と、次の段の上のはし（下へ送れると分かるように）。
+	--   ・スマホは「やめる」「通報」のすぐ下（TALL_TOP）から。横いっぱいの板は、開いている間「メニュー」のボタンを全部おおう
+	--     （半分だけ重なる形にしない。「通報」は板の上に出たまま）。すきとおらない色にして、下の帯の字がすけて見えないようにする。
+	--   ・右のたて 1 列のメニューが出ている間（スマホで「メニュー」を開いた・タブレット・細いパソコンの窓）は、その左までのはばにする
+	local TW, TH = 444, 278
+	local TALL_TOP, TALL_LIMIT = 104, 0.45
+	local function layout()
 		local camera = workspace.CurrentCamera
 		local view = camera and camera.ViewportSize or Vector2.new(800, 600)
-		local wide = view.X > view.Y and (view.Y - TOP - 10) / PH < 0.85
-		local bw, bh = if wide then WW else PW, if wide then WH else PH
+		local tall = view.X < view.Y
+		local wide = not tall and (view.Y - TOP - 10) / PH < 0.85
+		local bw, bh = if wide then WW elseif tall then TW else PW, if wide then WH elseif tall then TH else PH
 		panel.Size = UDim2.fromOffset(bw, bh)
 		local half = if wide then bw / 2 - 18 else bw - 24
-		-- スマホの横長では「とじる」とワープの門を大きく（指で押しやすく）
-		panelTitle.Size = UDim2.new(1, if wide then -136 else -112, 0, 34)
-		panelClose.Size = if wide then UDim2.fromOffset(120, 46) else UDim2.fromOffset(90, 38)
-		panelClose.Position = if wide then UDim2.new(1, -128, 0, 2) else UDim2.new(1, -100, 0, 6)
+		-- スマホの横長とたて持ちでは「とじる」とワープの門を大きく（指で押しやすく）
+		local big = wide or tall
+		panelTitle.Size = UDim2.new(1, if big then -136 else -112, 0, 34)
+		panelClose.Size = if big then UDim2.fromOffset(120, 46) else UDim2.fromOffset(90, 38)
+		panelClose.Position = if big then UDim2.new(1, -128, 0, 2) else UDim2.new(1, -100, 0, 6)
+		panelMissionsLabel.Visible = not tall
+		panelWarpsLabel.Visible = not tall
 		panelMissionsLabel.Size = UDim2.fromOffset(half, 22)
 		panelMissionsLabel.Position = UDim2.fromOffset(12, 106)
+		-- たて持ちは、帯・称号と数・次の物の 3 段も少しつめる（ほかは作ったときの場所）
+		panelBar.Size = UDim2.new(1, -24, 0, if tall then 10 else 12)
+		panelBar.Position = UDim2.fromOffset(12, if tall then 46 else 48)
+		panelName.Position = UDim2.fromOffset(12, if tall then 58 else 62)
+		panelXp.Position = UDim2.new(0.5, 0, 0, if tall then 58 else 62)
+		panelNext.Size = UDim2.new(1, -24, 0, if tall then 20 else 22)
+		panelNext.Position = UDim2.fromOffset(12, if tall then 76 else 80)
+		local rowTop, rowH, pitch = if tall then 98 else 130, if tall then 40 else 44, if tall then 41 else 48
 		for i, row in ipairs(panelMissions) do
-			row.frame.Size = UDim2.fromOffset(half, 44)
-			row.frame.Position = UDim2.fromOffset(12, 130 + (i - 1) * 48)
+			row.frame.Size = UDim2.fromOffset(half, rowH)
+			row.frame.Position = UDim2.fromOffset(12, rowTop + (i - 1) * pitch)
+			row.text.Size = UDim2.new(1, -64, 0, if tall then 21 else 24)
+			row.text.Position = UDim2.fromOffset(8, if tall then 1 else 2)
+			row.hint.Position = UDim2.fromOffset(8, if tall then 22 else 25)
 		end
-		local wx, wy = if wide then bw / 2 + 6 else 12, if wide then 106 else 278
+		-- ワープの門の見出しの場所（たて持ちは見出しをかくして、行のすぐ下から門をならべる）
+		local wx = if wide then bw / 2 + 6 else 12
+		local wy = if wide then 106 elseif tall then rowTop + #panelMissions * pitch - 24 else 278
 		panelWarpsLabel.Size = UDim2.fromOffset(half, 22)
 		panelWarpsLabel.Position = UDim2.fromOffset(wx, wy)
 		warpList.Size = UDim2.fromOffset(half, bh - wy - 28)
 		warpList.Position = UDim2.fromOffset(wx, wy + 24)
 		warpGrid.CellSize = UDim2.new(0.5, -4, 0, if wide then 58 else 44)
-		local k = if wide
-			then math.max(0.6, math.min((view.Y - TOP - 10) / bh, view.X * 0.62 / bw, 1.6))
-			else UI.leftColumnScale(PW, PH, TOP, 0.42, 1.6)
-		panelScale.Scale = k
+		local k, top
+		if tall then
+			local phone = UI.phone()
+			top = if phone then TALL_TOP else TOP
+			local room = view.X - 20
+			if not phone or SideMenu.isOpen() then
+				room = view.X - 10 - SideMenu.RIGHT - SideMenu.WIDTH - 8
+			end
+			k = math.clamp(math.min(room / bw, (view.Y * TALL_LIMIT - top) / bh), 0.6, 1.6)
+		else
+			top = TOP
+			k = if wide
+				then math.max(0.6, math.min((view.Y - TOP - 10) / bh, view.X * 0.62 / bw, 1.6))
+				else UI.leftColumnScale(PW, PH, TOP, 0.42, 1.6)
+		end
 		-- それでも下が画面の外に出るときは、板を上へよせる（上の帯の下 58 より上には出さない）
-		local top = math.max(58, math.min(TOP, view.Y - 6 - bh * k))
+		top = math.max(58, math.min(top, view.Y - 6 - bh * k))
+		panelScale.Scale = k
 		panel.Position = UDim2.fromOffset(10, top)
+		panel.BackgroundTransparency = if tall then 0 else 0.05
 		UI.scaleText(panel, k)
-	end)
+	end
+	UI.onLayout(layout)
+	SideMenu.onChanged(layout) -- たて持ち: スマホの「メニュー」を開いた・閉じたら、はばを決め直す
 
 	-- ランクアップの帯（上の帯の下・まん中）
 	banner = UI.frame(UI.gui, UDim2.fromOffset(360, 78), UDim2.new(0.5, 0, 0, 100), Color3.fromRGB(255, 236, 160), { anchor = Vector2.new(0.5, 0), radius = 16, transparency = 0.05 })
