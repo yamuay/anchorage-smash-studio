@@ -307,7 +307,9 @@ var STEPS_COUNT_RE = /^attack:\d{1,5},building:\d{1,5}$/;
 // scripts/test-playsteps.py が 2 つの表がそろっているかを確かめる）。新しい列のない古い行は今までどおり
 var STEPS_LAST_STATES = ['none', 'try', 'townSpar', 'town13', 'town1', 'match', 'ready', 'townWalk', 'gym'];
 var STEPS_ACTS = ['attack', 'tryStart', 'trySmash', 'tryCombo', 'tryToGym', 'building', 'vehicle', 'grow', 'haniwa', 'god', 'rest',
-  'match', 'sparWin', 'landmark', 'warp', 'mission', 'rankUp', 'foeCome', 'rushStart', 'rushDone', 'rushAgain', 'rushTeam'];
+  'match', 'sparWin', 'landmark', 'warp', 'mission', 'rankUp', 'foeCome', 'rushStart', 'rushDone', 'rushAgain', 'rushTeam',
+  'st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st8', 'st9',
+  'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'sg7', 'sg8', 'sg9', 'sg10']; // st = NAV-STORY-001 のミッション・sg = RUSH-STAGE-001 のステージ（PLAY-STEPS-ST-001。sg は先に受け口だけ）
 var STEPS_MIN = 5; // この行数がたまるまでシートに書かない
 var STEPS_STATE_KEY = 'STEPS_STATE'; // ためている行 w と、さいきん受けた束の id s（JSON・1 つのプロパティ。大きい時は分ける）
 // PLAY-STEPS-003（Codex A1 P1）: 1 行が長くなった（新しい列は多くて 約 1.1KB）ので、控えが 1 つのプロパティ（約 9KB）に入らない時は
@@ -402,7 +404,7 @@ function stepsRow_(r, today, oldest) {
   if (!/^(new|back|unknown)$/.test(r['new'])) return null;
   if (!/^[A-Za-z][A-Za-z0-9]{0,15}$/.test(r.last)) return null;
   if (r.steps.length > 1000) return null;
-  if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,39}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
+  if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,49}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
   var ver = (typeof r.ver === 'number' && isFinite(r.ver) && r.ver >= 0 && r.ver <= 1000000) ? Math.round(r.ver) : 0;
   var base = [r.hour, sec, r['new'], r.last, r.steps, ver];
   if (!stepsHasMore_(r)) return base; // 古い行（6 列）は今までどおり

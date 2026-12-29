@@ -32,6 +32,8 @@ for name, a, b in pairs:
         print("FAIL: Code.gs と Config の表がちがう: " + name, a, b)
         sys.exit(1)
     print("ok  Code.gs と Config の表が同じ: " + name)
+if "--tables" in sys.argv:  # PLAY-STEPS-ST-001: CI 用。luau のいらない表のくらべだけで終わる
+    sys.exit(0)
 test = (root / "scripts" / "test-playsteps.luau").read_text(encoding="utf-8")
 mod = (root / "src" / "server" / "PlayTrackService.luau").read_text(encoding="utf-8")
 assert "--@@MODULE@@" in test
