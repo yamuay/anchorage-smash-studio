@@ -1440,6 +1440,16 @@
       "notes": "オーナー 2026-12-29「Robloxの人気ゲームを分析・解析して、このゲームに取り込んでリーチ100を最短で達成する機能を設計してください」の設計書の 1 番。Config.SMASH_RUSH.STAGE.ENABLED = false で前と同じ。保存・ごほうびなし。Studio・Codex・2 人以上・実機は NOT RUN"
     },
     {
+      "id": "RUSH-LAST-HP-001",
+      "title": "ラッシュの回の間は、大はにわ・神さまの技で HP が 0 にならない（ステージの続きが切れない）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-STAGE-001"
+      ],
+      "notes": "オーナー 2026-12-29「3時間ごとの改善ループを回してください」。Config.SMASH_RUSH.LAST_HP.ENABLED = false で前と同じ。人どうしの戦い・敵の強さ・点・秒・保存は変えない。Studio・Codex・2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "GODS-UNIQUE-002",
       "title": "街の小さい神さま 500 体にも名簿の 116 柱（新しい神さまをまぜる）",
       "passes": false,
