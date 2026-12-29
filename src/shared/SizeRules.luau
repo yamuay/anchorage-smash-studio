@@ -49,24 +49,29 @@ end
 -- FIX-HUD-OVERLAP-001: 「広場の当たり」（size.OPEN_GROUND に名前のある、前もって作った当たり CollideShape）の本当の形が、調べる箱の中にあるか。
 -- GetPartBoundsInBox は部品を囲む箱で数えるので、木・ベンチ・街灯を 1 つにまとめた広場の当たり（囲む箱は広場の全部・高さは木のてっぺんまで）は、
 -- 何もない敷石の上でも「当たる」になっていた（モールの広場は、どこでも「ここではせまいよ」。確認 2026-12-29）。
--- 箱の上のはしから下へ、RAY_STEP studs ごとのこうしの線（レイ）を、その当たりにだけ当てる。箱の下のはし（足もと＋FLOOR_SKIP）より上で当たれば「ある」
-local RAY_STEP = 4
+-- 調べ方: 箱と同じはば・おくゆきのうすい板を、上から下へ 1 回すべらせる（Blockcast）。板は箱の全面をなぞるので、細い街灯やベンチも見落とさない
+-- （前は 4 studs ごとの線で調べていて、線の間に入る細い街灯を見落とした。Codex PR #474 P2）。
+-- 板は、箱の上のはしと 当たりのいちばん高い所の 高い方より上から始める（始めから板にかさなっている物は Blockcast が数えないため）。
+-- 当たりが箱より高い時は、箱の上にある枝や屋根でも「ある」になる（前と同じく入らないがわにたおす）
+local SLAB = 0.2
 local function shapeInBox(shapes: { BasePart }, center: Vector3, side: number, height: number): boolean
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = shapes
-	local n = math.max(2, math.ceil(side / RAY_STEP) + 1)
+	local bottom = center.Y - height / 2
 	local top = center.Y + height / 2
-	for i = 0, n - 1 do
-		for j = 0, n - 1 do
-			local x = center.X - side / 2 + side * i / (n - 1)
-			local z = center.Z - side / 2 + side * j / (n - 1)
-			if Workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -height, 0), params) then
-				return true
-			end
-		end
+	for _, shape in ipairs(shapes) do
+		-- 向きがどうでも外に出ないように、いちばん長い辺の半分を足す
+		local reach = math.max(shape.Size.X, shape.Size.Y, shape.Size.Z) / 2
+		top = math.max(top, shape.Position.Y + reach)
 	end
-	return false
+	local start = top + SLAB
+	local distance = math.min(start - bottom - SLAB / 2, 1000)
+	if distance <= 0 then
+		return true
+	end
+	local slab = Vector3.new(side, SLAB, side)
+	return Workspace:Blockcast(CFrame.new(center.X, start, center.Z), slab, Vector3.new(0, -distance, 0), params) ~= nil
 end
 
 -- 足もとを固定して target 倍の体になったときに、ぶつかる物があるか。ある → false
