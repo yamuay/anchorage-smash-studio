@@ -18,8 +18,8 @@ local T = R and R.TEXT
 local P = R and R.PEAK -- RUSH-PEAK-001
 local PEAK_ON = type(P) == "table" and P.ENABLED == true and type(P.STARS) == "number" and P.STARS >= 1
 local STARS = if PEAK_ON then math.clamp(math.floor(P.STARS), 1, 5) else 0
--- RUSH-STAGE-001: 秒が 0 になっても始まらない時に、サーバーが待つ長さ（少し足す＝見回りの 0.5 秒）
-local NEXT_WAIT = (if type(R.STAGE) == "table" and type(R.STAGE.WAIT) == "number" and R.STAGE.WAIT >= 0 then R.STAGE.WAIT else 3) + 0.5
+-- RUSH-STAGE-001: 秒が 0 になっても始まらない時（サーバーが待っている・やめた）は、この秒のあと「次のビルで もう1回」にもどす（見回りの 0.5 秒より少し長く・Codex A2 P2）
+local NEXT_WAIT = 0.75
 local STAR_W = if PEAK_ON and type(P.STAR_W) == "number" then P.STAR_W else 78
 local STAR_OFF = Color3.fromRGB(190, 190, 200) -- まだ光っていない星
 
@@ -288,7 +288,7 @@ function RushHud.init()
 			-- RUSH-STAGE-001: 次のステージまでの秒（0 になっても始まらなければ、前と同じ「次のビルで もう1回」にもどす）
 			if now < nextAt then
 				setText(string.format(T.stage_next, nextStage, math.ceil(nextAt - now)))
-			elseif now >= nextAt + NEXT_WAIT then -- サーバーが待つ長さ（STAGE.WAIT）と同じ（Codex A1 P2）
+			elseif now >= nextAt + NEXT_WAIT then -- 「あと 1 秒」のまま止めない。あとからサーバーが始めたら "run" の札に変わる
 				nextStage, nextAt = nil, nil
 				setText(string.format(T.again, best))
 			end

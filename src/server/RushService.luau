@@ -116,7 +116,7 @@ local autoWait: { [Player]: boolean } = {}
 -- 回を始めてよい: はじめての体験の間ではなく、体験が終わってから AFTER_TRY 秒たっている
 local function canStart(player: Player, now: number): boolean
 	if banked[player] ~= nil and not inPlay(player, false) then
-		banked[player] = nil -- 街の外・1 対 1・1 倍と分かった所では、いつも消す（お知らせの相手をえらぶ時も・Codex A3 P1）
+		banked[player] = nil; bankAct[player] = nil -- 街の外・1 対 1・1 倍と分かった所では、いつも消す（お知らせの相手をえらぶ時も・Codex A3 P1）
 	end
 	if player:GetAttribute("GiantTry") ~= nil then
 		return false
@@ -241,14 +241,11 @@ local function linkOn(): boolean
 end
 local function bank(player: Player, points: number, own: boolean?)
 	if not inPlay(player, false) then
-		banked[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
+		banked[player] = nil; bankAct[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
 		return
 	end
 	-- 点になるのは、ふつうの点と同じ「街で 13 倍」の時だけ。はじめての体験の間（GiantTry）は取っておかない
 	if linkOn() and player:GetAttribute("GiantTry") == nil and inPlay(player, true) then
-		if banked[player] == nil then
-			bankAct[player] = nil -- 前に消えた分の印を引きつがない
-		end
 		banked[player] = math.min((banked[player] or 0) + points, R.SCORE_MAX)
 		if own then
 			bankAct[player] = true
@@ -379,8 +376,7 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	s.score = banked[player] or 0 -- RUSH-LINK-001: 待つ間にこわした分から始める（なければ 0）
 	-- Codex A1 P1: 待つ間に自分でこわしたビル・乗り物の分が入っていれば、この回の「自分でした事」に数える
 	local carried = banked[player] ~= nil and bankAct[player] == true
-	banked[player] = nil
-	bankAct[player] = nil
+	banked[player] = nil; bankAct[player] = nil
 	autoWait[player] = nil
 	s.did = false
 	s.rounds += 1
@@ -395,9 +391,6 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	local staged = stageOn()
 	if staged then
 		s.stage = s.stage or 1
-		if S.HEAL == true and s.rounds > 1 then
-			pcall(StreetFightService.heal, player, nil) -- 2 回目からの回は、HP を全部もどして始める
-		end
 	end
 	local goText = if staged and s.rounds > 1 and type(R.TEXT.stage_go) == "string" then string.format(R.TEXT.stage_go, s.stage)
 		elseif godOn() and s.rounds > 1 then R.TEXT.go_god
@@ -469,6 +462,22 @@ local function add(player: Player?, kind: string)
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
 			bank(player, points, own) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
 			return
+		end
+		if stageOn() then
+			-- Codex A2 P1: 大はにわの点（前に当てた分を ほかの子がたおしても入る）では、回を始めない。取っておくだけ
+			if not own then
+				bank(player, points, false)
+				return
+			end
+			-- 2 回目からの回は、HP を全部もどして始める。次の回を待っている間（autoAt）に HP をもどせない子
+			-- （たおれている・ひと休み中）は、ここでも始めない＝取っておいて、予定は期限で消える（Codex A2 P2）
+			if S.HEAL == true and s.rounds > 0 then
+				local okCall, healed = pcall(StreetFightService.heal, player, nil)
+				if s.autoAt ~= nil and not (okCall and healed == true) then
+					bank(player, points, own)
+					return
+				end
+			end
 		end
 		begin(player, s, now, false)
 		started = true
@@ -634,7 +643,7 @@ local function step(player: Player, s, now: number)
 		-- RUSH-STAGE-001: クリア・おしい のあと GAP 秒たったら、次の回をひとりでに始める。
 		-- その間に 1 倍にもどった・街を出た・モンコンを外した・街の 1 対 1 が始まった子には始めない（予定も消す）
 		if s.autoAt ~= nil then
-			local grace = if type(S.WAIT) == "number" and S.WAIT >= 0 then S.WAIT else 3
+			local grace = if type(S.WAIT) == "number" and S.WAIT >= 1 then S.WAIT else 3 -- 1 未満・数でない時は 3（見回りより短いと 1 度も試せない）
 			if not inPlay(player, false) then
 				autoCancel(player) -- 札の「ステージ○ まで ○秒」を消す
 			elseif now >= s.autoAt + grace then
@@ -701,7 +710,7 @@ function RushService.init()
 	inited = true
 	-- NEXT-GOAL-001（Codex A2 P2）: 街のモンコンを外した時は、見回りを待たずに外す（すぐ着け直しても残さない）。体験の直後の GRACE 秒は見ない
 	StreetFightService.onOff(function(player)
-		banked[player] = nil -- RUSH-LINK-001
+		banked[player] = nil; bankAct[player] = nil -- RUSH-LINK-001
 		autoCancel(player) -- RUSH-STAGE-001（Codex A1 P1）: すぐ着け直しても始めない
 		keepClear(player) -- RUSH-KEEP-002
 		local from = goalFrom[player]
@@ -712,7 +721,7 @@ function RushService.init()
 	end)
 	-- RUSH-LINK-001（Codex A2 P1）: 街の 1 対 1 の組ができたら、すぐ消す（見回りの前に組がとけても残さない）
 	SmashCombatService.onTownPair(function(player)
-		banked[player] = nil
+		banked[player] = nil; bankAct[player] = nil
 		autoCancel(player) -- RUSH-STAGE-001（Codex A1 P1）
 	end)
 	TownSmashService.onBuildingDown(function(id, attacker, chained)
@@ -767,7 +776,7 @@ function RushService.init()
 			local from = goalFrom[player]
 			local scale = player:GetAttribute("BodyScale")
 			if not (type(scale) == "number" and scale > 1) then
-				banked[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
+				banked[player] = nil; bankAct[player] = nil -- RUSH-LINK-001: 1 倍にもどったら、取っておいた分は消える
 				autoCancel(player) -- RUSH-STAGE-001（Codex A1 P1）
 				keepClear(player) -- RUSH-KEEP-002
 				-- RUSH-PEAK-001（Codex A1 P1）: 回の間に 1 倍にもどり始めたら、その回は「時間いっぱい」のゴングを鳴らさない（点・秒・rushDone は前と同じ）
@@ -805,8 +814,7 @@ function RushService.init()
 		tryEndAt[player] = nil
 		goalFrom[player] = nil
 		keepFrom[player] = nil
-		banked[player] = nil
-		bankAct[player] = nil
+		banked[player] = nil; bankAct[player] = nil
 		autoWait[player] = nil
 	end)
 	-- RUSH-LINK-001: 街を出た・1 倍にもどった・街の 1 対 1 が始まった子の、取っておいた分を消す。
@@ -815,7 +823,7 @@ function RushService.init()
 		RunService.Heartbeat:Connect(function()
 			for player in pairs(banked) do
 				if player.Parent ~= Players or not inPlay(player, false) then
-					banked[player] = nil
+					banked[player] = nil; bankAct[player] = nil
 				end
 			end
 			-- RUSH-STAGE-001（Codex A1 P1）: 次の回を待つ間に街を出た子なども、見回りを待たずに予定を消す（表はふだん空）
