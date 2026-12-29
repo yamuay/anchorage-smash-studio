@@ -404,7 +404,7 @@ function stepsRow_(r, today, oldest) {
   if (!/^(new|back|unknown)$/.test(r['new'])) return null;
   if (!/^[A-Za-z][A-Za-z0-9]{0,15}$/.test(r.last)) return null;
   if (r.steps.length > 1000) return null;
-  if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,39}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
+  if (r.steps !== '' && !/^[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}(,[A-Za-z][A-Za-z0-9]{0,15}:\d{1,5}){0,49}$/.test(r.steps)) return null; // 英字:数 だけ（式としてよまれない）
   var ver = (typeof r.ver === 'number' && isFinite(r.ver) && r.ver >= 0 && r.ver <= 1000000) ? Math.round(r.ver) : 0;
   var base = [r.hour, sec, r['new'], r.last, r.steps, ver];
   if (!stepsHasMore_(r)) return base; // 古い行（6 列）は今までどおり
