@@ -46,9 +46,38 @@ function SizeRules.baseBody(character: Model): (number, number)
 	return wide / scale, (high.Y - low.Y) / scale
 end
 
+-- FIX-HUD-OVERLAP-001: 「広場の当たり」（size.OPEN_GROUND に名前のある、前もって作った当たり CollideShape）の本当の形が、調べる箱の中にあるか。
+-- GetPartBoundsInBox は部品を囲む箱で数えるので、木・ベンチ・街灯を 1 つにまとめた広場の当たり（囲む箱は広場の全部・高さは木のてっぺんまで）は、
+-- 何もない敷石の上でも「当たる」になっていた（モールの広場は、どこでも「ここではせまいよ」。確認 2026-12-29）。
+-- 調べ方: 箱と同じはば・おくゆきのうすい板を、上から下へ 1 回すべらせる（Blockcast）。板は箱の全面をなぞるので、細い街灯やベンチも見落とさない
+-- （前は 4 studs ごとの線で調べていて、線の間に入る細い街灯を見落とした。Codex PR #474 P2）。
+-- 板は、箱の上のはしと 当たりのいちばん高い所の 高い方より上から始める（始めから板にかさなっている物は Blockcast が数えないため）。
+-- 当たりが箱より高い時は、箱の上にある枝や屋根でも「ある」になる（前と同じく入らないがわにたおす）
+local SLAB = 0.2
+local function shapeInBox(shapes: { BasePart }, center: Vector3, side: number, height: number): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = shapes
+	local bottom = center.Y - height / 2
+	local top = center.Y + height / 2
+	for _, shape in ipairs(shapes) do
+		-- 向きがどうでも外に出ないように、いちばん長い辺の半分を足す
+		local reach = math.max(shape.Size.X, shape.Size.Y, shape.Size.Z) / 2
+		top = math.max(top, shape.Position.Y + reach)
+	end
+	local start = top + SLAB
+	local distance = math.min(start - bottom - SLAB / 2, 1000)
+	if distance <= 0 then
+		return true
+	end
+	local slab = Vector3.new(side, SLAB, side)
+	return Workspace:Blockcast(CFrame.new(center.X, start, center.Z), slab, Vector3.new(0, -distance, 0), params) ~= nil
+end
+
 -- 足もとを固定して target 倍の体になったときに、ぶつかる物があるか。ある → false
 -- 調べる箱: 足もとから FLOOR_SKIP 上から、体の高さまで。はばとおくゆきは、かべに当たる部品の大きい方 × FOOT_MARGIN の四角（向きを変えても同じ）
-function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: number, FOOT_MARGIN: number }): boolean
+-- size.OPEN_GROUND（無くてもよい）: 囲む箱ではなく本当の形で調べる「広場の当たり」の名前（属性 TownCollide）。ほかの部品は前と同じく囲む箱で数える
+function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: number, FOOT_MARGIN: number, OPEN_GROUND: { string }? }): boolean
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not root or not humanoid then
@@ -73,8 +102,27 @@ function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: nu
 	end
 	params.FilterDescendantsInstances = ignore
 	params.MaxParts = 1
-	local hits = Workspace:GetPartBoundsInBox(CFrame.new(center), Vector3.new(side, height, side), params)
-	return #hits == 0
+	local box = Vector3.new(side, height, side)
+	local hits = Workspace:GetPartBoundsInBox(CFrame.new(center), box, params)
+	-- FIX-HUD-OVERLAP-001: 当たったのが「広場の当たり」なら、それをのけて調べ直す（ほかの部品が 1 つでも箱にかかれば、前と同じく入らない）。
+	-- のけた広場の当たりは、あとで本当の形で調べる。広場の当たりは多くても数こなので、回数に上限を付ける
+	local open = size.OPEN_GROUND
+	local shapes: { BasePart } = {}
+	while open ~= nil and #hits > 0 and #shapes < 8 do
+		local hit = hits[1]
+		local name = hit:GetAttribute("TownCollide")
+		if type(name) ~= "string" or table.find(open, name) == nil then
+			break
+		end
+		table.insert(shapes, hit)
+		table.insert(ignore, hit)
+		params.FilterDescendantsInstances = ignore
+		hits = Workspace:GetPartBoundsInBox(CFrame.new(center), box, params)
+	end
+	if #hits > 0 then
+		return false
+	end
+	return #shapes == 0 or not shapeInBox(shapes, center, side, height)
 end
 
 -- TOWN-REAL1X-003（Codex PR #343 P2）: 13 倍の体の技の出始めのおそさ（秒・足す）。サーバーの SmashCombatService と、クライアントの SmashHud が同じ式を使う。

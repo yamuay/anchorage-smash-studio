@@ -906,7 +906,7 @@ local function buildFightPanel()
 	end
 	if specialButton then
 		places[specialButton] = corner(96, 230)
-		places[chargePill] = corner(163, 186)
+		places[chargePill] = corner(163, 186) -- FIX-HUD-OVERLAP-001: この 163・186 は SizeClient の「大きく」のよけ方（PILL_LEFT・PILL_TOP）と同じ数。変える時は両方
 	end
 	local home = {}
 	for inst in pairs(places) do

@@ -89,11 +89,19 @@ function SizeClient.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- 右の列のボタン（通報〜ジョブ、はば 92）の左どなりのまん中。スマホはジャンプのボタンより上
+	-- FIX-HUD-OVERLAP-001: 高さの低い横向きのスマホ（Galaxy A06 など）では、ボタンの下のはし（まわりの点の輪もふくむ）が、
+	-- 街のモンコンの「必殺 ○○○」の帯（SmashHud の SpecialCharge。右から 163・下から 186 に、はば 133・高さ 20）に重なった（確認 2026-12-29）。
+	-- 上には上の帯とミッションの帯があって上げられないので、その帯の左のはしより左へ よせる（高さは前と同じ）。
+	-- 重ならない画面（パソコン・タブレット・たて持ち・高さのある横向き）は前と同じ場所
+	local PILL_LEFT, PILL_TOP = 163, 186 -- SmashHud の places[chargePill] = corner(163, 186) と同じ数
+	local RING = 12 -- 点の輪がボタンのはしから外へ出る長さ（0.62 × 64 ＋ 4.5 − 32）
 	local function place()
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+			local h = gui.AbsoluteSize.Y
+			local low = h > 0 and h <= 500 and h * 0.42 + 32 + RING + 4 > h - PILL_TOP
 			button.Size = UDim2.fromOffset(64, 64)
-			button.Position = UDim2.new(1, -112, 0.42, 0)
+			button.Position = UDim2.new(1, if low then -(PILL_LEFT + RING + 6) else -112, 0.42, 0)
 			key.Visible = false
 		else
 			button.Size = UDim2.fromOffset(78, 78)
@@ -105,6 +113,7 @@ function SizeClient.init()
 	end
 	place()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place) -- FIX-HUD-OVERLAP-001: 画面の向き・大きさが変わったら置き直す
 
 	-- METAVERSE-HP-001: ボタンのまわりの 12 この点の輪。たたかう中の 13 倍は「のこり」（へっていく）、
 	-- そのあと 1 倍でいる間は「もどるまで」（ふえていく）を見せる。数字は出さない（設計書 3 章）
