@@ -4,6 +4,16 @@
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
 
+## PLAY-STEPS-ST-001 行動の記録の受け口に、ミッションの印 st1〜st9 を足す（NAV-STORY-001 のぬけの直し）— Claude 2026-12-29
+
+- 起きたこと: NAV-STORY-001（PR 471・版 1070）でゲームの `Config.PLAY_TRACK.ACTS` に st1〜st9 を足したが、受け口 `scripts/playlog/Code.gs` の `STEPS_ACTS` に足し忘れた。受け口は知らない印が 1 つでもある行をまるごと捨てるので、版 1070 ではミッション 1（ビル 3 こ）を終えた子の行が roblox_play_steps に 1 行も書かれなかった。
+- 見つかり方（2026-12-29 12 時の回）: 版 1070 のはじめての入室 11 回中、最初のドカーンが 1 回だけに見えた。roblox_play_log（時刻と長さの列だけ）では同じ時間に 52 回あり、roblox_play_steps には 16 行だけ。長さは版 1068 とほぼ同じ（まん中 約 1 分）で、ゲームのこわれではなかった。RUSH-STAGE-001 のスレッドが Code.gs のぬけを見つけた。
+- 直し: `Code.gs` の `STEPS_ACTS` に st1〜st9 と、RUSH-STAGE-001（PR 472）で使う sg1〜sg10 を足した（Apps Script の公開し直しを 1 回ですませるため。sg は PR 472 が入るまでどこからも付かない）。`Config.PLAY_TRACK.ACTS` にも sg1〜sg10（表をそろえるため）。
+- 二度と起きないように: `scripts/test-playsteps.py --tables`（luau のいらない表のくらべだけ）を CI に足した。main ではこのテストが FAIL していたのに、CI で回していなかった。
+- 公開の順番: 先に Apps Script を新しい版にする（同じデプロイの「バージョンを編集」）。ゲームの公開し直しはいらない（版 1070 はもう st を送っている）。
+- 版 1070 の 8:33〜Apps Script の公開し直しまでの行動の記録は、ミッション 1 を終えた子の分が欠けている（取りもどせない）。この間は roblox_play_log の長さだけで見る。
+- 確認: `python scripts/test-playsteps.py`（luau つき）all ok・luau-compile・かっこ・rojo build。Studio・Codex は NOT RUN（ゲームの動きは変えていない）。
+
 ## NAV-STORY-001 入ってから 15 分あまりを、決まった順のミッションで案内する — Claude 2026-12-29
 
 - きっかけ: Ryota 2026-12-29 5:15 JST「リーチ100には10分以上のプレイ継続が必要です。入室から15分以上のプレイシナリオを初期ログインのプレイヤーにナビゲーションするようにしてください。3時間ごとのPDCAでも評価・改善できるようにして」。

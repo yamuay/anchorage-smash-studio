@@ -2901,6 +2901,17 @@ Config.PLAY_TRACK = {
 		st7 = true,
 		st8 = true,
 		st9 = true,
+		-- PLAY-STEPS-ST-001: RUSH-STAGE-001（PR 472）のステージの印。受け口（Code.gs）と表をそろえるため先に入れる（PR 472 が入るまで、どこからも付かない）
+		sg1 = true,
+		sg2 = true,
+		sg3 = true,
+		sg4 = true,
+		sg5 = true,
+		sg6 = true,
+		sg7 = true,
+		sg8 = true,
+		sg9 = true,
+		sg10 = true,
 	},
 }
 
