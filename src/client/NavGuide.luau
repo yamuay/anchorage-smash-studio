@@ -42,6 +42,7 @@ local ringLost = -math.huge -- RUSH-FOCUS-001: 輪が消えた時（ビルをこ
 local rushEnd: number? = nil -- RUSH-FOCUS-001: 自分のラッシュが終わる時（この画面の時計）。回の外は nil
 local rushNext = false -- RUSH-NEXT-001: 1 回目を時間いっぱいまで続けた終わりの知らせ（next）を受けて、次の回・off がまだ来ていない
 local rushRound = 1 -- RUSH-GOD-001: その回が、この入室の何回目か（サーバーの知らせ）
+local rushNeed = false -- RUSH-STAGE-001（Codex A3 P2）: ひとりでに始まった回で、まだ自分でビル・乗り物をこわしていない（サーバーの did = false）
 local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
@@ -222,6 +223,7 @@ local function current(): (string?, Vector3?, number?)
 		-- はじめの案内（STEPS）が終わったあとも、矢印を出す 5 分の間は同じ（知らせは神さま・矢印はビル、にならないように・Studio 12/26）
 		local GOD = Config.SMASH_RUSH.GOD
 		local wantGod = ST ~= nil and not arrowsOver and rushEnd ~= nil and os.clock() < rushEnd and rushRound > 1
+			and not rushNeed -- RUSH-STAGE-001: クリアに要るのはビル・乗り物。こわすまでは目当てを光るビルのままにする（神さまへ向けない）
 			and type(GOD) == "table" and GOD.ENABLED == true
 		-- RUSH-NEXT-001: 1 回目のラッシュを時間いっぱいまで続けたあと（属性 RushKeep・サーバーだけが立てる）、次の回が始まるまでは、
 		-- 目当てを「次の光るビル」のままにする（ラッシュの札の「次のビルで もう1回」と同じ向き。神さまへは変えない・ビルの ▼ も消さない）
@@ -557,6 +559,7 @@ function NavGuide.init()
 			-- RUSH-FOCUS-001: 残りの秒は RushHud と同じく、知らせが届いた時からこの画面で数える
 			rushEnd = if data.s == "run" and type(data.left) == "number" then os.clock() + data.left else nil
 			rushRound = if type(data.round) == "number" then data.round else 1
+			rushNeed = data.s == "run" and data.did == false
 			rushNext = data.s == "end" and data.next == true -- RUSH-NEXT-001: 次の run・off・ほかの終わりで消える
 		end
 	end)

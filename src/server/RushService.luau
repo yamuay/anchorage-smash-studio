@@ -223,7 +223,9 @@ local function tellRunning(now: number, only: Player?)
 			-- RUSH-PEAK-001: stars は PEAK が ON の時だけ付ける（OFF なら札も音も前と同じ）
 			local stars = if peakOn() then math.clamp(st.stars or 0, 0, P.STARS) else nil
 			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, round = st.rounds, stars = stars,
-				stage = if stageOn() then st.stage else nil }) -- RUSH-STAGE-001: 札の「ステージ○」
+				stage = if stageOn() then st.stage else nil, -- RUSH-STAGE-001: 札の「ステージ○」
+				-- Codex A3 P2: ひとりでに始まった回で、まだ自分でビル・乗り物をこわしていない間だけ false（本人の画面の矢印を光るビルのままにする）
+				did = if stageOn() and st.did == false and st.rounds > 1 then false else nil })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
 				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
@@ -469,11 +471,11 @@ local function add(player: Player?, kind: string)
 				bank(player, points, false)
 				return
 			end
-			-- 2 回目からの回は、HP を全部もどして始める。次の回を待っている間（autoAt）に HP をもどせない子
-			-- （たおれている・ひと休み中）は、ここでも始めない＝取っておいて、予定は期限で消える（Codex A2 P2）
+			-- 2 回目からの回は、HP を全部もどして始める。HP をもどせない子（たおれている・ひと休み中）は、
+			-- ここでも始めない＝取っておく（次の回を待っている間なら、予定は期限で消える・Codex A2 P2）
 			if S.HEAL == true and s.rounds > 0 then
 				local okCall, healed = pcall(StreetFightService.heal, player, nil)
-				if s.autoAt ~= nil and not (okCall and healed == true) then
+				if not (okCall and healed == true) then -- Codex A3 P2: 予定が消えたあとも同じ（1 回目の回だけは HP を見ない）
 					bank(player, points, own)
 					return
 				end
@@ -648,7 +650,7 @@ local function step(player: Player, s, now: number)
 				autoCancel(player) -- 札の「ステージ○ まで ○秒」を消す
 			elseif now >= s.autoAt + grace then
 				-- 大きさが変わっている最中などで始められないまま WAIT 秒: やめる（Codex A1 P1: 期限を先に見る。おくれた見回りで始めない）
-				autoCancel(player, true) -- 本人の画面は同じ WAIT 秒で「次のビルで もう1回」にもどしている
+				autoCancel(player) -- Codex A3 P3: やめた事を本人の画面へ知らせる（札を消す。次は自分でビルをこわせば始まる）
 			elseif now >= s.autoAt and canStart(player, now) and inPlay(player, true) then
 				-- Codex A1 P2: HP をもどせない子（たおれている・ひと休み中）は始めない（期限まで待つ）
 				local ready = true
