@@ -313,11 +313,17 @@ local function wetNow(g): boolean
 	return g.wet
 end
 
--- GODS-WATER-002: 水の上の低い台（海の島・さん橋など）に、水からのジャンプで着いた・行き先がなくなって立っている神さまか。
+-- GODS-WATER-002: 水の上の低い台（海の島・さん橋・低い橋）に立っている神さまか。
 -- wetNow は「水の面に立っている」だけなので、台の上（高さ 15.6）では、帰る動きがはたらかず、海の島で 350 秒より長く止まった（main a5f856e の確認）。
--- wetHome のない神さま（歩いて低い橋をわたる間など）は入れない
+-- 平らに見てまわりが水の所へは、神さまは歩いて進めない（openGround）ので、台の上では、どうやって着いたかに関係なく、水へ下りてよいことにする。
+-- 高架・屋根の上は、前からの「下りる」動きにまかせる
 local function marooned(g): boolean
-	return waterOf(g) ~= nil and not wetNow(g) and g.over and g.wetHome == true and g.pos.Y <= FukuokaTown.LAND_TOP + G.STEP_OVER + 2 -- 高架・屋根の上は、前からの「下りる」動きにまかせる
+	return waterOf(g) ~= nil and not wetNow(g) and g.over and g.pos.Y <= FukuokaTown.LAND_TOP + G.STEP_OVER + 2
+end
+
+-- 水から帰る時に数える秒（HOME_WAIT・HOME_STUCK）を 0 から（追い始めた・休む・ふっとんだ・自分の場所へ移った）
+local function clearWet(g)
+	g.wetFor, g.wetSeen, g.wetStuck = 0, nil, 0
 end
 
 -- 自分の場所のすぐそばか（自分の場所が海の台の上の神さまは、そこに立っていてよい。帰りつづけない）
@@ -960,7 +966,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.descend, g.detour = nil, nil -- GODS-CHASE-003: ふっとんだら、古い場所から作った道は捨てる（Codex A1 P2）
 	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: ふっとばされたら、待ちの秒を 0 にもどす
 	g.leapRec = nil -- GODS-WATER-001: 水で近づけない秒も、着いた所から数え直す
-	g.flung = true -- GODS-WATER-002: ふっとんで着いた（水の上の台なら、歩いてわたる橋と区別して帰らせる）
+	clearWet(g)
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
 	g.firstSwing = if g.swingLock then g.swingLock + (fast.FLY.FIRST_SWING or 0) else nil
@@ -1891,16 +1897,12 @@ local function think(g, dt: number, anchors)
 		if g.wetHome and not wetNow(g) and (atHome(g) or (fromHome <= res.leash and not marooned(g))) then -- 陸にもどった・自分の場所に着いた。 leash の外では、ねらいが一瞬付いても消さない（Codex A5 P2）
 			g.wetHome = nil
 		end
-		if g.flung and not wetNow(g) and not g.over then
-			g.flung = nil -- 陸に着いた
-		end
-		-- GODS-WATER-002: ふっとんで水の上の台に着いた神さまも、子が遠くへ行ったら、休まずに帰る（だれも見ていない所）
-		if near > res.wake and g.flung and waterOf(g) and not wetNow(g) and g.over and not onRoof(g) and not atHome(g) then
-			g.wetHome = true
+		if marooned(g) and not atHome(g) then
+			g.wetHome = true -- GODS-WATER-002: 水の上の台からは、子が遠くても休まずに帰る
 		end
 		-- GODS-WATER-001（Codex A3 P1・A4 P2）: 水の中にいる間と、水から帰るとちゅう（wetHome。leash の中へもどるまで）は、子が遠くても休まない
 		if near > res.wake and not wetNow(g) and not g.wetHome then
-			g.wetFor, g.wetSeen, g.wetStuck = 0, nil, 0
+			clearWet(g)
 			g.target, g.goal = nil, nil
 			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001: ねらう子がいなくなったら守りも消す（Codex #458 A6 P2）
 			if g.vel.Magnitude > 0 then
@@ -1924,6 +1926,7 @@ local function think(g, dt: number, anchors)
 				-- 歩いて帰れない（川や建物にはさまれた）: 白いけむりで自分の場所へ
 				puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 				g.pos, g.vel, g.goal, g.returning = res.home, Vector3.zero, nil, false
+				clearWet(g)
 				puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 				publishMove(g, true)
 				return
@@ -1954,7 +1957,6 @@ local function think(g, dt: number, anchors)
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO)), 0 -- GODS-FAST-001（Codex #458 A2 P3）: ねらい直しも早く。出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 			g.descend = nil -- GODS-CHASE-003: ねらいが付いたら、下りる道（古い場所の組）は捨てる（Codex A1 P2）
 			g.leapRec = nil -- GODS-WATER-001（Codex A3 P1）: 前にねらった時の秒を引きつがない
-			g.wetFor, g.wetSeen, g.wetStuck = 0, nil, 0 -- GODS-WATER-002（Codex A1 P2）: 前に帰る時に進めなかった秒も残さない
 			g.offLevelFor, g.waitFor = 0, 0 -- 前の子の「段がちがう秒」「順番待ちの秒」を次の子に持ちこさない（Codex A2 P2）
 		end
 	end
@@ -1968,7 +1970,7 @@ local function think(g, dt: number, anchors)
 		g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）: 選び直してもだれもいない＝戦いは終わり。守りを次へ引きつがない
 	end
 	if target then
-		g.wetFor, g.wetSeen = 0, nil
+		clearWet(g) -- 打ち返しで追い始めた時もふくむ（Codex A2 P2）
 		local hrp = rootOf(target) :: BasePart
 		local to = flat(hrp.Position - g.pos)
 		local dist = to.Magnitude
@@ -2204,13 +2206,14 @@ local function think(g, dt: number, anchors)
 	-- GODS-WATER-001: ねらう子がいないのに水の中にいる神さまは、自分の場所へ帰る（前は、近くに陸がない沖で行き先が決まらず、立ったままだった。
 	-- 写しの Studio の確認）。HOME_WAIT 秒たっても陸に上がれなければ、白いけむりで自分の場所へ
 	local water = waterOf(g)
-	local wetIdle = water ~= nil and res ~= nil and (wetNow(g) or marooned(g))
+	local wetIdle = water ~= nil and res ~= nil and (wetNow(g) or (marooned(g) and not atHome(g)))
 	if water and res and wetIdle then
 		g.wetFor = (g.wetFor or 0) + (if g.wetSeen then math.min(t - g.wetSeen, 2) else 0)
 		g.wetSeen = t
 		if g.wetFor >= water.HOME_WAIT or (g.wetStuck or 0) >= water.HOME_STUCK then
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
-			g.pos, g.vel, g.goal, g.returning, g.wetFor, g.wetSeen, g.wetStuck, g.wetHome = res.home, Vector3.zero, nil, false, 0, nil, 0, nil
+			g.pos, g.vel, g.goal, g.returning, g.wetHome = res.home, Vector3.zero, nil, false, nil
+			clearWet(g)
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 			publishMove(g, true)
 			return
@@ -2218,7 +2221,7 @@ local function think(g, dt: number, anchors)
 		g.goal = res.home
 		g.wetHome = true
 	else
-		g.wetFor, g.wetSeen, g.wetStuck = 0, nil, 0
+		clearWet(g)
 	end
 	-- 歩き回る
 	if g.goal == nil and g.returning and res then
@@ -2246,9 +2249,6 @@ local function think(g, dt: number, anchors)
 				end
 			end
 			if g.goal == nil then
-				if water and g.flung and g.over and not onRoof(g) and not atHome(g) then
-					g.wetHome = true -- GODS-WATER-002: 水の上の台で行き先が見つからない（ふっとんで着いた時など）→ 次の回から帰る
-				end
 				g.pauseUntil = t + 1
 			end
 		end
@@ -2267,9 +2267,6 @@ local function think(g, dt: number, anchors)
 				g.wetStuck = (g.wetStuck or 0) + dt -- GODS-WATER-002: 帰る道がない: HOME_STUCK 秒で白いけむり
 			end
 			if g.stuckFor >= 1.5 then
-				if water and g.flung and g.over and not onRoof(g) and not atHome(g) then
-					g.wetHome = true
-				end
 				g.goal, g.stuckFor = nil, 0
 				g.pauseUntil = t + 0.5
 			end
