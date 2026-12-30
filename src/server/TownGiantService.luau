@@ -1839,7 +1839,7 @@ local function think(g, dt: number, anchors)
 	if res then
 		-- 神さま: 子が遠いときは止まって待つ。自分の場所から leash より遠くへ出たら、ねらうのをやめて歩いて帰る
 		local fromHome = flat(g.pos - res.home).Magnitude
-		if g.wetHome and (g.target or fromHome <= res.leash) then
+		if g.wetHome and fromHome <= res.leash then -- leash の外では、ねらいが一瞬付いても消さない（Codex A5 P2）
 			g.wetHome = nil
 		end
 		-- GODS-WATER-001（Codex A3 P1・A4 P2）: 水の中にいる間と、水から帰るとちゅう（wetHome。leash の中へもどるまで）は、子が遠くても休まない
