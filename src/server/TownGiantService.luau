@@ -65,6 +65,7 @@ local hintAt = {} -- [player] = 案内を出した時刻
 local downs = {} -- [player] = この回にたおした数
 local downHooks = {}
 local introGuard = {} -- [player] = NEXT-FOE-001: この時刻まで、神さまはこの子をねらわない・当てない（この子から当てた神さまは別）
+local bossGuard = {} -- [player] = RUN-10MIN-001: { from, till }。ラッシュのボスと 1 対 1 の間の守り（introGuard とは別に持ち、ボスが終わったら消す・Codex A2 P2）
 local introHoldUntil: number? = nil -- NEXT-FOE-001: はじめての 1 体が、はじめのウェーブを待たせてよい期限（1 つだけ・のびない）
 -- RUSH-CLEAR-001: はじめてのラッシュの最中の子がいるかを聞く口（RushService が init で入れる。こちらから RushService は読まない＝輪にならない）
 local firstRushProbe: (() -> boolean)? = nil
@@ -165,11 +166,16 @@ end
 -- NEXT-FOE-001: はじめての 1 体と 1 対 1 の間（introGuard）、神さま g はこの子に手を出さないか。この子が g に当てたあとは別
 local introSince = {} -- [player] = 守りが始まった時刻（これより後にこの子が当てた神さまは、相手をしてよい）
 local function guarded(g, player): boolean
-	if g.res == nil or now() >= (introGuard[player] or 0) then
+	if g.res == nil then
 		return false
 	end
+	local t = now()
 	local hit = g.hitBy and g.hitBy[player]
-	return not (hit and hit >= (introSince[player] or 0))
+	if t < (introGuard[player] or 0) and not (hit and hit >= (introSince[player] or 0)) then
+		return true
+	end
+	local b = bossGuard[player]
+	return b ~= nil and t < b.till and not (hit and hit >= b.from)
 end
 
 local tryAt = {} -- GiantTry の子の場所（1 秒ごと）
@@ -711,6 +717,9 @@ local function downGiant(g, dir: Vector3)
 				task.spawn(fn, player, g.kind, wave)
 			end
 		end
+	end
+	if g.runOwner then
+		bossGuard[g.runOwner] = nil
 	end
 	if g.runOwner and bossHook then
 		task.spawn(bossHook, g.runOwner, g.id) -- RUN-10MIN-001: 手つだった子がたおした時も、ボスの持ち主のステージは進む
@@ -2272,10 +2281,7 @@ function TownGiantService.runBoss(player, seconds: number): (number?, string?)
 	g.first, g.runOwner = player, player
 	g.target, g.helloUntil = player, t + G.FIRST_FOE.HELLO
 	g.waitTarget, g.waitFor = nil, 0
-	if t >= (introGuard[player] or 0) then
-		introSince[player] = t
-	end
-	introGuard[player] = math.max(introGuard[player] or 0, t + seconds)
+	bossGuard[player] = { from = t, till = t + seconds }
 	local to = flat(hrp.Position - g.pos)
 	if to.Magnitude > 0.01 then
 		g.face = to.Unit
@@ -2288,6 +2294,7 @@ end
 
 -- 回が終わった・とちゅうで切れた: まだ立っているボスを消し、神さまの守りも終わりにする
 function TownGiantService.endRunBoss(player)
+	bossGuard[player] = nil
 	for i = #giants, 1, -1 do
 		local g = giants[i]
 		if g.runOwner == player then
@@ -2296,7 +2303,6 @@ function TownGiantService.endRunBoss(player)
 				puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 				removeGiant(g)
 			end
-			introGuard[player], introSince[player] = nil, nil
 		end
 	end
 end
@@ -2436,7 +2442,7 @@ function TownGiantService.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		kidRest[player] = nil
-		holdUntil[player], breatherUntil[player], hintAt[player], downs[player], introGuard[player], introSince[player] = nil, nil, nil, nil, nil, nil
+		holdUntil[player], breatherUntil[player], hintAt[player], downs[player], introGuard[player], introSince[player], bossGuard[player] = nil, nil, nil, nil, nil, nil, nil
 		waveHitAt[player] = nil
 		for _, g in ipairs(giants) do
 			g.hitters[player], g.gaveUp[player] = nil, nil

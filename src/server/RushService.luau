@@ -334,8 +334,9 @@ end
 local function autoCancel(player: Player, quiet: boolean?)
 	autoWait[player] = nil
 	local s = state[player]
-	if s ~= nil then
-		s.pickUntil = nil -- RUN-10MIN-001: えらぶ板も消える（"off" で画面が消す）。えらばなかったパワーは増えない
+	if s ~= nil and picking(s) then
+		-- RUN-10MIN-001: えらぶ板も消える（"off" で画面が消す）。クリアでもらった 1 つは、なくさずに「いつもの 1 つ」で渡す（Codex A2 P2）
+		takePower(s, RUN.DEFAULT)
 	end
 	if s ~= nil and s.autoAt ~= nil then
 		s.autoAt = nil
