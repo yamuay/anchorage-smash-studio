@@ -1526,6 +1526,7 @@ end
 local CREEP = 2
 local function creepToWater(g, dir: Vector3, dist: number, dt: number, c): boolean
 	local at = g.pos
+	dist = math.min(dist, c.STEP_CHECK * c.STEP_PARTS) -- ふつうの歩きと同じ上限（サーバーが重い回に調べすぎない。Codex A6 P2）
 	for i = 1, math.floor(dist / CREEP) do
 		local to = g.pos + dir * (i * CREEP)
 		if isWater(to) or crowded(g, to) then
