@@ -2853,13 +2853,17 @@ Config.SMASH_RUSH = {
 		BOSS = false, -- ボスのステージ（下の表の 5 番目）を入れるか。立つ所と強さを Studio で確かめてから true にする。false なら 4 ステージで区切り
 		STAGES = {
 			{ kind = "building", need = 1 },
-			{ kind = "sweep", need = 3, seconds = 40 },
+			-- RUN-STAGE2-001（オーナー 2026-12-29「3時間ごとの改善ループを回してください」）: ステージ 2 を「まきこみ 3 こ」から「ビル 2 こ」に。版 1087 の記録（12/30 15:28〜20:49）で、
+			-- はじめての人はステージ 1 をクリアした 9 回のうち、ステージ 2 のクリアが 0 回だった。
+			-- まきこみは、自分でこわしたビルを数えず、確実に起きるのは 3 こ目の大ドカーンだけ（BLAST.EVERY）なので、1〜2 こ こわした子の札が進まなかった（仮説）。
+			-- 前にもどす時: ここを { kind = "sweep", need = 3, seconds = 40 }・EASY.need = 3・EASY_AFTER = 2 に
+			{ kind = "building", need = 2, seconds = 40 },
 			{ kind = "god", need = 3, seconds = 45 },
 			{ kind = "score", need = 150, seconds = 45 }, -- Studio（1 人・歩き・0.7 秒に 1 回打つスクリプト・パワー 3 つ）で 20 秒 215 点・45 秒 545 点。80 点は 11 秒で届いた
 			{ kind = "boss", need = 1, seconds = 75 },
 		},
-		EASY = { kind = "building", need = 3, seconds = 30 },
-		EASY_AFTER = 2,
+		EASY = { kind = "building", need = 1, seconds = 30 }, -- RUN-STAGE2-001: 3 → 1（ステージ 2 の 2 こより やさしく）
+		EASY_AFTER = 1, -- RUN-STAGE2-001: 2 → 1（1 回届かなければ、次はやさしい目標）
 		PICK = 10, -- 秒。パワーをえらぶ時間（introBridge の上限 10 秒まで）
 		PICK_GO = 3, -- 秒。えらんでから次のステージまで
 		DEFAULT = 2,
