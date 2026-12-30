@@ -1440,6 +1440,17 @@
       "notes": "オーナー 2026-12-29「Robloxの人気ゲームを分析・解析して、このゲームに取り込んでリーチ100を最短で達成する機能を設計してください」の設計書の 1 番。Config.SMASH_RUSH.STAGE.ENABLED = false で前と同じ。保存・ごほうびなし。Studio・Codex・2 人以上・実機は NOT RUN"
     },
     {
+      "id": "RUN-WAIT-HP-001",
+      "title": "次のステージを待つ間（パワーをえらぶ間）も、敵の技で HP が 0 にならない",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUN-10MIN-001",
+        "RUSH-LAST-HP-001"
+      ],
+      "notes": "Config.SMASH_RUSH.LAST_HP.WAIT = false で前と同じ。Studio・2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "RUN-10MIN-001",
       "title": "10分の冒険の前半（ステージごとにちがう目標・クリアのたびにえらぶパワー・ボスはスイッチ）",
       "passes": false,

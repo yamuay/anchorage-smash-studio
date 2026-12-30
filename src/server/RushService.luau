@@ -868,6 +868,11 @@ function RushService.init()
 			if s and s.endAt ~= nil then
 				return L.FLOOR
 			end
+			-- RUN-WAIT-HP-001: 次のステージがひとりでに始まるのを待つ間（パワーをえらぶ 10 秒もふくむ）も同じ。
+			-- introBridge が止めるのは歩く神さまだけで、大はにわは板を読んでいる子も打つ。ここでたおれると、次のステージが始まらない
+			if L.WAIT == true and s and s.autoAt ~= nil then
+				return L.FLOOR
+			end
 			return nil
 		end)
 	end
