@@ -764,6 +764,12 @@ function TownSmashService.setChainGate(fn)
 	chainGate = fn
 end
 
+-- RUN-10MIN-001: 「つながる」のパワーの分だけ、手でなぐったビルから つながる数をふやす（RushService が入れる。返す値 = つながる数）
+local chainMaxOf: ((Player, number) -> number)? = nil
+function TownSmashService.setChainMax(fn: (Player, number) -> number)
+	chainMaxOf = fn
+end
+
 -- kind = "BUILDING" / "GOD" / "PLAYER"
 local function chainOn(kind: string): boolean
 	return type(CH) == "table" and CH.ENABLED == true and CH[kind] == true and type(CH.MAX) == "number" and CH.MAX > 0
@@ -933,7 +939,14 @@ local function directCtx(attacker: Player?): any?
 	if not attacker or not chainOn("BUILDING") or attacker:GetAttribute("GiantTry") ~= nil then
 		return nil
 	end
-	return { owner = attacker, left = CH.MAX, n = 0, done = {}, direct = true, kind = "BUILDING" }
+	local left = CH.MAX
+	if chainMaxOf then
+		local ok, v = pcall(chainMaxOf, attacker, CH.MAX)
+		if ok and type(v) == "number" then
+			left = math.max(CH.MAX, math.floor(v))
+		end
+	end
+	return { owner = attacker, left = left, n = 0, done = {}, direct = true, kind = "BUILDING" }
 end
 
 -- B・C の入口: 体（神さま・子）がビルに当たった時のきっかけ。owner = 点をもらう子（神さま・大はにわ・乗り物に飛ばされた時は nil）

@@ -665,6 +665,12 @@ function TownGiantService.onGodBeat(fn)
 	table.insert(godHooks, fn)
 end
 
+-- RUN-10MIN-001: ラッシュのボスがたおれた時に fn(持ち主, ボスの番号)
+local bossHook: ((Player, number) -> ())? = nil
+function TownGiantService.onRunBossDown(fn: (Player, number) -> ())
+	bossHook = fn
+end
+
 local function downGiant(g, dir: Vector3)
 	if g.state == "down" then
 		return
@@ -705,6 +711,9 @@ local function downGiant(g, dir: Vector3)
 				task.spawn(fn, player, g.kind, wave)
 			end
 		end
+	end
+	if g.runOwner and bossHook then
+		task.spawn(bossHook, g.runOwner, g.id) -- RUN-10MIN-001: 手つだった子がたおした時も、ボスの持ち主のステージは進む
 	end
 	publishWave()
 end
@@ -892,6 +901,16 @@ end
 
 -- ---- 子の技が当たったか ------------------------------------------------------------------------------------
 -- SmashCombatService が受け付けた技（冷却・モンコン・体の確かめはすんでいる）。届く距離は人への当たりと同じ REACH × 体の大きさ ＋ 大はにわの体の半径
+-- RUN-10MIN-001: 13 倍の子の技が神さま・大はにわに当たるたびに fn(player) を呼ぶ／その子がへらす HP の倍（人どうしには使わない）
+local hitHooks = {}
+function TownGiantService.onKidHit(fn)
+	table.insert(hitHooks, fn)
+end
+local damageOf: ((Player) -> number)? = nil
+function TownGiantService.setDamageOf(fn: (Player) -> number)
+	damageOf = fn
+end
+
 local function onSwing(attacker, technique)
 	if #giants == 0 or C.REACH[technique] == nil or C.DAMAGE[technique] == nil then
 		return
@@ -936,9 +955,19 @@ local function onSwing(attacker, technique)
 	if not big then
 		-- 1 倍の子は大はにわに打たれないので、足もとの技は弱くする（Studio で 1 倍のジャブだけで土はにわを打たれずにたおせた）
 		damage *= G.FOOT_DAMAGE
+	elseif damageOf then
+		local ok, k = pcall(damageOf, attacker)
+		if ok and type(k) == "number" then
+			damage *= math.clamp(k, 1, 4)
+		end
 	end
 	g.hp = math.max(0, g.hp - damage)
 	g.hitters[attacker] = true
+	if big then
+		for _, fn in ipairs(hitHooks) do
+			task.spawn(fn, attacker)
+		end
+	end
 	g.hitAt = t
 	if g.res then
 		g.hitBy = g.hitBy or {}
@@ -1988,10 +2017,10 @@ local function tick(dt: number, slow: boolean)
 				if g.first and (g.first.Parent ~= Players or not fightable(g.first)) then
 					g.first = nil
 				end
-				if g.first and phase == "wait" and wave == 0 and introHoldUntil and t < introHoldUntil then
+				if g.first and not g.runOwner and phase == "wait" and wave == 0 and introHoldUntil and t < introHoldUntil then
 					nextAt = math.max(nextAt, math.min(t + G.FIRST_FOE.WAVE_AFTER, introHoldUntil))
 				end
-				if t >= g.introUntil and t - (g.hitAt or -math.huge) >= G.FIRST_FOE.KEEP then
+				if t >= g.introUntil and (g.runOwner ~= nil or t - (g.hitAt or -math.huge) >= G.FIRST_FOE.KEEP) then
 					puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 					removeGiant(g)
 				end
@@ -2085,36 +2114,10 @@ function TownGiantService.introClear(player)
 	introGuard[player], introSince[player] = nil, nil
 end
 
-function TownGiantService.firstFoe(player): boolean
-	local F = G and G.FIRST_FOE
-	if not folder or type(F) ~= "table" or F.ENABLED ~= true or G.KINDS.first == nil then
-		return false
-	end
-	if not fightable(player) or waveCount() >= G.MAX_ALIVE then
-		return false
-	end
-	local intros = 0
-	for _, g in ipairs(giants) do
-		if g.intro and g.state ~= "down" then
-			intros += 1
-		end
-	end
-	if intros >= F.MAX then
-		return false -- はじめての 1 体は、街ぜんたいで同時に MAX 体まで（体験の子が続いても、大はにわの数がふえすぎない）
-	end
-	local hrp = rootOf(player)
-	if not hrp then
-		return false
-	end
+-- その子の前から順に、大はにわが立てる所をさがす（はじめての 1 体と、RUN-10MIN-001 のボスで同じ決まり）
+local function frontSpot(player, hrp: BasePart, def): Vector3?
+	local F = G.FIRST_FOE
 	local here = hrp.Position
-	-- もう近くに大はにわがいる・この子のはじめての 1 体がまだいるときは出さない。
-	-- 神さまは数えない（Studio 2026-12-19: 体験の間に神さまが歩いて来て、7 回のうち 5 回がここで止まった）
-	for _, g in ipairs(giants) do
-		if g.state ~= "down" and not g.res and (g.first == player or flat(g.pos - here).Magnitude < F.SKIP_NEAR) then
-			return false
-		end
-	end
-	local def = G.KINDS.first
 	local height = G.BODY.HEIGHT * def.size
 	local look = flat(hrp.CFrame.LookVector)
 	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
@@ -2166,6 +2169,39 @@ function TownGiantService.firstFoe(player): boolean
 			break
 		end
 	end
+	return spot
+end
+
+function TownGiantService.firstFoe(player): boolean
+	local F = G and G.FIRST_FOE
+	if not folder or type(F) ~= "table" or F.ENABLED ~= true or G.KINDS.first == nil then
+		return false
+	end
+	if not fightable(player) or waveCount() >= G.MAX_ALIVE then
+		return false
+	end
+	local intros = 0
+	for _, g in ipairs(giants) do
+		if g.intro and not g.runOwner and g.state ~= "down" then
+			intros += 1
+		end
+	end
+	if intros >= F.MAX then
+		return false -- はじめての 1 体は、街ぜんたいで同時に MAX 体まで（体験の子が続いても、大はにわの数がふえすぎない）
+	end
+	local hrp = rootOf(player)
+	if not hrp then
+		return false
+	end
+	local here = hrp.Position
+	-- もう近くに大はにわがいる・この子のはじめての 1 体がまだいるときは出さない。
+	-- 神さまは数えない（Studio 2026-12-19: 体験の間に神さまが歩いて来て、7 回のうち 5 回がここで止まった）
+	for _, g in ipairs(giants) do
+		if g.state ~= "down" and not g.res and (g.first == player or flat(g.pos - here).Magnitude < F.SKIP_NEAR) then
+			return false
+		end
+	end
+	local spot = frontSpot(player, hrp, G.KINDS.first)
 	if not spot then
 		return false
 	end
@@ -2204,6 +2240,65 @@ function TownGiantService.firstFoe(player): boolean
 	PlayTrackService.mark(player, "foeCome")
 	publishWave()
 	return true
+end
+
+-- RUN-10MIN-001: ラッシュのボスを、その子の前に 1 体だけ出す（RushService がよぶ）。出したら、ボスの番号と画面の部品の名前。出せなければ nil。
+-- ウェーブの数・わくに入らない。seconds 秒で白いけむりで消える。その間、神さまはこの子に手を出さない（ボスと 1 対 1）
+function TownGiantService.runBoss(player, seconds: number): (number?, string?)
+	local def = G and G.KINDS.runboss
+	if not folder or def == nil or type(G.FIRST_FOE) ~= "table" or not fightable(player) then
+		return nil, nil
+	end
+	local bosses = 0
+	for _, o in ipairs(giants) do
+		if o.runOwner and o.state ~= "down" then
+			if o.runOwner == player then
+				return nil, nil
+			end
+			bosses += 1
+		end
+	end
+	local hrp = rootOf(player)
+	if not hrp or bosses >= 2 then
+		return nil, nil -- 街ぜんたいで同時に 2 体まで（重さ）
+	end
+	local spot = frontSpot(player, hrp, def)
+	local g = if spot then spawnGiant("runboss", spot) else nil
+	if not g then
+		return nil, nil
+	end
+	local t = now()
+	g.intro, g.introUntil = true, t + seconds
+	g.first, g.runOwner = player, player
+	g.target, g.helloUntil = player, t + G.FIRST_FOE.HELLO
+	g.waitTarget, g.waitFor = nil, 0
+	if t >= (introGuard[player] or 0) then
+		introSince[player] = t
+	end
+	introGuard[player] = math.max(introGuard[player] or 0, t + seconds)
+	local to = flat(hrp.Position - g.pos)
+	if to.Magnitude > 0.01 then
+		g.face = to.Unit
+		g.node:SetAttribute("Face", g.face)
+		publishMove(g, true)
+	end
+	publishWave()
+	return g.id, g.node.Name
+end
+
+-- 回が終わった・とちゅうで切れた: まだ立っているボスを消し、神さまの守りも終わりにする
+function TownGiantService.endRunBoss(player)
+	for i = #giants, 1, -1 do
+		local g = giants[i]
+		if g.runOwner == player then
+			g.runOwner = nil
+			if g.state ~= "down" then
+				puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+				removeGiant(g)
+			end
+			introGuard[player], introSince[player] = nil, nil
+		end
+	end
 end
 
 function TownGiantService._spawn(kindId: string, at: Vector3?): boolean

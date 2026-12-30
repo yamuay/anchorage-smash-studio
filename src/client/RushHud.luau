@@ -45,6 +45,7 @@ local cheered = false -- 今の回で歓声を鳴らしたか（同じ回で 2 �
 local cheerAt = -math.huge -- RUSH-STAGE-001: 星の歓声を鳴らした時（クリアの歓声を重ねないのは、そのすぐあとだけ）
 -- RUSH-STAGE-001: サーバーの知らせに付いて来る（STAGE が OFF なら付いて来ない＝前と同じ札）
 local stage = nil -- 回の間: 今のステージの番号
+local goal = nil -- RUN-10MIN-001: 回の間: 今の目標 { kind, have, need }（たっせいしたあと・RUN が OFF なら nil ＝ 点の札）
 local nextStage, nextAt = nil, nil -- 回のあと: 次に遊ぶステージの番号と、それがひとりでに始まる時（この画面の時計）
 
 -- ランクの札（RankHud）が出ていれば そのすぐ下、なければ上の帯の下の左はし
@@ -136,7 +137,7 @@ end
 
 local function hide()
 	endAt, hideAt = nil, nil
-	stage, nextStage, nextAt = nil, nil, nil
+	stage, nextStage, nextAt, goal = nil, nil, nil, nil
 	inviteOn = false
 	setStars(nil)
 	if root then
@@ -167,6 +168,14 @@ local function onRush(data)
 	end
 	if data.s == "off" then
 		hide()
+		return
+	end
+	if data.s == "picked" then
+		-- RUN-10MIN-001: パワーをえらんだので、次のステージまでの秒が短くなった。札はそのまま
+		local seconds = tonumber(data.nextIn)
+		if nextAt ~= nil and seconds then
+			nextAt = os.clock() + math.clamp(seconds, 0, 30)
+		end
 		return
 	end
 	if not root then
@@ -201,11 +210,17 @@ local function onRush(data)
 		local sg = tonumber(data.stage)
 		stage = if sg and sg >= 1 and type(T.stage_hud) == "string" then math.floor(sg) else nil
 		nextStage, nextAt = nil, nil
+		goal = nil
+		if stage and type(data.goal) == "table" and type(data.goal.kind) == "string" and type(T["run_hud_" .. data.goal.kind]) == "string" then
+			goal = { kind = data.goal.kind, have = math.floor(tonumber(data.goal.have) or 0), need = math.floor(tonumber(data.goal.need) or 1) }
+		end
 	elseif data.s == "end" then
 		team = nil
+		goal = nil
 		wantW = W
 		endAt = nil
-		hideAt = now + math.clamp(tonumber(data.hold) or 8, 1, 30)
+		-- RUN-10MIN-001: えらぶ間（10 秒）も札を出しておく（次の "run" か "off" まで・NEXT_WAIT 秒の予備をふくむ）
+		hideAt = now + math.clamp(math.max(tonumber(data.hold) or 8, (tonumber(data.nextIn) or 0) + NEXT_WAIT + 1), 1, 30)
 		setStars(nil)
 		-- RUSH-STAGE-001: 次のステージがひとりでに始まるまでは「ステージ○ まで ○秒」（秒は下の Heartbeat が書く）。そのあとは前と同じ行
 		local sg, gapSeconds = tonumber(data.stage), tonumber(data.nextIn)
@@ -278,7 +293,11 @@ function RushHud.init()
 		local now = os.clock()
 		if endAt then
 			local left = math.max(0, math.ceil(endAt - now))
-			if stage ~= nil then
+			if goal ~= nil and stage ~= nil then
+				-- RUN-10MIN-001: 目標をたっせいするまでは、点のかわりに目標の進み
+				local text = T["run_hud_" .. goal.kind]
+				setText(if goal.kind == "boss" then string.format(text, stage, left) else string.format(text, stage, goal.have, goal.need, left))
+			elseif stage ~= nil then
 				-- RUSH-STAGE-001
 				setText(if team and type(T.stage_hud_team) == "string" then string.format(T.stage_hud_team, stage, left, score, team) else string.format(T.stage_hud, stage, left, score))
 			else
