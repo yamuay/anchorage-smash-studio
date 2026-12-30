@@ -293,7 +293,9 @@ function RushHud.init()
 		local now = os.clock()
 		if endAt then
 			local left = math.max(0, math.ceil(endAt - now))
-			if goal ~= nil and stage ~= nil then
+			-- Codex A3 P3: 2 人以上の時は、目標の進みと「みんなで ○点」を 3 秒ずつ かわるがわる出す
+			local teamTurn = team ~= nil and type(T.stage_hud_team) == "string" and math.floor(now / 3) % 2 == 1
+			if goal ~= nil and stage ~= nil and not teamTurn then
 				-- RUN-10MIN-001: 目標をたっせいするまでは、点のかわりに目標の進み
 				local text = T["run_hud_" .. goal.kind]
 				setText(if goal.kind == "boss" then string.format(text, stage, left) else string.format(text, stage, goal.have, goal.need, left))

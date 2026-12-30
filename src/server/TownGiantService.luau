@@ -671,9 +671,9 @@ function TownGiantService.onGodBeat(fn)
 	table.insert(godHooks, fn)
 end
 
--- RUN-10MIN-001: ラッシュのボスがたおれた時に fn(持ち主, ボスの番号)
-local bossHook: ((Player, number) -> ())? = nil
-function TownGiantService.onRunBossDown(fn: (Player, number) -> ())
+-- RUN-10MIN-001: ラッシュのボスがたおれた時に fn(持ち主, ボスの番号, 持ち主がこのボスに当てたか)
+local bossHook: ((Player, number, boolean) -> ())? = nil
+function TownGiantService.onRunBossDown(fn: (Player, number, boolean) -> ())
 	bossHook = fn
 end
 
@@ -722,7 +722,7 @@ local function downGiant(g, dir: Vector3)
 		bossGuard[g.runOwner] = nil
 	end
 	if g.runOwner and bossHook then
-		task.spawn(bossHook, g.runOwner, g.id) -- RUN-10MIN-001: 手つだった子がたおした時も、ボスの持ち主のステージは進む
+		task.spawn(bossHook, g.runOwner, g.id, g.hitters[g.runOwner] == true) -- RUN-10MIN-001: 手つだった子がたおした時も、持ち主が 1 回でも当てていれば進む（Codex A3 P2）
 	end
 	publishWave()
 end

@@ -925,14 +925,14 @@ function RushService.init()
 				tellRunning(os.clock(), player)
 			end
 		end)
-		TownGiantService.onRunBossDown(function(player: Player, id: number)
+		TownGiantService.onRunBossDown(function(player: Player, id: number, hit: boolean)
 			local s = state[player]
 			local now = os.clock()
 			if s and s.bossId == id and s.endAt ~= nil and now < s.endAt then
-				if s.did then
+				if hit then
 					progress(s, "boss")
 				else
-					-- Codex A1 P2: まだ何もしていないうちに、ほかの子がたおした: たっせいにせず、やさしい目標に変えて時間もわたす
+					-- Codex A1 P2: 自分が 1 回も当てないうちに、ほかの子がたおした: たっせいにせず、やさしい目標に変えて時間もわたす
 					s.goal, s.have = RUN.EASY, 0
 					s.bossId, s.bossNode = nil, nil
 					s.endAt = math.max(s.endAt, now + RUN.EASY.seconds)
