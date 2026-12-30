@@ -787,12 +787,16 @@ local function addChain(player: Player?)
 	tellRunning(now, player)
 end
 
+-- 秒が 0 になっても始められない時に待つ長さ（step と、待つ間の HP の守りが同じ期限を使う）
+local function waitGrace(): number
+	return if type(S.WAIT) == "number" and S.WAIT >= 1 then S.WAIT else 3 -- 1 未満・数でない時は 3（見回りより短いと 1 度も試せない）
+end
 local function step(player: Player, s, now: number)
 	if s.endAt == nil then
 		-- RUSH-STAGE-001: クリア・おしい のあと GAP 秒たったら、次の回をひとりでに始める。
 		-- その間に 1 倍にもどった・街を出た・モンコンを外した・街の 1 対 1 が始まった子には始めない（予定も消す）
 		if s.autoAt ~= nil then
-			local grace = if type(S.WAIT) == "number" and S.WAIT >= 1 then S.WAIT else 3 -- 1 未満・数でない時は 3（見回りより短いと 1 度も試せない）
+			local grace = waitGrace()
 			if not inPlay(player, false) then
 				autoCancel(player) -- 札の「ステージ○ まで ○秒」を消す
 			elseif now >= s.autoAt + grace then
@@ -858,7 +862,7 @@ function RushService.init()
 	end
 	inited = true
 	-- RUSH-LAST-HP-001: ラッシュの回の間（始まってから時間が来るまで）は、大はにわ・神さまの技で HP が 0 にならない。
-	-- 人どうしの戦い・回の外・ステージの間の 5 秒（そこは STAGE.GUARD と HEAL）は今までどおり。LAST_HP.ENABLED = false で前と同じ
+	-- 次のステージを待つ間は LAST_HP.WAIT の時だけ（RUN-WAIT-HP-001）。人どうしの戦い・そのほかの回の外は今までどおり。LAST_HP.ENABLED = false で前と同じ
 	local L = R.LAST_HP
 	if type(L) == "table" and L.ENABLED == true and type(L.FLOOR) == "number" and L.FLOOR > 0 then
 		StreetFightService.setFoeFloor(function(player)
@@ -866,6 +870,11 @@ function RushService.init()
 			-- 回が動いている間（endAt がある間）。時間が来てから見回りが回を閉じるまでの短い間（CHECK 秒まで）もふくむ:
 			-- そこでたおれると、ステージの間の HEAL ができず、続きが切れる（Codex A1 のメモ）。閉じたあとは STAGE の HEAL と GUARD
 			if s and s.endAt ~= nil then
+				return L.FLOOR
+			end
+			-- RUN-WAIT-HP-001: 次のステージがひとりでに始まるのを待つ間（パワーをえらぶ 10 秒もふくむ）も同じ。
+			-- introBridge が止めるのは歩く神さまだけで、大はにわは板を読んでいる子も打つ。ここでたおれると、次のステージが始まらない
+			if L.WAIT == true and s and s.autoAt ~= nil and os.clock() < s.autoAt + waitGrace() then -- 期限は見回りを待たずに見る（Codex A1 P2）
 				return L.FLOOR
 			end
 			return nil
