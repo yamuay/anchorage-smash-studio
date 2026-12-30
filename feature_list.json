@@ -1451,6 +1451,16 @@
       "notes": "Config.SMASH_RUSH.LAST_HP.WAIT = false で前と同じ。Studio・2 人以上・実機は NOT RUN"
     },
     {
+      "id": "RUN-STAGE2-001",
+      "title": "10分の冒険のステージ 2 の目標をやさしくする（まきこみ 3 こ → ビル 2 こ・1 回届かなければビル 1 こ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUN-10MIN-001"
+      ],
+      "notes": "版 1087 の記録で、はじめての人のステージ 2 クリアが 0/9。前にもどす値は Config.SMASH_RUSH.RUN.STAGES の説明にある（sweep 3・EASY 3・EASY_AFTER 2）。Studio・2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "RUN-10MIN-001",
       "title": "10分の冒険の前半（ステージごとにちがう目標・クリアのたびにえらぶパワー・ボスはスイッチ）",
       "passes": false,
