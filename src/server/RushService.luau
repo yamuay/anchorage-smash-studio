@@ -108,8 +108,9 @@ end
 
 -- RUSH-LINK-001: 取っておいた点（説明は下の bank）
 local banked: { [Player]: number } = {}
--- RUSH-STAGE-001（Codex A1 P1）: 取っておいた点の中に、自分でこわしたビル・乗り物が入っているか（banked がある間だけ意味を持つ）
-local bankAct: { [Player]: boolean } = {}
+-- RUSH-STAGE-001（Codex A1 P1）: 取っておいた点の中に、自分でこわしたビル・乗り物が入っているか（banked がある間だけ意味を持つ）。
+-- RUN-10MIN-001（Codex A1 P2）: 値は、そのうち自分で直接こわしたビルの数（乗り物だけなら 0）。nil = 自分でした事なし
+local bankAct: { [Player]: number } = {}
 -- RUSH-STAGE-001（Codex A1 P1）: 次の回がひとりでに始まるのを待っている子（毎コマ、続けてよい様子かを見る）
 local autoWait: { [Player]: boolean } = {}
 
@@ -220,6 +221,10 @@ local function powerOf(player: Player?, index: number): number
 	if not runOn() or not s or s.endAt == nil or type(s.power) ~= "table" then
 		return 0
 	end
+	-- Codex A1 P2: 見回り（0.5 秒）が回を終わらせる前でも、時間が来た・街を出た・1 対 1 が始まった所で効かなくなる
+	if os.clock() >= s.endAt or not inPlay(player :: Player, true) then
+		return 0
+	end
 	return s.power[index] or 0
 end
 -- パワーをえらんでいる間（答えか時間切れまで、次の回は始めない）
@@ -310,7 +315,7 @@ local L = if type(R) == "table" then R.LINK else nil
 local function linkOn(): boolean
 	return type(L) == "table" and L.ENABLED == true
 end
-local function bank(player: Player, points: number, own: boolean?)
+local function bank(player: Player, points: number, own: boolean?, kind: string?)
 	if not inPlay(player, false) then
 		banked[player] = nil; bankAct[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
 		return
@@ -319,7 +324,7 @@ local function bank(player: Player, points: number, own: boolean?)
 	if linkOn() and player:GetAttribute("GiantTry") == nil and inPlay(player, true) then
 		banked[player] = math.min((banked[player] or 0) + points, R.SCORE_MAX)
 		if own then
-			bankAct[player] = true
+			bankAct[player] = (bankAct[player] or 0) + (if kind == "building" then 1 else 0)
 		end
 	end
 end
@@ -490,7 +495,7 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	s.endAt = now + length
 	s.score = banked[player] or 0 -- RUSH-LINK-001: 待つ間にこわした分から始める（なければ 0）
 	-- Codex A1 P1: 待つ間に自分でこわしたビル・乗り物の分が入っていれば、この回の「自分でした事」に数える
-	local carried = banked[player] ~= nil and bankAct[player] == true
+	local carried = if banked[player] ~= nil then bankAct[player] else nil -- 数 = 待つ間に直接こわしたビルの数（乗り物だけなら 0）
 	banked[player] = nil; bankAct[player] = nil
 	autoWait[player] = nil
 	s.did = false
@@ -520,7 +525,9 @@ local function begin(player: Player, s, now: number, auto: boolean)
 		PlayTrackService.mark(player, "rushAgain")
 	end
 	if carried then
-		progress(s, "building") -- RUN-10MIN-001
+		for _ = 1, if s.goal then math.min(carried, s.goal.need) else 0 do
+			progress(s, "building") -- RUN-10MIN-001
+		end
 		acted(player, s) -- 待つ間に自分でこわした分を持って始まった回（自分でこわして始めた回は、add が数える）
 	end
 	-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
@@ -575,14 +582,14 @@ local function add(player: Player?, kind: string)
 	if s.endAt ~= nil and now >= s.endAt then
 		-- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）。時間いっぱいと数えるのは、今も続けてよい様子の時だけ
 		finish(player, s, true, inPlay(player, false))
-		bank(player, points, own) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
+		bank(player, points, own, kind) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
 		return
 	end
 	local started = false
 	if s.endAt == nil then
 		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
 		if now - s.lastEnd < R.HOLD or not canStart(player, now) or picking(s) then -- RUN-10MIN-001: えらんでいる間も取っておく
-			bank(player, points, own) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
+			bank(player, points, own, kind) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
 			return
 		end
 		if stageOn() then
@@ -596,7 +603,7 @@ local function add(player: Player?, kind: string)
 			if S.HEAL == true and s.rounds > 0 then
 				local okCall, healed = pcall(StreetFightService.heal, player, nil)
 				if not (okCall and healed == true) then -- Codex A3 P2: 予定が消えたあとも同じ（1 回目の回だけは HP を見ない）
-					bank(player, points, own)
+					bank(player, points, own, kind)
 					return
 				end
 			end
@@ -913,7 +920,14 @@ function RushService.init()
 			local s = state[player]
 			local now = os.clock()
 			if s and s.bossId == id and s.endAt ~= nil and now < s.endAt then
-				progress(s, "boss")
+				if s.did then
+					progress(s, "boss")
+				else
+					-- Codex A1 P2: まだ何もしていないうちに、ほかの子がたおした: たっせいにせず、やさしい目標に変えて時間もわたす
+					s.goal, s.have = RUN.EASY, 0
+					s.bossId, s.bossNode = nil, nil
+					s.endAt = math.max(s.endAt, now + RUN.EASY.seconds)
+				end
 				tellRunning(now, player)
 			end
 		end)
