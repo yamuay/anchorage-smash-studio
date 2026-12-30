@@ -1575,6 +1575,16 @@
       "owner": "claude",
       "depends_on": [],
       "notes": "オーナー 2026-12-30。計算（src/shared/WaterLeap.luau）は luau CLI で確認（scripts/test-water-leap.py）。足した文なし。Studio Play・Codex・2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "GODS-WATER-002",
+      "title": "海の島に着いた大きな神さまが、止まらずに自分の場所へ帰る",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "GODS-WATER-001"
+      ],
+      "notes": "main a5f856e の公開前の確認で、百道の沖の島（海の上の白い館）の台に着いた神さま 2 体が 160 秒・350 秒より長く止まった。足した文なし。Studio Play・Codex・2 人以上・実機は NOT RUN"
     }
   ]
 }
