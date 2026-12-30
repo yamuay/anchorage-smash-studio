@@ -108,8 +108,9 @@ end
 
 -- RUSH-LINK-001: 取っておいた点（説明は下の bank）
 local banked: { [Player]: number } = {}
--- RUSH-STAGE-001（Codex A1 P1）: 取っておいた点の中に、自分でこわしたビル・乗り物が入っているか（banked がある間だけ意味を持つ）
-local bankAct: { [Player]: boolean } = {}
+-- RUSH-STAGE-001（Codex A1 P1）: 取っておいた点の中に、自分でこわしたビル・乗り物が入っているか（banked がある間だけ意味を持つ）。
+-- RUN-10MIN-001（Codex A1 P2）: 値は、そのうち自分で直接こわしたビルの数（乗り物だけなら 0）。nil = 自分でした事なし
+local bankAct: { [Player]: number } = {}
 -- RUSH-STAGE-001（Codex A1 P1）: 次の回がひとりでに始まるのを待っている子（毎コマ、続けてよい様子かを見る）
 local autoWait: { [Player]: boolean } = {}
 
@@ -196,6 +197,45 @@ local function stageGoal(n: number): number
 	end
 	return if type(g) == "number" and g > 0 then g else 1 -- 0 点の回（何もしなかった）は、いつもクリアにしない
 end
+-- RUN-10MIN-001: ステージごとの目標・えらぶパワー・ボス（説明は Config.SMASH_RUSH.RUN）。STAGE が ON の時だけ
+local RUN = if type(R) == "table" then R.RUN else nil
+local function runOn(): boolean
+	return stageOn() and type(RUN) == "table" and RUN.ENABLED == true and type(RUN.STAGES) == "table" and #RUN.STAGES > 0
+end
+local function stageCount(): number
+	if runOn() then
+		local n = 0
+		for _, g in ipairs(RUN.STAGES) do
+			if g.kind == "boss" and RUN.BOSS ~= true then
+				break -- ボスを入れない間は、その手前まで
+			end
+			n += 1
+		end
+		return math.max(n, 1)
+	end
+	return if type(S.COUNT) == "number" then S.COUNT else 10
+end
+-- 今の回が動いている間だけのパワーの数（1 = 強く・2 = 広く・3 = つながる）
+local function powerOf(player: Player?, index: number): number
+	local s = if player then state[player] else nil
+	if not runOn() or not s or s.endAt == nil or type(s.power) ~= "table" then
+		return 0
+	end
+	-- Codex A1 P2: 見回り（0.5 秒）が回を終わらせる前でも、時間が来た・街を出た・1 対 1 が始まった所で効かなくなる
+	if os.clock() >= s.endAt or not inPlay(player :: Player, true) then
+		return 0
+	end
+	return s.power[index] or 0
+end
+-- パワーをえらんでいる間（答えか時間切れまで、次の回は始めない）
+local function picking(s): boolean
+	return s ~= nil and s.pickUntil ~= nil
+end
+local function takePower(s, index: number)
+	s.pickUntil = nil
+	s.power = s.power or { 0, 0, 0 }
+	s.power[index] = math.min((s.power[index] or 0) + 1, #RUN.STAGES)
+end
 local function tell(player: Player, data)
 	Remotes.Ui:FireClient(player, "rush", data)
 end
@@ -203,8 +243,39 @@ end
 -- RUSH-TEAM-001: 今ラッシュ中の子へ、札の中身を送る。2 人以上が同時にラッシュ中なら、みんなに「みんなで ○点」（合計）も付ける。
 -- only = 点が入った本人（1 人だけの時は本人にだけ送る＝前と同じ）。nil = だれかの回が終わった時（残った子の札を直す）
 local inviteAt: { [Player]: number } = {}
+-- RUN-10MIN-001: 今の回の目標がたっせいできたかを見る。たっせいしたら 1 回だけ知らせる。
+-- 目標が「点」の時は今の点、ほかは s.have（下の progress が数える）
+local function checkGoal(player: Player, s, now: number)
+	local g = s.goal
+	if g == nil or s.met or s.endAt == nil then
+		return
+	end
+	if g.kind == "score" then
+		s.have = s.score
+	end
+	if s.have < g.need then
+		return
+	end
+	s.met = true
+	if g.kind == "boss" then
+		s.endAt = math.min(s.endAt, now + RUN.BOSS_LEFT)
+		Remotes.Ui:FireClient(player, "notice", R.TEXT.run_boss_down)
+	elseif now - (s.startAt or now) >= 1 then -- 回を始めた 1 こでもうたっせい（ステージ 1）なら、「スタート！」の字を消さない
+		Remotes.Ui:FireClient(player, "notice", R.TEXT.run_met)
+	end
+end
+-- 目標の種類が合う時だけ数える（回が動いている間だけ。呼ぶ側が見る）
+local function progress(s, kind: string)
+	if s.goal ~= nil and s.goal.kind == kind and not s.met then
+		s.have = math.min(s.have + 1, s.goal.need)
+	end
+end
 local teamDirty = false -- ほかの子の札の「みんなで」を、次の見回りで直す
 local function tellRunning(now: number, only: Player?)
+	local mine = if only then state[only] else nil
+	if only and mine then
+		checkGoal(only, mine, now) -- RUN-10MIN-001: 札を送る前に見る（ボスをたおした時は、のこりの秒も変わる）
+	end
 	local list = {}
 	local sum = 0
 	for p, st in pairs(state) do
@@ -225,7 +296,10 @@ local function tellRunning(now: number, only: Player?)
 			tell(p, { s = "run", left = math.max(0, st.endAt - now), score = st.score, best = st.best, team = team, round = st.rounds, stars = stars,
 				stage = if stageOn() then st.stage else nil, -- RUSH-STAGE-001: 札の「ステージ○」
 				-- Codex A3 P2: ひとりでに始まった回で、まだ自分でビル・乗り物をこわしていない間だけ false（本人の画面の矢印を光るビルのままにする）
-				did = if stageOn() and st.did == false and st.rounds > 1 then false else nil })
+				did = if stageOn() and st.did == false and st.rounds > 1 then false else nil,
+				-- RUN-10MIN-001: 目標の種類・今の数・要る数（たっせいしたら付けない＝札は点にもどる）・ボスの部品の名前（矢印用）
+				goal = if st.goal and not st.met then { kind = st.goal.kind, have = st.have, need = st.goal.need } else nil,
+				boss = if st.met then nil else st.bossNode })
 			if team ~= nil and not st.teamMarked then
 				st.teamMarked = true
 				PlayTrackService.mark(p, "rushTeam") -- 札に「みんなで」を付けて送った時（1 回の入室で 1 回だけ）
@@ -241,7 +315,7 @@ local L = if type(R) == "table" then R.LINK else nil
 local function linkOn(): boolean
 	return type(L) == "table" and L.ENABLED == true
 end
-local function bank(player: Player, points: number, own: boolean?)
+local function bank(player: Player, points: number, own: boolean?, kind: string?)
 	if not inPlay(player, false) then
 		banked[player] = nil; bankAct[player] = nil -- 街の外・街の 1 対 1・1 倍と分かったら、その場で消す（Codex A2 P1）
 		return
@@ -250,7 +324,7 @@ local function bank(player: Player, points: number, own: boolean?)
 	if linkOn() and player:GetAttribute("GiantTry") == nil and inPlay(player, true) then
 		banked[player] = math.min((banked[player] or 0) + points, R.SCORE_MAX)
 		if own then
-			bankAct[player] = true
+			bankAct[player] = (bankAct[player] or 0) + (if kind == "building" then 1 else 0)
 		end
 	end
 end
@@ -260,6 +334,10 @@ end
 local function autoCancel(player: Player, quiet: boolean?)
 	autoWait[player] = nil
 	local s = state[player]
+	if s ~= nil and picking(s) then
+		-- RUN-10MIN-001: えらぶ板も消える（"off" で画面が消す）。クリアでもらった 1 つは、なくさずに「いつもの 1 つ」で渡す（Codex A2 P2）
+		takePower(s, RUN.DEFAULT)
+	end
 	if s ~= nil and s.autoAt ~= nil then
 		s.autoAt = nil
 		if not quiet and s.endAt == nil and player.Parent == Players then
@@ -277,6 +355,10 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local before = s.best
 	s.endAt = nil
 	s.lastEnd = os.clock()
+	if s.bossId ~= nil then
+		s.bossId, s.bossNode = nil, nil
+		pcall(TownGiantService.endRunBoss, player) -- RUN-10MIN-001: まだ立っているボスを消す（下の introBridge より先）
+	end
 	local firstFull = s.rounds == 1 and full == true
 	-- RUSH-NEXT-001: 1 回目を時間いっぱいまで続けた回の終わり（下の end の知らせに付ける）。
 	-- Codex A2 P2: 回のとちゅうでモンコンを外すなどして RushKeep が 1 度消えた回には付けない（着け直して時間切れまで行っても、案内は前と同じ）
@@ -305,13 +387,19 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local stageText: string? = nil
 	local nextIn: number? = nil
 	local cleared = false
+	local pick = nil -- RUN-10MIN-001: 次のステージまでに、パワーをえらぶ
 	-- Codex A1 P1: 続くのは、この回に自分でビル・乗り物をこわした子だけ（前の回に当てた大はにわを ほかの子がたおした点だけでは続かない）
-	if stageOn() and full == true and score > 0 and s.did == true and s.shrunkRound ~= s.rounds and inPlay(player, true) then
+	if runOn() and full == true and s.met ~= true and s.did ~= true then
+		s.fails = (s.fails or 0) + 1 -- 目標の相手に会えなかった回も数える（次にビルをこわして始めた時、やさしい目標になる）
+	end
+	-- RUN-10MIN-001: 神さま・ボスのステージは、技を当てていれば 0 点でも続く（s.did は自分の技だけで立つ）
+	if stageOn() and full == true and (score > 0 or runOn()) and s.did == true and s.shrunkRound ~= s.rounds and inPlay(player, true) then
 		local n = s.stage or 1
-		local count = if type(S.COUNT) == "number" then S.COUNT else 10
+		local count = stageCount()
 		local goOn = true
-		if score >= stageGoal(n) then
+		if if runOn() then s.met == true else score >= stageGoal(n) then
 			cleared = true
+			s.fails = 0
 			if n <= count then
 				PlayTrackService.mark(player, "sg" .. tostring(n)) -- Config.PLAY_TRACK.ACTS にある番号だけ送られる
 			end
@@ -319,12 +407,20 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 				-- Codex A1 P2: 全ステージ クリアで、ひとりでに続くのは終わり（区切り）。次は、自分でビルをこわせばステージ 1 から
 				s.stage = 1
 				goOn = false
-				stageText = string.format(R.TEXT.stage_all, score)
+				s.power = nil -- RUN-10MIN-001: 次の冒険は 0 から
+				if runOn() then
+					-- 区切りのすぐあとに「ひと休み」で小さくならないように、ほかのステージのあとと同じに HP をもどし、PICK 秒は神さまが手を出さない（Studio 2026-12-30）
+					pcall(StreetFightService.heal, player, nil)
+					pcall(TownGiantService.introBridge, player, RUN.PICK)
+				end
+				stageText = string.format(if runOn() then R.TEXT.run_all else R.TEXT.stage_all, score)
 			else
 				s.stage = n + 1
 				stageText = string.format(R.TEXT.stage_clear, n, score)
+				pick = runOn()
 			end
 		else
+			s.fails = (s.fails or 0) + 1
 			stageText = string.format(R.TEXT.stage_retry, score, n)
 		end
 		-- Codex A1 P2: HP をもどせない子（たおれている・ひと休み中）には、次の回をひとりでに始めない
@@ -332,12 +428,16 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 			local okCall, healed = pcall(StreetFightService.heal, player, nil)
 			goOn = okCall and healed == true
 		end
+		if pick and not goOn then
+			takePower(s, RUN.DEFAULT) -- 次がひとりでに始まらない時も、クリアでもらった 1 つはなくさない
+		end
 		if goOn then
-			nextIn = S.GAP
-			s.autoAt = os.clock() + S.GAP
+			nextIn = if pick then RUN.PICK else S.GAP
+			s.autoAt = os.clock() + nextIn
+			s.pickUntil = if pick then s.autoAt else nil
 			autoWait[player] = true
 			if S.GUARD == true then
-				pcall(TownGiantService.introBridge, player, S.GAP) -- 次の回までの間、歩く神さまは手を出さない（この子から当てた神さまは別・大はにわのウェーブは止まらない）
+				pcall(TownGiantService.introBridge, player, nextIn) -- 次の回までの間、歩く神さまは手を出さない（この子から当てた神さまは別・大はにわのウェーブは止まらない）
 			end
 		end
 	end
@@ -345,7 +445,9 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 		-- RUSH-NEXT-001（Codex A1 P2）: 1 回目を時間いっぱいまで続けた終わりだけの印（本人の画面の案内が「次の光るビル」のままにする合図。ほかの回の終わりには付けない）
 		next = if nextMark then true else nil,
 		-- RUSH-STAGE-001: 次に遊ぶステージの番号・それがひとりでに始まるまでの秒・今の回がクリアだったか（本人の画面の札と音）
-		stage = if nextIn then s.stage else nil, nextIn = nextIn, clear = if cleared then true else nil })
+		stage = if nextIn then s.stage else nil, nextIn = nextIn, clear = if cleared then true else nil,
+		-- RUN-10MIN-001: えらぶ板（今のパワーの数と、次のステージの番号）
+		pick = if pick and nextIn then { power = s.power or { 0, 0, 0 }, next = s.stage or 1 } else nil })
 	Remotes.Ui:FireClient(player, "notice", stageText or string.format(if newBest then R.TEXT.new_best else R.TEXT.done, score))
 	if full then
 		PlayTrackService.mark(player, "rushDone")
@@ -374,10 +476,35 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	local normal = if linkOn() and type(L.SECONDS) == "number" and L.SECONDS > 0 then L.SECONDS else R.SECONDS -- RUSH-LINK-001: 2 回目からの長さ
 	-- 1 回目は今までどおり（FIRST_SECONDS が使えなければ R.SECONDS）。LINK.SECONDS は 2 回目から（Codex A1 P2）
 	local length = if s.rounds > 0 then normal elseif first and first > 0 and first < R.SECONDS then first else R.SECONDS
+	-- RUN-10MIN-001: この回の目標。えらばないまま時間が来ていたら、いつもの 1 つ（DEFAULT）
+	s.goal, s.have, s.met, s.startAt = nil, 0, false, now
+	s.bossId, s.bossNode = nil, nil
+	if runOn() then
+		if picking(s) then
+			takePower(s, RUN.DEFAULT)
+		end
+		s.stage = math.clamp(s.stage or 1, 1, stageCount())
+		local g = RUN.STAGES[s.stage]
+		if (s.fails or 0) >= RUN.EASY_AFTER then
+			g = RUN.EASY
+		end
+		if g.kind == "boss" then
+			local ok, id, node = pcall(TownGiantService.runBoss, player, g.seconds)
+			if ok and id ~= nil then
+				s.bossId, s.bossNode = id, node
+			else
+				g = RUN.EASY -- 立てる所がない・街にもうボスが 2 体いる: 待たせずに、ビルの目標にする
+			end
+		end
+		s.goal = g
+		if s.rounds > 0 and type(g.seconds) == "number" and g.seconds > 0 then
+			length = g.seconds -- 1 回目の長さは今までどおり
+		end
+	end
 	s.endAt = now + length
 	s.score = banked[player] or 0 -- RUSH-LINK-001: 待つ間にこわした分から始める（なければ 0）
 	-- Codex A1 P1: 待つ間に自分でこわしたビル・乗り物の分が入っていれば、この回の「自分でした事」に数える
-	local carried = banked[player] ~= nil and bankAct[player] == true
+	local carried = if banked[player] ~= nil then bankAct[player] else nil -- 数 = 待つ間に直接こわしたビルの数（乗り物だけなら 0）
 	banked[player] = nil; bankAct[player] = nil
 	autoWait[player] = nil
 	s.did = false
@@ -394,7 +521,10 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	if staged then
 		s.stage = s.stage or 1
 	end
-	local goText = if staged and s.rounds > 1 and type(R.TEXT.stage_go) == "string" then string.format(R.TEXT.stage_go, s.stage)
+	local goText = if s.goal and s.rounds > 1 then (if s.goal.kind == "god" or s.goal.kind == "boss"
+			then string.format(R.TEXT["run_go_" .. s.goal.kind], s.stage)
+			else string.format(R.TEXT["run_go_" .. s.goal.kind], s.stage, s.goal.need))
+		elseif staged and s.rounds > 1 and type(R.TEXT.stage_go) == "string" then string.format(R.TEXT.stage_go, s.stage)
 		elseif godOn() and s.rounds > 1 then R.TEXT.go_god
 		else R.TEXT.go
 	Remotes.Ui:FireClient(player, "notice", goText)
@@ -404,6 +534,9 @@ local function begin(player: Player, s, now: number, auto: boolean)
 		PlayTrackService.mark(player, "rushAgain")
 	end
 	if carried then
+		for _ = 1, if s.goal then math.min(carried, s.goal.need) else 0 do
+			progress(s, "building") -- RUN-10MIN-001
+		end
 		acted(player, s) -- 待つ間に自分でこわした分を持って始まった回（自分でこわして始めた回は、add が数える）
 	end
 	-- RUSH-TEAM-001: 街で 13 倍で、ラッシュの外にいる子に「いっしょに」のお知らせ（同じ子には TEAM_INVITE_GAP 秒に 1 回まで・名前は出さない）
@@ -434,6 +567,9 @@ local function addGod(player: Player, kind: string)
 		return
 	end
 	s.score = math.min(s.score + (tonumber(R.POINTS[kind]) or 0), R.SCORE_MAX)
+	if kind == "god_fly" then
+		progress(s, "god") -- RUN-10MIN-001: 自分の技でふっとばした時だけ（たおれた知らせは、前に当てた分でも来るので数えない）
+	end
 	tellRunning(now, player)
 end
 
@@ -455,14 +591,14 @@ local function add(player: Player?, kind: string)
 	if s.endAt ~= nil and now >= s.endAt then
 		-- 見回りより先に時間が来ていた: ここで終わり（この出来事は数えない。Codex P1）。時間いっぱいと数えるのは、今も続けてよい様子の時だけ
 		finish(player, s, true, inPlay(player, false))
-		bank(player, points, own) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
+		bank(player, points, own, kind) -- RUSH-LINK-001: この出来事は、次の回の分に取っておく
 		return
 	end
 	local started = false
 	if s.endAt == nil then
 		-- 回の外: 結果を読む間（HOLD 秒）は始めない。始めた出来事も 1 つ目として数える
-		if now - s.lastEnd < R.HOLD or not canStart(player, now) then
-			bank(player, points, own) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
+		if now - s.lastEnd < R.HOLD or not canStart(player, now) or picking(s) then -- RUN-10MIN-001: えらんでいる間も取っておく
+			bank(player, points, own, kind) -- RUSH-LINK-001: 捨てずに、次の回の分に取っておく
 			return
 		end
 		if stageOn() then
@@ -476,7 +612,7 @@ local function add(player: Player?, kind: string)
 			if S.HEAL == true and s.rounds > 0 then
 				local okCall, healed = pcall(StreetFightService.heal, player, nil)
 				if not (okCall and healed == true) then -- Codex A3 P2: 予定が消えたあとも同じ（1 回目の回だけは HP を見ない）
-					bank(player, points, own)
+					bank(player, points, own, kind)
 					return
 				end
 			end
@@ -488,6 +624,9 @@ local function add(player: Player?, kind: string)
 	end
 	s.score = math.min(s.score + points, R.SCORE_MAX)
 	if own then
+		if kind == "building" then
+			progress(s, "building") -- RUN-10MIN-001
+		end
 		acted(player, s) -- RUSH-STAGE-001
 	end
 	-- RUSH-PEAK-001: 自分でこわしたビル・乗り物だけ星を 1 こ光らせる（大はにわ・まきこまれたビル＝ここへ来ない は数えない）。STARS こで止める
@@ -554,6 +693,12 @@ local function blast(player: Player, s, id: string)
 end
 blastBody = function(player: Player, s, id: string)
 	local round = s.rounds
+	-- RUN-10MIN-001: 「広く」1 つごとに WIDE こ多くまきこむ（WIDE_MAX まで）
+	local most = B.MAX
+	local wide = powerOf(player, 2)
+	if wide > 0 then
+		most = math.max(B.MAX, math.min(B.MAX + wide * RUN.WIDE, RUN.WIDE_MAX))
+	end
 	local function going(): boolean
 		return state[player] == s and s.rounds == round and s.endAt ~= nil and os.clock() < s.endAt and inPlay(player, true)
 	end
@@ -563,8 +708,8 @@ blastBody = function(player: Player, s, id: string)
 	end
 	local hit = 0
 	-- 輪のビルが外れる分、1 こ多くえらんでおく
-	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, B.MAX + 1, nearTry)) do
-		if hit >= B.MAX then
+	for _, nextId in ipairs(TownSmashService.around(id, B.RADIUS, most + 1, nearTry)) do
+		if hit >= most then
 			break
 		end
 		if hit > 0 then
@@ -580,6 +725,7 @@ blastBody = function(player: Player, s, id: string)
 				Remotes.Ui:FireClient(player, "notice", R.TEXT.blast)
 			end
 			s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+			progress(s, "sweep") -- RUN-10MIN-001
 			if round == 1 then
 				PlayTrackService.rushHit(player) -- PLAY-STEPS-003: まきこんだビルも、点を足した破壊として数える
 			end
@@ -634,6 +780,7 @@ local function addChain(player: Player?)
 		return
 	end
 	s.score = math.min(s.score + R.POINTS.building, R.SCORE_MAX)
+	progress(s, "sweep") -- RUN-10MIN-001
 	if s.rounds == 1 then
 		PlayTrackService.rushHit(player) -- PLAY-STEPS-003: つながって吹っ飛んだビルも、点を足した破壊として数える
 	end
@@ -762,6 +909,51 @@ function RushService.init()
 	if godOn() then
 		TownGiantService.onGodBeat(addGod) -- RUSH-GOD-001
 	end
+	-- RUN-10MIN-001: パワー・ボス・えらぶ答え。スイッチが OFF なら、どれもつながない
+	if runOn() then
+		TownGiantService.setDamageOf(function(player: Player): number
+			return 1 + powerOf(player, 1) * RUN.STRONG
+		end)
+		TownSmashService.setChainMax(function(player: Player, base: number): number
+			return math.max(base, math.min(base + powerOf(player, 3) * RUN.CHAIN, RUN.CHAIN_MAX))
+		end)
+		-- 神さま・ボスのステージでは、自分の技が当たった時も「自分でした事」に数える（ふっとばせなかった回も、もう 1 回が続く）
+		TownGiantService.onKidHit(function(player: Player)
+			local s = state[player]
+			if s and s.endAt ~= nil and os.clock() < s.endAt and not s.did and s.goal and (s.goal.kind == "god" or s.goal.kind == "boss") and inPlay(player, true) then
+				acted(player, s)
+				tellRunning(os.clock(), player)
+			end
+		end)
+		TownGiantService.onRunBossDown(function(player: Player, id: number, hit: boolean)
+			local s = state[player]
+			local now = os.clock()
+			if s and s.bossId == id and s.endAt ~= nil and now < s.endAt then
+				if hit then
+					progress(s, "boss")
+				else
+					-- Codex A1 P2: 自分が 1 回も当てないうちに、ほかの子がたおした: たっせいにせず、やさしい目標に変えて時間もわたす
+					s.goal, s.have = RUN.EASY, 0
+					s.bossId, s.bossNode = nil, nil
+					s.endAt = math.max(s.endAt, now + RUN.EASY.seconds)
+				end
+				tellRunning(now, player)
+			end
+		end)
+		Remotes.RushPick.OnServerEvent:Connect(function(player: Player, index: any)
+			local s = state[player]
+			if type(index) ~= "number" or (index ~= 1 and index ~= 2 and index ~= 3) or not picking(s) or s.endAt ~= nil or s.autoAt == nil then
+				return
+			end
+			local now = os.clock()
+			if now >= s.pickUntil or not inPlay(player, false) then
+				return -- 時間切れ（いつもの 1 つになる）・街の外など
+			end
+			takePower(s, index)
+			s.autoAt = math.min(s.autoAt, now + RUN.PICK_GO)
+			tell(player, { s = "picked", stage = s.stage, nextIn = math.max(0, s.autoAt - now) })
+		end)
+	end
 	-- RUSH-CLEAR-001: はじめてのラッシュ（その子の 1 回目）の最中の子がいる間、TownGiantService がウェーブ 1 を待たせる
 	TownGiantService.setFirstRushProbe(function(): boolean
 		local now = os.clock()
@@ -821,6 +1013,9 @@ function RushService.init()
 		local why = firstWhy(player, was, os.clock(), true)
 		if why then
 			PlayTrackService.rushEnd(player, why)
+		end
+		if was ~= nil and was.bossId ~= nil then
+			pcall(TownGiantService.endRunBoss, player) -- RUN-10MIN-001
 		end
 		state[player] = nil
 		inviteAt[player] = nil

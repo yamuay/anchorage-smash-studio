@@ -43,6 +43,9 @@ local rushEnd: number? = nil -- RUSH-FOCUS-001: 自分のラッシュが終わ�
 local rushNext = false -- RUSH-NEXT-001: 1 回目を時間いっぱいまで続けた終わりの知らせ（next）を受けて、次の回・off がまだ来ていない
 local rushRound = 1 -- RUSH-GOD-001: その回が、この入室の何回目か（サーバーの知らせ）
 local rushNeed = false -- RUSH-STAGE-001（Codex A3 P2）: ひとりでに始まった回で、まだ自分でビル・乗り物をこわしていない（サーバーの did = false）
+local rushGoal: string? = nil -- RUN-10MIN-001: 今の回の目標の種類（たっせいしたあと・RUN が OFF なら nil）
+local rushStage = false -- RUN-10MIN-001: 今の回が「冒険」の回か（目標をたっせいしたあとも true）
+local rushBoss: string? = nil -- RUN-10MIN-001: 自分のボスの部品の名前（Workspace.TownGiants の子）
 local arrowHolder, arrowMark, arrowDist
 local shown = false
 local onChange: (() -> ())? = nil
@@ -225,6 +228,7 @@ local function current(): (string?, Vector3?, number?)
 		local wantGod = ST ~= nil and not arrowsOver and rushEnd ~= nil and os.clock() < rushEnd and rushRound > 1
 			and not rushNeed -- RUSH-STAGE-001: クリアに要るのはビル・乗り物。こわすまでは目当てを光るビルのままにする（神さまへ向けない）
 			and type(GOD) == "table" and GOD.ENABLED == true
+			and not rushStage -- RUN-10MIN-001: 冒険の回では、目標が神さまの時だけ（すぐ下で）神さまを指す
 		-- RUSH-NEXT-001: 1 回目のラッシュを時間いっぱいまで続けたあと（属性 RushKeep・サーバーだけが立てる）、次の回が始まるまでは、
 		-- 目当てを「次の光るビル」のままにする（ラッシュの札の「次のビルで もう1回」と同じ向き。神さまへは変えない・ビルの ▼ も消さない）
 		local afterRush = (ST :: any) ~= nil and (ST :: any).RUSH_NEXT == true and ringAt ~= nil and rushEnd == nil and rushNext
@@ -257,6 +261,31 @@ local function current(): (string?, Vector3?, number?)
 				return text, ringAt, if type(N.NEAR) == "number" then N.NEAR else 30
 			end
 			return text, nil, nil -- 乗り物・名所は、文だけ（行き先は 1 つに決まらない）
+		end
+		-- RUN-10MIN-001: 冒険の回の目標が神さま・ボスの間は、それを指す（はじめの案内の間でも同じ）。ほかの目標は、下の「光るビル」
+		if rushStage and rushEnd ~= nil and os.clock() < rushEnd and (rushGoal == "god" or rushGoal == "boss") then
+			wasRushing = true
+			local left = math.max(0, math.ceil(rushEnd - os.clock()))
+			local near = if ST ~= nil then ST.ARROW_NEAR else 60
+			if rushGoal == "boss" then
+				local folder = Workspace:FindFirstChild("TownGiants")
+				local node = if folder and rushBoss then folder:FindFirstChild(rushBoss) else nil
+				local at = if node then TownGiants.posOf(node) or node:GetAttribute("P") else nil
+				if node ~= nil and typeof(at) == "Vector3" then
+					onGod, god = true, node -- 毎コマの見回り（下の Heartbeat）が、このボスの見えている体について行く
+					mark = at + Vector3.new(0, godTop(node), 0)
+					return string.format(T.rush_boss, left), at, near
+				end
+				return string.format(T.rush_boss, left), nil, nil
+			end
+			local at = if ST ~= nil then pickGod(pos) else nil
+			if at ~= nil and god ~= nil then
+				local p = TownGiants.posOf(god) or at
+				onGod = true
+				mark = p + Vector3.new(0, godTop(god), 0)
+				return string.format(T.rush_god, left), p, near
+			end
+			return string.format(T.rush_god, left), nil, nil
 		end
 		if afterRush then
 			wasRushing = true -- 神さまのそばにいた秒は、この間も数えない（ラッシュの間と同じ）
@@ -560,11 +589,15 @@ function NavGuide.init()
 		elseif event == "giantTargetOff" then
 			ringAt = nil
 			ringLost = os.clock()
-		elseif event == "rush" and type(data) == "table" and data.s ~= "invite" then
+		elseif event == "rush" and type(data) == "table" and data.s ~= "invite" and data.s ~= "picked" then
 			-- RUSH-FOCUS-001: 残りの秒は RushHud と同じく、知らせが届いた時からこの画面で数える
 			rushEnd = if data.s == "run" and type(data.left) == "number" then os.clock() + data.left else nil
 			rushRound = if type(data.round) == "number" then data.round else 1
 			rushNeed = data.s == "run" and data.did == false
+			rushGoal = if data.s == "run" and type(data.goal) == "table" and type(data.goal.kind) == "string" then data.goal.kind else nil
+			rushBoss = if data.s == "run" and type(data.boss) == "string" then data.boss else nil
+			local RUN = Config.SMASH_RUSH.RUN
+			rushStage = data.s == "run" and data.stage ~= nil and type(RUN) == "table" and RUN.ENABLED == true
 			rushNext = data.s == "end" and data.next == true -- RUSH-NEXT-001: 次の run・off・ほかの終わりで消える
 		end
 	end)

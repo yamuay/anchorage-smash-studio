@@ -764,6 +764,12 @@ function TownSmashService.setChainGate(fn)
 	chainGate = fn
 end
 
+-- RUN-10MIN-001: 「つながる」のパワーの分だけ、手でなぐったビルから つながる数をふやす（RushService が入れる。返す値 = つながる数）
+local chainMaxOf: ((Player, number) -> number)? = nil
+function TownSmashService.setChainMax(fn: (Player, number) -> number)
+	chainMaxOf = fn
+end
+
 -- kind = "BUILDING" / "GOD" / "PLAYER"
 local function chainOn(kind: string): boolean
 	return type(CH) == "table" and CH.ENABLED == true and CH[kind] == true and type(CH.MAX) == "number" and CH.MAX > 0
@@ -809,6 +815,19 @@ local function chainAllowed(ctx): boolean
 		end
 	end
 	return true
+end
+
+-- RUN-10MIN-001（Codex A2 P2）: このきっかけの index けん目を、今つなげてよいか。CH.MAX までは前と同じ。
+-- パワーで足した分は、こわす時にも、まだパワーが効いているかを見る（回が終わったあとに、足した分のビルを残してこわさない）
+local function extraOk(ctx, index: number): boolean
+	if index <= CH.MAX then
+		return true
+	end
+	if not chainMaxOf or not ctx.owner then
+		return false
+	end
+	local ok, v = pcall(chainMaxOf, ctx.owner, CH.MAX)
+	return ok and type(v) == "number" and index <= math.floor(v)
 end
 
 -- 同時に飛んでいる「つながった」ビルの写しの数（MAX_COPIES をこえたら写しを出さない）
@@ -895,13 +914,13 @@ local function pickNext(fromBoxes, fromCenter: Vector3, dir: Vector3, ctx)
 end
 
 -- next を at 秒後に吹っ飛ばす（その直前に、こわれていないか・体験の子のそばでないか・まだつなげてよいかを見直す）
-local function fireLater(nextB, dir: Vector3, ctx, delay: number)
+local function fireLater(nextB, dir: Vector3, ctx, delay: number, index: number)
 	nextB.chainBusy = ctx -- ほかのきっかけが同じビルを選ばない（同じビルは 1 回だけ）。同じきっかけの体（C）は先に当たってよい（Codex P2）
 	task.delay(delay, function()
 		if nextB.chainBusy == ctx then
 			nextB.chainBusy = nil
 		end
-		if nextB.down or beingHit(nextB) or not chainAllowed(ctx) or nearTryBoxes(nextB.boxes or { nextB }) then
+		if nextB.down or beingHit(nextB) or not chainAllowed(ctx) or not extraOk(ctx, index) or nearTryBoxes(nextB.boxes or { nextB }) then
 			return -- ここで止まる（このきっかけは終わり）
 		end
 		hitBuilding(nextB, dir, nil, true, ctx.owner, nil, ctx)
@@ -909,7 +928,8 @@ local function fireLater(nextB, dir: Vector3, ctx, delay: number)
 end
 
 scheduleNext = function(b, dir: Vector3, ctx): number?
-	if ctx.left <= 0 or not chainAllowed(ctx) then
+	local index = ctx.max - ctx.left + 1
+	if ctx.left <= 0 or not chainAllowed(ctx) or not extraOk(ctx, index) then
 		return nil
 	end
 	local flatDir = flat(dir)
@@ -924,7 +944,7 @@ scheduleNext = function(b, dir: Vector3, ctx): number?
 	ctx.left -= 1
 	local speed = (CH.RUN_SPEED or 26) * TS
 	local delay = math.clamp(gap / math.max(speed, 1), CH.DELAY_MIN or 0.12, CH.DELAY_MAX or 0.45)
-	fireLater(nextB, flatDir, ctx, delay)
+	fireLater(nextB, flatDir, ctx, delay, index)
 	return gap
 end
 
@@ -933,7 +953,14 @@ local function directCtx(attacker: Player?): any?
 	if not attacker or not chainOn("BUILDING") or attacker:GetAttribute("GiantTry") ~= nil then
 		return nil
 	end
-	return { owner = attacker, left = CH.MAX, n = 0, done = {}, direct = true, kind = "BUILDING" }
+	local left = CH.MAX
+	if chainMaxOf then
+		local ok, v = pcall(chainMaxOf, attacker, CH.MAX)
+		if ok and type(v) == "number" then
+			left = math.max(CH.MAX, math.floor(v))
+		end
+	end
+	return { owner = attacker, left = left, max = left, n = 0, done = {}, direct = true, kind = "BUILDING" }
 end
 
 -- B・C の入口: 体（神さま・子）がビルに当たった時のきっかけ。owner = 点をもらう子（神さま・大はにわ・乗り物に飛ばされた時は nil）
@@ -944,7 +971,7 @@ function TownSmashService.newBodyChain(kind: string, owner: Player?): any?
 	if owner and (owner.Parent ~= Players or owner:GetAttribute("GiantTry") ~= nil) then
 		return nil
 	end
-	return { owner = owner, left = CH.MAX, n = 0, done = {}, direct = false, kind = kind }
+	return { owner = owner, left = CH.MAX, max = CH.MAX, n = 0, done = {}, direct = false, kind = kind }
 end
 
 -- B・C: 体が id のビルに当たった。まだ数があり、こわれていなくて、つなげてよいなら 1 回で吹っ飛ばし（体が当たったビルも 1 けんと数える）、

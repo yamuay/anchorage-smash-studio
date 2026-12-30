@@ -1440,6 +1440,18 @@
       "notes": "オーナー 2026-12-29「Robloxの人気ゲームを分析・解析して、このゲームに取り込んでリーチ100を最短で達成する機能を設計してください」の設計書の 1 番。Config.SMASH_RUSH.STAGE.ENABLED = false で前と同じ。保存・ごほうびなし。Studio・Codex・2 人以上・実機は NOT RUN"
     },
     {
+      "id": "RUN-10MIN-001",
+      "title": "10分の冒険の前半（ステージごとにちがう目標・クリアのたびにえらぶパワー・ボスはスイッチ）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "RUSH-STAGE-001",
+        "SMASH-CHAIN-001",
+        "RUSH-GOD-001"
+      ],
+      "notes": "オーナー 2026-12-30 の設計（リーチ100 調べ直しと設計）の 1 番。カードで「『10分の冒険』を先に作る」。Config.SMASH_RUSH.RUN.ENABLED = false で前と同じ。BOSS は false で入れてある。保存・ごほうび・くじなし。Studio・2 人以上・実機は NOT RUN"
+    },
+    {
       "id": "RUSH-LAST-HP-001",
       "title": "ラッシュの回の間は、大はにわ・神さまの技で HP が 0 にならない（ステージの続きが切れない）",
       "passes": false,
