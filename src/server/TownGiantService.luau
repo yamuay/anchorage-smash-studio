@@ -486,6 +486,12 @@ local function arcClear(from: Vector3, to: Vector3, h: number, height: number, b
 		if Workspace:Blockcast(CFrame.new(prev + lift), Vector3.new(body, tall, body), at - prev, rayParams) then
 			return false
 		end
+		-- 逆向きにもなぞる: Blockcast は始めから重なっている物を返さないので、区切りの所でちょうど重なり始める柱を見のがし、
+		-- 川の高架の柱に重なって着いた（写しの Studio の確認 12 回中 4 回）。飛び出す所だけは細い箱（柱のそばからも、はなれる向きへは飛べる）
+		local back = if i == 1 then math.min(body, 4) else body
+		if Workspace:Blockcast(CFrame.new(at + lift), Vector3.new(back, tall, back), prev - at, rayParams) then
+			return false
+		end
 		prev, prevRise = at, rise
 	end
 	-- 着く所の体の高さに物がないか: うすい箱を頭の上から足もとの上へ下ろす。GetPartBoundsInBox はメッシュを外わくの箱で見るので使わない
