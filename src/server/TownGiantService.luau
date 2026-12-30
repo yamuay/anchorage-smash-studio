@@ -1065,6 +1065,7 @@ local function onSwing(attacker, technique)
 		local fast = fastOf(g)
 		g.target, g.helloUntil = attacker, t + (if fast then fast.HELLO else G.HELLO) -- GODS-FAST-001: 早く打ち返す
 		g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
+		g.leapRec = nil -- GODS-WATER-001（Codex A4 P1）: 水で近づけない秒も 0 から
 	end
 	if not big then
 		-- 1 倍の子は足もと: FOOT_WINDOW 秒のうちに FOOT_HITS 回でよろける。
@@ -1159,6 +1160,7 @@ local function waitTick(g, target: Player, t: number, dt: number, dist: number, 
 	g.gaveUp[target] = t + G.GIVE_UP
 	g.target, g.goal, g.stuckFor = nil, nil, 0
 	g.waitTarget, g.waitFor = nil, 0
+	g.leapRec = nil -- GODS-WATER-001（Codex A4 P1）: 水で近づけない秒も 0 から
 	g.swingLock, g.firstSwing = nil, nil
 end
 
@@ -1461,6 +1463,7 @@ local function leapWater(g, dir: Vector3, far: number, w): boolean
 	g.leaping = true
 	g.jumpReadyAt = t + leapT + w.GAP
 	g.leapGap = w.GAP
+	g.stuckFor, g.waitFor = 0, 0 -- 飛べた: 前にたまった待ちの秒で、着いてすぐあきらめない（近づけない秒は leapClock が数える）
 	setState(g, "jump", leapT)
 	publishMove(g, true)
 	return true
@@ -1475,6 +1478,13 @@ local function leapClock(g, target: Player, t: number, dt: number, dist: number,
 		rec = { target = target, best = dist, dist = dist, at = t, on = false }
 		g.leapRec = rec
 	end
+	-- 子が動いて変わったきょりの分は、記録もずらす（神さまが自分で近づけた分だけを見る。子がにげた・ふっとんだあとに
+	-- 追いついているのにあきらめない。Codex A4 P2）
+	local kid = (rootOf(target) :: BasePart).Position
+	if rec.kid then
+		rec.best += flat(kid - g.pos).Magnitude - flat(rec.kid - g.pos).Magnitude
+	end
+	rec.kid = kid
 	rec.dist = dist
 	if not rec.on then
 		return false
@@ -1484,8 +1494,8 @@ local function leapClock(g, target: Player, t: number, dt: number, dist: number,
 		rec.best, rec.at = dist, t
 		return false
 	end
-	if t - rec.tryAt > 4 then
-		rec.on = false -- もう水ではなく陸を追っている: 数えない（陸の追いかけは前と同じ）
+	if t - rec.tryAt > 4 and not wetNow(g) then
+		rec.on = false -- 陸に上がり、もう水ではなく陸を追っている（水の中では、歩く・待つ・回り道の間も数えつづける。Codex A4 P2）: 数えない（陸の追いかけは前と同じ）
 		return false
 	end
 	if hold then
@@ -1822,7 +1832,12 @@ local function think(g, dt: number, anchors)
 	local res = g.res
 	if res then
 		-- 神さま: 子が遠いときは止まって待つ。自分の場所から leash より遠くへ出たら、ねらうのをやめて歩いて帰る
-		if near > res.wake and not wetNow(g) then -- GODS-WATER-001（Codex A3 P1）: 水の中にいる間は、子が遠くても下で自分の場所へ帰る
+		local fromHome = flat(g.pos - res.home).Magnitude
+		if g.wetHome and (g.target or fromHome <= res.leash) then
+			g.wetHome = nil
+		end
+		-- GODS-WATER-001（Codex A3 P1・A4 P2）: 水の中にいる間と、水から帰るとちゅう（wetHome。leash の中へもどるまで）は、子が遠くても休まない
+		if near > res.wake and not wetNow(g) and not g.wetHome then
 			g.target, g.goal = nil, nil
 			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001: ねらう子がいなくなったら守りも消す（Codex #458 A6 P2）
 			if g.vel.Magnitude > 0 then
@@ -1831,7 +1846,6 @@ local function think(g, dt: number, anchors)
 			end
 			return
 		end
-		local fromHome = flat(g.pos - res.home).Magnitude
 		if fromHome > res.leash then
 			if not g.returning then
 				g.returning, g.returnFor, g.goal = true, 0, nil
@@ -2138,6 +2152,7 @@ local function think(g, dt: number, anchors)
 			return
 		end
 		g.goal = res.home
+		g.wetHome = true
 	else
 		g.wetFor, g.wetSeen = 0, nil
 	end
@@ -2455,6 +2470,7 @@ function TownGiantService.firstFoe(player): boolean
 	g.first = player
 	g.target, g.helloUntil = player, t + F.HELLO
 	g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
+	g.leapRec = nil -- GODS-WATER-001（Codex A4 P1）: 水で近づけない秒も 0 から
 	if phase ~= "fight" and introHoldUntil == nil then
 		introHoldUntil = t + F.LIFE
 	end
@@ -2513,6 +2529,7 @@ function TownGiantService.runBoss(player, seconds: number): (number?, string?)
 	g.first, g.runOwner = player, player
 	g.target, g.helloUntil = player, t + G.FIRST_FOE.HELLO
 	g.waitTarget, g.waitFor = nil, 0
+	g.leapRec = nil -- GODS-WATER-001（Codex A4 P1）: 水で近づけない秒も 0 から
 	bossGuard[player] = { from = t, till = t + seconds }
 	local to = flat(hrp.Position - g.pos)
 	if to.Magnitude > 0.01 then
@@ -2632,6 +2649,7 @@ function TownGiantService.crowdHit(player, hrp: BasePart, id: string, damage: nu
 				if g.target == nil and g.state == "walk" then
 					g.target, g.helloUntil = player, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO) -- 仲間に打たれたら、その子の方を向いて相手をする
 					g.waitTarget, g.waitFor = nil, 0 -- GODS-CHASE-004（Codex A2 P2）: think の外でねらいを付けた時も、待ちの秒は 0 から
+					g.leapRec = nil -- GODS-WATER-001（Codex A4 P1）: 水で近づけない秒も 0 から
 				end
 			end
 			g.node:SetAttribute("Hp", math.ceil(g.hp))
