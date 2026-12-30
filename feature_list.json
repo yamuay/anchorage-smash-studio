@@ -1556,6 +1556,14 @@
         "ROBOT-GIANT-FIT-001"
       ],
       "notes": "オーナー 2026-12-29「すべての機能が動いているのか確認してください」の確認（cb9a129）で見つかった見た目の FAIL 3 と広場の食いちがい。写しの place で PC・iPhone 16 横とたて・Galaxy A06 横を確認（progress.md）。足した文なし。実機・2 人以上・Codex は NOT RUN"
+    },
+    {
+      "id": "GODS-WATER-001",
+      "title": "大きな神さまが、川・池・海をジャンプで飛びこえて追ってくる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [],
+      "notes": "オーナー 2026-12-30。計算（src/shared/WaterLeap.luau）は luau CLI で確認（scripts/test-water-leap.py）。足した文なし。Studio Play・Codex・2 人以上・実機は NOT RUN"
     }
   ]
 }

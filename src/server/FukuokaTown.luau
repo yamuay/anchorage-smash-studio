@@ -67,6 +67,7 @@ local function applyYamakasaMeshes()
 	return on
 end
 local WATER_TOP, SEABED_TOP = -0.8, -2.2 -- 水の深さ 1.4。落ちてもジャンプで上がれる
+FukuokaTown.WATER_TOP = WATER_TOP -- GODS-WATER-001: 水の面の高さ（実寸の街でも高さは広げない＝keepHeight）
 
 local COLORS = {
 	land = rgb(214, 212, 200), -- 街の地面（明るい石の色）

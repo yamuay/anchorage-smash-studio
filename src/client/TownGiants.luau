@@ -68,6 +68,8 @@ local FLINCH_SHOW = 0.16 -- GODS-FAST-001: 当たるたびの のけぞりを見
 local ease = GodShadow.ease
 local blendPose = GodShadow.blend
 
+local WATER_RING = Color3.fromRGB(150, 215, 240) -- GODS-WATER-001
+
 local function angles(v: Vector3): CFrame
 	return CFrame.Angles(v.X, v.Y, v.Z)
 end
@@ -491,7 +493,11 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		local from, h, ft = node:GetAttribute("FlyFrom"), node:GetAttribute("FlyH"), node:GetAttribute("FlyT")
 		if typeof(from) == "Vector3" and typeof(h) == "number" and typeof(ft) == "number" and ft > 0 then
 			local u = math.clamp(since / ft, 0, 1)
-			if state == "jump" then
+			local arc = node:GetAttribute("FlyArc")
+			if state == "jump" and arc ~= nil then
+				-- GODS-WATER-001: 水を飛びこえるジャンプは山なり（サーバーの arcClear と同じ式）
+				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+			elseif state == "jump" then
 				-- サーバーが確かめた道すじ（TownGiantService.jumpClear）と同じ 3 本をなぞる: 低いほうの所でまっすぐ上（高いほう＋h まで）→ 横 → まっすぐ下
 				-- （前は上と横へ同時に動いて、屋根のふちの中を通った。Codex #414 P1）
 				local top = math.max(from.Y, p.Y) + h
@@ -658,6 +664,12 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	-- 衝げき・音（見た目だけ）: 打ちぬいたとき・ふっとびはじめ
 	if st ~= look.fxST then
 		look.fxST = st
+		local splash = look.splash
+		look.splash = state == "jump" and node:GetAttribute("FlyArc") == "wet"
+		if splash then
+			-- GODS-WATER-001: 飛んで水の中に着いた時に、足もとに水色の輪
+			shockRing(looksFolder :: Folder, Vector3.new(pos.X, 0.5, pos.Z), G.BODY.RADIUS * size, WATER_RING)
+		end
 		local near = (pos - camPos).Magnitude <= SOUND_DIST
 		if state == "recover" and mv and look.lastAtk then
 			shockRing(looksFolder :: Folder, look.lastAtk, look.lastAtkR, IMPACT)
