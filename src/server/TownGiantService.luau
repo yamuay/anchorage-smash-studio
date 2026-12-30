@@ -1404,8 +1404,11 @@ local function leapWater(g, dir: Vector3, far: number, w): boolean
 	end
 	-- 水で進もうとしている: 子に近づけない秒（leapClock）を数え始める
 	local rec = g.leapRec
-	if rec and g.target == rec.target and not rec.on then
-		rec.on, rec.best, rec.at = true, rec.dist, t
+	if rec and g.target == rec.target then
+		if not rec.on then
+			rec.on, rec.best, rec.at = true, rec.dist, t
+		end
+		rec.tryAt = t
 	end
 	if t < (g.leapTryAt or 0) then
 		return false
@@ -1457,6 +1460,7 @@ local function leapWater(g, dir: Vector3, far: number, w): boolean
 	g.descend, g.detour = nil, nil
 	g.leaping = true
 	g.jumpReadyAt = t + leapT + w.GAP
+	g.leapGap = w.GAP
 	setState(g, "jump", leapT)
 	publishMove(g, true)
 	return true
@@ -1476,8 +1480,12 @@ local function leapClock(g, target: Player, t: number, dt: number, dist: number,
 		return false
 	end
 	if dist < rec.best - 1 then
-		-- 近づけた: 次に水で進もうとした時から数え直す
-		rec.on = false
+		-- いちばん近い記録より近づけた時だけ 0 にもどす（少し進んで少しもどる動きでは消さない。Codex A3 P2）
+		rec.best, rec.at = dist, t
+		return false
+	end
+	if t - rec.tryAt > 4 then
+		rec.on = false -- もう水ではなく陸を追っている: 数えない（陸の追いかけは前と同じ）
 		return false
 	end
 	if hold then
@@ -1769,6 +1777,11 @@ local function think(g, dt: number, anchors)
 		if t < g.stateUntil then
 			return
 		end
+		if g.leapGap then
+			-- GODS-WATER-001（Codex A3 P2）: 回がおくれても、水のジャンプから着いたあとの GAP 秒（子の技が当たる）を残す
+			g.jumpReadyAt = math.max(g.jumpReadyAt or 0, t + g.leapGap)
+			g.leapGap = nil
+		end
 		setState(g, "walk")
 	end
 	if g.flinchUntil and t < g.flinchUntil then
@@ -1809,7 +1822,7 @@ local function think(g, dt: number, anchors)
 	local res = g.res
 	if res then
 		-- 神さま: 子が遠いときは止まって待つ。自分の場所から leash より遠くへ出たら、ねらうのをやめて歩いて帰る
-		if near > res.wake then
+		if near > res.wake and not wetNow(g) then -- GODS-WATER-001（Codex A3 P1）: 水の中にいる間は、子が遠くても下で自分の場所へ帰る
 			g.target, g.goal = nil, nil
 			g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001: ねらう子がいなくなったら守りも消す（Codex #458 A6 P2）
 			if g.vel.Magnitude > 0 then
@@ -1863,6 +1876,7 @@ local function think(g, dt: number, anchors)
 		if target then
 			g.target, g.helloUntil, g.stuckFor = target, math.max(g.helloUntil, t + (if fastOf(g) then fastOf(g).HELLO else G.HELLO)), 0 -- GODS-FAST-001（Codex #458 A2 P3）: ねらい直しも早く。出たばかりの待ち（NEXT-FOE-001 の 3 秒）をちぢめない
 			g.descend = nil -- GODS-CHASE-003: ねらいが付いたら、下りる道（古い場所の組）は捨てる（Codex A1 P2）
+			g.leapRec = nil -- GODS-WATER-001（Codex A3 P1）: 前にねらった時の秒を引きつがない
 			g.offLevelFor, g.waitFor = 0, 0 -- 前の子の「段がちがう秒」「順番待ちの秒」を次の子に持ちこさない（Codex A2 P2）
 		end
 	end
@@ -1872,6 +1886,7 @@ local function think(g, dt: number, anchors)
 		g.waitTarget, g.waitFor = target, 0
 	end
 	if not target then
+		g.leapRec = nil -- GODS-WATER-001
 		g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）: 選び直してもだれもいない＝戦いは終わり。守りを次へ引きつがない
 	end
 	if target then
@@ -2113,7 +2128,7 @@ local function think(g, dt: number, anchors)
 	local water = waterOf(g)
 	local wetIdle = water ~= nil and res ~= nil and wetNow(g)
 	if water and res and wetIdle then
-		g.wetFor = (g.wetFor or 0) + (if g.wetSeen then t - g.wetSeen else 0)
+		g.wetFor = (g.wetFor or 0) + (if g.wetSeen then math.min(t - g.wetSeen, 2) else 0)
 		g.wetSeen = t
 		if g.wetFor >= water.HOME_WAIT then
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
