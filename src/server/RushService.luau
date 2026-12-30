@@ -408,6 +408,11 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 				s.stage = 1
 				goOn = false
 				s.power = nil -- RUN-10MIN-001: 次の冒険は 0 から
+				if runOn() then
+					-- 区切りのすぐあとに「ひと休み」で小さくならないように、ほかのステージのあとと同じに HP をもどし、PICK 秒は神さまが手を出さない（Studio 2026-12-30）
+					pcall(StreetFightService.heal, player, nil)
+					pcall(TownGiantService.introBridge, player, RUN.PICK)
+				end
 				stageText = string.format(if runOn() then R.TEXT.run_all else R.TEXT.stage_all, score)
 			else
 				s.stage = n + 1
@@ -422,6 +427,9 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 		if goOn and S.HEAL == true then
 			local okCall, healed = pcall(StreetFightService.heal, player, nil)
 			goOn = okCall and healed == true
+		end
+		if pick and not goOn then
+			takePower(s, RUN.DEFAULT) -- 次がひとりでに始まらない時も、クリアでもらった 1 つはなくさない
 		end
 		if goOn then
 			nextIn = if pick then RUN.PICK else S.GAP

@@ -2,6 +2,7 @@
 -- 出す・消すはサーバーの知らせ（Remotes.Ui の "rush"）で決まる: { s = "end", pick = { power = { 数, 数, 数 }, next }, nextIn } で出し、
 -- "run"・"off"・"picked"・pick の付かない "end" で消す。送るのは番号 1 つ（Remotes.RushPick: 1〜3）だけで、受け取るか・どう効くかはサーバーが決める。
 -- えらばなければ、時間が来た時にサーバーがいつもの 1 つにする。くじ・お金・保存なし。点めつなし
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -49,6 +50,12 @@ local function place()
 	local left, right = 16, 16
 	if UI.phone() then
 		right = if view.X > view.Y then 170 else 16
+		-- 「大きく／小さく」のボタン（SizeClient）と、まわりの点の輪にかからない所まで（機種で場所がちがうので、今の場所を見る）
+		local sizeGui = Players.LocalPlayer.PlayerGui:FindFirstChild("TownSizeGui")
+		local size = sizeGui and sizeGui:FindFirstChild("SizeButton")
+		if view.X > view.Y and size and size:IsA("GuiObject") and size.AbsoluteSize.X > 0 then
+			right = math.max(right, UI.gui.AbsolutePosition.X + view.X - size.AbsolutePosition.X + 12 + 8)
+		end
 	end
 	local room = view.X - left - right
 	local k = math.max(0.3, math.min(1, room / W, view.Y * 0.4 / H))

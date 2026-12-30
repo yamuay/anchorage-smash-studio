@@ -2832,8 +2832,8 @@ Config.SMASH_RUSH = {
 		STAGES = {
 			{ kind = "building", need = 1 },
 			{ kind = "sweep", need = 3, seconds = 40 },
-			{ kind = "god", need = 1, seconds = 45 },
-			{ kind = "score", need = 80, seconds = 45 },
+			{ kind = "god", need = 3, seconds = 45 },
+			{ kind = "score", need = 150, seconds = 45 }, -- Studio（1 人・歩き・0.7 秒に 1 回打つスクリプト・パワー 3 つ）で 20 秒 215 点・45 秒 545 点。80 点は 11 秒で届いた
 			{ kind = "boss", need = 1, seconds = 75 },
 		},
 		EASY = { kind = "building", need = 3, seconds = 30 },
@@ -2892,9 +2892,9 @@ Config.SMASH_RUSH = {
 		run_boss_down = "ボスを たおした！",
 		run_all = "ぼうけん クリア！ すごい！ %d点",
 		pick_title = "パワーを 1つ えらぼう！　次は ステージ%d",
-		pick_strong = "強く\n神さまと はにわに 強くなる",
-		pick_wide = "広く\n大ドカーンが 広がる",
-		pick_chain = "つながる\nビルが もっと つながる",
+		pick_strong = "強く\n神さま・はにわに\n強くなる",
+		pick_wide = "広く\n大ドカーンが\n広がる",
+		pick_chain = "つながる\nビルが もっと\nつながる",
 		pick_auto = "%d秒で「広く」に なるよ",
 	},
 }
