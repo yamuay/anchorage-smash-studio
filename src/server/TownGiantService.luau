@@ -1890,6 +1890,10 @@ local function think(g, dt: number, anchors)
 		if g.wetHome and not wetNow(g) and (atHome(g) or (fromHome <= res.leash and not marooned(g))) then -- 陸にもどった・自分の場所に着いた。 leash の外では、ねらいが一瞬付いても消さない（Codex A5 P2）
 			g.wetHome = nil
 		end
+		-- GODS-WATER-002: ふっとんで水の上の台に着いた神さまも、子が遠くへ行ったら、休まずに帰る（だれも見ていない所）
+		if near > res.wake and waterOf(g) and not wetNow(g) and g.over and not onRoof(g) and not atHome(g) then
+			g.wetHome = true
+		end
 		-- GODS-WATER-001（Codex A3 P1・A4 P2）: 水の中にいる間と、水から帰るとちゅう（wetHome。leash の中へもどるまで）は、子が遠くても休まない
 		if near > res.wake and not wetNow(g) and not g.wetHome then
 			g.target, g.goal = nil, nil
