@@ -307,9 +307,23 @@ local function wetNow(g): boolean
 	end
 	if g.wetAt ~= g.pos then
 		g.wetAt = g.pos
-		g.wet = g.pos.Y <= FukuokaTown.LAND_TOP + 0.8 and isWater(g.pos)
+		g.over = isWater(g.pos)
+		g.wet = g.over and g.pos.Y <= FukuokaTown.LAND_TOP + 0.8
 	end
 	return g.wet
+end
+
+-- GODS-WATER-002: 水の上の低い台（海の島・さん橋など）に、水からのジャンプで着いた・行き先がなくなって立っている神さまか。
+-- wetNow は「水の面に立っている」だけなので、台の上（高さ 15.6）では、帰る動きがはたらかず、海の島で 350 秒より長く止まった（main a5f856e の確認）。
+-- wetHome のない神さま（歩いて低い橋をわたる間など）は入れない
+local function marooned(g): boolean
+	return waterOf(g) ~= nil and not wetNow(g) and g.over and g.wetHome == true and g.pos.Y <= FukuokaTown.LAND_TOP + G.STEP_OVER + 2 -- 高架・屋根の上は、前からの「下りる」動きにまかせる
+end
+
+-- 自分の場所のすぐそばか（自分の場所が海の台の上の神さまは、そこに立っていてよい。帰りつづけない）
+local HOME_NEAR = 40
+local function atHome(g): boolean
+	return g.res ~= nil and flat(g.pos - g.res.home).Magnitude < HOME_NEAR
 end
 
 -- 建物・高架・山の上の立てる所。平らな地面と STEP_OVER より低い物は standable が見るので nil。街の外・扉の前・かべのような面は立てない。
@@ -342,7 +356,7 @@ end
 
 -- g が at に立つなら、その足もと。roofOk のときは建物の上も（地面と屋根の両方に立てる所＝高架の下は、wantY〔ねらう子の足の高さ〕に近いほう）
 local function spotFor(g, at: Vector3, roofOk: boolean, wantY: number?): Vector3?
-	local ground = standable(at, g.height, wetNow(g)) -- GODS-WATER-001: 水の中にいる神さまは、水の中も歩ける
+	local ground = standable(at, g.height, wetNow(g) or marooned(g)) -- GODS-WATER-001: 水の中にいる神さまは、水の中も歩ける
 	local c = chaseOf(g)
 	if not (roofOk and c and c.ROOF) then
 		return ground
@@ -1444,7 +1458,9 @@ local function leapWater(g, dir: Vector3, far: number, w): boolean
 			return standable(at, g.height)
 		end,
 		wet = function(at)
-			return standable(at, g.height, true)
+			-- GODS-WATER-002: 水の面だけ。水の上の台や岩の上には、水からのジャンプで着かない（着いたあと行き先がなくなる）
+			local spot = standable(at, g.height, true)
+			return if spot and spot.Y <= FukuokaTown.LAND_TOP + 0.8 then spot else nil
 		end,
 		free = function(at)
 			return not occupied(g, at, 0.6)
@@ -1469,6 +1485,7 @@ local function leapWater(g, dir: Vector3, far: number, w): boolean
 	g.leaping = true
 	g.jumpReadyAt = t + leapT + w.GAP
 	g.leapGap = w.GAP
+	g.wetHome = true -- GODS-WATER-002: ねらう子がいなくなったら、水の上（台もふくむ）からは自分の場所へ帰る
 	g.stuckFor, g.waitFor = 0, 0 -- 飛べた: 前にたまった待ちの秒で、着いてすぐあきらめない（近づけない秒は leapClock が数える）
 	setState(g, "jump", leapT)
 	publishMove(g, true)
@@ -1576,7 +1593,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 		-- GODS-CHASE-003: 回り道・下りる道の途中（noCrowd）は、ほかの神さまに近づく向きでも止めない（はば 78 の高架の上で
 		-- 神さまどうしが道をふさぎ合い、ふちへ行けずに上に残った見こみ）
 		-- ただし、一歩の終わりがほかの神さまと大きく重なる所（半分より近い）へは進まない（Codex A1 P2）
-		if (if noCrowd then crowded(g, to) and occupied(g, to, 0.5) else crowded(g, to)) or not (openGround(to) or (wetNow(g) and isWater(to) and not nearDoor(to))) then
+		if (if noCrowd then crowded(g, to) and occupied(g, to, 0.5) else crowded(g, to)) or not (openGround(to) or ((wetNow(g) or marooned(g)) and isWater(to) and not nearDoor(to))) then
 			continue
 		end
 		if G.SMASH_BUILDINGS and not g.res and not nearTry(to) then
@@ -1870,7 +1887,7 @@ local function think(g, dt: number, anchors)
 	if res then
 		-- 神さま: 子が遠いときは止まって待つ。自分の場所から leash より遠くへ出たら、ねらうのをやめて歩いて帰る
 		local fromHome = flat(g.pos - res.home).Magnitude
-		if g.wetHome and fromHome <= res.leash then -- leash の外では、ねらいが一瞬付いても消さない（Codex A5 P2）
+		if g.wetHome and not wetNow(g) and (atHome(g) or (fromHome <= res.leash and not marooned(g))) then -- 陸にもどった・自分の場所に着いた。 leash の外では、ねらいが一瞬付いても消さない（Codex A5 P2）
 			g.wetHome = nil
 		end
 		-- GODS-WATER-001（Codex A3 P1・A4 P2）: 水の中にいる間と、水から帰るとちゅう（wetHome。leash の中へもどるまで）は、子が遠くても休まない
@@ -2177,13 +2194,13 @@ local function think(g, dt: number, anchors)
 	-- GODS-WATER-001: ねらう子がいないのに水の中にいる神さまは、自分の場所へ帰る（前は、近くに陸がない沖で行き先が決まらず、立ったままだった。
 	-- 写しの Studio の確認）。HOME_WAIT 秒たっても陸に上がれなければ、白いけむりで自分の場所へ
 	local water = waterOf(g)
-	local wetIdle = water ~= nil and res ~= nil and wetNow(g)
+	local wetIdle = water ~= nil and res ~= nil and (wetNow(g) or marooned(g))
 	if water and res and wetIdle then
 		g.wetFor = (g.wetFor or 0) + (if g.wetSeen then math.min(t - g.wetSeen, 2) else 0)
 		g.wetSeen = t
-		if g.wetFor >= water.HOME_WAIT then
+		if g.wetFor >= water.HOME_WAIT or (g.wetStuck or 0) >= water.HOME_STUCK then
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
-			g.pos, g.vel, g.goal, g.returning, g.wetFor, g.wetSeen = res.home, Vector3.zero, nil, false, 0, nil
+			g.pos, g.vel, g.goal, g.returning, g.wetFor, g.wetSeen, g.wetStuck, g.wetHome = res.home, Vector3.zero, nil, false, 0, nil, 0, nil
 			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
 			publishMove(g, true)
 			return
@@ -2191,7 +2208,7 @@ local function think(g, dt: number, anchors)
 		g.goal = res.home
 		g.wetHome = true
 	else
-		g.wetFor, g.wetSeen = 0, nil
+		g.wetFor, g.wetSeen, g.wetStuck = 0, nil, 0
 	end
 	-- 歩き回る
 	if g.goal == nil and g.returning and res then
@@ -2219,6 +2236,9 @@ local function think(g, dt: number, anchors)
 				end
 			end
 			if g.goal == nil then
+				if water and g.over and not onRoof(g) and not atHome(g) then
+					g.wetHome = true -- GODS-WATER-002: 水の上の台で行き先が見つからない（ふっとんで着いた時など）→ 次の回から帰る
+				end
 				g.pauseUntil = t + 1
 			end
 		end
@@ -2230,10 +2250,16 @@ local function think(g, dt: number, anchors)
 			g.pauseUntil = t + rng:NextNumber(G.WANDER_PAUSE[1], G.WANDER_PAUSE[2])
 			startSpar(g, t) -- GODS-SHADOW-001: スパーの相手のとなりに着いた
 		elseif step(g, to / dist, math.min(dist, (if g.returning or wetIdle then runSpeed(g) else g.def.wander) * dt), dt, if onRoof(g) then "down" else false, nil, nil, if g.returning or wetIdle then dist else nil) then -- 帰る間・歩き回る間は、屋根から下りるだけ（PC の確認: 帰る途中に高さ 332 のビルへ上がった）
-			g.stuckFor = 0
+			g.stuckFor, g.wetStuck = 0, 0
 		else
 			g.stuckFor += dt
+			if wetIdle then
+				g.wetStuck = (g.wetStuck or 0) + dt -- GODS-WATER-002: 帰る道がない: HOME_STUCK 秒で白いけむり
+			end
 			if g.stuckFor >= 1.5 then
+				if water and g.over and not onRoof(g) and not atHome(g) then
+					g.wetHome = true
+				end
 				g.goal, g.stuckFor = nil, 0
 				g.pauseUntil = t + 0.5
 			end
