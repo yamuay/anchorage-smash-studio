@@ -497,6 +497,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			if state == "jump" and arc ~= nil then
 				-- GODS-WATER-001: 水を飛びこえるジャンプは山なり（サーバーの arcClear と同じ式）
 				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+				look.splash = if arc == "wet" then p else nil
 			elseif state == "jump" then
 				-- サーバーが確かめた道すじ（TownGiantService.jumpClear）と同じ 3 本をなぞる: 低いほうの所でまっすぐ上（高いほう＋h まで）→ 横 → まっすぐ下
 				-- （前は上と横へ同時に動いて、屋根のふちの中を通った。Codex #414 P1）
@@ -661,15 +662,14 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			bob += (pose.hop or 0) * h + (if walking then math.abs(math.cos(look.phase)) * 1.6 * size else 0)
 		end
 	end
+	-- GODS-WATER-001: 飛び終わって水の中に着いた時に 1 回だけ、着いた所の水の面に水色の輪
+	if look.splash and state ~= "jump" then
+		shockRing(looksFolder :: Folder, look.splash + Vector3.new(0, 0.5, 0), G.BODY.RADIUS * size, WATER_RING)
+		look.splash = nil
+	end
 	-- 衝げき・音（見た目だけ）: 打ちぬいたとき・ふっとびはじめ
 	if st ~= look.fxST then
 		look.fxST = st
-		local splash = look.splash
-		look.splash = state == "jump" and node:GetAttribute("FlyArc") == "wet"
-		if splash then
-			-- GODS-WATER-001: 飛んで水の中に着いた時に、足もとに水色の輪
-			shockRing(looksFolder :: Folder, Vector3.new(pos.X, 0.5, pos.Z), G.BODY.RADIUS * size, WATER_RING)
-		end
 		local near = (pos - camPos).Magnitude <= SOUND_DIST
 		if state == "recover" and mv and look.lastAtk then
 			shockRing(looksFolder :: Folder, look.lastAtk, look.lastAtkR, IMPACT)

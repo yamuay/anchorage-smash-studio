@@ -68,4 +68,10 @@ check(l and (l.to.X < 156 or l.to.X > 200), "ほかの神さまのいる岸に�
 -- 10. 太宰府の池（はば 416 × 208）を水の中から出る
 l = WaterLeap.plan(at(100), X, 600, W, world(function(x) return x > 0 and x < 208 end))
 check(l and not l.wet and l.to.X >= 208, "水の中から岸へ上がる")
+-- 11. MIN より短い長さでは飛ばない・水が SEE（5 こ）より先なら飛ばない（Codex A1）
+check(WaterLeap.plan(at(-10), X, W.MIN - 1, W, world(sea)) == nil, "MIN より短い長さでは飛ばない")
+check(WaterLeap.plan(at(-5 * W.STEP + 1), X, 600, W, world(river)) ~= nil, "5 こ先が水なら飛ぶ")
+check(WaterLeap.plan(at(-6 * W.STEP + 1), X, 600, W, world(river)) == nil, "6 こ先の水では飛ばない")
+-- 12. 遠い水の 3 か所がどれもふさがっていれば nil
+check(WaterLeap.plan(at(-10), X, 300, W, world(sea, nil, function(_, to) return math.sqrt((to.X + 10) ^ 2 + to.Z ^ 2) < 230 end)) == nil, "遠い 3 か所がふさがっていれば飛ばない")
 print("PASS")

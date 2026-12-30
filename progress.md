@@ -11,6 +11,7 @@
 - 作り: `Config.TOWN_GODS.GIANT.CHASE.WATER`。一歩の先が水なら、`src/shared/WaterLeap.luau` が着く所をえらび（向こう岸 → だめなら水の中のいちばん遠い所）、`leapWater` が状態 `jump`（属性 `FlyArc`）で飛ばす。クライアントは山なりにえがき、水に着くと水色の輪を出す。道すじは体の大きさの箱でなぞる（`arcClear`）。
 - 読み方: 「神々」は子をおそう大きな神さま。歩き回る間は水へ行かない・大はにわは変えない。
 - 確かめ: 計算の試し `python scripts/test-water-leap.py` PASS・luau-compile・rojo build。**Studio の Play・Codex・2 人以上・実機は NOT RUN**。
+- Codex A1（08ef0ed・FIX-NEEDED・P1 1・P2 3・P3 1）を直した: 飛んでも近づけない秒を数えてあきらめる（`leapTick`）／待ちの間は近づく線をこえて飛ばない／1 回にさがす数の上限（`PER_TICK`）／飛ぶ間は足先まで箱で見る／水の輪は着いた時に 1 回だけ／水の中かは場所が変わるたびに数え直す。
 - 人間が Studio Play で見る 5 項目: (1) 川の向こうの神さまが 1 回で飛んで来る (2) 大濠の池を続けて飛んで来る (3) 海の中に立っていても来て打つ (4) 橋や高架を通りぬけない (5) 子がいなくなると岸へ上がって帰る。
 
 ## RUN-WAIT-HP-001 パワーをえらぶ間も HP が 0 にならない — Claude 2026-12-30
