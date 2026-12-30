@@ -1520,6 +1520,33 @@ local function leapClock(g, target: Player, t: number, dt: number, dist: number,
 	return true
 end
 
+-- GODS-WATER-001: 一歩の先は水だが、今いる所からは飛べない（上に市場の屋根・横に店や木がある）時: 水ぎわまで短く進む。
+-- 前は一歩（約 40 studs）の先が水だと少しも進まず、川の東岸の市場のほとりで 9 回中 7 回あきらめた（写しの Studio の確認）。
+-- 進めたら、次の回に水ぎわからさがし直す
+local CREEP = 2
+local function creepToWater(g, dir: Vector3, dist: number, dt: number, c): boolean
+	local at = g.pos
+	for i = 1, math.floor(dist / CREEP) do
+		local to = g.pos + dir * (i * CREEP)
+		if isWater(to) or crowded(g, to) then
+			break
+		end
+		local spot = standable(to, g.height)
+		if not spot or math.abs(spot.Y - at.Y) > c.JUMP_MIN or not walkClear(at, spot, g.height, c) then
+			break
+		end
+		at = spot
+	end
+	if flat(at - g.pos).Magnitude < CREEP - 0.1 then
+		return false
+	end
+	g.vel = (at - g.pos) / math.max(dt, 1e-3)
+	g.pos = at
+	g.face = dir
+	g.leapTryAt = 0
+	return true
+end
+
 -- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
 -- GODS-CHASE-001: roofOk のとき、神さまは建物の上へも進む（高さが大きく変わる所へはジャンプ）。wantY = ねらう子の足の高さ
 -- roofOk: true＝屋根へも（ジャンプあり）・"down"＝下りるだけ・"level"＝今の段だけ（ジャンプしない。GODS-CHASE-002 の待ちの間）
@@ -1530,6 +1557,9 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 	local w = if far then waterOf(g) else nil
 	local high = w ~= nil and onRoof(g)
 	if w and far and not high and (if wetNow(g) then far >= w.MIN * 2 else isWater(g.pos + dir * dist)) and leapWater(g, dir, far, w) then
+		return true
+	end
+	if w and c and not high and not wetNow(g) and isWater(g.pos + dir * dist) and creepToWater(g, dir, dist, dt, c) then
 		return true
 	end
 	-- 速い一歩（1 回 50〜65 studs）は STEP_CHECK ごとに区切って確かめる（行き先だけを見ると、間の細い建物を通りぬける。Codex #414 P1）
