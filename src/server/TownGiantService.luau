@@ -473,7 +473,7 @@ end
 -- 地面・水の面から STEP_OVER までの低い物は、歩く時と同じくまたぐ。それより高い物（橋・建物）には、足先から頭まで当てない
 -- （前は足もとから 27 studs をいつも外したので、飛んでいる間の足が橋げたに重なりえた。Codex A1 P2）
 local ARC_PARTS = 8
-local function arcClear(from: Vector3, to: Vector3, h: number, height: number, c): boolean
+local function arcClear(from: Vector3, to: Vector3, h: number, height: number, body: number): boolean
 	local base = G.STEP_OVER + 2
 	local prev, prevRise = from, 0
 	for i = 1, ARC_PARTS do
@@ -481,15 +481,16 @@ local function arcClear(from: Vector3, to: Vector3, h: number, height: number, c
 		local rise = 4 * h * u * (1 - u)
 		local at = from:Lerp(to, u) + Vector3.new(0, rise, 0)
 		local low = math.max(2, base - math.min(prevRise, rise)) -- 足もとから箱の下まで
-		local tall = math.max(height - low, 2)
+		local tall = math.max(height - low + h / (ARC_PARTS * ARC_PARTS), 2) -- 山なりは、区切りをむすぶ直線より h / 区切り² だけ高い（Codex A2 P2）
 		local lift = Vector3.new(0, low + tall * 0.5, 0)
-		if Workspace:Blockcast(CFrame.new(prev + lift), Vector3.new(c.JUMP_BODY, tall, c.JUMP_BODY), at - prev, rayParams) then
+		if Workspace:Blockcast(CFrame.new(prev + lift), Vector3.new(body, tall, body), at - prev, rayParams) then
 			return false
 		end
 		prev, prevRise = at, rise
 	end
-	local tall = math.max(height - 2 - base, 2)
-	return #Workspace:GetPartBoundsInBox(CFrame.new(to + Vector3.new(0, base + tall * 0.5, 0)), Vector3.new(c.JUMP_BODY, tall, c.JUMP_BODY), boxParams) == 0
+	-- 着く所の体の高さに物がないか: うすい箱を頭の上から足もとの上へ下ろす。GetPartBoundsInBox はメッシュを外わくの箱で見るので使わない
+	-- （大濠の池は、まわりの当たりを 1 つにまとめたメッシュの外わくに入っていて、どこにも着けなかった。写しの Studio の確認）
+	return Workspace:Blockcast(CFrame.new(to + Vector3.new(0, height - 2, 0)), Vector3.new(body, 1, body), Vector3.new(0, base - height + 2, 0), rayParams) == nil
 end
 
 local function publishWave()
@@ -938,6 +939,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 	g.pos, g.vel = spot, Vector3.zero
 	g.descend, g.detour = nil, nil -- GODS-CHASE-003: ふっとんだら、古い場所から作った道は捨てる（Codex A1 P2）
 	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: ふっとばされたら、待ちの秒を 0 にもどす
+	g.leapRec = nil -- GODS-WATER-001: 水で近づけない秒も、着いた所から数え直す
 	g.flyReadyAt = t + flyT + flyNum(g, "LAND") + flyNum(g, "GAP")
 	g.swingLock = if fast and fast.FLY.SWING_MAX then t + flyT + flyNum(g, "LAND") + fast.FLY.SWING_MAX else nil
 	g.firstSwing = if g.swingLock then g.swingLock + (fast.FLY.FIRST_SWING or 0) else nil
@@ -1167,6 +1169,7 @@ local function startAttack(g, kind: string, center: Vector3)
 	local wind = spec[1] * (if fast then fast.WINDUP else 1) -- GODS-FAST-001: 合図を短く（輪の大きさ・HP をへらす数は前と同じ）
 	g.attack = { kind = kind, center = center, radius = spec[3], damage = spec[2], at = t + wind }
 	g.waitFor = 0 -- GODS-CHASE-004（Codex A2 P2）: 打つ番が来たら、待ちの秒を 0 にもどす
+	g.leapRec = nil -- GODS-WATER-001
 	g.vel = Vector3.zero
 	-- GODS-FIGHT-001: 神さまは技の名前をえらぶ（見た目と、打たれた子のふっとび方だけ。輪・合図の長さ・HP をへらす数は kind のまま）
 	local F = g.res and g.res.fight
@@ -1394,19 +1397,35 @@ end
 
 -- GODS-WATER-001: 水の向こう岸（遠ければ水の中）へ、山なりに飛ぶ。far = 飛んでよい長さ（子の手前まで）。
 -- 飛んだ・着いたばかりで次のジャンプを待っている（その場で止まる）なら true。飛べる所がなければ false（呼んだがわは前と同じ歩き方をする）
--- 飛んだ・待った秒は g.leapSpent に書く（追うがわが leapTick で、近づけているかを見る）
-local function leapWater(g, dir: Vector3, far: number, c, w): boolean
+local function leapWater(g, dir: Vector3, far: number, w): boolean
 	local t = now()
-	if far < w.MIN or t < (g.leapTryAt or 0) then
+	if far < w.MIN then
 		return false
 	end
-	-- 着いたばかり・この回（tick）にさがせる数（PER_TICK）を使い切った: その場で待つ
-	if t < (g.jumpReadyAt or 0) or leapBudget <= 0 then
-		g.leapSpent = 0
+	-- 水で進もうとしている: 子に近づけない秒（leapClock）を数え始める
+	local rec = g.leapRec
+	if rec and g.target == rec.target and not rec.on then
+		rec.on, rec.best, rec.at = true, rec.dist, t
+	end
+	if t < (g.leapTryAt or 0) then
+		return false
+	end
+	-- 着いたばかり・この回（tick）にさがせる数（PER_TICK）を使い切った: その場で待つ（待った神さまは次の回に先にさがす）
+	local ready = t >= (g.jumpReadyAt or 0)
+	if ready and g.leapGrant then
+		g.leapGrant = nil
+		leapBudget += 1 -- この神さまの分として取ってあった
+	end
+	if not ready or leapBudget <= 0 then
+		if ready then
+			g.leapAskAt = g.leapAskAt or t
+		end
+		g.leaping = true
 		g.vel = Vector3.zero
 		g.face = dir
 		return true
 	end
+	g.leapAskAt = nil
 	leapBudget -= 1
 	local leap = WaterLeap.plan(g.pos, dir, far, w, {
 		isWater = isWater,
@@ -1420,7 +1439,7 @@ local function leapWater(g, dir: Vector3, far: number, c, w): boolean
 			return not occupied(g, at, 0.6)
 		end,
 		clear = function(from, to, h)
-			return arcClear(from, to, h, g.height, c)
+			return arcClear(from, to, h, g.height, w.BODY)
 		end,
 	})
 	if not leap then
@@ -1436,36 +1455,45 @@ local function leapWater(g, dir: Vector3, far: number, c, w): boolean
 	g.face = way.Unit
 	g.pos, g.vel = leap.to, Vector3.zero
 	g.descend, g.detour = nil, nil
-	g.leapSpent = leapT
+	g.leaping = true
 	g.jumpReadyAt = t + leapT + w.GAP
 	setState(g, "jump", leapT)
 	publishMove(g, true)
 	return true
 end
 
--- GODS-WATER-001（Codex A1 P1）: 水を飛ぶ・待つ間も、子に近づけているかを見る。いちばん近づいた記録（rec.best）より 1 studs より近くなれば
--- 秒を 0 にもどし、近づけないまま（横へ行き来するなど）WAIT_GIVE 秒たったら、いったんあきらめる。before・after = この一歩の前とあとのきょり
-local function leapTick(g, target: Player, t: number, dt: number, before: number, after: number, chase)
+-- GODS-WATER-001（Codex A1・A2 P1）: 水で進もうとしてから（rec.on）、子にいちばん近づいた時刻をおぼえ、歩き・待ち・さがして失敗・飛んでいる間を
+-- ぜんぶふくめて WAIT_GIVE 秒 近づけなければ、いったんあきらめる（true）。think の頭（着地のあと）で、今のきょりを見て決める。
+-- 水で進もうとしていない間は数えない（陸の追いかけは前と同じ）。hold = 技がとどく所・当てたあとの待ち（秒を進めない）
+local function leapClock(g, target: Player, t: number, dt: number, dist: number, hold: boolean, chase): boolean
 	local rec = g.leapRec
-	if not rec or rec.target ~= target or t - rec.at > 4 then
-		rec = { target = target, best = before, spent = 0, at = t }
+	if not rec or rec.target ~= target then
+		rec = { target = target, best = dist, dist = dist, at = t, on = false }
 		g.leapRec = rec
 	end
-	rec.at = t + g.leapSpent
-	if after < rec.best - 1 then
-		rec.best, rec.spent = after, 0
-		g.stuckFor, g.waitFor = 0, 0
-		return
+	rec.dist = dist
+	if not rec.on then
+		return false
 	end
-	rec.spent += dt + g.leapSpent
-	if rec.spent >= (chase.WAIT_GIVE or 8) then
-		if RunService:IsStudio() then
-			g.node:SetAttribute("WaitOut", string.format("leap %.1f %.1f", rec.spent, t))
-		end
-		g.gaveUp[target] = t + G.GIVE_UP
-		g.target, g.goal, g.stuckFor, g.waitFor, g.leapRec = nil, nil, 0, 0, nil
-		g.swingLock, g.firstSwing = nil, nil
+	if dist < rec.best - 1 then
+		-- 近づけた: 次に水で進もうとした時から数え直す
+		rec.on = false
+		return false
 	end
+	if hold then
+		rec.at += dt
+		return false
+	end
+	if t - rec.at < (chase.WAIT_GIVE or 8) then
+		return false
+	end
+	if RunService:IsStudio() then
+		g.node:SetAttribute("WaitOut", string.format("leap %.1f %.1f", t - rec.at, t))
+	end
+	g.gaveUp[target] = t + G.GIVE_UP
+	g.target, g.goal, g.stuckFor, g.waitFor, g.leapRec, g.detour = nil, nil, 0, 0, nil, nil
+	g.swingLock, g.firstSwing = nil, nil
+	return true
 end
 
 -- dir の向きへ dist 進む（だめなら少し曲がる）。進めたら true
@@ -1473,11 +1501,11 @@ end
 -- roofOk: true＝屋根へも（ジャンプあり）・"down"＝下りるだけ・"level"＝今の段だけ（ジャンプしない。GODS-CHASE-002 の待ちの間）
 local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean | string)?, wantY: number?, noCrowd: boolean?, far: number?): boolean
 	local c = chaseOf(g)
-	g.leapSpent = nil
+	g.leaping = false
 	-- GODS-WATER-001: far（ねらう所までの長さ）があり、一歩の先が水なら、岸ぞいに曲がる前に飛びこえる。水の中なら、近い時は歩き、遠ければまた飛ぶ
 	local w = if far then waterOf(g) else nil
 	local high = w ~= nil and onRoof(g)
-	if w and far and not high and (if wetNow(g) then far >= w.MIN * 2 else isWater(g.pos + dir * dist)) and leapWater(g, dir, far, c, w) then
+	if w and far and not high and (if wetNow(g) then far >= w.MIN * 2 else isWater(g.pos + dir * dist)) and leapWater(g, dir, far, w) then
 		return true
 	end
 	-- 速い一歩（1 回 50〜65 studs）は STEP_CHECK ごとに区切って確かめる（行き先だけを見ると、間の細い建物を通りぬける。Codex #414 P1）
@@ -1543,7 +1571,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 		end
 	end
 	-- GODS-WATER-001: 屋根・高架の上から、すぐ先の水を飛びこえる（まず前と同じ道をさがしてから）
-	if w and far and high and leapWater(g, dir, far, c, w) then
+	if w and far and high and leapWater(g, dir, far, w) then
 		return true
 	end
 	g.vel = Vector3.zero
@@ -1847,6 +1875,7 @@ local function think(g, dt: number, anchors)
 		g.swingLock, g.firstSwing = nil, nil -- GODS-FAST-001（Codex #458 A6 P2）: 選び直してもだれもいない＝戦いは終わり。守りを次へ引きつがない
 	end
 	if target then
+		g.wetFor, g.wetSeen = 0, nil
 		local hrp = rootOf(target) :: BasePart
 		local to = flat(hrp.Position - g.pos)
 		local dist = to.Magnitude
@@ -1881,6 +1910,12 @@ local function think(g, dt: number, anchors)
 		-- GODS-CHASE-002（PC の確認 6 回目）: 待ちで止めるのは、子と同じ段の神さまだけ。高架の上の神さまは、真下の子が打たれつづけて
 		-- 待ちがくり返されると、下りるきっかけがなく 22 秒より長く上に残った（止まった 24 回とも、子が真下で打たれている間）。
 		-- 段がちがう神さまは、待ちの間もジャンプ・回り道で子の段へ来る（打つのは待ちが終わってから＝下の ready）
+		-- GODS-WATER-001: 水を飛んでも近づけないままなら、いったんあきらめる
+		if waterOf(g) and leapClock(g, target, t, dt, dist, resting or (level and dist <= strike), chase) then
+			g.vel = Vector3.zero
+			publishMove(g)
+			return
+		end
 		if resting and level then
 			-- GODS-CHASE-001: 当てたあとの待ち（子のほうを向いて立つ。近くても打たない・ジャンプもしない。Codex #414 P2）
 			-- GODS-CHASE-002: 遠い神さま（REST_NEAR × 技のきょりより遠い）は、待ちの間も地面を歩いて近づく（ジャンプ・屋根へは上がらない）。
@@ -2004,9 +2039,7 @@ local function think(g, dt: number, anchors)
 				return
 			end
 		elseif step(g, dir, stride, dt, true, feetY, nil, dist - reach * 0.6) then
-			if chase and g.leapSpent then
-				leapTick(g, target, t, dt, dist, flat(hrp.Position - g.pos).Magnitude, chase)
-			else
+			if not g.leaping then -- GODS-WATER-001: 水を飛ぶ・待つ間は leapClock が数える
 				g.stuckFor, g.waitFor = 0, 0
 			end
 		elseif dist <= reach * 3 and crowded(g, g.pos + dir * stride) then
@@ -2075,6 +2108,24 @@ local function think(g, dt: number, anchors)
 	else
 		g.descend = nil
 	end
+	-- GODS-WATER-001: ねらう子がいないのに水の中にいる神さまは、自分の場所へ帰る（前は、近くに陸がない沖で行き先が決まらず、立ったままだった。
+	-- 写しの Studio の確認）。HOME_WAIT 秒たっても陸に上がれなければ、白いけむりで自分の場所へ
+	local water = waterOf(g)
+	local wetIdle = water ~= nil and res ~= nil and wetNow(g)
+	if water and res and wetIdle then
+		g.wetFor = (g.wetFor or 0) + (if g.wetSeen then t - g.wetSeen else 0)
+		g.wetSeen = t
+		if g.wetFor >= water.HOME_WAIT then
+			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+			g.pos, g.vel, g.goal, g.returning, g.wetFor, g.wetSeen = res.home, Vector3.zero, nil, false, 0, nil
+			puff(g.pos + Vector3.new(0, g.height * 0.4, 0), g.def.size)
+			publishMove(g, true)
+			return
+		end
+		g.goal = res.home
+	else
+		g.wetFor, g.wetSeen = 0, nil
+	end
 	-- 歩き回る
 	if g.goal == nil and g.returning and res then
 		g.goal, g.stuckFor = res.home, 0
@@ -2111,7 +2162,7 @@ local function think(g, dt: number, anchors)
 			g.goal, g.vel = nil, Vector3.zero
 			g.pauseUntil = t + rng:NextNumber(G.WANDER_PAUSE[1], G.WANDER_PAUSE[2])
 			startSpar(g, t) -- GODS-SHADOW-001: スパーの相手のとなりに着いた
-		elseif step(g, to / dist, math.min(dist, (if g.returning then runSpeed(g) else g.def.wander) * dt), dt, if onRoof(g) then "down" else false, nil, nil, if g.returning or wetNow(g) then dist else nil) then -- 帰る間・歩き回る間は、屋根から下りるだけ（PC の確認: 帰る途中に高さ 332 のビルへ上がった）
+		elseif step(g, to / dist, math.min(dist, (if g.returning or wetIdle then runSpeed(g) else g.def.wander) * dt), dt, if onRoof(g) then "down" else false, nil, nil, if g.returning or wetIdle then dist else nil) then -- 帰る間・歩き回る間は、屋根から下りるだけ（PC の確認: 帰る途中に高さ 332 のビルへ上がった）
 			g.stuckFor = 0
 		else
 			g.stuckFor += dt
@@ -2147,7 +2198,23 @@ end
 
 local function tick(dt: number, slow: boolean)
 	detourBudget = Config.TOWN_GODS.GIANT.CHASE.DETOUR_PER_TICK or 2
+	-- GODS-WATER-001: 1 回にさがす数は PER_TICK まで。前の回までに待った神さまへ、長く待った順に先に分ける
+	-- （think の順番が決まっているので、分けないと、いつも同じ神さまだけがさがせる。Codex A2 P1）
 	leapBudget = if Config.TOWN_GODS.GIANT.CHASE.WATER then Config.TOWN_GODS.GIANT.CHASE.WATER.PER_TICK else 0
+	local asking = {}
+	for _, g in ipairs(giants) do
+		g.leapGrant = nil
+		if g.leapAskAt then
+			table.insert(asking, g)
+		end
+	end
+	table.sort(asking, function(a, b)
+		return a.leapAskAt < b.leapAskAt
+	end)
+	for i = 1, math.min(#asking, leapBudget) do
+		asking[i].leapGrant, asking[i].leapAskAt = true, nil
+		leapBudget -= 1
+	end
 	local list = townPlayers()
 	local t = now()
 	if #list == 0 then

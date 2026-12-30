@@ -487,6 +487,12 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	local st = node:GetAttribute("ST")
 	local since = if typeof(st) == "number" then math.max(0, now - st) else 0
 	local shake = Vector3.zero -- GODS-FAST-001: ふっとびを受け取った時のふるえ（かく姿勢にだけ足す）
+	-- GODS-WATER-001: 水の中に着いた時に 1 回だけ、着いた所の水の面に水色の輪（次のジャンプがもう始まっていても、前の着いた所に出す）
+	local splash = look.splash
+	if splash and (state ~= "jump" or st ~= splash.st) then
+		look.splash = nil
+		shockRing(looksFolder :: Folder, splash.at + Vector3.new(0, 0.2, 0), G.BODY.RADIUS * size, WATER_RING)
+	end
 	-- GODS-FIGHT-001: ふっとんでいる神さまは、飛びはじめ（FlyFrom）から落ちる所（P）へ山なりに
 	-- GODS-CHASE-001: 建物の上へ・下へジャンプする神さま（jump）も同じ山なり
 	if state == "fly" or state == "jump" then
@@ -497,7 +503,7 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			if state == "jump" and arc ~= nil then
 				-- GODS-WATER-001: 水を飛びこえるジャンプは山なり（サーバーの arcClear と同じ式）
 				look.pos = from:Lerp(p, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
-				look.splash = if arc == "wet" then p else nil
+				look.splash = if arc == "wet" then { st = st, at = p } else nil
 			elseif state == "jump" then
 				-- サーバーが確かめた道すじ（TownGiantService.jumpClear）と同じ 3 本をなぞる: 低いほうの所でまっすぐ上（高いほう＋h まで）→ 横 → まっすぐ下
 				-- （前は上と横へ同時に動いて、屋根のふちの中を通った。Codex #414 P1）
@@ -661,11 +667,6 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			offset += f * ((pose.fwd or 0) * h) + (if side.Magnitude > 0.01 then side.Unit * ((pose.side or 0) * h) else Vector3.zero)
 			bob += (pose.hop or 0) * h + (if walking then math.abs(math.cos(look.phase)) * 1.6 * size else 0)
 		end
-	end
-	-- GODS-WATER-001: 飛び終わって水の中に着いた時に 1 回だけ、着いた所の水の面に水色の輪
-	if look.splash and state ~= "jump" then
-		shockRing(looksFolder :: Folder, look.splash + Vector3.new(0, 0.5, 0), G.BODY.RADIUS * size, WATER_RING)
-		look.splash = nil
 	end
 	-- 衝げき・音（見た目だけ）: 打ちぬいたとき・ふっとびはじめ
 	if st ~= look.fxST then
