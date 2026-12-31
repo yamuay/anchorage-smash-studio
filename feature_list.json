@@ -1650,7 +1650,7 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["RUN-STAGE1-001"],
-      "notes": "Config.SMASH_RUSH.FIRST_START。ENABLED = false で前と同じ。はじめての回だけ。足した文なし。rushStart の意味が広がるので、開始の割合は前の版とくらべない。見る数は、体験を終えた人のうちステージ 1・2 をクリアした人と 5 分以上の回。Studio Play・Codex・2 人以上・実機は NOT RUN"
+      "notes": "Config.SMASH_RUSH.FIRST_START。ENABLED = false で前と同じ。はじめての回だけ。足した文なし。rushStart の意味が広がるので、開始の割合は前の版とくらべない。見る数は、体験を終えた人のうちステージ 1・2 をクリアした人と 5 分以上の回。2 人以上・実機・人間の Play は NOT RUN"
     }
   ]
 }
