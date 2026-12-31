@@ -564,7 +564,8 @@ local function build()
 			if current then
 				Zukan.take(current.id, frame)
 				pashaBtn.Visible = false
-				place()
+				place() -- 題を「図鑑へ」の場所まで広げる
+				checkFit()
 			end
 		end, { maxSize = 12, radius = 8 })
 		pashaBtn.Name = "Pasha"
