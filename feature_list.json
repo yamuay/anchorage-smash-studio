@@ -1643,6 +1643,14 @@
       "owner": "claude",
       "depends_on": ["MOTION-BIO-001"],
       "notes": "オーナー 2026-12-31 の 12 の要素。見た目だけ（動き・強さ・大きさ・当たりは同じ）。ナカマルと大はにわは place に置く見本 ReplicatedStorage.HeroLooks（assets/studio/build_hero_looks.luau）がなければ前の体で出る。足した文なし。実機・2 人以上・人間の Play は NOT RUN"
+    },
+    {
+      "id": "RUSH-FIRST-START-001",
+      "title": "はじめてのラッシュを、自分の技でつながってこわれたビルと、体験のあとの待ちの間にこわした分でも始める",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["RUN-STAGE1-001"],
+      "notes": "Config.SMASH_RUSH.FIRST_START。ENABLED = false で前と同じ。はじめての回だけ。足した文なし。rushStart の意味が広がるので、開始の割合は前の版とくらべない。見る数は、体験を終えた人のうちステージ 1・2 をクリアした人と 5 分以上の回。2 人以上・実機・人間の Play は NOT RUN"
     }
   ]
 }
