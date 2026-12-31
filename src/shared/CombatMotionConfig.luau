@@ -149,14 +149,11 @@ end
 CombatMotionConfig.LAND_WAIT = 0.6
 CombatMotionConfig.FLYING = { "flyBack", "flyFront", "flyTuck" }
 
--- 足が床に着いているか。ほかで動かしている体は FloorMaterial がいつも Air のことがあるので、下へのレイでも見る
+-- 足が床に着いているか。下へのレイだけで見る（FloorMaterial は、体を動かした直後は 1.4 studs 浮いていても床と返した・Studio で確認）
 local floorParams = RaycastParams.new()
 floorParams.FilterType = Enum.RaycastFilterType.Exclude
 floorParams.RespectCanCollide = true
 function CombatMotionConfig.onFloor(char, humanoid, root)
-	if humanoid.FloorMaterial ~= Enum.Material.Air then
-		return true
-	end
 	floorParams.FilterDescendantsInstances = { char }
 	floorParams.CollisionGroup = root.CollisionGroup
 	-- 足元までの長さ＋少しの誤差（大きな体でも 0.6 studs まで）。それより下の床は、まだ着いていない
