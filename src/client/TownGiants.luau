@@ -1094,6 +1094,46 @@ local function remove(node: Instance)
 	end
 end
 
+-- TOWN-REALMAP-001: 地図どおりの街（道が広く、遠くまで見える）では、神さまと大はにわの札が画面の上で重なって読めない。
+-- 自分に近い順に見て、もう出した札に重なる札は、この回は出さない（近い相手の札はいつも読める）。今までの街では何もしない
+local TAG_REST = 0.7 -- 一度かくした札は、この秒は出さない（ちらつかない）
+local function declutter(cam: Camera, focus: Vector3, now: number)
+	local shown = {}
+	for _, look in pairs(looks) do
+		local tag = look.anchor:FindFirstChild("GiantTag")
+		if tag and tag:IsA("BillboardGui") and tag.Enabled then
+			local at, on = cam:WorldToViewportPoint(look.anchor.Position + cam.CFrame:VectorToWorldSpace(tag.StudsOffset))
+			if on then
+				table.insert(shown, { look = look, tag = tag, x = at.X, y = at.Y, near = (look.anchor.Position - focus).Magnitude * (if look.tagHid then 1.25 else 1) })
+			end
+		end
+	end
+	table.sort(shown, function(p, q)
+		return p.near < q.near
+	end)
+	local placed = {}
+	for _, s in ipairs(shown) do
+		local pad = if s.look.tagHid then 10 else 0 -- 一度かくした札は、少しはなれてから出す（さかい目でちらつかない）
+		local w, h = s.tag.Size.X.Offset + pad, s.tag.Size.Y.Offset + pad
+		local free = now >= (s.look.tagRest or 0)
+		for _, p in ipairs(placed) do
+			if math.abs(p.x - s.x) < w and math.abs(p.y - s.y) < h then
+				free = false
+				break
+			end
+		end
+		if not free and not s.look.tagHid then
+			s.look.tagRest = now + TAG_REST
+		end
+		s.look.tagHid = not free
+		if free then
+			table.insert(placed, s)
+		else
+			s.tag.Enabled = false
+		end
+	end
+end
+
 local function watch(folder: Instance)
 	for _, node in ipairs(folder:GetChildren()) do
 		add(node)
@@ -1161,6 +1201,9 @@ function TownGiants.init()
 		local focus = if hrp and hrp:IsA("BasePart") then hrp.Position else nil
 		for _, look in pairs(looks) do
 			update(look, dt, now, camPos, focus)
+		end
+		if cam and Workspace:GetAttribute("RealMapLive") == true then
+			declutter(cam, focus or camPos, now)
 		end
 	end)
 end

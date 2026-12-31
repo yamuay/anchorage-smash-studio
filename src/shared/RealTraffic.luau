@@ -53,8 +53,10 @@ function RealTraffic.valid(raw: any): boolean
 		if type(r) ~= "table" or type(r.id) ~= "string" or type(r.look) ~= "string" or not numbers(r.p, 1, 2) or type(r.tracks) ~= "table" or #r.tracks == 0 or not (type(r.cars) == "number" and r.cars >= 1) then
 			return false
 		end
-		if not numbers({ r.deckTop, r.cars, r.carLen, r.gap, r.carW, r.carH, r.dt, r.period }, 1, 8) then
-			return false
+		for _, key in ipairs({ "deckTop", "cars", "carLen", "gap", "carW", "carH", "dt", "period" }) do -- 名前で 1 つずつ（配列にすると、欠けた所の後ろを見ない）
+			if type(r[key]) ~= "number" then
+				return false
+			end
 		end
 		if math.min(r.carLen, r.carW, r.carH, r.dt, r.period) <= 0 then -- 0 で割らない
 			return false

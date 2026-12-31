@@ -202,14 +202,18 @@ end
 -- 近くに無ければ、少し広く（r + 20）さがした部品のてっぺん（6〜30 におさめる）。どちらにも無い所（今の街に無い地区）は出さない。
 -- 高さをさがすとき、ほかの名所（Town13LM100）・都市高速・モール・札そのものの部品は見ない（となりの建物の上に出ないように）。
 -- 近くにほかの札があるとき（宝満山と竈門神社の上宮・名所 100 の札）は、上へずらして重ねない。
-function Town13LM100.bookLabels(K, model: Instance): number
+-- only = 札を出す名所の id（TOWN-REALMAP-001 の別エリア）。nil なら今までどおり全部
+function Town13LM100.bookLabels(K, model: Instance, only: { [string]: boolean }?): number
 	if Geo.ENABLED ~= true then
 		return 0
+	end
+	if only then
+		table.clear(usedLabels) -- 前のエリアの札は、もう別の場所へ動かした
 	end
 	local spots = {}
 	for _, card in ipairs(LandmarkBook.LIST) do
 		local p = card.tag or (card.at and card.at[1])
-		if p then
+		if p and (only == nil or only[card.id]) then
 			table.insert(spots, {
 				card = card,
 				c = K.w(p[1], 0, p[2]),
