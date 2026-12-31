@@ -1635,6 +1635,14 @@
       "owner": "claude",
       "depends_on": ["RUN-STAGE2-001"],
       "notes": "Config.SMASH_RUSH.FIRST_SECONDS だけ。30 で前と同じ。足した文なし。見る数は、初回ラッシュを始めた人のうちステージ 2 をクリアした人と、5 分以上の回（クリア率は短くすれば上がるので判定に使わない）。Studio Play・Codex・2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "HERO-CHARS-001",
+      "title": "神々・大はにわ・ナカマル・コーチの見た目を作りこむ（形・画像・関節のさけ目の直し）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["MOTION-BIO-001"],
+      "notes": "オーナー 2026-12-31 の 12 の要素。見た目だけ（動き・強さ・大きさ・当たりは同じ）。ナカマルと大はにわは place に置く見本 ReplicatedStorage.HeroLooks（assets/studio/build_hero_looks.luau）がなければ前の体で出る。足した文なし。実機・2 人以上・人間の Play は NOT RUN"
     }
   ]
 }
