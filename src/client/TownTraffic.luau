@@ -10,6 +10,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -17,6 +18,7 @@ local Config = require(Shared.Config)
 local Town13Layout = require(Shared.Town13Layout)
 local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 
+local RealTraffic = require(Shared.RealTraffic) -- TOWN-REALMAP-001
 local ClientState = require(script.Parent.ClientState)
 
 local TT = Config.FUKUOKA_TOWN.TRAFFIC
@@ -38,6 +40,7 @@ local nightOn: boolean? = nil
 -- TOWN-015: 吹っ飛んで消えている乗り物（key = road_<道の番号>_<何台目>・rail_<線路の番号>・plane_<番号>。サーバーの TownSmashService と同じ）
 local hidden: { [string]: boolean } = {}
 local FAR_AWAY = CFrame.new(0, -500, 0)
+local cullRange: number? = nil -- TOWN-REALMAP-001: カメラからこれより遠い車は動かさない（1/13 の数字・地図どおりの街だけ）
 
 local ROAD_Y = 0.1 -- 道の板の上
 local GLASS_DAY = Color3.fromRGB(58, 70, 86)
@@ -437,7 +440,7 @@ local function build()
 			local sd = Workspace:GetAttribute("TrafficDelay_" .. ri)
 			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上）
 			local y = if typeof(road.y) == "number" then road.y else ROAD_Y
-			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri, y = y, high = y > 1 }
+			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri, y = y, high = y > 1, bounds = RealTraffic.bounds(line) }
 			local n = #road.vehicles
 			for i, kind in ipairs(road.vehicles) do
 				local rig
@@ -474,8 +477,8 @@ local function build()
 			table.insert(rails, item)
 		end
 	end
-	local ap = Layout.airport
-	local pm = ap.modes[mode] or ap.modes.clear
+	local ap = Layout.airport -- TOWN-REALMAP-001: 地図どおりの街には無い
+	local pm = if ap then ap.modes[mode] or ap.modes.clear else { phases = {} }
 	for i, phase in ipairs(pm.phases) do
 		local tail = TT.PLANE_TAILS[(i - 1) % #TT.PLANE_TAILS + 1]
 		local rig = makePlane(ap.plane, rgb(tail))
@@ -513,10 +516,28 @@ local function update(now: number)
 	table.clear(allParts)
 	table.clear(allCFrames)
 	-- 車とバス
+	local eye = if cullRange and Workspace.CurrentCamera then toMini(Workspace.CurrentCamera.CFrame.Position) else nil
 	for _, road in ipairs(roads) do
 		local base = (now - road.delay) * road.speed
+		local roadNear = eye == nil or RealTraffic.near(road.bounds, eye, cullRange :: number)
 		for _, rig in ipairs(road.vehicles) do
 			local s = base + rig.offset
+			-- TOWN-REALMAP-001: 遠い車は地面の下へ 1 回だけ移して、近づくまで動かさない（スマホの重さ）
+			if eye then
+				local away = not roadNear
+				if not away then
+					local x, z = pointAt(road.line, s)
+					away = (x - eye.X) ^ 2 + (z - eye.Z) ^ 2 > (cullRange :: number) ^ 2
+				end
+				if away then
+					if not rig.away then
+						rig.away = true
+						push(rig, FAR_AWAY)
+					end
+					continue
+				end
+				rig.away = false
+			end
 			local half = rig.len * 0.4
 			-- 点ごとの高さ（ys）がある道は、placeBetween が街の基準の高さに足す
 			push(rig, placeBetween(road.line, s + half, s - half, (origin :: Vector3).Y + (if road.line.ys then 0 else road.y)))
@@ -529,6 +550,18 @@ local function update(now: number)
 		local p = a + (b - a) * u
 		local y = (origin :: Vector3).Y + rail.deckTop + 0.12
 		for k, rig in ipairs(item.cars) do
+			-- TOWN-REALMAP-001: 遠い電車も、車と同じく動かさない（1 両ずつ見る）
+			if eye then
+				local x, z = pointAt(item.line, p - (k - 0.5) * (rail.carLen + rail.gap))
+				if (x - eye.X) ^ 2 + (z - eye.Z) ^ 2 > ((cullRange :: number) * 1.5) ^ 2 then
+					if not rig.away then
+						rig.away = true
+						push(rig, FAR_AWAY)
+					end
+					continue
+				end
+				rig.away = false
+			end
 			local front = p - (k - 1) * (rail.carLen + rail.gap)
 			push(rig, placeBetween(item.line, front, front - rail.carLen, y))
 		end
@@ -563,6 +596,9 @@ local function checkBlocked()
 	for _, road in ipairs(roads) do
 		local blocked = false
 		for _, rig in ipairs(road.vehicles) do
+			if rig.away then
+				continue
+			end
 			for _, pos in ipairs(roots) do
 				local rel = rig.cf:PointToObjectSpace(pos)
 				local fwd = -rel.Z
@@ -606,6 +642,9 @@ local function rescueFromRunway()
 	local o = origin :: Vector3
 	local at = toMini(hrp.Position)
 	local x, z = at.X - o.X, o.Z - at.Z
+	if not Layout.airport then
+		return
+	end
 	local f = Layout.airport.fence
 	if x <= f.x0 or x >= f.x1 or z <= f.z0 or z >= f.z1 or at.Y > o.Y + 14 then
 		return
@@ -723,6 +762,10 @@ function TownTraffic.init()
 		local o = Workspace:GetAttribute("TrafficOrigin")
 		if typeof(o) == "Vector3" then
 			origin = o
+			-- TOWN-REALMAP-001: 地図どおりの街なら、その道すじ。カメラから 450 m（タッチの画面は 280 m）より遠い車は動かさない
+			local real = RealTraffic.active()
+			Layout = if real then RealTraffic.read() else layout
+			cullRange = if real then (if UserInputService.TouchEnabled then 1000 else 1200) / S else nil
 			build()
 		else
 			origin = nil

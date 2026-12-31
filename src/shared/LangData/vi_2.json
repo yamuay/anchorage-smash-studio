@@ -60,6 +60,7 @@
  "モンコンを着ける／外す": "Đội / tháo Mongkol",
  "モンコン台": "Giá Mongkol",
  "モンゴルの大軍がせめてきたあと、昔の天のうの字「てき国こうふく」を大きく写した額が、門にかけられたよ。参道は海まで真っすぐなんだ。門をくぐってふり返ると、参道の先に海の方の鳥居が見えるよ。昔の人は、海の向こうからせめてくる力に負けないよう、この神社にいのったんだ。": "Sau khi đại quân Mông Cổ tấn công, chữ viết của một vị thiên hoàng xưa 'Mong nước địch đầu hàng' được phóng to làm biển treo trên cổng. Lối vào đền chạy thẳng ra biển. Đi qua cổng rồi quay lại, sẽ thấy cổng torii bên bờ biển ở cuối đường. Người xưa đã cầu nguyện ở đây để không thua sức mạnh đến từ bên kia biển.",
+ "モールへワープ": "Dịch chuyển đến trung tâm mua sắm",
  "ヤソマガツヒ": "Yasomagatsuhi",
  "ヤソマガツヒは、よくないことや、わざわいの神さま。「やそ」は「たくさん」、「まが」は「曲がったこと」という意味だよ。こわそうだけれど、わざわいをよく知っているからこそ、それをさける方法も教えてくれる、やくよけの神さまなんだ。高い所から街を見わたす、南公園のてんぼう台にいるよ。": "Yasomagatsuhi là thần của điều không lành và tai ương. 'Yaso' nghĩa là 'rất nhiều', 'maga' nghĩa là 'điều cong vẹo'. Nghe có vẻ đáng sợ, nhưng chính vì hiểu rõ tai ương nên thần cũng chỉ cho ta cách tránh; thần là vị thần trừ tai ách. Thần ở đài ngắm cảnh của công viên Minami, nơi nhìn bao quát thành phố từ trên cao.",
  "ヤマ": "Yama",
@@ -376,6 +377,7 @@
  "地下鉄西新駅から徒歩約20分（博多駅からバスで約30分）": "Đi bộ khoảng 20 phút từ ga tàu điện ngầm Nishijin (khoảng 30 phút đi xe buýt từ ga Hakata)",
  "地下鉄赤坂駅から徒歩約12分": "Đi bộ khoảng 12 phút từ ga tàu điện ngầm Akasaka",
  "地下鉄赤坂駅・大濠公園駅から徒歩約8分": "Đi bộ khoảng 8 phút từ ga tàu điện ngầm Akasaka hoặc Ohorikoen",
+ "地面の高さ: 国土地理院 標高タイル を加工して作成": "Độ cao mặt đất: xử lý từ ô dữ liệu độ cao của GSI Nhật Bản",
  "城は石がきで守りを固めたよ。キックボクシングでも、まずはしっかりガード。守りが強いと、思いきってせめられるんだ。守りの練習では、相手のパンチを手のひらで受ける「パーリング」や、体を少しずらしてよける動きもおぼえよう。守ってから打ち返す「カウンター」は、守りがあるからこそできる技なんだ。": "Thành dùng tường đá để củng cố phòng thủ. Trong kickboxing cũng vậy, trước hết là thủ thế vững chắc. Phòng thủ mạnh thì mới tấn công mạnh dạn được. Khi tập phòng thủ, hãy học cả 'gạt đòn' bằng lòng bàn tay và động tác né bằng cách nghiêng người một chút. 'Phản đòn', đỡ rồi đánh trả, chỉ làm được khi ta biết phòng thủ.",
  "変な人や言葉を見つけたとき": "Khi thấy người lạ hoặc lời nói xấu",
  "変な名前や言葉を見た": "Mình thấy tên hoặc lời nói lạ",
@@ -435,6 +437,7 @@
  "太宰府": "Dazaifu",
  "太宰府のお宮は、学問の神さま。梅の花で有名だよ": "Ngôi đền ở Dazaifu thờ thần học vấn, nổi tiếng với hoa mơ.",
  "太宰府の博物館": "Bảo tàng Dazaifu",
+ "太宰府へワープ": "Dịch chuyển đến Dazaifu",
  "太宰府も 宝満山も、福岡県にあるよ。福岡市の中ではないよ": "Dazaifu và núi Homan đều ở tỉnh Fukuoka, nhưng không nằm trong thành phố Fukuoka.",
  "太宰府・宝満山": "Dazaifu · Núi Homan",
  "太宰府天満宮": "Đền Dazaifu Tenmangu",
@@ -689,6 +692,5 @@
  "海の神様をまつる神社で、全国の海の神様の神社のもとと言われているよ。シカの角がたくさんおさめられているんだ。志賀島にあって、昔から海で働く人たちに大切にされてきたよ。「海の神様のふるさと」ともよばれ、神社のおかの上からは、玄界灘の青い海を見わたすことができるんだ。": "Ngôi đền thờ các vị thần biển, được cho là gốc của các đền thần biển trên khắp Nhật Bản. Ở đây có rất nhiều sừng hươu được dâng cúng. Đền nằm trên đảo Shikanoshima, từ xưa được những người làm nghề biển trân trọng. Còn được gọi là 'quê hương của thần biển', từ ngọn đồi của đền có thể nhìn ra biển Genkai xanh thẳm.",
  "海へ帰った姉のかわりに、タマヨリヒメは陸にのこって、姉の赤ちゃんを大切に育てたよ。後に、その子とふうふになって、四人の子どもを生んだんだ。その末っ子が、日本の最初の天のうになったと言われているよ。それで、子育てや、えんむすびの神さまとして、大切にされているんだ。": "Thay người chị đã trở về biển, Tamayori-hime ở lại trên bờ và chăm chút nuôi đứa con của chị. Về sau thần nên vợ chồng với người con ấy và sinh bốn người con. Người ta nói người con út trở thành vị Thiên hoàng đầu tiên của Nhật Bản. Vì vậy thần được quý trọng như nữ thần nuôi dạy con và se duyên.",
  "海をうめ立てて作った島の中の、広い公園。池やしばふの広場があって、のんびり遊べるよ。公園の中には、緑の屋根がぐるぐるとうずをまいたような、ふしぎな形の建物があるんだ。その屋根の上は歩いて登れて、中には植物がたくさん育っているよ。新しい町の真ん中にある、自然と遊べる公園なんだ。": "Công viên rộng trên hòn đảo được tạo ra bằng cách lấn biển. Có hồ nước và bãi cỏ để thong thả vui chơi. Trong công viên có tòa nhà hình dáng lạ, mái xanh xoắn tròn như xoáy nước. Có thể đi bộ lên mái, và bên trong có rất nhiều cây cối. Đây là công viên giữa thị trấn mới, nơi có thể vui chơi cùng thiên nhiên.",
- "海をかきまぜる時は、大きなヘビをつなのかわりに山にまきつけて、神さまたちと、そのライバルたちが、両方から引っぱったと言われているよ。長い間かきまぜると、海の中から、白いゾウや月、女神ラクシュミー、そして薬のつぼを持った医者の神さまが出てきたんだ。みんなをささえたクールマが、一番の力持ちだね。": "Người ta kể rằng khi khuấy biển, một con rắn lớn được quấn quanh núi thay dây thừng, các vị thần và những đối thủ của họ kéo từ hai phía. Khuấy thật lâu thì từ biển hiện ra voi trắng, mặt trăng, nữ thần Lakshmi và vị thần y cầm bình thuốc. Kurma, vị đã nâng đỡ tất cả, mới là người khỏe nhất.",
- "温室の中は、冬でもあたたかいよ。サボテンや、南の国の大きな葉っぱの植物を見ることができるんだ。めずらしい食虫植物や、色あざやかなランの花もあるよ。温室の中を歩くと、まるで南の国のジャングルをぼうけんしているような気分になれるんだ。寒い日に入ると、ほっとあたたかくなるよ。": "Bên trong nhà kính ấm áp cả vào mùa đông. Có thể xem xương rồng và cây lá to của các xứ phương nam. Còn có cây ăn côn trùng hiếm và hoa lan rực rỡ. Đi trong nhà kính, cảm giác như đang thám hiểm rừng rậm phương nam. Ngày lạnh bước vào sẽ thấy ấm lên ngay."
+ "海をかきまぜる時は、大きなヘビをつなのかわりに山にまきつけて、神さまたちと、そのライバルたちが、両方から引っぱったと言われているよ。長い間かきまぜると、海の中から、白いゾウや月、女神ラクシュミー、そして薬のつぼを持った医者の神さまが出てきたんだ。みんなをささえたクールマが、一番の力持ちだね。": "Người ta kể rằng khi khuấy biển, một con rắn lớn được quấn quanh núi thay dây thừng, các vị thần và những đối thủ của họ kéo từ hai phía. Khuấy thật lâu thì từ biển hiện ra voi trắng, mặt trăng, nữ thần Lakshmi và vị thần y cầm bình thuốc. Kurma, vị đã nâng đỡ tất cả, mới là người khỏe nhất."
 }

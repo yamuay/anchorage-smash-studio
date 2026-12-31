@@ -29,6 +29,7 @@ local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local FukuokaTown = require(script.Parent.FukuokaTown)
+local RealCity = require(script.Parent.RealCity) -- TOWN-REALMAP-001
 
 local G = Config.TOWN_GIANTS
 -- GODS-SHADOW-001: 神さまどうしのスパー（OFF・ないときは nil = 前と同じ）
@@ -155,7 +156,7 @@ local function sameLevel(g, hrp: BasePart, player): boolean
 	-- GODS-CHASE-001（Codex #414 P2）: 神さまか子が屋根の上（またげる物より高い所）にいて、子が足をついているときは、ジャンプで上がり下りする差（JUMP_MIN）までを同じ段にする
 	-- （前の 30 のままだと、28 下のとなりの屋根に立つ子に、輪は上の屋根に出たまま当たる）。空中の子と、地面の近くは前と同じ 30
 	local c = g.res and g.res.chase
-	if c and c.ENABLED and c.ROOF and math.max(feet, g.pos.Y) > FukuokaTown.LAND_TOP + G.STEP_OVER + 2 then
+	if c and c.ENABLED and c.ROOF and math.max(feet, g.pos.Y) > FukuokaTown.landAt(g.pos) + G.STEP_OVER + 2 then
 		local humanoid = (player.Character :: Model):FindFirstChildOfClass("Humanoid")
 		if humanoid and humanoid.FloorMaterial ~= Enum.Material.Air then
 			return gap <= c.JUMP_MIN
@@ -230,6 +231,12 @@ local function refreshIgnore()
 		end
 	end
 	rayParams.FilterDescendantsInstances = list
+	-- TOWN-REALMAP-001: 地図どおりの街の地面はなだらかなメッシュ。囲む箱が体と重なって見えるので、空きを見る箱からは外す（足もとはレイで見る）
+	local ground = RealCity.groundFolder()
+	if ground then
+		list = table.clone(list)
+		table.insert(list, ground)
+	end
 	boxParams.FilterDescendantsInstances = list
 end
 
@@ -238,7 +245,7 @@ end
 -- 建物・山・水・街の外・ジムの扉の前は立てない
 -- GODS-WATER-001: wade = true のときは、浅い水の中にも立てる（足もとは水の面）
 local function standable(at: Vector3, height: number, wade: boolean?): Vector3?
-	local land = FukuokaTown.LAND_TOP
+	local land = FukuokaTown.landAt(at)
 	local low = Vector3.new(at.X, land + G.STEP_OVER + 1, at.Z)
 	local ground = Workspace:Raycast(low, Vector3.new(0, -(G.STEP_OVER + 6), 0), rayParams)
 	if not ground or ground.Position.Y < land - 4 then
@@ -252,7 +259,7 @@ local function standable(at: Vector3, height: number, wade: boolean?): Vector3?
 		if not wade then
 			return nil
 		end
-		pos = Vector3.new(pos.X, math.max(pos.Y, FukuokaTown.WATER_TOP), pos.Z)
+		pos = Vector3.new(pos.X, math.max(pos.Y, FukuokaTown.waterAt(pos)), pos.Z)
 	end
 	if nearDoor(pos) then
 		return nil
@@ -271,7 +278,7 @@ end
 
 -- 歩く先の平らな位置が、水・街の外・扉の前でないか（建物をふみつぶす前に見る。だめな向きの建物をこわさない。Codex P2）
 local function openGround(at: Vector3): boolean
-	local probe = Vector3.new(at.X, FukuokaTown.LAND_TOP, at.Z)
+	local probe = Vector3.new(at.X, FukuokaTown.landAt(at), at.Z)
 	return Arena.inTown(probe) and not FukuokaTown.inWater(probe + Vector3.new(0, 1, 0)) and not nearDoor(probe)
 end
 
@@ -296,7 +303,7 @@ end
 
 -- その平らな位置が、街の中の水か
 local function isWater(at: Vector3): boolean
-	local probe = Vector3.new(at.X, FukuokaTown.LAND_TOP, at.Z)
+	local probe = Vector3.new(at.X, FukuokaTown.landAt(at), at.Z)
 	return Arena.inTown(probe) and FukuokaTown.inWater(probe + Vector3.new(0, 1, 0))
 end
 
@@ -308,7 +315,7 @@ local function wetNow(g): boolean
 	if g.wetAt ~= g.pos then
 		g.wetAt = g.pos
 		g.over = isWater(g.pos)
-		g.wet = g.over and g.pos.Y <= FukuokaTown.LAND_TOP + 0.8
+		g.wet = g.over and g.pos.Y <= FukuokaTown.landAt(g.pos) + 0.8
 	end
 	return g.wet
 end
@@ -318,7 +325,7 @@ end
 -- 平らに見てまわりが水の所へは、神さまは歩いて進めない（openGround）ので、台の上では、どうやって着いたかに関係なく、水へ下りてよいことにする。
 -- 高架・屋根の上は、前からの「下りる」動きにまかせる
 local function marooned(g): boolean
-	return waterOf(g) ~= nil and not wetNow(g) and g.over and g.pos.Y <= FukuokaTown.LAND_TOP + G.STEP_OVER + 2
+	return waterOf(g) ~= nil and not wetNow(g) and g.over and g.pos.Y <= FukuokaTown.landAt(g.pos) + G.STEP_OVER + 2
 end
 
 -- 水から帰る時に数える秒（HOME_WAIT・HOME_STUCK）を 0 から（追い始めた・休む・ふっとんだ・自分の場所へ移った）
@@ -336,7 +343,7 @@ end
 -- ふつうは、いちばん上の面。wantY（ねらう子の足の高さ）があり、いちばん上の面がその段よりずっと上（高架の下の低い屋根など。Codex #414 P1）のときは、
 -- 子の段の近くの面を先にさがす（体の高さの空きがあるときだけ。物の中・天井の低い所には立たない）
 local function roofSpot(at: Vector3, slope: number, wantY: number?, height: number): Vector3?
-	local land = FukuokaTown.LAND_TOP
+	local land = FukuokaTown.landAt(at)
 	local probe = Vector3.new(at.X, land, at.Z)
 	if not Arena.inTown(probe) or nearDoor(probe) then
 		return nil
@@ -379,12 +386,12 @@ end
 
 -- 建物の上にいるか（平らな地面と、またげる物の上は入れない）
 -- ＋2: standable は、またげる物（高さ STEP_OVER＋1 まで）の上にも立つ。PC の確認で、高さ 25〜26 の物の上を「屋根」と数えて、歩き回る神さまが上へ上がった
-local function roofLine(): number
-	return FukuokaTown.LAND_TOP + G.STEP_OVER + 2
+local function roofLine(at: Vector3): number
+	return FukuokaTown.landAt(at) + G.STEP_OVER + 2
 end
 
 local function onRoof(g): boolean
-	return g.pos.Y > roofLine()
+	return g.pos.Y > roofLine(g.pos)
 end
 
 -- a から b へ、足もとより上（STEP_OVER より高い所）から頭の少し下までの体の高さを、まっすぐ通れるか
@@ -429,7 +436,7 @@ local function jumpClear(from: Vector3, to: Vector3, c, height: number): boolean
 	end
 	-- GODS-CHASE-002: 着地した体の高さぶん（足もとの上から頭まで）に物がないか（屋根の少し上のはり・ひさし。Codex A1 P1）。
 	-- 地面へ下りる時は、前と同じく STEP_OVER より低い物はまたぐ
-	local base = if to.Y > roofLine() then 1.5 else G.STEP_OVER + 2
+	local base = if to.Y > roofLine(to) then 1.5 else G.STEP_OVER + 2
 	local tall = math.max(height - 2 - base, 2)
 	return #Workspace:GetPartBoundsInBox(CFrame.new(to + Vector3.new(0, base + tall * 0.5, 0)), Vector3.new(w, tall, w), boxParams) == 0
 end
@@ -890,7 +897,7 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 		-- 先の見当: 着地の高さはまだ分からないので、いちばん低い地面（LAND_TOP）まで下りる道すじで見る（屋根の上から下へ飛ぶ時も入る）。
 		-- 着地が決まったら、下で本当の道すじ（クライアントの TownGiants と同じ「飛びはじめ→着地の直線＋山なり」）で見直す（Codex P2）
 		local arc = math.clamp(dist * flyNum(g, "ARC"), F.FLY.ARC_MIN, F.FLY.ARC_MAX)
-		local y, land = g.pos.Y, FukuokaTown.LAND_TOP
+		local y, land = g.pos.Y, FukuokaTown.landAt(g.pos)
 		local id0, _, free = TownSmashService.firstInPath(g.pos, away, dist, g.radius, math.min(y, land) + G.STEP_OVER, math.huge, ctx, function(s: number): number
 			local u = math.clamp(s / dist, 0, 1)
 			return y + (math.min(y, land) - y) * u + arc * arcAt(eased, u)
@@ -906,7 +913,8 @@ local function launchGod(g, technique: string, away: Vector3, attacker: Player?)
 			table.insert(ignore, p)
 		end
 		rayParams.FilterDescendantsInstances = ignore
-		boxParams.FilterDescendantsInstances = ignore
+		local ground = RealCity.groundFolder()
+		boxParams.FilterDescendantsInstances = if ground then table.move(ignore, 1, #ignore, 2, { ground }) else ignore
 	end
 	local ok = pcall(function()
 		for _, k in ipairs(F.FLY.TRY) do
@@ -1467,7 +1475,7 @@ local function leapWater(g, dir: Vector3, far: number, w): boolean
 		wet = function(at)
 			-- GODS-WATER-002: 水の面だけ。水の上の台や岩の上には、水からのジャンプで着かない（着いたあと行き先がなくなる）
 			local spot = standable(at, g.height, true)
-			return if spot and spot.Y <= FukuokaTown.LAND_TOP + 0.8 then spot else nil
+			return if spot and spot.Y <= FukuokaTown.landAt(at) + 0.8 then spot else nil
 		end,
 		free = function(at)
 			return not occupied(g, at, 0.6)
@@ -1593,7 +1601,6 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 		dist = math.min(dist, c.STEP_CHECK * c.STEP_PARTS)
 	end
 	local n = if c then math.max(1, math.ceil(dist / c.STEP_CHECK)) else 1
-	local line = roofLine()
 	for _, turn in ipairs(TURNS) do
 		local d = if turn == 0 then dir else (CFrame.Angles(0, turn, 0) * dir)
 		local to = g.pos + d * dist
@@ -1616,7 +1623,7 @@ local function step(g, dir: Vector3, dist: number, dt: number, roofOk: (boolean 
 				break -- 歩き回る間は、屋根から下りるだけ（上へは上がらない）
 			end
 			-- ジャンプは、屋根へ上がる・屋根から下りる・屋根から屋根のときだけ（地面の低い物は、前と同じくまたいで歩く）
-			if c and c.ROOF and math.abs(spot.Y - at.Y) > c.JUMP_MIN and (spot.Y > line or at.Y > line) then
+			if c and c.ROOF and math.abs(spot.Y - at.Y) > c.JUMP_MIN and (spot.Y > roofLine(spot) or at.Y > roofLine(at)) then
 				if roofOk ~= "level" and jumpClear(at, spot, c, g.height) then -- "level"（待ちの間の歩き）はジャンプしない
 					if not moved then
 						jump = spot
@@ -2173,7 +2180,7 @@ local function think(g, dt: number, anchors)
 		if not d and t >= (g.detourTryAt or 0) and detourBudget > 0 then
 			detourBudget -= 1
 			g.detourTryAt = t + chase.DETOUR_GAP
-			local det = findDetour(g, g.pos, FukuokaTown.LAND_TOP, chase)
+			local det = findDetour(g, g.pos, FukuokaTown.landAt(g.pos), chase)
 			if det then
 				det.untilT = t + chase.DETOUR_SECONDS + flat(det.to - g.pos).Magnitude / math.max(runSpeed(g), 1)
 				g.descend, d = det, det

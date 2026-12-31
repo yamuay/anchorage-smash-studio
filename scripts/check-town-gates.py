@@ -77,7 +77,21 @@ GYM_BLOCK = re.compile(
 )
 if not GYM_BLOCK.search(town) or len(re.findall(r'"Gym(?:MinX|MaxX|FarZ)"', town)) != 3:
     sys.exit("NG: FukuokaTown のジムの下の帯（GymMinX・GymMaxX・GymFarZ）は、if S == 1 then 〜 end の中で 1 回ずつだけ書く。check-town-gates.py も合わせて直す")
-if len(re.findall(r'SetAttribute\("(?:Town(?:Min|Max)[XZ]|TownSeaZ|TownHallZ|Gym\w+|Hall\w+)"', town)) != 16:
+# TOWN-REALMAP-001: 地図どおりの街（REALMAP.ENABLED = true の時だけ）は、範囲の 5 行を RealCity の本当の範囲で書き直す。形が変わったら止める
+REAL_BLOCK = (
+    'if RealCity.enabled() then\n'
+    '\t\tlocal city = RealCity.build(Vector3.new(ox, LAND_TOP, oz))\n'
+    '\t\tif city then\n'
+    '\t\t\tlocal lo, hi = RealCity.bounds()\n'
+    '\t\t\tWorkspace:SetAttribute("TownMinX", lo.X)\n'
+    '\t\t\tWorkspace:SetAttribute("TownMaxX", hi.X)\n'
+    '\t\t\tWorkspace:SetAttribute("TownMinZ", lo.Z)\n'
+    '\t\t\tWorkspace:SetAttribute("TownMaxZ", hi.Z)\n'
+    '\t\t\tWorkspace:SetAttribute("TownSeaZ", nil)\n'
+)
+if town.count(REAL_BLOCK) != 1:
+    sys.exit("NG: FukuokaTown の地図どおりの街の範囲の書き方が変わった。check-town-gates.py を合わせて直す")
+if len(re.findall(r'SetAttribute\("(?:Town(?:Min|Max)[XZ]|TownSeaZ|TownHallZ|Gym\w+|Hall\w+)"', town)) != 21:
     sys.exit("NG: FukuokaTown が街の範囲の属性を書く行の数が変わった。check-town-gates.py を合わせて直す")
 
 door = (d0 + d1) / 2

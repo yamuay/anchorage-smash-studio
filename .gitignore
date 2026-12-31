@@ -30,3 +30,7 @@ Thumbs.db
 scripts/__pycache__/
 __pycache__/
 *.pyc
+
+# 地図のデータから作った数字（TOWN-REALMAP-001）。公開のリポジトリと公開する版に入れない。place に入れる
+RealTrafficLayout.json
+/scripts/plateau/real_city/data/
