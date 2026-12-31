@@ -86,6 +86,9 @@ def main():
     lengths = dict(re.findall(r"(\w+) = ([\d.]+)", re.search(r"CombatMotionConfig\.LENGTH = \{(.*?)\}", config).group(1)))
     for name in CONTACT:
         check(abs(float(lengths.get(name, 0)) - specs[name][0]) < 1e-6, f"{name}: CombatMotionConfig.LENGTH とちがう")
+    ik = open(os.path.join(os.path.dirname(OUT), "CombatIK.luau"), encoding="utf-8").read()
+    plants = {n: (float(a), float(b)) for n, a, b in re.findall(r"(?m)^\t(\w+) = \{.*plant = \{ ([\d.]+), ([\d.]+) \}", ik)}
+    check(plants == STEPS, f"CombatIK の足を止める間が STEPS とちがう {plants}")
     for name in [n for n in specs if not n.endswith("Legs") and n != "stanceMove"]:
         length, frames = merged(specs, name)
         k = [(t, fk(p)) for t, p in frames]
@@ -103,9 +106,16 @@ def main():
                     a, b = STEPS[name]
                     on = np.array([a - 1e-6 <= t <= b + 1e-6 for t, _ in k])
                     slide = max(slide, float(np.linalg.norm((balls[on] - balls[on][0])[:, [0, 2]], axis=1).max()))
-                    walk = np.linalg.norm(np.diff(balls, axis=0)[:, [0, 2]], axis=1)
-                    up = np.maximum(balls[1:, 1], balls[:-1, 1]) - (G + BALL[1])
-                    check(not ((walk > 0.03) & (up < 0.01)).any(), f"{name}: 足をうかせずに運んでいる")
+                    drag, start = 0, None  # 床に付いている間ごとに、付いた所からのずれを見る（少しずつ引きずるのも見つける）
+                    for ball in balls:
+                        if ball[1] - (G + BALL[1]) >= 0.01:
+                            start = None
+                        elif start is None:
+                            start = ball
+                        else:
+                            drag = max(drag, float(np.linalg.norm((ball - start)[[0, 2]])))
+                    check(drag < 0.08, f"{name}: 足をうかせずに運んでいる {drag:.2f} studs")
+                    note.append(f"引きずり {drag:.3f}")
                 else:
                     slide = max(slide, float(np.linalg.norm((balls - balls[0])[:, [0, 2]], axis=1).max()))
                 check(abs(balls[:, 1] - (G + BALL[1])).max() < (0.12 if step else 0.08), f"{name}: 付けた足が床からはなれる {abs(balls[:, 1] - (G + BALL[1])).max():.2f}")

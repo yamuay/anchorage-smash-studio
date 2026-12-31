@@ -19,11 +19,11 @@ local MOVES: { [string]: any } = {
 	straight = { hit = 0.08, feet = { "Left", "Right" }, limb = "RightHand", root = "RightUpperArm", at = "UpperTorso" },
 	hook = { hit = 0.08, feet = { "Left", "Right" }, limb = "LeftHand", root = "LeftUpperArm", at = "UpperTorso" },
 	uppercut = { hit = 0.08, feet = { "Left", "Right" }, limb = "RightHand", root = "RightUpperArm", at = "UpperTorso" },
-	lowKick = { hit = 0.15, feet = { "Left" }, limb = "RightFoot", root = "RightUpperLeg", at = "LeftUpperLeg" },
-	middleKick = { hit = 0.15, feet = { "Left" }, limb = "RightFoot", root = "RightUpperLeg", at = "LowerTorso" },
-	teep = { hit = 0.15, feet = { "Left" }, limb = "RightFoot", root = "RightUpperLeg", at = "LowerTorso" },
-	knee = { hit = 0.15, feet = { "Left" } },
-	highKick = { hit = 0.3, feet = { "Left" }, limb = "RightFoot", root = "RightUpperLeg", at = "UpperTorso" },
+	lowKick = { hit = 0.15, feet = { "Left" }, plant = { 0.07, 0.21 }, limb = "RightFoot", root = "RightUpperLeg", at = "LeftUpperLeg" },
+	middleKick = { hit = 0.15, feet = { "Left" }, plant = { 0.08, 0.21 }, limb = "RightFoot", root = "RightUpperLeg", at = "LowerTorso" },
+	teep = { hit = 0.15, feet = { "Left" }, plant = { 0.08, 0.22 }, limb = "RightFoot", root = "RightUpperLeg", at = "LowerTorso" },
+	knee = { hit = 0.15, feet = { "Left" }, plant = { 0.08, 0.21 } },
+	highKick = { hit = 0.3, feet = { "Left" }, plant = { 0.22, 0.37 }, limb = "RightFoot", root = "RightUpperLeg", at = "UpperTorso" },
 }
 
 type Rig = { [string]: { control: IKControl, target: Attachment, effector: Attachment? } }
@@ -165,7 +165,7 @@ local function step()
 			end
 			a.feet = nil
 		end
-		if a.feet and t >= 0.05 then
+		if a.feet and t >= a.on then
 			if not a.planted then
 				-- 動きが足を構えの所へ置いてから、その場所をおぼえる
 				a.planted = true
@@ -179,7 +179,7 @@ local function step()
 				end
 				a.feet = keep
 			end
-			local w = math.clamp((t - 0.05) / 0.06, 0, 1) * math.clamp((a.length - t) / 0.16, 0, 1)
+			local w = math.clamp((t - a.on) / a.rise, 0, 1) * math.clamp((a.off - t) / a.fall, 0, 1)
 			for _, c in ipairs(a.feet) do
 				c.control.Enabled = true
 				c.control.Weight = IK.FOOT * w
@@ -240,6 +240,10 @@ function CombatIK.strike(char: Model?, technique: string)
 		end
 	end
 	local a: any = { char = char, root = root, t0 = os.clock(), hit = move.hit, length = CombatMotionConfig.LENGTH[technique] }
+	-- 軸足を床に止める間。ふみこむ技は、足が着いてから、もどり始めるまで
+	local plant = move.plant
+	a.on, a.off = if plant then plant[1] else 0.05, if plant then plant[2] else a.length
+	a.rise, a.fall = if plant then 0.04 else 0.06, if plant then 0.05 else 0.16
 	if flat(root.AssemblyLinearVelocity).Magnitude <= 2 and math.abs(root.AssemblyLinearVelocity.Y) <= 3 then
 		a.feet = {}
 		for _, side in ipairs(move.feet) do
