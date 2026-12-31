@@ -1,7 +1,7 @@
-# 名所15か所の置き方と当たりを、hero_modern_assets.json と _footprint.json から作る（place には触らない）。出力: work/lm3.luau
+# 名所15か所の置き方と当たりを、hero_modern_assets.json と _footprint.json から作る（place には触らない）。出力: DATA/landmarks.json（assets/studio/real_city/landmarks.luau が読む）
 import json
 A=json.load(open('C:/tmp/hero-modern/hero_modern_assets.json',encoding='utf8'));d=A['kits'];HS=1/.28
-L4={'hero_cityhall':(1131,-483,-74.1),'hero_stepgreen':(1206,-333,15.8),'hero_sunpalace':(1180,1037,-50),'hero_asiaart':(1513,66,52)}
+L4=json.load(open(__import__('os').environ['DATA']+'/lm4.json'))
 F=dict(hero_canal='canal',hero_canal_g='canal',hero_station='hakata_station',hero_one='tenjin_one',hero_museum='museum',hero_kokusai='kokusai',hero_dome='dome',hero_ezo='ezo',hero_seatower='seatower',hero_marizon='marizon',hero_shipgarden='shipgarden',hero_kego='kego',hero_kego_g='kego',hero_shipgarden_g='shipgarden')
 OLD=dict(hero_dome='t13m_dome',hero_ezo='t13m_ezo',hero_seatower='seatower_b',hero_marizon='lm_marizon',hero_shipgarden='lm_shipgarden',hero_kego='lm_kego',hero_kego_g='lm_kego_g',hero_shipgarden_g='lm_shipgarden_g')
 S={k:[v['color'],v['normal'],v['roughness'],v['metalness'] or 0] for k,v in A['sets'].items()};K=[]
@@ -24,5 +24,4 @@ for k,v in d.items():
     M=[[n,m['set'],[(p+q)/2 for p,q in zip(m['min_studs'],m['max_studs'])]] for n,m in v['meshes'].items()]
     K.append(dict(n=k,m=v['model'],x=R((x+400)*HS),z=R(-(y+400)*HS),a=a,p=M,c=C,old=OLD.get(k,''),b=B.get(k[:-2] if k.endswith('_g') else k),brk=k!='hero_kego' and not k.endswith('_g')))
 j=json.dumps(dict(S=S,K=K),separators=(',',':'))
-t=open('work/lm3_tpl.luau',encoding='utf8').read().replace('@@',j)
-open('work/lm3.luau','w',encoding='utf8').write(t);print(len(t),len(K))
+open(__import__('os').environ['DATA']+'/landmarks.json','w',encoding='utf8').write(j);print(len(j),len(K))

@@ -1,7 +1,7 @@
 -- 写しに新しい街を組む（自分の写しの編集画面だけ）。部品はテスト用 place から上げた fk_*
 assert(game.PlaceId==0) local H,Ins,SS=game:GetService("HttpService"),game:GetService("InsertService"),game:GetService("ServerStorage") local U="http://localhost:8797/" local t=os.clock()
 local GP=require(game.ReplicatedStorage.Shared.GymPlan:Clone()) local C=require(game.ReplicatedStorage.Shared.Config:Clone())
-local o=C.GYM_PLAN.ORIGIN local d=GP.FACADE.glass[1] local D=C.FUKUOKA_TOWN.REALMAP.DOOR
+local o=C.GYM_PLAN.ORIGIN local d=GP.FACADE.glass[1] local D=H:JSONDecode(H:GetAsync(U.."data/places.json",true)).door
 local root=CFrame.new(o.X+GP.planVector((d[1]+d[2])/2,0,0).X,0,o.Z+GP.planVector(0,0,GP.HALL_STRIP.y0).Z)*CFrame.Angles(0,math.rad(D.yaw),0)*CFrame.new(-D.x,-D.y,-D.z)
 local old=SS:FindFirstChild("RealCity") if old then old:Destroy() task.wait() end
 local kit=Instance.new("Folder") kit.Name="RealCity" kit.Parent=SS
@@ -17,5 +17,6 @@ for _,a in {{"far",72373300946307},{"trees",99865129573335},{"trees",10576430095
 city.ModelStreamingMode=Enum.ModelStreamingMode.Nonatomic
 local rows=Instance.new("Folder") rows.Name="Rows" rows.Parent=kit
 for _,f in H:JSONDecode(H:GetAsync(U.."rows/index.json",true)) do local v=Instance.new("StringValue") v.Name=f:gsub("%.txt$","") v.Value=H:GetAsync(U.."rows/"..f,true) v.Parent=rows end
+for n,f in {Places="places.json",Traffic="traffic.json"} do local v=Instance.new("StringValue") v.Name=n v.Value=H:GetAsync(U.."data/"..f,true) v.Parent=kit end
 local s=Instance.new("StringValue") s.Name="Safe" s.Value=H:GetAsync(U.."safe.txt",true) s.Parent=kit
 return {root=tostring(root),top=n,parts=moved,t=os.clock()-t,cells=#F.cells:GetChildren(),far=#far:GetChildren()}

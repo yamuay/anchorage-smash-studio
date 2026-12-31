@@ -531,7 +531,7 @@ function FukuokaTown.build(parent)
 			for _, name in ipairs({ "TrafficOrigin", "TrafficMode", "PhotoSpot", "PhotoCamera", "PhotoRadius", "WaveZone", "WaveSize", "RallyCenter" }) do
 				Workspace:SetAttribute(name, nil)
 			end
-			-- 車とバス（道すじ = RealTrafficLayout.json）。乗り物はクライアントが動かす。TrafficOrigin は最後に書く
+			-- 車とバス（道すじ = RealCity が出した ReplicatedStorage.RealTrafficLayout）。乗り物はクライアントが動かす。TrafficOrigin は最後に書く
 			if Config.FUKUOKA_TOWN.TRAFFIC and Config.FUKUOKA_TOWN.TRAFFIC.ENABLED == true then
 				Workspace:SetAttribute("TrafficRoot", RealCity.root())
 				Workspace:SetAttribute("TrafficLayout", "RealTrafficLayout")

@@ -3,7 +3,7 @@ import pickle,json,glob,math,numpy as np,shapely
 from scipy.interpolate import CubicSpline
 from shapely.geometry import LineString,Polygon
 R=pickle.load(open('look/cls.pkl','rb'))['rail']
-P=[(1185,3096),(1100,3083),(1000,3056),(900,3020),(800,2996),(700,2977),(600,2963),(500,2955),(400,2949),(300,2945),(200,2944),(100,2938),(0,2929),(-100,2924),(-200,2919),(-300,2918),(-400,2918),(-500,2918),(-600,2918),(-700,2914),(-800,2900),(-900,2884),(-1000,2872),(-1100,2867),(-1200,2867),(-1300,2874),(-1400,2888),(-1500,2911),(-1600,2947),(-1700,2999),(-1800,3074),(-1880,3143)]
+P=[tuple(p) for p in json.load(open(__import__('os').environ['DATA']+'/rail_line.json'))]
 from scipy.interpolate import UnivariateSpline
 t=[-p[0] for p in P];cs=UnivariateSpline(t,[p[1] for p in P],k=4,s=120)
 Y=np.arange(-1185,1881,2.);L=LineString([(float(cs(y)),-y) for y in Y]);n=round(L.length/20)

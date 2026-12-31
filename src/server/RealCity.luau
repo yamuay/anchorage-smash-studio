@@ -6,6 +6,8 @@
 --   Fukuoka（Model）  Ground・Trees・Landmarks・Cells（140 m のます c_<i>_<j> = Atomic の Model。部品の名前 = 建物の id）
 --   Far（Model）      遠くから見る軽い形 fc_<i>_<j>（近くのますが届いたらクライアントの RealCityFar がかくす）
 --   Safe（StringValue） こわれない建物（神社・お寺など）の id
+--   Places（StringValue） 扉の場所と名所の一覧（JSON { door = { x, y, z, yaw }, landmarks = { { id, x, y, r, hero } } }）
+--   Traffic（StringValue） 車とバスと電車の道すじ（JSON。RealTraffic が読む）
 --   Rows（Folder）    建物の四角の表（StringValue）。"#i_j" の行のあとに 1 四角 1 行 "id|x,z,hx,hz,角度,下の高さ,上の高さ"
 -- 表と部品は「北が −Z」の向きで作ってある。ジムの扉（長浜）が街の原点に来て、扉の前が −Z になるように、全体を ROOT で動かす。
 local HttpService = game:GetService("HttpService")
@@ -18,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local LandmarkBook = require(Shared.LandmarkBook)
 local RealLandmarks = require(Shared.RealLandmarks)
+local RealTraffic = require(Shared.RealTraffic)
 
 local RealCity = {}
 
@@ -405,6 +408,15 @@ function RealCity.breathe()
 	end
 end
 
+-- StringValue の JSON を読む。無い・読めない時は nil
+local function readJson(v: Instance?): any?
+	if not (v and v:IsA("StringValue")) then
+		return nil
+	end
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, v.Value)
+	return if ok and type(data) == "table" then data else nil
+end
+
 -- 街を Workspace に出す。戻り値: 街の Model（用意が無ければ nil）。origin = ジムの扉の前の、街の原点（世界の位置・高さは陸の面）
 function RealCity.build(origin: Vector3): Model?
 	local kit = ServerStorage:FindFirstChild("RealCity")
@@ -420,7 +432,18 @@ function RealCity.build(origin: Vector3): Model?
 		warn("[RealCity] こわれない建物（神社・お寺）の一覧が無い。今までの街にする")
 		return nil
 	end
-	local D = R.DOOR
+	-- D = ジムの扉の前（街の原点）の、表の座標（studs・北が −Z）と、扉の前がむく方角（北から右回りの度）
+	local places = readJson(kit:FindFirstChild("Places"))
+	local D = places and places.door
+	local traffic = kit:FindFirstChild("Traffic")
+	if
+		not (type(D) == "table" and type(D.x) == "number" and type(D.y) == "number" and type(D.z) == "number" and type(D.yaw) == "number")
+		or not RealTraffic.valid(readJson(traffic))
+		or not RealLandmarks.load(places.landmarks)
+	then
+		warn("[RealCity] 扉と名所の場所（Places）か、乗り物の道すじ（Traffic）が無いか、形がおかしい。今までの街にする")
+		return nil
+	end
 	root = CFrame.new(origin) * CFrame.Angles(0, math.rad(D.yaw), 0) * CFrame.new(-D.x, -D.y, -D.z)
 	-- 部品は、組み立てる時（scripts/realcity/assemble.luau）にもう向きを合わせてある（約 19 万こを始まる時に動かすと、サーバーが止まる）。
 	-- 印（属性 Root）が今の位置とちがえば、組み立てが古い。ずれた街を出さず、今までの街にする
@@ -429,6 +452,9 @@ function RealCity.build(origin: Vector3): Model?
 		warn("[RealCity] 組み立てた位置が今のジムの扉と合わない（組み立て直す）。今までの街にする")
 		return nil
 	end
+	local sent = (traffic :: Instance):Clone()
+	sent.Name = RealTraffic.NAME
+	sent.Parent = ReplicatedStorage -- 乗り物はクライアントが動かすので、みんなに配る
 	local t0 = os.clock()
 	readRows(rows)
 	local tRows = os.clock() - t0

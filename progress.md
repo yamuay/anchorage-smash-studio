@@ -143,7 +143,7 @@
 
 - きっかけ: オーナー 12/31「PLATEAU を使って地図とまったく同じ都市や地形を再現してください」と、「これまでの機能群も新しい街並みに入れるようにしてください」。範囲と作り方は、おすすめの案で承認。
 - 作り: 百道〜博多駅 8.0 × 3.2 km・約 35,500 棟。形は PLATEAU（建物・道）と国土地理院の標高から作った部品で、place の `Workspace.Fukuoka` と `ServerStorage.RealCity` に入る。もとのデータと部品は Git に入れない。手順は `assets/studio/real_city/README.md`。
-- 変えたファイル: 新 `src/server/RealCity.luau`・`RealAreas.luau`・`src/client/RealCityFar.luau`・`src/shared/RealLandmarks.luau`・`RealTraffic.luau`・`RealTrafficLayout.json`・`assets/studio/real_city/`・`scripts/plateau/real_city/`、変 `FukuokaTown`・`TownSmashService`・`TownSmash`・`TownGodsService`・`TownGiantService`・`TownRobotService`・`RankService`・`OnboardService`・`GuideRingService`・`SizeService`・`SizeClient`・`TownTraffic` ほか。検査 `scripts/check-town-gates.py` に、新しい街の範囲の書き方の見張りを足した。
+- 変えたファイル: 新 `src/server/RealCity.luau`・`RealAreas.luau`・`src/client/RealCityFar.luau`・`src/shared/RealLandmarks.luau`・`RealTraffic.luau`・`assets/studio/real_city/`・`scripts/plateau/real_city/`、変 `FukuokaTown`・`TownSmashService`・`TownSmash`・`TownGodsService`・`TownGiantService`・`TownRobotService`・`RankService`・`OnboardService`・`GuideRingService`・`SizeService`・`SizeClient`・`TownTraffic` ほか。検査 `scripts/check-town-gates.py` に、新しい街の範囲の書き方の見張りを足した。
 - もどし方: `Config.FUKUOKA_TOWN.REALMAP.ENABLED = false`（いまこの値）。
 - 写しの Studio で PASS（1 人・ENABLED = true）: ミッション 1〜9 を続けて（約 8 分・操作は自動・はじめての人として始めるしかけだけ使用）／建物をこわす／神々・大はにわ・ラッシュ／車とバスを飛ばす／別エリア 8 か所と動物園・西新へのワープ（ランクの条件は試しの間だけ外した）／モールのロボとの勝負 2 回。
 - 「大きく」（写し・1 人・A1 の直しのあと）: PASS。ジムの扉の前・左右・道の上ではどこでも 13 倍になれた（せまい所は約 3 m 動く）。ワープ先 6 か所（動物園・西新・太宰府・モール・港・油山）でも地面に着いて大きくなれた。街の中の適当な 20 か所では 17 か所。残り 3 か所（細い道）は「ここではせまいよ」のまま。
@@ -157,6 +157,9 @@
 - PR 489 の Codex（c2fe81e・P2 2）を直した: 太宰府・島・山の神さまは、その別エリアの中に出す（エリアが無い時は今までどおり街の中）／別エリアの、部品が読めない時に見せる箱の建物も、こわれたら箱ごと消す。もどす時の窓のすき通りも覚える。
 - main（PR 485〜488）を重ねたコードで、写しの 1 人 Play（保存なし）: 神さま 116 体のうち 15 体が別エリア（太宰府 5・島と山など 10）に出る／太宰府でシヴァ・天神さま・新しい見た目の大はにわが来て打つ／ジムの前の 4 か所と、太宰府・モール・ジムで 13 倍／街でラッシュ（ステージ 1 が 15 秒・ビル 3 こで星 3 つ）PASS。箱だけの建物と窓のもどりは NOT RUN。
 - Codex TOWN-REALMAP-001-A6（パッチ e5e97346…・6/10 回）: PR 489 の P2 2 件は FIXED・新しい指摘なし・PASS（コードを読むだけの見直し）。
+- 2027-01-01 地図のデータから作った数字を、コードと公開する版から外した: 車と電車の道すじ（`RealTrafficLayout.json` は消した）・名所の一覧・扉の位置は、place の `ServerStorage.RealCity` の `Traffic`・`Places`（JSON の StringValue）から読む。無い・形がおかしい時は今までの街にする。組み立て道具の中の数字（線路の中心・運河の水・名所の置き方）も `DATA` のフォルダ（Git の外）へ。前からある `PlateauLayout.json`・`TenjinLayout.json`・`HomanShape.json` は変えていない。前のコミットには残るので、main へは Squash で入れる。
+- 写しの 1 人 Play（保存なし・2928479 ＋ この直し）: ENABLED = false で今までの街・車・13 倍・街をこわす・神さま・15 秒のラッシュ PASS／true で車・名所の札 51・13 倍・はじめてのラッシュ PASS／`Traffic` をわざとこわすと今までの街にもどる PASS。RUSH-FIRST-START-001 の (a)(b)・実機・2 人以上は NOT RUN。
+- Codex TOWN-REALMAP-001-A7 は FAIL（P1 2・P2 2）。P1 の 1 つ（定数が消えた）は読みちがい、P2 の 1 つ（Workspace.Fukuoka が残る）は FukuokaTown が消すので当たらない。道すじの形の検査と、30 秒で待つのをやめる所は直した。A8 は FAIL（P1 1: 乗り物が空の表）、A9 はその直しを FIXED・新しい P1 1（周期が 0 の表）で FAIL。どちらも `RealTraffic.valid()` で直した。A9 のあとの直しは、PR の `@codex review` で見てもらう。
 - 出典: 「遊び方」のいちばん下に、PLATEAU と国土地理院の 2 行を 9 言語で出す（地図どおりの街を使う時だけ）。ストアの説明文に足す文は「国土地理院 標高タイル を加工して作成」（公開に合わせて人間が反映）。PC の画面と、スマホ A06 の表示（エミュレーター）で、出典の文は 9 言語とも 1 行に入る PASS。
 - NOT RUN: スマホ実機・3 人以上・2 人どうしの技が当たるか・電車をたおす・建物がもどるところ・神さまの橋と高架の通り方・本番の place・ENABLED = false での 1 人 Play（コードの上では今までの街のまま）。
 - 公開の前に: 遊ぶ人への説明文に「国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度 を加工して作成」（もう入っている）と「国土地理院 標高タイル を加工して作成」を入れる。PLATEAU 全体の利用条件は確かめたが、福岡市のデータのページは自動では開けず、そのページの条件は未確認（Ryota がブラウザで見るまで、街は公開しない）。

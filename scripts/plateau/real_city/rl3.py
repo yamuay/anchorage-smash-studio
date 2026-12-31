@@ -1,4 +1,4 @@
-"""高架の形（GLB）と、電車の道すじ・時刻表（RealTrafficLayout.json の rails）"""
+"""高架の形（GLB）と、電車の道すじ・時刻表（DATA/traffic.json の rails）"""
 import pickle,json,math,numpy as np,os,sys
 from trees import glb
 from tr3 import Hg
@@ -79,5 +79,5 @@ for id,look,cars,cl,gap,v,w,tr in(('jr','jr',4,8.,.5,22,20,((-4.5,0),(0,.5))),('
     tb=table(v,(cars*cl+(cars-1)*gap)*fit,w)
     rails.append(dict(id=id,look=look,deckTop=TOP,cars=cars,carLen=cl,gap=gap,carW=2.4,carH=2.5,**tb,tracks=[dict(pts=[round(q*10) for i in range(N+1) for q in(C[i]+nr[i]*o)],phase=round(tb['period']*ph,2)) for o,ph in tr]))
     print(id,tb['period'],len(tb['p']),'ずれ最大 m/回',max(abs(a-b) for a,b in zip(tb['p'],tb['p'][1:]+tb['p'][:1]))/10)
-f=__import__('os').environ['REPO']+'/src/shared/RealTrafficLayout.json'
+f=__import__('os').environ['DATA']+'/traffic.json'
 J=json.load(open(f));J['rails']=rails;json.dump(J,open(f,'w'),separators=(',',':'));print(os.path.getsize(f))

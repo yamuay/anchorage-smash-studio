@@ -592,11 +592,10 @@ Config.FUKUOKA_TOWN = {
 	-- ATMOSPHERE = 13 倍の街のもや（遠くが 13 倍遠くなるので、1/13 の街の 0.36・1.6 のままだと、となりの地区まで白くかすむ）。見た目だけ
 	-- TOWN-REALMAP-001（オーナー 2026-12-31）: 地図どおりの福岡（百道〜博多駅 8.0 × 3.2 km・1 倍 = 実寸・server/RealCity）。
 	-- ENABLED = false で今までの街のまま（ServerStorage.RealCity が無い place でも、今までの街のまま）。
-	-- DOOR = ジムの扉の前（街の原点）の、表の座標（studs・北が −Z）と、扉の前がむく方角（北から右回りの度）。長浜の実際のビルの南の角
+	-- ジムの扉の場所・名所の場所・乗り物の道すじは、地図のデータから作った物なので、コードに入れない（ServerStorage.RealCity の Places・Traffic）
 	-- SIZE = 街の範囲（表の座標・studs）。まわりに見えない壁を立てる
 	REALMAP = {
 		ENABLED = false,
-		DOOR = { x = 1434.26, y = 10.55, z = -1383.06, yaw = 153.31 },
 		SIZE = { x0 = -14285, x1 = 14285, z0 = -5714, z1 = 5714 },
 		WALL_HEIGHT = 900,
 	},

@@ -1,4 +1,4 @@
-"""車とバスの道すじ: 街区のまわりを左がわ通行で回る（曲がり角も車道の中）。出力 RealTrafficLayout.json（m・x東 y北 h標高。扉の向きはゲームの中で合わせる）"""
+"""車とバスの道すじ: 街区のまわりを左がわ通行で回る（曲がり角も車道の中）。出力 DATA/traffic.json（m・x東 y北 h標高。扉の向きはゲームの中で合わせる）"""
 import pickle,json,numpy as np,shapely,shapely.prepared,dem,random
 from shapely.geometry import Polygon
 from scipy.interpolate import NearestNDInterpolator
@@ -30,5 +30,5 @@ if __name__=='__main__':
         near=min(((cx-x)**2+(cy-y)**2)**.5 for x,y in((0,0),(800,-500),(2700,-300)))
         k=max(2,round(n/(130 if near<900 else 260)))
         roads.append(dict(id=f'r{len(roads)+1}',when='always',speed=3.6,vehicles=['bus' if i%4==1 else 'car' for i in range(k)],loop=[v for x,y in c for v in(round(x*10),round(y*10),round(Hg(x,y)*100))]));tot+=n
-    json.dump(dict(roads=roads,unit='x,y = 0.1 m / h = 0.01 m',rails=[]),open(__import__('os').environ['REPO']+'/src/shared/RealTrafficLayout.json','w'),separators=(',',':'))
+    json.dump(dict(roads=roads,unit='x,y = 0.1 m / h = 0.01 m',rails=[]),open(__import__('os').environ['DATA']+'/traffic.json','w'),separators=(',',':'))
     print('道',len(roads),'長さ km',round(tot/1000,1),'台',sum(len(r['vehicles']) for r in roads),'点',sum(len(r['loop'])//3 for r in roads),'直せない',bad)

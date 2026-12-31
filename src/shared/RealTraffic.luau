@@ -1,7 +1,11 @@
 -- TOWN-REALMAP-001: 地図どおりの街の、車とバスの道すじ（サーバーとクライアントで同じ答え）。
--- RealTrafficLayout.json は、PLATEAU の車道から作った「街区のまわりを左がわ通行で回る」道すじ。数字は x（東）・y（北）が 0.1 m、高さが 0.01 m。
+-- 道すじは、PLATEAU の車道から作った「街区のまわりを左がわ通行で回る」物。もとのデータから作ったので、コード（Git・公開する版）に入れない:
+-- place の ServerStorage.RealCity.Traffic（JSON）を、街を出す時だけ RealCity が ReplicatedStorage.RealTrafficLayout に移す。
+-- 数字は x（東）・y（北）が 0.1 m、高さが 0.01 m。
 -- 街は扉の向きに合わせて回して置いてあるので、街の置き方（Workspace の属性 TrafficRoot）で回し、
 -- 乗り物の計算に使う 1/13 の数字（街の基準点から東が +X・北が +Z）の形にして返す。
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local TownScale = require(script.Parent.TownScale)
@@ -18,9 +22,56 @@ function RealTraffic.active(): boolean
 	return Workspace:GetAttribute("TrafficLayout") == RealTraffic.NAME and typeof(Workspace:GetAttribute("TrafficRoot")) == "CFrame"
 end
 
+local function numbers(v: any, step: number, least: number): boolean
+	if type(v) ~= "table" or #v < least or #v % step ~= 0 then
+		return false
+	end
+	for _, n in ipairs(v) do
+		if type(n) ~= "number" then
+			return false
+		end
+	end
+	return true
+end
+
+-- 表の形が正しいか。サーバーが街を出す前に見る（だめなら今までの街にする）
+function RealTraffic.valid(raw: any): boolean
+	if type(raw) ~= "table" or type(raw.roads) ~= "table" or type(raw.rails) ~= "table" or #raw.roads == 0 or #raw.rails == 0 then
+		return false
+	end
+	for _, r in ipairs(raw.roads) do
+		if type(r) ~= "table" or type(r.id) ~= "string" or type(r.speed) ~= "number" or r.speed <= 0 or type(r.vehicles) ~= "table" or #r.vehicles == 0 or not numbers(r.loop, 3, 9) then
+			return false
+		end
+		for _, kind in ipairs(r.vehicles) do
+			if kind ~= "car" and kind ~= "bus" then
+				return false
+			end
+		end
+	end
+	for _, r in ipairs(raw.rails) do
+		if type(r) ~= "table" or type(r.id) ~= "string" or type(r.look) ~= "string" or not numbers(r.p, 1, 2) or type(r.tracks) ~= "table" or #r.tracks == 0 or not (type(r.cars) == "number" and r.cars >= 1) then
+			return false
+		end
+		if not numbers({ r.deckTop, r.cars, r.carLen, r.gap, r.carW, r.carH, r.dt, r.period }, 1, 8) then
+			return false
+		end
+		if math.min(r.carLen, r.carW, r.carH, r.dt, r.period) <= 0 then -- 0 で割らない
+			return false
+		end
+		for _, t in ipairs(r.tracks) do
+			if type(t) ~= "table" or type(t.phase) ~= "number" or not numbers(t.pts, 2, 4) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- 今までの表（Town13TrafficLayout）と同じ形にして返す。空港は無い（airport = nil）
 function RealTraffic.read(): any
-	local raw = require(script.Parent:WaitForChild(RealTraffic.NAME, 10)) :: any
+	local value = ReplicatedStorage:WaitForChild(RealTraffic.NAME) :: any -- サーバーは属性より先に置く。届くのが遅い子も、届いたら乗り物が出る
+	local raw = HttpService:JSONDecode(value.Value) :: any
 	local root = Workspace:GetAttribute("TrafficRoot") :: CFrame
 	local s = TownScale.S
 	local out = { roads = {}, rails = {} }
