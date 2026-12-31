@@ -19,7 +19,7 @@
 ## HERO-CHARS-001 神々・大はにわ・ナカマルの見た目の仕上げ — Claude 2026-12-31
 
 - きっかけ: オーナー 12/31「登場する神々やはにわ、ロボなども以下キーワードでブラッシュアップして。」。見た目だけ。くわしい表と届け方は `docs/proposals/hero_chars_001/README.md`。
-- 変えたファイル: `TownGiants.luau`・`TownRobotService.luau`（`ReplicatedStorage.HeroLooks` の見本があれば使う）、`Config.luau`（前からの 10 体とコーチの色の画像）、`uploaded.json`・`GodBodies.json`（106 柱）、新 `assets/studio/build_hero_looks.luau`・`assets/blender/hero_chars/`・`assets/meshes/hero_chars/`・`assets/textures/hero_chars/`。
+- 変えたファイル: 新 `src/shared/HeroLook.luau`・`TownGiants.luau`・`TownRobotService.luau`（`ReplicatedStorage.HeroLooks` の見本があれば使う）、`Config.luau`（前からの 10 体とコーチの色の画像）、`uploaded.json`・`GodBodies.json`（106 柱）、新 `assets/studio/build_hero_looks.luau`・`assets/blender/hero_chars/`・`assets/meshes/hero_chars/`・`assets/textures/hero_chars/`。
 - 写しの 1 人 Play（main ecbcbca にこの直しを重ねた版）: ナカマルの勝負、大はにわの歩く・打つ・たおれる PASS。神々は 106 柱の読みこみと大きさ・場所の差 0、6 柱と前からの 10 体・コーチの見た目 PASS。
 - 重さ（スマホ表示・6 体）: ナカマルと大はにわ A06 p95 19.2〜19.3 → 19.6 ms・描画の回数 42 → 78。神々 A06 p95 19.5〜19.6 → 19.4〜19.5 ms・描画の回数 30〜32 → 31。
 - 足した画面の文はない。
@@ -27,6 +27,10 @@
 - 出力に、新しい画像の「No asset content representation found」の警告が出る。画面では画像が出ているが、前からの 4 体（ガルーダ・ヴィシュヌ・スサノオ・シヴァ）の画像は PreloadAsync の答えが Failure だった（審査は Approved を 2 体で確認）。公開の前に、もう 1 回見る。
 - 公開用の版を作る時にすること: (1) place で `assets/studio/build_hero_looks.luau` を Edit で 1 回流す (2) A06 の表示で重さを測る（この main ではまだ測っていない）。
 - NOT RUN: この main での重さの測り直し・ひざげりの形（神さまの技の表にない）・実機・2 人以上・人間の Play。
+- Codex HERO-CHARS-001-A1（d1b7f99..260150a・1/10 回・exit 0・結果の SHA-256 5c147281…・前後のファイルの差なし）: FIX-NEEDED・P1 2・P2 1 → 全部直した: ナカマルは体 15・目 2・目印 1 を名前ごとに照らし、欠け・重なり・画像なしがあれば前の部品を使う／大はにわも種類ごとの名前の表と照らし、画像（SurfaceAppearance）までとどいた時だけ使う／`build_hero_looks.luau` も名前ごとに確かめ、おかしければ place を変える前に止まる。原文は `review_feedback/HERO-CHARS-001_A1_codex.md`。直しの Studio での確認は NOT RUN。
+- Codex HERO-CHARS-001-A2（A1 の直しのパッチ 38ae0b01…・2/10 回・exit 0・結果の SHA-256 58baee39…・前後のファイルの差なし）: A1 の 3 件は FIXED・新しく P1 2・P2 2 で FIX-NEEDED → 全部直した: 見本を写してから、写したほうを確かめる共通の `src/shared/HeroLook.luau` を作り、サーバーとクライアントの両方で使う（写せない・直下以外の部品・知らない物・空の画像も前の体で出す）。原文は `review_feedback/HERO-CHARS-001_A2_codex.md`。
+- 直しの Studio での確認（写し copy-hero3・main d1b7f99 ＋ この直し・保存なし・2027-01-01・1 人 Play）: 正しい見本でナカマル（体 15・目 2）と大はにわ 5 種類が出る PASS／ナカマルの頭なし、大はにわの名前ちがい・画像なし・中に重なった部品・欠けた足・空の画像は、全部前の体で出る PASS／写せない見本は、Play 中のスクリプトで `HeroLook.clone` を直接よんで nil になる PASS／`build_hero_looks.luau` は名前がちがうと止まり、前の見本が残る PASS。スクリプトのエラー 0。
+- Codex HERO-CHARS-001-A3（A2 の直しのパッチ dfcd1fe9…・3/10 回・exit 0・結果の SHA-256 9b8df48f…）: PASS・指摘 0（静的なレビュー。`ColorMapContent.Uri` がゲーム中に読めることは、上の Studio の確認でサーバーとクライアントの両方で見た）。原文は `review_feedback/HERO-CHARS-001_A3_codex.md`。このあと変えたのは、`HeroLook.luau` が記録に出すわけの文 5 つを英語にしたことだけ（i18n の検査が画面の文と数えたため。この変更はレビューも Studio の確認もしていない）。前後のファイルの差は、レビュー中に入れたこの変更だけ。
 
 ## MOTION-BIO-001 パンチ・キック・吹っ飛びの動きを、体の使い方から作り直す — Claude 2026-12-31
 

@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local HeroLook = require(Shared.HeroLook) -- HERO-CHARS-001
 local SoundFx = require(script.Parent.SoundFx)
 
 local G = Config.TOWN_GIANTS
@@ -176,30 +177,44 @@ local function partsFor(kind: string)
 end
 
 -- ---- HERO-CHARS-001: 作りこんだ体の見本（ReplicatedStorage.HeroLooks.Haniwa_<種類>） -----------------------------------
--- 部品の名前は「<組>__hero」（組 = PIVOTS の名前。stoneBody・kingHead などのかざりは body / head につく）。足もと = Origin_Marker_Haniwa。
--- 見本の大きさは 1/14（size 1 = 高さ 70 studs）。とどいていないときは nil（今までの円柱と玉の体で出す）
+-- 部品の名前と組（PIVOTS の名前）は下の表のとおり。足もと = Origin_Marker_Haniwa。見本の大きさは 1/14（size 1 = 高さ 70 studs）。
+-- 表の部品が画像つきで全部そろわない時（HeroLook が確かめる）は nil（今までの円柱と玉の体で出す）
 local HERO_SCALE = 14
+local HERO_MARKER = "Origin_Marker_Haniwa"
 local HERO_LOOK = { clay = "clay", first = "clay", stone = "stone", thunder = "thunder", runboss = "boss", king = "king" }
+local HERO_BASE = { legL__hero = "legL", legR__hero = "legR", armL__hero = "armL", armR__hero = "armR", body__hero = "body", head__hero = "head" }
+local HERO_EXTRA = {
+	stone = { stoneBody__hero = "body", stoneHead__hero = "head" },
+	thunder = { thunderBody__hero = "body" },
+	king = { kingBody__hero = "body", kingHead__hero = "head" },
+}
+-- 写した部品を返す（親を付けかえて、そのまま使ってよい）
 local function heroPartsFor(kind: string)
-	local looks = ReplicatedStorage:FindFirstChild("HeroLooks")
-	local tpl = looks and HERO_LOOK[kind] and looks:FindFirstChild("Haniwa_" .. HERO_LOOK[kind])
-	local marker = tpl and tpl:FindFirstChild("Origin_Marker_Haniwa", true)
-	if not (marker and marker:IsA("BasePart")) then
+	local look = HERO_LOOK[kind]
+	if not look then
 		return nil
 	end
-	local list = {}
-	for _, d in ipairs(tpl:GetDescendants()) do
-		if d:IsA("MeshPart") and d ~= marker then
-			local owner = string.match(d.Name, "^(%w+)__hero$")
-			local group = owner and (if PIVOTS[owner] then owner elseif string.find(owner, "Head$") then "head" else "body")
-			if group then
-				-- 取りこんだ FBX は上下の軸で 180 度回っている（TownRobotService と同じ戻し方）
-				table.insert(list, { part = d, group = group, cf = CFrame.Angles(0, math.pi, 0) * (d.CFrame - marker.Position) })
-			end
-		end
+	local groupOf, names = table.clone(HERO_BASE), { HERO_MARKER }
+	for name, group in pairs(HERO_EXTRA[look] or {}) do
+		groupOf[name] = group
 	end
-	local want = tpl:GetAttribute("Parts")
-	return if typeof(want) == "number" and #list >= want then list else nil
+	for name in pairs(groupOf) do
+		table.insert(names, name)
+	end
+	local copy = HeroLook.clone("Haniwa_" .. look, names)
+	if not copy then
+		return nil
+	end
+	local origin = copy.parts[HERO_MARKER].Position
+	local list = {}
+	for name, group in pairs(groupOf) do
+		local part = copy.parts[name]
+		part.Parent = nil
+		-- 取りこんだ FBX は上下の軸で 180 度回っている（TownRobotService と同じ戻し方）
+		table.insert(list, { part = part, group = group, cf = CFrame.Angles(0, math.pi, 0) * (part.CFrame - origin) })
+	end
+	copy.container:Destroy()
+	return list
 end
 
 -- ---- 神さまの体（見本を写して大きくする） --------------------------------------------------------------------
@@ -309,9 +324,9 @@ local function build(node: Configuration)
 	local parts, offsets, groups, baseColors = {}, {}, {}, {}
 	local hero = if isGod then nil else heroPartsFor(kind)
 	for _, h in ipairs(hero or {}) do
-		local p = h.part:Clone()
+		local p = h.part
 		local k = HERO_SCALE * size
-		p.Size = h.part.Size * k
+		p.Size *= k
 		p.Anchored = true
 		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
 		if p.Name == "thunderBody__hero" then

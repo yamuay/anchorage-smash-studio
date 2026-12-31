@@ -15,17 +15,32 @@ local HANIWA = {
 	extra = { stone = { "stoneBody", "stoneHead" }, thunder = { "thunderBody" }, king = { "kingBody", "kingHead" } },
 }
 local BASE = { "legL", "legR", "armL", "armR", "body", "head" }
-local ROBOT_PARTS = 18 -- 体 15・目 2・足もとの印 1
+-- ナカマルの部品: 体 15（画像つき）・目 2・足もとの目印 1
+local ROBOT_NAMES = { "Head__eye", "UpperTorso__eye", "Origin_Marker_TownRobot" }
+for _, name in ipairs({ "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }) do
+	table.insert(ROBOT_NAMES, name .. "__hero")
+end
+local HANIWA_NAMES = { "Origin_Marker_Haniwa" }
+for _, list in ipairs({ BASE, HANIWA.extra.stone, HANIWA.extra.thunder, HANIWA.extra.king }) do
+	for _, name in ipairs(list) do
+		table.insert(HANIWA_NAMES, name .. "__hero")
+	end
+end
 
-local function meshesOf(id: number)
-	local out, n = {}, 0
+-- names の部品が 1 こずつそろっていることを確かめて返す（欠ける・重なる・知らない名前があれば、place を変える前に止まる）
+local function meshesOf(id: number, names)
+	local out = {}
 	for _, d in ipairs(InsertService:LoadAsset(id):GetDescendants()) do
 		if d:IsA("MeshPart") then
+			assert(table.find(names, d.Name), "FAIL: 知らない部品 " .. d.Name)
+			assert(not out[d.Name], "FAIL: 部品が重なっている " .. d.Name)
 			out[d.Name] = d
-			n += 1
 		end
 	end
-	return out, n
+	for _, name in ipairs(names) do
+		assert(out[name], "FAIL: 部品がない " .. name)
+	end
+	return out
 end
 
 local function dress(source, set, color: number?)
@@ -46,31 +61,26 @@ end
 local folder = Instance.new("Folder")
 folder.Name = "HeroLooks"
 
-local robotParts, robotCount = meshesOf(ROBOT.model)
-local heroCount = 0
+local robotParts = meshesOf(ROBOT.model, ROBOT_NAMES)
 local robot = Instance.new("Model")
 robot.Name = "Robot"
 for name, d in pairs(robotParts) do
 	local isHero = string.find(name, "__hero$") ~= nil
-	heroCount += if isHero then 1 else 0
 	dress(d, ROBOT, if isHero then ROBOT.color else nil).Parent = robot -- 目（__eye）は色が変わるので画像なし
 end
 robot.Parent = folder
-assert(heroCount > 0 and robotCount >= ROBOT_PARTS, "FAIL: ナカマルの部品が足りない " .. robotCount)
 
-local parts = meshesOf(HANIWA.model)
-local marker = assert(parts.Origin_Marker_Haniwa, "FAIL: 足もとの印がない")
+local parts = meshesOf(HANIWA.model, HANIWA_NAMES)
+local marker = parts.Origin_Marker_Haniwa
 for kind, color in pairs(HANIWA.colors) do
 	local m = Instance.new("Model")
 	m.Name = "Haniwa_" .. kind
 	local names = table.clone(BASE)
 	table.move(HANIWA.extra[kind] or {}, 1, #(HANIWA.extra[kind] or {}), #names + 1, names)
 	for _, name in ipairs(names) do
-		local source = assert(parts[name .. "__hero"], "FAIL: 大はにわの部品がない " .. name)
-		dress(source, HANIWA, color).Parent = m
+		dress(parts[name .. "__hero"], HANIWA, color).Parent = m
 	end
 	dress(marker, HANIWA, nil).Parent = m
-	m:SetAttribute("Parts", #names) -- クライアントは、この数がとどくまで前の体で出す
 	m.Parent = folder
 end
 
@@ -79,4 +89,4 @@ if old then
 	old:Destroy()
 end
 folder.Parent = ReplicatedStorage
-print(string.format("PASS: HeroLooks を作った（ナカマル %d 部品・大はにわ %d 種類）", robotCount, #folder:GetChildren() - 1))
+print(string.format("PASS: HeroLooks を作った（ナカマル %d 部品・大はにわ %d 種類）", #ROBOT_NAMES, #folder:GetChildren() - 1))

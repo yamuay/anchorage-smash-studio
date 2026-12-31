@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local TownScale = require(Shared.TownScale) -- TOWN-REAL1X-001
 local Remotes = require(Shared.Remotes)
+local HeroLook = require(Shared.HeroLook) -- HERO-CHARS-001
 local Arena = require(Shared.Arena)
 local Town13Layout = require(Shared.Town13Layout)
 
@@ -179,6 +180,18 @@ end
 -- Blender の部品（Config.TOWN_ROBOT.MODEL）を読む。部品の名前は「<R15 の部品の名前>__<色の名前>」（例 LeftLowerArm__orange）。
 -- 基準点はロボの足もと（Blender の原点）で、人の大きさのまま。読めなければ nil（箱の飾りを使う）
 local MESH_COLORS = { orange = ORANGE, charcoal = CHARCOAL, steel = STEEL, cream = CREAM, eye = EYE_IDLE, amber = AMBER, hero = Color3.new(1, 1, 1) } -- hero = 色も質感も画像（SurfaceAppearance）の部品（HERO-CHARS-001）
+-- HERO-CHARS-001: 画像つきの見本（HeroLooks.Robot）の体 15・目 2・足もとの目印を写す。そろわなければ nil（前の部品 R.MODEL を使う）
+local function cloneHeroLook(): Instance?
+	local names = { "Head__eye", "UpperTorso__eye", "Origin_Marker_TownRobot" }
+	for name in pairs(PARTS) do
+		table.insert(names, name .. "__hero")
+	end
+	local copy, why = HeroLook.clone("Robot", names)
+	if why then
+		warn("[TownRobotService] HeroLooks.Robot を使わない（前の部品で出す）: " .. why)
+	end
+	return copy and copy.container
+end
 local meshTemplate = nil
 local meshTried = false
 local function loadMeshes()
@@ -186,14 +199,12 @@ local function loadMeshes()
 		return meshTemplate
 	end
 	meshTried = true
-	-- HERO-CHARS-001: 画像つきの見本（ReplicatedStorage.HeroLooks.Robot）があれば、それを使う
-	local looks = ReplicatedStorage:FindFirstChild("HeroLooks")
-	local hero = looks and looks:FindFirstChild("Robot")
+	local hero = cloneHeroLook()
 	if not (hero or R.MODEL) then
 		return nil
 	end
 	local ok, container = pcall(function()
-		return if hero then hero:Clone() else InsertService:LoadAsset(R.MODEL)
+		return if hero then hero else InsertService:LoadAsset(R.MODEL)
 	end)
 	if not ok or not container then
 		warn("[TownRobotService] ロボの部品を読みこめない（箱の体で出す）: " .. tostring(container))
