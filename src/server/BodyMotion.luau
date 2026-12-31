@@ -10,7 +10,33 @@ local CombatMotionConfig = require(ReplicatedStorage:WaitForChild("Shared").Comb
 
 local BodyMotion = {}
 
-local npcTracks = setmetatable({}, { __mode = "k" }) -- [Animator] = { [動きの名前] = AnimationTrack }（コーチ用。人形が消えたら自動で消える）
+local npcTracks = {} -- [Animator] = { [動きの名前] = AnimationTrack }（コーチ用）。弱い表にすると人形があっても中身が消えるので、人形が消えた時に自分で消す
+
+local function npcTrack(animator, name, id)
+	local set = npcTracks[animator]
+	if not set then
+		set = {}
+		npcTracks[animator] = set
+		animator.Destroying:Once(function()
+			npcTracks[animator] = nil
+		end)
+	end
+	local track = set[name]
+	if not track then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = "rbxassetid://" .. tostring(id)
+		local ok, loaded = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if not ok then
+			return nil
+		end
+		track = loaded
+		track.Priority = Enum.AnimationPriority.Action4
+		set[name] = track
+	end
+	return track
+end
 
 -- 立っている位置のまま、targetPos のほうを向く
 function BodyMotion.faceToward(char, targetPos)
@@ -44,26 +70,31 @@ function BodyMotion.play(char, technique)
 		animator = Instance.new("Animator")
 		animator.Parent = humanoid
 	end
-	local set = npcTracks[animator]
-	if not set then
-		set = {}
-		npcTracks[animator] = set
-	end
-	local track = set[technique]
+	local track = npcTrack(animator, technique, id)
 	if not track then
-		local animation = Instance.new("Animation")
-		animation.AnimationId = "rbxassetid://" .. tostring(id)
-		local ok, loaded = pcall(function()
-			return animator:LoadAnimation(animation)
-		end)
-		if not ok then
-			return
-		end
-		track = loaded
-		track.Priority = Enum.AnimationPriority.Action4
-		set[technique] = track
+		return
 	end
-	track:Play(0.04)
+	-- MOTION-BIO-001: 前の動きを止めてからつなぐ（ふっとび → 着地が重ならない）。止まっていれば、足の動き（jabLegs など）もいっしょに
+	local legsId = CombatMotionConfig.ANIMATION_IDS[technique .. "Legs"]
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local v = root and root.AssemblyLinearVelocity
+	local legs = nil
+	if legsId and v and Vector3.new(v.X, 0, v.Z).Magnitude <= 2 and math.abs(v.Y) <= 3 then
+		legs = npcTrack(animator, technique .. "Legs", legsId)
+	end
+	local fade = CombatMotionConfig.fadeOf(technique)
+	for _, other in pairs(npcTracks[animator]) do
+		if other ~= track and other ~= legs and other.IsPlaying then
+			other:Stop(fade)
+		end
+	end
+	track:Play(fade)
+	if legs then
+		legs:Play(fade)
+	end
+	if CombatMotionConfig.CLASS_OF[technique] then
+		Remotes.Motion:FireAllClients(char, technique) -- 足と手先の直し（client/CombatIK）だけに使う
+	end
 end
 
 return BodyMotion

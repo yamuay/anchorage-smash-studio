@@ -21,6 +21,7 @@ local player = Players.LocalPlayer
 local CombatMotion = {}
 
 local SoundFx = require(script.Parent.SoundFx) -- SOUND-001
+local CombatIK = require(script.Parent.CombatIK) -- MOTION-BIO-001: 床に付けた足と、打つ手足の先の直し
 local SPECS = require(script.Parent.CombatMotionSpecs) -- P1-MOTION-002: 技ごとの動き（キーフレーム）
 
 -- R15 の体の部品の親（Pose は親から順につなぐ）
@@ -130,7 +131,10 @@ local function animationFor(anim)
 	return a or nil
 end
 
-local tracks = setmetatable({}, { __mode = "k" }) -- [Animator] = { [anim 名] = AnimationTrack }
+-- [Animator] = { [anim 名] = AnimationTrack }。MOTION-BIO-001: 弱い表（__mode = "k"）にしない。Animator がゲームにあっても中身が消え、
+-- 前の動きを止められなくなる（Studio で確認）。体が消えた時に自分で消す
+local tracks = {}
+local motionToken = {} -- [Animator] = 動きの通し番号（着地を待つ間に次の動きが来たら、待つのをやめる）
 local lastLocal = -math.huge
 local lastLocalTechnique = nil
 
@@ -144,6 +148,10 @@ local function trackFor(animator, anim)
 	if not set then
 		set = {}
 		tracks[animator] = set
+		animator.Destroying:Once(function()
+			tracks[animator] = nil
+			motionToken[animator] = nil
+		end)
 	end
 	local track = set[anim]
 	if not track then
@@ -349,7 +357,12 @@ local function freeze(animator, seconds, onlyMove)
 	return true
 end
 
-local function playOn(char, technique)
+-- MOTION-BIO-001: 着地の動き（land）は、足が床に着いてから流す。まだ空中なら、着くまで（長くて LAND_WAIT 秒）待つ
+local LAND_WAIT = 0.6
+local FLY = { flyBack = true, flyFront = true, flyTuck = true }
+
+local playOn
+function playOn(char, technique, landed)
 	local anim = CombatMotionConfig.motionName(technique)
 	if not char or not anim or not SPECS[anim] then
 		return
@@ -363,6 +376,31 @@ local function playOn(char, technique)
 	if not track then
 		return
 	end
+	motionToken[animator] = (motionToken[animator] or 0) + 1
+	if anim == "land" and not landed then
+		local token = motionToken[animator]
+		local root = char:FindFirstChild("HumanoidRootPart")
+		task.spawn(function()
+			local t0 = os.clock()
+			while root and root.Parent and humanoid.FloorMaterial == Enum.Material.Air and math.abs(root.AssemblyLinearVelocity.Y) > 3 and os.clock() - t0 < LAND_WAIT do
+				task.wait()
+			end
+			if motionToken[animator] ~= token or not char.Parent then
+				return
+			end
+			if os.clock() - t0 >= LAND_WAIT then
+				for name in pairs(FLY) do -- まだ落ちている: ふつうの落ちる動きへもどす
+					if set[name] and set[name].IsPlaying then
+						set[name]:Stop(0.2)
+					end
+				end
+				return
+			end
+			playOn(char, technique, true)
+		end)
+		return
+	end
+	local fade = CombatMotionConfig.fadeOf(anim)
 	-- パンチの足の動き（腰の回転に合わせた足の返し）。歩きながら打つときは出さない
 	local legs = anim .. "Legs"
 	local legsTrack = nil
@@ -372,13 +410,14 @@ local function playOn(char, technique)
 	-- 前の技の動きが残っていたら止める（コンビネーションで次の技へすぐつなぐ）。構えは下で続けるので止めない
 	for name, other in pairs(set) do
 		if other ~= track and other ~= legsTrack and not STANCES[name] and other.IsPlaying then
-			other:Stop(0.05)
+			other:Stop(math.max(fade, 0.05))
 		end
 	end
-	track:Play(0.04)
+	track:Play(fade)
 	if legsTrack then
-		legsTrack:Play(0.04)
+		legsTrack:Play(fade)
 	end
+	CombatIK.strike(char, anim)
 	if stopUntil[animator] and os.clock() < stopUntil[animator] then
 		hold(track, animator) -- FEEL-001: ヒットストップの間に始まった動きは、止めおわりから動く
 		if legsTrack then
@@ -387,6 +426,10 @@ local function playOn(char, technique)
 	end
 	if CombatMotionConfig.CLASS_OF[anim] then
 		stanceUntil[animator] = { char = char, time = os.clock() + SPECS[anim].length + CombatMotionConfig.STANCE_HOLD }
+		stanceLoop = stanceLoop or RunService.Heartbeat:Connect(stepStances)
+	elseif anim == "land" then
+		-- MOTION-BIO-001: 着地したら、すぐガードにもどる（少しだけ構えを続ける）
+		stanceUntil[animator] = { char = char, time = os.clock() + SPECS.land.length + 0.5 }
 		stanceLoop = stanceLoop or RunService.Heartbeat:Connect(stepStances)
 	elseif not CombatMotionConfig.REACTIONS[anim] then
 		showStance(animator, nil) -- 礼・ガッツポーズなどのときは構えない
@@ -463,6 +506,10 @@ function CombatMotion.init()
 	end)
 	-- 他の人（とサーバー側の呼び出し）の動き。自分は先に動かしてあるので、その直後のサーバーからの知らせは重ねない
 	Remotes.Motion.OnClientEvent:Connect(function(userId, technique)
+		if typeof(userId) == "Instance" and userId:IsA("Model") and typeof(technique) == "string" then
+			CombatIK.strike(userId, technique) -- MOTION-BIO-001: コーチ・ナカマル・神さま（動きはサーバーが再生している）
+			return
+		end
 		if typeof(userId) ~= "number" or typeof(technique) ~= "string" then
 			return
 		end

@@ -89,3 +89,26 @@ Vault 詳細: `obsidian/…/アンカレ・スマブラ/要件_設計/51_パン�
 - **歩きながらのパンチ**: 足の動き（`jabLegs` など 4 個）を別にし、動いているときは出さない。キックは今までどおり全身。
 - **戻りのなめらかさ**: キーの 3 つ目が `"S"` なら `CubicV2`・`InOut`。打つところは同じ速さ（`"L"`）。
 - **作り直す手順**: `python scripts/combat_motion_poses.py` → `python scripts/gen-animation-models.py` → オーナーの承認のあとアップロード → `ANIMATION_IDS` を差し替える。2026-11-29 に 15 個をアップロードし（審査はすべて Approved）、ID を差し替えた。前の技 9 種の ID は `ANIMATION_IDS` の各行に書いてある。
+
+## MOTION-BIO-001 — 打つ・当たる・吹っ飛ぶ動きを、敵も味方も同じ 12 の要素で作り直す（2026-12-31）
+
+> オーナーの指示（2026-12-31）「パンチやキックのエモートや吹っ飛びも敵味方関係なく以下のようにブラッシュアップしてください」と 12 の要素。
+
+**変えたのは見た目だけ**。当たる秒（0.08・0.15・0.3）・連打の間隔・強さ・飛ぶ距離・動けない秒・保存・画面の文は変えない。
+
+| 要素 | この作りでは |
+|---|---|
+| Motion Capture | **本物の記録は使っていない**（使ってよいと確かめられたデータが無かった）。代わりに、回しげりの研究の順番（腰 → ひざ → 足首）に合わせて計算した |
+| Biomechanics / Kinetic Chain | 足 → 腰 → 胸 → 手足の順に、時間をずらして動かす（`CHAIN` の lead） |
+| Inverse Kinematics | 1 秒 40 コマで手足の行き先から関節を計算。ゲームの中では `client/CombatIK`（IKControl）が足と手足の先を少し直す |
+| Hip Rotation / Weight Transfer | 腰の向きと場所をキーごとに決め、打つ前にためて、打つ時に前の足へ移す |
+| Foot Pivot / Foot Planting | つま先の付け根を軸にかかとを返す（`Plant`）。付けた足は動かさない |
+| Joint Constraints | ひじ・ひざ・足首・首・腰は `LIMITS` の中だけ |
+| Follow-through | 当たったあとも腰と胸が少し回る。吹っ飛びは、頭と手足がおくれてついてくる |
+| Animation Blending | 動きごとのつなぎの秒（`fadeOf`）。神さまは腰から先に、ひじを最後につなぐ（`GodShadow.chain`） |
+| Guard Recovery | どの技・のけぞり・着地も、構えの形で終わる |
+
+- **データは 1 つ**: `scripts/combat_motion_poses.py` → `CombatMotionStrikes.luau`。プレイヤー・コーチ・ナカマルは Animation 素材、大きな神さま・小さい神さまは `client/MotionClips` で同じデータを読む。大はにわは部品が 6 つだけなので、同じ考え方の動きをコードで書いた（ひねっても足は地面の同じ所）。
+- **吹っ飛び**: 動けない時間が 0.35 秒以上なら、前から = `flyBack`・後ろから = `flyFront`・回る時 = `flyTuck`。操作がもどると `land`（ひざで受けてガードへ）。短い時は `hitLight`・`hitHeavy` だけ。
+- **CombatIK**: 自分と、カメラの近くの 4 体まで。大きな体（2 倍より大きい）は使わない。頭はねらわない。`CombatMotionConfig.IK.ENABLED = false` で切れる。
+- **数の確認**: `python scripts/test-combat-motion.py`（足のすべり・床へのめりこみ・当たる秒・動く順番・関節のはんい・コマの間のとび・終わりの構え）。

@@ -23,6 +23,7 @@ SPECS = os.path.join(ROOT, "src", "client", "CombatMotionSpecs.luau")
 OUT = os.path.join(ROOT, "assets", "animations")
 ROJO = os.environ.get("ROJO", r"C:\Users\aston\tools\rojo\rojo.exe")
 NAMES = ["jab", "straight", "hook", "uppercut", "lowKick", "middleKick", "teep", "knee", "highKick", "hitLight", "hitHeavy",
+         "flyBack", "flyFront", "flyTuck", "land", "landLegs",  # MOTION-BIO-001: ふっとび・着地
          "bow", "guts", "clap",  # P1-MOTION-004: 見せるだけの動き
          # P1-MOTION-005: パンチの足の動きと構え
          "jabLegs", "straightLegs", "hookLegs", "uppercutLegs", "stance", "stanceMove",

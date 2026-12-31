@@ -20,6 +20,7 @@ local MiniWander = require(Shared.MiniWander)
 
 local UI = require(script.Parent.UI)
 local GodShadow = require(script.Parent.GodShadow)
+local MotionClips = require(script.Parent.MotionClips) -- MOTION-BIO-001: プレイヤーと同じ動きのデータ
 
 local W = Config.GODS_CROWD
 local L = W and W.LOOK
@@ -447,6 +448,7 @@ local function update(dt: number, now: number)
 		local pos, y = rec.pos, rec.y
 		local hop, yaw, spin, tilt = 0, rec.yaw, 0, 0
 		local shadowPose = nil -- GODS-SHADOW-001
+		local downPose = nil -- MOTION-BIO-001: たおれて起き上がる間の形
 		local down = now - rec.joinT
 		if rec.owner and down >= 0 and down < DOWN_TIME then
 			-- GODS-CROWD-002: たおれて起き上がる（子からはなれる向きに押されて あお向け → ねる → ぴょんと起きて 1 回転）
@@ -456,19 +458,30 @@ local function update(dt: number, now: number)
 				local u = down / DOWN.FALL
 				pos = rec.downAt + back * DOWN.BACK * (1 - (1 - u) * (1 - u))
 				tilt = math.pi / 2 * u * u
+				downPose = MotionClips.sample("flyBack", down) -- 胴が先に折れ、手足がおくれてつく
 				hop = 4 * u * (1 - u) * 3
 			elseif down < DOWN.FALL + DOWN.LIE then
 				local u = (down - DOWN.FALL) / DOWN.LIE
 				pos = rec.downAt + back * DOWN.BACK
 				tilt = math.pi / 2 + math.sin(u * math.pi * 3) * 0.08 * (1 - u) -- たおれて少しゆれる
+				downPose = GodShadow.chain(MotionClips.sample("flyBack", DOWN.FALL), MotionClips.sample("lie", 0), math.min(1, (down - DOWN.FALL) / 0.18))
 			else
 				local u = (down - DOWN.FALL - DOWN.LIE) / DOWN.UP
 				pos = rec.downAt + back * DOWN.BACK
 				tilt = math.pi / 2 * math.max(0, 1 - u * 2.5) -- すぐ立ち上がって
 				hop = 4 * u * (1 - u) * L.KICK_UP -- ぴょんと はねて
 				spin = u * 2 * math.pi -- 1 回転
+				-- 丸まってはね起き → ひざで受けて着地 → ガード
+				if u < 0.6 then
+					downPose = GodShadow.chain(MotionClips.sample("lie", 0), MotionClips.sample("flyTuck", 0.24), u / 0.35)
+				else
+					downPose = GodShadow.chain(MotionClips.sample("flyTuck", 0.24), MotionClips.sample("land", MotionClips.length("land") * (u - 0.6) / 0.4), (u - 0.6) / 0.25)
+				end
 			end
 			y = rec.downAt.Y
+			if SHA and rec.rep == "full" and rec.dist <= SHM.ANIM_DIST then
+				shadowPose = downPose
+			end
 		elseif rec.owner then
 			local o = owners[rec.owner]
 			if o == nil then
@@ -681,7 +694,7 @@ local function update(dt: number, now: number)
 					local pose
 					if rec.arrived and fighting then
 						-- 相手に着いた子は、回る・前後に動いても打ちこみを先にする（Codex A1 P2）
-						pose = GodShadow.shadow(rec.index, now, SHM.BEAT * SHA.FIGHT_BEAT, false, 0)
+						pose = GodShadow.shadow(rec.index, now, SHM.BEAT * SHA.FIGHT_BEAT, false, 0, true)
 					elseif rec.vSm > SHA.WALK then
 						-- 向きも動いた向きへ（前は「止まっている」と読んで子の方を向いたまま横へすべった）
 						local d = flat(pos - rec.pos)
@@ -690,17 +703,15 @@ local function update(dt: number, now: number)
 						end
 						-- 足の速さは動いた量に合わせる（体の高さの 0.7 倍で半歩）
 						rec.walkPh = (rec.walkPh or rec.phase) + math.min(stepD, 80 * dt) / (W.HEIGHT * 0.7) * math.pi
-						local sw = math.sin(rec.walkPh)
 						if rec.vSm > SHA.RUN then
-							pose = GodShadow.run(sw) -- 走る: うでを大きく前後にふる（ひじを曲げる）
+							pose = GodShadow.run(rec.walkPh) -- 走る: うでを大きく前後にふる（ひじを曲げる）
 						else
 							pose = GodShadow.shadow(rec.index, now, SHM.BEAT, true, SH.REST) -- 歩く: パンチを打ちながら
-							pose.legL, pose.legR = Vector3.new(sw * 0.6, 0, 0), Vector3.new(-sw * 0.6, 0, 0)
-							pose.kneeL, pose.kneeR = Vector3.new(-math.max(0, -sw) * 0.7, 0, 0), Vector3.new(-math.max(0, sw) * 0.7, 0, 0)
+							GodShadow.gait(pose, rec.walkPh, 0.6, 0.7)
 						end
 					else
 						-- 止まっている: ステップしながらシャドー
-						pose = GodShadow.shadow(rec.index, now, SHM.BEAT, false, SH.REST)
+						pose = GodShadow.shadow(rec.index, now, SHM.BEAT, false, SH.REST, true)
 					end
 					shadowPose = pose
 				end
@@ -738,8 +749,7 @@ local function update(dt: number, now: number)
 				else
 					pose = GodShadow.shadow(rec.index, now, SHM.BEAT, walk ~= nil, SH.REST)
 					if walk then
-						local sw = math.sin(now * 8 + rec.phase) -- はねる速さに合わせて足を前後に
-						pose.legL, pose.legR, pose.kneeL, pose.kneeR = Vector3.new(sw * 0.6, 0, 0), Vector3.new(-sw * 0.6, 0, 0), Vector3.zero, Vector3.zero
+						GodShadow.gait(pose, now * 8 + rec.phase, 0.6, 0.7) -- はねる速さに合わせて足を前後に
 					else
 						hop = 0
 					end

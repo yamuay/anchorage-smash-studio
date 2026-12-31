@@ -73,26 +73,27 @@ CombatMotionConfig.COMBOS = {
 -- CombatMotionSpecs から作った KeyframeSequence を Animation 素材としてアップロードし、その ID をここに書く。
 -- ID が無い動きは、Studio の中だけ一時 ID で再生する（公開環境では動かない＝当たり・画面の表示はそのまま）
 CombatMotionConfig.ANIMATION_IDS = {
+	-- MOTION-BIO-001: 技・足・構え・のけぞり・吹っ飛び・着地の 22 本を 2026-12-31 にアップロード（オーナー承認 2026-12-01 20:02 JST「studioアップロードは承認するので、本番公開の直前まですべてすすめてください」・審査 Approved）。戻すときは「前の素材」の番号にする
 	-- 技 9 種・足の動き・構え: 2026-11-29 アップロード（P1-MOTION-005・オーナー承認「オッケーです。進めて」・審査 Approved）。
 	-- 当たったときの動き: 2026-11-23 アップロード（作成者: オーナーのアカウント・審査 Approved）。元データ: assets/animations/（scripts/gen-animation-models.py で再生成）
-	jab = 134791830994301, -- 前の素材 93480393110901
-	straight = 84501283098206, -- 前の素材 116749005386403
-	hook = 133341496959185, -- 前の素材 125810483316357
-	uppercut = 131817572425067, -- 前の素材 113950011718948
-	lowKick = 95317041926204, -- 前の素材 118696820174327
-	middleKick = 94622495061277, -- 前の素材 106092580782472
-	teep = 108105613386882, -- 前の素材 74749880020802
-	knee = 71516319046479, -- 前の素材 71641468668744
-	highKick = 102389785254044, -- 前の素材 115320133014162
+	jab = 109877666109849, -- 前の素材 134791830994301
+	straight = 111997273969077, -- 前の素材 84501283098206
+	hook = 112724148340004, -- 前の素材 133341496959185
+	uppercut = 80067643690449, -- 前の素材 131817572425067
+	lowKick = 71976676488497, -- 前の素材 95317041926204
+	middleKick = 79890500233751, -- 前の素材 94622495061277
+	teep = 77503130047335, -- 前の素材 108105613386882
+	knee = 95808975343080, -- 前の素材 71516319046479
+	highKick = 129628909907513, -- 前の素材 102389785254044
 	-- P1-MOTION-005: パンチの足の動きと構え
-	jabLegs = 72732411661794,
-	straightLegs = 118104879901084,
-	hookLegs = 128559528644102,
-	uppercutLegs = 110839456799978,
-	stance = 107236996656583,
-	stanceMove = 102108051063961,
-	hitLight = 138997453078138,
-	hitHeavy = 114318976520907,
+	jabLegs = 95623205069369, -- 前の素材 72732411661794
+	straightLegs = 133644477507389, -- 前の素材 118104879901084
+	hookLegs = 97644463508087, -- 前の素材 128559528644102
+	uppercutLegs = 89338563476779, -- 前の素材 110839456799978
+	stance = 122117060656849, -- 前の素材 107236996656583
+	stanceMove = 118296864342601, -- 前の素材 102108051063961
+	hitLight = 105435153264409, -- 前の素材 138997453078138
+	hitHeavy = 76875479682082, -- 前の素材 114318976520907
 	-- P1-MOTION-004: 見せるだけの動き。2026-11-23 アップロード（オーナー承認「アップロードしてよい」・作成者: オーナーのアカウント・審査 Approved）
 	bow = 120148927094975,
 	guts = 127183445448835,
@@ -101,19 +102,48 @@ CombatMotionConfig.ANIMATION_IDS = {
 	-- 手の形を直して、同じ日にもう一度アップロード（オーナー承認 17:51 JST「アップロードしてよいです」・審査 Approved）
 	wai = 98931571169454, -- 前の素材 80419230852235（手が合わさっていない）
 	waikru = 76509394018581, -- 前の素材 87081305190522（手が合わさっていない）
+	-- MOTION-BIO-001: 吹っ飛びと着地（新しい動き）
+	flyBack = 126703264891531,
+	flyFront = 88690809007322,
+	flyTuck = 99818175226412,
+	land = 102908381610946,
+	landLegs = 85298452381280,
 }
 
 -- 区分だけが来たとき（gesture なし）の見た目
 CombatMotionConfig.DEFAULT_GESTURE = { jab = "jab", frontKick = "lowKick", smashKick = "highKick" }
 
 -- サーバーが送る見た目だけの動き（攻撃ではない）。当たったとき（軽い・重い）
-CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true }
+-- MOTION-BIO-001: ふっとんでいる間（flyBack = 前から当てられた・flyFront = 後ろから・flyTuck = 回りながら飛ぶ）と、着地してガードへもどる動き（land）
+CombatMotionConfig.REACTIONS = { hitLight = true, hitHeavy = true, flyBack = true, flyFront = true, flyTuck = true, land = true }
+-- MOTION-BIO-001: 動けない時間がこの秒より短いふっとびは、のけぞり（hitLight・hitHeavy）だけ
+CombatMotionConfig.FLY_MIN_STUN = 0.35
+-- MOTION-BIO-001: 技の長さ（秒。scripts/combat_motion_poses.py と同じ）
+CombatMotionConfig.LENGTH = { jab = 0.3, straight = 0.32, hook = 0.33, uppercut = 0.34, lowKick = 0.5, middleKick = 0.55, teep = 0.5, knee = 0.45, highKick = 0.9 }
+-- MOTION-BIO-001: 打つ時の手足の直し（client/CombatIK。見た目だけ）。ENABLED = false で動きのデータのまま
+CombatMotionConfig.IK = {
+	ENABLED = true,
+	DIST = 90, -- カメラからこの studs の中の体だけ
+	MAX = 4, -- 自分のほかに、一度に直す体の数
+	SCALE_MAX = 2, -- これより大きい体（13 倍など）は使わない（床のでこぼこが体に比べて小さい）
+	FOOT = 0.9, -- 床に付けた足を止める強さ（0〜1）
+	AIM = 0.4, -- 手足の先を相手へよせる強さ（0〜1）
+	AIM_WINDOW = 0.07, -- 当たる秒の前後、この秒だけ
+	AIM_RANGE = 6, -- 相手をさがす遠さ（studs）
+	REACH = 3.2, -- 肩・ももから相手まで、これより遠ければよせない（studs）
+}
 
 -- P1-MOTION-004: 見せるだけの動き（試合の外の「わざ」パネルから。攻撃の区分を持たない＝試合の技としては受け付けない）
 CombatMotionConfig.SHOWS = { bow = true, guts = true, clap = true, wai = true, waikru = true }
 -- P2-BOW-001: 試合の始まりと終わりの作法の動き（サーバーだけが出す。見せる技のパネルには出さない）。
 -- gloveTouch はアップロード前（ANIMATION_IDS に無い）なので、公開環境では動かず、Studio だけで動く（アップロードはオーナーの承認つきで別に）
 CombatMotionConfig.CEREMONY = { gloveTouch = true }
+
+-- MOTION-BIO-001: 前の動きからのつなぎの秒。技は速く、ふっとび・着地はなめらかに
+local FADES = { hitLight = 0.05, hitHeavy = 0.05, flyBack = 0.06, flyFront = 0.06, flyTuck = 0.06, land = 0.1 }
+function CombatMotionConfig.fadeOf(name)
+	return FADES[name] or 0.04
+end
 
 -- 旧い名前（P1-MOTION-001 の Motion）も受け付ける
 local LEGACY = { punch = "jab", kick = "middleKick", frontKick = "teep", smashKick = "highKick", guard = "guard" }
