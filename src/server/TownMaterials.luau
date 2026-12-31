@@ -48,6 +48,18 @@ function TownMaterials.apply(model: Instance): number
 		water.Reflectance = M.WATER_REFLECTANCE
 		n += 1
 	end
+	-- TOWN-LIGHT-001: 平らな地面と砂浜に、内蔵の材質のでこぼこ（ノーマルマップ）を出す。すべり方は変えない（setMaterial）
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			if d.Material == Enum.Material.Concrete and (string.find(d.Name, "^Land_") or string.find(d.Name, "^LandBay_") or string.find(d.Name, "^BayPath_")) then
+				setMaterial(d, M.GROUND)
+				n += 1
+			elseif d.Material == Enum.Material.SmoothPlastic and (string.find(d.Name, "^Beach_S") or string.find(d.Name, "^Coast_Sand")) then
+				setMaterial(d, M.SAND)
+				n += 1
+			end
+		end
+	end
 	return n
 end
 
