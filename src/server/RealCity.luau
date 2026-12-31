@@ -533,6 +533,8 @@ function RealCity.build(origin: Vector3): Model?
 	ready = true
 	buildLabels(city, landmarks)
 	RealCity.breathe()
+	-- 遠い形は、いつも全員に全部届ける（ふつうの配り方だと約 1,000 studs までしか届かず、その先の街が無くなる）。place の設定にたよらず、ここで決める
+	far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	far.Parent = Workspace
 	city:SetAttribute("Buildings", #list)
 	city:SetAttribute("Missing", missing)

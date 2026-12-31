@@ -46,6 +46,8 @@ local LIST = {
 	{ id = "sefuri", landmark = "lm_sefuri", col = 1, row = -1, hill = true },
 }
 
+local DAZAIFU_SPOTS = { "lm_tenmangu", "lm_kamado_ge", "lm_homan", "lm_kamado_jo" } -- LandmarkBook の id
+
 local buildings = {}
 local robotSpot: Vector3? = nil
 
@@ -207,6 +209,11 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 	else
 		Town13Dazaifu.build(K, K.folder(model, "Town13Dazaifu"))
 		Town13Kamado.build(K, K.folder(model, "Town13Kamado"))
+		local only = {}
+		for _, id in ipairs(DAZAIFU_SPOTS) do
+			only[id] = true
+		end
+		Town13LM100.bookLabels(K, model, only) -- 名所の名前の札（近づくと出て、おすと説明が出る）
 	end
 	RealCity.breathe()
 	TownScaler.apply(model, 0, 0)
@@ -275,7 +282,7 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 		local at = toWorld(K.w(R.x, 0, R.z) + Town13Mall.offset())
 		robotSpot = Vector3.new(at.X, R.y * S, at.Z)
 	else
-		for _, id in ipairs({ "lm_tenmangu", "lm_kamado_ge", "lm_homan", "lm_kamado_jo" }) do
+		for _, id in ipairs(DAZAIFU_SPOTS) do
 			local card = LandmarkBook.get(id) :: any
 			for _, a in ipairs(card and card.at or {}) do
 				spot(id, toWorld(K.w(a[1], 0, a[2])), card.r * S)
