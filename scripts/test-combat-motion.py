@@ -20,6 +20,8 @@ CONTACT = {"jab": ("LeftHand", 0.08), "straight": ("RightHand", 0.08), "hook": (
            "lowKick": ("RightFoot", 0.15), "middleKick": ("RightFoot", 0.15), "teep": ("RightFoot", 0.15), "knee": ("RightLowerLeg", 0.15), "highKick": ("RightFoot", 0.3)}
 SUPPORT = {"jab": "R", "straight": "LR", "hook": "LR", "uppercut": "LR", "lowKick": "L", "middleKick": "L", "teep": "L", "knee": "L", "highKick": "L", "land": "LR", "hitHeavy": "LR", "block": "LR", "sway": "LR", "duck": "LR", "check": "R", "stomp": "L"}
 
+STEPS = {"lowKick": (0.07, 0.21), "middleKick": (0.08, 0.21), "teep": (0.08, 0.22), "knee": (0.08, 0.21), "highKick": (0.22, 0.37)}  # 軸足が動かない間（秒）
+
 
 def load(path=OUT):
     specs = {}
@@ -94,11 +96,19 @@ def main():
             check(off < 1.5, f"{name}: 終わりが構えでない（{off:.1f}）")
         note = [f"{name:11s}"]
         if name in SUPPORT:
-            slide = 0
+            slide, step = 0, name in STEPS
             for s in SUPPORT[name]:
                 balls = np.array([f[{"L": "Left", "R": "Right"}[s] + "Foot"][0] + f[{"L": "Left", "R": "Right"}[s] + "Foot"][1] @ BALL for _, f in k])
-                slide = max(slide, float(np.linalg.norm((balls - balls[0])[:, [0, 2]], axis=1).max()))
-                check(abs(balls[:, 1] - (G + BALL[1])).max() < 0.08, f"{name}: 付けた足が床からはなれる {abs(balls[:, 1] - (G + BALL[1])).max():.2f}")
+                if step:  # ふみこむ技: ふみこみ終わってから、もどり始めるまで（当たる秒をはさむ間）は動かない
+                    a, b = STEPS[name]
+                    on = np.array([a - 1e-6 <= t <= b + 1e-6 for t, _ in k])
+                    slide = max(slide, float(np.linalg.norm((balls[on] - balls[on][0])[:, [0, 2]], axis=1).max()))
+                    walk = np.linalg.norm(np.diff(balls, axis=0)[:, [0, 2]], axis=1)
+                    up = np.maximum(balls[1:, 1], balls[:-1, 1]) - (G + BALL[1])
+                    check(not ((walk > 0.03) & (up < 0.01)).any(), f"{name}: 足をうかせずに運んでいる")
+                else:
+                    slide = max(slide, float(np.linalg.norm((balls - balls[0])[:, [0, 2]], axis=1).max()))
+                check(abs(balls[:, 1] - (G + BALL[1])).max() < (0.12 if step else 0.08), f"{name}: 付けた足が床からはなれる {abs(balls[:, 1] - (G + BALL[1])).max():.2f}")
             check(slide < 0.08, f"{name}: 足がすべる {slide:.2f} studs")
             note.append(f"足のすべり {slide:.3f}")
         if not air and name != "hitLight":
