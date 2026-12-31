@@ -16,6 +16,18 @@
 - Codex 1 回目（9605fae）: P0・P1 なし、P2 2・P3 1（文書の「30 秒」の残り・仮説の書き方・QA-018 の手順）→ 直した。コードの指摘なし。
 - NOT RUN: Studio Play（確認中）・2 人以上・スマホ実機・人間の Play。
 
+## HERO-CHARS-001 神々・大はにわ・ナカマルの見た目の仕上げ — Claude 2026-12-31
+
+- きっかけ: オーナー 12/31「登場する神々やはにわ、ロボなども以下キーワードでブラッシュアップして。」。見た目だけ。くわしい表と届け方は `docs/proposals/hero_chars_001/README.md`。
+- 変えたファイル: `TownGiants.luau`・`TownRobotService.luau`（`ReplicatedStorage.HeroLooks` の見本があれば使う）、`Config.luau`（前からの 10 体とコーチの色の画像）、`uploaded.json`・`GodBodies.json`（106 柱）、新 `assets/studio/build_hero_looks.luau`・`assets/blender/hero_chars/`・`assets/meshes/hero_chars/`・`assets/textures/hero_chars/`。
+- 写しの 1 人 Play（main ecbcbca にこの直しを重ねた版）: ナカマルの勝負、大はにわの歩く・打つ・たおれる PASS。神々は 106 柱の読みこみと大きさ・場所の差 0、6 柱と前からの 10 体・コーチの見た目 PASS。
+- 重さ（スマホ表示・6 体）: ナカマルと大はにわ A06 p95 19.2〜19.3 → 19.6 ms・描画の回数 42 → 78。神々 A06 p95 19.5〜19.6 → 19.4〜19.5 ms・描画の回数 30〜32 → 31。
+- 足した画面の文はない。
+- さけ目を直した体 106 こを上げ直し（失敗 0・全部 Approved）、写しの 1 人 Play（main d1b7f99 にこの直しを重ねた版・2026-12-31 24 時ごろ）で確かめた: ハイキック・ミドルキック・アッパー・ふっとび・歩くを 30 柱で見て、大きなさけ目なし（腰に小さなすき間 1 柱）。116 体とも部品 16 こで読みこめた。`build_hero_looks.luau` の見本で、ナカマル（足は台の上・差 0）と大はにわ 5 種類が出た。スクリプトのエラー 0。技の形は、スクリプトで打つ所に止めて見た。
+- 出力に、新しい画像の「No asset content representation found」の警告が出る。画面では画像が出ているが、前からの 4 体（ガルーダ・ヴィシュヌ・スサノオ・シヴァ）の画像は PreloadAsync の答えが Failure だった（審査は Approved を 2 体で確認）。公開の前に、もう 1 回見る。
+- 公開用の版を作る時にすること: (1) place で `assets/studio/build_hero_looks.luau` を Edit で 1 回流す (2) A06 の表示で重さを測る（この main ではまだ測っていない）。
+- NOT RUN: この main での重さの測り直し・ひざげりの形（神さまの技の表にない）・実機・2 人以上・人間の Play。
+
 ## MOTION-BIO-001 パンチ・キック・吹っ飛びの動きを、体の使い方から作り直す — Claude 2026-12-31
 
 ### 参考動画に合わせた直し（2026-12-31 夜）

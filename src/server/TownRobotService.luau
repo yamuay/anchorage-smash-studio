@@ -178,7 +178,7 @@ end
 
 -- Blender の部品（Config.TOWN_ROBOT.MODEL）を読む。部品の名前は「<R15 の部品の名前>__<色の名前>」（例 LeftLowerArm__orange）。
 -- 基準点はロボの足もと（Blender の原点）で、人の大きさのまま。読めなければ nil（箱の飾りを使う）
-local MESH_COLORS = { orange = ORANGE, charcoal = CHARCOAL, steel = STEEL, cream = CREAM, eye = EYE_IDLE, amber = AMBER }
+local MESH_COLORS = { orange = ORANGE, charcoal = CHARCOAL, steel = STEEL, cream = CREAM, eye = EYE_IDLE, amber = AMBER, hero = Color3.new(1, 1, 1) } -- hero = 色も質感も画像（SurfaceAppearance）の部品（HERO-CHARS-001）
 local meshTemplate = nil
 local meshTried = false
 local function loadMeshes()
@@ -186,11 +186,14 @@ local function loadMeshes()
 		return meshTemplate
 	end
 	meshTried = true
-	if not R.MODEL then
+	-- HERO-CHARS-001: 画像つきの見本（ReplicatedStorage.HeroLooks.Robot）があれば、それを使う
+	local looks = ReplicatedStorage:FindFirstChild("HeroLooks")
+	local hero = looks and looks:FindFirstChild("Robot")
+	if not (hero or R.MODEL) then
 		return nil
 	end
 	local ok, container = pcall(function()
-		return InsertService:LoadAsset(R.MODEL)
+		return if hero then hero:Clone() else InsertService:LoadAsset(R.MODEL)
 	end)
 	if not ok or not container then
 		warn("[TownRobotService] ロボの部品を読みこめない（箱の体で出す）: " .. tostring(container))
@@ -213,7 +216,9 @@ local function loadMeshes()
 			local owner, color = string.match(d.Name, "^(%w+)__(%w+)")
 			if owner and PARTS[owner] and MESH_COLORS[color] then
 				for _, ch in ipairs(d:GetChildren()) do
-					ch:Destroy()
+					if not (color == "hero" and ch:IsA("SurfaceAppearance")) then
+						ch:Destroy()
+					end
 				end
 				-- 取りこんだ FBX は上下の軸で 180 度回っている（assets/studio/build_town13.luau と同じ戻し方）。位置は足もとの目印から
 				table.insert(list, { owner = owner, color = color, part = d, cf = CFrame.Angles(0, math.pi, 0) * (d.CFrame - marker.Position) })

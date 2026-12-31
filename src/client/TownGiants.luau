@@ -175,6 +175,33 @@ local function partsFor(kind: string)
 	return list
 end
 
+-- ---- HERO-CHARS-001: 作りこんだ体の見本（ReplicatedStorage.HeroLooks.Haniwa_<種類>） -----------------------------------
+-- 部品の名前は「<組>__hero」（組 = PIVOTS の名前。stoneBody・kingHead などのかざりは body / head につく）。足もと = Origin_Marker_Haniwa。
+-- 見本の大きさは 1/14（size 1 = 高さ 70 studs）。とどいていないときは nil（今までの円柱と玉の体で出す）
+local HERO_SCALE = 14
+local HERO_LOOK = { clay = "clay", first = "clay", stone = "stone", thunder = "thunder", runboss = "boss", king = "king" }
+local function heroPartsFor(kind: string)
+	local looks = ReplicatedStorage:FindFirstChild("HeroLooks")
+	local tpl = looks and HERO_LOOK[kind] and looks:FindFirstChild("Haniwa_" .. HERO_LOOK[kind])
+	local marker = tpl and tpl:FindFirstChild("Origin_Marker_Haniwa", true)
+	if not (marker and marker:IsA("BasePart")) then
+		return nil
+	end
+	local list = {}
+	for _, d in ipairs(tpl:GetDescendants()) do
+		if d:IsA("MeshPart") and d ~= marker then
+			local owner = string.match(d.Name, "^(%w+)__hero$")
+			local group = owner and (if PIVOTS[owner] then owner elseif string.find(owner, "Head$") then "head" else "body")
+			if group then
+				-- 取りこんだ FBX は上下の軸で 180 度回っている（TownRobotService と同じ戻し方）
+				table.insert(list, { part = d, group = group, cf = CFrame.Angles(0, math.pi, 0) * (d.CFrame - marker.Position) })
+			end
+		end
+	end
+	local want = tpl:GetAttribute("Parts")
+	return if typeof(want) == "number" and #list >= want then list else nil
+end
+
 -- ---- 神さまの体（見本を写して大きくする） --------------------------------------------------------------------
 local function godTemplate(node: Instance): Model?
 	local store = ReplicatedStorage:FindFirstChild("TownGodLooks")
@@ -280,7 +307,39 @@ local function build(node: Configuration)
 	local model = Instance.new("Model")
 	model.Name = "GiantLook_" .. node.Name
 	local parts, offsets, groups, baseColors = {}, {}, {}, {}
+	local hero = if isGod then nil else heroPartsFor(kind)
+	for _, h in ipairs(hero or {}) do
+		local p = h.part:Clone()
+		local k = HERO_SCALE * size
+		p.Size = h.part.Size * k
+		p.Anchored = true
+		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		if p.Name == "thunderBody__hero" then
+			p:ClearAllChildren() -- かみなりの胸の輪は、前と同じように光る
+			p.Color, p.Material = colors.neon, Enum.Material.Neon
+		end
+		p.Parent = model
+		table.insert(parts, p)
+		table.insert(groups, h.group)
+		table.insert(offsets, CFrame.new(h.cf.Position * k - PIVOTS[h.group] * size) * h.cf.Rotation)
+		table.insert(baseColors, p.Color)
+	end
+	local glow = nil
+	if hero then
+		-- 画像の体は Color で白くできないので、当たった時の光は神さまと同じ Highlight
+		glow = Instance.new("Highlight")
+		glow.FillColor = Color3.new(1, 1, 1)
+		glow.FillTransparency = 0.3
+		glow.OutlineTransparency = 1
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Enabled = false
+		glow.Adornee = model
+		glow.Parent = model
+	end
 	for _, d in ipairs(if rig then {} else partsFor(kind)) do
+		if hero and not (d[5] == "neon" and d[1] == "head") then
+			continue -- 作りこんだ体のときは、かみなりのつのだけを足す
+		end
 		local p = Instance.new("Part")
 		p.Shape = if d[2] == "cyl" then Enum.PartType.Cylinder elseif d[2] == "ball" then Enum.PartType.Ball else Enum.PartType.Block
 		p.Size = d[3] * size
@@ -403,7 +462,7 @@ local function build(node: Configuration)
 	model.Parent = looksFolder
 	local look = {
 		rig = rig,
-		node = node, def = def, size = size, model = model, parts = parts, offsets = offsets, groups = groups, colors = baseColors,
+		node = node, def = def, size = size, model = model, parts = parts, offsets = offsets, groups = groups, colors = baseColors, glow = glow,
 		cfs = table.create(#parts), anchor = anchor, fill = fill, bang = bang, ring = disc(0.8), core = disc(0.55),
 		moveTag = moveTag, moveText = moveText, fxST = node:GetAttribute("ST"), lastStruck = node:GetAttribute("StruckAt"), lastAtk = nil,
 		pos = nil, face = nil, phase = 0, lastHitSeen = node:GetAttribute("HitAt"), flashUntil = 0, faded = false,
@@ -883,6 +942,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			part.Color = if flash then look.colors[i]:Lerp(Color3.new(1, 1, 1), 0.7) else look.colors[i]
 			part.Transparency = alpha
 		end
+	end
+	if look.glow and flash ~= look.flashing then
+		look.glow.Enabled = flash
 	end
 	look.flashing, look.alpha = flash, alpha
 	if #look.parts > 0 then
