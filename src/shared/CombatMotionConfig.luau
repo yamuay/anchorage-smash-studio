@@ -158,7 +158,9 @@ function CombatMotionConfig.onFloor(char, humanoid, root)
 		return true
 	end
 	floorParams.FilterDescendantsInstances = { char }
-	local reach = root.Size.Y / 2 + humanoid.HipHeight + 0.5 * char:GetScale()
+	floorParams.CollisionGroup = root.CollisionGroup
+	-- 足元までの長さ＋少しの誤差（大きな体でも 0.6 studs まで）。それより下の床は、まだ着いていない
+	local reach = root.Size.Y / 2 + humanoid.HipHeight + math.min(0.15 * char:GetScale(), 0.6)
 	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), floorParams) ~= nil
 end
 

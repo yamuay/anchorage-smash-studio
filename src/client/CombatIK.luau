@@ -216,7 +216,7 @@ end
 function CombatIK.strike(char: Model?, technique: string)
 	CombatIK.stop(char)
 	local move = MOVES[technique]
-	if not (IK and IK.ENABLED and move and char) then
+	if not (IK and IK.ENABLED and move and char and char:IsDescendantOf(Workspace)) then -- もう Workspace から外れた体には作らない
 		return
 	end
 	local humanoid = char:FindFirstChildOfClass("Humanoid")

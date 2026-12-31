@@ -141,7 +141,7 @@ local lastLocalTechnique = nil
 -- この Animator の動き（なければ読み込む）。2 つ目は、同じ Animator で読み込んだ動きの表
 local function trackFor(animator, anim)
 	local animation = SPECS[anim] and animationFor(anim)
-	if not animation then
+	if not animation or not animator:IsDescendantOf(workspace) then -- もう Workspace から外れた体（おくれて届いた知らせ）には作らない
 		return nil
 	end
 	local set = tracks[animator]
