@@ -115,6 +115,9 @@ def main():
                         else:
                             drag = max(drag, float(np.linalg.norm((ball - start)[[0, 2]])))
                     check(drag < 0.08, f"{name}: 足をうかせずに運んでいる {drag:.2f} studs")
+                    walk = np.linalg.norm(np.diff(balls, axis=0)[:, [0, 2]], axis=1)
+                    up = np.maximum(balls[1:, 1], balls[:-1, 1]) - (G + BALL[1])
+                    check(not ((walk > 0.03) & (up < 0.01)).any(), f"{name}: 床に付いたまま 1 コマで動いている")
                     note.append(f"引きずり {drag:.3f}")
                 else:
                     slide = max(slide, float(np.linalg.norm((balls - balls[0])[:, [0, 2]], axis=1).max()))
