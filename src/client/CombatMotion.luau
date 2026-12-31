@@ -148,9 +148,20 @@ local function trackFor(animator, anim)
 	if not set then
 		set = {}
 		tracks[animator] = set
-		animator.Destroying:Once(function()
+		-- 体が消えた時と、遠くへ行って Workspace から外れた時（ストリーミング）に片づける。もどって来たら、また読み込む
+		local links = {}
+		local function forget()
+			for _, link in ipairs(links) do
+				link:Disconnect()
+			end
 			tracks[animator] = nil
 			motionToken[animator] = nil
+		end
+		links[1] = animator.Destroying:Connect(forget)
+		links[2] = animator.AncestryChanged:Connect(function()
+			if not animator:IsDescendantOf(workspace) then
+				forget()
+			end
 		end)
 	end
 	local track = set[anim]
@@ -211,7 +222,7 @@ local function stepStances()
 			local moving = isMoving(state.char)
 			showStance(animator, moving and "stanceMove" or "stance")
 			if moving then -- 打っているとちゅうで歩き出したら、足の動きだけ止める
-				for name, track in pairs(tracks[animator]) do
+				for name, track in pairs(tracks[animator] or {}) do
 					if LEGS_OF[name] and track.IsPlaying then
 						track:Stop(0.1)
 					end
@@ -358,22 +369,6 @@ local function freeze(animator, seconds, onlyMove)
 end
 
 -- MOTION-BIO-001: 着地の動き（land）は、足が床に着いてから流す。まだ空中なら、着くまで（長くて LAND_WAIT 秒）待つ
-local LAND_WAIT = 0.6
-local FLY = { flyBack = true, flyFront = true, flyTuck = true }
-
--- 足が床に着いているか。ほかの人の体は、この画面では FloorMaterial がいつも Air のことがあるので、下へのレイでも見る
-local floorParams = RaycastParams.new()
-floorParams.FilterType = Enum.RaycastFilterType.Exclude
-floorParams.RespectCanCollide = true
-local function onFloor(char, humanoid, root)
-	if humanoid.FloorMaterial ~= Enum.Material.Air then
-		return true
-	end
-	floorParams.FilterDescendantsInstances = { char }
-	local reach = root.Size.Y / 2 + humanoid.HipHeight + 0.5 * char:GetScale()
-	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), floorParams) ~= nil
-end
-
 local playOn
 function playOn(char, technique, landed)
 	local anim = CombatMotionConfig.motionName(technique)
@@ -393,21 +388,17 @@ function playOn(char, technique, landed)
 	if anim == "land" and not landed then
 		local token = motionToken[animator]
 		local root = char:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return
+		end
 		task.spawn(function()
-			local t0 = os.clock()
-			local down = false -- 上がりきった所（たての速さが 0 に近い）でも、床に着くまでは待つ
-			while root and root.Parent and motionToken[animator] == token do
-				down = onFloor(char, humanoid, root)
-				if down or os.clock() - t0 >= LAND_WAIT then
-					break
-				end
-				task.wait()
-			end
-			if motionToken[animator] ~= token or not char.Parent then
+			local down = CombatMotionConfig.waitForFloor(char, humanoid, root, function()
+				return motionToken[animator] == token
+			end)
+			if down == nil then
 				return
-			end
-			if not down then
-				for name in pairs(FLY) do -- まだ落ちている: ふつうの落ちる動きへもどす
+			elseif not down then
+				for _, name in ipairs(CombatMotionConfig.FLYING) do -- まだ落ちている: ふつうの落ちる動きへもどす
 					if set[name] and set[name].IsPlaying then
 						set[name]:Stop(0.2)
 					end

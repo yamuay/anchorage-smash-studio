@@ -14,6 +14,8 @@ local npcTracks = {} -- [Animator] = { [動きの名前] = AnimationTrack }（�
 
 local strikeUntil = {} -- [Animator] = 技の動きが終わる os.clock()。その前にほかの動きが始まったら、足と手先の直しをやめる知らせを送る
 
+local npcToken = {} -- [Animator] = 動きの通し番号（着地を待つ間に次の動きが来たら、待つのをやめる）
+
 local function npcTrack(animator, name, id)
 	local set = npcTracks[animator]
 	if not set then
@@ -22,6 +24,7 @@ local function npcTrack(animator, name, id)
 		animator.Destroying:Once(function()
 			npcTracks[animator] = nil
 			strikeUntil[animator] = nil
+			npcToken[animator] = nil
 		end)
 	end
 	local track = set[name]
@@ -55,7 +58,8 @@ function BodyMotion.faceToward(char, targetPos)
 end
 
 -- technique: "punch" | "jab" | "kick" | "frontKick" | "smashKick" | "guard"。char の持ち主（本物のプレイヤー）の userId で全員に伝える
-function BodyMotion.play(char, technique)
+-- landed: 着地の動きだけで使う（床に着いたのを確かめたあと）
+function BodyMotion.play(char, technique, landed)
 	local owner = Players:GetPlayerFromCharacter(char)
 	if owner then
 		Remotes.Motion:FireAllClients(owner.UserId, technique)
@@ -75,6 +79,28 @@ function BodyMotion.play(char, technique)
 	end
 	local track = npcTrack(animator, technique, id)
 	if not track then
+		return
+	end
+	npcToken[animator] = (npcToken[animator] or 0) + 1
+	local body = char:FindFirstChild("HumanoidRootPart")
+	if technique == "land" and not landed and body then
+		-- MOTION-BIO-001: 足が床に着いてから流す（見た目だけを待つ。操作や次の技はおくらせない）
+		local token = npcToken[animator]
+		task.spawn(function()
+			local down = CombatMotionConfig.waitForFloor(char, humanoid, body, function()
+				return npcToken[animator] == token
+			end)
+			if down then
+				BodyMotion.play(char, technique, true)
+			elseif down == false then
+				for _, name in ipairs(CombatMotionConfig.FLYING) do -- まだ落ちている: 飛ぶ動きを止めるだけ
+					local flying = npcTracks[animator] and npcTracks[animator][name]
+					if flying and flying.IsPlaying then
+						flying:Stop(0.2)
+					end
+				end
+			end
+		end)
 		return
 	end
 	-- MOTION-BIO-001: 前の動きを止めてからつなぐ（ふっとび → 着地が重ならない）。止まっていれば、足の動き（jabLegs など）もいっしょに

@@ -48,13 +48,30 @@ local function controlFor(char: Model, humanoid: Humanoid, name: string, rootNam
 	if not rig then
 		rig = {}
 		rigs[humanoid] = rig
-		-- 体が消えたら、床の印もいっしょに消す
-		humanoid.Destroying:Once(function()
-			active[humanoid] = nil
-			for _, c in pairs(rig) do
-				c.target:Destroy()
+		-- 体が消えた時と、遠くへ行って Workspace から外れた時（ストリーミング）に、床の印もいっしょに片づける。もどって来たら作り直す
+		local links: { RBXScriptConnection } = {}
+		local function forget()
+			for _, link in ipairs(links) do
+				link:Disconnect()
 			end
+			if rigs[humanoid] ~= rig then
+				return
+			end
+			active[humanoid] = nil
 			rigs[humanoid] = nil
+			for _, c in pairs(rig) do
+				c.control:Destroy()
+				c.target:Destroy()
+				if c.effector then
+					c.effector:Destroy()
+				end
+			end
+		end
+		links[1] = humanoid.Destroying:Connect(forget)
+		links[2] = humanoid.AncestryChanged:Connect(function()
+			if not humanoid:IsDescendantOf(Workspace) then
+				forget()
+			end
 		end)
 	end
 	local key = if isFoot then name .. "Plant" else name

@@ -145,6 +145,37 @@ function CombatMotionConfig.fadeOf(name)
 	return FADES[name] or 0.04
 end
 
+-- MOTION-BIO-001: 着地の動き（land）は足が床に着いてから流す。長くて LAND_WAIT 秒待ち、まだ空中なら飛ぶ動き（FLYING）を止めるだけにする
+CombatMotionConfig.LAND_WAIT = 0.6
+CombatMotionConfig.FLYING = { "flyBack", "flyFront", "flyTuck" }
+
+-- 足が床に着いているか。ほかで動かしている体は FloorMaterial がいつも Air のことがあるので、下へのレイでも見る
+local floorParams = RaycastParams.new()
+floorParams.FilterType = Enum.RaycastFilterType.Exclude
+floorParams.RespectCanCollide = true
+function CombatMotionConfig.onFloor(char, humanoid, root)
+	if humanoid.FloorMaterial ~= Enum.Material.Air then
+		return true
+	end
+	floorParams.FilterDescendantsInstances = { char }
+	local reach = root.Size.Y / 2 + humanoid.HipHeight + 0.5 * char:GetScale()
+	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), floorParams) ~= nil
+end
+
+-- 足が床に着くまで待つ。着いたら true・LAND_WAIT 秒たっても空中なら false・valid() が false になったら（次の動きが来た・体が消えた）nil
+function CombatMotionConfig.waitForFloor(char, humanoid, root, valid)
+	local t0 = os.clock()
+	while valid() and char.Parent and root.Parent do
+		if CombatMotionConfig.onFloor(char, humanoid, root) then
+			return true
+		elseif os.clock() - t0 >= CombatMotionConfig.LAND_WAIT then
+			return false
+		end
+		task.wait()
+	end
+	return nil
+end
+
 -- 旧い名前（P1-MOTION-001 の Motion）も受け付ける
 local LEGACY = { punch = "jab", kick = "middleKick", frontKick = "teep", smashKick = "highKick", guard = "guard" }
 
