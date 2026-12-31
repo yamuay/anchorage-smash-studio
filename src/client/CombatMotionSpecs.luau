@@ -1,5 +1,5 @@
 -- P1-MOTION-002: キックボクシングの技ごとの動き（キーフレーム）。見た目だけ。CombatMotion が KeyframeSequence にして再生する。
--- 打撃と構えは CombatMotionStrikes.luau に分けた（P1-MOTION-005）。ここには、当たったときの動きと見せるだけの動きがある。
+-- 打撃と構えは CombatMotionStrikes.luau に分けた（P1-MOTION-005）。当たったとき・ふっとび・着地も同じ（MOTION-BIO-001）。ここには、見せるだけの動きがある。
 -- 書き方: frames = { { 秒, { 部品名 = { X, Y, Z（度） }, ... } }, ... }。最初と最後は休め（{}）。
 -- 角度は R15 の関節の回転（CFrame.Angles）。Studio で手足の位置を測って確かめた向き（2026-11-23）:
 -- 腕・脚の X+ は前へ振る・右の手足の Z+ は外（右）へ開く・左の手足は Z- で外へ・UpperTorso/LowerTorso の Y+ は右の腰・肩が前へ出るひねり・
@@ -32,26 +32,6 @@ local S = {}
 
 -- P1-MOTION-005: パンチ 4 種・キック 5 種・構えは CombatMotionStrikes.luau（scripts/combat_motion_poses.py が書き出す）
 for name, spec in pairs(require(script.Parent.CombatMotionStrikes)) do S[name] = spec end
-
--- 当たったとき（見た目だけ）。コミカルに、こわくない形
-S.hitLight = {
-	length = 0.35,
-	frames = {
-		{ 0, {} },
-		{ 0.06, { UpperTorso = { 18, 0, 0 }, Head = { 12, 0, 0 }, LeftUpperArm = { 30, 0, -25 }, RightUpperArm = { 30, 0, 25 } } },
-		{ 0.35, {} },
-	},
-}
-
-S.hitHeavy = {
-	length = 0.6,
-	frames = {
-		{ 0, {} },
-		{ 0.08, { UpperTorso = { 30, 0, 0 }, LowerTorso = { 10, 0, 0 }, Head = { 15, 0, 0 }, LeftUpperArm = { 150, 0, -35 }, RightUpperArm = { 150, 0, 35 }, LeftUpperLeg = { 25, 0, 0 }, RightUpperLeg = { 35, 0, 0 } } },
-		{ 0.35, { UpperTorso = { 18, 0, 0 }, Head = { 8, 0, 0 }, LeftUpperArm = { 120, 0, -30 }, RightUpperArm = { 120, 0, 30 } } },
-		{ 0.6, {} },
-	},
-}
 
 -- P1-MOTION-004: 見せるだけの動き（試合の外・当たらない）。あいさつ・よろこび。CombatMotionConfig.SHOWS
 -- れい（おじぎ）: 上体を前へたおして、少し止めて、もどる
