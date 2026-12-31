@@ -819,7 +819,7 @@ def material(ob):
     def tx(k):
         t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(f"{BRICK}/hero_brick_{k}.png" if ob.name.endswith("_brick") else f"{BRICK}/hero_trim_{k}.png" if ob.name in ("hero_kego", "hero_kego_g") else f"{TEX}/hero_{ob.name.rsplit('_', 1)[1]}_{k}.png" if ob.name.rsplit("_", 1)[1] in TILE else f"{TEX}/hero_modern_{k}.png"); t.image.colorspace_settings.name = "sRGB" if k == "color" else "Non-Color"; return t.outputs[0]
     at = nt.nodes.new("ShaderNodeVertexColor"); at.layer_name = "Col"; mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1
-    nt.links.new(tx("color"), mx.inputs[6]); nt.links.new(at.outputs[0], mx.inputs[7]); nt.links.new(mx.outputs[2], p.inputs["Base Color"]); nt.links.new(tx("roughness"), p.inputs["Roughness"]); ob.name.rsplit("_", 1)[1] in ("pave", "gravel") or nt.links.new(tx("metalness"), p.inputs["Metallic"])
+    nt.links.new(tx("color"), mx.inputs[6]); nt.links.new(at.outputs[0], mx.inputs[7]); nt.links.new(mx.outputs[2], p.inputs["Base Color"]); nt.links.new(tx("roughness"), p.inputs["Roughness"]); ob.name.rsplit("_", 1)[1] in ("brick", "pave", "gravel") or nt.links.new(tx("metalness"), p.inputs["Metallic"])
     nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(tx("normal"), nm.inputs["Color"]); nt.links.new(nm.outputs[0], p.inputs["Normal"]); ob.data.materials.clear(); ob.data.materials.append(mt)
 
 

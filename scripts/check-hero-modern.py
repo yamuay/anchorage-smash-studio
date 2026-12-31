@@ -69,8 +69,9 @@ def fbx_meshes(b):
     """FBX の中のメッシュ: {名前: (三角形の数, 点のならび, 面の点の番号)}"""
     if struct.unpack_from("<I", b, 23)[0] != 7400:
         raise ValueError("FBX 7400 ではない")
-    out = {}
+    out, shapes, models, links = {}, {}, {}, []
     for name, _, children in fbx_nodes(b, 27, len(b)):
+        links += [tuple(v[1:3]) for kind, v, _ in children if name == "Connections" and kind == "C" and v[0] == b"OO"]
         for kind, values, inner in children if name == "Objects" else []:
             if kind == "Model":  # 置く時に直す「Z のまわりに 180 度」のほかに、動き・大きさ・回転が付いていないこと
                 moves = {}
@@ -81,6 +82,7 @@ def fbx_meshes(b):
                             moves[key] = tuple(abs(round(x, 3)) for x in prop[1][4:])
                 if values[2] != b"Mesh" or moves != {"Lcl Rotation": (0.0, 0.0, 180.0)}:
                     raise ValueError(f"FBX の置き方が決まりとちがう: {values[1][:40]} {moves}")
+                models[values[0]] = values[1].split(b"\0")[0].decode()
             if kind == "Geometry":
                 part = {c[0]: c[1] for c in inner}
                 index = part["PolygonVertexIndex"][0]
@@ -89,6 +91,16 @@ def fbx_meshes(b):
                 if title in out:
                     raise ValueError(f"FBX に同じ名前のメッシュが 2 つある: {title}")
                 out[title] = (len(index) - 2 * faces, part["Vertices"][0], index)
+                shapes[values[0]] = title
+    for shape, title in shapes.items():  # Studio で見える名前は Model の名前。形と 1 対 1 で、同じ名前であること
+        owners = [models.get(parent) for child, parent in links if child == shape]
+        if owners != [title]:
+            raise ValueError(f"FBX のメッシュ {title} の持ち主が {owners}")
+    for model, title in models.items():  # 親が別のメッシュだと、親の回転まで重なる
+        if [parent for child, parent in links if child == model] != [0]:
+            raise ValueError(f"FBX の Model {title} が、いちばん上に無い")
+    if len(models) != len(shapes):
+        raise ValueError(f"FBX の Model {len(models)} とメッシュ {len(shapes)} の数がちがう")
     return out
 
 
@@ -172,7 +184,7 @@ def main():
         for m in part if isinstance(part, list) else []:
             if m.get("roblox_asset_type") == "Image":
                 listed.setdefault(m["path"], []).append(m)
-    images = set()
+    images, contents = set(), {}
     need(set(table["sets"]) == set(IMAGES), f"画像の組が決まりとちがう: {sorted(set(table['sets']) ^ set(IMAGES))}")
     for group, (folder, channels) in IMAGES.items():
         have = table["sets"].get(group, {})
@@ -183,9 +195,12 @@ def main():
             need(len(found) == 1, f"{path}: manifest に {len(found)} 件")
             for m in found:
                 need(m["roblox_asset_id"] == f"rbxassetid://{have.get(channel)}", f"{group}.{channel}: 番号が {path} とちがう")
-                need(hashlib.sha256(read(path)).hexdigest() == m["sha256"], f"{path}: sha256 がちがう")
+                digest = hashlib.sha256(read(path)).hexdigest()
+                need(digest == m["sha256"], f"{path}: sha256 がちがう")
+                need(contents.setdefault(m["roblox_asset_id"], digest) == digest, f"{path}: 中身のちがう画像と同じ番号")
             images.add(path)
     need(table["remove"] == ["lm_cityhall_g", "lm_kego_g", "lm_shipgarden_g"], f"外す部品の名前 {table['remove']}")
+    need(all(type(i) is int and i > 0 for i in [*ids, *old]), "番号が正の整数ではない")
     need(len(set(ids)) == len(ids), "同じ番号の部品がある")
     need(not old & set(ids), "使わない番号が残っている")
     for line in bad:
