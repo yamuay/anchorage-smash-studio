@@ -452,6 +452,149 @@
       "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。赤れんがの館の作り直し（キー redbrick_b・画像は hakata の組）。前の番号 117227481728474。100 年以上前の建物で、形の権利は公開の前に見直す"
     },
     {
+      "id": "AST-HERO-REDBRICK-001-mesh",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "meshes/town13/hero_redbrick.fbx",
+      "tri_count": 21402,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://103610898064889",
+      "roblox_asset_type": "Model",
+      "sha256": "709acd95df767981cdfd31655dc0dc16dd2c20bbd30f3401a5302342a5a5d5d9",
+      "notes": "2026-12-31 アップロード（オーナー 12/31 16:23 JST「この仕上がりで良いです。フォルダ追加しました。」・審査 Approved）。赤れんがの館の作り直し（壁 2,036・かざり 19,366 三角形。キー redbrick_b と Trim_redbrick_b）。画像 7 枚といっしょに入れかえる。前の番号 76685571041475。100 年以上前の建物で、形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-brick-color",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_brick_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://112191209067701",
+      "roblox_asset_type": "Image",
+      "sha256": "17f83c5c0d1fd91f4d373408112096981b6c7f003c5c08ebe3ab0e6d1f2b3acc",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-brick-normal",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_brick_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://73504964276521",
+      "roblox_asset_type": "Image",
+      "sha256": "827e8268d73ad3f7b3b6c20df49cebbbe0751d58d8ec2195726de73834a39004",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-brick-roughness",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_brick_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://77230102805459",
+      "roblox_asset_type": "Image",
+      "sha256": "93b82c6c00aac8d04efcba2fece21295168109da3f4bd89c440c9151a01c12a3",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-color",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://109145275908712",
+      "roblox_asset_type": "Image",
+      "sha256": "225dde5bd329190fefa6bf4659ee21609777fe85ca5bb9df42351c2e65d851cd",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-normal",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://104148955024502",
+      "roblox_asset_type": "Image",
+      "sha256": "0fab71779503fd121b45785455c0329cb841a26c4c494df47efbbf1dc9aef5db",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-roughness",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://82849810364270",
+      "roblox_asset_type": "Image",
+      "sha256": "6be627b9b63c69c00a79a59f4f2ebbddfd1d770e98d0c829ec0604ae57ba5c27",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-metalness",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://119463963082196",
+      "roblox_asset_type": "Image",
+      "sha256": "b64f2a1df339bdfb1692cf28f2f4a575d1481936bd6b97048dcd6aa36c5009dd",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
       "id": "AST-TOWN-035-dome",
       "feature_id": "TOWN-035",
       "path": "meshes/town13/t13m_dome.fbx",
@@ -5417,6 +5560,330 @@
       "roblox_asset_type": "Model",
       "sha256": "34812128eec0d7aaf966b641ad15a5bff3dae76edeacb38b72b7ebb8b4e73dd5",
       "notes": "2026-12-10 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。画像は dazaifu の組。assets/studio/build_town13.luau が Assets.Town13.lm_yoshitake に組み立てる。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-cityhall",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_cityhall.fbx",
+      "tri_count": 3374,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://129018099943778",
+      "roblox_asset_type": "Model",
+      "sha256": "494589fd0eb0821f5fe6532bc606db245363fd837b2729bef4c35fa5d784da06",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く市役所ふうの庁舎。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-stepgreen",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_stepgreen.fbx",
+      "tri_count": 4896,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://86437203919808",
+      "roblox_asset_type": "Model",
+      "sha256": "c23cc7498367e547e4d93ae0b89f6ce0acbc3f75700d9552173ea69b865f45f3",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く緑の階段の館。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-asiaart",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_asiaart.fbx",
+      "tri_count": 3018,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://105910654059444",
+      "roblox_asset_type": "Model",
+      "sha256": "e462fc6734acbd12323d2a75683e1f88d4441486aead0e01d4f4c459d8b8d0fa",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く美術館の入る複合ビル。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-sunpalace",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_sunpalace.fbx",
+      "tri_count": 4290,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://94755040868255",
+      "roblox_asset_type": "Model",
+      "sha256": "6ec1dcc8bca3bd639660578f305b080b11339632b1d295984af22cfa6aa88e77",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置くホールとホテル。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-canal",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_canal.fbx",
+      "tri_count": 8700,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://83465695778716",
+      "roblox_asset_type": "Model",
+      "sha256": "2a5b82cfb6284e4f96ec2030a5076dbcf600e2505b1e784d3c07c0b918794147",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く運河のまち。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-canal_g",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_canal_g.fbx",
+      "tri_count": 619,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://121727641168853",
+      "roblox_asset_type": "Model",
+      "sha256": "d1187e214ff02558c62413eb36d83c7fae9500799b16f240b9926a4e8017b6e4",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く運河のまちの遊歩道。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-station",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_station.fbx",
+      "tri_count": 4946,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://101424006537378",
+      "roblox_asset_type": "Model",
+      "sha256": "9cb9a8cd949aaa0e3e20f53c3687198500d9f7fcc06a78194028ef71f8455d98",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く駅ビル。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-one",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_one.fbx",
+      "tri_count": 5030,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://139744379133477",
+      "roblox_asset_type": "Model",
+      "sha256": "0c3d7acb8acbb30bb73fcf668e6e957005a91b7c3b178beca5c18f43f51da528",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く商業ビル。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-museum",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_museum.fbx",
+      "tri_count": 3344,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://110329644659244",
+      "roblox_asset_type": "Model",
+      "sha256": "681b3debca4c55da4b4c795c0c343739be6405f1ca0e9062c736eb7c848d3fc2",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く博物館。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-kokusai",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_kokusai.fbx",
+      "tri_count": 2562,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://100284692181513",
+      "roblox_asset_type": "Model",
+      "sha256": "66e87b54add856eddb0780929133fc31928795940bbbb35e70cdf9f2560bd491",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く会議場。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-dome",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_dome.fbx",
+      "tri_count": 5394,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://104020492277007",
+      "roblox_asset_type": "Model",
+      "sha256": "dfaa865044d54d4c52d54fe1c2be5c1f6ed5d9aa2fe46375330e78cac85e8ef5",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置くドーム。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-ezo",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_ezo.fbx",
+      "tri_count": 3435,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://76114187013335",
+      "roblox_asset_type": "Model",
+      "sha256": "43eb3a76d8a57f741ba9e0056626d6a9defd67fef8acf4ff5ec71ad9a3974309",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置くドームのとなりの館。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-seatower",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_seatower.fbx",
+      "tri_count": 1414,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://100412743411892",
+      "roblox_asset_type": "Model",
+      "sha256": "1290344a52de45f98e76ffada5295ebad2cc21ead5cad07a9c00bbcc706428a6",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く海辺のタワー。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-marizon",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_marizon.fbx",
+      "tri_count": 2371,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://83619853955548",
+      "roblox_asset_type": "Model",
+      "sha256": "f0b5d045b3c8e73fad5fce0c40020a68b364b28a94a571fde9af7d9afa6ad5bc",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く海の上の館。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-shipgarden",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_shipgarden.fbx",
+      "tri_count": 717,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://109026708535957",
+      "roblox_asset_type": "Model",
+      "sha256": "8507049113a8b4402813c426ada83e27a8531de948802c0533bbf442b617dcf6",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く船の庭の館。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-kego",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_kego.fbx",
+      "tri_count": 886,
+      "mesh_count": 1,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://93338545056346",
+      "roblox_asset_type": "Model",
+      "sha256": "9516395a4eb00b29bb92ef5fabcb628913297bf7a93fff68fef9966ce25b40a6",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く神社の社殿。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-kego_g",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_kego_g.fbx",
+      "tri_count": 2447,
+      "mesh_count": 3,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://122290986587039",
+      "roblox_asset_type": "Model",
+      "sha256": "1d348b5e689f4f2b72b63dea7b2b975c87bac1efdce2310c62afbd5515e544f2",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く神社の境内。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-shipgarden_g",
+      "feature_id": "HERO-MODERN-001",
+      "path": "meshes/hero_modern/hero_shipgarden_g.fbx",
+      "tri_count": 1269,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし。平面の輪郭・大きさ・向きは国土交通省 PLATEAU の 3D 都市モデルを加工）",
+        "license": "CC-BY-4.0（PLATEAU Site Policy・PLATEAU から作った部分）。ほかは自作（CC0-1.0）",
+        "attribution": "3D都市モデル（Project PLATEAU）福岡市（2024年度）／国土交通省（https://www.geospatial.jp/ckan/dataset/plateau-40130-fukuoka-shi-2024）を加工して作成",
+        "generator": "blender/hero_modern_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://78635951000781",
+      "roblox_asset_type": "Model",
+      "sha256": "8b45d0303fb26c03721438370d2d3e0c344925d22d7af91cfba9ca3716338d80",
+      "notes": "2026-12-31 アップロード（審査 Approved）。PLATEAU の実寸の街に置く船の庭の地面。画像の組・外わく・当たりは meshes/hero_modern/hero_modern_assets.json。実物の特ちょうのある形・字・紋は写していない。形の権利は公開の前に見直す"
     }
   ],
   "studio_models": [
@@ -7249,6 +7716,258 @@
         "generator": "scripts/make_town_sky.py"
       },
       "notes": "2026-12-31 アップロード。光の筋の、ふちがすけていく白い画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-modern-color",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_modern_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://130673434901123",
+      "roblox_asset_type": "Image",
+      "sha256": "255be974cee93c4cbae737b4272ba200b911ce3e66d60ce23fa79a7141bf0f81",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_modern_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-modern-normal",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_modern_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://75605727399506",
+      "roblox_asset_type": "Image",
+      "sha256": "5fa11ddd0abcf7e56a0e2f45914d36496520c9346b65ef45344b310f038de975",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_modern_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-modern-roughness",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_modern_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://72660107039310",
+      "roblox_asset_type": "Image",
+      "sha256": "8f6507b10c62de28d5959290d4e6a9c37a6909d7d6284dce61f3542b43ce16c6",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_modern_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-modern-metalness",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_modern_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://80772551031503",
+      "roblox_asset_type": "Image",
+      "sha256": "9154bd73b559d4384bd35012168de379a0391ebe2b4b39f784121d8f23f98735",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴなし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_modern_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-pave-color",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_pave_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://118711638380217",
+      "roblox_asset_type": "Image",
+      "sha256": "de063f169dea247dde40ca497424ce9c9f2ad4a95c88e42877b3715bb0ea5018",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-pave-normal",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_pave_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://128596443209294",
+      "roblox_asset_type": "Image",
+      "sha256": "e0000c553208998198ecdb7480fff0bd06c8e17b778f6c140b4d76c316fa17dd",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-pave-roughness",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_pave_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://91588752818978",
+      "roblox_asset_type": "Image",
+      "sha256": "a7a39a0f22c4d4f7b558176b94e8d913eeead828a2be37d8b461810125e49fe2",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-gravel-color",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_gravel_color.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://77477845662153",
+      "roblox_asset_type": "Image",
+      "sha256": "269485073d3cfdd565b68784528c6ae800a7e32b0c68bf7fd7e638e786473017",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-gravel-normal",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_gravel_normal.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://92768282170035",
+      "roblox_asset_type": "Image",
+      "sha256": "09ace02a350f03e37ab30962168857507866f498331cabf7c0b0a155d4f63600",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-gravel-roughness",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_gravel_roughness.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://107067509160944",
+      "roblox_asset_type": "Image",
+      "sha256": "f625a5a5c1a43b8c910df221094764e40ac962eb03ae1462b98e2850f96528d7",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-metal-color",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_metal_color.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://130665132281838",
+      "roblox_asset_type": "Image",
+      "sha256": "57ebdbb81d4e1ae4df0d57fa494c46d0af9e5dea3e6bcd7ba0a94efcb5b6e108",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-metal-normal",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_metal_normal.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://96831781894634",
+      "roblox_asset_type": "Image",
+      "sha256": "5c3e11ce8feb0e25015336ee6d54571573d4cff678e6be7879b83fac5d103e3d",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-metal-roughness",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_metal_roughness.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://90483633207755",
+      "roblox_asset_type": "Image",
+      "sha256": "51fc10f83d8fd0c67d7d29060783e4945014a0413cf41bf66489136907005539",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
+    },
+    {
+      "id": "AST-HERO-MODERN-001-metal-metalness",
+      "feature_id": "HERO-MODERN-001",
+      "path": "textures/hero_modern/hero_metal_metalness.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "roblox_asset_id": "rbxassetid://87079645389574",
+      "roblox_asset_type": "Image",
+      "sha256": "a3144e4b3791b194a6991f8fc3c3158d7d0ee95730e6c670410b8e348bdb1f7c",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Python の計算だけで自作。写真・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_ground_tex.py"
+      },
+      "notes": "2026-12-31 アップロード（審査 Approved）。HERO-MODERN-001 の名所で使い回す画像"
     }
   ],
   "audio": [

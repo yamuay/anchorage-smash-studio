@@ -51,6 +51,7 @@ local immuneUntil = {} -- [player] = os.clock()
 local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
 local onMat = {} -- [player] = true（FightReady のままマットの上に乗った）
 local pendingOut = {} -- [player] = true（ふっとばされた直後にモンコンを外した人。CREDIT_WINDOW のあいだだけリングアウトを見張る）
+local flyShown = {} -- MOTION-BIO-001: [player] = 飛ぶ動きを出している体の HumanoidRootPart（endFlyMotion が着地につなぐ）
 local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古いものに邪魔されないように）
 -- P2-FLY-001: 飛んでいる最中の人。[fighter] = { token, hrp, dir, speed, t0, lastSet, att, force }（サーバーが横の速さを持つ）
 local flights = {}
@@ -328,6 +329,7 @@ function SmashCombatService.forget(fighter)
 	streetStats[fighter] = nil -- TOWN-SPAR-001: 街のコーチの成績
 	endFlight(fighter) -- P2-FLY-001
 	lastHitBy[fighter], onMat[fighter], knockToken[fighter], lastNotice[fighter] = nil, nil, nil, nil
+	flyShown[fighter] = nil
 	comboBuf[fighter] = nil
 	untouchable[fighter] = nil -- ROBOT-CHASE-001
 	charge[fighter], specialToken[fighter], specialRunning[fighter] = nil, nil, nil
@@ -508,6 +510,33 @@ local function standUp(hrp: BasePart, humanoid: Humanoid, fallbackLook: Vector3)
 	end
 end
 
+-- MOTION-BIO-001: 飛ぶ動き（flyBack など）を出している人。飛びおわり・リングアウトの出直し・ふっとびの取り消しで、必ず着地の動きにつないで終わらせる
+-- （リングアウトのあと、のけぞったまま立っていた・Studio で確認）
+local function endFlyMotion(victim)
+	local shown = flyShown[victim]
+	if not shown then
+		return
+	end
+	flyShown[victim] = nil
+	local hrp, humanoid = rootOf(victim)
+	if hrp == shown and humanoid and humanoid.Health > 0 then -- 体が新しくなっていたら（リスポーン）、新しい体には出さない
+		BodyMotion.play(hrp.Parent, "land") -- ひざで受けて、ガードへもどる
+	end
+end
+
+-- MOTION-BIO-001: ふっとんでいる間の体の動き（見た目だけ）。回りながら飛ぶ = 丸まる・前から当てられた = うしろへ・後ろから = 前へ。
+-- 動けない時間が短いふっとびは nil（のけぞりだけ）
+local function flyMotionOf(hrp, velocity, stun, fly)
+	if fly and fly.spin then
+		return "flyTuck"
+	end
+	local dir = Vector3.new(velocity.X, 0, velocity.Z)
+	if stun < CombatMotionConfig.FLY_MIN_STUN or dir.Magnitude < 1 then
+		return nil
+	end
+	return if dir.Unit:Dot(hrp.CFrame.LookVector) > 0.2 then "flyFront" else "flyBack"
+end
+
 -- ふっとばす。サーバーが一時的に動きを持つ（本人の操作は stun 秒〔省略時 KB_STUN〕のあいだ効かない）
 -- fly: P2-FLY-001 のとき { dir = 横の向き（単位）, speed = 横の速さ }。あれば飛んでいるあいだ横の速さを持ち、重力を軽くする
 local function launch(victim, velocity, stun, fly)
@@ -529,8 +558,18 @@ local function launch(victim, velocity, stun, fly)
 			hrp:SetNetworkOwner(nil)
 		end)
 	end
+	local flyMotion = flyMotionOf(hrp, velocity, stun or C.KB_STUN, fly) -- MOTION-BIO-001（体の向きが変わる前に決める）
 	humanoid.PlatformStand = true
 	hrp.AssemblyLinearVelocity = velocity
+	if flyMotion then
+		-- 同じ時に出す のけぞり（音つき）のあとに流す
+		task.defer(function()
+			if knockToken[victim] == token and hrp.Parent then
+				flyShown[victim] = hrp
+				BodyMotion.play(hrp.Parent, flyMotion)
+			end
+		end)
+	end
 	if fly then
 		local att = Instance.new("Attachment")
 		att.Name = "FlyFloat"
@@ -598,6 +637,7 @@ local function launch(victim, velocity, stun, fly)
 				-- かたむいたまま返すと、本人の Humanoid が起き上がるまで動けない（たおれると 3 秒ほど・Studio で確認）
 				standUp(hrp, humanoid, fly.dir)
 			end
+			endFlyMotion(victim)
 		end
 		if isRealPlayer(victim) and hrp.Parent and victim.Parent then
 			pcall(function()
@@ -1543,6 +1583,7 @@ function SmashCombatService.stopFlight(fighter)
 	if humanoid then
 		humanoid.PlatformStand = false
 	end
+	endFlyMotion(fighter)
 end
 
 -- TOWN-VEHICLE-SIZE-001: 街の乗り物に当たった 1 倍の子を、dir（横の向き・単位）へ dist studs ほどふっとばす（上へ up studs/秒）。
@@ -1712,6 +1753,7 @@ local function ringOut(victim)
 			p = hooks.onEliminated(victim) or p -- 観戦席へ（試合中）。操作はできない（モンコン OFF）・当たらない
 		end
 		victim.Character:PivotTo(CFrame.lookAt(p, p + Vector3.new(0, 0, -1))) -- 北（リングの方）を向く
+		endFlyMotion(victim) -- MOTION-BIO-001: 出直したら、飛ぶ動きを残さない
 	end
 	if s.stocks <= 0 then
 		if not hooks.onEliminated then
@@ -1910,6 +1952,7 @@ function SmashCombatService.init()
 		stats[player], lastAttack[player], immuneUntil[player] = nil, nil, nil
 		lastTech[player], recvCount[player], lastExtra[player] = nil, nil, nil -- P2-RAPID-002
 		lastHitBy[player], onMat[player], knockToken[player], lastNotice[player] = nil, nil, nil, nil
+		flyShown[player] = nil
 		pendingOut[player] = nil
 		streetStats[player] = nil
 		comboBuf[player] = nil

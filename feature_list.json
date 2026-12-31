@@ -1611,6 +1611,38 @@
       "owner": "claude",
       "depends_on": ["TOWN-017", "LOOK-REAL-001"],
       "notes": "オーナー 2026-12-31 の 12 項目。クライアントの見た目だけ。足した文なし。2 人以上・実機・人間の Play は NOT RUN"
+    },
+    {
+      "id": "HERO-REDBRICK-001",
+      "title": "赤れんがの館を、細かい形と本物らしい素材で作り直す（名所の作りこみの 1 つ目）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-LIGHT-001", "TOWN-034"],
+      "notes": "オーナー 2026-12-31 の追加の 12 要素。見た目と入口の石段の当たりだけ。足した文なし。place では build_town13.luau を流し直す。2 人以上・実機・人間の Play は NOT RUN"
+    },
+    {
+      "id": "HERO-MODERN-001",
+      "title": "PLATEAU の実寸の街に置く名所 15 か所を、地図の輪郭に合わせて作る（部品・画像・番号の表）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["HERO-REDBRICK-001"],
+      "notes": "オーナー 2026-12-31 の依頼（PLATEAU の街・仕上げの 12 項目と追加の 12 要素）。部品と道具だけで、ゲームのコードは変えない。街に置くのは PLATEAU の街の PR。足した文なし。2 人以上・実機・重さ・人間の Play は NOT RUN"
+    },
+    {
+      "id": "MOTION-BIO-001",
+      "title": "パンチ・キック・吹っ飛びの動きを、体の使い方（腰の回転・体重の移動・足の置き方・IK・着地）から作り直す",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P1-MOTION-005", "P2-FLY-002"],
+      "notes": "オーナー 2026-12-31 の 12 項目。見た目だけ（ダメージ・ふっとぶ強さ・当たる秒は同じ）。自動のモーションキャプチャは使わず、体の使い方の順番と IK で作り、同じ日にジムの動画 2 本（パンチ編・キック編）の形に合わせた。足した文なし。重さ・スマホ・2 人以上・実機・人間の Play は NOT RUN"
+    },
+    {
+      "id": "RUN-STAGE1-001",
+      "title": "はじめてのラッシュ（ステージ 1）を 30 秒から 15 秒にして、早くクリアとパワーえらびまで進める",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["RUN-STAGE2-001"],
+      "notes": "Config.SMASH_RUSH.FIRST_SECONDS だけ。30 で前と同じ。足した文なし。見る数は、初回ラッシュを始めた人のうちステージ 2 をクリアした人と、5 分以上の回（クリア率は短くすれば上がるので判定に使わない）。Studio Play・Codex・2 人以上・実機は NOT RUN"
     }
   ]
 }

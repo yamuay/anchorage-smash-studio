@@ -301,12 +301,27 @@ function Town13.build(K, model: Instance)
 	local tall = {} -- id → ビルの屋上の高さ（屋上の台を置くため）
 	for _, l in ipairs(Town.landmarks) do
 		local base = CFrame.new(K.w(l.x, 0, l.z)) * CFrame.Angles(0, math.rad(l.turn), 0)
-		local shown = put(library, l.kit, l.id, base, visual)
+		-- HERO-REDBRICK-001: 画像の組が 2 つある名所は、2 つ目のメッシュの名前が属性 Pair にある。片方だけの時は、当たりの形をそのまま見せる。
+		-- 前の部品（Pair なし）の時は、2 つ目のメッシュの分の当たり（with）を作らない（見えない石段をのこさない）
+		local first = library and library:FindFirstChild(l.kit)
+		local pair = first and first:GetAttribute("Pair")
+		local second = type(pair) == "string" and library and library:FindFirstChild(pair)
+		local whole = pair == nil or (second and second:IsA("BasePart")) == true
+		local shown = whole and put(library, l.kit, l.id, base, visual)
+		local shapes = {}
+		for _, s in ipairs(Shapes[l.kit]) do
+			if not (shown and s.with and s.with ~= pair) then
+				table.insert(shapes, s)
+			end
+		end
 		if shown then
 			report.landmarks += 1
+			if pair then
+				put(library, pair, l.id, base, visual) -- 同じ名前 Brk_<id> なので、いっしょにこわれる
+			end
 			putNight(library, l.kit, l.id, base, visual) -- 夜の窓がある名所（空港ターミナル・博多駅・運河のまち・海のタワー）
 		end
-		report.colliders += addColliders(l.id, Shapes[l.kit], base, colliders, if shown then nil else FALLBACK.landmark)
+		report.colliders += addColliders(l.id, shapes, base, colliders, if shown then nil else FALLBACK.landmark)
 		if l.water then -- 浮見堂のまわりの水（見た目だけの板）
 			local w = l.water
 			K.box(visual, "Water_" .. l.id, w.x - w.w / 2, w.x + w.w / 2, 0, 0.06, w.z - w.d / 2, w.z + w.d / 2, rgb(58, 120, 138), { collide = false, keep = true })

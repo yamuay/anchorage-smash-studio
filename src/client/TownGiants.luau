@@ -44,8 +44,9 @@ local GOD_JOINTS = {
 	head = "Neck", armL = "LeftShoulder", armR = "RightShoulder", legL = "LeftHip", legR = "RightHip",
 	-- GODS-FIGHT-001: ひじ・ひざ・こし（パンチとキックの形）。見本にない関節は何もしない
 	waist = "Waist", elbowL = "LeftElbow", elbowR = "RightElbow", kneeL = "LeftKnee", kneeR = "RightKnee",
+	hip = "Root", footL = "LeftAnkle", footR = "RightAnkle", -- MOTION-BIO-001: 腰を回す・足のうらを平らに
 }
-local EXTRA_JOINTS = { "waist", "elbowL", "elbowR", "kneeL", "kneeR" }
+local EXTRA_JOINTS = { "waist", "elbowL", "elbowR", "kneeL", "kneeR", "footL", "footR" }
 
 -- ---- GODS-FIGHT-001: 神さまの技の形（ラジアン。x = 前へ上げる〔ひざは −で曲げる〕・y = こしをひねる〔+で左へ〕・z = 横へ開く〔右の手足は +〕）
 -- c = かまえ（合図の間にここまで）・h = 打ちぬいた形。lunge = 打つときに前へ出る（体の高さの割合）・drop = 体を下げる（体の高さの割合）
@@ -53,8 +54,9 @@ local EXTRA_JOINTS = { "waist", "elbowL", "elbowR", "kneeL", "kneeR" }
 local V = Vector3.new
 -- GODS-SHADOW-001: 技の形（MOVES）と形のまぜ方は client/GodShadow へ移した（小さい神さまのシャドー・スパーと使い回す）
 local GodShadow = require(script.Parent.GodShadow)
-local GUARD_L, GUARD_R, EL, ER = GodShadow.GUARD_L, GodShadow.GUARD_R, GodShadow.EL, GodShadow.ER
+local MotionClips = require(script.Parent.MotionClips) -- MOTION-BIO-001: プレイヤーと同じ動きのデータ
 local MOVES = GodShadow.MOVES
+local FADE = 0.14 -- MOTION-BIO-001: 形が切りかわる時（ふっとび → 着地 → ガードなど）のつなぎの秒
 local SNAP, HOLD, BACK = 0.09, 0.35, 0.3 -- 打ちぬく秒・その形のまま・もどる秒（サーバーの recover 0.7 秒の中）
 -- GODS-FAST-001: 大きな神さま（rig のある体）だけ、サーバーの recover が短い（GFAST.RECOVER）ので同じ割合でちぢめる（打ちぬきは少しだけ速く）。
 -- 大はにわ・ウェーブは前のまま（Codex #458 A1 P2）
@@ -66,7 +68,6 @@ end
 local FLY_SHAKE = 0.12 -- GODS-FAST-001: ふっとびを受け取った時から、体が小さくふるえる秒（見た目だけ）
 local FLINCH_SHOW = 0.16 -- GODS-FAST-001: 当たるたびの のけぞりを見せる秒（見た目だけ）
 local ease = GodShadow.ease
-local blendPose = GodShadow.blend
 
 local WATER_RING = Color3.fromRGB(150, 215, 240) -- GODS-WATER-001
 
@@ -231,6 +232,10 @@ local function buildRig(node: Instance, size: number)
 	glow.Parent = model
 	return {
 		model = model, root = root, meshes = meshes, joints = joints, glow = glow,
+		legScale = GodShadow.legScale(function(name)
+			local j = joints[name]
+			return j and j.motor
+		end),
 		-- 足のうら（体の原点）から根の部品のまん中まで
 		offset = Vector3.new(0, root.Position.Y - (cf.Position.Y - scaled.Y / 2), 0),
 		lastCF = nil, shown = true,
@@ -597,28 +602,28 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		local atkAt = node:GetAttribute("AtkAt")
 		local total = windupOf(look, atkKind)
 		local u = if typeof(atkAt) == "number" then math.clamp(1 - (atkAt - now) / total, 0, 1) else 0
-		pose = blendPose({}, mv.c, ease(math.min(1, u * 1.6)))
-		-- かまえの終わりに少しふるえて「来るぞ」を見せる
+		pose = GodShadow.load(move, ease(math.min(1, u * 1.6)))
+		-- 合図の後ろ半分で、左足 → 右足とふみこむ（打つ時は両足が付いている）
+		pose.lunge = (mv.h.lunge or 0) * GodShadow.stepLegs(pose, math.clamp((u - 0.4) / 0.6, 0, 1), 0, mv.h.lunge or 0)
+		-- かまえの終わりに少しふるえて「来るぞ」を見せる（胸だけ。足は付けたまま）
 		if u > 0.7 then
-			pose.body += Vector3.new(0, 0, math.sin(now * 40) * 0.015)
+			pose.waist += Vector3.new(0, 0, math.sin(now * 40) * 0.015)
 		end
 	elseif mv and state == "recover" then
 		local snap, hold, back = if look.rig then FSNAP else SNAP, if look.rig then FHOLD else HOLD, if look.rig then FBACK else BACK
-		if since < snap then
-			pose = blendPose(mv.c, mv.h, since / snap)
-		elseif since < hold then
-			pose = blendPose(mv.h, mv.h, 1)
-		else
-			pose = blendPose(mv.h, {}, ease(math.clamp((since - hold) / back, 0, 1)))
-		end
+		pose = GodShadow.release(move, since, snap, hold, back)
+		local w = math.clamp((since - hold) / back, 0, 1)
+		pose.lunge = (mv.h.lunge or 0) * (1 - GodShadow.stepLegs(pose, w, 0, -(mv.h.lunge or 0))) -- もどる時も 1 歩ずつ
 	elseif state == "fly" and look.rig then
-		-- のけぞって、うしろへ 1 回転しながら飛ぶ（たおれる・こわれる見せ方はしない）
+		-- うしろへ 1 回転しながら飛ぶ（たおれる・こわれる見せ方はしない）。当たった所で体が折れ → 手足がおくれてつき → 丸まって回り → 足をのばして着地にそなえる
 		local ft = node:GetAttribute("FlyT")
 		local stop = (if typeof(ft) == "number" then flyStopOf(look, node, st, now, ft) else nil) or 0
 		local u = if typeof(ft) == "number" and ft > stop then math.clamp((since - stop) / (ft - stop), 0, 1) else 1
 		spin = rotX(2 * math.pi * ease(u))
-		pose = { body = Vector3.zero, head = V(-0.3, 0, 0), waist = V(0.2, 0, 0), armL = V(0.6, 0, -1.3), armR = V(0.6, 0, 1.3), elbowL = V(0.4, 0, 0), elbowR = V(0.4, 0, 0),
-			legL = V(0.5, 0, -0.15), legR = V(0.2, 0, 0.15), kneeL = V(-0.8, 0, 0), kneeR = V(-0.4, 0, 0), lunge = 0, drop = 0 }
+		pose = MotionClips.sample("flyTuck", if since < stop then 0.05 * since / math.max(stop, 0.01) else 0.05 + 0.19 * math.min(1, u / 0.45))
+		if u > 0.7 then
+			pose = GodShadow.chain(pose, MotionClips.sample("land", 0), (u - 0.7) / 0.3)
+		end
 	elseif state == "jump" and look.rig then
 		-- GODS-CHASE-001: ジャンプ: しゃがんでふみ切り → うでを上げ、ひざをかかえて飛ぶ → 足をのばして着地
 		local ft = node:GetAttribute("FlyT")
@@ -629,9 +634,9 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 	elseif state == "land" and look.rig then
 		-- 着地: しゃがんでから、かまえて立つ
 		local landT = if GFAST then GFAST.FLY.LAND elseif GF then GF.FLY.LAND else 0.5
-		local k = 1 - ease(math.clamp(since / landT, 0, 1))
-		pose = { body = V(-0.25 * k, 0, 0), head = V(0.1 * k, 0, 0), waist = Vector3.zero, armL = GUARD_L * (1 - k * 0.5), armR = GUARD_R * (1 - k * 0.5),
-			elbowL = EL, elbowR = ER, legL = V(0.6 * k, 0, 0), legR = V(0.6 * k, 0, 0), kneeL = V(-1.1 * k, 0, 0), kneeR = V(-1.1 * k, 0, 0), lunge = 0, drop = 0.1 * k }
+		pose = MotionClips.sample("land", MotionClips.length("land") * math.clamp(since / landT, 0, 1))
+	elseif state == "down" and look.rig then
+		pose = MotionClips.sample("flyBack", since)
 	end
 	-- GODS-SHADOW-001: 歩き回る神さまは、ステップを踏みながらシャドー（歩く間はパンチ・止まるとキックも）。
 	-- サーバーがスパーの相手（SparWith）を決めた 2 体は、向き合って打つ・受けるをかわる。見た目だけ（場所・当たりは変えない）
@@ -651,10 +656,37 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			pose = GodShadow.shadow(look.seed, now, beat, walking, SH.REST)
 			if walking then
 				-- 足は歩きのまま（上の体だけで打つ）
-				pose.legL, pose.legR, pose.kneeL, pose.kneeR = V(s * 0.5, 0, 0), V(-s * 0.5, 0, 0), Vector3.zero, Vector3.zero
+				GodShadow.gait(pose, look.phase, 0.5, 0.6)
 			end
 		end
 		shadow = true
+	end
+	-- MOTION-BIO-001: 当たるたびの のけぞり: 胸が先におされ、頭はおくれてついてくる（足は付けたまま・見た目だけ）
+	local flinchAt = node:GetAttribute("FlinchAt")
+	local flinch = if GFAST and typeof(flinchAt) == "number" and state == "walk" then (now - flinchAt) / FLINCH_SHOW else -1
+	if pose and look.rig and flinch >= 0 and flinch < 1.4 then
+		local chest, late = math.sin(math.min(flinch, 1) * math.pi), math.sin(math.clamp(flinch - 0.4, 0, 1) * math.pi)
+		pose.waist += V(0.34 * chest, 0, 0)
+		pose.head += V(0.3 * late - 0.15 * chest, 0, 0)
+	end
+	-- MOTION-BIO-001: 形が切りかわった時は、前の形から FADE 秒でつなぐ（腰・足が先、ひじがあと）。合図 → 打ちぬき は release がつなぐ
+	if look.rig then
+		if pose and look.poseState ~= state then
+			look.fadeFrom = if state == "recover" then nil else look.lastPose
+			look.fadeAt = now
+		end
+		look.poseState = state
+		if pose and look.fadeFrom then
+			local k = (now - look.fadeAt) / FADE
+			if k < 1 then
+				local side, fwd, hop = pose.side, pose.fwd, pose.hop
+				pose = GodShadow.chain(look.fadeFrom, pose, k)
+				pose.side, pose.fwd, pose.hop = side, fwd, hop
+			else
+				look.fadeFrom = nil
+			end
+		end
+		look.lastPose = pose
 	end
 	if pose then
 		bodyTilt = angles(pose.body)
@@ -692,27 +724,38 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 			end
 		end
 	end
+	local planted = nil -- MOTION-BIO-001: 大はにわ: 地面に付けておく足（"L"・"R"・"LR"）
 	if state == "windup" and not pose then
 		local atkAt = node:GetAttribute("AtkAt")
 		local total = windupOf(look, atkKind)
 		local u = if typeof(atkAt) == "number" then math.clamp(1 - (atkAt - now) / total, 0, 1) else 0
 		if atkKind == "stomp" then
-			legR = rotX(1.1 * u) -- 足を前へ高く上げる
-			bodyTilt = rotX(0.14 * u)
+			legR = rotX(1.1 * u) -- 足を前へ高く上げる（左足に体重をのせる）
+			bodyTilt = CFrame.Angles(0.14 * u, 0, 0.07 * u)
 			armL, armR = rotX(0.6 * u), rotX(0.6 * u)
+			planted = "L"
 		else
 			armR = rotX(2.6 * u) -- うでを前から頭の上へふりかぶる
+			armL = rotX(0.7 * u) -- 反対のうでは前へ（ガード）
 			bodyTilt = CFrame.Angles(0.1 * u, -0.25 * u, 0)
+			planted = "LR"
 		end
 	elseif state == "recover" and not pose then
-		local u = math.clamp(since / 0.25, 0, 1)
+		-- 腰（体のひねり）が先に回り、うでは少しおくれてふりおろす。ふりぬいてから、うでと体をもどす
 		if atkKind == "stomp" then
-			legR = rotX(1.1 * (1 - u))
-			bodyTilt = rotX(0.14 * (1 - u) - 0.1 * math.sin(u * math.pi))
-			bob = -2 * size * math.sin(u * math.pi)
+			local u = math.clamp(since / 0.18, 0, 1)
+			local dip = math.sin(math.clamp(since / 0.45, 0, 1) * math.pi)
+			legR = rotX(1.1 * (1 - u * u))
+			bodyTilt = CFrame.Angles(0.14 * (1 - u) - 0.12 * dip, 0, 0.07 * (1 - u))
+			armL, armR = rotX(0.6 * (1 - u) - 0.3 * dip), rotX(0.6 * (1 - u) - 0.3 * dip)
+			planted = if u < 1 then "L" else "LR"
 		else
-			armR = rotX(2.6 - 1.5 * u) -- 前へふりおろす
-			bodyTilt = CFrame.Angles(-0.2 * math.sin(u * math.pi), 0.2 * u, 0)
+			local turn, swing = ease(math.clamp(since / 0.14, 0, 1)), math.clamp((since - 0.04) / 0.16, 0, 1)
+			local through, back = math.clamp((since - 0.2) / 0.12, 0, 1), ease(math.clamp((since - 0.34) / 0.32, 0, 1))
+			armR = rotX((2.6 - 1.7 * swing * swing - 0.35 * through) * (1 - back))
+			armL = rotX((0.7 - 0.9 * turn) * (1 - back))
+			bodyTilt = CFrame.Angles((0.1 - 0.3 * turn) * (1 - back), (-0.25 + 0.6 * turn) * (1 - back), 0)
+			planted = "LR"
 		end
 	elseif state == "stagger" then
 		local w = math.sin(since * 9)
@@ -729,7 +772,6 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		if look.rig then
 			-- 神さまは、たおれる・こわれる見せ方をしない: のけぞってふっとび、おわりに光の中へ帰る
 			bodyTilt = rotX(-0.5 * math.sin(u * math.pi))
-			armL, armR = rotX(1.2), rotX(1.2)
 			alpha = math.clamp((u - 0.75) / 0.25, 0, 1)
 		else
 			bodyTilt = CFrame.Angles(-u * 5, 0, u * 2)
@@ -773,20 +815,17 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		bodyTilt *= rotX(0.06)
 	end
 	-- GODS-FAST-001: 当たるたびに、当てられた向きへ短くのけぞる（サーバーの FlinchAt。見た目だけ）
-	local flinchAt = node:GetAttribute("FlinchAt")
-	if GFAST and typeof(flinchAt) == "number" and state == "walk" then
-		local fu = (now - flinchAt) / FLINCH_SHOW
-		if fu >= 0 and fu < 1 then
-			local k = math.sin(fu * math.pi)
-			bodyTilt *= rotX(-0.28 * k)
-			head *= rotX(-0.25 * k)
-		end
+	if not (pose and look.rig) and flinch >= 0 and flinch < 1 then -- 形がない時（走って追う間・大はにわ）は、体ごと
+		local k = math.sin(flinch * math.pi)
+		bodyTilt *= rotX(-0.28 * k)
+		head *= rotX(-0.25 * k)
 	end
 	local root = CFrame.lookAt(pos + offset + Vector3.new(0, bob, 0), pos + offset + Vector3.new(0, bob, 0) + f)
 	if spin ~= CFrame.identity then
 		local mid = CFrame.new(0, G.BODY.HEIGHT * size * 0.5, 0)
 		root = root * mid * spin * mid:Inverse()
 	end
+	local stand = root -- 体をひねる前（大はにわの足は、ここから見た場所に付けておく）
 	root *= bodyTilt
 	if rig then
 		local rootCF = root * CFrame.new(rig.offset)
@@ -799,6 +838,11 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		turnJoint(rig, "armR", armR)
 		turnJoint(rig, "legL", legL)
 		turnJoint(rig, "legR", legR)
+		local hipRot = if pose and pose.hip then angles(pose.hip) else CFrame.identity
+		if pose and pose.hipPos and rig.legScale then
+			hipRot += pose.hipPos * rig.legScale
+		end
+		turnJoint(rig, "hip", hipRot)
 		for _, key in ipairs(EXTRA_JOINTS) do
 			turnJoint(rig, key, if pose and pose[key] then angles(pose[key]) else CFrame.identity)
 		end
@@ -819,6 +863,19 @@ local function update(look, dt: number, now: number, camPos: Vector3, focus: Vec
 		legL = root * CFrame.new(PIVOTS.legL * size) * legL,
 		legR = root * CFrame.new(PIVOTS.legR * size) * legR,
 	}
+	-- 付けておく足は、体のひねりと反対に、つけ根から地面の同じ所へ向ける（すべらない）
+	if planted and not rig then
+		for _, foot in ipairs({ "L", "R" }) do
+			if string.find(planted, foot, 1, true) then
+				local pivot = PIVOTS["leg" .. foot] * size
+				local top = root * pivot
+				local up = top - stand * Vector3.new(pivot.X, 0, pivot.Z)
+				if up.Magnitude > 0.01 then
+					groupCF["leg" .. foot] = CFrame.fromMatrix(top, up.Unit:Cross(stand.ZVector).Unit, up.Unit)
+				end
+			end
+		end
+	end
 	local cfs = look.cfs
 	for i, part in ipairs(look.parts) do
 		cfs[i] = groupCF[look.groups[i]] * look.offsets[i]

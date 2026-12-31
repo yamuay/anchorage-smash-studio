@@ -29,6 +29,7 @@ OUT_HITS = os.path.join(ROOT, "src", "shared", "Town13Colliders.json")
 # LandmarkColliders.json の代わりに、この JSON の min_studs・max_studs・colliders を使う（置く場所・向き・id は変えない）
 REMADE = {
     "terminal_b": ("docs/proposals/town13_airport/town13_airport_kit.json", "t13_terminal"),  # TOWN-029（PR #204）
+    "redbrick_b": ("assets/meshes/town13/hero_redbrick_kit.json", "hero_redbrick"),  # HERO-REDBRICK-001（入口の石段の当たりを足した）
 }
 # 別の名前の部品に入れかえる名所（id・場所・向き・外わくの x と z は同じ。高さと当たりは新しい部品から）
 SWAP = {"dome_b": "t13m_dome"}  # TOWN-035（PR #212）。前の dome_b は build_town13.luau に残す
