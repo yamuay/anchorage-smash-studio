@@ -769,6 +769,12 @@ local function countBlast(player: Player?, id: string)
 	end
 end
 
+-- RUSH-FIRST-START-001: その子がまだ 1 回もラッシュをしていない間だけ、始まりやすくする（下の addChain と step）。false で前と同じ
+local FS = if type(R) == "table" then R.FIRST_START else nil
+local function firstStart(s, key: string): boolean
+	return type(FS) == "table" and FS.ENABLED == true and FS[key] == true and (s == nil or (s.rounds == 0 and s.endAt == nil))
+end
+
 -- SMASH-CHAIN-001: つながって吹っ飛んだビルの点。回が続いている時だけ 1 けん POINTS.building 点（回の外なら何もしない・取っておかない）
 local function addChain(player: Player?)
 	if not player or player.Parent ~= Players then
@@ -776,6 +782,10 @@ local function addChain(player: Player?)
 	end
 	local s = state[player]
 	local now = os.clock()
+	if firstStart(s, "CHAIN") then
+		add(player, "building") -- RUSH-FIRST-START-001: 自分の技がきっかけなら、つながったビルでも はじめての回を始める（6 秒の待ちの間は取っておく）
+		return
+	end
 	if not s or s.endAt == nil or now >= s.endAt or not inPlay(player, true) then
 		return
 	end
@@ -813,6 +823,12 @@ local function step(player: Player, s, now: number)
 					begin(player, s, now, true)
 				end
 			end
+		elseif firstStart(s, "BANKED") and bankAct[player] ~= nil and canStart(player, now) and bankAct[player] ~= nil then
+			-- RUSH-FIRST-START-001: 体験のあとの待ち（AFTER_TRY 秒）の間に自分でこわしていた子は、待ちが終わったら始める。
+			-- もう 1 こ こわすのを待つと、その間に次の光るビルが 神さまや仲間に先にこわされて、始まらないことがあった。
+			-- canStart は、街の外などと分かると取っておいた分を消すので、あとでもう 1 回見る
+			begin(player, s, now, false)
+			tellRunning(now, player)
 		end
 		return
 	end
@@ -898,7 +914,7 @@ function RushService.init()
 	end)
 	TownSmashService.onBuildingDown(function(id, attacker, chained)
 		if chained then
-			addChain(attacker) -- SMASH-CHAIN-001: つながったビルは、回が続いている時だけ点を足す（回は始めない・大ドカーンの数に入れない）
+			addChain(attacker) -- SMASH-CHAIN-001: つながったビルは、回が続いている時だけ点を足す（大ドカーンの数に入れない。回を始めるのは、はじめての回だけ＝RUSH-FIRST-START-001）
 			return
 		end
 		add(attacker, "building")

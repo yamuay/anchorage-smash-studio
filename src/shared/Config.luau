@@ -315,7 +315,7 @@ Config.ZUKAN = {
 Config.COACH_LOOK = {
 	ENABLED = true,
 	PARTS_MODEL = 79853607026292, -- Model「Coach_Ganesha_R15_skin」（15 部品・骨つき・1.2 万三角形・高さ 5.5 studs）
-	TEXTURE = 104893387984112, -- 色の画像（1024・Decal 139698626289507 の中身）
+	TEXTURE = 92428057051959, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 104893387984112）
 	PORTRAIT = 83623060289903, -- 名所の話の板の顔（256・Decal 95781215944073 の中身）
 }
 
@@ -1550,53 +1550,53 @@ Config.TOWN_GODS = {
 		{
 			id = "krishna", name = "クリシュナ", district = "d_tenjin", level = "easy",
 			model = 136597308082538, -- Model「TownGod_Krishna_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 131253332862953, -- 色の画像（Decal 132279288354304 の中身）
+			texture = 82747427384256, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 131253332862953）
 		},
 		{
 			id = "garuda", name = "ガルーダ", district = "d_hakata", level = "normal",
 			model = 127172935902626, -- Model「TownGod_Garuda_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 124182282564152, -- Decal 74585111599759 の中身
+			texture = 135698207003857, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 124182282564152）
 		},
 		{
 			id = "susanoo", name = "スサノオ", district = "d_west", level = "hard",
 			model = 93745700438849, -- Model「TownGod_Susanoo_R15_4k_noblade」（4,000 三角形・腰の刀を外した。凍結仕様の「武器」NG・Codex #280 P1）
-			texture = 137179756724021, -- Decal 75216970648780 の中身
+			texture = 94360657951185, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 137179756724021）
 		},
 		-- 2026-12-07 オーナー「すべての神々が出現するようにしてください」: 神々のキックの残りの 7 体（同じ作り方・4,000 三角形）
 		{
 			id = "lakshmi", name = "ラクシュミー", district = "d_tenjin", level = "easy",
 			model = 73629679844722, -- Model「TownGod_Lakshmi_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 110896846204046, -- Decal 73256168231227 の中身
+			texture = 104425142863002, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 110896846204046）
 		},
 		{
 			id = "ganesha", name = "ガネーシャ", district = "d_tenjin", level = "easy",
 			model = 133515335752816, -- Model「TownGod_Ganesha_R15_4k」（ジムのコーチ〔1.2 万三角形〕と同じ元の FBX から、4,000 三角形で作り直した）
-			texture = 104893387984112, -- コーチと同じ色の画像（Config.COACH_LOOK.TEXTURE・同じ元の FBX なので同じ並び）
+			texture = 92659332090192, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 104893387984112）
 		},
 		{
 			id = "kali", name = "カーリー", district = "d_hakata", level = "hard",
 			model = 104680270246268, -- Model「TownGod_Kali_R15_4k_noblade」（4,000 三角形・手の小刀 10 本を外した。凍結仕様の「武器」NG・Codex #280 P1）
-			texture = 71103859046073, -- Decal 106972730594655 の中身
+			texture = 93525044414815, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 71103859046073）
 		},
 		{
 			id = "amaterasu", name = "アマテラス", district = "d_west", level = "normal",
 			model = 125746265904533, -- Model「TownGod_Amaterasu_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 101580346025965, -- Decal 110039839843540 の中身
+			texture = 91984647545866, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 101580346025965）
 		},
 		{
 			id = "shiva", name = "シヴァ", district = "d_dazaifu", level = "hard",
 			model = 134938693036140, -- Model「TownGod_Shiva_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 137773042833874, -- Decal 102730153009941 の中身
+			texture = 99985897008320, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 137773042833874）
 		},
 		{
 			id = "vishnu", name = "ヴィシュヌ", district = "d_dazaifu", level = "normal",
 			model = 120801361105366, -- Model「TownGod_Vishnu_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 125738135336792, -- Decal 101710860313456 の中身
+			texture = 79080965370798, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 125738135336792）
 		},
 		{
 			id = "brahma", name = "ブラフマー", district = "d_dazaifu", level = "normal",
 			model = 74943659612540, -- Model「TownGod_Brahma_R15_4k」（15 部品・骨つき・4,000 三角形。10 体で重くならないよう 6,000 から減らした・2026-12-07）
-			texture = 136815386450231, -- Decal 139594341035241 の中身
+			texture = 86855670677252, -- HERO-CHARS-001: 作りこんだ色の画像（1024・同じ並びの UV。前は 136815386450231）
 		},
 	},
 	-- TOWN-GODS-GIANT-001（オーナー 2026-12-15「神々も大はにわと同じく巨大化させて、大きいときだけ襲ってくるようにして。」）:
@@ -2863,6 +2863,11 @@ Config.SMASH_RUSH = {
 	TEAM_INVITE_SHOW = 6, -- 秒。「いっしょに」をラッシュの札の行に出しておく長さ（みんなで使うお知らせの行は使わない）
 	AFTER_TRY = 6, -- はじめての体験が終わってから、回を始められるまで（秒・ほめる文と「土はにわが来た！」を読む間）
 	HOLD = 3, -- 回が終わってから、次の回を始められるまで（秒・結果の字を読む間）
+	-- RUSH-FIRST-START-001（オーナー 2026-12-29「3時間ごとの改善ループを回してください」）: その子がまだ 1 回もラッシュをしていない間だけ、始まりやすくする。
+	-- 版 1098 の写しの Studio で、3 こ目のあとに自分でビルをこわしたのにラッシュが始まらない回があった（連鎖でこわれた・6 秒の待ちの間にこわした）。
+	-- CHAIN = 自分の技がきっかけなら、つながって（連鎖で）こわれたビルでも始める。BANKED = AFTER_TRY 秒の間に自分でこわしていたら、待ちが終わった時に始める
+	-- 2 回目からの始まり方・点・ランクの数え方は変えない。ENABLED = false で前と同じ
+	FIRST_START = { ENABLED = true, CHAIN = true, BANKED = true },
 	-- RUSH-LINK-001（オーナー 2026-12-23 18:27 JST 任務書で承認）: 回と回をつなぐ。
 	-- ・回を始められない間（HOLD 秒・AFTER_TRY 秒）に 13 倍でこわした分も捨てずに取っておき、次の回の点に足す（1 倍にもどる・街を出る・モンコンを外すと消える）
 	-- ・2 回目からの長さも SECONDS 秒にする（上の SECONDS = 90 のかわり。1 回目は FIRST_SECONDS のまま）
