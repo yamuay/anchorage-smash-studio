@@ -10,6 +10,16 @@ Config.COLORS = {
 	floor = Color3.fromRGB(150, 155, 160), -- グレーマット（暗くしない）
 }
 
+-- TOWN-LIGHT-001: 街の空の写真（Bk = +Z・Ft = -Z・Lf = +X・Rt = -X の向き。Studio で 1 枚ずつ確かめた）
+local SKY_DAY = {
+	Ft = "rbxassetid://111539594396887", Bk = "rbxassetid://107556592125554", Lf = "rbxassetid://135209997274114",
+	Rt = "rbxassetid://119527936454889", Up = "rbxassetid://76405578502294", Dn = "rbxassetid://76130022979686",
+}
+local SKY_EVENING = {
+	Ft = "rbxassetid://90473189324179", Bk = "rbxassetid://137442483124665", Lf = "rbxassetid://77222652700049",
+	Rt = "rbxassetid://75184006273267", Up = "rbxassetid://77144104206090", Dn = "rbxassetid://135704976977513",
+}
+
 -- 環境アート P0（P0-ENV-001・docs/P0_ENVIRONMENT_ART.md）。見た目だけ -----------
 -- 数値は Play で ±20% 調整してよい。明るい室内ジム（地下・洞窟・ホラー調にしない）。
 Config.LIGHTING = {
@@ -847,15 +857,78 @@ Config.FUKUOKA_TOWN = {
 		ENABLED = true,
 		-- 素材の棚（src/server/TownMaterials.luau・街の部品だけ・内蔵の材質だけ）: つや消しの塗装・けばのある木・レジンの水。
 		-- 木は Grass にしない（絵が緑なので、秋の赤と掛け合わさって暗くにごる・Studio の Play で確認 2026-11-30）
-		MATERIALS = { PAINT = Enum.Material.Plaster, LEAVES = Enum.Material.Fabric, WATER = Enum.Material.Glass, WATER_REFLECTANCE = 0.1 },
+		MATERIALS = { PAINT = Enum.Material.Plaster, LEAVES = Enum.Material.Fabric, WATER = Enum.Material.Foil, WATER_REFLECTANCE = 0.1, GROUND = Enum.Material.Pavement, SAND = Enum.Material.Sand }, -- TOWN-LIGHT-001: 水は Foil（内蔵のでこぼこで、さざ波に見える・前: Glass）・地面はしき石（前: Concrete）・砂浜は砂（前: SmoothPlastic）
 		-- 光と色（src/client/TownLook.luau・カメラが街にあるときだけ。ジムの中は変えない）。WorldClockService の時間帯の光の上に重ねる。
 		-- 落ちつかせても暗くしない（明るさは変えない）。屋台と塔の赤・市場の屋根の青は明るいまま（Grok の講評・仮説）
 		GRADE = {
 			-- LOOK-REAL-001（2026-12-03）: 「模型」から「実物の街」へ。色を落とすのを半分以下にし、コントラストは少し足す。前: 朝 -0.18／-0.03・昼 -0.2／-0.04・夕 -0.12／-0.03・夜 -0.1／-0.02
-			morning = { saturation = -0.08, contrast = 0.02, tint = Color3.fromRGB(255, 249, 238) },
-			day = { saturation = -0.08, contrast = 0.03, tint = Color3.fromRGB(255, 248, 234) },
-			evening = { saturation = -0.06, contrast = 0.02, tint = Color3.fromRGB(255, 250, 242) },
-			night = { saturation = -0.06, contrast = 0, tint = Color3.fromRGB(255, 251, 244) },
+			morning = { saturation = -0.03, contrast = 0.04, tint = Color3.fromRGB(255, 250, 242) },
+			day = { saturation = -0.08, contrast = 0.03, tint = Color3.fromRGB(255, 250, 241) },
+			evening = { saturation = -0.04, contrast = 0.04, tint = Color3.fromRGB(255, 248, 238) },
+			night = { saturation = 0, contrast = 0.04, tint = Color3.fromRGB(250, 250, 255) },
+		},
+		-- TOWN-LIGHT-001（オーナー 2026-12-31「いまの街並みに以下を足して仕上げてください」・12 項目）: 街にいるときだけの光（src/client/TownLook.luau）。
+		-- ジムの光は変えない。値は写しの place の Play で、朝・昼・夕方・夜を見くらべて決めた。ENABLED = false で TOWN-017 の光
+		-- GeographicLatitude -10 = 昼の太陽の高さが約 56 度（福岡の 1 年のまん中くらい）で、海（北）の反対側から照らす。
+		LIGHT = {
+			ENABLED = true,
+			-- 空の写真（オーナー 2026-12-31「1 はい」）: Poly Haven の HDRI（CC0）を、太陽の方角をゲームの太陽に合わせて 6 枚の画像にした
+			-- （scripts/make_town_sky.py・assets/manifest.json）。TURN = 横に回す角度（朝は昼の写真を、朝の太陽の方角まで回す）。夜は今までの空
+			SKY = {
+				morning = { FACES = SKY_DAY, TURN = Vector3.new(0, -97.7, 0) },
+				day = { FACES = SKY_DAY, TURN = Vector3.zero },
+				evening = { FACES = SKY_EVENING, TURN = Vector3.zero },
+			},
+			morning = {
+				Lighting = { GeographicLatitude = -10, ClockTime = 7.6, Brightness = 3, ColorShift_Top = Color3.fromRGB(36, 20, 0), ExposureCompensation = 0.1, Ambient = Color3.fromRGB(98, 96, 102), OutdoorAmbient = Color3.fromRGB(130, 126, 130), EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 1, ShadowSoftness = 0.35 },
+				Atmosphere = { Density = 0.24, Offset = 0.1, Color = Color3.fromRGB(222, 217, 212), Decay = Color3.fromRGB(138, 133, 140), Glare = 0.2, Haze = 1.1 },
+				BloomEffect = { Intensity = 0.4, Size = 28, Threshold = 1.6 },
+				SunRaysEffect = { Intensity = 0.09, Spread = 0.7 },
+			},
+			day = {
+				Lighting = { GeographicLatitude = -10, ClockTime = 14.6, Brightness = 3.4, ColorShift_Top = Color3.fromRGB(16, 10, 0), ExposureCompensation = 0.05, Ambient = Color3.fromRGB(104, 101, 98), OutdoorAmbient = Color3.fromRGB(140, 134, 126), EnvironmentDiffuseScale = 0.35, EnvironmentSpecularScale = 1, ShadowSoftness = 0.25 },
+				Atmosphere = { Density = 0.24, Offset = 0.1, Color = Color3.fromRGB(208, 216, 222), Decay = Color3.fromRGB(126, 134, 146), Glare = 0.2, Haze = 0.9 },
+				BloomEffect = { Intensity = 0.35, Size = 24, Threshold = 1.6 },
+				SunRaysEffect = { Intensity = 0.06, Spread = 0.6 },
+			},
+			evening = {
+				Lighting = { GeographicLatitude = -10, ClockTime = 17.2, Brightness = 3.2, ColorShift_Top = Color3.fromRGB(40, 22, 0), ExposureCompensation = 0.05, Ambient = Color3.fromRGB(96, 88, 92), OutdoorAmbient = Color3.fromRGB(126, 116, 118), EnvironmentDiffuseScale = 0.45, EnvironmentSpecularScale = 1, ShadowSoftness = 0.35 },
+				Atmosphere = { Density = 0.24, Offset = 0.1, Color = Color3.fromRGB(226, 206, 190), Decay = Color3.fromRGB(140, 116, 112), Glare = 0.25, Haze = 1 },
+				BloomEffect = { Intensity = 0.45, Size = 28, Threshold = 1.5 },
+				SunRaysEffect = { Intensity = 0.09, Spread = 0.7 },
+				Sky = { StarCount = 0 }, -- まだ明るい空に星を出さない
+			},
+			-- 夜も、子どもが見やすい明るさ（暗くこわくしない）
+			night = {
+				Lighting = { GeographicLatitude = -10, ClockTime = 20.5, Brightness = 2.6, ColorShift_Top = Color3.fromRGB(0, 0, 0), ExposureCompensation = 0.45, Ambient = Color3.fromRGB(122, 122, 138), OutdoorAmbient = Color3.fromRGB(148, 150, 170), EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 1, ShadowSoftness = 0.35 },
+				Atmosphere = { Density = 0.24, Offset = 0.1, Color = Color3.fromRGB(116, 122, 146), Decay = Color3.fromRGB(78, 80, 102), Glare = 0, Haze = 1 },
+				BloomEffect = { Intensity = 0.4, Size = 28, Threshold = 1.6 },
+			},
+		},
+		-- TOWN-LIGHT-001: 動きのブレの代わり。大ドカーンの一しゅんだけ、画面を弱くぼかす（TownLook.pulse）。走る時やカメラを回す時には使わない（画面酔いをさける）
+		PULSE = { ENABLED = true, SIZE = 9, SECONDS = 0.35, COOLDOWN = 3 },
+		-- TOWN-LIGHT-001: 空気のつぶ・光の筋・葉のすけ・屋上の部品（src/client/TownAir.luau・本人の画面だけ・当たりなし）。ENABLED = false で全部なし
+		AIR = {
+			ENABLED = true,
+			CHECK = 0.1, -- つぶと葉を直す間かく（秒）
+			SLOW_CHECK = 0.5, -- 光の筋と屋上を直す間かく（秒）
+			MOTES = {
+				RATE = 9, SIZE = 0.16, ALPHA = 0.35, AHEAD = 24, BOX = { 50, 24, 50 }, -- 1 秒に出す数・大きさ・すけ方・カメラからの距離・出る範囲（studs）
+				SEASON = { spring = Color3.fromRGB(255, 206, 222), summer = Color3.fromRGB(255, 246, 206), autumn = Color3.fromRGB(255, 196, 128), winter = Color3.fromRGB(244, 248, 255) },
+				NIGHT = Color3.fromRGB(255, 224, 160),
+			},
+			SHAFT = {
+				COUNT = 6, -- 同時に出す帯の上限
+				TEXTURE = "rbxassetid://110712510973710",
+				TREE_RANGE = 220, TREE_LENGTH = 46, TREE_WIDTH = { 7, 13 }, TREE_ALPHA = 0.5, SUN_CHECK = 700, TREE_COLOR = Color3.fromRGB(255, 226, 170), MIN_SLOPE = 0.45,
+				LAMP = "Night_HwyLamp", LAMP_RANGE = 700, LAMP_LENGTH = 46, LAMP_WIDTH = { 5, 34 }, LAMP_ALPHA = 0.45, LAMP_COLOR = Color3.fromRGB(255, 220, 160),
+			},
+			LEAF = { RANGE = 260, COUNT = 30, MAX_SIZE = 40, AMOUNT = 0.6, GAIN = { 1.5, 1.4, 0.8 } }, -- AMOUNT = 太陽をまっすぐ見たときの強さ・GAIN = 赤・緑・青にかける数
+			ROOF = {
+				ID = "^f%d+$", -- 属性 TownId がこの形のビル（名所でない、間のビル）だけ
+				RANGE = 1000, BUILDINGS = 16, PER_CHECK = 2, RETRY = 5, MIN = 3, MAX = 6, INSET = 0.72,
+				UNIT = { 11, 7, 6 }, UNIT_COLOR = Color3.fromRGB(188, 190, 188), TANK = { 10, 9 }, TANK_COLOR = Color3.fromRGB(206, 202, 190), TANK_SHARE = 0.25,
+			},
 		},
 		FADE_SECONDS = 0.8, -- ジムと街を行き来したときに、色がなめらかに変わる秒
 		SHADOW_SOFTNESS = 0.4, -- 外の日の光の影（ジムの中は Config.LIGHTING の値のまま）。LOOK-REAL-001: 0.8（撮影スタジオのやわらかい影）→ 0.4

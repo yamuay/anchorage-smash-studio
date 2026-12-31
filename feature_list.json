@@ -1595,6 +1595,14 @@
         "GODS-WATER-001"
       ],
       "notes": "main a5f856e の公開前の確認で、百道の沖の島（海の上の白い館）の台に着いた神さま 2 体が 160 秒・350 秒より長く止まった。足した文なし。Studio Play・Codex・2 人以上・実機は NOT RUN"
+    },
+    {
+      "id": "TOWN-LIGHT-001",
+      "title": "街の光・空・素材・空気を、朝・昼・夕方・夜ごとに実物らしく仕上げる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-017", "LOOK-REAL-001"],
+      "notes": "オーナー 2026-12-31 の 12 項目。クライアントの見た目だけ。足した文なし。2 人以上・実機・人間の Play は NOT RUN"
     }
   ]
 }

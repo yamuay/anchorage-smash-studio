@@ -6979,6 +6979,276 @@
         "generator": "blender/gear_kit.py"
       },
       "notes": "2026-12-02 アップロード（オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。prajiad の柄 gold の色の画像（透明な所はプレイヤーがえらんだ色）。gear_kit.fbx といっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-day-ft",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_day_ft.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://111539594396887",
+      "roblox_asset_type": "Image",
+      "sha256": "19a9ce509ff87739966c1b405d6113f5efed5151529cfa2643d2598a82847c17",
+      "source": {
+        "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "816340c969d2e60d659051d13ac3c4dc",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-day-bk",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_day_bk.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://107556592125554",
+      "roblox_asset_type": "Image",
+      "sha256": "dff3ed83b43e78b26503dfef5058dd4aaa766d6d2858a3c7684204d817e20da6",
+      "source": {
+        "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "816340c969d2e60d659051d13ac3c4dc",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-day-lf",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_day_lf.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://135209997274114",
+      "roblox_asset_type": "Image",
+      "sha256": "762495df2f49bb824510e1b1f6a321599003cc4565a20de253b789b45a800ce7",
+      "source": {
+        "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "816340c969d2e60d659051d13ac3c4dc",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-day-rt",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_day_rt.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://119527936454889",
+      "roblox_asset_type": "Image",
+      "sha256": "2473d2b2954f8d4ac14c8b4487258c5b80baccf3d9642a6dea3a7c4d0d9965fe",
+      "source": {
+        "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "816340c969d2e60d659051d13ac3c4dc",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-day-up",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_day_up.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://76405578502294",
+      "roblox_asset_type": "Image",
+      "sha256": "a1540a56b66fd896eb5b28d371bfe7c62dfd976768eddabaca7d852c93be1436",
+      "source": {
+        "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "816340c969d2e60d659051d13ac3c4dc",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-day-dn",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_day_dn.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://76130022979686",
+      "roblox_asset_type": "Image",
+      "sha256": "0d549fb6ba5f9c97a11468deafd4ada3041aca7e52c47bc66041f36eaba85f46",
+      "source": {
+        "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "816340c969d2e60d659051d13ac3c4dc",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-eve-ft",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_eve_ft.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://90473189324179",
+      "roblox_asset_type": "Image",
+      "sha256": "dd24bddbbda0bc078a9be87f06d2760eccf42fc89167560ecffc212c6b817861",
+      "source": {
+        "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "52d2339c16069a2aaa7fd37a320d8495",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-eve-bk",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_eve_bk.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://137442483124665",
+      "roblox_asset_type": "Image",
+      "sha256": "16c4c2fcb477b3d2ed05d8d004855dfadd3807f4dcc187fe0773bd4976d19e79",
+      "source": {
+        "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "52d2339c16069a2aaa7fd37a320d8495",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-eve-lf",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_eve_lf.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://77222652700049",
+      "roblox_asset_type": "Image",
+      "sha256": "68daa1898852227e1ddd96289008815eea6117fed1088290b767e47e9972a362",
+      "source": {
+        "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "52d2339c16069a2aaa7fd37a320d8495",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-eve-rt",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_eve_rt.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://75184006273267",
+      "roblox_asset_type": "Image",
+      "sha256": "7571f0a8e107b122a215e12e70d2a6390fe8119271c891a5640194e3ad205c7d",
+      "source": {
+        "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "52d2339c16069a2aaa7fd37a320d8495",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-eve-up",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_eve_up.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://77144104206090",
+      "roblox_asset_type": "Image",
+      "sha256": "86401f873ec671d0c34b696fb17f92def22b4be2751b9e1b5a6cd62e1aa53137",
+      "source": {
+        "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "52d2339c16069a2aaa7fd37a320d8495",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-sky-eve-dn",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownSky_eve_dn.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://135704976977513",
+      "roblox_asset_type": "Image",
+      "sha256": "f27a2772fbdf08e087db7c15ed653313bcf311f48e20f76fd67e117148842d9d",
+      "source": {
+        "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-31",
+        "author": "Poly Haven",
+        "md5_of_hdr": "52d2339c16069a2aaa7fd37a320d8495",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード（オーナー 12/31 15:11 JST「1 はい」）。4K の .hdr を 6 枚の空の画像の 1 枚にした。同じ空の 6 枚はいっしょに入れかえる"
+    },
+    {
+      "id": "AST-TOWN-LIGHT-001-shaft",
+      "feature_id": "TOWN-LIGHT-001",
+      "path": "textures/sky/TownShaft.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "roblox_asset_id": "rbxassetid://110712510973710",
+      "roblox_asset_type": "Image",
+      "sha256": "484d5daf66784539803b7978e3e4930b81e0131c275db817018a47b3a7af1bb9",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code がスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "scripts/make_town_sky.py"
+      },
+      "notes": "2026-12-31 アップロード。光の筋の、ふちがすけていく白い画像"
     }
   ],
   "audio": [

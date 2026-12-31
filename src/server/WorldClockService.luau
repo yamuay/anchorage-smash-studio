@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local GymPlan = require(Shared.GymPlan)
 local WorldClock = require(Shared.WorldClock)
+local SkyLight = require(Shared.SkyLight)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local GymEvents = require(script.Parent.GymEvents) -- P2-THAIDAY-001
 -- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、窓・夜の窓・季節の葉を街の Model 全体から探し、
@@ -40,15 +41,14 @@ end
 -- 空と光（Config.LIGHTING の昼の値に、時間帯の値を重ねる）
 local function applyLighting(phase)
 	local P = Config.WORLD_CLOCK.PHASES[phase]
-	if not P then
+	local base = SkyLight.base(phase) -- TOWN-LIGHT-001: 街から出たクライアントも、同じ値にもどす
+	if not (P and base) then
 		return
 	end
 	local L = Config.LIGHTING
-	Lighting.ClockTime = P.CLOCK_TIME
-	Lighting.Brightness = P.BRIGHTNESS or L.BRIGHTNESS
-	Lighting.Ambient = P.AMBIENT or L.AMBIENT
-	Lighting.OutdoorAmbient = P.OUTDOOR_AMBIENT or L.OUTDOOR_AMBIENT
-	Lighting.ExposureCompensation = P.EXPOSURE or L.EXPOSURE
+	for name, value in pairs(base) do
+		(Lighting :: any)[name] = value
+	end
 	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if cc then
 		cc.TintColor = P.TINT or L.COLOR_CORRECTION.TINT
