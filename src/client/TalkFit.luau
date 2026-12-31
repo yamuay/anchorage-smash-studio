@@ -61,11 +61,11 @@ function TalkFit.solve(i: Input): Output
 		if i.availW / shape.minW >= i.minScale or shape == TalkFit.TALL then
 			local chrome = shape.top + shape.pad + i.enH
 			local width = (w - TalkFit.SIDE) * scale
-			local font = biggest(i.measure, width, i.availH - chrome * scale, fontMin, fontMax)
+			-- 板の高さは整数（UDim2 の offset）なので、使える高さも先に整数にしてから、字の入る高さを出す
+			local maxH = math.max(chrome, math.floor(i.availH / scale))
+			local font = biggest(i.measure, width, (maxH - chrome) * scale, fontMin, fontMax)
 			local used = font or fontMin
-			-- 端数の切り上げで、字の高さより板が低くならないように 1 足す
-			local h = chrome + math.ceil(i.measure(used, width) / scale) + 1
-			h = math.min(h, math.max(chrome, math.floor(i.availH / scale)))
+			local h = math.min(maxH, chrome + math.ceil(i.measure(used, width) / scale))
 			local out = { shape = shape, scale = scale, w = w, h = h, font = used, fits = font ~= nil }
 			if best == nil or (out.fits and not best.fits) or (out.fits == best.fits and out.font > best.font) then
 				best = out

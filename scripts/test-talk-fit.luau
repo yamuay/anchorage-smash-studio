@@ -56,7 +56,7 @@ for _, s in ipairs(SCREENS) do
 		local minFont, maxH, scroll = 999, 0, 0
 		for _, pages in ipairs(cards) do
 			local r = TalkFit.solve({
-				availW = s.w, availH = s.h, maxScale = s.k, minScale = 0.8, fontMax = s.font, fontMin = 9, enH = 0,
+				availW = s.w, availH = s.h, maxScale = s.k, minScale = 0.8, fontMax = s.font, fontMin = 9, enH = s.en,
 				shapes = if s.wide then { TalkFit.WIDE, TalkFit.TALL } else { TalkFit.TALL, TalkFit.WIDE },
 				measure = function(font, width)
 					local h = 0
@@ -70,6 +70,14 @@ for _, s in ipairs(SCREENS) do
 				scroll += 1
 			end
 			assert(r.h * r.scale <= s.h + 0.01, "板が使える高さをこえた")
+			-- 本文の枠（整数の板の高さ − 題・余白・英語の行）に、測った字の高さが入るか
+			local need = 0
+			for _, t in ipairs(pages) do
+				need = math.max(need, height(t, r.font, (r.w - TalkFit.SIDE) * r.scale))
+			end
+			assert(r.h == math.floor(r.h) and r.w == math.floor(r.w), "板の大きさが整数でない")
+			assert(not r.fits or need <= (r.h - r.shape.top - r.shape.pad - s.en) * r.scale + 0.01, "本文が枠より高い")
+			assert(r.w * r.scale <= s.w + 0.01, "板が使える幅をこえた")
 			minFont = math.min(minFont, r.font)
 			maxH = math.max(maxH, r.h * r.scale)
 		end

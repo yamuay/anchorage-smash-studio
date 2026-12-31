@@ -82,10 +82,6 @@ local function showPage()
 	title.Text = p.title
 	bodyScroll.CanvasPosition = Vector2.zero -- 新しいページは上から（本文を入れかえる前にもどす。長さが変わって位置がずれると、手で動かしたとまちがえる）
 	body.Text = p.text
-	local enText = p.en
-	local showEn = Intl.on() and type(enText) == "string"
-	en.Text = showEn and enText or ""
-	en.Visible = showEn
 	pageLabel.Text = page .. " / " .. #pages
 	nextBtn.Visible = page < #pages
 	if pashaBtn then
@@ -264,13 +260,18 @@ end
 local function landRoom(view: Vector2): Room
 	local top, left = wideTop(), wideLeft()
 	local guiW = UI.gui.AbsoluteSize.X
-	local w = guiW * LAND_MAX_W_FRACTION - left
+	local right = guiW * LAND_MAX_W_FRACTION
 	if SideMenu.isOpen() then
 		-- 横向きのスマホでメニューを開いている間は、「通報」の左に 3 列のボタンがならぶ（右から 4 列ぶん）。その左までにおさめる
 		-- （Studio 確認 2026-12-28: 「技」「図鑑」のボタンが板の右はしと「×」にかぶった。Codex PR #467 3 回目 P2）
-		w = math.min(w, guiW - SideMenu.RIGHT - 4 * (SideMenu.WIDTH + SideMenu.GAP) + SideMenu.GAP - EDGE_GAP - left)
+		right = math.min(right, guiW - SideMenu.RIGHT - 4 * (SideMenu.WIDTH + SideMenu.GAP) + SideMenu.GAP - EDGE_GAP)
 	end
-	w = math.max(MIN_ROOM_W, w)
+	if right - left < MIN_ROOM_W and left > LAND_LEFT_MARGIN then
+		-- 「やめる」の右どなりがせますぎる（小さいスマホでメニューを開いたとき）: 「やめる」の下の、左のはしに置く（Codex PR #491 1 回目 P1）
+		left = LAND_LEFT_MARGIN
+		top = math.max(top, READY_TOP_Y)
+	end
+	local w = math.max(MIN_ROOM_W, right - left)
 	local s = math.clamp(math.min(view.X, view.Y) / BASE_SHORT_SIDE, 1, MAX_SCALE)
 	return {
 		left = left,
@@ -330,8 +331,8 @@ local function textHeight(text: string, font: number, width: number): number
 	return math.ceil(size.Y * BODY_LINE_HEIGHT * (if isThai(text) then 1.2 else 1))
 end
 
-local fontCap = math.huge -- 測った大きさで入らなかったときに下げた、字の上限（checkFit。カードや画面が変わるともどす）
-local curFont = 0 -- いまの本文の字の大きさ（画面の px）
+local slack = 1 -- 字の高さの見積もりにかける余裕。本当は入っていなかったときに checkFit がふやす（カードや画面が変わると 1 にもどす）
+local SLACK_STEP, SLACK_MAX = 1.08, 4
 function place()
 	local camera = workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(800, 600)
@@ -346,16 +347,21 @@ function place()
 	local enH = 0 -- 英語の行（Intl。画面を訳していない外国語の人だけ）
 	if current then
 		enH = if Intl.on() then EN_H else 0
-		for _, p in ipairs(pagesOf(current)) do
+		local pages = pagesOf(current)
+		for _, p in ipairs(pages) do
 			table.insert(texts, Localizer.t(p.text))
 		end
+		-- 英語の行の字と、出す・出さないもここで決める（開いたまま言語を変えたとき、前の行が本文に重なって残った。PR #491 の Studio 確認）
+		local enText = (pages[page] or pages[#pages]).en
+		en.Visible = enH > 0 and type(enText) == "string"
+		en.Text = if en.Visible then enText else ""
 	end
 	local fit = TalkFit.solve({
 		availW = room.w,
 		availH = room.h,
 		maxScale = room.maxScale,
 		minScale = MIN_SCALE,
-		fontMax = math.min(room.fontMax, fontCap),
+		fontMax = room.fontMax,
 		fontMin = FONT_MIN,
 		enH = enH,
 		shapes = if wideNow then { TalkFit.WIDE, TalkFit.TALL } else { TalkFit.TALL, TalkFit.WIDE },
@@ -364,11 +370,10 @@ function place()
 			for _, text in ipairs(texts) do
 				h = math.max(h, textHeight(text, font, width))
 			end
-			return h
+			return math.ceil(h * slack)
 		end,
 	})
 	local k = fit.scale
-	curFont = fit.font
 	talkScale.Scale = k
 	UI.scaleText(frame, k) -- 題とボタンの字も同じ割合で大きくする（しないと板だけ大きくなる。Studio の確認で分かった）
 	frame.AnchorPoint = Vector2.new(0, 0)
@@ -386,7 +391,7 @@ function place()
 	if fit.fits then
 		body.Size = UDim2.fromScale(1, 1)
 	else
-		local h = math.ceil(textHeight(texts[math.min(page, #texts)] or "", fit.font, (fit.w - TalkFit.SIDE) * k) / k + body.TextSize * BODY_LINE_HEIGHT)
+		local h = math.ceil(textHeight(texts[math.min(page, #texts)] or "", fit.font, (fit.w - TalkFit.SIDE) * k) * slack / k + body.TextSize * BODY_LINE_HEIGHT)
 		body.Size = UDim2.new(1, -6, 0, h)
 		bodyScroll.CanvasSize = UDim2.fromOffset(0, h + 4)
 	end
@@ -396,7 +401,8 @@ function place()
 end
 
 -- 出したあとで、本文が本当に全部入ったか（TextFits）を見る。計算と Roblox の字の幅が少しちがって入らなかったときは、
--- 入るまで字を 1 px ずつ小さくする（板の大きさは place が決め直す）
+-- 高さの見積もりを 8% ずつふやして置き直す。板の空きがあれば板が高くなり、無ければ字が小さくなり、いちばん小さい字でも
+-- 入らなければスクロールになる（どの道でも、読めない文を残さない。Codex PR #491 1 回目 P1）
 local fitToken = 0
 function checkFit()
 	fitToken += 1
@@ -404,10 +410,10 @@ function checkFit()
 	task.spawn(function()
 		while true do
 			task.wait(0.1) -- 字の置きかえ（Localizer）と、部品の大きさが決まるのを待つ
-			if my ~= fitToken or not current or not bodyArea.Visible or body.TextFits or curFont <= FONT_MIN then
+			if my ~= fitToken or not current or body.TextFits or slack >= SLACK_MAX then
 				return
 			end
-			fontCap = curFont - 1
+			slack *= SLACK_STEP
 			place()
 		end
 	end)
@@ -434,7 +440,7 @@ local function watchAround()
 				room.left, room.top, room.w, room.h, room.maxScale, Localizer.code())
 			if sig ~= last then
 				if last then
-					fontCap = math.huge -- 画面・まわり・言語が変わったので、字の大きさを始めから決め直す
+					slack = 1 -- 画面・まわり・言語が変わったので、字の大きさを始めから決め直す
 				end
 				place()
 				checkFit()
@@ -599,7 +605,7 @@ function LandmarkTalk.show(id, tapped: boolean?)
 	current = card
 	watchAround() -- まわりのボタンが変わったら置き直す（板が出ている間だけ）
 	page = 1
-	fontCap = math.huge
+	slack = 1
 	ClientState.landmarkOpen = true
 	showPage()
 end

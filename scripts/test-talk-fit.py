@@ -19,16 +19,22 @@ def s_of(w, h):
     return min(max(min(w, h) / 400, 1), 2.2)
 
 
-def land(name, w, h, inset=0, left=8, top=96, bottom=90):
+def land(name, w, h, inset=0, left=8, top=96, bottom=90, menu=False, en=0):
     """タッチの横向き。bottom = 下のまん中のボタン（たたかう！）の上のはしまで。"""
     s = s_of(w, h)
-    return dict(name=name, wide=True, w=int((w - inset * 2) * 0.43 - left), h=h - bottom - top, k=s * 1.1, font=17 * s)
+    gui = w - inset * 2
+    right = gui * 0.43
+    if menu:  # 開いたメニューの左のはし（SideMenu: RIGHT 10・WIDTH 92・GAP 6）
+        right = min(right, gui - 10 - 4 * 98 + 6 - 6)
+    if right - left < 160 and left > 8:  # 「やめる」の下へ
+        left, top = 8, max(top, 108)
+    return dict(name=name, wide=True, en=en, w=max(160, right - left), h=h - bottom - top, k=s * 1.1, font=17 * s)
 
 
-def tall(name, w, h, top, bottom=10):
+def tall(name, w, h, top, bottom=10, en=0):
     s = s_of(w, h)
     k = max(0.8, min(s * 1.5, (h - top - 10) / 268, w * 0.33 / 200))
-    return dict(name=name, wide=False, w=200 * k, h=h - bottom - top, k=k, font=max(13 * k, 14))
+    return dict(name=name, wide=False, en=en, w=200 * k, h=h - bottom - top, k=k, font=max(13 * k, 14))
 
 
 SCREENS = [
@@ -38,10 +44,14 @@ SCREENS = [
     land("iPhone SE 横・モンコン中", 667, 375, left=108, bottom=10),
     land("Galaxy A06 横", 800, 360),
     land("小さいスマホ 横", 640, 360),
+    land("幅640 横・モンコン・メニュー", 640, 360, left=108, bottom=10, menu=True),
+    land("iPhone SE 横・メニュー", 667, 375, menu=True),
+    land("iPhone SE 横・英語の行", 667, 375, en=36),
     land("iPad 横", 1180, 820),
     tall("iPhone 16 たて", 393, 852, 200, 90),
     tall("iPhone SE たて", 375, 667, 200, 90),
     tall("小さいスマホ たて", 360, 640, 200, 90),
+    tall("iPhone SE たて・英語の行", 375, 667, 200, 90, en=36),
     tall("iPad たて", 820, 1180, 200, 90),
     tall("PC 1920x1080", 1920, 1080, 64),
     tall("PC 1366x768・モンコン中", 1366, 768, 108),
