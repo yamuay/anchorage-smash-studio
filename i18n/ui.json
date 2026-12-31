@@ -6744,6 +6744,54 @@
   "pt": "Aura de estrelas"
  },
  {
+  "ja": "街: 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度 を加工して作成",
+  "en": "City: made by processing the MLIT 3D city model PLATEAU, Fukuoka City (FY2024)",
+  "ko": "도시: 국토교통성 3D 도시 모델 PLATEAU 후쿠오카시(2024년도)를 가공하여 제작",
+  "zh-cn": "城市：加工日本国土交通省3D城市模型 PLATEAU 福冈市（2024年度）制作",
+  "zh-tw": "城市：加工日本國土交通省3D都市模型 PLATEAU 福岡市（2024年度）製作",
+  "th": "เมือง: ดัดแปลงจากโมเดลเมือง 3 มิติ PLATEAU เมืองฟุกุโอกะ ปี 2024 ของกระทรวง MLIT ญี่ปุ่น",
+  "id": "Kota: diolah dari model kota 3D PLATEAU MLIT Jepang, Kota Fukuoka (TA 2024)",
+  "vi": "Thành phố: xử lý từ mô hình đô thị 3D PLATEAU của MLIT Nhật Bản, TP Fukuoka (2024)",
+  "es": "Ciudad: elaborada a partir del modelo 3D PLATEAU del MLIT, ciudad de Fukuoka (2024)",
+  "pt": "Cidade: feita a partir do modelo 3D PLATEAU do MLIT, cidade de Fukuoka (2024)"
+ },
+ {
+  "ja": "地面の高さ: 国土地理院 標高タイル を加工して作成",
+  "en": "Ground height: made by processing GSI (Japan) elevation tiles",
+  "ko": "땅의 높이: 일본 국토지리원 표고 타일을 가공하여 제작",
+  "zh-cn": "地面高度：加工日本国土地理院高程瓦片制作",
+  "zh-tw": "地面高度：加工日本國土地理院高程圖磚製作",
+  "th": "ความสูงของพื้น: ดัดแปลงจากไทล์ระดับความสูงของ GSI ญี่ปุ่น",
+  "id": "Tinggi tanah: diolah dari ubin elevasi GSI Jepang",
+  "vi": "Độ cao mặt đất: xử lý từ ô dữ liệu độ cao của GSI Nhật Bản",
+  "es": "Altura del suelo: elaborada a partir de las teselas de elevación de la GSI (Japón)",
+  "pt": "Altura do solo: feita a partir dos blocos de elevação da GSI (Japão)"
+ },
+ {
+  "ja": "太宰府へワープ",
+  "en": "Warp to Dazaifu",
+  "ko": "다자이후로 워프",
+  "zh-cn": "传送到太宰府",
+  "zh-tw": "傳送到太宰府",
+  "th": "วาร์ปไปดาไซฟุ",
+  "id": "Warp ke Dazaifu",
+  "vi": "Dịch chuyển đến Dazaifu",
+  "es": "Ir a Dazaifu",
+  "pt": "Ir para Dazaifu"
+ },
+ {
+  "ja": "モールへワープ",
+  "en": "Warp to the mall",
+  "ko": "쇼핑몰로 워프",
+  "zh-cn": "传送到购物中心",
+  "zh-tw": "傳送到購物中心",
+  "th": "วาร์ปไปห้าง",
+  "id": "Warp ke mal",
+  "vi": "Dịch chuyển đến trung tâm mua sắm",
+  "es": "Ir al centro comercial",
+  "pt": "Ir para o shopping"
+ },
+ {
   "ja": "港へワープ",
   "en": "Warp to the port",
   "ko": "항구로 워프",

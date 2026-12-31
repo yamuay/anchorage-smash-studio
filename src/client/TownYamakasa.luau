@@ -996,7 +996,8 @@ function TownYamakasa.init()
 	Layout = layout
 	local function refresh()
 		local o = Workspace:GetAttribute("TrafficOrigin")
-		if typeof(o) == "Vector3" then
+		-- TOWN-REALMAP-001: 地図どおりの街には、1/13 の街の道すじの舁き山を出さない
+		if typeof(o) == "Vector3" and Workspace:GetAttribute("TrafficLayout") ~= "RealTrafficLayout" then
 			origin = o
 			build()
 		else

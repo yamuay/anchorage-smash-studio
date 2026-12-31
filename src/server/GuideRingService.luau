@@ -17,6 +17,10 @@ local Arena = require(Shared.Arena)
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
 local FukuokaTown = require(script.Parent.FukuokaTown) -- NAV-10MIN-001
+local TownSmashGeom = require(Shared.TownSmashGeom)
+
+local REAL_RING_MAX = 80 -- studs。これより大きい輪は出さない（地図どおりの街だけ）
+local REAL_RING = 40
 
 local N = Config.NEXT_RING
 
@@ -87,9 +91,15 @@ local function step(player: Player)
 		return -- 近くのビルがみな KEEP_DIST より遠いとき: いちばん近いのが今の輪のビルなら、送り直さない（輪を作り直すとちらつく）
 	end
 	shown[player] = nextOne.id
+	local center, radius = nextOne.center, math.sqrt(nextOne.hx * nextOne.hx + nextOne.hz * nextOne.hz) + 6
+	-- TOWN-REALMAP-001: 本物の大きさの建物は、丸で囲むと道まで全部光ってしまう。大きい建物は、いちばん近いかべの前に小さい輪を出す
+	if FukuokaTown.isRealMap() and radius > REAL_RING_MAX then
+		local edge = root.Position + TownSmashGeom.toEdge(nextOne :: any, root.Position)
+		center, radius = Vector3.new(edge.X, center.Y, edge.Z), REAL_RING
+	end
 	Remotes.Ui:FireClient(player, "giantTarget", {
-		center = nextOne.center,
-		radius = math.sqrt(nextOne.hx * nextOne.hx + nextOne.hz * nextOne.hz) + 6,
+		center = center,
+		radius = radius,
 		top = nextOne.top,
 		id = nextOne.id,
 	})

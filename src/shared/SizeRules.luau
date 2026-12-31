@@ -77,7 +77,7 @@ end
 -- 足もとを固定して target 倍の体になったときに、ぶつかる物があるか。ある → false
 -- 調べる箱: 足もとから FLOOR_SKIP 上から、体の高さまで。はばとおくゆきは、かべに当たる部品の大きい方 × FOOT_MARGIN の四角（向きを変えても同じ）
 -- size.OPEN_GROUND（無くてもよい）: 囲む箱ではなく本当の形で調べる「広場の当たり」の名前（属性 TownCollide）。ほかの部品は前と同じく囲む箱で数える
-function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: number, FOOT_MARGIN: number, OPEN_GROUND: { string }? }): boolean
+function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: number, FOOT_MARGIN: number, OPEN_GROUND: { string }? }, foot: Vector3?): boolean
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not root or not humanoid then
@@ -89,8 +89,10 @@ function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: nu
 	if height <= 0 then
 		return true
 	end
-	local bottom = SizeRules.footY(root, humanoid) + size.FLOOR_SKIP
-	local center = Vector3.new(root.Position.X, bottom + height / 2, root.Position.Z)
+	-- foot（TOWN-REALMAP-001）: 今の所ではなく、この足もとに立ったとして調べる
+	local stand = foot or Vector3.new(root.Position.X, SizeRules.footY(root, humanoid), root.Position.Z)
+	local bottom = stand.Y + size.FLOOR_SKIP
+	local center = Vector3.new(stand.X, bottom + height / 2, stand.Z)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.RespectCanCollide = true -- 見た目だけの部品（当たりなし）は数えない
@@ -108,7 +110,7 @@ function SizeRules.fits(character: Model, target: number, size: { FLOOR_SKIP: nu
 	-- のけた広場の当たりは、あとで本当の形で調べる。広場の当たりは多くても数こなので、回数に上限を付ける
 	local open = size.OPEN_GROUND
 	local shapes: { BasePart } = {}
-	while open ~= nil and #hits > 0 and #shapes < 8 do
+	while open ~= nil and #hits > 0 and #shapes < 24 do -- 地図どおりの街では、地面・道・歩道・ふちが重なるので多めに
 		local hit = hits[1]
 		local name = hit:GetAttribute("TownCollide")
 		if type(name) ~= "string" or table.find(open, name) == nil then

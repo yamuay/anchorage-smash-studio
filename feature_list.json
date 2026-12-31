@@ -1597,6 +1597,14 @@
       "notes": "main a5f856e の公開前の確認で、百道の沖の島（海の上の白い館）の台に着いた神さま 2 体が 160 秒・350 秒より長く止まった。足した文なし。Studio Play・Codex・2 人以上・実機は NOT RUN"
     },
     {
+      "id": "TOWN-REALMAP-001",
+      "title": "PLATEAU で、百道〜大濠〜天神〜博多駅（8.0 × 3.2 km）を地図どおりの実寸で作り、今の遊びを全部入れる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-REAL1X-001", "TOWN-SMASH-ALL-003", "TOWN-GODS-MORE-001"],
+      "notes": "オーナー 2026-12-31。Config.FUKUOKA_TOWN.REALMAP.ENABLED = false（今までの街のまま）。形のデータは place の Workspace.Fukuoka と ServerStorage.RealCity にあり、Git には入れない。実機・3 人以上・人間の Play は NOT RUN"
+    },
+    {
       "id": "TOWN-LIGHT-001",
       "title": "街の光・空・素材・空気を、朝・昼・夕方・夜ごとに実物らしく仕上げる",
       "passes": false,

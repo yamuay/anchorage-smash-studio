@@ -11,9 +11,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Arena = require(Shared.Arena) :: any
 local Remotes = require(Shared.Remotes) :: any
 local TownScale = require(Shared.TownScale) :: any
 local SizeRules = require(Shared.SizeRules)
+local RealCity = require(script.Parent.RealCity) :: any -- TOWN-REALMAP-001
 
 type State = {
 	scale: number, -- 今の大きさ（変わっている最中は、行き先ではなく、もとの大きさ）
@@ -159,6 +161,54 @@ local function change(player: Player, state: State, target: number, keep: (() ->
 	player:SetAttribute("BodySizing", false)
 end
 
+-- TOWN-REALMAP-001: 地図どおりの街は道がせまい所が多い。その場に 13 倍の体が入らない時は、近くの入る所をさがして、そこで大きくする
+-- （扉を出てすぐの はじめての人が「ここでは せまいよ」で止まらないように）。今までの街では何もしない。
+-- 戻り値: その場で入る・近くへ動かせた → true、どこにも入らない → false
+local NEAR_STEP, NEAR_MAX, NEAR_TURNS, NEAR_RISE = 10, 120, 16, 10 -- studs・studs・方角の数・足もとの高さの差（studs）
+local noRoomUntil: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any -- どこにも入らなかった時、次にさがしてよい時刻
+local function makeRoom(player: Player, character: Model, root: BasePart, humanoid: Humanoid): boolean
+	if SizeRules.fits(character, S.GIANT, S) then
+		return true
+	end
+	if not RealCity.live() or os.clock() < (noRoomUntil[player] or 0) then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.RespectCanCollide = true
+	local bodies: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(bodies, other.Character)
+		end
+	end
+	params.FilterDescendantsInstances = bodies
+	local footY = SizeRules.footY(root, humanoid)
+	local home = character:GetPivot()
+	-- 歩いて行けない所（壁や建物の向こう）へは動かさない: ふつうの体の箱を、今の所から行き先まで すべらせる（Codex A2 P2）
+	local from = Vector3.new(root.Position.X, footY + 3.5, root.Position.Z)
+	local function blocked(foot: Vector3): boolean
+		return workspace:Blockcast(CFrame.new(from), Vector3.new(2, 3, 2), foot + Vector3.new(0, 3.5, 0) - from, params) ~= nil
+	end
+	for r = NEAR_STEP, NEAR_MAX, NEAR_STEP do
+		for i = 0, NEAR_TURNS - 1 do
+			local a = i * 2 * math.pi / NEAR_TURNS
+			local x, z = root.Position.X + math.cos(a) * r, root.Position.Z + math.sin(a) * r
+			local hit = workspace:Raycast(Vector3.new(x, footY + NEAR_RISE, z), Vector3.new(0, -2 * NEAR_RISE, 0), params)
+			if hit and hit.Normal.Y > 0.9 and Arena.inTown(hit.Position) and not RealCity.wetAt(hit.Position) and SizeRules.fits(character, S.GIANT, S, hit.Position)
+				and not blocked(hit.Position) then
+				character:PivotTo(home + Vector3.new(hit.Position.X - root.Position.X, hit.Position.Y - footY, hit.Position.Z - root.Position.Z))
+				if growGuard == nil or growGuard(player) == nil then
+					return true
+				end
+				character:PivotTo(home) -- ほかの子に近い所には動かさない
+			end
+		end
+	end
+	noRoomUntil[player] = os.clock() + 2
+	return false
+end
+
 -- PLAY-TRACK-001: 本人が「大きく」をおして、サーバーが受けつけた時に呼ぶ関数（サーバーの都合の grow では呼ばない）
 local askedGrowHooks = {}
 function SizeService.onAskedGrow(fn)
@@ -217,7 +267,7 @@ local function onAsk(player: Player, intent: unknown)
 		tell(player, why)
 		return
 	end
-	if target > 1 and not SizeRules.fits(character, target, S) then
+	if target > 1 and not makeRoom(player, character, root, humanoid) then
 		tell(player, "narrow") -- ボタンを灰色にして「ここでは せまいよ」
 		return
 	end
@@ -254,7 +304,7 @@ function SizeService.grow(player: Player, keep: (() -> boolean)?): string?
 	if why then
 		return why
 	end
-	if not SizeRules.fits(character, S.GIANT, S) then
+	if not makeRoom(player, character, root, humanoid) then
 		return "narrow"
 	end
 	state.lastAsk = os.clock()

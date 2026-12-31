@@ -20,6 +20,7 @@ local Town13Map = require(Shared:WaitForChild("Town13Map")) -- TOWN-RELAYOUT
 local Config = require(Shared.Config)
 local Arena = require(Shared.Arena)
 local CombatMotionConfig = require(Shared.CombatMotionConfig)
+local RealCity = require(script.Parent.RealCity) -- TOWN-REALMAP-001: 地図どおりの街（はじめは OFF）
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local FukuokaAreas = require(script.Parent.FukuokaAreas)
 -- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、地区の四角を Town13Play.DISTRICT_RECTS にする。
@@ -146,6 +147,9 @@ local MALL_HOME = { x = -92.5, z = 175.0 } -- Town13Mall.ROBOT（動かす前の
 -- Roblox の位置 → 街の座標 (x, z)。街の外（ホール・ジム）・街を作っていない place では nil
 -- TOWN-010（コーチのランドマーク案内）も使う
 function TownDistricts.townXZ(position: Vector3): (number?, number?)
+	if RealCity.enabled() and RealCity.toMap(position) then
+		return nil, nil -- TOWN-REALMAP-001: 地図どおりの街に、1/13 の図面の座標は無い（地区は at・名所は RealCity.landmarkAt）
+	end
 	if not Arena.inTown(position) then
 		return nil, nil
 	end
@@ -178,6 +182,20 @@ end
 -- Roblox の位置の地区。街の外（ホール・ジム）・街を作っていない place では nil。
 -- position はサーバーが見たキャラクターの位置だけを渡す（クライアントから「地区」は受け取らない）
 function TownDistricts.at(position: Vector3): District?
+	if RealCity.enabled() then
+		-- TOWN-REALMAP-001: 地図の m で分ける（天神 = 渡辺通りのまわり・博多 = 那珂川の東・大濠・百道 = 長浜より西。間は地区の外）
+		local mx, my = RealCity.toMap(position)
+		if mx and my then
+			if not Arena.inTown(position) then
+				return nil
+			end
+			local area = RealCity.areaAt(position)
+			if area then
+				return byId[area.district or ""]
+			end
+			return byId[if mx > 1420 then "d_hakata" elseif mx < -300 then "d_west" elseif mx > 500 and my < 100 then "d_tenjin" else ""]
+		end
+	end
 	local x, z = TownDistricts.townXZ(position)
 	if x == nil or z == nil then
 		return nil

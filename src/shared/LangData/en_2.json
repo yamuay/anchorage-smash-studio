@@ -116,6 +116,7 @@
  "モンコンを着ける／外す": "Put on / take off Mongkol",
  "モンコン台": "Mongkol stand",
  "モンゴルの大軍がせめてきたあと、昔の天のうの字「てき国こうふく」を大きく写した額が、門にかけられたよ。参道は海まで真っすぐなんだ。門をくぐってふり返ると、参道の先に海の方の鳥居が見えるよ。昔の人は、海の向こうからせめてくる力に負けないよう、この神社にいのったんだ。": "After the huge Mongol army attacked, a big copy of an old emperor's writing, 'May the enemy nation surrender,' was hung on the gate. The approach runs straight to the sea. Go through the gate and look back, and you'll see the seaside torii at the end of the path. People long ago prayed here not to lose to forces coming from across the sea.",
+ "モールへワープ": "Warp to the mall",
  "ヤソマガツヒ": "Yasomagatsuhi",
  "ヤソマガツヒは、よくないことや、わざわいの神さま。「やそ」は「たくさん」、「まが」は「曲がったこと」という意味だよ。こわそうだけれど、わざわいをよく知っているからこそ、それをさける方法も教えてくれる、やくよけの神さまなんだ。高い所から街を見わたす、南公園のてんぼう台にいるよ。": "Yasomagatsuhi is the god of bad things and misfortune. 'Yaso' means 'many' and 'maga' means 'bent things'. He sounds scary, but precisely because he knows misfortune well, he also teaches how to avoid it; he is a god who wards off bad luck. He stays at the lookout at Minami Park, with its view over the city from high up.",
  "ヤマ": "Yama",
@@ -432,6 +433,7 @@
  "地下鉄西新駅から徒歩約20分（博多駅からバスで約30分）": "About 20 minutes' walk from Nishijin subway station (about 30 minutes by bus from Hakata Station)",
  "地下鉄赤坂駅から徒歩約12分": "About 12 minutes' walk from Akasaka subway station",
  "地下鉄赤坂駅・大濠公園駅から徒歩約8分": "About 8 minutes' walk from Akasaka or Ohorikoen subway station",
+ "地面の高さ: 国土地理院 標高タイル を加工して作成": "Ground height: made by processing GSI (Japan) elevation tiles",
  "城は石がきで守りを固めたよ。キックボクシングでも、まずはしっかりガード。守りが強いと、思いきってせめられるんだ。守りの練習では、相手のパンチを手のひらで受ける「パーリング」や、体を少しずらしてよける動きもおぼえよう。守ってから打ち返す「カウンター」は、守りがあるからこそできる技なんだ。": "The castle made its defense strong with stone walls. In kickboxing too, start with a solid guard. With strong defense, you can attack boldly. In defense practice, also learn 'parrying,' catching punches with your palm, and slipping by moving your body a little. A 'counter,' defending then hitting back, is possible only because you can defend.",
  "変な人や言葉を見つけたとき": "When you see a strange person or bad words",
  "変な名前や言葉を見た": "I saw a strange name or bad words",
@@ -491,6 +493,7 @@
  "太宰府": "Dazaifu",
  "太宰府のお宮は、学問の神さま。梅の花で有名だよ": "The shrine in Dazaifu is for the god of learning. It's famous for plum blossoms.",
  "太宰府の博物館": "Dazaifu Museum",
+ "太宰府へワープ": "Warp to Dazaifu",
  "太宰府も 宝満山も、福岡県にあるよ。福岡市の中ではないよ": "Dazaifu and Mt. Homan are both in Fukuoka Prefecture, but not inside Fukuoka City.",
  "太宰府・宝満山": "Dazaifu · Mt. Homan",
  "太宰府天満宮": "Dazaifu Tenmangu Shrine",
@@ -671,6 +674,5 @@
  "格子": "Check",
  "桜は、一年かけて花の準備をする。花がさくのは、春の一週間ほど。でも、夏に葉をしげらせ、秋に芽を作り、冬の寒さにたえているから、さけるんだ。キックボクシングの試合も、たった数分。その数分のために、何か月も練習する。地道な練習は、だれも見ていない。でも、その時間が、本番で花をさかせるんだよ。": "A cherry tree spends a whole year preparing its flowers. The blossoms last about a week in spring. But they can bloom because the tree grows leaves in summer, forms buds in autumn and endures the winter cold. A kickboxing match also lasts only a few minutes. You practice for months for those minutes. No one watches the steady practice, but that time is what lets you bloom when it counts.",
  "桜祭り": "Cherry blossom festival",
- "桧原桜": "Hibaru cherry tree",
- "梅の木が、京都から一ばんで飛んできた、という言い伝えがあるよ": "There's a legend that a plum tree flew all the way from Kyoto in one night."
+ "桧原桜": "Hibaru cherry tree"
 }
