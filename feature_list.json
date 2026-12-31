@@ -1603,6 +1603,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-017", "LOOK-REAL-001"],
       "notes": "オーナー 2026-12-31 の 12 項目。クライアントの見た目だけ。足した文なし。2 人以上・実機・人間の Play は NOT RUN"
+    },
+    {
+      "id": "HERO-REDBRICK-001",
+      "title": "赤れんがの館を、細かい形と本物らしい素材で作り直す（名所の作りこみの 1 つ目）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-LIGHT-001", "TOWN-034"],
+      "notes": "オーナー 2026-12-31 の追加の 12 要素。見た目と入口の石段の当たりだけ。足した文なし。place では build_town13.luau を流し直す。2 人以上・実機・人間の Play は NOT RUN"
     }
   ]
 }
