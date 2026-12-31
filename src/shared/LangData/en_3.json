@@ -1,4 +1,5 @@
 {
+ "梅の木が、京都から一ばんで飛んできた、という言い伝えがあるよ": "There's a legend that a plum tree flew all the way from Kyoto in one night.",
  "植物は、毎日の水やりで育つよ。キックボクシングも、毎日の練習という水やりで、少しずつ強くなるんだ。水をあげすぎても、植物はかれてしまうよ。練習も同じで、つかれているときは、しっかり休むことも大切。よくねて、よく食べて、よく練習する。このバランスが、体を強く育てるんだ。": "Plants grow with daily watering. Kickboxing makes you stronger little by little with the 'watering' of daily practice. If you water too much, plants wither. Practice is the same: when you're tired, resting well is important too. Sleep well, eat well, train well. This balance grows a strong body.",
  "植物園": "Botanical garden",
  "楽しさは、みんなを元気にする。キックボクシングの練習も、笑顔でやると、体がよく動くよ。こわい顔で力むと、かたがかたくなって、技がおそくなるんだ。きつい時こそ、にっこり。それだけで、体の力がぬけるよ。足をふみ鳴らすウズメのように、リズムよくステップをふもう。楽しんでいる人には、だれも勝てないんだ。": "Fun gives everyone energy. Kickboxing practice also goes better when you do it with a smile. If you tense up with a scary face, your shoulders stiffen and your moves slow down. When it gets tough, smile. Just that lets the tension leave your body. Step in rhythm, like Uzume stamping her feet. No one can beat a person who is having fun.",
@@ -212,6 +213,7 @@
  "菅原道真が太宰府へ向かうとちゅう、川の水に顔をうつした、という話から名前がついた神社。「天神」という地名のもとにもなったよ。そのとき道真は、元気をなくした自分の顔を水にうつして、ひどくなげいたと伝えられているんだ。今は天神の大きなビルの間にある、小さいけれど大切な神社だよ。": "A shrine named after a story that Sugawara no Michizane, on his way to Dazaifu, saw his face reflected in river water. It also gave Tenjin its name. It's said Michizane saw his tired, sad face in the water and grieved deeply. Today it's a small but important shrine between Tenjin's big buildings.",
  "行き方：": "How to get there: ",
  "行き方：%s": "Getting there: %s",
+ "街: 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度 を加工して作成": "City: made by processing the MLIT 3D city model PLATEAU, Fukuoka City (FY2024)",
  "街からは、ジムの試合に入れないよ。ジムにもどってね": "You can't join a gym match from town. Go back to the gym",
  "街で「大きく」をおす": "Press \"Grow\" in the city",
  "街では、リングがなくても戦えるよ！ 緑のボタンでモンコンを着けよう": "In town you can fight even without a ring! Put on your Mongkol with the green button",

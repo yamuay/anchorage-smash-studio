@@ -16,6 +16,7 @@ local TownPhotoSpot = require(script.Parent.TownPhotoSpot) -- INTL-001
 local TownEvents = require(script.Parent.TownEvents) -- TOWN-006
 local TownProps = require(script.Parent.TownProps) -- TOWN-009
 local TownMaterials = require(script.Parent.TownMaterials) -- TOWN-017
+local RealCity = require(script.Parent.RealCity) -- TOWN-REALMAP-001: 地図どおりの街（はじめは OFF）
 local TownWaves = require(script.Parent.TownWaves) -- P2-WAVE-001
 local TownTraffic = require(script.Parent.TownTraffic) -- TOWN-011
 local WorldClock = require(Shared.WorldClock) -- TOWN-006
@@ -50,6 +51,8 @@ FukuokaTown.LAND_TOP = LAND_TOP -- TOWN-GODS-001: 地面の高さ（世界の Y�
 FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
 FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
 FukuokaTown.GYM_FAR = 90 -- FIX-AQUA-BTN-001: ジムとホールの下の奥のはし（街の座標 z = -90）。ここより沖は街
+local RealAreas = require(script.Parent.RealAreas) -- TOWN-REALMAP-001: 街の外の名所（太宰府・モールなど）
+local realMap = false -- TOWN-REALMAP-001: 地図どおりの街を出したか
 local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
 local events = nil -- TOWN-006: { K, folder, key }（行事の飾りの置き場と、今出している行事の id を "," でつないだもの）
 local yamakasaMeshes = {} -- TOWN-007 段階 4: 見た目のメッシュのうち、山笠（Landmark_Yamakasa_*）の部品
@@ -507,6 +510,48 @@ function FukuokaTown.build(parent)
 	-- はしが無いと、帯のまっすぐ沖は外の壁まで「街ではない」になる（1 倍の街では、海の水族館の東がわが入っていた）
 	Workspace:SetAttribute("HallFarZ", oz + FukuokaTown.GYM_FAR)
 
+	-- TOWN-REALMAP-001: 地図どおりの街。形は RealCity が出し、ここでは扉と街の範囲だけを作る（1/13 の図面の道・建物・乗り物・行事は作らない）
+	if RealCity.enabled() then
+		local city = RealCity.build(Vector3.new(ox, LAND_TOP, oz))
+		if city then
+			local lo, hi = RealCity.bounds()
+			Workspace:SetAttribute("TownMinX", lo.X)
+			Workspace:SetAttribute("TownMaxX", hi.X)
+			Workspace:SetAttribute("TownMinZ", lo.Z)
+			Workspace:SetAttribute("TownMaxZ", hi.Z)
+			Workspace:SetAttribute("TownSeaZ", nil)
+			realMap = true
+			Workspace:SetAttribute("RealMapLive", true) -- 画面のがわ（大きくなるボタン・遊び方の出典）が見る
+			model:SetAttribute("RealMap", true)
+			model:SetAttribute("MeshMode", true)
+			model:SetAttribute("PartCount", 0)
+			model:SetAttribute("DoorOpen", openGymDoor(parent))
+			model:SetAttribute("CollideSeconds", 0) -- 建物の当たりは始めからある（小さい神さまは、これを見てから置く）
+			-- 前の街で焼いた印が place に残っていても、乗り物・記念写真・波・山笠を前の街の場所に出さない
+			for _, name in ipairs({ "TrafficOrigin", "TrafficMode", "PhotoSpot", "PhotoCamera", "PhotoRadius", "WaveZone", "WaveSize", "RallyCenter" }) do
+				Workspace:SetAttribute(name, nil)
+			end
+			-- 車とバス（道すじ = RealTrafficLayout.json）。乗り物はクライアントが動かす。TrafficOrigin は最後に書く
+			if Config.FUKUOKA_TOWN.TRAFFIC and Config.FUKUOKA_TOWN.TRAFFIC.ENABLED == true then
+				Workspace:SetAttribute("TrafficRoot", RealCity.root())
+				Workspace:SetAttribute("TrafficLayout", "RealTrafficLayout")
+				Workspace:SetAttribute("TrafficMode", "clear")
+				Workspace:SetAttribute("TrafficOrigin", RealCity.root().Position)
+			end
+			buildExitSign(parent)
+			model.Parent = parent
+			model:SetAttribute("Areas", RealAreas.build(FukuokaTown.fitRealSize))
+			task.spawn(FukuokaTown.runWaterRescue)
+			return model
+		end
+	end
+
+	-- 地図どおりの街を使わない時（OFF・用意が足りない）は、Workspace に置いてある地図の街をどける。2 つの街が重ならないように
+	local unused = Workspace:FindFirstChild("Fukuoka")
+	if unused then
+		unused:Destroy()
+	end
+
 	local ground = K.folder(model, "Ground")
 	buildLand(K, ground)
 	buildBayLand(K, ground)
@@ -638,12 +683,12 @@ local function landNear(position: Vector3, ignore: { Instance }): Vector3?
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
-	local ground = LAND_TOP * S
 	for r = 6, 900, 6 do
 		local n = math.clamp(math.floor(r / 3), 12, 48)
 		for i = 0, n - 1 do
 			local a = i / n * 2 * math.pi
 			local x, z = position.X + math.cos(a) * r, position.Z + math.sin(a) * r
+			local ground = FukuokaTown.landAt(Vector3.new(x, 0, z)) -- TOWN-REALMAP-001: 地図どおりの街は、場所ごとの高さ（今までの街は LAND_TOP = 0）
 			local hit = Workspace:Raycast(Vector3.new(x, ground + 60, z), Vector3.new(0, -80, 0), params)
 			if hit and hit.Position.Y >= ground - 0.5 and hit.Position.Y <= ground + 4 then
 				if not FukuokaTown.inWater(hit.Position + Vector3.new(0, 3, 0)) then
@@ -751,6 +796,10 @@ end
 -- TOWN-SPAR-001: その体（HumanoidRootPart の位置）が水の中か。水は当たりのない見た目の箱なので、水の穴か陸の外（海）にいて、
 -- 体が陸の上より低いときを水の中とする（橋の上・浜の上は陸より高いので入らない）
 function FukuokaTown.inWater(rootPosition: Vector3): boolean
+	if realMap then
+		local y, wet = RealCity.ground(rootPosition.X, rootPosition.Z)
+		return y ~= nil and wet and rootPosition.Y <= y + 1.8
+	end
 	local x, z = FukuokaTown.toTown(rootPosition)
 	if x == nil or z == nil then
 		return false
@@ -775,6 +824,23 @@ function FukuokaTown.inWater(rootPosition: Vector3): boolean
 		end
 	end
 	return false
+end
+
+-- その場所の地面の高さ（世界の Y）。今までの街は、どこも平らな LAND_TOP。地図どおりの街は、土地の高さがちがう（水の所は水の面）
+function FukuokaTown.landAt(position: Vector3): number
+	if realMap then
+		return RealCity.ground(position.X, position.Z) or LAND_TOP
+	end
+	return LAND_TOP
+end
+
+-- その場所の水の面の高さ（世界の Y）
+function FukuokaTown.waterAt(position: Vector3): number
+	return if realMap then FukuokaTown.landAt(position) else WATER_TOP
+end
+
+function FukuokaTown.isRealMap(): boolean
+	return realMap
 end
 
 -- TOWN-LM100: 街の座標（x, z・動かしたあと）が、今の陸の外の名所の台・道・島への橋の上か（湾の形の陸を使わないときは false）
@@ -809,6 +875,9 @@ function FukuokaTown.toWorld(x: number, z: number): Vector3?
 	if not builtOrigin then
 		return nil
 	end
+	if realMap then
+		return FukuokaTown.rawToWorld(x, z) -- 1/13 の図面のずれは使わない（扉からの遠さだけ）
+	end
 	local sx, sz = Town13Map.shift(x, z)
 	return Vector3.new(builtOrigin.x + sx * S, LAND_TOP, builtOrigin.z - sz * S) -- TOWN-REAL1X-001: S 倍
 
@@ -819,7 +888,8 @@ function FukuokaTown.rawToWorld(x: number, z: number): Vector3?
 	if not builtOrigin then
 		return nil
 	end
-	return Vector3.new(builtOrigin.x + x * S, LAND_TOP, builtOrigin.z - z * S)
+	local at = Vector3.new(builtOrigin.x + x * S, LAND_TOP, builtOrigin.z - z * S)
+	return Vector3.new(at.X, FukuokaTown.landAt(at), at.Z)
 end
 
 -- 世界の位置 → 動かしたあとの街の座標（ずれを引かない・名所の台や Town13Land.json と同じ数字）
@@ -835,6 +905,9 @@ function FukuokaTown.toTown(position: Vector3): (number?, number?)
 	local x, z = FukuokaTown.toTownRaw(position)
 	if x == nil or z == nil then
 		return nil, nil
+	end
+	if realMap then
+		return x, z
 	end
 	return Town13Map.unshift(x, z)
 end

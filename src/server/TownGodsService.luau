@@ -386,7 +386,7 @@ local function standable(world)
 		return nil
 	end
 	local pos = hit.Position
-	if pos.Y > FukuokaTown.LAND_TOP + 1.5 or pos.Y < FukuokaTown.LAND_TOP - 4 then
+	if pos.Y > FukuokaTown.landAt(pos) + 1.5 or pos.Y < FukuokaTown.landAt(pos) - 4 then
 		return nil -- 屋根・台の上、または低すぎる所
 	end
 	if FukuokaTown.inWater(pos + Vector3.new(0, 2, 0)) or not Arena.inTown(pos) then
@@ -699,7 +699,7 @@ local function spotNear(kid, dist)
 		local hit = Workspace:Raycast(base + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), rayParams)
 		-- 屋根・台・高架の上には出ない（standable と同じ高さの決まり）。子が屋根に上がったら、神さまは追いかけず、
 		-- 屋根の数え方（STUCK_SECONDS×2）で「またね」になる（Codex #281 P2）
-		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
+		if hit and math.abs(hit.Position.Y - (hrp.Position.Y - 3)) < 2.5 and hit.Position.Y <= FukuokaTown.landAt(hit.Position) + 1.5
 			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
 			and Arena.inTown(hit.Position) then
 			return hit.Position
@@ -998,7 +998,7 @@ local function watchRaid(raid)
 			local stuck = not flying and not kidFlying and not god.waiting and e.d > C.REACH.jab + 0.5 and moved < 0.4
 				and math.abs(levelY(god, root) - hrp.Position.Y) <= C.VERTICAL
 			local lost = not flying and justFlew and (e.d > G.GIVE_UP_DIST or math.abs(levelY(god, root) - hrp.Position.Y) > C.VERTICAL)
-			if root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
+			if root.Position.Y < FukuokaTown.landAt(root.Position) - 30 or FukuokaTown.inWater(root.Position) then
 				lost, god.lostFor = true, G.STUCK_SECONDS
 			end
 			if stuck or lost then
@@ -1176,7 +1176,7 @@ local function wander(god)
 		-- 休みのあいだは待つ（ほかの地区から来た神さまは、おじぎのあとで帰る）
 		if god.state == "calm" or god.state == "called" then
 			local far = flat(root.Position - god.home).Magnitude > (god.leash or G.HOME_LEASH) -- TOWN-GODS-MORE-001: ひもは歩く場所の大きさに合わせる（spawnGod）
-			if far or root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
+			if far or root.Position.Y < FukuokaTown.landAt(root.Position) - 30 or FukuokaTown.inWater(root.Position) then
 				sendHome(god)
 				continue
 			end
@@ -1192,7 +1192,7 @@ local function wander(god)
 			god.downFor = 0
 		end
 		-- 勝負のあとで屋根・台の上に残った（ふっとばされて上った）: しばらくしたら生まれた所へもどる（屋根の上は歩かない）
-		if god.state ~= "fight" and root.Position.Y > FukuokaTown.LAND_TOP + 7 then
+		if god.state ~= "fight" and root.Position.Y > FukuokaTown.landAt(root.Position) + 7 then
 			god.highFor = (god.highFor or 0) + STEP
 			if god.highFor > 6 then
 				god.highFor = 0

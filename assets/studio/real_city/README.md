@@ -1,0 +1,36 @@
+# 地図どおりの福岡（TOWN-REALMAP-001）の組み立て
+
+コードは `src/server/RealCity.luau` が読みます。街の形は place の `Workspace.Fukuoka` と `ServerStorage.RealCity` に入っていて、Git にはありません。無い place では今までの街が出ます。
+
+## もとのデータ（Git に入れない）
+
+- 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度（建物・道路）
+- 国土地理院 標高タイル
+
+どちらも公式の配布場所から取ります。遊ぶ人への説明文に「…を加工して作成」と書きます。
+
+## 部品を作る（`scripts/plateau/real_city/`）
+
+作業フォルダの中で動かした道具の写しです。もとのデータと途中のファイルが無いと、ここだけでは動きません。`REPO` にリポジトリの場所を入れます。
+
+- 読み取り: `parse.py`・`dem.py`・`crop.py`・`plan.py`
+- 建物と区画: `geo2.py`・`outline.py`・`cells.py`・`bldmesh.py`・`tex.py`・`pack.py`・`packkit2.py`
+- 遠くの形: `far2.py`・`far3.py`
+- 地面・木・線路・道すじ: `ground.py`・`look*.py`・`trees.py`・`rl*.py`・`tr*.py`・`canalwater.py`
+- 名所の表: `lm3.py`（`src/shared/RealLandmarks.luau` と `landmarks.luau`）
+
+## place に組む（Studio の編集画面・自分の写し）
+
+`pre.luau` → `landmarks.luau` → `asm.luau` → `look.luau` → `rail.luau` → `water.luau`。コードをそろえるのは `code.luau`（`mk.py` と `srv.py` が、この PC の中だけで配ります）。
+
+## 上げた部品
+
+| 部品 | 番号 |
+|---|---|
+| 色つきの地面 | 122264470272218 |
+| 線路 | 120861701141784 |
+| 遠くの形 / 画像 | 72373300946307 / 119891115529137 |
+| 木 / 画像 | 118518789988610 / 88585026435698 |
+| 区画 | 128752399839961・101227535656558・73772144483030・87434595901871・103481942466148・132860379991140・92199322712882・92697697751069 |
+
+名所の番号は `assets/meshes/hero_modern/hero_modern_assets.json` です。

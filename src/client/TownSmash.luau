@@ -341,22 +341,19 @@ end
 -- サーバーは「技を受け取ってから WINDUP 秒」で建物を決め、その知らせが届くまで通信の行き来の分（スマホで 0.1〜0.2 秒）おくれる。
 -- 自分の画面では、こぶしが届く瞬間（押してから WINDUP 秒）に同じ式（TownSmashGeom.pick）で建物を選び、最後の 1 発なら先に吹っ飛ばす。
 -- サーバーの「吹っ飛んだ」が CONFIRM 秒のうちに来なければ（受け付けられなかった・ほかの子と数がずれた）、見た目をもどす。
-local function loadBoxes(state: Instance)
-	local v = state:WaitForChild("Boxes", 30)
-	if not (v and v:IsA("StringValue")) then
-		return
-	end
-	local ok, raw = pcall(HttpService.JSONDecode, HttpService, v.Value)
-	if not ok or type(raw) ~= "table" then
-		return
-	end
+-- TOWN-REALMAP-001: 地図どおりの街（約 35,500 けん）は、近くのますが届いた時に、そのますの四角の表（Boxes）を読んで、ますの表に足す
+local boxGrid: any = nil
+local realParent: { [string]: Instance } = {} -- [建物の id] = 部品の入れ物（ます・名所のフォルダ）
+
+local function readBoxes(text: string)
+	local ok, raw = pcall(HttpService.JSONDecode, HttpService, text)
 	local list = {}
-	for _, item in ipairs(raw) do
+	for _, item in ipairs(if ok and type(raw) == "table" then raw else {}) do
 		if type(item) == "table" and type(item.id) == "string" and type(item.b) == "table" then
 			local boxes = {}
 			for _, q in ipairs(item.b) do
-				if type(q) == "table" and #q == 6 then
-					table.insert(boxes, { center = Vector3.new(q[1], q[2], q[3]), hx = q[4], hz = q[5], top = q[6] })
+				if type(q) == "table" and (#q == 6 or #q == 8) then
+					table.insert(boxes, { center = Vector3.new(q[1], q[2], q[3]), hx = q[4], hz = q[5], top = q[6], ax = if #q == 8 then Vector3.new(q[7], 0, q[8]) else nil })
 				end
 			end
 			if #boxes > 0 then
@@ -364,11 +361,73 @@ local function loadBoxes(state: Instance)
 			end
 		end
 	end
-	boxList = list
+	return list
+end
+
+local function watchRealCity(city: Instance)
+	boxList = {}
+	boxGrid = TownSmashGeom.newGrid(200)
+	local known = {}
+	local function read(holder: Instance)
+		local v = holder:WaitForChild("Boxes", 20)
+		if not (v and v:IsA("StringValue")) then
+			return
+		end
+		for _, item in ipairs(readBoxes(v.Value)) do
+			realParent[item.id] = holder -- ますは離れると消え、もどると新しくなる
+			if not known[item.id] then
+				known[item.id] = true
+				TownSmashGeom.addToGrid(boxGrid, item, item.boxes)
+			end
+		end
+	end
+	local cells = city:WaitForChild("Cells")
+	cells.ChildAdded:Connect(read)
+	for _, m in ipairs(cells:GetChildren()) do
+		task.spawn(read, m)
+	end
+	task.spawn(read, city:WaitForChild("Landmarks"))
+	task.spawn(function() -- 別エリア（太宰府・モールなど）も同じ表を持つ
+		local areas = Workspace:WaitForChild("RealAreas", 60)
+		if areas then
+			areas.ChildAdded:Connect(read)
+			for _, m in ipairs(areas:GetChildren()) do
+				task.spawn(read, m)
+			end
+		end
+	end)
+end
+
+-- pos から r までにかかる建物（今までの街では全部の表）
+local function boxesNear(pos: Vector3, r: number)
+	return if boxGrid then TownSmashGeom.near(boxGrid, pos, r) else boxList :: any
+end
+
+local function loadBoxes(state: Instance)
+	if ReplicatedStorage:FindFirstChild("RealCityDown") then
+		watchRealCity(Workspace:WaitForChild("Fukuoka"))
+		return
+	end
+	local v = state:WaitForChild("Boxes", 30)
+	if not (v and v:IsA("StringValue")) then
+		return
+	end
+	boxList = readBoxes(v.Value)
 end
 
 -- 建物の見た目の部品（サーバーが属性 SmashId を付けた物。夜の窓は入れない）
 local function partsOf(id: string): { BasePart }
+	if boxGrid then
+		local list = {}
+		local holder = realParent[id]
+		for _, p in ipairs(if holder then holder:GetDescendants() else {}) do
+			-- こわれている部品（透明）と、名所の当たりだけの箱は入れない
+			if p:IsA("BasePart") and p.Transparency < 1 and (p.Name == id or p:GetAttribute("B") == id or p:GetAttribute("TownId") == id) then
+				table.insert(list, p)
+			end
+		end
+		return list
+	end
 	local function scan()
 		local map = {}
 		local world = Workspace:FindFirstChild("SmashWorld")
@@ -427,9 +486,7 @@ local function nearTryBoxes(boxes, tries: { Vector3 }): boolean
 	local clear = (CH.TRY_CLEAR or 600) * scale
 	for _, p in ipairs(tries) do
 		for _, q in ipairs(boxes) do
-			local dx = math.max(0, math.abs(p.X - q.center.X) - q.hx)
-			local dz = math.max(0, math.abs(p.Z - q.center.Z) - q.hz)
-			if dx * dx + dz * dz < clear * clear then
+			if TownSmashGeom.toEdge(q, p).Magnitude < clear then
 				return true
 			end
 		end
@@ -442,11 +499,16 @@ chainRun = function(item, look: Vector3): number?
 		return nil
 	end
 	local tries = tryPositions()
-	local nextItem, gap = TownSmashGeom.chainNext(boxList :: any, function(x)
+	local range = CH.RANGE * math.max(TownScale.S, 1) / 13
+	local far = 0
+	for _, q in ipairs(item.boxes) do
+		far = math.max(far, (q.center - item.center).Magnitude + math.sqrt(q.hx * q.hx + q.hz * q.hz))
+	end
+	local nextItem, gap = TownSmashGeom.chainNext(boxesNear(item.center, range + far), function(x)
 		return x.boxes
 	end, function(x)
 		return x == item or isDownHere(x) or (#tries > 0 and nearTryBoxes(x.boxes, tries))
-	end, item.boxes, item.center, look, CH.RANGE * math.max(TownScale.S, 1) / 13, CH.ANGLE)
+	end, item.boxes, item.center, look, range, CH.ANGLE)
 	return if nextItem then gap else nil
 end
 
@@ -527,7 +589,7 @@ function TownSmash.predict(technique: string)
 			reach *= math.clamp(tonumber(A.REACH) or 1, 1, 3)
 			facing = -1
 		end
-		local item = TownSmashGeom.pick(boxList :: any, function(x)
+		local item = TownSmashGeom.pick(boxesNear(hrp.Position, reach), function(x)
 			return x.boxes
 		end, isDownHere, hrp.Position, look, reach, body, facing)
 		if not item then

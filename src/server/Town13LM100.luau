@@ -129,7 +129,8 @@ local function label(K, parent: Instance, id: string, text: string, x: number, y
 	anchor.Parent = parent
 end
 
-function Town13LM100.build(K: any, parent: Folder): number
+-- only = 出す名所の id（TOWN-REALMAP-001 の別エリア）。nil なら今までどおり全部
+function Town13LM100.build(K: any, parent: Folder, only: { [string]: boolean }?): number
 	if Geo.ENABLED ~= true then
 		return 0
 	end
@@ -140,7 +141,7 @@ function Town13LM100.build(K: any, parent: Folder): number
 	local studio = RunService:IsStudio()
 	local n, placed, missing = 0, 0, {}
 	for _, r in ipairs(Places.landmarks) do
-		if r.build then
+		if r.build and (only == nil or only[r.id]) then
 			-- TOWN-RELAYOUT: Town13LM100.json の x, z は地区を動かしたあとの座標（K.wr）
 			local base = CFrame.new(K.wr(r.x, 0, r.z)) * CFrame.Angles(0, math.rad(r.turn or 0), 0)
 			local shown = 0

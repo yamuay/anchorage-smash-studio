@@ -37,6 +37,9 @@ local SmashCombatService = require(script.Parent.SmashCombatService)
 local StreetFightService = require(script.Parent.StreetFightService)
 -- TOWN-023: 1/13 の新しい街（Town13Layout.ENABLED = true）のときだけ、一覧・当たりの探し方・乗り物の表を新しい物にする。false なら今と同じ
 local Town13Play = require(script.Parent.Town13Play)
+local RealTraffic = require(Shared.RealTraffic) -- TOWN-REALMAP-001: 地図どおりの街の道すじ
+local RealAreas = require(script.Parent.RealAreas) -- TOWN-REALMAP-001: 街の外の名所のこわせる建物
+local RealCity = require(script.Parent.RealCity) -- TOWN-REALMAP-001: 地図どおりの街（はじめは OFF）
 local TownSolidify = require(script.Parent.TownSolidify) -- TOWN-COLLIDE-001: メッシュに足した見えない箱
 
 local C = Config.SMASH.COMBAT
@@ -48,6 +51,12 @@ local state: Folder? = nil
 local buildings = {} -- [id] = { def, center: Vector3（足もとのまん中）, hx, hz, top, visuals, nights, colliders, guis, hp, lastHit, down, saved }
 local nightRef: BasePart? = nil -- 夜の窓の今の見え方の手本（WorldClockService がかける。こわれない Night の部品）
 local buildingList = {}
+local onBuildingChanged: (any) -> () = function() end -- TOWN-REALMAP-001: こわれた・もどった時（遠くの形を合わせる）
+-- TOWN-REALMAP-001: ますの表。地図どおりの街は約 35,500 けんあるので、近くの建物だけを取り出して見る（選ぶ決まりは全部を見る時と同じ）
+local nearGrid = TownSmashGeom.newGrid(200) :: any
+local function boxesOf(b)
+	return b.boxes or { b }
+end
 local GUIDE_BASE_GAP = 6 -- NEXT-RING-001: 輪を出す箱は、建物のいちばん低い箱の下の面から この studs 以内に下の面がある箱だけ
 local roads = {} -- Layout.roads のうち今の道すじ（TrafficMode）で走るもの。{ index, line, vehicles, speed, delay }
 local tracks = {} -- 電車（線路ごと・クライアントと同じ並び）
@@ -261,7 +270,12 @@ local function updateRoadDelays(dt: number, roots: { Vector3 })
 	local now = serverNow()
 	for _, road in ipairs(roads) do
 		local blocked = false
-		if #roots > 0 then
+		-- TOWN-REALMAP-001: 道すじの近くにだれもいない道は、1 台ずつ調べない（地図どおりの街は約 500 台）
+		local someone = false
+		for _, pos in ipairs(roots) do
+			someone = someone or RealTraffic.near(road.bounds, pos, ahead + 10)
+		end
+		if someone then
 			for k = 1, #road.vehicles do
 				-- 吹っ飛んで消えている車は止める理由にしない（クライアントは地面の下へ移していて止まらない・Codex P2）
 				if state and state:GetAttribute(string.format("v_road_%d_%d", road.index, k)) ~= nil then
@@ -370,7 +384,7 @@ local function loadTraffic()
 		local name = if named == "TownTrafficLayout" or named == "Town13TrafficLayout" then named
 			elseif Town13Play.enabled() then "Town13TrafficLayout"
 			else "TownTrafficLayout"
-		return require(Shared:WaitForChild(name, 10)) :: any
+		return (if RealTraffic.active() then RealTraffic.read() else require(Shared:WaitForChild(name, 10))) :: any
 	end)
 	if not ok or type(Layout) ~= "table" then
 		return false
@@ -382,6 +396,7 @@ local function loadTraffic()
 			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上 0.1）
 			local y = if typeof(road.y) == "number" then road.y else 0.1
 			table.insert(roads, { index = i, line = makeLine(road.loop, true, road.ys), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0, y = y, high = y > 1 })
+			roads[#roads].bounds = RealTraffic.bounds(roads[#roads].line)
 		end
 	end
 	for _, rail in ipairs(Layout.rails) do
@@ -394,6 +409,9 @@ local function loadTraffic()
 		end
 	end
 	local ap = Layout.airport
+	if not ap then
+		return true -- TOWN-REALMAP-001: 地図どおりの街には空港が無い（別の場所にする）
+	end
 	local pm = ap.modes[mode] or ap.modes.clear
 	for _, phase in ipairs(pm.phases) do
 		local pf = TownScale.vehicleFit("plane") -- TOWN-SIZE-002
@@ -536,7 +554,7 @@ local function bumpPlayers(bumpable: { Player })
 		local hitAlong: Vector3? = nil -- TOWN-VEHICLE-SIZE-002: 乗り物の進む向き（横がかべのとき、こちらへ飛ばす）
 		-- 車とバス（止まっている道の車・消えている車はのぞく）
 		for _, road in ipairs(roads) do
-			if road.stopped or road.speed < VB.MIN_SPEED then
+			if road.stopped or road.speed < VB.MIN_SPEED or not RealTraffic.near(road.bounds, pos, 10) then
 				continue
 			end
 			for k = 1, #road.vehicles do
@@ -619,7 +637,7 @@ local function someoneInside(b): boolean
 			-- まとめた建物（⑤）は、もとの四角それぞれで見る
 			for _, q in ipairs(b.boxes or { b }) do
 				local rel = hrp.Position - q.center
-				if math.abs(rel.X) < q.hx + margin and math.abs(rel.Z) < q.hz + margin and rel.Y > -4 and hrp.Position.Y < q.top + 4 then
+				if TownSmashGeom.inside(q, hrp.Position, margin) and rel.Y > -4 and hrp.Position.Y < q.top + 4 then
 					return true
 				end
 			end
@@ -634,7 +652,7 @@ local function showBuilding(b, on: boolean)
 			local saved = b.saved[p]
 			if on then
 				p.Transparency = saved and saved.t or 0
-				p.CastShadow = saved and saved.s or false
+				p.CastShadow = if saved then saved.s else b.real == true -- TOWN-REALMAP-001: 地図の街の部品は、どれも影を落とす
 			else
 				p.Transparency = 1
 				p.CastShadow = false
@@ -694,6 +712,7 @@ local function respawnBuilding(b, back: number, seconds: number)
 			b.down, b.hp = false, S.BUILDING_HITS
 			showBuilding(b, true)
 			setState("b_" .. b.def.id, nil)
+			onBuildingChanged(b)
 		end
 	end)
 end
@@ -708,8 +727,8 @@ local function labelPoint(b, at: Vector3?): Vector3
 	-- まとめた建物は、もとの四角それぞれの壁の点のうち、いちばん近い所
 	local best, bestDist = nil, math.huge
 	for _, q in ipairs(b.boxes or { b }) do
-		local rel = at - q.center
-		local p = Vector3.new(q.center.X + math.clamp(rel.X, -q.hx, q.hx), math.min(at.Y + 6, q.top + 1.5), q.center.Z + math.clamp(rel.Z, -q.hz, q.hz))
+		local wall = at + TownSmashGeom.toEdge(q, at)
+		local p = Vector3.new(wall.X, math.min(at.Y + 6, q.top + 1.5), wall.Z)
 		local d = Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude
 		if d < bestDist then
 			best, bestDist = p, d
@@ -793,9 +812,7 @@ local function nearTryBoxes(boxes, tries: { Vector3 }?): boolean
 	local clear = (CH.TRY_CLEAR or 600) * CH_SCALE
 	for _, p in ipairs(tries or tryPositions()) do
 		for _, q in ipairs(boxes) do
-			local dx = math.max(0, math.abs(p.X - q.center.X) - q.hx)
-			local dz = math.max(0, math.abs(p.Z - q.center.Z) - q.hz)
-			if dx * dx + dz * dz < clear * clear then
+			if TownSmashGeom.toEdge(q, p).Magnitude < clear then
 				return true
 			end
 		end
@@ -855,6 +872,7 @@ local function hitBuilding(b, dir: Vector3, at: Vector3?, oneHit: boolean?, atta
 	local back = serverNow() + seconds
 	showBuilding(b, false)
 	setState("b_" .. b.def.id, back)
+	onBuildingChanged(b)
 	-- SMASH-CHAIN-001: つながったビル（手で直接なぐったビルでない）か。知らせる先には 3 つ目の値で伝える（ランク・体験は数えない・ラッシュは回の中だけ）
 	local chained = ctx ~= nil and not (ctx.direct and ctx.n == 0)
 	-- 知らせる先を先に呼ぶ（RushService が「大ドカーンを始めた」をここで決めるので、そのあとで つなげるかを見る）
@@ -906,11 +924,16 @@ end
 -- 選べたら、当たるまでの距離（studs）を返す（写しの飛び方に使う）。選べない・もう数がない・つなげてはいけない時は nil
 local function pickNext(fromBoxes, fromCenter: Vector3, dir: Vector3, ctx)
 	local tries = tryPositions()
-	return TownSmashGeom.chainNext(buildingList, function(c)
+	local range = CH.RANGE * CH_SCALE
+	local far = 0 -- 飛ぶ物のまん中から、いちばん遠い角まで
+	for _, q in ipairs(fromBoxes) do
+		far = math.max(far, flat(q.center - fromCenter).Magnitude + math.sqrt(q.hx * q.hx + q.hz * q.hz))
+	end
+	return TownSmashGeom.chainNext(TownSmashGeom.near(nearGrid, fromCenter, range + far), function(c)
 		return c.boxes or { c }
 	end, function(c)
 		return c.down == true or ctx.done[c] == true or c.chainBusy ~= nil or beingHit(c) or (#tries > 0 and nearTryBoxes(c.boxes or { c }, tries))
-	end, fromBoxes, fromCenter, dir, CH.RANGE * CH_SCALE, CH.ANGLE)
+	end, fromBoxes, fromCenter, dir, range, CH.ANGLE)
 end
 
 -- next を at 秒後に吹っ飛ばす（その直前に、こわれていないか・体験の子のそばでないか・まだつなげてよいかを見直す）
@@ -1007,8 +1030,9 @@ local function gridKey(ix: number, iz: number): number
 end
 local function addToGrid(b)
 	for _, q in ipairs(b.boxes or { b }) do
-		local x0, x1 = math.floor((q.center.X - q.hx) / GRID), math.floor((q.center.X + q.hx) / GRID)
-		local z0, z1 = math.floor((q.center.Z - q.hz) / GRID), math.floor((q.center.Z + q.hz) / GRID)
+		local ex, ez = TownSmashGeom.halfAlong(q, 1, 0), TownSmashGeom.halfAlong(q, 0, 1)
+		local x0, x1 = math.floor((q.center.X - ex) / GRID), math.floor((q.center.X + ex) / GRID)
+		local z0, z1 = math.floor((q.center.Z - ez) / GRID), math.floor((q.center.Z + ez) / GRID)
 		for ix = x0, x1 do
 			for iz = z0, z1 do
 				local k = gridKey(ix, iz)
@@ -1047,11 +1071,13 @@ function TownSmashService.firstInPath(pos: Vector3, dir: Vector3, dist: number, 
 					if not b.down and not (ctx and ctx.done[b]) and q.top > y0 and q.center.Y < y1 then
 						-- 体の円（半径 r）を広げた四角と、まっすぐの道すじ（線）が交わる所（slab の式）
 						local hx, hz = q.hx + r, q.hz + r
+						local px, pz = TownSmashGeom.toBox(q, pos.X - q.center.X, pos.Z - q.center.Z)
+						local ux, uz = TownSmashGeom.toBox(q, flatDir.X, flatDir.Z)
 						local tMin, tMax = 0, dist
 						local ok = true
 						for axis = 1, 2 do
-							local p0 = if axis == 1 then pos.X - q.center.X else pos.Z - q.center.Z
-							local d = if axis == 1 then flatDir.X else flatDir.Z
+							local p0 = if axis == 1 then px else pz
+							local d = if axis == 1 then ux else uz
 							local h = if axis == 1 then hx else hz
 							if math.abs(d) < 1e-6 then
 								if math.abs(p0) > h then
@@ -1109,7 +1135,7 @@ function TownSmashService.insideBuilding(id: string, pos: Vector3, pad: number):
 		return false
 	end
 	for _, q in ipairs(b.boxes or { b }) do
-		if math.abs(pos.X - q.center.X) < q.hx + pad and math.abs(pos.Z - q.center.Z) < q.hz + pad then
+		if TownSmashGeom.inside(q, pos, pad) then
 			return true
 		end
 	end
@@ -1153,7 +1179,7 @@ local function findBuilding(hrp: BasePart, technique: string, assist: boolean?)
 	end
 	-- まとめた建物（⑤）は、もとの四角それぞれで、とどくかを見る（はみ出した小さな建物の壁の前でも当たる）。
 	-- TOWN-SMASH-TIMING-001: 式はクライアントの先読みと同じ TownSmashGeom.pick
-	local best = TownSmashGeom.pick(buildingList, function(b)
+	local best = TownSmashGeom.pick(TownSmashGeom.near(nearGrid, pos, reach), function(b)
 		return b.boxes or { b }
 	end, function(b)
 		return b.down == true
@@ -1725,6 +1751,36 @@ local function loadBuildings(town: Model)
 	TownSmashService._merged = mergedNames
 end
 
+-- TOWN-REALMAP-001: 地図どおりの街の建物。見た目の部品がそのまま当たりにもなっている（夜の窓・看板の部品は無い）
+local function loadRealCity()
+	local all = table.clone(RealCity.buildings())
+	table.move(RealAreas.buildings(), 1, #RealAreas.buildings(), #all + 1, all)
+	for _, r in ipairs(all) do
+		RealCity.breathe()
+		local q = r.boxes[1]
+		local top = q.top
+		for _, x in ipairs(r.boxes) do
+			top = math.max(top, x.top)
+		end
+		local b = {
+			def = { id = r.id }, real = true, center = q.center, hx = q.hx, hz = q.hz, ax = q.ax, top = top, area = q.hx * q.hz * 4,
+			boxes = r.boxes, visuals = r.parts, nights = {}, colliders = r.colliders, guis = {},
+			hp = S.BUILDING_HITS, down = false, saved = {},
+		}
+		buildings[r.id] = b
+		table.insert(buildingList, b)
+	end
+end
+
+onBuildingChanged = function(b)
+	if b.real then
+		RealCity.changed(b.def.id, function(id: string): boolean
+			local x = buildings[id]
+			return x ~= nil and x.down
+		end)
+	end
+end
+
 function TownSmashService.init()
 	if not (S and S.ENABLED == true and Config.FUKUOKA_TOWN.ENABLED and Config.FUKUOKA_TOWN.STREET.ENABLED) then
 		return
@@ -1738,6 +1794,7 @@ function TownSmashService.init()
 	f.Name = "TownSmashState"
 	f.Parent = ReplicatedStorage
 	state = f
+	local real = RealCity.enabled() and town:GetAttribute("RealMap") == true -- TOWN-REALMAP-001
 	if loadTraffic() then
 		-- 車とバスの待ち時間を数える（クライアントの TownTraffic と同じ 0.1 秒ごと）
 		task.spawn(function()
@@ -1767,15 +1824,23 @@ function TownSmashService.init()
 			end
 		end)
 	end
-	loadBuildings(town)
+	if real then
+		loadRealCity()
+	else
+		loadBuildings(town)
+	end
 	f:SetAttribute("Buildings", #buildingList)
 	for _, b in ipairs(buildingList) do
+		if real then
+			RealCity.breathe() -- 約 35,500 けん
+		end
+		TownSmashGeom.addToGrid(nearGrid, b, boxesOf(b))
 		addToGrid(b) -- SMASH-CHAIN-001: 飛んでいる体の近くのビルだけを見るための ますの表
 	end
 	-- TOWN-SMASH-TIMING-001: クライアントが「当たった瞬間」に先に吹っ飛ばして見せられるよう、こわせる建物の四角と見た目の部品の印を配る。
 	-- 決めるのはサーバーのまま（クライアントはサーバーの「吹っ飛んだ」が来なければ見た目をもどす）。四角は世界の数字（S 倍ずみ）
 	local list = {}
-	for _, b in ipairs(buildingList) do
+	for _, b in ipairs(if real then {} else buildingList) do -- 地図の街の四角は、RealCity がますごとに配る
 		local boxes = {}
 		for _, q in ipairs(b.boxes or { b }) do
 			table.insert(boxes, { q.center.X, q.center.Y, q.center.Z, q.hx, q.hz, q.top })
@@ -1854,12 +1919,12 @@ end
 -- { id, center（足もとのまん中）, boxes = { { center, hx, hz, top } } }。中身は写し（こちらの表は変えさせない）
 function TownSmashService.standingNear(near: Vector3, maxDist: number)
 	local list = {}
-	for _, b in ipairs(buildingList) do
+	for _, b in ipairs(TownSmashGeom.near(nearGrid, near, maxDist)) do
 		local d = flat(b.center - near).Magnitude
 		if not b.down and d <= maxDist then
 			local boxes = {}
 			for _, q in ipairs(b.boxes or { b }) do
-				table.insert(boxes, { center = q.center, hx = q.hx, hz = q.hz, top = q.top })
+				table.insert(boxes, { center = q.center, hx = q.hx, hz = q.hz, top = q.top, ax = q.ax })
 			end
 			table.insert(list, { id = b.def.id, center = b.center, boxes = boxes, dist = d })
 		end
@@ -1884,13 +1949,21 @@ end
 -- 輪を付けかえるときだけ呼ぶ。戻り値: id と、輪を出す当たりの箱（center/hx/hz/top）。無ければ nil。距離は建物のまん中まで（standingNear と同じ）
 function TownSmashService.nearestStanding(near: Vector3, maxDist: number)
 	local best, bestD = nil, math.huge
-	for _, b in ipairs(buildingList) do
-		if not b.down then
-			local d = flat(b.center - near).Magnitude
-			if d <= maxDist and d < bestD then
-				best, bestD = b, d
+	-- TOWN-REALMAP-001: 近くから順に広げて見る（r の中で見つかれば、それより近い建物は外に無い）
+	local r = math.min(400, maxDist)
+	while true do
+		for _, b in ipairs(TownSmashGeom.near(nearGrid, near, r)) do
+			if not b.down then
+				local d = flat(b.center - near).Magnitude
+				if d <= r and d < bestD then
+					best, bestD = b, d
+				end
 			end
 		end
+		if best or r >= maxDist then
+			break
+		end
+		r = math.min(r * 3, maxDist)
 	end
 	if not best then
 		return nil
@@ -1905,27 +1978,23 @@ function TownSmashService.nearestStanding(near: Vector3, maxDist: number)
 	local box, boxD = nil, math.huge
 	for _, q in ipairs(list) do
 		if q.center.Y <= low + GUIDE_BASE_GAP then
-			local dx = math.max(0, math.abs(near.X - q.center.X) - q.hx)
-			local dz = math.max(0, math.abs(near.Z - q.center.Z) - q.hz)
-			local d = dx * dx + dz * dz
+			local d = TownSmashGeom.toEdge(q, near).Magnitude
 			if d < boxD then
 				box, boxD = q, d
 			end
 		end
 	end
-	return { id = best.def.id, dist = bestD, center = box.center, hx = box.hx, hz = box.hz, top = box.top }
+	return { id = best.def.id, dist = bestD, center = box.center, hx = box.hx, hz = box.hz, top = box.top, ax = box.ax }
 end
 
 -- TOWN-GIANT-001: center（世界の位置）から半径 radius の円にかかる、こわれていない建物を全部 1 回で吹っ飛ばす（街の大はにわがふみつぶす）。
 -- だれの手がらにもならない（attacker = nil）。もどり方・知らせ方は子が吹っ飛ばしたときと同じ。戻り値: 吹っ飛ばした数
 function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vector3): number
 	local n = 0
-	for _, b in ipairs(buildingList) do
+	for _, b in ipairs(TownSmashGeom.near(nearGrid, center, radius)) do
 		if not b.down then
 			for _, q in ipairs(b.boxes or { b }) do
-				local dx = math.max(0, math.abs(center.X - q.center.X) - q.hx)
-				local dz = math.max(0, math.abs(center.Z - q.center.Z) - q.hz)
-				if dx * dx + dz * dz <= radius * radius then
+				if TownSmashGeom.toEdge(q, center).Magnitude <= radius then
 					hitBuilding(b, dir, nil, true, nil)
 					n += 1
 					break
@@ -1949,15 +2018,13 @@ function TownSmashService.around(id: string, radius: number, max: number, skip: 
 		return {}
 	end
 	local found = {}
-	for _, b in ipairs(buildingList) do
+	for _, b in ipairs(TownSmashGeom.near(nearGrid, from.center, radius)) do
 		if b ~= from and not b.down and not beingHit(b) then
 			local near = math.huge
 			for _, q in ipairs(b.boxes or { b }) do
-				local dx = math.max(0, math.abs(from.center.X - q.center.X) - q.hx)
-				local dz = math.max(0, math.abs(from.center.Z - q.center.Z) - q.hz)
-				near = math.min(near, dx * dx + dz * dz)
+				near = math.min(near, TownSmashGeom.toEdge(q, from.center).Magnitude)
 			end
-			if near <= radius * radius and not (skip and skip(b.center)) then
+			if near <= radius and not (skip and skip(b.center)) then
 				table.insert(found, { id = b.def.id, d = near })
 			end
 		end

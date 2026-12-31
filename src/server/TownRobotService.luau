@@ -34,6 +34,7 @@ local SparCoach = require(script.Parent.SparCoach)
 local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
 local Town13Mall = require(script.Parent.Town13Mall)
+local RealAreas = require(script.Parent.RealAreas) -- TOWN-REALMAP-001
 
 local R = Config.TOWN_ROBOT
 local SP = Config.SPAR
@@ -546,7 +547,7 @@ local function spotNear(kid: Player, dist: number, lead: Vector3?): Vector3?
 	for _, dir in ipairs(dirs) do
 		local base = hrp.Position + (lead or Vector3.zero) + dir * dist
 		local hit = Workspace:Raycast(Vector3.new(base.X, foot + 9 * K, base.Z), Vector3.new(0, -14 * K, 0), rayParams)
-		if hit and math.abs(hit.Position.Y - foot) < 2.5 * K and hit.Position.Y <= FukuokaTown.LAND_TOP + 1.5
+		if hit and math.abs(hit.Position.Y - foot) < 2.5 * K and hit.Position.Y <= FukuokaTown.landAt(hit.Position) + 1.5
 			and not FukuokaTown.inWater(hit.Position + Vector3.new(0, 2, 0))
 			and Arena.inTown(hit.Position) then
 			return hit.Position
@@ -838,7 +839,7 @@ local function watch(bout)
 		local moved = if bout.lastPos then (root.Position - bout.lastPos).Magnitude else 99 * K
 		local stuck = not flying and not kidFlying and d > (C.REACH.jab + 1) * K and moved < 0.4 * K and dy <= C.VERTICAL + 2
 		local lost = not flying and justFlew and (d > R.GIVE_UP_DIST * K or dy > C.VERTICAL + 2)
-		if root.Position.Y < FukuokaTown.LAND_TOP - 30 or FukuokaTown.inWater(root.Position) then
+		if root.Position.Y < FukuokaTown.landAt(root.Position) - 30 or FukuokaTown.inWater(root.Position) then
 			lost, bout.lostFor = true, R.STUCK_SECONDS
 		end
 		bout.lostFor = if stuck or lost then bout.lostFor + STEP else 0
@@ -1001,7 +1002,7 @@ local function spawnRobot(): boolean
 		warn("[TownRobotService] ロボを作れない: " .. tostring(model))
 		return false
 	end
-	robot = { home = ground + Vector3.new(0, spot.y * TownScale.S, 0), state = "statue" }
+	robot = { home = RealAreas.robotSpot() or ground + Vector3.new(0, spot.y * TownScale.S, 0), state = "statue" }
 	local fighter = CoachDummy.create(robot.home + Vector3.new(0, ROOT_Y * BODY, 0), Workspace, { model = model, tag = R.TEXT.tag })
 	model.Name = "TownRobot_Nakamaru"
 	fighter.Name = "nakamaru"
@@ -1064,6 +1065,9 @@ function TownRobotService.init()
 		local t0 = os.clock()
 		while not FukuokaTown.toWorld(0, 0) and os.clock() - t0 < 60 do
 			task.wait(1)
+		end
+		if FukuokaTown.isRealMap() and not RealAreas.robotSpot() then
+			return -- TOWN-REALMAP-001: モールのエリアが無い時は、ロボを出さない
 		end
 		task.wait(3)
 		spawnRobot()

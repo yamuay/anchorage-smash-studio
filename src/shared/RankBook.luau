@@ -81,6 +81,13 @@ end
 -- ワープの門の表（ランク 1 から使える「ジムの前」を先頭に）
 function RankBook.warps(): { any }
 	local out = { { rank = 1, kind = "warp", id = "gym" } }
+	-- TOWN-REALMAP-001: 地図どおりの街では、太宰府とモールは別エリア（歩いて行けない）なので、はじめから門で行ける
+	-- サーバーが本当に作れたエリアだけ（属性 RealArea_<id>。街の形が無い place では、今までの表のまま・Codex A4 P2）
+	for _, id in ipairs({ "dazaifu", "mall" }) do
+		if workspace:GetAttribute("RealArea_" .. id) == true then
+			table.insert(out, { rank = 1, kind = "warp", id = id })
+		end
+	end
 	for _, row in ipairs(R.REWARDS) do
 		if row.kind == "warp" then
 			table.insert(out, row)

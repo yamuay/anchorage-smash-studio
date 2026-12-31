@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Arena = require(Shared.Arena)
+local TownSmashGeom = require(Shared.TownSmashGeom) -- TOWN-REALMAP-001
 local SizeRules = require(Shared.SizeRules) -- ONBOARD-GIANT-001
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -531,9 +532,10 @@ local function placeForTry(player, char)
 			local dir = Vector3.new(ground.X - q.center.X, 0, ground.Z - q.center.Z)
 			if dir.Magnitude > 0.1 then
 				dir = dir.Unit
+				local du, dv = TownSmashGeom.toBox(q, dir.X, dir.Z) -- TOWN-REALMAP-001: ななめの四角でも、はしまでの道のり
 				local edge = math.min(
-					if math.abs(dir.X) > 1e-3 then q.hx / math.abs(dir.X) else math.huge,
-					if math.abs(dir.Z) > 1e-3 then q.hz / math.abs(dir.Z) else math.huge
+					if math.abs(du) > 1e-3 then q.hx / math.abs(du) else math.huge,
+					if math.abs(dv) > 1e-3 then q.hz / math.abs(dv) else math.huge
 				)
 				local spot = q.center + dir * (edge + G.STAND_GAP)
 				local g = groundAt(spot.X, spot.Z, ground.Y, char)

@@ -263,7 +263,8 @@ function SizeClient.init()
 			roomy = true
 			inTown = root ~= nil and Arena.inTown(root.Position)
 			if character and inTown and scale() == 1 and not sizing() then
-				roomy = SizeRules.fits(character, S.GIANT, S)
+				-- TOWN-REALMAP-001: 地図どおりの街では、サーバーが近くの広い所をさがすので、先に灰色にしない
+				roomy = Workspace:GetAttribute("RealMapLive") == true or SizeRules.fits(character, S.GIANT, S)
 			end
 			if roomy ~= was or inTown ~= wasTown then
 				refresh()

@@ -388,13 +388,20 @@ local function build()
 	-- I18N-001: 題の右に言語えらびのボタン（題は左に寄せて 6 割の幅）
 	UI.label(helpPanel, helpUi.title, UDim2.new(Localizer.enabled() and 0.6 or 0.85, -10, 0.09, 0), UDim2.new(0, 10, 0.015, 0), { maxSize = 30 })
 	LangPicker.attach(helpPanel, UDim2.new(0.36, 0, 0.08, 0), UDim2.new(0.62, 0, 0.02, 0))
+	-- TOWN-REALMAP-001: 地図どおりの街を出している時は、いちばん下に出典の 2 行を出す。その分、上の行とボタンを少しつめる（並べるのは下の arrange）
+	local credits, helpButtons = {}, {}
+	for i, text in ipairs(helpUi.credits) do
+		local label = UI.label(helpPanel, text, UDim2.new(1, -24, 0.048, 0), UDim2.new(0, 12, 0.895 + (i - 1) * 0.048, 0), { maxSize = 14, color = UI.colors.ink })
+		label.Visible = false -- 今までの街では出さない
+		table.insert(credits, label)
+	end
 	local pitch = math.min(0.125, 0.63 / #helpUi.lines) -- 行が増えても、下の注意書き（0.745〜）に重ならない
 	local helpLines = {}
 	for i, line in ipairs(helpUi.lines) do
 		table.insert(helpLines, UI.label(helpPanel, line, UDim2.new(1, -24, pitch, 0), UDim2.new(0, 12, 0.11 + (i - 1) * pitch, 0), { maxSize = 20, color = UI.colors.ink }))
 	end
 	UI.sameTextSize(helpLines, 20) -- PLAY-REVIEW-001: 長い行だけ字が小さくなり、行ごとに大きさがばらばらだった
-	UI.label(helpPanel, helpUi.note, UDim2.new(1, -24, 0.09, 0), UDim2.new(0, 12, 0.745, 0), { maxSize = 20, color = UI.colors.blue })
+	local helpNote = UI.label(helpPanel, helpUi.note, UDim2.new(1, -24, 0.09, 0), UDim2.new(0, 12, 0.745, 0), { maxSize = 20, color = UI.colors.blue })
 	-- SOUND-001: 「音：ON／OFF」（音が入っているときだけ出す。この回の遊びのあいだだけ覚える）
 	-- P2-FINISH-001: 「光の演出：ON／OFF」（同じ形・保存しない）。下の段にボタンを横にならべる（2 つか 3 つ）
 	local soundOn = SoundFx.available()
@@ -416,6 +423,7 @@ local function build()
 			soundButton.Text = SoundFx.isEnabled() and soundText.on or soundText.off
 			soundButton.BackgroundColor3 = SoundFx.isEnabled() and UI.colors.green or UI.colors.dim
 		end, { maxSize = 24 })
+		table.insert(helpButtons, soundButton)
 	end
 	if lightOn then
 		local lightText = Config.SMASH.FINISH.TEXT
@@ -425,6 +433,7 @@ local function build()
 			lightButton.Text = ClientState.lightFx and lightText.light_on or lightText.light_off
 			lightButton.BackgroundColor3 = ClientState.lightFx and UI.colors.green or UI.colors.dim
 		end, { maxSize = 24 })
+		table.insert(helpButtons, lightButton)
 	end
 	if easyOn then
 		-- P2-EASY-001: 「かんたん：ON／OFF」（技のボタン 3 つ ⇔ れんぞくボタン 1 つ）
@@ -435,10 +444,33 @@ local function build()
 			easyButton.Text = ClientState.easy and easyText.toggle_on or easyText.toggle_off
 			easyButton.BackgroundColor3 = ClientState.easy and UI.colors.green or UI.colors.dim
 		end, { maxSize = 24 })
+		table.insert(helpButtons, easyButton)
 	end
-	UI.button(helpPanel, "とじる", UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.blue, function()
+	table.insert(helpButtons, UI.button(helpPanel, "とじる", UDim2.new(width, 0, 0.12, 0), nextPos(), UI.colors.blue, function()
 		helpPanel.Visible = false
-	end, { maxSize = 24 })
+	end, { maxSize = 24 }))
+	local function arrange()
+		local live = workspace:GetAttribute("RealMapLive") == true
+		local noteY = if live then 0.7 else 0.745
+		local step = math.min(0.125, (noteY - 0.115) / #helpUi.lines)
+		for _, label in ipairs(credits) do
+			label.Visible = live
+		end
+		for i, label in ipairs(helpLines) do
+			label.Size = UDim2.new(1, -24, step, 0)
+			label.Position = UDim2.new(0, 12, 0.11 + (i - 1) * step, 0)
+		end
+		helpNote.Size = UDim2.new(1, -24, if live then 0.07 else 0.09, 0)
+		helpNote.Position = UDim2.new(0, 12, noteY, 0)
+		for _, b in ipairs(helpButtons) do
+			b.Size = UDim2.new(b.Size.X.Scale, b.Size.X.Offset, if live then 0.11 else 0.12, 0)
+			b.Position = UDim2.new(b.Position.X.Scale, b.Position.X.Offset, if live then 0.778 else 0.855, 0)
+		end
+	end
+	if workspace:GetAttribute("RealMapLive") == true then
+		arrange()
+	end
+	workspace:GetAttributeChangedSignal("RealMapLive"):Connect(arrange) -- 街があとから出た時
 
 	toast = UI.label(
 		UI.gui,

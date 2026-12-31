@@ -46,6 +46,16 @@ function Arena.inTown(pos)
 		return false
 	end
 	if not (pos.X >= x0 and pos.X <= x1 and pos.Z >= z0 and pos.Z <= z1) then
+		-- TOWN-REALMAP-001: 地図どおりの街の別エリア（太宰府・モールなど。属性 TownArea1〜）も街の中。今までの街には属性が無い
+		for i = 1, 16 do
+			local r = workspace:GetAttribute("TownArea" .. i)
+			if typeof(r) ~= "Rect" then
+				break
+			end
+			if pos.X >= r.Min.X and pos.X <= r.Max.X and pos.Z >= r.Min.Y and pos.Z <= r.Max.Y then
+				return true
+			end
+		end
 		return false
 	end
 	-- TOWN-LM100: 湾の形に陸を広げたとき、海の壁（z −11）より奥のジムの下は街ではない

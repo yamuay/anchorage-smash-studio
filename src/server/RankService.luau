@@ -23,6 +23,8 @@ local RankBook = require(Shared.RankBook)
 local Arena = require(Shared.Arena)
 
 local PlayerData = require(script.Parent.PlayerData)
+local RealCity = require(script.Parent.RealCity) -- TOWN-REALMAP-001: 地図どおりの街（はじめは OFF）
+local RealLandmarks = require(Shared.RealLandmarks) -- TOWN-REALMAP-001
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 
 local R = Config.RANK
@@ -35,6 +37,8 @@ local LM100 = nil
 
 local lastGrow = {} -- [player] = os.clock()（大きくなったパワーの間かく）
 local lastWarp = {} -- [player] = os.clock()（ワープできた時刻）
+local lastTry = {} -- [player] = os.clock()（ワープの行き先をさがした時刻・Codex A1 P1）
+local WARP_RETRY = 2 -- 秒
 local lastAsk = {} -- [player] = os.clock()（ワープを頼まれた時刻。できなくても受けつけの間をあける）
 local lastSpot = {} -- [player] = { p = 前の見回りの位置, t = 時刻 }
 local MAX_SPEED = 300 -- studs/秒（横の動き。13 倍で走る〔約 210〕・乗り物にはねられる より速い動きは、とびうつりとみなす）
@@ -229,6 +233,9 @@ end
 
 -- ---- 名所（はじめて来た所） ----------------------------------------------------------------------------
 local function lmAt(position: Vector3): string?
+	if RealCity.enabled() and RealCity.toMap(position) then
+		return RealCity.landmarkAt(position) -- TOWN-REALMAP-001
+	end
 	-- Town13LM100（74 か所）: 動かしたあとの街の座標の外わく（rect = x0, x1, z0, z1）を少し広げた中
 	if LM100 and FukuokaTown then
 		local x, z = FukuokaTown.toTownRaw(position)
@@ -382,6 +389,9 @@ local function goodFooting(hit: RaycastResult): boolean
 	if string.sub(name, 1, 6) == "Seabed" or string.sub(name, 1, 5) == "Water" then
 		return false
 	end
+	if RealCity.live() and RealCity.wetAt(hit.Position) then
+		return false -- TOWN-REALMAP-001: 地図どおりの街の川・池・運河の底（Codex A1 P2）
+	end
 	-- 街の水の板は当たりも調べ（CanQuery）も無いので、レイでは見えない。名前が Water の板の箱の中（水面より下）かを形で見る（Codex P1）
 	for _, w in ipairs(waterBoxes()) do
 		local lp = w.cf:PointToObjectSpace(hit.Position)
@@ -401,7 +411,7 @@ local function poseFits(char: Model, pivot: CFrame): boolean
 	local innerCf = box * CFrame.new(0, 0.3, 0)
 	local world = OverlapParams.new()
 	world.FilterType = Enum.RaycastFilterType.Exclude
-	world.FilterDescendantsInstances = { char }
+	world.FilterDescendantsInstances = { char, RealCity.groundFolder() :: any } -- TOWN-REALMAP-001: 地面はメッシュなので囲む箱では見ない（足もとは下のレイで見る）
 	world.RespectCanCollide = true
 	if #Workspace:GetPartBoundsInBox(innerCf, inner, world) > 0 then
 		return false
@@ -444,7 +454,7 @@ end
 -- とぶ先の姿勢をさがす: 名所の前と まわり 6 か所の 1 か所ずつで、上から下へ当たる面を順に見る。
 -- 名所の高さ＋60 より上の面（屋根・高架）は通りぬけて下を調べ、立てる面で、予定の姿勢が入る所を返す。
 -- 通りぬけた面のリストは 1 か所ごとに作りなおす（となりの候補で同じ床を無視しない。Codex P1）
-local function findPivot(x: number, z: number, fromY: number, char: Model, hum: Humanoid, root: BasePart): CFrame?
+local function findPivot(x: number, z: number, fromY: number, char: Model, hum: Humanoid, root: BasePart, maxUp: number?, budget: { n: number }?): CFrame?
 	local _, charSize = char:GetBoundingBox()
 	local step = math.max(4, math.max(charSize.X, charSize.Z) + 1)
 	local offsets = { Vector2.zero, Vector2.new(step, 0), Vector2.new(-step, 0), Vector2.new(0, -step), Vector2.new(step, -step), Vector2.new(-step, -step), Vector2.new(0, -2 * step) }
@@ -460,11 +470,17 @@ local function findPivot(x: number, z: number, fromY: number, char: Model, hum: 
 			rayParams.FilterType = Enum.RaycastFilterType.Exclude
 			rayParams.FilterDescendantsInstances = skip
 			rayParams.RespectCanCollide = true
+			if budget then
+				budget.n -= 1
+				if budget.n < 0 then
+					return nil -- 1 回のワープで調べる数の上限（Codex A1 P1）
+				end
+			end
 			local hit = Workspace:Raycast(Vector3.new(px, topY, pz), Vector3.new(0, -(topY - fromY + 1500), 0), rayParams)
 			if not hit then
 				break
 			end
-			if hit.Position.Y <= fromY + 60 and goodFooting(hit) then
+			if hit.Position.Y <= fromY + (maxUp or 60) and goodFooting(hit) then
 				local pivot = CFrame.new(hit.Position.X, hit.Position.Y + hip - lift + 0.5, hit.Position.Z) * rot
 				if poseFits(char, pivot) then
 					return pivot
@@ -488,7 +504,16 @@ local function warpTarget(row): Vector3?
 		end
 		return Vector3.new((x0 + x1) / 2, Arena.ringCenter().Y, hz - 8)
 	end
-	if not (LM100 and FukuokaTown) then
+	-- TOWN-REALMAP-001: 地図どおりの街では、名所の輪のはし（扉のある側）に立つ
+	local area = if RealCity.enabled() then RealCity.area(row.id) else nil
+	if area then
+		return area.front -- 別エリア（太宰府・モールなど）の手前のはし
+	end
+	local real = if row.lm and RealCity.enabled() then RealLandmarks.get(row.lm) else nil
+	if real then
+		return RealCity.fromMap(real.x, real.y - real.r)
+	end
+	if not (LM100 and FukuokaTown) or RealCity.toMap(Vector3.zero) then
 		return nil
 	end
 	for _, place in ipairs(LM100.landmarks or {}) do
@@ -501,6 +526,32 @@ local function warpTarget(row): Vector3?
 		end
 	end
 	return nil
+end
+
+local WARP_RAYS = 300 -- 地図どおりの街で、1 回にまわりを調べる数の上限
+-- 立てる所をさがす。地図どおりの街の名所は、輪のはしが建物や街の外のことがあるので、輪のまわりを順に見る
+local function warpPivot(row, char: Model, hum: Humanoid, root: BasePart): CFrame?
+	local target = warpTarget(row)
+	if not target then
+		return nil
+	end
+	local real = if row.lm and RealCity.enabled() and not RealCity.area(row.id) then RealLandmarks.get(row.lm) else nil
+	if real then
+		local budget = { n = WARP_RAYS }
+		for _, far in ipairs({ 1, 0.6, 0.3 }) do
+			for i = 0, 7 do
+				local a = (i - 2) * math.pi / 4 -- はじめは南（扉のある側）
+				local at = RealCity.fromMap(real.x + math.cos(a) * real.r * far, real.y + math.sin(a) * real.r * far)
+				if at and Arena.inTown(at) then
+					local pivot = findPivot(at.X, at.Z, at.Y, char, hum, root, 6, budget) -- 屋根の上でなく地面
+					if pivot then
+						return pivot
+					end
+				end
+			end
+		end
+	end
+	return findPivot(target.X, target.Z, target.Y, char, hum, root)
 end
 
 local function busy(player): boolean
@@ -567,9 +618,14 @@ local function onWarp(player, id)
 		send(player, "warpNo", { why = if onlyStreet then "fight" else "busy" })
 		return
 	end
-	local target = warpTarget(row)
-	local pivot = if target then findPivot(target.X, target.Z, target.Y, char, hum, root) else nil
-	if not target or not pivot then
+	-- 立つ所をさがすのは重いので、見つからなかった時も WARP_RETRY 秒は次を受けない（Codex A1 P1）
+	if RealCity.live() and lastTry[player] and now - lastTry[player] < WARP_RETRY then
+		send(player, "warpNo", { why = "busy" })
+		return
+	end
+	lastTry[player] = now
+	local pivot = warpPivot(row, char, hum, root)
+	if not pivot then
 		send(player, "warpNo", { why = "busy" })
 		return
 	end
@@ -582,7 +638,7 @@ local function onWarp(player, id)
 		return
 	end
 	-- とぶ直前に、地面の調べからやり直す（暗くなるあいだに足場が消えた・人が来たら、まわりを探しなおすか断る）
-	pivot = findPivot(target.X, target.Z, target.Y, char, hum, root)
+	pivot = warpPivot(row, char, hum, root)
 	if not pivot then
 		send(player, "warpNo", { why = "busy" })
 		return
@@ -694,7 +750,7 @@ function RankService.init()
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		lastGrow[player], lastWarp[player], started[player] = nil, nil, nil
+		lastGrow[player], lastWarp[player], lastTry[player], started[player] = nil, nil, nil, nil
 		lastAsk[player], seenNow[player], hereNow[player], lastSpot[player] = nil, nil, nil, nil
 	end)
 
