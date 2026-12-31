@@ -12,6 +12,8 @@ local BodyMotion = {}
 
 local npcTracks = {} -- [Animator] = { [動きの名前] = AnimationTrack }（コーチ用）。弱い表にすると人形があっても中身が消えるので、人形が消えた時に自分で消す
 
+local strikeUntil = {} -- [Animator] = 技の動きが終わる os.clock()。その前にほかの動きが始まったら、足と手先の直しをやめる知らせを送る
+
 local function npcTrack(animator, name, id)
 	local set = npcTracks[animator]
 	if not set then
@@ -19,6 +21,7 @@ local function npcTrack(animator, name, id)
 		npcTracks[animator] = set
 		animator.Destroying:Once(function()
 			npcTracks[animator] = nil
+			strikeUntil[animator] = nil
 		end)
 	end
 	local track = set[name]
@@ -93,7 +96,13 @@ function BodyMotion.play(char, technique)
 		legs:Play(fade)
 	end
 	if CombatMotionConfig.CLASS_OF[technique] then
+		strikeUntil[animator] = os.clock() + (CombatMotionConfig.LENGTH[technique] or 0)
 		Remotes.Motion:FireAllClients(char, technique) -- 足と手先の直し（client/CombatIK）だけに使う
+	elseif strikeUntil[animator] then
+		if os.clock() < strikeUntil[animator] then
+			Remotes.Motion:FireAllClients(char, technique) -- 技の途中で、のけぞり・礼などに変わった: 前の技の直しをやめる
+		end
+		strikeUntil[animator] = nil
 	end
 end
 

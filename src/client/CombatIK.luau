@@ -186,8 +186,18 @@ local function step()
 	end
 end
 
--- 技が始まった。char の足を止め、手足の先を相手へよせる（technique は技の名前。技でなければ何もしない）
+-- 前の技の直し（床に付けた足・よせる手足）を、すぐやめる。ほかの動き（のけぞり・礼など）が始まった時に呼ぶ
+function CombatIK.stop(char: Model?)
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if humanoid and active[humanoid] then
+		active[humanoid] = nil
+		release(rigs[humanoid] or {})
+	end
+end
+
+-- 技が始まった。char の足を止め、手足の先を相手へよせる（technique は技の名前。技でない動きなら、前の技の直しをやめるだけ）
 function CombatIK.strike(char: Model?, technique: string)
+	CombatIK.stop(char)
 	local move = MOVES[technique]
 	if not (IK and IK.ENABLED and move and char) then
 		return
@@ -201,14 +211,17 @@ function CombatIK.strike(char: Model?, technique: string)
 	if (root.Position - camera.CFrame.Position).Magnitude > IK.DIST or char:GetScale() > IK.SCALE_MAX then
 		return
 	end
-	local count = 0
-	for other in pairs(active) do
-		count += if other ~= humanoid then 1 else 0
+	-- 一度に直す体の数（重さのため）。自分はいつも直し、数に入れない
+	local mine = Players.LocalPlayer.Character
+	if char ~= mine then
+		local count = 0
+		for _, other in pairs(active) do
+			count += if other.char ~= mine then 1 else 0
+		end
+		if count >= IK.MAX then
+			return
+		end
 	end
-	if count >= IK.MAX and char ~= Players.LocalPlayer.Character then
-		return -- 一度に直す体の数（重さのため）。自分はいつも直す
-	end
-	release(rigs[humanoid] or {})
 	local a: any = { char = char, root = root, t0 = os.clock(), hit = move.hit, length = CombatMotionConfig.LENGTH[technique] }
 	if flat(root.AssemblyLinearVelocity).Magnitude <= 2 and math.abs(root.AssemblyLinearVelocity.Y) <= 3 then
 		a.feet = {}

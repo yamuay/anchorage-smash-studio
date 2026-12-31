@@ -361,6 +361,19 @@ end
 local LAND_WAIT = 0.6
 local FLY = { flyBack = true, flyFront = true, flyTuck = true }
 
+-- 足が床に着いているか。ほかの人の体は、この画面では FloorMaterial がいつも Air のことがあるので、下へのレイでも見る
+local floorParams = RaycastParams.new()
+floorParams.FilterType = Enum.RaycastFilterType.Exclude
+floorParams.RespectCanCollide = true
+local function onFloor(char, humanoid, root)
+	if humanoid.FloorMaterial ~= Enum.Material.Air then
+		return true
+	end
+	floorParams.FilterDescendantsInstances = { char }
+	local reach = root.Size.Y / 2 + humanoid.HipHeight + 0.5 * char:GetScale()
+	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), floorParams) ~= nil
+end
+
 local playOn
 function playOn(char, technique, landed)
 	local anim = CombatMotionConfig.motionName(technique)
@@ -382,13 +395,18 @@ function playOn(char, technique, landed)
 		local root = char:FindFirstChild("HumanoidRootPart")
 		task.spawn(function()
 			local t0 = os.clock()
-			while root and root.Parent and humanoid.FloorMaterial == Enum.Material.Air and math.abs(root.AssemblyLinearVelocity.Y) > 3 and os.clock() - t0 < LAND_WAIT do
+			local down = false -- 上がりきった所（たての速さが 0 に近い）でも、床に着くまでは待つ
+			while root and root.Parent and motionToken[animator] == token do
+				down = onFloor(char, humanoid, root)
+				if down or os.clock() - t0 >= LAND_WAIT then
+					break
+				end
 				task.wait()
 			end
 			if motionToken[animator] ~= token or not char.Parent then
 				return
 			end
-			if os.clock() - t0 >= LAND_WAIT then
+			if not down then
 				for name in pairs(FLY) do -- まだ落ちている: ふつうの落ちる動きへもどす
 					if set[name] and set[name].IsPlaying then
 						set[name]:Stop(0.2)

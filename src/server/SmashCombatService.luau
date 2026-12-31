@@ -51,7 +51,7 @@ local immuneUntil = {} -- [player] = os.clock()
 local lastHitBy = {} -- [player] = { attacker = player, t = os.clock() }
 local onMat = {} -- [player] = true（FightReady のままマットの上に乗った）
 local pendingOut = {} -- [player] = true（ふっとばされた直後にモンコンを外した人。CREDIT_WINDOW のあいだだけリングアウトを見張る）
-local flyShown = {} -- MOTION-BIO-001: [player] = true（飛ぶ動きを出している。endFlyMotion が着地につなぐ）
+local flyShown = {} -- MOTION-BIO-001: [player] = 飛ぶ動きを出している体の HumanoidRootPart（endFlyMotion が着地につなぐ）
 local knockToken = {} -- [player] = 数（ふっとびの戻し処理が古いものに邪魔されないように）
 -- P2-FLY-001: 飛んでいる最中の人。[fighter] = { token, hrp, dir, speed, t0, lastSet, att, force }（サーバーが横の速さを持つ）
 local flights = {}
@@ -513,12 +513,13 @@ end
 -- MOTION-BIO-001: 飛ぶ動き（flyBack など）を出している人。飛びおわり・リングアウトの出直し・ふっとびの取り消しで、必ず着地の動きにつないで終わらせる
 -- （リングアウトのあと、のけぞったまま立っていた・Studio で確認）
 local function endFlyMotion(victim)
-	if not flyShown[victim] then
+	local shown = flyShown[victim]
+	if not shown then
 		return
 	end
 	flyShown[victim] = nil
 	local hrp, humanoid = rootOf(victim)
-	if hrp and humanoid and humanoid.Health > 0 then
+	if hrp == shown and humanoid and humanoid.Health > 0 then -- 体が新しくなっていたら（リスポーン）、新しい体には出さない
 		BodyMotion.play(hrp.Parent, "land") -- ひざで受けて、ガードへもどる
 	end
 end
@@ -564,7 +565,7 @@ local function launch(victim, velocity, stun, fly)
 		-- 同じ時に出す のけぞり（音つき）のあとに流す
 		task.defer(function()
 			if knockToken[victim] == token and hrp.Parent then
-				flyShown[victim] = true
+				flyShown[victim] = hrp
 				BodyMotion.play(hrp.Parent, flyMotion)
 			end
 		end)
