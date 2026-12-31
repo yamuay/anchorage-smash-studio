@@ -15,6 +15,9 @@ local SETS = {
 	lite = { color = "rbxassetid://127969527026403", normal = "rbxassetid://94271109045678", roughness = "rbxassetid://101444965874892", metalness = "rbxassetid://105795080490186" },
 	station = { color = "rbxassetid://86965142406715", normal = "rbxassetid://78320982999187", roughness = "rbxassetid://114756669435083", metalness = "rbxassetid://84000153293314" },
 	vehicle = { color = "rbxassetid://75099512898420", normal = "rbxassetid://130747841910103", roughness = "rbxassetid://136940478992801", metalness = "rbxassetid://74752617597987" },
+	-- HERO-REDBRICK-001: 赤れんがの館だけの画像（れんがは金属の画像なし = 金属ではない）
+	herobrick = { color = "rbxassetid://112191209067701", normal = "rbxassetid://73504964276521", roughness = "rbxassetid://77230102805459", metalness = "" },
+	herotrim = { color = "rbxassetid://109145275908712", normal = "rbxassetid://104148955024502", roughness = "rbxassetid://82849810364270", metalness = "rbxassetid://119463963082196" },
 	tower = { color = "rbxassetid://72919124668209", normal = "rbxassetid://103474747076347", roughness = "rbxassetid://85497035250968", metalness = "rbxassetid://133460882109120" },
 }
 
@@ -31,7 +34,9 @@ local MODULES = {
 	pagoda_b = { model = 71983774117832, set = "hakata", min = Vector3.new(-1.456, -1.745, 0), max = Vector3.new(1.456, 1.456, 7.115) },
 	porttower_b = { model = 112208752150484, set = "tower", min = Vector3.new(-3.846, -3.626, 0), max = Vector3.new(3.846, 3.571, 27.473) },
 	-- 赤れんがの館は作り直した形（TOWN-034・PR #210・t13t_redbrick.fbx）。前の番号 117227481728474（画像の組 station）は試作の place 用に manifest に残す
-	redbrick_b = { model = 76685571041475, set = "hakata", min = Vector3.new(-3.132, -1.94, 0), max = Vector3.new(3.132, 1.896, 5.082) },
+	-- HERO-REDBRICK-001: 細かい形で作り直した館（壁とかざりの 2 メッシュ・画像は 2 組）。前の番号 76685571041475（画像の組 hakata）は manifest に残す
+	redbrick_b = { model = 103610898064889, set = "herobrick", pair = "Trim_redbrick_b", exact = true, mesh = "hero_redbrick_wall", min = Vector3.new(-3.104, -1.868, 0), max = Vector3.new(3.022, 1.786, 4.533) },
+	Trim_redbrick_b = { model = 103610898064889, set = "herotrim", exact = true, mesh = "hero_redbrick_trim", min = Vector3.new(-3.187, -2.308, 0), max = Vector3.new(3.16, 1.917, 5.082) },
 	seatower_b = { model = 126667322035730, set = "tower", min = Vector3.new(-6.868, -6.044, 0), max = Vector3.new(6.868, 6.044, 64.286) },
 	station_b = { model = 96597161862233, set = "station", min = Vector3.new(-33.132, -3.571, 0), max = Vector3.new(33.132, 30.412, 16.484) },
 	-- 名所の夜の灯り（Town13.luau の putNight が Night_<kit> を同じ場所に置く）。博多駅と運河のまちは TOWN-032（PR #213）、海のタワーは TOWN-035（PR #212）
@@ -329,7 +334,7 @@ for name, info in MODULES do
 			end
 		end
 	end
-	if source == nil and meshes == 1 then -- メッシュが 1 つの FBX は、取りこむと名前が変わることがある
+	if source == nil and meshes == 1 and not info.exact then -- メッシュが 1 つの FBX は、取りこむと名前が変わることがある（exact = 組のメッシュ。名前がちがえば止める）
 		source = container:FindFirstChildWhichIsA("MeshPart", true)
 	end
 	assert(source, name .. ": MeshPart が無い")
@@ -338,6 +343,7 @@ for name, info in MODULES do
 		child:Destroy()
 	end
 	part.Name = name
+	part:SetAttribute("Pair", info.pair) -- pair = いっしょに要る 2 つ目のメッシュ（Town13.luau が、両方そろっているかを見る）
 	part.TextureID = ""
 	part.Color = info.color or Color3.new(1, 1, 1) -- color = 画像を付けない色の部品（TOWN-LM100 west の花と葉）
 	part.Material = Enum.Material.SmoothPlastic

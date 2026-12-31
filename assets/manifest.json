@@ -452,6 +452,149 @@
       "notes": "2026-12-02 アップロード（PR #210・オーナー「studioアップロードは承認する」12/1 20:02 JST・審査 Approved）。赤れんがの館の作り直し（キー redbrick_b・画像は hakata の組）。前の番号 117227481728474。100 年以上前の建物で、形の権利は公開の前に見直す"
     },
     {
+      "id": "AST-HERO-REDBRICK-001-mesh",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "meshes/town13/hero_redbrick.fbx",
+      "tri_count": 21402,
+      "mesh_count": 2,
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_low.py"
+      },
+      "collision": "separate",
+      "roblox_asset_id": "rbxassetid://103610898064889",
+      "roblox_asset_type": "Model",
+      "sha256": "709acd95df767981cdfd31655dc0dc16dd2c20bbd30f3401a5302342a5a5d5d9",
+      "notes": "2026-12-31 アップロード（オーナー 12/31 16:23 JST「この仕上がりで良いです。フォルダ追加しました。」・審査 Approved）。赤れんがの館の作り直し（壁 2,036・かざり 19,366 三角形。キー redbrick_b と Trim_redbrick_b）。画像 7 枚といっしょに入れかえる。前の番号 76685571041475。100 年以上前の建物で、形の権利は公開の前に見直す"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-brick-color",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_brick_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://112191209067701",
+      "roblox_asset_type": "Image",
+      "sha256": "17f83c5c0d1fd91f4d373408112096981b6c7f003c5c08ebe3ab0e6d1f2b3acc",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-brick-normal",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_brick_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://73504964276521",
+      "roblox_asset_type": "Image",
+      "sha256": "827e8268d73ad3f7b3b6c20df49cebbbe0751d58d8ec2195726de73834a39004",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-brick-roughness",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_brick_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://77230102805459",
+      "roblox_asset_type": "Image",
+      "sha256": "93b82c6c00aac8d04efcba2fece21295168109da3f4bd89c440c9151a01c12a3",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-color",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_color.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://109145275908712",
+      "roblox_asset_type": "Image",
+      "sha256": "225dde5bd329190fefa6bf4659ee21609777fe85ca5bb9df42351c2e65d851cd",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-normal",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_normal.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://104148955024502",
+      "roblox_asset_type": "Image",
+      "sha256": "0fab71779503fd121b45785455c0329cb841a26c4c494df47efbbf1dc9aef5db",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-roughness",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_roughness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://82849810364270",
+      "roblox_asset_type": "Image",
+      "sha256": "6be627b9b63c69c00a79a59f4f2ebbddfd1d770e98d0c829ec0604ae57ba5c27",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
+      "id": "AST-HERO-REDBRICK-001-trim-metalness",
+      "feature_id": "HERO-REDBRICK-001",
+      "path": "textures/hero_redbrick/hero_trim_metalness.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "roblox_asset_id": "rbxassetid://119463963082196",
+      "roblox_asset_type": "Image",
+      "sha256": "b64f2a1df339bdfb1692cf28f2f4a575d1481936bd6b97048dcd6aa36c5009dd",
+      "source": {
+        "author": "anchorage-smash-studio（Claude Code が Blender のスクリプトで自作。写真・文字・ロゴ・外の素材なし）",
+        "license": "CC0-1.0",
+        "generator": "blender/hero_redbrick_tex.py"
+      },
+      "notes": "2026-12-31 アップロード。赤れんがの館（AST-HERO-REDBRICK-001-mesh）だけの画像"
+    },
+    {
       "id": "AST-TOWN-035-dome",
       "feature_id": "TOWN-035",
       "path": "meshes/town13/t13m_dome.fbx",
