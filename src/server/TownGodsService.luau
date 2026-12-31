@@ -30,6 +30,7 @@ local TownGiantService = require(script.Parent.TownGiantService) -- TOWN-GODS-GI
 local SparCoach = require(script.Parent.SparCoach)
 local BodyMotion = require(script.Parent.BodyMotion)
 local FukuokaTown = require(script.Parent.FukuokaTown)
+local RealCity = require(script.Parent.RealCity) -- TOWN-REALMAP-001
 local Town13Play = require(script.Parent.Town13Play)
 local AnchorPService = require(script.Parent.AnchorPService) -- ANCHOR-P-GODS-001（倒すたびと、全員に勝ったボーナスのアンカレP）
 local RankService = require(script.Parent.RankService) -- RETAIN-RANK-001（ドカーン・ランクのパワー）
@@ -427,8 +428,30 @@ local function pickRing(r, near, tries)
 	return nil
 end
 
+-- TOWN-REALMAP-001: 別エリア（太宰府・島など）の四角（世界の座標）の中。ワープで着く所のそばには出さない
+local AREA_EDGE, AREA_FRONT = 60, 150
+local function pickArea(r, near, tries)
+	for _ = 1, tries or 20 do
+		local x = r.x0 + AREA_EDGE + math.random() * math.max(1, r.x1 - r.x0 - AREA_EDGE * 2)
+		local z = r.z0 + AREA_EDGE + math.random() * math.max(1, r.z1 - r.z0 - AREA_EDGE * 2)
+		if near then
+			local a, d = math.random() * math.pi * 2, G.WANDER_STEP * TownScale.S * (0.4 + 0.6 * math.random())
+			x = math.clamp(near.X + math.cos(a) * d, r.x0 + AREA_EDGE, r.x1 - AREA_EDGE)
+			z = math.clamp(near.Z + math.sin(a) * d, r.z0 + AREA_EDGE, r.z1 - AREA_EDGE)
+		end
+		local spot = if (x - r.front.X) ^ 2 + (z - r.front.Z) ^ 2 > AREA_FRONT ^ 2 then standable(Vector3.new(x, FukuokaTown.landAt(Vector3.new(x, 0, z)), z)) else nil
+		if spot then
+			return spot
+		end
+	end
+	return nil
+end
+
 local function pickSpot(god, near, tries)
 	local r = god.rect
+	if r.kind == "world" then
+		return pickArea(r, near, tries)
+	end
 	if r.kind == "ring" then
 		return pickRing(r, near, tries)
 	end
@@ -1277,7 +1300,29 @@ local BOOK_BY_ID = {}
 for _, card in ipairs(LandmarkBook.LIST) do
 	BOOK_BY_ID[card.id] = card
 end
+-- TOWN-REALMAP-001: 地図どおりの街で、太宰府や島の神さまは、その別エリアの中（PR 489 P2）。エリアが無い時は nil（今までの決まりで街の中に出す）
+local function realAreaOf(spawn)
+	if not FukuokaTown.isRealMap() then
+		return nil
+	end
+	local id = spawn.lm or spawn.book
+	local a = if id then RealCity.areaOfLandmark(id) elseif spawn.area == "dazaifu" or spawn.district == "d_dazaifu" then RealCity.area("dazaifu") else nil
+	return a and { kind = "world", x0 = a.rect.x0, x1 = a.rect.x1, z0 = a.rect.z0, z1 = a.rect.z1, front = a.front }
+end
+
+-- 歩く場所の、端から端の長さ（世界の studs）
+local function spanOf(rect): number
+	if rect.kind == "ring" then
+		return rect.r * 2 * TownScale.S
+	end
+	return math.sqrt((rect.x1 - rect.x0) ^ 2 + (rect.z1 - rect.z0) ^ 2) * (if rect.kind == "world" then 1 else TownScale.S)
+end
+
 local function areaOf(spawn)
+	local real = realAreaOf(spawn)
+	if real then
+		return real
+	end
 	if spawn.book then
 		-- GODS-UNIQUE-001: LandmarkBook の名所（at は動かす前の街の座標）→ 動かしたあとの座標の輪
 		local card = BOOK_BY_ID[spawn.book]
@@ -1391,8 +1436,7 @@ function spawnGod(spawn)
 	god.home = home
 	-- TOWN-GODS-MORE-001: 家へのひも。実寸の街では歩く場所も S 倍なので S 倍（前は 1 歩ごとに家へもどされた）。
 	-- 百道・二見ヶ浦など、歩く場所がそれより広いときは、その端から端（対角）＋ HOME_LEASH まで（ふつうに歩いて家へもどされない）
-	local span = if rect.kind == "ring" then rect.r * 2 else math.sqrt((rect.x1 - rect.x0) ^ 2 + (rect.z1 - rect.z0) ^ 2)
-	god.leash = math.max(G.HOME_LEASH * TownScale.S, span * TownScale.S + G.HOME_LEASH)
+	god.leash = math.max(G.HOME_LEASH * TownScale.S, spanOf(rect) + G.HOME_LEASH)
 	local fighter, model = CoachDummy.create(home + Vector3.new(0, 3.5, 0), Workspace, {
 		look = { PARTS_MODEL = def.model, TEXTURE = def.texture, JOINTS = joints },
 		tag = string.format(G.TEXT.tag, def.name),
@@ -1611,11 +1655,10 @@ function spawnGiantGod(spawn)
 		if home then
 			local body = table.clone(level)
 			body.name = def.name
-			local span = if rect.kind == "ring" then rect.r * 2 else math.sqrt((rect.x1 - rect.x0) ^ 2 + (rect.z1 - rect.z0) ^ 2)
 			raidSeq += 1 -- アンカレP の id（この回のサーバーで 1 回ずつ。同じ神さまでも、出し直すたびに新しい番号）
 			res = {
 				key = spawn.key, look = def.id, def = body, spawn = spawn, seq = raidSeq,
-				home = home, leash = math.max(G.HOME_LEASH * TownScale.S, span * TownScale.S + G.HOME_LEASH), wake = GIANT.WAKE,
+				home = home, leash = math.max(G.HOME_LEASH * TownScale.S, spanOf(rect) + G.HOME_LEASH), wake = GIANT.WAKE,
 				text = GIANT.TEXT, onDown = giantDown, onGone = giantGone,
 				chase = GIANT.CHASE, -- GODS-CHASE-001: 追う速さ × 5 と、建物の上へジャンプして追う（nil なら前と同じ）
 				fight = GIANT.FIGHT, -- GODS-FIGHT-001: パンチ・キックの見せ方と、お互い大きくふっとぶ（nil なら前と同じ）

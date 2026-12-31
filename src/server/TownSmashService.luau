@@ -1767,6 +1767,11 @@ local function loadRealCity()
 			boxes = r.boxes, visuals = r.parts, nights = {}, colliders = r.colliders, guis = {},
 			hp = S.BUILDING_HITS, down = false, saved = {},
 		}
+		if r.cell == "area" then -- 別エリアの建物は今までの街の部品（すき通った窓がある）なので、もどす時のもとの見え方を覚える
+			for _, p in ipairs(b.visuals) do
+				b.saved[p] = { t = p.Transparency, s = p.CastShadow }
+			end
+		end
 		buildings[r.id] = b
 		table.insert(buildingList, b)
 	end

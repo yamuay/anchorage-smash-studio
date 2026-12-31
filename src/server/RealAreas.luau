@@ -125,7 +125,13 @@ local function collectBuildings(model: Instance, areaId: string)
 				allowed[id] = true
 			end
 			byId[id] = byId[id] or { parts = {}, colliders = {} }
-			table.insert(if d.CanCollide then byId[id].colliders else byId[id].parts, d)
+			if d.CanCollide then
+				table.insert(byId[id].colliders, d)
+			end
+			-- 見えている当たりの箱（部品が読めない時のかわりの建物）は、見た目にも入れる。こわれた時に箱だけ残らない（PR 489 P2）
+			if d.Transparency < 1 or not d.CanCollide then
+				table.insert(byId[id].parts, d)
+			end
 		end
 	end
 	local rows = {} -- クライアントの先読みが使う四角の表（RealCity の Boxes と同じ形・Codex A4 P2）

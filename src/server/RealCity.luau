@@ -271,6 +271,18 @@ function RealCity.area(id: string): any?
 	return nil
 end
 
+-- その名所（LandmarkBook100 の id）がある別エリア
+function RealCity.areaOfLandmark(id: string): any?
+	for _, a in ipairs(areas) do
+		for _, s in ipairs(a.spots) do
+			if s.id == id then
+				return a
+			end
+		end
+	end
+	return nil
+end
+
 function RealCity.toMap(position: Vector3): (number?, number?)
 	if not ready then
 		return nil, nil
