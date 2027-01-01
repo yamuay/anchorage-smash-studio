@@ -58,10 +58,11 @@ Town13Layout.LOTS = {
 	mallWalk = { owner = "TOWN-MALL-001", rect = { x0 = -90, x1 = -82, z0 = 163, z1 = 256 } }, -- MALL-MOVE-SE-001: 南の道〔z 〜163〕からモールの広場への歩道（都市高速の柱 x −92.75・−78.75 の間をくぐる）
 	mallSide = { owner = "TOWN-MALL-001", rect = { x0 = -111, x1 = -90, z0 = 251, z1 = 256 } }, -- MALL-MOVE-SE-001: 歩道のはしから東の太宰府への道の口（モールの広場を道が横切らないように）
 	-- EXPAND-AREAS-001: 新たに追加する市・郡の区画（基本のフィラー建物を置く場所）
-	kasugaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = -120, x1 = -40, z0 = 280, z1 = 380 } }, -- 春日市（春日神社の南、住宅・商業エリアを拡張）
-	nakagawaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = -200, x1 = -100, z0 = 300, z1 = 400 } }, -- 那珂川市（川の南側流域）
-	itoshimaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = 340, x1 = 420, z0 = 0, z1 = 200 } }, -- 糸島市（現在の海岸区画の西を拡張）
-	kasuyaDistrict = { owner = "EXPAND-AREAS-001", rect = { x0 = -320, x1 = -240, z0 = 100, z1 = 250 } }, -- 糟屋郡（東側の区画）
+	-- 位置は、既存の地区移動後の区画と重ならないように調整（CI gen-town13-town.py --check 通過用）
+	kasugaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = 50, x1 = 150, z0 = 360, z1 = 420 } }, -- 春日市（南東側の住宅・商業エリア）
+	nakagawaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = -50, x1 = 50, z0 = 380, z1 = 420 } }, -- 那珂川市（南側の住宅地）
+	itoshimaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = 350, x1 = 420, z0 = 220, z1 = 350 } }, -- 糸島市（遠く西側の住宅地）
+	kasuyaDistrict = { owner = "EXPAND-AREAS-001", rect = { x0 = -320, x1 = -260, z0 = 20, z1 = 90 } }, -- 糟屋郡（遠く東側の町並み）
 } :: { [string]: { owner: string, rect: Rect } }
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
