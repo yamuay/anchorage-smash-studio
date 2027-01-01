@@ -23,6 +23,8 @@ local Town13Kamado = require(script.Parent.Town13Kamado)
 local Town13LM100 = require(script.Parent.Town13LM100)
 local Town13Mall = require(script.Parent.Town13Mall)
 local Town13Expanded = require(script.Parent.Town13Expanded)
+local RealConnected = require(script.Parent.RealConnected)
+local RealLinkMap = require(Shared.RealLinkMap)
 
 local RealAreas = {}
 
@@ -383,8 +385,12 @@ function RealAreas.build(fit: (Model, number, number) -> ()): number
 	folder.Name = "RealAreas"
 	folder.Parent = Workspace
 	local _, hi = RealCity.bounds()
+	hi = RealConnected.legacyHi(LIST, hi)
 	local n = 0
 	for _, row in ipairs(LIST) do
+		if RealLinkMap.has(row.id) then
+			continue
+		end
 		-- 1 つのエリアが作れなくても、街とほかのエリアは出す（そのワープは「今はワープできない」になる）
 		local ok, err
 		if row.store then
@@ -399,6 +405,12 @@ function RealAreas.build(fit: (Model, number, number) -> ()): number
 			warn("[RealAreas] " .. row.id .. ": " .. tostring(err))
 		end
 		RealCity.breathe()
+	end
+	local ok, result = pcall(RealConnected.build, LIST, folder, fit, collectBuildings)
+	if ok then
+		n += result
+	else
+		warn("[RealAreas] connected: " .. tostring(result))
 	end
 	return n
 end

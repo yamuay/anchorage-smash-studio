@@ -597,6 +597,7 @@ Config.FUKUOKA_TOWN = {
 	REALMAP = {
 		ENABLED = true,
 		SIZE = { x0 = -14285, x1 = 14285, z0 = -5714, z1 = 5714 },
+		CONNECTED = true, -- EXPAND-AREAS-002: 大橋・荒江・4 つの市と郡を、地図の位置に置いて道でつなぐ
 		WALL_HEIGHT = 900,
 	},
 	REAL1X = {

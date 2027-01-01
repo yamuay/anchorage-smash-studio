@@ -74,6 +74,8 @@ local THEMES: { [string]: { house: Color3, roof: Color3 } } = {
 	nakagawaCity = { house = rgb(210, 218, 190), roof = rgb(100, 110, 100) },
 	itoshimaCity = { house = rgb(232, 230, 218), roof = rgb(80, 120, 150) },
 	kasuyaDistrict = { house = rgb(196, 160, 126), roof = rgb(110, 84, 70) },
+	ohashi = { house = rgb(224, 224, 218), roof = rgb(120, 120, 125) },
+	arae = { house = rgb(204, 210, 216), roof = rgb(100, 110, 125) },
 }
 
 function Town13Expanded.buildReal(K: any, parent: Folder, id: string): number
@@ -149,6 +151,12 @@ function Town13Expanded.buildReal(K: any, parent: Folder, id: string): number
 		end
 		box("Landmark_GateTop", -3, 3, 2.6, 2.95, lz - 0.35, lz + 0.35, white)
 		box("Landmark_GateBeam", -2.4, 2.4, 1.9, 2.1, lz - 0.15, lz + 0.15, white, nil, false)
+	elseif id == "ohashi" or id == "arae" then
+		-- 組み立てたジムの形が無い place で使う仮のジム
+		local height = if id == "ohashi" then 3.4 else 4.2
+		box("Landmark_Gym", -2.5, 2.5, 0, height, lz - 2, lz + 2, rgb(236, 236, 230))
+		box("Landmark_GymRoof", -2.7, 2.7, height, height + 0.15, lz - 2.2, lz + 2.2, rgb(90, 90, 95))
+		box("Landmark_GymSign", -1.8, 1.8, 0.8, 1.15, lz - 2.08, lz - 2, rgb(230, 130, 50), nil, false)
 	elseif id == "kasuyaDistrict" then
 		for _, side in ipairs({ -1, 1 }) do
 			for i = 0, 2 do
