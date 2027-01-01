@@ -3,6 +3,10 @@
 -- 現在のランドマーク中心の街を、住宅・商業エリアとして南・西・東に広げる。
 -- メッシュ資産は後で追加可能。ここでは簡単な色つき箱のフィラーを置き、プレイヤーが歩けるようにする。
 -- LOTS の位置に合わせて配置（重ならない区画内）。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Landmarks = require(Shared:WaitForChild("Town13LM100")) :: any
+
 local Town13Expanded = {}
 
 local function rgb(r: number, g: number, b: number): Color3
@@ -15,9 +19,18 @@ local SHOP = rgb(180, 200, 220)
 
 function Town13Expanded.build(K: any, parent: Folder): number
 	local n = 0
+	-- 区画は動かしたあとの座標なので、地区のずれをかけない（糟屋郡の一部は、動かす前の宮地嶽神社の範囲と数字が重なる）
+	local options = { mat = Enum.Material.SmoothPlastic, raw = true }
 	local function house(x: number, z: number, w: number, d: number, h: number, color: Color3)
-		K.box(parent, "House", x - w/2, x + w/2, 0, h, z - d/2, z + d/2, color, { mat = Enum.Material.SmoothPlastic })
-		K.box(parent, "Roof", x - w/2 - 0.3, x + w/2 + 0.3, h, h + 0.4, z - d/2 - 0.3, z + d/2 + 0.3, ROOF, { mat = Enum.Material.SmoothPlastic })
+		-- 前からある名所にかかる家は置かない（名所は動かさない）
+		for _, place in ipairs(Landmarks.landmarks or {}) do
+			local r = place.rect
+			if x - w/2 - 0.3 < r[2] and r[1] < x + w/2 + 0.3 and z - d/2 - 0.3 < r[4] and r[3] < z + d/2 + 0.3 then
+				return
+			end
+		end
+		K.box(parent, "House", x - w/2, x + w/2, 0, h, z - d/2, z + d/2, color, options)
+		K.box(parent, "Roof", x - w/2 - 0.3, x + w/2 + 0.3, h, h + 0.4, z - d/2 - 0.3, z + d/2 + 0.3, ROOF, options)
 		n += 2
 	end
 
