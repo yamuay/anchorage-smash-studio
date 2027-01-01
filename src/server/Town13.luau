@@ -359,19 +359,40 @@ function Town13.build(K, model: Instance)
 		report.colliders += 1
 	end
 
-	-- 他のエリアモジュールを呼ぶ
-	for _, name in ipairs(Town13.AREAS) do
-		local ok, mod = pcall(function()
-			return require(script.Parent:FindFirstChild(name) or error("no " .. name))
-		end)
-		if ok and type(mod) == "table" and type(mod.build) == "function" then
-			local n = mod.build(K, K.folder(model, name))
-			if type(n) == "number" then
-				report.colliders += n
-			end
+	-- 遠景（部品が無ければ何もしない）
+	-- TOWN-LM100: 湾の形の陸を広げたら、海の中道は本当の陸と名所（Town13LM100）になるので、遠景の砂州は出さない
+	local far = K.folder(visual, "Far")
+	local geo = require(Shared:WaitForChild("Town13Geo")) :: any
+	for _, f in ipairs(if geo.ENABLED == true then {} else Town13.FAR) do
+		local template = library and library:FindFirstChild(f.kit)
+		if template and template:IsA("BasePart") then
+			local part = template:Clone()
+			part.Name = "Far_" .. f.kit
+			part.Anchored = true
+			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+			part.CastShadow = false
+			part:PivotTo(CFrame.new(K.w(f.x, 0, f.z)) * CFrame.Angles(0, math.rad(f.turn), 0))
+			part.Parent = far
 		end
 	end
 
+	-- ほかの ID の場所
+	for _, name in ipairs(Town13.AREAS) do
+		local module = script.Parent:FindFirstChild(name)
+		if module and module:IsA("ModuleScript") then
+			local folder = K.folder(model, name)
+			folder:SetAttribute("PartCount", require(module).build(K, folder))
+		end
+	end
+	-- TOWN-LM100: 前からある名所にも名前の小さい板（街をぜんぶ作ったあとで高さを見る）
+	require(script.Parent.Town13LM100).bookLabels(K, model)
+	model:SetAttribute("Landmarks", report.landmarks)
+	model:SetAttribute("Fillers", report.fillers)
+	model:SetAttribute("Houses", report.houses)
+	if report.landmarks < #Town.landmarks or report.fillers < #Town.fillers or report.houses < #Town.houses then
+		warn(("[Town13] 見た目の部品が足りない（ランドマーク %d / %d・ビル %d / %d・店と家 %d / %d）。足りない物は、当たりの形をそのまま見せる。Edit で assets/studio/build_town13.luau を流す"):format(
+			report.landmarks, #Town.landmarks, report.fillers, #Town.fillers, report.houses, #Town.houses))
+	end
 	return report
 end
 
