@@ -34,3 +34,6 @@ __pycache__/
 # 地図のデータから作った数字（TOWN-REALMAP-001）。公開のリポジトリと公開する版に入れない。place に入れる
 RealTrafficLayout.json
 /scripts/plateau/real_city/data/
+
+# Playwright MCP の一時ログ・スクリーンショット（デバッグ用、リポジトリにコミットしない）
+.playwright-mcp/
