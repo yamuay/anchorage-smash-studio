@@ -6792,6 +6792,54 @@
   "pt": "Ir para o shopping"
  },
  {
+  "ja": "春日市へワープ",
+  "en": "Warp to Kasuga",
+  "ko": "가스가로 워프",
+  "zh-cn": "传送到春日市",
+  "zh-tw": "傳送到春日市",
+  "th": "วาร์ปไปคาสึกะ",
+  "id": "Warp ke Kasuga",
+  "vi": "Dịch chuyển đến Kasuga",
+  "es": "Ir a Kasuga",
+  "pt": "Ir para Kasuga"
+ },
+ {
+  "ja": "那珂川市へワープ",
+  "en": "Warp to Nakagawa",
+  "ko": "나카가와로 워프",
+  "zh-cn": "传送到那珂川市",
+  "zh-tw": "傳送到那珂川市",
+  "th": "วาร์ปไปนากางาวะ",
+  "id": "Warp ke Nakagawa",
+  "vi": "Dịch chuyển đến Nakagawa",
+  "es": "Ir a Nakagawa",
+  "pt": "Ir para Nakagawa"
+ },
+ {
+  "ja": "糸島市へワープ",
+  "en": "Warp to Itoshima",
+  "ko": "이토시마로 워프",
+  "zh-cn": "传送到糸岛市",
+  "zh-tw": "傳送到糸島市",
+  "th": "วาร์ปไปอิโตชิมะ",
+  "id": "Warp ke Itoshima",
+  "vi": "Dịch chuyển đến Itoshima",
+  "es": "Ir a Itoshima",
+  "pt": "Ir para Itoshima"
+ },
+ {
+  "ja": "糟屋郡へワープ",
+  "en": "Warp to Kasuya",
+  "ko": "가스야로 워프",
+  "zh-cn": "传送到糟屋郡",
+  "zh-tw": "傳送到糟屋郡",
+  "th": "วาร์ปไปคาสึยะ",
+  "id": "Warp ke Kasuya",
+  "vi": "Dịch chuyển đến Kasuya",
+  "es": "Ir a Kasuya",
+  "pt": "Ir para Kasuya"
+ },
+ {
   "ja": "港へワープ",
   "en": "Warp to the port",
   "ko": "항구로 워프",

@@ -19,6 +19,7 @@ local CombatMotion = require(Client.CombatMotion)
 local PhotoSpot = require(Client.PhotoSpot) -- INTL-001
 local TownLook = require(Client.TownLook) -- TOWN-017
 local RealCityFar = require(Client.RealCityFar) -- TOWN-REALMAP-001
+local RealLinksClient = require(Client.RealLinksClient) -- EXPAND-AREAS-002
 local TownAir = require(Client.TownAir) -- TOWN-LIGHT-001
 local FinishFlash = require(Client.FinishFlash)
 local ComboCall = require(Client.ComboCall)
@@ -83,6 +84,7 @@ SmashHud.init() -- P1-SMASH-001。サーバーが SmashState を送らない間�
 SmashCamera.init() -- P1-SMASH-004。試合中だけ俯瞰カメラ
 TownLook.init() -- TOWN-017。街の「本物の模型」の色と影（カメラが街にあるときだけ）
 RealCityFar.init() -- TOWN-REALMAP-001。地図どおりの街の、遠くの軽い形と近くの細かい形の切りかえ（はじめは OFF）
+RealLinksClient.init() -- EXPAND-AREAS-002
 TownAir.init() -- TOWN-LIGHT-001。街の空気のつぶ・光の筋・葉のすけ・屋上の部品（本人の画面だけ・当たりなし）
 PhotoSpot.init() -- INTL-001。百道の浜のきめポーズ写真の場所（台に立つとカメラが写真の向きへ・街だけ）
 SmashResult.init() -- P1-SMASH-004。試合が終わったときの称賛の画面

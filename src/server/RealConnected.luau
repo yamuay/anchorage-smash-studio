@@ -1,0 +1,744 @@
+-- EXPAND-AREAS-002: 大橋・荒江・春日市・那珂川市・糸島市・糟屋郡を、地図の位置に置いて道でつなぐ。
+-- 当たりもサーバーが決める。人から 1 km 以内のますを近い順に少しずつ Workspace へ出し、離れたら ServerStorage へしまう。
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local LandmarkBook = require(Shared.LandmarkBook)
+local TownScale = require(Shared.TownScale)
+local Map = require(Shared.RealLinkMap)
+local RealCity = require(script.Parent.RealCity)
+local TownKit = require(script.Parent.TownKit)
+local TownScaler = require(script.Parent.TownScaler)
+local Town13Expanded = require(script.Parent.Town13Expanded)
+
+local RealConnected = {}
+
+local S = TownScale.S
+local HW = Map.HALF_WIDTH
+local CHUNK = Map.CHUNK
+local WALL = 900
+local GRASS = Color3.fromRGB(118, 142, 92)
+local ASPHALT = Color3.fromRGB(72, 74, 80)
+local PAVE = Color3.fromRGB(170, 166, 158)
+
+local chunks: { any } = {}
+local storage: Folder? = nil
+local groundHome: Folder? = nil
+local roadHome: Folder? = nil
+
+local function part(parent: Instance, name: string, cf: CFrame, size: Vector3, color: Color3, material: Enum.Material, solid: boolean): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanTouch = false
+	p.CanCollide = solid
+	p.CanQuery = solid
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if solid then
+		p:SetAttribute("TownCollide", "RealGround")
+	end
+	p.Parent = parent
+	return p
+end
+
+local function model(name: string): Model
+	local m = Instance.new("Model")
+	m.Name = name
+	-- 出す・しまうはサーバーが決める。出す時は、place の先読みの遠さ（1024 studs）にかかわらず 1 km 先まで届ける
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	return m
+end
+
+local function boundsOf(points: { { x: number, z: number } }, pad: number): { x0: number, z0: number, x1: number, z1: number }
+	local b = { x0 = math.huge, z0 = math.huge, x1 = -math.huge, z1 = -math.huge }
+	for _, p in ipairs(points) do
+		b.x0 = math.min(b.x0, p.x - pad)
+		b.z0 = math.min(b.z0, p.z - pad)
+		b.x1 = math.max(b.x1, p.x + pad)
+		b.z1 = math.max(b.z1, p.z + pad)
+	end
+	return b
+end
+
+local function addChunk(name: string, b: any, home: Instance, ground: Model?, content: Model?, create: any?): any
+	local c = { name = name, b = b, home = home, ground = ground, content = content, create = create, loaded = false, hold = 0 }
+	table.insert(chunks, c)
+	if ground then
+		ground.Parent = storage
+	end
+	if content then
+		content.Parent = storage
+	end
+	return c
+end
+
+local function tag(m: Model?, c: any)
+	if m then
+		m:SetAttribute("LinkBounds", Vector3.new(c.b.x0, 0, c.b.z0))
+		m:SetAttribute("LinkMax", Vector3.new(c.b.x1, 0, c.b.z1))
+	end
+end
+
+local function load(c: any)
+	if c.loaded then
+		return
+	end
+	if c.create then
+		c.create(c)
+		c.create = nil
+	end
+	tag(c.ground, c)
+	tag(c.content, c)
+	if c.ground then
+		c.ground.Parent = groundHome
+	end
+	if c.content then
+		c.content.Parent = c.home
+	end
+	c.loaded = true
+end
+
+local function unload(c: any)
+	if not c.loaded then
+		return
+	end
+	if c.ground then
+		c.ground.Parent = storage
+	end
+	if c.content then
+		c.content.Parent = storage
+	end
+	c.loaded = false
+end
+
+local function distance(c: any, position: Vector3): number
+	local p = RealCity.root():PointToObjectSpace(position)
+	local b = c.b
+	return Map.rectDistance(p.X, p.Z, b.x0, b.z0, b.x1, b.z1)
+end
+
+-- ワープの前に、行き先のすぐ近くだけは今すぐ出す（地面が無い所へ落ちないように）
+function RealConnected.bringNear(at: Vector3)
+	local changed = false
+	for _, c in ipairs(chunks) do
+		if distance(c, at) <= 400 then
+			c.hold = os.clock() + 15
+			if not c.loaded then
+				load(c)
+				changed = true
+			end
+		end
+	end
+	if changed then
+		RealCity.clearGroundCache()
+	end
+end
+
+local function run(holder: Folder)
+	while holder.Parent do
+		local positions = {}
+		for _, player in ipairs(Players:GetPlayers()) do
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				table.insert(positions, hrp.Position)
+			end
+		end
+		local queue = {}
+		local changed = false
+		local now = os.clock()
+		for _, c in ipairs(chunks) do
+			local d = math.huge
+			for _, pos in ipairs(positions) do
+				d = math.min(d, distance(c, pos))
+			end
+			if c.loaded then
+				if d > Map.UNLOAD and now >= c.hold then
+					unload(c)
+					changed = true
+				end
+			elseif d <= 250 or (d <= 400 and now < c.hold) then
+				load(c)
+				changed = true
+			elseif d <= Map.RADIUS then
+				table.insert(queue, { c = c, d = d })
+			end
+		end
+		table.sort(queue, function(a, b)
+			return a.d < b.d
+		end)
+		if changed then
+			RealCity.clearGroundCache()
+		end
+		local i = 1
+		while i <= #queue do
+			local started = os.clock()
+			local count = 0
+			while i <= #queue and count < 3 do
+				local c = queue[i].c
+				i += 1
+				if not c.loaded then
+					load(c)
+					count += 1
+					changed = true
+				end
+				if os.clock() - started > 0.008 then
+					break
+				end
+			end
+			if changed then
+				RealCity.clearGroundCache()
+				changed = false
+			end
+			task.wait()
+			if not holder.Parent then
+				return
+			end
+		end
+		local loaded = 0
+		for _, c in ipairs(chunks) do
+			if c.loaded then
+				loaded += 1
+			end
+		end
+		holder:SetAttribute("LoadedChunks", loaded)
+		holder:SetAttribute("Chunks", #chunks)
+		task.wait(0.25)
+	end
+end
+
+-- 街の地面の高さ（街の Ground だけを見る）
+local function cityY(x: number, z: number): (number?, boolean)
+	local city = Workspace:FindFirstChild("Fukuoka")
+	local ground = city and city:FindFirstChild("Ground")
+	if not ground then
+		return nil, false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { ground }
+	params.RespectCanCollide = true
+	local p = RealCity.root() * Vector3.new(x, 0, z)
+	local hit = Workspace:Raycast(Vector3.new(p.X, 2000, p.Z), Vector3.new(0, -5000, 0), params)
+	if not hit then
+		return nil, false
+	end
+	return hit.Position.Y, string.find(string.lower(hit.Instance.Name), "water", 1, true) ~= nil
+end
+
+local function storeSource(id: string): (Model?, any?)
+	local kit = ServerStorage:FindFirstChild("RealCity")
+	local all = kit and kit:FindFirstChild("Areas")
+	local src = all and all:FindFirstChild(id)
+	if not src then
+		return nil, nil
+	end
+	if src:IsA("Model") then
+		local half, front = src:GetAttribute("Half"), src:GetAttribute("Front")
+		local radius, labelY = src:GetAttribute("Radius"), src:GetAttribute("LabelY")
+		if type(half) == "number" and half > 0 and typeof(front) == "Vector3" and type(radius) == "number" and type(labelY) == "number" then
+			return src, { half = half, front = front, radius = radius, labelY = labelY }
+		end
+	end
+	warn("[RealAreas] " .. id .. ": ServerStorage.RealCity.Areas の形がおかしいので、仮の町を作る")
+	return nil, nil
+end
+
+local function layout(rows: { any }): ({ [string]: any }, { any })
+	local areas = {}
+	local order = {}
+	for _, row in ipairs(rows) do
+		local geo = Map.GEO[row.id]
+		if geo and Map.has(row.id) then
+			local x, z = Map.toTable(geo.lat, geo.lon)
+			local src, info = nil, nil
+			if row.store then
+				src, info = storeSource(row.id)
+			end
+			local a: any = { id = row.id, row = row, x = x, z = z, src = src, info = info, open = {} }
+			if info then
+				a.hx, a.hz = info.half + 160, info.half + 160
+				a.rx, a.rz = info.half + 80, info.half + 80
+			else
+				a.hx, a.hz = 30 * S, 32 * S
+				a.rx, a.rz = 25 * S, 27 * S
+			end
+			areas[row.id] = a
+			table.insert(order, a)
+		end
+	end
+	return areas, order
+end
+
+-- 今までのワープだけのエリア（太宰府など）は、つないだ地域より東へ動かす
+function RealConnected.legacyHi(rows: { any }, hi: Vector3): Vector3
+	if not Map.enabled() then
+		return hi
+	end
+	local areas = layout(rows)
+	local root = RealCity.root()
+	local maxX = hi.X
+	for _, a in pairs(areas) do
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				local p = root * Vector3.new(a.x + sx * a.hx, 0, a.z + sz * a.hz)
+				maxX = math.max(maxX, p.X)
+			end
+		end
+	end
+	return Vector3.new(maxX + 3000, hi.Y, hi.Z)
+end
+
+function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, number, number) -> (), collect: (Instance, string) -> ()): number
+	if not Map.enabled() then
+		return 0
+	end
+	local root = RealCity.root()
+	local rot = root.Rotation
+	local Z = Config.FUKUOKA_TOWN.REALMAP.SIZE
+	local areas, order = layout(rows)
+
+	local st = Instance.new("Folder")
+	st.Name = "RealLinksStored"
+	st.Parent = ServerStorage
+	storage = st
+	local holder = Instance.new("Folder")
+	holder.Name = "RealLinks"
+	holder.Parent = Workspace
+	local gh = Instance.new("Folder")
+	gh.Name = "Ground"
+	gh.Parent = holder
+	groundHome = gh
+	local rh = Instance.new("Folder")
+	rh.Name = "Roads"
+	rh.Parent = holder
+	roadHome = rh
+
+	local function world(x: number, y: number, z: number): Vector3
+		local p = root * Vector3.new(x, 0, z)
+		return Vector3.new(p.X, y, p.Z)
+	end
+	local function flat(x: number, y: number, z: number): CFrame
+		return CFrame.new(world(x, y, z)) * rot
+	end
+
+	-- 街を出る所。水の上や地面の無い所なら、ぎわに沿ってずらす
+	local gates: { [string]: number } = {}
+	local gateY: { [string]: number } = {}
+	local heights = {}
+	local offsets = { 0 }
+	for i = 1, 8 do
+		table.insert(offsets, i * 400)
+		table.insert(offsets, -i * 400)
+	end
+	for _, id in ipairs({ "arae", "ohashi", "kasuyaDistrict" }) do
+		local a = areas[id]
+		if a then
+			local east = id == "kasuyaDistrict"
+			local wanted = if east then Z.z0 + 1000 else a.x
+			gates[id] = wanted
+			for _, off in ipairs(offsets) do
+				local at = wanted + off
+				if east then
+					local y1, w1 = cityY(Z.x1 - 12, at)
+					local y2, w2 = cityY(Z.x1 - 60, at)
+					if y1 and y2 and not w1 and not w2 and math.abs(y1 - y2) < 5 and at > Z.z0 + 200 and at < Z.z1 - 200 then
+						gates[id] = at
+						gateY[id] = y1
+						break
+					end
+				else
+					local y1, w1 = cityY(at, Z.z1 - 12)
+					local y2, w2 = cityY(at, Z.z1 - 60)
+					if y1 and y2 and not w1 and not w2 and math.abs(y1 - y2) < 5 and at > Z.x0 + 200 and at < Z.x1 - 200 then
+						gates[id] = at
+						gateY[id] = y1
+						break
+					end
+				end
+			end
+			if gateY[id] then
+				table.insert(heights, gateY[id])
+			else
+				warn("[RealAreas] " .. id .. ": 街のはしに陸の出口が見つからない。Studio でつなぎ目を確かめる")
+			end
+		end
+	end
+	table.sort(heights)
+	local baseY = if #heights > 0 then heights[math.ceil(#heights / 2)] else (root * Vector3.new(0, 0, 0)).Y
+
+	-- 道の向きを先に決める（エリアの壁に口を開けるため）
+	local routes = Map.routes(areas, gates)
+
+	local built: { [string]: any } = {}
+	local n = 0
+	for _, a in ipairs(order) do
+		local ok, err = pcall(function()
+			local row = a.row
+			local id = a.id
+			local frame = flat(a.x, baseY, a.z)
+			local content = Instance.new("Model")
+			local frontLocal: Vector3
+			local lookLocal: Vector3
+			if a.src then
+				content = (a.src :: Model):Clone()
+				frontLocal = a.info.front
+				lookLocal = if frontLocal.Magnitude > 0.01 then -frontLocal.Unit else Vector3.new(0, 0, -1)
+			else
+				local K = TownKit.new(0, 0)
+				local folder = K.folder(content, "Town13Expanded")
+				local made = Town13Expanded.buildReal(K, folder, id)
+				TownScaler.apply(content, 0, 0)
+				fit(content, 0, 0)
+				frontLocal = Vector3.new(0, 0, 26 * S)
+				lookLocal = Vector3.new(0, 0, -1)
+				a.made = made
+				if row.store then
+					print("[RealAreas] " .. id .. ": 組み立てた形が無いので、コードで仮の町を作った")
+				end
+			end
+
+			-- エリアのまわりを一周する道。4 方の口と、中の道をつなぐ
+			local ring = Instance.new("Folder")
+			ring.Name = "RingRoad"
+			ring.Parent = content
+			local function ringRoad(x0: number, z0: number, x1: number, z1: number)
+				local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+				local count = math.max(1, math.ceil(len / 2000))
+				for i = 1, count do
+					local t0, t1 = (i - 1) / count, i / count
+					local ax, az = x0 + (x1 - x0) * t0, z0 + (z1 - z0) * t0
+					local bx, bz = x0 + (x1 - x0) * t1, z0 + (z1 - z0) * t1
+					local alongX = math.abs(x1 - x0) > math.abs(z1 - z0)
+					local l = len / count + 40
+					part(ring, "Road_Ring", CFrame.new((ax + bx) / 2, 0.45, (az + bz) / 2),
+						if alongX then Vector3.new(l, 0.5, 40) else Vector3.new(40, 0.5, l), ASPHALT, Enum.Material.Asphalt, false)
+				end
+			end
+			local rx, rz = a.rx, a.rz
+			ringRoad(-rx, -rz, rx, -rz)
+			ringRoad(-rx, rz, rx, rz)
+			ringRoad(-rx, -rz, -rx, rz)
+			ringRoad(rx, -rz, rx, rz)
+			ringRoad(0, -a.hz, 0, -rz)
+			ringRoad(0, rz, 0, a.hz)
+			ringRoad(-a.hx, 0, -rx, 0)
+			ringRoad(rx, 0, a.hx, 0)
+			if not a.src then
+				-- 中の横道（街の座標 z = -7〜-4.5）と中央の道へ
+				local cross = 5.75 * S
+				ringRoad(-rx, cross, -19 * S, cross)
+				ringRoad(19 * S, cross, rx, cross)
+				ringRoad(0, rz, 0, 26 * S)
+			end
+
+			if row.store then
+				local card = LandmarkBook.get(row.store) :: any
+				assert(card, "名所の文が無い")
+				local at = if a.info then frontLocal * 0.62 + Vector3.new(0, a.info.labelY, 0) else Vector3.new(0, 12, -14 * S + 40)
+				local label = part(content, "RealLabel_" .. row.store, CFrame.new(at), Vector3.one * 0.2, PAVE, Enum.Material.SmoothPlastic, false)
+				label.Transparency = 1
+				label:SetAttribute("LandmarkId", row.store)
+				label:SetAttribute("LabelText", card.name)
+				CollectionService:AddTag(label, "LandmarkTag")
+			end
+
+			-- エリアのまわりの壁。道がつながる口だけ開ける
+			for _, r in ipairs(routes) do
+				if r.a == id then
+					a.open[r.aside] = true
+				end
+				if r.b == id then
+					a.open[r.bside] = true
+				end
+			end
+			local wallsFolder = Instance.new("Folder")
+			wallsFolder.Name = "AreaAround"
+			wallsFolder.Parent = content
+			local function wallSide(side: string)
+				local horizontal = side == "N" or side == "S"
+				local half = if horizontal then a.hx + 4 else a.hz + 4
+				local intervals = if a.open[side] then { { -half, -HW }, { HW, half } } else { { -half, half } }
+				for _, iv in ipairs(intervals) do
+					local len = iv[2] - iv[1]
+					local count = math.max(1, math.ceil(len / 2000))
+					for i = 1, count do
+						local l = len / count
+						local t = iv[1] + (i - 0.5) * l
+						local x = if horizontal then t else (if side == "E" then a.hx + 2 else -a.hx - 2)
+						local z = if horizontal then (if side == "S" then a.hz + 2 else -a.hz - 2) else t
+						local w = part(wallsFolder, "AreaWall", CFrame.new(x, WALL / 2 - 20, z),
+							if horizontal then Vector3.new(l, WALL, 4) else Vector3.new(4, WALL, l), GRASS, Enum.Material.SmoothPlastic, true)
+						w.Transparency = 1
+						w.CanQuery = false
+						w:SetAttribute("TownCollide", nil)
+					end
+				end
+			end
+			for _, side in ipairs({ "N", "S", "W", "E" }) do
+				wallSide(side)
+			end
+
+			content.WorldPivot = CFrame.new()
+			content:PivotTo(frame)
+
+			local shell = Instance.new("Model")
+			shell.Name = "Area_" .. id
+			shell.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			shell:SetAttribute("AreaId", id)
+			shell:SetAttribute("Connected", true)
+			shell:SetAttribute("Fallback", row.store ~= nil and a.src == nil)
+			collect(content, id)
+			local boxes = content:FindFirstChild("Boxes")
+			if boxes then
+				boxes.Parent = shell
+			end
+
+			-- 地面（広い店のエリアは切る）
+			local ground = model("Ground_" .. id)
+			local nx, nz = math.ceil(a.hx * 2 / 2000), math.ceil(a.hz * 2 / 2000)
+			local gw, gd = a.hx * 2 / nx, a.hz * 2 / nz
+			for i = 1, nx do
+				for j = 1, nz do
+					part(ground, "AreaLand", frame * CFrame.new(-a.hx + (i - 0.5) * gw, -2, -a.hz + (j - 0.5) * gd),
+						Vector3.new(gw, 4, gd), if a.src then PAVE else GRASS,
+						if a.src then Enum.Material.Concrete else Enum.Material.Grass, true)
+				end
+			end
+
+			local ab = { x0 = a.x - a.hx, z0 = a.z - a.hz, x1 = a.x + a.hx, z1 = a.z + a.hz }
+			addChunk("AreaGround_" .. id, ab, shell, ground, nil, nil)
+
+			-- 中身をますに分ける。同じ建物の部品は同じますに入れる
+			local groups: { [string]: any } = {}
+			local byBuilding: { [string]: string } = {}
+			local list = {}
+			for _, d in ipairs(content:GetDescendants()) do
+				if d:IsA("BasePart") then
+					local nested = false
+					local up = d.Parent
+					while up and up ~= content do
+						if up:IsA("BasePart") then
+							nested = true
+							break
+						end
+						up = up.Parent
+					end
+					if not nested then
+						table.insert(list, d)
+					end
+				end
+			end
+			-- 壁は、その口や長さにかかわらず、エリア全体と同じますにする
+			for _, d in ipairs(list) do
+				local p = d :: BasePart
+				local q = root:PointToObjectSpace(p.Position)
+				local idTown = p:GetAttribute("TownId")
+				local key = math.floor((q.X - ab.x0) / CHUNK) .. "_" .. math.floor((q.Z - ab.z0) / CHUNK)
+				if p.Name == "AreaWall" then
+					key = "walls"
+				elseif type(idTown) == "string" then
+					key = byBuilding[idTown] or key
+					byBuilding[idTown] = key
+				end
+				local g = groups[key]
+				if not g then
+					g = { m = model("Content_" .. id .. "_" .. key), parts = {}, b = { x0 = math.huge, z0 = math.huge, x1 = -math.huge, z1 = -math.huge } }
+					groups[key] = g
+				end
+				p.Parent = g.m
+				local radius = p.Size.Magnitude / 2
+				g.b.x0 = math.min(g.b.x0, q.X - radius)
+				g.b.x1 = math.max(g.b.x1, q.X + radius)
+				g.b.z0 = math.min(g.b.z0, q.Z - radius)
+				g.b.z1 = math.max(g.b.z1, q.Z + radius)
+			end
+			for key, g in pairs(groups) do
+				if key == "walls" then
+					g.b = ab
+				end
+				addChunk("Area_" .. id .. "_" .. key, g.b, shell, nil, g.m, nil)
+			end
+			content:Destroy()
+			shell.Parent = parent
+
+			local wx0, wz0, wx1, wz1 = math.huge, math.huge, -math.huge, -math.huge
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sz in ipairs({ -1, 1 }) do
+					local p = frame * Vector3.new(sx * a.hx, 0, sz * a.hz)
+					wx0, wx1 = math.min(wx0, p.X), math.max(wx1, p.X)
+					wz0, wz1 = math.min(wz0, p.Z), math.max(wz1, p.Z)
+				end
+			end
+			local center = world(a.x, baseY, a.z)
+			local spots = {}
+			if row.store then
+				table.insert(spots, { id = row.store, x = center.X, z = center.Z, r = if a.info then a.info.radius else 90 })
+			end
+			RealCity.addArea({
+				id = id, rect = { x0 = wx0, x1 = wx1, z0 = wz0, z1 = wz1 },
+				link = ab, front = frame * frontLocal, look = rot * lookLocal, spots = spots, district = nil,
+			}, {})
+			a.frame = frame
+			built[id] = a
+		end)
+		if ok then
+			n += 1
+			Workspace:SetAttribute("RealArea_" .. a.id, true)
+		else
+			warn("[RealAreas] " .. a.id .. ": " .. tostring(err))
+		end
+		RealCity.breathe()
+	end
+
+	-- 道。作れなかったエリアへは作らない
+	local finalRoutes = Map.routes(built, gates)
+	local shapes: any = { areas = {}, roads = {} }
+	for _, a in ipairs(order) do
+		if built[a.id] then
+			table.insert(shapes.areas, { a.x, a.z, a.hx, a.hz })
+		end
+	end
+	local openings = {}
+
+	local function beam(parent: Instance, name: string, a: Vector3, b: Vector3, width: number, thick: number, offset: number, color: Color3, material: Enum.Material, solid: boolean): Part
+		local mid = (a + b) / 2
+		local cf = CFrame.lookAt(mid, b, Vector3.yAxis)
+		return part(parent, name, cf * CFrame.new(0, offset, 0), Vector3.new(width, thick, (b - a).Magnitude), color, material, solid)
+	end
+	local function invisible(p: Part)
+		p.Transparency = 1
+		p.CanQuery = false
+		p:SetAttribute("TownCollide", nil)
+	end
+
+	for ri, r in ipairs(finalRoutes) do
+		-- まっすぐ続く点をまとめる
+		local pts = {}
+		local raw = r.points
+		for i, p in ipairs(raw) do
+			if i > 1 and i < #raw then
+				local prev, nextp = pts[#pts], raw[i + 1]
+				local cross = (p.x - prev.x) * (nextp.z - p.z) - (p.z - prev.z) * (nextp.x - p.x)
+				if math.abs(cross) < 0.01 then
+					continue
+				end
+			end
+			table.insert(pts, { x = p.x, z = p.z })
+		end
+		local total = 0
+		local along = { 0 }
+		for i = 1, #pts - 1 do
+			total += math.sqrt((pts[i + 1].x - pts[i].x) ^ 2 + (pts[i + 1].z - pts[i].z) ^ 2)
+			along[i + 1] = total
+		end
+		local startY = if r.a == "city" then (gateY[r.b] or baseY) else baseY
+		local function yAt(s: number): number
+			return startY + (baseY - startY) * (if total > 0 then math.clamp(s / total, 0, 1) else 0)
+		end
+
+		for i = 1, #pts - 1 do
+			local a, b = pts[i], pts[i + 1]
+			local len = along[i + 1] - along[i]
+			local ux, uz = (b.x - a.x) / len, (b.z - a.z) / len
+			local px, pz = -uz, ux
+			table.insert(shapes.roads, { a.x, a.z, b.x, b.z })
+			local count = math.max(1, math.ceil(len / CHUNK))
+			for j = 1, count do
+				local s0 = (j - 1) / count * len
+				local s1 = j / count * len
+				local function at(s: number, side: number?): { x: number, z: number, y: number }
+					local o = side or 0
+					return { x = a.x + ux * s + px * o, z = a.z + uz * s + pz * o, y = yAt(along[i] + s) }
+				end
+				local p0, p1 = at(s0), at(s1)
+				local bnds = boundsOf({ at(s0, -HW), at(s0, HW), at(s1, -HW), at(s1, HW) }, HW)
+				addChunk("Road_" .. ri .. "_" .. i .. "_" .. j, bnds, rh, nil, nil, function(c: any)
+					local g = model("Ground_" .. c.name)
+					local m = model(c.name)
+					local e0 = if j == 1 then (if i == 1 then 3 else HW) else 1
+					local e1 = if j == count then (if i == #pts - 1 then 3 else HW) else 1
+					local g0, g1 = at(s0 - e0), at(s1 + e1)
+					beam(g, "LinkLand", world(g0.x, g0.y, g0.z), world(g1.x, g1.y, g1.z), HW * 2, 4, -2, GRASS, Enum.Material.Grass, true)
+					local r0, r1 = at(s0 - math.min(e0, 20)), at(s1 + math.min(e1, 20))
+					beam(m, "LinkRoad", world(r0.x, r0.y, r0.z), world(r1.x, r1.y, r1.z), 40, 0.3, 0.2, ASPHALT, Enum.Material.Asphalt, false)
+					local w0 = if j == 1 and i > 1 then s0 + HW + 4 else s0
+					local w1 = if j == count and i < #pts - 1 then s1 - HW - 4 else s1
+					if w1 > w0 + 0.1 then
+						for _, side in ipairs({ -1, 1 }) do
+							local q0, q1 = at(w0, side * (HW + 2)), at(w1, side * (HW + 2))
+							invisible(beam(m, "LinkWall", world(q0.x, q0.y, q0.z), world(q1.x, q1.y, q1.z), 4, WALL, WALL / 2 - 20, GRASS, Enum.Material.SmoothPlastic, true))
+						end
+					end
+					c.ground, c.content = g, m
+				end)
+			end
+
+			-- 曲がり角の外側の壁
+			if i < #pts - 1 then
+				local prev, cur, nextp = pts[i], pts[i + 1], pts[i + 2]
+				local function dir(p: any, q: any): string
+					if math.abs(q.x - p.x) > math.abs(q.z - p.z) then
+						return if q.x > p.x then "E" else "W"
+					end
+					return if q.z > p.z then "S" else "N"
+				end
+				local open1, open2 = dir(cur, prev), dir(cur, nextp)
+				local y = yAt(along[i + 1])
+				local jb = { x0 = cur.x - HW, z0 = cur.z - HW, x1 = cur.x + HW, z1 = cur.z + HW }
+				addChunk("Joint_" .. ri .. "_" .. i, jb, rh, nil, nil, function(c: any)
+					local g = model("Ground_" .. c.name)
+					local m = model(c.name)
+					part(g, "LinkLand", flat(cur.x, y - 2.02, cur.z), Vector3.new(HW * 2, 4, HW * 2), GRASS, Enum.Material.Grass, true)
+					local sides: { [string]: { number } } = {
+						N = { 0, -1 }, S = { 0, 1 }, W = { -1, 0 }, E = { 1, 0 },
+					}
+					for side, d in pairs(sides) do
+						if side ~= open1 and side ~= open2 then
+							local horizontal = side == "N" or side == "S"
+							local size = if horizontal then Vector3.new(HW * 2 + 8, WALL, 4) else Vector3.new(4, WALL, HW * 2 + 8)
+							invisible(part(m, "LinkWall", flat(cur.x + d[1] * (HW + 2), y + WALL / 2 - 20, cur.z + d[2] * (HW + 2)),
+								size, GRASS, Enum.Material.SmoothPlastic, true))
+						end
+					end
+					c.ground, c.content = g, m
+				end)
+			end
+		end
+		if r.a == "city" then
+			local first = pts[1]
+			table.insert(openings, { side = r.aside, at = if r.aside == "S" then first.x else first.z, half = HW })
+		end
+		RealCity.breathe()
+	end
+
+	RealCity.addLinkedGround(gh)
+	RealCity.openGates(openings)
+
+	local data = Instance.new("Folder")
+	data.Name = "RealLinkData"
+	data:SetAttribute("Root", root)
+	local v = Instance.new("StringValue")
+	v.Name = "Shapes"
+	v.Value = HttpService:JSONEncode(shapes)
+	v.Parent = data
+	data.Parent = ReplicatedStorage
+
+	RealCity.onBringNear(RealConnected.bringNear)
+	task.spawn(run, holder)
+	return n
+end
+
+return RealConnected

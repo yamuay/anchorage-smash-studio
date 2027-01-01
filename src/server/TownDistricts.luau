@@ -114,6 +114,8 @@ for _, d in ipairs(LIST) do
 	end
 end
 
+local RealLinkMap = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").RealLinkMap)
+
 local function edge(): number
 	local calls = Config.FUKUOKA_TOWN.CALLS
 	local e = calls and calls.EDGE
@@ -192,6 +194,10 @@ function TownDistricts.at(position: Vector3): District?
 			local area = RealCity.areaAt(position)
 			if area then
 				return byId[area.district or ""]
+			end
+			-- EXPAND-AREAS-002: 街の外のつなぐ道は、街の地区に入れない
+			if RealLinkMap.contains(position) then
+				return nil
 			end
 			return byId[if mx > 1420 then "d_hakata" elseif mx < -300 then "d_west" elseif mx > 500 and my < 100 then "d_tenjin" else ""]
 		end

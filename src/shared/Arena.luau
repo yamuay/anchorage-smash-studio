@@ -47,6 +47,13 @@ function Arena.inTown(pos)
 	end
 	if not (pos.X >= x0 and pos.X <= x1 and pos.Z >= z0 and pos.Z <= z1) then
 		-- TOWN-REALMAP-001: 地図どおりの街の別エリア（太宰府・モールなど。属性 TownArea1〜）も街の中。今までの街には属性が無い
+		-- EXPAND-AREAS-002: つないだ地域と、その間の道
+		if workspace:GetAttribute("RealMapLive") == true then
+			local links = require(script.Parent.RealLinkMap)
+			if links.contains(pos) then
+				return true
+			end
+		end
 		for i = 1, 16 do
 			local r = workspace:GetAttribute("TownArea" .. i)
 			if typeof(r) ~= "Rect" then

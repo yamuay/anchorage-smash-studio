@@ -166,12 +166,14 @@ def read(path):
 
 
 def districts():
-    """Town13Districts.json → (地区の表, 動かさない陸)。地区の表 = [(key, dx, dz, part, land)]"""
+    """Town13Districts.json → (地区の表, 動かさない陸, 拡張エリアの陸)。地区の表 = [(key, dx, dz, part, land)]"""
     d = json.load(open(DISTRICTS, encoding="utf-8"))
-    return [(r["key"], r["dx"], r["dz"], r["part"], r["land"]) for r in d["districts"]], [tuple(r) for r in d["keep"]]
+    expanded = [tuple(r) for r in d.get("expanded", [])]
+    keep = [tuple(r) for r in d["keep"] if tuple(r) not in expanded]
+    return [(r["key"], r["dx"], r["dz"], r["part"], r["land"]) for r in d["districts"]], keep, expanded
 
 
-DIST, KEEP = districts()
+DIST, KEEP, EXPANDED = districts()
 NO_PATH = {(-103.0, -66.0, 256.0, 334.0)}  # 動かさない陸のうち、つなぐ道の口にしない四角（Town13Mall の区画・MALL-MOVE-SE-001 で南へ動かした）
 
 
@@ -329,7 +331,9 @@ def minus(r, c):
 def main():
     check = "--check" in sys.argv
     lots0, _ = lots_rects()
-    lots = {k: shift_rect(r) for k, r in lots0.items()}  # TOWN-RELAYOUT: 動かしたあと
+    # EXPAND-AREAS-001: 前からある名所の場所は変えない。拡張エリアの陸・道・壁は、名所を置いたあとで足す
+    expanded_lots = {"lot_" + k for k in ("kasugaCity", "nakagawaCity", "itoshimaCity", "kasuyaDistrict")}
+    lots = {k: shift_rect(r) for k, r in lots0.items() if k not in expanded_lots}  # TOWN-RELAYOUT: 動かしたあと
     BASE = base_land()
     BASE_R = [r for _, r in BASE]
     town = json.load(open(TOWN, encoding="utf-8"))
@@ -626,15 +630,26 @@ def main():
         for c in BASE_R + land_rects + [list(q) for q in sea_keep]:
             pieces = [q for p in pieces for q in minus(p, c)]
         land_rects.extend([[round(v, 1) for v in q] for q in pieces if q[1] - q[0] > 0.3 and q[3] - q[2] > 0.3])
-    allx = [v for r in BASE_R for v in r[:2]] + [v for r in land_rects for v in r[:2]] + [p[k][0] for p in paths + bridges for k in ("a", "b")]
-    allz = [v for r in BASE_R for v in r[2:]] + [v for r in land_rects for v in r[2:]] + [p[k][1] for p in paths + bridges for k in ("a", "b")]
+    # 拡張エリアの陸と名所の台が同じ高さで重ならないように、台の重なる所を切る。名所そのものは動かさない
+    if EXPANDED:
+        trimmed = []
+        for r in land_rects:
+            pieces = [r]
+            for c in EXPANDED:
+                pieces = [q for p in pieces for q in minus(p, c)]
+            trimmed.extend([round(v, 1) for v in q] for q in pieces)
+        land_rects = trimmed
+        for c in EXPANDED:
+            assert not any(c[0] < r[1] and r[0] < c[1] and c[2] < r[3] and r[2] < c[3] for r in BASE_R), c
+    allx = [v for r in BASE_R + [list(c) for c in EXPANDED] for v in r[:2]] + [v for r in land_rects for v in r[:2]] + [p[k][0] for p in paths + bridges for k in ("a", "b")]
+    allz = [v for r in BASE_R + [list(c) for c in EXPANDED] for v in r[2:]] + [v for r in land_rects for v in r[2:]] + [p[k][1] for p in paths + bridges for k in ("a", "b")]
     bounds = [min(allx), max(allx), min(allz), max(allz)]
     gi0, gi1 = int(math.floor(bounds[0] / GRID)) - 2, int(math.floor(bounds[1] / GRID)) + 2
     gj0, gj1 = int(math.floor(bounds[2] / GRID)) - 2, int(math.floor(bounds[3] / GRID)) + 2
     outer = [gi0 * GRID, (gi1 + 1) * GRID, gj0 * GRID, (gj1 + 1) * GRID]
     def land_dist(x, z):
         best = 1e9
-        for r in BASE_R + land_rects:
+        for r in BASE_R + land_rects + list(EXPANDED):
             dx = max(r[0] - x, 0, x - r[1]); dz = max(r[2] - z, 0, z - r[3])
             best = min(best, math.hypot(dx, dz))
         for p in paths + bridges:

@@ -22,6 +22,9 @@ local Town13Dazaifu = require(script.Parent.Town13Dazaifu)
 local Town13Kamado = require(script.Parent.Town13Kamado)
 local Town13LM100 = require(script.Parent.Town13LM100)
 local Town13Mall = require(script.Parent.Town13Mall)
+local Town13Expanded = require(script.Parent.Town13Expanded)
+local RealConnected = require(script.Parent.RealConnected)
+local RealLinkMap = require(Shared.RealLinkMap)
 
 local RealAreas = {}
 
@@ -49,6 +52,11 @@ local LIST = {
 	-- STORE-GYMS-001: 街の範囲の外にあるジム 2 店。まわりの町の形は place の ServerStorage.RealCity.Areas.<id>（組み立ては assets/studio/real_city/stores.luau）
 	{ id = "ohashi", store = "lm_anc_ohashi", col = 1, row = 2 },
 	{ id = "arae", store = "lm_anc_arae", col = 1, row = -2 },
+	-- EXPAND-AREAS-001: 地図どおりの街の外にある市・郡。はじめからワープで行ける
+	{ id = "kasugaCity", expanded = true, col = 2, row = 0 },
+	{ id = "nakagawaCity", expanded = true, col = 2, row = 1 },
+	{ id = "itoshimaCity", expanded = true, col = 2, row = -1, sea = true },
+	{ id = "kasuyaDistrict", expanded = true, col = 2, row = 2 },
 }
 
 local DAZAIFU_SPOTS = { "lm_tenmangu", "lm_kamado_ge", "lm_homan", "lm_kamado_jo" } -- LandmarkBook の id
@@ -228,7 +236,10 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 	-- 1/13 の図面での四角（動かしたあとの座標）
 	local x0, x1, z0, z1
 	local place = nil
-	if row.landmark then
+	if row.expanded then
+		local r = Town13Expanded.REAL_RECT
+		x0, x1, z0, z1 = r.x0, r.x1, r.z0, r.z1
+	elseif row.landmark then
 		for _, r in ipairs(Places.landmarks) do
 			if r.id == row.landmark then
 				place = r
@@ -252,7 +263,11 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 	local target = Vector3.new(hi.X + GAP_X + row.col * STEP_X, 0, row.row * STEP_Z)
 	local model = Instance.new("Model")
 	model.Name = "Area_" .. row.id
-	if row.landmark then
+	if row.expanded then
+		local folder = K.folder(model, "Town13Expanded")
+		model:SetAttribute("PartCount", Town13Expanded.buildReal(K, folder, row.id))
+		model:SetAttribute("AreaId", row.id)
+	elseif row.landmark then
 		Town13LM100.build(K, K.folder(model, "Town13LM100"), { [row.landmark] = true })
 	elseif row.id == "mall" then
 		Town13Mall.build(K, K.folder(model, "Town13Mall"))
@@ -323,7 +338,9 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 		table.insert(spots, { id = id, x = at.X, z = at.Z, r = r })
 	end
 	local front: Vector3
-	if place then
+	if row.expanded then
+		front = toWorld(K.wr(cx, 0, z0 - 4))
+	elseif place then
 		spot(place.id, toWorld(K.wr(place.x, 0, place.z)), math.max(x1 - x0, z1 - z0) / 2 * S)
 		front = toWorld(K.wr(cx, 0, z0 - 4))
 	elseif row.id == "mall" then
@@ -355,6 +372,7 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 	RealCity.addArea({
 		id = row.id, rect = rect, front = front, spots = spots,
 		district = if row.id == "dazaifu" then "d_dazaifu" else nil,
+		look = if row.expanded then Vector3.new(0, 0, -1) else nil,
 	}, grounds)
 end
 
@@ -367,8 +385,12 @@ function RealAreas.build(fit: (Model, number, number) -> ()): number
 	folder.Name = "RealAreas"
 	folder.Parent = Workspace
 	local _, hi = RealCity.bounds()
+	hi = RealConnected.legacyHi(LIST, hi)
 	local n = 0
 	for _, row in ipairs(LIST) do
+		if RealLinkMap.has(row.id) then
+			continue
+		end
 		-- 1 つのエリアが作れなくても、街とほかのエリアは出す（そのワープは「今はワープできない」になる）
 		local ok, err
 		if row.store then
@@ -383,6 +405,12 @@ function RealAreas.build(fit: (Model, number, number) -> ()): number
 			warn("[RealAreas] " .. row.id .. ": " .. tostring(err))
 		end
 		RealCity.breathe()
+	end
+	local ok, result = pcall(RealConnected.build, LIST, folder, fit, collectBuildings)
+	if ok then
+		n += result
+	else
+		warn("[RealAreas] connected: " .. tostring(result))
 	end
 	return n
 end
