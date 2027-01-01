@@ -4,6 +4,7 @@
 -- 入ってすぐの待ちに間に合うように、ReplicatedFirst に置く（StarterPlayerScripts では、待ちが終わったあとに動きはじめた）。
 -- 字は、となりの LoadWaitText.json（i18n/ui.json から scripts/i18n.py が作る）から出す。共通の表（LangData）はまだ届いていないため。
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
 local player = Players.LocalPlayer
@@ -57,23 +58,32 @@ corner.CornerRadius = UDim.new(0, 12)
 corner.Parent = label
 
 -- LOAD-WAIT-002: 右の「大きく／小さく」の丸いボタンをよける（スマホの横向きで、右はしがボタンに半分重なった。確認 2027-01-01）。
--- ボタンは画面の高さの 0.42 の所。まわりの点の輪もふくめて、上下 44、右のはしから 257 まで（SizeClient の place と同じ数）。
---   横に広い画面: まん中のまま、ボタンの左に入る幅にする。たて向き・せまい画面: ボタンのすぐ上に出す（画面の外には出さない）
-local BUTTON_Y, BUTTON_HALF, BUTTON_LEFT = 0.42, 44, 257
+-- スマホのボタンは画面の高さの 0.42 の所。まわりの点の輪もふくめて、上下 44、右のはしから 257 まで。
+-- パソコンのボタンは 0.45 の所で、下のキーの字まで 58（どちらも SizeClient の place と同じ数）。
+--   横に広い画面: まん中のまま、ボタンの左に入る幅にする。
+--   たて向き・横向きで幅のせまいスマホ（640×360 など）: ボタンのすぐ下に出す（すぐ上には、ミッションの帯とふっとびの段が来る）。
+--   とても低い窓: 上のはしに出す（画面の外には出さない）
+local BUTTON_LEFT = 257
 local function place()
 	local view = gui.AbsoluteSize
+	local wide = view.X > view.Y
 	local beside = view.X - 2 * (BUTTON_LEFT + 8)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	if view.X > view.Y and beside >= 130 then
-		label.Position = UDim2.fromScale(0.5, if view.Y <= 500 then BUTTON_Y else 0.34)
+	if wide and beside >= 130 then
+		label.Position = UDim2.fromScale(0.5, if view.Y <= 500 then 0.42 else 0.34)
 		label.Size = UDim2.fromOffset(math.min(beside, 360), 48)
-	else
-		label.Position = UDim2.new(0.5, 0, 0, math.max(view.Y * BUTTON_Y - BUTTON_HALF - 6 - 22, 26))
-		label.Size = UDim2.fromOffset(math.clamp(view.X - 24, 0, 340), 44)
+		return
 	end
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local bottom = if touch then view.Y * 0.42 + 44 else view.Y * 0.45 + 58
+	label.Position = UDim2.new(0.5, 0, 0, if view.Y >= 290 then bottom + 6 + 22 else 26)
+	-- 横向きは、右下のわざのボタンと帯（右から 163 まで）にもかからない幅にする（パソコンの小さい窓でも、字が読める 240 は取る）
+	local width = if wide then math.max(view.X - 340, 240) else 340
+	label.Size = UDim2.fromOffset(math.max(math.min(width, view.X - 24, 340), 0), 44)
 end
 place()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
 gui.Parent = player:WaitForChild("PlayerGui")
 
 -- 自分の知らせが用意できてから、もとの板を消す（ここまでで失敗したら、もとの板がそのまま出る）
