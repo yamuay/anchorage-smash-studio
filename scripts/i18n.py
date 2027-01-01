@@ -213,6 +213,15 @@ def stale_parts(code, n):
     return [p for p in OUT_DIR.glob("%s_*.json" % code) if p.stem.split("_")[-1].isdigit() and int(p.stem.split("_")[-1]) > n]
 
 
+# LOAD-WAIT-001: 入ってすぐ（LangData が届く前）に出す知らせの訳。src/first/LoadWait.client.luau が読む
+FIRST_TEXT = "まわりを 読みこみ中… 少し待ってね"
+FIRST_PATH = OUT_DIR.parents[1] / "first" / "LoadWaitText.json"
+
+
+def render_first(tables):
+    return render({code: tables[code].get(FIRST_TEXT, "") for code in LANGS})
+
+
 # ---- ゲームの置きかえ（LangCore.luau）と同じ考えで、訳せるかを調べる ----
 def template_regex(key):
     if "%" not in key:
@@ -321,6 +330,7 @@ def main():
                 part_path(code, i).write_text(text, encoding="utf-8", newline="\n")
             for old in stale_parts(code, len(parts)):
                 old.unlink()
+        FIRST_PATH.write_text(render_first(tables), encoding="utf-8", newline="\n")
         print("作った: src/shared/LangData/*.json（%d 行）" % len(rows))
         for p in problems:
             print("注意: " + p)
@@ -335,6 +345,11 @@ def main():
                     problems.append("src/shared/LangData/%s が古い（python scripts/i18n.py で作り直す）" % path.name)
             for old in stale_parts(code, len(parts)):
                 problems.append("src/shared/LangData/%s はもう使わない（python scripts/i18n.py で作り直す）" % old.name)
+
+        if not FIRST_PATH.exists() or FIRST_PATH.read_text(encoding="utf-8") != render_first(tables):
+            problems.append("src/first/LoadWaitText.json が古い（python scripts/i18n.py で作り直す）")
+        if FIRST_TEXT not in (FIRST_PATH.parent / "LoadWait.client.luau").read_text(encoding="utf-8"):
+            problems.append("LoadWait.client.luau の文と scripts/i18n.py の FIRST_TEXT がちがう")
 
     strict = "--strict" in args
     texts = collect()

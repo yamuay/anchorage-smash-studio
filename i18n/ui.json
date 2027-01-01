@@ -8026,5 +8026,6 @@
   "vi": "Trùm Haniwa",
   "es": "Jefe Haniwa",
   "pt": "Chefe Haniwa"
- }
+ },
+ {"ja": "まわりを 読みこみ中… 少し待ってね", "en": "Loading the area… One moment!", "ko": "주변을 불러오는 중… 잠깐만 기다려 줘", "zh-cn": "正在加载周围… 请稍等", "zh-tw": "正在載入周圍… 請稍等", "th": "กำลังโหลดพื้นที่รอบตัว… รอสักครู่นะ", "id": "Memuat area sekitar… Tunggu sebentar ya", "vi": "Đang tải khu vực xung quanh… Chờ một chút nhé", "es": "Cargando la zona… ¡Un momento!", "pt": "Carregando a área… Só um momento!"}
 ]

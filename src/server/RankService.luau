@@ -633,6 +633,12 @@ local function onWarp(player, id)
 	end
 	lastWarp[player] = now
 	send(player, "warpGo", { id = id })
+	-- LOAD-WAIT-001: 行き先のまわりを先に届けはじめる（届くまでは待たない。着いた時に体が止まる時間を短くする）
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(pivot.Position, 5)
+		end)
+	end)
 	task.wait(R.WARP_FADE)
 	-- 暗くなるあいだに、たおれた・体が変わった・大きくなった・何かを始めたら、とばない
 	if not alive(player) or player.Character ~= char or busy(player) or hum.Health <= 0 or root.Parent ~= char
