@@ -556,8 +556,8 @@ function PlayLogService.init()
 		while active > 0 and os.clock() < deadline do
 			task.wait(0.2)
 		end
+		flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る。だれが・いつ は前と同じで、ここで終わりまで待つ
 		local function last()
-			flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る
 			-- PLAY-STEPS-SEND-001: 送っている途中の行動の束（1 つだけ）が終わるのを待ってから残りを送る（前は、待たずにあきらめていた）
 			while keepGoing() and stepActive and os.clock() < stepDeadline do
 				task.wait(0.2)
@@ -568,7 +568,7 @@ function PlayLogService.init()
 			last()
 			return
 		end
-		-- 答えの来ない POST があっても、hardStop で待つのをやめる
+		-- 行動の束だけは、答えの来ない POST があっても hardStop で待つのをやめる（だれが・いつ は打ち切らない。Codex A2 P2）
 		local done = false
 		task.spawn(function()
 			last()

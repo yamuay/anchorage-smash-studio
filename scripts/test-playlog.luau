@@ -691,6 +691,27 @@ do
 	clock += 2
 	assert(coroutine.resume(close2))
 	check(coroutine.status(close2) == "dead", "答えの来ない POST があっても、27 秒で待つのをやめる")
+	-- だれが・いつ の送りは CLOSE_HARD で打ち切らない（前と同じで、終わりまで待つ）
+	S = fresh()
+	spawnRun = false
+	S.init()
+	spawnRun = keep2
+	for i = 1, 3 do
+		local q = { UserId = 2000 + i, Name = "kid_end" .. i }
+		addedCb(q) removingCb(q)
+	end
+	P.MAX_BATCH = 2
+	duringPost = function() coroutine.yield() end
+	k = #posts
+	local close3 = coroutine.create(closeCb)
+	assert(coroutine.resume(close3)) -- 1 つ目の だれが・いつ の束の答えを待っている
+	clock += 28
+	assert(coroutine.resume(close3)) -- 28 秒で答えが来た
+	local named = 0
+	for i = k + 1, #posts do
+		if string.find(posts[i].Body, "kid_end", 1, true) then named += 1 end
+	end
+	check(named == 2, "だれが・いつ の束は、27 秒をこえても残りを送る")
 	spawnFn = function(f) f() end
 	waitFn = function() end
 	duringPost = nil
