@@ -2706,6 +2706,20 @@ Config.PLAY_BEACON = {
 	},
 }
 
+-- STORE-GYMS-001（オーナー 2027-01-01）: 長浜のジムはビルの屋上。赤い戸の前に立つと、下の道と屋上を行き来する（StoreLift・場所は place のデータ）
+Config.STORE_GYMS = {
+	KEEP = { "hero_hakata", "hero_ohashi", "hero_arae" }, -- 神さま・大はにわにふみつぶされないビル（子の技ではこわれる）
+	LIFT = {
+		CHECK = 0.2, -- 見回りの間（秒）
+		GAP = 2, -- 続けて乗れない時間（秒）
+		WIDTH = 9, -- 戸の前の、動く所の幅と奥行き（studs）
+		DEPTH = 5,
+		SIGN_HEIGHT = 12.5,
+		SIGN_DISTANCE = 220,
+		TEXT = { up = "ジムへ上がる", down = "街へおりる" },
+	},
+}
+
 -- NEXT-RING-001（Ryota 2026-12-18「なぜ遊ぶ時間が増えないのか、原因を探って改善方法を調べて、機能改善ループを回して、最短でリーチ100人を達成させてください」）:
 -- 街で 13 倍の間は、いつも「次にねらうビル」に光る輪と ▼ を出す（サーバーの GuideRingService・見た目は はじめての体験と同じ GiantTryUI）。
 -- 調べ: 輪が出ている はじめての体験（5 こ）は半分以上が終わりまで続けるが、輪が消えたあとは 1〜2 分で帰る人が多い。
@@ -3550,6 +3564,8 @@ Config.RANK = {
 			warp_gym = "ジムの前へワープ",
 			warp_dazaifu = "太宰府へワープ",
 			warp_mall = "モールへワープ",
+			warp_ohashi = "大橋へワープ", -- STORE-GYMS-001
+			warp_arae = "荒江へワープ",
 			title_t5 = "ドカーン見習い",
 			title_t10 = "ビルこわし",
 			title_t14 = "福岡たんけん家",

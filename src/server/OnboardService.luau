@@ -38,6 +38,7 @@ local SmashCombatService = require(script.Parent.SmashCombatService) -- ONBOARD-
 local TownSmashService = require(script.Parent.TownSmashService)
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local TownGiantService = require(script.Parent.TownGiantService) -- NEXT-FOE-001
+local RealCity = require(script.Parent.RealCity) -- STORE-GYMS-001
 local RushService = require(script.Parent.RushService) -- NEXT-GOAL-001（RushService は OnboardService を読まない＝輪にならない）
 local GuideRingService = require(script.Parent.GuideRingService) -- FIRST-SMASH-001（ほかの子の輪のビルをお手本でこわさない）
 local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
@@ -450,6 +451,10 @@ end
 
 -- 扉の前の通り（ホールのすぐ外）。属性が無ければ nil
 local function doorPoint()
+	local street = RealCity.streetDoor() -- STORE-GYMS-001: 屋上のジムでは、下の道の入口の前から始める
+	if street then
+		return street
+	end
 	local x0, x1, hz = Workspace:GetAttribute("HallMinX"), Workspace:GetAttribute("HallMaxX"), Workspace:GetAttribute("TownHallZ")
 	if type(x0) ~= "number" or type(x1) ~= "number" or type(hz) ~= "number" then
 		return nil

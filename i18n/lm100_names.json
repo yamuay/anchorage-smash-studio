@@ -886,5 +886,41 @@
   "vi": "Đảo Genkai",
   "es": "Isla Genkaijima",
   "pt": "Ilha Genkaijima"
+ },
+ {
+  "ja": "ANCHORAGE 博多",
+  "en": "ANCHORAGE Hakata",
+  "ko": "ANCHORAGE 하카타",
+  "zh-cn": "ANCHORAGE 博多店",
+  "zh-tw": "ANCHORAGE 博多分館",
+  "th": "ANCHORAGE ฮากาตะ",
+  "id": "ANCHORAGE di Hakata",
+  "vi": "ANCHORAGE ở Hakata",
+  "es": "ANCHORAGE de Hakata",
+  "pt": "ANCHORAGE em Hakata"
+ },
+ {
+  "ja": "ANCHORAGE 大橋",
+  "en": "ANCHORAGE Ohashi",
+  "ko": "ANCHORAGE 오하시",
+  "zh-cn": "ANCHORAGE 大桥店",
+  "zh-tw": "ANCHORAGE 大橋分館",
+  "th": "ANCHORAGE โอฮาชิ",
+  "id": "ANCHORAGE di Ohashi",
+  "vi": "ANCHORAGE ở Ohashi",
+  "es": "ANCHORAGE de Ohashi",
+  "pt": "ANCHORAGE em Ohashi"
+ },
+ {
+  "ja": "ANCHORAGE 荒江",
+  "en": "ANCHORAGE Arae",
+  "ko": "ANCHORAGE 아라에",
+  "zh-cn": "ANCHORAGE 荒江店",
+  "zh-tw": "ANCHORAGE 荒江分館",
+  "th": "ANCHORAGE อาราเอะ",
+  "id": "ANCHORAGE di Arae",
+  "vi": "ANCHORAGE ở Arae",
+  "es": "ANCHORAGE de Arae",
+  "pt": "ANCHORAGE em Arae"
  }
 ]

@@ -74,6 +74,7 @@ TownSparService.init() -- TOWN-SPAR-001。街でコーチをよんでスパー�
 require(Server.TownGodsService).init() -- TOWN-GODS-001。街を歩く神さま（たたくと、その子と勝負・保存なし）
 require(Server.TownRobotService).init() -- TOWN-ROBOT-001。モールの広場のロボ「ナカマル」（1 発当てると動きだして勝負・保存なし）
 require(Server.RankService).init() -- RETAIN-RANK-001。ドカーン・ランクとミッション（Config.RANK.ENABLED。サーバーの出来事だけでパワーがたまる）
+require(Server.StoreLift).init() -- STORE-GYMS-001。屋上の長浜のジムと下の道を行き来するエレベーター（地図どおりの街だけ）
 require(Server.TownSmashService).init() -- TOWN-015。街のモンコンで、乗り物（1 発）と建物（10 発）を吹っ飛ばせる。5 分でもどる
 require(Server.TownGiantService).init() -- TOWN-GIANT-001。実寸の街を歩き回る「大はにわ」（街のモンコンの 13 倍の子と戦う・ウェーブ・保存なし）。TownSmashService のあと
 require(Server.TownMinisService).init() -- GODS-CROWD-001。街の小さい神さま 500 体（技を当てると仲間になって、いっしょに戦う・Config.GODS_CROWD・保存なし）。TownGiantService のあと

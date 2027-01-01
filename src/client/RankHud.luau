@@ -210,7 +210,8 @@ local function auraStep()
 	end
 end
 
-local function warpFade()
+-- look = 着いた時にカメラが向く方（STORE-GYMS-001: 大橋・荒江はジムのビルの方。ほかの門は nil で、今の向きのまま）
+local function warpFade(look: Vector3?)
 	if not fade then
 		return
 	end
@@ -218,6 +219,10 @@ local function warpFade()
 	fade.BackgroundTransparency = 1
 	TweenService:Create(fade, TweenInfo.new(R.WARP_FADE), { BackgroundTransparency = 0 }):Play()
 	task.delay(R.WARP_FADE + 0.15, function()
+		local camera = workspace.CurrentCamera
+		if look and camera then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + look - Vector3.yAxis * 0.15)
+		end
 		local tw = TweenService:Create(fade, TweenInfo.new(0.5), { BackgroundTransparency = 1 })
 		tw:Play()
 		tw.Completed:Wait()
@@ -440,7 +445,7 @@ local function onEvent(event, data)
 	elseif event == "warpGo" then
 		open = false
 		refresh()
-		warpFade()
+		warpFade(if typeof(data.look) == "Vector3" then data.look else nil)
 	elseif event == "warpNo" then
 		local why = data.why
 		local text = if why == "wait" then T.warp_wait elseif why == "fight" then T.warp_fight elseif why == "locked" then nil else T.warp_busy

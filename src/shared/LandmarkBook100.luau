@@ -530,6 +530,28 @@ LandmarkBook100.LIST = {
 		en2 = "Genkaijima is a fishing island with plenty of fish and seaweed.",
 		kick = "島の人は、力を合わせて町を作り直したよ。キックボクシングも、ジムの仲間と助け合うと、苦しい練習ものりこえられるんだ。ミットを持ってあげる、声をかける、できないところを教え合う。仲間がいると、一人ではむずかしいことも、続けられるよ。きみも、だれかを助けられる仲間になろう。",
 		en3 = "Like the islanders: help each other and you get through hard training." },
+	-- STORE-GYMS-001（オーナー 2027-01-01「長浜以外のジムは中に入れる必要はなく、他のランドマークと同じように説明パネルが出るように」）: 自分たちのジム 3 店。料金・電話・さそう文は入れない
+	{ id = "lm_anc_hakata", name = "ANCHORAGE 博多",
+		story = "博多駅から歩いて行ける所にある、キックボクシングのジム「ANCHORAGE」だよ。こげ茶色の板をならべたようなかべと、白いわくのまどが目印の、7階だてのビル。角の面は、ななめに切ったような形をしているんだ。屋上には、黄色に赤い文字で「KICKBOXING」と書いた、横に長いかんばんがあるよ。下の道から見上げて、さがしてみよう。",
+		en = "A kickboxing gym near Hakata Station, in a dark brown seven-story building with a yellow rooftop sign.",
+		naruhodo = "博多は、昔から商人の町として栄えてきたよ。えど時代には、那珂川の東がわが商人の町「博多」、西がわがさむらいの町「福岡」と分かれていたんだ。だから、市の名前は「福岡市」なのに、大きな駅の名前は「博多駅」なんだよ。二つの町の名前が、今も両方大切に使われているんだね。",
+		en2 = "Hakata was the merchants' town east of the Naka River, and Fukuoka was the samurai's town to the west.",
+		kick = "このビルは、角の面がななめを向いているから、二つの道のどちらからもよく見えるよ。キックボクシングでも、相手の真正面ではなく、少しななめに立つことが大切なんだ。ななめに立つと、相手の技は当たりにくくなり、自分の技は出しやすくなるよ。打ったあとに、半歩だけ横へ動く練習をしてみよう。",
+		en3 = "Like this angled corner: stand a little to the side of your opponent." },
+	{ id = "lm_anc_ohashi", name = "ANCHORAGE 大橋",
+		story = "福岡市の南区、大橋の町にある、キックボクシングのジム「ANCHORAGE」だよ。白くて小さなタイルをびっしりならべた、4階だてのビル。角の面がななめになっていて、2階の大きなまどが角をぐるりと回っているんだ。まどのまん中には、オレンジ色のかんばんがあるよ。けりを出す人の絵が目印なんだ。",
+		en = "A kickboxing gym in Ohashi, in a four-story building covered with small white tiles.",
+		naruhodo = "大橋は、福岡市の南区の中心になっている町だよ。電車の駅とバス乗り場が近くにあって、買い物や学校に行く人がたくさん行き来するんだ。駅の近くには、音や光、物の形などのデザインを学ぶ、大学のキャンパスもあるよ。大きな町の中心から少しはなれても、にぎやかな場所がいくつもあるのが、福岡市のよいところなんだ。",
+		en2 = "Ohashi is the center of Minami Ward. A design campus is near the station.",
+		kick = "このビルのかべは、小さなタイルを一まい一まいならべてできているよ。キックボクシングの強さも、これと同じ。一日の練習は小さなタイル一まい分でも、毎日ならべていくと、いつか大きなかべになるんだ。今日はジャブを10回、明日はキックを10回。小さな「できた」を、一つずつ重ねていこう。",
+		en3 = "Like small tiles: add a little practice every day and it becomes a big wall." },
+	{ id = "lm_anc_arae", name = "ANCHORAGE 荒江",
+		story = "福岡市の西のほう、荒江の大きな交差点のそばにある、キックボクシングのジム「ANCHORAGE」だよ。5階だてのビルで、道の角に立っているんだ。ビルの前には広い道が通っていて、車やバスがたくさん行き来するよ。まわりには家やマンション、お店がならんでいて、くらしの中にジムがある、そんな町なんだ。",
+		en = "A kickboxing gym in a five-story building at the big Arae crossing.",
+		naruhodo = "荒江の交差点は、早良区と城南区のさかいの近くにあるよ。いくつもの大きな道が集まる場所なので、昔から、バスで福岡の町の中心へ行く人や、西の町へ帰る人が通る、大切な通り道なんだ。交差点の角は、どの道から来ても見える所。だから、お店やビルは角に建つと、みんなに見つけてもらいやすいんだね。",
+		en2 = "The Arae crossing is near the border of Sawara and Jonan wards, where big roads meet.",
+		kick = "大きな交差点では、右も左もよく見てから進むよね。キックボクシングでも、いきなり飛びこまず、まず相手をよく見ることが大切なんだ。手の動き、足の向き、立っている場所。三つを見てから動くと、相手の技をよけやすくなるよ。「見る・決める・動く」。この順番を、信号のように覚えておこう。",
+		en3 = "Like a crossing: look first, decide, then move." },
 }
 
 local byId = {}

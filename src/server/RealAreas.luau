@@ -4,7 +4,9 @@
 -- 街ごとではなく、その区画だけを 1/13 で作ってから TownScaler で実寸（S 倍）にする。地面の板・外の見えない壁・まわりの海はここで作る。
 -- 街の範囲・地区・名所・地面の高さは RealCity.areas に入れておき、ほかの仕組み（神々・はにわ・戦い・ランク）は今までの問い合わせのまま動く。
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -44,6 +46,9 @@ local LIST = {
 	{ id = "shika", landmark = "lm_shiomi", col = 1, row = 0, hill = true, sea = true },
 	{ id = "genkai", landmark = "lm_genkaijima", col = 1, row = 1, hill = true, sea = true },
 	{ id = "sefuri", landmark = "lm_sefuri", col = 1, row = -1, hill = true },
+	-- STORE-GYMS-001: 街の範囲の外にあるジム 2 店。まわりの町の形は place の ServerStorage.RealCity.Areas.<id>（組み立ては assets/studio/real_city/stores.luau）
+	{ id = "ohashi", store = "lm_anc_ohashi", col = 1, row = 2 },
+	{ id = "arae", store = "lm_anc_arae", col = 1, row = -2 },
 }
 
 local DAZAIFU_SPOTS = { "lm_tenmangu", "lm_kamado_ge", "lm_homan", "lm_kamado_jo" } -- LandmarkBook の id
@@ -172,6 +177,51 @@ end
 
 function RealAreas.robotSpot(): Vector3?
 	return robotSpot
+end
+
+-- STORE-GYMS-001: ジムのまわりの町。組み立てずみの形（まん中 = ジムのビル・地面の高さ 0・北が −Z・実寸）を置く
+--   属性 Half（歩ける四角の半分・studs）・Far（遠くの見た目の半分）・Front（着く所）・Radius（名所の輪）・LabelY（名前の札の高さ）
+local function buildStore(row: any, parent: Instance, hi: Vector3)
+	local kit = ServerStorage:FindFirstChild("RealCity")
+	local all = kit and kit:FindFirstChild("Areas")
+	local src = all and all:FindFirstChild(row.id)
+	assert(src and src:IsA("Model"), "形が無い（組み立てていない place）")
+	local half, far, front = src:GetAttribute("Half"), src:GetAttribute("Far"), src:GetAttribute("Front")
+	local radius, labelY = src:GetAttribute("Radius"), src:GetAttribute("LabelY")
+	assert(type(half) == "number" and type(far) == "number" and typeof(front) == "Vector3" and type(radius) == "number" and type(labelY) == "number", "属性がおかしい")
+	local card = LandmarkBook.get(row.store) :: any
+	assert(card, "名所の文が無い")
+	local target = Vector3.new(hi.X + GAP_X + row.col * STEP_X, 0, row.row * STEP_Z)
+	local model = src:Clone() :: Model
+	model.Name = "Area_" .. row.id
+	model.WorldPivot = CFrame.new()
+	model:PivotTo(CFrame.new(target))
+	RealCity.breathe()
+	local rect = { x0 = target.X - half, x1 = target.X + half, z0 = target.Z - half, z1 = target.Z + half }
+	local wide = { x0 = target.X - far, x1 = target.X + far, z0 = target.Z - far, z1 = target.Z + far }
+	local ground = Instance.new("Folder")
+	ground.Name = "AreaGround"
+	ground.Parent = model
+	slab(ground, "AreaLand", rect, 0, 4, PAVE, Enum.Material.Concrete, true)
+	local around = Instance.new("Folder")
+	around.Name = "AreaAround"
+	around.Parent = model
+	walls(around, rect)
+	for _, r in ipairs(without(wide, rect)) do
+		slab(around, "AreaBackdrop", r, 0, 1, PAVE, Enum.Material.Concrete, false)
+	end
+	-- 名前の札（近づくと出て、おすと説明が出る。RealCity.buildLabels と同じ印）
+	-- ワープで着いた子の画面に入るように、ビルの正面の低い所に出す
+	local label = part(model, "RealLabel_" .. row.store, CFrame.new(target + front * 0.62 + Vector3.new(0, labelY, 0)), Vector3.one * 0.2, PAVE, Enum.Material.SmoothPlastic)
+	label.Transparency = 1
+	label.CanCollide, label.CanQuery = false, false
+	label:SetAttribute("LandmarkId", row.store)
+	label:SetAttribute("LabelText", card.name)
+	CollectionService:AddTag(label, "LandmarkTag")
+	collectBuildings(model, row.id)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model.Parent = parent
+	RealCity.addArea({ id = row.id, rect = rect, front = target + front, look = -front.Unit, spots = { { id = row.store, x = target.X, z = target.Z, r = radius } } }, { ground })
 end
 
 local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, number, number) -> ())
@@ -320,7 +370,12 @@ function RealAreas.build(fit: (Model, number, number) -> ()): number
 	local n = 0
 	for _, row in ipairs(LIST) do
 		-- 1 つのエリアが作れなくても、街とほかのエリアは出す（そのワープは「今はワープできない」になる）
-		local ok, err = pcall(buildArea, row, folder, hi, fit)
+		local ok, err
+		if row.store then
+			ok, err = pcall(buildStore, row, folder, hi)
+		else
+			ok, err = pcall(buildArea, row, folder, hi, fit)
+		end
 		if ok then
 			n += 1
 			Workspace:SetAttribute("RealArea_" .. row.id, true) -- ワープの門（RankBook.warps）が見る

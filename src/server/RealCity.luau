@@ -7,6 +7,8 @@
 --   Far（Model）      遠くから見る軽い形 fc_<i>_<j>（近くのますが届いたらクライアントの RealCityFar がかくす）
 --   Safe（StringValue） こわれない建物（神社・お寺など）の id
 --   Places（StringValue） 扉の場所と名所の一覧（JSON { door = { x, y, z, yaw }, landmarks = { { id, x, y, r, hero } } }）
+--                     street = 道の上の入口（はじめての体験が始まる所）・lift = 屋上のジムと道を行き来するエレベーター（StoreLift が読む）。どちらも無くてよい（STORE-GYMS-001）
+--   Areas（Folder）   街の外のジム（大橋・荒江）のまわりの形。RealAreas が置く（無ければ出さない）
 --   Traffic（StringValue） 車とバスと電車の道すじ（JSON。RealTraffic が読む）
 --   Later（Folder）   扉から遠います（中身は Cells と同じ）。最初の子のキャラが出たあとに、近い順に Cells へ移す（bringLater）
 --   Rows（Folder）    建物の四角の表（StringValue）。"#i_j" の行のあとに 1 四角 1 行 "id|x,z,hx,hz,角度,下の高さ,上の高さ"
@@ -37,10 +39,32 @@ local records = {} -- [id] = 建物（TownSmashService に渡す形）
 local list = {}
 local root = CFrame.new()
 local downFolder: Folder? = nil
+local extra: any = {} -- STORE-GYMS-001: Places の street・lift
 
 -- 街の表の座標 → 世界
 function RealCity.root(): CFrame
 	return root
+end
+
+-- STORE-GYMS-001: 長浜のジムは、ビルの屋上にある。表の { x, y, z, yaw } → 世界の位置と向き（yaw = 北から右回りの度・前が −Z）
+local function spotCf(q: any): CFrame?
+	if type(q) ~= "table" or type(q.x) ~= "number" or type(q.y) ~= "number" or type(q.z) ~= "number" then
+		return nil
+	end
+	return root * CFrame.new(q.x, q.y, q.z) * CFrame.Angles(0, -math.rad(tonumber(q.yaw) or 0), 0)
+end
+
+-- ビルの下の、道の上の入口（はじめての体験が始まる所）。屋上のジムでない街・街を出していない時は nil（今までどおり扉の前を使う）
+function RealCity.streetDoor(): Vector3?
+	local cf = if RealCity.live() then spotCf(extra.street) else nil
+	return cf and cf.Position
+end
+
+-- エレベーターの 2 つの戸 { low = 下の戸, high = 屋上の戸 }（戸の前の床のまん中・前が −Z）。無ければ nil
+function RealCity.lift(): { low: CFrame, high: CFrame }?
+	local q = if RealCity.live() then extra.lift else nil
+	local low, high = spotCf(type(q) == "table" and q.low), spotCf(type(q) == "table" and q.high)
+	return if low and high then { low = low, high = high } else nil
 end
 
 -- 1 行を読む。形がおかしければ nil
@@ -237,7 +261,7 @@ function RealCity.live(): boolean
 	return ready
 end
 
--- 街の外の別エリア（RealAreas が入れる）。{ id, rect, front, spots, district }。Arena.inTown はクライアントでも聞くので、範囲は属性で配る
+-- 街の外の別エリア（RealAreas が入れる）。{ id, rect, front, look, spots, district }。Arena.inTown はクライアントでも聞くので、範囲は属性で配る
 local areas: { any } = {}
 function RealCity.addArea(area: any, grounds: { Instance })
 	table.insert(areas, area)
@@ -511,6 +535,7 @@ function RealCity.build(origin: Vector3): Model?
 		warn("[RealCity] 扉と名所の場所（Places）か、乗り物の道すじ（Traffic）が無いか、形がおかしい。今までの街にする")
 		return nil
 	end
+	extra = places
 	root = CFrame.new(origin) * CFrame.Angles(0, math.rad(D.yaw), 0) * CFrame.new(-D.x, -D.y, -D.z)
 	-- 部品は、組み立てる時（scripts/realcity/assemble.luau）にもう向きを合わせてある（約 19 万こを始まる時に動かすと、サーバーが止まる）。
 	-- 印（属性 Root）が今の位置とちがえば、組み立てが古い。ずれた街を出さず、今までの街にする

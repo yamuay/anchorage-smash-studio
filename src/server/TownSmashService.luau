@@ -1992,12 +1992,18 @@ function TownSmashService.nearestStanding(near: Vector3, maxDist: number)
 	return { id = best.def.id, dist = bestD, center = box.center, hx = box.hx, hz = box.hz, top = box.top, ax = box.ax }
 end
 
+-- STORE-GYMS-001: お店のジムのビルは、神さま・大はにわにはふみつぶされない（ワープで着いた時にジムが無くならないように）。子の技ではこわれる
+local KEEP: { [string]: boolean } = {}
+for _, id in ipairs(Config.STORE_GYMS.KEEP) do
+	KEEP[id] = true
+end
+
 -- TOWN-GIANT-001: center（世界の位置）から半径 radius の円にかかる、こわれていない建物を全部 1 回で吹っ飛ばす（街の大はにわがふみつぶす）。
 -- だれの手がらにもならない（attacker = nil）。もどり方・知らせ方は子が吹っ飛ばしたときと同じ。戻り値: 吹っ飛ばした数
 function TownSmashService.smashAround(center: Vector3, radius: number, dir: Vector3): number
 	local n = 0
 	for _, b in ipairs(TownSmashGeom.near(nearGrid, center, radius)) do
-		if not b.down then
+		if not b.down and not KEEP[b.def.id] then
 			for _, q in ipairs(b.boxes or { b }) do
 				if TownSmashGeom.toEdge(q, center).Magnitude <= radius then
 					hitBuilding(b, dir, nil, true, nil)
