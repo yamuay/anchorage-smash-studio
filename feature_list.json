@@ -1683,6 +1683,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-REALMAP-001"],
       "notes": "オーナー 2027-01-01「接続時にこんな画面が出ます」。届くまで体を止めるしくみは変えない。ReplicatedFirst に First（src/first）が増える。実機・本番の place・人間の Play は NOT RUN"
+    },
+    {
+      "id": "STORE-GYMS-001",
+      "title": "4 つのジム（長浜はビルの屋上、博多・大橋・荒江は外観と説明パネル）を、地図どおりの街に置く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-REALMAP-001", "LOAD-WAIT-001"],
+      "notes": "オーナー 2027-01-01「新しい街に大橋、博多、荒江の各店舗のジムを作って配置してください」。形は place に組み立てて入れる（assets/studio/real_city/stores.luau）。本番に入れる時は街一式の 3 つのファイルを作り直す。荒江は写真がとどくまで仮の形。実機・2 人以上・本番の place・人間の Play は NOT RUN"
     }
   ]
 }

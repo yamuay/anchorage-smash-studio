@@ -17,6 +17,7 @@ local Arena = require(Shared.Arena)
 local StreetFightService = require(script.Parent.StreetFightService)
 local TownSmashService = require(script.Parent.TownSmashService)
 local FukuokaTown = require(script.Parent.FukuokaTown) -- NAV-10MIN-001
+local RealCity = require(script.Parent.RealCity) -- STORE-GYMS-001
 local TownSmashGeom = require(Shared.TownSmashGeom)
 
 local REAL_RING_MAX = 80 -- studs。これより大きい輪は出さない（地図どおりの街だけ）
@@ -114,6 +115,9 @@ function GuideRingService.init()
 			for _ = 1, 60 do
 				local ok, at = pcall(FukuokaTown.toWorld, 0, NV.DOOR_IN or 0) -- Codex A3 P2: 目当ては街の中がわ（街に入った時に次の案内へ変わる）
 				if ok and typeof(at) == "Vector3" then
+					if RealCity.streetDoor() then
+						at = Vector3.new(at.X, FukuokaTown.LAND_TOP, at.Z) -- STORE-GYMS-001: 扉の先は屋上の床（下の道の高さではない）
+					end
 					workspace:SetAttribute("NavTownDoor", at)
 					return
 				end

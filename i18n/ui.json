@@ -8027,5 +8027,53 @@
   "es": "Jefe Haniwa",
   "pt": "Chefe Haniwa"
  },
+ {
+  "ja": "大橋へワープ",
+  "en": "Warp to Ohashi",
+  "ko": "오하시로 워프",
+  "zh-cn": "传送到大桥",
+  "zh-tw": "傳送到大橋",
+  "th": "วาร์ปไปโอฮาชิ",
+  "id": "Warp ke Ohashi",
+  "vi": "Dịch chuyển tới Ohashi",
+  "es": "Ir a Ohashi",
+  "pt": "Ir para Ohashi"
+ },
+ {
+  "ja": "荒江へワープ",
+  "en": "Warp to Arae",
+  "ko": "아라에로 워프",
+  "zh-cn": "传送到荒江",
+  "zh-tw": "傳送到荒江",
+  "th": "วาร์ปไปอาราเอะ",
+  "id": "Warp ke Arae",
+  "vi": "Dịch chuyển tới Arae",
+  "es": "Ir a Arae",
+  "pt": "Ir para Arae"
+ },
+ {
+  "ja": "ジムへ上がる",
+  "en": "Up to the gym",
+  "ko": "체육관으로 올라가기",
+  "zh-cn": "上去道馆",
+  "zh-tw": "上去道館",
+  "th": "ขึ้นไปยิม",
+  "id": "Naik ke sasana",
+  "vi": "Lên phòng tập",
+  "es": "Subir al gimnasio",
+  "pt": "Subir para a academia"
+ },
+ {
+  "ja": "街へおりる",
+  "en": "Down to the city",
+  "ko": "거리로 내려가기",
+  "zh-cn": "下到街上",
+  "zh-tw": "下到街上",
+  "th": "ลงไปในเมือง",
+  "id": "Turun ke kota",
+  "vi": "Xuống phố",
+  "es": "Bajar a la ciudad",
+  "pt": "Descer para a cidade"
+ },
  {"ja": "まわりを 読みこみ中… 少し待ってね", "en": "Loading the area… One moment!", "ko": "주변을 불러오는 중… 잠깐만 기다려 줘", "zh-cn": "正在加载周围… 请稍等", "zh-tw": "正在載入周圍… 請稍等", "th": "กำลังโหลดพื้นที่รอบตัว… รอสักครู่นะ", "id": "Memuat area sekitar… Tunggu sebentar ya", "vi": "Đang tải khu vực xung quanh… Chờ một chút nhé", "es": "Cargando la zona… ¡Un momento!", "pt": "Carregando a área… Só um momento!"}
 ]

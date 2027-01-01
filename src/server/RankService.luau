@@ -454,13 +454,14 @@ end
 -- とぶ先の姿勢をさがす: 名所の前と まわり 6 か所の 1 か所ずつで、上から下へ当たる面を順に見る。
 -- 名所の高さ＋60 より上の面（屋根・高架）は通りぬけて下を調べ、立てる面で、予定の姿勢が入る所を返す。
 -- 通りぬけた面のリストは 1 か所ごとに作りなおす（となりの候補で同じ床を無視しない。Codex P1）
-local function findPivot(x: number, z: number, fromY: number, char: Model, hum: Humanoid, root: BasePart, maxUp: number?, budget: { n: number }?): CFrame?
+local function findPivot(x: number, z: number, fromY: number, char: Model, hum: Humanoid, root: BasePart, maxUp: number?, budget: { n: number }?, face: Vector3?): CFrame?
 	local _, charSize = char:GetBoundingBox()
 	local step = math.max(4, math.max(charSize.X, charSize.Z) + 1)
 	local offsets = { Vector2.zero, Vector2.new(step, 0), Vector2.new(-step, 0), Vector2.new(0, -step), Vector2.new(step, -step), Vector2.new(-step, -step), Vector2.new(0, -2 * step) }
 	local lift = root.Position.Y - char:GetPivot().Position.Y
 	local hip = hum.HipHeight + root.Size.Y / 2
-	local rot = char:GetPivot().Rotation
+	-- face = 着いた時に向く方（STORE-GYMS-001: 大橋・荒江はジムのビルの方）。無ければ今の向きのまま
+	local rot = if face then CFrame.lookAt(Vector3.zero, face) else char:GetPivot().Rotation
 	for _, o in ipairs(offsets) do
 		local px, pz = x + o.X, z + o.Y
 		local skip = allChars()
@@ -553,11 +554,12 @@ local function warpPivot(row, char: Model, hum: Humanoid, root: BasePart): CFram
 			end
 		end
 	end
-	return findPivot(target.X, target.Z, target.Y, char, hum, root)
+	local area = if RealCity.enabled() then RealCity.area(row.id) else nil
+	return findPivot(target.X, target.Z, target.Y, char, hum, root, nil, nil, area and area.look)
 end
 
-local function busy(player): boolean
-	if player:GetAttribute("FightReady") == true or player:GetAttribute("StreetReady") == true then
+local function busy(player, streetOk: boolean?): boolean
+	if player:GetAttribute("FightReady") == true or (player:GetAttribute("StreetReady") == true and not streetOk) then
 		return true -- ジムのモンコン・試合・観戦・街のモンコン
 	end
 	if player:GetAttribute("GiantTry") == true or player:GetAttribute("OnboardMoving") == true or player:GetAttribute("BodySizing") == true then
@@ -585,6 +587,19 @@ local function busy(player): boolean
 		return true -- 神さまとの勝負
 	end
 	return false
+end
+
+-- STORE-GYMS-001: エレベーター（StoreLift）も、ワープと同じ時は動かさない。ただし街のモンコンを着けているだけなら乗れる
+function RankService.moveBusy(player): boolean
+	if (player:GetAttribute("BodyScale") or 1) > 1.5 then
+		return true
+	end
+	return busy(player, true)
+end
+
+-- サーバーが体を動かした（とびうつりに数えない）
+function RankService.moved(player, position: Vector3)
+	lastSpot[player] = { p = position, t = os.clock() }
 end
 
 local function onWarp(player, id)
@@ -632,13 +647,14 @@ local function onWarp(player, id)
 		return
 	end
 	lastWarp[player] = now
+	local area = if RealCity.enabled() then RealCity.area(id) else nil
+	send(player, "warpGo", { id = id, look = area and area.look }) -- look = 着いた時にカメラが向く方（大橋・荒江だけ）
 	-- LOAD-WAIT-001: 行き先のまわりを先に届けはじめる（届くまでは待たない。着いた時に体が止まる時間を短くする）
 	task.spawn(function()
 		pcall(function()
 			player:RequestStreamAroundAsync(pivot.Position, 5)
 		end)
 	end)
-	send(player, "warpGo", { id = id })
 	task.wait(R.WARP_FADE)
 	-- 暗くなるあいだに、たおれた・体が変わった・大きくなった・何かを始めたら、とばない
 	if not alive(player) or player.Character ~= char or busy(player) or hum.Health <= 0 or root.Parent ~= char
