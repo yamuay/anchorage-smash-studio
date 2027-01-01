@@ -1667,6 +1667,14 @@
       "owner": "claude",
       "depends_on": ["GOD-TALK-002"],
       "notes": "オーナー 2027-01-01「説明パネルのメッセージが切れています。デバイスによって全メッセージがパネルに収まるように調整してください」。板の形と字の大きさだけ。足した文なし。Studio Play・Codex・実機・人間の Play は NOT RUN"
+    },
+    {
+      "id": "PLAY-STEPS-SEND-001",
+      "title": "行動の記録を、長く遊んだ回でもぬけずに送る（1 つの束の失敗で、ほかの束を止めない）",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["PLAY-STEPS-003"],
+      "notes": "運営用の記録の送り方だけ（遊び・画面・保存・送る中身・送り先は同じ）。Config.PLAY_LOG.STEPS_KEEP_GOING = false で前と同じ。Apps Script は変えない。効いたかは公開のあと、roblox_play_log と roblox_play_steps の 3 分以上の回の数をくらべて見る。本番での確かめは NOT RUN"
     }
   ]
 }

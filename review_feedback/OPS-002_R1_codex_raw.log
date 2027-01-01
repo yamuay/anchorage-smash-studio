@@ -380,9 +380,9 @@ exec
 "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'git -c core.quotepath=false show --format=fuller 6f36a0d' in C:\Users\aston\cursor\anchorage-smash-studio
  succeeded in 154ms:
 commit 6f36a0dd4de556f4dd15e1ba7110b53c533cdf17
-Author:     yamuay <astonish.00@gmail.com>
+Author:     yamuay <[メールアドレスは消した]>
 AuthorDate: Sun Nov 22 15:21:31 2026 +0900
-Commit:     yamuay <astonish.00@gmail.com>
+Commit:     yamuay <[メールアドレスは消した]>
 CommitDate: Sun Nov 22 15:21:31 2026 +0900
 
     chore(ops): OPS-002 role revision (Codex/Grok plan+review, Claude implements) and /team-cycle review loop

@@ -107,9 +107,10 @@ local task = { spawn = function(f) if spawnRun then f() end end, wait = function
 local os = fakeOs
 local Enum = nil -- luau CLI には Enum がない。属性のテスト（PLAY-LOG-006）の間だけまねを入れる
 local require = function(x) if x == "CFG" then return Config end error("require " .. tostring(x)) end
-local S = (function()
+local function makeModule()
 --@@MODULE@@
-end)()
+end
+local S = makeModule()
 
 check(S._jst(1765258205) == "2025-12-09 14:30:05", "日本時間の文字（UTC+9）")
 
@@ -553,4 +554,82 @@ for i = nP7 + 1, #posts do
 	if string.find(posts[i].Body, '"kind":"steps"', 1, true) then stepsSent = true end
 end
 check(#posts > nP7 and not stepsSent, "閉じるときの期限をこえたら、行動の束は送らない（だれが・いつ は送る）")
+-- PLAY-STEPS-SEND-001: 転送のエラーが続いても、あとから出た子の行動の束が止まらない
+do
+	local P = Config.PLAY_LOG
+	local function idsFrom(k)
+		local out = {}
+		for i = k + 1, #posts do
+			if string.find(posts[i].Body, '"kind":"steps"', 1, true) then
+				table.insert(out, (string.match(posts[i].Body, '"batch":"(g%d+)"')))
+			end
+		end
+		return out
+	end
+	local function clear()
+		local a1, a2 = S._steps()
+		table.clear(a1) table.clear(a2)
+		local b1, b2 = S._rows()
+		table.clear(b1) table.clear(b2)
+	end
+	local function fresh() -- 前のテストの閉じる期限をもどすため、閉じていないモジュールをもう 1 つ作る
+		return makeModule()
+	end
+	clear()
+	S = fresh()
+	P.STEPS_BATCH = 1
+	P.MAX_QUEUE = 50
+	nextBody = '{"ok":true,"kind":"steps","n":1}'
+	redirectMode = "throw"
+	-- 前の決まり（false）: 1 つ目で止まる
+	P.STEPS_KEEP_GOING = false
+	S.addSteps(10, "new", "town", {}, {}) S.addSteps(20, "new", "town", {}, {}) S.addSteps(600, "new", "town", {}, {})
+	local k = #posts
+	S._flush(false)
+	check(#idsFrom(k) == 1, "STEPS_KEEP_GOING = false なら前と同じ（1 つ失敗したら止まる）")
+	clock += 60
+	S._flush(false)
+	check(#idsFrom(k) == 1, "false なら 60 秒後もまだ待っている")
+	-- 新しい決まり
+	S = fresh()
+	P.STEPS_KEEP_GOING = true
+	S.addSteps(10, "new", "town", {}, {}) S.addSteps(20, "new", "town", {}, {}) S.addSteps(600, "new", "town", {}, {})
+	k = #posts
+	S._flush(false)
+	local one = idsFrom(k)
+	check(#one == 3 and one[1] ~= one[2] and one[2] ~= one[3], "転送のエラーでも、並んでいる束を全部 1 回ずつ送る")
+	clock += 60
+	S.addSteps(900, "back", "town", {}, {})
+	k = #posts
+	S._flush(false)
+	local two = idsFrom(k)
+	check(#two == 4 and not table.find(one, two[1]), "60 秒後にまた送る・まだ送っていない束が先")
+	clock += 60
+	S._flush(false)
+	clock += 60
+	S._flush(false)
+	check(#(select(2, S._steps())) == 0, "転送のエラーの束も 3 回まで（たまり続けない）")
+	-- ほかの失敗では、前と同じように止まって間をあける
+	redirectMode = nil
+	nextBody = "<html>error</html>"
+	S.addSteps(10, "new", "town", {}, {}) S.addSteps(20, "new", "town", {}, {})
+	k = #posts
+	clock += 10000
+	S._flush(false)
+	S._flush(false)
+	check(#idsFrom(k) == 1, "ほかの失敗なら 1 つで止まって間をあける")
+	-- 閉じるとき: ほかの失敗でも残りの束へ進む・送っていない束が先
+	S.addSteps(1200, "new", "town", {}, {})
+	playerList = {}
+	local keepSpawn = spawnRun
+	spawnRun = false -- init の送りのくり返しは動かさない
+	S.init()
+	spawnRun = keepSpawn
+	k = #posts
+	closeCb()
+	local three = idsFrom(k)
+	check(#three == 3 and three[1] ~= three[2] and three[2] ~= three[3] and three[1] ~= three[3], "閉じるときは、失敗しても残りの束を 1 回ずつ送る")
+	P.STEPS_KEEP_GOING = nil
+	nextBody = '{"ok":true}'
+end
 print("all ok")
