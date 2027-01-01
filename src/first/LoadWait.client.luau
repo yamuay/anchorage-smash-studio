@@ -65,6 +65,15 @@ gui.Parent = player:WaitForChild("PlayerGui")
 GuiService:SetGameplayPausedNotificationEnabled(false)
 
 local Localizer = nil
+-- 訳に失敗しても知らせは出す（はじめの字のまま）
+local function retext()
+	if Localizer then
+		local ok, text = pcall(Localizer.t, TEXT)
+		if ok and type(text) == "string" and text ~= "" then
+			label.Text = text
+		end
+	end
+end
 local round = 0
 local function refresh()
 	round += 1
@@ -77,10 +86,8 @@ local function refresh()
 		if round ~= mine or not player.GameplayPaused then
 			return
 		end
-		if Localizer then
-			label.Text = Localizer.t(TEXT)
-		end
 		gui.Enabled = true
+		retext()
 	end)
 end
 player:GetPropertyChangedSignal("GameplayPaused"):Connect(refresh)
@@ -92,7 +99,7 @@ local ok, module = pcall(function()
 end)
 if ok then
 	Localizer = module
-	label.Text = module.t(TEXT)
+	retext()
 else
 	warn("[LoadWait] 言語の表を読めない: " .. tostring(module))
 end
