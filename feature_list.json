@@ -1691,6 +1691,14 @@
       "owner": "claude",
       "depends_on": ["TOWN-REALMAP-001", "LOAD-WAIT-001"],
       "notes": "オーナー 2027-01-01「新しい街に大橋、博多、荒江の各店舗のジムを作って配置してください」。形は place に組み立てて入れる（assets/studio/real_city/stores.luau）。本番に入れる時は街一式の 3 つのファイルを作り直す。荒江は写真がとどくまで仮の形。実機・2 人以上・本番の place・人間の Play は NOT RUN"
+    },
+    {
+      "id": "LOAD-WAIT-002",
+      "title": "「読みこみ中」の知らせを、スマホの横向き・たて向きで「大きく／小さく」のボタンに重ならない所に出す",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["LOAD-WAIT-001"],
+      "notes": "版 1106 の確認で見つかった重なりの直し。置き場と幅だけ。足した文なし。実機・本番の place・人間の Play は NOT RUN"
     }
   ]
 }
