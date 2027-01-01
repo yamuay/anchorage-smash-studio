@@ -535,6 +535,7 @@ local function warpPivot(row, char: Model, hum: Humanoid, root: BasePart): CFram
 	if not target then
 		return nil
 	end
+	RealCity.bringNear(target) -- TOWN-REALMAP-001: まだ出していないビルの中に立たせない
 	local real = if row.lm and RealCity.enabled() and not RealCity.area(row.id) then RealLandmarks.get(row.lm) else nil
 	if real then
 		local budget = { n = WARP_RAYS }

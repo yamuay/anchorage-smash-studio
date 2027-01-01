@@ -27,6 +27,10 @@
 
 もう組んだ place に、扉・名所・道すじの表だけを入れ直す時は `data.luau`。はじめから組む時は `pre.luau` → `landmarks.luau` → `asm.luau` → `look.luau` → `rail.luau` → `water.luau`。コードをそろえるのは `code.luau`（`mk.py` と `srv.py` が、この PC の中だけで配ります）。
 
+## 本番に入れる
+
+`pack.luau`（写しの街一式を 3 つのファイルにまとめる）→ 上げる → `place.luau`（1 回で入れる）。ふだんの公開に混ざっていないかは `clean.luau` で見る。順番と決まりは [docs/REALMAP_RELEASE.md](../../../docs/REALMAP_RELEASE.md)。
+
 ## 上げた部品
 
 | 部品 | 番号 |
