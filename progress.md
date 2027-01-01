@@ -12,9 +12,10 @@
 - 変えないこと: 送る中身・送り先・だれが・いつ が先の決まり・同じ束は 3 回まで・Apps Script・遊び・画面・保存。
 - 数字の読み方: この直しが公開されるまで、5 分以上・10 分以上は `roblox_play_log` の A〜C 列で数える。`roblox_play_steps` の長い回・ステージ 2 から先は、少なめに出ているとみて読む。
 - 変えたファイル: `src/server/PlayLogService.luau`・`src/shared/Config.luau`・`scripts/test-playlog.luau`・`docs/SPEC.md`・`docs/SAFETY_MATRIX.md`・`feature_list.json`・この記録。ついでに `review_feedback/OPS-002_R1_codex_raw.log` からメールアドレス 2 か所を消した（リポジトリが公開のため。前のコミットには残る）。
-- テスト: `python scripts/test-playlog.py` 全部 ok（足した 7 つ: 前と同じに戻せる 2・止まらない・送っていない束が先・3 回まで・ほかの失敗では間をあける・閉じるときに残りを送る）。
+- Codex 1 回目（afefff2・1/10 回・exit 0）: P0 なし、P1 1・P2 2・P3 1 → 全部直した。①送っている途中に閉じると、古い束の送り直しが新しい行を追いこす → 閉じはじめたら、ふつうの送りは次の束を取らない ②答えの来ない POST で閉じる 30 秒をこえうる → 27 秒（CLOSE_HARD）で待つのをやめる ③送り直しが集中する → ふつうの送り 1 回は 10 束まで（STEPS_PER_FLUSH） ④テストが弱い → 送った回数と順番を数える。
+- テスト: `python scripts/test-playlog.py` 全部 ok（前と同じに戻せる・止まらない・送っていない束が先・ちょうど 3 回・ほかの失敗では間をあける・1 回の上限・送っている途中に閉じる・答えの来ない POST）。
 - 人間が見る 5 項目: ①いつもどおり遊べる ②公開のあと `roblox_play_steps` に新しい行が入る ③3 分以上の回の行の数が `roblox_play_log` に近づく ④同じ行が 2 回並ばない ⑤`roblox_play_log` の入り方が変わらない。
-- NOT RUN: 本番での送り・Studio Play・Codex・人間の Play。
+- NOT RUN: 本番での送り・Studio Play・Codex 2 回目（直したあと）・人間の Play。
 
 ## TALK-FULL-TEXT-001 説明の板に全文を入れる — Claude 2027-01-01
 
