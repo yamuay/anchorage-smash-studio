@@ -186,7 +186,8 @@ local function post(b)
 		-- 限界（Codex A1 P1）: エラーからは転送先も受け口の答えも読めないので、受け口がことわった回（合いことば・いそがしい）や、
 		-- doPost の前の転送でも同じ印がつく。そのときは だれが・いつ がまだ書かれていないのに行動の束が先に出ることがある。
 		-- だれが・いつ の束は残って送り直されるので失われない。順番が入れかわるだけ
-		if not isSteps and kind == "redirect" then
+		-- PLAY-STEPS-SEND-001: 行動の束にも印をつける（flushSteps が、送りを止める失敗と分けるため）
+		if kind == "redirect" then
 			b.redir = true
 		end
 		failCode(kind, nil)
@@ -321,8 +322,33 @@ local function namedWaiting(): boolean
 	return false
 end
 
+-- PLAY-STEPS-SEND-001（2027-01-01）: 本番では、届いていても転送のエラーで答えを読めないことがある（PLAY-STEPS-002）。
+-- 前は行動の束が 1 つ失敗するたびに送りを止めて長く待ったので、同じサーバーであとから出た子（長く遊んだ子に多い）の束が並んだまま残り、
+-- サーバーが閉じるときも先頭の古い束を送り直して止まり、新しい束は 1 回も送られずに消えた。STEPS_KEEP_GOING = true なら:
+--   ・転送のエラーの束は止まらず次の束へ進む（送り直しは次の FLUSH から・STEPS_TRIES 回まで・シート側は同じ束を 2 回書かない）。
+--   ・まだ送った回数の少ない束から送る。
+--   ・閉じるときは、ほかの失敗でも次の束へ進む（もう次の機会がない。期限 stepDeadline までなのは同じ）。
+--   ・ふつうの送り 1 回で送るのは STEPS_PER_FLUSH 束まで（だれが・いつ の送りと HTTP の回数を分け合うため。Codex A1 P2）。
+-- だれが・いつ が先の決まりと、ほかの失敗（受け口が古い・番号がちがう など）で間をあける決まりは変えない
+local function keepGoing(): boolean
+	return C.STEPS_KEEP_GOING == true
+end
+
+-- 次に送る束の番号（送った回数がいちばん少ない物の先頭）。この回でもう送った束は選ばない
+local function nextStep(sent: { [any]: boolean }): number?
+	local best = nil
+	for i, b in ipairs(stepBatches) do
+		if not sent[b] and (best == nil or b.tries < stepBatches[best].tries) then
+			best = i
+		end
+	end
+	return best
+end
+
+local closing = false -- サーバーが閉じはじめたか（ふつうの送りは、次の束を取る前にやめて、閉じるときの送りにゆずる。Codex A1 P1）
+
 local function flushSteps(force)
-	if stepActive then
+	if stepActive or (closing and not force and keepGoing()) then
 		return
 	end
 	if not force and os.clock() < stepNextTry then
@@ -336,21 +362,35 @@ local function flushSteps(force)
 		return
 	end
 	stepActive = true
-	for _ = 1, #stepBatches do
+	local sent = {} -- この回で送った束
+	local most = #stepBatches
+	if keepGoing() and not force and type(C.STEPS_PER_FLUSH) == "number" then
+		most = math.min(most, math.max(1, C.STEPS_PER_FLUSH))
+	end
+	for _ = 1, most do
+		if closing and not force and keepGoing() then
+			break -- 閉じるときの送り（force）が、新しく足した行もふくめて選び直す
+		end
 		-- active も毎回見る（おそい行動の POST の間に、つぎの だれが・いつ の送りが始まっていたら、そちらを先に）
 		if os.clock() >= stepDeadline or namedWaiting() or active > 0 then
 			break
 		end
-		local b = table.remove(stepBatches, 1)
+		local at: number? = if keepGoing() then nextStep(sent) else 1
+		local b = at and table.remove(stepBatches, at)
 		if not b then
 			break
 		end
+		sent[b] = true
 		if post(b) then
 			stepStreak = 0
 		else
 			b.tries += 1
+			local goOn = keepGoing() and (b.redir == true or stepDeadline < math.huge)
 			if b.tries < C.STEPS_TRIES then
-				table.insert(stepBatches, 1, b)
+				table.insert(stepBatches, if goOn then #stepBatches + 1 else 1, b)
+			end
+			if goOn then
+				continue
 			end
 			stepStreak += 1
 			stepNextTry = os.clock() + math.min(C.FLUSH * 2 ^ stepStreak, C.MAX_BACKOFF)
@@ -500,6 +540,8 @@ function PlayLogService.init()
 		end
 	end)
 	game:BindToClose(function()
+		closing = true
+		local hardStop = os.clock() + (C.CLOSE_HARD or 27) -- PLAY-STEPS-SEND-001（Codex A1 P2）: Roblox が待つのは 30 秒まで
 		stepDeadline = os.clock() + C.STEPS_CLOSE -- 行動の記録は、閉じはじめてからこの秒まで
 		-- 閉じるときに残っている人は、いまの時刻で出たことにする
 		local now = os.time()
@@ -514,8 +556,27 @@ function PlayLogService.init()
 		while active > 0 and os.clock() < deadline do
 			task.wait(0.2)
 		end
-		flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る
-		flushSteps(true) -- だれが・いつ を送り終えてから。残り時間（stepDeadline）の中だけ
+		flush(true) -- 待ちきれなくても、残りの束（閉じるときに足した行をふくむ）は送る。だれが・いつ は前と同じで、ここで終わりまで待つ
+		local function last()
+			-- PLAY-STEPS-SEND-001: 送っている途中の行動の束（1 つだけ）が終わるのを待ってから残りを送る（前は、待たずにあきらめていた）
+			while keepGoing() and stepActive and os.clock() < stepDeadline do
+				task.wait(0.2)
+			end
+			flushSteps(true) -- だれが・いつ を送り終えてから。残り時間（stepDeadline）の中だけ
+		end
+		if not keepGoing() then
+			last()
+			return
+		end
+		-- 行動の束だけは、答えの来ない POST があっても hardStop で待つのをやめる（だれが・いつ は打ち切らない。Codex A2 P2）
+		local done = false
+		task.spawn(function()
+			last()
+			done = true
+		end)
+		while not done and os.clock() < hardStop do
+			task.wait(0.2)
+		end
 	end)
 end
 

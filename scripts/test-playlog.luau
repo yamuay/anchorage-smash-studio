@@ -103,13 +103,16 @@ local game = {
 local typeof = type
 local warn = function() end
 local spawnRun = false -- init の送りのくり返し（while true）は動かさない。init のあとの task.spawn はすぐ動かす
-local task = { spawn = function(f) if spawnRun then f() end end, wait = function() end }
+local spawnFn = function(f) f() end -- PLAY-STEPS-SEND-001 のテストでは別のコルーチンで動かす
+local waitFn = function() end
+local task = { spawn = function(f) if spawnRun then spawnFn(f) end end, wait = function(t) waitFn(t) end }
 local os = fakeOs
 local Enum = nil -- luau CLI には Enum がない。属性のテスト（PLAY-LOG-006）の間だけまねを入れる
 local require = function(x) if x == "CFG" then return Config end error("require " .. tostring(x)) end
-local S = (function()
+local function makeModule()
 --@@MODULE@@
-end)()
+end
+local S = makeModule()
 
 check(S._jst(1765258205) == "2025-12-09 14:30:05", "日本時間の文字（UTC+9）")
 
@@ -553,4 +556,166 @@ for i = nP7 + 1, #posts do
 	if string.find(posts[i].Body, '"kind":"steps"', 1, true) then stepsSent = true end
 end
 check(#posts > nP7 and not stepsSent, "閉じるときの期限をこえたら、行動の束は送らない（だれが・いつ は送る）")
+-- PLAY-STEPS-SEND-001: 転送のエラーが続いても、あとから出た子の行動の束が止まらない
+do
+	local P = Config.PLAY_LOG
+	local function idsFrom(k)
+		local out = {}
+		for i = k + 1, #posts do
+			if string.find(posts[i].Body, '"kind":"steps"', 1, true) then
+				table.insert(out, (string.match(posts[i].Body, '"batch":"(g%d+)"')))
+			end
+		end
+		return out
+	end
+	local function clear()
+		local a1, a2 = S._steps()
+		table.clear(a1) table.clear(a2)
+		local b1, b2 = S._rows()
+		table.clear(b1) table.clear(b2)
+	end
+	local function fresh() -- 前のテストの閉じる期限をもどすため、閉じていないモジュールをもう 1 つ作る
+		return makeModule()
+	end
+	clear()
+	S = fresh()
+	P.STEPS_BATCH = 1
+	P.MAX_QUEUE = 50
+	nextBody = '{"ok":true,"kind":"steps","n":1}'
+	redirectMode = "throw"
+	-- 前の決まり（false）: 1 つ目で止まる
+	P.STEPS_KEEP_GOING = false
+	S.addSteps(10, "new", "town", {}, {}) S.addSteps(20, "new", "town", {}, {}) S.addSteps(600, "new", "town", {}, {})
+	local k = #posts
+	S._flush(false)
+	check(#idsFrom(k) == 1, "STEPS_KEEP_GOING = false なら前と同じ（1 つ失敗したら止まる）")
+	clock += 60
+	S._flush(false)
+	check(#idsFrom(k) == 1, "false なら 60 秒後もまだ待っている")
+	-- 新しい決まり
+	S = fresh()
+	P.STEPS_KEEP_GOING = true
+	S.addSteps(10, "new", "town", {}, {}) S.addSteps(20, "new", "town", {}, {}) S.addSteps(600, "new", "town", {}, {})
+	k = #posts
+	local kAll = k
+	S._flush(false)
+	local one = idsFrom(k)
+	check(#one == 3 and one[1] ~= one[2] and one[2] ~= one[3], "転送のエラーでも、並んでいる束を全部 1 回ずつ送る")
+	clock += 60
+	S.addSteps(900, "back", "town", {}, {})
+	k = #posts
+	S._flush(false)
+	local two = idsFrom(k)
+	check(#two == 4 and not table.find(one, two[1]), "60 秒後にまた送る・まだ送っていない束が先")
+	for _ = 1, 4 do
+		clock += 60
+		S._flush(false)
+	end
+	local times = {}
+	for _, id in ipairs(idsFrom(kAll)) do times[id] = (times[id] or 0) + 1 end
+	local kinds, exact = 0, true
+	for _, n in pairs(times) do kinds += 1 exact = exact and n == 3 end
+	check(#(select(2, S._steps())) == 0 and kinds == 4 and exact, "転送のエラーの束は、どれもちょうど 3 回送ってから捨てる")
+	-- ほかの失敗では、前と同じように止まって間をあける
+	redirectMode = nil
+	nextBody = "<html>error</html>"
+	S.addSteps(10, "new", "town", {}, {}) S.addSteps(20, "new", "town", {}, {})
+	k = #posts
+	clock += 10000
+	S._flush(false)
+	S._flush(false)
+	check(#idsFrom(k) == 1, "ほかの失敗なら 1 つで止まって間をあける")
+	local failedId = idsFrom(k)[1]
+	-- 閉じるとき: ほかの失敗でも残りの束へ進む・送っていない束が先
+	S.addSteps(1200, "new", "town", {}, {})
+	playerList = {}
+	local keepSpawn = spawnRun
+	spawnRun = false -- init の送りのくり返しは動かさない
+	S.init()
+	spawnRun = keepSpawn
+	k = #posts
+	closeCb()
+	local three = idsFrom(k)
+	check(#three == 3 and three[1] ~= three[2] and three[2] ~= three[3] and three[1] ~= three[3], "閉じるときは、失敗しても残りの束を 1 回ずつ送る")
+	check(three[3] == failedId and three[1] ~= failedId and three[2] ~= failedId, "閉じるときは、まだ送っていない束が先・送り直しは最後")
+	-- ふつうの送り 1 回の上限
+	S = fresh()
+	P.STEPS_PER_FLUSH = 2
+	redirectMode = "throw"
+	for i = 1, 5 do S.addSteps(i * 10, "new", "town", {}, {}) end
+	k = #posts
+	S._flush(false)
+	check(#idsFrom(k) == 2, "ふつうの送り 1 回は STEPS_PER_FLUSH 束まで")
+	redirectMode = nil
+	-- 送っている途中にサーバーが閉じた: 途中の 1 つのあと、閉じるときに足した行が古い束の残りより先
+	S = fresh()
+	P.STEPS_PER_FLUSH = 10
+	nextBody = '{"ok":true,"kind":"steps","n":1}'
+	local keep2 = spawnRun
+	spawnRun = false
+	S.init()
+	spawnRun = keep2
+	local _, sb = S._steps()
+	for i = 1, 3 do table.insert(sb, { id = "g90" .. i, rows = {}, kind = "steps", tries = 1 }) end
+	S.onClose(function() S.addSteps(1500, "new", "town", {}, {}) end)
+	spawnFn = function(f) coroutine.wrap(f)() end
+	waitFn = function() coroutine.yield() end
+	duringPost = function() coroutine.yield() end
+	k = #posts
+	local normal = coroutine.create(function() S._flush(false) end)
+	assert(coroutine.resume(normal)) -- 1 つ目の POST の答えを待っている
+	local spawned = {}
+	spawnFn = function(f) local c = coroutine.create(f) table.insert(spawned, c) assert(coroutine.resume(c)) end
+	local close = coroutine.create(closeCb)
+	assert(coroutine.resume(close))
+	check(#idsFrom(k) == 1 and coroutine.status(close) == "suspended", "途中の POST が終わるのを待つ")
+	assert(coroutine.resume(normal)) -- 答えが来た
+	check(#idsFrom(k) == 1, "閉じはじめたら、ふつうの送りは次の束を取らない")
+	assert(coroutine.resume(spawned[1]))
+	local four = idsFrom(k)
+	check(#four == 4 and string.sub(four[2], 1, 3) ~= "g90", "閉じるときに足した行の束が、古い束の送り直しより先")
+	assert(coroutine.resume(close))
+	check(coroutine.status(close) == "dead", "送り終えたら、閉じる待ちも終わる")
+	-- 答えの来ない POST: CLOSE_HARD で待つのをやめる
+	S = fresh()
+	spawnRun = false
+	S.init()
+	spawnRun = keep2
+	S.addSteps(60, "new", "town", {}, {})
+	duringPost = function() coroutine.yield() end
+	local close2 = coroutine.create(closeCb)
+	assert(coroutine.resume(close2))
+	clock += 26
+	assert(coroutine.resume(close2))
+	check(coroutine.status(close2) == "suspended", "27 秒までは待つ")
+	clock += 2
+	assert(coroutine.resume(close2))
+	check(coroutine.status(close2) == "dead", "答えの来ない POST があっても、27 秒で待つのをやめる")
+	-- だれが・いつ の送りは CLOSE_HARD で打ち切らない（前と同じで、終わりまで待つ）
+	S = fresh()
+	spawnRun = false
+	S.init()
+	spawnRun = keep2
+	for i = 1, 3 do
+		local q = { UserId = 2000 + i, Name = "kid_end" .. i }
+		addedCb(q) removingCb(q)
+	end
+	P.MAX_BATCH = 2
+	duringPost = function() coroutine.yield() end
+	k = #posts
+	local close3 = coroutine.create(closeCb)
+	assert(coroutine.resume(close3)) -- 1 つ目の だれが・いつ の束の答えを待っている
+	clock += 28
+	assert(coroutine.resume(close3)) -- 28 秒で答えが来た
+	local named = 0
+	for i = k + 1, #posts do
+		if string.find(posts[i].Body, "kid_end", 1, true) then named += 1 end
+	end
+	check(named == 2, "だれが・いつ の束は、27 秒をこえても残りを送る")
+	spawnFn = function(f) f() end
+	waitFn = function() end
+	duringPost = nil
+	P.STEPS_KEEP_GOING = nil
+	nextBody = '{"ok":true}'
+end
 print("all ok")
