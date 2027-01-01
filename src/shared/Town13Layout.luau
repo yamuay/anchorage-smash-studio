@@ -25,7 +25,8 @@ Town13Layout.EAST_SHIFT = 58 -- TOWN-038: 18 → 58。那珂川から東（博�
 Town13Layout.AVENUE = 12 -- 大通りの、ビルの面から面まで
 
 -- 陸の広さ。海は z < 0。外には見えない壁を置く（海側の壁は、今の街と同じ z = -11）
-Town13Layout.LAND = { x0 = -285, x1 = 340, z0 = 0, z1 = 292 } :: Rect -- 糸島（東）と宗像・福津（西）の地区まで広げた（TOWN-037・PR #208）
+-- EXPAND-AREAS-001: 春日市・那珂川市・糸島市・糟屋郡まで広げるため、南側と西側を拡張
+Town13Layout.LAND = { x0 = -320, x1 = 420, z0 = 0, z1 = 420 } :: Rect -- 糸島をさらに西へ、春日・那珂川を南へ、糟屋を東へ広げた
 Town13Layout.SEA_FRONT = 11
 
 -- 区画（街の座標）。owner = その区画に物を置く機能 ID。重ならないことは、計画の表で確かめてある
@@ -34,7 +35,7 @@ Town13Layout.LOTS = {
 	harbor = { owner = "TOWN-019", rect = { x0 = -71, x1 = -28, z0 = 2, z1 = 30 } }, -- 魚市場と港のタワー。扉を出て左（長浜の鮮魚市場は、ジムの左の海ぞい）。那珂川の西の岸〔x −71.5〕から広場の屋台〔x −26.5〕の手前まで
 	river = { owner = "TOWN-019", rect = { x0 = -83.5, x1 = -71.5, z0 = -11, z1 = 155.5 } }, -- 那珂川（水と橋。南の道〔z 156〜〕の手前で終わる）
 	beach = { owner = "TOWN-023", rect = { x0 = 179, x1 = 285, z0 = -11, z1 = 30 } }, -- 百道の浜（ラリー・波・写真・海の家）。TOWN-039: 大濠の池より先へ（REALMAP.momochi の x +95）
-	hakataOld = { owner = "TOWN-021", rect = { x0 = -190, x1 = -92, z0 = 4, z1 = 48 } }, -- 博多の町（お祭りの神社・走る舁き山・アーケード）
+	hakataOld = { owner = "TOWN-021", rect = { x0 = -190, x1 = -92, z0 = 4, z1 = 48 } }, -- 博多の町（お祭りの神社・走る舆き山・アーケード）
 	nakasu = { owner = "TOWN-021", rect = { x0 = -90, x1 = -83.5, z0 = 4, z1 = 108 } }, -- 那珂川の東の岸（屋台）
 	dazaifu = { owner = "TOWN-020", rect = { x0 = -46, x1 = 42, z0 = 168, z1 = 272 } }, -- 太宰府
 	homan = { owner = "TOWN-020", rect = { x0 = 42, x1 = 160, z0 = 164, z1 = 284 } }, -- 宝満山（中心 x 100・z 224）
@@ -42,7 +43,7 @@ Town13Layout.LOTS = {
 	jr = { owner = "TOWN-022", rect = { x0 = -218, x1 = -124, z0 = 60, z1 = 72 } }, -- 博多駅のうしろの JR ふう・新幹線ふう
 	tenjinRail = { owner = "TOWN-022", rect = { x0 = 23.8, x1 = 30.2, z0 = 34, z1 = 160 } }, -- 天神の高架（大通りの上も通る）
 	airport = { owner = "TOWN-022", rect = { x0 = -215, x1 = -112, z0 = 150, z1 = 180 } }, -- 滑走路とさく（TOWN-038: ターミナル〔z 〜148.5〕のすぐうしろ。さく x -208〜-113・z 151〜173）
-	hakozaki = { owner = "TOWN-033", rect = { x0 = -224, x1 = -192, z0 = 0.5, z1 = 58 } }, -- 筥崎宮（参道が海へ向く）
+	hakozaki = { owner = "TOWN-033", rect = { x0 = -224, x1 = -192, z0 = 0.5, z1 = 58 } }, -- 筱崎宮（参道が海へ向く）
 	sumiyoshi = { owner = "TOWN-033", rect = { x0 = -224, x1 = -191, z0 = 86, z1 = 107.6 } }, -- 住吉神社と楽水園
 	tochoji = { owner = "TOWN-033", rect = { x0 = -111.5, x1 = -90.5, z0 = 139, z1 = 155 } }, -- 東長寺（五重の塔の南。北の間のビル f47・f48〔z 〜138.5〕をよける）
 	tochojiPath = { owner = "TOWN-033", rect = { x0 = -127, x1 = -111.5, z0 = 139, z1 = 150 } }, -- 東長寺の参道（空港の区画〔z 150〜〕の手前まで）
@@ -56,6 +57,11 @@ Town13Layout.LOTS = {
 	mall = { owner = "TOWN-MALL-001", rect = { x0 = -103, x1 = -66, z0 = 256, z1 = 334 } }, -- ショッピングモールとロボの広場（Town13Mall）。MALL-MOVE-SE-001（Ryota 2026-12-12「モールごと南東へ移動させて」）: 前の x −111〜−74・z 164〜242 から南へ 92・西へ 8。都市高速の環状線〔z 248〕の南・春日神社〔z 342〜〕の北・太宰府〔x 〜−112〕の西
 	mallWalk = { owner = "TOWN-MALL-001", rect = { x0 = -90, x1 = -82, z0 = 163, z1 = 256 } }, -- MALL-MOVE-SE-001: 南の道〔z 〜163〕からモールの広場への歩道（都市高速の柱 x −92.75・−78.75 の間をくぐる）
 	mallSide = { owner = "TOWN-MALL-001", rect = { x0 = -111, x1 = -90, z0 = 251, z1 = 256 } }, -- MALL-MOVE-SE-001: 歩道のはしから東の太宰府への道の口（モールの広場を道が横切らないように）
+	-- EXPAND-AREAS-001: 新たに追加する市・郡の区画（基本のフィラー建物を置く場所）
+	kasugaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = -120, x1 = -40, z0 = 280, z1 = 380 } }, -- 春日市（春日神社の南、住宅・商業エリアを拡張）
+	nakagawaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = -200, x1 = -100, z0 = 300, z1 = 400 } }, -- 那珂川市（川の南側流域）
+	itoshimaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = 340, x1 = 420, z0 = 0, z1 = 200 } }, -- 糸島市（現在の海岸区画の西を拡張）
+	kasuyaDistrict = { owner = "EXPAND-AREAS-001", rect = { x0 = -320, x1 = -240, z0 = 100, z1 = 250 } }, -- 糟屋郡（東側の区画）
 } :: { [string]: { owner: string, rect: Rect } }
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）
