@@ -423,7 +423,10 @@ end
 -- はじめから約 17 万この部品が Workspace にあると、できたばかりのサーバーに入った子のキャラが出るまで約 10 秒かかる
 -- （写しで測った 2027-01-01: 全部 8.6〜10.5 秒・近くのますだけ 1.4 秒。サーバーが起動して 30 秒たってから入った子は 0.8 秒）。
 -- 移すまでの間も、遠い形（Far）は見えていて、こわせる建物の一覧にも入っている
-local LATER_PER_STEP = 1 -- 1 コマに出すますの数
+-- 1 コマに出すますの数。サーバーに余裕があればふやし、コマが長くなったらへらす（写しで測った 2027-01-01:
+-- 1 ますずつ 19.6 秒・4 ますずつ 9.2 秒・12 ますずつ 7.8 秒だがサーバーが約 15 コマまで落ちる）
+local LATER_MAX = 4
+local LATER_SLOW, LATER_FAST = 1 / 40, 1 / 52 -- 1 コマがこれより長ければ 1 へらす・短ければ 1 ふやす（秒）
 local NEAR_FIRST = 700 -- 人のまわり・ワープの行き先のまわりの、この studs までは先に出す（ます 1 つは 500 studs 四方）
 local waitingCells: { any } = {} -- まだ出していないます（扉に近い順）。{ m = ますの Model, p = まん中 }
 local cellsHome: Instance? = nil
@@ -459,8 +462,9 @@ local function bringLater(city: Model)
 		task.wait(0.2)
 	end
 	local t0, look = os.clock(), os.clock()
+	local perStep = 1
 	while #waitingCells > 0 do
-		for _ = 1, LATER_PER_STEP do
+		for _ = 1, perStep do
 			local q = table.remove(waitingCells, 1)
 			if q then
 				q.m.Parent = cellsHome
@@ -470,7 +474,12 @@ local function bringLater(city: Model)
 			look = os.clock()
 			bringNearPeople() -- 13 倍の体は速いので、行く先のビルが先にあるように
 		end
-		task.wait()
+		local dt = task.wait()
+		if dt > LATER_SLOW then
+			perStep = math.max(1, perStep - 1)
+		elseif dt < LATER_FAST then
+			perStep = math.min(LATER_MAX, perStep + 1)
+		end
 	end
 	city:SetAttribute("LaterSeconds", os.clock() - t0)
 end
