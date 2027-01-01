@@ -8,10 +8,12 @@
 --   Safe（StringValue） こわれない建物（神社・お寺など）の id
 --   Places（StringValue） 扉の場所と名所の一覧（JSON { door = { x, y, z, yaw }, landmarks = { { id, x, y, r, hero } } }）
 --   Traffic（StringValue） 車とバスと電車の道すじ（JSON。RealTraffic が読む）
+--   Later（Folder）   扉から遠います（中身は Cells と同じ）。最初の子のキャラが出たあとに、近い順に Cells へ移す（bringLater）
 --   Rows（Folder）    建物の四角の表（StringValue）。"#i_j" の行のあとに 1 四角 1 行 "id|x,z,hx,hz,角度,下の高さ,上の高さ"
 -- 表と部品は「北が −Z」の向きで作ってある。ジムの扉（長浜）が街の原点に来て、扉の前が −Z になるように、全体を ROOT で動かす。
 local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
@@ -417,6 +419,71 @@ local function readJson(v: Instance?): any?
 	return if ok and type(data) == "table" then data else nil
 end
 
+-- 扉から遠います（ServerStorage.RealCity.Later）を、最初の子のキャラが出たあとに、近い順に少しずつ出す。
+-- はじめから約 17 万この部品が Workspace にあると、できたばかりのサーバーに入った子のキャラが出るまで約 10 秒かかる
+-- （写しで測った 2027-01-01: 全部 8.6〜10.5 秒・近くのますだけ 1.4 秒。サーバーが起動して 30 秒たってから入った子は 0.8 秒）。
+-- 移すまでの間も、遠い形（Far）は見えていて、こわせる建物の一覧にも入っている
+-- 1 コマに出すますの数。サーバーに余裕があればふやし、コマが長くなったらへらす（写しで測った 2027-01-01:
+-- 1 ますずつ 19.6 秒・4 ますずつ 9.2 秒・12 ますずつ 7.8 秒だがサーバーが約 15 コマまで落ちる）
+local LATER_MAX = 4
+local LATER_SLOW, LATER_FAST = 1 / 40, 1 / 52 -- 1 コマがこれより長ければ 1 へらす・短ければ 1 ふやす（秒）
+local NEAR_FIRST = 700 -- 人のまわり・ワープの行き先のまわりの、この studs までは先に出す（ます 1 つは 500 studs 四方）
+local waitingCells: { any } = {} -- まだ出していないます（扉に近い順）。{ m = ますの Model, p = まん中 }
+local cellsHome: Instance? = nil
+
+-- at のまわりの、まだ出していないますを、今すぐ出す。立つ所をさがす前に呼ぶ（まだ無いビルの中に立たせない）
+function RealCity.bringNear(at: Vector3)
+	if #waitingCells == 0 or not cellsHome then
+		return
+	end
+	local rest = {}
+	for _, q in ipairs(waitingCells) do
+		if math.abs(q.p.X - at.X) <= NEAR_FIRST and math.abs(q.p.Z - at.Z) <= NEAR_FIRST then
+			q.m.Parent = cellsHome
+		else
+			table.insert(rest, q)
+		end
+	end
+	waitingCells = rest
+end
+
+local function bringLater(city: Model)
+	local function bringNearPeople(): boolean
+		local found = false
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player.Character then
+				found = true
+				RealCity.bringNear(player.Character:GetPivot().Position)
+			end
+		end
+		return found
+	end
+	while not bringNearPeople() do
+		task.wait(0.2)
+	end
+	local t0, look = os.clock(), os.clock()
+	local perStep = 1
+	while #waitingCells > 0 do
+		for _ = 1, perStep do
+			local q = table.remove(waitingCells, 1)
+			if q then
+				q.m.Parent = cellsHome
+			end
+		end
+		if os.clock() - look > 0.25 then
+			look = os.clock()
+			bringNearPeople() -- 13 倍の体は速いので、行く先のビルが先にあるように
+		end
+		local dt = task.wait()
+		if dt > LATER_SLOW then
+			perStep = math.max(1, perStep - 1)
+		elseif dt < LATER_FAST then
+			perStep = math.min(LATER_MAX, perStep + 1)
+		end
+	end
+	city:SetAttribute("LaterSeconds", os.clock() - t0)
+end
+
 -- 街を Workspace に出す。戻り値: 街の Model（用意が無ければ nil）。origin = ジムの扉の前の、街の原点（世界の位置・高さは陸の面）
 function RealCity.build(origin: Vector3): Model?
 	local kit = ServerStorage:FindFirstChild("RealCity")
@@ -466,8 +533,10 @@ function RealCity.build(origin: Vector3): Model?
 
 	local cellFolder = city:FindFirstChild("Cells")
 	local landmarks = city:FindFirstChild("Landmarks")
+	local later = kit:FindFirstChild("Later")
 	local missing = 0
 	collect(cellFolder)
+	collect(later)
 	collect(landmarks)
 	local tParts = os.clock() - t0
 	-- 部品が無い建物と、神社・お寺は、こわせる一覧に入れない
@@ -494,7 +563,7 @@ function RealCity.build(origin: Vector3): Model?
 	if cellFolder then
 		for k, lines in pairs(rowsOf) do
 			-- 名所（ます "lm"）は、いつも届くフォルダに入れる
-			local m = if k == "lm" then landmarks else cellFolder:FindFirstChild("c_" .. k)
+			local m = if k == "lm" then landmarks else cellFolder:FindFirstChild("c_" .. k) or (later and later:FindFirstChild("c_" .. k))
 			if m then
 				local v = Instance.new("StringValue")
 				v.Name = "Boxes"
@@ -539,6 +608,18 @@ function RealCity.build(origin: Vector3): Model?
 	city:SetAttribute("Buildings", #list)
 	city:SetAttribute("Missing", missing)
 	-- 始まるまでの秒（行を読む・部品を集める・表を作る・Workspace に出す）
+	if later and cellFolder then
+		cellsHome = cellFolder
+		for _, m in ipairs(later:GetChildren()) do
+			local p = m:FindFirstChildWhichIsA("BasePart", true)
+			local cf = if p then (m :: Model):GetBoundingBox() else CFrame.new(origin)
+			table.insert(waitingCells, { m = m, p = cf.Position, d = (cf.Position - origin).Magnitude })
+		end
+		table.sort(waitingCells, function(a, b)
+			return a.d < b.d
+		end)
+		task.spawn(bringLater, city)
+	end
 	city:SetAttribute("BuildSeconds", ("%.2f %.2f %.2f %.2f"):format(tRows, tParts, tReady, os.clock() - t0))
 	return city
 end

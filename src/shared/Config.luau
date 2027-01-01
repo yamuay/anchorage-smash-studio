@@ -595,7 +595,7 @@ Config.FUKUOKA_TOWN = {
 	-- ジムの扉の場所・名所の場所・乗り物の道すじは、地図のデータから作った物なので、コードに入れない（ServerStorage.RealCity の Places・Traffic）
 	-- SIZE = 街の範囲（表の座標・studs）。まわりに見えない壁を立てる
 	REALMAP = {
-		ENABLED = false,
+		ENABLED = true,
 		SIZE = { x0 = -14285, x1 = 14285, z0 = -5714, z1 = 5714 },
 		WALL_HEIGHT = 900,
 	},

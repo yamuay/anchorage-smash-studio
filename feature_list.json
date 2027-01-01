@@ -1602,7 +1602,7 @@
       "passes": false,
       "owner": "claude",
       "depends_on": ["TOWN-REAL1X-001", "TOWN-SMASH-ALL-003", "TOWN-GODS-MORE-001"],
-      "notes": "オーナー 2026-12-31。Config.FUKUOKA_TOWN.REALMAP.ENABLED = false（今までの街のまま）。形のデータは place の Workspace.Fukuoka と ServerStorage.RealCity にあり、Git には入れない。実機・3 人以上・人間の Play は NOT RUN"
+      "notes": "オーナー 2026-12-31。Config.FUKUOKA_TOWN.REALMAP.ENABLED = true（place に街が無ければ今までの街のまま）。形のデータは place の Workspace.Fukuoka と ServerStorage.RealCity にあり、Git には入れない。実機・3 人以上・人間の Play は NOT RUN"
     },
     {
       "id": "TOWN-LIGHT-001",

@@ -535,6 +535,7 @@ local function warpPivot(row, char: Model, hum: Humanoid, root: BasePart): CFram
 	if not target then
 		return nil
 	end
+	RealCity.bringNear(target) -- TOWN-REALMAP-001: まだ出していないビルの中に立たせない
 	local real = if row.lm and RealCity.enabled() and not RealCity.area(row.id) then RealLandmarks.get(row.lm) else nil
 	if real then
 		local budget = { n = WARP_RAYS }
@@ -543,6 +544,7 @@ local function warpPivot(row, char: Model, hum: Humanoid, root: BasePart): CFram
 				local a = (i - 2) * math.pi / 4 -- はじめは南（扉のある側）
 				local at = RealCity.fromMap(real.x + math.cos(a) * real.r * far, real.y + math.sin(a) * real.r * far)
 				if at and Arena.inTown(at) then
+					RealCity.bringNear(at) -- 大きい名所は、反対がわが target から 700 studs より遠いことがある
 					local pivot = findPivot(at.X, at.Z, at.Y, char, hum, root, 6, budget) -- 屋根の上でなく地面
 					if pivot then
 						return pivot
