@@ -275,6 +275,80 @@ local function cityY(x: number, z: number): (number?, boolean)
 	return hit.Position.Y, string.find(string.lower(hit.Instance.Name), "water", 1, true) ~= nil
 end
 
+-- Ground raycasts miss buildings in the last few studs of the city.
+-- Include deferred cells before they enter Workspace, and reserve an approach
+-- on both sides of the seam for a character walking in either direction.
+local function southObstacles(root: CFrame, edge: number)
+	local city = Workspace:FindFirstChild("Fukuoka")
+	local kit = ServerStorage:FindFirstChild("RealCity")
+	local obstacles = {}
+	local function scan(folder: Instance?)
+		if not folder then
+			return
+		end
+		for _, cell in ipairs(folder:GetChildren()) do
+			if cell:IsA("Model") then
+				local cf, size = cell:GetBoundingBox()
+				if math.abs(root:PointToObjectSpace(cf.Position).Z - edge) > size.Magnitude / 2 + 64 then
+					continue
+				end
+			end
+			local parts = if cell:IsA("BasePart") then { cell } else cell:GetDescendants()
+			for _, p in ipairs(parts) do
+				if not p:IsA("BasePart") or not p.CanCollide then
+					continue
+				end
+				local cf, half = root:ToObjectSpace(p.CFrame), p.Size / 2
+				local dx = cf.RightVector:Abs() * half.X + cf.UpVector:Abs() * half.Y + cf.LookVector:Abs() * half.Z
+				local q = cf.Position
+				if q.Z + dx.Z >= edge - 64 and q.Z - dx.Z <= edge + 16 then
+					table.insert(obstacles, { x = q.X, half = dx.X, top = p.Position.Y + dx.Y, bottom = p.Position.Y - dx.Y, cf = p.CFrame, extent = half })
+				end
+			end
+		end
+	end
+	scan(city and city:FindFirstChild("Cells"))
+	scan(kit and kit:FindFirstChild("Later"))
+	scan(city and city:FindFirstChild("Landmarks"))
+	return obstacles
+end
+
+-- Broad-phase axis-aligned boxes include corners that are not occupied by
+-- rotated buildings. Test the short walking approach in each part's own frame.
+-- This is a center-line probe with a small tolerance, not a full-width clearance
+-- guarantee; the separate Studio walking test checks avatar traversal.
+local function blockedApproach(obstacles, root: CFrame, edge: number, x: number, y: number)
+	local from = root * Vector3.new(x, 0, edge - 30)
+	local to = root * Vector3.new(x, 0, edge + 16)
+	local start = Vector3.new(from.X, y + 2.5, from.Z)
+	local finish = Vector3.new(to.X, y + 2.5, to.Z)
+	for _, box in ipairs(obstacles) do
+		if math.abs(x - box.x) < box.half + 18 and box.top > y + 0.5 and box.bottom < y + 9 then
+			local a = box.cf:PointToObjectSpace(start)
+			local d = box.cf:PointToObjectSpace(finish) - a
+			local h = box.extent + Vector3.new(0.25, 1.5, 0.25)
+			local lo, hi = 0, 1
+			for _, axis in ipairs({ "X", "Y", "Z" }) do
+				if math.abs(d[axis]) < 1e-6 then
+					if math.abs(a[axis]) > h[axis] then
+						lo, hi = 1, 0
+						break
+					end
+				else
+					local t1 = (-h[axis] - a[axis]) / d[axis]
+					local t2 = (h[axis] - a[axis]) / d[axis]
+					lo, hi = math.max(lo, math.min(t1, t2)), math.min(hi, math.max(t1, t2))
+					if lo > hi then break end
+				end
+			end
+			if lo <= hi then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function storeSource(id: string): (Model?, any?)
 	local kit = ServerStorage:FindFirstChild("RealCity")
 	local all = kit and kit:FindFirstChild("Areas")
@@ -465,6 +539,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 	local gates: { [string]: number } = {}
 	local gateY: { [string]: number } = {}
 	local heights = {}
+	local obstacles = nil
 	local offsets = { 0 }
 	for i = 1, 8 do
 		table.insert(offsets, i * 400)
@@ -476,12 +551,16 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			local east = id == "kasuyaDistrict"
 			if a.district then
 				local elevation = assert(a.elevation)
+				obstacles = obstacles or southObstacles(root, Z.z1)
 				for _, shift in ipairs({ -480, 0, 480 }) do
 					for _, offset in ipairs({ 0, 40, -40, 80, -80, 120, -120 }) do
 						local x = a.x + (shift + offset) * Map.M
 						local nearY, water = cityY(x, Z.z1 - 12)
 						local innerY, wet = cityY(x, Z.z1 - 60)
 						if not nearY or not innerY or water or wet or math.abs(nearY - innerY) >= 5 then
+							continue
+						end
+						if blockedApproach(obstacles, root, Z.z1, x, nearY) then
 							continue
 						end
 						local targetY = root.Position.Y + elevation + Ground.height(a.grid, x - a.x, -a.hz)
