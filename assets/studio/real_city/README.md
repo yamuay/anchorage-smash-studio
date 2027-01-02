@@ -40,6 +40,7 @@ lune run scripts/plateau/real_city/preview.luau path/to/pack build/code.rbxl bui
 
 ### 出典
 
+- 西鉄・JR・新幹線・都市高速の線（REAL-RAIL-HWY-001）: 国土交通省 国土数値情報 鉄道データ N02-24・高速道路時系列データ N06-24（CC BY 4.0）を加工。線は `src/shared/RealLinesData.luau`。高架は place に保存せず、始まる時に `RealLinesBuild` が置く。
 - 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度（建物・道路）
 - 国土地理院 標高タイル
 - 国土地理院最適化ベクトルタイル（4 地区の道と建物。置いた place では「遊び方」の出典の 2 行目が変わる）

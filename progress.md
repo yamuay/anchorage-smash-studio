@@ -4,6 +4,16 @@
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
 
+## REAL-RAIL-HWY-001 西鉄・JR・新幹線・都市高速 — Claude Code 2027-01-02 21:50 JST
+
+- PR #503 の途中（計算だけ・1 回も動かしていない）を引き継ぎ、`claude/project-thread-84kok2`（main 81cfd519 ＋ #503）で実装した。Studio・2 人以上・実機・人間の Play・Codex レビューは **NOT RUN**。
+- 変更: `RealLines.luau`（街のはしで切る・駅ビルの中を通す・低い建物の上をこえる）、`RealLinesBuild.luau`（新・高架を置く）、`RealTraffic.luau`（表を足す・1 方向の電車）、`TownTraffic.luau`・`TownSmashService.luau`（線の外の車両をかくす・同じ線の電車はいっしょに止まる・高架の下の人で車が止まらない）、`FukuokaTown.luau`（つなぐ 2 行）、出典（9 言語）、`scripts/test-real-lines.luau` と CI。
+- 本物の街の数字（四角 48,724 こ・PC の中だけ）で計算: 4 路線とも足りない物なし・約 0.5 秒（Lune）。西鉄 1,731 m・柱 86 本（駅ビルなど 8 つの四角は中を通す・かすめる所 1 点）、都市高速 9,666 m・柱 301 本（博多駅の北東で、高さ 51 m と 41 m のビルの間がせまく、3 点でビルの角にかかる）、JR・新幹線 3,325 m（組み立て済みの高架 ＋ はしのつぎ足し）。地面の高さは建物の底の平均で代用した。
+- 部品: 遠くからも見える物 2,290 こ・近くだけの物 3,984 こ（同じ数字で Lune の中で組み立てた数）。
+- テスト: `lune run scripts/test-real-lines.luau` PASS 5,529・`gen-real-lines.py --check` OK・`i18n.py --check --strict` OK・Rojo build OK。
+- 人間が見る 5 項目: ①長浜の北の海ぞいで都市高速 ②天神の南で西鉄が駅ビルから出る所 ③博多駅で JR と新幹線 ④高架に登って電車の前に立つと止まるか ⑤13 倍の体で高架をこえる・スマホの重さ。
+- 切り方: `RealLines.ENABLED = false` で、今までの乗り物にもどる。
+
 ## EXPAND-AREAS-004 6地区を街並みに隣接 — Dot 2027-01-02 20:05 JST
 
 - オーナー指示（19:49 JST）: 実測位置による長い一本道をやめ、大橋・荒江とその他4地区を街並みに隣接させる。PR #500 マージ後の別ブランチで実装。
