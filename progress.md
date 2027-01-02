@@ -4,6 +4,16 @@
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
 
+## EXPAND-AREAS-003 6入口の幅・2人同時通行確認 — Codex → Dot 2027-01-02 19:27 JST
+
+- 対象コード: `d423eb23fb73e62bd6abd1acf0f6c94574113cbd`、PR #500。Codex の利用上限で止まった作業を引き継ぎ、通常 push 済み。入口の中心に加えて左右を4 studsの余裕で検査し、坂・水面・建物に合わせて入口、道幅、壁、エリア境界を統一する。変更は `src/server/RealConnected.luau`、`src/shared/RealLinkMap.luau`、`scripts/plateau/real_city/test_gate_width.luau`。
+- PASS: GitHub CI [53283683597](https://github.com/yamuay/anchorage-smash-studio/actions/runs/53283683597)、`git diff HEAD~1 HEAD --check`、184 Luau括弧検査、Lune入口幅回帰テスト。回転建物・水面・段差・左右の障害物・入口ごとの幅を確認。
+- Codex の Studio ログを照合。 `build/verify-width.rbxl` の RealConnected / RealLinkMap の埋込ソースは HEAD と一致。6入口（荒江3、大橋3）の幅は5か所120 studs、1か所40 studs。左右2レーンの往復24/24、8曲がり角往復16/16、6地区へのワープ6/6 PASS、歩行の最大連続滞空0秒。ローカル証跡: `build/validation/dot-gate-width-evidence.txt`。
+- Local Server 2クライアント PASS（19:21–19:23 JST）。同時ワープを3組（大橋/荒江、糸島/糟屋、那珂川/春日）に分けて、2人とも3秒連続で正しい地区に生存・着地した6/6を確認。荒江と大橋の別入口を同時に歩き2/2成功（目標から残り2/3 studs、連続滞空0秒）。初回はワープ後の位置変動・歩行レーン選択のため歩行判定が不成立の箇所があり、初回の巨大移動値を成功として採用せず、既知の別入口で再検証した。実クライアント2つの試験であり、4人やインターネット経由の性能試験ではない。ローカル証跡: `build/validation/dot-two-client-v2-evidence.txt`。
+- Studio端末エミュレーター（iPhone 17 Pro、横向き、750×381 の実測ビューポート）: 大橋/荒江/糸島/糟屋の4地区ワープ・足場4/4 PASS。街とHUD、移動・戦闘ボタンの表示を目視確認。PC上で4秒ずつサンプルした描画は36/60/60/60 fps。これはPC上のエミュレーションで、実機FPS・メモリ・熱・通信負荷は未測定。ローカル証跡: `build/validation/dot-phone-evidence.txt`。
+- 検証にはHTTP無効・GameId=0・Studio専用の写しを使用。テスト用スクリプトを含まない `build/gate-width.rbxl` が人間向け検証用の写し。テスト用 place と生ログ、地図データはGitへ入れない。公開・凍結仕様・`passes` は変更しない。
+- 残件（優先順）: 最新差分の独立レビュー（GitHub Codexレビュー上限により `e489ef4a` の時点で失敗、`d423eb23` は未レビュー）、スマホ実機で負荷とタッチ操作の確認、オーナーのPlay受入/マージ判断。広域全ルート・水面/線路の見た目・#501との後続統合の確認は範囲外/未完了。ゲーム公開は別ゲート。
+
 ## EXPAND-AREAS-003 入口の通行判定の修正 — Dot 2027-01-02 17:04 JST
 
 - オーナーの依頼で Codex の途中の変更を引き継いだ。ブランチ `codex/realism-connected-areas`、先行 HEAD `9fc12c50`。変更対象は `src/server/RealConnected.luau` の南側入口判定。
