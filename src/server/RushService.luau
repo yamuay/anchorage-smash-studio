@@ -260,7 +260,13 @@ local function checkGoal(player: Player, s, now: number)
 	if g.kind == "boss" then
 		s.endAt = math.min(s.endAt, now + RUN.BOSS_LEFT)
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.run_boss_down)
-	elseif now - (s.startAt or now) >= 1 then -- 回を始めた 1 こでもうたっせい（ステージ 1）なら、「スタート！」の字を消さない
+		return
+	end
+	-- RUN-STAGE2-002: たっせいしたら left 秒で回を終えて、クリアとパワーえらびへ進める（長くはしない・left がない目標は時間いっぱいまで）
+	if type(g.left) == "number" and g.left > 0 then
+		s.endAt = math.min(s.endAt, now + g.left)
+	end
+	if now - (s.startAt or now) >= 1 then -- 回を始めた 1 こでもうたっせい（ステージ 1）なら、「スタート！」の字を消さない
 		Remotes.Ui:FireClient(player, "notice", R.TEXT.run_met)
 	end
 end
@@ -274,7 +280,7 @@ local teamDirty = false -- ほかの子の札の「みんなで」を、次の�
 local function tellRunning(now: number, only: Player?)
 	local mine = if only then state[only] else nil
 	if only and mine then
-		checkGoal(only, mine, now) -- RUN-10MIN-001: 札を送る前に見る（ボスをたおした時は、のこりの秒も変わる）
+		checkGoal(only, mine, now) -- RUN-10MIN-001: 札を送る前に見る（ボスをたおした時と、left のある目標をたっせいした時は、のこりの秒も変わる）
 	end
 	local list = {}
 	local sum = 0
