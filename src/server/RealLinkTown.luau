@@ -41,6 +41,16 @@ local function decode(raw, unit)
 		assert(row(b, 7) and b[3] >= 10 and b[4] >= 10 and b[5] >= 10 and b[5] <= 1500 and (b[7] == 1 or b[7] == 2))
 		table.insert(buildings, { x = b[1] * k, z = b[2] * k, w = b[3] * k, d = b[4] * k, h = b[5] * k, yaw = math.rad(b[6] / 10), block = b[7] == 2 })
 	end
+	local features = data.features or {}
+	assert(type(features) == "table" and #features <= 512)
+	for _, f in ipairs(features) do
+		assert(row(f, 6) and math.abs(f[3]) <= HALF and math.abs(f[4]) <= HALF)
+		assert(f[5] >= 10 and f[5] <= 80 and (f[6] == 1 or f[6] == 2 or f[6] == 3))
+		table.insert(roads, {
+			a = V(f[1], 0, f[2]) * k, b = V(f[3], 0, f[4]) * k,
+			width = f[5] * k, feature = f[6],
+		})
+	end
 	return { roads = roads, buildings = buildings }
 end
 
@@ -82,7 +92,7 @@ local function road(parent, grid, r, plazas)
 	local along = delta / length
 	local across = V(-along.Z, 0, along.X)
 	local half = r.width / 2
-	local lanes = 2 * math.ceil(r.width / 40)
+	local lanes = if r.feature then 1 else 2 * math.ceil(r.width / 40)
 	local lane = r.width / lanes
 	local cuts = { 0, length }
 	for i = 0, lanes do
@@ -140,6 +150,16 @@ local function road(parent, grid, r, plazas)
 		-- つぎ目のすき間が見えないよう、少しだけ重ねる
 		local size = V(width, 0.9, (to - from) * math.sqrt(1 + slope * slope) + math.min(width, 12) * 0.25)
 		local cf = CFrame.fromMatrix(V(at.X, Ground.height(grid, at.X, at.Z), at.Z), up:Cross(back).Unit, up, back)
+		-- Share ground collision and keep road crossings above both surfaces.
+		if r.feature then
+			local rail = r.feature == 3
+			size = V(width, if rail then 0.62 else 0.36, size.Z)
+			piece(parent, "Part", if rail then "TownTrack" else "TownWater", cf, size,
+				if rail then rgb(94, 83, 72) else rgb(65, 132, 152),
+				if rail then Enum.Material.Pebble else Enum.Material.SmoothPlastic, false)
+			made += 1
+			return
+		end
 		local p = piece(parent, "Part", "TownRoad", cf, size, if r.path then PATH else ASPHALT,
 			if r.path then Enum.Material.Concrete else Enum.Material.Asphalt, false)
 		if r.walk and edge and not nearPlaza(from, to, half + 7) and not nearPlaza(from, to, -half - 7) then

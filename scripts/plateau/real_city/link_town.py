@@ -302,6 +302,19 @@ def height_of(code, area, x, z):
     return 6 + 1.4 * vary, 2 if area >= 300 else 1
 
 
+def water_strips(rings):
+    """Use even-odd crossings to retain islands in 8 m strips."""
+    for z in range(-246, 250, 8):
+        crossings = []
+        for ring in rings:
+            for (x0, z0), (x1, z1) in zip(ring, np.roll(ring, -1, axis=0)):
+                if (z0 <= z < z1) or (z1 <= z < z0):
+                    crossings.append(x0 + (x1 - x0) * (z - z0) / (z1 - z0))
+        crossings.sort()
+        for left, right in zip(crossings[::2], crossings[1::2]):
+            yield np.array([left, z]), np.array([right, z])
+
+
 def town(point, folder, limit):
     n = 2**ZOOM
 
@@ -317,6 +330,7 @@ def town(point, folder, limit):
     if missing:
         return missing, None
 
+    features = []
     roads, pieces, skipped = [], [], 0
     for x, y in tiles:
         def metres(line):
@@ -324,7 +338,23 @@ def town(point, folder, limit):
             lat = np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * (y + line[:, 1]) / n))))
             return np.column_stack(((lon - point["lon"]) * KX, -(lat - point["lat"]) * KY))
 
-        data = layers(folder / f"{x}_{y}.pbf", ("RdCL", "BldA"))
+        data = layers(folder / f"{x}_{y}.pbf", ("RdCL", "BldA", "WA", "RvrCL", "RailCL"))
+        bounds = metres(np.array([[0, 0], [1, 1]]))
+        for layer, width, kind in (("WA", 8, 1), ("RvrCL", 2, 2), ("RailCL", 3, 3)):
+            for props, lines in data[layer]:
+                if layer == "RvrCL" and int(props.get("vt_code") or 0) == 5322:
+                    continue
+                if layer == "RailCL" and props.get("vt_railstate") != "通常部":
+                    continue
+                paths = water_strips([metres(ring) for ring in lines]) if layer == "WA" else lines
+                for line in paths:
+                    projected = line if layer == "WA" else metres(line)
+                    for inside in clipped(projected, bounds[0, 0], bounds[1, 0], bounds[0, 1], bounds[1, 1]):
+                        for part in clipped(inside, -HALF, HALF, -HALF, HALF):
+                            path = simplify(part, 1.2)
+                            for a, b in zip(path[:-1], path[1:]):
+                                if math.hypot(*(b - a)) >= 1:
+                                    features.append([*a, *b, width, kind])
         for props, lines in data["RdCL"]:
             code = int(props.get("vt_code") or 0)
             # 高速道路の高架やトンネルを、地面の道として敷かない
@@ -427,6 +457,7 @@ def town(point, folder, limit):
         return int(round(value * 10))
 
     data = {
+        "features": [[*(tenth(v) for v in f[:5]), f[5]] for f in features],
         "roads": [[tenth(v) for v in (*road, *gap)] for road, gap in zip(roads, corner_gaps(roads))],
         "buildings": [[*(tenth(v) for v in box[:4]), tenth(height), tenth(math.degrees(box[4]) % 360), kind]
                       for box, height, kind, _ in boxes],
