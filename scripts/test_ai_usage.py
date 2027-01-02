@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
 import sys
@@ -117,6 +118,38 @@ class UsageTests(unittest.TestCase):
         self.write(meta, snapshot(99))
         self.run_cli("session", self.path)
         self.assertEqual(self.row()["input_tokens"], 11)
+
+    def test_automatic_scan(self):
+        home = self.path.parent
+        folder = home / "sessions/2027/01/02"
+        folder.mkdir(parents=True)
+        path = folder / f"rollout-2027-01-02T00-00-00-{SESSION}.jsonl"
+        meta = dict(type="session_meta", payload=dict(id=SESSION, cwd=str(meter.ROOT)))
+        def count(n):
+            return dict(type="event_msg", payload=dict(type="token_count",
+                        info=dict(total_token_usage=dict(input_tokens=n))))
+
+        with patch.dict(os.environ, CODEX_HOME=str(home)):
+            for excluded in (dict(cwd=str(home)), dict(forked_from_id=SESSION)):
+                path.write_text(json.dumps(dict(meta, payload={**meta["payload"], **excluded})))
+                self.run_cli("scan")
+                with meter.closing(sqlite3.connect(self.db)) as conn:
+                    self.assertEqual(conn.execute("SELECT count(*) FROM snapshots").fetchone()[0], 0)
+
+            path.write_text(json.dumps(meta) + "\n" + json.dumps(count(12)) + "\n")
+            self.run_cli("scan")
+            self.assertEqual(self.row()["input_tokens"], 12)
+            with patch.object(meter, "record", side_effect=AssertionError):
+                self.run_cli("scan")
+            self.run_cli("session", path, "--feature", "OPS-004", "--stage", "implementation")
+            with path.open("a") as log:
+                log.write(json.dumps(count(19)) + "\n" + json.dumps(count(19)) + "\n")
+            self.run_cli("scan")
+            self.run_cli("scan")
+            row = self.row()
+            self.assertEqual(row["input_tokens"], 19)
+            self.assertEqual(row["stage"], "implementation")
+            self.assertEqual(row["feature_id"], "OPS-004")
 
 
 if __name__ == "__main__":

@@ -81,19 +81,21 @@ def claude(path, session):
     return session, next(iter(models)) if len(models) == 1 else None, totals, start, end
 
 
-def codex(path, project=False):
+def codex(path, project=False, root=ROOT):
     session = start = end = None
     models = set()
     usage = {}
     for item in events(path):
         kind = item.get("type")
         payload = item.get("payload") or {}
-        if kind == "thread.started":
+        if project and not session and kind != "session_meta":
+            return None
+        if not project and kind == "thread.started":
             session = identifier(item.get("thread_id"))
-        elif kind == "turn.completed":
+        elif not project and kind == "turn.completed":
             usage = item.get("usage") or {}
         elif project and kind == "session_meta":
-            if Path(payload.get("cwd", "")).resolve() != ROOT or payload.get("forked_from_id"):
+            if Path(payload.get("cwd", "")).resolve() != root or payload.get("forked_from_id"):
                 return None
             session = identifier(payload.get("id"))
             start = timestamp(item.get("timestamp"))
@@ -163,9 +165,39 @@ def export(db, target):
         writer.writerows(rows)
 
 
+def scan(sessions, root, db):
+    """Keep only size and write time for rollouts already processed."""
+    if not sessions.is_dir() or not root.is_dir():
+        raise FileNotFoundError
+    db.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(db, timeout=1)) as conn, conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS snapshots (
+            session_id TEXT PRIMARY KEY, size INTEGER, modified_ns INTEGER)""")
+        known = dict((sid, (size, modified)) for sid, size, modified in
+                     conn.execute("SELECT * FROM snapshots"))
+        for path in sessions.rglob("rollout-*.jsonl"):
+            thread = identifier(path.stem[-36:])
+            if not thread:
+                continue
+            try:
+                stat = path.stat()
+                signature = (stat.st_size, stat.st_mtime_ns)
+                if known.get(thread) == signature:
+                    continue
+                parsed = codex(path, project=True, root=root)
+                if not parsed or parsed[0] != thread:
+                    continue
+                record(db, "codex", path, parsed)
+                with conn:
+                    conn.execute("INSERT OR REPLACE INTO snapshots VALUES (?,?,?)",
+                                 (thread, *signature))
+            except (OSError, ValueError, AttributeError, TypeError):
+                continue
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("service", choices=[*STAGES, "session", "csv"])
+    parser.add_argument("service", choices=[*STAGES, "session", "scan", "csv"])
     parser.add_argument("path", type=Path, nargs="?")
     parser.add_argument("--feature", default=os.getenv("AI_FEATURE_ID"))
     parser.add_argument("--stage", choices=[*STAGES.values(), "design"])
@@ -177,6 +209,10 @@ def main():
     path = args.path
     service = args.service
     stage = args.stage or STAGES.get(service)
+    if service == "scan":
+        home = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex")
+        scan(home / "sessions", (path or ROOT).resolve(), DB)
+        return
     if service == "csv":
         DB.parent.mkdir(parents=True, exist_ok=True)
         export(DB, path)
