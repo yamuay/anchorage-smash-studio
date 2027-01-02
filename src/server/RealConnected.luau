@@ -608,6 +608,8 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			for key, g in pairs(groups) do
 				if key == "walls" then
 					g.b = ab
+				elseif not a.src then
+					g.m:SetAttribute("NearDetails", true)
 				end
 				addChunk("Area_" .. id .. "_" .. key, g.b, shell, nil, g.m, nil)
 			end
@@ -709,6 +711,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				addChunk("Road_" .. ri .. "_" .. i .. "_" .. j, bnds, rh, nil, nil, function(c: any)
 					local g = model("Ground_" .. c.name)
 					local m = model(c.name)
+					m:SetAttribute("NearDetails", true)
 					local e0 = if j == 1 then (if i == 1 then 3 else HW) else 1
 					local e1 = if j == count then (if i == #pts - 1 then 3 else HW) else 1
 					local g0, g1 = at(s0 - e0), at(s1 + e1)

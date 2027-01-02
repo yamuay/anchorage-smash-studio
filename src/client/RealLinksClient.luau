@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Map = require(Shared.RealLinkMap)
+local Details = require(script.Parent.RealLinkDetails)
 
 local RealLinksClient = {}
 
@@ -93,6 +94,7 @@ function RealLinksClient.init()
 			if typeof(root) == "CFrame" and at then
 				local q = (root :: CFrame):PointToObjectSpace(at :: Vector3)
 				local show = {}
+				local near: { [Model]: boolean } = {}
 				for m in pairs(known) do
 					if not m:IsDescendantOf(Workspace) then
 						-- しまったますは、次に出た時に新しく届く
@@ -113,6 +115,9 @@ function RealLinksClient.init()
 						local lo, hi = m:GetAttribute("LinkBounds"), m:GetAttribute("LinkMax")
 						if typeof(lo) == "Vector3" and typeof(hi) == "Vector3" then
 							local dist = Map.rectDistance(q.X, q.Z, lo.X, lo.Z, hi.X, hi.Z)
+							if dist <= 105 * Map.M and m:GetAttribute("NearDetails") then
+								near[m] = true
+							end
 							if dist > Map.RADIUS then
 								setHidden(m, true)
 								state[m] = false
@@ -135,6 +140,7 @@ function RealLinksClient.init()
 						task.wait()
 					end
 				end
+				Details.update(near, at :: Vector3, Map.M)
 			end
 			task.wait(0.25)
 		end
