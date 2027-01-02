@@ -570,7 +570,33 @@ end
 -- TRY-STAY-001: はじめての体験の間に街の外（ジムの中・街のはし）へ出た子を、体験を始めた所へもどす（輪のビルの方を向かせる）。
 -- 大きい体は 1 秒でとても遠くへ進み、体験を始める所はジムの扉の近くなので、向きをまちがえるとすぐ外に出て、体験が切れていた。
 -- もどすのは 1 回の体験で Config の MAX 回まで。そのあとは今までどおり（街を出たらモンコンが外れて、体験は終わる）。
--- もどせたら true。「やめる」をおした子は、もうモンコンが外れているのでここへは来ない
+-- もどせたら true。「やめる」をおした子は、もうモンコンが外れているのでここへは来ない。
+-- 前へ進むスティックをおしたままでも、また同じ方へ出ないように、カメラも輪のビルの方へ向け（giantFace）、HOLD 秒だけ体を止める（Claude レビュー P2）
+local function faceRing(player: Player, from: Vector3, to: Vector3)
+	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	if flat.Magnitude > 1 then
+		Remotes.Ui:FireClient(player, "giantFace", { dir = flat.Unit })
+	end
+end
+-- もどす所の近くに、ほかの子がいる・これから来る（予約）なら、もどさない（大きい体どうしを重ねない・Claude レビュー P2）
+local function standTaken(player: Player, stand: Vector3): boolean
+	local function near(pos: Vector3, reach: number): boolean
+		return Vector3.new(pos.X - stand.X, 0, pos.Z - stand.Z).Magnitude < reach
+	end
+	for _, other in ipairs(StreetFightService.players()) do
+		local oRoot = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if oRoot and oRoot:IsA("BasePart") and near(oRoot.Position, StreetFightService.growBlockDist(other)) then
+			return true
+		end
+	end
+	local t = os.clock()
+	for other, res in pairs(reserved) do
+		if other ~= player and other.Parent == Players and t < res.untilAt and near(res.pos, StreetFightService.growBlockDist(other, SizeService.GIANT)) then
+			return true
+		end
+	end
+	return false
+end
 local stay: { [Player]: { char: Model, stand: Vector3, ground: number, look: Vector3, left: number } } = {}
 local function stayInTown(player: Player): boolean
 	local s = stay[player]
@@ -582,7 +608,11 @@ local function stayInTown(player: Player): boolean
 	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or root.Anchored then
 		return false
 	end
+	if standTaken(player, s.stand) then
+		return false
+	end
 	s.left -= 1
+	SmashCombatService.stopFlight(player) -- ふっとんでいるとちゅうなら止める（もどした先から、また飛び出さない・Claude レビュー P3）
 	local lift = root.Position.Y - s.char:GetPivot().Position.Y
 	local at = Vector3.new(s.stand.X, s.ground + humanoid.HipHeight + root.Size.Y / 2 - lift + 0.5, s.stand.Z) -- 今の体の大きさで、足を地面に合わせる
 	local face = Vector3.new(s.look.X, at.Y, s.look.Z)
@@ -590,7 +620,18 @@ local function stayInTown(player: Player): boolean
 	root.AssemblyAngularVelocity = Vector3.zero
 	s.char:PivotTo(if (face - at).Magnitude > 1 then CFrame.lookAt(at, face) else CFrame.new(at))
 	RankService.moved(player, at) -- サーバーが動かした分を、とびうつりに数えない
-	Remotes.Ui:FireClient(player, "notice", G.TEXT.target) -- 今ある案内「光る輪のビルを…」をもう一度
+	faceRing(player, at, s.look)
+	-- お知らせは出さない（上の帯がずっと「光る輪のビルを…」を出している。くり返しの上限 NUDGE_MAX をこえない）
+	local hold = tonumber(G.TRY_STAY.HOLD) or 0
+	if hold > 0 then
+		root.Anchored = true
+		task.delay(hold, function()
+			-- この間にたおされて出直しを待つ体は、ひと休みの流れ（StreetFightService）が止めているので、とかない
+			if root.Parent and not StreetFightService.isDown(player) then
+				root.Anchored = false
+			end
+		end)
+	end
 	return true
 end
 
@@ -754,6 +795,9 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	player:SetAttribute("OnboardMoving", nil)
 	player:SetAttribute("GiantTry", true) -- ONBOARD-GIANT-003: 上の帯（SmashHud）が「光る輪のビルを…」を出しつづける。13 倍の時間も数えない
 	point(target)
+	if stay[player] then
+		faceRing(player, target.stand, target.center) -- TRY-STAY-001: 始まる時も、カメラを輪のビルの方へ（前へ進むとジムへもどってしまわないように）
+	end
 	local curId = target.id -- 今の輪のビル（案内のくり返しの前に、まだ立っているかを見る）
 	Remotes.Ui:FireClient(player, "notice", G.TEXT.target)
 	local left = false -- 自分で外した・ふっとばされた・出直した・ぬけた

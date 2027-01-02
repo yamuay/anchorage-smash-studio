@@ -1,6 +1,6 @@
 -- ONBOARD-GIANT-001: はじめての人の「どっちで遊ぶ？」（街で大きくなって ビルをドカーン！／ガネーシャと対戦）と、
 -- 体験のあとの「次はどうする？」（ジムでガネーシャと対戦／このまま街を歩く）の 2 つのボタンの板・ねらうビルの光る輪（本人の画面だけ）。
--- 出す・消すはサーバーの知らせ（Remotes.Ui の "giantChoice" / "giantAfter" / "giantClose" / "giantTarget" / "giantTargetOff"）で決まる。
+-- 出す・消すはサーバーの知らせ（Remotes.Ui の "giantChoice" / "giantAfter" / "giantClose" / "giantTarget" / "giantTargetOff" / "giantFace"）で決まる。
 -- 送るのはボタンの 1 語（Remotes.OnboardChoice: "giant" | "ganesha" | "gym" | "walk"）だけ。運ぶ所・大きさ・終わりはサーバーが決める。
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -282,6 +282,14 @@ function GiantTryUI.init()
 			end
 		elseif event == "giantTargetOff" then
 			clearTarget()
+		elseif event == "giantFace" and type(data) == "table" and typeof(data.dir) == "Vector3" then
+			-- TRY-STAY-001: 体験の始まりと、街の外からもどった時だけ、カメラを輪のビルの方へ向ける（1 回だけ。あとは本人が自由に回せる）
+			local camera = Workspace.CurrentCamera
+			local flat = Vector3.new(data.dir.X, 0, data.dir.Z)
+			if camera and camera.CameraType == Enum.CameraType.Custom and flat.Magnitude > 0.1 then
+				local from = camera.CFrame.Position
+				camera.CFrame = CFrame.lookAt(from, from + flat.Unit - Vector3.yAxis * 0.15)
+			end
 		end
 	end)
 	-- のこりの秒と、輪のゆっくりした明るさのゆれ
