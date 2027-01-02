@@ -381,7 +381,7 @@ local function buildLabels(parent: Instance, landmarks: Instance?)
 		local at = RealCity.fromMap(q.x, q.y)
 		if card and at then
 			local body = q.hero and landmarks and landmarks:FindFirstChild(q.hero)
-			local top = at.Y + 40
+			local ground, top = at.Y, at.Y + 40
 			if body and body:IsA("BasePart") then
 				at, top = body.Position, body.Position.Y + body.ExtentsSize.Y / 2
 			end
@@ -391,7 +391,7 @@ local function buildLabels(parent: Instance, landmarks: Instance?)
 			a.Transparency = 1
 			a.Anchored = true
 			a.CanCollide, a.CanTouch, a.CanQuery, a.CastShadow = false, false, false, false
-			a.Position = Vector3.new(at.X, top + 12, at.Z)
+			a.Position = Vector3.new(at.X, math.min(top + 12, ground + RealLandmarks.LABEL_MAX) + (q.up or 0), at.Z) -- LM-REAL-COVER-001
 			a:SetAttribute("LandmarkId", q.id)
 			a:SetAttribute("LabelText", card.name)
 			CollectionService:AddTag(a, "LandmarkTag")
