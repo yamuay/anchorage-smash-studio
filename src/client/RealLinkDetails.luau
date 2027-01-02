@@ -150,7 +150,7 @@ function Details.update(near: { [Model]: boolean }, at: Vector3, metresToStuds: 
 		end
 	end
 	-- 家が多い所でも目の前から出るように、近い順に 4 つずつ
-	local waiting = {}
+	local waiting: { { p: BasePart, d: number } } = {}
 	for m in pairs(near) do
 		local children = m:GetChildren()
 		local list = lists[m]
@@ -167,17 +167,19 @@ function Details.update(near: { [Model]: boolean }, at: Vector3, metresToStuds: 
 		for _, p in ipairs(list.parts) do
 			if not active[p] and p.Parent == m then
 				local d = distance(p, at)
-				if d <= 80 * metresToStuds then
-					table.insert(waiting, { p = p, d = d })
+				if d <= 80 * metresToStuds and (#waiting < 4 or d < waiting[4].d) then
+					local slot = math.min(4, #waiting + 1)
+					while slot > 1 and waiting[slot - 1].d > d do
+						waiting[slot] = waiting[slot - 1]
+						slot -= 1
+					end
+					waiting[slot] = { p = p, d = d }
 				end
 			end
 		end
 	end
-	table.sort(waiting, function(a, b)
-		return a.d < b.d
-	end)
-	for i = 1, math.min(4, #waiting) do
-		active[waiting[i].p] = decorate(waiting[i].p)
+	for _, item in ipairs(waiting) do
+		active[item.p] = decorate(item.p)
 	end
 end
 
