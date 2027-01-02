@@ -88,3 +88,19 @@ lune run scripts/plateau/real_city/preview.luau path/to/pack build/code.rbxl bui
 | 大橋 / 荒江のまわりの町 | 128882897305466 / 73004164030613 |
 
 名所の番号は `assets/meshes/hero_modern/hero_modern_assets.json` です。
+
+### 大橋・荒江のジムを中心に半径1kmを組み立てる
+
+国土交通省「3D都市モデル福岡市（2024年度）」の建物と道路を加工して作成。© Project PLATEAU / MLIT, CC BY 4.0。
+
+1. [配布表](https://raw.githubusercontent.com/pixelx-jp/plateau-bridge/main/distribution/index.json) の福岡市 40130・2024 年版を取得し、SHA256 を照合する。Python に zstandard、duckdb、Shapely 2、numpy を用意する。
+2. 店舗と標高表を用意したあとに次を実行する。道路の取得元は [PLATEAU 交通モデル](https://api.plateauview.mlit.go.jp/datacatalog/mvt/40130-tran-lod1-2024/tilejson.json)。取得済みのタイルだけを使うときは --download を外す。
+
+```powershell
+python scripts/plateau/extract_bundle.py build/plateau-40130.tar.zst build
+python scripts/plateau/real_city/store_district.py build/centres.json build/buildings.parquet build/roads build/ground --download
+```
+
+3. 上の preview.luau の第5引数を build/ground にする。写しの ServerStorage 直下に Plateau_ohashi と Plateau_arae がそろうことを確認。両フォルダは RealCity と一緒に扱う。片方の表しかない場合は組み立てを停止する。両方を省くと従来の配置に戻る。地図から作成した表・タイル・place は Git 対象外。
+4. 中央の店舗パックを優先。周辺の建物は実測高と外形から直方体に近似する。道路は地面に沿わせ、北端は街との接続用に標高を調整する。半径1kmの円の外側の四隅は歩行用の余白。
+5. Studio で街の南端に沿って各地区の出入口を確認する。乾いた地面と高低差の条件を満たす最大3か所ずつを開く。両側から歩けるか、ワープ直後の衝突、再訪時の再生成を確認する。

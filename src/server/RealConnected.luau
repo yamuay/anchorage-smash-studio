@@ -124,7 +124,13 @@ local function unload(c: any)
 		c.ground.Parent = storage
 	end
 	if c.content then
-		c.content.Parent = storage
+		if c.rebuild then
+			c.content:Destroy()
+			c.content = nil
+			c.create = c.rebuild
+		else
+			c.content.Parent = storage
+		end
 	end
 	c.loaded = false
 end
@@ -287,6 +293,77 @@ local function storeSource(id: string): (Model?, any?)
 	return nil, nil
 end
 
+-- Keep the four original store planes in the centre and tile the new perimeter.
+local function expandStore(a, district)
+	local grid = a.grid
+	local core = 250 * Map.M
+	local axis, rows = {}, {}
+	for i = -4, 4 do
+		table.insert(axis, i * core)
+	end
+	for j, z in ipairs(axis) do
+		local row = {}
+		for _, x in ipairs(axis) do
+			local y = Ground.height(grid, math.clamp(x, -core, core), math.clamp(z, -core, core))
+			-- Match the city edge instead of extrapolating a short hillside for a kilometre.
+			local blend = math.clamp((-z - core) / (3 * core), 0, 1)
+			table.insert(row, y + (4 * Map.M - a.elevation - y) * blend)
+		end
+		rows[j] = row
+	end
+	grid.x, grid.z, grid.rows, grid.groups = axis, table.clone(axis), rows, nil
+	a.district = district
+	a.entries = {}
+	a.hx, a.hz = 1000 * Map.M, 1000 * Map.M
+	a.info.far = nil
+	a.x = (if a.id == "arae" then -1 else 1) * (a.hx + 120)
+	a.z = Config.FUKUOKA_TOWN.REALMAP.SIZE.z1 + a.hz + 240
+end
+
+local function districtChunks(a, shell, frame)
+	for _, cell in ipairs(a.district:GetChildren()) do
+		local lo, hi = cell:GetAttribute("Min"), cell:GetAttribute("Max")
+		local bounds = { x0 = a.x + lo.X * Map.M, z0 = a.z + lo.Z * Map.M,
+			x1 = a.x + hi.X * Map.M, z1 = a.z + hi.Z * Map.M }
+		local name = "Plateau_" .. a.id .. "_" .. cell.Name
+		local chunk = addChunk(name, bounds, shell, nil, nil, function(c)
+			local content = model(name)
+			content:SetAttribute("NearDetails", true)
+			for _, row in ipairs(HttpService:JSONDecode(cell.Value)) do
+				local x, z, w, d, h, yaw = table.unpack(row)
+				local sx, sz = Ground.slope(a.grid, x * Map.M, z * Map.M)
+				local origin = Vector3.new(x * Map.M, Ground.height(a.grid, x * Map.M, z * Map.M), z * Map.M)
+				local turn = CFrame.Angles(0, math.rad(yaw), 0)
+				if h == 0 then
+					local east = Vector3.new(1, sx, 0).Unit
+					local up = Vector3.new(-sx, 1, -sz).Unit
+					local cf = frame * CFrame.fromMatrix(origin, east, up, east:Cross(up)) * turn
+					part(content, "PlateauRoad", cf * CFrame.new(0, 0.08, 0),
+						Vector3.new(w * Map.M, 0.12, d * Map.M), ASPHALT, Enum.Material.Asphalt, false)
+				else
+					local color = if h > 15 then Color3.fromRGB(175, 183, 188) else Color3.fromRGB(200, 191, 174)
+					-- Keep walls vertical and extend the foundation to the downhill edge.
+					local rise = turn.RightVector:Dot(Vector3.new(sx, 0, sz))
+					local run = turn.LookVector:Dot(Vector3.new(sx, 0, sz))
+					local footing = (math.abs(rise) * w + math.abs(run) * d) * Map.M / 2
+					local cf = frame * CFrame.new(origin + Vector3.new(0, (h * Map.M - footing) / 2, 0)) * turn
+					local size = Vector3.new(w * Map.M, h * Map.M + footing, d * Map.M)
+					local p = part(content, "PlateauBuilding", cf, size, color, Enum.Material.Concrete, true)
+					p:SetAttribute("TownCollide", nil)
+					if math.min(w, d) >= 5 then
+						p:SetAttribute("StreetSide", 1)
+						p:SetAttribute("Base", footing)
+					end
+				end
+			end
+			c.content = content
+		end)
+		chunk.rebuild = chunk.create
+		chunk.loadDistance = 230 * Map.M
+		chunk.unloadDistance = 285 * Map.M
+	end
+end
+
 local function layout(rows: { any }): ({ [string]: any }, { any })
 	local areas = {}
 	local order = {}
@@ -320,6 +397,10 @@ local function layout(rows: { any }): ({ [string]: any }, { any })
 				if not row.store then
 					a.town = LinkTown.read(kit, row.id, Map.M)
 				end
+			end
+			local district = ServerStorage:FindFirstChild("Plateau_" .. row.id)
+			if info and elevation and a.grid and a.grid.packed and district and (row.id == "ohashi" or row.id == "arae") then
+				expandStore(a, district)
 			end
 			areas[row.id] = a
 			table.insert(order, a)
@@ -393,6 +474,35 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		local a = areas[id]
 		if a then
 			local east = id == "kasuyaDistrict"
+			if a.district then
+				local elevation = assert(a.elevation)
+				for _, shift in ipairs({ -480, 0, 480 }) do
+					for _, offset in ipairs({ 0, 40, -40, 80, -80, 120, -120 }) do
+						local x = a.x + (shift + offset) * Map.M
+						local nearY, water = cityY(x, Z.z1 - 12)
+						local innerY, wet = cityY(x, Z.z1 - 60)
+						if not nearY or not innerY or water or wet or math.abs(nearY - innerY) >= 5 then
+							continue
+						end
+						local targetY = root.Position.Y + elevation + Ground.height(a.grid, x - a.x, -a.hz)
+						if math.abs(targetY - nearY) > (a.z - a.hz - Z.z1) * 0.3 then
+							continue
+						end
+						local leftY, leftWet = cityY(x - HW + 2, Z.z1 - 12)
+						local rightY, rightWet = cityY(x + HW - 2, Z.z1 - 12)
+						if leftY and rightY and not leftWet and not rightWet
+							and math.abs(leftY - nearY) < 3 and math.abs(rightY - nearY) < 3 then
+							table.insert(a.entries, { x = x, y = nearY })
+							table.insert(heights, nearY)
+							break
+						end
+					end
+				end
+				if #a.entries == 0 then
+					warn("[RealAreas] No dry city edge for " .. id)
+				end
+				continue
+			end
 			local wanted = if east then Z.z0 + 1000 else a.x
 			gates[id] = wanted
 			for _, off in ipairs(offsets) do
@@ -442,6 +552,13 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			local lookLocal: Vector3
 			if a.src then
 				content = (a.src :: Model):Clone()
+				if a.district then
+					for _, child in ipairs(content:GetChildren()) do
+						if child.Name == "Ring" then
+							child:Destroy()
+						end
+					end
+				end
 				frontLocal = a.info.front
 				lookLocal = if frontLocal.Magnitude > 0.01 then -frontLocal.Unit else Vector3.new(0, 0, -1)
 			else
@@ -476,14 +593,16 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				end
 			end
 			local rx, rz = a.rx, a.rz
-			ringRoad(-rx, -rz, rx, -rz)
-			ringRoad(-rx, rz, rx, rz)
-			ringRoad(-rx, -rz, -rx, rz)
-			ringRoad(rx, -rz, rx, rz)
-			ringRoad(0, -a.hz, 0, -rz)
+			if not a.district then
+				ringRoad(-rx, -rz, rx, -rz)
+				ringRoad(-rx, rz, rx, rz)
+				ringRoad(-rx, -rz, -rx, rz)
+				ringRoad(rx, -rz, rx, rz)
+				ringRoad(0, -a.hz, 0, -rz)
 			ringRoad(0, rz, 0, a.hz)
-			ringRoad(-a.hx, 0, -rx, 0)
-			ringRoad(rx, 0, a.hx, 0)
+				ringRoad(-a.hx, 0, -rx, 0)
+				ringRoad(rx, 0, a.hx, 0)
+			end
 			if not a.src then
 				-- 中の横道（街の座標 z = -7〜-4.5）と中央の道へ
 				if not a.town then
@@ -521,6 +640,16 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				local horizontal = side == "N" or side == "S"
 				local half = if horizontal then a.hx + 4 else a.hz + 4
 				local intervals = if a.open[side] then { { -half, -HW }, { HW, half } } else { { -half, half } }
+				if a.district and side == "N" then
+					intervals = {}
+					local left = -half
+					for _, gate in ipairs(a.entries) do
+						local x = gate.x - a.x
+						table.insert(intervals, { left, x - HW })
+						left = x + HW
+					end
+					table.insert(intervals, { left, half })
+				end
 				for _, iv in ipairs(intervals) do
 					local len = iv[2] - iv[1]
 					local count = math.max(1, math.ceil(len / 2000))
@@ -603,7 +732,9 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				for key, cell in pairs(cells) do
 					addChunk("AreaGround_" .. id .. "_" .. key, cell.b, shell, cell.ground, nil, nil)
 				end
-				if a.grid.groups then
+				if a.district then
+					districtChunks(a, shell, frame)
+				elseif a.grid.groups then
 					ringCollisions(a, shell, frame)
 				end
 			else
@@ -781,7 +912,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		local function portY(area: any, point: any): number
 			return area.frame.Position.Y + Ground.height(area.grid, point.x - area.x, point.z - area.z)
 		end
-		local startY = if r.a == "city" then (gateY[r.b] or baseY) else portY(built[r.a], pts[1])
+		local startY = if r.a == "city" then (r.entryY or gateY[r.b] or baseY) else portY(built[r.a], pts[1])
 		local endY = portY(built[r.b], pts[#pts])
 		local function yAt(s: number): number
 			return startY + (endY - startY) * (if total > 0 then math.clamp(s / total, 0, 1) else 0)

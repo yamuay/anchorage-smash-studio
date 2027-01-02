@@ -72,6 +72,53 @@ local function assemble()
 	end
 	city.Parent = workspace
 	kit.Parent = storage
+	if args[5] then
+		assert(fs.isFile(args[5] .. "/ohashi_district.json") == fs.isFile(args[5] .. "/arae_district.json"),
+			"Build both PLATEAU districts together")
+		for _, id in { "ohashi", "arae" } do
+			local path = args[5] .. "/" .. id .. "_district.json"
+			if not fs.isFile(path) then
+				continue
+			end
+			local store = kit.Areas[id]
+			assert(store and kit:GetAttribute("LinkSurface_" .. id), id)
+			local district = roblox.Instance.new("Folder")
+			district.Name = "Plateau_" .. id
+			local half = store:GetAttribute("Half") * 0.28
+			local total = 0
+			for i, rows in serde.decode("json", fs.readFile(path)) do
+				local kept = {}
+				local x0, z0, x1, z1 = math.huge, math.huge, -math.huge, -math.huge
+				for _, row in rows do
+					local x, z, w, d, h, yaw = table.unpack(row)
+					assert(#row == 6 and w > 0 and d > 0 and h >= 0 and h <= 500 and x*x + z*z <= 1001^2)
+					local c, s = math.abs(math.cos(math.rad(yaw))), math.abs(math.sin(math.rad(yaw)))
+					local dx, dz = (w*c + d*s)/2, (w*s + d*c)/2
+					local exclude = if h == 0 then 150 else half
+					if math.abs(x) < exclude + dx and math.abs(z) < exclude + dz then
+						continue
+					end
+					table.insert(kept, row)
+					x0, z0 = math.min(x0, x-dx), math.min(z0, z-dz)
+					x1, z1 = math.max(x1, x+dx), math.max(z1, z+dz)
+				end
+				if #kept == 0 then
+					continue
+				end
+				local cell = roblox.Instance.new("StringValue")
+				cell.Name = tostring(i)
+				cell.Value = serde.encode("json", kept)
+				cell:SetAttribute("Min", roblox.Vector3.new(x0, 0, z0))
+				cell:SetAttribute("Max", roblox.Vector3.new(x1, 0, z1))
+				cell.Parent = district
+				total += #kept
+			end
+			assert(total > 0)
+			district:SetAttribute("Source", "Project PLATEAU / MLIT, Fukuoka 2024, CC BY 4.0 (modified)")
+			district.Parent = storage
+			print(id, total, "PLATEAU parts", #district:GetChildren(), "cells")
+		end
+	end
 	return roblox.serializePlace(place)
 end
 

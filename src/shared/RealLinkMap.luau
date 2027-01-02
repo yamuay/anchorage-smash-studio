@@ -78,6 +78,13 @@ function RealLinkMap.routes(areas: { [string]: any }, gates: { [string]: number 
 	for _, id in ipairs({ "arae", "ohashi" }) do
 		if areas[id] then
 			local q = port(id, "N")
+			if areas[id].district then
+				for _, gate in ipairs(areas[id].entries) do
+					add("city", "S", id, "N", { p(gate.x, Z.z1), p(gate.x, q.z) })
+					out[#out].entryY = gate.y
+				end
+				continue
+			end
 			local gx = g[id] or q.x
 			add("city", "S", id, "N", { p(gx, Z.z1), p(gx, Z.z1 + 500), p(q.x, Z.z1 + 500), q })
 		end
