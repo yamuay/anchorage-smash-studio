@@ -139,6 +139,104 @@ class UsageTests(unittest.TestCase):
         self.assertIsNone(row["output_tokens"])
         self.assertNotIn(SECRET.encode(), self.db.read_bytes())
 
+    def test_grok_streaming_exact_usage_and_invocation_dedupe(self):
+        usage = dict(input_tokens=15877, cache_read_input_tokens=1664,
+                     cache_creation_input_tokens=0, output_tokens=75,
+                     reasoning_tokens=74, total_tokens=17616)
+        terminal = dict(type="end", sessionId=SESSION, usage=usage,
+                        modelUsage={"grok-4.7-build": {"inputTokens": 15877}},
+                        total_cost_usd_ticks=112322400, text=SECRET)
+        self.path.write_bytes(("\ufeff" + json.dumps(dict(type="usage", usage=usage)) +
+                               "\r\nnon-json warning\r\n" + json.dumps(terminal) +
+                               "\r\n").encode("utf8"))
+        invocation = "00000000-0000-4000-8000-222222222222"
+        for _ in range(2):
+            self.run_cli("grok", self.path, "--run-id", invocation,
+                         "--started", 1000, "--ended", 11567, "--exit-code", 0)
+        row = self.row()
+        self.assertEqual(row["session_id"], invocation)
+        self.assertEqual(row["input_tokens"], 15877)
+        self.assertEqual(row["duration_ms"], 10567)
+        with meter.closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("""SELECT output_format,provider_session_id,input_total,
+                total_tokens,provider_total_tokens,reasoning_tokens,cost_usd_ticks,cli_duration_ms
+                FROM grok_invocations""").fetchone(),
+                ("streaming-json", SESSION, 17541, 17616, 17616, 74, 112322400, None))
+        # A resumed provider session can still be a separate invocation.
+        self.run_cli("grok", self.path, "--run-id", "00000000-0000-4000-8000-333333333333",
+                     "--started", 1000, "--ended", 11567, "--exit-code", 0)
+        with meter.closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM runs").fetchone()[0], 2)
+            self.assertEqual(conn.execute("SELECT count(*) FROM grok_invocations").fetchone()[0], 2)
+        day, *_ = sheets.aggregate(self.db)
+        self.assertIn(["1970-01-01", "AIサービス", "grok", 35082, 150, 3328, 0], day)
+        self.assertNotIn(SECRET.encode(), self.db.read_bytes())
+
+    def test_grok_truncated_stream_and_terminal_error(self):
+        self.write(dict(type="usage", usage=dict(input_tokens=37)))
+        self.run_cli("grok", self.path, "--exit-code", 130)
+        row = self.row()
+        self.assertEqual(row["result"], "interrupted")
+        self.assertIsNone(row["input_tokens"])
+        self.write(dict(type="usage", usage=dict(input_tokens=37)),
+                   dict(type="error", usage=dict(input_tokens=7, output_tokens=0), message=SECRET))
+        self.run_cli("grok", self.path, "--exit-code", 1)
+        row = self.row()
+        self.assertEqual(row["result"], "failure")
+        self.assertEqual(row["input_tokens"], 7)
+        self.assertEqual(row["output_tokens"], 0)
+        with meter.closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT input_total,total_tokens FROM grok_invocations")
+                             .fetchone(), (None, None))
+
+    def test_grok_multiple_models_not_added_to_terminal_total(self):
+        self.write(dict(type="usage", usage=dict(input_tokens=100)),
+                   dict(type="end", sessionId=SESSION,
+                        usage=dict(input_tokens=10, cache_read_input_tokens=20,
+                                   cache_creation_input_tokens=0, output_tokens=3, total_tokens=33),
+                        modelUsage={"grok-4.7-build": {"inputTokens": 8},
+                                    "grok-4.6": {"inputTokens": 2}}))
+        self.run_cli("grok", self.path, "--exit-code", 0)
+        row = self.row()
+        self.assertIsNone(row["model"])
+        self.assertEqual(row["input_tokens"], 10)
+        with meter.closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT total_tokens FROM grok_invocations").fetchone()[0], 33)
+
+    def test_grok_messages_placeholder_and_absence(self):
+        self.write(dict(type="result", session_id=SESSION, duration_ms=0,
+                        usage=dict(input_tokens=0, output_tokens=0,
+                                   cache_read_input_tokens=0, cache_creation_input_tokens=0),
+                        total_cost_usd_ticks=0))
+        self.run_cli("grok", self.path, "--exit-code", 0)
+        self.assertIsNone(self.row()["input_tokens"])
+        with meter.closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT cost_usd_ticks,input_total FROM grok_invocations")
+                             .fetchone(), (None, None))
+
+    def test_normalized_inputs_and_existing_database(self):
+        # The old persisted layout is retained; new metadata table is additive.
+        self.db.parent.mkdir(parents=True)
+        with meter.closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute(meter.SCHEMA)
+            conn.execute("""INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                         ("2027-01-02T00:00:00+00:00", "codex", "gpt-a", SESSION,
+                          None, "review", 125, 2, 98, None, None, None, 1))
+        self.write(dict(sessionId=SESSION, modelUsage={"grok-4.7-build": {}},
+                        usage=dict(input_tokens=27, cache_read_input_tokens=98,
+                                   cache_creation_input_tokens=0, output_tokens=2)))
+        self.run_cli("grok", self.path, "--started", 1798848000000, "--ended", 1798848001000)
+        with meter.closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT input_tokens FROM runs WHERE service='codex'")
+                             .fetchone()[0], 125)
+            self.assertEqual(conn.execute("SELECT input_tokens FROM runs WHERE service='grok'")
+                             .fetchone()[0], 27)
+            self.assertEqual(conn.execute("SELECT input_total FROM grok_invocations").fetchone()[0], 125)
+        self.assertEqual(sheets.normalize_counts("codex", [125, 2, 98, None]), [125, 2, 98, None])
+        self.assertEqual(sheets.normalize_counts("grok", [27, 2, 98, 0]), [125, 2, 98, 0])
+        self.assertEqual(sheets.normalize_counts("claude", [27, 2, 98, 0]), [125, 2, 98, 0])
+        self.assertEqual(sheets.normalize_counts("grok", [27, 2, None, 0]), [None, 2, None, 0])
+
     def test_failed_launch(self):
         for _ in range(2):
             self.run_cli("grok", self.path, "--exit-code", -1)

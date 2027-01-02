@@ -137,19 +137,77 @@ def codex(path, project=False, root=ROOT, buckets=None):
 
 
 def grok(path):
-    with path.open(encoding="utf-8-sig") as stream:
-        obj = json.load(stream)
-    models = obj.get("modelUsage") or {}
-    model = model_name(next(iter(models))) if len(models) == 1 else None
-    return identifier(obj.get("sessionId")), model, obj.get("usage") or {}, None, None
+    """Only take the terminal invocation record; never sum streaming events."""
+    fmt = "json"
+    try:
+        with path.open(encoding="utf-8-sig") as stream:
+            obj = json.load(stream)
+        if not isinstance(obj, dict):
+            obj = {}
+        event_type = obj.get("type")
+        if event_type is not None and event_type != "error":
+            fmt = "streaming-messages-json" if event_type == "result" else "streaming-json"
+            if event_type not in ("end", "result"):
+                obj = {}
+    except (OSError, ValueError, UnicodeError):
+        fmt = "streaming-json"
+        obj = {}
+        try:
+            for item in events(path):
+                # An error may itself carry frozen spend. Ignore all interim usage.
+                if item.get("type") in ("end", "error", "result"):
+                    obj = item
+                    if item["type"] == "result":
+                        fmt = "streaming-messages-json"
+        except OSError:
+            pass
+    models = obj.get("modelUsage")
+    model = model_name(next(iter(models))) if isinstance(models, dict) and len(models) == 1 else None
+    usage = obj.get("usage")
+    usage = usage if isinstance(usage, dict) else {}
+    ticks = number(obj.get("total_cost_usd_ticks"))
+    if fmt == "streaming-messages-json":
+        # Some CLI versions emit placeholders. Until this output format is
+        # verified locally, treat an all-zero report as unknown.
+        observed = [number(usage.get(k)) for k in (*FIELDS, "reasoning_tokens", "total_tokens")]
+        if any(v is not None for v in observed) and not any(observed):
+            usage = {}
+        if ticks == 0:
+            ticks = None
+    counts = [number(usage.get(k)) for k in FIELDS]
+    uncached, output, read, write = counts
+    total_in = number(sum((uncached, read, write))) if None not in (uncached, read, write) else None
+    computed_total = number(total_in + output) if None not in (total_in, output) else None
+    provider_total = number(usage.get("total_tokens"))
+    reasoning = number(usage.get("reasoning_tokens"))
+    # Reasoning is a subset of output, not an additional token category.
+    if reasoning is not None and output is not None and reasoning > output:
+        reasoning = None
+    incomplete = obj.get("usage_is_incomplete")
+    if type(incomplete) is not bool:
+        incomplete = None
+    terminal = bool(obj)
+    if not terminal or (provider_total is not None and computed_total is not None
+                        and provider_total != computed_total):
+        incomplete = True
+    meta = (fmt, identifier(obj.get("sessionId") or obj.get("session_id")),
+            total_in, computed_total, provider_total, reasoning, ticks,
+            (number(obj.get("duration_ms")) or None) if fmt == "streaming-messages-json" else None,
+            incomplete, terminal, obj.get("type") == "error" or obj.get("is_error") is True)
+    return (meta[1], model, usage, None, None), meta
 
 
 CODEX_FIELDS = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
 
 
 def record(db, service, path, parsed, feature=None, stage=None, started=None, status=None,
-           ended=None, launch_model=None, buckets=None):
+           ended=None, launch_model=None, buckets=None, run_id=None, grok_meta=None):
     session, model, usage, start, end = parsed
+    # New Grok launches have a distinct invocation ID; keep legacy JSON
+    # session keys intact for old imports. Streaming files use a stable path
+    # surrogate when no explicit run ID is supplied.
+    if service == "grok":
+        session = run_id or (session if grok_meta is None or grok_meta[0] == "json" else None)
     # Stable local surrogate for failed launches with no provider ID.
     if not session:
         session = str(uuid.uuid5(uuid.NAMESPACE_URL, str(path.resolve())))
@@ -167,6 +225,13 @@ def record(db, service, path, parsed, feature=None, stage=None, started=None, st
     if not isinstance(feature, str) or not re.fullmatch(FEATURE, feature):
         feature = None
     result = None if status is None else ("success" if status == 0 else "failure")
+    if grok_meta is not None:
+        if status in (130, 143):
+            result = "interrupted"
+        elif not grok_meta[-2]:
+            result = "interrupted" if status in (None, 0, 130, 143) else "failure"
+        elif grok_meta[-1]:
+            result = "failure"
     row = (moment, service, model, session, feature, stage, *counts, duration, result,
            int(any(n is not None for n in counts)))
     db.parent.mkdir(parents=True, exist_ok=True)
@@ -185,6 +250,17 @@ def record(db, service, path, parsed, feature=None, stage=None, started=None, st
         conn.execute("""CREATE TABLE IF NOT EXISTS daily_usage (
             service TEXT, session_id TEXT, day TEXT, model TEXT,
             input_tokens INTEGER, output_tokens INTEGER, cache_read INTEGER, cache_write INTEGER)""")
+        if grok_meta is not None:
+            # Additive side table: existing runs, daily buckets and snapshots
+            # are left untouched, including on databases created by older code.
+            conn.execute("""CREATE TABLE IF NOT EXISTS grok_invocations (
+                run_id TEXT PRIMARY KEY, output_format TEXT, provider_session_id TEXT,
+                input_total INTEGER, total_tokens INTEGER, provider_total_tokens INTEGER,
+                reasoning_tokens INTEGER, cost_usd_ticks INTEGER, cli_duration_ms INTEGER,
+                usage_incomplete INTEGER)""")
+            if changed.rowcount:
+                conn.execute("""INSERT OR REPLACE INTO grok_invocations
+                    VALUES (?,?,?,?,?,?,?,?,?,?)""", (session, *grok_meta[:-2]))
         if changed.rowcount and buckets:
             conn.execute("DELETE FROM daily_usage WHERE service=? AND session_id=?", (service, session))
             conn.executemany("INSERT INTO daily_usage VALUES (?,?,?,?,?,?,?,?)",
@@ -246,11 +322,16 @@ def main():
     parser.add_argument("--ended", type=int)
     parser.add_argument("--model")
     parser.add_argument("--exit-code", type=int)
+    parser.add_argument("--run-id", help="Unique Grok invocation UUID")
     args = parser.parse_args()
+    if args.run_id is not None and (args.service != "grok" or not identifier(args.run_id)):
+        parser.error("--run-id must be a UUID and is only supported for Grok")
+    args.run_id = identifier(args.run_id)
     path = args.path
     service = args.service
     stage = args.stage or STAGES.get(service)
     buckets = {}
+    grok_meta = None
     if service == "scan":
         home = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex")
         try:
@@ -286,11 +367,14 @@ def main():
         service = "codex"
     else:
         try:
-            parsed = codex(path) if service == "codex" else grok(path)
+            if service == "codex":
+                parsed = codex(path)
+            else:
+                parsed, grok_meta = grok(path)
         except (OSError, ValueError, TypeError, AttributeError):
             parsed = (None, None, {}, None, None)
     record(DB, service, path, parsed, args.feature, stage, args.started, args.exit_code,
-           args.ended, args.model, buckets)
+           args.ended, args.model, buckets, args.run_id, grok_meta)
 
 
 if __name__ == "__main__":

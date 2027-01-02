@@ -44,6 +44,7 @@ $OutDir = [IO.Path]::GetFullPath($OutDir)
 [void][IO.Directory]::CreateDirectory($OutDir)
 Assert-Outside $OutDir $repo 'OutDir'
 $run = New-RunDirectory $OutDir 'grok'
+$runId = ([guid](($run -split '_')[-1])).ToString()
 $empty = Join-Path $run 'cwd'
 [void][IO.Directory]::CreateDirectory($empty)
 $staged = Join-Path $run 'prompt.md'
@@ -72,11 +73,11 @@ try {
   Set-Content -LiteralPath (Join-Path $run 'launcher-error.txt') -Value $_.ToString() -Encoding UTF8
 }
 
-Save-AiUsage 'grok' $result $started $exit $FeatureId
+Save-AiUsage 'grok' $result $started $exit $FeatureId $runId
 [ordered]@{
   prompt_source = $PromptFile; staged_prompt = $staged; staged_prompt_sha256 = $stagedSha
   staged_unchanged_after_run = ((Get-Sha $staged) -eq $stagedSha); prompt_chars = $text.Length
-  run_dir = $run; cwd = $empty; files_created_in_cwd = @(Get-ChildItem -Force -LiteralPath $empty -ErrorAction SilentlyContinue).Count
+  run_id = $runId; run_dir = $run; cwd = $empty; files_created_in_cwd = @(Get-ChildItem -Force -LiteralPath $empty -ErrorAction SilentlyContinue).Count
   exit_code = $exit; result = $result; result_sha256 = (Get-Sha $result); stderr = $err; stderr_sha256 = (Get-Sha $err)
 } | ConvertTo-Json
 exit $exit

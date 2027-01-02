@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 API = "https://sheets.googleapis.com/v4/spreadsheets"
 TITLE = "Anchorage Smash Studio | AI トークン使用量"
 TABS = ["日次集計", "月次集計", "日次明細", "月次明細"]
-METRICS = ["入力", "出力", "キャッシュ読込", "キャッシュ書込"]
+METRICS = ["入力合計（キャッシュ含む）", "出力", "キャッシュ読込", "キャッシュ書込"]
 STAGES = {"implementation": "実装", "review": "レビュー", "design": "設計", "planning": "企画"}
 
 
@@ -32,7 +32,7 @@ def aggregate(db):
             if not feature or not re.fullmatch(r"[A-Z]{1,12}(?:-[A-Z0-9]{1,16}){1,4}", feature):
                 feature = "未設定"
             dims = (service, model, feature, STAGES.get(stage, "未設定"))
-            counts = values[4:8] if values[-1] else values[:4]
+            counts = normalize_counts(service, values[4:8] if values[-1] else values[:4])
             for i, period in enumerate((day, day[:7] if day else None)):
                 period = period or "日時不明"
                 for key, group in [((period, "全体", "合計"), groups[i]),
@@ -49,6 +49,16 @@ def aggregate(db):
             rows.append([*key, *group[key]])
         tables.append(rows)
     return tables
+
+
+def normalize_counts(service, counts):
+    """Keep raw provider counts in SQLite; expose comparable total input."""
+    uncached, output, read, write = counts
+    # Codex input already includes cached input. Claude and Grok report
+    # cache reads/writes separately. Missing components are not zero.
+    input_total = uncached if service == "codex" else (
+        sum((uncached, read, write)) if None not in (uncached, read, write) else None)
+    return [input_total, output, read, write]
 
 
 def add(group, key, counts):

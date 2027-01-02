@@ -99,13 +99,14 @@ function Get-CodexExecArgs([string[]]$disableArgs, [string]$repoPath, [string]$r
     @($disableArgs) + @('-C', "`"$repoPath`"", '-o', "`"$resultPath`"", '-'))
 }
 
-function Save-AiUsage($service, $path, $started, $status, $feature) {
+function Save-AiUsage($service, $path, $started, $status, $feature, $runId) {
   try {
     $options = @('-I', (Join-Path $PSScriptRoot 'ai_usage.py'), $service, $path,
       '--started', $started.ToUnixTimeMilliseconds(), '--ended', [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(),
       '--exit-code', $status)
     if ($service -eq 'codex') { $options += @('--model', $CodexReviewModel) }
     if ($feature) { $options += @('--feature', $feature) }
+    if ($runId) { $options += @('--run-id', $runId) }
     foreach ($name in @('python', 'py')) {
       $py = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
       if (-not $py) { continue }
