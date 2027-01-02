@@ -25,6 +25,9 @@ class UsageTests(unittest.TestCase):
         db_patch = patch.object(meter, "DB", self.db)
         db_patch.start()
         self.addCleanup(db_patch.stop)
+        data_patch = patch.object(meter, "DATA", self.db.parent)
+        data_patch.start()
+        self.addCleanup(data_patch.stop)
 
     def run_cli(self, *args):
         with patch.object(sys, "argv", ["ai_usage.py", *map(str, args)]):
@@ -160,6 +163,17 @@ class UsageTests(unittest.TestCase):
         self.write(meta, snapshot(99))
         self.run_cli("session", self.path)
         self.assertEqual(self.row()["input_tokens"], 11)
+
+    def test_scan_sync_uses_the_same_data_directory(self):
+        self.db.parent.mkdir(parents=True)
+        (self.db.parent / "sheet.json").write_text("{}")
+        with patch.object(meter, "scan") as scan, patch.object(meter.subprocess, "run") as run:
+            self.run_cli("scan")
+            scan.assert_called_once()
+            run.assert_called_once_with(
+                [sys.executable, "-I", str(Path(meter.__file__).with_name("usage_sheets.py")),
+                 "sync", str(self.db.parent)], timeout=75, check=True)
+        self.assertFalse(self.db.exists())
 
     def test_automatic_scan(self):
         home = self.path.parent

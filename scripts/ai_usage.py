@@ -258,7 +258,7 @@ def main():
         finally:
             if (DATA / "sheet.json").is_file():
                 subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("usage_sheets.py")),
-                                "sync"], timeout=75, check=True)
+                                "sync", str(DATA)], timeout=75, check=True)
         return
     if service == "csv":
         DB.parent.mkdir(parents=True, exist_ok=True)

@@ -158,8 +158,9 @@ def sync(data, mode):
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1] not in ("create", "sync", "force", "verify"):
+        if len(sys.argv) not in (2, 3) or sys.argv[1] not in ("create", "sync", "force", "verify"):
             raise ValueError
-        sync(Path(__file__).resolve().parent, sys.argv[1])
+        data = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else Path(__file__).resolve().parent
+        sync(data, sys.argv[1])
     except Exception as error:
         sys.exit("Sheets sync failed: " + type(error).__name__ + str(getattr(error, "code", "")))
