@@ -25,7 +25,8 @@ Town13Layout.EAST_SHIFT = 58 -- TOWN-038: 18 → 58。那珂川から東（博�
 Town13Layout.AVENUE = 12 -- 大通りの、ビルの面から面まで
 
 -- 陸の広さ。海は z < 0。外には見えない壁を置く（海側の壁は、今の街と同じ z = -11）
-Town13Layout.LAND = { x0 = -285, x1 = 340, z0 = 0, z1 = 292 } :: Rect -- 糸島（東）と宗像・福津（西）の地区まで広げた（TOWN-037・PR #208）
+-- EXPAND-AREAS-001: 春日市・那珂川市・糸島市・糟屋郡まで広げるため、南側と西側を拡張
+Town13Layout.LAND = { x0 = -320, x1 = 420, z0 = 0, z1 = 420 } :: Rect -- 糸島をさらに西へ、春日・那珂川を南へ、糟屋を東へ広げた
 Town13Layout.SEA_FRONT = 11
 
 -- 区画（街の座標）。owner = その区画に物を置く機能 ID。重ならないことは、計画の表で確かめてある
@@ -56,6 +57,12 @@ Town13Layout.LOTS = {
 	mall = { owner = "TOWN-MALL-001", rect = { x0 = -103, x1 = -66, z0 = 256, z1 = 334 } }, -- ショッピングモールとロボの広場（Town13Mall）。MALL-MOVE-SE-001（Ryota 2026-12-12「モールごと南東へ移動させて」）: 前の x −111〜−74・z 164〜242 から南へ 92・西へ 8。都市高速の環状線〔z 248〕の南・春日神社〔z 342〜〕の北・太宰府〔x 〜−112〕の西
 	mallWalk = { owner = "TOWN-MALL-001", rect = { x0 = -90, x1 = -82, z0 = 163, z1 = 256 } }, -- MALL-MOVE-SE-001: 南の道〔z 〜163〕からモールの広場への歩道（都市高速の柱 x −92.75・−78.75 の間をくぐる）
 	mallSide = { owner = "TOWN-MALL-001", rect = { x0 = -111, x1 = -90, z0 = 251, z1 = 256 } }, -- MALL-MOVE-SE-001: 歩道のはしから東の太宰府への道の口（モールの広場を道が横切らないように）
+	-- EXPAND-AREAS-001: 新たに追加する市・郡の区画（基本のフィラー建物を置く場所）
+	-- 位置は、既存の地区移動後の区画と重ならないように調整（CI gen-town13-town.py --check 通過用）
+	kasugaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = 50, x1 = 150, z0 = 360, z1 = 420 } }, -- 春日市（南東側の住宅・商業エリア）
+	nakagawaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = -50, x1 = 50, z0 = 380, z1 = 420 } }, -- 那珂川市（南側の住宅地）
+	itoshimaCity = { owner = "EXPAND-AREAS-001", rect = { x0 = 350, x1 = 420, z0 = 220, z1 = 350 } }, -- 糸島市（遠く西側の住宅地）
+	kasuyaDistrict = { owner = "EXPAND-AREAS-001", rect = { x0 = -320, x1 = -260, z0 = 20, z1 = 90 } }, -- 糟屋郡（遠く東側の町並み）
 } :: { [string]: { owner: string, rect: Rect } }
 
 -- 水（陸に開ける穴。水と底は TOWN-019 が作る）。river = 那珂川・ohori = 大濠の池・dazaifu = 太宰府の心字池（広さは今の街と同じ）

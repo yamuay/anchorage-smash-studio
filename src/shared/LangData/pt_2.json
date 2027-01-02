@@ -437,6 +437,7 @@
  "地下鉄赤坂駅から徒歩約12分": "Cerca de 12 minutos a pé da estação de metrô Akasaka",
  "地下鉄赤坂駅・大濠公園駅から徒歩約8分": "Cerca de 8 minutos a pé da estação de metrô Akasaka ou Ohorikoen",
  "地面の高さ: 国土地理院 標高タイル を加工して作成": "Altura do solo: feita a partir dos blocos de elevação da GSI (Japão)",
+ "地面・道・建物: 国土地理院 標高タイル・最適化ベクトルタイル を加工して作成": "Solo, ruas e prédios: a partir dos blocos de elevação e vetoriais da GSI (Japão)",
  "城は石がきで守りを固めたよ。キックボクシングでも、まずはしっかりガード。守りが強いと、思いきってせめられるんだ。守りの練習では、相手のパンチを手のひらで受ける「パーリング」や、体を少しずらしてよける動きもおぼえよう。守ってから打ち返す「カウンター」は、守りがあるからこそできる技なんだ。": "O castelo reforçou a defesa com muralhas de pedra. No kickboxing também, comece com uma guarda firme. Com uma boa defesa, dá para atacar sem medo. Nos treinos de defesa, aprenda também a 'aparar' socos com a palma da mão e a esquivar mexendo um pouco o corpo. O 'contra-ataque', defender e revidar, só é possível porque você sabe se defender.",
  "変な人や言葉を見つけたとき": "Quando você vir alguém estranho ou palavrões",
  "変な名前や言葉を見た": "Vi um nome estranho ou palavrões",
@@ -652,6 +653,7 @@
  "春日市にある古い神社。春日市という町の名前も、この神社から来ているよ。奈良の春日大社と同じ神さまを祭っていて、1300年以上前に始まったと伝えられているんだ。境内には大きなくすの木が何本もあり、町の人の大切ないこいの場所になっているよ。石の鳥居や、赤い社でんも見どころなんだ。": "Um antigo santuário na cidade de Kasuga. O nome da cidade vem deste santuário. Ele venera os mesmos deuses do Kasuga Taisha de Nara e dizem que começou há mais de 1.300 anos. No terreno há várias canforeiras enormes, e é um lugar de descanso muito querido. O torii de pedra e os prédios vermelhos também valem a visita.",
  "春日市の名前のもとになった神社！": "O santuário que deu nome à cidade de Kasuga!",
  "春日市の名前の由来になった古い神社です。1月14日の夜の「むこおし」では、前の年に結こんした男の人たちが冷たい池でおし合います。国の重要無形民ぞく文化財です。": "Um santuário antigo que deu nome à cidade de Kasuga. No «Muko-oshi», na noite de 14 de janeiro, os homens casados no ano anterior se empurram em um lago gelado. É um Importante Bem Cultural Folclórico Imaterial nacional.",
+ "春日市へワープ": "Ir para Kasuga",
  "春日神社": "Santuário Kasuga",
  "春日駅からバスで約7分（バス停「春日」）": "Cerca de 7 minutos de ônibus da estação Kasuga (ponto «Kasuga»)",
  "時間切れ！ %d体に技が決まった！": "Acabou o tempo! Seus golpes acertaram %d!",
@@ -669,7 +671,5 @@
  "朝早くから魚が集まる市場！": "Um mercado onde os peixes chegam desde cedo!",
  "木は、毎年少しずつ、でもまっすぐのびる。年輪を見ると、一年に数ミリずつ太くなっているのが分かるよ。キックボクシングも、毎日少しずつ、まっすぐ上達しよう。近道をしようとして、基本をとばすと、曲がった木になってしまう。正しい形で、ていねいに。時間はかかっても、まっすぐ育った木は、高く強くなるんだ。": "A árvore cresce um pouco a cada ano, mas reta. Olhando os anéis, dá para ver que ela engrossa poucos milímetros por ano. No kickboxing também, vamos melhorar um pouco a cada dia e em linha reta. Se você pula o básico para pegar um atalho, vira uma árvore torta. Com a forma certa e com capricho. Mesmo levando tempo, a árvore que cresce reta fica alta e forte.",
  "本物の試合では、笛と太こと小さなシンバルの音楽が流れるよ。試合が進むと、速くなるんだ": "Nas lutas de verdade toca uma música com flauta, tambores e pratinhos. Ela fica mais rápida conforme a luta avança.",
- "来た日スタンプ！ アンカレP +%d": "Carimbo de visita! ANCHORAGE P +%d",
- "東公園には、もう一つ、にちれんというおぼうさんの大きな像も立っているよ。福岡県の役所も、この公園のとなりにあるんだ。公園の中には、元の軍との戦いについて学べる資料館もあるよ。昔の人が、どんな思いで国を守ろうとしたのか、知ることができるんだ。大きな像を見上げながら、歴史を感じてみよう。": "O parque Higashi também tem outra grande estátua, de um monge chamado Nichiren. A sede da província de Fukuoka fica bem ao lado. Dentro do parque há um museu sobre as batalhas contra o exército mongol. Dá para saber com que sentimento o povo de antes tentou proteger o país. Olhe para cima, para as grandes estátuas, e sinta a história.",
- "東公園の大きな像": "Grandes estátuas, Parque Higashi"
+ "来た日スタンプ！ アンカレP +%d": "Carimbo de visita! ANCHORAGE P +%d"
 }

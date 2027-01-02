@@ -456,6 +456,10 @@ local function build()
 		for _, label in ipairs(credits) do
 			label.Visible = live
 		end
+		local towns = workspace:GetAttribute("RealLinkTowns") -- EXPAND-AREAS-003（RealConnected が書く）
+		if type(towns) == "number" and towns > 0 then
+			credits[2].Text = helpUi.credit_towns
+		end
 		for i, label in ipairs(helpLines) do
 			label.Size = UDim2.new(1, -24, step, 0)
 			label.Position = UDim2.new(0, 12, 0.11 + (i - 1) * step, 0)
@@ -471,6 +475,7 @@ local function build()
 		arrange()
 	end
 	workspace:GetAttributeChangedSignal("RealMapLive"):Connect(arrange) -- 街があとから出た時
+	workspace:GetAttributeChangedSignal("RealLinkTowns"):Connect(arrange)
 
 	toast = UI.label(
 		UI.gui,

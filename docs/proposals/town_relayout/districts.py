@@ -5,7 +5,7 @@
 - 動かす量: 地区の名所の「地図どおりの場所 − 今の場所」に近く、ほかの地区・ジムと重ならない所を 4 studs きざみでさがす（近い地区から順に）。
 使い方: python3 districts.py   → districts.json と map_districts.png
 """
-import json, math, os, sys, warnings
+import json, math, os, re, sys, warnings
 warnings.filterwarnings("ignore")
 import logging
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
@@ -235,11 +235,32 @@ def draw(res, path):
 
 OUT = os.path.join(HERE, "..", "..", "..", "src", "shared", "Town13Districts.json")
 
+def expanded_land():
+    """EXPAND-AREAS-001: 拡張エリアの陸と、今までの陸へつなぐ道（動かしたあとの座標）。
+    solve() のあとで足すので、前からある地区の動かす量は変わらない。"""
+    layout = os.path.join(HERE, "..", "..", "..", "src", "shared", "Town13Layout.luau")
+    t = open(layout, encoding="utf-8").read()
+    out = []
+    for key in ("kasugaCity", "nakagawaCity", "itoshimaCity", "kasuyaDistrict"):
+        pattern = r"(?m)^\s*" + key + r" = \{ owner = .EXPAND-AREAS-001., rect = \{ x0 = (-?[\d.]+), x1 = (-?[\d.]+), z0 = (-?[\d.]+), z1 = (-?[\d.]+) \} \}"
+        m = re.search(pattern, t)
+        assert m, key
+        out.append(tuple(float(v) if "." in v else int(v) for v in m.groups()))
+    out += [
+        (-77.5, -50, 396, 404),     # 春日神社 → 那珂川市
+        (150, 179.4, 386, 394),     # 春日市 → 背振山の台
+        (334.6, 350, 245, 253),     # 油山の牧場の台 → 糸島市
+        (-260, -239, 21, 27),       # 糟屋郡 → 街のまん中（都市高速の柱 z 18.41 と十日恵比須神社の台の間）
+    ]
+    return out
+
+
 def game_json(res):
     rows = [{"key": d["key"], "name": d["name"], "dx": d["dx"], "dz": d["dz"], "part": d["part"], "body": d["rects"], "land": d["land"]} for d in res]
     out = {"_comment": "TOWN-RELAYOUT（docs/proposals/town_relayout/districts.py が作る・手で直さない）。前からある地区を地区ごと (dx, dz) だけ動かす。"
                        "part = 今の街の座標で、その地区の物かを決める四角（先に書いた地区が先）。どの part にも入らない所（ジム・扉の前の広場・港）は動かさない。"
-                       "body = 物がある所（動かす前）。land = その地区が持って動く陸（動かす前）。keep = 動かさない陸（動かす前。これと地区の land のほかの陸は作らない）。", "keep": KEEP, "districts": rows}
+                       "body = 物がある所（動かす前）。land = その地区が持って動く陸（動かす前）。keep = 動かさない陸（動かす前。これと地区の land のほかの陸は作らない）。"
+                       "expanded = keep の中の拡張エリアの陸（EXPAND-AREAS-001）。", "keep": KEEP + expanded_land(), "expanded": expanded_land(), "districts": rows}
     return json.dumps(out, ensure_ascii=False, indent=1) + "\n"
 
 if __name__ == "__main__":

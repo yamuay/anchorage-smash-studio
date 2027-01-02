@@ -174,6 +174,8 @@ Config.HELP_UI = {
 		"街: 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度 を加工して作成",
 		"地面の高さ: 国土地理院 標高タイル を加工して作成",
 	},
+	-- EXPAND-AREAS-003: つないだ 4 地区に実際の道と建物を置いた place では、2 行目をこちらにする
+	credit_towns = "地面・道・建物: 国土地理院 標高タイル・最適化ベクトルタイル を加工して作成",
 }
 
 -- P1-MOTION-003: 見せる技（試合の外で、技の動きだけを見せる。当たらない）。全員が最初から全部使える（解禁なし）
@@ -597,6 +599,7 @@ Config.FUKUOKA_TOWN = {
 	REALMAP = {
 		ENABLED = true,
 		SIZE = { x0 = -14285, x1 = 14285, z0 = -5714, z1 = 5714 },
+		CONNECTED = true, -- EXPAND-AREAS-002: 大橋・荒江・4 つの市と郡を、地図の位置に置いて道でつなぐ
 		WALL_HEIGHT = 900,
 	},
 	REAL1X = {
@@ -3571,6 +3574,10 @@ Config.RANK = {
 			warp_mall = "モールへワープ",
 			warp_ohashi = "大橋へワープ", -- STORE-GYMS-001
 			warp_arae = "荒江へワープ",
+			warp_kasugaCity = "春日市へワープ", -- EXPAND-AREAS-001
+			warp_nakagawaCity = "那珂川市へワープ",
+			warp_itoshimaCity = "糸島市へワープ",
+			warp_kasuyaDistrict = "糟屋郡へワープ",
 			title_t5 = "ドカーン見習い",
 			title_t10 = "ビルこわし",
 			title_t14 = "福岡たんけん家",

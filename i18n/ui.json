@@ -6768,6 +6768,18 @@
   "pt": "Altura do solo: feita a partir dos blocos de elevação da GSI (Japão)"
  },
  {
+  "ja": "地面・道・建物: 国土地理院 標高タイル・最適化ベクトルタイル を加工して作成",
+  "en": "Ground, roads and buildings: made by processing GSI (Japan) elevation tiles and optimized vector tiles",
+  "ko": "땅·길·건물: 일본 국토지리원 표고 타일과 최적화 벡터 타일을 가공하여 제작",
+  "zh-cn": "地面、道路、建筑：加工日本国土地理院高程瓦片和优化矢量瓦片制作",
+  "zh-tw": "地面、道路、建築：加工日本國土地理院高程圖磚和最佳化向量圖磚製作",
+  "th": "พื้น ถนน และอาคาร: ดัดแปลงจากไทล์ระดับความสูงและไทล์เวกเตอร์ของ GSI ญี่ปุ่น",
+  "id": "Tanah, jalan, dan bangunan: diolah dari ubin elevasi dan ubin vektor GSI Jepang",
+  "vi": "Mặt đất, đường và tòa nhà: xử lý từ ô dữ liệu độ cao và ô vectơ của GSI Nhật Bản",
+  "es": "Suelo, calles y edificios: a partir de las teselas de elevación y vectoriales de la GSI (Japón)",
+  "pt": "Solo, ruas e prédios: a partir dos blocos de elevação e vetoriais da GSI (Japão)"
+ },
+ {
   "ja": "太宰府へワープ",
   "en": "Warp to Dazaifu",
   "ko": "다자이후로 워프",
@@ -6790,6 +6802,54 @@
   "vi": "Dịch chuyển đến trung tâm mua sắm",
   "es": "Ir al centro comercial",
   "pt": "Ir para o shopping"
+ },
+ {
+  "ja": "春日市へワープ",
+  "en": "Warp to Kasuga",
+  "ko": "가스가로 워프",
+  "zh-cn": "传送到春日市",
+  "zh-tw": "傳送到春日市",
+  "th": "วาร์ปไปคาสึกะ",
+  "id": "Warp ke Kasuga",
+  "vi": "Dịch chuyển đến Kasuga",
+  "es": "Ir a Kasuga",
+  "pt": "Ir para Kasuga"
+ },
+ {
+  "ja": "那珂川市へワープ",
+  "en": "Warp to Nakagawa",
+  "ko": "나카가와로 워프",
+  "zh-cn": "传送到那珂川市",
+  "zh-tw": "傳送到那珂川市",
+  "th": "วาร์ปไปนากางาวะ",
+  "id": "Warp ke Nakagawa",
+  "vi": "Dịch chuyển đến Nakagawa",
+  "es": "Ir a Nakagawa",
+  "pt": "Ir para Nakagawa"
+ },
+ {
+  "ja": "糸島市へワープ",
+  "en": "Warp to Itoshima",
+  "ko": "이토시마로 워프",
+  "zh-cn": "传送到糸岛市",
+  "zh-tw": "傳送到糸島市",
+  "th": "วาร์ปไปอิโตชิมะ",
+  "id": "Warp ke Itoshima",
+  "vi": "Dịch chuyển đến Itoshima",
+  "es": "Ir a Itoshima",
+  "pt": "Ir para Itoshima"
+ },
+ {
+  "ja": "糟屋郡へワープ",
+  "en": "Warp to Kasuya",
+  "ko": "가스야로 워프",
+  "zh-cn": "传送到糟屋郡",
+  "zh-tw": "傳送到糟屋郡",
+  "th": "วาร์ปไปคาสึยะ",
+  "id": "Warp ke Kasuya",
+  "vi": "Dịch chuyển đến Kasuya",
+  "es": "Ir a Kasuya",
+  "pt": "Ir para Kasuya"
  },
  {
   "ja": "港へワープ",

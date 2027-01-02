@@ -1707,6 +1707,27 @@
       "owner": "claude",
       "depends_on": ["LOAD-WAIT-001"],
       "notes": "版 1106 の確認で見つかった重なりの直し。置き場と幅だけ。足した文なし。実機・本番の place・人間の Play は NOT RUN"
+    },
+    {
+      "id": "EXPAND-AREAS-003",
+      "title": "地図どおりの街につないだ 6 地区に、本当の高さの地形を入れ、春日・那珂川・糸島・糟屋に本当の道と建物を置く",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["TOWN-REALMAP-001", "STORE-GYMS-001"],
+      "notes": "EXPAND-AREAS-001・002 は PR #499。地形・道・建物の表は手元で作って place の属性に入れる（Git に入れない。assets/studio/real_city/README.md）。表の無い place は仮の町。本物のタイルでの組み立て・Studio・複数人・実機・本番の place・人間の Play は NOT RUN"
+    },
+    {
+      "id": "EXPAND-AREAS-004",
+      "title": "実測位置で隔てず6地区を街並みに隣接させる",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": [
+        "EXPAND-AREAS-003"
+      ],
+      "stage": 4,
+      "kpi": "地区同士・街からの接続路は160 studs（約45m）以内。Studioで全接続の往復を確認。",
+      "kill": "入口・ワープ・地面判定に回帰があれば公開前に修正または前の配置に戻す。",
+      "notes": "オーナー 2027-01-02 19:49 JST: 長い一本道は不要。大橋・荒江・他4地区を街並みに隣接。地図の出典と地区内部の地物を保持。Dotが今回の修正を実装。1km拡張パックが無いplaceでも同じ隣接配置。実機・人間Play・独立レビューは未実施。"
     }
   ]
 }

@@ -256,6 +256,11 @@ function RealCity.groundFolder(): Instance?
 	return if ready then groundParams.FilterDescendantsInstances[1] else nil
 end
 
+-- EXPAND-AREAS-003: 街と別エリアの地面を全部。坂のくさびは囲む箱が面より上へ出るので、空きを調べる時は全部外す
+function RealCity.groundFolders(): { Instance }
+	return if ready then table.clone(groundParams.FilterDescendantsInstances) else {}
+end
+
 -- 地図どおりの街を本当に出したか（ENABLED = true でも、place に形が無ければ今までの街のまま = false）
 function RealCity.live(): boolean
 	return ready
@@ -263,10 +268,32 @@ end
 
 -- 街の外の別エリア（RealAreas が入れる）。{ id, rect, front, look, spots, district }。Arena.inTown はクライアントでも聞くので、範囲は属性で配る
 local areas: { any } = {}
+local publishedAreas = 0
+function RealCity.clearGroundCache()
+	table.clear(groundOf)
+	table.clear(waterOf)
+end
+
+-- EXPAND-AREAS-002: つないだ地域の地面（近くのますだけが入るフォルダ）
+local linkedGroundAdded = false
+function RealCity.addLinkedGround(folder: Instance)
+	if linkedGroundAdded then
+		return
+	end
+	linkedGroundAdded = true
+	local list = groundParams.FilterDescendantsInstances
+	table.insert(list, folder)
+	groundParams.FilterDescendantsInstances = list
+	RealCity.clearGroundCache()
+end
+
 function RealCity.addArea(area: any, grounds: { Instance })
 	table.insert(areas, area)
 	local r = area.rect
-	Workspace:SetAttribute("TownArea" .. #areas, Rect.new(r.x0, r.z0, r.x1, r.z1))
+	if not area.link then
+		publishedAreas += 1
+		Workspace:SetAttribute("TownArea" .. publishedAreas, Rect.new(r.x0, r.z0, r.x1, r.z1))
+	end
 	local list = groundParams.FilterDescendantsInstances
 	for _, g in ipairs(grounds) do
 		table.insert(list, g)
@@ -284,7 +311,13 @@ end
 function RealCity.areaAt(position: Vector3): any?
 	for _, a in ipairs(areas) do
 		local r = a.rect
-		if position.X >= r.x0 and position.X <= r.x1 and position.Z >= r.z0 and position.Z <= r.z1 then
+		if a.link then
+			local p = root:PointToObjectSpace(position)
+			local l = a.link
+			if p.X >= l.x0 and p.X <= l.x1 and p.Z >= l.z0 and p.Z <= l.z1 then
+				return a
+			end
+		elseif position.X >= r.x0 and position.X <= r.x1 and position.Z >= r.z0 and position.Z <= r.z1 then
 			return a
 		end
 	end
@@ -456,7 +489,85 @@ local waitingCells: { any } = {} -- まだ出していないます（扉に近�
 local cellsHome: Instance? = nil
 
 -- at のまわりの、まだ出していないますを、今すぐ出す。立つ所をさがす前に呼ぶ（まだ無いビルの中に立たせない）
+local linkLoader: ((Vector3) -> ())? = nil
+function RealCity.onBringNear(f: (Vector3) -> ())
+	linkLoader = f
+end
+
+-- EXPAND-AREAS-002: 道がつながる所だけ、街のはしの壁を開ける
+function RealCity.openGates(gates: { any })
+	local city = Workspace:FindFirstChild("Fukuoka")
+	local barriers = city and city:FindFirstChild("Barriers")
+	if not barriers then
+		return
+	end
+	local Z = R.SIZE
+	for _, p in ipairs(barriers:GetChildren()) do
+		if p:IsA("BasePart") and p.Name == "RealCityWall" then
+			local c = root:PointToObjectSpace(p.Position)
+			local cframe = root:ToObjectSpace(p.CFrame)
+			local side = nil
+			if math.abs(c.Z - Z.z1) < 1 and cframe.RightVector.X > 0.99 then
+				side = "S"
+			elseif math.abs(c.X - Z.x1) < 1 and cframe.RightVector.X > 0.99 then
+				side = "E"
+			end
+			if side then
+				local horizontal = p.Size.X > p.Size.Z
+				if (side == "S" and not horizontal) or (side == "E" and horizontal) then
+					side = nil
+				end
+			end
+			if side then
+				local center = if side == "S" then c.X else c.Z
+				local length = if side == "S" then p.Size.X else p.Size.Z
+				local pieces = { { center - length / 2, center + length / 2 } }
+				local cut = false
+				for _, g in ipairs(gates) do
+					if g.side == side then
+						local a, b = g.at - g.half, g.at + g.half
+						local remaining = {}
+						for _, iv in ipairs(pieces) do
+							if b <= iv[1] or a >= iv[2] then
+								table.insert(remaining, iv)
+							else
+								cut = true
+								if a > iv[1] then
+									table.insert(remaining, { iv[1], a })
+								end
+								if b < iv[2] then
+									table.insert(remaining, { b, iv[2] })
+								end
+							end
+						end
+						pieces = remaining
+					end
+				end
+				if cut then
+					for _, iv in ipairs(pieces) do
+						local q = p:Clone()
+						local mid = (iv[1] + iv[2]) / 2
+						local len = iv[2] - iv[1]
+						if side == "S" then
+							q.Size = Vector3.new(len, p.Size.Y, p.Size.Z)
+							q.CFrame = p.CFrame * CFrame.new(mid - center, 0, 0)
+						else
+							q.Size = Vector3.new(p.Size.X, p.Size.Y, len)
+							q.CFrame = p.CFrame * CFrame.new(0, 0, mid - center)
+						end
+						q.Parent = barriers
+					end
+					p:Destroy()
+				end
+			end
+		end
+	end
+end
+
 function RealCity.bringNear(at: Vector3)
+	if linkLoader then
+		linkLoader(at)
+	end
 	if #waitingCells == 0 or not cellsHome then
 		return
 	end
