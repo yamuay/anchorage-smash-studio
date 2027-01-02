@@ -48,6 +48,10 @@ OWNER_WORDS = [
     "博多湾", "貝塚", "香椎", "長垂",  # 名所 100 のガネーシャの一言（LandmarkBook100.luau）
 ]
 
+# 地図のデータの出典の正式な名前。出典の文（CREDIT_END で終わる文字列）の中だけ通す（REAL-RAIL-HWY-001）
+CREDIT_WORDS = ["国土数値情報"]
+CREDIT_END = "を加工して作成"
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXEMPT_FILES = {
     "src/server/PlayerData.luau",
@@ -63,6 +67,9 @@ KANJI = re.compile(r"[一-鿿]")
 
 def check_text(text):
     """text の中の、使えない漢字を並べて返す。"""
+    if text.endswith(CREDIT_END):
+        for word in CREDIT_WORDS:
+            text = text.replace(word, "")
     for word in sorted(OWNER_WORDS, key=len, reverse=True):
         text = text.replace(word, "")  # 決めたことばの中の字だけ通す（ほかのことばに使ったら止める）
     return sorted({c for c in KANJI.findall(text) if c not in GRADE_1_TO_5})
