@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -254,6 +255,48 @@ local function showTarget(data)
 	showBeacon()
 end
 
+-- TRY-STAY-001: カメラを dir の方へ向ける。1 回だけだと、iPhone 16 横の始まりで向かないままだった（2027-01-02 の写しの Play・-0.19）。
+-- そこで、向いた形が FACE_HOLD 秒つづくまで、毎コマたしかめて向け直す。ほかの画面がカメラを持っている間（Custom でない）は待つ。
+-- 長くても FACE_SECONDS 秒でやめる。1 回向いたあとに本人が画面をなぞった・右ボタンで回した時も、すぐやめる（取り合わない）
+local FACE_SECONDS, FACE_HOLD, FACE_NEAR = 3, 0.3, 0.95
+local faceDir: Vector3? = nil
+local faceUntil, faceOk, faceSet = 0, 0, false
+
+local function stepFace(dt: number)
+	local dir = faceDir
+	if not dir then
+		return
+	end
+	if os.clock() >= faceUntil then
+		faceDir = nil
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		faceOk = 0
+		return
+	end
+	local look = camera.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude > 0.1 and flat.Unit:Dot(dir) >= FACE_NEAR then
+		faceSet = true
+		faceOk += dt
+		if faceOk >= FACE_HOLD then
+			faceDir = nil
+		end
+		return
+	end
+	faceOk = 0
+	faceSet = true
+	local from = camera.CFrame.Position
+	camera.CFrame = CFrame.lookAt(from, from + dir - Vector3.yAxis * 0.15)
+end
+
+local function turnCamera(dir: Vector3)
+	faceDir, faceUntil, faceOk, faceSet = dir, os.clock() + FACE_SECONDS, 0, false
+	stepFace(0) -- 今までどおり、知らせが来たコマですぐ向ける
+end
+
 function GiantTryUI.init()
 	-- NEXT-RING-001（Codex P1）: 輪と ▼ は「はじめての体験」と「いつも次のビルに輪」（Config.NEXT_RING）の両方が使う。
 	-- どちらかが ON なら輪を受け取る。問いの板（どっちで遊ぶ？）は、はじめての体験が ON のときだけ
@@ -281,15 +324,25 @@ function GiantTryUI.init()
 				tryGlow()
 			end
 		elseif event == "giantTargetOff" then
+			faceDir = nil -- 体験が終わったら、カメラを向ける途中でもやめる
 			clearTarget()
 		elseif event == "giantFace" and type(data) == "table" and typeof(data.dir) == "Vector3" then
-			-- TRY-STAY-001: 体験の始まりと、街の外からもどった時だけ、カメラを輪のビルの方へ向ける（1 回だけ。あとは本人が自由に回せる）
-			local camera = Workspace.CurrentCamera
+			-- TRY-STAY-001: 体験の始まりと、街の外からもどった時だけ、カメラを輪のビルの方へ向ける（向いたら終わり。あとは本人が自由に回せる）
 			local flat = Vector3.new(data.dir.X, 0, data.dir.Z)
-			if camera and camera.CameraType == Enum.CameraType.Custom and flat.Magnitude > 0.1 then
-				local from = camera.CFrame.Position
-				camera.CFrame = CFrame.lookAt(from, from + flat.Unit - Vector3.yAxis * 0.15)
+			if flat.Magnitude > 0.1 then
+				turnCamera(flat.Unit)
 			end
+		end
+	end)
+	-- TRY-STAY-001: カメラの動き（Camera の優先）のあとにたしかめる
+	RunService:BindToRenderStep("GiantTryFace", Enum.RenderPriority.Camera.Value + 2, stepFace)
+	UserInputService.InputChanged:Connect(function(input, processed)
+		if not faceDir or not faceSet or processed then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.Touch
+			or (input.UserInputType == Enum.UserInputType.MouseMovement and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)) then
+			faceDir = nil
 		end
 	end)
 	-- のこりの秒と、輪のゆっくりした明るさのゆれ
