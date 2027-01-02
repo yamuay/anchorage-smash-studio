@@ -622,15 +622,25 @@ local function stayInTown(player: Player): boolean
 	RankService.moved(player, at) -- サーバーが動かした分を、とびうつりに数えない
 	faceRing(player, at, s.look)
 	-- お知らせは出さない（上の帯がずっと「光る輪のビルを…」を出している。くり返しの上限 NUDGE_MAX をこえない）
+	-- 体の動きを本人にもどす（ふっとびを止めると、本人へもどす後始末が走らないため）。
+	-- たおされて出直しを待つ体・大きさを変えている体は、それぞれの流れが止めているので、とかない（Claude レビュー 2 回目 P2・P3）
+	local char = s.char
+	local function release()
+		if player.Parent ~= Players or player.Character ~= char or not root.Parent or StreetFightService.isDown(player)
+			or player:GetAttribute("BodySizing") == true then
+			return
+		end
+		root.Anchored = false
+		pcall(function()
+			root:SetNetworkOwner(player)
+		end)
+	end
 	local hold = tonumber(G.TRY_STAY.HOLD) or 0
 	if hold > 0 then
 		root.Anchored = true
-		task.delay(hold, function()
-			-- この間にたおされて出直しを待つ体は、ひと休みの流れ（StreetFightService）が止めているので、とかない
-			if root.Parent and not StreetFightService.isDown(player) then
-				root.Anchored = false
-			end
-		end)
+		task.delay(hold, release)
+	else
+		release()
 	end
 	return true
 end
