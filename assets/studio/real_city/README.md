@@ -6,6 +6,23 @@
 
 ## もとのデータ（Git に入れない）
 
+### つないだ街の検証用の写し（EXPAND-AREAS-003）
+
+`Later` 分割済みの同じ回の `city.rbxm`、`kit.rbxm`（`Areas.ohashi` と `Areas.arae` を含む）、`mats.rbxm` がそろっていれば、ローカルでプレースを作れる。
+リポジトリ直下に `build` を作り、`build/centres.json` に RealLinkMap.GEO の全6キーを用意する。
+各値は `lat`（緯度）、`lon`（経度）、`elevation`（標高 m）の数値を持つオブジェクト。
+大橋・荒江は店舗住所を国土地理院の住所検索で照合し、各地点の標高は[国土地理院の標高タイル](https://maps.gsi.go.jp/development/elevation.html)から取る。座標・標高・パック・出力は Git に入れない。
+
+```sh
+rojo build -o build/code.rbxl
+lune run scripts/plateau/real_city/preview.luau path/to/pack build/code.rbxl build/centres.json build/connected.rbxl
+```
+
+Rojo 7.7.1 / Lune 0.11.2 を使用。出力は毎回新しいファイル名にする。各地区は中心の標高に合わせた水平面で、接続路は両端の高さを補間する。
+Studio で写しを開き、両ジムの Fallback が false、裏側の遠景の下に地面があること、全ての出口を徒歩で通れることを確認する。
+
+### 出典
+
 - 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度（建物・道路）
 - 国土地理院 標高タイル
 

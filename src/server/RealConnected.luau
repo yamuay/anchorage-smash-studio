@@ -249,7 +249,7 @@ local function storeSource(id: string): (Model?, any?)
 		local half, front = src:GetAttribute("Half"), src:GetAttribute("Front")
 		local radius, labelY = src:GetAttribute("Radius"), src:GetAttribute("LabelY")
 		if type(half) == "number" and half > 0 and typeof(front) == "Vector3" and type(radius) == "number" and type(labelY) == "number" then
-			return src, { half = half, front = front, radius = radius, labelY = labelY }
+			return src, { half = half, far = src:GetAttribute("Far"), front = front, radius = radius, labelY = labelY }
 		end
 	end
 	warn("[RealAreas] " .. id .. ": ServerStorage.RealCity.Areas の形がおかしいので、仮の町を作る")
@@ -259,15 +259,23 @@ end
 local function layout(rows: { any }): ({ [string]: any }, { any })
 	local areas = {}
 	local order = {}
+	local kit = ServerStorage:FindFirstChild("RealCity")
 	for _, row in ipairs(rows) do
 		local geo = Map.GEO[row.id]
 		if geo and Map.has(row.id) then
 			local x, z = Map.toTable(geo.lat, geo.lon)
+			-- 組み立て時に写しへ入れた緯度・標高 m・経度。古いパックは従来の位置と高さ。
+			local point = kit and kit:GetAttribute("Link_" .. row.id)
+			local elevation = nil
+			if typeof(point) == "Vector3" then
+				x, z = Map.toTable(point.X, point.Z)
+				elevation = point.Y * Map.M
+			end
 			local src, info = nil, nil
 			if row.store then
 				src, info = storeSource(row.id)
 			end
-			local a: any = { id = row.id, row = row, x = x, z = z, src = src, info = info, open = {} }
+			local a: any = { id = row.id, row = row, x = x, z = z, elevation = elevation, src = src, info = info, open = {} }
 			if info then
 				a.hx, a.hz = info.half + 160, info.half + 160
 				a.rx, a.rz = info.half + 80, info.half + 80
@@ -388,7 +396,8 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		local ok, err = pcall(function()
 			local row = a.row
 			local id = a.id
-			local frame = flat(a.x, baseY, a.z)
+			local areaY = if a.elevation then root.Position.Y + a.elevation else baseY
+			local frame = flat(a.x, areaY, a.z)
 			local content = Instance.new("Model")
 			local frontLocal: Vector3
 			local lookLocal: Vector3
@@ -521,6 +530,37 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			local ab = { x0 = a.x - a.hx, z0 = a.z - a.hz, x1 = a.x + a.hx, z1 = a.z + a.hz }
 			addChunk("AreaGround_" .. id, ab, shell, ground, nil, nil)
 
+			-- パックの遠景は歩ける範囲より広い。外周の道路と建物の下にも地面を敷く。
+			-- 接続路の幅は空け、下り坂をふさがない。境界の外は見た目だけ。
+			local far = a.info and a.info.far
+			if type(far) == "number" and far > math.max(a.hx, a.hz) then
+				local function apron(x0: number, z0: number, x1: number, z1: number)
+					local nx = math.ceil((x1 - x0) / 2000)
+					local nz = math.ceil((z1 - z0) / 2000)
+					local w, d = (x1 - x0) / nx, (z1 - z0) / nz
+					for i = 1, nx do
+						for j = 1, nz do
+							local at = CFrame.new(x0 + (i - 0.5) * w, -0.5, z0 + (j - 0.5) * d)
+							part(content, "AreaBackdrop", frame * at, Vector3.new(w, 1, d), PAVE, Enum.Material.Concrete, false)
+						end
+					end
+				end
+				for _, sign in ipairs({ -1, 1 }) do
+					local northSouth = if sign < 0 then "N" else "S"
+					local eastWest = if sign < 0 then "W" else "E"
+					local gapX = if a.open[northSouth] then HW else 0
+					local gapZ = if a.open[eastWest] then HW else 0
+					local lo = if sign < 0 then -far else a.hz
+					local hi = if sign < 0 then -a.hz else far
+					apron(-far, lo, -gapX, hi)
+					apron(gapX, lo, far, hi)
+					lo = if sign < 0 then -far else a.hx
+					hi = if sign < 0 then -a.hx else far
+					apron(lo, -a.hz, hi, -gapZ)
+					apron(lo, gapZ, hi, a.hz)
+				end
+			end
+
 			-- 中身をますに分ける。同じ建物の部品は同じますに入れる
 			local groups: { [string]: any } = {}
 			local byBuilding: { [string]: string } = {}
@@ -582,7 +622,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 					wz0, wz1 = math.min(wz0, p.Z), math.max(wz1, p.Z)
 				end
 			end
-			local center = world(a.x, baseY, a.z)
+			local center = frame.Position
 			local spots = {}
 			if row.store then
 				table.insert(spots, { id = row.store, x = center.X, z = center.Z, r = if a.info then a.info.radius else 90 })
@@ -644,9 +684,10 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			total += math.sqrt((pts[i + 1].x - pts[i].x) ^ 2 + (pts[i + 1].z - pts[i].z) ^ 2)
 			along[i + 1] = total
 		end
-		local startY = if r.a == "city" then (gateY[r.b] or baseY) else baseY
+		local startY = if r.a == "city" then (gateY[r.b] or baseY) else built[r.a].frame.Position.Y
+		local endY = built[r.b].frame.Position.Y
 		local function yAt(s: number): number
-			return startY + (baseY - startY) * (if total > 0 then math.clamp(s / total, 0, 1) else 0)
+			return startY + (endY - startY) * (if total > 0 then math.clamp(s / total, 0, 1) else 0)
 		end
 
 		for i = 1, #pts - 1 do
