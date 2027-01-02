@@ -71,6 +71,7 @@ Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 $argList = Get-CodexExecArgs $disable $repo $result
 $headSha = (& git -C $repo rev-parse HEAD) 2>$null
 $exit = $null
+$started = [DateTimeOffset]::UtcNow
 try {
   $p = Start-Process -FilePath $codex.FullName -ArgumentList $argList -WorkingDirectory $repo `
     -RedirectStandardInput $PromptFile -RedirectStandardOutput $log -RedirectStandardError $err `
@@ -81,6 +82,7 @@ try {
   Set-Content -LiteralPath (Join-Path $run 'launcher-error.txt') -Value $_.ToString() -Encoding UTF8
 }
 
+Save-AiUsage 'codex' $log $started $exit $FeatureId
 [ordered]@{
   feature_id = $FeatureId; attempt = $Attempt; reservation = $reservation; run_dir = $run
   model = $CodexReviewModel; reasoning_effort = $CodexReviewEffort; sandbox = 'read-only'

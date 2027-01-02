@@ -30,6 +30,7 @@ Check 'name with a dot stops the launch' (Throws { Get-CodexMcpDisableArgs @('a.
 # --- model and reasoning effort are fixed (gpt-6.2-sol, medium; owner 2026-11-22/23)
 $a = Get-CodexExecArgs @('-c', 'mcp_servers.playwright.enabled=false') 'C:\repo' 'C:\out\result.md'
 $joined = $a -join ' '
+Check 'review emits usage events' ($a -contains '--json') 'True'
 Check 'exec args use model gpt-6.2-sol' ($joined -cmatch '(^| )-m gpt-6\.2-sol( |$)') 'True'
 Check 'exec args set reasoning effort medium' ($joined -cmatch '(^| )-c model_reasoning_effort=medium( |$)') 'True'
 Check 'exec args keep -s read-only and --ephemeral' (($joined -cmatch '-s read-only') -and ($joined -cmatch '--ephemeral')) 'True'
@@ -73,6 +74,20 @@ Check 'repo path is inside the repo' (Test-Inside (Join-Path $repo 'docs') $repo
 Check 'temp path is outside the repo' (Test-Inside $tmp $repo) 'False'
 Check 'Assert-Outside refuses a repo path' (Throws { Assert-Outside (Join-Path $repo 'x.txt') $repo 'P' }) 'yes'
 
+$previousData = $env:LOCALAPPDATA
+try {
+  $env:LOCALAPPDATA = $tmp
+  $sample = Join-Path $tmp 'sample.json'
+  Set-Content -LiteralPath $sample -Value '{"usage":{"input_tokens":12}}' -Encoding UTF8
+  Save-AiUsage grok $sample ([DateTimeOffset]::UtcNow) 0 OPS-004
+  Check 'launcher records local usage' (Test-Path (Join-Path $tmp 'anchorage-smash-studio/usage.sqlite3')) 'True'
+  $env:LOCALAPPDATA = $sample
+  $exit = 7
+  Save-AiUsage codex $sample ([DateTimeOffset]::UtcNow) $exit OPS-004
+  Check 'unwritable database preserves exit code' $exit '7'
+} finally {
+  $env:LOCALAPPDATA = $previousData
+}
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Output ''
 if ($script:fails) { Write-Output "FAILED: $($script:fails)"; exit 1 } else { Write-Output 'ALL PASS'; exit 0 }

@@ -107,6 +107,17 @@
         ]
       }
     ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"$CLAUDE_PROJECT_DIR/scripts/ai_usage.py\" claude",
+            "timeout": 8
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [

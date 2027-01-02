@@ -95,6 +95,24 @@ function Get-CodexExecArgs([string[]]$disableArgs, [string]$repoPath, [string]$r
                            [string]$model = $CodexReviewModel, [string]$effort = $CodexReviewEffort) {
   if ($model -cne 'gpt-6.2-sol') { throw "Codex review model is pinned to gpt-6.2-sol (got '$model')." }
   if ($effort -cne 'medium') { throw "Codex review reasoning effort is pinned to medium (got '$effort')." }
-  return , (@('exec', '-m', $model, '-c', "model_reasoning_effort=$effort", '-s', 'read-only', '--ephemeral') +
+  return , (@('exec', '--json', '-m', $model, '-c', "model_reasoning_effort=$effort", '-s', 'read-only', '--ephemeral') +
     @($disableArgs) + @('-C', "`"$repoPath`"", '-o', "`"$resultPath`"", '-'))
+}
+
+function Save-AiUsage($service, $path, $started, $status, $feature) {
+  try {
+    $options = @('-I', (Join-Path $PSScriptRoot 'ai_usage.py'), $service, $path,
+      '--started', $started.ToUnixTimeMilliseconds(), '--ended', [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(),
+      '--exit-code', $status)
+    if ($service -eq 'codex') { $options += @('--model', $CodexReviewModel) }
+    if ($feature) { $options += @('--feature', $feature) }
+    foreach ($name in @('python', 'py')) {
+      $py = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+      if (-not $py) { continue }
+      if ($name -eq 'py') { & $py.Source -3 @options *> $null }
+      else { & $py.Source @options *> $null }
+      if ($LASTEXITCODE -eq 0) { return }
+    }
+    Write-Warning 'AI usage measurement skipped.'
+  } catch { Write-Warning 'AI usage measurement skipped.' }
 }

@@ -21,6 +21,7 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$PromptFile,
+  [ValidatePattern('^[A-Z]+(-[A-Z0-9]+)+$')][string]$FeatureId,
   [string]$OutDir = (Join-Path $env:TEMP 'anchorage-grok-critique')
 )
 $ErrorActionPreference = 'Stop'
@@ -61,6 +62,7 @@ $env:GROK_CODEX_MCPS_ENABLED = 'false'
 $argList = @('--prompt-file', "`"$staged`"", '--output-format', 'json', '--cwd', "`"$empty`"",
   '--max-turns', '1', '--permission-mode', 'default', '--disable-web-search', '--no-subagents', '--no-memory')
 $exit = $null
+$started = [DateTimeOffset]::UtcNow
 try {
   $p = Start-Process -FilePath $grok -ArgumentList $argList -WorkingDirectory $empty `
     -RedirectStandardOutput $result -RedirectStandardError $err -NoNewWindow -Wait -PassThru
@@ -70,6 +72,7 @@ try {
   Set-Content -LiteralPath (Join-Path $run 'launcher-error.txt') -Value $_.ToString() -Encoding UTF8
 }
 
+Save-AiUsage 'grok' $result $started $exit $FeatureId
 [ordered]@{
   prompt_source = $PromptFile; staged_prompt = $staged; staged_prompt_sha256 = $stagedSha
   staged_unchanged_after_run = ((Get-Sha $staged) -eq $stagedSha); prompt_chars = $text.Length
