@@ -80,6 +80,7 @@ local serverTimes = {} -- サーバー全体で送れた時刻（os.clock）
 local inFlight = 0 -- いま送っている数
 local open = 0 -- REPORT-CARE-001: 受けつけて、まだ終わっていない数（答えを待つ・順番を待つ・送っている）
 local closing = false -- REPORT-CARE-001: サーバーが閉じはじめた（もう答えを待たない）
+local closeAt = math.huge -- REPORT-CARE-001: 閉じる時に、Slack をあきらめる時刻（os.clock）
 local waiting = {} -- REPORT-CARE-001: [player] = 答えを待っている知らせ（1 人 1 つ）
 local pausedUntil = 0 -- Slack に「待って」と言われたら、この時刻まで送らない
 local lastWarn = -math.huge
@@ -283,28 +284,37 @@ end
 
 -- REPORT-CARE-001: 記録して、Slack に送る（待つ）。押した子がもういなくても送る
 -- 空きがない・Slack に「待って」と言われている間は、QUEUE_SECONDS 秒まで待って送る（答えを待つ間にそうなっても、通報を落とさない）
-local function deliver(report)
-	notice(report.player, C.text_sending)
+local function post(report): (boolean, string)
 	local key, code, saved = record(report) -- Slack へ送れない時も、Roblox の中の記録は残す
 	local untilAt = os.clock() + C.QUEUE_SECONDS
+	local text = buildText(report, key, saved)
 	local outcome
 	repeat
 		if inFlight < C.MAX_IN_FLIGHT and os.clock() >= pausedUntil then
 			inFlight += 1
-			outcome = send(buildText(report, key, saved))
+			outcome = send(text)
 			inFlight -= 1
 			if outcome == "sent" or os.clock() >= pausedUntil then
 				break -- 送れた・「待って」ではない失敗（くり返さない）
 			end
 		end
 		task.wait(0.25)
-	until os.clock() >= untilAt
+	until os.clock() >= untilAt or os.clock() >= closeAt -- サーバーが閉じる時は、その前にあきらめて番号をログに残す
 	if outcome ~= "sent" then
 		-- 番号だけを出す（名前・ID は出さない）。Slack に届かなかった記録を、あとで引けるように
 		warn("[ReportNotifyService] Slack にとどかなかった知らせ: " .. tostring(key) .. (if saved then "（記録はある）" else "（記録もない）"))
 	end
+	return outcome == "sent", code
+end
+
+local function deliver(report)
+	notice(report.player, C.text_sending)
+	local ok, sent, code = pcall(post, report) -- 中で失敗しても、待っている数（open）は必ずもどす
 	open -= 1
-	if outcome == "sent" then
+	if not ok then
+		logFailure("送る途中の失敗", nil)
+	end
+	if ok and sent then
 		sentCount[report.userId] = (sentCount[report.userId] or 0) + 1
 		table.insert(serverTimes, os.clock())
 		notice(report.player, string.format(C.text_sent, code))
@@ -387,7 +397,8 @@ local function refusal(userId, now): string?
 		end
 	end
 	-- 答えを待っている分・送っている途中の分も 1 時間の枠に入れる（同時に通って上限を超えないように）
-	if #serverTimes + open >= C.SERVER_MAX_PER_HOUR or now < pausedUntil then
+	-- Slack が「待って」の間も受けつける（記録は残し、待ってから送る = deliver）
+	if #serverTimes + open >= C.SERVER_MAX_PER_HOUR then
 		return C.text_failed -- 今は送れない（Roblox の Report へ案内する）
 	end
 	return nil
@@ -427,7 +438,7 @@ local function onReport(player, reasonId, targetId)
 	open += 1
 	if ASK.ENABLED ~= true or closing then
 		if safe then
-			sayProtected(player)
+			task.delay(3, sayProtected, player) -- 「送っているよ」にすぐ上書きされないように
 		end
 		finish(report, nil)
 		return
@@ -483,6 +494,7 @@ function ReportNotifyService.init()
 	end)
 	game:BindToClose(function()
 		closing = true
+		closeAt = os.clock() + C.CLOSE_SECONDS - 2
 		for _, report in pairs(table.clone(waiting)) do
 			task.spawn(finish, report, nil)
 		end

@@ -12,6 +12,8 @@
 - 変えたファイル: `src/server/ReportNotifyService.luau`・`src/server/StreetFightService.luau`（calm）・`src/client/Hud.luau`・`src/client/RushHud.luau`・`src/shared/Config.luau`・`src/shared/Remotes.luau`・`i18n/ui.json`（8 文 × 9 言語）・`src/shared/LangData/*.json`・`scripts/test-report.*`（新）・`qa/regression/QA-019`（新）・`docs/SPEC.md`（FR-4.4）・`docs/SAFETY_MATRIX.md`・`docs/PUBLISH_CHECKLIST.md`・`feature_list.json`。
 - テスト: `python scripts/test-report.py` すべて ok（Roblox の外で、サービスをまねて動かした）。
 - Claude の別の目での下見（独立したレビューではない）: P2 1・P3 5。P2（答えを待つ間に Slack が「待って」になると届かない）と P3 4 つを直した。残りの 1 つは、止めてある「ガネーシャをよぶ」だけの話なので直さない。
+- 2 回目の下見（同じ日・PR を出したあと）: P2 1・P3 6。直した 6 つ: 種類のボタンを続けて 2 回おすと、2 回目が同じ場所の「まちがえておした」に当たって知らせが消える（板が出て 0.6 秒は答えを受けない）／Slack が「待って」の間におした知らせが記録に残らない／閉じる時にとどかなかった番号がログに出ない／守りの知らせがすぐ上書きされる（ASK を切った時）／ロッカーの上に板が出る／送る途中の失敗で待ち数がもどらない。
+- 板の字の大きさを計算で確かめた（横 640×360〜852×393・PC・10 言語。代わりのフォントでの見つもり）: 全部おさまり、いちばん小さい字は下の説明の 15。たて向きは説明の字が 10 まで小さくなる（ゲームは横向き固定）。
 - NOT RUN: Studio Play・スマホ表示・2 人以上・実機・本番の Slack と DataStore・Codex・人間の Play。
 - 人間が見る 5 項目: ①「こわい」をおすと、すぐモンコンが外れて何も当たらない ②板の字がスマホで読める ③答えなくても番号が出る ④「まちがえておした」では Slack に来ない ⑤「たたかう！」でまた戦える。
 

@@ -227,6 +227,18 @@ check(#posts == p0, "「待って」の間は送らない")
 advance(12)
 check(#posts == p0 + 2, "「待って」が終わったら、2 つとも送る（ぬけた子の分も）")
 
+-- 11b) 「待って」の最中におしても受けつける（記録を残し、終わったら送る）
+advance(4000)
+status = 429
+local w3, w4 = join("kid_w3"), join("kid_w4")
+press(w3, "other") press(w3, "other", "foe")
+status = 200
+local r2, p2 = count(saved), #posts
+press(w4, "other") press(w4, "other", "screen")
+check(count(saved) == r2 + 1 and #posts == p2, "「待って」の最中におしても、記録は残る")
+advance(32)
+check(#posts == p2 + 2, "「待って」の最中の分も、あとで送る")
+
 -- 12) 切った時は前と同じ
 status = 200
 R.ASK.ENABLED = false
@@ -249,4 +261,14 @@ check(#asks == ask1 + 1, "閉じはじめたら、たずねない")
 check(not closed, "送り終わるまで閉じない")
 advance(4)
 check(closed and #posts == z + 2, "閉じる時も、閉じはじめてからの分も送る")
+-- 14) 「待って」の最中に閉じる時: 20 秒以内に閉じる（記録は残る）
+slow = 0
+closed = false
+status = 429
+local r3 = count(saved)
+press(join("kid_z1"), "other")
+task.spawn(function() closeCb() closed = true end)
+check(not closed, "「待って」の最中は、少し待つ")
+advance(R.CLOSE_SECONDS - 1)
+check(closed and count(saved) == r3 + 1, "あきらめて閉じる・記録は残る")
 print("すべて ok")

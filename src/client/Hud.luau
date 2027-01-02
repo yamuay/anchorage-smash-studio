@@ -33,6 +33,8 @@ local targetPanel -- REPORT-CARE-001: 「何のことか」をたずねる板（
 local targetNote -- REPORT-CARE-001: 板の下の 1 行（守ったこと・答えなくてもとどくこと）
 local askReason -- 今たずねている種類の id（nil = たずねていない）
 local askToken = 0
+local askOpenAt = 0 -- 板を出した時刻（os.clock）
+local ASK_GUARD = 0.6 -- 秒。種類のボタンを 2 回おした子の 2 回目が、同じ場所の答えに当たらないように
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
 local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
@@ -157,7 +159,12 @@ local function askTarget(data)
 	if not targetPanel or typeof(data) ~= "table" or typeof(data.reason) ~= "string" then
 		return
 	end
+	if ClientState.mode ~= "lobby" then
+		Remotes.ReportNotify:FireServer(data.reason, Config.REPORT_NOTIFY.ASK.SKIP) -- もう別の画面（ロッカーなど）。たずねずに送る
+		return
+	end
 	askReason = data.reason
+	askOpenAt = os.clock()
 	askToken += 1
 	local my = askToken
 	reportPanel.Visible = false
@@ -416,7 +423,9 @@ local function build()
 		for i, target in ipairs(askUi.TARGETS) do
 			local color = if target.id == askUi.CANCEL then UI.colors.dim else UI.colors.blue
 			UI.button(targetPanel, target.label, UDim2.new(0.9, 0, 0.115, 0), UDim2.new(0.05, 0, 0.22 + (i - 1) * 0.135, 0), color, function()
-				answerTarget(target.id)
+				if os.clock() - askOpenAt >= ASK_GUARD then
+					answerTarget(target.id)
+				end
 			end, { maxSize = 22 })
 		end
 		targetNote = UI.label(targetPanel, askUi.note, UDim2.new(1, -20, 0.115, 0), UDim2.new(0, 10, 0.745, 0), { maxSize = 18, color = UI.colors.ink })
