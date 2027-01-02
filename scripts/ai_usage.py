@@ -2,12 +2,13 @@
 import argparse
 import csv
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import json
 import os
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
 import sys
 import uuid
 
@@ -58,7 +59,18 @@ def timestamp(value):
         return None
 
 
-def claude(path, session):
+JST = timezone(timedelta(hours=9))
+
+
+def allocate(buckets, when, model, counts):
+    day = datetime.fromtimestamp(when / 1000, JST).date().isoformat() if when else None
+    key = day, model
+    previous = buckets.get(key, [0] * 4)
+    buckets[key] = [a + b if a is not None and b is not None else None
+                    for a, b in zip(previous, counts)]
+
+
+def claude(path, session, buckets=None):
     # Streaming content blocks may repeat the same message with updated usage.
     messages = {}
     start = end = None
@@ -71,19 +83,23 @@ def claude(path, session):
             end = when if end is None else max(end, when)
         msg = item.get("message") or {}
         if item.get("type") == "assistant" and msg.get("id"):
-            messages[msg["id"]] = (model_name(msg.get("model")), msg.get("usage") or {})
-    models = {model for model, _ in messages.values()}
+            messages[msg["id"]] = (model_name(msg.get("model")), msg.get("usage") or {}, when)
+    models = {model for model, _, _ in messages.values()}
+    if buckets is not None:
+        for model, usage, when in messages.values():
+            allocate(buckets, when, model, [number(usage.get(k)) for k in FIELDS])
     totals = {}
     for key in FIELDS:
-        values = [number(u.get(key)) for _, u in messages.values()]
+        values = [number(u.get(key)) for _, u, _ in messages.values()]
         if values and None not in values:
             totals[key] = sum(values)
     return session, next(iter(models)) if len(models) == 1 else None, totals, start, end
 
 
-def codex(path, project=False, root=ROOT):
+def codex(path, project=False, root=ROOT, buckets=None):
     session = start = end = None
     models = set()
+    model = None
     usage = {}
     for item in events(path):
         kind = item.get("type")
@@ -100,12 +116,21 @@ def codex(path, project=False, root=ROOT):
             session = identifier(payload.get("id"))
             start = timestamp(item.get("timestamp"))
         elif project and kind == "turn_context":
-            models.add(model_name(payload.get("model")))
+            model = model_name(payload.get("model"))
+            models.add(model)
         elif project and kind == "event_msg" and payload.get("type") == "token_count":
             info = payload.get("info") or {}
             if info.get("total_token_usage"):
-                usage = info["total_token_usage"]
                 end = timestamp(item.get("timestamp"))
+                current = info["total_token_usage"]
+                if buckets is not None and current != usage:
+                    delta = []
+                    for key in CODEX_FIELDS:
+                        before = number(usage.get(key)) if usage else 0
+                        after = number(current.get(key))
+                        delta.append(number(after - before) if None not in (before, after) else None)
+                    allocate(buckets, end, model, delta)
+                usage = current
     if project and not session:
         return None
     return session, next(iter(models)) if len(models) == 1 else None, usage, start, end
@@ -119,8 +144,11 @@ def grok(path):
     return identifier(obj.get("sessionId")), model, obj.get("usage") or {}, None, None
 
 
+CODEX_FIELDS = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
+
+
 def record(db, service, path, parsed, feature=None, stage=None, started=None, status=None,
-           ended=None, launch_model=None):
+           ended=None, launch_model=None, buckets=None):
     session, model, usage, start, end = parsed
     # Stable local surrogate for failed launches with no provider ID.
     if not session:
@@ -132,7 +160,7 @@ def record(db, service, path, parsed, feature=None, stage=None, started=None, st
     duration = number(end - start) if end is not None and start is not None else None
     if service == "codex":
         model = model or model_name(launch_model)
-        keys = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
+        keys = CODEX_FIELDS
     else:
         keys = FIELDS
     counts = [number(usage.get(k)) for k in keys]
@@ -144,7 +172,7 @@ def record(db, service, path, parsed, feature=None, stage=None, started=None, st
     db.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db, timeout=1)) as conn, conn:
         conn.execute(SCHEMA)
-        conn.execute("""INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+        changed = conn.execute("""INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(service, session_id) DO UPDATE SET
               feature_id=coalesce(excluded.feature_id,runs.feature_id),
               stage=coalesce(excluded.stage,runs.stage),
@@ -154,6 +182,14 @@ def record(db, service, path, parsed, feature=None, stage=None, started=None, st
               result=excluded.result, usage_available=excluded.usage_available
             WHERE excluded.usage_available >= runs.usage_available AND
               (runs.duration_ms IS NULL OR excluded.duration_ms >= runs.duration_ms)""", row)
+        conn.execute("""CREATE TABLE IF NOT EXISTS daily_usage (
+            service TEXT, session_id TEXT, day TEXT, model TEXT,
+            input_tokens INTEGER, output_tokens INTEGER, cache_read INTEGER, cache_write INTEGER)""")
+        if changed.rowcount and buckets:
+            conn.execute("DELETE FROM daily_usage WHERE service=? AND session_id=?", (service, session))
+            conn.executemany("INSERT INTO daily_usage VALUES (?,?,?,?,?,?,?,?)",
+                             [(service, session, day, name, *values)
+                              for (day, name), values in buckets.items()])
 
 
 def export(db, target):
@@ -173,6 +209,10 @@ def scan(sessions, root, db):
     with closing(sqlite3.connect(db, timeout=1)) as conn, conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS snapshots (
             session_id TEXT PRIMARY KEY, size INTEGER, modified_ns INTEGER)""")
+        if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+            conn.execute("DELETE FROM snapshots")
+            conn.execute("PRAGMA user_version=1")
+            conn.commit()
         known = dict((sid, (size, modified)) for sid, size, modified in
                      conn.execute("SELECT * FROM snapshots"))
         for path in sessions.rglob("rollout-*.jsonl"):
@@ -184,10 +224,11 @@ def scan(sessions, root, db):
                 signature = (stat.st_size, stat.st_mtime_ns)
                 if known.get(thread) == signature:
                     continue
-                parsed = codex(path, project=True, root=root)
+                buckets = {}
+                parsed = codex(path, project=True, root=root, buckets=buckets)
                 if not parsed or parsed[0] != thread:
                     continue
-                record(db, "codex", path, parsed)
+                record(db, "codex", path, parsed, buckets=buckets)
                 with conn:
                     conn.execute("INSERT OR REPLACE INTO snapshots VALUES (?,?,?)",
                                  (thread, *signature))
@@ -209,9 +250,15 @@ def main():
     path = args.path
     service = args.service
     stage = args.stage or STAGES.get(service)
+    buckets = {}
     if service == "scan":
         home = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex")
-        scan(home / "sessions", (path or ROOT).resolve(), DB)
+        try:
+            scan(home / "sessions", (path or ROOT).resolve(), DB)
+        finally:
+            if (DATA / "sheet.json").is_file():
+                subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("usage_sheets.py")),
+                                "sync"], timeout=75, check=True)
         return
     if service == "csv":
         DB.parent.mkdir(parents=True, exist_ok=True)
@@ -223,7 +270,7 @@ def main():
         if not session:
             return
         path = Path(hook["transcript_path"])
-        parsed = claude(path, session)
+        parsed = claude(path, session, buckets)
         stage = args.stage or os.getenv("AI_STAGE", "implementation")
         if stage not in (*STAGES.values(), "design"):
             stage = None
@@ -233,7 +280,7 @@ def main():
             if not thread:
                 parser.error("Specify a rollout file or run within a Codex session")
             path = next((Path.home() / ".codex/sessions").rglob(f"*-{thread}.jsonl"))
-        parsed = codex(path, project=True)
+        parsed = codex(path, project=True, buckets=buckets)
         if not parsed:
             return
         service = "codex"
@@ -243,7 +290,7 @@ def main():
         except (OSError, ValueError, TypeError, AttributeError):
             parsed = (None, None, {}, None, None)
     record(DB, service, path, parsed, args.feature, stage, args.started, args.exit_code,
-           args.ended, args.model)
+           args.ended, args.model, buckets)
 
 
 if __name__ == "__main__":

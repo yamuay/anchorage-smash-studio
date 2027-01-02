@@ -23,5 +23,6 @@ $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -Ru
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
 [void][IO.Directory]::CreateDirectory($data)
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ai_usage.py') -Destination $worker -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'usage_sheets.py') -Destination $data -Force
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force:([bool]$existing) | Out-Null
 Start-ScheduledTask -TaskName $name

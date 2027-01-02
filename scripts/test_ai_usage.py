@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import ai_usage as meter
+import usage_sheets as sheets
 
 SESSION = "00000000-0000-4000-8000-111111111111"
 SECRET = "private prompt sk-test-never-store"
@@ -38,6 +39,47 @@ class UsageTests(unittest.TestCase):
             rows = conn.execute("select * from runs").fetchall()
             self.assertEqual(len(rows), 1)
             return dict(rows[0])
+
+    def test_jst_month_rollover_and_model_change(self):
+        def count(when, n):
+            return dict(type="event_msg", timestamp=when, payload=dict(type="token_count",
+                        info=dict(total_token_usage=dict(input_tokens=n, output_tokens=2))))
+
+        first = count("2027-01-31T14:59:59Z", 12)
+        self.write(dict(type="session_meta", payload=dict(id=SESSION, cwd=str(meter.ROOT))),
+                   dict(type="turn_context", payload=dict(model="gpt-a")),
+                   first, first, dict(type="turn_context", payload=dict(model="gpt-b")),
+                   count("2027-01-31T15:00:00Z", 12), count("2027-01-31T15:00:01Z", 19))
+        for _ in range(2):
+            self.run_cli("session", self.path, "--stage", "design", "--feature", "OPS-004")
+        day, month, detail, monthly = sheets.aggregate(self.db)
+        self.assertEqual(len(detail), 3)
+        self.assertEqual(len(monthly), 3)
+        self.assertEqual(detail[1][:7], ["2027-02-01", "codex", "gpt-b", "OPS-004", "設計", 7, 0])
+        self.assertEqual(detail[2][5], 12)
+        self.assertIn(["2027-01", "機能ID", "OPS-004", 12, 2, None, None], month)
+        self.assertIn(["2027-02-01", "開発工程", "設計", 7, 0, None, None], day)
+
+    def test_sync_retry_and_privacy(self):
+        self.write(dict(type="thread.started", thread_id=SESSION, text=SECRET),
+                   dict(type="turn.completed", usage=dict(input_tokens=32)))
+        self.run_cli("codex", self.path, "--started", 1000, "--ended", 2500)
+        data = self.db.parent
+        self.db.rename(data / "usage.sqlite3")
+        (data / "sheet.json").write_text(json.dumps({"id": "a" * 30}))
+        with patch.object(sheets, "token", return_value="test"), patch.object(sheets, "call") as call:
+            call.side_effect = TimeoutError
+            with self.assertRaises(TimeoutError):
+                sheets.sync(data, "sync")
+            call.side_effect = None
+            with patch("sys.stdout", io.StringIO()):
+                sheets.sync(data, "sync")
+                sheets.sync(data, "sync")
+            self.assertEqual(call.call_count, 2)
+            self.assertEqual(call.call_args_list[0], call.call_args_list[1])
+            payload = json.dumps(call.call_args.args[2])
+            for private in (SESSION, SECRET, "appendCells"):
+                self.assertNotIn(private, payload)
 
     def test_claude_stop(self):
         def message(mid, tokens):
