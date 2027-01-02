@@ -310,6 +310,9 @@ local function southObstacles(root: CFrame, edge: number)
 	scan(city and city:FindFirstChild("Cells"))
 	scan(kit and kit:FindFirstChild("Later"))
 	scan(city and city:FindFirstChild("Landmarks"))
+	-- REAL-RAIL-HWY-001: 線路と都市高速の柱の前に、入口を開けない
+	scan(Workspace:FindFirstChild("RealLines"))
+	scan(city and city:FindFirstChild("RailFar"))
 	return obstacles
 end
 
