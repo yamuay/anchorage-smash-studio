@@ -103,7 +103,7 @@ local function make(out: any, holder: Instance)
 		p.CanTouch = false
 		p.CanCollide = solid
 		p.CanQuery = solid
-		p.CastShadow = solid
+		p.CastShadow = name == "Deck" or name == "Pillar" -- 影は大きい 2 つだけ（スマホの重さ）
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		p.Material, p.Color = look[1], look[2]
 		p.Size = size

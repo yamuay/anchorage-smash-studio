@@ -708,7 +708,7 @@ function RealLines.plan(env: any): any
 					best, at = math.abs(r.y - q.y), cum[i]
 				end
 			end
-			table.insert(list, { s = at + train / 2, wait = q.wait })
+			table.insert(list, { s = at + (if q.whole then train else train / 2), wait = q.wait })
 		end
 		local times, dt, period, n = RealLines.timetable(cum[#cum], train, list, T.v, T.every)
 		local phases = {}
@@ -742,7 +742,7 @@ function RealLines.plan(env: any): any
 		addWay("nishitetsu", "nishitetsu", p, hs, blocked, { false, true }, pass)
 		report.nishitetsu.stations = stations
 		-- 左がわ通行: 南行きは東、北行きは西。天神では、電車がぜんぶビルの中に入った所（はしから電車の長さ）で止まる
-		addTrain("nishitetsu_s", "nishitetsu", RealLines.offset(p, -2), top, { { y = p[1].y, wait = 20 }, { y = YAKUIN_Y, wait = 22 } })
+		addTrain("nishitetsu_s", "nishitetsu", RealLines.offset(p, -2), top, { { y = p[1].y, wait = 20, whole = true }, { y = YAKUIN_Y, wait = 22 } })
 		addTrain("nishitetsu_n", "nishitetsu", RealLines.reverse(RealLines.offset(p, 2)), top, { { y = YAKUIN_Y, wait = 22 } })
 		table.insert(over, { p = p, top = top, half = 5.2 })
 	end
