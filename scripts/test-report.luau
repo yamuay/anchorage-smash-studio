@@ -39,6 +39,7 @@ local players, removingCb, closeCb, reportCb = {}, nil, nil, nil
 local place = "town"
 local services = {}
 services.DataStoreService = { GetDataStore = function() return {
+	RemoveAsync = function(_, key) saved[key] = nil end,
 	UpdateAsync = function(_, key, fn) local v, ids = fn(saved[key] and saved[key].v) if v ~= nil then saved[key] = { v = v, ids = ids } end end,
 	ListKeysAsync = function() error("none") end,
 } end }
@@ -111,6 +112,10 @@ check(#calmed == 1 and calmed[1].p == a and calmed[1].s == 180 and #unready == 1
 check(#asks == 1 and asks[1].event == "reportAsk" and asks[1].data.reason == "scary", "何のことかをたずねる")
 check(has(asks[1].data.note, "3分間は"), "守ったことを、たずねる板で 3 分と知らせる")
 check(#posts == 0, "答えるまで送らない")
+check(count(saved) == 1, "記録は、答えを待たずに残る（サーバーが落ちても消えない）")
+for _, s in pairs(saved) do
+	check(s.v.target == "答えなし" and s.v.reporter.userId == a.UserId, "はじめの記録は「答えなし」")
+end
 press(a, "scary", "player")
 check(#posts == 1 and has(lastPost(), "種類: こわい・いやなことがあった") and has(lastPost(), "相手: ほかのプレイヤー"), "答えが Slack の文に入る")
 check(has(lastPost(), "ほかの人: いない"), "1 人の時は「いない」")
@@ -153,7 +158,7 @@ advance(60)
 local before = count(saved)
 press(b, "words") press(b, "words", "cancel")
 advance(30)
-check(#posts == 3 and count(saved) == before and lastNotice(b) == R.ASK.text_cancelled, "まちがえた時は送らない・記録しない")
+check(#posts == 3 and count(saved) == before and lastNotice(b) == R.ASK.text_cancelled, "まちがえた時は送らない・押した時の記録も消す")
 press(b, "other") press(b, "other", "screen")
 check(#posts == 4 and has(lastPost(), "相手: 画面の文字・そうさ"), "まちがえたあとは、60 秒待たずに押し直せる")
 

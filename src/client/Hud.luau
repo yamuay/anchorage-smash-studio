@@ -161,6 +161,15 @@ local function askTarget(data)
 	end
 	if ClientState.mode ~= "lobby" then
 		Remotes.ReportNotify:FireServer(data.reason, Config.REPORT_NOTIFY.ASK.SKIP) -- もう別の画面（ロッカーなど）。たずねずに送る
+		local note = data.note
+		if typeof(note) == "string" then
+			-- 板を出さないので、守ったこと（モンコンが外れたわけ）は、「送ったよ」のあとにお知らせで伝える
+			task.delay(5, function()
+				if Players.LocalPlayer:GetAttribute("StreetReady") ~= true then
+					Hud.notice(note)
+				end
+			end)
+		end
 		return
 	end
 	askReason = data.reason
@@ -529,6 +538,10 @@ local function build()
 		for _, label in ipairs(credits) do
 			label.Visible = live
 		end
+		local towns = workspace:GetAttribute("RealLinkTowns") -- EXPAND-AREAS-003（RealConnected が書く）
+		if type(towns) == "number" and towns > 0 then
+			credits[2].Text = helpUi.credit_towns
+		end
 		for i, label in ipairs(helpLines) do
 			label.Size = UDim2.new(1, -24, step, 0)
 			label.Position = UDim2.new(0, 12, 0.11 + (i - 1) * step, 0)
@@ -544,6 +557,7 @@ local function build()
 		arrange()
 	end
 	workspace:GetAttributeChangedSignal("RealMapLive"):Connect(arrange) -- 街があとから出た時
+	workspace:GetAttributeChangedSignal("RealLinkTowns"):Connect(arrange)
 
 	toast = UI.label(
 		UI.gui,

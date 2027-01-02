@@ -11,6 +11,7 @@
 -- REPORT-CARE-001（オーナー 2027-01-02「1と2を作る」）:
 --   (1) 種類を選んだあとに「何のことか」（ほかのプレイヤー・神さまなど・画面・まちがえた）を 1 つだけたずねる（Config.REPORT_NOTIFY.ASK）。
 --       待つのはサーバー。答えが来ない・とじた・ぬけた・サーバーが閉じる時は「答えなし」で送る（通報を落とさない）。「まちがえた」だけは送らない。
+--       記録は押した時に「答えなし」で書き、答えが来たら「相手」を書き足す（待つ間にサーバーが落ちても残る）。「まちがえた」の記録は消す。
 --       Slack に「相手」と「ほかの人がいたか」を足す（いた・いないだけ。人数・だれかは送らない）。
 --   (2) 「こわい」「しつこくねらわれた」を選んだ子を、答えを待たずにその場で守る（PROTECT）: モンコンを外し、しばらく当たらない。
 --       場所・同じサーバーにいた人は、守る前（押した時）のようすを記録する。
@@ -173,6 +174,11 @@ local function snapshot(player, reasonId)
 		userIds = userIds,
 		alone = alone,
 		done = false, -- 答えが決まった（2 回送らない）
+		kept = false, -- 記録の書きこみが終わった（書けたかは saved）
+		saved = false,
+		added = false, -- 答えの書き足しが終わった
+		key = nil,
+		code = nil,
 	}
 end
 
@@ -224,6 +230,53 @@ local function record(report)
 		end
 	end
 	return key, code, false
+end
+
+-- REPORT-CARE-001: 押した時に、まず「答えなし」で記録する（答えを待つ間にサーバーが落ちても、だれが・いつ は残る）
+local function keep(report)
+	local ok, key, code, saved = pcall(record, report)
+	if ok then
+		report.key, report.code, report.saved = key, code, saved
+	else
+		logFailure("記録の途中の失敗", nil)
+	end
+	report.kept = true
+end
+
+local function waitKept(report)
+	while not report.kept do
+		task.wait(0.05)
+	end
+end
+
+-- REPORT-CARE-001: 答えが来たら、押した時の記録に「相手」を書き足す（同じ番号のまま。ほかの項目は変えない）
+local function addTarget(report)
+	local ok = pcall(function()
+		store:UpdateAsync(report.key, function(old)
+			if old == nil then
+				return nil
+			end
+			old.target = targetText(report)
+			return old, report.userIds
+		end)
+	end)
+	if not ok then
+		logFailure("答えの書き足しの失敗", nil)
+	end
+	report.added = true
+end
+
+-- REPORT-CARE-001: 「まちがえておした」: 押した時の記録を消す
+local function forget(report)
+	waitKept(report)
+	if report.saved then
+		local ok = pcall(function()
+			store:RemoveAsync(report.key)
+		end)
+		if not ok then
+			logFailure("まちがえた記録を消すのに失敗", nil) -- 残っても、RECORD_DAYS 日で消える
+		end
+	end
 end
 
 -- Slack に出す文（運営向け）。受付番号・種類・時刻・おおまかな場所と固定の文だけ（名前・ID は出さない）
@@ -285,7 +338,13 @@ end
 -- REPORT-CARE-001: 記録して、Slack に送る（待つ）。押した子がもういなくても送る
 -- 空きがない・Slack に「待って」と言われている間は、QUEUE_SECONDS 秒まで待って送る（答えを待つ間にそうなっても、通報を落とさない）
 local function post(report): (boolean, string)
-	local key, code, saved = record(report) -- Slack へ送れない時も、Roblox の中の記録は残す
+	waitKept(report) -- 記録は押した時に始めている（keep）。Slack へ送れない時も、Roblox の中の記録は残る
+	local key, code, saved = report.key, report.code, report.saved
+	if saved and report.targetId ~= nil then
+		task.spawn(addTarget, report) -- Slack を待たせない（送ったあとで、書き終わるのを待つ）
+	else
+		report.added = true
+	end
 	local untilAt = os.clock() + C.QUEUE_SECONDS
 	local text = buildText(report, key, saved)
 	local outcome
@@ -303,6 +362,9 @@ local function post(report): (boolean, string)
 	if outcome ~= "sent" then
 		-- 番号だけを出す（名前・ID は出さない）。Slack に届かなかった記録を、あとで引けるように
 		warn("[ReportNotifyService] Slack にとどかなかった知らせ: " .. tostring(key) .. (if saved then "（記録はある）" else "（記録もない）"))
+	end
+	while not report.added do
+		task.wait(0.05) -- サーバーが閉じる時に、書き足しの途中で止まらないように
 	end
 	return outcome == "sent", code
 end
@@ -334,9 +396,10 @@ local function finish(report, targetId)
 		waiting[report.player] = nil
 	end
 	if targetId == ASK.CANCEL then
-		open -= 1
 		lastSent[report.userId] = nil -- まちがえただけの子は、すぐ押し直せる（何も送っていない）
 		notice(report.player, ASK.text_cancelled)
+		forget(report)
+		open -= 1
 		return
 	end
 	report.targetId = targetId
@@ -436,6 +499,7 @@ local function onReport(player, reasonId, targetId)
 	end
 	lastSent[userId] = now -- 送れても送れなくても、次に押せるのは C.PLAYER_INTERVAL 秒後（失敗のくり返しで連打できないように）
 	open += 1
+	task.spawn(keep, report) -- 答えを待つ前に記録する
 	if ASK.ENABLED ~= true or closing then
 		if safe then
 			task.delay(3, sayProtected, player) -- 「送っているよ」にすぐ上書きされないように

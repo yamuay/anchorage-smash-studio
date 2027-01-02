@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Map = require(Shared.RealLinkMap)
+local Details = require(script.Parent.RealLinkDetails)
 
 local RealLinksClient = {}
 
@@ -20,6 +21,7 @@ function RealLinksClient.init()
 		end
 		local known: { [Model]: boolean } = {}
 		local hidden: { [Instance]: any } = {}
+		local late: { [Model]: RBXScriptConnection } = {} -- かくしたあとで届いた部品もかくす
 
 		local function watch(d: Instance)
 			if d:IsA("Model") and d:GetAttribute("LinkBounds") ~= nil then
@@ -78,6 +80,12 @@ function RealLinksClient.init()
 		end
 
 		local state: { [Model]: boolean } = {}
+		local function stopLate(m: Model)
+			if late[m] then
+				late[m]:Disconnect()
+				late[m] = nil
+			end
+		end
 		while true do
 			scan()
 			local root = data:GetAttribute("Root")
@@ -93,6 +101,7 @@ function RealLinksClient.init()
 			if typeof(root) == "CFrame" and at then
 				local q = (root :: CFrame):PointToObjectSpace(at :: Vector3)
 				local show = {}
+				local near: { [Model]: boolean } = {}
 				for m in pairs(known) do
 					if not m:IsDescendantOf(Workspace) then
 						-- しまったますは、次に出た時に新しく届く
@@ -107,15 +116,22 @@ function RealLinksClient.init()
 								hidden[d] = nil
 							end
 						end
+						stopLate(m)
 						known[m] = nil
 						state[m] = nil
 					else
 						local lo, hi = m:GetAttribute("LinkBounds"), m:GetAttribute("LinkMax")
 						if typeof(lo) == "Vector3" and typeof(hi) == "Vector3" then
 							local dist = Map.rectDistance(q.X, q.Z, lo.X, lo.Z, hi.X, hi.Z)
+							if dist <= 105 * Map.M and m:GetAttribute("NearDetails") then
+								near[m] = true
+							end
 							if dist > Map.RADIUS then
-								setHidden(m, true)
-								state[m] = false
+								if state[m] ~= false then
+									late[m] = m.DescendantAdded:Connect(hidePart)
+									setHidden(m, true)
+									state[m] = false
+								end
 							elseif state[m] ~= true then
 								table.insert(show, { m = m, d = dist })
 							end
@@ -128,6 +144,7 @@ function RealLinksClient.init()
 				for i, item in ipairs(show) do
 					local m = item.m
 					if m:IsDescendantOf(Workspace) then
+						stopLate(m)
 						setHidden(m, false)
 						state[m] = true
 					end
@@ -135,6 +152,7 @@ function RealLinksClient.init()
 						task.wait()
 					end
 				end
+				Details.update(near, at :: Vector3, Map.M)
 			end
 			task.wait(0.25)
 		end

@@ -411,7 +411,9 @@ local function poseFits(char: Model, pivot: CFrame): boolean
 	local innerCf = box * CFrame.new(0, 0.3, 0)
 	local world = OverlapParams.new()
 	world.FilterType = Enum.RaycastFilterType.Exclude
-	world.FilterDescendantsInstances = { char, RealCity.groundFolder() :: any } -- TOWN-REALMAP-001: 地面はメッシュなので囲む箱では見ない（足もとは下のレイで見る）
+	local ignore: { Instance } = RealCity.groundFolders()
+	table.insert(ignore, char)
+	world.FilterDescendantsInstances = ignore -- TOWN-REALMAP-001: 地面はメッシュなので囲む箱では見ない（足もとは下のレイで見る）
 	world.RespectCanCollide = true
 	if #Workspace:GetPartBoundsInBox(innerCf, inner, world) > 0 then
 		return false

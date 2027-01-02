@@ -11,6 +11,7 @@ RealLinkMap.M = M
 RealLinkMap.RADIUS = 1000 * M -- 半径 1 km
 RealLinkMap.UNLOAD = 1200 * M -- 少し離れてから外す（境目で出たり消えたりしない）
 RealLinkMap.CHUNK = 750
+RealLinkMap.SEAM = 160 -- 44.8 m, one short street between adjacent areas
 RealLinkMap.HALF_WIDTH = 60 -- 道の陸のはばの半分
 
 local LA0, LO0 = 33.5945, 130.3895
@@ -34,7 +35,7 @@ RealLinkMap.GEO = {
 	itoshimaCity = { lat = 33.5575, lon = 130.1994 }, -- 筑前前原駅のあたり
 	kasuyaDistrict = { lat = 33.6117, lon = 130.4758 }, -- 粕屋町のあたり
 }
-RealLinkMap.ORDER = { "arae", "ohashi", "itoshimaCity", "kasugaCity", "nakagawaCity", "kasuyaDistrict" }
+RealLinkMap.ORDER = { "itoshimaCity", "arae", "ohashi", "kasugaCity", "nakagawaCity", "kasuyaDistrict" }
 
 function RealLinkMap.enabled(): boolean
 	local t = Config.FUKUOKA_TOWN
@@ -46,67 +47,80 @@ function RealLinkMap.has(id: string): boolean
 end
 
 -- areas[id] = { x, z, hx, hz }。gates = 街の出口 { arae = x, ohashi = x, kasuyaDistrict = z }
-function RealLinkMap.routes(areas: { [string]: any }, gates: { [string]: number }?): { any }
+function RealLinkMap.placeAdjacent(areas: { [string]: any })
 	local Z = Config.FUKUOKA_TOWN.REALMAP.SIZE
-	local g = gates or {}
-	local out = {}
-	local function port(id: string, side: string): { x: number, z: number }
+	local gap = RealLinkMap.SEAM
+	local total, beforeOhashi, count = 0, 0, 0
+	local seenOhashi = false
+	for _, id in ipairs(RealLinkMap.ORDER) do
 		local a = areas[id]
-		if side == "N" then
-			return { x = a.x, z = a.z - a.hz }
-		elseif side == "S" then
-			return { x = a.x, z = a.z + a.hz }
-		elseif side == "W" then
-			return { x = a.x - a.hx, z = a.z }
+		if a then
+			if id == "ohashi" then seenOhashi = true end
+			if not seenOhashi then beforeOhashi += 2 * a.hx + gap end
+			total += 2 * a.hx + gap
+			count += 1
 		end
-		return { x = a.x + a.hx, z = a.z }
 	end
-	local function add(a: string, aside: string, b: string, bside: string, points: { { x: number, z: number } })
-		local clean = {}
-		for _, p in ipairs(points) do
-			local last = clean[#clean]
-			if not last or math.abs(last.x - p.x) > 0.01 or math.abs(last.z - p.z) > 0.01 then
-				table.insert(clean, p)
+	if count == 0 then return end
+	total -= gap
+	-- Keep the two main stores as the centre of the row where possible.
+	local left = if areas.arae and areas.ohashi then -beforeOhashi + gap / 2
+		else (Z.x0 + Z.x1 - total) / 2
+	local minLeft, maxLeft = Z.x0 + 200, Z.x1 - 200 - total
+	if maxLeft >= minLeft then
+		left = math.clamp(left, minLeft, maxLeft)
+	else
+		left = (Z.x0 + Z.x1 - total) / 2
+	end
+	for _, id in ipairs(RealLinkMap.ORDER) do
+		local a = areas[id]
+		if a then
+			a.x, a.z = left + a.hx, Z.z1 + gap + a.hz
+			a.entries = {}
+			left += 2 * a.hx + gap
+		end
+	end
+end
+
+-- Route only over the short seams; geographic coordinates still identify
+-- the source maps but never determine the distance between playable towns.
+function RealLinkMap.routes(areas: { [string]: any }): { any }
+	local Z = Config.FUKUOKA_TOWN.REALMAP.SIZE
+	local out = {}
+	local function add(a, aside, b, bside, x0, z0, x1, z1, half, y)
+		table.insert(out, {
+			a = a, aside = aside, b = b, bside = bside,
+			points = { { x = x0, z = z0 }, { x = x1, z = z1 } },
+			entryHalf = half, entryY = y,
+		})
+	end
+	for _, id in ipairs(RealLinkMap.ORDER) do
+		local a = areas[id]
+		if a then
+			for _, gate in ipairs(a.entries or {}) do
+				add("city", "S", id, "N", gate.x, Z.z1, gate.x, a.z - a.hz, gate.half, gate.y)
 			end
 		end
-		table.insert(out, { a = a, aside = aside, b = b, bside = bside, points = clean })
 	end
-	local function p(x: number, z: number)
-		return { x = x, z = z }
-	end
-
-	for _, id in ipairs({ "arae", "ohashi" }) do
-		if areas[id] then
-			local q = port(id, "N")
-			local gx = g[id] or q.x
-			add("city", "S", id, "N", { p(gx, Z.z1), p(gx, Z.z1 + 500), p(q.x, Z.z1 + 500), q })
+	for i = 1, #RealLinkMap.ORDER - 1 do
+		local left, right = RealLinkMap.ORDER[i], RealLinkMap.ORDER[i + 1]
+		local a, b = areas[left], areas[right]
+		if a and b then
+			local x0, x1 = a.x + a.hx, b.x - b.hx
+			local z0, z1 = math.max(a.z-a.hz, b.z-b.hz), math.min(a.z+a.hz, b.z+b.hz)
+			local span = z1 - z0
+			if x1 > x0 and x1 - x0 <= RealLinkMap.SEAM + 0.01 and span >= 2 * RealLinkMap.HALF_WIDTH + 32 then
+				local center = (z0 + z1) / 2
+				local positions = if span >= 3600 then { center - span/4, center, center + span/4 } else { center }
+				for _, z in ipairs(positions) do
+					add(left, "E", right, "W", x0, z, x1, z, RealLinkMap.HALF_WIDTH, nil)
+				end
+			end
 		end
-	end
-	local function ew(a: string, b: string)
-		if areas[a] and areas[b] then
-			local s, e = port(a, "E"), port(b, "W")
-			local mid = (s.x + e.x) / 2
-			add(a, "E", b, "W", { s, p(mid, s.z), p(mid, e.z), e })
-		end
-	end
-	ew("itoshimaCity", "arae")
-	ew("arae", "ohashi")
-	ew("ohashi", "kasugaCity")
-	if areas.ohashi and areas.nakagawaCity then
-		local s, e = port("ohashi", "S"), port("nakagawaCity", "N")
-		local mid = (s.z + e.z) / 2
-		add("ohashi", "S", "nakagawaCity", "N", { s, p(s.x, mid), p(e.x, mid), e })
-	end
-	if areas.kasuyaDistrict then
-		local e = port("kasuyaDistrict", "W")
-		local gz = g.kasuyaDistrict or (Z.z0 + 1000)
-		local ex = Z.x1 + 800
-		add("city", "E", "kasuyaDistrict", "W", { p(Z.x1, gz), p(ex, gz), p(ex, e.z), e })
 	end
 	return out
 end
 
--- 四角までの距離
 function RealLinkMap.rectDistance(x: number, z: number, x0: number, z0: number, x1: number, z1: number): number
 	local dx = math.max(x0 - x, 0, x - x1)
 	local dz = math.max(z0 - z, 0, z - z1)
@@ -150,8 +164,8 @@ function RealLinkMap.contains(position: Vector3): boolean
 			return true
 		end
 	end
-	local hw = RealLinkMap.HALF_WIDTH
 	for _, r in ipairs(d.shapes.roads) do
+		local hw = r[5] or RealLinkMap.HALF_WIDTH
 		if x >= math.min(r[1], r[3]) - hw and x <= math.max(r[1], r[3]) + hw
 			and z >= math.min(r[2], r[4]) - hw and z <= math.max(r[2], r[4]) + hw then
 			return true

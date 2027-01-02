@@ -256,6 +256,11 @@ function RealCity.groundFolder(): Instance?
 	return if ready then groundParams.FilterDescendantsInstances[1] else nil
 end
 
+-- EXPAND-AREAS-003: 街と別エリアの地面を全部。坂のくさびは囲む箱が面より上へ出るので、空きを調べる時は全部外す
+function RealCity.groundFolders(): { Instance }
+	return if ready then table.clone(groundParams.FilterDescendantsInstances) else {}
+end
+
 -- 地図どおりの街を本当に出したか（ENABLED = true でも、place に形が無ければ今までの街のまま = false）
 function RealCity.live(): boolean
 	return ready
