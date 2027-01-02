@@ -25,6 +25,7 @@ local Town13Mall = require(script.Parent.Town13Mall)
 local Town13Expanded = require(script.Parent.Town13Expanded)
 local RealConnected = require(script.Parent.RealConnected)
 local RealLinkMap = require(Shared.RealLinkMap)
+local RealLandmarks = require(Shared.RealLandmarks)
 
 local RealAreas = {}
 
@@ -376,6 +377,32 @@ local function buildArea(row: any, parent: Instance, hi: Vector3, fit: (Model, n
 	}, grounds)
 end
 
+-- LM-REAL-COVER-001: 街と別エリアを全部出したあとに、名所の札が 1 つも漏れていないかを見る。place の一覧（ServerStorage.RealCity.Places）は
+-- Git に無く CI では見られないので、ここで本当に置いた札（しまってあるますの中もふくむ）を数える。
+-- 漏れがあれば警告を出し、Workspace の属性 LandmarkGaps に残す（公開前の確認で見る。空なら漏れなし）
+local function checkLabels()
+	local shown: { [string]: boolean } = {}
+	local count = 0
+	for _, p in ipairs(CollectionService:GetTagged("LandmarkTag")) do
+		local id, text = p:GetAttribute("LandmarkId"), p:GetAttribute("LabelText")
+		if type(id) == "string" and type(text) == "string" and text ~= "" and p:IsA("BasePart") then
+			if not shown[id] then
+				count += 1
+			end
+			shown[id] = true
+		end
+	end
+	local gaps = RealLandmarks.gaps(shown, function(id)
+		local card = LandmarkBook.get(id)
+		return card ~= nil and card.story ~= ""
+	end)
+	Workspace:SetAttribute("LandmarkLabels", count)
+	Workspace:SetAttribute("LandmarkGaps", table.concat(gaps, " / "))
+	if #gaps > 0 then
+		warn(("[Landmarks] 名所の札の漏れ %d か所: %s"):format(#gaps, table.concat(gaps, " / ")))
+	end
+end
+
 -- 地図の街を出したあとに 1 回。fit = 人の大きさの物を実物の大きさにそろえる（FukuokaTown.fitRealSize）。戻り値: できたエリアの数
 function RealAreas.build(fit: (Model, number, number) -> ()): number
 	if Town13Layout.ENABLED ~= true then
@@ -412,6 +439,7 @@ function RealAreas.build(fit: (Model, number, number) -> ()): number
 	else
 		warn("[RealAreas] connected: " .. tostring(result))
 	end
+	checkLabels()
 	return n
 end
 
