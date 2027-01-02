@@ -35,10 +35,10 @@ for _, side in { -1, 1 } do
 	assert(half >= 12 and half < 53, "edge obstruction must shrink the opening")
 end
 
-local routeCode = section("shared/RealLinkMap", "function RealLinkMap.routes", "function RealLinkMap.rectDistance")
-local map = { HALF_WIDTH = 60 }
+local routeCode = section("shared/RealLinkMap", "function RealLinkMap.placeAdjacent", "function RealLinkMap.rectDistance")
+local map = { HALF_WIDTH = 60, SEAM = 160, ORDER = { "itoshimaCity", "arae", "ohashi", "kasugaCity", "nakagawaCity", "kasuyaDistrict" } }
 luau.load(routeCode, {
-	environment = { RealLinkMap = map, Config = { FUKUOKA_TOWN = { REALMAP = { SIZE = { z1 = 100 } } } } },
+	environment = { RealLinkMap = map, Config = { FUKUOKA_TOWN = { REALMAP = { SIZE = { x0 = -14285, x1 = 14285, z1 = 100 } } } } },
 })()
 local entries = { { x = -100, y = 6, half = 60 }, { x = 110, y = 9, half = 20 } }
 local routes = map.routes({ ohashi = { x = 0, z = 400, hz = 60, hx = 60, district = true, entries = entries } })
@@ -68,3 +68,44 @@ local invalid = rb.Instance.new("Folder")
 invalid.Parent = pack
 assert(not ready(area, pack))
 print("PASS: absent, empty, malformed, reversed-bounds and complete district packs")
+
+-- The complete six-neighbourhood layout, both with the full two store
+-- districts and with the original/fallback store packs.
+for _, expanded in { false, true } do
+	local areas = {}
+	for _, id in ipairs(map.ORDER) do
+		local half = if expanded and (id == "arae" or id == "ohashi") then 1000/0.28 else 250/0.28
+		areas[id] = { hx = half, hz = half, x = 999999, z = -999999 }
+	end
+	map.placeAdjacent(areas)
+	local previous = nil
+	for _, id in ipairs(map.ORDER) do
+		local a = areas[id]
+		assert(math.abs(a.z-a.hz-100-map.SEAM) < 0.001)
+		assert(a.x-a.hx > -14285 and a.x+a.hx < 14285)
+		if previous then
+			assert(math.abs(a.x-a.hx-(previous.x+previous.hx)-map.SEAM) < 0.001)
+		end
+		previous = a
+		a.entries = { { x = a.x, y = 3, half = 60 } }
+	end
+	local all = map.routes(areas)
+	local city, seams = 0, 0
+	for _, route in all do
+		assert(#route.points == 2)
+		local a,b = table.unpack(route.points)
+		local length = math.sqrt((b.x-a.x)^2+(b.z-a.z)^2)
+		assert(math.abs(length-map.SEAM)<0.001)
+		if route.a == "city" then
+			city += 1
+			assert(route.bside == "N")
+		else
+			seams += 1
+			local left,right=areas[route.a],areas[route.b]
+			assert(a.z >= math.max(left.z-left.hz,right.z-right.hz)+route.entryHalf)
+			assert(a.z <= math.min(left.z+left.hz,right.z+right.hz)-route.entryHalf)
+		end
+	end
+	assert(city==6 and seams==(if expanded then 7 else 5))
+end
+print("PASS: six compact neighbourhoods, adjacent boundaries, 160-stud straight streets, packed/fallback layouts")

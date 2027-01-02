@@ -400,9 +400,7 @@ local function expandStore(a, district)
 		local row = {}
 		for _, x in ipairs(axis) do
 			local y = Ground.height(grid, math.clamp(x, -core, core), math.clamp(z, -core, core))
-			-- Match the city edge instead of extrapolating a short hillside for a kilometre.
-			local blend = math.clamp((-z - core) / (3 * core), 0, 1)
-			table.insert(row, y + (4 * Map.M - a.elevation - y) * blend)
+			table.insert(row, y)
 		end
 		rows[j] = row
 	end
@@ -411,8 +409,7 @@ local function expandStore(a, district)
 	a.entries = {}
 	a.hx, a.hz = 1000 * Map.M, 1000 * Map.M
 	a.info.far = nil
-	a.x = (if a.id == "arae" then -1 else 1) * (a.hx + 120)
-	a.z = Config.FUKUOKA_TOWN.REALMAP.SIZE.z1 + a.hz + 240
+	a.trimFar = true
 end
 
 -- An interrupted/manual import can leave a folder or cell without the
@@ -536,6 +533,28 @@ local function layout(rows: { any }): ({ [string]: any }, { any })
 	elseif ohashi or arae then
 		warn("[RealAreas] PLATEAU district pair incomplete: use original store layout")
 	end
+	Map.placeAdjacent(areas)
+	-- In a compact row, distant decorative meshes from an old store pack
+	-- may overlap an actual neighbouring district. Keep the core intact.
+	for _, a in ipairs(order) do
+		if a.info and type(a.info.far) == "number" and a.info.far > math.max(a.hx, a.hz) then
+			a.trimFar = true
+			a.info.far = nil
+			if a.grid then a.grid.groups = nil end
+		end
+		-- All district edges meet at a common playing height. Interior samples
+		-- (including the gym's local terrain) retain their original relief.
+		local grid = a.grid
+		if grid then
+			for j, row in ipairs(grid.rows) do
+				for i = 1, #row do
+					if i == 1 or i == #row or j == 1 or j == #grid.rows then
+						row[i] = 0
+					end
+				end
+			end
+		end
+	end
 	return areas, order
 end
 
@@ -592,87 +611,53 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 	end
 
 	-- 街を出る所。水の上や地面の無い所なら、ぎわに沿ってずらす
-	local gates: { [string]: number } = {}
-	local gateY: { [string]: number } = {}
 	local heights = {}
-	local obstacles = nil
-	local offsets = { 0 }
-	for i = 1, 8 do
-		table.insert(offsets, i * 400)
-		table.insert(offsets, -i * 400)
-	end
-	for _, id in ipairs({ "arae", "ohashi", "kasuyaDistrict" }) do
+	local obstacles = southObstacles(root, Z.z1)
+	for _, id in ipairs(Map.ORDER) do
 		local a = areas[id]
 		if a then
-			local east = id == "kasuyaDistrict"
-			if a.district then
-				local elevation = assert(a.elevation)
-				obstacles = obstacles or southObstacles(root, Z.z1)
-				for _, shift in ipairs({ -480, 0, 480 }) do
-					local best = nil
-					for _, offset in ipairs({ 0, 40, -40, 80, -80, 120, -120, 20, -20, 60, -60, 100, -100 }) do
-						local x = a.x + (shift + offset) * Map.M
-						local nearY, water = cityY(x, Z.z1 - 12)
-						local innerY, wet = cityY(x, Z.z1 - 60)
-						if not nearY or not innerY or water or wet or math.abs(nearY - innerY) >= 5 then
-							continue
-						end
-						local targetY = root.Position.Y + elevation + Ground.height(a.grid, x - a.x, -a.hz)
-						if math.abs(targetY - nearY) > (a.z - a.hz - Z.z1) * 0.3 then
-							continue
-						end
-						local clear = clearWidth(obstacles, root, Z.z1, x, nearY)
-						if clear >= 12 and (not best or clear > best.half) then
-							best = { x = x, y = nearY, half = clear }
-							if clear == HW then
-								break
-							end
-						end
+			local shifts = if a.district then { -a.hx * 0.48, 0, a.hx * 0.48 } else { 0 }
+			for _, shift in ipairs(shifts) do
+				local best = nil
+				for _, offset in ipairs({ 0, 40, -40, 80, -80, 120, -120, 20, -20, 60, -60, 100, -100, 160, -160 }) do
+					local x = a.x + shift + offset * Map.M
+					if math.abs(x-a.x) > a.hx-HW-12 or x < Z.x0+HW+4 or x > Z.x1-HW-4 then
+						continue
 					end
-					if best then
-						table.insert(a.entries, best)
-						table.insert(heights, best.y)
+					local nearY, water = cityY(x, Z.z1 - 12)
+					local innerY, wet = cityY(x, Z.z1 - 60)
+					if not nearY or not innerY or water or wet or math.abs(nearY-innerY) >= 5 then
+						continue
+					end
+					local clear = clearWidth(obstacles, root, Z.z1, x, nearY)
+					if clear >= 12 and (not best or clear > best.half) then
+						best = { x = x, y = nearY, half = clear }
+						if clear == HW then break end
 					end
 				end
-				if #a.entries == 0 then
-					warn("[RealAreas] No dry city edge for " .. id)
+				if best then
+					table.insert(a.entries, best)
+					table.insert(heights, best.y)
 				end
-				continue
-			end
-			local wanted = if east then Z.z0 + 1000 else a.x
-			gates[id] = wanted
-			for _, off in ipairs(offsets) do
-				local at = wanted + off
-				if east then
-					local y1, w1 = cityY(Z.x1 - 12, at)
-					local y2, w2 = cityY(Z.x1 - 60, at)
-					if y1 and y2 and not w1 and not w2 and math.abs(y1 - y2) < 5 and at > Z.z0 + 200 and at < Z.z1 - 200 then
-						gates[id] = at
-						gateY[id] = y1
-						break
-					end
-				else
-					local y1, w1 = cityY(at, Z.z1 - 12)
-					local y2, w2 = cityY(at, Z.z1 - 60)
-					if y1 and y2 and not w1 and not w2 and math.abs(y1 - y2) < 5 and at > Z.x0 + 200 and at < Z.x1 - 200 then
-						gates[id] = at
-						gateY[id] = y1
-						break
-					end
-				end
-			end
-			if gateY[id] then
-				table.insert(heights, gateY[id])
-			else
-				warn("[RealAreas] " .. id .. ": 街のはしに陸の出口が見つからない。Studio でつなぎ目を確かめる")
 			end
 		end
 	end
 	table.sort(heights)
-	local baseY = if #heights > 0 then heights[math.ceil(#heights / 2)] else (root * Vector3.new(0, 0, 0)).Y
-
-	-- 道の向きを先に決める（エリアの壁に口を開けるため）
-	local routes = Map.routes(areas, gates)
+	local baseY = if #heights > 0 then heights[math.ceil(#heights/2)] else root.Position.Y
+	-- Use a shared edge height so neighbour crossings stay level. A city
+	-- entrance that would need a long/steep ramp is not opened; the short
+	-- east-west neighbourhood network is still available.
+	for _, a in ipairs(order) do
+		local safe = {}
+		for _, gate in ipairs(a.entries) do
+			if math.abs(gate.y - baseY) <= Map.SEAM * 0.3 then
+				table.insert(safe, gate)
+			end
+		end
+		a.entries = safe
+		if #safe == 0 then warn("[RealAreas] compact layout: no dry city entrance for " .. a.id) end
+	end
+	local routes = Map.routes(areas)
 
 	local built: { [string]: any } = {}
 	local n = 0
@@ -681,14 +666,14 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		local ok, err = pcall(function()
 			local row = a.row
 			local id = a.id
-			local areaY = if a.elevation then root.Position.Y + a.elevation else baseY
+			local areaY = baseY
 			local frame = flat(a.x, areaY, a.z)
 			local content = Instance.new("Model")
 			local frontLocal: Vector3
 			local lookLocal: Vector3
 			if a.src then
 				content = (a.src :: Model):Clone()
-				if a.district then
+				if a.district or a.trimFar then
 					for _, child in ipairs(content:GetChildren()) do
 						if child.Name == "Ring" then
 							child:Destroy()
@@ -761,12 +746,37 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			end
 
 			-- エリアのまわりの壁。道がつながる口だけ開ける
+			a.openings = {}
+			local function open(side, point, half)
+				a.open[side] = true
+				local at = if side == "N" or side == "S" then point.x-a.x else point.z-a.z
+				a.openings[side] = a.openings[side] or {}
+				table.insert(a.openings[side], { at = at, half = half or HW })
+			end
 			for _, r in ipairs(routes) do
-				if r.a == id then
-					a.open[r.aside] = true
-				end
-				if r.b == id then
-					a.open[r.bside] = true
+				if r.a == id then open(r.aside, r.points[1], r.entryHalf) end
+				if r.b == id then open(r.bside, r.points[#r.points], r.entryHalf) end
+			end
+			-- A short paved approach into the existing ring road marks each
+			-- actual opening in the smaller towns. Full PLATEAU districts
+			-- retain their original street meshes instead.
+			if not a.district then
+				for side, openings in pairs(a.openings) do
+					for _, gate in ipairs(openings) do
+						if side == "N" or side == "S" then
+							local sign = if side == "N" then -1 else 1
+							local inner = sign * math.min(rz, a.hz - 4)
+							ringRoad(gate.at, sign * a.hz, gate.at, inner)
+							local x = math.clamp(gate.at, -rx, rx)
+							if math.abs(x-gate.at) > 1 then ringRoad(gate.at, inner, x, inner) end
+						else
+							local sign = if side == "W" then -1 else 1
+							local inner = sign * math.min(rx, a.hx - 4)
+							ringRoad(sign * a.hx, gate.at, inner, gate.at)
+							local z = math.clamp(gate.at, -rz, rz)
+							if math.abs(z-gate.at) > 1 then ringRoad(inner, gate.at, inner, z) end
+						end
+					end
 				end
 			end
 			local wallsFolder = Instance.new("Folder")
@@ -775,17 +785,16 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			local function wallSide(side: string)
 				local horizontal = side == "N" or side == "S"
 				local half = if horizontal then a.hx + 4 else a.hz + 4
-				local intervals = if a.open[side] then { { -half, -HW }, { HW, half } } else { { -half, half } }
-				if a.district and side == "N" then
-					intervals = {}
-					local left = -half
-					for _, gate in ipairs(a.entries) do
-						local x = gate.x - a.x
-						table.insert(intervals, { left, x - gate.half })
-						left = x + gate.half
-					end
-					table.insert(intervals, { left, half })
+				local intervals = {}
+				local left = -half
+				local openings = a.openings[side] or {}
+				table.sort(openings, function(a,b) return a.at < b.at end)
+				for _, gate in ipairs(openings) do
+					local lo, hi = math.max(-half, gate.at-gate.half), math.min(half, gate.at+gate.half)
+					if lo > left then table.insert(intervals, { left, lo }) end
+					left = math.max(left, hi)
 				end
+				if left < half then table.insert(intervals, { left, half }) end
 				for _, iv in ipairs(intervals) do
 					local len = iv[2] - iv[1]
 					local count = math.max(1, math.ceil(len / 2000))
@@ -827,6 +836,20 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				clear(0, rz, 0, a.hz)
 				clear(-a.hx, 0, -rx, 0)
 				clear(rx, 0, a.hx, 0)
+				for side, openings in pairs(a.openings) do
+					for _, gate in ipairs(openings) do
+						local t, pad = gate.at, gate.half + 8
+						if side == "N" then
+							clear(t-pad, -a.hz, t+pad, -a.hz+96)
+						elseif side == "S" then
+							clear(t-pad, a.hz-96, t+pad, a.hz)
+						elseif side == "W" then
+							clear(-a.hx, t-pad, -a.hx+96, t+pad)
+						else
+							clear(a.hx-96, t-pad, a.hx, t+pad)
+						end
+					end
+				end
 				local parts, placed = LinkTown.build(a.town, a.grid, content, keep, Town13Expanded.theme(id), RealCity.breathe)
 				print(("[RealLinks] %s: 道と建物 %d 部品（建物 %d）"):format(id, parts, placed))
 				towns += 1
@@ -1005,7 +1028,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 	end
 
 	-- 道。作れなかったエリアへは作らない
-	local finalRoutes = Map.routes(built, gates)
+	local finalRoutes = Map.routes(built)
 	local shapes: any = { areas = {}, roads = {} }
 	for _, a in ipairs(order) do
 		if built[a.id] then
@@ -1050,7 +1073,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		local function portY(area: any, point: any): number
 			return area.frame.Position.Y + Ground.height(area.grid, point.x - area.x, point.z - area.z)
 		end
-		local startY = if r.a == "city" then (r.entryY or gateY[r.b] or baseY) else portY(built[r.a], pts[1])
+		local startY = if r.a == "city" then (r.entryY or baseY) else portY(built[r.a], pts[1])
 		local endY = portY(built[r.b], pts[#pts])
 		local function yAt(s: number): number
 			return startY + (endY - startY) * (if total > 0 then math.clamp(s / total, 0, 1) else 0)
@@ -1087,8 +1110,22 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 						Ground.landing(g, world(t.x, t.y, t.z), rot * Vector3.new(px * roadHalf, 0, pz * roadHalf),
 							world(u.x, u.y, u.z), delta(-roadHalf), delta(roadHalf), asphaltHalf, GRASS, ASPHALT)
 					end
+					-- The exact grid seams at a new side entrance can make
+					-- a vertical ray miss between otherwise touching terrain
+					-- tiles. Extend the short street into the district, with a
+					-- continuous collision deck at the actual local height.
+					local function approach(area: any, inside: number, outside: number)
+						local t, u = at(inside), at(outside)
+						local y = portY(area, t) + 0.08
+						local v = u.y + 0.08
+						beam(g, "LinkApproach", world(t.x, y, t.z), world(u.x, v, u.z),
+							asphaltHalf * 2, 2, -1, ASPHALT, Enum.Material.Asphalt, true)
+					end
 					local transition = math.min(48, (s1 - s0) / 4)
 					local from = built[r.a]
+					if i == 1 and j == 1 and from then
+						approach(from, s0 - 36, s0 + 4)
+					end
 					if i == 1 and j == 1 and from and from.grid then
 						e0 = 0
 						if from.grid.packed then
@@ -1097,6 +1134,9 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 						end
 					end
 					local to = built[r.b]
+					if i == #pts - 1 and j == count and to then
+						approach(to, s1 + 36, s1 - 4)
+					end
 					if i == #pts - 1 and j == count and to.grid then
 						e1 = 0
 						if to.grid.packed then
