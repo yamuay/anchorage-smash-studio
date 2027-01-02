@@ -629,6 +629,12 @@ function StreetFightService.setKeepSizeInPair(fn)
 	keepSizeInPair = fn
 end
 
+-- TRY-STAY-001: はじめての体験の子が街の外へ出た時に、体験の場所へもどす先（OnboardService が登録する）。もどしたら true
+local tryStay: ((Player) -> boolean)? = nil
+function StreetFightService.setTryStay(fn: (Player) -> boolean)
+	tryStay = fn
+end
+
 -- 当ててよいか: ひと休み中・もどった直後・守り（180 秒）の子には当てない
 local function canHit(attacker, victim)
 	if resting[victim] or now() < (safeUntil[victim] or 0) then
@@ -885,6 +891,10 @@ function StreetFightService.init()
 			end
 			for _, player in ipairs(Players:GetPlayers()) do
 				local here = inTown(player)
+				-- TRY-STAY-001: patrolSize より前に見る（街の外と分かると、その場で 1 倍にもどり、モンコンも外れて体験が終わるため）
+				if not here and street[player] and not resting[player] and tryStay and tryStay(player) then
+					continue -- 体験の場所へもどした。次の見回りで、街の中として見る
+				end
 				if SZ and not resting[player] then
 					patrolSize(player, here, dt) -- TOWN-REAL1X-002
 				end
