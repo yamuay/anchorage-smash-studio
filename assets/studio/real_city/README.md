@@ -21,6 +21,16 @@ lune run scripts/plateau/real_city/preview.luau path/to/pack build/code.rbxl bui
 Rojo 7.7.1 / Lune 0.11.2 を使用。出力は毎回新しいファイル名にする。各地区は中心の標高に合わせた水平面で、接続路は両端の高さを補間する。
 Studio で写しを開き、両ジムの Fallback が false、裏側の遠景の下に地面があること、全ての出口を徒歩で通れることを確認する。
 
+### 地形の試作
+
+`link_ground.py` は NumPy と Pillow を使う。[国土地理院の標高タイル](https://maps.gsi.go.jp/development/ichiran.html) の DEM5A（ズーム 15）、欠測時の DEM10B（ズーム 14）を PNG のまま `build/tiles/X_Y.png` に置く。不足時は必要な URL を表示する。
+
+```sh
+python scripts/plateau/real_city/link_ground.py build/centres.json build/tiles build/ground
+```
+
+出力は 1 地区 500 m 四方、10 m 間隔、最大 5,000 三角形の OBJ。Blender の読み込みは前方 −Z、上 Y、単位 m。地区中心の基準標高が原点。地形に道路と建物の高さを合わせるための作業用で、上の検証用プレースにはまだ入らない。
+
 ### 出典
 
 - 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度（建物・道路）
