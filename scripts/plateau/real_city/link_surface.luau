@@ -1,6 +1,7 @@
 -- EXPAND-AREAS-003: link_ground.py の OBJ を写しに入れる前に軽くする。
 -- 座標は m、原点は各地区の中心、北が -Z。高さは共通の頂点だけに持つ。
 local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 
 local function readGrid(path)
 	local grid = {}
@@ -60,8 +61,8 @@ end
 -- 中央の住宅地は道路に沿って造成。広場と交差点を水平にし、外側は標高を残す。
 -- 接続路の口の左右20 mをそろえ、歩道まで同じ高さでつなぐ。
 local function townSurface(grid)
-	local xs = { -250, -170, -110, -20, 20, 110, 170, 250 }
-	local zs = { -250, -170, -110, -35, -20, 0, 20, 50, 80, 110, 170, 250 }
+	local xs = { -250, -110, -20, 20, 110, 250 }
+	local zs = { -250, -110, -35, -20, 30, 50, 80, 110, 250 }
 	local rows = {}
 	local function sample(x, z)
 		local values = {}
@@ -80,7 +81,8 @@ local function townSurface(grid)
 		local row = {}
 		for j, x in ipairs(xs) do
 			local sx = if math.abs(x) <= 20 then 0 else x
-			local sz = if math.abs(z) <= 20 then 0 else math.round(z / 10) * 10
+			-- 横道の南端は約26.5 m。路面の途中に折れ目を作らない。
+			local sz = if z >= -20 and z <= 30 then 0 else math.round(z / 10) * 10
 			if math.abs(x) <= 110 and math.abs(z) <= 110 then
 				sx = 0
 				sz = if z <= -35 then -60 else sz
@@ -99,7 +101,7 @@ local function townSurface(grid)
 			local edge = if step < 0 then 1 else #axis
 			for i = middle + step, edge, step do
 				local prev = i - step
-				local limit = if math.abs(axis[i]) <= 20 then 0 else 0.18 * math.abs(axis[i] - axis[prev])
+				local limit = if axis[i] >= -20 and axis[i] <= 30 then 0 else 0.18 * math.abs(axis[i] - axis[prev])
 				values[i] = math.clamp(values[i], values[prev] - limit, values[prev] + limit)
 			end
 		end
@@ -109,7 +111,7 @@ local function townSurface(grid)
 		for i, row in ipairs(rows) do
 			col[i] = row[j]
 		end
-		grade(col, zs, table.find(zs, 0))
+		grade(col, zs, table.find(zs, -20))
 		for i, row in ipairs(rows) do
 			row[j] = col[i]
 		end
@@ -120,7 +122,49 @@ local function townSurface(grid)
 	return { x = xs, z = zs, rows = rows, packed = false }
 end
 
-return function(path, packed)
-	local grid = readGrid(path)
-	return if packed then storeSurface(grid) else townSurface(grid)
+-- これまで遠景だった建物の当たり。外周の道路と出口に重なる箱は一度だけ分割し、
+-- 道にはみだす部分を除く。近くの分だけ読み込めるよう 75 m ごとにまとめる。
+local function ringCells(path, ring)
+	local groups = {}
+	local function add(x, z, width, depth, height, yaw, split)
+		local c, s = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+		local hx = (math.abs(c) * width + math.abs(s) * depth) / 2
+		local hz = (math.abs(c) * depth + math.abs(s) * width) / 2
+		local function crossing(a, b, ha, hb)
+			local lane = 6 -- 車道の半幅 5.6 m と余白
+			return (math.abs(math.abs(a) - ring) < ha + lane and math.abs(b) < ring + lane + hb)
+				or (math.abs(a) < lane + ha and math.abs(b) > ring - lane - hb)
+		end
+		if crossing(x, z, hx, hz) or crossing(z, x, hz, hx) then
+			if split then
+				for _, u in { -width / 4, width / 4 } do
+					for _, v in { -depth / 4, depth / 4 } do
+						add(x + c * u + s * v, z - s * u + c * v, width / 2, depth / 2, height, yaw, false)
+					end
+				end
+			end
+			return
+		end
+		local key = math.floor(x / 75) .. "_" .. math.floor(z / 75)
+		local group = groups[key] or { x0 = x, x1 = x, z0 = z, z1 = z, boxes = {} }
+		group.x0, group.x1 = math.min(group.x0, x - hx), math.max(group.x1, x + hx)
+		group.z0, group.z1 = math.min(group.z0, z - hz), math.max(group.z1, z + hz)
+		table.insert(group.boxes, { x, z, width, depth, height, yaw })
+		groups[key] = group
+	end
+	for _, box in ipairs(serde.decode("json", fs.readFile(path))) do
+		add(box[1], box[2], box[3], box[4], box[5], box[6], true)
+	end
+	return groups
+end
+
+return function(folder, id, store)
+	local grid = readGrid(folder .. "/" .. id .. ".obj")
+	if not store then
+		return townSurface(grid)
+	end
+	local mesh = storeSurface(grid)
+	local ring = (store:GetAttribute("Half") + 80) * 0.28
+	mesh.groups = ringCells(folder .. "/" .. id .. "_ring.json", ring)
+	return mesh
 end

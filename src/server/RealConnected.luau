@@ -166,18 +166,18 @@ local function run(holder: Folder)
 				d = math.min(d, distance(c, pos))
 			end
 			if c.loaded then
-				if d > Map.UNLOAD and now >= c.hold then
+				if d > (c.unloadDistance or Map.UNLOAD) and now >= c.hold then
 					unload(c)
 					changed = true
 				end
-			elseif d <= 250 or (d <= 400 and now < c.hold) then
-				load(c)
-				changed = true
-			elseif d <= Map.RADIUS then
+			elseif d <= (c.loadDistance or Map.RADIUS) then
 				table.insert(queue, { c = c, d = d })
 			end
 		end
 		table.sort(queue, function(a, b)
+			if a.d == b.d then
+				return a.c.ground ~= nil and b.c.ground == nil
+			end
 			return a.d < b.d
 		end)
 		if changed then
@@ -217,6 +217,31 @@ local function run(holder: Folder)
 		holder:SetAttribute("LoadedChunks", loaded)
 		holder:SetAttribute("Chunks", #chunks)
 		task.wait(0.25)
+	end
+end
+
+-- 見た目は従来の 1 km。新たに歩ける遠景の当たりだけを近距離で出す。
+local function ringCollisions(area, shell, frame)
+	for key, group in pairs(area.grid.groups) do
+		local bounds = {
+			x0 = area.x + group.x0 * Map.M, z0 = area.z + group.z0 * Map.M,
+			x1 = area.x + group.x1 * Map.M, z1 = area.z + group.z1 * Map.M,
+		}
+		local name = "RingBoxes_" .. area.id .. "_" .. key
+		local chunk = addChunk(name, bounds, shell, nil, nil, function(c)
+			local content = model(name)
+			for _, box in ipairs(group.boxes) do
+				local x, z, w, d, h, yaw = table.unpack(box)
+				local base = frame * Ground.incline(area.grid, x, z)
+				local cf = base * CFrame.new(Vector3.new(x, h / 2, z) * Map.M) * CFrame.Angles(0, math.rad(yaw), 0)
+				local p = part(content, "RingBox", cf, Vector3.new(w, h, d) * Map.M, PAVE, Enum.Material.Concrete, true)
+				p.Transparency = 1
+				p:SetAttribute("TownCollide", nil)
+			end
+			c.content = content
+		end)
+		chunk.loadDistance = 120 * Map.M
+		chunk.unloadDistance = 160 * Map.M
 	end
 end
 
@@ -546,6 +571,9 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				for key, cell in pairs(cells) do
 					addChunk("AreaGround_" .. id .. "_" .. key, cell.b, shell, cell.ground, nil, nil)
 				end
+				if a.grid.groups then
+					ringCollisions(a, shell, frame)
+				end
 			else
 				local ground = model("Ground_" .. id)
 				local nx, nz = math.ceil(a.hx * 2 / 2000), math.ceil(a.hz * 2 / 2000)
@@ -760,14 +788,20 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 					end
 					local transition = math.min(48, (s1 - s0) / 4)
 					local from = built[r.a]
-					if i == 1 and j == 1 and from and from.grid and from.grid.packed then
-						landing(from, s0, s0 + transition)
-						e0 = -transition
+					if i == 1 and j == 1 and from and from.grid then
+						e0 = 0
+						if from.grid.packed then
+							landing(from, s0, s0 + transition)
+							e0 = -transition
+						end
 					end
 					local to = built[r.b]
-					if i == #pts - 1 and j == count and to.grid and to.grid.packed then
-						landing(to, s1, s1 - transition)
-						e1 = -transition
+					if i == #pts - 1 and j == count and to.grid then
+						e1 = 0
+						if to.grid.packed then
+							landing(to, s1, s1 - transition)
+							e1 = -transition
+						end
 					end
 					local g0, g1 = at(s0 - e0), at(s1 + e1)
 					beam(g, "LinkLand", world(g0.x, g0.y, g0.z), world(g1.x, g1.y, g1.z), HW * 2, 4, -2, GRASS, Enum.Material.Grass, true)

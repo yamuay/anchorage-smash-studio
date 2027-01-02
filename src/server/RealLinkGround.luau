@@ -154,6 +154,18 @@ function Ground.road(grid, p)
 	local alongX = p.Size.X > p.Size.Z
 	local axis = if alongX then grid.x else grid.z
 	local center = p.CFrame.Position
+	local across = if alongX then Vector3.zAxis else Vector3.xAxis
+	-- 店から出口へ向かう道は2象限の境界。左右をそれぞれの勾配に合わせる。
+	if grid.packed and math.abs(center:Dot(across)) < 0.01 then
+		local half = across * (p.Size:Dot(across) / 2)
+		p.Size -= half
+		local other = p:Clone()
+		other.CFrame += half / 2
+		other.Parent = p.Parent
+		Ground.road(grid, other)
+		p.CFrame -= half / 2
+		center = p.CFrame.Position
+	end
 	local mid = if alongX then center.X else center.Z
 	local length = if alongX then p.Size.X else p.Size.Z
 	local function at(t)
@@ -161,12 +173,13 @@ function Ground.road(grid, p)
 		local z = if alongX then center.Z else t
 		return V(x, Ground.height(grid, x, z) + center.Y, z)
 	end
-	local start, finish = mid - length / 2, mid + length / 2
+	-- 道の端の重なり分が別勾配の接続路の上に飛び出さないように切る。
+	local start = math.max(axis[1], mid - length / 2)
+	local finish = math.min(axis[#axis], mid + length / 2)
 	local function segment(stop, piece)
 		local a, b = at(start), at(stop)
 		local delta = b - a
 		local middle = (a + b) / 2
-		local across = if alongX then Vector3.zAxis else Vector3.xAxis
 		local left, right = middle - across, middle + across
 		local slope = (Ground.height(grid, right.X, right.Z) - Ground.height(grid, left.X, left.Z)) / 2
 		local acrossSlope = across + V(0, slope, 0)
@@ -175,7 +188,9 @@ function Ground.road(grid, p)
 		local back = if alongX then east:Cross(up).Unit else delta.Unit
 		piece.CFrame = CFrame.fromMatrix(middle, east, up, back)
 		piece.Size = if alongX then V(delta.Magnitude, p.Size.Y, p.Size.Z) else V(p.Size.X, p.Size.Y, delta.Magnitude)
-		piece.Parent = p.Parent
+		if piece ~= p then
+			piece.Parent = p.Parent
+		end
 		start = stop
 	end
 	for _, t in ipairs(axis) do

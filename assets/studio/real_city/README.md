@@ -13,23 +13,24 @@
 各値は `lat`（緯度）、`lon`（経度）、`elevation`（標高 m）の数値を持つオブジェクト。
 大橋・荒江は店舗住所を国土地理院の住所検索で照合し、各地点の標高は[国土地理院の標高タイル](https://maps.gsi.go.jp/development/elevation.html)から取る。座標・標高・パック・出力は Git に入れない。
 
-```sh
-rojo build -o build/code.rbxl
-lune run scripts/plateau/real_city/preview.luau path/to/pack build/code.rbxl build/centres.json build/connected.rbxl
-```
-
-Rojo 7.7.1 / Lune 0.11.2 を使用。出力は毎回新しいファイル名にする。各地区は中心の標高に合わせた水平面で、接続路は両端の高さを補間する。
-Studio で写しを開き、両ジムの Fallback が false、裏側の遠景の下に地面があること、全ての出口を徒歩で通れることを確認する。
-
-### 地形の試作
+### 地形と建物の組み立て
 
 `link_ground.py` は NumPy と Pillow を使う。[国土地理院の標高タイル](https://maps.gsi.go.jp/development/ichiran.html) の DEM5A（ズーム 15）、欠測時の DEM10B（ズーム 14）を PNG のまま `build/tiles/X_Y.png` に置く。不足時は必要な URL を表示する。
 
+同じパックの `store_area_ohashi.fbx` と `store_area_arae.fbx` を用意する。Blender 5.3.1、Rojo 7.7.1、Lune 0.11.2 で確認。出力先のプレースは毎回新しい名前にする。
+
 ```sh
 python scripts/plateau/real_city/link_ground.py build/centres.json build/tiles build/ground
+blender --background --factory-startup --python-exit-code 1 --python assets/blender/link_ring_boxes.py -- path/to/pack build/ground
+rojo build -o build/code.rbxl
+lune run scripts/plateau/real_city/preview.luau path/to/pack build/code.rbxl build/centres.json build/relief.rbxl build/ground
 ```
 
-出力は 1 地区 500 m 四方、10 m 間隔、最大 5,000 三角形の OBJ。Blender の読み込みは前方 −Z、上 Y、単位 m。地区中心の基準標高が原点。地形に道路と建物の高さを合わせるための作業用で、上の検証用プレースにはまだ入らない。
+1 地区 500 m 四方、10 m 間隔の OBJ（前方 −Z、上 Y、単位 m、地区中心の基準標高が原点）を軽量化し、地形の頂点と遠景の当たりを `ServerStorage.RealCity` の `LinkSurface_*` 属性に入れる。欠測がある場合は組み立てを停止する。最後の引数を省略すると従来の平地版になる。コードの同期だけでは属性は入らない。
+
+- 大橋・荒江では既存の車道・歩道・白線の4分割に合わせて、全頂点から4方向の勾配を近似する。遠景の建物は簡略な箱で、外周道路を横切る部分を除く。追加の当たりだけは半径120 m で読み込み、160 m でしまう。
+- ほかの4地区では広場を水平に造成し、格子の各軸の勾配を18%以内に抑える。建物、入口、道と地面で同じ頂点表を参照する。各三角面を歩行用の板とくさびで再現する。
+- Studio の写しで両ジムの Fallback が false になることを確認する。6地区へのワープ直後、坂の頂点、広場、橋、道路と地区の両端を徒歩で確かめる。外周を往復して当たりの出し入れ、複数人と実機のフレーム時間も確認する。
 
 ### 出典
 

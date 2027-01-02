@@ -49,7 +49,7 @@ local function assemble()
 		assert(point.elevation > -10 and point.elevation < 300, id)
 		kit:SetAttribute("Link_" .. id, roblox.Vector3.new(point.lat, point.elevation, point.lon))
 		if args[5] then
-			local mesh = surface(args[5] .. "/" .. id .. ".obj", kit.Areas:FindFirstChild(id) ~= nil)
+			local mesh = surface(args[5], id, kit.Areas:FindFirstChild(id))
 			kit:SetAttribute("LinkSurface_" .. id, serde.encode("json", mesh))
 		end
 	end
