@@ -13,6 +13,7 @@ local LandmarkBook = require(Shared.LandmarkBook)
 local TownScale = require(Shared.TownScale)
 local Map = require(Shared.RealLinkMap)
 local RealCity = require(script.Parent.RealCity)
+local Ground = require(script.Parent.RealLinkGround)
 local TownKit = require(script.Parent.TownKit)
 local TownScaler = require(script.Parent.TownScaler)
 local Town13Expanded = require(script.Parent.Town13Expanded)
@@ -283,6 +284,10 @@ local function layout(rows: { any }): ({ [string]: any }, { any })
 				a.hx, a.hz = 30 * S, 32 * S
 				a.rx, a.rz = 25 * S, 27 * S
 			end
+			a.grid = Ground.read(kit, row.id, src ~= nil, Map.M)
+			if a.grid then
+				a.hx, a.hz = 250 * Map.M, 250 * Map.M
+			end
 			areas[row.id] = a
 			table.insert(order, a)
 		end
@@ -500,6 +505,10 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				wallSide(side)
 			end
 
+			if a.grid then
+				Ground.fit(a.grid, content)
+				frontLocal += Vector3.new(0, Ground.height(a.grid, frontLocal.X, frontLocal.Z), 0)
+			end
 			content.WorldPivot = CFrame.new()
 			content:PivotTo(frame)
 
@@ -515,20 +524,40 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				boxes.Parent = shell
 			end
 
-			-- 地面（広い店のエリアは切る）
-			local ground = model("Ground_" .. id)
-			local nx, nz = math.ceil(a.hx * 2 / 2000), math.ceil(a.hz * 2 / 2000)
-			local gw, gd = a.hx * 2 / nx, a.hz * 2 / nz
-			for i = 1, nx do
-				for j = 1, nz do
-					part(ground, "AreaLand", frame * CFrame.new(-a.hx + (i - 0.5) * gw, -2, -a.hz + (j - 0.5) * gd),
-						Vector3.new(gw, 4, gd), if a.src then PAVE else GRASS,
-						if a.src then Enum.Material.Concrete else Enum.Material.Grass, true)
-				end
-			end
-
 			local ab = { x0 = a.x - a.hx, z0 = a.z - a.hz, x1 = a.x + a.hx, z1 = a.z + a.hz }
-			addChunk("AreaGround_" .. id, ab, shell, ground, nil, nil)
+			local color = if a.src then PAVE else GRASS
+			local material = if a.src then Enum.Material.Concrete else Enum.Material.Grass
+			if a.grid then
+				local cells = {}
+				local function groupAt(x0: number, z0: number, x1: number, z1: number)
+					local key = math.floor((x0 + x1) / (2 * CHUNK) + 0.5) .. "_" .. math.floor((z0 + z1) / (2 * CHUNK) + 0.5)
+					local cell = cells[key]
+					if not cell then
+						cell = { ground = model("Ground_" .. id .. "_" .. key),
+							b = { x0 = math.huge, z0 = math.huge, x1 = -math.huge, z1 = -math.huge } }
+						cells[key] = cell
+					end
+					local b = cell.b
+					b.x0, b.z0 = math.min(b.x0, a.x + x0), math.min(b.z0, a.z + z0)
+					b.x1, b.z1 = math.max(b.x1, a.x + x1), math.max(b.z1, a.z + z1)
+					return cell.ground
+				end
+				Ground.build(a.grid, frame, groupAt, color, material)
+				for key, cell in pairs(cells) do
+					addChunk("AreaGround_" .. id .. "_" .. key, cell.b, shell, cell.ground, nil, nil)
+				end
+			else
+				local ground = model("Ground_" .. id)
+				local nx, nz = math.ceil(a.hx * 2 / 2000), math.ceil(a.hz * 2 / 2000)
+				local gw, gd = a.hx * 2 / nx, a.hz * 2 / nz
+				for i = 1, nx do
+					for j = 1, nz do
+						part(ground, "AreaLand", frame * CFrame.new(-a.hx + (i - 0.5) * gw, -2, -a.hz + (j - 0.5) * gd),
+							Vector3.new(gw, 4, gd), color, material, true)
+					end
+				end
+				addChunk("AreaGround_" .. id, ab, shell, ground, nil, nil)
+			end
 
 			-- パックの遠景は歩ける範囲より広い。外周の道路と建物の下にも地面を敷く。
 			-- 接続路の幅は空け、下り坂をふさがない。境界の外は見た目だけ。
@@ -541,6 +570,9 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 					for i = 1, nx do
 						for j = 1, nz do
 							local at = CFrame.new(x0 + (i - 0.5) * w, -0.5, z0 + (j - 0.5) * d)
+							if a.grid then
+								at = Ground.incline(a.grid, at.X, at.Z) * at
+							end
 							part(content, "AreaBackdrop", frame * at, Vector3.new(w, 1, d), PAVE, Enum.Material.Concrete, false)
 						end
 					end
@@ -686,8 +718,11 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			total += math.sqrt((pts[i + 1].x - pts[i].x) ^ 2 + (pts[i + 1].z - pts[i].z) ^ 2)
 			along[i + 1] = total
 		end
-		local startY = if r.a == "city" then (gateY[r.b] or baseY) else built[r.a].frame.Position.Y
-		local endY = built[r.b].frame.Position.Y
+		local function portY(area: any, point: any): number
+			return area.frame.Position.Y + Ground.height(area.grid, point.x - area.x, point.z - area.z)
+		end
+		local startY = if r.a == "city" then (gateY[r.b] or baseY) else portY(built[r.a], pts[1])
+		local endY = portY(built[r.b], pts[#pts])
 		local function yAt(s: number): number
 			return startY + (endY - startY) * (if total > 0 then math.clamp(s / total, 0, 1) else 0)
 		end
@@ -714,6 +749,26 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 					m:SetAttribute("NearDetails", true)
 					local e0 = if j == 1 then (if i == 1 then 3 else HW) else 1
 					local e1 = if j == count then (if i == #pts - 1 then 3 else HW) else 1
+					-- 店の地形は道路の幅方向にも傾く。端の短い区間で左右の高さを合わせる。
+					local function landing(area: any, edge: number, inner: number)
+						local t, u = at(edge), at(inner)
+						local function delta(side: number): number
+							return portY(area, at(edge, side)) - t.y
+						end
+						Ground.landing(g, world(t.x, t.y, t.z), rot * Vector3.new(px * HW, 0, pz * HW),
+							world(u.x, u.y, u.z), delta(-HW), delta(HW), 20, GRASS, ASPHALT)
+					end
+					local transition = math.min(48, (s1 - s0) / 4)
+					local from = built[r.a]
+					if i == 1 and j == 1 and from and from.grid and from.grid.packed then
+						landing(from, s0, s0 + transition)
+						e0 = -transition
+					end
+					local to = built[r.b]
+					if i == #pts - 1 and j == count and to.grid and to.grid.packed then
+						landing(to, s1, s1 - transition)
+						e1 = -transition
+					end
 					local g0, g1 = at(s0 - e0), at(s1 + e1)
 					beam(g, "LinkLand", world(g0.x, g0.y, g0.z), world(g1.x, g1.y, g1.z), HW * 2, 4, -2, GRASS, Enum.Material.Grass, true)
 					local r0, r1 = at(s0 - math.min(e0, 20)), at(s1 + math.min(e1, 20))

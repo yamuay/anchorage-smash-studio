@@ -1,10 +1,11 @@
 -- EXPAND-AREAS-003: ローカル検証用。pack.luau の出力を Rojo の空の写しに入れる。
--- lune run scripts/plateau/real_city/preview.luau <pack folder> <code.rbxl> <centres.json> <new.rbxl>
+-- lune run scripts/plateau/real_city/preview.luau <pack folder> <code.rbxl> <centres.json> <new.rbxl> [ground folder]
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local args = require("@lune/process").args
-assert(#args == 4, "pack folder, code.rbxl, centres.json, new.rbxl が必要")
+local surface = require("./link_surface")
+assert(#args == 4 or #args == 5, "pack folder, code.rbxl, centres.json, new.rbxl, [ground folder]")
 local output = args[4]
 assert(output:match("%.rbxl$") and not fs.isFile(output), "新しい .rbxl を指定")
 local function loadPack(name)
@@ -47,6 +48,10 @@ local function assemble()
 		assert(point.lat > 33 and point.lat < 34 and point.lon > 130 and point.lon < 131, id)
 		assert(point.elevation > -10 and point.elevation < 300, id)
 		kit:SetAttribute("Link_" .. id, roblox.Vector3.new(point.lat, point.elevation, point.lon))
+		if args[5] then
+			local mesh = surface(args[5] .. "/" .. id .. ".obj", kit.Areas:FindFirstChild(id) ~= nil)
+			kit:SetAttribute("LinkSurface_" .. id, serde.encode("json", mesh))
+		end
 	end
 	local workspace = place:GetService("Workspace")
 	local storage = place:GetService("ServerStorage")
