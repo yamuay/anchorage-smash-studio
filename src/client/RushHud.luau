@@ -147,7 +147,7 @@ end
 
 -- RUSH-TEAM-001: 「いっしょに」のお知らせを出してよい時。ランクの札が出ていて（＝そのすぐ下の決まった場所に置ける）、
 -- ランクの板・通報の板・「スタッフに知らせる」の板を開いていない時だけ（Codex P1: ほかの画面と重ねない）
-local INVITE_BLOCK = { "RankPanel", "ReportPanel", "ReportNotify" }
+local INVITE_BLOCK = { "RankPanel", "ReportPanel", "ReportNotify", "ReportTarget" }
 local function inviteOk(): boolean
 	local rank = UI.gui:FindFirstChild("RankHud")
 	if not (rank and rank:IsA("GuiObject") and rank.Visible) then

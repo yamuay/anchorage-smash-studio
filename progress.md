@@ -4,6 +4,17 @@
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
 
+## REPORT-CARE-001 「スタッフに知らせる」で、何のことかを 1 つだけたずね、こわい・ねらわれた の子をその場で守る — Claude 2027-01-02
+
+- きっかけ: 今の知らせは種類だけで、何について押したのかが運営に分からない。「こわい」「しつこくねらわれた」を押した子も、その場では守られない。オーナー 2027-01-02「1と2を作る」。
+- 変えたこと: ①種類を選ぶと「何のことか、教えてね」（ほかのプレイヤー／神さま・はにわ・ガネーシャ／画面の文字やそうさ／まちがえておした）を 1 回だけ出す。待つのはサーバーで、答えなし（20 秒・とじる・ぬける・サーバーが閉じる）でも送る。「まちがえておした」だけ送らない ②Slack と記録に「相手」と「ほかの人（いた・いない）」を足す ③「こわい」「しつこくねらわれた」では、答えを待たずにモンコンを外し、180 秒は技も街の乗り物も当たらない。自分で「たたかう！」をおすと終わる ④Slack が混んでいる・「待って」の時は、35 秒まで待って送る（前はすぐあきらめた）。
+- 変えないこと: 名前・ID・人数を Slack に出さない決まり・回数の上限・30 日で消す・§8-SMASH・PlayerData の保存・解析。
+- 変えたファイル: `src/server/ReportNotifyService.luau`・`src/server/StreetFightService.luau`（calm）・`src/client/Hud.luau`・`src/client/RushHud.luau`・`src/shared/Config.luau`・`src/shared/Remotes.luau`・`i18n/ui.json`（8 文 × 9 言語）・`src/shared/LangData/*.json`・`scripts/test-report.*`（新）・`qa/regression/QA-019`（新）・`docs/SPEC.md`（FR-4.4）・`docs/SAFETY_MATRIX.md`・`docs/PUBLISH_CHECKLIST.md`・`feature_list.json`。
+- テスト: `python scripts/test-report.py` すべて ok（Roblox の外で、サービスをまねて動かした）。
+- Claude の別の目での下見（独立したレビューではない）: P2 1・P3 5。P2（答えを待つ間に Slack が「待って」になると届かない）と P3 4 つを直した。残りの 1 つは、止めてある「ガネーシャをよぶ」だけの話なので直さない。
+- NOT RUN: Studio Play・スマホ表示・2 人以上・実機・本番の Slack と DataStore・Codex・人間の Play。
+- 人間が見る 5 項目: ①「こわい」をおすと、すぐモンコンが外れて何も当たらない ②板の字がスマホで読める ③答えなくても番号が出る ④「まちがえておした」では Slack に来ない ⑤「たたかう！」でまた戦える。
+
 ## LOAD-WAIT-002 「読みこみ中」の知らせが「大きく／小さく」のボタンに重なるのを直す — Claude 2027-01-01
 
 - きっかけ: 公開用の版 1106 の確認で、スマホの横向き（iPhone 16・A06）の時、知らせの右はしがボタンに半分ほど重なった。LOAD-WAIT-001 の確かめはジムの中だけで、ボタンが出ていなかったので見落とした。

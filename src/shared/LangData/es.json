@@ -206,6 +206,7 @@
  "たきの水は、休まず落ち続けるよ。キックボクシングのミット打ちも、止まらずに打ち続けると、スタミナがつくんだ。はじめは30秒、なれたら1分、3分と時間をのばしてみよう。つかれてくると、手が下がったり、フォームがくずれたりするよ。つかれても、きれいな形で打ち続けられる人が、本当に強い人なんだ。": "El agua de la cascada cae sin descanso. En el trabajo con manoplas también, golpear sin parar da resistencia. Empieza con 30 segundos y, cuando te acostumbres, prueba 1 minuto y luego 3. Cuando te cansas, bajas las manos y la técnica se rompe. El verdaderamente fuerte es quien sigue golpeando con buena técnica aunque esté cansado.",
  "たたかう！": "¡PELEA!",
  "たたく": "Golpear",
+ "だいじょうぶ。%d分間は、だれの技も当たらないよ。「たたかう！」をおすと、また戦えるよ": "Tranquilo. Durante %d minutos nadie podrá golpearte. Pulsa \"¡PELEA!\" para volver a luchar",
  "だれからでも、学ぶことはできる。強い選手だけが先生じゃないよ。年下の子の、のびのびした動き。初めての人の、まっすぐなパンチ。自分とちがうタイプの人の、戦い方。「いいな」と思ったら、まねしてみよう。動物の動きから生まれた技だってあるんだ。学ぶ目を持つ人は、ジムじゅうが教室になるよ。": "Se puede aprender de cualquiera. No solo los luchadores fuertes son maestros. Los movimientos sueltos de un niño más pequeño. El puñetazo recto de alguien que viene por primera vez. La forma de pelear de alguien de un estilo distinto al tuyo. Si algo te parece bueno, prueba a imitarlo. Hay incluso técnicas que nacieron de los movimientos de los animales. Para quien tiene ojos de aprender, todo el gimnasio es un aula.",
  "つぎの ビルで 大ドカーン！": "¡Próximo edificio: MEGA SMASH!",
  "つながる\nビルが もっと\nつながる": "Cadena\nMás edificios\nen cadena",
@@ -254,6 +255,7 @@
  "ふつう": "Normal",
  "ふみつけ": "Pisotón",
  "ぶんぐ": "Papelería",
+ "ほかのプレイヤー": "Otro jugador",
  "ほかの子が ラッシュ中！ ビルをこわして いっしょに点をためよう": "¡Otro jugador está en Rush! Rompe edificios y sumen puntos juntos",
  "ほのお": "Llama",
  "ほのおのオーラ": "Aura de llamas",
@@ -264,6 +266,7 @@
  "まだまだ！ またおいで": "¡Todavía no! Vuelve otra vez",
  "まだ試合の前だよ": "Aún no hay combates",
  "まちがいは、直せばいい。まちがえない人は、いないよ。大事なのは、まちがいに気づいた時、すぐに直そうとすること。「でも」「だって」と言いわけをすると、直すのがおそくなる。「はい、やってみます」と言える人は、どんどんうまくなるんだ。まちがいは、はずかしいことじゃない。上達のための、たから物だよ。": "Un error se corrige y ya está. No hay nadie que no se equivoque. Lo importante es intentar corregirlo en cuanto te das cuenta. Si pones excusas con 'pero' y 'es que', tardas más en corregirlo. Quien sabe decir 'sí, voy a probar' mejora muy deprisa. Equivocarse no es nada vergonzoso. Es un tesoro para mejorar.",
+ "まちがえておした（送らない）": "Lo pulsé sin querer (no enviar)",
  "まてー！": "¡Espérame!",
  "まわりを 読みこみ中… 少し待ってね": "Cargando la zona… ¡Un momento!",
  "みなと100年公園": "Parque Minato 100 Años",
@@ -652,9 +655,5 @@
  "ドーム": "Domo",
  "ドームのとなりの遊びのビル": "Edificio divertido junto al domo",
  "ドームの屋根は、回って開くよ。キックボクシングのキックも、こしをくるっと回すと、足に大きな力がつたわるんだ。足だけでけると、力は小さいよ。じく足のかかとを前に向けるように回して、こしといっしょに足をふり出そう。うでも大きくふると、回る力が強くなるんだ。回ったあとは、すぐ構えにもどろう。": "El techo del domo se abre girando. En kickboxing, cuando giras la cadera, mucha fuerza llega a tu pierna para patear. Si pateas solo con la pierna, la fuerza es poca. Gira para que el talón del pie de apoyo apunte hacia delante, y lanza la pierna junto con la cadera. Mover el brazo con amplitud también hace el giro más fuerte. Después, vuelve enseguida a tu guardia.",
- "ナイスファイト！": "¡Buena pelea!",
- "ナイスファイト！ %d 位だったよ": "¡Buena pelea! Quedaste en el puesto %d",
- "ナイス！": "¡Bien!",
- "ナイス！ リングの外へふっ飛ばしたよ": "¡Bien! Lo sacaste del ring",
- "ナカツツノオ": "Nakatsutsu-no-o"
+ "ナイスファイト！": "¡Buena pelea!"
 }

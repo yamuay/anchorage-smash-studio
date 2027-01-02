@@ -42,6 +42,7 @@ local resting = {} -- [player] = true（ひと休み中）
 -- rest は task.defer で少しあとに動き、resting は LoadCharacter の前に消えるので、その 2 つのすき間もうめる
 local downChar = {}
 local safeUntil = {} -- [player] = サーバーの時刻（もどったあと当たらない）
+local calmUntil = {} -- REPORT-CARE-001: [player] = サーバーの時刻（通報した子を守る。モンコンを着けたら終わる）
 local giantUsed = {} -- [player] = 街のモンコンの間に 13 倍でいた秒
 local coolUntil = {} -- [player] = この時刻まで 1 倍（大きくなれない）
 local footHits = {} -- [player] = { 時刻 }（足もとねらい）
@@ -158,7 +159,7 @@ function StreetFightService.isDown(player)
 end
 
 function StreetFightService.isProtected(player)
-	return resting[player] == true or now() < (safeUntil[player] or 0)
+	return resting[player] == true or now() < (safeUntil[player] or 0) or now() < (calmUntil[player] or 0)
 end
 
 function StreetFightService.resetOuts(player)
@@ -206,6 +207,9 @@ function StreetFightService.set(player, value, text)
 	end
 	street[player] = newValue
 	outs[player] = 0
+	if newValue then
+		calmUntil[player] = nil -- REPORT-CARE-001: 守られたまま戦えない（着けたら、守りは終わり）
+	end
 	player:SetAttribute("StreetReady", newValue) -- クライアントの HUD（技のボタン・のこりの数）が見る
 	setMark(player, value)
 	applySpeed(player, value)
@@ -228,6 +232,15 @@ function StreetFightService.set(player, value, text)
 	if text then
 		notice(player, text)
 	end
+end
+
+-- REPORT-CARE-001: 「こわい」「しつこくねらわれた」と知らせた子を守る（ReportNotifyService だけが呼ぶ）。
+-- 「やめる」と同じに街のモンコンを外し（人・神さま・大はにわの技が当たらなくなる）、seconds 秒は街の乗り物にもふっとばされない。
+-- 「本人がやめた」と同じに知らせるので、はじめての体験がモンコンをまた着けることもない
+function StreetFightService.calm(player, seconds: number)
+	StreetFightService.set(player, false, nil)
+	calmUntil[player] = now() + seconds
+	declined(player)
 end
 
 -- ジムのモンコンのボタン・台から呼ばれる（FightReadyService.setStreetHandler）。街の中なら、ここで受けて true を返す
@@ -924,6 +937,7 @@ function StreetFightService.init()
 		-- TOWN-REAL1X-002（守り blocks と 8 秒の hitAtByUser は UserId ごとなので、ここでは消さない・期限で消える）
 		hp[player], resting[player], safeUntil[player], giantUsed[player], coolUntil[player] = nil, nil, nil, nil, nil
 		downChar[player] = nil
+		calmUntil[player] = nil
 		lastFight[player] = nil
 		cancelRestGrow(player)
 		fallen[player] = nil

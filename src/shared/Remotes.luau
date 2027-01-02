@@ -9,7 +9,7 @@ local NAMES = {
 	"SetLoadout", -- (categoryId: string, colorId: string)
 	"ToggleFightReady", -- (intent: "toggle" | "sync")  P1-SMASH-001
 	"CombatAttack", -- (technique: "jab" | "frontKick" | "smashKick" | "special", gestureId?: string, easy?: boolean)  P1-SMASH-002・"special" は P2-JOB-001・easy は P2-EASY-001（true ならコンビに数えない）
-	"ReportNotify", -- (reasonId: string) 「スタッフに知らせる」。決まった選択肢の id だけ。P0-SAFETY-003
+	"ReportNotify", -- (reasonId: string, targetId: string?) 「スタッフに知らせる」。決まった選択肢の id だけ。P0-SAFETY-003。targetId は「何のことか」の答え（サーバーが今たずねている間だけ受け取る）。REPORT-CARE-001
 	"ShowMove", -- (gesture: string) 見せる技（試合の外・見た目だけ）。P1-MOTION-003
 	"Rematch", -- (roundId: number, choice: "again" | "leave") 結果の画面の「もう一度」「さんぽ」。P1-REMATCH-001
 	"SetJob", -- (jobId: string) ジョブを変える意図。JobBook の id だけ。P2-JOB-001

@@ -1699,6 +1699,14 @@
       "owner": "claude",
       "depends_on": ["LOAD-WAIT-001"],
       "notes": "版 1106 の確認で見つかった重なりの直し。置き場と幅だけ。足した文なし。実機・本番の place・人間の Play は NOT RUN"
+    },
+    {
+      "id": "REPORT-CARE-001",
+      "title": "「スタッフに知らせる」で、何のことかを 1 つだけたずね、こわい・ねらわれた の子をその場で守る",
+      "passes": false,
+      "owner": "claude",
+      "depends_on": ["P0-SAFETY-003"],
+      "notes": "オーナー 2027-01-02「1と2を作る」。Slack に足すのは相手の区分と、ほかの人がいたか（いた・いない）だけ。Config.REPORT_NOTIFY の ASK.ENABLED・PROTECT.ENABLED = false で前と同じ。ストアの説明文の案を 1 文直した（出すのはオーナー）。Studio Play・2 人以上・実機・本番の Slack と DataStore は NOT RUN"
     }
   ]
 }

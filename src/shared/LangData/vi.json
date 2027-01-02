@@ -206,6 +206,7 @@
  "たきの水は、休まず落ち続けるよ。キックボクシングのミット打ちも、止まらずに打ち続けると、スタミナがつくんだ。はじめは30秒、なれたら1分、3分と時間をのばしてみよう。つかれてくると、手が下がったり、フォームがくずれたりするよ。つかれても、きれいな形で打ち続けられる人が、本当に強い人なんだ。": "Nước thác đổ không ngừng nghỉ. Trong bài đấm đích kickboxing cũng vậy, đánh liên tục không dừng sẽ tăng sức bền. Bắt đầu với 30 giây, quen rồi thì tăng lên 1 phút, 3 phút. Khi mệt, tay sẽ hạ xuống và tư thế bị xấu đi. Người thật sự mạnh là người dù mệt vẫn đánh tiếp với tư thế đẹp.",
  "たたかう！": "CHIẾN NÀO!",
  "たたく": "Đánh",
+ "だいじょうぶ。%d分間は、だれの技も当たらないよ。「たたかう！」をおすと、また戦えるよ": "Không sao đâu. Trong %d phút, không đòn của ai trúng bạn được. Bấm \"CHIẾN NÀO!\" để đánh tiếp",
  "だれからでも、学ぶことはできる。強い選手だけが先生じゃないよ。年下の子の、のびのびした動き。初めての人の、まっすぐなパンチ。自分とちがうタイプの人の、戦い方。「いいな」と思ったら、まねしてみよう。動物の動きから生まれた技だってあるんだ。学ぶ目を持つ人は、ジムじゅうが教室になるよ。": "Ta có thể học từ bất cứ ai. Không chỉ võ sĩ mạnh mới là thầy. Động tác thoải mái của bạn nhỏ tuổi hơn. Cú đấm thẳng của người mới tập. Cách đánh của người có kiểu khác mình. Thấy hay thì thử bắt chước xem. Có cả những đòn sinh ra từ động tác của loài vật nữa. Với người có con mắt ham học, cả phòng tập là lớp học.",
  "つぎの ビルで 大ドカーン！": "Tòa nhà tiếp theo: MEGA SMASH!",
  "つながる\nビルが もっと\nつながる": "Dây chuyền\nNối được nhiều\ntòa nhà hơn",
@@ -254,6 +255,7 @@
  "ふつう": "Thường",
  "ふみつけ": "Dậm chân",
  "ぶんぐ": "Văn phòng phẩm",
+ "ほかのプレイヤー": "Người chơi khác",
  "ほかの子が ラッシュ中！ ビルをこわして いっしょに点をためよう": "Bạn khác đang Rush! Phá tòa nhà và cùng ghi điểm",
  "ほのお": "Lửa",
  "ほのおのオーラ": "Hào quang lửa",
@@ -264,6 +266,7 @@
  "まだまだ！ またおいで": "Chưa đâu! Lại đến nhé",
  "まだ試合の前だよ": "Trận đấu chưa bắt đầu",
  "まちがいは、直せばいい。まちがえない人は、いないよ。大事なのは、まちがいに気づいた時、すぐに直そうとすること。「でも」「だって」と言いわけをすると、直すのがおそくなる。「はい、やってみます」と言える人は、どんどんうまくなるんだ。まちがいは、はずかしいことじゃない。上達のための、たから物だよ。": "Sai thì sửa là được. Không ai là không mắc sai. Điều quan trọng là khi nhận ra sai, hãy sửa ngay. Nếu viện cớ 'nhưng mà', 'tại vì', việc sửa sẽ chậm lại. Người nói được 'Vâng, em sẽ thử' thì tiến bộ vùn vụt. Sai không phải chuyện đáng xấu hổ. Nó là báu vật để tiến bộ.",
+ "まちがえておした（送らない）": "Bấm nhầm (không gửi)",
  "まてー！": "Đứng lại!",
  "まわりを 読みこみ中… 少し待ってね": "Đang tải khu vực xung quanh… Chờ một chút nhé",
  "みなと100年公園": "Công viên 100 năm Minato",
@@ -722,7 +725,5 @@
  "フトダマは、祭りの神さま。神さまにささげるおそなえ物や、祭りの道具を、ていねいにととのえる役目だよ。物事がうまくいくかどうかを、うらないでたしかめる神さまでもあるんだ。昔、神さまの祭りを受け持った、いんべ氏という一族の、ご先祖だと言われているよ。鳥飼八幡宮にいるんだ。": "Futodama là thần của lễ tế. Thần có nhiệm vụ sắp xếp cẩn thận lễ vật dâng thần và đồ dùng trong lễ. Thần cũng là vị thần xem bói để biết việc có suôn sẻ hay không. Người ta nói thần là tổ tiên của dòng họ Inbe, dòng họ ngày xưa lo việc tế thần. Thần ở đền Torikai Hachimangu.",
  "フルコンビネーション": "Combo đầy đủ",
  "フルコンビネーション！": "Combo đầy đủ!",
- "ブダ": "Budha",
- "ブダは、水星の神さま。月の神さまチャンドラの子どもだと言われているよ。緑色の体で、ライオンに乗ったすがたでかかれるんだ。頭がよくて、話すのが上手。学問や商売を見守る神さまだよ。水星は、太陽の周りを一番速く回る星。お店の人とお客さんの声でにぎわう、唐人町の商店街にぴったりだね。": "Budha là thần sao Thủy. Người ta nói thần là con của thần mặt trăng Chandra. Thần được vẽ với thân màu xanh lá và cưỡi sư tử. Thần thông minh và nói năng giỏi. Thần trông nom việc học và việc buôn bán. Sao Thủy là ngôi sao quay quanh mặt trời nhanh nhất. Thần rất hợp với phố mua sắm Tojinmachi rộn ràng tiếng người bán và khách.",
- "ブラフマー": "Brahma"
+ "ブダ": "Budha"
 }
