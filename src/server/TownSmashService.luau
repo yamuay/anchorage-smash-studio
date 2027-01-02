@@ -206,12 +206,14 @@ end
 -- 電車の各車両のまん中（Roblox の位置）
 local function trainCars(item, now: number): { Vector3 }
 	local tr, rail = item.track, item.rail
-	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - (item.delay or 0))
-	local p = a + (b - a) * u
+	local p = RealTraffic.front(tr, now + tr.phase - (item.delay or 0))
 	local y = (origin :: Vector3).Y + rail.deckTop + 0.12 + rail.carH / 2
 	local out = {}
 	for k = 1, rail.cars do
 		local front = p - (k - 1) * (rail.carLen + rail.gap)
+		if not RealTraffic.carShown(tr, item.line.length, front, rail.carLen) then
+			continue -- REAL-RAIL-HWY-001: 線の外に出た車両（見えていない）
+		end
 		local fx, fz = pointAt(item.line, front)
 		local bx, bz = pointAt(item.line, front - rail.carLen)
 		table.insert(out, Vector3.new((fx + bx) / 2, y, (fz + bz) / 2))
@@ -287,7 +289,7 @@ local function updateRoadDelays(dt: number, roots: { Vector3 })
 					local rel = cf:PointToObjectSpace(pos)
 					local fwd = -rel.Z
 					-- 都市高速（high）は橋げたの上の人だけで止まる（下の大通りの人では止まらない・クライアントと同じ・TOWN-040）
-					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and math.abs(rel.Y) < (if road.high then 3.5 else 6) then
+					if fwd > -len / 2 - 0.5 and fwd < len / 2 + ahead and math.abs(rel.X) < wid / 2 + 1.4 and RealTraffic.sameLevel(road, rel.Y) then
 						blocked = true
 						break
 					end
@@ -316,12 +318,13 @@ local TRAIN_AHEAD = 5 -- 電車の前のはしから、この studs 以内の線
 
 local function trainFrontPos(item, now: number): number
 	local tr = item.track
-	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - (item.delay or 0))
-	return a + (b - a) * u
+	return RealTraffic.front(tr, now + tr.phase - (item.delay or 0))
 end
 
 local function updateTrainDelays(dt: number, roots: { Vector3 })
 	local now = serverNow()
+	-- REAL-RAIL-HWY-001: 同じ線を同じ向きに走る電車は、1 本が止まったらみんな止まる（後ろの電車が追いついて重ならない）
+	local halted: { [any]: boolean } = {}
 	for _, item in ipairs(tracks) do
 		local rail = item.rail
 		local blocked = false
@@ -330,6 +333,9 @@ local function updateTrainDelays(dt: number, roots: { Vector3 })
 			local dir = trainFrontPos(item, now + 0.3) - p -- + = 前へ進む・- = うしろへ（折り返し）・0 = 駅で止まっている
 			local trainLen = rail.cars * rail.carLen + (rail.cars - 1) * rail.gap
 			local s0, s1 = p - trainLen, p
+			if item.track.once then
+				dir = math.max(dir, 0) -- はじめにもどる一瞬
+			end
 			if dir > 0.001 then
 				s1 += TRAIN_AHEAD
 			elseif dir < -0.001 then
@@ -354,7 +360,7 @@ local function updateTrainDelays(dt: number, roots: { Vector3 })
 						end
 						acc += math.sqrt(L2)
 					end
-					if side < rail.carW / 2 + 1.2 and s > s0 - 0.5 and s < s1 + 0.5 then
+					if side < rail.carW / 2 + 1.2 and not (item.track.once and s0 >= line.length) and s > s0 - 0.5 and s < s1 + 0.5 then
 						blocked = true
 						break
 					end
@@ -362,7 +368,15 @@ local function updateTrainDelays(dt: number, roots: { Vector3 })
 			end
 		end
 		item.stopped = blocked -- TOWN-VEHICLE-SIZE-001: 人の前で待っている電車ではふっとばない
-		if blocked then
+		if blocked and item.group then
+			halted[item.group] = true
+		end
+	end
+	for _, item in ipairs(tracks) do
+		if item.group and halted[item.group] then
+			item.stopped = true
+		end
+		if item.stopped then
 			item.delay += dt
 		end
 		if math.abs(item.delay - item.sent) >= 0.2 then
@@ -395,7 +409,7 @@ local function loadTraffic()
 		if road.when == "always" or road.when == mode then
 			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上 0.1）
 			local y = if typeof(road.y) == "number" then road.y else 0.1
-			table.insert(roads, { index = i, line = makeLine(road.loop, true, road.ys), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0, y = y, high = y > 1 })
+			table.insert(roads, { index = i, line = makeLine(road.loop, true, road.ys), vehicles = road.vehicles, speed = road.speed, delay = 0, sent = 0, y = y, high = y > 1, lift = road.lift == true })
 			roads[#roads].bounds = RealTraffic.bounds(roads[#roads].line)
 		end
 	end
@@ -404,7 +418,7 @@ local function loadTraffic()
 		if rail.flag == nil or TT[rail.flag] == true then
 			for _, tr in ipairs(rail.tracks) do
 				-- TOWN-SIZE-002: 1 両の大きさ・つなぎは実物の大きさの写し（クライアントの TownTraffic と同じ）
-				table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = TownScale.fitRail(rail), delay = 0, sent = 0, index = #tracks + 1 })
+				table.insert(tracks, { line = makeLine(tr.pts, false), track = tr, rail = TownScale.fitRail(rail), delay = 0, sent = 0, index = #tracks + 1, group = if rail.once then rail else nil })
 			end
 		end
 	end
@@ -506,12 +520,14 @@ end
 -- 電車の各車両の CFrame（まん中・進む向きを前）
 local function trainCarCFs(item, now: number): { CFrame }
 	local tr, rail = item.track, item.rail
-	local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - (item.delay or 0))
-	local p = a + (b - a) * u
+	local p = RealTraffic.front(tr, now + tr.phase - (item.delay or 0))
 	local y = (origin :: Vector3).Y + rail.deckTop + 0.12 + rail.carH / 2
 	local out = {}
 	for k = 1, rail.cars do
 		local front = p - (k - 1) * (rail.carLen + rail.gap)
+		if not RealTraffic.carShown(tr, item.line.length, front, rail.carLen) then
+			continue -- REAL-RAIL-HWY-001: 線の外に出た車両（見えていない）
+		end
 		local fx, fz = pointAt(item.line, front)
 		local bx, bz = pointAt(item.line, front - rail.carLen)
 		local mid = Vector3.new((fx + bx) / 2, y, (fz + bz) / 2)
@@ -586,7 +602,7 @@ local function bumpPlayers(bumpable: { Player })
 				end
 				local p0 = trainFrontPos(item, now)
 				local step = trainFrontPos(item, now + 0.2) - p0
-				if item.stopped or math.abs(step) / 0.2 < VB.MIN_SPEED then
+				if item.stopped or math.abs(step) / 0.2 < VB.MIN_SPEED or (item.track.once and step < 0) then
 					continue
 				end
 				local rail = item.rail

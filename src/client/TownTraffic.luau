@@ -43,6 +43,7 @@ local FAR_AWAY = CFrame.new(0, -500, 0)
 local cullRange: number? = nil -- TOWN-REALMAP-001: カメラからこれより遠い車は動かさない（1/13 の数字・地図どおりの街だけ）
 
 local ROAD_Y = 0.1 -- 道の板の上
+local TRAIN_RANGE = 2.2 -- 電車は cullRange の何倍の遠さまで動かすか
 local GLASS_DAY = Color3.fromRGB(58, 70, 86)
 -- FIX-NATURAL-001: 255, 226, 160 は Neon で白く飛んで、夜の電車が光る白い帯に見えた。少し暗いあたたかい色にする
 local GLASS_NIGHT = Color3.fromRGB(226, 182, 112)
@@ -440,7 +441,7 @@ local function build()
 			local sd = Workspace:GetAttribute("TrafficDelay_" .. ri)
 			-- TOWN-040: y = 車の下の高さ（都市高速の橋げたの上。無ければ地面の道の板の上）
 			local y = if typeof(road.y) == "number" then road.y else ROAD_Y
-			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri, y = y, high = y > 1, bounds = RealTraffic.bounds(line) }
+			local item = { line = line, speed = road.speed, vehicles = {}, delay = typeof(sd) == "number" and sd or 0, blocked = false, index = ri, y = y, high = y > 1, lift = road.lift == true, bounds = RealTraffic.bounds(line) }
 			local n = #road.vehicles
 			for i, kind in ipairs(road.vehicles) do
 				local rig
@@ -546,14 +547,15 @@ local function update(now: number)
 	-- 電車（前のはしの位置 p の時刻表から、1 両ずつ）
 	for _, item in ipairs(rails) do
 		local tr, rail = item.track, item.rail
-		local a, b, u = lerpSample(tr.p, tr.dt, tr.period, now + tr.phase - item.delay)
-		local p = a + (b - a) * u
+		local p = RealTraffic.front(tr, now + tr.phase - item.delay)
 		local y = (origin :: Vector3).Y + rail.deckTop + 0.12
 		for k, rig in ipairs(item.cars) do
 			-- TOWN-REALMAP-001: 遠い電車も、車と同じく動かさない（1 両ずつ見る）
+			local front = p - (k - 1) * (rail.carLen + rail.gap)
 			if eye then
 				local x, z = pointAt(item.line, p - (k - 0.5) * (rail.carLen + rail.gap))
-				if (x - eye.X) ^ 2 + (z - eye.Z) ^ 2 > ((cullRange :: number) * 1.5) ^ 2 then
+				-- REAL-RAIL-HWY-001: 高架の電車は遠くからも見えるので、車より遠くまで動かす
+				if not RealTraffic.carShown(tr, item.line.length, front, rail.carLen) or (x - eye.X) ^ 2 + (z - eye.Z) ^ 2 > ((cullRange :: number) * TRAIN_RANGE) ^ 2 then
 					if not rig.away then
 						rig.away = true
 						push(rig, FAR_AWAY)
@@ -562,7 +564,6 @@ local function update(now: number)
 				end
 				rig.away = false
 			end
-			local front = p - (k - 1) * (rail.carLen + rail.gap)
 			push(rig, placeBetween(item.line, front, front - rail.carLen, y))
 		end
 	end
@@ -603,7 +604,7 @@ local function checkBlocked()
 				local rel = rig.cf:PointToObjectSpace(pos)
 				local fwd = -rel.Z
 				-- 高さ: 地面の道は上下 6 まで。都市高速（high）は橋げたの上の人だけ（下の大通りの人では止まらない・TOWN-040）
-				if fwd > -rig.len / 2 - 0.5 and fwd < rig.len / 2 + ahead and math.abs(rel.X) < rig.wid / 2 + 1.4 and math.abs(rel.Y) < (if road.high then 3.5 else 6) then
+				if fwd > -rig.len / 2 - 0.5 and fwd < rig.len / 2 + ahead and math.abs(rel.X) < rig.wid / 2 + 1.4 and RealTraffic.sameLevel(road, rel.Y) then
 					blocked = true
 					break
 				end

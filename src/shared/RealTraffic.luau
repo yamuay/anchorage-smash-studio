@@ -8,6 +8,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local RealLines = require(script.Parent.RealLines) -- REAL-RAIL-HWY-001
 local TownScale = require(script.Parent.TownScale)
 
 local RealTraffic = {}
@@ -70,10 +71,59 @@ function RealTraffic.valid(raw: any): boolean
 	return true
 end
 
+-- REAL-RAIL-HWY-001: 西鉄・JR・新幹線・都市高速の表（RealLines.plan の layout）を足す。電車は、前の 3 本（博多駅の高架だけ）と入れかえる。
+-- 1 方向に走りぬける電車（once）なので、1 本の線に phases の数だけ電車がいる（電車 1 本 = tracks の 1 つ。番号はサーバーとクライアントで同じ）
+function RealTraffic.merge(raw: any, lines: any): any
+	local out = { roads = table.clone(raw.roads), rails = {} }
+	for _, road in ipairs(lines.roads) do
+		table.insert(out.roads, road)
+	end
+	for _, rail in ipairs(lines.rails) do
+		local copy = table.clone(rail)
+		copy.once = true
+		copy.tracks = {}
+		for _, phase in ipairs(rail.phases) do
+			table.insert(copy.tracks, { pts = rail.pts, phase = phase })
+		end
+		table.insert(out.rails, copy)
+	end
+	return out
+end
+
+-- 電車の前のはしの位置（時刻表の t 秒の所）。1 方向に走りぬける電車が、はじめにもどる一瞬は動かさない（街をさかのぼって走らない）
+function RealTraffic.front(track: any, t: number): number
+	local p, dt = track.p, track.dt
+	t %= track.period
+	local k = math.floor(t / dt)
+	local a, b = p[k % #p + 1], p[(k + 1) % #p + 1]
+	if track.once and b < a then
+		return a
+	end
+	return a + (b - a) * (t / dt - k)
+end
+
+-- その車両（前のはしが front）が、線の上に全部出ているか。線の外（街のはしの門の先・駅ビルの中）の車両は見せない・当てない
+function RealTraffic.carShown(track: any, length: number, front: number, carLen: number): boolean
+	return not track.once or (front - carLen >= 0 and front <= length)
+end
+
+-- 乗り物の前に立つ人の高さが合うか（y = 乗り物の下から見た高さ）。都市高速（high）は橋げたの上の人だけ。
+-- 地図どおりの都市高速（lift）は下の道との差が小さいので、下の人で止まらないよう、橋げたより上の人だけを見る
+function RealTraffic.sameLevel(road: any, y: number): boolean
+	if road.lift then
+		return y > -0.6 and y < 3.5
+	end
+	return math.abs(y) < (if road.high then 3.5 else 6)
+end
+
 -- 今までの表（Town13TrafficLayout）と同じ形にして返す。空港は無い（airport = nil）
 function RealTraffic.read(): any
 	local value = ReplicatedStorage:WaitForChild(RealTraffic.NAME) :: any -- サーバーは属性より先に置く。届くのが遅い子も、届いたら乗り物が出る
 	local raw = HttpService:JSONDecode(value.Value) :: any
+	if Workspace:GetAttribute("TrafficLines") == RealLines.NAME then
+		local lines = ReplicatedStorage:WaitForChild(RealLines.NAME) :: any
+		raw = RealTraffic.merge(raw, HttpService:JSONDecode(lines.Value))
+	end
 	local root = Workspace:GetAttribute("TrafficRoot") :: CFrame
 	local s = TownScale.S
 	local out = { roads = {}, rails = {} }
@@ -85,7 +135,7 @@ function RealTraffic.read(): any
 			table.insert(loop, { at.X, -at.Z })
 			table.insert(ys, (v[i + 2] / 100 * M + 0.6) / s) -- 0.6 studs 上げる（道の面は点の間で少し高く、車輪がめりこむため）
 		end
-		table.insert(out.roads, { id = road.id, when = road.when, speed = road.speed, vehicles = road.vehicles, loop = loop, ys = ys })
+		table.insert(out.roads, { id = road.id, when = road.when, speed = road.speed, vehicles = road.vehicles, loop = loop, ys = ys, lift = road.lift })
 	end
 	-- 電車: 高架の上の面 deckTop は標高（m）、線路の点は 0.1 m、時刻表 p（前のはしが線のはじめから進んだ長さ）も 0.1 m
 	for _, rail in ipairs(raw.rails) do
@@ -94,16 +144,21 @@ function RealTraffic.read(): any
 			p[i] = v / 10 * M / s
 		end
 		local tracks = {}
+		local seen: { [any]: any } = {} -- 同じ線を走る電車は、点の表も同じ物を使う
 		for _, tr in ipairs(rail.tracks) do
-			local pts = {}
-			for i = 1, #tr.pts, 2 do
-				local at = root:VectorToWorldSpace(Vector3.new((tr.pts[i] / 10 + EAST) * M, 0, -(tr.pts[i + 1] / 10 + NORTH) * M)) / s
-				table.insert(pts, { at.X, -at.Z })
+			local pts = seen[tr.pts]
+			if not pts then
+				pts = {}
+				for i = 1, #tr.pts, 2 do
+					local at = root:VectorToWorldSpace(Vector3.new((tr.pts[i] / 10 + EAST) * M, 0, -(tr.pts[i + 1] / 10 + NORTH) * M)) / s
+					table.insert(pts, { at.X, -at.Z })
+				end
+				seen[tr.pts] = pts
 			end
-			table.insert(tracks, { pts = pts, p = p, dt = rail.dt, period = rail.period, phase = tr.phase })
+			table.insert(tracks, { pts = pts, p = p, dt = rail.dt, period = rail.period, phase = tr.phase, once = rail.once })
 		end
 		table.insert(out.rails, {
-			id = rail.id, look = rail.look, deckTop = rail.deckTop * M / s, cars = rail.cars,
+			id = rail.id, once = rail.once, look = rail.look, deckTop = rail.deckTop * M / s, cars = rail.cars,
 			carLen = rail.carLen, gap = rail.gap, carW = rail.carW, carH = rail.carH, tracks = tracks,
 		})
 	end

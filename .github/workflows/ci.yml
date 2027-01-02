@@ -127,6 +127,16 @@ jobs:
           chmod +x "$RUNNER_TEMP/rojo/bin/rojo"
           echo "$RUNNER_TEMP/rojo/bin" >> "$GITHUB_PATH"
 
+      - name: 地図どおりの街の線路と都市高速（4 つの路線がそろう・計算のテスト・REAL-RAIL-HWY-001）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/gen-real-lines.py --check
+          gh release download v0.11.2 -R lune-org/lune -p "lune-0.11.2-linux-x86_64.zip" -D "$RUNNER_TEMP/lune"
+          unzip -q "$RUNNER_TEMP/lune/lune-0.11.2-linux-x86_64.zip" -d "$RUNNER_TEMP/lune/bin"
+          chmod +x "$RUNNER_TEMP/lune/bin/lune"
+          "$RUNNER_TEMP/lune/bin/lune" run scripts/test-real-lines.luau
+
       - name: Rojo build
         run: |
           rojo --version

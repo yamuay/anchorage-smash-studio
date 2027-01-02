@@ -6744,16 +6744,16 @@
   "pt": "Aura de estrelas"
  },
  {
-  "ja": "街: 国土交通省 3D都市モデル PLATEAU 福岡市 令和6年度 を加工して作成",
-  "en": "City: made by processing the MLIT 3D city model PLATEAU, Fukuoka City (FY2024)",
-  "ko": "도시: 국토교통성 3D 도시 모델 PLATEAU 후쿠오카시(2024년도)를 가공하여 제작",
-  "zh-cn": "城市：加工日本国土交通省3D城市模型 PLATEAU 福冈市（2024年度）制作",
-  "zh-tw": "城市：加工日本國土交通省3D都市模型 PLATEAU 福岡市（2024年度）製作",
-  "th": "เมือง: ดัดแปลงจากโมเดลเมือง 3 มิติ PLATEAU เมืองฟุกุโอกะ ปี 2024 ของกระทรวง MLIT ญี่ปุ่น",
-  "id": "Kota: diolah dari model kota 3D PLATEAU MLIT Jepang, Kota Fukuoka (TA 2024)",
-  "vi": "Thành phố: xử lý từ mô hình đô thị 3D PLATEAU của MLIT Nhật Bản, TP Fukuoka (2024)",
-  "es": "Ciudad: elaborada a partir del modelo 3D PLATEAU del MLIT, ciudad de Fukuoka (2024)",
-  "pt": "Cidade: feita a partir do modelo 3D PLATEAU do MLIT, cidade de Fukuoka (2024)"
+  "ja": "街・鉄道・高速道路: 国土交通省 PLATEAU 福岡市 令和6年度・国土のデータ N02と N06 を加工して作成",
+  "en": "City, railways, expressway: made by processing MLIT PLATEAU Fukuoka City (FY2024) and National Land Numerical Information",
+  "ko": "도시·철도·고속도로: 국토교통성 PLATEAU 후쿠오카시(2024년도)와 국토수치정보를 가공하여 제작",
+  "zh-cn": "城市、铁路、高速公路：加工日本国土交通省 PLATEAU 福冈市（2024年度）和国土数值信息制作",
+  "zh-tw": "城市、鐵路、高速公路：加工日本國土交通省 PLATEAU 福岡市（2024年度）和國土數值資訊製作",
+  "th": "เมือง ทางรถไฟ ทางด่วน: ดัดแปลงจาก PLATEAU เมืองฟุกุโอกะ ปี 2024 และข้อมูลตัวเลขที่ดินแห่งชาติของ MLIT ญี่ปุ่น",
+  "id": "Kota, rel, dan jalan tol: diolah dari PLATEAU Kota Fukuoka (TA 2024) dan Informasi Numerik Lahan Nasional MLIT Jepang",
+  "vi": "Thành phố, đường sắt, cao tốc: xử lý từ PLATEAU TP Fukuoka (2024) và Thông tin số về đất đai quốc gia của MLIT Nhật Bản",
+  "es": "Ciudad, trenes y autopista: a partir de PLATEAU de Fukuoka (2024) y la Información Numérica Nacional del Territorio del MLIT",
+  "pt": "Cidade, trens e via expressa: a partir do PLATEAU de Fukuoka (2024) e das Informações Numéricas Nacionais do Território do MLIT"
  },
  {
   "ja": "地面の高さ: 国土地理院 標高タイル を加工して作成",

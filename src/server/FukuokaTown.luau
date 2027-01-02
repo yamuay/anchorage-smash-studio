@@ -51,6 +51,8 @@ FukuokaTown.LAND_TOP = LAND_TOP -- TOWN-GODS-001: 地面の高さ（世界の Y�
 FukuokaTown.RIVER = WATER_HOLES[1] -- 那珂川（博多と天神の間）
 FukuokaTown.SEA_FRONT = 11 -- 海側の見えない壁（街の座標 z = -11）
 FukuokaTown.GYM_FAR = 90 -- FIX-AQUA-BTN-001: ジムとホールの下の奥のはし（街の座標 z = -90）。ここより沖は街
+local RealLines = require(Shared.RealLines) -- REAL-RAIL-HWY-001
+local RealLinesBuild = require(script.Parent.RealLinesBuild)
 local RealAreas = require(script.Parent.RealAreas) -- TOWN-REALMAP-001: 街の外の名所（太宰府・モールなど）
 local realMap = false -- TOWN-REALMAP-001: 地図どおりの街を出したか
 local builtOrigin = nil -- { x, z }（街の基準点・Roblox の座標）。街を作るまでは nil
@@ -533,6 +535,8 @@ function FukuokaTown.build(parent)
 			end
 			-- 車とバス（道すじ = RealCity が出した ReplicatedStorage.RealTrafficLayout）。乗り物はクライアントが動かす。TrafficOrigin は最後に書く
 			if Config.FUKUOKA_TOWN.TRAFFIC and Config.FUKUOKA_TOWN.TRAFFIC.ENABLED == true then
+				-- REAL-RAIL-HWY-001: 西鉄・JR・新幹線・都市高速の高架を置き、乗り物の表に足す（失敗したら、今までの乗り物だけ）
+				Workspace:SetAttribute("TrafficLines", if RealLinesBuild.build(city) then RealLines.NAME else nil)
 				Workspace:SetAttribute("TrafficRoot", RealCity.root())
 				Workspace:SetAttribute("TrafficLayout", "RealTrafficLayout")
 				Workspace:SetAttribute("TrafficMode", "clear")
