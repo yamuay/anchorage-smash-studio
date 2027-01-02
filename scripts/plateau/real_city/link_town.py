@@ -175,13 +175,56 @@ def simplify(line, tolerance):
     return np.vstack((simplify(line[:i + 1], tolerance)[:-1], simplify(line[i:], tolerance)))
 
 
-def rectangle(points):
-    """いちばん小さい外接の箱 (x, z, 幅, 奥行き, 角度) と、箱のうち建物がうめる割合。"""
+def shoelace(points):
     nxt = np.roll(points, -1, axis=0)
-    area = abs(np.sum(points[:, 0] * nxt[:, 1] - nxt[:, 0] * points[:, 1])) / 2
-    edges = nxt - points
+    return np.sum(points[:, 0] * nxt[:, 1] - nxt[:, 0] * points[:, 1]) / 2
+
+
+def in_tile(ring):
+    """多角形をタイル (0..1) で切る（Sutherland–Hodgman）。タイルの余白の分は、となりのタイルが持つ。"""
+    for axis, edge, keep in ((0, 0, 1), (0, 1, -1), (1, 0, 1), (1, 1, -1)):
+        out = []
+        for a, b in zip(ring, np.roll(ring, -1, axis=0)):
+            da, db = (a[axis] - edge) * keep, (b[axis] - edge) * keep
+            if da >= 0:
+                out.append(a)
+            if (da > 0 and db < 0) or (da < 0 and db > 0):
+                cut = a + (b - a) * da / (da - db)
+                cut[axis] = edge
+                out.append(cut)
+        if len(out) < 3:
+            return None
+        ring = np.array(out)
+    return ring
+
+
+def joined(pieces):
+    """タイルの境目で切れた同じ種別の建物を、1 つにもどす。"""
+    parent = list(range(len(pieces)))
+
+    def root(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    borders = {}
+    for i, piece in enumerate(pieces):
+        for key, side, lo, hi in piece["borders"]:
+            for j, other, lo2, hi2 in borders.setdefault((piece["code"], key), []):
+                if side != other and min(hi, hi2) - max(lo, lo2) > 0.3:
+                    parent[root(i)] = root(j)
+            borders[piece["code"], key].append((i, side, lo, hi))
+    groups = {}
+    for i, piece in enumerate(pieces):
+        groups.setdefault(root(i), []).append(piece)
+    return [(group[0]["code"], np.vstack([p["points"] for p in group]), np.vstack([p["edges"] for p in group]),
+             sum(p["area"] for p in group)) for group in groups.values()]
+
+
+def rectangle(points, edges, area):
+    """いちばん小さい外接の箱 (x, z, 幅, 奥行き, 角度) と、箱のうち建物がうめる割合。"""
     edges = edges[np.hypot(edges[:, 0], edges[:, 1]) > 0.05]
-    if len(edges) < 3 or area < 1:
+    if len(edges) < 2 or area < 1:
         return None
     # Roblox の yaw: 箱の X 軸は (cos, -sin)、Z 軸は (sin, cos)
     yaw = np.arctan2(-edges[:, 1], edges[:, 0])
@@ -274,7 +317,7 @@ def town(point, folder, limit):
     if missing:
         return missing, None
 
-    roads, found, skipped = [], [], 0
+    roads, pieces, skipped = [], [], 0
     for x, y in tiles:
         def metres(line):
             lon = (x + line[:, 0]) / n * 360 - 180
@@ -307,18 +350,31 @@ def town(point, folder, limit):
             for ring in rings:
                 if len(ring) < 3:
                     continue
-                nxt = np.roll(ring, -1, axis=0)
-                turn = np.sign(np.sum(ring[:, 0] * nxt[:, 1] - nxt[:, 0] * ring[:, 1]))
+                turn = np.sign(shoelace(ring))
                 sign = sign or turn
                 if turn != sign:
                     continue  # 中庭の穴
-                middle = (ring.min(axis=0) + ring.max(axis=0)) / 2
-                if not (0 <= middle[0] < 1 and 0 <= middle[1] < 1):
-                    continue  # となりのタイルで数える
-                shape = rectangle(metres(ring))
-                if shape and min(shape[0][2:4]) >= 2 and shape[2] >= 12:
-                    found.append((code, *shape))
+                ring = in_tile(ring)
+                if ring is None or abs(shoelace(ring)) < 1e-9:
+                    continue
+                points = metres(ring)
+                cut = np.zeros(len(ring), dtype=bool)
+                borders = []
+                for axis, number in ((0, x), (1, y)):
+                    for edge in (0, 1):
+                        on = ring[:, axis] == edge
+                        cut |= on & np.roll(on, -1)  # 切り口の辺は、向きを決めるのに使わない
+                        if on.sum() >= 2:
+                            along = points[on, 1 - axis]
+                            borders.append(((axis, number + edge, y if axis == 0 else x), edge, along.min(), along.max()))
+                pieces.append({"code": code, "points": points, "edges": (np.roll(points, -1, axis=0) - points)[~cut],
+                               "area": abs(shoelace(points)), "borders": borders})
 
+    found = []
+    for code, points, edges, area in joined(pieces):
+        shape = rectangle(points, edges, area)
+        if shape and min(shape[0][2:4]) >= 2 and area >= 12:
+            found.append((code, *shape))
     if not roads:
         raise ValueError("道が 1 本も無い")
     boxes, dropped, lines_of = [], 0, np.array(roads)
@@ -332,7 +388,7 @@ def town(point, folder, limit):
             continue
         if any(abs(u) < other[2] / 2 and abs(v) < other[3] / 2
                for other, *_ in boxes for u, v in [local(other, box)]):
-            dropped += 1  # タイルの境目などで、同じ建物が 2 つになった
+            dropped += 1  # 大きい建物の箱の中に入った
             continue
         # 中心からの近さで、くわしく調べる道をしぼる
         away = centre_distance(lines_of, box)

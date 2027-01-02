@@ -121,6 +121,8 @@ local targets: { [string]: boolean } = {
 	Landmark_Pillar = true, Landmark_GateBeam = true, LinkRoad = true,
 }
 
+local lists: { [Model]: { count: number, parts: { BasePart } } } = {} -- 近くのますの、付ける物の表
+
 local function target(p: BasePart): boolean
 	-- せまい道（Edge が無い）には何も付けない
 	return targets[p.Name] or p:GetAttribute("StreetSide") ~= nil or p:GetAttribute("Edge") ~= nil
@@ -142,11 +144,28 @@ function Details.update(near: { [Model]: boolean }, at: Vector3, metresToStuds: 
 			active[p] = nil
 		end
 	end
+	for m in pairs(lists) do
+		if not near[m] then
+			lists[m] = nil
+		end
+	end
 	-- 家が多い所でも目の前から出るように、近い順に 4 つずつ
 	local waiting = {}
 	for m in pairs(near) do
-		for _, p in ipairs(m:GetChildren()) do
-			if p:IsA("Part") and not active[p] and target(p) then
+		local children = m:GetChildren()
+		local list = lists[m]
+		if not list or list.count ~= #children then
+			-- 付ける物だけを 1 回えらぶ。部品があとから届いたら、えらび直す
+			list = { count = #children, parts = {} }
+			for _, p in ipairs(children) do
+				if p:IsA("Part") and target(p) then
+					table.insert(list.parts, p)
+				end
+			end
+			lists[m] = list
+		end
+		for _, p in ipairs(list.parts) do
+			if not active[p] and p.Parent == m then
 				local d = distance(p, at)
 				if d <= 80 * metresToStuds then
 					table.insert(waiting, { p = p, d = d })

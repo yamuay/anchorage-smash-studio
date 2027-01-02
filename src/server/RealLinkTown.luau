@@ -73,7 +73,7 @@ local function piece(parent, class, name, cf, size, color, material, solid)
 end
 
 -- 道を地形の三角形の折れ目で切り、各区間を面の傾きに合わせる。はばの中で面がちがう区間は、細い帯に分ける。
-local function road(parent, grid, r, blocked)
+local function road(parent, grid, r, plazas)
 	local delta = r.b - r.a
 	local length = delta.Magnitude
 	if length < 1 then
@@ -88,14 +88,52 @@ local function road(parent, grid, r, blocked)
 	for i = 0, lanes do
 		Ground.cuts(grid, r.a + across * (i * lane - half), along, length, cuts)
 	end
+	-- 広場の中だけを抜く。入る所と出る所でも切る
+	local holes = {}
+	for _, k in ipairs(plazas) do
+		local t0, t1 = 0, length
+		for _, e in ipairs({ { r.a.X, along.X, k.x0, k.x1 }, { r.a.Z, along.Z, k.z0, k.z1 } }) do
+			local p, step, lo, hi = table.unpack(e)
+			if math.abs(step) < 1e-6 then
+				if p <= lo or p >= hi then
+					t1 = -1
+				end
+			else
+				local u, v = (lo - p) / step, (hi - p) / step
+				t0, t1 = math.max(t0, math.min(u, v)), math.min(t1, math.max(u, v))
+			end
+		end
+		if t1 - t0 > 0.5 then
+			table.insert(holes, { t0, t1 })
+			table.insert(cuts, t0)
+			table.insert(cuts, t1)
+		end
+	end
 	table.sort(cuts)
+	local function inHole(t)
+		for _, h in ipairs(holes) do
+			if t > h[1] and t < h[2] then
+				return true
+			end
+		end
+		return false
+	end
+	-- 広場のわきを通る道の歩道が、広場の床から出ないように
+	local function nearPlaza(from, to, side)
+		for i = 1, 9, 2 do
+			local q = r.a + along * (from + (to - from) * i / 10) + across * side
+			for _, k in ipairs(plazas) do
+				if q.X > k.x0 and q.X < k.x1 and q.Z > k.z0 and q.Z < k.z1 then
+					return true
+				end
+			end
+		end
+		return false
+	end
 
 	local made = 0
 	local function strip(from, to, offset, width, gx, gz, edge)
 		local at = r.a + along * ((from + to) / 2) + across * offset
-		if blocked(at.X, at.Z, 0, 0, true) then
-			return
-		end
 		local slope = gx * along.X + gz * along.Z
 		local back = V(along.X, slope, along.Z).Unit
 		local up = V(-gx, 1, -gz).Unit
@@ -104,7 +142,7 @@ local function road(parent, grid, r, blocked)
 		local cf = CFrame.fromMatrix(V(at.X, Ground.height(grid, at.X, at.Z), at.Z), up:Cross(back).Unit, up, back)
 		local p = piece(parent, "Part", "TownRoad", cf, size, if r.path then PATH else ASPHALT,
 			if r.path then Enum.Material.Concrete else Enum.Material.Asphalt, false)
-		if r.walk and edge then
+		if r.walk and edge and not nearPlaza(from, to, half + 7) and not nearPlaza(from, to, -half - 7) then
 			-- 近くで出す歩道と路側線（RealLinkDetails）。Edge = 出す側（0 は両側）・Walk0〜Walk1 = 部品の Z のどこからどこまで
 			local middle = (from + to) / 2
 			p:SetAttribute("Edge", edge)
@@ -116,7 +154,7 @@ local function road(parent, grid, r, blocked)
 
 	local from, last = 0, nil
 	local function flush(to)
-		if last and to > from + 0.01 then
+		if last and not last.hole and to > from + 0.01 then
 			if last.flat then
 				strip(from, to, 0, r.width, last[1].x, last[1].z, 0)
 			else
@@ -138,7 +176,7 @@ local function road(parent, grid, r, blocked)
 			continue
 		end
 		local middle = r.a + along * ((s0 + s1) / 2)
-		local now: any = { flat = true }
+		local now: any = { flat = true, hole = inHole((s0 + s1) / 2) }
 		for j = 1, lanes do
 			local at = middle + across * ((j - 0.5) * lane - half)
 			local gx, gz = Ground.slope(grid, at.X, at.Z)
@@ -146,7 +184,7 @@ local function road(parent, grid, r, blocked)
 			now.flat = now.flat and same(now[1], now[j])
 		end
 		for j = 1, lanes do
-			if last and not same(now[j], last[j]) then
+			if last and (now.hole ~= last.hole or not same(now[j], last[j])) then
 				flush(s0)
 				break
 			end
@@ -195,9 +233,15 @@ end
 -- keep = あけておく四角（広場・着く所・出口への道）。地区の中心が原点の studs。
 -- 戻り値: 部品の数・置いた建物の数
 function Town.build(town, grid, parent, keep, theme, breathe)
-	local function blocked(x, z, hx, hz, plazaOnly)
+	local plazas = {}
+	for _, k in ipairs(keep) do
+		if k.plaza then
+			table.insert(plazas, k)
+		end
+	end
+	local function blocked(x, z, hx, hz)
 		for _, k in ipairs(keep) do
-			if (not plazaOnly or k.plaza) and x + hx > k.x0 and x - hx < k.x1 and z + hz > k.z0 and z - hz < k.z1 then
+			if x + hx > k.x0 and x - hx < k.x1 and z + hz > k.z0 and z - hz < k.z1 then
 				return true
 			end
 		end
@@ -205,14 +249,14 @@ function Town.build(town, grid, parent, keep, theme, breathe)
 	end
 	local parts, placed = 0, 0
 	for i, r in ipairs(town.roads) do
-		parts += road(parent, grid, r, blocked)
+		parts += road(parent, grid, r, plazas)
 		if i % 100 == 0 then
 			breathe()
 		end
 	end
 	for i, b in ipairs(town.buildings) do
 		local c, s = math.abs(math.cos(b.yaw)), math.abs(math.sin(b.yaw))
-		if not blocked(b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2, false) then
+		if not blocked(b.x, b.z, (b.w * c + b.d * s) / 2, (b.w * s + b.d * c) / 2) then
 			parts += building(parent, grid, b, theme, i)
 			placed += 1
 		end

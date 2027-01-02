@@ -98,8 +98,12 @@ local function load(c: any)
 		return
 	end
 	if c.create then
-		c.create(c)
+		-- 1 つのますが作れなくても、ほかのますの出し入れは続ける
+		local ok, err = pcall(c.create, c)
 		c.create = nil
+		if not ok then
+			warn("[RealLinks] " .. c.name .. ": " .. tostring(err))
+		end
 	end
 	tag(c.ground, c)
 	tag(c.content, c)

@@ -25,6 +25,18 @@ local function decode(raw, packed, unit)
 		assert(#row == #grid.x)
 		scale(row, unit)
 	end
+	-- 遠景の当たりの箱（m のまま）。こわれた表で、あとの読みこみを止めない
+	for _, group in pairs(grid.groups or {}) do
+		for _, key in ipairs({ "x0", "x1", "z0", "z1" }) do
+			assert(type(group[key]) == "number" and math.abs(group[key]) <= 400)
+		end
+		for _, box in ipairs(group.boxes) do
+			assert(#box == 6)
+			for i, value in ipairs(box) do
+				assert(type(value) == "number" and math.abs(value) <= 400 and (i < 3 or i > 5 or value > 0))
+			end
+		end
+	end
 	return grid
 end
 

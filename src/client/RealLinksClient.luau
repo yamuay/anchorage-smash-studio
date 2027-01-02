@@ -21,6 +21,7 @@ function RealLinksClient.init()
 		end
 		local known: { [Model]: boolean } = {}
 		local hidden: { [Instance]: any } = {}
+		local late: { [Model]: RBXScriptConnection } = {} -- かくしたあとで届いた部品もかくす
 
 		local function watch(d: Instance)
 			if d:IsA("Model") and d:GetAttribute("LinkBounds") ~= nil then
@@ -79,6 +80,12 @@ function RealLinksClient.init()
 		end
 
 		local state: { [Model]: boolean } = {}
+		local function stopLate(m: Model)
+			if late[m] then
+				late[m]:Disconnect()
+				late[m] = nil
+			end
+		end
 		while true do
 			scan()
 			local root = data:GetAttribute("Root")
@@ -109,6 +116,7 @@ function RealLinksClient.init()
 								hidden[d] = nil
 							end
 						end
+						stopLate(m)
 						known[m] = nil
 						state[m] = nil
 					else
@@ -119,8 +127,11 @@ function RealLinksClient.init()
 								near[m] = true
 							end
 							if dist > Map.RADIUS then
-								setHidden(m, true)
-								state[m] = false
+								if state[m] ~= false then
+									late[m] = m.DescendantAdded:Connect(hidePart)
+									setHidden(m, true)
+									state[m] = false
+								end
 							elseif state[m] ~= true then
 								table.insert(show, { m = m, d = dist })
 							end
@@ -133,6 +144,7 @@ function RealLinksClient.init()
 				for i, item in ipairs(show) do
 					local m = item.m
 					if m:IsDescendantOf(Workspace) then
+						stopLate(m)
 						setHidden(m, false)
 						state[m] = true
 					end
