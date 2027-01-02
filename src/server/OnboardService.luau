@@ -39,6 +39,7 @@ local TownSmashService = require(script.Parent.TownSmashService)
 local PlayTrackService = require(script.Parent.PlayTrackService) -- PLAY-TRACK-001（行動の記録・Roblox の解析だけ）
 local TownGiantService = require(script.Parent.TownGiantService) -- NEXT-FOE-001
 local RealCity = require(script.Parent.RealCity) -- STORE-GYMS-001
+local RankService = require(script.Parent.RankService) -- TRY-STAY-001（RankService は OnboardService を読まない＝輪にならない）
 local RushService = require(script.Parent.RushService) -- NEXT-GOAL-001（RushService は OnboardService を読まない＝輪にならない）
 local GuideRingService = require(script.Parent.GuideRingService) -- FIRST-SMASH-001（ほかの子の輪のビルをお手本でこわさない）
 local TRACK_ACT = { OnboardGiantChosen = "tryStart", OnboardGiantSmash = "trySmash", OnboardGiantCombo = "tryCombo" }
@@ -553,7 +554,7 @@ local function placeForTry(player, char)
 						if gap > 0 then
 							reserved[player] = { pos = at, char = char, untilAt = os.clock() + RESERVE_SECONDS }
 						end
-						return { id = b.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top, stand = at }
+						return { id = b.id, center = q.center, hx = q.hx, hz = q.hz, top = q.top, stand = at, ground = g.Y }
 					end
 				end
 			end
@@ -564,6 +565,33 @@ local function placeForTry(player, char)
 		char:PivotTo(home)
 	end
 	return nil
+end
+
+-- TRY-STAY-001: はじめての体験の間に街の外（ジムの中・街のはし）へ出た子を、体験を始めた所へもどす（輪のビルの方を向かせる）。
+-- 大きい体は 1 秒でとても遠くへ進み、体験を始める所はジムの扉の近くなので、向きをまちがえるとすぐ外に出て、体験が切れていた。
+-- もどすのは 1 回の体験で Config の MAX 回まで。そのあとは今までどおり（街を出たらモンコンが外れて、体験は終わる）。
+-- もどせたら true。「やめる」をおした子は、もうモンコンが外れているのでここへは来ない
+local stay: { [Player]: { char: Model, stand: Vector3, ground: number, look: Vector3, left: number } } = {}
+local function stayInTown(player: Player): boolean
+	local s = stay[player]
+	if not s or s.left <= 0 or player:GetAttribute("GiantTry") ~= true or player.Character ~= s.char then
+		return false
+	end
+	local root = s.char:FindFirstChild("HumanoidRootPart")
+	local humanoid = s.char:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or root.Anchored then
+		return false
+	end
+	s.left -= 1
+	local lift = root.Position.Y - s.char:GetPivot().Position.Y
+	local at = Vector3.new(s.stand.X, s.ground + humanoid.HipHeight + root.Size.Y / 2 - lift + 0.5, s.stand.Z) -- 今の体の大きさで、足を地面に合わせる
+	local face = Vector3.new(s.look.X, at.Y, s.look.Z)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	s.char:PivotTo(if (face - at).Magnitude > 1 then CFrame.lookAt(at, face) else CFrame.new(at))
+	RankService.moved(player, at) -- サーバーが動かした分を、とびうつりに数えない
+	Remotes.Ui:FireClient(player, "notice", G.TEXT.target) -- 今ある案内「光る輪のビルを…」をもう一度
+	return true
 end
 
 -- 体験（約 20 秒）。始められたら true（終わるまで待つ）、始められなければ false（体はジムのまま）
@@ -705,6 +733,10 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	local function point(t)
 		ringCenter = t.center
 		tryRing[player] = t.id
+		local st = stay[player]
+		if st then
+			st.look = t.center -- TRY-STAY-001: もどす時は、今の輪のビルの方を向かせる
+		end
 		Remotes.Ui:FireClient(player, "giantTarget", {
 			center = t.center,
 			radius = math.sqrt(t.hx * t.hx + t.hz * t.hz) + 6,
@@ -713,6 +745,10 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 			try = true, -- ONBOARD-SEE-001: 体験の輪（クライアントは この印の輪だけ、体ごしに見える光を付ける。属性より先に届いても分かる）
 		})
 	end
+	local TS = G.TRY_STAY
+	stay[player] = if type(TS) == "table" and TS.ENABLED == true
+		then { char = char, stand = target.stand, ground = target.ground, look = target.center, left = TS.MAX }
+		else nil
 	player:SetAttribute("GiantTryTotal", total)
 	player:SetAttribute("GiantTryN", 1)
 	player:SetAttribute("OnboardMoving", nil)
@@ -883,6 +919,7 @@ local function giantTry(player, char, fromRing: boolean?): (boolean, boolean?)
 	player:SetAttribute("GiantTryN", nil)
 	player:SetAttribute("GiantTryTotal", nil)
 	tryRing[player] = nil
+	stay[player] = nil
 	Remotes.Ui:FireClient(player, "giantTargetOff")
 	if player.Parent ~= Players or player.Character ~= char then
 		pcall(TownGiantService.introClear, player)
@@ -1205,6 +1242,7 @@ function OnboardService.init()
 		return
 	end
 	FightReadyService.setExtraJoinGate(extraGate)
+	StreetFightService.setTryStay(stayInTown) -- TRY-STAY-001
 	Remotes.OnboardChoice.OnServerEvent:Connect(onChoice) -- ONBOARD-GIANT-001
 	-- ONBOARD-LOAD-001: 画面の読みこみが終わった合図。値は見ない・1 人 1 回だけ覚える・時刻はサーバーの時計
 	Remotes.ClientReady.OnServerEvent:Connect(function(player)
@@ -1273,6 +1311,7 @@ function OnboardService.init()
 		trying[player] = nil
 		smashedBy[player] = nil
 		smashedN[player] = nil
+		stay[player] = nil
 		tryRing[player] = nil
 	end)
 end
