@@ -48,3 +48,23 @@ for i, route in routes do
 	assert(route.points[1].x == entries[i].x and route.points[2].x == entries[i].x)
 end
 print("PASS: clear approach, rotated blockers, grade, water, independent widths and heights")
+
+-- A malformed or incomplete PLATEAU pack must keep the pre-existing store layout.
+local ready = luau.load(section("server/RealConnected", "local function districtReady", "local function districtChunks")
+	.. "return canExpandStore", { environment = {} })()
+local pack = rb.Instance.new("Folder")
+local area = { info = {}, elevation = 0, grid = { packed = true } }
+assert(not ready(area, nil) and not ready(area, pack))
+local cell = rb.Instance.new("StringValue")
+cell.Parent = pack
+assert(not ready(area, pack))
+cell:SetAttribute("Min", V.new(-1,0,-1))
+cell:SetAttribute("Max", V.new(1,0,1))
+assert(ready(area, pack))
+cell:SetAttribute("Min", V.new(2,0,-1))
+assert(not ready(area, pack))
+cell:SetAttribute("Min", V.new(-1,0,-1))
+local invalid = rb.Instance.new("Folder")
+invalid.Parent = pack
+assert(not ready(area, pack))
+print("PASS: absent, empty, malformed, reversed-bounds and complete district packs")

@@ -4,6 +4,12 @@
 > 実装セッションの書式: **id・変更ファイル・人間が Studio Play で見る 5 項目**。`passes` は人間の Play 確認後だけ。
 
 
+## EXPAND-AREAS-003 追補のコード点検 — Dot 2027-01-02 19:36 JST
+
+- オーナーのレビュー・マージ依頼を受け、前回独立レビュー済み `5693b60` から `d6c04a8e` までの差分（地物抽出、配置、入口幅、ストリーミング、近景装飾、境界判定）を点検。Dot は以前の実装にも関わっているため、この点検は独立レビューではない。GitHub Codexレビューを最新HEADに依頼したが、コードレビュー枠の上限で再度失敗した。
+- 指摘1件を修正: 途中取込や破損のためPLATEAUフォルダ / セルの Min・Max を欠くと districtChunks の境界計算で接続地区全体の組み立てが途中停止しうる。大橋・荒江の両パックを先に確認し、片方の不足、不正型、空、逆転・非有限境界があれば従来の両店舗配置を維持する。正常な両パックのみ拡張する。セルJSONの生成時エラーは既存のチャンク単位pcallで隔離。
+- PASS: Lune入口幅とパック異常の回帰テスト、既存の実パック大橋416・荒江423セルの受理、`python scripts/test-link-town.py`、184 Luau括弧検査、`git diff --check`。それ以前のStudio Play、2-client、iPhone表示の結果は `d423eb23` コードに対するもの。今回の検証はメタデータ検査の追加であり、実機・人間受入・新HEADの独立レビューは未実施。
+
 ## EXPAND-AREAS-003 6入口の幅・2人同時通行確認 — Codex → Dot 2027-01-02 19:27 JST
 
 - 対象コード: `d423eb23fb73e62bd6abd1acf0f6c94574113cbd`、PR #500。Codex の利用上限で止まった作業を引き継ぎ、通常 push 済み。入口の中心に加えて左右を4 studsの余裕で検査し、坂・水面・建物に合わせて入口、道幅、壁、エリア境界を統一する。変更は `src/server/RealConnected.luau`、`src/shared/RealLinkMap.luau`、`scripts/plateau/real_city/test_gate_width.luau`。

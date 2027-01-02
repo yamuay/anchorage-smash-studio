@@ -415,6 +415,38 @@ local function expandStore(a, district)
 	a.z = Config.FUKUOKA_TOWN.REALMAP.SIZE.z1 + a.hz + 240
 end
 
+-- An interrupted/manual import can leave a folder or cell without the
+-- metadata produced by preview.luau. Check both packs before moving either
+-- district; a bad pack must not abort the connected-area build.
+local function districtReady(district: Instance?): boolean
+	if not district or not district:IsA("Folder") then
+		return false
+	end
+	local cells = district:GetChildren()
+	if #cells == 0 then
+		return false
+	end
+	for _, cell in ipairs(cells) do
+		local lo, hi = cell:GetAttribute("Min"), cell:GetAttribute("Max")
+		if not cell:IsA("StringValue") or typeof(lo) ~= "Vector3" or typeof(hi) ~= "Vector3" then
+			return false
+		end
+		for _, value in ipairs({ lo.X, lo.Z, hi.X, hi.Z }) do
+			if value ~= value or math.abs(value) == math.huge then
+				return false
+			end
+		end
+		if lo.X > hi.X or lo.Z > hi.Z then
+			return false
+		end
+	end
+	return true
+end
+
+local function canExpandStore(a, district)
+	return a and a.info and a.elevation and a.grid and a.grid.packed and districtReady(district)
+end
+
 local function districtChunks(a, shell, frame)
 	for _, cell in ipairs(a.district:GetChildren()) do
 		local lo, hi = cell:GetAttribute("Min"), cell:GetAttribute("Max")
@@ -493,13 +525,16 @@ local function layout(rows: { any }): ({ [string]: any }, { any })
 					a.town = LinkTown.read(kit, row.id, Map.M)
 				end
 			end
-			local district = ServerStorage:FindFirstChild("Plateau_" .. row.id)
-			if info and elevation and a.grid and a.grid.packed and district and (row.id == "ohashi" or row.id == "arae") then
-				expandStore(a, district)
-			end
 			areas[row.id] = a
 			table.insert(order, a)
 		end
+	end
+	local ohashi, arae = ServerStorage:FindFirstChild("Plateau_ohashi"), ServerStorage:FindFirstChild("Plateau_arae")
+	if canExpandStore(areas.ohashi, ohashi) and canExpandStore(areas.arae, arae) then
+		expandStore(areas.ohashi, ohashi)
+		expandStore(areas.arae, arae)
+	elseif ohashi or arae then
+		warn("[RealAreas] PLATEAU district pair incomplete: use original store layout")
 	end
 	return areas, order
 end
