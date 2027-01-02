@@ -18,12 +18,12 @@
 
 | 確認 | 結果 | 内容 |
 |---|---|---|
-| CI と同じ静的チェック（Linux で動く分） | PASS | クラウドで実行。Rojo build と Windows の分は PR の CI を見る |
+| CI（5693b60・Rojo build と Windows の分も） | PASS | PR #500 の `checks`・`launchers` |
 | `python scripts/test-link-town.py` | PASS | 作り物のタイル。境目で切れたビルが 1 つにもどる・道が二重にならない・建物が道にかからない・正面が道を向く |
 | Roblox を置きかえた模擬（手元だけ・Git に無い） | PASS | 作り物の地形 2 種。地面の穴 0・建物の浮き 0・着く所と出口のじゃま 0・6 地区を道ぞいに移動して足もとの地面が切れない・離れると全部しまう・こわれた表は仮の町にもどる |
 | 本物のタイルでの組み立て | NOT RUN | クラウドから国土地理院の配布場所に届かない |
 | Studio MCP・複数人・スマホ実機・人間の Play | NOT RUN | クラウドに Studio が無い |
-| Codex レビュー | NOT RUN | 上限。13 時のあとに頼む |
+| GitHub の Codex レビュー（5693b60・2027-01-02 13:08 JST） | PASS | 大きな指摘なし。このあとの変更はこの記録だけ |
 
 ### PC の Claude Code への引き継ぎ（上から順に）
 
@@ -37,7 +37,7 @@
 8. 「遊び方」のいちばん下。合格: 出典の 2 行目が「地面・道・建物…」にかわり、スマホの横向きでも読める。
 9. Local Server 2 人で別々の地区へ。合格: どちらの足もとの地面も消えない。遠くの地区は自分の画面に出ない。
 10. スマホ表示で、#499 の版と同じ場所・同じ道すじのフレーム時間とメモリをくらべる。重い時は `link_town.py --limit 450` で作り直す。
-11. 見つけた不具合を同じブランチで直し、この表と PR の本文を書きかえる。Codex レビューが NOT RUN のままなら `/team-cycle EXPAND-AREAS-003`（`scripts/run-codex-review.ps1`）。
+11. 見つけた不具合を同じブランチで直し、この表と PR の本文を書きかえる。コードを直したら、その版で Codex レビューをもう一度受ける（`@codex review` か `/team-cycle EXPAND-AREAS-003`）。
 
 - してはいけないこと: merge・close・approve、main への push、force push・rebase・reset・tag、ゲームの公開、`passes:true`、新しいアセットのアップロード（オーナーの了承が先）。
 - ほかの作業との境目: PR #501 も `Config.luau`・`Hud.luau`・`i18n/ui.json`・`progress.md`・`feature_list.json` を変えている。あとから merge する方で、ぶつかりを直す。
