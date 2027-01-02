@@ -51,6 +51,15 @@ local function assemble()
 		if args[5] then
 			local mesh = surface(args[5], id, kit.Areas:FindFirstChild(id))
 			kit:SetAttribute("LinkSurface_" .. id, serde.encode("json", mesh))
+			-- link_town.py の道と建物。無ければ、コードの仮の町のまま
+			local town = args[5] .. "/" .. id .. "_town.json"
+			if not kit.Areas:FindFirstChild(id) and fs.isFile(town) then
+				local raw = fs.readFile(town)
+				local data = serde.decode("json", raw)
+				assert(#data.roads > 0 and #data.roads <= 2500 and #data.buildings > 0 and #data.buildings <= 1000, town)
+				kit:SetAttribute("LinkTown_" .. id, raw)
+				print(id, #data.roads, "roads", #data.buildings, "buildings", #raw, "bytes")
+			end
 		end
 	end
 	local workspace = place:GetService("Workspace")

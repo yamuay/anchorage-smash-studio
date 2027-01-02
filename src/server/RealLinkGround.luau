@@ -66,6 +66,57 @@ function Ground.height(grid, x, z)
 	return north[i] * (1 - u) + north[i + 1] * (u - v) + south[i + 1] * v
 end
 
+-- (x, z) の三角形の傾き（東へ・南へ 1 進むごとの上がり）
+function Ground.slope(grid, x, z)
+	if not grid then
+		return 0, 0
+	end
+	local i, j = interval(grid.x, x), interval(grid.z, z)
+	local w, d = grid.x[i + 1] - grid.x[i], grid.z[j + 1] - grid.z[j]
+	local north, south = grid.rows[j], grid.rows[j + 1]
+	if (z - grid.z[j]) / d >= (x - grid.x[i]) / w then
+		return (south[i + 1] - south[i]) / w, (south[i] - north[i]) / d
+	end
+	return (north[i + 1] - north[i]) / w, (south[i + 1] - north[i + 1]) / d
+end
+
+-- 直線 from + along × t（0 <= t <= length）が、格子の線と対角線をまたぐ t を out に足す
+function Ground.cuts(grid, from, along, length, out)
+	if not grid then
+		return
+	end
+	local stops = { 0, length }
+	local function lines(axis, start, step)
+		if math.abs(step) > 1e-6 then
+			for i = 2, #axis - 1 do
+				local t = (axis[i] - start) / step
+				if t > 0 and t < length then
+					table.insert(stops, t)
+					table.insert(out, t)
+				end
+			end
+		end
+	end
+	lines(grid.x, from.X, along.X)
+	lines(grid.z, from.Z, along.Z)
+	table.sort(stops)
+	for i = 2, #stops do
+		local t0, t1 = stops[i - 1], stops[i]
+		if t1 - t0 > 1e-3 then
+			local middle = from + along * ((t0 + t1) / 2)
+			local cx, cz = interval(grid.x, middle.X), interval(grid.z, middle.Z)
+			local function side(t)
+				local p = from + along * t
+				return (p.X - grid.x[cx]) / (grid.x[cx + 1] - grid.x[cx]) - (p.Z - grid.z[cz]) / (grid.z[cz + 1] - grid.z[cz])
+			end
+			local a, b = side(t0), side(t1)
+			if a * b < 0 then
+				table.insert(out, t0 + (t1 - t0) * a / (a - b))
+			end
+		end
+	end
+end
+
 local function tile(parent, class, frame, size, color, material)
 	local p = Instance.new(class)
 	p.Name = "AreaLand"

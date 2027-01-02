@@ -78,7 +78,18 @@ local THEMES: { [string]: { house: Color3, roof: Color3 } } = {
 	arae = { house = rgb(204, 210, 216), roof = rgb(100, 110, 125) },
 }
 
-function Town13Expanded.buildReal(K: any, parent: Folder, id: string): number
+-- 実際の道と建物を置く時（EXPAND-AREAS-003）に、あけておく四角。同じ 1/13 の座標
+Town13Expanded.REAL_KEEP = {
+	{ x0 = -19.5, x1 = 19.5, z0 = 7, z1 = 21.5, plaza = true }, -- 広場と主役・まわりの木
+	{ x0 = -3, x1 = 3, z0 = -30, z1 = 10, plaza = false }, -- 着く所から広場までの道
+}
+
+function Town13Expanded.theme(id: string): { house: Color3, roof: Color3 }
+	return THEMES[id]
+end
+
+-- bare = true: まわりに実際の道と建物を置くので、仮の家・横道・道ばたの木は作らない
+function Town13Expanded.buildReal(K: any, parent: Folder, id: string, bare: boolean?): number
 	local theme = THEMES[id]
 	if not theme then
 		error("Town13Expanded: unknown area " .. id)
@@ -99,11 +110,13 @@ function Town13Expanded.buildReal(K: any, parent: Folder, id: string): number
 
 	-- 着く所からおくの広場までの道と、横の道
 	box("Road_Main", -2, 2, 0, 0.06, r.z0 - 8, 10, asphalt, Enum.Material.Asphalt, false)
-	box("Road_Cross", r.x0, r.x1, 0, 0.05, -7, -4.5, asphalt, Enum.Material.Asphalt, false)
+	if not bare then
+		box("Road_Cross", r.x0, r.x1, 0, 0.05, -7, -4.5, asphalt, Enum.Material.Asphalt, false)
+	end
 	box("Plaza", -19, 19, 0, 0.04, 10, 21, stone, Enum.Material.Concrete, false)
 
 	local index = 0
-	for _, z in ipairs({ -17, -11, -1, 5 }) do
+	for _, z in ipairs(if bare then {} else { -17, -11, -1, 5 }) do
 		for _, side in ipairs({ -1, 1 }) do
 			index += 1
 			local x = side * 6
@@ -204,7 +217,7 @@ function Town13Expanded.buildReal(K: any, parent: Folder, id: string): number
 	end
 
 	for _, side in ipairs({ -1, 1 }) do
-		for _, z in ipairs({ -20, 8, 12 }) do
+		for _, z in ipairs(if bare then { 8, 12 } else { -20, 8, 12 }) do
 			local x = side * 18.5
 			if z ~= 12 or id == "kasugaCity" or id == "nakagawaCity" then
 				box("TreeTrunk", x - 0.15, x + 0.15, 0, 1.2, z - 0.15, z + 0.15, wood, Enum.Material.Wood)

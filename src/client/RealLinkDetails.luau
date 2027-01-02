@@ -7,6 +7,7 @@ local glass = rgb(60, 85, 99)
 local trim = rgb(196, 194, 182)
 local wood = rgb(114, 78, 55)
 local V = Vector3.new
+local FLOOR = 3.2 / 0.28 -- 階の高さ
 
 local function decorate(p: BasePart): Folder
 	local folder = Instance.new("Folder")
@@ -28,7 +29,26 @@ local function decorate(p: BasePart): Folder
 	end
 
 	local side = p:GetAttribute("StreetSide")
-	if typeof(side) == "number" then
+	local base = p:GetAttribute("Base") -- 坂で地面の下にかくれる高さ
+	if typeof(base) == "number" then
+		-- 実際の並びの建物。道の側（+X）だけに、階ごとの窓と戸を付ける
+		local x = size.X / 2
+		local ground = base - size.Y / 2
+		local floors = math.clamp(math.round((size.Y - base) / FLOOR), 1, 8)
+		local pitch = (size.Y - base) / floors
+		for i = 1, floors do
+			local y = ground + (i - 0.45) * pitch
+			if p.Name == "TownBlock" and i > 1 then
+				add("Window", V(x, y, 0), V(0.45, pitch * 0.5, size.Z * 0.86), glass, Enum.Material.SmoothPlastic)
+			else
+				add("Window", V(x, y, size.Z * 0.24), V(0.45, pitch * 0.42, size.Z * 0.3), glass, Enum.Material.SmoothPlastic)
+				if i > 1 then
+					add("Window", V(x, y, -size.Z * 0.24), V(0.45, pitch * 0.42, size.Z * 0.3), glass, Enum.Material.SmoothPlastic)
+				end
+			end
+		end
+		add("Door", V(x, ground + 3.7, -size.Z * 0.22), V(0.5, 7.4, math.min(4, size.Z * 0.4)), wood, Enum.Material.Wood)
+	elseif typeof(side) == "number" then
 		local x = side * size.X / 2
 		local shop = p.Name == "Shop"
 		for _, sign in ipairs({ -1, 1 }) do
@@ -74,6 +94,17 @@ local function decorate(p: BasePart): Folder
 			add("Rope", V(i * 8, -drop, 0), V(8.2, 0.52, 0.52), rgb(170, 143, 98), Enum.Material.Fabric)
 			add("Tassel", V(i * 8, -drop - 1.5, 0), V(0.86, 3, 0.86), trim, Enum.Material.Fabric)
 		end
+	elseif p.Name == "TownRoad" then
+		local edge, from, to = p:GetAttribute("Edge"), p:GetAttribute("Walk0"), p:GetAttribute("Walk1")
+		if typeof(from) == "number" and typeof(to) == "number" and to - from > 4 then
+			for _, sign in ipairs({ -1, 1 }) do
+				if edge == 0 or edge == sign then
+					local x, z = sign * size.X / 2, (from + to) / 2
+					add("Edge", V(x - sign * 1.2, size.Y / 2, z), V(0.54, 0.09, to - from), trim, Enum.Material.SmoothPlastic)
+					add("Walk", V(x + sign * 3.5, 0.2, z), V(7, size.Y, to - from), rgb(162, 159, 151), Enum.Material.Concrete)
+				end
+			end
+		end
 	elseif p.Name == "LinkRoad" then
 		for _, sign in ipairs({ -1, 1 }) do
 			add("Edge", V(sign * (size.X / 2 - 1.2), size.Y / 2, 0), V(0.54, 0.09, size.Z), trim, Enum.Material.SmoothPlastic)
@@ -90,9 +121,14 @@ local targets: { [string]: boolean } = {
 	Landmark_Pillar = true, Landmark_GateBeam = true, LinkRoad = true,
 }
 
+local function target(p: BasePart): boolean
+	-- せまい道（Edge が無い）には何も付けない
+	return targets[p.Name] or p:GetAttribute("StreetSide") ~= nil or p:GetAttribute("Edge") ~= nil
+end
+
 -- 呼び出しは既存の 0.25 秒ごとの走査から。大きな路面は端までの距離を使う。
 local function distance(p: BasePart, at: Vector3): number
-	if p.Name == "LinkRoad" then
+	if p.Name == "LinkRoad" or p.Name == "TownRoad" then
 		local q = p.CFrame:PointToObjectSpace(at)
 		return V(q.X, q.Y, math.max(0, math.abs(q.Z) - p.Size.Z / 2)).Magnitude
 	end
@@ -106,17 +142,23 @@ function Details.update(near: { [Model]: boolean }, at: Vector3, metresToStuds: 
 			active[p] = nil
 		end
 	end
-	local budget = 4
+	-- 家が多い所でも目の前から出るように、近い順に 4 つずつ
+	local waiting = {}
 	for m in pairs(near) do
 		for _, p in ipairs(m:GetChildren()) do
-			if p:IsA("Part") and not active[p] and (targets[p.Name] or p:GetAttribute("StreetSide")) and distance(p, at) <= 80 * metresToStuds then
-				active[p] = decorate(p)
-				budget -= 1
-				if budget == 0 then
-					return
+			if p:IsA("Part") and not active[p] and target(p) then
+				local d = distance(p, at)
+				if d <= 80 * metresToStuds then
+					table.insert(waiting, { p = p, d = d })
 				end
 			end
 		end
+	end
+	table.sort(waiting, function(a, b)
+		return a.d < b.d
+	end)
+	for i = 1, math.min(4, #waiting) do
+		active[waiting[i].p] = decorate(waiting[i].p)
 	end
 end
 

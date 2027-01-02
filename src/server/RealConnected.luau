@@ -14,6 +14,7 @@ local TownScale = require(Shared.TownScale)
 local Map = require(Shared.RealLinkMap)
 local RealCity = require(script.Parent.RealCity)
 local Ground = require(script.Parent.RealLinkGround)
+local LinkTown = require(script.Parent.RealLinkTown)
 local TownKit = require(script.Parent.TownKit)
 local TownScaler = require(script.Parent.TownScaler)
 local Town13Expanded = require(script.Parent.Town13Expanded)
@@ -312,6 +313,9 @@ local function layout(rows: { any }): ({ [string]: any }, { any })
 			a.grid = Ground.read(kit, row.id, src ~= nil, Map.M)
 			if a.grid then
 				a.hx, a.hz = 250 * Map.M, 250 * Map.M
+				if not row.store then
+					a.town = LinkTown.read(kit, row.id, Map.M)
+				end
 			end
 			areas[row.id] = a
 			table.insert(order, a)
@@ -422,6 +426,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 
 	local built: { [string]: any } = {}
 	local n = 0
+	local towns = 0
 	for _, a in ipairs(order) do
 		local ok, err = pcall(function()
 			local row = a.row
@@ -438,7 +443,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			else
 				local K = TownKit.new(0, 0)
 				local folder = K.folder(content, "Town13Expanded")
-				local made = Town13Expanded.buildReal(K, folder, id)
+				local made = Town13Expanded.buildReal(K, folder, id, a.town ~= nil)
 				TownScaler.apply(content, 0, 0)
 				fit(content, 0, 0)
 				frontLocal = Vector3.new(0, 0, 26 * S)
@@ -477,9 +482,11 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			ringRoad(rx, 0, a.hx, 0)
 			if not a.src then
 				-- 中の横道（街の座標 z = -7〜-4.5）と中央の道へ
-				local cross = 5.75 * S
-				ringRoad(-rx, cross, -19 * S, cross)
-				ringRoad(19 * S, cross, rx, cross)
+				if not a.town then
+					local cross = 5.75 * S
+					ringRoad(-rx, cross, -19 * S, cross)
+					ringRoad(19 * S, cross, rx, cross)
+				end
 				ringRoad(0, rz, 0, 26 * S)
 			end
 
@@ -533,6 +540,27 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			if a.grid then
 				Ground.fit(a.grid, content)
 				frontLocal += Vector3.new(0, Ground.height(a.grid, frontLocal.X, frontLocal.Z), 0)
+			end
+			if a.town then
+				-- 広場・着く所の道・一周の道・4 つの出口への道には、建物を置かない
+				local keep = {}
+				for _, k in ipairs(Town13Expanded.REAL_KEEP) do
+					table.insert(keep, { x0 = k.x0 * S, x1 = k.x1 * S, z0 = -k.z1 * S, z1 = -k.z0 * S, plaza = k.plaza })
+				end
+				local function clear(x0: number, z0: number, x1: number, z1: number)
+					table.insert(keep, { x0 = x0 - 28, x1 = x1 + 28, z0 = z0 - 28, z1 = z1 + 28 })
+				end
+				clear(-rx, -rz, rx, -rz)
+				clear(-rx, rz, rx, rz)
+				clear(-rx, -rz, -rx, rz)
+				clear(rx, -rz, rx, rz)
+				clear(0, -a.hz, 0, -rz)
+				clear(0, rz, 0, a.hz)
+				clear(-a.hx, 0, -rx, 0)
+				clear(rx, 0, a.hx, 0)
+				local parts, placed = LinkTown.build(a.town, a.grid, content, keep, Town13Expanded.theme(id), RealCity.breathe)
+				print(("[RealLinks] %s: 道と建物 %d 部品（建物 %d）"):format(id, parts, placed))
+				towns += 1
 			end
 			content.WorldPivot = CFrame.new()
 			content:PivotTo(frame)
@@ -857,6 +885,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		RealCity.breathe()
 	end
 
+	Workspace:SetAttribute("RealLinkTowns", towns) -- 「遊び方」の出典が見る
 	RealCity.addLinkedGround(gh)
 	RealCity.openGates(openings)
 
