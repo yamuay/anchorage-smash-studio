@@ -82,6 +82,7 @@ function RealLinkMap.routes(areas: { [string]: any }, gates: { [string]: number 
 				for _, gate in ipairs(areas[id].entries) do
 					add("city", "S", id, "N", { p(gate.x, Z.z1), p(gate.x, q.z) })
 					out[#out].entryY = gate.y
+					out[#out].entryHalf = gate.half
 				end
 				continue
 			end
@@ -157,8 +158,8 @@ function RealLinkMap.contains(position: Vector3): boolean
 			return true
 		end
 	end
-	local hw = RealLinkMap.HALF_WIDTH
 	for _, r in ipairs(d.shapes.roads) do
+		local hw = r[5] or RealLinkMap.HALF_WIDTH
 		if x >= math.min(r[1], r[3]) - hw and x <= math.max(r[1], r[3]) + hw
 			and z >= math.min(r[2], r[4]) - hw and z <= math.max(r[2], r[4]) + hw then
 			return true

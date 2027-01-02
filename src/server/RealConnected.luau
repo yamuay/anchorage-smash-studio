@@ -315,9 +315,7 @@ end
 
 -- Broad-phase axis-aligned boxes include corners that are not occupied by
 -- rotated buildings. Test the short walking approach in each part's own frame.
--- This is a center-line probe with a small tolerance, not a full-width clearance
--- guarantee; the separate Studio walking test checks avatar traversal.
-local function blockedApproach(obstacles, root: CFrame, edge: number, x: number, y: number)
+local function blockedApproach(obstacles, root: CFrame, edge: number, x: number, y: number, pad: number)
 	local from = root * Vector3.new(x, 0, edge - 30)
 	local to = root * Vector3.new(x, 0, edge + 16)
 	local start = Vector3.new(from.X, y + 2.5, from.Z)
@@ -326,7 +324,7 @@ local function blockedApproach(obstacles, root: CFrame, edge: number, x: number,
 		if math.abs(x - box.x) < box.half + 18 and box.top > y + 0.5 and box.bottom < y + 9 then
 			local a = box.cf:PointToObjectSpace(start)
 			local d = box.cf:PointToObjectSpace(finish) - a
-			local h = box.extent + Vector3.new(0.25, 1.5, 0.25)
+			local h = box.extent + Vector3.new(pad, 1.5, pad)
 			local lo, hi = 0, 1
 			for _, axis in ipairs({ "X", "Y", "Z" }) do
 				if math.abs(d[axis]) < 1e-6 then
@@ -347,6 +345,29 @@ local function blockedApproach(obstacles, root: CFrame, edge: number, x: number,
 		end
 	end
 	return false
+end
+
+-- Reserve the same clear width at both barriers and on the sloped deck.
+-- Test overlapping lanes from the middle out to avoid opening into a facade.
+local function clearWidth(obstacles, root: CFrame, edge: number, x: number, y: number): number
+	if blockedApproach(obstacles, root, edge, x, y, 4) then
+		return 0
+	end
+	local half = 4
+	for offset = 8, HW, 8 do
+		for _, side in ipairs({ -1, 1 }) do
+			local at = x + side * offset
+			if blockedApproach(obstacles, root, edge, at, y, 4) then
+				return half
+			end
+			local ground, wet = cityY(at, edge - 12)
+			if not ground or wet or math.abs(ground - y) >= 3 then
+				return half
+			end
+		end
+		half = offset + 4
+	end
+	return math.min(half, HW)
 end
 
 local function storeSource(id: string): (Model?, any?)
@@ -553,28 +574,29 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				local elevation = assert(a.elevation)
 				obstacles = obstacles or southObstacles(root, Z.z1)
 				for _, shift in ipairs({ -480, 0, 480 }) do
-					for _, offset in ipairs({ 0, 40, -40, 80, -80, 120, -120 }) do
+					local best = nil
+					for _, offset in ipairs({ 0, 40, -40, 80, -80, 120, -120, 20, -20, 60, -60, 100, -100 }) do
 						local x = a.x + (shift + offset) * Map.M
 						local nearY, water = cityY(x, Z.z1 - 12)
 						local innerY, wet = cityY(x, Z.z1 - 60)
 						if not nearY or not innerY or water or wet or math.abs(nearY - innerY) >= 5 then
 							continue
 						end
-						if blockedApproach(obstacles, root, Z.z1, x, nearY) then
-							continue
-						end
 						local targetY = root.Position.Y + elevation + Ground.height(a.grid, x - a.x, -a.hz)
 						if math.abs(targetY - nearY) > (a.z - a.hz - Z.z1) * 0.3 then
 							continue
 						end
-						local leftY, leftWet = cityY(x - HW + 2, Z.z1 - 12)
-						local rightY, rightWet = cityY(x + HW - 2, Z.z1 - 12)
-						if leftY and rightY and not leftWet and not rightWet
-							and math.abs(leftY - nearY) < 3 and math.abs(rightY - nearY) < 3 then
-							table.insert(a.entries, { x = x, y = nearY })
-							table.insert(heights, nearY)
-							break
+						local clear = clearWidth(obstacles, root, Z.z1, x, nearY)
+						if clear >= 12 and (not best or clear > best.half) then
+							best = { x = x, y = nearY, half = clear }
+							if clear == HW then
+								break
+							end
 						end
+					end
+					if best then
+						table.insert(a.entries, best)
+						table.insert(heights, best.y)
 					end
 				end
 				if #a.entries == 0 then
@@ -724,8 +746,8 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 					local left = -half
 					for _, gate in ipairs(a.entries) do
 						local x = gate.x - a.x
-						table.insert(intervals, { left, x - HW })
-						left = x + HW
+						table.insert(intervals, { left, x - gate.half })
+						left = x + gate.half
 					end
 					table.insert(intervals, { left, half })
 				end
@@ -969,6 +991,8 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 	end
 
 	for ri, r in ipairs(finalRoutes) do
+		local roadHalf = r.entryHalf or HW
+		local asphaltHalf = math.min(20, roadHalf - 2)
 		-- まっすぐ続く点をまとめる
 		local pts = {}
 		local raw = r.points
@@ -1002,7 +1026,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 			local len = along[i + 1] - along[i]
 			local ux, uz = (b.x - a.x) / len, (b.z - a.z) / len
 			local px, pz = -uz, ux
-			table.insert(shapes.roads, { a.x, a.z, b.x, b.z })
+			table.insert(shapes.roads, { a.x, a.z, b.x, b.z, r.entryHalf })
 			local count = math.max(1, math.ceil(len / CHUNK))
 			for j = 1, count do
 				local s0 = (j - 1) / count * len
@@ -1012,21 +1036,21 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 					return { x = a.x + ux * s + px * o, z = a.z + uz * s + pz * o, y = yAt(along[i] + s) }
 				end
 				local p0, p1 = at(s0), at(s1)
-				local bnds = boundsOf({ at(s0, -HW), at(s0, HW), at(s1, -HW), at(s1, HW) }, HW)
+				local bnds = boundsOf({ at(s0, -roadHalf), at(s0, roadHalf), at(s1, -roadHalf), at(s1, roadHalf) }, roadHalf)
 				addChunk("Road_" .. ri .. "_" .. i .. "_" .. j, bnds, rh, nil, nil, function(c: any)
 					local g = model("Ground_" .. c.name)
 					local m = model(c.name)
 					m:SetAttribute("NearDetails", true)
-					local e0 = if j == 1 then (if i == 1 then 3 else HW) else 1
-					local e1 = if j == count then (if i == #pts - 1 then 3 else HW) else 1
+					local e0 = if j == 1 then (if i == 1 then 3 else roadHalf) else 1
+					local e1 = if j == count then (if i == #pts - 1 then 3 else roadHalf) else 1
 					-- 店の地形は道路の幅方向にも傾く。端の短い区間で左右の高さを合わせる。
 					local function landing(area: any, edge: number, inner: number)
 						local t, u = at(edge), at(inner)
 						local function delta(side: number): number
 							return portY(area, at(edge, side)) - t.y
 						end
-						Ground.landing(g, world(t.x, t.y, t.z), rot * Vector3.new(px * HW, 0, pz * HW),
-							world(u.x, u.y, u.z), delta(-HW), delta(HW), 20, GRASS, ASPHALT)
+						Ground.landing(g, world(t.x, t.y, t.z), rot * Vector3.new(px * roadHalf, 0, pz * roadHalf),
+							world(u.x, u.y, u.z), delta(-roadHalf), delta(roadHalf), asphaltHalf, GRASS, ASPHALT)
 					end
 					local transition = math.min(48, (s1 - s0) / 4)
 					local from = built[r.a]
@@ -1046,14 +1070,14 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 						end
 					end
 					local g0, g1 = at(s0 - e0), at(s1 + e1)
-					beam(g, "LinkLand", world(g0.x, g0.y, g0.z), world(g1.x, g1.y, g1.z), HW * 2, 4, -2, GRASS, Enum.Material.Grass, true)
+					beam(g, "LinkLand", world(g0.x, g0.y, g0.z), world(g1.x, g1.y, g1.z), roadHalf * 2, 4, -2, GRASS, Enum.Material.Grass, true)
 					local r0, r1 = at(s0 - math.min(e0, 20)), at(s1 + math.min(e1, 20))
-					beam(m, "LinkRoad", world(r0.x, r0.y, r0.z), world(r1.x, r1.y, r1.z), 40, 0.3, 0.2, ASPHALT, Enum.Material.Asphalt, false)
-					local w0 = if j == 1 and i > 1 then s0 + HW + 4 else s0
-					local w1 = if j == count and i < #pts - 1 then s1 - HW - 4 else s1
+					beam(m, "LinkRoad", world(r0.x, r0.y, r0.z), world(r1.x, r1.y, r1.z), asphaltHalf * 2, 0.3, 0.2, ASPHALT, Enum.Material.Asphalt, false)
+					local w0 = if j == 1 and i > 1 then s0 + roadHalf + 4 else s0
+					local w1 = if j == count and i < #pts - 1 then s1 - roadHalf - 4 else s1
 					if w1 > w0 + 0.1 then
 						for _, side in ipairs({ -1, 1 }) do
-							local q0, q1 = at(w0, side * (HW + 2)), at(w1, side * (HW + 2))
+							local q0, q1 = at(w0, side * (roadHalf + 2)), at(w1, side * (roadHalf + 2))
 							invisible(beam(m, "LinkWall", world(q0.x, q0.y, q0.z), world(q1.x, q1.y, q1.z), 4, WALL, WALL / 2 - 20, GRASS, Enum.Material.SmoothPlastic, true))
 						end
 					end
@@ -1072,19 +1096,19 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 				end
 				local open1, open2 = dir(cur, prev), dir(cur, nextp)
 				local y = yAt(along[i + 1])
-				local jb = { x0 = cur.x - HW, z0 = cur.z - HW, x1 = cur.x + HW, z1 = cur.z + HW }
+				local jb = { x0 = cur.x - roadHalf, z0 = cur.z - roadHalf, x1 = cur.x + roadHalf, z1 = cur.z + roadHalf }
 				addChunk("Joint_" .. ri .. "_" .. i, jb, rh, nil, nil, function(c: any)
 					local g = model("Ground_" .. c.name)
 					local m = model(c.name)
-					part(g, "LinkLand", flat(cur.x, y - 2.02, cur.z), Vector3.new(HW * 2, 4, HW * 2), GRASS, Enum.Material.Grass, true)
+					part(g, "LinkLand", flat(cur.x, y - 2.02, cur.z), Vector3.new(roadHalf * 2, 4, roadHalf * 2), GRASS, Enum.Material.Grass, true)
 					local sides: { [string]: { number } } = {
 						N = { 0, -1 }, S = { 0, 1 }, W = { -1, 0 }, E = { 1, 0 },
 					}
 					for side, d in pairs(sides) do
 						if side ~= open1 and side ~= open2 then
 							local horizontal = side == "N" or side == "S"
-							local size = if horizontal then Vector3.new(HW * 2 + 8, WALL, 4) else Vector3.new(4, WALL, HW * 2 + 8)
-							invisible(part(m, "LinkWall", flat(cur.x + d[1] * (HW + 2), y + WALL / 2 - 20, cur.z + d[2] * (HW + 2)),
+							local size = if horizontal then Vector3.new(roadHalf * 2 + 8, WALL, 4) else Vector3.new(4, WALL, roadHalf * 2 + 8)
+							invisible(part(m, "LinkWall", flat(cur.x + d[1] * (roadHalf + 2), y + WALL / 2 - 20, cur.z + d[2] * (roadHalf + 2)),
 								size, GRASS, Enum.Material.SmoothPlastic, true))
 						end
 					end
@@ -1094,7 +1118,7 @@ function RealConnected.build(rows: { any }, parent: Instance, fit: (Model, numbe
 		end
 		if r.a == "city" then
 			local first = pts[1]
-			table.insert(openings, { side = r.aside, at = if r.aside == "S" then first.x else first.z, half = HW })
+			table.insert(openings, { side = r.aside, at = if r.aside == "S" then first.x else first.z, half = roadHalf })
 		end
 		RealCity.breathe()
 	end
