@@ -146,11 +146,22 @@ local function goalClear(player: Player)
 	end
 end
 
+-- RUSH-STAGE-001: ラッシュをステージの続き物にする（説明は Config.SMASH_RUSH.STAGE）
+local S = if type(R) == "table" then R.STAGE else nil
+local function stageOn(): boolean
+	return type(S) == "table" and S.ENABLED == true and type(S.GAP) == "number" and S.GAP > 0
+end
+
 -- RUSH-KEEP-002: 1 回目のラッシュが始まった子に、属性 RushKeep を立てる（SizeService・SizeClient が「小さく」を止める）。
 -- 始まった時から立てるので、体験のあと FirstGoal が 90 秒で外れても、1 回目のとちゅうでボタンは出ない（Codex A1 P1）。
 -- 1 回目を時間いっぱいまで続けたら、そこから RUSH_KEEP_AFTER 秒を数え始める。とちゅうで切れたら外す
 -- 外す時: 2 回目の回が終わった・RUSH_KEEP_AFTER 秒たった（2 回目の最中なら、その終わりまで待つ）・1 倍にもどった・モンコンを外した・ぬけた
+-- RUSH-KEEP-003: スイッチ RUSH_KEEP_RUN が true なら、2 回目からも「回の間」と「次の回がひとりでに始まるのを待つ間」は立てたままにする。
+-- 続かなくなった時（全ステージ クリア・自分で何もこわさなかった・予定が消えた）に外す
 local keepFrom: { [Player]: number } = {}
+local function keepRun(): boolean
+	return TownScale.SIZE ~= nil and TownScale.SIZE.RUSH_KEEP_RUN == true and stageOn()
+end
 local function keepClear(player: Player)
 	if keepFrom[player] ~= nil then
 		keepFrom[player] = nil
@@ -173,7 +184,7 @@ local function keepStart(player: Player, timed: boolean)
 	end
 	task.delay(sec, function()
 		local s = state[player]
-		if keepFrom[player] == from and not (s and s.endAt ~= nil) then
+		if keepFrom[player] == from and not (s and (s.endAt ~= nil or (keepRun() and s.autoAt ~= nil))) then
 			keepClear(player)
 		end
 	end)
@@ -185,11 +196,6 @@ local function peakOn(): boolean
 	return type(P) == "table" and P.ENABLED == true and type(P.STARS) == "number" and P.STARS >= 1
 end
 
--- RUSH-STAGE-001: ラッシュをステージの続き物にする（説明は Config.SMASH_RUSH.STAGE）
-local S = if type(R) == "table" then R.STAGE else nil
-local function stageOn(): boolean
-	return type(S) == "table" and S.ENABLED == true and type(S.GAP) == "number" and S.GAP > 0
-end
 local function stageGoal(n: number): number
 	local g = if type(S.GOALS) == "table" then S.GOALS[n] else nil
 	if type(g) ~= "number" then
@@ -346,6 +352,9 @@ local function autoCancel(player: Player, quiet: boolean?)
 	end
 	if s ~= nil and s.autoAt ~= nil then
 		s.autoAt = nil
+		if s.endAt == nil and s.rounds > 1 and keepRun() then
+			keepClear(player) -- RUSH-KEEP-003: 続きの予定が消えたら、「小さく」をまた使えるようにする（1 回目のあとは、前と同じ 45 秒で外れる）
+		end
 		if not quiet and s.endAt == nil and player.Parent == Players then
 			tell(player, { s = "off" })
 		end
@@ -371,8 +380,8 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 	local nextMark = firstFull and keepFrom[player] ~= nil
 	if firstFull then
 		keepStart(player, true) -- RUSH-KEEP-002: ここから 45 秒を数える（属性は 1 回目が始まった時から立ったまま）
-	else
-		keepClear(player)
+	elseif not (keepRun() and show) then
+		keepClear(player) -- RUSH-KEEP-003: 次の回へ続くかもしれない時は、下の予定（autoAt）が決まってから見る
 	end
 	goalClear(player) -- NEXT-GOAL-001: はじめての回が終わったら、左上のミッションを出す
 	if R.TEAM == true then
@@ -446,6 +455,9 @@ local function finish(player: Player, s, show: boolean, full: boolean?)
 				pcall(TownGiantService.introBridge, player, nextIn) -- 次の回までの間、歩く神さまは手を出さない（この子から当てた神さまは別・大はにわのウェーブは止まらない）
 			end
 		end
+	end
+	if not firstFull and s.autoAt == nil then
+		keepClear(player) -- RUSH-KEEP-003: 冒険がここで止まる（全ステージ クリア・何もこわさなかった・とちゅうで切れた）なら、すぐ外す
 	end
 	tell(player, { s = "end", score = score, best = s.best, hold = R.RESULT, full = if peakFull then true else nil,
 		-- RUSH-NEXT-001（Codex A1 P2）: 1 回目を時間いっぱいまで続けた終わりだけの印（本人の画面の案内が「次の光るビル」のままにする合図。ほかの回の終わりには付けない）
@@ -522,6 +534,8 @@ local function begin(player: Player, s, now: number, auto: boolean)
 	if s.rounds == 1 then
 		keepStart(player, false) -- RUSH-KEEP-002
 		PlayTrackService.rushBegin(player) -- PLAY-STEPS-003: はじめてのラッシュの秒を数え始める
+	elseif keepRun() and keepFrom[player] == nil then
+		keepStart(player, false) -- RUSH-KEEP-003: とちゅうで 1 度外れた子も、次の回を始めたら また立てる
 	end
 	local staged = stageOn()
 	if staged then
