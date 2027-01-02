@@ -8135,5 +8135,101 @@
   "es": "Bajar a la ciudad",
   "pt": "Descer para a cidade"
  },
- {"ja": "まわりを 読みこみ中… 少し待ってね", "en": "Loading the area… One moment!", "ko": "주변을 불러오는 중… 잠깐만 기다려 줘", "zh-cn": "正在加载周围… 请稍等", "zh-tw": "正在載入周圍… 請稍等", "th": "กำลังโหลดพื้นที่รอบตัว… รอสักครู่นะ", "id": "Memuat area sekitar… Tunggu sebentar ya", "vi": "Đang tải khu vực xung quanh… Chờ một chút nhé", "es": "Cargando la zona… ¡Un momento!", "pt": "Carregando a área… Só um momento!"}
+ {"ja": "まわりを 読みこみ中… 少し待ってね", "en": "Loading the area… One moment!", "ko": "주변을 불러오는 중… 잠깐만 기다려 줘", "zh-cn": "正在加载周围… 请稍等", "zh-tw": "正在載入周圍… 請稍等", "th": "กำลังโหลดพื้นที่รอบตัว… รอสักครู่นะ", "id": "Memuat area sekitar… Tunggu sebentar ya", "vi": "Đang tải khu vực xung quanh… Chờ một chút nhé", "es": "Cargando la zona… ¡Un momento!", "pt": "Carregando a área… Só um momento!"},
+ {
+  "ja": "神さま・はにわ・ガネーシャ",
+  "en": "Gods, Haniwa or Ganesha",
+  "ko": "신·하니와·가네샤",
+  "zh-cn": "神明、埴轮或象头神",
+  "zh-tw": "神明、埴輪或象頭神",
+  "th": "เทพ ฮานิวะ หรือพระพิฆเนศ",
+  "id": "Dewa, Haniwa, atau Ganesha",
+  "vi": "Thần, Haniwa hoặc Ganesha",
+  "es": "Dioses, Haniwa o Ganesha",
+  "pt": "Deuses, Haniwa ou Ganesha"
+ },
+ {
+  "ja": "ほかのプレイヤー",
+  "en": "Another player",
+  "ko": "다른 플레이어",
+  "zh-cn": "其他玩家",
+  "zh-tw": "其他玩家",
+  "th": "ผู้เล่นคนอื่น",
+  "id": "Pemain lain",
+  "vi": "Người chơi khác",
+  "es": "Otro jugador",
+  "pt": "Outro jogador"
+ },
+ {
+  "ja": "画面の文字や そうさ",
+  "en": "Words on screen or controls",
+  "ko": "화면 글자나 조작",
+  "zh-cn": "画面上的文字或操作",
+  "zh-tw": "畫面上的文字或操作",
+  "th": "ข้อความบนจอหรือการบังคับ",
+  "id": "Tulisan di layar atau kontrol",
+  "vi": "Chữ trên màn hình hoặc cách điều khiển",
+  "es": "Texto en pantalla o controles",
+  "pt": "Texto na tela ou controles"
+ },
+ {
+  "ja": "まちがえておした（送らない）",
+  "en": "Pressed by mistake (don't send)",
+  "ko": "잘못 눌렀어요 (보내지 않기)",
+  "zh-cn": "按错了（不发送）",
+  "zh-tw": "按錯了（不傳送）",
+  "th": "กดผิด (ไม่ส่ง)",
+  "id": "Salah tekan (jangan kirim)",
+  "vi": "Bấm nhầm (không gửi)",
+  "es": "Lo pulsé sin querer (no enviar)",
+  "pt": "Apertei sem querer (não enviar)"
+ },
+ {
+  "ja": "何のことか、教えてね",
+  "en": "What is it about?",
+  "ko": "무엇에 대한 일인지 알려줘요",
+  "zh-cn": "告诉我们是关于什么的",
+  "zh-tw": "告訴我們是關於什麼的",
+  "th": "บอกเราหน่อยว่าเรื่องอะไร",
+  "id": "Beri tahu kami ini tentang apa",
+  "vi": "Cho chúng mình biết là chuyện gì nhé",
+  "es": "¿De qué se trata?",
+  "pt": "Sobre o que é?"
+ },
+ {
+  "ja": "答えなくても、スタッフにはとどくよ",
+  "en": "Even if you don't answer, the staff will get it",
+  "ko": "대답하지 않아도 스태프에게 전해져요",
+  "zh-cn": "不回答也会送到工作人员那里",
+  "zh-tw": "不回答也會送到工作人員那裡",
+  "th": "ไม่ตอบก็ได้ ทีมงานจะได้รับอยู่ดี",
+  "id": "Meski tidak dijawab, staf tetap menerimanya",
+  "vi": "Không trả lời thì nhân viên vẫn nhận được",
+  "es": "Aunque no respondas, le llegará al personal",
+  "pt": "Mesmo sem responder, a equipe vai receber"
+ },
+ {
+  "ja": "送らなかったよ。こまったら、いつでも知らせてね",
+  "en": "Not sent. If something is wrong, tell us anytime",
+  "ko": "보내지 않았어요. 곤란하면 언제든지 알려줘요",
+  "zh-cn": "没有发送。遇到困难随时告诉我们",
+  "zh-tw": "沒有傳送。遇到困難隨時告訴我們",
+  "th": "ไม่ได้ส่งนะ ถ้ามีปัญหา บอกเราได้ทุกเมื่อ",
+  "id": "Tidak dikirim. Kalau ada masalah, beri tahu kami kapan saja",
+  "vi": "Chưa gửi đâu. Nếu gặp chuyện, hãy báo bất cứ lúc nào",
+  "es": "No se envió. Si tienes un problema, avísanos cuando quieras",
+  "pt": "Não foi enviado. Se tiver um problema, avise quando quiser"
+ },
+ {
+  "ja": "だいじょうぶ。%d分間は、だれの技も当たらないよ。「たたかう！」をおすと、また戦えるよ",
+  "en": "It's OK. No one's moves can hit you for %d minutes. Press \"FIGHT!\" to fight again",
+  "ko": "괜찮아요. %d분 동안은 누구의 기술도 맞지 않아요. \"싸우자!\"를 누르면 다시 싸울 수 있어요",
+  "zh-cn": "没关系。%d 分钟内谁的招式都打不到你。按“开打！”就能再战斗",
+  "zh-tw": "沒關係。%d 分鐘內誰的招式都打不到你。按「開打！」就能再戰鬥",
+  "th": "ไม่เป็นไรนะ ใน %d นาทีนี้ท่าของใครก็ไม่โดนเธอ กด \"สู้!\" เพื่อสู้อีกครั้ง",
+  "id": "Tidak apa-apa. Selama %d menit, jurus siapa pun tidak akan mengenaimu. Tekan \"BERTARUNG!\" untuk bertarung lagi",
+  "vi": "Không sao đâu. Trong %d phút, không đòn của ai trúng bạn được. Bấm \"CHIẾN NÀO!\" để đánh tiếp",
+  "es": "Tranquilo. Durante %d minutos nadie podrá golpearte. Pulsa \"¡PELEA!\" para volver a luchar",
+  "pt": "Tudo bem. Por %d minutos, nenhum golpe vai te acertar. Aperte \"LUTAR!\" para lutar de novo"
+ }
 ]

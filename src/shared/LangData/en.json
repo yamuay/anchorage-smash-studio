@@ -206,6 +206,7 @@
  "たきの水は、休まず落ち続けるよ。キックボクシングのミット打ちも、止まらずに打ち続けると、スタミナがつくんだ。はじめは30秒、なれたら1分、3分と時間をのばしてみよう。つかれてくると、手が下がったり、フォームがくずれたりするよ。つかれても、きれいな形で打ち続けられる人が、本当に強い人なんだ。": "The waterfall's water keeps falling without rest. In kickboxing mitt work too, striking nonstop builds stamina. Start with 30 seconds, and when you get used to it, try 1 minute, then 3 minutes. When you get tired, your hands drop and your form breaks down. The truly strong person is the one who keeps striking with clean form even when tired.",
  "たたかう！": "FIGHT!",
  "たたく": "Hit",
+ "だいじょうぶ。%d分間は、だれの技も当たらないよ。「たたかう！」をおすと、また戦えるよ": "It's OK. No one's moves can hit you for %d minutes. Press \"FIGHT!\" to fight again",
  "だれからでも、学ぶことはできる。強い選手だけが先生じゃないよ。年下の子の、のびのびした動き。初めての人の、まっすぐなパンチ。自分とちがうタイプの人の、戦い方。「いいな」と思ったら、まねしてみよう。動物の動きから生まれた技だってあるんだ。学ぶ目を持つ人は、ジムじゅうが教室になるよ。": "You can learn from anyone. Strong fighters aren't the only teachers. A younger kid's free, easy movement. A beginner's straight punch. The fighting style of someone unlike you. If you think, 'That's nice,' try copying it. Some moves were even born from the way animals move. For those with eyes for learning, the whole gym becomes a classroom.",
  "つぎの ビルで 大ドカーン！": "Next building: MEGA SMASH!",
  "つながる\nビルが もっと\nつながる": "Chain\nLonger\nbuilding chains",
@@ -254,6 +255,7 @@
  "ふつう": "Normal",
  "ふみつけ": "Stomp",
  "ぶんぐ": "Stationery",
+ "ほかのプレイヤー": "Another player",
  "ほかの子が ラッシュ中！ ビルをこわして いっしょに点をためよう": "Another player is in a Rush! Smash buildings and score together",
  "ほのお": "Flame",
  "ほのおのオーラ": "Flame aura",
@@ -264,6 +266,7 @@
  "まだまだ！ またおいで": "Not yet! Come again",
  "まだ試合の前だよ": "No match yet",
  "まちがいは、直せばいい。まちがえない人は、いないよ。大事なのは、まちがいに気づいた時、すぐに直そうとすること。「でも」「だって」と言いわけをすると、直すのがおそくなる。「はい、やってみます」と言える人は、どんどんうまくなるんだ。まちがいは、はずかしいことじゃない。上達のための、たから物だよ。": "If you make a mistake, just fix it. No one never makes mistakes. What matters is trying to fix it right away when you notice. If you make excuses with 'But...' and 'Because...', fixing it takes longer. People who can say, 'Okay, I'll try,' improve faster and faster. A mistake is nothing to be ashamed of. It is a treasure for improving.",
+ "まちがえておした（送らない）": "Pressed by mistake (don't send)",
  "まてー！": "Wait up!",
  "まわりを 読みこみ中… 少し待ってね": "Loading the area… One moment!",
  "みなと100年公園": "Minato 100 Years Park",
@@ -667,6 +670,5 @@
  "ナンディ": "Nandi",
  "ナンディは、じっと見つめて待つ。キックボクシングも、相手をよく見て、あわてずに待つことが大事だよ。自分から打ってばかりだと、つかれるし、すきもできる。相手のかたや足が動くのを見て、技が来る前に気づけるようになろう。見る目は、スパーリングで育つんだ。あごを引いて、相手のむねのあたりを見るといいよ。": "Nandi watches steadily and waits. In kickboxing too, it's important to watch your opponent closely and wait without rushing. If you only attack, you get tired and leave openings. Watch their shoulders and feet so you can notice a move before it comes. Your eyes are trained in sparring. Tuck in your chin and look around your opponent's chest.",
  "ナンディは、シヴァを乗せる白い牛。シヴァの家の門を守る門番でもある、力持ちで心のやさしい牛だよ。シヴァの一番の家来で、シヴァの言うことをよく聞き、どこへでもおともするんだ。インドでは、牛はとても大切にされていて、町の中をゆっくり歩いていることもあるよ。牛がいる牧場のそばに、ぴったりだね。": "Nandi is the white bull that carries Shiva. He is also the gatekeeper of Shiva's home, a strong and gentle-hearted bull. As Shiva's most faithful follower, he listens well to Shiva and goes with him everywhere. In India cows are greatly treasured, and sometimes they walk slowly right through town. He is perfect beside the ranch where cows live.",
- "ナーサティヤ": "Nasatya",
- "ナーサティヤは、ふたごの神さま「アシュヴィン」の一人。金色の車に乗って、夜明け前の空をかけるよ。アシュヴィンは「馬を持つ者」という意味で、わかくて美しく、足がとても速いんだ。こまっている人を見つけると、すぐにかけつけて助ける、たのもしい神さま。博多の森の競技場に、ぴったりだね。": "Nasatya is one of the twin gods called the Ashvins. He rides a golden chariot across the sky before dawn. 'Ashvin' means 'one who has horses'; they are young, handsome and very fast. When they find someone in trouble, they rush to help right away. He is perfect for the stadium in Hakata-no-mori."
+ "ナーサティヤ": "Nasatya"
 }

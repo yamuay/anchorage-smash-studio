@@ -29,6 +29,12 @@ local inviteButton -- FRIEND-001: 友だちをよぶ（Config.FRIENDS.ENABLED �
 local lastInvite = -math.huge
 local inviteBusy = false -- 判定（CanSendGameInviteAsync は待つ）のあいだは次の押下を受け付けない
 local notifyPanel -- P0-SAFETY-003: スタッフに知らせる（Config.REPORT_NOTIFY.ENABLED のときだけ作る）
+local targetPanel -- REPORT-CARE-001: 「何のことか」をたずねる板（サーバーの "reportAsk" で出す）
+local targetNote -- REPORT-CARE-001: 板の下の 1 行（守ったこと・答えなくてもとどくこと）
+local askReason -- 今たずねている種類の id（nil = たずねていない）
+local askToken = 0
+local askOpenAt = 0 -- 板を出した時刻（os.clock）
+local ASK_GUARD = 0.6 -- 秒。種類のボタンを 2 回おした子の 2 回目が、同じ場所の答えに当たらないように
 local lastShow = 0
 local showHint -- P2-WAZA-001: 技のひとこと
 local showButtons = {} -- [技の id] = { button, name }（当てたことのある技に目印を付ける）
@@ -138,9 +144,54 @@ function Hud.notice(text)
 	end)
 end
 
+-- REPORT-CARE-001: 「何のことか」の答えを送って、板をとじる（1 回だけ）
+local function answerTarget(targetId)
+	local reason = askReason
+	askReason = nil
+	targetPanel.Visible = false
+	if reason ~= nil then
+		Remotes.ReportNotify:FireServer(reason, targetId) -- 送るのは選択肢の id だけ
+	end
+end
+
+-- REPORT-CARE-001: サーバーが知らせを受けつけて、たずねてきた。seconds 秒でサーバーが「答えなし」で送るので、板もとじる
+local function askTarget(data)
+	if not targetPanel or typeof(data) ~= "table" or typeof(data.reason) ~= "string" then
+		return
+	end
+	if ClientState.mode ~= "lobby" then
+		Remotes.ReportNotify:FireServer(data.reason, Config.REPORT_NOTIFY.ASK.SKIP) -- もう別の画面（ロッカーなど）。たずねずに送る
+		local note = data.note
+		if typeof(note) == "string" then
+			-- 板を出さないので、守ったこと（モンコンが外れたわけ）は、「送ったよ」のあとにお知らせで伝える
+			task.delay(5, function()
+				if Players.LocalPlayer:GetAttribute("StreetReady") ~= true then
+					Hud.notice(note)
+				end
+			end)
+		end
+		return
+	end
+	askReason = data.reason
+	askOpenAt = os.clock()
+	askToken += 1
+	local my = askToken
+	reportPanel.Visible = false
+	notifyPanel.Visible = false
+	helpPanel.Visible = false
+	targetNote.Text = if typeof(data.note) == "string" then data.note else Config.REPORT_NOTIFY.ASK.note
+	targetPanel.Visible = true
+	task.delay(tonumber(data.seconds) or Config.REPORT_NOTIFY.ASK.SECONDS, function()
+		if askToken == my and askReason ~= nil then
+			askReason = nil
+			targetPanel.Visible = false
+		end
+	end)
+end
+
 -- 「遊び方」: ジムでの遊び方の画面（閉じるボタンつき）
 function Hud.tutorial()
-	if helpPanel then
+	if helpPanel and askReason == nil then -- REPORT-CARE-001: たずねている板と重ねない
 		helpPanel.Visible = true
 		reportPanel.Visible = false
 	end
@@ -153,6 +204,9 @@ local function build()
 	-- FR-4.3: Roblox 公式の通報（Report）案内（URL・メールなし）。いちばん上＝いつも同じ場所
 	local reportUi = Config.REPORT_UI
 	reportButton = UI.button(UI.gui, "通報", UDim2.fromOffset(92, 36), UDim2.new(1, -10, 0, 64), Color3.fromRGB(120, 70, 90), function()
+		if askReason ~= nil then
+			return -- REPORT-CARE-001: たずねている板と重ねない
+		end
 		reportPanel.Visible = true
 		helpPanel.Visible = false
 		showPanel.Visible = false
@@ -361,6 +415,34 @@ local function build()
 		end, { maxSize = 22 })
 	end
 
+	-- REPORT-CARE-001: 「何のことか」。種類を送ったあと、サーバーが受けつけた時だけ出す。答えは id だけ送る。
+	-- とじる・時間切れでも、知らせは「答えなし」でとどく（「まちがえておした」だけ送らない）
+	if notifyOn and notifyUi.ASK.ENABLED == true then
+		local askUi = notifyUi.ASK
+		targetPanel = UI.frame(UI.gui, UDim2.new(0.7, 0, 0.88, 0), UDim2.fromScale(0.5, 0.5), UI.colors.panel, { anchor = Vector2.new(0.5, 0.5), radius = 16 })
+		local targetLimit = Instance.new("UISizeConstraint")
+		targetLimit.MaxSize = Vector2.new(440, 320)
+		targetLimit.Parent = targetPanel
+		UI.stroke(targetPanel, UI.colors.gold, 4)
+		targetPanel.Visible = false
+		targetPanel.Name = "ReportTarget"
+		targetPanel.ZIndex = 10 -- 通報の板と同じ（あとから作られる帯より手前）
+		UI.label(targetPanel, askUi.title, UDim2.new(1, -20, 0.11, 0), UDim2.new(0, 10, 0.02, 0), { maxSize = 28 })
+		UI.label(targetPanel, askUi.sub, UDim2.new(1, -20, 0.08, 0), UDim2.new(0, 10, 0.13, 0), { maxSize = 20, color = UI.colors.blue })
+		for i, target in ipairs(askUi.TARGETS) do
+			local color = if target.id == askUi.CANCEL then UI.colors.dim else UI.colors.blue
+			UI.button(targetPanel, target.label, UDim2.new(0.9, 0, 0.115, 0), UDim2.new(0.05, 0, 0.22 + (i - 1) * 0.135, 0), color, function()
+				if os.clock() - askOpenAt >= ASK_GUARD then
+					answerTarget(target.id)
+				end
+			end, { maxSize = 22 })
+		end
+		targetNote = UI.label(targetPanel, askUi.note, UDim2.new(1, -20, 0.115, 0), UDim2.new(0, 10, 0.745, 0), { maxSize = 18, color = UI.colors.ink })
+		UI.button(targetPanel, askUi.close, UDim2.new(0.4, 0, 0.11, 0), UDim2.new(0.3, 0, 0.87, 0), UI.colors.dim, function()
+			answerTarget(askUi.SKIP)
+		end, { maxSize = 22 })
+	end
+
 	-- 遊び方（Config.HELP_UI）
 	local helpUi = Config.HELP_UI
 	-- 画面の割合で組む（スマホの横向きでも各行が読める）。幅 680・高さ 360 まで
@@ -520,6 +602,9 @@ local function applyMode()
 		if notifyPanel then
 			notifyPanel.Visible = false
 		end
+		if targetPanel and askReason ~= nil then
+			answerTarget(Config.REPORT_NOTIFY.ASK.SKIP) -- REPORT-CARE-001: 画面が変わる時は、答えなしで送る
+		end
 	end
 end
 
@@ -665,7 +750,9 @@ function Hud.init()
 
 	local clearPrefix = string.match(Config.SMASH.TEXT.challenge_clear, "^[^%%]*") or "" -- 「お題クリア！」の決まった書き出し
 	Remotes.Ui.OnClientEvent:Connect(function(event, data)
-		if event == "notice" and typeof(data) == "string" and holdWelcome(data) then
+		if event == "reportAsk" then
+			askTarget(data) -- REPORT-CARE-001
+		elseif event == "notice" and typeof(data) == "string" and holdWelcome(data) then
 			return
 		elseif event == "notice" and typeof(data) == "string" then
 			Hud.notice(data)
