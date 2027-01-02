@@ -6768,6 +6768,18 @@
   "pt": "Altura do solo: feita a partir dos blocos de elevação da GSI (Japão)"
  },
  {
+  "ja": "地面・道・建物: 国土地理院 標高タイル・最適化ベクトルタイル を加工して作成",
+  "en": "Ground, roads and buildings: made by processing GSI (Japan) elevation tiles and optimized vector tiles",
+  "ko": "땅·길·건물: 일본 국토지리원 표고 타일과 최적화 벡터 타일을 가공하여 제작",
+  "zh-cn": "地面、道路、建筑：加工日本国土地理院高程瓦片和优化矢量瓦片制作",
+  "zh-tw": "地面、道路、建築：加工日本國土地理院高程圖磚和最佳化向量圖磚製作",
+  "th": "พื้น ถนน และอาคาร: ดัดแปลงจากไทล์ระดับความสูงและไทล์เวกเตอร์ของ GSI ญี่ปุ่น",
+  "id": "Tanah, jalan, dan bangunan: diolah dari ubin elevasi dan ubin vektor GSI Jepang",
+  "vi": "Mặt đất, đường và tòa nhà: xử lý từ ô dữ liệu độ cao và ô vectơ của GSI Nhật Bản",
+  "es": "Suelo, calles y edificios: a partir de las teselas de elevación y vectoriales de la GSI (Japón)",
+  "pt": "Solo, ruas e prédios: a partir dos blocos de elevação e vetoriais da GSI (Japão)"
+ },
+ {
   "ja": "太宰府へワープ",
   "en": "Warp to Dazaifu",
   "ko": "다자이후로 워프",
